@@ -26,7 +26,7 @@ export function expansionStatus(g:Game,b:Building){
  return e.progress>=1?'Clear people from the extension':`Expanding ${Math.floor(e.progress*100)}%`;
 }
 export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0){
- if(g.state.ended||b.team!==team||!g.finished(b)||!expandablePlot(b.type)||b.expansion)return false;
+ if(g.state.ended||b.team!==team||!g.finished(b)||!expandablePlot(b.type)||b.expansion||b.shape)return false; // a painted field is re-painted, not stretched
  const practiceIssue=grainExpansionPracticeIssue(g,b);
  if(practiceIssue){if(team===0)g.banner(practiceIssue,4);return false;}
  const size={w:b.w,d:b.d};size[axis]=Math.min(BUILDINGS[b.type][axis]*maximumPlotAxisMultiple(b.type),size[axis]+BUILDINGS[b.type][axis]);

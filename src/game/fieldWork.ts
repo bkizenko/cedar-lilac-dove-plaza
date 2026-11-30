@@ -3,17 +3,20 @@ import {onGuardDuty} from './guardDuty';
 import type {Building,Unit} from './types';
 import {calendar,farmAvailable,farmWork} from './settlement';
 import {plotArea,fieldCrewSlots} from './plots';
+import {shapeContains,nearestShapeCentre} from './fieldShape';
 type Station={lane:number;point:number;worked:number;key:string;x:number;z:number};
 const crews=new WeakMap<Building,Map<Unit,Station>>();
 function point(b:Building,lane:number,index:number,slots:number){
  const width=b.w-2.4,depth=b.d-2.4;
  const cols=Math.min(slots,Math.max(1,Math.floor(width/1.8))),rows=Math.ceil(slots/cols);
- const x=b.x-width/2+(lane%cols+.5)*width/cols;
+ let x=b.x-width/2+(lane%cols+.5)*width/cols;
  const band=depth/rows,z0=b.z-depth/2+Math.floor(lane/cols)*band;
  const fraction=[.18,.5,.82,.5][index%4];
  let z=z0+band*fraction;
  // Keep the one tool shed at the far corner clear of routine field labor.
  if(x>b.x+b.w/2-3.8&&z>b.z+b.d/2-3.5)z=Math.min(z,b.z+b.d/2-3.7);
+ // A painted field: stand on the nearest cultivated cell, never in the notch of an L.
+ if(b.shape&&!shapeContains(b,x,z)){const n=nearestShapeCentre(b,b.shape,x,z);if(n){x=n.x;z=n.z;}}
  return {x,z};
 }
 /** Temporary row reservations derive from actual assignments; no saved crop state is reset. */

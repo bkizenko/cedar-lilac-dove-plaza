@@ -1,7 +1,9 @@
 import {BUILDINGS} from './constants';
 import {compactGrainWorkplace} from './cerealRules';
 import type {BldType,Building} from './types';
-export type PlotSize={w:number;d:number};
+import {shapeAreaPlots,validFieldShape,type FieldShape} from './fieldShape';
+/** `shape`: a painted field's cell footprint (farm only); w/d are then its bounding box. */
+export type PlotSize={w:number;d:number;shape?:FieldShape};
 export function scalablePlot(type:BldType){return type==='farm'||type==='warehouse'||type==='pen';}
 export function expandablePlot(type:BldType){return scalablePlot(type)||compactGrainWorkplace(type);}
 export function expandedGrainWorkplace(b:Pick<Building,'type'|'w'|'d'>){
@@ -15,10 +17,12 @@ export function fieldCrewSlots(b:Pick<Building,'type'|'w'|'d'>){return Math.ceil
 export function fieldSeedIssue(available:number,required:number){const missing=Math.max(0,required-available);return missing>0?`Need ${missing} more seeds to mark this field`:null;}
 export function validPlot(type:BldType,size:PlotSize){
  const base=BUILDINGS[type];
+ if(size.shape&&(type!=='farm'||!validFieldShape(size.shape,size)))return false;
  if(!expandablePlot(type)||!Number.isFinite(size.w)||!Number.isFinite(size.d)||size.w<base.w||size.d<base.d||size.w>base.w*maximumPlotAxisMultiple(type)||size.d>base.d*maximumPlotAxisMultiple(type))return false;
  return !compactGrainWorkplace(type)||(size.w%base.w===0&&size.d%base.d===0);
 }
-export function plotArea(b:Pick<Building,'type'|'w'|'d'>){
+export function plotArea(b:Pick<Building,'type'|'w'|'d'>&{shape?:FieldShape}){
+ if(b.shape&&b.type==='farm')return Math.round(shapeAreaPlots(b.shape)*1e6)/1e6;
  const base=BUILDINGS[b.type];
  return expandablePlot(b.type)?Math.max(1,Math.round(b.w*b.d/(base.w*base.d)*1e6)/1e6):1;
 }

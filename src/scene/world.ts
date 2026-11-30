@@ -1222,7 +1222,7 @@ export class WorldView {
         g.timber.setAttribute('fieldRows',new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));
         const positions=g.timber.attributes.position,colors=g.timber.attributes.color,soilColor=new THREE.Color('#795632');
         for(let i=0;i<positions.count;i++)if(Math.abs(positions.getY(i)-.075)<.002)colors.setXYZ(i,soilColor.r,soilColor.g,soilColor.b);
-        if(this.mapStyle==='painterly')for(const name of ['fieldEdges','fieldLook','fieldSoil'])g.timber.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));
+        if(this.mapStyle==='painterly')for(const name of ['fieldEdges','fieldLook','fieldSoil','fieldMask'])g.timber.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));
       }
       const timber = new THREE.InstancedMesh(g.timber, timberMaterial, capacity);
       if((type === "farm" || type === "pen" || terrainLaidWorkplace(type)) && this.fieldSurface) timber.customDepthMaterial = this.fieldSurface.depth;
@@ -2134,7 +2134,8 @@ export class WorldView {
           const art=mesh.geometry.getAttribute('buildingArt')as THREE.InstancedBufferAttribute|undefined;if(art&&artisan)art.setXYZW(i,artisan.x,artisan.z,artisan.brace,artisan.lift);
           if(type==='farm'&&part==='timber'&&this.contourFields){const rows=this.contourFields.rows(game,b);(mesh.geometry.getAttribute('fieldRows') as THREE.InstancedBufferAttribute).setXYZW(i,rows.nx,rows.nz,rows.offset,rows.spacing);
             const edges=mesh.geometry.getAttribute('fieldEdges') as THREE.InstancedBufferAttribute|undefined;
-            if(edges){const look=this.contourFields.look(game,b,this.fieldWaterMode?(fieldWater(game,b).kind==='dry'?1:2):0);edges.setXYZW(i,...look.edges);(mesh.geometry.getAttribute('fieldLook') as THREE.InstancedBufferAttribute).setXYZW(i,...look.look);(mesh.geometry.getAttribute('fieldSoil') as THREE.InstancedBufferAttribute).setXYZW(i,...look.soil);}}
+            if(edges){const look=this.contourFields.look(game,b,this.fieldWaterMode?(fieldWater(game,b).kind==='dry'?1:2):0);edges.setXYZW(i,...look.edges);(mesh.geometry.getAttribute('fieldLook') as THREE.InstancedBufferAttribute).setXYZW(i,...look.look);(mesh.geometry.getAttribute('fieldSoil') as THREE.InstancedBufferAttribute).setXYZW(i,...look.soil);
+              const mk=b.shape?this.fieldSurface?.maskSlot(b.id,b.shape):null,mask=mesh.geometry.getAttribute('fieldMask') as THREE.InstancedBufferAttribute|undefined;if(mask)mask.setXYZW(i,mk?mk.x:0,mk?mk.y:0,mk?mk.cols:0,mk?mk.rows:0);}}
           if(mesh.instanceColor){
             if(!civicPartColor(type,part,part==='timber'?identity.timber:identity.roof,_c))_c.set(part==='timber'?(b.plannedCost?"#87b7cb":type==="moat"?"#49787e":type==="trench"?"#493b27":type==="stonewall"?"#aaa494":type==="farm"?"#ffffff":identity.timber):type==="cornerstone"?game.tribe(b.team).color:identity.roof);
             if(type==="farm"&&part==="extra")_c.set(b.crop?.ripened&&b.crop.remaining>0?"#f1d16b":b.crop?.planted?"#b1df70":"#887453");
@@ -2168,7 +2169,7 @@ export class WorldView {
     this.irrigationLayer?.sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality});
     const contourRows=this.bldMeshes.get('farm')?.timber.geometry.getAttribute('fieldRows');if(contourRows)contourRows.needsUpdate=true;
-    for(const name of ['fieldEdges','fieldLook','fieldSoil']){const a=this.bldMeshes.get('farm')?.timber.geometry.getAttribute(name);if(a)a.needsUpdate=true;}
+    for(const name of ['fieldEdges','fieldLook','fieldSoil','fieldMask']){const a=this.bldMeshes.get('farm')?.timber.geometry.getAttribute(name);if(a)a.needsUpdate=true;}
     this.syncEraDetails(game);
     this.foundations?.sync(game);
     this.routeField?.update(game,performance.now(),game.state.weather,game.seasonMix().snow);
@@ -2622,7 +2623,7 @@ export class WorldView {
   /** `green` (0..1 fertility) tints valid cells from pale dry yellow-green to deep green; red is for `ok:false` only. `w`/`d` size the marker to its tile/cell. */
   setLinePreview(points:{x:number;z:number;y:number;ok:boolean;w?:number;d?:number;green?:number;reason?:string}[]){
     if(!points.length){if(this.linePreview)this.linePreview.visible=false;return;}
-    const cap=512;
+    const cap=1024;
     if(!this.linePreview){
       this.linePreview=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.25,1),new THREE.MeshBasicMaterial({transparent:true,opacity:.65,depthWrite:false}),cap);
       this.linePreview.frustumCulled=false;this.scene.add(this.linePreview);

@@ -18,6 +18,8 @@ import {placementFootprint,validSizeTier,tiersOf,type SizeTierId} from "./buildi
 import {planFieldArea,fieldRefusalSummary,placeFieldArea,type FieldAreaPlan} from './fieldArea';
 import {snapFieldRect,snapFieldPoint,type SnapResult} from './fieldSnap';
 import {fertilityPreview} from './fertilityPreview';
+import {planPaintedFields,placePaintedFields,paintStroke,brushCells,clampBrush,paintRefusalSummary,FIELD_PAINT_RULES,type PaintCache} from './fieldPaint';
+import {FIELD_SHAPE_RULES} from './fieldShape';
 import {advanceTide} from './tides';
 import {weatherWaterLevel} from './hydrology';
 import {seaSurfaceY} from './localWater';
@@ -355,7 +357,42 @@ export class Engine {
   plotPreviewKey="";
   slopeNoteKey="";
   private nextFieldPreviewAt=0;
+  /** Free-form painted fields (fieldPaint.ts): a brush drag paints cells; releasing commits the connected pieces as fields. */
+  paintMode=false;paintBrush:number=FIELD_PAINT_RULES.defaultBrush;
+  private paintCells=new Set<string>();private paintLast:{x:number;z:number}|null=null;private paintStroking=false;private paintCache:PaintCache=new Map();private paintKey='';
+  setPaintMode(on:boolean){
+    if(on){
+      if(this.game.state.placing!=='farm')this.setPlacing('farm');
+      if(this.game.state.placing!=='farm')return;
+      this.clearPaint();this.paintMode=true;this.game.banner(`Paint field — drag to paint · [ ] brush size (${this.paintBrush}) · release lays out the field`,4);
+    }else{this.paintMode=false;this.clearPaint();this.view.setLinePreview([]);}
+    this.nextFieldPreviewAt=0;this.updateGhost(true);this.pushHud();
+  }
+  resizePaintBrush(delta:number){this.paintBrush=clampBrush(this.paintBrush+delta);this.paintKey='';this.updateGhost(true);this.game.banner(`Brush ${this.paintBrush} · [ ] smaller / larger`,2);this.pushHud();}
+  private clearPaint(){this.paintCells=new Set();this.paintLast=null;this.paintStroking=false;this.paintCache=new Map();this.paintKey='';}
+  private stampPaint(g:{x:number;z:number}){paintStroke(this.paintCells,this.paintLast,g,this.paintBrush);this.paintLast={x:g.x,z:g.z};this.updateGhost(true);}
+  /** Painted cells plus the hover brush, tinted by fertility (green = more fertile), red where the rectangle rules refuse. */
+  private updatePaintPreview(force:boolean){
+    this.view.setGhost(null,0,0,0,false);this.view.setFieldSnap([]);
+    const g=this.view.groundAt(this.pointer.x,this.pointer.y),cells=new Set(this.paintCells);
+    if(g&&!this.paintStroking)for(const k of brushCells(g.x,g.z,this.paintBrush))cells.add(k);
+    const key=`${cells.size}|${this.paintBrush}|${this.paintStroking?1:0}|${[...cells].slice(-3).join(';')}`;
+    if(!force&&key===this.paintKey)return;this.paintKey=key;
+    const plan=planPaintedFields(this.game,cells,0,this.paintCache),C=FIELD_SHAPE_RULES.cellMetres;
+    this.view.setLinePreview(plan.cells.slice(-1024).map(c=>({x:c.x,z:c.z,y:this.game.height(c.x,c.z),ok:!c.issue,w:C,d:C,green:c.fertility??undefined,reason:c.issue??undefined})));
+    const area=plan.fields.reduce((a,f)=>a+f.area,0),short=plan.dropped.length?` · ${plan.dropped.reduce((a,d)=>a+d.cells,0)} cells too small`:'';
+    this.game.state.placeIssue=null;
+    this.game.banner(plan.cells.length?`${plan.fields.length} field${plan.fields.length===1?'':'s'} · ${area.toFixed(1)} plots · ${plan.seeds} seeds${plan.blocked?` · red: ${paintRefusalSummary(plan)}`:''}${short} · brush ${this.paintBrush}`:`Paint field · brush ${this.paintBrush} · [ ] size`,3);
+  }
+  private commitPaint(){
+    this.paintStroking=false;this.paintLast=null;
+    const plan=planPaintedFields(this.game,this.paintCells,0);
+    if(!plan.fields.length){this.game.banner(plan.cells.length?(plan.dropped[0]?.reason??paintRefusalSummary(plan))||'No field could be laid out there':'Paint over open ground to lay out a field',3);}
+    else{const placed=placePaintedFields(this.game,plan,0);this.game.banner(placed.length?`${placed.length} field${placed.length>1?'s':''} laid out · ${placed.reduce((a,f)=>a+f.area,0).toFixed(1)} plots${placed.length<plan.fields.length?' · ran short of seeds':''}`:'No field could be laid out there',3);}
+    this.clearPaint();this.updateGhost(true);this.pushHud();
+  }
   resizePlot(delta:number,depth=false){
+    if(this.paintMode&&this.game.state.placing==='farm'){this.resizePaintBrush(delta);return;}
     if(depth)this.plotDepth=Math.max(1,Math.min(maximumPlotAxisMultiple(this.game.state.placing??"farm"),this.plotDepth+delta));else this.plotWidth=Math.max(1,Math.min(maximumPlotAxisMultiple(this.game.state.placing??"farm"),this.plotWidth+delta));
     this.updateGhost(true);this.game.banner(`Plot ${this.plotWidth} × ${this.plotDepth} · [ ] width · Shift+[ ] depth`,3);this.pushHud();
   }
@@ -624,6 +661,7 @@ export class Engine {
     }
     if (e.button === 0) {
       if(this.waterDraft){this.drag=null;return;}
+      if(this.paintMode&&this.game.state.placing==='farm'){const g=this.view.groundAt(p.x,p.y);this.paintStroking=true;this.paintLast=null;if(g)this.stampPaint(g);this.drag=null;return;}
       if (this.game.state.placing) {
         this.plotPointerStart={x:p.x,y:p.y};
         this.plotStart=(scalablePlot(this.game.state.placing)||this.game.state.placing==="bridge"||linearStructure(this.game.state.placing))?this.view.groundAt(p.x,p.y):null;
@@ -674,6 +712,7 @@ export class Engine {
       this.drag.y = p.y;
       this.updateDragPreview();
     }
+    if(this.paintMode&&this.paintStroking){const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
     this.updateGhost();
   };
 
@@ -696,6 +735,7 @@ export class Engine {
     }
     this.rotDrag = null;
     this.panDrag = null;
+    if(e.button===0&&this.paintMode&&this.paintStroking&&this.game.state.placing==='farm'){this.commitPaint();this.drag=null;return;}
     if (e.button === 0 && this.game.state.placing) {
       this.leftClick(p.x, p.y, e.shiftKey);
       this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;
@@ -915,6 +955,7 @@ export class Engine {
   }
 
   private updateGhost(force=false) {
+    if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}
     // A 131m field has 4,489 full-footprint survey points. Preview at most 5Hz;
     // clicks always refresh the exact pointer and validate again in placeBuilding.
     if(this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+200;}
@@ -1047,6 +1088,7 @@ export class Engine {
   pauseHome(id:number,paused:boolean){const accepted=setHousingPaused(this.game,id,paused);this.pushHud();return accepted;}
 
   setPlacing(type: BldType | null) {
+    this.paintMode=false;this.clearPaint();
     this.nextFieldPreviewAt=0;this.waterDraft=null;
     this.bridgeSpan=undefined;this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;this.plotWidth=1;this.plotDepth=1;
     if(type==='gate')this.gateFacingExplicit=false;
