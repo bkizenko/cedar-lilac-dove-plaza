@@ -764,6 +764,13 @@ export class Engine {
     return orderGatherTargets(this.game,stoneIds,animalIds)>0||true;
   }
 
+  /** Mine order for selected stone outcrops: same worker-mode command path as box-select gathering. */
+  mineStones(ids:number[]):boolean{
+    ids=ids.slice(0,512);if(!ids.length)return false;
+    if(this.workerHost){void this.dispatch({kind:'gather-targets',stoneIds:ids,animalIds:[]}).catch(console.error);return true;}
+    return orderGatherTargets(this.game,ids,[])>0;
+  }
+
   /** Fell marks: in worker mode the real simulation owns them, so the order is sent as a command; otherwise the game takes it directly. */
   markTrees(ids:number[],clear=true){
     if(this.workerHost){void this.dispatch({kind:'mark-chop',treeIds:ids.slice(0,1024),clear}).catch(console.error);return;}

@@ -6510,7 +6510,7 @@ export class Game {
           "Select a resident and right-click the ground to fish from a reachable bank"):
           `Selected · ${count} remaining${n.cropCandidate?" · gather to bring samples home":""}`,
         hp:fish?count:n.amount,maxHp:Math.max(1,n.maxAmt),kind:"resource",
-        ...(fish||n.kind==="tree"?{type:n.kind}:{})
+        ...(fish||n.kind==="tree"||n.kind==="stone"?{type:n.kind}:{})
       };
     }
     if(this.selectedCritter&&!units.length&&!this.state.selBld){const c=this.selectedCritter;if(!this.state.wildlife.includes(c)||!huntable(this,c,0)||(c.hp>0?!this.visibleAt(c.x,c.z):!this.exploredAt(c.x,c.z)))this.selectedCritter=null;else selection={name:c.hp>0?`Wild ${c.species}`:`${c.species} carcass`,type:c.species,info:c.hp>0?"Living wild animal · select hunters, then right-click to hunt":"Finite carcass · butcher and carry raw meat, hides and bones home before cooking or preserving",hp:c.hp>0?c.hp:c.carcass?.meat||0,maxHp:c.hp>0?c.maxHp:32,kind:"resource"};}

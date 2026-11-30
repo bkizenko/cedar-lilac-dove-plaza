@@ -869,6 +869,10 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               </p>
             )}
             {sel.kind==="resource"&&engine?.game.selectedCritter&&<WildAnimalCapture engine={engine}/>}
+            {sel.kind==="resource"&&sel.type==="stone"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
+              const rock=engine.game.selectedResource;
+              if(rock?.kind==="stone"){engine.mineStones([rock.id]);engine.pushHud();}
+            }}>Mine stone</button>}
             {sel.kind==="resource"&&sel.type==="tree"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
               const tree=engine.game.selectedResource;
               if(tree?.kind==="tree"){engine.markTrees([tree.id],false);engine.pushHud();}
