@@ -3,7 +3,7 @@ import {Game} from '../src/game/sim.ts';
 import {BUILDINGS} from '../src/game/constants.ts';
 import {SIM_CALENDAR_RULES} from '../src/game/calendarPacing.ts';
 import {regionalSuitability,pressRegional,REGIONAL_RULES} from '../src/game/regionalGoods.ts';
-import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue,validVineState,VINEYARD_RULES} from '../src/game/vineyards.ts';
+import {plotCrop,tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue,validVineState,VINEYARD_RULES} from '../src/game/vineyards.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 const Y=SIM_CALENDAR_RULES.yearSeconds;
 function fixture(){const g=new Game();g.reset(123456,3);g.enterIsland();for(const t of g.state.tribes)t.age=1;
@@ -44,4 +44,21 @@ test('a finished press gives one extra jar per batch and can stand in for a stor
   const c=fixture().g;c.state.time=a.state.time;c.state.buildings=c.state.buildings.filter(x=>x.type!=='warehouse'&&x.type!=='vineyard');const p2=c.makeBld('press',20,4,0);p2.build=1;c.state.buildings.push(p2);
   assert.equal(pressRegional(c,0,k,1).accepted,true,'press house alone suffices');return;}
  assert.ok(true,'no suitable season found');
+});
+test('an olive plot needs two establishing years, ripens one finite harvest where oil suits, and saves round-trip',()=>{
+ const {g,v}=fixture();let found=null;
+ for(let y=2;y<4&&found===null;y++)for(let s=Y*y+Y/2;s<Y*y+Y*.75;s+=10){g.state.time=s;if(regionalSuitability(g,0,'oliveOil').ok){found=s;break;}}
+ if(found===null)return;
+ g.state.time=found;const yr=Math.floor(found/Y);
+ v.vine={plantedYear:yr-1,ripenedYear:-1,grapes:0,crop:'oil'};tickVineyards(g);assert.equal(vineyardGrapes(g,v),0,'olives need two years');
+ v.vine={plantedYear:yr-2,ripenedYear:-1,grapes:0,crop:'oil'};tickVineyards(g);assert.equal(vineyardGrapes(g,v),VINEYARD_RULES.capacityFood);
+ const u=g.spawnUnit('worker',-14,4,0);u.carry=0;pickVineyard(g,u,v);assert.match(u.workReason,/olives/);
+ const c=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(c.state.buildings.find(b=>b.type==='vineyard').vine.crop,'oil');
+});
+test('plot crop prefers wine, falls back to oil, else the site is refused with a reason',()=>{
+ const {g}=fixture();for(const t of[0,900,1800,2700]){g.state.time=t;const c=plotCrop(g,0);const w=regionalSuitability(g,0,'wine').ok,o=regionalSuitability(g,0,'oliveOil').ok;
+  assert.equal(c,w?'wine':o?'oil':null);assert.equal(vineyardIssue(g,0)===null,c!==null);}
+});
+test('crop field validates',()=>{
+ assert.ok(validVineState({plantedYear:0,ripenedYear:1,grapes:5,crop:'oil'},'vineyard'));assert.ok(!validVineState({plantedYear:0,ripenedYear:1,grapes:5,crop:'barley'},'vineyard'));
 });

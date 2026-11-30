@@ -6,6 +6,7 @@ import type {Unit} from './types';
 import {isDependent} from './settlement';
 import {survivalStatus} from './survivalNeeds';
 import {livestockCrowding,livestockIllnessMultiplier} from './livestockCrowding';
+import {waterQuality} from './waterQuality';
 export const HEALTH_RULES={crowdStart:.85,crowdFull:1.3,waterLowSeconds:300,
  weights:{crowding:.7,animals:.3,water:.5,housing:.4},siteWeight:.3,checkSeconds:60,baseIllnessPerCheck:.02,illnessSeconds:120,illnessDamage:.2,
  pregnancySeconds:240,pregnantSpeed:.85,lateTermSeconds:90,lateTermSpeed:.75,lateTermLoadFactor:.7,lateTermWorkRate:.8,pregnantGatherRate:.9,lateTermGatherRate:.75,garmentLifeSeconds:7200} as const;
@@ -22,19 +23,21 @@ export function siteHealth(g:Game,x:number,z:number):SiteHealth{
  const score=clamp(-marsh*1+raised*.5+(water==='near'?.3:water==='adjacent'?-.2:0),-1,1);
  return{score,marsh,water,raised,notes};
 }
-export type HealthRisk={multiplier:number;crowding:number;animals:number;water:number;housing:number;site:SiteHealth;people:number;capacity:number;factors:string[]};
+export type HealthRisk={contamination:number;multiplier:number;crowding:number;animals:number;water:number;housing:number;site:SiteHealth;people:number;capacity:number;factors:string[]};
 export function healthRisk(g:Game,team=0):HealthRisk{
  const R=HEALTH_RULES,people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&u.type!=='leader').length,capacity=Math.max(1,g.popCap(team));
  const crowding=ramp(people/capacity,R.crowdStart,R.crowdFull);
  const animalCrowd=(livestockIllnessMultiplier(livestockCrowding(g,team))-1)/.5;// 0 below 80% full of pasture, 1 at 130%
  let water=0;try{const s=survivalStatus(g,team);if(s.enabled)water=1-ramp(s.waterSeconds,0,R.waterLowSeconds);}catch{}
+ const quality=waterQuality(g,team);// fouled water counts like scarce water: the worse of the two drives the term
+ const waterTerm=Math.max(water,quality.contamination);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0),camp=hall||g.campOf(team);
  const housed=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&u.homeHall!==undefined).length;
  const housing=people>0?clamp(1-capacity/Math.max(1,people)):0;void housed;
  const site=siteHealth(g,camp.x,camp.z);
- const multiplier=1+R.weights.crowding*crowding+R.weights.animals*animalCrowd+R.weights.water*water+R.weights.housing*housing-R.siteWeight*site.score;
- const factors:string[]=[];if(crowding>.15)factors.push('Crowded homes');if(animalCrowd>.15)factors.push('Crowded animals');if(water>.15)factors.push('Poor drinking water');if(housing>.1)factors.push('Not enough housing');factors.push(...site.notes.filter(n=>/Marsh|Low site/.test(n)));
- return{multiplier:Math.max(.5,multiplier),crowding,animals:animalCrowd,water,housing,site,people,capacity,factors};
+ const multiplier=1+R.weights.crowding*crowding+R.weights.animals*animalCrowd+R.weights.water*waterTerm+R.weights.housing*housing-R.siteWeight*site.score;
+ const factors:string[]=[];if(crowding>.15)factors.push('Crowded homes');if(animalCrowd>.15)factors.push('Crowded animals');if(water>.15)factors.push('Poor drinking water');factors.push(...quality.factors);if(housing>.1)factors.push('Not enough housing');factors.push(...site.notes.filter(n=>/Marsh|Low site/.test(n)));
+ return{contamination:quality.contamination,multiplier:Math.max(.5,multiplier),crowding,animals:animalCrowd,water,housing,site,people,capacity,factors};
 }
 const hash=(a:number,b:number)=>{let h=(a*374761393+b*668265263)>>>0;h=((h^(h>>>13))*1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296;};
 /** Once a minute each society rolls for one new illness, scaled by the risk multiplier. Deterministic in time and team. */
