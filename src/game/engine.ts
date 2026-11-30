@@ -1,4 +1,5 @@
 import {enableWildCraft} from './wildCraft';
+import {loadProgress,yieldToPaint} from './loadProgress';
 import {stockSnapshot,stockSpent,undoPlacement,type PlacementUndo} from '../ui/commandUndo';
 import {draftCartChoices} from './draftCart';
 import {ProductionDeliveryChannel,type ProductionDelivery} from './productionDelivery';
@@ -107,11 +108,12 @@ export class Engine {
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
-    try{this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
     this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
     if(!retainPrevious&&previous.host&&previous.host!==next.host)previous.host.dispose();
+    loadProgress.reach('frame');
   }
   private async savedVillage(worker:boolean,protectedOnly=false):Promise<PreparedVillage>{
     if(!worker){const raw=loadRaw(protectedOnly);if(!raw)throw new Error('No compatible save. Older partial saves cannot be restored.');return this.prepareVillage(raw,false);}
@@ -409,15 +411,15 @@ export class Engine {
     const saved=loadRaw(),storedVillage=hasSave();
     try {
       if(!saved&&storedVillage)throw new Error('Your saved village could not be restored. Its saved copies have been kept.');
-      if(saved){this.game=decodeGame(saved);this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {this.game.reset();this.game.awaitingStart = true;}
+      if(saved){loadProgress.reach('save');this.game=decodeGame(saved);this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
+      else {loadProgress.reach('terrain');this.game.reset();this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // Music on from the first moment: browsers only allow audio after a gesture, so unlock now and again on the first click/key.
       try{this.audio.unlock();}catch{/* audio unavailable */}
       const firstGesture=()=>{try{this.audio.unlock();}catch{/* audio unavailable */}window.removeEventListener('pointerdown',firstGesture);window.removeEventListener('keydown',firstGesture);};
       window.addEventListener('pointerdown',firstGesture);window.addEventListener('keydown',firstGesture);
-      this.gfx?.hold();this.view.rebuild(this.game);
+      loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(this.game);
       this.homeLook();
       this.view.resize();
     } catch (err) {
@@ -439,6 +441,7 @@ export class Engine {
     }
     this.running = true;
     this.last = performance.now();
+    loadProgress.reach('frame');
     this.view.renderer.setAnimationLoop((t) => this.frame(t));
     this.pushHud();
   }
@@ -493,9 +496,9 @@ export class Engine {
     const cancelled=():VillageImportResult=>({applied:false,saved:false,message:'Import cancelled — the active village changed.'});
     if(this.disposed||this.closing)return cancelled();
     if(this.originalGame){const message='Leave test mode before importing a village';this.presentationNotice(message,4);return{applied:false,saved:false,message};}
-    const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;
+    const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');
     try{
-      const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
+      loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
       await this.pauseLifecycleOwner(t);
       if(t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed')throw new Error('Could not protect your current village. Download it before importing another save.');}
@@ -505,27 +508,28 @@ export class Engine {
       const saved=await this.checkpointService.save('village',true);if(this.lifecycleSequence!==t.sequence||this.disposed||this.closing||this.game!==next.game||this.dispatchEpoch!==appliedEpoch)return{applied:true,saved:false,message:'Import completed; a newer village transition superseded saving'};const message=saved.status==='committed'?'Village imported; previous village kept as a protected checkpoint':'Village imported but local saving failed. Keep the original file.';
       this.lastLifecycle={operation:'import',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,5);return{applied:true,saved:saved.status==='committed',message};
     }catch(error){if(!applied&&!this.currentLifecycle(t))return cancelled();const detail=error instanceof Error?error.message:'Invalid village backup';this.presentationNotice(detail,5);return{applied,saved:false,message:detail};}
-    finally{if(!applied&&next?.host)next.host.dispose();this.finishLifecycle(t);}
+    finally{if(!applied){loadProgress.finish();if(next?.host)next.host.dispose();}this.finishLifecycle(t);}
   }
   private restoreVillage(restored:Game){this.installVillage({game:restored,host:null});}
   async resumeSaved(protectedOnly=false):Promise<void>{
-    if(this.originalGame){await this.endTestSession();return;}const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;
-    try{await this.pauseLifecycleOwner(t);next=await this.savedVillage(!!t.host,protectedOnly);if(!this.currentLifecycle(t)){next.host?.dispose();throw new Error('Restore cancelled: active village changed');}
+    if(this.originalGame){await this.endTestSession();return;}const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');
+    try{loadProgress.reach('save');await this.pauseLifecycleOwner(t);next=await this.savedVillage(!!t.host,protectedOnly);if(!this.currentLifecycle(t)){next.host?.dispose();throw new Error('Restore cancelled: active village changed');}
       if(protectedOnly&&t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))throw new Error('Restore cancelled: active village changed');if(saved.status!=='committed')throw new Error('Could not save the current village before restoring. Download it first.');}
       this.installVillage(next);applied=true;const appliedEpoch=this.dispatchEpoch;if(protectedOnly)await this.checkpointService.save('village',true);
       if(this.lifecycleSequence!==t.sequence||this.disposed||this.closing||this.game!==next.game||this.dispatchEpoch!==appliedEpoch)throw new Error('Restore superseded by a newer transition');
       this.lastLifecycle={operation:'restore',mode:next.host?'worker':'main'};this.presentationNotice('Village restored · P to resume',4);
-    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{if(!applied)next?.host?.dispose();this.finishLifecycle(t);}
+    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{if(!applied){loadProgress.finish();next?.host?.dispose();}this.finishLifecycle(t);}
   }
   async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false):Promise<boolean>{
-    const t=this.beginLifecycle();let applied=false;
+    const t=this.beginLifecycle();let applied=false;loadProgress.start('new');
     try{await this.pauseLifecycleOwner(t);
       if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
+      loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
       const game=new Game();game.reset(undefined,generation,{...request,difficulty:request?.difficulty??t.game.state.difficulty??'normal'});game.enterIsland();game.state.paused=!!t.game.testMode;game.testMode=t.game.testMode;if(wildCraft===true)enableWildCraft(game);
       if(!this.currentLifecycle(t))return false;
       // Explicit fresh-world MAIN-mode replacement. Worker world creation is not implemented.
       this.installVillage({game,host:null});applied=true;this.lastLifecycle={operation:'new-world',mode:'main'};this.pushHud();return true;
-    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Could not create world',5);return false;}finally{this.finishLifecycle(t);}
+    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Could not create world',5);return false;}finally{if(!applied)loadProgress.finish();this.finishLifecycle(t);}
   }
 
   private homeLook() {
@@ -1517,6 +1521,7 @@ export class Engine {
       this.updateGhost();
       this.profile.measure('scene',()=>this.view.sync(this.game, dt));
       this.profile.measure('draw',()=>this.view.render());
+      if(loadProgress.isLoading())loadProgress.finish(); // first drawn frame ends the loading screen
       this.profile.recordRenderer(this.view.latestRenderMetrics);
       if(!this.workerHost){const n=this.gfx.observe(frameGap);if(n){try{this.game.banner(n.text,5);}catch{/* courtesy */}}}
 

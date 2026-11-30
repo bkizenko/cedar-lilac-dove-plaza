@@ -1,0 +1,13 @@
+/* Loading screen. Uses the Hearth tokens with fallbacks, so it also looks right under ?ui=classic|field where the tokens are absent. */
+.hw-loading{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--hw-s3,12px);padding:var(--hw-s5,24px);text-align:center;color:var(--hw-text,#f8efd9);font-family:var(--font-sans,system-ui,sans-serif);background:radial-gradient(ellipse at 70% 20%,#6a4a20 0%,var(--hw-wood-900,#211910) 55%,var(--hw-wood-950,#17110c) 100%)}
+.hw-loading-kicker{margin:0;font-size:var(--hw-fs-s,14px);letter-spacing:.35em;text-transform:uppercase;color:var(--color-bronze,#dba94e)}
+.hw-loading-title{margin:0;font-size:clamp(44px,9vw,84px);font-weight:700;letter-spacing:.14em;line-height:1;color:var(--hw-gold-2,#f6d58c);text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.hw-loading-bar{width:min(420px,80vw);height:10px;margin-top:var(--hw-s4,16px);border-radius:999px;overflow:hidden;background:rgba(246,226,184,.14);border:1px solid var(--hw-line,rgba(246,226,184,.2))}
+.hw-loading-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--hw-gold,#e3ad4f),var(--hw-gold-2,#f6d58c));transition:width .6s var(--hw-ease,cubic-bezier(.22,1,.36,1))}
+.hw-loading-stage{margin:0;font-size:var(--hw-fs-m,18px);color:var(--hw-text,#f8efd9)}
+.hw-loading-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:0;padding:0;list-style:none;font-size:var(--hw-fs-s,14px);color:var(--hw-dim,#dccfae);opacity:.75}
+.hw-loading-steps .is-done{opacity:.6;text-decoration:line-through;text-decoration-color:rgba(246,226,184,.4)}
+.hw-loading-steps .is-now{color:var(--hw-gold-2,#f6d58c);opacity:1;font-weight:650}
+.hw-loading-tip{max-width:min(520px,86vw);min-height:3em;margin:var(--hw-s4,16px) 0 0;font-size:var(--hw-fs,16px);line-height:1.45;color:var(--hw-dim,#dccfae);animation:hw-loading-tip .8s ease both}
+@keyframes hw-loading-tip{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hw-loading-bar>i{transition:none}.hw-loading-tip{animation:none}}

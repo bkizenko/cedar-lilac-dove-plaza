@@ -1,4 +1,5 @@
 import {settleAtWorkface} from './workFace';
+import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
 import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood,receiveCarriedFood,carriedFoodLots} from './tradeFood';
 import {siteSlopeIssue} from './siteSlope';
@@ -494,6 +495,7 @@ export class Game {
     this.chopMarks.clear();
     const s = (seed ?? nextWorldSeed()) | 0;
     this.world = generateWorld(s,worldgenVersion,request);
+    loadProgress.reach('populate'); // loading screen: terrain is made; trees, animals and tribes follow
     this.sizeGrids();
     this.configureFlowFields();
     this.state = this.blank();

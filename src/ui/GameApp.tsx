@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
+import { LoadingScreen } from "./LoadingScreen";
+import { loadProgress } from "@/game/loadProgress";
 
 const EMPTY: HudSnapshot = {
   food: 0,
@@ -97,11 +99,14 @@ export function GameApp() {
     let engine: Engine | null = null;
     let dragTimer: number | null = null;
 
+    loadProgress.start("boot");
     const bootEngine = async () => {
       try {
         const { hydrateSaveStorage } = await import("@/game/saveStore");
         await hydrateSaveStorage(); // large saves live in IndexedDB; load them before any save is read
         const { Engine } = await import("@/game/engine");
+        if (cancelled || !canvasRef.current) return;
+        await new Promise<void>((r) => setTimeout(r, 0)); // let the loading screen paint before the heavy synchronous start
         if (cancelled || !canvasRef.current) return;
         engine = new Engine(canvasRef.current, (snap) => {
           if (!cancelled) setHud(snap);
@@ -115,6 +120,7 @@ export function GameApp() {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
         console.error(err);
+        loadProgress.finish();
         setFail(msg || "The valley failed to load.");
       }
     };
@@ -123,6 +129,7 @@ export function GameApp() {
     return () => {
       cancelled = true;
       if (dragTimer) window.clearInterval(dragTimer);
+      loadProgress.finish();
       engine?.dispose();
       engineRef.current = null;
     };
@@ -207,7 +214,8 @@ export function GameApp() {
           </p>
         </div>
       ) : null}
-      {!hud.started && (
+      <LoadingScreen pending={!hud.started && !fail} />
+      {!hud.started && fail && (
         <div
           id="boot"
           className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_70%_20%,#6a4a20_0%,#1a160e_55%,#0c0e0a_100%)]"
