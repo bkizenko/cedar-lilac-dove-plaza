@@ -114,6 +114,7 @@ import {syncRiverboats} from './boats';
 import {DIFFICULTIES} from './difficulty';
 import {normalizeYearLength,yearSecondsOf,LIFE_YEAR_SECONDS} from './calendarPacing';
 import {expandablePlot,validPlot} from './plots';
+import {validFieldShape} from './fieldShape';
 import {discountTownhallPlans} from "./construction";
 import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
@@ -692,6 +693,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCare > 1)) fail("b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCar…");
     if (b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertility > 1))
       fail("b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertil…");
+    if(b.shape!==undefined&&(b.type!=="farm"||b.expansion!==undefined||!validFieldShape(b.shape,b)))fail("b.shape invalid");
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
     if (b.site?.tags !== undefined && !s.terrainModel) fail("b.site?.tags !== undefined && !s.terrainModel");

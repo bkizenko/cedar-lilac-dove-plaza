@@ -116,6 +116,7 @@ import {beginCampRelocation,pauseCampRelocation,resumeCampRelocation,cancelCampR
 import {terrainWalkBase} from './terrainWalkCache';
 import {subsistenceLaborMultiplier} from './subsistenceBalance';
 import {assignMarkedTrees} from './treeDesignation';
+import {paintedFieldIssue} from './fieldPaint';
 import {plotSurveyPoints,PLOT_TOPOGRAPHY_RULES,fieldTopographyIssue} from './plotTopography';
 import {captureTarget,captureIntentAI,secureVillage,occupationActorAI,tickOccupation,occupationStatus,integrateOccupiedVillage,withdrawOccupation,releaseConflictAssignment,missionMayTargetBuilding,missionMayTargetCivilian} from './conflictIntent';
 import {prisonerAI,prisonerIndependentNeeds,acceptPrisonerSurrender,provisionPrisoner,releasePrisoner,assignPrisonerGuard,recordPrisonerDeath} from './captivity';
@@ -1324,6 +1325,7 @@ export class Game {
     if(size&&!validPlot(type,size))return "Invalid plot size";
     if(quarterTurn&&(size||!turnableBuilding(type)))return "That building can't be turned"; // GW-08 (Grok): quarter turn = swapped footprint
     if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";
+    if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
@@ -1610,7 +1612,7 @@ export class Game {
     const crossing=type==="bridge"?(span??planBridge(this,x,z)):undefined;
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
-    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
+    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&siteInfo.tier!=='level'){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
@@ -1629,7 +1631,7 @@ export class Game {
     configureTowerPlatform(this,b);
     configureExcavation(this,b);
     const siteRec=siteInfo&&siteRecord(siteInfo);if(siteRec)b.site=siteRec;
-    if(size){b.w=size.w;b.d=size.d;}
+    if(size){b.w=size.w;b.d=size.d;if(size.shape)b.shape={...size.shape};}
     if(tier&&validSizeTier(type,tier)){const t=placementFootprint(type,{tier,quarterTurn});b.w=t.w;b.d=t.d;if(tier!=="small")b.tier=tier;}
     else if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
     if(turn>0&&turn<4&&orientableBuilding(type))b.turn=turn as 1|2|3;

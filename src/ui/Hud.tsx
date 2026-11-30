@@ -66,7 +66,7 @@ import {cisternStored,cisternInflow,cisternCapacity} from '../game/cisterns';
 import {CopperStudyControl} from './CopperStudyControl';
 import {AgeReadiness} from './AgeReadiness';
 import {WorldMinimap} from './WorldMinimap';
-import {PlotControls} from './PlotControls';
+import {PlotControls,PaintFieldButton} from './PlotControls';
 import {expandablePlot} from '../game/plots';
 import {beginPackTaming} from "@/game/packAnimals";
 import {TestPanel} from "./TestPanel";
@@ -473,6 +473,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           <div className="hud-toast hud-placement" role="status">
             <div>
               <strong>{BUILDINGS[hud.placing].name}</strong>
+              {hud.placing==='farm'&&engine&&<PaintFieldButton engine={engine} active={engine.paintMode}/>}
               {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
               {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
               {hud.placing==='gate'&&engine&&<><GateRotationControl facing={engine.gateFacing} onChange={facing=>engine.setGateFacing(facing)}/><span className="text-xs text-parchment-dim">R rotates · Shift+R reverses</span></>}
@@ -480,6 +481,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               <div>{founding ? "Choose open ground near food and timber."
                 : hud.placing === "bridge" ? "Drag bank to bank · 5–28 m · Esc cancels"
                 : ["palisade","stonewall","trench","moat"].includes(hud.placing) ? "Drag a joined line · leave space for a gate"
+                : hud.placing==="farm"&&engine?.paintMode ? "Drag to paint the field · [ ] brush size · release lays it out"
                 : ["farm","warehouse","pen"].includes(hud.placing) ? "Drag to size · [ ] width · Shift+[ ] depth"
                 : "Click to build or plan · Esc cancels"}</div>
               {hud.placeIssue ? <div className="text-blood">{hud.placeIssue}</div> : hud.plotSummary ? <div className="text-ok">{hud.plotSummary}</div> : hud.banner ? <div>{hud.banner}</div> : null}

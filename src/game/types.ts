@@ -409,6 +409,8 @@ export type Building = {
   penWater?:import('./penWater').PenWater;
   pasture?: {condition:number;feed:number;care:number;initialFeed?:number;feedDelivered?:number;feedConsumed?:number;grazedFood?:number};
   fertility?: number;
+  /** Painted field footprint (farm only; w/d are its bounding box). Absent = rectangle. See fieldShape.ts. */
+  shape?:import('./fieldShape').FieldShape;
   /** Fraction of the soil washed off this field by erosion (terrain model v2); lowers the harvest by that share. */
   soilLoss?: number;
   fallowYear?: number;

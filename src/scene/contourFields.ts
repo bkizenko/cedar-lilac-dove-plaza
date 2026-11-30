@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {surveyFieldTopography} from '../game/plotTopography';
 import {terraceFrame,terraceHeightAt,fieldDownhill,type TerraceFrame} from '../game/terraceFarming';
 import type {FieldSurface} from './fieldSurface';
+import {shapeContains,type FieldShape} from '../game/fieldShape';
 import {painterCropGeometry,painterCropColor,painterCropScale,painterWeedGeometry,PAINTER_CROP_SEGMENT} from './painterCrops';
 import {addPainterSway,painterSway} from './painterVegetationMaterial';
 import {fieldNeighbourhood,EDGE,type FieldGroupInfo} from '../game/fieldSnap';
@@ -15,7 +16,7 @@ export type FieldCrop='grain'|'pulses'|'tubers';
 export const CROP_ART_RULES={maxPlantInstances:8192,maximumPlantsPerField:512,edgeMarginMetres:.45,maxDistanceMetres:320,
  rows:{grain:{rowMetres:.95,plantMetres:.82},pulses:{rowMetres:1.3,plantMetres:1.15},tubers:{rowMetres:1.45,plantMetres:1.3}}} as const;
 /** `site.terrace` (terrain model v2): the field stands on level terrace strips, so crops sit on the treads, not on the hillside between them. */
-export type RenderField={site?:{foundation?:string;terrace?:{k:string;n:number}};id:number;type:string;x:number;z:number;w:number;d:number;hp:number;team:number;build:number;plannedCost?:unknown;cropType?:FieldCrop;fallowYear?:number;fertility?:number;crop?:{kind?:FieldCrop;year?:number;water?:number;planted:number;tended:number;ripened:boolean;remaining:number}};
+export type RenderField={shape?:FieldShape;site?:{foundation?:string;terrace?:{k:string;n:number}};id:number;type:string;x:number;z:number;w:number;d:number;hp:number;team:number;build:number;plannedCost?:unknown;cropType?:FieldCrop;fallowYear?:number;fertility?:number;crop?:{kind?:FieldCrop;year?:number;water?:number;planted:number;tended:number;ripened:boolean;remaining:number}};
 type FieldGround={world:{heights:Float32Array};state:{time:number;yearLength?:number;buildings:RenderField[];terrainModel?:string};height:(x:number,z:number)=>number;waterAt:(x:number,z:number)=>number;exploredAt:(x:number,z:number)=>boolean;navigationRevision?:()=>number};
 /** Terrain model v3: a field that is not stone-terraced is ordinary farmland on a slope: earth bank or hedge at the lower edge, no stone lip, no wall. */
 export function ordinaryHillside(ground:{state:{terrainModel?:string}},field:RenderField){const t=field.site?.terrace;return ground.state.terrainModel==='v3'&&(!t||t.k==='none'||t.k==='bund');}
@@ -142,7 +143,7 @@ export class ContourFields {
   const own=this.survey(ground,field),shared=anchor===field?own:this.survey(ground,anchor),angle=shared.contourAngleRadians,origin={x:anchor.x,z:anchor.z};
   const mask=info?.mask??0,all=contourPlantSites(field,angle,kind,anchor===field?undefined:origin),result={key,heights:ground.world.heights,revision,angle,origin,grade:Math.hypot(own.meanGradientX,own.meanGradientZ),
    // Plants stay inside the drawn (irregular) soil edge.
-   sites:this.style==='painterly'?all.filter(p=>fieldEdgeDepth(field,mask,p.x,p.z)>=.5):all};this.cache.set(field,result);return result;
+   sites:(this.style==='painterly'?all.filter(p=>fieldEdgeDepth(field,mask,p.x,p.z)>=.5):all).filter(p=>!field.shape||shapeContains(field,p.x,p.z))};this.cache.set(field,result);return result;
  }
  rows(ground:FieldGround,field:RenderField){const plan=this.orientation(ground,field),angle=plan.angle,nx=-Math.sin(angle),nz=Math.cos(angle);return {nx,nz,offset:-plan.origin.x*nx-plan.origin.z*nz,spacing:CROP_ART_RULES.rows[fieldCropKind(field)].rowMetres};}
  /** Per-plot shader inputs: merged edges, stage, water state (0 unknown, 1 dry, 2 irrigated), slope, tilled-soil colour, weeds. */
@@ -212,13 +213,13 @@ export class ContourFields {
    }
    // ---- weeds (near tier only): clumps between and beside the rows, more on resting and neglected ground
    if(tier===0&&this.weedMesh){
-    const wf=fieldWeeds(stage,field.crop?.tended??0),count=Math.min(110,Math.round(wf*field.w*field.d*.16)),key=`${field.x}/${field.z}/${field.w}/${field.d}/${mask}/${count}/${stage}/${season}/${revision}`;
+    const wf=fieldWeeds(stage,field.crop?.tended??0),count=Math.min(110,Math.round(wf*field.w*field.d*.16)),key=`${field.x}/${field.z}/${field.w}/${field.d}/${mask}/${field.shape?field.shape.bits.length+field.shape.bits.indexOf('1'):0}/${count}/${stage}/${season}/${revision}`;
     let w=this.weedCache.get(field);
     if(!w||w.key!==key||w.plan!==plan){
      const mat=new Float32Array(count*16),col=new Float32Array(count*3),T=SEASON_TINT.weed[season];let n=0;
      for(let i=0;i<count;i++){
       const cx=(hash01(field.id,i>>2,201)-.5)*(field.w-1.6),cz=(hash01(field.id,i>>2,203)-.5)*(field.d-1.6),x=field.x+cx+(hash01(field.id,i,205)-.5)*1.4,z=field.z+cz+(hash01(field.id,i,207)-.5)*1.4;
-      if(fieldEdgeDepth(field,mask,x,z)<.5)continue;
+      if(fieldEdgeDepth(field,mask,x,z)<.5||(field.shape&&!shapeContains(field,x,z)))continue;
       const s=.55+.9*hash01(field.id,i,209)*(stage==='ripe'||stage==='growing'?1.2:1),k=.85+.3*hash01(field.id,i,211);
       this.position.set(x,this.plantY(ground,field,x,z)-.01,z);this.rotation.setFromAxisAngle(this.up,hash01(field.id,i,213)*6.28);this.scale.set(s,s*(.8+.5*hash01(field.id,i,215)),s);this.matrix.compose(this.position,this.rotation,this.scale);this.matrix.toArray(mat,n*16);
       col[n*3]=Math.min(1.3,T[0]*k);col[n*3+1]=Math.min(1.3,T[1]*k);col[n*3+2]=Math.min(1.3,T[2]*k);n++;
