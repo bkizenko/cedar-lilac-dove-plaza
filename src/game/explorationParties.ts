@@ -117,7 +117,7 @@ export function dispatchExploration(g:Game,o:ExplorationOrder){
  if(arms)(g.tribe(0) as unknown as Record<string,number>)[arms.kind]-=arms.n;
  const cls=o.mode==='sea'?bestShipClass(g,0):undefined;
  const gone=new Set(ids);g.state.units=g.state.units.filter(u=>!gone.has(u.id));
- for(const u of members){g.paths?.delete?.(u.id);g.interruptMission(u);}
+ for(const u of members){g.interruptMission(u);g.invalidateRoute(u);}
  const p:ExplorationParty={version:2,id:g.id(),mode:o.mode,phase:'out',x:start.x,z:start.z,hx:start.x,hz:start.z,members:members.map(u=>({...u})),startCrew:ids.length,lost:0,
   provisions:o.provisions,water:ids.length*R.waterPerPerson,speed:o.mode==='sea'?TRADE_PARTY_RULES.seaSpeed*(cls?.speed??1):R.landSpeed,startedAt:g.state.time,campBuild:0,campsMade:0,
   forageT:0,forageMiss:0,foraged:{berries:0,game:0,fish:0,water:0},thirstT:0,revealed:0,coastCells:0,found:[],landmasses:[],journal:[],heading:0,blocked:[],legAt:g.state.time,legs:0,
@@ -245,7 +245,7 @@ export function tickExplorationParties(g:Game,dt:number){
   }
   for(let i=p.members.length-1;i>=0;i--)if(p.members[i].hp<=0){const [gone]=p.members.splice(i,1);p.lost++;note(g,p,`${gone.name||'An explorer'} died of ${starving?'hunger':'thirst and exposure'}.`);}
   if(!p.members.length)continue;
-  raidCheck(g,p);if(p.phase==='done'||!p.members.length)continue;
+  raidCheck(g,p);if(!p.members.length)continue;
   // Camp: when night or a storm closes in, stop and make camp (on shore, or aboard the boat); strike it in the morning.
   if(p.phase==='out'||p.phase==='returning'){
    if(isNight(g)){
@@ -278,7 +278,6 @@ export function tickExplorationParties(g:Game,dt:number){
     }
    }
   }
-  if(p.phase==='done')continue;
   const r=step(g,p,dt) as unknown;
   if(r==='blocked'){if(p.phase==='out'&&p.goal){p.blocked.push(p.goal);if(p.blocked.length>R.maxBlocked)p.blocked.shift();p.goal=undefined;if(p.blocked.length>=R.maxBlocked)startReturn(g,p,'the way is blocked');}
    else if(p.phase==='returning'){p.x=p.hx;p.z=p.hz;}}
