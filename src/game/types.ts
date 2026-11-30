@@ -556,6 +556,8 @@ export type GameState = {
   garmentMaintenance?:import('./garmentRepair').GarmentMaintenance;
   captiveDealings?:import('./captiveDealings').CaptiveDealingsState;
   migrantTrades?:import('./migrantTrade').MigrantLedger;
+  /** Seeded willing-migrant arrivals (rate cap ledger); absent on old saves and until the first review. */
+  willingMigrants?:import('./willingMigrants').WillingLedger;
   droppedWeaponCargo?:import('./weaponCargo').DroppedWeaponCargo[];
   armor?:import('./armor').ArmorState;
   siegeRams?:import('./siegeRam').SiegeRamState;
