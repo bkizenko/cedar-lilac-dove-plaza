@@ -11,3 +11,14 @@ Simulation ticks 30Hz, capped catch-up (max 3 ticks per rendered frame after 100
 Testing: scripts/game-tests.ts against pure simulation/persistence/navigation; test fixtures use deterministic map seed and explicit placements. Include cost conservation, blocked route, reference rebinding, corruption rejection and order lifecycle. Browser tests additionally prove screen focus, real keyboard events and audio decoding. Production preview must match development.
 
 Read ASTRA_BACKLOG.md and one relevant spec per task. Before changes read targeted methods, not all source. Mark actual tests and remaining limitations in DEVELOPMENT_STATUS.md; never mark visual/behavioral criteria complete from code inspection. Keep tasks small, preserve working systems and avoid unrelated dependency upgrades.
+
+## Building traits
+
+A behaviour that applies to many buildings (rotation, size tiers, local storage, automatic slot filling) lives in ONE shared place and is looked up by resolver, never by `type==='kiln'` in the caller.
+
+- `src/game/buildingTraits.ts` is the registry. Each trait is a table plus a resolver:
+  - **Rotation.** `rotatable(type)` is true for every building except those named in `ROTATION_EXEMPTIONS`, each with a stated reason (gate has its own facings, linear walls, bank-aligned dock/bridge, excavations, the house planner, drawn plots). `footprints.ts` (`orientableBuilding`, `turnableBuilding`) only adapts it. To make a building rotatable, delete its exemption row; a new building is rotatable by default.
+  - **Size tiers.** `SIZE_TIERS` (small/medium/large: footprint scale, extra slots, efficiency, cost) and `SIZE_TIER_TABLE` (which building has which tiers). Adding a tier to a building is a table entry. `placementFootprint`, `tierCost`, `tierSlots`, `tierEfficiency` are the only readers. `productionSlots` and `craftingBenches` add `tierSlots`; `craftingWorkplaceRate` multiplies `tierEfficiency`, which every production and crafting path already uses. Grain plots (threshing floor, grinding stone, oven) take their tier from plot area. A tiered building stores optional `tier` (validated in `persistence.ts`).
+  - **Local storage.** `LOCAL_STORE_BASE` and `localStoreCapacity(b)`: input and output buffer per building, scaled by tier, shown in the craft-site panel (`craftSiteReport().localStore`).
+- `src/game/slotFill.ts` is the workplace trait that starts a batch in every free slot after the first one (`fillProductionSlots`), called from the `begin-production` command and the craft panel.
+- Rule of thumb: if you are about to write a second `if(type===...)` for the same behaviour, add a table to `buildingTraits.ts` instead.

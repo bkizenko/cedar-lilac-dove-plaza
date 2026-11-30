@@ -1,3 +1,4 @@
+import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
 import {useEffect,useState} from 'react';
 import {Landmark,Pause,TriangleAlert,Handshake} from 'lucide-react';
@@ -101,7 +102,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
       {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
       {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
       {hud.placing==='gate'&&engine&&<GateRotationControl facing={engine.gateFacing} onChange={f=>engine.setGateFacing(f)}/>}
-      {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}</>}/>
+      {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}</>}/>
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} setTab={setTab} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     <SelectionCard hud={hud} engine={engine} onOffer={t=>setTrade(t)}/>
     <Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} onHome={()=>engine?.focusHome()} hasMap alerts={{}}/>

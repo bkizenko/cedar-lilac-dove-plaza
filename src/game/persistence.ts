@@ -93,6 +93,7 @@ import {discountQuarryPlans} from "./mining";
 import {validCampMoveState} from './nomadicCamp';
 import {validContactState} from './encounters';
 import {validSeaRaiderReturns} from './seaRaiderReturn';
+import {validSizeTier} from './buildingTraits';
 import {validConflictIntentState} from './conflictIntent';
 import {validPrisonerState} from './captivity';
 import {validConflictJournal} from './conflictMetrics';
@@ -661,6 +662,8 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   for (const b of s.buildings) {
     add(b, "building");
+    if(b.tier!==undefined&&!validSizeTier(b.type,b.tier))fail("b.tier invalid for building type");
+    if(b.turn!==undefined&&![0,1,2,3].includes(b.turn))fail("b.turn invalid");
     if(b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!validSiteRecord(b.site)))fail("b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…");
     if(b.excavationDepth!==undefined&&(b.type!=='trench'||!EXCAVATION_RULES.depths.includes(b.excavationDepth)))fail("b.excavationDepth!==undefined&&(b.type!=='trench'||!EXCAVATION_RULES.depths.incl…");
     if(b.excavationVolume!==undefined&&(b.type!=='trench'||!num(b.excavationVolume)||b.excavationVolume<0||b.excavationVolume>1e6))fail("b.excavationVolume!==undefined&&(b.type!=='trench'||!num(b.excavationVolume)||b.…");
