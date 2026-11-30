@@ -23,7 +23,7 @@ export const WONDER_RULES={
  /** keep this much after paying */
  reserve:{wood:40,stone:20,food:150},
  footprint:{w:32,d:32},
- maxPerTeam:4,maxTotal:16,cooldownSeconds:540,
+ maxPerTeam:4,maxTotal:16,cooldownSeconds:540,/** raising at the same time: the player may run several works at once (crews and goods are the limit); rival societies keep to one */maxActivePlayer:3,
  planEvery:10,workEvery:2,
  ringsMetres:[45,70,95,130,170,210,260,300],anglesPerRing:16,retrySeconds:600,spacingFromWonder:90,spacingFromStation:40,clearOfBuildings:10,
  workRadius:7,suggestTtlSeconds:45,
@@ -46,6 +46,7 @@ export function eligibleCrew(g:Game,u:Unit,team:number,x:number,z:number){
 /** Raising or standing; a fallen wonder (its society gone) no longer counts. */
 export const liveWonders=(g:Pick<Game,'state'>)=>wondersOf(g).filter(r=>r.fallen===undefined);
 export const activeWonder=(g:Pick<Game,'state'>,team:number)=>liveWonders(g).find(r=>r.team===team&&r.project);
+export const activeWonderCount=(g:Pick<Game,'state'>,team:number)=>liveWonders(g).filter(r=>r.team===team&&r.project).length;
 export const townHall=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 type Stock={wood:number;stone:number;food:number;copper:number;iron:number};
 /** Which good is short for a delivery of `need` (null = the stock holds it with the reserve kept). */
@@ -69,11 +70,11 @@ export function wonderFoundingIssue(g:Game,team:number,family?:WonderId):string|
  if(family&&!def)return 'Unknown wonder';
  if(t.age<(def?.minAge??2))return 'The society has not reached the age of great works';
  if(!townHall(g,team))return 'A wonder needs a finished town hall';
- if(activeWonder(g,team))return 'A wonder is already rising';
+ if(team===0?activeWonderCount(g,team)>=R.maxActivePlayer:activeWonder(g,team))return team===0?`${R.maxActivePlayer} great works are already rising; finish one first`:'A wonder is already rising';
  if(mine.length>=R.maxPerTeam||liveWonders(g).length>=R.maxTotal)return 'No more wonders can stand here';
  if(def&&mine.some(r=>r.family===family))return `You already hold a ${def.label}`;
  if(def?.earthworks)return `A ${def.label} needs earthworks that are not yet commissioned`;
- const last=st(g).wonderFounding?.lastStart[String(team)];if(last!==undefined&&g.state.time-last<R.cooldownSeconds)return 'The people need time to recover from the last great work';
+ const last=st(g).wonderFounding?.lastStart[String(team)];if(team!==0&&last!==undefined&&g.state.time-last<R.cooldownSeconds)return 'The people need time to recover from the last great work';
  if(livingWorkers(g,team).length<R.minPeople)return `A wonder needs at least ${R.minPeople} working hands`;
  const hall=townHall(g,team)!,crew=def?.crew.min??R.minCrew;
  if(g.state.units.filter(u=>eligibleCrew(g,u,team,hall.x,hall.z)).length<crew)return `A wonder needs ${crew} free hands to raise it`;

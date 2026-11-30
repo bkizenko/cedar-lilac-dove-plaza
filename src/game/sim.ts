@@ -1,4 +1,5 @@
 import {settleAtWorkface} from './workFace';
+import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
 import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood,receiveCarriedFood,carriedFoodLots} from './tradeFood';
 import {siteSlopeIssue} from './siteSlope';
 import {assessSite,siteRecord,floodSite,pileDwellingClass,slopeClassOf,type SiteAssessment} from './slopeTiers';
@@ -195,7 +196,7 @@ import {planBridge,onBridge,bridgeHeight,bridgeApproach,validBridgeSpan,type Bri
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
-import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,combatPractice,spoilRuinSupplies} from "./warfare";
+import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootableCamp,combatPractice,spoilRuinSupplies} from "./warfare";
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
@@ -507,6 +508,7 @@ export class Game {
     this.workBoard.reset();
     this.paths.clear();
     this.state.seed = s;
+    this.state.ageBenefits = worldgenVersion >= 21 ? rollAgeBenefits(s) : undefined; // new worlds deal the age benefits to the ages in their own seeded order; older generations and saves keep the fixed order
     this.state.worldgenVersion=worldgenVersion;
     this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true;
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
@@ -1948,7 +1950,7 @@ export class Game {
     const fz = (z - cz) / len;
     const px = -fz;
     const pz = fx;
-    const tight = this.state.agePicks[3] === "army";
+    const tight = ageHas(this.state,3,'army');
     const gap = tight ? 1.15 : 1.7;
     const ranks = units.length > 8 ? 2 : 1;
     const cols = Math.ceil(units.length / ranks);
@@ -2787,7 +2789,7 @@ export class Game {
       }
       if (this.dispatchTrade(worker, r, tr.id)) {
         r.workerId = worker.id;
-        r.t = r.interval * (this.state.agePicks[2] === "econ" ? 0.72 : 1);
+        r.t = r.interval * (ageHas(this.state,2,'econ') ? 0.72 : 1);
         r.status = "Outbound caravan";
       }
     }
@@ -2826,8 +2828,8 @@ export class Game {
     const giveAmt = give === "food" ? 28 : 22;
     let getAmt = get === "copper" ? 6 : get === "stone" ? 12 : 18;
     if (rival.ally) getAmt = Math.round(getAmt * 1.15);
-    if (this.state.agePicks[2] === "econ") getAmt = Math.round(getAmt * 1.12);
-    const weights = this.state.agePicks[2] === "econ";
+    if (ageHas(this.state,2,'econ')) getAmt = Math.round(getAmt * 1.12);
+    const weights = ageHas(this.state,2,'econ');
     this.state.routeOffer = {
       team: rival.id,
       rival: rival.name,
@@ -3183,8 +3185,20 @@ export class Game {
     const hall = this.state.buildings.find(
       (b) => b.team === rival.id && b.type === "townhall" && b.hp > 0,
     );
-    if (!hall) return;
+    if (!hall) {this.issueCampLoot(rival.id);return;}
     this.issuePillage(hall);
+  }
+
+  /** Send the selected adults to loot a rival camp that has no buildings of its own: they march there, beat any armed defenders, then carry its stores home (warfare.campLootAI). */
+  issueCampLoot(team: number) {
+    const camp = lootableCamp(this, team);
+    if (!camp || !this.exploredAt(camp.x, camp.z)) {this.banner("Explore a rival camp before sending a raid to loot it", 1.8);return;}
+    const mil = this.commandedMilitary();
+    if (!this.marchMilitary(camp.x, camp.z, null, "attackmove", true)) {this.banner("Select adults to loot the camp", 1.8);this.onSfx("invalid");return;}
+    for (const u of mil) {u.pillage = team;u.returnAfterCombat = true;}
+    this.makeHostile(team);
+    this.banner(mil.length + " raiders go to loot " + (this.tribe(team)?.name || "the camp") + " — move or stop to withdraw", 2.2);
+    this.onSfx("pillage");
   }
 
   pickRaidRival(): Tribe | null {
@@ -3207,7 +3221,7 @@ export class Game {
       if (tr.id === 0 || tr.id === 3 || !tr.alive) continue;
       const hall = this.state.buildings.find(
         (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
-      );
+      ) ?? lootableCamp(this, tr.id);
       if (!hall || !this.exploredAt(hall.x, hall.z)) continue;
       const d = (hall.x - ox) ** 2 + (hall.z - oz) ** 2;
       if (d < bd) {
@@ -3897,7 +3911,7 @@ export class Game {
     }
     for (const b of this.state.buildings) {
       if (b.team !== 0 || b.hp <= 0 || b.plannedCost) continue;
-      this.stampVision(b.x, b.z, buildingSightRadius(b, this.finished(b), this.state.agePicks[2] === "army"), 2);
+      this.stampVision(b.x, b.z, buildingSightRadius(b, this.finished(b), ageHas(this.state,2,'army')), 2);
     }
     for (let i = 0; i < vis.length; i++) {
       if (vis[i] === 2) age[i] = 0;
@@ -4032,14 +4046,14 @@ export class Game {
     const extraHp = pick === "army" ? 1.25 : 1;
     for (const u of this.state.units) {
       if (u.team !== team) continue;
-      const guard = pick === "army" && tribe.age === 5 && u.type !== "worker" ? 1.2 : 1;
+      const guard = pick === "army" && (team === 0 ? ageSlotFor(this.state, tribe.age - 1, "army") === 4 : tribe.age === 5) && u.type !== "worker" ? 1.2 : 1;
       u.maxHp = Math.round(u.maxHp * mul * extraHp * guard);
       u.hp = Math.min(u.maxHp, Math.round(u.hp * mul * extraHp * guard));
       u.dmg *= mul * (pick === "army" ? 1.2 : 1);
     }
     if (team === 0) {
       this.onSfx("age");
-      this.banner(AGES[tribe.age] + " Age · " + AGE_CHOICES[tribe.age - 1][pick].name, 2.8);
+      this.banner(AGES[tribe.age] + " Age · " + ageChoiceFor(this.state, tribe.age - 1)[pick].name, 2.8);
     }
     this.checkVictory();
   }
@@ -4277,8 +4291,8 @@ export class Game {
     if (this.state.weather === "frost" && job === "food") m *= 1.2;
     if (this.state.weather === "drought" && job === "food") m *= 1.28;
     if (this.state.weather === "flood" && job === "food") m *= 1.22;
-    if (u.team === 0 && this.state.agePicks[1] === "econ" && job === "wood") m *= 0.65;
-    if (u.team === 0 && this.state.agePicks[3] === "econ" && job === "food") m *= 0.84;
+    if (u.team === 0 && ageHas(this.state,1,'econ') && job === "wood") m *= 0.65;
+    if (u.team === 0 && ageHas(this.state,3,'econ') && job === "food") m *= 0.84;
     const sn = this.seasonMix();
     if (sn.winter > 0.35 && job === "food") m *= 1 + sn.winter * 0.55;
     if (sn.autumn > 0.35 && job === "wood") m *= 1 - sn.autumn * 0.12;
@@ -4299,7 +4313,7 @@ export class Game {
     return siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*1.65:u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * pathPace(this,u.x,u.z) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
-        this.state.agePicks[4] === "econ" &&
+        ageHas(this.state,4,'econ') &&
         (u.order === "return" || u.order === "trade")
           ? 1.35
           : 1);
@@ -6019,7 +6033,7 @@ export class Game {
 
   stockCap(team = 0) {
     let cap = 140;
-    if (team === 0 && this.state.agePicks[0] === "econ") cap += 220;
+    if (team === 0 && ageHas(this.state,0,'econ')) cap += 220;
     if (team === 0 && hasTradition(this, "winter-stores")) cap += 80;
     for (const b of this.state.buildings) {
       if (b.team !== team || !this.finished(b)) continue;
@@ -6181,6 +6195,7 @@ export class Game {
             guardDutyAI(this,u,sdt);
             if(waitForTradeEscort(this,u)||waitForCaravan(this,u))continue;
             if(raidLootAI(this,u,sdt))continue;
+            if(campLootAI(this,u,sdt))continue;
             if(u.societyMissionId&&(u.order==='attack'||u.order==='attackmove')){this.combatAI(u,sdt);continue;}
             if(u.team!==3 && u.order==="return" && u.carry>0){this.workerAI(u,sdt);continue;}
             if(expeditionAI(this,u,sdt))continue;
@@ -6710,7 +6725,7 @@ export class Game {
       idleWorkers: this.idleWorkers().length,
       pendingAge:
         this.state.pendingAge && age < 5
-          ? { next: AGES[age + 1], econ: AGE_CHOICES[age].econ, army: AGE_CHOICES[age].army }
+          ? { next: AGES[age + 1], ...ageChoiceFor(this.state, age) }
           : null,
       routeOffer: this.state.routeOffer,
       routes: this.state.routes.map((r) => ({

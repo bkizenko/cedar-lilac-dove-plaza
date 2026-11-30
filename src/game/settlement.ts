@@ -1,4 +1,5 @@
 import {rawMeatSaturated} from './production';
+import {ageHas} from './ageBenefits';
 import {foodGuardHolds} from './foodGuard';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
@@ -87,7 +88,7 @@ export function reserveSeconds(g: Game, team = 0) {
 }
 /** Shared by real ripening and read-only production forecasts. */
 export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b.crop?.water??1){
-  const fields=b.team===0&&g.state.agePicks[3]==="econ"?1.2:1;
+  const fields=b.team===0&&ageHas(g.state,3,'econ')?1.2:1;
   const land=fieldTerrain(g,b),kind=b.crop?.kind||b.cropType||"grain";
   const yieldFactor=kind==="tubers"?land.tubers:land.grain*(kind==="pulses"?.85:1);
   // the yield is per game year, so a longer year yields proportionally more (per-second food production is unchanged)
@@ -106,8 +107,8 @@ export function crop(g: Game, b: Building) {
           1,
           (b.fertility ?? 1) +
             (b.crop.planted > 0
-              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && g.state.agePicks[3] === "econ" ? 0.07 : 0.12) * b.crop.planted
-              : b.team === 0 && g.state.agePicks[3] === "econ"
+              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.07 : 0.12) * b.crop.planted
+              : b.team === 0 && ageHas(g.state,3,'econ')
                 ? 0.3
                 : 0.24),
         ),
@@ -146,7 +147,7 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const sowing = p === 0 || (p === 1 && c.planted < 1);
   u.workReason =
     sowing ? "Sowing the crop" : p === 1 ? "Tending the crop" : "Harvesting before winter";
-  const open = GATHER_WORK_RATE * (b.team === 0 && g.state.agePicks[3] === "econ" ? 1.4 : 1)*farmToolRate(u,p);
+  const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p);
   const toolSeconds=sowing?Math.min(dt,(1-c.planted)*180*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*220*plotArea(b)/open):dt;
   recordDraftTractionWork(u,p,toolSeconds);
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;

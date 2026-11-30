@@ -700,6 +700,8 @@ export type GameState = {
   nextId: number;
   walkDirty: boolean;
   agePicks: ("econ" | "army")[];
+  /** Seeded order in which this game deals the age benefits to the ages (absent on older saves: fixed original order). */
+  ageBenefits?: {econ:number[];army:number[]};
   pendingAge: boolean;
   founding?: boolean;
   event: "none" | "herd";

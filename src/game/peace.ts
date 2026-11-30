@@ -14,9 +14,17 @@ export function peacePressure(g:Game,team:number){
  return localPeacePressure(g,team).pressure;
 }
 function candidates(g:Game,team:number){return g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.societyMissionId&&u.type==='worker'&&!isDependent(g,u)&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.studyCrop&&!u.recalled&&!u.jobLock&&["idle","gather"].includes(u.order)&&!u.envoy&&!u.trade&&!u.visit&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.emergency&&!u.militia&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&u.carry===0);}
+/** A ceasefire is peace offered before (or without) a war: to a known tribe you are at odds with (rising tension) or have only just met (little trust). It is the white peace's
+ * protected quiet (agreeTruce: tension cleared, trust floor, no raiding either way for ten minutes) but no treaty term is set and nobody has to be losing. Pure read. */
+export const CEASEFIRE_RULES={tensionAtOdds:.2,trustJustMet:.2} as const;
+export function ceasefireEligible(g:Game,team:number):boolean{
+ const t=g.tribe(team);
+ return !!t&&team!==0&&team!==3&&t.alive!==false&&!t.hostile&&!t.ally&&(knownSettlement(g,team)||diplomaticSpeakerPresent(g,team))&&((t.tension||0)>=CEASEFIRE_RULES.tensionAtOdds||(t.trust||0)<CEASEFIRE_RULES.trustJustMet)&&(t.recoveryUntil||0)<=g.state.time;
+}
 export function peaceIssue(g:Game,team:number,term:PeaceTerm):string|null{
  const t=g.tribe(team);
- if(!peaceTerms.includes(term)||!t||team===0||team===3||!t.alive||!t.hostile||!knownSettlement(g,team)&&!diplomaticSpeakerPresent(g,team))return 'Peace negotiations require a known tribe at war.';
+ if(term==='whitePeace'&&t&&!t.hostile&&ceasefireEligible(g,team))return null;
+ if(!peaceTerms.includes(term)||!t||team===0||team===3||!t.alive||!t.hostile||!knownSettlement(g,team)&&!diplomaticSpeakerPresent(g,team))return 'Peace is offered to a known tribe you are at war with, or at odds with, or have only just met. This tribe has no quarrel with you right now.';
  const required={whitePeace:0,tribute:1.25,forcedLabor:1.75,puppet:2.5,annexation:4}[term];
  if(peacePressure(g,team)<required)return 'They refuse these terms: insufficient witnessed military pressure near their community.';
  if(term==='forcedLabor'){
@@ -33,6 +41,7 @@ function transferPerson(g:Game,u:Unit,team:number){
 export function settlePeace(g:Game,team:number,term:PeaceTerm){
  const issue=peaceIssue(g,team,term);if(issue){g.banner(issue,5);return false;}
  if(term==='annexation')return annexSociety(g,team);
+ if(term==='whitePeace'&&!g.tribe(team).hostile){const c=g.tribe(team);g.agreeTruce(team);c.peaceOffer=undefined;g.workBoard.reset();g.banner(`A ceasefire is agreed with ${c.name}: neither side will raid the other for ten minutes, and the bad feeling is cleared.`,7);return true;}
  const t=g.tribe(team),people=term==='forcedLabor'?candidates(g,team).slice(0,2):[];
  g.agreeTruce(team);t.peaceOffer=undefined;t.peaceTerm=term;
  if(term==='tribute'||term==='puppet'){
