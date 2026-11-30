@@ -186,8 +186,8 @@ export type SfxKind='axe'|'hammer'|'saw'|'hoe'|'pick'|'step_grass'|'step_dirt'|'
 export type SfxSpec={priority:number;cooldown:number;maxVoices:number;spatial:SpatialCfg;gain:number};
 const S=(ref:number,max:number,rolloff=1):SpatialCfg=>({ref,max,rolloff});
 export const SFX_SPECS:Record<SfxKind,SfxSpec>={
- axe:{priority:5,cooldown:.35,maxVoices:3,spatial:S(6,70),gain:.8},hammer:{priority:5,cooldown:.3,maxVoices:3,spatial:S(6,70),gain:.8},saw:{priority:4,cooldown:.5,maxVoices:2,spatial:S(6,60),gain:.6},
- hoe:{priority:3,cooldown:.5,maxVoices:2,spatial:S(5,50),gain:.6},pick:{priority:5,cooldown:.35,maxVoices:3,spatial:S(6,70),gain:.8},
+ axe:{priority:5,cooldown:.25,maxVoices:3,spatial:S(5,60,1.2),gain:.75},hammer:{priority:5,cooldown:.3,maxVoices:3,spatial:S(6,70),gain:.8},saw:{priority:4,cooldown:.5,maxVoices:2,spatial:S(6,60),gain:.6},
+ hoe:{priority:3,cooldown:.5,maxVoices:2,spatial:S(5,50),gain:.6},pick:{priority:5,cooldown:.25,maxVoices:3,spatial:S(5,65,1.2),gain:.7},
  step_grass:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.35},step_dirt:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.4},step_stone:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.45},
  step_wood:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.45},step_sand:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.3},step_snow:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.35},step_water:{priority:2,cooldown:.2,maxVoices:3,spatial:S(3,30,1.2),gain:.45},
  sheep:{priority:2,cooldown:2.5,maxVoices:2,spatial:S(8,80),gain:.6},cow:{priority:2,cooldown:4,maxVoices:1,spatial:S(10,90),gain:.7},horse:{priority:3,cooldown:3,maxVoices:1,spatial:S(10,90),gain:.7},dog:{priority:3,cooldown:1.5,maxVoices:2,spatial:S(8,90),gain:.7},hen:{priority:2,cooldown:2,maxVoices:2,spatial:S(5,50),gain:.5},
@@ -230,9 +230,11 @@ const thump=(r:()=>number,f:number,d:number,g:number):Partial_=>P({wave:'sine',f
 export function sfxRecipe(kind:SfxKind,r:()=>number):Recipe{
  const step=(fc:number,dur:number,g:number,low=90):Recipe=>[P({wave:'noise',f0:0,filter:'lowpass',fc:fc*jit(r,.2),q:.7,atk:.006,dur,gain:g}),thump(r,low,dur*.8,g*.5)];
  switch(kind){
-  case 'axe':return [click(r,1400,.9),thump(r,120,.14,.8),P({wave:'noise',f0:0,filter:'lowpass',fc:500,atk:.01,dur:.22,gain:.25,at:.03})];
+  // soft woody 'thock': a rounded low knock with a quick pitch drop, a muffled lowpassed tap and a hint of the hollow body; pitch varies per swing
+  case 'axe':{const f=(150+r()*70)*jit(r,.08);return [thump(r,f,.16,.85),P({wave:'triangle',f0:f*1.9,f1:f*1.2,filter:'lowpass',fc:900,atk:.002,dur:.07,gain:.3}),P({wave:'noise',f0:0,filter:'lowpass',fc:650*jit(r,.15),q:.6,atk:.002,dur:.06,gain:.22})];}
   case 'hammer':return [click(r,2200,.7),P({wave:'sine',f0:820*jit(r,.1),atk:.001,dur:.35,gain:.35}),P({wave:'sine',f0:1310*jit(r,.1),atk:.001,dur:.22,gain:.2}),thump(r,150,.08,.5)];
-  case 'pick':return [click(r,3000,.8),P({wave:'triangle',f0:1900*jit(r,.1),f1:1500,atk:.001,dur:.15,gain:.25}),thump(r,200,.07,.4)];
+  // hard 'clink': two inharmonic metallic partials with a fast ring-down over a dry stone tick; no broadband noise burst
+  case 'pick':{const f=(1750+r()*500)*jit(r,.06);return [P({wave:'sine',f0:f,atk:.0008,dur:.2,gain:.4}),P({wave:'sine',f0:f*1.52,atk:.0008,dur:.12,gain:.26}),P({wave:'sine',f0:f*2.76,atk:.0008,dur:.06,gain:.1}),P({wave:'noise',f0:0,filter:'bandpass',fc:3200,q:3,atk:.001,dur:.012,gain:.18}),thump(r,210,.05,.3)];}
   case 'saw':return [P({wave:'noise',f0:0,filter:'bandpass',fc:2600*jit(r,.1),fc1:1800,q:2,atk:.08,dur:.45,gain:.5,am:{hz:38,depth:.5}}),P({wave:'sawtooth',f0:260*jit(r,.05),f1:210,filter:'lowpass',fc:900,atk:.08,dur:.45,gain:.08})];
   case 'hoe':return [thump(r,95,.16,.8),P({wave:'noise',f0:0,filter:'lowpass',fc:900,atk:.01,dur:.25,gain:.4})];
   case 'step_grass':return step(1500,.07,.5,80);case 'step_dirt':return step(1000,.07,.6,100);case 'step_stone':return [click(r,2600,.6),...step(1800,.05,.3,140)];

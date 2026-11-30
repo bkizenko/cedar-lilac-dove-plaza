@@ -118,6 +118,7 @@ import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
 import {carcassStateValid,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
 import {validFarmToolUnit} from "./farmTools";
+import {validWorkToolsUnit} from "./workTools";
 import {validHaulageUnit,validHaulageTribe} from "./haulage";
 import { DISCOVERIES, TRADITIONS, TRADITION_COST } from "./discovery";
 import { Game } from "./sim";
@@ -607,6 +608,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       if(!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','landing'].includes(ride.phase)||ride.phase==='landing'&&(!num(ride.x)||!num(ride.z)||Math.abs(ride.x)>HALF||Math.abs(ride.z)>HALF))fail("!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','lan…");
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
+    if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
     if(u.seaRaid!==undefined){const r=u.seaRaid;if(!obj(r)||u.team!==3||!["raid","retreat"].includes(r.phase))fail("!obj(r)||u.team!==3||![raid,retreat].includes(r.phase)");numbers(r,["x","z","goalX","goalZ","thinkAt","departAt"]);if([r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0)fail("[r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0");}
     if(u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>36000))fail("u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>3600…");
     if(!validCraftingPractice(u.craftingPractice))fail("!validCraftingPractice(u.craftingPractice)");
@@ -643,7 +645,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.repatriating!==undefined&&(u.repatriating!==true||!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')&&!(u.prisoner?.phase==='released'&&u.prisoner.rejoinedTeam===u.team&&u.prisoner.rejoinedHandoverId!==undefined)||u.enslavedFrom!==undefined))fail("u.repatriating!==undefined&&(u.repatriating!==true||!rivalTeam(u.team)&&!handedO…");
     if(u.captivityUnrest!==undefined&&(!num(u.captivityUnrest)||u.captivityUnrest<0||u.captivityUnrest>100||u.enslavedFrom===undefined))fail("u.captivityUnrest!==undefined&&(!num(u.captivityUnrest)||u.captivityUnrest<0||u.…");
     if(u.goatSearchPen!==undefined&&(!Number.isSafeInteger(u.goatSearchPen)||u.goatSearchPen<=0||u.goatSearchPen>=s.nextId))fail("u.goatSearchPen!==undefined&&(!Number.isSafeInteger(u.goatSearchPen)||u.goatSear…");
-    if(u.searchJob!==undefined&&!["wood","food","hunt"].includes(u.searchJob))fail("u.searchJob!==undefined&&![wood,food,hunt].includes(u.searchJob)");
+    if(u.searchJob!==undefined&&!["wood","food","hunt","stone"].includes(u.searchJob))fail("u.searchJob!==undefined&&![wood,food,hunt].includes(u.searchJob)");
     if(u.envoy!==undefined){
       const m=u.envoy;
       if(m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(m.term))fail("m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'…");

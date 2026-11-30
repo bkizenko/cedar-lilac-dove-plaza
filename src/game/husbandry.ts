@@ -18,7 +18,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {isDependent,calendar} from './settlement';
 import {carryingCapacity} from './haulage';
 import {FOOD_KINDS,foodInventory,receiveFood,takeFoodLot} from './pantry';
-import {carcassAvailable,CARCASS_MEAT} from './hunting';
+import {carcassAvailable,CARCASS_MEAT, CARCASS_HIDES} from './hunting';
 import {animalProcessingEnabled,deliverProductionCargo,harvestAnimalMaterials} from './production';
 export const HERD={capacity:8,tamingFood:6,tamingSeconds:60,searchRadiusMeters:220,maturity:300,gestation:240,lactation:900};
 export const penAnimals=(g:Game,pen:number)=> (g.state.livestock||[]).filter(a=>a.pen===pen&&a.hp>0&&a.ledBy===undefined);
@@ -218,7 +218,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
    g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';g.banner('The animal is carrying packs for its handler',4);
   }else{
    a.hp=0;
-   a.carcass={meat:CARCASS_MEAT[a.species],diedAt:g.state.time,...(animalProcessingEnabled(g,u.team)?{hides:1,bones:2}:{})};
+   a.carcass={meat:CARCASS_MEAT[a.species],diedAt:g.state.time,...(animalProcessingEnabled(g,u.team)?{hides:CARCASS_HIDES[a.species],bones:2}:{})};
    const capacity=carryingCapacity(u,'food');
    const loaded=Object.values(u.itemCargo||{}).reduce((sum,amount)=>sum+amount,0);
    harvestAnimalMaterials(g,u,a.carcass,Math.max(0,capacity-loaded));
