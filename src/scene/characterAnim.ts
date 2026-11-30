@@ -17,7 +17,7 @@ export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:numb
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
-export type AnimContext={time:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null};
+export type AnimContext={time:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',ranger:'bow',swordsman:'blade'};
 export const weaponOf=(type:string)=>WEAPON[type];
 const isFish=(n:unknown)=>!!n&&typeof n==='object'&&(n as {kind?:string}).kind==='fish';
@@ -26,7 +26,7 @@ const nodeKind=(n:unknown)=>n&&typeof n==='object'?String((n as {kind?:string;ty
 export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  const speed=Math.hypot(u.vx,u.vz),moving=speed>.35,a:Activity={order:u.order,moving,load:ctx.load,weapon:WEAPON[u.type]};
  if(u.boat?.phase==='aboard')a.rowing=speed>.2;
- if(ctx.project&&ctx.project.phase!=='lost'&&ctx.project.phase!=='complete'&&!ctx.project.blockedReason){a.productionPhase=ctx.project.phase;a.recipe=ctx.project.recipe;}
+ if(ctx.project&&ctx.project.phase!=='lost'&&ctx.project.phase!=='complete'&&!ctx.project.blockedReason){a.productionPhase=ctx.project.phase;a.recipe=ctx.project.recipe;if(ctx.workClip)a.workClip=ctx.workClip;}
  if(u.order==='attack'||u.order==='attackmove'){
   const t=u.target;a.inRange=!!t&&Math.hypot(t.x-u.x,t.z-u.z)<=(u.range??1.6)+(t.r??0)+(u.r??.4)+.6;
  }
