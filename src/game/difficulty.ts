@@ -1,4 +1,5 @@
 import { isRivalTeam } from "./factions";
+import { rivalMultipliers } from "./rivalCompetence";
 import type { Game } from "./sim";
 const profile = (p: {
   name: string;
@@ -147,12 +148,14 @@ export function difficultyTemperature(g: Game, celsius: number) {
   const scale = difficulty(g).climate;
   return scale === 1 ? celsius : 12 + (celsius - 12) * scale;
 }
-/** Rival-only multipliers; the player and neutral teams always get 1. */
+/** Rival-only multipliers; the player and neutral teams always get 1. A world with a rival competence profile
+ * (rivalCompetence.ts) scales each rival's work period, birth cadence and army/raid drive by its own abilities on top of the
+ * difficulty preset; worlds without one are unchanged. */
 export function rivalDifficulty(g: Game, team: number) {
   const p = difficulty(g);
-  return isRivalTeam(team)
-    ? { work: p.rivalWork, growth: p.rivalGrowth, aggression: p.rivalAggression }
-    : { work: 1, growth: 1, aggression: 1 };
+  if (!isRivalTeam(team)) return { work: 1, growth: 1, aggression: 1 };
+  const c = rivalMultipliers(g, team);
+  return { work: p.rivalWork / c.econ, growth: p.rivalGrowth * c.growth, aggression: p.rivalAggression * c.military };
 }
 /** Food-use scale: the player's difficulty factor; rivals eat 1 / rivalGrowth (a transparent Hard+ economy edge, a handicap below Normal). */
 export function foodUseScale(g: Game, team: number) {
