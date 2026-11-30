@@ -4,7 +4,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {scoutKnowledge} from '../src/game/scouting.ts';
 import {planRivalRaid,rivalOperationIntent,dispatchRivalOperation,prepareRivalDefense,rivalMilitaryTarget} from '../src/game/rivalOperations.ts';
 function fixture(){
- const g=new Game();g.reset(123456,2);g.enterIsland();g.world.heights.fill(4);g.height=()=>4;
+ const g=new Game();g.reset(123456,2);delete g.state.rivalCompetence;g.enterIsland();g.world.heights.fill(4);g.height=()=>4;
  g.state.buildings=[g.makeBld('townhall',0,0,1),g.makeBld('warehouse',100,0,0)];g.state.units=[];g.state.time=800;g.state.rivalKnowledge=[];
  Object.assign(g.tribe(1),{alive:true,hostile:false,ally:false,trust:0,tension:.7,aggro:.8,expand:.5,food:1000,wood:50,stone:10,recoveryUntil:0,compactUntil:0,lastRaid:0});
  for(let i=0;i<12;i++){const u=g.spawnUnit('worker',8+i%3*2,8+Math.floor(i/3)*2,1);if(i<6){u.militia=true;u.dmg=12;u.range=2.6;}}

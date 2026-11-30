@@ -7,6 +7,7 @@ import {marry,heir,regencyOf,REGENCY_LEGIT_PENALTY,ADULT} from './dynasty';
 import {COMPETENCES} from './rulerGenome';
 import {hash32,makeRng} from './rulerCore';
 import {assess,type Drivers,type DriverInputs} from './expansionDrivers';
+import {rivalMultipliers} from './rivalCompetence';
 import {expansionPressure} from './polityModel';
 import {drive as personalDrive} from './rulerGenome';
 import {reserveSeconds} from './settlement';
@@ -114,10 +115,10 @@ export function expansionOf(g:Game,team:number):Drivers|null{
  if(!rulersEnabled(g))return null;
  let m=driveCache.get(g);if(!m)driveCache.set(g,m=new Map());
  const t=st(g).time,hit=m.get(team);if(hit&&t-hit.t<30&&t>=hit.t)return hit.d;
- const i=expansionInputs(g,team);if(!i)return null;const d=assess(i);m.set(team,{t,d});return d;
+ const i=expansionInputs(g,team);if(!i)return null;const raw=assess(i),k=rivalMultipliers(g,team).expansion,d=k===1?raw:{...raw,drive:Math.round(raw.drive*k*100)/100};m.set(team,{t,d});return d;
 }
 /** Multiplier for the rival expansion roll. 1 when rulers are off, so old saves behave exactly as before. */
-export const expansionDrive=(g:Game,team:number)=>(expansionOf(g,team)?.drive??1)*(rulersEnabled(g)?growthBias(g,team):1);
+export const expansionDrive=(g:Game,team:number)=>(expansionOf(g,team)?.drive??rivalMultipliers(g,team).expansion)*(rulersEnabled(g)?growthBias(g,team):1);
 
 const WARD_ID=(w:Ward)=>w.from+':'+w.person;
 /** Kin currently held by another house (fosterlings, hostages). They stay in their own dynasty record; the ward list says where they live. */

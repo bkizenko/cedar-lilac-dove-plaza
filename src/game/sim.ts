@@ -69,6 +69,8 @@ import{campSupportAI,finishCampTrip}from'./finiteCamp';
 import {tickRaidDefense,noteRaidDefenseDamage} from './warPrestige';
 import{createRaidPlan,finishRaidPlan}from'./raidIntent';
 import {bindLocalWaterChanges} from './indexedLocalWater';
+import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
+import {tickRivalConquest} from './rivalConquest';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
 import{workRuntime}from'./workRuntime';
@@ -801,6 +803,7 @@ export class Game {
     this.updateVision(0);
     if(worldgenVersion>=10)initializeSurvival(this);
     initializeDifficultyOpening(this);
+    enableRivalCompetence(this); // new worlds roll each rival's abilities from the seed; saves without the field keep uniform rivals
     for(const t of this.state.tribes)if(isRivalTeam(t.id))t.food=Math.max(t.food,Math.ceil(foodDemand(this,t.id)*RIVAL_FIRST_HARVEST_SECONDS)); // enough to reach the first autumn harvest
     if(worldgenVersion>=14)initializeWildPlants(this);
     initializeSheep(this);
@@ -1727,7 +1730,7 @@ export class Game {
     u.stride += dt * 8;
     u.facing = Math.atan2(b.x - u.x, b.z - u.z);
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b)+(b.site?.extraWork||0);
-    b.build = Math.min(1, b.build + dt * predisposition(u).strength / need);
+    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
     if (b.build >= 1) {
@@ -3784,7 +3787,8 @@ export class Game {
         if (tr.id === 0) this.addFloater(u.x, u.y + 2.2, u.z, "Born", "#c9e8a0");
         }
         // Hard and above: settled rivals also draw in migrant families (same physical welcomeSoul path), so ages' population gates are reachable.
-        if (rg > 1 && this.popNow(tr.id) + this.queued(tr.id) < this.popCap(tr.id) && reserveSeconds(this, tr.id) >= 900 && Math.random() < (rg - 1) * 0.5) {
+        const migrantGrowth = difficulty(this).rivalGrowth; // difficulty alone draws migrants; a rival's own competence only speeds its births, it never conjures newcomers
+        if (migrantGrowth > 1 && this.popNow(tr.id) + this.queued(tr.id) < this.popCap(tr.id) && reserveSeconds(this, tr.id) >= 900 && Math.random() < (migrantGrowth - 1) * 0.5) {
           const home = this.campOf(tr.id);
           this.welcomeSoul(tr.id, home.x, home.z);
         }
@@ -6262,6 +6266,7 @@ export class Game {
         if (Math.floor(this.state.time) !== Math.floor(this.state.time - sdt)) recordDiscoveries(this);
         phases?.mark('rivals');
         for (let i = 1; i < this.state.tribes.length; i++) this.rivalTick(i, sdt);
+        tickRivalConquest(this); // may swap this.state (whole-society handover), so it runs after every rival has had its turn
 
         phases?.mark('reconciliation');
         reconcileTradeReservations(this);

@@ -13,7 +13,7 @@ test('rival modifiers rise monotonically with difficulty, are neutral at normal,
  for(const i of ids)assert.match(difficultyEffects(i),/Rival handicaps/);
 });
 const run=(id,seconds)=>seeded(()=>{
- const g=new Game();g.reset(345,14,{size:1040,layout:'pangaea',difficulty:id});g.enterAsBand();
+ const g=new Game();g.reset(345,14,{size:1040,layout:'pangaea',difficulty:id});delete g.state.rivalCompetence;g.enterAsBand();
  g.checkVictory=()=>{};
  const home=g.campOf(0),food=[...g.state.forage].sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
  let planted=false;for(const r of [8,12,16,22])for(let i=0;i<16&&!planted;i++){const a=i/16*Math.PI*2;planted=g.placeBuilding('townhall',food.x+Math.cos(a)*r,food.z+Math.sin(a)*r,0);}
@@ -24,7 +24,7 @@ const run=(id,seconds)=>seeded(()=>{
  return {g,rivals,start,pop:rivals.reduce((n,t)=>n+g.popNow(t),0),age:rivals.reduce((n,t)=>n+g.tribe(t).age,0),player:g.popNow(0)};
 });
 test('rival modifiers apply to rivals only',()=>{
- const g=seeded(()=>{const g=new Game();g.reset(345,14,{size:1040,layout:'pangaea',difficulty:'hard'});g.enterIsland();return g;});
+ const g=seeded(()=>{const g=new Game();g.reset(345,14,{size:1040,layout:'pangaea',difficulty:'hard'});delete g.state.rivalCompetence;g.enterIsland();return g;});
  assert.equal(rivalDifficulty(g,0).work,1);assert.equal(rivalDifficulty(g,3).aggression,1);
  assert.equal(rivalDifficulty(g,1).work,DIFFICULTIES.hard.rivalWork);
  assert.equal(decodeGame(encodeGame(g)).state.difficulty,'hard');

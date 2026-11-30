@@ -7,7 +7,7 @@ import {visitorAI} from '../src/game/visitors.ts';
 import {scoutKnowledge,scoutAI} from '../src/game/scouting.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 function fixture(){
- const g=new Game();g.reset(345);g.enterIsland();g.world.heights.fill(4);g.state.buildings=[g.makeBld('townhall',0,0,1),g.makeBld('townhall',70,0,2)];g.state.units=[];
+ const g=new Game();g.reset(345);delete g.state.rivalCompetence;g.enterIsland();g.world.heights.fill(4);g.state.buildings=[g.makeBld('townhall',0,0,1),g.makeBld('townhall',70,0,2)];g.state.units=[];
  for(const team of [1,2])for(let i=0;i<6;i++)g.spawnUnit('worker',(team-1)*70+8+i,10,team);
  Object.assign(g.tribe(1),{wood:0,stone:160,food:1500,age:0,hostile:false,alive:true});
  Object.assign(g.tribe(2),{wood:200,stone:0,food:1500,age:0,hostile:false,alive:true});

@@ -9,7 +9,7 @@ import {scoutKnowledge} from '../src/game/scouting.ts';
 import {treeInsideBuilding} from '../src/game/rivalConstruction.ts';
 
 function fixture(){
- const g=new Game();g.reset(123456,2);g.enterIsland();g.world.heights.fill(4);
+ const g=new Game();g.reset(123456,2);delete g.state.rivalCompetence;g.enterIsland();g.world.heights.fill(4);
  g.state.buildings=[g.makeBld('townhall',0,38,1)];g.state.units=[];
  g.state.trees=[];g.state.stones=[];g.state.forage=[];g.state.fish=[];g.state.wildlife=[];
  g.state.time=200;g.state.weather='clear';g.state.rivalKnowledge=[];
@@ -375,7 +375,7 @@ test('resources embedded in legacy buildings do not monopolize worker assignment
 });
 
 test('new rival starting supplies are placed outside solid buildings instead of inside their barracks',()=>{
- const g=new Game();g.reset(345,2);g.enterIsland();
+ const g=new Game();g.reset(345,2);delete g.state.rivalCompetence;g.enterIsland();
  for(const camp of g.world.camps.filter(c=>c.team!==0)){
   const local=[...g.state.trees,...g.state.forage].filter(n=>n.amount>0&&Math.hypot(n.x-camp.x,n.z-camp.z)<35);
   assert.ok(local.length>0);
