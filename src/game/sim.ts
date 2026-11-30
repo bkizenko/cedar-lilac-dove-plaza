@@ -54,6 +54,7 @@ import {tickNaval,navalIndependentFood} from './navalFleet';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
 import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
+import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard} from './skillRuntime';
@@ -6100,6 +6101,7 @@ export class Game {
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickRivalSteel(this);
         tickSnares(this);
+        tickWillingMigrants(this);
         tickVineyards(this);
         tickRivalCoinage(this);
         reviewCoastalTrade(this);
