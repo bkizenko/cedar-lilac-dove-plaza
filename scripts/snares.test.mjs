@@ -73,3 +73,29 @@ test("a loaded snare is a food node for a food worker; an empty one is not", () 
   assert.equal(g.findNode(u, "food"), s, "loaded snare is a food node");
   assert.equal(g.resKind(s), "food");
 });
+test("each catch costs real bait from the pantry; an empty pantry means no catch", () => {
+  const { g, s, mk } = fixture(); g.state.wildlife = [mk("goat"), mk("goat")]; SNARE_RULES.chance.goat = 1;
+  try {
+    const t = g.tribe(0); t.food = 5; t.foodLots = { provisions: 5 };
+    roll(g, s, 1); assert.equal(snareCatches(g, s).length, 1);
+    assert.equal(g.tribe(0).food, 5 - SNARE_RULES.baitFood, "bait left the pantry");
+    assert.equal(s.snare.baitSpent, SNARE_RULES.baitFood);
+    g.tribe(0).food = 0; g.tribe(0).foodLots = {};
+    const left = g.state.wildlife.length; roll(g, s, 3);
+    assert.equal(snareCatches(g, s).length, 1, "no bait, no further catch"); assert.equal(g.state.wildlife.length, left, "animal stays alive");
+  } finally { SNARE_RULES.chance.goat = .25; }
+});
+test("a goat catch gives a raw hide into the worker's cargo, bird gives none", () => {
+  const { g, s, mk } = fixture(); g.state.wildlife = [mk("goat")]; SNARE_RULES.chance.goat = 1;
+  g.tribe(0).food = 5; g.tribe(0).foodLots = { provisions: 5 }; g.tribe(0).animalProcessingVersion = 1;
+  try { roll(g, s, 1); } finally { SNARE_RULES.chance.goat = .25; }
+  assert.equal(snareCatches(g, s)[0].hides, 1);
+  assert.doesNotThrow(() => decodeGame(encodeGame(g)));
+  const u = g.spawnUnit("worker", 0, 31, 0); u.carry = 0; u.itemCargo = {};
+  collectSnare(g, u, s);
+  assert.equal(u.itemCargo.rawHide, 1); assert.equal(u.carry, 16);
+  const { g: g2, s: s2, mk: mk2 } = fixture(); g2.state.wildlife = [mk2("bird")]; SNARE_RULES.chance.bird = 1; g2.tribe(0).food = 5; g2.tribe(0).foodLots = { provisions: 5 };
+  try { roll(g2, s2, 1); } finally { SNARE_RULES.chance.bird = .35; }
+  assert.equal(snareCatches(g2, s2)[0].hides, undefined);
+  s2.snare.catches[0].hides = 1; assert.equal(validSnareState(s2.snare, g2.state.time, "snare"), false, "birds cannot hold hides");
+});
