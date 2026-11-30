@@ -72,7 +72,25 @@ const SIGNATURE:Record<CivId,Gen>={
 const v1=(c:C)=>c.v===0?1.65:1.5;
 const CORES:Record<string,{variants:number;radius:number;gen:Gen}>={
  sightRing:{variants:3,radius:6,gen:c=>{const n=12+c.v*4;c.cy('wall2',13,.4,[0,0,0],2,24);for(let i=0;i<n;i++){const a=i/n*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a))-Math.PI/2)<.45)continue;if(c.v===1)c.b('wall',[1.2,3.4,.9],[Math.cos(a)*5.5,.4,Math.sin(a)*5.5],2,[0,-a+Math.PI/2,0]);else c.cy('wall',.9,3.6+(i%3)*.4,[Math.cos(a)*5.5,.4,Math.sin(a)*5.5],2,8,.7);}c.cy('trim',.6,4.4,[0,.4,0],2,8,.3);c.cy('accent',1.2,.3,[0,.4,0],1,10);}},
- cascadeTerraces:{variants:3,radius:6,gen:c=>{const n=3+c.v;for(let i=0;i<n;i++){c.b(i%2?'wall2':'wall',[12-i*2,.7,3.6],[0,i*.7,-4.5+i*2.8],2);c.b('water',[1.1,.06,3.4],[0,i*.7+.7,-4.5+i*2.8],1);c.b('wall2',[10-i*2,.35,1.2],[0,i*.7+.7,-4.5+i*2.8+1.5],0);}for(const s of[-1,1])for(let i=0;i<n;i++)c.x('sphere','foliage',[1.2,1,1.2],[s*(3.4-i*.4),i*.7+.7,-4.5+i*2.8],0);}},
+ cascadeTerraces:{variants:3,radius:6,gen:c=>{
+  // Great Gardens: a stepped green mountain of retained terraces (each tier a solid 1.6 m block so the stack reads as a hill from far off), a cascade of water down the
+  // middle, trees and hedges on the shelves, side colonnades and a domed pavilion crowning the top. Detail parts sit at the near tiers so the triangle budget holds.
+  const n=5+c.v,H=1.6,z0=-5.2,dz=2.1;
+  for(let i=0;i<n;i++){const w=13-i*1.35,z=z0+i*dz,top=(i+1)*H;
+   c.b(i%2?'wall2':'wall',[w,top,3.3],[0,0,z],2);
+   c.b('trim',[w+.3,.22,3.5],[0,top,z],1);
+   c.b('foliage',[w-.8,.28,1.3],[0,top+.2,z+.9],1);
+   if(i<n-1)c.b('water',[1.3,.07,dz],[0,top+.08,z+1.5],0);
+   if(i>0)c.b('water',[1.3,H*.98,.1],[0,i*H,z-1.65],0);
+   if(i%2===0)for(const s of[-1,1]){const x=s*(w/2-1.1);c.cy('trim',.3,1.1,[x,top,z+.3],0,4);c.x('cone','foliage',[1.5,2.8,1.5],[x,top+.9,z+.3],1,undefined,5);}
+  }
+  const top=n*H,z=z0+(n-1)*dz;
+  for(const s of[-1,1])for(let k=0;k<3;k++)c.cy('wall',.45,2.6,[s*3.6,top,z-1+k*1],1,6,.38);
+  c.b('trim',[8.2,.3,3.4],[0,top+2.6,z],1);
+  c.cy('wall2',3.4,.35,[0,top,z],2,10);
+  for(let k=0;k<5;k++){const a=k/5*Math.PI*2;c.cy('wall',.4,3.4,[Math.cos(a)*1.3,top+.35,z+Math.sin(a)*1.3],1,5,.32);}
+  c.cy('trim',3.4,.35,[0,top+3.75,z],2,10);c.x('sphere','roof',[3.6,2.6,3.6],[0,top+4.1,z],2,undefined,8);c.x('cone','accent',[.35,1.2,.35],[0,top+6.4,z],1,undefined,5);
+ }},
  basinQuay:{variants:3,radius:6,gen:c=>{c.cy('wall',12.5,.5,[0,0,0],2,24);c.cy('water',9,.1,[0,.4,0],1,24);for(let i=0;i<9;i++){const a=Math.PI*.15+i*Math.PI*.7/8;c.b('wall2',[2,.9,.6],[Math.cos(a)*5.4,.5,-Math.sin(a)*5.4],1,[0,a,0]);}c.b('wall',[2.6,.5,2],[0,.5,5.2],1);c.cy('trim',.3,1.6,[2.2,.5,5.2],0,6);}},
  millRace:{variants:3,radius:6,gen:c=>{c.b('wall',[12,.5,3.2],[0,0,0],2);c.b('water',[11,.08,2.2],[0,.45,0],1);c.b('wall2',[3.6,3.2,3],[-3,.5,-2.5],2);c.cy('wood'as any,2,0,[0,0,0],0);c.parts.pop();c.parts.push(part('cylinder',matId(c.civ,'trim') as Part['mat'],[3*c.k,.5*c.k,3*c.k],[2*c.k,1.9*c.k,0],2,[Math.PI/2,0,0],12));c.x('prism','roof',[3.8,1.2,3.2],[-3,3.7,-2.5],1,[0,Math.PI/2,0]);}},
  cisternPit:{variants:3,radius:6,gen:c=>{c.b('wall',[11,.9,9],[0,0,0],2);c.b('water',[8.6,.08,6.6],[0,.85,0],1);for(const [x,z,sx,sz] of[[0,-4.6,11,.8],[0,4.6,11,.8],[-5.6,0,.8,9],[5.6,0,.8,9]] as [number,number,number,number][])c.b('wall2',[sx,1.4,sz],[x,.9,z],2);if(c.v>0)for(let i=0;i<3+c.v;i++)c.cy('wall',.7,3,[-4+i*8/(2+c.v),.9,0],2,8);if(c.v===2)c.b('roof',[10,.3,8],[0,3.9,0],1);}},

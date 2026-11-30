@@ -1,6 +1,9 @@
 import {isEquine,isBovine} from '@/game/animalSpecies';
+import {newVisibleScan,scanVisibleUnits} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
+import {hiddenIndoors} from '@/game/workPose';
+import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
@@ -107,6 +110,7 @@ import {TRAIL_GRID} from "@/game/trails";
 import {trailRibbons} from "@/game/trailRibbons";
 import {smoothRivers} from "@/game/channelSmoothness";
 import {buildingQuarterTurns,turnedFootprint} from "@/game/footprints";
+import {placementFootprint,SIZE_TIERS,type SizeTierId} from "@/game/buildingTraits";
 import {siteRecord} from "@/game/slopeTiers";
 import {foundationBoxes} from "@/game/siteFoundation";
 import {hillFieldLines,HILL_RULES} from "@/game/hillFarming";
@@ -206,6 +210,7 @@ export const BLD_TYPES: BldType[] = [
 /** Types whose shipped look is terrain-laid or modular; Option H never replaces them. */
 /** Types still drawn by the current (non-carved) path: field/pen crop and fence layers, the lumber yard's stacks, terrain-carving earthworks and the pitched bridge. Everything else is carved. */
 const CARVED_KEEP_CURRENT=new Set<string>(['farm','pen','trench','moat','bridge','lumber','snare','vineyard']);
+const NO_HALLS:{id:number;x:number;z:number;team:number}[]=[];
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -282,7 +287,7 @@ export class WorldView {
   look = new THREE.Vector3(0, 1.2, 0);
   private cameraGround:CameraGround|null=null;
   private cameraGroundRevision:(()=>number)|null=null;
-  private cameraClearance=new TerrainCameraClearance();
+  private cameraClearance=new TerrainCameraClearance();private smoothFocusY=NaN;
   yaw = 1.12;
   pitch = 0.38;
   dist = 58;
@@ -382,6 +387,7 @@ export class WorldView {
   private housingPackets:HousingPacketLayer|null=null;
   private methodRecordMarkers:MethodRecordLayer|null=null;
   private groundItems:GroundItemLayer|null=null;
+  private workCues:WorkCueLayer|null=null;
   private draftCarts:DraftCartLayer|null=null;
   private tradeVisuals:TradeVisualLayer|null=null;
   private fibreWork:FibreWorkLayer|null=null;
@@ -449,6 +455,9 @@ export class WorldView {
   lost = false;
   onContextLost: (() => void) | null = null;
   onContextRestored: (() => void) | null = null;
+  private visibleScan=newVisibleScan<import("@/game/types").Unit>();
+  private penIndex=new Map<number,import("@/game/types").Building>();
+  private styleHallsByTeam=new Map<number,{id:number;x:number;z:number;team:number}[]>();
   private styleHalls:{id:number;x:number;z:number;team:number}[]=[];
   private villageStyles = new Map<string,ReturnType<typeof architectureStyle>>();
   private eraDetails: THREE.InstancedMesh | null = null;
@@ -1448,7 +1457,14 @@ export class WorldView {
       // Terrain in the way raises the eye over it; orbit distance is kept.
       this.cameraClearance??=new TerrainCameraClearance();
       const r=this.cameraClearance.resolve(this.cameraGround,{x:this.look.x,y:this.look.y,z:this.look.z},{x:this.tmpCam.x,y:this.tmpCam.y,z:this.tmpCam.z},this.cameraGroundRevision?.()??0,dt);
-      this.look.y=r.focusY;this.tmpCam.set(r.x,r.y,r.z);
+      // Terrain may move the eye, never the angle: the view direction always comes from the player's pitch/yaw (zoom drives pitch).
+      // The eye eases down after a crest instead of dropping with the focus height.
+      const lag=Number.isFinite(this.smoothFocusY)&&Math.abs(this.smoothFocusY-r.focusY)<40?this.smoothFocusY+(r.focusY-this.smoothFocusY)*(1-Math.exp(-6*Math.min(.1,Math.max(0,dt)))):r.focusY;
+      this.smoothFocusY=lag;this.look.y=r.focusY;this.tmpCam.set(r.x,r.y+Math.max(0,lag-r.focusY),r.z);
+      this.camera.position.copy(this.tmpCam);
+      const cp=Math.cos(this.pitch);
+      this.camera.lookAt(this.tmpCam.x-Math.sin(this.yaw)*cp,this.tmpCam.y-Math.sin(this.pitch),this.tmpCam.z-Math.cos(this.yaw)*cp);
+      return;
     }
     this.camera.position.copy(this.tmpCam);
     this.camera.lookAt(this.look.x, this.look.y + 1.2, this.look.z);
@@ -1536,7 +1552,7 @@ export class WorldView {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
     _ray.setFromCamera(_ndc,this.camera);mesh.computeBoundingSphere();
-    const boats=(game.state.boats||[]).filter(b=>!b.hullClass&&b.hp>0&&(b.team===0||game.exploredAt(b.x,b.z))).slice(0,instCap(mesh));
+    const boats=(game.state.boats||[]).filter(b=>!this.hullFleet?.recipeOf(game,b)&&b.hp>0&&(b.team===0||game.exploredAt(b.x,b.z))).slice(0,instCap(mesh));
     const groundHit=this.terrain?_ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])],false)[0]:undefined;
     const extra=new Map<THREE.InstancedMesh,import("../game/boats").Riverboat[]>([...(this.hullFleet?.pickingSources()??[]),...(this.sailRigs?.pickingSources()??[])]);for(const m of extra.keys())m.computeBoundingSphere();
     for(const hit of _ray.intersectObjects([mesh,...extra.keys()],false)) {
@@ -1835,13 +1851,16 @@ export class WorldView {
     };
     stamp('deer','deer');stamp('boars','boar');stamp('wildGoats','goat');stamp('wildSheep','sheep');stamp('wildHorses','horse');stamp('wildCattle','cattle');stamp('birds','bird');
     this.domesticHorseOwners = [];
+    // one O(buildings) pass per frame replaces a buildings.find per animal
+    const penIndex=this.penIndex;penIndex.clear();if((this.domesticHorses||this.domesticCattle)&&(game.state.livestock?.length??0)>0)for(const b of game.state.buildings)if(!penIndex.has(b.id))penIndex.set(b.id,b);
+    const penOf=(id:number)=>penIndex.get(id)!;
     if(this.domesticHorses){
       const animals=(game.state.livestock||[]).filter(a=>a.hp>0&&isEquine(a.species)&&(a.team===0||game.visibleAt(a.x,a.z)));
       const mesh=ensureInstanceCapacity(this.scene,this.domesticHorses,animals.length);this.domesticHorses=mesh;
       for(let i=0;i<animals.length;i++){
         const a=animals[i];
         _p.set(a.x,a.y,a.z);_e.set(0,a.facing,0);_q.setFromEuler(_e);_s.setScalar(a.scale);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
-        this.domesticHorseOwners.push(game.state.buildings.find(b=>b.id===a.pen)!);
+        this.domesticHorseOwners.push(penOf(a.pen));
       }
       mesh.count=animals.length;mesh.instanceMatrix.needsUpdate=true;
     }
@@ -1851,7 +1870,7 @@ export class WorldView {
       const mesh=ensureInstanceCapacity(this.scene,this.domesticCattle,animals.length);this.domesticCattle=mesh;
       for(let i=0;i<animals.length;i++){
         const a=animals[i];_p.set(a.x,a.y,a.z);_e.set(0,a.facing,0);_q.setFromEuler(_e);_s.setScalar(a.scale);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
-        this.domesticCattleOwners.push(game.state.buildings.find(b=>b.id===a.pen)!);
+        this.domesticCattleOwners.push(penOf(a.pen));
       }
       mesh.count=animals.length;mesh.instanceMatrix.needsUpdate=true;
     }
@@ -1996,7 +2015,7 @@ export class WorldView {
     if (this.fish) {
       const nFish = Math.min(game.state.fish.length, instCap(this.fish));
       const t = game.state.time;
-      for (let i = 0; i < nFish; i++) {
+      for (let i = 0; i < (this.fishAdapter ? 0 : nFish); i++) { // the rig adapter draws fish itself; skip the legacy marker matrices
         const f = game.state.fish[i];
         const gone = f.amount <= 0 || !game.exploredAt(f.x, f.z);
         const bob = Math.sin(t * 1.6 + i) * 0.08;
@@ -2009,7 +2028,7 @@ export class WorldView {
       }
       this.fish.count = nFish;
       this.fish.instanceMatrix.needsUpdate = true;
-      if(this.fishAdapter){this.fish.visible=false;this.fishAdapter.frame(game.state.fish.slice(0,nFish),{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,game.state.time,(x,z)=>game.exploredAt(x,z));}
+      if(this.fishAdapter){this.fish.visible=false;this.fishAdapter.frame(game.state.fish,{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,game.state.time,(x,z)=>game.exploredAt(x,z),this.quality==='high'?Infinity:3,nFish);}
     }
   }
 
@@ -2047,6 +2066,7 @@ export class WorldView {
     if(!this.towerPlatforms)this.towerPlatforms=new TowerPlatformLayer(this.scene,this.mats);
     this.towerPlatforms.sync(game);
     this.styleHalls=game.state.buildings.filter(b=>b.type==='townhall'&&game.finished(b));
+    this.styleHallsByTeam.clear();for(const h of this.styleHalls){const l=this.styleHallsByTeam.get(h.team);if(l)l.push(h);else this.styleHallsByTeam.set(h.team,[h]);}
     this.updateMourning(game);
     const carvedList:(CarvedInstance&{b:import("@/game/types").Building})[]=[];
     const lineIdx=lineIndex(game.state.buildings);
@@ -2097,6 +2117,7 @@ export class WorldView {
           const roll=terrainWork?Math.max(-limit,Math.min(limit,-Math.atan((game.height(wx+2,wz)-game.height(wx-2,wz))/4))):0;
           _e.set(pitch,type==='gate'?gateOrientation(b.gateFacing).yawRadians:fort||scalable||type==='pen'?0:st.yaw+buildingQuarterTurns(b)*Math.PI/2,roll);
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
+          if(b.tier&&!scalable&&!fort){const tk=SIZE_TIERS[b.tier].footprint;_s.x*=tk;_s.y*=tk;_s.z*=tk;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
           if(b.bridge){const span=b.bridge,len=Math.hypot(span.bx-span.ax,span.bz-span.az);_p.y=Math.max((game.height(span.ax,span.az)+game.height(span.bx,span.bz))/2+.18,game.waterAt((span.ax+span.bx)/2,(span.az+span.bz)/2)+.6);_e.set(-Math.atan2(game.height(span.bx,span.bz)-game.height(span.ax,span.az),len),Math.atan2(span.bx-span.ax,span.bz-span.az),0);_s.set(1,ys,len/12);}
           if(part!=="timber"){
@@ -2234,7 +2255,7 @@ export class WorldView {
   private dwellingYaw(game:Game,b:import("@/game/types").Building){
     const own=buildingQuarterTurns(b);
     if(own||!facesPlaza(b.type,b.w,b.d))return own*Math.PI/2;
-    const halls=this.styleHalls.filter(h=>h.team===b.team),anchor=nearestAnchor(b.x,b.z,halls.length?halls:[game.campOf(b.team)]);
+    const halls=this.styleHallsByTeam.get(b.team)??NO_HALLS,anchor=nearestAnchor(b.x,b.z,halls.length?halls:[game.campOf(b.team)]);
     return plazaQuarterTurns(b.x,b.z,anchor)*Math.PI/2;
   }
 
@@ -2297,14 +2318,14 @@ export class WorldView {
     const vehicles:Record<HaulageKind,number>={sled:0,cart:0,canoe:0,pack:0};let paddles=0;
     let horses=0,cattle=0,ards=0;this.packHorseOwners=[];this.packCattleOwners=[];this.woodenArdOwners=[];
     const spring=calendar(game).phase===0;
-    const ploughing=(u:import("@/game/types").Unit)=>spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u);
-    const visible=game.state.units.filter(u=>u.hp>0&&!u.shelterId&&(u.team===0||game.visibleAt(u.x,u.z)));
+    const ploughing=(u:import("@/game/types").Unit):boolean=>!!(spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u));
+    const scan=scanVisibleUnits(game.state.units,(x,z)=>game.visibleAt(x,z),isEquine,isBovine,ploughing,this.visibleScan),visible=scan.units;
     const neededCargo:Record<ResKind,number>={food:0,wood:0,stone:0,copper:0,iron:0},neededVehicles:Record<HaulageKind,number>={sled:0,cart:0,canoe:0,pack:0};
     for(const u of visible){const kind=u.boat||u.haulage==='pack'&&(!u.packAnimal||u.packAnimal.hp<=0)?undefined:u.haulage==='canoe'?'canoe':(u.type==='worker'&&!u.militia||u.caravanArmed)?u.haulage:undefined;if(kind&&!(kind==='pack'&&(u.packAnimal?.species==='horse'||u.packAnimal?.species==='cattle')))neededVehicles[kind]++;const cargo=u.plantingWork?'food':u.carryType;if(cargo&&(u.plantingWork||u.carry>0))neededCargo[cargo]++;}
     for(const b of game.state.buildings||[])if(b.hp<=0&&b.raidLoot&&game.visibleAt(b.x,b.z))for(const kind of Object.keys(CARGO_COLORS)as ResKind[])if((b.raidLoot[kind]||0)>0)neededCargo[kind]++;
-    if(this.packHorses)this.packHorses=ensureInstanceCapacity(this.scene,this.packHorses,visible.filter(u=>!u.boat&&u.haulage==='pack'&&isEquine(u.packAnimal?.species)&&u.packAnimal!.hp>0&&(u.type==='worker'&&!u.militia||u.caravanArmed)).length);
-    if(this.packCattle)this.packCattle=ensureInstanceCapacity(this.scene,this.packCattle,visible.filter(u=>!u.boat&&u.haulage==='pack'&&isBovine(u.packAnimal?.species)&&u.packAnimal!.hp>0&&(u.type==='worker'&&!u.militia||u.caravanArmed)).length);
-    if(this.woodenArds)this.woodenArds=ensureInstanceCapacity(this.scene,this.woodenArds,visible.filter(u=>!u.boat&&ploughing(u)).length);
+    if(this.packHorses)this.packHorses=ensureInstanceCapacity(this.scene,this.packHorses,scan.packHorses);
+    if(this.packCattle)this.packCattle=ensureInstanceCapacity(this.scene,this.packCattle,scan.packCattle);
+    if(this.woodenArds)this.woodenArds=ensureInstanceCapacity(this.scene,this.woodenArds,scan.ards);
     for(const [kind,mesh]of this.cargoMeshes)this.cargoMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededCargo[kind]));
     for(const [kind,mesh]of this.haulageMeshes)this.haulageMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededVehicles[kind]));
     if(this.canoePaddles)this.canoePaddles=ensureInstanceCapacity(this.scene,this.canoePaddles,neededVehicles.canoe);
@@ -2394,7 +2415,7 @@ export class WorldView {
     this.sailRigs?.sync(game,this.shadowsEnabled);
     const mesh=this.riverboats;if(!mesh)return;let count=0;
     for(const b of game.state.boats||[]){
-      if(b.hullClass||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
+      if(this.hullFleet?.recipeOf(game,b)||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
       _p.set(b.x,game.waterAt(b.x,b.z)-.12,b.z);_e.set(0,b.facing,0);_q.setFromEuler(_e);_s.set(1,1,1);_m.compose(_p,_q,_s);mesh.setMatrixAt(count++,_m);
     }
     mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
@@ -2408,7 +2429,7 @@ export class WorldView {
     const grouped = new Map<UnitType, typeof game.state.units>();
     for (const t of UNIT_TYPES) grouped.set(t, []);
     for (const u of game.state.units) {
-      if (u.hp > 0 && u.id !== this.hiddenUnitId) grouped.get(u.type)?.push(u);
+      if (u.hp > 0 && u.id !== this.hiddenUnitId && !hiddenIndoors(game,u)) grouped.get(u.type)?.push(u);
     }
     const rigPeople=this.people;
     if(rigPeople){const living:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)living.push(u);rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,living);
@@ -2617,16 +2638,16 @@ export class WorldView {
     if(this.linePreview.instanceColor)this.linePreview.instanceColor.needsUpdate=true;
   }
 
-  setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0) {
+  setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0, tier?:SizeTierId) {
     if (!type) {
       this.clearGhost();
       this.ghost.visible = false;
       return;
     }
     this.ghost.visible = true;
-    const carved=this.carvedGhostInput(type,x,z,quarterTurn,size,bridge,towerPlatform,turns);
+    const carved=this.carvedGhostInput(type,x,z,quarterTurn,size,bridge,towerPlatform,turns,tier);
     this.ghost.position.set(x, carved?carved.y:y, z);
-    this.ghost.rotation.set(0,carved?carved.yaw:type==='gate'?gateOrientation(gateFacing).yawRadians:turns*Math.PI/2,0);this.ghost.scale.set(1,1,1);
+    this.ghost.rotation.set(0,carved?carved.yaw:type==='gate'?gateOrientation(gateFacing).yawRadians:turns*Math.PI/2,0);{const k=!carved&&tier?SIZE_TIERS[tier].footprint:1;this.ghost.scale.set(k,k,k);}
     if(bridge){const len=Math.hypot(bridge.bx-bridge.ax,bridge.bz-bridge.az),gg=this.ghostGame;this.ghost.position.set((bridge.ax+bridge.bx)/2,gg?Math.max((gg.height(bridge.ax,bridge.az)+gg.height(bridge.bx,bridge.bz))/2+.18,gg.waterAt((bridge.ax+bridge.bx)/2,(bridge.az+bridge.bz)/2)+.6):y,(bridge.az+bridge.bz)/2);this.ghost.rotation.y=Math.atan2(bridge.bx-bridge.ax,bridge.bz-bridge.az);this.ghost.scale.z=len/12;}
     const qualityStep = quality === undefined ? null : Math.round(quality*10)/10;
     const carvedVariant=carved?carvedVariantFor(carved.input):null;
@@ -2711,11 +2732,11 @@ export class WorldView {
   }
 
   /** Same builder as the finished building (carvedInputFor), or null when this type keeps the classic ghost (fort lines, plots, bridges, towers on platforms, modular stores). */
-  private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0){
+  private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
     if(!game||this.renderStyle!=='carved'||size||bridge||tower||!CARVED_TYPES.includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','warehouse','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
-    const t=quarterTurn?turnedFootprint(type):BUILDINGS[type];
+    const t=tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:game.state.nextId,kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
     const sa=game.state.slopeModel==='graded'?game.siteAssessment(type,x,z,t.w,t.d):null,rec=sa&&sa.ok?siteRecord(sa):undefined;if(rec)fake.site=rec;
     const input=this.carvedInputFor(game,fake,type,1);
@@ -2770,6 +2791,7 @@ export class WorldView {
   }
 
   private syncSmoke(game: Game, dt: number) {
+    try{(this.workCues??=new WorkCueLayer(this.scene)).sync(game,dt,this.camera.position,this.quality);}catch(e){console.error('work cues disabled:',e);this.workCues?.dispose();this.workCues=null;}
     const litHearths=workingHearths(game);
     const bakingOvens=new Set((game.state.production?.projects||[])
       .filter(p=>(p.recipe==='bakeBreadOven'||p.recipe==='bakeBreadDouble'||p.recipe==='bakeBreadBulk')&&p.phase==='working'&&!p.blockedReason).map(p=>p.workplace));
@@ -3413,6 +3435,7 @@ export class WorldView {
     this.tradeVisuals?.dispose();this.tradeVisuals=null;
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;
     this.groundItems?.dispose();this.groundItems=null;
+    this.workCues?.dispose();this.workCues=null;
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;

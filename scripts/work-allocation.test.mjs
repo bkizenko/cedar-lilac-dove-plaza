@@ -34,3 +34,9 @@ test('a worker can chop from a safe approach beside an obstructed trunk and phys
  for(let i=0;i<1600&&g.tribe(0).wood===stock;i++){g.state.time+=.1;g.navBudget=4;g.workerAI(u,.1);}
  assert.ok(tree.amount<initial);assert.ok(g.tribe(0).wood>stock,'real harvested cargo reaches storage');
 });
+test('a felled trunk with wood left takes a third person; a standing tree still takes two',async()=>{
+ const {treeSlotsFor,WORK_ALLOCATION_RULES}=await import('../src/game/workAllocation.ts');
+ assert.equal(treeSlotsFor({amount:100}),WORK_ALLOCATION_RULES.treeSlots);
+ assert.equal(treeSlotsFor({amount:100,felledAt:5}),3);
+ assert.equal(treeSlotsFor({amount:2,felledAt:5}),2,'a nearly used-up trunk has no room for a third');
+});

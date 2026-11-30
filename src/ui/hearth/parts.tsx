@@ -3,7 +3,7 @@ import {combatRank} from '../../game/warfare';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SkillStrip} from './skillsCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
-import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,FastForward,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,FastForward,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -39,7 +39,7 @@ export {cx,IconBtn,Stat};
 /* ---------- top bar ---------- */
 export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;onOpen:(s:'council'|'stores')=>void}){return <SupplyBar {...props}/>;}
 export function TimeCard({hud,engine,onAges,onMenu}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void}){
- const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=3?4:hud.speed===2?2:1;
+ const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=8?8:hud.speed>=3?4:hud.speed===2?2:1;
  const f=useFold('time');
  return <div className="hw-top-right">
   {f.showPanel&&<div className={cx('hw-time',f.cls)} role="group" aria-label="Time">
@@ -54,6 +54,7 @@ export function TimeCard({hud,engine,onAges,onMenu}:{hud:HudSnapshot;engine:Engi
     <IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>
     <IconBtn label="Double speed" tip="The day runs twice as fast" active={!hud.paused&&speed===2} onClick={()=>engine?.setSpeed(2)}><FastForward size={24}/></IconBtn>
     <IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>
+    <IconBtn label="Eight times speed" tip="Fastest" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>
     <FoldMin f={f}/>
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
@@ -256,6 +257,7 @@ export function SelectionCard({hud,engine,onOffer}:{hud:HudSnapshot;engine:Engin
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}
   <div className="hw-actions">
    {sel.kind==='building'&&own&&!sel.completed&&engine?.game.state.selBld&&<button type="button" className="hw-primary" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}><Hammer size={26}/>Build</button>}
+   {sel.kind==='resource'&&sel.type==='stone'&&engine&&<button type="button" className="hw-primary" onClick={()=>{const r=engine.game.selectedResource;if(r?.kind==='stone'){engine.mineStones([r.id]);engine.pushHud();}}}><Pickaxe size={26}/>Mine</button>}
    {sel.kind==='resource'&&sel.type==='tree'&&engine&&<button type="button" className="hw-primary" onClick={()=>{const t=engine.game.selectedResource;if(t?.kind==='tree'){engine.markTrees([t.id],false);engine.pushHud();}}}><Axe size={26}/>Fell</button>}
    {hud.idleWorkers>0&&sel.kind!=='boat'&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-btn-wide" aria-label={`${hud.idleWorkers} idle`} onClick={()=>engine?.focusIdle()}><Users size={26}/>{hud.idleWorkers}</button></GameTooltip>}
    {sel.canRecycle&&<IconBtn label={sel.planned?'Cancel plan':'Recycle'} onClick={()=>engine?.recycle()}><Recycle size={26}/></IconBtn>}
@@ -334,6 +336,7 @@ export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{
   <div className="hw-map-frame">{!phone&&onCollapse&&<MinimapCollapseButton onClick={onCollapse}/>}<WorldMinimap hud={hud} engine={engine}/><OverlayCanvas hud={hud} engine={engine}/></div>
   <OverlayToggles engine={engine}/>
   {known.length>0&&<div className="hw-map-neigh" role="group" aria-label="Neighbours">{known.map(t=>{const w=!t.alive?'Fallen':t.hostile?'War':t.ally?'Pact':(t.tension||0)>.52?'Tense':'Peace';return <span key={t.id} className="hw-neigh" title={`${t.name}: ${w}${t.relationStale?' (last report)':''}`}><button type="button" aria-label={`${t.name}: ${w}. Open neighbours`} onClick={onNeighbours}><i style={{background:t.alive?t.color:'#6b6256'}}/><b>{t.name}</b><em className={cx(t.hostile&&'t-bad',t.ally&&'t-good')}>{w}</em></button>
-   {t.hostile&&t.alive&&engine&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}</span>;})}</div>}
+   {t.hostile&&t.alive&&engine&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}
+   {!t.hostile&&!t.ally&&t.alive&&(t.tension||0)>=.2&&engine&&<button type="button" className="hw-neigh-peace" title="Bad feeling is building. Send a messenger offering a ceasefire: ten quiet minutes with no raiding either way, and the tension cleared." onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer ceasefire</button>}</span>;})}</div>}
  </section>;
 }

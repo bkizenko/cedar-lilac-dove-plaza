@@ -26,6 +26,7 @@ import {resumeWeaponWork,WEAPONS,combatPractice} from "@/game/warfare";
 import { personName, predisposition } from "@/game/people";
 import { DISCOVERIES } from "@/game/discovery";
 import { AGES, AGE_CHOICES, BUILDINGS } from "@/game/constants";
+import { ageChoiceFor } from "@/game/ageBenefits";
 import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,cropTrialWorkplace,seekCropSamples,beginCropTrial,setFieldCrop,setFieldRest} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
@@ -165,7 +166,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           {s.agePicks.length > 0 ? (
             <p>
               Paths kept:{" "}
-              {s.agePicks.map((p, i) => AGE_CHOICES[i]?.[p].name).filter(Boolean).join(" · ")}
+              {s.agePicks.map((p, i) => (i<AGE_CHOICES.length?ageChoiceFor(s,i)[p].name:undefined)).filter(Boolean).join(" · ")}
             </p>
           ) : null}
           <details>

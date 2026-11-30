@@ -16,6 +16,14 @@ export type {WonderRecord};
 
 type Entry={spec:BuildingSpec;meshes:Map<LodTier,THREE.InstancedMesh>;used:number};
 const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),p3=new THREE.Vector3(),s3=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+/** Wonders are drawn larger than their site footprint's kit: a taller, slightly broader mesh so each reads as a landmark from across the valley, with a silhouette per family
+ * (slender towers soar, mounds and gardens spread). Ground footprint grows at most 20 per cent; sites already keep clear of buildings. Render only: records and sites are unchanged. */
+export const WONDER_SCALE:Record<string,{xz:number;y:number}>={
+ lighthouse:{xz:1,y:2.3},beaconTower:{xz:1,y:2.4},colossus:{xz:1.05,y:2},cathedral:{xz:1.15,y:1.9},ziggurat:{xz:1.2,y:1.8},mausoleum:{xz:1.15,y:1.7},observatory:{xz:1.15,y:1.6},
+ citadel:{xz:1.15,y:1.6},starFort:{xz:1.2,y:1.5},pilgrimShrine:{xz:1.1,y:1.8},university:{xz:1.15,y:1.6},library:{xz:1.15,y:1.6},terraceGarden:{xz:1.2,y:1.3},
+ stoneCircle:{xz:1.15,y:1.7},amphitheatre:{xz:1.2,y:1.3},greatWall:{xz:1.2,y:1.5},aqueduct:{xz:1.2,y:1.6},stepwell:{xz:1.1,y:1.5},
+};
+export const wonderScaleOf=(family:string)=>WONDER_SCALE[family]??{xz:1.15,y:1.45};
 export class WonderLayer{
  private scene:THREE.Scene;private material=createCarvedMaterial();private entries=new Map<string,Entry>();private frame=0;
  constructor(scene:THREE.Scene){this.scene=scene;}
@@ -40,7 +48,7 @@ export class WonderLayer{
    let mesh=e.meshes.get(tier);
    if(!mesh){mesh=new THREE.InstancedMesh(carvedGeometry(buildCarvedMesh(e.spec,tier)),this.material,1);mesh.name=`wonder-${key}#${tier}`;mesh.frustumCulled=false;mesh.castShadow=tier<2;mesh.receiveShadow=true;this.scene.add(mesh);e.meshes.set(tier,mesh);}
    const hw=r.w/2,hd=r.d/2,y=Math.min(groundAt(r.x,r.z),groundAt(r.x-hw,r.z-hd),groundAt(r.x+hw,r.z-hd),groundAt(r.x-hw,r.z+hd),groundAt(r.x+hw,r.z+hd));
-   q4.setFromAxisAngle(up,r.yaw);p3.set(r.x,y,r.z);s3.set(1,1,1);m4.compose(p3,q4,s3);
+   q4.setFromAxisAngle(up,r.yaw);p3.set(r.x,y,r.z);{const k=wonderScaleOf(r.family);s3.set(k.xz,k.y,k.xz);}m4.compose(p3,q4,s3);
    mesh.setMatrixAt(0,m4);mesh.count=1;mesh.instanceMatrix.needsUpdate=true;mesh.visible=true;
   }
   // drop stale stages and tiers that were not used for a while

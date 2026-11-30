@@ -1,4 +1,5 @@
 import {knownDiplomaticRelation,recordDiplomaticVisit} from './diplomaticKnowledge';
+import {ageHas} from './ageBenefits';
 import {refreshSettlementSites} from './settlementKnowledge';
 import {BUILDINGS} from './constants';
 import type {Building} from './types';
@@ -159,7 +160,7 @@ export function quoteShipment(
   const need = (kind: ResKind) => (kind === "food" ? Math.max(rules.foodNeedMinimum, g.popNow(team) * rules.foodNeedPerResident) : rules.materialNeed);
   const scarcity = (kind: ResKind) =>
     Math.max(rules.scarcityMinimum, Math.min(rules.scarcityMaximum, need(kind) / Math.max(rules.minimumStock, other[kind])));
-  const terms = (g.state.agePicks[2] === "econ" ? rules.economicTerms : rules.baseTerms) + Math.max(0, Math.min(1, other.trust || 0)) * rules.trustBonus - other.tension * rules.tensionPenalty;
+  const terms = (ageHas(g.state,2,'econ') ? rules.economicTerms : rules.baseTerms) + Math.max(0, Math.min(1, other.trust || 0)) * rules.trustBonus - other.tension * rules.tensionPenalty;
   const marketQuantity = Math.floor(
     (amount * worth[give] * scarcity(give) * terms * (visitingTrader ? predisposition(visitingTrader).trading : 1)) / (worth[get] * scarcity(get)),
   );

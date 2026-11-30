@@ -12,6 +12,7 @@ import {applyEngineCommand,type EngineDispatchCommand,type EngineDispatchResult,
 import {commissionWaterEngineering,previewWaterEngineering,type WaterEngineeringKind,type WaterEngineeringPoint} from './waterEngineering';
 import {queueConstruction} from "./constructionQueue";
 import {turnableBuilding,orientableBuilding} from "./footprints";
+import {placementFootprint,validSizeTier,tiersOf,type SizeTierId} from "./buildingTraits";
 import {planFieldArea,fieldRefusalSummary,placeFieldArea,type FieldAreaPlan} from './fieldArea';
 import {snapFieldRect,snapFieldPoint,type SnapResult} from './fieldSnap';
 import {fertilityPreview} from './fertilityPreview';
@@ -52,6 +53,7 @@ import {turnedFootprint} from "./footprints";
 import { Game } from "./sim";
 import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
+import { drainWorkImpacts } from "../scene/characterAnim";
 import { saveGame, loadRaw, hasSave, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
@@ -292,6 +294,7 @@ export class Engine {
   last = 0;
   hudAcc = 0;
   saveAcc = 0;
+  private lastSeasonName='';private lastAutosaveTime=-1;
   fpsAcc = 0;
   frames = 0;
   fps = 60;
@@ -367,7 +370,7 @@ export class Engine {
     this.view = new WorldView(canvas);
     this.audio = new GameAudio();
     this.game.muted = this.audio.settings.muted;
-    this.autosave=new AutosaveController({getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
+    this.autosave=new AutosaveController({onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
     this.profile.setAutosaveReporter(()=>this.autosave.report(),()=>this.autosave.resetMeasurements());
     this.game.quality = this.view.quality;
     this.bindNativeCallbacks(this.game);
@@ -442,7 +445,7 @@ export class Engine {
 
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -764,6 +767,13 @@ export class Engine {
     return orderGatherTargets(this.game,stoneIds,animalIds)>0||true;
   }
 
+  /** Mine order for selected stone outcrops: same worker-mode command path as box-select gathering. */
+  mineStones(ids:number[]):boolean{
+    ids=ids.slice(0,512);if(!ids.length)return false;
+    if(this.workerHost){void this.dispatch({kind:'gather-targets',stoneIds:ids,animalIds:[]}).catch(console.error);return true;}
+    return orderGatherTargets(this.game,ids,[])>0;
+  }
+
   /** Fell marks: in worker mode the real simulation owns them, so the order is sent as a command; otherwise the game takes it directly. */
   markTrees(ids:number[],clear=true){
     if(this.workerHost){void this.dispatch({kind:'mark-chop',treeIds:ids.slice(0,1024),clear}).catch(console.error);return;}
@@ -801,7 +811,7 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate')placeFacingGate(this.game,this.ghostPos,this.gateFacing);
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};queueConstruction(this.game,site,[]);}}} // a laid-out site is built: the two nearest free adults are given it, manual or auto
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};queueConstruction(this.game,site,[]);}}} // a laid-out site is built: the two nearest free adults are given it, manual or auto
       this.updateGhost();
       this.pushHud();
       return;
@@ -966,13 +976,13 @@ export class Engine {
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
       if(snap){x=snap.x;z=snap.z;this.gateFacing=snap.facing;}
     }
-    const geometryIssue = this.game.playerPlacementIssue(type, x, z, 0,this.plotSize,this.bridgeSpan,this.placementTurn());
+    const geometryIssue = this.game.playerPlacementIssue(type, x, z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTier());
     const issue = geometryIssue ?? (type==='farm'?fieldSeedIssue(this.game.tribe(0).seeds||0,buildingCost(type,this.game,0,this.plotSize).seeds||0):null);
     this.game.state.placeIssue = issue;
     // Graded slope: say what the ground costs (tier word, goods, labour, foundation) once per change, like the field/pen cost line.
     if(this.game.state.slopeModel==='graded'&&type!=='bridge'&&!this.plotStart&&(!issue||(!!this.game.state.terrainModel&&/^(Too steep|Bare rock|Stone|Drystone|Terrace|Needs terraces)/.test(issue)))){
       // Terrain model v2 also names level sites that carry a nuance (Natural shelf, Sun slope...), points at a nearby shelf when the ground is refused, and says what a terrace field still needs.
-      const dims=this.plotSize??(this.placementTurn()?turnedFootprint(type):BUILDINGS[type]),v2=!!this.game.state.terrainModel,sa=slopeClassOf(type)==='exempt'?null:this.game.siteAssessment(type,x,z,dims.w,dims.d,v2),note=sa?(issue&&!sa.ok?`${issue}${sa.shelfHint?` · ${sa.shelfHint}`:''}`:`${sa.label} · ${sa.detail}`):'';
+      const dims=this.plotSize??(this.placementTier()?placementFootprint(type,{tier:this.placementTier(),quarterTurn:this.placementTurn()}):this.placementTurn()?turnedFootprint(type):BUILDINGS[type]),v2=!!this.game.state.terrainModel,sa=slopeClassOf(type)==='exempt'?null:this.game.siteAssessment(type,x,z,dims.w,dims.d,v2),note=sa?(issue&&!sa.ok?`${issue}${sa.shelfHint?` · ${sa.shelfHint}`:''}`:`${sa.label} · ${sa.detail}`):'';
       if(note!==this.slopeNoteKey){this.slopeNoteKey=note;if(sa&&(sa.tier!=='level'||!sa.ok||(v2&&(sa.tags?.length||sa.terrace?.k&&sa.terrace.k!=='none'))))this.game.banner(note,3);}
     }
     if(type==='farm'&&!this.fieldArea){
@@ -987,13 +997,19 @@ export class Engine {
     this.ghostPos.x = x;
     this.ghostPos.z = z;
     const bridge=type==="bridge"?(this.bridgeSpan??planBridge(this.game,x,z)):null;
-    this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, type === "farm" ? soilQuality(this.game,x,z) : undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns());
+    this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, type === "farm" ? soilQuality(this.game,x,z) : undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns(),this.placementTier());
   }
   /** A dragged field that would be refused whole is planned as an area instead, so only its blocked pieces are trimmed away. */
   private dragNeedsTrim(a:{x:number;z:number},b:{x:number;z:number}){const plot=dragPlot('farm',a,b);return !!this.game.placementIssue('farm',plot.x,plot.z,0,{w:plot.w,d:plot.d});}
   /** Field drags start from a neighbouring field's edge or corner when pressed close to it. */
   private fieldStart(){return this.plotStart&&this.game.state.placing==='farm'?snapFieldPoint(this.game,this.plotStart,0):null;}
   /** The quarter turn only applies to turnable, unsized placements (same rule as placementIssue). */
+  /** Size tier chosen for the current placement (buildingTraits.ts); undefined = small. */
+  sizeTier:SizeTierId='small';
+  private placementTier():SizeTierId|undefined{const t=this.game.state.placing;return t&&!this.plotSize&&this.sizeTier!=='small'&&validSizeTier(t,this.sizeTier)?this.sizeTier:undefined;}
+  /** Tiers the current placement offers (empty when the building has only one size). */
+  placementTiers(){const t=this.game.state.placing;return t&&tiersOf(t).length>1?tiersOf(t):[];}
+  setSizeTier(tier:SizeTierId){const t=this.game.state.placing;if(!t||!validSizeTier(t,tier)&&tier!=='small')return false;this.sizeTier=tier;this.updateGhost(true);this.pushHud();return true;}
   private placementTurns(){const t=this.game.state.placing;return t&&!this.plotSize&&orientableBuilding(t)?this.turnCount:0;}
   private placementTurn(){const t=this.game.state.placing;return this.quarterTurn&&!!t&&!this.plotSize&&turnableBuilding(t);}
 
@@ -1018,7 +1034,7 @@ export class Engine {
     this.nextFieldPreviewAt=0;this.waterDraft=null;
     this.bridgeSpan=undefined;this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;this.plotWidth=1;this.plotDepth=1;
     if(type==='gate')this.gateFacingExplicit=false;
-    if(type!==this.game.state.placing){this.quarterTurn=false;this.turnCount=0;}
+    if(type!==this.game.state.placing){this.quarterTurn=false;this.turnCount=0;this.sizeTier='small';}
     this.loggingMode = false;
     if (type && this.game.state.ended) return;
     if(type==="house"&&housingAdoptionIssue(this.game)){this.game.banner(housingAdoptionIssue(this.game)!,5);this.pushHud();return;}
@@ -1203,8 +1219,8 @@ export class Engine {
   }
 
   setSpeed(s: number) {
-    if(this.workerHost)return this.dispatch({kind:'speed',speed:s===4||s===3?4:s===2?2:1,resume:true});
-    this.game.state.speed = s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
+    if(this.workerHost)return this.dispatch({kind:'speed',speed:s>=8?8:s===4||s===3?4:s===2?2:1,resume:true});
+    this.game.state.speed = s >= 8 ? 8 : s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
     this.game.state.paused = false;
     this.pushHud();
   }
@@ -1213,7 +1229,12 @@ export class Engine {
   private audioWorld: ReturnType<typeof probeWorld> | null = null;
   /** Procedural score and environment: probe real state at ~2 Hz, feed the mixer every frame. Fails silent. */
   private updateProceduralAudio(dt: number) {
+    const strikes = drainWorkImpacts();
     if (!this.audio.proc.active) return;
+    try {
+      const L = this.view.look;
+      for (const h of strikes) { const dx = h.x - L.x, dz = h.z - L.z; if (Math.hypot(dx, dz) < 90) this.audio.proc.playSfx(h.kind, dx, dz, this.view.dist, this.view.yaw); }
+    } catch { /* audio must never break the frame */ }
     try {
       const now = performance.now();
       const paused = !!this.game.state.paused;
@@ -1504,10 +1525,12 @@ export class Engine {
         this.hudAcc = 0;
         this.profile.measure('interface',()=>this.pushHud());
       }
+      {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       this.saveAcc += dt;
       if (this.saveAcc > 18) {
         this.saveAcc = 0;
-        this.profile.measure('save',()=>this.autosave.request());
+        // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
+        if(this.game.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
       }
       this.failFrames = 0;
     } catch (err) {

@@ -11,7 +11,7 @@ export type WonderRowState='rising'|'finished'|'fallen'|'suggested'|'available'|
 export type WonderRow={id:WonderId;label:string;blurb:string;state:WonderRowState;stateWords:string;analogue:string;analogueSourced:boolean;
  cost:{wood:number;stone:number;food:number;copper:number;iron:number;labourSeconds:number;crew:string};
  effects:string[];hooks:string[];blocker?:string;reasons:string[];score:number;ready:boolean;sites:{x:number;z:number;words:string}[];minAge:number;
- project?:{progress:number;stage:string;level:number;crew:number;waiting?:string;nextGoods?:string};earthworks?:boolean};
+ project?:{x:number;z:number;progress:number;stage:string;level:number;crew:number;waiting?:string;nextGoods?:string};earthworks?:boolean};
 export type WondersModel={enabled:boolean;rows:WonderRow[];suggested:WonderId[];ruins:RuinView[];lore:number;ruinsFound:number;reserve:{wood:number;stone:number;food:number}};
 const goodsWords=(g:{wood:number;stone:number;food:number;copper?:number;iron?:number})=>[g.wood&&`${g.wood} wood`,g.stone&&`${g.stone} stone`,g.food&&`${g.food} food`,g.copper&&`${g.copper} copper`,g.iron&&`${g.iron} iron`].filter(Boolean).join(', ');
 export function wondersModel(g:Game,focus?:string):WondersModel{
@@ -26,7 +26,7 @@ export function wondersModel(g:Game,focus?:string):WondersModel{
    analogue:d.inspiration.name,analogueSourced:d.inspiration.verified,cost:{wood:d.cost.wood,stone:d.cost.stone,food:d.cost.food,copper:d.cost.copper??0,iron:d.cost.iron??0,labourSeconds:d.cost.labour,crew:`${d.crew.min} to ${d.crew.max} workers`},
    effects:[...(d.effects.some(e=>e.id==='prestige')?['Renown for your people']:[]),...effects],hooks:d.hooks,blocker:rec||!s?(d.earthworks?'Needs earthworks that are not yet commissioned':undefined):s.blocker,reasons:s?.reasons??[],score:s?.score??0,ready:!!s?.ready,
    sites:(s?.sites??[]).map(x=>({x:x.x,z:x.z,words:`${x.distance} m from the hall${typeof x.facts.rock==='string'?`, ${x.facts.rock}`:''}`})),minAge:d.minAge,
-   ...(rec?.project?{project:{progress:rec.progress,stage:WONDER_STAGES[Math.min(STAGE_COUNT-1,lv)].label,level:lv,crew:rec.project.crewIds.length,waiting:rec.waiting,nextGoods:next}}:{}),...(d.earthworks?{earthworks:true}:{})};
+   ...(rec?.project?{project:{x:rec.x,z:rec.z,progress:rec.progress,stage:WONDER_STAGES[Math.min(STAGE_COUNT-1,lv)].label,level:lv,crew:rec.project.crewIds.length,waiting:rec.waiting,nextGoods:next}}:{}),...(d.earthworks?{earthworks:true}:{})};
  });
  const order:Record<WonderRowState,number>={rising:0,suggested:1,available:2,finished:3,fallen:4,locked:5};
  rows.sort((a,b)=>order[a.state]-order[b.state]||b.score-a.score||a.label.localeCompare(b.label));

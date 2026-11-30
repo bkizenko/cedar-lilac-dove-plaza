@@ -14,7 +14,7 @@ import {firstNeeds,firstNeedsVisible,type FirstNeed,type FirstNeedKind} from './
 import {OVERLAY_KEYS,paintOverlays,type OverlayKey} from './overlayModel';
 import {hasInfluenceGradient,overlaySourcesOf} from './overlayReads';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
-import {storageFill} from './storageFill';
+import {storageFill,foodStoredBreakdown} from './storageFill';
 import {MINIMAP_RULES} from '../minimapModel';
 
 /* ====================== top bar: supply meters ====================== */
@@ -29,7 +29,7 @@ export function SupplyBar({hud,engine,onOpen}:{hud:HudSnapshot;engine:Engine|nul
  const water=Math.floor(game?.tribe(0).survival?.waterLiters||0),food=Math.floor(readyFoodStock(hud));
  const fd=game?foodDays(game):null,wd=game?waterDays(game):null,winter=game?winterOutlook(game):null;
  const cells:Cell[]=[
-  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`Food ready to eat.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} Raw supplies are in Village, Stores.`},
+  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`Food ready to eat.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} Raw supplies are in Village, Stores. ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text}`},
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
   {k:'stone',value:hud.stone,stock:hud.stone,days:null,fill:null,cap:hud.resourceCaps?.stone,level:'unknown',trackTrend:true,tip:'Stone in stores.'},
   {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of collected water.${wd!==null?` About ${daysText(wd)} days at today's use.`:''}`},

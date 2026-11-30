@@ -15,7 +15,7 @@ import {NEUTRAL_POSE,poseAtTier,type Pose} from './animationClips';
 import {hashSeed} from './buildingParts';
 import {SEASONS,type Culture,type Season} from './cultureGrammar';
 import type {LodTier} from './buildingParts';
-import {individualFor,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
+import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
 
@@ -26,7 +26,7 @@ export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string
 /** Everything the layer reads from the game, so the layer is testable without the simulation. */
 export type PeopleWorld={time:number;season:Season;era:number;identity(team:number):PeopleIdentity;
  /** real gear: garment, armor asset, optional helmet/shield */gearOf(u:UnitLike):RigGear;
- projectFor(u:UnitLike):AnimContext['project'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
+ projectFor(u:UnitLike):AnimContext['project'];workClipOf?(u:UnitLike):AnimContext['workClip'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
  /** the real state of what this unit holds: the item era (0 flint .. 4 steel) and its condition 0..1 when the game knows them (farm tool wear, shield wear); absent = from the age */heldOf?(u:UnitLike,item:ItemId):{era?:number;condition?:number}|null;
  aliveIds():ReadonlySet<number>;visible(x:number,z:number):boolean;/** role from real unit state (peopleLook.roleOf); absent = derived from type and age class */roleOf?(u:UnitLike):Role};
 type Variant={mesh:THREE.InstancedMesh;count:number;lastUsed:number};
@@ -72,16 +72,10 @@ export class CharacterRigLayer{
   const key=ckey+'|'+cls;let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
   return e.ind;
  }
- private canon=new Map<string,Individual>();
- /** One shared individual per society, class and role for mid and far tiers: same geometry and one draw per outfit, however many people stand there. */
- private canonical(look:PeopleLook,cls:BodyClass,ind:Individual):Individual{
-  const k=look.id+'|'+cls;let c=this.canon.get(k);if(!c){c={...ind,skinTone:1,hairColour:0,hair:look.hair.styles[0],beard:'none',jewel:[],mark:null,patches:0,variant:0,hand:1,dirt:0,age:cls==='elder'?.9:.3};this.canon.set(k,c);}
-  return c;
- }
  private outfitFor(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
   const gear=w.gearOf(u),id=w.identity(u.team),g=gear.garment,variant=hashSeed(u.id,'v')%4,look=id.look;
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
-  if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:this.canonical(look,cls,ind);}
+  if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
   const gq=g&&g.condition>0?g.item+Math.round(Math.min(1,g.condition)*4):'-';
   const key=[u.type,cls,u.team,gq,gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
   let o=this.outfits.get(key);if(!o){
@@ -146,7 +140,7 @@ export class CharacterRigLayer{
    carry=this.carryOf(u,w,outfit.look?.id??w.identity(u.team).culture.key,!u.haulage&&!u.boat);
    if(tier<2){
     let st=this.states.get(u.id);if(!st){st=newAnimState(u,w.time);this.states.set(u.id,st);}
-    const f=stepAnimator(st,u,{time:w.time,project:w.projectFor(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
+    const f=stepAnimator(st,u,{time:w.time,project:w.projectFor(u),workClip:w.workClipOf?.(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
     pose=f.pose;if(carry&&!CARRY_WORN.has(f.clip))carry=null;if(!itemR&&f.itemR)itemR=f.itemR;if(!itemR&&f.clip==='craft'&&outfit.role==='smith')itemR='hammer';
     if(tier===1)pose=poseAtTier(pose,1);else if(outfit.look&&f.clip!=='row'&&!PEOPLE_RULES.noLife)pose=lifePose(pose,f.clip,w.time,u.id,this.inds.get(u.id)?.ind.age);
    }else pose=NEUTRAL_POSE;

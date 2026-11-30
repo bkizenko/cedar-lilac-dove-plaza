@@ -10,6 +10,7 @@ import type { WorldData } from '../worldgen';
 import { bankHeightAt } from '../bankTerrain';
 import type { WorldRequest, WorldOptions } from '../worldOptions';
 import type { LandFeature } from '../geography';
+import { ensureMountain } from './guaranteedMountain';
 import { PRESETS, randomPreset, isMapPreset, type MapPreset } from './presets';
 import { buildTerrain } from './terrain';
 import { buildClimate } from './climate';
@@ -79,6 +80,7 @@ function buildOnce(seed: number, requestedSeed: number, size: number, segs: numb
   const rand = mulberry32(seed ^ 0x20a1c4e5);
   const geology = request.geologyVersion === 1;
   const terrain = buildTerrain(seed, size, WORKING_CELLS + 1, spec, rand, { geology });
+  if (request.mountainVersion === 1) ensureMountain(terrain, seed); // fresh worlds only: every map holds at least one mountain
   if (terrain.landFraction < spec.land[0] * 0.55) throw new Error(`V20 land fraction ${terrain.landFraction.toFixed(3)} too small for ${spec.id}`);
   const climate = buildClimate(seed, terrain, spec, rand);
   if (terrain.geo) surfaceProcesses(terrain, climate);
@@ -169,6 +171,7 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
     mapgenVersion: MAPGEN_VERSION,
     ...(geology ? { geologyVersion: 1 as const } : {}),
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),
+    ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),
     ...(request.riverProfileVersion === 2 ? { riverProfileVersion: 2 as const } : {}),
     ...(request.tideVersion === 1 || request.tideVersion === 2 ? { tideVersion: request.tideVersion } : {}),
