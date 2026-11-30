@@ -1,7 +1,11 @@
 import type { Game } from "./sim";
 import type { Building, Unit } from "./types";
 import { pregnancyWorkRate } from "./healthRisk";
+import { tierEfficiency, tierSlots } from "./buildingTraits";
 export function craftingBenches(b: Building) {
+  const base=baseBenches(b);return base>0?base+tierSlots(b):0;
+}
+function baseBenches(b: Building) {
   return b.type === "workshop"
     ? 3
     : b.type === "forge" || b.type === "barracks"
@@ -24,7 +28,7 @@ export function craftBenchReady(g: Game, u: Unit, b: Building) {
 }
 /** Practice accrues only during hands-on crafting, never while travelling or queued. */
 export const CRAFTING_WORKPLACE_RATES={townhall:1,workshop:1.25,forge:1,barracks:1,dock:1} as const;
-export function craftingWorkplaceRate(b?:Building){return b?.type==='workshop'?CRAFTING_WORKPLACE_RATES.workshop:1;}
+export function craftingWorkplaceRate(b?:Building){return (b?.type==='workshop'?CRAFTING_WORKPLACE_RATES.workshop:1)*tierEfficiency(b);}
 export function craftingEffort(u: Unit, dt: number,b?:Building) {
   const seconds = Math.max(0, dt),
     rate = 1 + Math.min(0.3, (u.craftingXP || 0) / 1200);

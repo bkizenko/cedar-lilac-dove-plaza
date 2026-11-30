@@ -107,6 +107,7 @@ import {TRAIL_GRID} from "@/game/trails";
 import {trailRibbons} from "@/game/trailRibbons";
 import {smoothRivers} from "@/game/channelSmoothness";
 import {buildingQuarterTurns,turnedFootprint} from "@/game/footprints";
+import {placementFootprint,SIZE_TIERS,type SizeTierId} from "@/game/buildingTraits";
 import {siteRecord} from "@/game/slopeTiers";
 import {foundationBoxes} from "@/game/siteFoundation";
 import {hillFieldLines,HILL_RULES} from "@/game/hillFarming";
@@ -2097,6 +2098,7 @@ export class WorldView {
           const roll=terrainWork?Math.max(-limit,Math.min(limit,-Math.atan((game.height(wx+2,wz)-game.height(wx-2,wz))/4))):0;
           _e.set(pitch,type==='gate'?gateOrientation(b.gateFacing).yawRadians:fort||scalable||type==='pen'?0:st.yaw+buildingQuarterTurns(b)*Math.PI/2,roll);
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
+          if(b.tier&&!scalable&&!fort){const tk=SIZE_TIERS[b.tier].footprint;_s.x*=tk;_s.y*=tk;_s.z*=tk;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
           if(b.bridge){const span=b.bridge,len=Math.hypot(span.bx-span.ax,span.bz-span.az);_p.y=Math.max((game.height(span.ax,span.az)+game.height(span.bx,span.bz))/2+.18,game.waterAt((span.ax+span.bx)/2,(span.az+span.bz)/2)+.6);_e.set(-Math.atan2(game.height(span.bx,span.bz)-game.height(span.ax,span.az),len),Math.atan2(span.bx-span.ax,span.bz-span.az),0);_s.set(1,ys,len/12);}
           if(part!=="timber"){
@@ -2617,16 +2619,16 @@ export class WorldView {
     if(this.linePreview.instanceColor)this.linePreview.instanceColor.needsUpdate=true;
   }
 
-  setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0) {
+  setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0, tier?:SizeTierId) {
     if (!type) {
       this.clearGhost();
       this.ghost.visible = false;
       return;
     }
     this.ghost.visible = true;
-    const carved=this.carvedGhostInput(type,x,z,quarterTurn,size,bridge,towerPlatform,turns);
+    const carved=this.carvedGhostInput(type,x,z,quarterTurn,size,bridge,towerPlatform,turns,tier);
     this.ghost.position.set(x, carved?carved.y:y, z);
-    this.ghost.rotation.set(0,carved?carved.yaw:type==='gate'?gateOrientation(gateFacing).yawRadians:turns*Math.PI/2,0);this.ghost.scale.set(1,1,1);
+    this.ghost.rotation.set(0,carved?carved.yaw:type==='gate'?gateOrientation(gateFacing).yawRadians:turns*Math.PI/2,0);{const k=!carved&&tier?SIZE_TIERS[tier].footprint:1;this.ghost.scale.set(k,k,k);}
     if(bridge){const len=Math.hypot(bridge.bx-bridge.ax,bridge.bz-bridge.az),gg=this.ghostGame;this.ghost.position.set((bridge.ax+bridge.bx)/2,gg?Math.max((gg.height(bridge.ax,bridge.az)+gg.height(bridge.bx,bridge.bz))/2+.18,gg.waterAt((bridge.ax+bridge.bx)/2,(bridge.az+bridge.bz)/2)+.6):y,(bridge.az+bridge.bz)/2);this.ghost.rotation.y=Math.atan2(bridge.bx-bridge.ax,bridge.bz-bridge.az);this.ghost.scale.z=len/12;}
     const qualityStep = quality === undefined ? null : Math.round(quality*10)/10;
     const carvedVariant=carved?carvedVariantFor(carved.input):null;
@@ -2711,11 +2713,11 @@ export class WorldView {
   }
 
   /** Same builder as the finished building (carvedInputFor), or null when this type keeps the classic ghost (fort lines, plots, bridges, towers on platforms, modular stores). */
-  private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0){
+  private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
     if(!game||this.renderStyle!=='carved'||size||bridge||tower||!CARVED_TYPES.includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','warehouse','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
-    const t=quarterTurn?turnedFootprint(type):BUILDINGS[type];
+    const t=tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:game.state.nextId,kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
     const sa=game.state.slopeModel==='graded'?game.siteAssessment(type,x,z,t.w,t.d):null,rec=sa&&sa.ok?siteRecord(sa):undefined;if(rec)fake.site=rec;
     const input=this.carvedInputFor(game,fake,type,1);

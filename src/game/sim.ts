@@ -181,6 +181,7 @@ import {villageAppeal,foodAttention,migrationSettings} from "./migration";
 import {FORTIFICATIONS,earthworkPace,tickGates,earthwork} from "./fortifications";
 import {unitSightRadius,buildingSightRadius} from "./sightRadii";
 import {turnableBuilding,turnedFootprint,orientableBuilding} from "./footprints";
+import {placementFootprint,tierCost,validSizeTier,type SizeTierId} from "./buildingTraits";
 import {flowPath,resetFlowFields,setFlowFieldsEnabled} from "./flowFields";
 import {scenicStartReport} from "./scenicBeauty";
 import {advanceTide} from "./tides";
@@ -1308,14 +1309,15 @@ export class Game {
     return assessSite((px,pz)=>this.height(px,pz),type,x,z,w,d,{flood,ground,water:(px,pz)=>this.waterAt(px,pz),baseWork:(BUILD_TIME[type]||16)*plotArea({type,w,d})});
   }
 
-  placementIssue(type: BldType, x: number, z: number, _team = 0, size?:PlotSize,ignoreId?:number,drawnSpan?:BridgeSpan,quarterTurn=false): string | null {
+  placementIssue(type: BldType, x: number, z: number, _team = 0, size?:PlotSize,ignoreId?:number,drawnSpan?:BridgeSpan,quarterTurn=false,tier?:SizeTierId): string | null {
     if(_team===0&&this.state.campMove&&!['complete','cancelled'].includes(this.state.campMove.phase))return 'Finish or cancel the camp move before spending the cache on buildings';
     if(type==="house"){const learned=housingAdoptionIssue(this,_team);if(learned)return learned;}
     const issue = this.settlementIssue(type, x, z, _team);
     if (issue) return issue;
     if(size&&!validPlot(type,size))return "Invalid plot size";
     if(quarterTurn&&(size||!turnableBuilding(type)))return "That building can't be turned"; // GW-08 (Grok): quarter turn = swapped footprint
-    const d = size??(quarterTurn?turnedFootprint(type):BUILDINGS[type]);
+    if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";
+    const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
     if(prep?.issue)return prep.issue;
@@ -1334,7 +1336,7 @@ export class Game {
     if (!this.withinWorld(x, z, Math.max(d.w, d.d) * 0.5 + 1)) return "Too close to the shore";
     if (!this.world.options && type !== "dock" && Math.hypot(x, z) > this.world.islandR - 10)
       return "Too close to the shore";
-    if (type !== "dock" && type !== "aqueduct" && !this.dryFoundation(type, x, z,0,size??(quarterTurn?d:undefined))&&!(type==="trench"&&breachPlacementPermit(this,x,z,_team))) return "Can't raise that in the water"; // Grok W7: only a ready canal breach dig (canalBreach.ts). Aqueducts may finish on low delivery ground; the route query refuses a submerged target.
+    if (type !== "dock" && type !== "aqueduct" && !this.dryFoundation(type, x, z,0,size??(quarterTurn||tier?d:undefined))&&!(type==="trench"&&breachPlacementPermit(this,x,z,_team))) return "Can't raise that in the water"; // Grok W7: only a ready canal breach dig (canalBreach.ts). Aqueducts may finish on low delivery ground; the route query refuses a submerged target.
     const slopeIssue=_team===0?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
     if(slopeIssue)return slopeIssue;
     const compactGrainSite = compactGrainWorkplace(type);
@@ -1416,14 +1418,14 @@ export class Game {
   }
 
   /** What the player's build ghost should show: the era gate placeBuilding enforces, then the age-agnostic site check. */
-  playerPlacementIssue(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false): string | null {
+  playerPlacementIssue(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false,tier?:SizeTierId): string | null {
     const d=BUILDINGS[type];
     if(d&&this.tribe(team).age<d.age)return "Requires " + AGES[d.age] + " Age";
-    return this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn);
+    return this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn,tier);
   }
 
-  placementValid(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false) {
-    return this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn) === null;
+  placementValid(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false,tier?:SizeTierId) {
+    return this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn,tier) === null;
   }
 
   recycleSelected() {
@@ -1564,7 +1566,7 @@ export class Game {
     return null;
   }
 
-  placeBuilding(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false,turn=0) {
+  placeBuilding(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false,turn=0,tier?:SizeTierId) {
     if (this.state.ended || (size&&(!scalablePlot(type)||!validPlot(type,size)))) return false;
     if(type==="house")return planAdvancedHome(this,x,z,team);
     const d = BUILDINGS[type];
@@ -1599,19 +1601,19 @@ export class Game {
       return false;
     }
     const crossing=type==="bridge"?(span??planBridge(this,x,z)):undefined;
-    const cost = founding ? {} : buildingCost(type,this,team,size,crossing??undefined);
+    const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
-    const dims=size??(quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
+    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&siteInfo.tier!=='level'){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
     if(planned&&!this.exploredAt(x,z)){this.banner("Explore the site before laying out a plan",3);return false;}
-    const spot = this.placementValid(type, x, z, team,size,span,quarterTurn)
+    const spot = this.placementValid(type, x, z, team,size,span,quarterTurn,tier)
       ? { x, z }
-      : team===0||size||span||quarterTurn||type==="bridge"||type==="quarry"?null:this.findPlaceSpot(type, x, z, team);
+      : team===0||size||span||quarterTurn||tier||type==="bridge"||type==="quarry"?null:this.findPlaceSpot(type, x, z, team);
     if (!spot) {
       if (team === 0) {
-        this.banner(this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn) || "Can't build there", 1.8);
+        this.banner(this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn,tier) || "Can't build there", 1.8);
         this.onSfx("invalid");
       }
       return false;
@@ -1621,7 +1623,8 @@ export class Game {
     configureExcavation(this,b);
     const siteRec=siteInfo&&siteRecord(siteInfo);if(siteRec)b.site=siteRec;
     if(size){b.w=size.w;b.d=size.d;}
-    if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
+    if(tier&&validSizeTier(type,tier)){const t=placementFootprint(type,{tier,quarterTurn});b.w=t.w;b.d=t.d;if(tier!=="small")b.tier=tier;}
+    else if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
     if(turn>0&&turn<4&&orientableBuilding(type))b.turn=turn as 1|2|3;
     if(type==="farm"){b.cropType=tribe.cultivated?.[0]||"grain";crop(this,b);}
     if(planned)b.plannedCost=cost;

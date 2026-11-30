@@ -5,7 +5,7 @@ import {BUILDINGS} from './constants';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
 export const ERA_UPGRADE_RULES={version:1,maximumCompletions:2,durabilityFraction:.15,rebuild:{wood:24,stone:8,plantFibre:0,workSeconds:48},extend:{wood:48,stone:16,plantFibre:0,workSeconds:96},clearanceMetres:.5} as const;
 /** Plots, ports, defences and landscape works keep their own upgrade contracts. */
-export const ERA_UPGRADE_TYPES=['hut','house','townhall','barracks','hearth','dryrack','smokehouse','butcher','tanner','tailor','kiln'] as const satisfies readonly BldType[];
+export const ERA_UPGRADE_TYPES=['hut','house','townhall','barracks','hearth','dryrack','smokehouse','butcher','tanner','tailor','kiln','workshop','forge','potter','fibreWorkshop','stables','market','temple','university'] as const satisfies readonly BldType[];
 export type EraUpgradeMode='rebuild'|'extend';
 export type FabricRect={x:number;z:number;w:number;d:number};
 export type EraChange={version:1;type:BldType;targetEra:number;original:FabricRect;target:FabricRect;side?:ExtensionSide;growMetres?:number};

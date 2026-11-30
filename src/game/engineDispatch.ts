@@ -1,3 +1,4 @@
+import {fillProductionSlots} from './slotFill';
 import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder';
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
@@ -168,7 +169,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const issue=productionIssue(g,command.recipe,b.id,command.unitId);if(issue)return no(issue);
     const before=new Set(g.state.production?.projects.map(p=>p.id)||[]);
     if(!beginProduction(g,command.recipe,b.id,command.unitId))return no(g.state.banner||'Paid production admission failed');
-    return{accepted:true,reason:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
+    const extra=fillProductionSlots(g,command.recipe,b.id);
+    return{accepted:true,reason:extra?`Actual inputs paid; ${extra+1} workplace slots started automatically`:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
    }
    case 'pause-production':case 'resume-production':{
     if(!integer(command.projectId)||!g.state.production?.projects.some(p=>p.id===command.projectId&&p.team===0))return no('The original owned project is unavailable');

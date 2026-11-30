@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {Building} from './types';
 import {BUILDINGS} from './constants';
+import {reliefAllowance} from './siteSlope';
 import {excavationConstructionIssue,EXCAVATION_RULES} from './excavation';
 
 /** Terrain checks for eraMode extension footprints (Grok W-World, W6). The existing
@@ -45,7 +46,10 @@ export function extensionTerrainCheck(g:Game,b:Building,side:ExtensionSide,optio
  // foundation: the wing shares the building's floor (b.y); measure the step and the levelling it would take
  let step=0,cut=0,fill=0;const cellArea=added.w*added.d/Math.max(1,pts.length);
  for(const p of pts){const dh=g.height(p.x,p.z)-b.y;step=Math.max(step,Math.abs(dh));if(dh>0)cut+=dh*cellArea;else fill-=dh*cellArea;}
- if(step>R.foundationStepMetres)issues.push(`The extension ground is ${step.toFixed(1)} m off the floor — level it first`);
+ // Graded-slope villages foot the wing like any new building of its class (pad, terrace, posts or dug in); only ground that class refuses blocks it.
+ // Earlier saves keep the flat-floor step rule, but with the same footprint-scaled relief allowance placement uses instead of a flat 1 m.
+ if(g.state.slopeModel==='graded'){const sa=g.siteAssessment(b.type,added.x,added.z,added.w,added.d);if(!sa.ok&&sa.issue)issues.push(sa.issue);}
+ else if(step>Math.max(R.foundationStepMetres,reliefAllowance(added.w,added.d)))issues.push(`The extension ground is ${step.toFixed(1)} m off the floor — pick a gentler side`);
  // access: at least one side of the whole new footprint keeps a clear, walkable apron
  const sides=[[1,0],[-1,0],[0,1],[0,-1]].filter(([sx,sz])=>{const samples=sx?[-.3,0,.3].map(t=>({x:full.x+sx*(full.w/2+R.apronMetres),z:full.z+t*full.d})):[-.3,0,.3].map(t=>({x:full.x+t*full.w,z:full.z+sz*(full.d/2+R.apronMetres)}));
   return samples.every(p=>g.walkable(p.x,p.z)&&!g.state.buildings.some(o=>o.id!==b.id&&o.hp>0&&g.solidBuilding(o)&&overlaps({x:p.x,z:p.z,w:0,d:0},o,.3)));}).length;

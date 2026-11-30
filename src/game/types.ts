@@ -392,6 +392,8 @@ export type Building = {
   gateFacing?: "north" | "east" | "south" | "west";
   /** Player-chosen orientation in quarter turns (0..3). Absent = default facing. */
   turn?: 0 | 1 | 2 | 3;
+  /** Size tier (buildingTraits.ts). Absent = small. */
+  tier?: "medium" | "large";
   raiderCamp?: boolean;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
