@@ -23,6 +23,7 @@ import { LoadedSaveCard } from './LoadedSaveCard';
 import { YearEndReview } from './YearEndReview';
 import { FirstHourGoals } from './FirstHourGoals';
 import { QuietSeasonCue } from './QuietSeasonCue';
+import { SavedCue } from './SavedCue';
 import { RulerEventToast } from './RulerEventToast';
 import { WorkDeliveryCue } from './WorkDeliveryCue';
 import { VillageHistory } from './VillageHistory';
@@ -229,7 +230,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
   const weatherTemp = weatherBits[1] || "";
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  const speed = hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const speed = hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
   const founding = hud.founding;
   const rate = hud.port ? 3 : 4;
   const readyFood = Math.floor(readyFoodStock(hud));
@@ -404,6 +405,13 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             >
               <span className="text-[10px] font-semibold">4×</span>
             </IconBtn>
+            <IconBtn
+              active={!hud.paused && speed === 8}
+              title="8× — fastest"
+              onClick={() => engine?.setSpeed(8)}
+            >
+              <span className="text-[10px] font-semibold">8×</span>
+            </IconBtn>
           </div>
             {!clockMin ? (
               <div className="mt-1 flex justify-end gap-1 clock-audio">
@@ -457,6 +465,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
         {engine && !hud.founding && <LoadedSaveCard engine={engine} classic/>}
         {engine && !hud.founding && <YearEndReview engine={engine} classic/>}
         {engine && !hud.founding && <FirstHourGoals engine={engine} classic/>}
+        {!hud.founding && <SavedCue />}
         {engine && !hud.founding && <QuietSeasonCue engine={engine} season={hud.season} classic/>}
         {engine && <WorkDeliveryCue engine={engine}/>}
         {hud.placing ? (
