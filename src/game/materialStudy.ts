@@ -1,3 +1,4 @@
+import {settleAtWorkface} from './workFace';
 import {COPPER_METALLURGY_RULES as SMELT,copperOreEnabled,adoptCopperMetallurgy} from './copperMetallurgy';
 import {copperIndustrySupply} from './copperIndustrySupply';
 import {CHARCOAL_RULES} from './charcoal';
@@ -56,6 +57,7 @@ export function copperStudyAI(g:Game,u:Unit,dt:number){
  u.order='hold';if(!g.buildingWorkReached(u,b)){const spot=g.interactionSpot(u,b);if(!spot){pauseCopperStudy(g,u);u.order='idle';return false;}workRuntime(g).transition(jobId(u),'traveling',w.progress);u.tx=spot.x;u.tz=spot.z;u.workReason='Carrying the original copper and fuel to the crafting shelter';g.steer(u,dt);return true;}
  if(u.farmTool||u.farmToolCargoId!==undefined){u.workReason='Put away the existing tool before equipping this paid prototype';pauseCopperStudy(g,u);return false;}
  if(!craftBenchReady(g,u,b))return true;if(w.version===1)w.phase='working';
+ settleAtWorkface(g,u,b,dt);
  const remaining=COPPER_STUDY_RULES.workSeconds-w.progress,own=Math.min(remaining,craftingEffort(u,dt,b)),help=copperHelperWork(g,u,b,dt,remaining-own),work=own+help;w.progress+=work;workRuntime(g).transition(jobId(u),'working',w.progress);if(w.version===1)ledger(g).workSeconds+=work;u.vx=u.vz=0;u.stride+=dt*5;u.workReason=`Testing a copper tool · ${Math.floor(w.progress/COPPER_STUDY_RULES.workSeconds*100)}%`;
  if(w.progress>=COPPER_STUDY_RULES.workSeconds){g.tribe(u.team).copperExperiment=true;u.farmTool='copperTools';u.farmToolCondition=1;if(w.version===1)ledger(g).completed++;releaseCopperStudy(g,u,true);delete u.copperStudy;u.order='idle';g.workBoard.reset();if(u.team===0)g.banner('A workable copper tool equips its maker',5);}return true;
 }
