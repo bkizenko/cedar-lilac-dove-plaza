@@ -1552,7 +1552,7 @@ export class WorldView {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
     _ray.setFromCamera(_ndc,this.camera);mesh.computeBoundingSphere();
-    const boats=(game.state.boats||[]).filter(b=>!b.hullClass&&b.hp>0&&(b.team===0||game.exploredAt(b.x,b.z))).slice(0,instCap(mesh));
+    const boats=(game.state.boats||[]).filter(b=>!this.hullFleet?.recipeOf(game,b)&&b.hp>0&&(b.team===0||game.exploredAt(b.x,b.z))).slice(0,instCap(mesh));
     const groundHit=this.terrain?_ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])],false)[0]:undefined;
     const extra=new Map<THREE.InstancedMesh,import("../game/boats").Riverboat[]>([...(this.hullFleet?.pickingSources()??[]),...(this.sailRigs?.pickingSources()??[])]);for(const m of extra.keys())m.computeBoundingSphere();
     for(const hit of _ray.intersectObjects([mesh,...extra.keys()],false)) {
@@ -2415,7 +2415,7 @@ export class WorldView {
     this.sailRigs?.sync(game,this.shadowsEnabled);
     const mesh=this.riverboats;if(!mesh)return;let count=0;
     for(const b of game.state.boats||[]){
-      if(b.hullClass||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
+      if(this.hullFleet?.recipeOf(game,b)||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
       _p.set(b.x,game.waterAt(b.x,b.z)-.12,b.z);_e.set(0,b.facing,0);_q.setFromEuler(_e);_s.set(1,1,1);_m.compose(_p,_q,_s);mesh.setMatrixAt(count++,_m);
     }
     mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
