@@ -1,3 +1,4 @@
+import {boxCaptureCommands} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
 import {stockSnapshot,stockSpent,undoPlacement,type PlacementUndo} from '../ui/commandUndo';
@@ -709,6 +710,7 @@ export class Engine {
       const dx = this.drag.x - this.drag.sx;
       const dy = this.drag.y - this.drag.sy;
       if (Math.hypot(dx, dy) > 8) {
+        if(e.altKey&&this.captureInBox({minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)})){this.drag=null;this.pushHud();return;}
         if(this.workerHost){
           const ids=e.shiftKey?this.game.selectedUnits().map(u=>u.id):[];
           for(const u of this.game.state.units){if(u.team!==0||u.hp<=0)continue;const point=this.view.project(u.x,u.y+.6,u.z);if(!point.behind&&point.x>=Math.min(this.drag.sx,this.drag.x)&&point.x<=Math.max(this.drag.sx,this.drag.x)&&point.y>=Math.min(this.drag.sy,this.drag.y)&&point.y<=Math.max(this.drag.sy,this.drag.y)&&!ids.includes(u.id))ids.push(u.id);}
@@ -759,6 +761,16 @@ export class Engine {
       this.game.height(ground.x,ground.z) >= this.game.waterAt(ground.x,ground.z)) return ground;
     const water = this.view.waterAt(cx,cy,seaSurfaceY(this.game.world));
     return water && this.game.height(water.x,water.z) < this.game.waterAt(water.x,water.z) ? water : ground;
+  }
+
+  /** Alt+drag: capture order for every boxed wild animal a pen can take (one ordinary husbandry capture command each). */
+  captureInBox(box:{minx:number;maxx:number;miny:number;maxy:number}):boolean{
+    const animals=this.game.state.wildlife.filter(c=>{if(c.hp<=0||!this.game.visibleAt(c.x,c.z))return false;const p=this.view.project(c.x,this.game.height(c.x,c.z)+.6,c.z);return !p.behind&&p.x>=box.minx&&p.x<=box.maxx&&p.y>=box.miny&&p.y<=box.maxy;});
+    if(!animals.length)return false;
+    const orders=boxCaptureCommands(this.game,animals);
+    if(!orders.length){this.game.banner('Nothing in the box can be captured — it needs a herd animal and a finished pen within reach',4);return true;}
+    for(const o of orders)void this.dispatch(o).catch(console.error);
+    this.game.banner(`Capture ordered for ${orders.length} animal${orders.length>1?'s':''}`,3);return true;
   }
 
   /** Box-select of stone or huntable animals orders extraction through Game.issueGather (worker mode: a command). */
