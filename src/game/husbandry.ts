@@ -1,4 +1,5 @@
 import {penStep,noteAttack} from './animalBehaviour';
+import {snapshotPenAnimals,reportPenLosses,announcePenWarnings,clearPenGround} from './penWelfare';
 import {domesticationReady,beginDomesticationTrial,practiceDomestication,finishDomesticationTrial,noteDomesticationArrival,reconcileDomestication,DOMESTICATION_RULES} from './domestication';
 import {withdrawExpeditionFood} from './expeditionProvisions';
 import{penBeddingWorkAI,penNeedsBedding,usePenBedding,reconcilePenBedding,returnPenBeddingLoad}from'./penBedding';
@@ -244,6 +245,10 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
  return true;
 }
 export function tickHusbandry(g:Game,dt:number) {
+ const lossBefore=dt>0?snapshotPenAnimals(g):[],escaped=new Set<number>();
+ try{tickHusbandryInner(g,dt,escaped);}finally{if(dt>0){reportPenLosses(g,lossBefore,escaped);if(Math.floor(g.state.time/5)!==Math.floor((g.state.time-dt)/5))announcePenWarnings(g);clearPenGround(g);}}
+}
+function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>) {
  reconcileDomestication(g);
  reconcilePenBedding(g);
  reconcilePenWater(g);
@@ -312,7 +317,7 @@ export function tickHusbandry(g:Game,dt:number) {
  for(const a of livestock){
   if(a.hp>0&&a.ledBy===undefined&&!penAt(g,a.pen,a.team)){
    if(!g.state.wildlife.some(c=>c.id===a.id))g.state.wildlife.push({id:a.id,species:a.species,...(a.fleece?{fleece:{...a.fleece}}:{}),x:a.x,y:a.y,z:a.z,facing:a.facing,vx:0,vz:0,wanderT:0,hp:a.hp,maxHp:a.maxHp,fly:0,scale:a.scale,grazing:{x:a.x,z:a.z}});
-   a.hp=0;a.carcass=undefined;
+   a.hp=0;a.carcass=undefined;escaped.add(a.id);
   }
  }
  if(g.state.livestock)g.state.livestock=livestock.filter(a=>a.hp>0||carcassAvailable(g,a));
