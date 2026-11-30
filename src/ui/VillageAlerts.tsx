@@ -5,6 +5,7 @@ import { exposedHarvestUnits } from '../game/production';
 import { foodAlerts } from '../game/foodGuard';
 import { harvestBacklogAlert } from '../game/cerealProcessing';
 import { penWelfareWarnings } from '../game/penWelfare';
+import { workToolAlerts } from './WorkToolControls';
 import { measureVillageWorkload } from '../game/villageWorkload';
 
 export function VillageAlerts({ engine }: { engine: Engine }) {
@@ -31,6 +32,7 @@ export function VillageAlerts({ engine }: { engine: Engine }) {
     fullCache>0 && `${fullCache} blocked by full material stores`,
     exposed>=8 && `${Math.floor(exposed)} harvest units exposed to spoilage`,
     ...foodAlerts(game),
+    ...workToolAlerts(game),
     ...penWelfareWarnings(game).map(w=>w.text),
     harvest,
     workload !== null && workload > 100 && `Work backlog · ${Math.ceil(workload)}% of capacity`,
