@@ -184,6 +184,14 @@ export function individualFor(look:PeopleLook,key:string,unitId:number,cls:BodyC
  const h=stature,age=cls==='child'?.1:cls==='elder'?.85+r()*.15:cls==='leader'?.45+r()*.2:r()*.7;
  return {skinTone,hairColour,hair,beard,head,jewel,mark:mark&&mark.sites.length?mark:null,patches:Math.min(3,Math.floor(r()*4)) as 0|1|2|3,height:+Math.max(.85,Math.min(1.2,h*(.97+r()*.06))).toFixed(3),build:+(.94+r()*.12).toFixed(3),age:+age.toFixed(3),dirt:+(r()*.08).toFixed(3),variant:Math.floor(r()*4),hand:r()<.88?1:-1};
 }
+/** Mid and far people share meshes, but must not all look alike: the mid tier keeps the visible identity picks
+ *  (skin, hair colour and style, beard, garment dye); the far tier keeps skin, hair colour and garment dye.
+ *  Pure, so a loaded save shows the same crowd. Small details (marks, jewellery, patches) stay near-only. */
+export function lodIndividual(look:PeopleLook,cls:BodyClass,ind:Individual,tier:1|2):Individual{
+ const base:Individual={...ind,jewel:[],mark:null,patches:0,dirt:0,hand:1,age:cls==='elder'?.9:.3};
+ if(tier===1)return base;
+ return {...base,hair:look.hair.styles[0],beard:'none'};
+}
 /** The sim's heat classes: which cut a real garment item is worn as. */
 export const warmthOf=(item:string):Warmth=>item==='lightClothes'?'light':item==='skinClothes'||item==='leatherClothes'?'mild':'cold';
 export const fibreOf=(look:PeopleLook,item:string):Fibre=>item==='lightClothes'?look.fibre.light:item==='skinClothes'?look.fibre.skin:item==='leatherClothes'?look.fibre.leather:item==='hideCoat'?look.fibre.hide:look.fibre.wool;

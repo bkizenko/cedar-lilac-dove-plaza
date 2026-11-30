@@ -13,7 +13,7 @@ import {sameTypedValues} from './terrainWalkCache';
 import {campMoveIndependentNeeds} from './nomadicCamp';
 import {societyMissionIndependentNeeds} from './rivalActivity';
 import {prisonerIndependentNeeds} from './captivity';
-import {reserveTreeWorker} from './workAllocation';
+import {reserveTreeWorker,treeSlotsFor} from './workAllocation';
 import {rivalOperationIntent} from './rivalOperations';
 import {difficulty, foodUseScale} from './difficulty';
 import {expansionCost,plotArea,fieldCrewSlots} from './plots';
@@ -368,7 +368,7 @@ export class WorkBoard {
       const woodPriority=Math.max(15,95-t.wood*.35);
       for (const n of g.state.trees)
         if (n.amount > 0)
-          add(n, "wood", 2, t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
+          add(n, "wood", treeSlotsFor(n as ResourceNode), t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
       const camp=g.campOf(t.id),stonePriority=Math.max(10,65-t.stone*.4);
       for (const n of g.state.stones)
         if (

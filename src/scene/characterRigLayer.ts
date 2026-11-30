@@ -15,7 +15,7 @@ import {NEUTRAL_POSE,poseAtTier,type Pose} from './animationClips';
 import {hashSeed} from './buildingParts';
 import {SEASONS,type Culture,type Season} from './cultureGrammar';
 import type {LodTier} from './buildingParts';
-import {individualFor,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
+import {individualFor,lodIndividual,roleOf,type Individual,type PeopleLook,type Role} from './peopleLook';
 import {carryStyleFor,quantizeChoice,type CarryChoice} from './carryStyles';
 import {carryLoadParts} from './carryLoads';
 
@@ -72,16 +72,10 @@ export class CharacterRigLayer{
   const key=ckey+'|'+cls;let e=this.inds.get(u.id);if(!e||e.key!==key){e={key,ind:individualFor(look,ckey,u.id,cls)};this.inds.set(u.id,e);if(this.inds.size>PEOPLE_RULES.maxBodies*3){for(const k of this.inds.keys()){if(!this.states.has(k))this.inds.delete(k);if(this.inds.size<=PEOPLE_RULES.maxBodies*2)break;}}}
   return e.ind;
  }
- private canon=new Map<string,Individual>();
- /** One shared individual per society, class and role for mid and far tiers: same geometry and one draw per outfit, however many people stand there. */
- private canonical(look:PeopleLook,cls:BodyClass,ind:Individual):Individual{
-  const k=look.id+'|'+cls;let c=this.canon.get(k);if(!c){c={...ind,skinTone:1,hairColour:0,hair:look.hair.styles[0],beard:'none',jewel:[],mark:null,patches:0,variant:0,hand:1,dirt:0,age:cls==='elder'?.9:.3};this.canon.set(k,c);}
-  return c;
- }
  private outfitFor(u:UnitLike,cls:BodyClass,w:PeopleWorld,tier:LodTier=0):RigOutfit{
   const gear=w.gearOf(u),id=w.identity(u.team),g=gear.garment,variant=hashSeed(u.id,'v')%4,look=id.look;
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
-  if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:this.canonical(look,cls,ind);}
+  if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
   const gq=g&&g.condition>0?g.item+Math.round(Math.min(1,g.condition)*4):'-';
   const key=[u.type,cls,u.team,gq,gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
   let o=this.outfits.get(key);if(!o){

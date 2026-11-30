@@ -1,6 +1,7 @@
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
+import {hiddenIndoors} from '@/game/workPose';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
@@ -2410,7 +2411,7 @@ export class WorldView {
     const grouped = new Map<UnitType, typeof game.state.units>();
     for (const t of UNIT_TYPES) grouped.set(t, []);
     for (const u of game.state.units) {
-      if (u.hp > 0 && u.id !== this.hiddenUnitId) grouped.get(u.type)?.push(u);
+      if (u.hp > 0 && u.id !== this.hiddenUnitId && !hiddenIndoors(game,u)) grouped.get(u.type)?.push(u);
     }
     const rigPeople=this.people;
     if(rigPeople){const living:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)living.push(u);rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,living);

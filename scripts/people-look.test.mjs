@@ -53,3 +53,14 @@ test('people v2: a worn shield adds bounded cosmetic wear from its real conditio
   assert.equal(fresh.rendered.shieldCondition,undefined);assert.equal(mid.rendered.shield,fresh.rendered.shield);assert.ok(mid.rendered.shieldCondition<.75);
  }
 });
+test('mid and far people keep their seeded skin, hair, beard and dye instead of one canonical look',{skip},()=>{
+ const look=L.lookForSkin(skins()[0]);const seen1=new Set(),seen2=new Set();
+ for(let id=1;id<=400;id++){const ind=L.individualFor(look,'k#7',id,'adult');
+  const a=L.lodIndividual(look,'adult',ind,1),b=L.lodIndividual(look,'adult',ind,2);
+  assert.deepEqual(a,L.lodIndividual(look,'adult',ind,1));assert.equal(a.skinTone,ind.skinTone);assert.equal(b.hairColour,ind.hairColour);assert.equal(a.jewel.length,0);
+  seen1.add([a.skinTone,a.hairColour,a.hair,a.beard,a.variant].join());seen2.add([b.skinTone,b.hairColour,b.variant].join());}
+ assert.ok(seen1.size>=12,'mid tier variety '+seen1.size);assert.ok(seen2.size>=6,'far tier variety '+seen2.size);
+ const other=new Set();for(let id=1;id<=60;id++)other.add(JSON.stringify(L.individualFor(look,'k#8',id,'adult')));
+ const mine=new Set();for(let id=1;id<=60;id++)mine.add(JSON.stringify(L.individualFor(look,'k#7',id,'adult')));
+ assert.notDeepEqual([...mine],[...other],'another world seed dresses the same ids differently');
+});

@@ -5,9 +5,10 @@
  *  for solid buildings. Presentation state lives in a WeakMap, not in saves. */
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
+import {POSE_WORKPLACES,workPoseFor} from './workPose';
 
 /** Workplaces with a real room: the worker steps in through the wall to the station, not just to the door. Open rings, racks and sites stay outside. */
-export const INDOOR_WORKPLACES:ReadonlySet<string>=new Set(['workshop','forge','oven','smokehouse','tanner','tailor','potter','kiln','butcher','fibreWorkshop']);
+export const INDOOR_WORKPLACES:ReadonlySet<string>=POSE_WORKPLACES;
 export const INDOOR_MIN_SIDE_M=3.6;
 export const WORKFACE_RULES={insetMetres:1.1,marginMetres:.12,walkMetresPerSecond:1.3,giveUpSeconds:4,arrivedMetres:.1,resetMetres:3.5} as const;
 const state=new WeakMap<Unit,{id:number;t:number;done:boolean}>();
@@ -24,7 +25,7 @@ export function workFacePoint(u:Pick<Unit,'x'|'z'|'r'>,b:Building){
 export const hasInterior=(g:Game,b:Building)=>INDOOR_WORKPLACES.has(b.type)&&g.finished(b)&&Math.min(b.w,b.d)>=INDOOR_MIN_SIDE_M;
 /** The station inside the room: from the wall point, straight in toward the centre, kept clear of the far wall. */
 export function stationPoint(u:Pick<Unit,'r'>,b:Building,wall:{x:number;z:number}){
- const h=half(b),dx=b.x-wall.x,dz=b.z-wall.z,l=Math.hypot(dx,dz)||1,inset=Math.min(WORKFACE_RULES.insetMetres,l*.7);
+ const h=half(b),dx=b.x-wall.x,dz=b.z-wall.z,l=Math.hypot(dx,dz)||1,deep=workPoseFor(b.type)?.station,inset=deep===undefined?Math.min(WORKFACE_RULES.insetMetres,l*.7):l*Math.min(.9,Math.max(.1,deep));
  return {x:Math.max(b.x-h.x*.85,Math.min(b.x+h.x*.85,wall.x+dx/l*inset)),z:Math.max(b.z-h.z*.85,Math.min(b.z+h.z*.85,wall.z+dz/l*inset))};
 }
 /** Returns true once in place (or when settling does not apply). */
