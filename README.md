@@ -1,4 +1,4 @@
-# Dawn of Empire
+# Hearthwild
 
 A browser-based 3D settlement and strategy game. See DEVELOPMENT_STATUS.md for the verified implementation milestone and remaining work; GAME_DESIGN.md and ASTRA_BACKLOG.md describe the larger intended game.
 
