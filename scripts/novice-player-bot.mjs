@@ -10,7 +10,7 @@ import {calendar,reserveSeconds} from '../src/game/settlement.ts';
 import {beginCropTrial,CROPS} from '../src/game/cultivation.ts';
 import {makeRng,hash32} from '../src/game/rulerCore.ts';
 
-export const NOVICE_BOT_RULES={everySeconds:60,distractedShare:.25,fieldsPerPerson:1/3,spareBeds:2,warehouseFill:.8,maxPendingBuildings:2};
+export const NOVICE_BOT_RULES={everySeconds:60,distractedShare:.25,fieldsPerPerson:1/3,spareBeds:2,warehouseFill:.8,maxPendingBuildings:2,buildOnlyAboveReserve:500,exploreStartMetres:110,exploreMetresPerMinute:6,maxExploreMetres:300};
 
 export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
  const R={...NOVICE_BOT_RULES,...rules},rng=makeRng(hash32('novice-player-bot',seed));let next=30;const log=[];
@@ -23,6 +23,14 @@ export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
  };
  function tick(){
   if(g.state.time<next)return false;next=g.state.time+R.everySeconds;
+  // A person walks their surroundings as the game goes on: the explored ring around the hall widens by about 6 m a minute (from 110 m, to 300 m).
+  // Auto work only uses ground the player has seen, so without this a village beside poor wild food starves with forage just out of sight.
+  {const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&b.hp>0);if(hall)g.stampVision(hall.x,hall.z,Math.min(R.maxExploreMetres,R.exploreStartMetres+R.exploreMetresPerMinute*(g.state.time/60)),2);}
+  // A person whose stores run thin switches the village to food work (before anything else, even a distracted minute) and goes back to
+  // balanced work once they recover.
+  const reserve=reserveSeconds(g,0);
+  if(reserve<450&&g.state.laborPolicy!=='food')g.state.laborPolicy='food';
+  else if(reserve>900&&g.state.laborPolicy==='food')g.state.laborPolicy='balanced';
   if(rng()<R.distractedShare)return false;
   const t=g.tribe(0),pop=g.popNow(0),cap=g.popCap(0),phase=calendar(g).phase;
   // Test seeds as soon as four samples are home (Auto work also does this; the call is a no-op when a trial is already running).
@@ -31,7 +39,8 @@ export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
   const fields=mine('farm'),floors=mine('threshingFloor');
   // A hungry village gets fields before anything else; otherwise shelter, then a floor, then a store.
   if(t.cultivated?.length&&(t.seeds||0)>=4&&phase<=1&&fields.length<Math.ceil(pop*R.fieldsPerPerson)+1&&fields.filter(b=>!g.finished(b)).length<2&&place('farm'))return true;
-  if(pending>=R.maxPendingBuildings)return false;
+  // Site clearing and building take the same few hands that find food: a careful novice does not start a hut, floor or store while the larder is thin.
+  if(pending>=R.maxPendingBuildings||reserve<R.buildOnlyAboveReserve)return false;
   if(cap-pop<=R.spareBeds&&place('hut'))return true;
   if(!floors.length&&fields.filter(b=>g.finished(b)).length>=2&&place('threshingFloor'))return true;
   if(t.food>=g.stockCap(0)*R.warehouseFill&&place('warehouse'))return true;
