@@ -14,10 +14,11 @@ import {knownSettlementSite} from './barter';
 import {societyRelation,declareSocietyHostility} from './societyRelations';
 import {prepareSocietyHandover} from './communityHandover';
 import {COMPETENCE_RULES,rivalProfile,type CompetenceState,type ConquestPressure} from './rivalCompetence';
+import type {ObservedSettlement} from './settlementKnowledge';
 
 export const CONQUEST_PRESSURE_RULES={reviewSeconds:60,firstSeconds:1500,minAdults:10,minFoodSeconds:450,annexMinMilitary:.5,
  /** pressure at which annexation happens, in aggressor-seconds */threshold:2700,/** share of the threshold at which war is declared */warShare:.35,
- drain:30,reachBase:350,reachPerMilitary:450,fortWeight:2,homeAdvantage:1.15,unarmedWeight:.3,maxTrust:.7} as const;
+ drain:30,reachBase:400,reachPerMilitary:600,reachWorldShare:.95,awarenessBase:300,awarenessPerReach:700,awarenessExpansionShare:.6,fortWeight:2,homeAdvantage:1.15,unarmedWeight:.3,maxTrust:.7} as const;
 
 const str=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
 const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
@@ -37,7 +38,7 @@ export function conquestTarget(g:Game,team:number):ConquestTarget|undefined{
  const prof=rivalProfile(g,team),R=CONQUEST_PRESSURE_RULES;
  if(!prof||prof.military<R.annexMinMilitary||g.state.time<R.firstSeconds||!g.tribe(team)?.alive)return undefined;
  if(reserveSeconds(g,team)<R.minFoodSeconds||g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length<R.minAdults)return undefined;
- const home=g.campOf(team),reach=Math.min(g.world.size*.6,R.reachBase+R.reachPerMilitary*prof.military),mine=societyPower(g,team,false),need=ratioNeeded(prof.military);
+ const home=g.campOf(team),reach=Math.min(g.world.size*R.reachWorldShare,R.reachBase+R.reachPerMilitary*prof.military),mine=societyPower(g,team,false),need=ratioNeeded(prof.military);
  let best:ConquestTarget|undefined;
  for(const t of g.state.tribes){
   if(!isRivalTeam(t.id)||t.id===team||!t.alive)continue;
@@ -75,6 +76,41 @@ export function reviewRivalConquest(g:Game,team:number):number|undefined{
  if(societyRelation(g,0,team).known||societyRelation(g,0,target.team).known)g.banner(names(g,team,target.team),8);
  return target.team;
 }
+/** How far from its nearest people or buildings a rival becomes aware of a neighbour's hall: smoke, hunting parties, traders' talk and rumour,
+ * not a sighting. 300 to 1000 m, rising with expansion and diplomacy ability. Settlement sightings used to need a person standing within 26 m of the
+ * hall, so two rivals on a pangaea map (about 850 to 1200 m apart) never learned of each other and no annexation could start. */
+export function rivalAwarenessRadius(g:Game,team:number):number{
+ const p=rivalProfile(g,team);if(!p)return 0;const R=CONQUEST_PRESSURE_RULES;
+ return R.awarenessBase+R.awarenessPerReach*(R.awarenessExpansionShare*p.expansion+(1-R.awarenessExpansionShare)*p.diplomacy);
+}
+/** Record (or refresh) the neighbouring halls this rival is aware of, using the ordinary observed-settlement memory that trade, raids and conquest
+ * already read; mark a remembered hall gone when none stands there any more and the rival's own people are still within awareness of the spot.
+ * Returns the number of facts written. Pure read of positions; deterministic. */
+export function noteNeighbourSites(g:Game,team:number):number{
+ const radius=rivalAwarenessRadius(g,team);if(radius<=0)return 0;
+ const mine:{id:number;x:number;z:number}[]=[];
+ for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner)mine.push(u);
+ for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&g.finished(b))mine.push(b);
+ const nearest=(x:number,z:number)=>{let best:{id:number;x:number;z:number}|undefined,d=Infinity;for(const a of mine){const e=Math.hypot(a.x-x,a.z-z);if(e<d){d=e;best=a;}}return {best,d};};
+ const memories=g.state.observedSettlements??=[];let written=0;
+ for(const t of g.state.tribes){
+  if(!isRivalTeam(t.id)||t.id===team||!t.alive)continue;
+  const halls=g.state.buildings.filter(b=>b.team===t.id&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+  for(const hall of halls){
+   const {best,d}=nearest(hall.x,hall.z);if(!best||d>radius||best.id===hall.id)continue;
+   const fact:ObservedSettlement={version:1,observer:team,owner:t.id,siteId:hall.id,x:hall.x,z:hall.z,observedAt:g.state.time,witnessId:best.id,active:true};
+   const i=memories.findIndex(m=>m.observer===team&&m.siteId===hall.id);
+   if(i>=0)memories[i]=fact;else if(memories.length<1024)memories.push(fact);else continue;
+   written++;
+  }
+  for(const m of memories){
+   if(m.observer!==team||m.owner!==t.id||!m.active)continue;
+   if(halls.some(h=>h.id===m.siteId&&h.x===m.x&&h.z===m.z))continue;
+   const {best,d}=nearest(m.x,m.z);if(best&&d<=radius&&best.id!==m.siteId){m.active=false;m.observedAt=g.state.time;m.witnessId=best.id;}
+  }
+ }
+ return written;
+}
 /** Per-frame entry: each living rival with a profile reviews once a minute, in team order. */
 export function tickRivalConquest(g:Game){
  const s=st(g);if(!s||g.state.time<CONQUEST_PRESSURE_RULES.firstSeconds-CONQUEST_PRESSURE_RULES.reviewSeconds)return;
@@ -83,6 +119,7 @@ export function tickRivalConquest(g:Game){
   if(!isRivalTeam(t.id)||!t.alive||!rivalProfile(g,t.id))continue;
   const key=String(t.id);if((due[key]??0)>g.state.time)continue;
   due[key]=g.state.time+CONQUEST_PRESSURE_RULES.reviewSeconds;
+  noteNeighbourSites(g,t.id);
   if(reviewRivalConquest(g,t.id)!==undefined)break; // the state object was replaced; later reviews run next minute
  }
 }

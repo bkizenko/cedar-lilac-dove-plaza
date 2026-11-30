@@ -19,6 +19,7 @@ import {difficulty, foodUseScale} from './difficulty';
 import {expansionCost,plotArea,fieldCrewSlots} from './plots';
 import {connectedForUnit} from "./waterTravel";
 import {constructionDemand} from "./construction";
+import {rivalForageReach,rivalSowingStillPays,rivalSowingCrewShort,RIVAL_GROWTH_RULES} from "./rivalGrowth";
 import {rivalWorkRangeContext,rivalMaterialPriority,rivalMaterialTargets,type RivalMaterialKind,RIVAL_RESOURCE_RANGE} from "./rivalDevelopment";
 import {huntable,huntTargetBlocked} from "./hunting";
 import {farmToolRate,wearFarmTool,draftTractionReady} from "./farmTools";
@@ -129,7 +130,7 @@ export function farmAvailable(g: Game, b: Building) {
   return p === 0
     ? c.planted < 1
     : p === 1
-      ? c.planted < 1 || (c.planted > 0 && c.tended < 1) // a field laid out after the spring window can still be sown
+      ? (c.planted < 1 && (c.planted > 0 || rivalSowingStillPays(g, b))) || (c.planted > 0 && c.tended < 1) // a field laid out after the spring window can still be sown (rival societies skip a sowing that cannot ripen)
       : p === 2
         ? c.remaining > 0
         : false;
@@ -447,6 +448,8 @@ export class WorkBoard {
     // are immediately visible without a cross-frame cache.
     const foes=g.state.units.filter(e=>e.hp>0&&g.isFoe(u.team,e.team));
     const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
+    const forageReach=u.team===0?0:rivalForageReach(g,u.team);
+    const sowPush=u.team!==0&&rivalSowingCrewShort(g,u.team);
     const lumberSites=g.state.buildings.filter(b=>b.team===u.team&&b.type==='lumber'&&g.finished(b));
     const quarrySites=g.state.buildings.filter(b=>b.team===u.team&&b.type==='quarry'&&g.finished(b));
     // Food stock, household membership and storage stay fixed during scoring.
@@ -491,7 +494,7 @@ export class WorkBoard {
           !workRange!(task.node.x,task.node.z,task.kind as ResKind)) continue;
       const markedWork = u.team === 0 && task.kind === "wood" && g.chopMarks.has(task.node.id);
       const lumberWork = task.kind === "wood" && lumberSites.some(b=>Math.hypot(b.x-task.node.x,b.z-task.node.z)<=LUMBER_R);
-      const rivalOutpostWork = u.team!==0 && ((['wood','stone','copper','iron'].includes(task.kind)&&workRange!(task.node.x,task.node.z,task.kind as ResKind)) ||
+      const rivalOutpostWork = u.team!==0 && (forageReach>70&&task.kind==='food'&&workRange!(task.node.x,task.node.z,'food' as ResKind) || (['wood','stone','copper','iron'].includes(task.kind)&&workRange!(task.node.x,task.node.z,task.kind as ResKind)) ||
         (task.kind==='build'&&'type' in task.node&&['lumber','quarry'].includes(task.node.type)&&Math.hypot(task.node.x-g.campOf(u.team).x,task.node.z-g.campOf(u.team).z)<RIVAL_RESOURCE_RANGE));
       // Completed quarries remain real workplaces after a miner unloads at home.
       // All route, danger and worker-slot checks below still apply.
@@ -530,7 +533,8 @@ export class WorkBoard {
       // Existing stored food gets first use of real processing slots. A full
       // kitchen lowers upstream urgency; it must not forbid saving ripe crops.
       const priority=deferredHarvest?Math.min(task.priority,CEREAL_RULES.backloggedHarvestPriority):task.priority;
-      const value = priority + bonus + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
+      const value = priority + bonus + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))continue;
         score = value;
