@@ -13,3 +13,7 @@ Constants are guesses; no real playtest. Each section is one landed step.
 ## 3. Water contamination
 - `src/game/waterQuality.ts` (pure read, no save field): animals standing at open water, crowded people and over-full pens foul it; a finished well removes 55 percent, a cistern holding water 80 percent.
 - `healthRisk` water term is now the worse of scarcity and contamination; factors read "Animals foul the water" / "Crowding fouls the water". Test: `scripts/water-quality.test.mjs`.
+
+## 4. Vineyard and olive grove (wine/oil chain)
+- Vineyard and press already existed. Gap was olive oil having no grown feedstock. The vineyard plot now grows vines where wine suits, else olive trees where oil suits (`plotCrop`, stored as optional `vine.crop`, validated). Olives need 2 establishing years, vines 1; same finite autumn harvest, picked by food workers, pressed by the existing wine/oil pressing (press house still gives +1 jar).
+- No new building type or mesh (renamed "Vineyard and olive grove"). Rival societies do not build plots; they still press from generic food. Test: `scripts/vineyard-press.test.mjs`. In the seeds tried wine and oil suit at the same times, so the olive-only climate branch is exercised via a forced `crop:oil` plot, not a natural one.
