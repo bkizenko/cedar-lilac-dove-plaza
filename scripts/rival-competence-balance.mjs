@@ -1,7 +1,9 @@
 // Balance harness for the rival competence profile (src/game/rivalCompetence.ts).
 // Simulates N seeded worlds and reports each rival's size over time against an unguided player (a founded hall on default auto work, never ordered).
 //   node --import ./scripts/game-loader.mjs scripts/rival-competence-balance.mjs [--worlds 6] [--seconds 4800] [--every 600] [--difficulty normal]
-//        [--seed 1] [--jobs 2] [--legacy] [--mid 3600] [--json]
+//        [--seed 1] [--jobs 2] [--legacy] [--mid 3600] [--player bot|flat] [--json]
+// --player bot (default) plays the baseline as a plausible unguided human (scripts/novice-player-bot.mjs: Auto work plus a novice's huts, fields,
+// threshing floor and store, placed through the public calls); --player flat is the old baseline that only founds a hall and never orders anything.
 // --legacy deletes the profile after the world is built, so rivals behave as they did before the feature (baseline for comparison).
 // Each world replaces Math.random with a seeded generator, so a run is reproducible. Output: one table per world, then a summary with the
 // share of worlds where the strongest rival out-grew the player at the mid-game checkpoint. Constants in rivalCompetence.ts are guesses: re-run after tuning.
@@ -15,6 +17,7 @@ async function runWorld(seed){
  const {Game}=await import('../src/game/sim.ts');const {isRivalTeam}=await import('../src/game/factions.ts');
  const {answerEncounter}=await import('../src/game/encounters.ts');const {overallOf,tierOf}=await import('../src/game/rivalCompetence.ts');
  let n=(seed*2654435761)>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+ const {makeNovicePlayerBot}=await import('./novice-player-bot.mjs');
  const g=new Game();g.reset(seed*101+7,14,{size:1040,layout:'pangaea',difficulty});g.enterAsBand();g.checkVictory=()=>{};
  if(flag('legacy'))delete g.state.rivalCompetence;
  g.state.autoWorkEnabled=true;
@@ -22,16 +25,17 @@ async function runWorld(seed){
  let placed=false;for(const r of [8,12,16,22])for(let i=0;i<16&&!placed;i++){const a=i/16*Math.PI*2;placed=g.placeBuilding('townhall',food.x+Math.cos(a)*r,food.z+Math.sin(a)*r,0);}
  const rivals=g.state.tribes.filter(t=>isRivalTeam(t.id)).map(t=>t.id);
  const prof=g.state.rivalCompetence?.profiles||{};
+ const bot=opt('player','bot')==='bot'?makeNovicePlayerBot(g,{seed}):null;
  const rows=[];
  const sample=()=>({t:Math.round(g.state.time),player:g.popNow(0),playerBuildings:g.state.buildings.filter(b=>b.team===0&&b.hp>0).length,
   rivals:rivals.map(t=>({team:t,alive:g.tribe(t).alive,pop:g.popNow(t),buildings:g.state.buildings.filter(b=>b.team===t&&b.hp>0).length,age:g.tribe(t).age}))});
  for(let i=0;i<seconds*3;i++){
   if(g.state.encounter)answerEncounter(g,'observe');
-  g.step(1/3);
+  g.step(1/3);bot?.tick();
   if(i%(every*3)===every*3-1)rows.push(sample());
  }
  const annexed=g.state.rivalCompetence?.annexed||[];
- return {seed,difficulty,legacy:flag('legacy'),placed,profiles:rivals.map(t=>({team:t,overall:prof[t]?overallOf(prof[t]):null,tier:prof[t]?tierOf(overallOf(prof[t])):'legacy',...(prof[t]||{})})),rows,annexed};
+ return {seed,difficulty,legacy:flag('legacy'),player:bot?'bot':'flat',botPlaced:bot?bot.log.length:0,placed,profiles:rivals.map(t=>({team:t,overall:prof[t]?overallOf(prof[t]):null,tier:prof[t]?tierOf(overallOf(prof[t])):'legacy',...(prof[t]||{})})),rows,annexed};
 }
 
 if(opt('world',null)!==null){

@@ -72,6 +72,7 @@ import{createRaidPlan,finishRaidPlan}from'./raidIntent';
 import {bindLocalWaterChanges} from './indexedLocalWater';
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
+import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
 import{workRuntime}from'./workRuntime';
@@ -3729,6 +3730,47 @@ export class Game {
     grow(this.state.iron);
   }
 
+  /** One birth attempt for a society under the shared food, housing and household gates. True when a child was born. */
+  attemptBirth(tr: Tribe): boolean {
+        const pop = this.popNow(tr.id);
+        const cap = this.popCap(tr.id);
+        if (pop + this.queued(tr.id) >= cap) return false;
+        if (reserveSeconds(this, tr.id) < 480) return false;
+        // Families need enough reserves for children growing into adult food
+        // demand before another harvest. A brief summer surplus must not cause
+        // a birth boom that consumes the player's entire winter food budget.
+        // Welcome/eager still govern migration; neither removes this food floor.
+        if(tr.food<growthFoodNeed(this,tr.id))return false;
+        const family = this.state.units.filter(u => u.team === tr.id && u.hp > 0 && !u.prisoner);
+        if (family.filter(u => isDependent(this, u)).length >= Math.ceil(family.filter(u => !isDependent(this, u)).length / 2)) {
+          const home = this.campOf(tr.id);
+          if (reserveSeconds(this, tr.id) >= 900) this.welcomeSoul(tr.id, home.x, home.z);
+          return false;
+        }
+        const hall = this.state.buildings.find(
+          (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
+        );
+        if (!hall) return false;
+        tr.food -= 16;
+        const a = Math.random() * Math.PI * 2;
+        const u = this.spawnUnit(
+          "worker",
+          hall.x + Math.cos(a) * 5.5,
+          hall.z + Math.sin(a) * 5.5,
+          tr.id,
+        );
+        u.ageT = 0;
+        u.maturesAt = this.state.time + 360;
+        u.homeHall=hall.id;{const mother=takeMother(this,tr.id);u.parents=family.filter(p=>!isDependent(this,p)&&p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
+        {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
+        lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);
+        u.stature = 0.6;
+        u.workReason = "Growing up — supported by the village";
+        u.order = "idle";
+        if (tr.id === 0) this.addFloater(u.x, u.y + 2.2, u.z, "Born", "#c9e8a0");
+        return true;
+  }
+
   tickPeople(dt: number) {
     this.state.birthT -= dt;
     if (this.state.birthT <= 0) {
@@ -3748,45 +3790,8 @@ export class Game {
         if (!tr.alive || tr.id === 3) continue;
         // Difficulty cadence for rivals: >1 grants extra birth rounds, <1 skips some.
         const rg = rivalDifficulty(this, tr.id).growth;
-        const rounds = rg === 1 ? 1 : rg > 1 ? Math.floor(rg) + (Math.random() < rg - Math.floor(rg) ? 1 : 0) : Math.random() < rg ? 1 : 0;
-        for (let round = 0; round < rounds; round++) {
-        const pop = this.popNow(tr.id);
-        const cap = this.popCap(tr.id);
-        if (pop + this.queued(tr.id) >= cap) break;
-        if (reserveSeconds(this, tr.id) < 480) continue;
-        // Families need enough reserves for children growing into adult food
-        // demand before another harvest. A brief summer surplus must not cause
-        // a birth boom that consumes the player's entire winter food budget.
-        // Welcome/eager still govern migration; neither removes this food floor.
-        if(tr.food<growthFoodNeed(this,tr.id))continue;
-        const family = this.state.units.filter(u => u.team === tr.id && u.hp > 0 && !u.prisoner);
-        if (family.filter(u => isDependent(this, u)).length >= Math.ceil(family.filter(u => !isDependent(this, u)).length / 2)) {
-          const home = this.campOf(tr.id);
-          if (reserveSeconds(this, tr.id) >= 900) this.welcomeSoul(tr.id, home.x, home.z);
-          continue;
-        }
-        const hall = this.state.buildings.find(
-          (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
-        );
-        if (!hall) continue;
-        tr.food -= 16;
-        const a = Math.random() * Math.PI * 2;
-        const u = this.spawnUnit(
-          "worker",
-          hall.x + Math.cos(a) * 5.5,
-          hall.z + Math.sin(a) * 5.5,
-          tr.id,
-        );
-        u.ageT = 0;
-        u.maturesAt = this.state.time + 360;
-        u.homeHall=hall.id;{const mother=takeMother(this,tr.id);u.parents=family.filter(p=>!isDependent(this,p)&&p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
-        {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
-        lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);
-        u.stature = 0.6;
-        u.workReason = "Growing up — supported by the village";
-        u.order = "idle";
-        if (tr.id === 0) this.addFloater(u.x, u.y + 2.2, u.z, "Born", "#c9e8a0");
-        }
+        const rounds = ownsBirthClock(this, tr.id) ? 0 : rg === 1 ? 1 : rg > 1 ? Math.floor(rg) + (Math.random() < rg - Math.floor(rg) ? 1 : 0) : Math.random() < rg ? 1 : 0;
+        for (let round = 0; round < rounds; round++) this.attemptBirth(tr);
         // Hard and above: settled rivals also draw in migrant families (same physical welcomeSoul path), so ages' population gates are reachable.
         const migrantGrowth = difficulty(this).rivalGrowth; // difficulty alone draws migrants; a rival's own competence only speeds its births, it never conjures newcomers
         if (migrantGrowth > 1 && this.popNow(tr.id) + this.queued(tr.id) < this.popCap(tr.id) && reserveSeconds(this, tr.id) >= 900 && Math.random() < (migrantGrowth - 1) * 0.5) {
@@ -3795,6 +3800,8 @@ export class Game {
         }
       }
     }
+
+    tickRivalBirths(this, (team) => this.attemptBirth(this.tribe(team)!)); // rivals with a competence profile keep their own birth clocks
 
     for (const b of this.state.buildings) {
       if (b.type === "warehouse" && b.storeCare) b.storeCare = Math.max(0, b.storeCare - dt / 900);
@@ -5670,6 +5677,7 @@ export class Game {
     developRivalResources(this,team);
     developRivalForestry(this,team);
     manageRivalFields(this,team);
+    developRivalThreshing(this,team);
     developRivalPlots(this,team);
     developRivalCoast(this,team);
     developRivalInstitutions(this,team);

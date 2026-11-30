@@ -1,3 +1,4 @@
+import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
@@ -50,7 +51,7 @@ export function reviewCerealProcessing(g:Game,team:number,eventActorId?:number,f
  const paused=jobs.find(p=>['paused','stored'].includes(p.phase));if(paused&&team!==0){const p=paused;const retained=p.actorId===null?undefined:g.state.units.find(u=>u.id===p.actorId&&u.team===team&&free(g,u,p.id)),u=retained||g.state.units.find(u=>u.team===team&&free(g,u)&&atCache(g,u));return!!u&&resumeProduction(g,p.id,u.id);}
  const active=jobs.filter(p=>!['paused','stored'].includes(p.phase)).length;
  const limit=team===0?Math.min(12,Math.max(CEREAL_RULES.maximumAutomaticWorkers,
-  Math.ceil(g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner).length/5))):CEREAL_RULES.maximumAutomaticWorkers;
+  Math.ceil(g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner).length/5))):rivalCerealJobLimit(g,team,CEREAL_RULES.maximumAutomaticWorkers);
  if(active>=limit)return false;
  const rough=(t.items?.roughGrain||0)>=CEREAL_RULES.roughBatch,raw=(t.items?.grainSheaves||0)>=CEREAL_RULES.rawBatch;
  const winnow=rough&&!cerealWeatherIssue(g,'winnowCerealFloor');

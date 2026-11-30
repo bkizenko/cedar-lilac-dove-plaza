@@ -15,7 +15,7 @@ export type CompetenceAxis=(typeof COMPETENCE_AXES)[number];
 export type CompetenceProfile=Record<CompetenceAxis,number>;
 export type ConquestPressure={from:number;to:number;value:number;since:number};
 export type AnnexRecord={time:number;winner:number;loser:number;people:number;buildings:number};
-export type CompetenceState={version:1;profiles:Record<string,CompetenceProfile>;pressure?:ConquestPressure[];annexed?:AnnexRecord[];nextReview?:Record<string,number>};
+export type CompetenceState={version:1;profiles:Record<string,CompetenceProfile>;pressure?:ConquestPressure[];annexed?:AnnexRecord[];nextReview?:Record<string,number>;/** per-rival time of the next birth attempt (rivalGrowth.ts) */nextBirth?:Record<string,number>};
 export const COMPETENCE_RULES={version:1,strongFrom:.6,dominantFrom:.78,/** chance a world with no strong rival has one promoted from its best */guaranteeChance:.9,annexedCap:16,pressureCap:8} as const;
 
 /** Ability bands for the base draw, with weights. Within a band the base is uniform. */
@@ -83,5 +83,6 @@ export function validRivalCompetence(value:unknown,tribeCount:number):boolean{
  if(s.pressure!==undefined){if(!Array.isArray(s.pressure)||s.pressure.length>COMPETENCE_RULES.pressureCap)return false;for(const p of s.pressure)if(!p||!team(p.from)||!team(p.to)||p.from===p.to||!fin(p.value)||p.value<0||!fin(p.since)||p.since<0)return false;}
  if(s.annexed!==undefined){if(!Array.isArray(s.annexed)||s.annexed.length>COMPETENCE_RULES.annexedCap)return false;for(const a of s.annexed)if(!a||!fin(a.time)||a.time<0||!team(a.winner)||!team(a.loser)||a.winner===a.loser||!Number.isInteger(a.people)||a.people<0||!Number.isInteger(a.buildings)||a.buildings<0)return false;}
  if(s.nextReview!==undefined){if(!s.nextReview||typeof s.nextReview!=='object'||Array.isArray(s.nextReview))return false;const ks=Object.keys(s.nextReview);if(ks.length>tribeCount)return false;for(const k of ks)if(!team(Number(k))||!fin(s.nextReview[k]))return false;}
+ if(s.nextBirth!==undefined){if(!s.nextBirth||typeof s.nextBirth!=='object'||Array.isArray(s.nextBirth))return false;const ks=Object.keys(s.nextBirth);if(ks.length>tribeCount)return false;for(const k of ks)if(!team(Number(k))||!fin(s.nextBirth[k]))return false;}
  return true;
 }

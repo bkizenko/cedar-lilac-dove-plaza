@@ -19,6 +19,7 @@ import {FARM_TOOLS,beginFarmToolWork,resumeFarmToolWork} from "./farmTools";
 import {buildingCost} from "./construction";
 import {isRivalTeam} from "./factions";
 import {rivalHousingLead} from './difficulty';
+import {rivalForageReach,rivalGrowthHeadroom} from './rivalGrowth';
 import {missingAgeBuildings,AGE_FOOD_BUFFER_SECONDS} from './advancement';
 import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
@@ -46,6 +47,7 @@ export function rivalWorkRange(g:Game,team:number,x:number,z:number,kind:ResKind
   const home=g.campOf(team);
   // Small camps can subsist and rebuild before any resource institution exists.
   if(Math.hypot(x-home.x,z-home.z)<=70&&rivalKnows(g,team,x,z))return true;
+  if(kind==='food'&&Math.hypot(x-home.x,z-home.z)<=rivalForageReach(g,team))return true;
   if(['wood','copper','iron'].includes(kind)&&Math.hypot(x-home.x,z-home.z)<=RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z))return true;
   return g.state.buildings.some(b=>b.team===team&&
     (['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
@@ -61,7 +63,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
   const residents=g.state.units.filter(u=>u.team===team&&u.hp>0);
   const sites=g.state.buildings.filter(b=>b.team===team&&
     ['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b));
-  const knownCells=new Set(g.state.rivalKnowledge?.find(m=>m.team===team)?.cells||[]);
+  const knownCells=new Set(g.state.rivalKnowledge?.find(m=>m.team===team)?.cells||[]),foodReach=rivalForageReach(g,team);
   const knows=(x:number,z:number)=>{
     if(residents.some(u=>Math.hypot(u.x-x,u.z-z)<26))return true;
     if(sites.some(b=>Math.hypot(b.x-x,b.z-z)<55))return true;
@@ -71,6 +73,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
   return (x:number,z:number,kind:ResKind)=>{
     const distance=Math.hypot(x-home.x,z-home.z);
     if(distance<=70&&knows(x,z))return true;
+    if(kind==='food'&&distance<=foodReach)return true; // a profiled rival's familiar foraging ground (rivalGrowth.ts); 70 without a profile
     if(['wood','copper','iron'].includes(kind)&&distance<=RIVAL_RESOURCE_RANGE&&knows(x,z))return true;
     return sites.some(b=>
       ['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
@@ -87,7 +90,8 @@ export function rivalDevelopmentPlan(g:Game,team:number){
   const averageYield=standing.length?standing.reduce((sum,b)=>sum+farmHarvestEstimate(g,b,1,1,1)*(rawCerealField(b)?1-CEREAL_RULES.seedFraction:1),0)/standing.length:180;
   // Fund fields for all seasons and storage losses, using this biome's actual
   // output rather than assuming every farm produces the same 200 food.
-  const annualNeed=[0,1,2,3].reduce((sum,phase)=>sum+foodDemand(g,team,phase)*seasonSecondsOf(g.state),0)*1.3;
+  // A profiled rival also plans for the few people its free housing can still take (rivalGrowth.ts), so stores can rise to what births need.
+  const annualNeed=[0,1,2,3].reduce((sum,phase)=>sum+foodDemand(g,team,phase)*seasonSecondsOf(g.state),0)*1.3*(1+rivalGrowthHeadroom(g,team)/Math.max(1,pop));
   const foodFields=Math.max(3,Math.ceil(annualNeed/Math.max(70,averageYield)));
   return {next,fields,stores,pop,foodFields,saving:!!next&&pop>=5&&fields>=2&&stores>=1&&reserveSeconds(g,team)>240};
 }
