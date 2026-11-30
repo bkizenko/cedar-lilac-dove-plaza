@@ -1,4 +1,5 @@
 import{rawCerealField,CEREAL_RULES}from'./cerealRules';
+import {ageHas} from './ageBenefits';
 import {fieldTerrain} from './fieldTerrain';
 import {plotArea,fieldCrewSlots} from './plots';
 import type {Game} from './sim';
@@ -11,7 +12,7 @@ export function fieldProductionReport(g:Game,b:Building){
   const cal=calendar(g),c=b.crop?.year===cal.year?b.crop:undefined;
   const fallow=b.fallowYear===cal.year;
   const planted=c?.planted||0,tended=c?.tended||0;
-  const pace=GATHER_WORK_RATE*(b.team===0&&g.state.agePicks[3]==='econ'?1.4:1);
+  const pace=GATHER_WORK_RATE*(b.team===0&&ageHas(g.state,3,'econ')?1.4:1);
   const work=cal.phase===0?(1-planted)*180/pace:cal.phase===1&&planted>0?(1-tended)*220/pace:0;
   const stage=fallow?'Fallow':cal.phase===0?'Sow now':cal.phase===1?(planted>0?'Tend now':'Spring sowing missed'):cal.phase===2?'Harvest now':'Winter — prepare for spring';
   const potential=farmHarvestEstimate(g,b,1,1,c?.water??1),harvest=fallow||cal.phase===3?0:cal.phase===2?(c?.remaining||0):farmHarvestEstimate(g,b,planted,tended,c?.water??1),processing=rawCerealField(b),edible=processing?1-CEREAL_RULES.seedFraction:1;

@@ -42,7 +42,7 @@ test('founding spends real goods, opens a record at progress 0, and the crew pay
  const r=applyEngineCommand(g,{kind:'found-wonder',family:fam});assert.equal(r.accepted,true,r.reason);
  const rec=W.wondersOf(g)[0];assert.ok(rec&&rec.team===0&&rec.family===fam&&rec.progress===0&&rec.project);
  const cc=W.wonderCost(fam);const g0=D.stageGoods(fam,0);assert.ok(before.wood-t.wood>=g0.wood-1&&before.stone-t.stone>=g0.stone-1,'first-stage goods came out of the stock');assert.ok(Math.abs(before.stone-t.stone-g0.stone)<5);void c;
- assert.match(W.wonderFoundingIssue(g,0,fam)??'',/already rising/,'one project at a time');
+ assert.match(W.wonderFoundingIssue(g,0,fam)??'',/already hold|already rising/,'the same wonder is never raised twice');
  // labour: progress follows crew seconds; it never jumps
  run(g,60);const mid=W.wondersOf(g)[0];assert.ok(mid.project.crewIds.length>=1,'workers were sent');assert.ok(mid.progress>=0&&mid.progress<1);
  const p1=mid.progress;run(g,60);assert.ok(W.wondersOf(g)[0].progress>=p1);

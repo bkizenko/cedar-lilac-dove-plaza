@@ -77,6 +77,7 @@ import {validTransit} from './transit';
 import {validRouteWear} from './routeWear';
 import {validWaystations} from './waystations';
 import {validWonders} from './wonderFounding';
+import {validAgeBenefits} from './ageBenefits';
 import {validRuins} from './ruinsWorld';
 import {validTerrainInfluence} from './terrainInfluenceRuntime';
 import {validCommanders} from './commanders';
@@ -234,6 +235,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.worldOptions.mapgenVersion!==1))fail("s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.…");
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
+  if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
   if(s.rulers!==undefined&&!validRulersState(s.rulers))failRulers();
@@ -318,6 +320,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validRouteWear(s))fail("validRouteWear");
   if(!validWaystations(s))fail("validWaystations");
   if(!validWonders(s))fail("validWonders");
+  if(!validAgeBenefits(s.ageBenefits))fail("validAgeBenefits");
   if(!validRuins(s))fail("validRuins");
   if(!validTerrainInfluence(s))fail("validTerrainInfluence");
   if(!validCommanders(s))fail("validCommanders");
