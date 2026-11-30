@@ -3,6 +3,7 @@ import {newVisibleScan,scanVisibleUnits} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
 import {hiddenIndoors} from '@/game/workPose';
+import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
 import {SiegeRamLayer} from './siegeRams';
@@ -386,6 +387,7 @@ export class WorldView {
   private housingPackets:HousingPacketLayer|null=null;
   private methodRecordMarkers:MethodRecordLayer|null=null;
   private groundItems:GroundItemLayer|null=null;
+  private workCues:WorkCueLayer|null=null;
   private draftCarts:DraftCartLayer|null=null;
   private tradeVisuals:TradeVisualLayer|null=null;
   private fibreWork:FibreWorkLayer|null=null;
@@ -2789,6 +2791,7 @@ export class WorldView {
   }
 
   private syncSmoke(game: Game, dt: number) {
+    try{(this.workCues??=new WorkCueLayer(this.scene)).sync(game,dt,this.camera.position,this.quality);}catch(e){console.error('work cues disabled:',e);this.workCues?.dispose();this.workCues=null;}
     const litHearths=workingHearths(game);
     const bakingOvens=new Set((game.state.production?.projects||[])
       .filter(p=>(p.recipe==='bakeBreadOven'||p.recipe==='bakeBreadDouble'||p.recipe==='bakeBreadBulk')&&p.phase==='working'&&!p.blockedReason).map(p=>p.workplace));
@@ -3432,6 +3435,7 @@ export class WorldView {
     this.tradeVisuals?.dispose();this.tradeVisuals=null;
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;
     this.groundItems?.dispose();this.groundItems=null;
+    this.workCues?.dispose();this.workCues=null;
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
