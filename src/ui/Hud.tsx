@@ -34,6 +34,7 @@ import{BuildingMaintenanceControls}from'./BuildingMaintenanceControls';
 import {WorldSetup} from './WorldSetup';
 import {VillageFileTransfer} from './VillageFileTransfer';
 import{FarmToolRepairControls}from'./FarmToolRepairControls';
+import{WorkToolControls}from'./WorkToolControls';
 import {GameTooltip} from './GameTooltip';
 import {GameDisclosure} from './GameDisclosure';
 import {buildingHelp} from './buildingHelp';
@@ -854,7 +855,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
         {!selMin&&engine&&sel.kind!=='none'&&<SiegeRamControls engine={engine}/>}
         {!hideCommand&&!selMin&&engine&&((sel.kind==='unit'||sel.kind==='units')&&engine.game.selectedUnits().some(u=>u.team===0)||sel.kind==='boat'&&sel.team===0)&&<GameDisclosure label="Command" defaultOpen><CommanderControls engine={engine}/></GameDisclosure>}
         {!selMin && engine && sel.kind==='unit' && sel.team===0 &&
-          <GameDisclosure label="Inventory & activity"><ResidentInventory game={engine.game} residents={engine.game.selectedUnits().filter(u=>u.team===0)}/></GameDisclosure>}
+          <GameDisclosure label="Inventory & activity"><ResidentInventory game={engine.game} residents={engine.game.selectedUnits().filter(u=>u.team===0)}/><WorkToolControls engine={engine} view="residents"/></GameDisclosure>}
         {!selMin&&engine&&sel.kind==='building'&&sel.team===0&&sel.type==='warehouse'&&<GameDisclosure label="Inventory"><StorehouseInventory engine={engine}/></GameDisclosure>}
         {sel.type==='waterReach' ? (!selMin&&engine?.game.selectedWaterReach&&
           <WaterReachPanel engine={engine} reach={engine.game.selectedWaterReach}/>) : selMin ? (
