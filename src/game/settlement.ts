@@ -554,6 +554,15 @@ export class WorkBoard {
         if(destination){u.searchJob=search as "wood"|"food"|"hunt"|"stone";u.order="explore";u.node=null;u.tx=destination.x;u.tz=destination.z;u.workReason=`Searching unknown ground for ${search==="hunt"?"herds":search==="wood"?"timber":search==="stone"?"stone outcrops":"food"}`;return;}
       }
 
+      // Nothing known to do and nothing the chosen focus can search for (food stores full, quiet season):
+      // look for timber or stone before standing idle, so a resident never waits without purpose.
+      if(u.team===0&&!u.jobLock&&!unsafe&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
+        const need=g.tribe(u.team).wood<=g.tribe(u.team).stone*2?"wood":"stone";
+        const out=(k:string)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k).length;
+        const order:("wood"|"stone")[]=need==="wood"?["wood","stone"]:["stone","wood"],pick=order.find(k=>out(k)<2);
+        const dest=pick?g.findExploreTarget(u):null;
+        if(pick&&dest){u.searchJob=pick;u.order="explore";u.node=null;u.tx=dest.x;u.tz=dest.z;u.workReason=`Searching unknown ground for ${pick==="wood"?"timber":"stone outcrops"} while the work sites are quiet`;return;}
+      }
 
       u.workReason =
         g.tribe(u.team).food >= foodWorkTarget(g,u.team) && (u.job === "food" || !u.jobLock)
