@@ -1,3 +1,4 @@
+import {SizeTierButtons} from './hearth/SizeTierButtons';
 import {weaponStockReport,weaponStockText} from "../game/armingCall";
 import {BuildingActionItems} from './BuildingActionItems';
 import {NeedsTradeControls} from './NeedsTradeControls';
@@ -22,6 +23,7 @@ import { LoadedSaveCard } from './LoadedSaveCard';
 import { YearEndReview } from './YearEndReview';
 import { FirstHourGoals } from './FirstHourGoals';
 import { QuietSeasonCue } from './QuietSeasonCue';
+import { SavedCue } from './SavedCue';
 import { RulerEventToast } from './RulerEventToast';
 import { WorkDeliveryCue } from './WorkDeliveryCue';
 import { VillageHistory } from './VillageHistory';
@@ -32,6 +34,7 @@ import{BuildingMaintenanceControls}from'./BuildingMaintenanceControls';
 import {WorldSetup} from './WorldSetup';
 import {VillageFileTransfer} from './VillageFileTransfer';
 import{FarmToolRepairControls}from'./FarmToolRepairControls';
+import{WorkToolControls}from'./WorkToolControls';
 import {GameTooltip} from './GameTooltip';
 import {GameDisclosure} from './GameDisclosure';
 import {buildingHelp} from './buildingHelp';
@@ -228,7 +231,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
   const weatherTemp = weatherBits[1] || "";
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  const speed = hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const speed = hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
   const founding = hud.founding;
   const rate = hud.port ? 3 : 4;
   const readyFood = Math.floor(readyFoodStock(hud));
@@ -403,6 +406,13 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             >
               <span className="text-[10px] font-semibold">4×</span>
             </IconBtn>
+            <IconBtn
+              active={!hud.paused && speed === 8}
+              title="8× — fastest"
+              onClick={() => engine?.setSpeed(8)}
+            >
+              <span className="text-[10px] font-semibold">8×</span>
+            </IconBtn>
           </div>
             {!clockMin ? (
               <div className="mt-1 flex justify-end gap-1 clock-audio">
@@ -456,6 +466,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
         {engine && !hud.founding && <LoadedSaveCard engine={engine} classic/>}
         {engine && !hud.founding && <YearEndReview engine={engine} classic/>}
         {engine && !hud.founding && <FirstHourGoals engine={engine} classic/>}
+        {!hud.founding && <SavedCue />}
         {engine && !hud.founding && <QuietSeasonCue engine={engine} season={hud.season} classic/>}
         {engine && <WorkDeliveryCue engine={engine}/>}
         {hud.placing ? (
@@ -465,7 +476,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
               {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
               {hud.placing==='gate'&&engine&&<><GateRotationControl facing={engine.gateFacing} onChange={facing=>engine.setGateFacing(facing)}/><span className="text-xs text-parchment-dim">R rotates · Shift+R reverses</span></>}
-              {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}
+              {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}
               <div>{founding ? "Choose open ground near food and timber."
                 : hud.placing === "bridge" ? "Drag bank to bank · 5–28 m · Esc cancels"
                 : ["palisade","stonewall","trench","moat"].includes(hud.placing) ? "Drag a joined line · leave space for a gate"
@@ -844,7 +855,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
         {!selMin&&engine&&sel.kind!=='none'&&<SiegeRamControls engine={engine}/>}
         {!hideCommand&&!selMin&&engine&&((sel.kind==='unit'||sel.kind==='units')&&engine.game.selectedUnits().some(u=>u.team===0)||sel.kind==='boat'&&sel.team===0)&&<GameDisclosure label="Command" defaultOpen><CommanderControls engine={engine}/></GameDisclosure>}
         {!selMin && engine && sel.kind==='unit' && sel.team===0 &&
-          <GameDisclosure label="Inventory & activity"><ResidentInventory game={engine.game} residents={engine.game.selectedUnits().filter(u=>u.team===0)}/></GameDisclosure>}
+          <GameDisclosure label="Inventory & activity"><ResidentInventory game={engine.game} residents={engine.game.selectedUnits().filter(u=>u.team===0)}/><WorkToolControls engine={engine} view="residents"/></GameDisclosure>}
         {!selMin&&engine&&sel.kind==='building'&&sel.team===0&&sel.type==='warehouse'&&<GameDisclosure label="Inventory"><StorehouseInventory engine={engine}/></GameDisclosure>}
         {sel.type==='waterReach' ? (!selMin&&engine?.game.selectedWaterReach&&
           <WaterReachPanel engine={engine} reach={engine.game.selectedWaterReach}/>) : selMin ? (
@@ -869,6 +880,10 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
               </p>
             )}
             {sel.kind==="resource"&&engine?.game.selectedCritter&&<WildAnimalCapture engine={engine}/>}
+            {sel.kind==="resource"&&sel.type==="stone"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
+              const rock=engine.game.selectedResource;
+              if(rock?.kind==="stone"){engine.mineStones([rock.id]);engine.pushHud();}
+            }}>Mine stone</button>}
             {sel.kind==="resource"&&sel.type==="tree"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
               const tree=engine.game.selectedResource;
               if(tree?.kind==="tree"){engine.markTrees([tree.id],false);engine.pushHud();}

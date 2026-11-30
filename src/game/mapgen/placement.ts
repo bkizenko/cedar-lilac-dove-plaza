@@ -157,7 +157,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     return clamp(g * 1.7 + h / 110 + (nz.fbm(x * 0.012, z * 0.012, 3) * 0.5 + 0.5) * 0.35) * (0.5 + 0.5 * p) * geologyStone(x, z);
   };
   const landHa = ecology.metrics.landAreaSquareMeters / 10000;
-  const stoneClusters = Math.round(landHa / 2.4 * (0.9 + 0.2 * rand()));
+  const stoneClusters = Math.round(landHa / 1.7 * (0.9 + 0.2 * rand()));
   const clusterSeeds: { x: number; z: number; s: number }[] = [];
   for (let i = 0; i < 4000 && clusterSeeds.length < stoneClusters * 3; i++) {
     const x = (rand() - 0.5) * (size - 40), z = (rand() - 0.5) * (size - 40);
@@ -403,7 +403,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
       list.push(n); register(n); have++;
     }
   };
-  for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); topUp(c, 'stone', 4, 150, 24, 120, 4.4); }
+  for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); topUp(c, 'stone', 10, 100, 20, 95, 4.4); topUp(c, 'stone', 18, 160, 24, 150, 4.4); }
   // ---- fish: shallow water that people can actually stand beside --------------------------------------------------
   const fishTerrain = { size, height: sample, water: level };
   const tryFish = (x: number, z: number) => {

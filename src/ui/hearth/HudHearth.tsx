@@ -1,3 +1,4 @@
+import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
 import {useEffect,useState} from 'react';
 import {Landmark,Pause,TriangleAlert,Handshake} from 'lucide-react';
@@ -23,6 +24,7 @@ import {LoadedSaveCard} from '../LoadedSaveCard';
 import {YearEndReview} from '../YearEndReview';
 import {FirstHourGoals} from '../FirstHourGoals';
 import {QuietSeasonCue} from '../QuietSeasonCue';
+import {SavedCue} from '../SavedCue';
 import {OldSaveNoteCard} from './OldSaveNoteCard';
 import {AlertPins,useGlanceAlerts} from './glance';
 import {DisputeChip} from './DisputeChip';
@@ -78,6 +80,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
   {!founding&&!screen&&engine&&<TutorialCard engine={engine} season={hud.season}/>}
   {!founding&&!screen&&engine&&<FirstHourGoals engine={engine}/>}
+  {!founding&&<SavedCue/>}
   {!founding&&!screen&&engine&&<QuietSeasonCue engine={engine} season={hud.season}/>}
   {!founding&&!screen&&engine&&<PreviouslyCard engine={engine}/>}
   {!founding&&engine&&<div hidden={!!screen}><WhileAwayDigest engine={engine}/></div>}
@@ -101,7 +104,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
       {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
       {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
       {hud.placing==='gate'&&engine&&<GateRotationControl facing={engine.gateFacing} onChange={f=>engine.setGateFacing(f)}/>}
-      {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}</>}/>
+      {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}</>}/>
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} setTab={setTab} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     <SelectionCard hud={hud} engine={engine} onOffer={t=>setTrade(t)}/>
     <Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} onHome={()=>engine?.focusHome()} hasMap alerts={{}}/>

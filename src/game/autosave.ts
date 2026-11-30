@@ -1,5 +1,6 @@
 import type {Game} from './sim';
-import {encodeGame} from './persistence';
+import {encodeGameForWorker} from './persistence';
+import {packSnapshot} from './snapshotPacking';
 import {SAVE_KEY} from './constants';
 import {saveStorage} from './saveStore';
 import {saveGame,currentSaveGeneration,invalidateAutosaveWrites,readSaveSlots,matchingSaveSlots,commitPreparedAutosave,type SaveStorage} from './save';
@@ -11,7 +12,7 @@ type Active=Request&{id:number;expected:SaveSlots;dispatchCpuMs:number;workerCpu
 type Work={mode:'worker'|'sync';outcome:'committed'|'superseded'|'failed';dispatchCpuMs:number;commitCpuMs:number;workerCpuMs?:number;mainCpuMs:number;wallLatencyMs:number};
 export type AutosaveMainThreadStage='snapshot'|'clone'|'commit'|'sync-fallback';
 export type AutosaveMainThreadWork={stage:AutosaveMainThreadStage;startMilliseconds:number;endMilliseconds:number;durationMilliseconds:number};
-type Options={onMainThreadWork?:(work:AutosaveMainThreadWork)=>void;getGame:()=>Game;allowed?:()=>boolean;createWorker?:()=>Port;storage?:SaveStorage;now?:()=>number;wallNow?:()=>number;encode?:(game:Game)=>unknown;syncSave?:(game:Game)=>boolean;listenToStorage?:boolean;timeoutMilliseconds?:number};
+type Options={onCommitted?:()=>void;onMainThreadWork?:(work:AutosaveMainThreadWork)=>void;getGame:()=>Game;allowed?:()=>boolean;createWorker?:()=>Port;storage?:SaveStorage;now?:()=>number;wallNow?:()=>number;encode?:(game:Game)=>unknown;syncSave?:(game:Game)=>boolean;listenToStorage?:boolean;timeoutMilliseconds?:number};
 export type AutosaveFailureReason='timeout'|'worker-error'|'message-error'|'dispatch-error'|'snapshot-error'|'malformed-response'|'storage-read';
 export type AutosaveFailurePhase='preflight'|'serialize'|'storage';
 export class AutosaveController {
@@ -24,7 +25,7 @@ export class AutosaveController {
  private counts={requests:0,workerJobs:0,committed:0,superseded:0,failed:0,fallbacks:0,coalesced:0};
  private now:()=>number;private storage:SaveStorage;private createWorker:()=>Port;private encode:(g:Game)=>unknown;private synchronous:(g:Game)=>boolean;
  private options:Options;
- constructor(options:Options){this.options=options;this.now=options.now??(()=>performance.now());this.storage=options.storage??saveStorage;this.createWorker=options.createWorker??(()=>new Worker(new URL('./autosave.worker.ts',import.meta.url),{type:'module'}));this.encode=options.encode??encodeGame;this.synchronous=options.syncSave??saveGame;if(options.listenToStorage!==false&&typeof window!=='undefined')window.addEventListener('storage',this.storageChanged);}
+ constructor(options:Options){this.options=options;this.now=options.now??(()=>performance.now());this.storage=options.storage??saveStorage;this.createWorker=options.createWorker??(()=>new Worker(new URL('./autosave.worker.ts',import.meta.url),{type:'module'}));this.encode=options.encode??encodeGameForWorker;this.synchronous=options.syncSave??saveGame;if(options.listenToStorage!==false&&typeof window!=='undefined')window.addEventListener('storage',this.storageChanged);}
  /** Reports actual synchronous tasks, including Worker reply callbacks outside request().
   * Observers are diagnostics only and cannot change save success or recovery. */
  private measureMainThread<T>(r:Request,stage:AutosaveMainThreadStage,fn:()=>T):T {
@@ -65,7 +66,7 @@ export class AutosaveController {
  private record(r:Request,result:Work){if(r.measurement!==this.measurement)return;this.work.push(result);if(this.work.length>AUTOSAVE_RULES.maximumMeasurements)this.work.shift();this.counts[result.outcome]++;}
  private fallback(r:Request,preparationCpuMs:number){if(!this.current(r)){this.record(r,{mode:'sync',outcome:'superseded',dispatchCpuMs:preparationCpuMs,commitCpuMs:0,mainCpuMs:preparationCpuMs,wallLatencyMs:this.now()-r.requestedAt});return;}
   if('expected'in r){try{if(!matchingSaveSlots((r as Active).expected,readSaveSlots(this.storage))){this.record(r,{mode:'sync',outcome:'superseded',dispatchCpuMs:preparationCpuMs,commitCpuMs:0,mainCpuMs:preparationCpuMs,wallLatencyMs:this.now()-r.requestedAt});return;}}catch{/* original synchronous save handles unavailable storage */}}
-  if(r.measurement===this.measurement)this.counts.fallbacks++;const start=this.now();let ok=false,unchanged=false;let before:string|null|undefined;try{before=this.storage.getItem(SAVE_KEY);}catch{/* unavailable storage is handled by the original save */}try{ok=this.measureMainThread(r,'sync-fallback',()=>this.synchronous(r.game));}catch{/* preserve original failed-save result */}if(ok&&before!==undefined)try{unchanged=this.storage.getItem(SAVE_KEY)===before;}catch{/* the successful primary remains durable */}const commitCpuMs=this.now()-start;
+  if(r.measurement===this.measurement)this.counts.fallbacks++;const start=this.now();let ok=false,unchanged=false;let before:string|null|undefined;try{before=this.storage.getItem(SAVE_KEY);}catch{/* unavailable storage is handled by the original save */}try{ok=this.measureMainThread(r,'sync-fallback',()=>this.synchronous(r.game));}catch{/* preserve original failed-save result */}if(ok&&before!==undefined)try{unchanged=this.storage.getItem(SAVE_KEY)===before;}catch{/* the successful primary remains durable */}const commitCpuMs=this.now()-start;if(ok&&!unchanged)try{this.options.onCommitted?.();}catch{/* cue only */}
   this.record(r,{mode:'sync',outcome:ok?(unchanged?'superseded':'committed'):'failed',dispatchCpuMs:preparationCpuMs,commitCpuMs,mainCpuMs:preparationCpuMs+commitCpuMs,wallLatencyMs:this.now()-r.requestedAt});
  }
  private receive(port:Port,value:unknown){if(port!==this.worker||this.disposed||!this.active)return;const result=value as Partial<AutosaveResult>,job=this.active;if(result?.id!==job.id)return;
@@ -74,14 +75,15 @@ export class AutosaveController {
   this.confirmed=true;job.workerCpuMs+=result.workerCpuMs;
   if(result.status==='preflight'){
    if(job.phase!=='preflight'){this.transportFailed(port,'malformed-response');return;}
-   const start=this.now();try{if(this.current(job)&&matchingSaveSlots(job.expected,readSaveSlots(this.storage))){const snapshot=this.measureMainThread(job,'snapshot',()=>({...(this.encode(job.game) as object),savedAt:(this.options.wallNow??Date.now)()}));job.time=job.game.state.time;job.phase='serialize';this.measureMainThread(job,'clone',()=>port.postMessage({id:job.id,phase:'serialize',snapshot} satisfies AutosaveSerialize));job.dispatchCpuMs+=this.now()-start;return;}}
+   const start=this.now();try{if(this.current(job)&&matchingSaveSlots(job.expected,readSaveSlots(this.storage))){// Large record lists and fog travel as transferable typed columns (snapshotPacking); the worker rebuilds the exact snapshot.
+   const prepared=this.measureMainThread(job,'snapshot',()=>packSnapshot({...(this.encode(job.game) as object),savedAt:(this.options.wallNow??Date.now)()}));job.time=job.game.state.time;job.phase='serialize';this.measureMainThread(job,'clone',()=>port.postMessage({id:job.id,phase:'serialize',snapshot:prepared.snapshot,...(prepared.packed?{packed:prepared.packed}:{})} satisfies AutosaveSerialize,prepared.transfer));job.dispatchCpuMs+=this.now()-start;return;}}
    catch{this.recordFailure('snapshot-error','serialize');job.dispatchCpuMs+=this.now()-start;this.clearActive(job);this.disable();this.fallback(job,job.dispatchCpuMs);this.drain();return;}
    job.dispatchCpuMs+=this.now()-start;this.clearActive(job);this.record(job,{mode:'worker',outcome:'superseded',dispatchCpuMs:job.dispatchCpuMs,commitCpuMs:0,workerCpuMs:job.workerCpuMs,mainCpuMs:job.dispatchCpuMs,wallLatencyMs:this.now()-job.requestedAt});this.drain();return;
   }
   if(result.status==='ready'&&job.phase!=='serialize'){this.transportFailed(port,'malformed-response');return;}
   this.clearActive(job);const start=this.now();let outcome:Work['outcome']='superseded';
   if(this.current(job)){if(result.status==='ready')outcome=this.measureMainThread(job,'commit',()=>commitPreparedAutosave(job.expected,job.generation,result.serialized!,result.previousPrimaryValid!,this.storage));else if(result.status==='invalid')outcome='failed';}
-  if(result.status==='ready'&&outcome==='committed')this.workerSaveSucceeded();
+  if(result.status==='ready'&&outcome==='committed'){this.workerSaveSucceeded();try{this.options.onCommitted?.();}catch{/* cue only */}}
   const commitCpuMs=this.now()-start;this.record(job,{mode:'worker',outcome,dispatchCpuMs:job.dispatchCpuMs,commitCpuMs,workerCpuMs:job.workerCpuMs,mainCpuMs:job.dispatchCpuMs+commitCpuMs,wallLatencyMs:this.now()-job.requestedAt});this.drain();
  }
  private drain(){const pending=this.pending;this.pending=null;if(pending&&this.current(pending))this.dispatch(pending);}

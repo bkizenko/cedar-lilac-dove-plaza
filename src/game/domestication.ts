@@ -3,7 +3,7 @@ import type {GameState,Critter,Unit,Tribe} from './types';
 import {herdRules} from './animalSpecies';
 export type DomesticationSpecies='goat'|'sheep'|'horse'|'cattle'|'donkey'|'ox';
 /** Tunable game probabilities and seconds, not measured historical rates. */
-export const DOMESTICATION_RULES={baseChance:{goat:.82,sheep:.78,horse:.58,cattle:.48,donkey:.66,ox:.44},temperamentSpread:.24,minimumChance:.2,maximumChance:.95,familiarityPerRefusal:.04,maximumFamiliarity:.16,practicePerCompleted:.005,maximumPracticeBonus:.1,cooldownSeconds:30,maximumSearchTrials:2,maximumHistory:16,maximumAnimalHistory:4,maximumCounter:1e6,maximumHandlingSeconds:1e9} as const;
+export const DOMESTICATION_RULES={baseChance:{goat:.82,sheep:.78,horse:.58,cattle:.48,donkey:.66,ox:.44},temperamentSpread:.24,minimumChance:.2,maximumChance:.95,familiarityPerRefusal:.04,maximumFamiliarity:.16,practicePerCompleted:.005,maximumPracticeBonus:.1,cooldownSeconds:30,maximumSearchTrials:2,herdPenaltyPerExtra:.04,maximumHistory:16,maximumAnimalHistory:4,maximumCounter:1e6,maximumHandlingSeconds:1e9} as const;
 export type DomesticationMemory={version:1;temperament:number;attempts:number;familiarity:number;cooldownUntil:number;recent:{attempt:number;handlerId:number;at:number;outcome:DomesticationOutcome['outcome']}[]};
 export type DomesticationTrial={version:1;purpose:'pen'|'pack';team:number;paidWood:number;species:DomesticationSpecies;attempt:number;paidFood:number;startedAt:number;chance:number;roll:number;handlingSeconds:number;resolved?:'success'};
 export type DomesticationPractice={version:1;handlingSeconds:number;completed:number;successes:number;refusals:number};
@@ -15,11 +15,11 @@ const species=(s:string):s is DomesticationSpecies=>Object.hasOwn(R.baseChance,s
 export const domesticationReady=(g:Game,a:Critter,team=0)=>(!a.domestication||a.domestication.cooldownUntil<=g.state.time&&a.domestication.attempts<R.maximumCounter)&&(g.tribe(team).domestication?.paidAttempts||0)<R.maximumCounter;
 function history(t:Tribe){return t.domestication??={version:1,paidAttempts:0,baitSpent:0,woodSpent:0,successes:0,refusals:0,abandoned:0,arrivals:0,recent:[]};}
 /** Call only AFTER the ordinary exact bait debit succeeds. No read initializes state. */
-export function beginDomesticationTrial(g:Game,u:Unit,a:Critter,purpose:'pen'|'pack'='pen'):DomesticationTrial{
+export function beginDomesticationTrial(g:Game,u:Unit,a:Critter,purpose:'pen'|'pack'='pen',herdSize=1):DomesticationTrial{
  if(!species(a.species))throw new Error('Unsupported domestication species');
  const m=a.domestication??={version:1,temperament:sample(g.state.seed,a.id,0),attempts:0,familiarity:0,cooldownUntil:0,recent:[]};
  const attempt=++m.attempts,practice=Math.min(R.maximumPracticeBonus,(u.domesticationPractice?.completed||0)*R.practicePerCompleted);
- const chance=Math.max(R.minimumChance,Math.min(R.maximumChance,R.baseChance[a.species]+(m.temperament-.5)*R.temperamentSpread+m.familiarity+practice));
+ const chance=Math.max(R.minimumChance,Math.min(R.maximumChance,R.baseChance[a.species]+(m.temperament-.5)*R.temperamentSpread+m.familiarity+practice-Math.max(0,herdSize-1)*R.herdPenaltyPerExtra));
  const h=history(g.tribe(u.team)),paidFood=purpose==='pack'?10:herdRules(a.species).tamingFood,paidWood=purpose==='pack'?2:0;h.paidAttempts++;h.baitSpent+=paidFood;h.woodSpent+=paidWood;
  return{version:1,purpose,team:u.team,paidWood,species:a.species,attempt,paidFood,startedAt:g.state.time,chance,roll:sample(g.state.seed,a.id,attempt),handlingSeconds:0};
 }

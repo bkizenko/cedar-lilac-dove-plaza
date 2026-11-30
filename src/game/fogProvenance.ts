@@ -1,4 +1,5 @@
 import type {Game} from './sim.ts';
+import {ageHas} from './ageBenefits';
 import type {Unit} from './types.ts';
 import {unitSightRadius,buildingSightRadius} from './sightRadii.ts';
 
@@ -41,7 +42,7 @@ export function attributeReveals(g:Game,before:Uint8Array):FogTick{
  const n=g.fowW,size=g.world.size,cell=size/n,vis=g.vision,bySource=new Map<string,{source:FogSource;cells:number}>(),unattributed:number[]=[];let revealed=0;
  const observers:{x:number;z:number;r:number;source:FogSource}[]=[];
  for(const u of g.state.units)if(u.team===0&&u.hp>0)observers.push({x:u.x,z:u.z,r:unitSight(u),source:classifyObserver(u)});
- for(const b of g.state.buildings)if(b.team===0&&b.hp>0&&!b.plannedCost)observers.push({x:b.x,z:b.z,r:buildingSightRadius(b,g.finished(b),g.state.agePicks[2]==='army'),source:{kind:'building',buildingId:b.id,type:b.type}});
+ for(const b of g.state.buildings)if(b.team===0&&b.hp>0&&!b.plannedCost)observers.push({x:b.x,z:b.z,r:buildingSightRadius(b,g.finished(b),ageHas(g.state,2,'army')),source:{kind:'building',buildingId:b.id,type:b.type}});
  const testReveal=g.testMode&&g.revealMap;
  for(let i=0;i<vis.length;i++){
   if(before[i]!==0||vis[i]===0)continue;revealed++;

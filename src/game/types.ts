@@ -226,7 +226,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   campObserveAt?:number;
   homeCamp?: number;
   goatSearchPen?: number;
-  searchJob?: "wood" | "food" | "hunt";
+  searchJob?: "wood" | "food" | "hunt" | "stone";
   recalled?: boolean;
   demobilizing?: boolean;
   returnAfterCombat?: boolean;
@@ -269,6 +269,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   farmToolCargoId?:number;
   farmTool?: FarmToolKind;
   farmToolCondition?:number;
+  /** Crafted axe/pickaxe/fishing tool issued from stores, with remaining work seconds. */
+  workTools?:import('./workTools').UnitWorkTools;
   /** Actual productive seconds guiding a horse-drawn ard; not an age grant. */
   draftPracticeSeconds?:number;
   farmToolWork?: FarmToolWork;
@@ -392,6 +394,8 @@ export type Building = {
   gateFacing?: "north" | "east" | "south" | "west";
   /** Player-chosen orientation in quarter turns (0..3). Absent = default facing. */
   turn?: 0 | 1 | 2 | 3;
+  /** Size tier (buildingTraits.ts). Absent = small. */
+  tier?: "medium" | "large";
   raiderCamp?: boolean;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
@@ -698,6 +702,8 @@ export type GameState = {
   nextId: number;
   walkDirty: boolean;
   agePicks: ("econ" | "army")[];
+  /** Seeded order in which this game deals the age benefits to the ages (absent on older saves: fixed original order). */
+  ageBenefits?: {econ:number[];army:number[]};
   pendingAge: boolean;
   founding?: boolean;
   event: "none" | "herd";

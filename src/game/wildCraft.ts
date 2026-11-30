@@ -26,7 +26,7 @@ import {advanceDrying,emptyDryingExposure,validDryingExposure,dryingConditions,P
 import {hasDeliveredMethod} from './inheritedKnowledge';
 import {receiveFood,takeFoodLot,foodInventory} from './pantry';
 import {predisposition} from './people';
-import {carcassAvailable,CARCASS_MEAT,huntingWeapon,type HuntableCritter} from './hunting';
+import {carcassAvailable,CARCASS_MEAT, CARCASS_HIDES,huntingWeapon,type HuntableCritter} from './hunting';
 import {animalProcessingEnabled,type ItemKind,type ProductionRecipe} from './production';
 
 export const WILD_GOODS=['fat','sinew','brain','horn','soakedHide','tannedHide','frameHide','salt','hay'] as const;
@@ -318,7 +318,7 @@ function trackAI(g:Game,u:Unit,p:WildProject,dt:number){
 /** Kill a wild animal exactly as hunting does; used by bleed-out and traps. No meat beyond the species table. */
 export function killWildAnimal(g:Game,c:Critter,team:number){
  if((c as HuntableCritter).carcass)return;c.hp=0;delete (c as any).huntDefense;
- (c as HuntableCritter).carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:1,bones:c.species==='boar'?3:2}:{})};
+ (c as HuntableCritter).carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:c.species==='boar'?3:2}:{})};
  c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();
 }
 

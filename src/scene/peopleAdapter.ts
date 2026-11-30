@@ -9,6 +9,9 @@
  * only if a future simulation owns them (RigGear). A team dresses in its society's CivSkin (state.skins); `civForTeam` remains the fallback for games without skins. */
 import {DETAIL_RULES,getDetailLevel,personLodDistances} from '../game/detailLevel';
 import type * as THREE from 'three';
+import {workPresentation} from '../game/workPose';
+import {clipForWorkAnim} from '../game/workCues';
+import type {ClipId} from './animationClips';
 import {wornArmor} from '../game/armor';
 import {farmToolCondition} from '../game/farmTools';
 import {itemEraForAge,FARM_TOOL_ERA} from './itemRegistry';
@@ -65,6 +68,7 @@ export class PeopleAdapter{
     if(unit.farmTool&&['hoe','sickle','spade','flail'].includes(item as string))return {era:FARM_TOOL_ERA[unit.farmTool]??ageEra,condition:farmToolCondition(unit)};
     return {era:ageEra};},
    projectFor:u=>this.projects.get(u.id),
+   workClipOf:u=>this.projects.get(u.id)?clipForWorkAnim(workPresentation(g,u as unknown as Unit)?.anim) as ClipId|undefined:undefined,
    farmFor:u=>{const n=(u as unknown as Unit).node as {type?:string;crop?:{ripened?:boolean;planted?:number;tended?:number}}|null;return n&&n.type==='farm'?(n.crop??{}):null;},
    fireLitNear:u=>(u as unknown as Unit).workReason==='Warming up by the lit hearth',
    loadOf:u=>{const unit=u as unknown as Unit;if(!(unit.carry>0)||!unit.carryType)return 0;const cap=carryingCapacity(unit,unit.carryType);return cap>0?Math.min(1,unit.carry/cap):0;},

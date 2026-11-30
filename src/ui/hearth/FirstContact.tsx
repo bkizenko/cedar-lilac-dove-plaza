@@ -69,6 +69,7 @@ export function FirstContact({engine}:{engine:Engine}){
     {talk&&peaceChoice&&<LedgerRow icon={<Handshake size={24}/>} label={peaceChoice.label} onClick={()=>{if(!person||!stranger)return;const r=chooseLeaderDialogue(g,person.id,stranger.id,topic,peaceChoice.id);setSaid(r.reply);setTopic(r.view.topic);engine.pushHud();}}/>}
    </ul></>}
    {hostile&&t.alive&&<ul className="fc-list" aria-label="Peace"><LedgerRow icon={<Handshake size={24}/>} label="Offer peace" line="Send a messenger with an offer of peace." onClick={()=>{void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true});}}/></ul>}
+   {!hostile&&t.alive&&<ul className="fc-list" aria-label="Ceasefire"><LedgerRow icon={<Handshake size={24}/>} label="Offer a ceasefire" line="Send a messenger promising no raids either way for ten minutes. A good start with new neighbours." onClick={()=>{void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true});}}/></ul>}
    {!hostile&&<><ul className="fc-list" aria-label={v.groups.deal}>
     <LedgerRow icon={<Repeat size={24}/>} say label={v.prompts.trade} line={stranger?.carryType&&stranger.carry>0?v.trader.offers(Math.floor(stranger.carry),stranger.carryType):v.trader.empty} expanded={trade} onClick={()=>{ask('trade');setTrade(!trade);}}/>
     {trade&&actions.trade.options.map(o=><LedgerRow key={o.id} icon={<Repeat size={24}/>} label={o.label} onClick={()=>run('trade',o.id)}/>)}

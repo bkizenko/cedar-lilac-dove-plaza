@@ -25,8 +25,12 @@ export const SHIP_DESIGNS:Readonly<Record<string,ShipDesign>>=Object.freeze({
  riverPatrol:{id:'riverPatrol',name:'River patrol boat',role:'patrol',baseHull:'riverboat',length:6.8,beam:2.8,armour:1,ram:.2,boarding:.8,missiles:1.2,hold:8,minimumCrew:3,requires:['breakwater'],cost:{wood:46,stone:5,cordage:4,copper:0},workSeconds:170},
  longship:{id:'longship',name:'Longship',role:'boarder',baseHull:'freightPunt',length:6.4,beam:2.4,armour:.95,ram:.25,boarding:1.3,missiles:.8,hold:10,minimumCrew:5,requires:['breakwater','slipway'],cost:{wood:84,stone:6,cordage:16,copper:0},workSeconds:260},
  galley:{id:'galley',name:'Ram galley',role:'rammer',baseHull:'freightPunt',length:7.4,beam:2.3,armour:.85,ram:1.3,boarding:.6,missiles:.7,hold:6,minimumCrew:6,requires:['breakwater','slipway','drydock'],cost:{wood:130,stone:10,cordage:22,copper:10},workSeconds:380},
+ sunCog:{id:'sunCog',name:'Sea cog',role:'hauler',baseHull:'freightPunt',length:11.5,beam:4.2,armour:.9,ram:0,boarding:.35,missiles:.3,hold:90,minimumCrew:5,requires:['breakwater','slipway','drydock'],cost:{wood:190,stone:14,cordage:34,copper:0},workSeconds:460},
+ greatGalley:{id:'greatGalley',name:'Great galley',role:'rammer',baseHull:'freightPunt',length:13,beam:3,armour:.75,ram:1.7,boarding:.8,missiles:.9,hold:10,minimumCrew:8,requires:['breakwater','slipway','drydock','lighthouse','navalStores'],cost:{wood:240,stone:24,cordage:40,copper:30},workSeconds:560},
  knarr:{id:'knarr',name:'Cargo knarr',role:'hauler',baseHull:'freightPunt',length:6.6,beam:3.1,armour:1,ram:0,boarding:.3,missiles:.2,hold:44,minimumCrew:3,requires:['breakwater','slipway'],cost:{wood:100,stone:8,cordage:18,copper:0},workSeconds:300},
 });
+/** Plain words for what a hull design needs from the port, for the dock panel: the works it lacks (or all of them when no dock is chosen). */
+export const designNeedsWords=(d:ShipDesign,have:readonly string[]=[])=>d.requires.filter(w=>!have.includes(w)).map(w=>PORT_WORK_SPECS[w].name);
 export const DESIGN_IDS=Object.freeze(Object.keys(SHIP_DESIGNS));
 export const shipDesign=(id:string)=>Object.hasOwn(SHIP_DESIGNS,id)?SHIP_DESIGNS[id]:undefined;
 export type PortWorkSpec={id:PortWork;name:string;wood:number;stone:number;cordage:number;workSeconds:number;requires:readonly PortWork[];note:string};

@@ -1,3 +1,4 @@
+import {fillProductionSlots} from './slotFill';
 import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder';
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
@@ -66,7 +67,7 @@ export type EngineDispatchCommand=
  |{kind:'begin-era-upgrade';buildingId:number;mode:'extend';side:ExtensionSide}
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
- |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4;resume?:boolean}
+ |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4|8;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
@@ -155,7 +156,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     for(const u of people){u!.order='hold';u!.pillage=-1;u!.target=null;u!.attackDestination=null;}return{accepted:true,reason:'Selected residents holding'};
    }
    case 'pause':if(typeof command.paused!=='boolean')return no('Invalid pause value');g.state.paused=command.paused;return{accepted:true,reason:'Pause applied'};
-   case 'speed':if(![1,2,4].includes(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
+   case 'speed':if(![1,2,4,8].includes(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
    case 'move':{
     if(!Array.isArray(command.unitIds)||!command.unitIds.length||command.unitIds.length>R.maximumActorsPerCommand||command.unitIds.some(id=>!integer(id))||new Set(command.unitIds).size!==command.unitIds.length)return no('Choose distinct existing residents');
     if(!Number.isFinite(command.x)||!Number.isFinite(command.z)||Math.abs(command.x)>g.world.size/2-1||Math.abs(command.z)>g.world.size/2-1||command.attackMove!==undefined&&typeof command.attackMove!=='boolean')return no('Invalid destination');
@@ -168,7 +169,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const issue=productionIssue(g,command.recipe,b.id,command.unitId);if(issue)return no(issue);
     const before=new Set(g.state.production?.projects.map(p=>p.id)||[]);
     if(!beginProduction(g,command.recipe,b.id,command.unitId))return no(g.state.banner||'Paid production admission failed');
-    return{accepted:true,reason:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
+    const extra=fillProductionSlots(g,command.recipe,b.id);
+    return{accepted:true,reason:extra?`Actual inputs paid; ${extra+1} workplace slots started automatically`:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
    }
    case 'pause-production':case 'resume-production':{
     if(!integer(command.projectId)||!g.state.production?.projects.some(p=>p.id===command.projectId&&p.team===0))return no('The original owned project is unavailable');
@@ -233,7 +235,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'release-guard':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');return releaseGuardDuty(g,u.id)?{accepted:true,reason:'Back to ordinary work'}:no('That person is not on duty');}
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
-   case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no('Peace can only be offered to a known tribe you are at war with');}
+   case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no('Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
    case 'accept-peace':{const o=g.tribe(command.team)?.peaceOffer;if(!o||o.expires<=g.state.time)return no('There is no peace offer from them now');return g.resolvePeaceTerm(command.team,o.term)?{accepted:true,reason:'Peace accepted'}:no('They cannot agree to these terms right now');}
    case 'decline-peace':{if(!g.tribe(command.team)?.peaceOffer)return no('There is no peace offer from them now');rejectPeace(g,command.team);return{accepted:true,reason:'Peace offer declined'};}
    case 'refuse-capitulation':{const ok=refuseCapitulation(g,command.frontId,0);return ok?{accepted:true,reason:'Terms refused; they will resist harder'}:no('No offer to refuse here');}
@@ -299,7 +301,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'consume-regional':{good:v=>v==='oliveOil'||v==='wine',jars:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=12},
   'mint-coins':{copper:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=24},
   'melt-coins':{coins:v=>Number.isSafeInteger(v)&&Number(v)>=6&&Number(v)<=144},
-  'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean'},
+  'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
   'cancel-interaction':{},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},

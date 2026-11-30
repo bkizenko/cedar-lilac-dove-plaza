@@ -77,6 +77,7 @@ import {validTransit} from './transit';
 import {validRouteWear} from './routeWear';
 import {validWaystations} from './waystations';
 import {validWonders} from './wonderFounding';
+import {validAgeBenefits} from './ageBenefits';
 import {validRuins} from './ruinsWorld';
 import {validTerrainInfluence} from './terrainInfluenceRuntime';
 import {validCommanders} from './commanders';
@@ -93,6 +94,7 @@ import {discountQuarryPlans} from "./mining";
 import {validCampMoveState} from './nomadicCamp';
 import {validContactState} from './encounters';
 import {validSeaRaiderReturns} from './seaRaiderReturn';
+import {validSizeTier} from './buildingTraits';
 import {validConflictIntentState} from './conflictIntent';
 import {validPrisonerState} from './captivity';
 import {validConflictJournal} from './conflictMetrics';
@@ -116,6 +118,7 @@ import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
 import {carcassStateValid,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
 import {validFarmToolUnit} from "./farmTools";
+import {validWorkToolsUnit} from "./workTools";
 import {validHaulageUnit,validHaulageTribe} from "./haulage";
 import { DISCOVERIES, TRADITIONS, TRADITION_COST } from "./discovery";
 import { Game } from "./sim";
@@ -129,6 +132,10 @@ import type { GameState, Unit, Building, ResourceNode, Critter } from "./types";
 type Entity = Unit | Building | ResourceNode | Critter;
 const key = (e: Entity | null) => (e ? `${"kind" in e ? e.kind : "critter"}:${e.id}` : null);
 export function encodeGame(g: Game) {
+  reconcileForSave(g);
+  return gameSnapshot(g);
+}
+function reconcileForSave(g: Game) {
   reconcilePenBedding(g);
   reconcileSitePreparationWorkers(g);
   reconcileSailRigProjects(g);
@@ -141,10 +148,16 @@ export function encodeGame(g: Game) {
   syncRiverboats(g);
   syncHaulageProjects(g);
   reconcileTradeReservations(g);
-  return gameSnapshot(g);
+}
+/** Autosave transport variant of encodeGame: identical except vision/visAge stay typed
+ * arrays (live views; snapshotPacking copies them), so the main thread skips two 70k-element
+ * Array.from calls. The worker turns them back into arrays before validation (unpackSnapshot). */
+export function encodeGameForWorker(g:Game):Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array}{
+  reconcileForSave(g);
+  return gameSnapshot(g,true) as unknown as Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array};
 }
 /** Read-only serialization for command preflight; never reconciles live ownership. */
-export function gameSnapshot(g:Game){
+export function gameSnapshot(g:Game,typedFog=false){
   const s = g.state;
   return {
     version: SAVE_VERSION,
@@ -166,8 +179,9 @@ export function gameSnapshot(g:Game){
       buildings: s.buildings.map((b) => ({ ...b, selected: false })),
       projectiles: s.projectiles.map((p) => ({ ...p, target: key(p.target) })),
     },
-    vision: Array.from(g.observedVision()),
-    visAge: Array.from(g.observedVisionAge()),
+    // typedFog (autosave transport only) passes the live typed views; the declared type stays number[] for every other caller.
+    vision: (typedFog ? g.observedVision() : Array.from(g.observedVision())) as number[],
+    visAge: (typedFog ? g.observedVisionAge() : Array.from(g.observedVisionAge())) as number[],
     looted: [...g.looted],
     chopMarks: [...g.chopMarks],
     seaT: g.seaT,
@@ -233,6 +247,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.worldOptions.mapgenVersion!==1))fail("s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.…");
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
+  if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
   if(s.rulers!==undefined&&!validRulersState(s.rulers))failRulers();
@@ -317,6 +332,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validRouteWear(s))fail("validRouteWear");
   if(!validWaystations(s))fail("validWaystations");
   if(!validWonders(s))fail("validWonders");
+  if(!validAgeBenefits(s.ageBenefits))fail("validAgeBenefits");
   if(!validRuins(s))fail("validRuins");
   if(!validTerrainInfluence(s))fail("validTerrainInfluence");
   if(!validCommanders(s))fail("validCommanders");
@@ -603,6 +619,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       if(!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','landing'].includes(ride.phase)||ride.phase==='landing'&&(!num(ride.x)||!num(ride.z)||Math.abs(ride.x)>HALF||Math.abs(ride.z)>HALF))fail("!obj(ride)||!b||b.team!==u.team||u.haulage!=='canoe'||!['boarding','aboard','lan…");
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
+    if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
     if(u.seaRaid!==undefined){const r=u.seaRaid;if(!obj(r)||u.team!==3||!["raid","retreat"].includes(r.phase))fail("!obj(r)||u.team!==3||![raid,retreat].includes(r.phase)");numbers(r,["x","z","goalX","goalZ","thinkAt","departAt"]);if([r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0)fail("[r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0");}
     if(u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>36000))fail("u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>3600…");
     if(!validCraftingPractice(u.craftingPractice))fail("!validCraftingPractice(u.craftingPractice)");
@@ -639,7 +656,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.repatriating!==undefined&&(u.repatriating!==true||!rivalTeam(u.team)&&!handedOver(s,u,'residentIds')&&!(u.prisoner?.phase==='released'&&u.prisoner.rejoinedTeam===u.team&&u.prisoner.rejoinedHandoverId!==undefined)||u.enslavedFrom!==undefined))fail("u.repatriating!==undefined&&(u.repatriating!==true||!rivalTeam(u.team)&&!handedO…");
     if(u.captivityUnrest!==undefined&&(!num(u.captivityUnrest)||u.captivityUnrest<0||u.captivityUnrest>100||u.enslavedFrom===undefined))fail("u.captivityUnrest!==undefined&&(!num(u.captivityUnrest)||u.captivityUnrest<0||u.…");
     if(u.goatSearchPen!==undefined&&(!Number.isSafeInteger(u.goatSearchPen)||u.goatSearchPen<=0||u.goatSearchPen>=s.nextId))fail("u.goatSearchPen!==undefined&&(!Number.isSafeInteger(u.goatSearchPen)||u.goatSear…");
-    if(u.searchJob!==undefined&&!["wood","food","hunt"].includes(u.searchJob))fail("u.searchJob!==undefined&&![wood,food,hunt].includes(u.searchJob)");
+    if(u.searchJob!==undefined&&!["wood","food","hunt","stone"].includes(u.searchJob))fail("u.searchJob!==undefined&&![wood,food,hunt].includes(u.searchJob)");
     if(u.envoy!==undefined){
       const m=u.envoy;
       if(m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(m.term))fail("m.term!==undefined&&!['whitePeace','tribute','forcedLabor','puppet','annexation'…");
@@ -661,6 +678,8 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   for (const b of s.buildings) {
     add(b, "building");
+    if(b.tier!==undefined&&!validSizeTier(b.type,b.tier))fail("b.tier invalid for building type");
+    if(b.turn!==undefined&&![0,1,2,3].includes(b.turn))fail("b.turn invalid");
     if(b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!validSiteRecord(b.site)))fail("b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…");
     if(b.excavationDepth!==undefined&&(b.type!=='trench'||!EXCAVATION_RULES.depths.includes(b.excavationDepth)))fail("b.excavationDepth!==undefined&&(b.type!=='trench'||!EXCAVATION_RULES.depths.incl…");
     if(b.excavationVolume!==undefined&&(b.type!=='trench'||!num(b.excavationVolume)||b.excavationVolume<0||b.excavationVolume>1e6))fail("b.excavationVolume!==undefined&&(b.type!=='trench'||!num(b.excavationVolume)||b.…");

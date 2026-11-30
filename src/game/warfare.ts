@@ -1,3 +1,4 @@
+import {settleAtWorkface} from './workFace';
 import {recordSeasonWeapon} from './seasonReports';
 import {climateAt} from './ecology';
 import {craftBenchReady,craftingEffort,craftingQueue,craftingBenches} from './crafting';
@@ -69,6 +70,7 @@ export function weaponWorkAI(g:Game,u:Unit,dt:number){
   if(g.state.weather==='storm'||g.clockState().period==='Night'&&!g.state.nightWork)return false;
   if(!craftBenchReady(g,u,b))return true;
   if(!g.buildingWorkReached(u,b)){u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);return true;}
+  settleAtWorkface(g,u,b,dt);
   job.progress=Math.min(job.duration,job.progress+craftingEffort(u,dt,b)*predisposition(u).strength);
   u.stride+=dt*5;u.facing=Math.atan2(b.x-u.x,b.z-u.z);
   u.workReason=`Making ${WEAPONS[job.kind].name.toLowerCase()} · ${Math.floor(100*job.progress/job.duration)}%`;
@@ -109,6 +111,39 @@ export function raidLootAI(g:Game,u:Unit,dt:number){
   return true;
 }
 
+
+/** Looting a rival camp. A camp with no standing building of its own (a young or nomadic camp) has nothing to pull down, so a war party that reaches it and finds it
+ * undefended (no armed rival within `guardMetres`) takes goods straight from that society's real stores, one carry at a time, and walks them home. Defenders still have to be
+ * beaten first by the ordinary combat path; the loot is finite (the society's own stock, never more than `shareOfStock` of it per trip) and it carries the same raid report as a ruin. */
+export const CAMP_LOOT_RULES={version:1,approachMetres:16,guardMetres:30,buildingsMetres:45,carryMax:12,shareOfStock:.25,minimumStock:8} as const;
+/** The camp point of a rival society when it has no standing building near it (null otherwise: a village is raided building by building). */
+export function lootableCamp(g:Game,team:number):{x:number;z:number}|null{
+  if(team<=0||team===3||!g.tribe(team)||g.tribe(team).alive===false)return null;
+  const c=g.campOf(team);if(!c)return null;
+  if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!b.plannedCost&&Math.hypot(b.x-c.x,b.z-c.z)<CAMP_LOOT_RULES.buildingsMetres))return null;
+  return {x:c.x,z:c.z};
+}
+const LOOT_KINDS=['food','wood','stone','copper','iron'] as ResKind[];
+export function campLootAI(g:Game,u:Unit,dt:number){
+  const R=CAMP_LOOT_RULES;
+  if(u.team===3||u.pillage<=0||u.pillage===3||u.pillage===u.team||u.carry>0||u.type==='worker'&&u.team!==0||!['attack','attackmove','idle'].includes(u.order))return false;
+  const camp=lootableCamp(g,u.pillage);if(!camp||u.team===0&&!g.exploredAt(camp.x,camp.z))return false;
+  if(Math.hypot(u.x-camp.x,u.z-camp.z)>R.approachMetres*2.5)return false;
+  if(g.state.units.some(e=>e.hp>0&&e.team===u.pillage&&e.type!=='worker'&&e.type!=='leader'&&!e.prisoner&&Math.hypot(e.x-camp.x,e.z-camp.z)<R.guardMetres))return false;
+  if(g.state.units.some(e=>e.hp>0&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<7&&e.type!=='worker'))return false;
+  const t=g.tribe(u.pillage) as unknown as Record<string,number>;
+  const kind=[...LOOT_KINDS].sort((a,b)=>(t[b]||0)-(t[a]||0))[0],stock=t[kind]||0;
+  if(!kind||stock<R.minimumStock)return false;
+  if(Math.hypot(u.x-camp.x,u.z-camp.z)>R.approachMetres){const spot=g.nearestWalk(u,camp.x,camp.z);if(!spot)return false;u.tx=spot.x;u.tz=spot.z;g.steer(u,dt);u.workReason='Closing on the undefended camp to take its stores';return true;}
+  const count=Math.max(1,Math.min(R.carryMax,Math.floor(stock*R.shareOfStock)));t[kind]=stock-count;
+  const from=u.pillage;
+  u.carry=count;u.carryType=kind;u.carryFood=kind==='food'?'provisions':undefined;
+  noteRaidCarried(g,u,from,kind,count);
+  u.order='return';u.pillage=-1;u.target=null;u.attackDestination=null;u.node=null;
+  u.workReason='Carrying goods taken from the camp home';
+  if(u.team===0){g.makeHostile(from);g.banner(`Raider carrying ${count} ${kind} home from ${g.tribe(from).name}'s undefended camp`,3);}
+  return true;
+}
 
 /** Exposed food remains finite after a raid and spoils where it was left. */
 export function spoilRuinSupplies(g:Game,dt:number){

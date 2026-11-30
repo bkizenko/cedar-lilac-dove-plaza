@@ -82,18 +82,18 @@ export class FishAdapter{
  /** A moving boat leaves a short wake: three expanding rings behind the stern (drawn on the next frame). */
  wake(x:number,y:number,z:number,facing:number){if(this.wakes.length<48)this.wakes.push({x,y,z,facing});}
  private m=new THREE.Matrix4();private q=new THREE.Quaternion();private e=new THREE.Euler();private p=new THREE.Vector3();private s=new THREE.Vector3();private col=new THREE.Color();
- frame(nodes:readonly {id:number;x:number;z:number;amount:number;maxAmt?:number;scale?:number}[],water:Water,camera:THREE.Vector3,now:number,visible:(x:number,z:number)=>boolean){
+ frame(nodes:readonly {id:number;x:number;z:number;amount:number;maxAmt?:number;scale?:number}[],water:Water,camera:THREE.Vector3,now:number,visible:(x:number,z:number)=>boolean,maxPerNode=Infinity,limit=nodes.length){
   const L=this.layer;L.beginFrame();let ri=0;
-  for(const n of nodes){
+  for(let ni=0;ni<limit&&ni<nodes.length;ni++){const n=nodes[ni];
    if(!(n.amount>=1)||!visible(n.x,n.z))continue;
    const dist=Math.hypot(n.x-camera.x,n.z-camera.z);if(dist>45)continue;
    const {fish,ripples}=shoalFor(n,now),tier=tierForDistance(dist),surf=water.waterAt(n.x,n.z);
-   for(const f of fish){
+   for(let fi=0;fi<fish.length&&fi<maxPerNode;fi++){const f=fish[fi];
     const e=entryFor(f.kind),rig=e.rig('f',1),posed=tier===2?null:e.pose('f',1,{gait:f.leaping?'swim':'swim',phase:f.phase,t:now,seed:n.id,age:1});
     const sizeK=f.size,y=surf-f.depth;
     L.add({model:rig,x:f.x,y,z:f.z,facing:f.facing,size:sizeK,mats:posed?.mats,lift:0,tier,rz:f.pitch,coat:{spots:0,winter:0,seed:(n.id%97)/97,tint:[1,1,1],scale:1.4}});
    }
-   for(const r of (RIPPLES_ON?ripples:[])){if(ri>=this.cap)break;const k=r.age/r.life,rad=r.radius+r.age*.5;
+   for(const r of (RIPPLES_ON?(maxPerNode<fish.length?ripples.slice(0,maxPerNode):ripples):[])){if(ri>=this.cap)break;const k=r.age/r.life,rad=r.radius+r.age*.5;
     this.p.set(r.x,surf+.03,r.z);this.s.set(rad,1,rad);this.q.identity();this.m.compose(this.p,this.q,this.s);this.ripples.setMatrixAt(ri,this.m);
     const a=Math.max(0,1-k)*.9;this.col.setRGB(a,a,a);this.ripples.setColorAt(ri,this.col);ri++;}
   }

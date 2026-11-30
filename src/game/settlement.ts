@@ -1,4 +1,5 @@
 import {rawMeatSaturated} from './production';
+import {ageHas} from './ageBenefits';
 import {foodGuardHolds} from './foodGuard';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
@@ -13,7 +14,7 @@ import {sameTypedValues} from './terrainWalkCache';
 import {campMoveIndependentNeeds} from './nomadicCamp';
 import {societyMissionIndependentNeeds} from './rivalActivity';
 import {prisonerIndependentNeeds} from './captivity';
-import {reserveTreeWorker} from './workAllocation';
+import {reserveTreeWorker,treeSlotsFor} from './workAllocation';
 import {rivalOperationIntent} from './rivalOperations';
 import {difficulty, foodUseScale} from './difficulty';
 import {expansionCost,plotArea,fieldCrewSlots} from './plots';
@@ -88,7 +89,7 @@ export function reserveSeconds(g: Game, team = 0) {
 }
 /** Shared by real ripening and read-only production forecasts. */
 export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b.crop?.water??1){
-  const fields=b.team===0&&g.state.agePicks[3]==="econ"?1.2:1;
+  const fields=b.team===0&&ageHas(g.state,3,'econ')?1.2:1;
   const land=fieldTerrain(g,b),kind=b.crop?.kind||b.cropType||"grain";
   const yieldFactor=kind==="tubers"?land.tubers:land.grain*(kind==="pulses"?.85:1);
   // the yield is per game year, so a longer year yields proportionally more (per-second food production is unchanged)
@@ -107,8 +108,8 @@ export function crop(g: Game, b: Building) {
           1,
           (b.fertility ?? 1) +
             (b.crop.planted > 0
-              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && g.state.agePicks[3] === "econ" ? 0.07 : 0.12) * b.crop.planted
-              : b.team === 0 && g.state.agePicks[3] === "econ"
+              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.07 : 0.12) * b.crop.planted
+              : b.team === 0 && ageHas(g.state,3,'econ')
                 ? 0.3
                 : 0.24),
         ),
@@ -147,7 +148,7 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const sowing = p === 0 || (p === 1 && c.planted < 1);
   u.workReason =
     sowing ? "Sowing the crop" : p === 1 ? "Tending the crop" : "Harvesting before winter";
-  const open = GATHER_WORK_RATE * (b.team === 0 && g.state.agePicks[3] === "econ" ? 1.4 : 1)*farmToolRate(u,p);
+  const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p);
   const toolSeconds=sowing?Math.min(dt,(1-c.planted)*180*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*220*plotArea(b)/open):dt;
   recordDraftTractionWork(u,p,toolSeconds);
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;
@@ -369,7 +370,7 @@ export class WorkBoard {
       const woodPriority=Math.max(15,95-t.wood*.35);
       for (const n of g.state.trees)
         if (n.amount > 0)
-          add(n, "wood", 2, t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
+          add(n, "wood", treeSlotsFor(n as ResourceNode), t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
       const camp=g.campOf(t.id),stonePriority=Math.max(10,65-t.stone*.4);
       for (const n of g.state.stones)
         if (
@@ -543,13 +544,14 @@ export class WorkBoard {
     }
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240?"food":g.state.laborPolicy;
-      if(u.team===0&&["wood","food","hunt"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
+      if(u.team===0&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
         const searchers=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&["food","hunt"].includes(p.searchJob||"")).length;
         if(foodSearch&&searchers>=Math.max(1,Math.ceil(g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.type==="worker"&&!isDependent(g,p)).length/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
+        if(search==="stone"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob==="stone").length>=2){u.workReason="Two miners are already out looking for more stone";return;}
         if(search==="wood"&&g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.order==="explore"&&p.searchJob==="wood").length>=2){u.workReason="Two cutters per tree — a small party is looking for more timber";return;}
         const destination=u.order==="explore"?{x:u.tx,z:u.tz}:g.findExploreTarget(u);
-        if(destination){u.searchJob=search as "wood"|"food"|"hunt";u.order="explore";u.node=null;u.tx=destination.x;u.tz=destination.z;u.workReason=`Searching unknown ground for ${search==="hunt"?"herds":search==="wood"?"timber":"food"}`;return;}
+        if(destination){u.searchJob=search as "wood"|"food"|"hunt"|"stone";u.order="explore";u.node=null;u.tx=destination.x;u.tz=destination.z;u.workReason=`Searching unknown ground for ${search==="hunt"?"herds":search==="wood"?"timber":search==="stone"?"stone outcrops":"food"}`;return;}
       }
 
 

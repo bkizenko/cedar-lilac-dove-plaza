@@ -17,7 +17,7 @@ export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:numb
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
-export type AnimContext={time:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null};
+export type AnimContext={time:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',ranger:'bow',swordsman:'blade'};
 export const weaponOf=(type:string)=>WEAPON[type];
 const isFish=(n:unknown)=>!!n&&typeof n==='object'&&(n as {kind?:string}).kind==='fish';
@@ -26,7 +26,7 @@ const nodeKind=(n:unknown)=>n&&typeof n==='object'?String((n as {kind?:string;ty
 export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  const speed=Math.hypot(u.vx,u.vz),moving=speed>.35,a:Activity={order:u.order,moving,load:ctx.load,weapon:WEAPON[u.type]};
  if(u.boat?.phase==='aboard')a.rowing=speed>.2;
- if(ctx.project&&ctx.project.phase!=='lost'&&ctx.project.phase!=='complete'&&!ctx.project.blockedReason){a.productionPhase=ctx.project.phase;a.recipe=ctx.project.recipe;}
+ if(ctx.project&&ctx.project.phase!=='lost'&&ctx.project.phase!=='complete'&&!ctx.project.blockedReason){a.productionPhase=ctx.project.phase;a.recipe=ctx.project.recipe;if(ctx.workClip)a.workClip=ctx.workClip;}
  if(u.order==='attack'||u.order==='attackmove'){
   const t=u.target;a.inRange=!!t&&Math.hypot(t.x-u.x,t.z-u.z)<=(u.range??1.6)+(t.r??0)+(u.r??.4)+.6;
  }
@@ -39,7 +39,15 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
  a.warming=(!!u.warming||u.workReason==='Warming up by the lit hearth')&&!moving;a.fireLit=ctx.fireLit;
  return a;
 }
-export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual?:number;dist:number;/** walk cycles accumulated at the speed-blended stride (continuous phase through walk->run) */gait:number;/** smoothed 0..1 walk->run blend */run:number;work:number;time:number;variation:Variation;clip:ClipId;seen:number};
+/** The tool strikes at this clip phase (the keyframe where the arms come down, matching the clip's dust event). */
+export const WORK_IMPACT_PHASE=.4;
+export const crossedImpact=(from:number,to:number,at=WORK_IMPACT_PHASE)=>to>=from?(from<at&&to>=at):(from<at||to>=at);
+export type WorkImpact={kind:'axe'|'pick';x:number;z:number;id:number};
+const impacts:WorkImpact[]=[];
+/** Hits are queued by the animator and drained once a frame by the audio layer, so every sound lands on a real swing. */
+export function queueWorkImpact(kind:'axe'|'pick',x:number,z:number,id:number){if(impacts.length<48)impacts.push({kind,x,z,id});}
+export function drainWorkImpacts():WorkImpact[]{return impacts.length?impacts.splice(0,impacts.length):[];}
+export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual?:number;dist:number;/** walk cycles accumulated at the speed-blended stride (continuous phase through walk->run) */gait:number;/** smoothed 0..1 walk->run blend */run:number;work:number;time:number;variation:Variation;clip:ClipId;seen:number;/** previous work-clip phase, to detect the tool striking */lastPhase?:number};
 export const newAnimState=(u:UnitLike,time:number):AnimState=>({x:u.x,z:u.z,dist:0,gait:0,run:0,work:0,time,variation:unitVariation(u.id),clip:'idle',seen:time});
 export type AnimFrame={clip:ClipId;phase:number;pose:Pose;load:number;reason:string;itemR?:ItemId;itemL?:ItemId};
 /** Advance one unit's animation from real state. `moved` clamps teleports (a unit placed elsewhere does not slide its feet). */
@@ -67,6 +75,7 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
   const stand=sel.clip==='idle'&&!!ctx.carry,carrying=(sel.clip==='carry'||stand)&&ctx.carry;st.run=0;
   pose=samplePose(stand?CLIPS.carry:clip,stand?.25:phase,st.variation,stand?Math.max(sel.load,ctx.carry!.mass):sel.load,carrying?{id:ctx.carry!.style,mass:ctx.carry!.mass}:undefined);
  }
+ if(sel.clip==='chop'||sel.clip==='quarry'){const was=st.lastPhase;st.lastPhase=phase;if(was!==undefined&&dt>0&&crossedImpact(was,phase))queueWorkImpact(sel.clip==='chop'?'axe':'pick',u.x,u.z,u.id);}else st.lastPhase=undefined;
  pose=plantLegs(stancePose(pose,sel.clip,WEAPON[u.type]),sel.clip,st.actual??0);
  return {clip:sel.clip,phase,pose,load:sel.load,reason:sel.reason,itemR:TOOL_FOR_CLIP[sel.clip]};
 }

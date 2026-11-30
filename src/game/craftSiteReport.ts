@@ -1,3 +1,4 @@
+import {localStoreCapacity,tierOf} from './buildingTraits';
 import {CURD_RULES} from './curds';
 import {DAIRY_RULES} from './dairy';
 import {BREWING_RULES} from './brewing';
@@ -53,7 +54,12 @@ export function craftSiteReport(g:Game,b:Building){
   });
  }
 
- return{benches,benchesReserved:Math.min(benches,benchQueue.length),benchWaiting:Math.max(0,benchQueue.length-benches),slots,slotsReserved:occupied,jobs};
+ // Local store (buildingTraits.ts): paid inputs staged at the bench and finished goods waiting for a carrier, against the site's capacity.
+ const cap=localStoreCapacity(b);let inputsHeld=0,outputsWaiting=0;
+ for(const p of g.state.production?.projects||[]){if(p.team!==b.team||p.workplace!==b.id||p.phase==='complete'||p.phase==='lost')continue;const r=PRODUCTION_RECIPES[p.recipe],ph=p.phase==='paused'?p.resumePhase:p.phase;
+  if(['working','curing'].includes(ph))inputsHeld+=Object.values(r.inputs).reduce((n,v)=>n+(v||0),0);else if(['ready','returning'].includes(ph))outputsWaiting+=Object.values(r.outputs).reduce((n,v)=>n+(v||0),0);}
+ return{benches,benchesReserved:Math.min(benches,benchQueue.length),benchWaiting:Math.max(0,benchQueue.length-benches),slots,slotsReserved:occupied,jobs,
+  localStore:{inputsHeld,inputsCapacity:cap.inputs,outputsWaiting,outputsCapacity:cap.outputs,tier:tierOf(b)}};
 }
 /** All actions use existing paid-work commands; reporting never calls these. */
 export function controlCraftSiteJob(g:Game,b:Building,job:CraftSiteJob,action:'pause'|'resume'|'unload'){
