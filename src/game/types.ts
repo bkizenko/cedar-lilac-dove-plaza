@@ -226,7 +226,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   campObserveAt?:number;
   homeCamp?: number;
   goatSearchPen?: number;
-  searchJob?: "wood" | "food" | "hunt";
+  searchJob?: "wood" | "food" | "hunt" | "stone";
   recalled?: boolean;
   demobilizing?: boolean;
   returnAfterCombat?: boolean;
@@ -269,6 +269,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   farmToolCargoId?:number;
   farmTool?: FarmToolKind;
   farmToolCondition?:number;
+  /** Crafted axe/pickaxe/fishing tool issued from stores, with remaining work seconds. */
+  workTools?:import('./workTools').UnitWorkTools;
   /** Actual productive seconds guiding a horse-drawn ard; not an age grant. */
   draftPracticeSeconds?:number;
   farmToolWork?: FarmToolWork;

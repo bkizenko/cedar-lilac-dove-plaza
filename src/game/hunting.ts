@@ -16,6 +16,8 @@ export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:numb
 export const CARCASS_PROCESSING_RULES={gutSeconds:2,skinSeconds:3} as const;
 export type HuntableCritter = Critter & { carcass?: Carcass };
 export const CARCASS_MEAT = { deer: 24, boar: 32, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12 } as const;
+/** Raw hides a kill yields by body size. A raw hide must be fleshed/scraped (butcher), then dried or tanned, before any clothing recipe can use it. */
+export const CARCASS_HIDES = { deer: 2, boar: 2, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1 } as const;
 
 /** Old dead wildlife has no carcass field: loading cannot recreate eaten meat. */
 export function carcassStateValid(value: unknown, species: CritterKind, hp: number, now: number) {
@@ -68,7 +70,7 @@ function damagePrey(g:Game,c:HuntableCritter,damage:number,team:number,attackerI
  if(c.hp<=0)return;c.hp=Math.max(0,c.hp-damage);if(team===0)g.onSfx('hit');
  if(c.beh){const a=attackerId!==undefined?g.state.units.find(u=>u.id===attackerId):undefined;noteAttack(g,c,a?.x??c.x,a?.z??c.z);}
  if(c.hp>0&&c.species==='boar'&&attackerId!==undefined){const u=g.state.units.find(u=>u.id===attackerId&&u.hp>0);if(u)c.huntDefense={hunterId:u.id,expiresAt:g.state.time+HUNTING_HAZARD_RULES.alertSeconds,nextAttackAt:Math.max(g.state.time,c.huntDefense?.nextAttackAt??0),lastX:u.x,lastZ:u.z};}
- if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:1,bones:c.species==='boar'?3:2}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
+ if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:c.species==='boar'?3:2}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
 }
 /** Named game parameters; ammunition remains the existing non-inventoried rule. */
 export const HUNTING_FLIGHT_RULES={terrainProbeMeters:.5,bodyRadiusMeters:.55,maxLeadSeconds:.8,maxFlightSeconds:2,maxProjectiles:40} as const;

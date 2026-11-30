@@ -53,6 +53,7 @@ import {turnedFootprint} from "./footprints";
 import { Game } from "./sim";
 import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
+import { drainWorkImpacts } from "../scene/characterAnim";
 import { saveGame, loadRaw, hasSave, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
@@ -1228,7 +1229,12 @@ export class Engine {
   private audioWorld: ReturnType<typeof probeWorld> | null = null;
   /** Procedural score and environment: probe real state at ~2 Hz, feed the mixer every frame. Fails silent. */
   private updateProceduralAudio(dt: number) {
+    const strikes = drainWorkImpacts();
     if (!this.audio.proc.active) return;
+    try {
+      const L = this.view.look;
+      for (const h of strikes) { const dx = h.x - L.x, dz = h.z - L.z; if (Math.hypot(dx, dz) < 90) this.audio.proc.playSfx(h.kind, dx, dz, this.view.dist, this.view.yaw); }
+    } catch { /* audio must never break the frame */ }
     try {
       const now = performance.now();
       const paused = !!this.game.state.paused;

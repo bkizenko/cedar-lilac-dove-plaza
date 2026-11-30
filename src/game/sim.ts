@@ -118,6 +118,7 @@ import {plotSurveyPoints,PLOT_TOPOGRAPHY_RULES,fieldTopographyIssue} from './plo
 import {captureTarget,captureIntentAI,secureVillage,occupationActorAI,tickOccupation,occupationStatus,integrateOccupiedVillage,withdrawOccupation,releaseConflictAssignment,missionMayTargetBuilding,missionMayTargetCivilian} from './conflictIntent';
 import {prisonerAI,prisonerIndependentNeeds,acceptPrisonerSurrender,provisionPrisoner,releasePrisoner,assignPrisonerGuard,recordPrisonerDeath} from './captivity';
 import {initializeSurvival,tickSurvival,waterCollectionAI,fireWarmingAI,pauseWaterCollection,deliverWaterCargo} from './survivalNeeds';
+import {gatherToolStep,miningTimeFactor,workToolExtraCatch} from './workTools';
 import {updateSeasonReports} from './seasonReports';
 import {recordSimulationEvent} from './simulationEvents';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
@@ -4842,7 +4843,7 @@ export class Game {
       const urgency = t === "food" && reserveSeconds(this, u.team) < 240 ? 1.25 : 1;
       const dockFishing = "type" in node && node.type === "dock" ? 0.8 : 1; // fishers on a dock work about a quarter faster
       const shoreFishing = "kind" in node && node.kind === "fish" ? 1.35 : 1; // a dock is worth building: fishing from the bank is slower
-      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) / (GATHER_WORK_RATE * urgency * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
+      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) * miningTimeFactor(t,node as never) / (GATHER_WORK_RATE * urgency * gatherToolStep(this,u,t,node as never,dt) * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
       u.gatherT += dt;
       commandUsefulWork(this,u,dt);
       u.stride += dt * 9;
@@ -4869,6 +4870,7 @@ export class Game {
           if (roll < 0.1) gained = 0;
           else if (roll > 0.93) gained = 2;
         }
+        if("kind" in node&&node.kind==="fish"&&gained>0&&Math.random()<workToolExtraCatch(u))gained++;
         if("kind" in node&&node.kind==="fish")gained=Math.min(gained,Math.floor(node.amount));
         if("kind" in node&&(node.kind==="stone"||node.kind==="copper"&&copperOreEnabled(this,u.team)||node.kind==="iron"&&ironOreEnabled(this,u.team)))gained=Math.min(gained,node.amount);
         if(t==="copper"&&copperOreEnabled(this,u.team))gained=Math.min(gained,Math.max(0,Math.min(40,carryingCapacity(u,"copper"))-Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)));

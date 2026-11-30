@@ -29,7 +29,8 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
   const moving=Math.abs(u.vx)+Math.abs(u.vz)>.15;
   if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140){add('clash',u.x,u.z);continue;}
   if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(season==='Winter'?'snow':'grass'),u.x,u.z);continue;}
-  const tool=toolFor(u.order,u.job);if(tool&&d<70)add(tool,u.x,u.z);
+  const tool=toolFor(u.order,u.job);// axe and pick strikes are sounded from the swing animation itself (see drainWorkImpacts), not sampled here
+  if(tool&&d<70&&!(u.order==='gather'&&(tool==='axe'||tool==='pick')))add(tool,u.x,u.z);
  }
  // animals: herd and pen calls, positional and distance-gated (the emitter sampler and voice budget keep them sparse)
  for(const c of [...(s.livestock??[]),...s.wildlife]){if(c.hp<=0)continue;const kind=ANIMAL_SFX[c.species];if(!kind)continue;

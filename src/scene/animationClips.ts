@@ -84,7 +84,9 @@ export const CLIPS:Record<ClipId,Clip>={
   k(1,J(S2(-6,-14),{hips:[0,8,0],head:[2,0,0],armR:[-168,0,-10],armL:[-150,0,10],root:[0,0,-.04],itemR:[-30,0,0]},plant(-8,14,12)))]},
  quarry:{id:'quarry',period:1.7,lock:1,events:[{at:.4,kind:'dust',count:2,at3:[0,.1,.6]}],keys:[
   k(0,J(S2(-4,-12),{hips:[0,6,0],head:[2,0,0],armR:[-140,0,-8],armL:[-100,0,8],root:[0,0,-.03],itemR:[-20,0,0]},plant(-10,14,14))),
+  k(.22,J(S2(-8,-14),{hips:[0,8,0],head:[3,0,0],armR:[-172,0,-8],armL:[-150,0,8],root:[0,0,-.05],itemR:[-35,0,0]},plant(-10,14,14))),
   k(.4,J(S2(12,8),{hips:[0,-6,0],head:[-6,0,0],armR:[-24,0,-4],armL:[-18,0,4],root:[0,0,.1],itemR:[115,0,0]},plant(-28,16,16))),
+  k(.52,J(S2(10,6),{hips:[0,-5,0],head:[-5,0,0],armR:[-34,0,-4],armL:[-26,0,4],root:[0,0,.09],itemR:[100,0,0]},plant(-28,16,16))),
   k(1,J(S2(-4,-12),{hips:[0,6,0],head:[2,0,0],armR:[-140,0,-8],armL:[-100,0,8],root:[0,0,-.03],itemR:[-20,0,0]},plant(-10,14,14)))]},
  // Forage and farm-gather clips: the only deep stances. A shallow fore-aft stagger (legs pitched about +-24 degrees, never splayed sideways), hips drop ~0.12, torso ~16 degrees, head held up.
  plant:{id:'plant',period:2.4,lock:1,events:[],keys:[

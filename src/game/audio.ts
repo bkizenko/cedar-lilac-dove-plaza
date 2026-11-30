@@ -162,8 +162,9 @@ export class GameAudio {
         this.tone(180 * r, 0.04, "sine", 0.012);
         break;
       case "chop":
-        this.tone(140 * r, 0.06, "triangle", 0.03);
-        this.noiseBurst(0.04, 0.035, 900);
+        this.tone(165 * r, 0.1, "sine", 0.03);
+        this.tone(300 * r, 0.05, "triangle", 0.012);
+        this.noiseBurst(0.03, 0.012, 450);
         break;
       case "hit":
         this.tone(96 * r, 0.07, "triangle", 0.035);
