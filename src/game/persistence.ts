@@ -132,6 +132,10 @@ import type { GameState, Unit, Building, ResourceNode, Critter } from "./types";
 type Entity = Unit | Building | ResourceNode | Critter;
 const key = (e: Entity | null) => (e ? `${"kind" in e ? e.kind : "critter"}:${e.id}` : null);
 export function encodeGame(g: Game) {
+  reconcileForSave(g);
+  return gameSnapshot(g);
+}
+function reconcileForSave(g: Game) {
   reconcilePenBedding(g);
   reconcileSitePreparationWorkers(g);
   reconcileSailRigProjects(g);
@@ -144,10 +148,16 @@ export function encodeGame(g: Game) {
   syncRiverboats(g);
   syncHaulageProjects(g);
   reconcileTradeReservations(g);
-  return gameSnapshot(g);
+}
+/** Autosave transport variant of encodeGame: identical except vision/visAge stay typed
+ * arrays (live views; snapshotPacking copies them), so the main thread skips two 70k-element
+ * Array.from calls. The worker turns them back into arrays before validation (unpackSnapshot). */
+export function encodeGameForWorker(g:Game):Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array}{
+  reconcileForSave(g);
+  return gameSnapshot(g,true) as unknown as Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array};
 }
 /** Read-only serialization for command preflight; never reconciles live ownership. */
-export function gameSnapshot(g:Game){
+export function gameSnapshot(g:Game,typedFog=false){
   const s = g.state;
   return {
     version: SAVE_VERSION,
@@ -169,8 +179,9 @@ export function gameSnapshot(g:Game){
       buildings: s.buildings.map((b) => ({ ...b, selected: false })),
       projectiles: s.projectiles.map((p) => ({ ...p, target: key(p.target) })),
     },
-    vision: Array.from(g.observedVision()),
-    visAge: Array.from(g.observedVisionAge()),
+    // typedFog (autosave transport only) passes the live typed views; the declared type stays number[] for every other caller.
+    vision: (typedFog ? g.observedVision() : Array.from(g.observedVision())) as number[],
+    visAge: (typedFog ? g.observedVisionAge() : Array.from(g.observedVisionAge())) as number[],
     looted: [...g.looted],
     chopMarks: [...g.chopMarks],
     seaT: g.seaT,
