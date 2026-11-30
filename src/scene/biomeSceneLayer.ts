@@ -61,6 +61,8 @@ function screeGroundAllowed(game:BiomeSceneGame,x:number,z:number){
  if(Math.abs(x)>game.world.size*.49||Math.abs(z)>game.world.size*.49||game.height(x,z)<game.waterAt(x,z)+rules.dryClearanceMetres)return false;
  return !game.state.buildings.some(b=>b.hp>0&&Math.abs(x-b.x)<b.w*.5+rules.buildingMarginMetres&&Math.abs(z-b.z)<b.d*.5+rules.buildingMarginMetres);
 }
+/** Blade and tuft dressing is drawn on High graphics only. */
+export const DETAILED_GRASS_KINDS:ReadonlySet<string>=new Set(['grass','tallgrass','drygrass','flowers','bloom']);
 export function dressingGroundAllowed(game:BiomeSceneGame,x:number,z:number){
  const rules=BIOME_SCENE_RULES,h=game.height(x,z);
  if(Math.abs(x)>game.world.size*.49||Math.abs(z)>game.world.size*.49||h<game.waterAt(x,z)+rules.dryClearanceMetres)return false;
@@ -252,7 +254,7 @@ export class BiomeSceneLayer {
     }else this.lastFiller=null;}
    this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:BIOME_SCENE_RULES.treeRefreshSeconds;}
   if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet==='botanical'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
-   const points=biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor);dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
+   const all=biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
   return {treeReport,dressingCount};
  }
  pickingSources(){return this.trees.pickingSources();}

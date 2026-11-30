@@ -284,7 +284,7 @@ export class WorldView {
   look = new THREE.Vector3(0, 1.2, 0);
   private cameraGround:CameraGround|null=null;
   private cameraGroundRevision:(()=>number)|null=null;
-  private cameraClearance=new TerrainCameraClearance();
+  private cameraClearance=new TerrainCameraClearance();private smoothFocusY=NaN;
   yaw = 1.12;
   pitch = 0.38;
   dist = 58;
@@ -1450,7 +1450,14 @@ export class WorldView {
       // Terrain in the way raises the eye over it; orbit distance is kept.
       this.cameraClearance??=new TerrainCameraClearance();
       const r=this.cameraClearance.resolve(this.cameraGround,{x:this.look.x,y:this.look.y,z:this.look.z},{x:this.tmpCam.x,y:this.tmpCam.y,z:this.tmpCam.z},this.cameraGroundRevision?.()??0,dt);
-      this.look.y=r.focusY;this.tmpCam.set(r.x,r.y,r.z);
+      // Terrain may move the eye, never the angle: the view direction always comes from the player's pitch/yaw (zoom drives pitch).
+      // The eye eases down after a crest instead of dropping with the focus height.
+      const lag=Number.isFinite(this.smoothFocusY)&&Math.abs(this.smoothFocusY-r.focusY)<40?this.smoothFocusY+(r.focusY-this.smoothFocusY)*(1-Math.exp(-6*Math.min(.1,Math.max(0,dt)))):r.focusY;
+      this.smoothFocusY=lag;this.look.y=r.focusY;this.tmpCam.set(r.x,r.y+Math.max(0,lag-r.focusY),r.z);
+      this.camera.position.copy(this.tmpCam);
+      const cp=Math.cos(this.pitch);
+      this.camera.lookAt(this.tmpCam.x-Math.sin(this.yaw)*cp,this.tmpCam.y-Math.sin(this.pitch),this.tmpCam.z-Math.cos(this.yaw)*cp);
+      return;
     }
     this.camera.position.copy(this.tmpCam);
     this.camera.lookAt(this.look.x, this.look.y + 1.2, this.look.z);
@@ -1998,7 +2005,7 @@ export class WorldView {
     if (this.fish) {
       const nFish = Math.min(game.state.fish.length, instCap(this.fish));
       const t = game.state.time;
-      for (let i = 0; i < nFish; i++) {
+      for (let i = 0; i < (this.fishAdapter ? 0 : nFish); i++) { // the rig adapter draws fish itself; skip the legacy marker matrices
         const f = game.state.fish[i];
         const gone = f.amount <= 0 || !game.exploredAt(f.x, f.z);
         const bob = Math.sin(t * 1.6 + i) * 0.08;
@@ -2011,7 +2018,7 @@ export class WorldView {
       }
       this.fish.count = nFish;
       this.fish.instanceMatrix.needsUpdate = true;
-      if(this.fishAdapter){this.fish.visible=false;this.fishAdapter.frame(game.state.fish.slice(0,nFish),{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,game.state.time,(x,z)=>game.exploredAt(x,z));}
+      if(this.fishAdapter){this.fish.visible=false;this.fishAdapter.frame(game.state.fish,{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,game.state.time,(x,z)=>game.exploredAt(x,z),this.quality==='high'?Infinity:3,nFish);}
     }
   }
 

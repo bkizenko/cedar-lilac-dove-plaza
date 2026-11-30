@@ -201,8 +201,8 @@ export class KeyboardCommands {
     if (code === "KeyT") e.cycleTrade();
     if (code === "KeyX") e.explore();
     if (code === "KeyP" || code === "Space") e.setPaused(!g.state.paused);
-    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(g.state.speed >= 2 ? 4 : 2);
-    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(g.state.speed >= 4 ? 2 : 1);
+    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(g.state.speed >= 4 ? 8 : g.state.speed >= 2 ? 4 : 2);
+    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(g.state.speed >= 8 ? 4 : g.state.speed >= 4 ? 2 : 1);
     if (code === "KeyF") e.focusHome();
     if (code === "KeyV") {
       if(e.isWorkerSession)void e.dispatch({kind:'recall'}).catch(error=>e.presentationNotice(error instanceof Error?error.message:String(error),4));

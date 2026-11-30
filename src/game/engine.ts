@@ -293,6 +293,7 @@ export class Engine {
   last = 0;
   hudAcc = 0;
   saveAcc = 0;
+  private lastSeasonName='';private lastAutosaveTime=-1;
   fpsAcc = 0;
   frames = 0;
   fps = 60;
@@ -368,7 +369,7 @@ export class Engine {
     this.view = new WorldView(canvas);
     this.audio = new GameAudio();
     this.game.muted = this.audio.settings.muted;
-    this.autosave=new AutosaveController({getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
+    this.autosave=new AutosaveController({onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
     this.profile.setAutosaveReporter(()=>this.autosave.report(),()=>this.autosave.resetMeasurements());
     this.game.quality = this.view.quality;
     this.bindNativeCallbacks(this.game);
@@ -1217,8 +1218,8 @@ export class Engine {
   }
 
   setSpeed(s: number) {
-    if(this.workerHost)return this.dispatch({kind:'speed',speed:s===4||s===3?4:s===2?2:1,resume:true});
-    this.game.state.speed = s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
+    if(this.workerHost)return this.dispatch({kind:'speed',speed:s>=8?8:s===4||s===3?4:s===2?2:1,resume:true});
+    this.game.state.speed = s >= 8 ? 8 : s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
     this.game.state.paused = false;
     this.pushHud();
   }
@@ -1518,10 +1519,12 @@ export class Engine {
         this.hudAcc = 0;
         this.profile.measure('interface',()=>this.pushHud());
       }
+      {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
       this.saveAcc += dt;
       if (this.saveAcc > 18) {
         this.saveAcc = 0;
-        this.profile.measure('save',()=>this.autosave.request());
+        // Nothing to save while paused or before the clock moved: skip the full snapshot (about 1 MB of state) instead of rebuilding it every 18 s.
+        if(this.game.state.time!==this.lastAutosaveTime){this.lastAutosaveTime=this.game.state.time;this.profile.measure('save',()=>this.autosave.request());}
       }
       this.failFrames = 0;
     } catch (err) {

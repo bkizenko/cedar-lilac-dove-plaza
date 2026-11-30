@@ -6066,9 +6066,9 @@ export class Game {
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
     try {
-    const spd = this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1;
+    const spd = this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1;
     const nightMul = this.isNight()?1.6:1;
-    const sdt = this.state.paused || this.state.ended ? 0 : Math.min(dt * spd * nightMul, 0.34);
+    const sdt = this.state.paused || this.state.ended ? 0 : Math.min(dt * spd * nightMul, spd >= 8 ? 0.5 : 0.34);
     phases?.mark('navigation');
     if (this.state.walkDirty) this.rebuildWalk();
 
@@ -6605,7 +6605,7 @@ export class Game {
       weather: ck.weather,
       season: ck.season,
       paused: this.state.paused,
-      speed: this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1,
+      speed: this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1,
       ended: this.state.ended,
       endReason: this.state.endReason,
       objective: this.currentObjective(),
