@@ -1,4 +1,5 @@
 import {isEquine,isBovine} from '@/game/animalSpecies';
+import {newVisibleScan,scanVisibleUnits} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
 import {hiddenIndoors} from '@/game/workPose';
@@ -208,6 +209,7 @@ export const BLD_TYPES: BldType[] = [
 /** Types whose shipped look is terrain-laid or modular; Option H never replaces them. */
 /** Types still drawn by the current (non-carved) path: field/pen crop and fence layers, the lumber yard's stacks, terrain-carving earthworks and the pitched bridge. Everything else is carved. */
 const CARVED_KEEP_CURRENT=new Set<string>(['farm','pen','trench','moat','bridge','lumber','snare','vineyard']);
+const NO_HALLS:{id:number;x:number;z:number;team:number}[]=[];
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -451,6 +453,9 @@ export class WorldView {
   lost = false;
   onContextLost: (() => void) | null = null;
   onContextRestored: (() => void) | null = null;
+  private visibleScan=newVisibleScan<import("@/game/types").Unit>();
+  private penIndex=new Map<number,import("@/game/types").Building>();
+  private styleHallsByTeam=new Map<number,{id:number;x:number;z:number;team:number}[]>();
   private styleHalls:{id:number;x:number;z:number;team:number}[]=[];
   private villageStyles = new Map<string,ReturnType<typeof architectureStyle>>();
   private eraDetails: THREE.InstancedMesh | null = null;
@@ -1844,13 +1849,16 @@ export class WorldView {
     };
     stamp('deer','deer');stamp('boars','boar');stamp('wildGoats','goat');stamp('wildSheep','sheep');stamp('wildHorses','horse');stamp('wildCattle','cattle');stamp('birds','bird');
     this.domesticHorseOwners = [];
+    // one O(buildings) pass per frame replaces a buildings.find per animal
+    const penIndex=this.penIndex;penIndex.clear();if((this.domesticHorses||this.domesticCattle)&&(game.state.livestock?.length??0)>0)for(const b of game.state.buildings)if(!penIndex.has(b.id))penIndex.set(b.id,b);
+    const penOf=(id:number)=>penIndex.get(id)!;
     if(this.domesticHorses){
       const animals=(game.state.livestock||[]).filter(a=>a.hp>0&&isEquine(a.species)&&(a.team===0||game.visibleAt(a.x,a.z)));
       const mesh=ensureInstanceCapacity(this.scene,this.domesticHorses,animals.length);this.domesticHorses=mesh;
       for(let i=0;i<animals.length;i++){
         const a=animals[i];
         _p.set(a.x,a.y,a.z);_e.set(0,a.facing,0);_q.setFromEuler(_e);_s.setScalar(a.scale);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
-        this.domesticHorseOwners.push(game.state.buildings.find(b=>b.id===a.pen)!);
+        this.domesticHorseOwners.push(penOf(a.pen));
       }
       mesh.count=animals.length;mesh.instanceMatrix.needsUpdate=true;
     }
@@ -1860,7 +1868,7 @@ export class WorldView {
       const mesh=ensureInstanceCapacity(this.scene,this.domesticCattle,animals.length);this.domesticCattle=mesh;
       for(let i=0;i<animals.length;i++){
         const a=animals[i];_p.set(a.x,a.y,a.z);_e.set(0,a.facing,0);_q.setFromEuler(_e);_s.setScalar(a.scale);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
-        this.domesticCattleOwners.push(game.state.buildings.find(b=>b.id===a.pen)!);
+        this.domesticCattleOwners.push(penOf(a.pen));
       }
       mesh.count=animals.length;mesh.instanceMatrix.needsUpdate=true;
     }
@@ -2056,6 +2064,7 @@ export class WorldView {
     if(!this.towerPlatforms)this.towerPlatforms=new TowerPlatformLayer(this.scene,this.mats);
     this.towerPlatforms.sync(game);
     this.styleHalls=game.state.buildings.filter(b=>b.type==='townhall'&&game.finished(b));
+    this.styleHallsByTeam.clear();for(const h of this.styleHalls){const l=this.styleHallsByTeam.get(h.team);if(l)l.push(h);else this.styleHallsByTeam.set(h.team,[h]);}
     this.updateMourning(game);
     const carvedList:(CarvedInstance&{b:import("@/game/types").Building})[]=[];
     const lineIdx=lineIndex(game.state.buildings);
@@ -2244,7 +2253,7 @@ export class WorldView {
   private dwellingYaw(game:Game,b:import("@/game/types").Building){
     const own=buildingQuarterTurns(b);
     if(own||!facesPlaza(b.type,b.w,b.d))return own*Math.PI/2;
-    const halls=this.styleHalls.filter(h=>h.team===b.team),anchor=nearestAnchor(b.x,b.z,halls.length?halls:[game.campOf(b.team)]);
+    const halls=this.styleHallsByTeam.get(b.team)??NO_HALLS,anchor=nearestAnchor(b.x,b.z,halls.length?halls:[game.campOf(b.team)]);
     return plazaQuarterTurns(b.x,b.z,anchor)*Math.PI/2;
   }
 
@@ -2307,14 +2316,14 @@ export class WorldView {
     const vehicles:Record<HaulageKind,number>={sled:0,cart:0,canoe:0,pack:0};let paddles=0;
     let horses=0,cattle=0,ards=0;this.packHorseOwners=[];this.packCattleOwners=[];this.woodenArdOwners=[];
     const spring=calendar(game).phase===0;
-    const ploughing=(u:import("@/game/types").Unit)=>spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u);
-    const visible=game.state.units.filter(u=>u.hp>0&&!u.shelterId&&(u.team===0||game.visibleAt(u.x,u.z)));
+    const ploughing=(u:import("@/game/types").Unit):boolean=>!!(spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u));
+    const scan=scanVisibleUnits(game.state.units,(x,z)=>game.visibleAt(x,z),isEquine,isBovine,ploughing,this.visibleScan),visible=scan.units;
     const neededCargo:Record<ResKind,number>={food:0,wood:0,stone:0,copper:0,iron:0},neededVehicles:Record<HaulageKind,number>={sled:0,cart:0,canoe:0,pack:0};
     for(const u of visible){const kind=u.boat||u.haulage==='pack'&&(!u.packAnimal||u.packAnimal.hp<=0)?undefined:u.haulage==='canoe'?'canoe':(u.type==='worker'&&!u.militia||u.caravanArmed)?u.haulage:undefined;if(kind&&!(kind==='pack'&&(u.packAnimal?.species==='horse'||u.packAnimal?.species==='cattle')))neededVehicles[kind]++;const cargo=u.plantingWork?'food':u.carryType;if(cargo&&(u.plantingWork||u.carry>0))neededCargo[cargo]++;}
     for(const b of game.state.buildings||[])if(b.hp<=0&&b.raidLoot&&game.visibleAt(b.x,b.z))for(const kind of Object.keys(CARGO_COLORS)as ResKind[])if((b.raidLoot[kind]||0)>0)neededCargo[kind]++;
-    if(this.packHorses)this.packHorses=ensureInstanceCapacity(this.scene,this.packHorses,visible.filter(u=>!u.boat&&u.haulage==='pack'&&isEquine(u.packAnimal?.species)&&u.packAnimal!.hp>0&&(u.type==='worker'&&!u.militia||u.caravanArmed)).length);
-    if(this.packCattle)this.packCattle=ensureInstanceCapacity(this.scene,this.packCattle,visible.filter(u=>!u.boat&&u.haulage==='pack'&&isBovine(u.packAnimal?.species)&&u.packAnimal!.hp>0&&(u.type==='worker'&&!u.militia||u.caravanArmed)).length);
-    if(this.woodenArds)this.woodenArds=ensureInstanceCapacity(this.scene,this.woodenArds,visible.filter(u=>!u.boat&&ploughing(u)).length);
+    if(this.packHorses)this.packHorses=ensureInstanceCapacity(this.scene,this.packHorses,scan.packHorses);
+    if(this.packCattle)this.packCattle=ensureInstanceCapacity(this.scene,this.packCattle,scan.packCattle);
+    if(this.woodenArds)this.woodenArds=ensureInstanceCapacity(this.scene,this.woodenArds,scan.ards);
     for(const [kind,mesh]of this.cargoMeshes)this.cargoMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededCargo[kind]));
     for(const [kind,mesh]of this.haulageMeshes)this.haulageMeshes.set(kind,ensureInstanceCapacity(this.scene,mesh,neededVehicles[kind]));
     if(this.canoePaddles)this.canoePaddles=ensureInstanceCapacity(this.scene,this.canoePaddles,neededVehicles.canoe);

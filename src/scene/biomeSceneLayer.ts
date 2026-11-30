@@ -18,7 +18,7 @@ import {StandField,understoryBias,openAt,type StandSite} from '../game/forestEco
 export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{wind?:{x:number;z:number}}};state:{seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
  height:(x:number,z:number)=>number;waterAt:(x:number,z:number)=>number;exploredAt:(x:number,z:number)=>boolean;
  seasonMix:()=>{winter:number;autumn:number;snow:number}};
-export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,
+export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,treeRefreshSecondsLow:.2,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,
  dressingMaxCandidates:1024,painterCellMetres:3.2,painterMaxCandidates:1500,dryClearanceMetres:.3,maximumDressingGrade:.65,bankSearchMetres:11,buildingMarginMetres:.7} as const;
 /** All coefficients affect an actual surface channel, not an independent flat
  * biome paint layer. The active terrain shader is intentionally untouched here. */
@@ -252,7 +252,7 @@ export class BiomeSceneLayer {
      // chunks still being generated: look again next frame instead of waiting a full refresh
      if(r.deferred>0)changedAgain=true;
     }else this.lastFiller=null;}
-   this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:BIOME_SCENE_RULES.treeRefreshSeconds;}
+   this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:quality==='high'?BIOME_SCENE_RULES.treeRefreshSeconds:BIOME_SCENE_RULES.treeRefreshSecondsLow;}
   if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet==='botanical'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
    const all=biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
   return {treeReport,dressingCount};
