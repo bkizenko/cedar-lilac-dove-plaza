@@ -15,6 +15,7 @@ const worlds=Number(opt('worlds',6)),seconds=Number(opt('seconds',4800)),every=N
 
 async function runWorld(seed){
  const {Game}=await import('../src/game/sim.ts');const {isRivalTeam}=await import('../src/game/factions.ts');
+ const {reserveSeconds}=await import('../src/game/settlement.ts');const {findRivalFarmSpot}=await import('../src/game/rivalFarming.ts');const {fieldTerrain}=await import('../src/game/fieldTerrain.ts');
  const {answerEncounter}=await import('../src/game/encounters.ts');const {overallOf,tierOf}=await import('../src/game/rivalCompetence.ts');
  let n=(seed*2654435761)>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
  const {makeNovicePlayerBot}=await import('./novice-player-bot.mjs');
@@ -22,20 +23,29 @@ async function runWorld(seed){
  if(flag('legacy'))delete g.state.rivalCompetence;
  g.state.autoWorkEnabled=true;
  const home=g.campOf(0),food=[...g.state.forage].sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
- let placed=false;for(const r of [8,12,16,22])for(let i=0;i<16&&!placed;i++){const a=i/16*Math.PI*2;placed=g.placeBuilding('townhall',food.x+Math.cos(a)*r,food.z+Math.sin(a)*r,0);}
+ g.stampVision(home.x,home.z,110,2);g.updateVision(0); // the founders have walked the ground around their camp, as any player's first minutes do
+ // A person founds the hall on open ground beside food, not in a thicket: among valid sites near the camp and the nearest wild food, take the one
+ // with the fewest trees within 14 m (clearing is real labour for five hands), then the nearest to food. Falls back to any valid site.
+ const trees=g.state.trees.filter(t=>t.amount>0),around=(x,z)=>trees.reduce((n,t)=>n+(Math.hypot(t.x-x,t.z-z)<14?1:0),0);
+ const sites=[];for(const [c,radii] of [[food,[8,12,16,22,30,40]],[home,[6,12,18,24,30,36,48,60,80,100,120,150]]])for(const r of radii)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(g.placementValid('townhall',x,z,0))sites.push({x,z,trees:around(x,z),food:Math.hypot(x-food.x,z-food.z)});}
+ sites.sort((p,q)=>p.trees-q.trees||p.food-q.food);
+ let placed=false;for(const site of sites.slice(0,40)){if(g.placeBuilding('townhall',site.x,site.z,0)){placed=true;break;}}
  const rivals=g.state.tribes.filter(t=>isRivalTeam(t.id)).map(t=>t.id);
  const prof=g.state.rivalCompetence?.profiles||{};
  const bot=opt('player','bot')==='bot'?makeNovicePlayerBot(g,{seed}):null;
+ // Site quality: the grain factor of the best field spot beside each rival's founding camp (fertile about 1, scree and hills about 0.25).
+ // A poor site cannot feed itself from fields whatever its ability, so the summary reports fertile and poor sites apart.
+ const siteGrain=Object.fromEntries(rivals.map(t=>{const c=g.campOf(t),sp=findRivalFarmSpot(g,t,c.x,c.z);if(!sp)return [t,null];const b=g.makeBld('farm',sp.x,sp.z,t);return [t,Math.round(fieldTerrain(g,b).grain*100)/100];}));
  const rows=[];
- const sample=()=>({t:Math.round(g.state.time),player:g.popNow(0),playerBuildings:g.state.buildings.filter(b=>b.team===0&&b.hp>0).length,
+ const sample=()=>({t:Math.round(g.state.time),player:g.popNow(0),playerReserve:Math.round(reserveSeconds(g,0)),playerWater:Math.round(g.tribe(0).survival?.waterLiters??-1),playerThirst:Math.round(Math.max(0,...g.state.units.filter(u=>u.team===0&&u.hp>0).map(u=>u.thirstSeconds||0))),playerBuildings:g.state.buildings.filter(b=>b.team===0&&b.hp>0).length,
   rivals:rivals.map(t=>({team:t,alive:g.tribe(t).alive,pop:g.popNow(t),buildings:g.state.buildings.filter(b=>b.team===t&&b.hp>0).length,age:g.tribe(t).age}))});
  for(let i=0;i<seconds*3;i++){
   if(g.state.encounter)answerEncounter(g,'observe');
   g.step(1/3);bot?.tick();
-  if(i%(every*3)===every*3-1)rows.push(sample());
+  if(i%(every*3)===every*3-1){rows.push(sample());if(process.env.TRACE)console.error('player t='+Math.round(g.state.time),JSON.stringify(g.state.units.filter(u=>u.team===0&&u.hp>0).map(u=>[u.type,u.order,u.job,Math.round(u.hp),u.workReason])),'food',Math.round(g.tribe(0).food),'policy',g.state.laborPolicy);}
  }
  const annexed=g.state.rivalCompetence?.annexed||[];
- return {seed,difficulty,legacy:flag('legacy'),player:bot?'bot':'flat',botPlaced:bot?bot.log.length:0,placed,profiles:rivals.map(t=>({team:t,overall:prof[t]?overallOf(prof[t]):null,tier:prof[t]?tierOf(overallOf(prof[t])):'legacy',...(prof[t]||{})})),rows,annexed};
+ return {seed,difficulty,legacy:flag('legacy'),player:bot?'bot':'flat',botPlaced:bot?bot.log.length:0,placed,profiles:rivals.map(t=>({team:t,overall:prof[t]?overallOf(prof[t]):null,tier:prof[t]?tierOf(overallOf(prof[t])):'legacy',siteGrain:siteGrain[t],...(prof[t]||{})})),rows,annexed};
 }
 
 if(opt('world',null)!==null){
@@ -54,7 +64,7 @@ if(opt('world',null)!==null){
  const lines=[];const pad=(s,n)=>String(s).padStart(n);
  for(const r of results){
   if(r.error){lines.push(`seed ${r.seed}: FAILED`);continue;}
-  lines.push(`\nseed ${r.seed} (${r.difficulty}${r.legacy?', legacy':''}) rivals: `+r.profiles.map(p=>`#${p.team} ${p.tier}${p.overall!==null?' '+p.overall.toFixed(2):''}`).join(', ')+(r.annexed.length?`  annexed: ${r.annexed.map(a=>`#${a.winner} took #${a.loser} @${Math.round(a.time)}s`).join(', ')}`:''));
+  lines.push(`\nseed ${r.seed} (${r.difficulty}${r.legacy?', legacy':''}) rivals: `+r.profiles.map(p=>`#${p.team} ${p.tier}${p.overall!==null?' '+p.overall.toFixed(2):''} soil ${p.siteGrain??'-'}`).join(', ')+(r.annexed.length?`  annexed: ${r.annexed.map(a=>`#${a.winner} took #${a.loser} @${Math.round(a.time)}s`).join(', ')}`:''));
   lines.push('   t(s)  player  '+r.profiles.map(p=>pad('#'+p.team+' pop/bld',12)).join(' '));
   for(const row of r.rows)lines.push(pad(row.t,7)+pad(row.player+'/'+row.playerBuildings,8)+'  '+row.rivals.map(x=>pad(x.alive?`${x.pop}/${x.buildings}`:'dead',12)).join(' '));
  }
@@ -72,6 +82,13 @@ if(opt('world',null)!==null){
  }
  const byTier={};for(const r of ok)for(const p of r.profiles){const last=r.rows[r.rows.length-1],v=last.rivals.find(x=>x.team===p.team);(byTier[p.tier]??=[]).push(v.alive?v.pop:0);}
  lines.push('\nFinal-sample rival people by tier: '+Object.entries(byTier).map(([k,v])=>`${k} n=${v.length} mean ${(v.reduce((s,x)=>s+x,0)/v.length).toFixed(1)}`).join(' | '));
+ const sitePop=(poor)=>{const v=[];for(const r of ok)for(const p of r.profiles){if(p.siteGrain===null||(p.siteGrain<.5)!==poor)continue;const x=r.rows[r.rows.length-1].rivals.find(q=>q.team===p.team);v.push(x.alive?x.pop:0);}return v;};
+ const stat=v=>v.length?`n=${v.length} mean ${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)} min ${Math.min(...v)} max ${Math.max(...v)} dead ${v.filter(x=>x===0).length}`:'n=0';
+ lines.push('Final-sample rival people on fertile sites (grain factor >= 0.5): '+stat(sitePop(false)));
+ lines.push('Final-sample rival people on poor sites (grain factor < 0.5):     '+stat(sitePop(true)));
+ const strongFertile=[];for(const r of ok){const last=r.rows[r.rows.length-1],cand=r.profiles.filter(p=>p.siteGrain!==null&&p.siteGrain>=.5).sort((a,b)=>(b.overall??0)-(a.overall??0))[0];if(!cand)continue;const x=last.rivals.find(q=>q.team===cand.team);strongFertile.push({seed:r.seed,tier:cand.tier,rival:x.alive?x.pop:0,player:last.player});}
+ lines.push('Best-ability rival on a fertile site vs player at the final sample: '+(strongFertile.map(x=>`seed ${x.seed} ${x.tier} ${x.rival} vs ${x.player}`).join(' | ')||'none'));
+ lines.push('Annexations in the run: '+ok.reduce((n,r)=>n+r.annexed.length,0)+' in '+ok.filter(r=>r.annexed.length).length+' worlds');
  const midRows=ok.map(r=>r.rows.reduce((b,x)=>Math.abs(x.t-mid)<Math.abs(b.t-mid)?x:b));
  const midBeat=midRows.filter(x=>Math.max(...x.rivals.map(v=>v.pop))>x.player).length;
  lines.push(`Mid-game (t~${mid}s): strongest rival out-grew the unguided player in ${midBeat}/${ok.length} worlds (${Math.round(100*midBeat/Math.max(1,ok.length))}%)`);
