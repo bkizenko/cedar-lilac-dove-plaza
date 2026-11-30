@@ -622,6 +622,7 @@ export type GameState = {
   conflictJournal?:ConflictJournal;
   seasonReports?:import('./seasonReports').SeasonReports;
   tradeParties?:import('./tradeParties').TradeParty[];
+  explorationParties?:import('./explorationParties').ExplorationParty[];
   /** Per-partner trade volume left and when it was last spent; refills slowly (tradeFleet.ts). */
   tradeCapacity?:Record<number,{left:number;at:number}>;
   tradeArrivalSlot?:number;
