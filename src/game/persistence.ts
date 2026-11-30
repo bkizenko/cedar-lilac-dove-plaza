@@ -56,6 +56,7 @@ import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {validSnareState} from './snares';
 import {validVineState} from './vineyards';
+import {validWillingState} from './willingMigrants';
 import {validObservedMethods} from './observedKnowledge';
 import {validCapturedKnowledgeState} from './capturedKnowledge';
 import {penHousingCapacity,penFeedCapacity} from './penGeometry';
@@ -757,6 +758,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "bird", "wolf"].includes(c.species)||!validFleece(c,s.time)||c.species==='sheep'&&s.sheepVersion!==1||!carcassStateValid(c.carcass,c.species,c.hp,s.time)) fail("![deer, boar, goat, sheep, horse, cattle, donkey, ox, bird, w…");
   }
   if(!validCisternState(s))fail("validCisternState");
+  if(!validWillingState(s.willingMigrants,s.time))fail("!validWillingState(s.willingMigrants,s.time)");
   for(const b of s.buildings)if(!validSnareState(b.snare,s.time,b.type))fail("!validSnareState(b.snare,s.time,b.type)");
   for(const b of s.buildings)if(!validVineState(b.vine,b.type))fail("!validVineState(b.vine,b.type,year)");
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
