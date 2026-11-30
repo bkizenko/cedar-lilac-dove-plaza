@@ -1,0 +1,3 @@
+# Boris direction, 2026-11-30 (repo copy)
+
+BLUF: Get the CURRENT ages really good first (new resources each era), then first person polish and later ages. Unlocks come from experimentation, practice, copying others and incentives, not a research yield; applies to ALL technologies, ships are one case. Ships built in sections scaling from dugouts to later eras (carriers, underwater bases, space bases and ships later). Empire needs higher abstraction levels so it runs on autopilot. Boris handed everything off: keep going nonstop without check-ins, keep 5% of weekly usage in reserve, message him only for important updates. Design doc: claude/DESIGN-discovery-and-empire-abstraction.md. Decisions D1-D7 in that doc: defaults assumed (b, a, b, b, a, b, a).
