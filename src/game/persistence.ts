@@ -103,6 +103,7 @@ import {validSurvivalState} from './survivalNeeds';
 import {validCisternState} from './cisterns';
 import {validSeasonReports} from './seasonReports';
 import {validTradePartyState} from './tradeParties';
+import {validExplorationPartyState} from './explorationParties';
 import {validSimulationEvents} from './simulationEvents';
 import {syncHaulageProjects,validHaulageProjects} from './haulage';
 import {generateWorld,sampleHeight} from './worldgen';
@@ -346,6 +347,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSimulationEvents(s.simulationEvents))fail("validSimulationEvents");
   if(!validSeasonReports(s.seasonReports,s.time,yearSecondsOf(s)))fail("validSeasonReports");
   if(!validTradePartyState(s))fail("validTradePartyState");
+  if(!validExplorationPartyState(s))fail("validExplorationPartyState");
   if(!validSurvivalState(s))fail("validSurvivalState");
   const validTeam=(team:number)=>Number.isInteger(team)&&team>=0&&!!s.tribes[team];
   const rivalTeam=(team:number)=>validTeam(team)&&team>0&&team!==3;

@@ -10,6 +10,7 @@ import {useLifecycleAction} from '../useLifecycleAction';
 import {TestPanel} from '../TestPanel';
 import {VisitingTrader} from '../VisitingTrader';
 import {TradeExpeditions} from './tradeExpeditions';
+import {ExplorationParties} from './explorationParties';
 import {TradeProposal} from '../TradeProposal';
 import {ExcavationControls} from '../ExcavationControls';
 import {TowerPlatformControls} from '../TowerPlatformControls';
@@ -115,6 +116,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
 
   {engine&&<VisitingTrader engine={engine} fold/>}
   {engine&&<TradeExpeditions engine={engine}/>}
+  {engine&&<ExplorationParties engine={engine}/>}
   {test&&engine&&<TestPanel engine={engine} close={()=>setTest(false)}/>}
   {screen?.k==='village'&&engine&&<VillageScreen hud={hud} engine={engine} initial={screen.tab} onClose={close} onKnowledge={()=>setScreen({k:'ages'})} onOffer={t=>setTrade(t)}/>}
   {screen?.k==='council'&&engine&&<CouncilScreen engine={engine} initial={screen.tab} onClose={close}/>}
