@@ -1,4 +1,5 @@
 import {rivalDifficulty} from './difficulty';
+import {activeCampaign} from './rivalInvasion';
 import{handedOver,handoverReturn}from'./communityHandoverValidation';
 import {tickStructureKnowledge,knownStructures,rememberedStructure,type StructureReport} from './structureKnowledge';
 import {knownSettlementSite,localSettlementHall,beginSettlementJourney,settlementJourneySite} from './barter';
@@ -301,6 +302,7 @@ export function reviewRivalSocietyActivity(g:Game,team:number,reserve:number){
   if(!recent&&(t.aggro<.55||reserve<450||g.state.time<(t.recoveryUntil||0))&&dispatchSocietyPeace(g,team,other).accepted)return true;
  }
  if(g.state.time<(t.recoveryUntil||0))return false;
+ {const c=activeCampaign(g,team);if(c&&c.phase!=='scouting'&&c.phase!=='demand')return false;} // an invasion host is being raised or is in the field (rivalInvasion.ts)
  const assessment=assessRivalPairRaid(g,team,reserve);if(!assessment.plan)return false;const partner=assessment.plan.target.team;
  if(state(g).rivalMissions?.some(m=>m.team===team&&m.partner===partner&&m.kind==='raid'&&g.state.time-m.createdAt<RIVAL_ACTIVITY_RULES.raidRecoverySeconds))return false;
  return dispatchPairRaid(g,team,reserve,partner).accepted;

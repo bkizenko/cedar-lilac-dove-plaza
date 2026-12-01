@@ -12,6 +12,7 @@ import {rivalDifficulty} from './difficulty';
 import type {Building,Unit} from './types';
 import {rivalKnows} from './rivalDevelopment';
 import {hasTaskCommitment} from './workCommitments';
+import {invasionArmyBonus} from './rivalInvasion';
 
 const distance=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const adult=(g:Game,u:Unit)=>u.maturesAt===undefined||u.maturesAt<=g.state.time;
@@ -22,7 +23,9 @@ export const rivalArmyScale=(g:Game,team:number)=>{const a=rivalDifficulty(g,tea
 export function rivalMilitaryTarget(g:Game,team:number){
  const t=g.tribe(team),pop=g.state.units.filter(u=>u.team===team&&u.hp>0&&adult(g,u)).length;
  // Equipment and training still cost real goods and take an existing adult out of work.
- return Math.min(Math.max(0,pop-4),Math.ceil(Math.max(3+t.age*2,Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team));
+ const base=Math.min(Math.max(0,pop-4),Math.ceil(Math.max(3+t.age*2,Math.ceil(pop*(.12+.14*t.aggro+.06*t.tension)))*rivalArmyScale(g,team))+militaryBonus(g,team));
+ // War footing (rivalInvasion.ts): a society preparing or fighting a campaign arms a larger share of its adults, still keeping two at work.
+ return Math.max(base,Math.min(Math.max(0,pop-2),invasionArmyBonus(g,team)));
 }
 export const OPERATION_RULES={militaryReadinessHealthRatio:.6,minFoodSeconds:180,guardFraction:.06,raidFraction:.3,localDefenseRadius:55,maxTargets:8,minUtility:1,travelCostPerMeter:.01,defenseWeight:7,nightBonus:.4};
 export type RaidMetrics={reward:number;grievance:number;travelCost:number;defenseCost:number;structureCost:number;nightBonus:number;observedDefenders:number;power:number;guards:number};

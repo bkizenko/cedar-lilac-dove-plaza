@@ -32,6 +32,7 @@ import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } f
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
 import { TradeProposal } from "./TradeProposal";
 import { knownSettlement } from "@/game/barter";
+import { activeCampaign, answerInvasionDemand } from "@/game/rivalInvasion";
 import { useEffect, useRef } from "react";
 import type { Engine } from "@/game/engine";
 import { yearSecondsOf, yearScaleOf, LIFE_YEAR_SECONDS } from "@/game/calendarPacing";
@@ -369,7 +370,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <h3>Neighbor relations</h3>
       {!s.tribes.some(n=>n.id>0&&n.id!==3&&(knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known)) && <p>Explore to find another settlement. Diplomacy begins with contact.</p>}
       {s.tribes
-        .filter((n) => n.id > 0 && n.id !== 3 && (n.peaceTerm==='annexation' || knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known))
+        .filter((n) => n.id > 0 && n.id !== 3 && (n.peaceTerm==='annexation' || knownSettlement(g,n.id)||knownDiplomaticRelation(g,n.id).known||activeCampaign(g,n.id)?.target===0))
         .map((n) => (
           <section key={n.id} className="ledger-neighbor">
             <SocietyFlag game={g} team={n.id}/>{" "}<strong>{n.name}</strong>
@@ -380,6 +381,16 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             {n.peaceTerm && <p>Treaty: {PEACE_TERMS[n.peaceTerm]}.</p>}
             {n.tribute && <p>Tribute: {n.tribute.amount} logs every two minutes. {n.tribute.paid} delivered; {n.tribute.owed} owed (including shipments on the road). {n.tribute.remaining<0?'Continues until independence.':`${n.tribute.remaining} scheduled payments left.`}</p>}
             {n.peaceTerm==='puppet' && <button onClick={()=>{releasePuppet(g,n.id);engine.pushHud();}}>Grant independence</button>}
+            {(()=>{const c=activeCampaign(g,n.id);if(!c||c.target!==0)return null;
+              if(c.phase==='demand'&&c.demand)return <div role="alert">
+                <p>{n.name} demands {c.demand.food} food and {c.demand.wood} logs, or war. {Math.max(0,Math.ceil(c.demand.expires-s.time))} seconds to answer.</p>
+                <button onClick={()=>{const r=answerInvasionDemand(g,n.id,true);if(!r.accepted)g.banner(r.reason,5);engine.pushHud();}}>Pay the demand</button>
+                <button onClick={()=>{answerInvasionDemand(g,n.id,false);engine.pushHud();}}>Refuse (war)</button>
+              </div>;
+              if(c.phase==='declared')return <p role="alert">{n.name} has declared war. Their host sets out in about {Math.max(0,Math.ceil(((c.prepareUntil??s.time)-s.time)/60))} minutes.</p>;
+              if(c.phase==='marching')return <p role="alert">{n.name}'s host is marching on your village.</p>;
+              if(c.phase==='siege')return <p role="alert">{n.name}'s host is at your hall.</p>;
+              return null;})()}
             {knownDiplomaticRelation(g,n.id).hostile===true && n.peaceOffer && n.peaceOffer.expires>s.time && <div role="status">
               <p>{n.name} sues for peace: {PEACE_TERMS[n.peaceOffer.term]}. Expires in {Math.ceil(n.peaceOffer.expires-s.time)} seconds.</p>
               <button onClick={()=>{g.resolvePeaceTerm(n.id,n.peaceOffer!.term);engine.pushHud();}}>Accept peace offer</button>

@@ -88,6 +88,7 @@ import {validRulersState} from './rulersState';
 import {ensureSkins} from './skinState';
 import {validRivalActivityState} from './rivalActivity';
 import {validRivalCompetence} from './rivalCompetence';
+import {validRivalInvasion} from './rivalInvasion';
 import {validWildPlantState} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
 import {validProductionState,PRODUCTION_RECIPES} from './production';
@@ -316,6 +317,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSocietyRelations(s.societyRelations,s.tribes.length))fail("validSocietyRelations");
   if(!validRivalActivityState(s,s.tribes.length))fail("validRivalActivityState");
   if(!validRivalCompetence(s,s.tribes.length))fail("validRivalCompetence");
+  if(!validRivalInvasion(s,s.tribes.length))fail("validRivalInvasion");
   if(s.rivalMissions?.some((m:any)=>m.id>=s.nextId||m.actors.some((a:any)=>a.id>=s.nextId)))fail("s.rivalMissions?.some((m:any)=>m.id>=s.nextId||m.actors.some((a:any)=>a.id>=s.ne…");
   if(!validPenWaterState(s))fail("validPenWaterState");
   if(!validPenBeddingState(s))fail("validPenBeddingState");

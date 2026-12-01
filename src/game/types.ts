@@ -611,6 +611,8 @@ export type GameState = {
   rivalActivityNextReview?:{team:number;timeSeconds:number}[];
   /** Seeded per-world rival abilities and conquest pressure; absent in worlds made before it (rivals then behave as they always did). */
   rivalCompetence?:import('./rivalCompetence').CompetenceState;
+  /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */
+  rivalInvasion?:import('./rivalInvasion').InvasionState;
   towerPlacement?:import('./towerPlatforms').TowerPlatform;
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;
