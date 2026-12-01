@@ -8,8 +8,8 @@ import {registeredExtensions} from '../src/game/extensions.ts';
 const fresh=(request)=>{const g=new Game();g.reset(4242,10,request);g.enterIsland();return g;};
 const enc=g=>JSON.parse(JSON.stringify(encodeGame(g)));
 const KEYS=['languages','civs','settlements'];
-// S1 filled in the settlements record; the other two are still bare version records.
-const EMPTY=k=>k==='settlements'?{version:1,capital:-1,halls:[],nextReviewIndex:0}:{version:1};
+// S1 filled in the settlements record and C1 the civs record; languages is still a bare version record.
+const EMPTY=k=>k==='settlements'?{version:1,capital:-1,halls:[],nextReviewIndex:0}:k==='civs'?{version:1,records:[],rumours:[],arrivals:0,nextId:1}:{version:1};
 
 test('a save without the three fields loads and re-saves identically',()=>{
  const g=fresh();for(const k of KEYS)assert.equal(g.state[k],undefined,k);
@@ -25,7 +25,7 @@ test('sanitizers registered; options create empty records; default and 0 stay of
  const r=registeredExtensions();for(const k of KEYS)assert.ok(r.sanitizers.includes(`${k}:schema`),k);
  const on=fresh({languagesVersion:1,civsVersion:1,settlementsVersion:1});for(const k of KEYS.filter(k=>k!=='languages'))assert.deepEqual(on.state[k],EMPTY(k),k);assert.equal(on.state.languages.version,1);
  const off=fresh({languagesVersion:0,civsVersion:0,settlementsVersion:0});for(const k of KEYS)assert.equal(off.state[k],undefined,k);
- const only=fresh({civsVersion:1});assert.equal(only.state.languages,undefined);assert.deepEqual(only.state.civs,{version:1});assert.equal(only.state.settlements,undefined);
+ const only=fresh({civsVersion:1});assert.equal(only.state.languages,undefined);assert.deepEqual(only.state.civs,EMPTY('civs'));assert.equal(only.state.settlements,undefined);
 });
 
 test('records round-trip; malformed ones are dropped, never a load failure',()=>{
