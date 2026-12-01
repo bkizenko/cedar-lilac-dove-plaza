@@ -14,6 +14,7 @@ function read(engine:Engine|null):ForcesCardModel|null{try{return engine?.game?f
 export function ForcesCard({engine}:{engine:Engine|null}){
  const [m,setM]=useState<ForcesCardModel|null>(()=>read(engine));
  const [note,setNote]=useState('');
+ const [ov,setOv]=useState(()=>engine?.forcesOverlays()??{stress:false,routes:false});
  useEffect(()=>{const id=globalThis.setInterval(()=>setM(read(engine)),1000);setM(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
  if(!m||!engine?.game)return null;
  const g=engine.game,fp=!!engine.firstPerson?.active,refresh=()=>{setM(read(engine));engine.pushHud();};
@@ -25,6 +26,9 @@ export function ForcesCard({engine}:{engine:Engine|null}){
   </div>
   {c.notes.map((n,i)=><p key={i} className="hw-forces-note">{n}</p>)}
   {note&&<p className="hw-forces-note" role="status">{note}</p>}
+  <div className="hw-forces-overlays" role="group" aria-label="Map overlays">
+   {(['stress','routes'] as const).map(k=><button key={k} type="button" aria-pressed={ov[k]} onClick={()=>{engine.setForcesOverlay(k,!ov[k]);setOv(engine.forcesOverlays());}}>{k==='stress'?'Stress map':'Route grades'}</button>)}
+  </div>
   <h4>Structures</h4>
   {m.structures.length?m.structures.map(r=><div key={r.id} className={'hw-forces-row s-'+r.state}>
    <div className="hw-forces-head"><b>{r.word}</b><span>{r.name}{r.countdown!==null&&<small> · about {Math.ceil(r.countdown/60)} min left</small>}</span></div>

@@ -18,3 +18,8 @@
 .hw-forces-acts{display:flex;flex-wrap:wrap;gap:6px}
 .hw-forces-bar{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden}
 .hw-forces-bar i{display:block;height:100%;background:var(--hw-gold-2)}
+/* F8: placement forces rows and overlay switches */
+.hw-forces-place{margin-top:var(--hw-s2)}
+.hw-forces-place button[aria-checked="true"]{border-color:var(--hw-gold-2)}
+.hw-forces-overlays{display:flex;flex-wrap:wrap;gap:6px}
+.hw-forces-overlays button[aria-pressed="true"]{border-color:var(--hw-gold-2)}

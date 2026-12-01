@@ -45,6 +45,7 @@ import {buildingCost} from './construction';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
 import {bridgeHeight,type BridgeSpan} from './transport';
 import {bridgeQuote,planTeamBridge} from './bridgeSpans';
+import {footingSkip,setFootingSkip} from './forces/foundations';
 import { soilQuality } from "./ecology";
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
@@ -1069,7 +1070,21 @@ export class Engine {
     this.ghostPos.z = z;
     const bridge=type==="bridge"?(this.bridgeSpan??planTeamBridge(this.game,0,x,z)):null;
     this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, type === "farm" ? soilQuality(this.game,x,z) : undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns(),this.placementTier());
+    if(this.game.state.forces!==undefined){const dm=this.forcesPlacementDims(type);this.view.setForcesGhost(this.game,{type,x,z,w:dm.w,d:dm.d,bridge});} // F8 ghost overlays
   }
+  /** F8: the footprint the ghost is drawn at (plot size, size tier, quarter turn). */
+  private forcesPlacementDims(type:BldType){const tier=this.placementTier();return this.plotSize??(tier?placementFootprint(type,{tier,quarterTurn:this.placementTurn()}):this.placementTurn()?turnedFootprint(type):BUILDINGS[type]);}
+  /** F8: what the placement card needs to judge the building or bridge being placed (null without state.forces or a placing type). */
+  forcesPlacementInput(){
+    const type=this.game.state.placing;if(!type||this.game.state.forces===undefined)return null;
+    const dm=this.forcesPlacementDims(type);
+    return{type,x:this.ghostPos.x,z:this.ghostPos.z,w:dm.w,d:dm.d,team:0,bridge:type==='bridge'?(this.bridgeSpan??planTeamBridge(this.game,0,this.ghostPos.x,this.ghostPos.z)):null};
+  }
+  /** F8: flip the footing-skip switch (F2) for the next placement and redraw the ghost and its bill. */
+  toggleFootingSkip(){const on=!footingSkip(this.game);setFootingSkip(this.game,on);this.slopeNoteKey='';this.updateGhost(true);this.pushHud();return on;}
+  /** F8: route-grade and stress-map overlays. */
+  setForcesOverlay(kind:'stress'|'routes',on:boolean){this.view.setForcesOverlay(kind,on);this.pushHud();}
+  forcesOverlays(){return this.view.forcesOverlays();}
   /** A dragged field that would be refused whole is planned as an area instead, so only its blocked pieces are trimmed away. */
   private dragNeedsTrim(a:{x:number;z:number},b:{x:number;z:number}){const plot=dragPlot('farm',a,b);return !!this.game.placementIssue('farm',plot.x,plot.z,0,{w:plot.w,d:plot.d});}
   /** Field drags start from a neighbouring field's edge or corner when pressed close to it. */

@@ -12,6 +12,8 @@ import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
 import {BridgePierLayer} from './bridgePierLayer';
+import {ForcesScene,buildingLean} from './forces';
+import {queueSceneSfx} from './characterAnim';
 import{civicPartColor}from'./classicalBuildings';
 import{BuildingGroundingLayer}from'./buildingGrounding';
 import {countEntityFrustum,type CensusSource} from './entityFrustumCensus';
@@ -395,6 +397,8 @@ export class WorldView {
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
   private bridgePiers:BridgePierLayer|null=null;
+  /** F8 forces scene: created on first sync of a game with state.forces; absent otherwise. */
+  private forcesScene:ForcesScene|null=null;
   private methodRecordMarkers:MethodRecordLayer|null=null;
   private groundItems:GroundItemLayer|null=null;
   private workCues:WorkCueLayer|null=null;
@@ -2124,7 +2128,7 @@ export class WorldView {
           continue;
         }
         if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&CARVED_TYPES.includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
-          carvedList.push({...this.carvedInputFor(game,b,type,ys),b});
+          carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
         const scalable=type==="farm"||modular;
@@ -2139,6 +2143,7 @@ export class WorldView {
           const pitch=terrainWork?Math.max(-limit,Math.min(limit,Math.atan((game.height(wx,wz+2)-game.height(wx,wz-2))/4))):0;
           const roll=terrainWork?Math.max(-limit,Math.min(limit,-Math.atan((game.height(wx+2,wz)-game.height(wx-2,wz))/4))):0;
           _e.set(pitch,type==='gate'?gateOrientation(b.gateFacing).yawRadians:fort||scalable||type==='pen'?0:st.yaw+buildingQuarterTurns(b)*Math.PI/2,roll);
+          if(b.stress&&!fort&&!scalable&&game.state.forces!==undefined){const ln=buildingLean(b);_e.x+=ln.pitch;_e.z+=ln.roll;} // F8: Strained and Failing buildings lean
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
           if(b.tier&&!scalable&&!fort){const tk=SIZE_TIERS[b.tier].footprint;_s.x*=tk;_s.y*=tk;_s.z*=tk;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
@@ -2335,6 +2340,7 @@ export class WorldView {
   private syncCargo(game: Game) {
     this.housingPackets?.sync(game);
     this.bridgePiers?.sync(game);
+    if(game.state.forces!==undefined){this.forcesScene??=new ForcesScene(this.scene,queueSceneSfx);this.forcesScene.sync(game,this.look);}else if(this.forcesScene){this.forcesScene.dispose();this.forcesScene=null;}
     this.draftCarts?.sync(game,this.quality,this.shadowsEnabled);
     try{this.tradeVisuals?.sync(game,this.shadowsEnabled&&this.quality!=='low');}catch(e){console.error('trade visuals disabled:',e);this.tradeVisuals?.dispose();this.tradeVisuals=null;}
     this.methodRecordMarkers?.sync(game,this.quality,this.shadowsEnabled);
@@ -2629,6 +2635,14 @@ export class WorldView {
     this.workRings.instanceMatrix.needsUpdate = true;
   }
 
+  /** F8: placement overlays (piers, flood line, wind arrow, soft-ground hatch). Nothing without state.forces. */
+  setForcesGhost(game:Game,input:{type:string;x:number;z:number;w:number;d:number;bridge?:import("@/game/transport").BridgeSpan|null}|null){
+    if(!this.forcesScene){if(!input||game.state.forces===undefined)return;this.forcesScene=new ForcesScene(this.scene,queueSceneSfx);}
+    this.forcesScene.setGhost(game,input);
+  }
+  /** F8: route-grade and stress-map overlays (off by default). */
+  setForcesOverlay(kind:'stress'|'routes',on:boolean){this.forcesScene?.setOverlay(kind,on);}
+  forcesOverlays(){return this.forcesScene?.overlays()??{stress:false,routes:false};}
   private syncGhost(_game: Game) {
     this.ghostGame=_game; /* ghost visibility is owned by Engine.updateGhost / setGhost */
   }
@@ -2668,6 +2682,7 @@ export class WorldView {
     if (!type) {
       this.clearGhost();
       this.ghost.visible = false;
+      if(this.ghostGame)this.forcesScene?.setGhost(this.ghostGame,null);
       return;
     }
     this.ghost.visible = true;
@@ -3457,7 +3472,7 @@ export class WorldView {
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
-    this.bridgePiers?.dispose();this.bridgePiers=null;
+    this.bridgePiers?.dispose();this.bridgePiers=null;this.forcesScene?.dispose();this.forcesScene=null;
     this.draftCarts?.dispose();this.draftCarts=null;
     this.tradeVisuals?.dispose();this.tradeVisuals=null;
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;

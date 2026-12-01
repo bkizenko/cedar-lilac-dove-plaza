@@ -31,7 +31,9 @@ export const CARVED_LAYER_RULES=Object.freeze({maximumBuckets:192,initialInstanc
  * `y` is the terrain-contact level (Grok's grounding/foundation query). */
 export type CarvedInstance=CarvedBuildingInput&{x:number;y:number;z:number;yaw:number;progress?:number;
  /** Angular speed (rad/s, signed) of this building's rotors (water wheel, sails) from the live simulation: 0 stands still. */
- spin?:number};
+ spin?:number;
+ /** F8 forces layer: slight tilt (radians) of a Strained or Failing building, from forcesVisuals.buildingLean. Absent = upright. */
+ lean?:{pitch:number;roll:number}};
 
 const srgbToLinear=(c:number)=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
 
@@ -161,19 +163,22 @@ export class CarvedBuildingLayer{
    const grow=Math.max(.15,Math.min(1,inst.progress??1));
    if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
-     this.q.setFromAxisAngle(this.up,inst.yaw);this.p.set(inst.x,inst.y,inst.z);this.s.set(1,grow,1);this.m.compose(this.p,this.q,this.s);
+     this.orient(inst);this.p.set(inst.x,inst.y,inst.z);this.s.set(1,grow,1);this.m.compose(this.p,this.q,this.s);
      b.mesh.setMatrixAt(b.count,this.m);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
    const spec=this.specs.get(key);if(!spec)continue;const card=impostorCard(spec);
    if(this.card.count>=this.card.mesh.instanceMatrix.count)this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);
-   this.q.setFromAxisAngle(this.up,inst.yaw);this.p.set(inst.x,inst.y,inst.z);this.s.set(card.width,card.height*grow,card.depth);this.m.compose(this.p,this.q,this.s);
+   this.orient(inst);this.p.set(inst.x,inst.y,inst.z);this.s.set(card.width,card.height*grow,card.depth);this.m.compose(this.p,this.q,this.s);
    this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
   }
   for(const b of this.buckets.values()){b.mesh.count=b.count;b.mesh.visible=b.count>0;b.mesh.instanceMatrix.needsUpdate=true;for(const ro of b.rotors){ro.mesh.count=b.count;ro.mesh.visible=b.count>0;}}
   this.animate(0);
   const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;cm.instanceMatrix.needsUpdate=true;if(cm.instanceColor)cm.instanceColor.needsUpdate=true;
  }
+ /** Yaw about up, plus the forces lean when present (the common case stays the plain axis-angle). */
+ private le=new THREE.Euler();
+ private orient(inst:CarvedInstance){if(inst.lean&&(inst.lean.pitch||inst.lean.roll)){this.le.set(inst.lean.pitch,inst.yaw,inst.lean.roll,'YXZ');this.q.setFromEuler(this.le);}else this.q.setFromAxisAngle(this.up,inst.yaw);}
  private base=new THREE.Matrix4();private local=new THREE.Matrix4();private rq=new THREE.Quaternion();private one=new THREE.Vector3(1,1,1);
  /** Turn every rotor by its building's live `spin` (call each frame; cheap: only buildings with wheels or sails are touched). */
  animate(dt:number){
