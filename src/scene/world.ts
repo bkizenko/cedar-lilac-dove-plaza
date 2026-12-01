@@ -226,6 +226,7 @@ const _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _hit = new THREE.Vector3();
 const _haulMatrix = new THREE.Matrix4();
 const _haulEuler = new THREE.Euler(0, 0, 0, "YXZ");
+const _lodeColor=new THREE.Color();
 const CARGO_COLORS = {food:"#c5ad71",wood:"#73502f",stone:"#a2a3a2",copper:"#bc7a4c",iron:"#666e78"};
 const FARM_TOOL_COLORS = {stoneHoe:"#bcb6a6",copperTools:"#d38a55",ironTools:"#afbdc7"};
 
@@ -299,6 +300,8 @@ export class WorldView {
   rocks!: THREE.InstancedMesh;
   copper!: THREE.InstancedMesh;
   iron!: THREE.InstancedMesh;
+  /** Ladder A lodes: tin (pale grey), brine crust (white), silver-lead (blue-grey), coloured per instance. */
+  lodes?: THREE.InstancedMesh;
   bushes!: THREE.InstancedMesh;
   fish: THREE.InstancedMesh | null = null;
   grass: THREE.InstancedMesh | null = null;
@@ -1127,6 +1130,8 @@ export class WorldView {
     });
     this.iron.count = nFe;
     this.scene.add(this.iron);
+    {const lodeMat=this.mats.rock.clone();lodeMat.color.set('#ffffff');lodeMat.emissive.set('#303038');lodeMat.emissiveIntensity=.18;lodeMat.metalness=.35;lodeMat.roughness=.5;
+      this.lodes=new THREE.InstancedMesh(rockGeo(),lodeMat,Math.max(64,(game.state.lodes?.length||0)+16));this.lodes.castShadow=true;this.lodes.frustumCulled=false;this.lodes.count=0;this.scene.add(this.lodes);}
 
     const nBush = game.state.forage.length;
     this.bushes = new THREE.InstancedMesh(bushGeo(), this.mats.berry, Math.max(nBush, 1));
@@ -1591,7 +1596,7 @@ export class WorldView {
     const sources=new Map<THREE.Object3D,(import("@/game/types").ResourceNode|undefined)[]>();
     for(const [mesh,nodes] of [[this.treesTrunk,game.state.trees],[this.treesLeaf,game.state.trees],
       [this.rocks,game.state.stones],[this.bushes,game.state.forage],
-      [this.copper,game.state.copper],[this.iron,game.state.iron]] as const) {
+      [this.copper,game.state.copper],[this.iron,game.state.iron],...(this.lodes?[[this.lodes,game.state.lodes||[]] as const]:[])] as const) {
       if(mesh&&(!this.wildPlantLayer||mesh!==this.bushes)&&(!this.biomeScene||mesh!==this.treesTrunk&&mesh!==this.treesLeaf)){mesh.computeBoundingSphere();sources.set(mesh,nodes);}
     }
     if(this.biomeScene){const treesById=new Map(game.state.trees.map(node=>[node.id,node]));
@@ -1999,6 +2004,14 @@ export class WorldView {
     }
     hideNodes(this.copper, game.state.copper);
     hideNodes(this.iron, game.state.iron);
+    if(this.lodes){
+      const list=game.state.lodes||[];
+      if(list.length>instCap(this.lodes)){const old=this.lodes,grown=new THREE.InstancedMesh(old.geometry,old.material,Math.max(list.length+16,instCap(old)*2));grown.castShadow=true;grown.frustumCulled=false;this.scene.remove(old);old.dispose();this.lodes=grown;this.scene.add(grown);}
+      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8'};
+      hideNodes(this.lodes,list);
+      list.forEach((s,i)=>{if(i<instCap(this.lodes!))this.lodes!.setColorAt(i,_lodeColor.set(LODE_COL[s.kind]||'#cccccc'));});
+      if(this.lodes.instanceColor)this.lodes.instanceColor.needsUpdate=true;
+    }
     if (!this.bushes) return;
     const bushCap = instCap(this.bushes);
     const nBush = wildPlantsEnabled(game)?0:Math.min(game.state.forage.length, bushCap);

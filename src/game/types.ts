@@ -422,7 +422,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead";
   x: number;
   z: number;
   y: number;
@@ -696,6 +696,8 @@ export type GameState = {
   fish: ResourceNode[];
   copper: ResourceNode[];
   iron: ResourceNode[];
+  /** Ladder A lodes (tin, brine springs, silver-lead): src/game/ladder. Absent on older saves = none on the map. */
+  lodes?: ResourceNode[];
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

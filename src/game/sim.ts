@@ -105,6 +105,9 @@ import {reserveConstructionWorker,releaseConstructionWorker,completeConstruction
 import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstructionIssue,beginExcavationConstructionQuery,excavationWorkNeed,commitExcavation} from './excavation';
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
+import {placeLadderLodes} from './mapgen/ladderNodes';
+import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
+import {tickLadderGoods} from './ladder/ladderA';
 import {tickRivalCoinage} from './coinage';
 import {coastalIndependentNeeds,tickCoastalTrade,coastalTradeAI,reviewCoastalTrade,pauseCoastalTrade} from './coastalTrade';
 import {societiesAreFoes,declareSocietyHostility,agreeSocietyTruce,recordSocietyAttack} from './societyRelations';
@@ -579,6 +582,11 @@ export class Game {
           .flat()
           .map((n) => n.id),
       ) + 1;
+    {// Ladder A: tin, brine and silver-lead lodes (src/game/mapgen/ladderNodes.ts); deterministic from the seed, absent on old saves
+      const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
+        taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],firstId:this.state.nextId});
+      this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;
+    }
     this.tradeTeam = 1;
     this.looted.clear();
     this.visAge.fill(0);
@@ -4852,7 +4860,8 @@ export class Game {
       }
       const t = this.resKind(node) || u.job || "food";
       const g = GATHER[t];
-      if(isCappedResource(t)&&(u as {sitePreparationId?:number}).sitePreparationId===undefined&&!(t==="copper"&&copperOreEnabled(this,u.team))&&!(t==="iron"&&ironOreEnabled(this,u.team))&&resourceFull(this,u.team,t)){
+      const lode = lodeOf(node as ResourceNode); // ladder A: tin, brine spring or silver-lead node; carried home as an item, never as usable copper
+      if(isCappedResource(t)&&!lode&&(u as {sitePreparationId?:number}).sitePreparationId===undefined&&!(t==="copper"&&copperOreEnabled(this,u.team))&&!(t==="iron"&&ironOreEnabled(this,u.team))&&resourceFull(this,u.team,t)){
         // Stores are full: the material stays at its source (except a reserved building site, which must be cleared so construction can start). A loaded worker still delivers; an empty one rests the task.
         if(u.carry>0&&u.carryType===t){u.order="return";return;}
         u.blockedTask=node.id;u.retryWorkAt=this.state.time+RESOURCE_CAP_RULES.retrySeconds;u.node=null;u.order="idle";u.workReason="Stores full of "+t+" — build a storehouse";return;
@@ -4893,14 +4902,15 @@ export class Game {
         if("kind" in node&&node.kind==="fish"&&gained>0&&Math.random()<workToolExtraCatch(u))gained++;
         if("kind" in node&&node.kind==="fish")gained=Math.min(gained,Math.floor(node.amount));
         if("kind" in node&&(node.kind==="stone"||node.kind==="copper"&&copperOreEnabled(this,u.team)||node.kind==="iron"&&ironOreEnabled(this,u.team)))gained=Math.min(gained,node.amount);
-        if(t==="copper"&&copperOreEnabled(this,u.team))gained=Math.min(gained,Math.max(0,Math.min(40,carryingCapacity(u,"copper"))-Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)));
+        if(lode)gained=Math.min(gained,Math.max(0,(node as ResourceNode).amount),Math.max(0,LADDER_A_RULES.oreCarry-Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)));
+        if(!lode&&t==="copper"&&copperOreEnabled(this,u.team))gained=Math.min(gained,Math.max(0,Math.min(40,carryingCapacity(u,"copper"))-Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)));
         if(t==="iron"&&ironOreEnabled(this,u.team))gained=Math.min(gained,Math.max(0,Math.min(IRON.oreCarryUnits,carryingCapacity(u,"iron"))-Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)));
         const seasonalForage="kind" in node&&node.kind==="forage"&&wildPlantsEnabled(this);
         if(seasonalForage)gained=harvestWildPlant(this,node as ResourceNode,gained);
         if (gained <= 0) {
           if (u.team === 0) this.addFloater(u.x, u.y + 1.8, u.z, "thin", "#b8a888");
         } else {
-          if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{u.carry += gained;u.carryType = t;}
+          if(lode){u.itemCargo??={};const item=LODE_ITEM[lode];u.itemCargo[item]=(u.itemCargo[item]||0)+gained;}else if(t==="copper"&&copperOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.copperOre=(u.itemCargo.copperOre||0)+gained;}else if(t==="iron"&&ironOreEnabled(this,u.team)){u.itemCargo??={};u.itemCargo.ironOre=(u.itemCargo.ironOre||0)+gained;}else{u.carry += gained;u.carryType = t;}
           u.carryFood=t==="food"?("type" in node&&node.type==="dock"||"kind" in node&&node.kind==="fish"?"fish":"berries"):undefined;
           if("kind" in node&&node.kind==="forage"){
             if(node.cropCandidate)u.carryFood=node.cropCandidate;
@@ -4913,7 +4923,7 @@ export class Game {
           }
         }
         if ("amount" in node && !seasonalForage) {
-          if(node.kind==='fish')consumeFishStock(node,gained);else node.amount-=node.kind==='stone'||node.kind==='copper'&&copperOreEnabled(this,u.team)||node.kind==='iron'&&ironOreEnabled(this,u.team)?gained:1;
+          if(node.kind==='fish')consumeFishStock(node,gained);else node.amount-=lode||node.kind==='stone'||node.kind==='copper'&&copperOreEnabled(this,u.team)||node.kind==='iron'&&ironOreEnabled(this,u.team)?gained:1;
           if(node.kind==="forage")applyForagePressure(node);
           if (node.amount <= 0) {
             node.amount = 0;
@@ -4933,7 +4943,7 @@ export class Game {
             );
           }
         }
-        if (u.carry >= carryingCapacity(u,t) || (u.itemCargo?.copperOre||0)>0&&Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)>=Math.min(40,carryingCapacity(u,"copper")) || (u.itemCargo?.ironOre||0)>0&&Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)>=Math.min(IRON.oreCarryUnits,carryingCapacity(u,"iron")) || (t === "food" && u.carry >= 8 && reserveSeconds(this,u.team) < 90) || ("amount" in node && node.amount <= 0)) {
+        if (u.carry >= carryingCapacity(u,t) || lode&&Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)>=LADDER_A_RULES.oreCarry || (u.itemCargo?.copperOre||0)>0&&Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)>=Math.min(40,carryingCapacity(u,"copper")) || (u.itemCargo?.ironOre||0)>0&&Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0)>=Math.min(IRON.oreCarryUnits,carryingCapacity(u,"iron")) || (t === "food" && u.carry >= 8 && reserveSeconds(this,u.team) < 90) || ("amount" in node && node.amount <= 0)) {
           const drop = this.nearestDrop(u.x, u.z, u.team);
           if (drop) {
             u.order = "return";
@@ -6141,7 +6151,7 @@ export class Game {
         phases?.mark('missions');
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
-        tickRegionalPressing(this);tickTinLodes(this);tickRivalSteel(this);
+        tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickRivalSteel(this);
         tickSnares(this);
         tickWillingMigrants(this);
         tickVineyards(this);

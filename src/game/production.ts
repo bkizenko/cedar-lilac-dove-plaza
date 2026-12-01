@@ -46,6 +46,7 @@ import {BUILDINGS} from './constants';
 import {WORK_TOOL_RECIPES,isWorkToolRecipe,type WorkToolRecipeId} from './workTools';
 import {MASONRY_RULES,isMasonryRecipe,masonryAgeIssue} from './masonry';
 import {BRONZE_RULES,isBronzeRecipe,bronzeAgeIssue} from './bronze';
+import {isLadderRecipe,ladderAgeIssue} from './ladder/ladderA';
 import {expandedGrainWorkplace,plotArea} from './plots';
 import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
@@ -241,7 +242,7 @@ function canLeaveHarvestOutside(g:Game,u:Unit){
 }
 /** Finite gathered raw materials can be laid beside the actual reached cache.
  * This does not create covered capacity or admit manufactured cargo. */
-export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre'];
+export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre'];
 function canLeaveLooseMaterialsOutside(g:Game,u:Unit){const entries=Object.entries(u.itemCargo||{}).filter(([,n])=>(n||0)>0);return entries.length>0&&entries.every(([kind])=>LOOSE_GATHERED_MATERIALS.includes(kind as ItemKind))&&atCache(g,u);}
 /** Converting existing item units into no more units needs no extra storage;
  * the real paid work and physical return trip still have to finish. */
@@ -278,11 +279,12 @@ export function grainBatchIssue(g:Game,team:number,recipe:ProductionRecipe,workp
 }
 export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,unitId?:number,deliveredHere=false,methodRecordWork?:MethodRecordWork){
  const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))return 'Unknown physical recipe';const b=g.state.buildings.find(b=>b.id===workplace&&g.finished(b));if(!b||b.type!==r.workplace)return `Finish a ${BUILDINGS[r.workplace].name.toLowerCase()} for this recipe`;
- if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
+ if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe)&&!isLadderRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
  if((recipe==='smeltIron'||recipe==='consolidateIron')&&!ironOreEnabled(g,b.team))return 'Adopt iron ore processing in Knowledge first; existing iron stays usable';
  {const lateIssue=lateRecipeIssue(g,b.team,recipe);if(lateIssue)return lateIssue;}
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
  if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team,recipe);if(age)return age;}
+ if(isLadderRecipe(recipe)){const age=ladderAgeIssue(g,b.team,recipe);if(age)return age;}
  if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team,recipe);if(age)return age;}
  if(r.stone&&Math.floor(g.tribe(b.team).stone||0)<r.stone)return `Need ${r.stone} stone in stores`;
  if(r.copper&&Math.floor(g.tribe(b.team).copper||0)<r.copper)return `Need ${r.copper} copper in stores to alloy`;
