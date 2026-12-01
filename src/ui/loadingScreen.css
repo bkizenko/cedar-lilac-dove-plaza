@@ -11,3 +11,4 @@
 .hw-loading-tip{max-width:min(520px,86vw);min-height:3em;margin:var(--hw-s4,16px) 0 0;font-size:var(--hw-fs,16px);line-height:1.45;color:var(--hw-dim,#dccfae);animation:hw-loading-tip .8s ease both}
 @keyframes hw-loading-tip{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.hw-loading-bar>i{transition:none}.hw-loading-tip{animation:none}}
+.hw-loading-note{margin:0;font-size:var(--hw-fs,16px);color:var(--hw-dim,#dccfae);letter-spacing:.04em}

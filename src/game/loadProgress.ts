@@ -14,10 +14,11 @@ const PLANS:Record<LoadKind,readonly LoadStage[]>={
  new:['terrain','populate','scene','frame'],
  save:['save','scene','frame'],
 };
-export interface LoadSnapshot{readonly phase:LoadPhase;readonly kind:LoadKind|null;readonly stage:LoadStage|null;readonly label:string;/** 0..1, never decreases within one load */readonly progress:number;readonly plan:readonly LoadStage[]}
+export interface LoadSnapshot{readonly phase:LoadPhase;readonly kind:LoadKind|null;readonly stage:LoadStage|null;readonly label:string;/** 0..1, never decreases within one load */readonly progress:number;readonly plan:readonly LoadStage[];/** what is being made, from the start screen ('Tutorial · Standard world · …'); '' when unknown */readonly note?:string}
 const IDLE:LoadSnapshot={phase:'idle',kind:null,stage:null,label:'',progress:0,plan:[]};
 let snap:LoadSnapshot=IDLE;
 let index=-1;
+let pendingNote='';
 const listeners=new Set<()=>void>();
 const publish=(next:LoadSnapshot)=>{snap=next;for(const l of [...listeners]){try{l();}catch{/* a broken listener never stops a load */}}};
 const progressAt=(plan:readonly LoadStage[],at:number)=>{
@@ -28,7 +29,9 @@ const progressAt=(plan:readonly LoadStage[],at:number)=>{
 };
 export const loadProgress={
  /** Begin (or restart) a load. Always safe to call again. */
- start(kind:LoadKind='boot'){const plan=PLANS[kind]??PLANS.boot;index=-1;publish({phase:'loading',kind,stage:null,label:'Preparing the valley',progress:0,plan});},
+ start(kind:LoadKind='boot'){const plan=PLANS[kind]??PLANS.boot,note=pendingNote;pendingNote='';index=-1;publish({phase:'loading',kind,stage:null,label:'Preparing the valley',progress:0,plan,...(note?{note}:{})});},
+ /** Name what the next load will make (the start screen calls this just before the engine starts a load). Used once, by the next start(). */
+ prepare(note:string){pendingNote=typeof note==='string'?note.slice(0,160):'';},
  /** Report that a stage has begun. Unknown stages, stages not in this plan, earlier stages and calls outside a load are ignored. */
  reach(stage:LoadStage){
   if(snap.phase!=='loading')return;const at=snap.plan.indexOf(stage);if(at<0||at<=index)return;
@@ -37,7 +40,7 @@ export const loadProgress={
  /** Complete the load (first frame drawn, or the load failed or was skipped). Idempotent. */
  finish(){if(snap.phase==='loading'){index=snap.plan.length;publish({...snap,phase:'done',stage:null,label:'',progress:1});}},
  /** Back to idle, as before any load. */
- reset(){index=-1;publish(IDLE);},
+ reset(){index=-1;pendingNote='';publish(IDLE);},
  get:():LoadSnapshot=>snap,
  isLoading:()=>snap.phase==='loading',
  subscribe(l:()=>void){listeners.add(l);return()=>{listeners.delete(l);};},
