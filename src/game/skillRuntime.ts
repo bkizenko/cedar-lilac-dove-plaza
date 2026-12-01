@@ -8,6 +8,7 @@ import type {Unit,GameState} from './types';
 import {simulationDaySeconds} from './calendarPacing';
 import {lifeEvent} from './communities';
 import {isDependent} from './settlement';
+import {specialityMul} from './settlements/speciality';
 import {PRODUCTION_RECIPES,type ProductionRecipe} from './production';
 import {SKILL_IDS,SKILL_SPECS,SKILL_RULES,type SkillId,type SkillRecord,newRecord,skillGenome,skillAgeYears,skillSpeed,entryMastery,trainEntry,forgetEntry,teacherQuality,injureRecord,healRecord,topSkills,suggestedJob,isRusty,levelWord,validSkillRecord,skillAptitude} from './skills';
 
@@ -27,7 +28,7 @@ const townOf=(g:Game,team:number)=>st(g).skillModel?.towns[team];
 export const townBonus=(g:Game,team:number,skill:SkillId)=>1+TOWN_RULES.maxBonus*(townOf(g,team)?.trad[skill]??0)*(townOf(g,team)?.lapsed.includes(skill)?.5:1);
 /** Total time multiplier for one person doing one skill: personal performance times the village tradition. 1 when the model is off. */
 export function unitSkillSpeed(g:Game,u:Unit,skill:SkillId){
- if(!skillsEnabled(g))return 1;return skillSpeed(unitRecord(u),skill,skillAgeYears(u))*townBonus(g,u.team,skill);
+ if(!skillsEnabled(g))return specialityMul(g,u,skill);return skillSpeed(unitRecord(u),skill,skillAgeYears(u))*townBonus(g,u.team,skill)*specialityMul(g,u,skill); // S3: hall speciality (1 unless settlements)
 }
 type Node={kind?:string;species?:string;type?:string};
 export function gatherSkill(t:string,node:Node):SkillId|null{

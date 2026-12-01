@@ -1,4 +1,5 @@
 import {buildingCost} from './construction';
+import { claimBlocksSettlement } from "./settlements/incentivesState";
 import type { Game } from "./sim";
 import type { Unit } from "./types";
 import { isDependent, reserveSeconds } from "./settlement";
@@ -42,6 +43,7 @@ function settlementSite(g: Game, u: Unit, expanding: boolean) {
       const spot = g.findOpenSpot(x, z, "townhall", u.team);
       if (!spot || g.height(spot.x, spot.z) < g.waterAt(spot.x,spot.z) + 0.6) continue;
       if (!g.workBoard.connected(g, u.x, u.z, spot.x, spot.z)) continue;
+      if (claimBlocksSettlement(g.state, u.team, spot.x, spot.z)) continue; // S3: a held player claim keeps rivals off its ground
       if (
         g.state.buildings.some(
           (b) => b.hp > 0 && b.type === "townhall" && Math.hypot(b.x - spot.x, b.z - spot.z) < 75,

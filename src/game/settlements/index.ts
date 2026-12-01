@@ -25,3 +25,12 @@ export {answerHallDecision,answerReportOption,choiceLabels,readyFighters,HALL_CH
 export {secedeHall,SECESSION_RULES,type SecessionResult} from './secession';
 export {setHallCharter,foundDaughterCity,daughterReady,newHallRecord,type CharterResult} from './daughter';
 export {dispatchLevy,sendAid,tickJourneys,freeCarrier,LEVY_RULES,type LevyResult,type JourneyEnd} from './levy';
+// Package S3: incentives (hearth capacity, volunteer parties, route gaps, specialities, frontier claims, founding card). The tick hook registers on load.
+export {hearthLedger,hearthOf,birthHall,rehome,territoryHall,crowdedLabel,HEARTH_HOOK_RULES,type HallHearth} from './hearthCap';
+export {offerLandParty,offerExileParty,answerParty,answerPartyOption,reviewVolunteers,suggestSite,partyOptionId,PARTY_CHOICES,VOLUNTEER_RULES,type PartyChoice,type PartyResult} from './volunteers';
+export {longestGap,gapTooLong,sheltersFor,routeGap,usedRouteGaps,tickRouteGaps,gapViews,GAP_RULES,type RouteGap,type GapView} from './routeGap';
+export {specialityMul,specialityFamily,familyOfSkill,setHallSpeciality,suggestSpeciality,specialitySpots,SKILL_FAMILIES,SPECIALITY_IDS,SPECIALITY_LABELS,SPECIALITY_RULES,type SpecialityId} from './speciality';
+export {foundingCard,foundHearth,cardProjection,defaultParty,hypotheticalView,FOUNDING_RULES,type FoundingCard,type CardMotive,type FoundResult} from './foundingCard';
+export {reviewClaims,claimInvasionModifier,ensureClaimModifier,claimStanding,claimStakes,tollAllowed,rivalTrafficPasses,CLAIM_RULES} from './frontierClaim';
+export {claimBlocksSettlement,isCharter,CLAIM_BLOCK_METERS,INCENTIVE_LIMITS,type VolunteerParty,type FrontierClaim,type RouteGapMark,type IncentiveFields} from './incentivesState';
+export {tickIncentives,answerSettlementOption,INCENTIVE_RULES} from './incentives';
