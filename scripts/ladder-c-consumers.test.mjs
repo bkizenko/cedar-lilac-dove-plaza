@@ -25,7 +25,7 @@ test('options: ladderC maps to ladderCVersion and the Full preset carries it',()
 test('default games never see the ladder C goods in trade lists or observations',()=>{
  const g=village(false);
  for(const k of ['blueCloth','purpleCloth','marbleSlab'])assert.ok(!tradeKindsFor(g).includes(k));
- assert.deepEqual(tradeKindsFor(g),TRADE_KINDS.filter(k=>!['blueCloth','purpleCloth','marbleSlab'].includes(k)));
+ assert.deepEqual(tradeKindsFor(g),TRADE_KINDS.filter(k=>!['blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink'].includes(k)));
  assert.ok(!playerTradeModel(g,1).goods.some(x=>['blueCloth','purpleCloth','marbleSlab'].includes(x.kind)));
  const c=village(true);assert.ok(tradeKindsFor(c).includes('marbleSlab'));
 });

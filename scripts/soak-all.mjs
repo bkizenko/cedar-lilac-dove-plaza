@@ -44,7 +44,7 @@ function runOne(seed,{checkpoints=true}={}){
    // a plausible player: found the hall at the camp, then the novice bot (Auto work + sensible building decisions) plays on
    {const c=g.campOf(0),sp=g.findOpenSpot(c.x,c.z,'townhall',0);if(!sp||!g.placeBuilding('townhall',sp.x,sp.z,0))out.errors.push('could not place the player town hall');}
    const bot=makeNovicePlayerBot(g,{seed});
-   for(const k of ['methods','realm','forces','fires','languages','civs','settlements','quests','victory','injuries'])if(g.state[k]===undefined)out.errors.push(`option state missing: ${k}`);
+   for(const k of ['methods','realm','forces','fires','languages','civs','settlements','quests','victory','injuries','ladderC','ladderD'])if(g.state[k]===undefined)out.errors.push(`option state missing: ${k}`);
    const total=YEARS*YEAR,cpEvery=total/CP,sampleEvery=YEAR/4;let nextCp=cpEvery,nextSample=0,spare=0,steps=0;
    while(g.state.time<total){
     if(g.state.encounter)answerEncounter(g,'observe');

@@ -426,7 +426,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall";
   x: number;
   z: number;
   y: number;
@@ -727,6 +727,8 @@ export type GameState = {
   ladderB?: 1;
   /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */
   ladderC?: 1;
+  /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */
+  ladderD?: 1;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

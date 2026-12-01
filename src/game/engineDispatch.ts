@@ -296,7 +296,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'send-expedition':{unitIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=12&&v.every(x=>integer(x)),x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v)},
   'sell-captive':{prisonerId:id,buyerId:id},
   'face-building':{buildingId:id},
-  'adorn':{adorn:v=>object(v)&&(v.target==='regalia'||(v.target==='building'||v.target==='wonder')&&integer(v.id)||v.target==='hanging'&&integer(v.id)&&(v.cloth==='blueCloth'||v.cloth==='purpleCloth'))},
+  'adorn':{adorn:v=>object(v)&&(v.target==='regalia'||(v.target==='charter')||(v.target==='building'||v.target==='wonder'||v.target==='glazing'||v.target==='tapestry')&&integer(v.id)||v.target==='hanging'&&integer(v.id)&&(v.cloth==='blueCloth'||v.cloth==='purpleCloth'))},
   'craft-container':{container:v=>v==='amphora'||v==='storageJar',count:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=6},
   'transfer-migrants':{direction:v=>v==='send'||v==='receive',unitIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=3&&v.every(x=>integer(x)),counterpartId:id,payKind:v=>typeof v==='string'&&['food','wood','stone','copper','iron','coins'].includes(v)},
   'press-regional':{good:v=>v==='oliveOil'||v==='wine',batches:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=6},

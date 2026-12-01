@@ -13,9 +13,17 @@ export const ADORN_RULES={version:1,
  /** trust a cloth gift adds on top of the food gift (the carrier hands over one bolt) */
  giftTrust:{blueCloth:.08,purpleCloth:.2} as Record<'blueCloth'|'purpleCloth',number>,
  maxRecords:64} as const;
-export type AdornTarget={target:'building';id:number}|{target:'wonder';id:number}|{target:'hanging';id:number;cloth:'blueCloth'|'purpleCloth'}|{target:'regalia'};
+/** Ladder D consumers (ERA5): window glass glazes finished temples, town halls and universities; broadcloth hangs as tapestry in the town hall; ink and paper seal a charter. Paid from the society's own items, fixed prestige rows, present only in worlds with state.ladderD. */
+export const ADORN_D_RULES={version:1,
+ glazing:{townhall:{panes:6,points:9},temple:{panes:8,points:12},university:{panes:6,points:9}} as Partial<Record<BldType,{panes:number;points:number}>>,
+ tapestry:{broadcloth:4,points:7},charter:{ink:3,paper:2,points:8},maxRecords:64} as const;
+export type AdornTarget={target:'building';id:number}|{target:'wonder';id:number}|{target:'hanging';id:number;cloth:'blueCloth'|'purpleCloth'}|{target:'regalia'}|{target:'glazing';id:number}|{target:'tapestry';id:number}|{target:'charter'};
+export type LadderDWorks={glazings:{id:number}[];tapestries:{id:number}[];charters?:number};
 export type LadderCWorks={facings:{kind:'b'|'w';id:number;slabs:number}[];hangings:{id:number;cloth:'blueCloth'|'purpleCloth'}[];regalia?:number;gifts?:number};
 export const ladderCOn=(g:Pick<Game,'state'>)=>g.state.ladderC===1;
+export const ladderDOn=(g:Pick<Game,'state'>)=>g.state.ladderD===1;
+const worksD=(g:Game)=>(g.state as unknown as {ladderDWorks?:LadderDWorks}).ladderDWorks;
+const ensureD=(g:Game)=>{const s=g.state as unknown as {ladderDWorks?:LadderDWorks};return s.ladderDWorks??={glazings:[],tapestries:[]};};
 const works=(g:Game)=>(g.state as unknown as {ladderCWorks?:LadderCWorks}).ladderCWorks;
 const ensure=(g:Game)=>{const s=g.state as unknown as {ladderCWorks?:LadderCWorks};return s.ladderCWorks??={facings:[],hangings:[]};};
 const have=(g:Game,k:ItemKind)=>Math.floor(g.tribe(0)?.items?.[k]||0);
@@ -23,6 +31,7 @@ const spend=(g:Game,k:ItemKind,n:number)=>{const it=g.tribe(0).items!;it[k]=(it[
 const finishedHall=(g:Game,id:number)=>g.state.buildings.find(b=>b.id===id&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 /** Why an adornment cannot be done now (null = it can). */
 export function adornIssue(g:Game,a:AdornTarget):string|null{
+ if(a.target==='glazing'||a.target==='tapestry'||a.target==='charter')return adornIssueD(g,a);
  if(!ladderCOn(g))return 'This world has no marble or dyed cloth';
  const w=works(g);
  if(w&&(w.facings.length+w.hangings.length)>=ADORN_RULES.maxRecords)return 'The hall has no more room for adornments';
@@ -51,8 +60,35 @@ export function adornIssue(g:Game,a:AdornTarget):string|null{
  }
  return 'Unknown adornment';
 }
+function adornIssueD(g:Game,a:Extract<AdornTarget,{target:'glazing'|'tapestry'|'charter'}>):string|null{
+ if(!ladderDOn(g))return 'This world has no window glass, broadcloth or ink';
+ const w=worksD(g),R=ADORN_D_RULES;
+ if(w&&(w.glazings.length+w.tapestries.length)>=R.maxRecords)return 'The hall has no more room for adornments';
+ if(a.target==='glazing'){
+  const b=g.state.buildings.find(x=>x.id===a.id&&x.team===0&&x.hp>0&&g.finished(x)),r=b&&R.glazing[b.type];
+  if(!b||!r)return 'Only a finished temple, town hall or university can be glazed';
+  if(w?.glazings.some(f=>f.id===a.id))return 'Already glazed';
+  return have(g,'glassPane')<r.panes?`Needs ${r.panes} window glass panes`:null;
+ }
+ if(a.target==='tapestry'){
+  if(!finishedHall(g,a.id))return 'Tapestries hang in a finished town hall';
+  if(w?.tapestries.some(f=>f.id===a.id))return 'That hall already has its tapestry';
+  return have(g,'broadcloth')<R.tapestry.broadcloth?`Needs ${R.tapestry.broadcloth} broadcloth`:null;
+ }
+ if((w?.charters||0)>0)return 'The charter is already sealed';
+ if(!g.state.buildings.some(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)))return 'A charter is sealed at a finished town hall';
+ return have(g,'ink')<R.charter.ink||have(g,'paper')<R.charter.paper?`Needs ${R.charter.ink} ink and ${R.charter.paper} paper`:null;
+}
 export function adorn(g:Game,a:AdornTarget):{accepted:boolean;reason:string}{
  const issue=adornIssue(g,a);if(issue)return{accepted:false,reason:issue};
+ if(a.target==='glazing'||a.target==='tapestry'||a.target==='charter'){
+  const w=ensureD(g),R=ADORN_D_RULES;
+  if(a.target==='glazing'){const b=g.state.buildings.find(x=>x.id===a.id)!;spend(g,'glassPane',R.glazing[b.type]!.panes);w.glazings.push({id:a.id});}
+  else if(a.target==='tapestry'){spend(g,'broadcloth',R.tapestry.broadcloth);w.tapestries.push({id:a.id});}
+  else{spend(g,'ink',R.charter.ink);spend(g,'paper',R.charter.paper);w.charters=1;}
+  g.banner(a.target==='glazing'?'Window glass is set':a.target==='tapestry'?'A broadcloth tapestry hangs in the hall':'The charter is sealed',4);
+  return{accepted:true,reason:'Adorned from your own stores'};
+ }
  const w=ensure(g);
  if(a.target==='building'){const b=g.state.buildings.find(x=>x.id===a.id)!,r=ADORN_RULES.facing[b.type]!;spend(g,'marbleSlab',r.slabs);w.facings.push({kind:'b',id:a.id,slabs:r.slabs});}
  else if(a.target==='wonder'){spend(g,'marbleSlab',ADORN_RULES.wonder.slabs);w.facings.push({kind:'w',id:a.id,slabs:ADORN_RULES.wonder.slabs});}
@@ -91,3 +127,19 @@ export function giveGiftCloth(g:Game,team:number,k:'blueCloth'|'purpleCloth'){
  const r=g.tribe(team);if(!r)return;const it=r.items??={};it[k]=(it[k]||0)+1;
  r.trust=Math.min(1,(r.trust||0)+ADORN_RULES.giftTrust[k]);const w=ensure(g);w.gifts=(w.gifts||0)+1;
 }
+
+/** Prestige rows from standing ladder D adornments (a lost target stops counting; the spend is not refunded). */
+export function adornDPrestige(g:Game,team=0):{total:number;rows:{id:string;points:number}[]}{
+ const rows:{id:string;points:number}[]=[],w=worksD(g),R=ADORN_D_RULES;
+ if(team!==0||!ladderDOn(g)||!w)return{total:0,rows};
+ for(const f of w.glazings){const b=g.state.buildings.find(x=>x.id===f.id&&x.team===0&&x.hp>0&&g.finished(x)),r=b&&R.glazing[b.type];if(b&&r)rows.push({id:`glazing:${b.type}:${b.id}`,points:r.points});}
+ for(const h of w.tapestries)if(finishedHall(g,h.id))rows.push({id:`tapestry:${h.id}`,points:R.tapestry.points});
+ if(w.charters)rows.push({id:'charter',points:R.charter.points});
+ return{total:rows.reduce((n,r)=>n+r.points,0),rows};
+}
+export const validLadderDWorks=(s:{ladderD?:unknown;ladderDWorks?:unknown;nextId:number}):boolean=>{
+ const w=s.ladderDWorks as LadderDWorks|undefined;if(w===undefined)return true;
+ const ok=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<s.nextId;
+ return s.ladderD===1&&!!w&&typeof w==='object'&&Array.isArray(w.glazings)&&Array.isArray(w.tapestries)&&w.glazings.length<=ADORN_D_RULES.maxRecords&&w.tapestries.length<=ADORN_D_RULES.maxRecords&&
+  w.glazings.every(f=>!!f&&ok(f.id))&&w.tapestries.every(f=>!!f&&ok(f.id))&&(w.charters===undefined||w.charters===1);
+};

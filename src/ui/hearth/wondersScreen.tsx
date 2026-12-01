@@ -8,6 +8,7 @@ import {useOwnerReadModels} from '../useOwnerReadModels';
 import {useActionFeedback,FeedbackList} from '../council/useActionFeedback';
 import {Screen} from './screens';
 import {WondersPanel,type SavedStyle} from './wondersPanel';
+import {WonderFacingPanel} from '../AdornPanel';
 
 /** Saved styles live in this browser only (wonderPresetStore): a style is the pinned kit choices, never a save-game field. */
 const storage=():WonderPresetStorage|null=>{try{return typeof window!=='undefined'?window.localStorage:null;}catch{return null;}};
@@ -27,6 +28,7 @@ export function WondersScreen({engine,onClose,initial}:{engine:Engine;onClose:()
  const read=useOwnerReadModels(engine,[Q]),model=read(Q).model?.wonders,fb=useActionFeedback(engine),saved=useSavedStyles();
  return <Screen title="Wonders" icon={<Landmark size={32}/>} onClose={onClose} wide>
   <FeedbackList items={fb.items}/>
+  <WonderFacingPanel engine={engine}/>
   {model?<WondersPanel model={model} focus={focus} setFocus={setFocus} styles={saved.styles} onSaveStyle={saved.save} onRemoveStyle={saved.remove} onGoTo={(x,z)=>{engine.focusMinimap(x,z);engine.pushHud();onClose();}}
    onFound={(id,site,look)=>{void fb.send({kind:'found-wonder',family:id,...(site?{x:site.x,z:site.z}:{}),...(look?{look}:{})});}}/>:<p className="hw-empty">Reading the ground…</p>}
  </Screen>;
