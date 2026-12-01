@@ -2,12 +2,15 @@ import type {Game} from './sim';
 import type {Building} from './types';
 import {watermillSite,windmillSite} from './waterWorks';
 import {currentAt,currentPowerKw,RIVER_CURRENT_RULES} from './riverCurrents';
+import {windHere,millWindFactor} from './forces/wind';
 
 /** Grok World T4 / CURRENT-POWER-HOOK: a finished watermill or windmill grinds grain at a
  * rate set by its real power. Watermill: the larger of the undershot current power
  * (`currentPowerKw` at the wheel) and the head power of the millrace (ρ·g·Q·H·η, Q from the
  * wheel's immersed width and the measured current, never below a slow millrace flow).
- * Windmill: the measured site exposure (`windmillSite.powerIndex`) times the weather.
+ * Windmill: the measured site exposure (`windmillSite.powerIndex`) times the weather. With the forces layer on
+ * (state.forces, F0) the weather table is replaced by the shared wind (forces/wind.ts windHere, the same
+ * strength sailing reads), scaled so E2's clear-weather strength gives the legacy clear power.
  * Work rate = power / referenceKw, capped; below minKw the mill stands idle. */
 export const MILL_RULES={version:1,referenceKw:1.5,maxRate:3,minKw:.15,millraceSpeed:.5,overshotEfficiency:.6,breastshotEfficiency:.45,
  windKwPerExposureMetre:.6,maxWindKw:5,
@@ -19,7 +22,8 @@ type B=Pick<Building,'type'|'x'|'z'>;
 const cache=new WeakMap<object,{key:string;kw:number}>();
 /** Live mechanical power at a mill (kW); 0 for any other building. */
 export function millPowerKw(g:Game,b:B):number{
- if(!isMill(b.type))return 0;const weather=g.state.weather as string,key=`${b.type}:${b.x}:${b.z}:${weather}:${g.world.waterY}`;
+ if(!isMill(b.type))return 0;const weather=g.state.weather as string,shared=b.type==='windmill'&&g.state.forces!==undefined?windHere(g,b.x,b.z).strength:undefined;
+ const key=`${b.type}:${b.x}:${b.z}:${weather}:${g.world.waterY}${shared===undefined?'':':'+shared.toFixed(4)}`;
  const hit=cache.get(b as object);if(hit?.key===key)return hit.kw;let kw=0;
  if(b.type==='watermill'){
   const site=watermillSite(g,b.x,b.z);
@@ -27,7 +31,7 @@ export function millPowerKw(g:Game,b:B):number{
    const q=C.wheelWidthMetres*C.wheelImmersionMetres*Math.max(MILL_RULES.millraceSpeed,c?.speed??0),eff=site.wheelType==='overshot'?MILL_RULES.overshotEfficiency:site.wheelType==='breastshot'?MILL_RULES.breastshotEfficiency:0;
    const head=1000*9.81*q*site.headMetres*eff/1000;kw=Math.max(kinetic,head)*(MILL_RULES.waterWeather[weather]??1);}
  }else{
-  const site=windmillSite(g,b.x,b.z);kw=Math.min(MILL_RULES.maxWindKw,site.powerIndex*MILL_RULES.windKwPerExposureMetre)*(MILL_RULES.windWeather[weather]??1);
+  const site=windmillSite(g,b.x,b.z);kw=Math.min(MILL_RULES.maxWindKw,site.powerIndex*MILL_RULES.windKwPerExposureMetre)*(shared===undefined?MILL_RULES.windWeather[weather]??1:millWindFactor(shared));
  }
  kw=+kw.toFixed(3);cache.set(b as object,{key,kw});return kw;
 }

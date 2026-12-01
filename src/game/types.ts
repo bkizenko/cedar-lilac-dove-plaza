@@ -650,6 +650,8 @@ export type GameState = {
   scoutTimer?: number;
   tradeNeeds?:import('./tradeNeeds').TradeNeedsState;
   seaStorms?:import('./seaStorms').SeaStormState;
+  /** F0 forces layer (src/game/forces): global ground wet level. Absent = layer off (old saves, default games). Sanitized on load. */
+  forces?:import('./forces/schema').ForcesState;
   rivalTradeRefusals?: {team:number;partner:number;wanted:ResKind;offered:ResKind;time:number}[];
   conquestAt?: number;
   difficulty?: import("./difficulty").Difficulty;
