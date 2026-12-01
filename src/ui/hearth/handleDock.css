@@ -1,7 +1,7 @@
 /* Shared handle dock (HandleDock.tsx, handleDockModel.ts): one flex column holding every panel handle and the one open panel.
    Numbers match DOCK in handleDockModel.ts (left 84 / top 164 / z 25 / panel width 380); the layout test checks both. */
-.hw-dock{position:absolute;left:84px;top:164px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:min(380px,calc(100vw - 100px));max-height:calc(100dvh - 164px - 120px);pointer-events:none}
-.hw-dock[hidden],.hw-dock [hidden]{display:none!important}
+.hw-hdock{position:absolute;left:84px;top:164px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:min(380px,calc(100vw - 100px));max-height:calc(100dvh - 164px - 120px);pointer-events:none}
+.hw-hdock[hidden],.hw-hdock [hidden]{display:none!important}
 .hw-dock-handles{display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .hw-dock-handle,.hw-dock-more{min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--hw-r-m);border:1px solid var(--hw-line);background:var(--hw-panel);color:var(--hw-text);font:inherit;font-size:var(--hw-fs);cursor:pointer;pointer-events:auto;box-shadow:var(--hw-shadow)}
 .hw-dock-handle.is-open{border-color:var(--hw-gold-2)}
@@ -14,7 +14,7 @@
 .hw-dock-panel h3{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
 .hw-dock-x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--hw-text);font:inherit;cursor:pointer}
 @media (max-width:720px){
- .hw-dock{left:64px;width:calc(100vw - 76px);max-height:calc(100dvh - 164px - 140px)}
+ .hw-hdock{left:64px;width:calc(100vw - 76px);max-height:calc(100dvh - 164px - 140px)}
  .hw-dock-handles{flex-direction:column;flex-wrap:nowrap}
  .hw-dock-panel{max-height:none;min-height:160px}
 }

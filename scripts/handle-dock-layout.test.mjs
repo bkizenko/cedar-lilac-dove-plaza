@@ -42,10 +42,10 @@ test('absent state renders nothing, and a subset lays out cleanly',()=>{
 });
 test('CSS agrees with the model numbers',()=>{
  const css=read('hearth/handleDock.css');
- assert.match(css,new RegExp(`\\.hw-dock\\{position:absolute;left:${DOCK.left.desktop}px;top:${DOCK.top}px;z-index:${DOCK.z};`));
+ assert.match(css,new RegExp(`\\.hw-hdock\\{position:absolute;left:${DOCK.left.desktop}px;top:${DOCK.top}px;z-index:${DOCK.z};`));
  assert.match(css,new RegExp(`width:min\\(${DOCK.panelMaxW}px,calc\\(100vw - ${DOCK.rightMargin.desktop}px\\)\\)`));
  assert.match(css,new RegExp(`max-height:calc\\(100dvh - ${DOCK.top}px - ${DOCK.bottomReserve.desktop}px\\)`));
- assert.match(css,new RegExp(`@media \\(max-width:${DOCK.phoneMaxWidth}px\\)\\{\\s*\\.hw-dock\\{left:${DOCK.left.phone}px;width:calc\\(100vw - ${DOCK.rightMargin.phone}px\\);max-height:calc\\(100dvh - ${DOCK.top}px - ${DOCK.bottomReserve.phone}px\\)`));
+ assert.match(css,new RegExp(`@media \\(max-width:${DOCK.phoneMaxWidth}px\\)\\{\\s*\\.hw-hdock\\{left:${DOCK.left.phone}px;width:calc\\(100vw - ${DOCK.rightMargin.phone}px\\);max-height:calc\\(100dvh - ${DOCK.top}px - ${DOCK.bottomReserve.phone}px\\)`));
  assert.match(css,/min-height:48px/);
 });
 test('no package positions its own handle or panel any more; every card mounts a DockSlot',()=>{
