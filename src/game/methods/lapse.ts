@@ -10,6 +10,7 @@ import type {Game} from '../sim';
 import {METHOD_RULES} from './schema';
 import {methodDef,isRootMethod} from './defs';
 import {METHOD_CORE_RULES as R,stageWorks,methodPeople,personMastery,pushProvenance} from './state';
+import {isRivalTeam} from '../factions';
 import {simulationDaySeconds} from '../calendarPacing';
 
 /** A physical record that keeps methods alive without a living holder: any bound book in store. */
@@ -20,6 +21,7 @@ export function lapseGraceSeconds(g:Game,team:number){
 }
 export function reviewMethodHolders(g:Game,team:number){
  const map=g.state.methods?.teams[String(team)];if(!map)return;
+ if(isRivalTeam(team))return; // RP1: a living rival keeps its methods (rivals.ts seats holders daily)
  const people=methodPeople(g,team),alive=new Set(people.map(u=>u.id)),record=hasMethodRecordInStore(g,team);
  for(const[id,m]of Object.entries(map)){
   const d=methodDef(id);if(!d||isRootMethod(d)||!stageWorks(m.stage))continue;

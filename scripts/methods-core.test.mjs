@@ -45,9 +45,9 @@ test('inert when state.methods is absent: no record, no topics, legacy gates unc
 
 test('no science: books, an academy and many days with no practice change nothing',()=>{
  const g=fresh({methodsVersion:1});for(const u of g.state.units)if(u.skills)u.skills.x={};
- (g.tribe(0).items??={}).book=10;runExtensionTicks(g,1);const before=JSON.stringify(g.state.methods);
+ (g.tribe(0).items??={}).book=10;runExtensionTicks(g,1);const before=JSON.stringify(g.state.methods.teams['0']); // RP1: rivals now learn at their own pace (methods-rivals); the player does not
  for(let i=0;i<64;i++){g.state.time+=simulationDaySeconds;runExtensionTicks(g,simulationDaySeconds);}
- assert.equal(JSON.stringify(g.state.methods),before);
+ assert.equal(JSON.stringify(g.state.methods.teams['0']),before);
 });
 
 test('practice batches raise insight of adjacent methods monotonically, never past 1; failures after practice teach more',()=>{
@@ -91,10 +91,10 @@ test('trial: paid inputs, seeded outcome; a failure raises the next chance; succ
  assert.equal(m.stage,'working');assert.equal(m.holders.length>=1,true);assert.equal(resolveGate(g,0,'unit:spearman'),null);
 });
 
-test('legacy gates: in a methods game the method decides for the player; rivals without a record keep age rules',()=>{
+test('legacy gates: in a methods game the method decides for the player; rivals gated by their own record (RP1), or by age rules without one',()=>{
  const g=fresh({methodsVersion:1});runExtensionTicks(g,1);g.tribe(0).age=5;
  assert.match(bronzeAgeIssue(g,0,'castBronze'),/trial/);assert.match(coinageIssue(g,0)??'',/trial|market/);
- const rival=g.state.tribes.find(t=>t.id!==0&&t.alive);rival.age=1;assert.equal(bronzeAgeIssue(g,rival.id,'smeltTin'),null);
+ const rival=g.state.tribes.find(t=>t.id!==0&&t.alive);rival.age=1;assert.match(bronzeAgeIssue(g,rival.id,'smeltTin')??'',/trial|learned/,'a rival with a record is gated by the method (RP1)');delete g.state.methods.teams[String(rival.id)];assert.equal(bronzeAgeIssue(g,rival.id,'smeltTin'),null,'no record: age rule');
  g.state.methods.teams['0']['metal.alloying']={v:1,stage:'working',insight:1,ceiling:1,trials:1,failures:0,holders:[workers(g,0)[0].id],provenance:[],firstAt:0,lastPractisedAt:0};
  assert.equal(bronzeAgeIssue(g,0,'castBronze'),null);assert.match(bronzeAgeIssue(g,0,'smeltTin'),/trial/);
  g.tribe(0).age=0;assert.equal(bronzeAgeIssue(g,0,'castBronze'),null,'age no longer gates a working method');

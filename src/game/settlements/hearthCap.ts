@@ -12,6 +12,7 @@ import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
 import {CAMP_RULES} from '../campAnchor';
 import {governanceOf,govDef} from '../governance';
+import {registerCrowdingProvider} from './crowdingHook';
 import {hearthCapacity,hearthCeiling,isCrowded} from './capacity';
 
 export const HEARTH_HOOK_RULES={improvements:['warehouse','well','cistern','greatCistern','market','temple','aqueduct','dock'] as string[]} as const;
@@ -49,12 +50,18 @@ export const crowdedLabel=(h:HallHearth)=>h.crowded?`Crowded: ${h.residents} of 
  * there (the most room; ties to the capital, then the lower id). null: every hall is crowded, so growth stops.
  */
 export function birthHall(g:Game,team:number):Building|null|undefined{
- if(team!==0||!g.state.settlements)return undefined;
+ if(!g.state.settlements||team===3||team<0)return undefined;
  const rows=hearthLedger(g,team);if(!rows.length)return undefined;
  let best:HallHearth|undefined;for(const r of rows)if(r.room>0&&(!best||r.room>best.room||(r.room===best.room&&(r.capital&&!best.capital))))best=r;
  if(!best)return null;
  return g.state.buildings.find(b=>b.id===best!.hall)??null;
 }
+/** RP1: how crowded a rival's halls are, 0 (room everywhere) to 1 (every hall at its ceiling); 0 when settlements are off. Feeds the rival expansion push. */
+export function hearthCrowding(g:Game,team:number):number{
+ if(!g.state.settlements)return 0;const rows=hearthLedger(g,team);if(!rows.length)return 0;
+ return rows.reduce((n,r)=>n+(r.crowded?1:Math.max(0,Math.min(1,(r.residents/Math.max(1,r.capacity)-.7)/.3))),0)/rows.length;
+}
+registerCrowdingProvider((g,team)=>hearthCrowding(g as Game,team));
 /** House people elsewhere: each moves its homeHall to the hall with the most room (never the one it leaves). Refused when room is short. */
 export function rehome(g:Game,unitIds:readonly number[],from?:number):{ok:boolean;reason:string;moved:number[]}{
  if(!g.state.settlements)return{ok:false,reason:'Settlement records are off in this game',moved:[]};
