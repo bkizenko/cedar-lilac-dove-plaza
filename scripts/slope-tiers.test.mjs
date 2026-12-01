@@ -243,3 +243,64 @@ test('footings follow the real wall outline and stand clear of the posts: a ring
   const st=foundationBoxes('stilts',{x:0,z:0,w:5.4,d:5.2},{height:tilt(22),level:11.5,downhill:{x:-1,z:0},plan:hut}),posts=st.filter(b=>b.kind==='post'),pads=st.filter(b=>b.kind==='footing');
   assert.ok(posts.length>=4&&pads.length===posts.length,'every post stands on a stone pad');assert.ok(posts.every(b=>b.width>=.3),'posts are not spindly');assert.ok(st.some(b=>b.kind==='beam'));
 });
+
+// ---- F2 foundations and bearing (claude/DESIGN-forces-layer.md section 3.2; forces-layer games only) ----
+import {applyBearing,requiredFooting,weightClassOf,bearingBill,retrofitBill,validBearingRecord,settling,BEARING_RULES,BEARINGS} from '../src/game/slopeTiers.ts';
+const flatSite=(type,w=6,d=6)=>assessSite(()=>10,type,0,0,w,d);
+test('foundation-bearing: every cell of the bearing table, weight classes, wet-ground refusal lifted by a deep-foundation method',()=>{
+  const want={rock:['none','none','none'],firm:['none','none','footing'],soft:['none','footing','piles'],wet:['piles','piles','refuse']};
+  for(const b of BEARINGS)['light','medium','heavy'].forEach((w,i)=>assert.equal(requiredFooting(b,w),want[b][i],`${b}/${w}`));
+  assert.equal(requiredFooting('wet','heavy',true),'piles');assert.equal(requiredFooting('soft','heavy',true),'piles');
+  assert.deepEqual(['hut','dryrack','potter','house','workshop','warehouse','townhall','watchtower','wonderPyramid'].map(weightClassOf),['light','light','light','medium','medium','medium','heavy','heavy','heavy']);
+  for(const t of ['farm','dock','bridge','wall'])assert.equal(weightClassOf(t),null,t);
+  // applied to an assessment: each cell charges what the table says, and only that
+  const types={light:'hut',medium:'workshop',heavy:'townhall'};
+  for(const b of BEARINGS)for(const [w,type] of Object.entries(types)){
+    const a=flatSite(type),out=applyBearing(a,6,6,{bearing:b}),need=want[b][['light','medium','heavy'].indexOf(w)];
+    assert.equal(out.bearing.need,need,`${b}/${type}`);
+    if(need==='refuse'){assert.equal(out.ok,false);assert.match(out.issue,/deep foundations/);continue;}
+    const bill=bearingBill(need,6,6);
+    assert.equal(out.extraStone-a.extraStone,need==='footing'?bill.stone:0,`${b}/${type} stone`);
+    assert.equal(out.extraWood-a.extraWood,need==='piles'?bill.wood:0,`${b}/${type} wood`);
+    if(need!=='none'){assert.ok(out.extraWork>a.extraWork);assert.match(out.detail,/footing|piles/);assert.equal(out.bearing.laid,true);}
+    else assert.equal(out.extraWork,a.extraWork);
+  }
+  assert.ok(bearingBill('footing',6,6).stone>0&&bearingBill('piles',6,6).wood>0&&bearingBill('none',6,6).work===0);
+  // a post platform on wet ground already stands on piles: no second charge
+  const pile=assessSite(()=>10,'hut',0,0,...HUT,{flood:true});assert.equal(pile.foundation,'stilts');
+  const pw=applyBearing(pile,...HUT,{bearing:'wet'});assert.equal(pw.bearing.byFoundation,true);assert.equal(pw.extraWood,pile.extraWood);
+  // heavy work on bedrock: the slope foundation is cheaper
+  const civ=at('townhall',5,8,8),onRock=applyBearing(civ,8,8,{bearing:'rock'});assert.ok(civ.extraStone>0);
+  assert.ok(onRock.extraStone<civ.extraStone&&onRock.extraWork<civ.extraWork);assert.match(onRock.detail,/bedrock/);
+  // exempt, field and refused sites pass through untouched
+  for(const a of [flatSite('wall'),flatSite('farm'),hut(35)])assert.equal(applyBearing(a,6,6,{bearing:'wet'}),a);
+  // pure: the input is never changed
+  const before=JSON.stringify(flatSite('workshop')),w0=flatSite('workshop');applyBearing(w0,6,6,{bearing:'soft'});assert.equal(JSON.stringify(w0),before);
+});
+test('foundation-settle (pure): skipping a required footing is allowed (FD6), costs nothing now, reads Strained with one cause and a remedy',()=>{
+  const a=flatSite('workshop'),laid=applyBearing(a,6,6,{bearing:'soft'}),skip=applyBearing(a,6,6,{bearing:'soft',skip:true});
+  assert.ok(skip.ok);assert.equal(skip.bearing.laid,false);assert.equal(skip.extraStone,a.extraStone);assert.equal(skip.extraWork,a.extraWork);
+  assert.match(skip.label,/^Strained/);assert.equal(skip.colour,SLOPE_COLOURS.moderate);assert.match(skip.detail,/Soft ground: no stone footing, settling/);assert.match(skip.detail,/retrofit/);
+  assert.ok(laid.extraStone>skip.extraStone);
+  const rec=siteRecord(skip);assert.deepEqual(rec.bearing,{c:'soft',need:'footing',laid:false});assert.ok(settling(rec));assert.ok(!settling(siteRecord(laid)));
+  // wet ground under heavy stone cannot be skipped into existence
+  assert.equal(applyBearing(flatSite('townhall'),6,6,{bearing:'wet',skip:true}).ok,false);
+  assert.equal(BEARING_RULES.settleWear,2);
+});
+test('foundation-retrofit (pure): the retrofit bill is the placement bill at the premium',()=>{
+  for(const need of ['footing','piles']){const b=bearingBill(need,6,6),r=retrofitBill(need,6,6);
+    assert.ok(r.stone>=b.stone*BEARING_RULES.retrofitPremium-1e-9&&r.wood>=b.wood*BEARING_RULES.retrofitPremium-1e-9&&r.work>b.work,need);}
+});
+test('foundation-old-site-record: records without bearing validate exactly as before; bearing records validate on level ground; malformed rejected',()=>{
+  const old={v:1,tier:'moderate',foundation:'pad',slope:6,fall:.8,extraWork:4,wood:2,stone:3};
+  assert.ok(validSiteRecord(old));assert.ok(validSiteRecord(siteRecord(hut(15))));
+  assert.ok(!validSiteRecord({...old,tier:'level'}),'level without bearing stays invalid');assert.ok(!validSiteRecord({...old,foundation:'none'}),'bare ground without bearing stays invalid');
+  const footed={v:1,tier:'level',foundation:'none',slope:1,fall:.1,extraWork:18,wood:0,stone:10,bearing:{c:'firm',need:'footing',laid:true}};
+  assert.ok(validSiteRecord(footed));assert.deepEqual(siteRecord(applyBearing(flatSite('townhall'),6,6,{bearing:'firm'})).bearing,{c:'firm',need:'footing',laid:true});
+  assert.equal(siteRecord(applyBearing(flatSite('townhall'),6,6,{bearing:'firm'})).tier,'level');
+  for(const bad of [{c:'mud',need:'footing',laid:true},{c:'soft',need:'raft',laid:true},{c:'soft',need:'footing'},{c:'soft',need:'footing',laid:true,retro:true},{c:'soft',need:'footing',laid:false,x:1},null,[]])
+    assert.ok(!validSiteRecord({...footed,bearing:bad}),JSON.stringify(bad));
+  assert.ok(validBearingRecord({c:'soft',need:'footing',laid:false,retro:true}));
+  // no bearing on a level hut on firm ground: nothing stored, as before
+  assert.equal(siteRecord(applyBearing(flatSite('hut'),6,6,{bearing:'firm'})),undefined);
+});

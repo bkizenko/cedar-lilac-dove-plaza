@@ -4,6 +4,7 @@
  *  and a bill of real goods (wood, stone) plus extra worker-seconds. Nothing is teleported: the extra goods are spent like any other cost. */
 import type {BldType} from './types';
 import {validTerraceRecord,validSiteTags,type TerraceRecord} from './terraceRecord';
+import type {Bearing} from './forces/rules';
 
 export type SlopeTier='level'|'moderate'|'steep'|'severe';
 export type SlopeClass='dwelling'|'shelter'|'light'|'workshop'|'storage'|'civic'|'wonder'|'tower'|'field'|'dock'|'exempt';
@@ -12,7 +13,9 @@ export type SlopeClass='dwelling'|'shelter'|'light'|'workshop'|'storage'|'civic'
 export type FoundationKind='none'|'pad'|'terrace'|'stilts'|'dugout'|'outcrop'|'strips';
 export type SiteGround={rockName?:string;hardness?:number;soilDepthMeters?:number;landformTag?:string}|null|undefined;
 /** `terrace` and `tags` exist only on terrain-model v2 saves (terraceFarming.ts, slopeNuance.ts); both optional and validated. */
-export type SiteRecord={v:1;tier:SlopeTier;foundation:FoundationKind;slope:number;fall:number;extraWork:number;wood:number;stone:number;terrace?:TerraceRecord;tags?:string[]};
+/** `bearing` exists only in forces-layer games (state.forces, F2): the ground class, the footing it required, and whether that footing was laid.
+ *  Records without it (every older save) validate exactly as before. */
+export type SiteRecord={v:1;tier:SlopeTier;foundation:FoundationKind;slope:number;fall:number;extraWork:number;wood:number;stone:number;terrace?:TerraceRecord;tags?:string[];bearing?:BearingRecord};
 
 export const SLOPE_MODEL_VERSION=1;
 export const SLOPE_COLOURS:Record<SlopeTier,string>={level:'#4caf50',moderate:'#e0a020',steep:'#e0701c',severe:'#c0392b'};
@@ -117,6 +120,7 @@ export type SiteAssessment={
  label:string;detail:string;colour:string;meanSlopeDeg:number;maxStepDeg:number;fall:number;area:number;
  extraWood:number;extraStone:number;extraWork:number;workPct:number;ground:GroundKind;downhill:{x:number;z:number};
  /** terrain-model v2 only (siteAssessmentV2.ts) */terrace?:TerraceRecord;tags?:string[];shelfHint?:string;
+ /** forces layer only (applyBearing): ground bearing, the footing it calls for, and its share of the extra goods and labour */bearing?:BearingQuote;
 };
 /** `adjust` reshapes the survey before tiering (a natural shelf is credited, terrain-model v2); `billScale` multiplies the foundation bill (a shelf is half built, a hollow costs more drainage). */
 /** `flood`: the site is on a marsh or a low bank beside water, where people historically built on piles (pile dwellings, lake houses). */
@@ -190,12 +194,109 @@ export function assessSite(height:(x:number,z:number)=>number,type:BldType|strin
 }
 /** Compact record stored on a building (optional save field). Level sites store nothing. */
 export function siteRecord(a:SiteAssessment):SiteRecord|undefined{
- if(!a.ok||(a.tier==='level'&&!a.terrace&&a.foundation==='none'))return undefined;
- const r:SiteRecord={v:1,tier:a.tier==='level'?'moderate':a.tier,foundation:a.foundation,slope:a.meanSlopeDeg,fall:a.fall,extraWork:a.extraWork,wood:a.extraWood,stone:a.extraStone};
- if(a.terrace)r.terrace=a.terrace;if(a.tags?.length)r.tags=a.tags;return r;
+ const footed=a.bearing&&a.bearing.need!=='none'&&a.bearing.need!=='refuse'?a.bearing:undefined;
+ if(!a.ok||(a.tier==='level'&&!a.terrace&&a.foundation==='none'&&!footed))return undefined;
+ const r:SiteRecord={v:1,tier:a.tier==='level'&&!footed?'moderate':a.tier,foundation:a.foundation,slope:a.meanSlopeDeg,fall:a.fall,extraWork:a.extraWork,wood:a.extraWood,stone:a.extraStone};
+ if(a.terrace)r.terrace=a.terrace;if(a.tags?.length)r.tags=a.tags;
+ if(footed)r.bearing={c:footed.c,need:footed.need as BearingNeed,laid:footed.laid};
+ return r;
 }
 export function validSiteRecord(r:unknown):r is SiteRecord{
  const o=r as SiteRecord|null;if(!o||typeof o!=='object'||o.v!==1)return false;
  const n=(v:unknown,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
- return SLOPE_TIERS.includes(o.tier)&&o.tier!=='level'&&SLOPE_FOUNDATIONS.includes(o.foundation)&&o.foundation!=='none'&&n(o.slope,90)&&n(o.fall,200)&&n(o.extraWork,1e6)&&n(o.wood,1e5)&&n(o.stone,1e5)&&(o.terrace===undefined||validTerraceRecord(o.terrace))&&(o.tags===undefined||validSiteTags(o.tags));
+ const footed=o.bearing!==undefined;
+ if(footed&&!validBearingRecord(o.bearing))return false;
+ return SLOPE_TIERS.includes(o.tier)&&(o.tier!=='level'||footed)&&SLOPE_FOUNDATIONS.includes(o.foundation)&&(o.foundation!=='none'||footed)&&n(o.slope,90)&&n(o.fall,200)&&n(o.extraWork,1e6)&&n(o.wood,1e5)&&n(o.stone,1e5)&&(o.terrace===undefined||validTerraceRecord(o.terrace))&&(o.tags===undefined||validSiteTags(o.tags));
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------------
+ * F2 (claude/DESIGN-forces-layer.md section 3.2): foundations on soft ground. Forces-layer games only; callers outside the layer never
+ * call applyBearing, so the graded model above is unchanged for every other game. Pure: the ground class and the deep-foundation gate are
+ * passed in (forces/foundations.ts reads them from the game).
+ * ------------------------------------------------------------------------------------------------------------------------- */
+export type WeightClass='light'|'medium'|'heavy';
+/** What the ground demands: nothing, a stone strip footing, driven piles (or a raft), or refusal (wet ground under heavy stone). */
+export type BearingFooting='none'|'footing'|'piles'|'refuse';
+export type BearingNeed='footing'|'piles';
+/** Stored on Building.site only when a footing was called for. `laid:false` = skipped by choice: the building settles (Strained, faster wear)
+ *  until a retrofit lays it. `retro` = a paid retrofit repair is under way. */
+export type BearingRecord={c:Bearing;need:BearingNeed;laid:boolean;retro?:true};
+export type BearingQuote={c:Bearing;weight:WeightClass;need:BearingFooting;laid:boolean;/** satisfied by the slope foundation already chosen (post platform on wet ground) */byFoundation:boolean;wood:number;stone:number;work:number;cause:string|null};
+export const BEARINGS:readonly Bearing[]=Object.freeze(['rock','firm','soft','wet']);
+/** Design values (tune here). Table rows are bearing, columns weight class. */
+export const BEARING_RULES=Object.freeze({
+ table:Object.freeze({
+  rock:Object.freeze({light:'none',medium:'none',heavy:'none'}),
+  firm:Object.freeze({light:'none',medium:'none',heavy:'footing'}),
+  soft:Object.freeze({light:'none',medium:'footing',heavy:'piles'}),
+  wet:Object.freeze({light:'piles',medium:'piles',heavy:'refuse'}),
+ }) as Readonly<Record<Bearing,Readonly<Record<WeightClass,BearingFooting>>>>,
+ /** heavy work keyed into bedrock: the slope foundation's stone and labour cost this fraction */rockDiscount:.85,
+ /** stone strip footing, per metre of half-perimeter (w+d) */footingStonePerMetre:.8,footingWorkPerMetre:1.5,
+ /** driven piles on this grid spacing (metres), each this much timber and labour */pileSpacing:2,pileWood:1.2,pileWork:3,
+ /** condition wear multiplier while a skipped footing lets the building settle (section 3.4: Strained = wear x2) */settleWear:2,
+ /** a retrofit footing costs this multiple of laying it at placement, in goods and labour */retrofitPremium:1.6,
+});
+const WEIGHT_OF:Partial<Record<SlopeClass,WeightClass>>={light:'light',shelter:'light',workshop:'medium',storage:'medium',civic:'heavy',wonder:'heavy',tower:'heavy'};
+/** Weight class for the bearing table. Huts are light, houses medium; fields, docks and exempt structures have no bearing rule (null). */
+export function weightClassOf(type:BldType|string):WeightClass|null{
+ const cls=slopeClassOf(type);if(cls==='dwelling')return type==='hut'?'light':'medium';return WEIGHT_OF[cls]??null;
+}
+/** Required footing for a ground class and weight; `deep` = a deep-foundation method works, which turns wet-ground refusal into piles. */
+export function requiredFooting(b:Bearing,w:WeightClass,deep=false):BearingFooting{const need=BEARING_RULES.table[b][w];return need==='refuse'&&deep?'piles':need;}
+/** Goods and labour to lay a bearing footing under a w x d footprint (whole goods, labour in seconds). */
+export function bearingBill(need:BearingFooting,w:number,d:number):Bill{
+ const R=BEARING_RULES;
+ if(need==='footing')return bill(0,(w+d)*R.footingStonePerMetre,(w+d)*R.footingWorkPerMetre);
+ if(need==='piles'){const n=(Math.ceil(w/R.pileSpacing)+1)*(Math.ceil(d/R.pileSpacing)+1);return bill(n*R.pileWood,0,n*R.pileWork);}
+ return bill(0,0,0);
+}
+/** Retrofit quote for a skipped footing: the placement bill times the premium. */
+export function retrofitBill(need:BearingNeed,w:number,d:number):Bill{const b=bearingBill(need,w,d),p=BEARING_RULES.retrofitPremium;return bill(b.wood*p,b.stone*p,b.work*p);}
+const BEARING_WORD:Record<Bearing,string>={rock:'Bedrock',firm:'Firm ground',soft:'Soft ground',wet:'Wet ground'};
+const NEED_TEXT:Record<BearingNeed,string>={footing:'a stone footing',piles:'driven piles'};
+/** The one cause line for a settling building ("Soft ground: no stone footing, settling"). */
+export const settleCause=(r:Pick<BearingRecord,'c'|'need'>)=>`${BEARING_WORD[r.c]}: no ${r.need==='footing'?'stone footing':'piles'}, settling`;
+export type BearingOptions={bearing:Bearing;/** a deep-foundation method works (wet ground under heavy stone becomes piles) */deep?:boolean;/** build without the footing on purpose (FD6): Strained, settles */skip?:boolean;/** labour seconds of the building itself, for the labour percentage (assessSite's baseWork) */baseWork?:number};
+/** Layer the bearing rule over a slope assessment. Returns a new assessment; the input is not changed. Exempt, field and dock types and
+ *  refused sites pass through. The footing's goods and labour are added to the assessment's extras (so they are charged like the slope bill). */
+export function applyBearing(a:SiteAssessment,w:number,d:number,o:BearingOptions):SiteAssessment{
+ const weight=weightClassOf(a.type);if(!weight||!a.ok)return a;
+ const c=o.bearing,need=requiredFooting(c,weight,!!o.deep),out:SiteAssessment={...a};
+ const q:BearingQuote={c,weight,need,laid:true,byFoundation:false,wood:0,stone:0,work:0,cause:null};out.bearing=q;
+ if(need==='refuse'){
+  const why=`${BEARING_WORD[c]}: a heavy ${weight==='heavy'?'stone ':''}building sinks here without deep foundations — learn pile bents (trestle bridges) or choose firmer ground`;
+  return{...out,ok:false,issue:why,label:'Ground too wet',tier:'severe',colour:SLOPE_COLOURS.severe,detail:why};
+ }
+ if(need==='none'){
+  if(c==='rock'&&weight==='heavy'&&(a.extraStone||a.extraWork)){
+   const R=BEARING_RULES.rockDiscount,stone=Math.max(0,Math.floor(a.extraStone*R+1e-9)),work=r1(a.extraWork*R);
+   q.stone=stone-a.extraStone;q.work=r1(work-a.extraWork);out.extraStone=stone;out.extraWork=work;
+   out.workPct=a.extraWork>0?Math.round(a.workPct*work/a.extraWork):a.workPct;
+   out.detail=`${a.detail} · bedrock: footing keyed into rock, cheaper`;
+  }
+  return out;
+ }
+ if(need==='piles'&&a.foundation==='stilts'){q.byFoundation=true;out.detail=`${a.detail} · ${BEARING_WORD[c].toLowerCase()}: the posts stand on driven piles`;return out;}
+ const b=bearingBill(need,w,d),baseWork=o.baseWork??(a.extraWork>0&&a.workPct>0?a.extraWork/a.workPct*100:0);
+ q.wood=b.wood;q.stone=b.stone;q.work=b.work;
+ if(o.skip){
+  q.laid=false;q.cause=settleCause({c,need});
+  out.label=`Strained · ${a.label}`;out.colour=SLOPE_COLOURS.moderate;
+  out.detail=`${a.detail} · ${q.cause}: wears faster · to improve: retrofit ${NEED_TEXT[need]} later (+${Math.round((BEARING_RULES.retrofitPremium-1)*100)}% cost) or lay it now`;
+  return out;
+ }
+ out.extraWood=a.extraWood+b.wood;out.extraStone=a.extraStone+b.stone;out.extraWork=r1(a.extraWork+b.work);
+ if(baseWork>0)out.workPct=Math.round(out.extraWork/Math.max(1,baseWork)*100);
+ const goods=[b.wood?`+${b.wood} wood`:'',b.stone?`+${b.stone} stone`:'',`+${b.work}s labour`].filter(Boolean).join(' · ');
+ out.detail=`${a.detail?`${a.detail.replace(' · no extra work','')} · `:''}${BEARING_WORD[c].toLowerCase()}: ${NEED_TEXT[need]} (${goods})`;
+ if(a.tier==='level'&&a.foundation==='none')out.label=need==='footing'?'Stone footing':'Driven piles';
+ return out;
+}
+export function validBearingRecord(r:unknown):r is BearingRecord{
+ const o=r as BearingRecord|null;if(!o||typeof o!=='object'||Array.isArray(o))return false;
+ if(Object.keys(o).some(k=>!['c','need','laid','retro'].includes(k)))return false;
+ return BEARINGS.includes(o.c)&&(o.need==='footing'||o.need==='piles')&&typeof o.laid==='boolean'&&(o.retro===undefined||o.retro===true&&!o.laid);
+}
+/** A building that settles: a footing was required and skipped. Stays Strained until retrofitted (the stress cue reads this). */
+export const settling=(r:SiteRecord|undefined|null)=>!!r?.bearing&&!r.bearing.laid;
