@@ -14,7 +14,7 @@
  * Type-only imports keep this module free of runtime cycles with sim.ts.
  */
 import type {Game} from './sim';
-import type {GameState} from './types';
+import type {GameState,Building} from './types';
 import type {KnowledgeTopic,KnowledgeActionResult} from './knowledge';
 import type {ProductionProject,ProductionRecipe,ItemStock} from './production';
 
@@ -69,9 +69,9 @@ export function registerGateResolver(id:string,fn:GateResolver){put(gates,id,fn)
 /** Society event hook. Must return at once when its own state (state.languages, state.civs, state.settlements) is absent. */
 export function registerSocietyEventHook(id:string,fn:SocietyEventHook){put(society,id,fn);}
 /** Test helper: removes a hook of any kind by id. */
-export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates,society] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
+export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates,society,yieldMods,cropYears,farmWorks,lossMods] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
 /** Read-only view of registered ids, for tests and diagnostics. */
-export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id)};}
+export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id),farmYield:yieldMods.map(e=>e.id),cropYear:cropYears.map(e=>e.id),farmWork:farmWorks.map(e=>e.id),storageLoss:lossMods.map(e=>e.id)};}
 
 /** Diagnostics only (scripts/soak-all.mjs): when set, each tick hook is timed and reported. Null by default, so the hot path is a single check. */
 let tickProfiler:((id:string,ms:number)=>void)|null=null;
@@ -87,3 +87,26 @@ export function runStateSanitizers(s:GameState){for(const e of sanitizers)e.fn(s
 /** Legacy age gate override (P1). undefined when no resolver has an opinion: the caller keeps its age rule. */
 export function resolveGate(g:Game,team:number,gate:string):string|null|undefined{for(const e of gates){const r=e.fn(g,team,gate);if(r!==undefined)return r;}return undefined;}
 export function notifySocietyEvent(g:Game,ev:SocietyEvent){for(const e of society)e.fn(g,ev);}
+
+/* ---------- FARM1 farming-depth seams (src/game/farmDepth.ts). With nothing registered every runner is a no-op and returns 1 or does nothing. ---------- */
+/** Extra multiplier on a field's expected harvest (settlement.farmHarvestEstimate). Must be pure: it is also read by forecasts. */
+export type FarmYieldModifier=(g:Game,b:Building,kind:string)=>number;
+/** A field's calendar year turned over (settlement.crop): prev is the finished year's crop record, before the new one replaces it. */
+export type CropYearHook=(g:Game,b:Building,prev:{year:number;planted:number;kind?:string;remaining:number;ripened:boolean})=>void;
+/** One step of real field work by a person (settlement.farmWork), after the crop record moved. phase: 0 spring, 1 summer, 2 autumn. */
+export type FarmWorkHook=(g:Game,u:import('./types').Unit,b:Building,phase:number,dt:number,sowing:boolean)=>void;
+/** Multiplier (>=0) on the spoilage rate of a stored food kind (pantry.lossRates). */
+export type StorageLossModifier=(g:Game,team:number,kind:string)=>number;
+/** Reader for a methods evidence counter kind such as 'farm' ('farm:harvests'). */
+export type CounterReader=(g:Game,team:number,key:string)=>number;
+const yieldMods:Entry<FarmYieldModifier>[]=[],cropYears:Entry<CropYearHook>[]=[],farmWorks:Entry<FarmWorkHook>[]=[],lossMods:Entry<StorageLossModifier>[]=[],counters:Map<string,CounterReader>=new Map();
+export function registerFarmYieldModifier(id:string,fn:FarmYieldModifier){put(yieldMods,id,fn);}
+export function registerCropYearHook(id:string,fn:CropYearHook){put(cropYears,id,fn);}
+export function registerFarmWorkHook(id:string,fn:FarmWorkHook){put(farmWorks,id,fn);}
+export function registerStorageLossModifier(id:string,fn:StorageLossModifier){put(lossMods,id,fn);}
+export function registerCounterReader(kind:string,fn:CounterReader){counters.set(kind,fn);}
+export function farmYieldFactor(g:Game,b:Building,kind:string):number{let f=1;for(const e of yieldMods)f*=e.fn(g,b,kind);return f;}
+export function notifyCropYear(g:Game,b:Building,prev:Parameters<CropYearHook>[2]){for(const e of cropYears)e.fn(g,b,prev);}
+export function notifyFarmWork(g:Game,u:import('./types').Unit,b:Building,phase:number,dt:number,sowing:boolean){for(const e of farmWorks)e.fn(g,u,b,phase,dt,sowing);}
+export function storageLossFactor(g:Game,team:number,kind:string):number{let f=1;for(const e of lossMods)f*=e.fn(g,team,kind);return f;}
+export function extensionCounter(g:Game,team:number,kind:string,key:string):number{const r=counters.get(kind);return r?r(g,team,key):0;}

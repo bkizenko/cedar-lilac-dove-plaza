@@ -1,3 +1,4 @@
+import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
 import {rawMeatSaturated} from './production';
 import {ageHas} from './ageBenefits';
 import {foodGuardHolds} from './foodGuard';
@@ -96,13 +97,14 @@ export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b
   const land=fieldTerrain(g,b),kind=b.crop?.kind||b.cropType||"grain";
   const yieldFactor=kind==="tubers"?land.tubers:land.grain*(kind==="pulses"?.85:1);
   // the yield is per game year, so a longer year yields proportionally more (per-second food production is unchanged)
-  return Math.floor(plotArea(b)*planted*(160+100*tended)*(b.fertility??1)*fields*water*yieldFactor*irrigationYield(g,b)*terraceYieldFor(g,b,kind)*yearScaleOf(g.state));
+  return Math.floor(plotArea(b)*planted*(160+100*tended)*(b.fertility??1)*fields*water*yieldFactor*irrigationYield(g,b)*terraceYieldFor(g,b,kind)*yearScaleOf(g.state)*farmYieldFactor(g,b,kind));
 }
 /** Crops ripen a fixed fraction (45%) of the game year after sowing. */
 export const cropGrowSeconds = (g: Game) => Math.round(yearSecondsOf(g.state) * 0.45);
 export function crop(g: Game, b: Building) {
   const { year, phase } = calendar(g);
   if (!b.crop || b.crop.year !== year) {
+    const prevCrop=b.crop;
     if (b.crop)applyYearErosion(g,b,b.crop.planted>0);
     if (b.crop)
       b.fertility = Math.max(
@@ -118,6 +120,7 @@ export function crop(g: Game, b: Building) {
         ),
       );
     b.crop = { year, planted: 0, tended: 0, remaining: 0, ripened: false, water:1,kind:b.cropType||"grain" };
+    if (prevCrop) notifyCropYear(g,b,prevCrop); // FARM1 seam: no-op unless state.farmDepth exists
   }
   // a fixed growing time: sown late in spring it is ready late in autumn, sown in high summer it may not make it before winter
   if (phase === 2 && !b.crop.ripened && (b.crop.sownAt === undefined || g.state.time - b.crop.sownAt >= cropGrowSeconds(g))) {
@@ -157,6 +160,7 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;
   if(usesTool&&wearFarmTool(u,toolSeconds)&&u.team===0)g.banner('A farming tool broke — hand work continues; repair it at a toolmaking workplace',4);
   if (sowing && c.sownAt === undefined) c.sownAt = g.state.time;
+  notifyFarmWork(g,u,b,p,dt,sowing); // FARM1 seam: no-op unless state.farmDepth exists
   if (sowing) c.planted = Math.min(1, c.planted + (dt / (180*plotArea(b))) * open);
   else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (220*plotArea(b))) * open);
   else {

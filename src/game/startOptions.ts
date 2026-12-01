@@ -12,7 +12,7 @@ export type StartMode='continue'|'new'|'tutorial';
 export type WorldSize=typeof WORLD_SIZES[number];
 export type StartOptions={
  preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
- wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;
+ wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** FARM1 farming depth (src/game/farmDepth.ts); absent = off */farmDepth?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;
  /** SHP2: new game with sectional ships (WorldRequest shipsVersion 1). Default off. */sectionalShips:boolean;
 };
 export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
@@ -46,13 +46,13 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
  if(typeof o.difficulty==='string'&&o.difficulty in DIFFICULTIES)out.difficulty=o.difficulty as Difficulty;
  if(YEAR_LENGTH_PRESETS.some(p=>p.seconds===o.yearLength))out.yearLength=o.yearLength as number;
  if(validSkin(o.skin))out.skin=o.skin;
- for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','victory','ladderC','sectionalShips','fullHearthwild'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
+ for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','victory','farmDepth','ladderC','sectionalShips','fullHearthwild'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
  return out;
 }
 /** Every compatible opt-in system, for the 'Full Hearthwild' preset. Dependencies: fireVersion implies the forces layer (ensureFireState),
  * civs arrivals read the languages records, settlements and quests file realm reports; none conflict, so all switch on together. Also
  * carries the sharedRoutes/seaTides flags that the individual checkboxes control. */
-export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersion:1,fireVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,injuriesVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2,ladderCVersion:1} as const satisfies WorldRequest;
+export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersion:1,fireVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,farmDepthVersion:1,injuriesVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2,ladderCVersion:1} as const satisfies WorldRequest;
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
  const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
@@ -62,6 +62,7 @@ export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldReques
   ...(o.quests?{questsVersion:1 as const}:{}),
   ...(o.victory?{victoryVersion:1 as const}:{}),
   ...(o.ladderC?{ladderCVersion:1 as const}:{}),
+  ...(o.farmDepth?{farmDepthVersion:1 as const}:{}),
   ...(o.sectionalShips?{shipsVersion:1 as const}:{}),
   ...(o.fullHearthwild?FULL_HEARTHWILD_FLAGS:{})};
  return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};

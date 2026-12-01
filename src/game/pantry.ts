@@ -1,3 +1,4 @@
+import {storageLossFactor} from './extensions';
 import {BREWING_RULES} from './brewing';
 import {ageHas} from './ageBenefits';
 import {FOOD_TASTE,RAW_ITEM_TASTE,recordFoodExperience} from './foodExperience';
@@ -88,7 +89,7 @@ function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:b
   const knowledge=(team===0&&ageHas(g.state,0,'econ')?.35:1)*(team===0&&hasTradition(g,"winter-stores")?.75:1)*(1-wonderEffect(g.state,team,'storage'));
   const base:Record<FoodKind,number>={provisions:.00012,berries:.00024,fish:.00055,meat:.0004,grain:.00006,pulses:.00007,tubers:.00013,milk:.00065,bread:.00018,driedMeat:.000045,driedFish:.000045,smokedMeat:.000065,smokedFish:.000065,cookedFish:.0004,porridge:.0005,fermentedMilk:DAIRY_RULES.spoilPerSecond,freshCurd:CURD_RULES.curdSpoilPerSecond,whey:CURD_RULES.wheySpoilPerSecond,smallBeer:BREWING_RULES.spoilRates.smallBeer,beer:BREWING_RULES.spoilRates.beer,driedBerries:.00005,jam:.00008,tallow:.00007};
   const outside=includeOverflow?Math.max(0,food-g.stockCap(team))/Math.max(1,food):0;
-  return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*climate*knowledge*(team===0?difficulty(g).spoil:1)])) as Record<FoodKind,number>;
+  return Object.fromEntries(FOOD_KINDS.map(k=>[k,(base[k]*protectedRate+outside*.0005)*climate*knowledge*(team===0?difficulty(g).spoil:1)*storageLossFactor(g,team,k)])) as Record<FoodKind,number>;
 }
 export function foodSpoilage(g: Game, team = 0, food = g.tribe(team).food, phase = calendar(g).phase, includeOverflow = true) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,food,phase,includeOverflow);

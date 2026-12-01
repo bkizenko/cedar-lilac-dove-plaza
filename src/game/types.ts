@@ -698,6 +698,8 @@ export type GameState = {
   quests?: import("./quests/schema").QuestsState;
   /** V1 victory paths (src/game/victory.ts); new-game option victoryVersion 1; absent = off. Sanitized on load, never rejects a save. */
   victory?: import("./victory").VictoryState;
+  /** FARM1 farming depth (src/game/farmDepth.ts); new-game option farmDepthVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  farmDepth?: import("./farmDepth").FarmDepthState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */
   injuries?: import("./injuries").InjuryState;
   /** 'graded' = tiered slope model (slopeTiers.ts); absent = the earlier single linear tolerance, so old saves behave as before. */

@@ -16,6 +16,7 @@ import type {BldType} from '../types';
 import {BRIDGE_METHOD_DEFS} from './defs-bridges';
 import {LADDER_METHOD_DEFS} from './defs-ladder';
 import {SHIP_METHOD_DEFS} from './defs-ships';
+import {FARM_METHOD_DEFS} from './defs-farming';
 
 const ALL:IncentiveId[]=['scarcity','loss','rivalry','market','patronage','problem','slack'];
 const root=(id:string,family:MethodFamily,name:string,skill:SkillId):MethodDef=>({id,family,name,parents:[],skill,minMastery:0,evidence:[],needs:{},incentives:[],trial:{prototype:{seconds:0}},effect:{kind:'openGate',gates:[]},eraHint:0});
@@ -90,6 +91,7 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  m({id:'hull.galleon',family:'hull',name:'Galleon hull',parents:['hull.cog'],skill:'shipwright',minMastery:.5,trial:proto({wood:60,items:{cloth:10,cordage:10},seconds:180,site:'dock'}),effect:gate('shipClass:galleon'),eraHint:5}),
  ...LADDER_METHOD_DEFS, // ladder A/B recipes (defs-ladder.ts)
  ...BRIDGE_METHOD_DEFS, // F1 bridge ladder (defs-bridges.ts); gates read only with the forces layer
+ ...FARM_METHOD_DEFS, // FARM1 farming practices (defs-farming.ts); read only with state.farmDepth
  ...SHIP_METHOD_DEFS, // SHP1 sectional ship sections (defs-ships.ts); read only with state.ships
 ];
 export const METHOD_BY_ID:ReadonlyMap<string,MethodDef>=new Map(METHOD_DEFS.map(d=>[d.id,d]));
