@@ -17,6 +17,6 @@ BLUF: Eleven asks. Auto work must stay OFF at game start (reverts package 1.2 de
 
 ## Added 20:04-20:10 ET
 13. Bridges: allow longer spans (package B2, span ladder by technique). Yes to a forces layer design pass (Fable): realistic but fun physics for sailing, building, etc.
-14. Modularity for bigger churches and similar large buildings (built from modules: nave, apse, dome, towers, etc., same idea as sectional ships).
-15. Religion: the only religion in the game is Orthodox Christianity; only savages and raider tribes do the "weird pagan stuff" (reading of the typo "lagan"; to confirm if wrong).
+14. SUPERSEDED 20:12: modular churches dropped.
+15. SUPERSEDED 20:12: religion work dropped; existing temples are sufficient. Only keep: raiders or other tribes may have weird violent cults that the player gets quests to put down. Nothing more on religion for now.
 16. "Don't stop until the game is finished."
