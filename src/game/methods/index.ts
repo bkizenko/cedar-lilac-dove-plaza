@@ -17,7 +17,7 @@ import {methodKnowledgeTopics,runMethodKnowledgeAction} from './topics';
 import {simulationDaySeconds} from '../calendarPacing';
 export * from './schema';
 export * from './defs';
-export {METHOD_CHANNELS,METHOD_CORE_RULES,grantMethodInsight,addMethodHolder,methodStage,methodWorking,methodRecord,methodAdjacent,teamTracked,personMastery,bestPractitioner,type MethodChannel} from './state';
+export {METHOD_CHANNELS,METHOD_CORE_RULES,registerMethodTransferModifier,unregisterMethodTransferModifier,methodTransferFactor,type MethodTransferContext,type MethodTransferModifier,grantMethodInsight,addMethodHolder,methodStage,methodWorking,methodRecord,methodAdjacent,teamTracked,personMastery,bestPractitioner,type MethodChannel} from './state';
 export {readCounter,evidenceMissing,methodsFedBy,methodForRecipe,methodRecipes,onProductionPractice,dailySkillInsight,watchForeignHolders} from './insight';
 export {INCENTIVE_WEIGHTS,INCENTIVE_CAP,incentiveValues,incentiveMultiplier} from './incentives';
 export {TRIAL_RULES,methodTrialRoll,trialCost,methodTrialIssue,methodTrialChance,beginMethodTrial,resolveMethodTrials,type MethodTrialResult} from './trial';

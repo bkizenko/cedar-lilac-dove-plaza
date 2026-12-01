@@ -47,11 +47,27 @@ export function pushProvenance(m:MethodState,p:KnowledgeProvenance){
  m.provenance.push(p);if(m.provenance.length>METHOD_RULES.maxProvenance)m.provenance.splice(0,m.provenance.length-METHOD_RULES.maxProvenance);
 }
 /**
+ * Cross-society transfer modifiers (hook point for a later languages system, diplomacy or embargo).
+ * Each returns a factor applied to insight that comes from another society (prov.sourceTeam !== team): watching,
+ * lessons, records and examples. Factors multiply; the product is clamped to 0..2. A factor of 0 blocks the transfer.
+ * No modifier registered = factor 1, so behaviour is unchanged until something registers.
+ */
+export type MethodTransferContext={fromTeam:number;toTeam:number;methodId:string;channel:MethodChannel};
+export type MethodTransferModifier=(g:Game,ctx:MethodTransferContext)=>number;
+const transferModifiers=new Map<string,MethodTransferModifier>();
+export function registerMethodTransferModifier(id:string,fn:MethodTransferModifier){transferModifiers.set(id,fn);}
+export function unregisterMethodTransferModifier(id:string){transferModifiers.delete(id);}
+export function methodTransferFactor(g:Game,ctx:MethodTransferContext):number{
+ let f=1;for(const fn of transferModifiers.values()){const v=fn(g,ctx);if(Number.isFinite(v))f*=Math.max(0,v);}
+ return Math.max(0,Math.min(2,f));
+}
+/**
  * The only way insight rises. Each channel can lift insight up to its own ceiling (watching never past 0.4).
  * Returns the gain actually applied. Working or refined methods take no insight. Never creates a holder.
  */
 export function grantMethodInsight(g:Game,team:number,id:string,amount:number,channel:MethodChannel,prov?:Omit<KnowledgeProvenance,'kind'>):number{
  if(!methodsOn(g)||!(amount>0))return 0;const m=ensureMethodRecord(g,team,id);if(!m||stageWorks(m.stage))return 0;
+ const from=prov?.sourceTeam;if(from!==undefined&&from!==team){amount*=methodTransferFactor(g,{fromTeam:from,toTeam:team,methodId:id,channel});if(!(amount>0))return 0;}
  const cap=METHOD_CHANNELS[channel],before=m.insight;if(before>=cap)return 0;
  m.insight=Math.min(cap,before+amount);m.ceiling=Math.max(m.ceiling,cap);
  if(m.stage==='unknown')m.stage='rumour';
