@@ -1,0 +1,161 @@
+/**
+ * Civs runtime (design sections 4.1-4.4 and 9). Package C2. Registered as tick hook 'civs:review' and society event
+ * hook 'civs:events'; both return at once when state.civs is absent, so default games and old saves are unchanged.
+ *
+ * Per step the hook only compares clock windows (no state of its own, so a loaded save resumes the same rotation):
+ * - each review window (30 s) ONE society is reviewed, in rotation: vigour from measures the sim already keeps
+ *   (civs/measure.ts), one phase step (civs/phase.ts), then decline effects through existing systems;
+ * - each season (ARRIVAL_RULES.seasonSeconds) the arrival check runs once (civs/arrivals.ts), a rumour is reported one
+ *   season ahead (trader if the player is in contact with a society, otherwise a lookout), lapsed offers close and
+ *   taxed posts pay;
+ * - a rumour whose time has come lands (civs/landing.ts).
+ * motives/measure.ts is never called here (its labour motive runs measureVillageWorkload, which is heavy); the
+ * arrival inputs are read from cheap counts instead.
+ */
+import type {Game} from '../sim';
+import {registerTickHook,registerSocietyEventHook,type SocietyEvent} from '../extensions';
+import {hash32,makeRng,clamp01} from '../rulerCore';
+import {ensureRecord,reviewCiv,recoverWeight,civLine} from './phase';
+import {measureVigourInputs} from './measure';
+import {ARRIVAL_RULES,scheduleArrival,dueLandings,consumeArrival,type ArrivalInputs} from './arrivals';
+import {rumourReport} from './rumours';
+import {landArrival,openSlots,landingFrame,LANDING_RULES} from './landing';
+import {successorStates} from './successors';
+import {seasonBehaviours} from './behaviour';
+import {fileReport} from '../realm/reports';
+import {lifeEvent} from '../communities';
+import {reserveSeconds,isDependent} from '../settlement';
+import {livingPeople} from '../rulersRuntime';
+import {legitimacyOf,ensureDecisions,remember} from '../societyRuntime';
+import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
+import {notifySocietyEvent} from '../extensions';
+import type {CivRecord} from './schema';
+import type {Unit} from '../types';
+
+export const CIVS_RUNTIME={version:1,
+ /** one society reviewed per window, in rotation */reviewWindowSeconds:30,
+ /** chance per review that one adult of a declining society leaves for a neighbour */leaveChance:.5,
+ /** open-land survey: grid points per side */surveyGrid:6} as const;
+
+const rivalIds=(g:Game)=>g.state.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>t.id);
+const busy=(u:Unit)=>!!(u.foundingJourney||u.envoy||u.scout||u.visit||u.expedition||u.trade||u.tributeJourney||u.recalled||u.emergency||u.prisoner||u.buildOrder!==undefined||u.escortId!==undefined||u.refugee||u.militia);
+const hallOf=(g:Game,team:number)=>g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+
+/** Societies in the review rotation: living rivals, and fallen ones whose record has not yet closed. */
+export function rotation(g:Game):number[]{
+ const c=g.state.civs;if(!c)return [];
+ return rivalIds(g).filter(id=>g.tribe(id)?.alive||c.records.some(r=>r.team===id&&r.phase!=='collapsed'));
+}
+/** Reviews one society now. Returns the stored record (or null when there is nothing to review). */
+export function reviewTeam(g:Game,team:number):CivRecord|null{
+ const c=g.state.civs,t=g.tribe(team);if(!c||!t||team===0||team===3)return null;
+ const time=g.state.time,origin=(g.state.rulers?.decisions?.breakaways??[]).some(b=>b.newTeam===team)?'breakaway':'native';
+ let rec=ensureRecord(c,team,time,origin);const dead=!t.alive||livingPeople(g,team)===0;
+ if(rec.phase==='collapsed'&&!dead){ // refounded outside civs (raiders settling a camp, a captive's return, a community standing up again): a new record
+  c.records.splice(c.records.indexOf(rec),1);rec=ensureRecord(c,team,time,origin);}
+ const next=reviewCiv(rec,measureVigourInputs(g,team,rec),time,dead);
+ const i=c.records.indexOf(rec);c.records[i]=next;
+ if(next.phase!==rec.phase)onPhase(g,next,rec.phase,dead);
+ const now=c.records.find(r=>r.team===team)!;
+ if(now.phase==='declining'&&t.alive)declineEffects(g,now);
+ return now;
+}
+function onPhase(g:Game,rec:CivRecord,from:CivRecord['phase'],dead:boolean){
+ const t=g.tribe(rec.team),at=hallOf(g,rec.team)??g.campOf(rec.team),known=(g.state.contacts??[]).includes(rec.team);
+ if(rec.phase==='declining'&&known)lifeEvent(g,0,civLine(t.name,rec),at.x,at.z);
+ if(rec.phase!=='collapsed')return;
+ void from;
+ if(dead){if(known)lifeEvent(g,0,`${t.name} have fallen`,at.x,at.z);return;}
+ // fell with people left: successor states from its other halls, the homeless scatter, the rump carries on declining
+ const r=successorStates(g,rec.team);
+ if(known||r.successors.length)lifeEvent(g,0,`${t.name} have fallen${r.successors.length?`: ${r.successors.map(id=>g.tribe(id).name).join(', ')} stand on their own`:''}`,at.x,at.z);
+ const c=g.state.civs!,cur=c.records.find(x=>x.team===rec.team);
+ if(cur&&livingPeople(g,rec.team)>0){cur.phase='declining';cur.phaseSince=g.state.time;}
+}
+/**
+ * Decline through systems that exist: a free adult may leave for the nearest neighbour that has room (a willing
+ * migrant: a real person changing society), and a badly ruled people fails to pull out (section 4.2: its 'recover'
+ * plan is dropped with chance 1 - recoverWeight(legitimacy), so the next review has to choose again).
+ */
+export function declineEffects(g:Game,rec:CivRecord){
+ const team=rec.team,window=Math.floor(g.state.time/CIVS_RUNTIME.reviewWindowSeconds),r=makeRng(hash32(g.state.seed,'civs:decline',team,window));
+ if(r()<CIVS_RUNTIME.leaveChance){
+  const home=g.campOf(team);
+  const to=rivalIds(g).filter(id=>id!==team&&g.tribe(id)?.alive&&!g.isFoe(team,id)&&hallOf(g,id)&&g.popNow(id)<g.popCap(id))
+   .sort((a,b)=>{const ha=hallOf(g,a)!,hb=hallOf(g,b)!;return Math.hypot(ha.x-home.x,ha.z-home.z)-Math.hypot(hb.x-home.x,hb.z-home.z)||a-b;})[0];
+  const u=to===undefined?undefined:g.state.units.filter(x=>x.team===team&&x.hp>0&&x.type==='worker'&&!busy(x)&&!isDependent(g,x)).sort((a,b)=>a.id-b.id)[0];
+  if(to!==undefined&&u&&livingPeople(g,team)>2){
+   const h=hallOf(g,to)!;g.interruptMission(u);u.team=to;u.homeHall=h.id;u.order='move';u.job=null;u.node=null;u.target=null;u.tx=h.x+3;u.tz=h.z+3;u.workReason=`Left a declining people for ${g.tribe(to).name}`;
+   noteDepartures(g,team,1);noteArrivals(g,to,1,false);notifySocietyEvent(g,{kind:'joined',team:to,from:team,unitId:u.id,via:'migrant'});
+  }
+ }
+ const d=ensureDecisions(g),key=String(team);
+ if(d?.plans[key]?.kind==='recover'&&r()>recoverWeight(legitimacyOf(g,team))){delete d.plans[key];remember(g,team,'plan','could not hold to its plan to recover');}
+}
+
+/** Unclaimed room that passes the real hall placement test, 0..1, from a coarse grid over the inhabited reach. */
+export function measureOpenLand(g:Game):number{
+ const f=landingFrame(g),n=CIVS_RUNTIME.surveyGrid,halls=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0);
+ const probe=rivalIds(g).find(id=>g.tribe(id))??1;let land=0,open=0;
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const x=(-1+(2*i+1)/n)*f.reach,z=(-1+(2*j+1)/n)*f.reach;
+  if(!g.walkable(x,z))continue;land++;
+  if(halls.some(h=>Math.hypot(h.x-x,h.z-z)<LANDING_RULES.hallClear))continue;
+  if(g.placementValid('townhall',x,z,probe))open++;
+ }
+ return land?open/land:0;
+}
+/** The arrival check inputs, from cheap counts (no motive measures in the tick). */
+export function arrivalInputs(g:Game):ArrivalInputs{
+ const s=g.state,f=landingFrame(g),live=rivalIds(g).filter(id=>g.tribe(id)?.alive);
+ const player=hallOf(g,0),near=player?Math.min(Infinity,...live.map(id=>hallOf(g,id)).filter(Boolean).map(h=>Math.hypot(h!.x-player.x,h!.z-player.z))):Infinity;
+ const famine=live.length?live.reduce((n,id)=>n+clamp01(1-reserveSeconds(g,id)/600),0)/live.length:0;
+ return {seed:s.seed,time:s.time,freeSlots:openSlots(g),openLand:measureOpenLand(g),coastal:!f.pangaea&&(g.world.dockSites?.length??0)>0,
+  frontierContest:Number.isFinite(near)?clamp01((400-near)/250):0,famine,exileClaim:live.some(id=>(s.contacts??[]).includes(id))};
+}
+/** The trader who brings word: a living, peaceful society the player is in contact with (lowest id), else none (a lookout). */
+export const traderSource=(g:Game)=>rivalIds(g).find(id=>g.tribe(id)?.alive&&!g.tribe(id).hostile&&(g.state.contacts??[]).includes(id));
+
+/** Once per season. Returns the rumour written, if any. */
+export function seasonCheck(g:Game){
+ const c=g.state.civs;if(!c)return null;
+ seasonBehaviours(g);
+ const r=scheduleArrival(c,arrivalInputs(g),traderSource(g));
+ if(r){
+  const rep=rumourReport(r),f=landingFrame(g),d={n:{x:0,z:-1},s:{x:0,z:1},e:{x:1,z:0},w:{x:-1,z:0}}[r.side];
+  const row=fileReport(g,{scope:{kind:'realm'},severity:'notice',cause:`civs:rumour:${r.id}`,text:rep.text,jump:{x:d.x*f.reach,z:d.z*f.reach}});
+  if(!row)g.banner(rep.text,3.5);
+ }
+ return r;
+}
+/** Lands every rumour whose time has come. A landing that finds no slot or no ground turns back (the rumour is spent). */
+export function landDue(g:Game){
+ const c=g.state.civs;if(!c)return [];
+ const out=[];
+ for(const r of dueLandings(c,g.state.time)){
+  const res=landArrival(g,r);consumeArrival(c,r.id);
+  if(res)out.push(res);else g.banner('The strangers who were seen did not come ashore',2.5);
+ }
+ return out;
+}
+/** The tick hook body. */
+export function tickCivs(g:Game,dt:number){
+ const c=g.state.civs;if(!c)return;
+ const t=g.state.time,prev=t-Math.max(0,dt),W=CIVS_RUNTIME.reviewWindowSeconds,S=ARRIVAL_RULES.seasonSeconds;
+ if(Math.floor(t/W)!==Math.floor(prev/W)){const list=rotation(g);if(list.length)reviewTeam(g,list[Math.floor(t/W)%list.length]);}
+ if(Math.floor(t/S)!==Math.floor(prev/S))seasonCheck(g);
+ if(c.rumours.length&&c.rumours.some(r=>r.lands<=t))landDue(g);
+}
+/**
+ * A society that loses its last person closes its record at once. Its buildings stay standing until its slot is reset
+ * (they become ruins then): turning them to rubble at the fall would let raiderSettlement.ts' freeSocietySlot take the
+ * slot at once, without the reset.
+ */
+export function onCivsEvent(g:Game,ev:SocietyEvent){
+ const c=g.state.civs;if(!c||ev.kind!=='societyFell'||ev.team===0||ev.team===3)return;
+ const rec=ensureRecord(c,ev.team,g.state.time);
+ if(rec.phase!=='collapsed'){rec.phase='collapsed';rec.phaseSince=g.state.time;rec.vigour=0;rec.causes=['no living people'];}
+}
+
+registerTickHook('civs:review',tickCivs);
+registerSocietyEventHook('civs:events',onCivsEvent);

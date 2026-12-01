@@ -23,11 +23,18 @@ export type CivRecord={team:number;phase:CivPhase;vigour:number;trend:number;
  causes:string[];
  since:number;origin:CivOrigin;arrivalId?:number;motive?:MotiveId;
  /** C1 additions (optional): when the current phase began, and the hall counts the vigour term "halls lost" reads */
- phaseSince?:number;halls?:number;peakHalls?:number};
+ phaseSince?:number;halls?:number;peakHalls?:number;
+ /** C2 additions (optional): the arrival kind of an outland people, and the player's open or answered offer for it */
+ kind?:ArrivalKind;offer?:CivOffer};
+/** C2: the decision put to the player when a people lands. until = when it lapses unanswered; answer = the option taken
+ * ('none' when it lapsed); claim = for exiles, the society they hold a claim against. */
+export type CivOffer={until:number;answer?:string;claim?:number};
 export type Rumour={id:number;at:number;side:RumourSide;kind:ArrivalKind;
  /** game time the people land; always at least one season after the rumour was written */
  lands:number;heardFrom?:number};
-export type CivsState={version:1;records:CivRecord[];rumours:Rumour[];arrivals:number;nextId:number};
+export type CivsState={version:1;records:CivRecord[];rumours:Rumour[];arrivals:number;nextId:number;
+ /** C2 (optional): society slots whose reset could not be proven clean (decision D5 fallback b): never reused */
+ noReuse?:number[]};
 
 export const CIVS_LIMITS={records:16,rumours:8,causes:3,causeChars:140} as const;
 export function emptyCivsState():CivsState{return{version:1,records:[],rumours:[],arrivals:0,nextId:1};}
@@ -49,6 +56,10 @@ function repairRecord(raw:unknown,teams:number,time:number):CivRecord|null{
  if((MOTIVE_IDS as readonly unknown[]).includes(raw.motive))rec.motive=raw.motive as MotiveId;
  if(fin(raw.phaseSince))rec.phaseSince=Math.max(0,Math.min(time,raw.phaseSince));
  const h=nat(raw.halls,64),p=nat(raw.peakHalls,64);if(h!==undefined)rec.halls=h;if(p!==undefined)rec.peakHalls=Math.max(p,h??0);
+ if((ARRIVAL_KINDS as readonly unknown[]).includes(raw.kind))rec.kind=raw.kind as ArrivalKind;
+ if(isObj(raw.offer)&&fin(raw.offer.until)){const o:CivOffer={until:Math.max(0,raw.offer.until)};
+  if(typeof raw.offer.answer==='string'&&raw.offer.answer.length>0)o.answer=raw.offer.answer.slice(0,24);
+  const c=nat(raw.offer.claim,64);if(c!==undefined&&c<teams&&c!==3)o.claim=c;rec.offer=o;}
  return rec;
 }
 function repairRumour(raw:unknown):Rumour|null{
@@ -77,5 +88,7 @@ export function sanitizeCivsState(s:GameState){
  let maxId=0;for(const m of rumours)maxId=Math.max(maxId,m.id);
  for(const r of records)if(r.arrivalId!==undefined)maxId=Math.max(maxId,r.arrivalId);
  const arrivals=nat(raw.arrivals)??0,nextId=Math.max(nat(raw.nextId)??1,maxId+1,1);
- (s as {civs?:CivsState}).civs={version:1,records,rumours,arrivals,nextId};
+ const out:CivsState={version:1,records,rumours,arrivals,nextId};
+ if(Array.isArray(raw.noReuse)){const nr=[...new Set(raw.noReuse.filter((t):t is number=>Number.isInteger(t)&&(t as number)>0&&(t as number)<16&&t!==3))].slice(0,16);if(nr.length)out.noReuse=nr;}
+ (s as {civs?:CivsState}).civs=out;
 }

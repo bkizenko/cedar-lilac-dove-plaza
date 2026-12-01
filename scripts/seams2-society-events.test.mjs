@@ -95,8 +95,8 @@ test('a rival losing its last person fires societyFell once (sim.ts rivalTick)',
 });
 
 test('with no hook registered the same actions fire nothing and give the same results',()=>{
- assert.deepEqual(registeredExtensions().societyEvents.filter(id=>id===ID),[]); // languages:learning (L2) is registered at import and returns at once when state.languages is absent
- const a=visitorFixture(),b=visitorFixture();const seen=listen();
+ assert.deepEqual(registeredExtensions().societyEvents.filter(id=>id===ID),[]); // languages:learning (L2) and civs:events (C2) are registered at import and return at once when their state is absent
+ const a=visitorFixture(),b=visitorFixture();const seen=listen();assert.equal(a.g.state.civs,undefined);
  performContactAction(a.g,'trade',a.stranger.id,a.own.id,'visitor:food');unregisterExtension(ID);const n=seen.length;
  performContactAction(b.g,'trade',b.stranger.id,b.own.id,'visitor:food');assert.equal(seen.length,n,'unregistered hook not called');
  assert.deepEqual([b.g.tribe(0).food,b.g.tribe(0).wood,b.stranger.carry],[a.g.tribe(0).food,a.g.tribe(0).wood,a.stranger.carry]);
