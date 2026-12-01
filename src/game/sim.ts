@@ -296,7 +296,7 @@ import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
-import { ensureForcesState, ensureFireState, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
+import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
@@ -5280,6 +5280,7 @@ export class Game {
     const raider = this.tribe(attackerTeam);
     if (!victim || !raider || b.team === attackerTeam || b.lootClaimed || b.plannedCost || FORTIFICATIONS.includes(b.type)) return;
     b.lootClaimed=true; b.lootTeam=attackerTeam;
+    if(attackerTeam!==0)raidTorch(this,b); // F6: raiders may torch what they plunder (returns at once without state.fires)
     const take = (
       key: "food" | "wood" | "stone" | "copper" | "iron",
       frac: number,
