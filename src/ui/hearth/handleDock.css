@@ -16,7 +16,7 @@
 .hw-dock-panel h3{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
 .hw-dock-x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--hw-text);font:inherit;cursor:pointer}
 @media (max-width:720px){
- .hw-hdock{left:64px;width:calc(100vw - 76px);max-height:calc(100dvh - 164px - 140px)}
+ .hw-hdock{left:74px;width:calc(100vw - 84px);--hw-hdock-top:max(190px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px));top:var(--hw-hdock-top);max-height:calc(100dvh - var(--hw-hdock-top) - 140px)}
  .hw-dock-handles{flex-direction:column;flex-wrap:nowrap}
  .hw-dock-panel{max-height:none;min-height:160px}
 }

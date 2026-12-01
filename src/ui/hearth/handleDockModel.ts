@@ -2,13 +2,13 @@
  *  scripts/handle-dock-layout.test.mjs keeps the two in step and asserts no rects overlap at desktop and phone sizes. */
 export type Rect={x:number;y:number;w:number;h:number};
 export const DOCK={
- left:{desktop:84,phone:64},
- top:164,gap:6,handleH:48,
+ left:{desktop:84,phone:74},
+ top:164,topPhone:190,gap:6,handleH:48,
  /** Room kept clear at the bottom for the action dock and the selection card. */
  bottomReserve:{desktop:120,phone:140},
  panelMinH:160,
  panelMaxW:380,
- rightMargin:{desktop:100,phone:76},
+ rightMargin:{desktop:100,phone:84},
  phoneMaxWidth:720,
  /** The one stacking level for every dock handle and panel (above the world cards at 6, below scrims at 40). */
  z:25,
@@ -21,7 +21,7 @@ export const isPhone=(viewportW:number)=>viewportW<=DOCK.phoneMaxWidth;
 export type DockLayout={phone:boolean;rects:{id:string;rect:Rect}[];panel:Rect|null;moreMenu:boolean;bottom:number};
 /** Where everything sits. Desktop: a wrapping row of handles with the open panel under it. Phone: one "More" button; its menu (a column of handles) or the open panel sits under it, never both. */
 export function dockLayout(viewport:{w:number;h:number},handles:readonly HandleSpec[],state:{openId?:string|null;moreMenu?:boolean}={}):DockLayout{
- const phone=isPhone(viewport.w),left=phone?DOCK.left.phone:DOCK.left.desktop,x0=left,top=DOCK.top;
+ const phone=isPhone(viewport.w),left=phone?DOCK.left.phone:DOCK.left.desktop,x0=left,top=phone?DOCK.topPhone:DOCK.top;
  const reserve=phone?DOCK.bottomReserve.phone:DOCK.bottomReserve.desktop;
  const maxW=Math.min(DOCK.panelMaxW,viewport.w-(phone?DOCK.rightMargin.phone:DOCK.rightMargin.desktop)-(phone?0:0));
  const rects:{id:string;rect:Rect}[]=[];let y=top,bottom=top;
