@@ -91,6 +91,7 @@ import {validRivalCompetence} from './rivalCompetence';
 import {validWildPlantState} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
 import {validProductionState,PRODUCTION_RECIPES} from './production';
+import {validBuildingStores} from './buildingStores';
 import {validWildCraftState} from './wildCraft';
 import {discountQuarryPlans} from "./mining";
 import {validCampMoveState} from './nomadicCamp';
@@ -292,6 +293,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validTradeIntelState(s))fail("validTradeIntelState");
   if(!validFibreState(s))fail("validFibreState");
   if(!validProductionState(s))fail("validProductionState");
+  if(!validBuildingStores(s))fail("validBuildingStores");
   if(!validWildCraftState(s))fail("validWildCraftState");
   if(!validClayState(s))fail("validClayState");
   if(!validProductionPractice(s))fail("validProductionPractice");

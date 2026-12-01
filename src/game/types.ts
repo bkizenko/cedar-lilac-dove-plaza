@@ -616,6 +616,8 @@ export type GameState = {
   clay?:import('./pottery').ClayState;
   cerealProcessing?:import('./cerealRules').CerealLedger;
   production?:import('./production').ProductionState;
+  /** Per-building input/output buffers (buildingStores.ts); absent in older saves = every buffer empty. */
+  buildingStores?:import('./buildingStores').BuildingStoreState;
   wildCraft?:import('./wildCraft').WildCraftState;
   campSites?:{team:number;x:number;z:number}[];
   campMove?:import('./nomadicCamp').CampMove;
