@@ -20,6 +20,7 @@
     "test": "node --import ./scripts/game-loader.mjs --test --test-concurrency=2 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/auth/gate-identity.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "soak": "node --import ./scripts/game-loader.mjs scripts/soak-all.mjs",
     "test:one": "node --import ./scripts/game-loader.mjs --test",
     "test:game": "node --import ./scripts/game-loader.mjs --test scripts/game.test.mjs",
     "play": "node scripts/play.mjs start",
