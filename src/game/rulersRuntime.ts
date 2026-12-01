@@ -6,6 +6,7 @@ import {familyStage,familyFeatures,kinshipEffectScale} from './familyScale';
 import {marry,heir,regencyOf,REGENCY_LEGIT_PENALTY,ADULT} from './dynasty';
 import {COMPETENCES} from './rulerGenome';
 import {hash32,makeRng} from './rulerCore';
+import {hearthCrowdingOf} from './settlements/crowdingHook';
 import {assess,type Drivers,type DriverInputs} from './expansionDrivers';
 import {rivalMultipliers} from './rivalCompetence';
 import {expansionPressure} from './polityModel';
@@ -102,7 +103,7 @@ export function expansionInputs(g:Game,team:number):DriverInputs|null{
  const boats=g.tribe(team).boatPractice,built=boats?Object.values(boats.built).reduce((t:number,n)=>t+(n||0),0):0;
  const d=me.dynasty,cadets=Object.values(d.people).filter(p=>p.alive&&!p.spouse&&p.age>=16&&p.id!==d.rulerId).length;
  return {
-  crowding:c01((pop/cap-.6)/.4),hunger:c01(1-reserveSeconds(g,team)/600),climate:r.climate??0,cadets:c01(cadets/(1+pop/8)),
+  crowding:g.state.settlements&&team!==0?Math.max(c01((pop/cap-.6)/.4),hearthCrowdingOf(g,team)):c01((pop/cap-.6)/.4),hunger:c01(1-reserveSeconds(g,team)/600),climate:r.climate??0,cadets:c01(cadets/(1+pop/8)),
   grievance:c01(g.tribe(team).tension||0),openLand:c01(1-near/30),richNeighbour:rich,weakNeighbour:weak,tradePull:c01(known.length/3),
   zeal:c01(me.civ.faith.proselytism/100),seafaring:c01(built/3),mobility:.5,rulerDrive:personalDrive(me.civ.ruler.traits),
   polityPressure:expansionPressure(me.civ.polity),cohesion:c01(.25+.5*me.civ.polity.institutionalization/100),fortified:fort,

@@ -4,7 +4,8 @@ import {raidGate,militaryBonus} from './societyRuntime';
 import {planRivalPairRaid,dispatchPairRaid,isSocietyPeaceMessengerFor} from './rivalActivity';
 import {AGE_STAT,UNITS} from './constants';
 import {beginWeaponWork} from './warfare';
-import {BRONZE_RULES} from './bronze';
+import {BRONZE_RULES,bronzeAgeIssue} from './bronze';
+import {resolveGate} from './extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 import {beginProduction,productionIssue} from './production';
 import type {Game} from './sim';
@@ -33,8 +34,11 @@ export type RivalRaidPlan={target:Building;fighters:Unit[];utility:number;reason
 function freeWorker(g:Game,u:Unit){return u.hp>=u.maxHp*OPERATION_RULES.militaryReadinessHealthRatio&&u.type==='worker'&&!u.militia&&adult(g,u)&&!hasTaskCommitment(u)&&u.carry===0&&!u.jobLock&&!u.buildOrder&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.scout&&!u.visit&&!u.foundingJourney&&!u.envoy&&!u.emergency&&!u.recalled&&u.drill==null&&['idle','gather'].includes(u.order);}
 /** Heavy spear infantry at the rival's age: a hoplite (Iron) or pikeman (Classical) is an existing adult kitted from real iron, food and timber at a finished barracks. */
 export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
- const t=g.tribe(team);if(t.age<2||!stores.some(b=>b.type==='barracks'))return false;
- const kind=t.age>=3?'pikeman':'hoplite',d=UNITS[kind];
+ const t=g.tribe(team);if(!stores.some(b=>b.type==='barracks'))return false;
+ // RP1: a rival with a methods record is gated by the unit's method; otherwise the age rule as before
+ const open=(k:'hoplite'|'pikeman',age:number)=>{const m=resolveGate(g,team,`unit:${k}`);return m===undefined?t.age>=age:m===null;};
+ const kind=open('pikeman',3)?'pikeman':open('hoplite',2)?'hoplite':null;if(!kind)return false;
+ const d=UNITS[kind];
  const need=d.iron??0;
  if(t.iron<need+4||t.wood<d.wood+20)return false;
  const lots=planFoodWithdrawal(g,team,d.food);if(!lots)return false;
@@ -44,7 +48,7 @@ export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
 }
 /** A rival that holds tin and copper and has a finished forge casts bronze, then bronze blades, through the ordinary paid production path. */
 export function rivalCastBronze(g:Game,team:number):boolean{
- const t=g.tribe(team);if(t.age<BRONZE_RULES.minimumAge)return false;
+ const t=g.tribe(team);if(bronzeAgeIssue(g,team,'castBronze')!==null)return false; // RP1: the recipe's method when the rival has a record, else the age rule
  const forge=g.state.buildings.find(b=>b.team===team&&b.type==='forge'&&b.hp>0&&g.finished(b));if(!forge)return false;
  if(g.state.production?.projects.some(p=>p.team===team&&['castBronze','castBronzeBlades'].includes(p.recipe)&&!['complete','lost'].includes(p.phase)))return false;
  const recipe=(t.items?.bronze||0)>=BRONZE_RULES.bladeBronze?'castBronzeBlades':(t.items?.tin||0)>=BRONZE_RULES.alloyTin&&t.copper>=BRONZE_RULES.alloyCopper?'castBronze':null;if(!recipe)return false;

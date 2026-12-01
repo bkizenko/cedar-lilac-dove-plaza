@@ -14,8 +14,10 @@ import {resolveMethodTrials} from './trial';
 import {reviewMethodHolders} from './lapse';
 import {resolveMethodGate} from './legacy';
 import {methodKnowledgeTopics,runMethodKnowledgeAction} from './topics';
+import {rivalMethodsTick} from './rivals';
 import {simulationDaySeconds} from '../calendarPacing';
 export * from './schema';
+export {RIVAL_METHOD_RULES,ensureRivalMethods,rivalMethodDay,rivalMethodsTick,rivalTeams} from './rivals';
 export * from './defs';
 export {METHOD_CHANNELS,METHOD_CORE_RULES,registerMethodTransferModifier,unregisterMethodTransferModifier,methodTransferFactor,type MethodTransferContext,type MethodTransferModifier,grantMethodInsight,addMethodHolder,methodStage,methodWorking,methodRecord,methodAdjacent,teamTracked,personMastery,bestPractitioner,type MethodChannel} from './state';
 export {readCounter,evidenceMissing,methodsFedBy,methodForRecipe,methodRecipes,onProductionPractice,dailySkillInsight,watchForeignHolders} from './insight';
@@ -45,6 +47,7 @@ export function methodsTick(g:Game,dt:number){
  if(crossed(g.state.time,dt,simulationDaySeconds))for(const key of Object.keys(s.teams).sort((a,b)=>Number(a)-Number(b))){const team=Number(key);if(!g.state.tribes[team]?.alive)continue;dailySkillInsight(g,team);reviewMethodHolders(g,team);}
 }
 
+registerTickHook('methods:rivals',rivalMethodsTick);
 registerStateSanitizer('methods:schema',sanitizeMethodsState);
 registerStateSanitizer('methods:defs',dropUnknownMethods);
 registerTickHook('methods:core',methodsTick);

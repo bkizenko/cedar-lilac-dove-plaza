@@ -19,6 +19,8 @@ import {recordFromSightings,targetView,exposure,type IntelRecord,type Sighting} 
 import {emptyDecisions,emptyOutcome,DECISION_LIMITS,HALL_EVENT_CAP,type DecisionState,type LastDecision,type HallEvent} from './societyState';
 import {STAGES,BREAKAWAY_RULES,pressureOf,stageStep,options as breakawayOptions,pickOption,coerceSucceeds,type Breakaway,type SettlementView} from './breakaways';
 import {foundSocietyFromBreakaway} from './societyBreakaway';
+import {rivalTrustFactor} from './languages/rivalTrust';
+import {rivalPressure} from './settlements/rivals';
 import {noteDepartures,civicLegitimacy,politicsLoss,outpostGrievance,civicEffects} from './societyCivicRuntime';
 import {inherit,inheritGrievance,addHistory,boundTo,kinCloseness,type Agreement,type AgreementKind,type HistoryKind} from './succession';
 
@@ -186,7 +188,8 @@ function treat(g:Game,team:number,other:number){
  const d=ensureDecisions(g);if(!d||!g.tribe(other)?.alive)return;
  const r=societyRelation(g,team,other),rr=societyRelation(g,other,team);
  if(!r.known||g.state.time-r.lastContactSeconds>DECISION_RULES.contactFreshSeconds||r.hostile||rr.hostile)return;
- nudgeSocietyRelation(g,team,other,{trust:.04,grievance:-.01});nudgeSocietyRelation(g,other,team,{trust:.04,grievance:-.01});
+ const k=rivalTrustFactor(g,team,other); // RP1: language distance scales trust gain (1 when languages are off)
+ nudgeSocietyRelation(g,team,other,{trust:.04*k,grievance:-.01});nudgeSocietyRelation(g,other,team,{trust:.04*k,grievance:-.01});
  if(societyRelation(g,team,other).trust>=.5&&societyRelation(g,other,team).trust>=.5)signPact(g,team,other);
 }
 export function recordAgreement(g:Game,a:number,b:number,kind:AgreementKind,note:string):Agreement|null{
@@ -233,7 +236,7 @@ export function reviewBreakaways(g:Game,team:number,n:Needs){
  for(const v of views){
   if(v.residents<BREAKAWAY_RULES.minResidents&&!d.breakaways.some(b=>b.hall===v.hall))continue;
   let b=d.breakaways.find(x=>x.hall===v.hall);
-  const p=pressureOf(v,unrest,legit);
+  const p=g.state.settlements?rivalPressure(g,team,v,views,legit):pressureOf(v,unrest,legit); // RP1: settlements games feel the term ledger
   if(!b){if(d.breakaways.length>=DECISION_LIMITS.breakaways)continue;b={hall:v.hall,parent:team,since:g.state.time,stage:'loyal',pressure:p.value,distance:v.distance,reasons:p.reasons};d.breakaways.push(b);}
   if(b.resolution==='reintegrated'||b.resolution==='recognised')continue;
   const name=(g.state.communities??[]).find(c=>c.hall===v.hall)?.name??'a hearth',hall=g.state.buildings.find(x=>x.id===v.hall);

@@ -37,11 +37,13 @@ export function tickRivalSteel(g:Game){
  if(rivalReviewed.get(g)===at)return;rivalReviewed.set(g,at);
  const R=LATE_AGE_RULES;
  for(const t of g.state.tribes){
-  if(t.id===0||!t.alive||t.age<R.steelMinAge)continue;
+  if(t.id===0||!t.alive)continue;
+  const steelOk=lateRecipeIssue(g,t.id,'carburizeSteel')===null,bladeOk=lateRecipeIssue(g,t.id,'forgeSteelBlades')===null; // RP1: methods when the rival has a record, else age >= steelMinAge
+  if(!steelOk&&!bladeOk)continue;
   if(!g.state.buildings.some(b=>b.team===t.id&&b.type==='forge'&&b.hp>0&&g.finished(b)))continue;
   const items=t.items??={};
   const pay=(food:number)=>{const lots=planFoodWithdrawal(g,t.id,food);return !!lots&&commitFoodWithdrawal(g,t.id,lots);};
-  if((items.steelBlade||0)<R.rivalBladeCap&&(items.steel||0)>=R.steelBladeSteel&&pay(R.rivalBladeFood)){items.steel!-=R.steelBladeSteel;items.steelBlade=(items.steelBlade||0)+R.steelBladeCount;continue;}
-  if((items.steel||0)<R.rivalSteelCap&&t.iron>=R.rivalSteelIron&&pay(R.rivalSteelFood)){t.iron-=R.rivalSteelIron;items.steel=(items.steel||0)+R.steelPerBatch;}
+  if(bladeOk&&(items.steelBlade||0)<R.rivalBladeCap&&(items.steel||0)>=R.steelBladeSteel&&pay(R.rivalBladeFood)){items.steel!-=R.steelBladeSteel;items.steelBlade=(items.steelBlade||0)+R.steelBladeCount;continue;}
+  if(steelOk&&(items.steel||0)<R.rivalSteelCap&&t.iron>=R.rivalSteelIron&&pay(R.rivalSteelFood)){t.iron-=R.rivalSteelIron;items.steel=(items.steel||0)+R.steelPerBatch;}
  }
 }

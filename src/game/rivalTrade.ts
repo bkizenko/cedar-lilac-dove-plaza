@@ -1,3 +1,4 @@
+import {resolveGate} from './extensions';
 import {journeyPermit,partyRisk} from './rulersRuntime';
 import {knownSettlementSite,localSettlementHall,beginSettlementJourney} from './barter';
 import{observePartnerTrade,tradeIntelAdvice}from'./tradeIntel';
@@ -14,7 +15,7 @@ import {receiveFood} from './pantry';
 
 const goods:ResKind[]=['wood','stone','copper','iron','food'];
 const worth=TRADE_PRICING.worth;
-const usable=(g:Game,team:number,k:ResKind)=>k!=='copper'&&k!=='iron'||g.tribe(team).age>=(k==='copper'?1:2);
+const usable=(g:Game,team:number,k:ResKind)=>{if(k!=='copper'&&k!=='iron')return true;const m=resolveGate(g,team,`mine:${k}`);return m===undefined?g.tribe(team).age>=(k==='copper'?1:2):m===null;}; // RP1: the mining method when the rival has a record
 export function rivalTradeReserve(g:Game,team:number,k:ResKind){
   if(k==='food')return foodDemand(g,team)*900;
   return rivalMaterialReserve(g,team,k);
