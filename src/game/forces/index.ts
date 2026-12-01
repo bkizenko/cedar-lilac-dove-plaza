@@ -16,6 +16,7 @@ import {stepWet} from './weather';
 import {FORCES} from './rules';
 import {sanitizeForcesState,emptyForcesState} from './schema';
 import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
+import {tickFire,sanitizeFireState} from './fire';
 export * from './rules';
 export * from './schema';
 export {weatherFactors,stepWet,isSaturated,galeRigWear,stormLoadFactor,type WeatherFactors} from './weather';
@@ -54,3 +55,8 @@ export function forcesMudTick(g:Game,dt:number){
  mudAcc.set(g.state,0);f.wet=stepWet(f.wet,g.state.weather,acc);
 }
 registerTickHook('forces:mud',forcesMudTick);
+
+export {FIRE_RULES,emptyFireState,ensureFireState,fireEnabled,isBurning,burningBuildings,flammability,suppression,blockedLine,igniteBuilding,spreadChance,tickFire,firebreakCost,firebreakIssue,queueFirebreak,sanitizeFireState,type FireState,type Burn,type FireBreak,type FireEnd,type FireCause} from './fire';
+/** D1: village fire check, about every 6 sim seconds. Returns at once without state.fires. */
+registerTickHook('forces:fire',tickFire);
+registerStateSanitizer('forces:fire',sanitizeFireState);

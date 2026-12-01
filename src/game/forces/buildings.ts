@@ -175,8 +175,8 @@ export function failingCountdown(g:Game,b:Building):number|null{
 }
 /** Collapse: the building becomes a ruin (hp 0, kept in place), part of its goods are recovered to the stores, and a loss
  *  event (the saved stress record, tagged build or fort) feeds the Method loss incentive. Nobody is hurt (no injury system). */
-export function collapseStructure(g:Game,b:Building,cause:string){
- const tag=FORT_TYPES.has(b.type)?'fort':'build',c=defCost(b.type),k=STRUCTURE_RULES.salvageFraction;
+export function collapseStructure(g:Game,b:Building,cause:string,salvageScale=1){
+ const tag=FORT_TYPES.has(b.type)?'fort':'build',c=defCost(b.type),k=STRUCTURE_RULES.salvageFraction*salvageScale;
  b.hp=0;delete b.frameJob;b.stress={v:1,state:'collapsed',cause,since:g.state.time,ev:0,tag};
  const t=g.tribe(b.team),wood=Math.floor((c.wood||0)*k),stone=Math.floor((c.stone||0)*k);
  if(t){t.wood+=wood;t.stone+=stone;}

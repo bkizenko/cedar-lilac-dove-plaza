@@ -296,7 +296,7 @@ import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
-import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
+import { ensureForcesState, ensureFireState, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import { ensureQuestsState } from "./quests/index";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
@@ -529,6 +529,7 @@ export class Game {
     if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
+    if(request?.fireVersion===1)ensureFireState(this.state); // opt-in D1 village fire (implies forces); absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
     if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state);if(request?.questsVersion===1)ensureQuestsState(this.state); // opt-in L/C/S records; absent = off
     this.workBoard.reset();
