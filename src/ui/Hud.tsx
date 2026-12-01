@@ -5,6 +5,7 @@ import {weaponStockReport,weaponStockText} from "../game/armingCall";
 import {BuildingActionItems} from './BuildingActionItems';
 import {NeedsTradeControls} from './NeedsTradeControls';
 import {StrikeSilverPanel} from './StrikeSilverPanel';
+import {BuildingAdornPanel} from './AdornPanel';
 import {CommanderControls} from './CommanderControls';
 import {GraphicsSettingsPanel} from './GraphicsSettingsPanel';
 import {DETAIL_LEVELS,DETAIL_LABELS,type DetailLevel} from '../game/detailLevel';
@@ -916,6 +917,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {sel.completed&&sel.type==="quarry"&&(["copper","iron"] as const).map(kind=><button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){staffQuarry(engine.game,sel.buildingId,kind);engine.pushHud();}}}>Mine exposed {kind}</button>)}
                 {sel.completed&&sel.type==="quarry"&&engine&&(LODE_KINDS).filter(kind=>{const q=engine.game.state.buildings.find(b=>b.id===sel.buildingId);return !!q&&knownOutcrops(engine.game,q,kind).length>0;}).map(kind=><button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(sel.buildingId){staffQuarry(engine.game,sel.buildingId,kind);engine.pushHud();}}}>Work the {LODE_NAME[kind]}</button>)}
                 {sel.completed&&(sel.type==='market'||sel.type==='townhall')&&engine&&<StrikeSilverPanel engine={engine}/>}
+                {sel.completed&&sel.team===0&&sel.buildingId&&(sel.type==='townhall'||sel.type==='temple'||sel.type==='university')&&engine&&<BuildingAdornPanel engine={engine} buildingId={sel.buildingId} type={sel.type}/>}
                 {sel.completed&&sel.type==='pen'&&engine&&<HusbandryControls engine={engine} pen={sel.buildingId!}/>}
                 {sel.completed&&sel.type==='dock'&&engine&&<BoatControls engine={engine} dock={sel.buildingId}/>}
                 {sel.completed&&(sel.type==='cistern'||sel.type==='greatCistern')&&engine&&(()=>{const b=engine.game.state.buildings.find(x=>x.id===sel.buildingId);if(!b)return null;const stored=cisternStored(b),inflow=cisternInflow(engine.game,b);return <p className="text-xs" aria-label="Cistern storage">Stored fresh water {Math.round(stored)} / {cisternCapacity(b)} L ({Math.round(stored/cisternCapacity(b)*100)}%){inflow>0?` · rain filling ${inflow.toFixed(1)} L/s`:stored<=0?' · empty; waits for rain or carried water':''}</p>;})()}

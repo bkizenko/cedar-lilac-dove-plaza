@@ -13,7 +13,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
   const size = value.size;
   return (
     <>
-      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, sectional ships, dye and marble) · new worlds only</label>
+      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, sectional ships, dye and marble, glass and ink) · new worlds only</label>
       <label>
         Difficulty
         <select aria-label="New world difficulty" value={value.difficulty} onChange={(e) => set("difficulty", e.target.value as StartOptions["difficulty"])}>
@@ -60,6 +60,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
       <label><input type="checkbox" checked={!!value.victory||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("victory", e.target.checked)} /> Victory paths (the run goes on after a win) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.ladderC||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("ladderC", e.target.checked)} /> Dye and marble (woad, murex, marble: blue and purple cloth, marble slabs) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.farmDepth||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("farmDepth", e.target.checked)} /> Farming depth (rotation, manure, tillage, weather risk, seed, granary losses) · new worlds only</label>
+      <label><input type="checkbox" checked={!!value.ladderD||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("ladderD", e.target.checked)} /> Glass and ink (alum shale, glass sand, oak galls: broadcloth, window panes, ink) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.quests||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("quests", e.target.checked)} /> Quests and ambition ledger · new worlds only</label>
       <label><input type="checkbox" checked={value.sectionalShips||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("sectionalShips", e.target.checked)} /> Ships built in sections at a slipway · new worlds only</label>
     </>

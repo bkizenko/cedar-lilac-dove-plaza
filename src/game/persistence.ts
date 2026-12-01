@@ -1,5 +1,5 @@
 import {validAnimalBeh} from './animalBehaviour';
-import {validLadderCWorks} from './ladder/adorn';
+import {validLadderCWorks,validLadderDWorks} from './ladder/adorn';
 import {validCarriedFood,validFoodLots} from './tradeFood';
 import {validSiteRecord,slopeClassOf} from './slopeTiers';
 import {validDomesticationState} from './domestication';
@@ -762,15 +762,17 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble"].includes(n.kind))))fail("lodes invalid");
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.ladderC!==undefined&&s.ladderC!==1)fail("ladderC invalid");
+  if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
+  if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

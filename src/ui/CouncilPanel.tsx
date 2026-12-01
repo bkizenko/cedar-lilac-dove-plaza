@@ -12,6 +12,7 @@ import {DiplomacyTimeline} from './council/DiplomacyTimeline';
 import {DiplomacyLedger} from './council/DiplomacyLedger';
 import {useCouncilLayout} from './council/councilLayout';
 import {LanguagesCard} from './languages/LanguagePage';
+import {RegaliaPanel} from './AdornPanel';
 const QUERY={kind:'rulers-council'} as const,QELDER={kind:'elder-counsel'} as const;
 const MODE_LABEL:Record<string,string>={stay:'Content to stay',settle:'Looking to settle new ground',migrate:'Pressed to move on',conquer:'Eyeing a neighbour',trade:'Seeking trade',explore:'Itching to explore',mission:'Wanting to spread the faith'};
 const STAGE_NOTE:Record<string,string>={household:'A small household. The leader and kin are people, not yet a house.',kingroup:'A growing kin-group. Heirs and fosterage matter.',house:'A ruling house. Marriage alliances and succession now matter.',dynasty:'A dynasty. Claims, regents and factions shape the realm.'};
@@ -34,6 +35,7 @@ export function CouncilPanel({engine}:{engine:Engine}){
    <p>{c.ruler.headline}.{c.ruler.contradiction&&<> {c.ruler.contradiction}.</>}</p>
    {c.ruler.wants.length>0&&<p className="text-parchment-dim">Wants: {c.ruler.wants.join(', ')}. Fears: {c.ruler.fears}.</p>}
    <ElderCounselLine elder={elder}/>
+   <RegaliaPanel engine={engine}/>
    {c.house&&<ul className="grid grid-cols-2 gap-x-3 border-t border-parchment/10 pt-1.5">{c.house.family.map(p=><li key={p.name+p.age}>{p.name} <span className="text-parchment-dim">{p.role}, {p.age}</span></li>)}</ul>}
   </Card>}
   <AttentionInbox council={c} onFocus={t=>focusKnownSettlement(engine,t)} onAnswer={(team,kind)=>fb.send({kind,team})}/>

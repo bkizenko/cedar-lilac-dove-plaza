@@ -105,7 +105,7 @@ import {reserveConstructionWorker,releaseConstructionWorker,completeConstruction
 import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstructionIssue,beginExcavationConstructionQuery,excavationWorkNeed,commitExcavation} from './excavation';
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
-import {placeLadderLodes,placeLadderLodesC} from './mapgen/ladderNodes';
+import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD} from './mapgen/ladderNodes';
 import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
 import {tickLadderGoods} from './ladder/ladderA';
 import {tickRivalCoinage} from './coinage';
@@ -600,10 +600,14 @@ export class Game {
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
       this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
-      delete this.state.ladderC;
+      delete this.state.ladderC;delete this.state.ladderD;
       if(request?.ladderCVersion===1){ // ladder C (opt-in): woad, murex and marble; own seeded streams, runs after A and B so their sites stay exactly as they were
         const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
         this.state.lodes=[...lodes.nodes,...c.nodes];this.state.nextId=c.nextId;this.state.ladderC=1;
+      }
+      if(request?.ladderDVersion===1){ // ladder D (opt-in): alum, glass sand and oak galls; own seeded streams after A, B and C so their sites never move
+        const d=placeLadderLodesD({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],trees:this.state.trees,firstId:this.state.nextId});
+        this.state.lodes=[...(this.state.lodes??[]),...d.nodes];this.state.nextId=d.nextId;this.state.ladderD=1;
       }
     }
     this.tradeTeam = 1;
