@@ -21,6 +21,11 @@ import {TradeProposal} from './TradeProposal';
 import {useEscapeClose} from './hearth/escapeStack';
 import {gateLeaderActions} from '@/game/languages/gates';
 import {speechLineWrap} from '@/game/languages/speech';
+import {SpeechLine} from './languages/SpeechLine';
+import {TongueChip} from './languages/TongueChip';
+import {GestureChoices} from './languages/GestureChoices';
+import {FirstContactLine} from './languages/Warnings';
+import {tongueChip} from '@/game/languages/view';
 import './leaderScreen.css';
 
 /** Result of choosing an option: whether it went through, what the leader says, and an optional panel to open. */
@@ -104,7 +109,7 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
  // Languages games (L2): the line is shown as the subtitle the player follows; speech.speech holds the native line, subtitle words and tongue chip for L3.
  const encPerson=engine.game.state.encounter?engine.game.state.units.find(u=>u.id===engine.game.state.encounter!.person):undefined;
- const speech=speechLineWrap(engine.game,model.team,encPerson?{x:encPerson.x,z:encPerson.z}:undefined);
+ const meetAt=encPerson?{x:encPerson.x,z:encPerson.z}:undefined,speech=speechLineWrap(engine.game,model.team,meetAt),chip=tongueChip(engine.game,model.team,meetAt);
  const view=leaderScreenView({name:model.name,society:model.society,mood:model.mood,manner:model.manner,culture:model.culture,actions:model.actions,last,seed:(model.speakerId??model.team)+engine.game.state.seed,setting:'meeting',...(speech?{wrapLine:speech.wrap}:{})});
  const choose=async(id:LeaderActionId)=>{
   const h=model.handlers[id];if(!h||busy)return;setBusy(true);
@@ -121,8 +126,11 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
   <LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>
   <section className="ls-panel" aria-labelledby="ls-name">
    <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div></header>
-   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={speech?.speech?.tier} title={speech?.speech?`${speech.speech.native}\n${speech.speech.chip}`:undefined}><p key={beat}>{view.line}</p></blockquote>
-   {!panel&&<ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul>}
+   {chip&&!last&&<FirstContactLine engine={engine} team={model.team} at={meetAt}/>}
+   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={chip?.tier}><div key={beat}>{speech?.speech?<SpeechLine speech={speech.speech} fallback={view.line}/>:<p>{view.line}</p>}</div></blockquote>
+   {chip&&<TongueChip engine={engine} team={model.team} at={meetAt}/>}
+   {!panel&&chip?.tier==='gestures'&&<GestureChoices options={view.options.map(o=>({id:o.id,disabled:o.disabled,reason:o.reason}))} busy={busy} onPick={id=>void choose(id as LeaderActionId)}/>}
+   {!panel&&chip?.tier!=='gestures'&&<ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul>}
    {panel&&<div className="ls-sub">
     <button type="button" className="ls-back" onClick={()=>setPanel(null)}><ChevronLeft size={18}/>Back</button>
     {panel==='talk'&&enc&&<ul className="ls-opts">{talkChoices.map(c=>c.blocked?sub(c.label,c.blocked,false,()=>{setLast({action:'talk',ok:false,text:c.blocked});setBeat(b=>b+1);},c.id):sub(c.label,undefined,true,()=>{const next=leaderDialogue(g,enc.person,enc.stranger,c.topic);setTopic(c.topic!);setLast({action:'talk',ok:!next.issue,text:next.issue||next.reply});setBeat(b=>b+1);},c.id))}</ul>}

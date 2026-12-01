@@ -55,7 +55,7 @@ export function renderSpeech(seed:number,theirs:LangGenome,own:LangGenome|undefi
  }
  return {native:native.join(' '),subtitle};
 }
-const followWords=(u:number)=>u>=.95?'every word':u>=.8?'nearly everything':u>=.6?'most of it':u>=.4?'about half':u>=.2?'a little':u>=.05?'a few words':'almost nothing';
+export const followWords=(u:number)=>u>=.95?'every word':u>=.8?'nearly everything':u>=.6?'most of it':u>=.4?'about half':u>=.2?'a little':u>=.05?'a few words':'almost nothing';
 /** Why the player understands as much as they do: kinship of tongues, logged events, interpreter. */
 export function whyLines(g:Game,u:Understanding):string[]{
  const out:string[]=[];

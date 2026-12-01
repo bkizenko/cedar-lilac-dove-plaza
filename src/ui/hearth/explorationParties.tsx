@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {WindReadout} from '../WindReadout';
 import type {Engine} from '@/game/engine';
+import {PartyTongueWarning} from '../languages/Warnings';
 import {recallExplorer} from '@/game/journeys';
 import {explorationAlerts,dispatchExploration,explorationCandidates,explorationIssue,explorationPackLimit,explorationParties,explorationStatus,recallExploration,EXPLORATION_RULES} from '@/game/explorationParties';
 /** Pick named residents and supplies, send a land or water party out, and watch it forage, camp and report. */
@@ -21,6 +22,7 @@ export function ExplorationParties({engine}:{engine:Engine}){
   <div className="max-h-28 overflow-auto">{cand.map(c=><label key={c.id} className="block min-h-8"><input type="checkbox" checked={ids.includes(c.id)} onChange={()=>toggle(c.id)}/> {c.name}</label>)}</div>
   <label>Food <input type="number" min={1} max={explorationPackLimit(Math.max(1,ids.length))} value={food} onChange={e=>{setFood(Math.max(1,+e.target.value||1));setCrew(ids.length);}} className="w-16"/></label>
   <button className="m-1 min-h-11 border rounded px-2" disabled={!!issue} title={issue||'They stay out and live off the land until you recall them; you are warned when food, water or health run low'} onClick={()=>{setMsg(dispatchExploration(g,order).reason);setPicked(null);engine.pushHud();}}>Send out</button>
+  {!issue&&<PartyTongueWarning engine={engine} members={ids}/>}
   {issue&&<p className="text-xs text-parchment-dim">{issue}</p>}
   {msg&&<p role="status">{msg}</p>}
   {out.map(p=><div key={p.id} className="border-t mt-1 pt-1"><p>{explorationStatus(g,p)}</p>
