@@ -93,6 +93,10 @@ function endBurn(g:Game,f:FireState,burn:Burn,outcome:FireEnd['outcome']){
  f.burning.splice(f.burning.indexOf(burn),1);f.log.push({id:burn.id,bid:burn.bid,type:burn.type,cause:burn.cause,startedAt:burn.startedAt,endedAt:g.state.time,outcome});
  while(f.log.length>FIRE_RULES.maximumLog)f.log.shift();
 }
+/** F6 bucket line: put out a building's burn (the building keeps the hp it has lost). Returns false when it is not burning. */
+export function douseBurn(g:Game,burnId:number,outcome:FireEnd['outcome']='saved'){
+ const f=root(g),burn=f?.burning.find(x=>x.id===burnId);if(!f||!burn)return false;endBurn(g,f,burn,outcome);return true;
+}
 function ruin(g:Game,b:Building){collapseStructure(g,b,'burned in a fire',FIRE_RULES.salvageScale);}
 
 /** Chance that fire at `from` jumps to `to` on one check (0..1). Pure given game state; exported for tests and the UI hover. */

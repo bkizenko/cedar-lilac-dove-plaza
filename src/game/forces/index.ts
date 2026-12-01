@@ -17,6 +17,7 @@ import {FORCES} from './rules';
 import {sanitizeForcesState,emptyForcesState} from './schema';
 import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
 import {tickFire,sanitizeFireState} from './fire';
+import {forcesFireGridTick} from './fireGrid';
 export * from './rules';
 export * from './schema';
 export {weatherFactors,stepWet,isSaturated,galeRigWear,stormLoadFactor,type WeatherFactors} from './weather';
@@ -60,3 +61,9 @@ export {FIRE_RULES,emptyFireState,ensureFireState,fireEnabled,isBurning,burningB
 /** D1: village fire check, about every 6 sim seconds. Returns at once without state.fires. */
 registerTickHook('forces:fire',tickFire);
 registerStateSanitizer('forces:fire',sanitizeFireState);
+
+export {GRID_FIRE_CAUSES,gridSize,cellOf,cellCentre,gridSpreadChance,gridSpreadStep,gridDryness,gridFireOn,activeGridFires,burningGridCells,isGridBurning,buildGridIndex,igniteGridAt,raidArson,raidTorch,advanceGridFires,gridFireCheck,forcesFireGridTick,sanitizeGridFireState,type GridFire,type GridFireState,type GridFireCause,type GridIndex,type SpreadCtx} from './fireGrid';
+export {bucketCrew,callCrew,waterSource,bucketLine,fightFire,type BucketLine,type WaterSource} from '../fireFighting';
+export {douseBurn} from './fire';
+/** F6: grid wildfire over fuel classes, about every 6 sim seconds. Returns at once without state.forces and state.fires. */
+registerTickHook('forces:fireGrid',forcesFireGridTick);
