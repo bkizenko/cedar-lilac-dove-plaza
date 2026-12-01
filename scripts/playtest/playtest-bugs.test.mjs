@@ -36,3 +36,16 @@ test('bug markdown carries steps, seed, commit, screenshot and assists', () => {
   const md = bugMarkdown({kind: 'blocked-flow', title: 'T', stop: 's', stopTitle: 'S', seed: 42, commit: 'c0ffee', screenshot: '/r/artifacts/x.jpg', steps: ['one', 'two'], assists: ['gave seeds']}, {repoRoot: '/r'});
   for (const want of ['Seed: `42`', 'Commit: `c0ffee`', '`artifacts/x.jpg`', '1. one', '2. two', '- gave seeds', 'Blocked flow']) assert.ok(md.includes(want), want);
 });
+
+test('tour report lists PASS/FAIL per stop, ranked bugs, every console error and evidence', async () => {
+  const {tourReportMarkdown} = await import('./bugs.mjs');
+  const md = tourReportMarkdown({
+    date: '2026-11-30', commit: 'abc', build: 'b', seedSalt: 12345, seed: 7, worldgen: 21, wallSeconds: 120, notes: [], ignoredConsole: ['net::ERR_PROXY x'],
+    stops: [
+      {id: 'a', title: 'Alpha', steps: 'do a', status: 'pass', wallSeconds: 3, failures: [], assists: [], notes: ['ok'], consoleErrors: [], pageErrors: [], screenshot: '/r/claude/bugs/evidence/01-a.png'},
+      {id: 'b', title: 'Beta', steps: 'do b', status: 'fail', wallSeconds: 4, failures: [{kind: 'wrong-visual', title: 'Fog'}, {kind: 'crash', title: 'Boom', detail: 'TypeError'}], assists: ['gave seeds'], notes: [], consoleErrors: ['Failed to load resource'], pageErrors: ['TypeError: y\n at z'], screenshot: null},
+    ],
+  }, {repoRoot: '/r'});
+  for (const want of ['**1/2 stops pass**', '| 1 | Alpha | PASS |', '| 2 | Beta | **FAIL** |', '### 1. [Crash] Boom', '### 2. [Wrong visual] Fog', 'CONSOLE Failed to load resource', 'PAGE TypeError: y', 'ASSIST: gave seeds', '`claude/bugs/evidence/01-a.png`', 'generation 21', 'net::ERR_PROXY']) assert.ok(md.includes(want), want);
+  assert.ok(md.indexOf('[Crash] Boom') < md.indexOf('[Wrong visual] Fog'));
+});

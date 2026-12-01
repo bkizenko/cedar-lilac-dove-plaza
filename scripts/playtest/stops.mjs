@@ -77,24 +77,31 @@ async function closeOverlays(page) { await page.keyboard.press('Escape').catch((
 
 export const STOPS = [
   {
-    id: 'new-world', title: 'New world',
-    steps: 'Open Menu, press "New world", wait for the fresh world, then check the camera and the band.',
+    id: 'new-world', title: 'New world', needsVillage: false,
+    steps: 'Boot a fresh profile (loading screen), open Menu > World, press "New world", watch the loading screen through to the first frame, then check the generation (21), the camera and the band.',
     async run(ctx) {
       const {page} = ctx;
       await ctx.boot();
+      // Loading flow on first boot: the overlay must have shown at least one stage and be gone once the game runs.
+      const bootLoad = await ctx.loadEvents(0);
+      ctx.note('boot loading screen: ' + (bootLoad.map((e) => e.stage ?? 'hidden').join(' > ') || 'never shown'));
+      if (bootLoad.length && bootLoad.at(-1).stage !== null) ctx.fail('wrong-visual', 'Loading screen is still up after the first world started', `The .hw-loading overlay is still on screen (stage "${bootLoad.at(-1).stage}") although game.started is true. Events: ${JSON.stringify(bootLoad)}`);
+      const gen0 = await ctx.ev(() => window.__engine.game.state.worldgenVersion ?? 1);
+      ctx.note(`first-visit world generation: ${gen0}`);
       const boot = await ctx.ev(() => { const g = window.__engine.game, c = g.campOf(0), h = window.__pt.home(), L = window.__engine.view.look; return {seed: g.state.seed, camp: c, home: h, look: {x: L.x, z: L.z}}; });
       ctx.note(`boot world seed ${boot.seed}`);
       // The world a first-time visitor gets (Engine.begin -> Game.reset() with no seed).
       const first = await ctx.ev(() => { const g = window.__engine.game, c = g.campOf(0), h = window.__pt.home(), L = window.__engine.view.look; return {seed: g.state.seed, camp: {x: c.x, z: c.z}, home: h, look: {x: L.x, z: L.z}, campDist: Math.hypot(c.x - h.x, c.z - h.z), lookDist: Math.hypot(L.x - h.x, L.z - h.z), campSites: g.state.campSites, worldCamps: g.world.camps.filter((k) => k.team === 0), options: g.world.options}; });
       if (first.campDist > 40 || first.lookDist > 40) {
         ctx.current.firstVisitShot = await ctx.shot('01a-first-visit-world');
-        ctx.fail('wrong-visual', `First-visit world: home anchor and opening camera are ~${Math.round(Math.max(first.campDist, first.lookDist))} m from the band, on unexplored fog`, `On a fresh profile the game boots straight into a world (seed ${first.seed}). game.campOf(0) returns state.campSites[0] = ${JSON.stringify(first.campSites)}, but the villagers stand around (${Math.round(first.home.x)}, ${Math.round(first.home.z)}), next to world.camps[team 0] = ${JSON.stringify(first.worldCamps)}. The camera opens on campOf(0) (look ${JSON.stringify({x: Math.round(first.look.x), z: Math.round(first.look.z)})}), so the first screen is white fog with the band off to one side (see 01a-first-visit-world.jpg). Everything keyed on campOf(0) (Home focus, first-needs pins, camp seed patch / crop-trial anchor) aims at empty ground. Worlds made with Menu > World > New world do not show this.`, first, ctx.current.firstVisitShot);
+        ctx.fail('wrong-visual', `First-visit world: home anchor and opening camera are ~${Math.round(Math.max(first.campDist, first.lookDist))} m from the band, on unexplored fog`, `On a fresh profile the game boots straight into a world (seed ${first.seed}). game.campOf(0) returns state.campSites[0] = ${JSON.stringify(first.campSites)}, but the villagers stand around (${Math.round(first.home.x)}, ${Math.round(first.home.z)}), next to world.camps[team 0] = ${JSON.stringify(first.worldCamps)}. The camera opens on campOf(0) (look ${JSON.stringify({x: Math.round(first.look.x), z: Math.round(first.look.z)})}), so the first screen is white fog with the band off to one side (see 01a-first-visit-world.png). This world is generation ${gen0} (Engine.begin calls game.reset() with no seed, which defaults to worldgenVersion 18), while Menu > New world makes generation 21. Everything keyed on campOf(0) (Home focus, first-needs pins, camp seed patch / crop-trial anchor) aims at empty ground. Worlds made with Menu > World > New world do not show this.`, first, ctx.current.firstVisitShot);
       }
       await openMenu(page);
       const worldTab = page.getByRole('button', {name: 'World', exact: true}).or(page.getByRole('tab', {name: 'World', exact: true})).first();
       if (await worldTab.count()) await ctx.press(worldTab).catch(() => {});
       const btn = page.getByRole('button', {name: 'New world', exact: true}).first();
       let via = 'ui';
+      const tNew = await ctx.now();
       if (await btn.count() && await btn.isVisible().catch(() => false)) {
         await btn.scrollIntoViewIfNeeded().catch(() => {});
         await ctx.press(btn);
@@ -109,6 +116,12 @@ export const STOPS = [
       await page.waitForTimeout(2500);
       const w = await ctx.ev(() => { const g = window.__engine.game, c = g.campOf(0), h = window.__pt.home(), L = window.__engine.view.look; return {seed: g.state.seed, people: window.__pt.people().length, camp: {x: c.x, z: c.z}, home: h, look: {x: L.x, z: L.z}, campDist: Math.hypot(c.x - h.x, c.z - h.z), lookDist: Math.hypot(L.x - h.x, L.z - h.z), homeVisible: g.visibleAt(h.x, h.z), lookVisible: g.visibleAt(L.x, L.z), render: window.__pt.render(), worldCamps: g.world.camps.filter((k) => k.team === 0), campSites: g.state.campSites}; });
       ctx.note(`new world via ${via}: seed ${w.seed}, ${w.people} people`);
+      const newLoad = await ctx.loadEvents(tNew);
+      const gen = await ctx.ev(() => window.__engine.game.state.worldgenVersion ?? 1);
+      ctx.note(`new world generation ${gen}; loading screen: ` + (newLoad.map((e) => (e.stage ?? 'hidden') + '@' + Math.round((e.t - tNew) / 100) / 10 + 's').join(' > ') || 'never shown'));
+      if (gen !== 21) ctx.fail('wrong-visual', `New world: Menu > New world made a generation ${gen} world, expected 21`, `state.worldgenVersion is ${gen} after pressing New world (Engine.restart defaults to 21).`);
+      if (!newLoad.some((e) => e.stage)) ctx.note('the loading screen did not show for New world (either too fast to see, or not wired to this path)');
+      if (newLoad.length && newLoad.at(-1).stage !== null) ctx.fail('wrong-visual', 'New world: the loading screen stays up after the new world is running', `Last loading event: ${JSON.stringify(newLoad.at(-1))}`);
       if (w.seed === boot.seed) ctx.fail('blocked-flow', 'New world: pressing "New world" did not create a new world', 'The world seed is unchanged after pressing New world and waiting 90 s.', w);
       if (!w.people) ctx.fail('blocked-flow', 'New world: the fresh world has no villagers', 'No living team-0 people after creating the world.', w);
       if (!w.render.calls) ctx.fail('wrong-visual', 'New world: the renderer submits no draw calls', 'renderer.info.render.calls is 0 after the world loads.', w);
@@ -179,7 +192,7 @@ export const STOPS = [
     },
   },
   {
-    id: 'first-harvest', title: 'First harvest',
+    id: 'first-harvest', title: 'First harvest', shot: false,
     steps: 'Run the year on until a field is harvested (crop.remaining falls after ripening) or the year ends.',
     async run(ctx) {
       if (!ctx.farmIds?.length) { ctx.fail('blocked-flow', 'First harvest: no field to harvest', 'The fields stop placed nothing.'); return; }
@@ -194,7 +207,7 @@ export const STOPS = [
     },
   },
   {
-    id: 'winter', title: 'Run into winter',
+    id: 'winter', title: 'Run into winter', shot: false,
     steps: 'Keep the village running until the calendar reaches winter; check everyone is still alive and the scene renders.',
     async run(ctx) {
       const p0 = (await ctx.facts()).people;
@@ -397,7 +410,7 @@ export const STOPS = [
     },
   },
   {
-    id: 'first-person', title: 'First-person in and out',
+    id: 'first-person', title: 'First-person in and out', shot: false,
     steps: 'Focus the canvas, press Y to walk at eye level, then Escape to return.',
     async run(ctx) {
       const {page} = ctx;
@@ -411,7 +424,6 @@ export const STOPS = [
         if (await walk.count()) { await walk.click(FORCE).catch(() => {}); await ctx.frames(3); on = await ctx.ev(() => !!window.__engine.firstPerson.active); }
       }
       if (!on) { ctx.fail('blocked-flow', 'First person: neither Y nor the Walk button entered walking view', ''); return; }
-      ctx.current.screenshotOverride = await ctx.shot('10a-first-person');
       const fp = await ctx.ev(() => ({cam: window.__engine.view.camera.position.toArray().map((v) => Math.round(v * 10) / 10), render: window.__pt.render()}));
       if (!fp.render.calls) ctx.fail('wrong-visual', 'First person: nothing is drawn in walking view', JSON.stringify(fp));
       // W for a moment, then out.
@@ -424,7 +436,7 @@ export const STOPS = [
     },
   },
   {
-    id: 'tutorial', title: 'Tutorial start',
+    id: 'tutorial', title: 'Tutorial start', shot: false,
     steps: 'Look for a way to start the tutorial in the HUD, Menu and Help; start it, check the hint card, press Next.',
     async run(ctx) {
       const {page} = ctx;
@@ -473,6 +485,10 @@ export const STOPS = [
         msg = JSON.stringify(await ctx.ev(() => window.__engine.saveNow()));
       }
       ctx.note('save: ' + msg);
+      if (/damaged|incompatible|could not|failed/i.test(msg)) {
+        const diag = await ctx.ev(() => { const s = window.__engine.game.state, ok = ['deer', 'boar', 'goat', 'sheep', 'horse', 'cattle', 'donkey', 'ox', 'bird', 'wolf'], sp = {}; for (const c of s.wildlife || []) sp[c.species] = (sp[c.species] || 0) + 1; return {wildlifeSpecies: sp, unknownSpecies: Object.keys(sp).filter((k) => !ok.includes(k)), sheepVersion: s.sheepVersion, animalBehaviourVersion: s.animalBehaviourVersion, withCarcass: (s.wildlife || []).filter((c) => c.carcass).length, withFleece: (s.wildlife || []).filter((c) => c.fleece !== undefined).length, carcasses: (s.wildlife || []).filter((c) => c.carcass).slice(0, 12).map((c) => ({id: c.id, species: c.species, hp: c.hp, carcass: c.carcass, futureDeath: c.carcass.diedAt > s.time})), fleeces: (s.wildlife || []).filter((c) => c.fleece !== undefined).slice(0, 8).map((c) => ({species: c.species, fleece: c.fleece}))}; });
+        ctx.fail('data-loss', 'Save: pressing Save reports the village as damaged and does not save it', `The Save button's status line says: "${msg}". The save validator (src/game/persistence.ts, SaveRejection) rejected the live village, so nothing was written and a reload brings back an older copy. Wildlife check from the page: ${JSON.stringify(diag)}.`, diag);
+      }
       const before = await ctx.ev(() => { const g = window.__engine.game; return {seed: g.state.seed, time: g.state.time, buildings: window.__pt.mine().map((b) => b.id + ':' + b.type).sort(), people: window.__pt.people().length, boats: (g.state.boats || []).filter((b) => b.team === 0 && b.hp > 0).length, tutorial: !!g.state.tutorial}; });
       await closeOverlays(page);
       await page.reload({waitUntil: 'commit'});
@@ -518,7 +534,7 @@ export const STOPS = [
         const f = await ctx.facts();
         yearly.push({...f, wallSeconds: Math.round((Date.now() - w0) / 1000), encounters: r.encounters, stop: r.done});
         console.error(`[tour]   year ${f.year} ${f.season}: ${f.people} people, food ${f.food}, wood ${f.wood}, ${f.buildings.split(',').length} buildings (${yearly.at(-1).wallSeconds}s)`);
-        await ctx.focusHome(70); await ctx.shot(`13-year-${f.year}`);
+        await ctx.focusHome(70);
         if (r.done === 'sim-error' || r.done === 'ended' || r.done === 'stuck') break;
         if (!f.people) break;
         if (r.done !== 'until') break;
