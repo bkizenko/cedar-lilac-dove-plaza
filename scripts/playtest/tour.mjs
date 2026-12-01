@@ -204,6 +204,13 @@ try {
       peopleBefore = (await ctx.facts().catch(() => null))?.people ?? null;
       await stop.run(ctx);
     } catch (e) {
+      if (page.isClosed() || !browser.isConnected() || /Target page, context or browser has been closed/.test(String(e?.message))) {
+        // The browser went away (environment restart, OOM kill): the remaining stops did not run; that is not a game bug.
+        rec.status = 'not-run'; rec.notes.push('Browser closed under the tour: ' + String(e?.message || e).slice(0, 300));
+        summary.stops.push(rec); summary.notes.push(`Browser closed during "${stop.title}" (${String(e?.message || e).slice(0, 160)}); this and the remaining stops did not run`);
+        console.error(`[tour]   NOT RUN: browser closed`);
+        break;
+      }
       await page.keyboard.press('Escape').catch(() => {});
       rec.failures.push({kind: log.crashed ? 'crash' : 'blocked-flow', title: `${stop.title}: the tour step threw`, detail: 'The harness could not complete this stop: ' + String(e?.message || e).slice(0, 1200)});
     }
@@ -213,9 +220,12 @@ try {
     rec.deaths = await page.evaluate(() => (window.__ptWatch?.deaths || []).splice(0)).catch(() => []);
     const died = rec.deaths.filter((d) => d.outcome === 'died');
     if (rec.deaths.length) ctx.note(`${died.length} villager(s) died, ${rec.deaths.length - died.length} left or vanished during this stop`);
-    if (peopleBefore > 0 && rec.facts && rec.facts.people === 0 && !rec.failures.some((f) => /died out/.test(f.title))) {
+    const massDeath = peopleBefore > 0 && rec.facts && (rec.facts.people === 0 || died.length >= Math.max(2, peopleBefore / 2));
+    const diedOut = rec.failures.find((f) => /died out/.test(f.title));
+    if (diedOut && rec.deaths.length) diedOut.detail += '\n\nDeaths seen by the tour:\n\n' + rec.deaths.slice(0, 15).map((d) => `- ${d.when} (t=${d.at}): #${d.id} ${d.type} ${d.outcome}; last seen hp ${d.hp}/${d.maxHp}, hunger ${d.hunger}, order ${d.order}, reason "${d.reason ?? ''}"; village food ${d.food}`).join('\n');
+    if (massDeath && !diedOut) {
       const avg = (k) => { const v = died.map((d) => d[k]).filter((x) => typeof x === 'number'); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : 'n/a'; };
-      rec.failures.unshift({kind: 'blocked-flow', title: `The whole village (${peopleBefore} people) died during "${stop.title}"`, detail: `${peopleBefore} people at the start of the stop, none at the end (ended: ${JSON.stringify(rec.facts.ended)}). Stores at the end: food ${rec.facts.food}, wood ${rec.facts.wood}, stone ${rec.facts.stone}; buildings ${rec.facts.buildings}. Last-known vitals of the dead (averages): hunger ${avg('hunger')}, coldSeconds ${avg('coldSeconds')}, thirstSeconds ${avg('thirstSeconds')}, sick ${died.filter((d) => d.sick).length}/${died.length}. Deaths:\n\n` + rec.deaths.slice(0, 15).map((d) => `- ${d.when} (t=${d.at}): #${d.id} ${d.type} ${d.outcome}; last seen hp ${d.hp}/${d.maxHp}, hunger ${d.hunger}, cold ${d.coldSeconds}s, thirst ${d.thirstSeconds}s, sick ${d.sick}, order ${d.order}, reason "${d.reason ?? ''}"; village food ${d.food}, wood ${d.wood}`).join('\n')});
+      rec.failures.unshift({kind: 'blocked-flow', title: rec.facts.people === 0 ? `The whole village (${peopleBefore} people) died during "${stop.title}"` : `${died.length} of ${peopleBefore} villagers died during "${stop.title}"`, detail: `${peopleBefore} people at the start of the stop, ${rec.facts.people} at the end (ended: ${JSON.stringify(rec.facts.ended)}). Stores at the end: food ${rec.facts.food}, wood ${rec.facts.wood}, stone ${rec.facts.stone}; buildings ${rec.facts.buildings}. Last-known vitals of the dead (averages): hunger ${avg('hunger')}, coldSeconds ${avg('coldSeconds')}, thirstSeconds ${avg('thirstSeconds')}, sick ${died.filter((d) => d.sick).length}/${died.length}. Deaths:\n\n` + rec.deaths.slice(0, 15).map((d) => `- ${d.when} (t=${d.at}): #${d.id} ${d.type} ${d.outcome}; last seen hp ${d.hp}/${d.maxHp}, hunger ${d.hunger}, cold ${d.coldSeconds}s, thirst ${d.thirstSeconds}s, sick ${d.sick}, order ${d.order}, reason "${d.reason ?? ''}"; village food ${d.food}, wood ${d.wood}`).join('\n')});
     }
     rec.consoleErrors = log.console.slice(c0);
     rec.pageErrors = log.page.slice(p0);
@@ -228,7 +238,7 @@ try {
     summary.stops.push(rec);
     console.error(`[tour]   ${rec.status.toUpperCase()} (${rec.wallSeconds}s)${rec.failures.map((f) => `\n           - [${f.kind}] ${f.title}`).join('')}${rec.assists.length ? `\n           assists: ${rec.assists.join(' | ')}` : ''}`);
     if (log.crashed) break;
-    if ((Date.now() - tourStart) / 60000 > WALL_MIN + 20) { summary.notes.push('Overall wall budget exhausted; remaining stops skipped'); break; }
+    if ((Date.now() - tourStart) / 60000 > WALL_MIN + 50 && i < stops.length - 2) { summary.notes.push('Overall wall budget exhausted; remaining stops skipped'); break; }
   }
   summary.ignoredConsoleErrors = log.ignored;
 

@@ -33,7 +33,7 @@ export const PAGE_HELPERS = String.raw`(() => {
   pt.watch = () => {
     const g = G(), W = (window.__ptWatch ??= {live: new Map(), deaths: []}), now = new Set(), c = pt.calendar();
     for (const u of g.state.units) if (u.team === 0 && !u.prisoner && u.hp > 0) { now.add(u.id); W.live.set(u.id, {id: u.id, type: u.type, hp: Math.round(u.hp), maxHp: u.maxHp, hunger: u.hunger === undefined ? undefined : Math.round(u.hunger * 100) / 100, thirstSeconds: u.thirstSeconds === undefined ? undefined : Math.round(u.thirstSeconds), coldSeconds: u.coldSeconds === undefined ? undefined : Math.round(u.coldSeconds), sick: (u.sickUntil || 0) > g.state.time, order: u.order, reason: u.workReason}); }
-    for (const [id, v] of W.live) if (!now.has(id)) { const u = g.state.units.find((x) => x.id === id); W.deaths.push({...v, outcome: u ? (u.hp <= 0 ? 'died' : u.team !== 0 ? 'left the village' : 'captured') : 'gone', at: Math.round(g.state.time), when: 'year ' + c.year + ' ' + c.season, food: Math.round(g.tribe(0).food), wood: Math.round(g.tribe(0).wood)}); W.live.delete(id); }
+    for (const [id, v] of W.live) if (!now.has(id)) { const u = g.state.units.find((x) => x.id === id); W.deaths.push({...v, outcome: u ? (u.hp <= 0 ? 'died' : u.team !== 0 ? 'left the village' : 'captured') : (v.hp <= Math.max(2, (v.maxHp || 0) * 0.1) ? 'died' : 'gone'), at: Math.round(g.state.time), when: 'year ' + c.year + ' ' + c.season, food: Math.round(g.tribe(0).food), wood: Math.round(g.tribe(0).wood)}); W.live.delete(id); }
     if (W.deaths.length > 60) W.deaths.splice(0, W.deaths.length - 60);
   };
   // Advance the simulation like the frame loop does at the current speed (largest step the game allows), until a predicate or a budget of sim seconds.

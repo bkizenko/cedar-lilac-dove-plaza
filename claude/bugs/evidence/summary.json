@@ -1,0 +1,1049 @@
+{
+ "date": "2026-12-01",
+ "commit": "867aacf65c",
+ "seedSalt": 12345,
+ "years": 2,
+ "stops": [
+  {
+   "id": "new-world",
+   "title": "New world",
+   "steps": "Boot a fresh profile (loading screen), open Menu > World, press \"New world\", watch the loading screen through to the first frame, then check the generation (21), the camera and the band.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "wrong-visual",
+     "title": "First-visit world: home anchor and opening camera are ~101 m from the band, on unexplored fog",
+     "detail": "On a fresh profile the game boots straight into a world (seed 12345). game.campOf(0) returns state.campSites[0] = [{\"team\":0,\"x\":156,\"z\":372}], but the villagers stand around (226, 444), next to world.camps[team 0] = [{\"x\":226,\"z\":448,\"team\":0}]. The camera opens on campOf(0) (look {\"x\":156,\"z\":372}), so the first screen is white fog with the band off to one side (see 01a-first-visit-world.png). This world is generation 18 (Engine.begin calls game.reset() with no seed, which defaults to worldgenVersion 18), while Menu > New world makes generation 21. Everything keyed on campOf(0) (Home focus, first-needs pins, camp seed patch / crop-trial anchor) aims at empty ground. Worlds made with Menu > World > New world do not show this.",
+     "facts": {
+      "seed": 12345,
+      "camp": {
+       "x": 156,
+       "z": 372
+      },
+      "home": {
+       "x": 226.3920928358385,
+       "z": 444.1643131536284
+      },
+      "look": {
+       "x": 156,
+       "z": 372
+      },
+      "campDist": 100.81039047015072,
+      "lookDist": 100.81039047015072,
+      "campSites": [
+       {
+        "team": 0,
+        "x": 156,
+        "z": 372
+       }
+      ],
+      "worldCamps": [
+       {
+        "x": 226,
+        "z": 448,
+        "team": 0
+       }
+      ],
+      "options": {
+       "size": 1560,
+       "layout": "pangaea",
+       "randomLayout": true,
+       "openingSiteVersion": 2
+      }
+     },
+     "screenshot": "claude/bugs/evidence/01a-first-visit-world.png"
+    }
+   ],
+   "assists": [],
+   "notes": [
+    "boot loading screen: start > frame > hidden",
+    "first-visit world generation: 18",
+    "boot world seed 12345",
+    "new world via ui: seed -1640543864, 5 people",
+    "new world generation 21; loading screen: start@21.6s > terrain@22s > hidden@23.3s"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/01-new-world.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 178,
+   "firstVisitShot": "/home/claude/wt-P02/claude/bugs/evidence/01a-first-visit-world.png",
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 0.6,
+    "year": 0,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 5,
+    "food": 120,
+    "wood": 58,
+    "stone": 16,
+    "buildings": "",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "place-hall",
+   "title": "Place the hall",
+   "steps": "Arm the town hall, aim at a valid site near the band, click; wait for villagers to raise it.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "wrong-visual",
+     "title": "Placement card covers the middle of the screen at 1280x800",
+     "detail": "While placing a townhall, the \"Placing\" card (.hw-place) is 376x286 px at (580, 396): it wraps into a tall box above the tray and covers the screen centre, where the camera puts the village and the build ghost. Clicks there hit the card, not the ground.",
+     "facts": {
+      "x": 580,
+      "y": 395.65625,
+      "w": 376,
+      "h": 286.34375,
+      "coversCentre": true
+     }
+    }
+   ],
+   "assists": [],
+   "notes": [
+    "Auto work switched on from the rail",
+    "Town hall finished by villagers after 9 sim s"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/02-place-hall.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 108,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 11.6,
+    "year": 0,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 5,
+    "food": 118,
+    "wood": 58,
+    "stone": 16,
+    "buildings": "townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "fields",
+   "title": "Lay out fields",
+   "steps": "Arm Farm, drag a rectangle on open ground near the hall.",
+   "status": "pass",
+   "failures": [],
+   "assists": [
+    "Fields: cultivation gate skipped (tribe.cultivated=[grain], 60 seeds) — the seed-trial chain was not played"
+   ],
+   "notes": [
+    "Farm tool gated: \"Bring home 8 wild crop food for 4 samples. Choose Test seeds in Knowledge, or enable Auto work; an available adult must reach the hearth.\"",
+    "2 field(s) laid out; banner \"Field · 4 seeds · drag to size\""
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/03-fields.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 145,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 45.1,
+    "year": 0,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 5,
+    "food": 112,
+    "wood": 58,
+    "stone": 16,
+    "buildings": "farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "first-harvest",
+   "title": "First harvest",
+   "steps": "Run the year on until a field is harvested (crop.remaining falls after ripening) or the year ends.",
+   "status": "pass",
+   "failures": [],
+   "assists": [],
+   "notes": [
+    "harvest wait: 858 sim s, until, encounters closed 2"
+   ],
+   "consoleErrors": [
+    "Failed to load resource: net::ERR_CONNECTION_RESET"
+   ],
+   "pageErrors": [],
+   "screenshot": null,
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 193,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 904.9,
+    "year": 0,
+    "season": "autumn",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 5,
+    "food": 25,
+    "wood": 466,
+    "stone": 16,
+    "buildings": "farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "winter",
+   "title": "Run into winter",
+   "steps": "Keep the village running until the calendar reaches winter; check everyone is still alive and the scene renders.",
+   "status": "pass",
+   "failures": [],
+   "assists": [],
+   "notes": [
+    "winter after 444 sim s: year 0 winter, 6 people (was 5), food 306"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": null,
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 111,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 1350.6,
+    "year": 0,
+    "season": "winter",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 306,
+    "wood": 466,
+    "stone": 16,
+    "buildings": "farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "bridge-hauler",
+   "title": "Build a bridge and send a hauler across",
+   "steps": "Find a narrow river, arm Bridge and click it (automatic crossing), wait for the build, then walk a villager over the deck to the far bank.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Bridge: clicking a valid site did not place it",
+     "detail": "placementIssue() reported the site (-47, 236) as valid, the bridge tool was armed, the mouse was moved to the projected screen point (640, 771) and clicked, but no bridge appeared. Banner: \"site not reachable on bare canvas (over div.hw-warpop-back)\"."
+    }
+   ],
+   "assists": [
+    "Bridge: stores topped up by {\"stone\":44}",
+    "Bridge: placed with Game.placeBuilding after the click failed"
+   ],
+   "notes": [
+    "Bridge finished by villagers after 22 sim s",
+    "hauler 3161 ordered across from 3 m short of the near bank",
+    "hauler walked over the deck; 1 m from target"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/06-bridge-hauler.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 155,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 1379.3,
+    "year": 0,
+    "season": "winter",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 298,
+    "wood": 434,
+    "stone": 56,
+    "buildings": "bridge,farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "dock-boat",
+   "title": "Dock and boat",
+   "steps": "Place a fishing dock by the water, wait for it, select it and press \"Build … seats\" in the dock panel; wait for the hull.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Dock: clicking a valid site did not place it",
+     "detail": "placementIssue() reported the site (-38, 237) as valid, the dock tool was armed, the mouse was moved to the projected screen point (640, 727) and clicked, but no dock appeared. Banner: \"site not reachable on bare canvas (over div.hw-warpop-back)\"."
+    },
+    {
+     "kind": "blocked-flow",
+     "title": "Boat: a paid hull ordered at the dock never launched",
+     "detail": "Waited 420 sim s (stop budget).",
+     "facts": {
+      "seed": -1640543864,
+      "worldgen": 21,
+      "time": 1820.6,
+      "year": 1,
+      "season": "spring",
+      "speed": 1,
+      "paused": false,
+      "ended": null,
+      "people": 6,
+      "food": 0,
+      "wood": 450,
+      "stone": 53,
+      "buildings": "bridge,dock,farm,farm,townhall",
+      "boats": 0,
+      "simulationErrors": [],
+      "encounter": false,
+      "haulage": []
+     }
+    }
+   ],
+   "assists": [
+    "Dock: placed with Game.placeBuilding after the click failed"
+   ],
+   "notes": [
+    "Dock finished by villagers after 18 sim s"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/07-dock-boat.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 252,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 1820.7,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 450,
+    "stone": 53,
+    "buildings": "bridge,dock,farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "craft-tool",
+   "title": "Craft a tool",
+   "steps": "Raise a crafting shelter, select it, press \"Make stone axe\" in the production panel, wait for the axe.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Crafting shelter: clicking a valid site did not place it",
+     "detail": "placementIssue() reported the site (-56, 250) as valid, the workshop tool was armed, the mouse was moved to the projected screen point (640, 658) and clicked, but no workshop appeared. Banner: \"site not reachable on bare canvas (over div.hw-warpop-back)\"."
+    },
+    {
+     "kind": "blocked-flow",
+     "title": "Craft: \"Make stone axe\" stays disabled at a finished crafting shelter with materials in store",
+     "detail": "Retried after 4 x 60 sim s. Recipe card text: Make stone axe 1 stone axes 2 logs 40s All workplace slots contain paid work; resume or finish those batches first\n\nOpen workplace projects: []"
+    }
+   ],
+   "assists": [
+    "Crafting shelter: placed with Game.placeBuilding after the click failed"
+   ],
+   "notes": [
+    "Crafting shelter finished by villagers after 11 sim s",
+    "stone axe unavailable (try 1): Make stone axe 1 stone axes 2 logs 40s All workplace slots contain paid work; resume or finish those batches first",
+    "stone axe unavailable (try 2): Make stone axe 1 stone axes 2 logs 40s All workplace slots contain paid work; resume or finish those batches first",
+    "stone axe unavailable (try 3): Make stone axe 1 stone axes 2 logs 40s All workplace slots contain paid work; resume or finish those batches first",
+    "stone axe unavailable (try 4): Make stone axe 1 stone axes 2 logs 40s All workplace slots contain paid work; resume or finish those batches first"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/08-craft-tool.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 317,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 2077,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 467,
+    "stone": 48,
+    "buildings": "bridge,dock,farm,farm,townhall,workshop",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "neighbour-trade",
+   "title": "Meet a neighbour and trade",
+   "steps": "Bring a villager next to a person of a neighbouring (non-hostile) community, answer the meeting dialog, open Trade, and confirm a fair bundle exchange.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Trade: no fair bundle exchange was offered in the meeting",
+     "detail": "Our villager stood 1.5 m away carrying wood in amounts from 0.35x to 4x their 10 food; the trade list never offered \"Exchange your …\". Dialog notes: Meet a qualified artisan while they demonstrate a method. | "
+    }
+   ],
+   "assists": [
+    "Neighbour: villager 3161 moved next to Ushenna person 3169 (was 636 m away)",
+    "Trade: the neighbour carried nothing; the tour gave them 10 food to offer",
+    "Trade: our villager was given carried goods to offer"
+   ],
+   "notes": [],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/09a-neighbour-meeting.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 362,
+   "screenshotOverride": "/home/claude/wt-P02/claude/bugs/evidence/09a-neighbour-meeting.png",
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 2077.6,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 467,
+    "stone": 48,
+    "buildings": "bridge,dock,farm,farm,townhall,workshop",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "first-person",
+   "title": "First-person in and out",
+   "steps": "Focus the canvas, press Y to walk at eye level, then Escape to return.",
+   "status": "pass",
+   "failures": [],
+   "assists": [],
+   "notes": [
+    "walking camera at [-26.3,44.9,223.5]"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": null,
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 36,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 2078.1,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 467,
+    "stone": 48,
+    "buildings": "bridge,dock,farm,farm,townhall,workshop",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "tutorial",
+   "title": "Tutorial start",
+   "steps": "Look for a way to start the tutorial in the HUD, Menu and Help; start it, check the hint card, press Next.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Tutorial: there is no way to start the tutorial from the game",
+     "detail": "No button mentioning \"tutorial\" in the HUD, the Menu or Help. The only caller of startTutorial() is the welcome overlay in src/ui/GameApp.tsx, which is switched off (SHOW_WELCOME=false), so a player can never start the tutorial."
+    },
+    {
+     "kind": "blocked-flow",
+     "title": "Tutorial: Next does not advance the hint card",
+     "detail": "Before: \"Step 1 of 12\nSelect a villager\n\nClick a villager, or drag a box around several. Press C to select a gatherer. The comman\" After: \"Step 1 of 12\nSelect a villager\n\nClick a villager, or drag a box around several. Press C to select a gatherer. The comman\""
+    }
+   ],
+   "assists": [
+    "Tutorial: started by writing state.tutorial (same shape as startTutorial())"
+   ],
+   "notes": [
+    "tutorial: \"Step 1 of 12 / Select a villager\" -> \"Step 1 of 12 / Select a villager\""
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/11a-tutorial.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 112,
+   "screenshotOverride": "/home/claude/wt-P02/claude/bugs/evidence/11a-tutorial.png",
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 2079.8,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 467,
+    "stone": 48,
+    "buildings": "bridge,dock,farm,farm,townhall,workshop",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  },
+  {
+   "id": "save-reload",
+   "title": "Save, reload, continue",
+   "steps": "Press Save in the Menu, reload the page, check the same village comes back, then let it run on.",
+   "status": "fail",
+   "failures": [
+    {
+     "kind": "blocked-flow",
+     "title": "Save: no visible \"Save\" button in the Menu",
+     "detail": "The tour saved with engine.saveNow() instead."
+    },
+    {
+     "kind": "data-loss",
+     "title": "Save: pressing Save reports the village as damaged and does not save it",
+     "detail": "The Save button's status line says: \"{\"saved\":false,\"message\":\"Save is damaged or incompatible (![deer, boar, goat, sheep, horse, cattle, donkey, ox, bird, w…). The current village was not changed.\"}\". The save validator (src/game/persistence.ts, SaveRejection) rejected the live village, so nothing was written and a reload brings back an older copy. Wildlife check from the page: {\"wildlifeSpecies\":{\"deer\":10,\"boar\":17,\"goat\":56,\"bird\":46,\"wolf\":9,\"sheep\":11,\"horse\":12,\"cattle\":12,\"donkey\":8},\"unknownSpecies\":[],\"sheepVersion\":1,\"animalBehaviourVersion\":1,\"withCarcass\":13,\"withFleece\":11,\"carcasses\":[{\"id\":3232,\"species\":\"deer\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1756.5466666665163,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3233,\"species\":\"deer\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1885.986666666483,\"hides\":2,\"bones\":2},\"futureDeath\":false},{\"id\":3234,\"species\":\"deer\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1486.7599999999147,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3240,\"species\":\"boar\",\"hp\":0,\"carcass\":{\"meat\":5,\"diedAt\":1929.2266666664723,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3242,\"species\":\"boar\",\"hp\":0,\"carcass\":{\"meat\":32,\"diedAt\":2071.4666666664534,\"hides\":2,\"bones\":3},\"futureDeath\":false},{\"id\":3246,\"species\":\"boar\",\"hp\":0,\"carcass\":{\"meat\":5,\"diedAt\":1923.7866666664736,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3248,\"species\":\"boar\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1872.353333333153,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3280,\"species\":\"goat\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1514.6733333332413,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3283,\"species\":\"goat\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":919.5066666666872,\"hides\":1,\"bones\":2},\"futureDeath\":false},{\"id\":3288,\"species\":\"goat\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":870.0866666666834,\"hides\":1,\"bones\":2},\"futureDeath\":false},{\"id\":3355,\"species\":\"sheep\",\"hp\":0,\"carcass\":{\"meat\":0,\"diedAt\":1471.1199999999185,\"hides\":0,\"bones\":0,\"preparationWork\":2,\"prepared\":true,\"skinningWork\":3},\"futureDeath\":false},{\"id\":3358,\"species\":\"sheep\",\"hp\":0,\"carcass\":{\"meat\":16,\"diedAt\":1904.0666666664783,\"hides\":1,\"bones\":2},\"futureDeath\":false}],\"fleeces\":[{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}},{\"species\":\"sheep\",\"fleece\":{\"version\":1,\"units\":2,\"grownUnits\":2,\"shearedUnits\":0}}]}.",
+     "facts": {
+      "wildlifeSpecies": {
+       "deer": 10,
+       "boar": 17,
+       "goat": 56,
+       "bird": 46,
+       "wolf": 9,
+       "sheep": 11,
+       "horse": 12,
+       "cattle": 12,
+       "donkey": 8
+      },
+      "unknownSpecies": [],
+      "sheepVersion": 1,
+      "animalBehaviourVersion": 1,
+      "withCarcass": 13,
+      "withFleece": 11,
+      "carcasses": [
+       {
+        "id": 3232,
+        "species": "deer",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1756.5466666665163,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3233,
+        "species": "deer",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1885.986666666483,
+         "hides": 2,
+         "bones": 2
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3234,
+        "species": "deer",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1486.7599999999147,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3240,
+        "species": "boar",
+        "hp": 0,
+        "carcass": {
+         "meat": 5,
+         "diedAt": 1929.2266666664723,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3242,
+        "species": "boar",
+        "hp": 0,
+        "carcass": {
+         "meat": 32,
+         "diedAt": 2071.4666666664534,
+         "hides": 2,
+         "bones": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3246,
+        "species": "boar",
+        "hp": 0,
+        "carcass": {
+         "meat": 5,
+         "diedAt": 1923.7866666664736,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3248,
+        "species": "boar",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1872.353333333153,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3280,
+        "species": "goat",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1514.6733333332413,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3283,
+        "species": "goat",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 919.5066666666872,
+         "hides": 1,
+         "bones": 2
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3288,
+        "species": "goat",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 870.0866666666834,
+         "hides": 1,
+         "bones": 2
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3355,
+        "species": "sheep",
+        "hp": 0,
+        "carcass": {
+         "meat": 0,
+         "diedAt": 1471.1199999999185,
+         "hides": 0,
+         "bones": 0,
+         "preparationWork": 2,
+         "prepared": true,
+         "skinningWork": 3
+        },
+        "futureDeath": false
+       },
+       {
+        "id": 3358,
+        "species": "sheep",
+        "hp": 0,
+        "carcass": {
+         "meat": 16,
+         "diedAt": 1904.0666666664783,
+         "hides": 1,
+         "bones": 2
+        },
+        "futureDeath": false
+       }
+      ],
+      "fleeces": [
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       },
+       {
+        "species": "sheep",
+        "fleece": {
+         "version": 1,
+         "units": 2,
+         "grownUnits": 2,
+         "shearedUnits": 0
+        }
+       }
+      ]
+     }
+    },
+    {
+     "kind": "data-loss",
+     "title": "Save/reload: the reloaded village is older than the save",
+     "detail": "Saved at 2080.6 s, reloaded at 1820.7 s.",
+     "facts": {
+      "before": {
+       "seed": -1640543864,
+       "time": 2080.6333333331186,
+       "buildings": 6,
+       "people": 6,
+       "boats": 0,
+       "tutorial": true
+      },
+      "after": {
+       "seed": -1640543864,
+       "time": 1820.699999999834,
+       "buildings": 5,
+       "people": 6,
+       "boats": 0,
+       "tutorial": false,
+       "paused": false
+      },
+      "lostBuildings": [
+       "4008:workshop"
+      ]
+     }
+    },
+    {
+     "kind": "data-loss",
+     "title": "Save/reload: 1 building(s) missing after reload",
+     "detail": "Missing: 4008:workshop",
+     "facts": {
+      "before": {
+       "seed": -1640543864,
+       "time": 2080.6333333331186,
+       "buildings": 6,
+       "people": 6,
+       "boats": 0,
+       "tutorial": true
+      },
+      "after": {
+       "seed": -1640543864,
+       "time": 1820.699999999834,
+       "buildings": 5,
+       "people": 6,
+       "boats": 0,
+       "tutorial": false,
+       "paused": false
+      },
+      "lostBuildings": [
+       "4008:workshop"
+      ]
+     }
+    },
+    {
+     "kind": "data-loss",
+     "title": "Save/reload: tutorial progress lost on reload",
+     "detail": "",
+     "facts": {
+      "before": {
+       "seed": -1640543864,
+       "time": 2080.6333333331186,
+       "buildings": 6,
+       "people": 6,
+       "boats": 0,
+       "tutorial": true
+      },
+      "after": {
+       "seed": -1640543864,
+       "time": 1820.699999999834,
+       "buildings": 5,
+       "people": 6,
+       "boats": 0,
+       "tutorial": false,
+       "paused": false
+      },
+      "lostBuildings": [
+       "4008:workshop"
+      ]
+     }
+    }
+   ],
+   "assists": [],
+   "notes": [
+    "save: {\"saved\":false,\"message\":\"Save is damaged or incompatible (![deer, boar, goat, sheep, horse, cattle, donkey, ox, bird, w…). The current village was not changed.\"}",
+    "reload: {\"seed\":-1640543864,\"time\":1820.699999999834,\"buildings\":5,\"people\":6,\"boats\":0,\"tutorial\":false,\"paused\":false}"
+   ],
+   "consoleErrors": [],
+   "pageErrors": [],
+   "screenshot": "claude/bugs/evidence/12-save-reload.png",
+   "seed": -1640543864,
+   "commit": "867aacf65c",
+   "wallSeconds": 157,
+   "facts": {
+    "seed": -1640543864,
+    "worldgen": 21,
+    "time": 1881.1,
+    "year": 1,
+    "season": "spring",
+    "speed": 1,
+    "paused": false,
+    "ended": null,
+    "people": 6,
+    "food": 0,
+    "wood": 450,
+    "stone": 53,
+    "buildings": "bridge,dock,farm,farm,townhall",
+    "boats": 0,
+    "simulationErrors": [],
+    "encounter": false
+   },
+   "deaths": []
+  }
+ ],
+ "bugs": [
+  {
+   "kind": "data-loss",
+   "title": "Save: pressing Save reports the village as damaged and does not save it",
+   "stop": "save-reload",
+   "file": null
+  },
+  {
+   "kind": "data-loss",
+   "title": "Save/reload: the reloaded village is older than the save",
+   "stop": "save-reload",
+   "file": null
+  },
+  {
+   "kind": "data-loss",
+   "title": "Save/reload: 1 building(s) missing after reload",
+   "stop": "save-reload",
+   "file": null
+  },
+  {
+   "kind": "data-loss",
+   "title": "Save/reload: tutorial progress lost on reload",
+   "stop": "save-reload",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Bridge: clicking a valid site did not place it",
+   "stop": "bridge-hauler",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Dock: clicking a valid site did not place it",
+   "stop": "dock-boat",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Boat: a paid hull ordered at the dock never launched",
+   "stop": "dock-boat",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Crafting shelter: clicking a valid site did not place it",
+   "stop": "craft-tool",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Craft: \"Make stone axe\" stays disabled at a finished crafting shelter with materials in store",
+   "stop": "craft-tool",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Trade: no fair bundle exchange was offered in the meeting",
+   "stop": "neighbour-trade",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Tutorial: there is no way to start the tutorial from the game",
+   "stop": "tutorial",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Tutorial: Next does not advance the hint card",
+   "stop": "tutorial",
+   "file": null
+  },
+  {
+   "kind": "blocked-flow",
+   "title": "Save: no visible \"Save\" button in the Menu",
+   "stop": "save-reload",
+   "file": null
+  },
+  {
+   "kind": "wrong-visual",
+   "title": "First-visit world: home anchor and opening camera are ~101 m from the band, on unexplored fog",
+   "stop": "new-world",
+   "file": null
+  },
+  {
+   "kind": "wrong-visual",
+   "title": "Placement card covers the middle of the screen at 1280x800",
+   "stop": "place-hall",
+   "file": null
+  }
+ ],
+ "notes": [
+  "Overall wall budget exhausted; remaining stops skipped"
+ ],
+ "ignoredConsole": [
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "url": "http://127.0.0.1:38923/",
+ "build": "prebuilt /tmp/hw-playtest-build-HL7ugN served by scripts/play-server.mjs",
+ "browser": "Chromium 153.0.8010.12",
+ "seed": -1640543864,
+ "worldgen": 21,
+ "ignoredConsoleErrors": 2,
+ "wallSeconds": 2129
+}
