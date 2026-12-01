@@ -73,7 +73,13 @@ export function unregisterExtension(id:string){for(const list of [ticks,topics,a
 /** Read-only view of registered ids, for tests and diagnostics. */
 export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id)};}
 
-export function runExtensionTicks(g:Game,dt:number){for(const e of ticks)e.fn(g,dt);}
+/** Diagnostics only (scripts/soak-all.mjs): when set, each tick hook is timed and reported. Null by default, so the hot path is a single check. */
+let tickProfiler:((id:string,ms:number)=>void)|null=null;
+export function setTickProfiler(fn:((id:string,ms:number)=>void)|null){tickProfiler=fn;}
+export function runExtensionTicks(g:Game,dt:number){
+ if(!tickProfiler){for(const e of ticks)e.fn(g,dt);return;}
+ for(const e of ticks){const t=performance.now();e.fn(g,dt);tickProfiler(e.id,performance.now()-t);}
+}
 export function extensionKnowledgeTopics(g:Game):KnowledgeTopic[]{const out:KnowledgeTopic[]=[];for(const e of topics)out.push(...e.fn(g));return out;}
 export function runExtensionKnowledgeAction(g:Game,id:string):KnowledgeActionResult|undefined{for(const e of actions){const r=e.fn(g,id);if(r)return r;}return undefined;}
 export function notifyProductionPractice(g:Game,ev:ProductionPracticeEvent){for(const e of practice)e.fn(g,ev);}
