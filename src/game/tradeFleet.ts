@@ -19,11 +19,28 @@ export const SHIP_CLASSES:readonly ShipClass[]=Object.freeze([
  {id:'cog',name:'Cog',minAge:4,minTier:2,cargo:340,crew:12,speed:1.6,parts:['hull','sail','deck','mast2']},
  {id:'galleon',name:'Galleon',minAge:5,minTier:3,cargo:520,crew:18,speed:1.85,parts:['hull','sail','deck','mast2']},
 ]);
+/** Ladder B (state.ladderB): a cog or galleon sails only with pitch for its seams, cable and canvas. Part of each is used up on every voyage
+ * (caulking, chafe, worn sail); a society short of them sends the next hull down instead. Other classes and old worlds are unchanged. */
+export const TRADE_HULL_ITEMS:Readonly<Record<string,Readonly<Partial<Record<'pitch'|'heavyRope'|'sailcloth',number>>>>>=Object.freeze({
+ cog:{pitch:1,heavyRope:1,sailcloth:1},galleon:{pitch:2,heavyRope:2,sailcloth:2}});
+const haveTradeItems=(g:Game,team:number,id:string)=>Object.entries(TRADE_HULL_ITEMS[id]||{}).every(([k,n])=>((g.tribe(team)?.items as Record<string,number>|undefined)?.[k]||0)>=(n||0));
+export const tradeHullShortfall=(g:Game,team:number,id:string)=>{const c=TRADE_HULL_ITEMS[id];if(!c||g.state.ladderB!==1||haveTradeItems(g,team,id))return null;return`${Object.entries(c).map(([k,n])=>`${n} ${k==='heavyRope'?'heavy rope':k}`).join(', ')}`;};
 export const shipClassById=(id?:string)=>SHIP_CLASSES.find(c=>c.id===id);
 /** Raft up to merchant ship by age and the best harbour the society has. */
 export function bestShipClass(g:Game,team:number):ShipClass{
  const age=g.tribe(team)?.age??0,tier=bestDockTier(g,team);let best=SHIP_CLASSES[0];
  for(const c of SHIP_CLASSES)if(c.minAge<=age&&c.minTier<=tier)best=c;return best;
+}
+/** The hull a trade party actually sails: bestShipClass, stepped down while ladder B naval stores are short. */
+export function bestTradeShipClass(g:Game,team:number):ShipClass{
+ let c=bestShipClass(g,team);
+ if(g.state.ladderB===1)while(TRADE_HULL_ITEMS[c.id]&&!haveTradeItems(g,team,c.id)){const i=SHIP_CLASSES.indexOf(c);if(i<=0)break;c=SHIP_CLASSES[i-1];}
+ return c;
+}
+/** Takes the voyage's naval stores (ladder B, cog and galleon). */
+export function spendTradeHullItems(g:Game,team:number,id:string){
+ if(g.state.ladderB!==1||!TRADE_HULL_ITEMS[id])return;const items=g.tribe(team).items as Record<string,number>;
+ for(const[k,n]of Object.entries(TRADE_HULL_ITEMS[id]))items[k]=(items[k]||0)-(n||0);
 }
 /** Foreign traders' hulls follow only their society's age. */
 export const shipClassForAge=(age:number)=>[...SHIP_CLASSES].reverse().find(c=>c.minAge<=age&&c.id!=='dugout'||c.id==='raft'&&age<=0)??SHIP_CLASSES[0];

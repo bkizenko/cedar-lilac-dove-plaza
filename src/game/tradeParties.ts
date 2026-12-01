@@ -6,7 +6,7 @@ import {lifeEvent} from './communities';
 import type {Game} from './sim';
 import type {GameState,ResKind} from './types';
 import {windSummary,modeWords} from './wind';
-import {seaVoyagePace,alongRoute,bestShipClass,harbourDealBonus,harbourFrequencyBonus,harbourSlots,landCargoLimit,shipClassForAge,provisionsFor,spendTradeCapacity,tradeCapacityLeft,waterRoute,TRADE_CAPACITY_RULES} from './tradeFleet';
+import {seaVoyagePace,alongRoute,bestShipClass,bestTradeShipClass,spendTradeHullItems,TRADE_HULL_ITEMS,harbourDealBonus,harbourFrequencyBonus,harbourSlots,landCargoLimit,shipClassForAge,provisionsFor,spendTradeCapacity,tradeCapacityLeft,waterRoute,TRADE_CAPACITY_RULES} from './tradeFleet';
 import {waterNavigation} from './waterNavigation';
 
 /** Abstract travelling trade parties. A party is never removed while away from
@@ -74,7 +74,7 @@ export function planExpedition(g:Game,team:number,mode:TradePartyMode,give:ResKi
  const site=knownSettlementSite(g,team);
  if(mode==='sea'){
   const port=ownPort(g,0);if(!port)return bad('A ship needs a finished dock.');
-  const cls=bestShipClass(g,0);plan.ship=cls.id;plan.shipName=cls.name;plan.cargoLimit=cls.cargo;plan.crew=cls.crew;plan.speed=TRADE_PARTY_RULES.seaSpeed*cls.speed;
+  const cls=bestTradeShipClass(g,0);plan.ship=cls.id;plan.shipName=cls.name+(g.state.ladderB===1&&TRADE_HULL_ITEMS[cls.id]?` (uses ${Object.entries(TRADE_HULL_ITEMS[cls.id]).map(([k,n])=>`${n} ${k==='heavyRope'?'rope':k}`).join(', ')} a voyage)`:'');plan.cargoLimit=cls.cargo;plan.crew=cls.crew;plan.speed=TRADE_PARTY_RULES.seaSpeed*cls.speed;
   plan.slots=harbourSlots(g,0);plan.slotsFree=Math.max(0,plan.slots-active(g,'sea')-(g.state.explorationParties??[]).filter(p=>p.mode==='sea'&&p.phase!=='done').length);
   if(!plan.slotsFree)bad(`Every boat slot at your harbour is in use (${plan.slots}). A larger harbour holds more.`);
   if(site){const dest=ownPort(g,team)??site;const r=waterRoute(g,port,dest);if(!r)bad('No water route connects your dock to that village; a ship cannot go.');else plan.route=r.points;}
@@ -104,7 +104,7 @@ export function dispatchTradeExpedition(g:Game,team:number,mode:TradePartyMode,g
  const t=g.tribe(team),pick=want&&want!==give&&GOODS.includes(want)?want:(GOODS.filter(k=>k!==give).sort((a,b)=>t[b]*worth[b]-t[a]*worth[a])[0]);
  const length=plan.route?routeLen(plan.route):dist(home,site),travel=Math.max(10,Math.ceil(length/plan.speed));
  const provisions=provisionsFor(plan.crew,(travel*2+TRADE_PARTY_RULES.tradeSeconds)*(plan.sailing?.foodFactor??1));
- g.spend(0,{[give]:amount,food:provisions});
+ g.spend(0,{[give]:amount,food:provisions});if(mode==='sea'&&plan.ship)spendTradeHullItems(g,0,plan.ship);
  const w=weaponStock(g),guards=w?Math.min(w.n,mode==='sea'?Math.max(1,Math.floor(plan.crew/2)):2):0;
  if(w&&guards>0)(g.tribe(0) as unknown as Record<string,number>)[w.kind]-=guards;
  spendTradeCapacity(g,team,amount);

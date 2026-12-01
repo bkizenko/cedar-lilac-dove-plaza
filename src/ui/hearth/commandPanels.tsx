@@ -3,6 +3,7 @@ import {Flag,Users,Crown,Sparkles,UserPlus,UserMinus,ChevronsUp,Replace,Anchor,S
 import type {Engine} from '@/game/engine';
 import type {EngineDispatchCommand} from '@/game/engineDispatch';
 import {vesselOf,stowCapacity} from '@/game/navalPorts';
+import {hullConditionView} from '@/game/navalFleet';
 import {commandersOf} from '@/game/commanders';
 import {replacementOverflowNotice} from '../CommanderControls';
 import {useOwnerReadModels} from '../useOwnerReadModels';
@@ -65,16 +66,18 @@ export function CommanderStrip({engine}:{engine:Engine}){
 export function BoatStrip({engine}:{engine:Engine}){
  const g=engine.game,boat=g.state.boats?.find(b=>b.id===g.selectedBoat&&b.team===0&&b.hp>0),action=useLifecycleAction(engine),[note,setNote]=useState('');
  if(!boat)return null;
- const vessel=vesselOf(g,boat.id),cap=stowCapacity(g,boat.id),epoch=engine.dispatchEpoch,busy=action.busy;
+ const vessel=vesselOf(g,boat.id),rot=hullConditionView(g,boat.id),cap=stowCapacity(g,boat.id),epoch=engine.dispatchEpoch,busy=action.busy;
  const run=(command:EngineDispatchCommand)=>{if(engine.disposed||engine.dispatchEpoch!==epoch)return;void action.run(()=>engine.dispatch(command,{selectedUnitIds:[],selectedBoatId:boat.id}),reply=>{if(reply.epoch!==epoch||engine.dispatchEpoch!==epoch)return;setNote(reply.reason);engine.pushHud();});};
  return <div className="hw-cmd" role="group" aria-label="Hull orders">
   <div className="hw-row">
    <Stat icon={<Users size={22}/>} value={`${g.state.units.filter(u=>u.boat?.id===boat.id&&u.boat.phase==='aboard').length}/${boat.capacity}`} label="Crew aboard"/>
    {vessel&&<Stat icon={<Wheat size={22}/>} value={`${Math.round(vessel.stores.food)}/${cap?.food??0}`} label="Food stowed" tone={vessel.stores.food<(cap?.food??0)*.2?'bad':undefined}/>}
    {vessel&&<Stat icon={<Swords size={22}/>} value={`${vessel.rams}`} label="Rams made"/>}
+   {rot&&<Stat icon={<Anchor size={22}/>} value={`${Math.round(rot.condition*100)}%`} label={`Hull ${rot.label}`} tone={rot.condition<.4?'bad':undefined}/>}
   </div>
   <div className="hw-row">
    {vessel&&<IconBtn label="Resupply" tip="Load food and missiles while moored at your finished dock" disabled={busy} onClick={()=>run({kind:'naval-order',action:'resupply',boatId:boat.id})}><Wheat size={26}/></IconBtn>}
+   {rot&&rot.caulkPitch!==null&&<IconBtn label="Caulk" tip={`Caulk the hull with ${rot.caulkPitch} pitch while moored at your finished dock`} disabled={busy} onClick={()=>run({kind:'naval-order',action:'caulk',boatId:boat.id})}><Anchor size={26}/></IconBtn>}
    {vessel&&<IconBtn label="Board nearest" tip="Close on the nearest rival hull and board" disabled={busy} onClick={()=>run({kind:'naval-order',action:'board',boatId:boat.id})}><Swords size={26}/></IconBtn>}
    <IconBtn label="Stop" tip="Halt exploring and hold" disabled={busy} onClick={()=>run({kind:'boat-stop',boatId:boat.id})}><Hand size={26}/></IconBtn>
   </div>
