@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {wonderPrestige} from './wonderEffects';
+import {adornPrestige} from './ladder/adorn';
 
 export const CIVIC_PRESTIGE_RULES = {
   duplicateMultiplier: .55,
@@ -40,6 +41,6 @@ export function civicPrestige(g:Game,team=0){
   const landmarks=[...values].map(([type,group])=>({
     type,count:group.length,points:group.sort((a,b)=>b-a).reduce((sum,value,index)=>sum+value*CIVIC_PRESTIGE_RULES.duplicateMultiplier**index,0),
   }));
-  const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team);
-  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total,landmarks,wonders:wonders.rows,daughters:daughters.rows};
+  const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team),adorned=g.state.ladderC===1?adornPrestige(g,team):null;
+  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total+(adorned?.total??0),landmarks,wonders:wonders.rows,daughters:daughters.rows,...(adorned?{adorned:adorned.rows}:{})};
 }

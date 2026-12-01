@@ -4,8 +4,9 @@ import {mintCoins,meltCoins,strikeSilver} from './coinage';
 import {craftContainer,type ContainerKind} from './containers';
 import {transferMigrants,type MigrantPayKind} from './migrantTrade';
 import {pressRegional,consumeRegional} from './regionalGoods';
-import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,TRADE_NEEDS_RULES,proposePlayerTrade,answerTradeOffer,tradeStock,type GoodKind,type TradeOffer,type TradeOfferPhase} from './tradeNeeds';
-export type PlayerTradeCommand={kind:'propose-needs-trade';team:number;give:GoodKind;get:GoodKind;amount:number}|{kind:'answer-needs-trade';offerId:number;accept:boolean}|{kind:'mint-coins';copper:number}|{kind:'melt-coins';coins:number}|{kind:'strike-silver';silver:number}|{kind:'sell-captive';prisonerId:number;buyerId:number}|{kind:'press-regional';good:'oliveOil'|'wine';batches:number}|{kind:'consume-regional';good:'oliveOil'|'wine';jars:number}|{kind:'craft-container';container:ContainerKind;count:number}|{kind:'transfer-migrants';direction:'send'|'receive';unitIds:number[];counterpartId:number;payKind:MigrantPayKind};
+import {adorn,type AdornTarget} from './ladder/adorn';
+import {TRADE_GOODS,TRADE_SELECTABLE_KINDS,TRADE_NEEDS_RULES,proposePlayerTrade,answerTradeOffer,tradeStock,tradeKindsFor,type GoodKind,type TradeOffer,type TradeOfferPhase} from './tradeNeeds';
+export type PlayerTradeCommand={kind:'propose-needs-trade';team:number;give:GoodKind;get:GoodKind;amount:number}|{kind:'answer-needs-trade';offerId:number;accept:boolean}|{kind:'mint-coins';copper:number}|{kind:'melt-coins';coins:number}|{kind:'strike-silver';silver:number}|{kind:'sell-captive';prisonerId:number;buyerId:number}|{kind:'press-regional';good:'oliveOil'|'wine';batches:number}|{kind:'consume-regional';good:'oliveOil'|'wine';jars:number}|{kind:'craft-container';container:ContainerKind;count:number}|{kind:'adorn';adorn:AdornTarget}|{kind:'transfer-migrants';direction:'send'|'receive';unitIds:number[];counterpartId:number;payKind:MigrantPayKind};
 export const PLAYER_TRADE_RULES={maximumOffers:12,maximumPartners:64} as const;
 export const PLAYER_TRADE_NAMES:Record<GoodKind,string>={food:'Food',wood:'Timber',stone:'Stone',copper:'Copper',iron:'Iron',spears:'Spears',bows:'Bows',blades:'Blades',paddedArmor:'Padded armour',cordage:'Cordage',basket:'Baskets',pottery:'Pottery',cloth:'Cloth',leather:'Leather',skinClothes:'Skin clothing',hideCoat:'Hide coats',woolCloth:'Wool cloth',woolCoat:'Wool coats',goat:'Goats',coins:'Coins',oliveOil:'Olive oil',wine:'Wine',tinOre:'Tin ore',tin:'Tin',bronze:'Bronze',saltLoaf:'Salt loaves',lead:'Lead',silver:'Silver',pitch:'Pitch',heavyRope:'Heavy rope',sailcloth:'Sailcloth',saltpetre:'Saltpetre',sulphur:'Sulphur',blueCloth:'Woad-blue cloth',purpleCloth:'Purple cloth',marbleSlab:'Marble slabs'};
 export const playerTradeGood=(v:unknown):v is GoodKind=>typeof v==='string'&&TRADE_SELECTABLE_KINDS.includes(v as GoodKind);
@@ -42,13 +43,14 @@ export function playerTradeModel(g:Game,team?:number):PlayerTradeModel{
   const issue=incoming?answerIssue(g,o):null;
   return{id:o.id,from:o.from,to:o.to,partner,partnerName:g.tribe(partner)?.name||'Another village',give:{kind:o.give.kind,amount:o.quoted?.giveAmount??(Number.isFinite(o.volume)?Math.round(o.volume/TRADE_GOODS[o.give.kind].worth):o.give.amount||o.giveDelivered||0)},get:{kind:o.get.kind,amount:o.quoted?.getAmount??Math.min(TRADE_GOODS[o.get.kind].maxLot,Math.floor(o.fairGet*(1-o.spread)+1e-9))},phase,status,canAnswer:incoming&&o.phase==='proposed'&&!expired,answerIssue:issue,answerBy:incoming&&o.phase==='proposed'?o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds:null,ownCarriers:o.from===0?o.carriers.length:null,answerLeft:incoming&&o.phase==='proposed'?Math.max(0,o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds-now):null};
  });
- return{kind:'needs-trade',now,team:team??null,partnerKnown:team!==undefined&&partners.some(p=>p.id===team),partners,goods:TRADE_SELECTABLE_KINDS.filter(kind=>g.state.ladderC===1||(kind!=='blueCloth'&&kind!=='purpleCloth'&&kind!=='marbleSlab')).map(kind=>({kind,label:PLAYER_TRADE_NAMES[kind],held:tradeStock(g,0,kind),maxOffer:TRADE_GOODS[kind].maxLot})),offers};
+ return{kind:'needs-trade',now,team:team??null,partnerKnown:team!==undefined&&partners.some(p=>p.id===team),partners,goods:tradeKindsFor(g,TRADE_SELECTABLE_KINDS).map(kind=>({kind,label:PLAYER_TRADE_NAMES[kind],held:tradeStock(g,0,kind),maxOffer:TRADE_GOODS[kind].maxLot})),offers};
 }
 export function applyPlayerTradeCommand(g:Game,c:PlayerTradeCommand){
  const no=(reason:string)=>({accepted:false,reason});
  if(c.kind==='sell-captive')return sellCaptive(g,c.prisonerId,c.buyerId,0);
  if(c.kind==='press-regional')return pressRegional(g,0,c.good,c.batches);
  if(c.kind==='consume-regional')return consumeRegional(g,0,c.good,c.jars);
+ if(c.kind==='adorn')return adorn(g,c.adorn);
  if(c.kind==='craft-container')return craftContainer(g,0,c.container,c.count);
  if(c.kind==='transfer-migrants')return transferMigrants(g,c,0);
  if(c.kind==='mint-coins')return mintCoins(g,0,c.copper);
