@@ -32,9 +32,26 @@ export type StateSanitizer=(s:GameState)=>void;
 /** P1 addition: answers a legacy age gate ('recipe:smeltTin', 'mine:copper', 'coinage', ...). undefined = no opinion (legacy rule
  * applies), null = open, string = closed with that reason. The first resolver with an opinion wins. */
 export type GateResolver=(g:Game,team:number,gate:string)=>string|null|undefined;
+/**
+ * A physical event between societies (DESIGN-languages-civs-settlements.md section 7, package L0).
+ * team = the society that acted or received; other/from = the counterpart society.
+ * - meeting: an accepted contact action by the player with a foreign person (encounters.ts performContactAction)
+ * - trade: a trade meeting at a foreign hall (barter.ts recordTradeMeeting) or a completed visitor exchange (visitors.ts)
+ * - joined: a person changed society to team (willing migrant, refugee taken in, enslaved captive freed into the village)
+ * - hallFounded: a town hall finished construction or was landed with a sea tribe (sim.ts)
+ * - societyFell: a rival society lost its last person (sim.ts rivalTick)
+ * Fired after the world change. Hooks must not change the outcome of the action that fired them.
+ */
+export type SocietyEvent=
+ {kind:'meeting';team:number;other:number;action:string;unitId:number}|
+ {kind:'trade';team:number;other:number;via:'tradeMeeting'|'visitor';unitId:number}|
+ {kind:'joined';team:number;from:number;unitId:number;via:'migrant'|'refugee'|'captive'}|
+ {kind:'hallFounded';team:number;hallId:number;via:'built'|'landed'}|
+ {kind:'societyFell';team:number};
+export type SocietyEventHook=(g:Game,ev:SocietyEvent)=>void;
 
 type Entry<T>={id:string;fn:T};
-const ticks:Entry<TickHook>[]=[],topics:Entry<KnowledgeTopicsHook>[]=[],actions:Entry<KnowledgeActionHook>[]=[],practice:Entry<ProductionPracticeHook>[]=[],sanitizers:Entry<StateSanitizer>[]=[],gates:Entry<GateResolver>[]=[];
+const ticks:Entry<TickHook>[]=[],topics:Entry<KnowledgeTopicsHook>[]=[],actions:Entry<KnowledgeActionHook>[]=[],practice:Entry<ProductionPracticeHook>[]=[],sanitizers:Entry<StateSanitizer>[]=[],gates:Entry<GateResolver>[]=[],society:Entry<SocietyEventHook>[]=[];
 function put<T>(list:Entry<T>[],id:string,fn:T){const i=list.findIndex(e=>e.id===id);if(i>=0)list[i]={id,fn};else list.push({id,fn});}
 
 export function registerTickHook(id:string,fn:TickHook){put(ticks,id,fn);}
@@ -43,10 +60,12 @@ export function registerKnowledgeAction(id:string,fn:KnowledgeActionHook){put(ac
 export function registerProductionPracticeHook(id:string,fn:ProductionPracticeHook){put(practice,id,fn);}
 export function registerStateSanitizer(id:string,fn:StateSanitizer){put(sanitizers,id,fn);}
 export function registerGateResolver(id:string,fn:GateResolver){put(gates,id,fn);}
+/** Society event hook. Must return at once when its own state (state.languages, state.civs, state.settlements) is absent. */
+export function registerSocietyEventHook(id:string,fn:SocietyEventHook){put(society,id,fn);}
 /** Test helper: removes a hook of any kind by id. */
-export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
+export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates,society] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
 /** Read-only view of registered ids, for tests and diagnostics. */
-export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id)};}
+export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id)};}
 
 export function runExtensionTicks(g:Game,dt:number){for(const e of ticks)e.fn(g,dt);}
 export function extensionKnowledgeTopics(g:Game):KnowledgeTopic[]{const out:KnowledgeTopic[]=[];for(const e of topics)out.push(...e.fn(g));return out;}
@@ -55,3 +74,4 @@ export function notifyProductionPractice(g:Game,ev:ProductionPracticeEvent){for(
 export function runStateSanitizers(s:GameState){for(const e of sanitizers)e.fn(s);}
 /** Legacy age gate override (P1). undefined when no resolver has an opinion: the caller keeps its age rule. */
 export function resolveGate(g:Game,team:number,gate:string):string|null|undefined{for(const e of gates){const r=e.fn(g,team,gate);if(r!==undefined)return r;}return undefined;}
+export function notifySocietyEvent(g:Game,ev:SocietyEvent){for(const e of society)e.fn(g,ev);}
