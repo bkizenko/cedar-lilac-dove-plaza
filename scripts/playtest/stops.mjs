@@ -351,12 +351,14 @@ export const STOPS = [
         const g = window.__engine.game, h = window.__pt.home(), met = g.state.contacts || [];
         const strangers = g.state.units.filter((u) => u.hp > 0 && u.team !== 0 && !u.prisoner && g.tribe(u.team) && !g.isFoe(0, u.team) && !u.trade && !u.tributeJourney && !u.envoy && !u.visit && u.coastalVoyageId === undefined && !u.boat && !u.escortId).sort((a, b) => (met.includes(a.team) - met.includes(b.team)) || Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z));
         const s = strangers[0]; if (!s) return {none: true, teams: [...new Set(g.state.units.filter((u) => u.team !== 0 && u.hp > 0).map((u) => u.team))].map((t) => ({t, foe: g.isFoe(0, t)}))};
-        const me = window.__pt.people().filter((u) => u.type === 'worker' && !u.boat && !(u.carry > 0)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+        const me = window.__pt.people().filter((u) => u.type === 'worker' && !u.boat).sort((a, b) => ((a.carry > 0) - (b.carry > 0)) || Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+        if (!me) return {noWorker: true, people: window.__pt.people().length};
         const dist = Math.hypot(me.x - s.x, me.z - s.z), alreadyMet = met.includes(s.team);
         if (alreadyMet) g.state.contacts = met.filter((t) => t !== s.team);
         g.interruptMission(me); me.order = 'idle'; me.node = null; me.target = null; me.x = s.x + 2; me.z = s.z + 1; me.y = g.height(me.x, me.z); g.invalidateRoute(me);
         return {stranger: s.id, team: s.team, tribe: g.tribe(s.team).name, me: me.id, dist: Math.round(dist), alreadyMet};
       });
+      if (setup.noWorker) { ctx.fail('blocked-flow', 'Neighbour: no villager free to walk to a neighbour', `The village has ${setup.people} living people and none is a worker on foot.`); return; }
       if (setup.none) { ctx.fail('blocked-flow', 'Neighbour: no non-hostile foreign person exists on the map', JSON.stringify(setup.teams)); return; }
       ctx.assist(`Neighbour: villager ${setup.me} moved next to ${setup.tribe} person ${setup.stranger} (was ${setup.dist} m away)${setup.alreadyMet ? '; contact list entry cleared so the meeting fires again' : ''}`);
       const r = await ctx.advance(30, `!!window.__engine.game.state.encounter`, {keepEncounter: true});

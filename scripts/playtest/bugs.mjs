@@ -126,7 +126,7 @@ export function tourReportMarkdown(summary, {repoRoot = process.cwd()} = {}) {
     '',
     '| # | Stop | Result | Wall s | Notes |',
     '|---|---|---|---|---|',
-    ...stops.map((s, i) => `| ${i + 1} | ${cell(s.title)} | ${s.status === 'pass' ? 'PASS' : '**FAIL**'} | ${s.wallSeconds} | ${cell([...s.failures.map((f) => `[${f.kind}] ${f.title}`), ...(s.assists.length ? [`${s.assists.length} assist(s)`] : [])].join('; ') || s.notes[0] || '')} |`),
+    ...stops.map((s, i) => `| ${i + 1} | ${cell(s.title)} | ${s.status === 'pass' ? 'PASS' : s.status === 'not-run' ? 'NOT RUN' : '**FAIL**'} | ${s.wallSeconds} | ${cell([...s.failures.map((f) => `[${f.kind}] ${f.title}`), ...(s.assists.length ? [`${s.assists.length} assist(s)`] : [])].join('; ') || s.notes[0] || '')} |`),
     '',
     '## Bugs, ranked (crash > data loss > blocked flow > wrong visual)',
     '',
