@@ -15,6 +15,7 @@ import {forcesBuildingsTick,sanitizeBuildingForces} from './buildings';
 import {stepWet} from './weather';
 import {FORCES} from './rules';
 import {sanitizeForcesState,emptyForcesState} from './schema';
+import {forcesFireTick} from './fire';
 import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
 export * from './rules';
 export * from './schema';
@@ -25,6 +26,8 @@ export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLO
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {usesTransport,carrierOf,classifySurface,surfaceAt,unitCarryPace,tripSeconds} from './pace';
 export {roadQuote,roadIssue,queueRoadSurfacing,roadProgress,forcesRoadsTick,sanitizeRoadSurfaces,type RoadQuote} from './roads';
+export {FIRE_CAUSES,gridSize,cellOf,cellCentre,spreadChance,spreadStep,fireDryness,activeFires,burningCells,isBurning,buildIndex,igniteAt,raidArson,advanceFires,fireCheck,forcesFireTick,sanitizeFireState,type Fire,type FireState,type FireCause,type FireIndex,type SpreadCtx} from './fire';
+export {bucketCrew,waterSource,bucketLine,fightFire,type BucketLine,type WaterSource} from '../fireFighting';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
 export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,carrierCutter,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
 export {withBearing,footprintBearing,deepFoundationReady,setFootingSkip,footingSkip,foundationStress,foundationWearMultiplier,forcesFoundationsTick,retrofitQuote,retrofitIssue,queueFootingRetrofit,settling,settleCause,type RetrofitQuote} from './foundations';
@@ -54,3 +57,5 @@ export function forcesMudTick(g:Game,dt:number){
  mudAcc.set(g.state,0);f.wet=stepWet(f.wet,g.state.weather,acc);
 }
 registerTickHook('forces:mud',forcesMudTick);
+/** F6: fire check about every FORCES.fire.checkSeconds. Returns at once without state.forces. */
+registerTickHook('forces:fire',forcesFireTick);
