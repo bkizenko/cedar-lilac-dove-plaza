@@ -1,0 +1,69 @@
+import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode,type SyntheticEvent} from 'react';
+import {createPortal} from 'react-dom';
+import {Ellipsis,X} from 'lucide-react';
+import {useEscapeClose} from './escapeStack';
+import {DOCK} from './handleDockModel';
+import './handleDock.css';
+
+/** One handle dock for every opt-in HUD panel (Realm, Quests, Halls, Peoples, Legacy).
+ *  A single flex column: a row of handles, then the one open panel under it, so a panel can never cover a handle.
+ *  Phones show one "More" button whose menu lists the handles. Only one panel is open at a time, Escape closes it,
+ *  and pointer events stop at the dock so a click on a panel never reaches the 3D canvas.
+ *  A slot renders nothing at all when its card returns null (state absent): the card simply does not mount a DockSlot. */
+type Ctx={openId:string|null;toggle:(id:string)=>void;close:(id:string)=>void;handlesEl:HTMLElement|null;panelEl:HTMLElement|null;modalRoot:()=>Element;report:(id:string,badge:number|null)=>void;phone:boolean;endMenu:()=>void};
+const DockCtx=createContext<Ctx|null>(null);
+function usePhone(){
+ const q=`(max-width:${DOCK.phoneMaxWidth}px)`;
+ const [p,setP]=useState(()=>typeof matchMedia==='function'&&matchMedia(q).matches);
+ useEffect(()=>{if(typeof matchMedia!=='function')return;const m=matchMedia(q),f=()=>setP(m.matches);f();m.addEventListener?.('change',f);return()=>m.removeEventListener?.('change',f);},[q]);
+ return p;
+}
+const stop=(e:SyntheticEvent)=>e.stopPropagation();
+export function HandleDock({children}:{children?:ReactNode}){
+ const [handlesEl,setHandlesEl]=useState<HTMLElement|null>(null),[panelEl,setPanelEl]=useState<HTMLElement|null>(null);
+ const rootRef=useRef<HTMLDivElement|null>(null);
+ const [openId,setOpenId]=useState<string|null>(null),[menu,setMenu]=useState(false),[badges,setBadges]=useState<Record<string,number>>({});
+ const phone=usePhone();
+ const report=useCallback((id:string,n:number|null)=>setBadges(b=>{if(n===null){if(!(id in b))return b;const c={...b};delete c[id];return c;}return b[id]===n?b:{...b,[id]:n};}),[]);
+ useEffect(()=>{if(openId&&!(openId in badges))setOpenId(null);},[badges,openId]);
+ useEscapeClose(()=>setMenu(false),menu);
+ const toggle=useCallback((id:string)=>{setOpenId(o=>o===id?null:id);setMenu(false);},[]);
+ const close=useCallback((id:string)=>setOpenId(o=>o===id?null:o),[]);
+ const endMenu=useCallback(()=>setMenu(false),[]);
+ const modalRoot=useCallback(()=>rootRef.current?.closest('.hw')??document.body,[]);
+ const ctx=useMemo<Ctx>(()=>({openId,toggle,close,handlesEl,panelEl,modalRoot,report,phone,endMenu}),[openId,toggle,close,handlesEl,panelEl,modalRoot,report,phone,endMenu]);
+ const count=Object.keys(badges).length,total=Object.values(badges).reduce((a,b)=>a+b,0);
+ return <DockCtx.Provider value={ctx}>
+  <div ref={rootRef} className="hw-dock" data-phone={phone||undefined} hidden={count===0} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onMouseUp={stop} onClick={stop} onDoubleClick={stop} onWheel={stop} onTouchStart={stop} onContextMenu={stop}>
+   {phone&&count>0&&<button type="button" className="hw-dock-more" aria-expanded={menu} aria-label={total>0?`More panels, ${total} waiting`:'More panels'} onClick={()=>{setMenu(v=>!v);setOpenId(null);}}><Ellipsis size={DOCK.handleChrome.icon}/><span>More</span>{total>0&&<i>{total}</i>}</button>}
+   <div ref={setHandlesEl} className="hw-dock-handles" role="group" aria-label="Panels" hidden={phone&&!menu}/>
+   <div ref={setPanelEl} className="hw-dock-panelslot"/>
+   {children}
+  </div>
+ </DockCtx.Provider>;
+}
+export type DockSlotProps={id:string;label:string;icon:ReactNode;badge?:number;title?:string;ariaLabel?:string;order?:number;children:ReactNode;
+ /** A modal panel (the Legacy screen) renders as a centred dialog over the HUD instead of in the dock column. */
+ modal?:boolean;/** Open without a click (a victory just reached). */forceOpen?:boolean;onClose?:()=>void};
+export function DockSlot({id,label,icon,badge=0,title,ariaLabel,order,children,modal,forceOpen,onClose}:DockSlotProps){
+ const ctx=useContext(DockCtx),btn=useRef<HTMLButtonElement|null>(null);
+ const report=ctx?.report;
+ useEffect(()=>{report?.(id,badge);},[report,id,badge]);
+ useEffect(()=>()=>report?.(id,null),[report,id]);
+ if(!ctx)return null;
+ const open=ctx.openId===id||!!forceOpen;
+ const shut=()=>{ctx.close(id);onClose?.();};
+ const handle=<button ref={btn} type="button" className={'hw-dock-handle'+(open?' is-open':'')} style={order===undefined?undefined:{order}} aria-expanded={open} aria-label={ariaLabel??`Show ${label.toLowerCase()}`} title={title} onClick={()=>{ctx.toggle(id);if(open)onClose?.();}}>{icon}<span>{label}</span>{badge>0&&<i>{badge}</i>}</button>;
+ const frame=<Frame label={label} modal={!!modal} onClose={shut} back={btn}>{children}</Frame>;
+ return <>
+  {ctx.handlesEl&&createPortal(handle,ctx.handlesEl)}
+  {open&&(modal?createPortal(frame,ctx.modalRoot()):ctx.panelEl&&createPortal(frame,ctx.panelEl))}
+ </>;
+}
+function Frame({label,modal,onClose,back,children}:{label:string;modal:boolean;onClose:()=>void;back:{current:HTMLButtonElement|null};children:ReactNode}){
+ const ref=useRef<HTMLElement|null>(null);
+ useEscapeClose(onClose,true);
+ useEffect(()=>{const el=ref.current;(modal?el?.querySelector<HTMLElement>('[role=dialog]'):el)?.focus({preventScroll:true});return()=>{const a=document.activeElement;if(!a||a===document.body||el?.contains(a))back.current?.focus({preventScroll:true});};},[back,modal]);
+ if(modal)return <div ref={ref as {current:HTMLDivElement|null}} style={{display:'contents'}} onPointerDown={stop} onMouseDown={stop} onWheel={stop}>{children}</div>;
+ return <section ref={ref} tabIndex={-1} className="hw-dock-panel" aria-label={label}><header><h3>{label}</h3><button type="button" className="hw-dock-x" onClick={onClose} aria-label={`Minimise ${label.toLowerCase()}`}><X size={22}/></button></header>{children}</section>;
+}

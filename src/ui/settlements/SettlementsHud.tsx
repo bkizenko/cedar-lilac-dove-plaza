@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Castle,Users,X} from 'lucide-react';
+import {Castle,Users} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {settlementsView,settlementsBadge,spanLabel,type SettlementsView,type HallRow,type PartyOffer,type Where} from '../../game/settlements/view';
 import {civsView,civsBadge,type CivsView} from '../../game/civs/view';
@@ -7,6 +7,7 @@ import {answerSettlementOption} from '../../game/settlements/incentives';
 import {setHallSpeciality,type SpecialityId} from '../../game/settlements/speciality';
 import {answerArrival} from '../../game/civs/behaviour';
 import {FoundingCard} from './FoundingCard';
+import {DockSlot} from '../hearth/HandleDock';
 import './settlements.css';
 
 type Pt={x:number;z:number};
@@ -20,21 +21,16 @@ function Where({w,engine}:{w:Where;engine:Engine}){
 }
 /** Halls and Peoples: one handle row, one panel at a time. Each part renders nothing when its state (settlements, civs) is absent. */
 export function SettlementsHud({engine}:{engine:Engine|null}){
- const [open,setOpen]=useState<null|'halls'|'peoples'>(null),[tick,setTick]=useState(0);
+ const [tick,setTick]=useState(0);
  useEffect(()=>{const id=globalThis.setInterval(()=>setTick(n=>n+1),1000);return()=>globalThis.clearInterval(id);},[]);
  void tick;
  if(!engine?.game)return null;
  const sb=settlementsBadge(engine.game),cb=civsBadge(engine.game);
- if(!sb&&!cb)return null;
  const refresh=()=>{setTick(n=>n+1);engine.pushHud();};
- if(!open)return <div className="hw-hl-handles">
-  {sb&&<button type="button" className="hw-hl-handle" onClick={()=>setOpen('halls')} aria-label="Show halls" title="Halls, volunteers, roads and claims"><Castle size={24}/><span>Halls</span>{sb.pending+sb.alarms>0&&<i>{sb.pending+sb.alarms}</i>}</button>}
-  {cb&&<button type="button" className="hw-hl-handle" onClick={()=>setOpen('peoples')} aria-label="Show peoples" title="Peoples, rumours and newcomers"><Users size={24}/><span>Peoples</span>{cb.pending+cb.rumours>0&&<i>{cb.pending+cb.rumours}</i>}</button>}
- </div>;
- return <section className="hw-hl" aria-label={open==='halls'?'Halls':'Peoples'}>
-  <header><h3>{open==='halls'?'Halls':'Peoples'}</h3><button type="button" className="hw-hl-x" onClick={()=>setOpen(null)} aria-label="Minimise panel"><X size={22}/></button></header>
-  {open==='halls'?<HallsPanel engine={engine} refresh={refresh}/>:<PeoplesPanel engine={engine} refresh={refresh}/>}
- </section>;
+ return <>
+  {sb&&<DockSlot id="halls" order={3} label="Halls" icon={<Castle size={24}/>} badge={sb.pending+sb.alarms} ariaLabel="Show halls" title="Halls, volunteers, roads and claims"><div className="hw-hl"><HallsPanel engine={engine} refresh={refresh}/></div></DockSlot>}
+  {cb&&<DockSlot id="peoples" order={4} label="Peoples" icon={<Users size={24}/>} badge={cb.pending+cb.rumours} ariaLabel="Show peoples" title="Peoples, rumours and newcomers"><div className="hw-hl"><PeoplesPanel engine={engine} refresh={refresh}/></div></DockSlot>}
+ </>;
 }
 function HallsPanel({engine,refresh}:{engine:Engine;refresh:()=>void}){
  const view=readS(engine),[msg,setMsg]=useState(''),[found,setFound]=useState(false),[sel,setSel]=useState<number|null>(null);

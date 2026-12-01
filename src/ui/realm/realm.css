@@ -1,11 +1,7 @@
 /* Realm panel (src/ui/realm/RealmCard.tsx): steward reports, stance and standing orders. Own file so parallel panels do not collide. Text 14px+, hit target 44px+. */
-.hw-realm-handle{position:absolute;left:84px;top:164px;min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:var(--hw-r-m);border:1px solid var(--hw-line);background:var(--hw-panel);color:var(--hw-text);font:inherit;font-size:var(--hw-fs);cursor:pointer;pointer-events:auto;box-shadow:var(--hw-shadow)}
-.hw-realm-handle i{font-style:normal;min-width:22px;padding:0 6px;border-radius:11px;background:var(--hw-bad);color:#201810;font-weight:700;text-align:center}
-.hw-realm{position:absolute;left:84px;top:164px;z-index:25;width:min(360px,calc(100vw - 100px));max-height:min(60dvh,520px);overflow-y:auto;overscroll-behavior:contain;display:grid;gap:var(--hw-s2);padding:var(--hw-s3);border-radius:var(--hw-r-m);pointer-events:auto;background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow);font-size:var(--hw-fs-s)}
-.hw-realm header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hw-realm{display:grid;gap:var(--hw-s2)}
 .hw-realm h3,.hw-realm h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
 .hw-realm button{font:inherit;color:var(--hw-text);cursor:pointer}
-.hw-realm-x{min-width:44px;min-height:44px;border:0;background:transparent}
 .hw-realm-rep{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:44px;padding:6px 8px;text-align:left;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22)}
 .hw-realm-rep:hover{background:rgba(255,236,190,.14)}
 .hw-realm-rep b{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em}

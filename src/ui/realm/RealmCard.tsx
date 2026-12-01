@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Crown,X} from 'lucide-react';
+import {DockSlot} from '../hearth/HandleDock';
+import {whereOf} from '../../game/settlements/view';
 import type {Engine} from '../../game/engine';
 import {realmView,setPolicyStance,setPolicyPaused,addStandingOrder,setOrderEnabled,removeStandingOrder,dismissReport,ORDER_PRESETS,STEWARD_STANCES,STANCE_LABEL,type RealmView,type Stance} from '../../game/realm/index';
 import './realm.css';
@@ -9,18 +11,19 @@ import './realm.css';
 function read(engine:Engine|null):RealmView|null{try{return engine?.game?realmView(engine.game):null;}catch{return null;}}
 export function RealmCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<RealmView|null>(()=>read(engine));
- const [open,setOpen]=useState(false),[preset,setPreset]=useState(ORDER_PRESETS[0]?.id??'');
+ const [preset,setPreset]=useState(ORDER_PRESETS[0]?.id??'');
  useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
  if(!view||!engine)return null;
  const g=engine.game,refresh=()=>{setView(read(engine));engine.pushHud();};
  const urgent=view.reports.filter(r=>r.severity==='decision'||r.severity==='alarm').length;
- if(!open)return <button type="button" className="hw-realm-handle" onClick={()=>setOpen(true)} aria-label="Show realm reports" title="Stewards, reports and standing orders"><Crown size={24}/><span>Realm</span>{urgent>0&&<i>{urgent}</i>}</button>;
- return <section className="hw-realm" aria-label="Realm">
-  <header><h3>Realm</h3><button type="button" className="hw-realm-x" onClick={()=>setOpen(false)} aria-label="Minimise realm panel"><X size={22}/></button></header>
+ const fp=!!engine.firstPerson?.active,l=engine.view?.look,from=l&&Number.isFinite(l.x)&&Number.isFinite(l.z)?{x:l.x,z:l.z}:null;
+ return <DockSlot id="realm" order={1} label="Realm" icon={<Crown size={24}/>} badge={urgent} ariaLabel="Show realm reports" title="Stewards, reports and standing orders"><div className="hw-realm">
   <h4>Reports</h4>
-  {view.reports.length?view.reports.map(r=><button key={r.id} type="button" className={'hw-realm-rep s-'+r.severity} title="Look there (right-click to dismiss)"
+  {view.reports.length?view.reports.map(r=>{const at=from?whereOf(from,r).text:'';return fp
+   ?<div key={r.id} className={'hw-realm-rep s-'+r.severity}><b>{r.severity}</b><span>{r.text}{at&&<small> · {at}</small>}</span><button type="button" onClick={()=>{dismissReport(g,r.id);refresh();}}>Dismiss</button></div>
+   :<button key={r.id} type="button" className={'hw-realm-rep s-'+r.severity} title="Look there (right-click to dismiss)"
     onClick={()=>{engine.focusMinimap(r.x,r.z);engine.pushHud();}} onContextMenu={e=>{e.preventDefault();dismissReport(g,r.id);refresh();}}>
-    <b>{r.severity}</b><span>{r.text}</span></button>):<small>Nothing to report.</small>}
+    <b>{r.severity}</b><span>{r.text}{at&&<small> · {at}</small>}</span></button>;}):<small>Nothing to report.</small>}
   <h4>Stewards</h4>
   {view.places.map(p=><div key={p.key} className="hw-realm-place">
    <div className="hw-realm-row"><b>{p.label}</b><small>{p.steward?`${p.steward} (${p.via}, ${p.competence}%)`:'No steward: standing orders only'}</small></div>
@@ -44,5 +47,5 @@ export function RealmCard({engine}:{engine:Engine|null}){
     <button type="button" onClick={()=>{const p=ORDER_PRESETS.find(x=>x.id===preset);if(p){addStandingOrder(g,{kind:'realm'},p.when,p.then,p.cooldownSeconds);refresh();}}}>Add</button>
    </div>
   </div>
- </section>;
+ </div></DockSlot>;
 }
