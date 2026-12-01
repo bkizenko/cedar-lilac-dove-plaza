@@ -11,13 +11,15 @@
  */
 import type {ProductionRecipeSpec} from './production';
 
-type RecipeOptional='copper'|'stone'|'grain'|'foodKind'|'foodInputs'|'foodOutputs'|'preservation'|'exposureSeconds';
-/** Fills the optional recipe fields with their defaults (the helper production.ts uses for every built-in recipe). */
-export const defineRecipe=(r:Omit<ProductionRecipeSpec,RecipeOptional>&Partial<Pick<ProductionRecipeSpec,RecipeOptional>>):ProductionRecipeSpec=>{const foodOutputs=r.foodOutputs??(r.food?{[r.foodKind??'meat']:r.food}:{});return{copper:0,stone:0,grain:0,foodKind:'meat',foodInputs:{},preservation:null,exposureSeconds:0,...r,foodOutputs,food:Object.values(foodOutputs).reduce((n,v)=>n+(v||0),0)};};
+export {defineRecipe} from './recipeDefine';
 
-/** Extra item kinds appended to ITEM_KINDS. */
-export const EXTENSION_ITEM_KINDS=[] as const;
+import {SALT_ITEMS,SALT_ITEM_NAMES,SALT_RECIPE_SPECS} from './ladder/salt';
+import {SILVER_ITEMS,SILVER_ITEM_NAMES,SILVER_RECIPE_SPECS} from './ladder/silverLead';
+import {TIN_RECIPE_SPECS} from './ladder/tinLode';
+
+/** Extra item kinds appended to ITEM_KINDS. Ladder A: brine, salt loaves, silver-lead ore, lead, silver. */
+export const EXTENSION_ITEM_KINDS=[...SALT_ITEMS,...SILVER_ITEMS] as const;
 /** Display names for EXTENSION_ITEM_KINDS. */
-export const EXTENSION_ITEM_NAMES:Record<typeof EXTENSION_ITEM_KINDS[number],string>={};
+export const EXTENSION_ITEM_NAMES:Record<typeof EXTENSION_ITEM_KINDS[number],string>={...SALT_ITEM_NAMES,...SILVER_ITEM_NAMES};
 /** Extra recipes merged into PRODUCTION_RECIPES. Build each row with defineRecipe. */
-export const EXTENSION_RECIPES={} as const satisfies Record<string,ProductionRecipeSpec>;
+export const EXTENSION_RECIPES={...SALT_RECIPE_SPECS,...SILVER_RECIPE_SPECS,...TIN_RECIPE_SPECS} as const satisfies Record<string,ProductionRecipeSpec>;

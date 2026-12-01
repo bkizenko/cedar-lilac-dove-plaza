@@ -25,7 +25,7 @@ test('excavation exposes finite site-specific veins only after enough actual sto
 test('discovered ore and prospect flags survive saves and malformed flags are rejected',()=>{
  const {g,b}=fixture();b.excavation.dug=200;prospectQuarry(g,b);const raw=encodeGame(g),r=decodeGame(raw);
  assert.deepEqual(r.state.buildings[1].excavation,b.excavation);assert.deepEqual(r.state.copper,g.state.copper);
- raw.state.buildings[1].excavation.prospected=4;assert.throws(()=>decodeGame(raw));
+ raw.state.buildings[1].excavation.prospected=16;assert.throws(()=>decodeGame(raw));
 });
 test('quarry ore orders require exposed accessible material and physically deliver it',()=>{
  const {g,b,u}=fixture(1);b.excavation.dug=200;prospectQuarry(g,b);

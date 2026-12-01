@@ -1,0 +1,45 @@
+/** Ladder A (P3): located resources for the Bronze, Iron and Classical ages. Pure rules and data, no runtime import of Game or
+ * production (type-only), so contentExtensions.ts can import it without a load-order cycle.
+ *
+ * Tin, salt brine and silver-lead ore are real map nodes in `state.lodes` (optional: saves without it simply have none).
+ * Workers mine them from a quarry within reach, like copper and iron, and carry the ore as `itemCargo` to the stores.
+ * Nothing is minted: every output below is paid for by delivered ore, fuel and a paid batch at a real workplace.
+ * Game units, not assays. */
+import type {ResourceNode} from '../types';
+import {defineRecipe} from '../recipeDefine';
+
+export type LodeKind='tin'|'brine'|'silverLead';
+export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead'];
+/** Item an ore carrier brings home for each lode kind. */
+export const LODE_ITEM:Record<LodeKind,'tinOre'|'brine'|'silverLeadOre'>={tin:'tinOre',brine:'brine',silverLead:'silverLeadOre'};
+export const LODE_NAME:Record<LodeKind,string>={tin:'tin lode',brine:'brine spring',silverLead:'silver-lead lode'};
+/** Age at which a society can work the lode (the exposed deposit stays on the map and visible before then). */
+export const LODE_MIN_AGE:Record<LodeKind,number>={tin:1,brine:2,silverLead:3};
+
+export const LADDER_A_RULES={version:1,
+ /** Sites per square kilometre of map (rounded, at least the minimum). Tin is deliberately the rarest. */
+ tinPerKm2:.9,brinePerKm2:1.8,silverPerKm2:.8,minTin:1,minBrine:2,minSilver:1,maxPerKind:8,
+ nodesPerSite:{tin:4,brine:3,silverLead:4} as Record<LodeKind,number>,
+ amount:{tin:[9,13],brine:[30,40],silverLead:[8,12]} as Record<LodeKind,[number,number]>,
+ /** Tin and silver-lead are kept away from the player's start: at least this fraction of the map side. */
+ startAvoidFraction:.22,startAvoidMin:160,startAvoidMax:520,rivalAvoid:55,siteSpacingFraction:.16,siteSpacingMin:110,
+ /** A deep mountain seam may expose a further hidden vein: [depth in metres*40 dug units, bit, chance percent]. */
+ prospect:{tin:{depth:140,bit:4,chance:12},silverLead:{depth:260,bit:8,chance:18}},
+ /** Brine springs refill slowly (units per second); ore lodes never do. */
+ brineRefillPerSecond:1/45,
+ oreCarry:24,
+ tinOreCarry:24} as const;
+
+/** Production chain (game units). */
+export const TIN_RULES={
+ /** Leaded bronze stretches scarce tin: 1 tin + 2 lead + copper makes more bronze than the plain alloy per tin. */
+ leadedTin:1,leadedLead:2,leadedCopper:6,leadedCharcoal:1,leadedBronze:8,leadedSeconds:95,minimumAge:3} as const;
+
+/** Hash a seed with some salts to a 32-bit int (no Math.random: world generation must repeat). */
+export function ladderHash(seed:number,...salts:number[]){let h=(seed^0x9e3779b9)>>>0;for(const s of salts){h=Math.imul(h^(s|0),0x85ebca6b)>>>0;h^=h>>>13;h=Math.imul(h,0xc2b2ae35)>>>0;h^=h>>>16;}return h>>>0;}
+export const isLodeKind=(k:unknown):k is LodeKind=>k==='tin'||k==='brine'||k==='silverLead';
+export const lodeOf=(n:ResourceNode|{kind?:string}|null|undefined):LodeKind|null=>n&&isLodeKind((n as {kind?:string}).kind)?(n as {kind:LodeKind}).kind:null;
+
+export const TIN_RECIPE_SPECS={
+ castLeadedBronze:defineRecipe({name:'Cast leaded bronze (stretches tin)',workplace:'forge',inputs:{tin:TIN_RULES.leadedTin,lead:TIN_RULES.leadedLead,charcoal:TIN_RULES.leadedCharcoal},copper:TIN_RULES.leadedCopper,wood:0,water:0,workSeconds:TIN_RULES.leadedSeconds,outputs:{bronze:TIN_RULES.leadedBronze},food:0}),
+};
