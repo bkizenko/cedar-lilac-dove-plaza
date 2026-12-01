@@ -14,6 +14,7 @@ import {penPastureReport} from '../game/penPasture';
 import type {Engine} from '../game/engine';
 import {HERD,penAnimals,penPlacesOccupied,penPlacesReserved} from '../game/husbandry';
 import {calendar} from '../game/settlement';
+import {BOX_CAPTURE_HINT} from '../game/boxCapture';
 import {animalProcessingEnabled} from '../game/production';
 export function HusbandryControls({engine,pen}:{engine:Engine;pen:number}) {
  return <HusbandryControlsInner key={`${engine.dispatchEpoch}:${pen}`} engine={engine} pen={pen}/>;
@@ -53,6 +54,7 @@ function HusbandryControlsInner({engine,pen}:{engine:Engine;pen:number}) {
  return <div className="craft-group"><fieldset className="craft-options" disabled={action.busy} style={{border:0,margin:0,padding:0,minWidth:0}}>
   <strong>{animals.length} animals · {penPlacesOccupied(g,pen)}/{capacity} pasture places{herdSummary?` · ${herdSummary}`:''}{taming?` · ${taming} being handled`:''}{away?` · ${away} away (places reserved)`:''}</strong>
   <p>{female} female · {animals.length-female} male · {kids} young</p>
+  <p className="text-[11px] text-parchment-dim" role="note">{BOX_CAPTURE_HINT}</p>
   {handling.paidAttempts>0&&<details><summary>Handling history</summary><p>Village: {handling.arrivals} home · {handling.refusals} refused · {handling.paidAttempts} attempts</p><p>{handling.baitSpent} food{handling.woodSpent>0?` · ${handling.woodSpent} logs`:""} used for handling · {handling.successes} successful handling attempts</p><ul>{handling.recent.slice(-3).map(r=><li key={`${r.animalId}:${r.attempt}:${r.handlerId}`}>{r.purpose==='pack'?'Pack '+r.species:r.species} · {r.outcome==='refused'?'Refused':r.outcome==='success'?'Handled':'Interrupted'} · {r.paidFood} food used</li>)}</ul>{(()=>{const lines=animalHandlingLines(handling.recent,g.state.wildlife,g.state.time);return lines.length>0&&<div data-animal-handling><strong>By animal</strong><ul>{lines.map(l=><li key={l}>{l}</li>)}</ul></div>;})()}</details>}
   <p>Usable pasture {Math.round(report?.usableAreaSquareMeters||0)} m² · Grass {Math.round((b?.pasture?.condition??1)*100)}%</p>
   <p>Stored plant feed {(b?.pasture?.feed||0).toFixed(1)} / {Math.round(report?.feedCapacity||0)} · {report?.storedFeedSeconds===Infinity?'no demand':`${Math.floor((report?.storedFeedSeconds||0)/60)} min at current herd size`}</p>

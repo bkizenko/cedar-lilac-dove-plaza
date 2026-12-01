@@ -21,3 +21,19 @@ export function boxCaptureCommands(g:Game,animals:readonly Critter[]):HusbandryC
  }
  return out;
 }
+/** One-line on-screen rule for a plain drag box (no modifier key; Macs have no handy Alt). */
+export const BOX_CAPTURE_HINT='Drag a box over wild herd animals to capture them into the nearest pen; a box that holds your own people selects them instead (unless a pen or wild herd animal is selected).';
+export type BoxDragIntent={mode:'capture';orders:HusbandryCommand[]}|{mode:'select'};
+/** Decide what a plain drag box means from what is inside it.
+ *  Capture when the box holds wild herd animals a finished pen can take AND either no own people are boxed,
+ *  or the player is already in a capture context (a pen or a wild herd animal selected, or Alt held).
+ *  Otherwise the drag is an ordinary selection / gather box. Logging mode always marks trees. */
+export function boxDragIntent(g:Game,box:{animals:readonly Critter[];ownUnitsBoxed:number;altKey?:boolean;loggingMode?:boolean}):BoxDragIntent{
+ if(box.loggingMode||!box.animals.length)return{mode:'select'};
+ const orders=boxCaptureCommands(g,box.animals);
+ if(!orders.length)return{mode:'select'};
+ const sb=g.state.selBld,selPen=!!sb&&sb.team===0&&sb.type==='pen';
+ const selHerd=!!g.selectedCritter&&(HERD_SPECIES as readonly string[]).includes(g.selectedCritter.species);
+ const context=!!box.altKey||selPen||selHerd;
+ return box.ownUnitsBoxed===0||context?{mode:'capture',orders}:{mode:'select'};
+}

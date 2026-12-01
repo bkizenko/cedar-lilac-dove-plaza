@@ -218,6 +218,7 @@ import {tickScouts,scoutAI} from "./scouting";
 import { tickVisitors, visitorAI } from "./visitors";
 import {tickTradeParties} from "./tradeParties";
 import {tickExplorationParties} from "./explorationParties";
+import {tickBoatFishing} from "./boatFishing";
 import { personName, citizenName, prehistoricName, predisposition } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
@@ -529,7 +530,7 @@ export class Game {
     this.state.seed = s;
     this.state.ageBenefits = worldgenVersion >= 21 ? rollAgeBenefits(s) : undefined; // new worlds deal the age benefits to the ages in their own seeded order; older generations and saves keep the fixed order
     this.state.worldgenVersion=worldgenVersion;
-    this.state.autoWorkEnabled=true as boolean; // new villages start with Auto work on (visible toggle in the HUD); saves keep their own saved value
+    this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true; // new villages start with Auto work OFF (Boris 11-30 evening); the HUD toggle turns it on; saves keep their own saved value
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
     this.started = true;
     this.awaitingStart = true;
@@ -3096,7 +3097,7 @@ export class Game {
     if(!units.length)units=this.idleWorkers().slice(0,2);
     let sent=0,queued=0,reason='Select an available adult, then Explore (X)';
     for(const u of units){const issue=orderExploration(this,u);if(issue){reason=issue;continue;}sent++;if(u.exploreAfterDelivery)queued++;}
-    this.banner(sent?(queued?`${queued} Explore orders queued — existing supplies go home first`:'Exploring the world'):reason,3);
+    this.banner(sent?(queued?`${queued} Explore orders queued — packing journey food at the cache first`:'Exploring the world'):reason,3);
     if(sent)this.onSfx('move');
   }
 
@@ -6262,7 +6263,7 @@ export class Game {
         phases?.mark('combat');
         tickRivalActivity(this);
         tickOccupation(this,sdt);
-        syncRiverboats(this,sdt);
+        syncRiverboats(this,sdt);tickBoatFishing(this,sdt);
         this.separate(sdt);
         tickFormations(this,sdt);
         tickGuardDuties(this);

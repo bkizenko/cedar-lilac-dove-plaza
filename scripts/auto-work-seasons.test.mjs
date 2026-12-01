@@ -1,4 +1,4 @@
-// New villages start with Auto work ON. Through autumn and winter with no player input, idle adults always
+// New villages start with Auto work OFF (unbuilt-origin / auto-work-live assert that); this test switches it on explicitly. Through autumn and winter with no player input, idle adults always
 // show a stated reason, winter does not leave most hands idle, and ripe fields get harvesters in autumn.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
@@ -8,11 +8,11 @@ import {testAction} from '../src/game/testing.ts';
 import {idleWhy} from '../src/ui/idleWhy.ts';
 import {measureVillageWorkload} from '../src/game/villageWorkload.ts';
 
-test('new village: Auto work on by default, no unexplained idling through autumn and winter, harvest assigned',{timeout:400000},()=>{
+test('new village with Auto work switched on: no unexplained idling through autumn and winter, harvest assigned',{timeout:400000},()=>{
  const realRandom=Math.random;let s=12345;Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
  try{
   const g=new Game();g.reset(20261115,undefined,{size:1040,layout:'continents'});g.enterIsland();g.state.paused=false;
-  assert.equal(g.state.autoWorkEnabled,true,'new villages start with Auto work on');
+  /* this fixture is a legacy generation-1 world; the OFF default for current generations is asserted in unbuilt-origin and auto-work-live */g.setAutoWork(true);assert.equal(g.state.autoWorkEnabled,true);
   assert.ok(!g.state.units.some(u=>u.team===0&&u.order==='hold'),'nobody opens on hold');
   const run=to=>{while(g.state.time<to&&!g.state.ended){if(g.state.encounter)answerEncounter(g,'greet');g.step(.34);}};
   run(60);const home=g.campOf(0);for(let x=-200;x<=200;x+=10)for(let z=-200;z<=200;z+=10)g.exploreAt?.(x+home.x,z+home.z,14);
