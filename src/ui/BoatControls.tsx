@@ -1,5 +1,6 @@
 import {NavalControls} from './NavalControls';
 import {SailRigControls} from './SailRigControls';
+import {SectionalYard,ShipSectionsCard} from './ships/ShipSections';
 import {abandonSailRig} from '../game/boatSailing';
 import{useState}from'react';
 import{BOAT_CLASSES,boatClass,boatServiceProject,type BoatClass}from'../game/boatClasses';
@@ -38,6 +39,7 @@ export function BoatControls({engine,dock}:{engine:Engine;dock?:number}) {
           {b.hullClass&&b.hp<boatClass(b).maxHp-1e-8&&!service&&<button type="button" disabled={!serviceDock||!serviceMaterials} title={!serviceDock?'Needs a dock to work from':!serviceMaterials?'Not enough logs or cordage in store':undefined} onClick={()=>run(()=>serviceDock&&beginBoatService(g,b.id,serviceDock.id))}>Service this hull<span>{quote?.wood} logs · {quote?.cordage} cordage · 60 work seconds</span></button>}
           {service&&<><span>{service.work.paused?'Paused paid service':'Hull reserved for dock service'} · {Math.floor(service.work.progress/service.work.duration*100)}%</span>{service.work.paused&&<button type="button" disabled={!serviceDock} title={!serviceDock?'Needs a dock to work from':undefined} onClick={()=>run(()=>serviceDock&&beginBoatService(g,b.id,serviceDock.id))}>Resume paid service</button>}<button type="button" onClick={()=>run(()=>abandonBoatService(g,b.id))}>Abandon service · no refund</button></>}
           {!b.captain&&<p>Select residents, or just press Board: the nearest free adults walk to the hull and take the helm.</p>}
+          <ShipSectionsCard engine={engine} boat={b}/>
           <SailRigControls engine={engine} boat={b}/>
           <div className="boat-actions">
             <button type="button" disabled={!free||!people.length} title={!free?'No free seats':!people.length?'No one is free to board':undefined} onClick={()=>run(()=>boardRiverboat(g,b.id,people.slice(0,free),0,false,BOARD_REACH))}>
@@ -52,6 +54,7 @@ export function BoatControls({engine,dock}:{engine:Engine;dock?:number}) {
           {!!crew.length&&<details><summary>Passengers</summary><ul className="boat-passengers">{crew.map(u=><li key={u.id}>{u.name||'Resident'}{u.id===b.captain?' · Helm':u.boat?.phase==='boarding'?' · Boarding':u.boat?.phase==='landing'?' · Landing':''}</li>)}</ul></details>}
         </section>;
       })}
+      {dock!==undefined&&<SectionalYard engine={engine} dock={dock}/>}
       <NavalControls engine={engine} dockId={dock} boatId={g.selectedBoat??boats[0]?.id}/>
     </div>;
   return dock!==undefined?<details className="craft-group" open><summary>Riverboats</summary>{controls}</details>:controls;
