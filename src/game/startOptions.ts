@@ -1,0 +1,74 @@
+/** Start-screen option plumbing. Pure: no DOM, no engine. The start screen and the in-game New world form both edit one
+ * StartOptions record; `newWorldArgs` turns it into the exact arguments Engine.configureNewWorld already takes, so the
+ * start screen adds no new world mechanics. Options are remembered between visits (localStorage) and every stored value
+ * is re-checked on read, so a stale or hand-edited record can never produce an invalid world request. */
+import {DIFFICULTIES,type Difficulty} from './difficulty';
+import {MAP_PRESETS,type MapPreset} from './mapgen/presets';
+import {YEAR_LENGTH_PRESETS,DEFAULT_YEAR_SECONDS} from './calendarPacing';
+import {WORLD_SIZES,type WorldRequest} from './worldOptions';
+import type {SkinRequest} from './skinState';
+
+export type StartMode='continue'|'new'|'tutorial';
+export type WorldSize=typeof WORLD_SIZES[number];
+export type StartOptions={
+ preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
+ wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;
+};
+export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
+ {size:1040,name:'Standard',hint:'Quickest to create'},
+ {size:1560,name:'Large',hint:'2.25× area'},
+ {size:2080,name:'Huge',hint:'4× area'},
+ {size:2940,name:'Vast',hint:'8× area · slower'},
+ {size:4160,name:'Immense',hint:'16× area · slowest'},
+];
+export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false};
+/** The tutorial teaches on a small, forgiving world with long seasons, so the first winter does not arrive mid-lesson.
+ * Only applied when the player picks Tutorial; every field stays editable. */
+export const TUTORIAL_START_OPTIONS:Partial<StartOptions>={size:1040,difficulty:'easy',yearLength:3600,preset:'river-valley'};
+
+export function defaultStartOptions(mode:StartMode='new',difficulty?:Difficulty):StartOptions{
+ const base={...DEFAULT_START_OPTIONS,...(difficulty&&difficulty in DIFFICULTIES?{difficulty}:{})};
+ return mode==='tutorial'?{...base,...TUTORIAL_START_OPTIONS}:base;
+}
+const validSkin=(v:unknown):v is SkinRequest=>{
+ const s=v as SkinRequest;if(!s||typeof s!=='object')return false;
+ if(s.mode==='random'||s.mode==='neutral')return true;
+ if(s.mode==='preset')return typeof s.skinId==='string'&&s.skinId.length>0&&s.skinId.length<=64;
+ if(s.mode==='remix')return s.preset===undefined||typeof s.preset==='string'&&s.preset.length<=64;
+ return false;
+};
+/** Keep only valid fields from an untrusted record; anything else falls back to the defaults. */
+export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_START_OPTIONS):StartOptions{
+ const o=(v&&typeof v==='object'?v:{}) as Record<string,unknown>,out={...fallback};
+ if(o.preset==='random'||MAP_PRESETS.includes(o.preset as MapPreset))out.preset=o.preset as StartOptions['preset'];
+ if(WORLD_SIZES.includes(o.size as WorldSize))out.size=o.size as WorldSize;
+ if(typeof o.difficulty==='string'&&o.difficulty in DIFFICULTIES)out.difficulty=o.difficulty as Difficulty;
+ if(YEAR_LENGTH_PRESETS.some(p=>p.seconds===o.yearLength))out.yearLength=o.yearLength as number;
+ if(validSkin(o.skin))out.skin=o.skin;
+ for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
+ return out;
+}
+/** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
+export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
+ const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
+  ...(o.yearLength!==DEFAULT_YEAR_SECONDS?{yearLength:o.yearLength}:{}),
+  ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
+  ...(o.seaTides?{tideVersion:2 as const}:{})};
+ return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};
+}
+/** One short line for the loading screen: what is being made. */
+export function startSummary(mode:StartMode,o:StartOptions,mapName?:(p:MapPreset)=>string):string{
+ const size=SIZE_CHOICES.find(s=>s.size===o.size)?.name??'Custom',map=o.preset==='random'?'Surprise map':mapName?.(o.preset)??o.preset,
+  diff=DIFFICULTIES[o.difficulty]?.name??o.difficulty,year=YEAR_LENGTH_PRESETS.find(p=>p.seconds===o.yearLength)?.name??'Classic';
+ return [mode==='tutorial'?'Tutorial':'New game',`${size} world`,map,diff,`${year} year`].join(' · ');
+}
+/** Which top-level choices the start screen offers. Continue needs a village that is actually loaded. */
+export function startChoices(hasSave:boolean):StartMode[]{return hasSave?['continue','new','tutorial']:['new','tutorial'];}
+
+export const START_OPTIONS_KEY='hw-start-options-v1';
+type Store={getItem(k:string):string|null;setItem(k:string,v:string):void};
+const store=():Store|null=>{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}};
+export function loadStartOptions(s:Store|null=store(),fallback?:StartOptions):StartOptions{
+ try{const raw=s?.getItem(START_OPTIONS_KEY);return sanitizeStartOptions(raw?JSON.parse(raw):null,fallback);}catch{return {...(fallback??DEFAULT_START_OPTIONS)};}
+}
+export function saveStartOptions(o:StartOptions,s:Store|null=store()){try{s?.setItem(START_OPTIONS_KEY,JSON.stringify(sanitizeStartOptions(o)));}catch{/* storage full or blocked: options are a convenience */}}

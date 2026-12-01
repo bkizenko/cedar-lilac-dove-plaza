@@ -8,6 +8,7 @@ import {partnerTradeIntel} from './tradeIntel';
 import {PEACE_TERMS, peaceIssue, settlePeace} from './peace';
 import {voiceFor,type Voice} from './vocab';
 import {cultureLabel} from './cultureNaming';
+export * from './leaderScreenDialogue';
 
 /** Ephemeral conversation view: opening or changing a topic never changes the
  * world, publishes information, buys goods or signs a treaty. UI owns transcript. */

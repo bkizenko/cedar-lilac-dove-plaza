@@ -12,6 +12,8 @@ import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
+import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
+import type { StartOptions } from "@/game/startOptions";
 
 const EMPTY: HudSnapshot = {
   food: 0,
@@ -91,6 +93,26 @@ export function GameApp() {
   const [drag, setDrag] = useState<{ sx: number; sy: number; x: number; y: number } | null>(null);
   const [boot, setBoot] = useState(0);
   const lifecycle=useLifecycleAction(engineRef.current);
+  // Start screen: Continue / New game / Tutorial over the booted village. Opens once per page load (skip with ?quick).
+  const [startOpen, setStartOpen] = useState(() => typeof window !== "undefined" && startScreenWanted(window.location.search, !!navigator.webdriver));
+  const [startError, setStartError] = useState("");
+  const [hadSave, setHadSave] = useState(false);
+  const startOpenRef = useRef(startOpen);
+  startOpenRef.current = startOpen;
+  useEffect(() => {
+    const open = () => { setStartError(""); setStartOpen(true); const e = engineRef.current; if (e) { e.setPaused(true); setHadSave(e.hasSavedGame()); } };
+    window.addEventListener("hw-open-start", open);
+    return () => window.removeEventListener("hw-open-start", open);
+  }, []);
+  const continueGame = () => { setStartOpen(false); const e = engineRef.current; if (e) { e.setPaused(false); e.canvas.focus(); e.pushHud(); } };
+  const begin = (mode: "new" | "tutorial", opts: StartOptions) => {
+    const e = engineRef.current; if (!e) return;
+    setStartOpen(false); setStartError("");
+    void beginNewGame(e, mode, opts).then((ok) => {
+      if (!ok) { setStartError("The new world could not be created. Your village is unchanged."); setStartOpen(true); return; }
+      e.canvas.focus();
+    }, (err) => { setStartError(err instanceof Error ? err.message : "The new world could not be created."); setStartOpen(true); });
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -112,7 +134,9 @@ export function GameApp() {
           if (!cancelled) setHud(snap);
         });
         engineRef.current = engine;
+        setHadSave(engine.hasSavedGame());
         engine.begin();
+        if (startOpenRef.current) { engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)
         dragTimer = window.setInterval(() => {
           setDrag(engine?.getDragRect() ?? null);
         }, 50);
@@ -214,6 +238,9 @@ export function GameApp() {
           </p>
         </div>
       ) : null}
+      {startOpen && hud.started && !fail && (
+        <StartScreen engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} />
+      )}
       <LoadingScreen pending={!hud.started && !fail} />
       {!hud.started && fail && (
         <div

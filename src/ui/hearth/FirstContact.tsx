@@ -27,7 +27,8 @@ export function lookOfPerson(engine:Engine,strangerId:number){
  const key=(skin?cultureForSkin(skin,seed):cultureForCiv(civ,seed)).key,cls=bodyClassFor(u,g.state.time);
  return {u,look,ind:individualFor(look,key,u.id,cls,u.stature)};
 }
-export function FirstContact({engine}:{engine:Engine}){
+/** `compact`: shown under the leader screen's More options, which already draws the leader and their line. */
+export function FirstContact({engine,compact=false}:{engine:Engine;compact?:boolean}){
  const g=engine.game,encounter=g.state.encounter!;
  const [topic,setTopic]=useState<LeaderTopic>('welcome'),[said,setSaid]=useState<string>(''),[note,setNote]=useState(''),[trade,setTrade]=useState(false),[learn,setLearn]=useState(false),[talk,setTalk]=useState(false),[force,setForce]=useState(false);
  const stranger=g.state.units.find(u=>u.id===encounter.stranger),person=g.state.units.find(u=>u.id===encounter.person),t=g.tribe(encounter.team);
@@ -50,11 +51,11 @@ export function FirstContact({engine}:{engine:Engine}){
  const speak=view&&view.choices.length>0&&!view.issue;
  const peaceChoice=view?.choices.find(c=>c.kind==='peace');
  const picks:[LeaderTopic,string,string,ReactNode][]=[['needs',v.speakVerbs.needs,v.prompts.needs,<Wheat size={24}/>],['relations',v.speakVerbs.relations,v.prompts.relations,<Scale size={24}/>],['treaties',v.speakVerbs.pact,v.prompts.pact,<Handshake size={24}/>]];
- return <div className="fc-body">
+ return <div className={compact?"fc-body fc-compact":"fc-body"}>
   <aside className="fc-side">
-   {spec&&<ContactPortrait spec={spec} name={stranger?personName(stranger):'Stranger'}/>}
+   {spec&&!compact&&<ContactPortrait spec={spec} name={stranger?personName(stranger):'Stranger'}/>}
    <p className="fc-eyebrow">{hostile?v.encounter.hostile:v.encounter.first}</p>
-   <h2 id="encounter-heading">{t.name}</h2>
+   {compact?<h3 className="fc-h">{t.name}</h3>:<h2 id="encounter-heading">{t.name}</h2>}
    <p className="fc-role"><SocietyFlag game={g} team={encounter.team}/> {stranger?v.roleLine(personName(stranger),stranger.type==='leader'?'leader':'hand'):''}</p>
    <button type="button" className="fc-learn" aria-expanded={learn} onClick={()=>setLearn(!learn)}>{learn?'Hide details':'Learn more'}</button>
    {learn&&<><h3 className="fc-h">{v.encounter.seen}</h3>
@@ -62,7 +63,7 @@ export function FirstContact({engine}:{engine:Engine}){
    {!!tagList.length&&<><h3 className="fc-h">{v.encounter.marks}</h3><ConsequenceLegend tags={tagList} tagText={v.force.tags}/></>}</>}
   </aside>
   <div className="fc-main">
-   <blockquote className="fc-said" role="log" aria-live="polite" aria-label="Meeting conversation"><p>{line}</p></blockquote>
+   {!compact&&<blockquote className="fc-said" role="log" aria-live="polite" aria-label="Meeting conversation"><p>{line}</p></blockquote>}
    {speak&&<><ul className="fc-list" aria-label={v.groups.speak}>
     <LedgerRow icon={<MessageCircle size={24}/>} label={v.groups.speak} expanded={talk} onClick={()=>setTalk(!talk)}/>
     {talk&&picks.map(([id,label,prompt,icon])=><LedgerRow key={id} say icon={icon} label={prompt} onClick={()=>ask(id)}/>)}

@@ -18,6 +18,7 @@ export function LoadingScreen({pending=false,snapshot,giveUpSeconds=60}:{pending
  return <div className="hw-loading" role="status" aria-live="polite" aria-busy="true" aria-label="Loading Hearthwild" data-stage={s.stage??'start'}>
   <p className="hw-loading-kicker">A home on open ground</p>
   <h1 className="hw-loading-title">Hearthwild</h1>
+  {s.note&&<p className="hw-loading-note">{s.note}</p>}
   <div className="hw-loading-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{width:pct+'%'}}/></div>
   <p className="hw-loading-stage">{label}…</p>
   <ol className="hw-loading-steps" aria-label="Loading steps">{s.plan.map(k=><li key={k} className={k===s.stage?'is-now':s.stage&&s.plan.indexOf(k)<s.plan.indexOf(s.stage)?'is-done':''}>{STAGE_LABEL[k]}</li>)}</ol>

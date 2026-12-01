@@ -1,0 +1,63 @@
+import {useEffect,useState} from 'react';
+import {Play,Sparkles,GraduationCap,ChevronLeft} from 'lucide-react';
+import type {Engine} from '@/game/engine';
+import {PRESETS} from '@/game/mapgen/presets';
+import {loadProgress} from '@/game/loadProgress';
+import {startTutorial} from '@/game/tutorial';
+import {defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
+import {WorldOptionsForm} from './WorldSetup';
+import './startScreen.css';
+
+const CHOICE:Record<StartMode,{label:string;line:string;Icon:typeof Play}>={
+ continue:{label:'Continue',line:'Return to your saved village.',Icon:Play},
+ new:{label:'New game',line:'Choose a people, a map and the length of the year.',Icon:Sparkles},
+ tutorial:{label:'Tutorial',line:'A guided first hour: camera, gathering, building, fields, storage and seasons.',Icon:GraduationCap},
+};
+/** Start a new world (or tutorial world) through the engine's existing New world path. The loading screen shows while it builds. */
+export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:StartOptions):Promise<boolean>{
+ saveStartOptions(opts);
+ loadProgress.prepare(startSummary(mode,opts,p=>PRESETS[p]?.name??p));
+ await new Promise<void>(r=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>r()):r());
+ const a=newWorldArgs(opts,engine.game.testMode);
+ const ok=await engine.configureNewWorld(a.request,a.previewRiverbanks,a.wildCraft);
+ if(ok&&mode==='tutorial'){startTutorial(engine.game.state);engine.pushHud();}
+ return ok;
+}
+/** The start screen: Continue / New game / Tutorial, then every existing world option. Pure presentation over `onBegin`/`onContinue`. */
+export function StartScreen({engine,hasSave,onContinue,onBegin,error}:{engine:Engine|null;hasSave:boolean;onContinue:()=>void;onBegin:(mode:'new'|'tutorial',o:StartOptions)=>void;error?:string}){
+ const [mode,setMode]=useState<null|'new'|'tutorial'>(null);
+ const [opts,setOpts]=useState<StartOptions>(()=>loadStartOptions());
+ const choices=startChoices(hasSave);
+ const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}setMode(m);
+  setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:loadStartOptions(null,defaultStartOptions('new',o.difficulty)));};
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();if(mode)setMode(null);else if(hasSave)onContinue();}};
+  window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
+ },[mode,hasSave,onContinue]);
+ return <div className="hw-start" role="dialog" aria-modal="true" aria-labelledby="hw-start-title" data-ui>
+  <div className="hw-start-card">
+   <p className="hw-start-kicker">A home on open ground</p>
+   <h1 id="hw-start-title" className="hw-start-title">Hearthwild</h1>
+   {!mode&&<ul className="hw-start-choices" aria-label="Start">
+    {choices.map((m,i)=>{const c=CHOICE[m],I=c.Icon;return <li key={m}><button type="button" className={i===0?'hw-start-choice is-primary':'hw-start-choice'} data-start={m} autoFocus={i===0} onClick={()=>pick(m)}><I size={28} aria-hidden/><span><b>{c.label}</b><small>{c.line}</small></span></button></li>;})}
+   </ul>}
+   {mode&&<section className="hw-start-setup" aria-label={mode==='tutorial'?'Tutorial world':'New game options'}>
+    <header><button type="button" className="hw-start-back" onClick={()=>setMode(null)}><ChevronLeft size={20}/>Back</button><h2>{mode==='tutorial'?'Tutorial world':'New game'}</h2></header>
+    {mode==='tutorial'&&<p className="hw-start-note">A small, forgiving world with long seasons. Hints guide you step by step; skip or hide them at any time and resume from the chip.</p>}
+    <div className="world-setup hw-start-form"><WorldOptionsForm value={opts} onChange={setOpts} testMode={!!engine?.game.testMode}/></div>
+    {hasSave&&<p className="hw-start-note">Your current village is kept as a protected checkpoint.</p>}
+    <p className="hw-start-summary" data-summary>{startSummary(mode,opts,p=>PRESETS[p]?.name??p)}</p>
+    <button type="button" className="hw-start-go" disabled={!engine} onClick={()=>onBegin(mode,opts)}>{mode==='tutorial'?'Begin the tutorial':'Begin your settlement'}</button>
+   </section>}
+   {error&&<p className="hw-start-error" role="status">{error}</p>}
+   <p className="hw-start-foot">{mode?'Esc to go back':hasSave?'Esc to continue':'H for keyboard controls once in the valley'}</p>
+  </div>
+ </div>;
+}
+/** Whether to open the start screen at page load. `?quick` (or ?start=0) goes straight to the map, as iteration did before;
+ * `?start=1` forces it. Automated browsers (navigator.webdriver: smoke tests, audits) skip it unless forced, so their scripts are unchanged. */
+export function startScreenWanted(search:string,automated=false):boolean{
+ const q=new URLSearchParams(search);
+ if(q.get('start')==='1')return true;
+ return !(automated||q.has('quick')||q.get('start')==='0');
+}

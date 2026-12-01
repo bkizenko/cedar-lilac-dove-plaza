@@ -81,7 +81,8 @@ function Jewels({s}:{s:PortraitSpec}){
   {has('browband')&&<path d="M52 70Q80 62 108 70" stroke={g} strokeWidth="3.2" fill="none"/>}
  </g>;
 }
-export function ContactPortrait({spec,name,width=176}:{spec:PortraitSpec;name:string;width?:number}){
+/** `floating` drops the dark vignette and frame so the figure can stand over a themed backdrop (leader screen). */
+export function ContactPortrait({spec,name,width=176,floating=false,className}:{spec:PortraitSpec;name:string;width?:number;floating?:boolean;className?:string}){
  const s=spec,uid='cp'+name.replace(/\W/g,''),sk=s.skin,shade=s.skinShade,deep=mix(sk,'#1a0f08',.75),jx=.9+.1*Math.min(1.2,Math.max(.85,s.jaw)),shx=Math.min(1.18,Math.max(.9,s.shoulder));
  const bare=s.torso==='bare'||s.torso==='wrapchest',fur=s.mantle==='fur',cape=s.mantle==='cape'||s.mantle==='blanket'||s.mantle==='shawl'||s.mantle==='feather';
  const hostile=s.mood==='hostile',nose=Math.min(1.2,Math.max(.85,s.nose)),brow=Math.min(1.3,Math.max(.8,s.brow));
@@ -95,7 +96,7 @@ export function ContactPortrait({spec,name,width=176}:{spec:PortraitSpec;name:st
    <path d={hostile?`M${X(58)} ${81+0}L${X(79)} 87`:`M${X(58)} 85Q${X(68)} ${79} ${X(80)} 85`} stroke={mix(s.hairColour,'#000000',.5)} strokeWidth={3.2*brow} strokeLinecap="round" fill="none"/>
   </g>;};
  const torsoD=`M${80-72*shx} 200C${80-70*shx} 176 ${80-52*shx} 166 ${80-30*shx} 160L${80+30*shx} 160C${80+52*shx} 166 ${80+70*shx} 176 ${80+72*shx} 200Z`;
- return <svg viewBox="0 0 160 200" width={width} height={width*1.25} role="img" aria-label={`Portrait of ${name}`} className="fc-portrait">
+ return <svg viewBox="0 0 160 200" width={width} height={width*1.25} role="img" aria-label={`Portrait of ${name}`} className={className??'fc-portrait'}>
   <defs>
    {[35,80].map(a=><pattern key={a} id={`${uid}s${a}`} width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform={`rotate(${a})`}><line x1="0" y1="0" x2="0" y2="2.6" stroke="#000" strokeWidth=".7"/></pattern>)}
    <pattern id={`${uid}h`} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="2.4" stroke={deep} strokeWidth=".75"/></pattern>
@@ -106,7 +107,7 @@ export function ContactPortrait({spec,name,width=176}:{spec:PortraitSpec;name:st
    <clipPath id={`${uid}r`}><rect x="0" y="0" width="160" height="200"/></clipPath>
   </defs>
   <g clipPath={`url(#${uid}r)`}>
-  <rect width="160" height="200" fill={`url(#${uid}v)`}/>
+  {!floating&&<rect width="160" height="200" fill={`url(#${uid}v)`}/>}
   <HairBack s={s} id={uid}/>
   {/* garb */}
   <path d={torsoD} fill={bare?`url(#${uid}f)`:`url(#${uid}t)`} stroke={INK} strokeWidth="1"/>
@@ -145,7 +146,7 @@ export function ContactPortrait({spec,name,width=176}:{spec:PortraitSpec;name:st
   <Beard s={s} id={uid}/>
   <HairFront s={s} id={uid}/><Headwear s={s} id={uid}/><Jewels s={s}/>
   </g>
-  <rect x=".75" y=".75" width="158.5" height="198.5" fill="none" stroke="#0a0705" strokeWidth="1.5"/>
+  {!floating&&<rect x=".75" y=".75" width="158.5" height="198.5" fill="none" stroke="#0a0705" strokeWidth="1.5"/>}
  </svg>;
 }
 export {portraitSpec};

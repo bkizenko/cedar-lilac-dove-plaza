@@ -49,6 +49,8 @@ import {SaveStatus} from './SaveStatus';
 import {VillageFileTransfer} from '../VillageFileTransfer';
 import {WaterEngineeringControls} from '../WaterEngineeringControls';
 import {WorldSetup} from '../WorldSetup';
+import {CourtLeaderScreen,type CourtNeighbour} from '../LeaderScreen';
+import {TUTORIAL_STEPS,resumeTutorial,startTutorial} from '@/game/tutorial';
 import {UiThemeToggle} from '../uiTheme';
 import {TradeBlock} from '../Hud';
 import {IconBtn,cx} from './parts';
@@ -93,11 +95,12 @@ function StageMeter({stage,label}:{stage:string;label:string}){
  return <GameTooltip title={`${label}: ${STAGE_NAME[stage]}`}><span className={cx('hw-stages','s-'+stage)} role="img" aria-label={`${label}: ${STAGE_NAME[stage]}`}>{STAGES.map((s,k)=><i key={s} className={k<=i?'on':''}/>)}</span></GameTooltip>;
 }
 const CASUS_NAME:Record<string,string>={claim:'a land claim',tribute:'unpaid tribute',holy:'a sacred grievance',reconquest:'lost lands',defence:'a defence wrong',raid:'raid grudge',succession:'a disputed succession',liberation:'kin held captive'};
-function NeighbourCard({n,soc,route,send,act,news=[],onCentre}:{n:any;soc?:any;route?:any;news?:{kind:string;with:number;text:string}[];onCentre?:(team:number)=>void;send:(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages')=>void;act?:(c:WarCommand)=>void}){
+function NeighbourCard({n,soc,route,send,act,news=[],onCentre,onMeet}:{n:any;soc?:any;route?:any;news?:{kind:string;with:number;text:string}[];onCentre?:(team:number)=>void;onMeet?:(team:number)=>void;send:(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages')=>void;act?:(c:WarCommand)=>void}){
  const mood=n.hostile?['At odds','bad']:n.atPeace?['At peace','good']:n.trust>=60?['Friendly','good']:n.trust>=25?['Cordial','']:['Reserved',''];
  const PI=soc?.plan?PLAN_ICON[soc.plan.kind]:null,PO=soc?.posture?POSTURE_ICON[soc.posture.kind]:null;
  return <li id={`house-${n.team}`} className="hw-card hw-neighbour">
   <div className="hw-card-head">{n.identity&&<SocietyFlag identity={n.identity} label={`${n.name} flag`}/>}<h3>{n.name}</h3><span className={cx('hw-chip','t-'+mood[1])}>{mood[0]}</span></div>
+  {onMeet&&<button type="button" className="hw-primary hw-meet" data-meet={n.team} onClick={()=>onMeet(n.team)}><Crown size={20}/>Meet their leader</button>}
   {n.voice&&<GameTooltip title={`Manner: ${n.voice.manner}`} description={`If refused: ${n.voice.refusal} If they give: ${n.voice.gift}`}><p className="hw-voice" data-manner={n.voice.manner} tabIndex={0}>{n.voice.greeting}</p></GameTooltip>}
   {n.report&&<p className={cx('hw-court',n.report.stale&&'t-warn')} data-report-age="1" data-stale={n.report.stale?'1':'0'} title={`Received by ${n.report.via}; what we know may have changed.`}>{n.report.stale?'\u25CC ':'\u25CF '}{reportAgeLabel(n.report)}</p>}
   {courtLine(n.court)&&<p className="hw-court" data-court="1">{courtLine(n.court)}</p>}
@@ -135,6 +138,7 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
  const read=useOwnerReadModels(engine,[QC,QS,QB,QV,QO,QP,QE]),c=read(QC).model?.council,elder=read(QE).model?.elder,s=read(QS).model?.societies,b=read(QB).model?.combat,civic=read(QV).model?.civic;
  const fb=useActionFeedback(engine);
  const [tab,setTab]=useState(initial||'ruler');
+ const [meet,setMeet]=useState<number|null>(null);
  const terms=read(QO).model?.offers??[],captives=read(QP).model?.captives??[],termsTab=councilTermsTab(terms.length,captives.length);
  if(!c)return <Screen title="Council" icon={<Crown size={32}/>} onClose={onClose}><p className="hw-empty">Reading the council…</p></Screen>;
  if(!c.enabled)return <CouncilWithoutHouse onClose={onClose} terms={<HearthCapitulationTerms engine={engine}/>} captives={<HearthCaptiveCard engine={engine}/>}/>;
@@ -160,10 +164,11 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
    {(s?.own.length||0)>0&&<section className="hw-card"><div className="hw-card-head"><h3>Our outlying halls</h3></div><ul className="hw-chips">{s!.own.map((o,i)=><li key={i} className="hw-chip"><StageMeter stage={o.stage} label="Outlying hall"/>{o.resolution?<em>{o.resolution}</em>:<small>{o.pressure}%</small>}</li>)}</ul></section>}
    {b?.enabled&&b.routes.length>0&&<section className="hw-card"><div className="hw-card-head"><h3>Routes</h3></div><ul className="hw-list">{b.routes.map(r=><li key={r.team}><span className="hw-meter-row"><b className="hw-lbl">{r.name}</b><span className={cx('hw-chip',r.mode==='blocked'&&'t-bad')}>{ROUTE_ICON({size:18})}{r.mode==='open'?'Open':r.mode==='agreement'?'Agreed':r.mode==='escort'?`Escort ×${r.guards||2}`:'Blocked'}</span></span></li>)}</ul></section>}
   </div>}
-  {active==='neighbours'&&<>{c.neighbours.length===0?<p className="hw-empty">No neighbours met yet. Explore to find them.</p>:<><AttentionInbox council={c} onFocus={t=>focusKnownSettlement(engine,t)} onAnswer={(team,kind)=>fb.send({kind,team})}/><DiplomacyTimeline council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><DiplomacyLedger council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><SocietiesStrip neighbours={c.neighbours} onFocus={t=>focusKnownSettlement(engine,t)}/><ul className="hw-grid-2 hw-plain">{[...c.neighbours].sort((a,b)=>Number(!!b.hostile)-Number(!!a.hostile)||b.trust-a.trust).map(n=><NeighbourCard key={n.team} news={c.news??[]} onCentre={t=>focusKnownSettlement(engine,t)} n={n} soc={s?.societies.find(x=>x.team===n.team)} route={b?.routes.find(r=>r.team===n.team)} send={(t,k)=>void fb.send({kind:k,team:t})} act={x=>void fb.send(x)}/>)}</ul></>}<FeedbackList items={fb.items}/></>}
+  {active==='neighbours'&&<>{c.neighbours.length===0?<p className="hw-empty">No neighbours met yet. Explore to find them.</p>:<><AttentionInbox council={c} onFocus={t=>focusKnownSettlement(engine,t)} onAnswer={(team,kind)=>fb.send({kind,team})}/><DiplomacyTimeline council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><DiplomacyLedger council={c} onFocus={t=>focusKnownSettlement(engine,t)}/><SocietiesStrip neighbours={c.neighbours} onFocus={t=>focusKnownSettlement(engine,t)}/><ul className="hw-grid-2 hw-plain">{[...c.neighbours].sort((a,b)=>Number(!!b.hostile)-Number(!!a.hostile)||b.trust-a.trust).map(n=><NeighbourCard key={n.team} news={c.news??[]} onCentre={t=>focusKnownSettlement(engine,t)} n={n} soc={s?.societies.find(x=>x.team===n.team)} route={b?.routes.find(r=>r.team===n.team)} send={(t,k)=>void fb.send({kind:k,team:t})} act={x=>void fb.send(x)} onMeet={setMeet}/>)}</ul></>}<FeedbackList items={fb.items}/></>}
   {active==='society'&&civic&&<CivicPanel civic={civic} onAnswer={(proposalId,accept)=>fb.send({kind:'answer-proposal',proposalId,accept})}/>}
   {active==='chronicle'&&<><FameFeed log={c.log}/><NeighbourNewsFeed news={c.news??[]} nameOf={t=>c.neighbours.find(n=>n.team===t)?.name??'A neighbour'}/></>}
   {active==='terms'&&<><HearthCapitulationTerms engine={engine}/><HearthCaptiveCard engine={engine}/></>}
+  {meet!==null&&(()=>{const n=c.neighbours.find(x=>x.team===meet);return n?<CourtLeaderScreen engine={engine} neighbour={n as CourtNeighbour} onClose={()=>setMeet(null)}/>:null;})()}
  </Screen>;
 }
 
@@ -236,6 +241,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
  const tabs=[{id:'play',label:'Game',icon:<Settings size={20}/>},{id:'world',label:'World',icon:<Route size={20}/>},{id:'tools',label:'Tools',icon:<Hammer size={20}/>},{id:'help',label:'Help',icon:<CircleHelp size={20}/>}];
  return <Screen title="Menu" icon={<Settings size={32}/>} onClose={onClose} tabs={tabs} tab={tab} setTab={setTab}>
   {tab==='play'&&<div className="hw-stack">
+   <section className="hw-card" aria-label="Start"><h3>Start</h3><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();window.dispatchEvent(new Event('hw-open-start'));}}>Start screen · new game, tutorial</button>{engine?.game.state.tutorial&&!engine.game.state.tutorial.active&&engine.game.state.tutorial.step<TUTORIAL_STEPS.length&&<button type="button" className="hw-btn-wide" onClick={()=>{resumeTutorial(engine.game.state);engine.pushHud();onClose();}}>Resume tutorial</button>}{engine&&!engine.game.state.tutorial?.active&&<button type="button" className="hw-btn-wide" title="Tutorial hints on this village, from the first step" onClick={()=>{startTutorial(engine.game.state);engine.pushHud();onClose();}}>Tutorial hints here</button>}</div></section>
    <section className="hw-card"><h3>Interface</h3><div className="hw-legacy hw-ui-switch"><UiThemeToggle/></div><MapStyleToggle engine={engine}/></section>
    <section className="hw-card" aria-label="Sound"><h3>Sound</h3><MusicPanel engine={engine}/></section>
    <section className="hw-card" aria-label="Interface layout"><h3>Layout</h3><p className="hw-sub">Each panel can be minimised. A small tab stays behind. Saved on this device.</p><LayoutControls/><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();onHide();}}>Hide interface</button></div></section>
