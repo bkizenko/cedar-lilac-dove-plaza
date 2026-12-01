@@ -642,6 +642,8 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-tray,.hw-place,.hw-dock,.hw-rail,.hw-map{border-color:rgba(246,226,184,.14);border-radius:var(--hw-r-l)}
 .hw-tray{padding:var(--hw-s2) var(--hw-s3) var(--hw-s2);max-height:min(60dvh,520px);overflow-y:auto;overscroll-behavior:contain}
 .hw-place{max-height:min(50dvh,420px);overflow-y:auto;overscroll-behavior:contain}
+/* Placing card: keep it a low strip across the bottom, clear of the screen centre where the build ghost sits (tour: 376x286 at 1280x800). */
+@media (min-width:761px){.hw-bottom>.hw-place{grid-column:1/-1;width:min(880px,100%);max-height:min(22dvh,180px);padding:var(--hw-s2) var(--hw-s3)}.hw-bottom>.hw-place .hw-place-main{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--hw-s3);row-gap:4px}.hw-bottom>.hw-place .hw-place-main>b{flex:0 0 auto}}
 .hw-roads{max-height:min(40dvh,360px);overflow-y:auto;overscroll-behavior:contain;border-radius:var(--hw-r-l);border-color:rgba(246,226,184,.14)}
 .hw-prev{max-height:min(46dvh,380px);overflow-y:auto;overscroll-behavior:contain;border-radius:var(--hw-r-l)}
 .hw-hint{max-height:30dvh;overflow-y:auto}
