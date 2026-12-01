@@ -45,7 +45,7 @@ export function ShipSectionsCard({engine,boat}:{engine:Engine;boat:Riverboat}){
   const v=boat.planId?shipCardView(engine.game,boat.id):null;if(!v)return null;
   const d=v.derived;
   return <details className="ship-card-sections"><summary>{v.planName} · {v.rows.length} sections</summary>
-    <span className="text-xs">Joined: {d.lengthM.toFixed(1)} m keel · {d.seats} seats · hold {d.cargo} · seaworthiness ×{d.seaworthiness.toFixed(2)}</span>
+    <span className="text-xs">Sails as built: {d.lengthM.toFixed(1)} m · {d.seats} seats · {d.hp} hull health · pace {Math.round(d.speed*100)}% · cargo {d.cargo} · {d.draftM.toFixed(1)} m draught · seaworthiness ×{d.seaworthiness.toFixed(2)}{d.ram||d.missiles||d.boarding?` · ram ${d.ram.toFixed(2)} · boarding ${d.boarding.toFixed(2)} · missiles ${d.missiles.toFixed(2)}`:''}</span>
     <Sections rows={v.rows}/>
   </details>;
 }

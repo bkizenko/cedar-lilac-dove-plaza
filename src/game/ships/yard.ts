@@ -9,8 +9,8 @@
  * - Real work: assigned builders walk to the dock; each one within reach adds work seconds, scaled by shipwright skill,
  *   and practises the shipwright skill. One hull per slip: one active build per dock, and not beside a naval commission.
  * - A lost builder leaves the build; with none left it pauses and keeps every good paid and every second of work.
- * - When the last section is done the hull is launched as a boat of the plan's base class with planId set, and the
- *   ship record (its sections) is kept in state.ships.hulls.
+ * - When the last section is done the hull is launched with planId set and the ship record (its sections) kept in
+ *   state.ships.hulls. SHP2: it sails on its derived stats (profile.ts); the plan's base class only picks art and practice.
  */
 import type {Game} from '../sim';
 import type {Unit} from '../types';
@@ -23,6 +23,7 @@ import {recordPractice,unitSkillSpeed} from '../skillRuntime';
 import {sectionDef,planTemplate,sectionCost,slotPhase,deriveHull,SLOT_NAMES,PLAN_TEMPLATES,planCost,planWorkSeconds,type PlanTemplate,type DerivedHull} from './sections';
 import {SHIPS_STATE_RULES,type ShipBuild,type ShipHull,type ShipsState} from './state';
 import type {SectionDef} from './schema';
+import {planBoatProfile} from './profile';
 
 export type ShipOutcome={accepted:boolean;reason:string;id?:number};
 const no=(reason:string):ShipOutcome=>({accepted:false,reason});
@@ -124,6 +125,8 @@ function launch(g:Game,b:ShipBuild,plan:PlanTemplate):boolean{
  const dock=dockOf(g,b.dockId)!,before=g.state.boats?.length??0;
  if(!launchRiverboat(g,dock,plan.baseHull)||(g.state.boats?.length??0)===before)return false;
  const boat=g.state.boats![g.state.boats!.length-1];boat.planId=plan.id;
+ // SHP2: the hull sails on its sections: seats and hit points from its derived profile (boatClass reads planId for the rest).
+ const prof=planBoatProfile(plan.id)!;boat.capacity=prof.seats;boat.hp=prof.maxHp;
  const s=ss(g)!;const hull:ShipHull={boatId:boat.id,team:b.team,planId:plan.id,sections:[...plan.sections],dockId:b.dockId,launchedAt:g.state.time,builderIds:[...b.builderIds]};
  s.hulls.push(hull);while(s.hulls.length>SHIPS_STATE_RULES.maxHulls)s.hulls.shift();
  for(const id of b.builderIds){const u=g.state.units.find(u=>u.id===id);if(u?.shipSectionId===b.id)release(g,u);}

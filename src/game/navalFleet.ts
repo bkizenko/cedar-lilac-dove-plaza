@@ -8,6 +8,7 @@ import {FOOD_KINDS} from './pantry';
 import {hasTaskCommitment} from './workCommitments';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
+import {planShipDesign} from './ships/profile';
 import {launchRiverboat,commandRiverboat} from './boats';
 import {isTraderUnit,noteTraderIncident} from './traderInteraction';
 import {awardCommanderXp,commandersOf,fleetAuraFor} from './commanders';
@@ -32,10 +33,11 @@ const no=(reason:string):NavalOutcome=>({accepted:false,reason});
 type PortWorker=Unit&{portWorkId?:number};
 const boatById=(g:Game,id:number)=>g.state.boats?.find(b=>b.id===id&&b.hp>0);
 const aboard=(g:Game,boatId:number)=>g.state.units.filter(u=>u.boat?.id===boatId&&u.boat.phase==='aboard'&&u.hp>0&&!u.prisoner);
-/** A hull with no commission record fights as an ordinary civil hull of its class. */
+/** A hull with no commission record fights on its sections (SHP2 planId), else as an ordinary civil hull of its class. */
 export function designOfBoat(g:Game,boatId:number):ShipDesign{
  const v=vesselOf(g,boatId);if(v){const d=shipDesign(v.design);if(d)return d;}
  const b=g.state.boats?.find(b=>b.id===boatId);const base=b?.hullClass??'riverboat';
+ const plan=b?.planId?planShipDesign(b.planId):undefined;if(plan)return plan; // SHP2: a sectional hull fights on its derived terms
  return {id:'civil',name:'Civil hull',role:'hauler',baseHull:base,length:boatClass(b??{}).length,beam:boatClass(b??{}).beam,armour:1,ram:0,boarding:.2,missiles:0,hold:0,minimumCrew:1,requires:[],cost:{wood:0,stone:0,cordage:0,copper:0},workSeconds:0};
 }
 

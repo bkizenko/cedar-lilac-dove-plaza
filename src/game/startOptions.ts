@@ -13,6 +13,7 @@ export type WorldSize=typeof WORLD_SIZES[number];
 export type StartOptions={
  preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
  wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;
+ /** SHP2: new game with sectional ships (WorldRequest shipsVersion 1). Default off. */sectionalShips:boolean;
 };
 export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
  {size:1040,name:'Standard',hint:'Quickest to create'},
@@ -21,7 +22,7 @@ export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
  {size:2940,name:'Vast',hint:'8× area · slower'},
  {size:4160,name:'Immense',hint:'16× area · slowest'},
 ];
-export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false};
+export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,sectionalShips:false};
 /** The tutorial teaches on a small, forgiving world with long seasons, so the first winter does not arrive mid-lesson.
  * Only applied when the player picks Tutorial; every field stays editable. */
 export const TUTORIAL_START_OPTIONS:Partial<StartOptions>={size:1040,difficulty:'easy',yearLength:3600,preset:'river-valley'};
@@ -45,7 +46,7 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
  if(typeof o.difficulty==='string'&&o.difficulty in DIFFICULTIES)out.difficulty=o.difficulty as Difficulty;
  if(YEAR_LENGTH_PRESETS.some(p=>p.seconds===o.yearLength))out.yearLength=o.yearLength as number;
  if(validSkin(o.skin))out.skin=o.skin;
- for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
+ for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','sectionalShips'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
  return out;
 }
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
@@ -54,7 +55,8 @@ export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldReques
   ...(o.yearLength!==DEFAULT_YEAR_SECONDS?{yearLength:o.yearLength}:{}),
   ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
   ...(o.seaTides?{tideVersion:2 as const}:{}),
-  ...(o.quests?{questsVersion:1 as const}:{})};
+  ...(o.quests?{questsVersion:1 as const}:{}),
+  ...(o.sectionalShips?{shipsVersion:1 as const}:{})};
  return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};
 }
 /** One short line for the loading screen: what is being made. */
