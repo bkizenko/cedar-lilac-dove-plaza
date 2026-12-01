@@ -30,7 +30,9 @@ test('bridge span and construction survive saves; forged wide spans are rejected
 
 test('a command aimed at blocked water follows its fallback route rather than replanning each frame',()=>{
  const {g,u}=fixture(),b=g.makeBld('bridge',0,0,0);g.state.buildings=[b];g.rebuildWalk();u.selected=true;u.carry=8;u.carryType='wood';g.issueMove(4,0);
- drive(g,u,40,()=>g.workerAI(u,.1));assert.equal(u.order,'hold');assert.ok(u.z>4&&u.z<6);assert.equal(u.carry,8);assert.ok(g.walkable(u.x,u.z));
+ drive(g,u,40,()=>g.workerAI(u,.1));assert.equal(u.order,'hold');
+ // Every deck cell is walkable (its cross-axis neighbour is river bed, not a ledge), so the fallback is the deck point nearest the water target.
+ assert.ok(Math.hypot(u.x-4,u.z)<=4.5,JSON.stringify({x:u.x,z:u.z}));assert.equal(u.carry,8);assert.ok(g.walkable(u.x,u.z));
 });
 
 test('drawn bridges keep chosen banks, scale materials, and retain their span through saves',()=>{

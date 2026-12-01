@@ -5,6 +5,10 @@ import type {Building,Unit} from './types';
 export type BridgeSpan={ax:number;az:number;bx:number;bz:number};
 export const BRIDGE_WIDTH=5.2;
 export const MAX_BRIDGE_SPAN=28;
+/** Largest step from a bank onto the deck; walking and routing both refuse a 2.45 m ledge. */
+export const MAX_DECK_STEP=2;
+/** A deck that must clear water far above a bank leaves a ledge nobody can climb. */
+export function bridgeDeckStepOk(g:Game,s:BridgeSpan){const top=bridgeDeckTop(g,s);return top-g.height(s.ax,s.az)<=MAX_DECK_STEP&&top-g.height(s.bx,s.bz)<=MAX_DECK_STEP;}
 
 /** Short timber crossings need two gentle dry banks, not an ocean-spanning road. */
 export function planBridge(g:Game,x:number,z:number):BridgeSpan|null {
@@ -37,7 +41,7 @@ export function planBridge(g:Game,x:number,z:number):BridgeSpan|null {
       if(h<g.waterAt(px,pz)+.12)water++;
     }
     const candidate={ax:left.x,az:left.z,bx:right.x,bz:right.z};
-    if(valid&&water>=4&&!bridgeDeckBlocked(g,candidate)){best=candidate;bestLength=length;}
+    if(valid&&water>=4&&!bridgeDeckBlocked(g,candidate)&&bridgeDeckStepOk(g,candidate)){best=candidate;bestLength=length;}
   }
   return best;
 }
@@ -48,10 +52,22 @@ export function onBridge(span:BridgeSpan,x:number,z:number,margin=0){
   const across=Math.abs((x-span.ax)*dz-(z-span.az)*dx)/length;
   return along>=-margin&&along<=length+margin&&across<=BRIDGE_WIDTH/2-margin;
 }
+/** Freeboard of the deck over the highest water under it (renderer and sim share this). */
+export const BRIDGE_FREEBOARD=.6;
+const deckTops=new WeakMap<BridgeSpan,{key:string;top:number}>();
+/** Highest water surface under the deck (centre and both edges) plus freeboard. Owned local water
+ * (worldgen 21) can sit well above the sea-level water read at a dry bank, so the deck clears the
+ * river itself, not the bank's water reading. Cached per span and water level. */
+export function bridgeDeckTop(g:Game,span:BridgeSpan){
+  const w=g.world,key=`${w.waterY}|${w.seaTideY??0}|${w.baseWaterY}`,old=deckTops.get(span);if(old&&old.key===key)return old.top;
+  const dx=span.bx-span.ax,dz=span.bz-span.az,len=Math.hypot(dx,dz)||1;let water=-Infinity;
+  for(let t=0;t<=len;t+=.5)for(const side of [-BRIDGE_WIDTH/2,0,BRIDGE_WIDTH/2])water=Math.max(water,g.waterAt(span.ax+dx*t/len+dz*side/len,span.az+dz*t/len-dx*side/len));
+  const top=water+BRIDGE_FREEBOARD;deckTops.set(span,{key,top});return top;
+}
 export function bridgeHeight(g:Game,span:BridgeSpan,x:number,z:number){
   const dx=span.bx-span.ax,dz=span.bz-span.az;
   const t=Math.max(0,Math.min(1,((x-span.ax)*dx+(z-span.az)*dz)/(dx*dx+dz*dz)));
-  return g.height(span.ax,span.az)*(1-t)+g.height(span.bx,span.bz)*t+.18;
+  return Math.max(g.height(span.ax,span.az)*(1-t)+g.height(span.bx,span.bz)*t+.18,bridgeDeckTop(g,span));
 }
 export function bridgeApproach(g:Game,u:Unit,b:Building){return bridgeWorkApproach(g,u,b);}
 
@@ -71,17 +87,20 @@ export function validBridgeSpan(g:Game,s:BridgeSpan){
  const dx=s.bx-s.ax,dz=s.bz-s.az,len=Math.hypot(dx,dz);
  if(len<5||len>MAX_BRIDGE_SPAN)return false;
  const a=g.height(s.ax,s.az),b=g.height(s.bx,s.bz);
- if(Math.min(a,b)<=g.waterAt((s.ax+s.bx)/2,(s.az+s.bz)/2)+.55||Math.abs(a-b)>len*.18)return false;
+ // Each bank is judged against its own water, as planBridge does: owned rivers sit above a dry bank's
+ // reading, and the deck clears them (bridgeDeckTop) as long as the step up stays climbable.
+ if(a<=g.waterAt(s.ax,s.az)+.55||b<=g.waterAt(s.bx,s.bz)+.55||Math.abs(a-b)>len*.18)return false;
  let water=0;
  for(let t=-1.5;t<=len+1.5;t+=.5){
   for(const side of [-BRIDGE_WIDTH/2,0,BRIDGE_WIDTH/2]){
    const x=s.ax+dx*t/len+dz*side/len,z=s.az+dz*t/len-dx*side/len,h=g.height(x,z);
-   if(h<g.waterAt(x,z)-3.5||h>Math.max(a,b)+1)return false;
+   // No hump under the deck; behind each bank, the same 1.5 m frontage rule planBridge uses.
+   if(h<g.waterAt(x,z)-3.5||(t>=0&&t<=len?h>Math.max(a,b)+1:Math.abs(h-(t<0?a:b))>1.5))return false;
    if((t<=0||t>=len)&&h<=g.waterAt(x,z)+.28)return false;
    if(g.state.buildings.some(site=>site.hp>0&&Math.abs(x-site.x)<site.w*.4+.6&&Math.abs(z-site.z)<site.d*.4+.6))return false;
    if(side===0&&t>=0&&t<=len&&h<g.waterAt(x,z)+.12)water++;
   }
  }
- return water>=4;
+ return water>=4&&bridgeDeckStepOk(g,s);
 }
 export function bridgeCostScale(span?:BridgeSpan){return span?Math.max(1,Math.hypot(span.bx-span.ax,span.bz-span.az)/16):1;}

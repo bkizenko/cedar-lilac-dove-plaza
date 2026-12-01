@@ -1150,7 +1150,8 @@ export class Game {
         const z = -(this.world.size/2) + (iz + 0.5) * cell;
         const h = this.travelHeight(x, z);
         let ok = h >= this.waterAt(x,z) + WALK_CLEARANCE && this.withinWorld(x, z, 1.5);
-        if (ok) {
+        // A finished deck cell is judged by the deck alone: its cross-axis neighbour is river bed, not a cliff to step down.
+        if (ok && !(this.bridges.length&&this.bridges.some(b=>onBridge(b.bridge!,x,z)))) {
           const hE = this.travelHeight(x + cell, z);
           const hN = this.travelHeight(x, z + cell);
           if (Math.abs(h - hE) > 2.45 || Math.abs(h - hN) > 2.45) ok = false;
