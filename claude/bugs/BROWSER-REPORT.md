@@ -84,3 +84,48 @@ Setup: new game, Full Hearthwild ticked, Island map, Standard size. Pane reporte
 - Quests: none offered by 414 game seconds (rules: first offer 420 s, then a hall with 8 people per hall, or a known raider camp). Volunteer parties, trade/meeting UI, injuries banners, Forces stress rows on a strained building: need a hall/neighbour contact/time; not reached. Placement card does show forces rows ("SOUND Ground", "SOUND Storeys") on a hut.
 - Dock panel (placed via placeBuilding at a valid shore point 16 m from camp; dockSites list is empty on island maps so dock needs any valid bank): renders Boats & fishing, river ferry/canoe/punt, "Hull in sections" (Planked rowing boat 4 sections, Decked sailing trader 7), "Lay the keel" disabled with reason ("nobody here can do laying a keel on a slipway yet"), Port & fleet, Transport, Recycle. No errors.
 - Perf: pane hidden, about 1 game second per wall second at 8x with a Standard map; not trustworthy.
+
+## BT3 (live build 92a1eb7, real reload, pane 1024x768 / 1366x768 / 390x844, Full Hearthwild new game, Standard river-valley map)
+
+Method note: the Browser pane was hidden (rAF throttled, screenshots come back grey), so I verified layout with rect checks on interactive elements and drove time with game.step(0.1) in chunks (about 10-20 game s per wall s early, slowing to 7 as the village grew). Chunks over about 30 s wall time make javascript_tool return "Internal error" even though the steps ran. UI was used for: new game + Full Hearthwild checkbox, Auto work, 8x, Build tray/Food tab/Hut placement card, Forces card (fire steward + firebreak buttons), Quests card, neighbour meeting panel, Halls panel party answer. Buildings were placed through game.placeBuilding and selection through game.selectAt + engine.pushHud (no click on canvas).
+
+### BT2 layout fixes re-verified after reload
+- 1024x768: Next card hidden while tray/placement card open; Hut placement card header intact (scrollHeight == clientHeight, 454..650); tray 88..620 x 268..658, no overlap with handle dock/rail/minimap/dock. Bottom dock buttons all inside 587..979 at 1366.
+- 1366x768: dock 580..1042, minimap starts 1054: no overlap (BT2-3 holds). Tray in right column 580..1042.
+- Phone 390x844: resource cells no longer clip ("18/33" fits in 92 px). BT2-6 'clipping 5/' is gone.
+
+### BT3-1 (MED, FIXED) Notes column ran under the minimap at 1024 and 1366
+- .hw-notes max-height reserved 330 px for the minimap, which is 360 tall at 1366 (top 396) and 310 at <=1100 with bottom 112 (top 346). A "hw-note.hw-info" sat 64 px over the minimap at 1366, a chip 38 px over it at 1024. Now reserves 396 px (436 at <=1100), minimum 96.
+
+### BT3-2 (LOW, FIXED) "FIRST NEEDS" label under the open Build tray at 1366
+- The tray's right edge (1042) is 59 px right of the chip row's left edge; the label was covered. Label hidden at 1101..1500 px (the Fire/Shelter chips remain).
+
+### BT3-3 (MED, FIXED) Phone: speed bar was 558 px wide in a 374 px column (right edge at 691)
+- Speed group + music group + two fold buttons + Menu. On <=760: music group (still in Menu/settings via MusicControls) and the two minimise buttons hidden inside .hw-speed; row now fits.
+
+### BT3-4 (LOW, FIXED) Phone: More handle (64..190 x 164..212) overlapped the Alerts/News chips (166..272 x 132..184) and the rail (right edge 70) by 6 px
+- Handle dock starts at 190 px on phone and at x 74 (rail clear); notes column also at x 74. handleDockModel DOCK.topPhone added, layout test updated. Not re-screenshotted (needs rebuild).
+
+### BT3-5 (LOW, FIXED) New game: Full Hearthwild checkbox at y 736-765 of a 768 viewport (modal scrolls, 1335 px tall)
+- It is now the first control in the options form.
+
+### BT3-6 (LOW, FIXED) Forces roads card printed "108.91688842458143 trips"
+- Rounded.
+
+### Survival: year 1 DID starve (Auto work, 4 huts, no farm until winter)
+Pop/food over time (game s): t15 5/117, t702 5/284, t716 5/276 (queued 4 huts: wood 219 to 29), t1466 5/0 (winter Y1, all 5 workers on food, no forage left, 0 animals near), t1543 "The stores run thin", t1660 hunger wounds on all 5 (hp 0-5 of 42), t1775 5/8. I placed 4 fields at t1775 (winter), tubers sown/harvested: t2126 5/26, t2353 5/0 again (fever, weakened), food 5 through spring Y2, then harvest: t2785 5/245, t2970 5/766, t3070 6, t3170 7, t3590 9/25 food 459 (hall done), t4138 17, t5470 18/33 food 938. Nobody died of hunger, but a passive start (Auto work only) is one winter from collapse and never grew population in year 1 or 2 (pop 5 stuck 2000 s). Auto work never founds food production; the first Needs chips said Fire/Shelter only. No death, no ending.
+
+### Reached now
+- Quest offered: "Found a second settlement" at t3622 (hall done + 8 people). Quests card works. BUG BT3-7 (LOW, not fixed): quest card says "0 m south" and Look there jumps to the existing hall (offer x/z is the last hall, not a site; text says "a walk away"). Accept/decline not exercised (decline = "Not now").
+- Neighbour meetings (twice: Enesh/Kehumeul, Oresh/Ksetraheesh): panel fits (702/706 px at 1366x768), phrasebook and "Why" line present, Greet / Ask about their people (sub-menu with phrase buttons) / Propose a trade / Swear peace work, game pauses on contact. BT3-8 (LOW): after "Step closer to trade" the foraging stranger kept walking (470 m away within 360 game s), the panel stayed on "Aaisebu is walking closer" forever with Back as the only exit; no "they left" message and my carrier stood idle ('hold') at the old spot. Also the disabled-action row shows an unrelated hint line "Meet a qualified artisan while they demonstrate a method." under the trade panel.
+- Volunteer party offer (exile motive, unrest 48): two offers expired unseen while I fast-forwarded (unrest +8 each, "refused exile party"); the third showed as a Realm "decision" report. BT3-9 (LOW, not fixed): the Realm card row is only a "Look there" button, the real choices (colony / chartered town / daughter city / refuse) live in the Halls card, nothing in the Realm row says so. Found a colony -> "No open ground found near the hall: pick a site" (reasonable, offer stays).
+- Injury banners: "Junbeud is hurt: a battle wound (serious)" (raid), "Aainkataach is hurt: an injury (serious)", hunger/fever/illness wounds, "has recovered ... well cared for". Raid by Orila killed one; no militia, village sacked once.
+- Forces card: Fire row works live (NO FIRE, "6 hurt", Cut a firebreak 4 wood, Fire steward toggles on, firebreak mode enters). BT2-1 verified. Strained building: Forces said "Every building stands sound" the whole run (no strained building reached; a 1-storey hut village does not stress).
+- Natural fire: lightning fires burned on rival buildings (teams 1, 2, 5; up to 8 at once, "saved" outcomes logged) during a Drought banner; none reached the player village in about 1500 s of drought/autumn, so player-side fire alerts and firebreak use under a real burn were NOT reached.
+- Stone stall (BT3-10, MED, not fixed): the only nearby outcrop (19 m) was exhausted, the rest (54-58 m) have no quarry, Auto work gathers stone only near a quarry/cornerstone/within 28 m of camp. Cooking hearth site sat "blocked: Materials missing: 4 stone" for 1000+ s with stone 0 while 12 workers farmed/chopped; nothing tells the player to build a quarry. After I placed a quarry stone went 0 to 149 in 350 s. Same class as BT1-7 (the wood anchor): a blocked site needing stone should also place one worker on the nearest outcrop or hint "build a quarry". Left unfixed (settlement.ts task priorities, needs a design call).
+- Dock + Lay the keel: dock built at 10 m from camp; panel renders (river ferry, hull in sections, Lay the keel disabled with reason "nobody here can do laying a keel on a slipway yet"); no slipway project or method reachable in 5470 s. Sectional ship flow NOT reached.
+- Console errors: only two "i?.closest is not a function" at Dp.key from my own synthetic document KeyboardEvent (target not an element); no errors from play. (Cosmetic hardening candidate: guard closest in the key handler.)
+- Other: "Offer peace" top button gives "Peace or a ceasefire can be offered to a known tribe..." banner with no choice. "Orila declares war on you (their demand went unanswered)" at 4063: demand dialog was never seen in the pane.
+
+### Not reached
+- Player-village natural fire, strained building, quest accept path, sectional keel/slipway, trade confirmation (stranger walked off).

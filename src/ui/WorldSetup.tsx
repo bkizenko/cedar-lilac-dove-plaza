@@ -13,6 +13,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
   const size = value.size;
   return (
     <>
+      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, sectional ships, dye and marble) · new worlds only</label>
       <label>
         Difficulty
         <select aria-label="New world difficulty" value={value.difficulty} onChange={(e) => set("difficulty", e.target.value as StartOptions["difficulty"])}>
@@ -52,7 +53,6 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
         </select>
       </label>
       {showSkin && <SkinPicker value={value.skin} onChange={(skin) => set("skin", skin)} />}
-      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, sectional ships, dye and marble) · new worlds only</label>
       <label><input type="checkbox" checked={value.wildCraft} onChange={(e) => set("wildCraft", e.target.checked)} /> Detailed hunting, hides and preserving · new worlds only</label>
       {testMode && <label><input type="checkbox" checked={value.previewRiverbanks} onChange={(e) => set("previewRiverbanks", e.target.checked)} /> Experimental riverbanks</label>}
       <label><input type="checkbox" checked={value.sharedRoutes} onChange={(e) => set("sharedRoutes", e.target.checked)} /> Shared routes</label>

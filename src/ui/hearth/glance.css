@@ -135,3 +135,4 @@
 .hw-meter-s.is-full{box-shadow:inset 0 0 0 1px var(--hw-bad)}
 /* 'Full' on an 8px bar cannot meet the 16px text floor: the red rim, bar colour and tooltip show it; the word stays for screen readers. */
 .hw-meter-full{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;pointer-events:none}
+@media (min-width:1101px) and (max-width:1500px){.hw-fn-label{display:none}}
