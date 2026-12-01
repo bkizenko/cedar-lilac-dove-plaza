@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {resolveGate} from './extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 /** Medieval and Renaissance production gates and batch sizes (game units, tuning values, not assays).
  * Steel: bloom plus extra charcoal at the forge, with loss, so steel is dearer than iron per kilogram of metal.
@@ -9,6 +10,7 @@ const GATES:Record<string,{age:number;words:string}>={carburizeSteel:{age:LATE_A
 /** Null when the recipe has no late-age gate or the society has reached it. */
 export function lateRecipeIssue(g:Game,team:number,recipe:string){
  const gate=Object.hasOwn(GATES,recipe)?GATES[recipe]:undefined;if(!gate)return null;
+ {const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games (P1)
  return (g.tribe(team)?.age??0)<gate.age?`Making ${gate.words} needs a more advanced age`:null;
 }
 /** Books in the stores make every batch of practised work go a little faster (taught practice is transferable); a finished academy doubles the gain. Derived from stock, nothing is stored. */

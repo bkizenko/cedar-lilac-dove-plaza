@@ -33,7 +33,11 @@ export type MethodEffect=
  {kind:'openUnit';types:string[]}|
  {kind:'openSection';sections:string[]}|
  /** bounded multiplier on a named recipe parameter; |factor-1| <= 0.25 */
- {kind:'tune';recipe:ProductionRecipe;param:'fuel'|'yield'|'failure'|'workSeconds';factor:number};
+ {kind:'tune';recipe:ProductionRecipe;param:'fuel'|'yield'|'failure'|'workSeconds';factor:number}|
+ /** P1: legacy gates that are not one recipe/building/unit list: 'mine:copper', 'coinage', 'press:wine', 'facing', 'shipClass:trader' (methods/legacy.ts) */
+ {kind:'openGate';gates:string[]};
+/** P1: a paid prototype that is not a production recipe (buildings, units, hull classes). Inputs are paid from the stores at the start. */
+export type MethodPrototype={wood?:number;stone?:number;copper?:number;items?:ItemStock;seconds:number;site?:BldType};
 export type MethodDef={
  id:string;family:MethodFamily;name:string;
  /** at least one must be 'working' in this society */
@@ -42,8 +46,12 @@ export type MethodDef={
  evidence:{counter:CounterId;amount:number}[];
  needs:{items?:ItemKind[];site?:BldType|PortWork;setting?:SettingId};
  incentives:IncentiveId[];
- trial:{recipe:ProductionRecipe}|{hullTrial:HullTrialId};
+ trial:{recipe:ProductionRecipe}|{hullTrial:HullTrialId}|{prototype:MethodPrototype};
  effect:MethodEffect;
+ /** P1: goods whose shortage pushes people to try this method (scarcity incentive) */
+ scarce?:string[];
+ /** P1: after this many successful uses with a holder at this mastery the method is 'refined' and its tune applies */
+ refine?:{uses:number;mastery:number;tune:Extract<MethodEffect,{kind:'tune'}>};
  /** UI ordering, rival pacing and legacy mapping. Never a gate. */
  eraHint:number;
 };
@@ -56,6 +64,12 @@ export type MethodState={
  /** unit ids able to do it, cap 16 */holders:number[];
  provenance:KnowledgeProvenance[];
  firstAt:number;workingAt?:number;lastPractisedAt:number;
+ /** P1: successful uses while working (refinement counter) */
+ uses?:number;
+ /** P1: when the last holder was lost with no record in store (lapse grace clock) */
+ orphanedAt?:number;
+ /** P1: a paid trial in progress: who makes it and when it resolves */
+ pending?:{makerId:number;readyAt:number;startedAt:number};
 };
 export type Bounty={id:number;team:number;/** method id or family the prize is for */target:{methodId:string}|{family:MethodFamily};escrow:ItemStock&Partial<Record<ResKind,number>>;postedAt:number;expiresAt?:number};
 export type MethodsState={
@@ -86,6 +100,9 @@ export function sanitizeMethodState(m:unknown,time:number,liveUnits:Set<number>)
   holders,provenance,firstAt,lastPractisedAt:Math.max(firstAt,at(m.lastPractisedAt,firstAt))};
  if(out.failures>out.trials)out.failures=out.trials;
  if(m.workingAt!==undefined&&fin(m.workingAt))out.workingAt=clamp(m.workingAt,firstAt,t);
+ if(Number.isSafeInteger(m.uses)&&m.uses>0)out.uses=m.uses;
+ if(fin(m.orphanedAt))out.orphanedAt=clamp(m.orphanedAt,0,t);
+ const pd=m.pending;if(obj(pd)&&Number.isSafeInteger(pd.makerId)&&fin(pd.readyAt)&&fin(pd.startedAt)&&pd.readyAt>=0&&pd.readyAt<=t+1e7)out.pending={makerId:pd.makerId,readyAt:pd.readyAt,startedAt:clamp(pd.startedAt,0,t)};
  return out;
 }
 /** Repairs state.methods in place. A wholly malformed record is removed (feature off), never a load failure. */

@@ -1,4 +1,5 @@
 import {carryingCapacity} from "./haulage";
+import {resolveGate} from './extensions';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {isDependent} from "./settlement";
@@ -95,7 +96,9 @@ export function digStone(g:Game,u:Unit,b:Building){
 
 export function staffQuarry(g:Game,id:number,kind:"stone"|"copper"|"iron"="stone"){
   const b=g.state.buildings.find(b=>b.id===id&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return 0;
-  if(kind!=='stone'&&g.tribe(0).age<(kind==='copper'?1:2)){g.banner(`The ${kind==='copper'?'Bronze':'Iron'} Age unlocks ${kind} extraction. The exposed vein remains available.`,4);return 0;}
+  const methodGate=kind==='stone'?undefined:resolveGate(g,0,`mine:${kind}`); // methods games (P1): the smelting method decides
+  if(methodGate){g.banner(methodGate,4);return 0;}
+  if(kind!=='stone'&&methodGate===undefined&&g.tribe(0).age<(kind==='copper'?1:2)){g.banner(`The ${kind==='copper'?'Bronze':'Iron'} Age unlocks ${kind} extraction. The exposed vein remains available.`,4);return 0;}
   const capacity=kind==='stone'&&quarryAvailable(g,b)?QUARRY_RULES.seamWorkerCapacity:knownOutcrops(g,b,kind).filter(n=>g.workBoard.connected(g,b.x,b.z,n.x,n.z)).length*QUARRY_RULES.surfaceWorkersPerOutcrop;
   let staffed=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.order==='gather'&&u.job===kind&&u.node&&Math.hypot(u.node.x-b.x,u.node.z-b.z)<=QUARRY_R).length,sent=0;
   const selected=g.selectedUnits(),pool=(selected.length?selected:g.state.units).filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&u.carry===0&&
