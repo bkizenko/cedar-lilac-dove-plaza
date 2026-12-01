@@ -38,7 +38,7 @@ async function runWorld(seed){
  const siteGrain=Object.fromEntries(rivals.map(t=>{const c=g.campOf(t),sp=findRivalFarmSpot(g,t,c.x,c.z);if(!sp)return [t,null];const b=g.makeBld('farm',sp.x,sp.z,t);return [t,Math.round(fieldTerrain(g,b).grain*100)/100];}));
  const rows=[];
  const sample=()=>({t:Math.round(g.state.time),player:g.popNow(0),playerReserve:Math.round(reserveSeconds(g,0)),playerWater:Math.round(g.tribe(0).survival?.waterLiters??-1),playerThirst:Math.round(Math.max(0,...g.state.units.filter(u=>u.team===0&&u.hp>0).map(u=>u.thirstSeconds||0))),playerBuildings:g.state.buildings.filter(b=>b.team===0&&b.hp>0).length,
-  rivals:rivals.map(t=>({team:t,alive:g.tribe(t).alive,pop:g.popNow(t),buildings:g.state.buildings.filter(b=>b.team===t&&b.hp>0).length,age:g.tribe(t).age}))});
+  rivals:rivals.map(t=>{const h=g.state.rivalCompetence?.herds?.[String(t)];return {team:t,alive:g.tribe(t).alive,pop:g.popNow(t),herd:h?{head:h.goat+h.sheep,tamed:h.tamed,born:h.born,culled:h.culled}:null,buildings:g.state.buildings.filter(b=>b.team===t&&b.hp>0).length,age:g.tribe(t).age};})});
  for(let i=0;i<seconds*3;i++){
   if(g.state.encounter)answerEncounter(g,'observe');
   g.step(1/3);bot?.tick();
@@ -86,6 +86,12 @@ if(opt('world',null)!==null){
  const stat=v=>v.length?`n=${v.length} mean ${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)} min ${Math.min(...v)} max ${Math.max(...v)} dead ${v.filter(x=>x===0).length}`:'n=0';
  lines.push('Final-sample rival people on fertile sites (grain factor >= 0.5): '+stat(sitePop(false)));
  lines.push('Final-sample rival people on poor sites (grain factor < 0.5):     '+stat(sitePop(true)));
+ // Poor-site survival (rival herding, rivalHerding.ts): alive, and "viable" = at least 5 people, at the mid and final samples; plus what the herds did.
+ const survival=(poor,row)=>{const v=[];for(const r of ok)for(const p of r.profiles){if(p.siteGrain===null||(p.siteGrain<.5)!==poor)continue;const rr=row==='final'?r.rows[r.rows.length-1]:r.rows.reduce((b,x)=>Math.abs(x.t-mid)<Math.abs(b.t-mid)?x:b),x=rr.rivals.find(q=>q.team===p.team);v.push(x.alive?x.pop:0);}return v;};
+ for(const [label,row] of [['mid','mid'],['final','final']]){const v=survival(true,row);lines.push(`Poor-site survival at ${label} sample: alive ${v.filter(x=>x>0).length}/${v.length}, 5+ people ${v.filter(x=>x>=5).length}/${v.length}, mean ${v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):'-'}`);}
+ {const hs=[];for(const r of ok){const last=r.rows[r.rows.length-1];for(const x of last.rivals)if(x.herd){const p=r.profiles.find(q=>q.team===x.team);hs.push({poor:p.siteGrain!==null&&p.siteGrain<.5,...x.herd});}}
+  const sum=(a,k)=>a.reduce((n,x)=>n+x[k],0);
+  lines.push(`Herds at final sample: ${hs.length} rivals herded (${hs.filter(x=>x.poor).length} on poor sites); tamed ${sum(hs,'tamed')}, born ${sum(hs,'born')}, slaughtered ${sum(hs,'culled')}, head now ${sum(hs,'head')}`);}
  const strongFertile=[];for(const r of ok){const last=r.rows[r.rows.length-1],cand=r.profiles.filter(p=>p.siteGrain!==null&&p.siteGrain>=.5).sort((a,b)=>(b.overall??0)-(a.overall??0))[0];if(!cand)continue;const x=last.rivals.find(q=>q.team===cand.team);strongFertile.push({seed:r.seed,tier:cand.tier,rival:x.alive?x.pop:0,player:last.player});}
  lines.push('Best-ability rival on a fertile site vs player at the final sample: '+(strongFertile.map(x=>`seed ${x.seed} ${x.tier} ${x.rival} vs ${x.player}`).join(' | ')||'none'));
  lines.push('Annexations in the run: '+ok.reduce((n,r)=>n+r.annexed.length,0)+' in '+ok.filter(r=>r.annexed.length).length+' worlds');
