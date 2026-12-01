@@ -4,8 +4,8 @@ import {ITEM_NAMES,type ItemKind} from '../game/production';
 import {SILVER_RULES} from '../game/ladder/silverLead';
 
 /** Ladder goods shown with their HUD labels. Stock is read straight from the society's stores. */
-export const LADDER_STOCK_KINDS=['saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur'] as const satisfies readonly ItemKind[];
-export const LADDER_STOCK_LABEL:Record<typeof LADDER_STOCK_KINDS[number],string>={saltLoaf:'Salt',lead:'Lead',silver:'Silver',pitch:'Pitch',heavyRope:'Cable',sailcloth:'Canvas',saltpetre:'Saltpetre',sulphur:'Sulphur'};
+export const LADDER_STOCK_KINDS=['saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab'] as const satisfies readonly ItemKind[];
+export const LADDER_STOCK_LABEL:Record<typeof LADDER_STOCK_KINDS[number],string>={saltLoaf:'Salt',lead:'Lead',silver:'Silver',pitch:'Pitch',heavyRope:'Cable',sailcloth:'Canvas',saltpetre:'Saltpetre',sulphur:'Sulphur',blueCloth:'Blue cloth',purpleCloth:'Purple cloth',marbleSlab:'Marble'};
 const button='min-h-9 rounded border border-bronze/40 px-2 py-1 text-xs disabled:opacity-50';
 
 /** Market or town hall selection: strike silver ingots in stores into coins (the engine `strike-silver` command). */

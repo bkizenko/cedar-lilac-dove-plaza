@@ -11,16 +11,19 @@ import {defineRecipe} from '../recipeDefine';
 export type LodeKindA='tin'|'brine'|'silverLead';
 /** Ladder B (P4): pitch pine stands, hemp stands, sulphur vents. */
 export type LodeKindB='resinPine'|'hemp'|'sulphur';
-export type LodeKind=LodeKindA|LodeKindB;
-export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead','resinPine','hemp','sulphur'];
+/** Ladder C (ERA3): woad stands (Iron), purple-dye murex beds and marble outcrops (Classical). Only in worlds with state.ladderC. */
+export type LodeKindC='woad'|'murex'|'marble';
+export type LodeKind=LodeKindA|LodeKindB|LodeKindC;
+export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead','resinPine','hemp','sulphur','woad','murex','marble'];
+export const LODE_KINDS_C:readonly LodeKindC[]=['woad','murex','marble'];
 export const LODE_KINDS_B:readonly LodeKindB[]=['resinPine','hemp','sulphur'];
 /** Item an ore carrier brings home for each lode kind. */
-export const LODE_ITEM:Record<LodeKind,'tinOre'|'brine'|'silverLeadOre'|'pineKnots'|'hemp'|'sulphur'>={tin:'tinOre',brine:'brine',silverLead:'silverLeadOre',resinPine:'pineKnots',hemp:'hemp',sulphur:'sulphur'};
-export const LODE_NAME:Record<LodeKind,string>={tin:'tin lode',brine:'brine spring',silverLead:'silver-lead lode',resinPine:'pitch pine stand',hemp:'hemp stand',sulphur:'sulphur vent'};
+export const LODE_ITEM:Record<LodeKind,'tinOre'|'brine'|'silverLeadOre'|'pineKnots'|'hemp'|'sulphur'|'woad'|'murex'|'marble'>={tin:'tinOre',brine:'brine',silverLead:'silverLeadOre',resinPine:'pineKnots',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble'};
+export const LODE_NAME:Record<LodeKind,string>={tin:'tin lode',brine:'brine spring',silverLead:'silver-lead lode',resinPine:'pitch pine stand',hemp:'hemp stand',sulphur:'sulphur vent',woad:'woad field',murex:'murex shell bed',marble:'marble outcrop'};
 /** Age at which a society can work the lode (the exposed deposit stays on the map and visible before then). */
 /** Short labels for the quarry report ("12 tin exposed"). */
-export const LODE_SHORT:Record<LodeKind,string>={tin:'tin',brine:'brine',silverLead:'silver-lead',resinPine:'pitch pine',hemp:'hemp',sulphur:'sulphur'};
-export const LODE_MIN_AGE:Record<LodeKind,number>={tin:1,brine:2,silverLead:3,resinPine:4,hemp:4,sulphur:5};
+export const LODE_SHORT:Record<LodeKind,string>={tin:'tin',brine:'brine',silverLead:'silver-lead',resinPine:'pitch pine',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble'};
+export const LODE_MIN_AGE:Record<LodeKind,number>={tin:1,brine:2,silverLead:3,resinPine:4,hemp:4,sulphur:5,woad:2,murex:3,marble:3};
 
 export const LADDER_A_RULES={version:1,
  /** Sites per square kilometre of map (rounded, at least the minimum). Tin is deliberately the rarest. */

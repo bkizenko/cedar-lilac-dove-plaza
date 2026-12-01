@@ -5,6 +5,7 @@ import {LATE_AGE_RULES as R} from './lateAgeRules';
 import type {BldType} from './types';
 import {NITRE_RULES} from './ladder/nitre';
 import {NAVAL_RULES} from './ladder/navalStores';
+import {DYE_RULES} from './ladder/dyeMarble';
 /** Medieval steel and Renaissance paper: topics report only physical evidence (stock, delivered batches). Reading grants nothing. */
 const sites=(g:Game,type:BldType)=>g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type===type&&g.finished(b));
 function proposal(g:Game,recipe:ProductionRecipe,type:BldType,missing:string){
@@ -49,10 +50,18 @@ export function lateKnowledgeTopics(g:Game):KnowledgeTopic[]{
    result:`${done} naval-store batches physically delivered`,adoption:'A sea cog or a great galley is laid down only with pitch, cable and canvas in store.',
    metrics:{pineKnots:knots,pitch,hemp,heavyRope:rope,sailcloth:cloth,batches:done},actions:[{id:'late:pitch',label:'Burn pitch',blockedReason:proposal(g,'burnPitch','kiln','Finish a kiln for a tar kiln').reason},{id:'late:rope',label:'Lay heavy rope',blockedReason:proposal(g,'twistHeavyRope','fibreWorkshop','Finish a fibre workshop').reason},{id:'late:sailcloth',label:'Weave sailcloth',blockedReason:proposal(g,'weaveSailcloth','fibreWorkshop','Finish a fibre workshop').reason}],limitation:'Hull rot and deep-keel caulking come with ship sections; pitch is spent at commissioning for now.'});
  }
+ if(age>=DYE_RULES.woadAge&&g.state.ladderC===1){
+  const D=DYE_RULES,it=(t.items||{}) as Record<string,number|undefined>,woad=it.woad||0,murex=it.murex||0,marble=it.marble||0,blue=it.blueCloth||0,purple=it.purpleCloth||0,slabs=it.marbleSlab||0;
+  const done=batches(g,'dyeBlueCloth')+batches(g,'dyePurpleCloth')+batches(g,'dressMarble');
+  out.push({id:'late-dyes',title:'Dyes and marble',need:'Plain cloth and rough stone sell cheaply; woad, shell purple and dressed marble are what neighbours pay for.',stage:done?'proven':woad||murex||marble||blue||purple||slabs?'observation':'need',
+   observation:`${woad} woad · ${murex} murex · ${marble} marble · ${blue} blue cloth · ${purple} purple cloth · ${slabs} slabs held`,experiment:`Fibre workshop: ${D.blueWoad} woad + ${D.blueCloth} cloth → ${D.blueCloth} blue cloth (Iron); ${D.purpleMurex} murex + ${D.purpleCloth} cloth → ${D.purpleCloth} purple cloth (Classical). Quarry: ${D.marbleBlocks} marble → ${D.slabOut} slabs (Classical).`,
+   result:`${done} dye and marble batches physically delivered`,adoption:'Blue and purple cloth and marble slabs are trade goods; nothing appears without delivered plants, shells, stone and cloth.',
+   metrics:{woad,murex,marble,blueCloth:blue,purpleCloth:purple,marbleSlab:slabs,batches:done},actions:[{id:'late:dyeblue',label:'Dye cloth with woad',blockedReason:proposal(g,'dyeBlueCloth','fibreWorkshop','Finish a fibre workshop').reason},{id:'late:dyepurple',label:'Dye cloth with murex',blockedReason:proposal(g,'dyePurpleCloth','fibreWorkshop','Finish a fibre workshop').reason},{id:'late:marble',label:'Dress marble slabs',blockedReason:proposal(g,'dressMarble','quarry','Finish a quarry').reason}],limitation:'Marble and dyed cloth are not yet inputs to temples or wonders; they feed trade and stock.'});
+ }
  return out;
 }
 export function runLateKnowledgeAction(g:Game,id:string):KnowledgeActionResult{
- const [recipe,type,why]:[ProductionRecipe,BldType,string]|[undefined,undefined,undefined]=id==='late:steel'?['carburizeSteel','forge','Finish a forge']:id==='late:blades'?['forgeSteelBlades','forge','Finish a forge']:id==='late:powder'?[g.state.ladderB===1?'mixGunpowder':'grindGunpowder','kiln','Finish a kiln']:id==='late:nitre'?['leachNitreBed','pen','Finish a pen']:id==='late:pitch'?['burnPitch','kiln','Finish a kiln']:id==='late:rope'?['twistHeavyRope','fibreWorkshop','Finish a fibre workshop']:id==='late:sailcloth'?['weaveSailcloth','fibreWorkshop','Finish a fibre workshop']:id==='late:book'?['bindBook','fibreWorkshop','Finish a fibre workshop']:id==='late:paper'?['pressPaper','fibreWorkshop','Finish a fibre workshop']:[undefined,undefined,undefined];
+ const [recipe,type,why]:[ProductionRecipe,BldType,string]|[undefined,undefined,undefined]=id==='late:steel'?['carburizeSteel','forge','Finish a forge']:id==='late:blades'?['forgeSteelBlades','forge','Finish a forge']:id==='late:powder'?[g.state.ladderB===1?'mixGunpowder':'grindGunpowder','kiln','Finish a kiln']:id==='late:nitre'?['leachNitreBed','pen','Finish a pen']:id==='late:dyeblue'?['dyeBlueCloth','fibreWorkshop','Finish a fibre workshop']:id==='late:dyepurple'?['dyePurpleCloth','fibreWorkshop','Finish a fibre workshop']:id==='late:marble'?['dressMarble','quarry','Finish a quarry']:id==='late:pitch'?['burnPitch','kiln','Finish a kiln']:id==='late:rope'?['twistHeavyRope','fibreWorkshop','Finish a fibre workshop']:id==='late:sailcloth'?['weaveSailcloth','fibreWorkshop','Finish a fibre workshop']:id==='late:book'?['bindBook','fibreWorkshop','Finish a fibre workshop']:id==='late:paper'?['pressPaper','fibreWorkshop','Finish a fibre workshop']:[undefined,undefined,undefined];
  if(!recipe)return{accepted:false,reason:'Unknown late-age action'};
  const p=proposal(g,recipe,type,why);if(!p.site||p.reason)return{accepted:false,reason:p.reason||'No available maker'};
  const accepted=beginProduction(g,recipe,p.site.id);

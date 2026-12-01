@@ -426,7 +426,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble";
   x: number;
   z: number;
   y: number;
@@ -721,6 +721,8 @@ export type GameState = {
   lodes?: ResourceNode[];
   /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
   ladderB?: 1;
+  /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */
+  ladderC?: 1;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];
