@@ -29,6 +29,9 @@ export type StewardPolicy={
  /** per season */spendCap:Partial<Record<ResKind,number>>;
  allow:{build:boolean;levy:boolean;foreignTrade:boolean;trials:boolean};
  threat:typeof THREAT_RESPONSES[number];
+ /** P6: the named person appointed steward for this scope (a hall's governor takes precedence for a village scope) */stewardId?:number;
+ /** P6: goods the steward spent in the current season, against spendCap */spent?:{season:number;res:Partial<Record<ResKind,number>>};
+ /** P6: next steward review time (sim seconds) */nextReviewAt?:number;
 };
 export const CONDITION_KINDS=['stockBelow','foodSeasonsBelow','threatAbove','idleAdultsAbove','season','buildingDamaged','methodLapsing','all'] as const;
 export type Condition=
@@ -93,7 +96,11 @@ export function sanitizeRealmState(s:GameState){
   if(policies.length>=REALM_RULES.maxPolicies)break;
   const sc=scope(obj(p)?p.scope:undefined);
   if(!obj(p)||p.v!==1||!sc||typeof p.paused!=='boolean'||!(STEWARD_STANCES as readonly string[]).includes(p.stance)||!(THREAT_RESPONSES as readonly string[]).includes(p.threat)||!obj(p.weights)||!POLICY_WEIGHT_KEYS.every(k=>fin(p.weights[k])&&p.weights[k]>=0)||!obj(p.allow)||!['build','levy','foreignTrade','trials'].every(k=>typeof p.allow[k]==='boolean')||!fin(p.foodSeasons)||p.foodSeasons<0||!obj(p.reserves)||!obj(p.spendCap)||!Array.isArray(p.exports))continue;
-  policies.push({...(p as StewardPolicy),scope:sc,exports:(p.exports as unknown[]).filter((e):e is StewardPolicy['exports'][number]=>obj(e)&&typeof e.good==='string'&&fin(e.above)&&(e.to==='seat'||e.to==='realm'||int(e.to,1))).slice(0,32)});
+  const pol:StewardPolicy={...(p as StewardPolicy),scope:sc};
+  if(pol.stewardId!==undefined&&!int(pol.stewardId,1))delete pol.stewardId;
+  if(pol.spent!==undefined&&(!obj(pol.spent)||!fin(pol.spent.season)||!obj(pol.spent.res)))delete pol.spent;
+  if(pol.nextReviewAt!==undefined&&!fin(pol.nextReviewAt))delete pol.nextReviewAt;
+  policies.push({...pol,exports:(p.exports as unknown[]).filter((e):e is StewardPolicy['exports'][number]=>obj(e)&&typeof e.good==='string'&&fin(e.above)&&(e.to==='seat'||e.to==='realm'||int(e.to,1))).slice(0,32)});
  }
  const orders:StandingOrder[]=[],orderIds=new Set<number>();
  for(const o of list(raw.orders)){
