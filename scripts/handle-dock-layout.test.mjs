@@ -7,7 +7,7 @@ import ts from 'typescript';
 registerHooks({load(url,ctx,next){if(url.endsWith('.ts'))return{format:'module',source:ts.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,shortCircuit:true};return next(url,ctx);}});
 const {DOCK,dockLayout,overlapsIn,isPhone}=await import('../src/ui/hearth/handleDockModel.ts');
 const read=p=>readFileSync(new URL('../src/ui/'+p,import.meta.url),'utf8');
-const ALL=[{id:'realm',label:'Realm',badge:12},{id:'quests',label:'Quests',badge:3},{id:'halls',label:'Halls',badge:9},{id:'peoples',label:'Peoples',badge:7},{id:'legacy',label:'Legacy',badge:120}];
+const ALL=[{id:'realm',label:'Realm',badge:12},{id:'quests',label:'Quests',badge:3},{id:'halls',label:'Halls',badge:9},{id:'peoples',label:'Peoples',badge:7},{id:'legacy',label:'Legacy',badge:120},{id:'forces',label:'Forces',badge:4}];
 // Fixed neighbours of the dock: the left rail (x 12..76) and the Roads handle (left 84, top 92, 48 tall).
 const obstaclesFor=phone=>[{id:'rail',rect:phone?{x:8,y:132,w:52,h:400}:{x:12,y:92,w:64,h:400}},{id:'roads',rect:{x:84,y:92,w:150,h:48}}];
 const sizes=[[1920,1080],[1440,900],[1280,720],[1024,768],[820,1180],[720,900],[430,932],[390,844],[360,640],[320,568]];

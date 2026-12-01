@@ -1,0 +1,20 @@
+/* Forces panel (src/ui/forces/ForcesCard.tsx): conditions, structure stress, bridges, roads. Lives in the shared dock; no positioning here. Text 14px+, hit target 44px+. */
+.hw-forces{display:grid;gap:var(--hw-s2)}
+.hw-forces h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
+.hw-forces button{font:inherit;color:var(--hw-text);cursor:pointer;min-height:44px;padding:0 10px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.3)}
+.hw-forces button:disabled{opacity:.5;cursor:default}
+.hw-forces small{color:var(--hw-dim)}
+.hw-forces .t-bad{color:var(--hw-bad)}
+.hw-forces-cond{display:flex;flex-wrap:wrap;gap:8px 16px}
+.hw-forces-cond span{display:grid}
+.hw-forces-note{margin:0;font-size:var(--hw-fs-s)}
+.hw-forces-row{display:grid;gap:3px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22)}
+.hw-forces-head{display:flex;gap:8px;align-items:baseline}
+.hw-forces-head b{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.hw-forces-row.s-strained .hw-forces-head b{color:var(--hw-gold-2)}
+.hw-forces-row.s-failing .hw-forces-head b,.hw-forces-row.s-collapsed .hw-forces-head b{color:var(--hw-bad)}
+.hw-forces-row.r-surfaced .hw-forces-head b{color:var(--hw-good,var(--hw-gold-2))}
+.hw-forces-fix{color:var(--hw-text)!important}
+.hw-forces-acts{display:flex;flex-wrap:wrap;gap:6px}
+.hw-forces-bar{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden}
+.hw-forces-bar i{display:block;height:100%;background:var(--hw-gold-2)}
