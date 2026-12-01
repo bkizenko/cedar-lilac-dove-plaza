@@ -1,3 +1,4 @@
+import {hullCondition,hullRotSpeed,caulkPitchCost,hullRotActive,hullConditionLabel} from './ladder/hullCondition';
 import {SHIP_ITEM_COSTS,shipItemShortfall} from './ladder/navalStores';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -261,8 +262,25 @@ function tickSupply(g:Game,dt:number){
 export function navalSpeedFactor(g:Game,boat:{id:number;x:number;z:number}){
  if(!navalState(g)?.vessels.length&&!(g.state as unknown as {commanders?:{roster:unknown[]}}).commanders?.roster.length)return 1;
  const v=vesselOf(g,boat.id),starved=v&&v.stores.food<=0&&v.atSeaSeconds>0?NAVAL_RULES.starvedSpeed:1;
- return starved*(1+(fleetAuraFor(g,boat)?.navalSpeed??0));
+ return starved*hullRotSpeed(g,v)*(1+(fleetAuraFor(g,boat)?.navalSpeed??0));
 }
+
+// -- ladder B hull care ------------------------------------------------------------------------------------------------------
+/** Caulk a moored hull with pitch from the stores (ladder B only). Restores condition to full. */
+export function caulkVesselIssue(g:Game,boatId:number,team=0):string|null{
+ if(!hullRotActive(g))return 'Hulls do not rot in this world';
+ const v=vesselOf(g,boatId),b=boatById(g,boatId);if(!v||!b||v.team!==team||b.team!==team)return 'Choose one of your commissioned hulls';
+ const dock=g.state.buildings.find(d=>d.team===team&&d.type==='dock'&&d.hp>0&&g.finished(d)&&dist(d,b)<=NAVAL_RULES.harbourMeters);if(!dock)return 'Moor the hull at your finished dock to caulk it';
+ const cost=caulkPitchCost(g,v,designOfBoat(g,boatId).length);if(cost===null)return 'The hull is already sound';
+ return (g.tribe(team).items?.pitch||0)<cost?`Caulking needs ${cost} pitch in store`:null;
+}
+export function caulkVessel(g:Game,boatId:number,team=0):NavalOutcome{
+ const issue=caulkVesselIssue(g,boatId,team);if(issue)return no(issue);
+ const v=vesselOf(g,boatId)!,cost=caulkPitchCost(g,v,designOfBoat(g,boatId).length)!,items=g.tribe(team).items as Record<string,number>;
+ items.pitch-=cost;v.caulkedAt=g.state.time;v.caulkedSea=v.atSeaSeconds;
+ return {accepted:true,reason:`Hull caulked with ${cost} pitch and sound again`};
+}
+export const hullConditionView=(g:Game,boatId:number)=>{const v=vesselOf(g,boatId);if(!v||!hullRotActive(g))return null;const c=hullCondition(g,v);return{condition:c,label:hullConditionLabel(c),caulkPitch:caulkPitchCost(g,v,designOfBoat(g,boatId).length)};};
 
 // -- tick and read model ------------------------------------------------------------------------------------------------------
 export function tickNaval(g:Game,dt:number){

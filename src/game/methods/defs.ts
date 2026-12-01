@@ -14,6 +14,7 @@ import type {SkillId} from '../skills';
 import type {ProductionRecipe} from '../production';
 import type {BldType} from '../types';
 import {BRIDGE_METHOD_DEFS} from './defs-bridges';
+import {LADDER_METHOD_DEFS} from './defs-ladder';
 
 const ALL:IncentiveId[]=['scarcity','loss','rivalry','market','patronage','problem','slack'];
 const root=(id:string,family:MethodFamily,name:string,skill:SkillId):MethodDef=>({id,family,name,parents:[],skill,minMastery:0,evidence:[],needs:{},incentives:[],trial:{prototype:{seconds:0}},effect:{kind:'openGate',gates:[]},eraHint:0});
@@ -84,8 +85,9 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  m({id:'record.bookbinding',family:'record',name:'Bookbinding',parents:['record.papermaking'],skill:'toolmaking',minMastery:.45,evidence:[ev('practice:pressPaper',2)],needs:{items:['paper'],site:'fibreWorkshop'},trial:recipe('bindBook'),effect:rec('bindBook'),eraHint:5}),
  m({id:'record.academy',family:'record',name:'Academy',parents:['record.bookbinding'],skill:'toolmaking',minMastery:.5,evidence:[ev('stock:book',2)],trial:proto({wood:20,stone:20,items:{book:2},seconds:150}),effect:bld('university'),eraHint:5}),
  m({id:'arms.powder',family:'arms',name:'Gunpowder',parents:['kiln.charcoalClamp'],skill:'smithing',minMastery:.45,evidence:[ev('practice:makeCharcoal',10)],needs:{items:['charcoal','straw','bone'],site:'kiln'},trial:recipe('grindGunpowder'),effect:rec('grindGunpowder'),eraHint:5}),
- m({id:'arms.firearmsDrill',family:'arms',name:'Firearms drill',parents:['arms.powder'],skill:'fighting',minMastery:.45,evidence:[ev('practice:grindGunpowder',2)],trial:proto({items:{gunpowder:2},seconds:80}),effect:unit('arquebusier'),eraHint:5}),
+ m({id:'arms.firearmsDrill',family:'arms',name:'Firearms drill',parents:['arms.powder','arms.mixPowder'],skill:'fighting',minMastery:.45,evidence:[ev('practice:grindGunpowder',2)],trial:proto({items:{gunpowder:2},seconds:80}),effect:unit('arquebusier'),eraHint:5}),
  m({id:'hull.galleon',family:'hull',name:'Galleon hull',parents:['hull.cog'],skill:'shipwright',minMastery:.5,trial:proto({wood:60,items:{cloth:10,cordage:10},seconds:180,site:'dock'}),effect:gate('shipClass:galleon'),eraHint:5}),
+ ...LADDER_METHOD_DEFS, // ladder A/B recipes (defs-ladder.ts)
  ...BRIDGE_METHOD_DEFS, // F1 bridge ladder (defs-bridges.ts); gates read only with the forces layer
 ];
 export const METHOD_BY_ID:ReadonlyMap<string,MethodDef>=new Map(METHOD_DEFS.map(d=>[d.id,d]));

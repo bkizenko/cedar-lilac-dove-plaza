@@ -1,4 +1,5 @@
 import type {Game} from '../sim';
+import {resolveGate} from '../extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {SALT_RECIPES,SALT_RULES} from './salt';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
@@ -18,7 +19,8 @@ export const LADDER_RECIPES=[...SALT_RECIPES,...SILVER_RECIPES,'castLeadedBronze
 const AGE_WORD=['Stone','Bronze','Iron','Classical','Medieval','Renaissance'];
 export const isLadderRecipe=(r:string)=>LADDER_RECIPES.includes(r);
 export function ladderAgeIssue(g:Game,team:number,recipe:string):string|null{
- const t=g.tribe(team),need=(LADDER_RECIPE_AGE as Record<string,number>)[recipe];if(!t)return 'No such society';if(need===undefined||t.age>=need)return null;
+ const t=g.tribe(team),need=(LADDER_RECIPE_AGE as Record<string,number>)[recipe];if(!t)return 'No such society';{const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games: the recipe's method decides
+ if(need===undefined||t.age>=need)return null;
  return `This craft needs the ${AGE_WORD[need]||'a later'} Age`;
 }
 export const lodesOf=(g:Game):ResourceNode[]=>g.state.lodes??[];
