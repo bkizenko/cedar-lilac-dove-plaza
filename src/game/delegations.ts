@@ -1,5 +1,6 @@
 import {COMPACT_RULES,recordDiplomaticVisit} from './diplomaticKnowledge';
 import {receiveFood} from './pantry';
+import {notifySocietyEvent} from './extensions';
 import type { Game } from "./sim";
 import type { Unit, PeaceTerm } from "./types";
 import { knownSettlement, knownSettlementSite, localSettlementHall, beginSettlementJourney, settlementJourneySite, tradeCarrier, recordTradeMeeting } from "./barter";
@@ -63,6 +64,7 @@ export function delegationAI(g:Game,u:Unit,dt:number) {
   } else {
     if(!mission.report) g.banner(mission.kind==="gift"?"The gift carrier has returned":"The peace delegation has returned",4);
     if(u.carryType&&u.carry>0){if(u.carryType==="food")receiveFood(g,0,u.carry,u.carryFood);else g.tribe(0)[u.carryType]+=u.carry;u.carry=0;u.carryType=null;u.carryFood=undefined;}
+    if(mission.talk>=20)notifySocietyEvent(g,{kind:'guestReturned',team:0,other:mission.team,unitId:u.id});
     u.envoy=undefined;u.order="idle";u.target=null;
   }
   return true;

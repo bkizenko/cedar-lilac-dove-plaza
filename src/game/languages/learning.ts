@@ -34,6 +34,9 @@ export function onLanguageSocietyEvent(g:Game,ev:SocietyEvent){
  const s=g.state.languages;if(!s||ev.team!==0)return;
  if(ev.kind==='meeting')learnLanguage(g,ev.other,'meeting');
  else if(ev.kind==='trade')learnLanguage(g,ev.other,ev.via==='visitor'?'visit':'trade');
+ else if(ev.kind==='lesson')learnLanguage(g,ev.other,'lesson');
+ else if(ev.kind==='record')learnLanguage(g,ev.other,'record');
+ else if(ev.kind==='guestReturned')guestReturned(g,ev.other,ev.unitId);
  else if(ev.kind==='joined'){
   const lang=s.byTeam[String(ev.from)];if(lang===undefined||lang===s.byTeam['0'])return;
   if(s.speakers.some(x=>x.unitId===ev.unitId&&x.lang===lang))return; // once per person

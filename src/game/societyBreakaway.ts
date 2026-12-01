@@ -2,6 +2,7 @@
  * around its hall change team; the new society takes a share of the parent's stores in proportion to its people (conserved, taken from the parent,
  * never created). Knowledge and customs are inherited by copy; stocks, items and missions are not. Bounded: at most MAX_SOCIETIES tribes in all.
  * Returns the new team id, or null when it cannot be done safely (the breakaway then stays a recorded, recognised-but-attached hearth, as before). */
+import {addDaughter} from './languages/drift';
 import type {Game} from './sim';
 import type {Tribe,Unit} from './types';
 import {ensureRulers} from './rulersRuntime';
@@ -82,5 +83,7 @@ export function foundSocietyFromBreakaway(g:Game,hall:number,opts:{player?:boole
  remember(g,parent,'breakaway',`${rec.name} became its own society with ${people.length} people`,id);remember(g,id,'breakaway',`broke away from ${pt.name} and took its own counsel`,parent);
  recordAgreement(g,parent,id,'truce',`${pt.name} let ${rec.name} go in peace`);
  lifeEvent(g,parent,`${rec.name} is now a society of its own`,hb.x,hb.z);
+ // a daughter tongue of the parent's (languages L1): equal today, drifting apart from now; inert when state.languages is absent
+ {const L=s.languages,pl=L?.byTeam[String(parent)];if(L&&pl!==undefined&&L.byTeam[String(id)]===undefined){const d=addDaughter(L,pl,s.time,rec.name,{x:hb.x,z:hb.z});if(d!==undefined)L.byTeam[String(id)]=d;}}
  return id;
 }

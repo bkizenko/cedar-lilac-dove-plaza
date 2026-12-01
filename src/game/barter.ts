@@ -9,6 +9,7 @@ import {tradeCargoCapacity} from './tradeCargo';
 import {isRivalTeam} from "./factions";
 import type { Game } from "./sim";
 import {notifySocietyEvent} from './extensions';
+import {understanding} from './languages/understanding';
 import { predisposition } from "./people";
 import type { Unit, ResKind, TradeDeal } from "./types";
 import { isDependent, foodDemand, calendar } from "./settlement";
@@ -163,8 +164,11 @@ export function quoteShipment(
   const scarcity = (kind: ResKind) =>
     Math.max(rules.scarcityMinimum, Math.min(rules.scarcityMaximum, need(kind) / Math.max(rules.minimumStock, other[kind])));
   const terms = (ageHas(g.state,2,'econ') ? rules.economicTerms : rules.baseTerms) + Math.max(0, Math.min(1, other.trust || 0)) * rules.trustBonus - other.tension * rules.tensionPenalty;
+  // languages L-wiring: with no shared words only gestures carry the bargain, so terms are shown 20% worse (inert without state.languages)
+  const tongue = g.state.languages && team !== 0 ? understanding(g, team) : undefined;
+  const gestureTerms = tongue?.tier === 'gestures' ? 0.8 : 1;
   const marketQuantity = Math.floor(
-    (amount * worth[give] * scarcity(give) * terms * (visitingTrader ? predisposition(visitingTrader).trading : 1)) / (worth[get] * scarcity(get)),
+    (amount * worth[give] * scarcity(give) * terms * gestureTerms * (visitingTrader ? predisposition(visitingTrader).trading : 1)) / (worth[get] * scarcity(get)),
   );
   // At a physical meeting they can offer a smaller surplus rather than reject
   // every proposal that would otherwise touch their protected reserves.

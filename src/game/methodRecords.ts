@@ -1,4 +1,5 @@
 import {appendMethodRecordAcquisition,markMethodRecordReturned,validMethodRecordAcquisitions,type MethodRecordAcquisition} from './methodRecordAcquisition';
+import {notifySocietyEvent} from './extensions';
 import type {CommunityHandover} from './communityHandoverTypes';
 import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
@@ -44,7 +45,7 @@ export function materializeMethodRecord(g:Game,p:ProductionProject,u:Unit){if(p.
 export function methodRecordDeliveryIssue(g:Game,p:ProductionProject,u:Unit){if(p.methodRecordWork&&p.methodRecordWork.kind!=='author'&&p.methodRecordWork.learnerId!==u.id)return 'The original reader must perform and return this paid study or replication';if(p.methodRecordWork?.kind==='replicate'||!p.methodRecordWork)return null;const r=p.methodRecordAssetId===undefined?undefined:record(g,p.methodRecordAssetId);return !r||r.holder.kind!=='carrier'||r.holder.unitId!==u.id||u.methodRecordCargoId!==r.id?'Recover the same physical method record before completing this paid return':null;}
 export function finishMethodRecordWork(g:Game,p:ProductionProject,u:Unit,successfulReplication:boolean){const w=p.methodRecordWork;if(!w)return;const r=w.kind==='author'?record(g,p.methodRecordAssetId!):record(g,w.recordId);if(!r)return;
  if(w.kind!=='replicate'){const drop=reachedCargoCache(g,u,p.team);if(!drop)throw Error('Method record delivery must reach an actual cache');followCarrierOwnership(g,r,u);r.holder=cargoCacheHolder(drop,p.team);r.deliveredAt??=g.state.time;markMethodRecordReturned(r,u.team,g.state.time);delete u.methodRecordCargoId;}
- if(w.kind==='study'&&!r.studies.some(s=>s.personId===w.learnerId))r.studies.push({personId:w.learnerId,studiedAt:g.state.time,studyProjectId:p.id});
+ if(w.kind==='study'&&!r.studies.some(s=>s.personId===w.learnerId)){r.studies.push({personId:w.learnerId,studiedAt:g.state.time,studyProjectId:p.id});notifySocietyEvent(g,{kind:'record',team:p.team,other:r.source.team,unitId:w.learnerId});}
  if(w.kind==='replicate'){if(!successfulReplication)return;const s=r.studies.find(s=>s.personId===w.learnerId);if(!s||s.replicatedAt!==undefined)return;s.replicatedAt=g.state.time;s.replicationProjectId=p.id;const learner=g.state.units.find(v=>v.id===w.learnerId&&v.team===p.team&&v.hp>0&&!v.prisoner);if(learner){learner.productionSkills??={};const skill=learner.productionSkills[r.source.recipe]??={successfulBatches:0,taughtBatches:0,observedSeconds:0};skill.taughtBatches++;}}
 }
 export function pickupMethodRecord(g:Game,u:Unit,id:number){
