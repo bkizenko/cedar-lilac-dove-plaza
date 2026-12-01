@@ -8,6 +8,7 @@ import {isDependent} from './settlement';
 import {predisposition} from './people';
 import {noteRaidCarried} from './raidReports';
 import {directedBlocker,freeForDirectedWork,directedRank,directedFail} from './directedWork';
+import {hasTaskCommitment} from './workCommitments';
 export const WEAPONS={
   spear:{name:'Stone spear',wood:2,stone:1,copper:0,iron:0,age:0,seconds:16},
   bow:{name:'Hunting bow',wood:3,stone:1,copper:0,iron:0,age:0,seconds:24},
@@ -22,7 +23,7 @@ export function resumeWeaponWork(g:Game,u:Unit,workplaceId?:number){
  if(!job)return false;
  const direct=u.team===0;
  if(direct){const why=directedBlocker(g,u,{militia:true})??(u.stuckT>8?'That weapon maker is stuck and cannot reach a workplace; clear the way first':null);if(why)return directedFail(g,0,why);}
- else if(u.hp<=0||u.societyMissionId||u.coastalVoyageId||u.coastalCommissionId||u.prisoner||u.type!=='worker'||u.militia||isDependent(g,u)||u.carry>0||u.stuckT>8||
+ else if(u.hp<=0||hasTaskCommitment(u,'weaponWork')||u.societyMissionId||u.coastalVoyageId||u.coastalCommissionId||u.prisoner||u.type!=='worker'||u.militia||isDependent(g,u)||u.carry>0||u.stuckT>8||
    u.recalled||u.emergency||u.waterWork||u.buildOrder!==undefined||u.plantingWork||u.tamingWork||u.haulageWork||u.farmToolWork||u.copperStudy||u.studyCrop||
    u.drill!=null||u.expedition||u.envoy||u.scout||u.visit||u.foundingJourney||u.tributeJourney||
    !['idle','gather','hold'].includes(u.order))return false;
@@ -50,7 +51,8 @@ export function beginWeaponWork(g:Game,kind:WeaponKind,team=0,workplaceId?:numbe
   const free=(u:Unit)=>u.hp>0&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.plantingWork&&!u.tamingWork&&!u.husbandryWork&&!u.copperStudy&&!u.studyCrop&&!u.drill&&!u.recalled&&!u.coastalCommissionId&&work.some(b=>!!g.interactionSpot(u,b));
   const u=team===0
    ?g.state.units.filter(u=>u.team===0&&(!only||only(u))&&!directedBlocker(g,u,{militia:true})&&free(u)).sort((a,b)=>Math.min(...work.map(w=>directedRank(a,w)))-Math.min(...work.map(w=>directedRank(b,w))))[0]
-   :g.state.units.find(u=>u.team===team&&u.hp>0&&!u.prisoner&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&u.type==='worker'&&!isDependent(g,u)&&u.carry===0&&!u.plantingWork&&!u.tamingWork&&!u.husbandryWork&&!u.recalled&&!u.tributeJourney&&!u.waterWork&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.copperStudy&&!u.studyCrop&&!u.drill&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.emergency&&!u.foundingJourney&&['idle','gather','hold'].includes(u.order)&&work.some(b=>!!g.interactionSpot(u,b)));
+   // A rival never double-books a resident already holding a production batch or other reserved task: that task's release would reset its order and strand the weapon job unpaused, which blocks all later weapon work.
+   :g.state.units.find(u=>u.team===team&&u.hp>0&&!hasTaskCommitment(u)&&!u.prisoner&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&u.type==='worker'&&!isDependent(g,u)&&u.carry===0&&!u.plantingWork&&!u.tamingWork&&!u.husbandryWork&&!u.recalled&&!u.tributeJourney&&!u.waterWork&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.copperStudy&&!u.studyCrop&&!u.drill&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.emergency&&!u.foundingJourney&&['idle','gather','hold'].includes(u.order)&&work.some(b=>!!g.interactionSpot(u,b)));
   if(!u)return reject(team===0?'Nobody who can reach a weapon workplace is free of carried goods or an away mission; deliver goods first or build a crafting shelter nearby':'An available adult with empty hands and a reachable workplace is needed');
   if(t.wood<spec.wood||t.stone<spec.stone||t.copper<spec.copper)return reject(`Need ${spec.wood} logs${spec.stone?' and '+spec.stone+' stone':''}${spec.copper?' and '+spec.copper+' copper':''}`);
   const workplace=work.filter(b=>!!g.interactionSpot(u,b)).sort((a,b)=>(craftingQueue(g,a).length/craftingBenches(a)-craftingQueue(g,b).length/craftingBenches(b))*100+Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
