@@ -12,6 +12,7 @@ import type {ProductionPracticeEvent} from '../extensions';
 import {METHOD_DEFS,LEARNED_METHODS,methodDef} from './defs';
 import {METHOD_CORE_RULES as R,methodsOn,teamTracked,methodRecord,grantMethodInsight,methodAdjacent,stageWorks,methodPeople,personMastery,addMethodHolder} from './state';
 import {incentiveMultiplier} from './incentives';
+import {extensionCounter} from '../extensions';
 import {recipeSkill,skillsEnabled,unitRecord,dayIndex} from '../skillRuntime';
 import {entryMastery,type SkillId} from '../skills';
 
@@ -25,7 +26,7 @@ export function readCounter(g:Game,team:number,counter:string):number{
  if(kind==='built'){let n=0;for(const b of g.state.buildings)if(b.team===team&&b.type===key&&b.hp>0&&g.finished(b))n++;return n;}
  if(kind==='stock'){const v=(t.items as Record<string,number>|undefined)?.[key]??(t as unknown as Record<string,unknown>)[key];return typeof v==='number'&&Number.isFinite(v)?v:0;}
  if(kind==='units'){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type===key)n++;return n;}
- return 0;
+ return extensionCounter(g,team,kind,key); // FARM1: 'farm:<key>' (0 for unknown kinds)
 }
 export function evidenceMissing(g:Game,team:number,d:MethodDef):string[]{
  return d.evidence.filter(e=>readCounter(g,team,e.counter)<e.amount).map(e=>`${e.counter} ${Math.floor(readCounter(g,team,e.counter))}/${e.amount}`);
