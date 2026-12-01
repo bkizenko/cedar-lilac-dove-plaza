@@ -41,6 +41,7 @@ import {unitFeedbackVisible,pointerNearPerson,MAX_SELECTION_RINGS} from '../game
 import {admitVisibleUnits} from './unitRenderAdmission';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {ExcavationLayer} from './excavationLayer';
+import {FireLayer} from './fireLayer';
 import {excavationTerrain} from '../game/excavation';
 import {WildPlantLayer} from './wildPlants';
 import {wildPlantsEnabled,habitatKindAt} from '../game/ecology';
@@ -359,6 +360,7 @@ export class WorldView {
   private horizonTint=new THREE.Color();
   private bankLayer:BankTerrainLayer|null=null;
   private excavationLayer:ExcavationLayer|null=null;
+  private fireLayer:FireLayer|null=null;
   private fieldSurface: FieldSurface | null = null;
   buildingSyncIn=0;
   private synchronizedState:Game["state"]|null=null;
@@ -1657,6 +1659,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.camera.position,this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
+    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
@@ -3463,7 +3466,7 @@ export class WorldView {
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
-    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;
+    this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
     this.bankLayer?.dispose();this.bankLayer=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;

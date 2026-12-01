@@ -18,6 +18,7 @@ import {sanitizeForcesState,emptyForcesState} from './schema';
 import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
 import {tickFire,sanitizeFireState} from './fire';
 import {forcesFireGridTick} from './fireGrid';
+import {tickFireResponse} from './fireResponse';
 export * from './rules';
 export * from './schema';
 export {weatherFactors,stepWet,isSaturated,galeRigWear,stormLoadFactor,type WeatherFactors} from './weather';
@@ -67,3 +68,8 @@ export {bucketCrew,callCrew,waterSource,bucketLine,fightFire,type BucketLine,typ
 export {douseBurn} from './fire';
 /** F6: grid wildfire over fuel classes, about every 6 sim seconds. Returns at once without state.forces and state.fires. */
 registerTickHook('forces:fireGrid',forcesFireGridTick);
+/** D2: fire response: drought and flood events, goods lost and injuries, steward; one pass per D1 check. Returns at once without state.fires. */
+export {RESPONSE_RULES,setFireSteward,stewardTeams,stewardPass,tickFireResponse,sanitizeResponse} from './fireResponse';
+export {DISASTER_RULES,disasterOpen,tickDisasters,type Disaster} from './fireDisasters';
+export {fireHooks} from './fire';
+registerTickHook('forces:fireResponse',tickFireResponse);

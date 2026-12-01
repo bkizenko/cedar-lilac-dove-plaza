@@ -44,13 +44,20 @@ export const FIRE_RULES=Object.freeze({
  /** water stores slow a burn by this fraction each, within waterReachMetres, combined (never above maxSuppression) */
  water:{well:.3,cistern:.45,greatCistern:.55} as Record<string,number>,waterReachMetres:16,maxSuppression:.8,
  /** firebreak: wood cost, clear radius, seconds until the cleared ground works, cap */breakWood:4,breakRadius:3.5,breakWorkSeconds:25,maximumBreaks:24,
+ /** drought dries wells to this share */droughtWells:.5,
  maximumBurning:64,maximumLog:32,
 });
 export type FireCause='hearth'|'lightning'|'raid';
 export type Burn={id:number;bid:number;type:string;cause:FireCause;startedAt:number;progress:number;x:number;z:number;team:number};
 export type FireBreak={id:number;x:number;z:number;r:number;team:number;readyAt:number};
-export type FireEnd={id:number;bid:number;type:string;cause:FireCause;startedAt:number;endedAt:number;outcome:'ruin'|'doused'|'saved'};
-export type FireState={version:1;nextCheckAt:number;index:number;burning:Burn[];breaks:FireBreak[];log:FireEnd[]};
+export type FireEnd={id:number;bid:number;type:string;cause:FireCause;startedAt:number;endedAt:number;outcome:'ruin'|'doused'|'saved';team?:number;x?:number;z?:number;lost?:number;hurt?:number};
+/** D2 optional parts, all absent in a plain D1 fire state: steward switch, disaster events, counters. */
+export type FireState={version:1;nextCheckAt:number;index:number;burning:Burn[];breaks:FireBreak[];log:FireEnd[];
+ events?:import('./fireDisasters').Disaster[];
+ /** player village steward: build firebreaks and wells itself, rebuild after fire (AI tribes always do) */steward?:boolean;stewardAt?:number;
+ hurt?:number;lostGoods?:number};
+/** Extension points for fireResponse.ts (goods and injuries, banners). Empty by default: D1 behaviour is unchanged. */
+export const fireHooks:{ended:((g:Game,burn:Burn,outcome:FireEnd['outcome'],b:Building|undefined,entry:FireEnd)=>void)[];ignited:((g:Game,burn:Burn)=>void)[]}={ended:[],ignited:[]};
 const fin=(n:unknown,lo=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi;
 
 export const emptyFireState=():FireState=>({version:1,nextCheckAt:0,index:0,burning:[],breaks:[],log:[]});
@@ -68,7 +75,8 @@ export const burningBuildings=(g:Game)=>(root(g)?.burning||[]).slice();
 export const flammability=(b:Pick<Building,'type'>&{faced?:boolean})=>FIRE_RULES.flammability[wallMaterial(b)];
 /** Slowdown (0..maxSuppression) from finished water stores within reach of a point. */
 export function suppression(g:Game,x:number,z:number,team?:number){
- let keep=1;for(const w of g.state.buildings){const s=FIRE_RULES.water[w.type];if(!s||!standing(g,w)||(team!==undefined&&w.team!==team))continue;
+ let keep=1;for(const w of g.state.buildings){const s0=FIRE_RULES.water[w.type];if(!s0||!standing(g,w)||(team!==undefined&&w.team!==team))continue;
+  const s=g.state.weather==='drought'&&w.type==='well'?s0*FIRE_RULES.droughtWells:s0;
   if(Math.hypot(w.x-x,w.z-z)<=FIRE_RULES.waterReachMetres)keep*=1-s;}
  return Math.min(FIRE_RULES.maxSuppression,1-keep);
 }
@@ -87,11 +95,13 @@ export function igniteBuilding(g:Game,b:Building,cause:FireCause,force=false){
  if(!force&&flammability(b)<=0)return null;
  const burn:Burn={id:g.id(),bid:b.id,type:b.type,cause,startedAt:g.state.time,progress:0,x:b.x,z:b.z,team:b.team};f.burning.push(burn);
  if(b.team===0)g.banner(`Fire! A ${BUILDINGS[b.type].name.toLowerCase()} is burning (${cause==='hearth'?'a spark from the fire':cause==='lightning'?'lightning':'torches'}). Wells and firebreaks slow it; rain puts it out.`,7);
+ for(const h of fireHooks.ignited)h(g,burn);
  return burn;
 }
 function endBurn(g:Game,f:FireState,burn:Burn,outcome:FireEnd['outcome']){
- f.burning.splice(f.burning.indexOf(burn),1);f.log.push({id:burn.id,bid:burn.bid,type:burn.type,cause:burn.cause,startedAt:burn.startedAt,endedAt:g.state.time,outcome});
+ f.burning.splice(f.burning.indexOf(burn),1);const entry:FireEnd={id:burn.id,bid:burn.bid,type:burn.type,cause:burn.cause,startedAt:burn.startedAt,endedAt:g.state.time,outcome,team:burn.team,x:burn.x,z:burn.z};f.log.push(entry);
  while(f.log.length>FIRE_RULES.maximumLog)f.log.shift();
+ if(fireHooks.ended.length){const b=g.state.buildings.find(x=>x.id===burn.bid);for(const h of fireHooks.ended)h(g,burn,outcome,b,entry);}
 }
 /** F6 bucket line: put out a building's burn (the building keeps the hp it has lost). Returns false when it is not burning. */
 export function douseBurn(g:Game,burnId:number,outcome:FireEnd['outcome']='saved'){
@@ -161,6 +171,9 @@ export function queueFirebreak(g:Game,team:number,x:number,z:number):FireBreak|s
 }
 
 /* ---------------- save ---------------- */
+/** fireResponse.ts registers the validator for the optional D2 parts (wild, scars, events, steward, counters). */
+let extrasSanitizer:((r:Record<string,unknown>)=>Record<string,unknown>)|null=null;
+export const setFireExtrasSanitizer=(fn:(r:Record<string,unknown>)=>Record<string,unknown>)=>{extrasSanitizer=fn;};
 /** Repairs state.fires in place; drops bad records, never rejects a save. */
 export function sanitizeFireState(s:GameState){
  const o=s as {fires?:unknown;forces?:unknown};if(o.fires===undefined)return;
@@ -169,7 +182,7 @@ export function sanitizeFireState(s:GameState){
  const causes=['hearth','lightning','raid'],arr=(v:unknown)=>Array.isArray(v)?v as Record<string,unknown>[]:[];
  const burning=arr(r.burning).filter(b=>b&&Number.isInteger(b.id)&&Number.isInteger(b.bid)&&typeof b.type==='string'&&causes.includes(b.cause as string)&&fin(b.startedAt)&&fin(b.progress,0,1)&&fin(b.x,-1e9)&&fin(b.z,-1e9)&&Number.isInteger(b.team)).slice(0,FIRE_RULES.maximumBurning);
  const breaks=arr(r.breaks).filter(k=>k&&Number.isInteger(k.id)&&Number.isFinite(k.x as number)&&Number.isFinite(k.z as number)&&fin(k.r,.1,50)&&Number.isInteger(k.team)&&fin(k.readyAt)).slice(0,FIRE_RULES.maximumBreaks);
- const log=arr(r.log).filter(e=>e&&Number.isInteger(e.id)&&Number.isInteger(e.bid)&&typeof e.type==='string'&&causes.includes(e.cause as string)&&fin(e.startedAt)&&fin(e.endedAt)&&['ruin','doused','saved'].includes(e.outcome as string)).slice(-FIRE_RULES.maximumLog);
+ const log=arr(r.log).filter(e=>e&&Number.isInteger(e.id)&&Number.isInteger(e.bid)&&typeof e.type==='string'&&causes.includes(e.cause as string)&&fin(e.startedAt)&&fin(e.endedAt)&&['ruin','doused','saved'].includes(e.outcome as string)&&(e.lost===undefined||fin(e.lost))&&(e.hurt===undefined||fin(e.hurt))).slice(-FIRE_RULES.maximumLog);
  const live=new Set((s.buildings||[]).map(b=>b.id));
- o.fires={version:1,nextCheckAt:fin(r.nextCheckAt)?r.nextCheckAt:0,index:Number.isInteger(r.index)&&(r.index as number)>=0?(r.index as number):0,burning:burning.filter(b=>live.has(b.bid as number)),breaks,log};
+ o.fires={version:1,nextCheckAt:fin(r.nextCheckAt)?r.nextCheckAt:0,index:Number.isInteger(r.index)&&(r.index as number)>=0?(r.index as number):0,burning:burning.filter(b=>live.has(b.bid as number)),breaks,log,...(extrasSanitizer?extrasSanitizer(r):{})} as FireState;
 }
