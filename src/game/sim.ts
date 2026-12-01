@@ -294,7 +294,7 @@ import { walkCells, fowCells } from "./gridScale";
 import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
-import { ensureForcesState, bridgeStepRefused, carrierWalkGrid } from "./forces/index";
+import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing } from "./forces/index";
 import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState } from "./settlements/index";
 import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -1336,8 +1336,8 @@ export class Game {
     let ground:{rockName?:string;hardness?:number;soilDepthMeters?:number;landformTag?:string}|null=null;
     try{const r=geologyAt({size:this.world.size,mapgen:this.world.mapgen as never},x,z);if(r)ground={rockName:r.rockName,hardness:r.hardness,soilDepthMeters:r.soilDepthMeters,landformTag:r.landformTag};}catch{ground=null;}
     const pile=pileDwellingClass(slopeClassOf(type),type),wetland=pile&&!!this.world.ecology&&provinceAt(this.world.ecology,x,z).kind==='wetland',flood=pile&&floodSite((px,pz)=>this.height(px,pz),(px,pz)=>this.waterAt(px,pz),x,z,w,d,wetland);
-    if(terrainV2(this))return assessSiteV2((px,pz)=>this.height(px,pz),type,x,z,w,d,{flood,model:terrainV3(this)?'v3':'v2',ground,water:(px,pz)=>this.waterAt(px,pz),baseWork:(BUILD_TIME[type]||16)*plotArea({type,w,d}),capability:type==='farm'?terraceCapability(this,0):undefined,altitude:altitudeAt(this,x,z),waterDistance:riverDistance(this,x,z),hint});
-    return assessSite((px,pz)=>this.height(px,pz),type,x,z,w,d,{flood,ground,water:(px,pz)=>this.waterAt(px,pz),baseWork:(BUILD_TIME[type]||16)*plotArea({type,w,d})});
+    if(terrainV2(this))return withBearing(this,assessSiteV2((px,pz)=>this.height(px,pz),type,x,z,w,d,{flood,model:terrainV3(this)?'v3':'v2',ground,water:(px,pz)=>this.waterAt(px,pz),baseWork:(BUILD_TIME[type]||16)*plotArea({type,w,d}),capability:type==='farm'?terraceCapability(this,0):undefined,altitude:altitudeAt(this,x,z),waterDistance:riverDistance(this,x,z),hint}),type,x,z,w,d); // F2 bearing: identity without state.forces
+    return withBearing(this,assessSite((px,pz)=>this.height(px,pz),type,x,z,w,d,{flood,ground,water:(px,pz)=>this.waterAt(px,pz),baseWork:(BUILD_TIME[type]||16)*plotArea({type,w,d})}),type,x,z,w,d);
   }
 
   placementIssue(type: BldType, x: number, z: number, _team = 0, size?:PlotSize,ignoreId?:number,drawnSpan?:BridgeSpan,quarterTurn=false,tier?:SizeTierId): string | null {
@@ -1637,7 +1637,7 @@ export class Game {
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
     const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
-    if(siteInfo?.ok&&siteInfo.tier!=='level'){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
+    if(siteInfo?.ok&&(siteInfo.tier!=='level'||siteInfo.bearing)){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
     if(planned&&!this.exploredAt(x,z)){this.banner("Explore the site before laying out a plan",3);return false;}

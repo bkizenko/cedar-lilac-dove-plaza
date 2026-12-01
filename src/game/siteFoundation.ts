@@ -135,3 +135,19 @@ export function foundationBoxes(kind:FoundationKind|undefined,b:FoundationInput,
  }
  return out;
 }
+/** F2 (forces layer): visible bearing footing for a site record that laid one. A stone plinth course round the footprint ('footing') or
+ *  pile heads on the pile grid ('post'), each sunk to the terrain. Empty for records without a laid bearing footing (old saves, skipped). */
+export function bearingBoxes(rec:{need:'footing'|'piles';laid:boolean}|undefined,b:FoundationInput,o:Pick<FoundationOptions,'height'|'level'>&{pileSpacing?:number}):FoundationBox[]{
+ if(!rec||!rec.laid)return[];
+ const yaw=b.yaw??0,c=Math.cos(yaw),s=Math.sin(yaw),hw=b.w/2*(b.sx??1),hd=b.d/2*(b.sz??1),W=(lx:number,lz:number)=>({x:b.x+c*lx+s*lz,z:b.z-s*lx+c*lz}),out:FoundationBox[]=[],top=o.level-.02;
+ if(rec.need==='footing'){
+  const t=FOUNDATION_RULES.footingThickness*1.4,corners=[W(-hw,-hd),W(hw,-hd),W(hw,hd),W(-hw,hd)];
+  for(let i=0;i<4;i++){const p=corners[i],q=corners[(i+1)%4],len=Math.hypot(q.x-p.x,q.z-p.z),mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,lo=Math.min(o.height(p.x,p.z),o.height(q.x,q.z),o.height(mx,mz))-.2;
+   out.push({x:mx,z:mz,y:(top+lo)/2,length:len+t,width:t,height:Math.max(.05,top-lo),yaw:Math.atan2(-(q.z-p.z),q.x-p.x),kind:'footing'});}
+  return out;
+ }
+ const sp=o.pileSpacing??2,nx=Math.ceil(2*hw/sp)+1,nz=Math.ceil(2*hd/sp)+1,size=FOUNDATION_RULES.postSize*.8;
+ for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){const p=W(-hw+2*hw*ix/(nx-1),-hd+2*hd*iz/(nz-1)),lo=o.height(p.x,p.z)-.3,t=Math.max(lo+.25,Math.min(top,o.height(p.x,p.z)+.12));
+  out.push({x:p.x,z:p.z,y:(t+lo)/2,length:size,width:size,height:t-lo,yaw,kind:'post'});}
+ return out;
+}

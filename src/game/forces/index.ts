@@ -7,6 +7,7 @@
 import type {GameState} from '../types';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {forcesBridgesTick} from './bridges';
+import {forcesFoundationsTick} from './foundations';
 import {sanitizeForcesState,emptyForcesState} from './schema';
 export * from './rules';
 export * from './schema';
@@ -17,6 +18,7 @@ export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLO
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
 export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
+export {withBearing,footprintBearing,deepFoundationReady,setFootingSkip,footingSkip,foundationStress,foundationWearMultiplier,forcesFoundationsTick,retrofitQuote,retrofitIssue,queueFootingRetrofit,settling,settleCause,type RetrofitQuote} from './foundations';
 
 /** True when this game runs the forces layer. */
 export const forcesEnabled=(s:Pick<GameState,'forces'>)=>s.forces!==undefined;
@@ -26,3 +28,5 @@ export function ensureForcesState(s:GameState){s.forces??=emptyForcesState();ret
 registerStateSanitizer('forces:schema',sanitizeForcesState);
 /** F1: bridge flood checks and arch centring. Returns at once when state.forces is absent. */
 registerTickHook('forces:bridges',forcesBridgesTick);
+/** F2: settling wear for buildings whose required footing was skipped, and retrofit completion. Returns at once without state.forces. */
+registerTickHook('forces:foundations',forcesFoundationsTick);
