@@ -26,8 +26,23 @@ export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:Moti
  terms:TermValue[];                  // last computed, for the UI
  routeMetres:number;routeRev:number; // walking-cost distance to the capital, cached
  aidAt?:number;visitAt?:number;coercedAt?:number;kinSeat?:number;speciality?:string;
- decision?:{reportId:number;expiresAt:number}};
-export type SettlementsState={version:1;capital:number;halls:HallRecord[];nextReviewIndex:number};
+ decision?:{reportId:number;expiresAt:number};
+ /** S2 runtime fields, all optional (absent on S1 records and old saves). */
+ reviewedAt?:number;levyAt?:number;aidGoods?:number;
+ /** 'tributary': the hall governs itself and pays a light levy (accepted tribute) */resolution?:'tributary';
+ /** the coercion contest resolves at the first review after this time */conflictUntil?:number;
+ /** the hall is leaving; the executor refused (split custody) and retries at the next review */secede?:Parting;
+ /** founded to become a daughter city once enough free residents live there: not tracked, not counted */intent?:'daughter'};
+/** How a hall parted from the player: recognised (friendly), expired (wary), coerceFailed (hostile), daughter (a daughter city, friendliest). */
+export const PARTINGS=['recognised','expired','coerceFailed','daughter'] as const;
+export type Parting=typeof PARTINGS[number];
+/** A real carrier on the road with levy (hall -> capital) or aid (capital -> hall). Goods ride on the unit (carry/carryType). */
+export type HallJourney={id:number;kind:'levy'|'aid';hall:number;unitId:number;good:'wood'|'stone';amount:number;to:number;at:number};
+export type DepartedHall={hall:number;team:number;how:Parting;at:number};
+export type SettlementsState={version:1;capital:number;halls:HallRecord[];nextReviewIndex:number;
+ /** S2: carriers on the road (at most MAX_JOURNEYS) */journeys?:HallJourney[];
+ /** S2: halls that left and the society each became (last MAX_DEPARTED) */departed?:DepartedHall[]};
+export const MAX_JOURNEYS=32,MAX_DEPARTED=32;
 export const MAX_HALL_RECORDS=64;
 
 export function emptySettlementsState():SettlementsState{return{version:1,capital:-1,halls:[],nextReviewIndex:0};}
@@ -53,6 +68,11 @@ export function sanitizeHallRecord(raw:unknown):HallRecord|null{
  if(int(r.kinSeat)&&r.kinSeat>=0)out.kinSeat=r.kinSeat;
  if(typeof r.speciality==='string'&&r.speciality.length>0&&r.speciality.length<=32)out.speciality=r.speciality;
  const d=r.decision as Record<string,unknown>|undefined;if(d&&typeof d==='object'&&int(d.reportId)&&fin(d.expiresAt))out.decision={reportId:d.reportId,expiresAt:d.expiresAt};
+ for(const k of ['reviewedAt','levyAt','conflictUntil'] as const)if(fin(r[k]))out[k]=r[k] as number;
+ if(fin(r.aidGoods)&&r.aidGoods>0)out.aidGoods=Math.min(1000,r.aidGoods);
+ if(r.resolution==='tributary')out.resolution='tributary';
+ if((PARTINGS as readonly string[]).includes(r.secede as string))out.secede=r.secede as Parting;
+ if(r.intent==='daughter')out.intent='daughter';
  return out;
 }
 
@@ -64,5 +84,13 @@ export function sanitizeSettlementsState(s:GameState){
  if(Array.isArray(r.halls))for(const h of r.halls){if(halls.length>=MAX_HALL_RECORDS)break;const x=sanitizeHallRecord(h);if(x&&!seen.has(x.hall)){seen.add(x.hall);halls.push(x);}}
  const capital=int(r.capital)&&r.capital>=0?r.capital:-1;
  const next=int(r.nextReviewIndex)&&r.nextReviewIndex>=0&&r.nextReviewIndex<Math.max(1,halls.length)?r.nextReviewIndex:0;
- (s as {settlements?:SettlementsState}).settlements={version:1,capital,halls,nextReviewIndex:next};
+ const out:SettlementsState={version:1,capital,halls,nextReviewIndex:next};
+ if(Array.isArray(r.journeys)){const js:HallJourney[]=[],ids=new Set<number>();for(const j of r.journeys){const x=j as Record<string,unknown>;
+  if(js.length>=MAX_JOURNEYS)break;if(!x||typeof x!=='object'||!int(x.id)||ids.has(x.id)||(x.kind!=='levy'&&x.kind!=='aid')||!int(x.hall)||!int(x.unitId)||(x.good!=='wood'&&x.good!=='stone')||!fin(x.amount)||x.amount<0||!int(x.to)||!fin(x.at))continue;
+  ids.add(x.id);js.push({id:x.id,kind:x.kind,hall:x.hall,unitId:x.unitId,good:x.good,amount:x.amount,to:x.to,at:x.at});}
+  if(js.length)out.journeys=js;}
+ if(Array.isArray(r.departed)){const ds:DepartedHall[]=[];for(const d of r.departed.slice(-MAX_DEPARTED)){const x=d as Record<string,unknown>;
+  if(x&&typeof x==='object'&&int(x.hall)&&int(x.team)&&(PARTINGS as readonly string[]).includes(x.how as string)&&fin(x.at))ds.push({hall:x.hall,team:x.team,how:x.how as Parting,at:x.at});}
+  if(ds.length)out.departed=ds;}
+ (s as {settlements?:SettlementsState}).settlements=out;
 }
