@@ -3,6 +3,7 @@ import type {Unit} from './types';
 import {UNITS} from './constants';
 import {simulationDaySeconds} from './calendarPacing';
 import {hash32,makeRng} from './rulerCore';
+import {FORCES} from './forces/rules';
 
 /** Routes: ground wear that exists only where the same journey is made again and again.
  *
@@ -37,7 +38,11 @@ export const ROUTE_RULES={
 } as const;
 
 export type RouteStage='none'|'faint'|'worn'|'beaten';
-export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>};
+/** F4 (forces layer): a paid surfacing project on a beaten corridor. Finished when progress >= need (sim seconds of labour). */
+export type RoadSurface={v:1;team:number;progress:number;need:number};
+export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>;/** F4: surfacing project; absent on every legacy corridor */surface?:RoadSurface};
+/** F4: true once a corridor's surfacing project is finished. */
+export const roadSurfaced=(c:Corridor)=>!!c.surface&&c.surface.progress>=c.surface.need;
 export type RouteWearState={version:1;enabled:boolean;nextId:number;corridors:Corridor[]};
 type RState={routeWear?:RouteWearState};
 const st=(g:Pick<Game,'state'>)=>g.state as Game['state']&RState;
@@ -104,6 +109,7 @@ function commit(g:Game,j:Journey,ex:number,ez:number){
  const n=Math.max(6,Math.min(R.maxPoints,Math.round(j.len/4)));
  let raw=resample(j.pts,n);
  if(best){
+  if(best.surface){best.count=Math.min(1000,best.count+1);best.trips=best.trips+1;best.last=g.state.time;best.byTeam[j.team]=(best.byTeam[j.team]||0)+1;bump(g);return;} // F4: a surfaced road does not drift
   if(swapped){const r:number[]=[];for(let i=raw.length-2;i>=0;i-=2)r.push(raw[i],raw[i+1]);raw=r;}
   const old=resample(best.pts,n),w=1/Math.min(6,best.count+1),mix:number[]=[];
   for(let i=0;i<n*2;i++)mix.push(round1(old[i]+(raw[i]-old[i])*w));
@@ -116,8 +122,8 @@ function commit(g:Game,j:Journey,ex:number,ez:number){
   const pts=raw.map(round1);
   s.corridors.push({id:s.nextId++,ax:pts[0],az:pts[1],bx:pts[pts.length-2],bz:pts[pts.length-1],pts,len:round1(j.len),trips:1,count:1,last:g.state.time,byTeam:{[j.team]:1}});
   if(s.corridors.length>R.maxCorridors){
-   let drop=0;for(let i=1;i<s.corridors.length;i++){const a=s.corridors[i],b=s.corridors[drop];if(a.trips<b.trips||(a.trips===b.trips&&a.id<b.id))drop=i;}
-   s.corridors.splice(drop,1);
+   let drop=-1;for(let i=0;i<s.corridors.length;i++){const a=s.corridors[i];if(a.surface)continue;const b=drop<0?undefined:s.corridors[drop];if(!b||a.trips<b.trips||(a.trips===b.trips&&a.id<b.id))drop=i;}
+   if(drop>=0)s.corridors.splice(drop,1);
   }
  }
  bump(g);
@@ -135,7 +141,7 @@ export function tickRouteWear(g:Game,dt:number){
  if(!s||!s.corridors.length)return;
  const k=Math.pow(.5,dt/ROUTE_RULES.halfLifeSeconds);
  let changed=false;
- for(const c of s.corridors){c.trips*=k;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=k;}
+ for(const c of s.corridors){c.trips*=k;if(c.surface&&c.trips<FORCES.road.keepTrips)c.trips=FORCES.road.keepTrips;for(const t of Object.keys(c.byTeam))c.byTeam[t]*=k;}
  const before=s.corridors.length;
  s.corridors=s.corridors.filter(c=>c.trips>=ROUTE_RULES.pruneBelowTrips);
  if(s.corridors.length!==before)changed=true;
@@ -172,18 +178,27 @@ export function corridorLine(c:Corridor,seed:number,step=1,meander=true){
 }
 
 /** Coarse ground-wear grid (derived, 4 m cells) used for walking pace. Rebuilt only when routes changed. */
-const coarse=new WeakMap<Game,{rev:number;size:number;n:number;data:Float32Array}>();
+const coarse=new WeakMap<Game,{rev:number;size:number;n:number;data:Float32Array;paved:Uint8Array|null}>();
 function coarseGrid(g:Game){
  const rev=routeRevision(g),cached=coarse.get(g);if(cached&&cached.rev===rev)return cached;
- const size=g.world.size,n=Math.ceil(size/ROUTE_RULES.coarseMetres),data=new Float32Array(n*n);
+ const size=g.world.size,n=Math.ceil(size/ROUTE_RULES.coarseMetres),data=new Float32Array(n*n);let paved:Uint8Array|null=null;
  for(const c of routeCorridors(g)){
   const w=corridorWear(c);if(w<ROUTE_RULES.faint)continue;
-  const line=corridorLine(c,g.state.seed,2,false);
+  const line=corridorLine(c,g.state.seed,2,false),road=roadSurfaced(c);if(road&&!paved)paved=new Uint8Array(n*n);
   for(let i=0;i<line.length;i+=2){const ix=Math.floor((line[i]+size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((line[i+1]+size/2)/ROUTE_RULES.coarseMetres);
-   if(ix<0||iz<0||ix>=n||iz>=n)continue;const o=iz*n+ix;if(w>data[o])data[o]=w;}
+   if(ix<0||iz<0||ix>=n||iz>=n)continue;const o=iz*n+ix;if(w>data[o])data[o]=w;if(road)paved![o]=1;}
  }
- const grid={rev,size,n,data};coarse.set(g,grid);return grid;
+ const grid={rev,size,n,data,paved};coarse.set(g,grid);return grid;
 }
+/** F4: route wear (0..1) and whether a finished surfaced road covers the coarse cell at a point. Pure read. */
+export function routeSurfaceAt(g:Game,x:number,z:number):{wear:number;paved:boolean}{
+ if(!routesEnabled(g)||!st(g).routeWear?.corridors.length)return{wear:0,paved:false};
+ const grid=coarseGrid(g),ix=Math.floor((x+grid.size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((z+grid.size/2)/ROUTE_RULES.coarseMetres);
+ if(ix<0||iz<0||ix>=grid.n||iz>=grid.n)return{wear:0,paved:false};
+ const o=iz*grid.n+ix;return{wear:grid.data[o],paved:!!grid.paved?.[o]};
+}
+/** F4: mark the route field stale after a road project changes (finishing one paves its cells). */
+export const touchRoutes=(g:Game)=>bump(g);
 /** Walking pace multiplier on worn ground. Pure read: never creates state. */
 export function routePace(g:Game,x:number,z:number){
  if(!routesEnabled(g)||!st(g).routeWear?.corridors.length)return 1;

@@ -3,6 +3,7 @@
  * New-game world option forcesVersion 1 creates state.forces; absent (old saves, default games) = layer off.
  * F0 behaviour: nothing reads the layer except millPower.ts, which uses the shared wind only when the layer is on.
  * F3 adds forces:buildings (tick + sanitizer for Building.stress/storeys/braced/frameJob).
+ * F4 adds carry pace (pace.ts, wired into sim.ts travelSpeed and walkSlope.stepPace), wheel-grade routing and surfaced roads (roads.ts).
  * F1 adds one tick hook (forces:bridges) that returns at once without state.forces; with it, it scans bridges only.
  */
 import type {GameState} from '../types';
@@ -11,6 +12,7 @@ import {forcesBridgesTick} from './bridges';
 import {forcesFoundationsTick} from './foundations';
 import {forcesBuildingsTick,sanitizeBuildingForces} from './buildings';
 import {sanitizeForcesState,emptyForcesState} from './schema';
+import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
 export * from './rules';
 export * from './schema';
 export {weatherFactors,type WeatherFactors} from './weather';
@@ -18,6 +20,8 @@ export {windHere,exposure,windLoad,millWindFactor,windAt,windNow,WIND_RULES,wind
 export {bearing,classifyBearing,siteGroundAt,wetness} from './ground';
 export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLOPE_COST} from './slope';
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
+export {usesTransport,carrierOf,classifySurface,surfaceAt,unitCarryPace,tripSeconds} from './pace';
+export {roadQuote,roadIssue,queueRoadSurfacing,roadProgress,forcesRoadsTick,sanitizeRoadSurfaces,type RoadQuote} from './roads';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
 export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,carrierCutter,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
 export {withBearing,footprintBearing,deepFoundationReady,setFootingSkip,footingSkip,foundationStress,foundationWearMultiplier,forcesFoundationsTick,retrofitQuote,retrofitIssue,queueFootingRetrofit,settling,settleCause,type RetrofitQuote} from './foundations';
@@ -36,3 +40,6 @@ registerTickHook('forces:foundations',forcesFoundationsTick);
 /** F3: building margins (span, storeys, wind, settling), Failing countdown and collapse, raise/brace job completion. Returns at once without state.forces. */
 registerTickHook('forces:buildings',forcesBuildingsTick);
 registerStateSanitizer('forces:buildings',sanitizeBuildingForces);
+/** F4: surfaced-road projects advance about once a sim second. Returns at once without state.forces. */
+registerTickHook('forces:roads',forcesRoadsTick);
+registerStateSanitizer('forces:roads',sanitizeRoadSurfaces);

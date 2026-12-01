@@ -20,6 +20,7 @@ import { GATHER } from './constants';
 import { isDependent } from './settlement';
 import { predisposition } from './people';
 import {directedBlocker,freeForDirectedWork,directedRank} from './directedWork';
+import {usesTransport,carrierOf,unitCarryPace,tripSeconds} from './forces/pace';
 
 export const HAULAGE = {
   sled: { name: 'Carrying sled', wood: 8, stone: 1, seconds: 45, capacity: 2, loadedSpeed: .88 },
@@ -309,10 +310,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
   return true;
 }
 
-/** Borrowing a caravan weapon does not leave the resident’s transport behind. */
-function usesTransport(u: HaulageUnit) {
-  return (u.type === 'worker' && !u.militia) || !!u.caravanArmed;
-}
+/** Borrowing a caravan weapon does not leave the resident’s transport behind. (usesTransport now lives in forces/pace.ts.) */
 
 /** One real transport belongs to one civilian; no village-wide passive bonus. */
 function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return basketCapacityMultiplier(u,kind)*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity):1);}
@@ -321,11 +319,24 @@ export function carryingCapacity(u: HaulageUnit, kind: ResKind, maximum=false) {
   return GATHER[kind].carry*Math.max(0,loadCapacityMultiplier(u,kind,maximum)-equipmentLoadUnits(u)/CARRIED_LOAD_RULES.itemBatchUnits);
 }
 
-export function loadedHaulSpeed(u: HaulageUnit) {
+function haulLoadParts(u:HaulageUnit){
   const capacity=loadCapacityMultiplier(u,u.carryType||'wood');
   const fraction=carriedLoadFraction(u,capacity);
   const animalPace=u.boat?.phase!=='aboard'&&usesTransport(u)&&u.haulage==='pack'&&(isBovine(u.packAnimal?.species)||u.draftCart)&&u.packAnimal&&u.packAnimal.hp>0?Math.min(1,herdRules(u.packAnimal?.species).speed/Math.max(.1,u.speed||2.7)):1;
+  return{fraction,animalPace};
+}
+export function loadedHaulSpeed(u: HaulageUnit) {
+  const{fraction,animalPace}=haulLoadParts(u);
   return animalPace*burdenPace(fraction)*(usesTransport(u)&&fraction>0&&u.haulage?(u.draftCart?.version===1?DRAFT_CART_RULES.loadedSpeed:HAULAGE[u.haulage].loadedSpeed):1);
+}
+/** F4 (forces layer on): replaces loadedHaulSpeed(u) * pathPace(...) in sim.ts travelSpeed with carryPace's load and surface terms
+ *  (the grade term is per step, walkSlope.stepPace). A walker: carryPace alone (its load term is burdenPace). A sled, pack animal or
+ *  cart: the hauler's own burden (as today) times the carrier's carryPace, whose load term at a full load equals the HAULAGE /
+ *  DRAFT_CART_RULES loadedSpeed. Canoes and boats keep today's factors (sim.ts keeps pathPace for them). */
+export function forcesHaulPace(g:Game,u:HaulageUnit){
+  const carrier=carrierOf(u);if(!carrier)return loadedHaulSpeed(u);
+  const{fraction,animalPace}=haulLoadParts(u);
+  return carrier==='person'?animalPace*unitCarryPace(g,u,carrier,fraction):animalPace*burdenPace(fraction)*unitCarryPace(g,u,carrier,fraction);
 }
 
 /** Call exactly once on an actual store delivery, immediately before clearing cargo. */
@@ -378,13 +389,31 @@ export function shareLocalTransport(g:Game){
  for(const donor of donors){
   const depot=g.state.buildings.find(b=>b.team===donor.team&&g.finished(b)&&['townhall','warehouse','cornerstone'].includes(b.type)&&g.buildingWorkReached(donor,b));
   if(!depot)continue;
-  const receiver=recipients.find(u=>!u.haulage&&u.team===donor.team&&Math.hypot(u.x-donor.x,u.z-donor.z)<=2.4&&g.canStep(donor,u.x,u.z));
+  const near=(u:HaulageUnit)=>!u.haulage&&u.team===donor.team&&Math.hypot(u.x-donor.x,u.z-donor.z)<=2.4&&g.canStep(donor,u.x,u.z);
+  const receiver=g.state.forces?bestTransportReceiver(g,donor,recipients.filter(near)):recipients.find(near); // F4: the job the carrier is fastest on
   if(!receiver)continue;
   receiver.haulage=donor.haulage;if(donor.cartIdentity){receiver.cartIdentity=donor.cartIdentity;delete donor.cartIdentity;}donor.haulage=undefined;shared++;
   donor.workReason='Shared transport with a nearby carrier';
   receiver.workReason=`Borrowed ${HAULAGE[receiver.haulage!].name.toLowerCase()} for this journey`;
  }
  return shared;
+}
+
+/** F4: goods moved per second with the carrier over goods per second on foot, for this gatherer's round trip (out empty, back
+ *  laden) on the straight line to its node. Above 1 the transport pays; 0 when wheels cannot take that line. */
+export function transportGain(g:Game,kind:'sled'|'cart',u:HaulageUnit){
+  const n=u.node;if(!n)return 0;const carrier=kind==='cart'?'handcart':'sled';
+  const foot=tripSeconds(g,'person',u.x,u.z,n.x,n.z,0)+tripSeconds(g,'person',n.x,n.z,u.x,u.z,1);
+  const ride=tripSeconds(g,carrier,u.x,u.z,n.x,n.z,0)+tripSeconds(g,carrier,n.x,n.z,u.x,u.z,1)/burdenPace(1); // the hauler's own burden, as forcesHaulPace
+  if(!Number.isFinite(ride)||ride<=0)return 0;
+  return HAULAGE[kind].capacity/ride/(1/Math.max(1e-6,foot));
+}
+/** F4: among nearby gatherers, the one whose job gains most from this donor's sled or cart; none when every job is faster on foot. */
+function bestTransportReceiver(g:Game,donor:HaulageUnit,near:HaulageUnit[]){
+  const k=donor.haulage;if(k!=='sled'&&k!=='cart')return near[0];
+  let best:HaulageUnit|undefined,gain=1;for(const u of near){const v=transportGain(g,k,u);if(v>gain){gain=v;best=u;}}
+  if(!best&&near.length)donor.workReason='Kept transport: those jobs are faster on foot';
+  return best;
 }
 
 /** Validate project/actor cross references before relinking untrusted saved JSON. */

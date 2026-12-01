@@ -183,7 +183,7 @@ import {workerHuntAI,huntable,updateCarcass,wildlifeFleeSpeed,advanceHuntingProj
 import {reviewRivalToolUpkeep} from './rivalToolUpkeep';
 import {reviewPlayerToolUpkeep} from './playerToolUpkeep';
 import {beginFarmToolWork,farmToolWorkAI,pauseFarmToolWork,FARM_TOOLS,type FarmToolKind} from "./farmTools";
-import {reconcileHaulageProjects,shareLocalTransport,beginHaulageWork,haulageWorkAI,pauseHaulageWork,carryingCapacity,recordHaulDelivery,loadedHaulSpeed,HAULAGE} from "./haulage";
+import {reconcileHaulageProjects,shareLocalTransport,beginHaulageWork,haulageWorkAI,pauseHaulageWork,carryingCapacity,recordHaulDelivery,loadedHaulSpeed,forcesHaulPace,HAULAGE} from "./haulage";
 import {daylightAt,solarTimeLabel,pacedSolarHour} from "./daylight";
 import {mulberry32} from "./rng";
 import {tickEncounters,contactYieldingTo} from "./encounters";
@@ -245,7 +245,7 @@ import {
   isDependent,
 } from "./settlement";
 import { findPath } from "./navigation";
-import {walkSlopeGrid,stepPace,climbTire} from './walkSlope';
+import {walkSlopeGrid,stepPace,climbTire,carrierSlopeGrid} from './walkSlope';
 import {
   AGE_CHOICES,
   AGE_COST,
@@ -296,7 +296,7 @@ import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
-import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing } from "./forces/index";
+import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -4359,7 +4359,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*1.65:u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * pathPace(this,u.x,u.z) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*1.65:u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&
@@ -4452,7 +4452,7 @@ export class Game {
             break;
           }
         // A straight line over a steep face is not a route: ask the slope-weighted search so people go around the hill.
-        if(direct&&fineGround&&distance>8){const sc=walkSlopeGrid(this,WALK),cw=this.world.size/WALK;
+        if(direct&&fineGround&&distance>8){const sc=this.state.forces?carrierSlopeGrid(this,u,WALK):walkSlopeGrid(this,WALK),cw=this.world.size/WALK;
           for(let i=1;i<samples;i++){const px=u.x+((tx-u.x)*i)/samples,pz=u.z+((tz-u.z)*i)/samples,ix=Math.floor((px+this.world.size/2)/cw),iz=Math.floor((pz+this.world.size/2)/cw);
             if(ix>=0&&iz>=0&&ix<WALK&&iz<WALK&&sc[iz*WALK+ix]>=4){direct=false;break;}}}
       }
@@ -4482,8 +4482,8 @@ export class Game {
             }
         }
         // Claude request 3 (Grok): busy goals share one flow field when switched on (setFlowFieldsEnabled); equal-cost paths, null falls back to A*.
-        const slopeCost=grid===this.walk?walkSlopeGrid(this,WALK):undefined;
-        let path = flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost) ?? findPath(grid, WALK, index(u.x, u.z), end, undefined, slopeCost) ?? (slopeCost?findPath(grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
+        const slopeCost=this.state.forces&&u.haulage!=="canoe"?carrierSlopeGrid(this,u,WALK):grid===this.walk?walkSlopeGrid(this,WALK):undefined,wheelCost=!!this.state.forces&&!!slopeCost&&slopeCost!==walkSlopeGrid(this,WALK); // F4: carts weight steep cells heavily; flow fields are shared per walk grid, so wheels use A*
+        let path = (wheelCost?null:flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost)) ?? findPath(grid, WALK, index(u.x, u.z), end, undefined, slopeCost) ?? (slopeCost?findPath(grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
         // Coarse cells can close a real body-sized passage in a dense camp.
         // Spend shared navigation budget once; ordinary route following still
         // collision-checks every actual movement with this actor's radius.
@@ -4560,7 +4560,7 @@ export class Game {
       dz = point.z - u.z,
       d = Math.hypot(dx, dz);
     if (route.points.length===1 && (d < (route.precise ? .12 : .5) || route.nearest && d < ROUTE_PROGRESS_RULES.nearestArrivalMetres)) {this.paths.delete(u.id);clearRouteProgress(u);u.stuckT=0;return true;}
-    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z),step = Math.min(this.travelSpeed(u)*dt*climb, d);
+    const climb=u.haulage==="canoe"||u.boat?1:stepPace(this,u.x,u.z,point.x,point.z,u),step = Math.min(this.travelSpeed(u)*dt*climb, d);
     if(climb<1&&u.haulage!=="canoe"&&!u.boat)climbTire(this,u,u.x,u.z,point.x,point.z,dt);
     let nx = u.x + (dx / d) * step,
       nz = u.z + (dz / d) * step;
