@@ -56,6 +56,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
       {testMode && <label><input type="checkbox" checked={value.previewRiverbanks} onChange={(e) => set("previewRiverbanks", e.target.checked)} /> Experimental riverbanks</label>}
       <label><input type="checkbox" checked={value.sharedRoutes} onChange={(e) => set("sharedRoutes", e.target.checked)} /> Shared routes</label>
       <label><input type="checkbox" checked={value.seaTides} onChange={(e) => set("seaTides", e.target.checked)} /> Sea tides</label>
+      <label><input type="checkbox" checked={!!value.quests} onChange={(e) => set("quests", e.target.checked)} /> Quests and ambition ledger · new worlds only</label>
     </>
   );
 }

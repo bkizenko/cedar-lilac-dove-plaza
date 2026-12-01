@@ -693,6 +693,8 @@ export type GameState = {
   civs?: import("./civs/schema").CivsState;
   /** Per-hall Allegiance and charters (src/game/settlements). Absent = off; the five-hall cap applies. Sanitized on load. */
   settlements?: import("./settlements/schema").SettlementsState;
+  /** Quest offers and the player's ambition ledger (src/game/quests). Absent = off. Sanitized on load, never rejects a save. */
+  quests?: import("./quests/schema").QuestsState;
   /** 'graded' = tiered slope model (slopeTiers.ts); absent = the earlier single linear tolerance, so old saves behave as before. */
   slopeModel?: "graded";
   /** 'v2' = terrain nuance + terraces assigned automatically by slope (slopeNuance.ts, terraceFarming.ts); 'v3' = the same nuance, but hillside farming is ordinary (contour furrows, lower-edge bank) and terraces are an optional upgrade (hillFarming.ts).
