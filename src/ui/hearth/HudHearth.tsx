@@ -32,6 +32,7 @@ import {DisputeChip} from './DisputeChip';
 import {WarPopup} from './WarPopup';
 import {HelpScreen} from './helpScreen';
 import {RoadsCard} from './roadsCard';
+import {RealmCard} from '../realm/RealmCard';
 import {TutorialCard} from './TutorialCard';
 import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,MinimapCard,IconBtn,cx,type DockKey} from './parts';
 import {MinimapReopen,useMinimapCollapsed} from './minimapToggle';
@@ -96,6 +97,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&<Rail hud={hud} engine={engine} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
   <NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>
   {!founding&&!screen&&<RoadsCard engine={engine}/>}
+  {!founding&&!screen&&<RealmCard engine={engine}/>}
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={22}/>Paused</div>}
 
   <div className="hw-bottom">
