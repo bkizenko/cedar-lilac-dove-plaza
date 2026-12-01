@@ -135,3 +135,14 @@ test('determinism: the same seed and the same events give identical method JSON'
  const run=()=>{const g=fresh({methodsVersion:1,skillsVersion:0});runExtensionTicks(g,1);for(let i=0;i<40;i++)batch(g,'makeCharcoal',i%7!==3);M.grantMethodInsight(g,0,'arms.spearDrill',1,'lesson');g.tribe(0).wood=50;M.beginMethodTrial(g,0,'arms.spearDrill');for(let d=0;d<6;d++){g.state.time+=simulationDaySeconds;runExtensionTicks(g,simulationDaySeconds);}return JSON.stringify(g.state.methods);};
  assert.equal(run(),run());
 });
+
+test('transfer modifier hook (languages later): scales foreign insight only, 0 blocks, own practice untouched',()=>{
+ const g=fresh({methodsVersion:1});runExtensionTicks(g,1);
+ assert.equal(M.grantMethodInsight(g,0,'arms.spearDrill',.1,'lesson',{summary:'x',sourceTeam:2}),.1);
+ M.registerMethodTransferModifier('test:lang',(_g,c)=>c.fromTeam===2?.5:0);
+ try{
+  assert.ok(Math.abs(M.grantMethodInsight(g,0,'arms.spearDrill',.1,'lesson',{summary:'x',sourceTeam:2})-.05)<1e-9);
+  assert.equal(M.grantMethodInsight(g,0,'arms.spearDrill',.1,'lesson',{summary:'x',sourceTeam:3}),0,'blocked');
+  assert.ok(Math.abs(M.grantMethodInsight(g,0,'arms.spearDrill',.1,'practice',{summary:'own'})-.1)<1e-9,'own practice unaffected');
+ }finally{M.unregisterMethodTransferModifier('test:lang');}
+});
