@@ -53,6 +53,8 @@ import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
+import { fireHoverText } from "./fireView";
+import { firebreakIssue, queueFirebreak } from "./forces/fire";
 import {slopeClassOf} from "./slopeTiers";
 import {turnedFootprint} from "./footprints";
 import { Game } from "./sim";
@@ -208,7 +210,7 @@ export class Engine {
     else this.game.banner(message,seconds);this.pushHud();
   }
   cancelPresentationInteraction(){
-    this.moveMode=false;this.loggingMode=false;this.plotStart=null;this.plotPointerStart=null;
+    this.moveMode=false;this.loggingMode=false;this.firebreakMode=false;this.plotStart=null;this.plotPointerStart=null;
     this.view.setGhost(null,0,0,0,false);this.view.setLinePreview([]);
     if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
     void this.dispatch({kind:'cancel-interaction'}).catch(error=>this.presentationNotice(error instanceof Error?error.message:String(error),4));
@@ -228,7 +230,7 @@ export class Engine {
   private waterDraft:{state:Game['state'];kind:WaterEngineeringKind;source:WaterEngineeringPoint|null;target:WaterEngineeringPoint|null;plan:ReturnType<typeof previewWaterEngineering>|null}|null=null;
   /** Grok World T3: canal/aqueduct tool. Two world clicks; preview and commit share one planner. */
   beginWaterEngineering(kind:WaterEngineeringKind){
-    this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;
+    this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;this.firebreakMode=false;
     this.waterDraft={state:this.game.state,kind,source:null,target:null,plan:null};this.updateGhost();this.pushHud();
   }
   cancelWaterEngineering(){this.waterDraft=null;this.pushHud();}
@@ -327,10 +329,13 @@ export class Engine {
   private simAccumulator = 0;
   moveMode = false;
   loggingMode = false;
+  /** D2: click the ground to cut a firebreak (state.fires only); Esc or the button again ends it */firebreakMode = false;
+  toggleFirebreakMode(){if(!this.game.state.fires)return false;this.firebreakMode=!this.firebreakMode;if(this.firebreakMode){this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;}this.game.banner(this.firebreakMode?'Firebreak: click clear ground between roofs. Costs wood. Esc to finish.':'Firebreak mode off',3);return this.firebreakMode;}
+  firebreakHint(x:number,z:number){return firebreakIssue(this.game,0,x,z);}
   pointer = { x: 0, y: 0 };
   private nextHoverAt=0;
   /** Hover card for a building under the cursor (era, condition, repair) via the plain `title`; empty when none. */
-  private hoverBuildingTitle(x:number,y:number){const hit=this.view.pickEntity(x,y,this.game);const b=hit?.kind==='building'?this.game.state.buildings.find(v=>v.id===hit.id):undefined;return b&&b.hp>0?buildingHoverText(b as never,BUILDINGS[b.type]?.name):"";}
+  private hoverBuildingTitle(x:number,y:number){const hit=this.view.pickEntity(x,y,this.game);const b=hit?.kind==='building'?this.game.state.buildings.find(v=>v.id===hit.id):undefined;if(!b||b.hp<=0)return "";const t=buildingHoverText(b as never,BUILDINGS[b.type]?.name),fx=this.game.state.fires?fireHoverText(this.game,b):"";return fx?`${t} · ${fx}`:t;}
   private updateDragPreview(){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
@@ -856,6 +861,7 @@ export class Engine {
       const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length){void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z}).catch(console.error);}
       return;
     }
+    if(this.firebreakMode){const point=this.view.groundAt(cx,cy);if(point){const r=queueFirebreak(this.game,0,point.x,point.z);this.game.banner(typeof r==='string'?r:'Firebreak: cutting the ground clear. It works in a few seconds.',3);}return;}
     if(this.waterDraft){const point=this.view.groundAt(cx,cy);if(point)this.chooseWaterEngineeringPoint(point);return;}
     const boatOrder=this.game.selectedBoat!==null&&!this.game.state.placing;
     const g = boatOrder ? this.view.waterAt(cx,cy,seaSurfaceY(this.game.world)) : this.view.groundAt(cx, cy);
