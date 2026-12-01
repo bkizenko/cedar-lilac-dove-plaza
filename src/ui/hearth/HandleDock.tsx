@@ -34,7 +34,7 @@ export function HandleDock({children}:{children?:ReactNode}){
  const ctx=useMemo<Ctx>(()=>({openId,toggle,close,handlesEl,panelEl,modalRoot,report,phone,endMenu}),[openId,toggle,close,handlesEl,panelEl,modalRoot,report,phone,endMenu]);
  const count=Object.keys(badges).length,total=Object.values(badges).reduce((a,b)=>a+b,0);
  return <DockCtx.Provider value={ctx}>
-  <div ref={rootRef} className="hw-dock" data-phone={phone||undefined} hidden={count===0} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onMouseUp={stop} onClick={stop} onDoubleClick={stop} onWheel={stop} onTouchStart={stop} onContextMenu={stop}>
+  <div ref={rootRef} className="hw-hdock" data-phone={phone||undefined} hidden={count===0} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onMouseUp={stop} onClick={stop} onDoubleClick={stop} onWheel={stop} onTouchStart={stop} onContextMenu={stop}>
    {phone&&count>0&&<button type="button" className="hw-dock-more" aria-expanded={menu} aria-label={total>0?`More panels, ${total} waiting`:'More panels'} onClick={()=>{setMenu(v=>!v);setOpenId(null);}}><Ellipsis size={DOCK.handleChrome.icon}/><span>More</span>{total>0&&<i>{total}</i>}</button>}
    <div ref={setHandlesEl} className="hw-dock-handles" role="group" aria-label="Panels" hidden={phone&&!menu}/>
    <div ref={setPanelEl} className="hw-dock-panelslot"/>

@@ -209,7 +209,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
    // full DOM scan for each pin/frame. Resize invalidates this small cache.
    const now=performance.now();if(now>=nextMeasure||W!==lastWidth||H!==lastHeight){
     controls=[];const root=host.closest('[data-hw="hearth"]');
-    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hint,.hw-paused')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-r.left,y:b.top-r.top,width:b.width,height:b.height});}
+    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-r.left,y:b.top-r.top,width:b.width,height:b.height});}
     for(const a of pins){const chip=els.current.get(a.kind)?.querySelector<HTMLElement>('.hw-pin-chip'),b=chip?.getBoundingClientRect();if(b&&b.width>0&&b.height>0)sizes.set(a.kind,{width:b.width,height:b.height});}
     nextMeasure=now+PIN_LAYOUT_RULES.measureMilliseconds;lastWidth=W;lastHeight=H;
    }
