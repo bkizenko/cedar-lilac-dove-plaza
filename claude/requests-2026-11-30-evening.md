@@ -20,3 +20,7 @@ BLUF: Eleven asks. Auto work must stay OFF at game start (reverts package 1.2 de
 14. SUPERSEDED 20:12: modular churches dropped.
 15. SUPERSEDED 20:12: religion work dropped; existing temples are sufficient. Only keep: raiders or other tribes may have weird violent cults that the player gets quests to put down. Nothing more on religion for now.
 16. "Don't stop until the game is finished."
+
+## Added 20:14 ET
+17. Languages: the farther away a civ is, the more different its language; auto-generated and modular; early contact is harder, mainly for very distant civs, not the nearest neighbours. "Something to think about" (design first, not yet a build order).
+18. Boris asked whether everything else in the game is covered and whether the several earlier implementation plans are complete: answered from claude/MASTER-BACKLOG-RECONCILED.md (not all complete; see section (a) NONE list).
