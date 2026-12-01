@@ -16,6 +16,9 @@ function setup(){
   t.ironMetallurgyVersion=1;t.food=20000;t.foodLots={provisions:20000};t.wood=300;
   return {g,t,worker:f.worker,forge:b.id};
 }
+// Package 2.1 storage buffers: finished goods wait in the workplace output buffer until a carrier review hauls them.
+const held=(g,kind)=>(g.tribe(0).items?.[kind]||0)+(g.state.buildingStores?.stores??[]).reduce((n,st)=>n+(st.outputs[kind]||0),0);
+function hauled(g,kind,n){assert.equal(held(g,kind),n,`${kind}: village store plus workplace buffer`);return drive(g,120,()=>(g.tribe(0).items?.[kind]||0)>=n);}
 function drive(g,seconds,done){const end=g.state.time+seconds;while(!done()&&g.state.time<end){g.state.paused=false;g.step(.2);assert.deepEqual(g.simulationErrors,[]);}return done();}
 test('steel-edged blades are taken first when arming, hit harder, and stock falls back to plain blades', () => {
   const {g,t}=setup();t.age=g.state.age=4;t.blades=1;t.spears=0;t.bows=0;t.items={...t.items,bronzeBlade:0,steelBlade:1};
@@ -36,6 +39,7 @@ test('steel blades are forged only from paid steel and charcoal, and only from t
   assert.equal(runKnowledgeAction(g,'late:blades').accepted,true);
   assert.equal(t.items.steel,0);assert.equal(t.items.charcoal,3-R.steelBladeCharcoal);assert.equal(t.items.steelBlade||0,0,'nothing before delivery');
   const p=g.state.production.projects.at(-1);assert.ok(drive(g,1200,()=>p.phase==='complete'),JSON.stringify({ph:p.phase,r:p.blockedReason}));
+  assert.ok(hauled(g,'steelBlade',R.steelBladeCount),'a carrier brings the blades to the store');
   assert.equal(t.items.steelBlade,R.steelBladeCount);assert.ok(R.steelBladeCount<R.steelBladeSteel);
   const raw=encodeGame(g);validateGameSave(raw);assert.equal(decodeGame(raw).tribe(0).items.steelBlade,R.steelBladeCount);
 });
@@ -65,6 +69,7 @@ test('arquebusiers need powder from paid charcoal, straw and bone, and fit the u
   assert.equal(runKnowledgeAction(g,'late:powder').accepted,true,g.state.banner);
   assert.equal(t.items.charcoal||0,0);assert.equal(t.items.straw||0,0);assert.equal(t.items.bone||0,0);
   const pr=g.state.production.projects.at(-1);assert.ok(drive(g,1500,()=>pr.phase==='complete'),JSON.stringify({ph:pr.phase,r:pr.blockedReason}));
+  assert.ok(hauled(g,'gunpowder',R.powderPerBatch),'a carrier brings the powder to the store');
   assert.equal(t.items.gunpowder,R.powderPerBatch);
   // training spends powder with the other costs
   const bar=g.makeBld('barracks',home.x+8,home.z,0);bar.build=1;g.state.buildings.push(bar);

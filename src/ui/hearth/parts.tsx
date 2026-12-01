@@ -128,7 +128,7 @@ export function BuildTray({hud,engine,tab,setTab,onPick,onClose}:{hud:HudSnapsho
       <CostChips cost={b.cost as Record<string,number|undefined>} have={have} extra={{fibre:b.type==='house'?HOUSING_RULES.plantFibre:0}}/>
       {lock&&<span className="hw-tile-lock t-bad" data-build-lock>{lock}</span>}
      </button></GameTooltip>;})}
-   {tab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&hud.age>=u.age).map(u=><GameTooltip key={u.type} title={u.name} description="Equip an adult. Needs spare food; one fewer gatherer."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Equip adult as ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
+   {tab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Equip an adult. Needs spare food; one fewer gatherer."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Equip adult as ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
   </div>
  </section>;
 }

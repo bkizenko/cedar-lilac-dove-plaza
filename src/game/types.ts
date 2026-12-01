@@ -832,7 +832,8 @@ export type HudSnapshot = {
     csType: string;
     tension: number;
   }[];
-  trainOptions: { type: UnitType; name: string; cost: Cost; age: number }[];
+  /** lock: methods games only (P1b) — null = open, string = the missing method; absent = use the age rule. */
+  trainOptions: { type: UnitType; name: string; cost: Cost; age: number; lock?: string | null }[];
   buildOptions: { type: BldType; name: string; cost: Cost; age: number; hint: string }[];
   fps: number;
   started: boolean;

@@ -20,7 +20,9 @@ export const METHOD_GATES:ReadonlyMap<string,string>=(()=>{const out=new Map<str
 export const methodForGate=(gate:string)=>METHOD_GATES.get(gate);
 /** undefined = no opinion (legacy rule applies); null = open; string = closed, with the reason. */
 export function resolveMethodGate(g:Game,team:number,gate:string):string|null|undefined{
- if(!methodsOn(g)||!teamTracked(g,team))return undefined;const id=METHOD_GATES.get(gate);if(!id)return undefined;
+ if(!methodsOn(g)||!teamTracked(g,team))return undefined;
+ if(gate.startsWith('age:'))return eraMethodsIssue(g,team,Number(gate.slice(4)));
+ const id=METHOD_GATES.get(gate);if(!id)return undefined;
  if(methodWorking(g,team,id))return null;const d=methodDef(id)!,m=methodRecord(g,team,id);
  return m?.stage==='lapsed'?`${d.name} was lost here; relearn it through practice and a new trial`:`Nobody here can do ${d.name.toLowerCase()} yet: it must be learned and proven by a trial`;
 }
@@ -31,12 +33,20 @@ export function methodTune(g:Game,team:number,recipe:string,param:'fuel'|'yield'
  return Math.max(.75,Math.min(1.25,f));
 }
 /**
- * D1 (b) helper, not wired: methods of an era working versus the number an age advance would ask for
- * (two, or all of them when the era has fewer). Advancement keeps today's AGE_COST checks until a later package wires this.
+ * D1 (b): methods of an era working versus the number an age advance asks for (two, or all of them when the era has
+ * fewer). Wired through the 'age:<n>' gate key (P1b): Game.ageUpIssue adds it after today's AGE_COST, building and
+ * reserve checks, in a methods game only.
  */
 export function eraMethodsProgress(g:Game,team:number,era:number){
  const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0);
  return{working:defs.filter(d=>methodWorking(g,team,d.id)).length,required:Math.min(2,defs.length),total:defs.length};
+}
+/** 'age:<n>' gate: null when enough of era n's methods work, else a reason naming the ones still missing. */
+export function eraMethodsIssue(g:Game,team:number,era:number):string|null{
+ if(!Number.isInteger(era))return null;const p=eraMethodsProgress(g,team,era);if(p.working>=p.required)return null;
+ const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&!methodWorking(g,team,d.id)).map(d=>d.name.toLowerCase());
+ const need=p.required-p.working;
+ return `The ${era>=1&&era<=5?['Stone','Bronze','Iron','Classical','Medieval','Renaissance'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
 }
 /** Would the old rules already have opened this method for the society (age at or above eraHint and its evidence met)? */
 export function legacyGateMet(g:Game,team:number,d:MethodDef){

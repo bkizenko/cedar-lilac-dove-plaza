@@ -660,7 +660,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               );
             })}
             {hud.trainOptions
-              .filter((u) => buildTab==="Defense" && u.type !== "worker" && hud.age >= u.age)
+              .filter((u) => buildTab==="Defense" && u.type !== "worker" && (u.lock !== undefined ? !u.lock : hud.age >= u.age))
               .map((u) => (
                 <button
                   key={u.type}
@@ -958,12 +958,13 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                     <button
                       key={option.type}
                       className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40"
-                      disabled={hud.age < option.age || !!hud.ended}
+                      disabled={(option.lock !== undefined ? !!option.lock : hud.age < option.age) || !!hud.ended}
+                      title={option.lock || undefined}
                       onClick={() => engine?.train(option.type)}
                     >
                       Equip adult as {option.name} · {option.cost.food || 0} food
                       {option.cost.wood ? ` · ${option.cost.wood} logs` : ""}
-                      {hud.age < option.age ? " · later age required" : ""}
+                      {option.lock !== undefined ? (option.lock ? ` · ${option.lock}` : "") : hud.age < option.age ? " · later age required" : ""}
                     </button>
                   ))}
                 {sel.queue && <p className="text-xs">Queue: {sel.queue}</p>}
