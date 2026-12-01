@@ -95,6 +95,8 @@ function resample(pts:readonly number[],n:number){
   out.push(pts[k*2]+(pts[k*2+2]-pts[k*2])*f,pts[k*2+1]+(pts[k*2+3]-pts[k*2+1])*f);}
  return out;
 }
+/** F5: extra trips of wear for a walked trip on an unsurfaced corridor while the ground is wet (0 without state.forces). */
+const rutTrips=(g:Game)=>{const w=g.state.forces?.wet;return typeof w==='number'&&w>0?FORCES.mud.rutTrips*Math.min(1,w):0;};
 const round1=(v:number)=>Math.round(v*10)/10;
 
 function commit(g:Game,j:Journey,ex:number,ez:number){
@@ -116,7 +118,7 @@ function commit(g:Game,j:Journey,ex:number,ez:number){
   // Endpoints drift toward where people actually start and stop, slowly.
   best.pts=mix;best.ax=mix[0];best.az=mix[1];best.bx=mix[mix.length-2];best.bz=mix[mix.length-1];
   best.len=round1(best.len+(j.len-best.len)*w);best.count=Math.min(1000,best.count+1);
-  best.trips=best.trips+1;best.last=g.state.time;
+  best.trips=best.trips+1+rutTrips(g);best.last=g.state.time; // F5: ruts while wet
   best.byTeam[j.team]=(best.byTeam[j.team]||0)+1;
  }else{
   const pts=raw.map(round1);

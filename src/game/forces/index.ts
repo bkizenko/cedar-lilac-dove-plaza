@@ -7,17 +7,20 @@
  * F1 adds one tick hook (forces:bridges) that returns at once without state.forces; with it, it scans bridges only.
  */
 import type {GameState} from '../types';
+import type {Game} from '../sim';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {forcesBridgesTick} from './bridges';
 import {forcesFoundationsTick} from './foundations';
 import {forcesBuildingsTick,sanitizeBuildingForces} from './buildings';
+import {stepWet} from './weather';
+import {FORCES} from './rules';
 import {sanitizeForcesState,emptyForcesState} from './schema';
 import {forcesRoadsTick,sanitizeRoadSurfaces} from './roads';
 export * from './rules';
 export * from './schema';
-export {weatherFactors,type WeatherFactors} from './weather';
+export {weatherFactors,stepWet,isSaturated,galeRigWear,stormLoadFactor,type WeatherFactors} from './weather';
 export {windHere,exposure,windLoad,millWindFactor,windAt,windNow,WIND_RULES,windSummary,windForce,type WindHere,type Wind} from './wind';
-export {bearing,classifyBearing,siteGroundAt,wetness} from './ground';
+export {bearing,classifyBearing,siteGroundAt,wetness,classifyDrainage,drainageAt,groundSaturated,saturatedBearing,effectiveBearing,type Drainage} from './ground';
 export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLOPE_COST} from './slope';
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {usesTransport,carrierOf,classifySurface,surfaceAt,unitCarryPace,tripSeconds} from './pace';
@@ -43,3 +46,11 @@ registerStateSanitizer('forces:buildings',sanitizeBuildingForces);
 /** F4: surfaced-road projects advance about once a sim second. Returns at once without state.forces. */
 registerTickHook('forces:roads',forcesRoadsTick);
 registerStateSanitizer('forces:roads',sanitizeRoadSurfaces);
+/** F5: global wet level steps on the weather (about every FORCES.mud.stepSeconds). Returns at once without state.forces. */
+const mudAcc=new WeakMap<object,number>();
+export function forcesMudTick(g:Game,dt:number){
+ const f=g.state.forces;if(!f||!(dt>0))return;
+ const acc=(mudAcc.get(g.state)||0)+dt;if(acc<FORCES.mud.stepSeconds){mudAcc.set(g.state,acc);return;}
+ mudAcc.set(g.state,0);f.wet=stepWet(f.wet,g.state.weather,acc);
+}
+registerTickHook('forces:mud',forcesMudTick);

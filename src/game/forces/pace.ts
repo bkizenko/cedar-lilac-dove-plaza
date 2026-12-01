@@ -51,7 +51,7 @@ export function surfaceAt(g:Game,x:number,z:number):Surface{
 
 /** Load and surface part of carryPace for a unit standing here (grade is applied per step by walkSlope.stepPace). */
 export function unitCarryPace(g:Game,u:Unit,carrier:Carrier,loadFraction:number){
- return carryPace(loadFraction,0,surfaceAt(g,u.x,u.z),wetness(g),carrier);
+ return carryPace(loadFraction,0,surfaceAt(g,u.x,u.z),wetness(g,u.x,u.z),carrier);
 }
 
 const TRIP_SAMPLES=8;
@@ -59,10 +59,10 @@ const TRIP_SAMPLES=8;
  *  surface from the cache). Infinity when a wheeled carrier meets a grade above its limit (it would have to detour). */
 export function tripSeconds(g:Game,carrier:Carrier,ax:number,az:number,bx:number,bz:number,loadFraction:number):number{
  const d=Math.hypot(bx-ax,bz-az);if(d<1e-6)return 0;
- const seg=d/TRIP_SAMPLES,wet=wetness(g);let t=0,px=ax,pz=az,ph=g.height(ax,az);
+ const seg=d/TRIP_SAMPLES;let t=0,px=ax,pz=az,ph=g.height(ax,az);
  for(let i=1;i<=TRIP_SAMPLES;i++){
   const x=ax+(bx-ax)*i/TRIP_SAMPLES,z=az+(bz-az)*i/TRIP_SAMPLES,h=g.height(x,z);
-  const p=carryPace(loadFraction,(h-ph)/seg,surfaceAt(g,(px+x)/2,(pz+z)/2),wet,carrier);
+  const mx=(px+x)/2,mz=(pz+z)/2,p=carryPace(loadFraction,(h-ph)/seg,surfaceAt(g,mx,mz),wetness(g,mx,mz),carrier);
   if(p<=0)return Infinity;t+=seg/p;px=x;pz=z;ph=h;
  }
  return t;
