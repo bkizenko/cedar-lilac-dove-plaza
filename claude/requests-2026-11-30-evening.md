@@ -30,3 +30,7 @@ BLUF: Eleven asks. Auto work must stay OFF at game start (reverts package 1.2 de
 20. Settlement strain: the more settlements the player founds, the more likely they drift away and form their own civs, depending on how they are set up; needs a whole system. Boris feels the game does not incentivise new settlements today.
 21. Languages: start the design now (Fable pass), while the other packages continue.
 Note 20:25: a session restart stopped all helper agents; relaunched, continuing from their worktrees.
+
+## 21:57 ET addition
+- More incentives for expansion, tied to the proximity and border-conflict systems that already exist (frontiers.ts, defenseNeighbors.ts, claim/border messages): a hall near a contested frontier should matter (motive M6/M1), unclaimed land next to a rival should be worth taking before they do. Owner: S3 (incentives) plus a border-claim link; do not wait on more planning.
+- Boris: no more planning sessions; execute everything on the reconciled backlog and the design docs without further input. He will test when everything is done. Languages design is already written and in progress (L0 running).
