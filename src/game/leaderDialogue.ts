@@ -8,13 +8,18 @@ import {partnerTradeIntel} from './tradeIntel';
 import {PEACE_TERMS, peaceIssue, settlePeace} from './peace';
 import {voiceFor,type Voice} from './vocab';
 import {cultureLabel} from './cultureNaming';
+import {understanding} from './languages/understanding';
+import {gateReason} from './languages/gates';
+import {speechFor,type LeaderSpeech} from './languages/speech';
 export * from './leaderScreenDialogue';
 
 /** Ephemeral conversation view: opening or changing a topic never changes the
  * world, publishes information, buys goods or signs a treaty. UI owns transcript. */
 export type LeaderTopic='welcome'|'needs'|'trade'|'relations'|'treaties';
-export type LeaderChoice={id:string;label:string;kind:'topic'|'exchange'|'peace';topic?:LeaderTopic;optionId?:string;term?:PeaceTerm};
-export type LeaderDialogue={speakerId:number;playerId:number;name:string;society:string;role:'leader'|'representative';topic:LeaderTopic;reply:string;choices:LeaderChoice[];issue:string|null};
+/** blocked (languages games only): the choice is shown but locked, with the cause and the remedy. */
+export type LeaderChoice={id:string;label:string;kind:'topic'|'exchange'|'peace';topic?:LeaderTopic;optionId?:string;term?:PeaceTerm;blocked?:string};
+/** speech (languages games only): the reply in the speaker's tongue, its subtitle and the tongue chip data (design 8.1). */
+export type LeaderDialogue={speakerId:number;playerId:number;name:string;society:string;role:'leader'|'representative';topic:LeaderTopic;reply:string;choices:LeaderChoice[];issue:string|null;speech?:LeaderSpeech};
 const topicsFor=(v:Voice):LeaderChoice[]=>[
  {id:'topic:needs',label:v.prompts.needs,kind:'topic',topic:'needs'},
  {id:'topic:trade',label:v.prompts.trade,kind:'topic',topic:'trade'},
@@ -34,6 +39,9 @@ function meeting(g:Game,playerId:number,speakerId:number){
 function offer(g:Game,speaker:Unit){return g.state.diplomaticMessages?.find(m=>m.team===speaker.team&&m.carrierId===speaker.id&&m.kind==='peaceOffer'&&m.phase==='delivered'&&m.term&&g.tribe(speaker.team)?.peaceOffer?.term===m.term&&g.tribe(speaker.team).peaceOffer!.expires>g.state.time);}
 function exchangeKey(optionId:string,player:Unit,speaker:Unit){return `exchange:${optionId}:${player.carryType||'-'}:${player.carry}:${speaker.carryType||'-'}:${speaker.carry}`;}
 export function leaderDialogue(g:Game,playerId:number,speakerId:number,topic:LeaderTopic='welcome'):LeaderDialogue{
+ const view=plainLeaderDialogue(g,playerId,speakerId,topic);return g.state.languages?withLanguage(g,view):view;
+}
+function plainLeaderDialogue(g:Game,playerId:number,speakerId:number,topic:LeaderTopic):LeaderDialogue{
  const {player,speaker,issue}=meeting(g,playerId,speakerId),v=voiceOf(g,speaker,speaker?.team),
   view:LeaderDialogue={speakerId,playerId,name:speaker?personName(speaker):'Stranger',society:speaker?g.tribe(speaker.team)?.name||'an unknown people':'an unknown people',role:speaker?.type==='leader'?'leader':'representative',topic,reply:'',choices:[],issue};
  if(issue||!speaker||!player)return view;
@@ -61,11 +69,27 @@ export function leaderDialogue(g:Game,playerId:number,speakerId:number,topic:Lea
  }
  return view;
 }
+/**
+ * Languages games (state.languages present): lock topics and peace terms the player lacks the words for, with the stated cause,
+ * and attach the speech record. A locked topic answers with its cause instead of the leader's line. Pure, like the view itself.
+ */
+function withLanguage(g:Game,view:LeaderDialogue):LeaderDialogue{
+ if(view.issue)return view;
+ const speaker=g.state.units.find(u=>u.id===view.speakerId),player=g.state.units.find(u=>u.id===view.playerId);if(!speaker||!player)return view;
+ const u=understanding(g,speaker.team,{x:player.x,z:player.z});if(!u)return view;
+ for(const c of view.choices){const r=c.kind==='topic'&&c.topic?gateReason(`topic:${c.topic}`,u):c.kind==='peace'&&c.term?gateReason(`term:${c.term}`,u):null;if(r)c.blocked=r;}
+ const locked=view.topic!=='welcome'?gateReason(`topic:${view.topic}`,u):null;
+ if(locked){view.reply=locked;view.choices=view.choices.filter(c=>c.kind==='topic');return view;}
+ const speech=view.reply?speechFor(g,speaker.team,view.reply,{understanding:u,names:[view.name,view.society]}):undefined;
+ if(speech)view.speech=speech;
+ return view;
+}
 /** Rebuild choices at action time. Old offers cannot exchange changed bundles,
  * remote goods or expired terms. No textual reply grants goods or standing. */
 export function chooseLeaderDialogue(g:Game,playerId:number,speakerId:number,topic:LeaderTopic,choiceId:string){
  const view=leaderDialogue(g,playerId,speakerId,topic),choice=view.choices.find(c=>c.id===choiceId),speaker=g.state.units.find(u=>u.id===speakerId),v=voiceOf(g,speaker,speaker?.team);
  if(view.issue||!choice)return {accepted:false,reply:view.issue||v.trade.stale,view};
+ if(choice.blocked)return {accepted:false,reply:choice.blocked,view};
  if(choice.kind==='topic'){const next=leaderDialogue(g,playerId,speakerId,choice.topic);return {accepted:!next.issue,reply:next.reply,view:next};}
  if(choice.kind==='exchange'){const result=performContactAction(g,'trade',speakerId,playerId,choice.optionId);return {accepted:result.accepted,reply:result.accepted?v.trade.done:result.reason,view:leaderDialogue(g,playerId,speakerId,'trade')};}
  const accepted=!!choice.term&&settlePeace(g,g.state.units.find(u=>u.id===speakerId)!.team,choice.term);

@@ -19,6 +19,8 @@ import {TradedTeachingActions} from './ContactActions';
 import {CaptiveSaleActions} from './CaptiveSaleActions';
 import {TradeProposal} from './TradeProposal';
 import {useEscapeClose} from './hearth/escapeStack';
+import {gateLeaderActions} from '@/game/languages/gates';
+import {speechLineWrap} from '@/game/languages/speech';
 import './leaderScreen.css';
 
 /** Result of choosing an option: whether it went through, what the leader says, and an optional panel to open. */
@@ -56,6 +58,7 @@ export function meetingModel(engine:Engine):LeaderScreenModel|null{
  if(!acts.prisoner&&stranger){actions.push({id:'tribute',available:!acts.demand.reason,reason:acts.demand.reason});handlers.tribute=()=>{const r=performContactAction(g,'demand',enc.stranger,enc.person);return {ok:r.accepted,text:r.report||r.reason,close:r.accepted};};}
  actions.push({id:'more',available:true,hint:'Force, teaching, captives and every other verb'});handlers.more=()=>({ok:true,panel:'more'});
  actions.push({id:'leave',available:true,label:hostile?'Withdraw':'Part as friends'});handlers.leave=()=>{answerEncounter(g,hostile?'observe':'greet');return {ok:true,close:true};};
+ gateLeaderActions(g,t.id,actions,person?{x:person.x,z:person.z}:undefined,peaceChoice?.term); // languages games: lock by tier with the cause
  return {team:t.id,name:stranger?personName(stranger):'Stranger',society:t.name,role:stranger?.type==='leader'?'Leader':'Representative',mood:relationMood(engine,t.id),manner:mannerOfTeam(engine,t.id),culture:cultureStyle(cultureLabel(g.state.seed,t.id)),speakerId:stranger?.id,actions,handlers};
 }
 /** Neighbour minimum shape the court screen reads from the Council model. */
@@ -79,6 +82,7 @@ export function courtModel(engine:Engine,n:CourtNeighbour):LeaderScreenModel{
  if(!hostile){const active=(rel.compactUntil||0)>g.state.time;actions.push({id:'ally',available:known&&!active&&!envoy('compact')&&food>=COMPACT_RULES.food,reason:!known?'Find their settlement first':active?'A compact already holds':envoy('compact')?'An envoy is already on the way':`Needs ${COMPACT_RULES.food} food`,label:`Propose a grazing compact · ${COMPACT_RULES.food} food`,hint:'Shared grass and calmer borders while it lasts'});handlers.ally=delegate('compact','An envoy carries the compact.');}
  if(n.canMarry){actions.push({id:'marry',available:true});handlers.marry=()=>dispatchText(engine,{kind:'marry-houses',team});}
  actions.push({id:'leave',available:true});handlers.leave=()=>({ok:true,close:true});
+ gateLeaderActions(g,team,actions,undefined,n.peace?.incoming?.term); // languages games: lock by tier with the cause
  return {team,name:leader?personName(leader):`Ruler of ${n.name}`,society:n.name,role:leader?.type==='leader'?'Leader':'Envoy',mood:relationMood(engine,team),manner:n.voice?.manner??mannerOfTeam(engine,team),culture:cultureStyle(cultureLabel(g.state.seed,team)),speakerId:leader?.id,actions,handlers};
 }
 
@@ -98,7 +102,10 @@ function LeaderFigure({engine,speakerId,name,expression,gesture,beat}:{engine:En
 export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode}){
  const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(null),[busy,setBusy]=useState(false);
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
- const view=leaderScreenView({name:model.name,society:model.society,mood:model.mood,manner:model.manner,culture:model.culture,actions:model.actions,last,seed:(model.speakerId??model.team)+engine.game.state.seed,setting:'meeting'});
+ // Languages games (L2): the line is shown as the subtitle the player follows; speech.speech holds the native line, subtitle words and tongue chip for L3.
+ const encPerson=engine.game.state.encounter?engine.game.state.units.find(u=>u.id===engine.game.state.encounter!.person):undefined;
+ const speech=speechLineWrap(engine.game,model.team,encPerson?{x:encPerson.x,z:encPerson.z}:undefined);
+ const view=leaderScreenView({name:model.name,society:model.society,mood:model.mood,manner:model.manner,culture:model.culture,actions:model.actions,last,seed:(model.speakerId??model.team)+engine.game.state.seed,setting:'meeting',...(speech?{wrapLine:speech.wrap}:{})});
  const choose=async(id:LeaderActionId)=>{
   const h=model.handlers[id];if(!h||busy)return;setBusy(true);
   try{const r=await h();engine.pushHud();if(r.close){onClose();return;}if(r.panel)setPanel(r.panel);setLast({action:id,ok:r.ok,text:r.text});setBeat(b=>b+1);}
@@ -114,11 +121,11 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
   <LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>
   <section className="ls-panel" aria-labelledby="ls-name">
    <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div></header>
-   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says"><p key={beat}>{view.line}</p></blockquote>
+   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={speech?.speech?.tier} title={speech?.speech?`${speech.speech.native}\n${speech.speech.chip}`:undefined}><p key={beat}>{view.line}</p></blockquote>
    {!panel&&<ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul>}
    {panel&&<div className="ls-sub">
     <button type="button" className="ls-back" onClick={()=>setPanel(null)}><ChevronLeft size={18}/>Back</button>
-    {panel==='talk'&&enc&&<ul className="ls-opts">{talkChoices.map(c=>sub(c.label,undefined,true,()=>{const next=leaderDialogue(g,enc.person,enc.stranger,c.topic);setTopic(c.topic!);setLast({action:'talk',ok:!next.issue,text:next.issue||next.reply});setBeat(b=>b+1);},c.id))}</ul>}
+    {panel==='talk'&&enc&&<ul className="ls-opts">{talkChoices.map(c=>c.blocked?sub(c.label,c.blocked,false,()=>{setLast({action:'talk',ok:false,text:c.blocked});setBeat(b=>b+1);},c.id):sub(c.label,undefined,true,()=>{const next=leaderDialogue(g,enc.person,enc.stranger,c.topic);setTopic(c.topic!);setLast({action:'talk',ok:!next.issue,text:next.issue||next.reply});setBeat(b=>b+1);},c.id))}</ul>}
     {panel==='trade'&&enc&&tradeOpts&&<><ul className="ls-opts">
      {tradeOpts.trade.options.map(o=>sub(o.label,undefined,true,()=>meetingTrade('trade',o.id),o.id))}
      {!tradeOpts.trade.options.length&&(tradeOpts.invite.reason===null?sub('Invite them to your village','They walk to your hall; trade there.',true,()=>meetingTrade('invite-trade'),'invite'):tradeOpts.approach.reason===null?sub('Step closer to trade',undefined,true,()=>meetingTrade('approach-trade'),'approach'):<li key="none" className="ls-quiet">{tradeOpts.trade.reason}</li>)}
