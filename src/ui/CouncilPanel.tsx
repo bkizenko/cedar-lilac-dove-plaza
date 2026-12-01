@@ -11,6 +11,7 @@ import {DiplomacySheet} from './council/DiplomacySheet';
 import {DiplomacyTimeline} from './council/DiplomacyTimeline';
 import {DiplomacyLedger} from './council/DiplomacyLedger';
 import {useCouncilLayout} from './council/councilLayout';
+import {LanguagesCard} from './languages/LanguagePage';
 const QUERY={kind:'rulers-council'} as const,QELDER={kind:'elder-counsel'} as const;
 const MODE_LABEL:Record<string,string>={stay:'Content to stay',settle:'Looking to settle new ground',migrate:'Pressed to move on',conquer:'Eyeing a neighbour',trade:'Seeking trade',explore:'Itching to explore',mission:'Wanting to spread the faith'};
 const STAGE_NOTE:Record<string,string>={household:'A small household. The leader and kin are people, not yet a house.',kingroup:'A growing kin-group. Heirs and fosterage matter.',house:'A ruling house. Marriage alliances and succession now matter.',dynasty:'A dynasty. Claims, regents and factions shape the realm.'};
@@ -47,6 +48,7 @@ export function CouncilPanel({engine}:{engine:Engine}){
   {!!c.parties?.length&&<PartiesCard parties={c.parties}/>}
   <DiplomacyTimeline council={c} onFocus={t=>focusKnownSettlement(engine,t)}/>
   <DiplomacyLedger council={c} onFocus={t=>focusKnownSettlement(engine,t)}/>
+  <LanguagesCard engine={engine}/>
   <DiplomacySheet neighbours={c.neighbours} news={c.news??[]} onCentre={t=>focusKnownSettlement(engine,t)} onAct={(t,k)=>void marry(t,k)}/>
   <FeedbackList items={fb.items}/>
  </section>;

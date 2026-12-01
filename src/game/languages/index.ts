@@ -56,3 +56,4 @@ registerSocietyEventHook('languages:learning',onLanguageSocietyEvent);
 registerGateResolver('languages:gates',resolveLanguageGate);
 registerKnowledgeTopics('languages:tongues',languageKnowledgeTopics);
 registerMethodTransferModifier('languages:transfer',languageTransferFactor);
+export * from './view';

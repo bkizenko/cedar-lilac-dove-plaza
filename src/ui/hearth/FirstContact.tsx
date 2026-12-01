@@ -17,6 +17,8 @@ import {civForTeam} from '@/scene/peopleAdapter';
 import {cultureForCiv,cultureForSkin} from '@/scene/civPeople';
 import {bodyClassFor} from '@/scene/characterRig';
 import type {Mood} from '@/game/vocab';
+import {FirstContactLine} from '../languages/Warnings';
+import {TongueChip} from '../languages/TongueChip';
 import './contact.css';
 
 const moodOf=(rel:ReturnType<typeof societyRelation>):Mood=>rel.hostile?'hostile':!(rel.known||rel.trust>0||rel.grievance>0)?'unknown':rel.grievance>rel.trust+.2?'wary':rel.trust>.3?'friendly':'neutral';
@@ -55,6 +57,7 @@ export function FirstContact({engine,compact=false}:{engine:Engine;compact?:bool
   <aside className="fc-side">
    {spec&&!compact&&<ContactPortrait spec={spec} name={stranger?personName(stranger):'Stranger'}/>}
    <p className="fc-eyebrow">{hostile?v.encounter.hostile:v.encounter.first}</p>
+   {!compact&&<><FirstContactLine engine={engine} team={encounter.team} at={person?{x:person.x,z:person.z}:undefined}/><TongueChip engine={engine} team={encounter.team} at={person?{x:person.x,z:person.z}:undefined}/></>}
    {compact?<h3 className="fc-h">{t.name}</h3>:<h2 id="encounter-heading">{t.name}</h2>}
    <p className="fc-role"><SocietyFlag game={g} team={encounter.team}/> {stranger?v.roleLine(personName(stranger),stranger.type==='leader'?'leader':'hand'):''}</p>
    <button type="button" className="fc-learn" aria-expanded={learn} onClick={()=>setLearn(!learn)}>{learn?'Hide details':'Learn more'}</button>
