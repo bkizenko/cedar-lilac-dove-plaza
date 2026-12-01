@@ -19,19 +19,29 @@ export const CARCASS_MEAT = { deer: 24, boar: 32, goat: 16, sheep:16, horse:48, 
 /** Raw hides a kill yields by body size. A raw hide must be fleshed/scraped (butcher), then dried or tanned, before any clothing recipe can use it. */
 export const CARCASS_HIDES = { deer: 2, boar: 2, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1 } as const;
 
-/** Old dead wildlife has no carcass field: loading cannot recreate eaten meat. */
+/** Most bones a carcass yields (husbandry and hunting both write 2, boar 3). */
+export const carcassBones=(species:CritterKind)=>species==='boar'?3:2;
+/** Why a carcass record is not a state play can produce, or null when it is valid. Old dead wildlife has no carcass field: loading cannot recreate eaten meat. */
+export function carcassStateIssue(value: unknown, species: CritterKind, hp: number, now: number):string|null {
+  if (value === undefined) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "carcass is not an object";
+  if (hp > 0) return `carcass on a living animal (hp ${hp})`;
+  if (species === "bird") return "carcass on a bird";
+  const c = value as Carcass,P=CARCASS_PROCESSING_RULES,maxHides=CARCASS_HIDES[species]??0,maxBones=carcassBones(species);
+  const inRange=(v:unknown,hi:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=hi;
+  if(!inRange(c.meat,CARCASS_MEAT[species]))return `carcass.meat ${c.meat} outside 0..${CARCASS_MEAT[species]}`;
+  if(c.hides!==undefined&&!inRange(c.hides,maxHides))return `carcass.hides ${c.hides} outside 0..${maxHides}`;
+  if(c.bones!==undefined&&!inRange(c.bones,maxBones))return `carcass.bones ${c.bones} outside 0..${maxBones}`;
+  if(c.prepared!==undefined&&c.prepared!==true)return `carcass.prepared ${String(c.prepared)}`;
+  if(c.preparationWork!==undefined&&!inRange(c.preparationWork,P.gutSeconds))return `carcass.preparationWork ${c.preparationWork} outside 0..${P.gutSeconds}`;
+  if(c.skinningWork!==undefined&&!inRange(c.skinningWork,P.skinSeconds))return `carcass.skinningWork ${c.skinningWork} outside 0..${P.skinSeconds}`;
+  if(c.prepared?c.preparationWork!==P.gutSeconds:c.preparationWork===P.gutSeconds)return `carcass.prepared ${!!c.prepared} disagrees with preparationWork ${c.preparationWork}`;
+  if(c.skinningWork&&!c.prepared)return "carcass skinned before gutting";
+  if(!inRange(c.diedAt,now))return `carcass.diedAt ${c.diedAt} outside 0..${now}`;
+  return null;
+}
 export function carcassStateValid(value: unknown, species: CritterKind, hp: number, now: number) {
-  if (value === undefined) return true;
-  if (!value || typeof value !== "object" || Array.isArray(value) || hp > 0 || species === "bird") return false;
-  const c = value as Carcass;
-  return Number.isFinite(c.meat) && c.meat >= 0 && c.meat <= CARCASS_MEAT[species] &&
-    (c.hides===undefined||Number.isFinite(c.hides)&&c.hides>=0&&c.hides<=1)&&(c.bones===undefined||Number.isFinite(c.bones)&&c.bones>=0&&c.bones<=(species==='boar'?3:2))&&
-    (c.prepared===undefined||c.prepared===true)&&
-    (c.preparationWork===undefined||Number.isFinite(c.preparationWork)&&c.preparationWork>=0&&c.preparationWork<=CARCASS_PROCESSING_RULES.gutSeconds)&&
-    (c.skinningWork===undefined||Number.isFinite(c.skinningWork)&&c.skinningWork>=0&&c.skinningWork<=CARCASS_PROCESSING_RULES.skinSeconds)&&
-    (c.prepared?c.preparationWork===CARCASS_PROCESSING_RULES.gutSeconds:!(c.preparationWork===CARCASS_PROCESSING_RULES.gutSeconds))&&
-    (!c.skinningWork||!!c.prepared)&&
-    Number.isFinite(c.diedAt) && c.diedAt >= 0 && c.diedAt <= now;
+  return carcassStateIssue(value,species,hp,now)===null;
 }
 
 function carcassLifetime(g: Game, c: Critter) {
@@ -70,7 +80,7 @@ function damagePrey(g:Game,c:HuntableCritter,damage:number,team:number,attackerI
  if(c.hp<=0)return;c.hp=Math.max(0,c.hp-damage);if(team===0)g.onSfx('hit');
  if(c.beh){const a=attackerId!==undefined?g.state.units.find(u=>u.id===attackerId):undefined;noteAttack(g,c,a?.x??c.x,a?.z??c.z);}
  if(c.hp>0&&c.species==='boar'&&attackerId!==undefined){const u=g.state.units.find(u=>u.id===attackerId&&u.hp>0);if(u)c.huntDefense={hunterId:u.id,expiresAt:g.state.time+HUNTING_HAZARD_RULES.alertSeconds,nextAttackAt:Math.max(g.state.time,c.huntDefense?.nextAttackAt??0),lastX:u.x,lastZ:u.z};}
- if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:c.species==='boar'?3:2}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
+ if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:carcassBones(c.species)}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
 }
 /** Named game parameters; ammunition remains the existing non-inventoried rule. */
 export const HUNTING_FLIGHT_RULES={terrainProbeMeters:.5,bodyRadiusMeters:.55,maxLeadSeconds:.8,maxFlightSeconds:2,maxProjectiles:40} as const;

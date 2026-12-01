@@ -23,7 +23,7 @@ test('new village with Auto work switched on: no unexplained idling through autu
   let unexplained=[],winterAdultSamples=0,winterIdleSamples=0,autumnFieldWork=0,autumnSamples=0,maxFreeNow=0;
   for(let t=120;t<=Y-10;t+=10){run(t);
    const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.maturesAt&&!u.prisoner&&!u.militia);
-   const idle=adults.filter(u=>['idle','hold'].includes(u.order));
+   const idle=adults.filter(u=>['idle','hold'].includes(u.order)&&!(u.productionProjectId!==undefined&&!idleWhy(g.state,u)));/* a cook holding at a hearth on a live batch is working (idleWhy: busy) */
    for(const u of idle){const why=idleWhy(g.state,u);if(!why||/^No job open$/.test(why))unexplained.push(`${Math.round(t)}s #${u.id} ${u.order} ${u.workReason||''}`);}
    const phase=Math.floor((g.state.time%Y)/(Y/4));
    if(phase===3){winterAdultSamples+=adults.length;winterIdleSamples+=idle.length;}

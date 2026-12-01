@@ -137,8 +137,32 @@ export const breadRecipes: ProductionRecipe[] = ['bakeBreadBulk','bakeBreadDoubl
 export const grindingRecipes: ProductionRecipe[] = ['grindGrainWatermill','grindGrainWindmill','grindGrainBulk','grindGrainDouble','grindGrainStation', 'grindGrain'];
 
 /** Dispatch one existing paid recipe after a delivery or during the normal review. */
+/** Auto work (the player opted in): fresh fish, raw meat and grain feed a player village only once cooked; raw they are a 10%
+ * emergency ration that makes people ill. The first play-test tour's Auto-work village filled its stores with ~300 fresh fish, had no
+ * hearth, and starved in its first winter with "food" in store. With such food in store and no hearth at all (not even a plan), Auto
+ * work plans one cooking hearth beside the hall, as a rival plans its kitchen; materials and labour follow the normal construction path. */
+export const AUTO_HEARTH_RULES={rawFoodUnits:8,reviewSeconds:20,peoplePerHearth:5,maximumHearths:3,backlogPerHearth:24} as const;
+const hearthReviews=new WeakMap<Game['state'],number>();
+export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0);}
+export function planPlayerCookingHearth(g:Game){
+ if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
+ if((hearthReviews.get(g.state)??-Infinity)>g.state.time)return false;hearthReviews.set(g.state,g.state.time+AUTO_HEARTH_RULES.reviewSeconds);
+ const R=AUTO_HEARTH_RULES,mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),hearths=mine.filter(b=>b.type==='hearth');
+ // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.
+ if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
+ const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,want=Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
+ if(hearths.length>=want)return false;
+ const hall=mine.find(b=>b.type==='townhall'&&g.finished(b));if(!hall)return false;
+ if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
+ let point:{x:number;z:number}|null=null;
+ for(let r=7;r<=40&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
+ if(!point||!g.placeBuilding('hearth',point.x,point.z,0))return false;
+ if(mine.length===g.state.buildings.filter(b=>b.team===0&&b.hp>0).length)return false;
+ g.banner('Auto work planned a cooking hearth: fresh fish and grain must be cooked to feed people',4);
+ return true;
+}
 export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorId?: number) {
- if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);}
+ if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);if(eventActorId===undefined)planPlayerCookingHearth(g);}
  // Ready meals take the next free hands and kitchen slots before restoring
  // slower upstream work. Existing paid batches retain every input and actor.
  if(team===0&&urgentReadyMealInputs(g)){

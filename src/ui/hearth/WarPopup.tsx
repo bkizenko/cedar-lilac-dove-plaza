@@ -16,8 +16,10 @@ export function WarPopup({engine,onNeighbours}:{engine:Engine;onNeighbours:()=>v
   if(r.fresh.length)setQueue(q=>[...q,...r.fresh.filter(t=>!q.includes(t))]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[enabled,key]);
- const team=queue[0],n=council?.neighbours.find(x=>x.team===team);
- if(team===undefined||!n)return null;
+ const team=queue[0],n=council?.neighbours.find(x=>x.team===team),open=team!==undefined&&!!n;
+ // Escape dismisses it like any dialog: an undismissable full-screen backdrop swallowed every map click (play-test tour BF1).
+ useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQueue(q=>q.slice(1));}};window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);},[open,team]);
+ if(!open)return null;
  const close=()=>setQueue(q=>q.slice(1));
  return <div className="hw-warpop-back" role="presentation"><section className="hw-warpop" role="alertdialog" aria-modal="true" aria-label={`${n.name} declares war`}>
   <h2><Swords size={36}/>{n.name} are at war with you</h2>

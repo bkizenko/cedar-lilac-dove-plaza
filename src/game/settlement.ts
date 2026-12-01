@@ -183,6 +183,14 @@ type Node = ResourceNode | Building | Critter;
 type Task = { node: Node; kind: "build" | ResKind; slots: number; priority: number };
 const NAVIGATION_NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Assignments themselves reserve slots, so reservations survive save/load. */
+/** Finished sites where a player village turns fresh fish into food it can eat (pantry: raw fish is emergency-only). */
+export const FISH_COOKING_SITES:readonly string[]=['hearth','smokehouse','dryrack'];
+/** Work-board priority of fishing for a player village with no cooking site: below hunting and foraging, above nothing. */
+export const RAW_FISH_PRIORITY=12;
+/** Uncooked fish a player village's cooking sites can keep up with; above it more fishing only rots in store. */
+export const FISH_BACKLOG_PER_SITE=60;
+/** Work-board priority taken off a player task inside a peaceful neighbour's claim, so Auto work does not provoke a frontier war. */
+export const AUTO_TRESPASS_PENALTY=70;
 export class WorkBoard {
   private tasks = new Map<number, Task[]>();
   private occupiedAt = -1;
@@ -344,9 +352,18 @@ export class WorkBoard {
       const list: Task[] = [], reserve=reserveSeconds(g,t.id),phase=calendar(g).phase,
         foodUrgency = reserve<90 ? 320 : reserve < 240 ? 180 : 80;
       const buildings = g.state.buildings.filter((b) => b.team === t.id && b.hp > 0);
+      // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
+      // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
+      // fishing is a last resort, not the autumn food plan (BF1).
+      const cookSites=t.id===0?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
+      const fishCookable=t.id!==0||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites;
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
+      // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
+      // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
+      const claimants=t.id===0?g.state.tribes.filter(r=>r.id!==0&&r.id!==3&&r.alive&&!r.ally):[];
+      const trespass=(node:Node)=>claimants.some(r=>g.influenceAt(node.x,node.z,r.id)>0);
       const add = (node: Node, kind: Task["kind"], slots: number, priority: number) => {
-        if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0) });
+        if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0)-(claimants.length&&!("type" in node&&(node as Building).team===t.id)&&trespass(node)?AUTO_TRESPASS_PENALTY:0) });
       };
       const nearby = (n: Node, type: string, r: number) =>
         buildings.some(
@@ -362,11 +379,11 @@ export class WorkBoard {
         }
         if (b.type === "farm" && farmAvailable(g, b))
           add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : reserve<90 ? 100 : 210);
-        if (b.type === "dock" && fishingGrounds(g,b).length) add(b, "food", 2, foodUrgency+65);
+        if (b.type === "dock" && fishingGrounds(g,b).length) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
-      for(const n of g.state.fish)if(n.amount>=1&&!nearby(n,"dock",DOCK_R))add(n,"food",1,foodUrgency-20);
+      for(const n of g.state.fish)if(n.amount>=1&&!nearby(n,"dock",DOCK_R))add(n,"food",1,fishCookable?foodUrgency-20:RAW_FISH_PRIORITY);
       for (const n of g.state.forage) if (n.amount > 0) add(n, "food", 2, foodUrgency+(n.cropCandidate&&!t.cultivated?.length?35:0));
       const woodPriority=Math.max(15,95-t.wood*.35);
       for (const n of g.state.trees)

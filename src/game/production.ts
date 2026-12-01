@@ -186,8 +186,9 @@ export function idleLoadedCarrier(g:Game,u:Unit){return u.hp>0&&u.type==='worker
  * ordinary return/delivery path (real custody: goods only enter stock at the frontage). */
 export function unloadIdleCarriers(g:Game){let sent=0;for(const u of g.state.units){if(u.team===3||!idleLoadedCarrier(g,u)||!storeHasSpaceFor(g,u))continue;u.order='return';u.node=null;u.workReason='Unloading carried goods at the store so craft work can use this adult';sent++;}return sent;}
 
+/** Paid production batches a finished workplace can hold at once. The crafting shelter keeps its three shared benches (work-tool recipes run here). */
 export function productionSlots(b:Pick<Building,'type'|'w'|'d'>&{tier?:string}){
- const base=['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
+ const base=b.type==='workshop'?3:['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
  return compactGrainWorkplace(b.type)?base+plotArea(b)-1:base>0?base+tierSlots(b):base;
 }
 export function cerealReservedMaterials(g:Game,team:number,exceptProject?:number){if(!g.state.cerealProcessing)return 0;let total=0;for(const p of g.state.production?.projects||[]){if(p.team!==team||p.id===exceptProject||!live(p)||!isCerealRecipe(p.recipe))continue;const r=PRODUCTION_RECIPES[p.recipe],phase=p.phase==='paused'?p.resumePhase:p.phase,parked=['stored','collecting'].includes(phase)?paidInputStorageUnits(p):0;total+=Math.max(0,packedItemStorageUnits(r.outputs)-parked);}return total;}

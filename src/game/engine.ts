@@ -81,6 +81,8 @@ export function frameDeltaSeconds(timestamp:number,last:number):number {
   return last ? Math.max(0,Math.min((timestamp-last)/1000,0.1)) : 0.016;
 }
 
+/** A fresh profile boots into the same world generation Menu > New world makes (the tour found gen 18 with its camp anchor off the band). */
+export const FIRST_BOOT_GENERATION=21 as const;
 export class Engine {
   private productionDeliveries=new ProductionDeliveryChannel();
   /** Native authoritative owner only while the experimental Worker remains parked. */
@@ -451,7 +453,7 @@ export class Engine {
     try {
       if(!saved&&storedVillage)throw new Error('Your saved village could not be restored. Its saved copies have been kept.');
       if(saved){loadProgress.reach('save');this.game=decodeGame(saved);this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
-      else {loadProgress.reach('terrain');this.game.reset();this.game.awaitingStart = true;}
+      else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
       // Music on from the first moment: browsers only allow audio after a gesture, so unlock now and again on the first click/key.
@@ -466,7 +468,7 @@ export class Engine {
       if(storedVillage)throw err;
       this.safetyLower('the scene could not be built');
       try {
-        this.game.reset();
+        this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});
         this.game.enterIsland();
         this.game.state.paused = false;
         this.gfx?.hold();this.view.rebuild(this.game);

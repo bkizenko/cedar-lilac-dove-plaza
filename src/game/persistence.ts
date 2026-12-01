@@ -25,7 +25,7 @@ import {restoreCargoRecoveryCommitments} from './stolenCargo';
 import {validFarmToolCargo,reconcileFarmToolCargo} from './farmToolCargo';
 import {validHullLossRecovery} from './hullLossRecovery';
 import {validSailingState,reconcileSailRigProjects} from './boatSailing';
-import {validFleece} from './sheep';
+import {fleeceIssue} from './sheep';
 import {validSiegeRamState,reconcileSiegeRams} from './siegeRam';
 import {validSitePreparationState,reconcileSitePreparationWorkers} from './sitePreparation';
 import {validSocietyIdentities} from './societyIdentity';
@@ -122,7 +122,7 @@ import {validFieldShape} from './fieldShape';
 import {discountTownhallPlans} from "./construction";
 import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
-import {carcassStateValid,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
+import {carcassStateIssue,HUNTING_FLIGHT_RULES,HUNTING_WEAPONS,HUNTING_TRACKING_RULES,HUNTING_HAZARD_RULES} from "./hunting";
 import {validFarmToolUnit} from "./farmTools";
 import {validWorkToolsUnit} from "./workTools";
 import {validHaulageUnit,validHaulageTribe} from "./haulage";
@@ -783,7 +783,8 @@ function validateGamePayload(raw: unknown, strict=false) {
       if(!validPackHarness(a.packHarness,s.time)||['foodConsumed','waterConsumedLiters'].some(k=>a[k]!==undefined&&(!num(a[k])||a[k]<0||a[k]>1e12)))fail("!validPackHarness(a.packHarness,s.time)||['foodConsumed','waterConsumedLiters'].…");
       const led=a.ledBy!==undefined;
       if(led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.ledBy&&u.hp>0&&!u.prisoner)||s.units.some((u:any)=>u.hp>0&&(u.tamingWork?.animal===a.id||u.husbandryWork?.animal===a.id))))fail("led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.l…");
-      if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox'].includes(a.species)||!validFleece(a,s.time)||a.species==='sheep'&&s.sheepVersion!==1||!['female','male'].includes(a.sex)||a.born< -herdRules(a.species).maturity||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s)||!carcassStateValid(a.carcass,a.species,a.hp,s.time))fail("!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||…");
+      if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox'].includes(a.species)||!['female','male'].includes(a.sex)||a.born< -herdRules(a.species).maturity||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s))fail(`livestock ${a.id} ${String(a.species).slice(0,20)}: team, pen, species, sex, age, hp, scale, hunger, milk or pregnancy out of range`);
+      {const issue=fleeceIssue(a,s.time)??(a.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(a.carcass,a.species,a.hp,s.time);if(issue)fail(`livestock ${a.id} ${a.species}: ${issue}`);}
       if(!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.anima…");
       if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+901))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");
       if(a.hp>0&&pen){perPen.set(a.pen,(perPen.get(a.pen)||0)+herdRules(a.species).places);if((perPen.get(a.pen)||0)>penHousingCapacity(pen))fail("(perPen.get(a.pen)||0)>penHousingCapacity(pen)");}
@@ -795,7 +796,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     numbers(c, ["hp", "maxHp", "facing", "vx", "vz", "wanderT", "fly", "scale"]);
     if(!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.anima…");
     if(c.huntDefense!==undefined){const h=c.huntDefense;if(c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunterId<1||h.hunterId>=s.nextId||![h.expiresAt,h.nextAttackAt,h.lastX,h.lastZ].every(num)||h.expiresAt<0||h.expiresAt>s.time+HUNTING_HAZARD_RULES.alertSeconds+.001||h.nextAttackAt<0||h.nextAttackAt>s.time+HUNTING_HAZARD_RULES.attackCooldownSeconds+.001||Math.abs(h.lastX)>HALF+40||Math.abs(h.lastZ)>HALF+40)fail("c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunte…");}
-    if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "bird", "wolf"].includes(c.species)||!validFleece(c,s.time)||c.species==='sheep'&&s.sheepVersion!==1||!carcassStateValid(c.carcass,c.species,c.hp,s.time)) fail("![deer, boar, goat, sheep, horse, cattle, donkey, ox, bird, w…");
+    if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "bird", "wolf"].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
+    {const issue=fleeceIssue(c,s.time)??(c.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(c.carcass,c.species,c.hp,s.time);if(issue)fail(`wildlife ${c.id} ${c.species}: ${issue}`);}
   }
   if(!validCisternState(s))fail("validCisternState");
   if(!validWillingState(s.willingMigrants,s.time))fail("!validWillingState(s.willingMigrants,s.time)");

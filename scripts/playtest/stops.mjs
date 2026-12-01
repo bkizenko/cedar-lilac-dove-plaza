@@ -458,11 +458,11 @@ export const STOPS = [
       if (!(await card.count())) { ctx.fail('wrong-visual', 'Tutorial: started, but the hint card is not shown', 'No role=status "Tutorial" section after starting.', await ctx.ev(() => window.__engine.game.state.tutorial)); return; }
       const t1 = await card.innerText();
       ctx.current.screenshotOverride = await ctx.shot('11a-tutorial');
-      const m1 = /Step (\d+) of (\d+)/.exec(t1);
+      const m1 = /step (\d+) of (\d+)/i.exec(t1);
       await card.getByRole('button', {name: /^(Next|Skip step)$/}).click(FORCE);
       await page.waitForTimeout(800);
       const t2 = await card.innerText().catch(() => '');
-      const m2 = /Step (\d+) of (\d+)/.exec(t2);
+      const m2 = /step (\d+) of (\d+)/i.exec(t2);
       ctx.note(`tutorial: "${t1.split('\n').slice(0, 2).join(' / ')}" -> "${t2.split('\n').slice(0, 2).join(' / ')}"`);
       if (!m1 || !m2 || Number(m2[1]) <= Number(m1[1])) ctx.fail('blocked-flow', 'Tutorial: Next does not advance the hint card', `Before: "${t1.slice(0, 120)}" After: "${t2.slice(0, 120)}"`);
       // Leave it hidden so it doesn't cover later screenshots.
