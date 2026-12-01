@@ -75,6 +75,7 @@ import {bindLocalWaterChanges} from './indexedLocalWater';
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
+import {tickRivalHerding} from './rivalHerding';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
 import{workRuntime}from'./workRuntime';
@@ -5699,6 +5700,7 @@ export class Game {
     developRivalForestry(this,team);
     manageRivalFields(this,team);
     developRivalThreshing(this,team);
+    tickRivalHerding(this,team); // profiled rivals only: finite seeded herd of real tamed wild animals (rivalHerding.ts)
     developRivalPlots(this,team);
     developRivalCoast(this,team);
     developRivalInstitutions(this,team);

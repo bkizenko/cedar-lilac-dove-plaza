@@ -1,0 +1,143 @@
+/** Herding for rival societies that have a competence profile (rivalCompetence.ts).
+ *
+ * Why: on poor soil (grain factor about 0.23, roughly one site in three) fields cannot feed a village whatever its ability, and herding was
+ * player-only (husbandry.ts runs pens, keepers and taming for team 0). A profiled rival now keeps a small herd of goats and sheep as society-level
+ * bookkeeping: the herd is a saved head count, not pen entities, so nothing is rendered and no pen or keeper is simulated. The goods stay finite:
+ *
+ * - Animals come from the real wild stock. Taming picks a living wild goat or sheep within the rival's familiar ground (rivalForageReach), on a
+ *   connected route, pays the same bait the player pays (herdRules(...).tamingFood, taken from the real larder with takeFoodLot) and, on success,
+ *   retires that wild animal exactly as the player's taming does (hp 0, no carcass). A refusal keeps the bait spent and the animal wild.
+ * - Increase needs two head of one species, free herd room and a fed larder, one birth per gestation interval (slower than a real herd of dams).
+ * - Milk (goats only) and meat come from those head: milk at the species milk rate for the dams, meat is CARCASS_MEAT of the animal killed.
+ *   Winter fodder is taken from the larder; if the larder cannot pay it, or the village is in famine, an animal is slaughtered instead.
+ * - Economy ability scales the taming odds, how often an attempt is made, herd room and how quickly the herd increases. No ability adds goods.
+ *
+ * Worlds without a profile (and every non-rival team) return at once, so legacy behaviour is exact. Pure and seeded: no Math.random. */
+import {hash32,makeRng} from './rulerCore';
+import {isRivalTeam} from './factions';
+import {rivalProfile,type RivalHerdRecord} from './rivalCompetence';
+import {rivalForageReach} from './rivalGrowth';
+import {reserveSeconds,calendar,isDependent} from './settlement';
+import {herdRules,herdGestation} from './animalSpecies';
+import {PEN_RULES} from './penGeometry';
+import {CARCASS_MEAT} from './hunting';
+import {FOOD_KINDS,foodInventory,receiveFood,takeFoodLot} from './pantry';
+import {recordSimulationEvent} from './simulationEvents';
+import type {Game} from './sim';
+
+export type RivalHerd=RivalHerdRecord;
+/** Constants are guesses; scripts/rival-competence-balance.mjs reports their effect. */
+export const RIVAL_HERD_RULES={
+ species:['goat','sheep'] as const,
+ /** herd room: base plus economy share, never past the player's own pen size */
+ roomBase:3,roomEconomy:6,
+ /** herding starts when the larder holds less than this many seconds of food */
+ wantBelowSeconds:1800,
+ minAdults:3,
+ tameBase:.3,tameEconomy:.5,tameIntervalBase:140,noGameRetry:240,noBaitRetry:60,firstTameSeconds:45,
+ breedSlow:1.5,breedEconomy:.6,breedNeedsSeconds:120,
+ /** share of goats that are milking dams */
+ damShare:.4,
+ famineSeconds:150,cullEvery:30,keepBreeders:2,
+ fodderShare:1,
+} as const;
+
+export const rivalHerdRoom=(g:Game,team:number)=>{
+ const p=rivalProfile(g,team);if(!p)return 0;
+ return Math.min(PEN_RULES.maximumAnimalsPerPen,RIVAL_HERD_RULES.roomBase+Math.round(RIVAL_HERD_RULES.roomEconomy*p.economy));
+};
+export const rivalHerdOf=(g:Game,team:number):RivalHerd|undefined=>g.state.rivalCompetence?.herds?.[String(team)];
+export const rivalHerdHead=(h:RivalHerd|undefined)=>h?h.goat+h.sheep:0;
+
+function adults(g:Game,team:number){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.expedition)n++;return n;}
+/** Pay `amount` food from the real larder as whole lots; false (and nothing taken) when it cannot be paid. */
+function payFood(g:Game,team:number,amount:number):boolean{
+ const stock=foodInventory(g.tribe(team)!);if(FOOD_KINDS.reduce((n,k)=>n+stock[k],0)+1e-9<amount)return false;
+ let need=amount;for(const k of FOOD_KINDS){const n=Math.min(stock[k],need);if(n>0&&takeFoodLot(g,team,k,n))need-=n;if(need<1e-8)break;}
+ const paid=amount-Math.max(0,need);if(paid>0)recordSimulationEvent(g,'food_consumed',team,'food',paid); // bait and fodder are eaten by the animals: keep the food ledger balanced
+ return need<1e-8;
+}
+function slaughter(g:Game,team:number,h:RivalHerd,sp:'goat'|'sheep'){
+ h[sp]--;h.culled++;receiveFood(g,team,CARCASS_MEAT[sp],'meat','production');
+}
+/** The nearest living wild goat or sheep on the rival's familiar ground with a connected route to the hall. */
+function wildSource(g:Game,team:number){
+ const hall=g.campOf(team),reach=rivalForageReach(g,team);
+ let best:typeof g.state.wildlife[number]|undefined,bd=Infinity;
+ for(const a of g.state.wildlife){
+  if(a.hp<=0||a.carcass||!(RIVAL_HERD_RULES.species as readonly string[]).includes(a.species))continue;
+  const d=Math.hypot(a.x-hall.x,a.z-hall.z);if(d>reach||d>=bd)continue;
+  if(!g.workBoard.connected(g,hall.x,hall.z,a.x,a.z))continue;
+  best=a;bd=d;
+ }
+ return best;
+}
+
+/** Run one rival's herd. Called from the rival's development review; all timing is in world seconds, so call frequency does not matter.
+ * Returns true when something changed (a taming, birth, slaughter or milk delivery). */
+export function tickRivalHerding(g:Game,team:number):boolean{
+ const s=g.state.rivalCompetence,p=rivalProfile(g,team);
+ if(!s||!p||!isRivalTeam(team)||!g.tribe(team)?.alive)return false;
+ const R=RIVAL_HERD_RULES,now=g.state.time,key=String(team),reserve=reserveSeconds(g,team),hands=adults(g,team);
+ let h=s.herds?.[key];
+ if(!h){
+  if(hands<R.minAdults||reserve>=R.wantBelowSeconds)return false;
+  h=(s.herds??={})[key]={goat:0,sheep:0,nextTame:now+R.firstTameSeconds,nextBreed:now,nextCull:now,last:now,milk:0,fodder:0,tamed:0,born:0,culled:0};
+ }
+ const dt=Math.min(30,Math.max(0,now-h.last));h.last=now;
+ let changed=false;
+ const head=()=>h!.goat+h!.sheep,room=rivalHerdRoom(g,team);
+
+ // Winter fodder: real larder food; if it cannot be paid, an animal is killed for meat instead of the herd quietly starving.
+ if(head()>0&&dt>0&&calendar(g).phase===3){
+  h.fodder+=(h.goat+h.sheep)*PEN_RULES.feedPerAnimalSecond*dt*R.fodderShare;
+  while(h.fodder>=1){
+   if(payFood(g,team,1))h.fodder-=1;
+   else{h.fodder=0;const sp=h.goat>=h.sheep?'goat':'sheep';if(h[sp]>0){slaughter(g,team,h,sp);changed=true;}break;}
+  }
+ }
+ // Famine and over-stock: slaughter, keeping a breeding pair of the species where the village is not starving outright.
+ if(head()>0&&now>=h.nextCull){
+  const famine=reserve<R.famineSeconds,over=head()>room;
+  if(famine||over){
+   const sp=h.goat>=h.sheep?'goat':'sheep';
+   if(h[sp]>(famine?0:R.keepBreeders)||over&&h[sp]>0){slaughter(g,team,h,sp);changed=true;}
+   h.nextCull=now+R.cullEvery;
+  }
+ }
+ // Milk: goat dams, at the species milk rate, only while a hand is free to milk.
+ if(h.goat>0&&dt>0&&hands>0){
+  h.milk+=Math.floor(h.goat*R.damShare)*herdRules('goat').milkPerSecond*dt;
+  if(h.milk>=1){const n=Math.floor(h.milk);h.milk-=n;receiveFood(g,team,n,'milk','production');changed=true;}
+ }
+ // Increase: one birth per interval, from a real pair of one species, with room and a fed larder.
+ if(now>=h.nextBreed){
+  const sp=h.goat>=h.sheep?'goat':'sheep';
+  if(h[sp]>=2&&head()<room&&reserve>=R.breedNeedsSeconds){
+   h[sp]++;h.born++;changed=true;
+   h.nextBreed=now+herdGestation(sp,g.state)*(R.breedSlow-R.breedEconomy*p.economy);
+  }else h.nextBreed=now+30;
+ }
+ // Taming: a wild animal from the real world, paid with real bait, odds and cadence by economy ability.
+ if(now>=h.nextTame&&hands>=R.minAdults){
+  if(head()>=room||reserve>=R.wantBelowSeconds&&head()>0)h.nextTame=now+R.tameIntervalBase;
+  else{
+   const wild=wildSource(g,team);
+   if(!wild)h.nextTame=now+R.noGameRetry;
+   else if(!payFood(g,team,herdRules(wild.species).tamingFood))h.nextTame=now+R.noBaitRetry;
+   else{
+    const roll=makeRng(hash32('rival-herd-tame',g.state.seed,team,wild.id,Math.floor(now)))();
+    if(roll<R.tameBase+R.tameEconomy*p.economy){
+     h[wild.species as 'goat'|'sheep']++;h.tamed++;
+     // retire the wild animal as player taming does: no carcass, so capture cannot also create a meal
+     wild.hp=0;wild.carcass=undefined;
+     for(const u of g.state.units)if(u.node===wild){u.node=null;if(u.order==='gather')u.order='idle';}
+     g.state.wildlife=g.state.wildlife.filter(c=>c.id!==wild.id);
+    }
+    changed=true;
+    h.nextTame=now+R.tameIntervalBase/(.4+p.economy)*(.8+.4*makeRng(hash32('rival-herd-next',g.state.seed,team,Math.floor(now)))());
+   }
+  }
+ }
+ return changed;
+}
