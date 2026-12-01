@@ -22,7 +22,7 @@ export {readCounter,evidenceMissing,methodsFedBy,methodForRecipe,methodRecipes,o
 export {INCENTIVE_WEIGHTS,INCENTIVE_CAP,incentiveValues,incentiveMultiplier} from './incentives';
 export {TRIAL_RULES,methodTrialRoll,trialCost,methodTrialIssue,methodTrialChance,beginMethodTrial,resolveMethodTrials,type MethodTrialResult} from './trial';
 export {reviewMethodHolders,lapseGraceSeconds,hasMethodRecordInStore} from './lapse';
-export {METHOD_GATES,effectGates,methodForGate,resolveMethodGate,methodTune,eraMethodsProgress,legacyGateMet,migrateLegacyMethods} from './legacy';
+export {METHOD_GATES,effectGates,methodForGate,resolveMethodGate,methodTune,eraMethodsProgress,eraMethodsIssue,legacyGateMet,migrateLegacyMethods} from './legacy';
 export {methodKnowledgeTopics,runMethodKnowledgeAction,METHOD_TOPIC_LIMIT} from './topics';
 
 /** True when this game tracks methods (new-game world option methodsVersion 1). Absent = legacy age gates. */

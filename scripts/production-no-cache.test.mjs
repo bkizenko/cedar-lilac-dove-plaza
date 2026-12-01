@@ -14,5 +14,7 @@ test('a carrier with no reachable cache sets finished goods down after a grace p
  assert.equal(supplyDrops(g,0).filter(d=>g.interactionSpot(u,d)).length,0);
  const before=g.tribe(0).items.cordage||0;
  advancePaid(g,u,p,()=>p.phase==='complete');
- assert.equal((g.tribe(0).items.cordage||0)-before,4);
+ // Package 2.1: finished goods may wait in the workplace output buffer for a carrier review (not run here: productionAI is driven directly).
+ const buffered=(g.state.buildingStores?.stores??[]).reduce((n,st)=>n+(st.outputs.cordage||0),0);
+ assert.equal((g.tribe(0).items.cordage||0)+buffered-before,4);
 });

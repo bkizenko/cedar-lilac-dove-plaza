@@ -1,0 +1,33 @@
+/**
+ * Era gates for buildings, units and trade hull classes (P1b, DESIGN-discovery-and-empire-abstraction.md 2.9).
+ *
+ * In a methods game (state.methods present, society tracked) the gate's method decides through the extension
+ * resolver, and a closed gate names the missing method. Otherwise (resolveGate returns undefined) the old age rule
+ * and its exact wording apply, so games without state.methods behave byte for byte as before.
+ */
+import type {Game} from './sim';
+import type {BldType,UnitType} from './types';
+import {AGES,BUILDINGS,UNITS} from './constants';
+import {resolveGate} from './extensions';
+
+/** null = may place; string = why not. */
+export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
+ const d=BUILDINGS[type];if(!d)return null;
+ const m=resolveGate(g,team,`building:${type}`);if(m!==undefined)return m;
+ return g.tribe(team).age<d.age?"Requires "+AGES[d.age]+" Age":null;
+}
+/** null = may train; string = why not. */
+export function unitEraIssue(g:Game,type:UnitType,team=0):string|null{
+ const d=UNITS[type];if(!d)return null;
+ const m=resolveGate(g,team,`unit:${type}`);if(m!==undefined)return m;
+ return g.tribe(team).age<d.age?"Requires "+AGES[d.age]+" Age":null;
+}
+/** Whether a trade hull class is open to the society; undefined age argument = the society's own age. */
+export function shipClassOpen(g:Game,team:number,c:{id:string;minAge:number},age=g.tribe(team)?.age??0):boolean{
+ const m=resolveGate(g,team,`shipClass:${c.id}`);if(m!==undefined)return m===null;
+ return c.minAge<=age;
+}
+/** Extra age-advance check in a methods game (decision D1 b): enough of the next era's methods working. null otherwise. */
+export function ageMethodsIssue(g:Game,team:number,nextAge:number):string|null{
+ return resolveGate(g,team,`age:${nextAge}`)??null;
+}

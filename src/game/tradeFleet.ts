@@ -4,6 +4,7 @@ import {dockOf,portTier} from './navalPorts';
 import {PORT_TIERS} from './navalClasses';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {windNow,voyageWind,WIND_RULES,type HullDrive} from './wind';
+import {shipClassOpen} from './methodGates';
 
 /** Trade fleet rules (pure queries; the only state is `tradeCapacity`, a regenerating per-partner volume).
  * Ships are abstract trade parties, but they only ever travel along connected navigable water, their class
@@ -29,7 +30,7 @@ export const shipClassById=(id?:string)=>SHIP_CLASSES.find(c=>c.id===id);
 /** Raft up to merchant ship by age and the best harbour the society has. */
 export function bestShipClass(g:Game,team:number):ShipClass{
  const age=g.tribe(team)?.age??0,tier=bestDockTier(g,team);let best=SHIP_CLASSES[0];
- for(const c of SHIP_CLASSES)if(c.minAge<=age&&c.minTier<=tier)best=c;return best;
+ for(const c of SHIP_CLASSES)if(shipClassOpen(g,team,c,age)&&c.minTier<=tier)best=c;return best; // methods games: the hull's method decides (P1b)
 }
 /** The hull a trade party actually sails: bestShipClass, stepped down while ladder B naval stores are short. */
 export function bestTradeShipClass(g:Game,team:number):ShipClass{

@@ -14,6 +14,9 @@ function setup(){
   t.ironMetallurgyVersion=1;t.food=20000;t.foodLots={provisions:20000};t.wood=300;t.stone=200;t.survival.waterLiters=500;
   return {g,t,worker:f.worker,ids};
 }
+// Package 2.1 storage buffers: finished goods wait in the workplace output buffer until a carrier review hauls them.
+const held=(g,kind)=>(g.tribe(0).items?.[kind]||0)+(g.state.buildingStores?.stores??[]).reduce((n,st)=>n+(st.outputs[kind]||0),0);
+function hauled(g,kind,n){assert.equal(held(g,kind),n,`${kind}: village store plus workplace buffer`);return drive(g,120,()=>(g.tribe(0).items?.[kind]||0)>=n);}
 function drive(g,seconds,done){const end=g.state.time+seconds;while(!done()&&g.state.time<end){g.state.paused=false;g.step(.2);assert.deepEqual(g.simulationErrors,[]);}return done();}
 test('steel and paper are age gated and refuse without real inputs', () => {
   const {g,t,worker,ids}=setup();
@@ -36,6 +39,7 @@ test('steel is made from paid bloom and charcoal by a forge maker and survives a
   assert.equal(t.items.steel||0,before.steel,'no steel until the batch is delivered');
   const p=g.state.production.projects.at(-1);
   assert.ok(drive(g,900,()=>p.phase==='complete'),JSON.stringify({phase:p.phase,progress:p.progress,reason:p.blockedReason}));
+  assert.ok(hauled(g,'steel',R.steelPerBatch),'a carrier brings the steel to the store');
   assert.equal(t.items.steel,R.steelPerBatch);
   assert.ok(R.steelPerBatch<R.steelBloomPerBatch,'carburizing loses metal; nothing is minted');
   const raw=encodeGame(g);validateGameSave(raw);const g2=decodeGame(raw);assert.equal(g2.tribe(0).items.steel,R.steelPerBatch);
@@ -50,6 +54,7 @@ test('paper is pressed from rags and water at a Renaissance fibre workshop', () 
   assert.ok(t.survival.waterLiters<=w0-R.paperWaterLiters+1e-9||g.state.production.projects.at(-1).phase!=='complete','water is paid');
   const p=g.state.production.projects.at(-1);
   assert.ok(drive(g,900,()=>p.phase==='complete'),JSON.stringify({phase:p.phase,reason:p.blockedReason}));
+  assert.ok(hauled(g,'paper',R.paperPerBatch),'a carrier brings the paper to the store');
   assert.equal(t.items.paper,R.paperPerBatch);
   assert.ok(ids.fibreWorkshop>=0);
 });
@@ -61,5 +66,6 @@ test('a book is bound from paid paper and a log at the fibre workshop', () => {
   assert.equal(runKnowledgeAction(g,'late:book').accepted,true,g.state.banner);
   assert.equal(t.items.paper||0,0);assert.equal(t.items.book||0,0,'no book before delivery');
   const p=g.state.production.projects.at(-1);assert.ok(drive(g,1200,()=>p.phase==='complete'),JSON.stringify({ph:p.phase,r:p.blockedReason}));
+  assert.ok(hauled(g,'book',1),'a carrier brings the book to the store');
   assert.equal(t.items.book,1);assert.ok(t.wood<=wood0-R.bookWood,'binding boards cost a log');
 });

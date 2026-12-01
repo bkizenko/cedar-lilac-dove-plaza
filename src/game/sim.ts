@@ -293,6 +293,7 @@ import type {
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
 import { runExtensionTicks, notifySocietyEvent } from "./extensions";
+import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing } from "./forces/index";
@@ -1454,7 +1455,7 @@ export class Game {
   /** What the player's build ghost should show: the era gate placeBuilding enforces, then the age-agnostic site check. */
   playerPlacementIssue(type: BldType, x: number, z: number, team = 0,size?:PlotSize,span?:BridgeSpan,quarterTurn=false,tier?:SizeTierId): string | null {
     const d=BUILDINGS[type];
-    if(d&&this.tribe(team).age<d.age)return "Requires " + AGES[d.age] + " Age";
+    if(d){const era=buildingEraIssue(this,type,team);if(era)return era;}
     return this.placementIssue(type, x, z, team,size,undefined,span,quarterTurn,tier);
   }
 
@@ -1617,8 +1618,9 @@ export class Game {
       if (team === 0) this.banner("This community has reached its limit for that building", 1.6);
       return false;
     }
-    if (tribe.age < d.age) {
-      if (team === 0) this.banner("Requires " + AGES[d.age] + " Age", 1.4);
+    const eraIssue = buildingEraIssue(this, type, team);
+    if (eraIssue) {
+      if (team === 0) this.banner(eraIssue, 1.4);
       return false;
     }
     const halls =
@@ -3983,8 +3985,9 @@ export class Game {
     const team = bld.team;
     const tribe = this.tribe(team);
     if (!tribe) return false;
-    if (tribe.age < d.age) {
-      if (team === 0) this.banner("Requires " + AGES[d.age] + " Age", 1.4);
+    const eraIssue = unitEraIssue(this, unitType, team);
+    if (eraIssue) {
+      if (team === 0) this.banner(eraIssue, 1.4);
       return false;
     }
     if (unitType !== "worker" && reserveSeconds(this, team) < 420) {
@@ -4049,6 +4052,8 @@ export class Game {
     if (!isRivalTeam(team) && this.popNow(team) < (c.pop || 0)) return `Need ${c.pop} residents — welcome families in Village (L) or raise children`;
     const infrastructure = ageInfrastructureIssue(this,team);
     if(infrastructure)return infrastructure;
+    const methodsShort = ageMethodsIssue(this, team, tribe.age + 1); // methods games only (D1 b); null otherwise
+    if (methodsShort) return methodsShort;
     if (!this.canAfford(team, c)) {
       const missing = (["food","wood","stone","copper","iron"] as ResKind[])
         .filter(k => (c[k] || 0) > tribe[k])
@@ -6641,7 +6646,9 @@ export class Game {
         age: 4,
       });
 
-    const buildOptions = BUILD_ORDER.filter((type) => BUILDINGS[type].age <= age).map((type) => ({
+    // Methods games (P1b): the unit's method decides, and the lock names it; legacy snapshots carry no lock field.
+    if (this.state.methods) for (const o of trainOptions) o.lock = unitEraIssue(this, o.type, 0);
+    const buildOptions = BUILD_ORDER.filter((type) => this.state.methods ? buildingEraIssue(this, type, 0) === null : BUILDINGS[type].age <= age).map((type) => ({
       type,
       name: BUILDINGS[type].name,
       cost: buildingCost(type,this,0),
