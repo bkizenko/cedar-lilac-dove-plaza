@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Tent,Home,Hotel,Hammer,Flame} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {stationViews,stationsOf,type StationView} from '../../game/waystations';
@@ -13,11 +13,18 @@ export function roadsRows(engine:Engine|null):StationView[]{
 export function RoadsCard({engine}:{engine:Engine|null}){
  const [rows,setRows]=useState<StationView[]>(()=>roadsRows(engine));
  useEffect(()=>{const id=globalThis.setInterval(()=>setRows(roadsRows(engine)),1000);setRows(roadsRows(engine));return()=>globalThis.clearInterval(id);},[engine]);
- const f=useFold('roads');
+ const f=useFold('roads'),ref=useRef<HTMLElement|null>(null),open=rows.length>0&&f.showPanel;
+ // The handle dock starts below this card (handleDock.css reads --hw-roads-bottom), so the two never overlap.
+ useEffect(()=>{
+  const el=ref.current,root=el?.closest('.hw') as HTMLElement|null;if(!open||!el||!root)return;
+  const set=()=>root.style.setProperty('--hw-roads-bottom',Math.ceil(el.getBoundingClientRect().bottom-root.getBoundingClientRect().top)+'px');
+  set();const ro=typeof ResizeObserver==='function'?new ResizeObserver(set):null;ro?.observe(el);addEventListener('resize',set);
+  return()=>{ro?.disconnect();removeEventListener('resize',set);root.style.removeProperty('--hw-roads-bottom');};
+ },[open]);
  if(!rows.length)return null;
  if(!f.showPanel)return <FoldHandle f={f} icon={<Tent size={24}/>} badge={rows.length} className="at-roads"/>;
  const shown=rows.slice(0,3);
- return <section className={'hw-roads '+f.cls} aria-label="Road stops">
+ return <section ref={ref} className={'hw-roads '+f.cls} aria-label="Road stops">
   <h3>Road stops</h3><FoldMin f={f} className="hw-roads-min"/>
   {shown.map(r=>{const Icon=ICON[Math.max(0,Math.min(3,r.stage))]||Tent;
    return <button key={r.id} type="button" className={'hw-road'+(r.raided?' is-raided':'')} onClick={()=>{if(engine){engine.focusMinimap(r.x,r.z);engine.pushHud();}}} title="Look at this stop">

@@ -667,3 +667,29 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-warpop p{font-size:var(--hw-fs);line-height:1.45}
 .hw-warpop .hw-row{display:flex;flex-wrap:wrap;gap:var(--hw-s2)}
 .hw-warpop button{min-height:var(--hw-hit,44px)}
+
+/* ===== LAY1: bottom cluster, tips and handle dock must not cover each other (claude/bugs/BROWSER-REPORT.md BT1-2/3/4) =====
+   Minimap is absolute at the bottom right (300 px wide above 1100 px, 240 px at or below it, 12 px from the edge); the notes column
+   (First needs chips, alerts) is 380 px wide at the right edge. The tray and the placement card stay to the left of what they would cover. */
+@media (min-width:761px) and (max-width:1100px){
+ .hw-bottom>.hw-tray{grid-column:1/-1;justify-self:start;width:min(760px,100%,calc(100vw - var(--hw-panel-left) - var(--hw-edge) - 392px))}
+ .hw-bottom>.hw-place{grid-column:1/-1;justify-self:start;width:min(880px,100%,calc(100vw - var(--hw-panel-left) - var(--hw-edge) - 264px))}
+ /* Four category tabs plus the close button must fit the narrower tray: only the open tab keeps its word. */
+ .hw-tray .hw-tabs{overflow:visible}
+ .hw-tray .hw-tabs button{flex:0 0 auto;padding:0 12px;justify-content:center}
+ .hw-tray .hw-tabs button:not([aria-selected=true]) span{display:none}
+ .hw-tray .hw-tabs button[aria-selected=true]{flex:1 1 auto}
+}
+@media (min-width:1101px){
+ .hw-bottom>.hw-place{grid-column:1/3}
+}
+@media (min-width:761px){
+ .hw-bottom>.hw-place{max-height:min(28dvh,220px)}
+ /* The selected-building card stops under the handle dock (top 164 + two handle rows) instead of running beneath it. */
+ .hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - 164px - 2*48px - 6px - 2*var(--hw-edge)))}
+}
+/* The display-options tip is a nicety: it never sits on the build tray or the placement card. */
+.hw:has(.hw-tray) .hw-hint,.hw:has(.hw-place) .hw-hint{display:none}
+/* The guided-hour card clears the left rail. */
+.hw .hw-tut,.hw .hw-tut-chip{left:var(--hw-panel-left,88px)}
+@media (max-width:760px){.hw .hw-tut,.hw .hw-tut-chip{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
