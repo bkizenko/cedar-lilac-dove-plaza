@@ -1,4 +1,5 @@
 import {validAnimalBeh} from './animalBehaviour';
+import {validLadderCWorks} from './ladder/adorn';
 import {validCarriedFood,validFoodLots} from './tradeFood';
 import {validSiteRecord,slopeClassOf} from './slopeTiers';
 import {validDomesticationState} from './domestication';
@@ -764,6 +765,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.ladderC!==undefined&&s.ladderC!==1)fail("ladderC invalid");
+  if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);

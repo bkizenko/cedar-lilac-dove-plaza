@@ -50,6 +50,9 @@ export const TRADE_BULK_ITEMS:GoodKind[]=['cordage','basket','pottery','cloth','
  * Armor assets, weapons, farm tools and animals stay in saves/observations but are not offered until
  * Codex-owned holder adapters exist (board request; review trade-cargo-5d9051c P1). */
 export const TRADE_SELECTABLE_KINDS=TRADE_KINDS.filter(k=>TRADE_GOODS[k].cat==='resource'||TRADE_BULK_ITEMS.includes(k));
+/** Ladder C goods exist only in worlds with state.ladderC; default games never see them in observations, offers or lists (bit-identical saves). */
+export const LADDER_C_GOODS:readonly GoodKind[]=['blueCloth','purpleCloth','marbleSlab'];
+export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>g.state.ladderC===1?[...kinds]:kinds.filter(k=>!LADDER_C_GOODS.includes(k));
 const WEAPONS=['spears','bows','blades'],ITEMS=['coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat'];
 export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:3,maximumEscorts:3,penHallMeters:40} as const;
 
@@ -146,7 +149,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const player=from===0&&playerGiveAmount!==undefined;
  if(from===0&&!player||from===3||!g.tribe(from)?.alive||!g.tribe(to)?.alive||from===to||to===3||give===get)return no('invalid');
  if(!TRADE_GOODS[give]||!TRADE_GOODS[get]||g.isFoe(from,to))return no('foe');
- if(!TRADE_SELECTABLE_KINDS.includes(give)||!TRADE_SELECTABLE_KINDS.includes(get))return no('no-physical-holder');
+ if(!TRADE_SELECTABLE_KINDS.includes(give)||!TRADE_SELECTABLE_KINDS.includes(get)||!tradeKindsFor(g,[give,get]).length||tradeKindsFor(g,[give,get]).length<2)return no('no-physical-holder');
  const site=knownSettlementSite(g,to,from);if(!site)return no('partner-unknown');
  // Walking caravans need a land route; overseas partners are served by the boat path (coastalTrade).
  {const home=g.campOf(from);if(!g.workBoard.connected(g,home.x,home.z,site.x,site.z))return no('no-land-route');}
@@ -173,7 +176,7 @@ export function proposePlayerTrade(g:Game,to:number,give:GoodKind,get:GoodKind,g
 function learnedBlock(g:Game,from:number,to:number,give:GoodKind,get:GoodKind){return !!g.state.tradeNeeds?.cooldowns.some(c=>c.team===from&&c.partner===to&&c.until>g.state.time&&(c.reason==='no-need'&&c.give===give||c.reason==='no-surplus'&&c.get===get));}
 /** Ranks an NPC's needs against its surplus; recently proposed kinds are penalized so offers stay varied. */
 export function chooseTradeOffer(g:Game,team:number,partner:number){
- const mix=row(g,team).mix,wants=TRADE_SELECTABLE_KINDS.filter(k=>tradeNeed(g,team,k)>0),gives=TRADE_SELECTABLE_KINDS.filter(k=>tradeSurplus(g,team,k)>=TRADE_GOODS[k].lot);
+ const mix=row(g,team).mix,wants=tradeKindsFor(g,TRADE_SELECTABLE_KINDS).filter(k=>tradeNeed(g,team,k)>0),gives=tradeKindsFor(g,TRADE_SELECTABLE_KINDS).filter(k=>tradeSurplus(g,team,k)>=TRADE_GOODS[k].lot);
  const out:{give:GoodKind;get:GoodKind;score:number}[]=[];
  for(const get of wants)for(const give of gives){if(give===get||cooling(g,team,partner,give,get))continue;
   if(learnedBlock(g,team,partner,give,get))continue;
@@ -326,7 +329,7 @@ export function tradeNeedsAI(g:Game,u:Unit,dt:number){
 /** Carriers standing at the partner hall see that partner's stores; nothing is learned remotely. */
 export function observePartnerStock(g:Game,viewer:number,partner:number,observer:Unit){
  if(!localSettlementHall(g,observer,partner)||observer.team!==viewer)return false;
- const s=root(g),list=s.observations??=[],stock:Partial<Record<GoodKind,number>>={};for(const k of TRADE_KINDS)stock[k]=tradeStock(g,partner,k);
+ const s=root(g),list=s.observations??=[],stock:Partial<Record<GoodKind,number>>={};for(const k of tradeKindsFor(g))stock[k]=tradeStock(g,partner,k);
  const i=list.findIndex(r=>r.viewer===viewer&&r.partner===partner);const rec={viewer,partner,observedAt:g.state.time,observerId:observer.id,stock};
  if(i>=0)list[i]=rec;else list.push(rec);while(list.length>TRADE_NEEDS_RULES.maximumObservations)list.shift();return true;}
 /** Last-observed knowledge only: a copy of what the viewer's own people saw and when; never live partner stock. */

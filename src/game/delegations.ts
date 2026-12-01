@@ -1,5 +1,6 @@
 import {COMPACT_RULES,recordDiplomaticVisit} from './diplomaticKnowledge';
 import {receiveFood} from './pantry';
+import {takeGiftCloth,giveGiftCloth} from './ladder/adorn';
 import {notifySocietyEvent} from './extensions';
 import type { Game } from "./sim";
 import type { Unit, PeaceTerm } from "./types";
@@ -14,7 +15,7 @@ export function sendDelegation(g:Game,team:number,kind:"trade"|"peace"|"gift"|"c
   if(kind==="peace"&&g.state.units.some(u=>u.envoy?.kind==='peace'&&u.envoy.team===team)){g.banner('A peace delegation is already travelling to this tribe.',4);return false;}
   const u=carrier||tradeCarrier(g);if(!u){g.banner("Select an available adult with empty hands for the delegation",4);return false;}
   if(!g.interactionSpot(u,hall)){g.banner("The meeting place needs a reachable land route or crossing",4);return false;}
-  if(kind==="gift"||kind==="compact"){const amount=kind==="compact"?COMPACT_RULES.food:30;g.spend(0,{food:amount});u.carry=amount;u.carryType="food";u.carryFood="provisions";}
+  if(kind==="gift"||kind==="compact"){const amount=kind==="compact"?COMPACT_RULES.food:30;g.spend(0,{food:amount});u.carry=amount;u.carryType="food";u.carryFood="provisions";if(kind==="gift"){const cloth=takeGiftCloth(g);if(cloth)u.itemCargo={...(u.itemCargo||{}),[cloth]:1};}}
   beginSettlementJourney(g,u,hall);
   u.envoy={team,kind,term:kind==="peace"?term:undefined,phase:"outbound",talk:0};u.order="move";u.stationOnArrival=false;
   u.searchJob=undefined;u.node=null;u.target=null;u.pillage=-1;u.attackDestination=null;
@@ -54,6 +55,7 @@ export function delegationAI(g:Game,u:Unit,dt:number) {
       if(u.carryType==="food"&&u.carry>0) {
         receiveFood(g,mission.team,u.carry,u.carryFood);u.carry=0;u.carryType=null;
         rival.trust=Math.min(1,(rival.trust||0)+0.2);rival.tension=Math.max(0,rival.tension-0.2);
+        for(const k of ['purpleCloth','blueCloth'] as const)if((u.itemCargo?.[k]||0)>0){giveGiftCloth(g,mission.team,k);delete u.itemCargo![k];g.banner(rival.name+' admires the dyed cloth',4);}
       }
     } else {
       mission.report=recordTradeMeeting(g,mission.team,u);
