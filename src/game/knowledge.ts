@@ -21,6 +21,7 @@ import {FARM_TOOLS,farmToolRequirement,beginFarmToolWork,resumeFarmToolWork} fro
 import {foodSpoilage,preservationAvailable,preservationTimberReserve} from './pantry';
 import {skillKnowledgeTopics} from './skillRuntime';
 import {supplyAccounting} from './simulationEvents';
+import {extensionKnowledgeTopics,runExtensionKnowledgeAction} from './extensions';
 
 export const KNOWLEDGE_RULES={version:1,cropSampleUnits:4,cropTrialFoodReserveSeconds:60,lowFoodReserveSeconds:600} as const;
 export type KnowledgeStage='need'|'observation'|'experiment'|'proven'|'adoption';
@@ -106,6 +107,7 @@ export function knowledgeReport(g:Game):{topics:KnowledgeTopic[];foodReserveSeco
  topics.push(housingKnowledgeTopic(g));
  topics.push(...lateKnowledgeTopics(g));
  topics.push(...methodRecordKnowledgeTopics(g),...boatKnowledgeTopics(g),...fibreKnowledgeTopics(g),...productionKnowledgeTopics(g),...skillKnowledgeTopics(g));
+ topics.push(...extensionKnowledgeTopics(g)); // extensions.ts registry; empty when nothing is registered
  if(g.state.ended)for(const topic of topics)for(const a of topic.actions)a.blockedReason='The chapter has ended';
  return {topics:annotateKnowledge(g,topics),foodReserveSeconds:reserve,limitations:['No generic science queue or research-point spending.','Working makers can teach exact demonstrated production methods; wider exchange and institutions remain future work.']};
 }
@@ -120,6 +122,7 @@ export function runKnowledgeAction(g:Game,id:string):KnowledgeActionResult{
  if(id.startsWith('hull:'))return runBoatKnowledgeAction(g,id)!;
  if(id.startsWith('fibre:'))return runFibreKnowledgeAction(g,id);
  if(id.startsWith('practice:'))return runProductionKnowledgeAction(g,id);
+ {const ext=runExtensionKnowledgeAction(g,id);if(ext)return ext;}
  if(id.startsWith('place:')){const type=id.slice(6);if(['farm','warehouse','townhall','workshop','kiln','forge','fibreWorkshop'].includes(type))return {accepted:true,reason:'Choose a physical site; building still requires its materials and labor',placement:type as BldType};}
  if(id==='samples'){const sent=seekCropSamples(g);return {accepted:sent>0,reason:sent?`${sent} residents gathering or searching; samples count only after delivery`:'Need an available adult and a known plant or provisions for exploration'};}
  if(id.startsWith('inherited-trial:')){const accepted=reserveSeconds(g)>=60&&beginInheritedCropTrial(g,Number(id.split(':')[1]));return{accepted,reason:accepted?'An adult is resuming the same paid trial at its original site':'Need an available adult, food reserve and a route to the original trial site'};}

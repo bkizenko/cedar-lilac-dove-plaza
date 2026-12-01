@@ -117,6 +117,7 @@ import {beginCampRelocation,pauseCampRelocation,resumeCampRelocation,cancelCampR
 import {terrainWalkBase} from './terrainWalkCache';
 import {subsistenceLaborMultiplier} from './subsistenceBalance';
 import {assignMarkedTrees} from './treeDesignation';
+import {paintedFieldIssue} from './fieldPaint';
 import {plotSurveyPoints,PLOT_TOPOGRAPHY_RULES,fieldTopographyIssue} from './plotTopography';
 import {captureTarget,captureIntentAI,secureVillage,occupationActorAI,tickOccupation,occupationStatus,integrateOccupiedVillage,withdrawOccupation,releaseConflictAssignment,missionMayTargetBuilding,missionMayTargetCivilian} from './conflictIntent';
 import {prisonerAI,prisonerIndependentNeeds,acceptPrisonerSurrender,provisionPrisoner,releasePrisoner,assignPrisonerGuard,recordPrisonerDeath} from './captivity';
@@ -212,6 +213,7 @@ import {lootRuins} from "./ruinsWorld";
 import {tickScouts,scoutAI} from "./scouting";
 import { tickVisitors, visitorAI } from "./visitors";
 import {tickTradeParties} from "./tradeParties";
+import {tickExplorationParties} from "./explorationParties";
 import { personName, citizenName, prehistoricName, predisposition } from "./people";
 import { sendDelegation, delegationAI } from "./delegations";
 import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
@@ -284,6 +286,10 @@ import type {
 } from "./types";
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
+import { runExtensionTicks } from "./extensions";
+import { ensureMethodsState } from "./methods/index";
+import { ensureRealmState } from "./realm/index";
+import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
 // Navigation and physical steps must agree about dry ground. Different margins
@@ -510,12 +516,14 @@ export class Game {
     {const yl=normalizeYearLength(request.yearLength);if(yl!==undefined)this.state.yearLength=yl;} // Classic 1800 s is the absent default; saves without the field keep it
     this.state.buildingMaintenanceVersion=1;
     if(request?.skillsVersion!==0)enableSkillModel(this); // new games track per-person skills; saves without the field keep the old behaviour
+    if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
+    if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     this.workBoard.reset();
     this.paths.clear();
     this.state.seed = s;
     this.state.ageBenefits = worldgenVersion >= 21 ? rollAgeBenefits(s) : undefined; // new worlds deal the age benefits to the ages in their own seeded order; older generations and saves keep the fixed order
     this.state.worldgenVersion=worldgenVersion;
-    this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true;
+    this.state.autoWorkEnabled=true as boolean; // new villages start with Auto work on (visible toggle in the HUD); saves keep their own saved value
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
     this.started = true;
     this.awaitingStart = true;
@@ -1143,7 +1151,8 @@ export class Game {
         const z = -(this.world.size/2) + (iz + 0.5) * cell;
         const h = this.travelHeight(x, z);
         let ok = h >= this.waterAt(x,z) + WALK_CLEARANCE && this.withinWorld(x, z, 1.5);
-        if (ok) {
+        // A finished deck cell is judged by the deck alone: its cross-axis neighbour is river bed, not a cliff to step down.
+        if (ok && !(this.bridges.length&&this.bridges.some(b=>onBridge(b.bridge!,x,z)))) {
           const hE = this.travelHeight(x + cell, z);
           const hN = this.travelHeight(x, z + cell);
           if (Math.abs(h - hE) > 2.45 || Math.abs(h - hN) > 2.45) ok = false;
@@ -1324,6 +1333,7 @@ export class Game {
     if(size&&!validPlot(type,size))return "Invalid plot size";
     if(quarterTurn&&(size||!turnableBuilding(type)))return "That building can't be turned"; // GW-08 (Grok): quarter turn = swapped footprint
     if(tier&&(size||!validSizeTier(type,tier)))return "That building does not come in that size";
+    if(size?.shape)return paintedFieldIssue(this,{x,z,w:size.w,d:size.d,shape:size.shape},_team,ignoreId); // painted field: every cultivated cell is judged by the rectangle rules, the box is not
     const d = size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type]);
     if(this.state.buildings.some(b=>b.id!==ignoreId&&b.hp>0&&b.renovation?.mode==='extend'&&rectanglesOverlap({x,z,w:d.w,d:d.d},reservedBuildingFootprint(b),.5)))return 'A paid building wing reserves that full footprint';
     const prep=_team===0&&ignoreId===undefined&&!['bridge','quarry','trench','moat','snare','vineyard'].includes(type)?sitePreparationSurvey(this,{x,z,w:d.w,d:d.d} as Building):undefined;
@@ -1610,7 +1620,7 @@ export class Game {
     const crossing=type==="bridge"?(span??planBridge(this,x,z)):undefined;
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
-    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
+    const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&siteInfo.tier!=='level'){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
@@ -1629,7 +1639,7 @@ export class Game {
     configureTowerPlatform(this,b);
     configureExcavation(this,b);
     const siteRec=siteInfo&&siteRecord(siteInfo);if(siteRec)b.site=siteRec;
-    if(size){b.w=size.w;b.d=size.d;}
+    if(size){b.w=size.w;b.d=size.d;if(size.shape)b.shape={...size.shape};}
     if(tier&&validSizeTier(type,tier)){const t=placementFootprint(type,{tier,quarterTurn});b.w=t.w;b.d=t.d;if(tier!=="small")b.tier=tier;}
     else if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
     if(turn>0&&turn<4&&orientableBuilding(type))b.turn=turn as 1|2|3;
@@ -6109,6 +6119,7 @@ export class Game {
         advanceRulers(this); // Claude rulers lane: no-op unless worldOptions.rulersVersion===1
         advanceGovernance(this, sdt);
         advanceSkillDay(this); // per-person skills: one batch per sim day, no-op without state.skillModel
+        runExtensionTicks(this, sdt); // extensions.ts registry (methods, realm, ...): no-op when nothing is registered
         reconcileSiegeRams(this);
         updateSeasonReports(this);
         phases?.mark('production');
@@ -6271,7 +6282,7 @@ export class Game {
         fadeTrails(this,sdt);
         tickRouteWear(this,sdt);tickWaystations(this,sdt);tickWonders(this,sdt);
         tickVisitors(this,sdt);
-        tickTradeParties(this,sdt);tickDockStaffing(this);
+        tickTradeParties(this,sdt);tickExplorationParties(this,sdt);tickDockStaffing(this);
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);

@@ -74,7 +74,7 @@ export function planExpedition(g:Game,team:number,mode:TradePartyMode,give:ResKi
  if(mode==='sea'){
   const port=ownPort(g,0);if(!port)return bad('A ship needs a finished dock.');
   const cls=bestShipClass(g,0);plan.ship=cls.id;plan.shipName=cls.name;plan.cargoLimit=cls.cargo;plan.crew=cls.crew;plan.speed=TRADE_PARTY_RULES.seaSpeed*cls.speed;
-  plan.slots=harbourSlots(g,0);plan.slotsFree=Math.max(0,plan.slots-active(g,'sea'));
+  plan.slots=harbourSlots(g,0);plan.slotsFree=Math.max(0,plan.slots-active(g,'sea')-(g.state.explorationParties??[]).filter(p=>p.mode==='sea'&&p.phase!=='done').length);
   if(!plan.slotsFree)bad(`Every boat slot at your harbour is in use (${plan.slots}). A larger harbour holds more.`);
   if(site){const dest=ownPort(g,team)??site;const r=waterRoute(g,port,dest);if(!r)bad('No water route connects your dock to that village; a ship cannot go.');else plan.route=r.points;}
  }else{plan.cargoLimit=landCargoLimit(g);plan.crew=2+Math.min(2,Math.floor(plan.cargoLimit/30));}

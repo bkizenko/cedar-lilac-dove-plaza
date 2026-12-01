@@ -54,6 +54,8 @@ import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
+import {runStateSanitizers} from './extensions';
+import './methods/index';import './realm/index';import './ships/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';
@@ -103,6 +105,7 @@ import {validSurvivalState} from './survivalNeeds';
 import {validCisternState} from './cisterns';
 import {validSeasonReports} from './seasonReports';
 import {validTradePartyState} from './tradeParties';
+import {validExplorationPartyState} from './explorationParties';
 import {validSimulationEvents} from './simulationEvents';
 import {syncHaulageProjects,validHaulageProjects} from './haulage';
 import {generateWorld,sampleHeight} from './worldgen';
@@ -113,6 +116,7 @@ import {syncRiverboats} from './boats';
 import {DIFFICULTIES} from './difficulty';
 import {normalizeYearLength,yearSecondsOf,LIFE_YEAR_SECONDS} from './calendarPacing';
 import {expandablePlot,validPlot} from './plots';
+import {validFieldShape} from './fieldShape';
 import {discountTownhallPlans} from "./construction";
 import {weatherWaterLevel} from "./hydrology";
 import {reconcileTradeReservations} from "./tradeReservations";
@@ -346,6 +350,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSimulationEvents(s.simulationEvents))fail("validSimulationEvents");
   if(!validSeasonReports(s.seasonReports,s.time,yearSecondsOf(s)))fail("validSeasonReports");
   if(!validTradePartyState(s))fail("validTradePartyState");
+  if(!validExplorationPartyState(s))fail("validExplorationPartyState");
   if(!validSurvivalState(s))fail("validSurvivalState");
   const validTeam=(team:number)=>Number.isInteger(team)&&team>=0&&!!s.tribes[team];
   const rivalTeam=(team:number)=>validTeam(team)&&team>0&&team!==3;
@@ -690,6 +695,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCare > 1)) fail("b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCar…");
     if (b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertility > 1))
       fail("b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertil…");
+    if(b.shape!==undefined&&(b.type!=="farm"||b.expansion!==undefined||!validFieldShape(b.shape,b)))fail("b.shape invalid");
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
     if (b.site?.tags !== undefined && !s.terrainModel) fail("b.site?.tags !== undefined && !s.terrainModel");
@@ -874,6 +880,8 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   if (d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length > 20000 ||
     d.chopMarks.some((id: unknown) => !Number.isSafeInteger(id)))) fail("d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length …");
+  // Optional extension records (state.methods, state.realm, boat planId, ...): repaired or dropped, never a reason to refuse the save.
+  runStateSanitizers(s);
   return {d,s};
 }
 /** Full serialized-schema/reference validation without regenerating terrain or

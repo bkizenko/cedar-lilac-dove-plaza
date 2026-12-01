@@ -2,12 +2,11 @@ import {useState} from 'react';
 import type {Engine} from '../game/engine';
 import type {Game} from '../game/sim';
 import type {Critter} from '../game/types';
-import {HERD} from '../game/husbandry';
+import {MAX_LEAD_METERS} from '../game/boxCapture';
 import {herdRules,HERD_SPECIES} from '../game/animalSpecies';
 import {useLifecycleAction} from './useLifecycleAction';
 type HerdSpecies=typeof HERD_SPECIES[number];
-/** A clicked animal is led home from farther than a pen-side search; the route must still be walkable. */
-export const MAX_LEAD_METERS=HERD.searchRadiusMeters*2;
+export {MAX_LEAD_METERS};
 export type WildCaptureOffer={species:HerdSpecies;penId:number;distance:number;food:number;hands:number}|{species:string;reason:string};
 /** What capturing the selected wild animal would take, read only from real pens, food and selected hands. */
 export function wildCaptureOffer(g:Game,animal:Critter|null|undefined):WildCaptureOffer|null{

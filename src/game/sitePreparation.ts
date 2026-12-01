@@ -8,13 +8,14 @@ import {hasTaskCommitment} from './workCommitments';
 import {releaseConstructionWorker} from './constructionOwnership';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
 import {buildingCost} from './construction';
+import {shapeContains,type FieldShape} from './fieldShape';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
 export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
 export type SitePreparation={version:1;createdAt:number;paused?:true;completedAt?:number;cancelledAt?:number;resources:PreparationResource[];site:{type:BldType;x:number;z:number;w:number;d:number;towerPlatform?:Building['towerPlatform']};quote:Cost;paid:Cost};
 export type PreparedSite=Building&{sitePreparation?:SitePreparation};
 const lists=(g:Game)=>[...g.state.trees,...g.state.stones,...g.state.forage];
-export function insidePreparationFootprint(b:Pick<Building,'x'|'z'|'w'|'d'>,p:{x:number;z:number}){const margin=SITE_PREPARATION_RULES.footprintMarginMetres;return Math.abs(p.x-b.x)<b.w/2+margin&&Math.abs(p.z-b.z)<b.d/2+margin;}
+export function insidePreparationFootprint(b:Pick<Building,'x'|'z'|'w'|'d'>&{shape?:FieldShape},p:{x:number;z:number}){return shapeContains(b,p.x,p.z,SITE_PREPARATION_RULES.footprintMarginMetres);}
 /** This classifies observed resources only. The caller must independently keep
  * terrain, water, structures and full-footprint exploration checks in force. */
 export function sitePreparationSurvey(g:Game,b:Building){

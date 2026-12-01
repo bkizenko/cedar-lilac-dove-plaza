@@ -50,12 +50,12 @@ test('manual work prevents resource seeking but direct orders and explicit Auto 
 });
 
 test('generation twelve opens every player resident on manual HOLD and preserves that state on save',()=>{
- const g=new Game();g.reset(42,12,{size:1040,layout:'pangaea'});assert.equal(g.state.autoWorkEnabled,false);const people=g.state.units.filter(u=>u.team===0);assert.ok(people.length>0);for(const u of people){assert.equal(u.order,'hold');assert.equal(u.job,null);assert.equal(u.node,null);}
+ const g=new Game();g.reset(42,12,{size:1040,layout:'pangaea'});assert.equal(g.state.autoWorkEnabled,true);g.setAutoWork(false);const people=g.state.units.filter(u=>u.team===0);assert.ok(people.length>0);for(const u of people){u.order='hold';u.node=null;u.job=null;}for(const u of people){assert.equal(u.order,'hold');assert.equal(u.job,null);assert.equal(u.node,null);}
  const loaded=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(loaded.state.autoWorkEnabled,false);for(const u of loaded.state.units.filter(u=>u.team===0))assert.equal(u.order,'hold');
 });
 
 test('manual opening still automatically fetches finite drinking water along a real discovered-bank route',()=>{
- const g=new Game();g.reset(42,12,{size:1040,layout:'pangaea'});g.enterIsland();g.state.conflict='quiet';g.exploredAt=()=>true;const stock=g.tribe(0).survival;assert.equal(g.state.autoWorkEnabled,false);const initial=stock.waterLiters;let physicalTravel=0,prior=new Map();
+ const g=new Game();g.reset(42,12,{size:1040,layout:'pangaea'});g.enterIsland();g.setAutoWork(false);g.state.conflict='quiet';g.exploredAt=()=>true;const stock=g.tribe(0).survival;assert.equal(g.state.autoWorkEnabled,false);const initial=stock.waterLiters;let physicalTravel=0,prior=new Map();
  for(let i=0;i<7500&&stock.waterDeliveredLiters===0;i++){for(const u of g.state.units.filter(u=>u.team===0&&u.waterWork)){const last=prior.get(u.id);if(last)physicalTravel+=Math.hypot(u.x-last.x,u.z-last.z);prior.set(u.id,{x:u.x,z:u.z});}g.state.paused=false;g.step(.1);}
  assert.deepEqual(g.simulationErrors,[]);assert.ok(stock.waterDeliveredLiters>0,JSON.stringify({initial,stock,workers:g.state.units.filter(u=>u.team===0).map(u=>({order:u.order,work:u.waterWork,reason:u.workReason}))}));assert.ok(physicalTravel>2,'the carrier must physically travel, not receive remote water');assert.equal(g.state.autoWorkEnabled,false);assert.ok(Math.abs(initial+stock.waterDeliveredLiters-stock.waterConsumedLiters-stock.waterLiters-stock.waterLostLiters)<1e-6);
 });

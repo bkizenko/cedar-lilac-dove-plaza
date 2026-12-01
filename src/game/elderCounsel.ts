@@ -21,6 +21,7 @@ const SAYING:Record<SkillId,string>={
  cooking:'Eat the soft food first and cure the rest.',healing:'Rest and clean water mend more than any herb.',
  sailing:'Read the sky before you cast off, and never sail without a second paddle.',trading:'A fair bargain brings the trader back next season.',
  leading:'Listen to every elder before the hall decides.',fighting:'The best fight is the one a strong wall prevents.',
+ shipwright:'Build the next hull a little longer than the last one that came home, and no more.',
 };
 export function elderCounsel(g:Game,team=0):ElderCounsel|null{
  if(!skillsEnabled(g))return null;

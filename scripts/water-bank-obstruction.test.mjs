@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {beginWaterCollection,waterCollectionAI,pauseWaterCollection,tickSurvival,SURVIVAL_RULES} from '../src/game/survivalNeeds.ts';
-function fixture(){const g=new Game();g.reset(42,12,{size:1040,layout:'continents'});g.enterIsland();
+function fixture(){const g=new Game();g.reset(42,12,{size:1040,layout:'continents'});g.enterIsland();g.state.autoWorkEnabled=false;
  for(const u of g.state.units)if(u.team===0){u.selected=false;u.jobLock=true;u.order='hold';}
  const u=g.state.units.find(u=>u.team===0&&u.type==='worker');u.selected=true;u.jobLock=false;
  return{g,u};}
