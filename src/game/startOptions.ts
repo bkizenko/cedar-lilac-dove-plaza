@@ -52,7 +52,7 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
 /** Every compatible opt-in system, for the 'Full Hearthwild' preset. Dependencies: fireVersion implies the forces layer (ensureFireState),
  * civs arrivals read the languages records, settlements and quests file realm reports; none conflict, so all switch on together. Also
  * carries the sharedRoutes/seaTides flags that the individual checkboxes control. */
-export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersion:1,fireVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2} as const satisfies WorldRequest;
+export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersion:1,fireVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,injuriesVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2} as const satisfies WorldRequest;
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
  const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
