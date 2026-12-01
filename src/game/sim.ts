@@ -296,7 +296,7 @@ import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing } from "./forces/index";
-import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState } from "./settlements/index";
+import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
@@ -1344,6 +1344,7 @@ export class Game {
   placementIssue(type: BldType, x: number, z: number, _team = 0, size?:PlotSize,ignoreId?:number,drawnSpan?:BridgeSpan,quarterTurn=false,tier?:SizeTierId): string | null {
     if(_team===0&&this.state.campMove&&!['complete','cancelled'].includes(this.state.campMove.phase))return 'Finish or cancel the camp move before spending the cache on buildings';
     if(type==="house"){const learned=housingAdoptionIssue(this,_team);if(learned)return learned;}
+    if(_team===0&&this.state.settlements){const refused=settlementsBuildRefusal(this,x,z);if(refused)return refused;} // S2: autonomous/breakaway halls refuse orders
     const issue = this.settlementIssue(type, x, z, _team);
     if (issue) return issue;
     if(size&&!validPlot(type,size))return "Invalid plot size";

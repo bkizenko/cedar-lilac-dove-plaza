@@ -22,10 +22,12 @@ const busy=(u:Unit)=>!!(u.expedition||u.scout||u.visit||u.envoy||u.foundingJourn
 export function breakawayResidents(g:Game,parent:number,hall:number):Unit[]{
  return g.state.units.filter(u=>u.team===parent&&u.hp>0&&u.homeHall===hall&&u.type!=='leader'&&!busy(u));
 }
-export function foundSocietyFromBreakaway(g:Game,hall:number):number|null{
+/** opts.player (settlements package S2): lifts the team-0 refusal, and only when state.settlements exists. Every custody refusal below still applies. */
+export function foundSocietyFromBreakaway(g:Game,hall:number,opts:{player?:boolean}={}):number|null{
  if(!decisionsEnabled(g))return null;const s=g.state,R=BREAKAWAY_SOCIETY_RULES;
  const rec=(s.communities??[]).find(c=>c.hall===hall&&c.status!=='abandoned'),hb=s.buildings.find(b=>b.id===hall&&b.hp>0&&g.finished(b));
- if(!rec||!hb||rec.team===0||rec.team===3||s.tribes.length>=R.maxSocieties)return null;
+ if(!rec||!hb||rec.team===3||s.tribes.length>=R.maxSocieties)return null;
+ if(rec.team===0&&!(opts.player===true&&s.settlements!==undefined))return null;
  const parent=rec.team,pt=g.tribe(parent);if(!pt||!pt.alive)return null;
  if(s.buildings.filter(b=>b.team===parent&&b.type==='townhall'&&b.hp>0).length<2)return null; // never strip a society of its only hall
  const people=breakawayResidents(g,parent,hall);if(people.length<R.minResidents)return null;
@@ -66,7 +68,7 @@ export function foundSocietyFromBreakaway(g:Game,hall:number):number|null{
  s.tribes.push(t);
  ensureSkins(s);
  // people and the buildings that belong to the hall change hands
- for(const u of people){g.interruptMission(u);u.team=id;u.order='hold';u.job=null;u.node=null;u.target=null;u.escortId=undefined;}
+ for(const u of people){g.interruptMission(u);u.team=id;u.order='hold';u.job=null;u.node=null;u.target=null;u.escortId=undefined;if(parent===0){delete u.constructionQueue;u.selected=false;}}
  for(const b of s.buildings)if(b.team===parent&&b.hp>0&&(b.id===hall||(b.type!=='townhall'&&near(b))))b.team=id;
  rec.team=id;
  // the new society's rulers, identity, relations and the record of how it began
