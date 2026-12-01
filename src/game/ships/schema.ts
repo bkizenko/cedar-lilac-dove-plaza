@@ -4,7 +4,7 @@
  * and behaves exactly as before.
  */
 import type {ItemStock} from '../production';
-import type {PortWork} from '../navalClasses';
+import type {PortWork,NavalRole} from '../navalClasses';
 
 export const SHIP_SLOTS=['keel','shell','propulsion','rig','steering','deck','hold','fighting','fittings'] as const;
 export type Slot=typeof SHIP_SLOTS[number];
@@ -19,6 +19,13 @@ export type SectionDef={
  cost:{wood:number;stone:number;cordage:number;copper:number;items?:ItemStock};
  workSeconds:number;yard:PortWork[];
  maxPerHull:number;
+ /** SHP2 optional terms (absent = neutral). armour multiplies (below 1 = tougher); ram, boarding, missiles and hold add;
+  * wear adds hull wear per water metre (divided by the hull's seaworthiness); hold defaults to cargo when absent. */
+ armour?:number;ram?:number;boarding?:number;missiles?:number;hold?:number;wear?:number;
+ /** The fighting role this section gives the hull (the last section that names one wins). */
+ role?:NavalRole;
+ /** 'replace': this section's length and beam re-line the whole hull instead of taking the largest (legacy designs). */
+ envelope?:'replace';
 };
 export type HullPlan={id:string;name:string;sections:string[];medium:HullMedium;
  origin:{team:number;at:number;designerId:number;copiedFrom?:{team:number;planId:string}};
