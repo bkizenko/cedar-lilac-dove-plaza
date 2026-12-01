@@ -47,6 +47,7 @@ import {WORK_TOOL_RECIPES,isWorkToolRecipe,type WorkToolRecipeId} from './workTo
 import {MASONRY_RULES,isMasonryRecipe,masonryAgeIssue} from './masonry';
 import {BRONZE_RULES,isBronzeRecipe,bronzeAgeIssue} from './bronze';
 import {isLadderRecipe,ladderAgeIssue} from './ladder/ladderA';
+import {ladderBSiteIssue} from './ladder/ladderB';
 import {expandedGrainWorkplace,plotArea} from './plots';
 import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
@@ -186,7 +187,7 @@ export function idleLoadedCarrier(g:Game,u:Unit){return u.hp>0&&u.type==='worker
 export function unloadIdleCarriers(g:Game){let sent=0;for(const u of g.state.units){if(u.team===3||!idleLoadedCarrier(g,u)||!storeHasSpaceFor(g,u))continue;u.order='return';u.node=null;u.workReason='Unloading carried goods at the store so craft work can use this adult';sent++;}return sent;}
 
 export function productionSlots(b:Pick<Building,'type'|'w'|'d'>&{tier?:string}){
- const base=['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry'].includes(b.type)?1:0;
+ const base=['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
  return compactGrainWorkplace(b.type)?base+plotArea(b)-1:base>0?base+tierSlots(b):base;
 }
 export function cerealReservedMaterials(g:Game,team:number,exceptProject?:number){if(!g.state.cerealProcessing)return 0;let total=0;for(const p of g.state.production?.projects||[]){if(p.team!==team||p.id===exceptProject||!live(p)||!isCerealRecipe(p.recipe))continue;const r=PRODUCTION_RECIPES[p.recipe],phase=p.phase==='paused'?p.resumePhase:p.phase,parked=['stored','collecting'].includes(phase)?paidInputStorageUnits(p):0;total+=Math.max(0,packedItemStorageUnits(r.outputs)-parked);}return total;}
@@ -242,7 +243,7 @@ function canLeaveHarvestOutside(g:Game,u:Unit){
 }
 /** Finite gathered raw materials can be laid beside the actual reached cache.
  * This does not create covered capacity or admit manufactured cargo. */
-export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre'];
+export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre','pineKnots','hemp','sulphur'];
 function canLeaveLooseMaterialsOutside(g:Game,u:Unit){const entries=Object.entries(u.itemCargo||{}).filter(([,n])=>(n||0)>0);return entries.length>0&&entries.every(([kind])=>LOOSE_GATHERED_MATERIALS.includes(kind as ItemKind))&&atCache(g,u);}
 /** Converting existing item units into no more units needs no extra storage;
  * the real paid work and physical return trip still have to finish. */
@@ -285,6 +286,7 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
  if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team,recipe);if(age)return age;}
  if(isLadderRecipe(recipe)){const age=ladderAgeIssue(g,b.team,recipe);if(age)return age;}
+ {const site=ladderBSiteIssue(g,recipe,b);if(site)return site;}
  if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team,recipe);if(age)return age;}
  if(r.stone&&Math.floor(g.tribe(b.team).stone||0)<r.stone)return `Need ${r.stone} stone in stores`;
  if(r.copper&&Math.floor(g.tribe(b.team).copper||0)<r.copper)return `Need ${r.copper} copper in stores to alloy`;

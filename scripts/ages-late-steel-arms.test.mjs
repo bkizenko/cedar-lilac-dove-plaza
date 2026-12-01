@@ -57,7 +57,7 @@ test('arquebusiers need powder from paid charcoal, straw and bone, and fit the u
   assert.ok(u.range>a.range&&u.range>p.range,'reach beyond the bow');
   assert.ok(u.hp<h.hp&&u.hp>a.hp,'lighter than a hoplite, tougher than an archer');
   assert.ok(u.dmg/u.rof<h.dmg/h.rof*1.2+a.dmg/a.rof,'dps stays in the ladder');
-  const {g,t}=setup();t.age=g.state.age=5;
+  const {g,t}=setup();t.age=g.state.age=5;delete g.state.ladderB; // older world: the stand-in recipe stays (ladder B worlds use real powder, see ladder-b.test.mjs)
   assert.match(unitItemShortfall(g,0,'arquebusier'),/gunpowder/);
   t.items={...t.items,charcoal:R.powderCharcoal,straw:R.powderStraw,bone:R.powderBone};
   assert.equal(runKnowledgeAction(g,'late:powder').accepted,false,'no kiln yet');

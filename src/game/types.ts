@@ -422,7 +422,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur";
   x: number;
   z: number;
   y: number;
@@ -708,6 +708,8 @@ export type GameState = {
   iron: ResourceNode[];
   /** Ladder A lodes (tin, brine springs, silver-lead): src/game/ladder. Absent on older saves = none on the map. */
   lodes?: ResourceNode[];
+  /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
+  ladderB?: 1;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];
