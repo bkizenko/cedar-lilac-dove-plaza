@@ -12,7 +12,7 @@ export type StartMode='continue'|'new'|'tutorial';
 export type WorldSize=typeof WORLD_SIZES[number];
 export type StartOptions={
  preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
- wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;
+ wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;
  /** SHP2: new game with sectional ships (WorldRequest shipsVersion 1). Default off. */sectionalShips:boolean;
 };
 export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
@@ -46,7 +46,7 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
  if(typeof o.difficulty==='string'&&o.difficulty in DIFFICULTIES)out.difficulty=o.difficulty as Difficulty;
  if(YEAR_LENGTH_PRESETS.some(p=>p.seconds===o.yearLength))out.yearLength=o.yearLength as number;
  if(validSkin(o.skin))out.skin=o.skin;
- for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','sectionalShips'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
+ for(const k of ['wildCraft','sharedRoutes','seaTides','previewRiverbanks','quests','victory','sectionalShips'] as const)if(typeof o[k]==='boolean')out[k]=o[k] as boolean;
  return out;
 }
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
@@ -56,6 +56,7 @@ export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldReques
   ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
   ...(o.seaTides?{tideVersion:2 as const}:{}),
   ...(o.quests?{questsVersion:1 as const}:{}),
+  ...(o.victory?{victoryVersion:1 as const}:{}),
   ...(o.sectionalShips?{shipsVersion:1 as const}:{})};
  return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};
 }
