@@ -47,10 +47,10 @@ export type CouncilModel={
 };
 /** What a known neighbour's court shows the outside world: who rules, who would follow, who stands in as regent. Read-only; unknown societies get none. */
 export type RivalCourt={ruler:string;rulerAge:number;house:string;law:string;heir?:{name:string;age:number;adult:boolean;legit:boolean};regent?:string;extinct:boolean;lastEvent?:string};
-export function rivalCourt(r:NonNullable<ReturnType<typeof rulersOf>>,other:number):RivalCourt|undefined{
+export function rivalCourt(r:NonNullable<ReturnType<typeof rulersOf>>,other:number,tribeName?:string):RivalCourt|undefined{
  const o=r.societies[String(other)];if(!o)return undefined;const d=o.dynasty,head=d.people[d.rulerId];if(!head)return undefined;
  const hp=heir(d,o.civ.polity.succession,makeRng(hash32('court-preview',d.generation,d.rulerId)));
- return {ruler:head.name,rulerAge:head.age,house:d.house,law:o.civ.polity.succession,heir:hp?{name:hp.name,age:hp.age,adult:hp.age>=16,legit:hp.legit}:undefined,regent:d.regent?d.people[d.regent]?.name:undefined,extinct:!hp&&!d.regent,lastEvent:d.log.length?d.log[d.log.length-1]:undefined};
+ return {ruler:head.name,rulerAge:head.age,house:houseLabel(d.house,tribeName),law:o.civ.polity.succession,heir:hp?{name:hp.name,age:hp.age,adult:hp.age>=16,legit:hp.legit}:undefined,regent:d.regent?d.people[d.regent]?.name:undefined,extinct:!hp&&!d.regent,lastEvent:d.log.length?d.log[d.log.length-1]:undefined};
 }
 /** A standing grievance between two houses, in plain words: who holds it, the cause, how strong, when it lapses and what citing it costs the holder. */
 export type CasusLine={byUs:boolean;kind:string;strength:number;endsIn:number;cost:number;reason:string;demand?:string;ultimatumYear?:number};
@@ -97,6 +97,8 @@ function peaceView(g:Game,team:number,hostile:boolean){
  const t=g.tribe(team),o=t?.peaceOffer,sent=g.state.units.some(u=>u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===team);
  return{canOffer:!!t&&knownSettlement(g,team)&&!sent,sent,...(o&&o.expires>g.state.time?{incoming:{term:o.term,label:PEACE_TERMS[o.term],expiresIn:Math.ceil(o.expires-g.state.time)}}:{})};
 }
+/** A founding house is keyed by its team number ("0"); show the society's own name instead of a bare index. Display only, state is untouched. */
+export function houseLabel(house:string,tribeName?:string):string{return /^\d+$/.test(house.trim())?(tribeName?.trim()||'your people'):house;}
 export function councilModel(g:Game,team=0):CouncilModel{
  const empty:CouncilModel={enabled:false,stage:'household',showSuccession:false,showFactions:false,factions:[],coalitionLoss:0,glory:[],gloryScore:0,neighbours:[],log:[]};
  if(!rulersEnabled(g))return empty;ensureRulers(g);const r=rulersOf(g.state);const me=r?.societies[String(team)];if(!r||!me)return empty;
@@ -107,7 +109,7 @@ export function councilModel(g:Game,team=0):CouncilModel{
  const exp=expansionOf(g,team),ocs=orphanCare(d);
  const neighbours=g.state.tribes.map((t,i)=>i).filter(i=>i!==team&&i!==3&&societyRelation(g,team,i).known).map(i=>{
   const o=r.societies[String(i)],ties=tiesBetween(g,team,i),im=implications(ties),rel=societyRelation(g,team,i),known=knownDiplomaticRelation(g,i);
-  return {team:i,name:g.tribe(i).name,strength:(r=>r?{...r,annexed:(g.state.rivalCompetence?.annexed??[]).filter(a=>a.winner===i).length}:undefined)(strengthReadout(g,i)),bond:relationWord(ties),trust:Math.round(rel.trust*100),grievance:Math.round(rel.grievance*100),hostile:known.hostile===true,atPeace:!(known.hostile===true)&&(known.compactUntil||0)>g.state.time,peace:peaceView(g,i,known.hostile===true),conquest:known.hostile===true?conquestAssessment(g,i):undefined,report:(k=>k.report?{ageSec:Math.max(0,Math.round(g.state.time-k.report.observedAt)),via:k.report.via,stale:k.stale}:undefined)(knownDiplomaticRelation(g,i)),identity:societyIdentity(g,i),government:(gv=>({name:govDef(gv.gov)?.label??'Band council',policies:gv.policies.map(p=>policyDef(p)?.label??p)}))(governanceOf(g,i)),voice:diplomaticVoice(o?.dynasty.people[o.dynasty.rulerId]?.ruler?.traits??o?.civ.ruler.traits,g.tribe(i).name),court:rivalCourt(r,i),wards:wardLines(r,team,i),casus:casusLines(r,team,i),memory:neighbourMemory(g,team,i),
+  return {team:i,name:g.tribe(i).name,strength:(r=>r?{...r,annexed:(g.state.rivalCompetence?.annexed??[]).filter(a=>a.winner===i).length}:undefined)(strengthReadout(g,i)),bond:relationWord(ties),trust:Math.round(rel.trust*100),grievance:Math.round(rel.grievance*100),hostile:known.hostile===true,atPeace:!(known.hostile===true)&&(known.compactUntil||0)>g.state.time,peace:peaceView(g,i,known.hostile===true),conquest:known.hostile===true?conquestAssessment(g,i):undefined,report:(k=>k.report?{ageSec:Math.max(0,Math.round(g.state.time-k.report.observedAt)),via:k.report.via,stale:k.stale}:undefined)(knownDiplomaticRelation(g,i)),identity:societyIdentity(g,i),government:(gv=>({name:govDef(gv.gov)?.label??'Band council',policies:gv.policies.map(p=>policyDef(p)?.label??p)}))(governanceOf(g,i)),voice:diplomaticVoice(o?.dynasty.people[o.dynasty.rulerId]?.ruler?.traits??o?.civ.ruler.traits,g.tribe(i).name),court:rivalCourt(r,i,g.tribe(i).name),wards:wardLines(r,team,i),casus:casusLines(r,team,i),memory:neighbourMemory(g,team,i),
    canMarry:!!o&&familyFeatures(o.civ.polity.tier,livingPeople(g,i)).marriageExchange&&f.marriageExchange,
    means:[im.willJoinDefensiveWar&&'would join a defensive war',im.willDemandSeatInSuccession&&'may claim a seat in the line',im.vendettaRisk&&'a vendetta is brewing',im.cbAvailable&&`grounds for a ${im.cbAvailable} claim`].filter(Boolean) as string[]};
  });
@@ -120,7 +122,7 @@ export function councilModel(g:Game,team=0):CouncilModel{
  return {
   handover,mourning:(m=>m?{from:m.from,to:m.to,relation:m.relation,contested:m.contested,kind:m.kind,secondsLeft:Math.max(0,Math.round(m.mourningUntil-g.state.time)),carried:m.carried,strained:m.strained,lapsed:m.lapsed}:undefined)(mourningOf(g,team)),enabled:true,stage:f.stage,showSuccession:f.showSuccessionUI,showFactions:f.factions,
   ruler:person?{...(({name,age,headline,contradiction,wants,fears,competences,values})=>({name,age,headline,contradiction,wants:wants.map(String),fears:String(fears),competences,values:values as string[]}))(dossier(person))}:undefined,
-  house:{name:d.house,generation:d.generation,family:Object.values(d.people).filter(p=>p.alive).map(p=>{const oc=ocs.find(o=>o.child===p.id);return {name:p.name,age:p.age,role:role(p.id),adult:p.age>=16,id:p.id,...(p.parent?{parent:p.parent}:{}),...(p.spouse?{spouse:p.spouse}:{}),...(oc?{care:`raised by ${d.people[oc.guardian]?.name??'the hall'} (${oc.relation})`}:{})};})},
+  house:{name:houseLabel(d.house,g.tribe(team)?.name),generation:d.generation,family:Object.values(d.people).filter(p=>p.alive).map(p=>{const oc=ocs.find(o=>o.child===p.id);return {name:p.name,age:p.age,role:role(p.id),adult:p.age>=16,id:p.id,...(p.parent?{parent:p.parent}:{}),...(p.spouse?{spouse:p.spouse}:{}),...(oc?{care:`raised by ${d.people[oc.guardian]?.name??'the hall'} (${oc.relation})`}:{})};})},
   polity:{form:me.civ.polity.form,law:me.civ.polity.succession,tier:me.civ.polity.tier},
   factions:factions.map(x=>({kind:x.kind,power:Math.round(x.power*100),loyalty:x.loyalty,demand:x.demand})),coalitionLoss:coalitionLoss(factions),
   glory:STREAMS.map(s=>({stream:s,value:Math.round(me.ledger[s])})),gloryScore:Math.round(score(me.ledger)),
