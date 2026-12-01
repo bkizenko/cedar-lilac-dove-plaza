@@ -19,7 +19,7 @@ const st=(g:Game)=>g.state as GameState&{skillModel?:SkillModel};
 export const skillsEnabled=(g:Game)=>st(g).skillModel?.version===1;
 export const dayIndex=(g:Game)=>Math.floor(g.state.time/simulationDaySeconds);
 export const unitRecord=(u:Unit)=>u.skills as SkillRecord|undefined;
-function ensureRecord(g:Game,u:Unit){if(!u.skills){const seed=g.state.seed|0;u.skills=newRecord(skillGenome(seed,u.id),u.parents?.map(p=>skillGenome(seed,p)));}return u.skills as SkillRecord;}
+export function ensureRecord(g:Game,u:Unit){if(!u.skills){const seed=g.state.seed|0;u.skills=newRecord(skillGenome(seed,u.id),u.parents?.map(p=>skillGenome(seed,p)));}return u.skills as SkillRecord;}
 /** Cheap per-step counter: seconds of real work in a skill since the last daily batch. */
 export function recordPractice(g:Game,u:Unit,skill:SkillId,seconds:number){
  if(!skillsEnabled(g)||!(seconds>0)||u.hp<=0)return;const r=ensureRecord(g,u),e=r.x[skill]??(r.x[skill]=[0,dayIndex(g),0,0,0]);e[4]+=seconds;

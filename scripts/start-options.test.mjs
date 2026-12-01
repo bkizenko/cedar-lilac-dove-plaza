@@ -53,7 +53,7 @@ test('start screen renders Continue only with a save; loading screen shows the c
 
 test('Full Hearthwild preset turns on every opt-in system and leaves the default request untouched',()=>{
  const full=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:true}).request;
- for(const k of ['methodsVersion','realmVersion','forcesVersion','fireVersion','languagesVersion','civsVersion','settlementsVersion','questsVersion','victoryVersion','shipsVersion','flowFieldVersion'])assert.equal(full[k],1,k);
+ for(const k of ['methodsVersion','realmVersion','forcesVersion','fireVersion','languagesVersion','civsVersion','settlementsVersion','questsVersion','victoryVersion','injuriesVersion','shipsVersion','flowFieldVersion'])assert.equal(full[k],1,k);
  assert.equal(full.tideVersion,2);
  assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.fireVersion,undefined);
  assert.equal(sanitizeStartOptions({fullHearthwild:true}).fullHearthwild,true);
