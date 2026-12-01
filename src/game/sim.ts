@@ -285,6 +285,10 @@ import type {
 } from "./types";
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
+import { runExtensionTicks } from "./extensions";
+import { ensureMethodsState } from "./methods/index";
+import { ensureRealmState } from "./realm/index";
+import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
 // Navigation and physical steps must agree about dry ground. Different margins
@@ -511,6 +515,8 @@ export class Game {
     {const yl=normalizeYearLength(request.yearLength);if(yl!==undefined)this.state.yearLength=yl;} // Classic 1800 s is the absent default; saves without the field keep it
     this.state.buildingMaintenanceVersion=1;
     if(request?.skillsVersion!==0)enableSkillModel(this); // new games track per-person skills; saves without the field keep the old behaviour
+    if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
+    if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     this.workBoard.reset();
     this.paths.clear();
     this.state.seed = s;
@@ -6110,6 +6116,7 @@ export class Game {
         advanceRulers(this); // Claude rulers lane: no-op unless worldOptions.rulersVersion===1
         advanceGovernance(this, sdt);
         advanceSkillDay(this); // per-person skills: one batch per sim day, no-op without state.skillModel
+        runExtensionTicks(this, sdt); // extensions.ts registry (methods, realm, ...): no-op when nothing is registered
         reconcileSiegeRams(this);
         updateSeasonReports(this);
         phases?.mark('production');

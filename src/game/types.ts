@@ -671,6 +671,10 @@ export type GameState = {
   growthPolicy?: "stable" | "welcome" | "eager";
   /** Governments, policies and governors per society (governance.ts). Absent = band council with no effects. */
   governance?: import("./governance").GovernanceState;
+  /** Discovery by practice (src/game/methods). Absent = feature off; every legacy age gate applies. Sanitized on load, never rejects a save. */
+  methods?: import("./methods/schema").MethodsState;
+  /** Regions, steward policies, standing orders, reports, later ledger villages (src/game/realm). Absent = off. Sanitized on load. */
+  realm?: import("./realm/schema").RealmState;
   /** 'graded' = tiered slope model (slopeTiers.ts); absent = the earlier single linear tolerance, so old saves behave as before. */
   slopeModel?: "graded";
   /** 'v2' = terrain nuance + terraces assigned automatically by slope (slopeNuance.ts, terraceFarming.ts); 'v3' = the same nuance, but hillside farming is ordinary (contour furrows, lower-edge bank) and terraces are an optional upgrade (hillFarming.ts).

@@ -54,6 +54,8 @@ import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
+import {runStateSanitizers} from './extensions';
+import './methods/index';import './realm/index';import './ships/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';
@@ -878,6 +880,8 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   if (d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length > 20000 ||
     d.chopMarks.some((id: unknown) => !Number.isSafeInteger(id)))) fail("d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length …");
+  // Optional extension records (state.methods, state.realm, boat planId, ...): repaired or dropped, never a reason to refuse the save.
+  runStateSanitizers(s);
   return {d,s};
 }
 /** Full serialized-schema/reference validation without regenerating terrain or
