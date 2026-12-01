@@ -1,4 +1,5 @@
 import {SizeTierButtons} from './hearth/SizeTierButtons';
+import { WindReadout } from "./WindReadout";
 import {weaponStockReport,weaponStockText} from "../game/armingCall";
 import {BuildingActionItems} from './BuildingActionItems';
 import {NeedsTradeControls} from './NeedsTradeControls';
@@ -369,6 +370,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                     <span className="tabular">{weatherTemp}</span>
                     <span>{weatherName}</span>
                   </div>
+                  <div className="mt-0.5 flex justify-end"><WindReadout engine={engine}/></div>
                   <div className="mt-2 font-display text-sm text-bronze">{hud.ages[hud.age]}</div>
                 </>
               ) : (

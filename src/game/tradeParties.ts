@@ -5,7 +5,8 @@ import {receiveFood} from './pantry';
 import {lifeEvent} from './communities';
 import type {Game} from './sim';
 import type {GameState,ResKind} from './types';
-import {alongRoute,bestShipClass,harbourDealBonus,harbourFrequencyBonus,harbourSlots,landCargoLimit,shipClassForAge,provisionsFor,spendTradeCapacity,tradeCapacityLeft,waterRoute,TRADE_CAPACITY_RULES} from './tradeFleet';
+import {windSummary,modeWords} from './wind';
+import {seaVoyagePace,alongRoute,bestShipClass,harbourDealBonus,harbourFrequencyBonus,harbourSlots,landCargoLimit,shipClassForAge,provisionsFor,spendTradeCapacity,tradeCapacityLeft,waterRoute,TRADE_CAPACITY_RULES} from './tradeFleet';
 import {waterNavigation} from './waterNavigation';
 
 /** Abstract travelling trade parties. A party is never removed while away from
@@ -59,7 +60,7 @@ export function tradePartyStatus(g:Game,p:TradeParty){
  if(p.phase==='returning')return`Your ${how} is returning from ${name} (${left}s)`;
  return`Your ${how} is home`;
 }
-export type ExpeditionPlan={mode:TradePartyMode;cargoLimit:number;crew:number;ship?:string;shipName?:string;speed:number;slots?:number;slotsFree?:number;route?:{x:number;z:number}[];capacityLeft:number;issue:string|null};
+export type ExpeditionPlan={mode:TradePartyMode;cargoLimit:number;crew:number;ship?:string;shipName?:string;speed:number;/** E2: sail/oar choice and pace in the wind at planning time (sea only). */sailing?:{mode:import('./wind').PropulsionMode;factor:number;foodFactor:number;wind:string};slots?:number;slotsFree?:number;route?:{x:number;z:number}[];capacityLeft:number;issue:string|null};
 const weaponStock=(g:Game):{kind:WeaponKind;n:number}|undefined=>{const t=g.tribe(0) as unknown as Record<string,number>;for(const k of ['blades','bows','spears'] as const)if((t[k]||0)>=1)return{kind:k,n:Math.min(Math.floor(t[k]),3)};return undefined;};
 /** Sea expeditions currently holding a boat slot. */
 export const seaSlotsInUse=(g:Game)=>(g.state.tradeParties??[]).filter(p=>p.kind==='expedition'&&p.mode==='sea'&&p.phase!=='done').length;
@@ -77,6 +78,7 @@ export function planExpedition(g:Game,team:number,mode:TradePartyMode,give:ResKi
   plan.slots=harbourSlots(g,0);plan.slotsFree=Math.max(0,plan.slots-active(g,'sea')-(g.state.explorationParties??[]).filter(p=>p.mode==='sea'&&p.phase!=='done').length);
   if(!plan.slotsFree)bad(`Every boat slot at your harbour is in use (${plan.slots}). A larger harbour holds more.`);
   if(site){const dest=ownPort(g,team)??site;const r=waterRoute(g,port,dest);if(!r)bad('No water route connects your dock to that village; a ship cannot go.');else plan.route=r.points;}
+  const pace=seaVoyagePace(g,plan.route,cls);plan.speed*=pace.factor;plan.sailing={mode:pace.mode,factor:pace.factor,foodFactor:pace.foodFactor,wind:windSummary(pace.wind)};
  }else{plan.cargoLimit=landCargoLimit(g);plan.crew=2+Math.min(2,Math.floor(plan.cargoLimit/30));}
  if(!isRivalTeam(team)||g.isFoe(0,team))return bad('That village will not receive your traders.');
  if(!site)return bad('You have not found where that village lives.');
@@ -89,7 +91,7 @@ export function planExpedition(g:Game,team:number,mode:TradePartyMode,give:ResKi
  if(list(g).filter(p=>p.kind==='expedition'&&p.phase!=='done').length>=4)return bad('Four expeditions are already out.');
  const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker').length;if(adults<plan.crew+3)return bad(`Need ${plan.crew} to travel and at least 3 adults left at home.`);
  const home=mode==='sea'?ownPort(g,0)!:g.campOf(0),trip=Math.max(10,Math.ceil((plan.route?routeLen(plan.route):dist(home,site))/plan.speed))*2+TRADE_PARTY_RULES.tradeSeconds;
- const need=provisionsFor(plan.crew,trip)+(give==='food'?amount:0);if(g.tribe(0).food<need)return bad(`Pack ${provisionsFor(plan.crew,trip)} food for the crew first.`);
+ const food=provisionsFor(plan.crew,trip*(plan.sailing?.foodFactor??1)),need=food+(give==='food'?amount:0);if(g.tribe(0).food<need)return bad(`Pack ${food} food for the crew first.`);
  return plan;
 }
 const routeLen=(r:{x:number;z:number}[])=>r.slice(1).reduce((a,p,i)=>a+dist(p,r[i]),0);
@@ -101,14 +103,14 @@ export function dispatchTradeExpedition(g:Game,team:number,mode:TradePartyMode,g
  const site=knownSettlementSite(g,team)!,home=mode==='sea'?ownPort(g,0)!:g.campOf(0);
  const t=g.tribe(team),pick=want&&want!==give&&GOODS.includes(want)?want:(GOODS.filter(k=>k!==give).sort((a,b)=>t[b]*worth[b]-t[a]*worth[a])[0]);
  const length=plan.route?routeLen(plan.route):dist(home,site),travel=Math.max(10,Math.ceil(length/plan.speed));
- const provisions=provisionsFor(plan.crew,travel*2+TRADE_PARTY_RULES.tradeSeconds);
+ const provisions=provisionsFor(plan.crew,(travel*2+TRADE_PARTY_RULES.tradeSeconds)*(plan.sailing?.foodFactor??1));
  g.spend(0,{[give]:amount,food:provisions});
  const w=weaponStock(g),guards=w?Math.min(w.n,mode==='sea'?Math.max(1,Math.floor(plan.crew/2)):2):0;
  if(w&&guards>0)(g.tribe(0) as unknown as Record<string,number>)[w.kind]-=guards;
  spendTradeCapacity(g,team,amount);
  const p:TradeParty={version:1,id:g.id(),kind:'expedition',mode,team,x0:home.x,z0:home.z,x1:site.x,z1:site.z,phase:'outbound',progress:0,travel,dwell:0,give,amount,want:pick,crew:plan.crew,guards,provisions,...(w&&guards>0?{weapons:{kind:w.kind,n:guards}}:{}),...(plan.ship?{ship:plan.ship}:{}),...(plan.route?{route:plan.route}:{})};
  list(g).push(p);
- const reason=`${mode==='sea'?plan.shipName:'Trading party'} (${plan.crew} crew${guards?`, ${guards} armed`:', unarmed'}) sent to ${t.name} with ${amount} ${give}. It will be back in about ${p.travel*2+TRADE_PARTY_RULES.tradeSeconds}s.`;
+ const reason=`${mode==='sea'?plan.shipName:'Trading party'} (${plan.crew} crew${guards?`, ${guards} armed`:', unarmed'}) sent to ${t.name} with ${amount} ${give}. It will be back in about ${p.travel*2+TRADE_PARTY_RULES.tradeSeconds}s${plan.sailing?`, mostly ${modeWords[plan.sailing.mode]} (${plan.sailing.wind.toLowerCase()})`:''}.`;
  lifeEvent(g,0,reason);return{accepted:true,reason,id:p.id};
 }
 function settle(g:Game,p:TradeParty){
@@ -151,7 +153,7 @@ export function reviewForeignArrivals(g:Game){
  // Ships only sail connected water: with no route the traders come on foot instead.
  const sea0=wantsSea&&port?waterRoute(g,ownPort(g,t.id)??foreign,port):null,sea=!!sea0;
  const dest=sea&&port?port:g.campOf(0),origin=sea?(ownPort(g,t.id)??foreign):foreign;
- const speed=sea?TRADE_PARTY_RULES.seaSpeed:TRADE_PARTY_RULES.landSpeed;
+ const speed=sea?TRADE_PARTY_RULES.seaSpeed*seaVoyagePace(g,sea0!.points,shipClassForAge(t.age)).factor:TRADE_PARTY_RULES.landSpeed;
  const len=sea0?sea0.length:dist(origin,dest);
  const p:TradeParty={version:1,id:g.id(),kind:'foreign',mode:sea?'sea':'land',team:t.id,x0:origin.x,z0:origin.z,x1:dest.x,z1:dest.z,phase:'outbound',progress:0,travel:Math.max(10,Math.ceil(len/speed)),dwell:0,...(sea0?{route:sea0.points,ship:shipClassForAge(t.age).id}:{})};
  list(g).push(p);return p;
