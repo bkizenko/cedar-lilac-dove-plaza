@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {resolveGate} from './extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 /** Bronze Age metals. Game units, not assays: tin is the scarce part of the alloy, so bronze rides on tin supply.
  * Tin ore only exists where a lode does (a seeded subset of societies work one) and reaches other societies by trade or
@@ -20,8 +21,9 @@ export function holdsTinLode(g:Game,team:number){
  const h=(Math.imul((g.state.seed^0x5bd1e995)>>>0,2654435761)^Math.imul(team+17,40503))>>>0;
  return h%1000<BRONZE_RULES.lodePerMille;
 }
-export function bronzeAgeIssue(g:Game,team:number):string|null{
+export function bronzeAgeIssue(g:Game,team:number,recipe:string='smeltTin'):string|null{
  const t=g.tribe(team);if(!t)return 'No such society';
+ {const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games (P1): the recipe's method decides
  return t.age<BRONZE_RULES.minimumAge?'Smelting tin and casting bronze needs the Bronze Age':null;
 }
 const reviewed=new WeakMap<object,number>();

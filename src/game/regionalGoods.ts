@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {resolveGate} from './extensions';
 import {climateAt} from './ecology';
 import {receiveFood} from './pantry';
 import {isDependent} from './settlement';
@@ -23,7 +24,7 @@ export function regionalSuitability(g:Game,team:number,kind:RegionalGood):{ok:bo
 }
 export function pressingIssue(g:Game,team:number,kind:RegionalGood):string|null{
  const t=g.tribe(team);if(!t)return 'No such society';
- if(t.age<REGIONAL_RULES.minimumAge)return 'Pressing needs Bronze Age craft';
+ {const m=resolveGate(g,team,`press:${kind}`);if(m!==undefined){if(m)return m;}else if(t.age<REGIONAL_RULES.minimumAge)return 'Pressing needs Bronze Age craft';}
  if(!g.state.buildings.some(b=>b.team===team&&(b.type==='warehouse'||b.type==='townhall'||b.type==='press')&&b.hp>0&&g.finished(b)))return 'Finish a storehouse or press house to press and store jars';
  const s=regionalSuitability(g,team,kind);if(!s.ok)return s.reason;
  if((t.food||0)<REGIONAL_RULES.batchFoodIn)return `Need ${REGIONAL_RULES.batchFoodIn} food of fruit in stores`;

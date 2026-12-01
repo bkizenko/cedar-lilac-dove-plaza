@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {resolveGate} from './extensions';
 import {coinPurse} from './tradeNeeds';
 import {rivalTradeReserve} from './rivalTrade';
 /** Coins are a stored item, struck from real copper at a finished market or town hall and melted back at the same rate.
@@ -7,7 +8,7 @@ export const COINAGE_RULES={version:1,coinsPerCopper:6,minimumAge:1,maximumBatch
 export type CoinageResult={accepted:boolean;reason:string};
 export function coinageIssue(g:Game,team:number):string|null{
  const t=g.tribe(team);if(!t)return 'No such society';
- if(t.age<COINAGE_RULES.minimumAge)return 'Coin striking needs metalworking (Bronze Age)';
+ {const m=resolveGate(g,team,'coinage');if(m!==undefined){if(m)return m;}else if(t.age<COINAGE_RULES.minimumAge)return 'Coin striking needs metalworking (Bronze Age)';}
  if(!g.state.buildings.some(b=>b.team===team&&(b.type==='market'||b.type==='townhall')&&b.hp>0&&g.finished(b)))return 'Finish a market or town hall to strike coins';
  return null;
 }

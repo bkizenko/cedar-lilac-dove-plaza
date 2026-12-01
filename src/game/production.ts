@@ -281,8 +281,8 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  if((recipe==='smeltIron'||recipe==='consolidateIron')&&!ironOreEnabled(g,b.team))return 'Adopt iron ore processing in Knowledge first; existing iron stays usable';
  {const lateIssue=lateRecipeIssue(g,b.team,recipe);if(lateIssue)return lateIssue;}
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
- if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team);if(age)return age;}
- if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team);if(age)return age;}
+ if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team,recipe);if(age)return age;}
+ if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team,recipe);if(age)return age;}
  if(r.stone&&Math.floor(g.tribe(b.team).stone||0)<r.stone)return `Need ${r.stone} stone in stores`;
  if(r.copper&&Math.floor(g.tribe(b.team).copper||0)<r.copper)return `Need ${r.copper} copper in stores to alloy`;
  const doubleBatchIssue=grainBatchIssue(g,b.team,recipe,b);if(doubleBatchIssue)return doubleBatchIssue;

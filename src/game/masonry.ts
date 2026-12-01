@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {resolveGate} from './extensions';
 /** Iron Age masonry. Game units, not mortar chemistry. Stone from the stores is burned with timber into lime at a kiln and
  * cut into dressed blocks at a quarry; both are paid production batches with a carrier, labour and delivery. Facing a
  * stone building spends dressed stone and lime from the stores for a one-time hardening of that building. */
@@ -9,8 +10,9 @@ export const MASONRY_RULES={version:1,minimumAge:2,
  faceable:['stonewall','watchtower','barracks','keep','temple','market'] as readonly string[]} as const;
 export const MASONRY_RECIPES=['burnLime','dressStone'] as const;
 export const isMasonryRecipe=(r:string)=>(MASONRY_RECIPES as readonly string[]).includes(r);
-export function masonryAgeIssue(g:Game,team:number):string|null{
+export function masonryAgeIssue(g:Game,team:number,recipe:string='burnLime'):string|null{
  const t=g.tribe(team);if(!t)return 'No such society';
+ {const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games (P1)
  return t.age<MASONRY_RULES.minimumAge?'Burning lime and dressing stone needs the Iron Age':null;
 }
 export type FacingResult={accepted:boolean;reason:string};
@@ -19,7 +21,7 @@ export function facingIssue(g:Game,team:number,buildingId:number):string|null{
  if(!t||!b||b.team!==team||b.hp<=0||!g.finished(b))return 'Choose one of your finished buildings';
  if(!MASONRY_RULES.faceable.includes(b.type))return 'Only stonework can be faced with dressed stone';
  if(b.faced)return 'This building is already faced with dressed stone';
- if(t.age<MASONRY_RULES.minimumAge)return 'Facing needs the Iron Age';
+ {const m=resolveGate(g,team,'facing');if(m!==undefined){if(m)return m;}else if(t.age<MASONRY_RULES.minimumAge)return 'Facing needs the Iron Age';}
  const items=t.items||{};
  if((items.dressedStone||0)<MASONRY_RULES.faceDressed)return `Need ${MASONRY_RULES.faceDressed} dressed stone in the stores`;
  if((items.lime||0)<MASONRY_RULES.faceLime)return `Need ${MASONRY_RULES.faceLime} lime for mortar`;

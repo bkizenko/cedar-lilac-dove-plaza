@@ -29,9 +29,12 @@ export type ProductionPracticeEvent={team:number;recipe:ProductionRecipe;makerId
 export type ProductionPracticeHook=(g:Game,ev:ProductionPracticeEvent)=>void;
 /** Repairs one optional state field in a decoded (plain JSON) save before it becomes a Game. Mutates s; never throws. */
 export type StateSanitizer=(s:GameState)=>void;
+/** P1 addition: answers a legacy age gate ('recipe:smeltTin', 'mine:copper', 'coinage', ...). undefined = no opinion (legacy rule
+ * applies), null = open, string = closed with that reason. The first resolver with an opinion wins. */
+export type GateResolver=(g:Game,team:number,gate:string)=>string|null|undefined;
 
 type Entry<T>={id:string;fn:T};
-const ticks:Entry<TickHook>[]=[],topics:Entry<KnowledgeTopicsHook>[]=[],actions:Entry<KnowledgeActionHook>[]=[],practice:Entry<ProductionPracticeHook>[]=[],sanitizers:Entry<StateSanitizer>[]=[];
+const ticks:Entry<TickHook>[]=[],topics:Entry<KnowledgeTopicsHook>[]=[],actions:Entry<KnowledgeActionHook>[]=[],practice:Entry<ProductionPracticeHook>[]=[],sanitizers:Entry<StateSanitizer>[]=[],gates:Entry<GateResolver>[]=[];
 function put<T>(list:Entry<T>[],id:string,fn:T){const i=list.findIndex(e=>e.id===id);if(i>=0)list[i]={id,fn};else list.push({id,fn});}
 
 export function registerTickHook(id:string,fn:TickHook){put(ticks,id,fn);}
@@ -39,13 +42,16 @@ export function registerKnowledgeTopics(id:string,fn:KnowledgeTopicsHook){put(to
 export function registerKnowledgeAction(id:string,fn:KnowledgeActionHook){put(actions,id,fn);}
 export function registerProductionPracticeHook(id:string,fn:ProductionPracticeHook){put(practice,id,fn);}
 export function registerStateSanitizer(id:string,fn:StateSanitizer){put(sanitizers,id,fn);}
+export function registerGateResolver(id:string,fn:GateResolver){put(gates,id,fn);}
 /** Test helper: removes a hook of any kind by id. */
-export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
+export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
 /** Read-only view of registered ids, for tests and diagnostics. */
-export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id)};}
+export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id)};}
 
 export function runExtensionTicks(g:Game,dt:number){for(const e of ticks)e.fn(g,dt);}
 export function extensionKnowledgeTopics(g:Game):KnowledgeTopic[]{const out:KnowledgeTopic[]=[];for(const e of topics)out.push(...e.fn(g));return out;}
 export function runExtensionKnowledgeAction(g:Game,id:string):KnowledgeActionResult|undefined{for(const e of actions){const r=e.fn(g,id);if(r)return r;}return undefined;}
 export function notifyProductionPractice(g:Game,ev:ProductionPracticeEvent){for(const e of practice)e.fn(g,ev);}
 export function runStateSanitizers(s:GameState){for(const e of sanitizers)e.fn(s);}
+/** Legacy age gate override (P1). undefined when no resolver has an opinion: the caller keeps its age rule. */
+export function resolveGate(g:Game,team:number,gate:string):string|null|undefined{for(const e of gates){const r=e.fn(g,team,gate);if(r!==undefined)return r;}return undefined;}
