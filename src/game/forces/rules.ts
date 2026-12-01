@@ -1,0 +1,50 @@
+/**
+ * F0 forces core (claude/DESIGN-forces-layer.md section 1.2): the one tuning file for the forces layer.
+ * Every number the layer uses lives here. All values are design starting points, not measurements.
+ * Wind-by-weather is NOT here: E2's WIND_RULES.weather (src/game/wind.ts) is the single weather-to-wind table.
+ */
+import type {Weather} from '../types';
+
+export type Carrier='person'|'sled'|'pack'|'handcart'|'draftCart';
+export type Surface='offTrail'|'trail'|'beaten'|'surfaced'|'snow';
+export type Bearing='rock'|'firm'|'soft'|'wet';
+export type StructureState='sound'|'strained'|'failing'|'collapsed';
+export const CARRIERS:readonly Carrier[]=Object.freeze(['person','sled','pack','handcart','draftCart']);
+export const SURFACES:readonly Surface[]=Object.freeze(['offTrail','trail','beaten','surfaced','snow']);
+export const WEATHERS:readonly Weather[]=Object.freeze(['clear','mist','rain','storm','frost','golden','flood','drought']);
+
+type WeatherRow={/** 0..1 how much this weather wets the ground per weather tick */wet:number;/** 0..1 how much it dries ground and fuel */dry:number};
+type LoadRow={/** pace at a full load (fraction 1); people use carriedLoad.burdenPace instead */loadedSpeed:number;/** exponent on climbPace: >1 worse uphill than a walker, <1 better */gradeExponent:number;surface:Record<Surface,number>;/** pace lost at full wetness on unsurfaced ground */mud:number};
+
+function deepFreeze<T>(o:T):T{if(o&&typeof o==='object'){for(const v of Object.values(o as object))deepFreeze(v);Object.freeze(o);}return o;}
+
+export const FORCES=deepFreeze({
+ version:1,
+ wind:{
+  /** Strength at which a windmill gives its legacy (pre-forces) clear-weather power: E2's clear-weather value. */millReferenceStrength:.72,
+  /** windmillSite.powerIndex (metres of effective rise) that counts as fully exposed (exposure 1). */fullExposureMetres:8,
+  /** Height at which windLoad's height factor is 1. */referenceHeightMetres:6,
+ },
+ weather:{
+  clear:{wet:0,dry:.5},mist:{wet:.1,dry:.1},rain:{wet:.6,dry:0},storm:{wet:.9,dry:0},
+  frost:{wet:0,dry:.2},golden:{wet:0,dry:.6},flood:{wet:1,dry:0},drought:{wet:0,dry:1},
+ } satisfies Record<Weather,WeatherRow>,
+ ground:{
+  /** Plain ground with soil deeper than this bears as 'soft'. */deepSoilMetres:2.5,
+  /** Footprint half-size (metres) used for the point flood test in bearing(). */floodProbeMetres:2,
+ },
+ slope:{
+  /** Steepest rise/run a wheeled carrier will take; above it the carrier refuses (pace 0). Others: no limit. */
+  wheelGradeLimit:{person:Infinity,sled:Infinity,pack:Infinity,handcart:.2,draftCart:.24} satisfies Record<Carrier,number>,
+ },
+ load:{
+  // loadedSpeed mirrors HAULAGE.sled/pack/cart.loadedSpeed and DRAFT_CART_RULES.loadedSpeed (asserted in forces-rules test).
+  person:{loadedSpeed:1,gradeExponent:1,surface:{offTrail:1,trail:1.05,beaten:1.08,surfaced:1.1,snow:.85},mud:.1},
+  sled:{loadedSpeed:.88,gradeExponent:1.5,surface:{offTrail:.8,trail:.9,beaten:.95,surfaced:.9,snow:1.15},mud:.1},
+  pack:{loadedSpeed:1,gradeExponent:.8,surface:{offTrail:1,trail:1.05,beaten:1.08,surfaced:1.1,snow:.85},mud:.1},
+  handcart:{loadedSpeed:.94,gradeExponent:1.6,surface:{offTrail:.7,trail:.95,beaten:1.15,surfaced:1.3,snow:.6},mud:.45},
+  draftCart:{loadedSpeed:.9,gradeExponent:1.4,surface:{offTrail:.72,trail:.97,beaten:1.18,surfaced:1.35,snow:.62},mud:.4},
+ } satisfies Record<Carrier,LoadRow>,
+ structure:{/** margin at or above: sound */sound:1,/** at or above: strained */strained:.75,/** at or above: failing; below: collapsed */failing:.5},
+ /** Floor on any carryPace result that is not a refusal, so a unit never stalls on a legal step. */minimumPace:.2,
+} as const);
