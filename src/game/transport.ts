@@ -2,7 +2,8 @@ import {bridgeWorkApproach} from './bridgeWorkApproach';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 
-export type BridgeSpan={ax:number;az:number;bx:number;bz:number};
+/** kind/piers: span technique (bridgeSpans.ts); absent on beam bridges and old saves. piers are distances from bank A. */
+export type BridgeSpan={ax:number;az:number;bx:number;bz:number;kind?:'beam'|'trestle'|'arch';piers?:number[]};
 export const BRIDGE_WIDTH=5.2;
 export const MAX_BRIDGE_SPAN=28;
 /** Largest step from a bank onto the deck; walking and routing both refuse a 2.45 m ledge. */
@@ -11,13 +12,14 @@ export const MAX_DECK_STEP=2;
 export function bridgeDeckStepOk(g:Game,s:BridgeSpan){const top=bridgeDeckTop(g,s);return top-g.height(s.ax,s.az)<=MAX_DECK_STEP&&top-g.height(s.bx,s.bz)<=MAX_DECK_STEP;}
 
 /** Short timber crossings need two gentle dry banks, not an ocean-spanning road. */
-export function planBridge(g:Game,x:number,z:number):BridgeSpan|null {
+export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accept?:(s:BridgeSpan)=>boolean}):BridgeSpan|null {
+  const maxSpan=opts?.maxSpan??MAX_BRIDGE_SPAN;
   if(g.height(x,z)>g.waterAt(x,z)+.12)return null;
   let best:BridgeSpan|null=null,bestLength=Infinity;
   for(let i=0;i<16;i++){
     const a=i*Math.PI/16,dx=Math.sin(a),dz=Math.cos(a);
     const bank=(sign:number)=>{
-      for(let r=2;r<=MAX_BRIDGE_SPAN/2;r+=.5){
+      for(let r=2;r<=maxSpan/2;r+=.5){
         const px=x+sign*dx*r,pz=z+sign*dz*r;
         if(g.height(px,pz)<=g.waterAt(px,pz)+.55)continue;
         // Dry frontage across the entire deck, plus room to walk off the end.
@@ -34,14 +36,14 @@ export function planBridge(g:Game,x:number,z:number):BridgeSpan|null {
     };
     const left=bank(-1),right=bank(1);if(!left||!right)continue;
     const length=Math.hypot(right.x-left.x,right.z-left.z);
-    if(length<5||length>MAX_BRIDGE_SPAN||length>=bestLength||Math.abs(g.height(left.x,left.z)-g.height(right.x,right.z))>length*.18)continue;
+    if(length<5||length>maxSpan||length>=bestLength||Math.abs(g.height(left.x,left.z)-g.height(right.x,right.z))>length*.18)continue;
     let water=0,valid=true;
     for(let t=0;t<=length;t+=.5){const px=left.x+(right.x-left.x)*t/length,pz=left.z+(right.z-left.z)*t/length,h=g.height(px,pz);
       if(h<g.waterAt(px,pz)-3.5||h>Math.max(g.height(left.x,left.z),g.height(right.x,right.z))+1){valid=false;break;}
       if(h<g.waterAt(px,pz)+.12)water++;
     }
     const candidate={ax:left.x,az:left.z,bx:right.x,bz:right.z};
-    if(valid&&water>=4&&!bridgeDeckBlocked(g,candidate)&&bridgeDeckStepOk(g,candidate)){best=candidate;bestLength=length;}
+    if(valid&&water>=4&&!bridgeDeckBlocked(g,candidate)&&bridgeDeckStepOk(g,candidate)&&(!opts?.accept||opts.accept(candidate))){best=candidate;bestLength=length;}
   }
   return best;
 }
@@ -82,10 +84,10 @@ function bridgeDeckBlocked(g:Game,s:BridgeSpan){
 }
 
 /** Validate a player-drawn crossing without silently moving either bank. */
-export function validBridgeSpan(g:Game,s:BridgeSpan){
+export function validBridgeSpan(g:Game,s:BridgeSpan,maxSpan=MAX_BRIDGE_SPAN){
  if(![s.ax,s.az,s.bx,s.bz].every(Number.isFinite))return false;
  const dx=s.bx-s.ax,dz=s.bz-s.az,len=Math.hypot(dx,dz);
- if(len<5||len>MAX_BRIDGE_SPAN)return false;
+ if(len<5||len>maxSpan)return false;
  const a=g.height(s.ax,s.az),b=g.height(s.bx,s.bz);
  // Each bank is judged against its own water, as planBridge does: owned rivers sit above a dry bank's
  // reading, and the deck clears them (bridgeDeckTop) as long as the step up stays climbable.

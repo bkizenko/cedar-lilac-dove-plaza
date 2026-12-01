@@ -1,0 +1,176 @@
+import type {Game} from './sim';
+import type {Cost,Unit} from './types';
+import type {ItemKind} from './production';
+import {BUILDINGS} from './constants';
+import {MASONRY_RULES} from './masonry';
+import {skillsEnabled} from './skillRuntime';
+import {MAX_BRIDGE_SPAN,BRIDGE_WIDTH,planBridge,validBridgeSpan,type BridgeSpan} from './transport';
+
+/** Span ladder by technique (B2). A beam bridge carries its deck bank to bank; a trestle sets timber pile bents in
+ * shallow water so its length is set by how many piers the river bed allows; a stone arch springs dressed-stone arches
+ * off cutwater piers. Each is gated by a method the society actually has (production practice, a practised builder,
+ * the age masonry needs), never by a research resource. Truss and suspension are named but locked. */
+export type BridgeKind='beam'|'trestle'|'arch'|'truss'|'suspension';
+export const BUILDABLE_BRIDGE_KINDS=['beam','trestle','arch'] as const;
+export type BuildableBridgeKind=typeof BUILDABLE_BRIDGE_KINDS[number];
+export type BridgeTechnique={kind:BridgeKind;label:string;maxSpan:number;/** longest clear gap between two supports */maxBay:number;
+ /** deepest water a pier may stand in (m) */pierMaxDepth:number;/** pier-free width kept around the deepest water (boat channel) */channel:number;
+ woodPerM:number;stonePerM:number;woodPerPier:number;stonePerPier:number;
+ items:{kind:ItemKind;perM:number;perPier:number}[];
+ /** work-seconds per metre and per pier (beam: the legacy 40 s per 16 m) */workPerM:number;workPerPier:number;
+ baseCrew:number;crewPerM:number;maxCrew:number;hpMul:number;/** wear multiplier for a future maintenance hook (1 = timber) */wear:number;
+ locked?:string};
+const BEAM_PER_M=1/16;
+export const BRIDGE_TECHNIQUES:Record<BridgeKind,BridgeTechnique>={
+ beam:{kind:'beam',label:'Beam bridge',maxSpan:MAX_BRIDGE_SPAN,maxBay:MAX_BRIDGE_SPAN,pierMaxDepth:0,channel:0,
+  woodPerM:BUILDINGS.bridge.wood*BEAM_PER_M,stonePerM:BUILDINGS.bridge.stone*BEAM_PER_M,woodPerPier:0,stonePerPier:0,items:[],
+  workPerM:40*BEAM_PER_M,workPerPier:0,baseCrew:2,crewPerM:0,maxCrew:2,hpMul:1,wear:1},
+ trestle:{kind:'trestle',label:'Trestle bridge',maxSpan:80,maxBay:12,pierMaxDepth:2.2,channel:8,
+  woodPerM:2.2,stonePerM:.25,woodPerPier:10,stonePerPier:1,items:[{kind:'cordage',perM:0,perPier:2}],
+  workPerM:3.2,workPerPier:18,baseCrew:2,crewPerM:1/20,maxCrew:6,hpMul:1.3,wear:1.25},
+ arch:{kind:'arch',label:'Stone arch bridge',maxSpan:120,maxBay:20,pierMaxDepth:3.5,channel:10,
+  woodPerM:1,stonePerM:4,woodPerPier:4,stonePerPier:12,items:[{kind:'dressedStone',perM:1/5,perPier:0},{kind:'lime',perM:1/15,perPier:0}],
+  workPerM:6.5,workPerPier:45,baseCrew:3,crewPerM:1/15,maxCrew:8,hpMul:4,wear:.2},
+ truss:{kind:'truss',label:'Timber truss bridge',maxSpan:150,maxBay:150,pierMaxDepth:0,channel:0,woodPerM:0,stonePerM:0,woodPerPier:0,stonePerPier:0,items:[],
+  workPerM:0,workPerPier:0,baseCrew:0,crewPerM:0,maxCrew:0,hpMul:1,wear:1,locked:'Truss bridges are not yet buildable'},
+ suspension:{kind:'suspension',label:'Rope suspension bridge',maxSpan:200,maxBay:200,pierMaxDepth:0,channel:0,woodPerM:0,stonePerM:0,woodPerPier:0,stonePerPier:0,items:[],
+  workPerM:0,workPerPier:0,baseCrew:0,crewPerM:0,maxCrew:0,hpMul:1,wear:1,locked:'Suspension bridges are not yet buildable'},
+};
+/** Longest span any buildable technique can reach; geometry checks use it, the technique decides the rest. */
+export const ABSOLUTE_MAX_BRIDGE_SPAN=BRIDGE_TECHNIQUES.arch.maxSpan;
+/** Work-seconds a resident must have practised building before the village can frame trestle bents. */
+export const TRESTLE_BUILDER_SECONDS=300;
+const CORDAGE=['twistCordageHand','twistCordage'] as const,MASONRY=['dressStone'] as const;
+const spanLength=(s:BridgeSpan)=>Math.hypot(s.bx-s.ax,s.bz-s.az);
+const living=(g:Game,team:number)=>g.state.units.filter((u:Unit)=>u.team===team&&u.hp>0&&!u.prisoner&&u.enslavedFrom===undefined);
+/** A method is held when the society delivered a useful batch, or a living member made or was taught it. */
+function methodHeld(g:Game,team:number,recipes:readonly string[]){
+ const t=g.tribe(team);if(!t)return false;const practice=t.productionPractice as Record<string,{batches:number}|undefined>|undefined;
+ if(recipes.some(r=>(practice?.[r]?.batches||0)>0))return true;
+ return living(g,team).some(u=>recipes.some(r=>{const s=(u.productionSkills as Record<string,{successfulBatches:number;taughtBatches:number}|undefined>|undefined)?.[r];return !!s&&(s.successfulBatches>0||s.taughtBatches>0);}));
+}
+function practisedBuilder(g:Game,team:number){
+ if(!skillsEnabled(g))return true; // games without the per-person skill model gate on the rope method alone
+ return living(g,team).some(u=>{const e=u.skills?.x.building;return !!e&&e[0]+e[4]>=TRESTLE_BUILDER_SECONDS;});
+}
+/** Why this society cannot use a technique, or null when it can. Uses existing unlocks only. */
+export function bridgeTechniqueLock(g:Game,team:number,kind:BridgeKind):string|null{
+ const tech=BRIDGE_TECHNIQUES[kind];if(tech.locked)return tech.locked;
+ if(kind==='beam')return null;
+ if(kind==='trestle'){
+  if(!methodHeld(g,team,CORDAGE))return 'Trestle bridges need rope: twist cordage at least once';
+  if(!practisedBuilder(g,team))return 'Trestle bridges need a practised builder to frame the pile bents';
+  return null;
+ }
+ const t=g.tribe(team);
+ if(!t||t.age<MASONRY_RULES.minimumAge)return 'Stone arch bridges need the Iron Age and masonry';
+ if(!methodHeld(g,team,MASONRY))return 'Stone arch bridges need masonry: dress stone at a quarry first';
+ return null;
+}
+export function maxBridgeSpanFor(g:Game,team:number){
+ let max=MAX_BRIDGE_SPAN;for(const k of BUILDABLE_BRIDGE_KINDS)if(!bridgeTechniqueLock(g,team,k))max=Math.max(max,BRIDGE_TECHNIQUES[k].maxSpan);return max;
+}
+/** Depth of water under the deck centreline at distance t from bank A. */
+function depthAt(g:Game,s:BridgeSpan,t:number){const L=spanLength(s)||1,x=s.ax+(s.bx-s.ax)*t/L,z=s.az+(s.bz-s.az)*t/L;return g.waterAt(x,z)-g.height(x,z);}
+/** Deepest water across the deck width at t (a pier is as wide as the deck). */
+function pierDepthAt(g:Game,s:BridgeSpan,t:number){
+ const L=spanLength(s)||1,dx=(s.bx-s.ax)/L,dz=(s.bz-s.az)/L;let d=-Infinity;
+ for(const side of [-BRIDGE_WIDTH/2,0,BRIDGE_WIDTH/2]){const x=s.ax+dx*t+dz*side,z=s.az+dz*t-dx*side;d=Math.max(d,g.waterAt(x,z)-g.height(x,z));}
+ return d;
+}
+export type PierLayout={ok:true;piers:number[]}|{ok:false;reason:string};
+/** Greedy pier layout: from bank A, each pier goes at the farthest point within one bay that is shallow enough, and never
+ * inside the clear channel kept around the deepest water, so boats still pass between the piers. */
+export function layoutPiers(g:Game,s:BridgeSpan,kind:BridgeKind):PierLayout{
+ const tech=BRIDGE_TECHNIQUES[kind],L=spanLength(s);
+ if(L<=tech.maxBay)return{ok:true,piers:[]};
+ if(tech.pierMaxDepth<=0)return{ok:false,reason:`${tech.label}s cannot stand piers in the river`};
+ let deepT=0,deep=-Infinity;for(let t=0;t<=L;t+=.5){const d=depthAt(g,s,t);if(d>deep){deep=d;deepT=t;}}
+ const piers:number[]=[];let last=0;
+ while(L-last>tech.maxBay){
+  let pick=-1;
+  for(let t=Math.min(L-1.5,last+tech.maxBay);t>last+2;t-=.5){
+   if(Math.abs(t-deepT)<tech.channel/2)continue;
+   if(pierDepthAt(g,s,t)<=tech.pierMaxDepth){pick=t;break;}
+  }
+  if(pick<0)return{ok:false,reason:deep>tech.pierMaxDepth?`Water ${deep.toFixed(1)} m deep is too deep for ${tech.label.toLowerCase()} piers (${tech.pierMaxDepth} m)`:`No room for a ${tech.label.toLowerCase()} pier within ${tech.maxBay} m`};
+  piers.push(Math.round(pick*100)/100);last=pick;
+ }
+ return{ok:true,piers};
+}
+export type BridgeChoice={ok:true;kind:BuildableBridgeKind;piers:number[];length:number;longer?:string}|{ok:false;reason:string;length:number};
+/** The cheapest technique this society holds that can carry the span; `longer` says what blocks the next rung. */
+export function chooseBridgeTechnique(g:Game,team:number,s:BridgeSpan):BridgeChoice{
+ const L=spanLength(s);let reason='';
+ for(const kind of BUILDABLE_BRIDGE_KINDS){
+  const tech=BRIDGE_TECHNIQUES[kind];if(L>tech.maxSpan)continue;
+  const lock=bridgeTechniqueLock(g,team,kind);if(lock){reason||=`${L.toFixed(0)} m is too long for a ${tech.kind==='trestle'?'beam bridge (28 m)':'trestle bridge (80 m)'}. ${lock}`;continue;}
+  const layout=layoutPiers(g,s,kind);if(!layout.ok){reason||=layout.reason;continue;}
+  return{ok:true,kind,piers:layout.piers,length:L,longer:longerSpanNote(g,team,kind)};
+ }
+ return{ok:false,reason:reason||`${L.toFixed(0)} m is longer than any bridge can span (${ABSOLUTE_MAX_BRIDGE_SPAN} m)`,length:L};
+}
+/** Why the next technique up the ladder is not available (shown with the drag message). */
+export function longerSpanNote(g:Game,team:number,kind:BuildableBridgeKind){
+ const i=BUILDABLE_BRIDGE_KINDS.indexOf(kind);
+ for(const next of [...BUILDABLE_BRIDGE_KINDS.slice(i+1),'truss' as const]){const lock=bridgeTechniqueLock(g,team,next);if(lock)return `Longer than ${BRIDGE_TECHNIQUES[kind].maxSpan} m: ${lock}`;}
+ return `${BRIDGE_TECHNIQUES[kind].maxSpan} m is the longest ${BRIDGE_TECHNIQUES[kind].label.toLowerCase()}`;
+}
+/** Stored spans carry their technique; old saves (no kind) are beam bridges. */
+export const bridgeKindOf=(s:BridgeSpan):BuildableBridgeKind=>s.kind==='trestle'||s.kind==='arch'?s.kind:'beam';
+export function bridgeCost(s:BridgeSpan,kind=bridgeKindOf(s),piers=s.piers?.length??0):Cost{
+ const L=spanLength(s),tech=BRIDGE_TECHNIQUES[kind];
+ if(kind==='beam'){const scale=Math.max(1,L/16);return{wood:Math.ceil(BUILDINGS.bridge.wood*scale),stone:Math.ceil(BUILDINGS.bridge.stone*scale)};}
+ return{wood:Math.ceil(tech.woodPerM*L+tech.woodPerPier*piers),stone:Math.ceil(tech.stonePerM*L+tech.stonePerPier*piers)};
+}
+/** Stored goods (cordage, dressed stone, lime) taken from the stores when the span is laid out. */
+export function bridgeItems(s:BridgeSpan,kind=bridgeKindOf(s),piers=s.piers?.length??0){
+ const L=spanLength(s);return BRIDGE_TECHNIQUES[kind].items.map(i=>({kind:i.kind,amount:Math.ceil(i.perM*L+i.perPier*piers)})).filter(i=>i.amount>0);
+}
+export function bridgeItemsIssue(g:Game,team:number,s:BridgeSpan,kind=bridgeKindOf(s),piers=s.piers?.length??0){
+ const items=(g.tribe(team)?.items||{}) as Record<string,number>;
+ const short=bridgeItems(s,kind,piers).filter(i=>(items[i.kind]||0)<i.amount);
+ return short.length?`${BRIDGE_TECHNIQUES[kind].label} needs ${short.map(i=>`${i.amount} ${i.kind==='dressedStone'?'dressed stone':i.kind}`).join(' and ')} in the stores`:null;
+}
+export function payBridgeItems(g:Game,team:number,s:BridgeSpan){
+ const t=g.tribe(team);if(!t)return;const items=(t.items??={}) as Record<string,number>;
+ for(const i of bridgeItems(s))items[i.kind]=Math.max(0,(items[i.kind]||0)-i.amount);
+}
+/** Work-seconds to finish the span: beam keeps the legacy 40 s up to 16 m, then grows with length; piers add their own work. */
+export function bridgeWorkSeconds(s:BridgeSpan){
+ const kind=bridgeKindOf(s),tech=BRIDGE_TECHNIQUES[kind],L=spanLength(s);
+ return kind==='beam'?40*Math.max(1,L/16):tech.workPerM*L+tech.workPerPier*(s.piers?.length??0);
+}
+export function bridgeCrew(s:BridgeSpan){const tech=BRIDGE_TECHNIQUES[bridgeKindOf(s)];return Math.max(1,Math.min(tech.maxCrew,Math.floor(tech.baseCrew+tech.crewPerM*spanLength(s))));}
+export function bridgeHpMultiplier(s:BridgeSpan){return BRIDGE_TECHNIQUES[bridgeKindOf(s)].hpMul;}
+/** Span with its technique attached (beam stays the bare legacy shape so old and new beam saves match). */
+export function withTechnique(s:BridgeSpan,choice:BridgeChoice&{ok:true}):BridgeSpan{
+ const base={ax:s.ax,az:s.az,bx:s.bx,bz:s.bz};return choice.kind==='beam'?base:{...base,kind:choice.kind,piers:choice.piers};
+}
+/** Click placement: the shortest crossing the society can actually build (beam first, then longer techniques). */
+export function planTeamBridge(g:Game,team:number,x:number,z:number):BridgeSpan|null{
+ const short=planBridge(g,x,z);if(short)return short;
+ const max=maxBridgeSpanFor(g,team);if(max<=MAX_BRIDGE_SPAN)return null;
+ return planBridge(g,x,z,{maxSpan:max,accept:s=>chooseBridgeTechnique(g,team,s).ok});
+}
+/** Drawn or planned span: geometry, then technique, then stored goods. Null when buildable. */
+export function bridgeSpanIssue(g:Game,team:number,s:BridgeSpan,drawn:boolean){
+ if(drawn&&!validBridgeSpan(g,s,ABSOLUTE_MAX_BRIDGE_SPAN))return `Drag between clear, gentle banks across shallow water (5–${maxBridgeSpanFor(g,team)} m)`;
+ const choice=chooseBridgeTechnique(g,team,s);if(!choice.ok)return choice.reason;
+ return bridgeItemsIssue(g,team,s,choice.kind,choice.piers.length);
+}
+/** One line for the placement drag: type, length, piers, cost, and why a longer span is not allowed. */
+export function bridgeQuote(g:Game,team:number,s:BridgeSpan){
+ const choice=chooseBridgeTechnique(g,team,s),L=spanLength(s);
+ if(!choice.ok)return `Bridge · ${L.toFixed(0)} m · ${choice.reason}`;
+ const tech=BRIDGE_TECHNIQUES[choice.kind],cost=bridgeCost(s,choice.kind,choice.piers.length),items=bridgeItems(s,choice.kind,choice.piers.length);
+ const goods=[`${cost.wood} logs`,`${cost.stone} stone`,...items.map(i=>`${i.amount} ${i.kind==='dressedStone'?'dressed stone':i.kind}`)].join(' · ');
+ const work=Math.round(bridgeWorkSeconds(withTechnique(s,choice))),crew=bridgeCrew(withTechnique(s,choice));
+ return `${tech.label} · ${L.toFixed(0)} m${choice.piers.length?` · ${choice.piers.length} piers`:''} · ${goods} · ${work}s work, crew ${crew} · ${choice.longer}`;
+}
+/** Attach the technique this society would use to a bare span (kept as-is when it already carries one, or when no
+ * technique can carry it, so geometry errors still read as before). */
+export function attachBridgeTechnique(g:Game,team:number,s:BridgeSpan|null|undefined):BridgeSpan|null{
+ if(!s)return null;if(s.kind)return s;
+ const choice=chooseBridgeTechnique(g,team,s);return choice.ok?withTechnique(s,choice):s;
+}

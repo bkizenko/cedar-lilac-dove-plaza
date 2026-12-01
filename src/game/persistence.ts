@@ -131,6 +131,8 @@ import { prehistoricName } from "./people";
 import { FOOD_KINDS } from "./pantry";
 import {CROPS,CROP_TRIAL_RULES,initializeCultivation,validCultivationEvidence} from "./cultivation";
 import { SAVE_VERSION, BUILDINGS, UNITS } from "./constants";
+import { MAX_BRIDGE_SPAN } from "./transport";
+import { BRIDGE_TECHNIQUES } from "./bridgeSpans";
 import {validTutorial} from "./tutorial";
 import type { GameState, Unit, Building, ResourceNode, Critter } from "./types";
 
@@ -726,7 +728,11 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(b.bridge!==undefined){
       const span=b.bridge;if(b.type!=="bridge"||!obj(span))fail("b.type!==bridge||!obj(span)");numbers(span,["ax","az","bx","bz"]);
       const length=Math.hypot(span.bx-span.ax,span.bz-span.az);
-      if(length<5||length>28||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+span.bz)/2-b.z)>.01||[span.ax,span.az,span.bx,span.bz].some(v=>Math.abs(v)>HALF-4))fail("length<5||length>28||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+sp…");
+      // Span ladder (bridgeSpans.ts): kind/piers are optional; absent = beam (old saves).
+      if(span.kind!==undefined&&span.kind!=='beam'&&span.kind!=='trestle'&&span.kind!=='arch')fail("bridge span kind");
+      if(span.piers!==undefined&&(!Array.isArray(span.piers)||span.piers.length>40||span.piers.some((p:unknown)=>typeof p!=='number'||!Number.isFinite(p)||p<0||p>length)))fail("bridge span piers");
+      const maxLength=span.kind==='arch'?BRIDGE_TECHNIQUES.arch.maxSpan:span.kind==='trestle'?BRIDGE_TECHNIQUES.trestle.maxSpan:MAX_BRIDGE_SPAN;
+      if(length<5||length>maxLength||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+span.bz)/2-b.z)>.01||[span.ax,span.az,span.bx,span.bz].some(v=>Math.abs(v)>HALF-4))fail("length<5||length>maxLength||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+sp…");
     }
     if(b.excavation!==undefined){const e=b.excavation;if(!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remaining>1200||e.dug<0||e.dug>1200||e.quality<.65||e.quality>1.65||(e.prospected!==undefined&&(!Number.isInteger(e.prospected)||e.prospected<0||e.prospected>15)))fail("!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remai…");}
     if (!(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)) fail("!(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)");

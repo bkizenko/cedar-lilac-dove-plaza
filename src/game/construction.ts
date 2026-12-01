@@ -13,7 +13,8 @@ import type {Game} from './sim';
 import type {Building,BldType,Cost,ResKind,Unit} from './types';
 import {BUILDINGS} from './constants';
 import {foodDemand,isDependent} from './settlement';
-import {bridgeApproach,bridgeCostScale,type BridgeSpan} from './transport';
+import {bridgeApproach,type BridgeSpan} from './transport';
+import {attachBridgeTechnique,bridgeCost,bridgeCrew} from './bridgeSpans';
 import {hasTaskCommitment} from './workCommitments';
 
 export const BUILD_MATERIALS:ResKind[]=['food','wood','stone','copper','iron'];
@@ -21,7 +22,7 @@ export function buildingCost(type:BldType,g?:Game,team=0,size?:PlotSize,span?:Br
   const d=BUILDINGS[type];
   const cost:Cost=Object.fromEntries(BUILD_MATERIALS.map(k=>[k,d[k]||0]));
   if(type==='watchtower'&&g)Object.assign(cost,towerPlatformSpec(towerBuildConfiguration(g,team)).cost);
-  if(type==='bridge'&&span){cost.wood=Math.ceil((cost.wood||0)*bridgeCostScale(span));cost.stone=Math.ceil((cost.stone||0)*bridgeCostScale(span));}
+  if(type==='bridge'&&span)Object.assign(cost,bridgeCost(g?attachBridgeTechnique(g,team,span)!:span)); // span ladder (bridgeSpans.ts): beam keeps the legacy length scale
   if(type==='farm')cost.seeds=4;
   if(type==='townhall'&&g){
     const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0).length;
@@ -98,14 +99,15 @@ export function assignPlacedConstruction(g: Game, b: Building) {
   );
   available.sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
   const builders: Unit[] = [];
+  const crew = b.bridge ? bridgeCrew(b.bridge) : 2; // long trestle and arch spans call a bigger crew
   for (const resident of available) {
     if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
     builders.push(resident);
-    if (builders.length === 2) break;
+    if (builders.length >= crew) break;
   }
   // Placing a building is an order: when too few residents are idle, the nearest ones on ordinary work (gathering, a standing job) are pulled over.
   // Anyone with a real commitment (paid maker, escort, envoy, militia, shelter, emergency) is still left alone.
-  if (builders.length < 2) {
+  if (builders.length < crew) {
     const busy = g.state.units.filter(u =>
       u.team === 0 && u.type === 'worker' && u.hp > 0 && !isDependent(g, u) && !builders.includes(u) &&
       (u.order === 'gather' || u.order === 'idle' || u.order === 'hold' || u.order === 'return') &&
@@ -117,7 +119,7 @@ export function assignPlacedConstruction(g: Game, b: Building) {
     for (const resident of busy) {
       if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
       builders.push(resident);
-      if (builders.length === 2) break;
+      if (builders.length >= crew) break;
     }
   }
   // Still nobody: a build order outranks everything but emergencies, so even residents holding a task commitment are called over.
@@ -130,7 +132,7 @@ export function assignPlacedConstruction(g: Game, b: Building) {
     for (const resident of anyone) {
       if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
       builders.push(resident);
-      if (builders.length === 2) break;
+      if (builders.length >= crew) break;
     }
   }
   if (!builders.length) return;

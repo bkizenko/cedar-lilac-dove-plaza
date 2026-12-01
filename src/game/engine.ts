@@ -43,7 +43,8 @@ import type {WorldRequest} from './worldOptions';
 import {linearStructure,joinedConstructionLine,placeConstructionLine} from './linearConstruction';
 import {buildingCost} from './construction';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
-import {planBridge,bridgeHeight,type BridgeSpan} from './transport';
+import {bridgeHeight,type BridgeSpan} from './transport';
+import {bridgeQuote,planTeamBridge} from './bridgeSpans';
 import { soilQuality } from "./ecology";
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
@@ -1026,8 +1027,7 @@ export class Engine {
     if(type==='bridge'&&this.plotStart&&Math.hypot(g.x-this.plotStart.x,g.z-this.plotStart.z)>2){
       this.bridgeSpan={ax:this.plotStart.x,az:this.plotStart.z,bx:g.x,bz:g.z};
       x=(this.plotStart.x+g.x)/2;z=(this.plotStart.z+g.z)/2;
-      const cost=buildingCost(type,this.game,0,undefined,this.bridgeSpan);
-      this.game.banner(`Bridge · ${Math.hypot(g.x-this.plotStart.x,g.z-this.plotStart.z).toFixed(0)} m · ${cost.wood} logs · ${cost.stone} stone`,2);
+      this.game.banner(bridgeQuote(this.game,0,this.bridgeSpan),2); // span type, length, piers, cost, and why a longer span is refused
     }
     if(type==='gate'){
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
@@ -1053,7 +1053,7 @@ export class Engine {
     }
     this.ghostPos.x = x;
     this.ghostPos.z = z;
-    const bridge=type==="bridge"?(this.bridgeSpan??planBridge(this.game,x,z)):null;
+    const bridge=type==="bridge"?(this.bridgeSpan??planTeamBridge(this.game,0,x,z)):null;
     this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, type === "farm" ? soilQuality(this.game,x,z) : undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns(),this.placementTier());
   }
   /** A dragged field that would be refused whole is planned as an area instead, so only its blocked pieces are trimmed away. */
