@@ -42,10 +42,12 @@ export function activityFor(u:UnitLike,ctx:AnimContext):Activity{
 /** The tool strikes at this clip phase (the keyframe where the arms come down, matching the clip's dust event). */
 export const WORK_IMPACT_PHASE=.4;
 export const crossedImpact=(from:number,to:number,at=WORK_IMPACT_PHASE)=>to>=from?(from<at&&to>=at):(from<at||to>=at);
-export type WorkImpact={kind:'axe'|'pick';x:number;z:number;id:number};
+export type WorkImpact={kind:'axe'|'pick'|'creak'|'thunder'|'clash';x:number;z:number;id:number};
 const impacts:WorkImpact[]=[];
 /** Hits are queued by the animator and drained once a frame by the audio layer, so every sound lands on a real swing. */
 export function queueWorkImpact(kind:'axe'|'pick',x:number,z:number,id:number){if(impacts.length<48)impacts.push({kind,x,z,id});}
+/** F8: the forces scene queues its creak, collapse and gale cues here; the audio layer drains them with the tool strikes. */
+export function queueSceneSfx(kind:'creak'|'thunder'|'clash',x:number,z:number,id:number){if(impacts.length<48)impacts.push({kind,x,z,id});}
 export function drainWorkImpacts():WorkImpact[]{return impacts.length?impacts.splice(0,impacts.length):[];}
 export type AnimState={x:number;z:number;/** smoothed real speed in m/s */actual?:number;dist:number;/** walk cycles accumulated at the speed-blended stride (continuous phase through walk->run) */gait:number;/** smoothed 0..1 walk->run blend */run:number;work:number;time:number;variation:Variation;clip:ClipId;seen:number;/** previous work-clip phase, to detect the tool striking */lastPhase?:number};
 export const newAnimState=(u:UnitLike,time:number):AnimState=>({x:u.x,z:u.z,dist:0,gait:0,run:0,work:0,time,variation:unitVariation(u.id),clip:'idle',seen:time});
