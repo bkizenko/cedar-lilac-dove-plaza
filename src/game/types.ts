@@ -167,6 +167,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tradeNeedsId?:number;
   cargoRecoveryId?:number;
   portWorkId?:number;
+  /** SHP1: the sectional hull build (state.ships.builds) this person works on. */
+  shipSectionId?:number;
   tradeCargoPending?:true;
   fibreWork?:import('./fibre').FibreWork;
   basket?:import('./fibre').OwnedBasket;
@@ -685,6 +687,8 @@ export type GameState = {
   realm?: import("./realm/schema").RealmState;
   /** Languages, familiarity and interpreters (src/game/languages). Absent = off. Sanitized on load, never rejects a save. */
   languages?: import("./languages/schema").LanguagesState;
+  /** SHP1 sectional ships: hulls on the slips and launched sectional hulls (src/game/ships). Absent = off. Sanitized on load. */
+  ships?: import("./ships/state").ShipsState;
   /** Civ life cycle, rumours and arrivals from beyond the map (src/game/civs). Absent = off; dead slots re-land as today. Sanitized on load. */
   civs?: import("./civs/schema").CivsState;
   /** Per-hall Allegiance and charters (src/game/settlements). Absent = off; the five-hall cap applies. Sanitized on load. */

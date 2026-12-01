@@ -298,7 +298,7 @@ import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing } from "./forces/index";
 import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
-import "./ships/index"; // registers the boat planId sanitizer
+import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
 // Navigation and physical steps must agree about dry ground. Different margins
@@ -528,6 +528,7 @@ export class Game {
     if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
+    if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
     if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state); // opt-in L/C/S records; absent = off
     this.workBoard.reset();
     this.paths.clear();
@@ -2016,6 +2017,7 @@ export class Game {
     cancelMethodRecordPickup(this,u);
     interruptDraftCartOrder(this,u);
     pauseNavalWork(this,u);
+    leaveShipBuild(this,u);
     cancelPackPasture(this,u);
     interruptSiegeRam(this,u);
     if(u.sitePreparationId!==undefined)releaseSitePreparationWorker(this,u);
@@ -6223,6 +6225,7 @@ export class Game {
             if(methodRecordTradeAI(this,u,sdt))continue;
             if(methodRecordPickupAI(this,u,sdt))continue;
             if(navalWorkerCommitted(this,u))continue;
+            if(shipBuilderCommitted(this,u))continue;
             if(coastalTradeAI(this,u,sdt))continue;
             if(homeUseAI(this,u,sdt))continue;
             if(fireWarmingAI(this,u,sdt))continue;
