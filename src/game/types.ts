@@ -656,6 +656,7 @@ export type GameState = {
   scoutTimer?: number;
   tradeNeeds?:import('./tradeNeeds').TradeNeedsState;
   seaStorms?:import('./seaStorms').SeaStormState;
+  /** D1 village fire (src/game/forces/fire.ts); new-game option fireVersion 1; absent = no fire */fires?:import('./forces/fire').FireState;
   /** F0 forces layer (src/game/forces): global ground wet level. Absent = layer off (old saves, default games). Sanitized on load. */
   forces?:import('./forces/schema').ForcesState;
   rivalTradeRefusals?: {team:number;partner:number;wanted:ResKind;offered:ResKind;time:number}[];
