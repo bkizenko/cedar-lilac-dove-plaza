@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {dispatchExploration,explorationIssue,tickExplorationParties,explorationParties,frontierTarget,recallExploration,validExplorationPartyState,EXPLORATION_RULES} from '../src/game/explorationParties.ts';
+import {explorationAlerts,explorationStatus,dispatchExploration,explorationIssue,tickExplorationParties,explorationParties,frontierTarget,recallExploration,validExplorationPartyState,EXPLORATION_RULES} from '../src/game/explorationParties.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 function fixture(){const g=new Game();g.reset(123456,3);g.enterIsland();g.state.units=[];g.state.buildings=[];
  g.state.buildings.push(Object.assign(g.makeBld('townhall',0,-60,0),{build:1}));
@@ -22,7 +22,7 @@ test('builds camp on land at night and strikes it in the morning',()=>{
  const at={x:p.x,z:p.z};run(g,10);assert.deepEqual({x:p.x,z:p.z},at,'camped parties stay put');
  day(g);run(g,2);assert.equal(p.camp,undefined);});
 test('starves only when nothing can be foraged; hunger reports deaths',()=>{
- const g=fixture();day(g);const p=send(g,{provisions:1});run(g,400);
+ const g=fixture();day(g);g.waterAt=()=>-1e3;const p=send(g,{provisions:1});run(g,400);
  assert.ok(p.lost>0||p.phase==='returning'||explorationParties(g).length===0);});
 test('frontier scoring prefers tracing a coastline over nearer inland fog and finds big unseen blocks over pockets',()=>{
  const n=96,size=960,cell=size/n,half=size/2;
@@ -34,7 +34,7 @@ test('frontier scoring prefers tracing a coastline over nearer inland fog and fi
  const sea=(x)=>'water';const pocket=(ix,iz)=>{const x=-half+(ix+.5)*cell,z=-half+(iz+.5)*cell;return !(Math.hypot(x-60,z)<20)&&!(x>150);};
  const t2=frontierTarget({n,size,seen:pocket,terrain:sea},{x:50,z:0},'sea');
  assert.ok(t2&&t2.x>150,`prefers big fog block over small pocket, got ${JSON.stringify(t2)}`);});
-test('returns when supplies are low or recalled, restores crew and reports',()=>{
+test('returns when recalled, restores crew and reports',()=>{
  const g=fixture();day(g);const food=g.tribe(0).food,n=g.state.units.length,p=send(g,{provisions:30});
  run(g,50);recallExploration(g,p.id);let k=0;while(explorationParties(g).length&&k++<2000)run(g,1);
  assert.equal(explorationParties(g).length,0);assert.equal(g.state.units.length,n);
@@ -43,3 +43,16 @@ test('validation and old saves',()=>{const g=fixture();day(g);assert.equal(valid
  assert.equal(validExplorationPartyState(g.state),true);const g2=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(explorationParties(g2).length,1);
  const copy=JSON.parse(JSON.stringify(g.state));copy.explorationParties[0].members=[];assert.equal(validExplorationPartyState(copy),false);
  assert.match(explorationIssue(g,{mode:'sea',members:ids(g,2),provisions:20})||'',/dock/);});
+test('low food never turns a party home: a persistent Recall-advised alert is raised and the player decides',()=>{
+ const g=fixture();day(g);g.waterAt=()=>-1e3;const p=send(g,{provisions:6});run(g,80);
+ assert.equal(p.phase,'out','still out despite low food');assert.match(p.alert||'',/food would not get them home/);
+ assert.ok(explorationAlerts(g).some(a=>a.kind==='party'&&a.id===p.id));assert.match(explorationStatus(g,p),/Recall advised/);
+ assert.ok(p.journal.some(t=>/Recall advised/.test(t)));
+ run(g,40);assert.equal(p.phase,'out','alert persists, no automatic return');assert.ok(p.alert);
+ recallExploration(g,p.id);run(g,2);assert.equal(p.phase,'returning');assert.equal(p.alert,undefined);});
+test('hurt parties are warned, not sent home; raiders still turn them back automatically',()=>{
+ const g=fixture();day(g);const p=send(g);for(const u of p.members)u.hp=u.maxHp*.3;run(g,5);
+ assert.equal(p.phase,'out');assert.match(p.alert||'',/hurt/);
+ for(const u of p.members)u.hp=u.maxHp;p.weapons={kind:'spears',n:3};const r=g.spawnUnit('spearman',p.x+5,p.z,3);r.hp=50;run(g,R10());
+ assert.equal(p.phase,'returning','raiders are a hard stop');assert.match(p.returnReason||'',/raiders/);});
+function R10(){return EXPLORATION_RULES.raidCheckSeconds+1;}

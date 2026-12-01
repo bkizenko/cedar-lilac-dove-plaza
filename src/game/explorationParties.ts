@@ -5,9 +5,10 @@ import {receiveFood} from './pantry';
 import {lifeEvent} from './communities';
 import {isRivalTeam} from './factions';
 import {explorationOrderIssue} from './explorationOrders';
+import {expeditionAlert} from './journeys';
 import {bestShipClass,harbourSlots} from './tradeFleet';
 import {TRADE_PARTY_RULES,seaSlotsInUse} from './tradeParties';
-import {harvestWildPlant,wildPlantsEnabled,applyForagePressure} from './ecology';
+import {catchFish,forageRoll,gatherBerries,huntGame} from './wildForage';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import type {WeaponKind} from './tradeParties';
@@ -16,8 +17,9 @@ import type {ObservedSettlement} from './settlementKnowledge';
 /** Exploration parties: named residents leave the village with packed food, then STAY OUT. They never turn home just
  * because they carry supplies. They survive on their own (eat packed food first, then berries, game and fish, drink at
  * water, make camp on land or aboard a boat at night or in a storm), choose targets that trace coastlines and hunt for
- * unseen landmasses instead of clearing fog uniformly, and come back when food, water or health run low, when ordered,
- * or when nothing is left to chart. Discoveries, camps, deaths and losses are reported. Water parties use the trade
+ * unseen landmasses instead of clearing fog uniformly. Low food, water or health raise a persistent Recall-advised alert;
+ * the player decides. They come back when recalled, when too many are lost, when raiders turn them back, or when nothing
+ * is left to chart. Discoveries, camps, deaths and losses are reported. Water parties use the trade
  * fleet's ship classes, dock and harbour slots. Parties are abstract (like trade parties): members leave the world
  * while away and are put back, with their real condition, at the camp on return. */
 export const EXPLORATION_RULES={version:2,landSpeed:3.2,revealRadius:26,seaRevealRadius:44,minCrew:2,maxCrew:6,maxParties:2,carryPerPerson:24,
@@ -29,7 +31,7 @@ export type ExplorationPhase='out'|'returning'|'done';
 export type ExplorationParty={version:2;id:number;mode:ExplorationMode;phase:ExplorationPhase;x:number;z:number;hx:number;hz:number;goal?:{x:number;z:number};
  members:Unit[];startCrew:number;lost:number;provisions:number;water:number;weapons?:{kind:WeaponKind;n:number};ship?:string;speed:number;startedAt:number;
  camp?:{x:number;z:number;aboard:boolean;builtAt:number};campBuild:number;campsMade:number;forageT:number;forageMiss:number;foraged:{berries:number;game:number;fish:number;water:number};
- thirstT:number;revealed:number;coastCells:number;found:number[];landmasses:{x:number;z:number}[];journal:string[];returnReason?:string;recall?:boolean;
+ thirstT:number;revealed:number;coastCells:number;found:number[];landmasses:{x:number;z:number}[];journal:string[];returnReason?:string;recall?:boolean;/** Recall advised (low food/water/health, long time away); shown until resolved, never acted on automatically. */alert?:string;
  heading:number;blocked:{x:number;z:number}[];legAt:number;checkedAt?:number;legs:number};
 const list=(g:Game)=>(g.state.explorationParties??=[]);
 export const explorationParties=(g:Game)=>g.state.explorationParties??[];
@@ -124,7 +126,7 @@ export function dispatchExploration(g:Game,o:ExplorationOrder){
   ...(o.goal?{goal:{x:o.goal.x,z:o.goal.z}}:{}),...(arms?{weapons:arms}:{}),...(cls?{ship:cls.id}:{})};
  if(o.goal)p.heading=Math.atan2(o.goal.z-p.z,o.goal.x-p.x);
  list(g).push(p);
- const reason=`${o.mode==='sea'?'Sailing':'Exploration'} party of ${ids.length} (${arms?`${arms.n} ${arms.kind}`:'unarmed'}) sets out with ${o.provisions} food. They will stay out, live off the land and chart coasts until supplies or health run low.`;
+ const reason=`${o.mode==='sea'?'Sailing':'Exploration'} party of ${ids.length} (${arms?`${arms.n} ${arms.kind}`:'unarmed'}) sets out with ${o.provisions} food. They will stay out, live off the land and chart coasts until you recall them; you will be warned if food, water or health run low.`;
  note(g,p,reason);return{accepted:true,reason,id:p.id};
 }
 /** Order a party home; it finishes its current step and walks or sails back. */
@@ -168,16 +170,11 @@ function nearWater(g:Game,p:ExplorationParty){if(p.mode==='sea')return true;for(
 function forageOnce(g:Game,p:ExplorationParty,slot:number){
  const room=Math.max(0,explorationPackLimit(p.startCrew)*R.provisionCap-p.provisions),crew=p.members.length;
  if(room<=0)return'full';
- const patch=g.state.forage.filter(n=>n.amount>=1&&dist(n,p)<R.forageRadius).sort((a,b)=>dist(a,p)-dist(b,p))[0];
- if(patch){
-  const taken=harvestWildPlant(g,patch,Math.min(room,2+crew));
-  if(!wildPlantsEnabled(g)){patch.amount-=taken;applyForagePressure(patch,taken);if(patch.amount<=0)patch.regenT=240+(patch.pressure||0)*900;}
-  if(taken>0){p.provisions+=taken;p.foraged.berries+=taken;return'berries';}
- }
- const rnd=mulberry32((g.state.seed^0x5fa1)+p.id*7919+slot*2654435761>>>0)();
- const armed=(p.weapons?.n||0)>0||crew>=3,prey=armed?g.state.wildlife.filter(c=>c.hp>0&&c.species!=='bird'&&c.species!=='wolf'&&dist(c,p)<R.huntRadius).sort((a,b)=>dist(a,p)-dist(b,p))[0]:undefined;
- if(prey&&rnd<.7){g.state.wildlife=g.state.wildlife.filter(c=>c.id!==prey.id);const meat=Math.min(room,10);p.provisions+=meat;p.foraged.game+=meat;return'game';}
- if(nearWater(g,p)&&rnd<.8){const fish=Math.min(room,1.5+crew*.8);p.provisions+=fish;p.foraged.fish+=fish;return'fish';}
+ // Shared with single explorers and boat crews (wildForage): berries, then game, then fish from the bank or the boat.
+ const roll=forageRoll(g,0x5fa1,p.id,slot),armed=(p.weapons?.n||0)>0||crew>=3;
+ const b=gatherBerries(g,p,room,crew,R.forageRadius);if(b){p.provisions+=b.amount;p.foraged.berries+=b.amount;return'berries';}
+ const meat=huntGame(g,p,room,roll,armed);if(meat>0){p.provisions+=meat;p.foraged.game+=meat;return'game';}
+ if(nearWater(g,p)){const fish=catchFish(g,p.mode==='sea'?{x:p.x,z:p.z}:p,room,crew,roll);if(fish>0){p.provisions+=fish;p.foraged.fish+=fish;return'fish';}}
  return null;
 }
 function drink(g:Game,p:ExplorationParty,dt:number){
@@ -205,7 +202,7 @@ function step(g:Game,p:ExplorationParty,dt:number){
  return'blocked' as unknown as boolean;
 }
 function startReturn(g:Game,p:ExplorationParty,why:string){
- if(p.phase!=='out')return;p.phase='returning';p.returnReason=why;p.goal=undefined;p.camp=undefined;p.campBuild=0;
+ if(p.phase!=='out')return;p.phase='returning';delete p.alert;p.returnReason=why;p.goal=undefined;p.camp=undefined;p.campBuild=0;
  note(g,p,`The party turns for home: ${why}.`);
 }
 function isNight(g:Game){return g.clockState().period==='Night'||g.state.weather==='storm';}
@@ -265,12 +262,16 @@ export function tickExplorationParties(g:Game,dt:number){
   if(p.camp)continue;
   if(p.phase==='out'){
    const out=g.state.time-p.startedAt,need=explorationReturnNeed(p);
+   // Low food, water or health never turns a party home on its own: the player is warned (persistent alert and a
+   // highlighted Recall) and decides. Only hard stops stay automatic: crew lost (below half), raiders, nothing to chart.
    if(p.recall)startReturn(g,p,'ordered home');
-   else if(health(p)<R.healthReturn)startReturn(g,p,'the party is hurt and weak');
    else if(crew<Math.ceil(p.startCrew/2))startReturn(g,p,'too many lost');
-   else if(p.provisions<need*.5||p.provisions<need&&p.forageMiss>=2)startReturn(g,p,'food is running low');
-   else if(g.state.survivalVersion===1&&p.water<crew*WATER*dist(p,{x:p.hx,z:p.hz})/p.speed*R.returnMargin&&!nearWater(g,p))startReturn(g,p,'water is running low');
-   else if(out>R.maxOutSeconds)startReturn(g,p,'a long time away');
+   else{
+    const water=g.state.survivalVersion===1&&p.water<crew*WATER*dist(p,{x:p.hx,z:p.hz})/p.speed*R.returnMargin&&!nearWater(g,p);
+    const alert=health(p)<R.healthReturn?'the party is hurt and weak':p.provisions<need?'food would not get them home':water?'water would not get them home':out>R.maxOutSeconds?'they have been away a long time':undefined;
+    if(alert&&alert!==p.alert){note(g,p,`Recall advised: ${alert}. They stay out until you recall them.`,p);g.banner(`Explorers: ${alert} — open Explorers to Recall`,6);}
+    if(alert)p.alert=alert;else delete p.alert;
+   }
    if(p.phase==='out'){
     if(!p.goal||dist(p,p.goal)<4||g.state.time-p.legAt>R.legSeconds*20){
      const next=pickGoal(g,p);
@@ -286,11 +287,18 @@ export function tickExplorationParties(g:Game,dt:number){
  }
  if(parties.some(p=>p.phase==='done'))g.state.explorationParties=parties.filter(p=>p.phase!=='done');
 }
+/** Every active Recall-advised warning: parties and single explorers. The HUD shows these until resolved. */
+export function explorationAlerts(g:Game):{kind:'party'|'unit';id:number;text:string}[]{
+ const out:{kind:'party'|'unit';id:number;text:string}[]=[];
+ for(const p of explorationParties(g))if(p.phase==='out'&&p.alert)out.push({kind:'party',id:p.id,text:`${p.mode==='sea'?'Sailing party':'Exploration party'}: ${p.alert}`});
+ for(const u of g.state.units)if(u.team===0&&u.hp>0&&u.expedition&&!u.expedition.returning&&u.order==='explore'){const a=expeditionAlert(g,u);if(a)out.push({kind:'unit',id:u.id,text:`${u.name||`Resident ${u.id}`}: ${a}`});}
+ return out;
+}
 export function explorationStatus(g:Game,p:ExplorationParty){
  const what=p.mode==='sea'?'sailing party':'party',crew=p.members.length;
  if(p.camp)return`Your ${what} (${crew}) is camped${p.camp.aboard?' aboard':''}; ${Math.round(p.provisions)} food left`;
  if(p.phase==='returning')return`Your ${what} (${crew}) is heading home (${p.returnReason||'recalled'}); ${Math.round(p.provisions)} food left`;
- return`Your ${what} (${crew}) is exploring, ${Math.round(dist(p,{x:p.hx,z:p.hz}))} m out; ${Math.round(p.provisions)} food, ${p.revealed} charted`;
+ return`Your ${what} (${crew}) is exploring, ${Math.round(dist(p,{x:p.hx,z:p.hz}))} m out; ${Math.round(p.provisions)} food, ${p.revealed} charted${p.alert?` · Recall advised: ${p.alert}`:''}`;
 }
 export function validExplorationPartyState(s:GameState){
  const l=s.explorationParties;if(l===undefined)return true;if(!Array.isArray(l)||l.length>R.maxParties)return false;
@@ -310,6 +318,7 @@ export function validExplorationPartyState(s:GameState){
   if(!Array.isArray(p.landmasses)||p.landmasses.length>32||!p.landmasses.every(m=>!!m&&fin(m.x,m.z)))return false;
   if(!Array.isArray(p.blocked)||p.blocked.length>R.maxBlocked+1||!p.blocked.every(m=>!!m&&fin(m.x,m.z)))return false;
   if(!Array.isArray(p.journal)||p.journal.length>R.journalLimit||!p.journal.every(t=>typeof t==='string'&&t.length<400))return false;
-  return p.returnReason===undefined||typeof p.returnReason==='string'&&p.returnReason.length<200;
+  if(p.alert!==undefined&&!(typeof p.alert==='string'&&p.alert.length<200))return false;
+ return p.returnReason===undefined||typeof p.returnReason==='string'&&p.returnReason.length<200;
  });
 }

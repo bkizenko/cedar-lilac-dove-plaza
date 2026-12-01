@@ -2,7 +2,7 @@ import {useState} from 'react';
 import type {Engine} from '../game/engine';
 import type {Game} from '../game/sim';
 import type {Critter} from '../game/types';
-import {MAX_LEAD_METERS} from '../game/boxCapture';
+import {MAX_LEAD_METERS,BOX_CAPTURE_HINT} from '../game/boxCapture';
 import {herdRules,HERD_SPECIES} from '../game/animalSpecies';
 import {useLifecycleAction} from './useLifecycleAction';
 type HerdSpecies=typeof HERD_SPECIES[number];
@@ -31,6 +31,7 @@ export function WildAnimalCapture({engine}:{engine:Engine}){
    Capture this {offer.species}
    <span className="block text-[11px] text-parchment-dim">{offer.food} food · pen {offer.distance} m away · {offer.hands>1?`${offer.hands} selected hands work the herd`:'nearest free handler'} · may refuse</span>
   </button>
+  <p className="mt-1 text-[11px] leading-snug text-parchment-dim" role="note">{BOX_CAPTURE_HINT}</p>
   {feedback&&<p className="mt-1 text-[11px] leading-snug" role="status">{feedback}</p>}
  </div>;
 }

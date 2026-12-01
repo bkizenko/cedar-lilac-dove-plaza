@@ -1,11 +1,14 @@
 import {quotePackJourneyCare,commitPackJourneyCare,returnPackJourneyCare,packJourneyReturnBudgetLow} from './packJourneyCare';
-import {planExpeditionProvisions,commitExpeditionProvisions,expeditionProvisionCapacity,expeditionHome,expeditionAtOwnCache,expeditionProvisionNourishment,consumeExpeditionProvisions,returnExpeditionProvisions,addExpeditionForage,expeditionForageRoom,expeditionForageFood} from './expeditionProvisions';
+import {planExpeditionProvisions,commitExpeditionProvisions,expeditionProvisionCapacity,expeditionHome,expeditionAtOwnCache,expeditionProvisionNourishment,consumeExpeditionProvisions,returnExpeditionProvisions,addExpeditionForage,expeditionForageRoom,expeditionForageFood,EXPEDITION_FOOD_CATALOGUE} from './expeditionProvisions';
 import {rivalFoodConstructionActive} from './rivalFoodProcessing';
 import {workdayAt} from "./daylight";
 import {yearSecondsOf} from "./calendarPacing";
 import {applyForagePressure,harvestWildPlant,wildPlantsEnabled} from "./ecology";
 import type { Game } from "./sim";
 import type { Unit } from "./types";
+import type {FoodKind} from "./types";
+import {carriedFoodLots,withdrawCarriedFood} from "./tradeFood";
+import {forageAt,forageRoll,wildFoodNear} from "./wildForage";
 import { foodDemand, FOOD_PER_PERSON_SECOND, reserveSeconds } from "./settlement";
 import { predisposition } from "./people";
 export function beginExpedition(g: Game, u: Unit) {
@@ -15,12 +18,47 @@ export function beginExpedition(g: Game, u: Unit) {
   if(!plan||!commitPackJourneyCare(g,u,care))return false;
   return commitExpeditionProvisions(g,u,plan);
 }
+/** Single explorers live off the land like exploration parties: eat packed food, then carried food, then forage
+ * (berries, game, fish) on the way. Low food or health never turns them home on their own; it raises a Recall-advised
+ * alert (workReason, banner, Explorers panel) and the player decides. Hard stops that stay automatic: raiders/foes
+ * close by, a blocked route. */
+export const EXPLORER_FORAGE_RULES={periodSeconds:14,missCooldownSeconds:30,forageBelow:4,healthAlert:.5} as const;
+const nextForage=new WeakMap<Unit,number>(),lastAlert=new WeakMap<Unit,string>();
+function homeNeed(g:Game,u:Unit){const home=expeditionHome(g,u);if(!home)return null;const distance=Math.hypot(u.x-home.spot.x,u.z-home.spot.z);return{home,distance,need:Math.max(2,(distance/Math.max(1,u.speed))*FOOD_PER_PERSON_SECOND*1.4)};}
+/** Why the player should consider recalling this explorer, or null. Never acted on automatically. */
+export function expeditionAlert(g:Game,u:Unit):string|null{
+  if(!u.expedition||u.expedition.returning)return null;
+  if(u.hp<u.maxHp*EXPLORER_FORAGE_RULES.healthAlert)return 'hurt and weak';
+  const h=homeNeed(g,u);if(!h)return null;
+  const carried=u.carryType==='food'?u.carry:0;
+  if(expeditionProvisionNourishment(u)+carried<=h.need)return 'food would not get them home';
+  if(packJourneyReturnBudgetLow(g,u,h.distance/Math.max(1,u.speed)))return 'pack-animal care would not last the way home';
+  return null;
+}
+/** Player Recall for a single explorer: walk home with whatever they carry. */
+export function recallExplorer(g:Game,u:Unit){
+  const e=u.expedition;if(!e||u.hp<=0)return false;const h=homeNeed(g,u);if(!h)return false;
+  e.returning=true;u.order='move';u.tx=h.home.spot.x;u.tz=h.home.spot.z;u.workReason='Recalled — returning home';g.invalidateRoute(u);lastAlert.delete(u);return true;
+}
+/** Eat from carried food (edible kinds only) into the journey pack when the pack is nearly empty. */
+function eatCarriedFood(g:Game,u:Unit){
+  if(u.carryType!=='food'||u.carry<=0)return false;
+  const room=expeditionForageRoom(u);if(room<=1e-9)return false;
+  const lots=carriedFoodLots(u);let moved=false;
+  for(const kind of Object.keys(lots) as FoodKind[]){
+    if(!EXPEDITION_FOOD_CATALOGUE.edible(kind))continue;
+    const want=Math.min(lots[kind]||0,expeditionForageRoom(u),6);if(want<=1e-9)continue;
+    const taken=withdrawCarriedFood(u,want,kind);if(!taken)continue;
+    addExpeditionForage(g,u,taken[kind]||0,u.x,u.z,kind);moved=true;
+  }
+  return moved;
+}
 export function expeditionAI(g: Game, u: Unit, dt: number) {
   const e = u.expedition;
   if (!e) return false;
   const home=expeditionHome(g,u);
   if(expeditionAtOwnCache(g,u)&&(e.returning||u.order!=="explore")){
-    returnPackJourneyCare(g,u);returnExpeditionProvisions(g,u);
+    returnPackJourneyCare(g,u);returnExpeditionProvisions(g,u);lastAlert.delete(u);
     if(e.returning){u.order="idle";u.node=null;u.workReason="Expedition home — unused provisions returned";}
     return false;
   }
@@ -33,7 +71,8 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
   const threat = g.state.units.some(
     (p) => p.hp > 0 && g.isFoe(u.team, p.team) && Math.hypot(p.x - u.x, p.z - u.z) < 20,
   );
-  if (expeditionForageRoom(u)>1e-9 && !threat && !e.returning && expeditionProvisionNourishment(u) > 2 && expeditionProvisionNourishment(u) < 12) {
+  if(!e.returning&&expeditionProvisionNourishment(u)<2)eatCarriedFood(g,u);
+  if (expeditionForageRoom(u)>1e-9 && !threat && !e.returning && expeditionProvisionNourishment(u) < 12) {
     const patch = g.state.forage.find((n) => n.amount >= 1 && Math.hypot(n.x - u.x, n.z - u.z) < 5 && expeditionForageFood(g,n)!==null);
     if (patch) {
       e.forage += dt;
@@ -45,10 +84,23 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
         addExpeditionForage(g,u,taken,patch.x,patch.z,expeditionForageFood(g,patch)!);
       }
       if (e.forage > 0) return true;
+    } else if(expeditionProvisionNourishment(u)<EXPLORER_FORAGE_RULES.forageBelow&&g.state.time>=(nextForage.get(u)??0)&&(e.forage>0||wildFoodNear(g,u,u.type!=='worker'||!!u.militia||!!u.caravanArmed)||(nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds),false))){
+      // Hungry with nothing underfoot: stop and work the land around (same rules as exploration parties).
+      e.forage+=dt;u.workReason="Foraging, hunting or fishing on the trail";
+      if(e.forage>=EXPLORER_FORAGE_RULES.periodSeconds){
+        e.forage=0;const slot=Math.floor(g.state.time/EXPLORER_FORAGE_RULES.periodSeconds),room=expeditionForageRoom(u);
+        const armed=u.type!=='worker'||!!u.militia||!!u.caravanArmed;
+        const got=forageAt(g,u,room,{hands:1,armed,roll:forageRoll(g,0x5e1f,u.id,slot)});
+        if(got)addExpeditionForage(g,u,got.amount,u.x,u.z,got.kind==='fish'?'cookedFish':got.kind==='game'?'meat':'berries');
+        else nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds);
+      }
+      if(e.forage>0)return true;
     }
   }
-  const returnNeed = Math.max(2, (distance / Math.max(1, u.speed)) * FOOD_PER_PERSON_SECOND * 1.4);
-  if (expeditionProvisionNourishment(u) <= returnNeed || packJourneyReturnBudgetLow(g,u,distance/Math.max(1,u.speed)) || threat || u.stuckT > 8) e.returning = true;
+  // Hard stops only: foes close by or a blocked route. Low supplies or health raise an alert instead.
+  if (threat || u.stuckT > 8) e.returning = true;
+  const alert=e.returning?null:expeditionAlert(g,u);
+  if(alert){if(lastAlert.get(u)!==alert&&u.team===0)g.banner(`${u.name||'An explorer'}: ${alert} — Recall from the Explorers panel`,6);lastAlert.set(u,alert);}else lastAlert.delete(u);
   const offShift = !workdayAt(g.state.time,g.dayPhase()*24,yearSecondsOf(g.state)).working;
   if (offShift && !g.state.nightWork && !threat && !e.returning && expeditionProvisionNourishment(u)>2 && distance > 18) {
     u.fatigue = Math.max(0, (u.fatigue || 0) - dt / 15);
@@ -60,10 +112,11 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
     u.order = "move";
     u.tx = home.spot.x;
     u.tz = home.spot.z;
-    u.workReason = "Returning before journey provisions run out";
+    u.workReason = threat?"Returning — foes on the trail":u.stuckT>8?"Returning — the way is blocked":"Recalled — returning home";
     g.steer(u, dt);
     return true;
   }
+  if(alert)u.workReason=`Exploring · Recall advised: ${alert}`;
   return false;
 }
 export function routineRest(g: Game, u: Unit, dt: number) {

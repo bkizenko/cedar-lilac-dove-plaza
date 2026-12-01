@@ -1,4 +1,4 @@
-import {boxCaptureCommands} from './boxCapture';
+import {boxDragIntent} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
 import {stockSnapshot,stockSpent,undoPlacement,type PlacementUndo} from '../ui/commandUndo';
@@ -751,7 +751,7 @@ export class Engine {
       const dx = this.drag.x - this.drag.sx;
       const dy = this.drag.y - this.drag.sy;
       if (Math.hypot(dx, dy) > 8) {
-        if(e.altKey&&this.captureInBox({minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)})){this.drag=null;this.pushHud();return;}
+        if(this.captureInBox({minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)},e.altKey)){this.drag=null;this.pushHud();return;}
         if(this.workerHost){
           const ids=e.shiftKey?this.game.selectedUnits().map(u=>u.id):[];
           for(const u of this.game.state.units){if(u.team!==0||u.hp<=0)continue;const point=this.view.project(u.x,u.y+.6,u.z);if(!point.behind&&point.x>=Math.min(this.drag.sx,this.drag.x)&&point.x<=Math.max(this.drag.sx,this.drag.x)&&point.y>=Math.min(this.drag.sy,this.drag.y)&&point.y<=Math.max(this.drag.sy,this.drag.y)&&!ids.includes(u.id))ids.push(u.id);}
@@ -804,14 +804,20 @@ export class Engine {
     return water && this.game.height(water.x,water.z) < this.game.waterAt(water.x,water.z) ? water : ground;
   }
 
-  /** Alt+drag: capture order for every boxed wild animal a pen can take (one ordinary husbandry capture command each). */
-  captureInBox(box:{minx:number;maxx:number;miny:number;maxy:number}):boolean{
-    const animals=this.game.state.wildlife.filter(c=>{if(c.hp<=0||!this.game.visibleAt(c.x,c.z))return false;const p=this.view.project(c.x,this.game.height(c.x,c.z)+.6,c.z);return !p.behind&&p.x>=box.minx&&p.x<=box.maxx&&p.y>=box.miny&&p.y<=box.maxy;});
+  /** Plain drag box (no modifier): capture order for every boxed wild herd animal a pen can take, decided by
+   *  boxDragIntent from what is inside the box (see BOX_CAPTURE_HINT). Returns false to fall through to ordinary selection. */
+  captureInBox(box:{minx:number;maxx:number;miny:number;maxy:number},altKey=false):boolean{
+    const inBox=(x:number,y:number,z:number)=>{const p=this.view.project(x,y,z);return !p.behind&&p.x>=box.minx&&p.x<=box.maxx&&p.y>=box.miny&&p.y<=box.maxy;};
+    const animals=this.game.state.wildlife.filter(c=>c.hp>0&&this.game.visibleAt(c.x,c.z)&&inBox(c.x,this.game.height(c.x,c.z)+.6,c.z));
     if(!animals.length)return false;
-    const orders=boxCaptureCommands(this.game,animals);
-    if(!orders.length){this.game.banner('Nothing in the box can be captured — it needs a herd animal and a finished pen within reach',4);return true;}
-    for(const o of orders)void this.dispatch(o).catch(console.error);
-    this.game.banner(`Capture ordered for ${orders.length} animal${orders.length>1?'s':''}`,3);return true;
+    const ownUnitsBoxed=this.loggingMode?0:this.game.state.units.filter(u=>u.team===0&&u.hp>0&&inBox(u.x,u.y+.6,u.z)).length;
+    const intent=boxDragIntent(this.game,{animals,ownUnitsBoxed,altKey,loggingMode:this.loggingMode});
+    if(intent.mode!=='capture'){
+      if(altKey&&!this.loggingMode&&!ownUnitsBoxed){this.game.banner('Nothing in the box can be captured — it needs a herd animal and a finished pen within reach',4);return true;}
+      return false;
+    }
+    for(const o of intent.orders)void this.dispatch(o).catch(console.error);
+    this.game.banner(`Capture ordered for ${intent.orders.length} animal${intent.orders.length>1?'s':''}`,3);return true;
   }
 
   /** Box-select of stone or huntable animals orders extraction through Game.issueGather (worker mode: a command). */
