@@ -11,6 +11,7 @@ import {recordConflict} from './conflictMetrics';
 import {supplyApproach,supplyReached} from './campAnchor';
 import {isRivalTeam} from './factions';
 import type {Game} from './sim';
+import {notifySocietyEvent} from './extensions';
 import type {Unit} from './types';
 import {isDependent} from './settlement';
 import {traderKnowledgeSnapshot,noteTraderIncident,seizeLoanWeapon} from './traderInteraction';
@@ -53,7 +54,7 @@ export function tickCaptivity(g:Game,dt:number){
   if(u.captivityUnrest<100||u.boat)continue;
   const origin=u.enslavedFrom,home=g.state.buildings.find(b=>b.team===origin&&b.type==='townhall'&&g.finished(b));
   if(!g.tribe(origin)?.alive||!home){
-   u.enslavedFrom=undefined;u.captivityUnrest=undefined;
+   u.enslavedFrom=undefined;u.captivityUnrest=undefined;notifySocietyEvent(g,{kind:'joined',team:0,from:origin,unitId:u.id,via:'captive'});
    g.banner('An enslaved resident refuses further forced service and joins as a free villager.',6);continue;
   }
   interruptForTeamTransfer(g,u);u.team=origin;reconcilePenWater(g);reconcileWaterCargoEvidence(g);reconcileArmorHolders(g);u.enslavedFrom=undefined;u.captivityUnrest=undefined;u.selected=false;

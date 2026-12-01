@@ -4,6 +4,7 @@
  * in (units change team, like the existing sea migrants: their own kin and skills come with them) or turns them away (they walk home).
  * Behind rulersVersion; old saves have no u.refugee so nothing happens. */
 import type {Game} from './sim';
+import {notifySocietyEvent} from './extensions';
 import type {Unit} from './types';
 import {rulersEnabled,expansionInputs,livingPeople,ERA_REACH} from './rulersRuntime';
 import {societyRelation} from './societyRelations';
@@ -81,6 +82,7 @@ export function answerRefugees(g:Game,team:number,accept:boolean):{ok:boolean;re
  if(room<here.length)return {ok:false,reason:'Your village has no room for them yet'};
  for(const u of here){g.interruptMission(u);u.refugee=undefined;u.foundingJourney=undefined;u.team=0;u.order='move';u.job=null;u.node=null;u.target=null;u.tx=hall.x+4;u.tz=hall.z+4;if(hall.id!==undefined)u.homeHall=hall.id;u.workReason='Newly taken in';}
  noteArrivals(g,0,here.length,true);noteDepartures(g,team,here.length);
+ for(const u of here)notifySocietyEvent(g,{kind:'joined',team:0,from:team,unitId:u.id,via:'refugee'});
  lifeEvent(g,0,`${here.length} hungry people from ${g.tribe(team).name} are taken in, with their own kin and skills`,hall.x,hall.z);
  return {ok:true,reason:`${here.length} people are taken in`};
 }

@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {notifySocietyEvent} from './extensions';
 import type {Unit} from './types';
 import {hash32} from './rulerCore';
 import {isRivalTeam} from './factions';
@@ -64,6 +65,7 @@ export function reviewWillingMigrants(g:Game,window=Math.floor(g.state.time/WILL
  u.tx=hall.x+4;u.tz=hall.z+4;u.workReason='Walking to a village that offers more';
  L.arrivals.push({at:g.state.time,from:d.t.id});if(L.arrivals.length>W.maxLedger)L.arrivals.splice(0,L.arrivals.length-W.maxLedger);
  noteArrivals(g,0,1,false);noteDepartures(g,d.t.id,1);g.workBoard.reset();
+ notifySocietyEvent(g,{kind:'joined',team:0,from:d.t.id,unitId:u.id,via:'migrant'});
  g.banner(`${u.name||'A resident'} of ${g.tribe(d.t.id)?.name||'a neighbouring village'} leaves to join you`,3);
  return u;
 }

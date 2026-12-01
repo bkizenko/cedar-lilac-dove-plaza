@@ -8,6 +8,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {tradeCargoCapacity} from './tradeCargo';
 import {isRivalTeam} from "./factions";
 import type { Game } from "./sim";
+import {notifySocietyEvent} from './extensions';
 import { predisposition } from "./people";
 import type { Unit, ResKind, TradeDeal } from "./types";
 import { isDependent, foodDemand, calendar } from "./settlement";
@@ -101,6 +102,7 @@ export function recordTradeMeeting(g: Game, team: number, trader: Unit) {
   const report = { team, time: g.state.time, offers, observation };
   g.state.tradeReports = (g.state.tradeReports || []).filter(r => r.team !== team);
   g.state.tradeReports.push(report);
+  notifySocietyEvent(g,{kind:'trade',team:0,other:team,via:'tradeMeeting',unitId:trader.id});
   return report;
 }
 function protectedReserve(g:Game,team:number,kind:ResKind){

@@ -12,6 +12,7 @@ import {visitorPrice,visitorTradeCache,visitorTradeIssue,acceptVisitorTrade,decl
 import {personName} from './people';
 import {lifeEvent} from './communities';
 import type {Game} from './sim';
+import {notifySocietyEvent} from './extensions';
 import {noteTraderIncident,isTraderUnit,heldItems,heldGear,robGear,tickTraderIncidents,validTraderIncidentState,traderConsequencesEnabled,traderKnowledgeLines,type ConsequenceTag} from './traderInteraction';
 import {markStolenLoad,stolenMarkRoom,beginLootReturn,PARCEL_ITEMS} from './stolenCargo';
 import {interrogateCaptive,proposeRansom,captiveIntel} from './captiveDealings';
@@ -161,7 +162,7 @@ function finishEncounterAction(g:Game,id:number){if(g.state.encounter?.stranger=
 /** Shared UI controller: blocked actions do not interrupt a mission or close
  * the contact; accepted travel commands resume the same physical simulation. */
 export function performContactAction(g:Game,action:ContactAction,id:number,personId?:number,optionId?:string):ContactOutcome{
- const u=target(g,id);if(!u)return {accepted:false,reason:'This person is no longer present'};let result:ContactOutcome;
+ const u=target(g,id);if(!u)return {accepted:false,reason:'This person is no longer present'};let result:ContactOutcome;const other=u.prisoner?.originTeam??u.team;
  if(action==='attack')result=beginContactAttack(g,u,personId);
  else if(action==='demand')result=beginContactDemand(g,u);
  else if(action==='capture')result=beginContactCapture(g,u);
@@ -176,6 +177,7 @@ export function performContactAction(g:Game,action:ContactAction,id:number,perso
  else if(action==='release-prisoner'){const accepted=!!u.prisoner&&u.prisoner.captorTeam===0&&releasePrisoner(g,id);result={accepted,reason:accepted?'Released to walk home with their belongings and remaining provisions':'This person is not in your custody'};}
  else if(action==='ask-visitor-leave'){const issue=visitorLeaveIssue(g,u,personId);if(issue)result={accepted:false,reason:issue};else{returnPerson(g,u,'Leaving by request — taking belongings home');result={accepted:true,reason:'The visitor is walking home with the same belongings'};}}
  else {const own=speaker(g,u,personId);if(!own)result={accepted:false,reason:'Your explorer is no longer present at this meeting'};else if(!supplyDrops(g,0).some(home=>!!supplyApproach(g,own,home)))result={accepted:false,reason:'Your explorer has no reachable home cache; clear a route or crossing first'};else{returnPerson(g,own,'Returning home from first contact with existing provisions');own.order='move';result={accepted:true,reason:`${personName(own)} is returning to your camp; the foreign person remains independent`};}}
+ if(result.accepted&&other!==0)notifySocietyEvent(g,{kind:'meeting',team:0,other,action,unitId:u.id});
  if(result.accepted&&(action==='trade'||action==='decline-trade'))finishEncounterAction(g,id);
  if(result.accepted&&['attack','demand','rob','capture','release-prisoner','ask-visitor-leave','send-scout-home','invite-trade'].includes(action))finishEncounterAction(g,id);g.banner(result.reason,5);return result;
 }

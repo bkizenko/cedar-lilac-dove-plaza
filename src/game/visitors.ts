@@ -9,6 +9,7 @@ import {societyRelation} from './societyRelations';
 import {settleRivalBarter,reportRivalRefusal} from "./rivalTrade";
 import {receiveFood} from "./pantry";
 import type { Game } from './sim';
+import {notifySocietyEvent} from './extensions';
 import type { Unit, ResKind } from './types';
 import { isDependent, foodDemand, reserveSeconds } from './settlement';
 const worth:Record<ResKind,number>={food:1,wood:1.2,stone:2.2,copper:4.5,iron:6.5};
@@ -125,6 +126,7 @@ export function acceptVisitorTrade(g:Game,id:number,give:ResKind){
  const label=(kind:ResKind)=>kind==='wood'?'logs':kind;
  const reason=`Paid ${price} ${label(give)}; received ${purchase.amount} ${label(purchase.kind)} in village stores. The trader carries your payment home.`;
  lifeEvent(g,0,`Trade: ${reason}`);
+ notifySocietyEvent(g,{kind:'trade',team:0,other:u.team,via:'visitor',unitId:u.id});
  return {accepted:true,reason};
 }
 /** Compatibility for existing automatic and test callers. */

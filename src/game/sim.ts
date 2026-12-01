@@ -291,10 +291,11 @@ import type {
 } from "./types";
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
-import { runExtensionTicks } from "./extensions";
+import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState } from "./forces/index";
+import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState } from "./settlements/index";
 import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
@@ -525,6 +526,7 @@ export class Game {
     if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
+    if(request?.languagesVersion===1)ensureLanguagesState(this.state);if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state); // opt-in L/C/S records; absent = off
     this.workBoard.reset();
     this.paths.clear();
     this.state.seed = s;
@@ -1259,7 +1261,7 @@ export class Game {
     );
     const hall = settlements.find((b) => b.type === "townhall");
     if(type==="townhall"&&hall){
-      if(settlements.filter(b=>b.type==="townhall").length>=5)return "Five settlements need regional administration before further expansion";
+      if(!this.state.settlements&&settlements.filter(b=>b.type==="townhall").length>=5)return "Five settlements need regional administration before further expansion";
       if(settlements.some(b=>Math.hypot(b.x-x,b.z-z)<75))return "A new settlement needs room beyond the current village";
     }
     if (type === "cornerstone") {
@@ -1773,6 +1775,7 @@ export class Game {
       b.build = 1;
       b.hp = b.maxHp;
       completeConstructionTarget(this,b);
+      if(b.type==="townhall")notifySocietyEvent(this,{kind:"hallFounded",team:b.team,hallId:b.id,via:"built"});
       if(['hearth','dryrack','smokehouse'].includes(b.type))activateAnimalProcessing(this,b.team);
       if(b.type==="bridge"){this.state.walkDirty=true;this.workBoard.reset();}
       if (u.team === 0) {
@@ -3590,7 +3593,7 @@ export class Game {
     this.seaT = (migrationSettings(this.state.growthPolicy).baseIntervalSeconds + Math.random() * 240 + (1-villageAppeal(this))*240)/(1+foodAttention(this)*.65);
     if (this.state.time < 600) return;
     const dead = this.state.tribes.find((t) => isRivalTeam(t.id) && !t.alive && t.peaceTerm!=='annexation');
-    if (dead && this.popNow(dead.id)===0 && this.state.time - (dead.fallenT || 0) > 1800) {
+    if (dead && !this.state.civs && this.popNow(dead.id)===0 && this.state.time - (dead.fallenT || 0) > 1800) { // civsVersion: arrivals in src/game/civs take dead slots
       this.landSeaTribe(dead.id);
       return;
     }
@@ -3712,7 +3715,7 @@ export class Game {
     tr.leader = pick.name;
     tr.leaderTitle = pick.title;
     tr.csType = pick.csType;
-    this.state.buildings.push(this.makeBld("townhall", x, z, slot));
+    {const h=this.makeBld("townhall", x, z, slot);this.state.buildings.push(h);notifySocietyEvent(this,{kind:"hallFounded",team:slot,hallId:h.id,via:"landed"});}
     this.state.buildings.push(this.makeBld("hut", hut.x, hut.z, slot));
     this.state.walkDirty = true;
     for (let i = 0; i < 3; i++) {
@@ -5702,6 +5705,7 @@ export class Game {
     if (!this.state.units.some(u=>u.team===team&&u.hp>0)) {
       tr.alive = false;
       tr.fallenT = this.state.time;
+      notifySocietyEvent(this,{kind:"societyFell",team});
       if(this.started&&this.visibleAt(this.campOf(team).x,this.campOf(team).z)) this.banner(tr.name + " has lost its hall; survivors may rebuild", 3);
       return;
     }
