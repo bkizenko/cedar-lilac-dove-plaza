@@ -22,16 +22,18 @@ test('excavation exposes finite site-specific veins only after enough actual sto
  }
  assert.ok(found>0&&empty>0,'mountains differ');
 });
-test('discovered ore and prospect flags survive saves and malformed flags are rejected',()=>{
+test('discovered ore and prospect flags survive saves and malformed flags (beyond the five lode bits) are rejected',()=>{
  const {g,b}=fixture();b.excavation.dug=200;prospectQuarry(g,b);const raw=encodeGame(g),r=decodeGame(raw);
  assert.deepEqual(r.state.buildings[1].excavation,b.excavation);assert.deepEqual(r.state.copper,g.state.copper);
- raw.state.buildings[1].excavation.prospected=16;assert.throws(()=>decodeGame(raw));
+ raw.state.buildings[1].excavation.prospected=32;assert.throws(()=>decodeGame(raw));
 });
 test('quarry ore orders require exposed accessible material and physically deliver it',()=>{
  const {g,b,u}=fixture(1);b.excavation.dug=200;prospectQuarry(g,b);
  const kind=g.state.copper.length?'copper':'iron';assert.ok(g.state[kind].length);g.tribe(0).age=0;assert.equal(staffQuarry(g,b.id,kind),0);
  g.tribe(0).age=2;const before=g.tribe(0)[kind],supply=g.state[kind][0].amount;
  assert.equal(staffQuarry(g,b.id,kind),1);assert.equal(g.tribe(0)[kind],before);assert.match(quarryReport(g,b),/exposed/);
- for(let i=0;i<2400&&g.tribe(0)[kind]===before;i++){g.navBudget=10;g.state.time+=.1;g.workerAI(u,.1);}
- assert.ok(g.tribe(0)[kind]>before);assert.ok(g.state[kind][0].amount<supply);
+ // New villages mine ORE (copperMetallurgyVersion/ironMetallurgyVersion 1): the cache gains ore, and metal appears only after fuelled smelting.
+ const ore=kind+'Ore',oreBefore=g.tribe(0).items?.[ore]||0;
+ for(let i=0;i<2400&&(g.tribe(0).items?.[ore]||0)===oreBefore;i++){g.navBudget=10;g.state.time+=.1;g.workerAI(u,.1);}
+ assert.ok((g.tribe(0).items?.[ore]||0)>oreBefore,'ore is physically delivered to the cache');assert.equal(g.tribe(0)[kind],before,'no metal without smelting');assert.ok(g.state[kind][0].amount<supply);
 });

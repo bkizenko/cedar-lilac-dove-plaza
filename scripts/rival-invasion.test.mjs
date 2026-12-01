@@ -18,7 +18,7 @@ function stage(difficulty='hard',seed=1,{army=14,unarmed=6}={}){return seeded(se
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall');
  const rivals=g.state.tribes.filter(t=>t.id>0&&t.id!==3).map(t=>t.id).sort((a,b)=>Math.hypot(g.campOf(a).x-hall.x,g.campOf(a).z-hall.z)-Math.hypot(g.campOf(b).x-hall.x,g.campOf(b).z-hall.z));
  const rival=rivals[0];
- if(!g.state.buildings.some(b=>b.team===rival&&b.type==='townhall'&&b.hp>0)){const c=g.campOf(rival);let placed=false;for(const r of [4,8,12,16,24,32])for(let i=0;i<16&&!placed;i++){const a=i/16*Math.PI*2;placed=g.placeBuilding('townhall',c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,rival);}assert.ok(placed,'rival hall');}
+ if(!g.state.buildings.some(b=>b.team===rival&&b.type==='townhall'&&b.hp>0)){const c=g.campOf(rival),t=g.tribe(rival),wood=t.wood;t.wood=Math.max(wood,100);/* a camp-only rival may have spent its timber on huts and fields; founding a hall costs real timber */let placed=false;for(const r of [4,8,12,16,24,32])for(let i=0;i<16&&!placed;i++){const a=i/16*Math.PI*2;placed=g.placeBuilding('townhall',c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,rival);}assert.ok(placed,'rival hall');t.wood=wood;}
  for(const b of g.state.buildings)if(b.team===rival&&b.type==='townhall')b.build=1;
  const rh=g.campOf(rival);
  for(let i=0;i<army+unarmed;i++){const u=g.spawnUnit('worker',rh.x+3+(i%6),rh.z+3+Math.floor(i/6),rival);u.maturesAt=0;if(i<army){u.militia=true;u.dmg=UNITS.spearman.dmg;u.range=UNITS.spearman.range;u.rof=UNITS.spearman.rof;}}

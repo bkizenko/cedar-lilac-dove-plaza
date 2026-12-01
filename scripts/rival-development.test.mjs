@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {AGE_COST} from '../src/game/constants.ts';
+import {AGE_COST,BUILDINGS} from '../src/game/constants.ts';
 import {foodDemand} from '../src/game/settlement.ts';
 import {rivalCanInvest,rivalDevelopmentPlan,rivalStorageTarget,rivalMaterialPriority,rivalKnows,rivalWorkRange,developRivalResources,developRivalEquipment} from '../src/game/rivalDevelopment.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {scoutKnowledge} from '../src/game/scouting.ts';
+import {tickStructureKnowledge} from '../src/game/structureKnowledge.ts';
 import {treeInsideBuilding} from '../src/game/rivalConstruction.ts';
 
 function fixture(){
@@ -73,7 +74,7 @@ test('idle workers resume unfinished stores and winter farms without requiring t
 test('another civilization cannot exhaust this village’s farm allowance',()=>{
  const g=fixture();for(let i=0;i<56;i++)g.state.buildings.push(g.makeBld('farm',300+i%8*10,300+Math.floor(i/8)*10,2));
  const wood=g.tribe(1).wood;const b=g.placeBuilding('farm',24,38,1);
- assert.ok(b);assert.equal(g.state.buildings.at(-1).build,0);assert.equal(g.tribe(1).wood,wood);assert.equal(g.tribe(1).seeds,16);
+ assert.ok(b);assert.equal(g.state.buildings.at(-1).build,1,'a marked field needs no building labour (field-marking.test.mjs)');assert.equal(g.tribe(1).wood,wood);assert.equal(g.tribe(1).seeds,16);
 });
 
 test('a larger community may fund the additional fields its residents require',()=>{
@@ -119,7 +120,7 @@ test('successful rivals reserve advancement materials instead of endlessly addin
 });
 
 test('survival needs may use reserves but investment cannot exceed real stock or queue endless construction',()=>{
- const g=fixture();baseEconomy(g);g.state.buildings=g.state.buildings.filter((b,i)=>b.type!=='farm'||i<4);g.tribe(1).food=40;g.tribe(1).wood=22;
+ const g=fixture();baseEconomy(g);g.state.buildings=g.state.buildings.filter((b,i)=>b.type!=='farm'||i<4);g.tribe(1).food=40;g.tribe(1).wood=BUILDINGS.quarry.wood-1;
  assert.equal(rivalCanInvest(g,1,'farm'),true);
  assert.equal(rivalCanInvest(g,1,'quarry'),false);
  const site=g.makeBld('farm',30,70,1);site.build=.5;g.state.buildings.push(site);
@@ -166,11 +167,12 @@ test('an established distant lumber camp permits ordinary harvesting with physic
 });
 
 test('both rivals can pay for a reachable quarry instead of depending on a faction-specific build preference',()=>{
- const g=fixture();g.state.stones=[{...tree(g,45,38),kind:'stone',amount:150,maxAmt:150}];
+ const g=fixture();// A quarry now needs a cluster of three reachable outcrops (quarry-area.test.mjs), not one lone rock.
+ g.state.stones=[[45,38],[48,41],[42,41]].map(([x,z])=>({...tree(g,x,z),kind:'stone',amount:150,maxAmt:150}));
  g.state.trees=Array.from({length:12},(_,i)=>tree(g,-30+i*3,38));
  const before=g.tribe(1).wood;assert.equal(developRivalResources(g,1),true);
  const q=g.state.buildings.find(b=>b.type==='quarry');assert.ok(q);assert.equal(q.build,0);
- assert.equal(g.tribe(1).wood,before-36);
+ assert.equal(g.tribe(1).wood,before-BUILDINGS.quarry.wood);
  g.state.buildings[0].team=2;g.state.buildings=g.state.buildings.filter(b=>b!==q);
  for(const u of g.state.units){u.team=2;u.node=null;u.order='idle';}
  Object.assign(g.tribe(2),{food:800,seeds:20,wood:90,stone:0});g.rebuildWalk();
@@ -278,10 +280,12 @@ test('hostile rivals dispatch trained working militia and their actual raid orde
  Object.assign(g.tribe(1),{age:1,food:1200,wood:155,stone:65,hostile:true,ally:false,trust:0,tension:1,lastRaid:0,thinkT:0,recoveryUntil:0,compactUntil:0});
  for(const u of g.state.units.slice(0,5)){u.militia=true;u.dmg=12;u.range=2.6;}
  const target=g.makeBld('hut',100,38,0);g.state.buildings.push(target,g.makeBld('barracks',25,38,1));g.rebuildWalk();g.placeBuilding=()=>null;
- const scout=g.state.units.at(-1);scout.x=100;scout.z=38;scoutKnowledge(g,scout);scout.x=5;scout.z=46;
+ const scout=g.state.units.at(-1);scout.x=100;scout.z=38;scoutKnowledge(g,scout);tickStructureKnowledge(g,true);
+ // Sightings stay on the observing body until it physically reaches its own hall (tradeIntelHome.ts); only then does the village know the target.
+ assert.equal(g.state.structureReports?.length||0,0);scout.x=0;scout.z=38;tickStructureKnowledge(g,true);assert.ok(g.state.structureReports.length>0);scout.x=5;scout.z=46;
  assert.equal(neighborIntent(g,1),'raid');
  const oldRandom=Math.random;Math.random=()=>0;try{g.rivalTick(1,.1);}finally{Math.random=oldRandom;}
- const raider=g.state.units.find(u=>u.pillage===0&&u.order==='attackmove');assert.ok(raider);assert.equal(raider.type,'worker');assert.equal(raider.target,target);
+ const raider=g.state.units.find(u=>u.pillage===0&&u.order==='attackmove');assert.ok(raider);assert.equal(raider.type,'worker');assert.equal(raider.target,null,'raiders march to the surveyed spot; the remembered report is never handed to combat');assert.deepEqual([raider.tx,raider.tz],[target.x,target.z]);assert.deepEqual(raider.attackDestination,{x:target.x,z:target.z});
  const distance=Math.hypot(raider.x-target.x,raider.z-target.z);
  for(let i=0;i<120;i++){g.state.time+=.1;g.navBudget=4;assert.equal(emergencyResponse(g,raider,.1),false);g.workerAI(raider,.1);}
  assert.ok(Math.hypot(raider.x-target.x,raider.z-target.z)<distance-10,'the real worker/combat pipeline advances the raider');
@@ -340,7 +344,8 @@ test('surplus stone labor returns to village priorities when timber limits growt
 
 test('coastal rivals pay for a known reachable dock while retaining timber for a real canoe',async()=>{
  const {developRivalCoast}=await import('../src/game/rivalDevelopment.ts');const g=fixture();
- g.height=(x,z)=>z<14?g.world.waterY-2:4;g.world.dockSites=[];g.rebuildWalk();
+ // A launch needs a gentle bank (coastalStrategy maximumBankRiseMetres), so the shore climbs gradually from the water to the hall's plateau (also keeps it walkable).
+ g.height=(x,z)=>z<14?g.world.waterY-2:Math.min(4,g.world.waterY+.5+(z-14)/8);g.world.dockSites=[];g.rebuildWalk();
  Object.assign(g.tribe(1),{wood:200,stone:20,food:2000});
  assert.equal(developRivalCoast(g,1),true);
  const dock=g.state.buildings.find(b=>b.team===1&&b.type==='dock');assert.ok(dock);assert.ok(dock.build<1);

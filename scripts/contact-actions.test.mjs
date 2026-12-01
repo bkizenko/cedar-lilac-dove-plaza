@@ -4,8 +4,11 @@ import {tickEncounters,contactActions,performContactAction,lastContactReport} fr
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {takeFoodLot,foodInventory} from '../src/game/pantry.ts';
 function ground(g){g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];for(const u of g.state.units)u.y=g.height(u.x,u.z);for(const b of g.state.buildings)b.y=g.height(b.x,b.z);g.rebuildWalk();}
+/** Game.step draws from Math.random (wildlife, calamity and birth timers, combat spread); an unseeded run made the approach tests flaky. Every fixture now starts from the same seeded stream. */
+function seedRandom(seed){let n=seed>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
 function fixture({guard=false}={}){
- const g=new Game();g.reset(123456,2);g.enterIsland();g.state.units=[];g.state.buildings=[g.makeBld('townhall',0,38,0),g.makeBld('townhall',100,38,1)];for(const key of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[key]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.contacts=[];g.state.encounter=undefined;g.state.weather='clear';g.state.weatherT=10000;g.state.visitorTimer=900;
+ seedRandom(20261201);
+ const g=new Game();g.reset(123456,2);g.state.raidT=10000;g.state.birthT=10000;g.calamityT=10000;g.enterIsland();g.state.units=[];g.state.buildings=[g.makeBld('townhall',0,38,0),g.makeBld('townhall',100,38,1)];for(const key of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[key]=[];g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.contacts=[];g.state.encounter=undefined;g.state.weather='clear';g.state.weatherT=10000;g.state.visitorTimer=900;
  for(const t of g.state.tribes)Object.assign(t,{hostile:false,ally:false,spears:0,bows:0,blades:0,wood:0,stone:0,copper:0,iron:0,food:40});
  const scout=g.spawnUnit('worker',54,52,0),stranger=g.spawnUnit('worker',60,52,1);scout.selected=true;scout.jobLock=true;scout.order='hold';stranger.order='hold';stranger.jobLock=true;stranger.homeHall=g.state.buildings[1].id;stranger.parents=[11,12];if(guard)g.spawnUnit('spearman',30,52,0);ground(g);g.vision.fill(2);tickEncounters(g);assert.ok(g.state.encounter);return {g,scout,stranger};
 }
