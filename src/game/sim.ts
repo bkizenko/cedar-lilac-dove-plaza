@@ -526,7 +526,7 @@ export class Game {
     if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
-    if(request?.languagesVersion===1)ensureLanguagesState(this.state);if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state); // opt-in L/C/S records; absent = off
+    if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state); // opt-in L/C/S records; absent = off
     this.workBoard.reset();
     this.paths.clear();
     this.state.seed = s;
