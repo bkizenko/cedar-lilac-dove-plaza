@@ -200,7 +200,8 @@ import {tickIrrigation,effectiveDroughtWater} from "./irrigation";
 import {millSummary} from "./millPower";
 import {planAqueductWorks,executeAqueductWorks,planCanalWorks,executeCanalWorks} from "./waterLineWorks";
 import {waterWorksPlacementIssue,waterWorksLabour,isWaterWorksType} from "./waterWorksBuildings";
-import {planBridge,onBridge,bridgeHeight,bridgeApproach,validBridgeSpan,type BridgeSpan} from './transport';
+import {onBridge,bridgeHeight,bridgeApproach,MAX_BRIDGE_SPAN,type BridgeSpan} from './transport';
+import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,maxBridgeSpanFor,bridgeHpMultiplier,payBridgeItems,bridgeWorkSeconds} from './bridgeSpans';
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
@@ -903,8 +904,8 @@ export class Game {
 
   makeBld(type: BldType, x: number, z: number, team: number, y?: number,span?:BridgeSpan): Building {
     const d = BUILDINGS[type];
-    const hp = d.hp;
-    const bridge=type==="bridge"?(span??planBridge(this,x,z)):null;
+    const bridge=type==="bridge"?attachBridgeTechnique(this,team,span??planTeamBridge(this,team,x,z)):null;
+    const hp = bridge?Math.round(d.hp*bridgeHpMultiplier(bridge)):d.hp;
     if(bridge){x=(bridge.ax+bridge.bx)/2;z=(bridge.az+bridge.bz)/2;}
     return {
       id: this.id(),
@@ -1351,9 +1352,9 @@ export class Game {
     if(excavation)return excavation;
     if(type==='canal')return waterWorksPlacementIssue(this,type,x,z,_team);
     if(type==="bridge"){
-      const span=drawnSpan??planBridge(this,x,z);
-      if(drawnSpan&&!validBridgeSpan(this,drawnSpan))return "Drag between clear, gentle banks across shallow water (5–28 m)";
-      if(!span)return "Aim at a narrow shallow river with two gentle, clear banks";
+      const span=drawnSpan??planTeamBridge(this,_team,x,z);
+      if(!span)return maxBridgeSpanFor(this,_team)>MAX_BRIDGE_SPAN?"Aim at a shallow river with two gentle, clear banks":"Aim at a narrow shallow river with two gentle, clear banks";
+      const spanIssue=bridgeSpanIssue(this,_team,span,!!drawnSpan);if(spanIssue)return spanIssue;
       if(_team===0&&(!this.exploredAt(span.ax,span.az)||!this.exploredAt(span.bx,span.bz)))return "Explore both banks before planning a crossing";
       if(!this.withinWorld(span.ax,span.az,4)||!this.withinWorld(span.bx,span.bz,4))return "A bridge needs safe banks inside the map";
       return null;
@@ -1625,7 +1626,8 @@ export class Game {
       }
       return false;
     }
-    const crossing=type==="bridge"?(span??planBridge(this,x,z)):undefined;
+    const crossing=type==="bridge"?attachBridgeTechnique(this,team,span??planTeamBridge(this,team,x,z)):undefined;
+    if(crossing)span=crossing;
     const cost = founding ? {} : tierCost(buildingCost(type,this,team,size,crossing??undefined),tier&&validSizeTier(type,tier)?tier:'small');
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
     const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
@@ -1659,6 +1661,7 @@ export class Game {
     }
     const clearing=team===0&&!['bridge','quarry','trench','moat'].includes(type)&&sitePreparationSurvey(this,b).clearable.length>0;
     if(clearing){if(!reserveSitePreparation(this,b,planned?'unpaid':'fresh',planned?{}:cost))return false;}else if(!planned)this.spend(team,cost);
+    if(b.bridge)payBridgeItems(this,team,b.bridge); // cordage, dressed stone and lime leave the stores when the span is laid out
     this.state.buildings.push(b);
     if(clearing)reviewSitePreparations(this,true);
     if(team!==0&&b.build<1)this.assignBuilders(b);
@@ -1758,7 +1761,7 @@ export class Game {
     settleAtWorkface(this,u,b,dt);
     u.stride += dt * 8;
     u.facing = Math.atan2(b.x - u.x, b.z - u.z);
-    const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b)+(b.site?.extraWork||0);
+    const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0);
     b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
