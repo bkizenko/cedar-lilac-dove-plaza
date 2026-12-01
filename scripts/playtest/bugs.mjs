@@ -96,3 +96,60 @@ export function writeBugFiles(bugs, {dir, date, repoRoot}) {
   }
   return out;
 }
+
+const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+
+/**
+ * The one report per run: claude/bugs/TOUR-REPORT.md. PASS/FAIL per stop, ranked bug list with steps,
+ * every console and page error (including environment noise, listed separately), assists, evidence.
+ */
+export function tourReportMarkdown(summary, {repoRoot = process.cwd()} = {}) {
+  const rel = (p) => (p ? relative(repoRoot, p).split('\\').join('/') : null);
+  const stops = summary.stops || [];
+  const pass = stops.filter((s) => s.status === 'pass').length;
+  const bugs = rankBugs(stops.flatMap((s) => s.failures.map((f) => ({...f, stop: s.id, stopTitle: s.title, screenshot: f.screenshot ?? s.screenshot, steps: s.steps}))));
+  const counts = BUG_KINDS.map((k) => `${KIND_LABEL[k]} ${bugs.filter((b) => b.kind === k).length}`).join(', ');
+  const out = [
+    '# Play-test tour report (Tier 1, headless Chromium)',
+    '',
+    `- Date: ${summary.date}  ·  wall time: ${Math.round((summary.wallSeconds || 0) / 60)} min`,
+    `- Commit: \`${summary.commit}\``,
+    `- Build: ${summary.build}`,
+    `- Browser: ${summary.browser || 'unknown'} (software GL, one page, 1280x800)`,
+    `- World: seed \`${summary.seed ?? 'n/a'}\`, generation ${summary.worldgen ?? 'n/a'} (world-sequence salt ${summary.seedSalt})`,
+    `- Result: **${pass}/${stops.length} stops pass**. Bugs: ${counts}.`,
+    `- Re-run: \`npm run playtest\` (or \`node scripts/playtest/tour.mjs --build --seed ${summary.seedSalt}\`)`,
+    '',
+    'Known problems are recorded, never fatal: when the tour has to change game state to get past a gate it says so under "Assists", and later stops should be read with that in mind.',
+    '',
+    '## Stops',
+    '',
+    '| # | Stop | Result | Wall s | Notes |',
+    '|---|---|---|---|---|',
+    ...stops.map((s, i) => `| ${i + 1} | ${cell(s.title)} | ${s.status === 'pass' ? 'PASS' : '**FAIL**'} | ${s.wallSeconds} | ${cell([...s.failures.map((f) => `[${f.kind}] ${f.title}`), ...(s.assists.length ? [`${s.assists.length} assist(s)`] : [])].join('; ') || s.notes[0] || '')} |`),
+    '',
+    '## Bugs, ranked (crash > data loss > blocked flow > wrong visual)',
+    '',
+  ];
+  if (!bugs.length) out.push('_none_', '');
+  bugs.forEach((b, i) => {
+    out.push(`### ${i + 1}. [${KIND_LABEL[b.kind] ?? b.kind}] ${b.title}`, '', `- Stop: \`${b.stop}\` (${b.stopTitle})${b.screenshot ? `  ·  evidence: \`${rel(b.screenshot)}\`` : ''}`, `- How the tour gets there: ${b.steps || b.stopTitle}`, '', String(b.detail || b.title).slice(0, 2500), '');
+  });
+  out.push('## Console and page errors', '');
+  let any = false;
+  for (const s of stops) {
+    if (!s.consoleErrors.length && !s.pageErrors.length) continue;
+    any = true;
+    out.push(`**${s.title}**`, '', '```', ...s.pageErrors.map((e) => 'PAGE ' + e.split('\n')[0].slice(0, 400)), ...s.consoleErrors.map((e) => 'CONSOLE ' + e.slice(0, 400)), '```', '');
+  }
+  if (!any) out.push('_none from the game_', '');
+  if (summary.ignoredConsole?.length) out.push(`Environment noise (sandbox has no internet; not bugs): ${summary.ignoredConsole.length} message(s)`, '', '```', ...summary.ignoredConsole.slice(0, 20).map((e) => e.slice(0, 300)), '```', '');
+  out.push('## Assists and notes per stop', '');
+  for (const s of stops) {
+    if (!s.assists.length && !s.notes.length) continue;
+    out.push(`**${s.title}**`, '', ...s.assists.map((a) => `- ASSIST: ${a}`), ...s.notes.map((n) => `- ${String(n).slice(0, 600)}`), '');
+  }
+  const shots = stops.map((s) => s.screenshot).filter(Boolean);
+  out.push('## Evidence', '', ...(shots.length ? shots.map((p) => `- \`${rel(p)}\``) : ['_no screenshots_']), '', ...(summary.notes?.length ? ['## Run notes', '', ...summary.notes.map((n) => `- ${n}`), ''] : []));
+  return out.join('\n');
+}
