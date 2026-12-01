@@ -12,7 +12,7 @@ import {BUILD_TIME} from '../constants';
 import {plotArea} from '../plots';
 import {applyBearing,floodSite,retrofitBill,settling,settleCause,BEARING_RULES,type SiteAssessment,type SiteRecord} from '../slopeTiers';
 import {provinceAt} from '../ecologicalProvinces';
-import {siteGroundAt,classifyBearing} from './ground';
+import {siteGroundAt,classifyBearing,effectiveBearing,groundSaturated} from './ground';
 import {bridgeTechniqueLock} from '../bridgeSpans';
 import {BUILDING_MAINTENANCE,repairQuote,assignBuildingRepair} from '../buildingMaintenance';
 import {applySpan} from './buildings';
@@ -27,10 +27,11 @@ export function setFootingSkip(g:Game,on:boolean){if(on)skipChoice.set(g,true);e
 export const footingSkip=(g:Game)=>skipChoice.get(g)===true;
 
 /** Bearing under a whole footprint: wetland or a flood-prone bank is wet (the same test the pile-dwelling rule uses), else the geology. */
-export function footprintBearing(g:Pick<Game,'world'|'height'|'waterAt'>,x:number,z:number,w:number,d:number):Bearing{
+export function footprintBearing(g:Pick<Game,'world'|'height'|'waterAt'>&Partial<Pick<Game,'state'>>,x:number,z:number,w:number,d:number):Bearing{
  const eco=g.world.ecology,wetland=!!eco&&provinceAt(eco,x,z).kind==='wetland';
  const wet=wetland||floodSite((px,pz)=>g.height(px,pz),(px,pz)=>g.waterAt(px,pz),x,z,w,d);
- return classifyBearing(siteGroundAt(g,x,z),wet);
+ const c=classifyBearing(siteGroundAt(g,x,z),wet);
+ return g.state?effectiveBearing(g as Pick<Game,'state'>,c):c; // F5: saturated ground bears one class worse
 }
 /** A deep-foundation method works: driving piles for trestle bents (build.pileBent with methods, B2's trestle gate without). */
 export const deepFoundationReady=(g:Game,team:number)=>bridgeTechniqueLock(g,team,'trestle')===null;
@@ -42,8 +43,11 @@ export function withBearing(g:Game,a:SiteAssessment,type:BldType|string,x:number
  return applySpan(g,out,String(type),w,d,team); // F3 roof span: interior posts when Strained, refused below the Failing line
 }
 /** Stress read for hover, overlay and F3's margin: Strained with one cause while a skipped footing lets the building settle. */
-export function foundationStress(b:Pick<Building,'site'>):{state:'strained';cause:string}|null{
- const r=b.site?.bearing;return r&&!r.laid?{state:'strained',cause:settleCause(r)}:null;
+export function foundationStress(b:Pick<Building,'site'>,saturated=false):{state:'strained';cause:string;saturated?:true}|null{
+ const r=b.site?.bearing;if(!r||r.laid)return null;
+ // F5: a settling building on soft or wet ground in a saturated spell sinks faster (F3 reads this as a lower margin).
+ if(saturated&&(r.c==='soft'||r.c==='wet'))return{state:'strained',cause:`${settleCause(r)}, ground saturated`,saturated:true};
+ return{state:'strained',cause:settleCause(r)};
 }
 /** Condition wear multiplier from the foundation (1 = normal). */
 export const foundationWearMultiplier=(b:Pick<Building,'site'>)=>settling(b.site)?BEARING_RULES.settleWear:1;

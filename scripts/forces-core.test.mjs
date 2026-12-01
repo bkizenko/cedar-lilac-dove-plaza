@@ -102,7 +102,7 @@ test('forces-save: round trip; a save without the field loads unchanged; garbage
 });
 
 test('forces-budget: no per-step hook; reads are cheap',()=>{
- assert.deepEqual(registeredExtensions().ticks.filter(id=>id.startsWith('forces')),['forces:bridges','forces:foundations','forces:buildings','forces:roads'],'only the F1 bridge review, F2 retrofit, F3 structure and F4 road-surfacing ticks, all return at once without state.forces');
+ assert.deepEqual(registeredExtensions().ticks.filter(id=>id.startsWith('forces')),['forces:bridges','forces:foundations','forces:buildings','forces:roads','forces:mud'],'only the F1 bridge review, F2 retrofit, F3 structure and F4 road-surfacing and F5 mud ticks, all return at once without state.forces');
  const{on}=games();let s=0;const t0=performance.now();
  for(let i=0;i<20000;i++){s+=windHere(on,i%500-250,(i*7)%500-250).strength;s+=carryPace((i%10)/10,(i%7-3)/20,SURFACES[i%5],(i%4)/4,CARRIERS[i%5]);}
  const ms=performance.now()-t0;assert.ok(Number.isFinite(s));assert.ok(ms<500,`20k wind + pace reads took ${ms.toFixed(1)} ms`);

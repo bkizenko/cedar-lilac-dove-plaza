@@ -23,6 +23,7 @@ import {bridgeTechniqueLock} from '../bridgeSpans';
 import {methodsOn,teamTracked,methodWorking} from '../methods/state';
 import {BUILDING_MAINTENANCE,repairQuote,assignBuildingRepair} from '../buildingMaintenance';
 import {supplyDrops} from '../campAnchor';
+import {groundSaturated} from './ground';
 import {foundationStress,queueFootingRetrofit,retrofitIssue} from './foundations';
 import {windHere,exposure,windLoad} from './wind';
 import {weatherFactors} from './weather';
@@ -138,7 +139,7 @@ export function assessStructure(g:Game,b:Building):StructureAssessment{
  const take=(m:number,kind:StressCause,cause:string)=>{if(m<best.margin)best={margin:m,state:stateOf(m),cause,kind};};
  if(CLEAR_SPAN_TYPES.has(b.type)){const span=clearSpan(b),cap=spanCapacity(g,b.team),metres=cap.metres*(braced?R.braceSpan:1),m=ratio(metres,span);
   if(m<FORCES.structure.sound)take(m,'span',`Clear span ${span} m: the ${ROOF_METHOD_NAMES[cap.method]} roof${braced?' (braced)':''} carries ${r1(metres)} m · to improve: ${spanRemedy(span)} or reinforce`);}
- const f=foundationStress(b);if(f)take(R.foundationMargin,'foundation',`${f.cause} · to improve: retrofit the footing`);
+ const f=foundationStress(b,groundSaturated(g));if(f)take(f.saturated?FORCES.mud.saturatedFoundationMargin:R.foundationMargin,'foundation',`${f.cause} · to improve: retrofit the footing`);
  const max=maxStoreysFor(material);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${material==='timberFrame'?'timber frame':material} walls (limit ${max})`);
  if(storeys>=R.windMinStoreys){const e=exposure(g,b.x,b.z);if(e>=R.windMinExposure){const s=structureWind(g,b.x,b.z),m=windMargin(material,storeys,e,s,braced);
   if(m<FORCES.structure.sound)take(m,'wind',`Gale on an exposed ${storeys*R.storeyHeightMetres} m ${material==='timberFrame'||material==='wattle'?'timber':'stone'} structure · to improve: reinforce, build in stone, or site it in shelter`);}}
@@ -146,7 +147,7 @@ export function assessStructure(g:Game,b:Building):StructureAssessment{
 }
 /** FNV-1a over the inputs that can worsen a margin: a change is an event. */
 function signature(g:Game,b:Building):number{
- const s=`${g.state.weather??''}|${b.w}|${b.d}|${storeysOf(b)}|${b.braced?1:0}|${b.site?.bearing?.laid??'-'}|${b.faced?1:0}|${spanCapacity(g,b.team).metres}|${b.team}`;
+ const s=`${g.state.weather??''}|${b.w}|${b.d}|${storeysOf(b)}|${b.braced?1:0}|${b.site?.bearing?.laid??'-'}|${b.faced?1:0}|${spanCapacity(g,b.team).metres}|${b.team}|${groundSaturated(g)?1:0}`;
  let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h;
 }
 export type StructureReview={before:StructureState;after:StructureState;cause:string};

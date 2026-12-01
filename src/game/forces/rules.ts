@@ -60,5 +60,21 @@ export const FORCES=deepFreeze({
   /** A finished road never fades below this trip count (wear stays above 'beaten'). */keepTrips:10,
  },
  structure:{/** margin at or above: sound */sound:1,/** at or above: strained */strained:.75,/** at or above: failing; below: collapsed */failing:.5},
+ /** F5: mud (design 5.2). Wet level is one saved number, 0..1, stepped on the weather tick. */
+ mud:{
+  /** Wet level gained per sim second at weather wet 1 / lost per sim second at weather dry 1. */risePerSecond:.004,fallPerSecond:.0025,
+  /** Seconds between wet-level steps (the weather tick hook accumulates dt to this). */stepSeconds:5,
+  /** Wet level at or above which the ground counts as saturated: bearing drops one class. */saturatedFrom:.8,
+  /** Wetness multiplier by drainage class (clamped to 1 after scaling). */drainage:{drains:.55,normal:1,holds:1.3},
+  /** Grade (rise/run over 4 m) at or above which a slope drains. */drainSlope:.15,
+  /** Extra route trips counted per walked trip at wet level 1 on an unsurfaced corridor (ruts). */rutTrips:1,
+  /** F3 margin for a settling building on soft or wet ground while saturated (Failing), instead of foundationMargin. */saturatedFoundationMargin:.65,
+ },
+ /** F5: sailing consequences (design 1.3 point 3). */
+ sail:{
+  /** Wind strength (E2 force, clear .72, storm about 1.3 to 1.45, gale circling a storm higher) at which a raised rig wears faster. */galeStrength:1,
+  /** Extra rig wear multiplier per unit of strength above galeStrength. */galeRigWear:6,
+  /** Storm damage multiplier is 1 + stormLoadExtra * vesselLoad fraction (clamped 0..1): an empty hull takes 1, a full one 2. */stormLoadExtra:1,
+ },
  /** Floor on any carryPace result that is not a refusal, so a unit never stalls on a legal step. */minimumPace:.2,
 } as const);
