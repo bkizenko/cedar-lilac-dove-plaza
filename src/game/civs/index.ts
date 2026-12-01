@@ -18,3 +18,5 @@ export const civsEnabled=(s:Pick<GameState,'civs'>)=>s.civs!==undefined;
 export function ensureCivsState(s:GameState){s.civs??=emptyCivsState();return s.civs;}
 
 registerStateSanitizer('civs:schema',sanitizeCivsState);
+// C2 runtime: tick hook 'civs:review' and society event hook 'civs:events' (both inert while state.civs is absent)
+import './runtime';
