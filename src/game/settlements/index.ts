@@ -6,6 +6,10 @@ import type {GameState} from '../types';
 import {registerStateSanitizer} from '../extensions';
 import {sanitizeSettlementsState,emptySettlementsState} from './schema';
 export * from './schema';
+export * from './charters';
+export * from './capacity';
+export * from './terms';
+export * from './project';
 
 /** True when this game keeps settlements records (new-game world option settlementsVersion 1). */
 export const settlementsEnabled=(s:Pick<GameState,'settlements'>)=>s.settlements!==undefined;
