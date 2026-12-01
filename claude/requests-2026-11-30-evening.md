@@ -24,3 +24,9 @@ BLUF: Eleven asks. Auto work must stay OFF at game start (reverts package 1.2 de
 ## Added 20:14 ET
 17. Languages: the farther away a civ is, the more different its language; auto-generated and modular; early contact is harder, mainly for very distant civs, not the nearest neighbours. "Something to think about" (design first, not yet a build order).
 18. Boris asked whether everything else in the game is covered and whether the several earlier implementation plans are complete: answered from claude/MASTER-BACKLOG-RECONCILED.md (not all complete; see section (a) NONE list).
+
+## Added 20:20 ET
+19. Civs rise and fall; new civs arrive from beyond the map; those get different languages (extends item 17).
+20. Settlement strain: the more settlements the player founds, the more likely they drift away and form their own civs, depending on how they are set up; needs a whole system. Boris feels the game does not incentivise new settlements today.
+21. Languages: start the design now (Fable pass), while the other packages continue.
+Note 20:25: a session restart stopped all helper agents; relaunched, continuing from their worktrees.
