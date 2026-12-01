@@ -2013,7 +2013,7 @@ export class WorldView {
     if(this.lodes){
       const list=game.state.lodes||[];
       if(list.length>instCap(this.lodes)){const old=this.lodes,grown=new THREE.InstancedMesh(old.geometry,old.material,Math.max(list.length+16,instCap(old)*2));grown.castShadow=true;grown.frustumCulled=false;this.scene.remove(old);old.dispose();this.lodes=grown;this.scene.add(grown);}
-      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',resinPine:'#7a5a2e',hemp:'#8fae4a',sulphur:'#e6d83a'};
+      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',resinPine:'#7a5a2e',hemp:'#8fae4a',sulphur:'#e6d83a',woad:'#3f5fa8',murex:'#8a3a8c',marble:'#f4f1ea'};
       hideNodes(this.lodes,list);
       list.forEach((s,i)=>{if(i<instCap(this.lodes!))this.lodes!.setColorAt(i,_lodeColor.set(LODE_COL[s.kind]||'#cccccc'));});
       if(this.lodes.instanceColor)this.lodes.instanceColor.needsUpdate=true;

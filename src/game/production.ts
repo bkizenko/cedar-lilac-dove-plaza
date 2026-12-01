@@ -244,7 +244,7 @@ function canLeaveHarvestOutside(g:Game,u:Unit){
 }
 /** Finite gathered raw materials can be laid beside the actual reached cache.
  * This does not create covered capacity or admit manufactured cargo. */
-export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre','pineKnots','hemp','sulphur'];
+export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre','pineKnots','hemp','sulphur','woad','murex','marble'];
 function canLeaveLooseMaterialsOutside(g:Game,u:Unit){const entries=Object.entries(u.itemCargo||{}).filter(([,n])=>(n||0)>0);return entries.length>0&&entries.every(([kind])=>LOOSE_GATHERED_MATERIALS.includes(kind as ItemKind))&&atCache(g,u);}
 /** Converting existing item units into no more units needs no extra storage;
  * the real paid work and physical return trip still have to finish. */

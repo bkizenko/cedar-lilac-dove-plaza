@@ -2,8 +2,9 @@
  * Deterministic from the world seed alone (no Math.random), run after the ordinary resources exist so lodes keep clear of them.
  * Tin and silver-lead sit on high ground away from the player's start (D4: rare, biased away from the start). */
 import type {ResourceNode} from '../types';
-import {LADDER_A_RULES as R,ladderHash,type LodeKind,type LodeKindA,type LodeKindB} from '../ladder/tinLode';
+import {LADDER_A_RULES as R,ladderHash,type LodeKind,type LodeKindA,type LodeKindB,type LodeKindC} from '../ladder/tinLode';
 import {LADDER_B_RULES as RB} from '../ladder/ladderB';
+import {LADDER_C_RULES as RC} from '../ladder/ladderC';
 
 export type LodeContext={seed:number;size:number;waterY:number;height:(x:number,z:number)=>number;camps:{x:number;z:number;team:number}[];taken:{x:number;z:number}[];firstId:number;/** Standing trees (optional): pitch pine stands prefer to sit in woodland. */trees?:{x:number;z:number}[]};
 export type LodePlacement={nodes:ResourceNode[];nextId:number;sites:{kind:LodeKind;x:number;z:number}[]};
@@ -12,6 +13,7 @@ const stream=(seed:number,salt:number)=>{let s=ladderHash(seed,salt)||1;return()
 /** Number of lode sites wanted for a map of this side length (metres). */
 export function lodeSiteCount(kind:LodeKind,size:number){
  const km2=(size/1000)**2;
+ if(kind==='woad'||kind==='murex'||kind==='marble')return Math.min(RC.maxPerKind,Math.max(RC.min[kind],Math.round(km2*RC.perKm2[kind])));
  if(kind==='resinPine'||kind==='hemp'||kind==='sulphur')return Math.min(R.maxPerKind,Math.max(RB.min[kind],Math.round(km2*RB.perKm2[kind])));
  const per=kind==='tin'?R.tinPerKm2:kind==='brine'?R.brinePerKm2:R.silverPerKm2,min=kind==='tin'?R.minTin:kind==='brine'?R.minBrine:R.minSilver;
  return Math.min(R.maxPerKind,Math.max(min,Math.round(km2*per)));
@@ -86,4 +88,41 @@ function placeB(ctx:LodeContext,e:BEnv){
   }
  }
  idRef.id=id;
+}
+
+/** Ladder C (ERA3, opt-in): woad fields on gentle lowland, murex beds on the shore, marble outcrops on high ground far from the start.
+ * Own seeded streams; called after placeLadderLodes with its nodes in ctx.taken so A and B sites are exactly as before. Deterministic from the seed. */
+export function placeLadderLodesC(ctx:LodeContext):LodePlacement{
+ const {seed,size,waterY,height,camps}=ctx,half=size/2-40,nodes:ResourceNode[]=[],sites:LodePlacement['sites']=[];let id=ctx.firstId;
+ const player=camps.find(c=>c.team===0)||camps[0]||{x:0,z:0,team:0};
+ const spacing=Math.max(R.siteSpacingMin*.8,size*R.siteSpacingFraction*.8);
+ const clearOf=(x:number,z:number,r:number)=>!ctx.taken.some(p=>Math.hypot(p.x-x,p.z-z)<r)&&!nodes.some(p=>Math.hypot(p.x-x,p.z-z)<r);
+ const grade=(x:number,z:number)=>Math.max(Math.abs(height(x+3,z)-height(x-3,z)),Math.abs(height(x,z+3)-height(x,z-3)))/6;
+ const maxH=Math.max(1,...Array.from({length:60},(_,i)=>height(((ladderHash(seed,i,7)/4294967296)-.5)*2*half,((ladderHash(seed,i,9)/4294967296)-.5)*2*half)-waterY));
+ for(const [ki,kind] of (['woad','murex','marble'] as LodeKindC[]).entries()){
+  const rand=stream(seed,0x1adc+ki),want=lodeSiteCount(kind,size),avoid=Math.min(R.startAvoidMax,Math.max(60,size*RC.startAvoid[kind]));
+  const ok=(x:number,z:number)=>{const h=height(x,z)-waterY,gr=grade(x,z);return kind==='marble'?h>=4&&gr<=.6:kind==='murex'?h>=.5&&h<=2.6&&gr<=.5:h>=1.5&&h<=12&&gr<=.3;};
+  for(let site=0;site<want;site++){
+   let best:{x:number;z:number;s:number}|null=null;
+   for(let tries=0;tries<600;tries++){
+    const x=(rand()-.5)*2*half,z=(rand()-.5)*2*half;if(!ok(x,z))continue;
+    const dp=Math.hypot(x-player.x,z-player.z);if(dp<avoid)continue;
+    if(camps.some(c=>c.team!==0&&Math.hypot(c.x-x,c.z-z)<R.rivalAvoid))continue;
+    if(sites.some(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<spacing)||!clearOf(x,z,12))continue;
+    const far=Math.min(1,dp/(size*.7)),high=Math.min(1,(height(x,z)-waterY)/maxH);
+    const s=kind==='marble'?far*.4+high*.4+rand()*.3:(1-far)*.15+rand()*.85;
+    if(!best||s>best.s)best={x,z,s};
+   }
+   if(!best)continue; // a map with no valid shore or high ground simply has none of that kind
+   sites.push({kind,x:best.x,z:best.z});
+   const [lo,hi]=RC.amount[kind],count=RC.nodesPerSite[kind];
+   for(let k=0,t=0;k<count&&t<80;t++){
+    const a=rand()*Math.PI*2,d=3+Math.sqrt(rand())*7,x=best.x+Math.cos(a)*d,z=best.z+Math.sin(a)*d;
+    if(height(x,z)-waterY<(kind==='murex'?.3:1)||!clearOf(x,z,3.2))continue;
+    const amount=lo+Math.floor(rand()*(hi-lo+1));
+    nodes.push({id:id++,kind,x,z,y:height(x,z),amount,maxAmt:amount,regenT:0,rich:.9+rand()*.3,scale:kind==='marble'?1+rand()*.3:.7+rand()*.3});k++;
+   }
+  }
+ }
+ return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};
 }
