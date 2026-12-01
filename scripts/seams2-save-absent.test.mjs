@@ -21,13 +21,13 @@ test('a save without the three fields loads and re-saves identically',()=>{
 
 test('sanitizers registered; options create empty records; default and 0 stay off',()=>{
  const r=registeredExtensions();for(const k of KEYS)assert.ok(r.sanitizers.includes(`${k}:schema`),k);
- const on=fresh({languagesVersion:1,civsVersion:1,settlementsVersion:1});for(const k of KEYS)assert.deepEqual(on.state[k],{version:1},k);
+ const on=fresh({languagesVersion:1,civsVersion:1,settlementsVersion:1});for(const k of KEYS.filter(k=>k!=='languages'))assert.deepEqual(on.state[k],{version:1},k);assert.equal(on.state.languages.version,1);
  const off=fresh({languagesVersion:0,civsVersion:0,settlementsVersion:0});for(const k of KEYS)assert.equal(off.state[k],undefined,k);
  const only=fresh({civsVersion:1});assert.equal(only.state.languages,undefined);assert.deepEqual(only.state.civs,{version:1});assert.equal(only.state.settlements,undefined);
 });
 
 test('records round-trip; malformed ones are dropped, never a load failure',()=>{
- const g=fresh({languagesVersion:1,civsVersion:1,settlementsVersion:1});const back=decodeGame(enc(g));for(const k of KEYS)assert.deepEqual(back.state[k],{version:1},k);
+ const g=fresh({languagesVersion:1,civsVersion:1,settlementsVersion:1});const back=decodeGame(enc(g));for(const k of KEYS)assert.deepEqual(back.state[k],g.state[k],k);
  const raw=enc(fresh());raw.state.languages={version:9};raw.state.civs=[1,2];raw.state.settlements='x';
  const fixed=decodeGame(raw);for(const k of KEYS)assert.equal(fixed.state[k],undefined,k);
 });
