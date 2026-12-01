@@ -1,5 +1,6 @@
 import {carriedFoodLots,withdrawCarriedFood,receiveFoodLots} from './tradeFood';
 import type {Game} from './sim';
+import {notifySocietyEvent} from './extensions';
 import type {GameState,Unit,ResKind,FoodKind} from './types';
 import {PRODUCTION_RECIPES,type ProductionRecipe,type ProductionProject} from './production';
 import {observationRequired,PRODUCTION_PRACTICE_RULES} from './productionPractice';
@@ -90,7 +91,7 @@ export function tradedTeachingAI(g:Game,u:Unit,dt:number){if(!u.tradedTeaching)r
  if(o.phase==='returning'){
   const home=supplyDrops(g,u.team).map(drop=>({drop,spot:supplyApproach(g,u,drop)})).filter(x=>x.spot).sort((a,b)=>Math.hypot(u.x-a.spot!.x,u.z-a.spot!.z)-Math.hypot(u.x-b.spot!.x,u.z-b.spot!.z))[0];
   if(!home){u.workReason='Bringing learned method home; no reachable home cache';return true;}u.tx=home.spot!.x;u.tz=home.spot!.z;u.order='return';
-  if(!u.boat&&g.height(u.x,u.z)>=g.waterAt(u.x,u.z)+.05&&supplyReached(g,u,home.drop,home.spot!)){release(g,o);o.phase='reported';o.reportedAt=g.state.time;u.productionSkills??={};const s=u.productionSkills[o.methodId]??={successfulBatches:0,taughtBatches:0,observedSeconds:0};s.taughtBatches++;s.observedSeconds+=o.observedSeconds;s.lastTaughtAt=g.state.time;s.lastTeacherId=o.teacher.id;retainTradedMethodSources(s,[originalSource(o)],g.state.time,o.teacher.id,o.delivery!.projectId);delete u.tradedTeaching;u.order='idle';u.workReason='Learned method reported home';u.jobLock=false;return true;}
+  if(!u.boat&&g.height(u.x,u.z)>=g.waterAt(u.x,u.z)+.05&&supplyReached(g,u,home.drop,home.spot!)){release(g,o);o.phase='reported';o.reportedAt=g.state.time;u.productionSkills??={};const s=u.productionSkills[o.methodId]??={successfulBatches:0,taughtBatches:0,observedSeconds:0};s.taughtBatches++;s.observedSeconds+=o.observedSeconds;s.lastTaughtAt=g.state.time;s.lastTeacherId=o.teacher.id;retainTradedMethodSources(s,[originalSource(o)],g.state.time,o.teacher.id,o.delivery!.projectId);delete u.tradedTeaching;notifySocietyEvent(g,{kind:'lesson',team:o.learner.team,other:o.teacher.team,unitId:u.id});u.order='idle';u.workReason='Learned method reported home';u.jobLock=false;return true;}
   u.workReason='Returning home with an observed foreign method';g.steer(u,dt);return true;
  }
  const teacher=g.state.units.find(t=>t.id===o.teacher.id&&t.team===o.teacher.team),site=siteFor(g,o);

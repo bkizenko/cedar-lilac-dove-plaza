@@ -40,6 +40,9 @@ export type GateResolver=(g:Game,team:number,gate:string)=>string|null|undefined
  * - joined: a person changed society to team (willing migrant, refugee taken in, enslaved captive freed into the village)
  * - hallFounded: a town hall finished construction or was landed with a sea tribe (sim.ts)
  * - societyFell: a rival society lost its last person (sim.ts rivalTick)
+ * - lesson: a paid lesson from another society was reported home (tradedTeaching.ts); other = the teacher's society
+ * - record: a method record made by another society was studied (methodRecords.ts); other = the record's society
+ * - guestReturned: an envoy who talked with another society's people returned home (delegations.ts)
  * Fired after the world change. Hooks must not change the outcome of the action that fired them.
  */
 export type SocietyEvent=
@@ -47,7 +50,10 @@ export type SocietyEvent=
  {kind:'trade';team:number;other:number;via:'tradeMeeting'|'visitor';unitId:number}|
  {kind:'joined';team:number;from:number;unitId:number;via:'migrant'|'refugee'|'captive'}|
  {kind:'hallFounded';team:number;hallId:number;via:'built'|'landed'}|
- {kind:'societyFell';team:number};
+ {kind:'societyFell';team:number}|
+ {kind:'lesson';team:number;other:number;unitId:number}|
+ {kind:'record';team:number;other:number;unitId:number}|
+ {kind:'guestReturned';team:number;other:number;unitId:number};
 export type SocietyEventHook=(g:Game,ev:SocietyEvent)=>void;
 
 type Entry<T>={id:string;fn:T};
