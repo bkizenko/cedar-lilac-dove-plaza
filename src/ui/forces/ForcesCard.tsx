@@ -4,6 +4,9 @@ import {DockSlot} from '../hearth/HandleDock';
 import type {Engine} from '../../game/engine';
 import {queueRoadSurfacing} from '../../game/forces/index';
 import {queueReinforce} from '../../game/forces/buildings';
+import {fireChip} from '../../game/fireView';
+import {firebreakCost} from '../../game/forces/fire';
+import {setFireSteward} from '../../game/forces/fireResponse';
 import {forcesCardModel,ratingWord,type ForcesCardModel} from './forcesModel';
 import './forces.css';
 
@@ -20,6 +23,8 @@ export function ForcesCard({engine}:{engine:Engine|null}){
  const g=engine.game,fp=!!engine.firstPerson?.active,refresh=()=>{setM(read(engine));engine.pushHud();};
  const look=(x:number,z:number)=>{engine.focusMinimap(x,z);engine.pushHud();};
  const c=m.conditions;
+ // BT2: the Hearth HUD had no fire readout or firebreak/steward controls (they lived only in the classic HUD's FireControls).
+ const fire=fireChip(g);
  return <DockSlot id="forces" order={5} label="Forces" icon={<Wind size={24}/>} badge={m.badge} ariaLabel="Show weather, load and structure readouts" title="Wind, ground, structures, bridges and roads"><div className="hw-forces">
   <div className="hw-forces-cond" role="group" aria-label="Conditions">
    <span><small>Weather</small><b>{c.weather}</b></span><span><small>Wind</small><b className={c.gale?'t-bad':''}>{c.wind}</b></span><span><small>Ground</small><b className={c.saturated?'t-bad':''}>{c.wetWord}</b></span>
@@ -29,6 +34,15 @@ export function ForcesCard({engine}:{engine:Engine|null}){
   <div className="hw-forces-overlays" role="group" aria-label="Map overlays">
    {(['stress','routes'] as const).map(k=><button key={k} type="button" aria-pressed={ov[k]} onClick={()=>{engine.setForcesOverlay(k,!ov[k]);setOv(engine.forcesOverlays());}}>{k==='stress'?'Stress map':'Route grades'}</button>)}
   </div>
+  {fire&&<div className="hw-forces-row" aria-label="Fire" data-fire-section>
+   <div className="hw-forces-head"><b role={fire.burning>0?'alert':undefined} className={fire.burning>0?'t-bad':''}>{fire.burning>0?`Fire: ${fire.burning} burning${fire.worst?` (${Math.round(fire.worst.progress*100)}%)`:''}`:'No fire'}</b></div>
+   {(fire.hurt>0||fire.lostGoods>0)&&<small>{fire.hurt?`${fire.hurt} hurt`:''}{fire.hurt&&fire.lostGoods?' · ':''}{fire.lostGoods?`${fire.lostGoods} goods lost`:''}</small>}
+   <small>Cut a firebreak across clear ground between roofs ({firebreakCost().wood} wood). Wells slow a burn; rain puts it out.</small>
+   <span className="hw-forces-acts">
+    <button type="button" onClick={()=>{engine.toggleFirebreakMode();refresh();}}>Cut a firebreak</button>
+    <button type="button" aria-pressed={fire.steward} onClick={()=>{setFireSteward(g,!fire.steward);refresh();}}>{fire.steward?'Fire steward: on':'Fire steward: off'}</button>
+   </span>
+  </div>}
   <h4>Structures</h4>
   {m.structures.length?m.structures.map(r=><div key={r.id} className={'hw-forces-row s-'+r.state}>
    <div className="hw-forces-head"><b>{r.word}</b><span>{r.name}{r.countdown!==null&&<small> · about {Math.ceil(r.countdown/60)} min left</small>}</span></div>

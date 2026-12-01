@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {knownSettlement} from '../game/barter';
 import {firstHourGoals,firstSteps} from './firstHourGoals';
@@ -8,12 +8,19 @@ const hiddenStored=()=>{try{return typeof localStorage!=='undefined'&&localStora
  * Each step hides once done, the strip hides when all are done, and the player can dismiss it for good. Never blocks play. */
 export function FirstHourGoals({engine,classic=false}:{engine:Engine;classic?:boolean}){
  const [hidden,setHidden]=useState(hiddenStored);
- const g=engine.game;
- if(hidden)return null;
- const goals=firstHourGoals(g.state,b=>g.finished(b as never),t=>knownSettlement(g,t),firstSteps(g.state,g.state.units));
- if(!goals.length)return null;
+ const g=engine.game,ref=useRef<HTMLElement|null>(null);
+ const goals=hidden?[]:firstHourGoals(g.state,b=>g.finished(b as never),t=>knownSettlement(g,t),firstSteps(g.state,g.state.units));
+ const shown=!classic&&goals.length>0;
+ // The handle dock starts below this card (handleDock.css reads --hw-goals-bottom), so Realm...Forces never cover the tips.
+ useEffect(()=>{
+  const el=ref.current,root=el?.closest('.hw') as HTMLElement|null;if(!shown||!el||!root)return;
+  const set=()=>{if(innerWidth<=760)root.style.removeProperty('--hw-goals-bottom');else root.style.setProperty('--hw-goals-bottom',Math.ceil(el.getBoundingClientRect().bottom-root.getBoundingClientRect().top)+'px');};
+  set();const ro=typeof ResizeObserver==='function'?new ResizeObserver(set):null;ro?.observe(el);addEventListener('resize',set);
+  return()=>{ro?.disconnect();removeEventListener('resize',set);root.style.removeProperty('--hw-goals-bottom');};
+ },[shown,goals.length]);
+ if(hidden||!goals.length)return null;
  const hide=()=>{try{localStorage.setItem(HIDE_KEY,'1');}catch{/* private mode: hide for this session */}setHidden(true);};
- return <aside className={classic?'hud-panel text-base leading-snug px-2 py-1':'hw-goals'} aria-label="Next things to do" data-first-hour-goals>
+ return <aside ref={ref} className={classic?'hud-panel text-base leading-snug px-2 py-1':'hw-goals'} aria-label="Next things to do" data-first-hour-goals>
   <strong>Next</strong><button type="button" className={classic?"float-right min-h-11 min-w-11 px-2 underline":"hw-goals-hide"} aria-label="Hide the first steps guide" onClick={hide}>Hide</button><ol>{goals.map(x=><li key={x}>{x}</li>)}</ol>
  </aside>;
 }

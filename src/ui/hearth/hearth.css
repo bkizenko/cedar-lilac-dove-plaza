@@ -684,12 +684,29 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
  .hw-bottom>.hw-place{grid-column:1/3}
 }
 @media (min-width:761px){
- .hw-bottom>.hw-place{max-height:min(28dvh,220px)}
+ .hw-bottom>.hw-place{max-height:min(36dvh,300px);align-items:safe center}
  /* The selected-building card stops under the handle dock (top 164 + two handle rows) instead of running beneath it. */
  .hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - 164px - 2*48px - 6px - 2*var(--hw-edge)))}
 }
+@media (min-width:761px){
+ /* BT2: the tray stops under the handle dock's two handle rows (164 + 2*48 + 6 gaps), and the Next card steps aside while building. */
+ .hw:has(.hw-hdock:not([hidden])) .hw-bottom>.hw-tray{max-height:min(60dvh,520px,max(220px,calc(100dvh - 164px - 2*48px - 12px - 106px)))}
+ .hw:has(.hw-tray) .hw-goals,.hw:has(.hw-place) .hw-goals{display:none}
+}
+@media (min-width:761px){
+ /* BT2: six 96 px dock buttons (666 px) overflowed the middle grid column and slid under the minimap; they shrink to fit instead. */
+ .hw-bottom>.hw-dock{max-width:100%;min-width:0}
+ .hw-dock>.game-tooltip-anchor{flex:0 1 96px;min-width:0}
+ .hw-dock .hw-dock-btn{max-width:100%}
+ .hw{--hw-dock-h:98px}
+}
+/* BT2: a tall selected-building card in its own grid row pushed the open tray off the top of the screen; beside the tray it spans both rows. */
+@media (min-width:1101px){.hw-bottom>.hw-sel{grid-row:1 / 3}}
+@media (min-width:761px) and (max-width:1100px){.hw:has(.hw-tray):has(.hw-sel) .hw-sel{max-height:26dvh}.hw:has(.hw-tray):has(.hw-sel) .hw-bottom>.hw-tray{max-height:max(180px,calc(100dvh - 280px - 26dvh - 40px))}}
+@media (min-width:761px) and (max-width:1100px){.hw-map-wrap{bottom:112px}.hw .hw-goals{max-width:272px}}
 /* The display-options tip is a nicety: it never sits on the build tray or the placement card. */
 .hw:has(.hw-tray) .hw-hint,.hw:has(.hw-place) .hw-hint{display:none}
-/* The guided-hour card clears the left rail. */
+/* The guided-hour card clears the left rail (the visible 'Next' card is .hw-goals; FirstHourGoals publishes its bottom edge for the handle dock). */
+@media (min-width:761px){.hw .hw-goals{left:var(--hw-panel-left,88px)}}
 .hw .hw-tut,.hw .hw-tut-chip{left:var(--hw-panel-left,88px)}
-@media (max-width:760px){.hw .hw-tut,.hw .hw-tut-chip{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
+@media (max-width:760px){.hw .hw-goals{left:64px;top:142px;max-width:calc(100% - 72px)}.hw .hw-tut,.hw .hw-tut-chip{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
