@@ -294,7 +294,7 @@ import { walkCells, fowCells } from "./gridScale";
 import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
-import { ensureForcesState } from "./forces/index";
+import { ensureForcesState, bridgeStepRefused, carrierWalkGrid } from "./forces/index";
 import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState } from "./settlements/index";
 import "./ships/index"; // registers the boat planId sanitizer
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -1226,6 +1226,7 @@ export class Game {
 
   canStep(u: Unit, x: number, z: number) {
     if (!this.withinWorld(x, z, 1)) return false;
+    if(this.state.forces&&this.bridges.length&&bridgeStepRefused(this,u,x,z))return false; // F1: closed or under-rated bridge deck
     const h = u.hullRecovery?recoverySurfaceHeight(this,x,z):canoeHeight(this,u,x,z);
     if(u.boat?.phase==='aboard'&&this.height(x,z)>=this.waterAt(x,z)+.3)return false;
     if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + WALK_CLEARANCE) || Math.abs(h - u.y) > 2.55) return false;
@@ -4448,7 +4449,7 @@ export class Game {
       let points = [{ x: tx, z: tz }],
         failed = false, nearestEnd = false;
       if (!direct) {
-        const grid=u.haulage==="canoe"?waterNavigation(this,u.boat?.phase==='aboard').grid:this.walk;
+        const grid=u.haulage==="canoe"?waterNavigation(this,u.boat?.phase==='aboard').grid:(this.state.forces&&carrierWalkGrid(this,u))||this.walk; // F1: carts route around under-rated bridges
         const cell = this.world.size / WALK;
         const index = (x: number, z: number) =>
           Math.max(0, Math.min(WALK - 1, Math.floor((z + (this.world.size/2)) / cell))) * WALK +

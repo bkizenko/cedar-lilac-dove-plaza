@@ -102,7 +102,7 @@ test('forces-save: round trip; a save without the field loads unchanged; garbage
 });
 
 test('forces-budget: no per-step hook; reads are cheap',()=>{
- assert.equal(registeredExtensions().ticks.some(id=>id.startsWith('forces')),false,'the layer adds no tick work in F0');
+ assert.deepEqual(registeredExtensions().ticks.filter(id=>id.startsWith('forces')),['forces:bridges'],'only the F1 bridge review ticks, and it returns at once without state.forces');
  const{on}=games();let s=0;const t0=performance.now();
  for(let i=0;i<20000;i++){s+=windHere(on,i%500-250,(i*7)%500-250).strength;s+=carryPace((i%10)/10,(i%7-3)/20,SURFACES[i%5],(i%4)/4,CARRIERS[i%5]);}
  const ms=performance.now()-t0;assert.ok(Number.isFinite(s));assert.ok(ms<500,`20k wind + pace reads took ${ms.toFixed(1)} ms`);

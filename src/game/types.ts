@@ -378,7 +378,7 @@ export type Building = {
   hp: number;
   maxHp: number;
   selected: boolean;
-  bridge?: {ax:number;az:number;bx:number;bz:number};
+  bridge?: import('./transport').BridgeSpan;
   excavation?: {remaining:number;dug:number;quality:number;prospected?:number};
   queue: QueueItem[];
   rally: { x: number; z: number } | null;

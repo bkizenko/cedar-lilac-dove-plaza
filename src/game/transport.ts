@@ -3,7 +3,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 
 /** kind/piers: span technique (bridgeSpans.ts); absent on beam bridges and old saves. piers are distances from bank A. */
-export type BridgeSpan={ax:number;az:number;bx:number;bz:number;kind?:'beam'|'trestle'|'arch';piers?:number[]};
+export type BridgeSpan={ax:number;az:number;bx:number;bz:number;kind?:'beam'|'trestle'|'arch'|'truss'|'suspension';piers?:number[]};
 export const BRIDGE_WIDTH=5.2;
 export const MAX_BRIDGE_SPAN=28;
 /** Largest step from a bank onto the deck; walking and routing both refuse a 2.45 m ledge. */

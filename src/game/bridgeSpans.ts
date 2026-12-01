@@ -4,7 +4,9 @@ import type {ItemKind} from './production';
 import {BUILDINGS} from './constants';
 import {MASONRY_RULES} from './masonry';
 import {skillsEnabled} from './skillRuntime';
-import {MAX_BRIDGE_SPAN,BRIDGE_WIDTH,planBridge,validBridgeSpan,type BridgeSpan} from './transport';
+import {resolveGate} from './extensions';
+import {weatherWaterLevel} from './hydrology';
+import {MAX_BRIDGE_SPAN,BRIDGE_WIDTH,BRIDGE_FREEBOARD,planBridge,validBridgeSpan,type BridgeSpan} from './transport';
 
 /** Span ladder by technique (B2). A beam bridge carries its deck bank to bank; a trestle sets timber pile bents in
  * shallow water so its length is set by how many piers the river bed allows; a stone arch springs dressed-stone arches
@@ -12,7 +14,12 @@ import {MAX_BRIDGE_SPAN,BRIDGE_WIDTH,planBridge,validBridgeSpan,type BridgeSpan}
  * the age masonry needs), never by a research resource. Truss and suspension are named but locked. */
 export type BridgeKind='beam'|'trestle'|'arch'|'truss'|'suspension';
 export const BUILDABLE_BRIDGE_KINDS=['beam','trestle','arch'] as const;
-export type BuildableBridgeKind=typeof BUILDABLE_BRIDGE_KINDS[number];
+/** F1 (forces layer, claude/DESIGN-forces-layer.md 2.2): in a game with state.forces the ladder runs to truss and rope suspension. */
+export const FORCES_BRIDGE_KINDS=['beam','trestle','arch','truss','suspension'] as const;
+export type BuildableBridgeKind=typeof FORCES_BRIDGE_KINDS[number];
+const forcesOn=(g:Game)=>g.state.forces!==undefined;
+/** Techniques this game can ever build, in ladder order (cheapest first). */
+export const bridgeKindsFor=(g:Game):readonly BuildableBridgeKind[]=>forcesOn(g)?FORCES_BRIDGE_KINDS:BUILDABLE_BRIDGE_KINDS;
 export type BridgeTechnique={kind:BridgeKind;label:string;maxSpan:number;/** longest clear gap between two supports */maxBay:number;
  /** deepest water a pier may stand in (m) */pierMaxDepth:number;/** pier-free width kept around the deepest water (boat channel) */channel:number;
  woodPerM:number;stonePerM:number;woodPerPier:number;stonePerPier:number;
@@ -31,16 +38,38 @@ export const BRIDGE_TECHNIQUES:Record<BridgeKind,BridgeTechnique>={
  arch:{kind:'arch',label:'Stone arch bridge',maxSpan:120,maxBay:20,pierMaxDepth:3.5,channel:10,
   woodPerM:1,stonePerM:4,woodPerPier:4,stonePerPier:12,items:[{kind:'dressedStone',perM:1/5,perPier:0},{kind:'lime',perM:1/15,perPier:0}],
   workPerM:6.5,workPerPier:45,baseCrew:3,crewPerM:1/15,maxCrew:8,hpMul:4,wear:.2},
- truss:{kind:'truss',label:'Timber truss bridge',maxSpan:150,maxBay:150,pierMaxDepth:0,channel:0,woodPerM:0,stonePerM:0,woodPerPier:0,stonePerPier:0,items:[],
-  workPerM:0,workPerPier:0,baseCrew:0,crewPerM:0,maxCrew:0,hpMul:1,wear:1,locked:'Truss bridges are not yet buildable'},
- suspension:{kind:'suspension',label:'Rope suspension bridge',maxSpan:200,maxBay:200,pierMaxDepth:0,channel:0,woodPerM:0,stonePerM:0,woodPerPier:0,stonePerPier:0,items:[],
-  workPerM:0,workPerPier:0,baseCrew:0,crewPerM:0,maxCrew:0,hpMul:1,wear:1,locked:'Suspension bridges are not yet buildable'},
+ // F1: truss and rope suspension are buildable only with the forces layer; `locked` applies to every other game.
+ truss:{kind:'truss',label:'Timber truss bridge',maxSpan:150,maxBay:40,pierMaxDepth:1.5,channel:12,
+  woodPerM:3.2,stonePerM:.3,woodPerPier:14,stonePerPier:6,items:[{kind:'cordage',perM:1/10,perPier:2}],
+  workPerM:5,workPerPier:30,baseCrew:3,crewPerM:1/15,maxCrew:8,hpMul:2,wear:1.5,locked:'Truss bridges are not yet buildable'},
+ suspension:{kind:'suspension',label:'Rope suspension bridge',maxSpan:200,maxBay:200,pierMaxDepth:0,channel:0,
+  woodPerM:1.2,stonePerM:.2,woodPerPier:0,stonePerPier:0,items:[{kind:'cordage',perM:1/2,perPier:0}],
+  workPerM:3,workPerPier:0,baseCrew:3,crewPerM:1/25,maxCrew:6,hpMul:.8,wear:2,locked:'Suspension bridges are not yet buildable'},
 };
 /** Longest span any buildable technique can reach; geometry checks use it, the technique decides the rest. */
 export const ABSOLUTE_MAX_BRIDGE_SPAN=BRIDGE_TECHNIQUES.arch.maxSpan;
+/** Same, for this game (the forces layer adds truss and suspension). */
+export const absoluteMaxBridgeSpan=(g:Game)=>forcesOn(g)?BRIDGE_TECHNIQUES.suspension.maxSpan:ABSOLUTE_MAX_BRIDGE_SPAN;
+/** F1 forces-layer bridge rules (design values; claude/DESIGN-forces-layer.md 2.2). */
+export const BRIDGE_FORCES=Object.freeze({
+ /** Load ratings, lowest first. A carrier ranked above a span's rating is refused (routing and stepping). */
+ ratings:Object.freeze(['foot','pack','cart','heavy'] as const),
+ /** Longest beam bay that still carries carts; longer beam spans are foot and pack only (FD5 a). */
+ beamCartBay:12,
+ rating:Object.freeze({trestle:'cart',arch:'heavy',truss:'heavy',suspension:'pack'} as const),
+ /** Each suspension bank must stand this far above its water. */
+ suspensionBankMetres:1.6,
+ /** Arch centring: timber per metre of span that is part of the wood bill, and the share returned on completion. */
+ centringWoodPerM:.6,centringReturn:.5,
+ /** Extra deck height over the standard freeboard (an arch springs its deck high). */
+ deckRise:Object.freeze({beam:0,trestle:0,arch:.6,truss:0,suspension:.8} as const),
+});
+export type BridgeRating=typeof BRIDGE_FORCES.ratings[number];
 /** Work-seconds a resident must have practised building before the village can frame trestle bents. */
 export const TRESTLE_BUILDER_SECONDS=300;
 const CORDAGE=['twistCordageHand','twistCordage'] as const,MASONRY=['dressStone'] as const;
+/** Flood water rise (hydrology.weatherWaterLevel flood +0.55 m) the quote and flood check measure the deck against. */
+export const FLOOD_RISE_METRES=weatherWaterLevel(0,'flood');
 const spanLength=(s:BridgeSpan)=>Math.hypot(s.bx-s.ax,s.bz-s.az);
 const living=(g:Game,team:number)=>g.state.units.filter((u:Unit)=>u.team===team&&u.hp>0&&!u.prisoner&&u.enslavedFrom===undefined);
 /** A method is held when the society delivered a useful batch, or a living member made or was taught it. */
@@ -55,7 +84,9 @@ function practisedBuilder(g:Game,team:number){
 }
 /** Why this society cannot use a technique, or null when it can. Uses existing unlocks only. */
 export function bridgeTechniqueLock(g:Game,team:number,kind:BridgeKind):string|null{
- const tech=BRIDGE_TECHNIQUES[kind];if(tech.locked)return tech.locked;
+ const tech=BRIDGE_TECHNIQUES[kind];
+ if(forcesOn(g)){const f=forcesBridgeLock(g,team,kind);if(f!==undefined)return f;}
+ else if(tech.locked)return tech.locked;
  if(kind==='beam')return null;
  if(kind==='trestle'){
   if(!methodHeld(g,team,CORDAGE))return 'Trestle bridges need rope: twist cordage at least once';
@@ -67,8 +98,27 @@ export function bridgeTechniqueLock(g:Game,team:number,kind:BridgeKind):string|n
  if(!methodHeld(g,team,MASONRY))return 'Stone arch bridges need masonry: dress stone at a quarry first';
  return null;
 }
+/** F1: with the forces layer, a working method row (methods/defs-bridges.ts) opens each technique when the game tracks
+ * methods; without methods, trestle and arch keep B2's gates and truss/suspension get practice gates here.
+ * undefined = fall through to B2's rules. */
+function forcesBridgeLock(g:Game,team:number,kind:BridgeKind):string|null|undefined{
+ if(kind==='beam')return null;
+ const m=resolveGate(g,team,`bridge:${kind}`);if(m!==undefined)return m;
+ if(kind==='trestle'||kind==='arch')return undefined;
+ if(kind==='truss'){
+  const t=g.tribe(team);if(!t||t.age<2)return 'Truss bridges need the Iron Age for iron fastenings';
+  const trestle=bridgeTechniqueLock(g,team,'trestle');if(trestle)return `Truss bridges grow from trestle work. ${trestle}`;
+  const built=g.state.buildings.filter(b=>b.team===team&&b.type==='bridge'&&g.finished(b)&&b.bridge&&(b.bridge.kind==='trestle'||b.bridge.kind==='arch')).length;
+  return built>=1?null:'Truss bridges need one finished trestle or arch bridge first';
+ }
+ const practice=(g.tribe(team)?.productionPractice||{}) as Record<string,{batches:number}|undefined>;
+ const batches=CORDAGE.reduce((n,r)=>n+(practice[r]?.batches||0),0);
+ return batches>=SUSPENSION_CORDAGE_BATCHES?null:`Rope suspension bridges need heavy rope: twist cordage ${SUSPENSION_CORDAGE_BATCHES} times (${batches} so far)`;
+}
+/** Cordage batches a society must have twisted before it can hang a rope bridge (no-methods games). */
+export const SUSPENSION_CORDAGE_BATCHES=6;
 export function maxBridgeSpanFor(g:Game,team:number){
- let max=MAX_BRIDGE_SPAN;for(const k of BUILDABLE_BRIDGE_KINDS)if(!bridgeTechniqueLock(g,team,k))max=Math.max(max,BRIDGE_TECHNIQUES[k].maxSpan);return max;
+ let max=MAX_BRIDGE_SPAN;for(const k of bridgeKindsFor(g))if(!bridgeTechniqueLock(g,team,k))max=Math.max(max,BRIDGE_TECHNIQUES[k].maxSpan);return max;
 }
 /** Depth of water under the deck centreline at distance t from bank A. */
 function depthAt(g:Game,s:BridgeSpan,t:number){const L=spanLength(s)||1,x=s.ax+(s.bx-s.ax)*t/L,z=s.az+(s.bz-s.az)*t/L;return g.waterAt(x,z)-g.height(x,z);}
@@ -83,6 +133,7 @@ export type PierLayout={ok:true;piers:number[]}|{ok:false;reason:string};
  * inside the clear channel kept around the deepest water, so boats still pass between the piers. */
 export function layoutPiers(g:Game,s:BridgeSpan,kind:BridgeKind):PierLayout{
  const tech=BRIDGE_TECHNIQUES[kind],L=spanLength(s);
+ if(kind==='suspension'){const low=suspensionBankIssue(g,s);return low?{ok:false,reason:low}:{ok:true,piers:[]};}
  if(L<=tech.maxBay)return{ok:true,piers:[]};
  if(tech.pierMaxDepth<=0)return{ok:false,reason:`${tech.label}s cannot stand piers in the river`};
  let deepT=0,deep=-Infinity;for(let t=0;t<=L;t+=.5){const d=depthAt(g,s,t);if(d>deep){deep=d;deepT=t;}}
@@ -98,26 +149,42 @@ export function layoutPiers(g:Game,s:BridgeSpan,kind:BridgeKind):PierLayout{
  }
  return{ok:true,piers};
 }
+/** Rope suspension hangs from two high banks: null when both stand high enough above their water. */
+export function suspensionBankIssue(g:Game,s:BridgeSpan){
+ const need=BRIDGE_FORCES.suspensionBankMetres,low=Math.min(g.height(s.ax,s.az)-g.waterAt(s.ax,s.az),g.height(s.bx,s.bz)-g.waterAt(s.bx,s.bz));
+ return low>=need?null:`Rope suspension needs both banks ${need} m above the water (lowest is ${Math.max(0,low).toFixed(1)} m)`;
+}
 export type BridgeChoice={ok:true;kind:BuildableBridgeKind;piers:number[];length:number;longer?:string}|{ok:false;reason:string;length:number};
 /** The cheapest technique this society holds that can carry the span; `longer` says what blocks the next rung. */
 export function chooseBridgeTechnique(g:Game,team:number,s:BridgeSpan):BridgeChoice{
  const L=spanLength(s);let reason='';
- for(const kind of BUILDABLE_BRIDGE_KINDS){
+ const kinds=bridgeKindsFor(g);
+ for(const kind of kinds){
   const tech=BRIDGE_TECHNIQUES[kind];if(L>tech.maxSpan)continue;
-  const lock=bridgeTechniqueLock(g,team,kind);if(lock){reason||=`${L.toFixed(0)} m is too long for a ${tech.kind==='trestle'?'beam bridge (28 m)':'trestle bridge (80 m)'}. ${lock}`;continue;}
+  const prev=kinds[kinds.indexOf(kind)-1]??'beam';
+  const lock=bridgeTechniqueLock(g,team,kind);if(lock){reason||=`${L.toFixed(0)} m is too long for a ${tech.kind==='trestle'?'beam bridge (28 m)':`${BRIDGE_TECHNIQUES[prev].label.toLowerCase()} (${BRIDGE_TECHNIQUES[prev].maxSpan} m)`}. ${lock}`;continue;}
   const layout=layoutPiers(g,s,kind);if(!layout.ok){reason||=layout.reason;continue;}
   return{ok:true,kind,piers:layout.piers,length:L,longer:longerSpanNote(g,team,kind)};
  }
- return{ok:false,reason:reason||`${L.toFixed(0)} m is longer than any bridge can span (${ABSOLUTE_MAX_BRIDGE_SPAN} m)`,length:L};
+ return{ok:false,reason:reason||`${L.toFixed(0)} m is longer than any bridge can span (${absoluteMaxBridgeSpan(g)} m)`,length:L};
 }
 /** Why the next technique up the ladder is not available (shown with the drag message). */
 export function longerSpanNote(g:Game,team:number,kind:BuildableBridgeKind){
- const i=BUILDABLE_BRIDGE_KINDS.indexOf(kind);
- for(const next of [...BUILDABLE_BRIDGE_KINDS.slice(i+1),'truss' as const]){const lock=bridgeTechniqueLock(g,team,next);if(lock)return `Longer than ${BRIDGE_TECHNIQUES[kind].maxSpan} m: ${lock}`;}
+ const kinds=bridgeKindsFor(g),i=kinds.indexOf(kind);
+ for(const next of forcesOn(g)?kinds.slice(i+1):[...kinds.slice(i+1),'truss' as const]){const lock=bridgeTechniqueLock(g,team,next);if(lock)return `Longer than ${BRIDGE_TECHNIQUES[kind].maxSpan} m: ${lock}`;}
  return `${BRIDGE_TECHNIQUES[kind].maxSpan} m is the longest ${BRIDGE_TECHNIQUES[kind].label.toLowerCase()}`;
 }
 /** Stored spans carry their technique; old saves (no kind) are beam bridges. */
-export const bridgeKindOf=(s:BridgeSpan):BuildableBridgeKind=>s.kind==='trestle'||s.kind==='arch'?s.kind:'beam';
+export const bridgeKindOf=(s:BridgeSpan):BuildableBridgeKind=>s.kind==='trestle'||s.kind==='arch'||s.kind==='truss'||s.kind==='suspension'?s.kind:'beam';
+/** F1 load rating: who may cross. Beam bays past 12 m are foot and pack only (FD5 a). */
+export function bridgeRating(s:BridgeSpan):BridgeRating{
+ const kind=bridgeKindOf(s);if(kind==='beam')return spanLength(s)<=BRIDGE_FORCES.beamCartBay?'cart':'pack';return BRIDGE_FORCES.rating[kind];
+}
+export const ratingRank=(r:BridgeRating)=>BRIDGE_FORCES.ratings.indexOf(r);
+const RATING_TEXT:Record<BridgeRating,string>={foot:'people on foot',pack:'people and pack animals, no carts',cart:'carts',heavy:'carts and heavy loads'};
+/** Timber centring an arch needs (already in its wood bill); the returned share comes back when the arch is finished. */
+export function archCentringWood(s:BridgeSpan){return bridgeKindOf(s)==='arch'?Math.ceil(BRIDGE_FORCES.centringWoodPerM*spanLength(s)):0;}
+export function archCentringReturn(s:BridgeSpan){return Math.floor(archCentringWood(s)*BRIDGE_FORCES.centringReturn);}
 export function bridgeCost(s:BridgeSpan,kind=bridgeKindOf(s),piers=s.piers?.length??0):Cost{
  const L=spanLength(s),tech=BRIDGE_TECHNIQUES[kind];
  if(kind==='beam'){const scale=Math.max(1,L/16);return{wood:Math.ceil(BUILDINGS.bridge.wood*scale),stone:Math.ceil(BUILDINGS.bridge.stone*scale)};}
@@ -144,8 +211,8 @@ export function bridgeWorkSeconds(s:BridgeSpan){
 export function bridgeCrew(s:BridgeSpan){const tech=BRIDGE_TECHNIQUES[bridgeKindOf(s)];return Math.max(1,Math.min(tech.maxCrew,Math.floor(tech.baseCrew+tech.crewPerM*spanLength(s))));}
 export function bridgeHpMultiplier(s:BridgeSpan){return BRIDGE_TECHNIQUES[bridgeKindOf(s)].hpMul;}
 /** Span with its technique attached (beam stays the bare legacy shape so old and new beam saves match). */
-export function withTechnique(s:BridgeSpan,choice:BridgeChoice&{ok:true}):BridgeSpan{
- const base={ax:s.ax,az:s.az,bx:s.bx,bz:s.bz};return choice.kind==='beam'?base:{...base,kind:choice.kind,piers:choice.piers};
+export function withTechnique(s:BridgeSpan,choice:BridgeChoice&{ok:true},forces=false):BridgeSpan{
+ const base={ax:s.ax,az:s.az,bx:s.bx,bz:s.bz};return choice.kind==='beam'?(forces?{...base,kind:'beam'}:base):{...base,kind:choice.kind,piers:choice.piers};
 }
 /** Click placement: the shortest crossing the society can actually build (beam first, then longer techniques). */
 export function planTeamBridge(g:Game,team:number,x:number,z:number):BridgeSpan|null{
@@ -155,7 +222,7 @@ export function planTeamBridge(g:Game,team:number,x:number,z:number):BridgeSpan|
 }
 /** Drawn or planned span: geometry, then technique, then stored goods. Null when buildable. */
 export function bridgeSpanIssue(g:Game,team:number,s:BridgeSpan,drawn:boolean){
- if(drawn&&!validBridgeSpan(g,s,ABSOLUTE_MAX_BRIDGE_SPAN))return `Drag between clear, gentle banks across shallow water (5–${maxBridgeSpanFor(g,team)} m)`;
+ if(drawn&&!validBridgeSpan(g,s,absoluteMaxBridgeSpan(g)))return `Drag between clear, gentle banks across shallow water (5–${maxBridgeSpanFor(g,team)} m)`;
  const choice=chooseBridgeTechnique(g,team,s);if(!choice.ok)return choice.reason;
  return bridgeItemsIssue(g,team,s,choice.kind,choice.piers.length);
 }
@@ -166,11 +233,20 @@ export function bridgeQuote(g:Game,team:number,s:BridgeSpan){
  const tech=BRIDGE_TECHNIQUES[choice.kind],cost=bridgeCost(s,choice.kind,choice.piers.length),items=bridgeItems(s,choice.kind,choice.piers.length);
  const goods=[`${cost.wood} logs`,`${cost.stone} stone`,...items.map(i=>`${i.amount} ${i.kind==='dressedStone'?'dressed stone':i.kind}`)].join(' · ');
  const work=Math.round(bridgeWorkSeconds(withTechnique(s,choice))),crew=bridgeCrew(withTechnique(s,choice));
- return `${tech.label} · ${L.toFixed(0)} m${choice.piers.length?` · ${choice.piers.length} piers`:''} · ${goods} · ${work}s work, crew ${crew} · ${choice.longer}`;
+ const forces=forcesOn(g)?forcesQuote(withTechnique(s,choice,true)):'';
+ return `${tech.label} · ${L.toFixed(0)} m${choice.piers.length?` · ${choice.piers.length} piers`:''} · ${goods} · ${work}s work, crew ${crew}${forces} · ${choice.longer}`;
+}
+/** F1 quote additions: who may cross, flood clearance, centring and gale closure. */
+function forcesQuote(s:BridgeSpan){
+ const kind=bridgeKindOf(s),clear=BRIDGE_FREEBOARD+BRIDGE_FORCES.deckRise[kind]-FLOOD_RISE_METRES,parts=[`carries ${RATING_TEXT[bridgeRating(s)]}`];
+ parts.push(clear>=0?`deck clears flood water by ${clear.toFixed(1)} m`:`deck goes under in a flood`);
+ const c=archCentringReturn(s);if(c)parts.push(`${c} logs of centring returned when finished`);
+ if(kind==='suspension')parts.push('closed in a gale');
+ return ` · ${parts.join(' · ')}`;
 }
 /** Attach the technique this society would use to a bare span (kept as-is when it already carries one, or when no
  * technique can carry it, so geometry errors still read as before). */
 export function attachBridgeTechnique(g:Game,team:number,s:BridgeSpan|null|undefined):BridgeSpan|null{
  if(!s)return null;if(s.kind)return s;
- const choice=chooseBridgeTechnique(g,team,s);return choice.ok?withTechnique(s,choice):s;
+ const choice=chooseBridgeTechnique(g,team,s);return choice.ok?withTechnique(s,choice,forcesOn(g)):s;
 }
