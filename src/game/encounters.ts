@@ -12,7 +12,7 @@ import {visitorPrice,visitorTradeCache,visitorTradeIssue,acceptVisitorTrade,decl
 import {personName} from './people';
 import {lifeEvent} from './communities';
 import type {Game} from './sim';
-import {notifySocietyEvent} from './extensions';
+import {notifySocietyEvent,resolveGate} from './extensions';
 import {noteTraderIncident,isTraderUnit,heldItems,heldGear,robGear,tickTraderIncidents,validTraderIncidentState,traderConsequencesEnabled,traderKnowledgeLines,type ConsequenceTag} from './traderInteraction';
 import {markStolenLoad,stolenMarkRoom,beginLootReturn,PARCEL_ITEMS} from './stolenCargo';
 import {interrogateCaptive,proposeRansom,captiveIntel} from './captiveDealings';
@@ -163,6 +163,7 @@ function finishEncounterAction(g:Game,id:number){if(g.state.encounter?.stranger=
  * the contact; accepted travel commands resume the same physical simulation. */
 export function performContactAction(g:Game,action:ContactAction,id:number,personId?:number,optionId?:string):ContactOutcome{
  const u=target(g,id);if(!u)return {accepted:false,reason:'This person is no longer present'};let result:ContactOutcome;const other=u.prisoner?.originTeam??u.team;
+ {const lang=other!==0?resolveGate(g,other,`contact:${action}@${u.id}`):undefined;if(lang){g.banner(lang,5);return {accepted:false,reason:lang};}} // languages games (L2): actions that need words, by tier
  if(action==='attack')result=beginContactAttack(g,u,personId);
  else if(action==='demand')result=beginContactDemand(g,u);
  else if(action==='capture')result=beginContactCapture(g,u);
