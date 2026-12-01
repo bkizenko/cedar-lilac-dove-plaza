@@ -366,6 +366,8 @@ export type Building = {
   towerPlatform?:import('./towerPlatforms').TowerPlatform;
   /** Graded slope model: the foundation this site needs and the extra goods/labour it was charged (optional; absent on level sites and old saves). */
   site?:import('./slopeTiers').SiteRecord;
+  /** Forces layer only (F3): structure state when not Sound, storeys when raised, bracing, and a pending raise/brace job. Absent elsewhere. */
+  stress?:import('./forces/buildings').BuildingStress;storeys?:number;braced?:true;frameJob?:'raise'|'brace';
   id: number;
   kind: "building";
   type: BldType;

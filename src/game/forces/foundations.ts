@@ -14,7 +14,8 @@ import {applyBearing,floodSite,retrofitBill,settling,settleCause,BEARING_RULES,t
 import {provinceAt} from '../ecologicalProvinces';
 import {siteGroundAt,classifyBearing} from './ground';
 import {bridgeTechniqueLock} from '../bridgeSpans';
-import {BUILDING_MAINTENANCE,buildingCareEnabled,repairQuote,assignBuildingRepair} from '../buildingMaintenance';
+import {BUILDING_MAINTENANCE,repairQuote,assignBuildingRepair} from '../buildingMaintenance';
+import {applySpan} from './buildings';
 import {supplyDrops} from '../campAnchor';
 import type {Bearing} from './rules';
 export {settling,settleCause};
@@ -37,7 +38,8 @@ export const deepFoundationReady=(g:Game,team:number)=>bridgeTechniqueLock(g,tea
 export function withBearing(g:Game,a:SiteAssessment,type:BldType|string,x:number,z:number,w:number,d:number,team=0):SiteAssessment{
  if(!forcesOn(g))return a;
  const bt=BUILD_TIME[type as keyof typeof BUILD_TIME]||16;
- return applyBearing(a,w,d,{bearing:footprintBearing(g,x,z,w,d),deep:deepFoundationReady(g,team),skip:footingSkip(g),baseWork:bt*plotArea({type:type as never,w,d})});
+ const out=applyBearing(a,w,d,{bearing:footprintBearing(g,x,z,w,d),deep:deepFoundationReady(g,team),skip:footingSkip(g),baseWork:bt*plotArea({type:type as never,w,d})});
+ return applySpan(g,out,String(type),w,d,team); // F3 roof span: interior posts when Strained, refused below the Failing line
 }
 /** Stress read for hover, overlay and F3's margin: Strained with one cause while a skipped footing lets the building settle. */
 export function foundationStress(b:Pick<Building,'site'>):{state:'strained';cause:string}|null{
@@ -46,18 +48,13 @@ export function foundationStress(b:Pick<Building,'site'>):{state:'strained';caus
 /** Condition wear multiplier from the foundation (1 = normal). */
 export const foundationWearMultiplier=(b:Pick<Building,'site'>)=>settling(b.site)?BEARING_RULES.settleWear:1;
 
-/** Tick hook: settling buildings lose condition (settleWear-1) times their current maintenance rate on top of normal wear, with the same
- *  floor and hp coupling as buildingMaintenance. Also closes a retrofit once its repair job is gone (completed). */
+/** Tick hook: closes a retrofit once its repair job is gone (completed). Settling wear (x settleWear) is applied by buildingMaintenance. */
 export function forcesFoundationsTick(g:Game,dt:number){
  if(!forcesOn(g)||!(dt>0))return;
+ // F3: the settling wear itself now lives in buildingMaintenance (foundationWearMultiplier / Building.stress); this only closes retrofits.
  for(const b of g.state.buildings){
-  const r=b.site?.bearing;if(!r||r.laid&&!r.retro)continue;
-  if(r.retro){if(!b.repair&&!g.state.retainedBuildingRepairs?.some(c=>c.buildingId===b.id)){r.laid=true;delete r.retro;}continue;}
-  const m=b.maintenance;if(!m||b.hp<=0||m.graceRemaining>0||!buildingCareEnabled(g,b))continue;
-  const extra=Math.min(Math.max(0,m.condition-BUILDING_MAINTENANCE.minimumCondition),dt*m.lastRate*(BEARING_RULES.settleWear-1));
-  if(!(extra>0))continue;
-  m.condition-=extra;m.totalWear+=extra;
-  b.hp=Math.max(Math.min(b.hp,b.maxHp*BUILDING_MAINTENANCE.minimumCondition),b.hp-b.maxHp*extra);
+  const r=b.site?.bearing;if(!r?.retro)continue;
+  if(!b.repair&&!g.state.retainedBuildingRepairs?.some(c=>c.buildingId===b.id)){r.laid=true;delete r.retro;}
  }
 }
 

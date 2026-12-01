@@ -2,12 +2,14 @@
  * F0 forces core entry (claude/DESIGN-forces-layer.md). Pure rules plus one optional save field (state.forces).
  * New-game world option forcesVersion 1 creates state.forces; absent (old saves, default games) = layer off.
  * F0 behaviour: nothing reads the layer except millPower.ts, which uses the shared wind only when the layer is on.
+ * F3 adds forces:buildings (tick + sanitizer for Building.stress/storeys/braced/frameJob).
  * F1 adds one tick hook (forces:bridges) that returns at once without state.forces; with it, it scans bridges only.
  */
 import type {GameState} from '../types';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {forcesBridgesTick} from './bridges';
 import {forcesFoundationsTick} from './foundations';
+import {forcesBuildingsTick,sanitizeBuildingForces} from './buildings';
 import {sanitizeForcesState,emptyForcesState} from './schema';
 export * from './rules';
 export * from './schema';
@@ -17,8 +19,9 @@ export {bearing,classifyBearing,siteGroundAt,wetness} from './ground';
 export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLOPE_COST} from './slope';
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
-export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
+export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,carrierCutter,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
 export {withBearing,footprintBearing,deepFoundationReady,setFootingSkip,footingSkip,foundationStress,foundationWearMultiplier,forcesFoundationsTick,retrofitQuote,retrofitIssue,queueFootingRetrofit,settling,settleCause,type RetrofitQuote} from './foundations';
+export {STRUCTURE_RULES,wallMaterial,storeysOf,maxStoreysFor,nextStructureState,windMargin,structureWind,roofMethods,spanCapacity,applySpan,structureApplies,assessStructure,reviewStructure,reviewStructures,failingCountdown,collapseStructure,structureLossEvents,raiseQuote,raiseIssue,queueRaise,braceQuote,reinforceIssue,queueReinforce,forcesBuildingsTick,sanitizeBuildingForces,type WallMaterial,type StressCause,type BuildingStress,type StructureAssessment,type StructureReview} from './buildings';
 
 /** True when this game runs the forces layer. */
 export const forcesEnabled=(s:Pick<GameState,'forces'>)=>s.forces!==undefined;
@@ -30,3 +33,6 @@ registerStateSanitizer('forces:schema',sanitizeForcesState);
 registerTickHook('forces:bridges',forcesBridgesTick);
 /** F2: settling wear for buildings whose required footing was skipped, and retrofit completion. Returns at once without state.forces. */
 registerTickHook('forces:foundations',forcesFoundationsTick);
+/** F3: building margins (span, storeys, wind, settling), Failing countdown and collapse, raise/brace job completion. Returns at once without state.forces. */
+registerTickHook('forces:buildings',forcesBuildingsTick);
+registerStateSanitizer('forces:buildings',sanitizeBuildingForces);
