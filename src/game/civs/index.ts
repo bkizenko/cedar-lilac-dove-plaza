@@ -1,11 +1,16 @@
 /**
- * Civs package entry (claude/DESIGN-languages-civs-settlements.md). L0 seam: schema and save sanitizer only.
- * Later packages register their hooks here through ../extensions.ts. No gameplay change.
+ * Civs package entry (claude/DESIGN-languages-civs-settlements.md). Package C1: schema, vigour, phases, arrivals, rumours (all pure).
+ * Later packages register their hooks here through ../extensions.ts. No runtime wiring in C1.
+ * civs/measure.ts (reads a live Game) is imported directly, not re-exported, to keep this entry light.
  */
 import type {GameState} from '../types';
 import {registerStateSanitizer} from '../extensions';
 import {sanitizeCivsState,emptyCivsState} from './schema';
 export * from './schema';
+export * from './vigour';
+export * from './phase';
+export * from './arrivals';
+export * from './rumours';
 
 /** True when this game keeps civs records (new-game world option civsVersion 1). */
 export const civsEnabled=(s:Pick<GameState,'civs'>)=>s.civs!==undefined;
