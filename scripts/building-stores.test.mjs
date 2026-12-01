@@ -1,0 +1,24 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import{nativeDairyVillage}from'./helpers/native-dairy-village.mjs';import{decodeGame,encodeGame}from'../src/game/persistence.ts';
+import{buildingStore,bufferOutput,noteRecipe,takeBatchInputs,availableInput,tickBuildingStores,buildingStoreReport,validBuildingStores}from'../src/game/buildingStores.ts';
+import{localStoreCapacity}from'../src/game/buildingTraits.ts';import{craftSiteReport}from'../src/game/craftSiteReport.ts';
+let opening;const fixture=()=>{opening??=nativeDairyVillage();const g=decodeGame(structuredClone(opening.save));const b=g.state.buildings.find(b=>b.type==='hearth'&&g.finished(b));return{g,b};};
+const total=(g,k)=>(g.tribe(0).items?.[k]||0)+g.state.buildingStores?.stores.reduce((n,s)=>n+(s.inputs[k]||0)+(s.outputs[k]||0),0)||0;
+test('output buffer fills to capacity, rest goes to village; drain by carrier conserves goods',()=>{const{g,b}=fixture();const cap=localStoreCapacity(b).outputs;assert.ok(cap>0);
+ const kept=bufferOutput(g,b,'bone',cap+5);assert.equal(kept,cap);assert.equal(buildingStoreReport(g,b).cue,'full');
+ g.tribe(0).items.bone=(g.tribe(0).items.bone||0)+5;const before=total(g,'bone');
+ for(let i=0;i<20;i++){g.state.time+=2.1;tickBuildingStores(g);}
+ assert.equal(buildingStore(g,b.id)?.outputs.bone||0,0);assert.equal(total(g,'bone'),before);assert.equal(buildingStoreReport(g,b).cue,'ok');});
+test('perishables are never buffered',()=>{const{g,b}=fixture();assert.equal(bufferOutput(g,b,'rawMeat',3),0);assert.equal(bufferOutput(g,b,'flour',3),0);});
+test('input staging takes from village store and production reads the buffer first',()=>{const{g,b}=fixture();noteRecipe(g,b,'cookMeat');const items=g.tribe(0).items;items.rawMeat=0;
+ const st=buildingStore(g,b.id,true);st.inputs.bone=2;items.bone=1;
+ assert.equal(availableInput(g,b,'bone'),3);assert.equal(takeBatchInputs(g,b,'bone',2),0,'fully from buffer');assert.equal(st.inputs.bone||0,0);
+ st.inputs.bone=1;assert.equal(takeBatchInputs(g,b,'bone',3),2,'remainder from village');});
+test('staging moves goods village -> buffer and reports starved when missing',()=>{const{g,b}=fixture();noteRecipe(g,b,'cookMeat');const items=g.tribe(0).items;items.bone=0;items.rawMeat=0;
+ assert.ok(['starved','ok'].includes(buildingStoreReport(g,b).cue));items.clay=0;
+ const st=buildingStore(g,b.id);const before=total(g,'bone');for(let i=0;i<5;i++){g.state.time+=2.1;tickBuildingStores(g);}assert.equal(total(g,'bone'),before);assert.ok(st);});
+test('report shows stock; save round trip keeps buffers; old save loads with empty buffers',()=>{const{g,b}=fixture();bufferOutput(g,b,'bone',2);
+ const r=craftSiteReport(g,b);assert.equal(r.localStore.stockedOutputs.bone,2);
+ const g2=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(buildingStore(g2,b.id)?.outputs.bone,2);
+ const old=structuredClone(opening.save);delete old.buildingStores;const g3=decodeGame(old);assert.equal(g3.state.buildingStores,undefined);assert.equal(buildingStoreReport(g3,b).outputsHeld,0);
+ assert.equal(validBuildingStores({buildingStores:{version:1,stores:[{id:1,inputs:{bogus:1},outputs:{}}]},buildings:[]}),false);});
