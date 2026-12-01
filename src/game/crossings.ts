@@ -1,6 +1,7 @@
 import {isRivalTeam} from "./factions";
 import type {Game} from './sim';
 import {planBridge} from './transport';
+import {planTeamBridge,chooseBridgeTechnique} from './bridgeSpans';
 import {rivalKnows} from './rivalDevelopment';
 import {AGE_COST,BUILDINGS} from './constants';
 import {isDependent,reserveSeconds} from './settlement';
@@ -8,13 +9,21 @@ import {isDependent,reserveSeconds} from './settlement';
 type Point={x:number;z:number};
 /** Survey known banks between two disconnected places. The returned placement
  * uses the same physical span validation as a player-built bridge. */
+/** Rivals plan a trestle only where their own methods allow it (same chooser as the player's); beam stays the default and
+ * arches are left to the player. */
+function longRivalSpan(g:Game,team:number,x:number,z:number){
+  if(!isRivalTeam(team))return null;
+  const span=planTeamBridge(g,team,x,z);if(!span)return null;
+  const choice=chooseBridgeTechnique(g,team,span);
+  return choice.ok&&choice.kind==='trestle'?span:null;
+}
 export function findCrossing(g:Game,from:Point,to:Point,team:number){
   const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz);
   if(length<5||length>180||g.workBoard.connected(g,from.x,from.z,to.x,to.z))return null;
   let best:{x:number;z:number;score:number}|null=null;
   for(let step=1;step<10;step++)for(const side of [0,-4,4,-8,8,-12,12]){
     const x=from.x+dx*step/10-dz/length*side,z=from.z+dz*step/10+dx/length*side;
-    const span=planBridge(g,x,z);if(!span)continue;
+    const span=planBridge(g,x,z)??longRivalSpan(g,team,x,z);if(!span)continue;
     const known=(px:number,pz:number)=>team===0?g.exploredAt(px,pz):rivalKnows(g,team,px,pz);
     if(!known(span.ax,span.az)||!known(span.bx,span.bz))continue;
     const a=g.workBoard.connected(g,from.x,from.z,span.ax,span.az)&&g.workBoard.connected(g,to.x,to.z,span.bx,span.bz);

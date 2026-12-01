@@ -11,6 +11,7 @@ import {SiegeRamLayer} from './siegeRams';
 import {SailRigs} from './sailRigs';
 import {InstanceCameraCull} from './instanceCameraCull';
 import {HousingPacketLayer} from './housingPackets';
+import {BridgePierLayer} from './bridgePierLayer';
 import{civicPartColor}from'./classicalBuildings';
 import{BuildingGroundingLayer}from'./buildingGrounding';
 import {countEntityFrustum,type CensusSource} from './entityFrustumCensus';
@@ -391,6 +392,7 @@ export class WorldView {
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
   private housingPackets:HousingPacketLayer|null=null;
+  private bridgePiers:BridgePierLayer|null=null;
   private methodRecordMarkers:MethodRecordLayer|null=null;
   private groundItems:GroundItemLayer|null=null;
   private workCues:WorkCueLayer|null=null;
@@ -1285,6 +1287,7 @@ export class WorldView {
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
     this.housingPackets=new HousingPacketLayer(this.scene);
+    this.bridgePiers=new BridgePierLayer(this.scene);
     this.fibreWork=new FibreWorkLayer(this.scene);
     for (const t of UNIT_TYPES) {
       const geo = unitGeo(t);
@@ -2328,6 +2331,7 @@ export class WorldView {
 
   private syncCargo(game: Game) {
     this.housingPackets?.sync(game);
+    this.bridgePiers?.sync(game);
     this.draftCarts?.sync(game,this.quality,this.shadowsEnabled);
     try{this.tradeVisuals?.sync(game,this.shadowsEnabled&&this.quality!=='low');}catch(e){console.error('trade visuals disabled:',e);this.tradeVisuals?.dispose();this.tradeVisuals=null;}
     this.methodRecordMarkers?.sync(game,this.quality,this.shadowsEnabled);
@@ -3450,6 +3454,7 @@ export class WorldView {
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
+    this.bridgePiers?.dispose();this.bridgePiers=null;
     this.draftCarts?.dispose();this.draftCarts=null;
     this.tradeVisuals?.dispose();this.tradeVisuals=null;
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;

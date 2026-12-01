@@ -6,6 +6,7 @@ import { workRuntime } from "./workRuntime";
 import { hasTaskCommitment } from "./workCommitments";
 import { isDependent, reserveSeconds } from "./settlement";
 import { predisposition } from "./people";
+import { BRIDGE_TECHNIQUES, bridgeCost, bridgeKindOf } from "./bridgeSpans";
 import { supplyDrops, supplyApproach, supplyReached } from "./campAnchor";
 export const BUILDING_MAINTENANCE = Object.freeze({
   version: 1,
@@ -67,7 +68,10 @@ export type RetainedBuildingRepair = {
   team: number;
   repair: BuildingRepair;
 };
-const excluded = new Set(["farm", "trench", "bridge"]);
+const excluded = new Set(["farm", "trench"]);
+/** Bridges wear by technique (bridgeSpans.ts: beam 1, trestle 1.25, arch 0.2) and repair against their own span cost. */
+const wearMultiplier = (b: Building) => (b.bridge ? BRIDGE_TECHNIQUES[bridgeKindOf(b.bridge)].wear : 1);
+const upkeepCost = (b: Building): Cost => (b.bridge ? bridgeCost(b.bridge) : BUILDINGS[b.type]);
 const keys = (v: object, list: string[]) => Object.keys(v).every((k) => list.includes(k));
 const positive = (v: unknown, max = 1e12) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
@@ -83,7 +87,7 @@ export function repairPacketSpeed(g: Game, u: Unit) {
 }
 const jobId = (b: Building) => `building-repair:${b.id}`;
 export function maintenanceMaterial(b: Building) {
-  const c = BUILDINGS[b.type];
+  const c = upkeepCost(b);
   return (c.stone || 0) > (c.wood || 0) ? "stone" : "timber";
 }
 export function buildingCareEnabled(g: Game, b: Building) {
@@ -97,7 +101,7 @@ export function repairQuote(b: Building) {
   const hpBudget = Math.max(0, b.maxHp - b.hp),
     conditionBudget = Math.max(0, 1 - (b.maintenance?.condition ?? 1)),
     fraction = Math.max(hpBudget / b.maxHp, conditionBudget),
-    c = BUILDINGS[b.type],
+    c = upkeepCost(b),
     materials: Cost = {};
   if (fraction <= 1e-8) return null;
   const wood = Math.ceil(Math.max(1, c.wood || 0) * fraction * 0.35),
@@ -454,7 +458,8 @@ export function tickBuildingMaintenance(g: Game, dt: number) {
           : g.state.weather === "rain"
             ? BUILDING_MAINTENANCE.rainMultiplier
             : 1) *
-        (used.has(b.id) || b.queue.length ? BUILDING_MAINTENANCE.useMultiplier : 1);
+        (used.has(b.id) || b.queue.length ? BUILDING_MAINTENANCE.useMultiplier : 1) *
+        wearMultiplier(b);
       m.lastRate = rate;
       m.wearSeconds += wearDt;
       const wear = Math.min(
