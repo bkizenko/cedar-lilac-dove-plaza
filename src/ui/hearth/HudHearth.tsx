@@ -34,6 +34,7 @@ import {HelpScreen} from './helpScreen';
 import {RoadsCard} from './roadsCard';
 import {RealmCard} from '../realm/RealmCard';
 import {QuestCard} from '../quests/QuestCard';
+import {SettlementsHud} from '../settlements/SettlementsHud';
 import {TutorialCard} from './TutorialCard';
 import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,MinimapCard,IconBtn,cx,type DockKey} from './parts';
 import {MinimapReopen,useMinimapCollapsed} from './minimapToggle';
@@ -100,6 +101,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&!screen&&<RoadsCard engine={engine}/>}
   {!founding&&!screen&&<RealmCard engine={engine}/>}
   {!founding&&!screen&&<QuestCard engine={engine}/>}
+  {!founding&&!screen&&<SettlementsHud engine={engine}/>}
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={22}/>Paused</div>}
 
   <div className="hw-bottom">
