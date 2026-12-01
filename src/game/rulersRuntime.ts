@@ -15,7 +15,7 @@ import {effects,apply,noTies,type Ties,type Effect} from './ties';
 import {nudgeSocietyRelation,societyRelation} from './societyRelations';
 import {yearlyCivic,beginCivic} from './societyCivicRuntime';
 import {settleGate,raidGate,growthBias,tradeCadenceBias,breakawayLoss,noteRaid,noteMarriage,noteSettlement,yearlySocieties,decisionsEnabled} from './societyRuntime';
-import {liveClaims,cbLegitimacyCost,unrest,stageOf,type Claim,type CasusBelli,type Stage as UnrestStage} from './unrest';
+import {liveClaims,cbLegitimacyCost,unrest,stageOf,shiftedUnrest,type Claim,type CasusBelli,type Stage as UnrestStage} from './unrest';
 import {wonderEffect} from './wonderEffects';
 import {sendRefugees} from './refugees';
 import {rivalBloodPrice} from './bloodPrice';
@@ -463,7 +463,7 @@ export function unrestOf(g:Game,team:number):{value:number;stage:UnrestStage;why
  const hunger=c01(1-reserveSeconds(g,team)/600),lg=Object.values(me.civ.polity.legitimacy),legit=Math.max(0,Math.min(100,30+100*Math.max(0,...lg)+wonderEffect(g.state,team,'concord')+governanceUnrest(g,team).legitimacy-cbDebtOf(g,team)-(regencyOf(me.dynasty)?REGENCY_LEGIT_PENALTY:0))); // source weights sum to ~1; the strongest pillar carries the house
  const v=unrest({legitimacy:legit,warWeariness:Math.min(100,Math.max(wars*35,wearinessOf(g,team))+Math.min(30,against/3)),foodShortage:hunger*100,taxBurden:Math.max(0,Math.min(100,20+governanceUnrest(g,team).tax)),faithDivergence:0,coalitionLoss:breakawayLoss(g,team),rulerPopularity:60},me.civ.polity);
  const why:string[]=[];if(wars)why.push('at war');if(wearinessOf(g,team)>=50)why.push('the war has worn the people down');if(against>0)why.push('claims press on the house');if(cbDebtOf(g,team)>0)why.push('the house spent its standing on a cause');if(hunger>.5)why.push('food is short');
- return {value:v,stage:stageOf(v),why};
+ const sv=shiftedUnrest(v,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<v)why.push('a faction left to found a hearth');else if(sv>v)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
 }
 
 /** Permit for the other three journeys the drivers steer. These reuse the real parties that already exist (scouts with provisions, barter

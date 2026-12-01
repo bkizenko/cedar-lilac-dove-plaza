@@ -5,7 +5,26 @@ import {wonderPrestige} from './wonderEffects';
 export const CIVIC_PRESTIGE_RULES = {
   duplicateMultiplier: .55,
   landmarkValue: {grove:8,cairn:14,temple:45,university:34} satisfies Partial<Record<BldType,number>>,
+  /** S3 (motive M7): each thriving daughter city or chartered town adds prestige to the mother city, with the same duplicate falloff. */
+  daughterValue: 16, townValue: 10, thrivingResidents: 6,
 } as const;
+
+/** Thriving daughters and towns of `team` (settlements only): a daughter city whose society lives with enough people and a standing hall;
+ * a chartered town that is loyal or restive and lives with enough residents. Sorted by value, then by id. */
+export function daughterPrestige(g:Game,team=0){
+  const st=g.state.settlements;if(team!==0||!st)return {points:0,rows:[] as {kind:'daughter'|'town';id:number;value:number}[]};
+  const R=CIVIC_PRESTIGE_RULES,rows:{kind:'daughter'|'town';id:number;value:number}[]=[];
+  const residents=(hall:number)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.homeHall===hall).length;
+  for(const d of st.departed??[]){
+    if(d.how!=='daughter'||rows.some(r=>r.kind==='daughter'&&r.id===d.team))continue;
+    const t=g.tribe(d.team);if(!t||t.alive===false)continue;
+    const hall=g.state.buildings.some(b=>b.team===d.team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+    if(hall&&g.popNow(d.team)>=R.thrivingResidents)rows.push({kind:'daughter',id:d.team,value:R.daughterValue});
+  }
+  for(const h of st.halls)if(h.charter==='town'&&!h.intent&&(h.stage==='loyal'||h.stage==='restive')&&residents(h.hall)>=R.thrivingResidents&&g.state.buildings.some(b=>b.id===h.hall&&b.team===0&&b.hp>0&&g.finished(b)))rows.push({kind:'town',id:h.hall,value:R.townValue});
+  rows.sort((a,b)=>b.value-a.value||a.id-b.id);
+  return {points:rows.reduce((sum,r,i)=>sum+r.value*R.duplicateMultiplier**i,0),rows};
+}
 
 export function civicPrestige(g:Game,team=0){
   const values=new Map<BldType,number[]>();
@@ -21,6 +40,6 @@ export function civicPrestige(g:Game,team=0){
   const landmarks=[...values].map(([type,group])=>({
     type,count:group.length,points:group.sort((a,b)=>b-a).reduce((sum,value,index)=>sum+value*CIVIC_PRESTIGE_RULES.duplicateMultiplier**index,0),
   }));
-  const wonders=wonderPrestige(g.state,team);
-  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0))+wonders.total,landmarks,wonders:wonders.rows};
+  const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team);
+  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total,landmarks,wonders:wonders.rows,daughters:daughters.rows};
 }

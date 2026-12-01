@@ -298,6 +298,7 @@ import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import { ensureQuestsState } from "./quests/index";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 
@@ -3609,7 +3610,8 @@ export class Game {
 
   landSeaFolk() {
     const you = this.tribe(0);
-    const hall = this.state.buildings.find(
+    const hearth=birthHall(this,0);if(hearth===null)return; // S3: hearth capacity (settlements only): arrivals go to the hall with room
+    const hall = hearth ?? this.state.buildings.find(
       (b) => b.team === 0 && b.type === "townhall" && b.hp > 0,
     );
     if (!you || !hall || this.state.growthPolicy === "stable") return;
@@ -3643,6 +3645,7 @@ export class Game {
       migrant.target = null;
       migrant.tx = hall.x + 4;
       migrant.tz = hall.z + 4;
+      if(hearth)migrant.homeHall=hall.id; // S3: counted at the hall with room
       migrant.hp = Math.max(20, migrant.hp);
       label =
         roll < 0.4
@@ -3802,7 +3805,8 @@ export class Game {
           if (reserveSeconds(this, tr.id) >= 900) this.welcomeSoul(tr.id, home.x, home.z);
           return false;
         }
-        const hall = this.state.buildings.find(
+        const hearth=birthHall(this,tr.id);if(hearth===null)return false; // S3: hearth capacity (settlements only): the hall with room; every hall crowded = no birth
+        const hall = hearth ?? this.state.buildings.find(
           (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
         );
         if (!hall) return false;

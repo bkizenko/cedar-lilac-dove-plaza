@@ -7,6 +7,7 @@
 import type {GameState} from '../types';
 import {STAGES,type Stage} from '../breakaways';
 import {MOTIVE_IDS,type MotiveId} from '../motives/index';
+import {sanitizeIncentives,type IncentiveFields} from './incentivesState';
 
 export const CHARTERS=['colony','town','outpost','daughter'] as const;
 export type Charter=typeof CHARTERS[number];
@@ -41,7 +42,7 @@ export type HallJourney={id:number;kind:'levy'|'aid';hall:number;unitId:number;g
 export type DepartedHall={hall:number;team:number;how:Parting;at:number};
 export type SettlementsState={version:1;capital:number;halls:HallRecord[];nextReviewIndex:number;
  /** S2: carriers on the road (at most MAX_JOURNEYS) */journeys?:HallJourney[];
- /** S2: halls that left and the society each became (last MAX_DEPARTED) */departed?:DepartedHall[]};
+ /** S2: halls that left and the society each became (last MAX_DEPARTED) */departed?:DepartedHall[]}&IncentiveFields;
 export const MAX_JOURNEYS=32,MAX_DEPARTED=32;
 export const MAX_HALL_RECORDS=64;
 
@@ -92,5 +93,6 @@ export function sanitizeSettlementsState(s:GameState){
  if(Array.isArray(r.departed)){const ds:DepartedHall[]=[];for(const d of r.departed.slice(-MAX_DEPARTED)){const x=d as Record<string,unknown>;
   if(x&&typeof x==='object'&&int(x.hall)&&int(x.team)&&(PARTINGS as readonly string[]).includes(x.how as string)&&fin(x.at))ds.push({hall:x.hall,team:x.team,how:x.how as Parting,at:x.at});}
   if(ds.length)out.departed=ds;}
+ sanitizeIncentives(r,out); // S3: parties, unrest shifts, frontier claims, route gaps, hearth offers
  (s as {settlements?:SettlementsState}).settlements=out;
 }
