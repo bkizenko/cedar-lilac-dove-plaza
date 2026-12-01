@@ -6,12 +6,14 @@ import {ExcavationSurface} from './excavationSurface';
 /** Painterly tilled-field shading: irregular, noise-warped plot edge (square corners rounded, merged edges left straight), ridge and
  * furrow that follows the contour and meanders a little, one look per crop stage, weeds, stone terrace lips on slopes, and the Water
  * mode tint. All colours here are muted on purpose. */
-const FIELD_GLSL_HEAD=`varying vec4 vFieldEdges;varying vec4 vFieldLook;varying vec4 vFieldSoil;varying vec2 vFieldLocal;varying vec2 vFieldHalf;uniform float fieldWaterMode;
+const FIELD_GLSL_HEAD=`varying vec4 vFieldEdges;varying vec4 vFieldLook;varying vec4 vFieldSoil;varying vec2 vFieldLocal;varying vec2 vFieldHalf;varying vec4 vFieldMask;uniform float fieldWaterMode;uniform sampler2D fieldMaskTex;
 float fHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fHash(i),fHash(i+vec2(1.,0.)),f.x),mix(fHash(i+vec2(0.,1.)),fHash(i+vec2(1.,1.)),f.x),f.y);}
 vec3 fLin(vec3 c){return pow(c,vec3(2.2));}
 `;
-const FIELD_GLSL_COLOUR=`
+/** Painted-field mask atlas: SLOT×SLOT texel slots (a field is at most 64 cells across, plus a zero border) in one ATLAS×ATLAS texture. */
+export const FIELD_MASK_ATLAS={slot:66,atlas:512,slots:49} as const;
+const FIELD_GLSL_COLOUR_SRC=`
           float fStage=vFieldLook.x,fGrade=vFieldLook.w;
           vec2 fRowN=vFieldRows.xy,fRowT=vec2(-fRowN.y,fRowN.x);
           // Plot edge: stretched along the rows so the outline follows the contour, merged sides stay straight.
@@ -23,6 +25,8 @@ const FIELD_GLSL_COLOUR=`
           // Same formula as fieldInset() in src/game/fieldLook.ts, so hedges and walls sit on this edge.
           float fWave=.55*sin(dot(vFieldWorldXZ,vec2(.2,.13))+vFieldLook.z*6.28)+.3*sin(dot(vFieldWorldXZ,vec2(-.31,.52))+vFieldLook.z*17.)+.15*sin(dot(vFieldWorldXZ,vec2(.9,-.7))+vFieldLook.z*29.);
           float fEdge=fIn-(.6+(1.+.22*fHalfMin)*(.5+.5*fWave))-(fNoise(vFieldWorldXZ*1.3)-.5)*.35;
+          // Painted (free-form) field: its cells live in a shared mask atlas; the rim follows the painted shape, not the bounding box.
+          if(vFieldMask.z>.5){vec2 fMuv=clamp((vFieldLocal+vFieldHalf)/%CELL%,vec2(0.),vFieldMask.zw);float fMv=texture2D(fieldMaskTex,(vFieldMask.xy*%SLOT%.+1.+fMuv)/%ATLAS%.).r;fEdge=min(fEdge,(fMv-.5)*4.8-(fNoise(vFieldWorldXZ*1.3)-.5)*.35);}
           if(fEdge<0.)discard;
           // Ridge and furrow: meanders slightly; strong on bare ground, soft under a crop.
           // Each furrow drifts and wobbles on its own and varies in depth (per-field seed), so it never reads as even corrugation.
@@ -70,6 +74,7 @@ const FIELD_GLSL_COLOUR=`
           }
           diffuseColor.rgb=fCol;`;
 
+const FIELD_GLSL_COLOUR=FIELD_GLSL_COLOUR_SRC.replace('%CELL%',(BUILDINGS.farm.w/4).toFixed(5)).replace('%SLOT%',FIELD_MASK_ATLAS.slot.toFixed(1).replace('.0','')).replace('%ATLAS%',FIELD_MASK_ATLAS.atlas.toFixed(1).replace('.0',''));
 // One small height texture for every field. Keep the existing instanced draw
 // calls instead of rebuilding a unique mesh for each growing plot.
 export class FieldSurface {
@@ -78,6 +83,21 @@ export class FieldSurface {
   /** Shared by every painterly field material: 1 shows irrigated and dry plots in the Water mode tint. */
   readonly waterMode={value:0};
   readonly texture: THREE.DataTexture;
+  /** Cell masks of painted fields (see FIELD_MASK_ATLAS); one slot per field id, assigned on first sight and reused. */
+  readonly maskTexture=(()=>{const t=new THREE.DataTexture(new Uint8Array(FIELD_MASK_ATLAS.atlas*FIELD_MASK_ATLAS.atlas),FIELD_MASK_ATLAS.atlas,FIELD_MASK_ATLAS.atlas,THREE.RedFormat,THREE.UnsignedByteType);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})();
+  private maskSlots=new Map<number,{slot:number;key:string}>();
+  /** Slot of a painted field's mask (written into the atlas when new or changed), or null when the atlas is full (the field then draws as its box). */
+  maskSlot(id:number,shape:{cols:number;rows:number;bits:string}):{x:number;y:number;cols:number;rows:number}|null{
+   const A=FIELD_MASK_ATLAS,key=`${shape.cols}x${shape.rows}:${shape.bits}`;let e=this.maskSlots.get(id);
+   if(!e){if(this.maskSlots.size>=A.slots)return null;const used=new Set([...this.maskSlots.values()].map(v=>v.slot));let slot=0;while(used.has(slot))slot++;e={slot,key:''};this.maskSlots.set(id,e);}
+   const per=Math.floor(A.atlas/A.slot),sx=e.slot%per,sy=Math.floor(e.slot/per);
+   if(e.key!==key){
+    const data=this.maskTexture.image.data as Uint8Array,ox=sx*A.slot,oy=sy*A.slot;
+    for(let r=0;r<A.slot;r++)for(let c=0;c<A.slot;c++){const cc=c-1,rr=r-1,on=cc>=0&&rr>=0&&cc<shape.cols&&rr<shape.rows&&shape.bits.charCodeAt(rr*shape.cols+cc)===49;data[(oy+r)*A.atlas+ox+c]=on?255:0;}
+    e.key=key;this.maskTexture.needsUpdate=true;
+   }
+   return{x:sx,y:sy,cols:shape.cols,rows:shape.rows};
+  }
   readonly segments:number;
   readonly size:number;
   readonly depth = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking});
@@ -95,14 +115,14 @@ export class FieldSurface {
   }
 
   bind(material: THREE.Material,options:{furrows?:boolean;painterly?:boolean}={}) {
-    material.customProgramCacheKey = () => (options.furrows?(options.painterly?'hearth-contour-field-painter-v3-cuts':'hearth-contour-field-v3-cuts'):'hearth-field-surface-v2-cuts')+(this.banks?`-banks-v19-${this.size}-${this.banks.gridSubdivisions}`:'');
+    material.customProgramCacheKey = () => (options.furrows?(options.painterly?'hearth-contour-field-painter-v4-mask-cuts':'hearth-contour-field-v3-cuts'):'hearth-field-surface-v2-cuts')+(this.banks?`-banks-v19-${this.size}-${this.banks.gridSubdivisions}`:'');
     material.onBeforeCompile = shader => {
       this.excavations.bind(shader);this.banks?.bind(shader);
       shader.uniforms.fieldHeights = {value: this.texture};
-      if(options.painterly)shader.uniforms.fieldWaterMode=this.waterMode;
+      if(options.painterly){shader.uniforms.fieldWaterMode=this.waterMode;shader.uniforms.fieldMaskTex={value:this.maskTexture};}
       shader.vertexShader = `
         ${options.furrows?'attribute vec4 fieldRows;varying vec4 vFieldRows;varying vec2 vFieldWorldXZ;':''}
-        ${options.painterly?'attribute vec4 fieldEdges;attribute vec4 fieldLook;attribute vec4 fieldSoil;varying vec4 vFieldEdges;varying vec4 vFieldLook;varying vec4 vFieldSoil;varying vec2 vFieldLocal;varying vec2 vFieldHalf;':''}
+        ${options.painterly?'attribute vec4 fieldEdges;attribute vec4 fieldLook;attribute vec4 fieldSoil;attribute vec4 fieldMask;varying vec4 vFieldMask;varying vec4 vFieldEdges;varying vec4 vFieldLook;varying vec4 vFieldSoil;varying vec2 vFieldLocal;varying vec2 vFieldHalf;':''}
         ${this.banks?.glsl??''}
         ${this.excavations.glsl}
         uniform sampler2D fieldHeights;
@@ -130,7 +150,7 @@ export class FieldSurface {
         #endif
         vec3 fieldWorld = (fieldMatrix * vec4(transformed, 1.)).xyz;
         ${options.furrows?'vFieldRows=fieldRows;vFieldWorldXZ=fieldWorld.xz;':''}
-        ${options.painterly?`vec2 fieldScale=vec2(length(fieldMatrix[0].xyz),length(fieldMatrix[2].xyz));vFieldLocal=transformed.xz*fieldScale;vFieldHalf=vec2(${(BUILDINGS.farm.w/2).toFixed(3)},${(BUILDINGS.farm.d/2).toFixed(3)})*fieldScale;vFieldEdges=fieldEdges;vFieldLook=fieldLook;vFieldSoil=fieldSoil;`:''}
+        ${options.painterly?`vec2 fieldScale=vec2(length(fieldMatrix[0].xyz),length(fieldMatrix[2].xyz));vFieldLocal=transformed.xz*fieldScale;vFieldHalf=vec2(${(BUILDINGS.farm.w/2).toFixed(3)},${(BUILDINGS.farm.d/2).toFixed(3)})*fieldScale;vFieldEdges=fieldEdges;vFieldMask=fieldMask;vFieldLook=fieldLook;vFieldSoil=fieldSoil;`:''}
         transformed.y += (fieldHeight(fieldWorld.xz) - fieldMatrix[3].y) / max(abs(fieldMatrix[1].y), .00001);
       `);
       if(options.furrows){

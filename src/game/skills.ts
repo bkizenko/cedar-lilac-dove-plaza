@@ -5,7 +5,7 @@
  * Storage per person is one compact record; see SkillRecord. Absent record = no practice yet = multiplier exactly 1.
  */
 import {LIFE_YEAR_SECONDS} from './calendarPacing';
-export const SKILL_IDS=['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting'] as const;
+export const SKILL_IDS=['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright'] as const;
 export type SkillId=typeof SKILL_IDS[number];
 export type SkillSpec={label:string;/** work-seconds to reach 63% of the ceiling */tau:number;/** 0 shallow .. 1 deep: deep skills are forgotten more slowly and keep a higher floor */depth:number;/** largest speed gain at full performance */bonus:number;/** 0 cognitive .. 1 bodily: how much age and injury bite */physical:number;job?:string};
 export const SKILL_SPECS:Record<SkillId,SkillSpec>={
@@ -29,6 +29,8 @@ export const SKILL_SPECS:Record<SkillId,SkillSpec>={
  trading:{label:'Trading',tau:2000,depth:.7,bonus:.2,physical:.1},
  leading:{label:'Leading',tau:3600,depth:.8,bonus:.15,physical:.1},
  fighting:{label:'Fighting',tau:2400,depth:.6,bonus:.3,physical:.9},
+ /** Sectional hull building (DESIGN-discovery-and-empire-abstraction 3.3). No job binding; entries are optional per person, so saves are unaffected. */
+ shipwright:{label:'Shipwright',tau:3600,depth:.8,bonus:.3,physical:.6},
 };
 export const SKILL_RULES={version:1,xpCapTaus:3.2,graceDays:4,staleDays:3,dayWindow:64,heritability:.35,teachBoost:1,teachRadius:30,teacherGap:.12,teacherMastery:.35,masterMastery:.5,rustyRatio:.85,rustyBoost:2,maxTeachers:8,injuryHealDays:12,maxScar:.3} as const;
 /** One practised skill: xp, last practised sim day, peak xp, lore (0..100: share learned from a teacher), pending work-seconds not yet banked. */

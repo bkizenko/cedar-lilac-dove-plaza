@@ -15,7 +15,7 @@ import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
-export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig};
+export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
 // Gameplay tuning for more thrust with diminishing gains as resistance rises.
 export const ROWING_CREW_EXPONENT = 0.12;
@@ -153,11 +153,18 @@ export function riverboatAI(g:Game,u:Unit,dt:number){
  }else u.workReason='Aboard riverboat';
  return true;
 }
-function applyBoatDrift(g:Game,b:Riverboat,dt:number){
+/** Mooring reach of a hull's own finished dock: a ferry is tied up there, not carried off by the current. */
+export const RIVERBOAT_MOORING_METRES=14;
+/** The current moves a hull only while it is under way or truly adrift. A hull tied up at its own dock,
+ * one people are walking to board, or one whose helm is holding station for orders stays put; a drift
+ * step never carries a hull over a fall it could not be rowed back up. */
+function applyBoatDrift(g:Game,b:Riverboat,dt:number,captain?:Unit){
  if(!(dt>0))return;
+ if(captain?captain.order!=='move':boatCrew(g,b.id).length>0)return;
+ if(!captain){const dock=g.state.buildings.find(d=>d.id===b.dock&&d.team===b.team&&d.type==='dock'&&d.hp>0&&g.finished(d));if(dock&&Math.hypot(dock.x-b.x,dock.z-b.z)<=RIVERBOAT_MOORING_METRES)return;}
  const d=driftAt(g,b.x,b.z);if(!d.x&&!d.z)return;
  const x=b.x+d.x*dt,z=b.z+d.z*dt;
- if(g.height(x,z)>=g.waterAt(x,z)+.3)return;
+ if(g.height(x,z)>=g.waterAt(x,z)+.3||g.waterAt(b.x,b.z)-g.waterAt(x,z)>.5)return;
  const nav=waterNavigation(g,true),cell=g.world.size/nav.width,half=g.world.size/2;
  const idx=(px:number,pz:number)=>Math.floor((pz+half)/cell)*nav.width+Math.floor((px+half)/cell);
  const i=idx(x,z);if(i<0||i>=nav.labels.length||!nav.labels[i]||nav.labels[i]!==nav.labels[idx(b.x,b.z)])return;
@@ -171,7 +178,7 @@ export function syncRiverboats(g:Game,dt=0){
   if(!captain){captain=aboard.find(u=>u.team===b.team&&canRowRiverboat(g,u));if(captain){b.captain=captain.id;captain.order='hold';}}
   if(captain){b.x=captain.x;b.z=captain.z;b.facing=captain.facing;}
   else {delete b.captain;if(!boatCrew(g,b.id).some(u=>u.boat?.phase==='boarding'))delete b.exploration;}
-  applyBoatDrift(g,b,dt);
+  applyBoatDrift(g,b,dt,captain);
   if(captain){captain.x=b.x;captain.z=b.z;}
   b.y=g.waterAt(b.x,b.z)+.16;
   let seat=0;for(let i=0;i<aboard.length;i++){

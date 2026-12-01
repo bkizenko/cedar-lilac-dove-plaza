@@ -44,3 +44,11 @@ export function PlotControls({game:g,building:b,refresh,engine}:{game:Game;build
    })}</div></details>}
  </section>;
 }
+
+/** Placement-panel toggle for free-form painted fields (rectangle drag stays the default). */
+export function PaintFieldButton({engine,active}:{engine:Engine;active:boolean}){
+ return <span className="mt-1 flex items-center gap-2">
+   <button type="button" aria-pressed={active} className={`rounded-md border px-2 py-1 text-sm ${active?'border-ok text-ok':'border-bronze/40'}`} onClick={()=>engine.setPaintMode(!active)}>{active?'Paint field: on':'Paint field'}</button>
+   {active&&<><button type="button" aria-label="Smaller brush" className="rounded-md border border-bronze/40 px-2 py-1 text-sm" onClick={()=>engine.resizePaintBrush(-1)}>[</button><span className="text-xs text-parchment-dim">brush {engine.paintBrush}</span><button type="button" aria-label="Larger brush" className="rounded-md border border-bronze/40 px-2 py-1 text-sm" onClick={()=>engine.resizePaintBrush(1)}>]</button></>}
+ </span>;
+}
