@@ -18,6 +18,7 @@ import {fishMarkerHeight} from './resourceSurface';
 import {BankTerrainLayer} from './bankTerrainLayer';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
+import{BoatOars,liveHullMatrix}from'./boatOars';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
@@ -374,6 +375,7 @@ export class WorldView {
   riverboats: THREE.InstancedMesh | null = null;
   hullFleet:HullFleet|null=null;
   private sailRigs:SailRigs|null=null;
+  private boatOars:BoatOars|null=null;
   farmToolMesh: THREE.InstancedMesh | null = null;
   unitMeshes = new Map<UnitType, THREE.InstancedMesh>();
   private unitInstanceOwners = new Map<UnitType, import("@/game/types").Unit[]>();
@@ -1310,6 +1312,7 @@ export class WorldView {
     }
     this.sailRigs=new SailRigs(this.scene,this.mats.timber);
     this.hullFleet=new HullFleet(this.scene,this.mats.timber);
+    try{this.boatOars=new BoatOars(this.scene,this.mats.timber);}catch(e){console.error('boat oars disabled:',e);this.boatOars=null;}
     this.riverboats=new THREE.InstancedMesh(riverboatGeo(),this.mats.timber,96);
     this.riverboats.count=0;this.riverboats.frustumCulled=false;this.scene.add(this.riverboats);
     this.canoePaddles=new THREE.InstancedMesh(canoePaddleGeo(),this.mats.timber,140);
@@ -2418,9 +2421,10 @@ export class WorldView {
     const mesh=this.riverboats;if(!mesh)return;let count=0;
     for(const b of game.state.boats||[]){
       if(this.hullFleet?.recipeOf(game,b)||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
-      _p.set(b.x,game.waterAt(b.x,b.z)-.12,b.z);_e.set(0,b.facing,0);_q.setFromEuler(_e);_s.set(1,1,1);_m.compose(_p,_q,_s);mesh.setMatrixAt(count++,_m);
+      liveHullMatrix(game,b,_m);mesh.setMatrixAt(count++,_m);
     }
     mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
+    if(this.boatOars){this.boatOars.begin();this.boatOars.syncLive(game);this.boatOars.end(this.shadowsEnabled&&this.quality!=='low');}
   }
 
   private syncUnits(game: Game) {
@@ -3447,6 +3451,7 @@ export class WorldView {
     this.excavationLayer?.dispose();this.excavationLayer=null;
     this.hullFleet?.dispose();this.hullFleet=null;
     this.sailRigs?.dispose();this.sailRigs=null;
+    this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
     this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;

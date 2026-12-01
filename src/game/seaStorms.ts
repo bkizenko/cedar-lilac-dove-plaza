@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {GameState} from './types';
 import {boatClass} from './boatClasses';
+import {windAt,type Wind} from './wind';
 
 /**
  * G16 sea storms. An optional, saved event that exists only while the game's own weather state is
@@ -19,6 +20,8 @@ function unit(seed:number,a:number,b:number){let h=(seed^Math.imul(a+1,0x9e3779b
 export function deepWater(g:Game,x:number,z:number){return g.waterAt(x,z)-g.height(x,z)>=SEA_STORM_RULES.deepMeters;}
 const root=(g:Game)=>g.state.seaStorms??={version:1,nextCheckAt:SEA_STORM_RULES.checkSeconds,index:0,storms:[]};
 export const activeSeaStorms=(g:Game)=>(g.state.seaStorms?.storms||[]).filter(s=>!s.ended);
+/** E2: the wind at a place on the water. Inside an active storm it is a gale circling the storm centre (src/game/wind.ts). */
+export function seaWindAt(g:Game,x:number,z:number):Wind{return windAt(g.state,x,z,activeSeaStorms(g));}
 /** A crew sees a storm only from within its radius plus sight. */
 export function observedSeaStorm(g:Game,at:{x:number;z:number}){return activeSeaStorms(g).find(s=>dist(at,s)<=s.radius+SEA_STORM_RULES.sightMeters);}
 function afloat(g:Game){return(g.state.boats||[]).filter(b=>b.hp>0&&deepWater(g,b.x,b.z)&&!g.state.buildings.some(d=>d.id===b.dock&&dist(d,b)<SEA_STORM_RULES.dockClearMeters));}

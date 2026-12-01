@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {WindReadout} from '../WindReadout';
+import {modeWords} from '../../game/wind';
 import type {Engine} from '@/game/engine';
 import type {ResKind} from '@/game/types';
 import {knownSettlement} from '@/game/barter';
@@ -25,6 +27,7 @@ export function TradeExpeditions({engine}:{engine:Engine}){
   <label> By <select value={mode} onChange={e=>setMode(e.target.value as 'land'|'sea')}><option value="land">land</option>{(seaOk||mode==='sea')&&<option value="sea">ship</option>}</select></label>
   <label> Carry <input type="number" min={1} max={Math.max(1,plan?.cargoLimit||60)} value={amount} onChange={e=>setAmount(Math.max(1,+e.target.value||1))} className="w-14"/> <select value={give} onChange={e=>setGive(e.target.value as ResKind)}>{GOODS.map(k=><option key={k} value={k}>{k}</option>)}</select></label>
   <button className="m-1 min-h-11 border rounded px-2" disabled={!!issue} title={issue||'Goods leave stores now; the party returns with payment'} onClick={()=>{const r=dispatchTradeExpedition(g,target,mode,give,amount);setMsg(r.reason);engine.pushHud();}}>Send</button>
+  {mode==='sea'&&plan?.sailing&&<p className="text-xs inline-flex items-center gap-1"><WindReadout engine={engine} compact/> {plan.sailing.wind} · mostly {modeWords[plan.sailing.mode]} · pace ×{plan.sailing.factor.toFixed(2)}{plan.route?` · about ${Math.ceil(plan.route.slice(1).reduce((a,p,i)=>a+Math.hypot(p.x-plan.route![i].x,p.z-plan.route![i].z),0)/plan.speed)}s each way`:''}</p>}
   {plan&&target>0&&<p className="text-xs">{mode==='sea'?`${plan.shipName||'Ship'} · crew ${plan.crew} · holds ${plan.cargoLimit}${plan.slots!==undefined?` · boat slots ${plan.slotsFree}/${plan.slots} free`:''}`:`Land party · crew ${plan.crew} · carries up to ${plan.cargoLimit} (pack goats and carts add more)`}</p>}
   {target>0&&<p className="text-xs">Trade capacity at {g.tribe(target).name}: {Math.floor(tradeCapacityLeft(g,target))}/{tradeCapacityMax(g,target)}{tradeCapacityLeft(g,target)<tradeCapacityMax(g,target)?` · full again in ~${Math.ceil(tradeCapacityRefillSeconds(g,target)/60)} min`:''}</p>}
   {target>0&&!seaOk&&seaPlan?.issue?.startsWith('No water')&&<p className="text-xs text-parchment-dim">No water route there: no ship can go.</p>}

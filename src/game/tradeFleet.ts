@@ -3,6 +3,7 @@ import {waterNavigation} from './waterNavigation';
 import {dockOf,portTier} from './navalPorts';
 import {PORT_TIERS} from './navalClasses';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
+import {windNow,voyageWind,WIND_RULES,type HullDrive} from './wind';
 
 /** Trade fleet rules (pure queries; the only state is `tradeCapacity`, a regenerating per-partner volume).
  * Ships are abstract trade parties, but they only ever travel along connected navigable water, their class
@@ -33,6 +34,15 @@ export function harbourSlots(g:Game,team:number){return docks(g,team).reduce((n,
 /** More slots mean more traders call and better terms, capped so a huge harbour is not a money machine. */
 export const harbourFrequencyBonus=(slots:number)=>Math.min(.2,.02*slots);
 export const harbourDealBonus=(slots:number)=>Math.min(.12,.012*slots);
+/** Sail and/or oars, read from the class's rig parts. */
+export const shipDrive=(c:Pick<ShipClass,'parts'>):HullDrive=>({sail:c.parts.includes('sail'),oars:c.parts.includes('oars')});
+/** E2: wind-aware sea pace for one route, there and back, in the wind at dispatch time. `factor` multiplies the class's base
+ * sea speed (1 for rowed-only hulls); `foodFactor` adds provisions for the share of the voyage spent rowing. Pure and cheap: called
+ * once per plan or dispatch, never per tick. */
+export function seaVoyagePace(g:Game,points:readonly P[]|undefined,c:Pick<ShipClass,'parts'>){
+ const w=windNow(g.state),v=points&&points.length>1?voyageWind(points,shipDrive(c),w):{factor:1,outbound:1,inbound:1,rowedShare:shipDrive(c).sail?0:1,mode:shipDrive(c).sail?'sail' as const:'oar' as const};
+ return{...v,wind:w,foodFactor:1+WIND_RULES.rowingFoodExtra*v.rowedShare};
+}
 export const provisionsFor=(crew:number,seconds:number)=>Math.max(1,Math.ceil(crew*seconds*FOOD_PER_PERSON_SECOND));
 void dockOf;
 
