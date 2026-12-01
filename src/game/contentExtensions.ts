@@ -16,10 +16,12 @@ export {defineRecipe} from './recipeDefine';
 import {SALT_ITEMS,SALT_ITEM_NAMES,SALT_RECIPE_SPECS} from './ladder/salt';
 import {SILVER_ITEMS,SILVER_ITEM_NAMES,SILVER_RECIPE_SPECS} from './ladder/silverLead';
 import {TIN_RECIPE_SPECS} from './ladder/tinLode';
+import {NAVAL_ITEMS,NAVAL_ITEM_NAMES,NAVAL_RECIPE_SPECS} from './ladder/navalStores';
+import {NITRE_ITEMS,NITRE_ITEM_NAMES,NITRE_RECIPE_SPECS} from './ladder/nitre';
 
-/** Extra item kinds appended to ITEM_KINDS. Ladder A: brine, salt loaves, silver-lead ore, lead, silver. */
-export const EXTENSION_ITEM_KINDS=[...SALT_ITEMS,...SILVER_ITEMS] as const;
+/** Extra item kinds appended to ITEM_KINDS. Ladder A: brine, salt loaves, silver-lead ore, lead, silver. Ladder B: pine knots, pitch, hemp, heavy rope, sailcloth, sulphur, saltpetre. */
+export const EXTENSION_ITEM_KINDS=[...SALT_ITEMS,...SILVER_ITEMS,...NAVAL_ITEMS,...NITRE_ITEMS] as const;
 /** Display names for EXTENSION_ITEM_KINDS. */
-export const EXTENSION_ITEM_NAMES:Record<typeof EXTENSION_ITEM_KINDS[number],string>={...SALT_ITEM_NAMES,...SILVER_ITEM_NAMES};
+export const EXTENSION_ITEM_NAMES:Record<typeof EXTENSION_ITEM_KINDS[number],string>={...SALT_ITEM_NAMES,...SILVER_ITEM_NAMES,...NAVAL_ITEM_NAMES,...NITRE_ITEM_NAMES};
 /** Extra recipes merged into PRODUCTION_RECIPES. Build each row with defineRecipe. */
-export const EXTENSION_RECIPES={...SALT_RECIPE_SPECS,...SILVER_RECIPE_SPECS,...TIN_RECIPE_SPECS} as const satisfies Record<string,ProductionRecipeSpec>;
+export const EXTENSION_RECIPES={...SALT_RECIPE_SPECS,...SILVER_RECIPE_SPECS,...TIN_RECIPE_SPECS,...NAVAL_RECIPE_SPECS,...NITRE_RECIPE_SPECS} as const satisfies Record<string,ProductionRecipeSpec>;

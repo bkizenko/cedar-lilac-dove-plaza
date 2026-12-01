@@ -1,3 +1,4 @@
+import {SHIP_ITEM_COSTS,shipItemShortfall} from './ladder/navalStores';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {isDependent} from './settlement';
@@ -54,12 +55,14 @@ export function commissionIssue(g:Game,dockId:number,designId:string,builderId:n
  if(moored>=PORT_TIERS[portTier(g,dock)].moorage)return `Moorage here holds ${PORT_TIERS[portTier(g,dock)].moorage} hulls; build a breakwater for more`;
  if((g.state.boats??[]).filter(b=>b.team===team&&b.hp>0).length>=12)return 'Twelve hulls is the most a society can keep';
  const t=g.tribe(team),c=d.cost;if(t.wood<c.wood||t.stone<c.stone||(t.items?.cordage||0)<c.cordage||t.copper<c.copper)return `Needs ${c.wood} timber, ${c.stone} stone, ${c.cordage} cordage${c.copper?` and ${c.copper} copper`:''} in store`;
+ if(g.state.ladderB===1){const items=shipItemShortfall(t.items,designId);if(items)return items;} // ladder B: pitch, cable and canvas for the big hulls
  return null;
 }
 export function commissionVessel(g:Game,dockId:number,designId:string,builderId:number,team=0):NavalOutcome{
  const issue=commissionIssue(g,dockId,designId,builderId,team);if(issue)return no(issue);
  const d=shipDesign(designId)!,t=g.tribe(team),c=d.cost,u=g.state.units.find(u=>u.id===builderId)!,s=ensureNaval(g);
  t.wood-=c.wood;t.stone-=c.stone;if(c.cordage)(t.items??={}).cordage=(t.items?.cordage||0)-c.cordage;t.copper-=c.copper;
+ if(g.state.ladderB===1)for(const[k,n]of Object.entries(SHIP_ITEM_COSTS[designId]||{})){(t.items??={});(t.items as Record<string,number>)[k]=((t.items as Record<string,number>)[k]||0)-(n||0);}
  const rec={id:g.id(),dockId,team,design:designId,builderId,progress:0,paid:{...c},phase:'building' as const};
  g.interruptMission(u);s.commissions.push(rec);(u as PortWorker).portWorkId=rec.id;u.order='hold';u.node=null;u.target=null;
  return {accepted:true,reason:`${d.name} laid down; materials set aside, the shipwright is walking to the dock`,id:rec.id};

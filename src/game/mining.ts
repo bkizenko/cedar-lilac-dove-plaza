@@ -5,7 +5,8 @@ import type {Building,Unit} from './types';
 import {isDependent} from "./settlement";
 import {BUILDINGS,QUARRY_R} from './constants';
 import {rivalKnows} from './rivalDevelopment';
-import {LADDER_A_RULES,LODE_NAME,lodeAgeIssue,type LodeKind} from './ladder/ladderA';
+import {LADDER_A_RULES,LODE_NAME,LODE_SHORT,LODE_KINDS,lodeAgeIssue,isLodeKind,type LodeKind} from './ladder/ladderA';
+import {LADDER_B_RULES} from './ladder/ladderB';
 type MineKind='stone'|'copper'|'iron'|LodeKind;
 export const QUARRY_RULES=Object.freeze({seamWorkerCapacity:2,surfaceWorkersPerOutcrop:2,assignmentBatchSize:2,
   workRadiusMetres:QUARRY_R,mountainMinimumElevationMetres:10,minimumSurfaceOutcrops:3,minimumSurfaceStone:32});
@@ -60,12 +61,12 @@ export function mountainDeposit(g:Game,b:Building){
 /** Excavation reveals finite, site-seeded veins; no remote inventory reward. */
 export function prospectQuarry(g:Game,b:Building){
   const d=mountainDeposit(g,b);if(!d)return;
-  const hash=(Math.imul(Math.round(b.x)*73856093,Math.round(b.z)*19349663)^g.state.seed)>>>0,P=LADDER_A_RULES.prospect;
-  for(const [kind,depth,bit,chance] of [['copper',80,1,65],['iron',200,2,45],['tin',P.tin.depth,P.tin.bit,P.tin.chance],['silverLead',P.silverLead.depth,P.silverLead.bit,P.silverLead.chance]] as const){
+  const hash=(Math.imul(Math.round(b.x)*73856093,Math.round(b.z)*19349663)^g.state.seed)>>>0,P=LADDER_A_RULES.prospect,PB=LADDER_B_RULES.prospect;
+  for(const [kind,depth,bit,chance] of [['copper',80,1,65],['iron',200,2,45],['tin',P.tin.depth,P.tin.bit,P.tin.chance],['silverLead',P.silverLead.depth,P.silverLead.bit,P.silverLead.chance],...(g.state.ladderB===1?[['sulphur',PB.sulphur.depth,PB.sulphur.bit,PB.sulphur.chance] as const]:[])] as const){
     if(d.dug<depth||((d.prospected||0)&bit))continue;
-    const roll=((hash^(kind==='iron'?0x9e3779b9:kind==='tin'?0x27d4eb2f:kind==='silverLead'?0x165667b1:0x85ebca6b))>>>0)%100;
+    const roll=((hash^(kind==='iron'?0x9e3779b9:kind==='tin'?0x27d4eb2f:kind==='silverLead'?0x165667b1:kind==='sulphur'?0x7feb352d:0x85ebca6b))>>>0)%100;
     if(roll>=chance){d.prospected=(d.prospected||0)|bit;continue;}
-    const list=kind==='tin'||kind==='silverLead'?(g.state.lodes??=[]):g.state[kind];
+    const list=isLodeKind(kind)?(g.state.lodes??=[]):g.state[kind];
     // Rebuilding on an exhausted vein does not replenish it.
     if(list.some(n=>Math.hypot(n.x-b.x,n.z-b.z)<12)){d.prospected=(d.prospected||0)|bit;continue;}
     let spot:{x:number;z:number}|undefined;
@@ -74,10 +75,10 @@ export function prospectQuarry(g:Game,b:Building){
       if(g.walkable(x,z)&&g.workBoard.connected(g,b.x,b.z,x,z)&&!g.state.buildings.some(p=>p.hp>0&&!p.plannedCost&&Math.abs(x-p.x)<p.w*.5+1&&Math.abs(z-p.z)<p.d*.5+1)){spot={x,z};break;}
     }
     if(!spot)continue;
-    const amount=40+hash%81;
+    const amount=kind==='sulphur'?10+hash%7:40+hash%81;
     list.push({id:g.id(),kind,x:spot.x,z:spot.z,y:g.height(spot.x,spot.z),amount,maxAmt:amount,regenT:0,rich:d.quality,scale:1});
     d.prospected=(d.prospected||0)|bit;g.workBoard.reset();
-    if(b.team===0)g.banner(`Excavation exposed a ${kind==='tin'||kind==='silverLead'?LODE_NAME[kind]:kind+' vein'}. Select the quarry to assign miners.`,5);
+    if(b.team===0)g.banner(`Excavation exposed a ${isLodeKind(kind)?LODE_NAME[kind]:kind+' vein'}. Select the quarry to assign miners.`,5);
   }
 }
 export function quarryAvailable(g:Game,b:Building){return (mountainDeposit(g,b)?.remaining||0)>0;}
@@ -85,8 +86,8 @@ export function quarryReport(g:Game,b:Building){
   const d=mountainDeposit(g,b),survey=quarrySurvey(g,b);
   const surface=`${Math.floor(survey.surfaceStone)} stone nearby · ${survey.knownOutcropCount} known outcrops (${survey.reachableOutcropCount} reachable) within ${survey.radiusMetres}m`;
   const staffing=`${survey.activeMiners}/${survey.workerCapacity} miners · carried to stores`;
-  const veins=(['copper','iron','tin','silverLead','brine'] as const).map(k=>{const amount=knownOutcrops(g,b,k).reduce((sum,n)=>sum+n.amount,0);return amount>0?`${Math.floor(amount)} ${k==='silverLead'?'silver-lead':k==='brine'?'brine':k} exposed`:null;}).filter(Boolean).join(' · ');
-  return d?`Mountain seam: ${Math.floor(d.remaining)} stone · ${surface} · ${staffing} · ${(d.dug/40).toFixed(1)} m dug · ${veins||((d.prospected||0)===15?'Prospecting complete — seek other slopes for more ore':'Keep excavating to prospect deeper rock')}`:`Surface outcrops: ${surface} · ${staffing} · assign miners to collect and carry it home`;
+  const veins=(['copper','iron',...LODE_KINDS] as const).map(k=>{const amount=knownOutcrops(g,b,k).reduce((sum,n)=>sum+n.amount,0);return amount>0?`${Math.floor(amount)} ${isLodeKind(k)?LODE_SHORT[k]:k} exposed`:null;}).filter(Boolean).join(' · ');
+  return d?`Mountain seam: ${Math.floor(d.remaining)} stone · ${surface} · ${staffing} · ${(d.dug/40).toFixed(1)} m dug · ${veins||((d.prospected||0)===(g.state.ladderB===1?31:15)?'Prospecting complete — seek other slopes for more ore':'Keep excavating to prospect deeper rock')}`:`Surface outcrops: ${surface} · ${staffing} · assign miners to collect and carry it home`;
 }
 export function digStone(g:Game,u:Unit,b:Building){
   const d=mountainDeposit(g,b);
@@ -101,7 +102,7 @@ export function digStone(g:Game,u:Unit,b:Building){
 const jobOf=(kind:MineKind)=>kind==='stone'||kind==='copper'||kind==='iron'?kind:'copper';
 export function staffQuarry(g:Game,id:number,kind:MineKind="stone"){
   const b=g.state.buildings.find(b=>b.id===id&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return 0;
-  if(kind==='tin'||kind==='brine'||kind==='silverLead'){const issue=lodeAgeIssue(g,0,kind);if(issue){g.banner(issue,4);return 0;}}
+  if(isLodeKind(kind)){const issue=lodeAgeIssue(g,0,kind);if(issue){g.banner(issue,4);return 0;}}
   else{
     const methodGate=kind==='stone'?undefined:resolveGate(g,0,`mine:${kind}`); // methods games (P1): the smelting method decides
     if(methodGate){g.banner(methodGate,4);return 0;}
@@ -119,7 +120,7 @@ export function staffQuarry(g:Game,id:number,kind:MineKind="stone"){
       .filter(n=>g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&assigned(n.id)<QUARRY_RULES.surfaceWorkersPerOutcrop)
       .sort((a,c)=>assigned(a.id)-assigned(c.id)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
     if(!node||!g.workBoard.connected(g,u.x,u.z,node.x,node.z))continue;
-    g.interruptMission(u);u.order='gather';u.job=jobOf(kind);u.jobLock=true;u.huntOnly=false;u.node=node;u.gatherT=0;u.workReason=`Mining ${kind==='tin'||kind==='brine'||kind==='silverLead'?LODE_NAME[kind]:kind} for delivery to stores`;staffed++;sent++;
+    g.interruptMission(u);u.order='gather';u.job=jobOf(kind);u.jobLock=true;u.huntOnly=false;u.node=node;u.gatherT=0;u.workReason=`Mining ${isLodeKind(kind)?LODE_NAME[kind]:kind} for delivery to stores`;staffed++;sent++;
   }
   g.workBoard.reset();g.banner(staffed?`${staffed}/${capacity} miners assigned — ${kind} reaches stores after hauling.`:`No reachable ${kind} or available empty-handed adults. Excavate mountain stone to expose possible metal veins.`,5);return sent;
 }

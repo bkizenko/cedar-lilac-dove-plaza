@@ -3,6 +3,8 @@ import type {KnowledgeTopic,KnowledgeActionResult} from './knowledge';
 import {productionIssue,beginProduction,type ProductionRecipe} from './production';
 import {LATE_AGE_RULES as R} from './lateAgeRules';
 import type {BldType} from './types';
+import {NITRE_RULES} from './ladder/nitre';
+import {NAVAL_RULES} from './ladder/navalStores';
 /** Medieval steel and Renaissance paper: topics report only physical evidence (stock, delivered batches). Reading grants nothing. */
 const sites=(g:Game,type:BldType)=>g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type===type&&g.finished(b));
 function proposal(g:Game,recipe:ProductionRecipe,type:BldType,missing:string){
@@ -27,16 +29,30 @@ export function lateKnowledgeTopics(g:Game):KnowledgeTopic[]{
    metrics:{cloth,paper,books:t.items?.book||0,batches:done},actions:[{id:'late:paper',label:'Press paper from cloth',blockedReason:p.reason},{id:'late:book',label:'Copy and bind a book',blockedReason:proposal(g,'bindBook','fibreWorkshop','Finish a fibre workshop').reason},...(!sites(g,'fibreWorkshop').length?[{id:'place:fibreWorkshop',label:'Choose a fibre workshop site',blockedReason:null}]:[])],limitation:'Books are held stock and can be lost or taken; method-record copying on paper is not modelled.'});
  }
  if(age>=R.paperMinAge){
-  const coal=t.items?.charcoal||0,straw=t.items?.straw||0,bone=t.items?.bone||0,powder=t.items?.gunpowder||0,done=batches(g,'grindGunpowder'),p=proposal(g,'grindGunpowder','kiln','Finish a kiln to grind powder');
-  out.push({id:'late-powder',title:'Gunpowder',need:'Walls and pikes meet a weapon that kills at a distance; it needs a stock of powder.',stage:done?'proven':powder||coal?'observation':'need',
-   observation:`${coal} charcoal · ${straw} straw · ${bone} bones · ${powder} powder held`,experiment:`${R.powderCharcoal} charcoal + ${R.powderStraw} straw + ${R.powderBone} bones → ${R.powderPerBatch} powder · ${R.powderSeconds}s at a kiln (stand-in for saltpetre and sulphur).`,
+  const real=g.state.ladderB===1,recipe:ProductionRecipe=real?'mixGunpowder':'grindGunpowder';
+  const coal=t.items?.charcoal||0,straw=t.items?.straw||0,bone=t.items?.bone||0,powder=t.items?.gunpowder||0,petre=t.items?.saltpetre||0,sulphur=t.items?.sulphur||0,done=batches(g,recipe),p=proposal(g,recipe,'kiln','Finish a kiln to grind powder');
+  if(real){
+   const N=NITRE_RULES,beds=batches(g,'leachNitreBed'),bed=proposal(g,'leachNitreBed','pen','Finish a pen with penned animals to lay a nitre bed');
+   out.push({id:'late-powder',title:'Gunpowder',need:'Walls and pikes meet a weapon that kills at a distance; it needs saltpetre from nitre beds and sulphur from a vent.',stage:done?'proven':powder||petre||sulphur?'observation':'need',
+    observation:`${petre} saltpetre · ${sulphur} sulphur · ${coal} charcoal · ${powder} powder held`,experiment:`Nitre bed: ${N.bedStraw} straw + ${N.bedBone} bones + ${N.bedCharcoal} charcoal in a pen with ${N.minAnimals}+ animals → ${N.saltpetreOut} saltpetre · ${N.bedSeconds}s. Mix: ${N.powderSaltpetre} saltpetre + ${N.powderSulphur} sulphur + ${N.powderCharcoal} charcoal → ${N.powderOut} powder · ${N.powderSeconds}s at a kiln.`,
+    result:`${beds} nitre beds and ${done} powder batches physically delivered`,adoption:`Arquebusiers train at the barracks for ${R.powderPerSoldier} powder each plus food, wood and iron. Sulphur is dug at vents; without it, trade for it.`,
+    metrics:{saltpetre:petre,sulphur,charcoal:coal,gunpowder:powder,nitreBeds:beds,batches:done},actions:[{id:'late:nitre',label:'Lay a nitre bed in a pen',blockedReason:bed.reason},{id:'late:powder',label:'Mix gunpowder',blockedReason:p.reason}],limitation:'Cast bronze guns and magazine fires are not modelled yet; saltpetre depends on penned animals.'});
+  }else out.push({id:'late-powder',title:'Gunpowder',need:'Walls and pikes meet a weapon that kills at a distance; it needs a stock of powder.',stage:done?'proven':powder||coal?'observation':'need',
+   observation:`${coal} charcoal · ${straw} straw · ${bone} bones · ${powder} powder held`,experiment:`${R.powderCharcoal} charcoal + ${R.powderStraw} straw + ${R.powderBone} bones → ${R.powderPerBatch} powder · ${R.powderSeconds}s at a kiln (stand-in for saltpetre and sulphur; this older world has no sources).`,
    result:`${done} powder batches physically delivered`,adoption:`Arquebusiers train at the barracks for ${R.powderPerSoldier} powder each plus food, wood and iron.`,
-   metrics:{charcoal:coal,straw,bone,gunpowder:powder,batches:done},actions:[{id:'late:powder',label:'Grind gunpowder',blockedReason:p.reason}],limitation:'Saltpetre and sulphur sources are not modelled; the stand-in inputs are real stock.'});
+   metrics:{charcoal:coal,straw,bone,gunpowder:powder,batches:done},actions:[{id:'late:powder',label:'Grind gunpowder',blockedReason:p.reason}],limitation:'Saltpetre and sulphur sources are not modelled in older worlds; the stand-in inputs are real stock.'});
+ }
+ if(age>=NAVAL_RULES.minimumAge&&g.state.ladderB===1){
+  const knots=t.items?.pineKnots||0,pitch=t.items?.pitch||0,hemp=t.items?.hemp||0,rope=t.items?.heavyRope||0,cloth=t.items?.sailcloth||0,done=batches(g,'burnPitch')+batches(g,'twistHeavyRope')+batches(g,'weaveSailcloth');
+  out.push({id:'late-naval',title:'Pitch and hemp',need:'Long hulls leak at the seams and big rigs need heavy rope; pine tar and hemp are the naval stores.',stage:done?'proven':pitch||rope||cloth||knots||hemp?'observation':'need',
+   observation:`${knots} pine knots · ${pitch} pitch · ${hemp} hemp · ${rope} heavy rope · ${cloth} sailcloth held`,experiment:`Tar kiln: ${NAVAL_RULES.knotsPerBatch} pine knots → ${NAVAL_RULES.pitchOut} pitch + ${NAVAL_RULES.tarCharcoalOut} charcoal. Fibre workshop: ${NAVAL_RULES.ropeHemp} hemp → ${NAVAL_RULES.ropeOut} heavy rope, or ${NAVAL_RULES.clothHemp} hemp → ${NAVAL_RULES.clothOut} sailcloth.`,
+   result:`${done} naval-store batches physically delivered`,adoption:'A sea cog or a great galley is laid down only with pitch, cable and canvas in store.',
+   metrics:{pineKnots:knots,pitch,hemp,heavyRope:rope,sailcloth:cloth,batches:done},actions:[{id:'late:pitch',label:'Burn pitch',blockedReason:proposal(g,'burnPitch','kiln','Finish a kiln for a tar kiln').reason},{id:'late:rope',label:'Lay heavy rope',blockedReason:proposal(g,'twistHeavyRope','fibreWorkshop','Finish a fibre workshop').reason},{id:'late:sailcloth',label:'Weave sailcloth',blockedReason:proposal(g,'weaveSailcloth','fibreWorkshop','Finish a fibre workshop').reason}],limitation:'Hull rot and deep-keel caulking come with ship sections; pitch is spent at commissioning for now.'});
  }
  return out;
 }
 export function runLateKnowledgeAction(g:Game,id:string):KnowledgeActionResult{
- const [recipe,type,why]:[ProductionRecipe,BldType,string]|[undefined,undefined,undefined]=id==='late:steel'?['carburizeSteel','forge','Finish a forge']:id==='late:blades'?['forgeSteelBlades','forge','Finish a forge']:id==='late:powder'?['grindGunpowder','kiln','Finish a kiln']:id==='late:book'?['bindBook','fibreWorkshop','Finish a fibre workshop']:id==='late:paper'?['pressPaper','fibreWorkshop','Finish a fibre workshop']:[undefined,undefined,undefined];
+ const [recipe,type,why]:[ProductionRecipe,BldType,string]|[undefined,undefined,undefined]=id==='late:steel'?['carburizeSteel','forge','Finish a forge']:id==='late:blades'?['forgeSteelBlades','forge','Finish a forge']:id==='late:powder'?[g.state.ladderB===1?'mixGunpowder':'grindGunpowder','kiln','Finish a kiln']:id==='late:nitre'?['leachNitreBed','pen','Finish a pen']:id==='late:pitch'?['burnPitch','kiln','Finish a kiln']:id==='late:rope'?['twistHeavyRope','fibreWorkshop','Finish a fibre workshop']:id==='late:sailcloth'?['weaveSailcloth','fibreWorkshop','Finish a fibre workshop']:id==='late:book'?['bindBook','fibreWorkshop','Finish a fibre workshop']:id==='late:paper'?['pressPaper','fibreWorkshop','Finish a fibre workshop']:[undefined,undefined,undefined];
  if(!recipe)return{accepted:false,reason:'Unknown late-age action'};
  const p=proposal(g,recipe,type,why);if(!p.site||p.reason)return{accepted:false,reason:p.reason||'No available maker'};
  const accepted=beginProduction(g,recipe,p.site.id);

@@ -11,7 +11,7 @@ import {PRODUCTION_RECIPES} from '../production';
 export const INCENTIVE_WEIGHTS:Record<IncentiveId,number>={scarcity:.6,loss:.5,rivalry:.4,market:.3,patronage:.8,problem:.5,slack:.3};
 export const INCENTIVE_CAP=3;
 const clamp01=(v:number)=>v<0?0:v>1?1:v;
-const TRADE_GOODS=new Set<string>(['spears','bows','blades','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','food','wood','stone','copper','iron']);
+const TRADE_GOODS=new Set<string>(['spears','bows','blades','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','food','wood','stone','copper','iron']);
 
 function stock(g:Game,team:number,k:string){const t=g.tribe(team) as unknown as Record<string,unknown>&{items?:Record<string,number>};if(!t)return 0;const v=t.items?.[k]??t[k];return typeof v==='number'&&Number.isFinite(v)?v:0;}
 /** Shortage of the goods listed in def.scarce: 1 when none in store, 0 at 20 or more of each. */

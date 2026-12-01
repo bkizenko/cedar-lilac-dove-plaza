@@ -590,8 +590,8 @@ export class Game {
       ) + 1;
     {// Ladder A: tin, brine and silver-lead lodes (src/game/mapgen/ladderNodes.ts); deterministic from the seed, absent on old saves
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
-        taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],firstId:this.state.nextId});
-      this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;
+        taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
+      this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
     }
     this.tradeTeam = 1;
     this.looted.clear();

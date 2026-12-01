@@ -20,7 +20,8 @@ import {entryMastery,type SkillId} from '../skills';
  *  'stock:<item or resource>' amount in store, 'units:<type>' living units. Unknown counters read 0. */
 export function readCounter(g:Game,team:number,counter:string):number{
  const i=counter.indexOf(':');if(i<0)return 0;const kind=counter.slice(0,i),key=counter.slice(i+1),t=g.tribe(team);if(!t)return 0;
- if(kind==='practice'||kind==='failed'){const h=(t.productionPractice as Record<string,{batches:number;failedBatches:number}>|undefined)?.[key];return h?(kind==='practice'?h.batches:h.failedBatches):0;}
+ if(kind==='practice'||kind==='failed'){const pp=t.productionPractice as Record<string,{batches:number;failedBatches:number}>|undefined,h=pp?.[key],alias=key==='grindGunpowder'?pp?.mixGunpowder:undefined; // real powder (ladder B) feeds the stand-in's evidence
+  const own=h?(kind==='practice'?h.batches:h.failedBatches):0,extra=alias?(kind==='practice'?alias.batches:alias.failedBatches):0;return own+extra;}
  if(kind==='built'){let n=0;for(const b of g.state.buildings)if(b.team===team&&b.type===key&&b.hp>0&&g.finished(b))n++;return n;}
  if(kind==='stock'){const v=(t.items as Record<string,number>|undefined)?.[key]??(t as unknown as Record<string,unknown>)[key];return typeof v==='number'&&Number.isFinite(v)?v:0;}
  if(kind==='units'){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type===key)n++;return n;}
