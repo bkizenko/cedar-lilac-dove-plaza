@@ -45,3 +45,42 @@ Not reached: boat/sectional-ship dock panel (no shore found near the village in 
 - Ages modal and Methods/skill rows expand correctly with Evidence/Practice/Results/Use.
 - Council modal tabs (Ruler, Neighbours) render with no NaN or blank text.
 - Menu > Save: "Village saved", list shows "just now". Reload: the world restored (hearth, huts, 07:16, 5/10 people) and Continue resumed it.
+
+# BT2 browser report (built-in pane, live main 18441b0, plus fixes in this commit)
+
+Setup: new game, Full Hearthwild ticked, Island map, Standard size. Pane reported HIDDEN the whole session (screenshots flaky, fps unreliable). Viewports emulated: 1024x768, 1366x768, 1920x1080, 390x844 (no reload between sizes, so phone is only indicative). Console: no errors at any point (read_console_messages onlyErrors empty). The page exposes window.__engine, which I used to place a dock, toggle Auto work and inject one fire.
+
+## Verified LAY1 (live 18441b0)
+- Main bottom dock (Build..Home) is back and clickable at every size. Build tray no longer sits under the minimap at 1024/1366/1920. Tip bar hides while the tray/placement card is open. Council "House" label not re-checked in the pane (unit test covers it).
+
+## BT2-1 (HIGH, FIXED) Hearth HUD has no fire UI at all
+- FireControls (fire status chip, Cut a firebreak, Fire steward toggle, hurt/goods lost) is only mounted in the classic HUD (Hud.tsx). HudHearth/Forces never show it. With a dock burning (flames in the 3D view) the Forces panel still said "Every building stands sound", selection card and Alerts said nothing about fire. Firebreak tool and steward were unreachable.
+- Caveat: I injected the Burn into state.fires.burning directly (no natural ignition reachable in time), so the missing alert/banner may partly be my bypass of fireHooks; the missing controls are real by code reading.
+- Fix: ForcesCard now has a Fire row (status, firebreak button, steward toggle, hurt/lost). forces-ui.test updated (it forbade the word firebreak). Not verified in the live build (needs a rebuild).
+
+## BT2-2 (MED, FIXED) BT1-4 not actually fixed: the Next (.hw-goals) card still sat under the handle dock and the rail
+- LAY1 moved .hw-tut, but the visible "Next" card is .hw-goals (left 12, top 108): overlapped rail (66x148) and the dock handles (248x92) at 1024 and 1366.
+- Fix: .hw-goals starts at --hw-panel-left (max-width 272 at <=1100 so it clears the speed bar; phone left 64 / top 142), FirstHourGoals publishes --hw-goals-bottom and the handle dock starts below it (--hw-hdock-top). Goals hide while the tray/placement card is open. Verified by injecting the same CSS in the live page (1024 and 1366: zero overlaps in my rect check).
+
+## BT2-3 (MED, FIXED) Main dock overflowed its grid column and slid under the minimap at 1366 (Home button cut off); at 1024 it ran past the right edge
+- Six 96 px buttons (666 px) in a ~510 px column. Now shrink to fit (flex 0 1 96px). Minimap bottom raised to 112 px at <=1100 (14 px overlap with the dock). Hint/tutorial offset --hw-dock-h set to 98 px (it was never defined, 88 default, so the hint overlapped the dock by 10 px).
+
+## BT2-4 (MED, FIXED) Tall selected-building card pushed the open Build tray off the top of the screen (tray y -120..270 at 1366x768)
+- Both live in separate grid rows. At >=1101 px the card now spans both rows (tray at 260..650, verified live); at <=1100 the card is capped at 26dvh while the tray is open. Tray also stops under the two handle rows (it was 30 px under them).
+
+## BT2-5 (MED, FIXED) Placement card header clipped
+- At 1024x768 the Hut card (title, cost line) was cut at the top: align-items:center in an overflow container with content 260 px vs max 215 px. Now align-items:safe center and max-height min(36dvh,300px). Verified live by injected CSS only in part (card clipped before; not re-screenshotted after).
+
+## BT2-6 (LOW, not fixed) Phone 390x844 (unreloaded)
+- Top bar crowded (resources clip "5/", speed bar over the time panel); tray covers the rail; handle dock "More" button floats over the tray tabs. Needs a reload-at-size pass.
+- New game screen at 1024x768 is cramped (the checkbox column sits under the fold of the modal; Full Hearthwild checkbox reachable only by scrolling).
+
+## BT1-7 verdict (REAL but bounded, FIXED)
+- In src/game/settlement.ts foodUrgency is 320 (<90 s reserve), 180 (<240 s), 80. A tree gets 95-0.35*wood (+90 when a site is blocked on wood) = at most 185, so forage/hunt/fish always beat wood below 90 s and beat it at any wood stock above ~15 below 240 s. Under Auto work every free hand foraged and the site waited for logs. It lifts once food reserve passes 240 s, so it is a stall whenever food production is marginal (BT1: food 99, dropping).
+- In this run (food 100+, reserve above 240 s) workers went straight to wood: wood tasks, then build (no stall), so I could not reproduce the stall live; confirmed by task-priority test.
+- Fix: when a site needs wood and reserve is between 60 and 240 s, the tree nearest camp gets ONE slot at foodUrgency+25 (+90). Below 60 s nobody leaves food; the rest of the village keeps eating. scripts/wood-anchor.test.mjs (2 tests) pass; auto-work-seasons and food-guard-starvation still pass.
+
+## Not reached
+- Quests: none offered by 414 game seconds (rules: first offer 420 s, then a hall with 8 people per hall, or a known raider camp). Volunteer parties, trade/meeting UI, injuries banners, Forces stress rows on a strained building: need a hall/neighbour contact/time; not reached. Placement card does show forces rows ("SOUND Ground", "SOUND Storeys") on a hut.
+- Dock panel (placed via placeBuilding at a valid shore point 16 m from camp; dockSites list is empty on island maps so dock needs any valid bank): renders Boats & fishing, river ferry/canoe/punt, "Hull in sections" (Planked rowing boat 4 sections, Decked sailing trader 7), "Lay the keel" disabled with reason ("nobody here can do laying a keel on a slipway yet"), Port & fleet, Transport, Recycle. No errors.
+- Perf: pane hidden, about 1 game second per wall second at 8x with a Standard map; not trustworthy.

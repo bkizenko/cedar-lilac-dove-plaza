@@ -85,6 +85,8 @@ function foodDemandUncached(g: Game, team: number, phase: number) {
 export function foodWorkTarget(g:Game,team=0){
   return team===0 ? Infinity : g.stockCap(team);
 }
+/** Food reserve (seconds) below which the blocked-build wood anchor stands down and everyone feeds the village. */
+export const WOOD_ANCHOR_MIN_RESERVE=60;
 export function reserveSeconds(g: Game, team = 0) {
   return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
 }
@@ -386,9 +388,16 @@ export class WorkBoard {
       for(const n of g.state.fish)if(n.amount>=1&&!nearby(n,"dock",DOCK_R))add(n,"food",1,fishCookable?foodUrgency-20:RAW_FISH_PRIORITY);
       for (const n of g.state.forage) if (n.amount > 0) add(n, "food", 2, foodUrgency+(n.cropCandidate&&!t.cultivated?.length?35:0));
       const woodPriority=Math.max(15,95-t.wood*.35);
+      // BT1-7: a site blocked on wood sat idle for minutes while foragers (180/320) outranked every tree (<=185). While food holds for
+      // at least a minute, the tree nearest the camp gets one worker slot above food; the rest of the village keeps eating.
+      let woodAnchor:Node|null=null;
+      if(needed.has("wood")&&reserve>=WOOD_ANCHOR_MIN_RESERVE&&reserve<240){
+        const cp=g.campOf(t.id);let best=Infinity;
+        for(const n of g.state.trees)if(n.amount>0&&!this.blockedResource(n)&&!trespass(n)){const d=Math.hypot(n.x-cp.x,n.z-cp.z);if(d<best){best=d;woodAnchor=n;}}
+      }
       for (const n of g.state.trees)
         if (n.amount > 0)
-          add(n, "wood", treeSlotsFor(n as ResourceNode), t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
+          add(n, "wood", n===woodAnchor?1:treeSlotsFor(n as ResourceNode), n===woodAnchor?foodUrgency+25:t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
       const camp=g.campOf(t.id),stonePriority=Math.max(10,65-t.stone*.4);
       for (const n of g.state.stones)
         if (
