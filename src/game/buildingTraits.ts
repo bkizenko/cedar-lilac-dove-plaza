@@ -54,7 +54,7 @@ export function placementFootprint(type:BldType,opts:{tier?:SizeTierId;quarterTu
 }
 export const tierSlots=(b:Pick<Building,'type'|'w'|'d'>&{tier?:string})=>SIZE_TIERS[tierOf(b)].slots;
 /** Work-per-worker-second multiplier: bigger is more efficient. Read by craftingWorkplaceRate, so every crafting and production path gets it. */
-export const tierEfficiency=(b?:Pick<Building,'type'|'w'|'d'>&{tier?:string})=>b?SIZE_TIERS[tierOf(b)].efficiency:1;
+export const tierEfficiency=(b?:Pick<Building,'type'|'w'|'d'>&{tier?:string;stress?:{state:string}})=>b?SIZE_TIERS[tierOf(b)].efficiency*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1):1;
 export function tierCost<T extends Record<string,number|undefined>>(cost:T,tier:SizeTierId):T{
  if(tier==='small')return cost;const k=SIZE_TIERS[tier].cost,out={...cost};for(const key of Object.keys(out) as (keyof T)[]){const v=out[key];if(typeof v==='number'&&key!=='seeds')out[key]=Math.ceil(v*k) as T[keyof T];}return out;
 }
@@ -74,3 +74,15 @@ export function localStoreCapacity(b:Pick<Building,'type'|'w'|'d'>&{tier?:string
  const base=LOCAL_STORE_BASE[b.type]??LOCAL_STORE_DEFAULT,k=1+(SIZE_TIERS[tierOf(b)].slots)*.5;
  return{inputs:Math.round(base.inputs*k),outputs:Math.round(base.outputs*k)};
 }
+
+// ---------------------------------------------------------------- roof span (forces layer F3, claude/DESIGN-forces-layer.md 3.1)
+/** Widest clear roof span (metres, the smaller footprint side) each structural method can raise. Design values. */
+export type RoofMethod='postAndThatch'|'timberFrame'|'timberTruss'|'stoneVault';
+export const ROOF_SPAN_METRES:Readonly<Record<RoofMethod,number>>=Object.freeze({postAndThatch:6,timberFrame:8.5,timberTruss:14,stoneVault:12});
+export const ROOF_METHOD_NAMES:Readonly<Record<RoofMethod,string>>=Object.freeze({postAndThatch:'post and thatch',timberFrame:'timber frame',timberTruss:'timber truss',stoneVault:'stone vault'});
+/** Buildings whose clear span is judged: every size-tiered workplace plus the big halls. The founding hall (townhall) is exempt. */
+export const CLEAR_SPAN_TYPES:ReadonlySet<BldType>=new Set<BldType>([...Object.keys(SIZE_TIER_TABLE) as BldType[],'barracks','stables','warehouse','temple','market','keep','university']);
+/** Clear span of a building: its smaller footprint side. */
+export const clearSpan=(b:Pick<Building,'w'|'d'>)=>Math.round(Math.min(b.w,b.d)*10)/10;
+/** Work-efficiency multiplier while a building stands Strained or Failing (interior posts, props in the way). Only forces-layer games store stress. */
+export const STRAINED_EFFICIENCY=.92;

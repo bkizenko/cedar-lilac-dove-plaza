@@ -17,10 +17,15 @@ function stock(g:Game,team:number,k:string){const t=g.tribe(team) as unknown as 
 /** Shortage of the goods listed in def.scarce: 1 when none in store, 0 at 20 or more of each. */
 function scarcity(g:Game,team:number,d:MethodDef){const s=d.scarce;if(!s?.length)return 0;let sum=0;for(const k of s)sum+=1-clamp01(stock(g,team,k)/20);return sum/s.length;}
 /** Recent damage read from live state: fort/build/arms = share of this society's buildings below 60% hit points. */
+/** Forces layer (F3): a structural collapse is a loss event for its family (the ruin's saved stress record, tagged build or fort)
+ *  for this long after it fell. Absent without the layer, so other games read exactly as before. */
+export const STRUCTURE_LOSS_SECONDS=2400;
 function loss(g:Game,team:number,d:MethodDef){
  if(d.family!=='fort'&&d.family!=='build'&&d.family!=='arms')return 0;
- let n=0,hurt=0;for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&g.finished(b)){n++;if(b.hp<.6*b.maxHp)hurt++;}
- return n?clamp01(3*hurt/n):0;
+ let n=0,hurt=0,fallen=0;for(const b of g.state.buildings){if(b.team!==team)continue;
+  if(b.hp>0&&g.finished(b)){n++;if(b.hp<.6*b.maxHp)hurt++;}
+  else if(b.stress?.state==='collapsed'&&b.stress.tag===d.family&&g.state.time-b.stress.since<=STRUCTURE_LOSS_SECONDS)fallen++;}
+ return n?clamp01(3*(hurt+fallen)/n):fallen?1:0;
 }
 /** Another society with a method record already works it. */
 function rivalry(g:Game,team:number,d:MethodDef){

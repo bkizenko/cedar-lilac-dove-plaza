@@ -8,6 +8,7 @@ import { isDependent, reserveSeconds } from "./settlement";
 import { predisposition } from "./people";
 import { BRIDGE_TECHNIQUES, bridgeCost, bridgeKindOf } from "./bridgeSpans";
 import { supplyDrops, supplyApproach, supplyReached } from "./campAnchor";
+import { BEARING_RULES, settling } from "./slopeTiers";
 export const BUILDING_MAINTENANCE = Object.freeze({
   version: 1,
   graceSeconds: 1800,
@@ -69,8 +70,19 @@ export type RetainedBuildingRepair = {
   repair: BuildingRepair;
 };
 const excluded = new Set(["farm", "trench"]);
-/** Bridges wear by technique (bridgeSpans.ts: beam 1, trestle 1.25, arch 0.2) and repair against their own span cost. */
-const wearMultiplier = (b: Building) => (b.bridge ? BRIDGE_TECHNIQUES[bridgeKindOf(b.bridge)].wear : 1);
+/** Forces layer (F1/F3, design 2.2b and 6.2): an old bare beam bridge (no `kind`) stays exempt from upkeep and repairs. */
+const careExempt = (g: Game, b: Building) =>
+  excluded.has(b.type) || (g.state.forces !== undefined && !!b.bridge && !b.bridge.kind);
+/** Bridges wear by technique (bridgeSpans.ts: beam 1, trestle 1.25, arch 0.2) and repair against their own span cost.
+ *  Forces layer (F3): a settling footing or a Strained/Failing structure wears x settleWear (design 3.4); the larger of the two. */
+const wearMultiplier = (g: Game, b: Building) =>
+  (b.bridge ? BRIDGE_TECHNIQUES[bridgeKindOf(b.bridge)].wear : 1) *
+  (g.state.forces === undefined
+    ? 1
+    : Math.max(
+        settling(b.site) ? BEARING_RULES.settleWear : 1, // = forces/foundations.foundationWearMultiplier
+        b.stress && b.stress.state !== "collapsed" ? BEARING_RULES.settleWear : 1,
+      ));
 const upkeepCost = (b: Building): Cost => (b.bridge ? bridgeCost(b.bridge) : BUILDINGS[b.type]);
 const keys = (v: object, list: string[]) => Object.keys(v).every((k) => list.includes(k));
 const positive = (v: unknown, max = 1e12) =>
@@ -92,7 +104,7 @@ export function maintenanceMaterial(b: Building) {
 }
 export function buildingCareEnabled(g: Game, b: Building) {
   return (
-    !excluded.has(b.type) &&
+    !careExempt(g, b) &&
     g.finished(b) &&
     (g.state.buildingMaintenanceVersion === 1 || b.maintenance?.wearEnabled === true)
   );
@@ -219,7 +231,7 @@ export function buildingRepairIssue(g: Game, id: number) {
   const b = g.state.buildings.find((b) => b.id === id);
   if (!b || !g.finished(b) || b.hp <= 0) return "Finish a standing building first";
   if(b.renovation)return "Finish the housing renovation before separate repair work";
-  if (excluded.has(b.type)) return "This landscape structure does not use building repairs";
+  if (careExempt(g, b)) return "This landscape structure does not use building repairs";
   if (
     b.repair ||
     g.state.retainedBuildingRepairs?.some((c) => c.buildingId === b.id && c.team === b.team)
@@ -459,7 +471,7 @@ export function tickBuildingMaintenance(g: Game, dt: number) {
             ? BUILDING_MAINTENANCE.rainMultiplier
             : 1) *
         (used.has(b.id) || b.queue.length ? BUILDING_MAINTENANCE.useMultiplier : 1) *
-        wearMultiplier(b);
+        wearMultiplier(g, b);
       m.lastRate = rate;
       m.wearSeconds += wearDt;
       const wear = Math.min(
@@ -511,7 +523,7 @@ export function tickBuildingMaintenance(g: Game, dt: number) {
             b.team === t.id &&
             b.hp > 0 &&
             g.finished(b) &&
-            !excluded.has(b.type) &&
+            !careExempt(g, b) &&
             b.constructionPriority !== 0 &&
             (b.hp < b.maxHp * 0.85 ||
               (b.maintenance?.condition ?? 1) < BUILDING_MAINTENANCE.warningCondition),

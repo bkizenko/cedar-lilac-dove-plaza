@@ -27,6 +27,7 @@ import {farmToolRate,wearFarmTool,draftTractionReady} from "./farmTools";
 import {carryingCapacity} from "./haulage";
 import {beginExpedition} from "./journeys";
 import {bridgeApproach} from './transport';
+import {carrierCutter} from './forces/bridges';
 import {quarryAvailable} from "./mining";
 import {fishingBank,fishingGrounds} from "./fishing";
 import { predisposition } from "./people";
@@ -408,6 +409,7 @@ export class WorkBoard {
     this.refresh(g);
     this.labelNavigation(g);
     const origin = this.component(g, u.x, u.z);
+    const carrierCut = carrierCutter(g, u); // forces layer: null unless a bridge is closed to this carrier
     if (u.carry > 0) {
       u.order = "return";
       u.workReason = "Delivering carried supplies";
@@ -511,6 +513,7 @@ export class WorkBoard {
       const routineRange = timberFocus ? 220 : 100;
       const bankFish = "kind" in task.node && task.node.kind === "fish";
       if ((distance > routineRange && !settlementWork) || (!bankFish && (u.haulage==="canoe" ? ("type" in task.node ? !g.interactionSpot(u,task.node) : !connectedForUnit(g,u,task.node.x,task.node.z)) : !origin || ("type" in task.node&&task.node.type==="bridge" ? !bridgeApproach(g,u,task.node) : this.taskComponent(g, task.node) !== origin)))) continue;
+      if (carrierCut && !bankFish && u.haulage !== "canoe" && carrierCut(task.node.x, task.node.z)) continue;
       if (
         foes.some(e=>Math.hypot(e.x-task.node.x,e.z-task.node.z)<14)
       ) {

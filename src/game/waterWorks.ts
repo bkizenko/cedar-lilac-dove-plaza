@@ -81,16 +81,24 @@ export function watermillSite(g:G,x:number,z:number,team=0){
 /** Exposure above the surrounding ground and an open horizon all round (the
  * sailing wind changes direction, so a mill needs every quarter open). */
 export function windmillSite(g:G,x:number,z:number,team=0){
- const R=WATER_WORKS_RULES.windmill,issues:string[]=[],h=g.height(x,z);let worst=-Infinity,ring=0,n=0;
- for(let i=0;i<R.directions;i++){const a=i/R.directions*Math.PI*2;for(const r of R.rings){const y=g.height(x+Math.sin(a)*r,z+Math.cos(a)*r);ring+=y;n++;worst=Math.max(worst,Math.atan2(y-h,r));}}
- const exposure=h-ring/n,grade=Math.hypot(g.height(x+2,z)-g.height(x-2,z),g.height(x,z+2)-g.height(x,z-2))/4;
+ const R=WATER_WORKS_RULES.windmill,issues:string[]=[],{exposure,worst}=windmillTerrain(g,x,z),grade=Math.hypot(g.height(x+2,z)-g.height(x-2,z),g.height(x,z+2)-g.height(x,z-2))/4;
  if(team===0&&!g.exploredAt(x,z))issues.push('Explore the site first');
  if(wet(g,x,z))issues.push('A windmill needs dry ground');
  if(exposure<R.minExposureMetres)issues.push('A windmill needs a rise above the surrounding land');
  if(worst>R.maxHorizonRadians)issues.push('Higher ground shelters the sails');
  if(grade>R.maxGrade)issues.push('Too steep for the mill base');
  for(const t of g.state.trees)if(t.amount>0&&Math.hypot(t.x-x,t.z-z)<12){issues.push('Clear trees around the sails');break;}
- return{issues,exposureMetres:+exposure.toFixed(2),horizonRadians:+worst.toFixed(3),powerIndex:+Math.max(0,exposure*(1-Math.max(0,worst)/R.maxHorizonRadians)).toFixed(2)};
+ return{issues,exposureMetres:+exposure.toFixed(2),horizonRadians:+worst.toFixed(3),powerIndex:windmillPowerIndex(g,x,z,{exposure,worst})};
+}
+/** Terrain shelter around a point: rise above the surrounding ring and the worst horizon angle. Terrain only (no trees, no issues). */
+function windmillTerrain(g:Pick<G,'height'>,x:number,z:number){
+ const R=WATER_WORKS_RULES.windmill,h=g.height(x,z);let worst=-Infinity,ring=0,n=0;
+ for(let i=0;i<R.directions;i++){const a=i/R.directions*Math.PI*2;for(const r of R.rings){const y=g.height(x+Math.sin(a)*r,z+Math.cos(a)*r);ring+=y;n++;worst=Math.max(worst,Math.atan2(y-h,r));}}
+ return{exposure:h-ring/n,worst};
+}
+/** windmillSite's powerIndex from terrain alone (no tree scan): the forces layer's exposure reads this. */
+export function windmillPowerIndex(g:Pick<G,'height'>,x:number,z:number,t=windmillTerrain(g,x,z)){
+ const R=WATER_WORKS_RULES.windmill;return +Math.max(0,t.exposure*(1-Math.max(0,t.worst)/R.maxHorizonRadians)).toFixed(2);
 }
 
 // ---- aqueducts (GW-06) ----

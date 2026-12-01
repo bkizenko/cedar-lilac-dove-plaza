@@ -84,6 +84,35 @@ export function carrierWalkGrid(g:Game,u:Unit):Uint8Array|null{
  cache.set(key,grid);return grid;
 }
 
+const labelCache=new WeakMap<Uint8Array,Int32Array>();
+/** 4-neighbour component labels of a carrier grid (same neighbourhood as WorkBoard), cached per grid copy. */
+function carrierLabels(grid:Uint8Array):Int32Array{
+ const hit=labelCache.get(grid);if(hit)return hit;
+ const n=Math.sqrt(grid.length)|0,labels=new Int32Array(grid.length),queue=new Int32Array(grid.length);let comp=0;
+ for(let s=0;s<grid.length;s++){if(!grid[s]||labels[s])continue;comp++;let h=0,t=0;queue[t++]=s;labels[s]=comp;
+  while(h<t){const at=queue[h++],x=at%n,z=(at/n)|0;
+   if(x>0&&grid[at-1]&&!labels[at-1]){labels[at-1]=comp;queue[t++]=at-1;}
+   if(x<n-1&&grid[at+1]&&!labels[at+1]){labels[at+1]=comp;queue[t++]=at+1;}
+   if(z>0&&grid[at-n]&&!labels[at-n]){labels[at-n]=comp;queue[t++]=at-n;}
+   if(z<n-1&&grid[at+n]&&!labels[at+n]){labels[at+n]=comp;queue[t++]=at+n;}}}
+ labelCache.set(grid,labels);return labels;
+}
+function labelAt(g:Game,labels:Int32Array,x:number,z:number){
+ const n=Math.sqrt(labels.length)|0,cx=Math.floor((x+g.world.size/2)/g.world.size*n),cz=Math.floor((z+g.world.size/2)/g.world.size*n);
+ if(cx>=0&&cx<n&&cz>=0&&cz<n&&labels[cz*n+cx])return labels[cz*n+cx];
+ let best=0,dist=Infinity;
+ for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){const ix=cx+dx,iz=cz+dz;if(ix<0||ix>=n||iz<0||iz>=n)continue;const l=labels[iz*n+ix],d=dx*dx+dz*dz;if(l&&d<dist){best=l;dist=d;}}
+ return best;
+}
+/** F1 gap closed in F3: WorkBoard.connected reads the shared walk grid, so a cart could be handed a job across a deck it may not
+ *  use. Returns null when nothing is closed to this unit (the caller keeps the shared check), else a test "is (x,z) cut off from
+ *  the unit by a closed bridge". */
+export function carrierCutter(g:Game,u:Unit):((x:number,z:number)=>boolean)|null{
+ const grid=carrierWalkGrid(g,u);if(!grid)return null;
+ const labels=carrierLabels(grid),home=labelAt(g,labels,u.x,u.z);
+ return(x,z)=>{const l=labelAt(g,labels,x,z);return !home||l!==home;};
+}
+
 /* ---------------- flood and scour ---------------- */
 
 const STATES:readonly StructureState[]=['sound','strained','failing','collapsed'];
