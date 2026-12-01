@@ -73,6 +73,8 @@ export function prepareRivalDefense(g:Game,team:number,reserve:number){
   u.workReason='Equipped resident — working and ready to defend';return true;
  }
  if(t.spears+t.bows+(t.blades||0)>=rivalMilitaryTarget(g,team)-armedCount)return false;
+ // A live job whose maker was pulled off the bench (order no longer 'hold') can never progress; pause it so the paid materials are resumed below instead of blocking every later weapon.
+ for(const p of g.state.units)if(p.team===team&&p.weaponWork&&!p.weaponWork.paused&&(p.hp<=0||p.order!=='hold'))p.weaponWork.paused=true;
  if(t.wood<26||t.stone<5||g.state.units.some(u=>u.team===team&&u.hp>0&&u.weaponWork&&!u.weaponWork.paused))return false;
  return beginWeaponWork(g,t.aggro>.65?'spear':'bow',team);
 }

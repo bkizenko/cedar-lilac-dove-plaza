@@ -131,6 +131,7 @@ import {recordSimulationEvent} from './simulationEvents';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
 import {campAnchor,CAMP_RULES,supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {prepareRivalDefense} from './rivalOperations';
+import {rivalAgePopulationIssue} from './rivalAges';
 import {geographicInfluenceAt,paintGeographicTerritory,advanceGeographicInfluence,geographicInfluenceReady,geographicInfluenceDiagnostics} from './influenceField';
 import {grievanceChange,grievanceTemper} from './antagonism';
 import type {WorldRequest} from './worldOptions';
@@ -4043,7 +4044,8 @@ export class Game {
     if (!tribe || tribe.age >= 5) return "This society has reached the final age";
     const c = AGE_COST[tribe.age + 1];
     if (!c) return "No next age is available";
-    if (this.popNow(team) < (c.pop || 0)) return `Need ${c.pop} residents — welcome families in Village (L) or raise children`;
+    // Rivals keep every other age rule; their population line is checked last, below (rivalAges.ts).
+    if (!isRivalTeam(team) && this.popNow(team) < (c.pop || 0)) return `Need ${c.pop} residents — welcome families in Village (L) or raise children`;
     const infrastructure = ageInfrastructureIssue(this,team);
     if(infrastructure)return infrastructure;
     if (!this.canAfford(team, c)) {
@@ -4052,7 +4054,7 @@ export class Game {
         .map(k => `${Math.ceil((c[k] || 0)-tribe[k])} ${k === "wood" ? "timber" : k}`);
       return "Still need " + missing.join(", ");
     }
-    return ageReserveIssue(this,team);
+    return ageReserveIssue(this,team) ?? (isRivalTeam(team) ? rivalAgePopulationIssue(this,team) : null);
   }
 
   tryAgeUp(team = 0) {

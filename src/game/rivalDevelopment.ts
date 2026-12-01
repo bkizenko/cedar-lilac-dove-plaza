@@ -26,6 +26,7 @@ import type { BldType, ResKind, Unit, Building } from './types';
 import { AGE_COST, BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate } from './settlement';
 import { yearScaleOf, seasonSecondsOf } from './calendarPacing';
+import { rivalAgePopulation } from './rivalAges';
 
 export const RIVAL_RESOURCE_RANGE=320;
 /** Keep a full harvest cycle plus losses; half-year storage silently capped growth. */
@@ -115,7 +116,7 @@ export function rivalCanInvest(g:Game,team:number,type:BldType){
     // Annual storage is a useful target, not an emergency that may consume
     // every timber delivery forever as new families arrive. Once the community
     // has the people and safe food buffer for its next age, save that timber.
-    if(capacity<rivalStorageTarget(g,team)&&(!p.saving||!p.next||p.pop<(p.next.pop||0)))return true;
+    if(capacity<rivalStorageTarget(g,team)&&(!p.saving||!p.next||p.pop<rivalAgePopulation(g,t.age+1)))return true;
   }
   // Leave enough for a timber camp or stone quarry before luxury expansion.
   if(!p.saving||!p.next)return t.wood-(d.wood||0)>=BUILDINGS.lumber.wood+BUILDINGS.quarry.wood;
