@@ -45,6 +45,20 @@ export const FORCES=deepFreeze({
   handcart:{loadedSpeed:.94,gradeExponent:1.6,surface:{offTrail:.7,trail:.95,beaten:1.15,surfaced:1.3,snow:.6},mud:.45},
   draftCart:{loadedSpeed:.9,gradeExponent:1.4,surface:{offTrail:.72,trail:.97,beaten:1.18,surfaced:1.35,snow:.62},mud:.4},
  } satisfies Record<Carrier,LoadRow>,
+ /** F4: how ground under a traveller reads as a Surface, and the paid surfaced-road stage. */
+ surface:{
+  /** routeWear corridor wear at or above: 'beaten' (ROUTE_RULES.beaten). */beatenWear:.75,
+  /** routeWear corridor wear at or above: 'trail' (ROUTE_RULES.faint). */trailRouteWear:.1,
+  /** legacy trail-cell wear above: 'trail' (trails.pathPace starts its bonus at .4). */trailCellWear:.4,
+  /** seasonMix().snow above: unsurfaced ground is 'snow' (the HUD calls this snow cover). */snowFrom:.55,
+  /** Sim seconds a per-cell surface reading stays cached (routeWear rebuilds its field every 3 s). */cacheSeconds:3,
+ },
+ road:{
+  /** Goods per metre of corridor length to surface a beaten route (gravel bed and kerb). */stonePerMetre:.5,woodPerMetre:.1,
+  /** Labour per metre; the project advances at one metre per this many sim seconds. */workSecondsPerMetre:1.5,
+  /** At most this many surfacing projects (open or finished) per game. */maxRoads:48,
+  /** A finished road never fades below this trip count (wear stays above 'beaten'). */keepTrips:10,
+ },
  structure:{/** margin at or above: sound */sound:1,/** at or above: strained */strained:.75,/** at or above: failing; below: collapsed */failing:.5},
  /** Floor on any carryPace result that is not a refusal, so a unit never stalls on a legal step. */minimumPace:.2,
 } as const);

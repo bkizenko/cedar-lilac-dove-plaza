@@ -26,6 +26,11 @@ export function pathPace(g: Game, x: number, z: number) {
   const t = map(g).get(trailCell(x, z,g.world.size));
   return routes*(t ? 1 + Math.max(0, t.wear - 0.4) * 0.2 : 1);
 }
+/** F4: wear (0..1) of the legacy trail cell under a point; 0 off any trail. Pure read: never creates state. */
+export function trailWearAt(g: Game, x: number, z: number) {
+  if(!g.state.trails?.length)return 0;
+  return map(g).get(trailCell(x,z,g.world.size))?.wear??0;
+}
 export function wearTrail(g: Game, x: number, z: number, dx: number, dz: number) {
   const cell = trailCell(x, z,g.world.size),
     distance = Math.hypot(dx, dz);
