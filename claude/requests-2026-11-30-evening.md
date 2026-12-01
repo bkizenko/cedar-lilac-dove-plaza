@@ -14,3 +14,9 @@ BLUF: Eleven asks. Auto work must stay OFF at game start (reverts package 1.2 de
 10. Animation of rowing, sailing, etc.
 11. Winds change by season and speed like real life; simple navigation.
 12. Name: Hearthwild rejected; First Fire somewhat better; wants more ideas.
+
+## Added 20:04-20:10 ET
+13. Bridges: allow longer spans (package B2, span ladder by technique). Yes to a forces layer design pass (Fable): realistic but fun physics for sailing, building, etc.
+14. Modularity for bigger churches and similar large buildings (built from modules: nave, apse, dome, towers, etc., same idea as sectional ships).
+15. Religion: the only religion in the game is Orthodox Christianity; only savages and raider tribes do the "weird pagan stuff" (reading of the typo "lagan"; to confirm if wrong).
+16. "Don't stop until the game is finished."
