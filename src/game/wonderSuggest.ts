@@ -57,7 +57,7 @@ function terrainFit(g:Game,d:WonderDefinition,site:SiteChoice|undefined){
 /** Rank the foundable wonders for a society. `siteChecks` bounds the ground searches (best prelim scores first); the rest report 'not checked'. */
 export function suggestWonders(g:Game,team:number,opts:{siteChecks?:number;limit?:number;onlyReady?:boolean;/** always ground-check this wonder (the one the panel has open) */focus?:string}={}):Suggestion[]{
  const checks=opts.siteChecks??10,n=measureNeeds(g,team),held=new Set(liveWonders(g).filter(r=>r.team===team).map(r=>r.family)),t=g.tribe(team);
- const pre=WONDER_DEFS.filter(d=>!d.earthworks&&!(d.ladderE&&g.state.ladderE!==1)).map(d=>{const nf=needFit(d,n),cf=civFit(g,team,d);return{d,nf,cf,prelim:.4*nf.value+.3*cf.value};}).sort((a,b)=>b.prelim-a.prelim||hash32('wonder-tie',g.state.seed,team,a.d.id)-hash32('wonder-tie',g.state.seed,team,b.d.id));
+ const pre=WONDER_DEFS.filter(d=>!d.earthworks&&!(d.ladderE&&g.state.ladderE!==1)&&!(d.ladderF&&g.state.ladderF!==1)).map(d=>{const nf=needFit(d,n),cf=civFit(g,team,d);return{d,nf,cf,prelim:.4*nf.value+.3*cf.value};}).sort((a,b)=>b.prelim-a.prelim||hash32('wonder-tie',g.state.seed,team,a.d.id)-hash32('wonder-tie',g.state.seed,team,b.d.id));
  let used=0;const out:Suggestion[]=[];
  for(const {d,nf,cf,prelim} of pre){
   const reasons:string[]=[];let blocker:string|undefined,sites:SiteChoice[]=[],feasible=true;

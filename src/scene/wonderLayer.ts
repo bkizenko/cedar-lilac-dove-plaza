@@ -20,7 +20,7 @@ const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),p3=new THREE.Vector3(),s3
  * (slender towers soar, mounds and gardens spread). Ground footprint grows at most 20 per cent; sites already keep clear of buildings. Render only: records and sites are unchanged. */
 export const WONDER_SCALE:Record<string,{xz:number;y:number}>={
  lighthouse:{xz:1,y:2.3},beaconTower:{xz:1,y:2.4},colossus:{xz:1.05,y:2},cathedral:{xz:1.15,y:1.9},ziggurat:{xz:1.2,y:1.8},mausoleum:{xz:1.15,y:1.7},observatory:{xz:1.15,y:1.6},
- citadel:{xz:1.15,y:1.6},starFort:{xz:1.2,y:1.5},exhibitionHall:{xz:1.25,y:1.5},pilgrimShrine:{xz:1.1,y:1.8},university:{xz:1.15,y:1.6},library:{xz:1.15,y:1.6},terraceGarden:{xz:1.2,y:1.3},
+ citadel:{xz:1.15,y:1.6},starFort:{xz:1.2,y:1.5},exhibitionHall:{xz:1.25,y:1.5},electricTower:{xz:1.05,y:2.2},pilgrimShrine:{xz:1.1,y:1.8},university:{xz:1.15,y:1.6},library:{xz:1.15,y:1.6},terraceGarden:{xz:1.2,y:1.3},
  stoneCircle:{xz:1.15,y:1.7},amphitheatre:{xz:1.2,y:1.3},greatWall:{xz:1.2,y:1.5},aqueduct:{xz:1.2,y:1.6},stepwell:{xz:1.1,y:1.5},
 };
 export const wonderScaleOf=(family:string)=>WONDER_SCALE[family]??{xz:1.15,y:1.45};

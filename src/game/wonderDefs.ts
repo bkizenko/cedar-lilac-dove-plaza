@@ -27,7 +27,7 @@ export type Affinity={ecology:Partial<Record<keyof Ecology,number>>;faith?:strin
 export type WonderDefinition={id:WonderId;label:string;/** one line of what it is */blurb:string;inspiration:{name:string;/** URL when verified against a source */source?:string;verified:boolean};
  /** legacy site family (wonderSites.wonderSiteRules) for the six originals; new rows use `site` only */legacySite?:'ringObservatory'|'cascadeGarden'|'crescentHarbor'|'millMarket'|'canyonCistern'|'assemblyCourt';
  site:SiteReq;cost:WonderCost;crew:{min:number;max:number};minAge:number;affinity:Affinity;effects:WonderEffect[];hooks:string[];kit:WonderRecipe|null;/** how far its fame travels (fame.ts magnitude, 20..60) */fame:number;
- /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean;/** LATE2: exists only in ladder E worlds (the Industrial Age); hidden from lists and refused elsewhere */ladderE?:boolean};
+ /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean;/** LATE2: exists only in ladder E worlds (the Industrial Age); hidden from lists and refused elsewhere */ladderE?:boolean;/** ELEC1: exists only in ladder F worlds (the Electric Age); hidden from lists and refused elsewhere */ladderF?:boolean};
 
 /** Four construction stages, shared by every wonder: the share of labour and of goods each one takes. */
 export const WONDER_STAGES=[{id:'foundation',label:'Foundation',labour:.25,goods:.3},{id:'raising',label:'Raising the mass',labour:.35,goods:.35},{id:'crowning',label:'Crown and flanks',labour:.25,goods:.2},{id:'finishing',label:'Finishing',labour:.15,goods:.15}] as const;
@@ -109,6 +109,8 @@ export const WONDER_DEFS:readonly WonderDefinition[]=[
   cost:C({stone:260,wood:80,iron:20,labour:2300}),crew:{min:3,max:6},minAge:5,affinity:{ecology:{threat:1,scale:.4},ambitions:['security','conquest']},effects:[pres(30),{id:'defence',amount:.35,radius:110,words:'Buildings and people within 110 m take 35% less damage'}],hooks:['counter to cannon siege (siege rules)'],fame:40}),
  D({id:'exhibitionHall',label:'great exhibition hall',blurb:'A vast iron-framed hall of glass and brick where the works of the age are shown, bought and argued over.',inspiration:un('Nineteenth-century exhibition halls'),site:S('dry','level ground in the town',{grade:{max:.15},hallWithin:{max:160}}),
   cost:C({stone:150,wood:140,food:170,iron:40,labour:2400}),crew:{min:3,max:6},minAge:6,ladderE:true,affinity:{ecology:{trade:.8,surplus:.7,scale:.5},ambitions:['wealth','knowledge','legacyBuilding']},effects:[pres(46),{id:'knowledge',amount:.12,words:'Teaching and practice about 12% faster'}],hooks:['an Industrial victory hook is not built yet (prestige only)'],fame:45}),
+ D({id:'electricTower',label:'great illuminated tower',blurb:'A lattice tower crowned with arc lamps and strung with wire, lit above the roofs and seen from far off, with a telegraph at its foot.',inspiration:un('Late nineteenth-century exposition towers and electric lighting'),site:S('dry','level ground near the town hall',{grade:{max:.2},hallWithin:{max:160}}),
+  cost:C({stone:160,wood:120,food:190,iron:60,labour:2600}),crew:{min:3,max:6},minAge:7,ladderF:true,affinity:{ecology:{trade:.7,scale:.6,surplus:.6},ambitions:['wealth','knowledge','legacyBuilding']},effects:[pres(52),{id:'portCapacity',amount:.15,words:'Telegraph-linked ports carry about 15% more'}],hooks:['an Electric victory hook is not built yet (prestige only)'],fame:48}),
 ];
 const BY_ID=new Map<string,WonderDefinition>(WONDER_DEFS.map(d=>[d.id,d]));
 export const WONDER_IDS:readonly WonderId[]=WONDER_DEFS.map(d=>d.id);
@@ -138,7 +140,7 @@ export function validRegistry(){
   if(d.inspiration.verified&&!d.inspiration.source)issues.push(`${d.id}: verified analogue needs a source`);
   for(const k of ['wood','stone','food','labour'] as const)if(!(d.cost[k]>0))issues.push(`${d.id}: cost ${k}`);
   if(d.crew.min<1||d.crew.max<d.crew.min||d.crew.max>8)issues.push(`${d.id}: crew`);
-  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>6)issues.push(`${d.id}: minAge`);
+  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>7)issues.push(`${d.id}: minAge`);
   if(d.fame<20||d.fame>60)issues.push(`${d.id}: fame`);
   if(!d.effects.some(e=>e.id==='prestige')&&!d.earthworks)issues.push(`${d.id}: every wonder gives prestige`);
   if(!d.effects.length&&!d.hooks.length)issues.push(`${d.id}: no effect and no hook`);
