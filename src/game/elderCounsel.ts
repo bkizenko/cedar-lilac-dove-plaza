@@ -22,6 +22,7 @@ const SAYING:Record<SkillId,string>={
  sailing:'Read the sky before you cast off, and never sail without a second paddle.',trading:'A fair bargain brings the trader back next season.',
  leading:'Listen to every elder before the hall decides.',fighting:'The best fight is the one a strong wall prevents.',
  shipwright:'Build the next hull a little longer than the last one that came home, and no more.',
+ riding:'Ride the horse you trust, and walk it cool before you let it drink.',
 };
 export function elderCounsel(g:Game,team=0):ElderCounsel|null{
  if(!skillsEnabled(g))return null;

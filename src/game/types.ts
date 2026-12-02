@@ -702,6 +702,8 @@ export type GameState = {
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */
   injuries?: import("./injuries").InjuryState;
+  /** SIEGE1 riding and siege (src/game/siege); new-game option siegeVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  siege?: import("./siege/state").SiegeState;
   /** 'graded' = tiered slope model (slopeTiers.ts); absent = the earlier single linear tolerance, so old saves behave as before. */
   slopeModel?: "graded";
   /** 'v2' = terrain nuance + terraces assigned automatically by slope (slopeNuance.ts, terraceFarming.ts); 'v3' = the same nuance, but hillside farming is ordinary (contour furrows, lower-edge bank) and terraces are an optional upgrade (hillFarming.ts).
