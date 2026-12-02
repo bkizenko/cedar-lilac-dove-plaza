@@ -68,6 +68,7 @@ export function wonderFoundingIssue(g:Game,team:number,family?:WonderId):string|
  if(!tribeOk(g,team))return 'No society to build it';
  const t=g.tribe(team),mine=liveWonders(g).filter(r=>r.team===team),def=family?wonderDef(family):undefined;
  if(family&&!def)return 'Unknown wonder';
+ if(def?.ladderE&&g.state.ladderE!==1)return 'This world has no Industrial Age';
  if(t.age<(def?.minAge??2))return 'The society has not reached the age of great works';
  if(!townHall(g,team))return 'A wonder needs a finished town hall';
  if(team===0?activeWonderCount(g,team)>=R.maxActivePlayer:activeWonder(g,team))return team===0?`${R.maxActivePlayer} great works are already rising; finish one first`:'A wonder is already rising';

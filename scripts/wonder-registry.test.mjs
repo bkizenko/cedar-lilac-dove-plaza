@@ -34,9 +34,9 @@ const THREE=['aureline','nilemark','hanrei'];
 
 test('registry: every row is valid, 26 wonders, 20 beyond the original four, honest analogue labels',()=>{
  assert.deepEqual(D.validRegistry(),[]);
- assert.equal(D.WONDER_DEFS.length,32);
+ assert.equal(D.WONDER_DEFS.length,33);
  const original=['observatory','terraceGarden','harbor','millMarket'];
- const fresh=D.foundableDefs().filter(d=>!original.includes(d.id));assert.ok(fresh.length>=16,'at least 16 new foundable families: '+fresh.length);assert.equal(fresh.length,26);
+ const fresh=D.foundableDefs().filter(d=>!original.includes(d.id));assert.ok(fresh.length>=16,'at least 16 new foundable families: '+fresh.length);assert.equal(fresh.length,27);
  for(const d of D.WONDER_DEFS){assert.ok(d.inspiration.verified?!!d.inspiration.source:d.inspiration.name.includes('[UNVERIFIED]'),d.id);}
  assert.deepEqual(D.WONDER_DEFS.filter(d=>d.inspiration.verified).map(d=>d.id).sort(),['caravanserai','granary']);
  // staging adds up exactly to the cost for every good
@@ -48,7 +48,7 @@ test('registry: every row is valid, 26 wonders, 20 beyond the original four, hon
  assert.ok(D.WONDER_DEFS.filter(d=>d.hooks.length).length>=20,'hook lists for what is not wired yet');
 });
 test('kit: every registry wonder draws in 3 civ styles, deterministically, per seed different; stages grow and carry scaffolding',()=>{
- assert.equal(WONDER_KINDS.length,32);for(const f of WONDER_FUNCTIONS)assert.ok(WONDER_KINDS.includes(f));
+ assert.equal(WONDER_KINDS.length,33);for(const f of WONDER_FUNCTIONS)assert.ok(WONDER_KINDS.includes(f));
  for(const d of D.WONDER_DEFS){assert.ok(CORE_OF[d.id],d.id);if(d.kit)assert.deepEqual(d.kit,recipeOf(d.id));}
  const sil=new Set();
  for(const d of D.WONDER_DEFS)for(const civ of THREE){

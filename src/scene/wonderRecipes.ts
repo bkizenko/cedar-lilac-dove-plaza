@@ -34,6 +34,7 @@ export const WONDER_RECIPES={
  guildHall:R('caravanCourt',['plinth','baseTerrace'],['gate','arch','spire'],['bannerPair','statue','brazier','relief'],{enclosure:'wall',axis:'cross'}),
  university:R('archiveHall',['plinth','baseTerrace'],['dome','tholos','spire'],['colonnade','statue','relief','bannerPair'],{enclosure:'colonnade',axis:'cross'}),
  canalLocks:R('aqueductSpan',['causeway'],['gate','arch'],['waterFeature','bannerPair','statue'],{axis:'linear',enclosure:'none',water:true}),
+ exhibitionHall:R('archiveHall',['plinth','baseTerrace'],['dome','spire','arch'],['colonnade','statue','relief','brazier','bannerPair'],{enclosure:'colonnade',axis:'cross'}),
  starFort:R('wallCircuit',['baseTerrace','plinth'],['gate','spire','pylonPair'],['bannerPair','brazier','gate','wall'],{axis:'cross',enclosure:'wall'}),
 } as const satisfies Record<string,WonderRecipe>;
 export type RecipeWonder=keyof typeof WONDER_RECIPES;

@@ -27,7 +27,7 @@ export type Affinity={ecology:Partial<Record<keyof Ecology,number>>;faith?:strin
 export type WonderDefinition={id:WonderId;label:string;/** one line of what it is */blurb:string;inspiration:{name:string;/** URL when verified against a source */source?:string;verified:boolean};
  /** legacy site family (wonderSites.wonderSiteRules) for the six originals; new rows use `site` only */legacySite?:'ringObservatory'|'cascadeGarden'|'crescentHarbor'|'millMarket'|'canyonCistern'|'assemblyCourt';
  site:SiteReq;cost:WonderCost;crew:{min:number;max:number};minAge:number;affinity:Affinity;effects:WonderEffect[];hooks:string[];kit:WonderRecipe|null;/** how far its fame travels (fame.ts magnitude, 20..60) */fame:number;
- /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean};
+ /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean;/** LATE2: exists only in ladder E worlds (the Industrial Age); hidden from lists and refused elsewhere */ladderE?:boolean};
 
 /** Four construction stages, shared by every wonder: the share of labour and of goods each one takes. */
 export const WONDER_STAGES=[{id:'foundation',label:'Foundation',labour:.25,goods:.3},{id:'raising',label:'Raising the mass',labour:.35,goods:.35},{id:'crowning',label:'Crown and flanks',labour:.25,goods:.2},{id:'finishing',label:'Finishing',labour:.15,goods:.15}] as const;
@@ -107,6 +107,8 @@ export const WONDER_DEFS:readonly WonderDefinition[]=[
   cost:C({stone:210,wood:130,iron:12,labour:2200}),crew:{min:3,max:5},minAge:5,affinity:{ecology:{trade:.9,scale:.7},ambitions:['wealth','legacyBuilding']},effects:[pres(32),{id:'portCapacity',amount:.2,words:'Barges and ships carry about 20% more stores'}],hooks:['barge haulage on canals (canal building)'],fame:40}),
  D({id:'starFort',label:'bastioned fort',blurb:'Low angled bastions of earth and stone built to turn cannon shot.',inspiration:un('Trace italienne bastion forts'),site:S('dry','a defensible rise away from the town',{prominence:3,grade:{max:.3},hallWithin:{max:240}}),
   cost:C({stone:260,wood:80,iron:20,labour:2300}),crew:{min:3,max:6},minAge:5,affinity:{ecology:{threat:1,scale:.4},ambitions:['security','conquest']},effects:[pres(30),{id:'defence',amount:.35,radius:110,words:'Buildings and people within 110 m take 35% less damage'}],hooks:['counter to cannon siege (siege rules)'],fame:40}),
+ D({id:'exhibitionHall',label:'great exhibition hall',blurb:'A vast iron-framed hall of glass and brick where the works of the age are shown, bought and argued over.',inspiration:un('Nineteenth-century exhibition halls'),site:S('dry','level ground in the town',{grade:{max:.15},hallWithin:{max:160}}),
+  cost:C({stone:150,wood:140,food:170,iron:40,labour:2400}),crew:{min:3,max:6},minAge:6,ladderE:true,affinity:{ecology:{trade:.8,surplus:.7,scale:.5},ambitions:['wealth','knowledge','legacyBuilding']},effects:[pres(46),{id:'knowledge',amount:.12,words:'Teaching and practice about 12% faster'}],hooks:['an Industrial victory hook is not built yet (prestige only)'],fame:45}),
 ];
 const BY_ID=new Map<string,WonderDefinition>(WONDER_DEFS.map(d=>[d.id,d]));
 export const WONDER_IDS:readonly WonderId[]=WONDER_DEFS.map(d=>d.id);
@@ -136,7 +138,7 @@ export function validRegistry(){
   if(d.inspiration.verified&&!d.inspiration.source)issues.push(`${d.id}: verified analogue needs a source`);
   for(const k of ['wood','stone','food','labour'] as const)if(!(d.cost[k]>0))issues.push(`${d.id}: cost ${k}`);
   if(d.crew.min<1||d.crew.max<d.crew.min||d.crew.max>8)issues.push(`${d.id}: crew`);
-  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>5)issues.push(`${d.id}: minAge`);
+  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>6)issues.push(`${d.id}: minAge`);
   if(d.fame<20||d.fame>60)issues.push(`${d.id}: fame`);
   if(!d.effects.some(e=>e.id==='prestige')&&!d.earthworks)issues.push(`${d.id}: every wonder gives prestige`);
   if(!d.effects.length&&!d.hooks.length)issues.push(`${d.id}: no effect and no hook`);

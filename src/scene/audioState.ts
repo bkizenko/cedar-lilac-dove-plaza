@@ -28,7 +28,7 @@ export type DirectorOutput={state:MusicState;track:TrackId;changed:boolean;fade?
 export function calmTrack(age:number,season:string,calm=true):TrackId{
  const winter=season==='Winter',autumn=season==='Autumn';
  if(calm)return winter?'harp':autumn||age>=2&&season==='Summer'?'folk':'village';
- if(age<=0)return winter||autumn?'adventure':'village';if(age===1)return winter?'village':'adventure';if(age===2)return winter||autumn?'adventure':'folk';if(age===3)return winter?'village':autumn?'adventure':'folk';if(age===4)return winter?'adventure':'folk';return winter?'village':!autumn?'celtic':'folk';
+ if(age<=0)return winter||autumn?'adventure':'village';if(age===1)return winter?'village':'adventure';if(age===2)return winter||autumn?'adventure':'folk';if(age===3)return winter?'village':autumn?'adventure':'folk';if(age===4)return winter?'adventure':'folk';if(age>=6)return winter?'harp':autumn?'village':'adventure';return winter?'village':!autumn?'celtic':'folk';
 }
 export class MusicDirector{
  state:MusicState='calm';track:TrackId='village';private time=0;private seenRaid=-1e9;private seenPillage=-1e9;private tradeSince=-1;private lastTrade=-1e9;private stateSince=0;private skip:{context:MusicState;track:TrackId}|null=null;private serial=0;private restUntil:number|undefined;
