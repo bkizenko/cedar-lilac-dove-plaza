@@ -30,9 +30,13 @@ function run(seed, mode) {
     g.applyCombatDamage = (team, target, ...rest) => { if (target.kind === 'unit' && target.team === 0 && team !== 0) lastHit.set(target.id, {team, t: g.state.time}); return orig(team, target, ...rest); };
     const ob = g.banner.bind(g);
     g.banner = (m, ...a) => { if (/declares war|takes up arms|drove off|has heard what was done|raid/i.test(m) && notes.length < 12) notes.push(`t${Math.round(g.state.time)} ${m}`); return ob(m, ...a); };
-    const hostileAt = {};
+    const hostileAt = {}, lastHitAll = new Map();
+    {const o2 = g.applyCombatDamage; g.applyCombatDamage = (team, target, ...rest) => { if (target.kind === 'unit') lastHitAll.set(target.id, g.state.time); return o2(team, target, ...rest); };}
     const live = () => g.state.units.filter((u) => u.team === 0 && u.hp > 0 && !u.prisoner);
     const seen = new Map(); const snaps = [];
+    // FOOD2: every society, not just the player: hunger deaths and the lowest food per team (the all-societies rule: nobody starves in a soak).
+    const seenAll = new Map(), otherHunger = {}, otherMinFood = {};
+    const teamLine = () => g.state.tribes.filter((t) => t.id !== 3).map((t) => `${t.id}:${g.state.units.filter((u) => u.team === t.id && u.hp > 0).length}/${Math.round(t.food || 0)}`).join(' ');
     let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR, nextOrders = 20, nextTrace = TRACE;
     while (g.state.time < YEARS * YEAR && !g.state.ended) {
       if (g.state.encounter) answerEncounter(g, 'greet');
@@ -59,16 +63,23 @@ function run(seed, mode) {
         nextTrace = g.state.time + TRACE; const why = {};
         for (const u of now) if (u.type === 'worker') { const k = String(u.workReason || u.order).replace(/[0-9.]+/g, '#').slice(0, 42); why[k] = (why[k] || 0) + 1; }
         const farms = g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm' && b.hp > 0).map((b) => `${g.finished(b) ? 'f' : 'u'}${b.crop ? `:${b.crop.planted | 0}/${b.crop.tended | 0}/${b.crop.remaining | 0}${b.crop.ripened ? 'R' : ''}` : ''}`);
+        const lots = g.tribe(0).foodLots || {}, rawN = Math.round((lots.fish || 0) + (lots.grain || 0)), nodes = {};
+        for (const u of now) if (u.type === 'worker' && u.node) { const k = u.node.type || u.node.kind || '?'; nodes[k] = (nodes[k] || 0) + 1; }
+        const bc = (ty) => g.state.buildings.filter((b) => b.team === 0 && b.type === ty && b.hp > 0 && g.finished(b)).length;
+        console.error(`[trace2 ${seed} ${mode}] t${Math.round(g.state.time)} raw ${rawN} fish ${Math.round(lots.fish || 0)} ready ${Math.round(g.tribe(0).food) - rawN} hearth ${bc('hearth')} smoke ${bc('smokehouse')} dry ${bc('dryrack')} store ${bc('warehouse')} dock ${bc('dock')} nodes ${JSON.stringify(nodes)} ${g.state.laborPolicy}`);
         console.error(`[trace ${seed} ${mode}] t${Math.round(g.state.time)} pop ${now.length}/${g.popCap(0)} food ${Math.round(g.tribe(0).food)} res ${Math.round(reserveSeconds(g, 0))} policy ${g.state.laborPolicy} seeds ${g.tribe(0).seeds | 0} cult ${(g.tribe(0).cultivated || []).join(',')} farms [${farms.join(' ')}] ${JSON.stringify(why)}`);
       }
       if (g.state.time > 60) minFood = Math.min(minFood, g.tribe(0).food);
-      if (g.state.time >= nextSnap) { snaps.push({year: snaps.length + 1, pop: now.length, food: Math.round(g.tribe(0).food), buildings: g.state.buildings.filter((b) => b.team === 0 && b.hp > 0 && g.finished(b)).length, fields: g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm').length}); nextSnap += YEAR; }
+      if (g.state.time > 60) for (const t of g.state.tribes) if (t.id !== 0 && t.id !== 3 && t.alive !== false) { const pop = g.state.units.filter((u) => u.team === t.id && u.hp > 0).length; if (pop >= 3) otherMinFood[t.id] = Math.min(otherMinFood[t.id] ?? Infinity, Math.round(t.food || 0)); }
+      {const idsA = new Set(); for (const u of g.state.units) if (u.team !== 0 && u.team !== 3 && u.hp > 0) { idsA.add(u.id); seenAll.set(u.id, {team: u.team, hunger: u.hunger ?? 0}); }
+       for (const [id, s] of seenAll) if (!idsA.has(id)) { seenAll.delete(id); const h = lastHitAll.get(id); if (s.hunger > 50 && !(h && g.state.time - h < 30) && !g.state.units.some((x) => x.id === id && x.hp > 0)) otherHunger[s.team] = (otherHunger[s.team] || 0) + 1; } }
+      if (g.state.time >= nextSnap) { snaps.push({year: snaps.length + 1, pop: now.length, food: Math.round(g.tribe(0).food), buildings: g.state.buildings.filter((b) => b.team === 0 && b.hp > 0 && g.finished(b)).length, fields: g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm').length, teams: teamLine()}); nextSnap += YEAR; }
     }
     return {seed, mode, ended: g.state.ended ? `${g.state.ended}@t${Math.round(g.state.time)}` : null, snaps, deaths, combatByTeam: Object.fromEntries(Object.entries(byTeam).map(([k, v]) => [g.tribe(+k)?.name || k, v])),
-      wars, minFood: Math.round(minFood), hungerPeak: Math.round(hungerPeak), notes, wallS: Math.round((performance.now() - t0) / 1000)};
+      wars, minFood: Math.round(minFood), otherHunger, otherMinFood, hungerPeak: Math.round(hungerPeak), notes, wallS: Math.round((performance.now() - t0) / 1000)};
   });
 }
 const rows = [];
 for (const seed of SEEDS) for (const mode of MODES) { const r = run(seed, mode); rows.push(r); console.log(JSON.stringify(r)); }
-console.log('\nseed | mode | Y1 pop/food | Y2 pop/food | deaths combat/hunger/other | wars | min food | ended');
-for (const r of rows) console.log(`${r.seed} | ${r.mode} | ${r.snaps[0] ? `${r.snaps[0].pop}/${r.snaps[0].food}` : '-'} | ${r.snaps[1] ? `${r.snaps[1].pop}/${r.snaps[1].food}` : '-'} | ${r.deaths.combat}/${r.deaths.hunger}/${r.deaths.other} | ${r.wars.join(' ') || '-'} | ${r.minFood} | ${r.ended || '-'}`);
+console.log('\nseed | mode | Y1 pop/food | Y2 pop/food | deaths combat/hunger/other | wars | min food | ended | other-team hunger deaths | other-team min food | teams id:pop/food at each year end');
+for (const r of rows) console.log(`${r.seed} | ${r.mode} | ${r.snaps[0] ? `${r.snaps[0].pop}/${r.snaps[0].food}` : '-'} | ${r.snaps[1] ? `${r.snaps[1].pop}/${r.snaps[1].food}` : '-'} | ${r.deaths.combat}/${r.deaths.hunger}/${r.deaths.other} | ${r.wars.join(' ') || '-'} | ${r.minFood} | ${r.ended || '-'} | ${JSON.stringify(r.otherHunger)} | ${JSON.stringify(r.otherMinFood)} | ${r.snaps.map((x) => x.teams).join(' || ')}`);
