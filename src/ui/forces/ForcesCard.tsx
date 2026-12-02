@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {Wind} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
 import type {Engine} from '../../game/engine';
-import {queueRoadSurfacing} from '../../game/forces/index';
+import {queueRoadSurfacing,queueRail} from '../../game/forces/index';
 import {queueReinforce} from '../../game/forces/buildings';
 import {fireChip} from '../../game/fireView';
 import {firebreakCost} from '../../game/forces/fire';
@@ -64,10 +64,17 @@ export function ForcesCard({engine}:{engine:Engine|null}){
    {r.status==='surfacing'&&r.progress!==null&&<span className="hw-forces-bar" aria-label={`Surfacing ${Math.round(r.progress*100)} percent`}><i style={{width:`${Math.round(r.progress*100)}%`}}/></span>}
    {r.status==='surfaced'&&<small>Carts keep their pace here in any weather.</small>}
    {(r.status==='open'||r.status==='locked')&&<small>{r.cost}, {r.work}s of work. Carts ignore mud on it.</small>}
+   {r.rail&&<>
+    {r.rail.status==='laid'&&<small>Rail is laid: wagons run faster here than on any road.</small>}
+    {r.rail.status==='laying'&&r.rail.progress!==null&&<span className="hw-forces-bar" aria-label={`Laying rail ${Math.round(r.rail.progress*100)} percent`}><i style={{width:`${Math.round(r.rail.progress*100)}%`}}/></span>}
+    {(r.rail.status==='open'||r.rail.status==='locked')&&<small>Rail: {r.rail.cost}, {r.rail.work}s of work.</small>}
+    {r.rail.issue&&<small className="hw-forces-fix">{r.rail.issue}</small>}
+   </>}
    {r.issue&&<small className="hw-forces-fix">{r.issue}</small>}
    <span className="hw-forces-acts">
     {!fp&&<button type="button" onClick={()=>look(r.x,r.z)}>Look there</button>}
     {(r.status==='open'||r.status==='locked')&&<button type="button" disabled={!r.canOrder} onClick={()=>{setNote(queueRoadSurfacing(g,0,r.id).reason);refresh();}}>Surface road</button>}
+    {r.rail&&(r.rail.status==='open'||r.rail.status==='locked')&&<button type="button" disabled={!r.rail.canOrder} onClick={()=>{setNote(queueRail(g,0,r.id).reason);refresh();}}>Lay rail</button>}
    </span>
   </div>)}</>}
  </div></DockSlot>;

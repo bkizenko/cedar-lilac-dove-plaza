@@ -39,7 +39,7 @@ export const ROUTE_RULES={
 
 export type RouteStage='none'|'faint'|'worn'|'beaten';
 /** F4 (forces layer): a paid surfacing project on a beaten corridor. Finished when progress >= need (sim seconds of labour). */
-export type RoadSurface={v:1;team:number;progress:number;need:number};
+export type RoadSurface={v:1;team:number;progress:number;need:number;/** LATE2: rail laid on a finished road (ladder E worlds only; ladder/rail.ts) */rail?:{team:number;progress:number;need:number}};
 export type Corridor={id:number;ax:number;az:number;bx:number;bz:number;/** x,z interleaved from a to b, 0.1 m resolution */pts:number[];len:number;trips:number;count:number;last:number;byTeam:Record<string,number>;/** F4: surfacing project; absent on every legacy corridor */surface?:RoadSurface};
 /** F4: true once a corridor's surfacing project is finished. */
 export const roadSurfaced=(c:Corridor)=>!!c.surface&&c.surface.progress>=c.surface.need;
@@ -186,18 +186,18 @@ function coarseGrid(g:Game){
  const size=g.world.size,n=Math.ceil(size/ROUTE_RULES.coarseMetres),data=new Float32Array(n*n);let paved:Uint8Array|null=null;
  for(const c of routeCorridors(g)){
   const w=corridorWear(c);if(w<ROUTE_RULES.faint)continue;
-  const line=corridorLine(c,g.state.seed,2,false),road=roadSurfaced(c);if(road&&!paved)paved=new Uint8Array(n*n);
+  const line=corridorLine(c,g.state.seed,2,false),road=roadSurfaced(c),railed=road&&!!c.surface?.rail&&c.surface.rail.progress>=c.surface.rail.need;if(road&&!paved)paved=new Uint8Array(n*n);
   for(let i=0;i<line.length;i+=2){const ix=Math.floor((line[i]+size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((line[i+1]+size/2)/ROUTE_RULES.coarseMetres);
-   if(ix<0||iz<0||ix>=n||iz>=n)continue;const o=iz*n+ix;if(w>data[o])data[o]=w;if(road)paved![o]=1;}
+   if(ix<0||iz<0||ix>=n||iz>=n)continue;const o=iz*n+ix;if(w>data[o])data[o]=w;if(road)paved![o]=railed?2:Math.max(paved![o],1);}
  }
  const grid={rev,size,n,data,paved};coarse.set(g,grid);return grid;
 }
 /** F4: route wear (0..1) and whether a finished surfaced road covers the coarse cell at a point. Pure read. */
-export function routeSurfaceAt(g:Game,x:number,z:number):{wear:number;paved:boolean}{
- if(!routesEnabled(g)||!st(g).routeWear?.corridors.length)return{wear:0,paved:false};
+export function routeSurfaceAt(g:Game,x:number,z:number):{wear:number;paved:boolean;rail:boolean}{
+ if(!routesEnabled(g)||!st(g).routeWear?.corridors.length)return{wear:0,paved:false,rail:false};
  const grid=coarseGrid(g),ix=Math.floor((x+grid.size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((z+grid.size/2)/ROUTE_RULES.coarseMetres);
- if(ix<0||iz<0||ix>=grid.n||iz>=grid.n)return{wear:0,paved:false};
- const o=iz*grid.n+ix;return{wear:grid.data[o],paved:!!grid.paved?.[o]};
+ if(ix<0||iz<0||ix>=grid.n||iz>=grid.n)return{wear:0,paved:false,rail:false};
+ const o=iz*grid.n+ix;return{wear:grid.data[o],paved:!!grid.paved?.[o],rail:grid.paved?.[o]===2};
 }
 /** F4: mark the route field stale after a road project changes (finishing one paves its cells). */
 export const touchRoutes=(g:Game)=>bump(g);
