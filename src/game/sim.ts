@@ -231,6 +231,7 @@ import { recordDiscoveries, hasTradition } from "./discovery";
 import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, foodInventory } from "./pantry";
 import {plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
+import {planAutoGrowth} from "./autoGrowth";
 import {planPlayerQuarry} from "./settlement";
 import { riverDistance, habitatAt, habitatKindAt, soilQuality, applyForagePressure, initializeWildPlants, tickWildPlant, harvestWildPlant, wildPlantsEnabled } from "./ecology";
 import { knownSettlement, knownSettlementSite, localSettlementHall, beginSettlementJourney, settlementJourneySite, quoteShipment, shipmentIssue, proposeShipment, reportedQuote, tradeCarrier, recordTradeMeeting, eligibleTradeCarrier, automaticTradeReady } from "./barter";
@@ -6351,7 +6352,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planPlayerQuarry(this);}
+        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planAutoGrowth(this,0);planPlayerQuarry(this);}
         this.tickHarvest();
         this.tickRegions();
         this.tickLumber();

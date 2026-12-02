@@ -11,6 +11,7 @@ import {reserveSeconds} from '../src/game/settlement.ts';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const SEEDS = arg('seeds', '-1640543864,1,2,7,42').split(',').map(Number), MODES = arg('modes', 'auto,bot').split(','), YEARS = Number(arg('years', 2));
+const TRACE = Number(arg('trace', 0)); // BF4: print a state line every N game seconds (food, labour, field crops, what people are doing)
 const PLAIN = process.argv.includes('--plain'), BOT_AUTO = process.argv.includes('--bot-auto'), DT = 0.34, YEAR = 1800;
 const seeded = (fn) => { const real = Math.random; let s = 12345; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; try { return fn(); } finally { Math.random = real; } };
 
@@ -32,7 +33,7 @@ function run(seed, mode) {
     const hostileAt = {};
     const live = () => g.state.units.filter((u) => u.team === 0 && u.hp > 0 && !u.prisoner);
     const seen = new Map(); const snaps = [];
-    let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR, nextOrders = 20;
+    let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR, nextOrders = 20, nextTrace = TRACE;
     while (g.state.time < YEARS * YEAR && !g.state.ended) {
       if (g.state.encounter) answerEncounter(g, 'greet');
       g.step(DT); bot?.tick();
@@ -53,6 +54,12 @@ function run(seed, mode) {
         if (h && g.state.time - h.t < 30) { deaths.combat++; byTeam[h.team] = (byTeam[h.team] || 0) + 1; }
         else if (s.hunger > 50) deaths.hunger++; else deaths.other++;
         seen.delete(id);
+      }
+      if (TRACE && g.state.time >= nextTrace) {
+        nextTrace = g.state.time + TRACE; const why = {};
+        for (const u of now) if (u.type === 'worker') { const k = String(u.workReason || u.order).replace(/[0-9.]+/g, '#').slice(0, 42); why[k] = (why[k] || 0) + 1; }
+        const farms = g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm' && b.hp > 0).map((b) => `${g.finished(b) ? 'f' : 'u'}${b.crop ? `:${b.crop.planted | 0}/${b.crop.tended | 0}/${b.crop.remaining | 0}${b.crop.ripened ? 'R' : ''}` : ''}`);
+        console.error(`[trace ${seed} ${mode}] t${Math.round(g.state.time)} pop ${now.length}/${g.popCap(0)} food ${Math.round(g.tribe(0).food)} res ${Math.round(reserveSeconds(g, 0))} policy ${g.state.laborPolicy} seeds ${g.tribe(0).seeds | 0} cult ${(g.tribe(0).cultivated || []).join(',')} farms [${farms.join(' ')}] ${JSON.stringify(why)}`);
       }
       if (g.state.time > 60) minFood = Math.min(minFood, g.tribe(0).food);
       if (g.state.time >= nextSnap) { snaps.push({year: snaps.length + 1, pop: now.length, food: Math.round(g.tribe(0).food), buildings: g.state.buildings.filter((b) => b.team === 0 && b.hp > 0 && g.finished(b)).length, fields: g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm').length}); nextSnap += YEAR; }
