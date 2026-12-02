@@ -15,6 +15,7 @@ import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {sanitizeRealmState,emptyRealmState} from './schema';
 import {tickOrders} from './orders';
 import {tickStewards} from './steward';
+import {tickAutopilot} from './autopilot';
 export * from './schema';
 export {fileReport,rankedReports,dismissReport,severityRank,scopeKey,REPORT_RULES,type ReportInput} from './reports';
 export {defaultPolicy,ensurePolicy,policyFor,setPolicyStance,setPolicyPaused,appointSteward,stewardFor,stewardPlaces,normaliseWeights,reviewSeconds,missShare,STANCE_WEIGHTS,STANCE_LABEL,POLICY_RULES,type Stance,type Steward,type RealmResult} from './policy';
@@ -23,6 +24,7 @@ export {evaluateCondition,performAction,tickOrders,addStandingOrder,setOrderEnab
 export {planIntents,reviewPolicy,tickStewards,STEWARD_RULES,type ReviewOutcome} from './steward';
 export {executeIntent,stewardMayUse,isDamaged,capLeft,INTENT_RULES} from './intents';
 export {realmView,type RealmView} from './view';
+export {tickAutopilot,provisionHall,AUTOPILOT_RULES} from './autopilot';
 
 /** True when this game keeps realm records (new-game world option realmVersion 1). */
 export const realmEnabled=(s:Pick<GameState,'realm'>)=>s.realm!==undefined;
@@ -32,6 +34,7 @@ export function ensureRealmState(s:GameState){s.realm??=emptyRealmState();return
 /** Per-step realm work: standing orders (every ORDER_RULES.checkSeconds), then at most one steward review. Returns at once when off. */
 export function tickRealm(g:Game){
  if(!g.state.realm)return;
+ tickAutopilot(g);
  tickOrders(g);
  tickStewards(g);
 }
