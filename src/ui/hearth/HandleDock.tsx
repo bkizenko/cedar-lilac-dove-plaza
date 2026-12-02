@@ -3,6 +3,8 @@ import {createPortal} from 'react-dom';
 import {Ellipsis,X} from 'lucide-react';
 import {useEscapeClose} from './escapeStack';
 import {DOCK} from './handleDockModel';
+/** BT4-8: the handle rows grew from 6 to 8 handles (4 rows at 1024 px); the selection card and tray stop under the real bottom of the handles, published as --hw-hdock-bottom on .hw. */
+export const HDOCK_BOTTOM_VAR='--hw-hdock-bottom';
 import './handleDock.css';
 
 /** One handle dock for every opt-in HUD panel (Realm, Quests, Halls, Peoples, Legacy).
@@ -19,11 +21,18 @@ function usePhone(){
  return p;
 }
 const stop=(e:SyntheticEvent)=>e.stopPropagation();
+const count0=(b:Record<string,number>)=>Object.keys(b).length===0;
 export function HandleDock({children}:{children?:ReactNode}){
  const [handlesEl,setHandlesEl]=useState<HTMLElement|null>(null),[panelEl,setPanelEl]=useState<HTMLElement|null>(null);
  const rootRef=useRef<HTMLDivElement|null>(null);
  const [openId,setOpenId]=useState<string|null>(null),[menu,setMenu]=useState(false),[badges,setBadges]=useState<Record<string,number>>({});
  const phone=usePhone();
+ useEffect(()=>{
+  const root=rootRef.current?.closest<HTMLElement>('.hw');if(!root||!handlesEl||phone||count0(badges))return;
+  const publish=()=>{const r=handlesEl.getBoundingClientRect();if(r.height>0)root.style.setProperty(HDOCK_BOTTOM_VAR,`${Math.ceil(r.bottom)}px`);else root.style.removeProperty(HDOCK_BOTTOM_VAR);};
+  publish();const ro=typeof ResizeObserver==='function'?new ResizeObserver(publish):null;ro?.observe(handlesEl);window.addEventListener('resize',publish);
+  return()=>{ro?.disconnect();window.removeEventListener('resize',publish);root.style.removeProperty(HDOCK_BOTTOM_VAR);};
+ },[handlesEl,phone,badges]);
  const report=useCallback((id:string,n:number|null)=>setBadges(b=>{if(n===null){if(!(id in b))return b;const c={...b};delete c[id];return c;}return b[id]===n?b:{...b,[id]:n};}),[]);
  useEffect(()=>{if(openId&&!(openId in badges))setOpenId(null);},[badges,openId]);
  useEscapeClose(()=>setMenu(false),menu);

@@ -595,7 +595,7 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 .hw-chip-btn.is-muted{opacity:.55;text-decoration:line-through}
 
 /* Previously recap: top-centre, dismissible, 44px close target. */
-.hw-prev{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hw-s6,48px) + var(--hw-s3));z-index:6;max-width:min(520px,calc(100% - 24px));padding:var(--hw-s3) 52px var(--hw-s3) var(--hw-s4);border-radius:12px;background:rgba(40,28,16,.94);border:1px solid var(--hw-line-strong);color:var(--hw-text);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.hw-prev{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:92px;z-index:6;max-width:min(520px,calc(100% - 24px));padding:var(--hw-s3) 52px var(--hw-s3) var(--hw-s4);border-radius:12px;background:rgba(40,28,16,.94);border:1px solid var(--hw-line-strong);color:var(--hw-text);box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .hw-prev h3{display:flex;align-items:center;gap:8px;margin:0 0 var(--hw-s2);font-size:var(--hw-fs-m)}
 .hw-goals{pointer-events:auto;position:absolute;left:var(--hw-s3,12px);top:calc(var(--hw-s6,48px) * 2 + var(--hw-s3,12px));z-index:5;max-width:min(320px,calc(100% - 24px));padding:var(--hw-s2,8px) var(--hw-s3,12px);border-radius:var(--hw-r-m,12px);background:var(--hw-panel);box-shadow:var(--hw-shadow);font-size:max(16px,var(--hw-fs-s));line-height:1.35;color:var(--hw-text)}
 .hw-goals.hw-quiet{top:calc(var(--hw-s6,48px) * 4 + var(--hw-s3,12px))}
@@ -686,11 +686,11 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 @media (min-width:761px){
  .hw-bottom>.hw-place{max-height:min(36dvh,300px);align-items:safe center}
  /* The selected-building card stops under the handle dock (top 164 + two handle rows) instead of running beneath it. */
- .hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - 164px - 2*48px - 6px - 2*var(--hw-edge)))}
+ .hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - var(--hw-hdock-bottom,260px) - 6px - 2*var(--hw-edge)))}
 }
 @media (min-width:761px){
  /* BT2: the tray stops under the handle dock's two handle rows (164 + 2*48 + 6 gaps), and the Next card steps aside while building. */
- .hw:has(.hw-hdock:not([hidden])) .hw-bottom>.hw-tray{max-height:min(60dvh,520px,max(220px,calc(100dvh - 164px - 2*48px - 12px - 106px)))}
+ .hw:has(.hw-hdock:not([hidden])) .hw-bottom>.hw-tray{max-height:min(60dvh,520px,max(220px,calc(100dvh - var(--hw-hdock-bottom,260px) - 12px - 106px)))}
  .hw:has(.hw-tray) .hw-goals,.hw:has(.hw-place) .hw-goals{display:none}
 }
 @media (min-width:761px){
@@ -710,3 +710,31 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 @media (min-width:761px){.hw .hw-goals{left:var(--hw-panel-left,88px)}}
 .hw .hw-tut,.hw .hw-tut-chip{left:var(--hw-panel-left,88px)}
 @media (max-width:760px){.hw .hw-goals{left:64px;top:142px;max-width:calc(100% - 72px)}.hw .hw-tut,.hw .hw-tut-chip{left:64px}.hw .hw-tut{width:min(330px,calc(100% - 72px))}}
+
+/* UI2 (BT4-6/7/8): 1024 px layout. The Previously / Year in review card sits under the resource bar (y92) and, at medium widths, left of the speed bar; the PAUSED pill sits under the speed bar; the top-left resource group is compact so People stays visible beside the Time panel. */
+@media (min-width:761px){.hw-paused{left:auto;right:var(--hw-s3);top:142px;transform:none;padding:4px 14px}}
+@media (min-width:761px) and (max-width:1100px){
+ .hw-prev{left:var(--hw-panel-left,88px);transform:none;max-width:min(440px,calc(100% - var(--hw-panel-left,88px) - 496px))}
+ .hw-flag span{display:none}.hw-flag{padding:0 var(--hw-s2)}
+.hw .hw-supply-cell{padding:0 6px;gap:4px}.hw .hw-supply-cell .hw-supply-row>svg{width:26px;height:26px}
+ .hw-res{gap:0}
+}
+/* UI2 (BT4-5): at 1101-1500 px the tray is ~460 px wide, narrower than four full-word tabs plus the close button; only the open tab keeps its word, as at medium widths. */
+.hw-tray .hw-tabs{min-width:0;max-width:100%}
+@media (min-width:1101px) and (max-width:1500px){
+ .hw-tray .hw-tabs button{flex:0 0 auto;padding:0 12px;justify-content:center}
+ .hw-tray .hw-tabs button:not([aria-selected=true]) span{display:none}
+ .hw-tray .hw-tabs button[aria-selected=true]{flex:1 1 auto}
+}
+/* UI2 (BT4-11): the ultimatum countdown strip sits under the resource bar (y88), left of the speed bar at medium widths, never over the Logs/Stone/Water/People cells. Phones keep it under the two top rows. */
+.hw-ult-strip{position:fixed;left:var(--hw-panel-left,88px);top:88px;z-index:40;display:flex;max-width:min(42rem,calc(100vw - var(--hw-panel-left,88px) - 12px))}
+@media (min-width:761px) and (max-width:1100px){.hw-ult-strip{max-width:calc(100vw - var(--hw-panel-left,88px) - 500px)}}
+@media (max-width:760px){.hw-ult-strip{left:8px;right:8px;top:132px;max-width:none}}
+/* UI2 (BT4 phone nits): five resource cells share the row (People "18/23" was cut off at 390 px); the More-panels handle starts below the two visible notes instead of over the alerts column. */
+@media (max-width:760px){
+ .hw-res li{flex:1 1 0;min-width:0}
+ .hw .hw-supply-cell{padding:0 2px;gap:2px}
+ .hw .hw-supply-cell .hw-supply-row>svg{width:20px;height:20px}
+ .hw-supply-row b{font-size:16px}
+.hw .hw-hdock{--hw-hdock-top:max(270px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px))}
+}

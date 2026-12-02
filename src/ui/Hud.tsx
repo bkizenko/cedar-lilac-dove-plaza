@@ -431,7 +431,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                   {hud.muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
                 </IconBtn>
                 <IconBtn title="Skip music" onClick={()=>{engine?.audio.score.skip();engine?.pushHud();}}><SkipForward className="size-3.5"/></IconBtn>
-                <IconBtn title="Restart (asks first)" onClick={() => {if(window.confirm('Restart? The current village is abandoned. Save first to keep it.'))void lifecycle.run(()=>engine!.restart(undefined,21,true));}}>
+                <IconBtn title="Restart (asks first)" onClick={() => {if(window.confirm('Restart? The current village is abandoned. Save first to keep it.'))void lifecycle.run(()=>engine!.beginAgain());}}>
                   <RotateCcw className="size-3.5" />
                 </IconBtn>
               </div>
@@ -472,7 +472,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
       <div className="hud-banner">
         {engine && <VillageAlerts engine={engine}/>}
         {engine && <RulerEventToast engine={engine}/>}
-        {engine && !hud.founding && <PreviouslyCard engine={engine} classic/>}
+        {engine && !hud.founding && <PreviouslyCard key={engine.game.state.seed} engine={engine} classic/>}
         {engine && !hud.founding && <WhileAwayDigest engine={engine} classic/>}
         {engine && !hud.founding && <LoadedSaveCard engine={engine} classic/>}
         {engine && !hud.founding && <YearEndReview engine={engine} classic/>}
@@ -839,7 +839,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           <p className="text-parchment max-w-md text-center px-6">{hud.endReason}</p>
           <button
             type="button"
-            onClick={() => void lifecycle.run(()=>engine!.restart(undefined,21,true))}
+            onClick={() => void lifecycle.run(()=>engine!.beginAgain())}
             className="rounded-lg border border-bronze/40 bg-ink-soft px-5 py-2 text-sm text-bronze-bright hover:bg-ink"
           >
             Begin again

@@ -109,6 +109,8 @@ export function PartyOfferBanner({engine}:{engine:Engine|null}){
  const g=engine?.game;if(!engine||!g)return null;
  let offers:PartyOffer[]=[];try{offers=partyOffers(g);}catch{offers=[];}
  const p=offers.find(o=>o.id!==hidden)??offers[0];if(!p)return null;
+ // BT4-4: "Later" folds the offer into a small chip (it used to re-open at once when it was the only party). A new party re-opens the card.
+ if(hidden===p.id)return <button type="button" className="hw-party-chip" data-ui aria-label={`A party asks your leave, ${spanLabel(p.expiresIn)} left. Open`} onClick={()=>setHidden(null)}>{p.people} people ask your leave · {spanLabel(p.expiresIn)}</button>;
  const fp=!!engine.firstPerson?.active,done=()=>{engine.pushHud();setTick(n=>n+1);};
  const answer=(choice:PartyChoice)=>{
   const r=answerParty(g,p.id,choice);setMsg(r.reason);
@@ -119,13 +121,12 @@ export function PartyOfferBanner({engine}:{engine:Engine|null}){
  const urgent=p.expiresIn<=60;
  return <section className={'hw-party-banner'+(urgent?' is-urgent':'')} role="alertdialog" aria-label="A party asks your leave" data-ui>
   <header><b>{p.motiveLabel} · {p.hallName}: {p.people} people ask your leave</b><span className="hw-party-clock" aria-label={`Answer within ${p.expiresIn} seconds`}>{spanLabel(p.expiresIn)}</span></header>
-  <small>{p.reason}</small>
-  <small>Silence is a refusal.{offers.length>1?` ${offers.length-1} more waiting in Halls.`:''}</small>
+  <details className="hw-party-why"><summary>Why they ask</summary><small>{p.reason}</small><small>Silence is a refusal.{offers.length>1?` ${offers.length-1} more waiting in Halls.`:''}</small></details>
   {pick&&pick.id===p.id?<div className="hw-hl-actions"><small>Move the view to open ground for the new hall, then:</small>
    <button type="button" disabled={fp} onClick={foundAtView}>Found at the view centre</button><button type="button" onClick={()=>setPick(null)}>Back</button></div>
   :<div className="hw-hl-actions">{p.options.map(o=><button key={o.id} type="button" disabled={o.disabled} title={o.reason} onClick={()=>answer(o.choice)}>{o.label}</button>)}
    {p.site&&!fp&&<button type="button" onClick={()=>{engine.focusMinimap(p.site!.x,p.site!.z);engine.pushHud();}}>Look at the site</button>}
-   <button type="button" onClick={()=>setHidden(p.id)} title="Hide until the next party; the clock keeps running">Later</button></div>}
+   <button type="button" onClick={()=>setHidden(p.id)} title="Fold this into a small chip; the clock keeps running">Later</button></div>}
   {msg&&<small role="status">{msg}</small>}
  </section>;
 }

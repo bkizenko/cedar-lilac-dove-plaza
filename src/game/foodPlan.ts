@@ -48,10 +48,11 @@ export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
   const lead=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
   if(waiting>0&&farmers<Math.max(1,Math.ceil(g.popNow(0)/2)))return `${lead} Auto work is off, so ${waiting} ${waiting===1?'person is':'people are'} waiting for orders: select them and press Food (and keep some on the field once it is sown), or turn Auto work on.`;
  }
- const head=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
- if(o.reserve<90)return `${head} Send people to berries, game or fish now (right-click them).`;
+ // UI2 (BT4-13): name the season we are in (spring is "now" in spring, not a year away) and only tell people to plant when planting can still work.
+ const head=o.reserve<90?`Food runs out in about ${s} s.`:o.phase===0?`Food lasts about ${s} s; it is spring now.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
+ if(o.reserve<90)return g.state.autoWorkEnabled===true?`${head} Auto work is on; if people are not already on food, send them to berries, game or fish yourself (right-click them).`:`${head} Send people to berries, game or fish now (right-click them).`;
  if(!o.cultivated)return `${head} Forage, hunt or fish, and gather marked wild plants for seed samples so you can plant fields (Knowledge: Test seeds).`;
- if(o.fields===0)return o.phase<3?`${head} Plant a field: Build, Food tab, Plant field. Fields must be sown in spring or early summer.`:`${head} Hunt, fish and keep stores dry; plant a field when spring comes.`;
+ if(o.fields===0)return o.phase<2?`${head} Plant a field now: Build, Food tab, Plant field. Fields must be sown in spring or early summer.`:`${head} Hunt, fish and keep stores dry; plant a field when spring comes.`;
  return `${head} Forage, hunt or fish to fill the stores; a storehouse lets people dry food so it keeps.`;
 }
 

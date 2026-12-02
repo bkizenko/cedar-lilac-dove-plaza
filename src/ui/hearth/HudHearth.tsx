@@ -92,7 +92,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&!screen&&engine&&<FirstHourGoals engine={engine}/>}
   {!founding&&<SavedCue/>}
   {!founding&&!screen&&engine&&<QuietSeasonCue engine={engine} season={hud.season}/>}
-  {!founding&&!screen&&engine&&<PreviouslyCard engine={engine}/>}
+  {!founding&&!screen&&engine&&<PreviouslyCard key={engine.game.state.seed} engine={engine}/>}
   {!founding&&engine&&<div hidden={!!screen}><WhileAwayDigest engine={engine}/></div>}
   {!founding&&engine&&<div hidden={!!screen}><LoadedSaveCard engine={engine}/></div>}
   {!founding&&engine&&<div hidden={!!screen}><YearEndReview engine={engine}/></div>}
@@ -144,6 +144,6 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
     <button type="button" className="hw-card hw-pick t-bad" onClick={()=>engine?.pickAge('army')}><h3>{hud.pendingAge.army.name}</h3><p>{hud.pendingAge.army.hint}</p></button></div>
     <button type="button" className="hw-btn-wide" onClick={()=>engine?.cancelAge()}>Wait</button></div></div></div>}
   {hud.ended&&<div className="hw-scrim"><div className="hw-screen hw-choice" role="dialog" aria-modal="true" aria-label={hud.ended==='win'?'Victory':'Defeat'}>
-   <header className="hw-screen-head"><h1>{hud.ended==='win'?'Victory':'Defeat'}</h1></header><div className="hw-screen-body"><p className="hw-quote">{hud.endReason}</p><button type="button" className="hw-primary" onClick={()=>void lifecycle.run(()=>engine!.restart(undefined,21,true))}>Begin again</button></div></div></div>}
+   <header className="hw-screen-head"><h1>{hud.ended==='win'?'Victory':'Defeat'}</h1></header><div className="hw-screen-body"><p className="hw-quote">{hud.endReason}</p><button type="button" className="hw-primary" onClick={()=>void lifecycle.run(()=>engine!.beginAgain())}>Begin again</button></div></div></div>}
  </div>;
 }

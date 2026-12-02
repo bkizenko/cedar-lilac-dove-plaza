@@ -15,7 +15,7 @@ export function PreviouslyCard({engine,classic=false}:{engine:Engine;classic?:bo
  const [fresh,setFresh]=useState<string[]|null>(null),[tally,setTally]=useState(''),decided=useRef(false),latest=useRef<string[]>([]);
  useEffect(()=>{
   if(!log)return;latest.current=log;
-  if(!decided.current){decided.current=true;const st=engine.game.state,back=seenBefore(key),r=back?sessionRecap(st.lifeHistory,st.time-yearSecondsOf(st)):{summary:'',latest:[]},p=previousLines(key,log);const lines=[...p,...r.latest.filter(l=>!p.includes(l))].slice(-5);if(r.summary)setTally(r.summary);if(lines.length||r.summary)setFresh(lines);else rememberLines(key,log);}
+  if(!decided.current){decided.current=true;const st=engine.game.state;if(st.time<5){return;}const back=seenBefore(key),r=back?sessionRecap(st.lifeHistory,st.time-yearSecondsOf(st)):{summary:'',latest:[]},p=previousLines(key,log);const lines=[...p,...r.latest.filter(l=>!p.includes(l))].slice(-5);if(r.summary)setTally(r.summary);if(lines.length||r.summary)setFresh(lines);else rememberLines(key,log);}
  },[log,key]);
  useEffect(()=>{
   const save=()=>{if(decided.current&&fresh===null)rememberLines(key,latest.current);};
