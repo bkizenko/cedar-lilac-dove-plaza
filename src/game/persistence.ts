@@ -403,7 +403,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for(const [kind,amount] of Object.entries(value))
       if(!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max)fail("!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max");
   };
-  const maxAge = s.ladderE === 1 ? 6 : 5; // ladder E worlds reach the Industrial Age (6)
+  const maxAge = s.ladderF === 1 ? 7 : s.ladderE === 1 ? 6 : 5; // ladder E worlds reach the Industrial Age (6)
   if (s.discoveries !== undefined) {
     if (!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length) fail("!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length");
     const seen = new Set();
@@ -768,6 +768,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.ladderC!==undefined&&s.ladderC!==1)fail("ladderC invalid");
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
   if(s.ladderE!==undefined&&s.ladderE!==1)fail("ladderE invalid");
+  if(s.ladderF!==undefined&&(s.ladderF!==1||s.ladderE!==1))fail("ladderF invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])

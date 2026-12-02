@@ -230,6 +230,15 @@ export function buildingGeos(): Record<BldType, BldGeo> {
   // LATE2 colliery: an engine house with chimney beside a timber headframe over the shaft and its sheave wheel
   const collT = [box(3.8, 2.8, 4.2, -2.2, 0, 0), box(0.8, 7.0, 0.8, -3.6, 0, 2.6), box(0.6, 5.6, 0.6, 1.4, 0, -1.0), box(0.6, 5.6, 0.6, 1.4, 0, 1.0), box(0.6, 5.6, 0.6, 3.2, 0, -1.0), box(0.6, 5.6, 0.6, 3.2, 0, 1.0), box(2.4, 0.4, 2.6, 2.3, 5.6, 0), cyl(0.9, 0.9, 0.3, 2.3, 6.0, 0, 10)];
   const collR = [box(4.2, 0.2, 2.5, -2.2, 2.8, 0, 0.4), box(4.2, 0.2, 2.5, -2.2, 2.8, 0, -0.4)];
+  // ELEC1 power station: a long dynamo hall with a glazed clerestory, a tall boiler stack and a river-wheel housing at one end
+  const powT = [box(6.4, 3.0, 5.0, -0.6, 0, 0), box(4.8, 0.9, 2.4, -0.6, 3.0, 0), box(1.6, 3.4, 3.6, 3.2, 0, 0), box(0.9, 9.0, 0.9, -3.4, 0, -1.8)];
+  const powR = [box(6.8, 0.2, 3.2, -0.6, 3.0, 0, 0.4), box(6.8, 0.2, 3.2, -0.6, 3.0, 0, -0.4)];
+  // ELEC1 machine shop: a saw-tooth roofed shed with a line shaft house and a stack
+  const macT = [box(6.2, 2.6, 5.0, 0, 0, 0), box(1.6, 3.8, 1.6, 2.6, 0, -1.6), box(0.7, 6.0, 0.7, -2.4, 0, 1.8)];
+  const macR = [box(2.0, 0.2, 5.2, -2.0, 2.6, 0, 0.5), box(2.0, 0.2, 5.2, 0.2, 2.6, 0, 0.5), box(2.0, 0.2, 5.2, 2.2, 2.6, 0, 0.5)];
+  // ELEC1 telegraph office: a small brick office with a pole and cross-arm carrying the wire
+  const telT = [box(3.4, 2.2, 3.0, 0, 0, 0), box(0.3, 7.0, 0.3, 2.4, 0, 0), box(2.2, 0.25, 0.25, 2.4, 6.4, 0)];
+  const telR = [box(3.8, 0.2, 2.0, 0, 2.2, 0, 0.45), box(3.8, 0.2, 2.0, 0, 2.2, 0, -0.45)];
   const towerT: THREE.BufferGeometry[] = [box(2.6, 5.2, 2.6, 0, 0, 0), box(3.2, 0.35, 3.2, 0, 5.2, 0)];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -303,6 +312,9 @@ export function buildingGeos(): Record<BldType, BldGeo> {
     ironworks: { timber: merge(ironT), roof: merge(ironR) },
     brickworks: { timber: merge(brickT), roof: merge(brickR) },
     colliery: { timber: merge(collT), roof: merge(collR) },
+    powerStation: { timber: merge(powT), roof: merge(powR) },
+    machineShop: { timber: merge(macT), roof: merge(macR) },
+    telegraphOffice: { timber: merge(telT), roof: merge(telR) },
     cairn: {
       timber: merge([
         cyl(0.9, 1.15, 0.7, 0, 0, 0, 7),

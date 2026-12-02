@@ -36,7 +36,7 @@ export const AGE_COST: (Cost | null)[] = [
 ];
 
 /** Index 6 (Industrial, ladder E worlds only) stays at the Renaissance value: decision D3 (b), materials carry the difference. */
-export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68, 1.68];
+export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68, 1.68, 1.68];
 
 const HUT_BUILDING = {
     name: "Hut",
@@ -303,6 +303,42 @@ export const BUILDINGS: Record<
     hp: 700,
     age: 6,
     hint: "Deep coal working beside a seam (coal worlds only): a pump engine burns coal to keep the shaft dry and draws more up than it burns.",
+  },
+  powerStation: {
+    name: "Power Station",
+    w: 8.4,
+    d: 6.6,
+    food: 60,
+    wood: 140,
+    stone: 170,
+    pop: 0,
+    hp: 700,
+    age: 6,
+    hint: "Dynamo hall (electric worlds only): a steam engine or a river wheel turns a dynamo into current, a measured flow in kW that wired machines, telegraph and arc lamps share. Needs a dynamo in store.",
+  },
+  machineShop: {
+    name: "Machine Shop",
+    w: 7.6,
+    d: 6.2,
+    food: 50,
+    wood: 130,
+    stone: 140,
+    pop: 0,
+    hp: 640,
+    age: 7,
+    hint: "Powered lathes and winders (electric worlds only): arc lamps and telegraph sets. Work slows when the grid is short of current.",
+  },
+  telegraphOffice: {
+    name: "Telegraph Office",
+    w: 4.6,
+    d: 4.2,
+    food: 40,
+    wood: 90,
+    stone: 70,
+    pop: 0,
+    hp: 420,
+    age: 7,
+    hint: "Wired key and sounder (electric worlds only): with a telegraph set in store and the grid at half supply, market news widens the village's trade capacity.",
   },
   cairn: {
     name: "Stone Cairn",
@@ -595,6 +631,9 @@ export const BUILD_ORDER: BldType[] = [
   "ironworks",
   "brickworks",
   "colliery",
+  "powerStation",
+  "machineShop",
+  "telegraphOffice",
   "hearth", "threshingFloor", "grindingStone", "oven", "smokehouse","butcher","dryrack","tanner","tailor","potter","kiln","fibreWorkshop","snare","vineyard","press",
   "cairn","grove",
   "well","cistern","greatCistern","watermill","windmill","aqueduct","canal",
@@ -706,6 +745,9 @@ export const BUILD_TIME: Record<BldType, number> = {
   ironworks: 34,
   brickworks: 28,
   colliery: 36,
+  powerStation: 34,
+  machineShop: 30,
+  telegraphOffice: 20,
   cairn: 18,
   grove: 16,
   well: 8,

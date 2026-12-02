@@ -34,6 +34,9 @@ export type BldType =
   | "ironworks"
   | "brickworks"
   | "colliery"
+  | "powerStation"
+  | "machineShop"
+  | "telegraphOffice"
   | "cairn"
   | "grove"
   | "well" | "cistern" | "greatCistern" | "watermill" | "windmill" | "aqueduct" | "canal"
@@ -738,6 +741,8 @@ export type GameState = {
   ladderD?: 1;
   /** 1 = this world also has the ladder E Industrial Age (LATE1): coal seams, coke, pig iron, the ironworks, steam engines, rifles, riflemen, the steam packet and age 6 (opt-in world option ladderEVersion). Absent = none, age 5 is final. */
   ladderE?: 1;
+  /** 1 = this world also has the ladder F Electric Age (ELEC1; implies ladderE): dynamos, power stations on a kW flow, wire, arc lamps, telegraph, age 7 (opt-in world option ladderFVersion). Absent = none. */
+  ladderF?: 1;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

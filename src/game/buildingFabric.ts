@@ -31,8 +31,8 @@ export function eraUpgradeIssue(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  if(g.state.ended||!g.finished(b))return 'Finish the standing building first';
  if(b.renovation||b.expansion||b.repair||g.state.retainedBuildingRepairs?.some(p=>p.buildingId===b.id)||b.plannedCost||b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined)return 'Finish the existing building work first';
  if((b.fabric?.upgrades.length??0)>=ERA_UPGRADE_RULES.maximumCompletions)return 'Two paid fabric upgrades already completed';
- const currentEra=fabricContext(b)?.built.era??g.tribe(team).age;
- if(mode==='rebuild'&&g.tribe(team).age<=currentEra)return 'A rebuild needs newer local building techniques';
+ const currentEra=fabricContext(b)?.built.era??Math.min(5,g.tribe(team).age); // fabric eras stop at the Renaissance (later ages reuse it)
+ if(mode==='rebuild'&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
  if(mode==='extend'&&!sideValid(side))return 'Choose a real side for the extension';
  if(!g.dryFoundation(b.type,b.x,b.z,0,b))return 'The original building foundation must remain dry';
  if(mode==='extend')return extensionIssue(g,b,side!);
@@ -48,7 +48,7 @@ function extensionIssue(g:Game,b:Building,side:ExtensionSide){
 }
 export function planEraChange(g:Game,b:Building,mode:EraUpgradeMode,side?:ExtensionSide):EraChange{
  const original=rect(b),grow=mode==='extend'?BUILDINGS[b.type][side==='east'||side==='west'?'w':'d']:undefined;
- return{version:1,type:b.type,targetEra:g.tribe(b.team).age,original,target:mode==='extend'?extensionFootprint(b,side!,grow!).full:{...original},...(mode==='extend'?{side,growMetres:grow}:{})};
+ return{version:1,type:b.type,targetEra:Math.min(5,g.tribe(b.team).age),original,target:mode==='extend'?extensionFootprint(b,side!,grow!).full:{...original},...(mode==='extend'?{side,growMetres:grow}:{})};
 }
 export function eraUpgradeCommitIssue(g:Game,b:Building,p:HousingRenovation){
  const c=p.eraChange;if(!c)return 'Missing paid fabric upgrade intent';

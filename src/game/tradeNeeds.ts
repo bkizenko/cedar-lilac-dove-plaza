@@ -20,6 +20,7 @@ import {villagePersonality} from './villagePersonality';
 import {holdsTinLode} from './bronze';
 import {holdsLode} from './ladder/ladderA';
 import {INDUSTRY_RULES} from './ladder/industry';
+import {ELECTRIC_RULES} from './ladder/electric';
 
 /**
  * TRADE-NEEDS / G15. Societies propose trades from what they actually lack and actually hold.
@@ -29,7 +30,7 @@ import {INDUSTRY_RULES} from './ladder/industry';
  * Receipts record load / payment / delivery / loss. Declined offers cool down and change.
  */
 export type GoodCategory='resource'|'weapon'|'armor'|'tool'|'artifact'|'clothing'|'animal'|'currency';
-export type GoodKind=ResKind|'spears'|'bows'|'blades'|'paddedArmor'|'cordage'|'basket'|'pottery'|'cloth'|'leather'|'skinClothes'|'hideCoat'|'woolCloth'|'woolCoat'|'coins'|'oliveOil'|'wine'|'goat'|'tinOre'|'tin'|'bronze'|'saltLoaf'|'lead'|'silver'|'pitch'|'heavyRope'|'sailcloth'|'saltpetre'|'sulphur'|'blueCloth'|'purpleCloth'|'marbleSlab'|'broadcloth'|'glassPane'|'ink'|'coal'|'coke'|'pigIron';
+export type GoodKind=ResKind|'spears'|'bows'|'blades'|'paddedArmor'|'cordage'|'basket'|'pottery'|'cloth'|'leather'|'skinClothes'|'hideCoat'|'woolCloth'|'woolCoat'|'coins'|'oliveOil'|'wine'|'goat'|'tinOre'|'tin'|'bronze'|'saltLoaf'|'lead'|'silver'|'pitch'|'heavyRope'|'sailcloth'|'saltpetre'|'sulphur'|'blueCloth'|'purpleCloth'|'marbleSlab'|'broadcloth'|'glassPane'|'ink'|'coal'|'coke'|'pigIron'|'copperWire'|'dynamo'|'arcLamp'|'telegraphSet';
 type Good={cat:GoodCategory;worth:number;lot:number;maxLot:number;perCarrier:number};
 export const TRADE_GOODS:Record<GoodKind,Good>={
  food:{cat:'resource',worth:TRADE_PRICING.worth.food,lot:8,maxLot:36,perCarrier:0},wood:{cat:'resource',worth:TRADE_PRICING.worth.wood,lot:8,maxLot:36,perCarrier:0},stone:{cat:'resource',worth:TRADE_PRICING.worth.stone,lot:8,maxLot:36,perCarrier:0},
@@ -43,10 +44,11 @@ export const TRADE_GOODS:Record<GoodKind,Good>={
  pitch:{cat:'artifact',worth:3.4,lot:2,maxLot:12,perCarrier:12},heavyRope:{cat:'artifact',worth:5,lot:1,maxLot:8,perCarrier:8},sailcloth:{cat:'artifact',worth:6,lot:1,maxLot:8,perCarrier:8},saltpetre:{cat:'artifact',worth:5.5,lot:2,maxLot:12,perCarrier:12},sulphur:{cat:'artifact',worth:6.5,lot:1,maxLot:6,perCarrier:6},
  blueCloth:{cat:'artifact',worth:4.5,lot:1,maxLot:10,perCarrier:10},purpleCloth:{cat:'artifact',worth:16,lot:1,maxLot:4,perCarrier:4},marbleSlab:{cat:'artifact',worth:9,lot:1,maxLot:6,perCarrier:6},broadcloth:{cat:'artifact',worth:7,lot:1,maxLot:8,perCarrier:8},glassPane:{cat:'artifact',worth:10,lot:1,maxLot:6,perCarrier:6},ink:{cat:'artifact',worth:6,lot:1,maxLot:6,perCarrier:6},
  coal:{cat:'artifact',worth:2.2,lot:4,maxLot:16,perCarrier:16},coke:{cat:'artifact',worth:3.8,lot:2,maxLot:12,perCarrier:12},pigIron:{cat:'artifact',worth:6,lot:2,maxLot:10,perCarrier:10},
+ copperWire:{cat:'artifact',worth:2.4,lot:4,maxLot:24,perCarrier:24},dynamo:{cat:'artifact',worth:30,lot:1,maxLot:2,perCarrier:2},arcLamp:{cat:'artifact',worth:9,lot:1,maxLot:6,perCarrier:6},telegraphSet:{cat:'artifact',worth:14,lot:1,maxLot:3,perCarrier:3},
 };
 export const TRADE_KINDS=Object.keys(TRADE_GOODS) as GoodKind[];
 /** Bulk goods with an existing body holder: the carrier's own itemCargo (the same holder production uses). */
-export const TRADE_BULK_ITEMS:GoodKind[]=['cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron'];
+export const TRADE_BULK_ITEMS:GoodKind[]=['cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet'];
 /** Goods that currently have a physical holder for the whole journey (carried resource loads, dropped as
  * parcels on death) and bulk items carried in the body's itemCargo (dropped as item parcels on death).
  * Armor assets, weapons, farm tools and animals stay in saves/observations but are not offered until
@@ -57,8 +59,10 @@ export const LADDER_C_GOODS:readonly GoodKind[]=['blueCloth','purpleCloth','marb
 export const LADDER_D_GOODS:readonly GoodKind[]=['broadcloth','glassPane','ink'];
 /** Ladder E (LATE1) goods: only in worlds with state.ladderE. */
 export const LADDER_E_GOODS:readonly GoodKind[]=['coal','coke','pigIron'];
-export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1?[...kinds]:kinds.filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)));
-const WEAPONS=['spears','bows','blades'],ITEMS=['coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat'];
+/** Ladder F (ELEC1) goods: only in worlds with state.ladderF. */
+export const LADDER_F_GOODS:readonly GoodKind[]=['copperWire','dynamo','arcLamp','telegraphSet'];
+export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)));
+const WEAPONS=['spears','bows','blades'],ITEMS=['coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat'];
 export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:3,maximumEscorts:3,penHallMeters:40} as const;
 
 export type TradeOfferPhase='proposed'|'loading'|'outbound'|'returning'|'aborting'|'complete'|'declined'|'failed';
@@ -102,8 +106,8 @@ function pop(g:Game,team:number){return g.state.units.filter(u=>u.team===team&&u
 export function tradeReserve(g:Game,team:number,k:GoodKind):number{
  if(TRADE_GOODS[k].cat==='resource')return team===0?0:rivalTradeReserve(g,team,k as ResKind);
  const a=adults(g,team);if(k==='spears'||k==='bows')return Math.max(1,Math.floor(a/4));if(k==='blades')return Math.max(0,Math.floor(a/6));if(k==='paddedArmor')return Math.max(0,Math.floor(a/6));
- if(k==='goat')return 2;if(k==='coins')return coinPurse(g,team);if(k==='tinOre'||k==='tin'||k==='bronze')return team!==0&&holdsTinLode(g,team)&&k==='tinOre'?6:0;if(k==='saltLoaf'||k==='lead'||k==='silver')return team!==0&&holdsLode(g,team,k==='saltLoaf'?'brine':'silverLead')?(k==='silver'?2:6):0;if(k==='pitch'||k==='heavyRope'||k==='sailcloth'||k==='saltpetre'||k==='sulphur')return team!==0&&holdsLode(g,team,k==='pitch'?'resinPine':k==='heavyRope'||k==='sailcloth'?'hemp':'sulphur')?(k==='sulphur'?2:5):0;if(k==='blueCloth'||k==='purpleCloth'||k==='marbleSlab')return team!==0&&holdsLode(g,team,k==='blueCloth'?'woad':k==='purpleCloth'?'murex':'marble')?(k==='purpleCloth'?2:4):0;if(k==='broadcloth'||k==='glassPane'||k==='ink')return team!==0&&holdsLode(g,team,k==='broadcloth'?'alum':k==='glassPane'?'sand':'gall')?(k==='ink'?2:4):0;if(k==='coal'||k==='coke'||k==='pigIron')return industrialReserve(g,team,k);return Math.ceil(pop(g,team)/6)+1;}
-const usable=(g:Game,team:number,k:GoodKind)=>k==='tinOre'||k==='tin'||k==='bronze'?g.tribe(team).age>=1:k==='saltLoaf'?g.tribe(team).age>=2:k==='lead'||k==='silver'?g.tribe(team).age>=3:k==='pitch'||k==='heavyRope'||k==='sailcloth'?g.tribe(team).age>=4:k==='saltpetre'||k==='sulphur'?g.tribe(team).age>=5:k==='blueCloth'?g.tribe(team).age>=2:k==='purpleCloth'||k==='marbleSlab'?g.tribe(team).age>=3:k==='broadcloth'||k==='glassPane'?g.tribe(team).age>=4:k==='ink'?g.tribe(team).age>=5:k==='coal'||k==='coke'||k==='pigIron'?g.tribe(team).age>=INDUSTRY_RULES.cokeAge&&g.state.ladderE===1:k==='copper'?g.tribe(team).age>=1:k==='iron'||k==='blades'?g.tribe(team).age>=2:true;
+ if(k==='goat')return 2;if(k==='coins')return coinPurse(g,team);if(k==='tinOre'||k==='tin'||k==='bronze')return team!==0&&holdsTinLode(g,team)&&k==='tinOre'?6:0;if(k==='saltLoaf'||k==='lead'||k==='silver')return team!==0&&holdsLode(g,team,k==='saltLoaf'?'brine':'silverLead')?(k==='silver'?2:6):0;if(k==='pitch'||k==='heavyRope'||k==='sailcloth'||k==='saltpetre'||k==='sulphur')return team!==0&&holdsLode(g,team,k==='pitch'?'resinPine':k==='heavyRope'||k==='sailcloth'?'hemp':'sulphur')?(k==='sulphur'?2:5):0;if(k==='blueCloth'||k==='purpleCloth'||k==='marbleSlab')return team!==0&&holdsLode(g,team,k==='blueCloth'?'woad':k==='purpleCloth'?'murex':'marble')?(k==='purpleCloth'?2:4):0;if(k==='broadcloth'||k==='glassPane'||k==='ink')return team!==0&&holdsLode(g,team,k==='broadcloth'?'alum':k==='glassPane'?'sand':'gall')?(k==='ink'?2:4):0;if(k==='coal'||k==='coke'||k==='pigIron')return industrialReserve(g,team,k);if(k==='copperWire'||k==='dynamo')return electricReserve(g,team,k);if(k==='arcLamp'||k==='telegraphSet')return 0;return Math.ceil(pop(g,team)/6)+1;}
+const usable=(g:Game,team:number,k:GoodKind)=>k==='tinOre'||k==='tin'||k==='bronze'?g.tribe(team).age>=1:k==='saltLoaf'?g.tribe(team).age>=2:k==='lead'||k==='silver'?g.tribe(team).age>=3:k==='pitch'||k==='heavyRope'||k==='sailcloth'?g.tribe(team).age>=4:k==='saltpetre'||k==='sulphur'?g.tribe(team).age>=5:k==='blueCloth'?g.tribe(team).age>=2:k==='purpleCloth'||k==='marbleSlab'?g.tribe(team).age>=3:k==='broadcloth'||k==='glassPane'?g.tribe(team).age>=4:k==='ink'?g.tribe(team).age>=5:k==='coal'||k==='coke'||k==='pigIron'?g.tribe(team).age>=INDUSTRY_RULES.cokeAge&&g.state.ladderE===1:k==='copperWire'||k==='dynamo'||k==='arcLamp'||k==='telegraphSet'?g.tribe(team).age>=ELECTRIC_RULES.powerAge&&g.state.ladderF===1:k==='copper'?g.tribe(team).age>=1:k==='iron'||k==='blades'?g.tribe(team).age>=2:true;
 export function tradeNeed(g:Game,team:number,k:GoodKind){if(!usable(g,team,k))return 0;if(k==='goat'&&!penRoom(g,team))return 0;return Math.max(0,tradeReserve(g,team,k)-tradeStock(g,team,k));}
 export function tradeSurplus(g:Game,team:number,k:GoodKind){return Math.max(0,tradeStock(g,team,k)-tradeReserve(g,team,k));}
 function penRoom(g:Game,team:number,hall?:{x:number;z:number},exclude:number[]=[]){
@@ -390,4 +394,10 @@ function industrialReserve(g:Game,team:number,k:'coal'|'coke'|'pigIron'){
  if(team===0||g.state.ladderE!==1)return 0;const age=g.tribe(team).age;if(age<INDUSTRY_RULES.cokeAge)return 0;
  if(k==='coal')return holdsLode(g,team,'coal')?8:0;
  return k==='coke'?INDUSTRY_RULES.advanceCoke:INDUSTRY_RULES.advancePigIron;
+}
+
+/** ELEC1: a rival in the Industrial Age keeps (and so asks for) the wire and the dynamo the step into the Electric Age needs. The player sets no reserve. */
+function electricReserve(g:Game,team:number,k:'copperWire'|'dynamo'){
+ if(team===0||g.state.ladderF!==1||g.tribe(team).age<ELECTRIC_RULES.powerAge)return 0;
+ return k==='copperWire'?ELECTRIC_RULES.advanceWire:ELECTRIC_RULES.advanceDynamo;
 }

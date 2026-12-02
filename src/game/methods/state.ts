@@ -9,6 +9,7 @@ import type {MethodState,MethodStage,MethodsState} from './schema';
 import {METHOD_RULES} from './schema';
 import {methodDef,isRootMethod} from './defs';
 import {LADDER_E_METHOD_IDS} from './defs-industrial';
+import {LADDER_F_METHOD_IDS} from './defs-electric';
 import {skillsEnabled,unitRecord} from '../skillRuntime';
 import {entryMastery,type SkillId} from '../skills';
 import {isDependent} from '../settlement';
@@ -42,7 +43,7 @@ export const stageWorks=(s:MethodStage)=>s==='working'||s==='refined';
 export const methodWorking=(g:Game,team:number,id:string)=>stageWorks(methodStage(g,team,id));
 /** At least one parent is working: the method is adjacent to what this society already does. */
 /** Ladder E rows exist only in ladder E worlds: elsewhere they are never adjacent, so nobody gains insight in them, is offered them or counts them. */
-export const methodInWorld=(g:Pick<Game,'state'>,id:string)=>g.state.ladderE===1||!LADDER_E_METHOD_IDS.has(id);
+export const methodInWorld=(g:Pick<Game,'state'>,id:string)=>(g.state.ladderE===1||!LADDER_E_METHOD_IDS.has(id))&&(g.state.ladderF===1||!LADDER_F_METHOD_IDS.has(id));
 export function methodAdjacent(g:Game,team:number,id:string){const d=methodDef(id);return !!d&&methodInWorld(g,id)&&d.parents.some(p=>methodWorking(g,team,p));}
 
 export function pushProvenance(m:MethodState,p:KnowledgeProvenance){

@@ -106,6 +106,8 @@ import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstru
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
 import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD,placeLadderLodesE} from './mapgen/ladderNodes';
+import {electricAdvanceIssue} from './ladder/ladderF';
+import {tickPower,gridSummary,electricLit} from './ladder/power';
 import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue,collieryPlacementIssue} from './ladder/ladderE';
 import {ageName,AGE_NAMES} from './ladder/industry';
 import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
@@ -607,7 +609,7 @@ export class Game {
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
       this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
-      delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;
+      delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;delete this.state.ladderF;
       if(request?.ladderCVersion===1){ // ladder C (opt-in): woad, murex and marble; own seeded streams, runs after A and B so their sites stay exactly as they were
         const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
         this.state.lodes=[...lodes.nodes,...c.nodes];this.state.nextId=c.nextId;this.state.ladderC=1;
@@ -616,9 +618,10 @@ export class Game {
         const d=placeLadderLodesD({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],trees:this.state.trees,firstId:this.state.nextId});
         this.state.lodes=[...(this.state.lodes??[]),...d.nodes];this.state.nextId=d.nextId;this.state.ladderD=1;
       }
-      if(request?.ladderEVersion===1){ // ladder E (opt-in, LATE1): coal seams and the Industrial Age; own seeded stream after A to D so their sites never move
+      if(request?.ladderEVersion===1||request?.ladderFVersion===1){ // ladder E (ladder F implies it) (opt-in, LATE1): coal seams and the Industrial Age; own seeded stream after A to D so their sites never move
         const e=placeLadderLodesE({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
         this.state.lodes=[...(this.state.lodes??[]),...e.nodes];this.state.nextId=e.nextId;this.state.ladderE=1;
+        if(request?.ladderFVersion===1)this.state.ladderF=1; // ladder F (ELEC1): the Electric Age on top of E; adds no map nodes, so every id and site is exactly as in a ladder E world
       }
     }
     this.tradeTeam = 1;
@@ -953,7 +956,7 @@ export class Game {
       d: bridge?Math.abs(bridge.bz-bridge.az)+5.2:d.d,
       hp,
       maxHp: hp,
-      ...(supportsEraUpgrade(type)?{fabric:newBuildingFabric(this.state.tribes[team]?.age??this.state.age,hp)}:{}),
+      ...(supportsEraUpgrade(type)?{fabric:newBuildingFabric(Math.min(5,this.state.tribes[team]?.age??this.state.age),hp)}:{}),
       selected: false,
       queue: [],
       rally: null,
@@ -4089,6 +4092,8 @@ export class Game {
     if(infrastructure)return infrastructure;
     const industrial = industrialAdvanceIssue(this, team, tribe.age + 1); // ladder E only: ironworks and a coke and pig iron trade held
     if (industrial) return industrial;
+    const electric = electricAdvanceIssue(this, team, tribe.age + 1); // ladder F only: a power station, wire and a dynamo held
+    if (electric) return electric;
     const methodsShort = ageMethodsIssue(this, team, tribe.age + 1); // methods games only (D1 b); null otherwise
     if (methodsShort) return methodsShort;
     if (!this.canAfford(team, c)) {
@@ -6107,6 +6112,7 @@ export class Game {
 
   nearTorch(x: number, z: number, team: number) {
     if (team === 0 && isLit(this, x, z, 0)) return true;
+    if (this.state.ladderF === 1 && electricLit(this, x, z, team)) return true; // ELEC1: arc lamps on the grid
     for (const b of this.state.buildings) {
       if (b.hp <= 0 || b.team !== team || !this.finished(b)) continue;
       if (
@@ -6324,6 +6330,7 @@ export class Game {
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);
+        tickPower(this,sdt);
         tickRaidReports(this,sdt);
         tickTransit(this,sdt);
         tickCommanders(this,sdt);
@@ -6557,6 +6564,7 @@ export class Game {
       if(b.type==="quarry"&&this.finished(b))info+=" · "+quarryReport(this,b);
       if(b.type==="cornerstone"&&this.finished(b)&&b.team===0)info+=" · "+frontierReport(this,b);
       if((b.type==="watermill"||b.type==="windmill")&&this.finished(b))info+=" · "+millSummary(this,b); // Grok T4: live mill power
+      if(this.state.ladderF===1&&this.finished(b))info+=gridSummary(this,b); // ELEC1: live grid supply and draw
       if (b.build < 1)
         info = b.plannedCost ? "Plan · "+planStatus(this,b) : "Raising " + Math.floor(b.build * 100) + "% — gatherers must work the plot";
       if (b.queue.length) {
@@ -6707,7 +6715,7 @@ export class Game {
       pop: this.popNow(0),
       popCap: this.popCap(0),
       age,
-      ages: finalAge(this) > 5 ? [...AGE_NAMES] : [...AGES],
+      ages: finalAge(this) > 5 ? AGE_NAMES.slice(0, finalAge(this) + 1) : [...AGES],
       time: this.state.time,
       day: ck.day,
       clock: ck.time,
