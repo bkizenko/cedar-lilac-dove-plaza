@@ -1,0 +1,14 @@
+"AppBuild"
+{
+	"AppID" "APPID"
+	"Desc" "desktop build"
+	"BuildOutput" "..\output\"
+	"ContentRoot" "..\content\"
+	"SetLive" ""
+	"Depots"
+	{
+		"DEPOT_WIN" { "FileMapping" { "LocalPath" "win\*" "DepotPath" "." "recursive" "1" } }
+		"DEPOT_MAC" { "FileMapping" { "LocalPath" "mac\*" "DepotPath" "." "recursive" "1" } }
+		"DEPOT_LINUX" { "FileMapping" { "LocalPath" "linux\*" "DepotPath" "." "recursive" "1" } }
+	}
+}

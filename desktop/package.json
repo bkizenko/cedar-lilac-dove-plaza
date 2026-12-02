@@ -1,0 +1,23 @@
+{
+  "name": "game-desktop",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Desktop wrapper for the web game. Separate package: nothing here is installed by the root project.",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "stage": "node scripts/stage-game.mjs",
+    "start": "node scripts/stage-game.mjs && electron .",
+    "pack": "node scripts/stage-game.mjs && electron-builder --dir",
+    "dist:win": "node scripts/stage-game.mjs && electron-builder --win --x64",
+    "dist:mac": "node scripts/stage-game.mjs && electron-builder --mac --universal",
+    "dist:linux": "node scripts/stage-game.mjs && electron-builder --linux --x64"
+  },
+  "devDependencies": {
+    "electron": "^LATEST_PIN_ON_FIRST_INSTALL",
+    "electron-builder": "^LATEST_PIN_ON_FIRST_INSTALL"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "UNDECIDED"
+  }
+}
