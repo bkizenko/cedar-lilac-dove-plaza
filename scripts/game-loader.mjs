@@ -23,6 +23,7 @@ registerHooks({
         const base = context.parentURL ? new URL(specifier, context.parentURL) : null;
         if (base && !existsSync(new URL(base.href + ".ts")) && existsSync(new URL(base.href + ".tsx")))
           return next(specifier + ".tsx", context);
+        if (base && !existsSync(new URL(base.href + ".ts")) && existsSync(new URL(base.href + "/index.ts"))) return next(specifier + "/index.ts", context);
         return next(specifier + ".ts", context);
       }
       throw e;
