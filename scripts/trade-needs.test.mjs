@@ -15,7 +15,7 @@ function fixture({stock1={},stock2={},markets=0,dist=70}={}){const g=new Game();
  for(let i=0;i<markets;i++){const m=g.makeBld('market',-20-i*12,-20,1);g.state.buildings.push(m);}
  ground(g);
  for(const [a,b] of [[1,2],[2,1]]){const hall=g.state.buildings.find(x=>x.team===b&&x.type==='townhall'),w=g.state.units.find(u=>u.team===a);const old={x:w.x,z:w.z};Object.assign(w,{x:hall.x+5,z:hall.z+5});g.state.time+=3;knownSettlementSite(g,b,a);Object.assign(w,old);}
- g.state.coastalTradeReviewAt=1e8;g.state.scoutTimer=1000;
+ g.state.coastalTradeReviewAt=1e8;g.state.scoutTimer=1000;g.state.visitorTimer=1e9;
  return g;}
 function finish(g){for(const b of g.state.buildings){b.build=1;}}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);}
@@ -26,7 +26,8 @@ function total(g,k){let n=0;for(const t of g.state.tribes.map(t=>t.id))n+=tradeS
  for(const p of g.state.droppedCargo?.parcels||[])if(p.kind===k)n+=p.amount;
  // Recovery runners carrying a recovered parcel home hold goods that are in neither stock nor parcel yet.
  for(const u of g.state.units)if(u.tradeNeedsId===undefined&&u.carry>0&&u.carryType===k)n+=u.carry;return n;}
-function snapshot(g){return Object.fromEntries(KINDS.filter(k=>k!=='food').map(k=>[k,total(g,k)]));}
+// tinOre is excluded: a society on a tin lode cuts new ore on its own review cycle (bronze.tickTinLodes), which is production, not trade.
+function snapshot(g){return Object.fromEntries(KINDS.filter(k=>k!=='food'&&k!=='tinOre').map(k=>[k,total(g,k)]));}
 const offer=g=>g.state.tradeNeeds.offers[0];
 function setup(g,a={},b={}){Object.assign(g.tribe(1),a);Object.assign(g.tribe(2),b);}
 
