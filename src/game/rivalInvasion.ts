@@ -26,7 +26,8 @@ import {difficultyId,rivalDifficulty,type Difficulty} from './difficulty';
 import {rivalProfile} from './rivalCompetence';
 import {societyPower,rivalAwarenessRadius} from './rivalConquest';
 import {knownSettlementSite} from './barter';
-import {societyRelation,declareSocietyHostility} from './societyRelations';
+import {societyRelation,declareSocietyHostility,recordedGrievance} from './societyRelations';
+import {inFrontierGrace} from './antagonism';
 import {alliesOf} from './alliances';
 import {receiveFood} from './pantry';
 import {queueStandDown} from './demobilization';
@@ -143,7 +144,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const veto=invasionVeto(g,team,target);if(veto){considered.push({target,why:veto});continue;}
   const hall=targetHall(g,team,target);if(!hall){considered.push({target,why:'Hall not known'});continue;}
   const d=dist(home,hall);if(d>reach){considered.push({target,why:`Too far (${Math.round(d)} m > ${Math.round(reach)} m)`});continue;}
-  const rel=societyRelation(g,team,target),grievance=Math.max(rel.grievance,target===0?g.tribe(team).tension||0:0);
+  const rel=societyRelation(g,team,target),grievance=target===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):Math.max(rel.grievance,target===0?g.tribe(team).tension||0:0); // BF3: frontier tension cannot start an invasion of the player in years 0-1
   const early=grievance>=R.grievanceEarly&&g.state.time>=R.graceSeconds;
   if(g.state.time<T.first&&!early){considered.push({target,why:`Too early (${Math.round(g.state.time)} s < ${T.first} s)`});continue;}
   const theirs=Math.max(.5,societyPower(g,target,true)),ratio=mine/theirs;

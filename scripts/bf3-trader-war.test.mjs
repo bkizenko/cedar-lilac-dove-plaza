@@ -114,3 +114,14 @@ test("Hard-and-up opportunism follows the chosen difficulty, not a seeded milita
   assert.equal(opportunistWorld(h, 2), true);
   assert.equal(opportunistWorld(h, 0), false);
 });
+
+test("frontier grace: a neighbour's frontier tension alone cannot send a raid or an invasion at the player in years 0-1", async () => {
+  const {inFrontierGrace} = await import("../src/game/antagonism.ts");
+  const {recordedGrievance, societyRelation} = await import("../src/game/societyRelations.ts");
+  const g = new Game(); g.reset(TOUR, 21, {difficulty: "normal"}); g.enterIsland();
+  const t = g.tribe(2); t.tension = .8;
+  assert.ok(societyRelation(g, 2, 0).grievance >= .8, "the facade still reports the tension (warnings, UI)");
+  assert.equal(recordedGrievance(g, 2, 0), 0, "nothing recorded from real acts");
+  g.state.time = 1500; assert.equal(inFrontierGrace(g), true);
+  g.state.time = 3600; assert.equal(inFrontierGrace(g), false);
+});
