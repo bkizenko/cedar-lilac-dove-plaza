@@ -13,7 +13,7 @@ import {defaultWorldHash} from './par1-hash.mjs';
 import {defaultFarmHash} from './farm-depth-hash.mjs';
 
 /* ---------- default games ---------- */
-const WORLD_DIGEST='ac07b2d0a4bdc9027cc95b76a592bf5149c48cb5b4e386b6e975766dfe215c4f'; // STAB1 (BT4-2): Auto work now lays the first hearth and hut itself in a hall-less start, so this Auto-on world digest moved on purpose (was 8d273ec4)
+const WORLD_DIGEST='b5821527f2e9c66194adf7a396a178f9eecf7ae032fb0fddf33354578d061906'; // FOOD1: a new band starts with 4 wild seed samples (cultivation.ts) and a hearth-only start can now have births; moved on purpose (was ac07b2d0, STAB1; 8d273ec4 before)
 const FARM_DIGEST='d0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27';
 test('default games are bit-identical: seeded world digest and farm digest match the pre-PAR1 values',()=>{
  assert.equal(defaultFarmHash(),FARM_DIGEST);

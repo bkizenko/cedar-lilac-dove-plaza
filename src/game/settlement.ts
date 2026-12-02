@@ -4,7 +4,7 @@ import {ageHas} from './ageBenefits';
 import {foodGuardHolds} from './foodGuard';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
-import {SIM_CALENDAR_RULES,yearSecondsOf,yearScaleOf} from './calendarPacing';
+import {SIM_CALENDAR_RULES,yearSecondsOf,yearScaleOf,seasonSecondsOf} from './calendarPacing';
 import{hasConstructionWork}from'./constructionTargets';
 import{housingFundingIssue,knowsHousing,housingOwnerCanContinue}from'./housing';
 import{rawCerealField,collectCerealSheaves,CEREAL_RULES}from'./cerealRules';
@@ -102,6 +102,18 @@ export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b
 }
 /** Crops ripen a fixed fraction (45%) of the game year after sowing. */
 export const cropGrowSeconds = (g: Game) => Math.round(yearSecondsOf(g.state) * 0.45);
+/** FOOD1: late crops. Growth share a crop sown at `sownAt` has when the late harvest window opens; below minShare it does not ripen at all. */
+export const LATE_CROP_RULES={harvestWindow:.5,minShare:.3} as const;
+export function lateCropShare(g:Game,sownAt:number){
+  const Y=yearSecondsOf(g.state),S=seasonSecondsOf(g.state),yearStart=Math.floor(sownAt/Y)*Y,windowOpens=yearStart+3*S-LATE_CROP_RULES.harvestWindow*S;
+  const share=Math.min(1,(windowOpens-sownAt)/Math.max(1,cropGrowSeconds(g)));
+  return share>=LATE_CROP_RULES.minShare?share:0;
+}
+/** Can a field sown right now still bring in a harvest this year (fully or late)? Spring always; summer while the late window is still ahead. */
+export function sowingStillPays(g:Game){
+  const c=calendar(g);if(c.phase===0)return true;if(c.phase!==1)return false;
+  return lateCropShare(g,g.state.time)>0;
+}
 export function crop(g: Game, b: Building) {
   const { year, phase } = calendar(g);
   if (!b.crop || b.crop.year !== year) {
@@ -127,6 +139,11 @@ export function crop(g: Game, b: Building) {
   if (phase === 2 && !b.crop.ripened && (b.crop.sownAt === undefined || g.state.time - b.crop.sownAt >= cropGrowSeconds(g))) {
     b.crop.remaining = farmHarvestEstimate(g,b,b.crop.planted,b.crop.tended,b.crop.water??1);
     b.crop.ripened = true;
+  } else if (phase === 2 && !b.crop.ripened && b.crop.sownAt !== undefined && lateCropShare(g,b.crop.sownAt) > 0 && calendar(g).remaining <= LATE_CROP_RULES.harvestWindow * seasonSecondsOf(g.state)) {
+    // FOOD1: a crop sown after the full-growth deadline is brought in at the start of the last stretch of autumn, with a harvest in proportion to its growth
+    // (a field sown in high summer used to give nothing at all, so a player who learned cultivation late lost the whole year's labour).
+    b.crop.remaining = Math.floor(farmHarvestEstimate(g,b,b.crop.planted,b.crop.tended,b.crop.water??1) * lateCropShare(g,b.crop.sownAt));
+    b.crop.ripened = true;
   }
   if (phase === 3) b.crop.remaining = 0;
   return b.crop;
@@ -138,7 +155,7 @@ export function farmAvailable(g: Game, b: Building) {
   return p === 0
     ? c.planted < 1
     : p === 1
-      ? (c.planted < 1 && (c.planted > 0 || rivalSowingStillPays(g, b))) || (c.planted > 0 && c.tended < 1) // a field laid out after the spring window can still be sown (rival societies skip a sowing that cannot ripen)
+      ? (c.planted < 1 && (c.planted > 0 || rivalSowingStillPays(g, b) && (b.team !== 0 || sowingStillPays(g)))) || (c.planted > 0 && c.tended < 1) // a field laid out after the spring window can still be sown (rival societies skip a sowing that cannot ripen)
       : p === 2
         ? c.remaining > 0
         : false;

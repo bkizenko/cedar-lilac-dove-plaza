@@ -50,8 +50,19 @@ export function initializeCultivation(g:Game,legacy=false){
   const home=g.campOf(0),near=g.state.forage.filter(n=>Math.hypot(n.x-home.x,n.z-home.z)<35);
   if(near.length&&!near.some(n=>n.cropCandidate))near[0].cropCandidate=habitatKindAt(g,near[0].x,near[0].z)==='forest'?"tubers":"grain";
   }
+  // FOOD1: a new band arrives with a handful of the wild seed it already knows, so the first trial and the first field can start in the first spring
+  // instead of waiting for gatherers to find 8 wild crop food (tour seed: first samples at t750 under Auto work, the sowing deadline is ~t540).
+  // Fresh worlds only (the cultivation version is set below, so a loaded game never gains it); team 0 only; no field, crop or practice is granted.
+  if(g.state.cultivationVersion!==1&&!legacy){
+   const t=g.tribe(0);
+   if(t&&!t.cultivated?.length&&!CROPS.some(k=>(t.cropSamples?.[k]||0)>0)){
+    const home=g.campOf(0),near=g.state.forage.filter(n=>n.cropCandidate&&Math.hypot(n.x-home.x,n.z-home.z)<70).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
+    const kind:CropKind=near?.cropCandidate||"grain";t.cropSamples={[kind]:STARTING_SAMPLES};t.seeds=(t.seeds||0)+STARTING_SAMPLES;
+   }
+  }
   g.state.cultivationVersion=1;
 }
+export const STARTING_SAMPLES=4;
 export function collectSamples(u:Unit,n:ResourceNode,food:number){
   if(n.kind!=="forage"||!n.cropCandidate||food<=0)return;
   u.seedSamples??={};u.seedSamples[n.cropCandidate]=(u.seedSamples[n.cropCandidate]||0)+food*.5;

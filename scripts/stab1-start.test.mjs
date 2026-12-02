@@ -22,3 +22,13 @@ test('Auto work off: a loud alert says nobody works, and idle people are sent to
  assert.ok(banners.some(m=>/sent to gather food/.test(m)),'idle people were put on Food');
  assert.ok(mine(g).length>=5&&!g.state.ended,'nobody starved');assert.ok(g.tribe(0).food>0);
 }));
+test('FOOD1 / BT5-2: from a real hall-less start Auto work grows the village (births at the hearth), quarries stone, and does not pile up storehouses',{timeout:900000},()=>seeded(()=>{
+ const g=start(true);run(g,2700);
+ const mineB=g.state.buildings.filter(b=>b.team===0&&b.hp>0),n=t=>mineB.filter(b=>b.type===t).length;
+ assert.ok(!g.state.ended,'the village lives');
+ assert.ok(mine(g).length>=15,'population grew to 15+ by year 2: '+mine(g).length);
+ assert.ok(n('hut')+n('house')>=2,'more housing was added');
+ assert.ok(n('quarry')>=1,'Auto work quarries stone');
+ assert.ok(n('warehouse')<=1+Math.ceil(mine(g).length/4),'storehouses are capped: '+n('warehouse'));
+ assert.ok(n('farm')>=1&&g.tribe(0).cultivated?.length>0,'cultivation known and a field laid out');
+}));
