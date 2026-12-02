@@ -30,3 +30,60 @@ The player founds a hall at the camp and the novice bot plays (Auto work on). St
 3. No quest completed and no victory path reached in 2 years with this bot (expected for a 5-28 person village); 3 years or a stronger
    player script is needed to exercise completion paths (`--years=` raises the span).
 4. Method gains come only to 3 methods per seed in 2 years; fine, but coverage of ladder/ship methods needs a player that builds them.
+
+
+# BF3 survival soak (2026-12-02) - year 1 / year 2, unguided player
+
+Script: `flock /tmp/hw.lock node --import ./scripts/game-loader.mjs scripts/bf3-survival-soak.mjs --seeds=-1640543864,1,2,7,42 --modes=auto,botauto,bot --years=2`
+(one JSON line per run + table). Gen 21, Normal, Full Hearthwild preset (`FULL_HEARTHWILD_FLAGS`), hall placed at the band, step 0.34 s,
+encounters answered "greet", demands never answered (the harness has no UI). Deaths are classified by the harness: combat (hit by another
+team in the last 30 s), hunger (hunger > 50 when they died), other (illness, injury, age, fire).
+Modes: `auto` = Auto work on, nothing else (the BT3 browser run); `botauto` = novice player bot with Auto work on (as soak-all.mjs);
+`bot` = the same bot with Auto work OFF, which also gives job orders once a minute through `assignJob` (Food while reserve < 600 s,
+otherwise alternating Food/Wood) because without Auto work nobody works until told.
+
+## Before the BF3 fixes (first pass, code at bc509f6 + the trader fix)
+- Every Auto-work seed got a war in year 0: tour seed Agaenna t1585, seed 1 Arana t1619 (10 people killed), seed 2 Oruor t1883.
+  Cause: rival opportunism ("Hard and up": grievance-free strike on a visibly weaker neighbour, hall conquest, structure intel) was gated on
+  `rivalDifficulty().aggression` = difficulty x seeded competence (military). Most Normal worlds have a military-strong rival over 1.3
+  (tour Agaenna 1.5, seed 1 Arana 1.45, seed 2 Oruor 1.8, seed 7 Naaru 1.53). Fixed: gates follow the chosen difficulty (`opportunistWorld`).
+- Tour seed, bot + Auto work: Agaenna raided at t1492 and declared war "(grievance)" at t1665. Cause: raid eligibility (grievance > .52) and
+  early invasion (>= .45) read the facade grievance, which includes the frontier tension built by claims/trespass. Fixed: in the first two
+  game years these read only grievance recorded from real acts.
+- No-Auto bot without job orders (first harness version): all 5 starve and the game is lost by t1450-1513 on every seed. Villagers with
+  Auto work off hold "Waiting for your orders" forever (by design since 11-30); the harness now gives orders.
+
+## After the fixes (current code)
+| seed | mode | end Y1 pop / food | end Y2 pop / food | deaths combat / hunger / other | first war (who @ t) | min food | ended |
+|---|---|---|---|---|---|---|---|
+| -1640543864 | auto | 13 / 351 | 9 / 463 | 5 / 0 / 0 | Agaenna@t3238 | 94 | - |
+| -1640543864 | botauto | 13 / 354 | 14 / 605 | 7 / 0 / 0 | Agaenna@t3117 | 99 | - |
+| -1640543864 | bot | 9 / 0 | - | 6 / 3 / 0 | Agaenna@t1844 | 0 | lose@t2273 |
+| 1 | auto | 10 / 167 | 3 / 616 | 11 / 0 / 0 | Arana@t3117 | 91 | - |
+| 1 | botauto | 15 / 1061 | 42 / 2487 | 0 / 0 / 0 | - | 97 | - |
+| 1 | bot | 13 / 762 | 17 / 1976 | 7 / 0 / 0 | Arana@t3117 | 106 | - |
+| 2 | auto | 13 / 585 | 11 / 710 | 2 / 0 / 0 | Ushaku@t3117 | 92 | - |
+| 2 | botauto | (not run) | | | | | |
+| 2 | bot | (not run) | | | | | |
+| 7 | auto | (not run) | | | | | |
+| 7 | botauto | (not run) | | | | | |
+| 7 | bot | (not run) | | | | | |
+| 42 | auto | (not run) | | | | | |
+| 42 | botauto | (not run) | | | | | |
+| 42 | bot | (not run) | | | | | |
+
+(The tour seed `bot` row may still be the pre-fix run; see the commit that last updated this table.)
+
+## Findings
+1. FIXED (BF3): Auto-work foragers on ground nearer our own hall counted as trespass; one forager pushed Agaenna to war at t509; then every
+   automatic defender targeted its people, traders included. Own-stronger ground is no longer trespass; frontier pressure cannot start a war,
+   a raid or an invasion of the player in years 0-1; foreign traders/visitors are never automatic targets (scripts/bf3-trader-war.test.mjs).
+2. FIXED (BF3): Normal-difficulty rivals acting as Hard opportunists through their competence profile (above).
+3. OPEN (design / UI): every seed that keeps a passive player gets an invasion declared at ~t3117 (Normal `first` 2700 s + scouting and
+   the 240 s demand window) "because their demand went unanswered". The harness never answers demands; BT3 also reported the demand dialog
+   never appeared in the browser pane. The losses in year 2 (tour 5-7, seed 1 7-11, seed 2 2) all come from these invasions. Worth checking
+   that the demand is surfaced loudly (and pausable) before the declaration; paying or refusing is the player's choice, not a bug.
+4. OPEN: passive Auto work alone (no building decisions) plateaus: tour 13 people, seed 2 13 people, 1 field, ~5 buildings through year 2;
+   it never builds huts. The bot (`botauto`) grows (seed 1: 42 people by year 2). Auto work does not plan housing; it plans food/stone only.
+5. OPEN: no-Auto `bot` with simple job orders keeps food positive on seed 1 (min 106) but the tour seed went to 0 food at the end of year 1
+   in the pre-fix run; re-check with the current code (row above).
