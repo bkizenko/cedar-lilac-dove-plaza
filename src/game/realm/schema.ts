@@ -68,7 +68,8 @@ export type RealmState={version:1;
  /** empty until the CPU stage (P8) */ledgers:VillageLedger[];
  routes:RealmRoute[];
  /** last 64 */transfers:RealmTransfer[];
- nextId:number};
+ nextId:number;
+ /** AUTO1: hall ids already given their default policy and orders (autopilot.ts) */provisioned?:number[]};
 export const REALM_RULES={version:1,maxRegions:64,hallsPerRegion:7,maxPolicies:256,maxOrders:256,maxReports:256,maxLedgers:256,maxRoutes:1024,maxTransfers:64,maxText:400} as const;
 
 export function emptyRealmState():RealmState{return{version:1,regions:[],policies:[],orders:[],reports:[],ledgers:[],routes:[],transfers:[],nextId:1};}
@@ -124,5 +125,6 @@ export function sanitizeRealmState(s:GameState){
  const transfers=list(raw.transfers).filter((t):t is RealmTransfer=>obj(t)&&int(t.seq)&&fin(t.at)&&int(t.hallId,1)&&(t.dir==='fold'||t.dir==='unfold')&&int(t.people)).slice(-REALM_RULES.maxTransfers).map(t=>({seq:t.seq,at:t.at,hallId:t.hallId,dir:t.dir,people:t.people}));
  const maxId=Math.max(0,...regions.map(r=>r.id),...orders.map(o=>o.id),...reports.map(r=>r.id));
  const nextId=int(raw.nextId,1)&&raw.nextId>maxId?raw.nextId:maxId+1;
- s.realm={version:1,regions,policies,orders,reports,ledgers,routes,transfers,nextId};
+ const provisioned=[...new Set(list(raw.provisioned).filter((h):h is number=>int(h,1)&&halls.has(h)))].slice(-256);
+ s.realm={version:1,regions,policies,orders,reports,ledgers,routes,transfers,nextId,...(provisioned.length?{provisioned}:{})};
 }
