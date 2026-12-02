@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
-import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,ChevronRight,X,Flag,Radar,Gem,Footprints,Coins,TriangleAlert,Newspaper} from 'lucide-react';
+import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,ChevronRight,X,Flag,Radar,Gem,Footprints,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {readyFoodStock} from '../FoodStoreReadout';
@@ -39,20 +39,33 @@ export function SupplyBar({hud,engine,onOpen}:{hud:HudSnapshot;engine:Engine|nul
  ];
  for(const c of cells){if(!c.trackTrend)continue;let t=trackers.current.get(c.k);if(!t){t=new TrendTracker(simulationDaySeconds);trackers.current.set(c.k,t);}t.push(hud.time,c.stock,game?.state);}
  const f=useFold('resources');
+ const [more,setMore]=useState(false);
+ useEffect(()=>{if(!more)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setMore(false);},c=(e:PointerEvent)=>{if(!(e.target as Element|null)?.closest?.('.hw-top-left'))setMore(false);};window.addEventListener('keydown',k);window.addEventListener('pointerdown',c);return()=>{window.removeEventListener('keydown',k);window.removeEventListener('pointerdown',c);};},[more]);
  if(!f.showPanel)return <FoldHandle f={f} icon={<Coins size={24}/>} tone={cells.some(c=>c.level==='critical')?'bad':undefined}/>;
  return <div className={cx('hw-top-left',f.cls)}>
   <FoldMin f={f}/>
   {engine&&<button type="button" className="hw-flag" aria-label={`Council of ${engine.game.tribe(0).name}`} onClick={()=>onOpen('council')}><SocietyFlag game={engine.game} team={0}/><span>{engine.game.tribe(0).name}</span></button>}
   {WINTER_CHIP&&winter&&<GameTooltip title="Winter food" description={`Food lasts about ${daysText(winter.foodDays)} days at today's appetite; the thaw is ${daysText(winter.thawDays)} days away${winter.phase==='autumn'?`, and winter starts in ${daysText(winter.winterStartDays)}`:''}. Short by about ${daysText(winter.shortfallDays)} days: gather, hunt or ration.`}><button type="button" className={cx('hw-winter',`s-${winter.level}`)} aria-label={`Winter: food for ${daysText(winter.foodDays)} days, thaw in ${daysText(winter.thawDays)} days`} onClick={()=>onOpen('stores')}><Snowflake size={22}/><b>{daysText(winter.foodDays)}d</b><span>food</span><i aria-hidden="true">/</i><b>{daysText(winter.thawDays)}d</b><span>to thaw</span></button></GameTooltip>}
-  <ul className="hw-res hw-supply" aria-label="Village stores">{cells.map(c=>{
-   const I=RES_ICON[c.k],trend=c.trackTrend?trackers.current.get(c.k)?.trend()??null:null,T=trend&&trend!=='flat'?TREND_ICON[trend]:null;
-   const tip=`${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
-   const sf=c.k==='people'?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):c.k==='people'?Math.round((c.fill??0)*100):0,hasBar=c.k==='people'?c.fill!==null:!!sf;
-   const label=`${RES_NAME[c.k]} ${c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
-   return <li key={c.k}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={label} onClick={()=>onOpen('stores')}>
-    <span className="hw-supply-row"><I size={34}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
-    <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?'housing':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
-   </button></GameTooltip></li>;})}</ul>
+  {(()=>{
+   /* UI3 (BT5-3): at 1500 px and below only People, Food and Logs stay in the strip (CSS hides .is-sec); Stone, Water, Copper and Iron
+      move into a "More" popover so the population is always readable. Wide screens show every cell and hide the More button. */
+   const SEC=new Set<string>(['stone','water','copper','iron']);
+   const cell=(c:Cell,sec:boolean)=>{
+    const I=RES_ICON[c.k],trend=c.trackTrend?trackers.current.get(c.k)?.trend()??null:null,T=trend&&trend!=='flat'?TREND_ICON[trend]:null;
+    const tip=`${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
+    const sf=c.k==='people'?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):c.k==='people'?Math.round((c.fill??0)*100):0,hasBar=c.k==='people'?c.fill!==null:!!sf;
+    const label=`${RES_NAME[c.k]} ${c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
+    return <li key={(sec?'p-':'')+c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={label} onClick={()=>onOpen('stores')}>
+     <span className="hw-supply-row"><I size={34}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
+     <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?'housing':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
+    </button></GameTooltip></li>;};
+   const sec=cells.filter(c=>SEC.has(c.k)),bad=sec.some(c=>c.level==='critical');
+   return <>
+    <ul className="hw-res hw-supply" aria-label="Village stores">{cells.map(c=>cell(c,false))}
+     <li className="hw-res-more-li"><button type="button" className={cx('hw-res-cell hw-res-more',bad&&'t-bad')} aria-expanded={more} aria-label={`More stores: ${sec.map(c=>`${RES_NAME[c.k]} ${c.value}`).join(', ')}`} onClick={()=>setMore(v=>!v)}><Ellipsis size={24} aria-hidden="true"/></button></li>
+    </ul>
+    {more&&<ul className="hw-res-pop hw-res hw-supply" aria-label="More stores">{sec.map(c=>cell(c,true))}</ul>}
+   </>;})()}
  </div>;
 }
 

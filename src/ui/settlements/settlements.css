@@ -32,16 +32,12 @@
 .hw-hl-pill.b-failing,.hw-hl-pill.c-pressed{background:var(--hw-bad);color:#201810}
 .hw-hl-msg{padding:4px 0}
 @media (prefers-reduced-motion:no-preference){.hw-hl-bar i{transition:width .3s}}
-/* BT3-9: waiting volunteer party, floated over the play field with its countdown */
-.hw-party-banner{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:30;display:grid;gap:4px;width:min(560px,calc(100vw - 160px));padding:6px 10px;border-radius:var(--hw-r-s);border:2px solid var(--hw-warn);background:rgba(20,16,10,.92);pointer-events:auto}
+/* UI3 (BT5-1): the waiting volunteer party is a handle in the handle dock ("Party 2:59") and its card opens in the dock's panel slot, in
+   flow, so it can no longer cover the Build tray, the dock handles, the speed bar or the alerts. No position:absolute/fixed here. */
+.hw-party-banner{display:grid;gap:4px;min-width:0}
 .hw-party-banner.is-urgent{border-color:var(--hw-bad)}
 .hw-party-banner header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .hw-party-clock{flex:none;font-variant-numeric:tabular-nums;color:var(--hw-warn)}
 .hw-party-banner.is-urgent .hw-party-clock{color:var(--hw-bad)}
-@media (max-width:760px){.hw-party-chip{top:220px;left:auto;right:8px;transform:none}.hw-party-banner{top:220px;width:calc(100vw - 90px);left:auto;right:8px;transform:none}}
-
-/* BT4-4: compact card above the handle dock (dock starts at y164; resource bar ends y79), so it never sits over the Build tray or handles. */
-.hw-party-banner .hw-hl-actions button{padding:2px 8px;font-size:.85em}
 .hw-party-banner .hw-party-why summary{cursor:pointer;font-size:.85em;opacity:.8}
-.hw-party-chip{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:30;pointer-events:auto;padding:3px 10px;border-radius:var(--hw-r-s);border:2px solid var(--hw-warn);background:rgba(20,16,10,.92);color:inherit;font-size:.85em}
-@media (min-width:1101px){.hw-party-banner,.hw-party-chip{left:calc(50% + 60px)}}
+.hw-dock-handle[aria-label^="A party asks"]{border-color:var(--hw-warn);animation:hw-pulse 2.4s ease-in-out infinite}

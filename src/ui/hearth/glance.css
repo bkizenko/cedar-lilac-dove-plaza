@@ -136,3 +136,25 @@
 /* 'Full' on an 8px bar cannot meet the 16px text floor: the red rim, bar colour and tooltip show it; the word stays for screen readers. */
 .hw-meter-full{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;pointer-events:none}
 @media (min-width:1101px) and (max-width:1500px){.hw-fn-label{display:none}}
+/* UI3 (BT5-3): the resource strip is capped by .hw-top-left (210 px of a 409 px scroll width at 1024, 459 of 596 at 1366) and clipped People,
+   Water and Stone. At 1500 px and below the strip keeps People, Food and Logs (People first); Stone, Water, Copper and Iron live in a "More"
+   popover under the strip. Wide screens show every cell and never show the More button. */
+.hw-res-more-li{display:none}
+.hw-top-left{position:relative}
+.hw-res.hw-res-pop{display:none}
+.hw-res-more{justify-content:center;padding:0 8px;min-width:44px}
+@media (max-width:1500px){
+ .hw-res-more-li{display:list-item}
+ .hw-res li.is-sec{display:none}
+ .hw-res li:nth-child(5){order:-1}
+ .hw-res.hw-res-pop{display:flex;position:absolute;left:0;top:calc(100% + 6px);z-index:45;flex-wrap:wrap;max-width:min(420px,calc(100vw - 24px))}
+ .hw-res-pop li:nth-child(n){order:0}
+}
+@media (min-width:761px) and (max-width:1100px){
+ /* the minimise chip and the flag name give way: the strip needs ~250 px for three cells and More */
+ .hw-top-left>.hw-fold-min{display:none}
+ .hw .hw-res .hw-supply-cell{padding:0 4px;gap:2px}
+ .hw .hw-res .hw-supply-cell .hw-supply-row>svg{width:22px;height:22px}
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-s)}
+ .hw .hw-res .hw-res-more{padding:0 6px;min-width:36px}
+}
