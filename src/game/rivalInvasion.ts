@@ -29,7 +29,7 @@ import {knownSettlementSite} from './barter';
 import {societyRelation,declareSocietyHostility,recordedGrievance} from './societyRelations';
 import {inFrontierGrace} from './antagonism';
 import {alliesOf} from './alliances';
-import {receiveFood} from './pantry';
+import {receiveFood,readyFoodStock} from './pantry';
 import {queueStandDown} from './demobilization';
 import {prepareOwnedHandover} from './communityHandover';
 import {CONFLICT_RULES,type OccupationControl} from './conflictIntent';
@@ -176,17 +176,19 @@ function sendScout(g:Game,u:Unit,c:InvasionCampaign){
 }
 function releaseScout(g:Game,c:InvasionCampaign){const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);if(u){u.jobLock=false;u.stationOnArrival=false;const h=g.campOf(c.team);u.order='move';u.tx=h.x;u.tz=h.z;u.workReason='Back from scouting';}c.scoutId=undefined;}
 /** Goods demanded from the player: a share of what the village visibly holds, bounded. */
+/** The food the HUD shows and the player can see: ready-to-eat stock (the Food cell), not raw grain or fish still in the stores. The demand cap, the dialog and the pay check all read this one number. */
+export function visibleFood(g:Game){const t=g.tribe(0);return Math.max(0,Math.min(Math.floor(t.food||0),Math.floor(readyFoodStock(t).units)));}
 export function demandFor(g:Game){
  // BF4: never more than the village actually holds, so the demand can always be paid (a 30-log minimum against 5 logs forced a war).
- const t=g.tribe(0),cl=(n:number,held:number)=>Math.max(0,Math.min(R.demandMax,Math.floor(held),Math.round(n)));
- return {food:cl(Math.max(R.demandMin,(t.food||0)*R.demandShare),t.food||0),wood:cl(Math.max(R.demandMin,(t.wood||0)*R.demandShare),t.wood||0)};
+ const t=g.tribe(0),cl=(n:number,held:number)=>Math.max(0,Math.min(R.demandMax,Math.floor(held),Math.round(n))),vf=visibleFood(g);
+ return {food:cl(Math.max(R.demandMin,vf*R.demandShare),vf),wood:cl(Math.max(R.demandMin,(t.wood||0)*R.demandShare),t.wood||0)};
 }
 /** BF4: what the player sees before answering an ultimatum: the price, whether the stores cover it, what paying buys and what refusing starts. */
 export type DemandPreview={team:number;rival:string;food:number;wood:number;holdFood:number;holdWood:number;canPay:boolean;secondsLeft:number;window:number;
  prepMinutes:number;hostEstimate:number;defenders:number;truceMinutes:number};
 export function demandPreview(g:Game,team:number):DemandPreview|null{
  const c=activeCampaign(g,team);if(!c||c.phase!=='demand'||!c.demand||c.target!==0)return null;
- const T=invasionTuning(g),t=g.tribe(0),holdFood=Math.floor(t.food||0),holdWood=Math.floor(t.wood||0);
+ const T=invasionTuning(g),t=g.tribe(0),holdFood=visibleFood(g),holdWood=Math.floor(t.wood||0);
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length;
  const defenders=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&armed(u)).length;
  return {team,rival:name(g,team),food:c.demand.food,wood:c.demand.wood,holdFood,holdWood,canPay:holdFood>=c.demand.food*.999&&holdWood>=c.demand.wood*.999,
@@ -214,7 +216,7 @@ function declare(g:Game,c:InvasionCampaign,why:string){
 export function answerInvasionDemand(g:Game,team:number,pay:boolean){
  const c=activeCampaign(g,team);if(!c||c.phase!=='demand'||!c.demand||c.target!==0)return {accepted:false,reason:'No demand is waiting'};
  if(!pay){declare(g,c,'their demand was refused');return {accepted:true,reason:'Refused'};}
- const t=g.tribe(0),food=Math.min(c.demand.food,Math.floor(t.food||0)),wood=Math.min(c.demand.wood,Math.floor(t.wood||0));
+ const t=g.tribe(0),food=Math.min(c.demand.food,visibleFood(g)),wood=Math.min(c.demand.wood,Math.floor(t.wood||0));
  if(food<c.demand.food*.999||wood<c.demand.wood*.999)return {accepted:false,reason:`You hold only ${food} food and ${wood} logs of the ${c.demand.food} and ${c.demand.wood} demanded`};
  g.spend(0,{food,wood});receiveFood(g,team,food);g.tribe(team).wood+=wood;
  g.agreeTruce(team);end(g,c,'appeased','The demand was paid');

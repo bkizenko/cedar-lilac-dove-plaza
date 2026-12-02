@@ -493,8 +493,17 @@ export class Engine {
     this.pushHud();
   }
 
+  /** The last fresh-world arguments (start screen or New world form), so "Begin again" keeps the same world options (Full Hearthwild etc). Session-only; absent after a page reload. */
+  private lastWorldArgs:{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}|null=null;
+  /** Restart with the options of the last fresh world when known, else the plain legacy restart. */
+  async beginAgain():Promise<boolean>{
+    const a=this.lastWorldArgs;
+    if(a&&!(this.originalGame&&!this.game.testMode))return this.configureNewWorld({...a.request,skin:a.request.skin},a.previewRiverbanks,a.wildCraft);
+    return this.restart(undefined,21,true);
+  }
   async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
+    this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
     return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 

@@ -9,7 +9,9 @@ export function UltimatumDialog({engine,tick}:{engine:Engine|null;tick?:unknown}
  const ref=useRef<HTMLDialogElement>(null),pausedByUs=useRef(false),shown=useRef<number|null>(null);
  const [dismissed,setDismissed]=useState<number|null>(null),[note,setNote]=useState('');
  const g=engine?.game,c=g&&!engine.disposed?pendingDemand(g):undefined,p=c&&g?demandPreview(g,c.team):null;
- const open=!!c&&!!p&&dismissed!==c.id;
+ // BT4-9: a rival's ultimatum waits (as the strip) while a neighbour meeting is open, then raises its modal when the meeting closes; two modals never stack.
+ const meeting=typeof document!=='undefined'&&!!document.querySelector('dialog.encounter-dialog[open]');
+ const open=!!c&&!!p&&dismissed!==c.id&&(!meeting||!!ref.current?.open);
  const resume=()=>{if(pausedByUs.current&&engine){pausedByUs.current=false;engine.setPaused(false);}};
  useEffect(()=>{
   const d=ref.current;if(!d||!engine)return;
@@ -34,10 +36,10 @@ export function UltimatumDialog({engine,tick}:{engine:Engine|null;tick?:unknown}
    {note&&<p role="status">{note}</p>}
    <button type="button" onClick={()=>setDismissed(c.id)}>Think it over (the clock keeps running)</button>
   </dialog>
-  {!open&&<div role="alert" data-ultimatum-strip className="fixed inset-x-0 top-12 z-40 flex justify-center px-3">
-   <div className="flex max-w-[min(42rem,calc(100vw-24px))] flex-wrap items-center gap-3 rounded-md border border-red-400/70 bg-red-950/90 px-3 py-2 text-sm text-red-100 shadow-lg">
+  {!open&&<div role="alert" data-ultimatum-strip className="hw-ult-strip">
+   <div className="flex flex-wrap items-center gap-3 rounded-md border border-red-400/70 bg-red-950/90 px-3 py-2 text-sm text-red-100 shadow-lg">
     <span>{p.rival} demands {p.food} food and {p.wood} logs, or war. {mins}:{secs} left.</span>
-    <button type="button" className="rounded border border-red-300/70 px-2 py-1" onClick={()=>setDismissed(null)}>Answer now</button>
+    {meeting?<span>Finish the meeting to answer.</span>:<button type="button" className="rounded border border-red-300/70 px-2 py-1" onClick={()=>setDismissed(null)}>Answer now</button>}
    </div></div>}
  </>;
 }
