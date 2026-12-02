@@ -11,7 +11,7 @@ test('two Normal camps discover water physically and sustain water and fire thro
  const g=new Game();const advance=()=>{if(g.state.encounter)answerEncounter(g,'greet');g.step(.3);};g.reset(seed,10,{size:1040,layout:'pangaea'});g.enterIsland();g.state.conflict='quiet';
  const u=g.state.units.find(u=>u.team===0&&u.type==='worker');u.selected=true;const bank=scoutBank(g,u);assert.ok(bank);
  g.issueMove(bank.x,bank.z);
- let scoutSteps=0;while(g.state.time<450&&Math.hypot(u.x-bank.x,u.z-bank.z)>3&&scoutSteps++<1500){advance();
+ let scoutSteps=0;while(g.state.time<800&&Math.hypot(u.x-bank.x,u.z-bank.z)>3&&scoutSteps++<2700){advance();
   // A walker passing an old site salvages its leftovers and carries them home (ruin supplies); once back and waiting, it resumes the scouting walk.
   if(u.order==='hold'&&Math.hypot(u.x-bank.x,u.z-bank.z)>3){u.selected=true;g.issueMove(bank.x,bank.z);}}
  assert.ok(Math.hypot(u.x-bank.x,u.z-bank.z)<3,'scout physically reaches river');

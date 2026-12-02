@@ -7,6 +7,7 @@ import { beginWeaponWork } from "../src/game/warfare.ts";
 import { beginProduction, productionIssue } from "../src/game/production.ts";
 import { buildingCost } from "../src/game/construction.ts";
 import { encodeGame, decodeGame } from "../src/game/persistence.ts";
+import { answerEncounter } from "../src/game/encounters.ts";
 const hash = (v) => createHash("sha256").update(v).digest("hex");
 const method = "bow";
 test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cooked food and station-dried hide with measured risk and conservation`, () => {
@@ -80,8 +81,10 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
         : null;
       const before = g.state.time;
       const old = new Set(g.state.projectiles);
+      // A neighbour walking into view opens a first-contact prompt that pauses the clock; greet and carry on.
+      if (g.state.encounter) answerEncounter(g, "greet");
       g.step(0.1);
-      assert.ok(g.state.time > before || g.state.ended, "paused clock must not spin");
+      assert.ok(g.state.time > before || g.state.ended, `paused clock must not spin ${JSON.stringify({paused: g.state.paused, enc: g.state.encounter, banner: g.state.banner})}`);
       ticks++;
       assert.deepEqual(g.simulationErrors, []);
       assert.ok(!g.state.ended);
