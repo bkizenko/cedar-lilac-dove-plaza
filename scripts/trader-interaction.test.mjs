@@ -3,6 +3,7 @@ import {Game} from '../src/game/sim.ts';
 import {contactActions,performContactAction,robContactIssue} from '../src/game/encounters.ts';
 import {isTraderUnit,noteTraderIncident,traderIncidentCounts,setTraderConsequences,TRADER_RULES} from '../src/game/traderInteraction.ts';
 import {markStolenLoad,tickStolenCargo} from '../src/game/stolenCargo.ts';
+import {escortYieldsWhenOutnumbered} from '../src/game/captivity.ts';
 import {captiveIntel} from '../src/game/captiveDealings.ts';
 import {societyRelation} from '../src/game/societyRelations.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
@@ -91,7 +92,10 @@ test('capture takes an unarmed trader into custody with the knowledge snapshot t
 test('an armed adult who is not a caravan escort cannot be captured; a healthy escort fights on; a beaten one can yield',()=>{
  const {g,trader,scout}=fixture(caravan,{guards:2});Object.assign(trader,{type:'spearman',militia:true});
  assert.match(contactActions(g,trader.id,scout.id).capture.reason,/armed adult must be defeated/);
- Object.assign(trader,{caravanArmed:true});assert.match(contactActions(g,trader.id,scout.id).capture.reason,/fights on until it is beaten/);
+ Object.assign(trader,{caravanArmed:true});
+ // An outnumbered escort yields 95 times in 100 (fixed per person id, captivity.ts); the other 5 always fight on. Which one this fixture's trader is depends on its id.
+ if(escortYieldsWhenOutnumbered(trader))assert.equal(contactActions(g,trader.id,scout.id).capture.reason,null);else assert.match(contactActions(g,trader.id,scout.id).capture.reason,/fights on until it is beaten/);
+ const stubborn=Array.from({length:400},(_,i)=>i+1).find(id=>!escortYieldsWhenOutnumbered({id}));assert.ok(stubborn,'some people always fight on');trader.id=stubborn;trader.hp=trader.maxHp;assert.match(contactActions(g,trader.id,scout.id).capture.reason,/fights on until it is beaten/);
  trader.hp=trader.maxHp*.4;assert.equal(contactActions(g,trader.id,scout.id).capture.reason,null);
 });
 
