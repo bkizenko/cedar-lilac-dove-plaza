@@ -69,7 +69,7 @@ test('held label and crosshair verbs',()=>{
  assert.equal(crosshairVerb({kind:'building',workplace:true},false),'Work here');
  assert.equal(crosshairVerb({kind:'resource'},false),'Gather');assert.equal(crosshairVerb({kind:'animal'},false),'Hunt');
  assert.equal(crosshairVerb({kind:'unit',hostile:true},true),'Attack');assert.equal(crosshairVerb({kind:'unit',hostile:true},false),'Hostile');
- assert.equal(crosshairVerb({kind:'unit',stranger:true},false),'Meet (walk up to talk)');assert.equal(crosshairVerb({kind:'none'},false),'');
+ assert.equal(crosshairVerb({kind:'unit',stranger:true},false),'Meet (F, or right-click, to talk)');assert.equal(crosshairVerb({kind:'none'},false),'');
  assert.ok(R.meleeReach>0);
 });
 
@@ -86,4 +86,24 @@ test('eye ground is the highest nearby facet so the lens never dips under terrai
  const step={height:x=>x>0?2:0};
  assert.equal(eyeGround(step,-.1,0),2,'a facet half a body ahead lifts the eye');
  assert.equal(eyeGround({height:()=>3},0,0),3);
+});
+
+test('relativeBearing: ahead, sides and behind from the eye (yaw 0 faces -Z, +yaw turns left)',async()=>{
+ const {relativeBearing}=await import('../src/game/firstPersonActions.ts');
+ const b={x:0,z:0,yaw:0};
+ assert.equal(relativeBearing(b,{x:0,z:-100}),'100 m ahead');
+ assert.equal(relativeBearing(b,{x:100,z:0}),'100 m to your right');
+ assert.equal(relativeBearing(b,{x:-100,z:0}),'100 m to your left');
+ assert.equal(relativeBearing(b,{x:0,z:100}),'100 m behind you');
+ assert.equal(relativeBearing(b,{x:70,z:-70}),'99 m ahead right');
+ assert.equal(relativeBearing({...b,yaw:-Math.PI/2},{x:100,z:0}),'100 m ahead');
+ assert.equal(relativeBearing(b,{x:3,z:2}),'here');
+});
+test('walk-mode wiring: F meets a stranger, right-click never attacks a peaceful one, free cursor never exits',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const e=readFileSync(new URL('../src/game/engine.ts',import.meta.url),'utf8'),k=readFileSync(new URL('../src/game/keyboard.ts',import.meta.url),'utf8'),o=readFileSync(new URL('../src/ui/hearth/FirstPersonOverlay.tsx',import.meta.url),'utf8');
+ assert.match(e,/firstPersonOrder\([^)]*\)\{[^]*?meetableIssue\(this\.game,hu\)===null\)\{this\.firstPersonInteract\(\);return;\}[^]*?this\.rightClick/);
+ assert.match(k,/code === "Backquote"[^]*?toggleFirstPersonCursor/);assert.match(k,/code === "KeyF"[^]*?firstPersonInteract/);
+ assert.match(e,/toggleFirstPersonCursor\(\)\{[^]*?this\.fpLockHeld=false;this\.firstPersonCursorFree=true/);
+ assert.match(o,/firstPersonQuest/);assert.match(o,/firstPersonCursorFree/);
 });

@@ -62,6 +62,19 @@ export class KeyboardCommands {
       "PageUp",
       "PageDown",
     ].includes(code);
+    if (e.firstPersonActive && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      // Walk mode keys: ` or Tab frees the cursor for the panels, F talks to or uses what the crosshair is on.
+      if (code === "Backquote" || (code === "Tab" && !ui)) {
+        event.preventDefault();
+        if (!event.repeat) e.toggleFirstPersonCursor();
+        return;
+      }
+      if (code === "KeyF") {
+        event.preventDefault();
+        if (!event.repeat && !ui) e.firstPersonInteract();
+        return;
+      }
+    }
     if (typing || code === "Tab" || event.metaKey) {
       e.keys.clear();
       return;

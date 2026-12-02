@@ -18,7 +18,7 @@ import {markStolenLoad,stolenMarkRoom,beginLootReturn,PARCEL_ITEMS} from './stol
 import {interrogateCaptive,proposeRansom,captiveIntel} from './captiveDealings';
 /** Contact requires people actually meeting in sight; remembered maps are insufficient. */
 /** A peaceful stranger on first meeting usually has something to swap: they bring part of their own society's real surplus (finite, taken from its stores), never goods from nowhere. */
-function equipStrangerForTrade(g:Game,u:Unit){
+export function equipStrangerForTrade(g:Game,u:Unit){
  if(u.type!=='worker'||u.carry>0||u.visit||u.prisoner||isDependent(g,u)||g.isFoe(0,u.team))return;
  const t=g.tribe(u.team);if(!t)return;
  const kinds=(['food','wood','stone','copper','iron'] as const).filter(k=>!(k==='copper'&&t.age<1)&&!(k==='iron'&&t.age<2));

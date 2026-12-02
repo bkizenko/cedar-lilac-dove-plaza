@@ -57,7 +57,7 @@ test('no package positions its own handle or panel any more; every card mounts a
 });
 test('walk mode: no "Look there" in first person, bearings stay visible',()=>{
  const q=read('quests/QuestCard.tsx'),r=read('realm/RealmCard.tsx'),s=read('settlements/SettlementsHud.tsx');
- assert.match(q,/!fp&&<button[^]*?>Look there/);assert.match(s,/!fp&&<button[^]*?>Look there/);
+ assert.match(q,/!fp&&(?:q\.where&&)?<button[^]*?>Look there/);assert.match(s,/!fp&&<button[^]*?>Look there/);
  assert.match(r,/return fp\s*\?<div[^]*Dismiss[^]*:<button[^]*Look there/);
  assert.match(q,/Bearing:/);assert.match(r,/whereOf\(from,r\)\.text/);
 });

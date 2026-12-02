@@ -67,11 +67,21 @@ export type CrosshairTarget={kind:'none'|'ground'|'unit'|'building'|'resource'|'
 /** The verb a right-click would do, so the label tells the truth before the player commits. */
 export function crosshairVerb(t:CrosshairTarget,armed:boolean):string{
  switch(t.kind){
-  case'unit':return t.hostile?(armed?'Attack':'Hostile'):t.stranger?'Meet (walk up to talk)':'';
+  case'unit':return t.hostile?(armed?'Attack':'Hostile'):t.stranger?'Meet (F, or right-click, to talk)':'';
   case'building':return t.site?'Build':t.workplace?'Work here':'';
   case'resource':return'Gather';
   case'animal':return'Hunt';
   case'ground':return'Go there';
   default:return'';
  }
+}
+
+/** Where a place lies relative to the way the eye faces (yaw 0 faces -Z, +yaw turns left), for the first-person quest line. */
+export function relativeBearing(body:Pt&{yaw:number},to:Pt):string{
+ const dx=to.x-body.x,dz=to.z-body.z,m=Math.round(Math.hypot(dx,dz));
+ if(m<8)return'here';
+ const ahead=-Math.sin(body.yaw)*dx-Math.cos(body.yaw)*dz,right=Math.cos(body.yaw)*dx-Math.sin(body.yaw)*dz;
+ const a=Math.atan2(right,ahead),deg=Math.abs(a)*180/Math.PI,side=a>=0?'right':'left';
+ const dir=deg<22.5?'ahead':deg<67.5?`ahead ${side}`:deg<112.5?`to your ${side}`:deg<157.5?`behind ${side}`:'behind you';
+ return`${m} m ${dir}`;
 }
