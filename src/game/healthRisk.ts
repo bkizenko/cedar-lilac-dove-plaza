@@ -68,6 +68,9 @@ export function pregnancyNote(g:Game,u:Unit){if(!isPregnant(g,u))return'';return
 /** Pick the next mother (first adult worker, stable order) and mark her; birth later uses her as parent. Player society only. */
 export function beginPregnancy(g:Game,team:number,secondsToBirth:number){
  if(team!==0)return;
+ // AUTO4 (BT7-5): a birth round that failed its food gate never reached takeMother, so the flag stayed on its woman for good (4 workers carried terms 240-900 s in the past).
+ // With Auto work on, an expired term is cleared before the next mother is picked; the unit already counts as not pregnant (isPregnant reads the clock).
+ if(g.state.autoWorkEnabled===true)for(const u of g.state.units)if(u.team===team&&u.pregnantUntil!==undefined&&u.pregnantUntil<=g.state.time)u.pregnantUntil=undefined;
  const mother=g.state.units.find(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.sickUntil&&!isPregnant(g,u)&&u.maturesAt===undefined);
  if(mother)mother.pregnantUntil=g.state.time+Math.max(30,Math.min(HEALTH_RULES.pregnancySeconds,secondsToBirth));
 }
