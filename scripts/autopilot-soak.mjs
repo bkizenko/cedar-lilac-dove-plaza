@@ -53,6 +53,7 @@ function runOne(seed){return seeded(seed*7919+13,()=>{
    out.samples.push(sm);if(VERBOSE)console.log(' ',JSON.stringify(sm));
   }
  }
+ {const t=g.tribe(0);out.unfinished=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&b.build<1).map(b=>({id:b.id,build:+b.build.toFixed(2),x:Math.round(b.x),z:Math.round(b.z),plannedCost:b.plannedCost,builders:g.state.units.filter(u=>u.hp>0&&(u.node===b||u.homeHall===b.id)).map(u=>`${u.order}:${String(u.workReason||'').slice(0,50)}`),wood:Math.round(t.wood||0),stone:Math.round(t.stone||0)}));}
  out.simTime=Math.round(g.state.time);out.ended=!!g.state.ended;out.finalPop=mine(g.state).length;out.finalHalls=halls(g.state).length;
  out.simErrors=g.simulationErrors.map(e=>`${e.scope}: ${e.message} x${e.count}`);
  return out;});}
@@ -64,6 +65,7 @@ for(const seed of SEEDS){
  console.log(`seed ${seed}: sim=${r.simTime}s wall=${((performance.now()-t0)/1000).toFixed(0)}s ended=${r.ended} pop=${r.finalPop} halls=${r.finalHalls} maxIdle=${r.maxIdle} idleStalls=${r.idleStalls} townsFounded=${r.townsFounded} partyAnswers=${r.partyAnswers||0} ${r.foundRefused?'foundRefused='+r.foundRefused:''}`);
  console.log('  samples:',r.samples.map(x=>`${x.t}:p${x.pop}/f${x.food}/r${x.reserve}/h${x.halls}/i${x.idle}/u${x.towns}/rv${x.rv}`).join(' '));
  console.log('  war events:',r.warEvents.length?JSON.stringify(r.warEvents):'none');
+ if(r.unfinished?.length)console.log('  unfinished halls:',JSON.stringify(r.unfinished));
  if(r.partyLog)console.log('  parties:',r.partyLog.join(' ; '));
  console.log('  deaths combat/hunger/other:',JSON.stringify(r.deathsBy),r.deathLog.join(' ; '));
  if(r.hostileWhy)console.log('  hostility via:',r.hostileWhy.join('\n    '));
