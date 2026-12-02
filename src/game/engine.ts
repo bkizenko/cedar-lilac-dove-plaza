@@ -66,6 +66,7 @@ import { saveGame, loadRaw, hasSave, protectGame, exportGame, saveTestLabGame, l
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { cameraOwnsWheel, wheelZoomFactor } from "./cameraInput";
+import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
 import {FIRST_PERSON_RULES,FIRST_PERSON_PREF_KEY,parseFirstPersonPrefs,newMode as newFirstPerson,enter as enterFirstPersonMode,exit as exitFirstPersonMode,stepBody as stepFirstPersonBody,eyePose as firstPersonEye,lookDelta as firstPersonLook,forwardOf as firstPersonForward,walkingDrawLevel,type FirstPersonWorld,type FirstPersonMode} from "./firstPerson";
 
@@ -322,6 +323,10 @@ export class Engine {
   possession:Possession=newPossession();
   /** What the controlled villager holds or carries, and what a right-click would do at the crosshair. */
   firstPersonHeld="";
+  /** Free cursor while walking (key ` or Tab): the pointer is released so the dock panels can be clicked, and walking resumes on a click in the view. */
+  firstPersonCursorFree=false;
+  /** The nearest open quest by bearing from the eye ("" when none), refreshed with the crosshair label. */
+  firstPersonQuest="";
   private fpLockHeld=false;
   private fpSolids:{at:number;list:{x:number;z:number;w:number;d:number}[];circles:{x:number;z:number;r:number}[]}={at:-1,list:[],circles:[]};
   private fpHoverAt=0;
@@ -1428,7 +1433,34 @@ export class Engine {
     }catch(error){console.error(error);}
     this.leftClick(cx,cy,shift);
   }
+  private personAtCrosshair(cx:number,cy:number){
+    try{const id=this.view.hoverPerson(cx,cy,this.game);return id===null?undefined:this.game.state.units.find(u=>u.id===id);}catch{return undefined;}
+  }
+  /** F while walking: talk to the peaceful stranger at the crosshair (rival trader, visitor, scout), else select what it is on (building, villager). */
+  firstPersonInteract(){
+    if(!this.firstPerson.active)return;
+    const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;this.pointer.x=cx;this.pointer.y=cy;this.view.updateCamera(0);
+    const hu=this.personAtCrosshair(cx,cy);
+    if(hu&&hu.team!==0){
+      if(this.workerHost){this.game.banner("Meetings are not available in this session type yet",3);return;}
+      const r=beginMeeting(this.game,hu.id,this.firstPerson.body);
+      this.game.banner(r.reason,r.ok?3:4);this.pushHud();return;
+    }
+    this.leftClick(cx,cy,false);this.pushHud();
+  }
+  /** Release (or take back) the mouse without leaving walk mode, so the Realm, Quests, Halls and Peoples panels can be clicked. */
+  toggleFirstPersonCursor(){
+    if(!this.firstPerson.active)return;
+    if(document.pointerLockElement===this.canvas||!this.firstPersonCursorFree){
+      this.fpLockHeld=false;this.firstPersonCursorFree=true;this.keys.clear();
+      try{if(document.pointerLockElement===this.canvas)document.exitPointerLock();}catch{/* already free */}
+    }else{this.firstPersonCursorFree=false;this.requestFirstPersonLock();}
+    this.pushHud();
+  }
   private firstPersonOrder(cx:number,cy:number,shift:boolean){
+    // A right-click on a peaceful stranger is a greeting, not an attack (the label says so).
+    const hu=this.personAtCrosshair(cx,cy);
+    if(hu&&hu.team!==0&&!this.workerHost&&meetableIssue(this.game,hu)===null){this.firstPersonInteract();return;}
     this.selectControlled();
     const had=liveUnit(this.possession,this.game.state.units)!==null;
     this.rightClick(cx,cy,shift);
@@ -1460,9 +1492,9 @@ export class Engine {
     this.possession={...newPossession(),unitId:unit?.id??null};this.fpSolids={at:-1,list:[],circles:[]};
     this.view.hiddenUnitId=unit?.id??null;this.selectControlled();
     this.keyboard.mode=true;this.moveMode=false;this.drag=null;this.panDrag=null;this.rotDrag=null;
-    this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";
+    this.view.dist=14;this.view.hoveredUnitId=null;this.fpLevelEased=false;this.firstPersonLabel="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.requestFirstPersonLock();
-    g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · Y or Esc return",5);
+    g.banner("Walking · WASD move · mouse look · Shift run · click select · right-click order · F talk or use · ` free cursor · Y or Esc return",5);
     return true;
   }
   exitFirstPerson(){
@@ -1473,14 +1505,14 @@ export class Engine {
     const s=r.restore,v=this.view;
     v.setEyePose(null);
     if(s){v.look.set(s.lookX,s.lookY,s.lookZ);v.yaw=s.yaw;v.pitch=s.pitch;v.dist=s.dist;if(s.drawLevel&&this.fpLevelEased)v.setEffectiveDrawDistance(s.drawLevel);}
-    this.fpLevelEased=false;this.keyboard.mode=false;this.view.hoveredUnitId=null;this.firstPersonLabel="";this.canvas.title="";
+    this.fpLevelEased=false;this.keyboard.mode=false;this.view.hoveredUnitId=null;this.firstPersonLabel="";this.canvas.title="";this.firstPersonCursorFree=false;this.firstPersonQuest="";
     this.keys.clear();
   }
   private requestFirstPersonLock(){
     try{const r=this.canvas.requestPointerLock?.() as unknown;if(r&&typeof (r as Promise<void>).catch==="function")(r as Promise<void>).catch(()=>{this.fpLockHeld=false;});}catch{/* drag-look fallback */}
   }
   private onLockChange=()=>{
-    if(document.pointerLockElement===this.canvas){this.fpLockHeld=true;return;}
+    if(document.pointerLockElement===this.canvas){this.fpLockHeld=true;if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.pushHud();}return;}
     // Escape (or the browser) released the mouse: that is the way out.
     if(this.firstPerson.active&&this.fpLockHeld){this.fpLockHeld=false;this.exitFirstPerson();this.pushHud();}
   };
@@ -1491,6 +1523,8 @@ export class Engine {
   }
   private firstPersonPointerDown(e:PointerEvent){
     this.canvas.focus();
+    // With the cursor free, the first click in the view only takes the mouse back: it must not also select or order.
+    if(this.firstPersonCursorFree){this.firstPersonCursorFree=false;this.requestFirstPersonLock();this.pushHud();return;}
     if(document.pointerLockElement!==this.canvas){this.requestFirstPersonLock();}
     const cx=this.canvas.clientWidth/2,cy=this.canvas.clientHeight/2;
     this.pointer.x=cx;this.pointer.y=cy;
@@ -1537,6 +1571,7 @@ export class Engine {
       }catch{/* label only */}
       this.firstPersonLabel=[what,verb&&`right-click: ${verb}`].filter(Boolean).join(" · ");
       this.firstPersonHeld=heldLabel(unit);
+      try{this.firstPersonQuest=questHudLine(this.game,this.firstPerson.body);}catch{this.firstPersonQuest="";}
     }
     if(now>=this.fpFpsAt){
       this.fpFpsAt=now+2000;
