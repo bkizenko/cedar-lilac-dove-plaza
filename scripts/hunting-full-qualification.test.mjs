@@ -7,6 +7,7 @@ import { beginWeaponWork } from "../src/game/warfare.ts";
 import { beginProduction, productionIssue } from "../src/game/production.ts";
 import { buildingCost } from "../src/game/construction.ts";
 import { encodeGame, decodeGame } from "../src/game/persistence.ts";
+import { buildingStore } from "../src/game/buildingStores.ts";
 import { answerEncounter } from "../src/game/encounters.ts";
 const hash = (v) => createHash("sha256").update(v).digest("hex");
 const method = "bow";
@@ -397,6 +398,8 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
     );
     const drying = g.state.production.projects.at(-1);
     drive(240, () => drying.phase === "complete", "actual rack drying and delivery");
+    // The dried skin waits in the rack's output buffer until a resident hauls it to the cache.
+    drive(60, () => !Object.values(buildingStore(g, rack.id)?.outputs || {}).some((n) => n > 0), "rack output hauled to the cache");
     assert.equal(g.tribe(0).items.driedSkin, 1);
     assert.equal(g.tribe(0).items.cleanHide, 0);
     const metrics = structuredClone(g.state.production.metrics),
