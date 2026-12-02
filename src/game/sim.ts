@@ -297,7 +297,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -534,6 +534,7 @@ export class Game {
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
+    if(request?.neighboursVersion===1)ensureNeighboursState(this.state); // opt-in NB1 neighbour requests, woodland residents, ruin exploration; absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
     if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state);if(request?.questsVersion===1)ensureQuestsState(this.state); // opt-in L/C/S records; absent = off
     this.workBoard.reset();

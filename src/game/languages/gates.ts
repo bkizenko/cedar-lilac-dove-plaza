@@ -28,6 +28,13 @@ export const LANGUAGE_GATES:Record<string,GateDef>={
  'contact:interrogate':{tier:'trade-talk',noun:'questioning'},
  'contact:ransom':{tier:'conversant',noun:'ransom terms'},
  'contact:invite-trade':{tier:'trade-talk',noun:'an invitation to your village'},
+ /* NB1 neighbour requests (neighbours/requests.ts): answers that need words */
+ 'request:food':{tier:'trade-talk',noun:'their need for food'},
+ 'request:raiders':{tier:'trade-talk',noun:'their plea against raiders'},
+ 'request:passage':{tier:'trade-talk',noun:'their request to pass'},
+ 'request:trade':{tier:'trade-talk',noun:'their trading favour'},
+ 'request:tribute':{tier:'conversant',noun:'their demand'},
+ 'request:marriage':{tier:'fluent',noun:'a marriage'},
 };
 export const REMEDY='Bring someone who speaks their tongue, or trade with them and host their people.';
 const pct=(u:number)=>`${Math.round(u*100)}%`;
@@ -45,7 +52,7 @@ export function languageGate(g:Game,team:number,id:string,at?:MeetingPoint):stri
 /** Gate resolver for extensions.resolveGate ('languages:gates'). Gate ids 'contact:<action>@<unitId>' take the meeting point from that unit. */
 export function resolveLanguageGate(g:Game,team:number,gate:string):string|null|undefined{
  if(!g.state.languages)return undefined;
- const m=/^((?:contact|leader|topic|term):[A-Za-z-]+)(?:@(\d+))?$/.exec(gate);if(!m||!LANGUAGE_GATES[m[1]])return undefined;
+ const m=/^((?:contact|leader|topic|term|request):[A-Za-z-]+)(?:@(\d+))?$/.exec(gate);if(!m||!LANGUAGE_GATES[m[1]])return undefined;
  const u=m[2]!==undefined?g.state.units.find(x=>x.id===Number(m[2])):undefined;
  return languageGate(g,team,m[1],u?{x:u.x,z:u.z}:undefined);
 }
