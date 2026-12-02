@@ -180,6 +180,7 @@ const UNIT_TYPES: UnitType[] = [
   "hoplite",
   "pikeman",
   "arquebusier",
+  "rifleman",
 ];
 export const BLD_TYPES: BldType[] = [
   "threshingFloor","fibreWorkshop","potter","kiln","smokehouse","grindingStone","oven","hearth","butcher","dryrack","tanner","tailor","snare","vineyard","press",
@@ -202,6 +203,7 @@ export const BLD_TYPES: BldType[] = [
   "keep",
   "stables",
   "university",
+  "ironworks",
   "cairn",
   "grove",
   "well",
@@ -2017,7 +2019,7 @@ export class WorldView {
     if(this.lodes){
       const list=game.state.lodes||[];
       if(list.length>instCap(this.lodes)){const old=this.lodes,grown=new THREE.InstancedMesh(old.geometry,old.material,Math.max(list.length+16,instCap(old)*2));grown.castShadow=true;grown.frustumCulled=false;this.scene.remove(old);old.dispose();this.lodes=grown;this.scene.add(grown);}
-      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',resinPine:'#7a5a2e',hemp:'#8fae4a',sulphur:'#e6d83a',woad:'#3f5fa8',murex:'#8a3a8c',marble:'#f4f1ea',alum:'#cfc27a',sand:'#e8d8a6',gall:'#5b3b22'};
+      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',resinPine:'#7a5a2e',hemp:'#8fae4a',sulphur:'#e6d83a',woad:'#3f5fa8',murex:'#8a3a8c',marble:'#f4f1ea',alum:'#cfc27a',sand:'#e8d8a6',gall:'#5b3b22',coal:'#26221f'};
       hideNodes(this.lodes,list);
       list.forEach((s,i)=>{if(i<instCap(this.lodes!))this.lodes!.setColorAt(i,_lodeColor.set(LODE_COL[s.kind]||'#cccccc'));});
       if(this.lodes.instanceColor)this.lodes.instanceColor.needsUpdate=true;
@@ -2114,7 +2116,7 @@ export class WorldView {
         const ys=b.plannedCost?.08:b.build>=1?1:.22+.78*Math.max(0,b.build);
         const fort=["palisade","gate","stonewall","trench","moat"].includes(type);
         const modular=type==="warehouse"||expandedGrainWorkplace(b);
-        if(this.renderStyle==='carved'&&!b.bridge&&CARVED_TYPES.includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
+        if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
             for(const m of plotModules(b))carvedList.push({worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
@@ -2127,7 +2129,7 @@ export class WorldView {
             ...(inLine?{join}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:gYaw,progress:ys,b});
           continue;
         }
-        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&CARVED_TYPES.includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
+        if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
           carvedList.push({...this.carvedInputFor(game,b,type,ys),...(b.stress&&game.state.forces!==undefined?{lean:buildingLean(b)}:{}),b});
           continue;
         }
@@ -2259,7 +2261,7 @@ export class WorldView {
   private carvedPlanFor(game:Game,b:import("@/game/types").Building):DrawnGroundPlan|null{
     const hit=this.planCache.get(b);if(hit&&hit.t===game.state.time)return hit.plan;
     const type=b.type;let plan:DrawnGroundPlan|null=null;
-    const noPlan=this.renderStyle!=='carved'||b.bridge||!CARVED_TYPES.includes(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
+    const noPlan=this.renderStyle!=='carved'||b.bridge||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
     if(!noPlan){
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
       if(type==='warehouse'){
@@ -2308,7 +2310,7 @@ export class WorldView {
       const n=(perType.get(b.type)||0)+1;perType.set(b.type,n);
       if(n>80||b.team!==0&&!game.exploredAt(b.x,b.z)||
         ['warehouse','farm','pen','dock','bridge','lumber','quarry','cornerstone','palisade','gate','stonewall','trench','moat','cairn','grove'].includes(b.type))continue;
-      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&CARVED_TYPES.includes(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
+      if(!['forge','stables','keep'].includes(b.type)||this.renderStyle==='carved'&&(CARVED_TYPES as readonly string[]).includes(b.type)&&!CARVED_KEEP_CURRENT.has(b.type))continue;
       const identity=this.villageStyle(game,b.team,b),era=identity.era;if(era===0)continue;
       const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],yaw=st.yaw,co=Math.cos(yaw),si=Math.sin(yaw);
       const width=Math.max(2,b.w*.85),depth=Math.max(2,b.d*.85);
@@ -2775,7 +2777,7 @@ export class WorldView {
   /** Same builder as the finished building (carvedInputFor), or null when this type keeps the classic ghost (fort lines, plots, bridges, towers on platforms, modular stores). */
   private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
-    if(!game||this.renderStyle!=='carved'||size||bridge||tower||!CARVED_TYPES.includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
+    if(!game||this.renderStyle!=='carved'||size||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','warehouse','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
     const t=tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:game.state.nextId,kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;

@@ -221,6 +221,9 @@ export function buildingGeos(): Record<BldType, BldGeo> {
   for(const x of [-2.65,2.65])for(const z of [-2.2,0,2.2])wareT.push(box(.2,2,.2,x,0,z));
   const forgeT = [box(5.0, 1.8, 4.6, 0, 0, 0), box(1.0, 3.2, 1.0, 1.4, 0, -1.2)];
   const forgeR = [box(5.8, 0.2, 3.2, 0, 1.8, 0, 0.5), box(5.8, 0.2, 3.2, 0, 1.8, 0, -0.5)];
+  // LATE1 ironworks: long casting shed, a squat stone blast furnace stack at one end and a tall brick chimney
+  const ironT = [box(7.4, 2.6, 5.6, -0.6, 0, 0), box(2.6, 4.6, 2.6, 2.9, 0, -1.2), box(1.9, 1.2, 1.9, 2.9, 4.6, -1.2), box(0.9, 8.4, 0.9, 3.4, 0, 1.8), box(1.2, 0.4, 1.2, 3.4, 8.4, 1.8)];
+  const ironR = [box(8.0, 0.2, 3.4, -0.6, 2.6, 0, 0.45), box(8.0, 0.2, 3.4, -0.6, 2.6, 0, -0.45)];
   const towerT: THREE.BufferGeometry[] = [box(2.6, 5.2, 2.6, 0, 0, 0), box(3.2, 0.35, 3.2, 0, 5.2, 0)];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -291,6 +294,7 @@ export function buildingGeos(): Record<BldType, BldGeo> {
     keep: { timber: merge(keepT), roof: merge(keepR) },
     stables: { timber: merge(stabT), roof: merge(stabR) },
     university: { timber: merge(uniT), roof: merge(uniR) },
+    ironworks: { timber: merge(ironT), roof: merge(ironR) },
     cairn: {
       timber: merge([
         cyl(0.9, 1.15, 0.7, 0, 0, 0, 7),

@@ -2,10 +2,11 @@
  * Deterministic from the world seed alone (no Math.random), run after the ordinary resources exist so lodes keep clear of them.
  * Tin and silver-lead sit on high ground away from the player's start (D4: rare, biased away from the start). */
 import type {ResourceNode} from '../types';
-import {LADDER_A_RULES as R,ladderHash,type LodeKind,type LodeKindA,type LodeKindB,type LodeKindC,type LodeKindD} from '../ladder/tinLode';
+import {LADDER_A_RULES as R,ladderHash,type LodeKind,type LodeKindA,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from '../ladder/tinLode';
 import {LADDER_B_RULES as RB} from '../ladder/ladderB';
 import {LADDER_C_RULES as RC} from '../ladder/ladderC';
 import {LADDER_D_RULES as RD} from '../ladder/ladderD';
+import {LADDER_E_RULES as RE} from '../ladder/ladderE';
 
 export type LodeContext={seed:number;size:number;waterY:number;height:(x:number,z:number)=>number;camps:{x:number;z:number;team:number}[];taken:{x:number;z:number}[];firstId:number;/** Standing trees (optional): pitch pine stands prefer to sit in woodland. */trees?:{x:number;z:number}[]};
 export type LodePlacement={nodes:ResourceNode[];nextId:number;sites:{kind:LodeKind;x:number;z:number}[]};
@@ -14,6 +15,7 @@ const stream=(seed:number,salt:number)=>{let s=ladderHash(seed,salt)||1;return()
 /** Number of lode sites wanted for a map of this side length (metres). */
 export function lodeSiteCount(kind:LodeKind,size:number){
  const km2=(size/1000)**2;
+ if(kind==='coal')return Math.min(RE.maxPerKind,Math.max(RE.min[kind],Math.round(km2*RE.perKm2[kind])));
  if(kind==='alum'||kind==='sand'||kind==='gall')return Math.min(RD.maxPerKind,Math.max(RD.min[kind],Math.round(km2*RD.perKm2[kind])));
  if(kind==='woad'||kind==='murex'||kind==='marble')return Math.min(RC.maxPerKind,Math.max(RC.min[kind],Math.round(km2*RC.perKm2[kind])));
  if(kind==='resinPine'||kind==='hemp'||kind==='sulphur')return Math.min(R.maxPerKind,Math.max(RB.min[kind],Math.round(km2*RB.perKm2[kind])));
@@ -161,6 +163,45 @@ export function placeLadderLodesD(ctx:LodeContext):LodePlacement{
     const amount=lo+Math.floor(rand()*(hi-lo+1));
     nodes.push({id:id++,kind,x,z,y:height(x,z),amount,maxAmt:amount,regenT:0,rich:.9+rand()*.3,scale:kind==='alum'?.9+rand()*.3:.7+rand()*.3});k++;
    }
+  }
+ }
+ return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};
+}
+
+/** Ladder E (LATE1, opt-in): coal seams in upland and hill country away from the start, on moderate grades (seams outcrop on valley sides).
+ * Own seeded stream (0xc0a1); called after ladder D with every earlier node in ctx.taken so A to D sites are exactly as before. Deterministic from the seed. */
+export function placeLadderLodesE(ctx:LodeContext):LodePlacement{
+ const {seed,size,waterY,height,camps}=ctx,half=size/2-40,nodes:ResourceNode[]=[],sites:LodePlacement['sites']=[];let id=ctx.firstId;
+ const player=camps.find(c=>c.team===0)||camps[0]||{x:0,z:0,team:0};
+ const spacing=Math.max(R.siteSpacingMin*.8,size*R.siteSpacingFraction*.8);
+ const clearOf=(x:number,z:number,r:number)=>!ctx.taken.some(p=>Math.hypot(p.x-x,p.z-z)<r)&&!nodes.some(p=>Math.hypot(p.x-x,p.z-z)<r);
+ const grade=(x:number,z:number)=>Math.max(Math.abs(height(x+3,z)-height(x-3,z)),Math.abs(height(x,z+3)-height(x,z-3)))/6;
+ for(const [ki,kind] of (['coal'] as LodeKindE[]).entries()){
+  const rand=stream(seed,0xc0a1+ki),want=lodeSiteCount(kind,size),avoid=Math.min(R.startAvoidMax,Math.max(60,size*RE.startAvoid[kind]));
+  // first pass: hill seams (2.5 m above water or more); a flat map falls back to any dry ground above 1 m
+  for(const minH of [2.5,1]){
+   const ok=(x:number,z:number)=>{const h=height(x,z)-waterY,gr=grade(x,z);return h>=minH&&gr<=.6;};
+   for(let site=sites.length;site<want;site++){
+    let best:{x:number;z:number;s:number}|null=null;
+    for(let tries=0;tries<600;tries++){
+     const x=(rand()-.5)*2*half,z=(rand()-.5)*2*half;if(!ok(x,z))continue;
+     const dp=Math.hypot(x-player.x,z-player.z);if(dp<avoid)continue;
+     if(camps.some(c=>c.team!==0&&Math.hypot(c.x-x,c.z-z)<R.rivalAvoid))continue;
+     if(sites.some(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<spacing)||!clearOf(x,z,12))continue;
+     const far=Math.min(1,dp/(size*.7)),slope=Math.min(1,grade(x,z)/.6),s=far*.25+slope*.25+rand()*.5;
+     if(!best||s>best.s)best={x,z,s};
+    }
+    if(!best)break; // no valid ground left at this height: try the fallback pass
+    sites.push({kind,x:best.x,z:best.z});
+    const [lo,hi]=RE.amount[kind],count=RE.nodesPerSite[kind];
+    for(let k=0,t=0;k<count&&t<80;t++){
+     const a=rand()*Math.PI*2,d=3+Math.sqrt(rand())*7,x=best.x+Math.cos(a)*d,z=best.z+Math.sin(a)*d;
+     if(height(x,z)-waterY<.8||!clearOf(x,z,3.2))continue;
+     const amount=lo+Math.floor(rand()*(hi-lo+1));
+     nodes.push({id:id++,kind,x,z,y:height(x,z),amount,maxAmt:amount,regenT:0,rich:.9+rand()*.3,scale:.8+rand()*.3});k++;
+    }
+   }
+   if(sites.length>=want)break;
   }
  }
  return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};

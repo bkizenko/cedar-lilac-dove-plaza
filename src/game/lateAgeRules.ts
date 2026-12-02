@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import {resolveGate} from './extensions';
+import {INDUSTRY_RULES} from './ladder/industry';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 /** Medieval and Renaissance production gates and batch sizes (game units, tuning values, not assays).
  * Steel: bloom plus extra charcoal at the forge, with loss, so steel is dearer than iron per kilogram of metal.
@@ -20,7 +21,7 @@ export function bookPracticeBonus(g:Game,team:number){
  return Math.min(LATE_AGE_RULES.bookCap*(academy?LATE_AGE_RULES.academyFactor:1),books*LATE_AGE_RULES.bookBonus*(academy?LATE_AGE_RULES.academyFactor:1));
 }
 /** Item cost of training a soldier, on top of food, wood and metal. Gunpowder is a stand-in chain (charcoal, straw and bone-earth for saltpetre and sulphur, which the world has no sources of yet). */
-export const UNIT_ITEM_COSTS:Readonly<Record<string,Readonly<Record<string,number>>>>={arquebusier:{gunpowder:LATE_AGE_RULES.powderPerSoldier}};
+export const UNIT_ITEM_COSTS:Readonly<Record<string,Readonly<Record<string,number>>>>={arquebusier:{gunpowder:LATE_AGE_RULES.powderPerSoldier},rifleman:{rifle:INDUSTRY_RULES.riflemanRifles,gunpowder:INDUSTRY_RULES.riflemanPowder}};
 export function unitItemShortfall(g:Game,team:number,unit:string):string|null{
  const c=UNIT_ITEM_COSTS[unit];if(!c)return null;const items=g.tribe(team)?.items||{};
  for(const[k,n]of Object.entries(c))if(((items as Record<string,number|undefined>)[k]||0)<n)return `Need ${n} ${k} in the stores`;return null;

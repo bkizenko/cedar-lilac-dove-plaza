@@ -6,7 +6,7 @@
  * seeded pace — settled years since the world began, longer for each later age, varied per rival and quicker for a capable one.
  * A rival that already has the player's population for the age qualifies as before, so no rival advances later than it used to.
  * Pure: no Math.random, no new state, nothing granted. Super easy keeps the player's population gate and a slow pace. */
-import {AGE_COST} from './constants';
+import {ageCostFor} from './ladder/ladderE';
 import {difficultyId,type Difficulty} from './difficulty';
 import {isRivalTeam} from './factions';
 import {hash32} from './rulerCore';
@@ -26,7 +26,7 @@ export const RIVAL_AGE_PACE:Record<Difficulty,{popShare:number;minPop:number;yea
 const pace=(g:Game)=>RIVAL_AGE_PACE[difficultyId(g.state.difficulty)];
 /** Residents a rival needs to enter `age`. */
 export function rivalAgePopulation(g:Game,age:number){
- const c=AGE_COST[age],p=pace(g);if(!c)return Infinity;
+ const c=ageCostFor(g,age),p=pace(g);if(!c)return Infinity;
  return Math.max(p.minPop,Math.ceil((c.pop||0)*p.popShare));
 }
 /** Seeded per-rival speed: 0.85-1.15 jitter, divided by 0.75-1.25 for competence (a dominant rival is about 1.5x a weak one). */
@@ -44,7 +44,7 @@ export function rivalAgeReadyAt(g:Game,team:number,age:number){
 export function rivalAgePopulationIssue(g:Game,team:number):string|null{
  if(!isRivalTeam(team))return null;
  const next=g.tribe(team).age+1,need=rivalAgePopulation(g,next),pop=g.popNow(team);
- if(pop>=(AGE_COST[next]?.pop??Infinity))return null; // the player's own population gate still qualifies: the pace only ever lowers the bar
+ if(pop>=(ageCostFor(g,next)?.pop??Infinity))return null; // the player's own population gate still qualifies: the pace only ever lowers the bar
  if(pop<need)return `Need ${need} residents`;
  if(g.state.time<rivalAgeReadyAt(g,team,next))return 'Still settling into this age';
  return null;

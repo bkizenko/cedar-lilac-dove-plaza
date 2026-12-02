@@ -1,5 +1,6 @@
 import {AGE_CHOICES} from './constants';
 import {hash32} from './rulerCore';
+import {INDUSTRIAL_AGE_CHOICE} from './ladder/industry';
 
 /** Seeded age benefits. The five economic and five military age benefits are the same set of effects every game, but each new game deals them to the ages in its own
  * order: which age brings granaries, which brings timber rights, and so on, is rolled from the world seed (separately for the economic and the military path).
@@ -26,4 +27,5 @@ export const ageSlotFor=(s:Pick<AgeBenefitState,'ageBenefits'>,ageIndex:number,p
 /** True when this game's player holds the benefit with effect slot `slot` on the given path. */
 export const ageHas=(s:Pick<AgeBenefitState,'agePicks'|'ageBenefits'>,slot:number,pick:'econ'|'army')=>s.agePicks.some((p,i)=>p===pick&&ageSlotFor(s,i,pick)===slot);
 /** Name and hint of the benefit offered for the step into age `ageIndex+1`. */
-export const ageChoiceFor=(s:Pick<AgeBenefitState,'ageBenefits'>,ageIndex:number)=>({econ:AGE_CHOICES[ageSlotFor(s,ageIndex,'econ')].econ,army:AGE_CHOICES[ageSlotFor(s,ageIndex,'army')].army});
+/** The step into the Industrial Age (ladder E worlds, ageIndex 5) has its own fixed pair: AGE_CHOICES keeps its five seeded slots. */
+export const ageChoiceFor=(s:Pick<AgeBenefitState,'ageBenefits'>,ageIndex:number)=>ageIndex>=N?INDUSTRIAL_AGE_CHOICE:({econ:AGE_CHOICES[ageSlotFor(s,ageIndex,'econ')].econ,army:AGE_CHOICES[ageSlotFor(s,ageIndex,'army')].army});

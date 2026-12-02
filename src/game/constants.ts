@@ -35,7 +35,8 @@ export const AGE_COST: (Cost | null)[] = [
   { food: 720, wood: 320, stone: 220, copper: 64, iron: 48, pop: 150 },
 ];
 
-export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68];
+/** Index 6 (Industrial, ladder E worlds only) stays at the Renaissance value: decision D3 (b), materials carry the difference. */
+export const AGE_STAT = [1, 1.1, 1.22, 1.35, 1.5, 1.68, 1.68];
 
 const HUT_BUILDING = {
     name: "Hut",
@@ -267,6 +268,18 @@ export const BUILDINGS: Record<
     age: 5,
     hint: "Learning house. +10 population.",
   },
+  ironworks: {
+    name: "Ironworks",
+    w: 9,
+    d: 7.6,
+    food: 60,
+    wood: 160,
+    stone: 180,
+    pop: 0,
+    hp: 760,
+    age: 5,
+    hint: "Blast furnace and casting shop (coal worlds only): coke smelts ore into pig iron; in the Industrial Age it casts steam engines and bores rifles.",
+  },
   cairn: {
     name: "Stone Cairn",
     w: 4.2,
@@ -445,6 +458,22 @@ export const UNITS: Record<
     age: 5,
     from: "barracks",
   },
+  rifleman: {
+    name: "Rifleman",
+    hp: 140,
+    speed: 4.4,
+    range: 18,
+    dmg: 30,
+    rof: 2.2,
+    food: 44,
+    wood: 6,
+    stone: 0,
+    iron: 2,
+    train: 12,
+    r: 0.6,
+    age: 6,
+    from: "barracks",
+  },
   leader: {
     name: "Chieftain",
     hp: 210,
@@ -523,6 +552,7 @@ export const BUILD_ORDER: BldType[] = [
   "keep",
   "stables",
   "university",
+  "ironworks",
   "hearth", "threshingFloor", "grindingStone", "oven", "smokehouse","butcher","dryrack","tanner","tailor","potter","kiln","fibreWorkshop","snare","vineyard","press",
   "cairn","grove",
   "well","cistern","greatCistern","watermill","windmill","aqueduct","canal",
@@ -631,6 +661,7 @@ export const BUILD_TIME: Record<BldType, number> = {
   keep: 36,
   stables: 28,
   university: 32,
+  ironworks: 34,
   cairn: 18,
   grove: 16,
   well: 8,

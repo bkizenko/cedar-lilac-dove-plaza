@@ -13,7 +13,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
   const size = value.size;
   return (
     <>
-      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, riding and siege, sectional ships, dye and marble, glass and ink) · new worlds only</label>
+      <label><input type="checkbox" checked={!!value.fullHearthwild} onChange={(e) => set("fullHearthwild", e.target.checked)} /> Full Hearthwild (all new systems: methods, realm, forces and fire, languages, civs, settlements, quests, victory, riding and siege, sectional ships, dye and marble, glass and ink, the Industrial Age) · new worlds only</label>
       <label>
         Difficulty
         <select aria-label="New world difficulty" value={value.difficulty} onChange={(e) => set("difficulty", e.target.value as StartOptions["difficulty"])}>
@@ -62,6 +62,7 @@ export function WorldOptionsForm({ value, onChange, testMode = false, showSkin =
       <label><input type="checkbox" checked={!!value.farmDepth||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("farmDepth", e.target.checked)} /> Farming depth (rotation, manure, tillage, weather risk, seed, granary losses) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.neighbours||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("neighbours", e.target.checked)} /> Neighbours (requests from rivals, woodland folk, ruins to explore) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.ladderD||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("ladderD", e.target.checked)} /> Glass and ink (alum shale, glass sand, oak galls: broadcloth, window panes, ink) · new worlds only</label>
+      <label><input type="checkbox" checked={!!value.ladderE||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("ladderE", e.target.checked)} /> Industrial Age (coal seams, coke, pig iron, ironworks: steam engines, riflemen, steam packets) · new worlds only</label>
       <label><input type="checkbox" checked={!!value.quests||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("quests", e.target.checked)} /> Quests and ambition ledger · new worlds only</label>
       <label><input type="checkbox" checked={!!value.siege||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("siege", e.target.checked)} /> Riding and siege (horses ridden by practice, ladders, rams, towers, trebuchets) · new worlds only</label>
       <label><input type="checkbox" checked={value.sectionalShips||!!value.fullHearthwild} disabled={!!value.fullHearthwild} onChange={(e) => set("sectionalShips", e.target.checked)} /> Ships built in sections at a slipway · new worlds only</label>

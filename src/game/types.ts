@@ -7,7 +7,7 @@ import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman";
 
 export type BldType =
   | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "vineyard" | "press"
@@ -31,6 +31,7 @@ export type BldType =
   | "keep"
   | "stables"
   | "university"
+  | "ironworks"
   | "cairn"
   | "grove"
   | "well" | "cistern" | "greatCistern" | "watermill" | "windmill" | "aqueduct" | "canal"
@@ -426,7 +427,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal";
   x: number;
   z: number;
   y: number;
@@ -733,6 +734,8 @@ export type GameState = {
   ladderC?: 1;
   /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */
   ladderD?: 1;
+  /** 1 = this world also has the ladder E Industrial Age (LATE1): coal seams, coke, pig iron, the ironworks, steam engines, rifles, riflemen, the steam packet and age 6 (opt-in world option ladderEVersion). Absent = none, age 5 is final. */
+  ladderE?: 1;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

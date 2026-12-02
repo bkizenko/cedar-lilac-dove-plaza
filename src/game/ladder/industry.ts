@@ -1,0 +1,50 @@
+/** Ladder E (LATE1): the Industrial Age, the first age after the Renaissance. Coal seams are located nodes in state.lodes worked from a quarry
+ * like the other lodes (workable from the Renaissance, so the move into the new age is made by practice: coking coal and smelting pig iron at an
+ * ironworks before the advance). Coke smelts ore into pig iron; pig iron, steel, bronze and coke are cast into steam engines and rifled muskets.
+ * Every output is a paid batch from delivered stock; nothing is minted. Game units, not metallurgy. Present only in worlds with state.ladderE
+ * (opt-in world option ladderEVersion). Pure data and recipes: no runtime import of Game or production, so contentExtensions can import it. */
+import {defineRecipe} from '../recipeDefine';
+
+export const INDUSTRY_RULES={version:1,
+ /** Age index of the Industrial Age (AGES stops at 5, Renaissance; this age exists only in ladder E worlds). */
+ industrialAge:6,
+ /** Coal seams, coking and the blast furnace open with the Renaissance so the advance can be earned by practice. */
+ cokeAge:5,
+ cokeCoal:8,cokeOut:5,cokeSeconds:120,
+ pigOre:6,pigCoke:4,pigOut:5,pigSeconds:150,
+ engineIron:6,engineSteel:2,engineBronze:2,engineCoke:2,engineOut:1,engineSeconds:220,
+ rifleSteel:2,rifleCoke:1,rifleOut:2,rifleSeconds:130,
+ /** Advance reserves: Industrial readiness is a working coke and iron trade, held in store and kept (like food reserves). */
+ advanceCoke:12,advancePigIron:8,
+ /** Population and stock readiness for the step into the Industrial Age (same shape as AGE_COST rows). */
+ cost:{food:960,wood:400,stone:300,copper:80,iron:64,pop:175},
+ /** Decision D3 (b): the flat age multiplier stays at the Renaissance value; materials carry the difference. */
+ stat:1.68,
+ /** Steam packet trade hull: coal burned per voyage, and one steam engine must be held (fitted) to send one. */
+ steamerCoal:6,steamerEngines:1,
+ /** Rifleman kit (on top of food, timber and iron). */
+ riflemanRifles:1,riflemanPowder:2,
+ /** The econ age pick (steam pumps): worked coal seams slowly refill (units per second). */
+ pumpRefillPerSecond:1/240,
+ /** Prestige rows: a finished ironworks and each steam engine held (capped). */
+ prestigeIronworks:20,prestigePerEngine:6,prestigeEngineCap:5} as const;
+export const INDUSTRY_ITEMS=['coal','coke','pigIron','steamEngine','rifle'] as const;
+export const INDUSTRY_ITEM_NAMES={coal:'coal',coke:'coke',pigIron:'pig iron',steamEngine:'steam engines',rifle:'rifled muskets'} as const;
+const R=INDUSTRY_RULES;
+export const INDUSTRY_RECIPE_SPECS={
+ cokeCoal:defineRecipe({name:'Bake coal into coke in a covered kiln',workplace:'kiln',inputs:{coal:R.cokeCoal},wood:0,water:0,workSeconds:R.cokeSeconds,outputs:{coke:R.cokeOut},food:0}),
+ smeltPigIron:defineRecipe({name:'Smelt iron ore with coke in a blast furnace',workplace:'ironworks',inputs:{ironOre:R.pigOre,coke:R.pigCoke},wood:0,water:0,workSeconds:R.pigSeconds,outputs:{pigIron:R.pigOut},food:0}),
+ castSteamEngine:defineRecipe({name:'Cast and fit a steam engine',workplace:'ironworks',inputs:{pigIron:R.engineIron,steel:R.engineSteel,bronze:R.engineBronze,coke:R.engineCoke},wood:0,water:0,workSeconds:R.engineSeconds,outputs:{steamEngine:R.engineOut},food:0}),
+ boreRifles:defineRecipe({name:'Bore and rifle musket barrels',workplace:'ironworks',inputs:{steel:R.rifleSteel,coke:R.rifleCoke},wood:0,water:0,workSeconds:R.rifleSeconds,outputs:{rifle:R.rifleOut},food:0}),
+};
+export const INDUSTRY_RECIPES=Object.keys(INDUSTRY_RECIPE_SPECS) as (keyof typeof INDUSTRY_RECIPE_SPECS)[];
+/** Age each ladder E recipe needs (legacy gate; a methods game asks the recipe's method instead). */
+export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge};
+/** Display names for every age index a world can reach: AGES plus the Industrial Age. */
+export const AGE_NAMES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial'] as const;
+export const ageName=(age:number)=>AGE_NAMES[Math.max(0,Math.min(AGE_NAMES.length-1,Math.floor(age)||0))];
+/** Age-advance choice for the step into the Industrial Age (AGE_CHOICES holds five seeded slots and must not grow: its length seeds every game). */
+export const INDUSTRIAL_AGE_CHOICE={
+ econ:{name:'Steam pumps',hint:'Pumped workings: coal seams slowly refill instead of running dry'},
+ army:{name:'Drilled lines',hint:'Soldiers stand in drilled firing lines, with more health and damage'},
+} as const;

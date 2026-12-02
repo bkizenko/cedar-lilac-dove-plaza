@@ -2,6 +2,7 @@ import type {Game} from './sim';
 import type {BldType} from './types';
 import {wonderPrestige} from './wonderEffects';
 import {adornPrestige,adornDPrestige} from './ladder/adorn';
+import {industryPrestige} from './ladder/ladderE';
 
 export const CIVIC_PRESTIGE_RULES = {
   duplicateMultiplier: .55,
@@ -41,6 +42,6 @@ export function civicPrestige(g:Game,team=0){
   const landmarks=[...values].map(([type,group])=>({
     type,count:group.length,points:group.sort((a,b)=>b-a).reduce((sum,value,index)=>sum+value*CIVIC_PRESTIGE_RULES.duplicateMultiplier**index,0),
   }));
-  const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team),adornedC=g.state.ladderC===1?adornPrestige(g,team):null,adornedD=g.state.ladderD===1?adornDPrestige(g,team):null,adorned=adornedC||adornedD?{total:(adornedC?.total??0)+(adornedD?.total??0),rows:[...(adornedC?.rows??[]),...(adornedD?.rows??[])]}:null;
+  const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team),adornedC=g.state.ladderC===1?adornPrestige(g,team):null,adornedD=g.state.ladderD===1?adornDPrestige(g,team):null,industry=industryPrestige(g,team),adorned=adornedC||adornedD||industry?{total:(adornedC?.total??0)+(adornedD?.total??0)+(industry?.total??0),rows:[...(adornedC?.rows??[]),...(adornedD?.rows??[]),...(industry?.rows??[])]}:null;
   return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total+(adorned?.total??0),landmarks,wonders:wonders.rows,daughters:daughters.rows,...(adorned?{adorned:adorned.rows}:{})};
 }

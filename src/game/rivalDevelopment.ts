@@ -1,3 +1,4 @@
+import {ageCostFor} from './ladder/ladderE';
 import {copperOreEnabled} from './copperMetallurgy';
 import {copperIndustrySupply} from './copperIndustrySupply';
 import {societyMaySpend} from './societyRuntime';
@@ -23,7 +24,7 @@ import {rivalForageReach,rivalGrowthHeadroom} from './rivalGrowth';
 import {missingAgeBuildings,AGE_FOOD_BUFFER_SECONDS} from './advancement';
 import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
-import { AGE_COST, BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
+import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate } from './settlement';
 import { yearScaleOf, seasonSecondsOf } from './calendarPacing';
 import { rivalAgePopulation } from './rivalAges';
@@ -84,7 +85,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
 }
 
 export function rivalDevelopmentPlan(g:Game,team:number){
-  const t=g.tribe(team),next=AGE_COST[t.age+1];
+  const t=g.tribe(team),next=ageCostFor(g,t.age+1);
   const count=(type:BldType)=>g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type===type).length;
   const fields=count('farm'),stores=count('warehouse'),pop=g.popNow(team);
   const standing=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='farm');
@@ -129,7 +130,7 @@ export type RivalMaterialTargets=Record<RivalMaterialKind,number>;
 /** Stocks already paid into a foundation/project are not demanded a second
  * time. These are finite working needs, not a quota to erase existing wealth. */
 export function rivalMaterialReserves(g:Game,team:number):RivalMaterialTargets{
- const t=g.tribe(team),next=AGE_COST[t.age+1],planned:RivalMaterialTargets={wood:0,stone:0,copper:0,iron:0};
+ const t=g.tribe(team),next=ageCostFor(g,t.age+1),planned:RivalMaterialTargets={wood:0,stone:0,copper:0,iron:0};
  for(const b of g.state.buildings){if(b.team!==team||b.hp<=0||b.planPaused)continue;
   for(const k of ['wood','stone','copper','iron'] as const)planned[k]+=b.plannedCost?.[k]||0;
   if(b.renovation&&!b.renovation.paid&&!b.plannedCost){planned.wood+=b.renovation.quote.wood;planned.stone+=b.renovation.quote.stone;}
@@ -149,7 +150,7 @@ export function rivalMaterialReserves(g:Game,team:number):RivalMaterialTargets{
  * own reserve while evaluating a physically returned trade report. */
 export function rivalMaterialReserve(g:Game,team:number,kind:RivalMaterialKind){return rivalMaterialReserves(g,team)[kind];}
 export function rivalMaterialTargets(g:Game,team:number):RivalMaterialTargets{
- const reserves=rivalMaterialReserves(g,team),next=AGE_COST[g.tribe(team).age+1],ownReserves={...reserves,food:rivalTradeReserve(g,team,'food')};
+ const reserves=rivalMaterialReserves(g,team),next=ageCostFor(g,g.tribe(team).age+1),ownReserves={...reserves,food:rivalTradeReserve(g,team,'food')};
  const working:RivalMaterialTargets={wood:BUILDINGS.lumber.wood+BUILDINGS.quarry.wood,stone:HAULAGE.canoe.stone+FARM_TOOLS.stoneHoe.stone,copper:FARM_TOOLS.copperTools.copper,iron:FARM_TOOLS.ironTools.iron};
  for(const k of ['wood','stone','copper','iron'] as const){if(reserves[k]===0)continue;const unpaidCoast=Math.max(0,coastalMaterialTarget(g,team,k)-Math.max(working[k],next?.[k]||0));reserves[k]+=Math.max(unpaidCoast,knownRivalExportDemand(g,team,k,ownReserves))+GATHER[k].carry*RIVAL_MATERIAL_RULES.deliveryBufferLoads;}
  return reserves;
@@ -179,7 +180,7 @@ export function developRivalResources(g:Game,team:number){
   const due=timers.get(team)||0;
   if(due>g.state.time&&due<=g.state.time+25)return false;
   timers.set(team,g.state.time+25);
-  const home=g.campOf(team),t=g.tribe(team),next=AGE_COST[t.age+1];
+  const home=g.campOf(team),t=g.tribe(team),next=ageCostFor(g,t.age+1);
   // A hall center is occupied by its building. Survey access from real residents,
   // otherwise an enclosed center falsely makes every forest unreachable.
   const residents=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u))
@@ -342,7 +343,7 @@ const forestryReviews=new WeakMap<Game,Map<number,number>>();
 export function developRivalForestry(g:Game,team:number){
  if(!isRivalTeam(team)||!g.tribe(team).alive||reserveSeconds(g,team)<600)return false;
  const t=g.tribe(team);
- if((t.seeds||0)<=4||t.wood>=Math.max(100,AGE_COST[t.age+1]?.wood||0))return false;
+ if((t.seeds||0)<=4||t.wood>=Math.max(100,ageCostFor(g,t.age+1)?.wood||0))return false;
  let timers=forestryReviews.get(g);if(!timers){timers=new Map();forestryReviews.set(g,timers);}
  const due=timers.get(team)||0;if(due>g.state.time&&due<=g.state.time+60)return false;
  timers.set(team,g.state.time+60);

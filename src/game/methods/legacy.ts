@@ -10,7 +10,7 @@
 import type {Game} from '../sim';
 import type {MethodDef,MethodEffect} from './schema';
 import {METHOD_DEFS,methodDef} from './defs';
-import {methodsOn,teamTracked,methodWorking,methodRecord,ensureMethodRecord,ensureTeam,stageWorks,pushProvenance,methodPeople,personMastery} from './state';
+import {methodInWorld,methodsOn,teamTracked,methodWorking,methodRecord,ensureMethodRecord,ensureTeam,stageWorks,pushProvenance,methodPeople,personMastery} from './state';
 import {readCounter} from './insight';
 
 export function effectGates(e:MethodEffect):string[]{
@@ -38,15 +38,15 @@ export function methodTune(g:Game,team:number,recipe:string,param:'fuel'|'yield'
  * reserve checks, in a methods game only.
  */
 export function eraMethodsProgress(g:Game,team:number,era:number){
- const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0);
+ const defs=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id));
  return{working:defs.filter(d=>methodWorking(g,team,d.id)).length,required:Math.min(2,defs.length),total:defs.length};
 }
 /** 'age:<n>' gate: null when enough of era n's methods work, else a reason naming the ones still missing. */
 export function eraMethodsIssue(g:Game,team:number,era:number):string|null{
  if(!Number.isInteger(era))return null;const p=eraMethodsProgress(g,team,era);if(p.working>=p.required)return null;
- const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&!methodWorking(g,team,d.id)).map(d=>d.name.toLowerCase());
+ const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id)&&!methodWorking(g,team,d.id)).map(d=>d.name.toLowerCase());
  const need=p.required-p.working;
- return `The ${era>=1&&era<=5?['Stone','Bronze','Iron','Classical','Medieval','Renaissance'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
+ return `The ${era>=1&&era<=6?['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
 }
 /** Would the old rules already have opened this method for the society (age at or above eraHint and its evidence met)? */
 export function legacyGateMet(g:Game,team:number,d:MethodDef){
@@ -60,7 +60,7 @@ export function legacyGateMet(g:Game,team:number,d:MethodDef){
 export function migrateLegacyMethods(g:Game,teams:number[]=[0]){
  g.state.methods??={version:1,teams:{},problems:[],bounties:[]};const out:Record<number,string[]>={};
  for(const team of teams){ensureTeam(g,team);out[team]=[];
-  for(const d of METHOD_DEFS){if(!d.parents.length||!legacyGateMet(g,team,d))continue;const m=ensureMethodRecord(g,team,d.id)!;if(stageWorks(m.stage))continue;
+  for(const d of METHOD_DEFS){if(!d.parents.length||!methodInWorld(g,d.id)||!legacyGateMet(g,team,d))continue;const m=ensureMethodRecord(g,team,d.id)!;if(stageWorks(m.stage))continue;
    m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;
    m.holders=methodPeople(g,team).filter(u=>personMastery(g,u,d.skill)>=Math.max(.05,d.minMastery*.5)).slice(0,16).map(u=>u.id);
    pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Already practised before methods were tracked',method:d.id});out[team].push(d.id);}

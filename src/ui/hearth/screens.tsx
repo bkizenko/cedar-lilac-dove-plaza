@@ -8,7 +8,7 @@ import type {Engine} from '@/game/engine';
 import {GraphicsSettingsPanel} from '@/ui/GraphicsSettingsPanel';
 import {DETAIL_LEVELS,DETAIL_LABELS,type DetailLevel} from '@/game/detailLevel';
 import type {HudSnapshot} from '@/game/types';
-import {AGES,BUILDINGS,BUILD_ORDER} from '@/game/constants';
+import {BUILDINGS,BUILD_ORDER} from '@/game/constants';
 import {yearSecondsOf} from '@/game/calendarPacing';
 import {villageChronicle} from '../villageChronicle';
 import {DIFFICULTIES,difficultyEffects} from '@/game/difficulty';
@@ -192,14 +192,14 @@ export function VillageScreen({hud,engine,onClose,initial,onKnowledge,onOffer}:{
 
 /* ---------- ages ---------- */
 export function AgesScreen({hud,engine,onClose}:{hud:HudSnapshot;engine:Engine|null;onClose:()=>void}){
- const next=AGES[hud.age+1];
+ const next=hud.ages[hud.age+1];
  return <Screen title="Ages" icon={<BookOpen size={32}/>} onClose={onClose} wide>
-  <section className="hw-card hw-age-hero"><div className="hw-age-steps" role="list">{AGES.map((a,i)=><span key={a} role="listitem" className={cx('hw-age-step',i<hud.age&&'done',i===hud.age&&'now')} aria-current={i===hud.age?'step':undefined}>{i<hud.age?<Check size={18}/>:<i/>}<b>{a}</b></span>)}</div>
-   <div className="hw-card-head"><h2>{AGES[hud.age]}</h2>{next&&<button type="button" className="hw-primary" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();onClose();}}><BookOpen size={22}/>{hud.canAge?`Advance to ${next}`:`${next} not ready`}</button>}</div>
+  <section className="hw-card hw-age-hero"><div className="hw-age-steps" role="list">{hud.ages.map((a,i)=><span key={a} role="listitem" className={cx('hw-age-step',i<hud.age&&'done',i===hud.age&&'now')} aria-current={i===hud.age?'step':undefined}>{i<hud.age?<Check size={18}/>:<i/>}<b>{a}</b></span>)}</div>
+   <div className="hw-card-head"><h2>{hud.ages[hud.age]}</h2>{next&&<button type="button" className="hw-primary" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();onClose();}}><BookOpen size={22}/>{hud.canAge?`Advance to ${next}`:`${next} not ready`}</button>}</div>
    {hud.ageIssue&&<p className="hw-sub t-warn"><TriangleAlert size={18}/> {hud.ageIssue}</p>}
   </section>
   <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose}/>}
-   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{AGES.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age).map(t=><li key={t}><button type="button" disabled={age!==hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
+   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(t!=='ironworks'||hud.ages.length>6)).map(t=><li key={t}><button type="button" disabled={age!==hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
  </Screen>;
 }
 

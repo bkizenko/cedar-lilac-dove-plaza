@@ -15,18 +15,21 @@ export type LodeKindB='resinPine'|'hemp'|'sulphur';
 export type LodeKindC='woad'|'murex'|'marble';
 /** Ladder D (ERA5): alum shale and glass sand (Medieval), oak gall groves (Renaissance). Only in worlds with state.ladderD. */
 export type LodeKindD='alum'|'sand'|'gall';
-export type LodeKind=LodeKindA|LodeKindB|LodeKindC|LodeKindD;
-export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead','resinPine','hemp','sulphur','woad','murex','marble','alum','sand','gall'];
+/** Ladder E (LATE1): coal seams (worked from the Renaissance; the Industrial Age). Only in worlds with state.ladderE. */
+export type LodeKindE='coal';
+export type LodeKind=LodeKindA|LodeKindB|LodeKindC|LodeKindD|LodeKindE;
+export const LODE_KINDS:readonly LodeKind[]=['tin','brine','silverLead','resinPine','hemp','sulphur','woad','murex','marble','alum','sand','gall','coal'];
+export const LODE_KINDS_E:readonly LodeKindE[]=['coal'];
 export const LODE_KINDS_D:readonly LodeKindD[]=['alum','sand','gall'];
 export const LODE_KINDS_C:readonly LodeKindC[]=['woad','murex','marble'];
 export const LODE_KINDS_B:readonly LodeKindB[]=['resinPine','hemp','sulphur'];
 /** Item an ore carrier brings home for each lode kind. */
-export const LODE_ITEM:Record<LodeKind,'tinOre'|'brine'|'silverLeadOre'|'pineKnots'|'hemp'|'sulphur'|'woad'|'murex'|'marble'|'alum'|'glassSand'|'oakGall'>={tin:'tinOre',brine:'brine',silverLead:'silverLeadOre',resinPine:'pineKnots',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble',alum:'alum',sand:'glassSand',gall:'oakGall'};
-export const LODE_NAME:Record<LodeKind,string>={tin:'tin lode',brine:'brine spring',silverLead:'silver-lead lode',resinPine:'pitch pine stand',hemp:'hemp stand',sulphur:'sulphur vent',woad:'woad field',murex:'murex shell bed',marble:'marble outcrop',alum:'alum shale outcrop',sand:'glass sand flat',gall:'oak gall grove'};
+export const LODE_ITEM:Record<LodeKind,'tinOre'|'brine'|'silverLeadOre'|'pineKnots'|'hemp'|'sulphur'|'woad'|'murex'|'marble'|'alum'|'glassSand'|'oakGall'|'coal'>={tin:'tinOre',brine:'brine',silverLead:'silverLeadOre',resinPine:'pineKnots',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble',alum:'alum',sand:'glassSand',gall:'oakGall',coal:'coal'};
+export const LODE_NAME:Record<LodeKind,string>={tin:'tin lode',brine:'brine spring',silverLead:'silver-lead lode',resinPine:'pitch pine stand',hemp:'hemp stand',sulphur:'sulphur vent',woad:'woad field',murex:'murex shell bed',marble:'marble outcrop',alum:'alum shale outcrop',sand:'glass sand flat',gall:'oak gall grove',coal:'coal seam'};
 /** Age at which a society can work the lode (the exposed deposit stays on the map and visible before then). */
 /** Short labels for the quarry report ("12 tin exposed"). */
-export const LODE_SHORT:Record<LodeKind,string>={tin:'tin',brine:'brine',silverLead:'silver-lead',resinPine:'pitch pine',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble',alum:'alum',sand:'glass sand',gall:'oak galls'};
-export const LODE_MIN_AGE:Record<LodeKind,number>={tin:1,brine:2,silverLead:3,resinPine:4,hemp:4,sulphur:5,woad:2,murex:3,marble:3,alum:4,sand:4,gall:5};
+export const LODE_SHORT:Record<LodeKind,string>={tin:'tin',brine:'brine',silverLead:'silver-lead',resinPine:'pitch pine',hemp:'hemp',sulphur:'sulphur',woad:'woad',murex:'murex',marble:'marble',alum:'alum',sand:'glass sand',gall:'oak galls',coal:'coal'};
+export const LODE_MIN_AGE:Record<LodeKind,number>={tin:1,brine:2,silverLead:3,resinPine:4,hemp:4,sulphur:5,woad:2,murex:3,marble:3,alum:4,sand:4,gall:5,coal:5};
 
 export const LADDER_A_RULES={version:1,
  /** Sites per square kilometre of map (rounded, at least the minimum). Tin is deliberately the rarest. */

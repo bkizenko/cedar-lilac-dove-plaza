@@ -403,12 +403,13 @@ function validateGamePayload(raw: unknown, strict=false) {
     for(const [kind,amount] of Object.entries(value))
       if(!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max)fail("!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max");
   };
+  const maxAge = s.ladderE === 1 ? 6 : 5; // ladder E worlds reach the Industrial Age (6)
   if (s.discoveries !== undefined) {
     if (!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length) fail("!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length");
     const seen = new Set();
     for (const h of s.discoveries) {
       if (!obj(h) || !DISCOVERIES.some(d => d.id === h.id) || seen.has(h.id) ||
-          !Number.isInteger(h.age) || h.age < 0 || h.age > 5 ||
+          !Number.isInteger(h.age) || h.age < 0 || h.age > maxAge ||
           !num(h.time) || h.time < 0 || h.time > s.time) fail("!obj(h) || !DISCOVERIES.some(d => d.id === h.id) || seen.has(h.id) || !Number.is…");
       seen.add(h.id);
     }
@@ -417,7 +418,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (!Array.isArray(s.traditions) || s.traditions.length > TRADITIONS.length) fail("!Array.isArray(s.traditions) || s.traditions.length > TRADITIONS.length");
     const kinds = new Set(), ages = new Set();
     for (const t of s.traditions) {
-      if (!obj(t) || !Number.isInteger(t.age) || t.age < 0 || t.age > 5 ||
+      if (!obj(t) || !Number.isInteger(t.age) || t.age < 0 || t.age > maxAge ||
           !TRADITIONS.some(d => d.id === t.kind) || kinds.has(t.kind) || ages.has(t.age)) fail("!obj(t) || !Number.isInteger(t.age) || t.age < 0 || t.age > 5 || !TRADITIONS.som…");
       kinds.add(t.kind); ages.add(t.age);
     }
@@ -471,7 +472,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       "blades",
       "fallenT",
     ]);
-    if (!Number.isInteger(t.age) || t.age < 0 || t.age > 5) fail("!Number.isInteger(t.age) || t.age < 0 || t.age > 5");
+    if (!Number.isInteger(t.age) || t.age < 0 || t.age > maxAge) fail("!Number.isInteger(t.age) || t.age < 0 || t.age > 5");
     if(!validFoodExperience(t.foodExperience,s.time))fail("!validFoodExperience(t.foodExperience,s.time)");
     if(t.foodLots!==undefined){
       if(!obj(t.foodLots))fail("!obj(t.foodLots)");
@@ -762,17 +763,18 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall"].includes(n.kind))))fail("lodes invalid");
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.ladderC!==undefined&&s.ladderC!==1)fail("ladderC invalid");
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
+  if(s.ladderE!==undefined&&s.ladderE!==1)fail("ladderE invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

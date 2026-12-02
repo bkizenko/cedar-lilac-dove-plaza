@@ -3,7 +3,7 @@ import {resolveGate} from '../extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {SALT_RECIPES,SALT_RULES} from './salt';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
-import {LADDER_A_RULES,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD} from './tinLode';
+import {LADDER_A_RULES,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from './tinLode';
 import {NAVAL_RECIPES,NAVAL_RULES} from './navalStores';
 import {NITRE_RECIPES,NITRE_RULES} from './nitre';
 import {holdsLodeB,tickLadderBGoods} from './ladderB';
@@ -11,6 +11,8 @@ import {holdsLodeC,tickLadderCGoods,ladderCActive} from './ladderC';
 import {DYE_RECIPES,DYE_RULES} from './dyeMarble';
 import {holdsLodeD,tickLadderDGoods,ladderDActive} from './ladderD';
 import {MEDIEVAL_RECIPES,MEDIEVAL_RULES} from './medieval';
+import {INDUSTRY_RECIPES,INDUSTRY_RECIPE_AGE,AGE_NAMES} from './industry';
+import {holdsLodeE,tickLadderEGoods,ladderEActive} from './ladderE';
 import type {ResourceNode} from '../types';
 export type {LodeKind} from './tinLode';
 export {LADDER_A_RULES,LODE_SHORT,LODE_KINDS,LODE_KINDS_B,LODE_ITEM,LODE_NAME,LODE_MIN_AGE,TIN_RULES,lodeOf,isLodeKind} from './tinLode';
@@ -19,14 +21,15 @@ export {DYE_RULES,MEDIEVAL_RULES};
 
 /** Recipes added by ladder A and the age each needs (production.ts gates on this). */
 export const LADDER_RECIPE_AGE={boilBrine:SALT_RULES.minimumAge,saltCureMeat:SALT_RULES.minimumAge,smeltLead:SILVER_RULES.minimumAge,cupelSilver:SILVER_RULES.minimumAge,castLeadedBronze:TIN_RULES.minimumAge,
- burnPitch:NAVAL_RULES.minimumAge,twistHeavyRope:NAVAL_RULES.minimumAge,weaveSailcloth:NAVAL_RULES.minimumAge,leachNitreBed:NITRE_RULES.minimumAge,mixGunpowder:NITRE_RULES.minimumAge,dyeBlueCloth:DYE_RULES.woadAge,dyePurpleCloth:DYE_RULES.classicalAge,dressMarble:DYE_RULES.classicalAge,fixBroadcloth:MEDIEVAL_RULES.medievalAge,blowGlass:MEDIEVAL_RULES.medievalAge,brewInk:MEDIEVAL_RULES.renaissanceAge} as const;
-export const LADDER_RECIPES=[...SALT_RECIPES,...SILVER_RECIPES,'castLeadedBronze',...NAVAL_RECIPES,...NITRE_RECIPES,...DYE_RECIPES,...MEDIEVAL_RECIPES] as readonly string[];
-const AGE_WORD=['Stone','Bronze','Iron','Classical','Medieval','Renaissance'];
+ burnPitch:NAVAL_RULES.minimumAge,twistHeavyRope:NAVAL_RULES.minimumAge,weaveSailcloth:NAVAL_RULES.minimumAge,leachNitreBed:NITRE_RULES.minimumAge,mixGunpowder:NITRE_RULES.minimumAge,dyeBlueCloth:DYE_RULES.woadAge,dyePurpleCloth:DYE_RULES.classicalAge,dressMarble:DYE_RULES.classicalAge,fixBroadcloth:MEDIEVAL_RULES.medievalAge,blowGlass:MEDIEVAL_RULES.medievalAge,brewInk:MEDIEVAL_RULES.renaissanceAge,...INDUSTRY_RECIPE_AGE} as const;
+export const LADDER_RECIPES=[...SALT_RECIPES,...SILVER_RECIPES,'castLeadedBronze',...NAVAL_RECIPES,...NITRE_RECIPES,...DYE_RECIPES,...MEDIEVAL_RECIPES,...INDUSTRY_RECIPES] as readonly string[];
+const AGE_WORD=AGE_NAMES;
 export const isLadderRecipe=(r:string)=>LADDER_RECIPES.includes(r);
 export function ladderAgeIssue(g:Game,team:number,recipe:string):string|null{
  const t=g.tribe(team),need=(LADDER_RECIPE_AGE as Record<string,number>)[recipe];if(!t)return 'No such society';
  if((DYE_RECIPES as readonly string[]).includes(recipe)&&!ladderCActive(g))return 'This world has no woad, murex or marble sources';
- if((MEDIEVAL_RECIPES as readonly string[]).includes(recipe)&&!ladderDActive(g))return 'This world has no alum, glass sand or oak gall sources';{const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games: the recipe's method decides
+ if((MEDIEVAL_RECIPES as readonly string[]).includes(recipe)&&!ladderDActive(g))return 'This world has no alum, glass sand or oak gall sources';
+ if((INDUSTRY_RECIPES as readonly string[]).includes(recipe)&&!ladderEActive(g))return 'This world has no coal seams';{const m=resolveGate(g,team,`recipe:${recipe}`);if(m!==undefined)return m;} // methods games: the recipe's method decides
  if(need===undefined||t.age>=need)return null;
  return `This craft needs the ${AGE_WORD[need]||'a later'} Age`;
 }
@@ -37,7 +40,8 @@ export function lodeAgeIssue(g:Game,team:number,kind:LodeKind):string|null{
  return age>=need?null:`The ${AGE_WORD[need]} Age unlocks working a ${LODE_NAME[kind]}. The deposit remains marked.`;
 }
 /** Seeded: does this rival society own a brine spring / a silver-lead lode (they ration or sell what they cut)? Never the player. */
-export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB|LodeKindC|LodeKindD){
+export function holdsLode(g:Game,team:number,kind:'brine'|'silverLead'|LodeKindB|LodeKindC|LodeKindD|LodeKindE){
+ if(kind==='coal')return holdsLodeE(g,team,kind);
  if(kind==='alum'||kind==='sand'||kind==='gall')return holdsLodeD(g,team,kind);
  if(kind==='woad'||kind==='murex'||kind==='marble')return holdsLodeC(g,team,kind);
  if(kind!=='brine'&&kind!=='silverLead')return holdsLodeB(g,team,kind);
@@ -51,7 +55,7 @@ export function tickLadderGoods(g:Game){
  const at=Math.floor(g.state.time/300);
  if(reviewed.get(g)===at)return;reviewed.set(g,at);
  for(const n of g.state.lodes??[])if(n.kind==='brine'&&n.amount<n.maxAmt)n.amount=Math.min(n.maxAmt,n.amount+300*LADDER_A_RULES.brineRefillPerSecond);
- tickLadderBGoods(g);tickLadderCGoods(g);tickLadderDGoods(g);
+ tickLadderBGoods(g);tickLadderCGoods(g);tickLadderDGoods(g);tickLadderEGoods(g);
  for(const t of g.state.tribes){
   if(!t.alive||t.id===0)continue;
   const items=t.items??={};
