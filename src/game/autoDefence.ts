@@ -18,6 +18,7 @@ import {knownSettlement} from './barter';
 import {isRivalTeam} from './factions';
 import {queueStandDown} from './demobilization';
 import {spanCapacity} from './forces/buildings';
+import {hasTaskCommitment} from './workCommitments';
 import {FORCES} from './forces/rules';
 import {CLEAR_SPAN_TYPES,clearSpan} from './buildingTraits';
 import {methodsOn,teamTracked,methodWorking} from './methods/state';
@@ -25,11 +26,11 @@ import {methodTrialIssue,beginMethodTrial} from './methods/trial';
 
 export const AUTO_DEFENCE_RULES={reviewSeconds:10,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
- peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',drillReserve:1400,maxDrill:2} as const;
+ peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
-type Clock={review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
+type Clock={labour:Set<number>;review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={labour:new Set(),review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
 
@@ -81,7 +82,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
   if(barracksRaisable(g,team))out.push('barracks');
   // AUTO4: not yet. A palisade section (6 wood, age 0) is the real evidence 'build.lookout' (timber frame) asks for; tickAutoDefence starts the trial.
-  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&!count(g,team,'palisade'))out.push('palisade');
+  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
  }
  const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
  if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&(t.stone||0)>=BUILDINGS.watchtower.stone&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
@@ -136,13 +137,29 @@ function pursueTimberFrame(g:Game,team:number,threat:DefenceThreat){
  if(methodTrialIssue(g,team,R.lookoutMethod)!==null)return;
  c.trial=g.state.time+60;beginMethodTrial(g,team,R.lookoutMethod);
 }
+/** CROP1 (BT8-4): 7-8 militia sat on hold for thousands of seconds while a third of the village had no job. Between threats (none at war) armed hands that are doing nothing hunt for
+ * the village (the player's own Hunt order: huntOnly, food job); when a campaign is marching they are released back to their post. Remembered by id in the clock (not saved). */
+function labourMilitia(g:Game,team:number,threat:DefenceThreat){
+ const c=clock(g);
+ if(threat.level>=2){
+  for(const id of c.labour){const u=g.state.units.find(p=>p.id===id);if(u&&u.hp>0&&u.militia&&u.huntOnly){u.huntOnly=false;u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}}
+  c.labour.clear();return;
+ }
+ if(reserveSeconds(g,team)>=R.labourReserve)return;
+ let sent=false;
+ for(const u of g.state.units){
+  if(u.team!==team||u.hp<=0||!u.militia||u.prisoner||u.order!=='hold'||u.job||u.jobLock||u.huntOnly||u.drill!=null||u.demobilizing||u.emergency||u.recalled||u.expedition||u.envoy||u.visit||u.scout||u.weaponWork||u.carry>0||hasTaskCommitment(u)||isDependent(g,u))continue;
+  u.job='food';u.jobLock=true;u.huntOnly=true;u.node=null;u.target=null;u.order='idle';u.workCheckAt=0;u.workReason='Armed civilian hunting for the village between threats';c.labour.add(u.id);sent=true;
+ }
+ if(sent)g.workBoard.reset();
+}
 /** Once per second from the main step (like planAutoGrowth); reviews every few seconds. Team 0 with Auto work on only. */
 export function tickAutoDefence(g:Game,team=0){
  if(g.state.autoWorkEnabled!==true||g.state.ended||!g.tribe(team)?.alive||!g.started)return false;
  const c=clock(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  const threat=defenceThreat(g,team),want=wantedArmed(g,team,threat),have=armedNow(g,team);
  if(want>0){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
- pursueTimberFrame(g,team,threat);
+ pursueTimberFrame(g,team,threat);labourMilitia(g,team,threat);
  if(threat.level>=1||g.state.time>=invasionTuning(g).first*R.guardFromShare)diplomacy(g,team,threat,have);
  // a host at the gates: sound the alarm on the nearest hall so every adult answers (children and the hurt go to shelter), and keep sounding it while they are near
  if(threat.level===3&&g.state.time>=c.alarm){

@@ -3,9 +3,9 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
-import {calendar,reserveSeconds,isDependent,sowingStillPays} from './settlement';
+import {calendar,reserveSeconds,isDependent,sowingStillPays,foodDemand,farmHarvestEstimate} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
-import {cultivationIssue,cultivationStep} from './cultivation';
+import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
 import {foodLimit} from './foodLimit';
 
@@ -57,12 +57,24 @@ export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
   if(lim.kind!=='wild')return `${head} ${lim.text}`;
   return g.state.autoWorkEnabled===true?`${head} Auto work is on; if people are not already on food, send them to berries, game or fish yourself (right-click them).`:`${head} ${lim.text}`;
  }
- if(lim.kind!=='wild'&&o.reserve<450&&lim.raw>=24)return `${head} ${lim.text}`;
+ const more=[secondCropHint(g,0),foodBufferHint(g,0)].filter(Boolean).join(' ');
+ if(lim.kind!=='wild'&&o.reserve<450&&lim.raw>=24)return `${head} ${lim.text}${more?' '+more:''}`;
  if(!o.cultivated)return `${head} Forage, hunt or fish. ${cultivationStep(g)}`;
  if(o.fields===0)return o.phase<2?`${head} Plant a field now: Build, Food tab, Plant field. Fields must be sown in spring or early summer.`:`${head} Hunt, fish and keep stores dry; plant a field when spring comes.`;
- return `${head} Forage, hunt or fish to fill the stores; a storehouse lets people dry food so it keeps.`;
+ return `${head} Forage, hunt or fish to fill the stores; a storehouse lets people dry food so it keeps.${more?' '+more:''}`;
 }
 
+/** CROP1 (BT8-3): there is one harvest a year, so the stores must carry the village from one autumn to the next. Returns a short prompt when the fields
+ * cannot (expected yield under 85% of a year's eating) or when no storehouse stands to keep it; '' otherwise. Pure read; the same numbers as the field report. */
+export function foodBufferHint(g:Game,team=0):string{
+ const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b));if(!farms.length)return '';
+ const Y=yearSecondsOf(g.state),year=Math.round(foodDemand(g,team,0)*Y),expect=Math.round(farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0));
+ if(expect<year*.85)return `${farms.length===1?'Your field':`Your ${farms.length} fields`} should yield about ${expect} food this year but the village eats about ${year} a year: lay out ${Math.max(1,Math.ceil((year-expect)/Math.max(1,expect/farms.length)))} more.`;
+ const has=(t:string)=>g.state.buildings.some(b=>b.team===team&&b.type===t&&b.hp>0&&g.finished(b));
+ if(!has('warehouse'))return 'The harvest comes once a year: build a storehouse (Build, Food tab) so it is kept dry until next autumn.';
+ if(!has('smokehouse')&&g.tribe(team).food>=250)return 'Build a smokehouse so surplus fish and meat is dried and smoked instead of rotting.';
+ return '';
+}
 const reviews=new WeakMap<Game['state'],number>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */

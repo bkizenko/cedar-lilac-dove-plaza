@@ -12,7 +12,7 @@ import {fibreKnowledgeTopics,runFibreKnowledgeAction} from './fibreKnowledge';
 import {productionKnowledgeTopics,runProductionKnowledgeAction} from './practiceKnowledge';
 import type {Game} from './sim';
 import type {Unit,CropKind,BldType,Building} from './types';
-import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,beginCropTrial,beginInheritedCropTrial,inheritedTrialWorkplace,cropTrialWorkplace,cropTrialWorkplaceIssue,seekCropSamples} from './cultivation';
+import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,beginCropTrial,beginInheritedCropTrial,inheritedTrialWorkplace,cropTrialWorkplace,cropTrialWorkplaceIssue,seekCropSamples} from './cultivation';
 import {COPPER_STUDY_RULES,copperStudyIssue,beginCopperStudy} from './materialStudy';
 import {hasTaskCommitment,type CommittedTask} from './workCommitments';
 import {calendar,isDependent,reserveSeconds} from './settlement';
@@ -40,7 +40,7 @@ function cropProposal(g:Game,kind:CropKind):PracticalProposal{
  if(t.cropTrial&&t.cropTrial.kind!==kind)return {reason:`Finish the ${t.cropTrial.kind} trial before another crop`};
  if(g.state.units.filter(u=>u.team===0&&u.hp>0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople)return {reason:`All ${CROP_TRIAL_RULES.maximumPeople} seed trial places are occupied`};
  if(!workplace)return {reason:cropTrialWorkplaceIssue(g,0)||'Need an active camp or completed hearth for seed trials'};
- if(!t.cropTrial&&(t.cropSamples?.[kind]||0)<KNOWLEDGE_RULES.cropSampleUnits)return {reason:`Bring ${KNOWLEDGE_RULES.cropSampleUnits} ${kind} samples home (${(t.cropSamples?.[kind]||0).toFixed(1)} available)`};
+ if(!t.cropTrial&&(t.cropSamples?.[kind]||0)<trialSamples(g,0))return {reason:`Bring ${trialSamples(g,0)} ${kind} samples home (${(t.cropSamples?.[kind]||0).toFixed(1)} available)`};
  if(reserveSeconds(g)<KNOWLEDGE_RULES.cropTrialFoodReserveSeconds)return {reason:'Secure one minute of food before taking a resident into trials'};
  // A held, uncommitted adult is awaiting a manual order even with Auto work off.
  // Do not take a locked active gatherer, water carrier or paid project maker.

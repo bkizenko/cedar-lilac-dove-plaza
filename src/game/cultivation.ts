@@ -63,6 +63,40 @@ export function initializeCultivation(g:Game,legacy=false){
   g.state.cultivationVersion=1;
 }
 export const STARTING_SAMPLES=4;
+/** CROP1 (BT8-3): samples a paid trial costs. The first crop is the hard one (4); a second crop for a village that already farms is cheaper (2), so a manual player who
+ * has fields can learn a second crop in one short gather. Rival societies keep 4 (their trial path is unchanged). */
+export const SECOND_CROP_SAMPLES=2;
+export const trialSamples=(g:Game,team=0):number=>team===0&&(g.tribe(team)?.cultivated?.length||0)>0?SECOND_CROP_SAMPLES:4;
+const fieldsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
+/** CROP1: the crop a new field defaults to. The old default was always cultivated[0], so every field a manual player placed grew tubers and they all ripened together.
+ * Player society only (rivals re-pick each spring in rivalFarming): the known crop fewest fields grow, ties in learning order. */
+export function defaultFieldCrop(g:Game,team=0,except?:Building):CropKind{
+ const known=(g.tribe(team)?.cultivated||[]).filter(k=>CROPS.includes(k));if(!known.length)return 'grain';
+ if(team!==0||known.length<2)return known[0];
+ const fs=fieldsOf(g,team).filter(f=>f!==except),used=(k:CropKind)=>fs.filter(f=>(f.cropType||'grain')===k).length;
+ return [...known].sort((a,b)=>used(a)-used(b)||known.indexOf(a)-known.indexOf(b))[0];
+}
+/** CROP1: read-only picture of the crop spread. `single` is the one crop every field grows (2+ fields), or null. All fields ripen in autumn (one harvest a year),
+ * so one crop means one failure mode, one pest history and one rot rate for the whole larder. */
+export function fieldCropSpread(g:Game,team=0):{fields:number;single:CropKind|null;others:CropKind[];samplesHome:CropKind[]}{
+ const t=g.tribe(team),fs=fieldsOf(g,team),kinds=[...new Set(fs.map(f=>(f.crop?.kind&&f.crop.planted>0?f.crop.kind:f.cropType)||'grain'))] as CropKind[];
+ const known=(t?.cultivated||[]).filter(k=>CROPS.includes(k));
+ const single=fs.length>=2&&kinds.length===1?kinds[0]:null;
+ return {fields:fs.length,single,others:known.filter(k=>k!==single),samplesHome:CROPS.filter(k=>!known.includes(k)&&(t?.cropSamples?.[k]||0)>=trialSamples(g,team))};
+}
+/** CROP1: the one-line prompt for a village with fields on one crop (or one known crop), or ''. Shared by the Food tip and the placement banner. */
+export function secondCropHint(g:Game,team=0):string{
+ const t=g.tribe(team),sp=fieldCropSpread(g,team),known=t?.cultivated||[];
+ if(!known.length||sp.fields<1)return '';
+ if(known.length>=2){
+  if(!sp.single)return '';
+  const alt=sp.others[0];return `All ${sp.fields} fields grow ${sp.single} and ripen together: set some to ${alt} (field panel, Next spring) so a bad year or a rotting store does not take everything.`;
+ }
+ const need=trialSamples(g,team),ready=sp.samplesHome[0];
+ if(ready)return `A second crop spreads the harvest: ${need} ${ready} samples are home, open Ages and press Test ${ready} cultivation.`;
+ if(g.tribe(team).cropTrial)return '';
+ return `A second crop spreads the harvest: press Find and gather crop seeds (Ages, Knowledge) for ${need*2} wild crop food, then Test it (${need} samples).`;
+}
 export function collectSamples(u:Unit,n:ResourceNode,food:number){
   if(n.kind!=="forage"||!n.cropCandidate||food<=0)return;
   u.seedSamples??={};u.seedSamples[n.cropCandidate]=(u.seedSamples[n.cropCandidate]||0)+food*.5;
@@ -91,6 +125,13 @@ export function cultivationStep(g:Game,team=0):string{
   const ready=CROPS.find(k=>(t.cropSamples?.[k]||0)>=4);
   if(ready)return `Four ${ready} samples are home: open Ages and press Test ${ready} cultivation (Test seeds in Knowledge), then fields open in 30-45 s. Auto work does this by itself.`;
   return `To plant fields: bring home 8 wild crop food (grain, pulses or tubers) for 4 samples, then open Ages and press Test grain cultivation (Test seeds in Knowledge). Auto work does both by itself.`;
+}
+const spreadWarned=new WeakMap<GameState,number>();
+/** CROP1: after the player lays out a field, say so when every field now shares one crop (or only one crop is known). At most once per 300 s. */
+export function warnFieldSpread(g:Game){
+ if(g.state.time<(spreadWarned.get(g.state)??-Infinity))return false;
+ const hint=secondCropHint(g,0);if(!hint||fieldCropSpread(g,0).fields<2)return false;
+ spreadWarned.set(g.state,g.state.time+300);g.banner(hint,7);return true;
 }
 export function cultivationIssue(g:Game,team=0){
   if(g.tribe(team).cultivated?.length)return null;
@@ -145,8 +186,8 @@ export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitI
   const u=g.state.units.find(u=>u.team===team&&(unitId===undefined||u.id===unitId)&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.hp>0&&u.type==="worker"&&!isDependent(g,u)&&u.carry===0&&(!automatic||!u.recalled&&!u.jobLock&&u.buildOrder===undefined&&u.drill==null&&["idle","gather"].includes(u.order))&&!u.emergency&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.copperStudy&&!u.studyCrop&&["idle","gather","hold"].includes(u.order)&&!!supplyApproach(g,u,workplace));
   if(!u)return false;
   if(!t.cropTrial){
-    if((t.cropSamples?.[kind]||0)<4)return false;
-    t.cropSamples![kind]=(t.cropSamples![kind]||0)-4;
+    const need=trialSamples(g,team);if((t.cropSamples?.[kind]||0)<need)return false;
+    t.cropSamples![kind]=(t.cropSamples![kind]||0)-need;
     t.cropTrial={kind,progress:0,duration:30+Math.round((1-soilQuality(g,workplace.x,workplace.z))*15),anchor:{kind:workplace.kind==='camp'?'camp':'building',...(workplace.kind==='camp'?{}:{id:workplace.id}),x:workplace.x,y:workplace.y,z:workplace.z}};
   }
   g.interruptMission(u);for(const q of t.inheritedCropTrials||[])q.actorIds=q.actorIds.filter(id=>id!==u.id);u.studyCrop=kind;u.node=null;u.target=null;u.order="hold";u.workReason=`Testing cultivation of ${kind}`;return true;
@@ -233,7 +274,7 @@ export function tickAutomaticCultivation(g:Game){
  if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm')return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
- const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=4);
+ const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));
  if(!kind)return;
  beginCropTrial(g,kind,0,true);
 }

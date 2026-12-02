@@ -231,7 +231,7 @@ import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
 import { establishRaiderCamps, dispatchExistingCampRaid, campRaidAI, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, canScheduleSeaRaid, findRaiderLanding, raidReadiness, finishSeaRaid } from "./raiders";
 import { recordDiscoveries, hasTradition } from "./discovery";
 import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, foodInventory } from "./pantry";
-import {plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
+import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
 import {tickIdleRescue} from "./idleRescue";
 import {planAutoGrowth} from "./autoGrowth";
@@ -1699,7 +1699,7 @@ export class Game {
     if(tier&&validSizeTier(type,tier)){const t=placementFootprint(type,{tier,quarterTurn});b.w=t.w;b.d=t.d;if(tier!=="small")b.tier=tier;}
     else if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
     if(turn>0&&turn<4&&orientableBuilding(type))b.turn=turn as 1|2|3;
-    if(type==="farm"){b.cropType=tribe.cultivated?.[0]||"grain";crop(this,b);}
+    if(type==="farm"){b.cropType=team===0?defaultFieldCrop(this,0,b):tribe.cultivated?.[0]||"grain";crop(this,b);}
     if(planned)b.plannedCost=cost;
     if (type!=="farm"&&(planned || BUILD_TIME[type] > 0 || type === "townhall")) {
       b.build = 0;
@@ -1709,6 +1709,7 @@ export class Game {
     if(clearing){if(!reserveSitePreparation(this,b,planned?'unpaid':'fresh',planned?{}:cost))return false;}else if(!planned)this.spend(team,cost);
     if(b.bridge)payBridgeItems(this,team,b.bridge); // cordage, dressed stone and lime leave the stores when the span is laid out
     this.state.buildings.push(b);
+    if(type==="farm"&&team===0)warnFieldSpread(this);
     if(clearing)reviewSitePreparations(this,true);
     if(team!==0&&b.build<1)this.assignBuilders(b);
     this.state.walkDirty = true;
@@ -5969,7 +5970,7 @@ export class Game {
     const season = calendar(this);
     if (!this.tribe(0).cultivated?.length) {
       if (this.tribe(0).cropTrial) return "A resident is testing wild seeds — review the trial in Village (L)";
-      if (Object.values(this.tribe(0).cropSamples||{}).some(n=>n>=4)) return "Seeds are home — an available resident will test cultivation automatically";
+      if (Object.values(this.tribe(0).cropSamples||{}).some(n=>n>=trialSamples(this,0))) return "Seeds are home — an available resident will test cultivation automatically";
       return "Forage wild plants and bring seeds home before establishing fields";
     }
     if (!fields.length) return "Establish a farm for the seasonal harvest; keep foraging";
