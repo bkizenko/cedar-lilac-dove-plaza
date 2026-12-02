@@ -69,9 +69,9 @@ export function registerGateResolver(id:string,fn:GateResolver){put(gates,id,fn)
 /** Society event hook. Must return at once when its own state (state.languages, state.civs, state.settlements) is absent. */
 export function registerSocietyEventHook(id:string,fn:SocietyEventHook){put(society,id,fn);}
 /** Test helper: removes a hook of any kind by id. */
-export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates,society,yieldMods,cropYears,farmWorks,lossMods] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
+export function unregisterExtension(id:string){for(const list of [ticks,topics,actions,practice,sanitizers,gates,society,yieldMods,cropYears,farmWorks,lossMods,ruinFinds] as Entry<unknown>[][]){const i=list.findIndex(e=>e.id===id);if(i>=0)list.splice(i,1);}}
 /** Read-only view of registered ids, for tests and diagnostics. */
-export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id),farmYield:yieldMods.map(e=>e.id),cropYear:cropYears.map(e=>e.id),farmWork:farmWorks.map(e=>e.id),storageLoss:lossMods.map(e=>e.id)};}
+export function registeredExtensions(){return{ticks:ticks.map(e=>e.id),knowledgeTopics:topics.map(e=>e.id),knowledgeActions:actions.map(e=>e.id),productionPractice:practice.map(e=>e.id),sanitizers:sanitizers.map(e=>e.id),gates:gates.map(e=>e.id),societyEvents:society.map(e=>e.id),farmYield:yieldMods.map(e=>e.id),cropYear:cropYears.map(e=>e.id),farmWork:farmWorks.map(e=>e.id),storageLoss:lossMods.map(e=>e.id),ruinFind:ruinFinds.map(e=>e.id)};}
 
 /** Diagnostics only (scripts/soak-all.mjs): when set, each tick hook is timed and reported. Null by default, so the hot path is a single check. */
 let tickProfiler:((id:string,ms:number)=>void)|null=null;
@@ -110,3 +110,10 @@ export function notifyCropYear(g:Game,b:Building,prev:Parameters<CropYearHook>[2
 export function notifyFarmWork(g:Game,u:import('./types').Unit,b:Building,phase:number,dt:number,sowing:boolean){for(const e of farmWorks)e.fn(g,u,b,phase,dt,sowing);}
 export function storageLossFactor(g:Game,team:number,kind:string):number{let f=1;for(const e of lossMods)f*=e.fn(g,team,kind);return f;}
 export function extensionCounter(g:Game,team:number,kind:string,key:string):number{const r=counters.get(kind);return r?r(g,team,key):0;}
+
+/* ---------- NB1 ruin-find seam (src/game/neighbours/ruinExplore.ts). With nothing registered it does nothing. ---------- */
+/** A player worker took one find from a ruin (ruinsWorld.lootRuins), after the find was marked taken. kind 'lore' is a carved record. */
+export type RuinFindHook=(g:Game,site:import('./ruinsWorld').RuinSite,find:{slot:string;kind:string;amount:number},u:import('./types').Unit)=>void;
+const ruinFinds:Entry<RuinFindHook>[]=[];
+export function registerRuinFindHook(id:string,fn:RuinFindHook){put(ruinFinds,id,fn);}
+export function notifyRuinFind(g:Game,site:import('./ruinsWorld').RuinSite,find:{slot:string;kind:string;amount:number},u:import('./types').Unit){for(const e of ruinFinds)e.fn(g,site,find,u);}

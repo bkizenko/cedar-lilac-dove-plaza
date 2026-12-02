@@ -6,6 +6,7 @@ import {skinOfTeam} from './skinState';
 import {wonderDef} from './wonderDefs';
 import type {WonderRecord} from './wonderRecords';
 import {CIV_IDS} from '../scene/civStyles';
+import {notifyRuinFind} from './extensions';
 
 /** Ruins in the world (pure queries plus a small state): what an abandoned village, a fallen wonder or an older people's site leaves behind.
  *
@@ -130,6 +131,7 @@ export function lootRuins(g:Game,u:Unit):boolean{
   const label=site.kind==='ancient'?'an old site':site.kind==='wonder'?'a fallen great work':'a ruin';
   if(find.kind==='lore'){R.lore++;g.banner(`Recovered a carved record in ${label}: the old makers' methods are written there`,7);g.onSfx('drop');}
   else{u.carry=find.amount;u.carryType=find.kind as ResKind;u.carryFood=find.kind==='food'?'grain':undefined;u.recalled=true;u.stationOnArrival=false;u.order='return';u.workReason=`Salvage from ${label}: ${find.amount} ${find.kind}`;g.banner(u.workReason,6);g.onSfx('drop');}
+  notifyRuinFind(g,site,find,u);
   return true;
  }
  return false;
