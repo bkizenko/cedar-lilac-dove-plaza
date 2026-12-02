@@ -384,6 +384,7 @@ canvas:focus-visible {
 
 /* Encounter choices stay readable without turning the map into a text page. */
 .encounter-dialog{width:min(34rem,calc(100vw - 2rem));padding:1.5rem;border-radius:1rem;font-size:1rem;line-height:1.5;}
+.encounter-dialog.encounter-docked{position:fixed;inset:auto 1rem 1rem auto;margin:0;max-height:45vh;overflow:auto;z-index:30;}
 .encounter-dialog h2{font-family:var(--font-display);font-size:2rem;color:var(--color-bronze-bright);margin:.25rem 0 .75rem;}
 .encounter-dialog p{margin:.5rem 0;color:var(--color-parchment);}
 .encounter-eyebrow{color:var(--color-bronze-bright);font-size:.875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;}

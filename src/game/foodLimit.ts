@@ -14,7 +14,7 @@ export type FoodLimit={kind:FoodLimitKind;text:string;raw:number};
 export const FOOD_LIMIT_RULES={minRaw:12} as const;
 
 export function foodLimit(g:Game,team=0):FoodLimit{
- const t=g.tribe(team),lots=foodInventory(t),raw=Math.round(uncookedFoodUnits(g,team));
+ const t=g.tribe(team),lots=foodInventory(t),raw=Math.round(uncookedFoodUnits(g,team)+(lots.tubers||0)+(lots.pulses||0)); // STAB2 / BT8-5: a harvest of 393 raw tubers read as 'no raw food' and told people to forage
  const wild:FoodLimit={kind:'wild',raw,text:'Send people to berries, game or fish now (right-click them).'};
  if(raw<FOOD_LIMIT_RULES.minRaw)return wild;
  const grain=lots.grain,fish=lots.fish+(t.items?.rawMeat||0);

@@ -42,22 +42,25 @@ export function visibleRaiders(g:Game){
 export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  const out:Alert[]=[];
  const at=(u:{x:number;z:number;y?:number})=>({x:u.x,y:u.y??g.height(u.x,u.z),z:u.z});
- let starving=0,thirsty=0,freezing=0,full=0;
+ let starving=0,thirsty=0,freezing=0,full=0,noEntrance=0;
  type Worst={u:Unit;v:number}|null;
  let worstHunger=null as Worst,worstThirst=null as Worst,worstCold=null as Worst,firstFull=null as Unit|null;
  for(const u of g.state.units){
   if(u.team!==0||u.hp<=0)continue;
   if(u.workReason?.includes('cache full')){full++;firstFull??=u;}
+  if(u.workReason==='No reachable workplace entrance')noEntrance++;
   const h=u.hunger??0;if(h>=60){starving++;if(!worstHunger||h>worstHunger.v)worstHunger={u,v:h};}
   const th=u.thirstSeconds??0;if(th>=SURVIVAL_RULES.thirstGraceSeconds){thirsty++;if(!worstThirst||th>worstThirst.v)worstThirst={u,v:th};}
   const c=u.coldSeconds??0;if(c>=SURVIVAL_RULES.coldGraceSeconds){freezing++;if(!worstCold||c>worstCold.v)worstCold={u,v:c};}
  }
  const raiders=visibleRaiders(g);
  if(raiders.length)out.push({kind:'raiders',severity:'critical',count:raiders.length,tip:`${raiders.length} raider${raiders.length===1?'':'s'} in sight`,at:at(raiders[0])});
- if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,tip:`${thirsty} dangerously thirsty`,at:worstThirst?at(worstThirst.u):undefined});
+ if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,tip:`${thirsty} dangerously thirsty: Village > Work > Collect water`,at:worstThirst?at(worstThirst.u):undefined});
  if(starving)out.push({kind:'starving',severity:'critical',count:starving,tip:`${starving} starving`,at:worstHunger?at(worstHunger.u):undefined});
  if(freezing)out.push({kind:'freezing',severity:'critical',count:freezing,tip:`${freezing} freezing`,at:worstCold?at(worstCold.u):undefined});
  if(full)out.push({kind:'full',severity:'warning',count:full,tip:`${full} blocked by full material stores`,at:firstFull?at(firstFull):undefined});
+ // STAB2 / BT8-5: a hearth or workshop packed against its neighbours can have no free entrance; its workers stood idle for 1400 s with no signal.
+ if(noEntrance)out.push({kind:'harvest',severity:'warning',count:noEntrance,tip:`${noEntrance} ${noEntrance===1?'person cannot':'people cannot'} reach their workplace entrance: it is boxed in. Move or demolish a crowding building.`});
  const harvest=harvestBacklogAlert(g),exposed=harvest?0:exposedHarvestUnits(g,0);
  if(exposed>=8)out.push({kind:'exposed',severity:'warning',count:Math.floor(exposed),tip:`${Math.floor(exposed)} harvest units exposed to spoilage`});
  for(const tip of foodAlerts(g))out.push({kind:'harvest',severity:'warning',count:1,tip});
