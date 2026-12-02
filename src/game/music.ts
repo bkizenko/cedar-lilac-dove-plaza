@@ -18,6 +18,7 @@ export function peacefulMusic(age:number,season:string,calm=true):MusicStage{
   if(age===2)return winter||autumn?"adventure":"folk";
   if(age===3)return winter?"village":autumn?"adventure":"folk";
   if(age===4)return winter?"adventure":"folk";
+  if(age>=6)return winter?"harp":autumn?"village":"adventure"; // LATE2: the Industrial Age (ladder E worlds only) has its own, steadier palette
   return winter?"village":!calm&&!autumn?"celtic":"folk";
 }
 /** Streamed acoustic/orchestral recordings. No oscillator-generated music. */
