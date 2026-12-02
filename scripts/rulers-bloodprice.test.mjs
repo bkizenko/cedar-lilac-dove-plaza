@@ -4,6 +4,8 @@ import {ensureRulers,addGrudge,grudgeOf} from '../src/game/rulersRuntime.ts';
 import {payBloodPrice,bloodPriceFor,rivalBloodPrice} from '../src/game/bloodPrice.ts';
 import {foodInventory} from '../src/game/pantry.ts';
 import {rulersOf} from '../src/game/rulersState.ts';
+// BF4: Math.random drove the rival's pantry (eating/foraging) so the 'goods arrived' check flaked on some runs; seed it.
+let seedN=987654321;Math.random=()=>{seedN=(Math.imul(seedN,1664525)+1013904223)>>>0;return seedN/4294967296;};
 const sum=t=>Object.values(foodInventory(t)).reduce((a,b)=>a+b,0);
 test('blood-price: real food walks to the grieved house, clears only its grudge, refusal keeps it; nothing minted',()=>{
  const g=new Game();g.reset(123456,10);g.enterIsland();g.state.worldOptions={...(g.state.worldOptions||{}),rulersVersion:1};ensureRulers(g);
