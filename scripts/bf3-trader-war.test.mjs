@@ -125,3 +125,14 @@ test("frontier grace: a neighbour's frontier tension alone cannot send a raid or
   g.state.time = 1500; assert.equal(inFrontierGrace(g), true);
   g.state.time = 3600; assert.equal(inFrontierGrace(g), false);
 });
+
+test("recording a real act does not freeze the frontier tension into a permanent player grievance", async () => {
+  const {recordedGrievance, societyRelation, nudgeSocietyRelation} = await import("../src/game/societyRelations.ts");
+  const g = new Game(); g.reset(TOUR, 21, {difficulty: "normal"}); g.enterIsland();
+  const t = g.tribe(2); t.tension = .8;
+  nudgeSocietyRelation(g, 2, 0, {grievance: .1});
+  assert.ok(Math.abs(recordedGrievance(g, 2, 0) - .1) < 1e-9, "only the act is recorded");
+  assert.ok(societyRelation(g, 2, 0).grievance >= .8, "the facade still shows the tension while it lasts");
+  t.tension = 0;
+  assert.ok(Math.abs(societyRelation(g, 2, 0).grievance - .1) < 1e-9, "and cools with it");
+});
