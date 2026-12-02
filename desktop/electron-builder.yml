@@ -1,0 +1,27 @@
+# electron-builder config (UNVERIFIED against electron-builder docs: confirm keys with `electron-builder --help`
+# and https://www.electron.build/ before the first real build; nothing here has been run).
+appId: com.example.game.TODO-after-rename
+productName: Hearthwild
+directories:
+  output: dist
+files:
+  - main.mjs
+  - preload.cjs
+  - brand.mjs
+  - lib/**
+  - steam/**
+  - package.json
+extraResources:
+  - from: game
+    to: game
+    filter: ['**/*']
+# Steam launches the executable directly; no installer is wanted for depots, so use unpacked dir targets.
+win:
+  target: [{ target: dir, arch: [x64] }]
+mac:
+  target: [{ target: dir, arch: [universal] }]
+  category: public.app-category.games
+linux:
+  target: [{ target: dir, arch: [x64] }]
+  category: Game
+asar: true
