@@ -11,7 +11,7 @@ import {buildingCost} from './construction';
 import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
@@ -19,8 +19,13 @@ const R=AUTO_GROWTH_RULES;
 export function autoGrowthWant(g:Game,team:number):BldType|null{
  const t=g.tribe(team);if(!t?.alive)return null;
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return null;
- if(reserveSeconds(g,team)<R.minReserve)return null;
+ const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
  const open=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='farm').length;if(open>=R.maxOpenSites)return null;
+ // Spoilage first: a larder with food in it but no storehouse rots in the open (AUTO1 seed 7932: 414 food counted, 108 s of reserve, all starved).
+ // This one is allowed while the reserve is thin; it is cheap and it is what makes the reserve real. Then drying/smoking once a store stands.
+ if(!has('warehouse')&&(t.food||0)>=R.firstStoreFood)return 'warehouse';
+ if(has('warehouse',false)&&!has('smokehouse')&&(t.food||0)>=R.smokehouseFood&&g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)))return 'smokehouse';
+ if(reserveSeconds(g,team)<R.minReserve)return null;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
  if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))return homeType;
