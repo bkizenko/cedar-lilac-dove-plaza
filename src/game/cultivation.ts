@@ -29,6 +29,9 @@ export function validCultivationEvidence(s:GameState){
 }
 
 export const CROP_NAMES:Record<CropKind,string>={grain:"Wild grain",pulses:"Wild pulses",tubers:"Wild tubers"};
+/** Singular modifier for a sample count: 'tuber samples', never 'tubers samples'. */
+export const sampleNoun=(kind:CropKind)=>kind==='pulses'?'pulse':kind==='tubers'?'tuber':kind;
+export const countWord=(n:number)=>['no','one','two','three','four','five','six','seven','eight'][n]??String(n);
 /** Optional fields migrate in place; existing cultivated land never loses its practice. */
 export function initializeCultivation(g:Game,legacy=false){
   for(const t of g.state.tribes){
@@ -93,7 +96,7 @@ export function secondCropHint(g:Game,team=0):string{
   const alt=sp.others[0];return `All ${sp.fields} fields grow ${sp.single} and ripen together: set some to ${alt} (field panel, Next spring) so a bad year or a rotting store does not take everything.`;
  }
  const need=trialSamples(g,team),ready=sp.samplesHome[0];
- if(ready)return `A second crop spreads the harvest: ${need} ${ready} samples are home, open Ages and press Test ${ready} cultivation.`;
+ if(ready)return `A second crop spreads the harvest: ${need} ${sampleNoun(ready)} samples are home, open Ages and press Test ${ready} cultivation.`;
  if(g.tribe(team).cropTrial)return '';
  return `A second crop spreads the harvest: press Find and gather crop seeds (Ages, Knowledge) for ${need*2} wild crop food, then Test it (${need} samples).`;
 }
@@ -123,7 +126,7 @@ export function cultivationStep(g:Game,team=0):string{
   const place=cropTrialWorkplace(g,team)?.kind==='camp'?'camp seed patch':'hearth';
   if(t.cropTrial)return `A seed trial is running (${Math.floor(100*t.cropTrial.progress/Math.max(1,t.cropTrial.duration))}%): an adult must keep working at the ${place}. Fields open when it finishes.`;
   const ready=CROPS.find(k=>(t.cropSamples?.[k]||0)>=4);
-  if(ready)return `Four ${ready} samples are home: open Ages and press Test ${ready} cultivation (Test seeds in Knowledge), then fields open in 30-45 s. Auto work does this by itself.`;
+  if(ready)return `Four ${sampleNoun(ready)} samples are home: open Ages and press Test ${ready} cultivation (Test seeds in Knowledge), then fields open in 30-45 s. Auto work does this by itself.`;
   return `To plant fields: bring home 8 wild crop food (grain, pulses or tubers) for 4 samples, then open Ages and press Test grain cultivation (Test seeds in Knowledge). Auto work does both by itself.`;
 }
 const spreadWarned=new WeakMap<GameState,number>();

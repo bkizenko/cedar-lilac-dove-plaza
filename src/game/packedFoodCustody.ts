@@ -57,7 +57,9 @@ export function consumePackedFood<K extends string>(p:PackedFoodView<K>,required
  if(!v){const units=p.food*share;p.food-=units;p.foodUsed+=units;return{units,nourishment:units,legacyUnits:units,lots:[]};}
  const legacyUnits=v.legacyUnits*share,lots:PackedFoodLot<K>[]=[];v.legacyUnits-=legacyUnits;let units=legacyUnits,nourishment=legacyUnits;
  for(const lot of v.lots){if(!c.edible(lot.kind))continue;const n=lot.units*share;if(n<=0)continue;lots.push({...clone(lot),units:n});lot.units-=n;units+=n;nourishment+=n*factor(c,lot.kind);}
- v.lots=v.lots.filter(l=>l.units>0);p.food-=units;p.foodUsed+=units;return{units,nourishment,legacyUnits,lots};
+ v.lots=v.lots.filter(l=>l.units>0);
+ // FOODQ: the per-lot shares can sum a hair above p.food (float rounding), leaving -3e-15, which assertView rejects as an invalid quantity on the next read. Clamp only that residue.
+ p.food=Math.max(0,p.food-units);p.foodUsed+=units;return{units,nourishment,legacyUnits,lots};
 }
 /** Immediate transfer only. Capacity/identity limits reject atomically, retaining source goods. */
 export function transferPackedFood<K extends string>(from:PackedFoodView<K>,to:PackedFoodView<K>,units:number,c:PackedFoodCatalogue<K>,maximumUnits:number=R.maximumUnits):{accepted:boolean;units:number;nourishment:number}{
