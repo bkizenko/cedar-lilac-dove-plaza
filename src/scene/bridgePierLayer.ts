@@ -8,8 +8,9 @@ import {bridgeKindOf} from "../game/bridgeSpans";
 export const BRIDGE_PIER_ART={capacity:2048,deckThickness:.5,legSize:.38,arcSegments:9,maxRise:4.2} as const;
 const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_e=new THREE.Euler(),_c=new THREE.Color();
 export class BridgePierLayer{
- private timber:THREE.InstancedMesh;private stone:THREE.InstancedMesh;private key='';
- constructor(private scene:THREE.Scene){
+ private scene:THREE.Scene;private timber:THREE.InstancedMesh;private stone:THREE.InstancedMesh;private key='';
+ constructor(scene:THREE.Scene){
+  this.scene=scene;
   const mk=(color:number,name:string)=>{
    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:1}),BRIDGE_PIER_ART.capacity);
    mesh.count=0;mesh.name=name;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.raycast=()=>{};scene.add(mesh);return mesh;};
