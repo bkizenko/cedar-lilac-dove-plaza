@@ -15,6 +15,7 @@ test('two Normal camps discover water physically and sustain water and fire thro
   // A walker passing an old site salvages its leftovers and carries them home (ruin supplies); once back and waiting, it resumes the scouting walk.
   if(u.order==='hold'&&Math.hypot(u.x-bank.x,u.z-bank.z)>3){u.selected=true;g.issueMove(bank.x,bank.z);}}
  assert.ok(Math.hypot(u.x-bank.x,u.z-bank.z)<3,'scout physically reaches river');
+ for(let i=0;i<60&&u.order==='move';i++)advance(); // let the scout finish arriving and stand waiting
  assert.ok(g.exploredAt(u.x,u.z));const dispatched=beginWaterCollection(g);assert.equal(dispatched.accepted,true,dispatched.reason);
  g.state.laborPolicy='food';
  let steps=0;while(g.state.time<1805&&!g.state.ended&&steps++<15000){advance();if(steps%2000===0)console.log(JSON.stringify({seed,steps,time:g.state.time,pop:g.popNow(0),water:g.tribe(0).survival}));}
