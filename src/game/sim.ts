@@ -297,7 +297,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -531,6 +531,7 @@ export class Game {
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
     if(request?.fireVersion===1)ensureFireState(this.state); // opt-in D1 village fire (implies forces); absent = off
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
+    if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
@@ -4376,7 +4377,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*1.65:u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*1.65:u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&
