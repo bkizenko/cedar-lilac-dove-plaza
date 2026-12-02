@@ -18,7 +18,7 @@ import {frontierStatus} from '../frontiers';
 import {activePact} from '../alliances';
 import {findAgreement} from '../transit';
 import {routeCorridors} from '../routeWear';
-import {registerInvasionModifier} from '../rivalInvasion';
+import {registerInvasionModifier} from '../invasionModifiers';
 import {fileReport} from '../realm/reports';
 import {lifeEvent} from '../communities';
 import {CLAIM_BLOCK_METERS,INCENTIVE_LIMITS,type FrontierClaim} from './incentivesState';

@@ -61,10 +61,8 @@ export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,mi
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
 
-/** Later relationship systems register here: return an additive score change (positive = more willing to attack), or -Infinity to veto. */
-export type InvasionModifier=(g:Game,from:number,to:number)=>number;
-const modifiers:InvasionModifier[]=[];
-export function registerInvasionModifier(fn:InvasionModifier){if(!modifiers.includes(fn))modifiers.push(fn);return()=>{const i=modifiers.indexOf(fn);if(i>=0)modifiers.splice(i,1);};}
+import {invasionModifiers as modifiers,registerInvasionModifier,type InvasionModifier} from './invasionModifiers';
+export {registerInvasionModifier};export type {InvasionModifier};
 
 const st=(g:Game)=>g.state as Game['state']&{rivalInvasion?:InvasionState;occupations?:OccupationControl[]};
 const root=(g:Game)=>st(g).rivalInvasion??=(st(g).rivalInvasion={version:1,campaigns:[]});

@@ -13,7 +13,7 @@
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
 import {registerTickHook,registerSocietyEventHook} from '../extensions';
-import {registerInvasionModifier} from '../rivalInvasion';
+import {registerInvasionModifier} from '../invasionModifiers';
 import {BREAKAWAY_RULES,type SettlementView,type Stage} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {frontierStatus} from '../frontiers';

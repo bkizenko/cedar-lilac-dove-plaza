@@ -13,7 +13,7 @@ import type {Game} from '../sim';
 import {registerTickHook,registerStateSanitizer} from '../extensions';
 import {lifeEvent} from '../communities';
 import {isRivalTeam} from '../factions';
-import {registerInvasionModifier} from '../rivalInvasion';
+import {registerInvasionModifier} from '../invasionModifiers';
 import {SIEGE_RULES as R,DEVICE_DEFS,DEVICE_KINDS,isDeviceKind,deriveDevice,type DeviceKind} from './rules';
 import {siegeGate} from './gates';
 import {sanitizeSiege,type SiegeState,type SiegeDevice} from './state';
