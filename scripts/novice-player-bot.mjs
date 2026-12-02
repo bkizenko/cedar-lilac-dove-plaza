@@ -11,7 +11,7 @@ import {beginCropTrial,CROPS} from '../src/game/cultivation.ts';
 import {makeRng,hash32} from '../src/game/rulerCore.ts';
 import {pendingDemand,demandPreview,answerInvasionDemand} from '../src/game/rivalInvasion.ts';
 
-export const NOVICE_BOT_RULES={everySeconds:60,distractedShare:.25,fieldsPerPerson:1/3,spareBeds:2,warehouseFill:.8,maxPendingBuildings:2,buildOnlyAboveReserve:500,exploreStartMetres:110,exploreMetresPerMinute:6,maxExploreMetres:300};
+export const NOVICE_BOT_RULES={everySeconds:60,distractedShare:.25,fieldsPerPerson:1/3,spareBeds:2,warehouseFill:.8,maxPendingBuildings:2,buildOnlyAboveReserve:500,exploreStartMetres:110,exploreMetresPerMinute:6,maxExploreMetres:300,/** FOOD2: reads the First Needs raw-food hint ("cook, smoke or dry fish at a hearth") and builds a hearth for it; off by default so the rival-balance digests stay put */readsFoodHint:false};
 
 export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
  const R={...NOVICE_BOT_RULES,...rules},rng=makeRng(hash32('novice-player-bot',seed));let next=30;const log=[];
@@ -35,6 +35,11 @@ export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
   const reserve=reserveSeconds(g,0);
   if(reserve<450&&g.state.laborPolicy!=='food')g.state.laborPolicy='food';
   else if(reserve>900&&g.state.laborPolicy==='food')g.state.laborPolicy='balanced';
+  // FOOD2: a person who reads "N of the stored food is raw fish or grain that nobody can eat yet" builds somewhere to cook it, even on a busy minute.
+  if(R.readsFoodHint){
+   const lots=g.tribe(0).foodLots||{},raw=(lots.fish||0)+(lots.grain||0),hs=mine('hearth'),pop0=g.popNow(0);
+   if(raw>=24&&reserve<450&&hs.every(b=>g.finished(b))&&(hs.length===0||raw>=60&&hs.length<Math.min(4,1+Math.floor(pop0/6)))&&place('hearth'))return true;
+  }
   if(rng()<R.distractedShare)return false;
   const t=g.tribe(0),pop=g.popNow(0),cap=g.popCap(0),phase=calendar(g).phase;
   // Test seeds as soon as four samples are home (Auto work also does this; the call is a no-op when a trial is already running).
