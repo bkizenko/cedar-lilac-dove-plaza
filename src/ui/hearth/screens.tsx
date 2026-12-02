@@ -62,6 +62,7 @@ import {PLAN_ICON,PLAN_NAME,POSTURE_ICON,POSTURE_NAME,AGREEMENT_ICON,AGREEMENT_N
 import {courtLine} from '../council/courtLine';
 import {reportAgeLabel} from '../council/DiplomacySheet';
 import {isLadderEBuilding} from '../../game/ladder/industry';
+import {isLadderFBuilding} from '../../game/ladder/electric';
 
 /** Full-height screen: one title, tabs, one close. Esc closes; focus moves in and returns. */
 export function Screen({title,icon,onClose,tabs,tab,setTab,children,wide}:{title:string;icon:ReactNode;onClose:()=>void;tabs?:{id:string;label:string;icon?:ReactNode;badge?:number}[];tab?:string;setTab?:(t:string)=>void;children:ReactNode;wide?:boolean}){
@@ -200,7 +201,7 @@ export function AgesScreen({hud,engine,onClose}:{hud:HudSnapshot;engine:Engine|n
    {hud.ageIssue&&<p className="hw-sub t-warn"><TriangleAlert size={18}/> {hud.ageIssue}</p>}
   </section>
   <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose}/>}
-   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(!isLadderEBuilding(t)||hud.ages.length>6)).map(t=><li key={t}><button type="button" disabled={age>hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
+   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(!isLadderEBuilding(t)||hud.ages.length>6)&&(!isLadderFBuilding(t)||hud.ages.length>7)).map(t=><li key={t}><button type="button" disabled={age>hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
  </Screen>;
 }
 

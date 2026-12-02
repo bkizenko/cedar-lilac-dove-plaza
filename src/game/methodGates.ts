@@ -17,7 +17,7 @@ export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
  const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
  const m=resolveGate(g,team,`building:${type}`);if(m!==undefined)return m;
- return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??(d.age===6?ageName(6):undefined))+" Age":null;
+ return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??(d.age>=6?ageName(d.age):undefined))+" Age":null;
 }
 /** null = may train; string = why not. */
 export function unitEraIssue(g:Game,type:UnitType,team=0):string|null{

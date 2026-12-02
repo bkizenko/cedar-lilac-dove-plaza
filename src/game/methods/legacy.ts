@@ -46,7 +46,7 @@ export function eraMethodsIssue(g:Game,team:number,era:number):string|null{
  if(!Number.isInteger(era))return null;const p=eraMethodsProgress(g,team,era);if(p.working>=p.required)return null;
  const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id)&&!methodWorking(g,team,d.id)).map(d=>d.name.toLowerCase());
  const need=p.required-p.working;
- return `The ${era>=1&&era<=6?['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
+ return `The ${era>=1&&era<=7?['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
 }
 /** Would the old rules already have opened this method for the society (age at or above eraHint and its evidence met)? */
 export function legacyGateMet(g:Game,team:number,d:MethodDef){

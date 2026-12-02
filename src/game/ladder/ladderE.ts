@@ -7,6 +7,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {ladderHash,type LodeKindE} from './tinLode';
 import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE,isLadderEBuilding} from './industry';
 import {ageHas} from '../ageBenefits';
+import {ELECTRIC_RULES,isLadderFBuilding} from './electric';
 
 export const LADDER_E_RULES={version:1,
  perKm2:{coal:1.0} as Record<LodeKindE,number>,
@@ -20,10 +21,11 @@ export const LADDER_E_RULES={version:1,
 export const ladderEActive=(g:Pick<Game,'state'>)=>g.state.ladderE===1;
 export const ladderEState=(s:Pick<GameState,'ladderE'>)=>s.ladderE===1;
 /** Highest age index this world allows: 6 (Industrial) with ladder E, else 5 (Renaissance) exactly as before. */
-export const finalAge=(g:Pick<Game,'state'>)=>ladderEActive(g)?R.industrialAge:5;
+export const finalAge=(g:Pick<Game,'state'>)=>g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.electricAge:ladderEActive(g)?R.industrialAge:5;
 /** Readiness row for entering `age`: AGE_COST, plus the Industrial row in ladder E worlds. null = no such age here. */
 export function ageCostFor(g:Pick<Game,'state'>,age:number):Cost|null{
  if(age===R.industrialAge)return ladderEActive(g)?R.cost:null;
+ if(age===ELECTRIC_RULES.electricAge)return g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.cost:null;
  return AGE_COST[age]??null;
 }
 /** Age multiplier on hit points and damage; frozen at the Renaissance value for the Industrial Age (D3 b). */
@@ -48,7 +50,7 @@ export function industrialAdvanceIssue(g:Game,team:number,nextAge:number):string
  return null;
 }
 /** The ironworks and the rifleman exist only in ladder E worlds. */
-export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':null;}
+export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':isLadderFBuilding(type)&&g.state.ladderF!==1?'This world has no electric power':null;}
 /** A colliery stands beside a coal seam site (worked or run dry: the shaft goes down under it). Null elsewhere or for other building types. */
 export function collieryPlacementIssue(g:Pick<Game,'state'>,type:string,x:number,z:number):string|null{
  if(type!=='colliery')return null;

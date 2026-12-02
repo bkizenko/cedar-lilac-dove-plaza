@@ -7,7 +7,7 @@ import {foodDemand} from './settlement';
 
 export const AGE_FOOD_BUFFER_SECONDS=300;
 /** Index 6 is read only in ladder E worlds (the step into the Industrial Age). */
-export const AGE_BUILDING_VARIETY=[0,4,5,6,7,8,10];
+export const AGE_BUILDING_VARIETY=[0,4,5,6,7,8,10,11];
 
 /** All prerequisites are available in the current era. These are working civic
  * institutions, not points, a timer, or ore locked behind the destination age. */
@@ -20,6 +20,7 @@ export function missingAgeBuildings(g:Game,team:number):BldType[]{
   if(age===3&&!built.has('market')&&!built.has('temple'))needed.push('market');
   if(age>=4)needed.push('market','temple');
   if(age>=5)needed.push('university','ironworks'); // ladder E only: age 5 is final elsewhere
+  if(age>=6)needed.push('powerStation'); // ladder F only: age 6 is final elsewhere
   return needed.filter(type=>!built.has(type));
 }
 export function ageInfrastructureIssue(g:Game,team:number):string|null{
