@@ -11,7 +11,7 @@ import {buildingCost} from './construction';
 import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish plus grain in store that asks for another hearth */rawBacklog:60} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
@@ -32,6 +32,10 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(!hall&&!has('hearth'))out.push('hearth');
  if(!has('warehouse')&&(t.food||0)>=R.firstStoreFood)out.push('warehouse');
  if(has('warehouse',false)&&!has('smokehouse')&&(t.food||0)>=R.smokehouseFood&&g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)))out.push('smokehouse');
+ // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
+ // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
+ {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
+  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4,1+Math.floor(g.popNow(team)/6))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
  if(reserveSeconds(g,team)<R.minReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
