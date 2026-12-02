@@ -4,7 +4,7 @@
  *  Returns null / empty without state.forces, so a game without the layer shows nothing. */
 import type {Game} from '../../game/sim';
 import {BUILDINGS} from '../../game/constants';
-import {FORCES,type StructureState,forcesEnabled,windHere,windSummary,windNow,weatherFactors,assessStructure,structureApplies,failingCountdown,bridgeState,bridgeClosedReason,floodFreeboard,roadQuote,roadIssue,roadProgress} from '../../game/forces/index';
+import {FORCES,type StructureState,forcesEnabled,windHere,windSummary,windNow,weatherFactors,assessStructure,structureApplies,failingCountdown,bridgeState,bridgeClosedReason,floodFreeboard,roadQuote,roadIssue,roadProgress,railQuote,railIssue,railProgress,railLaid} from '../../game/forces/index';
 import {bridgeKindOf,bridgeRating,BRIDGE_FORCES,type BridgeRating} from '../../game/bridgeSpans';
 import {routeCorridors,corridorWear,stageOf,roadSurfaced} from '../../game/routeWear';
 import {reinforceIssue} from '../../game/forces/buildings';
@@ -89,7 +89,8 @@ export function bridgeRows(g:Game,team=0,limit=10):BridgeRow[]{
 /* ---------------- roads (F4 surfaced-road ordering) ---------------- */
 
 export type RoadRow={id:number;metres:number;stage:string;wear:number;status:'surfaced'|'surfacing'|'open'|'locked';progress:number|null;
- cost:string;work:number;issue:string|null;canOrder:boolean;x:number;z:number;trips:number};
+ cost:string;work:number;issue:string|null;canOrder:boolean;x:number;z:number;trips:number;/** LATE2: rail on a surfaced road; null outside ladder E worlds or before the road is done */rail:RailRow|null};
+export type RailRow={status:'laid'|'laying'|'open'|'locked';progress:number|null;cost:string;work:number;issue:string|null;canOrder:boolean};
 /** Routes worth a road: beaten ones first, then those being laid, then finished. At most `limit` rows, busiest first inside a status. */
 export function roadRows(g:Game,team=0,limit=8):RoadRow[]{
  if(!forcesEnabled(g.state))return [];const rows:RoadRow[]=[];
@@ -98,7 +99,10 @@ export function roadRows(g:Game,team=0,limit=8):RoadRow[]{
   if(!c.surface&&stage!=='beaten')continue;
   const q=roadQuote(c.len),issue=c.surface?null:roadIssue(g,team,c.id);
   const status:RoadRow['status']=done?'surfaced':c.surface?'surfacing':issue?'locked':'open';
-  rows.push({id:c.id,metres:q.metres,stage,wear,status,progress:roadProgress(c),cost:`${q.stone} stone, ${q.wood} wood`,work:q.work,issue:status==='locked'?issue:null,canOrder:status==='open',x:(c.ax+c.bx)/2,z:(c.az+c.bz)/2,trips:c.trips});
+  let rail:RailRow|null=null;
+  if(done&&g.state.ladderE===1){const rq=railQuote(c.len),ri=c.surface?.rail?null:railIssue(g,team,c.id),rs:RailRow['status']=railLaid(c)?'laid':c.surface?.rail?'laying':ri?'locked':'open';
+   rail={status:rs,progress:railProgress(c),cost:`${rq.pigIron} pig iron, ${rq.brick} bricks, ${rq.wood} wood`,work:rq.work,issue:rs==='locked'?ri:null,canOrder:rs==='open'};}
+  rows.push({id:c.id,metres:q.metres,stage,wear,status,progress:roadProgress(c),cost:`${q.stone} stone, ${q.wood} wood`,work:q.work,issue:status==='locked'?issue:null,canOrder:status==='open',x:(c.ax+c.bx)/2,z:(c.az+c.bz)/2,trips:c.trips,rail});
  }
  const order={open:0,locked:1,surfacing:2,surfaced:3};
  return rows.sort((a,b)=>order[a.status]-order[b.status]||b.trips-a.trips||a.id-b.id).slice(0,limit);

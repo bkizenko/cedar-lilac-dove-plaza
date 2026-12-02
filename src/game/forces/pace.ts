@@ -12,6 +12,9 @@ import {trailWearAt} from '../trails';
 import {FORCES,type Carrier,type Surface} from './rules';
 import {carryPace} from './load';
 import {wetness} from './ground';
+import {RAIL_RULES} from '../ladder/rail';
+/** LATE2: finished rail speeds wheeled carriers (ladder E worlds only: no other game has a rail cell). */
+const railGain=(g:Game,carrier:Carrier,x:number,z:number)=>(carrier==='handcart'||carrier==='draftCart')&&g.state.ladderE===1&&routeSurfaceAt(g,x,z).rail?RAIL_RULES.paceGain:1;
 
 /** One real transport belongs to one civilian (moved here from haulage.ts so the forces layer reads the same rule). */
 export function usesTransport(u:Pick<Unit,'type'|'militia'|'caravanArmed'>){return (u.type==='worker'&&!u.militia)||!!u.caravanArmed;}
@@ -51,7 +54,7 @@ export function surfaceAt(g:Game,x:number,z:number):Surface{
 
 /** Load and surface part of carryPace for a unit standing here (grade is applied per step by walkSlope.stepPace). */
 export function unitCarryPace(g:Game,u:Unit,carrier:Carrier,loadFraction:number){
- return carryPace(loadFraction,0,surfaceAt(g,u.x,u.z),wetness(g,u.x,u.z),carrier);
+ return carryPace(loadFraction,0,surfaceAt(g,u.x,u.z),wetness(g,u.x,u.z),carrier)*railGain(g,carrier,u.x,u.z);
 }
 
 const TRIP_SAMPLES=8;
@@ -62,7 +65,7 @@ export function tripSeconds(g:Game,carrier:Carrier,ax:number,az:number,bx:number
  const seg=d/TRIP_SAMPLES;let t=0,px=ax,pz=az,ph=g.height(ax,az);
  for(let i=1;i<=TRIP_SAMPLES;i++){
   const x=ax+(bx-ax)*i/TRIP_SAMPLES,z=az+(bz-az)*i/TRIP_SAMPLES,h=g.height(x,z);
-  const mx=(px+x)/2,mz=(pz+z)/2,p=carryPace(loadFraction,(h-ph)/seg,surfaceAt(g,mx,mz),wetness(g,mx,mz),carrier);
+  const mx=(px+x)/2,mz=(pz+z)/2,p=carryPace(loadFraction,(h-ph)/seg,surfaceAt(g,mx,mz),wetness(g,mx,mz),carrier)*railGain(g,carrier,mx,mz);
   if(p<=0)return Infinity;t+=seg/p;px=x;pz=z;ph=h;
  }
  return t;

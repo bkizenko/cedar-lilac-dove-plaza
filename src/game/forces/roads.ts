@@ -9,6 +9,7 @@ import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {routeCorridors,corridorWear,roadSurfaced,touchRoutes,routesEnabled,type Corridor} from '../routeWear';
 import {FORCES} from './rules';
+import {tickRailWork,sanitizeRail} from '../ladder/rail';
 
 export type RoadQuote={stone:number;wood:number;work:number;metres:number};
 const forcesOn=(g:Pick<Game,'state'>)=>g.state.forces!==undefined;
@@ -48,7 +49,8 @@ export function forcesRoadsTick(g:Game,dt:number){
  if(!forcesOn(g)||!(dt>0))return;
  const acc=(pending.get(g)||0)+dt;if(acc<1){pending.set(g,acc);return;}pending.set(g,0);
  let done=false;
- for(const c of routeCorridors(g)){const s=c.surface;if(!s||s.progress>=s.need)continue;
+ for(const c of routeCorridors(g)){const s=c.surface;if(!s)continue;
+  if(s.progress>=s.need){if(s.rail&&tickRailWork(c,acc)){done=true;if(s.rail.team===0)g.banner?.('Rail laid: wagons run faster here than on any road',4);}continue;}
   s.progress=Math.min(s.need,s.progress+acc);
   if(s.progress>=s.need){done=true;if(s.team===0)g.banner?.('Road surfaced: carts keep their pace here in any weather',4);}}
  if(done)touchRoutes(g);
@@ -60,5 +62,6 @@ export function sanitizeRoadSurfaces(s:GameState){
  for(const c of list){if(!c||typeof c!=='object'||c.surface===undefined)continue;
   const v=c.surface as Record<string,unknown>|null,ok=on&&!!v&&typeof v==='object'&&v.v===1&&Number.isSafeInteger(v.team)&&typeof v.need==='number'&&Number.isFinite(v.need)&&v.need>0&&typeof v.progress==='number'&&Number.isFinite(v.progress);
   if(!ok){delete c.surface;continue;}
-  c.surface={v:1,team:v!.team,need:v!.need,progress:Math.max(0,Math.min(v!.need as number,v!.progress as number))};}
+  c.surface={v:1,team:v!.team,need:v!.need,progress:Math.max(0,Math.min(v!.need as number,v!.progress as number)),...(v!.rail!==undefined?{rail:v!.rail as {team:number;progress:number;need:number}}:{})};}
+ sanitizeRail(s);
 }

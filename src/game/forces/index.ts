@@ -27,6 +27,7 @@ export {bearing,classifyBearing,siteGroundAt,wetness,classifyDrainage,drainageAt
 export {grade,wheelGradeLimit,climbPace,climbFatigueRate,walkSlopeClass,WALK_SLOPE_COST} from './slope';
 export {carryPace,loadTerm,gradeTerm,surfaceTerm} from './load';
 export {usesTransport,carrierOf,classifySurface,surfaceAt,unitCarryPace,tripSeconds} from './pace';
+export {railQuote,railIssue,queueRail,railProgress,railLaid,RAIL_RULES,type RailQuote} from '../ladder/rail';
 export {roadQuote,roadIssue,queueRoadSurfacing,roadProgress,forcesRoadsTick,sanitizeRoadSurfaces,type RoadQuote} from './roads';
 export {margin,stateOf,STRUCTURE_STATES} from './structure';
 export {BRIDGE_FLOOD_RULES,carrierClass,bridgeClosedReason,closedBridgesFor,bridgeStepRefused,carrierWalkGrid,carrierCutter,bridgeState,floodFreeboard,floodDamage,pierCurrentSpeeds,floodCheckBridge,reviewBridgeFloods,returnArchCentring,forcesBridgesTick,type FloodCheck} from './bridges';
