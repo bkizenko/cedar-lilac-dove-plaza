@@ -35,6 +35,7 @@ export const QUEST_RULES={
  /** a camp or hall is offered once someone of ours has come this close, or it has been seen */knownMeters:170,
  /** foundNearRival: the site must be this close to the rival hall (and the rival must not have been closer to our land than this) */nearRivalMeters:170,
  /** most halls the quest ladder asks for (the five-hall administrative cap) */maxHalls:5,
+ /** a foundHall quest this close to one of our halls has no place to look (no site was suggested) */noPlaceMeters:20,
  /** one rival society in this many keeps a violent cult; one raider camp in this many is a cult camp */cultOneIn:3,
 } as const;
 

@@ -8,7 +8,7 @@ import type {Scope,Severity} from './schema';
 
 export type RealmView={
  places:{key:string;scope:Scope;label:string;stance:Stance;stanceLabel:string;paused:boolean;steward:string|null;competence:number|null;via:string|null}[];
- reports:{id:number;severity:Severity;text:string;at:number;x:number;z:number;orderId?:number}[];
+ reports:{id:number;severity:Severity;text:string;at:number;x:number;z:number;orderId?:number;/** BT3-9: a decision's answers, answered in place */options?:{id:string;label:string}[];/** seconds left before silence answers for you */expiresIn?:number}[];
  orders:{id:number;text:string;enabled:boolean;fired:number;scopeLabel:string}[];
  stewardPlaces:number;
 };
@@ -21,7 +21,7 @@ export function realmView(g:Game,reportLimit=12):RealmView|null{
   return {key:scopeKey(scope),scope,label:scopeLabel(g,scope),stance,stanceLabel:STANCE_LABEL[stance],paused:!!p?.paused,steward:st?.name??null,competence:st?Math.round(st.competence*100):null,via:st?.via??null};
  });
  return {places,
-  reports:rankedReports(realm,g.state.time,reportLimit).map(r=>({id:r.id,severity:r.severity,text:r.text,at:r.at,x:r.jump.x,z:r.jump.z,...(r.orderId!==undefined?{orderId:r.orderId}:{})})),
+  reports:rankedReports(realm,g.state.time,reportLimit).map(r=>({id:r.id,severity:r.severity,text:r.text,at:r.at,x:r.jump.x,z:r.jump.z,...(r.orderId!==undefined?{orderId:r.orderId}:{}),...(r.options?.length?{options:r.options.map(o=>({id:o.id,label:o.label}))}:{}),...(r.expiresAt!==undefined?{expiresIn:Math.max(0,Math.round(r.expiresAt-g.state.time))}:{})})),
   orders:realm.orders.slice(0,32).map(o=>({id:o.id,text:describeOrder(o),enabled:o.enabled,fired:o.fired,scopeLabel:scopeLabel(g,o.scope)})),
   stewardPlaces:stewardPlaces(g)};
 }

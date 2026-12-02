@@ -129,3 +129,12 @@ Pop/food over time (game s): t15 5/117, t702 5/284, t716 5/276 (queued 4 huts: w
 
 ### Not reached
 - Player-village natural fire, strained building, quest accept path, sectional keel/slipway, trade confirmation (stranger walked off).
+
+### BF2 fixes for the open BT3 findings (headless; scripts/bf2-bt3-fixes.test.mjs)
+- Survival (HIGH): First needs Food is met only when stores last until spring or a field is sown (first two years), never retires for the session, and its hint is keyed to reserve seconds (forage/hunt/fish, seed samples, Plant field). Auto work (still default off) raises food urgency to 150 from summer while the winter outlook is short (src/game/foodPlan.ts) and lays out a paid field near the hall once a crop is cultivated, only while it can still be sown this year. Tutorial gather/field/winter steps teach food and seed samples. Seeded year-1 runs (gen 21, Auto work, hall only): tour seed and a Full Hearthwild world (seed 7) end winter with food > 0 and no hunger. The tour seed under Full Hearthwild loses its people in summer to a war that starts when villagers attack an Agaenna trader (pre-existing, not fixed here).
+- BT3-10 stone stall: with Auto work on, a stone-blocked site with no worked outcrop sends two miners to the nearest explored outcrop within 95 m and plans a quarry by an outcrop within 70 m; planStatus and the Workload blocker say "No outcrop is worked: build a quarry by the stone N m from camp".
+- BT3-7: found-a-hall quest points at suggestSite (text says the bearing) or has no place (no "0 m south", no Look there).
+- BT3-8: Step closer is watched every second; the stranger walking on (>60 m) or 90 s ends the wait, frees the carrier, and offers End the meeting; Stop waiting cancels; closing the meeting frees a holding carrier. The unrelated artisan hint is hidden when the stranger teaches nothing.
+- BT3-9: a floating banner with countdown and every answer for the soonest waiting party; Realm decision rows show their answers in place; a founding with no site lets the player found at the view centre.
+- Keel: the reason names the next method to learn and its blocker (e.g. "First learn sail rig (Knowledge): Not enough insight yet ... (sail a boat on the water to gain insight)").
+- Offer peace: buttons show only when a messenger can go ("Messenger sent" while one travels); the refusal now says why (settlement unknown).

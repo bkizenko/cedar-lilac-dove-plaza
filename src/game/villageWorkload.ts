@@ -27,7 +27,7 @@ import type {Unit,Building,ResourceNode,ResKind} from './types';
 import type {HaulageProject} from './haulage';
 import {BUILDINGS,BUILD_TIME,GATHER,GATHER_WORK_RATE} from './constants';
 import {waterWorksLabour} from './waterWorksBuildings';
-import {calendar,isDependent,foodDemand,farmHarvestEstimate,reserveSeconds} from './settlement';
+import {calendar,isDependent,foodDemand,farmHarvestEstimate,reserveSeconds,stoneSupplyHint} from './settlement';
 import {predisposition} from './people';
 import {farmToolRate,FARM_TOOLS} from './farmTools';
 import {craftingBenches,craftingWorkplaceRate} from './crafting';
@@ -150,7 +150,7 @@ export function measureVillageWorkload(g:Game,team=0,options:{horizonSeconds?:nu
    if(!p.paid&&!b.planPaused&&p.custodyTeam===team){planned.wood=(planned.wood||0)+p.quote.wood;planned.stone=(planned.stone||0)+p.quote.stone;}
   }
   if(b.build<1&&!b.renovation){const need=(b as Building&{excavationWorkSeconds?:number}).excavationWorkSeconds??waterWorksLabour(g,b)??(b.bridge?bridgeWorkSeconds(b.bridge):(BUILD_TIME[b.type]||16)*plotArea(b))+(b.site?.extraWork||0);
-   add({id:`build:${b.id}`,label:`Build ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-b.build)*need/meanStrength,status:b.planPaused?'paused':missing.length?'blocked':assigned.length?'active':'queued',actorIds:assigned,priority:400,blocker:b.planPaused?'Plan paused':missing.length?'Materials missing: '+missing.map(n=>`${n.amount} ${n.kind}`).join(', '):null});
+   add({id:`build:${b.id}`,label:`Build ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-b.build)*need/meanStrength,status:b.planPaused?'paused':missing.length?'blocked':assigned.length?'active':'queued',actorIds:assigned,priority:400,blocker:b.planPaused?'Plan paused':missing.length?'Materials missing: '+missing.map(n=>`${n.amount} ${n.kind}`).join(', ')+(missing.some(n=>n.kind==='stone')&&team===0&&stoneSupplyHint(g,team)?` · ${stoneSupplyHint(g,team)}`:''):null});
    if(b.plannedCost&&!b.planPaused)for(const kind of['food','wood','stone','copper','iron'] as const)planned[kind]=(planned[kind]||0)+(b.plannedCost[kind]||0);
   }
   if(b.expansion){const e=b.expansion;if(!e.paid){const cost=expansionCost(b,e);for(const kind of ['wood','stone'] as const)planned[kind]=(planned[kind]||0)+(cost[kind]||0);}const area=plotArea({...b,...e})-plotArea(b);add({id:`expand:${b.id}`,label:`Extend ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-e.progress)*(BUILD_TIME[b.type]||16)*area,status:e.paid?assigned.length?'active':'queued':'blocked',actorIds:assigned,priority:380,blocker:e.paid?null:'Extension materials not yet paid'});}

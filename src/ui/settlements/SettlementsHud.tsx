@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
 import {Castle,Users} from 'lucide-react';
 import type {Engine} from '../../game/engine';
-import {settlementsView,settlementsBadge,spanLabel,type SettlementsView,type HallRow,type PartyOffer,type Where} from '../../game/settlements/view';
+import {settlementsView,settlementsBadge,spanLabel,partyOffers,type SettlementsView,type HallRow,type PartyOffer,type Where} from '../../game/settlements/view';
+import {answerParty,type PartyChoice} from '../../game/settlements/volunteers';
 import {civsView,civsBadge,type CivsView} from '../../game/civs/view';
 import {answerSettlementOption} from '../../game/settlements/incentives';
 import {setHallSpeciality,type SpecialityId} from '../../game/settlements/speciality';
@@ -96,4 +97,35 @@ function PeoplesPanel({engine,refresh}:{engine:Engine;refresh:()=>void}){
    :<small>No other people has a recorded history yet.</small>}
   {view.answered.length>0&&<><h4>Answered</h4>{view.answered.map(a=><small key={a.team} className="hw-hl-line">{a.name} ({a.kindLabel}): {a.label}</small>)}</>}
  </>;
+}
+
+/** BT3-9: a waiting volunteer party is a decision with a clock; two expired unseen (+8 unrest each) when it only lived in the
+ * Halls card. This banner floats over the play field with the answers and a countdown until the party is answered. A founding
+ * with no suggested site (or one the ground refuses) lets the player found at the centre of the view instead. */
+export function PartyOfferBanner({engine}:{engine:Engine|null}){
+ const [tick,setTick]=useState(0),[msg,setMsg]=useState(''),[pick,setPick]=useState<{id:number;choice:PartyChoice}|null>(null),[hidden,setHidden]=useState<number|null>(null);
+ useEffect(()=>{const id=globalThis.setInterval(()=>setTick(n=>n+1),1000);return()=>globalThis.clearInterval(id);},[]);
+ void tick;
+ const g=engine?.game;if(!engine||!g)return null;
+ let offers:PartyOffer[]=[];try{offers=partyOffers(g);}catch{offers=[];}
+ const p=offers.find(o=>o.id!==hidden)??offers[0];if(!p)return null;
+ const fp=!!engine.firstPerson?.active,done=()=>{engine.pushHud();setTick(n=>n+1);};
+ const answer=(choice:PartyChoice)=>{
+  const r=answerParty(g,p.id,choice);setMsg(r.reason);
+  if(!r.ok&&choice.startsWith('found-')&&/pick a site|open ground|Can't build|cannot|too close|claim/i.test(r.reason))setPick({id:p.id,choice});else setPick(null);
+  done();
+ };
+ const foundAtView=()=>{if(!pick)return;const l=engine.view?.look;if(!l)return;const r=answerParty(g,pick.id,pick.choice,{x:l.x,z:l.z});setMsg(r.reason);if(r.ok)setPick(null);done();};
+ const urgent=p.expiresIn<=60;
+ return <section className={'hw-party-banner'+(urgent?' is-urgent':'')} role="alertdialog" aria-label="A party asks your leave" data-ui>
+  <header><b>{p.motiveLabel} · {p.hallName}: {p.people} people ask your leave</b><span className="hw-party-clock" aria-label={`Answer within ${p.expiresIn} seconds`}>{spanLabel(p.expiresIn)}</span></header>
+  <small>{p.reason}</small>
+  <small>Silence is a refusal.{offers.length>1?` ${offers.length-1} more waiting in Halls.`:''}</small>
+  {pick&&pick.id===p.id?<div className="hw-hl-actions"><small>Move the view to open ground for the new hall, then:</small>
+   <button type="button" disabled={fp} onClick={foundAtView}>Found at the view centre</button><button type="button" onClick={()=>setPick(null)}>Back</button></div>
+  :<div className="hw-hl-actions">{p.options.map(o=><button key={o.id} type="button" disabled={o.disabled} title={o.reason} onClick={()=>answer(o.choice)}>{o.label}</button>)}
+   {p.site&&!fp&&<button type="button" onClick={()=>{engine.focusMinimap(p.site!.x,p.site!.z);engine.pushHud();}}>Look at the site</button>}
+   <button type="button" onClick={()=>setHidden(p.id)} title="Hide until the next party; the clock keeps running">Later</button></div>}
+  {msg&&<small role="status">{msg}</small>}
+ </section>;
 }

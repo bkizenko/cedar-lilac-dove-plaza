@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {Crown,X} from 'lucide-react';
 import {DockSlot} from '../hearth/HandleDock';
 import {whereOf} from '../../game/settlements/view';
+import {answerSettlementOption} from '../../game/settlements/incentives';
 import type {Engine} from '../../game/engine';
 import {realmView,setPolicyStance,setPolicyPaused,addStandingOrder,setOrderEnabled,removeStandingOrder,dismissReport,ORDER_PRESETS,STEWARD_STANCES,STANCE_LABEL,type RealmView,type Stance} from '../../game/realm/index';
 import './realm.css';
@@ -11,7 +12,7 @@ import './realm.css';
 function read(engine:Engine|null):RealmView|null{try{return engine?.game?realmView(engine.game):null;}catch{return null;}}
 export function RealmCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<RealmView|null>(()=>read(engine));
- const [preset,setPreset]=useState(ORDER_PRESETS[0]?.id??'');
+ const [preset,setPreset]=useState(ORDER_PRESETS[0]?.id??''),[msg,setMsg]=useState('');
  useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
  if(!view||!engine)return null;
  const g=engine.game,refresh=()=>{setView(read(engine));engine.pushHud();};
@@ -19,7 +20,13 @@ export function RealmCard({engine}:{engine:Engine|null}){
  const fp=!!engine.firstPerson?.active,l=engine.view?.look,from=l&&Number.isFinite(l.x)&&Number.isFinite(l.z)?{x:l.x,z:l.z}:null;
  return <DockSlot id="realm" order={1} label="Realm" icon={<Crown size={24}/>} badge={urgent} ariaLabel="Show realm reports" title="Stewards, reports and standing orders"><div className="hw-realm">
   <h4>Reports</h4>
-  {view.reports.length?view.reports.map(r=>{const at=from?whereOf(from,r).text:'';return fp
+  {msg&&<small role="status">{msg}</small>}
+  {view.reports.length?view.reports.map(r=>{const at=from?whereOf(from,r).text:'';
+   // BT3-9: a decision with answers is answered here, with its countdown, instead of only a Look there jump.
+   if(r.options?.length)return <div key={r.id} className={'hw-realm-rep s-'+r.severity}><b>{r.severity}</b><span>{r.text}{at&&<small> · {at}</small>}{r.expiresIn!==undefined&&<small> · answer within {r.expiresIn} s, silence refuses</small>}</span>
+    <span className="hw-realm-answers">{r.options.map(o=><button key={o.id} type="button" onClick={()=>{const res=answerSettlementOption(g,o.id);setMsg(res?res.reason:'That answer is no longer open');refresh();}}>{o.label}</button>)}
+     {!fp&&<button type="button" onClick={()=>{engine.focusMinimap(r.x,r.z);engine.pushHud();}}>Look there</button>}</span></div>;
+   return fp
    ?<div key={r.id} className={'hw-realm-rep s-'+r.severity}><b>{r.severity}</b><span>{r.text}{at&&<small> · {at}</small>}</span><button type="button" onClick={()=>{dismissReport(g,r.id);refresh();}}>Dismiss</button></div>
    :<button key={r.id} type="button" className={'hw-realm-rep s-'+r.severity} title="Look there (right-click to dismiss)"
     onClick={()=>{engine.focusMinimap(r.x,r.z);engine.pushHud();}} onContextMenu={e=>{e.preventDefault();dismissReport(g,r.id);refresh();}}>

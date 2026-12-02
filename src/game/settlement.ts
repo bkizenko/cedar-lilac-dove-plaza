@@ -40,6 +40,7 @@ import type { Game } from "./sim";
 import type { Building, Unit, ResKind, ResourceNode, Critter } from "./types";
 import { LUMBER_R, QUARRY_R, DOCK_R, GATHER_WORK_RATE } from "./constants";
 import { irrigationYield } from "./irrigation";
+import {outlookFoodUrgency} from './foodPlan';
 
 /** The DEFAULT (Classic) year only. A live game's year is `yearSeconds(g)`; do not use this constant for a running world. */
 export const YEAR_SECONDS = SIM_CALENDAR_RULES.yearSeconds;
@@ -356,7 +357,8 @@ export class WorkBoard {
     for (const t of g.state.tribes) {
       if (!t.alive || t.id === 3) continue;
       const list: Task[] = [], reserve=reserveSeconds(g,t.id),phase=calendar(g).phase,
-        foodUrgency = reserve<90 ? 320 : reserve < 240 ? 180 : 80;
+        outlookUrgency=outlookFoodUrgency(g,t.id), // BF2: the player's Auto work fills winter stores from summer on (null otherwise)
+        foodUrgency = Math.max(reserve<90 ? 320 : reserve < 240 ? 180 : 80, outlookUrgency??0);
       const buildings = g.state.buildings.filter((b) => b.team === t.id && b.hp > 0);
       // The player's residents can only eat fresh fish once it is cooked, smoked or dried; raw it is a 10% emergency
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
@@ -403,13 +405,20 @@ export class WorkBoard {
         if (n.amount > 0)
           add(n, "wood", n===woodAnchor?1:treeSlotsFor(n as ResourceNode), n===woodAnchor?foodUrgency+25:t.id === 0 && g.chopMarks.has(n.id) ? 140 : woodPriority);
       const camp=g.campOf(t.id),stonePriority=Math.max(10,65-t.stone*.4);
+      let workedStone=false;
       for (const n of g.state.stones)
         if (
           n.amount > 0 &&
           (g.cornerstoneAt(n.x, n.z, t.id) || nearby(n, "quarry", QUARRY_R) ||
             Math.hypot(n.x - camp.x, n.z - camp.z) < 28)
-        )
-          add(n, "stone", 2, stonePriority);
+        ){
+          add(n, "stone", 2, stonePriority);workedStone=true;}
+      // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
+      // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
+      if(t.id===0&&!workedStone&&needed.has("stone")&&g.state.autoWorkEnabled!==false&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
+        const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,trespass);
+        if(far)add(far.node,"stone",2,stonePriority);
+      }
       if (t.age >= 1 || t.id===0)
         for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", 2, 45 - t.copper * 0.25);
       if (t.age >= 2)
@@ -576,7 +585,7 @@ export class WorkBoard {
       }
     }
     if (!best) {
-      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240?"food":g.state.laborPolicy;
+      const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       if(u.team===0&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
         const searchers=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&["food","hunt"].includes(p.searchJob||"")).length;
@@ -627,6 +636,45 @@ export class WorkBoard {
 }
 
 export {emergencyResponse} from './defense';
+
+export const STONE_SUPPLY_RULES={anchorRange:95,quarryRange:70,reviewSeconds:20} as const;
+/** Stone the work board already works for this team: an outcrop by a cornerstone, a finished quarry, or within 28 m of camp. */
+export function workedOutcropExists(g:Game,team=0){
+  const camp=g.campOf(team),quarries=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&g.finished(b));
+  return g.state.stones.some(n=>n.amount>0&&(g.cornerstoneAt(n.x,n.z,team)||quarries.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<QUARRY_R)||Math.hypot(n.x-camp.x,n.z-camp.z)<28));
+}
+/** Nearest explored, reachable outcrop with stone left within `range` of camp (player only reads explored ground). */
+export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean){
+  const camp=g.campOf(team);let best:ResourceNode|null=null,d0=Infinity;
+  for(const n of g.state.stones){
+    if(n.amount<=0||(team===0&&!g.exploredAt(n.x,n.z))||skip?.(n))continue;
+    const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue;
+    if(!g.workBoard.connected(g,camp.x,camp.z,n.x,n.z))continue;
+    best=n;d0=d;
+  }
+  return best?{node:best,distance:d0}:null;
+}
+/** Player-facing reason a stone-blocked site will not fill on its own; null when stone is being worked or not needed. */
+export function stoneSupplyHint(g:Game,team=0):string|null{
+  if(!constructionDemand(g,team,'stone')||workedOutcropExists(g,team))return null;
+  if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return 'No outcrop is worked yet: finish the quarry so miners can dig stone.';
+  const far=nearestOutcrop(g,team,400);
+  return far?`No outcrop is worked: build a quarry by the stone ${Math.round(far.distance)} m from camp (Build, Industry), or send miners there.`:'No stone is known nearby: explore for outcrops, then build a quarry.';
+}
+const quarryReviews=new WeakMap<Game['state'],number>();
+/** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
+export function planPlayerQuarry(g:Game){
+  if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
+  if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
+  if(!constructionDemand(g,0,'stone')||workedOutcropExists(g,0))return false;
+  if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
+  const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.quarryRange);if(!far)return false;
+  const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
+  const before=g.state.buildings.length;
+  if(!g.placeBuilding('quarry',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
+  g.banner(`Auto work planned a quarry by the outcrop ${Math.round(far.distance)} m away: a site is waiting for stone`,4);
+  return true;
+}
 
 export function neighborIntent(g: Game, team: number): "recover" | "trade" | "defend" | "raid" {
   return rivalOperationIntent(g,team,reserveSeconds(g,team));

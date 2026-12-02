@@ -8,7 +8,7 @@ import './quests.css';
 /** Quest card: open quests with a bearing and distance (readable in first person too), recent ones, and renown.
  *  Renders nothing when the game keeps no quest records (state.quests absent). */
 function read(engine:Engine|null):QuestsView|null{try{return engine?.game?questsView(engine.game):null;}catch{return null;}}
-const where=(q:QuestRow)=>`${q.where.meters} m ${q.where.compass}`;
+const where=(q:QuestRow)=>q.where?`${q.where.meters} m ${q.where.compass}`:'Your choice of ground';
 export function QuestCard({engine}:{engine:Engine|null}){
  const [view,setView]=useState<QuestsView|null>(()=>read(engine));
  useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
@@ -20,7 +20,7 @@ export function QuestCard({engine}:{engine:Engine|null}){
   {view.open.length?view.open.map(q=><div key={q.id} className="hw-quest-row">
    <b>{q.title}</b><p>{q.text}</p><small aria-label={`Bearing: ${where(q)}`}>{where(q)}</small>
    <div className="hw-quest-actions">
-    {!fp&&<button type="button" onClick={()=>{engine.focusMinimap(q.where.x,q.where.z);engine.pushHud();}}>Look there</button>}
+    {!fp&&q.where&&<button type="button" onClick={()=>{if(q.where){engine.focusMinimap(q.where.x,q.where.z);engine.pushHud();}}}>Look there</button>}
     <button type="button" onClick={()=>{declineQuest(engine.game,q.id);refresh();}}>Not now</button>
    </div>
   </div>):<small>No quests yet. They come as your people grow and the land around you becomes known.</small>}

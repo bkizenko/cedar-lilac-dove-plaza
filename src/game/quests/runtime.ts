@@ -16,6 +16,7 @@ import {isRivalTeam} from '../factions';
 import {societyRelation} from '../societyRelations';
 import {lifeEvent} from '../communities';
 import {TEAM_NAMES} from '../constants';
+import {suggestSite} from '../settlements/volunteers';
 import {QUEST_RULES,sanitizeQuestsState,type Quest,type QuestKind,type QuestsState} from './schema';
 
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -43,9 +44,13 @@ function compass(from:{x:number;z:number},to:{x:number;z:number}){
  return names[((Math.round(a/(Math.PI/4))%8)+8)%8];
 }
 /** Where a quest sits relative to the player's leader (or first hall), for first-person and top-down readouts alike. */
-export function questWhere(g:Game,q:Pick<Quest,'x'|'z'>){
+export function questWhere(g:Game,q:Pick<Quest,'x'|'z'>&{kind?:QuestKind}){
  const from=g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='leader')??playerHalls(g)[0]??g.campOf(0);
  const m=Math.round(dist(from,q));return{x:q.x,z:q.z,meters:m,compass:compass(from,q)};
+}
+/** BT3-7: a found-a-hall quest with no suggested site (or an old save's offer) sits on an existing hall: it has no place to look. */
+export function questHasPlace(g:Game,q:Pick<Quest,'x'|'z'|'kind'>){
+ return q.kind!=='foundHall'||!playerHalls(g).some(h=>dist(h,q)<R.noPlaceMeters);
 }
 
 function open(g:Game,st:QuestsState,q:Omit<Quest,'id'|'status'|'offeredAt'>){
@@ -84,10 +89,14 @@ export function nextOffer(g:Game,st:QuestsState):Offer|null{
  const nHalls=halls.length;
  if(nHalls>=1&&nHalls<R.maxHalls&&people>=8*nHalls&&!st.open.some(q=>q.kind==='foundHall')&&!skip('foundHall',nHalls+1)){
   const at=halls[halls.length-1];
+  // BT3-7: point at a suggested site (the settlements' suggestSite ring), not at the existing hall ('0 m south'); with no open
+  // ground known the quest has no place (questsView reports where=null for a foundHall still sitting on a hall).
+  let site:{x:number;z:number;why:string}|undefined;try{site=suggestSite(g,at);}catch{site=undefined;}
+  const hint=site?` Suggested ground: ${Math.round(dist(site,at))} m ${compass(at,site)} of your hall (${site.why}).`:' No open ground is known yet: explore around your hall, then choose a site.';
   return{kind:'foundHall',title:nHalls===1?'Found a second settlement':`Found settlement number ${nHalls+1}`,
-   text:nHalls===1?'Your people have grown beyond one hearth. Plant a new hall on good ground a walk away: more land, more hands, more standing among your neighbours.':
-    `You hold ${nHalls} halls and have the people for another. Choose the ground with care: a far hall may drift from you.`,
-   x:at.x,z:at.z,target:nHalls+1,team:0,glory:'settleCity',gloryMult:1};
+   text:(nHalls===1?'Your people have grown beyond one hearth. Plant a new hall on good ground a walk away: more land, more hands, more standing among your neighbours.':
+    `You hold ${nHalls} halls and have the people for another. Choose the ground with care: a far hall may drift from you.`)+hint,
+   x:site?.x??at.x,z:site?.z??at.z,target:nHalls+1,team:0,glory:'settleCity',gloryMult:1};
  }
  if(violent){
   for(const c of liveCamps(g).sort((a,b)=>a.id-b.id)){

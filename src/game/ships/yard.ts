@@ -19,6 +19,7 @@ import {PORT_WORK_SPECS} from '../navalClasses';
 import {launchRiverboat} from '../boats';
 import {methodsOn,teamTracked,methodWorking,methodStage} from '../methods/state';
 import {methodDef} from '../methods/defs';
+import {methodPathHint} from '../methods/path';
 import {recordPractice,unitSkillSpeed} from '../skillRuntime';
 import {sectionDef,planTemplate,sectionCost,slotPhase,deriveHull,SLOT_NAMES,PLAN_TEMPLATES,planCost,planWorkSeconds,type PlanTemplate,type DerivedHull} from './sections';
 import {SHIPS_STATE_RULES,type ShipBuild,type ShipHull,type ShipsState} from './state';
@@ -38,7 +39,8 @@ export function sectionMethodIssue(g:Game,team:number,d:SectionDef):string|null{
  const m=methodDef(d.method);if(!m)return `${d.name}: unknown method`;
  if(methodsOn(g)&&teamTracked(g,team)){
   if(methodWorking(g,team,d.method))return null;
-  return methodStage(g,team,d.method)==='lapsed'?`${d.name}: ${m.name} was lost here; relearn it`:`${d.name}: nobody here can do ${m.name.toLowerCase()} yet`;
+  const path=team===0?methodPathHint(g,team,d.method):null; // BF2: name the next step instead of a dead end
+  return (methodStage(g,team,d.method)==='lapsed'?`${d.name}: ${m.name} was lost here; relearn it`:`${d.name}: nobody here can do ${m.name.toLowerCase()} yet`)+(path?`. ${path}`:'');
  }
  return (g.tribe(team)?.age??0)>=m.eraHint?null:`${d.name}: needs age ${m.eraHint}`;
 }

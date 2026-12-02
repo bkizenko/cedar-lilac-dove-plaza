@@ -32,3 +32,10 @@
 .hw-hl-pill.b-failing,.hw-hl-pill.c-pressed{background:var(--hw-bad);color:#201810}
 .hw-hl-msg{padding:4px 0}
 @media (prefers-reduced-motion:no-preference){.hw-hl-bar i{transition:width .3s}}
+/* BT3-9: waiting volunteer party, floated over the play field with its countdown */
+.hw-party-banner{position:absolute;left:50%;top:140px;transform:translateX(-50%);z-index:30;display:grid;gap:6px;width:min(560px,calc(100vw - 160px));padding:10px 12px;border-radius:var(--hw-r-s);border:2px solid var(--hw-warn);background:rgba(20,16,10,.92);pointer-events:auto}
+.hw-party-banner.is-urgent{border-color:var(--hw-bad)}
+.hw-party-banner header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hw-party-clock{flex:none;font-variant-numeric:tabular-nums;color:var(--hw-warn)}
+.hw-party-banner.is-urgent .hw-party-clock{color:var(--hw-bad)}
+@media (max-width:760px){.hw-party-banner{top:220px;width:calc(100vw - 90px);left:auto;right:8px;transform:none}}

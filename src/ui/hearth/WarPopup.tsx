@@ -3,6 +3,7 @@ import {Swords,Handshake,Shield,Crown} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {useOwnerReadModels} from '../useOwnerReadModels';
 import {newWars} from './warPopupModel';
+import {peaceOfferIssue} from '@/game/peace';
 const QC={kind:'rulers-council'} as const;
 /** A big, plain popup the moment a house declares war on us: what it means and the three things to do about it. */
 export function WarPopup({engine,onNeighbours}:{engine:Engine;onNeighbours:()=>void}){
@@ -25,7 +26,8 @@ export function WarPopup({engine,onNeighbours}:{engine:Engine;onNeighbours:()=>v
   <h2><Swords size={36}/>{n.name} are at war with you</h2>
   <p>Their warriors may raid your village or camp. You can send a messenger to offer peace (they may refuse while the fight goes well for them), or sound the horn so your people arm and defend.</p>
   <div className="hw-row">
-   <button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>
+   {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>
+    :<small className="hw-warpop-why">{peaceOfferIssue(engine.game,team)}</small>}
    <button type="button" className="hw-btn-wide" onClick={()=>{engine.game.soundDefenseHorn();engine.pushHud();close();}}><Shield size={22}/>Sound the horn</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{close();onNeighbours();}}><Crown size={22}/>Open neighbours</button>
    <button type="button" className="hw-btn-wide" onClick={close}>Dismiss</button>

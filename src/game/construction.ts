@@ -12,7 +12,7 @@ import {expansionCost,plotArea,penFenceWood,type PlotSize} from './plots';
 import type {Game} from './sim';
 import type {Building,BldType,Cost,ResKind,Unit} from './types';
 import {BUILDINGS} from './constants';
-import {foodDemand,isDependent} from './settlement';
+import {foodDemand,isDependent,stoneSupplyHint} from './settlement';
 import {bridgeApproach,type BridgeSpan} from './transport';
 import {attachBridgeTechnique,bridgeCost,bridgeCrew} from './bridgeSpans';
 import {hasTaskCommitment} from './workCommitments';
@@ -54,7 +54,7 @@ export function planStatus(g:Game,b:Building){
   if(!b.plannedCost)return g.finished(b)?'Complete':`Building ${Math.floor(b.build*100)}%`;
   if(b.planPaused)return 'Paused — materials remain available for other projects';
   const missing=planMissing(g,b);
-  if(missing.length)return 'Waiting for '+missing.map(n=>`${n.amount} ${n.kind==='wood'?'logs':n.kind}`).join(' · ');
+  if(missing.length){const stone=missing.some(n=>n.kind==='stone')?stoneSupplyHint(g,b.team):null;return 'Waiting for '+missing.map(n=>`${n.amount} ${n.kind==='wood'?'logs':n.kind}`).join(' · ')+(stone&&b.team===0?` · ${stone}`:'');}
   if(g.state.weather==='storm')return 'Materials ready — waiting for the storm to pass';
   if(b.type!=='dock'&&b.type!=='bridge'&&!g.dryFoundation(b.type,b.x,b.z,0,b))return 'Waiting for the foundation to become dry again';
   if((b.plannedCost.food||0)>0&&g.tribe(b.team).food-(b.plannedCost.food||0)<foodDemand(g,b.team)*90)return 'Materials ready — preserving the village meal reserve';

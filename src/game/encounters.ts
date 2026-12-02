@@ -50,6 +50,7 @@ export function tickEncounters(g:Game){
 }
 export function answerEncounter(g:Game,reaction:'greet'|'withdraw'|'observe'){
  const encounter=g.state.encounter;if(!encounter)return;
+ cancelContactApproach(g,encounter.person); // BT3-8: closing the meeting frees a carrier still walking to it
  const t=g.tribe(encounter.team),u=g.state.units.find(u=>u.id===encounter.person&&u.hp>0);
  if(reaction==='greet'&&!g.isFoe(0,t.id)){t.trust=Math.min(1,(t.trust||0)+.05);t.tension=Math.max(0,t.tension-.03);g.banner('Greetings exchanged. A trader must carry offers and bring back their report.',5);}
  if(reaction==='withdraw'&&u){g.interruptMission(u);u.recalled=true;u.order='move';u.node=null;u.target=null;u.pillage=-1;u.attackDestination=null;u.jobLock=false;u.huntOnly=false;}
@@ -123,9 +124,36 @@ export function approachContactTradeIssue(g:Game,id:number,personId?:number){
 }
 function approachContactTrade(g:Game,u:Unit,personId?:number):ContactOutcome{
  const issue=approachContactTradeIssue(g,u.id,personId);if(issue)return {accepted:false,reason:issue};
- const p=speaker(g,u,personId)!,spot=g.nearestWalk(p,u.x,u.z);g.interruptMission(p);p.order='move';p.stationOnArrival=true;p.node=null;p.target=null;p.job=null;p.jobLock=true;p.pillage=-1;p.huntOnly=false;p.tx=spot.x;p.tz=spot.z;p.workReason='Approaching this meeting with existing carried goods';
+ const p=speaker(g,u,personId)!,spot=g.nearestWalk(p,u.x,u.z);g.interruptMission(p);p.order='move';p.stationOnArrival=true;p.node=null;p.target=null;p.job=null;p.jobLock=true;p.pillage=-1;p.huntOnly=false;p.tx=spot.x;p.tz=spot.z;p.workReason=APPROACH_REASON;
+ {let set=approaching.get(g.state);if(!set){set=new Set();approaching.set(g.state,set);}set.add(p.id);}
  if(g.state.encounter?.stranger===u.id)g.state.paused=false;
  return {accepted:true,reason:`${personName(p)} is walking closer. Confirm the exchange when they arrive; both bundles remain with their owners.`};
+}
+/** BT3-8: an approach can fail: the stranger walks on, or never comes within reach. The meeting panel reads this every second;
+ * 'left' and 'timeout' end the wait and free the carrier (cancelContactApproach), so nobody holds at an empty spot forever. */
+export const APPROACH_RULES={timeoutSeconds:90,leftMeters:60} as const;
+const APPROACH_REASON='Approaching this meeting with existing carried goods';
+/** Carriers sent by Step closer (not saved: a reload simply leaves them holding, as before). */
+const approaching=new WeakMap<Game['state'],Set<number>>();
+export type ApproachStatus={phase:'walking'|'arrived'|'left'|'timeout';text:string};
+export function contactApproachStatus(g:Game,strangerId:number,personId:number,startedAt:number):ApproachStatus{
+ const u=target(g,strangerId),p=target(g,personId);
+ if(!p)return {phase:'left',text:'Your carrier is no longer here; the meeting is over.'};
+ if(!u)return {phase:'left',text:'They have gone; the meeting is over.'};
+ const d=Math.hypot(p.x-u.x,p.z-u.z);
+ if(d<=CONTACT_RULES.exchangeMeters)return {phase:'arrived',text:`${personName(p)} is close enough. Choose an exchange.`};
+ if(d>APPROACH_RULES.leftMeters)return {phase:'left',text:`${personName(u)} walked on (${Math.round(d)} m away) and did not wait. ${personName(p)} goes back to work.`};
+ if(g.state.time-startedAt>APPROACH_RULES.timeoutSeconds)return {phase:'timeout',text:`${personName(p)} could not reach ${personName(u)} in time. ${personName(p)} goes back to work.`};
+ return {phase:'walking',text:`${personName(p)} is walking closer (${Math.round(d)} m).`};
+}
+/** Stop an approach: the carrier keeps their bundle and returns to work (or waits for orders with Auto work off). */
+export function cancelContactApproach(g:Game,personId:number){
+ const p=target(g,personId),set=approaching.get(g.state);
+ if(!p||p.team!==0||!(p.workReason===APPROACH_REASON||set?.has(p.id)&&p.jobLock&&(p.order==='hold'||p.order==='move')))return false;
+ set?.delete(p.id);
+ p.stationOnArrival=undefined;p.jobLock=false;p.order=g.state.autoWorkEnabled===false?'hold':'idle';p.tx=p.x;p.tz=p.z;p.node=null;p.target=null;p.workCheckAt=0;
+ p.workReason=g.state.autoWorkEnabled===false?'The meeting ended — awaiting orders':'The meeting ended — back to village work';
+ return true;
 }
 /** The trader walks to the middle of your village (the finished town hall) and waits there for your offer, exactly like a trader sent by a rival society:
  *  nobody has to walk out to meet them. Goods stay on their body until a village trade is accepted. */
