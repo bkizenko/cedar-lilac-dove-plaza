@@ -22,7 +22,10 @@ export function societyRelation(g:Game,from:number,to:number):Readonly<SocietyRe
 export function recordedGrievance(g:Game,from:number,to:number){return state(g).societyRelations?.find(r=>r.from===from&&r.to===to)?.grievance??0;}
 function edit(g:Game,from:number,to:number){
  const s=state(g),pairs=s.societyRelations??=[];let relation=pairs.find(r=>r.from===from&&r.to===to);
- if(!relation){relation={...societyRelation(g,from,to)};pairs.push(relation);}return relation;
+ // BF3: a pair with the player starts from no recorded grievance. The facade above still reports max(recorded, frontier tension), but
+ // seeding from it froze year-0 frontier tension into a permanent grievance the first time any act was recorded (tour seed: 0.78 at
+ // t1300, then an early invasion at t1575).
+ if(!relation){relation={...societyRelation(g,from,to)};if(from===0||to===0)relation.grievance=0;pairs.push(relation);}return relation;
 }
 const pairIndexes=new WeakMap<Game,{list:SocietyRelation[];length:number;byKey:Map<number,SocietyRelation>}>();
 function indexedPair(g:Game,a:number,b:number){const list=state(g).societyRelations;if(!list?.length)return undefined;let index=pairIndexes.get(g);if(!index||index.list!==list||index.length!==list.length){index={list,length:list.length,byKey:new Map(list.map(r=>[r.from*1024+r.to,r]))};pairIndexes.set(g,index);}return index.byKey.get(a*1024+b);}
