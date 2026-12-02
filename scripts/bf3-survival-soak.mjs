@@ -1,0 +1,59 @@
+// BF3: year-1/2 survival soak for an unguided player. Gen 21, normal difficulty, Full Hearthwild preset, hall founded at the camp.
+// Modes: `auto` = Auto work on, nothing else (the BT3 browser run); `bot` = the novice player bot (scripts/novice-player-bot.mjs:
+// huts, fields, floors, stores, food labour policy, widening vision) with Auto work OFF unless --bot-auto.
+// Usage: flock /tmp/hw.lock node --import ./scripts/game-loader.mjs scripts/bf3-survival-soak.mjs [--seeds=-1640543864,1,2] [--modes=auto,bot] [--years=2] [--plain]
+// Prints one JSON line per run and a table. Deaths are classified by the harness (combat by team, hunger, other).
+import {Game} from '../src/game/sim.ts';
+import {answerEncounter} from '../src/game/encounters.ts';
+import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
+import {makeNovicePlayerBot} from './novice-player-bot.mjs';
+
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const SEEDS = arg('seeds', '-1640543864,1,2,7,42').split(',').map(Number), MODES = arg('modes', 'auto,bot').split(','), YEARS = Number(arg('years', 2));
+const PLAIN = process.argv.includes('--plain'), BOT_AUTO = process.argv.includes('--bot-auto'), DT = 0.34, YEAR = 1800;
+const seeded = (fn) => { const real = Math.random; let s = 12345; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; try { return fn(); } finally { Math.random = real; } };
+
+function run(seed, mode) {
+  return seeded(() => {
+    const t0 = performance.now();
+    const g = new Game(); g.reset(seed, 21, PLAIN ? {difficulty: 'normal'} : {difficulty: 'normal', ...FULL_HEARTHWILD_FLAGS}); g.enterIsland();
+    const ppl = g.state.units.filter((u) => u.team === 0 && u.hp > 0);
+    const cx = ppl.reduce((a, u) => a + u.x, 0) / ppl.length, cz = ppl.reduce((a, u) => a + u.z, 0) / ppl.length;
+    let placed = false;
+    for (let r = 6; r < 60 && !placed; r += 3) for (let k = 0; k < 16 && !placed; k++) { const x = cx + Math.cos(k / 16 * 6.283) * r, z = cz + Math.sin(k / 16 * 6.283) * r; if (g.placementIssue('townhall', x, z, 0) === null) placed = !!g.placeBuilding('townhall', x, z, 0); }
+    if (mode === 'auto' || BOT_AUTO) g.setAutoWork(true);
+    const bot = mode === 'bot' ? makeNovicePlayerBot(g, {seed}) : null;
+    const lastHit = new Map(), deaths = {combat: 0, hunger: 0, other: 0}, byTeam = {}, wars = [], notes = [];
+    const orig = g.applyCombatDamage.bind(g);
+    g.applyCombatDamage = (team, target, ...rest) => { if (target.kind === 'unit' && target.team === 0 && team !== 0) lastHit.set(target.id, {team, t: g.state.time}); return orig(team, target, ...rest); };
+    const ob = g.banner.bind(g);
+    g.banner = (m, ...a) => { if (/declares war|takes up arms|drove off|has heard what was done|raid/i.test(m) && notes.length < 12) notes.push(`t${Math.round(g.state.time)} ${m}`); return ob(m, ...a); };
+    const hostileAt = {};
+    const live = () => g.state.units.filter((u) => u.team === 0 && u.hp > 0 && !u.prisoner);
+    const seen = new Map(); const snaps = [];
+    let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR;
+    while (g.state.time < YEARS * YEAR && !g.state.ended) {
+      if (g.state.encounter) answerEncounter(g, 'greet');
+      g.step(DT); bot?.tick();
+      for (const tr of g.state.tribes) if (tr.id !== 0 && tr.id !== 3 && tr.hostile && hostileAt[tr.id] === undefined) { hostileAt[tr.id] = Math.round(g.state.time); wars.push(`${tr.name}@t${hostileAt[tr.id]}`); }
+      const now = live(); const ids = new Set();
+      for (const u of now) { ids.add(u.id); seen.set(u.id, {hunger: u.hunger ?? 0}); hungerPeak = Math.max(hungerPeak, u.hunger ?? 0); }
+      for (const [id, s] of seen) if (!ids.has(id)) {
+        const u = g.state.units.find((x) => x.id === id);
+        if (u && u.hp > 0 && (u.team !== 0 || u.prisoner)) { seen.delete(id); notes.length < 12 && notes.push(`t${Math.round(g.state.time)} person ${id} left/taken`); continue; }
+        const h = lastHit.get(id);
+        if (h && g.state.time - h.t < 30) { deaths.combat++; byTeam[h.team] = (byTeam[h.team] || 0) + 1; }
+        else if (s.hunger > 50) deaths.hunger++; else deaths.other++;
+        seen.delete(id);
+      }
+      if (g.state.time > 60) minFood = Math.min(minFood, g.tribe(0).food);
+      if (g.state.time >= nextSnap) { snaps.push({year: snaps.length + 1, pop: now.length, food: Math.round(g.tribe(0).food), buildings: g.state.buildings.filter((b) => b.team === 0 && b.hp > 0 && g.finished(b)).length, fields: g.state.buildings.filter((b) => b.team === 0 && b.type === 'farm').length}); nextSnap += YEAR; }
+    }
+    return {seed, mode, ended: g.state.ended ? `${g.state.ended}@t${Math.round(g.state.time)}` : null, snaps, deaths, combatByTeam: Object.fromEntries(Object.entries(byTeam).map(([k, v]) => [g.tribe(+k)?.name || k, v])),
+      wars, minFood: Math.round(minFood), hungerPeak: Math.round(hungerPeak), notes, wallS: Math.round((performance.now() - t0) / 1000)};
+  });
+}
+const rows = [];
+for (const seed of SEEDS) for (const mode of MODES) { const r = run(seed, mode); rows.push(r); console.log(JSON.stringify(r)); }
+console.log('\nseed | mode | Y1 pop/food | Y2 pop/food | deaths combat/hunger/other | wars | min food | ended');
+for (const r of rows) console.log(`${r.seed} | ${r.mode} | ${r.snaps[0] ? `${r.snaps[0].pop}/${r.snaps[0].food}` : '-'} | ${r.snaps[1] ? `${r.snaps[1].pop}/${r.snaps[1].food}` : '-'} | ${r.deaths.combat}/${r.deaths.hunger}/${r.deaths.other} | ${r.wars.join(' ') || '-'} | ${r.minFood} | ${r.ended || '-'}`);

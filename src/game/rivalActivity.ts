@@ -1,4 +1,4 @@
-import {rivalDifficulty} from './difficulty';
+import {rivalDifficulty,difficulty} from './difficulty';
 import {activeCampaign} from './rivalInvasion';
 import{handedOver,handoverReturn}from'./communityHandoverValidation';
 import {tickStructureKnowledge,knownStructures,rememberedStructure,type StructureReport} from './structureKnowledge';
@@ -52,11 +52,15 @@ const refusal=(g:Game,team:number,partner:number,kind:RivalActivityKind,reason:s
  * No remote treasury or global enemy force count contributes to utility. */
 /** Hard and harder only: aggression multiplier at which opportunistic strikes begin, the earliest world time, and the party-over-defence margin. */
 export const OPPORTUNIST_AGGRESSION=1.3,OPPORTUNIST_AFTER=900,OPPORTUNIST_MARGIN=1.2;
+/** BF3: the Hard-and-up behaviours (structure intel, opportunist strikes, hall conquest) follow the chosen difficulty, as the difficulty
+ * card discloses. A seeded military-strong neighbour (rivalCompetence: army size and raid appetite only) used to cross 1.3 on Normal and
+ * strike a 13-person village's hall in year 0 without any grievance (tour seed, Agaenna 1.5). Its scaled aggression still sizes its parties. */
+export const opportunistWorld=(g:Game,team:number)=>isRivalTeam(team)&&difficulty(g).rivalAggression>=OPPORTUNIST_AGGRESSION;
 /** Hard and above only: a disclosed difficulty bonus, "rivals know neighbouring structures within INTEL_METERS x aggression". Planning-only, never saved,
  * never grants goods, units or combat strength; defence is the same measure structureKnowledge records. */
 export const INTEL_METERS=400;
 export function rivalIntel(g:Game,team:number):StructureReport[]{
- const aggression=rivalDifficulty(g,team).aggression;if(aggression<OPPORTUNIST_AGGRESSION||!isRivalTeam(team))return[];
+ const aggression=rivalDifficulty(g,team).aggression;if(!opportunistWorld(g,team))return[];
  const home=g.campOf(team),range=Math.min(700,INTEL_METERS*aggression),out:StructureReport[]=[];
  for(const b of g.state.buildings){
   if(b.team===team||b.team===3||b.hp<=0||!g.finished(b)||distance(home,b)>range||!g.tribe(b.team)?.alive)continue;
@@ -83,12 +87,12 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
  const available=ready.filter(u=>!homeGuards.includes(u));const count=Math.min(raidForceCap(g,team)??Infinity,Math.round((12+t.age*3)*Math.max(1,aggression)),Math.max(MIN_RAID_PARTY,Math.floor(adults.length*Math.min(.6,OPERATION_RULES.raidFraction*Math.max(1,aggression)))),available.length);counts.availableFighters=available.length;if(!raidPartyViable(count))return blocked(`At least ${MIN_RAID_PARTY} available fighters are needed after retaining guards`);
  const strength=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
  const fighters=available.sort((a,b)=>strength(b)-strength(a)||a.id-b.id).slice(0,count),power=fighters.reduce((n,u)=>n+strength(u),0);
- const conquest=aggression>=OPPORTUNIST_AGGRESSION;
+ const conquest=opportunistWorld(g,team);
  const values:Partial<Record<Building['type'],number>>={warehouse:7,farm:5,lumber:5,quarry:4,market:6,cornerstone:3,hut:2,dock:4,...(conquest?{townhall:9}:{})};
  const intel=rivalIntel(g,team),seen=[...knownStructures(g,team),...intel];
  const known=[...new Set([...knownPartners(g,team),...intel.map(p=>p.site.team)])];counts.knownPartners=known.length;
  /** Hard+ societies strike a neighbour whose observed defence is clearly weaker than the party, without waiting for a grievance. */
- const opportunity=(other:number)=>aggression>=OPPORTUNIST_AGGRESSION&&g.state.time>=OPPORTUNIST_AFTER&&power>=OPPORTUNIST_MARGIN*Math.max(1,...seen.filter(p=>p.site.team===other).map(p=>p.defensePower));
+ const opportunity=(other:number)=>conquest&&g.state.time>=OPPORTUNIST_AFTER&&power>=OPPORTUNIST_MARGIN*Math.max(1,...seen.filter(p=>p.site.team===other).map(p=>p.defensePower));
  const partners=known.filter(other=>{
   if(partner!==undefined&&other!==partner)return false;if((other===0&&g.isAlly(team)||g.isAlly(team)&&g.isAlly(other))&&!societiesAreFoes(g,team,other))return false;const relation=societyRelation(g,team,other),reverse=societyRelation(g,other,team);
   if(relation.peaceUntil>g.state.time&&reverse.peaceUntil>g.state.time)return false;
