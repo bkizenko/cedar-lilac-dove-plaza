@@ -17,14 +17,19 @@ import {peaceOfferIssue,ceasefireEligible} from './peace';
 import {knownSettlement} from './barter';
 import {isRivalTeam} from './factions';
 import {queueStandDown} from './demobilization';
+import {spanCapacity} from './forces/buildings';
+import {FORCES} from './forces/rules';
+import {CLEAR_SPAN_TYPES,clearSpan} from './buildingTraits';
+import {methodsOn,teamTracked,methodWorking} from './methods/state';
+import {methodTrialIssue,beginMethodTrial} from './methods/trial';
 
 export const AUTO_DEFENCE_RULES={reviewSeconds:10,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
- peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,drillReserve:1400,maxDrill:2} as const;
+ peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
-type Clock={review:number;craft:number;alarm:number;quiet:number;peace:Map<number,number>;ceasefire:Map<number,number>};
+type Clock={review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
 
@@ -60,6 +65,12 @@ export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
 const armedNow=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&armed(u)&&u.type!=='leader'&&!isDependent(g,u)).length;
 const count=(g:Game,team:number,type:BldType,finishedOnly=false)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&(!finishedOnly||g.finished(b))).length;
 
+/** AUTO4 (BT7-1): can this society raise a barracks roof yet? With the forces layer a clear span beyond the widest roof it can raise (6 m post and thatch;
+ * barracks is 8.2 m) is refused outright, so Auto work asked for a building that never got a site for 9000 s. Pure read. */
+export function barracksRaisable(g:Game,team:number):boolean{
+ if(g.state.forces===undefined||!CLEAR_SPAN_TYPES.has('barracks'))return true;
+ return spanCapacity(g,team).metres/clearSpan(BUILDINGS.barracks)>=FORCES.structure.strained;
+}
 /** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
 export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  const out:BldType[]=[];if(team!==0)return out;
@@ -67,7 +78,11 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  const threat=defenceThreat(g,team),T=invasionTuning(g);
  if(threat.level===0&&!(T.enabled&&g.state.time>=T.first*R.guardFromShare))return out;
  const t=g.tribe(team),age=t?.age??0;
- if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age)out.push('barracks');
+ if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
+  if(barracksRaisable(g,team))out.push('barracks');
+  // AUTO4: not yet. A palisade section (6 wood, age 0) is the real evidence 'build.lookout' (timber frame) asks for; tickAutoDefence starts the trial.
+  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&!count(g,team,'palisade'))out.push('palisade');
+ }
  const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
  if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&(t.stone||0)>=BUILDINGS.watchtower.stone&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
  return out;
@@ -113,12 +128,21 @@ function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
   c.ceasefire.set(t.id,g.state.time+R.ceasefireSeconds);g.proposePeace(t.id,'whitePeace');
  }
 }
+/** AUTO4 (BT7-1): with a barracks wanted but its roof beyond reach, practise toward timber frame by the normal route (a palisade section gives the evidence, daily skill
+ * practice the insight) and, once the method offers a paid trial, run it. No research yield; the trial costs real wood and stone and can fail. */
+function pursueTimberFrame(g:Game,team:number,threat:DefenceThreat){
+ const c=clock(g);if(g.state.time<c.trial||!methodsOn(g)||!teamTracked(g,team)||methodWorking(g,team,R.lookoutMethod)||barracksRaisable(g,team))return;
+ if(adultsOf(g,team).length<R.barracksAdults||threat.level===0&&g.state.time<invasionTuning(g).first*R.guardFromShare)return;
+ if(methodTrialIssue(g,team,R.lookoutMethod)!==null)return;
+ c.trial=g.state.time+60;beginMethodTrial(g,team,R.lookoutMethod);
+}
 /** Once per second from the main step (like planAutoGrowth); reviews every few seconds. Team 0 with Auto work on only. */
 export function tickAutoDefence(g:Game,team=0){
  if(g.state.autoWorkEnabled!==true||g.state.ended||!g.tribe(team)?.alive||!g.started)return false;
  const c=clock(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  const threat=defenceThreat(g,team),want=wantedArmed(g,team,threat),have=armedNow(g,team);
  if(want>0){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
+ pursueTimberFrame(g,team,threat);
  if(threat.level>=1||g.state.time>=invasionTuning(g).first*R.guardFromShare)diplomacy(g,team,threat,have);
  // a host at the gates: sound the alarm on the nearest hall so every adult answers (children and the hurt go to shelter), and keep sounding it while they are near
  if(threat.level===3&&g.state.time>=c.alarm){
@@ -128,8 +152,12 @@ export function tickAutoDefence(g:Game,team=0){
    if(foes.length){callVillageDefense(g,hall,foes,false,team);}}
  }
  // peace again for long enough: return surplus weapons to the stores so the hands go back to work
+ // AUTO4 (BT7-4): a surplus guard is only stood down after it has stayed surplus for standDownHold seconds (a thin larder or one lost adult flipped 8 -> 0 -> 8)
+ // ; a famine (reserve under half the gate) releases hands at once.
+ if(have<=Math.max(want,0)+1)c.surplusSince=-Infinity;else if(c.surplusSince===-Infinity)c.surplusSince=g.state.time;
+ const famine=reserveSeconds(g,team)<R.minReserve/2;
  if(threat.level>0)c.quiet=g.state.time;
- else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(want,0)+1){
+ else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(want,0)+1&&(famine||g.state.time-c.surplusSince>=R.standDownHold)){
   let extra=have-Math.max(want,0);
   for(const u of g.state.units){if(extra<=0)break;if(u.team===team&&u.militia&&u.hp>0&&!u.prisoner&&!u.demobilizing){queueStandDown(g,u);extra--;}}
  }

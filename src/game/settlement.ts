@@ -41,6 +41,8 @@ import type { Building, Unit, ResKind, ResourceNode, Critter } from "./types";
 import { LUMBER_R, QUARRY_R, DOCK_R, GATHER_WORK_RATE } from "./constants";
 import { irrigationYield } from "./irrigation";
 import {outlookFoodUrgency} from './foodPlan';
+import {resourceFull} from "./storageCaps";
+import {lodeOf} from "./ladder/tinLode";
 
 /** The DEFAULT (Classic) year only. A live game's year is `yearSeconds(g)`; do not use this constant for a running world. */
 export const YEAR_SECONDS = SIM_CALENDAR_RULES.yearSeconds;
@@ -390,7 +392,11 @@ export class WorkBoard {
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
       const claimants=t.id===0?g.state.tribes.filter(r=>r.id!==0&&r.id!==3&&r.alive&&!r.ally):[];
       const trespass=(node:Node)=>{if(!claimants.length)return false;const own=Math.max(0,g.influenceAt(node.x,node.z,0));return claimants.some(r=>g.influenceAt(node.x,node.z,r.id)>own);}; // BF3: our own stronger claim is not trespass (tickInfluence agrees)
+      // AUTO4 (BT7-3): with Auto work on, logs and stone are not offered while their stores are full: workers walked to the tree, found "Stores full of wood" and parked
+      // for 45 s, 12-21 of them at a time, while the larder emptied. The hands stay on food, building and the limiting need until a storehouse (or use) makes room.
+      const capped=t.id===0&&g.state.autoWorkEnabled===true;
       const add = (node: Node, kind: Task["kind"], slots: number, priority: number) => {
+        if(capped&&(kind==='wood'||kind==='stone')&&!lodeOf(node as ResourceNode)&&resourceFull(g,0,kind))return;
         if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0)-(claimants.length&&!("type" in node&&(node as Building).team===t.id)&&trespass(node)?AUTO_TRESPASS_PENALTY:0) });
       };
       const nearby = (n: Node, type: string, r: number) =>

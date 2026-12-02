@@ -11,11 +11,31 @@ import {buildingCost} from './construction';
 import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 import {autoDefenceBuildWants} from './autoDefence';
+import {resourceCap} from './storageCaps';
+import {CROPS} from './cultivation';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish plus grain in store that asks for another hearth */rawBacklog:60,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
+const warehouseCount=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length;
+/** True when logs or stone fill (nearly) all the room there is for them. Pure read. */
+export function overflowing(g:Game,team:number):boolean{
+ const t=g.tribe(team);return !!t&&(['wood','stone'] as const).some(k=>(t[k]||0)>=resourceCap(g,team,k)*R.overflowFill);
+}
+/** AUTO4 (BT7-2): spread the crops. Every auto field took the first cultivated crop (cultivated[0]: six tuber fields that all ripened together and then ran dry together). A field
+ * not yet sown this year takes the cultivated crop the village grows least. Harmless when only one crop is known. Auto work, team 0. */
+export function diversifyFields(g:Game,team=0):number{
+ const t=g.tribe(team),known=(t?.cultivated||[]).filter(k=>CROPS.includes(k));if(team!==0||!t||known.length<2)return 0;
+ const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);let changed=0;
+ const used=(k:string,except?:typeof farms[number])=>farms.filter(f=>f!==except&&(f.cropType||'grain')===k).length;
+ for(const f of farms){
+  if(f.crop&&(f.crop.planted>0||f.crop.sownAt!==undefined))continue;
+  const cur=f.cropType||'grain',best=[...known].sort((a,b)=>used(a,f)-used(b,f)||known.indexOf(a)-known.indexOf(b))[0];
+  if(best&&best!==cur&&used(best,f)<used(cur,f)){f.cropType=best;if(f.crop&&f.crop.planted===0)f.crop.kind=best;changed++;}
+ }
+ return changed;
+}
 /** What one society's Auto work wants next, or null. Pure read. */
 export function autoGrowthWant(g:Game,team:number):BldType|null{return autoGrowthWants(g,team)[0]??null;}
 /** Every building Auto work wants right now, most urgent first. STAB1: the old first-match chain let an unaffordable smokehouse (no stone in a village that
@@ -35,8 +55,11 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(has('warehouse',false)&&!has('smokehouse')&&(t.food||0)>=R.smokehouseFood&&g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)))out.push('smokehouse');
  // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
- {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
+ {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
   if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4,1+Math.floor(g.popNow(team)/6))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+ // AUTO4 (BT7-3): a raw stockpile at its cap stops the haul and parks the gatherers ("Stores full of wood - build a storehouse"); the food rule below only fires on a full larder,
+ // so 3500 logs in a 1466 cap never got one. Allowed whatever the larder holds (a storehouse is wood, which is what is overflowing).
+ if(team===0&&overflowing(g,team)&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStore)+R.overflowStores&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
  out.push(...autoDefenceBuildWants(g,team));
  // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
