@@ -27,7 +27,7 @@ import {siteReachable} from './siteReach';
 import {INCENTIVE_LIMITS,type VolunteerParty} from './incentivesState';
 import type {Charter} from './schema';
 
-export const VOLUNTEER_RULES={offerSeconds:600,expirySeconds:300,partyAdults:3,minAdults:2,exileShare:.15,exileMax:8,siteRing:[110,150],siteBearings:12,cause:'settlements:volunteers'} as const;
+export const VOLUNTEER_RULES={offerSeconds:600,expirySeconds:300,partyAdults:3,minAdults:2,exileShare:.15,exileMax:8,siteRing:[110,150],siteBearings:12,/** STAB1: only tried when the standard ring finds nothing reachable (island or river-split homes): nearer, then farther rings on finer bearings */wideRing:[80,180,230,300],wideBearings:24,cause:'settlements:volunteers'} as const;
 export const PARTY_CHOICES=['found-colony','found-town','found-daughter','elsewhere','refuse'] as const;
 export type PartyChoice=typeof PARTY_CHOICES[number];
 export const partyOptionId=(id:number,c:PartyChoice)=>`settlements-party:${id}:${c}`;
@@ -39,9 +39,16 @@ const bearing=(from:{x:number;z:number},to:{x:number;z:number})=>{const a=Math.a
 
 /** A site for a new hearth near a hall: the best ground beside a rival if that motive is live, else the ring spot with the most live motive. */
 export function suggestSite(g:Game,from:{x:number;z:number}):{x:number;z:number;why:string}|undefined{
- const R=VOLUNTEER_RULES,cands:{x:number;z:number}[]=[];
- const border=bestBorderSite(g,0);if(border&&border.reading.live)cands.push(border.site);
- for(const r of R.siteRing)for(let i=0;i<R.siteBearings;i++){const a=i/R.siteBearings*Math.PI*2;cands.push({x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r});}
+ const R=VOLUNTEER_RULES,border=bestBorderSite(g,0),ring:{x:number;z:number}[]=[];
+ if(border&&border.reading.live)ring.push(border.site);
+ for(const r of R.siteRing)for(let i=0;i<R.siteBearings;i++){const a=i/R.siteBearings*Math.PI*2;ring.push({x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r});}
+ const found=bestReachable(g,from,ring);if(found)return found;
+ // STAB1: the standard ring had no reachable ground (the home sits on an island or between rivers); widen it, which never changes a game that already had a site
+ const wide:{x:number;z:number}[]=[];
+ for(const r of R.wideRing)for(let i=0;i<R.wideBearings;i++){const a=(i+.5)/R.wideBearings*Math.PI*2;wide.push({x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r});}
+ return bestReachable(g,from,wide,16);
+}
+function bestReachable(g:Game,from:{x:number;z:number},cands:readonly {x:number;z:number}[],maxSearches=Infinity):{x:number;z:number;why:string}|undefined{
  // best-first, and only the leading candidates pay for a real walking search: a ring spot across water scores like any other
  const scored:{x:number;z:number;why:string;score:number}[]=[];
  for(const c of cands){
@@ -51,7 +58,7 @@ export function suggestSite(g:Game,from:{x:number;z:number}):{x:number;z:number;
  }
  // a stable sort keeps the old tie-break (the earliest candidate wins an equal score)
  const order=scored.map((c,i)=>({c,i})).sort((a,b)=>b.c.score-a.c.score||a.i-b.i);
- for(const {c} of order)if(siteReachable(g,from,c))return{x:c.x,z:c.z,why:c.why};
+ for(const {c} of order.slice(0,maxSearches))if(siteReachable(g,from,c))return{x:c.x,z:c.z,why:c.why};
  return undefined;
 }
 function fileParty(g:Game,p:VolunteerParty,at:{x:number;z:number}){
