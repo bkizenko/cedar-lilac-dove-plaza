@@ -68,7 +68,7 @@ alternating Food/Wood), because with Auto work off nobody works until told.
 | 7 | bot | 13 / 614 | 3 / 1169 | 11 / 0 / 0 | Naaru@t3117 | 105 | - |
 | 42 | auto | 12 / 136 | 13 / 462 | 0 / 0 / 0 | - | 57 | - |
 | 42 | botauto | 16 / 698 | 29 / 1872 | 0 / 0 / 0 | - | 90 | - |
-| 42 | bot | (not run) | | | | | |
+| 42 | bot | 18 / 643 | 18 / 1232 | 0 / 0 / 0 | Nimila@t3117 | 121 | - |
 
 Rows for seeds 1/2/7 and tour `auto` were run while the later BF3 rival commits landed; those commits change only year 0-1 raid/invasion
 eligibility, and none of those rows had a year 0-1 war. The tour `botauto` and `bot` rows were re-run on the final code.
@@ -84,7 +84,7 @@ Year 0-1: no war on any seed or mode with the final code (was 3/3 Auto-work seed
 4. FIXED (test): scripts/survival-winter.test.mjs 'two Normal camps' starved at t813 because Auto work is off for new villages (11-30) and
    laborPolicy alone puts nobody to work; the test now turns Auto work on after the scout and water carrier are out. Both seeds end winter
    with 5 people (seed 42 food 970). Not a scout-recall or forage bug.
-5. OPEN, biggest cause of death in year 2: on 9 of 14 runs an invasion is declared at ~t3117 (Normal `first` 2700 s + scouting + the 240 s
+5. OPEN, biggest cause of death in year 2: on 11 of 15 runs an invasion is declared at ~t3117 (Normal `first` 2700 s + scouting + the 240 s
    demand window) "because their demand went unanswered"; 2-16 combat deaths each (seed 2 botauto 16, seed 1 auto 11, seed 7 bot 11).
    The harness never answers; BT3 reported the demand dialog never appeared in the browser pane. Check that the ultimatum is surfaced loudly
    (and pauses at 1x/8x) before the declaration. Paying or refusing is the player's choice, so not changed here.
