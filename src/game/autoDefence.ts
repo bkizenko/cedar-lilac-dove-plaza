@@ -1,0 +1,137 @@
+// AUTO3 (BT6-3): Auto work defends the village. BT6's unattended Auto run reached year 3 with a hall, huts and fields and no armed person at all: two rivals
+// declared war "for weakness" (rivalInvasion.ts scores a target with <=5 armed adults as an opportunity) and an 8-man army marched on a village that had never
+// made a weapon. This planner is the defence counterpart of autoGrowth.ts: with Auto work on it measures the threat (live campaigns against the village, hostile
+// neighbours, how long until the first invasion is possible), keeps an armed share proportional to the village and the threat, builds a barracks and watchtowers,
+// has weapons crafted, arms adults at the stores, sounds the alarm when a host closes in, and uses the ordinary diplomacy (ceasefire, then peace) rather than
+// wait to be burned out. Everything goes through the existing commands (beginWeaponWork, callToArms, proposePeace, callVillageDefense); it spends only real
+// stock and never while the larder is in famine. Optional state: none (the review clock and per-neighbour cooldowns live in WeakMaps).
+import type {Game} from './sim';
+import type {BldType} from './types';
+import {isDependent,reserveSeconds} from './settlement';
+import {BUILDINGS} from './constants';
+import {WEAPONS,beginWeaponWork} from './warfare';
+import {armEligible,weaponStockTotal,armingCallStatus} from './armingCall';
+import {callVillageDefense} from './defense';
+import {campaignsAgainst,invasionTuning} from './rivalInvasion';
+import {peaceOfferIssue,ceasefireEligible} from './peace';
+import {knownSettlement} from './barter';
+import {isRivalTeam} from './factions';
+import {queueStandDown} from './demobilization';
+
+export const AUTO_DEFENCE_RULES={reviewSeconds:10,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
+ warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
+ peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,drillReserve:1400,maxDrill:2} as const;
+const R=AUTO_DEFENCE_RULES;
+type Clock={review:number;craft:number;alarm:number;quiet:number;peace:Map<number,number>;ceasefire:Map<number,number>};
+const clocks=new WeakMap<Game['state'],Clock>();
+const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
+const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
+
+/** 0 quiet, 1 wary (a neighbour is probing or a standing guard is due), 2 at war (declared, hosts marching), 3 a host is at the gates. */
+export type DefenceThreat={level:0|1|2|3;host:number;nearest:number;foes:number[]};
+/** Pure read. `host` is the largest force known to be coming (a marching army's living men, else the rival's likely levy); `nearest` the metres from the hall to the closest marching fighter. */
+export function defenceThreat(g:Game,team=0):DefenceThreat{
+ const camps=campaignsAgainst(g,team),T=invasionTuning(g);let level:0|1|2|3=0,host=0,nearest=Infinity;
+ const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+ for(const c of camps){
+  const raiders=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner);
+  const likely=Math.max(4,Math.ceil(adultsOf(g,c.team).length*T.force));
+  host=Math.max(host,raiders.length||likely);
+  if(c.phase==='scouting'||c.phase==='demand')level=Math.max(level,1) as 0|1|2|3;
+  else{level=Math.max(level,2) as 0|1|2|3;
+   for(const u of raiders)for(const h of halls)nearest=Math.min(nearest,Math.hypot(u.x-h.x,u.z-h.z));
+   if(nearest<=R.alarmMeters)level=3;}
+ }
+ const foes:number[]=[];
+ for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive&&g.isFoe(team,t.id)&&knownSettlement(g,t.id)){foes.push(t.id);level=Math.max(level,1) as 0|1|2|3;host=Math.max(host,Math.ceil(adultsOf(g,t.id).length*T.force));}
+ return {level,host,nearest,foes};
+}
+/** How many armed adults this village wants now: nothing while it is small, young or starving; a standing guard in proportion to its adults once a neighbour could march;
+ * and, under a war threat, enough to meet the host the rival can send (never more than most of the village). */
+export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
+ const A=adultsOf(g,team).length;if(A<R.minAdults)return 0;
+ const T=invasionTuning(g),guardDue=T.enabled&&g.state.time>=T.first*R.guardFromShare;
+ if(threat.level===0&&(!guardDue||A<R.guardAdults))return 0;
+ const base=A>=R.guardAdults&&guardDue?Math.min(R.baseMax,Math.max(3,Math.ceil(A*R.baseShare))):threat.level>0?2:0;
+ if(threat.level<2){if(reserveSeconds(g,team)<R.minReserve)return 0;return threat.level===1?Math.max(base,Math.min(Math.ceil(A*R.wariness),Math.ceil(threat.host*.6))):base;}
+ return Math.max(base,Math.min(Math.ceil(A*R.warShare),Math.ceil(threat.host*R.hostMargin)));
+}
+const armedNow=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&armed(u)&&u.type!=='leader'&&!isDependent(g,u)).length;
+const count=(g:Game,team:number,type:BldType,finishedOnly=false)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&(!finishedOnly||g.finished(b))).length;
+
+/** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
+export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
+ const out:BldType[]=[];if(team!==0)return out;
+ const A=adultsOf(g,team).length;if(A<R.barracksAdults)return out;
+ const threat=defenceThreat(g,team),T=invasionTuning(g);
+ if(threat.level===0&&!(T.enabled&&g.state.time>=T.first*R.guardFromShare))return out;
+ const t=g.tribe(team),age=t?.age??0;
+ if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age)out.push('barracks');
+ const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
+ if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&(t.stone||0)>=BUILDINGS.watchtower.stone&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
+ return out;
+}
+
+function craftWeapons(g:Game,team:number,want:number,urgent:boolean){
+ const c=clock(g);if(g.state.time<c.craft)return;
+ const t=g.tribe(team),have=armedNow(g,team)+weaponStockTotal(g,team),making=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.weaponWork).length;
+ if(have+making>=want||making>=(urgent?2:1))return;
+ c.craft=g.state.time+R.craftSeconds;
+ const kind=(['spear','bow'] as const).find(k=>(t.wood||0)>=WEAPONS[k].wood+(urgent?0:R.craftWoodSlack)&&(t.stone||0)>=WEAPONS[k].stone);if(!kind)return;
+ if(!g.state.buildings.some(b=>b.team===team&&g.finished(b)&&['townhall','barracks','workshop','hearth'].includes(b.type)))return;
+ beginWeaponWork(g,kind,team);
+}
+function armAdults(g:Game,team:number,want:number){
+ const stock=weaponStockTotal(g,team);if(stock<=0||armingCallStatus(g,team).waiting>0)return;
+ const gap=want-armedNow(g,team);if(gap<=0)return;
+ // never pull the last hands off food: keep at least half the adults at work unless the host is already marching
+ const pool=g.state.units.filter(u=>armEligible(g,u,team,false));if(!pool.length)return;
+ g.callToArms(team,Math.min(stock,gap),pool);
+}
+function drill(g:Game,team:number){
+ const t=g.tribe(team);if(!t||t.age<1||reserveSeconds(g,team)<R.drillReserve||!g.state.buildings.some(b=>b.team===team&&b.type==='barracks'&&g.finished(b)))return;
+ const hall=g.state.buildings.find(b=>b.team===team&&b.type==='barracks'&&g.finished(b))!;
+ if(g.state.units.filter(u=>u.team===team&&u.hp>0&&u.drill!=null).length>=R.maxDrill)return;
+ const u=g.state.units.find(p=>p.team===team&&p.hp>0&&p.type==='worker'&&!p.militia&&['idle','hold'].includes(p.order)&&p.drill==null&&!p.jobLock&&!p.scout&&!p.visit&&!p.foundingJourney&&!p.expedition&&!p.envoy&&!p.emergency&&!p.haulageWork&&!p.farmToolWork&&!p.weaponWork&&!p.waterWork&&p.carry===0&&!isDependent(g,p)&&!!g.interactionSpot(p,hall));
+ if(u)u.drill=0;
+}
+/** Diplomacy first: a ceasefire with a neighbour that has begun to eye the village (rivalInvasion vetoes a campaign while a signed peace holds), peace for any who are at war with us. */
+function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
+ const c=clock(g);
+ for(const id of threat.foes){
+  if(g.state.time<(c.peace.get(id)??0)||peaceOfferIssue(g,id))continue;
+  // Sue for peace whenever the war is not already won: always while their host outnumbers our guard, otherwise only on the first try.
+  if(defenders>=threat.host*1.5&&c.peace.has(id))continue;
+  c.peace.set(id,g.state.time+R.peaceSeconds);
+  if(g.proposePeace(id,'whitePeace')&&threat.level>=2)g.banner(`Auto work sent a peace messenger to ${g.tribe(id).name}.`,6);
+ }
+ if(threat.level===0&&g.state.time<invasionTuning(g).first*R.guardFromShare)return;
+ for(const t of g.state.tribes){
+  if(!isRivalTeam(t.id)||!t.alive||t.hostile||!knownSettlement(g,t.id))continue;
+  if(g.state.time<(c.ceasefire.get(t.id)??0)||!ceasefireEligible(g,t.id)||peaceOfferIssue(g,t.id))continue;
+  c.ceasefire.set(t.id,g.state.time+R.ceasefireSeconds);g.proposePeace(t.id,'whitePeace');
+ }
+}
+/** Once per second from the main step (like planAutoGrowth); reviews every few seconds. Team 0 with Auto work on only. */
+export function tickAutoDefence(g:Game,team=0){
+ if(g.state.autoWorkEnabled!==true||g.state.ended||!g.tribe(team)?.alive||!g.started)return false;
+ const c=clock(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
+ const threat=defenceThreat(g,team),want=wantedArmed(g,team,threat),have=armedNow(g,team);
+ if(want>0){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
+ if(threat.level>=1||g.state.time>=invasionTuning(g).first*R.guardFromShare)diplomacy(g,team,threat,have);
+ // a host at the gates: sound the alarm on the nearest hall so every adult answers (children and the hurt go to shelter), and keep sounding it while they are near
+ if(threat.level===3&&g.state.time>=c.alarm){
+  c.alarm=g.state.time+R.alarmSeconds;
+  const hall=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>0)[0];
+  if(hall){const foes=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&g.isFoe(team,u.team)&&Math.hypot(u.x-hall.x,u.z-hall.z)<R.alarmMeters&&g.visibleAt(u.x,u.z));
+   if(foes.length){callVillageDefense(g,hall,foes,false,team);}}
+ }
+ // peace again for long enough: return surplus weapons to the stores so the hands go back to work
+ if(threat.level>0)c.quiet=g.state.time;
+ else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(want,0)+1){
+  let extra=have-Math.max(want,0);
+  for(const u of g.state.units){if(extra<=0)break;if(u.team===team&&u.militia&&u.hp>0&&!u.prisoner&&!u.demobilizing){queueStandDown(g,u);extra--;}}
+ }
+ return true;
+}

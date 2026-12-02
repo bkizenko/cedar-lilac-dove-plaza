@@ -24,11 +24,14 @@ function usePhone(){
 export function useDockClose(){return useContext(DockCtx)?.close;}
 const stop=(e:SyntheticEvent)=>e.stopPropagation();
 const count0=(b:Record<string,number>)=>Object.keys(b).length===0;
-export function HandleDock({children}:{children?:ReactNode}){
+/** BT6-9: the dock panel and the Build tray share the lower-left of the screen and cannot both fit at 1024 px or on a phone, so they take turns:
+ *  opening a panel (or the phone menu) calls `onPanelOpen` (the HUD shuts the tray) and a tray that opens (`yieldTo` true) shuts the panel and the menu. */
+export function HandleDock({children,onPanelOpen,yieldTo=false}:{children?:ReactNode;onPanelOpen?:()=>void;yieldTo?:boolean}){
  const [handlesEl,setHandlesEl]=useState<HTMLElement|null>(null),[panelEl,setPanelEl]=useState<HTMLElement|null>(null);
  const rootRef=useRef<HTMLDivElement|null>(null);
  const [openId,setOpenId]=useState<string|null>(null),[menu,setMenu]=useState(false),[badges,setBadges]=useState<Record<string,number>>({});
  const phone=usePhone();
+ useEffect(()=>{if(yieldTo){setOpenId(null);setMenu(false);}},[yieldTo]);
  useEffect(()=>{
   const root=rootRef.current?.closest<HTMLElement>('.hw');if(!root||!handlesEl||phone||count0(badges))return;
   const publish=()=>{const r=handlesEl.getBoundingClientRect();if(r.height>0)root.style.setProperty(HDOCK_BOTTOM_VAR,`${Math.ceil(r.bottom)}px`);else root.style.removeProperty(HDOCK_BOTTOM_VAR);};
@@ -38,7 +41,7 @@ export function HandleDock({children}:{children?:ReactNode}){
  const report=useCallback((id:string,n:number|null)=>setBadges(b=>{if(n===null){if(!(id in b))return b;const c={...b};delete c[id];return c;}return b[id]===n?b:{...b,[id]:n};}),[]);
  useEffect(()=>{if(openId&&!(openId in badges))setOpenId(null);},[badges,openId]);
  useEscapeClose(()=>setMenu(false),menu);
- const toggle=useCallback((id:string)=>{setOpenId(o=>o===id?null:id);setMenu(false);},[]);
+ const toggle=useCallback((id:string)=>{setOpenId(o=>o===id?null:id);setMenu(false);onPanelOpen?.();},[onPanelOpen]);
  const close=useCallback((id:string)=>setOpenId(o=>o===id?null:o),[]);
  const endMenu=useCallback(()=>setMenu(false),[]);
  const modalRoot=useCallback(()=>rootRef.current?.closest('.hw')??document.body,[]);
@@ -46,7 +49,7 @@ export function HandleDock({children}:{children?:ReactNode}){
  const count=Object.keys(badges).length,total=Object.values(badges).reduce((a,b)=>a+b,0);
  return <DockCtx.Provider value={ctx}>
   <div ref={rootRef} className="hw-hdock" data-phone={phone||undefined} hidden={count===0} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onMouseUp={stop} onClick={stop} onDoubleClick={stop} onWheel={stop} onTouchStart={stop} onContextMenu={stop}>
-   {phone&&count>0&&<button type="button" className="hw-dock-more" aria-expanded={menu} aria-label={total>0?`More panels, ${total} waiting`:'More panels'} onClick={()=>{setMenu(v=>!v);setOpenId(null);}}><Ellipsis size={DOCK.handleChrome.icon}/><span>More</span>{total>0&&<i>{total}</i>}</button>}
+   {phone&&count>0&&<button type="button" className="hw-dock-more" aria-expanded={menu} aria-label={total>0?`More panels, ${total} waiting`:'More panels'} onClick={()=>{setMenu(v=>!v);setOpenId(null);onPanelOpen?.();}}><Ellipsis size={DOCK.handleChrome.icon}/><span>More</span>{total>0&&<i>{total}</i>}</button>}
    <div ref={setHandlesEl} className="hw-dock-handles" role="group" aria-label="Panels" hidden={phone&&!menu}/>
    <div ref={setPanelEl} className="hw-dock-panelslot"/>
    {children}

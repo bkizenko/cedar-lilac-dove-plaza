@@ -10,6 +10,7 @@ import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
 import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
+import {autoDefenceBuildWants} from './autoDefence';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish plus grain in store that asks for another hearth */rawBacklog:60} as const;
 const reviews=new WeakMap<Game['state'],number>();
@@ -36,6 +37,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
  {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
   if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4,1+Math.floor(g.popNow(team)/6))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+ // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
+ out.push(...autoDefenceBuildWants(g,team));
  if(reserveSeconds(g,team)<R.minReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;

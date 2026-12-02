@@ -45,7 +45,11 @@ export function tickEncounters(g:Game){
   }
   equipStrangerForTrade(g,stranger);
   g.state.encounter={team:stranger.team,person:person.id,stranger:stranger.id,resume:!g.state.paused};
-  g.state.paused=true;g.banner(`Your people encounter ${g.tribe(stranger.team).name}`,5);return;
+  g.state.paused=true;g.banner(`Your people encounter ${g.tribe(stranger.team).name}`,5);
+  // AUTO3 (BT6-3): nobody is at the screen with Auto work on, so a routine first meeting is answered with the safe default (greet, then go on working) instead of freezing the game.
+  // A strained neighbour (tension) keeps the modal: that is a decision that matters.
+  if(g.state.autoWorkEnabled===true&&(g.tribe(stranger.team).tension||0)<.3)answerEncounter(g,'greet');
+  return;
  }
 }
 export function answerEncounter(g:Game,reaction:'greet'|'withdraw'|'observe'){

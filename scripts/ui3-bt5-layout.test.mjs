@@ -15,7 +15,7 @@ test('BT5-1: the party offer lives in the handle dock (no absolute/fixed element
  assert.doesNotMatch(party,/\.hw-party-chip/);
  // rendered as a DockSlot (a handle plus a panel in the dock's own flex column) and mounted inside <HandleDock>
  assert.match(partyTsx,/<DockSlot id="party" order=\{-1\}/);
- assert.match(hud,/<HandleDock>\{engine&&<PartyOfferBanner engine=\{engine\}\/>\}/);
+ assert.match(hud,/<HandleDock[^>]*>\{engine&&<PartyOfferBanner engine=\{engine\}\/>\}/);
  assert.doesNotMatch(hud,/<PartyOfferBanner[^>]*\/>\}\n/);
  // closes on action: any ok answer and Later shut the panel through the dock context
  assert.match(dock,/export function useDockClose/);assert.match(partyTsx,/closeDock\?\.\('party'\)/);
