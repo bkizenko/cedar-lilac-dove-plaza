@@ -1,7 +1,8 @@
+import {ageCostFor} from './ladder/ladderE';
 import {knownStructures} from './structureKnowledge';
 import type {Game} from './sim';
 import type {ResKind,Building} from './types';
-import {AGE_COST,BUILDINGS} from './constants';
+import {BUILDINGS} from './constants';
 import {riverboatWaterPoint,riverboatDestination,BOAT_COST} from './boats';
 export const COASTAL_BOOTSTRAP_RULES={minimumWorkingAdults:5,retainedWorkers:4,homeMealSeconds:600,maximumHarborDistanceMetres:320,maximumBankRiseMetres:1.8,maximumDocks:2,shoreSampleStepMetres:8,minimumWorkingWoodAfterCanoe:16,maximumDiagnosticReasons:32,recentPartnerSeconds:900,repeatPartnerPenaltyMetres:200} as const;
 type Review={reviews:number;blocked:number;lastStage:string;lastReason:string;stages:Record<string,number>;reasons:Record<string,number>};
@@ -16,7 +17,7 @@ export function coastalStrategyDiagnostics(g:Game){const c=reviews.get(g);return
  * of repeatedly saying 'collect more' after the age stock target was reached. */
 export function coastalMaterialTarget(g:Game,team:number,kind:ResKind){
  if(kind!=='wood'&&kind!=='stone')return 0;const c=g.state.coastalCommissions?.find(c=>c.team===team&&c.phase!=='paused');if(!c)return 0;
- const reserve=Math.max(kind==='wood'?48:24,AGE_COST[g.tribe(team).age+1]?.[kind]||0),dock=c.dockId===undefined,hull=c.projectId===undefined&&c.boatId===undefined;
+ const reserve=Math.max(kind==='wood'?48:24,ageCostFor(g,g.tribe(team).age+1)?.[kind]||0),dock=c.dockId===undefined,hull=c.projectId===undefined&&c.boatId===undefined;
  return reserve+(kind==='wood'?(dock?BUILDINGS.dock.wood||0:0)+(hull?BOAT_COST.wood:0)+12:hull?BOAT_COST.stone:0);
 }
 /** Examine only locally observed ground. No foreign stock, hidden hall or

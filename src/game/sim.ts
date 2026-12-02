@@ -105,7 +105,9 @@ import {reserveConstructionWorker,releaseConstructionWorker,completeConstruction
 import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstructionIssue,beginExcavationConstructionQuery,excavationWorkNeed,commitExcavation} from './excavation';
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
-import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD} from './mapgen/ladderNodes';
+import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD,placeLadderLodesE} from './mapgen/ladderNodes';
+import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue} from './ladder/ladderE';
+import {ageName,AGE_NAMES} from './ladder/industry';
 import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
 import {tickLadderGoods} from './ladder/ladderA';
 import {tickRivalCoinage} from './coinage';
@@ -248,7 +250,6 @@ import { findPath } from "./navigation";
 import {walkSlopeGrid,stepPace,climbTire,carrierSlopeGrid} from './walkSlope';
 import {
   AGE_CHOICES,
-  AGE_COST,
   AGE_STAT,
   AGES,
   BUILD_ORDER,
@@ -602,7 +603,7 @@ export class Game {
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
       this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
-      delete this.state.ladderC;delete this.state.ladderD;
+      delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;
       if(request?.ladderCVersion===1){ // ladder C (opt-in): woad, murex and marble; own seeded streams, runs after A and B so their sites stay exactly as they were
         const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
         this.state.lodes=[...lodes.nodes,...c.nodes];this.state.nextId=c.nextId;this.state.ladderC=1;
@@ -610,6 +611,10 @@ export class Game {
       if(request?.ladderDVersion===1){ // ladder D (opt-in): alum, glass sand and oak galls; own seeded streams after A, B and C so their sites never move
         const d=placeLadderLodesD({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],trees:this.state.trees,firstId:this.state.nextId});
         this.state.lodes=[...(this.state.lodes??[]),...d.nodes];this.state.nextId=d.nextId;this.state.ladderD=1;
+      }
+      if(request?.ladderEVersion===1){ // ladder E (opt-in, LATE1): coal seams and the Industrial Age; own seeded stream after A to D so their sites never move
+        const e=placeLadderLodesE({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
+        this.state.lodes=[...(this.state.lodes??[]),...e.nodes];this.state.nextId=e.nextId;this.state.ladderE=1;
       }
     }
     this.tradeTeam = 1;
@@ -4066,13 +4071,15 @@ export class Game {
 
   ageUpIssue(team = 0): string | null {
     const tribe = this.tribe(team);
-    if (!tribe || tribe.age >= 5) return "This society has reached the final age";
-    const c = AGE_COST[tribe.age + 1];
+    if (!tribe || tribe.age >= finalAge(this)) return "This society has reached the final age";
+    const c = ageCostFor(this, tribe.age + 1);
     if (!c) return "No next age is available";
     // Rivals keep every other age rule; their population line is checked last, below (rivalAges.ts).
     if (!isRivalTeam(team) && this.popNow(team) < (c.pop || 0)) return `Need ${c.pop} residents — welcome families in Village (L) or raise children`;
     const infrastructure = ageInfrastructureIssue(this,team);
     if(infrastructure)return infrastructure;
+    const industrial = industrialAdvanceIssue(this, team, tribe.age + 1); // ladder E only: ironworks and a coke and pig iron trade held
+    if (industrial) return industrial;
     const methodsShort = ageMethodsIssue(this, team, tribe.age + 1); // methods games only (D1 b); null otherwise
     if (methodsShort) return methodsShort;
     if (!this.canAfford(team, c)) {
@@ -4090,7 +4097,7 @@ export class Game {
     const tribe = this.tribe(team);
     if (team === 0) {
       this.state.pendingAge = true;
-      this.banner("Choose a path into the " + AGES[tribe.age + 1] + " Age", 2.2);
+      this.banner("Choose a path into the " + ageName(tribe.age + 1) + " Age", 2.2);
       return;
     }
     this.commitAge(team, Math.random() < (tribe.aggro || 0.4) ? "army" : "econ");
@@ -4121,7 +4128,7 @@ export class Game {
     }
     if (team === 0) {
       this.onSfx("age");
-      this.banner(AGES[tribe.age] + " Age · " + ageChoiceFor(this.state, tribe.age - 1)[pick].name, 2.8);
+      this.banner(ageName(tribe.age) + " Age · " + ageChoiceFor(this.state, tribe.age - 1)[pick].name, 2.8);
     }
     this.checkVictory();
   }
@@ -6624,7 +6631,7 @@ export class Game {
       } else this.selectedBoat=null;
     }
     const age = t.age;
-    const next = AGE_COST[age + 1];
+    const next = ageCostFor(this, age + 1);
     const trainOptions: HudSnapshot["trainOptions"] = [];
     const hasBar = this.hasBld(0, "barracks");
     const hasSt = this.hasBld(0, "stables");
@@ -6653,7 +6660,7 @@ export class Game {
       });
     }
     if (hasBar) {
-      for (const heavy of ["hoplite", "pikeman", "arquebusier"] as const)
+      for (const heavy of (this.state.ladderE === 1 ? ["hoplite", "pikeman", "arquebusier", "rifleman"] as const : ["hoplite", "pikeman", "arquebusier"] as const))
         trainOptions.push({
           type: heavy,
           name: UNITS[heavy].name,
@@ -6671,7 +6678,7 @@ export class Game {
 
     // Methods games (P1b): the unit's method decides, and the lock names it; legacy snapshots carry no lock field.
     if (this.state.methods) for (const o of trainOptions) o.lock = unitEraIssue(this, o.type, 0);
-    const buildOptions = BUILD_ORDER.filter((type) => this.state.methods ? buildingEraIssue(this, type, 0) === null : BUILDINGS[type].age <= age).map((type) => ({
+    const buildOptions = BUILD_ORDER.filter((type) => !ladderEBuildingIssue(this, type) && (this.state.methods ? buildingEraIssue(this, type, 0) === null : BUILDINGS[type].age <= age)).map((type) => ({
       type,
       name: BUILDINGS[type].name,
       cost: buildingCost(type,this,0),
@@ -6690,7 +6697,7 @@ export class Game {
       pop: this.popNow(0),
       popCap: this.popCap(0),
       age,
-      ages: [...AGES],
+      ages: finalAge(this) > 5 ? [...AGE_NAMES] : [...AGES],
       time: this.state.time,
       day: ck.day,
       clock: ck.time,
@@ -6710,7 +6717,7 @@ export class Game {
       canAge: this.ageUpIssue(0) === null,
       ageIssue: this.ageUpIssue(0),
       ageCost: next ? {...next,food:Math.max(next.food||0,ageFoodReserve(this,0))} : null,
-      nextAge: age < 5 ? AGES[age + 1] : null,
+      nextAge: age < finalAge(this) ? ageName(age + 1) : null,
       tribes: this.state.tribes
         .filter((tr) => tr.id !== 3 && (tr.id===0 || knownSettlement(this,tr.id)))
         .map((tr) => ({
@@ -6803,8 +6810,8 @@ export class Game {
       raidName: this.pickRaidRival()?.name ?? null,
       idleWorkers: this.idleWorkers().length,
       pendingAge:
-        this.state.pendingAge && age < 5
-          ? { next: AGES[age + 1], ...ageChoiceFor(this.state, age) }
+        this.state.pendingAge && age < finalAge(this)
+          ? { next: ageName(age + 1), ...ageChoiceFor(this.state, age) }
           : null,
       routeOffer: this.state.routeOffer,
       routes: this.state.routes.map((r) => ({

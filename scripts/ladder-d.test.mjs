@@ -85,7 +85,7 @@ test('alum fixes wool cloth, sand fires to panes, galls and iron make ink; nothi
 test('the new goods are invisible in default and ladder-C-only games, trade in ladder D worlds, rivals cut them only there',()=>{
  const d=decodeGame(setup);delete d.state.ladderD;
  for(const k of GOODS)assert.ok(!tradeKindsFor(d).includes(k));
- assert.deepEqual(tradeKindsFor(d),TRADE_KINDS.filter(k=>!GOODS.includes(k)&&!['blueCloth','purpleCloth','marbleSlab'].includes(k)));
+ assert.deepEqual(tradeKindsFor(d),TRADE_KINDS.filter(k=>!GOODS.includes(k)&&!['blueCloth','purpleCloth','marbleSlab','coal','coke','pigIron'].includes(k)));
  assert.ok(!playerTradeModel(d,1).goods.some(x=>GOODS.includes(x.kind)));
  const g=decodeGame(setup);for(const k of GOODS){assert.ok(tradeKindsFor(g).includes(k));assert.ok(TRADE_GOODS[k].worth>0);}
  assert.ok(playerTradeModel(g,1).goods.some(x=>x.kind==='glassPane'));

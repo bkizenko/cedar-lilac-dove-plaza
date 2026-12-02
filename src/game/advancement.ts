@@ -1,22 +1,25 @@
 import type {Game} from './sim';
 import {FORTIFICATIONS} from './fortifications';
 import type {BldType} from './types';
-import {AGE_COST,BUILDINGS} from './constants';
+import {BUILDINGS} from './constants';
+import {ageCostFor,finalAge} from './ladder/ladderE';
 import {foodDemand} from './settlement';
 
 export const AGE_FOOD_BUFFER_SECONDS=300;
-export const AGE_BUILDING_VARIETY=[0,4,5,6,7,8];
+/** Index 6 is read only in ladder E worlds (the step into the Industrial Age). */
+export const AGE_BUILDING_VARIETY=[0,4,5,6,7,8,10];
 
 /** All prerequisites are available in the current era. These are working civic
  * institutions, not points, a timer, or ore locked behind the destination age. */
 export function missingAgeBuildings(g:Game,team:number):BldType[]{
   const age=g.tribe(team).age;
-  if(age>=5)return [];
+  if(age>=finalAge(g))return [];
   const built=new Set(g.state.buildings.filter(b=>b.team===team&&g.finished(b)&&!FORTIFICATIONS.includes(b.type)).map(b=>b.type));
   const needed:BldType[]=['warehouse','workshop'];
   if(age>=1)needed.push('forge');
   if(age===3&&!built.has('market')&&!built.has('temple'))needed.push('market');
   if(age>=4)needed.push('market','temple');
+  if(age>=5)needed.push('university','ironworks'); // ladder E only: age 5 is final elsewhere
   return needed.filter(type=>!built.has(type));
 }
 export function ageInfrastructureIssue(g:Game,team:number):string|null{
@@ -28,7 +31,7 @@ export function ageInfrastructureIssue(g:Game,team:number):string|null{
 }
 export function ageFoodReserve(g:Game,team:number){return Math.ceil(foodDemand(g,team)*AGE_FOOD_BUFFER_SECONDS);}
 export function ageReserveIssue(g:Game,team:number):string|null{
-  const t=g.tribe(team),cost=AGE_COST[t.age+1];
+  const t=g.tribe(team),cost=ageCostFor(g,t.age+1);
   if(!cost)return null;
   const buffer=ageFoodReserve(g,team),needed=Math.max(cost.food||0,buffer);
   if(t.food>=needed)return null;

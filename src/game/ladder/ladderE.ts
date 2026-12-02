@@ -1,0 +1,94 @@
+/** Ladder E (LATE1) rules shared by the age advance, placement, production, trade, ships and rivals. Pure data plus small Game helpers
+ * (types only from sim). Every function returns the legacy answer when state.ladderE is absent, so default games are unchanged. */
+import type {Game} from '../sim';
+import type {GameState,Cost} from '../types';
+import {AGE_COST} from '../constants';
+import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
+import {ladderHash,type LodeKindE} from './tinLode';
+import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE} from './industry';
+import {ageHas} from '../ageBenefits';
+
+export const LADDER_E_RULES={version:1,
+ perKm2:{coal:1.0} as Record<LodeKindE,number>,
+ min:{coal:2} as Record<LodeKindE,number>,
+ maxPerKind:8,
+ nodesPerSite:{coal:4} as Record<LodeKindE,number>,
+ amount:{coal:[30,42]} as Record<LodeKindE,[number,number]>,
+ /** Coal sits in upland and hill seams away from the start (a fraction of the map side). */
+ startAvoid:{coal:.16} as Record<LodeKindE,number>} as const;
+
+export const ladderEActive=(g:Pick<Game,'state'>)=>g.state.ladderE===1;
+export const ladderEState=(s:Pick<GameState,'ladderE'>)=>s.ladderE===1;
+/** Highest age index this world allows: 6 (Industrial) with ladder E, else 5 (Renaissance) exactly as before. */
+export const finalAge=(g:Pick<Game,'state'>)=>ladderEActive(g)?R.industrialAge:5;
+/** Readiness row for entering `age`: AGE_COST, plus the Industrial row in ladder E worlds. null = no such age here. */
+export function ageCostFor(g:Pick<Game,'state'>,age:number):Cost|null{
+ if(age===R.industrialAge)return ladderEActive(g)?R.cost:null;
+ return AGE_COST[age]??null;
+}
+/** Age multiplier on hit points and damage; frozen at the Renaissance value for the Industrial Age (D3 b). */
+export const ageStatFor=(stat:readonly number[],age:number)=>stat[age]??R.stat;
+/** Name and hint of the benefit offered for the step into age ageIndex+1 when that is the Industrial Age; undefined otherwise. */
+export const industrialChoiceFor=(ageIndex:number)=>ageIndex===R.industrialAge-1?INDUSTRIAL_AGE_CHOICE:undefined;
+
+const SALT:Record<LodeKindE,number>={coal:101},SHARE:Record<LodeKindE,number>={coal:300};
+/** Seeded: does this rival society hold a coal seam? Never the player (the player finds seams on the map). */
+export function holdsLodeE(g:Game,team:number,kind:LodeKindE){
+ if(team===0||team===3||!ladderEActive(g))return false;
+ return ladderHash(g.state.seed,team+113,SALT[kind])%1000<SHARE[kind];
+}
+/** The extra step into the Industrial Age, for every society alike: a finished ironworks and a working coke and pig iron trade held in store
+ * (adopted practice, not a payment: the stock is kept). null when ready or when this is not that step. */
+export function industrialAdvanceIssue(g:Game,team:number,nextAge:number):string|null{
+ if(nextAge!==R.industrialAge||!ladderEActive(g))return null;
+ const ironworks=g.state.buildings.some(b=>b.team===team&&b.type==='ironworks'&&b.hp>0&&g.finished(b));
+ if(!ironworks)return 'Complete an Ironworks before advancing';
+ const it=(g.tribe(team)?.items??{}) as Record<string,number|undefined>,coke=it.coke||0,pig=it.pigIron||0;
+ if(coke<R.advanceCoke||pig<R.advancePigIron)return `Show a working coke and iron trade: hold ${R.advanceCoke} coke and ${R.advancePigIron} pig iron (${Math.floor(coke)} and ${Math.floor(pig)} now). Reserves are kept.`;
+ return null;
+}
+/** The ironworks and the rifleman exist only in ladder E worlds. */
+export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return type==='ironworks'&&!ladderEActive(g)?'This world has no coal seams':null;}
+export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return type==='rifleman'&&!ladderEActive(g)?'This world has no coal or rifled arms':null;}
+/** Steam packet: needs a held steam engine and coal for the voyage. null when it may sail (or this is not a steam hull). */
+export function steamerShortfall(g:Game,team:number,shipId:string):string|null{
+ if(shipId!=='steamer')return null;if(!ladderEActive(g))return 'This world has no steam';
+ const it=(g.tribe(team)?.items??{}) as Record<string,number|undefined>;
+ if((it.steamEngine||0)<R.steamerEngines)return `A steam packet needs ${R.steamerEngines} steam engine in store`;
+ if((it.coal||0)<R.steamerCoal)return `A steam packet burns ${R.steamerCoal} coal a voyage`;
+ return null;
+}
+export function spendSteamerCoal(g:Game,team:number,shipId:string){
+ if(shipId!=='steamer'||!ladderEActive(g))return;const it=g.tribe(team).items as Record<string,number>;it.coal=Math.max(0,(it.coal||0)-R.steamerCoal);
+}
+/** Prestige rows for the Industrial works (ladder E worlds only): a finished ironworks and steam engines held. */
+export function industryPrestige(g:Game,team=0):{total:number;rows:{id:string;points:number}[]}|null{
+ if(!ladderEActive(g))return null;
+ const rows:{id:string;points:number}[]=[];
+ if(g.state.buildings.some(b=>b.team===team&&b.type==='ironworks'&&b.hp>0&&g.finished(b)))rows.push({id:'industry:ironworks',points:R.prestigeIronworks});
+ const engines=Math.min(R.prestigeEngineCap,Math.floor(((g.tribe(team)?.items??{}) as Record<string,number|undefined>).steamEngine||0));
+ if(engines>0)rows.push({id:`industry:steamEngines:${engines}`,points:engines*R.prestigePerEngine});
+ return{total:rows.reduce((n,r)=>n+r.points,0),rows};
+}
+
+/** Rival stock work (same pattern as ladders A to D: food-fed labour, small caps, no finished workplace needed for the goods themselves):
+ * coal seam holders cut coal and coke it; any rival with coke and iron smelts pig iron; at the Industrial Age they cast steam engines and bore rifles
+ * from their own pig iron and steel. Non-holders get coal and coke only by trade. Coal seams refill with the steam pumps pick. */
+export function tickLadderEGoods(g:Game){
+ if(!ladderEActive(g))return;
+ if(ageHas(g.state,R.industrialAge-1,'econ'))for(const n of g.state.lodes??[])if(n.kind==='coal'&&n.amount<n.maxAmt)n.amount=Math.min(n.maxAmt,n.amount+300*R.pumpRefillPerSecond);
+ for(const t of g.state.tribes){
+  if(!t.alive||t.id===0||t.age<R.cokeAge)continue;
+  const it=(t.items??={}) as Record<string,number|undefined>;
+  const labour=(food:number)=>{if((t.food||0)<food*40)return false;const lots=planFoodWithdrawal(g,t.id,food);return!!lots&&commitFoodWithdrawal(g,t.id,lots);};
+  if(holdsLodeE(g,t.id,'coal')){
+   if((it.coal||0)<16&&labour(6))it.coal=(it.coal||0)+R.cokeCoal;
+   if((it.coke||0)<16&&(it.coal||0)>=R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.cokeCoal;it.coke=(it.coke||0)+R.cokeOut;}
+  }
+  if((it.pigIron||0)<12&&(it.coke||0)>=R.pigCoke+(t.age>=R.industrialAge?0:R.advanceCoke)&&(t.iron||0)>=R.pigOre+8&&labour(8)){it.coke=(it.coke||0)-R.pigCoke;t.iron-=R.pigOre;it.pigIron=(it.pigIron||0)+R.pigOut;}
+  if(t.age>=R.industrialAge){
+   if((it.steamEngine||0)<2&&(it.pigIron||0)>=R.engineIron+R.advancePigIron&&(it.coke||0)>=R.engineCoke&&labour(10)){it.pigIron=(it.pigIron||0)-R.engineIron;it.coke=(it.coke||0)-R.engineCoke;it.steamEngine=(it.steamEngine||0)+R.engineOut;}
+   if((it.rifle||0)<8&&(it.steel||0)>=R.rifleSteel&&(it.coke||0)>=R.rifleCoke&&labour(6)){it.steel=(it.steel||0)-R.rifleSteel;it.coke=(it.coke||0)-R.rifleCoke;it.rifle=(it.rifle||0)+R.rifleOut;}
+  }
+ }
+}

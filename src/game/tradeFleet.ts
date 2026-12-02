@@ -5,12 +5,13 @@ import {PORT_TIERS} from './navalClasses';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
 import {windNow,voyageWind,WIND_RULES,type HullDrive} from './wind';
 import {shipClassOpen} from './methodGates';
+import {steamerShortfall,spendSteamerCoal} from './ladder/ladderE';
 
 /** Trade fleet rules (pure queries; the only state is `tradeCapacity`, a regenerating per-partner volume).
  * Ships are abstract trade parties, but they only ever travel along connected navigable water, their class
  * follows the society's age and harbour, and their cargo, crew and speed come from that class. */
 type P={x:number;z:number};
-export type ShipClass={id:string;name:string;minAge:number;minTier:0|1|2|3;cargo:number;crew:number;speed:number;parts:readonly ('hull'|'sail'|'oars'|'deck'|'mast2')[]};
+export type ShipClass={id:string;name:string;minAge:number;minTier:0|1|2|3;cargo:number;crew:number;speed:number;parts:readonly ('hull'|'sail'|'oars'|'deck'|'mast2'|'steam')[]};
 export const SHIP_CLASSES:readonly ShipClass[]=Object.freeze([
  {id:'raft',name:'Log raft',minAge:0,minTier:0,cargo:16,crew:2,speed:.55,parts:['hull','oars']},
  {id:'dugout',name:'Dugout canoe',minAge:0,minTier:1,cargo:30,crew:3,speed:.7,parts:['hull','oars']},
@@ -19,6 +20,8 @@ export const SHIP_CLASSES:readonly ShipClass[]=Object.freeze([
  {id:'merchantman',name:'Merchant ship',minAge:3,minTier:2,cargo:220,crew:9,speed:1.5,parts:['hull','sail','deck','mast2']},
  {id:'cog',name:'Cog',minAge:4,minTier:2,cargo:340,crew:12,speed:1.6,parts:['hull','sail','deck','mast2']},
  {id:'galleon',name:'Galleon',minAge:5,minTier:3,cargo:520,crew:18,speed:1.85,parts:['hull','sail','deck','mast2']},
+ /** LATE1 ladder E only (age 6 exists nowhere else): a steam packet holds a fitted steam engine and burns coal every voyage, whatever the wind. */
+ {id:'steamer',name:'Steam packet',minAge:6,minTier:3,cargo:760,crew:14,speed:2.3,parts:['hull','deck','mast2','steam']},
 ]);
 /** Ladder B (state.ladderB): a cog or galleon sails only with pitch for its seams, cable and canvas. Part of each is used up on every voyage
  * (caulking, chafe, worn sail); a society short of them sends the next hull down instead. Other classes and old worlds are unchanged. */
@@ -35,11 +38,13 @@ export function bestShipClass(g:Game,team:number):ShipClass{
 /** The hull a trade party actually sails: bestShipClass, stepped down while ladder B naval stores are short. */
 export function bestTradeShipClass(g:Game,team:number):ShipClass{
  let c=bestShipClass(g,team);
+ while(c.id==='steamer'&&steamerShortfall(g,team,c.id)){const i=SHIP_CLASSES.indexOf(c);if(i<=0)break;c=SHIP_CLASSES[i-1];} // ladder E: no engine or coal, sail the galleon
  if(g.state.ladderB===1)while(TRADE_HULL_ITEMS[c.id]&&!haveTradeItems(g,team,c.id)){const i=SHIP_CLASSES.indexOf(c);if(i<=0)break;c=SHIP_CLASSES[i-1];}
  return c;
 }
 /** Takes the voyage's naval stores (ladder B, cog and galleon). */
 export function spendTradeHullItems(g:Game,team:number,id:string){
+ spendSteamerCoal(g,team,id); // ladder E steam packet: coal per voyage (no-op for every other hull)
  if(g.state.ladderB!==1||!TRADE_HULL_ITEMS[id])return;const items=g.tribe(team).items as Record<string,number>;
  for(const[k,n]of Object.entries(TRADE_HULL_ITEMS[id]))items[k]=(items[k]||0)-(n||0);
 }
@@ -58,7 +63,9 @@ export const shipDrive=(c:Pick<ShipClass,'parts'>):HullDrive=>({sail:c.parts.inc
  * sea speed (1 for rowed-only hulls); `foodFactor` adds provisions for the share of the voyage spent rowing. Pure and cheap: called
  * once per plan or dispatch, never per tick. */
 export function seaVoyagePace(g:Game,points:readonly P[]|undefined,c:Pick<ShipClass,'parts'>){
- const w=windNow(g.state),v=points&&points.length>1?voyageWind(points,shipDrive(c),w):{factor:1,outbound:1,inbound:1,rowedShare:shipDrive(c).sail?0:1,mode:shipDrive(c).sail?'sail' as const:'oar' as const};
+ const w=windNow(g.state);
+ if(c.parts.includes('steam'))return{factor:1,outbound:1,inbound:1,rowedShare:0,mode:'sail' as const,wind:w,foodFactor:1}; // steam: the same pace in any wind (labelled with the sail mode)
+ const v=points&&points.length>1?voyageWind(points,shipDrive(c),w):{factor:1,outbound:1,inbound:1,rowedShare:shipDrive(c).sail?0:1,mode:shipDrive(c).sail?'sail' as const:'oar' as const};
  return{...v,wind:w,foodFactor:1+WIND_RULES.rowingFoodExtra*v.rowedShare};
 }
 export const provisionsFor=(crew:number,seconds:number)=>Math.max(1,Math.ceil(crew*seconds*FOOD_PER_PERSON_SECOND));

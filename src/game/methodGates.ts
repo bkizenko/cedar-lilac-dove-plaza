@@ -9,18 +9,22 @@ import type {Game} from './sim';
 import type {BldType,UnitType} from './types';
 import {AGES,BUILDINGS,UNITS} from './constants';
 import {resolveGate} from './extensions';
+import {ladderEBuildingIssue,ladderEUnitIssue} from './ladder/ladderE';
+import {ageName} from './ladder/industry';
 
 /** null = may place; string = why not. */
 export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
+ const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
  const m=resolveGate(g,team,`building:${type}`);if(m!==undefined)return m;
  return g.tribe(team).age<d.age?"Requires "+AGES[d.age]+" Age":null;
 }
 /** null = may train; string = why not. */
 export function unitEraIssue(g:Game,type:UnitType,team=0):string|null{
  const d=UNITS[type];if(!d)return null;
+ const world=ladderEUnitIssue(g,type);if(world)return world; // rifleman: ladder E worlds only
  const m=resolveGate(g,team,`unit:${type}`);if(m!==undefined)return m;
- return g.tribe(team).age<d.age?"Requires "+AGES[d.age]+" Age":null;
+ return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??ageName(d.age))+" Age":null;
 }
 /** Whether a trade hull class is open to the society; undefined age argument = the society's own age. */
 export function shipClassOpen(g:Game,team:number,c:{id:string;minAge:number},age=g.tribe(team)?.age??0):boolean{

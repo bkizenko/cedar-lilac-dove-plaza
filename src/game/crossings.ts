@@ -1,9 +1,10 @@
+import {ageCostFor} from './ladder/ladderE';
 import {isRivalTeam} from "./factions";
 import type {Game} from './sim';
 import {planBridge} from './transport';
 import {planTeamBridge,chooseBridgeTechnique} from './bridgeSpans';
 import {rivalKnows} from './rivalDevelopment';
-import {AGE_COST,BUILDINGS} from './constants';
+import {BUILDINGS} from './constants';
 import {isDependent,reserveSeconds} from './settlement';
 
 type Point={x:number;z:number};
@@ -67,7 +68,7 @@ export function developRivalCrossings(g:Game,team:number){
   if(!adults.length)return false;
   const home=g.campOf(team),people=strandedResidents(g,team);
   const targets:Point[]=[...people];
-  const t=g.tribe(team),next=AGE_COST[t.age+1];
+  const t=g.tribe(team),next=ageCostFor(g,t.age+1);
   if(reserveSeconds(g,team)>300)for(const kind of ['wood','stone'] as const){
     if(t[kind]>=Math.max(next?.[kind]||0,kind==='wood'?100:60))continue;
     const nodes=kind==='wood'?g.state.trees:g.state.stones;

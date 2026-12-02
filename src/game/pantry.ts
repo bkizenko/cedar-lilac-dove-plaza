@@ -1,3 +1,4 @@
+import {ageCostFor} from './ladder/ladderE';
 import {storageLossFactor} from './extensions';
 import {BREWING_RULES} from './brewing';
 import {ageHas} from './ageBenefits';
@@ -8,7 +9,6 @@ import{FOOD_KINDS}from'./foodKinds';
 export{FOOD_KINDS}from'./foodKinds';
 import {recordSimulationEvent} from './simulationEvents';
 import {difficulty, foodUseScale} from './difficulty';
-import {AGE_COST} from "./constants";
 import { hasTradition } from "./discovery";
 import type { Game } from "./sim";
 import type { Building, Unit, FoodKind, Tribe } from "./types";
@@ -148,7 +148,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
   recordSimulationEvent(g,'food_consumed',team,'food',Math.max(0,left-t.food)+emergencyUnits);
   return required>0?Math.min(1,deficit/required):0;
 }
-export function preservationTimberReserve(g:Game,team:number){return Math.max(16,AGE_COST[g.tribe(team).age+1]?.wood||0);}
+export function preservationTimberReserve(g:Game,team:number){return Math.max(16,ageCostFor(g,g.tribe(team).age+1)?.wood||0);}
 export function preservationAvailable(g: Game, b: Building) {
   return b.type === "warehouse" && g.finished(b) && (b.storeCare || 0) < 0.95 &&
     g.tribe(b.team).wood >= preservationTimberReserve(g,b.team)+1 && reserveSeconds(g, b.team) >= 240;

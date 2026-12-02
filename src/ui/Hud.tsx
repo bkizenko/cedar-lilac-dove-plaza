@@ -138,7 +138,7 @@ import {
 } from "lucide-react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot, ResKind, TradeDeal } from "@/game/types";
-import { AGES, BUILDINGS, BUILD_ORDER, UNITS } from "@/game/constants";
+import { BUILDINGS, BUILD_ORDER, UNITS } from "@/game/constants";
 import { buildLockReason } from "./buildLockReason";
 import { yearSecondsOf } from "@/game/calendarPacing";
 
@@ -168,6 +168,7 @@ export const BLD_ICON: Record<string, ReactNode> = {
   pen: <PawPrint className="size-4" />,
   stables: <PawPrint className="size-4" />,
   university: <GraduationCap className="size-4" />,
+  ironworks: <Hammer className="size-4" />,
 };
 
 export function resWord(k: ResKind) {
@@ -458,7 +459,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               onClick={() => setTechOpen((v) => !v)}
               className="hud-panel w-full rounded-xl px-3 py-1.5 text-[11px] text-parchment hover:bg-ink-soft"
             >
-              {techOpen ? "Hide the ages" : `${AGES[hud.age]} Age · what you can raise`}
+              {techOpen ? "Hide the ages" : `${hud.ages[hud.age]} Age · what you can raise`}
             </button>
           </>
         ) : null}
@@ -620,7 +621,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             onClick={() => setBuildMin(false)}
             className="flex min-h-8 flex-1 items-center px-2 text-[11px] text-parchment-dim hover:text-parchment"
           >
-            {AGES[hud.age]} buildings
+            {hud.ages[hud.age]} buildings
           </button>
         ) : (
           <div><div className="build-tabs" role="tablist" aria-label="Building categories">{["Village","Food","Industry","Defense"].map(tab=><button key={tab} role="tab" aria-selected={buildTab===tab} onClick={()=>setBuildTab(tab)}>{tab}</button>)}</div><div className="hud-build-row">
@@ -780,15 +781,15 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               </button>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 border-b border-parchment/15 pb-2 text-sm">
-              <span>{AGES[hud.age]}{AGES[hud.age+1]&&<span className="text-parchment-dim"> → {AGES[hud.age+1]}</span>}</span>
-              {AGES[hud.age+1]&&<GameTooltip title={`Advance to ${AGES[hud.age+1]}`} description={hud.ageIssue||'Requirements met'}><button type="button" className="rounded-md border border-bronze/40 px-3 py-1.5 text-xs disabled:opacity-50" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();setTechOpen(false);}}>Advance</button></GameTooltip>}
+              <span>{hud.ages[hud.age]}{hud.ages[hud.age+1]&&<span className="text-parchment-dim"> → {hud.ages[hud.age+1]}</span>}</span>
+              {hud.ages[hud.age+1]&&<GameTooltip title={`Advance to ${hud.ages[hud.age+1]}`} description={hud.ageIssue||'Requirements met'}><button type="button" className="rounded-md border border-bronze/40 px-3 py-1.5 text-xs disabled:opacity-50" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();setTechOpen(false);}}>Advance</button></GameTooltip>}
             </div>
             <GameDisclosure label="Next age requirements"><AgeReadiness hud={hud} engine={engine} onAdvance={()=>setTechOpen(false)}/></GameDisclosure>
             {engine&&<KnowledgePanel engine={engine} expanded onChooseSite={()=>setTechOpen(false)}/>}
             {engine&&<GameDisclosure label="Council and house"><CouncilPanel engine={engine}/></GameDisclosure>}
             <UiThemeToggle/>
             <GameDisclosure label="Buildings by age"><div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {AGES.map((name, age) => (
+              {hud.ages.map((name, age) => (
                 <div
                   key={name}
                   className={`rounded-xl border p-2 ${
@@ -804,7 +805,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                     {age === hud.age ? " · now" : age > hud.age ? " · later" : ""}
                   </div>
                   <ul className="mt-1 space-y-0.5">
-                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age).map((type) => (
+                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age && (type !== 'ironworks' || hud.ages.length > 6)).map((type) => (
                       <li key={type}>
                         <button
                           type="button"

@@ -6,6 +6,8 @@ import {AGE_STAT,UNITS} from './constants';
 import {beginWeaponWork} from './warfare';
 import {BRONZE_RULES,bronzeAgeIssue} from './bronze';
 import {resolveGate} from './extensions';
+import {unitEraIssue} from './methodGates';
+import {unitItemShortfall,spendUnitItems} from './lateAgeRules';
 import {planFoodWithdrawal,commitFoodWithdrawal} from './tradeFood';
 import {beginProduction,productionIssue} from './production';
 import type {Game} from './sim';
@@ -35,6 +37,7 @@ function freeWorker(g:Game,u:Unit){return u.hp>=u.maxHp*OPERATION_RULES.military
 /** Heavy spear infantry at the rival's age: a hoplite (Iron) or pikeman (Classical) is an existing adult kitted from real iron, food and timber at a finished barracks. */
 export function heavyEquip(g:Game,team:number,u:Unit,stores:Building[]):boolean{
  const t=g.tribe(team);if(!stores.some(b=>b.type==='barracks'))return false;
+ if(riflemanEquip(g,team,u))return true; // ladder E: the Industrial rifle line comes first when rifles and powder are in store
  // RP1: a rival with a methods record is gated by the unit's method; otherwise the age rule as before
  const open=(k:'hoplite'|'pikeman',age:number)=>{const m=resolveGate(g,team,`unit:${k}`);return m===undefined?t.age>=age:m===null;};
  const kind=open('pikeman',3)?'pikeman':open('hoplite',2)?'hoplite':null;if(!kind)return false;
@@ -112,4 +115,16 @@ export function dispatchRivalOperation(g:Game,team:number,reserve:number){
  // Dispatch is not contact with the player. The force may raid another
  // society, turn back, or never reach the village; movement alone emits no alarm.
  return true;
+}
+
+/** LATE1 parity: in a ladder E world a rival at the Industrial Age (or with the rifle drill method working) kits an existing adult as a rifleman
+ * from the same paid goods the player pays: food, timber, iron and the item kit (rifles and powder). Nothing is granted. */
+function riflemanEquip(g:Game,team:number,u:Unit):boolean{
+ const t=g.tribe(team);if(g.state.ladderE!==1)return false;
+ if(unitEraIssue(g,'rifleman',team))return false;
+ const d=UNITS.rifleman;if(t.iron<(d.iron??0)+4||t.wood<d.wood+20||unitItemShortfall(g,team,'rifleman'))return false;
+ const lots=planFoodWithdrawal(g,team,d.food);if(!lots||!commitFoodWithdrawal(g,team,lots))return false;
+ t.iron-=d.iron??0;t.wood-=d.wood;spendUnitItems(g,team,'rifleman');
+ u.type='rifleman';u.militia=true;u.range=d.range;u.dmg=d.dmg*AGE_STAT[Math.min(AGE_STAT.length-1,t.age)];u.rof=d.rof;
+ u.workReason='Trained as a rifleman from real rifles, powder and iron — ready to defend';return true;
 }

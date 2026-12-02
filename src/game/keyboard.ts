@@ -211,7 +211,7 @@ export class KeyboardCommands {
     }
     if (code === "KeyM") e.toggleMute();
     if (n >= 1 && n <= 8) {
-      const open = BUILD_ORDER.filter((t) => g.state.methods ? buildingEraIssue(g, t, 0) === null : BUILDINGS[t].age <= g.tribe(0).age);
+      const open = BUILD_ORDER.filter((t) => (t !== 'ironworks' || g.state.ladderE === 1) && (g.state.methods ? buildingEraIssue(g, t, 0) === null : BUILDINGS[t].age <= g.tribe(0).age));
       if (n <= open.length) {
         this.mode = true;
         this.center();

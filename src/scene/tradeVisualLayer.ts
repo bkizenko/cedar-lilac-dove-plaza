@@ -30,7 +30,7 @@ const SAILS:Record<string,readonly SailPiece[]>={
 };
 /** Oar banks per class: pairs, oar length, beam at the rowlocks, span along the hull, rowlock height, seat height. */
 const OARS:Record<string,{n:number;len:number;beam:number;span:number;y:number;seat:number}>={raft:{n:2,len:1.2,beam:1.8,span:1.5,y:.45,seat:.28},dugout:{n:3,len:1.5,beam:1.1,span:2.2,y:.45,seat:.35},sailboat:{n:3,len:1.6,beam:2,span:2.4,y:.6,seat:.72},trader:{n:4,len:1.8,beam:2.8,span:3.4,y:.8,seat:.97}};
-const DECK:Record<string,number>={raft:.3,dugout:.45,sailboat:.75,trader:1,merchantman:1.3,cog:1.6,galleon:1.8};
+const DECK:Record<string,number>={raft:.3,dugout:.45,sailboat:.75,trader:1,merchantman:1.3,cog:1.6,galleon:1.8,steamer:1.9};
 const SHIP_GEO:Record<string,()=>THREE.BufferGeometry>={
  raft:()=>merge([...[-.9,-.3,.3,.9].map(x=>box(.5,.28,4.2,x,.14,0,0x7a5a3a)),box(2.6,.1,.3,0,.3,-1,ROPE),box(2.6,.1,.3,0,.3,1,ROPE),box(.12,1.4,.12,0,1,.4,DARK)]),
  dugout:()=>merge([...hull(4.6,1.1,.55,0x7b5530),box(.8,.12,2.2,0,.5,0,0x3a2a1c)]),
@@ -39,6 +39,8 @@ const SHIP_GEO:Record<string,()=>THREE.BufferGeometry>={
  merchantman:()=>merge([...hull(11,3.6,1.2),box(3.2,.1,7.6,0,1.25,0,0x8a6a40),box(2.6,1.3,2.4,0,1.9,-3.4,0x7a5a3a),box(2.7,.1,2.5,0,2.6,-3.4,RED),box(.22,7.6,.22,0,5,2.2,DARK),box(.22,6.4,.22,0,4.4,-.6,DARK)]),
  cog:()=>merge([...hull(12.5,4.2,1.5),box(3.6,.1,8.4,0,1.55,0,0x8a6a40),box(3,1.6,2.6,0,2.4,-3.9,0x7a5a3a),box(3.1,.1,2.8,0,3.25,-3.9,RED),box(2.2,1.2,1.8,0,2.2,4.3,0x7a5a3a),box(.26,9,.26,0,6,.4,DARK)]),
  galleon:()=>merge([...hull(15,4.8,1.7),box(4.2,.1,10,0,1.75,0,0x8a6a40),box(3.8,2.2,3.4,0,2.9,-5,0x7a5a3a),box(3.9,.1,3.5,0,4.05,-5,RED),box(2.6,1.5,2.2,0,2.5,5.6,0x7a5a3a),box(.28,10,.28,0,6.7,2.4,DARK),box(.28,10.5,.28,0,7,-.8,DARK),box(.24,6.5,.24,0,4.9,-3.6,DARK)]),
+ /** LATE1 steam packet: dark iron-strapped hull, deckhouse, tall funnel and one light mast (no sail pieces: it steams in any wind). */
+ steamer:()=>merge([...hull(16,4.6,1.8,0x2e2a28),box(4,.1,11,0,1.85,0,0x6a5a48),box(3.2,1.8,5,0,2.8,-1.5,0x7a5a3a),box(3.3,.1,5.1,0,3.75,-1.5,RED),part(new THREE.CylinderGeometry(.55,.65,4.4,10),0x1c1a18,0,5.9,.6),box(1.2,.25,1.2,0,8.1,.6,RED),box(.2,8,.2,0,5.4,5.2,DARK)]),
 };
 const SHIP_IDS=Object.keys(SHIP_GEO);
 const crateGeo=()=>merge([part(new THREE.BoxGeometry(.6,.5,.6),0x9a7440,0,.25)]);

@@ -188,7 +188,7 @@ export function unloadIdleCarriers(g:Game){let sent=0;for(const u of g.state.uni
 
 /** Paid production batches a finished workplace can hold at once. The crafting shelter keeps its three shared benches (work-tool recipes run here). */
 export function productionSlots(b:Pick<Building,'type'|'w'|'d'>&{tier?:string}){
- const base=b.type==='workshop'?3:['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
+ const base=b.type==='workshop'?3:['threshingFloor','fibreWorkshop','potter','kiln','dryrack','oven','smokehouse','ironworks'].includes(b.type)?2:['hearth','butcher','tanner','tailor','grindingStone','watermill','windmill','forge','quarry','pen'].includes(b.type)?1:0; // a pen holds one nitre-bed batch (ladder B)
  return compactGrainWorkplace(b.type)?base+plotArea(b)-1:base>0?base+tierSlots(b):base;
 }
 export function cerealReservedMaterials(g:Game,team:number,exceptProject?:number){if(!g.state.cerealProcessing)return 0;let total=0;for(const p of g.state.production?.projects||[]){if(p.team!==team||p.id===exceptProject||!live(p)||!isCerealRecipe(p.recipe))continue;const r=PRODUCTION_RECIPES[p.recipe],phase=p.phase==='paused'?p.resumePhase:p.phase,parked=['stored','collecting'].includes(phase)?paidInputStorageUnits(p):0;total+=Math.max(0,packedItemStorageUnits(r.outputs)-parked);}return total;}
@@ -244,7 +244,7 @@ function canLeaveHarvestOutside(g:Game,u:Unit){
 }
 /** Finite gathered raw materials can be laid beside the actual reached cache.
  * This does not create covered capacity or admit manufactured cargo. */
-export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre','pineKnots','hemp','sulphur','woad','murex','marble','alum','glassSand','oakGall'];
+export const LOOSE_GATHERED_MATERIALS:readonly ItemKind[]=['plantFibre','clay','rawHide','bone','tannin','rawWool','copperOre','ironOre','tinOre','brine','silverLeadOre','pineKnots','hemp','sulphur','woad','murex','marble','alum','glassSand','oakGall','coal'];
 function canLeaveLooseMaterialsOutside(g:Game,u:Unit){const entries=Object.entries(u.itemCargo||{}).filter(([,n])=>(n||0)>0);return entries.length>0&&entries.every(([kind])=>LOOSE_GATHERED_MATERIALS.includes(kind as ItemKind))&&atCache(g,u);}
 /** Converting existing item units into no more units needs no extra storage;
  * the real paid work and physical return trip still have to finish. */
