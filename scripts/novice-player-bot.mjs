@@ -9,6 +9,7 @@ import {buildingCost} from '../src/game/construction.ts';
 import {calendar,reserveSeconds} from '../src/game/settlement.ts';
 import {beginCropTrial,CROPS} from '../src/game/cultivation.ts';
 import {makeRng,hash32} from '../src/game/rulerCore.ts';
+import {pendingDemand,demandPreview,answerInvasionDemand} from '../src/game/rivalInvasion.ts';
 
 export const NOVICE_BOT_RULES={everySeconds:60,distractedShare:.25,fieldsPerPerson:1/3,spareBeds:2,warehouseFill:.8,maxPendingBuildings:2,buildOnlyAboveReserve:500,exploreStartMetres:110,exploreMetresPerMinute:6,maxExploreMetres:300};
 
@@ -21,7 +22,10 @@ export function makeNovicePlayerBot(g,{seed=1,rules={}}={}){
   const spot=g.findOpenSpot(hall.x,hall.z,type,0);if(!spot||!g.placeBuilding(type,spot.x,spot.z,0))return false;
   log.push({t:Math.round(g.state.time),type});return true;
  };
+ // BF4: a person reads an ultimatum when it appears (a modal in the game) and pays when the stores cover it, otherwise refuses.
+ function answerDemand(){const c=pendingDemand(g);if(!c)return;const p=demandPreview(g,c.team);if(!p)return;const r=answerInvasionDemand(g,c.team,p.canPay);if(r.accepted)log.push({t:Math.round(g.state.time),demand:p.canPay?'paid':'refused'});}
  function tick(){
+  answerDemand();
   if(g.state.time<next)return false;next=g.state.time+R.everySeconds;
   // A person walks their surroundings as the game goes on: the explored ring around the hall widens by about 6 m a minute (from 110 m, to 300 m).
   // Auto work only uses ground the player has seen, so without this a village beside poor wild food starves with forage just out of sight.

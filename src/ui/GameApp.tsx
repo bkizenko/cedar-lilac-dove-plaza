@@ -4,6 +4,7 @@ import {startTutorial} from '@/game/tutorial';
 // Retain the welcome layout for later; iteration opens straight onto the map.
 const SHOW_WELCOME=false;
 import {EncounterDialog} from "./EncounterDialog";
+import {UltimatumDialog} from "./UltimatumDialog";
 import { SettlementLedger } from "./SettlementLedger";
 import { PlayTools } from "./PlayTools";
 import { useEffect, useRef, useState } from "react";
@@ -194,6 +195,7 @@ export function GameApp() {
       <PlayTools engine={engineRef.current} />
       <SettlementLedger engine={engineRef.current} hud={hud} />
       <EncounterDialog engine={engineRef.current} />
+      <UltimatumDialog engine={engineRef.current} tick={hud} />
       {SHOW_WELCOME && hud.awaitingStart && hud.started && !fail ? (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-ink/55 backdrop-blur-[2px]">
           <p className="font-display text-xs tracking-[0.4em] text-bronze uppercase">
