@@ -30,6 +30,7 @@ import {setHallCharter} from './daughter';
 import {claimStakes} from './frontierClaim';
 import {suggestSpeciality,SPECIALITY_LABELS,type SpecialityId} from './speciality';
 import {isCharter} from './incentivesState';
+import {siteConnected} from './siteReach';
 
 export const FOUNDING_RULES={partyAdults:3,guardMeters:32,noReason:'No pressing reason to settle here.'} as const;
 type Spot={x:number;z:number};
@@ -104,6 +105,9 @@ export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number
  const party=(opts.party??defaultParty(g)).filter(id=>g.state.units.some(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner));
  if(!party.length)return{ok:false,reason:'Nobody free to found the hearth'};
  const card=foundingCard(g,spot,{party});
+ // never pay for a hall nobody can walk to (across open water): the clearing could not even start
+ {const near=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>dist(a,spot)-dist(b,spot)||a.id-b.id)[0];
+  if(near&&!siteConnected(g,near,spot))return{ok:false,reason:'No dry route reaches that ground: pick a site on the same shore'};}
  const issue=g.placementIssue('townhall',spot.x,spot.z,0);if(issue)return{ok:false,reason:issue};
  const before=new Set(g.state.buildings.map(b=>b.id));
  if(!g.placeBuilding('townhall',spot.x,spot.z,0))return{ok:false,reason:'The hall could not be placed (cost or ground)'};

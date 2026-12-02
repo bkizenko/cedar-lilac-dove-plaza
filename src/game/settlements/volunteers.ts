@@ -23,6 +23,7 @@ import {measureMotives,bestBorderSite} from '../motives/measure';
 import {LIVE_THRESHOLD} from '../motives/index';
 import {hearthLedger,rehome,type HallHearth} from './hearthCap';
 import {foundHearth,type FoundResult} from './foundingCard';
+import {siteReachable} from './siteReach';
 import {INCENTIVE_LIMITS,type VolunteerParty} from './incentivesState';
 import type {Charter} from './schema';
 
@@ -41,13 +42,17 @@ export function suggestSite(g:Game,from:{x:number;z:number}):{x:number;z:number;
  const R=VOLUNTEER_RULES,cands:{x:number;z:number}[]=[];
  const border=bestBorderSite(g,0);if(border&&border.reading.live)cands.push(border.site);
  for(const r of R.siteRing)for(let i=0;i<R.siteBearings;i++){const a=i/R.siteBearings*Math.PI*2;cands.push({x:from.x+Math.cos(a)*r,z:from.z+Math.sin(a)*r});}
- let best:{x:number;z:number;why:string;score:number}|undefined;
+ // best-first, and only the leading candidates pay for a real walking search: a ring spot across water scores like any other
+ const scored:{x:number;z:number;why:string;score:number}[]=[];
  for(const c of cands){
   if(!g.exploredAt(c.x,c.z)||g.placementIssue('townhall',c.x,c.z,0))continue;
   const ms=measureMotives(g,0,c).filter(m=>m.score>=LIVE_THRESHOLD).sort((a,b)=>b.score-a.score),score=ms.reduce((n,m)=>n+m.score,0)+.01;
-  if(!best||score>best.score)best={x:c.x,z:c.z,score,why:ms[0]?.cause??'open ground'};
+  scored.push({x:c.x,z:c.z,score,why:ms[0]?.cause??'open ground'});
  }
- return best?{x:best.x,z:best.z,why:best.why}:undefined;
+ // a stable sort keeps the old tie-break (the earliest candidate wins an equal score)
+ const order=scored.map((c,i)=>({c,i})).sort((a,b)=>b.c.score-a.c.score||a.i-b.i);
+ for(const {c} of order)if(siteReachable(g,from,c))return{x:c.x,z:c.z,why:c.why};
+ return undefined;
 }
 function fileParty(g:Game,p:VolunteerParty,at:{x:number;z:number}){
  const elsewhere=p.motive==='land';
