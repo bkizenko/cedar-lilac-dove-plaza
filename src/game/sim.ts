@@ -128,7 +128,7 @@ import {paintedFieldIssue} from './fieldPaint';
 import {plotSurveyPoints,PLOT_TOPOGRAPHY_RULES,fieldTopographyIssue} from './plotTopography';
 import {captureTarget,captureIntentAI,secureVillage,occupationActorAI,tickOccupation,occupationStatus,integrateOccupiedVillage,withdrawOccupation,releaseConflictAssignment,missionMayTargetBuilding,missionMayTargetCivilian} from './conflictIntent';
 import {prisonerAI,prisonerIndependentNeeds,acceptPrisonerSurrender,provisionPrisoner,releasePrisoner,assignPrisonerGuard,recordPrisonerDeath} from './captivity';
-import {initializeSurvival,tickSurvival,waterCollectionAI,fireWarmingAI,pauseWaterCollection,deliverWaterCargo} from './survivalNeeds';
+import {initializeSurvival,tickSurvival,waterCollectionAI,fireWarmingAI,pauseWaterCollection,deliverWaterCargo,waterDropFor} from './survivalNeeds';
 import {gatherToolStep,miningTimeFactor,workToolExtraCatch} from './workTools';
 import {updateSeasonReports} from './seasonReports';
 import {recordSimulationEvent} from './simulationEvents';
@@ -4804,7 +4804,7 @@ export class Game {
     // New work waits for a carried water load to reach storage, just as ordinary
     // full-handed reassignment does. Explicit movement/hold orders still win.
     if(u.waterWork?.paused&&u.waterWork.liters>0&&['idle','gather','build','return'].includes(u.order)){
-      const drop=this.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(this,u,drop):null;
+      const found=waterDropFor(this,u),drop=found?.drop,spot=found?.spot;
       u.order='return';
       if(!drop||!spot){u.workReason='Water cargo waiting for a reachable store';return;}
       u.tx=spot.x;u.tz=spot.z;

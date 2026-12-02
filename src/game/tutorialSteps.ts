@@ -42,7 +42,7 @@ export const TUTORIAL_STEP_DATA:TutorialStepData[]=[
   text:'A storehouse keeps food and goods out of the weather and raises how much you can hold. Place it beside your work area so carrying is short.',
   highlight:[DOCK('Build'),'.hw-tabs button[aria-label="Village"]','.hw-tile[aria-label="Storehouse"]'],check:'storage'},
  {id:'field',chapter:'Fields',title:'Plant a field',goal:'Mark out a field',target:'build',
-  text:'A field needs a crop your people know. Gather the marked wild plants (grain, pulses or tubers) to bring home seed samples, then choose Test seeds in Knowledge (Auto work tries them by itself). Then open Build, the Food tab, and choose Plant field on open, flat ground near water. Sow in spring or early summer: the harvest in autumn is what carries the village through winter.',
+  text:'A field needs a crop your people know. Gather the marked wild plants (grain, pulses or tubers) to bring home seed samples, then open Ages and press Test seeds in Knowledge (the Food ledger calls it Test grain cultivation; Auto work tries them by itself). Then open Build, the Food tab, and choose Plant field on open, flat ground near water. Sow in spring or early summer: the harvest in autumn is what carries the village through winter.',
   highlight:[DOCK('Build'),'.hw-tabs button[aria-label="Food"]','.hw-tile[aria-label="Plant field"]'],check:'field'},
  {id:'seasons',chapter:'Seasons',title:'Watch the seasons turn',goal:'See the season change',target:'time',
   text:'The clock shows the time of day, the season and the year. Spring is for sowing, summer for growing, autumn for harvest and storing. Speed buttons beside the clock make time pass faster; Space pauses.',

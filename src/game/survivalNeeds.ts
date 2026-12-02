@@ -20,7 +20,7 @@ import type {Game} from './sim';
 import type {Building,GameState,Unit} from './types';
 import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
-import {supplyApproach,supplyReached} from './campAnchor';
+import {supplyApproach,supplyReached,supplyDrops,type SupplyDrop} from './campAnchor';
 export const SURVIVAL_RULES={version:1,waterLitersPerPersonSecond:.008,startingWaterSeconds:600,
  waterWarningSeconds:180,autoCollectBelowSeconds:600,waterTripLiters:24,collectSeconds:12,
  sourceSearchMeters:900,thirstGraceSeconds:180,thirstFatalExposureSeconds:1800,
@@ -245,18 +245,30 @@ export function beginWaterCollection(g:Game,team=0,automatic=false){
  u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);g.workBoard.reset();
  u.workReason='Collecting drinking water from a freshwater bank';return {accepted:true,reason:'Water carrier dispatched',actorId:u.id};
 }
+/** FOOD3 (BT6-2/6-6): a returning carrier used to wait forever ("Water cargo waiting for a reachable camp or store", 300+ s, 5 m from a
+ * finished hearth) when the single nearest supply entrance had no clear approach (an unfinished foundation across it, a crowded frontage).
+ * The nearest entrance still wins when it is reachable, so ordinary trips are unchanged. Otherwise: every other supply entrance by distance,
+ * then any finished building of the society (the water is poured into the village stock where the carrier can reach), nearest first. */
+export function waterDropFor(g:Game,u:Unit):{drop:SupplyDrop;spot:{x:number;z:number}}|null{
+ const first=g.nearestDrop(u.x,u.z,u.team),firstSpot=first?supplyApproach(g,u,first):null;
+ if(first&&firstSpot)return {drop:first,spot:firstSpot};
+ const byDistance=<T extends {x:number;z:number}>(list:T[])=>list.slice().sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+ for(const drop of byDistance(supplyDrops(g,u.team))){if(drop===first)continue;const spot=supplyApproach(g,u,drop);if(spot)return {drop,spot};}
+ for(const b of byDistance(g.state.buildings.filter(b=>b.team===u.team&&b.hp>0&&g.finished(b)&&b.type!=='bridge'))){const spot=g.interactionSpot(u,b);if(spot)return {drop:b,spot};}
+ return null;
+}
 /** Credits only cargo that physically reached a real supply entrance. */
 export function deliverWaterCargo(g:Game,u:Unit):number{
  const work=u.waterWork,stock=g.tribe(u.team)?.survival;if(!work||work.liters<=0||!stock)return 0;
- const drop=g.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(g,u,drop):null;
- if(!drop||!spot||!supplyReached(g,u,drop,spot))return 0;
+ const found=waterDropFor(g,u);
+ if(!found||!supplyReached(g,u,found.drop,found.spot))return 0;
  const liters=work.liters;stock.waterLiters+=liters;stock.waterDeliveredLiters+=liters;u.waterWork=undefined;wearWaterVessel(g,u);return liters;
 }
 export function waterCollectionAI(g:Game,u:Unit,dt:number){
  const w=u.waterWork;
  if(!w||w.paused||u.order!=='hold'||u.emergency||g.state.survivalVersion!==1)return false;
  if(w.phase==='returning'){
-  const drop=g.nearestDrop(u.x,u.z,u.team),spot=drop?supplyApproach(g,u,drop):null;
+  const found=waterDropFor(g,u),drop=found?.drop,spot=found?.spot;
   if(!drop||!spot){u.workReason='Water cargo waiting for a reachable camp or store';return true;}
   u.tx=spot.x;u.tz=spot.z;if(!supplyReached(g,u,drop,spot)){g.steer(u,dt);u.workReason=`Returning ${w.liters.toFixed(0)} L of drinking water`;return true;}
   deliverWaterCargo(g,u);u.order='idle';u.workReason='Drinking water delivered';g.invalidateRoute(u);g.workBoard.reset();return true;

@@ -5,8 +5,9 @@
 import type {Game} from './sim';
 import {calendar,reserveSeconds,isDependent,sowingStillPays} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
-import {cultivationIssue} from './cultivation';
+import {cultivationIssue,cultivationStep} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
+import {foodLimit} from './foodLimit';
 
 export const FOOD_PLAN_RULES={
  /** Stores must cover the seconds left until spring times this margin (spoilage, winter appetite). */
@@ -40,22 +41,24 @@ export function outlookFoodUrgency(g:Game,team:number):number|null{
 }
 /** One short line on what to do about food, keyed to reserve seconds; shared by First Needs and the planner banner. */
 export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
- const s=Math.max(0,Math.round(o.reserve));
+ const s=Math.max(0,Math.round(o.reserve)),lim=foodLimit(g,0);
  // BF4: with Auto work off nobody forages, sows or harvests until told, so the first thing food needs is somebody put to work on it.
  if(g.state.autoWorkEnabled===false){
   const waiting=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&(u.order==='hold'||u.order==='idle')).length;
   const farmers=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&u.foodRole===true).length;
   const lead=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
+  if(waiting>0&&lim.kind!=='wild'&&lim.kind!=='backlog'&&o.reserve<450)return `${lead} ${lim.text}${waiting>0?` ${waiting} ${waiting===1?'person is':'people are'} waiting for orders (Auto work is off): select them and give that job.`:''}`;
   if(waiting>0&&farmers<Math.max(1,Math.ceil(g.popNow(0)/2)))return `${lead} Auto work is off, so ${waiting} ${waiting===1?'person is':'people are'} waiting for orders: select them and press Food (and keep some on the field once it is sown), or turn Auto work on.`;
  }
  // UI2 (BT4-13): name the season we are in (spring is "now" in spring, not a year away) and only tell people to plant when planting can still work.
  const head=o.reserve<90?`Food runs out in about ${s} s.`:o.phase===0?`Food lasts about ${s} s; it is spring now.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
- if(o.reserve<90)return g.state.autoWorkEnabled===true?`${head} Auto work is on; if people are not already on food, send them to berries, game or fish yourself (right-click them).`:`${head} Send people to berries, game or fish now (right-click them).`;
- {// FOOD1: raw fish and grain cannot be eaten, and a full-looking store of them is how a village starves: say so before the ready food runs out.
-  const raw=Math.round((g.tribe(0).foodLots?.fish||0)+(g.tribe(0).foodLots?.grain||0));
-  if(raw>=24&&o.reserve<450)return `${head} ${raw} of the stored food is raw fish or grain that nobody can eat yet: cook, smoke or dry fish at a hearth or smokehouse, and thresh and winnow grain.`;
+ // FOOD3 (BT6-7): name the need that actually limits ready food (water for grain, a hearth, fuel, cooking slots) before telling people to forage.
+ if(o.reserve<90){
+  if(lim.kind!=='wild')return `${head} ${lim.text}`;
+  return g.state.autoWorkEnabled===true?`${head} Auto work is on; if people are not already on food, send them to berries, game or fish yourself (right-click them).`:`${head} ${lim.text}`;
  }
- if(!o.cultivated)return `${head} Forage, hunt or fish, and gather marked wild plants for seed samples so you can plant fields (Knowledge: Test seeds).`;
+ if(lim.kind!=='wild'&&o.reserve<450&&lim.raw>=24)return `${head} ${lim.text}`;
+ if(!o.cultivated)return `${head} Forage, hunt or fish. ${cultivationStep(g)}`;
  if(o.fields===0)return o.phase<2?`${head} Plant a field now: Build, Food tab, Plant field. Fields must be sown in spring or early summer.`:`${head} Hunt, fish and keep stores dry; plant a field when spring comes.`;
  return `${head} Forage, hunt or fish to fill the stores; a storehouse lets people dry food so it keeps.`;
 }
