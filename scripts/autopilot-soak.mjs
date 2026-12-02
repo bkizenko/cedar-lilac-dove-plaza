@@ -9,7 +9,7 @@ import {reserveSeconds} from '../src/game/settlement.ts';
 import {answerParty,foundHearth,suggestSite} from '../src/game/settlements/index.ts';
 
 const arg=(k,d)=>{const a=process.argv.find(x=>x.startsWith(`--${k}=`));return a?a.slice(k.length+3):d;};
-const SEEDS=arg('seeds','1,2').split(',').map(Number),YEARS=Number(arg('years',2)),DT=Number(arg('dt',0.34)),FLAGS=arg('flags','full'),VERBOSE=process.argv.includes('--verbose'),FOUND=!process.argv.includes('--no-found'),YEAR=1800;
+const SEEDS=arg('seeds','1,2').split(',').map(Number),YEARS=Number(arg('years',2)),DT=Number(arg('dt',0.34)),FLAGS=arg('flags','full'),VERBOSE=process.argv.includes('--verbose'),FOUND=!process.argv.includes('--no-found'),PARTY=!process.argv.includes('--no-party'),YEAR=1800;
 const seeded=(seed,fn)=>{const old=Math.random;let n=seed>>>0;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};try{return fn();}finally{Math.random=old;}};
 const mine=s=>s.units.filter(u=>u.team===0&&u.hp>0);
 const halls=s=>s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&b.build>=1);
@@ -20,12 +20,16 @@ function runOne(seed){return seeded(seed*7919+13,()=>{
  g.enterIsland();g.state.paused=false;g.state.speed=1;g.state.autoWorkEnabled=true;g.checkVictory=()=>{};
  {const c=g.campOf(0),sp=g.findOpenSpot(c.x,c.z,'townhall',0);if(!sp||!g.placeBuilding('townhall',sp.x,sp.z,0))out.errors.push('no hall placed');}
  const bot=makeNovicePlayerBot(g,{seed});
+ const lastHit=new Map(),seen=new Map();out.deathsBy={combat:0,hunger:0,other:0};out.deathLog=[];
+ {const orig=g.applyCombatDamage.bind(g);g.applyCombatDamage=(team,target,...rest)=>{if(target?.kind==='unit'&&target.team===0&&team!==0)lastHit.set(target.id,{team,t:g.state.time});return orig(team,target,...rest);};}
+ const watchDeaths=()=>{const now=new Set();for(const u of g.state.units)if(u.team===0&&u.hp>0){now.add(u.id);seen.set(u.id,{hunger:u.hunger??0,x:Math.round(u.x),z:Math.round(u.z),order:u.order,why:u.workReason});}
+  for(const [id,v] of [...seen]){if(now.has(id))continue;seen.delete(id);const h=lastHit.get(id),c=h&&g.state.time-h.t<30?'combat':v.hunger>50?'hunger':'other';out.deathsBy[c]++;if(out.deathLog.length<12)out.deathLog.push(`${Math.round(g.state.time)}s ${c} hunger=${Math.round(v.hunger)} ${v.order} ${String(v.why||'').slice(0,30)}`);}};
  {const mh=g.makeHostile.bind(g);g.makeHostile=function(team){const was=!!g.tribe(team)?.hostile;mh(team);if(!was&&g.tribe(team)?.hostile)out.hostileWhy=(out.hostileWhy||[]).concat([`${Math.round(g.state.time)}s team ${team}: `+new Error().stack.split('\n').slice(2,6).map(l=>l.trim().replace(/\(.*src\/game\//,'(')).join(' < ')]);};}
- let nextAuto=60,lastFound=-1e9;
+ let nextAuto=60,lastFound=-1e9,steps=0;
  // the player's autopilot: say yes to volunteer parties (chartered town, which runs itself), and found a town when the home hall is well fed and big
  const autopilot=()=>{
   const st=g.state;if(st.time<nextAuto||!st.settlements)return;nextAuto=st.time+60;
-  for(const p of [...(st.settlements.parties||[])]){const r=answerParty(g,p.id,'found-town');out.partyAnswers=(out.partyAnswers||0)+1;if(r.ok)out.townsFounded++;}
+  if(PARTY)for(const p of [...(st.settlements.parties||[])]){const popBefore=mine(st).length,r=answerParty(g,p.id,'found-town');out.partyAnswers=(out.partyAnswers||0)+1;(out.partyLog??=[]).push(`${Math.round(st.time)}s pop${popBefore} members${p.members?.length} ${r.ok?'ok':'refused'}: ${String(r.reason).slice(0,90)}`);if(r.ok)out.townsFounded++;}
   const hs=halls(st);
   if(FOUND&&hs.length&&hs.length<4&&mine(st).length>=14&&reserveSeconds(g,0)>700&&st.time-lastFound>900){
    const site=suggestSite(g,hs[hs.length-1]);if(site){const r=foundHearth(g,{x:site.x,z:site.z},'town');lastFound=st.time;if(r.ok)out.townsFounded++;else out.foundRefused=r.reason;}
@@ -34,7 +38,7 @@ function runOne(seed){return seeded(seed*7919+13,()=>{
  const total=YEARS*YEAR,every=YEAR/6;let next=every,prevHostile=new Set(),lastPop=mine(g.state).length,idleRun=0,starveRun=0;
  while(g.state.time<total&&!g.state.ended){
   if(g.state.encounter)answerEncounter(g,'observe');
-  g.step(DT);bot.tick();autopilot();
+  g.step(DT);bot.tick();autopilot();if(steps++%3===0)watchDeaths();
   const s=g.state;
   // war watch: a society turning hostile to the player
   for(const t of s.tribes)if(t.id!==0&&t.id!==3){const h=!!t.hostile||g.isFoe(0,t.id);if(h&&!prevHostile.has(t.id)){out.warEvents.push({t:Math.round(s.time),team:t.id,name:t.name});prevHostile.add(t.id);}if(!h)prevHostile.delete(t.id);}
@@ -44,7 +48,7 @@ function runOne(seed){return seeded(seed*7919+13,()=>{
    out.maxIdle=Math.max(out.maxIdle,idle);
    idleRun=idle>=3&&idle*2>=us.filter(u=>u.type==='worker').length?idleRun+1:0;if(idleRun===3)out.idleStalls++;
    const sm={t:Math.round(s.time),pop:us.length,workers:us.filter(u=>u.type==='worker').length,halls:halls(s).length,food:Math.round(g.tribe(0).food||0),reserve:Math.round(reserveSeconds(g,0)),idle,
-    towns:s.settlements?.records?.length??0,lab:s.laborPolicy,rv:s.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>s.units.filter(u=>u.team===t.id&&u.hp>0).length).join('/'),farms:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).length,seeds:g.tribe(0).seeds||0,crops:(g.tribe(0).cultivated||[]).length,trial:!!g.tribe(0).cropTrial,huts:s.buildings.filter(b=>b.team===0&&b.type==='hut'&&b.hp>0).length,cap:g.popCap(0)};
+    towns:s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&b.build<1).length,lab:s.laborPolicy,rv:s.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>s.units.filter(u=>u.team===t.id&&u.hp>0).length).join('/'),farms:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).length,seeds:g.tribe(0).seeds||0,crops:(g.tribe(0).cultivated||[]).length,trial:!!g.tribe(0).cropTrial,huts:s.buildings.filter(b=>b.team===0&&b.type==='hut'&&b.hp>0).length,cap:g.popCap(0)};
    if(VERBOSE)sm.reasons=Object.entries(reason).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${k}:${v}`).join(' | ');
    out.samples.push(sm);if(VERBOSE)console.log(' ',JSON.stringify(sm));
   }
@@ -58,8 +62,10 @@ console.log(`autopilot-soak seeds=${SEEDS} years=${YEARS} flags=${FLAGS}`);
 for(const seed of SEEDS){
  const t0=performance.now();let r;try{r=runOne(seed);}catch(e){console.log(`seed ${seed} CRASH ${String(e?.stack||e).split('\n').slice(0,5).join(' | ')}`);fail=true;continue;}
  console.log(`seed ${seed}: sim=${r.simTime}s wall=${((performance.now()-t0)/1000).toFixed(0)}s ended=${r.ended} pop=${r.finalPop} halls=${r.finalHalls} maxIdle=${r.maxIdle} idleStalls=${r.idleStalls} townsFounded=${r.townsFounded} partyAnswers=${r.partyAnswers||0} ${r.foundRefused?'foundRefused='+r.foundRefused:''}`);
- console.log('  samples:',r.samples.map(x=>`${x.t}:p${x.pop}/f${x.food}/r${x.reserve}/h${x.halls}/i${x.idle}/s${x.towns}/rv${x.rv}`).join(' '));
+ console.log('  samples:',r.samples.map(x=>`${x.t}:p${x.pop}/f${x.food}/r${x.reserve}/h${x.halls}/i${x.idle}/u${x.towns}/rv${x.rv}`).join(' '));
  console.log('  war events:',r.warEvents.length?JSON.stringify(r.warEvents):'none');
+ if(r.partyLog)console.log('  parties:',r.partyLog.join(' ; '));
+ console.log('  deaths combat/hunger/other:',JSON.stringify(r.deathsBy),r.deathLog.join(' ; '));
  if(r.hostileWhy)console.log('  hostility via:',r.hostileWhy.join('\n    '));
  console.log('  sim errors:',r.simErrors.length?r.simErrors.join('; '):'none');
  if(r.ended||r.errors.length||r.simErrors.length||r.idleStalls||r.finalPop===0)fail=true;
