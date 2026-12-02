@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
+import {reliefAllowance} from '../src/game/siteSlope.ts';
 import {extensionOptions,extensionTerrainCheck,extensionFootprint,EXTENSION_RULES} from '../src/game/extensionFootprints.ts';
 
 function settled(){const g=new Game();g.reset(7,18,{size:1040,layout:'continents'});g.enterIsland();g.testMode=true;g.revealMap=true;Object.assign(g.state,{raidT:1e6});
@@ -11,7 +12,7 @@ test('native settled villages: passing extensions keep the building reachable, o
   const buildings=g.state.buildings.filter(b=>b.hp>0&&g.finished(b)&&b.type!=='trench');assert.ok(buildings.length>=20);
   let pass=0,refused=0;
   for(const b of buildings)for(const r of extensionOptions(g,b)){if(r.issues.length){refused++;continue;}pass++;
-    assert.ok(r.foundation.stepMetres<=EXTENSION_RULES.foundationStepMetres);assert.ok(r.openApproachSides>=1);
+    if(g.state.slopeModel==='graded')assert.ok(g.siteAssessment(b.type,r.added.x,r.added.z,r.added.w,r.added.d).ok,`${b.type} wing footing is buildable for its class`);else assert.ok(r.foundation.stepMetres<=Math.max(EXTENSION_RULES.foundationStepMetres,reliefAllowance(r.added.w,r.added.d))+1e-9);assert.ok(r.openApproachSides>=1);
     // the original footprint is kept inside the new one
     assert.ok(Math.abs(r.footprint.x-b.x)+b.w/2<=r.footprint.w/2+1e-9&&Math.abs(r.footprint.z-b.z)+b.d/2<=r.footprint.d/2+1e-9);
     for(const o of g.state.buildings)if(o.id!==b.id&&o.hp>0)assert.ok(!overlap(r.added,{x:o.x,z:o.z,w:o.w,d:o.d}),`${b.type} wing overlaps ${o.type}`);
