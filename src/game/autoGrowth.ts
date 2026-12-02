@@ -12,7 +12,7 @@ import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 import {autoDefenceBuildWants} from './autoDefence';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish plus grain in store that asks for another hearth */rawBacklog:60} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish plus grain in store that asks for another hearth */rawBacklog:60,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
@@ -39,10 +39,13 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
   if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4,1+Math.floor(g.popNow(team)/6))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
  // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
  out.push(...autoDefenceBuildWants(g,team));
- if(reserveSeconds(g,team)<R.minReserve)return out;
+ // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
+ // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
+ const reserve=reserveSeconds(g,team);if(reserve<R.homeMinReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
  if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
+ if(reserve<R.minReserve)return [...new Set(out)];
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
  if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/R.peoplePerStore)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  return [...new Set(out)];
@@ -51,13 +54,17 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
 export function planAutoGrowth(g:Game,team=0){
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
- let type:BldType|undefined;
- for(const w of autoGrowthWants(g,team)){if(!BUILDINGS[w])continue;const c=buildingCost(w,g,team);if(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack){type=w;break;}}
- if(!type)return false;
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
- const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)return false;
- const before=g.state.buildings.length;
- if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)return false;
- if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':'Auto work laid out new housing: the village is out of spare beds',4);
- return true;
+ // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
+ // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
+ for(const type of autoGrowthWants(g,team)){
+  if(!BUILDINGS[type])continue;const c=buildingCost(type,g,team);
+  if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))continue;
+  const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)continue;
+  const before=g.state.buildings.length;
+  if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)continue;
+  if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
+  return true;
+ }
+ return false;
 }
