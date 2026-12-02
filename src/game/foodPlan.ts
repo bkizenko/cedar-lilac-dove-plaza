@@ -47,8 +47,8 @@ export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
   const waiting=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&(u.order==='hold'||u.order==='idle')).length;
   const farmers=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&u.foodRole===true).length;
   const lead=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
-  if(waiting>0&&lim.kind!=='wild'&&lim.kind!=='backlog'&&o.reserve<450)return `${lead} ${lim.text}${waiting>0?` ${waiting} ${waiting===1?'person is':'people are'} waiting for orders (Auto work is off): select them and give that job.`:''}`;
-  if(waiting>0&&farmers<Math.max(1,Math.ceil(g.popNow(0)/2)))return `${lead} Auto work is off, so ${waiting} ${waiting===1?'person is':'people are'} waiting for orders: select them and press Food (and keep some on the field once it is sown), or turn Auto work on.`;
+  if(waiting>0&&lim.kind!=='wild'&&lim.kind!=='backlog'&&o.reserve<450)return `${lead} ${lim.text}${waiting>0?` ${waiting} ${waiting===1?'person is':'people are'} waiting for orders (Auto work is off): select them and give that job (leave one or two for water: Village > Work > Collect water).`:''}`;
+  if(waiting>0&&farmers<Math.max(1,Math.ceil(g.popNow(0)/2)))return `${lead} Auto work is off, so ${waiting} ${waiting===1?'person is':'people are'} waiting for orders: select them and press Food (and keep some on the field once it is sown, and one or two on water: Village > Work > Collect water), or turn Auto work on.`;
  }
  // UI2 (BT4-13): name the season we are in (spring is "now" in spring, not a year away) and only tell people to plant when planting can still work.
  const head=o.reserve<90?`Food runs out in about ${s} s.`:o.phase===0?`Food lasts about ${s} s; it is spring now.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;

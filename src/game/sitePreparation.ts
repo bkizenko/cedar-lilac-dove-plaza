@@ -103,7 +103,30 @@ function leaveFootprint(g:Game,u:Unit,b:Building,dt:number){if(!insidePreparatio
 /** Explicit preparation owns no second resource executor or cargo inventory. */
 export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationId===undefined)return false;const b=g.state.buildings.find(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0);if(!b||!pendingSitePreparation(b)){releaseSitePreparationWorker(g,u);return false;}const status=sitePreparationStatus(g,b);if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>n>0)){u.order='return';u.node=null;g.workerAI(u,dt);return true;}if(status.phase==='paused'||status.phase==='blocked'){u.order='hold';u.node=null;u.workReason=status.issue||'Site clearing blocked';return true;}if(status.phase==='waiting-for-exit'||status.phase==='ready'){if(leaveFootprint(g,u,b,dt))return true;u.order='hold';u.node=null;return true;}if(assignSitePreparation(g,u,b)){g.workerAI(u,dt);return true;}u.order='hold';u.node=null;u.workReason='Waiting for a reachable clearing source';return true;}
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
-export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
+export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&reviewClearingStall(g,b,status.remaining))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
+/** STAB2 / BT8-1: a site whose remaining clearing sources nobody can reach (a berry bush on an unwalkable tile, a tree walled in by water) kept its hut
+ * "Waiting for a reachable clearing source" for 1150 s. Reads only the world: after UNREACHABLE_SECONDS with no progress, a remaining source that none of the
+ * society's people near the site can walk to is treated as cleared (its stock set to nothing); a site that still makes no progress after STALL_CANCEL_SECONDS is
+ * cancelled and refunded so Auto work can place it elsewhere. A source that is merely busy (a peer is on it, a cutter holds the tree) is never judged. */
+export const CLEARING_STALL_RULES={unreachableSeconds:90,cancelSeconds:600} as const;
+const clearingStalls=new WeakMap<Game['state'],Map<number,{sig:string;since:number}>>();
+function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean{
+ let m=clearingStalls.get(g.state);if(!m){m=new Map();clearingStalls.set(g.state,m);}
+ const now=g.state.time,sig=remaining.map(n=>`${n.id}:${Math.round(n.amount*4)}`).join(',');
+ const e=m.get(b.id);if(!e||e.sig!==sig){m.set(b.id,{sig,since:now});return false;}
+ const idle=now-e.since;if(idle<CLEARING_STALL_RULES.unreachableSeconds)return false;
+ const probes=g.state.units.filter(u=>u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.boat).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,6);
+ if(!probes.length)return false;
+ let cleared=0;
+ for(const n of remaining){
+  const range=n.kind==='tree'||n.kind==='stone'?3.2:1.22;
+  const reachable=probes.some(u=>{const at=g.nearestWalk(u,n.x,n.z);return !!at&&Math.hypot(at.x-n.x,at.z-n.z)<=range&&g.workBoard.connected(g,u.x,u.z,at.x,at.z);});
+  if(!reachable){n.amount=0;cleared++;}
+ }
+ if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}
+ if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
+ return false;
+}
 /** Stall rescue (AUTO2): a founding hall (one with a settlements record) still clearing its site this long after it was paid is given up:
  * cancelSitePreparation refunds the bill, its people go home to the capital, the hall record falls away at the next settlements review.
  * Reads state only (createdAt), so a loaded save behaves like a continuous run. Same value as settlements/siteReach SITE_REACH_RULES.stallSeconds. */

@@ -9,6 +9,9 @@
 import type {Game} from './sim';
 import type {Unit,ResKind} from './types';
 import {reserveSeconds,isDependent} from './settlement';
+import {resourceFull} from './storageCaps';
+import {orderConstruction} from './construction';
+import {hasConstructionWork} from './constructionTargets';
 import {survivalStatus,beginWaterCollection,SURVIVAL_RULES} from './survivalNeeds';
 
 export const IDLE_RESCUE_RULES={alertAfter:45,rescueBelowSeconds:240,rescueEvery:30,adultsPerWaterCarrier:5,adultsPerWoodcutter:4,fuelWarnSeconds:180} as const;
@@ -30,17 +33,39 @@ export function rescueNeeds(g:Game):RescueNeeds{
  let water=0,wood=0;
  if(s.enabled){
   if(s.waterSeconds<SURVIVAL_RULES.waterWarningSeconds)water=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWaterCarrier))-s.waterWorkers);
-  if(s.fuelDemandWoodPerSecond>0&&(s.fuelSeconds<R.fuelWarnSeconds||s.coldResidents>0))wood=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWoodcutter))-s.fuelWorkers);
+  // STAB2 / BT8-6: cold alone is not a reason to cut when the stores already hold plenty of fuel or are at their cap (sent 2 cutters with 800-965 logs).
+  if(s.fuelDemandWoodPerSecond>0&&(s.fuelSeconds<R.fuelWarnSeconds||s.coldResidents>0&&s.fuelSeconds<R.fuelWarnSeconds*4&&!resourceFull(g,0,'wood')))wood=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWoodcutter))-s.fuelWorkers);
  }
  return {water,wood,food:reserveSeconds(g,0)<R.rescueBelowSeconds};
+}
+
+/** STAB2 / BT8-1 (second case): with Auto work off and every adult locked to Food, a paid hut stood 880 s with no builder because nobody was free to pick it up.
+ * A finished-paying site (no unpaid plan, not paused) that no one has worked on for BUILDER_RESCUE_SECONDS gets its single nearest adult, preferring an idle one,
+ * and otherwise one the rescue itself put to work. Never someone the player is directing to build; one builder, once per site per review. */
+export const BUILDER_RESCUE_SECONDS=150;
+const siteSeen=new WeakMap<Game['state'],Map<number,number>>();
+function rescueBuilders(g:Game){
+ const st=g.state;let seen=siteSeen.get(st);if(!seen){seen=new Map();siteSeen.set(st,seen);}
+ const live=new Set<number>();
+ for(const b of st.buildings){
+  if(b.team!==0||b.hp<=0||b.planPaused||b.plannedCost||g.finished(b)||b.build>0&&st.units.some(u=>u.buildOrder===b.id)){continue;}
+  if(!hasConstructionWork(b)||st.units.some(u=>u.hp>0&&u.team===0&&(u.buildOrder===b.id||u.sitePreparationId===b.id)))continue;
+  live.add(b.id);const first=seen.get(b.id)??st.time;seen.set(b.id,first);
+  if(st.time-first<BUILDER_RESCUE_SECONDS)continue;
+  const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&u.order!=='build'&&(!u.jobLock||(rescued.get(st)?.has(u.id)??false)||u.job==='food'||u.job==='wood'||u.job==='stone')).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock)||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+  const u=pool[0];if(!u)continue;
+  if(orderConstruction(g,b,[u])){seen.set(b.id,st.time);g.banner('A building site had no builder for a while: one resident was sent to it.',6);}
+ }
+ for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
 }
 
 /** Once a second from the economy tick. Returns the number of people given a job (0 mostly). */
 export function tickIdleRescue(g:Game):number{
  const st=g.state;if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
+ rescueBuilders(g);
  const waiting=waitingAdults(g);
  const everyone=waiting.length>0&&waiting.length>=adultCount(g);
- if(everyone&&st.time>=R.alertAfter&&!alerted.has(st)){alerted.add(st);g.banner(`Nobody is working: Auto work is off. Select your people and press Food, or turn Auto work on.`,10);}
+ if(everyone&&st.time>=R.alertAfter&&!alerted.has(st)){alerted.add(st);g.banner(`Nobody is working: Auto work is off. Select your people and press Food (keep one on Village > Work > Collect water), or turn Auto work on.`,10);}
  if((lastRescue.get(st)??-Infinity)+R.rescueEvery>st.time)return 0;
  const needs=rescueNeeds(g);
  if(!needs.water&&!needs.wood&&!needs.food)return 0;

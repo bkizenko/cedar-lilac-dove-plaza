@@ -56,7 +56,9 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
  {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
-  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4,1+Math.floor(g.popNow(team)/6))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+ // STAB2 / BT8-5: cooking capacity follows the raw backlog, not only the head-count (pop frozen at 28 with 679 raw waiting stayed capped at four hearths).
+
  // AUTO4 (BT7-3): a raw stockpile at its cap stops the haul and parks the gatherers ("Stores full of wood - build a storehouse"); the food rule below only fires on a full larder,
  // so 3500 logs in a 1466 cap never got one. Allowed whatever the larder holds (a storehouse is wood, which is what is overflowing).
  if(team===0&&overflowing(g,team)&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStore)+R.overflowStores&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');

@@ -139,10 +139,10 @@ export function survivalStatus(g:Game,team=0){
   fuelWorkers:people.filter(u=>u.order==='gather'&&u.job==='wood').length,temp,waterDemandLitersPerSecond:demand,
   fuelDemandWoodPerSecond:fuelDemand,sheltered:people.filter(u=>sheltered(g,u)).length,metrics:stock};
 }
-function free(g:Game,u:Unit,automatic=false){
+function free(g:Game,u:Unit,automatic:boolean|'override'=false){
  return u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.emergency&&!u.boat&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&!u.resting&&
  !u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!hasTaskCommitment(u,'waterWork')&&(!u.waterWork||u.waterWork.paused)&&
- (automatic?(!u.jobLock&&['idle','gather',...(g.state.autoWorkEnabled===false?['hold']:[])].includes(u.order)):['idle','hold','gather','return','move'].includes(u.order));
+ (automatic==='override'?['idle','gather','hold'].includes(u.order):automatic?(!u.jobLock&&['idle','gather',...(g.state.autoWorkEnabled===false?['hold']:[])].includes(u.order)):['idle','hold','gather','return','move'].includes(u.order));
 }
 type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
 /** Matches steer's physical destination collision test, including the actor's
@@ -196,7 +196,7 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number}):Source|null{
  candidates.sort((a,b)=>Math.hypot(a.bankX-u.x,a.bankZ-u.z)-Math.hypot(b.bankX-u.x,b.bankZ-u.z));return candidates[0]??null;
 }
 type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
-function proposal(g:Game,team:number,automatic=false):WaterProposal{
+function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{
  if(g.state.survivalVersion!==1||!g.tribe(team)?.survival)return {reason:'This saved village uses the previous survival rules'};
  const adults=[...g.state.units].filter(u=>u.team===team&&free(g,u,automatic)).sort((a,b)=>Number(b.selected)-Number(a.selected));
  if(!adults.length)return {reason:'Choose an empty-handed adult without a reserved project'};
@@ -237,7 +237,7 @@ export function validSurvivalState(state:GameState):boolean{
  }
  return true;
 }
-export function beginWaterCollection(g:Game,team=0,automatic=false){
+export function beginWaterCollection(g:Game,team=0,automatic:boolean|'override'=false){
  issueCache.delete(g);const p=proposal(g,team,automatic);if(p.reason||!p.u)return {accepted:false,reason:p.reason??'No water carrier available'};
  const u=p.u,previous=u.waterWork;g.interruptMission(u);
  if(!previous)u.waterWork={...p.source!,phase:'outbound',progressSeconds:0,liters:0};
@@ -342,6 +342,9 @@ export function tickSurvival(g:Game,dt:number){
  // overrides a direct order or takes an actor from paid/reserved work.
  if(review){
   autoCheck.set(g,g.state.time+5);
-  for(const tr of g.state.tribes){const status=survivalStatus(g,tr.id);if(status.enabled&&status.waterSeconds<rules.autoCollectBelowSeconds&&status.waterWorkers<Math.max(1,Math.ceil(residents(g,tr.id).length/25)))beginWaterCollection(g,tr.id,true);}
+  for(const tr of g.state.tribes){const status=survivalStatus(g,tr.id);if(status.enabled&&status.waterSeconds<rules.autoCollectBelowSeconds&&status.waterWorkers<Math.max(1,Math.ceil(residents(g,tr.id).length/25))){
+   // STAB2 / BT8-2: when every free hand is job-locked (First Needs says select people and press Food), water must still be carried.
+   // A locked adult who is only gathering or waiting (never on paid, reserved or loaded work) lends one trip; the lock stays and resumes afterwards.
+   if(!beginWaterCollection(g,tr.id,true).accepted&&status.waterWorkers===0)beginWaterCollection(g,tr.id,'override');}}
  }
 }

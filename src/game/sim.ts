@@ -317,6 +317,8 @@ const WALK_CLEARANCE = 0.12;
 const DAY_RATE = 86400 / simulationDaySeconds;
 
 const EMPTY_BUCKET: number[] = [];
+/** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
+const HEARTH_SPACING = 8;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -5742,6 +5744,8 @@ export class Game {
         const z = cz + Math.sin(a) * r;
         const sx = Math.round(x / TILE) * TILE;
         const sz = Math.round(z / TILE) * TILE;
+        // STAB2 / BT8-5: five hearths were packed within 15 m and two had no reachable entrance for 1400 s; keep a hearth clear of its neighbours.
+        if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
         if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
       }
     }
