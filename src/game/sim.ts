@@ -37,7 +37,7 @@ import {newBuildingFabric,supportsEraUpgrade,reservedBuildingFootprint,rectangle
 import {reconcileWeaponCargo} from './weaponCargo';
 import {reconcileFarmToolCargo,farmToolBodyMustRemain} from './farmToolCargo';
 import {cargoBodyMustRemain,tickStolenCargo} from './stolenCargo';
-import {noteTraderIncident} from './traderInteraction';
+import {noteTraderIncident,peacefulTraderFor} from './traderInteraction';
 import {recoverySurfaceHeight,steerHullRecovery,hullLossRecoveryAI} from './hullLossRecovery';
 import {initializeSheep} from './sheep';
 import {initializeHorses} from './horses';
@@ -135,7 +135,7 @@ import {campAnchor,CAMP_RULES,supplyDrops,supplyApproach,supplyReached,type Supp
 import {prepareRivalDefense} from './rivalOperations';
 import {rivalAgePopulationIssue} from './rivalAges';
 import {geographicInfluenceAt,paintGeographicTerritory,advanceGeographicInfluence,geographicInfluenceReady,geographicInfluenceDiagnostics} from './influenceField';
-import {grievanceChange,grievanceTemper} from './antagonism';
+import {grievanceChange,grievanceTemper,frontierGraceCap} from './antagonism';
 import type {WorldRequest} from './worldOptions';
 import{reconcilePenWater}from'./penWater';
 import {beginHerdTaming,HERD,husbandryAI,tickHusbandry} from './husbandry';
@@ -2260,7 +2260,7 @@ export class Game {
     let threat: Unit | Building | null = null;
     let bd = 28 * 28;
     for (const u of this.state.units) {
-      if (u.hp <= 0 || (team===0&&!this.visibleAt(u.x,u.z)) || contactYieldingTo(this,u,team) || isSocietyPeaceMessengerFor(this,u,team) || !this.isFoe(team, u.team)) continue;
+      if (u.hp <= 0 || (team===0&&!this.visibleAt(u.x,u.z)) || contactYieldingTo(this,u,team) || isSocietyPeaceMessengerFor(this,u,team) || !this.isFoe(team, u.team) || peacefulTraderFor(this,u,team)) continue;
       const d = (u.x - hall.x) ** 2 + (u.z - hall.z) ** 2;
       if (d < bd) {
         bd = d;
@@ -2695,14 +2695,15 @@ export class Game {
       // Only known overlapping claims can cause diplomatic pressure.
       if (!rivalKnows(this,tr.id,hall0.x,hall0.z)) overlap=0;
       const trespassers = this.state.units.filter(u => u.team === 0 && u.hp > 0 && u.order === "gather" && u.node &&
-        !("type" in u.node && u.node.team === 0) && this.influenceAt(u.node.x,u.node.z,tr.id)>0 && rivalKnows(this,tr.id,u.x,u.z) &&
+        !("type" in u.node && u.node.team === 0) && this.influenceAt(u.node.x,u.node.z,tr.id)>Math.max(0,this.influenceAt(u.node.x,u.node.z,0)) && rivalKnows(this,tr.id,u.x,u.z) &&
         !tr.ally && !((tr.compactUntil || 0)>this.state.time && u.job === "food"));
       const previous = tr.tension;
       tr.tension += difficultyGrievance(this,grievanceChange(dt,tr.aggro,tr.expand,tr.trust||0,trespassers.length,overlap));
+      if(!tr.hostile)tr.tension=Math.min(tr.tension,Math.max(previous,frontierGraceCap(this.state.time,grievanceTemper(tr.aggro,tr.expand,tr.trust||0).warThreshold,yearSecondsOf(this.state))));
       if (trespassers.length) {
         tr.trust = Math.max(0,(tr.trust || 0)-0.008*dt);
         if (previous < 0.28 && tr.tension >= 0.28) queueDiplomaticMessage(this,tr.id,'frontier',undefined,undefined,'resources');
-        if (tr.tension >= grievanceTemper(tr.aggro,tr.expand,tr.trust||0).warThreshold && !tr.hostile) {
+        if (tr.tension >= grievanceTemper(tr.aggro,tr.expand,tr.trust||0).warThreshold && !tr.hostile && frontierGraceCap(this.state.time,1,yearSecondsOf(this.state))===Infinity) {
           tr.hostile = true;
           queueDiplomaticMessage(this,tr.id,'frontier',undefined,undefined,'resources');
         }
@@ -5169,7 +5170,7 @@ export class Game {
       const d = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
       if (!(d < bd) || o.hp <= 0 || o.team === u.team) continue;
       if (
-        (o.envoy?.kind === "peace" && o.envoy.team === u.team) || contactYieldingTo(this,o,u.team) || isSocietyPeaceMessengerFor(this,o,u.team) || !missionMayTargetCivilian(this,u,o) ||
+        (o.envoy?.kind === "peace" && o.envoy.team === u.team) || contactYieldingTo(this,o,u.team) || isSocietyPeaceMessengerFor(this,o,u.team) || !missionMayTargetCivilian(this,u,o) || peacefulTraderFor(this,o,u.team) ||
         o.shelterId ||
         !this.isFoe(u.team, o.team) ||
         (u.team === 0 && !this.visibleAt(o.x, o.z))
@@ -5682,7 +5683,7 @@ export class Game {
       const crew = towerCrew(this, b);
       let bd = (towerRangeMeters(b) + towerRangeBonus(crew)) ** 2;
       for (const u of this.state.units) {
-        if(u.hp<=0||u.shelterId||u.team===b.team||contactYieldingTo(this,u,b.team)||!this.isFoe(b.team,u.team)||isSocietyPeaceMessengerFor(this,u,b.team)||(u.envoy?.kind==='peace'&&u.envoy.team===b.team)||b.team===0&&!this.visibleAt(u.x,u.z))continue;
+        if(u.hp<=0||u.shelterId||u.team===b.team||contactYieldingTo(this,u,b.team)||!this.isFoe(b.team,u.team)||isSocietyPeaceMessengerFor(this,u,b.team)||peacefulTraderFor(this,u,b.team)||(u.envoy?.kind==='peace'&&u.envoy.team===b.team)||b.team===0&&!this.visibleAt(u.x,u.z))continue;
         const d = (u.x - b.x) ** 2 + (u.z - b.z) ** 2;
         if (d < bd) {
           bd = d;

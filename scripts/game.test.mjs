@@ -1527,6 +1527,7 @@ test("continued resource theft in a rival village causes warnings and hostility;
   const g=fixture(),hall=g.state.buildings.find(b=>b.team===1&&b.type==="townhall"),w=g.state.units.find(u=>u.team===0);
   const tree=g.state.trees[0];tree.x=hall.x+8;tree.z=hall.z;w.x=tree.x+1;w.z=tree.z;w.node=tree; // the woodcutter is physically at the rival's tree, where its people can see himw.order="hold";w.job="wood";
   const rival=g.tribe(1);rival.tension=0.1;rival.hostile=false;rival.trust=0.5;
+  g.state.time=Math.max(g.state.time,3700); // BF3: frontier pressure cannot start a war in years 0-1 (bf3-trader-war.test.mjs)
   g.tickInfluence(5);assert.equal(rival.hostile,false);assert.ok(rival.tension<=0.1);
   w.order="gather";let t=0;for(;t<30;t++)g.tickInfluence(1);assert.ok(rival.tension>0.28,"half a minute of theft is past the warning line");
   for(;t<600&&!rival.hostile;t++)g.tickInfluence(1); // grievance now builds by difficulty and temper, so war follows sustained theft, not 30 s

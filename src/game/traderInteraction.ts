@@ -36,6 +36,13 @@ export function isTraderUnit(g:Game,u:Unit|undefined){
  if(!u||u.hp<=0||u.team===0||u.team===3||!g.tribe(u.team)||u.prisoner||isDependent(g,u))return false;
  return !!u.visit||!!u.trade||u.tradeNeedsId!==undefined||u.coastalVoyageId!==undefined||(!!u.caravanArmed&&(u.carry>0||heldItems(u)>0));
 }
+/** BF3: a foreign trader or visitor going about its errand is never picked as a target by the player's automatic
+ * behaviour (alarm defenders, idle soldiers, the hall's defence, towers), even while its society is at war: only a
+ * deliberate attack order on that person, or the person turning on the village, makes it a target. */
+export function peacefulTraderFor(g:Game,u:Unit,team:number){
+ if(team!==0||!isTraderUnit(g,u))return false;
+ const t=u.target;return !((u.order==='attack'||u.order==='attackmove')&&t&&t.team===team&&t.hp>0);
+}
 export const heldItems=(u:Unit)=>Object.values(u.itemCargo||{}).reduce((n,v)=>n+(v||0),0);
 const r5=(n:number)=>Math.round(n/5)*5;
 /** What one trader knew when taken. Never refreshed afterwards; only things the person physically carried or had seen. */
