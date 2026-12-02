@@ -213,6 +213,9 @@ export const FISH_COOKING_SITES:readonly string[]=['hearth','smokehouse','dryrac
 export const RAW_FISH_PRIORITY=12;
 /** Uncooked fish a player village's cooking sites can keep up with; above it more fishing only rots in store. */
 export const FISH_BACKLOG_PER_SITE=60;
+/** FOOD3 (BT6-6): with Auto work off and ready food thin (reserve under 240 s), the raw-fish backlog a cooking site is allowed before more fishing is a
+ * last resort drops to this per site (at least one site's worth): unattended people kept netting fish nobody could eat. Auto work on is unchanged. */
+export const FISH_BACKLOG_THIN_PER_SITE=20;
 /** Work-board priority taken off a player task inside a peaceful neighbour's claim, so Auto work does not provoke a frontier war. */
 export const AUTO_TRESPASS_PENALTY=70;
 export class WorkBoard {
@@ -381,7 +384,7 @@ export class WorkBoard {
       // ration that makes people ill. Without such a site, or with more fish waiting than its cooks can keep up with,
       // fishing is a last resort, not the autumn food plan (BF1).
       const cookSites=t.id===0?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
-      const fishCookable=t.id!==0||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites;
+      const fishCookable=t.id!==0||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).

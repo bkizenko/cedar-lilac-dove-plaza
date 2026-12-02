@@ -81,10 +81,20 @@ export function deliverSamples(g:Game,u:Unit){
  }
  u.seedSamples=undefined;return true;
 }
+/** FOOD3 (BT6-5): the next concrete step toward a first field, from the real state: samples, trial, or the button to press.
+ * The button is "Test <crop> cultivation" in the Food ledger and "Test seeds" in Ages > Knowledge; Auto work does it by itself. */
+export function cultivationStep(g:Game,team=0):string{
+  const t=g.tribe(team);
+  if(t.cultivated?.length)return 'A crop is known: place a field (Build, Food tab).';
+  const place=cropTrialWorkplace(g,team)?.kind==='camp'?'camp seed patch':'hearth';
+  if(t.cropTrial)return `A seed trial is running (${Math.floor(100*t.cropTrial.progress/Math.max(1,t.cropTrial.duration))}%): an adult must keep working at the ${place}. Fields open when it finishes.`;
+  const ready=CROPS.find(k=>(t.cropSamples?.[k]||0)>=4);
+  if(ready)return `Four ${ready} samples are home: open Ages and press Test ${ready} cultivation (Test seeds in Knowledge), then fields open in 30-45 s. Auto work does this by itself.`;
+  return `To plant fields: bring home 8 wild crop food (grain, pulses or tubers) for 4 samples, then open Ages and press Test grain cultivation (Test seeds in Knowledge). Auto work does both by itself.`;
+}
 export function cultivationIssue(g:Game,team=0){
   if(g.tribe(team).cultivated?.length)return null;
-  const place=cropTrialWorkplace(g,team)?.kind==='camp'?'camp seed patch':'hearth';
-  return `Bring home 8 wild crop food for 4 samples. Choose Test seeds in Knowledge, or enable Auto work; an available adult must reach the ${place}.`;
+  return `No field yet: you must test a crop first. ${cultivationStep(g,team)}`;
 }
 /** A settlement uses its primary completed hearth; a nomadic household uses
  * its real finite communal cache. Neither choice creates architecture or stock. */

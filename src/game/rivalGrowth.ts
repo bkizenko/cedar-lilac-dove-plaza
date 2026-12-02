@@ -15,7 +15,7 @@ import {hash32,makeRng} from './rulerCore';
 import {isRivalTeam} from './factions';
 import {rivalProfile,rivalMultipliers} from './rivalCompetence';
 import {reserveSeconds,calendar,isDependent} from './settlement';
-import {cropGrowSeconds} from './settlement';
+import {cropGrowSeconds,sowingStillPays} from './settlement';
 import {seasonSecondsOf} from './calendarPacing';
 import type {Building} from './types';
 import {rivalDifficulty} from './difficulty';
@@ -39,10 +39,14 @@ export function rivalGrowthHeadroom(g:Game,team:number):number{
 }
 /** A society that farms knows the sowing window: a crop first sown in summer too late to ripen before winter is lost (and the seed ground
  * tired) for nothing. Profiled rivals leave such a field until spring instead of sowing it; a field already started keeps being sown.
- * Always true without a profile and in any season but summer. */
+ * Any season but summer: true. In summer no society sows below the late-harvest floor (sowingStillPays); a profiled rival also needs full ripening. */
 export function rivalSowingStillPays(g:Game,b:Building):boolean{
- if(!rivalProfile(g,b.team))return true;
  const c=calendar(g);if(c.phase!==1)return true;
+ // FOOD3: one floor for every society. A crop that cannot reach even the late-harvest minimum growth (sowingStillPays, the player's rule) is lost
+ // whoever sows it; a society without a competence profile used to sow in the last days of summer regardless. Profiled rivals keep their stricter
+ // full-ripening rule below, which is never looser than this floor.
+ if(b.team!==0&&!sowingStillPays(g))return false;
+ if(!rivalProfile(g,b.team))return true;
  return c.remaining+seasonSecondsOf(g.state)>=cropGrowSeconds(g); // end of autumn is the end of summer plus one season
 }
 const crewCache=new WeakMap<Game,Map<number,{t:number;v:boolean}>>();
