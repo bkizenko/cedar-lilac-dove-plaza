@@ -60,14 +60,16 @@ test('age advance (D1 b): a methods game also needs two of the next era\'s metho
  assert.equal(M.eraMethodsProgress(g,0,1).working,2);
 });
 
+// ladder E (LATE1/LATE2) buildings and the rifleman exist only in coal worlds: their own message, covered by ladder-e-industrial and late2-industry
+const LADDER_E=['ironworks','brickworks','colliery'];
 test('absent state.methods: every age rule and its wording unchanged',()=>{
  const g=fresh();assert.equal(g.state.methods,undefined);const t=g.tribe(0);
  for(const age of [0,1,2,3,4,5]){t.age=age;
-  for(const type of Object.keys(BUILDINGS))assert.equal(buildingEraIssue(g,type),age<BUILDINGS[type].age?'Requires '+AGES[BUILDINGS[type].age]+' Age':null,type);
-  for(const type of Object.keys(UNITS))assert.equal(unitEraIssue(g,type),age<UNITS[type].age?'Requires '+AGES[UNITS[type].age]+' Age':null,type);
+  for(const type of Object.keys(BUILDINGS).filter(k=>!LADDER_E.includes(k)))assert.equal(buildingEraIssue(g,type),age<BUILDINGS[type].age?'Requires '+AGES[BUILDINGS[type].age]+' Age':null,type);
+  for(const type of Object.keys(UNITS).filter(k=>k!=='rifleman'))assert.equal(unitEraIssue(g,type),age<UNITS[type].age?'Requires '+AGES[UNITS[type].age]+' Age':null,type);
   for(const c of SHIP_CLASSES)assert.equal(shipClassOpen(g,0,c),c.minAge<=age,c.id);
   assert.equal(ageMethodsIssue(g,0,age+1),null);
-  for(const id of BUILD_ORDER){const row=productionCatalogue(g).buildings.find(b=>b.id===id);assert.equal(row.blockers.includes('Requires '+AGES[BUILDINGS[id].age]+' stage'),age<BUILDINGS[id].age,id);}
+  for(const id of BUILD_ORDER.filter(k=>!LADDER_E.includes(k))){const row=productionCatalogue(g).buildings.find(b=>b.id===id);assert.equal(row.blockers.includes('Requires '+AGES[BUILDINGS[id].age]+' stage'),age<BUILDINGS[id].age,id);}
  }
  t.age=0;const hall=worker(g);
  assert.equal(g.playerPlacementIssue('forge',hall.x+20,hall.z+20),'Requires Bronze Age');

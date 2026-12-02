@@ -204,6 +204,8 @@ export const BLD_TYPES: BldType[] = [
   "stables",
   "university",
   "ironworks",
+  "brickworks",
+  "colliery",
   "cairn",
   "grove",
   "well",
