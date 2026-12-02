@@ -18,8 +18,8 @@ import {ageChoiceFor} from '../src/game/ageBenefits.ts';
 import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {newWorldArgs,FULL_HEARTHWILD_FLAGS,sanitizeStartOptions,DEFAULT_START_OPTIONS} from '../src/game/startOptions.ts';
 
-/** sha256 prefix of encodeGame(fresh default world) on origin/main f3aff80 (same digest function as late2-industry). */
-const BASE={1:'824abd608d1931e7',42:'30ac48b633787c46'};
+/** sha256 prefix of encodeGame(fresh default world) on origin/main 6dfec05 (same digest function as late2-industry). */
+const BASE={1:'52c22768b64a9302',42:'cff4533208206caa'};
 function fresh(seed,opts={}){let r=seed>>>0||1;const rnd=Math.random;Math.random=()=>{r=(Math.imul(r,1103515245)+12345)>>>0;return r/4294967296;};try{const g=new Game();g.reset(seed,undefined,opts);g.enterIsland();return g;}finally{Math.random=rnd;}}
 const digest=g=>{const s=encodeGame(g);delete s.savedAt;return createHash('sha256').update(JSON.stringify(s)).digest('hex');};
 function legal(g,type,origin,from=12){for(let r=from;r<=120;r+=4)for(let i=0;i<24;i++){const x=origin.x+Math.cos(i*Math.PI/12)*r,z=origin.z+Math.sin(i*Math.PI/12)*r;if(g.placementIssue(type,x,z,0)===null&&g.workBoard.connected(g,origin.x,origin.z,x,z))return{x,z};}return null;}
