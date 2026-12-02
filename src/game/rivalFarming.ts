@@ -6,6 +6,7 @@ import {fieldTerrain} from './fieldTerrain';
 import {habitatAt,soilQuality} from './ecology';
 import {isRivalTeam} from './factions';
 import {rivalDevelopmentPlan} from './rivalDevelopment';
+import {rotationScore} from './farmDepth';
 
 /** Best of several open candidate spots by the same ground measure fieldTerrain uses (habitat crop factor x soil), so a rival does not sow rock and scree. */
 export function findRivalFarmSpot(g:Game,team:number,x:number,z:number){
@@ -42,7 +43,7 @@ export function manageRivalFields(g:Game,team:number){
   const land=fieldTerrain(g,b);
   // Pulses conserve tired soil; tubers pay off in woodland. Food-insecure
   // communities choose immediate yield instead of sacrificing it for rotation.
-  const score=(kind:CropKind)=>kind==='tubers'?land.tubers:land.grain*(kind==='pulses'?((b.fertility??1)<.7&&reserve>900?1.2:.85):1);
+  const score=(kind:CropKind)=>(kind==='tubers'?land.tubers:land.grain*(kind==='pulses'?((b.fertility??1)<.7&&reserve>900?1.2:.85):1))*rotationScore(g,b,kind);
   const best=[...known].sort((a,b)=>score(b)-score(a))[0];
   if(best&&(c.kind!==best||b.cropType!==best)){c.kind=best;b.cropType=best;changed++;}
  }

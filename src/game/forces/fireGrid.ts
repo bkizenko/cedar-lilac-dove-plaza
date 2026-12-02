@@ -10,7 +10,7 @@
  * crop, forest, grass). Water, bare rock, stone, roads, trenches and ploughed fields are breaks. Rain ends it. A burning cell that reaches
  * a standing building hands it to D1's igniteBuilding: the grid never damages a building itself. Burnt trees become stumps; crops are lost.
  * The bucket line (fireFighting.ts) sends idle workers to a burning building; with water in reach it douses the D1 burn.
- * Rival buildings are never fuel (gated off until the rules are tuned).
+ * PAR1: every society's buildings and fields are fuel, and its workers fight its fires (bucket line); only the banners are the player's.
  */
 import type {Game} from '../sim';
 import type {Building,ResourceNode,GameState} from '../types';
@@ -93,7 +93,6 @@ export type GridIndex={cells:Map<number,Cell>;fuel:(cell:number)=>number;buildin
 const FUEL=FORCES.fireGrid.fuel;
 function buildingFuel(b:Building):{fuel:number;hard:boolean}{
  if(b.hp<=0)return{fuel:0,hard:false};
- if(b.team!==0)return{fuel:0,hard:true};// rivals are gated off
  if(b.type==='trench'||b.type==='moat'||b.type==='canal'||b.type==='aqueduct')return{fuel:0,hard:true};
  if(b.type==='farm')return b.crop&&b.crop.remaining>0?{fuel:FUEL.crop,hard:false}:{fuel:0,hard:true};// ploughed strip is a break
  const m=wallMaterial(b);if(m==='rubbleStone'||m==='dressedStone')return{fuel:0,hard:true};
@@ -128,6 +127,8 @@ export function buildGridIndex(g:Game):GridIndex{
 
 /* ---------------- ignition ---------------- */
 
+/** Ground fires beyond this distance from every player building are not announced. */
+const PLAYER_NEWS_METRES=60;
 function trim(fs:GridFireState){while(fs.fires.length>FORCES.fireGrid.maxRecords){const k=fs.fires.findIndex(f=>f.ended);if(k<0)break;fs.fires.splice(k,1);}}
 /** Light the cell at (x,z). Needs fuel there, room under the caps, and no fire already on it. Returns the fire or null. No weather test: callers apply their own. */
 export function igniteGridAt(g:Game,x:number,z:number,cause:GridFireCause,idx:GridIndex=buildGridIndex(g),quiet=false):GridFire|null{
@@ -136,21 +137,21 @@ export function igniteGridAt(g:Game,x:number,z:number,cause:GridFireCause,idx:Gr
  const fs=root(g);if(fs.fires.some(f=>f.cells.includes(c)||f.done.includes(c)))return null;
  trim(fs);if(fs.fires.length>=R.maxRecords)return null;
  const fire:GridFire={id:g.id(),cells:[c],at:[g.state.time],done:[],startedAt:g.state.time,cause};fs.fires.push(fire);
- const near=idx.buildings(c).find(b=>b.team===0);
- if(!quiet)g.banner(`Fire! ${CAUSE_TEXT[cause][0].toUpperCase()+CAUSE_TEXT[cause].slice(1)} has set ${near?`a ${near.type}`:'the ground'} alight. Smoke is rising.`,5);
+ const near=idx.buildings(c).find(b=>b.team===0)??idx.buildings(c)[0],mine=near?near.team===0:g.state.buildings.some(b=>b.team===0&&b.hp>0&&Math.hypot(b.x-x,b.z-z)<=PLAYER_NEWS_METRES);
+ if(!quiet&&mine)g.banner(`Fire! ${CAUSE_TEXT[cause][0].toUpperCase()+CAUSE_TEXT[cause].slice(1)} has set ${near?`a ${near.type}`:'the ground'} alight. Smoke is rising.`,5);
  return fire;
 }
 /** Raid arson hook: a raider torch at a point. Fails on sodden ground. A flammable player building there is lit through D1's igniteBuilding
  *  (the one place buildings burn); otherwise the ground itself is lit. Returns the Burn, the grid fire, or null. */
 export function raidArson(g:Game,x:number,z:number){
  const f=g.state.forces;if(!f||!g.state.fires||f.wet>=FORCES.fireGrid.torchWetFrom)return null;
- const c=cellOf(g,x,z),idx=buildGridIndex(g),b=c>=0?idx.buildings(c).find(b=>b.team===0&&b.type!=='farm'&&b.hp>0&&g.finished(b)):undefined;
+ const c=cellOf(g,x,z),idx=buildGridIndex(g),b=c>=0?idx.buildings(c).find(b=>b.type!=='farm'&&b.hp>0&&g.finished(b)):undefined;
  if(b){const burn=igniteBuilding(g,b,'raid');if(burn)return burn;}
  return igniteGridAt(g,x,z,'raid',idx);
 }
 /** Hook for war code (sim.lootBuilding): a raiding party sometimes torches what it plunders. Hashed on seed and building; returns at once without fire. */
 export function raidTorch(g:Game,b:Building){
- if(!g.state.fires||!g.state.forces||b.team!==0)return null;
+ if(!g.state.fires||!g.state.forces)return null;
  return unit(g.state.seed,b.id,77)<FORCES.fireGrid.torchChance?raidArson(g,b.x,b.z):null;
 }
 function ignitionChecks(g:Game,step:number,idx:GridIndex){
@@ -158,7 +159,7 @@ function ignitionChecks(g:Game,step:number,idx:GridIndex){
  if(burningGridCells(g)>=R.maxCells)return;
  if(dry>=R.ignitionDryFrom){// stubble burn: a ripe field (building ignition from workplaces is D1's)
   for(const b of s.buildings){
-   if(b.team!==0||b.hp<=0||b.type!=='farm'||!g.finished(b)||!b.crop?.ripened||!(b.crop.remaining>0))continue;
+   if(b.hp<=0||b.type!=='farm'||!g.finished(b)||!b.crop?.ripened||!(b.crop.remaining>0))continue;
    if(windHere(g,b.x,b.z).strength<R.ignitionWind||unit(seed,step,b.id*3+2)>=R.fieldChance)continue;
    igniteGridAt(g,b.x,b.z,'field',idx);
   }
@@ -185,11 +186,11 @@ export function advanceGridFires(g:Game,step:number,elapsed:number,idx:GridIndex
  const live=fs.fires.filter(f=>!f.ended);if(!live.length)return;
  // rain ends it
  if(weatherFactors(s.weather).wet>=R.rainEndsWet&&s.forces!.wet>=R.rainEndsGround){
-  for(const f of live){end(f);}if(live.length)g.banner('Rain puts the fire out.',4);return;
+  for(const f of live){end(f);}if(live.length)if(g.state.buildings.some(b=>b.team===0&&b.hp>0))g.banner('Rain puts the fire out.',4);return;
  }
  // a burning cell reaches a standing building: D1 takes it from here (damage and ruin are D1's alone)
  for(const f of live)for(const c of f.cells)for(const b of idx.buildings(c))
-  if(b.team===0&&b.type!=='farm'&&b.hp>0&&!isBurning(g,b.id))igniteBuilding(g,b,f.cause==='field'?'hearth':f.cause);
+  if(b.type!=='farm'&&b.hp>0&&!isBurning(g,b.id))igniteBuilding(g,b,f.cause==='field'?'hearth':f.cause);
  // burn-out
  for(const f of live)for(let i=f.cells.length-1;i>=0;i--)if(s.time-f.at[i]>=R.burnSeconds){burnCell(g,idx,f.cells[i]);retire(f,i);}
  // spread
@@ -212,7 +213,7 @@ function fightBurns(g:Game,idx:GridIndex,elapsed:number){
  const R=FORCES.fireGrid,state=fs??(g.state.forces!.fires={version:1,fires:[]}),bucket=state.bucket??={};
  const live=new Set<string>();
  for(const burn of burns.sort((a,b)=>a.bid-b.bid)){
-  const b=g.state.buildings.find(x=>x.id===burn.bid);if(!b||b.team!==0)continue;live.add(String(b.id));
+  const b=g.state.buildings.find(x=>x.id===burn.bid);if(!b)continue;live.add(String(b.id));
   callCrew(g,b,burn.bid);
   const line=bucketLine(g,b);if(!line.active)continue;
   fightFire(g,b);bucket[b.id]=(bucket[b.id]||0)+elapsed;
@@ -220,7 +221,7 @@ function fightBurns(g:Game,idx:GridIndex,elapsed:number){
    douseBurn(g,burn.id,'saved');delete bucket[b.id];
    const fp=new Set(footprintCells(g,b.x,b.z,b.w,b.d));
    for(const o of activeGridFires(g))for(let i=o.cells.length-1;i>=0;i--)if(fp.has(o.cells[i]))retire(o,i);
-   g.banner(`The bucket line saved the ${b.type}.`,4);
+   if(b.team===0)g.banner(`The bucket line saved the ${b.type}.`,4);
   }
  }
  for(const k of Object.keys(bucket))if(!live.has(k))delete bucket[k];

@@ -132,13 +132,13 @@ test('fire-forest-and-crops: a burnt-out cell leaves stumps that regrow later, a
  const g2=fixture(),farm=stand(g2,'farm',-100,-100,{w:6,d:6,crop:{year:0,planted:1,tended:0,remaining:5,ripened:false}});igniteGridAt(g2,-100,-100,'field');g2.state.time+=R.burnSeconds;advanceGridFires(g2,1,6);assert.equal(farm.crop.remaining,0);
 });
 
-test('fire-raid-torch and rival gating: a torch lights a building through D1 or the ground; never on sodden ground; rival buildings are never fuel',()=>{
+test('fire-raid-torch and all teams: a torch lights a building through D1 or the ground; never on sodden ground; rival buildings are fuel too (PAR1)',()=>{
  const g=fixture();g.state.weather='clear';const hut=stand(g,'hut',30,30);const burn=raidArson(g,30,30);assert.ok(burn&&burn.bid===hut.id,'a building torch is a D1 burn');assert.equal(isBurning(g,hut.id),true);
  const f=raidArson(g,-100,-100);assert.ok(f&&f.cause==='raid','bare ground: a grid fire');assert.equal(raidArson(g,-100,-100),null,'already burning');
  const w=fixture();w.state.forces.wet=.6;assert.equal(raidArson(w,-100,-100),null,'sodden ground');
  const off=fixture(false);assert.equal(raidArson(off,-100,-100),null);assert.equal(igniteGridAt(off,-100,-100,'raid'),null,'no layer: no fire');
  const noFire=fixture(false);ensureForcesState(noFire.state);assert.equal(igniteGridAt(noFire,-100,-100,'raid'),null,'forces without state.fires: no grid fire');
- const r=fixture(),b=r.makeBld('hut',30,30,1);b.build=1;b.hp=b.maxHp;r.state.buildings.push(b);assert.equal(buildGridIndex(r).fuel(cellOf(r,30,30)),0,'a rival hut is gated off');
+ const r=fixture(),b=r.makeBld('hut',30,30,1);b.build=1;b.hp=b.maxHp;r.state.buildings.push(b);assert.ok(buildGridIndex(r).fuel(cellOf(r,30,30))>0,'a rival hut is fuel like any other (PAR1)');const rb=raidArson(r,30,30);assert.ok(rb&&rb.bid===b.id&&rb.team===1,'a torch on a rival hut is a D1 burn of that team');
  // sim hook: raiders torching what they plunder
  const h=fixture(),v=stand(h,'hut',30,30);let n=0;for(let i=0;i<40;i++){v.id=1000+i;if(raidTorch(h,v))n++;h.state.fires.burning.length=0;h.state.forces.fires=undefined;}assert.ok(n>5&&n<35,`chance applies: ${n}/40`);
  assert.equal(raidTorch(fixture(false),v),null);
