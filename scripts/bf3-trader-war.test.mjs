@@ -102,3 +102,15 @@ test("tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and 
   assert.equal(g.state.traderIncidents?.list?.length ?? 0, 0, "no trader incident");
   assert.ok(g.state.units.filter((u) => u.team === 0 && u.hp > 0).length >= 5);
 }));
+
+test("Hard-and-up opportunism follows the chosen difficulty, not a seeded military-strong neighbour", async () => {
+  const {opportunistWorld, rivalIntel} = await import("../src/game/rivalActivity.ts");
+  const {rivalDifficulty} = await import("../src/game/difficulty.ts");
+  const g = new Game(); g.reset(TOUR, 21, {difficulty: "normal"});
+  assert.ok(rivalDifficulty(g, 2).aggression >= 1.3, "the tour seed's Agaenna is a military-strong rival (scaled aggression 1.5)");
+  assert.equal(opportunistWorld(g, 2), false, "but on Normal it neither strikes without a grievance nor targets halls");
+  assert.deepEqual(rivalIntel(g, 2), [], "and gets no Hard structure intel");
+  const h = new Game(); h.reset(TOUR, 21, {difficulty: "hard"});
+  assert.equal(opportunistWorld(h, 2), true);
+  assert.equal(opportunistWorld(h, 0), false);
+});
