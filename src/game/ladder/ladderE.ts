@@ -54,7 +54,7 @@ export function collieryPlacementIssue(g:Pick<Game,'state'>,type:string,x:number
  if(type!=='colliery')return null;
  return(g.state.lodes??[]).some(n=>n.kind==='coal'&&Math.hypot(n.x-x,n.z-z)<=R.collierySeamMetres)?null:`A colliery must stand within ${R.collierySeamMetres} m of a coal seam`;
 }
-export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return type==='rifleman'&&!ladderEActive(g)?'This world has no coal or rifled arms':null;}
+export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return(type==='rifleman'||type==='fieldGun')&&!ladderEActive(g)?'This world has no coal or rifled arms':null;}
 /** Steam packet: needs a held steam engine and coal for the voyage. null when it may sail (or this is not a steam hull). */
 export function steamerShortfall(g:Game,team:number,shipId:string):string|null{
  if(shipId!=='steamer')return null;if(!ladderEActive(g))return 'This world has no steam';
@@ -96,6 +96,7 @@ export function tickLadderEGoods(g:Game){
   if((it.pigIron||0)<12&&(it.coke||0)>=R.pigCoke+(t.age>=R.industrialAge?0:R.advanceCoke)&&(t.iron||0)>=R.pigOre+8&&labour(8)){it.coke=(it.coke||0)-R.pigCoke;t.iron-=R.pigOre;it.pigIron=(it.pigIron||0)+R.pigOut;}
   if(t.age>=R.industrialAge){
    if((it.steamEngine||0)<2&&(it.pigIron||0)>=R.engineIron+R.advancePigIron&&(it.coke||0)>=R.engineCoke&&labour(10)){it.pigIron=(it.pigIron||0)-R.engineIron;it.coke=(it.coke||0)-R.engineCoke;it.steamEngine=(it.steamEngine||0)+R.engineOut;}
+   if((it.fieldGun||0)<2&&(it.pigIron||0)>=R.fieldGunIron+R.advancePigIron&&(it.steel||0)>=R.fieldGunSteel+R.rifleSteel&&(it.coke||0)>=R.fieldGunCoke&&labour(12)){it.pigIron=(it.pigIron||0)-R.fieldGunIron;it.steel=(it.steel||0)-R.fieldGunSteel;it.coke=(it.coke||0)-R.fieldGunCoke;it.fieldGun=(it.fieldGun||0)+R.fieldGunOut;}
    if((it.rifle||0)<8&&(it.steel||0)>=R.rifleSteel&&(it.coke||0)>=R.rifleCoke&&labour(6)){it.steel=(it.steel||0)-R.rifleSteel;it.coke=(it.coke||0)-R.rifleCoke;it.rifle=(it.rifle||0)+R.rifleOut;}
   }
  }
