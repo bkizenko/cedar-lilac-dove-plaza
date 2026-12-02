@@ -6666,7 +6666,7 @@ export class Game {
       });
     }
     if (hasBar) {
-      for (const heavy of (this.state.ladderE === 1 ? ["hoplite", "pikeman", "arquebusier", "rifleman"] as const : ["hoplite", "pikeman", "arquebusier"] as const))
+      for (const heavy of (this.state.ladderE === 1 ? ["hoplite", "pikeman", "arquebusier", "rifleman", "fieldGun"] as const : ["hoplite", "pikeman", "arquebusier"] as const))
         trainOptions.push({
           type: heavy,
           name: UNITS[heavy].name,
