@@ -369,7 +369,7 @@ export class WorkBoard {
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
       const claimants=t.id===0?g.state.tribes.filter(r=>r.id!==0&&r.id!==3&&r.alive&&!r.ally):[];
-      const trespass=(node:Node)=>claimants.some(r=>g.influenceAt(node.x,node.z,r.id)>0);
+      const trespass=(node:Node)=>{if(!claimants.length)return false;const own=Math.max(0,g.influenceAt(node.x,node.z,0));return claimants.some(r=>g.influenceAt(node.x,node.z,r.id)>own);}; // BF3: our own stronger claim is not trespass (tickInfluence agrees)
       const add = (node: Node, kind: Task["kind"], slots: number, priority: number) => {
         if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0)-(claimants.length&&!("type" in node&&(node as Building).team===t.id)&&trespass(node)?AUTO_TRESPASS_PENALTY:0) });
       };

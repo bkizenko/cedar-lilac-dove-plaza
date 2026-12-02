@@ -2,6 +2,7 @@ import {weaponDamage} from './weaponGrades';
 import {defenseNeighbors} from './defenseNeighbors';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor} from './rivalActivity';
+import {peacefulTraderFor} from './traderInteraction';
 import {missionMayTargetCivilian,occupationProtectsCivilian} from './conflictIntent';
 import type {Game} from './sim';
 import type {Unit,Building} from './types';
@@ -75,7 +76,7 @@ function mobilize(g:Game,u:Unit){
 export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number){
   if(victim.kind==='unit')victim.contactSurrender=undefined;
   if(victim.team===3)return;
-  const attackers=g.state.units.filter(e=>e.hp>0&&e.team===attackerTeam&&
+  const attackers=g.state.units.filter(e=>e.hp>0&&e.team===attackerTeam&&!peacefulTraderFor(g,e,victim.team)&&
     (victim.team!==0||g.visibleAt(e.x,e.z))&&Math.hypot(e.x-victim.x,e.z-victim.z)<60)
     .sort((a,b)=>Math.hypot(a.x-victim.x,a.z-victim.z)-Math.hypot(b.x-victim.x,b.z-victim.z));
   for(const center of villageCenters(g,victim.team))if(Math.hypot(victim.x-center.x,victim.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&attackers.length)automaticVillageCall(g,center,attackers,victim.team);
@@ -125,7 +126,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     // away only while both bodies remain inside the village alarm bounds.
     const villageThreat=villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
     if(distance>=65&&!villageThreat||!g.isFoe(u.team,e.team)||
-      (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
+      (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
     if(villageThreat||distance<17||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;
     defendedSites??=g.state.buildings.filter(b=>b.team===u.team&&
