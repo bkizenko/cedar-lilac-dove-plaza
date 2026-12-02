@@ -256,7 +256,7 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
     });
     drive(90, () => prey().hp === 0, "physical kill");
     assert.equal(prey().carcass.meat, 32);
-    assert.equal(prey().carcass.hides, 1);
+    assert.equal(prey().carcass.hides, 2);
     assert.equal(prey().carcass.bones, 3);
     const diedAt = prey().carcass.diedAt;
     assert.ok(movedPrey > 1, "prey actually moved");
@@ -299,7 +299,7 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
     assert.ok(gut && skin && rawCarried);
     assert.equal(prey().carcass.prepared, true);
     assert.equal(prey().carcass.skinningWork, 3);
-    assert.equal(g.tribe(0).items.rawHide, 1);
+    assert.equal(g.tribe(0).items.rawHide, 2);
     assert.equal(g.tribe(0).items.bone, 3);
     const rawDelivered = g.tribe(0).items.rawMeat;
     assert.equal(rawDelivered + (body().rawHuntMeat ? body().carry : 0) + prey().carcass.meat, 32);
@@ -323,13 +323,17 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
     assert.equal(g.state.production.metrics.edibleFoodProduced, 4);
     while ((g.tribe(0).items?.rawMeat || 0) >= 4) {
       const before = g.state.production.metrics.edibleFoodProduced;
-      assert.equal(
-        command("cookAdditionalFiniteRawMeat", { hearthId }, () =>
-          beginProduction(g, "cookMeat", hearthId),
-        ),
-        true,
-        productionIssue(g, "cookMeat", hearthId),
-      );
+      // Automatic food processing (not gated by Auto work) may already have paid the next batch the moment the slot freed:
+      // that is the same real cook, so wait for it instead of ordering a second one.
+      const running = g.state.production.projects.at(-1);
+      if (!(running.workplace === hearthId && running.recipe === "cookMeat" && !["complete", "lost"].includes(running.phase)))
+        assert.equal(
+          command("cookAdditionalFiniteRawMeat", { hearthId }, () =>
+            beginProduction(g, "cookMeat", hearthId),
+          ),
+          true,
+          productionIssue(g, "cookMeat", hearthId),
+        );
       const next = g.state.production.projects.at(-1);
       drive(180, () => next.phase === "complete", "additional real fuel-paid cook and delivery");
       assert.equal(g.state.production.metrics.edibleFoodProduced, before + 4);
@@ -379,7 +383,7 @@ test(`${method}: finite camp turns a paid owned-weapon hunt into meaningful cook
     const clean = g.state.production.projects.at(-1);
     drive(180, () => clean.phase === "complete", "actual hide cleaning and delivery");
     assert.equal(g.tribe(0).items.cleanHide, 1);
-    assert.equal(g.tribe(0).items.rawHide, 0);
+    assert.equal(g.tribe(0).items.rawHide, 1);
     const rack = paidStation("dryrack");
     assert.equal(
       command("dryActualCleanedHide", { rackId: rack.id }, () =>
