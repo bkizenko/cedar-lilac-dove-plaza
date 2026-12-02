@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {UNITS} from '../src/game/constants.ts';
-import {assessInvasion,tickRivalInvasion,activeCampaign,answerInvasionDemand,invasionVeto,INVASION_DIFFICULTY,invasionArmyBonus,validRivalInvasion} from '../src/game/rivalInvasion.ts';
+import {demandPreview,pendingDemand,assessInvasion,tickRivalInvasion,activeCampaign,answerInvasionDemand,invasionVeto,INVASION_DIFFICULTY,invasionArmyBonus,validRivalInvasion} from '../src/game/rivalInvasion.ts';
 import {rivalMilitaryTarget} from '../src/game/rivalOperations.ts';
 import {encodeGame,decodeGame,validateGameSave} from '../src/game/persistence.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
@@ -112,4 +112,24 @@ test('campaign state survives a save round trip; old saves without it still load
  const old=decodeGame(legacy);assert.equal(old.state.rivalInvasion,undefined);
  assert.equal(validRivalInvasion({rivalInvasion:{version:1,campaigns:[{id:1,team:0,target:1}]}},5),false);
  assert.equal(validRivalInvasion({},5),true);
+});
+
+// BF4: the ultimatum is payable, previewed, answered by Auto work in its last minute, and never silently lost to a refusal.
+function toDemand(difficulty='normal'){const s=stage(difficulty);tickRivalInvasion(s.g);const c=activeCampaign(s.g,s.rival);assert.ok(c,'campaign');c.since=s.g.state.time-10000;tickRivalInvasion(s.g);assert.equal(c.phase,'demand');return {...s,c};}
+test('BF4: the demand never exceeds what the village holds, and the preview states price, stores and both consequences',()=>{
+ const {g,rival}=stage('normal');const p0=g.tribe(0);p0.wood=5;p0.food=12;
+ tickRivalInvasion(g);const c=activeCampaign(g,rival);c.since=g.state.time-10000;tickRivalInvasion(g);
+ assert.equal(c.phase,'demand');assert.ok(c.demand.wood<=5&&c.demand.food<=12,JSON.stringify(c.demand));
+ const p=demandPreview(g,rival);assert.ok(p&&p.canPay&&p.hostEstimate>=4&&p.prepMinutes>=1&&p.secondsLeft>0&&p.window===INVASION_DIFFICULTY.normal.demand);
+ assert.equal(pendingDemand(g)?.id,c.id);
+ assert.ok(INVASION_DIFFICULTY.normal.demand>=480,'Normal gives eight minutes');
+});
+test('BF4: with Auto work on an unanswered demand is paid in its last minute; with Auto work off it lapses into war',()=>{
+ {const {g,rival,c}=toDemand();g.state.autoWorkEnabled=true;const p=g.tribe(0);p.wood=Math.max(p.wood,c.demand.wood);p.food=Math.max(p.food,c.demand.food);if(p.foodLots)p.foodLots.provisions=(p.foodLots.provisions||0)+c.demand.food;
+  g.state.time=c.demand.expires-120;tickRivalInvasion(g);assert.equal(c.phase,'demand','not before the last minute');
+  g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'appeased');assert.ok(!g.tribe(rival).hostile);}
+ {const {g,rival,c}=toDemand();g.state.autoWorkEnabled=true;g.tribe(0).wood=0;g.tribe(0).food=0;
+  const d=c.demand;d.food=40;d.wood=40; // the goods are gone by the time the clock runs down
+  g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'declared');assert.ok(g.tribe(rival).hostile);}
+ {const {g,c}=toDemand();g.state.autoWorkEnabled=false;g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'demand');g.state.time=c.demand.expires+1;tickRivalInvasion(g);assert.equal(c.phase,'declared');}
 });

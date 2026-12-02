@@ -47,16 +47,16 @@ export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Re
  * home defence; `prep` seconds between declaration and march; `demand` seconds to answer an ultimatum; `force` share of adults sent. */
 export type InvasionTuning={enabled:boolean;first:number;need:number;prep:number;demand:number;scout:number;force:number;guards:number;cooldown:number;weakBonus:number;siegeMax:number};
 export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
- 'super-easy':{enabled:false,first:7200,need:2.4,prep:600,demand:420,scout:240,force:.3,guards:.3,cooldown:3600,weakBonus:0,siegeMax:300},
- easy:{enabled:true,first:4200,need:1.9,prep:420,demand:300,scout:180,force:.35,guards:.25,cooldown:2700,weakBonus:.15,siegeMax:420},
- normal:{enabled:true,first:2700,need:1.45,prep:300,demand:240,scout:150,force:.45,guards:.2,cooldown:1800,weakBonus:.3,siegeMax:600},
- hard:{enabled:true,first:1800,need:1.2,prep:240,demand:180,scout:120,force:.55,guards:.15,cooldown:1200,weakBonus:.4,siegeMax:720},
- survival:{enabled:true,first:1400,need:1.05,prep:200,demand:150,scout:100,force:.6,guards:.12,cooldown:900,weakBonus:.5,siegeMax:840},
- apocalypse:{enabled:true,first:1000,need:.95,prep:160,demand:120,scout:90,force:.65,guards:.1,cooldown:700,weakBonus:.6,siegeMax:900},
+ 'super-easy':{enabled:false,first:7200,need:2.4,prep:600,demand:600,scout:240,force:.3,guards:.3,cooldown:3600,weakBonus:0,siegeMax:300},
+ easy:{enabled:true,first:4200,need:1.9,prep:420,demand:600,scout:180,force:.35,guards:.25,cooldown:2700,weakBonus:.15,siegeMax:420},
+ normal:{enabled:true,first:2700,need:1.45,prep:300,demand:480,scout:150,force:.45,guards:.2,cooldown:1800,weakBonus:.3,siegeMax:600},
+ hard:{enabled:true,first:1800,need:1.2,prep:240,demand:300,scout:120,force:.55,guards:.15,cooldown:1200,weakBonus:.4,siegeMax:720},
+ survival:{enabled:true,first:1400,need:1.05,prep:200,demand:210,scout:100,force:.6,guards:.12,cooldown:900,weakBonus:.5,siegeMax:840},
+ apocalypse:{enabled:true,first:1000,need:.95,prep:160,demand:150,scout:90,force:.65,guards:.1,cooldown:700,weakBonus:.6,siegeMax:900},
 };
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,minFoodSeconds:300,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
- arriveMeters:60,siegeMeters:55,routedShare:.3,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,routedShare:.3,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -179,11 +179,35 @@ function sendScout(g:Game,u:Unit,c:InvasionCampaign){
 function releaseScout(g:Game,c:InvasionCampaign){const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);if(u){u.jobLock=false;u.stationOnArrival=false;const h=g.campOf(c.team);u.order='move';u.tx=h.x;u.tz=h.z;u.workReason='Back from scouting';}c.scoutId=undefined;}
 /** Goods demanded from the player: a share of what the village visibly holds, bounded. */
 export function demandFor(g:Game){
- const t=g.tribe(0),cl=(n:number)=>Math.max(0,Math.min(R.demandMax,Math.round(n)));
- return {food:cl(Math.max(R.demandMin,(t.food||0)*R.demandShare)),wood:cl(Math.max(R.demandMin,(t.wood||0)*R.demandShare))};
+ // BF4: never more than the village actually holds, so the demand can always be paid (a 30-log minimum against 5 logs forced a war).
+ const t=g.tribe(0),cl=(n:number,held:number)=>Math.max(0,Math.min(R.demandMax,Math.floor(held),Math.round(n)));
+ return {food:cl(Math.max(R.demandMin,(t.food||0)*R.demandShare),t.food||0),wood:cl(Math.max(R.demandMin,(t.wood||0)*R.demandShare),t.wood||0)};
+}
+/** BF4: what the player sees before answering an ultimatum: the price, whether the stores cover it, what paying buys and what refusing starts. */
+export type DemandPreview={team:number;rival:string;food:number;wood:number;holdFood:number;holdWood:number;canPay:boolean;secondsLeft:number;window:number;
+ prepMinutes:number;hostEstimate:number;defenders:number;truceMinutes:number};
+export function demandPreview(g:Game,team:number):DemandPreview|null{
+ const c=activeCampaign(g,team);if(!c||c.phase!=='demand'||!c.demand||c.target!==0)return null;
+ const T=invasionTuning(g),t=g.tribe(0),holdFood=Math.floor(t.food||0),holdWood=Math.floor(t.wood||0);
+ const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length;
+ const defenders=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&armed(u)).length;
+ return {team,rival:name(g,team),food:c.demand.food,wood:c.demand.wood,holdFood,holdWood,canPay:holdFood>=c.demand.food*.999&&holdWood>=c.demand.wood*.999,
+  secondsLeft:Math.max(0,Math.ceil(c.demand.expires-g.state.time)),window:T.demand,prepMinutes:Math.max(1,Math.round(T.prep/60)),hostEstimate:Math.max(R.minArmy,Math.ceil(adults*T.force)),defenders,truceMinutes:10};
+}
+/** The live ultimatum against the player, if any (the UI raises its modal and persistent banner from this). */
+export function pendingDemand(g:Game){return (st(g).rivalInvasion?.campaigns||[]).find(c=>c.phase==='demand'&&c.target===0&&!!c.demand);}
+/** BF4: with Auto work on nobody is at the screen to answer, so the village answers for itself in the last minute of the window: it pays
+ * when the stores cover the goods (a quarter of the stock costs less than a war) and refuses only when it cannot. */
+export function autoAnswerDemand(g:Game,c:InvasionCampaign){
+ if(c.phase!=='demand'||c.target!==0||!c.demand||(g.state as {autoWorkEnabled?:boolean}).autoWorkEnabled!==true)return false;
+ if(c.demand.expires-g.state.time>R.autoAnswerSeconds)return false;
+ const p=demandPreview(g,c.team);if(!p)return false;
+ const r=answerInvasionDemand(g,c.team,p.canPay);
+ if(r.accepted)g.banner(p.canPay?`Auto work paid ${p.rival}'s demand for you.`:`Auto work could not cover ${p.rival}'s demand and refused it.`,8);
+ return r.accepted;
 }
 function declare(g:Game,c:InvasionCampaign,why:string){
- const T=invasionTuning(g);c.phase='declared';c.since=g.state.time;c.prepareUntil=g.state.time+T.prep;c.demand=undefined;
+ const T=invasionTuning(g);c.phase='declared';c.since=g.state.time;c.prepareUntil=g.state.time+T.prep;c.demand=undefined;c.warned=undefined;
  if(c.target===0){declareSocietyHostility(g,c.team,0);g.makeHostile(c.team);
   g.banner(`${name(g,c.team)} declares war on you (${why}). Their host will march in about ${Math.round(T.prep/60)} minutes: arm your people and man the walls.`,10);}
  else declareSocietyHostility(g,c.team,c.target);
@@ -261,12 +285,18 @@ export function tickRivalInvasion(g:Game){
     if(!c.seen&&c.target===0)g.banner(`Hunters report ${name(g,c.team)}'s people scouting the land around the village.`,6);
     releaseScout(g,c);
     if(c.target===0&&!g.isFoe(c.team,0)){c.phase='demand';c.since=g.state.time;const d=demandFor(g);c.demand={...d,expires:g.state.time+T.demand};
-     g.banner(`${name(g,c.team)} demands ${d.food} food and ${d.wood} logs, or war. Answer in Village → Neighbour relations within ${Math.round(T.demand/60)} minutes.`,10);}
+     g.banner(`${name(g,c.team)} demands ${d.food} food and ${d.wood} logs, or war. You have ${Math.round(T.demand/60)} minutes to answer.`,12);g.onSfx?.('horn');}
     else declare(g,c,c.reason);
    }
    continue;
   }
-  if(c.phase==='demand'){if(g.state.time>=(c.demand?.expires??0))declare(g,c,'their demand went unanswered');continue;}
+  if(c.phase==='demand'){
+   const left=(c.demand?.expires??0)-g.state.time;
+   if(autoAnswerDemand(g,c))continue;
+   if(left<=60&&left>0&&(c.warned??0)<1){c.warned=1;g.banner(`${name(g,c.team)}'s demand runs out in a minute. Pay or refuse now, or it counts as a refusal.`,10);}
+   if(left<=0)declare(g,c,'their demand went unanswered');
+   continue;
+  }
   if(c.phase==='declared'){
    const left=(c.prepareUntil??0)-g.state.time;
    if(c.target===0&&left<=60&&(c.warned??0)<1){c.warned=1;g.banner(`${name(g,c.team)}'s host will set out within a minute.`,6);}
