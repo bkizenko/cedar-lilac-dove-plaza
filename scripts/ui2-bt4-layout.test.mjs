@@ -14,11 +14,9 @@ test('BT4-12: the Previously card is keyed by seed and skips brand-new worlds',(
  assert.match(rd('../src/ui/hearth/HudHearth.tsx'),/<PreviouslyCard key=\{engine\.game\.state\.seed\}/);
  assert.match(rd('../src/ui/hearth/PreviouslyCard.tsx'),/st\.time<5/);
 });
-test('BT4-4: the party offer is a compact card above the handle dock with a fold-to-chip',()=>{
- assert.match(party,/\.hw-party-banner\{[^}]*top:84px/);assert.match(party,/\.hw-party-chip\{/);
- assert.match(partyTsx,/if\(hidden===p\.id\)return <button type="button" className="hw-party-chip"/);
- // card top 84 + header + one button row must end above the dock top (164)
- const card=rect(0,84,560,76),dockTop=rect(0,164,380,10);assert.equal(hit(card,dockTop),false);
+test('BT4-4 (superseded by UI3/BT5-1): the party offer is a dock handle with the card in the dock panel slot, not a floating banner',()=>{
+ assert.doesNotMatch(party,/\.hw-party-banner\{[^}]*position:(absolute|fixed)/);assert.doesNotMatch(party,/\.hw-party-chip/);
+ assert.match(partyTsx,/<DockSlot id="party"/);assert.doesNotMatch(partyTsx,/className="hw-party-chip"/);
 });
 test('BT4-8: selection card and tray stop under the measured bottom of the handle rows',()=>{
  assert.match(css,/\.hw-sel\{max-height:max\(160px,calc\(100dvh - var\(--hw-hdock-bottom,260px\)/);

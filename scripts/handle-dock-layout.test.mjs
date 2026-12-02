@@ -50,10 +50,10 @@ test('CSS agrees with the model numbers',()=>{
 });
 test('no package positions its own handle or panel any more; every card mounts a DockSlot',()=>{
  for(const f of ['realm/realm.css','quests/quests.css','settlements/settlements.css','victory/victory.css'])assert.doesNotMatch(read(f),/left:(84|64)px|top:(164|224|284)px|^\.hw-(realm|quest|hl|victory)[a-z-]*\{position:absolute/m,f);
- for(const [f,ids] of [['realm/RealmCard.tsx',['realm']],['quests/QuestCard.tsx',['quests']],['settlements/SettlementsHud.tsx',['halls','peoples']],['victory/VictoryCard.tsx',['legacy']]]){
+ for(const [f,ids] of [['realm/RealmCard.tsx',['realm']],['quests/QuestCard.tsx',['quests']],['settlements/SettlementsHud.tsx',['halls','peoples','party']],['victory/VictoryCard.tsx',['legacy']]]){
   const s=read(f);for(const id of ids)assert.match(s,new RegExp(`<DockSlot id="${id}"`),f);
  }
- const hud=read('hearth/HudHearth.tsx');assert.match(hud,/<HandleDock><RealmCard[\s\S]*<QuestCard[\s\S]*<SettlementsHud[\s\S]*<VictoryCard/);
+ const hud=read('hearth/HudHearth.tsx');assert.match(hud,/<HandleDock>(\{engine&&<PartyOfferBanner engine=\{engine\}\/>\})?<RealmCard[\s\S]*<QuestCard[\s\S]*<SettlementsHud[\s\S]*<VictoryCard/);
 });
 test('walk mode: no "Look there" in first person, bearings stay visible',()=>{
  const q=read('quests/QuestCard.tsx'),r=read('realm/RealmCard.tsx'),s=read('settlements/SettlementsHud.tsx');

@@ -20,6 +20,8 @@ function usePhone(){
  useEffect(()=>{if(typeof matchMedia!=='function')return;const m=matchMedia(q),f=()=>setP(m.matches);f();m.addEventListener?.('change',f);return()=>m.removeEventListener?.('change',f);},[q]);
  return p;
 }
+/** Lets a card inside a slot shut its own panel (the volunteer-party card closes on an answer or Later). */
+export function useDockClose(){return useContext(DockCtx)?.close;}
 const stop=(e:SyntheticEvent)=>e.stopPropagation();
 const count0=(b:Record<string,number>)=>Object.keys(b).length===0;
 export function HandleDock({children}:{children?:ReactNode}){
