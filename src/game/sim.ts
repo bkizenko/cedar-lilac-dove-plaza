@@ -5746,7 +5746,7 @@ export class Game {
         const sx = Math.round(x / TILE) * TILE;
         const sz = Math.round(z / TILE) * TILE;
         // STAB2 / BT8-5: five hearths were packed within 15 m and two had no reachable entrance for 1400 s; keep a hearth clear of its neighbours.
-        if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
+        if (type === "hearth" && this.state.worldOptions?.flowFieldVersion === 1 && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
         if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
       }
     }

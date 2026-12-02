@@ -345,6 +345,6 @@ export function tickSurvival(g:Game,dt:number){
   for(const tr of g.state.tribes){const status=survivalStatus(g,tr.id);if(status.enabled&&status.waterSeconds<rules.autoCollectBelowSeconds&&status.waterWorkers<Math.max(1,Math.ceil(residents(g,tr.id).length/25))){
    // STAB2 / BT8-2: when every free hand is job-locked (First Needs says select people and press Food), water must still be carried.
    // A locked adult who is only gathering or waiting (never on paid, reserved or loaded work) lends one trip; the lock stays and resumes afterwards.
-   if(!beginWaterCollection(g,tr.id,true).accepted&&status.waterWorkers===0)beginWaterCollection(g,tr.id,'override');}}
+   if(!beginWaterCollection(g,tr.id,true).accepted&&status.waterWorkers===0&&g.state.worldOptions?.flowFieldVersion===1)beginWaterCollection(g,tr.id,'override');}}
  }
 }
