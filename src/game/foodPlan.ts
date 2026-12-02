@@ -3,7 +3,7 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
-import {calendar,reserveSeconds,cropGrowSeconds} from './settlement';
+import {calendar,reserveSeconds,cropGrowSeconds,isDependent} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
@@ -15,7 +15,9 @@ export const FOOD_PLAN_RULES={
  outlookUrgency:150,
  reviewSeconds:20,
  /** One field per this many residents, up to maximumFields, while the outlook is short. */
- peoplePerField:5,maximumFields:4,
+ peoplePerField:5,maximumFields:6,
+ /** BF4: a secured village still adds fields as it grows, one per this many residents, so 10-13 people do not live off a single field. */
+ securedPeoplePerField:6,
 } as const;
 
 export function secondsToSpring(g:Game){const Y=yearSecondsOf(g.state);return Y-(g.state.time%Y);}
@@ -39,6 +41,13 @@ export function outlookFoodUrgency(g:Game,team:number):number|null{
 /** One short line on what to do about food, keyed to reserve seconds; shared by First Needs and the planner banner. */
 export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
  const s=Math.max(0,Math.round(o.reserve));
+ // BF4: with Auto work off nobody forages, sows or harvests until told, so the first thing food needs is somebody put to work on it.
+ if(g.state.autoWorkEnabled===false){
+  const waiting=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&(u.order==='hold'||u.order==='idle')).length;
+  const farmers=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&u.foodRole===true).length;
+  const lead=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
+  if(waiting>0&&farmers<Math.max(1,Math.ceil(g.popNow(0)/2)))return `${lead} Auto work is off, so ${waiting} ${waiting===1?'person is':'people are'} waiting for orders: select them and press Food (and keep some on the field once it is sown), or turn Auto work on.`;
+ }
  const head=o.reserve<90?`Food runs out in about ${s} s.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
  if(o.reserve<90)return `${head} Send people to berries, game or fish now (right-click them).`;
  if(!o.cultivated)return `${head} Forage, hunt or fish, and gather marked wild plants for seed samples so you can plant fields (Knowledge: Test seeds).`;
@@ -60,7 +69,7 @@ export function planPlayerFoodField(g:Game){
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length;
  const want=Math.min(FOOD_PLAN_RULES.maximumFields,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
- if(o.fields>=want||(o.fields>0&&o.secured))return false;
+ if(o.fields>=want||(o.fields>0&&o.secured&&o.fields>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b));if(!hall)return false;
  const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;
