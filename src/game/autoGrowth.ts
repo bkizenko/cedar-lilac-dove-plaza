@@ -11,7 +11,7 @@ import {buildingCost} from './construction';
 import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
@@ -37,7 +37,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
  if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
- if((t.food||0)>=planned*R.warehouseFill&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
+ if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/R.peoplePerStore)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  return [...new Set(out)];
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */

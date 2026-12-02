@@ -3641,7 +3641,7 @@ export class Game {
     const hearth=birthHall(this,0);if(hearth===null)return; // S3: hearth capacity (settlements only): arrivals go to the hall with room
     const hall = hearth ?? this.state.buildings.find(
       (b) => b.team === 0 && b.type === "townhall" && b.hp > 0,
-    );
+    ) ?? this.state.buildings.find(b=>b.team===0&&b.type==="hearth"&&b.hp>0&&this.finished(b)); // FOOD1 (BT5-2): the hearth is home in a hall-less start
     if (!you || !hall || this.state.growthPolicy === "stable") return;
     const growth=migrationSettings(this.state.growthPolicy),appeal=villageAppeal(this);
     const reserve = reserveSeconds(this);
@@ -3834,9 +3834,10 @@ export class Game {
           return false;
         }
         const hearth=birthHall(this,tr.id);if(hearth===null)return false; // S3: hearth capacity (settlements only): the hall with room; every hall crowded = no birth
+        // FOOD1 (BT5-2): a hall-less start (Auto work or the player founds only a hearth) has no town hall; the hearth is home, or nobody is ever born.
         const hall = hearth ?? this.state.buildings.find(
           (b) => b.team === tr.id && b.type === "townhall" && b.hp > 0,
-        );
+        ) ?? (tr.id===0?this.state.buildings.find(b=>b.team===0&&b.type==="hearth"&&b.hp>0&&this.finished(b)):undefined);
         if (!hall) return false;
         tr.food -= 16;
         const a = Math.random() * Math.PI * 2;

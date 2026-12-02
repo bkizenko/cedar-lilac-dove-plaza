@@ -3,7 +3,7 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
-import {calendar,reserveSeconds,cropGrowSeconds,isDependent} from './settlement';
+import {calendar,reserveSeconds,isDependent,sowingStillPays} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
@@ -51,6 +51,10 @@ export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
  // UI2 (BT4-13): name the season we are in (spring is "now" in spring, not a year away) and only tell people to plant when planting can still work.
  const head=o.reserve<90?`Food runs out in about ${s} s.`:o.phase===0?`Food lasts about ${s} s; it is spring now.`:`Food lasts about ${s} s; spring is ${Math.round(o.untilSpring)} s away.`;
  if(o.reserve<90)return g.state.autoWorkEnabled===true?`${head} Auto work is on; if people are not already on food, send them to berries, game or fish yourself (right-click them).`:`${head} Send people to berries, game or fish now (right-click them).`;
+ {// FOOD1: raw fish and grain cannot be eaten, and a full-looking store of them is how a village starves: say so before the ready food runs out.
+  const raw=Math.round((g.tribe(0).foodLots?.fish||0)+(g.tribe(0).foodLots?.grain||0));
+  if(raw>=24&&o.reserve<450)return `${head} ${raw} of the stored food is raw fish or grain that nobody can eat yet: cook, smoke or dry fish at a hearth or smokehouse, and thresh and winnow grain.`;
+ }
  if(!o.cultivated)return `${head} Forage, hunt or fish, and gather marked wild plants for seed samples so you can plant fields (Knowledge: Test seeds).`;
  if(o.fields===0)return o.phase<2?`${head} Plant a field now: Build, Food tab, Plant field. Fields must be sown in spring or early summer.`:`${head} Hunt, fish and keep stores dry; plant a field when spring comes.`;
  return `${head} Forage, hunt or fish to fill the stores; a storehouse lets people dry food so it keeps.`;
@@ -66,7 +70,7 @@ export function planPlayerFoodField(g:Game){
  const o=foodOutlook(g,0);if(o.seeds<4)return false;
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
- const c=calendar(g);if(!(c.phase===0||c.phase===1&&c.remaining+seasonSecondsOf(g.state)>=cropGrowSeconds(g)))return false;
+ if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length;
  const want=Math.min(FOOD_PLAN_RULES.maximumFields,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
