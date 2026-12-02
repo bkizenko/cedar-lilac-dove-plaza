@@ -5,7 +5,7 @@ import {growthFoodNeed,AUTO_BIRTH_HORIZON_SECONDS} from '../src/game/pantry.ts';
 import {reserveSeconds,foodDemand} from '../src/game/settlement.ts';
 function village(auto){const g=new Game();g.reset(71,2);g.enterIsland();g.state.time=1000;g.state.weather='clear';
  g.state.units=g.state.units.filter(u=>u.team===0);g.state.buildings=g.state.buildings.filter(b=>b.team===0);
- for(const t of g.state.tribes)if(t.id!==0)t.alive=false;g.state.autoWorkEnabled=auto;if(auto){g.state.worldgenVersion=21;g.popCap=()=>20;}g.state.birthT=0;return g;}
+ for(const t of g.state.tribes)if(t.id!==0)t.alive=false;g.state.autoWorkEnabled=true;if(auto){g.state.worldOptions={...(g.state.worldOptions||{}),flowFieldVersion:1};g.popCap=()=>20;}g.state.birthT=0;return g;}
 test('Auto work caps the growth food horizon to a season; default keeps the full horizon',()=>{
  const d=village(false),full=growthFoodNeed(d,0),a=village(true);
  assert.ok(growthFoodNeed(a,0)<full,'capped need is lower in autumn');
