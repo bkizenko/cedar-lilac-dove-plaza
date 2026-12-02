@@ -140,6 +140,7 @@ import type { Engine } from "@/game/engine";
 import type { HudSnapshot, ResKind, TradeDeal } from "@/game/types";
 import { BUILDINGS, BUILD_ORDER, UNITS } from "@/game/constants";
 import { buildLockReason } from "./buildLockReason";
+import { isLadderEBuilding } from "@/game/ladder/industry";
 import { yearSecondsOf } from "@/game/calendarPacing";
 
 export const BLD_ICON: Record<string, ReactNode> = {
@@ -169,6 +170,8 @@ export const BLD_ICON: Record<string, ReactNode> = {
   stables: <PawPrint className="size-4" />,
   university: <GraduationCap className="size-4" />,
   ironworks: <Hammer className="size-4" />,
+  brickworks: <Hammer className="size-4" />,
+  colliery: <Hammer className="size-4" />,
 };
 
 export function resWord(k: ResKind) {
@@ -805,7 +808,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                     {age === hud.age ? " · now" : age > hud.age ? " · later" : ""}
                   </div>
                   <ul className="mt-1 space-y-0.5">
-                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age && (type !== 'ironworks' || hud.ages.length > 6)).map((type) => (
+                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age && (!isLadderEBuilding(type) || hud.ages.length > 6)).map((type) => (
                       <li key={type}>
                         <button
                           type="button"

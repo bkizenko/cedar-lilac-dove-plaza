@@ -26,20 +26,30 @@ export const INDUSTRY_RULES={version:1,
  riflemanRifles:1,riflemanPowder:2,
  /** The econ age pick (steam pumps): worked coal seams slowly refill (units per second). */
  pumpRefillPerSecond:1/240,
+ /** LATE2 brickworks: clay fired with coal in clamp kilns. Bricks are the building material of rail beds and Industrial wonders. */
+ brickClay:6,brickCoal:2,brickOut:6,brickSeconds:100,
+ /** LATE2 colliery: a pump engine burns coal to keep a deep shaft dry and draws more up than it burns (net gain per batch is out minus burn).
+  * It must stand within collierySeamMetres of a coal seam site. */
+ deepCoalBurn:3,deepCoalOut:12,deepCoalSeconds:90,collierySeamMetres:34,
  /** Prestige rows: a finished ironworks and each steam engine held (capped). */
  prestigeIronworks:20,prestigePerEngine:6,prestigeEngineCap:5} as const;
-export const INDUSTRY_ITEMS=['coal','coke','pigIron','steamEngine','rifle'] as const;
-export const INDUSTRY_ITEM_NAMES={coal:'coal',coke:'coke',pigIron:'pig iron',steamEngine:'steam engines',rifle:'rifled muskets'} as const;
+export const INDUSTRY_ITEMS=['coal','coke','pigIron','steamEngine','rifle','brick'] as const;
+/** Buildings that exist only in ladder E worlds (the ironworks came with LATE1, the brickworks and colliery with LATE2). */
+export const LADDER_E_BUILDINGS:readonly string[]=['ironworks','brickworks','colliery'];
+export const isLadderEBuilding=(type:string)=>LADDER_E_BUILDINGS.includes(type);
+export const INDUSTRY_ITEM_NAMES={coal:'coal',coke:'coke',pigIron:'pig iron',steamEngine:'steam engines',rifle:'rifled muskets',brick:'fired bricks'} as const;
 const R=INDUSTRY_RULES;
 export const INDUSTRY_RECIPE_SPECS={
  cokeCoal:defineRecipe({name:'Bake coal into coke in a covered kiln',workplace:'kiln',inputs:{coal:R.cokeCoal},wood:0,water:0,workSeconds:R.cokeSeconds,outputs:{coke:R.cokeOut},food:0}),
  smeltPigIron:defineRecipe({name:'Smelt iron ore with coke in a blast furnace',workplace:'ironworks',inputs:{ironOre:R.pigOre,coke:R.pigCoke},wood:0,water:0,workSeconds:R.pigSeconds,outputs:{pigIron:R.pigOut},food:0}),
  castSteamEngine:defineRecipe({name:'Cast and fit a steam engine',workplace:'ironworks',inputs:{pigIron:R.engineIron,steel:R.engineSteel,bronze:R.engineBronze,coke:R.engineCoke},wood:0,water:0,workSeconds:R.engineSeconds,outputs:{steamEngine:R.engineOut},food:0}),
+ fireBricks:defineRecipe({name:'Fire clay and coal into bricks in a clamp kiln',workplace:'brickworks',inputs:{clay:R.brickClay,coal:R.brickCoal},wood:0,water:0,workSeconds:R.brickSeconds,outputs:{brick:R.brickOut},food:0}),
+ windDeepCoal:defineRecipe({name:'Pump a deep shaft and wind coal (the engine burns some)',workplace:'colliery',inputs:{coal:R.deepCoalBurn},wood:0,water:0,workSeconds:R.deepCoalSeconds,outputs:{coal:R.deepCoalOut},food:0}),
  boreRifles:defineRecipe({name:'Bore and rifle musket barrels',workplace:'ironworks',inputs:{steel:R.rifleSteel,coke:R.rifleCoke},wood:0,water:0,workSeconds:R.rifleSeconds,outputs:{rifle:R.rifleOut},food:0}),
 };
 export const INDUSTRY_RECIPES=Object.keys(INDUSTRY_RECIPE_SPECS) as (keyof typeof INDUSTRY_RECIPE_SPECS)[];
 /** Age each ladder E recipe needs (legacy gate; a methods game asks the recipe's method instead). */
-export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge};
+export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge,fireBricks:R.cokeAge,windDeepCoal:R.industrialAge};
 /** Display names for every age index a world can reach: AGES plus the Industrial Age. */
 export const AGE_NAMES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial'] as const;
 export const ageName=(age:number)=>AGE_NAMES[Math.max(0,Math.min(AGE_NAMES.length-1,Math.floor(age)||0))];

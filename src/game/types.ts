@@ -32,6 +32,8 @@ export type BldType =
   | "stables"
   | "university"
   | "ironworks"
+  | "brickworks"
+  | "colliery"
   | "cairn"
   | "grove"
   | "well" | "cistern" | "greatCistern" | "watermill" | "windmill" | "aqueduct" | "canal"

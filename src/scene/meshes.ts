@@ -224,6 +224,12 @@ export function buildingGeos(): Record<BldType, BldGeo> {
   // LATE1 ironworks: long casting shed, a squat stone blast furnace stack at one end and a tall brick chimney
   const ironT = [box(7.4, 2.6, 5.6, -0.6, 0, 0), box(2.6, 4.6, 2.6, 2.9, 0, -1.2), box(1.9, 1.2, 1.9, 2.9, 4.6, -1.2), box(0.9, 8.4, 0.9, 3.4, 0, 1.8), box(1.2, 0.4, 1.2, 3.4, 8.4, 1.8)];
   const ironR = [box(8.0, 0.2, 3.4, -0.6, 2.6, 0, 0.45), box(8.0, 0.2, 3.4, -0.6, 2.6, 0, -0.45)];
+  // LATE2 brickworks: a drying shed, two squat domed clamp kilns and one tall stack
+  const brickT = [box(4.2, 2.0, 5.0, -1.4, 0, 0), cyl(1.5, 1.7, 2.4, 2.1, 0, -1.4, 10), cyl(0.9, 1.5, 0.9, 2.1, 2.4, -1.4, 10), cyl(1.5, 1.7, 2.4, 2.1, 0, 1.5, 10), cyl(0.9, 1.5, 0.9, 2.1, 2.4, 1.5, 10), box(0.7, 6.2, 0.7, 0.2, 0, 3.0)];
+  const brickR = [box(4.6, 0.2, 2.8, -1.4, 2.0, 0, 0.4), box(4.6, 0.2, 2.8, -1.4, 2.0, 0, -0.4)];
+  // LATE2 colliery: an engine house with chimney beside a timber headframe over the shaft and its sheave wheel
+  const collT = [box(3.8, 2.8, 4.2, -2.2, 0, 0), box(0.8, 7.0, 0.8, -3.6, 0, 2.6), box(0.6, 5.6, 0.6, 1.4, 0, -1.0), box(0.6, 5.6, 0.6, 1.4, 0, 1.0), box(0.6, 5.6, 0.6, 3.2, 0, -1.0), box(0.6, 5.6, 0.6, 3.2, 0, 1.0), box(2.4, 0.4, 2.6, 2.3, 5.6, 0), cyl(0.9, 0.9, 0.3, 2.3, 6.0, 0, 10)];
+  const collR = [box(4.2, 0.2, 2.5, -2.2, 2.8, 0, 0.4), box(4.2, 0.2, 2.5, -2.2, 2.8, 0, -0.4)];
   const towerT: THREE.BufferGeometry[] = [box(2.6, 5.2, 2.6, 0, 0, 0), box(3.2, 0.35, 3.2, 0, 5.2, 0)];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -295,6 +301,8 @@ export function buildingGeos(): Record<BldType, BldGeo> {
     stables: { timber: merge(stabT), roof: merge(stabR) },
     university: { timber: merge(uniT), roof: merge(uniR) },
     ironworks: { timber: merge(ironT), roof: merge(ironR) },
+    brickworks: { timber: merge(brickT), roof: merge(brickR) },
+    colliery: { timber: merge(collT), roof: merge(collR) },
     cairn: {
       timber: merge([
         cyl(0.9, 1.15, 0.7, 0, 0, 0, 7),

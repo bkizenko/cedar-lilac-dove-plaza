@@ -106,7 +106,7 @@ import {excavationHeightAt,configureExcavation,excavationIssue,excavationConstru
 import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
 import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD,placeLadderLodesE} from './mapgen/ladderNodes';
-import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue} from './ladder/ladderE';
+import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue,collieryPlacementIssue} from './ladder/ladderE';
 import {ageName,AGE_NAMES} from './ladder/industry';
 import {LADDER_A_RULES,LODE_ITEM,lodeOf} from './ladder/ladderA';
 import {tickLadderGoods} from './ladder/ladderA';
@@ -1442,6 +1442,9 @@ export class Game {
     }
     if (type === "quarry") {
       return quarryPlacementIssue(this,x,z,_team);
+    }
+    if (type === "colliery") {
+      const issue=collieryPlacementIssue(this,type,x,z);if(issue)return issue; // LATE2: beside a coal seam
     }
     if (type === "lumber") {
       let n = 0;

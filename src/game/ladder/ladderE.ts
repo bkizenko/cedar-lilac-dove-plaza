@@ -5,7 +5,7 @@ import type {GameState,Cost} from '../types';
 import {AGE_COST} from '../constants';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {ladderHash,type LodeKindE} from './tinLode';
-import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE} from './industry';
+import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE,isLadderEBuilding} from './industry';
 import {ageHas} from '../ageBenefits';
 
 export const LADDER_E_RULES={version:1,
@@ -48,7 +48,12 @@ export function industrialAdvanceIssue(g:Game,team:number,nextAge:number):string
  return null;
 }
 /** The ironworks and the rifleman exist only in ladder E worlds. */
-export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return type==='ironworks'&&!ladderEActive(g)?'This world has no coal seams':null;}
+export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':null;}
+/** A colliery stands beside a coal seam site (worked or run dry: the shaft goes down under it). Null elsewhere or for other building types. */
+export function collieryPlacementIssue(g:Pick<Game,'state'>,type:string,x:number,z:number):string|null{
+ if(type!=='colliery')return null;
+ return(g.state.lodes??[]).some(n=>n.kind==='coal'&&Math.hypot(n.x-x,n.z-z)<=R.collierySeamMetres)?null:`A colliery must stand within ${R.collierySeamMetres} m of a coal seam`;
+}
 export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return type==='rifleman'&&!ladderEActive(g)?'This world has no coal or rifled arms':null;}
 /** Steam packet: needs a held steam engine and coal for the voyage. null when it may sail (or this is not a steam hull). */
 export function steamerShortfall(g:Game,team:number,shipId:string):string|null{
@@ -85,6 +90,9 @@ export function tickLadderEGoods(g:Game){
    if((it.coal||0)<16&&labour(6))it.coal=(it.coal||0)+R.cokeCoal;
    if((it.coke||0)<16&&(it.coal||0)>=R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.cokeCoal;it.coke=(it.coke||0)+R.cokeOut;}
   }
+  // LATE2: a rival at the Industrial Age with a seam works the deep shaft (the pump burns coal, net gain), and any rival with spare coal fires bricks
+  if(t.age>=R.industrialAge&&holdsLodeE(g,t.id,'coal')&&(it.coal||0)>=R.deepCoalBurn&&(it.coal||0)<16&&labour(8))it.coal=(it.coal||0)+R.deepCoalOut-R.deepCoalBurn;
+  if((it.brick||0)<18&&(it.coal||0)>=R.brickCoal+R.cokeCoal&&labour(6)){it.coal=(it.coal||0)-R.brickCoal;it.brick=(it.brick||0)+R.brickOut;}
   if((it.pigIron||0)<12&&(it.coke||0)>=R.pigCoke+(t.age>=R.industrialAge?0:R.advanceCoke)&&(t.iron||0)>=R.pigOre+8&&labour(8)){it.coke=(it.coke||0)-R.pigCoke;t.iron-=R.pigOre;it.pigIron=(it.pigIron||0)+R.pigOut;}
   if(t.age>=R.industrialAge){
    if((it.steamEngine||0)<2&&(it.pigIron||0)>=R.engineIron+R.advancePigIron&&(it.coke||0)>=R.engineCoke&&labour(10)){it.pigIron=(it.pigIron||0)-R.engineIron;it.coke=(it.coke||0)-R.engineCoke;it.steamEngine=(it.steamEngine||0)+R.engineOut;}
