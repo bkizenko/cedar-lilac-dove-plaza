@@ -35,6 +35,7 @@ import {cx,IconBtn,Stat} from './kit';
 import {TraderVerbs} from '../TraderVerbs';
 import {SupplyBar,PriorityStack,useGlanceAlerts,OverlayCanvas,OverlayToggles} from './glance';
 import type {Alert} from './glanceModel';
+import {peaceOfferIssue} from '@/game/peace';
 export {cx,IconBtn,Stat};
 
 /* ---------- top bar ---------- */
@@ -337,7 +338,7 @@ export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{
   <div className="hw-map-frame">{!phone&&onCollapse&&<MinimapCollapseButton onClick={onCollapse}/>}<WorldMinimap hud={hud} engine={engine}/><OverlayCanvas hud={hud} engine={engine}/></div>
   <OverlayToggles engine={engine}/>
   {known.length>0&&<div className="hw-map-neigh" role="group" aria-label="Neighbours">{known.map(t=>{const w=!t.alive?'Fallen':t.hostile?'War':t.ally?'Pact':(t.tension||0)>.52?'Tense':'Peace';return <span key={t.id} className="hw-neigh" title={`${t.name}: ${w}${t.relationStale?' (last report)':''}`}><button type="button" aria-label={`${t.name}: ${w}. Open neighbours`} onClick={onNeighbours}><i style={{background:t.alive?t.color:'#6b6256'}}/><b>{t.name}</b><em className={cx(t.hostile&&'t-bad',t.ally&&'t-good')}>{w}</em></button>
-   {t.hostile&&t.alive&&engine&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}
+   {t.hostile&&t.alive&&engine&&peaceOfferIssue(engine.game,t.id)===null&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}
    {!t.hostile&&!t.ally&&t.alive&&(t.tension||0)>=.2&&engine&&<button type="button" className="hw-neigh-peace" title="Bad feeling is building. Send a messenger offering a ceasefire: ten quiet minutes with no raiding either way, and the tension cleared." onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer ceasefire</button>}</span>;})}</div>}
  </section>;
 }

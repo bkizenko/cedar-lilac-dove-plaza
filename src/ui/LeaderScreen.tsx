@@ -1,7 +1,7 @@
-import {useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {ChevronLeft} from 'lucide-react';
 import type {Engine} from '@/game/engine';
-import {answerEncounter,contactActions,performContactAction} from '@/game/encounters';
+import {answerEncounter,contactActions,performContactAction,contactApproachStatus,cancelContactApproach} from '@/game/encounters';
 import {leaderDialogue,chooseLeaderDialogue,voiceOf,leaderScreenView,moodFromRelation,faceForExpression,type LeaderAction,type LeaderActionId,type LeaderMood,type LeaderReaction,type LeaderTopic} from '@/game/leaderDialogue';
 import {societyRelation} from '@/game/societyRelations';
 import {knownDiplomaticRelation,COMPACT_RULES} from '@/game/diplomaticKnowledge';
@@ -107,6 +107,7 @@ function LeaderFigure({engine,speakerId,name,expression,gesture,beat}:{engine:En
 export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode}){
  const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(null),[busy,setBusy]=useState(false);
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
+ const [approach,setApproach]=useState<{at:number;person:number;stranger:number}|null>(null),[ended,setEnded]=useState<string|null>(null),[tick,setTick]=useState(0);
  // Languages games (L2): the line is shown as the subtitle the player follows; speech.speech holds the native line, subtitle words and tongue chip for L3.
  const encPerson=engine.game.state.encounter?engine.game.state.units.find(u=>u.id===engine.game.state.encounter!.person):undefined;
  const meetAt=encPerson?{x:encPerson.x,z:encPerson.z}:undefined,speech=speechLineWrap(engine.game,model.team,meetAt),chip=tongueChip(engine.game,model.team,meetAt);
@@ -120,7 +121,17 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
  const talkChoices=panel==='talk'&&enc?leaderDialogue(g,enc.person,enc.stranger,topic).choices.filter(c=>c.kind==='topic'):[];
  const tradeOpts=panel==='trade'&&enc?contactActions(g,enc.stranger,enc.person):null;
  const sub=(label:string,line:string|undefined,ok:boolean,onPick:()=>void,key:string)=><li key={key}><button type="button" className="ls-opt" data-tone={ok?'neutral':'firm'} onClick={onPick}><b>{label}</b>{line&&<small>{line}</small>}</button></li>;
- const meetingTrade=(id:string,offer?:string)=>{if(!enc)return;const r=performContactAction(g,id as never,enc.stranger,enc.person,offer);setLast({action:'trade',ok:r.accepted,text:r.report||r.reason});setBeat(b=>b+1);engine.pushHud();};
+ const meetingTrade=(id:string,offer?:string)=>{if(!enc)return;const r=performContactAction(g,id as never,enc.stranger,enc.person,offer);setLast({action:'trade',ok:r.accepted,text:r.report||r.reason});setBeat(b=>b+1);
+  if(id==='approach-trade'&&r.accepted)setApproach({at:g.state.time,person:enc.person,stranger:enc.stranger});engine.pushHud();};
+ // BT3-8: a Step closer approach is watched every second; when the stranger walks on or time runs out the carrier is freed and the panel says so.
+ const approachStatus=approach?contactApproachStatus(g,approach.stranger,approach.person,approach.at):null;
+ useEffect(()=>{if(!approach)return;const id=globalThis.setInterval(()=>setTick(t=>t+1),1000);return()=>globalThis.clearInterval(id);},[approach]);
+ useEffect(()=>{if(!approach||!approachStatus)return;
+  if(approachStatus.phase==='left'||approachStatus.phase==='timeout'){cancelContactApproach(g,approach.person);setApproach(null);setEnded(approachStatus.text);setLast({action:'trade',ok:false,text:approachStatus.text});setBeat(b=>b+1);engine.pushHud();}
+  else if(approachStatus.phase==='arrived'){setApproach(null);setLast({action:'trade',ok:true,text:approachStatus.text});setBeat(b=>b+1);}
+ },[approach,approachStatus?.phase,tick]);
+ const stopWaiting=()=>{if(approach)cancelContactApproach(g,approach.person);setApproach(null);setLast({action:'trade',ok:false,text:'You stop waiting. Your carrier goes back to work.'});setBeat(b=>b+1);engine.pushHud();};
+ const endMeeting=()=>{answerEncounter(g,'greet');engine.pushHud();onClose();};
  return <div className="ls" data-culture={view.backdrop.culture} data-sky={view.backdrop.sky} data-mood={model.mood}>
   <div className="ls-stage" aria-hidden="true"><i className="ls-hills"/><i className="ls-fire"/></div>
   <LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>
@@ -134,11 +145,13 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
    {panel&&<div className="ls-sub">
     <button type="button" className="ls-back" onClick={()=>setPanel(null)}><ChevronLeft size={18}/>Back</button>
     {panel==='talk'&&enc&&<ul className="ls-opts">{talkChoices.map(c=>c.blocked?sub(c.label,c.blocked,false,()=>{setLast({action:'talk',ok:false,text:c.blocked});setBeat(b=>b+1);},c.id):sub(c.label,undefined,true,()=>{const next=leaderDialogue(g,enc.person,enc.stranger,c.topic);setTopic(c.topic!);setLast({action:'talk',ok:!next.issue,text:next.issue||next.reply});setBeat(b=>b+1);},c.id))}</ul>}
-    {panel==='trade'&&enc&&tradeOpts&&<><ul className="ls-opts">
+    {panel==='trade'&&ended&&<ul className="ls-opts">{sub('End the meeting',ended,true,endMeeting,'end')}</ul>}
+    {panel==='trade'&&enc&&tradeOpts&&!ended&&<><ul className="ls-opts">
+     {approachStatus?.phase==='walking'&&sub('Stop waiting',approachStatus.text,false,stopWaiting,'stop')}
      {tradeOpts.trade.options.map(o=>sub(o.label,undefined,true,()=>meetingTrade('trade',o.id),o.id))}
-     {!tradeOpts.trade.options.length&&(tradeOpts.invite.reason===null?sub('Invite them to your village','They walk to your hall; trade there.',true,()=>meetingTrade('invite-trade'),'invite'):tradeOpts.approach.reason===null?sub('Step closer to trade',undefined,true,()=>meetingTrade('approach-trade'),'approach'):<li key="none" className="ls-quiet">{tradeOpts.trade.reason}</li>)}
+     {!approach&&!tradeOpts.trade.options.length&&(tradeOpts.invite.reason===null?sub('Invite them to your village','They walk to your hall; trade there.',true,()=>meetingTrade('invite-trade'),'invite'):tradeOpts.approach.reason===null?sub('Step closer to trade',undefined,true,()=>meetingTrade('approach-trade'),'approach'):<li key="none" className="ls-quiet">{tradeOpts.trade.reason}</li>)}
     </ul>
-    <div className="ls-quiet"><TradedTeachingActions engine={engine} teacherId={enc.stranger} personId={enc.person} open/></div>
+    <div className="ls-quiet"><TradedTeachingActions engine={engine} teacherId={enc.stranger} personId={enc.person} open quietWhenEmpty/></div>
     <div className="ls-quiet"><CaptiveSaleActions engine={engine} buyerId={enc.stranger}/></div></>}
     {panel==='trade'&&!enc&&<div className="ls-legacy">{knownSettlement(g,model.team)?<TradeProposal engine={engine} team={model.team} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div>}
     {panel==='more'&&more}

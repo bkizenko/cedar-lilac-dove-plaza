@@ -44,7 +44,7 @@ export function ContactActions({engine,strangerId,personId,conversation=true}:{e
 
 /** Contact trade controls offer only authoritative local demonstrations and
  * payment carried by an explicitly chosen or nearby available owned person. */
-export function TradedTeachingActions({engine,teacherId,personId,open}:{engine:Engine;teacherId:number;personId?:number;open:boolean}){
+export function TradedTeachingActions({engine,teacherId,personId,open,quietWhenEmpty=false}:{engine:Engine;teacherId:number;personId?:number;open:boolean;/** BT3-8: the meeting's trade panel shows nothing when this stranger teaches no method */quietWhenEmpty?:boolean}){
  const g=engine.game,selected=g.selectedUnits(),learnerIds=[...new Set([...(personId===undefined?[]:[personId]),...selected.map(u=>u.id)])],query=open?{kind:'traded-teaching-offers' as const,teacherId,learnerIds}:null,read=useOwnerReadModels(engine,query?[query]:[]),availability=read(query),model=availability.model;
  const [feedback,setFeedback]=useState(''),[busy,setBusy]=useState(false),mounted=useRef(true),requestId=useRef(0),epoch=engine.dispatchEpoch;
  useEffect(()=>{mounted.current=true;setFeedback('');setBusy(false);return()=>{mounted.current=false;requestId.current++;};},[engine,teacherId,epoch]);
@@ -57,6 +57,7 @@ export function TradedTeachingActions({engine,teacherId,personId,open}:{engine:E
   finally{if(current())setBusy(false);}
  };
  if(!open&&!lessons.length&&!feedback)return null;
+ if(quietWhenEmpty&&!lessons.length&&!feedback&&!(availability.model?.offers||[]).length)return null;
  const carrier=model?.learner,carrierPerson=carrier?g.state.units.find(u=>u.id===carrier.id&&u.team===0):undefined,offers=model?.offers||[],hint='text-xs text-parchment-dim';
  return <div className="space-y-1 text-xs" aria-label="Practical teaching">
   {open&&<>{offers.map(offer=><button key={`${offer.methodId}:${offer.siteId}`} type="button" className="w-full rounded border border-bronze/40 px-3 py-2 text-left disabled:opacity-50" disabled={!carrier||!!offer.issue||busy||!!g.state.ended} title={offer.issue||model?.issue||'Payment transfers at the workshop. Observe useful work, then bring the method home.'} onClick={()=>carrier&&send({kind:'begin-traded-teaching',learnerId:carrier.id,teacherId:offer.teacherId,siteId:offer.siteId,methodId:offer.methodId,good:carrier.good,qty:1})}><span>{offer.name}</span><span className="block text-parchment-dim">{carrier?`Learn · 1 ${carrier.good}`:'Bring a payment carrier nearby'}{carrierPerson&&<span className="block">{personName(carrierPerson)}</span>}</span></button>)}

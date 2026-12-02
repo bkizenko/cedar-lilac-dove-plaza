@@ -85,7 +85,9 @@ test('offers are paced by the gap and deterministic for a seed',()=>{
 
 test('view is plain second-person data with a bearing',()=>{
  const g=on();crowd(g,12);later(g,QUEST_RULES.firstOfferSeconds+1);reviewQuests(g,true);
- const v=questsView(g);assert.equal(v.open.length,1);const q=v.open[0];assert.ok(q.where.meters>=0);assert.match(q.where.compass,/north|south|east|west/);assert.ok(typeof v.renown==='number');
+ const v=questsView(g);assert.equal(v.open.length,1);const q=v.open[0];
+ // BF2 (BT3-7): a found-a-hall quest with no suggested site has no place (where null) rather than '0 m south' of the hall
+ if(q.where===null)assert.equal(q.kind,'foundHall');else{assert.ok(q.where.meters>=0);assert.match(q.where.compass,/north|south|east|west/);}assert.ok(typeof v.renown==='number');
 });
 
 test('save round trip keeps quests; malformed records are dropped, never a load failure',()=>{

@@ -9,7 +9,7 @@ import {applyWildCommand,type WildBeginCommand,type WildCollectCommand} from './
 import {beginMethodRecordPickup} from './methodRecordPickup';
 import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrade';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
-import {freePeople,rejectPeace} from './peace';
+import {freePeople,rejectPeace,peaceOfferIssue} from './peace';
 import {acceptConquest,type ConquestChoice,type ConquestPeople} from './conquest';
 import {repatriateCaptive,releasePrisoner,assignPrisonerGuard} from './captivity';
 import {sendCaptiveEscort} from './caravans';
@@ -238,7 +238,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'release-guard':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');return releaseGuardDuty(g,u.id)?{accepted:true,reason:'Back to ordinary work'}:no('That person is not on duty');}
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
-   case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no('Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
+   case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no(peaceOfferIssue(g,command.team)??'Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
    case 'accept-peace':{const o=g.tribe(command.team)?.peaceOffer;if(!o||o.expires<=g.state.time)return no('There is no peace offer from them now');return g.resolvePeaceTerm(command.team,o.term)?{accepted:true,reason:'Peace accepted'}:no('They cannot agree to these terms right now');}
    case 'decline-peace':{if(!g.tribe(command.team)?.peaceOffer)return no('There is no peace offer from them now');rejectPeace(g,command.team);return{accepted:true,reason:'Peace offer declined'};}
    case 'refuse-capitulation':{const ok=refuseCapitulation(g,command.frontId,0);return ok?{accepted:true,reason:'Terms refused; they will resist harder'}:no('No offer to refuse here');}
