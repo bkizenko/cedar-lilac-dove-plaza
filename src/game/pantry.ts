@@ -14,15 +14,21 @@ import type { Game } from "./sim";
 import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
+import {CAMP_RULES} from './campAnchor';
 import { predisposition } from "./people";
 import { habitatAt } from "./ecology";
 
 /** Growth must cover children becoming adults before the next harvest, not
  * merely today's smaller appetites. No future harvest is credited in advance. */
+export const AUTO_BIRTH_HORIZON_SECONDS=420;
+/** BIRTH1: with Auto work on, the food a family must hold is capped to one season of appetite (about the 480 s ready-reserve floor): an
+ * annual field cycle made the full until-harvest horizon thousands of food in autumn and froze a healthy village for thousands of seconds.
+ * The 480 s ready reserve, housing and the children-to-adults ratio still gate every birth. Only real new games (worldgen >= unbuiltGeneration, where Auto starts off and the player turns it on) use it: older worlds default Auto to on, so Auto alone cannot tell them apart and they keep the full horizon (bit-identical digests). */
+export function autoBirthHorizon(g:Game){return g.state.autoWorkEnabled===true&&(g.state.worldgenVersion??0)>=CAMP_RULES.unbuiltGeneration?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
   const S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
-  const horizon=Math.max(600,untilHarvest+180);
+  const horizon=Math.min(autoBirthHorizon(g),Math.max(600,untilHarvest+180));
   const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.expedition);
   let food=16;
   for(let at=0;at<horizon;at+=30){
