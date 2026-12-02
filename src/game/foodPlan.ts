@@ -70,7 +70,7 @@ export function planPlayerFoodField(g:Game){
  const want=Math.min(FOOD_PLAN_RULES.maximumFields,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
  if(o.fields>=want||(o.fields>0&&o.secured&&o.fields>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)))return false;
- const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b));if(!hall)return false;
+ const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
  const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;
  if(!g.placeBuilding('farm',spot.x,spot.z,0)||g.state.buildings.length===before)return false;

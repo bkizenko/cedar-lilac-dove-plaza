@@ -22,11 +22,14 @@ export function autoGrowthWant(g:Game,team:number):BldType|null{return autoGrowt
 export function autoGrowthWants(g:Game,team:number):BldType[]{
  const out:BldType[]=[];
  const t=g.tribe(team);if(!t?.alive)return out;
- const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return out;
+ const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+ // STAB1 (BT4-2): a real new game has no building at all; Auto work lays the first hearth and hut itself around the band's camp (team 0 only).
+ if(!hall&&team!==0)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
  const open=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='farm').length;if(open>=R.maxOpenSites)return out;
  // Spoilage first: a larder with food in it but no storehouse rots in the open (AUTO1 seed 7932: 414 food counted, 108 s of reserve, all starved).
  // This one is allowed while the reserve is thin; it is cheap and it is what makes the reserve real. Then drying/smoking once a store stands.
+ if(!hall&&!has('hearth'))out.push('hearth');
  if(!has('warehouse')&&(t.food||0)>=R.firstStoreFood)out.push('warehouse');
  if(has('warehouse',false)&&!has('smokehouse')&&(t.food||0)>=R.smokehouseFood&&g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)))out.push('smokehouse');
  if(reserveSeconds(g,team)<R.minReserve)return out;
@@ -44,7 +47,7 @@ export function planAutoGrowth(g:Game,team=0){
  let type:BldType|undefined;
  for(const w of autoGrowthWants(g,team)){if(!BUILDINGS[w])continue;const c=buildingCost(w,g,team);if(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack){type=w;break;}}
  if(!type)return false;
- const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return false;
+ const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
  const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)return false;
  const before=g.state.buildings.length;
  if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)return false;
