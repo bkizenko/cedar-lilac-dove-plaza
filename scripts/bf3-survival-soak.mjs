@@ -24,7 +24,7 @@ function run(seed, mode) {
     let placed = false;
     for (let r = 6; r < 60 && !placed; r += 3) for (let k = 0; k < 16 && !placed; k++) { const x = cx + Math.cos(k / 16 * 6.283) * r, z = cz + Math.sin(k / 16 * 6.283) * r; if (g.placementIssue('townhall', x, z, 0) === null) placed = !!g.placeBuilding('townhall', x, z, 0); }
     if (mode === 'auto' || mode === 'botauto' || BOT_AUTO) g.setAutoWork(true);
-    const bot = mode === 'bot' || mode === 'botauto' ? makeNovicePlayerBot(g, {seed}) : null;
+    const bot = mode === 'bot' || mode === 'botauto' ? makeNovicePlayerBot(g, {seed, rules: {readsFoodHint: mode === 'bot' && !process.argv.includes('--no-hint')}}) : null;
     const lastHit = new Map(), deaths = {combat: 0, hunger: 0, other: 0}, byTeam = {}, wars = [], notes = [];
     const orig = g.applyCombatDamage.bind(g);
     g.applyCombatDamage = (team, target, ...rest) => { if (target.kind === 'unit' && target.team === 0 && team !== 0) lastHit.set(target.id, {team, t: g.state.time}); return orig(team, target, ...rest); };
