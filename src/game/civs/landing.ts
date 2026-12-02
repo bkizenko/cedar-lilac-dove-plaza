@@ -12,6 +12,8 @@ import type {ArrivalKind,Rumour,RumourSide} from './schema';
 import {ARRIVAL_BEHAVIOURS,announceArrival,BEHAVIOUR_RULES} from './behaviour';
 import {ensureRecord} from './phase';
 import {ARRIVAL_RULES} from './arrivals';
+import {calendar,foodDemand} from '../settlement';
+import {secondsToSpring} from '../foodPlan';
 import {hash32,makeRng,pick} from '../rulerCore';
 import {generateCiv} from '../civGenerator';
 import {foundDynasty} from '../dynasty';
@@ -144,6 +146,9 @@ export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
   u.homeHall=hall.id;if(start!==site){u.order='move';u.tx=site.x+Math.cos(a)*5;u.tz=site.z+Math.sin(a)*5;u.workReason='Walking in from beyond the edge';}else u.order='idle';
   people.push(u.id);
  }
+ // FOOD2: a party that lands in autumn or winter has sailed with provisions for the winter (the all-societies rule: a landing in winter starved in seed 1,
+ // 90 food for six people with no forage until spring). Never in spring or summer, when land and fields are theirs to work; never less than the base stores.
+ {const ph=calendar(g).phase;if(ph>=2){const need=Math.ceil(foodDemand(g,team,3)*secondsToSpring(g)*1.3);if(need>t.food){t.food=need;t.foodLots={provisions:need};}}}
  // rulers: a society record of their own, from their generated civ (never a copy of a dead people's)
  if(rulersEnabled(g)){const R=ensureRulers(g);if(R){R.societies[String(team)]={civ,dynasty:foundDynasty(civ.ruler.seed,String(team)),ledger:emptyLedger(),greatEmerged:0};}}
  // language: an outland stock, far from every map language
@@ -157,5 +162,5 @@ export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
  if(kind==='exiles'){const known=g.state.tribes.filter(x=>x.alive&&x.id!==0&&x.id!==3&&x.id!==team&&(g.state.contacts??[]).includes(x.id)).map(x=>x.id);if(known.length)rec.offer.claim=known[hash32(seed,'claim')%known.length];}
  notifySocietyEvent(g,{kind:'hallFounded',team,hallId:hall.id,via:'landed'});
  announceArrival(g,team,kind);
- return {team,reused,kind,name,site,byFoot,people,carried:{...b.stores},...(lang!==undefined?{lang}:{})};
+ return {team,reused,kind,name,site,byFoot,people,carried:{...b.stores,food:t.food},...(lang!==undefined?{lang}:{})};
 }
