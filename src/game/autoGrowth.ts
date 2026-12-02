@@ -12,7 +12,8 @@ import {reserveSeconds} from './settlement';
 import {preferredRivalHome} from './housing';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
-import {CROPS} from './cultivation';
+import {yearSecondsOf} from './calendarPacing';
+import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
@@ -35,6 +36,18 @@ export function diversifyFields(g:Game,team=0):number{
   if(best&&best!==cur&&used(best,f)<used(cur,f)){f.cropType=best;if(f.crop&&f.crop.planted===0)f.crop.kind=best;changed++;}
  }
  return changed;
+}
+const seekedAt=new WeakMap<Game['state'],number>();
+/** CROP1 (BT8-3): a village with a field and one known crop sends two hands for wild samples of another (seekCropSamples), at most once per half year, so the
+ * second-crop trial (tickAutomaticCultivation) has samples. Only toward a patch already explored; no expedition for it. Auto work, team 0. */
+export function seekSecondCrop(g:Game,team=0):boolean{
+ const t=g.tribe(team);if(team!==0||!t||(t.cultivated?.length||0)!==1||t.cropTrial)return false;
+ if(!g.state.buildings.some(b=>b.team===team&&b.type==='farm'&&b.hp>0)||reserveSeconds(g,team)<300)return false;
+ if(CROPS.some(k=>!t.cultivated!.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,team)))return false;
+ if(g.state.time<(seekedAt.get(g.state)??-Infinity))return false;
+ if(!g.state.forage.some(n=>n.amount>=1&&n.cropCandidate&&!t.cultivated!.includes(n.cropCandidate)&&g.exploredAt(n.x,n.z)))return false;
+ seekedAt.set(g.state,g.state.time+Math.round(yearSecondsOf(g.state)/2));
+ return seekCropSamples(g)>0;
 }
 /** What one society's Auto work wants next, or null. Pure read. */
 export function autoGrowthWant(g:Game,team:number):BldType|null{return autoGrowthWants(g,team)[0]??null;}
@@ -80,6 +93,7 @@ export function planAutoGrowth(g:Game,team=0){
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
+ if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
  for(const type of autoGrowthWants(g,team)){

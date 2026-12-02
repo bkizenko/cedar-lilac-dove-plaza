@@ -27,7 +27,7 @@ import { personName, predisposition } from "@/game/people";
 import { DISCOVERIES } from "@/game/discovery";
 import { AGES, AGE_CHOICES, BUILDINGS } from "@/game/constants";
 import { ageChoiceFor } from "@/game/ageBenefits";
-import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,cropTrialWorkplace,seekCropSamples,beginCropTrial,setFieldCrop,setFieldRest} from "@/game/cultivation";
+import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace,seekCropSamples,beginCropTrial,setFieldCrop,setFieldRest} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
 import { TradeProposal } from "./TradeProposal";
@@ -79,7 +79,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
   const trial = t.cropTrial;
   const trialPlace=cropTrialWorkplace(g,0)?.kind==='camp'?'camp seed patch':'hearth';
   const trialWorkers=trial?people.filter(u=>u.studyCrop===trial.kind):[],trialWorker=trialWorkers[0];
-  const readyCrop = CROPS.find(kind => !knownCrops.includes(kind) && (t.cropSamples?.[kind] || 0) >= 4);
+  const readyCrop = CROPS.find(kind => !knownCrops.includes(kind) && (t.cropSamples?.[kind] || 0) >= trialSamples(g,0));
   const sampleCrop = [...CROPS].sort((a,b) => (t.cropSamples?.[b] || 0) - (t.cropSamples?.[a] || 0))[0];
   const startTrial = (kind: typeof CROPS[number]) => {
     if(!beginCropTrial(g,kind))g.banner(`An available adult and reachable ${trialPlace} are needed for the trial.`,4);
@@ -287,8 +287,8 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <summary>Crop experiments and varieties</summary>
       <ul>{CROPS.filter(k=>!t.cultivated?.includes(k)).map(kind=><li key={kind}>
         {CROP_NAMES[kind]} · {(t.cropSamples?.[kind]||0).toFixed(1)} samples at home
-        {t.cropTrial?.kind===kind?` · trial ${Math.round(100*t.cropTrial.progress/t.cropTrial.duration)}%`:" · needs 4 samples; 30–45 work seconds"}
-        <button disabled={!!t.cropTrial&&t.cropTrial.kind!==kind||s.units.filter(u=>u.hp>0&&u.team===0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople||!t.cropTrial&&((t.cropSamples?.[kind]||0)<4)} onClick={()=>startTrial(kind)}>{t.cropTrial?.kind===kind?"Add hands / resume trial":"Test cultivation"}</button>
+        {t.cropTrial?.kind===kind?` · trial ${Math.round(100*t.cropTrial.progress/t.cropTrial.duration)}%`:` · needs ${trialSamples(g,0)} samples; 30–45 work seconds`}
+        <button disabled={!!t.cropTrial&&t.cropTrial.kind!==kind||s.units.filter(u=>u.hp>0&&u.team===0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople||!t.cropTrial&&((t.cropSamples?.[kind]||0)<trialSamples(g,0))} onClick={()=>startTrial(kind)}>{t.cropTrial?.kind===kind?"Add hands / resume trial":"Test cultivation"}</button>
       </li>)}</ul>
       <p>Trials use an adult’s working time at the hearth. They pause for sleep, storms and urgent food needs. Wild grain, pulses and tubers occur in different habitats; pulses exhaust soil more slowly.</p>
       </details>

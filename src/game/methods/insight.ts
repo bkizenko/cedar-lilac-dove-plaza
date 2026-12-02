@@ -81,6 +81,17 @@ export function dailySkillInsight(g:Game,team:number){
  }
 }
 
+/** CROP1 (BT8-4): raising palisade sections is the daily practice timber framing grows from. 'build.lookout' had only the building-skill daily gain (insight 0.27 after 4000 s with one section
+ * standing, so the 8.2 m barracks never became raisable). Each finished palisade section standing adds a little insight per sim day (up to timberSections of them), through the ordinary
+ * 'practice' channel and the method's own adjacency (post and thatch in use). The player society only; rivals learn by their own rival-methods path. */
+export const TIMBER_PRACTICE={methodId:'build.lookout',timberSections:4,gainPerSection:.05} as const;
+export function timberPractice(g:Game,team:number){
+ if(team!==0||!methodsOn(g)||!teamTracked(g,team)||!methodAdjacent(g,team,TIMBER_PRACTICE.methodId))return 0;
+ const m=methodRecord(g,team,TIMBER_PRACTICE.methodId);if(m&&stageWorks(m.stage))return 0;
+ const n=Math.min(TIMBER_PRACTICE.timberSections,readCounter(g,team,'built:palisade'));if(n<=0)return 0;
+ return grantMethodInsight(g,team,TIMBER_PRACTICE.methodId,TIMBER_PRACTICE.gainPerSection*n,'practice',{summary:'Raising palisade timbers showed how a frame carries a wide roof'});
+}
+
 /** Contact copying: a tracked society's adult near a foreign holder of a working method gains watching insight (max 0.4). */
 export function watchForeignHolders(g:Game){
  const teams=g.state.methods?.teams;if(!teams)return;const keys=Object.keys(teams);if(keys.length<2)return;

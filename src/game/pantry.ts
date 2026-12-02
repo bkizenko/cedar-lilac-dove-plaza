@@ -144,7 +144,7 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     if(resident){
       resident.sickUntil=g.state.time+EMERGENCY_RATIONS.illnessSeconds;
       resident.hp=Math.max(1,resident.hp-resident.maxHp*.12);
-      g.banner('A resident fell ill after eating raw meat or fish',4);
+      g.banner('A resident fell ill after eating raw meat or fish: nothing cooked was left. Keep a cook at a hearth (fish and meat rot within minutes) and dry the surplus in a smokehouse.',6);
     }
   }
   t.food=FOOD_KINDS.reduce((n,k)=>n+lots[k],0);t.foodLots=lots;
