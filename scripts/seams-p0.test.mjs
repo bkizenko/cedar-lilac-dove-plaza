@@ -62,7 +62,7 @@ test('malformed optional records are repaired or dropped, never a load failure',
  const wrong=JSON.parse(JSON.stringify(encodeGame(g)));wrong.state.methods={version:2};wrong.state.realm='junk';
  const off=decodeGame(wrong);assert.equal(off.state.methods,undefined);assert.equal(off.state.realm,undefined);
  const s={boats:[{planId:'ok.plan'},{planId:''},{planId:42},{}]};sanitizeBoatPlanIds(s);
- assert.deepEqual(s.boats.map(b=>b.planId),['ok.plan',undefined,undefined,undefined]);
+ assert.deepEqual(s.boats.map(b=>b.planId),[undefined,undefined,undefined,undefined],'SHP2: an unknown plan id is dropped like a malformed one');
  runStateSanitizers({});// absent everything: no throw
 });
 
