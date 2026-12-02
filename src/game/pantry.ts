@@ -14,7 +14,6 @@ import type { Game } from "./sim";
 import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
-import {CAMP_RULES} from './campAnchor';
 import { predisposition } from "./people";
 import { habitatAt } from "./ecology";
 
@@ -23,8 +22,8 @@ import { habitatAt } from "./ecology";
 export const AUTO_BIRTH_HORIZON_SECONDS=420;
 /** BIRTH1: with Auto work on, the food a family must hold is capped to one season of appetite (about the 480 s ready-reserve floor): an
  * annual field cycle made the full until-harvest horizon thousands of food in autumn and froze a healthy village for thousands of seconds.
- * The 480 s ready reserve, housing and the children-to-adults ratio still gate every birth. Only real new games (worldgen >= unbuiltGeneration, where Auto starts off and the player turns it on) use it: older worlds default Auto to on, so Auto alone cannot tell them apart and they keep the full horizon (bit-identical digests). */
-export function autoBirthHorizon(g:Game){return g.state.autoWorkEnabled===true&&(g.state.worldgenVersion??0)>=CAMP_RULES.unbuiltGeneration?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
+ * The 480 s ready reserve, housing and the children-to-adults ratio still gate every birth. Only worlds opted into shared routes (worldOptions.flowFieldVersion 1, which every New-game-form world carries) use it: legacy and headless default worlds (par1/farm-depth digests) also have Auto on, so Auto alone cannot tell them apart and they keep the full horizon (bit-identical digests). */
+export function autoBirthHorizon(g:Game){return g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
   const S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
