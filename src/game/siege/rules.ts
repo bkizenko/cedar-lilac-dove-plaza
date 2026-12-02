@@ -13,7 +13,7 @@ import {margin,stateOf} from '../forces/structure';
 import type {Carrier,StructureState} from '../forces/rules';
 
 export const SIEGE_RULES=Object.freeze({
- version:1,checkSeconds:1,maxElapsed:5,maxDevices:24,maxMounts:48,maxBreaches:48,maxSieges:16,maxTackJobs:4,maxSaddles:24,maxLog:24,maxCrew:8,
+ version:1,checkSeconds:1,maxElapsed:5,maxDevices:24,maxMounts:48,maxBreaches:48,maxSieges:16,maxTackJobs:4,maxTameJobs:8,maxSaddles:24,maxLog:24,maxCrew:8,
  riding:{
   /** pace multipliers over walking: bareback and saddled */bareback:1.3,saddled:1.55,/** pace factor = skillBase + skillGain * mastery */skillBase:.8,skillGain:.5,max:2.1,
   mountReach:6,minHorseShare:.5,/** a fall may happen once per this many moving seconds */fallSeconds:60,fallOdds:.07,saddleOddsFactor:.4,fallShare:[.1,.25] as readonly number[],
@@ -33,7 +33,8 @@ export const SIEGE_RULES=Object.freeze({
  effect:{ramSeconds:6,ramDamage:30,missileSeconds:{catapult:14,trebuchet:26} as Record<string,number>,missileDamage:{catapult:16,trebuchet:62} as Record<string,number>,
   stonePerShot:{catapult:1,trebuchet:3} as Record<string,number>,splash:{catapult:2.5,trebuchet:5} as Record<string,number>,splashRadius:{catapult:3,trebuchet:5} as Record<string,number>,
   climbSeconds:8,climbDamage:2.2,takeSeconds:16,takeShare:.35,wallBonusPerStorey:.12},
- rival:{reviewSeconds:20,maxDevices:2,crewSize:4,standoffMetres:70},
+ /** rival appetite (AI policy, not a rule): the same rules bind every society */rival:{reviewSeconds:20,maxDevices:2,crewSize:4,standoffMetres:70,maxRiders:4,tameSeconds:90,tameReach:45,tameWood:2},
+ /** a device walks a real route; the search is rebuilt when the target moves or the ground changes */route:{replanSeconds:25,goalSlack:6,budget:96000,arrive:2.5},
 });
 const R=SIEGE_RULES;
 

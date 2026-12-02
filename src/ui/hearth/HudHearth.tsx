@@ -39,6 +39,7 @@ import {SettlementsHud,PartyOfferBanner} from '../settlements/SettlementsHud';
 import {VictoryCard} from '../victory/VictoryCard';
 import {HandleDock} from './HandleDock';
 import {ForcesCard} from '../forces/ForcesCard';
+import {SiegeCard} from '../siege/SiegeCard';
 import {PlacementForces} from '../forces/PlacementForces';
 import {TutorialCard} from './TutorialCard';
 import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,MinimapCard,IconBtn,cx,type DockKey} from './parts';
@@ -105,7 +106,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   <NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>
   {!founding&&!screen&&<RoadsCard engine={engine}/>}
   {!founding&&!screen&&engine&&<PartyOfferBanner engine={engine}/>}
-  {!founding&&!screen&&<HandleDock><RealmCard engine={engine}/><QuestCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/></HandleDock>}
+  {!founding&&!screen&&<HandleDock><RealmCard engine={engine}/><QuestCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/></HandleDock>}
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={22}/>Paused</div>}
 
   <div className="hw-bottom">
