@@ -47,13 +47,15 @@ function runOne(seed){return seeded(seed*7919+13,()=>{
    for(const u of us)if(u.type==='worker'&&!u.prisoner){const r=(u.workReason||u.order||'?').replace(/[0-9.]+/g,'#').slice(0,40);reason[r]=(reason[r]||0)+1;if((u.order==='idle'||u.order==='hold')&&!u.job)idle++;}
    out.maxIdle=Math.max(out.maxIdle,idle);
    idleRun=idle>=3&&idle*2>=us.filter(u=>u.type==='worker').length?idleRun+1:0;if(idleRun===3)out.idleStalls++;
-   const sm={t:Math.round(s.time),pop:us.length,workers:us.filter(u=>u.type==='worker').length,halls:halls(s).length,food:Math.round(g.tribe(0).food||0),reserve:Math.round(reserveSeconds(g,0)),idle,
+   const sm={t:Math.round(s.time),pop:us.length,workers:us.filter(u=>u.type==='worker').length,halls:halls(s).length,food:Math.round(g.tribe(0).food||0),reserve:Math.round(reserveSeconds(g,0)),idle,arm:us.filter(u=>u.militia||!['worker','leader'].includes(u.type)).length,
     towns:s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&b.build<1).length,lab:s.laborPolicy,rv:s.tribes.filter(t=>t.id!==0&&t.id!==3).map(t=>s.units.filter(u=>u.team===t.id&&u.hp>0).length).join('/'),farms:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).length,seeds:g.tribe(0).seeds||0,crops:(g.tribe(0).cultivated||[]).length,trial:!!g.tribe(0).cropTrial,huts:s.buildings.filter(b=>b.team===0&&b.type==='hut'&&b.hp>0).length,cap:g.popCap(0)};
    if(VERBOSE)sm.reasons=Object.entries(reason).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${k}:${v}`).join(' | ');
    out.samples.push(sm);if(VERBOSE)console.log(' ',JSON.stringify(sm));
   }
  }
  {const t=g.tribe(0);out.unfinished=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&b.build<1).map(b=>({id:b.id,build:+b.build.toFixed(2),x:Math.round(b.x),z:Math.round(b.z),plannedCost:b.plannedCost,builders:g.state.units.filter(u=>u.hp>0&&(u.node===b||u.homeHall===b.id)).map(u=>`${u.order}:${String(u.workReason||'').slice(0,50)}`),wood:Math.round(t.wood||0),stone:Math.round(t.stone||0)}));}
+ out.campaigns=(g.state.rivalInvasion?.campaigns||[]).filter(c=>c.target===0).map(c=>`team${c.team} ${c.reason} ${c.phase}${c.outcome?' ('+c.outcome+')':''} from ${Math.round(c.createdAt)}s army${c.initialArmy}`);
+ out.defence={barracks:g.state.buildings.filter(b=>b.team===0&&b.type==='barracks'&&b.hp>0).length,towers:g.state.buildings.filter(b=>b.team===0&&b.type==='watchtower'&&b.hp>0).length,weapons:(g.tribe(0).spears||0)+(g.tribe(0).bows||0)+(g.tribe(0).blades||0)};
  out.simTime=Math.round(g.state.time);out.ended=!!g.state.ended;out.finalPop=mine(g.state).length;out.finalHalls=halls(g.state).length;
  out.simErrors=g.simulationErrors.map(e=>`${e.scope}: ${e.message} x${e.count}`);
  return out;});}
@@ -63,7 +65,8 @@ console.log(`autopilot-soak seeds=${SEEDS} years=${YEARS} flags=${FLAGS}`);
 for(const seed of SEEDS){
  const t0=performance.now();let r;try{r=runOne(seed);}catch(e){console.log(`seed ${seed} CRASH ${String(e?.stack||e).split('\n').slice(0,5).join(' | ')}`);fail=true;continue;}
  console.log(`seed ${seed}: sim=${r.simTime}s wall=${((performance.now()-t0)/1000).toFixed(0)}s ended=${r.ended} pop=${r.finalPop} halls=${r.finalHalls} maxIdle=${r.maxIdle} idleStalls=${r.idleStalls} townsFounded=${r.townsFounded} partyAnswers=${r.partyAnswers||0} ${r.foundRefused?'foundRefused='+r.foundRefused:''}`);
- console.log('  samples:',r.samples.map(x=>`${x.t}:p${x.pop}/f${x.food}/r${x.reserve}/h${x.halls}/i${x.idle}/u${x.towns}/rv${x.rv}`).join(' '));
+ console.log('  samples:',r.samples.map(x=>`${x.t}:p${x.pop}/f${x.food}/r${x.reserve}/h${x.halls}/a${x.arm}/i${x.idle}/u${x.towns}/rv${x.rv}`).join(' '));
+ console.log('  campaigns vs player:',r.campaigns.length?r.campaigns.join(' ; '):'none','| defence',JSON.stringify(r.defence));
  console.log('  war events:',r.warEvents.length?JSON.stringify(r.warEvents):'none');
  if(r.unfinished?.length)console.log('  unfinished halls:',JSON.stringify(r.unfinished));
  if(r.partyLog)console.log('  parties:',r.partyLog.join(' ; '));

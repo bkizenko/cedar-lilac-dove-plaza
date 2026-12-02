@@ -17,6 +17,6 @@
 .hw-dock-x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--hw-text);font:inherit;cursor:pointer}
 @media (max-width:720px){
  .hw-hdock{left:74px;width:calc(100vw - 84px);--hw-hdock-top:max(190px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px));top:var(--hw-hdock-top);max-height:calc(100dvh - var(--hw-hdock-top) - 140px)}
- .hw-dock-handles{flex-direction:column;flex-wrap:nowrap}
+ .hw-dock-handles{flex-direction:column;flex-wrap:nowrap;max-height:calc(100dvh - var(--hw-hdock-top) - 140px - 54px);overflow-y:auto;overscroll-behavior:contain}/* BT6-9: the expanded More list scrolls above the bottom dock instead of running over it */
  .hw-dock-panel{max-height:none;min-height:160px}
 }

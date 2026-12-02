@@ -235,6 +235,7 @@ import {plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,coll
 import {planPlayerFoodField} from "./foodPlan";
 import {tickIdleRescue} from "./idleRescue";
 import {planAutoGrowth} from "./autoGrowth";
+import {tickAutoDefence} from "./autoDefence";
 import {planPlayerQuarry} from "./settlement";
 import { riverDistance, habitatAt, habitatKindAt, soilQuality, applyForagePressure, initializeWildPlants, tickWildPlant, harvestWildPlant, wildPlantsEnabled } from "./ecology";
 import { knownSettlement, knownSettlementSite, localSettlementHall, beginSettlementJourney, settlementJourneySite, quoteShipment, shipmentIssue, proposeShipment, reportedQuote, tradeCarrier, recordTradeMeeting, eligibleTradeCarrier, automaticTradeReady } from "./barter";
@@ -1581,16 +1582,17 @@ export class Game {
 
   soundDefenseHorn(){return soundDefenseHorn(this);}
 
-  callToArms(team = 0) {
+  /** `limit` and `candidates` are for Auto work's measured arming (AUTO3); the Arm button passes neither and arms everyone it can. */
+  callToArms(team = 0, limit = Infinity, candidates?: Unit[]) {
     const t = this.tribe(team);
     if (!t) return 0;
     let n = 0;
-    const selected = team===0 ? this.selectedUnits() : [];
-    const pool = selected.length ? selected : this.state.units;
+    const selected = team===0&&!candidates ? this.selectedUnits() : [];
+    const pool = candidates ?? (selected.length ? selected : this.state.units);
     const workers = pool.filter(u => armEligible(this,u,team));
-    for (const u of workers) { if (!armFromStock(this,u,team)) break; n++; }
+    for (const u of workers) { if (n >= limit || !armFromStock(this,u,team)) break; n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
-    const left = weaponStockTotal(this,team);
+    const left = Math.min(weaponStockTotal(this,team), limit - n);
     if (left > 0) {
       const far = pool.filter(u => armEligible(this,u,team,false) && !nearStores(this,u)).slice(0,left);
       if (far.length) {
@@ -6362,7 +6364,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planAutoGrowth(this,0);planPlayerQuarry(this);tickIdleRescue(this);}
+        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planAutoGrowth(this,0);tickAutoDefence(this,0);planPlayerQuarry(this);tickIdleRescue(this);}
         this.tickHarvest();
         this.tickRegions();
         this.tickLumber();
