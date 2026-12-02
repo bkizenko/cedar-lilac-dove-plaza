@@ -1,3 +1,5 @@
+import {yearSecondsOf} from './calendarPacing';
+import type {Game} from './sim';
 /** Shared personality-sensitive grievance math. Tension is saved on the tribe;
  * distance never deletes the memory of a witnessed intrusion. */
 export function grievanceTemper(aggro:number,expand:number,trust:number){
@@ -16,3 +18,6 @@ export function grievanceChange(dt:number,aggro:number,expand:number,trust:numbe
  * at least as strong as the neighbour's is not trespass at all. */
 export const FRONTIER_RULES={graceYears:2,graceMargin:.04} as const;
 export function frontierGraceCap(time:number,warThreshold:number,yearSeconds=1800){return time<FRONTIER_RULES.graceYears*yearSeconds?warThreshold-FRONTIER_RULES.graceMargin:Infinity;}
+/** In the frontier grace (first two game years) a neighbour's grievance toward the player counts only what was recorded from real acts
+ * (attacks, robbery, broken deals), not the frontier tension above, when it decides to raid or invade. */
+export function inFrontierGrace(g:Game){return frontierGraceCap(g.state.time,1,yearSecondsOf(g.state))!==Infinity;}

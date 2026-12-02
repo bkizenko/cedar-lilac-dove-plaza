@@ -18,6 +18,8 @@ export function societyRelation(g:Game,from:number,to:number):Readonly<SocietyRe
  if(recorded)return legacy?{...recorded,hostile:!!legacy.hostile,trust:legacy.trust||0,grievance:to===0?Math.max(recorded.grievance,legacy.tension||0):recorded.grievance,peaceUntil:legacy.hostile?0:Math.max(recorded.peaceUntil,legacy.compactUntil||0)}:recorded;
  return {from,to,known:false,trust:legacy?.trust||0,grievance:legacy?.tension||0,hostile:!!legacy?.hostile,peaceUntil:legacy?.compactUntil||0,lastContactSeconds:0};
 }
+/** The grievance recorded from real acts only (no player-facing frontier tension). BF3. */
+export function recordedGrievance(g:Game,from:number,to:number){return state(g).societyRelations?.find(r=>r.from===from&&r.to===to)?.grievance??0;}
 function edit(g:Game,from:number,to:number){
  const s=state(g),pairs=s.societyRelations??=[];let relation=pairs.find(r=>r.from===from&&r.to===to);
  if(!relation){relation={...societyRelation(g,from,to)};pairs.push(relation);}return relation;

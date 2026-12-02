@@ -20,7 +20,8 @@ import {recordSimulationEvent} from './simulationEvents';
 import {recordHaulDelivery} from './haulage';
 import {deliverSamples} from './cultivation';
 import {deliverWaterCargo} from './survivalNeeds';
-import {societyRelation,societiesAreFoes,recordSocietyContact,declareSocietyHostility,acceptSocietyPeace} from './societyRelations';
+import {societyRelation,societiesAreFoes,recordSocietyContact,declareSocietyHostility,acceptSocietyPeace,recordedGrievance} from './societyRelations';
+import {inFrontierGrace} from './antagonism';
 
 export const RIVAL_ACTIVITY_RULES={version:1,reviewSeconds:90,firstReviewSeconds:120,raidRecoverySeconds:360,peaceRetrySeconds:180,recentLimit:128,maximumMissions:256,contactMeters:12,talkSeconds:4,minimumDiplomaticAdults:4,minimumFoodSeconds:180,maximumJourneySeconds:480,travelAllowance:1.6,waterPerSecond:.008,foodGraceSeconds:60,waterGraceSeconds:180} as const;
 export type RivalActivityKind='raid'|'peace'|'message';
@@ -98,7 +99,8 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   if(relation.peaceUntil>g.state.time&&reverse.peaceUntil>g.state.time)return false;
   if(g.state.conflict==='quiet'&&!societiesAreFoes(g,team,other))return false;
   if(g.state.time<(g.state.conflict==='dangerous'?300:600))return false;
-  return societiesAreFoes(g,team,other)||relation.grievance>.52||t.aggro>.65&&relation.trust<.35||opportunity(other);
+  const grievance=other===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):relation.grievance; // BF3: no grievance raid on the player from frontier tension in years 0-1
+  return societiesAreFoes(g,team,other)||grievance>.52||t.aggro>.65&&relation.trust<.35||opportunity(other);
  });
  counts.eligiblePartners=partners.length;if(!partners.length)return blocked('No known partner is eligible after treaty, grievance and opening protection checks');
  const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||p.site.type!=='townhall')&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)

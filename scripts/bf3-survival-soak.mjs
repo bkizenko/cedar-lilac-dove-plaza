@@ -1,12 +1,13 @@
 // BF3: year-1/2 survival soak for an unguided player. Gen 21, normal difficulty, Full Hearthwild preset, hall founded at the camp.
 // Modes: `auto` = Auto work on, nothing else (the BT3 browser run); `bot` = the novice player bot (scripts/novice-player-bot.mjs:
-// huts, fields, floors, stores, food labour policy, widening vision) with Auto work OFF unless --bot-auto.
+// huts, fields, floors, stores, food labour policy, widening vision) with Auto work OFF unless --bot-auto; `botauto` = the bot with Auto work on (as soak-all.mjs).
 // Usage: flock /tmp/hw.lock node --import ./scripts/game-loader.mjs scripts/bf3-survival-soak.mjs [--seeds=-1640543864,1,2] [--modes=auto,bot] [--years=2] [--plain]
 // Prints one JSON line per run and a table. Deaths are classified by the harness (combat by team, hunger, other).
 import {Game} from '../src/game/sim.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {makeNovicePlayerBot} from './novice-player-bot.mjs';
+import {reserveSeconds} from '../src/game/settlement.ts';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const SEEDS = arg('seeds', '-1640543864,1,2,7,42').split(',').map(Number), MODES = arg('modes', 'auto,bot').split(','), YEARS = Number(arg('years', 2));
@@ -21,8 +22,8 @@ function run(seed, mode) {
     const cx = ppl.reduce((a, u) => a + u.x, 0) / ppl.length, cz = ppl.reduce((a, u) => a + u.z, 0) / ppl.length;
     let placed = false;
     for (let r = 6; r < 60 && !placed; r += 3) for (let k = 0; k < 16 && !placed; k++) { const x = cx + Math.cos(k / 16 * 6.283) * r, z = cz + Math.sin(k / 16 * 6.283) * r; if (g.placementIssue('townhall', x, z, 0) === null) placed = !!g.placeBuilding('townhall', x, z, 0); }
-    if (mode === 'auto' || BOT_AUTO) g.setAutoWork(true);
-    const bot = mode === 'bot' ? makeNovicePlayerBot(g, {seed}) : null;
+    if (mode === 'auto' || mode === 'botauto' || BOT_AUTO) g.setAutoWork(true);
+    const bot = mode === 'bot' || mode === 'botauto' ? makeNovicePlayerBot(g, {seed}) : null;
     const lastHit = new Map(), deaths = {combat: 0, hunger: 0, other: 0}, byTeam = {}, wars = [], notes = [];
     const orig = g.applyCombatDamage.bind(g);
     g.applyCombatDamage = (team, target, ...rest) => { if (target.kind === 'unit' && target.team === 0 && team !== 0) lastHit.set(target.id, {team, t: g.state.time}); return orig(team, target, ...rest); };
@@ -31,10 +32,17 @@ function run(seed, mode) {
     const hostileAt = {};
     const live = () => g.state.units.filter((u) => u.team === 0 && u.hp > 0 && !u.prisoner);
     const seen = new Map(); const snaps = [];
-    let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR;
+    let minFood = Infinity, hungerPeak = 0, nextSnap = YEAR, nextOrders = 20;
     while (g.state.time < YEARS * YEAR && !g.state.ended) {
       if (g.state.encounter) answerEncounter(g, 'greet');
       g.step(DT); bot?.tick();
+      // Without Auto work nobody works until told: the no-Auto novice also gives job orders once a minute through the public command
+      // (select the people waiting for orders, assign Food while stores are short, otherwise alternate Food and Wood).
+      if (mode === 'bot' && !BOT_AUTO && g.state.time >= nextOrders) {
+        nextOrders = g.state.time + 60;
+        const waiting = g.state.units.filter((u) => u.team === 0 && u.hp > 0 && u.type === 'worker' && !u.prisoner && !u.jobLock && (u.order === 'hold' || u.order === 'idle'));
+        if (waiting.length) { g.clearSelect(); waiting.forEach((u, i) => { u.selected = reserveSeconds(g, 0) < 600 || i % 2 === 0; }); if (g.selectedUnits().length) g.assignJob('food'); g.clearSelect(); waiting.forEach((u) => { u.selected = !u.jobLock; }); if (g.selectedUnits().length) g.assignJob('wood'); g.clearSelect(); }
+      }
       for (const tr of g.state.tribes) if (tr.id !== 0 && tr.id !== 3 && tr.hostile && hostileAt[tr.id] === undefined) { hostileAt[tr.id] = Math.round(g.state.time); wars.push(`${tr.name}@t${hostileAt[tr.id]}`); }
       const now = live(); const ids = new Set();
       for (const u of now) { ids.add(u.id); seen.set(u.id, {hunger: u.hunger ?? 0}); hungerPeak = Math.max(hungerPeak, u.hunger ?? 0); }
