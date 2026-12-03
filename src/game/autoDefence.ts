@@ -26,11 +26,11 @@ import {methodTrialIssue,beginMethodTrial} from './methods/trial';
 
 export const AUTO_DEFENCE_RULES={reviewSeconds:10,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
- peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
+ peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
-type Clock={labour:Set<number>;review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
+type Clock={guardWant:{t:number;n:number}[];labour:Set<number>;review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={labour:new Set(),review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={guardWant:[],labour:new Set(),review:-Infinity,craft:-Infinity,alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
 
@@ -171,11 +171,14 @@ export function tickAutoDefence(g:Game,team=0){
  // peace again for long enough: return surplus weapons to the stores so the hands go back to work
  // AUTO4 (BT7-4): a surplus guard is only stood down after it has stayed surplus for standDownHold seconds (a thin larder or one lost adult flipped 8 -> 0 -> 8)
  // ; a famine (reserve under half the gate) releases hands at once.
- if(have<=Math.max(want,0)+1)c.surplusSince=-Infinity;else if(c.surplusSince===-Infinity)c.surplusSince=g.state.time;
+ // PLAY1 (BT10-7): shared-routes worlds judge 'surplus' against the largest guard asked for in the last standHoldWindow seconds: want fell to 0 whenever the larder dipped under the gate for one review
+ // (reserve < minReserve) and the whole guard was stood down, then re-armed from scratch. A famine still releases hands at once.
+ let held=want;if(g.state.worldOptions?.flowFieldVersion===1){c.guardWant.push({t:g.state.time,n:want});while(c.guardWant.length&&g.state.time-c.guardWant[0].t>R.standHoldWindow)c.guardWant.shift();held=Math.max(want,...c.guardWant.map(r=>r.n));}
+ if(have<=Math.max(held,0)+1)c.surplusSince=-Infinity;else if(c.surplusSince===-Infinity)c.surplusSince=g.state.time;
  const famine=reserveSeconds(g,team)<R.minReserve/2;
  if(threat.level>0)c.quiet=g.state.time;
- else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(want,0)+1&&(famine||g.state.time-c.surplusSince>=R.standDownHold)){
-  let extra=have-Math.max(want,0);
+ else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(held,0)+1&&(famine||g.state.time-c.surplusSince>=R.standDownHold)){
+  let extra=have-Math.max(held,0);
   for(const u of g.state.units){if(extra<=0)break;if(u.team===team&&u.militia&&u.hp>0&&!u.prisoner&&!u.demobilizing){queueStandDown(g,u);extra--;}}
  }
  return true;

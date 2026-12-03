@@ -1,4 +1,5 @@
 import {labourBoosts,stoneShort} from './autoLabour';
+import {directEnough} from './routeCheck';
 import {sharedRoutes} from './entrances';
 import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
 import {rawMeatSaturated} from './production';
@@ -438,7 +439,8 @@ export class WorkBoard {
         if (
           n.amount > 0 &&
           (g.cornerstoneAt(n.x, n.z, t.id) || nearby(n, "quarry", QUARRY_R) ||
-            Math.hypot(n.x - camp.x, n.z - camp.z) < 28)
+            Math.hypot(n.x - camp.x, n.z - camp.z) < 28) &&
+          directEnough(g,n,t.id) // PLAY1: shared-routes Auto: no outcrop behind a long detour
         ){
           add(n, "stone", 2, stonePriority);workedStone=true;}
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
@@ -446,6 +448,12 @@ export class WorkBoard {
       if(t.id===0&&!workedStone&&(needed.has("stone")||stoneShort(g))&&g.state.autoWorkEnabled!==false&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
         const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,trespass);
         if(far)add(far.node,"stone",2,stonePriority);
+        // PLAY1 (BT10-1): one anchor outcrop is two miners at most, and when its path is blocked (retry timer) nobody mines at all: with a site waiting, the next nearest outcrops take
+        // two miners each too (shared-routes worlds, Auto work on; the legacy single anchor is untouched elsewhere).
+        if(far&&needed.has("stone")&&g.state.worldOptions?.flowFieldVersion===1){
+          const taken=new Set<number>([far.node.id]);
+          for(let k=0;k<2;k++){const more=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id));if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
+        }
       }
       if (t.age >= 1 || t.id===0)
         for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", 2, 45 - t.copper * 0.25);
@@ -670,7 +678,7 @@ export const STONE_SUPPLY_RULES={anchorRange:95,quarryRange:70,reviewSeconds:20}
 /** Stone the work board already works for this team: an outcrop by a cornerstone, a finished quarry, or within 28 m of camp. */
 export function workedOutcropExists(g:Game,team=0){
   const camp=g.campOf(team),quarries=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&g.finished(b));
-  return g.state.stones.some(n=>n.amount>0&&(g.cornerstoneAt(n.x,n.z,team)||quarries.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<QUARRY_R)||Math.hypot(n.x-camp.x,n.z-camp.z)<28));
+  return g.state.stones.some(n=>n.amount>0&&(g.cornerstoneAt(n.x,n.z,team)||quarries.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<QUARRY_R)||Math.hypot(n.x-camp.x,n.z-camp.z)<28)&&(team!==0||directEnough(g,n,0)));
 }
 /** Nearest explored, reachable outcrop with stone left within `range` of camp (player only reads explored ground). */
 export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean){
@@ -679,6 +687,7 @@ export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>b
     if(n.amount<=0||(team===0&&!g.exploredAt(n.x,n.z))||skip?.(n))continue;
     const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue;
     if(!g.workBoard.connected(g,camp.x,camp.z,n.x,n.z))continue;
+    if(team===0&&!directEnough(g,n,0))continue; // PLAY1: not an outcrop behind a long detour (shared-routes worlds, Auto work on)
     best=n;d0=d;
   }
   return best?{node:best,distance:d0}:null;
