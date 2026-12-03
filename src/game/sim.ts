@@ -5766,7 +5766,7 @@ export class Game {
     }
   }
 
-  findOpenSpot(cx: number, cz: number, type: BldType, team: number) {
+  findOpenSpot(cx: number, cz: number, type: BldType, team: number, ringFrom?: number) {
     const finish=beginExcavationConstructionQuery(this,type);
     try {
     if (type === "quarry") {
@@ -5798,7 +5798,8 @@ export class Game {
     const maxR = isRivalTeam(team) ? 68 : type === "farm" ? farmReach : 28;
     // HOUSE1 (BT12-2): fourteen Auto fields filled the 7-36 m ring and left no hut plot; Auto's fields start 14 m out so the inner ring stays for homes and workplaces (shared-routes Auto villages only).
     const ringStart = type === "farm" && team === 0 && this.state.worldOptions?.flowFieldVersion === 1 && this.state.autoWorkEnabled === true && this.popNow(0) >= 12 ? 14 : 6;
-    for (let r = ringStart; r < maxR; r += 2) {
+    // FAM4: a caller may start the ring search farther out (the nearest valid ring is often walled off by water or a ridge; see findRivalFarmSpot).
+    for (let r = Math.max(ringStart, ringFrom ?? 0); r < maxR; r += 2) {
       for (let i = 0; i < 12; i++) {
         const a = Math.random() * Math.PI * 2;
         const x = cx + Math.cos(a) * r;
