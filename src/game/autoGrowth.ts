@@ -17,6 +17,7 @@ import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
 import {autoHearthCap} from './cerealRules';
+import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
@@ -164,5 +165,14 @@ export function planAutoGrowth(g:Game,team=0){
   if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;
  }
- return false;
+ return team===0&&planSatelliteHearth(g);
+}
+/** COLD2: in autumn the busiest wood or stone site out of every hearth's reach gets a hearth of its own, so the crew can warm up beside the work instead of walking home (shared-routes Auto worlds; at most two; it waits for a safe larder). */
+export function planSatelliteHearth(g:Game):boolean{
+ const a=satelliteAnchor(g);if(!a||reserveSeconds(g,0)<COLD_ROUTINE_RULES.minReserve)return false;
+ const c=buildingCost('hearth',g,0);if(!(g.canAfford(0,c)&&(g.tribe(0).wood||0)>=(c.wood||0)+R.woodSlack))return false;
+ const spot=g.findOpenSpot(a.x,a.z,'hearth',0);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>30)return false;
+ const camp=g.campOf(0);if(!g.workBoard.connected(g,camp.x,camp.z,spot.x,spot.z))return false;
+ const before=g.state.buildings.length;if(!g.placeBuilding('hearth',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
+ rebuildPlaced(g,'hearth');g.banner('Auto work laid out a hearth beside a far work site so the crew can warm up there',4);return true;
 }

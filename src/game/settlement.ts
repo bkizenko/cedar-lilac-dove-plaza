@@ -8,6 +8,7 @@ import {foodGuardHolds,foodGuardFresh} from './foodGuard';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
 import {hideHuntBoost} from './clothingDemand';
+import {deepCold,hearthsOf,coldTaskTooFar} from './coldRoutine';
 import {SIM_CALENDAR_RULES,yearSecondsOf,yearScaleOf,seasonSecondsOf} from './calendarPacing';
 import{hasConstructionWork}from'./constructionTargets';
 import{housingFundingIssue,knowsHousing,housingOwnerCanContinue}from'./housing';
@@ -665,6 +666,8 @@ export class WorkBoard {
     const foodTarget = () => taskFoodTarget ??= foodWorkTarget(g, u.team);
     const reserve = () => taskReserve ??= reserveSeconds(g, u.team);
     let rawBacklog:boolean|undefined;const cerealBacklog=()=>rawBacklog??=!!((g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6||g.state.units.some(p=>p.team===u.team&&p.hp>0&&(p.itemCargo?.grainSheaves||0)>=8));
+    // COLD2: in the coldest weeks routine work stays within reach of a hearth (shared-routes Auto worlds, team 0, not a player-locked job); null otherwise
+    const coldHs=u.team===0&&!u.jobLock&&deepCold(g)?hearthsOf(g):null,coldFuelLow=(g.tribe(0).wood||0)<40;
     const labour=u.team===0?labourBoosts(g,u):null; // AUTO5 / BT9-7: bounded crews for under-floor wood and stone (shared-routes worlds, Auto work on; null otherwise)
     // PERF2: wood and stone tasks are most of the list. Once a task is chosen, one that cannot beat it even with no occupancy penalty is skipped before
     // the route, danger and slot tests (they only matter when nothing was chosen). The bound repeats value's own arithmetic, so ties and order are untouched.
@@ -746,6 +749,7 @@ export class WorkBoard {
         unsafe = true;
         return;
       }
+      if(coldHs&&task.kind!=='build'&&coldTaskTooFar(coldHs,task.node.x,task.node.z,task.kind,reserve(),coldFuelLow))return;
       const count = this.occupancy.get(String(task.node.id)+(task.kind==="build"?":build":":gather")) || 0;
       if (count >= task.slots) {
         occupied = true;
@@ -786,7 +790,8 @@ export class WorkBoard {
     }
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
-      if(u.team===0&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
+      const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe
+      if(u.team===0&&!coldStay&&["wood","food","hunt","stone"].includes(search||"")&&!(["food","hunt"].includes(search||"")&&g.tribe(u.team).food>=foodWorkTarget(g,u.team))&&(!occupied||search==="wood"||search==="stone"||(["food","hunt"].includes(search||"")&&reserveSeconds(g,u.team)<240))&&!unsafe&&u.carry===0) {
         const foodSearch=["food","hunt"].includes(search||"");
         const searchers=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&["food","hunt"].includes(p.searchJob||"")).length;
         if(foodSearch&&searchers>=Math.max(1,Math.ceil(g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.type==="worker"&&!isDependent(g,p)).length/3))){u.workReason="Food sites occupied — a search party is finding more";return;}
@@ -798,7 +803,7 @@ export class WorkBoard {
 
       // Nothing known to do and nothing the chosen focus can search for (food stores full, quiet season):
       // look for timber or stone before standing idle, so a resident never waits without purpose.
-      if(u.team===0&&!u.jobLock&&!unsafe&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
+      if(u.team===0&&!u.jobLock&&!unsafe&&!coldStay&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
         const need=g.tribe(u.team).wood<=g.tribe(u.team).stone*2?"wood":"stone";
         const out=(k:string)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k).length;
         const order:("wood"|"stone")[]=need==="wood"?["wood","stone"]:["stone","wood"],pick=order.find(k=>out(k)<2);

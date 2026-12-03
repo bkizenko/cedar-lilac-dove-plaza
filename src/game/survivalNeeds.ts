@@ -20,6 +20,7 @@ import type {Game} from './sim';
 import {localWaterRevision} from './indexedLocalWater';
 import type {Building,GameState,Unit} from './types';
 import {hasTaskCommitment} from './workCommitments';
+import {COLD_ROUTINE_RULES} from './coldRoutine';
 import {isDependent} from './settlement';
 import {supplyApproach,supplyReached,supplyDrops,type SupplyDrop} from './campAnchor';
 export const SURVIVAL_RULES={version:1,waterLitersPerPersonSecond:.008,startingWaterSeconds:600,
@@ -79,8 +80,9 @@ function sendColdResidentsToFire(g:Game,people:Unit[],fires:Building[]){
   const ordinary=!u.jobLock&&free(g,u)&&['hold','idle'].includes(u.order);
   // COLD1: in a shared-routes Auto village a hand working outside the hearth's reach (wood, stone, forage, hunt) used to stay out until it was freezing, since only idle hands went to the fire.
   // An empty-handed gatherer who has been cold for a while (before damage starts at coldGraceSeconds) walks to the nearest lit hearth, warms up, and the work board hands it work again.
-  const seeks=!ordinary&&COLD_SEEK_RULES.on(g)&&(u.coldSeconds??0)>=COLD_SEEK_RULES.gathererSeconds&&u.order==='gather'&&free(g,u)&&!u.buildOrder&&!u.garmentRepair;
-  if(seeks){const nearest=fires.filter(b=>Math.hypot(b.x-u.x,b.z-u.z)<SURVIVAL_RULES.hearthSearchMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,SURVIVAL_RULES.maximumHearthCandidates);
+  const seeks=!ordinary&&COLD_SEEK_RULES.on(g)&&(u.coldSeconds??0)>=COLD_SEEK_RULES.gathererSeconds&&(u.order==='gather'||u.order==='explore')&&free(g,u)&&!u.buildOrder&&!u.garmentRepair;
+  // COLD2: the old 240 m search left the 300-550 m outliers (wood, water, hunters, search parties) outside, so they stayed out until frozen; the call now reaches 400 m
+  if(seeks){const nearest=fires.filter(b=>Math.hypot(b.x-u.x,b.z-u.z)<COLD_ROUTINE_RULES.seekMetres).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,SURVIVAL_RULES.maximumHearthCandidates);
    if(nearest.some(b=>Math.hypot(b.x-u.x,b.z-u.z)<6))continue;
    for(const fire of nearest){const spot=g.interactionSpot(u,fire);if(!spot)continue;g.interruptMission(u);u.order='hold';u.node=null;u.target=null;u.workReason=warmingReason;u.stuckT=0;huddles.set(u,{state:g.state,fire,spot});g.invalidateRoute(u);break;}
    continue;
