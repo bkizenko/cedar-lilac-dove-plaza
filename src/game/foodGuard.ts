@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {isDependent,reserveSeconds} from './settlement';
+import {growthTips} from './growthTip';
 import {releaseTreeWorker} from './workAllocation';
 import {releaseConstructionWorker} from './constructionOwnership';
 
@@ -46,7 +47,7 @@ export const foodGuardHolds=(g:Game,u:Unit)=>u.team===0&&cache(g).held.has(u.id)
 export const foodGuardLabel=(g:Game)=>foodGuardActive(g)?`Food guard active · reserve under ${Math.round(FOOD_GUARD_RULES.releaseSeconds/60)} min, about ${Math.round(FOOD_GUARD_RULES.workerShare*100)}% of free hands held to food work`:null;
 /** Distinct reasons food workers are blocked, so the alert strip can show them. */
 export const foodBlockedReasons=(g:Game)=>[...new Set(cache(g).blocked)];
-export function foodAlerts(g:Game){const out:string[]=[];const l=foodGuardActive(g)?'Food guard active':null;if(l)out.push(l);const b=foodBlockedReasons(g);if(b.length)out.push(b[0]+(b.length>1?` (+${b.length-1} more)`:''));return out;}
+export function foodAlerts(g:Game){const out:string[]=[];const l=foodGuardActive(g)?'Food guard active':null;if(l)out.push(l);const b=foodBlockedReasons(g);if(b.length)out.push(b[0]+(b.length>1?` (+${b.length-1} more)`:''));if(g.state.worldOptions?.flowFieldVersion===1)out.push(...growthTips(g));return out;}
 
 /** Auto-assigned (board) timber, stone, ore and building work. Player-directed work is never touched:
  * explicit job locks, ordered builds (buildOrder), paid production projects, carried goods and journeys all stay. */
