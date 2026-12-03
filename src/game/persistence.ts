@@ -148,11 +148,20 @@ export function encodeGame(g: Game) {
 /** PLAY2 / BT11b-8: a unit that changed hands (captured, enslaved, defected, migrated) or whose renovation ended while it held a build order kept `buildOrder`, and the
  * validator below (rightly) refuses a non-player unit with a build order that no renovation of its own explains: the autosave was rejected with a console warning and
  * the whole snapshot lost. A build order that no longer means anything is released here, before the snapshot, exactly as the builder's own tick would on finding its site gone. */
+export function buildOrderMeansSomething(buildings:readonly Building[],u:{id:number;team:number;buildOrder?:number;housingWorkId?:number}){
+  const id=u.buildOrder;if(id===undefined)return true;
+  return Number.isSafeInteger(id)&&id>=1&&(u.team===0||buildings.some(b=>b.id===id&&b.team===u.team&&b.renovation?.actorId===u.id&&u.housingWorkId===b.id));
+}
+/** SAVE1: the same rule applied to a unit RECORD (a snapshot copy or a loaded save), never to the live unit: a build order nothing explains is dropped from the record so
+ * no transient unit field can block a whole save, whichever path (autosave, manual save, secession/handover drafts, an old file) produced it. */
+function scrubStaleBuildOrder<T extends {id:number;team:number;buildOrder?:number;housingWorkId?:number;order?:string;node?:unknown}>(buildings:readonly Building[],u:T):T{
+  if(buildOrderMeansSomething(buildings,u))return u;
+  const c={...u};c.buildOrder=undefined;if(c.order==="build"){c.order="idle";c.node=null;}return c;
+}
 export function reconcileStaleBuildOrders(g:Game){
   for(const u of g.state.units){
     const id=u.buildOrder;if(id===undefined)continue;
-    const ok=Number.isSafeInteger(id)&&id>=1&&(u.team===0||g.state.buildings.some(b=>b.id===id&&b.team===u.team&&b.renovation?.actorId===u.id&&u.housingWorkId===b.id));
-    if(ok)continue;
+    if(buildOrderMeansSomething(g.state.buildings,u))continue;
     releaseConstructionWorker(g,u);u.buildOrder=undefined;
     if(u.order==="build"){u.order=u.carry>0?"return":"idle";u.node=null;}
   }
@@ -193,12 +202,12 @@ export function gameSnapshot(g:Game,typedFog=false){
       pendingAge: false,
       particles: [],
       floaters: [],
-      units: s.units.map((u) => ({
+      units: s.units.map((u0) => { const u = scrubStaleBuildOrder(s.buildings, u0); return {
         ...u,
         selected: false,
         node: key(u.node),
         target: key(u.target),
-      })),
+      }; }),
       buildings: s.buildings.map((b) => ({ ...b, selected: false })),
       projectiles: s.projectiles.map((p) => ({ ...p, target: key(p.target) })),
     },
@@ -576,7 +585,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (u.pregnantUntil !== undefined && !num(u.pregnantUntil)) fail("u.pregnantUntil !== undefined && !num(u.pregnantUntil)");
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");
     if(u.caravanArmed!==undefined&&(typeof u.caravanArmed!=="boolean"||(u.caravanArmed&&(!u.militia||!["spearman","archer","swordsman"].includes(u.type)))))fail("u.caravanArmed!==undefined&&(typeof u.caravanArmed!==boolean||(u.caravanArmed&…");
-    if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1||u.team!==0&&!s.buildings.some((b:Building)=>b.id===u.buildOrder&&b.team===u.team&&b.renovation?.actorId===u.id&&u.housingWorkId===b.id)))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1||…");
+    if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)");
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
     if (u.workCheckAt !== undefined && !num(u.workCheckAt)) fail("u.workCheckAt !== undefined && !num(u.workCheckAt)");
     if (u.retryWorkAt !== undefined && !num(u.retryWorkAt)) fail("u.retryWorkAt !== undefined && !num(u.retryWorkAt)");
@@ -929,6 +938,8 @@ export function validateGameSave(raw:unknown):void {validateGamePayload(raw);}
 export function validateGameSnapshotForWrite(raw:unknown):void {validateGamePayload(raw,true);}
 export function decodeGame(raw:unknown):Game {
   const {d,s}=validateGamePayload(raw),g=new Game();
+  // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
+  s.units=s.units.map((u:any)=>scrubStaleBuildOrder(s.buildings,u));
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.
   // Keep the internal legacy request out of saved options.

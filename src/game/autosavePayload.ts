@@ -15,5 +15,5 @@ export function prepareAutosave(job:AutosaveJob,now=()=>performance.now(),preval
   // existing primary-only stale guard; protected bytes are never overwritten.
   if(primary?.state.seed===snapshot.state.seed&&primary.state.time>snapshot.state.time)return{id:job.id,status:'stale',previousPrimaryValid,validCandidates,workerCpuMs:now()-start};
   const serialized=serializeStoredSave(job.snapshot);return{id:job.id,status:'ready',serialized,previousPrimaryValid,validCandidates,workerCpuMs:now()-start};
- }catch{return{id:job.id,status:'invalid',previousPrimaryValid,validCandidates,workerCpuMs:now()-start};}
+ }catch(e){return{id:job.id,status:'invalid',previousPrimaryValid,validCandidates,workerCpuMs:now()-start,error:String((e as Error)?.message??e).slice(0,240)};}
 }

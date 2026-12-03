@@ -31,11 +31,13 @@ const REASONS:Record<string,string>={
  'snapshot-error':'the village snapshot could not be prepared',
  'malformed-response':'the background saver sent a bad reply',
  'storage-read':'browser storage could not be read',
+ 'invalid-snapshot':'the latest village snapshot failed its safety check',
 };
 export type AutosaveLine={tone:'good'|'warn'|'bad';text:string;detail?:string};
 /** Plain-language autosave health. A fallback is still a save; only a failed commit is "bad". */
 export function autosaveLine(input:{mode:string;failure:AutosaveFailure;failedCommits:number;nextAttemptMs:number|null;testMode?:boolean}):AutosaveLine{
  if(input.testMode)return{tone:'warn',text:'Test Lab runs are not autosaved',detail:'Use Save to keep this run.'};
+ if(input.failure?.reason==='invalid-snapshot')return{tone:'bad',text:'Autosave skipped the latest snapshot',detail:'Your last good save is kept. Press Save now and download the village file from Tools to keep a copy.'};
  if(input.failedCommits>0)return{tone:'bad',text:'Autosave could not write to browser storage',detail:'Press Save now, then download the village file from Tools to keep a copy.'};
  if(input.mode==='synchronous fallback'){
   const why=input.failure?REASONS[input.failure.reason]??'the background saver had a problem':'the background saver is paused';
