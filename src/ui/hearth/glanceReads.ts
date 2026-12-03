@@ -7,6 +7,7 @@ import type {Game} from '@/game/sim';
 import {reserveSeconds} from '@/game/settlement';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
 import {SURVIVAL_RULES,collectedWaterDemand} from '@/game/survivalNeeds';
+import {coldAdvice} from '@/game/coldAdvice';
 import {planStatus,siteBlockedWords} from '@/game/construction';
 import {pendingSitePreparation,sitePreparationStatus} from '@/game/sitePreparation';
 import {BUILDINGS} from '@/game/constants';
@@ -105,6 +106,8 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${plural(lowWater.drinkers,'person','people')}: Village > Work > Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Village > Work > Collect water.`});
  if(starving)out.push({kind:'starving',severity:'critical',count:starving,tip:`${starving} starving`,at:worstHunger?at(worstHunger.u):undefined});
  if(freezing)out.push({kind:'freezing',severity:'critical',count:freezing,tip:`${freezing} freezing`,at:worstCold?at(worstCold.u):undefined});
+ // COLD1: the chip appears at 20 s of exposure (before damage) with a plain 'what to do' sentence; the critical 'freezing' card still takes over at 180 s.
+ {const adv=coldAdvice(g,0);if(adv)out.push({kind:'cold',severity:'warning',count:adv.cold,tip:adv.tip,at:adv.worst?at(adv.worst):undefined});}
  if(full)out.push({kind:'full',severity:'warning',count:full,tip:`${full} blocked by full material stores`,at:firstFull?at(firstFull):undefined});
  // STAB2 / BT8-5: a hearth or workshop packed against its neighbours can have no free entrance; its workers stood idle for 1400 s with no signal.
  if(noEntrance)out.push({kind:'harvest',severity:'warning',count:noEntrance,tip:`${noEntrance} ${noEntrance===1?'person cannot':'people cannot'} reach their workplace entrance: it is boxed in. Move or demolish a crowding building.`});

@@ -28,6 +28,8 @@ export const SURVIVAL_RULES={version:1,waterLitersPerPersonSecond:.008,startingW
  coldThresholdCelsius:6,fireWarmthCelsius:9,shelterWarmthCelsius:5,fireRadiusMeters:48,hearthSearchMeters:240,maximumHearthCandidates:4,
  woodPerPersonColdSecond:.003,coldGraceSeconds:180,coldFatalExposureSeconds:2400,
  recoverySecondsPerSecond:3} as const;
+/** COLD1: Auto work's cold gatherers walk to a lit hearth after this many seconds of exposure (damage starts at SURVIVAL_RULES.coldGraceSeconds). Shared-routes worlds, Auto work on, team 0. */
+export const COLD_SEEK_RULES={gathererSeconds:45,on:(g:Game)=>g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1} as const;
 export type SurvivalStock={residueFuel?:ResidueFuelLedger;waterHerdTransferredInLiters?:number;waterHerdTransferredOutLiters?:number;waterHerdWithdrawnLiters?:number;waterHerdReturnedLiters?:number;waterHerdConsumedLiters?:number;waterHerdLostLiters?:number;waterLiters:number;waterConsumedLiters:number;waterDeliveredLiters:number;waterLostLiters:number;fuelBurnedWood:number;waterShortageSeconds:number;coldExposurePersonSeconds:number};
 export type WaterWork={sourceX:number;sourceZ:number;bankX:number;bankZ:number;phase:'outbound'|'collecting'|'returning';progressSeconds:number;liters:number;paused?:boolean};
 const emptyStock=(waterLiters=0):SurvivalStock=>({waterLiters,waterConsumedLiters:0,waterDeliveredLiters:0,waterLostLiters:0,fuelBurnedWood:0,waterShortageSeconds:0,coldExposurePersonSeconds:0});
@@ -75,6 +77,14 @@ function sendColdResidentsToFire(g:Game,people:Unit[],fires:Building[]){
   if(u.team!==0||(u.coldSeconds??0)<12||huddles.has(u))continue;
   const paid=(u.coldSeconds??0)>=SURVIVAL_RULES.coldGraceSeconds?warmingProduction(g,u):undefined;
   const ordinary=!u.jobLock&&free(g,u)&&['hold','idle'].includes(u.order);
+  // COLD1: in a shared-routes Auto village a hand working outside the hearth's reach (wood, stone, forage, hunt) used to stay out until it was freezing, since only idle hands went to the fire.
+  // An empty-handed gatherer who has been cold for a while (before damage starts at coldGraceSeconds) walks to the nearest lit hearth, warms up, and the work board hands it work again.
+  const seeks=!ordinary&&COLD_SEEK_RULES.on(g)&&(u.coldSeconds??0)>=COLD_SEEK_RULES.gathererSeconds&&u.order==='gather'&&free(g,u)&&!u.buildOrder&&!u.garmentRepair;
+  if(seeks){const nearest=fires.filter(b=>Math.hypot(b.x-u.x,b.z-u.z)<SURVIVAL_RULES.hearthSearchMeters).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).slice(0,SURVIVAL_RULES.maximumHearthCandidates);
+   if(nearest.some(b=>Math.hypot(b.x-u.x,b.z-u.z)<6))continue;
+   for(const fire of nearest){const spot=g.interactionSpot(u,fire);if(!spot)continue;g.interruptMission(u);u.order='hold';u.node=null;u.target=null;u.workReason=warmingReason;u.stuckT=0;huddles.set(u,{state:g.state,fire,spot});g.invalidateRoute(u);break;}
+   continue;
+  }
   if(!ordinary&&(!paid||u.hp<=0||u.militia||u.emergency||u.recalled||u.resting||u.shelterId||u.buildOrder||u.drill!=null||!['hold','idle'].includes(u.order)))continue;
   if(fires.some(b=>Math.hypot(b.x-u.x,b.z-u.z)<6))continue;
   const nearby=fires.filter(b=>Math.hypot(b.x-u.x,b.z-u.z)<SURVIVAL_RULES.hearthSearchMeters)
