@@ -5,7 +5,7 @@
  */
 import type {GameState} from '../types';
 import {registerStateSanitizer,registerSocietyEventHook,registerGateResolver,registerKnowledgeTopics} from '../extensions';
-import {registerMethodTransferModifier} from '../methods/state';
+import {registerMethodTransferModifier} from '../methods/transferRegistry';
 import type {Game} from '../sim';
 import type {KnowledgeTopic} from '../knowledge';
 import {sanitizeLanguagesState,emptyLanguagesState} from './schema';

@@ -12,7 +12,8 @@ import type {Building,BldType,GameState,Unit} from '../types';
 import {BUILDINGS} from '../constants';
 import {isRivalTeam} from '../factions';
 import {buildingStore} from '../buildingStores';
-import {FIRE_RULES,fireHooks,igniteBuilding,firebreakIssue,queueFirebreak,spreadChance,flammability,suppression,type Burn,type FireState,type FireEnd} from './fire';
+import {FIRE_RULES,igniteBuilding,firebreakIssue,queueFirebreak,spreadChance,flammability,suppression,type Burn,type FireState,type FireEnd} from './fire';
+import {fireHooks,setFireExtrasSanitizer} from './fireRegistry';
 import {tickDisasters} from './fireDisasters';
 
 export const RESPONSE_RULES=Object.freeze({
@@ -94,6 +95,5 @@ export function sanitizeResponse(r:Record<string,unknown>):{steward?:true;stewar
  const o:{steward?:true;stewardAt?:number;hurt?:number;lostGoods?:number}={},fin=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e9;
  if(r.steward===true)o.steward=true;if(fin(r.stewardAt))o.stewardAt=r.stewardAt as number;if(fin(r.hurt))o.hurt=r.hurt as number;if(fin(r.lostGoods))o.lostGoods=r.lostGoods as number;return o;
 }
-import {setFireExtrasSanitizer} from './fire';
 import {sanitizeDisasters} from './fireDisasters';
 setFireExtrasSanitizer(r=>({...sanitizeDisasters(r),...sanitizeResponse(r)}));

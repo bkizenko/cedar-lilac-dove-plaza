@@ -13,6 +13,7 @@ import {LADDER_F_METHOD_IDS} from './defs-electric';
 import {skillsEnabled,unitRecord} from '../skillRuntime';
 import {entryMastery,type SkillId} from '../skills';
 import {isDependent} from '../settlement';
+import {registerMethodTransferModifier,unregisterMethodTransferModifier,transferModifiers} from './transferRegistry';
 
 /** Insight channels and the highest insight each can give (DESIGN 2.5). Captives and adopted communities add holders directly. */
 export const METHOD_CHANNELS={practice:1,watching:.4,example:.6,record:.8,lesson:1,captive:1,inherited:1} as const;
@@ -58,9 +59,7 @@ export function pushProvenance(m:MethodState,p:KnowledgeProvenance){
  */
 export type MethodTransferContext={fromTeam:number;toTeam:number;methodId:string;channel:MethodChannel};
 export type MethodTransferModifier=(g:Game,ctx:MethodTransferContext)=>number;
-const transferModifiers=new Map<string,MethodTransferModifier>();
-export function registerMethodTransferModifier(id:string,fn:MethodTransferModifier){transferModifiers.set(id,fn);}
-export function unregisterMethodTransferModifier(id:string){transferModifiers.delete(id);}
+export {registerMethodTransferModifier,unregisterMethodTransferModifier};
 export function methodTransferFactor(g:Game,ctx:MethodTransferContext):number{
  let f=1;for(const fn of transferModifiers.values()){const v=fn(g,ctx);if(Number.isFinite(v))f*=Math.max(0,v);}
  return Math.max(0,Math.min(2,f));

@@ -20,15 +20,7 @@ import {tmpdir} from 'node:os';
 import ts from 'typescript';
 
 /** 'relative/file.ts::calleeName' entries that are reviewed and known safe. Keep empty if you can. */
-const ALLOW=new Set([
- // Known latent cycles found when this guard was introduced (2026-12-03). The built bundle of FIX1
- // (release 05-55-31) passes scripts/bundle-smoke.mjs, so they currently happen to load in a safe
- // order, but that order is accidental. Follow-up: move each registry into a leaf module like
- // practiceBuilderRegistry.ts, then delete these entries.
- 'game/forces/fireResponse.ts::fireHooks',
- 'game/forces/fireResponse.ts::setFireExtrasSanitizer',
- 'game/languages/index.ts::registerMethodTransferModifier',
-]);
+const ALLOW=new Set([]);
 const GLOBALS=new Set(['Object','Array','Math','Number','String','JSON','Symbol','Reflect','Promise','Map','Set','console','globalThis','Date','Intl','Error']);
 
 const walk=d=>readdirSync(d).flatMap(n=>{const p=join(d,n);return statSync(p).isDirectory()?walk(p):/\.tsx?$/.test(n)&&!/\.d\.ts$/.test(n)?[p]:[];});
