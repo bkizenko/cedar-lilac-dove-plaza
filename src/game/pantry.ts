@@ -20,10 +20,10 @@ import { habitatAt } from "./ecology";
 /** Growth must cover children becoming adults before the next harvest, not
  * merely today's smaller appetites. No future harvest is credited in advance. */
 export const AUTO_BIRTH_HORIZON_SECONDS=420;
-/** BIRTH1: with Auto work on, the food a family must hold is capped to one season of appetite (about the 480 s ready-reserve floor): an
+/** BIRTH1 (MAN3: manual play too, a first-timer village stalled at 5-9 because its larder could never hold the whole until-harvest need): in shared-routes worlds the food a family must hold is capped to one season of appetite (about the 480 s ready-reserve floor): an
  * annual field cycle made the full until-harvest horizon thousands of food in autumn and froze a healthy village for thousands of seconds.
  * The 480 s ready reserve, housing and the children-to-adults ratio still gate every birth. Only worlds opted into shared routes (worldOptions.flowFieldVersion 1, which every New-game-form world carries) use it: legacy and headless default worlds (par1/farm-depth digests) also have Auto on, so Auto alone cannot tell them apart and they keep the full horizon (bit-identical digests). */
-export function autoBirthHorizon(g:Game){return g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
+export function autoBirthHorizon(g:Game){return g.state.worldOptions?.flowFieldVersion===1?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
   const S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
