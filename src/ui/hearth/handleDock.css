@@ -20,3 +20,7 @@
  .hw-dock-handles{flex-direction:column;flex-wrap:nowrap;max-height:calc(100dvh - var(--hw-hdock-top) - 140px - 54px);overflow-y:auto;overscroll-behavior:contain}/* BT6-9: the expanded More list scrolls above the bottom dock instead of running over it */
  .hw-dock-panel{max-height:none;min-height:160px}
 }
+/* UI4 / BT9-5: the year review sits in the dock column; plain flow, never positioned over other handles. */
+.hw-yearcard{padding:var(--hw-s2,8px) var(--hw-s3,12px);max-height:min(46dvh,340px);overflow-y:auto}
+.hw-yearcard h3{margin:0 0 var(--hw-s2,8px);font-size:var(--hw-fs-m,18px)}
+.hw-yearcard-actions{display:flex;flex-wrap:wrap;gap:var(--hw-s2,8px);margin-top:var(--hw-s2,8px)}

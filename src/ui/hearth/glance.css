@@ -158,3 +158,6 @@
  .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-s)}
  .hw .hw-res .hw-res-more{padding:0 6px;min-width:36px}
 }
+/* UI4 / BT9-2: overflow marker when more chips are wrong than fit; the row never grows past two lines of chips. */
+.hw-chip-more{min-height:var(--hw-hit);min-width:var(--hw-hit);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--hw-dim,#dccfae)}
+.hw-chiprow{max-height:calc(2 * var(--hw-hit,48px) + 3 * var(--hw-s2,8px) + 4px);overflow:hidden}

@@ -22,7 +22,7 @@ import {StartupHint} from './StartupHint';
 import {PreviouslyCard} from './PreviouslyCard';
 import {WhileAwayDigest} from '../WhileAwayDigest';
 import {LoadedSaveCard} from '../LoadedSaveCard';
-import {YearEndReview} from '../YearEndReview';
+import {YearEndReview,YearDockCard} from '../YearEndReview';
 import {FirstHourGoals} from '../FirstHourGoals';
 import {QuietSeasonCue} from '../QuietSeasonCue';
 import {SavedCue} from '../SavedCue';
@@ -106,7 +106,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&<Rail hud={hud} engine={engine} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
   <NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>
   {!founding&&!screen&&<RoadsCard engine={engine}/>}
-  {!founding&&!screen&&<HandleDock onPanelOpen={closeTray} yieldTo={tray}>{engine&&<PartyOfferBanner engine={engine}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/></HandleDock>}
+  {!founding&&!screen&&<HandleDock onPanelOpen={closeTray} yieldTo={tray}>{engine&&<PartyOfferBanner engine={engine}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/></HandleDock>}
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={22}/>Paused</div>}
 
   <div className="hw-bottom">

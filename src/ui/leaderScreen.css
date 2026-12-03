@@ -70,3 +70,15 @@
 @keyframes ls-shake{0%,100%{transform:none}20%{transform:rotate(-2deg) translateX(-4px)}40%{transform:rotate(2deg) translateX(4px)}60%{transform:rotate(-1.5deg) translateX(-3px)}80%{transform:rotate(1deg) translateX(2px)}}
 @keyframes ls-point{0%{transform:none}40%{transform:translateX(10px) rotate(2deg) scale(1.03)}100%{transform:translateX(4px) rotate(1deg) scale(1.01)}}
 @keyframes ls-fold{0%{transform:none}100%{transform:translateY(2px) rotate(-1deg) scale(.99)}}
+/* UI4 / BT9-8: compact docked meeting card (>=761px). Right edge under the top bar, above the minimap; no backdrop, no figure, nothing over the bar, rail, handle dock or bottom dock. */
+:root .encounter-dialog.fc.ls-dialog.encounter-docked{position:fixed;inset:auto;top:92px;right:var(--hw-s3,12px);left:auto;bottom:auto;margin:0;width:min(380px,calc(100vw - 24px));max-width:380px;max-height:calc(100dvh - 92px - 340px);min-height:0;padding:0;overflow:auto;z-index:30;border-radius:var(--hw-r-l,22px)}
+:root .encounter-dialog.fc.ls-dialog.encounter-docked::backdrop{display:none}
+:root .encounter-docked .fc-body{display:block;max-height:none}
+:root .encounter-docked .ls{display:block;min-height:0}
+:root .encounter-docked .ls-stage,:root .encounter-docked .ls-figure{display:none}
+:root .encounter-docked .ls-panel{grid-column:auto;margin:0;padding:var(--hw-s3,12px);max-height:none;overflow:visible;border-radius:0;box-shadow:none}
+:root .encounter-docked .ls-head h2{font-size:var(--hw-fs-l,22px)}
+:root .encounter-docked .ls-line{min-height:0;padding:4px 0 4px 12px}
+:root .encounter-docked .ls-line p{font-size:var(--hw-fs,16px)}
+:root .encounter-docked .ls-opt{min-height:44px;padding:6px 10px}
+@media (max-width:1100px){:root .encounter-dialog.fc.ls-dialog.encounter-docked{max-height:calc(100dvh - 92px - 360px)}}
