@@ -24,6 +24,7 @@
     "test:one": "node --import ./scripts/game-loader.mjs --test",
     "test:game": "node --import ./scripts/game-loader.mjs --test scripts/game.test.mjs",
     "play": "node scripts/play.mjs start",
+    "check:bundle": "node scripts/bundle-smoke.mjs",
     "play:publish": "node scripts/play.mjs publish",
     "play:status": "node scripts/play.mjs status",
     "play:stop": "node scripts/play.mjs stop",
