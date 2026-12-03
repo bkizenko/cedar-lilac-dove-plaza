@@ -5,7 +5,7 @@
 import {noun} from './plural';
 import type {Game} from './sim';
 import {isDependent,reserveSeconds,foodDemand,farmHarvestEstimate,sowingStillPays,calendar} from './settlement';
-import {growthFoodNeed} from './pantry';
+import {growthFoodNeed,birthReserveOpen} from './pantry';
 import {birthHall} from './settlements/hearthCap';
 import {yearSecondsOf} from './calendarPacing';
 import {FOOD_PLAN_RULES} from './foodPlan';
@@ -31,8 +31,9 @@ export function growthLimit(g:Game,team=0):GrowthLimit{
  const pop=g.popNow(team),cap=g.popCap(team);
  if(pop+g.queued(team)>=cap)return {kind:'housing',text:`Housing is the limit: ${pop} of ${cap} ${noun(cap,'bed')} are taken. Build another hut or house.${siteTip(g,'hut','a hut')}`};
  const res=reserveSeconds(g,team);
- if(res<480)return {kind:'reserve',text:`Births wait for ${articleFor(Math.round(480/60))} ${Math.round(480/60)}-minute food reserve: the ready food lasts about ${Math.round(res/30)*30} s. Add fields or put more hands on food.`};
- const need=growthFoodNeed(g,team);
+ let needV:number|undefined;const needOf=()=>needV??=growthFoodNeed(g,team);
+ if(!birthReserveOpen(g,team,res,tr.food,needOf))return {kind:'reserve',text:`Births wait for ${articleFor(Math.round(480/60))} ${Math.round(480/60)}-minute food reserve: the ready food lasts about ${Math.round(res/30)*30} s. Add fields or put more hands on food.`};
+ const need=needOf();
  if(tr.food<need)return {kind:'food',text:`Births wait for food: families keep about ${Math.round(need/10)*10} in store before another child (the stores hold ${Math.round(tr.food/10)*10}). ${storeAdvice(g,team,need)}Plant another field or fish and forage more; stored food, not beds, is what holds growth.`};
  const fam=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),kids=fam.filter(u=>isDependent(g,u)).length,adults=fam.length-kids;
  if(kids>=Math.ceil(adults/2))return {kind:'children',text:`Growth is waiting for the ${kids===1?'child':kids+' children'} to grow up: no new births while children are half as many as adults (${adults}). It resumes within a few minutes.`};

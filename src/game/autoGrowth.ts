@@ -21,6 +21,8 @@ import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
+/** POP1: spare beds kept ahead of the people. Three everywhere; the player's shared-routes village keeps one per ten residents once it passes thirty (with births every minute a hut's five beds were gone before the next was framed). */
+export const spareBedsFor=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFieldVersion===1?Math.max(R.spareBeds,Math.ceil(g.popNow(team)/10)):R.spareBeds;
 
 const warehouseCount=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length;
 /** True when logs or stone fill (nearly) all the room there is for them. Pure read. */
@@ -84,14 +86,14 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
  // AUTO6: with the beds all taken the next home comes before the barracks: both cost the same 40 logs and the barracks, listed first, took every 52 logs the village ever had for 600 s (seed
  // 178642132 at 15 of 15 beds right after timber frame unlocked it). Shared-routes worlds only.
- if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&reserveSeconds(g,team)>=R.homeMinReserve&&g.popCap(team)-g.popNow(team)<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(preferredRivalHome(g,team) as BldType);
+ if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&reserveSeconds(g,team)>=R.homeMinReserve&&g.popCap(team)-g.popNow(team)<=spareBedsFor(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(preferredRivalHome(g,team) as BldType);
  out.push(...autoDefenceBuildWants(g,team));
  // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
  // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
  const reserve=reserveSeconds(g,team);if(reserve<R.homeMinReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
- if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
+ if(cap-pop<=spareBedsFor(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
  // CLOTH2: a tailor is 8 logs and holds one batch: more of them as the bare headcount grows, at the housing gate (240 s), not the 480 s one (that never opened in winter).
  if(team===0&&autoClothingWanted(g))out.push('tailor');
  // COLD1: once everyone is clothed and hides are left over, the curing yards (butcher, dry rack, tanner) so they become lined coats instead of rotting.
