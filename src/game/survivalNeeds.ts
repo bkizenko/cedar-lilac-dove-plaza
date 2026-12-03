@@ -358,6 +358,8 @@ export function tickSurvival(g:Game,dt:number){
   u.waterWork=undefined;
  }};reconcileLost();
  for(const tr of g.state.tribes){
+  // POP1: a society founded after the world was made (landing, breakaway) can carry no stock, and decodeGame then rejects the whole save (validSurvivalState): shared-routes worlds give it the starting water of its people.
+  if(!tr.survival&&g.state.worldOptions?.flowFieldVersion===1)tr.survival=emptyStock(residents(g,tr.id).length*SURVIVAL_RULES.waterLitersPerPersonSecond*SURVIVAL_RULES.startingWaterSeconds);
   const stock=tr.survival;if(!stock)continue;
   const people=residents(g,tr.id);if(!people.length)continue;
   const demand=people.filter(u=>!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(g,u)&&!coastalIndependentNeeds(g,u)&&!campMoveIndependentNeeds(g,u)).length*rules.waterLitersPerPersonSecond*dt;

@@ -5,7 +5,7 @@ import{birthReserveOpen,growthFoodNeed}from'../src/game/pantry.ts';
 import{planPlayerFoodField,FOOD_PLAN_RULES}from'../src/game/foodPlan.ts';
 import{spareBedsFor}from'../src/game/autoGrowth.ts';
 import{growthLimit}from'../src/game/growthTip.ts';
-import{reserveSeconds}from'../src/game/settlement.ts';
+import{reserveSeconds}from'../src/game/settlement.ts';import{validSurvivalState,tickSurvival}from'../src/game/survivalNeeds.ts';
 function fixture(){const g=new Game();g.reset(345,2);g.enterIsland();g.world.heights.fill(4);g.world.waterHeights=undefined;g.world.rivers=[];g.world.waterBodies=[];g.world.features=[];g.world.ecology=undefined;g.state.units=[];g.state.buildings=[];for(const key of['trees','stones','forage','fish','copper','iron','wildlife'])g.state[key]=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.autoWorkEnabled=true;g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};g.state.weather='clear';g.state.weatherT=1e9;g.state.raidT=1e9;g.state.visitorTimer=900;g.state.birthT=1e9;g.calamityT=1e9;for(const t of g.state.tribes)t.thinkT=1e9;Object.assign(g.tribe(0),{wood:120,stone:120,seeds:100,food:1000,foodLots:{provisions:1000},cultivated:['grain'],items:{}});g.vision.fill(2);const store=g.makeBld('warehouse',0,30,0);store.build=1;store.hp=store.maxHp;g.state.buildings.push(store);g.rebuildWalk();return g;}
 
 const flow=g=>{g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};};
@@ -65,4 +65,11 @@ test('POP1: a stocked shared-routes village gets extra birth rounds per clock ti
   const before=g.popNow(0);const lim=growthLimit(g,0).kind+' cap'+g.popCap(0)+' res'+Math.round(reserveSeconds(g,0));g.tickPeople(.1);last=lim;return g.popNow(0)-before;};let last='';
  const f=run(true),d=run(false);
  assert.ok(f>d,'flow '+f+' vs default '+d+' '+last);assert.ok(f<=4);assert.ok(d<=1);
+});
+test('POP1: a society founded after the world was made gets a survival stock in shared-routes worlds, so the save validates; default worlds are untouched',()=>{
+ const g=fixture();flow(g);const t=g.tribe(1);delete t.survival;g.state.survivalVersion=1;
+ assert.equal(validSurvivalState(g.state),false,'a tribe without a stock makes the state invalid');
+ tickSurvival(g,.1);
+ assert.ok(t.survival&&t.survival.waterLiters>=0);assert.equal(validSurvivalState(g.state),true);
+ const g2=fixture();noFlow(g2);delete g2.tribe(1).survival;g2.state.survivalVersion=1;tickSurvival(g2,.1);assert.equal(g2.tribe(1).survival,undefined,'default worlds keep their old behaviour');
 });
