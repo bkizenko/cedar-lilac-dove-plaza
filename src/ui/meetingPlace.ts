@@ -10,10 +10,19 @@ export const MEET={top:92,edge:12,gap:6,widths:[380,320,264,240],minH:176,maxH:4
 export const rectHit=(a:Rect,b:Rect)=>{const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return w>0&&h>0?w*h:0;};
 const grow=(o:Rect,g:number):Rect=>({x:o.x-g,y:o.y-g,w:o.w+2*g,h:o.h+2*g});
 /** The candidate sizes for a card whose natural height at each width is `natural(w)`: widest first, then shorter (the replies stay pinned and the speech scrolls). */
-export function meetingSizes(vw:number,natural:(w:number)=>number):Size[]{
+/** UI7 / BT13-4: the shrinkable regions of the card (the speech, or an open sub-panel) and the least height each keeps; the CSS min-heights in leaderScreen.css must match. */
+export const SHRINK:{css:string;min:number}[]=[{css:'.ls-talk',min:48},{css:'.ls-sub',min:96}];
+/** The least card height that still shows every non-shrinkable part (header, replies, padding) plus each shrinkable region at its minimum, from MEASURED heights:
+ *  `total` is the card's natural height, `regions` the natural heights of its shrinkable regions. A card shorter than this would clip the replies. */
+export function fixedHeight(total:number,regions:readonly {h:number;min:number}[]):number{
+ let t=total;for(const r of regions)t-=Math.max(0,r.h-Math.min(r.h,r.min));return Math.ceil(t);
+}
+/** The candidate sizes for a card whose natural height at each width is `natural(w)` and whose least reply-safe height is `floor(w)` (measured; defaults to MEET.minH):
+ *  widest first, then shorter, but NEVER below the floor, so the replies are not cut off (the speech scrolls instead). */
+export function meetingSizes(vw:number,natural:(w:number)=>number,floor?:(w:number)=>number):Size[]{
  const out:Size[]=[];
- for(const w0 of MEET.widths){const w=Math.min(w0,vw-2*MEET.edge),n=Math.min(MEET.maxH,Math.ceil(natural(w)));
-  for(const h of [n,Math.min(n,260),Math.min(n,220),Math.min(n,MEET.minH)])if(!out.some(s=>s.w===w&&s.h===h))out.push({w,h});}
+ for(const w0 of MEET.widths){const w=Math.min(w0,vw-2*MEET.edge),n=Math.min(MEET.maxH,Math.ceil(natural(w))),f=Math.min(n,Math.max(floor?Math.ceil(floor(w)):MEET.minH,floor?0:MEET.minH));
+  for(const h of [n,Math.min(n,260),Math.min(n,220),f].map(v=>Math.max(f,v)))if(!out.some(s=>s.w===w&&s.h===h))out.push({w,h});}
  return out;
 }
 function candidates(view:{w:number;h:number},obs:readonly Obstacle[],s:Size){

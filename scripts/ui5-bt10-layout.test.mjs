@@ -55,7 +55,7 @@ test('BT10-4: the placement card is a compact strip at 1024 and 1440',()=>{
 });
 test('BT10-6: the docked meeting covers neither the Alerts toggle / chip rows nor needs an inner scroll to answer',()=>{
  // UI6 / BT12-3 replaced the 1240 px switch and the --meet-top measuring with measured placement (meetingPlace.ts, tested in ui6-bt12-layout.test.mjs); the card is still compact, replies pinned, never over the Alerts column.
- assert.match(ls,/\.encounter-docked \.ls-panel\{[^}]*overflow:hidden/);assert.match(enc,/placeMeeting\(/);assert.match(enc,/\.hw-notes|OBSTACLE_SELECTORS/);
+ assert.match(ls,/\.encounter-docked \.ls-talk\{[^}]*overflow-y:auto/);assert.match(enc,/placeMeeting\(/);assert.match(enc,/\.hw-notes|OBSTACLE_SELECTORS/);
 });
 test('BT10-8: tips are clamped inside the viewport at both edges',()=>{
  for(const [w,h] of VIEWS){
