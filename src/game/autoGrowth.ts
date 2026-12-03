@@ -14,6 +14,7 @@ import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
 import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
+import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
@@ -61,6 +62,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(!hall&&team!==0)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
  const open=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='farm').length;if(open>=R.maxOpenSites)return out;
+ // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
+ out.push(...rebuildWants(g));
  // Spoilage first: a larder with food in it but no storehouse rots in the open (AUTO1 seed 7932: 414 food counted, 108 s of reserve, all starved).
  // This one is allowed while the reserve is thin; it is cheap and it is what makes the reserve real. Then drying/smoking once a store stands.
  if(!hall&&!has('hearth'))out.push('hearth');
@@ -93,6 +96,7 @@ export function planAutoGrowth(g:Game,team=0){
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
+ if(team===0)reviewSealedWorkplaces(g,0); // AUTO5 / BT9-4: a boxed-in workplace is pulled down and re-laid (shared-routes worlds, Auto work on)
  if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
@@ -102,6 +106,7 @@ export function planAutoGrowth(g:Game,team=0){
   const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)continue;
   const before=g.state.buildings.length;
   if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)continue;
+  if(team===0)rebuildPlaced(g,type);
   if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;
  }

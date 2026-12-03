@@ -1,3 +1,4 @@
+import {spacingClear,placementKeepsEntrances} from "./entrances";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -5747,6 +5748,8 @@ export class Game {
         const sz = Math.round(z / TILE) * TILE;
         // STAB2 / BT8-5: five hearths were packed within 15 m and two had no reachable entrance for 1400 s; keep a hearth clear of its neighbours.
         if (type === "hearth" && this.state.worldOptions?.flowFieldVersion === 1 && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
+        // AUTO5 / BT9-4: every site keeps its entrance room (a clear gap round it, a wider one between a home and a workplace); shared-routes worlds only.
+        if (!spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz)) continue;
         if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
       }
     }

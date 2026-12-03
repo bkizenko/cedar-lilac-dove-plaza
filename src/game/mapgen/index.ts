@@ -166,6 +166,8 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
     size: size as WorldOptions['size'],
     layout: spec.layout,
     ...(random ? { randomLayout: true as const } : {}),
+    // AUTO5: the New-game form asks for shared routes on every world; preset worlds dropped the flag, so the flowFieldVersion-gated Auto rules (STAB2 spacing, BIRTH1 horizon, AUTO5) never applied to them and a saved preset world reloaded on historic A*.
+    ...(request.flowFieldVersion === 1 ? { flowFieldVersion: 1 as const } : {}),
     openingSiteVersion: 2,
     preset: spec.id,
     mapgenVersion: MAPGEN_VERSION,
