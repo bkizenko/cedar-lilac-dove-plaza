@@ -69,6 +69,7 @@ import {EXCAVATION_RULES,validExcavations,migratePaidTrenches} from './excavatio
 import {validWaterEngineering} from './waterEngineering';
 import {validIrrigation} from './irrigation';
 import {validCoastalTradeState,migrateCoastalSettlementEndpoints} from './coastalTrade';
+import {scrubTradeState} from './tradeStateScrub';
 import {validSocietyRelations} from './societyRelations';
 import {validCombatDoctrine} from './combatDoctrine';
 import {validGuardDuties} from './guardDuty';
@@ -143,7 +144,8 @@ type Entity = Unit | Building | ResourceNode | Critter;
 const key = (e: Entity | null) => (e ? `${"kind" in e ? e.kind : "critter"}:${e.id}` : null);
 export function encodeGame(g: Game) {
   reconcileForSave(g);
-  return gameSnapshot(g);
+  const snap=gameSnapshot(g);scrubTradeState(snap.state);
+  return snap;
 }
 /** PLAY2 / BT11b-8: a unit that changed hands (captured, enslaved, defected, migrated) or whose renovation ended while it held a build order kept `buildOrder`, and the
  * validator below (rightly) refuses a non-player unit with a build order that no renovation of its own explains: the autosave was rejected with a console warning and
@@ -186,7 +188,8 @@ function reconcileForSave(g: Game) {
  * Array.from calls. The worker turns them back into arrays before validation (unpackSnapshot). */
 export function encodeGameForWorker(g:Game):Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array}{
   reconcileForSave(g);
-  return gameSnapshot(g,true) as unknown as Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array};
+  const snap=gameSnapshot(g,true);scrubTradeState(snap.state);
+  return snap as unknown as Omit<ReturnType<typeof gameSnapshot>,'vision'|'visAge'>&{vision:Uint8Array;visAge:Float32Array};
 }
 /** Read-only serialization for command preflight; never reconciles live ownership. */
 export function gameSnapshot(g:Game,typedFog=false){
@@ -312,6 +315,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSitePreparationState(s))fail("validSitePreparationState");
   if(!validBuildingMaintenance(s))fail("validBuildingMaintenance");
   if(!validTowerPlatformState(s))fail("validTowerPlatformState");
+  if(!strict)scrubTradeState(s);
   if(!validCoastalTradeState(s))fail("validCoastalTradeState");
   if(!validCommunityHandovers(s))fail("validCommunityHandovers");
   if(!validHandoverAssets(s))fail("validHandoverAssets");
