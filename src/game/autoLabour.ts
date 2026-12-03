@@ -6,6 +6,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedRoutes} from './entrances';
+import {practiceBuilder} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
@@ -28,9 +29,7 @@ export type LabourBoost={wood:number;stone:number;build:number};
  * who is shown the work and learns it at this multiple of the clock (an apprentice's pace); `maxMetres` bounds how far a site is worth a walk; `minReserve` keeps hands on food in a thin larder. */
 export const PRACTICE_BUILDER_RULES={method:'build.lookout',boost:150,minAdults:4,learnRate:3,maxMetres:120,minReserve:240} as const;
 /** The picker lives in autoDefence.ts (it reads the methods layer, which cannot be imported from here without a module cycle through settlement.ts); it registers itself on load. */
-let practicePicker:(g:Game)=>Unit|null=()=>null;
-export const registerPracticeBuilderPicker=(f:(g:Game)=>Unit|null)=>{practicePicker=f;};
-export const practiceBuilder=(g:Game)=>practicePicker(g);
+export {registerPracticeBuilderPicker,practiceBuilder} from './practiceBuilderRegistry';
 /** PLAY1 (BT10-1): sites waiting for a material are demand too. The barracks sat 1300 s on 16 stone because the stock (9-25) was 'near' a floor sized for the head count and the crew
  * cap (15% of the adults) was tuned for upkeep, not for a 40-stone building: a site that cannot pay now raises the target to everything the waiting plans cost together,
  * lowers the food-reserve bar and widens the crew. Plans pay in full from stock, so the stock has to reach their sum, not their shortfall. */
