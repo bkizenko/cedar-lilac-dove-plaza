@@ -176,8 +176,6 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
     ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),
     ...(request.riverProfileVersion === 2 ? { riverProfileVersion: 2 as const } : {}),
-    // MAN2: the start screen's shared-routes flag was dropped here (worldVariety kept it), so every flowFieldVersion===1 behaviour STAB2 gated was inert in real new games.
-    ...(request.flowFieldVersion === 1 ? { flowFieldVersion: 1 as const } : {}),
     ...(request.tideVersion === 1 || request.tideVersion === 2 ? { tideVersion: request.tideVersion } : {}),
     ...(request.landformLabelVersion === 2 ? { landformLabelVersion: 2 as const } : {}),
   };
