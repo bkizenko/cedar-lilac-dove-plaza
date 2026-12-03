@@ -82,12 +82,13 @@
 :root .encounter-dialog.fc.ls-dialog.encounter-docked[open]{display:flex;flex-direction:column}
 :root .encounter-dialog.fc.ls-dialog.encounter-docked::backdrop{display:none}
 :root .encounter-docked .fc-body{display:block;max-height:none;overflow:auto}
+:root .encounter-docked .fc-body.fc-compact{overflow:visible;flex:none;height:auto}
 :root .encounter-docked .ls{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
 :root .encounter-docked .ls-stage,:root .encounter-docked .ls-figure{display:none}
 :root .encounter-docked .ls-panel{grid-column:auto;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;align-self:stretch;width:100%;box-sizing:border-box;margin:0;padding:8px 10px 10px;gap:6px;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:0;box-shadow:none}
 /* UI7 / BT13-4: the speech region is the ONLY part that shrinks and scrolls (overflow-y:auto, min-height 48px); the replies are outside it and never shrink (flex:none). If even head + 48 px + replies
    do not fit the card (EncounterDialog sizes the card from the measured height, so this is the last resort), the panel itself scrolls, so every reply is always reachable. */
-:root .encounter-docked .ls-talk{flex:1 1 auto;min-height:48px;gap:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+:root .encounter-docked .ls-talk{flex:1 1 auto;min-height:72px;gap:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 :root .encounter-docked .ls-replies{flex:0 0 auto}
 :root .encounter-docked .ls-head{gap:8px;flex:none}
 :root .encounter-docked .ls-head>div{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;min-width:0}
@@ -111,6 +112,10 @@
 :root .encounter-docked .ls-opt b{font-size:var(--hw-fs,16px);white-space:normal;overflow-wrap:anywhere}
 :root .encounter-docked .ls-opt small{font-size:12px;line-height:1.2}
 :root .encounter-docked .ls-replies>.ls-opts .ls-opt:not(:disabled) small{display:none}
-:root .encounter-docked .ls-sub{flex:1 1 auto;min-height:96px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-content:start}
+:root .encounter-docked .ls-sub{flex:1 1 auto;min-height:140px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-content:start}
 :root .encounter-docked .ls-sub .ls-opts{grid-template-columns:minmax(0,1fr)}
-:root .encounter-docked .ls-back{position:sticky;top:0;z-index:1;min-height:38px;background:var(--hw-panel,#2b2016)}
+:root .encounter-docked .ls-back{position:sticky;top:0;z-index:1;min-height:32px;padding:0 10px;background:var(--hw-panel,#2b2016)}
+
+/* UI8 / BT14-7: styles.css gives every `.encounter-dialog button` display:block;width:100%;min-height:3rem (specificity 0,1,1), which beat the plain `.ls-dismiss` rule and stretched the x across the whole header
+   (216-356 x 52 px) over the leader's name. This rule is stronger: a 30 px corner icon. */
+:root .encounter-dialog .ls-dismiss{display:inline-flex;width:30px;min-width:30px;height:30px;min-height:30px;padding:0;margin:0 0 0 auto;flex:none;align-self:flex-start;font-size:18px;line-height:1;border-radius:var(--hw-r-s,10px)}

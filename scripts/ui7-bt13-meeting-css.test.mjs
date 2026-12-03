@@ -19,7 +19,7 @@ function decls(sel){
 const D=s=>decls('.encounter-docked '+s);
 test('the speech region is the scroller: overflow-y:auto, shrinkable, with a real minimum',()=>{
  const t=D('.ls-talk');
- assert.equal(t['overflow-y'],'auto');assert.match(t.flex,/^1 1 auto$/);assert.equal(t['min-height'],'48px');
+ assert.equal(t['overflow-y'],'auto');assert.match(t.flex,/^1 1 auto$/);assert.equal(t['min-height'],'72px');
 });
 test('the replies are outside the scrolling speech region and never shrink',()=>{
  const r=D('.ls-replies');assert.equal(r.flex,'0 0 auto');
@@ -32,7 +32,7 @@ test('the panel never clips: it scrolls as a last resort, is not overflow:hidden
  const p=D('.ls-panel');
  assert.equal(p['overflow-y'],'auto');assert.notEqual(p.overflow,'hidden');assert.equal(p['align-self'],'stretch');assert.equal(p['min-height'],'0');
  assert.equal(D('.ls-line').flex,'none');assert.notEqual(D('.ls-line').overflow,'auto');
- assert.match(D('.ls-sub')['overflow-y'],/auto/);assert.equal(D('.ls-sub')['min-height'],'96px');
+ assert.match(D('.ls-sub')['overflow-y'],/auto/);assert.equal(D('.ls-sub')['min-height'],'140px');
 });
 test('the replies lay out in a grid of at least two columns where the card is 380 wide',()=>{
  const o=D('.ls-opts');assert.equal(o.display,'grid');
