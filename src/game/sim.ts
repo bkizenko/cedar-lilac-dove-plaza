@@ -378,6 +378,8 @@ export class Game {
   fps = 60;
   idleCursor = 0;
   workBoard = new WorkBoard();
+  /** Measurement hook only (STAB3): called when a walking worker is dropped from its task as route-blocked. Never set by the game. */
+  onRouteBlocked?:(u:Unit)=>void;
   tradeTeam = 1;
   onSfx: (name: string) => void = () => {};
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
@@ -4693,7 +4695,7 @@ export class Game {
     // Moving is not the same as progressing. Oscillation or wall sliding that
     // never closes on the waypoint becomes a stall: replan with escalation and
     // let job-level stuck handling see the real time without progress.
-    const stall=routeStallSeconds(u,route,this.state.time);
+    const stall=routeStallSeconds(u,route,this.state.time,this.state.worldOptions?.flowFieldVersion===1);
     if(stall>=ROUTE_PROGRESS_RULES.stallSeconds){
       u.stuckT=Math.max(u.stuckT,stall);
       // First stall replans at once; repeated stalls back off up to 3 s so
@@ -4914,6 +4916,7 @@ export class Game {
       return;
     }
     if (u.stuckT > 4 && u.node) {
+      this.onRouteBlocked?.(u);
       u.blockedTask = u.node.id;
       u.retryWorkAt = this.state.time + 30;
       u.node = null;
