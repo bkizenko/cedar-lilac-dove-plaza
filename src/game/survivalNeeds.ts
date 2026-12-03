@@ -17,6 +17,7 @@ import {societyMissionIndependentNeeds} from './rivalActivity';
 import {prisonerIndependentNeeds} from './captivity';
 import {tickCisterns,cisternTotals,cisternsOf,cisternAt,cisternStored,drawFromCistern} from './cisterns';
 import type {Game} from './sim';
+import {localWaterRevision} from './indexedLocalWater';
 import type {Building,GameState,Unit} from './types';
 import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
@@ -160,8 +161,12 @@ function sourceWet(g:Game,source:Source,team?:number){
  if(team!==undefined){const c=cisternAt(g,team,source.sourceX,source.sourceZ);if(c)return cisternStored(c)>=CISTERN_MIN_DRAW;}
  return g.height(source.sourceX,source.sourceZ)<=g.waterAt(source.sourceX,source.sourceZ)+.25;
 }
-function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number}):Source|null{
- const sources:{x:number;z:number;built?:true}[]=[];
+type SourcePoint={x:number;z:number;built?:true};
+/** PERF1: river/lake bank anchors depend only on the world's river, feature and water-body lists, so they are built once per identity of those lists. */
+const waterAnchors=new WeakMap<object,{rivers:unknown;features:unknown;bodies:unknown;points:SourcePoint[]}>();
+function staticSources(g:Game):SourcePoint[]{
+ const w=g.world,hit=waterAnchors.get(w);if(hit&&hit.rivers===w.rivers&&hit.features===w.features&&hit.bodies===w.waterBodies)return hit.points;
+ const sources:SourcePoint[]=[];
  for(const river of g.world.rivers)for(let i=1;i<river.pts.length-2;i++){
   const a=river.pts[i-1],b=river.pts[i],steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/8));
   for(let j=0;j<steps;j++)sources.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps});
@@ -173,6 +178,20 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number}):Source|null{
   const stride=Math.max(1,Math.floor(body.shoreline.length/16));
   for(let i=0;i<body.shoreline.length;i+=stride){const p=body.shoreline[i];sources.push({x:body.x+(p.x-body.x)*.94,z:body.z+(p.z-body.z)*.94});}
  }
+ waterAnchors.set(w,{rivers:w.rivers,features:w.features,bodies:w.waterBodies,points:sources});return sources;
+}
+/** Bank-beside-fresh-water test per exact point; valid only inside one proposal (terrain and tide do not move within it). */
+type ReachMemo=Map<number,Map<number,boolean>>;
+/** The memo lives as long as everything it reads is unchanged: sea level and tide, weather level, cuts in the ground and the water descriptors. */
+const reachMemos=new WeakMap<Game,{key:string;bodies:unknown;falls:unknown;world:unknown;memo:ReachMemo}>();
+function reachMemoFor(g:Game):ReachMemo{
+ const w=g.world as {waterY:number;seaTideY?:number;baseWaterY?:number;waterBodies?:unknown;waterfalls?:unknown},key=`${w.waterY}|${w.seaTideY??0}|${w.baseWaterY}|${g.terrainRevision()}|${localWaterRevision(g.world as never)}`;
+ let m=reachMemos.get(g);
+ if(!m||m.key!==key||m.world!==g.world||m.bodies!==w.waterBodies||m.falls!==w.waterfalls||m.memo.size>20000){m={key,bodies:w.waterBodies,falls:w.waterfalls,world:g.world,memo:new Map()};reachMemos.set(g,m);}
+ return m.memo;
+}
+function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo):Source|null{
+ const sources:SourcePoint[]=staticSources(g).slice();
  for(const b of g.state.buildings)if(b.type==='well'&&b.team===u.team&&g.finished(b))sources.push({x:b.x,z:b.z,built:true});
  // Cisterns are a source too, while they hold water: the nearest bank or tank wins on walking distance.
  for(const b of cisternsOf(g,u.team))if(cisternStored(b)>=CISTERN_MIN_DRAW)sources.push({x:b.x,z:b.z,built:true});
@@ -189,7 +208,11 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number}):Source|null{
    // Collection is physically beside fresh water, rather than from a distant
    // dry waypoint that happens to be close to a river's metadata. Finished
    // wells and cisterns are the source themselves.
-   const reach=p.built||Array.from({length:8},(_,j)=>{const a=j*Math.PI/4;return g.height(x+Math.cos(a)*5,z+Math.sin(a)*5)<g.waterAt(x+Math.cos(a)*5,z+Math.sin(a)*5)+.2;}).some(Boolean);
+   const reachAt=()=>Array.from({length:8},(_,j)=>{const a=j*Math.PI/4;return g.height(x+Math.cos(a)*5,z+Math.sin(a)*5)<g.waterAt(x+Math.cos(a)*5,z+Math.sin(a)*5)+.2;}).some(Boolean);
+   let reach:boolean;
+   if(p.built)reach=true;
+   else if(!reachMemo)reach=reachAt();
+   else{let col=reachMemo.get(x);if(!col){col=new Map();reachMemo.set(x,col);}const hit=col.get(z);if(hit!==undefined)reach=hit;else{reach=reachAt();col.set(z,reach);}}
    if(reach)candidates.push({sourceX:p.x,sourceZ:p.z,bankX:x,bankZ:z});
   }
  }
@@ -199,6 +222,7 @@ type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
 function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{
  if(g.state.survivalVersion!==1||!g.tribe(team)?.survival)return {reason:'This saved village uses the previous survival rules'};
  const adults=[...g.state.units].filter(u=>u.team===team&&free(g,u,automatic)).sort((a,b)=>Number(b.selected)-Number(a.selected));
+ const reachMemo=reachMemoFor(g);
  if(!adults.length)return {reason:'Choose an empty-handed adult without a reserved project'};
  for(const u of adults){
   const paused=u.waterWork;
@@ -206,9 +230,9 @@ function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterPr
    // Loaded water always returns through its real delivery executor. Empty
    // paused jobs only resume their old bank while it remains physically valid.
    if(paused.phase==='returning'||bankClear(g,u,paused.bankX,paused.bankZ)&&sourceWet(g,paused,team))return {u,source:null,reason:null};
-   const source=sourceFor(g,u,{x:paused.bankX,z:paused.bankZ});if(source)return {u,source,reason:null};continue;
+   const source=sourceFor(g,u,{x:paused.bankX,z:paused.bankZ},reachMemo);if(source)return {u,source,reason:null};continue;
   }
-  const source=sourceFor(g,u);if(source)return {u,source,reason:null};
+  const source=sourceFor(g,u,undefined,reachMemo);if(source)return {u,source,reason:null};
  }
  return {reason:'Explore a freshwater bank reachable by land before collecting water'};
 }

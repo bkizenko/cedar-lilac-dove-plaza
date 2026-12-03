@@ -9,6 +9,9 @@ import {PROVINCE_KINDS} from './ecologicalProvinces';
 import {computeTerrainInfluence,detectPasses,sampleStrength,TERRAIN_INFLUENCE_RULES,emptyLayers,type InfluenceSource,type TerrainInfluenceField,type TerrainLayers} from './terrainInfluence';
 import {influenceGradientModel,type InfluenceGradientModel} from './terrainInfluenceView';
 import {portInfluenceReachMeters,dockBlockaded} from './navalPorts';
+import {prepareOwnedWaterWorld,ownedWaterIndexValue,localWaterRevision} from './indexedLocalWater';
+import {exactWaterMemoAt} from './exactWaterMemo';
+import {lakeContains,seaSurfaceY} from './localWater';
 
 /**
  * Adapter between the live Game and the pure terrain-influence function.
@@ -26,17 +29,33 @@ export const terrainInfluenceActive=(g:Game)=>(g.state as Switched).terrainInflu
 export function enableTerrainInfluence(g:Game){(g.state as Switched).terrainInfluence={version:1};}
 export function validTerrainInfluence(s:any){const v=s.terrainInfluence;return v===undefined||!!v&&typeof v==='object'&&v.version===1&&Object.keys(v).length===1;}
 
-type StaticLayers={world:Game['world'];heightFunction:Game['height'];waterLevel:number;terrainRevision:number;width:number;height:Float32Array;water:Uint8Array;riverWidth:Float32Array;ford:Uint8Array;wetland:Float32Array;pass:Uint8Array};
+/** PERF1: the tide-free part of waterAt (raw indexed local surface, -Infinity for none) per influence cell, so the rough-terrain
+ * layer does not re-run the exact-coordinate water memo for ~37k cells at every rebuild. null for worlds that are not water v17. */
+type CellWater={bodies:unknown;falls:unknown;revision:number;size:number;width:number;surface:Float64Array};
+const cellWaters=new WeakMap<object,CellWater>();
+function cellWaterSurface(g:Game,W:number):Float64Array|null{
+ const w=g.world as any;if(w.localWaterVersion!==17||!w.size)return null;
+ prepareOwnedWaterWorld(w);const revision=localWaterRevision(w),bodies=w.waterBodies,falls=w.waterfalls;
+ let c=cellWaters.get(w);
+ if(c&&c.bodies===bodies&&c.falls===falls&&c.revision===revision&&c.size===w.size&&c.width===W)return c.surface;
+ const index=ownedWaterIndexValue(bodies||[],w.size,falls),size=g.world.size,surface=new Float64Array(W*W);
+ for(let i=0;i<W*W;i++){const p=cellPoint(size,W,i),v=exactWaterMemoAt(w,index,p.x,p.z,lakeContains);surface[i]=v===null?-Infinity:v;}
+ cellWaters.set(w,{bodies,falls,revision,size:w.size,width:W,surface});return surface;
+}
+/** waterSurfaceAt for a v17 world from the cached raw surface (same arithmetic, same operand order). */
+const cellWaterAt=(w:any,raw:number)=>Math.max(seaSurfaceY(w),raw+w.waterY-(w.baseWaterY??w.waterY));
+
+type StaticLayers={groundHeight:Float64Array;world:Game['world'];heightFunction:Game['height'];waterLevel:number;terrainRevision:number;width:number;height:Float32Array;water:Uint8Array;riverWidth:Float32Array;ford:Uint8Array;wetland:Float32Array;pass:Uint8Array};
 type Cache={buildingsRef:Game['state']['buildings'];buildingCount:number;navRevision:number;statics:StaticLayers;fields:Map<number,TerrainInfluenceField>;signature:string;checkedAt:number;treeCheckedAt:number;treeBucket:number;forest:Float32Array;builds:number;layers:TerrainLayers;sources:Map<number,InfluenceSource[]>;paintedTerritory?:Uint8Array;paintedStrength?:Float32Array;visited:number};
 const caches=new WeakMap<Game,Cache>();
 const gridWidth=(g:Game)=>Math.round(Math.sqrt(g.territory.length));
 const cellPoint=(size:number,W:number,i:number)=>({x:-size/2+(i%W+.5)*(size/W),z:-size/2+(Math.floor(i/W)+.5)*(size/W)});
 
 function buildStatics(g:Game):StaticLayers{
- const W=gridWidth(g),size=g.world.size,cell=size/W,n=W*W,height=new Float32Array(n),water=new Uint8Array(n),riverWidth=new Float32Array(n),ford=new Uint8Array(n),wetland=new Float32Array(n);
- const wetK=PROVINCE_KINDS.indexOf('wetland');
+ const W=gridWidth(g),size=g.world.size,cell=size/W,n=W*W,height=new Float32Array(n),ground=new Float64Array(n),water=new Uint8Array(n),riverWidth=new Float32Array(n),ford=new Uint8Array(n),wetland=new Float32Array(n);
+ const wetK=PROVINCE_KINDS.indexOf('wetland'),rawWater=cellWaterSurface(g,W);
  for(let i=0;i<n;i++){
-  const p=cellPoint(size,W,i);height[i]=g.travelHeight(p.x,p.z);water[i]=g.height(p.x,p.z)<g.waterAt(p.x,p.z)+.12?1:0;
+  const p=cellPoint(size,W,i),base=g.height(p.x,p.z);ground[i]=base;height[i]=g.travelHeightFrom(p.x,p.z,base);water[i]=base<(rawWater?cellWaterAt(g.world,rawWater[i]):g.waterAt(p.x,p.z))+.12?1:0;
   const eco=g.world.ecology;if(eco&&water[i]===0){const gx=Math.max(0,Math.min(eco.width-1,Math.floor((p.x/eco.size+.5)*eco.width))),gz=Math.max(0,Math.min(eco.width-1,Math.floor((p.z/eco.size+.5)*eco.width)));if(eco.kinds[gz*eco.width+gx]===wetK)wetland[i]=1;}
  }
  const index=(x:number,z:number)=>{const ix=Math.floor((x+size/2)/cell),iz=Math.floor((z+size/2)/cell);return ix<0||iz<0||ix>=W||iz>=W?-1:iz*W+ix;};
@@ -47,7 +66,7 @@ function buildStatics(g:Game):StaticLayers{
  }
  for(const f of g.world.mapgen?.fords||[])stamp(f.x,f.z,RT.fordRadiusMeters,i=>{if(riverWidth[i]>0)ford[i]=1;});
  const waterLevel=g.world.waterY,pass=detectPasses({size,width:W,height,water},{waterLevel});
- return {world:g.world,heightFunction:g.height,waterLevel,terrainRevision:g.terrainRevision(),width:W,height,water,riverWidth,ford,wetland,pass};
+ return {groundHeight:ground,world:g.world,heightFunction:g.height,waterLevel,terrainRevision:g.terrainRevision(),width:W,height,water,riverWidth,ford,wetland,pass};
 }
 function forestDensity(g:Game,W:number,out:Float32Array){
  out.fill(0);const size=g.world.size,cell=size/W,counts=new Uint16Array(W*W);
@@ -76,8 +95,10 @@ function dynamicLayers(g:Game,c:Cache,statics:StaticLayers):TerrainLayers{
  const W=statics.width,size=g.world.size,n=W*W,layers=emptyLayers(size,W);
  layers.height=statics.height;layers.water=statics.water;layers.riverWidth=statics.riverWidth;layers.ford=statics.ford;layers.pass=statics.pass;
  layers.wetland=statics.wetland;layers.forest=c.forest;
- const rough=new Uint8Array(n);
- for(let i=0;i<n;i++)if(!statics.water[i]){const p=cellPoint(size,W,i);if(!g.walkable(p.x,p.z))rough[i]=1;}
+ const rough=new Uint8Array(n),rawWater=cellWaterSurface(g,W);
+ for(let i=0;i<n;i++)if(!statics.water[i]){const p=cellPoint(size,W,i);
+  if(rawWater){if(g.withinWorld(p.x,p.z,1.2)){if(!g.walkableFrom(p.x,p.z,g.travelHeightFrom(p.x,p.z,statics.groundHeight[i]),cellWaterAt(g.world,rawWater[i])))rough[i]=1;}else rough[i]=1;}
+  else if(!g.walkable(p.x,p.z))rough[i]=1;}
  layers.rough=rough;
  if(g.state.trails?.length){
   const wear=new Map<number,number>(g.state.trails.map(t=>[t.cell,t.wear])),road=new Float32Array(n);

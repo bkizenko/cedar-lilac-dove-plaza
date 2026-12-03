@@ -398,8 +398,9 @@ export class WorkBoard {
       // AUTO4 (BT7-3): with Auto work on, logs and stone are not offered while their stores are full: workers walked to the tree, found "Stores full of wood" and parked
       // for 45 s, 12-21 of them at a time, while the larder emptied. The hands stay on food, building and the limiting need until a storehouse (or use) makes room.
       const capped=t.id===0&&g.state.autoWorkEnabled===true;
+      const fullKind:{wood?:boolean;stone?:boolean}={}; // PERF1: store fullness is constant within one rebuild
       const add = (node: Node, kind: Task["kind"], slots: number, priority: number) => {
-        if(capped&&(kind==='wood'||kind==='stone')&&!lodeOf(node as ResourceNode)&&resourceFull(g,0,kind))return;
+        if(capped&&(kind==='wood'||kind==='stone')&&!lodeOf(node as ResourceNode)&&(fullKind[kind]??=resourceFull(g,0,kind)))return;
         if(!this.blockedResource(node))list.push({ node, kind, slots, priority:priority+(needed.has(kind as ResKind)?90:0)-(claimants.length&&!("type" in node&&(node as Building).team===t.id)&&trespass(node)?AUTO_TRESPASS_PENALTY:0) });
       };
       const nearby = (n: Node, type: string, r: number) =>
