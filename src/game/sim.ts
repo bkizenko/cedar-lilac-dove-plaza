@@ -4919,7 +4919,7 @@ export class Game {
       u.node = null;
       u.order = u.carry>0?"return":"idle";
       u.stuckT = 0;
-      u.workReason = "Route blocked; finding another task";
+      u.workReason = "Route blocked: something is in the way, finding another task (clear a gap or move a building)";
     }
     if (u.wildWorkId!==undefined&&wildCraftAI(this,u,dt))return;
     if (u.order === "idle") {
@@ -4963,7 +4963,7 @@ export class Game {
           u.retryWorkAt = this.state.time + 60;
           u.node = null;
           u.order = u.carry>0?"return":"idle";
-          u.workReason = "Cannot reach the work surface; finding another task";
+          u.workReason = "Cannot reach the work surface: it is boxed in, finding another task (clear a gap beside it)";
         }
         return;
       }
@@ -5087,7 +5087,7 @@ export class Game {
       for(const b of candidates){const p=supplyApproach(this,u,b);if(p){drop=b;spot=p;break;}}
       if(!drop||!spot){
         if(candidates.length&&!this.walkable(u.x,u.z)){u.tx=candidates[0].x;u.tz=candidates[0].z;this.steer(u,dt);u.workReason="Finding a way off blocked ground with supplies";}
-        else {u.stuckT+=dt;u.workReason="No reachable store — carrying supplies; clear a route or build a local store";}
+        else {u.stuckT+=dt;u.workReason="No reachable store: carrying supplies. Clear a path to a storehouse or build one nearby";}
         return;
       }
       u.tx=spot.x;u.tz=spot.z;

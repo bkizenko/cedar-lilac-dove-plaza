@@ -1,4 +1,5 @@
 import {calendar} from '../game/settlement';
+import {noun} from '@/game/plural';
 import {setFieldCrop,setFieldRest} from '../game/cultivation';
 import type {CropKind} from '../game/types';
 import {staffField} from '../game/fieldWork';
@@ -20,7 +21,7 @@ export function PlotControls({game:g,building:b,refresh,engine}:{game:Game;build
  const crops=g.tribe(b.team).cultivated||[];
  const hill=b.type==='farm'&&b.team===0&&terrainV3(g)?terraceUpgradeQuote(g,b):null,hillIssue=hill?terraceUpgradeIssue(g,b):null,lean=hill?terraceLean(g,b):null,rec=b.site?.terrace;
  return <section className="rounded-lg border border-parchment/20 p-3 text-sm" aria-label={grainSite?"Workshop capacity":"Plot details"}>
-   <div className="flex justify-between gap-2"><strong>{report?report.stage:b.type==='pen'?'Pasture enclosure':grainSite?'Workshop capacity':'Food storage contribution'}</strong><span>{report?`${report.staff}/${report.workerSlots} workers`:b.type==='pen'?`${b.w.toFixed(0)} × ${b.d.toFixed(0)} m`:grainSite?`${productionSlots(b)} work slots`:`+${Math.floor(200*plotArea(b))} food threshold`}</span></div>
+   <div className="flex justify-between gap-2"><strong>{report?report.stage:b.type==='pen'?'Pasture enclosure':grainSite?'Workshop capacity':'Food storage contribution'}</strong><span>{report?`${report.staff}/${report.workerSlots} ${noun(report.workerSlots,'worker')}`:b.type==='pen'?`${b.w.toFixed(0)} × ${b.d.toFixed(0)} m`:grainSite?`${productionSlots(b)} work slots`:`+${Math.floor(200*plotArea(b))} food threshold`}</span></div>
    {report&&<div className="mt-2 grid grid-cols-2 gap-2"><div><span className="block text-parchment-dim">Harvest forecast</span><strong>{report.projected} / {report.potential}</strong><span className="block text-xs text-parchment-dim">{report.kind} · current / full care</span></div><div><span className="block text-parchment-dim">Work remaining</span><strong>{report.workSeconds}s</strong></div></div>}
    {report&&<p className="mt-2 text-sm text-parchment-dim">Soil {report.soil}% · Moisture {report.water}%</p>}
    {report&&<button className="mt-3 w-full rounded-md border border-bronze/40 px-3 py-2" onClick={()=>{staffField(g,b);refresh();}}>Assign farmers</button>}

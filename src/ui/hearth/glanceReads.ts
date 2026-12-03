@@ -2,6 +2,7 @@
  * Game-reading half of the glanceable layer. Read-only: nothing here mutates the sim, sends a command or rolls a number.
  * Supply days come from the same food and water rules the sim runs; alerts come from the same fields the old notification stack read.
  */
+import {plural} from '@/game/plural';
 import type {Game} from '@/game/sim';
 import {reserveSeconds} from '@/game/settlement';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
@@ -101,7 +102,7 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
   const secs=stock/use;return secs<SURVIVAL_RULES.waterWarningSeconds?{empty:stock<=0,secs,drinkers:Math.max(1,Math.round(use/SURVIVAL_RULES.waterLitersPerPersonSecond))}:null;
  })();
  if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,title:lowWater?.empty?'Out of water':'Thirsty: water',tip:`${thirsty} dangerously thirsty${lowWater?.empty?', no water in store':''}: Village > Work > Collect water. One carrier brings one trip at a time, send several.`,at:worstThirst?at(worstThirst.u):undefined});
- else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${lowWater.drinkers} people: Village > Work > Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Village > Work > Collect water.`});
+ else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${plural(lowWater.drinkers,'person','people')}: Village > Work > Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Village > Work > Collect water.`});
  if(starving)out.push({kind:'starving',severity:'critical',count:starving,tip:`${starving} starving`,at:worstHunger?at(worstHunger.u):undefined});
  if(freezing)out.push({kind:'freezing',severity:'critical',count:freezing,tip:`${freezing} freezing`,at:worstCold?at(worstCold.u):undefined});
  if(full)out.push({kind:'full',severity:'warning',count:full,tip:`${full} blocked by full material stores`,at:firstFull?at(firstFull):undefined});

@@ -1,4 +1,5 @@
 import {SizeTierButtons} from './hearth/SizeTierButtons';
+import {plural} from '@/game/plural';
 import { WindReadout } from "./WindReadout";
 import { FireControls } from "./FireControls";
 import {weaponStockReport,weaponStockText} from "../game/armingCall";
@@ -456,7 +457,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                   <span className="mt-0.5 block text-[10px] font-normal text-parchment">
                     Reserves kept · {hud.ageCost.food ?? 0} food · {hud.ageCost.wood ?? 0} logs · {hud.ageCost.stone ?? 0}{" "}
                     stone
-                    {hud.ageCost.pop ? ` · ${hud.ageCost.pop} people` : ""}
+                    {hud.ageCost.pop ? ` · ${plural(hud.ageCost.pop,'person','people')}` : ""}
                   </span>
                 ) : null}
               </button>

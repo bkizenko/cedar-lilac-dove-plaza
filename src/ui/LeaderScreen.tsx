@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {ChevronLeft} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {answerEncounter,contactActions,performContactAction,contactApproachStatus,cancelContactApproach} from '@/game/encounters';
@@ -107,6 +107,11 @@ function LeaderFigure({engine,speakerId,name,expression,gesture,beat}:{engine:En
 export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode}){
  const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(null),[busy,setBusy]=useState(false);
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
+ // UI6 / BT12-3: the docked card clamps the line to two lines (CSS) and offers "more" only when the line really is longer; a new line starts clamped again.
+ const lineRef=useRef<HTMLDivElement>(null),[expand,setExpand]=useState(false),[over,setOver]=useState(false);
+ useEffect(()=>{setExpand(false);},[beat]);
+ useLayoutEffect(()=>{const el=lineRef.current;if(!el||expand)return;const m=()=>setOver(el.scrollHeight>el.clientHeight+1);m();
+  if(typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect();},[beat,expand,last,panel]);
  const [approach,setApproach]=useState<{at:number;person:number;stranger:number}|null>(null),[ended,setEnded]=useState<string|null>(null),[tick,setTick]=useState(0);
  // Languages games (L2): the line is shown as the subtitle the player follows; speech.speech holds the native line, subtitle words and tongue chip for L3.
  const encPerson=engine.game.state.encounter?engine.game.state.units.find(u=>u.id===engine.game.state.encounter!.person):undefined;
@@ -138,7 +143,7 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
   <section className="ls-panel" aria-labelledby="ls-name">
    <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div></header>
    {chip&&!last&&<FirstContactLine engine={engine} team={model.team} at={meetAt}/>}
-   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={chip?.tier}><div key={beat}>{speech?.speech?<SpeechLine speech={speech.speech} fallback={view.line}/>:<p>{view.line}</p>}</div></blockquote>
+   <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={chip?.tier} data-clamp={expand?undefined:'2'} data-over={over?'1':undefined}><div key={beat} ref={lineRef}>{speech?.speech?<SpeechLine speech={speech.speech} fallback={view.line}/>:<p>{view.line}</p>}</div>{over&&<button type="button" className="ls-more" aria-expanded={expand} onClick={()=>setExpand(v=>!v)}>{expand?'less':'more'}</button>}</blockquote>
    {chip&&<TongueChip engine={engine} team={model.team} at={meetAt}/>}
    {!panel&&chip?.tier==='gestures'&&<GestureChoices options={view.options.map(o=>({id:o.id,disabled:o.disabled,reason:o.reason}))} busy={busy} onPick={id=>void choose(id as LeaderActionId)}/>}
    {!panel&&chip?.tier!=='gestures'&&<ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason||o.hint} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul>}
