@@ -17,7 +17,7 @@ export const FOOD_PLAN_RULES={
  outlookUrgency:150,
  reviewSeconds:20,
  /** One field per this many residents, up to maximumFields, while the outlook is short. */
- peoplePerField:5,maximumFields:6,/** AUTO7 (BT11b-3): shared-routes Auto villages keep adding fields as they grow (six tuber fields fed 40 people for 150 s fewer than a year) */grownMaximumFields:14,/** POP1: and the cap rises with the village (one field per this many residents, never more than hardFieldCap): 16 fields (cap 14 plus unfinished ones) fed 51 people on 74% of a year's eating and the planner stopped asking */grownPeoplePerField:3,hardFieldCap:60,/** and while the finished fields' expected yield is under this share of a year's eating */yieldShare:1,
+ peoplePerField:5,maximumFields:6,/** AUTO7 (BT11b-3): shared-routes Auto villages keep adding fields as they grow (six tuber fields fed 40 people for 150 s fewer than a year) */grownMaximumFields:14,/** POP1: and the cap rises with the village (one field per this many residents, never more than hardFieldCap): 16 fields (cap 14 plus unfinished ones) fed 51 people on 74% of a year's eating and the planner stopped asking */grownPeoplePerField:3,hardFieldCap:60,/** and while the finished fields' expected yield is under this share of a year's eating */yieldShare:1.15,
  /** BF4: a secured village still adds fields as it grows, one per this many residents, so 10-13 people do not live off a single field. */
  securedPeoplePerField:6,
 } as const;
@@ -103,7 +103,7 @@ export function planPlayerFoodField(g:Game){
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
- const live=liveFields(g,0).length,short=grown&&live<cap&&fieldYieldShort(g);
+ const live=liveFields(g,0).length,short=grown&&live<FOOD_PLAN_RULES.hardFieldCap&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
  if(!short&&(live>=want||(live>0&&o.secured&&live>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
