@@ -95,7 +95,9 @@ export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite)
  }
  return false;
 }
-export function releaseSitePreparationWorker(g:Game,u:PreparationWorker){releaseTreeWorker(g,u);u.sitePreparationId=undefined;u.node=null;if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0)){u.order='return';u.node=null;}else if(['gather','build','hold'].includes(u.order))u.order=g.state.autoWorkEnabled===false?'hold':'idle';}
+export function releaseSitePreparationWorker(g:Game,u:PreparationWorker){releaseTreeWorker(g,u);u.sitePreparationId=undefined;u.node=null;if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0)){u.order='return';u.node=null;}else if(['gather','build','hold'].includes(u.order)){
+ // AUTO6: a hand armed while it held a clearing post (type no longer worker) is never picked up by the work board; 'idle' left it standing for thousands of seconds with 'Leaving the cleared footprint' on its card
+ if(u.militia&&g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1){u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}else u.order=g.state.autoWorkEnabled===false?'hold':'idle';}}
 
 export function pendingSitePreparation(b:Building){return !!b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined;}
 function canPrepare(g:Game,u:Unit,b:Building){return u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.jobLock&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.escortId===undefined&&!hasTaskCommitment(u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}

@@ -4,6 +4,7 @@ import {isDependent,reserveSeconds} from './settlement';
 import {growthTips} from './growthTip';
 import {releaseTreeWorker} from './workAllocation';
 import {releaseConstructionWorker} from './constructionOwnership';
+import {fuelStarved,FUEL_STARVED_RULES} from './autoLabour';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
@@ -35,6 +36,8 @@ function compute(g:Game):Cache{
       for(const u of rest){if(held.size>=need)break;held.add(u.id);}
     }
   }
+  // AUTO6: with the logs out and plenty of (raw) food in store, the guard lets a bounded crew go and cut (see fuelStarved); the wood crew bonus then draws them
+  if(active&&fuelStarved(g)){let free=Math.max(1,Math.ceil(civ.length*FUEL_STARVED_RULES.crewShare));for(const u of civ){if(free<=0)break;if(held.has(u.id)&&doingFood(u)&&!committed(u)){held.delete(u.id);free--;}}}
   const next={state:g.state,at:g.state.time,active,held,blocked};caches.set(g,next);return next;
 }
 function cache(g:Game){

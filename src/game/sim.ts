@@ -60,7 +60,8 @@ import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
 import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
-import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard} from './skillRuntime';
+import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
+import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
@@ -1829,6 +1830,8 @@ export class Game {
     settleAtWorkface(this,u,b,dt);
     u.stride += dt * 8;
     u.facing = Math.atan2(b.x - u.x, b.z - u.z);
+    // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
+    if(u.team===0&&this.state.autoWorkEnabled===true&&this.state.worldOptions?.flowFieldVersion===1)recordPractice(this,u,'building',dt*(practiceBuilder(this)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0);
     b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
