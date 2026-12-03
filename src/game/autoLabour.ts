@@ -54,7 +54,7 @@ export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
  const t=g.tribe(0);if(!t)return null;
  const build=practiceBuilder(g)===u?PRACTICE_BUILDER_RULES.boost:0;
  const pop=g.popNow(0),f=labourFloors(g,pop);
- const wantWood=(t.wood||0)<f.wood&&(reserve>=R.minReserve||waits.wood),wantStone=(t.stone||0)<f.stone&&(reserve>=R.minReserve||waits.stone);if(!wantWood&&!wantStone)return build?{wood:0,stone:0,build}:null;
+ const starved=fuelStarved(g),wantWood=(t.wood||0)<f.wood&&(reserve>=R.minReserve||waits.wood||starved),wantStone=(t.stone||0)<f.stone&&(reserve>=R.minReserve||waits.stone);if(!wantWood&&!wantStone)return build?{wood:0,stone:0,build}:null;
  let adults=0,wood=0,stone=0;
  for(const p of g.state.units){
   if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
