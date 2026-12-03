@@ -234,7 +234,7 @@ import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
 import { establishRaiderCamps, dispatchExistingCampRaid, campRaidAI, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, canScheduleSeaRaid, findRaiderLanding, raidReadiness, finishSeaRaid } from "./raiders";
 import { recordDiscoveries, hasTradition } from "./discovery";
-import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, foodInventory } from "./pantry";
+import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUNDS_MAX, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
 import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
 import {tickIdleRescue} from "./idleRescue";
@@ -3877,12 +3877,14 @@ export class Game {
         const pop = this.popNow(tr.id);
         const cap = this.popCap(tr.id);
         if (pop + this.queued(tr.id) >= cap) return false;
-        if (reserveSeconds(this, tr.id) < 480) return false;
+        // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
+        let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
+        if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
         // Families need enough reserves for children growing into adult food
         // demand before another harvest. A brief summer surplus must not cause
         // a birth boom that consumes the player's entire winter food budget.
         // Welcome/eager still govern migration; neither removes this food floor.
-        if(tr.food<growthFoodNeed(this,tr.id))return false;
+        if(tr.food<need())return false;
         const family = this.state.units.filter(u => u.team === tr.id && u.hp > 0 && !u.prisoner);
         if (family.filter(u => isDependent(this, u)).length >= Math.ceil(family.filter(u => !isDependent(this, u)).length / 2)) {
           const home = this.campOf(tr.id);
@@ -3935,7 +3937,10 @@ export class Game {
         // Difficulty cadence for rivals: >1 grants extra birth rounds, <1 skips some.
         const rg = rivalDifficulty(this, tr.id).growth;
         const rounds = ownsBirthClock(this, tr.id) ? 0 : rg === 1 ? 1 : rg > 1 ? Math.floor(rg) + (Math.random() < rg - Math.floor(rg) ? 1 : 0) : Math.random() < rg ? 1 : 0;
-        for (let round = 0; round < rounds; round++) this.attemptBirth(tr);
+        // POP1: one birth round per 200-255 s clock tick capped a stocked village of 40-90 at about one child a minute and a half, however much food it held. In shared-routes worlds the player's village
+        // gets one more round per 20 residents (at most 3): each round still has to pass housing, the ready reserve, the family food floor and the child ratio.
+        const extra = tr.id === 0 && this.state.worldOptions?.flowFieldVersion === 1 ? Math.min(BIRTH_EXTRA_ROUNDS_MAX, Math.floor(this.popNow(0) / BIRTH_EXTRA_ROUND_PEOPLE)) : 0;
+        for (let round = 0; round < rounds + extra; round++) this.attemptBirth(tr);
         // Hard and above: settled rivals also draw in migrant families (same physical welcomeSoul path), so ages' population gates are reachable.
         const migrantGrowth = difficulty(this).rivalGrowth; // difficulty alone draws migrants; a rival's own competence only speeds its births, it never conjures newcomers
         if (migrantGrowth > 1 && this.popNow(tr.id) + this.queued(tr.id) < this.popCap(tr.id) && reserveSeconds(this, tr.id) >= 900 && Math.random() < (migrantGrowth - 1) * 0.5) {
@@ -5788,7 +5793,9 @@ export class Game {
         }
       }
     }
-    const maxR = isRivalTeam(team) ? 68 : type === "farm" ? 44 : 28;
+    // POP1: sixteen Auto fields filled the 14-44 m ring and the planner found no spot for the 17th for 2000+ s while the fields yielded 70% of a year's eating (a 52-person village plateaued): a grown shared-routes Auto village reaches out to 80 m for field plots (siteReachable still demands a dry walking route).
+    const farmReach = type === "farm" && team === 0 && this.state.worldOptions?.flowFieldVersion === 1 && this.state.autoWorkEnabled === true && this.popNow(0) >= 30 ? 80 : 44;
+    const maxR = isRivalTeam(team) ? 68 : type === "farm" ? farmReach : 28;
     // HOUSE1 (BT12-2): fourteen Auto fields filled the 7-36 m ring and left no hut plot; Auto's fields start 14 m out so the inner ring stays for homes and workplaces (shared-routes Auto villages only).
     const ringStart = type === "farm" && team === 0 && this.state.worldOptions?.flowFieldVersion === 1 && this.state.autoWorkEnabled === true && this.popNow(0) >= 12 ? 14 : 6;
     for (let r = ringStart; r < maxR; r += 2) {

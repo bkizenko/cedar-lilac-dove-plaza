@@ -20,7 +20,8 @@ export function findRivalFarmSpot(g:Game,team:number,x:number,z:number){
    found.push({...s,v:habitatAt(g,s.x,s.z).crops*(.65+soilQuality(g,s.x,s.z)*.5)});
   }
   found.sort((a,b)=>b.v-a.v);let tries=0;
-  for(const f of found){if(tries++>=4)break;if(siteReachable(g,{x,z},f))return{x:f.x,z:f.z};}
+  const maxTries=g.popNow(0)>=30?10:4; // POP1: past 30 residents the nearest rings are full and only about one plot in six has a dry route: try every candidate, not the best four
+  for(const f of found){if(tries++>=maxTries)break;if(siteReachable(g,{x,z},f))return{x:f.x,z:f.z};}
   return null;
  }
  let best:{x:number;z:number}|null=null,score=-1;
