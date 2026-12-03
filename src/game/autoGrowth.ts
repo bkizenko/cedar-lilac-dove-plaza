@@ -92,9 +92,10 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
  if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
+ // CLOTH2: a tailor is 8 logs and holds one batch: more of them as the bare headcount grows, at the housing gate (240 s), not the 480 s one (that never opened in winter).
+ if(team===0&&autoClothingWanted(g))out.push('tailor');
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
- if(team===0&&!has('tailor')&&autoClothingWanted(g))out.push('tailor');
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
  if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/(team===0&&g.state.worldOptions?.flowFieldVersion===1?R.peoplePerStoreAuto:R.peoplePerStore))&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  return [...new Set(out)];
