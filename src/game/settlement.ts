@@ -1,3 +1,5 @@
+import {labourBoosts,stoneShort} from './autoLabour';
+import {sharedRoutes} from './entrances';
 import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
 import {rawMeatSaturated} from './production';
 import {ageHas} from './ageBenefits';
@@ -441,7 +443,7 @@ export class WorkBoard {
           add(n, "stone", 2, stonePriority);workedStone=true;}
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
       // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
-      if(t.id===0&&!workedStone&&needed.has("stone")&&g.state.autoWorkEnabled!==false&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
+      if(t.id===0&&!workedStone&&(needed.has("stone")||stoneShort(g))&&g.state.autoWorkEnabled!==false&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
         const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,trespass);
         if(far)add(far.node,"stone",2,stonePriority);
       }
@@ -526,6 +528,7 @@ export class WorkBoard {
     const foodTarget = () => taskFoodTarget ??= foodWorkTarget(g, u.team);
     const reserve = () => taskReserve ??= reserveSeconds(g, u.team);
     let rawBacklog:boolean|undefined;const cerealBacklog=()=>rawBacklog??=!!((g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6||g.state.units.some(p=>p.team===u.team&&p.hp>0&&(p.itemCargo?.grainSheaves||0)>=8));
+    const labour=u.team===0?labourBoosts(g,u):null; // AUTO5 / BT9-7: bounded crews for under-floor wood and stone (shared-routes worlds, Auto work on; null otherwise)
     for (const task of list) {
       if (u.team === 0 && !("type" in task.node) &&
           ("species" in task.node&&task.node.hp>0 ? !g.visibleAt(task.node.x, task.node.z) : !g.exploredAt(task.node.x, task.node.z))) continue;
@@ -603,7 +606,7 @@ export class WorkBoard {
       // kitchen lowers upstream urgency; it must not forbid saving ripe crops.
       const priority=deferredHarvest?Math.min(task.priority,CEREAL_RULES.backloggedHarvestPriority):task.priority;
       const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
-      const value = priority + bonus + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      const value = priority + bonus + (labour&&(task.kind==='wood'||task.kind==='stone')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))continue;
         score = value;
@@ -692,7 +695,7 @@ const quarryReviews=new WeakMap<Game['state'],number>();
 export function planPlayerQuarry(g:Game){
   if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
   if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
-  if(!constructionDemand(g,0,'stone')||workedOutcropExists(g,0))return false;
+  if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
   const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.quarryRange);if(!far)return false;
   const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
