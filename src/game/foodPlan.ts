@@ -8,6 +8,7 @@ import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
 import {foodLimit} from './foodLimit';
+import {FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY} from './foodSafeguards';
 import {FIELD_SITE_RULES,autoFieldRules} from './sitePreparation';
 
 export const FOOD_PLAN_RULES={
@@ -39,6 +40,12 @@ export function outlookFoodUrgency(g:Game,team:number):number|null{
  const o=foodOutlook(g,0);
  // In spring wild food is plentiful and spoils if hoarded: the plan there is a field. From summer the stores must fill.
  return !o.secured&&o.phase>=1?FOOD_PLAN_RULES.outlookUrgency:null;
+}
+/** FAM5 (b): stored food under BACKFILL_DAYS days of eating at the current population (shared-routes worlds, any society): hunting, fishing and foraging outrank routine work whatever the season. Null otherwise. */
+export function backfillUrgency(g:Game,team:number):number|null{
+ if(!FAM5_SAFEGUARDS.backfill||g.state.worldOptions?.flowFieldVersion!==1)return null;
+ const demand=foodDemand(g,team);if(!(demand>0))return null;
+ return g.tribe(team).food<demand*BACKFILL_SECONDS?BACKFILL_URGENCY:null;
 }
 /** One short line on what to do about food, keyed to reserve seconds; shared by First Needs and the planner banner. */
 export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
