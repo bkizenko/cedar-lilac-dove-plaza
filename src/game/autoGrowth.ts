@@ -22,6 +22,7 @@ import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
+export const COOK_AUTO={grainForMill:300,fishPerSmokehouse:200,maxSmokehouses:3,smokeWood:60} as const;
 /** POP1: spare beds kept ahead of the people. Three everywhere; the player's shared-routes village keeps one per ten residents once it passes thirty (with births every minute a hut's five beds were gone before the next was framed). */
 export const spareBedsFor=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFieldVersion===1?Math.max(R.spareBeds,Math.ceil(g.popNow(team)/10)):R.spareBeds;
 
@@ -79,6 +80,12 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
  {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
   if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),autoHearthCap(g.popNow(team),raw)):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+ // COOK2: shared-routes Auto villages with raw grain piling up (300+) get a grinding stone, then an oven (milling is 24 s per 4 against 60 by hand and batches are larger), and with raw fish piling up (200+ per smokehouse) more smokehouses so the catch is kept rather than rotting.
+ if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true){
+  const lots=t.foodLots||{},grainRaw=lots.grain||0,fishRaw=lots.fish||0,count=(ty:BldType)=>g.state.buildings.filter(b=>b.team===team&&b.type===ty&&b.hp>0).length;
+  if(grainRaw>=COOK_AUTO.grainForMill&&has('hearth',false)){if(!count('grindingStone'))out.push('grindingStone');else if(has('grindingStone',false)&&!count('oven'))out.push('oven');}
+  if(has('smokehouse',false)&&count('smokehouse')<Math.min(COOK_AUTO.maxSmokehouses,1+Math.floor(fishRaw/COOK_AUTO.fishPerSmokehouse))&&(t.wood||0)>=COOK_AUTO.smokeWood)out.push('smokehouse');
+ }
  // STAB2 / BT8-5: cooking capacity follows the raw backlog, not only the head-count (pop frozen at 28 with 679 raw waiting stayed capped at four hearths).
 
  // AUTO4 (BT7-3): a raw stockpile at its cap stops the haul and parks the gatherers ("Stores full of wood - build a storehouse"); the food rule below only fires on a full larder,

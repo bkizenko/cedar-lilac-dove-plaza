@@ -161,6 +161,12 @@ export function planPlayerCookingHearth(g:Game){
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
  let point:{x:number;z:number}|null=null;
+ // COOK2: with a big raw backlog (Auto, shared routes) the new hearth stands beside the finished storehouse farthest from the existing hearths, so cooks' carrying trips are short.
+ if(flow&&g.state.autoWorkEnabled===true&&raw0>=COOK_RULES.nearStoreRaw){
+  const stores=mine.filter(b=>b.type==='warehouse'&&g.finished(b)),hs=hearths.filter(b=>g.finished(b)),far=(w:Building)=>hs.length?Math.min(...hs.map(h=>Math.hypot(h.x-w.x,h.z-w.z))):0;
+  const best=stores.sort((a,b)=>far(b)-far(a)||a.id-b.id)[0];
+  if(best)for(let r=6;r<=22&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=best.x+Math.cos(a)*r,z=best.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
+ }
  for(let r=7;r<=40&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
  if(!point||!g.placeBuilding('hearth',point.x,point.z,0))return false;
  if(mine.length===g.state.buildings.filter(b=>b.team===0&&b.hp>0).length)return false;
@@ -283,8 +289,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   return !grainBatchIssue(g,0,recipe) && productionFuelAvailable(g,0,recipe,spec.wood) && (tribe.survival?.waterLiters ?? 0) >= spec.water;
  };
  const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
- // COOK1: ready reserve under 240 s with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
- const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<240&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
+ // COOK1: ready reserve under COOK_RULES.starvingReserve (400 s) with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
+ const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
  const quickMeals=urgent&&urgentReadyMealInputs(g);
  const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
  const recipes: ProductionRecipe[] = [];
