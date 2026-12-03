@@ -14,7 +14,7 @@ export function PlacementForces({engine,type}:{engine:Engine|null;type:string|nu
  useEffect(()=>{if(!type){setM(null);return;}const id=globalThis.setInterval(()=>setM(read(engine)),250);setM(read(engine));return()=>globalThis.clearInterval(id);},[engine,type]);
  if(!type||!m||!engine)return null;
  return <div className="hw-forces hw-forces-place" role="group" aria-label={`${m.title}: load margins`}>
-  {m.rows.map(r=><div key={r.key} className={'hw-forces-row s-'+r.state}>
+  {m.rows.map(r=><div key={r.key} className={'hw-forces-row s-'+r.state} title={r.remedy?`${r.detail} ${r.remedy}`:r.detail}>
    <div className="hw-forces-head"><b>{r.word}</b><span>{r.label}{r.margin!==null&&<small> · margin {r.margin}x</small>}</span></div>
    <small>{r.detail}</small>{r.remedy&&<small className="hw-forces-fix">{r.remedy}</small>}
   </div>)}

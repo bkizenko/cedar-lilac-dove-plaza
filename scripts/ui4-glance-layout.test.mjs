@@ -26,7 +26,7 @@ test('BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow',()
  for(const [w] of VIEWS){const panel=Math.min(380,w-24),perLine=Math.floor((panel-16)/56);assert.ok(CHIP_ROW_MAX+1<=perLine*2,`${w}: ${CHIP_ROW_MAX}+overflow fit two lines of ${perLine}`);}
 });
 test('BT9-5: the year review sits in the handle dock, with exactly one dismiss',()=>{
- assert.match(year,/<DockSlot id="year"/);assert.match(hud,/<YearDockCard\/><\/HandleDock>/);
+ assert.match(year,/<DockSlot id="year"/);assert.match(hud,/<YearDockCard\/>(<RecapDockCards\/>)?<\/HandleDock>/);
  assert.doesNotMatch(year,/hw-prev hw-year/);assert.doesNotMatch(year,/hw-prev-x/);
  assert.equal((year.match(/aria-label="Dismiss year review"/g)||[]).length,1);
  // the dock lays out handles then one panel in a flex column; the year handle is one more 54px row at most
