@@ -7,7 +7,7 @@ import{capByproductStock,beginProduction,unloadProductionProject,resumeProductio
 import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
 import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
-import{supplyDrops,supplyApproach,supplyReached}from'./campAnchor';import{buildingCost}from'./construction';
+import{supplyDrops,supplyApproach,supplyReached,atSupplyDrop}from'./campAnchor';import{buildingCost}from'./construction';
 const reviews=new WeakMap<Game,{state:Game['state'];teams:Map<number,number>}>();
 /** Resource-search orders belong to the food scheduler, unlike a player's
  * Explore, a goat search or an expedition. Existing task/lock checks still apply. */
@@ -20,7 +20,7 @@ function nearestPickupFirst(workers:Unit[],drops:ReturnType<typeof supplyDrops>)
 /** MAN2 / BT9-6: in shared-routes worlds a player who locked everyone to Food still has cooks once raw food piles up: a Food gatherer lends hands to the hearth (the lock stays). */
 const lockedCook=(g:Game,u:Unit)=>u.team===0&&u.jobLock===true&&u.job==='food'&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===false&&uncookedFoodUnits(g,0)>=AUTO_HEARTH_RULES.backlogPerHearth;
 function free(g:Game,u:Unit,projectId?:number){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||lockedCook(g,u)||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u));}
-const atCache=(g:Game,u:Unit)=>supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return p&&supplyReached(g,u,d,p);});
+const atCache=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 const cerealPickupReason='Returning to load the actual unprocessed cereal batch';
 const mealPickupReason='Returning to collect food processing inputs';
 const rawFoodGatherer=(u:Unit)=>u.order==='gather'&&u.job==='food'&&!!u.node&&('kind'in u.node&&u.node.kind==='fish'||'type'in u.node&&rawCerealField(u.node as Building));

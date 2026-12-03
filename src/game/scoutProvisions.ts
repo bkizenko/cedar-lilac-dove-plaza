@@ -3,7 +3,7 @@ import type {Unit} from './types';
 import {FOOD_PER_PERSON_SECOND,foodDemand} from './settlement';
 import {predisposition} from './people';
 import {receiveFood} from './pantry';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import {recordCoastalReview} from './coastalStrategy';
 export const SCOUT_PROVISION_RULES={budgetSeconds:600,homeMealSeconds:450,homeWaterSeconds:180,returnReserveSeconds:90,minimumReturnSeconds:120,waterLitersPerSecond:.008,departureHealthFraction:.6,departureMaximumThirstSeconds:60} as const;
 export type ScoutProvisions={version:1;food:number;water:number;foodUsed:number;waterUsed:number;started:number};
@@ -12,7 +12,7 @@ const rate=(u:Unit)=>FOOD_PER_PERSON_SECOND*predisposition(u).appetite;
 export function loadScoutProvisions(g:Game,u:Unit,budget?:{budgetSeconds:number;homeMealSeconds:number;homeWaterSeconds:number}){
  if(budget&&(![budget.budgetSeconds,budget.homeMealSeconds,budget.homeWaterSeconds].every(n=>Number.isFinite(n)&&n>0&&n<=600)))return false;
  if(u.scoutProvisions)return true;
- if(!supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return p&&supplyReached(g,u,d,p);} ))return false;
+ if(!atSupplyDrop(g,u,u.team))return false;
  const rules={...SCOUT_PROVISION_RULES,...budget},t=g.tribe(u.team),food=rate(u)*rules.budgetSeconds,water=g.state.survivalVersion===1?rules.waterLitersPerSecond*rules.budgetSeconds:0;
  const others=g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&!p.expedition&&!p.visit&&!scoutIndependentNeeds(p)).length;
  if(t.food-food<foodDemand(g,u.team)*rules.homeMealSeconds||g.state.survivalVersion===1&&(t.survival?.waterLiters||0)-water<others*rules.waterLitersPerSecond*rules.homeWaterSeconds){recordCoastalReview(g,u.team,'scout-loading','Collect actual scouting provisions while retaining home meals and water');return false;}
@@ -34,4 +34,4 @@ export function tickScoutProvisions(g:Game,dt:number){for(const u of g.state.uni
 export function validScoutProvisions(p:unknown,time:number){if(!p||typeof p!=='object')return false;const row=p as ScoutProvisions;return row.version===1&&['food','water','foodUsed','waterUsed','started'].every(k=>typeof row[k as keyof ScoutProvisions]==='number'&&Number.isFinite(row[k as keyof ScoutProvisions])&&row[k as keyof ScoutProvisions]>=0)&&row.food+row.foodUsed<=100&&row.water+row.waterUsed<=20&&row.started<=time;}
 
 /** Refund only a living carrier physically at an actually owned supply entrance. */
-export function returnScoutPackAtCache(g:Game,u:Unit){const p=u.scoutProvisions;if(!p)return true;if(u.hp<=0||u.prisoner||!supplyDrops(g,u.team).some(d=>{const point=supplyApproach(g,u,d);return point&&supplyReached(g,u,d,point);}))return false;receiveFood(g,u.team,p.food);const stock=g.tribe(u.team).survival;if(stock)stock.waterLiters+=p.water;delete u.scoutProvisions;recordCoastalReview(g,u.team,'scout-pack-returned');return true;}
+export function returnScoutPackAtCache(g:Game,u:Unit){const p=u.scoutProvisions;if(!p)return true;if(u.hp<=0||u.prisoner||!atSupplyDrop(g,u,u.team))return false;receiveFood(g,u.team,p.food);const stock=g.tribe(u.team).survival;if(stock)stock.waterLiters+=p.water;delete u.scoutProvisions;recordCoastalReview(g,u.team,'scout-pack-returned');return true;}

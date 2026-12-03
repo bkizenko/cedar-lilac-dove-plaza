@@ -1,4 +1,4 @@
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {UNITS} from './constants';
@@ -11,7 +11,7 @@ export function militiaStoresReached(g:Game,u:Unit){
 /** Returning borrowed weapons needs the same physical cache frontage as cargo,
  * rather than the wider neighborhood used to answer an arming call. */
 function standDownStoresReached(g:Game,u:Unit){
- return supplyDrops(g,u.team).some(drop=>{const p=supplyApproach(g,u,drop);return !!p&&supplyReached(g,u,drop,p);})||g.state.buildings.some(b=>b.team===u.team&&b.type==='barracks'&&g.finished(b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
+ return atSupplyDrop(g,u,u.team)||g.state.buildings.some(b=>b.team===u.team&&b.type==='barracks'&&g.finished(b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
 }
 /** A withdrawing raider remains a real resident, and can still fight if attacked. */
 export function withdrawingRaider(u: Unit) {

@@ -54,7 +54,7 @@ import type {Game} from './sim';
 import type {Unit,Building,GameState,BldType,FoodKind} from './types';
 import {isDependent,reserveSeconds} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import {craftingEffort} from './crafting';
 import {receiveFood,foodInventory,takeFoodLot,FOOD_KINDS} from './pantry';
 import {notifyProductionPractice} from './extensions';
@@ -170,7 +170,7 @@ export function capByproductStock(g:Game,team:number){const items=g.tribe(team)?
 export function itemCapacity(g:Game,team:number){return PRODUCTION_RULES.baseItemCapacity+inheritedCacheCapacity(g,team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)).length*PRODUCTION_RULES.warehouseCapacity;}
 export function storedItemUnits(g:Game,team:number){return (g.state.methodRecords?.records.filter(r=>r.team===team&&r.holder.kind==='cache').length||0)*METHOD_RECORD_RULES.loadUnits+packedItemStorageUnits(g.tribe(team).items||{})+armorStoredUnits(g,team)+seedReserveLiters(g.tribe(team).seeds||0)/INVENTORY_VOLUME_RULES.litersPerStorageUnit;}
 function items(g:Game,team:number){return g.tribe(team).items??={};}
-function atCache(g:Game,u:Unit){return supplyDrops(g,u.team).some(drop=>{const p=supplyApproach(g,u,drop);return p&&supplyReached(g,u,drop,p);});}
+function atCache(g:Game,u:Unit){return atSupplyDrop(g,u,u.team);}
 function free(g:Game,u:Unit,project?:number){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!['occupy','capture'].includes(u.conflictIntent||'')&&!isDependent(g,u)&&!u.emergency&&!u.expedition&&!u.visit&&!u.trade&&!u.escortId&&!u.envoy&&!u.recalled&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&u.carry===0&&!sum(u.itemCargo||{})&&(!hasTaskCommitment(u.methodRecordCargoId!==undefined&&project!==undefined&&g.state.production?.projects.some(p=>p.id===project&&p.methodRecordAssetId===u.methodRecordCargoId)?{...u,methodRecordCargoId:undefined}:u,'productionProjectId'))&&(!u.productionProjectId||u.productionProjectId===project)&&!['attack','attackmove'].includes(u.order)&&(u.productionProjectId===project||!['move','explore','return'].includes(u.order))&&productionActorAvailable(g,u,project);}
 function recipeIsFood(recipe:ProductionRecipe){const r=PRODUCTION_RECIPES[recipe];return !!r&&(r.food>0||r.grain>0||!!r.outputs.flour||Object.keys(r.foodOutputs||{}).length>0||isCerealRecipe(recipe));}
 function actor(g:Game,b:Building,project?:ProductionProject,unitId?:number,deliveredHere=false,reachable?:(u:Unit)=>boolean){return g.state.units.find(u=>(unitId===undefined||u.id===unitId)&&u.team===b.team&&free(g,u,project?.id)&&!(project&&u.team===0&&!recipeIsFood(project.recipe)&&foodGuardHolds(g,u))&&(['working','ready','collecting'].includes(project?.resumePhase||'')||project?.phase==='stored'||(deliveredHere?g.buildingWorkReached(u,b):atCache(g,u)))&&(!reachable||reachable(u))&&!!g.interactionSpot(u,b));}

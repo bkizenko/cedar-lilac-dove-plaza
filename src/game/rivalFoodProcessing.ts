@@ -7,12 +7,12 @@ import {hasTaskCommitment} from './workCommitments';
 import {rivalKnows} from './rivalDevelopment';
 import {buildingCost} from './construction';
 import {beginProduction,resumeProduction,PRODUCTION_RECIPES} from './production';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 
 export const RIVAL_FOOD_PROCESSING_RULES={version:1,reviewSeconds:5,targetMealSeconds:600,rawSpoilageRiskUnits:16,maximumSiteRadiusMeters:24,siteStepMeters:4,siteDirections:16} as const;
 const reviews=new WeakMap<Game,{state:Game['state'];teams:Map<number,number>}>();
 function eligible(g:Game,u:Unit,ownProjectId?:number){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.jobLock&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,ownProjectId!==undefined&&u.productionProjectId===ownProjectId?'productionProjectId':undefined)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}
-const atCache=(g:Game,u:Unit)=>supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return!!p&&supplyReached(g,u,d,p);});
+const atCache=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 /** Subsistence construction must not be cancelled by the generic food-shortage
  * reassignment that was written for discretionary buildings. No fake job flag. */
 export function rivalFoodConstructionActive(g:Game,u:Unit){const b=u.order==='build'&&u.node&&'type'in u.node?u.node:null;return isRivalTeam(u.team)&&u.type==='worker'&&!u.prisoner&&!u.emergency&&!!b&&b.team===u.team&&b.type==='hearth'&&b.hp>0&&!g.finished(b)&&!b.plannedCost&&((g.tribe(u.team)?.animalProcessingVersion===1&&(g.tribe(u.team).items?.rawMeat||0)>0)||(g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6);}

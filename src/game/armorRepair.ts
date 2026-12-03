@@ -6,7 +6,7 @@ import{workRuntime}from'./workRuntime';
 import type{JobCoordinator}from'./jobCoordinator';
 import{hasTaskCommitment}from'./workCommitments';
 import{isDependent}from'./settlement';
-import{supplyDrops,supplyApproach,supplyReached}from'./campAnchor';
+import{supplyDrops,supplyApproach,supplyReached,atSupplyDrop}from'./campAnchor';
 import{craftingEffort}from'./crafting';
 import{releaseTreeWorker}from'./workAllocation';
 
@@ -22,7 +22,7 @@ const carried=(a:ArmorAsset|undefined,u:Unit)=>!!a&&a.team===u.team&&a.holder.ki
 const original=(g:Game,u:Unit)=>wornArmor(g,u)||g.state.armor?.assets.find(a=>a.id===u.armorCargoId&&carried(a,u));
 const freeBody=(g:Game,u:Unit)=>u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&u.enslavedFrom===undefined&&!isDependent(g,u);
 function available(g:Game,u:Unit){return freeBody(g,u)&&!u.emergency&&!u.recalled&&!u.resting&&!u.boat&&!u.buildOrder&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&!hasTaskCommitment({...u,armorRepair:undefined,armorCargoId:undefined})&&['idle','hold','gather'].includes(u.order);}
-const atCache=(g:Game,u:Unit)=>supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return!!p&&supplyReached(g,u,d,p);});
+const atCache=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 const site=(g:Game,u:Unit,id?:number)=>g.state.buildings.filter(b=>b.team===u.team&&b.type==='tailor'&&g.finished(b)&&(id===undefined||b.id===id)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).find(b=>!!g.interactionSpot(u,b));
 function slotFree(g:Game,b:Building,u:Unit){const projects=(g.state.production?.projects||[]).filter(p=>p.workplace===b.id&&!['complete','lost','returning','unloading','stored'].includes(p.phase)&&!(p.phase==='paused'&&['returning','unloading'].includes(p.resumePhase))).length;return projects+g.state.units.filter(v=>v.hp>0&&(v.garmentRepair?.workplaceId===b.id&&v.garmentRepair.phase!=='paused'||v!==u&&v.armorRepair?.workplaceId===b.id&&v.armorRepair.phase!=='paused')).length<productionSlots(b);}
 function claim(g:Game,u:Unit,p:ArmorRepair,jobs:JobCoordinator=workRuntime(g)){
