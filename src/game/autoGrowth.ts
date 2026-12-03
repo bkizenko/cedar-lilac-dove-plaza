@@ -14,6 +14,7 @@ import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
 import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
+import {autoClothingWanted} from './autoClothing';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
@@ -90,6 +91,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
  if(cap-pop<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
  if(reserve<R.minReserve)return [...new Set(out)];
+ // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
+ if(team===0&&!has('tailor')&&autoClothingWanted(g))out.push('tailor');
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
  if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/R.peoplePerStore)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  return [...new Set(out)];
