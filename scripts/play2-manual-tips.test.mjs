@@ -55,7 +55,8 @@ test('BT11b-7: the docked meeting card stops above Explorers and the Map and its
  const enc=rd('../src/ui/EncounterDialog.tsx'),css=rd('../src/ui/leaderScreen.css'),ex=rd('../src/ui/hearth/explorationParties.tsx');
  const mp=rd('../src/ui/meetingPlace.ts');// UI6 supersedes the PLAY2 two-column replies: measured placement (meetingPlace.ts) and 38 px reply pills
  assert.match(ex,/data-meet-floor/);assert.match(mp,/\[data-meet-floor\]/);assert.match(enc,/--meet-max/);assert.match(mp,/\.hw-map-wrap/);
- assert.match(css,/\.encounter-docked \.ls-opts\{display:flex;flex-wrap:wrap/);assert.match(css,/\.encounter-docked \.ls-opt\{min-height:38px/);
+ assert.match(css,/\.encounter-docked \.ls-opts\{[^}]*display:grid[^}]*grid-template-columns:repeat\(auto-fit,minmax\(150px,1fr\)\)/);// UI7: replies are an auto-fit grid (two per row at 380 wide), see ui7-bt13-meeting-css.test.mjs
+ assert.match(css,/\.encounter-docked \.ls-opt\{min-height:38px/);
 });
 test('BT11b-6: Test seeds is a plain click handler (keyboard and scripted clicks work)',()=>{
  const k=rd('../src/ui/KnowledgePanel.tsx');assert.match(k,/disabled=\{!!action\.blockedReason\} onClick=\{\(\)=>onAction\(action\.id\)\}/);assert.doesNotMatch(k,/onPointerDown|onMouseDown/);

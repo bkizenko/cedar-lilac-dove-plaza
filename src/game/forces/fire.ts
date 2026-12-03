@@ -22,6 +22,7 @@ import {windHere,exposure} from './wind';
 import {weatherFactors} from './weather';
 import {wallMaterial,collapseStructure,type WallMaterial} from './buildings';
 import {emptyForcesState} from './schema';
+import {fireHooks,setFireExtrasSanitizer,fireExtrasSanitizer} from './fireRegistry';
 
 export const FIRE_RULES=Object.freeze({
  version:1,checkSeconds:6,
@@ -57,7 +58,7 @@ export type FireState={version:1;nextCheckAt:number;index:number;burning:Burn[];
  /** player village steward: build firebreaks and wells itself, rebuild after fire (AI tribes always do) */steward?:boolean;stewardAt?:number;
  hurt?:number;lostGoods?:number};
 /** Extension points for fireResponse.ts (goods and injuries, banners). Empty by default: D1 behaviour is unchanged. */
-export const fireHooks:{ended:((g:Game,burn:Burn,outcome:FireEnd['outcome'],b:Building|undefined,entry:FireEnd)=>void)[];ignited:((g:Game,burn:Burn)=>void)[]}={ended:[],ignited:[]};
+export {fireHooks};
 const fin=(n:unknown,lo=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi;
 
 export const emptyFireState=():FireState=>({version:1,nextCheckAt:0,index:0,burning:[],breaks:[],log:[]});
@@ -172,8 +173,7 @@ export function queueFirebreak(g:Game,team:number,x:number,z:number):FireBreak|s
 
 /* ---------------- save ---------------- */
 /** fireResponse.ts registers the validator for the optional D2 parts (wild, scars, events, steward, counters). */
-let extrasSanitizer:((r:Record<string,unknown>)=>Record<string,unknown>)|null=null;
-export const setFireExtrasSanitizer=(fn:(r:Record<string,unknown>)=>Record<string,unknown>)=>{extrasSanitizer=fn;};
+export {setFireExtrasSanitizer};
 /** Repairs state.fires in place; drops bad records, never rejects a save. */
 export function sanitizeFireState(s:GameState){
  const o=s as {fires?:unknown;forces?:unknown};if(o.fires===undefined)return;
@@ -184,5 +184,5 @@ export function sanitizeFireState(s:GameState){
  const breaks=arr(r.breaks).filter(k=>k&&Number.isInteger(k.id)&&Number.isFinite(k.x as number)&&Number.isFinite(k.z as number)&&fin(k.r,.1,50)&&Number.isInteger(k.team)&&fin(k.readyAt)).slice(0,FIRE_RULES.maximumBreaks);
  const log=arr(r.log).filter(e=>e&&Number.isInteger(e.id)&&Number.isInteger(e.bid)&&typeof e.type==='string'&&causes.includes(e.cause as string)&&fin(e.startedAt)&&fin(e.endedAt)&&['ruin','doused','saved'].includes(e.outcome as string)&&(e.lost===undefined||fin(e.lost))&&(e.hurt===undefined||fin(e.hurt))).slice(-FIRE_RULES.maximumLog);
  const live=new Set((s.buildings||[]).map(b=>b.id));
- o.fires={version:1,nextCheckAt:fin(r.nextCheckAt)?r.nextCheckAt:0,index:Number.isInteger(r.index)&&(r.index as number)>=0?(r.index as number):0,burning:burning.filter(b=>live.has(b.bid as number)),breaks,log,...(extrasSanitizer?extrasSanitizer(r):{})} as FireState;
+ o.fires={version:1,nextCheckAt:fin(r.nextCheckAt)?r.nextCheckAt:0,index:Number.isInteger(r.index)&&(r.index as number)>=0?(r.index as number):0,burning:burning.filter(b=>live.has(b.bid as number)),breaks,log,...(fireExtrasSanitizer()?fireExtrasSanitizer()!(r):{})} as FireState;
 }

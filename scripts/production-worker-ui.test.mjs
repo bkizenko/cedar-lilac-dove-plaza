@@ -33,7 +33,7 @@ window.__startProductionUi=state=>{
 };
 `;
 async function uiBundle(){
- const bundle=await rolldown({input:'\0production-ui-contract',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},resolve:{extensions:['.tsx','.ts','.js','.mjs','.json'],alias:{'@':resolve('src')}},plugins:[{name:'production-ui-contract',resolveId(id){if(id==='\0production-ui-contract')return id;},load(id){if(id==='\0production-ui-contract')return entry;},transform(code,id){if(!id.includes('node_modules')&&/\.tsx?$/.test(id))return{code:ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText};}}]});
+ const bundle=await rolldown({input:'\0production-ui-contract',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},resolve:{extensions:['.tsx','.ts','.js','.mjs','.json'],alias:{'@':resolve('src')}},plugins:[{name:'production-ui-contract',resolveId(id){if(id==='\0production-ui-contract')return id;},load(id){if(id==='\0production-ui-contract')return entry;},transform(code,id){if(!id.includes('node_modules')&&/\.tsx?$/.test(id))return{code:ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},fileName:id}).outputText};}}]});
  try{const built=await bundle.generate({format:'iife',inlineDynamicImports:true});return built.output.filter(o=>o.type==='chunk').map(o=>o.code).join('\n');}finally{await bundle.close();}
 }
 const clone=value=>JSON.parse(JSON.stringify(value));
