@@ -21,12 +21,18 @@ import {spanCapacity} from './forces/buildings';
 import {hasTaskCommitment} from './workCommitments';
 import {FORCES} from './forces/rules';
 import {CLEAR_SPAN_TYPES,clearSpan} from './buildingTraits';
-import {methodsOn,teamTracked,methodWorking} from './methods/state';
+import {methodsOn,teamTracked,methodWorking,personMastery} from './methods/state';
+import {methodDef} from './methods/defs';
+import {PRACTICE_BUILDER_RULES,registerPracticeBuilderPicker} from './autoLabour';
+import type {Unit} from './types';
+import {sharedRoutes} from './entrances';
+import {orderConstruction} from './construction';
+import {pendingSitePreparation} from './sitePreparation';
 import {methodTrialIssue,beginMethodTrial} from './methods/trial';
 
 export const AUTO_DEFENCE_RULES={reviewSeconds:10,/** share of the first-invasion time after which the village keeps a standing guard */guardFromShare:.4,minAdults:6,guardAdults:10,baseShare:.3,baseMax:8,
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
- peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
+ peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** AUTO6: more sections, one at a time, while the practice builder is still short of the mastery timber frame asks for (a section is 6 logs and 12 s of building: the cheapest real practice there is) */practiceSections:7,/** AUTO6: practice sections wait for a village this big with this much ready food (ten sections at t1200 cost a pop-11 village its harvest hands) */practiceAdults:14,practiceReserve:480,/** AUTO6: and only with beds to spare and logs in hand (a cheap section placed first starved the hut of its logs) */practiceSpareBeds:3,practiceWood:60,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
 type Clock={guardWant:{t:number;n:number}[];labour:Set<number>;review:number;craft:number;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
@@ -72,6 +78,8 @@ export function barracksRaisable(g:Game,team:number):boolean{
  if(g.state.forces===undefined||!CLEAR_SPAN_TYPES.has('barracks'))return true;
  return spanCapacity(g,team).metres/clearSpan(BUILDINGS.barracks)>=FORCES.structure.strained;
 }
+/** AUTO6: extra palisade sections wanted as building practice: while the best-suited builder is under the mastery build.lookout needs. Shared-routes worlds with Auto work on. */
+const practiceSectionsWanted=(g:Game)=>{const pb=pickPracticeBuilder(g),d=methodDef(R.lookoutMethod);return pb&&d&&personMastery(g,pb,d.skill)<d.minMastery&&adultsOf(g,0).length>=R.practiceAdults&&reserveSeconds(g,0)>=R.practiceReserve&&g.popCap(0)-g.popNow(0)>R.practiceSpareBeds&&(g.tribe(0).wood||0)>=R.practiceWood?R.practiceSections:0;};
 /** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
 export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  const out:BldType[]=[];if(team!==0)return out;
@@ -82,7 +90,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
   if(barracksRaisable(g,team))out.push('barracks');
   // AUTO4: not yet. A palisade section (6 wood, age 0) is the real evidence 'build.lookout' (timber frame) asks for; tickAutoDefence starts the trial.
-  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
+  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections+practiceSectionsWanted(g)&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
  }
  const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
  if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&(t.stone||0)>=BUILDINGS.watchtower.stone&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
@@ -141,6 +149,11 @@ function pursueTimberFrame(g:Game,team:number,threat:DefenceThreat){
  * the village (the player's own Hunt order: huntOnly, food job); when a campaign is marching they are released back to their post. Remembered by id in the clock (not saved). */
 function labourMilitia(g:Game,team:number,threat:DefenceThreat){
  const c=clock(g);
+ // AUTO6: an armed hand left on 'idle' (a stale order from before it was armed) is on no work list and on no post: put it back on hold so it can be sent to hunt or called to the wall (shared-routes worlds)
+ if(g.state.worldOptions?.flowFieldVersion===1)for(const u of g.state.units){
+  if(u.team!==team||u.hp<=0||!u.militia||u.prisoner||u.order!=='idle'||u.job||u.jobLock||u.node||u.target||u.huntOnly||u.drill!=null||u.demobilizing||u.emergency||u.recalled||u.expedition||u.envoy||u.visit||u.scout||u.carry>0||hasTaskCommitment(u)||isDependent(g,u))continue;
+  u.order='hold';u.workReason='Armed civilian — ready to defend or raid';
+ }
  if(threat.level>=2){
   for(const id of c.labour){const u=g.state.units.find(p=>p.id===id);if(u&&u.hp>0&&u.militia&&u.huntOnly){u.huntOnly=false;u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}}
   c.labour.clear();return;
@@ -159,7 +172,7 @@ export function tickAutoDefence(g:Game,team=0){
  const c=clock(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  const threat=defenceThreat(g,team),want=wantedArmed(g,team,threat),have=armedNow(g,team);
  if(want>0){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
- pursueTimberFrame(g,team,threat);labourMilitia(g,team,threat);
+ pursueTimberFrame(g,team,threat);labourMilitia(g,team,threat);routeConstruction(g,team);
  if(threat.level>=1||g.state.time>=invasionTuning(g).first*R.guardFromShare)diplomacy(g,team,threat,have);
  // a host at the gates: sound the alarm on the nearest hall so every adult answers (children and the hurt go to shelter), and keep sounding it while they are near
  if(threat.level===3&&g.state.time>=c.alarm){
@@ -182,4 +195,34 @@ export function tickAutoDefence(g:Game,team=0){
   for(const u of g.state.units){if(extra<=0)break;if(u.team===team&&u.militia&&u.hp>0&&!u.prisoner&&!u.demobilizing){queueStandDown(g,u);extra--;}}
  }
  return true;
+}
+
+// AUTO6: the practice builder for timber frame (see autoLabour.ts PRACTICE_BUILDER_RULES). The pick is sticky (kept while still eligible) so the practice is not split between two near-equal hands.
+const practiceIds=new WeakMap<Game['state'],number>();
+function pickPracticeBuilder(g:Game):Unit|null{
+ if(g.state.autoWorkEnabled!==true||!sharedRoutes(g)||!methodsOn(g)||!teamTracked(g,0)||methodWorking(g,0,PRACTICE_BUILDER_RULES.method))return null;
+ const d=methodDef(PRACTICE_BUILDER_RULES.method);if(!d)return null;
+ let best:Unit|null=null,bm=-1,adults=0,kept:Unit|null=null;const keep=practiceIds.get(g.state);
+ for(const p of g.state.units){
+  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||p.prisoner||isDependent(g,p))continue;adults++;
+  if(p.emergency||p.expedition||p.envoy||p.visit||p.scout||p.hp<p.maxHp*.5)continue;
+  if(p.id===keep)kept=p;
+  const m=personMastery(g,p,d.skill);if(m>bm+1e-9||Math.abs(m-bm)<=1e-9&&best&&p.id<best.id){best=p;bm=m;}
+ }
+ if(adults<PRACTICE_BUILDER_RULES.minAdults||!best||bm>=d.minMastery+.02)return null;
+ const pick=kept&&personMastery(g,kept,d.skill)>=bm-.03?kept:best;practiceIds.set(g.state,pick.id);return pick;
+}
+registerPracticeBuilderPicker(pickPracticeBuilder);
+/** AUTO6: route construction to the practice builder. Between reviews the work board hands a new site to whoever stands nearest; a site with nobody on it is given to the practice builder
+ * (when free and the larder is safe) through the ordinary build order, so one pair of hands does the building and learns it. Shared-routes worlds, Auto work on. */
+function routeConstruction(g:Game,team:number){
+ if(team!==0)return;const u=pickPracticeBuilder(g);if(!u||u.jobLock||u.buildOrder!==undefined||u.order==='build'||u.carry>0||u.constructionQueue||u.resting||u.shelterId||u.recalled||u.stationOnArrival||u.drill!=null||u.escortId!==undefined||hasTaskCommitment(u))return;
+ if(!['idle','gather','hold'].includes(u.order)||reserveSeconds(g,team)<PRACTICE_BUILDER_RULES.minReserve)return;
+ let best:typeof g.state.buildings[number]|undefined,bd=Infinity;
+ for(const b of g.state.buildings){
+  if(b.team!==team||b.hp<=0||g.finished(b)||b.type==='farm'||b.type==='bridge'||b.type==='trench'||b.planPaused||b.plannedCost||b.renovation||b.expansion||pendingSitePreparation(b))continue;
+  if(g.state.units.some(w=>w!==u&&w.hp>0&&w.team===team&&(w.buildOrder===b.id||w.order==='build'&&w.node===b)))continue;
+  const d=Math.hypot(b.x-u.x,b.z-u.z);if(d>=bd||d>PRACTICE_BUILDER_RULES.maxMetres||!g.interactionSpot(u,b)||!g.workBoard.connected(g,u.x,u.z,b.x,b.z))continue;best=b;bd=d;
+ }
+ if(best)orderConstruction(g,best,[u]);
 }

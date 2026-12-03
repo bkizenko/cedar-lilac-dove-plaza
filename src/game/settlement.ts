@@ -614,7 +614,7 @@ export class WorkBoard {
       // kitchen lowers upstream urgency; it must not forbid saving ripe crops.
       const priority=deferredHarvest?Math.min(task.priority,CEREAL_RULES.backloggedHarvestPriority):task.priority;
       const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
-      const value = priority + bonus + (labour&&(task.kind==='wood'||task.kind==='stone')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      const value = priority + bonus + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))continue;
         score = value;

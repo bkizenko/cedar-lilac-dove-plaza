@@ -79,6 +79,9 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // so 3500 logs in a 1466 cap never got one. Allowed whatever the larder holds (a storehouse is wood, which is what is overflowing).
  if(team===0&&overflowing(g,team)&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStore)+R.overflowStores&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
+ // AUTO6: with the beds all taken the next home comes before the barracks: both cost the same 40 logs and the barracks, listed first, took every 52 logs the village ever had for 600 s (seed
+ // 178642132 at 15 of 15 beds right after timber frame unlocked it). Shared-routes worlds only.
+ if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&reserveSeconds(g,team)>=R.homeMinReserve&&g.popCap(team)-g.popNow(team)<=R.spareBeds&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(preferredRivalHome(g,team) as BldType);
  out.push(...autoDefenceBuildWants(g,team));
  // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
  // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
