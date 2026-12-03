@@ -9,8 +9,10 @@ test('publishing preserves old hashed assets for an open village and never overw
  const root=mkdtempSync(join(tmpdir(),'hearthwild-release-test-'));
  try{
   for(const path of ['scripts','.vercel/output/functions/__server.func','.vercel/output/static/assets','.play/releases/old/static/assets'])mkdirSync(join(root,path),{recursive:true});
-  for(const file of ['play.mjs','retain-release-assets.mjs'])cpSync(new URL('./'+file,import.meta.url),join(root,'scripts',file));
+  for(const file of ['play.mjs','retain-release-assets.mjs','bundle-smoke.mjs'])cpSync(new URL('./'+file,import.meta.url),join(root,'scripts',file));
   writeFileSync(join(root,'.vercel/output/functions/__server.func/index.mjs'),'export default {}');
+  writeFileSync(join(root,'.vercel/output/functions/__server.func/_tanstack-start-manifest_v-x.mjs'),'export const m={src:"/assets/entry.js"}');
+  writeFileSync(join(root,'.vercel/output/static/assets/entry.js'),'export const ok=1;');
   writeFileSync(join(root,'.vercel/output/static/assets/new-hash.js'),'new');
   writeFileSync(join(root,'.vercel/output/static/assets/shared.js'),'new shared');
   writeFileSync(join(root,'.play/releases/old/static/assets/old-hash.js'),'old');

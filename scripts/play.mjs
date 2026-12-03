@@ -1,5 +1,5 @@
 import {retainReleaseAssets} from './retain-release-assets.mjs';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {cpSync,mkdirSync,openSync,closeSync,writeFileSync,readFileSync,existsSync,renameSync,symlinkSync,rmSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -10,6 +10,9 @@ mkdirSync(folder,{recursive:true});
 if(action==='publish'){
  const build=resolve(root,'.vercel/output');
  if(!existsSync(resolve(build,'functions/__server.func/index.mjs')))throw new Error('Build the game before publishing a play release');
+ // Release gate: evaluate the built chunks; a load-time crash blocks publishing.
+ const smoke=spawnSync(process.execPath,[resolve(root,'scripts/bundle-smoke.mjs'),build],{stdio:'inherit'});
+ if(smoke.status!==0)throw new Error('bundle-smoke failed: refusing to publish a play release whose client bundle throws at load');
  const release=resolve(folder,'releases',new Date().toISOString().replace(/[:.]/g,'-'));
  cpSync(build,release,{recursive:true});
  // Existing open villages may lazily request chunks from the previous release.
