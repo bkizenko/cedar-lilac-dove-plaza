@@ -9,6 +9,7 @@ import {growthFoodNeed} from './pantry';
 import {birthHall} from './settlements/hearthCap';
 import {yearSecondsOf} from './calendarPacing';
 import {FOOD_PLAN_RULES} from './foodPlan';
+import {siteTip} from './siteSuggest';
 import {housingFullTip,spareMaterialsTip,coldTip} from './manualTips';
 
 export const GROWTH_TIP_RULES={/** seconds the head count must sit still (with a free bed) before the tip speaks */stallSeconds:240,/** food samples kept this far back to tell rising from falling */trendSeconds:240,sampleEvery:20,fieldSeed:4} as const;
@@ -28,7 +29,7 @@ function storeAdvice(g:Game,team:number,need:number){
 export function growthLimit(g:Game,team=0):GrowthLimit{
  const none:GrowthLimit={kind:'none',text:''},tr=g.tribe(team);if(!tr)return none;
  const pop=g.popNow(team),cap=g.popCap(team);
- if(pop+g.queued(team)>=cap)return {kind:'housing',text:`Housing is the limit: ${pop} of ${cap} ${noun(cap,'bed')} are taken. Build another hut or house.`};
+ if(pop+g.queued(team)>=cap)return {kind:'housing',text:`Housing is the limit: ${pop} of ${cap} ${noun(cap,'bed')} are taken. Build another hut or house.${siteTip(g,'hut','a hut')}`};
  const res=reserveSeconds(g,team);
  if(res<480)return {kind:'reserve',text:`Births wait for ${articleFor(Math.round(480/60))} ${Math.round(480/60)}-minute food reserve: the ready food lasts about ${Math.round(res/30)*30} s. Add fields or put more hands on food.`};
  const need=growthFoodNeed(g,team);

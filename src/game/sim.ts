@@ -5810,10 +5810,10 @@ export class Game {
   }
 
   /** HOUSE1 (BT12-2): the near ring (6-28 m) was packed (fields, hearths, stores) and ringed by water, so Auto work found no hut site 40 times in 40 and the village sat at its bed cap for 4000 s.
-   * Only when that ring gave nothing, and only for a shared-routes village under Auto work: look farther out round the camp and round every other finished hearth and storehouse (a second quarter),
+   * Only when that ring gave nothing, and only for a shared-routes village (Auto or manual, HOUSE2): look farther out round the camp and round every other finished hearth and storehouse (a second quarter),
    * nearest first, and take the first site with a real dry walking route home (siteReachable). The same spacing and entrance rules apply. Elsewhere: null, as before. */
   widenedOpenSpot(cx: number, cz: number, type: BldType, team: number) {
-    if (team !== 0 || this.state.worldOptions?.flowFieldVersion !== 1 || this.state.autoWorkEnabled !== true || type === "quarry" || type === "lumber" || type === "farm") return null;
+    if (team !== 0 || this.state.worldOptions?.flowFieldVersion !== 1 || type === "quarry" || type === "lumber" || type === "farm") return null; // HOUSE2 (BT13-2): manual play gets the same wider look as Auto
     const anchors: {x: number; z: number}[] = [{x: cx, z: cz}];
     for (const b of this.state.buildings) if (b.team === team && b.hp > 0 && (b.type === "hearth" || b.type === "warehouse") && this.finished(b) && !anchors.some(a => Math.hypot(a.x - b.x, a.z - b.z) < 16)) anchors.push({x: b.x, z: b.z});
     const found: {x: number; z: number; d: number}[] = [];

@@ -155,6 +155,8 @@ export function planPlayerCookingHearth(g:Game){
  // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.
  if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/300),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/200))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
+ // HOUSE2 (BT13-2): the raw-food term (4 + raw/300 and raw/200) had no ceiling: 50 people with a big raw stock got 12 hearths and packed the ring so no hut site was left. A cook can only keep one hearth, so a shared-routes village keeps at most 1 per 10 people (minimum 2).
+ if(flow&&hearths.length>=Math.max(2,1+Math.floor(people/10)))return false;
  if(hearths.length>=want)return false;
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;

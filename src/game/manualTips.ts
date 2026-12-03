@@ -4,6 +4,7 @@
 //  - coldTip: people are cold and the village has no clothes for them: tailor, hides, fires. Uses the existing clothing system (clothingNeed/clothingGuide), never autoClothing.
 // Shown through growthTips (shared-routes worlds, Auto work off); every society reads the same rules through its own team id.
 import {plural} from './plural';
+import {siteTip} from './siteSuggest';
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {BUILDINGS} from './constants';
@@ -32,8 +33,8 @@ export function housingFullTip(g:Game,team=0):string|null{
  const pop=g.popNow(team),cap=g.popCap(team);if(pop<cap||openHome(g,team))return null;
  const type=homeType(g,team),c=buildingCost(type,g,team),w=Math.floor(t.wood||0),s=Math.floor(t.stone||0);
  const need=costWords(c),lack=(c.wood||0)>w?`${Math.ceil((c.wood||0)-w)} more logs`:(c.stone||0)>s?`${Math.ceil((c.stone||0)-s)} more stone`:'';
- if(lack)return `Everyone has a bed (${pop} of ${cap}) and no one new can be born: a ${name(type)} costs ${need}; you need ${lack}. Send people to ${(c.wood||0)>w?'Wood':'Stone'}.`;
- return `Everyone has a bed (${pop} of ${cap}) and no one new can be born: build a ${name(type)} (${need}) from the Build menu. After placing it, select a few people and press Build.`;
+ if(lack)return `Everyone has a bed (${pop} of ${cap}) and no one new can be born: a ${name(type)} costs ${need}; you need ${lack}. Send people to ${(c.wood||0)>w?'Wood':'Stone'}.${siteTip(g,type,'it')}`;
+ return `Everyone has a bed (${pop} of ${cap}) and no one new can be born: build a ${name(type)} (${need}) from the Build menu. After placing it, select a few people and press Build.${siteTip(g,type,'it')}`;
 }
 
 /** Spare logs or stone with nothing to spend them on: the next building that fits. Null when there is no hoard or nothing suits. */
