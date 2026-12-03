@@ -1,7 +1,7 @@
 import {SAVE_KEY} from './constants';
 import {saveStorage} from './saveStore';
-import {parseStoredSave,SAVE_CODEC_RULES} from './storageCodec';
-import {validateGameSave,validateGameSnapshotForWrite} from './persistence';
+import {parseStoredSave,serializeStoredSave,SAVE_CODEC_RULES} from './storageCodec';
+import {validateGameSave,validateGameSnapshotForWriteRepairing} from './persistence';
 import {commitPreparedAutosave,currentSaveGeneration,invalidateAutosaveWrites,matchingSaveSlots,readSaveSlots,type SaveStorage} from './save';
 import type {AuthoritativeCheckpoint,CheckpointAuthority} from './simulationCheckpoint';
 
@@ -23,10 +23,14 @@ export class SimulationCheckpointSaver{
   try{if(destination!=='export'){expected=readSaveSlots(this.storage);labBefore=this.storage.getItem(SAVE_KEY+':test-lab');}}catch{return no('failed','Village storage is unavailable');}
   const current=()=>this.authority.allowed()&&this.authority.currentEpoch()===epoch&&currentSaveGeneration()===generation;
   try{
-   const checkpoint=await this.authority.checkpoint();
+   let checkpoint=await this.authority.checkpoint();
    if(!current()||checkpoint.sessionEpoch!==epoch)return no('superseded','Village changed before checkpoint completed');
    if(typeof checkpoint.serialized!=='string'||checkpoint.serialized.length>SAVE_CODEC_RULES.maximumDecodedBytes*2)return no('failed','Invalid checkpoint size');
-   const parsed=parseStoredSave(checkpoint.serialized);validateGameSnapshotForWrite(parsed);
+   const parsed=parseStoredSave(checkpoint.serialized);
+   // Same bounded last-resort repair as autosave (SAVE3): optional records a subsystem validator refuses are dropped from this parsed copy only; core corruption still throws.
+   // A repaired snapshot must be re-serialized so the bytes written are the validated ones.
+   const repairs=validateGameSnapshotForWriteRepairing(parsed);
+   if(repairs.length)checkpoint={...checkpoint,serialized:serializeStoredSave(parsed)};
    const raw=parsed as {savedAt?:number;state:{time:number;seed:number}};
    const context=checkpoint.context;
    if(!context.started||context.awaitingStart)return no('failed','The village has not started');

@@ -21,3 +21,15 @@ test('export prepares real checkpoint without mutating durable slots',async()=>{
 
 test('export remains available when browser storage cannot be read or written',async()=>{const unavailable={getItem(){throw Error('storage unavailable');},setItem(){throw Error('storage unavailable');}},r=response();const result=await new SimulationCheckpointSaver(authority(async()=>r),unavailable).save('export');assert.equal(result.status,'committed');assert.equal(result.checkpoint.serialized,r.serialized);});
 test('overlapping manual requests only commit the latest generation',async()=>{const replies=[],s=storage(),saver=new SimulationCheckpointSaver(authority(()=>new Promise(r=>replies.push(r))),s),a=saver.save(),b=saver.save();const latest=response({stamp:2000});replies[1](latest);assert.equal((await b).status,'committed');replies[0](response({stamp:1000}));assert.equal((await a).status,'superseded');assert.equal(s.getItem(SAVE_KEY),latest.serialized);});
+
+test('checkpoint save repairs a stale optional record like autosave and writes the repaired bytes; core corruption still fails',async()=>{
+ const mk=()=>{const raw=structuredClone(data());raw.savedAt=1000;return raw;};
+ const raw=mk();const u=raw.state.units.find(x=>x.team===0);u.seaExplorationId=99999;
+ const r=response();r.serialized=serializeStoredSave(raw);
+ const s=storage();const w=console.warn;console.warn=()=>{};let result;try{result=await new SimulationCheckpointSaver(authority(async()=>r),s).save();}finally{console.warn=w;}
+ assert.equal(result.status,'committed');
+ const written=parseStoredSave(s.getItem(SAVE_KEY));assert.equal(written.state.units.find(x=>x.id===u.id).seaExplorationId,undefined);assert.equal(result.checkpoint.serialized,s.getItem(SAVE_KEY));
+ const bad=mk();bad.state.units='nonsense';const rb=response();rb.serialized=serializeStoredSave(bad);const s2=storage({[SAVE_KEY]:'held'});
+ console.warn=()=>{};try{assert.equal((await new SimulationCheckpointSaver(authority(async()=>rb),s2).save()).status,'failed');}finally{console.warn=w;}
+ assert.equal(s2.getItem(SAVE_KEY),'held');
+});
