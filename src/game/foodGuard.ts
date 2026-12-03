@@ -4,12 +4,24 @@ import {isDependent,reserveSeconds} from './settlement';
 import {growthTips} from './growthTip';
 import {releaseTreeWorker} from './workAllocation';
 import {releaseConstructionWorker} from './constructionOwnership';
+import {FAM5_SAFEGUARDS} from './foodSafeguards';
 import {fuelStarved,FUEL_STARVED_RULES} from './autoLabour';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
 export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */emergencySeconds:120,emergencyShare:.75,recomputeSeconds:3} as const;
-type Cache={state:Game['state'];at:number;active:boolean;held:Set<number>;blocked:string[]};
+/** FAM5 (c): collapse guard. Shared-routes Auto worlds: when the larder is empty and the village is shrinking, every adult takes food work (building, timber, stone and far trips stop) until about two minutes of food are back. Runtime-only; recomputed from live state. */
+export const COLLAPSE_GUARD_RULES={foodBelow:1,fallWindowSeconds:240,releaseSeconds:120} as const;
+export const collapseGuardRules=(g:Game)=>g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&FAM5_SAFEGUARDS.collapse;
+const popPeaks=new WeakMap<Game,{state:Game['state'];samples:{t:number;n:number}[]}>();
+function popFalling(g:Game){
+  let r=popPeaks.get(g);if(!r||r.state!==g.state){r={state:g.state,samples:[]};popPeaks.set(g,r);}
+  const n=g.state.units.filter(u=>u.team===0&&u.hp>0).length,t=g.state.time;
+  if(!r.samples.length||t-r.samples[r.samples.length-1].t>=5||t<r.samples[r.samples.length-1].t)r.samples.push({t,n});
+  while(r.samples.length&&r.samples[0].t<t-COLLAPSE_GUARD_RULES.fallWindowSeconds)r.samples.shift();
+  return r.samples.some(x=>x.n>n);
+}
+type Cache={state:Game['state'];at:number;active:boolean;held:Set<number>;blocked:string[];collapse:boolean};
 const caches=new WeakMap<Game,Cache>();
 
 const civilian=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&!u.boat&&!u.emergency&&!u.expedition&&!u.envoy&&!u.recalled;
@@ -23,14 +35,19 @@ function compute(g:Game):Cache{
   const active=wasActive?reserve<FOOD_GUARD_RULES.releaseSeconds:reserve<FOOD_GUARD_RULES.engageSeconds;
   const held=new Set<number>();
   const blocked:string[]=[];
+  let collapse=false;
+  if(collapseGuardRules(g)){
+    const falling=popFalling(g),food=g.tribe(0).food;
+    collapse=prior?.state===g.state&&prior.collapse?reserve<COLLAPSE_GUARD_RULES.releaseSeconds:food<COLLAPSE_GUARD_RULES.foodBelow&&falling;
+  }
   const civ=g.state.units.filter(u=>civilian(g,u));
   for(const u of civ){
     const r=u.workReason||'';
     if(/route blocked|cannot reach|no reachable|unreachable/i.test(r)&&(u.job==='food'||u.huntOnly||/hunt|food|catch|forag|fish|field/i.test(r)))blocked.push(r);
   }
-  if(active&&civ.length){
+  if((active||collapse)&&civ.length){
     const emergency=g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&reserve<FOOD_GUARD_RULES.emergencySeconds;
-    const need=Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare:FOOD_GUARD_RULES.workerShare));
+    const need=collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare:FOOD_GUARD_RULES.workerShare));
     for(const u of civ)if(doingFood(u))held.add(u.id);
     if(held.size<need){
       const rest=civ.filter(u=>!held.has(u.id)).sort((a,b)=>Number(committed(a))-Number(committed(b))||a.id-b.id);
@@ -39,7 +56,7 @@ function compute(g:Game):Cache{
   }
   // AUTO6: with the logs out and plenty of (raw) food in store, the guard lets a bounded crew go and cut (see fuelStarved); the wood crew bonus then draws them
   if(active&&fuelStarved(g)){let free=Math.max(1,Math.ceil(civ.length*FUEL_STARVED_RULES.crewShare));for(const u of civ){if(free<=0)break;if(held.has(u.id)&&doingFood(u)&&!committed(u)){held.delete(u.id);free--;}}}
-  const next={state:g.state,at:g.state.time,active,held,blocked};caches.set(g,next);return next;
+  const next={state:g.state,at:g.state.time,active:active||collapse,held,blocked,collapse};caches.set(g,next);return next;
 }
 function cache(g:Game){
   const c=caches.get(g);
@@ -47,6 +64,7 @@ function cache(g:Game){
 }
 /** PERF2: true while the cached verdict is still inside its window, i.e. a read now would not recompute it. */
 export const foodGuardFresh=(g:Game)=>{const c=caches.get(g);return !!c&&c.state===g.state&&g.state.time>=c.at&&g.state.time-c.at<FOOD_GUARD_RULES.recomputeSeconds;};
+export const collapseGuardActive=(g:Game)=>cache(g).collapse;
 export const foodGuardActive=(g:Game)=>cache(g).active;
 /** True when this person is part of the minimum food crew while the guard is on. */
 export const foodGuardHolds=(g:Game,u:Unit)=>u.team===0&&cache(g).held.has(u.id);
@@ -67,7 +85,14 @@ export function foodGuardPullHands(g:Game){
   const c=cache(g);if(!c.active)return 0;
   let n=0;
   for(const u of g.state.units){
-    if(!c.held.has(u.id)||!civilian(g,u)||!autoNonFood(u))continue;
+    if(!c.held.has(u.id)||!civilian(g,u))continue;
+    if(c.collapse){ // FAM5 (c): nothing but food, ordered builds and non-food search trips included; carried goods and explicit job locks stay
+      const awayFromFood=!u.jobLock&&u.carry===0&&!Object.values(u.itemCargo||{}).some(k=>(k||0)>0)&&(u.order==='build'||u.order==='gather'&&!!u.job&&u.job!=='food'&&!(u.node&&'species' in u.node)||u.order==='explore'&&!!u.searchJob&&!['food','hunt'].includes(u.searchJob));
+      if(!awayFromFood)continue;
+      if(u.order==='build'){releaseConstructionWorker(g,u);u.buildOrder=undefined;}else if(u.order==='gather')releaseTreeWorker(g,u);
+      u.node=null;u.job=null;u.order='idle';u.gatherT=0;u.workCheckAt=0;u.searchJob=undefined;u.workReason='Collapse guard: the larder is empty and people are dying, everyone is on food';n++;continue;
+    }
+    if(!autoNonFood(u))continue;
     if(u.order==='build')releaseConstructionWorker(g,u);else releaseTreeWorker(g,u);
     u.node=null;u.job=null;u.order='idle';u.gatherT=0;u.workCheckAt=0;u.workReason='Food guard: reserves are low, moving to food work';n++;
   }

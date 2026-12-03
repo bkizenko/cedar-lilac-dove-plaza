@@ -15,6 +15,7 @@ import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
 import { predisposition } from "./people";
+import {FAM5_SAFEGUARDS} from './foodSafeguards';
 import { habitatAt } from "./ecology";
 
 /** Growth must cover children becoming adults before the next harvest, not
@@ -32,6 +33,15 @@ export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,n
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
   if(g.state.worldOptions?.flowFieldVersion!==1||reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
   return food>=BIRTH_RICH_FOOD_FACTOR*need();
+}
+/** FAM5 (a): graded birth throttle. Stored food against the eating projected until the next expected harvest (the same horizon growthFoodNeed uses, without its margins): a share of birth rounds equal to that coverage goes ahead,
+ * so a village that harvested less than it will eat slows in proportion instead of stopping. 1 = no slowing. Shared-routes worlds only. */
+export const BIRTH_COVERAGE_MARGIN=1;
+export function birthFoodCoverage(g:Game,team:number):number{
+  if(!FAM5_SAFEGUARDS.births||g.state.worldOptions?.flowFieldVersion!==1)return 1;
+  const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
+  const projected=foodDemand(g,team)*untilHarvest*BIRTH_COVERAGE_MARGIN; // winter appetite, spoilage and the new child's own growing-up: the same cushion the field planner asks for
+  return projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
 }
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
