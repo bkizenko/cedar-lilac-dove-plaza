@@ -33,7 +33,7 @@ import {beginExpedition} from "./journeys";
 import {bridgeApproach} from './transport';
 import {carrierCutter} from './forces/bridges';
 import {quarryAvailable} from "./mining";
-import {fishingBank,fishingGrounds} from "./fishing";
+import {fishingBank,hasFishingGrounds} from "./fishing";
 import { predisposition } from "./people";
 import { readyNourishment, preservationAvailable } from "./pantry";
 import {fieldTerrain} from "./fieldTerrain";
@@ -334,6 +334,15 @@ export class WorkBoard {
     return best;
   }
 
+  /** PERF2: true only when both cells are walkable and belong to different 4-connected regions of the labelled walk grid (the same reachability findPath's 8-way moves without corner cutting give).
+   * False whenever the labels may not match the grid, so callers fall back to the full search. */
+  provablyApart(g: Game, a: number, b: number) {
+    const grid = g.walk;
+    if (g.state.walkDirty || this.revision !== g.navigationRevision() || this.labels.length !== grid.length) return false;
+    if (!grid[a] || !grid[b]) return false;
+    const la = this.labels[a], lb = this.labels[b];
+    return la !== 0 && lb !== 0 && la !== lb;
+  }
   private taskComponent(g: Game, node: Node) {
     let value = this.nodeComponents.get(node);
     if (value === undefined) {
@@ -511,7 +520,7 @@ export class WorkBoard {
         }
         if (b.type === "farm" && farmAvailable(g, b))
           add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : reserve<90 ? 100 : 210);
-        if (b.type === "dock" && fishingGrounds(g,b).length) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
+        if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
@@ -571,8 +580,9 @@ export class WorkBoard {
         for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", 2, 45 - t.copper * 0.25);
       if (t.age >= 2)
         for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", 2, 40 - t.iron * 0.25);
+      const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       for (const n of g.state.wildlife)
-        if (huntable(g,n,t.id)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10));
+        if (huntable(g,n,t.id,tamedBy)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10));
       this.tasks.set(t.id, list);
     }
   }

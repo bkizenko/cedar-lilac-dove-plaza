@@ -101,6 +101,14 @@ export function fishingGrounds(g:Game,b:Building,includeEmpty=false){
   return grounds.filter(n=>(includeEmpty||n.amount>=1)&&
     (b.team!==0||g.exploredAt(n.x,n.z))).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
 }
+/** PERF2: fishingGrounds(g,b).length>0 without filtering and sorting the whole list (same survey and cache side effects, same candidates). */
+export function hasFishingGrounds(g:Game,b:Building){
+  const water=dockWaters(g,b),cache=waterCache.get(g)!;
+  let grounds=cache.grounds.get(b.id);
+  if(!grounds){surveyFishingWater(g,b,water);grounds=localGrounds(g,b,water);cache.grounds.set(b.id,grounds);}
+  for(const n of grounds)if(n.amount>=1&&(b.team!==0||g.exploredAt(n.x,n.z)))return true;
+  return false;
+}
 function fishingIssue(g:Game,b:Building){
   const water=dockWaters(g,b);
   if(!water.length)return 'No connected water at this dock — choose a usable shoreline';
