@@ -7,6 +7,7 @@ import {Game} from '../src/game/sim.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {CROPS,trialSamples,seekCropSamples} from '../src/game/cultivation.ts';
+import {growthLimit} from '../src/game/growthTip.ts';
 import {foodPlanHint} from '../src/game/foodPlan.ts';
 import {secondCropHint} from '../src/game/cultivation.ts';
 import {runKnowledgeAction} from '../src/game/knowledge.ts';
@@ -64,7 +65,7 @@ test('MANUAL first-timer bot, real new game, Auto off: water never runs dry, fir
   if(whDone<0&&bl(g,'warehouse').some(b=>g.finished(b)))whDone=g.state.time;
   if(++step%294===0){const th=mine(g).filter(u=>(u.thirstSeconds??0)>=SURVIVAL_RULES.thirstGraceSeconds).length;maxThirsty=Math.max(maxThirsty,th);
    if(Math.floor(g.state.time/300)!==Math.floor((g.state.time-100)/300))popAt[Math.round(g.state.time/300)*300]=mine(g).length;}
-  if(V&&Math.floor(g.state.time/200)!==Math.floor((g.state.time-.34)/200))console.log(Math.round(g.state.time),'pop',mine(g).length,'/',g.popCap(0),'food',Math.round(g.tribe(0).food),'water',Math.round(g.tribe(0).survival?.waterLiters??0),'thirsty',mine(g).filter(u=>(u.thirstSeconds??0)>=180).length,'wood',Math.round(g.tribe(0).wood),'stone',Math.round(g.tribe(0).stone),'hut',hutDone,'wh',whDone,'bld',g.state.buildings.filter(b=>b.team===0&&b.hp>0).map(b=>b.type[0]+(g.finished(b)?'':'*')).join(''),'crops',(g.tribe(0).cultivated||[]).join('+'),'fields',bl(g,'farm').map(f=>f.cropType).join(','));
+  if(V&&Math.floor(g.state.time/200)!==Math.floor((g.state.time-.34)/200))console.log(Math.round(g.state.time),'pop',mine(g).length,'/',g.popCap(0),'food',Math.round(g.tribe(0).food),'water',Math.round(g.tribe(0).survival?.waterLiters??0),'limit',growthLimit(g,0).kind,'res',Math.round(reserveSecondsD(g,0)),'thirsty',mine(g).filter(u=>(u.thirstSeconds??0)>=180).length,'wood',Math.round(g.tribe(0).wood),'stone',Math.round(g.tribe(0).stone),'hut',hutDone,'wh',whDone,'bld',g.state.buildings.filter(b=>b.team===0&&b.hp>0).map(b=>b.type[0]+(g.finished(b)?'':'*')).join(''),'crops',(g.tribe(0).cultivated||[]).join('+'),'fields',bl(g,'farm').map(f=>f.cropType).join(','));
  }
  waterZeroMax=Math.max(waterZeroMax,waterZero);
  const t=g.tribe(0);

@@ -22,3 +22,10 @@ test('Auto work: a reserve above 480 s but below the full-horizon need still per
 test('Auto work still blocks births on a thin reserve',()=>{
  const g=village(true),before=g.popNow(0);g.tribe(0).food=foodDemand(g,0)*300;g.tickPeople(.1);assert.equal(g.popNow(0),before);
 });
+test('MAN3: manual play (Auto off) in a shared-routes world gets the same capped horizon and grows; default worlds keep the full horizon',()=>{
+ const d=village(false);d.state.autoWorkEnabled=false;const full=growthFoodNeed(d,0);
+ const m=village(true);m.state.autoWorkEnabled=false;
+ assert.ok(growthFoodNeed(m,0)<full,'manual capped need is lower in autumn');
+ const before=m.popNow(0);m.tribe(0).food=growthFoodNeed(m,0)+30;assert.ok(reserveSeconds(m,0)>=480);m.tickPeople(.1);
+ assert.equal(m.popNow(0),before+1,'manual healthy reserve grows');
+});
