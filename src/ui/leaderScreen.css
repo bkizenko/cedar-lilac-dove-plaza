@@ -119,3 +119,7 @@
 /* UI8 / BT14-7: styles.css gives every `.encounter-dialog button` display:block;width:100%;min-height:3rem (specificity 0,1,1), which beat the plain `.ls-dismiss` rule and stretched the x across the whole header
    (216-356 x 52 px) over the leader's name. This rule is stronger: a 30 px corner icon. */
 :root .encounter-dialog .ls-dismiss{display:inline-flex;width:30px;min-width:30px;height:30px;min-height:30px;padding:0;margin:0 0 0 auto;flex:none;align-self:flex-start;font-size:18px;line-height:1;border-radius:var(--hw-r-s,10px)}
+/* BT15-1/2: hearth.css `:root:not([data-hw-ui]) .encounter-dialog button{min-height:var(--hw-hit)}` is 0,3,1 and beat the rules above (x was 30x52, Back bar 52 px, which left ~89 px of the More list at 1024). Same selector plus the class wins (0,4,0). */
+:root:not([data-hw-ui]) .encounter-dialog .ls-dismiss{width:30px;min-width:30px;height:30px;min-height:30px;padding:0}
+:root:not([data-hw-ui]) .encounter-docked .ls-back{min-height:32px;height:32px;padding:0 10px}
+:root:not([data-hw-ui]) .encounter-docked .ls-sub .ls-opt{min-height:40px}

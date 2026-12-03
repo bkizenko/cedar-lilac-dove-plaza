@@ -13,6 +13,11 @@ test('BT14-7: the x is a 28-32 px corner icon and its rule outranks styles.css `
  const d=rules(css,':root .encounter-dialog .ls-dismiss')[0];assert.ok(d,'override rule exists (3 classes + :root beats 1 class + 1 element)');
  for(const k of ['width','min-width','height','min-height']){const v=parseInt(d[k]);assert.ok(v>=28&&v<=32,`${k} ${d[k]}`);}
  assert.equal(d.padding,'0');assert.equal(d['margin'],'0 0 0 auto');
+ // BT15-1: hearth.css `:root:not([data-hw-ui]) .encounter-dialog button{min-height:var(--hw-hit)}` is (0,3,1); the 0,3,0 rule lost and the x was 30x52.
+ const h=rd('../src/ui/hearth/hearth.css'),hit=rules(strip(h),':root:not([data-hw-ui]) .encounter-dialog button')[0];assert.match(hit['min-height'],/--hw-hit/);
+ const n=rules(css,':root:not([data-hw-ui]) .encounter-dialog .ls-dismiss')[0];assert.ok(n,'higher-specificity (0,4,0) dismiss rule');
+ assert.equal(parseInt(n['min-height']),30);assert.equal(parseInt(n.height),30);
+ const b=rules(css,':root:not([data-hw-ui]) .encounter-docked .ls-back')[0];assert.ok(b&&parseInt(b['min-height'])<=32,'BT15-2: Back bar stays 32 px under the hearth hit rule');
 });
 test('BT14-3: the card may grow taller than 420 when the viewport has room, and the speech/sub-panel keep real minimums',()=>{
  assert.ok(MEET.tall>=560&&MEET.tall>MEET.maxH);

@@ -271,8 +271,22 @@ export function seekCropSamples(g:Game){
 }
 
 /** One short automatic trial, with food work protected and explicit orders respected. */
+const orphanedTrialSince=new WeakMap<object,number>();
+/** Manual shared-routes villages: an experimenter pulled away by a meeting card or any
+ * interrupt must not leave the paid trial silently stalled. After a short grace, an idle
+ * adult is re-seated; if nobody is free the Ages/HUD text asks the player to resume. */
+function reseatManualTrial(g:Game){
+ const t=g.tribe(0),trial=t?.cropTrial;
+ if(!trial||g.state.worldOptions?.flowFieldVersion!==1){if(t)orphanedTrialSince.delete(t);return;}
+ if(g.state.units.some(u=>u.team===0&&u.hp>0&&u.studyCrop===trial.kind)){orphanedTrialSince.delete(t);return;}
+ const since=orphanedTrialSince.get(t);if(since===undefined){orphanedTrialSince.set(t,g.state.time);return;}
+ if(g.state.time-since<15||reserveSeconds(g,0)<120||g.state.weather==='storm')return;
+ // Manual villages leave residents on 'hold', which the automatic picker skips, so choose among truly idle adults here.
+ for(const u of g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&['idle','hold'].includes(u.order)&&!u.jobLock&&u.buildOrder===undefined&&!u.recalled&&!u.emergency&&u.carry===0).sort((a,b)=>a.id-b.id).slice(0,6))
+  if(beginCropTrial(g,trial.kind,0,false,u.id)){orphanedTrialSince.delete(t);g.banner('Seed trial resumed: an idle adult was sent back to the experiment.',4);return;}
+}
 export function tickAutomaticCultivation(g:Game){
- if(g.state.autoWorkEnabled===false)return;
+ if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
  if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm')return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));

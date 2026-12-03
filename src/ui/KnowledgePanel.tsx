@@ -13,7 +13,9 @@ export function primaryKnowledgeAction(topic:KnowledgeTopic){
  return (topic.stage!=='need'&&available.find(action=>action.id.startsWith('trial:')))||(['proven','adoption'].includes(topic.stage)&&topic.id.startsWith('crop:')&&available.find(action=>action.id==='place:farm'))||available[0]||topic.actions[0];
 }
 function topicIcon(topic:KnowledgeTopic){return topic.id.startsWith('crop:')?Wheat:/boat|transport|haul/i.test(topic.id)?Ship:/house|housing|shelter/i.test(topic.id)?House:/copper|iron|tool|craft/i.test(topic.id)?Hammer:/fibre|plant|pasture/i.test(topic.id)?Leaf:/war|defen/i.test(topic.id)?Shield:topic.stage==='experiment'?FlaskConical:BookOpen;}
-function shortAction(label:string){return label.replace(/^Try /,'Make ').replace(/^Choose (?:a )?/,'Place ').replace(/ site$/,'');}
+/** Last line of defence: split any raw camelCase building/crop id that reaches a label. */
+export const humaniseIds=(text:string)=>text.replace(/\b([a-z]+)((?:[A-Z][a-z]+)+)\b/g,(_m,a:string,b:string)=>`${a} ${b.replace(/([A-Z])/g,' $1').trim().toLowerCase()}`);
+function shortAction(label:string){return humaniseIds(label).replace(/^Try /,'Make ').replace(/^Choose (?:a )?/,'Place ').replace(/ site$/,'');}
 export function KnowledgeTopicRow({topic,onAction}:{topic:KnowledgeTopic;onAction:(id:string)=>void}){
  const [details,setDetails]=useState(false),primary=primaryKnowledgeAction(topic),progress=topic.progress,Icon=topicIcon(topic);
  const button=(action:KnowledgeAction)=> <GameTooltip key={action.id} title={action.label} description={action.blockedReason||undefined}><button type="button" className="min-h-11 max-w-[10.5rem] shrink-0 rounded-md border border-bronze/40 px-2 py-1.5 text-left text-xs leading-tight break-words disabled:opacity-50" disabled={!!action.blockedReason} onClick={()=>onAction(action.id)}>{shortAction(action.label)}</button></GameTooltip>;
