@@ -87,16 +87,19 @@ const towerUnpaidOk=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFi
 /** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
 export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  const out:BldType[]=[];if(team!==0)return out;
- const A=adultsOf(g,team).length;if(A<R.barracksAdults)return out;
+ const A=adultsOf(g,team).length;
+ // HOUSE2 (BT13-3): a village of 7-8 adults never got a tower (the whole list waited for 8 adults and the tower for 14). A shared-routes Auto village names its first watchtower from 6 adults once guarding is due; the barracks keeps its 8.
+ const flowAuto=g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true;
+ if(A<(flowAuto?R.minAdults:R.barracksAdults))return out;
  const threat=defenceThreat(g,team),T=invasionTuning(g);
  if(threat.level===0&&!(T.enabled&&g.state.time>=T.first*R.guardFromShare))return out;
  const t=g.tribe(team),age=t?.age??0;
- if(!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
+ if(A>=R.barracksAdults&&!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
   if(barracksRaisable(g,team))out.push('barracks');
   // AUTO4: not yet. A palisade section (6 wood, age 0) is the real evidence 'build.lookout' (timber frame) asks for; tickAutoDefence starts the trial.
   else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections+practiceSectionsWanted(g)&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
  }
- const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
+ const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,Math.max(flowAuto?1:0,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults)));
  if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&((t.stone||0)>=BUILDINGS.watchtower.stone||towerUnpaidOk(g,team))&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
  return out;
 }

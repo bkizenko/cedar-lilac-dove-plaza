@@ -5,6 +5,7 @@
 import type {Game} from '@/game/sim';
 import {foodDays,waterDays} from './glanceReads';
 import {foodOutlook,foodPlanHint} from '@/game/foodPlan';
+import {suggestSite,siteTip} from '@/game/siteSuggest';
 import {yearSecondsOf} from '@/game/calendarPacing';
 
 export type FirstNeedKind='water'|'fire'|'shelter'|'food';
@@ -32,13 +33,16 @@ export function firstNeeds(g:Game):FirstNeed[]{
  const fd=foodDays(g),outlook=foodOutlook(g,0),early=g.state.time<FIRST_NEED_RULES.foodOutlookYears*yearSecondsOf(g.state);
  const foodOk=(fd===null?g.tribe(0).food>0:fd>=FIRST_NEED_RULES.foodDays)&&(!early||outlook.secured);
  const farmSite=mine.find(b=>b.type==='farm');
+ const pop=g.state.units.filter(u=>u.team===0&&u.hp>0).length,overBeds=roofs.length>0&&!shelterSite&&pop>Math.max(1,roofs.length*4+4);
+ // HOUSE2 (BT13-2): with every bed taken the chip points at open ground for the next home (shared-routes worlds), not at an old roof.
+ const hs=overBeds?suggestSite(g,'hut'):null,shelterAt=shelterSite?placeAt(shelterSite):hs?{x:hs.x,y:g.height(hs.x,hs.z),z:hs.z}:placeAt(roofs[0]??home);
  return [
   {kind:'water',label:'Water',met:waterOk,at:unfinishedWell?placeAt(unfinishedWell):homeAt,
    hint:waterOk?'Water is secured.':unfinishedWell?'The well is still being dug; water is collected until it is done.':'Collected water is running short. Dig a well or send people to carry water.'},
   {kind:'fire',label:'Fire',met:!!fireBuilt,at:placeAt(fireBuilt??fireSite??home),
    hint:fireBuilt?'A hearth burns.':fireSite?'The hearth is not finished yet; fire keeps people warm and cooks food.':'No hearth yet. A fire keeps people warm and cooks food.'},
-  {kind:'shelter',label:'Shelter',met:roofs.length>0&&g.state.units.filter(u=>u.team===0&&u.hp>0).length<=Math.max(1,roofs.length*4+4),at:placeAt(shelterSite??roofs[0]??home),
-   hint:roofs.length===0?'Nobody has a roof yet. Build a hut or house.':shelterSite?'A house is going up; people sleep rough until it is done.':'There are more people than beds. Build another house.'},
+  {kind:'shelter',label:'Shelter',met:roofs.length>0&&g.state.units.filter(u=>u.team===0&&u.hp>0).length<=Math.max(1,roofs.length*4+4),at:shelterAt,
+   hint:roofs.length===0?'Nobody has a roof yet. Build a hut or house.':shelterSite?'A house is going up; people sleep rough until it is done.':'There are more people than beds. Build another house.'+siteTip(g,'hut','a hut')},
   {kind:'food',label:'Food',met:foodOk,at:farmSite?placeAt(farmSite):homeAt,
    hint:foodOk?'Food is secured.':fd!==null?foodPlanHint(g,outlook):'The pantry is empty. Gather, hunt or fish.'},
  ];
