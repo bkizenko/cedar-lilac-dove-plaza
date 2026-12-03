@@ -2,7 +2,9 @@ import {localWaterRevision} from './indexedLocalWater';
 import type {Game} from './sim';
 import {sameTypedValues} from './terrainWalkCache';
 
-export const WATER_NAVIGATION_RULES={sliceMilliseconds:2,sliceCadenceMilliseconds:16,operationsPerYield:128} as const;
+export const WATER_NAVIGATION_RULES={sliceMilliseconds:2,sliceCadenceMilliseconds:16,operationsPerYield:128,
+ /** Step-count budget for shared-routes worlds (flowFieldVersion 1): generator steps earned per second of simulated time, and the most one call may spend. Replaces the wall-clock slice so a given seed publishes its water navigation at the same simulated time on any machine. */
+ stepsPerSimulatedSecond:1200,maximumStepsPerCall:48} as const;
 export type WaterNavigation={revision:number;grid:Uint8Array;labels:Int32Array;width:number};
 export type WaterNavigationRequest={status:'pending'}|{status:'ready';navigation:WaterNavigation};
 type Key={world:Game['world'];banks:Game['world']['bankTerrain'];state:Game['state'];walk:Uint8Array;revision:number;size:number;waterY:number;baseWaterY:number;heights:Float32Array;water?:Float32Array;terrainRevision:number;height:Game['height'];waterAt:Game['waterAt'];customTime:number|undefined;bodyRevision:number};
@@ -11,7 +13,7 @@ type Snapshot={key:Key;walkCopy:Uint8Array;heightCopy:Float32Array;waterCopy?:Fl
 type Completed={key:Key;navigation:WaterNavigation;outputCopy:Uint8Array};
 type Built={navigation:WaterNavigation;snapshot:Snapshot;base:Base};
 type Job={waterOnly:boolean;key:Key;generator:Generator<void,Built>};
-type Runtime={world:Game['world'];state:Game['state'];completed:Map<boolean,Completed>;pending:Set<boolean>;job?:Job;lastSlice:number;base?:Base;metrics:{slices:number;maximumSliceMs:number;builds:number;baseReuses:number;labelReuses:number;restarts:number}};
+type Runtime={world:Game['world'];state:Game['state'];completed:Map<boolean,Completed>;pending:Set<boolean>;job?:Job;lastSlice:number;stepClock?:{time:number;credit:number};base?:Base;metrics:{slices:number;maximumSliceMs:number;builds:number;baseReuses:number;labelReuses:number;restarts:number}};
 const runtimes=new WeakMap<Game,Runtime>();
 function runtime(g:Game){let r=runtimes.get(g);if(!r||r.world!==g.world||r.state!==g.state){r={world:g.world,state:g.state,completed:new Map(),pending:new Set(),lastSlice:-Infinity,metrics:{slices:0,maximumSliceMs:0,builds:0,baseReuses:0,labelReuses:0,restarts:0}};runtimes.set(g,r);}return r;}
 function canonical(g:Game){const p=Object.getPrototypeOf(g);return g.height===p.height&&g.waterAt===p.waterAt;}
@@ -98,12 +100,20 @@ export function requestWaterNavigation(g:Game,waterOnly=true):WaterNavigationReq
  const ready=r.completed.get(waterOnly);return ready&&current(g,ready.key)?{status:'ready',navigation:ready.navigation}:{status:'pending'};
 }
 /** Shared budget across both navigation modes and every caller in a frame. */
+/** Generator steps this call may run. Wall-clock mode (older worlds): as many as fit in the 2 ms slice, at most one slice per 16 ms. Shared-routes worlds: a deterministic number earned from simulated time. */
+function stepAllowance(g:Game,r:Runtime,start:number):number{
+ if(g.state.worldOptions?.flowFieldVersion!==1){if(start-r.lastSlice<WATER_NAVIGATION_RULES.sliceCadenceMilliseconds)return 0;r.lastSlice=start;return -1;}
+ const R=WATER_NAVIGATION_RULES,clock=r.stepClock??(r.stepClock={time:g.state.time,credit:R.maximumStepsPerCall});
+ const elapsed=g.state.time-clock.time;if(elapsed<0)clock.credit=R.maximumStepsPerCall;else clock.credit=Math.min(R.maximumStepsPerCall,clock.credit+elapsed*R.stepsPerSimulatedSecond);
+ clock.time=g.state.time;const steps=Math.floor(clock.credit);clock.credit-=steps;return steps;
+}
 export function tickWaterNavigationPreparation(g:Game){
  const cached=runtimes.get(g);if(!cached)return;const r=runtime(g);if(!r.pending.size)return;
- const start=performance.now();if(start-r.lastSlice<WATER_NAVIGATION_RULES.sliceCadenceMilliseconds)return;r.lastSlice=start;
+ const start=performance.now(),allowance=stepAllowance(g,r,start);if(allowance===0)return;
  if(g.state.walkDirty)return;
+ let spent=0;
  try{
-  while(performance.now()-start<WATER_NAVIGATION_RULES.sliceMilliseconds){
+  while(allowance<0?performance.now()-start<WATER_NAVIGATION_RULES.sliceMilliseconds:spent++<allowance){
    if(r.job&&!current(g,r.job.key)){r.job=undefined;r.metrics.restarts++;}
    if(!r.job){const mode=r.pending.values().next();if(mode.done)break;const k=key(g);r.job={waterOnly:mode.value,key:k,generator:build(g,r,k,mode.value)};}
    const job=r.job,result=job.generator.next();if(result.done){r.job=undefined;publish(g,r,job.waterOnly,result.value);}
