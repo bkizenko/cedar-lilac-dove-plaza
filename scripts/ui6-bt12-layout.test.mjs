@@ -72,8 +72,8 @@ test('BT12-3: source — compact leader card, placement from measured rects, "mo
  assert.match(mp,/\[data-meet-floor\]/);assert.match(mp,/\.hw-map-wrap/);assert.match(mp,/\.hw-notes/);assert.match(mp,/\.hw-dock\b/);assert.match(mp,/\.hw-rail/);
  assert.ok(OBSTACLE_SELECTORS.some(s=>s.tier===1&&/hw-sel/.test(s.css))===false,'the Selected card is tier 2');
  assert.match(ls,/encounter-docked\{[^}]*max-height:var\(--meet-max/);assert.match(ls,/\.ls-line\[data-clamp="2"\]>div\{[^}]*-webkit-line-clamp:2/);
- assert.match(ls,/\.encounter-docked \.ls-opts\{display:flex;flex-wrap:wrap/);assert.match(ls,/\.encounter-docked \.ls-panel\{[^}]*overflow:hidden/);
- assert.match(ls,/\.encounter-docked \.ls-line\{[^}]*overflow:auto/);assert.match(ls,/\.encounter-docked \.ls-opt\{min-height:38px/);
+ // UI7 / BT13-4: the old assertions (panel overflow:hidden, line overflow:auto, flex-wrap replies) described the layout that clipped the replies; the real-CSS checks are in ui7-bt13-meeting-css.test.mjs
+ assert.match(ls,/\.encounter-docked \.ls-opts\{display:grid/);assert.match(ls,/\.encounter-docked \.ls-talk\{[^}]*overflow-y:auto/);assert.match(ls,/\.encounter-docked \.ls-opt\{min-height:38px/);
  assert.match(lsx,/className="ls-more"/);assert.match(lsx,/data-clamp=/);assert.match(lsx,/scrollHeight>el\.clientHeight/);
 });
 test('BT12-7: the placement strip is above the Selected card or alone at the bottom, fully visible at 1024 and 1440, with and without a selection',()=>{

@@ -104,7 +104,7 @@ function LeaderFigure({engine,speakerId,name,expression,gesture,beat}:{engine:En
 }
 
 /** The leader screen: themed backdrop, animated leader, their line, and 2-5 options built by leaderScreenView. */
-export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode}){
+export function LeaderScreen({engine,model,onClose,more,onDismiss}:{engine:Engine;model:LeaderScreenModel;onClose:()=>void;more?:ReactNode;onDismiss?:()=>void}){
  const [last,setLast]=useState<LeaderReaction|null>(null),[beat,setBeat]=useState(0),[panel,setPanel]=useState<null|'talk'|'trade'|'more'>(null),[busy,setBusy]=useState(false);
  const [topic,setTopic]=useState<LeaderTopic>('welcome');
  // UI6 / BT12-3: the docked card clamps the line to two lines (CSS) and offers "more" only when the line really is longer; a new line starts clamped again.
@@ -141,12 +141,14 @@ export function LeaderScreen({engine,model,onClose,more}:{engine:Engine;model:Le
   <div className="ls-stage" aria-hidden="true"><i className="ls-hills"/><i className="ls-fire"/></div>
   <LeaderFigure engine={engine} speakerId={model.speakerId} name={model.name} expression={view.expression} gesture={view.gesture} beat={beat}/>
   <section className="ls-panel" aria-labelledby="ls-name">
-   <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div></header>
+   <header className="ls-head"><SocietyFlag game={g} team={model.team}/><div><h2 id="ls-name">{model.name}</h2><p>{model.role} of {model.society}</p></div>{onDismiss&&<button type="button" className="ls-dismiss" aria-label="Close this meeting (observe)" title="Close (Esc)" onClick={onDismiss}>×</button>}</header>
+   <div className="ls-talk">
    {chip&&!last&&<FirstContactLine engine={engine} team={model.team} at={meetAt}/>}
    <blockquote className="ls-line" role="log" aria-live="polite" aria-label="Leader says" data-tier={chip?.tier} data-clamp={expand?undefined:'2'} data-over={over?'1':undefined}><div key={beat} ref={lineRef}>{speech?.speech?<SpeechLine speech={speech.speech} fallback={view.line}/>:<p>{view.line}</p>}</div>{over&&<button type="button" className="ls-more" aria-expanded={expand} onClick={()=>setExpand(v=>!v)}>{expand?'less':'more'}</button>}</blockquote>
    {chip&&<TongueChip engine={engine} team={model.team} at={meetAt}/>}
-   {!panel&&chip?.tier==='gestures'&&<GestureChoices options={view.options.map(o=>({id:o.id,disabled:o.disabled,reason:o.reason}))} busy={busy} onPick={id=>void choose(id as LeaderActionId)}/>}
-   {!panel&&chip?.tier!=='gestures'&&<ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason||o.hint} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul>}
+   </div>
+   {!panel&&chip?.tier==='gestures'&&<div className="ls-replies"><GestureChoices options={view.options.map(o=>({id:o.id,disabled:o.disabled,reason:o.reason}))} busy={busy} onPick={id=>void choose(id as LeaderActionId)}/></div>}
+   {!panel&&chip?.tier!=='gestures'&&<div className="ls-replies"><ul className="ls-opts" aria-label="Reply">{view.options.map(o=><li key={o.id}><button type="button" className="ls-opt" data-option={o.id} data-tone={o.tone} disabled={o.disabled||busy} title={o.reason||o.hint} onClick={()=>void choose(o.id)}><b>{o.label}</b>{(o.reason||o.hint)&&<small>{o.disabled?o.reason:o.hint}</small>}</button></li>)}</ul></div>}
    {panel&&<div className="ls-sub">
     <button type="button" className="ls-back" onClick={()=>setPanel(null)}><ChevronLeft size={18}/>Back</button>
     {panel==='talk'&&enc&&<ul className="ls-opts">{talkChoices.map(c=>c.blocked?sub(c.label,c.blocked,false,()=>{setLast({action:'talk',ok:false,text:c.blocked});setBeat(b=>b+1);},c.id):sub(c.label,undefined,true,()=>{const next=leaderDialogue(g,enc.person,enc.stranger,c.topic);setTopic(c.topic!);setLast({action:'talk',ok:!next.issue,text:next.issue||next.reply});setBeat(b=>b+1);},c.id))}</ul>}

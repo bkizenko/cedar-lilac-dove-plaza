@@ -3,7 +3,8 @@ import type {Engine} from '@/game/engine';
 import {answerEncounter} from '@/game/encounters';
 import {FirstContact} from './hearth/FirstContact';
 import {LeaderScreen,meetingModel} from './LeaderScreen';
-import {meetingSizes,placeMeeting,OBSTACLE_SELECTORS,type Obstacle,type Rect} from './meetingPlace';
+import {useEscapeClose} from './hearth/escapeStack';
+import {meetingSizes,placeMeeting,fixedHeight,SHRINK,OBSTACLE_SELECTORS,type Obstacle,type Rect} from './meetingPlace';
 /** The meeting: a leader screen (animated leader over their people's land, their line, a few replies). Every verb of the old
  * ledger stays one tap away under More options. Escape still means "observe". */
 export function EncounterDialog({engine}:{engine:Engine|null}){
@@ -25,17 +26,22 @@ export function EncounterDialog({engine}:{engine:Engine|null}){
    const view={w:window.innerWidth,h:window.innerHeight},obs=read();
    const next=[view.w,view.h,d.textContent?.length||0,d.querySelectorAll('button').length,...obs.map(o=>`${o.tier}${Math.round(o.x)},${Math.round(o.y)},${Math.round(o.w)},${Math.round(o.h)}`)].join('|');
    if(!force&&next===sig)return;sig=next;
-   const st=d.style,natural=(w:number)=>{st.width=`${w}px`;st.maxHeight='none';return d.getBoundingClientRect().height;};
-   const sizes=meetingSizes(view.w,natural),p=placeMeeting(view,obs,sizes,kept);kept=p.ok?{x:p.x,y:p.y,w:p.w,h:p.h}:null;
+   // The card's real height is measured (width set, max-height lifted); the floor is that height minus what the speech/sub-panel can give up, so the replies always fit.
+   const st=d.style,natural=(w:number)=>{st.width=`${w}px`;st.maxHeight='none';return d.getBoundingClientRect().height;},
+    floor=(w:number)=>{const total=natural(w),regions:{h:number;min:number}[]=[];for(const {css,min} of SHRINK){const el=d.querySelector<HTMLElement>(css);if(el)regions.push({h:Math.max(el.offsetHeight,el.scrollHeight),min});}return fixedHeight(total,regions);};
+   const sizes=meetingSizes(view.w,natural,floor),p=placeMeeting(view,obs,sizes,kept);kept=p.ok?{x:p.x,y:p.y,w:p.w,h:p.h}:null;
    st.left=`${Math.round(p.x)}px`;st.top=`${Math.round(p.y)}px`;st.right='auto';st.width=`${p.w}px`;st.maxHeight=`${Math.round(p.h)}px`;st.setProperty('--meet-max',`${Math.round(p.h)}px`);
   };
   fit(true);const t=window.setInterval(fit,400);const onResize=()=>fit(true);window.addEventListener('resize',onResize);return()=>{window.clearInterval(t);window.removeEventListener('resize',onResize);};
  },[running,encounter]);
+ // Escape means "observe" (a non-modal dialog gets no native cancel event, so it is also on the shared Escape stack).
+ const dismiss=()=>{if(!engine)return;answerEncounter(engine.game,'observe');engine.canvas.focus();engine.pushHud();};
+ useEscapeClose(dismiss,running);
  if(!engine||!encounter)return null;
  const model=meetingModel(engine);
  const close=()=>{engine.canvas.focus();engine.pushHud();};
  return <dialog ref={ref} className={`play-guide encounter-dialog fc ls-dialog${running?' encounter-docked':''}`} aria-labelledby="ls-name" onCancel={e=>{e.preventDefault();answerEncounter(engine.game,'observe');close();}}>
-  {model?<LeaderScreen key={`${encounter.person}:${encounter.stranger}`} engine={engine} model={model} onClose={close} more={<FirstContact engine={engine} compact/>}/>
+  {model?<LeaderScreen key={`${encounter.person}:${encounter.stranger}`} engine={engine} model={model} onClose={close} onDismiss={running?dismiss:undefined} more={<FirstContact engine={engine} compact/>}/>
    :<FirstContact key={`${encounter.person}:${encounter.stranger}`} engine={engine}/>}
  </dialog>;
 }
