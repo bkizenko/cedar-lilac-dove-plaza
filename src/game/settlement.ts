@@ -672,6 +672,7 @@ export class WorkBoard {
     const cornerstones=()=>cornerstoneList??=g.state.buildings.filter(b=>b.team===u.team&&b.type==="cornerstone"&&g.finished(b));
     const cornerstoneNear=(x:number,z:number)=>{for(const b of cornerstones())if(Math.hypot(b.x-x,b.z-z)<=CORNERSTONE_R)return true;return false;};
     let guardTouched=u.team!==0;
+    const flowBuildGate=g.state.worldOptions?.flowFieldVersion===1;
     const sowingCeiling=sowPush?Math.max(0,RIVAL_GROWTH_RULES.sowingPush):0;
     const consider = (task: Task): void => {
       if (best!==null&&guardTouched&&(task.kind==='wood'||task.kind==='stone')) {
@@ -702,7 +703,8 @@ export class WorkBoard {
       if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time) return;
       if ("hp" in task.node && task.node.hp <= 0 && !("species" in task.node&&huntable(g,task.node,u.team))) return;
       if ("amount" in task.node && task.node.amount <= 0) return;
-      if(task.kind==='build'){const b=task.node as Building;if(!hasConstructionWork(b)||b.planPaused||b.renovation&&(!housingOwnerCanContinue(b.renovation,u.team)||b.renovation.mode==='new'&&!knowsHousing(u)))return;}
+      if(task.kind==='build'){const b=task.node as Building;if(flowBuildGate&&b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined&&(u as {sitePreparationId?:number}).sitePreparationId!==b.id)return; // START1: a site still being cleared takes its clearing crew (capped) from the site review, not idle builders from the board
+   if(!hasConstructionWork(b)||b.planPaused||b.renovation&&(!housingOwnerCanContinue(b.renovation,u.team)||b.renovation.mode==='new'&&!knowsHousing(u)))return;}
       if (
         task.kind==='food' && "type" in task.node &&
         task.node.type === "farm" &&

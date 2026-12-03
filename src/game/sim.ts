@@ -1828,7 +1828,7 @@ export class Game {
 
   buildAI(u: Unit, dt: number) {
     const b = u.node && "type" in u.node ? (u.node as Building) : this.nearestUnbuilt(u);
-    if(b&&pendingSitePreparation(b)){if(!assignSitePreparation(this,u,b))u.workReason='Site clearing must finish before construction';return;}
+    if(b&&pendingSitePreparation(b)){if(!assignSitePreparation(this,u,b)){if(this.state.worldOptions?.flowFieldVersion===1&&u.buildOrder===undefined&&!u.constructionQueue?.sites?.length&&!u.jobLock){releaseConstructionWorker(this,u);u.node=null;u.order='idle';u.workCheckAt=0;u.workReason='Site clearing must finish: back to the work board';}else u.workReason='Site clearing must finish before construction';}return;} // START1: a board-assigned builder with no clearing seat goes back to the board instead of standing at the site
     if(b?.renovation){housingAI(this,u,b,dt);return;}
     if(b?.expansion){if(!reserveConstructionWorker(this,u,b))return;if(expansionWork(this,u,b,dt)){if(!b.expansion)completeConstructionTarget(this,b);else if(u.order!=='build')releaseConstructionWorker(this,u);return;}}
     if (!b || b.hp <= 0 || b.build >= 1 || b.plannedCost) {

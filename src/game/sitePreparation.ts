@@ -3,7 +3,7 @@ import {towerPlatformSpec,validTowerPlatform} from './towerPlatforms';
 import {queueConstruction} from './constructionQueue';
 import type {Game} from './sim';
 import type {Building,ResourceNode,Cost,Unit,BldType} from './types';
-import {isDependent} from './settlement';
+import {isDependent,reserveSeconds} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {releaseConstructionWorker} from './constructionOwnership';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
@@ -89,6 +89,16 @@ export function clearingApproach(g:Game,u:Unit,n:ResourceNode){
  return at;
 }
 export type PreparationWorker=Unit&{sitePreparationId?:number};
+/** START1 (BT12-1): in a real new game with 5 people, one site could take 4 of them (and a 5th waited as its builder) while the larder fell from 147 to 54 and nobody gathered food:
+ * the village starved to defeat by t~900. Shared-routes worlds only: how many people one clearing may hold at once. Never more than 40% of the adults (at least one), one while the ready
+ * food is under 240 s, nobody while it is under 90 s (the site waits; the board sends those hands to food). Default worlds keep the fixed maximum. */
+export const PREPARATION_CREW_RULES={share:.4,thinReserveSeconds:240,emptyReserveSeconds:90} as const;
+export function preparationCrewCap(g:Game,team:number):number{
+ if(g.state.worldOptions?.flowFieldVersion!==1)return SITE_PREPARATION_RULES.maximumWorkers;
+ const reserve=reserveSeconds(g,team);if(reserve<PREPARATION_CREW_RULES.emptyReserveSeconds)return 0;if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds)return 1;
+ let adults=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u))adults++;
+ return Math.min(SITE_PREPARATION_RULES.maximumWorkers,Math.max(1,Math.floor(adults*PREPARATION_CREW_RULES.share)));
+}
 /** Temporary saved actor intent uses the ordinary finite resource executor. */
 export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite){
  if(!b.sitePreparation||b.sitePreparation.paused||b.hp<=0||u.team!==b.team||u.hp<=0||u.type!=='worker'||isDependent(g,u)||u.militia||u.prisoner||u.emergency||u.recalled||u.resting||u.shelterId||u.scout||u.expedition||u.envoy||u.visit||u.foundingJourney||u.tributeJourney||u.trade||u.drill!=null||u.stationOnArrival||u.sitePreparationId!==undefined&&u.sitePreparationId!==b.id||u.buildOrder!==undefined&&u.buildOrder!==b.id||hasTaskCommitment(u,'sitePreparationId'))return false;
@@ -97,7 +107,7 @@ export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite)
  const status=sitePreparationStatus(g,b);if(status.phase!=='clearing')return false;
  if(u.sitePreparationId===b.id&&u.order==='gather'&&u.node&&status.remaining.some(n=>n===u.node))return true;
  const owners=g.state.units.filter(other=>other.hp>0&&(other as PreparationWorker).sitePreparationId===b.id);
- if(!owners.includes(u)&&owners.length>=SITE_PREPARATION_RULES.maximumWorkers)return false;
+ if(!owners.includes(u)&&owners.length>=preparationCrewCap(g,b.team))return false;
  for(const n of [...status.remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
   const peers=g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
   if(peers>=2)continue;
@@ -119,8 +129,16 @@ export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationI
  // STAB3: a person with nothing to clear gives up the clearing place (four such people filled the four places and nobody who could reach the last tree was let in); shared-routes worlds only
  if(g.state.worldOptions?.flowFieldVersion===1&&u.sitePreparationId===b.id&&!u.buildOrder){releaseSitePreparationWorker(g,u);u.workReason='No clearing source to work just now';return false;}
  u.order='hold';u.node=null;u.workReason='Waiting for a reachable clearing source';return true;}
+/** START1: when the food reserve falls or the crew cap shrinks, clearers beyond the cap (those furthest from the site first, loaded ones never) go back to the work board. */
+function trimPreparationCrews(g:Game){
+ const by=new Map<number,PreparationWorker[]>();
+ for(const u of g.state.units){const id=(u as PreparationWorker).sitePreparationId;if(id===undefined||u.hp<=0)continue;const l=by.get(id)||[];l.push(u);by.set(id,l);}
+ for(const [id,list] of by){const b=g.state.buildings.find(x=>x.id===id);if(!b||b.hp<=0)continue;const cap=preparationCrewCap(g,b.team);if(list.length<=cap)continue;
+  const movable=list.filter(u=>u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)).sort((a,c)=>Math.hypot(c.x-b.x,c.z-b.z)-Math.hypot(a.x-b.x,a.z-b.z));
+  for(const u of movable.slice(0,list.length-cap)){releaseSitePreparationWorker(g,u);g.workBoard.reset();}}
+}
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
-export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&reviewClearingStall(g,b,status.remaining))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
+export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&reviewClearingStall(g,b,status.remaining))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
 /** STAB2 / BT8-1: a site whose remaining clearing sources nobody can reach (a berry bush on an unwalkable tile, a tree walled in by water) kept its hut
  * "Waiting for a reachable clearing source" for 1150 s. Reads only the world: after UNREACHABLE_SECONDS with no progress, a remaining source that none of the
  * society's people near the site can walk to is treated as cleared (its stock set to nothing); a site that still makes no progress after STALL_CANCEL_SECONDS is
