@@ -7,6 +7,7 @@ import {ageHas} from './ageBenefits';
 import {foodGuardHolds,foodGuardFresh} from './foodGuard';
 import {navalIndependentFood} from './navalFleet';
 import {recordDraftTractionWork} from './draftTraction';
+import {hideHuntBoost} from './clothingDemand';
 import {SIM_CALENDAR_RULES,yearSecondsOf,yearScaleOf,seasonSecondsOf} from './calendarPacing';
 import{hasConstructionWork}from'./constructionTargets';
 import{housingFundingIssue,knowsHousing,housingOwnerCanContinue}from'./housing';
@@ -581,8 +582,9 @@ export class WorkBoard {
       if (t.age >= 2)
         for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", 2, 40 - t.iron * 0.25);
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
+      const hideBoost=t.id===0&&reserve>=240?hideHuntBoost(g):0;
       for (const n of g.state.wildlife)
-        if (huntable(g,n,t.id,tamedBy)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10));
+        if (huntable(g,n,t.id,tamedBy)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10) + (n.hp>0?hideBoost:0)); // CLOTH2: live game is worth more while many people are bare and hides are short
       this.tasks.set(t.id, list);
     }
   }
