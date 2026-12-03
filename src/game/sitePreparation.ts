@@ -41,7 +41,9 @@ export function sitePreparationStatus(g:Game,b:PreparedSite){
  const p=b.sitePreparation;if(!p)return{phase:'none' as const,remaining:[] as ResourceNode[],issue:null as string|null};
  if(p.completedAt!==undefined)return{phase:'complete' as const,remaining:[] as ResourceNode[],issue:null};
  if(p.cancelledAt!==undefined)return{phase:'cancelled' as const,remaining:[] as ResourceNode[],issue:null};
- const nodes=new Map(lists(g).map(n=>[n.id,n]));let missing=false;
+ // PERF1: only the recorded ids are indexed (same last-wins rule), instead of a Map of every tree, stone and plant
+ const wanted=new Set<number>();for(const ref of p.resources)wanted.add(ref.id);
+ const nodes=new Map<number,ResourceNode>();for(const list of [g.state.trees,g.state.stones,g.state.forage])for(const n of list)if(wanted.has(n.id))nodes.set(n.id,n);let missing=false;
  const remaining=p.resources.flatMap(ref=>{const n=nodes.get(ref.id);if(!n||n.kind!==ref.kind||n.x!==ref.x||n.z!==ref.z||n.maxAmt!==ref.maxAmt){missing=true;return [];}return n.amount>0?[n]:[];});
  if(p.paused||b.planPaused)return{phase:'paused' as const,remaining,issue:'Site preparation paused'};
  if(missing)return{phase:'blocked' as const,remaining,issue:'A recorded clearing source changed or is missing'};

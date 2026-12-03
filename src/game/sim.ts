@@ -73,7 +73,7 @@ import{tickBuildingMaintenance,buildingRepairAI,pauseBuildingRepair,repairPacket
 import{campSupportAI,finishCampTrip}from'./finiteCamp';
 import {tickRaidDefense,noteRaidDefenseDamage} from './warPrestige';
 import{createRaidPlan,finishRaidPlan}from'./raidIntent';
-import {bindLocalWaterChanges} from './indexedLocalWater';
+import {bindLocalWaterChanges,prepareOwnedWaterWorld,ownedWaterIndexValue,INDEXED_WATER_RULES,type LocalWaterIndex} from './indexedLocalWater';
 import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
@@ -311,6 +311,7 @@ import "./siege/index";import { ensureSiegeState } from "./siege/state";import {
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
+import {seaSurfaceY,type LocalWaterBody,type Waterfall} from './localWater';
 
 // Navigation and physical steps must agree about dry ground. Different margins
 // made usable fords disappear from the work graph while people could cross them.
@@ -477,7 +478,20 @@ export class Game {
 
   withinWorld(x:number,z:number,pad=2){return inBounds(x,z,pad,this.world.size);}
 
-  waterAt(x:number,z:number){return waterSurfaceAt(this.world,x,z);}
+  /** PERF1: an in-bounds point whose 16 m index bucket holds no river, lake or fall has no local surface, so only the sea answers. Same value as waterSurfaceAt, without the exact-coordinate memo. */
+  private waterIndexHit:{bodies:unknown;falls:unknown;size:number;index:LocalWaterIndex}|null=null;
+  waterAt(x:number,z:number){
+    const w=this.world as {localWaterVersion?:number;size?:number;waterBodies?:LocalWaterBody[];waterfalls?:Waterfall[];waterY:number;seaTideY?:number};
+    if(w.localWaterVersion===17&&w.size&&x===x&&z===z&&x-x===0&&z-z===0){
+      prepareOwnedWaterWorld(w);let h=this.waterIndexHit;
+      if(!h||h.bodies!==w.waterBodies||h.falls!==w.waterfalls||h.size!==w.size){h={bodies:w.waterBodies,falls:w.waterfalls,size:w.size,index:ownedWaterIndexValue(w.waterBodies||[],w.size,w.waterfalls)};this.waterIndexHit=h;}
+      const index=h.index,half=index.size/2;
+      if(x<-half||x>half||z<-half||z>half)return waterSurfaceAt(this.world,x,z);
+      const cell=INDEXED_WATER_RULES.cellMetres,cx=Math.min(index.width-1,Math.floor((x+half)/cell)),cz=Math.min(index.width-1,Math.floor((z+half)/cell));
+      if(!index.cells.get(cz*index.width+cx))return Math.max(seaSurfaceY(w),-Infinity);
+    }
+    return waterSurfaceAt(this.world,x,z);
+  }
 
   height(x: number, z: number) {
     const base=sampleWorldHeight(this.world,x,z);
@@ -1249,9 +1263,20 @@ export class Game {
   /** Read existing waypoints for diagnostics; never plans or advances a route. */
   peekMovementRoute(id:number):Readonly<{tx:number;tz:number;revision:number;failed:boolean;points:ReadonlyArray<Readonly<{x:number;z:number}>>}>|undefined {return this.paths.get(id);}
 
+  /** PERF1: travelHeight when the caller already holds the bridge-free ground height at (x,z). */
+  travelHeightFrom(x:number,z:number,base:number) {
+    for(const b of this.bridges)if(this.finished(b)&&b.bridge&&onBridge(b.bridge,x,z))return bridgeHeight(this,b.bridge,x,z);
+    return base;
+  }
+
   walkable(x: number, z: number) {
     if (!this.withinWorld(x, z, 1.2)) return false;
-    if (this.travelHeight(x, z) < this.waterAt(x,z) + WALK_CLEARANCE) return false;
+    return this.walkableFrom(x, z, this.travelHeight(x, z), this.waterAt(x,z));
+  }
+
+  /** PERF1: walkable() for callers that already hold travelHeight(x,z) and waterAt(x,z) and have checked withinWorld(x,z,1.2). */
+  walkableFrom(x: number, z: number, th: number, wa: number) {
+    if (th < wa + WALK_CLEARANCE) return false;
     // A deck edge can share a coarse cell with water; physical deck points remain safe.
     if(this.bridges.some(b=>this.finished(b)&&b.bridge&&onBridge(b.bridge,x,z)))return true;
     const WALK = this.walkW;
@@ -1414,7 +1439,9 @@ export class Game {
     if(size||scalablePlot(type)||compactGrainSite){
       const clearance = type === "farm" || type === "warehouse" || compactGrainSite ? 0.25 : 1;
       if(_team===0&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return "Explore the whole plot first";
-      if([...this.state.trees,...this.state.stones,...this.state.forage].some(n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.abs(n.x-x)<d.w/2+clearance&&Math.abs(n.z-z)<d.d/2+clearance))return "Clear resources from the plot first";
+      {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
+      const blocks=(list:readonly {amount:number;x:number;z:number}[])=>{for(const n of list)if(n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never))return true;return false;};
+      if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
       if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.type==='farm'&&b.team===_team?-.06:clearance;return Math.abs(b.x-x)<((b.expansion?.w??b.w)+d.w)/2+gap&&Math.abs(b.z-z)<((b.expansion?.d??b.d)+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
