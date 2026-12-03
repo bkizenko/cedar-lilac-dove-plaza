@@ -9,6 +9,7 @@ import {releaseConstructionWorker} from './constructionOwnership';
 import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
 import {buildingCost} from './construction';
 import {shapeContains,type FieldShape} from './fieldShape';
+import {siteReachable} from './settlements/siteReach';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
 export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
@@ -138,7 +139,7 @@ function trimPreparationCrews(g:Game){
   for(const u of movable.slice(0,list.length-cap)){releaseSitePreparationWorker(g,u);g.workBoard.reset();}}
 }
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
-export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&reviewClearingStall(g,b,status.remaining))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
+export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);if(g.state.worldOptions?.flowFieldVersion===1)trimPreparationCrews(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&(reviewClearingStall(g,b,status.remaining)||reviewFieldSite(g,b)))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
 /** STAB2 / BT8-1: a site whose remaining clearing sources nobody can reach (a berry bush on an unwalkable tile, a tree walled in by water) kept its hut
  * "Waiting for a reachable clearing source" for 1150 s. Reads only the world: after UNREACHABLE_SECONDS with no progress, a remaining source that none of the
  * society's people near the site can walk to is treated as cleared (its stock set to nothing); a site that still makes no progress after STALL_CANCEL_SECONDS is
@@ -160,6 +161,27 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
  if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}
  if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
  return false;
+}
+/** BT13-1: in a real new game (seed 178642132, Auto on) three Auto-laid fields stood at build 0 for 2000+ s, 35-38 m from the hearth as the crow flies but behind water or a ridge: the clearing crews
+ * walked 150 m round and never got through (night camp, rest and shelter pulled them off), the planner still counted the unbuilt fields as yield and laid no others, and the village starved at 37 people.
+ * Shared-routes Auto worlds only. A pending Auto field whose walking route from the nearest hearth is far longer than the straight line (the siteReach rule), or that is still uncleared after
+ * maxAgeSeconds, is given up (the seed comes back) and its spot is remembered so the planner picks another. Reads state + a runtime-only note: nothing saved. */
+export const FIELD_SITE_RULES={checkSeconds:30,minAgeSeconds:150,maxAgeSeconds:1200,liveSeconds:600,avoidMetres:14} as const;
+const fieldChecks=new WeakMap<Game['state'],Map<number,number>>();
+const abandonedFields=new WeakMap<Game['state'],{x:number;z:number}[]>();
+export const abandonedFieldSpots=(g:Game)=>abandonedFields.get(g.state)??[];
+export const autoFieldRules=(g:Game)=>g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true;
+function reviewFieldSite(g:Game,b:Building):boolean{
+ if(b.type!=='farm'||b.team!==0||!autoFieldRules(g)||!b.sitePreparation)return false;
+ const now=g.state.time,age=now-b.sitePreparation.createdAt;if(age<FIELD_SITE_RULES.minAgeSeconds)return false;
+ let m=fieldChecks.get(g.state);if(!m){m=new Map();fieldChecks.set(g.state,m);}
+ const due=m.get(b.id);if(due!==undefined&&due>now&&due<=now+FIELD_SITE_RULES.checkSeconds)return false;m.set(b.id,now+FIELD_SITE_RULES.checkSeconds);
+ let home:Building|null=null,hd=Infinity;for(const o of g.state.buildings){if(o.team!==0||o.hp<=0||o.type!=='townhall'&&o.type!=='hearth'||!g.finished(o))continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<hd){hd=d;home=o;}}
+ const from:{x:number;z:number}=home??g.campOf(0);if(!from)return false;
+ if(age<FIELD_SITE_RULES.maxAgeSeconds&&siteReachable(g,from,b))return false;
+ if(!cancelSitePreparation(g,b))return false;
+ let list=abandonedFields.get(g.state);if(!list){list=[];abandonedFields.set(g.state,list);}list.push({x:b.x,z:b.z});if(list.length>24)list.shift();
+ m.delete(b.id);g.banner('A field site could not be reached or cleared in time and its seed was returned',6);return true;
 }
 /** Stall rescue (AUTO2): a founding hall (one with a settlements record) still clearing its site this long after it was paid is given up:
  * cancelSitePreparation refunds the bill, its people go home to the capital, the hall record falls away at the next settlements review.
