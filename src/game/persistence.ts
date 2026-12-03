@@ -29,6 +29,7 @@ import {validSailingState,reconcileSailRigProjects} from './boatSailing';
 import {fleeceIssue} from './sheep';
 import {validSiegeRamState,reconcileSiegeRams} from './siegeRam';
 import {validSitePreparationState,reconcileSitePreparationWorkers} from './sitePreparation';
+import {releaseConstructionWorker} from './constructionOwnership';
 import {validSocietyIdentities} from './societyIdentity';
 import {validGoatSearchOrder} from './animalOrders';
 import {validArmorState,reconcileArmorHolders} from './armor';
@@ -144,7 +145,20 @@ export function encodeGame(g: Game) {
   reconcileForSave(g);
   return gameSnapshot(g);
 }
+/** PLAY2 / BT11b-8: a unit that changed hands (captured, enslaved, defected, migrated) or whose renovation ended while it held a build order kept `buildOrder`, and the
+ * validator below (rightly) refuses a non-player unit with a build order that no renovation of its own explains: the autosave was rejected with a console warning and
+ * the whole snapshot lost. A build order that no longer means anything is released here, before the snapshot, exactly as the builder's own tick would on finding its site gone. */
+export function reconcileStaleBuildOrders(g:Game){
+  for(const u of g.state.units){
+    const id=u.buildOrder;if(id===undefined)continue;
+    const ok=Number.isSafeInteger(id)&&id>=1&&(u.team===0||g.state.buildings.some(b=>b.id===id&&b.team===u.team&&b.renovation?.actorId===u.id&&u.housingWorkId===b.id));
+    if(ok)continue;
+    releaseConstructionWorker(g,u);u.buildOrder=undefined;
+    if(u.order==="build"){u.order=u.carry>0?"return":"idle";u.node=null;}
+  }
+}
 function reconcileForSave(g: Game) {
+  reconcileStaleBuildOrders(g);
   reconcilePenBedding(g);
   reconcileSitePreparationWorkers(g);
   reconcileSailRigProjects(g);

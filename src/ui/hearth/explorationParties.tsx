@@ -11,7 +11,7 @@ export function ExplorationParties({engine}:{engine:Engine}){
  const out=explorationParties(g),cand=explorationCandidates(g).filter(c=>!c.issue),alerts=explorationAlerts(g);
  const recallUnit=(id:number)=>{const u=g.state.units.find(u=>u.id===id);if(u)recallExplorer(g,u);engine.pushHud();};
  // Persistent: the collapsed button itself carries the warning until the player recalls or the danger passes.
- if(!open)return <button className={`hud-panel pointer-events-auto absolute right-4 bottom-60 z-30 rounded-xl px-3 py-2 min-h-11 text-left ${alerts.length?'ring-2 ring-amber-400':''}`} onClick={()=>setOpen(true)} aria-live="polite">Explorers{out.length?` · ${out.length} out`:''}{alerts.length?<span className="block text-xs text-amber-300">Recall advised: {alerts[0].text}{alerts.length>1?` (+${alerts.length-1})`:''}</span>:null}</button>;
+ if(!open)return <button data-meet-floor className={`hud-panel pointer-events-auto absolute right-4 bottom-60 z-30 rounded-xl px-3 py-2 min-h-11 text-left ${alerts.length?'ring-2 ring-amber-400':''}`} onClick={()=>setOpen(true)} aria-live="polite">Explorers{out.length?` · ${out.length} out`:''}{alerts.length?<span className="block text-xs text-amber-300">Recall advised: {alerts[0].text}{alerts.length>1?` (+${alerts.length-1})`:''}</span>:null}</button>;
  const ids=(picked??cand.slice(0,crew).map(c=>c.id)).filter(id=>cand.some(c=>c.id===id)).slice(0,EXPLORATION_RULES.maxCrew);
  const order={mode,members:ids,provisions:Math.min(food,explorationPackLimit(Math.max(1,ids.length)))},issue=explorationIssue(g,order);
  const toggle=(id:number)=>setPicked(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]);

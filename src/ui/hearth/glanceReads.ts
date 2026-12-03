@@ -56,7 +56,7 @@ export function stuckSites(g:Game,seconds=STUCK_SITE_SECONDS){
   const m=w.marks.get(b.id);if(!m||m.p!==p){w.marks.set(b.id,{p,at:now});continue;}
   const waited=now-m.at;if(waited<seconds)continue;
   let reason=siteBlockedWords(g,b)??planStatus(g,b);
-  if(!b.plannedCost&&!prep&&reason.startsWith('Building'))reason='No builder is working on it. Check that someone is free and can walk to it.';
+  if(!b.plannedCost&&!prep&&reason.startsWith('Building'))reason='No builder is working on it: select a few people and press Build, or check that someone is free and can walk to it.';
   out.push({b,waited,reason});
  }
  for(const id of [...w.marks.keys()])if(!live.has(id))w.marks.delete(id);
@@ -64,6 +64,16 @@ export function stuckSites(g:Game,seconds=STUCK_SITE_SECONDS){
 }
 const waitWords=(s:number)=>s>=120?`${Math.round(s/60)} min`:`${Math.round(s)} s`;
 
+/** PLAY2 / BT11b-9: a shortage of a stone or two clears on the next delivery; the chip waits until a material has stayed short this long (simulation seconds). */
+export const SHORTAGE_CHIP_SECONDS=12;
+const shortSince=new WeakMap<Game,{state:Game['state'];since:Map<string,number>}>();
+export function settledShortages<T extends {kind:string}>(g:Game,short:T[]):T[]{
+ let w=shortSince.get(g);if(!w||w.state!==g.state){w={state:g.state,since:new Map()};shortSince.set(g,w);}
+ const now=g.state.time,live=new Set(short.map(m=>m.kind));
+ for(const k of [...w.since.keys()])if(!live.has(k)||(w.since.get(k)!>now))w.since.delete(k);
+ for(const k of live)if(!w.since.has(k))w.since.set(k,now);
+ return short.filter(m=>now-(w!.since.get(m.kind)??now)>=SHORTAGE_CHIP_SECONDS);
+}
 /**
  * Every current problem, each with the place it is happening when it has one. Per-person alerts point at the worst-off person.
  * `workloadPercent` is passed in (it is expensive and the caller already throttles it).
@@ -98,7 +108,7 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  // STAB2 / BT8-5: a hearth or workshop packed against its neighbours can have no free entrance; its workers stood idle for 1400 s with no signal.
  if(noEntrance)out.push({kind:'harvest',severity:'warning',count:noEntrance,tip:`${noEntrance} ${noEntrance===1?'person cannot':'people cannot'} reach their workplace entrance: it is boxed in. Move or demolish a crowding building.`});
  // MAN2 / BT9-3: a hut stood unbuilt for 900 s with only a per-person line saying it was waiting for logs and then stone; say which material blocks the village.
- {const short=g.state.worldOptions?.flowFieldVersion===1?materialShortages(g):[];
+ {const short=g.state.worldOptions?.flowFieldVersion===1?settledShortages(g,materialShortages(g)):[];
   if(short.length)out.push({kind:'materials',severity:'warning',count:short.reduce((n,m)=>n+m.amount,0),tip:short.map(m=>`${m.sites===1?'A building is':`${m.sites} buildings are`} waiting for ${m.amount} ${m.kind==='wood'?'logs':'stone'}: select people and press ${m.kind==='wood'?'Wood':'Stone'}${m.kind==='stone'&&!workedOutcropExists(g,0)?' (no outcrop is worked yet: build a quarry beside one, Build > Industry)':''}`).join('. ')+'.'});}
  const harvest=harvestBacklogAlert(g),exposed=harvest?0:exposedHarvestUnits(g,0);
  if(exposed>=8)out.push({kind:'exposed',severity:'warning',count:Math.floor(exposed),tip:`${Math.floor(exposed)} harvest units exposed to spoilage`});

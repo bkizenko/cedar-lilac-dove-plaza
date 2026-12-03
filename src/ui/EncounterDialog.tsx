@@ -18,10 +18,13 @@ export function EncounterDialog({engine}:{engine:Engine|null}){
  // and stops above the minimap; the replies stay pinned at the bottom of the card (CSS) so "Part as friends" never needs an inner scroll to find.
  useEffect(()=>{
   const d=ref.current;if(!running||!d)return;
-  const fit=()=>{const w=window.innerWidth;if(w>=MEET_BESIDE_NOTES){d.style.removeProperty('--meet-top');d.style.removeProperty('--meet-max');return;}
-   const kids=document.querySelectorAll<HTMLElement>('.hw-notes>*:not(.hw-note)');let bottom=0;kids.forEach(k=>{const r=k.getBoundingClientRect();if(r.height>0&&r.bottom>bottom)bottom=r.bottom;});
-   const map=document.querySelector<HTMLElement>('.hw-map-wrap')?.getBoundingClientRect(),top=Math.max(92,Math.ceil(bottom)+8),floor=map&&map.height>0?map.top-8:window.innerHeight-360;
-   d.style.setProperty('--meet-top',`${top}px`);d.style.setProperty('--meet-max',`${Math.max(220,Math.floor(floor-top))}px`);};
+  // PLAY2 / BT11b-7: the card also stops above every corner control it sits over horizontally (Explorers, the Map card): it used to cover ~4.5k px2 of each.
+  const floorOf=(top:number)=>{const me=d.getBoundingClientRect();let floor=window.innerHeight-(window.innerWidth<=1100?360:340);
+   document.querySelectorAll<HTMLElement>('.hw-map-wrap,[data-meet-floor]').forEach(k=>{const r=k.getBoundingClientRect();if(r.height>0&&r.top>top&&r.left<me.right&&r.right>me.left)floor=Math.min(floor,r.top-8);});return floor;};
+  const fit=()=>{const w=window.innerWidth;let top=92;
+   if(w<MEET_BESIDE_NOTES){const kids=document.querySelectorAll<HTMLElement>('.hw-notes>*:not(.hw-note)');let bottom=0;kids.forEach(k=>{const r=k.getBoundingClientRect();if(r.height>0&&r.bottom>bottom)bottom=r.bottom;});
+    top=Math.max(92,Math.ceil(bottom)+8);d.style.setProperty('--meet-top',`${top}px`);}else d.style.removeProperty('--meet-top');
+   d.style.setProperty('--meet-max',`${Math.max(200,Math.floor(floorOf(top)-top))}px`);};
   fit();const t=window.setInterval(fit,400);window.addEventListener('resize',fit);return()=>{window.clearInterval(t);window.removeEventListener('resize',fit);};
  },[running,encounter]);
  if(!engine||!encounter)return null;

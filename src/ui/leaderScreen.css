@@ -86,8 +86,14 @@
 /* UI5 / BT10-6: the docked meeting covers neither the Alerts toggle nor the first alert chips. From 1240 px it sits left of the 350 px notes column;
    below that it starts under the chip rows (EncounterDialog measures --meet-top/--meet-max) and stops above the minimap. Replies are pinned to the card's
    bottom edge and enabled replies drop their hint line (it stays in the tooltip), so "Part as friends" is always on screen. */
-@media (min-width:1240px){:root .encounter-dialog.fc.ls-dialog.encounter-docked{right:calc(var(--hw-s3,12px) + 350px + var(--hw-s3,12px))}}
+@media (min-width:1240px){:root .encounter-dialog.fc.ls-dialog.encounter-docked{right:calc(var(--hw-s3,12px) + 350px + var(--hw-s3,12px));max-height:var(--meet-max,calc(100dvh - 92px - 340px))}}
 @media (max-width:1239px){:root .encounter-dialog.fc.ls-dialog.encounter-docked{top:var(--meet-top,176px);max-height:var(--meet-max,calc(100dvh - 176px - 360px))}}
 :root .encounter-docked .ls-panel>.ls-opts{position:sticky;bottom:0;z-index:1;padding-top:var(--hw-s2,8px);background:var(--hw-panel,#2b2016)}
 :root .encounter-docked .ls-panel>.ls-opts .ls-opt:not(:disabled) small{display:none}
 :root .encounter-docked .ls-panel{gap:var(--hw-s2,8px)}
+/* PLAY2 / BT11b-7: docked replies sit two to a row and drop to 40 px, so Ask / Trade / More options / Part as friends fit without an inner scroll; the card's height is capped by EncounterDialog above Explorers and the Map. */
+:root .encounter-docked .ls-opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+:root .encounter-docked .ls-opts>li:last-child:nth-child(odd){grid-column:1/-1}
+:root .encounter-docked .ls-opt{min-height:40px;padding:4px 8px}
+:root .encounter-docked .ls-opt b{font-size:var(--hw-fs,16px)}
+:root .encounter-docked .ls-opt small{font-size:12px;line-height:1.2}
