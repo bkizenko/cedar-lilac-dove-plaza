@@ -138,6 +138,8 @@ import { SAVE_VERSION, BUILDINGS, UNITS } from "./constants";
 import { MAX_BRIDGE_SPAN } from "./transport";
 import { BRIDGE_TECHNIQUES } from "./bridgeSpans";
 import {validTutorial} from "./tutorial";
+import {repairSnapshotState,recordSaveRepair,describeSaveRepair} from "./saveRepair";
+import type {SaveRepairEntry} from "./saveRepair";
 import type { GameState, Unit, Building, ResourceNode, Critter } from "./types";
 
 type Entity = Unit | Building | ResourceNode | Critter;
@@ -251,6 +253,92 @@ const STRICT_NUMBER_FIELDS=["seed","time","nextId"];
 /** Frozen list of blank() keys present in every v17 save. Add NEW state fields to blank() only; they load with their default. */
 /** growthPolicy and laborPolicy are absent from the first (late September) saves; decode defaults them. */
 export const REQUIRED_STATE_FIELDS=["seed", "time", "age", "tribes", "units", "buildings", "trees", "stones", "forage", "fish", "copper", "iron", "projectiles", "floaters", "particles", "selBld", "paused", "speed", "ended", "endReason", "banner", "bannerT", "placing", "placeIssue", "nextId", "walkDirty", "agePicks", "pendingAge", "event", "eventT", "weather", "weatherT", "birthT", "marketT", "deals", "raidT", "wildlife", "routes", "routeOffer", "routeOfferT", "routePopups", "yearOffset", "raidWave", "regions", "richRes", "harvestDay", "yieldT"];
+/** SAVE3: every named whole-subsystem validator, callable on a state object so the write-side repair can probe which part of the state one of them rejects. */
+const halfOf=(s:any)=>(s.worldOptions?.size??1040)/2;
+const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
+  ["validPackPastureOrders",s=>validPackPastureOrders(s)],
+  ["validPackJourneySupplies",s=>validPackJourneySupplies(s)],
+  ["validDraftCarts",s=>validDraftCarts(s)],
+  ["validCopperStudies",s=>validCopperStudies(s)],
+  ["validTradedTeaching",s=>validTradedTeaching(s)],
+  ["validArmorRepairs",s=>validArmorRepairs(s)],
+  ["validGarmentRepairs",s=>validGarmentRepairs(s)],
+  ["validHousingState",s=>validHousingState(s)],
+  ["validSitePreparationState",s=>validSitePreparationState(s)],
+  ["validBuildingMaintenance",s=>validBuildingMaintenance(s)],
+  ["validTowerPlatformState",s=>validTowerPlatformState(s)],
+  ["validCoastalTradeState",s=>validCoastalTradeState(s)],
+  ["validCommunityHandovers",s=>validCommunityHandovers(s)],
+  ["validHandoverAssets",s=>validHandoverAssets(s)],
+  ["validCerealState",s=>validCerealState(s)],
+  ["validPracticalHelpers",s=>validPracticalHelpers(s)],
+  ["validTradeIntelState",s=>validTradeIntelState(s)],
+  ["validFibreState",s=>validFibreState(s)],
+  ["validProductionState",s=>validProductionState(s)],
+  ["validBuildingStores",s=>validBuildingStores(s)],
+  ["validWildCraftState",s=>validWildCraftState(s)],
+  ["validClayState",s=>validClayState(s)],
+  ["validProductionPractice",s=>validProductionPractice(s)],
+  ["validCampMoveState",s=>validCampMoveState(s)],
+  ["validCultivationEvidence",s=>validCultivationEvidence(s)],
+  ["validSkillModel",s=>validSkillModel(s)],
+  ["validObservedMethods",s=>validObservedMethods(s)],
+  ["validStructureKnowledge",s=>validStructureKnowledge(s)],
+  ["validObservedClaims",s=>validObservedClaims(s)],
+  ["validObservedSettlements",s=>validObservedSettlements(s)],
+  ["validDiplomaticKnowledge",s=>validDiplomaticKnowledge(s)],
+  ["validFiniteCamps",s=>validFiniteCamps(s)],
+  ["validRaidIntents",s=>validRaidIntents(s)],
+  ["validRaidDefense",s=>validRaidDefense(s)],
+  ["validContactState",s=>validContactState(s)],
+  ["validSeaRaiderReturns",s=>validSeaRaiderReturns(s)],
+  ["validPenWaterState",s=>validPenWaterState(s)],
+  ["validPenBeddingState",s=>validPenBeddingState(s)],
+  ["validDomesticationState",s=>validDomesticationState(s)],
+  ["validArmorState",s=>validArmorState(s)],
+  ["validSiegeRamState",s=>validSiegeRamState(s)],
+  ["validFarmToolCargo",s=>validFarmToolCargo(s)],
+  ["validMethodRecords",s=>validMethodRecords(s)],
+  ["validMethodRecordPickups",s=>validMethodRecordPickups(s)],
+  ["validMethodRecordTrades",s=>validMethodRecordTrades(s)],
+  ["validWeaponCargoState",s=>validWeaponCargoState(s)],
+  ["validHullLossRecovery",s=>validHullLossRecovery(s)],
+  ["validSocietyIdentities",s=>validSocietyIdentities(s)],
+  ["validCombatDoctrine",s=>validCombatDoctrine(s)],
+  ["validGuardDuties",s=>validGuardDuties(s)],
+  ["validArmingCall",s=>validArmingCall(s)],
+  ["validSquads",s=>validSquads(s)],
+  ["validFocusMode",s=>validFocusMode(s)],
+  ["validLighting",s=>validLighting(s)],
+  ["validRaidReports",s=>validRaidReports(s)],
+  ["validTransit",s=>validTransit(s)],
+  ["validRouteWear",s=>validRouteWear(s)],
+  ["validWaystations",s=>validWaystations(s)],
+  ["validWonders",s=>validWonders(s)],
+  ["validRuins",s=>validRuins(s)],
+  ["validTerrainInfluence",s=>validTerrainInfluence(s)],
+  ["validCommanders",s=>validCommanders(s)],
+  ["validNaval",s=>validNaval(s)],
+  ["validBoatPractice",s=>validBoatPractice(s)],
+  ["validSailingState",s=>validSailingState(s)],
+  ["validConflictIntentState",s=>validConflictIntentState(s)],
+  ["validPrisonerState",s=>validPrisonerState(s)],
+  ["validHaulageProjects",s=>validHaulageProjects(s)],
+  ["validTradePartyState",s=>validTradePartyState(s)],
+  ["validExplorationPartyState",s=>validExplorationPartyState(s)],
+  ["validSurvivalState",s=>validSurvivalState(s)],
+  ["validWaterEngineering",s=>validWaterEngineering(s,halfOf(s)*2)],
+  ["validIrrigation",s=>validIrrigation(s,halfOf(s)*2)],
+  ["validCapturedKnowledgeState",s=>validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key))],
+  ["validSocietyRelations",s=>validSocietyRelations(s.societyRelations,s.tribes.length)],
+  ["validRivalActivityState",s=>validRivalActivityState(s,s.tribes.length)],
+  ["validRivalCompetence",s=>validRivalCompetence(s,s.tribes.length)],
+  ["validRivalInvasion",s=>validRivalInvasion(s,s.tribes.length)],
+  ["validAgeBenefits",s=>validAgeBenefits(s.ageBenefits)],
+  ["validConflictJournal",s=>validConflictJournal(s.conflictJournal)],
+  ["validSimulationEvents",s=>validSimulationEvents(s.simulationEvents)],
+  ["validSeasonReports",s=>validSeasonReports(s.seasonReports,s.time,yearSecondsOf(s))]
+]);
 function validateGamePayload(raw: unknown, strict=false) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
@@ -940,6 +1028,24 @@ export function validateGameSave(raw:unknown):void {validateGamePayload(raw);}
 /** Write-side check: a current snapshot about to be committed must already be clean. Loading may repair a
  * non-finite timer to its default, but writing one would persist a corrupt village, so nothing is repaired here. */
 export function validateGameSnapshotForWrite(raw:unknown):void {validateGamePayload(raw,true);}
+/** SAVE3: write-side validation with a bounded last-resort repair. A rejection that names a subsystem validator is answered by dropping only the optional records that validator
+ * refuses (from the SNAPSHOT: copy-on-write, never the live game), logging each repair and recording it in the diagnostic list; core corruption (unnamed checks, protected state)
+ * still throws. Returns the repairs made this call. */
+export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEntry[]{
+  const made:SaveRepairEntry[]=[];
+  for(let attempt=0;;attempt++){
+    try{validateGamePayload(raw,true);return made;}
+    catch(e){
+      const fn=e instanceof SaveRejection?STATE_VALIDATORS.get(e.reason):undefined,st=(raw as any)?.state;
+      if(!fn||attempt>=12||!st)throw e;
+      let entry:SaveRepairEntry|null=null;
+      try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}
+      if(!entry)throw e;
+      made.push(entry);recordSaveRepair(entry);
+      try{console.warn(describeSaveRepair(entry));}catch{/* diagnostics only */}
+    }
+  }
+}
 export function decodeGame(raw:unknown):Game {
   const {d,s}=validateGamePayload(raw),g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
