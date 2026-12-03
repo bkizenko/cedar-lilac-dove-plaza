@@ -16,7 +16,7 @@ export const FOOD_PLAN_RULES={
  outlookUrgency:150,
  reviewSeconds:20,
  /** One field per this many residents, up to maximumFields, while the outlook is short. */
- peoplePerField:5,maximumFields:6,
+ peoplePerField:5,maximumFields:6,/** AUTO7 (BT11b-3): shared-routes Auto villages keep adding fields as they grow (six tuber fields fed 40 people for 150 s fewer than a year) */grownMaximumFields:14,/** and while the finished fields' expected yield is under this share of a year's eating */yieldShare:1,
  /** BF4: a secured village still adds fields as it grows, one per this many residents, so 10-13 people do not live off a single field. */
  securedPeoplePerField:6,
 } as const;
@@ -75,6 +75,12 @@ export function foodBufferHint(g:Game,team=0):string{
  if(!has('smokehouse')&&g.tribe(team).food>=250)return 'Build a smokehouse so surplus fish and meat is dried and smoked instead of rotting.';
  return '';
 }
+/** AUTO7: do the fields' expected harvests (one year) cover `yieldShare` of the village's eating for a year? True when they fall short. Pure read. */
+export function fieldYieldShort(g:Game,team=0):boolean{
+ const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*FOOD_PLAN_RULES.yieldShare;
+ return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
+}
 const reviews=new WeakMap<Game['state'],number>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */
@@ -87,9 +93,12 @@ export function planPlayerFoodField(g:Game){
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
  if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length;
- const want=Math.min(FOOD_PLAN_RULES.maximumFields,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
+ const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?FOOD_PLAN_RULES.grownMaximumFields:FOOD_PLAN_RULES.maximumFields;
+ const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
+ // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
+ const short=grown&&o.fields<cap&&fieldYieldShort(g);
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
- if(o.fields>=want||(o.fields>0&&o.secured&&o.fields>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)))return false;
+ if(!short&&(o.fields>=want||(o.fields>0&&o.secured&&o.fields>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
  const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;

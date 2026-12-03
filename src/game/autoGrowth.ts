@@ -8,7 +8,8 @@ import type {Game} from './sim';
 import type {BldType} from './types';
 import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
-import {reserveSeconds} from './settlement';
+import {reserveSeconds,nearestOutcrop,stoneShortage,STONE_SUPPLY_RULES} from './settlement';
+import {orderExploration} from './explorationOrders';
 import {preferredRivalHome} from './housing';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
@@ -17,7 +18,7 @@ import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {autoClothingWanted} from './autoClothing';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 
@@ -47,7 +48,8 @@ export function seekSecondCrop(g:Game,team=0):boolean{
  if(!g.state.buildings.some(b=>b.team===team&&b.type==='farm'&&b.hp>0)||reserveSeconds(g,team)<300)return false;
  if(CROPS.some(k=>!t.cultivated!.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,team)))return false;
  if(g.state.time<(seekedAt.get(g.state)??-Infinity))return false;
- if(!g.state.forage.some(n=>n.amount>=1&&n.cropCandidate&&!t.cultivated!.includes(n.cropCandidate)&&g.exploredAt(n.x,n.z)))return false;
+ // AUTO7 (BT11b-3): with no explored patch of another crop the hands go looking for one (seekCropSamples explores); seed 178642132 grew tubers alone for 6000 s because the sweep never went out. Shared-routes worlds only.
+ if(g.state.worldOptions?.flowFieldVersion!==1&&!g.state.forage.some(n=>n.amount>=1&&n.cropCandidate&&!t.cultivated!.includes(n.cropCandidate)&&g.exploredAt(n.x,n.z)))return false;
  seekedAt.set(g.state,g.state.time+Math.round(yearSecondsOf(g.state)/2));
  return seekCropSamples(g)>0;
 }
@@ -94,8 +96,41 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
  if(team===0&&!has('tailor')&&autoClothingWanted(g))out.push('tailor');
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
- if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/R.peoplePerStore)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
+ if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/(team===0&&g.state.worldOptions?.flowFieldVersion===1?R.peoplePerStoreAuto:R.peoplePerStore))&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
  return [...new Set(out)];
+}
+
+/** AUTO7 (BT11b-1): on a graded-slope site the bill grows by terrace wood and foundation stone the planner never priced (a storehouse showed 'waiting for 10 stone' for 49 min with stone at 22). With shared routes
+ * and Auto work on, a spot is only taken when the village can pay the base cost plus its slope extra; up to six random spots are tried, the first payable one wins. Elsewhere: the first spot, as before. */
+function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:Record<string,number|undefined>){
+ if(team!==0||g.state.worldOptions?.flowFieldVersion!==1||g.state.slopeModel!=='graded'||g.state.autoWorkEnabled!==true||type==='watchtower')return g.findOpenSpot(hall.x,hall.z,type,team);
+ const d=BUILDINGS[type],t=g.tribe(team);let first:{x:number;z:number}|null=null;
+ for(let k=0;k<6;k++){
+  const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)break;first??=spot;
+  const a=g.siteAssessment(type,spot.x,spot.z,d.w,d.d);
+  if(!a?.ok)return spot;
+  if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+R.woodSlack)return spot;
+ }
+ return null;
+}
+/** AUTO7 (BT11b-4): the watchtower waited for the stone stock to reach its whole bill before it was even laid out, and the stone floor never counted it, so a village that quarried out its near outcrops
+ * (stone 22 for 2000 s) never got one. A shared-routes Auto village now lays the tower out as soon as the wood is there and an outcrop is known to dig; the open site raises the stone floor (siteNeeds) and the crew. */
+function unpaidTowerOk(g:Game,type:BldType,team:number,c:Record<string,number|undefined>){
+ if(type!=='watchtower'||team!==0||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return false;
+ const t=g.tribe(team);if(!t||(t.wood||0)<(c.wood||0)+R.woodSlack||(t.stone||0)>=(c.stone||0))return false;
+ return !!nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,undefined,true);
+}
+const scoutedAt=new WeakMap<Game['state'],number>();
+/** AUTO7 (BT11b-1): stone is wanted (floor not met or a site waits) but no explored outcrop with stone is left within reach: one adult is sent to explore for stone, at most every five minutes. Shared-routes Auto worlds. */
+export function planStoneScout(g:Game):boolean{
+ if(g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true||!stoneShortage(g))return false;
+ if(g.state.time<(scoutedAt.get(g.state)??-Infinity)||reserveSeconds(g,0)<240)return false;
+ if(nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,undefined,true))return false;
+ if(g.state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.expedition||u.exploreAfterDelivery)))return false;
+ scoutedAt.set(g.state,g.state.time+300);
+ const scout=g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.emergency&&!u.buildOrder&&!u.waterWork&&!u.studyCrop&&u.carry===0&&(u.order==='gather'||u.order==='idle'||u.order==='hold')&&!u.expedition&&!u.scout&&!u.trade&&g.popNow(0)>=4);
+ if(!scout||orderExploration(g,scout)!==null)return false;
+ g.banner('No outcrop with stone is left in reach: one person was sent to explore for stone.',6);return true;
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
 export function planAutoGrowth(g:Game,team=0){
@@ -103,13 +138,13 @@ export function planAutoGrowth(g:Game,team=0){
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
  if(team===0)reviewSealedWorkplaces(g,0); // AUTO5 / BT9-4: a boxed-in workplace is pulled down and re-laid (shared-routes worlds, Auto work on)
- if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
+ if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);planStoneScout(g);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
  for(const type of autoGrowthWants(g,team)){
   if(!BUILDINGS[type])continue;const c=buildingCost(type,g,team);
-  if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))continue;
-  const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)continue;
+  if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack)&&!unpaidTowerOk(g,type,team,c))continue;
+  const spot=payableSpot(g,type,team,hall,c);if(!spot)continue;
   const before=g.state.buildings.length;
   if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)continue;
   if(team===0)rebuildPlaced(g,type);

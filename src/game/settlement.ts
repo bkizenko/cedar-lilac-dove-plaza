@@ -567,13 +567,13 @@ export class WorkBoard {
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
       // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
       if(t.id===0&&!workedStone&&(needed.has("stone")||stoneShort(g))&&g.state.autoWorkEnabled!==false&&reserve>=WOOD_ANCHOR_MIN_RESERVE){
-        const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,trespass);
+        const far=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,trespass);
         if(far)add(far.node,"stone",2,stonePriority);
         // PLAY1 (BT10-1): one anchor outcrop is two miners at most, and when its path is blocked (retry timer) nobody mines at all: with a site waiting, the next nearest outcrops take
         // two miners each too (shared-routes worlds, Auto work on; the legacy single anchor is untouched elsewhere).
-        if(far&&needed.has("stone")&&g.state.worldOptions?.flowFieldVersion===1){
+        if(far&&(needed.has("stone")||stoneShort(g))&&g.state.worldOptions?.flowFieldVersion===1){
           const taken=new Set<number>([far.node.id]);
-          for(let k=0;k<2;k++){const more=nearestOutcrop(g,0,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id));if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
+          for(let k=0;k<2;k++){const more=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id));if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
         }
       }
       if (t.age >= 1 || t.id===0)
@@ -832,23 +832,32 @@ export class WorkBoard {
 
 export {emergencyResponse} from './defense';
 
-export const STONE_SUPPLY_RULES={anchorRange:95,quarryRange:70,reviewSeconds:20} as const;
+/** AUTO7 (BT11b-1): `farRange` is how far a shared-routes Auto village looks for stone once nothing is left within `anchorRange`: seed 178642132 quarried out every outcrop within 70 m by t5600 (an outcrop holds 10-18 stone)
+ * and stone sat at 22 for 2000 s with sites waiting; the next clusters stand 180-300 m out. */
+export const STONE_SUPPLY_RULES={anchorRange:95,quarryRange:70,farRange:320,reviewSeconds:20} as const;
 /** Stone the work board already works for this team: an outcrop by a cornerstone, a finished quarry, or within 28 m of camp. */
 export function workedOutcropExists(g:Game,team=0){
   const camp=g.campOf(team),quarries=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&g.finished(b));
   return g.state.stones.some(n=>n.amount>0&&(g.cornerstoneAt(n.x,n.z,team)||quarries.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<QUARRY_R)||Math.hypot(n.x-camp.x,n.z-camp.z)<28)&&(team!==0||directEnough(g,n,0)));
 }
 /** Nearest explored, reachable outcrop with stone left within `range` of camp (player only reads explored ground). */
-export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean){
+export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean,relaxed=false){
   const camp=g.campOf(team);let best:ResourceNode|null=null,d0=Infinity;
   for(const n of g.state.stones){
     if(n.amount<=0||(team===0&&!g.exploredAt(n.x,n.z))||skip?.(n))continue;
     const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue;
     if(!g.workBoard.connected(g,camp.x,camp.z,n.x,n.z))continue;
-    if(team===0&&!directEnough(g,n,0))continue; // PLAY1: not an outcrop behind a long detour (shared-routes worlds, Auto work on)
+    if(team===0&&!relaxed&&!directEnough(g,n,0))continue; // PLAY1: not an outcrop behind a long detour (shared-routes worlds, Auto work on)
     best=n;d0=d;
   }
   return best?{node:best,distance:d0}:null;
+}
+/** AUTO7: the outcrop Auto work should dig or quarry next: the nearest direct one within `near`; failing that (the near ground is worked out) the nearest direct one within `farRange`, then any reachable one within it
+ * (a long walk beats no stone at all). Shared-routes worlds with Auto work on; elsewhere exactly `nearestOutcrop(near)`. */
+export function stoneReach(g:Game,near:number,skip?:(n:Node)=>boolean){
+  const first=nearestOutcrop(g,0,near,skip);
+  if(first||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return first;
+  return nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,skip)??nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,skip,true);
 }
 /** Player-facing reason a stone-blocked site will not fill on its own; null when stone is being worked or not needed. */
 export function stoneSupplyHint(g:Game,team=0):string|null{
@@ -857,6 +866,8 @@ export function stoneSupplyHint(g:Game,team=0):string|null{
   const far=nearestOutcrop(g,team,400);
   return far?`No outcrop is worked: build a quarry by the stone ${Math.round(far.distance)} m from camp (Build, Industry), or send miners there.`:'No stone is known nearby: explore for outcrops, then build a quarry.';
 }
+/** AUTO7: stone is wanted right now: a site waits for it or the stock is under the Auto floor. */
+export const stoneShortage=(g:Game)=>constructionDemand(g,0,'stone')||stoneShort(g);
 const quarryReviews=new WeakMap<Game['state'],number>();
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
 export function planPlayerQuarry(g:Game,manualAllowed=false){
@@ -864,7 +875,7 @@ export function planPlayerQuarry(g:Game,manualAllowed=false){
   if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
   if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
-  const far=nearestOutcrop(g,0,STONE_SUPPLY_RULES.quarryRange);if(!far)return false;
+  const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange);if(!far)return false;
   const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
   const before=g.state.buildings.length;
   if(!g.placeBuilding('quarry',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
