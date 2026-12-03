@@ -16,6 +16,7 @@ import {resourceCap} from './storageCaps';
 import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
+import {autoHearthCap} from './cerealRules';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
@@ -77,7 +78,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
  {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
-  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),Math.max(2,1+Math.floor(g.popNow(team)/10))):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),autoHearthCap(g.popNow(team),raw)):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
  // STAB2 / BT8-5: cooking capacity follows the raw backlog, not only the head-count (pop frozen at 28 with 679 raw waiting stayed capped at four hearths).
 
  // AUTO4 (BT7-3): a raw stockpile at its cap stops the haul and parks the gatherers ("Stores full of wood - build a storehouse"); the food rule below only fires on a full larder,

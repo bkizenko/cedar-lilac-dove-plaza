@@ -40,3 +40,8 @@ export function compactGrainWorkplace(type: BldType) {
 }
 export function cerealWeatherIssue(g:Game,recipe:string){return recipe.startsWith('winnowCereal')&&['rain','storm','flood'].includes(g.state.weather)?'Wet weather: keep the same paid grain and wait for dry winnowing conditions':null;}
 export function validCerealState(s:GameState){const v=s.cerealProcessing;if(v===undefined&&Array.isArray(s.production?.projects)&&s.production!.projects.some(p=>p&&isCerealRecipe(p.recipe)))return false;if(v!==undefined&&(!v||v.version!==1||!['harvestedSheaves','deliveredSheaves','lostCarriedSheaves','cleanedGrain','seedsAllocated','seedsLost'].every(k=>typeof(v as any)[k]==='number'&&Number.isFinite((v as any)[k])&&(v as any)[k]>=0&&(v as any)[k]<=1e12)))return false;return s.buildings.every(b=>b.cerealProcessingVersion===undefined||b.type==='farm'&&b.cerealProcessingVersion===1);}
+
+/** COOK1: hearths a shared-routes Auto village may keep. One per ten people (min 2) as before, plus one per `rawPerExtraHearth` raw fish/grain in store: seed 178642132 held 2000+ raw
+ * food at pop 74 on the 8-hearth cap and went hungry. MAN5's early cap (pop under 10) is untouched: the extra needs a real backlog. */
+export const COOK_RULES={rawPerExtraHearth:400,maxExtraHearths:6} as const;
+export const autoHearthCap=(pop:number,raw:number)=>Math.max(2,1+Math.floor(pop/10))+Math.min(COOK_RULES.maxExtraHearths,Math.floor(raw/COOK_RULES.rawPerExtraHearth));
