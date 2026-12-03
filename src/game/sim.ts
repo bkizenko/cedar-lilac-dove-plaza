@@ -320,6 +320,7 @@ const DAY_RATE = 86400 / simulationDaySeconds;
 const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
+const WALKWAY_METERS = 2.2;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -1407,6 +1408,7 @@ export class Game {
     if (type !== "dock" && type !== "aqueduct" && !this.dryFoundation(type, x, z,0,size??(quarterTurn||tier?d:undefined))&&!(type==="trench"&&breachPlacementPermit(this,x,z,_team))) return "Can't raise that in the water"; // Grok W7: only a ready canal breach dig (canalBreach.ts). Aqueducts may finish on low delivery ground; the route query refuses a submerged target.
     const slopeIssue=_team===0?(this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,d.w,d.d).issue:siteSlopeIssue((px,pz)=>this.height(px,pz),type,x,z,d.w,d.d)):null;
     if(slopeIssue)return slopeIssue;
+    {const lane=this.walkwayIssue(type,x,z,d,_team,ignoreId);if(lane)return lane;}
     const compactGrainSite = compactGrainWorkplace(type);
     if(size||scalablePlot(type)||compactGrainSite){
       const clearance = type === "farm" || type === "warehouse" || compactGrainSite ? 0.25 : 1;
@@ -1485,6 +1487,24 @@ export class Game {
       if (!shore) return "Put the dock on the white posts by the water";
     }
     if(isWaterWorksType(type))return waterWorksPlacementIssue(this,type,x,z,_team);
+    return null;
+  }
+
+  /** MAN2 / BT9-4 (shared-routes worlds): a second well stood sealed by four huts at 4-6 m for 1900 s and hearths 4 m apart had no free entrance. Placement left almost no gap
+   * between footprints (.42 of the summed widths), so nothing kept a doorway clear. In these worlds a new building keeps a walking lane between it and every solid neighbour (and a
+   * hearth keeps its distance from other hearths), for every society; fences may touch one another and gates sit in walls. Reads only footprints. */
+  walkwayIssue(type: BldType, x: number, z: number, d: {w:number;d:number}, team: number, ignoreId?: number): string | null {
+    if (this.state.worldOptions?.flowFieldVersion !== 1) return null;
+    const open = ["threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard", "aqueduct", "canal", "gate", "cistern", "greatCistern"];
+    const fence = ["palisade", "stonewall"];
+    if (open.includes(type)) return null;
+    if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && o.id !== ignoreId && Math.hypot(o.x - x, o.z - z) < HEARTH_SPACING)) return "Too close to another hearth: cooks need room, keep hearths 8 m apart";
+    for (const b of this.state.buildings) {
+      if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
+      if (fence.includes(type) && fence.includes(b.type)) continue;
+      const gx = Math.abs(b.x - x) - ((b.expansion?.w ?? b.w) + d.w) * 0.4, gz = Math.abs(b.z - z) - ((b.expansion?.d ?? b.d) + d.d) * 0.4;
+      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
+    }
     return null;
   }
 

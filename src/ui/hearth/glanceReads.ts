@@ -16,6 +16,8 @@ import {measureVillageWorkload} from '@/game/villageWorkload';
 import type {Unit} from '@/game/types';
 import type {Alert} from './glanceModel';
 import {wildAlert} from '@/game/wildCraftControl';
+import {materialShortages} from '@/game/idleRescue';
+import {workedOutcropExists} from '@/game/settlement';
 
 export const RAIDER_SIGHT_METERS=140;
 const residents=(g:Game)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.expedition&&!u.visit);
@@ -95,6 +97,9 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  if(full)out.push({kind:'full',severity:'warning',count:full,tip:`${full} blocked by full material stores`,at:firstFull?at(firstFull):undefined});
  // STAB2 / BT8-5: a hearth or workshop packed against its neighbours can have no free entrance; its workers stood idle for 1400 s with no signal.
  if(noEntrance)out.push({kind:'harvest',severity:'warning',count:noEntrance,tip:`${noEntrance} ${noEntrance===1?'person cannot':'people cannot'} reach their workplace entrance: it is boxed in. Move or demolish a crowding building.`});
+ // MAN2 / BT9-3: a hut stood unbuilt for 900 s with only a per-person line saying it was waiting for logs and then stone; say which material blocks the village.
+ {const short=g.state.worldOptions?.flowFieldVersion===1?materialShortages(g):[];
+  if(short.length)out.push({kind:'materials',severity:'warning',count:short.reduce((n,m)=>n+m.amount,0),tip:short.map(m=>`${m.sites===1?'A building is':`${m.sites} buildings are`} waiting for ${m.amount} ${m.kind==='wood'?'logs':'stone'}: select people and press ${m.kind==='wood'?'Wood':'Stone'}${m.kind==='stone'&&!workedOutcropExists(g,0)?' (no outcrop is worked yet: build a quarry beside one, Build > Industry)':''}`).join('. ')+'.'});}
  const harvest=harvestBacklogAlert(g),exposed=harvest?0:exposedHarvestUnits(g,0);
  if(exposed>=8)out.push({kind:'exposed',severity:'warning',count:Math.floor(exposed),tip:`${Math.floor(exposed)} harvest units exposed to spoilage`});
  for(const tip of foodAlerts(g))out.push({kind:'harvest',severity:'warning',count:1,tip});

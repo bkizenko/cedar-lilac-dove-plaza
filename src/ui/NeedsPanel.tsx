@@ -4,7 +4,7 @@ import type {Engine} from '../game/engine';
 import {isDependent} from '../game/settlement';
 import {clothingNeed} from '../game/clothingNeed';
 import {healthRisk} from '../game/healthRisk';
-import {survivalStatus,beginWaterCollection,waterCollectionIssue} from '../game/survivalNeeds';
+import {survivalStatus,beginWaterCollections,waterCollectionIssue} from '../game/survivalNeeds';
 
 export function reserveLabel(seconds:number){
  if(!Number.isFinite(seconds))return 'No current demand';
@@ -25,7 +25,7 @@ export function NeedsPanel({engine,expanded=false}:{engine:Engine;expanded?:bool
  const waterIssue=blocked||((expanded||open)?waterCollectionIssue(g):null);
  const fuelIssue=blocked||(!g.state.units.some(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u))?'No adult gatherers available':null);
  const collectWater=()=>{
-  const result=beginWaterCollection(g);setFeedback(result.reason);g.banner(result.reason,4);engine.pushHud();
+  const result=beginWaterCollections(g);setFeedback(result.reason);g.banner(result.reason,4);engine.pushHud();
  };
  const gatherFuel=()=>{
   if(fuelIssue){setFeedback(fuelIssue);return;}

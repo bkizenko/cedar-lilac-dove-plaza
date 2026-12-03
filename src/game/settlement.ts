@@ -692,8 +692,8 @@ export function stoneSupplyHint(g:Game,team=0):string|null{
 }
 const quarryReviews=new WeakMap<Game['state'],number>();
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
-export function planPlayerQuarry(g:Game){
-  if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
+export function planPlayerQuarry(g:Game,manualAllowed=false){
+  if(g.state.autoWorkEnabled===false&&!manualAllowed||g.state.ended||!g.tribe(0)?.alive)return false;
   if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
   if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
@@ -701,7 +701,7 @@ export function planPlayerQuarry(g:Game){
   const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
   const before=g.state.buildings.length;
   if(!g.placeBuilding('quarry',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
-  g.banner(`Auto work planned a quarry by the outcrop ${Math.round(far.distance)} m away: a site is waiting for stone`,4);
+  g.banner(`${g.state.autoWorkEnabled===false?'A quarry was planned':'Auto work planned a quarry'} by the outcrop ${Math.round(far.distance)} m away: a site is waiting for stone`,4);
   return true;
 }
 
