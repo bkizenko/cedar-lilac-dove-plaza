@@ -424,7 +424,7 @@ export class Engine {
     this.view = new WorldView(canvas);
     this.audio = new GameAudio();
     this.game.muted = this.audio.settings.muted;
-    this.autosave=new AutosaveController({onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
+    this.autosave=new AutosaveController({onFailed:reason=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosave-failed',{detail:{reason}}));}catch{/* cue only */}},onCommitted:()=>{try{window.dispatchEvent(new CustomEvent('hearthwild:autosaved'));}catch{/* cue only */}},getGame:()=>this.game,allowed:()=>!this.disposed&&!this.workerHost&&!this.workerBridgeTransition&&!this.lifecycleBusy&&!this.closing,onMainThreadWork:work=>this.profile.recordMainThreadWork(work)});
     this.profile.setAutosaveReporter(()=>this.autosave.report(),()=>this.autosave.resetMeasurements());
     this.game.quality = this.view.quality;
     this.bindNativeCallbacks(this.game);
