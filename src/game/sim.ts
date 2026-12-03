@@ -1274,6 +1274,12 @@ export class Game {
 
   walkable(x: number, z: number) {
     if (!this.withinWorld(x, z, 1.2)) return false;
+    if (!this.bridges.length) { // PERF2: without decks the answer needs the grid cell to be open as well, so a closed cell skips the height and water lookups
+      const WALK = this.walkW, cell = this.world.size / WALK;
+      const ix = Math.max(0, Math.min(WALK - 1, Math.floor((x + (this.world.size/2)) / cell)));
+      const iz = Math.max(0, Math.min(WALK - 1, Math.floor((z + (this.world.size/2)) / cell)));
+      if (this.walk[iz * WALK + ix] !== 1) return false;
+    }
     return this.walkableFrom(x, z, this.travelHeight(x, z), this.waterAt(x,z));
   }
 
@@ -4568,7 +4574,8 @@ export class Game {
         }
         // Claude request 3 (Grok): busy goals share one flow field when switched on (setFlowFieldsEnabled); equal-cost paths, null falls back to A*.
         const slopeCost=this.state.forces&&u.haulage!=="canoe"?carrierSlopeGrid(this,u,WALK):grid===this.walk?walkSlopeGrid(this,WALK):undefined,wheelCost=!!this.state.forces&&!!slopeCost&&slopeCost!==walkSlopeGrid(this,WALK); // F4: carts weight steep cells heavily; flow fields are shared per walk grid, so wheels use A*
-        let path = (wheelCost?null:flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost)) ?? findPath(grid, WALK, index(u.x, u.z), end, undefined, slopeCost) ?? (slopeCost?findPath(grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
+        const apart = grid === this.walk && this.workBoard.provablyApart(this, index(u.x, u.z), end); // PERF2: different walkable regions: both A* searches would only exhaust their budget and return null
+        let path = (wheelCost?null:flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost)) ?? (apart?null:findPath(grid, WALK, index(u.x, u.z), end, undefined, slopeCost)) ?? (slopeCost&&!apart?findPath(grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
         // Coarse cells can close a real body-sized passage in a dense camp.
         // Spend shared navigation budget once; ordinary route following still
         // collision-checks every actual movement with this actor's radius.
@@ -6204,12 +6211,9 @@ export class Game {
     for (const b of this.state.buildings) {
       if (b.type !== "lumber" || !this.finished(b)) continue;
       if(b.reclaimed){b.hp=0;if(this.state.selBld===b)this.clearSelect();this.workBoard.reset();continue;}
-      let live = 0;
-      for (const n of this.state.trees) {
-        if (n.amount <= 0&&!n.planted) continue;
-        if (Math.hypot(n.x - b.x, n.z - b.z) <= LUMBER_R) live++;
-      }
-      if (live > 0) continue;
+      // PERF2: only whether any live tree stands within reach matters, so the bucket grid answers it without reading every tree
+      const live = scanNodesIn(this.state.trees, b.x - LUMBER_R, b.x + LUMBER_R, b.z - LUMBER_R, b.z + LUMBER_R, n => !(n.amount <= 0 && !n.planted) && Math.hypot(n.x - b.x, n.z - b.z) <= LUMBER_R);
+      if (live) continue;
       b.reclaimed = true;b.hp=0;
       if(this.state.selBld===b)this.clearSelect();
       this.workBoard.reset();

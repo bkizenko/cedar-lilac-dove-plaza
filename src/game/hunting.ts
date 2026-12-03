@@ -55,8 +55,9 @@ export function carcassAvailable(g: Game, c: HuntableCritter) {
     g.state.time >= c.carcass.diedAt && g.state.time - c.carcass.diedAt < carcassLifetime(g, c);
 }
 
-export function huntable(g: Game, c: HuntableCritter, team?:number) {
-  if(c.hp>0&&team!==undefined&&g.state.units.some(u=>u.hp>0&&u.team===team&&u.tamingWork?.animal===c.id))return false;
+/** PERF2: tamedBy is the ids of the animals this team's residents are taming right now, when the caller has already worked that out for a whole pass. */
+export function huntable(g: Game, c: HuntableCritter, team?:number, tamedBy?:ReadonlySet<number|undefined>) {
+  if(c.hp>0&&team!==undefined&&(tamedBy?tamedBy.has(c.id):g.state.units.some(u=>u.hp>0&&u.team===team&&u.tamingWork?.animal===c.id)))return false;
   return c.species !== "bird" && (c.hp > 0 || carcassAvailable(g, c));
 }
 
