@@ -15,7 +15,7 @@ import {beginProduction,productionIssue,equipClothing,swapClothing,type Producti
 import {clothingSeasonAt} from './clothingNeed';
 import {ambientTemperature} from './survivalNeeds';
 import {isDependent,reserveSeconds,calendar} from './settlement';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import {GARMENT_WARMTH} from './production';
 import {WARM_KINDS,WEAR_BELOW,garmentCondition as condition,clothingBare as bare,clothedPeople as people,readyGarments,rawHideStock as rawHides,clothingAutoOn as on} from './clothingDemand';
 
@@ -46,7 +46,7 @@ export const sewableTiers=(g:Game)=>SEW_TIERS.filter(t=>stocked(g,t.needs));
 const clocks=new WeakMap<Game['state'],{review:number;fetched:Map<number,number>}>();
 /** Autumn and winter, or any day cold enough to count as a cold season. */
 const coldSeason=(g:Game)=>calendar(g).phase>=2||clothingSeasonAt(ambientTemperature(g))==='cold';
-const atStores=(g:Game,u:Unit)=>supplyDrops(g,0).some(d=>{const p=supplyApproach(g,u,d);return !!p&&supplyReached(g,u,d,p);});
+const atStores=(g:Game,u:Unit)=>atSupplyDrop(g,u,0);
 /** How many residents still need a warm garment that no finished one in the stores covers. Pure read. */
 export const unclothed=(g:Game)=>Math.max(0,people(g).filter(bare).length-readyGarments(g));
 /** Garments to sew now: everyone bare or wearing out, plus a small standing stock, less what is already made or being sewn. Pure read. */

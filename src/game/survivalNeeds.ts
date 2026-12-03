@@ -225,7 +225,7 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo
    if(best&&(bankD>bestD||bankD===bestD&&key>bestKey))continue;
    if(u.team===0&&!g.exploredAt(x,z))continue;
    if(avoid&&Math.hypot(x-avoid.x,z-avoid.z)<4)continue;
-   if(!bankClear(g,u,x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
+   if(!g.workBoard.connected(g,u.x,u.z,x,z)||!bankClear(g,u,x,z))continue; // PERF3: the same two pure tests, the component compare first (nearly every candidate bank is across water; the clear test scans every building)
    // Collection is physically beside fresh water, rather than from a distant
    // dry waypoint that happens to be close to a river's metadata. Finished
    // wells and cisterns are the source themselves.

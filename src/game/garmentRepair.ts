@@ -8,7 +8,7 @@ import {workRuntime} from './workRuntime';
 import type {JobCoordinator} from './jobCoordinator';
 import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import {craftingEffort} from './crafting';
 import {releaseTreeWorker} from './workAllocation';
 
@@ -23,7 +23,7 @@ const owners=(g:Game)=>{let c=ownership.get(g);if(!c||c.state!==g.state){c={stat
 const id=(u:Unit)=>`garment-repair:${u.id}`;
 const target=(u:Unit,slot:GarmentSlot)=>slot==='worn'?u.garment:u.spareGarment;
 const setTarget=(u:Unit,slot:GarmentSlot,g?:Garment)=>{if(slot==='worn')u.garment=g;else u.spareGarment=g;};
-const cacheReached=(g:Game,u:Unit)=>supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return !!p&&supplyReached(g,u,d,p);});
+const cacheReached=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 const site=(g:Game,u:Unit,workplaceId?:number)=>g.state.buildings.filter(b=>b.team===u.team&&b.type==='tailor'&&g.finished(b)&&(workplaceId===undefined||b.id===workplaceId)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).find(b=>!!g.interactionSpot(u,b));
 function available(g:Game,u:Unit){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&u.enslavedFrom===undefined&&!isDependent(g,u)&&!u.emergency&&!u.recalled&&!u.resting&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&!hasTaskCommitment(u,'garmentRepair')&&['idle','hold','gather'].includes(u.order);}
 function slotFree(g:Game,b:Building,except?:Unit){return g.state.units.filter(u=>u.hp>0&&u.armorRepair?.workplaceId===b.id&&u.armorRepair.phase!=='paused').length+(g.state.production?.projects.filter(p=>p.workplace===b.id&&!['complete','lost','returning','unloading','stored'].includes(p.phase)&&!(p.phase==='paused'&&['returning','unloading'].includes(p.resumePhase))).length||0)+g.state.units.filter(u=>u!==except&&u.hp>0&&u.garmentRepair?.workplaceId===b.id&&u.garmentRepair.phase!=='paused').length<productionSlots(b);}

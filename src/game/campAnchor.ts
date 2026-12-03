@@ -30,6 +30,21 @@ export function supplyApproach(g:Game,u:Unit,drop:SupplyDrop){
  }
  return best;
 }
+/** PERF3: "is this unit standing at any of its society's supply entrances". Shared-routes worlds skip a drop the unit is nowhere near before computing its frontage spot (the per-unit
+ * interactionSpot cache holds one building, so asking about every storehouse in turn recomputed 32 samples per drop per call). Both tests are exact: a reached building needs the unit inside its
+ * frontage envelope (footprint half-size plus 3.05 m), a reached camp needs it within the camp's delivery ring plus the 1 m arrival radius. Other worlds run the original loop. */
+export function atSupplyDrop(g:Game,u:Unit,team=u.team):boolean{
+ const near=g.state.worldOptions?.flowFieldVersion===1;
+ for(const drop of supplyDrops(g,team)){
+  if(near){
+   if(drop.kind==='camp'){if(Math.hypot(u.x-drop.x,u.z-drop.z)>drop.radius+1.01)continue;}
+   else{const reach=Math.max(u.r,.45)+2.7;if(Math.abs(u.x-drop.x)>drop.w*.4+reach||Math.abs(u.z-drop.z)>drop.d*.4+reach)continue;}
+  }
+  const p=supplyApproach(g,u,drop);
+  if(p&&supplyReached(g,u,drop,p))return true;
+ }
+ return false;
+}
 export function supplyReached(g:Game,u:Unit,drop:SupplyDrop,spot:{x:number;z:number}){
  return drop.kind==='camp'?Math.hypot(u.x-spot.x,u.z-spot.z)<=1:g.buildingWorkReached(u,drop);
 }
