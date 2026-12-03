@@ -7,7 +7,7 @@
 // stock and never while the larder is in famine. Optional state: none (the review clock and per-neighbour cooldowns live in WeakMaps).
 import type {Game} from './sim';
 import type {BldType} from './types';
-import {isDependent,reserveSeconds} from './settlement';
+import {isDependent,reserveSeconds,nearestOutcrop,STONE_SUPPLY_RULES} from './settlement';
 import {BUILDINGS} from './constants';
 import {WEAPONS,beginWeaponWork} from './warfare';
 import {armEligible,weaponStockTotal,armingCallStatus} from './armingCall';
@@ -81,6 +81,9 @@ export function barracksRaisable(g:Game,team:number):boolean{
 }
 /** AUTO6: extra palisade sections wanted as building practice: while the best-suited builder is under the mastery build.lookout needs. Shared-routes worlds with Auto work on. */
 const practiceSectionsWanted=(g:Game)=>{const pb=pickPracticeBuilder(g),d=methodDef(R.lookoutMethod);return pb&&d&&personMastery(g,pb,d.skill)<d.minMastery&&adultsOf(g,0).length>=R.practiceAdults&&reserveSeconds(g,0)>=R.practiceReserve&&g.popCap(0)-g.popNow(0)>R.practiceSpareBeds&&(g.tribe(0).wood||0)>=R.practiceWood?R.practiceSections:0;};
+/** HOUSE1 (BT12-5): AUTO7's unpaidTowerOk only ever ran for a tower this list had already named, and the list still waited for the whole 50 stone, so a village that never held 50 stone (it sat at 5-82 with one far quarry)
+ * never laid one out. A shared-routes Auto village now names the tower once an outcrop is known to dig; the open site raises the stone floor. */
+const towerUnpaidOk=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&!!nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,undefined,true);
 /** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
 export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  const out:BldType[]=[];if(team!==0)return out;
@@ -94,7 +97,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
   else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections+practiceSectionsWanted(g)&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
  }
  const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults));
- if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&(t.stone||0)>=BUILDINGS.watchtower.stone&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
+ if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&((t.stone||0)>=BUILDINGS.watchtower.stone||towerUnpaidOk(g,team))&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
  return out;
 }
 

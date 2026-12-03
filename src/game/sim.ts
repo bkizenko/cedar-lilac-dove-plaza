@@ -1,5 +1,6 @@
 import {scanNodesIn} from "./resourceGrid";
 import {spacingClear,placementKeepsEntrances} from "./entrances";
+import {siteReachable} from "./settlements/siteReach";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
 import {ageHas,ageSlotFor,ageChoiceFor,rollAgeBenefits} from './ageBenefits';
@@ -5785,7 +5786,9 @@ export class Game {
       }
     }
     const maxR = isRivalTeam(team) ? 68 : type === "farm" ? 44 : 28;
-    for (let r = 6; r < maxR; r += 2) {
+    // HOUSE1 (BT12-2): fourteen Auto fields filled the 7-36 m ring and left no hut plot; Auto's fields start 14 m out so the inner ring stays for homes and workplaces (shared-routes Auto villages only).
+    const ringStart = type === "farm" && team === 0 && this.state.worldOptions?.flowFieldVersion === 1 && this.state.autoWorkEnabled === true && this.popNow(0) >= 12 ? 14 : 6;
+    for (let r = ringStart; r < maxR; r += 2) {
       for (let i = 0; i < 12; i++) {
         const a = Math.random() * Math.PI * 2;
         const x = cx + Math.cos(a) * r;
@@ -5799,8 +5802,35 @@ export class Game {
         if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
       }
     }
-    return null;
+    return this.widenedOpenSpot(cx, cz, type, team);
     } finally { finish(); }
+  }
+
+  /** HOUSE1 (BT12-2): the near ring (6-28 m) was packed (fields, hearths, stores) and ringed by water, so Auto work found no hut site 40 times in 40 and the village sat at its bed cap for 4000 s.
+   * Only when that ring gave nothing, and only for a shared-routes village under Auto work: look farther out round the camp and round every other finished hearth and storehouse (a second quarter),
+   * nearest first, and take the first site with a real dry walking route home (siteReachable). The same spacing and entrance rules apply. Elsewhere: null, as before. */
+  widenedOpenSpot(cx: number, cz: number, type: BldType, team: number) {
+    if (team !== 0 || this.state.worldOptions?.flowFieldVersion !== 1 || this.state.autoWorkEnabled !== true || type === "quarry" || type === "lumber" || type === "farm") return null;
+    const anchors: {x: number; z: number}[] = [{x: cx, z: cz}];
+    for (const b of this.state.buildings) if (b.team === team && b.hp > 0 && (b.type === "hearth" || b.type === "warehouse") && this.finished(b) && !anchors.some(a => Math.hypot(a.x - b.x, a.z - b.z) < 16)) anchors.push({x: b.x, z: b.z});
+    const found: {x: number; z: number; d: number}[] = [];
+    for (let r = 8; r <= 80 && found.length < 6; r += 3) {
+      for (const a of anchors) {
+        if (r > 40 && a !== anchors[0]) continue; // a quarter is a 8-40 m neighbourhood; only the camp ring runs on to 80 m
+        for (let i = 0; i < 10; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sx = Math.round((a.x + Math.cos(ang) * r) / TILE) * TILE, sz = Math.round((a.z + Math.sin(ang) * r) / TILE) * TILE;
+          if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
+          if (!this.exploredAt(sx, sz) || !spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz) || !this.placementValid(type, sx, sz, team)) continue;
+          if (found.some(f => Math.hypot(f.x - sx, f.z - sz) < 4)) continue;
+          found.push({x: sx, z: sz, d: Math.hypot(sx - cx, sz - cz)});
+        }
+      }
+    }
+    found.sort((p, q) => p.d - q.d);
+    let tries = 0;
+    for (const f of found) { if (tries++ >= 6) break; if (siteReachable(this, {x: cx, z: cz}, f)) return {x: f.x, z: f.z}; }
+    return null;
   }
 
   rivalTick(team: number, dt: number) {
