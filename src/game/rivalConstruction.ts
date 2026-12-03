@@ -3,6 +3,7 @@ import type {Building,ResourceNode,Unit} from './types';
 import {isRivalTeam} from './factions';
 import {releaseConstructionWorker} from './constructionOwnership';
 import {reserveTreeWorker} from './workAllocation';
+import {scanIndicesIn} from './resourceGrid';
 
 /** The actual occupied rectangle, including a paid/queued extension. Nearby
  * woodland remains woodland; a construction yard is not a forest-clear radius. */
@@ -36,7 +37,10 @@ export function buildingBlocksTreeRegrowth(g:Game,n:ResourceNode){
  * legacy buildings. No direct build-order actors are silently reassigned. */
 export function rivalSiteClearance(g:Game,u:Unit,b:Building){
  if(!isRivalTeam(u.team)||b.team!==u.team||b.hp<=0||b.build>=1||b.plannedCost)return false;
- const trees=g.state.trees.filter(n=>n.amount>0&&treeInsideBuilding(n,b));
+ const hw=(b.expansion?.w??b.w)/2+.25,hd=(b.expansion?.d??b.d)/2+.25,found:number[]=[]; // PERF2: only the trees near this plot, in list order
+ scanIndicesIn(g.state.trees,b.x-hw,b.x+hw,b.z-hd,b.z+hd,i=>{const n=g.state.trees[i];if(n.amount>0&&treeInsideBuilding(n,b))found.push(i);});
+ found.sort((a,c)=>a-c);
+ const trees=found.map(i=>g.state.trees[i]);
  if(!trees.length)return false;
  // Never advance a roof through standing timber, even if its cutters cannot
  // currently reach the plot. Their carried goods stay with the owner.

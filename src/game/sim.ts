@@ -1,3 +1,4 @@
+import {scanNodesIn} from "./resourceGrid";
 import {spacingClear,placementKeepsEntrances} from "./entrances";
 import {settleAtWorkface} from './workFace';
 import {loadProgress} from './loadProgress';
@@ -367,6 +368,7 @@ export class Game {
   selectedForeignBoat: number | null = null;
   private approachCache = new WeakMap<Unit,{building:Building;revision:number;time:number;canoe:boolean;spot:{x:number;z:number}|null}>();
   chopMarks = new Set<number>();
+  private spotBlockers: Building[] = [];
   looted = new Set<number>();
   started = false;
   awaitingStart = true;
@@ -1441,36 +1443,23 @@ export class Game {
       const clearance = type === "farm" || type === "warehouse" || compactGrainSite ? 0.25 : 1;
       if(_team===0&&plotSurveyPoints({x,z,w:d.w,d:d.d}).some(p=>!this.exploredAt(p.x,p.z)))return "Explore the whole plot first";
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
-      const blocks=(list:readonly {amount:number;x:number;z:number}[])=>{for(const n of list)if(n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never))return true;return false;};
+      const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
       if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.type==='farm'&&b.team===_team?-.06:clearance;return Math.abs(b.x-x)<((b.expansion?.w??b.w)+d.w)/2+gap&&Math.abs(b.z-z)<((b.expansion?.d??b.d)+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
     if (type !== "quarry") {
-      for (const n of this.state.stones) {
-        if (n.amount <= 0) continue;
-        if (!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < Math.max(d.w, d.d) * 0.38 + 1.1) {
-          return "Too close to a stone outcrop";
-        }
-      }
+      {const r=Math.max(d.w, d.d) * 0.38 + 1.1;
+      if(scanNodesIn(this.state.stones,x-r,x+r,z-r,z+r,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to a stone outcrop";}
     }
     if(type==="moat"&&![4,8,12,14].some(r=>Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return this.height(x+Math.cos(a)*r,z+Math.sin(a)*r)<this.waterAt(x+Math.cos(a)*r,z+Math.sin(a)*r);}).some(Boolean)))return "A flooded moat needs a river or shore within 14m";
     if (type !== "quarry" && type !== "lumber") {
-      for (const n of this.state.trees) {
-        if (n.amount <= 0) continue;
-        if (!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < Math.max(d.w, d.d) * 0.28 + 1.15) {
-          return "Too close to the trees — clear a plot first";
-        }
-      }
+      {const r=Math.max(d.w, d.d) * 0.28 + 1.15;
+      if(scanNodesIn(this.state.trees,x-r,x+r,z-r,z+r,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to the trees — clear a plot first";}
     }
     if (type !== "quarry") {
-      for (const n of this.state.forage) {
-        if (n.amount <= 0) continue;
-        if (!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85) {
-          return "That's a berry thicket";
-        }
-      }
+      if(scanNodesIn(this.state.forage,x-1.85,x+1.85,z-1.85,z+1.85,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85))return "That's a berry thicket";
     }
     for (const b of this.state.buildings) {
       // Physical footprints exist for every society, independently of player fog.
@@ -1488,9 +1477,7 @@ export class Game {
     }
     if (type === "lumber") {
       let n = 0;
-      for (const t of this.state.trees) {
-        if (t.amount > 0 && Math.hypot(t.x - x, t.z - z) < 14) n++;
-      }
+      scanNodesIn(this.state.trees,x-14,x+14,z-14,z+14,t=>{if (t.amount > 0 && Math.hypot(t.x - x, t.z - z) < 14) n++;return false;});
       if (n < 4) return "A lumber camp needs a stand of pines";
     }
     if (type === "vineyard") {
@@ -4212,9 +4199,10 @@ export class Game {
     // All entrance samples lie in this envelope. Read current footprints once
     // per call; each sample still checks the original exact collision predicate.
     const extentX=b.w*.4+Math.max(u.r,.45)+1.6,extentZ=b.d*.4+Math.max(u.r,.45)+1.6;
-    const blockers=this.state.buildings.filter(other=>
+    const blockers=this.spotBlockers;blockers.length=0; // PERF2: one scratch array instead of a filtered copy of every building per call
+    for(const other of this.state.buildings)if(
       Math.abs(other.x-b.x)<=extentX+other.w*.4+u.r+.150001&&
-      Math.abs(other.z-b.z)<=extentZ+other.d*.4+u.r+.150001);
+      Math.abs(other.z-b.z)<=extentZ+other.d*.4+u.r+.150001)blockers.push(other);
     // A physically clear frontage can still fall in a coarse blocked cell.
     // Try the nearest ring first, then a little farther out when necessary.
     for(const margin of [.8,1.2,1.6]) {

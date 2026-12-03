@@ -44,6 +44,8 @@ function cache(g:Game){
   const c=caches.get(g);
   return c&&c.state===g.state&&g.state.time>=c.at&&g.state.time-c.at<FOOD_GUARD_RULES.recomputeSeconds?c:compute(g);
 }
+/** PERF2: true while the cached verdict is still inside its window, i.e. a read now would not recompute it. */
+export const foodGuardFresh=(g:Game)=>{const c=caches.get(g);return !!c&&c.state===g.state&&g.state.time>=c.at&&g.state.time-c.at<FOOD_GUARD_RULES.recomputeSeconds;};
 export const foodGuardActive=(g:Game)=>cache(g).active;
 /** True when this person is part of the minimum food crew while the guard is on. */
 export const foodGuardHolds=(g:Game,u:Unit)=>u.team===0&&cache(g).held.has(u.id);
