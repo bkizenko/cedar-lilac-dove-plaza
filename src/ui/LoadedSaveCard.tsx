@@ -4,6 +4,7 @@ import {saveStorage} from '../game/saveStore';
 import {readSlots} from './hearth/SaveStatus';
 import {ageText,loadedSlot,type SaveSlotInfo} from './saveStatus';
 import {oldSaveNote} from './hearth/oldSaveNote';
+import {useRecapNote} from './hearth/recapDock';
 
 export type LoadedSaveFacts={copy:string;age:string;rollback:string|null;repaired:string[]};
 /** Pure: what to say right after a load, from stored slot headers and the loaded village only. */
@@ -24,7 +25,8 @@ export function LoadedSaveCard({engine,classic=false}:{engine:Engine;classic?:bo
   let slots:SaveSlotInfo[]=[];try{slots=readSlots(saveStorage);}catch{slots=[];}
   setFacts(loadedSaveFacts(slots,game.state.time,game.state.worldOptions,Date.now(),last.operation==='import'));
  },[game,engine]);
- if(!facts)return null;
+ useRecapNote(!classic&&facts?{id:'loaded',label:'Loaded',heading:`Loaded: ${facts.copy}`,tally:`Saved ${facts.age}.${facts.rollback?` ${facts.rollback}.`:''}`,detail:facts.repaired.length>0?{summary:`Started fresh in this older save (${facts.repaired.length})`,items:facts.repaired}:undefined,dismiss:()=>setFacts(null)}:null);
+ if(!facts||!classic)return null;
  return <section className={classic?'hud-panel text-base leading-snug':'hw-prev hw-loaded'} role="status" aria-label="Village loaded" data-loaded-save>
   <h3>Loaded: {facts.copy}</h3>
   <p className="hw-prev-tally">Saved {facts.age}.{facts.rollback?` ${facts.rollback}.`:''}</p>

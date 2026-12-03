@@ -88,6 +88,6 @@ test('forces card is wired: one DockSlot, no handle without state, mounted in th
  const read=p=>readFileSync(new URL('../src/ui/'+p,import.meta.url),'utf8');
  const c=read('forces/ForcesCard.tsx');assert.match(c,/<DockSlot id="forces"/);assert.match(c,/if\(!m\|\|!engine\?\.game\)return null/);assert.match(c,/!fp&&<button[^]*?>Look there/);
  assert.doesNotMatch(c,/smoke|flammab/i,'D2 owns fire visuals (BT2: the fire status/firebreak/steward controls are allowed here because the Hearth HUD had no other home for them)');assert.doesNotMatch(read('forces/forces.css'),/position:absolute|left:(84|64)px|top:164px/);
- assert.match(read('hearth/HudHearth.tsx'),/<VictoryCard[^]*<ForcesCard engine=\{engine\}\/>(<SiegeCard engine=\{engine\}\/>)?<\/HandleDock>/);
+ assert.match(read('hearth/HudHearth.tsx'),/<VictoryCard[^]*<ForcesCard engine=\{engine\}\/>(<SiegeCard engine=\{engine\}\/>)?(<YearDockCard\/>)?(<RecapDockCards\/>)?<\/HandleDock>/);
  void ensureForcesState;
 });

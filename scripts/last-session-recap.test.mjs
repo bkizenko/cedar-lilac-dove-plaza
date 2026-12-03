@@ -23,6 +23,6 @@ test('recap tallies only recorded chronicle lines for our village inside the win
 test('recap card is wired on Hearth and Classic, readable and dismissible',()=>{
  const card=readFileSync(new URL('../src/ui/hearth/PreviouslyCard.tsx',import.meta.url),'utf8'),classic=readFileSync(new URL('../src/ui/Hud.tsx',import.meta.url),'utf8'),css=readFileSync(new URL('../src/ui/hearth/hearth.css',import.meta.url),'utf8');
  assert.match(card,/sessionRecap\(st\.lifeHistory/);assert.match(card,/seenBefore\(key\)/,'first visit shows no recap');assert.match(card,/Dismiss recap/);assert.match(card,/data-recap-tally/);
- assert.match(classic,/<PreviouslyCard engine=\{engine\} classic\/>/);
+ assert.match(classic,/<PreviouslyCard (key=\{[^}]*\} )?engine=\{engine\} classic\/>/);
  assert.match(css,/\.hw-prev-tally\{[^}]*font-size:max\(16px/);
 });

@@ -298,6 +298,8 @@ export function useAlerts(engine:Engine|null){
   workload!==null&&workload>100&&{k:'work',icon:<ClipboardList size={20}/>,n:`${Math.ceil(workload)}%`,tip:`Work backlog · ${Math.ceil(workload)}% of capacity`},
  ].filter(Boolean) as {k:string;icon:ReactNode;n:string|number;tip:string}[];
 }
+/** How long a finished raid's result card stays before it clears itself. */
+export const RAID_NOTE_MS=9000;
 const LOOT=['food','wood','stone','copper','iron'] as const;
 function RaidTerms({engine,team}:{engine:Engine;team:number}){
  const Q={kind:'rulers-council'} as const,read=useOwnerReadModels(engine,[Q]),n=read(Q).model?.council.neighbours.find(x=>x.team===team);
@@ -308,6 +310,9 @@ function RaidTerms({engine,team}:{engine:Engine;team:number}){
 function RaidNote({engine}:{engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),r=read(Q).model?.combat.raid;
  const [gone,setGone]=useState<number>(-1);
+ // UI5 / BT10-3: a finished raid's result is news for a few seconds, not a fixture (it sat 4000 s once). The Council keeps the record.
+ const doneId=r&&r.phase!=='fighting'?r.id:-1;
+ useEffect(()=>{if(doneId<0)return;const t=window.setTimeout(()=>setGone(doneId),RAID_NOTE_MS);return()=>window.clearTimeout(t);},[doneId]);
  if(!r)return null;
  if(r.phase==='fighting')return r.ours==='attacker'?<RaidTerms engine={engine} team={r.otherTeam}/>:null;
  if(gone===r.id)return null;
@@ -315,11 +320,11 @@ function RaidNote({engine}:{engine:Engine}){
  const tone=((r.outcome==='sacked'||r.outcome==='overrun')&&r.ours==='defender')||(r.outcome==='destroyed'&&r.ours==='attacker')||(r.outcome==='repelled'&&r.ours==='attacker')?'bad':'good';
  const lootText=LOOT.filter(k=>r.carried[k]).map(k=>`${r.carried[k]} ${RES_NAME[k==='wood'?'wood':k]}`).join(' · ');
  return <><NoteCard n={{id:'raid'+r.id,tone,icon:<Swords size={24}/>,title:title,dismiss:()=>setGone(r.id),chips:<>
-  <span className="hw-chip" title="Our losses"><Skull size={18}/>{r.lostOurs}</span>
-  <span className="hw-chip" title="Their losses"><Swords size={18}/>{r.lostTheirs}</span>
-  {r.civiliansLost>0&&<span className="hw-chip t-bad" title="Civilians lost"><Users size={18}/>{r.civiliansLost}</span>}
-  {r.burned>0&&<span className="hw-chip t-bad" title="Buildings burned"><Flame size={18}/>{r.burned}</span>}
-  <span className="hw-chip" title={lootText||'Nothing carried off'}><Package size={18}/>{total}</span></>}}/><RaidTerms engine={engine} team={r.otherTeam}/></>;
+  <span className="hw-chip" title="Our losses"><Skull size={18}/>{r.lostOurs===0?'None of ours lost':`${r.lostOurs} of ours lost`}</span>
+  <span className="hw-chip" title="Their losses"><Swords size={18}/>{r.lostTheirs===0?'None of theirs lost':`${r.lostTheirs} of theirs lost`}</span>
+  {r.civiliansLost>0&&<span className="hw-chip t-bad" title="Civilians lost"><Users size={18}/>{r.civiliansLost} civilians lost</span>}
+  {r.burned>0&&<span className="hw-chip t-bad" title="Buildings burned"><Flame size={18}/>{r.burned} buildings burned</span>}
+  <span className="hw-chip" title={lootText||'Nothing carried off'}><Package size={18}/>{total>0?`${total} goods carried off`:'Nothing carried off'}</span></>}}/><RaidTerms engine={engine} team={r.otherTeam}/></>;
 }
 /** Priority stack (glance.tsx): one sticky critical card, icon-chip warnings, timed info. The raid result and ruler toasts ride along. */
 export function NotesStack({hud,engine,onOpen,hidden,alerts}:{hud:HudSnapshot;engine:Engine|null;onOpen:(k:DockKey)=>void;hidden:boolean;alerts?:readonly Alert[]}){

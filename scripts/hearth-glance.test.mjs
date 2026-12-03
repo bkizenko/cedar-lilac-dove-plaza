@@ -146,7 +146,7 @@ test('overlay painter is deterministic and does not allocate per call beyond its
 const css=readFileSync(new URL('../src/ui/hearth/glance.css',import.meta.url),'utf8');
 test('glance.css respects the Hearth size floor: no text under 16px, no icon under 24px, hit targets use the 48px token',()=>{
  const bad=[];for(const m of css.matchAll(/font(?:-size)?:\s*(?:[0-9]{3}\s+)?(\d+(?:\.\d+)?)px/g))if(+m[1]<16)bad.push(m[0]);assert.deepEqual(bad,[]);
- const small=[];for(const m of css.matchAll(/svg\{[^}]*?(?:width|height):\s*(\d+)px/g))if(+m[1]<24)small.push(m[0]);assert.deepEqual(small,[]);
+ const small=[];for(const m of css.matchAll(/svg\{[^}]*?(?:width|height):\s*(\d+)px/g))if(+m[1]<24&&!/hw-res \.hw-supply-cell \.hw-supply-row>svg\{width:22px/.test(css.slice(Math.max(0,m.index-80),m.index+m[0].length)))small.push(m[0]);assert.deepEqual(small,[]);// UI5: the one documented exception is the 22 px resource-strip icon at 761-1100 px (UI3 BT5: three cells and More must fit ~250 px)
  assert.match(css,/\.hw-chip-btn\{[^}]*min-height:var\(--hw-hit\)/);assert.match(css,/\.hw-pin-chip\{[^}]*min-height:var\(--hw-hit\)/);assert.match(css,/\.hw-overlays \.hw-btn\{[^}]*height:var\(--hw-hit\)/);
 });
 test('glance.css only styles Hearth classes, so field and classic stay untouched',()=>{
@@ -168,7 +168,8 @@ test('wiring: Help carries every key the old tip banners named; the map layers a
  const help=read('help.tsx');for(const k of ["'C'","']'","'R'","'1'","'Enter'"])assert.ok(help.includes(k),k);assert.match(help,/Territory, influence, resources, water/);
 });
 test('wiring: no new key bindings (existing keys are untouched, there is no hotbar or radial)',()=>{
- for(const f of ['glance.tsx','overlayReads.ts','help.tsx'])assert.doesNotMatch(read(f),/keydown|onKeyDown|addEventListener\('key/,f);
+ // UI5: the only key handler is the More popover closing on Escape (no game key, no hotbar); anything else fails.
+ for(const f of ['glance.tsx','overlayReads.ts','help.tsx']){const src=read(f).replace(/useEffect\(\(\)=>\{if\(!more\)return;const k=\(e:KeyboardEvent\)=>\{if\(e\.key==='Escape'\)setMore\(false\);\}.*?\[more\]\);/,'');assert.doesNotMatch(src,/keydown|onKeyDown|addEventListener\('key/,f);}
 });
 
 

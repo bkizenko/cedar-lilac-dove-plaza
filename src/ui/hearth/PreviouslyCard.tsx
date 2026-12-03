@@ -6,6 +6,7 @@ import {previousLines,rememberLines,seenBefore} from './previously';
 import {sessionRecap} from '../sessionRecap';
 import {yearSecondsOf} from '@/game/calendarPacing';
 import {cx} from './kit';
+import {useRecapNote} from './recapDock';
 
 const Q={kind:'rulers-council'} as const;
 /** "Previously": on returning to a saved village, a short dismissible card with the chronicle lines that happened since the viewer last
@@ -23,8 +24,10 @@ export function PreviouslyCard({engine,classic=false}:{engine:Engine;classic?:bo
   window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',vis);const t=window.setInterval(save,20000);
   return()=>{window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',vis);window.clearInterval(t);};
  },[key,fresh]);
- if(!fresh)return null;
  const close=()=>{rememberLines(key,latest.current);setFresh(null);};
+ // UI5 / BT10-2: in the hearth HUD the note rides in the handle dock (and expires) instead of floating over the handle row.
+ useRecapNote(!classic&&fresh?{id:'previously',label:'Previously',heading:'Previously',tally:tally?`Last year in the village: ${tally}`:undefined,lines:fresh,dismiss:close}:null);
+ if(!fresh||!classic)return null;
  return <section className={cx(classic?'hud-panel text-base leading-snug':'hw-prev')} role="status" aria-label="Previously">
   <h3><ScrollText size={20}/>Previously</h3>
   {tally&&<p className="hw-prev-tally" data-recap-tally>Last year in the village: {tally}</p>}
