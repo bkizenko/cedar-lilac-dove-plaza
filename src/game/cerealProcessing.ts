@@ -2,7 +2,7 @@ import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
-import{autoHearthCap,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
+import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
 import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
@@ -283,6 +283,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   return !grainBatchIssue(g,0,recipe) && productionFuelAvailable(g,0,recipe,spec.wood) && (tribe.survival?.waterLiters ?? 0) >= spec.water;
  };
  const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
+ // COOK1: ready reserve under 240 s with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
+ const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<240&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
  const quickMeals=urgent&&urgentReadyMealInputs(g);
  const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
  const recipes: ProductionRecipe[] = [];
@@ -330,7 +332,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  if (!options.length) return false;
  const workers = g.state.units.filter(u => u.team === 0 && free(g, u) &&
   (eventActorId === undefined || u.id === eventActorId) &&
-  (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)));
+  (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
  for (const {recipe, site} of options) {
   for (const worker of workers) {
    if (!productionIssue(g, recipe, site.id, worker.id)) return beginProduction(g, recipe, site.id, worker.id);
@@ -340,7 +342,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  // can stall independently and may be on another landmass.
  if (eventActorId !== undefined || activePickup(g,0,mealPickupReason)) return false;
  const drops = supplyDrops(g,0);
- const carrier = nearestPickupFirst(workers,drops).find(u => (u.order !== 'gather' || u.foodRole===true || (g.state.laborPolicy === 'food' || urgent) && u.job !== 'food'||urgent&&rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)) && (!atCache(g, u)||automaticFoodSearch(u)) &&
+ const carrier = nearestPickupFirst(workers,drops).find(u => (u.order !== 'gather' || u.foodRole===true || (g.state.laborPolicy === 'food' || urgent) && u.job !== 'food'||urgent&&rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw) && (!atCache(g, u)||automaticFoodSearch(u)) &&
   drops.some(drop => !!supplyApproach(g, u, drop)) &&
   options.some(({site}) => !!g.interactionSpot(u, site)));
  return !!carrier && sendForInputs(g,carrier,mealPickupReason);

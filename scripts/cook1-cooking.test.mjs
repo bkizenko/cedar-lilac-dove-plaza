@@ -12,3 +12,14 @@ test('urgent kitchen with more raw grain than fish starts porridge first (shared
  const g=village(true);g.state.paused=false;for(let i=0;i<6&&!kinds(g).includes('cookPorridge');i++){g.step(.2);reviewAutomaticFoodProcessing(g,0);}
  assert.ok(kinds(g).includes('cookPorridge'),JSON.stringify(kinds(g)));
 });
+test('grain-only larder (no fish) still starts porridge at low ready reserve',()=>{
+ const g=village(true);const t=g.tribe(0);t.foodLots={grain:600};t.food=600;g.state.paused=false;for(let i=0;i<6&&!kinds(g).includes('cookPorridge');i++){g.step(.2);reviewAutomaticFoodProcessing(g,0);}
+ assert.ok(kinds(g).includes('cookPorridge'),JSON.stringify(kinds(g)));
+});
+test('every adult on non-raw food work and ready reserve nearly out: grain is still cooked (starvingWithRaw)',()=>{
+ const g=village(true);const t=g.tribe(0);t.foodLots={grain:600};t.food=600;
+ const node=g.state.forage?.[0];assert.ok(node);
+ for(const u of g.state.units)if(u.team===0&&u.type==='worker'){u.order='gather';u.job='food';u.node={...node,kind:'tuberPatch'};u.carry=0;}
+ g.state.paused=false;for(let i=0;i<8&&!kinds(g).includes('cookPorridge');i++){g.step(.2);reviewAutomaticFoodProcessing(g,0);}
+ assert.ok(kinds(g).includes('cookPorridge'),JSON.stringify(kinds(g)));
+});

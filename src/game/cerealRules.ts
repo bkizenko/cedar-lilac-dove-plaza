@@ -43,5 +43,5 @@ export function validCerealState(s:GameState){const v=s.cerealProcessing;if(v===
 
 /** COOK1: hearths a shared-routes Auto village may keep. One per ten people (min 2) as before, plus one per `rawPerExtraHearth` raw fish/grain in store: seed 178642132 held 2000+ raw
  * food at pop 74 on the 8-hearth cap and went hungry. MAN5's early cap (pop under 10) is untouched: the extra needs a real backlog. */
-export const COOK_RULES={rawPerExtraHearth:400,maxExtraHearths:6} as const;
+export const COOK_RULES={rawPerExtraHearth:400,maxExtraHearths:6,/** raw units waiting that let any food hand be drawn to cook once the ready reserve is under 240 s */starvingRaw:40} as const;
 export const autoHearthCap=(pop:number,raw:number)=>Math.max(2,1+Math.floor(pop/10))+Math.min(COOK_RULES.maxExtraHearths,Math.floor(raw/COOK_RULES.rawPerExtraHearth));
