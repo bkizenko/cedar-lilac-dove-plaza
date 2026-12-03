@@ -8,7 +8,7 @@ import {fuelStarved,FUEL_STARVED_RULES} from './autoLabour';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
-export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,recomputeSeconds:3} as const;
+export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */emergencySeconds:120,emergencyShare:.75,recomputeSeconds:3} as const;
 type Cache={state:Game['state'];at:number;active:boolean;held:Set<number>;blocked:string[]};
 const caches=new WeakMap<Game,Cache>();
 
@@ -29,7 +29,8 @@ function compute(g:Game):Cache{
     if(/route blocked|cannot reach|no reachable|unreachable/i.test(r)&&(u.job==='food'||u.huntOnly||/hunt|food|catch|forag|fish|field/i.test(r)))blocked.push(r);
   }
   if(active&&civ.length){
-    const need=Math.ceil(civ.length*FOOD_GUARD_RULES.workerShare);
+    const emergency=g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&reserve<FOOD_GUARD_RULES.emergencySeconds;
+    const need=Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare:FOOD_GUARD_RULES.workerShare));
     for(const u of civ)if(doingFood(u))held.add(u.id);
     if(held.size<need){
       const rest=civ.filter(u=>!held.has(u.id)).sort((a,b)=>Number(committed(a))-Number(committed(b))||a.id-b.id);

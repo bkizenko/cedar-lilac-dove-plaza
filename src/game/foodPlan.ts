@@ -8,6 +8,7 @@ import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
 import {foodLimit} from './foodLimit';
+import {FIELD_SITE_RULES,autoFieldRules} from './sitePreparation';
 
 export const FOOD_PLAN_RULES={
  /** Stores must cover the seconds left until spring times this margin (spoilage, winter appetite). */
@@ -75,9 +76,15 @@ export function foodBufferHint(g:Game,team=0):string{
  if(!has('smokehouse')&&g.tribe(team).food>=250)return 'Build a smokehouse so surplus fish and meat is dried and smoked instead of rotting.';
  return '';
 }
+/** BT13-1: shared-routes Auto worlds count a laid-out field as food only while it is finished or still young: three fields stuck at build 0 for 2000 s kept the planner satisfied while the village starved. Elsewhere every field counts. */
+export function liveFields(g:Game,team=0){
+ const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
+ if(team!==0||!autoFieldRules(g))return farms;
+ return farms.filter(b=>g.finished(b)||!b.sitePreparation||g.state.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds);
+}
 /** AUTO7: do the fields' expected harvests (one year) cover `yieldShare` of the village's eating for a year? True when they fall short. Pure read. */
 export function fieldYieldShort(g:Game,team=0):boolean{
- const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
+ const farms=liveFields(g,team);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
  const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*FOOD_PLAN_RULES.yieldShare;
  return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
 }
@@ -96,9 +103,9 @@ export function planPlayerFoodField(g:Game){
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?FOOD_PLAN_RULES.grownMaximumFields:FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
- const short=grown&&o.fields<cap&&fieldYieldShort(g);
+ const live=liveFields(g,0).length,short=grown&&live<cap&&fieldYieldShort(g);
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
- if(!short&&(o.fields>=want||(o.fields>0&&o.secured&&o.fields>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
+ if(!short&&(live>=want||(live>0&&o.secured&&live>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
  const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;

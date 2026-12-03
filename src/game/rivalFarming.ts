@@ -7,9 +7,22 @@ import {habitatAt,soilQuality} from './ecology';
 import {isRivalTeam} from './factions';
 import {rivalDevelopmentPlan} from './rivalDevelopment';
 import {rotationScore} from './farmDepth';
+import {siteReachable} from './settlements/siteReach';
+import {abandonedFieldSpots,autoFieldRules,FIELD_SITE_RULES} from './sitePreparation';
 
 /** Best of several open candidate spots by the same ground measure fieldTerrain uses (habitat crop factor x soil), so a rival does not sow rock and scree. */
 export function findRivalFarmSpot(g:Game,team:number,x:number,z:number){
+ if(team===0&&autoFieldRules(g)){
+  // BT13-1: shared-routes Auto fields only go where people can really walk (not across water or a ridge) and not where a field was just given up.
+  const avoid=abandonedFieldSpots(g),found:{x:number;z:number;v:number}[]=[];
+  for(let i=0;i<10;i++){
+   const s=g.findOpenSpot(x,z,'farm',team);if(!s||avoid.some(a=>Math.hypot(a.x-s.x,a.z-s.z)<FIELD_SITE_RULES.avoidMetres))continue;
+   found.push({...s,v:habitatAt(g,s.x,s.z).crops*(.65+soilQuality(g,s.x,s.z)*.5)});
+  }
+  found.sort((a,b)=>b.v-a.v);let tries=0;
+  for(const f of found){if(tries++>=4)break;if(siteReachable(g,{x,z},f))return{x:f.x,z:f.z};}
+  return null;
+ }
  let best:{x:number;z:number}|null=null,score=-1;
  for(let i=0;i<10;i++){
   const s=g.findOpenSpot(x,z,'farm',team);if(!s)continue;
