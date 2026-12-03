@@ -88,10 +88,10 @@ function useSeasonCue(engine:Engine|null){
 /* ====================== alerts: detection hook, priority stack ====================== */
 export const ALERT_ICON:Record<AlertKind,(p:{size:number})=>ReactNode>={
  raiders:p=><Swords {...p}/>,thirsty:p=><Droplets {...p}/>,starving:p=><Wheat {...p}/>,freezing:p=><Snowflake {...p}/>,
- full:p=><Package {...p}/>,exposed:p=><Droplets {...p}/>,harvest:p=><Wheat {...p}/>,backlog:p=><ClipboardList {...p}/>,wild:p=><Footprints {...p}/>,stuck:p=><Hammer {...p}/>,materials:p=><Package {...p}/>,
+ full:p=><Package {...p}/>,exposed:p=><Droplets {...p}/>,harvest:p=><Wheat {...p}/>,backlog:p=><ClipboardList {...p}/>,wild:p=><Footprints {...p}/>,stuck:p=><Hammer {...p}/>,materials:p=><Package {...p}/>,cold:p=><Snowflake {...p}/>,
 };
 /** Visible words on each world pin: the icon alone (a crate for full stores) never has to be guessed. */
-export const ALERT_LABEL:Record<AlertKind,string>={raiders:'Raiders',thirsty:'Thirsty',starving:'Hungry',freezing:'Cold',full:'Stores full',exposed:'Spoiling',harvest:'Harvest',backlog:'Work backlog',wild:'Wild craft',stuck:'Site stuck',materials:'Needs materials'};
+export const ALERT_LABEL:Record<AlertKind,string>={raiders:'Raiders',thirsty:'Thirsty',starving:'Hungry',freezing:'Cold',full:'Stores full',exposed:'Spoiling',harvest:'Harvest',backlog:'Work backlog',wild:'Wild craft',stuck:'Site stuck',materials:'Needs materials',cold:'Cold'};
 const CRIT_TITLE:Partial<Record<AlertKind,string>>={raiders:'Raiders near',thirsty:'Thirsty',starving:'Starving',freezing:'Freezing'};
 /** Alerts for this frame's HUD render. Positions refresh about twice a second; the workload sum about every two. */
 export function useGlanceAlerts(engine:Engine|null):Alert[]{

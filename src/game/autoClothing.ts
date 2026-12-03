@@ -6,14 +6,17 @@
 //  - one tailor holds one batch: the village now asks for a second and third tailor in proportion to the bare headcount;
 //  - a garment lasts 7200 s of work, so people were bare again before anyone noticed: sewing aims at everyone below 40% condition (60% in autumn and winter), spare stock included;
 //  - only people at the stores were dressed: bare hands within reach (hunters, armed hands, miners) are now walked to the stores in the cold months and dressed there (real equipClothing, real stock).
+// COLD1 (BT12/BT13: cold stayed high, skin garments give only +3C): the tailor now sews the warmest garment the stores can pay for (lined hide coat +8, wool coat +6, leather +4, skin +3, in that order; the existing recipes and
+// goods, nothing invented), and a resident at the stores in the cold months is upgraded to a garment at least UPGRADE_GAIN warmer than the one worn.
 // Team 0 only: rival societies have no garments, no tailor work and no equip command today, and giving them any would change their worlds. Shared-routes worlds with Auto work on only.
 import type {Game} from './sim';
-import type {Unit} from './types';
-import {beginProduction,productionIssue,equipClothing,swapClothing} from './production';
+import type {Unit,BldType} from './types';
+import {beginProduction,productionIssue,equipClothing,swapClothing,type ProductionRecipe} from './production';
 import {clothingSeasonAt} from './clothingNeed';
 import {ambientTemperature} from './survivalNeeds';
 import {isDependent,reserveSeconds,calendar} from './settlement';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {GARMENT_WARMTH} from './production';
 import {WARM_KINDS,WEAR_BELOW,garmentCondition as condition,clothingBare as bare,clothedPeople as people,readyGarments,rawHideStock as rawHides,clothingAutoOn as on} from './clothingDemand';
 
 export const AUTO_CLOTHING_RULES={reviewSeconds:5,hidesPerSet:2,/** a sewing batch holds one pair of hands for about two minutes: only while the larder is not in danger */minReserve:150,/** below this a batch is not started at all (a starving village feeds first) unless half the village is bare in the cold */hardReserve:60,minUnclothed:2,maxEquipPerReview:8,candidates:10,
@@ -22,6 +25,24 @@ export const AUTO_CLOTHING_RULES={reviewSeconds:5,hidesPerSet:2,/** a sewing bat
  /** walking a bare hand to the stores: how far, how many per review, and how long before the same hand is sent again */fetchRange:260,maxFetchPerReview:3,fetchCooldown:90,
  /** garments kept in stock beyond the need, per head, so a worn-out coat is replaced at once and spare hides are not left to rot */stockShare:.25} as const;
 const R=AUTO_CLOTHING_RULES;
+/** COLD1: sewing recipes by warmth, warmest first, with the stock each needs. A tier is tried only when the stores hold its inputs; the hide-reserve rule may still refuse a heavy one while hides are scarce. */
+export const SEW_TIERS:readonly {recipe:ProductionRecipe;needs:Readonly<Record<string,number>>}[]=[
+ {recipe:'sewHideCoat',needs:{driedSkin:2,leather:1}},{recipe:'sewWoolCoat',needs:{woolCloth:2,cordage:1}},{recipe:'sewFeltCoat',needs:{felt:2,cordage:1}},
+ {recipe:'sewLeatherClothes',needs:{leather:2}},{recipe:'sewSkinClothes',needs:{driedSkin:2}},{recipe:'sewHideClothes',needs:{rawHide:2}}];
+export const SEW_RECIPES:readonly string[]=SEW_TIERS.map(t=>t.recipe);
+/** A resident at the stores is moved to a garment at least this many degrees warmer than the one worn, in the cold months. */
+export const UPGRADE_GAIN=2;
+const RECIPE_KIND:Readonly<Record<string,GarmentKind>>={sewHideCoat:'hideCoat',sewWoolCoat:'woolCoat',sewFeltCoat:'woolCoat',sewLeatherClothes:'leatherClothes',sewSkinClothes:'skinClothes',sewHideClothes:'skinClothes'};
+/** Warmth (degrees at full condition) of what a tier makes, and of the warmest garment the stores hold finished. */
+export const tierWarmth=(recipe:string)=>GARMENT_WARMTH[RECIPE_KIND[recipe]];
+export const bestStockedWarmth=(g:Game)=>{const k=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);return k?GARMENT_WARMTH[k]:0;};
+const worn=(u:Unit)=>u.garment&&u.garment.condition>WEAR_BELOW?GARMENT_WARMTH[u.garment.item]:0;
+/** Residents in a serviceable garment that is UPGRADE_GAIN colder than the best the village can make or hold: the upgrade demand (raw-hide tiers are never an upgrade, they are the floor). Pure read. */
+export const upgradable=(g:Game,warmest:number)=>people(g).filter(u=>u.garment&&u.garment.condition>WEAR_BELOW&&worn(u)+UPGRADE_GAIN<=warmest).length;
+import type {GarmentKind} from './textiles';
+const stocked=(g:Game,needs:Readonly<Record<string,number>>)=>Object.entries(needs).every(([k,n])=>((g.tribe(0).items as Record<string,number>|undefined)?.[k]||0)>=n);
+/** Tiers the stores can pay for now, warmest first. Pure read. */
+export const sewableTiers=(g:Game)=>SEW_TIERS.filter(t=>stocked(g,t.needs));
 const clocks=new WeakMap<Game['state'],{review:number;fetched:Map<number,number>}>();
 /** Autumn and winter, or any day cold enough to count as a cold season. */
 const coldSeason=(g:Game)=>calendar(g).phase>=2||clothingSeasonAt(ambientTemperature(g))==='cold';
@@ -30,31 +51,33 @@ const atStores=(g:Game,u:Unit)=>supplyDrops(g,0).some(d=>{const p=supplyApproach
 export const unclothed=(g:Game)=>Math.max(0,people(g).filter(bare).length-readyGarments(g));
 /** Garments to sew now: everyone bare or wearing out, plus a small standing stock, less what is already made or being sewn. Pure read. */
 export function garmentsToSew(g:Game):number{
- const cut=coldSeason(g)?R.sewBelowCold:R.sewBelow,all=people(g),needy=all.filter(u=>condition(u)<cut).length;
- const sewing=(g.state.production?.projects||[]).filter(p=>p.team===0&&p.recipe==='sewHideClothes'&&!['complete','lost'].includes(p.phase)).length;
- return Math.max(0,needy+Math.ceil(all.length*R.stockShare)-readyGarments(g)-sewing);
+ const cold_=coldSeason(g),cut=cold_?R.sewBelowCold:R.sewBelow,all=people(g),needy=all.filter(u=>condition(u)<cut).length;
+ const sewing=(g.state.production?.projects||[]).filter(p=>p.team===0&&SEW_RECIPES.includes(p.recipe)&&!['complete','lost'].includes(p.phase)).length;
+ // COLD1: in the cold months a finished coat or leather set (never a hide-for-hide swap) is also wanted by everyone wearing a garment 2 degrees colder.
+ const top=sewableTiers(g)[0],up=cold_&&top&&top.recipe!=='sewHideClothes'?upgradable(g,tierWarmth(top.recipe)):0;
+ return Math.max(0,needy+up+Math.ceil(all.length*R.stockShare)-readyGarments(g)-sewing);
 }
 const tailors=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.type==='tailor'&&b.hp>0);
 /** Auto growth asks for a tailor when at least two residents are bare and the stores hold hides for one set, and for more of them as the bare headcount grows. Pure read. */
 export function autoClothingWanted(g:Game):boolean{
- if(!on(g)||unclothed(g)<R.minUnclothed||rawHides(g)<R.hidesPerSet)return false;
+ if(!on(g)||unclothed(g)<R.minUnclothed||!sewableTiers(g).length)return false;
  const have=tailors(g);if(have.some(b=>!g.finished(b)))return false;
  return have.length<Math.min(R.maxTailors,Math.max(1,Math.ceil(unclothed(g)/R.peoplePerTailor)));
 }
-const busyTailors=(g:Game)=>new Set((g.state.production?.projects||[]).filter(p=>p.team===0&&p.recipe==='sewHideClothes'&&!['complete','lost'].includes(p.phase)).map(p=>p.workplace));
+const busyTailors=(g:Game)=>new Set((g.state.production?.projects||[]).filter(p=>p.team===0&&SEW_RECIPES.includes(p.recipe)&&!['complete','lost'].includes(p.phase)).map(p=>p.workplace));
 function sew(g:Game,c:{fetched:Map<number,number>}){
- let todo=garmentsToSew(g);if(todo<=0||rawHides(g)<R.hidesPerSet)return;
+ let todo=garmentsToSew(g);if(todo<=0||!sewableTiers(g).length)return;
  const bareShare=unclothed(g)/Math.max(1,people(g).length),floor=bareShare>=.5&&coldSeason(g)?R.hardReserve:R.minReserve;if(reserveSeconds(g,0)<floor)return;
  const busy=busyTailors(g),free=tailors(g).filter(b=>g.finished(b)&&!busy.has(b.id));if(!free.length)return;
  const hands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&['idle','hold','gather'].includes(u.order)&&u.carry===0);
  const here=hands.filter(u=>atStores(g,u));
  for(const b of free){
-  if(todo<=0||rawHides(g)<R.hidesPerSet)break;
+  if(todo<=0||!sewableTiers(g).length)break;
   const pool=here.filter(u=>!u.productionProjectId).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z)).slice(0,R.candidates);
-  for(const u of pool)if(!productionIssue(g,'sewHideClothes',b.id,u.id)&&beginProduction(g,'sewHideClothes',b.id,u.id)){todo--;here.splice(here.indexOf(u),1);break;}
+  for(const u of pool){const tier=sewableTiers(g).find(t=>!productionIssue(g,t.recipe,b.id,u.id));if(tier&&beginProduction(g,tier.recipe,b.id,u.id)){todo--;here.splice(here.indexOf(u),1);break;}}
  }
  // nobody free at the stores: one idle hand walks there so the next review can start the batch
- if(todo>0&&!here.length&&rawHides(g)>=R.hidesPerSet&&free.length){
+ if(todo>0&&!here.length&&sewableTiers(g).length&&free.length){
   const idle=hands.find(u=>u.order==='idle'&&!u.productionProjectId&&!u.garmentRepair&&(c.fetched.get(u.id)??-Infinity)<=g.state.time);
   if(idle)walkToStores(g,idle,c);
  }
@@ -76,14 +99,54 @@ function dress(g:Game,c:{fetched:Map<number,number>}){
   if(atStores(g,u)){if(n<R.maxEquipPerReview&&equipClothing(g,u.id,k))n++;continue;}
   if(cold&&sent<R.maxFetchPerReview&&n+sent<ready&&!isDependent(g,u)&&(c.fetched.get(u.id)??-Infinity)<=g.state.time&&fetchable(u)&&walkToStores(g,u,c))sent++;
  }
+ // COLD1: in the cold months a resident at the stores whose garment is UPGRADE_GAIN colder than the best finished one is moved up (the old garment becomes the spare)
+ if(cold){const best=bestStockedWarmth(g);if(best>0)for(const u of people(g)){if(n>=R.maxEquipPerReview)break;if(!u.garment||u.garment.condition<=WEAR_BELOW||u.spareGarment||u.garmentRepair||worn(u)+UPGRADE_GAIN>best||!atStores(g,u))continue;const k=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);if(k&&GARMENT_WARMTH[k]>=best&&equipClothing(g,u.id,k))n++;}}
  // a worn coat with a serviceable spare is swapped, not sewn again
  for(const u of people(g))if(u.spareGarment&&u.spareGarment.condition>.3&&condition(u)<=WEAR_BELOW&&atStores(g,u))swapClothing(g,u.id);
+}
+// COLD1: hides beyond what the skin garments need are cured instead of left to rot (the raw-hide lot spoils 900 s after it first appears): flesh -> clean hide, then half dried skin (dry rack) and half leather
+// (tanner + bark tannin from the butcher), the 2 dried skins + 1 leather of a lined hide coat (+8C for 3 hides, against +3C for 2). It only runs once every bare or worn-out resident is covered, never
+// ahead of skin clothes, and only in the same worlds (Auto work, shared routes, survival).
+export const CURING_RULES={minReserve:240,/** the workplaces Auto growth lays out for the chain, in order */workplaces:['butcher','dryrack','tanner'] as const,minHides:2} as const;
+const items_=(g:Game)=>(g.tribe(0).items||{}) as Record<string,number>;
+export const hideCuringStock=(g:Game)=>{const i=items_(g);return(i.rawHide||0)+(i.cleanHide||0)+(i.driedSkin||0)+(i.leather||0);};
+/** True while the village has covered its bare and worn-out residents and still holds hides worth curing. Pure read. */
+export const curingWanted=(g:Game)=>on(g)&&garmentsToSew(g)<=0&&unclothed(g)===0&&hideCuringStock(g)>=CURING_RULES.minHides;
+/** Auto growth asks for the next missing curing workplace (butcher, dry rack, tanner), one site at a time, once a tailor stands. Pure read. */
+export function curingWorkplaceWanted(g:Game):BldType|null{
+ if(!curingWanted(g)||!tailors(g).some(b=>g.finished(b)))return null;
+ const mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0);if(mine.some(b=>!g.finished(b)&&(CURING_RULES.workplaces as readonly string[]).includes(b.type)))return null;
+ return CURING_RULES.workplaces.find(t=>!mine.some(b=>b.type===t))??null;
+}
+const workplace=(g:Game,type:string)=>g.state.buildings.find(b=>b.team===0&&b.type===type&&b.hp>0&&g.finished(b)&&!(g.state.production?.projects||[]).some(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase)));
+/** The next curing recipe the stores and workplaces allow, or null. Pure read of stock (balance: one leather for every two dried skins). */
+export function curingStep(g:Game):ProductionRecipe|null{
+ const i=items_(g),has=(t:string)=>!!workplace(g,t);
+ if((i.cleanHide||0)>=1){
+  const tan=(i.leather||0)*2<=(i.driedSkin||0);
+  if(tan){if((i.tannin||0)>=1&&has('tanner'))return 'tanHide';if((i.tannin||0)<1&&has('butcher')&&(g.tribe(0).wood||0)>=1)return 'extractTannin';}
+  if(has('dryrack'))return 'drySkin';
+  if((i.tannin||0)>=1&&has('tanner'))return 'tanHide';
+ }
+ if((i.rawHide||0)>=1&&has('butcher'))return 'fleshHide';
+ return null;
+}
+const STEP_SITE:Readonly<Record<string,string>>={fleshHide:'butcher',extractTannin:'butcher',tanHide:'tanner',drySkin:'dryrack'};
+function cure(g:Game){
+ if(!curingWanted(g)||reserveSeconds(g,0)<CURING_RULES.minReserve)return;
+ const hands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&['idle','hold','gather'].includes(u.order)&&u.carry===0&&!u.productionProjectId&&atStores(g,u));
+ for(let k=0;k<3&&hands.length;k++){
+  const step=curingStep(g);if(!step)return;const b=workplace(g,STEP_SITE[step]);if(!b)return;
+  const u=hands.sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0];
+  if(productionIssue(g,step,b.id,u.id)||!beginProduction(g,step,b.id,u.id))return;
+  hands.splice(hands.indexOf(u),1);
+ }
 }
 /** Once per second from the main step; reviews every few seconds. Team 0, Auto work on, shared-routes worlds only. */
 export function tickAutoClothing(g:Game){
  if(!on(g)||g.state.ended)return false;
  let c=clocks.get(g.state);if(!c){c={review:-Infinity,fetched:new Map()};clocks.set(g.state,c);}
  if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
- dress(g,c);sew(g,c);
+ dress(g,c);sew(g,c);cure(g);
  return true;
 }
