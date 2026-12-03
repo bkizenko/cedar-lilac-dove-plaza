@@ -858,9 +858,9 @@ export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>b
 }
 /** AUTO7: the outcrop Auto work should dig or quarry next: the nearest direct one within `near`; failing that (the near ground is worked out) the nearest direct one within `farRange`, then any reachable one within it
  * (a long walk beats no stone at all). Shared-routes worlds with Auto work on; elsewhere exactly `nearestOutcrop(near)`. */
-export function stoneReach(g:Game,near:number,skip?:(n:Node)=>boolean){
+export function stoneReach(g:Game,near:number,skip?:(n:Node)=>boolean,manualFar=false){
   const first=nearestOutcrop(g,0,near,skip);
-  if(first||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return first;
+  if(first||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true&&!manualFar)return first;
   return nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,skip)??nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,skip,true);
 }
 /** Player-facing reason a stone-blocked site will not fill on its own; null when stone is being worked or not needed. */
@@ -879,7 +879,7 @@ export function planPlayerQuarry(g:Game,manualAllowed=false){
   if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
   if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
-  const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange);if(!far)return false;
+  const far=stoneReach(g,STONE_SUPPLY_RULES.quarryRange,undefined,manualAllowed);if(!far)return false;
   const spot=g.findOpenSpot(far.node.x,far.node.z,'quarry',0);if(!spot)return false;
   const before=g.state.buildings.length;
   if(!g.placeBuilding('quarry',spot.x,spot.z,0)||g.state.buildings.length===before)return false;

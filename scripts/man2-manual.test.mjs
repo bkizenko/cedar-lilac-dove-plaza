@@ -26,7 +26,7 @@ test('MANUAL first-timer bot, real new game, Auto off: water never runs dry, fir
  // the same request Engine.configureNewWorld sends (geology/forest/mountain flags): without them the world options, and so flowFieldVersion, are dropped
  assert.equal(g.state.worldOptions?.flowFieldVersion,1,'shared routes world');
  assert.equal(g.state.autoWorkEnabled,false);
- let nextBot=5,waterZero=0,waterZeroMax=0,maxThirsty=0,lastWater=-1e9,lastSeek=-1e9,hutDone=-1,whDone=-1,popAt={},started=false;const log=[];
+ let nextBot=5,waterZero=0,waterZeroMax=0,maxThirsty=0,lastWater=-1e9,lastSeek=-1e9,hutDone=-1,whDone=-1,qSeen=-1,qDone=-1,popAt={},started=false;const log=[];
  const place=type=>{const camp=g.campOf(0);const spot=type==='farm'?findRivalFarmSpot(g,0,camp.x,camp.z):g.findOpenSpot(camp.x,camp.z,type,0);if(!spot)return false;const n=g.state.buildings.length;if(!g.placeBuilding(type,spot.x,spot.z,0)||g.state.buildings.length===n)return false;log.push([Math.round(g.state.time),type]);return true;};
  const adultsOf=()=>mine(g).filter(u=>u.type==='worker'&&!isDependent(g,u));
  function bot(){
@@ -62,10 +62,11 @@ test('MANUAL first-timer bot, real new game, Auto off: water never runs dry, fir
   if(g.state.time>=nextBot){nextBot+=20;bot();}
   const w=g.tribe(0).survival?.waterLiters??1;if(w<=0)waterZero+=.34;else{waterZeroMax=Math.max(waterZeroMax,waterZero);waterZero=0;}
   if(hutDone<0&&bl(g,'hut').some(b=>g.finished(b)))hutDone=g.state.time;
+  if(qSeen<0&&bl(g,'quarry').length)qSeen=Math.round(g.state.time);if(qDone<0&&bl(g,'quarry').some(b=>g.finished(b)))qDone=Math.round(g.state.time);
   if(whDone<0&&bl(g,'warehouse').some(b=>g.finished(b)))whDone=g.state.time;
   if(++step%294===0){const th=mine(g).filter(u=>(u.thirstSeconds??0)>=SURVIVAL_RULES.thirstGraceSeconds).length;maxThirsty=Math.max(maxThirsty,th);
    if(Math.floor(g.state.time/300)!==Math.floor((g.state.time-100)/300))popAt[Math.round(g.state.time/300)*300]=mine(g).length;}
-  if(V&&Math.floor(g.state.time/200)!==Math.floor((g.state.time-.34)/200))console.log(Math.round(g.state.time),'pop',mine(g).length,'/',g.popCap(0),'food',Math.round(g.tribe(0).food),'water',Math.round(g.tribe(0).survival?.waterLiters??0),'limit',growthLimit(g,0).kind,'res',Math.round(reserveSecondsD(g,0)),'thirsty',mine(g).filter(u=>(u.thirstSeconds??0)>=180).length,'wood',Math.round(g.tribe(0).wood),'stone',Math.round(g.tribe(0).stone),'hut',hutDone,'wh',whDone,'bld',g.state.buildings.filter(b=>b.team===0&&b.hp>0).map(b=>b.type[0]+(g.finished(b)?'':'*')).join(''),'crops',(g.tribe(0).cultivated||[]).join('+'),'fields',bl(g,'farm').map(f=>f.cropType).join(','));
+  if(V&&Math.floor(g.state.time/200)!==Math.floor((g.state.time-.34)/200))console.log(Math.round(g.state.time),'pop',mine(g).length,'/',g.popCap(0),'food',Math.round(g.tribe(0).food),'water',Math.round(g.tribe(0).survival?.waterLiters??0),'limit',growthLimit(g,0).kind,'res',Math.round(reserveSecondsD(g,0)),'thirsty',mine(g).filter(u=>(u.thirstSeconds??0)>=180).length,'wood',Math.round(g.tribe(0).wood),'stone',Math.round(g.tribe(0).stone),'hut',hutDone,'wh',whDone,'q',qSeen,qDone,'bld',g.state.buildings.filter(b=>b.team===0&&b.hp>0).map(b=>b.type[0]+(g.finished(b)?'':'*')).join(''),'crops',(g.tribe(0).cultivated||[]).join('+'),'fields',bl(g,'farm').map(f=>f.cropType).join(','));
  }
  waterZeroMax=Math.max(waterZeroMax,waterZero);
  const t=g.tribe(0);
@@ -76,6 +77,7 @@ test('MANUAL first-timer bot, real new game, Auto off: water never runs dry, fir
  assert.ok(waterZeroMax<=120,'water never at 0 for more than 120 s: '+Math.round(waterZeroMax));
  assert.ok(maxThirsty<=Math.ceil(mine(g).length/4),'thirst never spreads: max thirsty '+maxThirsty);
  assert.ok(hutDone>0&&hutDone<=600,'the first hut was finished by t600: '+hutDone);
+ if(HORIZON>=1800)assert.ok(whDone>0&&whDone<=1800,'MAN4: the first warehouse was finished by t1800 (stone reachable for a manual player): '+whDone);
  assert.ok(mine(g).length>=10,'the village grew: '+mine(g).length);
 }));
 test('MAN2: the start screen shared-routes flag survives world generation (it was dropped for every mapgen world, so STAB2 flow-gated fixes never ran in real new games)',()=>{
