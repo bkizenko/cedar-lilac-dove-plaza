@@ -25,7 +25,8 @@ import {difficulty, foodUseScale} from './difficulty';
 import {expansionCost,plotArea,fieldCrewSlots} from './plots';
 import {connectedForUnit} from "./waterTravel";
 import {constructionDemand} from "./construction";
-import {rivalForageReach,rivalSowingStillPays,rivalSowingCrewShort,RIVAL_GROWTH_RULES} from "./rivalGrowth";
+import {autoSiteRules,nearAbandonedSite} from "./stuckSites";
+import {rivalForageReach,rivalSowingStillPays,rivalSowingCrewShort,playerSowingRules,RIVAL_GROWTH_RULES} from "./rivalGrowth";
 import {rivalWorkRangeContext,rivalMaterialPriority,rivalMaterialTargets,type RivalMaterialKind,RIVAL_RESOURCE_RANGE} from "./rivalDevelopment";
 import {huntable,huntTargetBlocked} from "./hunting";
 import {farmToolRate,wearFarmTool,draftTractionReady} from "./farmTools";
@@ -654,7 +655,7 @@ export class WorkBoard {
     const foes=()=>foeList??=g.state.units.filter(e=>e.hp>0&&g.isFoe(u.team,e.team));
     const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
     const forageReach=u.team===0?0:rivalForageReach(g,u.team);
-    const sowPush=u.team!==0&&rivalSowingCrewShort(g,u.team);
+    const sowPush=(u.team!==0||playerSowingRules(g))&&rivalSowingCrewShort(g,u.team);
     let lumberList:Building[]|null=null,quarryList:Building[]|null=null; // PERF2: built on first use
     const lumberSites=()=>lumberList??=g.state.buildings.filter(b=>b.team===u.team&&b.type==='lumber'&&g.finished(b));
     const quarrySites=()=>quarryList??=g.state.buildings.filter(b=>b.team===u.team&&b.type==='quarry'&&g.finished(b));
@@ -762,7 +763,7 @@ export class WorkBoard {
       // Existing stored food gets first use of real processing slots. A full
       // kitchen lowers upstream urgency; it must not forbid saving ripe crops.
       const priority=deferredHarvest?Math.min(task.priority,CEREAL_RULES.backloggedHarvestPriority):task.priority;
-      const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
+      const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1||u.team===0&&((task.node as Building).crop?.tended??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
       const value = priority + bonus + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))return;
@@ -848,7 +849,7 @@ export function workedOutcropExists(g:Game,team=0){
 export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean,relaxed=false){
   const camp=g.campOf(team);let best:ResourceNode|null=null,d0=Infinity;
   for(const n of g.state.stones){
-    if(n.amount<=0||(team===0&&!g.exploredAt(n.x,n.z))||skip?.(n))continue;
+    if(n.amount<=0||(team===0&&!g.exploredAt(n.x,n.z))||skip?.(n)||team===0&&autoSiteRules(g)&&nearAbandonedSite(g,'quarry',n.x,n.z))continue; // FAM2: not the outcrop a stuck quarry was just given up at
     const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue;
     if(!g.workBoard.connected(g,camp.x,camp.z,n.x,n.z))continue;
     if(team===0&&!relaxed&&!directEnough(g,n,0))continue; // PLAY1: not an outcrop behind a long detour (shared-routes worlds, Auto work on)

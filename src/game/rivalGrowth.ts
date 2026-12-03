@@ -49,12 +49,15 @@ export function rivalSowingStillPays(g:Game,b:Building):boolean{
  if(!rivalProfile(g,b.team))return true;
  return c.remaining+seasonSecondsOf(g.state)>=cropGrowSeconds(g); // end of autumn is the end of summer plus one season
 }
+/** FAM2: shared-routes Auto worlds only. */
+export const playerSowingRules=(g:Game)=> g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true;
 const crewCache=new WeakMap<Game,Map<number,{t:number;v:boolean}>>();
 /** A hungry village lets every hand drift to wild food (urgency 320) while its own fields wait for seed (210, or 100 when stores are bare),
  * and never sows: seed 1 showed 15 bare fields in spring beside seven foragers and nothing in the store. A profiled rival keeps about half its
  * adults on sowing until its open fields are sown. True while that crew is short. Read-only; cached for two seconds of world time. */
 export function rivalSowingCrewShort(g:Game,team:number):boolean{
- if(!rivalProfile(g,team))return false;
+ // FAM2 (BT14-1): shared-routes Auto villages get the same crew rule. At 14 fields, 836 seeds and 32 of 45 people foraging, no field was sown all year: forage urgency (320) beat field work (100 on bare stores).
+ if(team===0?!playerSowingRules(g):!rivalProfile(g,team))return false;
  const c=calendar(g);if(c.phase>1)return false;
  let m=crewCache.get(g);if(!m){m=new Map();crewCache.set(g,m);}
  const hit=m.get(team);if(hit&&g.state.time-hit.t<2&&g.state.time>=hit.t)return hit.v;
@@ -62,7 +65,8 @@ export function rivalSowingCrewShort(g:Game,team:number):boolean{
  for(const b of g.state.buildings){
   if(b.team!==team||b.type!=='farm'||b.hp<=0||!g.finished(b)||b.fallowYear===c.year)continue;
   const planted=b.crop&&b.crop.year===c.year?b.crop.planted:0; // last year's crop record says nothing about this year's sowing
-  if(planted<1&&(planted>0||rivalSowingStillPays(g,b))){unsown=true;break;}
+  if(planted<1&&(planted>0||rivalSowingStillPays(g,b)&&(team!==0||sowingStillPays(g)))){unsown=true;break;}
+  if(team===0&&c.phase===1&&planted>0&&(b.crop?.tended??0)<1){unsown=true;break;} // summer tending is the same crew
  }
  let adults=0,sowing=0;
  if(unsown)for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)){adults++;if(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm')sowing++;}
