@@ -191,17 +191,28 @@ function reachMemoFor(g:Game):ReachMemo{
  return m.memo;
 }
 function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo):Source|null{
+ // PERF2: the answer is the nearest valid bank (earliest generated on an exact tie). Rather than build and sort every candidate, search the nearest sources first and skip any
+ // source or bank that cannot beat the best one already found; the key (source index, radius, angle) is the old generation order, so ties resolve as they did.
  const sources:SourcePoint[]=staticSources(g).slice();
  for(const b of g.state.buildings)if(b.type==='well'&&b.team===u.team&&g.finished(b))sources.push({x:b.x,z:b.z,built:true});
  // Cisterns are a source too, while they hold water: the nearest bank or tank wins on walking distance.
  for(const b of cisternsOf(g,u.team))if(cisternStored(b)>=CISTERN_MIN_DRAW)sources.push({x:b.x,z:b.z,built:true});
- const candidates:Source[]=[];
- for(const p of sources){
-  if(Math.hypot(p.x-u.x,p.z-u.z)>SURVIVAL_RULES.sourceSearchMeters)continue;
-  if(!p.built&&g.height(p.x,p.z)>g.waterAt(p.x,p.z)+.25)continue;
+ const near:{p:SourcePoint;index:number;dist:number}[]=[];
+ for(let index=0;index<sources.length;index++){
+  const p=sources[index],dist=Math.hypot(p.x-u.x,p.z-u.z);
+  if(dist>SURVIVAL_RULES.sourceSearchMeters)continue;
+  near.push({p,index,dist});
+ }
+ near.sort((a,b)=>a.dist-b.dist||a.index-b.index);
+ let best:Source|null=null,bestD=Infinity,bestKey=Infinity;
+ for(const {p,index,dist} of near){
   const radii=p.built?[Math.max(2.2,((g.state.buildings.find(b=>b.x===p.x&&b.z===p.z)?.w??3)/2)+1.2),3,4,6]:[8,16,24,32];
-  for(const d of radii)for(let i=0;i<12;i++){
+  if(best&&dist-Math.max(...radii)>bestD+1e-9)continue;
+  if(!p.built&&g.height(p.x,p.z)>g.waterAt(p.x,p.z)+.25)continue;
+  for(let ri=0;ri<radii.length;ri++){const d=radii[ri];for(let i=0;i<12;i++){
    const a=i*Math.PI/6,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
+   const bankD=Math.hypot(x-u.x,z-u.z),key=index*100+ri*12+i;
+   if(best&&(bankD>bestD||bankD===bestD&&key>bestKey))continue;
    if(u.team===0&&!g.exploredAt(x,z))continue;
    if(avoid&&Math.hypot(x-avoid.x,z-avoid.z)<4)continue;
    if(!bankClear(g,u,x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
@@ -213,10 +224,10 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo
    if(p.built)reach=true;
    else if(!reachMemo)reach=reachAt();
    else{let col=reachMemo.get(x);if(!col){col=new Map();reachMemo.set(x,col);}const hit=col.get(z);if(hit!==undefined)reach=hit;else{reach=reachAt();col.set(z,reach);}}
-   if(reach)candidates.push({sourceX:p.x,sourceZ:p.z,bankX:x,bankZ:z});
-  }
+   if(reach){best={sourceX:p.x,sourceZ:p.z,bankX:x,bankZ:z};bestD=bankD;bestKey=key;}
+  }}
  }
- candidates.sort((a,b)=>Math.hypot(a.bankX-u.x,a.bankZ-u.z)-Math.hypot(b.bankX-u.x,b.bankZ-u.z));return candidates[0]??null;
+ return best;
 }
 type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
 function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{

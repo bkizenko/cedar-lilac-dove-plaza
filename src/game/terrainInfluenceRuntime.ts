@@ -144,6 +144,8 @@ function cacheFor(g:Game):Cache{
  }
  return cache;
 }
+/** PERF2: identity of the current influence fields: it changes exactly when cacheFor rebuilds them, so a value read through terrainInfluenceAt is constant while this number is. Calls cacheFor like any read does. */
+export function terrainInfluenceBuild(g:Game):number{return cacheFor(g).builds;}
 export function terrainInfluenceAt(g:Game,x:number,z:number,team:number){
  if(!Number.isFinite(x)||!Number.isFinite(z)||team===3)return 0;
  const f=cacheFor(g).fields.get(team);return f?Math.max(0,Math.min(1,sampleStrength(f,x,z))):0;
