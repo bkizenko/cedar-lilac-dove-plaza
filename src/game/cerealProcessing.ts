@@ -2,7 +2,7 @@ import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
-import{CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
+import{autoHearthCap,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
 import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
@@ -156,7 +156,7 @@ export function planPlayerCookingHearth(g:Game){
  if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
  const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/300),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/200))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
  // HOUSE2 (BT13-2): the raw-food term (4 + raw/300 and raw/200) had no ceiling: 50 people with a big raw stock got 12 hearths and packed the ring so no hut site was left. A cook can only keep one hearth, so a shared-routes village keeps at most 1+people/10 hearths (BT15-6: the old minimum of 2 put a second hearth at pop 5-6).
- if(flow&&hearths.length>=1+Math.floor(people/10))return false;
+ if(flow&&hearths.length>=(g.state.autoWorkEnabled===true?autoHearthCap(people,raw0):1+Math.floor(people/10)))return false;
  if(hearths.length>=want)return false;
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
@@ -282,7 +282,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   const spec = PRODUCTION_RECIPES[recipe];
   return !grainBatchIssue(g,0,recipe) && productionFuelAvailable(g,0,recipe,spec.wood) && (tribe.survival?.waterLiters ?? 0) >= spec.water;
  };
- const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds;
+ const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
  const quickMeals=urgent&&urgentReadyMealInputs(g);
  const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
  const recipes: ProductionRecipe[] = [];
@@ -321,6 +321,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   if(x.workplace===y.workplace&&['grindingStone','oven'].includes(x.workplace))return (x.workSeconds+x.exposureSeconds)/(x.food||x.outputs.flour||1)-(y.workSeconds+y.exposureSeconds)/(y.food||y.outputs.flour||1);
   return x.workSeconds+x.exposureSeconds-y.workSeconds-y.exposureSeconds;
  });
+ // COOK1: fish (16 s) always sorted ahead of porridge (18 s), so grain was never cooked while any fish waited (seed 178642132: grain 468 -> 1038, porridge 0, all later lost). With the larger raw stock in grain, porridge goes first.
+ if(urgent&&flow1&&g.state.autoWorkEnabled===true&&grain>=Math.max(fish,raw)&&recipes.includes('cookPorridge')){recipes.splice(recipes.indexOf('cookPorridge'),1);recipes.unshift('cookPorridge');}
  {const slots=recipes.map((r,i)=>stationRank(r)<10?i:-1).filter(i=>i>=0),ordered=slots.map(i=>recipes[i]).sort((a,b)=>stationRank(a)-stationRank(b));slots.forEach((i,k)=>{recipes[i]=ordered[k];});}
  const options = recipes.filter(canPay).flatMap(recipe => sites
   .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,0,recipe,site)&&!millIssue(g,site)&&occupiedProductionSlots(g,site)<productionSlots(site))
