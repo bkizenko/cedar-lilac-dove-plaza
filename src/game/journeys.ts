@@ -171,7 +171,7 @@ export function routineRest(g: Game, u: Unit, dt: number) {
       const distance=(b.x-u.x)**2+(b.z-u.z)**2;
       if(distance<nearest){nearest=distance;shelter=b;}
     }
-    if(!shelter){u.workReason=rejected.size?"Shelter unreachable — clear an entrance":"No shelter room — build more huts";return false;}
+    if(!shelter){u.workReason=rejected.size?"Shelter unreachable: its door is boxed in. Clear space at its entrance":"No shelter room — build more huts";return false;}
     entrance=g.interactionSpot(u,shelter);
     if(!entrance)rejected.add(shelter.id);
   }

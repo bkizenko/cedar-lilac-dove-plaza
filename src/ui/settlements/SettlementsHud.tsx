@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {plural} from '../../game/plural';
 import {Castle,UserPlus,Users} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {settlementsView,settlementsBadge,spanLabel,partyOffers,type SettlementsView,type HallRow,type PartyOffer,type Where} from '../../game/settlements/view';
@@ -120,7 +121,7 @@ export function PartyOfferBanner({engine}:{engine:Engine|null}){
  };
  const foundAtView=()=>{if(!pick)return;const l=engine.view?.look;if(!l)return;const r=answerParty(g,pick.id,pick.choice,{x:l.x,z:l.z});setMsg(r.reason);if(r.ok){setPick(null);closeDock?.('party');}done();};
  const urgent=p.expiresIn<=60;
- return <DockSlot id="party" order={-1} label={`Party ${spanLabel(p.expiresIn)}`} icon={<UserPlus size={24}/>} badge={offers.length} ariaLabel={`A party asks your leave, ${spanLabel(p.expiresIn)} left. Open`} title={`${p.people} people ask your leave. Silence is a refusal.`}>
+ return <DockSlot id="party" order={-1} label={`Party ${spanLabel(p.expiresIn)}`} icon={<UserPlus size={24}/>} badge={offers.length} ariaLabel={`A party asks your leave, ${spanLabel(p.expiresIn)} left. Open`} title={`${plural(p.people,'person','people')} ask${p.people===1?'s':''} your leave. Silence is a refusal.`}>
   <section className={'hw-party-banner'+(urgent?' is-urgent':'')} aria-label="A party asks your leave">
    <header><b>{p.motiveLabel} · {p.hallName}: {p.people} people ask your leave</b><span className="hw-party-clock" aria-label={`Answer within ${p.expiresIn} seconds`}>{spanLabel(p.expiresIn)}</span></header>
    <details className="hw-party-why"><summary>Why they ask</summary><small>{p.reason}</small><small>Silence is a refusal.{offers.length>1?` ${offers.length-1} more waiting in Halls.`:''}</small></details>

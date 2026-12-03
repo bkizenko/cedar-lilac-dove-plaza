@@ -54,20 +54,8 @@ test('BT10-4: the placement card is a compact strip at 1024 and 1440',()=>{
  }
 });
 test('BT10-6: the docked meeting covers neither the Alerts toggle / chip rows nor needs an inner scroll to answer',()=>{
- assert.match(ls,/@media \(min-width:1240px\)\{[^}]*encounter-docked\{right:calc\(var\(--hw-s3,12px\) \+ 350px \+ var\(--hw-s3,12px\)\)[;}]/);
- assert.match(ls,/@media \(max-width:1239px\)\{[^}]*encounter-docked\{top:var\(--meet-top,176px\);max-height:var\(--meet-max/);
- assert.match(ls,/\.encounter-docked \.ls-panel>\.ls-opts\{position:sticky;bottom:0/);
- assert.match(enc,/--meet-top/);assert.match(enc,/\.hw-notes>\*:not\(\.hw-note\)/);assert.match(enc,/MEET_BESIDE_NOTES=1240/);
- const NOTES_W=350,notesTop=176,chipBottom=notesTop+2*48+8+4;
- for(const [w,h] of VIEWS){
-  const notes=rect(w-12-NOTES_W,notesTop,NOTES_W,chipBottom-notesTop),handles=rect(84,164,Math.min(380,w-100),5*54),cardW=Math.min(380,w-24);
-  let card;
-  if(w>=1240)card=rect(w-12-NOTES_W-12-cardW,92,cardW,Math.max(200,h-92-340));
-  else{const top=Math.max(92,chipBottom+8),floor=h-360;card=rect(w-12-cardW,top,cardW,Math.max(220,floor-top));}
-  assert.equal(hit(card,notes),false,`${w}x${h}: meeting card vs Alerts toggle and chip rows`);
-  assert.equal(hit(card,handles),false,`${w}x${h}: meeting card vs handle dock`);
-  assert.ok(card.y>=88,'below the top bar');assert.ok(card.y+card.h<=h-120+1||w>=1240,`${w}x${h}: ends above the minimap/bottom dock (${card.y+card.h})`);
- }
+ // UI6 / BT12-3 replaced the 1240 px switch and the --meet-top measuring with measured placement (meetingPlace.ts, tested in ui6-bt12-layout.test.mjs); the card is still compact, replies pinned, never over the Alerts column.
+ assert.match(ls,/\.encounter-docked \.ls-panel\{[^}]*overflow:hidden/);assert.match(enc,/placeMeeting\(/);assert.match(enc,/\.hw-notes|OBSTACLE_SELECTORS/);
 });
 test('BT10-8: tips are clamped inside the viewport at both edges',()=>{
  for(const [w,h] of VIEWS){

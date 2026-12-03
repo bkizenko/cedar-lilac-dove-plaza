@@ -3,6 +3,7 @@
 //  - spareMaterialsTip: logs/stone are piling up unused; names the next building that fits the village's age and size (storehouse, smokehouse, huts, barracks, palisade...).
 //  - coldTip: people are cold and the village has no clothes for them: tailor, hides, fires. Uses the existing clothing system (clothingNeed/clothingGuide), never autoClothing.
 // Shown through growthTips (shared-routes worlds, Auto work off); every society reads the same rules through its own team id.
+import {plural} from './plural';
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {BUILDINGS} from './constants';
@@ -45,7 +46,7 @@ export function spareMaterialsTip(g:Game,team=0):string|null{
  const can=(type:BldType)=>{const b=BUILDINGS[type];if(!b||b.age>age)return null;const c=buildingCost(type,g,team);return wood>=(c.wood||0)+R.woodSlack&&stone>=(c.stone||0)?c:null;};
  const say=(type:BldType,why:string)=>{const c=can(type)!;return `You have spare materials (${wood} logs, ${stone} stone): ${why} Build ${/^[aeiou]/.test(name(type))?'an':'a'} ${name(type)} (${costWords(c)}).`;};
  const reserve=reserveSeconds(g,team),home=homeType(g,team);
- if(cap-pop<=R.nearlyFull&&!openHome(g,team)&&can(home))return say(home,`only ${Math.max(0,cap-pop)} free beds left.`);
+ if(cap-pop<=R.nearlyFull&&!openHome(g,team)&&can(home))return say(home,`only ${plural(Math.max(0,cap-pop),'free bed')} left.`);
  if(!have(g,team,'warehouse')&&can('warehouse'))return say('warehouse','a storehouse holds more food and logs and keeps the larder from rotting.');
  if(have(g,team,'warehouse',true)&&!have(g,team,'smokehouse')&&(t.food||0)>=150&&can('smokehouse'))return say('smokehouse','smoked food keeps through winter.');
  if(adults>=R.barracksAdults&&!have(g,team,'barracks')&&can('barracks'))return say('barracks','arm some people before raiders come.');
@@ -61,7 +62,7 @@ export function coldTip(g:Game,team=0):string|null{
  if(g.state.survivalVersion!==1)return null;
  const cold=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&(u.coldSeconds||0)>=R.coldSeconds).length;
  if(cold<R.minCold)return null;
- const who=`${cold} people are cold`;
+ const who=cold===1?'1 person is cold':`${cold} people are cold`;
  const ready=(g.tribe(team).items?.skinClothes||0)+(g.tribe(team).items?.leatherClothes||0)+(g.tribe(team).items?.hideCoat||0)+(g.tribe(team).items?.woolCoat||0);
  if(ready>0)return `${who}: ${ready} finished garments are in the stores. Select a cold person and press Wear.`;
  const h=hideStock(g,team);

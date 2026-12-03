@@ -2,6 +2,7 @@
 //  - growthLimit: why the village is not growing. Mirrors the player's birth gates in sim.attemptBirth (housing, 480 s ready reserve, the family food floor,
 //    the children-to-adults ratio, hearth room) so the tip names the gate that actually fails, in numbers. Shown only after the head count has not risen for a while.
 //  - fieldPrompt: "plant another field" when seed is in store, the fields cannot feed the village and food is not rising (manual play; Auto lays its own fields).
+import {noun} from './plural';
 import type {Game} from './sim';
 import {isDependent,reserveSeconds,foodDemand,farmHarvestEstimate,sowingStillPays,calendar} from './settlement';
 import {growthFoodNeed} from './pantry';
@@ -27,13 +28,13 @@ function storeAdvice(g:Game,team:number,need:number){
 export function growthLimit(g:Game,team=0):GrowthLimit{
  const none:GrowthLimit={kind:'none',text:''},tr=g.tribe(team);if(!tr)return none;
  const pop=g.popNow(team),cap=g.popCap(team);
- if(pop+g.queued(team)>=cap)return {kind:'housing',text:`Housing is the limit: ${pop} of ${cap} beds are taken. Build another hut or house.`};
+ if(pop+g.queued(team)>=cap)return {kind:'housing',text:`Housing is the limit: ${pop} of ${cap} ${noun(cap,'bed')} are taken. Build another hut or house.`};
  const res=reserveSeconds(g,team);
  if(res<480)return {kind:'reserve',text:`Births wait for ${articleFor(Math.round(480/60))} ${Math.round(480/60)}-minute food reserve: the ready food lasts about ${Math.round(res/30)*30} s. Add fields or put more hands on food.`};
  const need=growthFoodNeed(g,team);
  if(tr.food<need)return {kind:'food',text:`Births wait for food: families keep about ${Math.round(need/10)*10} in store before another child (the stores hold ${Math.round(tr.food/10)*10}). ${storeAdvice(g,team,need)}Plant another field or fish and forage more; stored food, not beds, is what holds growth.`};
  const fam=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),kids=fam.filter(u=>isDependent(g,u)).length,adults=fam.length-kids;
- if(kids>=Math.ceil(adults/2))return {kind:'children',text:`Growth is waiting for the ${kids} children to grow up: no new births while children are half as many as adults (${adults}). It resumes within a few minutes.`};
+ if(kids>=Math.ceil(adults/2))return {kind:'children',text:`Growth is waiting for the ${kids===1?'child':kids+' children'} to grow up: no new births while children are half as many as adults (${adults}). It resumes within a few minutes.`};
  if(birthHall(g,team)===null)return {kind:'hearth',text:'Every hearth is crowded: build another hearth so a new household has a home.'};
  return none;
 }
