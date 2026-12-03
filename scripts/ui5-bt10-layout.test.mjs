@@ -54,7 +54,7 @@ test('BT10-4: the placement card is a compact strip at 1024 and 1440',()=>{
  }
 });
 test('BT10-6: the docked meeting covers neither the Alerts toggle / chip rows nor needs an inner scroll to answer',()=>{
- assert.match(ls,/@media \(min-width:1240px\)\{[^}]*encounter-docked\{right:calc\(var\(--hw-s3,12px\) \+ 350px \+ var\(--hw-s3,12px\)\)\}/);
+ assert.match(ls,/@media \(min-width:1240px\)\{[^}]*encounter-docked\{right:calc\(var\(--hw-s3,12px\) \+ 350px \+ var\(--hw-s3,12px\)\)[;}]/);
  assert.match(ls,/@media \(max-width:1239px\)\{[^}]*encounter-docked\{top:var\(--meet-top,176px\);max-height:var\(--meet-max/);
  assert.match(ls,/\.encounter-docked \.ls-panel>\.ls-opts\{position:sticky;bottom:0/);
  assert.match(enc,/--meet-top/);assert.match(enc,/\.hw-notes>\*:not\(\.hw-note\)/);assert.match(enc,/MEET_BESIDE_NOTES=1240/);
