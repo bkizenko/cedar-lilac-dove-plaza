@@ -12,6 +12,8 @@ import {reserveSeconds,isDependent} from './settlement';
 import {resourceFull} from './storageCaps';
 import {orderConstruction} from './construction';
 import {hasConstructionWork} from './constructionTargets';
+import {pendingSitePreparation} from './sitePreparation';
+import {hasTaskCommitment} from './workCommitments';
 import {survivalStatus,beginWaterCollection,SURVIVAL_RULES} from './survivalNeeds';
 import {planMissing} from './construction';
 import {planPlayerQuarry,workedOutcropExists,nearestOutcrop} from './settlement';
@@ -110,9 +112,34 @@ function rescueMaterials(g:Game){
  if(parts.length)g.banner(`A building is waiting for materials (${short.map(m=>`${m.amount} ${m.kind==='wood'?'logs':'stone'}`).join(', ')}): sent ${parts.join(', ')}. Select them to give other orders.`,8);
 }
 
+
+/** STAB3 (BT11b-9): with Auto work on a paid, started site that nobody is working (seed 178642132: a hut at 43% from before t4800 to t6000, population capped at 15) gets one nearby adult after
+ * AUTO_BUILDER_RULES.seconds. The work board normally fills sites, but any cause that leaves every free hand scoring something else (slots held by people who are no longer builders, long
+ * routes, an unreachable approach for the first pick) used to leave the site standing for thousands of seconds. One hand per site per review, never someone carrying, armed, locked to a job,
+ * committed elsewhere or without a way to the site; not while the larder is under 45 s. Shared-routes worlds with Auto work on only. */
+export const AUTO_BUILDER_RULES={seconds:60,reviewSeconds:10,minReserve:45} as const;
+const autoSeen=new WeakMap<Game['state'],Map<number,number>>(),autoClock=new WeakMap<Game['state'],number>();
+function rescueAutoBuilders(g:Game){
+ const st=g.state;if(st.worldOptions?.flowFieldVersion!==1||st.autoWorkEnabled!==true)return;
+ if((autoClock.get(st)??-Infinity)>st.time)return;autoClock.set(st,st.time+AUTO_BUILDER_RULES.reviewSeconds);
+ let seen=autoSeen.get(st);if(!seen){seen=new Map();autoSeen.set(st,seen);}
+ const live=new Set<number>();
+ for(const b of st.buildings){
+  if(b.team!==0||b.hp<=0||b.planPaused||b.plannedCost||g.finished(b)||!hasConstructionWork(b)||pendingSitePreparation(b)||b.renovation||b.expansion)continue;
+  const worked=st.units.some(u=>u.hp>0&&u.team===0&&u.type==='worker'&&!u.militia&&(u.buildOrder===b.id||u.sitePreparationId===b.id||u.order==='build'&&u.node===b));
+  if(worked)continue;
+  live.add(b.id);const first=seen.get(b.id)??st.time;seen.set(b.id,first);
+  if(st.time-first<AUTO_BUILDER_RULES.seconds||reserveSeconds(g,0)<AUTO_BUILDER_RULES.minReserve)continue;
+  const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.sitePreparationId===undefined&&!u.jobLock&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&!u.studyCrop&&!u.recalled&&!u.resting&&!u.shelterId&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&!hasTaskCommitment(u)&&u.productionProjectId===undefined&&['idle','hold','gather'].includes(u.order)&&(g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b))).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+  if(pool[0]&&orderConstruction(g,b,[pool[0]]))seen.set(b.id,st.time);
+ }
+ for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
+}
+
 /** Once a second from the economy tick. Returns the number of people given a job (0 mostly). */
 export function tickIdleRescue(g:Game):number{
- const st=g.state;if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
+ const st=g.state;if(st.autoWorkEnabled===true&&!st.ended&&!st.paused&&g.tribe(0)?.alive&&!st.founding&&!g.awaitingStart)rescueAutoBuilders(g);
+ if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
  rescueBuilders(g);rescueMaterials(g);
  const waiting=waitingAdults(g);
  const everyone=waiting.length>0&&waiting.length>=adultCount(g);

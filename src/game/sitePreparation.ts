@@ -78,6 +78,16 @@ export function validSitePreparation(value:unknown,b:Building):value is SitePrep
  return true;
 }
 
+/** STAB3 (BT11b-9): where a person would stand to work source `n`, or null. `nearestWalk` runs `canStep`, which refuses a destination more than 2.55 m above or below the walker's CURRENT height, so from 15 m away a
+ * tree on a lower ledge read as 6 m from any usable ground and every adult but the one standing at its own height was refused: four people parked "Waiting for a reachable clearing source" (filling the four
+ * clearing places) and two builders waited on a farm site for 430+ s with one 35-log tree left. Shared-routes worlds ask from the source's own ground instead; the walk grid still has to connect them. */
+export function clearingApproach(g:Game,u:Unit,n:ResourceNode){
+ const range=n.kind==='tree'||n.kind==='stone'?3.2:1.22;
+ let at=g.nearestWalk(u,n.x,n.z);
+ if((!at||Math.hypot(at.x-n.x,at.z-n.z)>range)&&g.state.worldOptions?.flowFieldVersion===1)at=g.nearestWalk({...u,x:n.x,z:n.z,y:g.travelHeight(n.x,n.z)},n.x,n.z);
+ if(!at||Math.hypot(at.x-n.x,at.z-n.z)>range||!g.workBoard.connected(g,u.x,u.z,at.x,at.z))return null;
+ return at;
+}
 export type PreparationWorker=Unit&{sitePreparationId?:number};
 /** Temporary saved actor intent uses the ordinary finite resource executor. */
 export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite){
@@ -91,7 +101,7 @@ export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite)
  for(const n of [...status.remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
   const peers=g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
   if(peers>=2)continue;
-  const at=g.nearestWalk(u,n.x,n.z);if(!at||Math.hypot(at.x-n.x,at.z-n.z)>(n.kind==='tree'||n.kind==='stone'?3.2:1.22)||!g.workBoard.connected(g,u.x,u.z,at.x,at.z))continue;
+  const at=clearingApproach(g,u,n);if(!at)continue;
   releaseConstructionWorker(g,u);if(n.kind==='tree'&&!reserveTreeWorker(g,n,u))continue;
   u.sitePreparationId=b.id;u.buildOrder=undefined;u.order='gather';u.node=n;u.target=null;u.job=n.kind==='tree'?'wood':n.kind==='stone'?'stone':'food';u.jobLock=false;u.huntOnly=false;u.tx=at.x;u.tz=at.z;u.workReason='Clearing the reserved site before construction or planting';return true;
  }
@@ -105,7 +115,10 @@ export function pendingSitePreparation(b:Building){return !!b.sitePreparation&&b
 function canPrepare(g:Game,u:Unit,b:Building){return u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.jobLock&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.escortId===undefined&&!hasTaskCommitment(u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}
 function leaveFootprint(g:Game,u:Unit,b:Building,dt:number){if(!insidePreparationFootprint({x:b.x,z:b.z,w:b.w+u.r*2,d:b.d+u.r*2},u))return false;const exits=Array.from({length:32},(_,i)=>{const a=i*Math.PI/16,sx=Math.sin(a),sz=Math.cos(a),r=Math.min((b.w/2+u.r+1.5)/(Math.abs(sx)||1e-6),(b.d/2+u.r+1.5)/(Math.abs(sz)||1e-6));return{x:b.x+sx*r,z:b.z+sz*r};}).filter(p=>g.walkable(p.x,p.z)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z));const exit=exits[0];if(exit){u.tx=exit.x;u.tz=exit.z;g.steer(u,dt);}u.workReason=exit?'Leaving the cleared footprint before construction':'No clear exit from the prepared site';return true;}
 /** Explicit preparation owns no second resource executor or cargo inventory. */
-export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationId===undefined)return false;const b=g.state.buildings.find(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0);if(!b||!pendingSitePreparation(b)){releaseSitePreparationWorker(g,u);return false;}const status=sitePreparationStatus(g,b);if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>n>0)){u.order='return';u.node=null;g.workerAI(u,dt);return true;}if(status.phase==='paused'||status.phase==='blocked'){u.order='hold';u.node=null;u.workReason=status.issue||'Site clearing blocked';return true;}if(status.phase==='waiting-for-exit'||status.phase==='ready'){if(leaveFootprint(g,u,b,dt))return true;u.order='hold';u.node=null;return true;}if(assignSitePreparation(g,u,b)){g.workerAI(u,dt);return true;}u.order='hold';u.node=null;u.workReason='Waiting for a reachable clearing source';return true;}
+export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationId===undefined)return false;const b=g.state.buildings.find(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0);if(!b||!pendingSitePreparation(b)){releaseSitePreparationWorker(g,u);return false;}const status=sitePreparationStatus(g,b);if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>n>0)){u.order='return';u.node=null;g.workerAI(u,dt);return true;}if(status.phase==='paused'||status.phase==='blocked'){u.order='hold';u.node=null;u.workReason=status.issue||'Site clearing blocked';return true;}if(status.phase==='waiting-for-exit'||status.phase==='ready'){if(leaveFootprint(g,u,b,dt))return true;u.order='hold';u.node=null;return true;}if(assignSitePreparation(g,u,b)){g.workerAI(u,dt);return true;}
+ // STAB3: a person with nothing to clear gives up the clearing place (four such people filled the four places and nobody who could reach the last tree was let in); shared-routes worlds only
+ if(g.state.worldOptions?.flowFieldVersion===1&&u.sitePreparationId===b.id&&!u.buildOrder){releaseSitePreparationWorker(g,u);u.workReason='No clearing source to work just now';return false;}
+ u.order='hold';u.node=null;u.workReason='Waiting for a reachable clearing source';return true;}
 const preparationClocks=new WeakMap<Game,{state:Game['state'];next:number}>();
 export function reviewSitePreparations(g:Game,force=false){const clock=preparationClocks.get(g);if(!force&&clock?.state===g.state&&clock.next>g.state.time)return;preparationClocks.set(g,{state:g.state,next:g.state.time+1});giveUpStalledFoundings(g);for(const u of g.state.units)if(u.sitePreparationId!==undefined&&(u.hp<=0||!g.state.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))))releaseSitePreparationWorker(g,u);for(const b of g.state.buildings){if(!pendingSitePreparation(b)||b.hp<=0)continue;const status=sitePreparationStatus(g,b);if(status.phase==='paused'||status.phase==='blocked')continue;if(status.phase==='clearing'&&g.state.worldOptions?.flowFieldVersion===1&&reviewClearingStall(g,b,status.remaining))continue;if(status.phase==='ready'){b.sitePreparation!.completedAt=g.state.time;if(b.type==='farm'){b.build=1;b.hp=b.maxHp;}for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);g.state.walkDirty=true;g.workBoard.reset();continue;}const candidates=g.state.units.filter(u=>canPrepare(g,u,b)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));for(const u of candidates){if(status.phase==='waiting-for-exit'){if(insidePreparationFootprint(b,u))u.sitePreparationId=b.id;}else if(assignSitePreparation(g,u,b))queueConstruction(g,b,[u]);}}}
 /** STAB2 / BT8-1: a site whose remaining clearing sources nobody can reach (a berry bush on an unwalkable tile, a tree walled in by water) kept its hut
@@ -123,8 +136,7 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
  if(!probes.length)return false;
  let cleared=0;
  for(const n of remaining){
-  const range=n.kind==='tree'||n.kind==='stone'?3.2:1.22;
-  const reachable=probes.some(u=>{const at=g.nearestWalk(u,n.x,n.z);return !!at&&Math.hypot(at.x-n.x,at.z-n.z)<=range&&g.workBoard.connected(g,u.x,u.z,at.x,at.z);});
+  const reachable=probes.some(u=>!!clearingApproach(g,u,n));
   if(!reachable){n.amount=0;cleared++;}
  }
  if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}

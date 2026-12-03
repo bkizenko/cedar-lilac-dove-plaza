@@ -34,6 +34,9 @@ export function reconcileConstructionWorkers(g:Game){
  const c=context(g);if(c.nextAudit>g.state.time&&c.nextAudit<=g.state.time+CONSTRUCTION_OWNERSHIP_RULES.auditIntervalSeconds)return;
  c.nextAudit=g.state.time+CONSTRUCTION_OWNERSHIP_RULES.auditIntervalSeconds;c.audits++;
  const buildings=new Map(g.state.buildings.map(b=>[b.id,b])),intents=new Map<number,{u:Unit;b:Building}>();
+ // STAB3 (BT11b-9, AUTO7 seed 178642132): a civilian armed while holding a build order stayed ON the hut (order 'build', buildOrder set) for thousands of seconds: soldiers never run the worker AI, so the two
+ // armed ex-builders filled both build slots of a half-built hut and every adult saw 'all suitable work sites are occupied'. A person who is no longer a worker lets go of the site (shared-routes worlds only).
+ if(g.state.worldOptions?.flowFieldVersion===1)for(const u of g.state.units)if(u.team===0&&u.hp>0&&u.type!=='worker'&&(u.buildOrder!==undefined||u.order==='build'&&u.node&&'type' in u.node)){release(g,c,u.id);u.buildOrder=undefined;u.node=null;u.order='hold';u.workReason='Armed civilian — ready to defend or raid';g.workBoard.reset();}
  for(const u of g.state.units){const b=u.buildOrder!==undefined?buildings.get(u.buildOrder):u.order==='build'&&u.node&&'type'in u.node?buildings.get(u.node.id):undefined;if(b&&viable(g,u,b))intents.set(u.id,{u,b});}
  for(const[actor,claim]of c.claims){const intent=intents.get(actor);if(!intent||intent.b!==claim.target)release(g,c,actor,claim.target.hp>0&&!hasConstructionWork(claim.target));}
  for(const{u,b}of intents.values())reserveConstructionWorker(g,u,b,u.carry>0?'returning':'reserved');
