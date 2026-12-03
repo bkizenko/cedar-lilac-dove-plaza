@@ -48,10 +48,16 @@ export function planMissing(g:Game,b:Building){
 export function constructionDemand(g:Game,team:number,kind:ResKind){
   return g.state.buildings.some(b=>b.team===team&&b.hp>0&&((b.renovation&&!b.planPaused&&!b.renovation.paid&&b.renovation.custodyTeam===team&&(kind==='wood'||kind==='stone')&&b.renovation.quote[kind]>g.tribe(team)[kind])||(b.plannedCost&&!b.planPaused&&(b.plannedCost[kind]||0)>g.tribe(team)[kind])||(b.expansion&&!b.expansion.paid&&(kind==='wood'||kind==='stone')&&(expansionCost(b,b.expansion)[kind]||0)>g.tribe(team)[kind])));
 }
+/** UI4 / BT9-3,4: plain words for a raised-but-unfinished site that nobody can reach (read only). Null when no one has reported it blocked. */
+export function siteBlockedWords(g:Game,b:Building):string|null{
+  if(b.hp<=0||b.build>=1||b.plannedCost||b.renovation||pendingSitePreparation(b))return null;
+  const blocked=g.state.units.some(u=>u.team===b.team&&u.hp>0&&u.blockedTask===b.id);
+  return blocked?'Nobody can reach it: it is boxed in. Move or demolish a crowding building to open a path.':null;
+}
 export function planStatus(g:Game,b:Building){
   if(pendingSitePreparation(b)){const status=sitePreparationStatus(g,b);return status.issue||`Clearing site · ${status.remaining.length} resources remain`;}
   if(b.renovation)return housingStatus(g,b)||"Housing work queued";
-  if(!b.plannedCost)return g.finished(b)?'Complete':`Building ${Math.floor(b.build*100)}%`;
+  if(!b.plannedCost){if(g.finished(b))return 'Complete';const stuck=siteBlockedWords(g,b);return `Building ${Math.floor(b.build*100)}%`+(stuck?` — ${stuck}`:'');}
   if(b.planPaused)return 'Paused — materials remain available for other projects';
   const missing=planMissing(g,b);
   if(missing.length){const stone=missing.some(n=>n.kind==='stone')?stoneSupplyHint(g,b.team):null;return 'Waiting for '+missing.map(n=>`${n.amount} ${n.kind==='wood'?'logs':n.kind}`).join(' · ')+(stone&&b.team===0?` · ${stone}`:'');}

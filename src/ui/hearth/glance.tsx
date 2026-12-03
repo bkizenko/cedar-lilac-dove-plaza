@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
-import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,ChevronRight,X,Flag,Radar,Gem,Footprints,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
+import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,ChevronRight,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {readyFoodStock} from '../FoodStoreReadout';
@@ -8,7 +8,7 @@ import {SocietyFlag} from '../SocietyFlag';
 import {cx,IconBtn} from './kit';
 import {FoldHandle,FoldMin,useFold} from './fold';
 import {RES_ICON,RES_NAME} from './icons';
-import {SUPPLY_RULES,TrendTracker,supplyFill,supplyLevel,daysText,rankAlerts,pinSet,isKeyTip,budgetNotes,infoVisible,INFO_RULES,isConflictResultBanner,isLossBanner,lossFirst,seasonPhaseOf,seasonCueTitle,projectToScreen,edgeArrow,avoidPinControls,PIN_LAYOUT_RULES,type PinRect,type Alert,type AlertKind,type Trend,type SupplyLevel} from './glanceModel';
+import {SUPPLY_RULES,TrendTracker,supplyFill,supplyLevel,daysText,rankAlerts,chipRows,alertKey,pinSet,isKeyTip,budgetNotes,infoVisible,INFO_RULES,isConflictResultBanner,isLossBanner,lossFirst,seasonPhaseOf,seasonCueTitle,projectToScreen,edgeArrow,avoidPinControls,PIN_LAYOUT_RULES,type PinRect,type Alert,type AlertKind,type Trend,type SupplyLevel} from './glanceModel';
 import {detectAlerts,foodDays,waterDays,workloadOf,winterOutlook} from './glanceReads';
 import {firstNeeds,firstNeedsVisible,type FirstNeed,type FirstNeedKind} from './firstNeeds';
 import {OVERLAY_KEYS,paintOverlays,type OverlayKey} from './overlayModel';
@@ -87,10 +87,10 @@ function useSeasonCue(engine:Engine|null){
 /* ====================== alerts: detection hook, priority stack ====================== */
 export const ALERT_ICON:Record<AlertKind,(p:{size:number})=>ReactNode>={
  raiders:p=><Swords {...p}/>,thirsty:p=><Droplets {...p}/>,starving:p=><Wheat {...p}/>,freezing:p=><Snowflake {...p}/>,
- full:p=><Package {...p}/>,exposed:p=><Droplets {...p}/>,harvest:p=><Wheat {...p}/>,backlog:p=><ClipboardList {...p}/>,wild:p=><Footprints {...p}/>,
+ full:p=><Package {...p}/>,exposed:p=><Droplets {...p}/>,harvest:p=><Wheat {...p}/>,backlog:p=><ClipboardList {...p}/>,wild:p=><Footprints {...p}/>,stuck:p=><Hammer {...p}/>,
 };
 /** Visible words on each world pin: the icon alone (a crate for full stores) never has to be guessed. */
-export const ALERT_LABEL:Record<AlertKind,string>={raiders:'Raiders',thirsty:'Thirsty',starving:'Hungry',freezing:'Cold',full:'Stores full',exposed:'Spoiling',harvest:'Harvest',backlog:'Work backlog',wild:'Wild craft'};
+export const ALERT_LABEL:Record<AlertKind,string>={raiders:'Raiders',thirsty:'Thirsty',starving:'Hungry',freezing:'Cold',full:'Stores full',exposed:'Spoiling',harvest:'Harvest',backlog:'Work backlog',wild:'Wild craft',stuck:'Site stuck'};
 const CRIT_TITLE:Partial<Record<AlertKind,string>>={raiders:'Raiders near',thirsty:'Thirsty',starving:'Starving',freezing:'Freezing'};
 /** Alerts for this frame's HUD render. Positions refresh about twice a second; the workload sum about every two. */
 export function useGlanceAlerts(engine:Engine|null):Alert[]{
@@ -157,7 +157,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
  const budget=budgetNotes(shown.map(x=>({...x,id:x.n.id,sticky:x.n.sticky,title:x.n.title})));
  const idle=hud.idleWorkers>0&&hud.selection.kind==='none';
  const fa=useFold('alerts'),fn=useFold('notes');
- const alertCount=(critical?1:0)+chips.length+(idle?1:0);
+ const {shown:shownChips,hidden:hiddenChips}=chipRows(chips),alertCount=(critical?1:0)+shownChips.length+hiddenChips.length+(idle?1:0);
  return <aside className={cx('hw-notes hw-prio',hidden&&'is-hidden')} aria-label="Notifications">
   <div className="hw-fold-bar">
    {fa.showHandle?<FoldHandle f={fa} icon={<TriangleAlert size={24}/>} badge={alertCount} tone={critical?'bad':alertCount?'warn':undefined}/>:alertCount>0&&<FoldMin f={fa} text/>}
@@ -166,13 +166,14 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
   {fa.showPanel&&<div className={cx('hw-fold-group',fa.cls)} data-fold="alerts">
    {critical&&<article className="hw-note hw-crit" role="alert" aria-label={critical.tip}>
     <span className="hw-medal hw-medal-s">{ALERT_ICON[critical.kind]({size:30})}</span>
-    <div className="hw-note-main"><b>{CRIT_TITLE[critical.kind]??critical.tip}</b></div>
+    <div className="hw-note-main"><b>{critical.title??CRIT_TITLE[critical.kind]??critical.tip}</b></div>
     <span className="hw-chip t-bad" title={critical.tip}>{critical.count}</span>
     <button type="button" className="hw-note-act" onClick={()=>critical.kind==='raiders'?(engine?.game.soundDefenseHorn(),engine?.pushHud()):alertAction(critical,engine)}>{critical.kind==='raiders'?'Horn':'Find'}</button>
    </article>}
    <FirstNeedsStrip engine={engine}/>
    {(chips.length>0||idle)&&<div className="hw-chiprow" role="group" aria-label="Needs attention">
-    {chips.map(a=><GameTooltip key={a.kind} title={a.tip}><button type="button" className={cx('hw-chip hw-chip-btn',a.severity==='critical'?'t-bad':'t-warn')} aria-label={a.tip} onClick={()=>alertAction(a,engine)}>{ALERT_ICON[a.kind]({size:24})}{a.kind==='harvest'?'':a.count}</button></GameTooltip>)}
+    {shownChips.map(a=><GameTooltip key={alertKey(a)} title={a.tip}><button type="button" className={cx('hw-chip hw-chip-btn',a.severity==='critical'?'t-bad':'t-warn')} aria-label={a.tip} onClick={()=>alertAction(a,engine)}>{ALERT_ICON[a.kind]({size:24})}{a.kind==='harvest'||a.kind==='stuck'?'':a.count}</button></GameTooltip>)}
+    {hiddenChips.length>0&&<GameTooltip title={`${hiddenChips.length} more`} description={hiddenChips.map(a=>a.tip).join(' | ')}><span className="hw-chip hw-chip-more" role="status" aria-label={`${hiddenChips.length} more alerts`}>+{hiddenChips.length}</span></GameTooltip>}
     {idle&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-chip hw-chip-btn" aria-label={`${hud.idleWorkers} idle`} onClick={()=>engine?.focusIdle()}><Users size={24}/>{hud.idleWorkers}</button></GameTooltip>}
    </div>}
   </div>}

@@ -178,7 +178,7 @@ import {tickLighting,isLit} from './lighting';
 import {nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
-import {buildingCost,planStatus,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
+import {buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
 import {ageInfrastructureIssue,ageReserveIssue,ageFoodReserve} from './advancement';
 import {rivalKnows,rivalCanInvest,rivalDevelopmentPlan,rivalStorageTarget,developRivalResources,developRivalInstitutions,developRivalEquipment,developRivalCoast,rebalanceRivalLabor} from "./rivalDevelopment";
 import {wildCraftAI,tickWildCraft,pauseWildWork,wildBodyMustRemain} from './wildCraft';
@@ -6573,7 +6573,7 @@ export class Game {
       if((b.type==="watermill"||b.type==="windmill")&&this.finished(b))info+=" · "+millSummary(this,b); // Grok T4: live mill power
       if(this.state.ladderF===1&&this.finished(b))info+=gridSummary(this,b); // ELEC1: live grid supply and draw
       if (b.build < 1)
-        info = b.plannedCost ? "Plan · "+planStatus(this,b) : "Raising " + Math.floor(b.build * 100) + "% — gatherers must work the plot";
+        info = b.plannedCost ? "Plan · "+planStatus(this,b) : "Raising " + Math.floor(b.build * 100) + "% — " + (siteBlockedWords(this,b) ?? "gatherers must work the plot");
       if (b.queue.length) {
         const q = b.queue[0];
         info += " · " + (UNITS[q.unit]?.name || q.unit) + " " + Math.ceil(q.max - q.t) + "s";

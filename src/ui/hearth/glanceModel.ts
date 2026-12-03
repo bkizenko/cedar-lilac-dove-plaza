@@ -67,17 +67,27 @@ export class TrendTracker{
 }
 
 /* ---------- alert ranking ---------- */
-export type AlertKind='raiders'|'thirsty'|'starving'|'freezing'|'full'|'exposed'|'harvest'|'backlog'|'wild';
+export type AlertKind='raiders'|'thirsty'|'starving'|'freezing'|'full'|'exposed'|'harvest'|'backlog'|'wild'|'stuck';
 export type AlertSeverity='critical'|'warning';
 export type AlertPoint={x:number;y:number;z:number};
-export type Alert={kind:AlertKind;severity:AlertSeverity;count:number;/** Sentence for tooltip and screen reader only. */tip:string;at?:AlertPoint};
+export type Alert={kind:AlertKind;severity:AlertSeverity;count:number;/** Sentence for tooltip and screen reader only. */tip:string;at?:AlertPoint;/** Short heading for the critical card when the kind's default is too vague (thirst names water). */title?:string};
 /** Higher ranks first. Only the first critical alert becomes the sticky card; the rest fall to chips. */
-export const ALERT_RANK:Record<AlertKind,number>={raiders:100,thirsty:90,starving:80,freezing:70,full:40,exposed:30,harvest:20,backlog:10,wild:25};
+export const ALERT_RANK:Record<AlertKind,number>={raiders:100,thirsty:90,starving:80,freezing:70,full:40,exposed:30,harvest:20,backlog:10,wild:25,stuck:35};
 export const CRITICAL_KINDS:readonly AlertKind[]=['raiders','thirsty','starving','freezing'];
 export function rankAlerts(alerts:readonly Alert[]){
  const sorted=alerts.slice().sort((a,b)=>ALERT_RANK[b.kind]-ALERT_RANK[a.kind]);
  const critical=sorted.find(a=>a.severity==='critical')??null;
  return {critical,chips:sorted.filter(a=>a!==critical)};
+}
+/** UI4 / BT9-2: React key for a chip. Several alerts share a kind ('harvest'), so the kind alone collided and stale chips piled up. */
+export const alertKey=(a:Pick<Alert,'kind'|'tip'>)=>`${a.kind}:${a.tip}`;
+export const CHIP_ROW_MAX=6;
+/** Chips to draw: duplicates (same kind and sentence) merged with their counts summed, at most `max` shown, the rest folded into a '+N' overflow. */
+export function chipRows(chips:readonly Alert[],max=CHIP_ROW_MAX):{shown:Alert[];hidden:Alert[]}{
+ const seen=new Map<string,Alert>();
+ for(const a of chips){const k=alertKey(a),c=seen.get(k);if(c)seen.set(k,{...c,count:c.count+a.count});else seen.set(k,a);}
+ const all=[...seen.values()];
+ return {shown:all.slice(0,Math.max(0,max)),hidden:all.slice(Math.max(0,max))};
 }
 /** Keyboard-tip banners are teaching text, not events: they live in the Help screen, never in the notification stack (they moved to the Help screen). */
 export const isKeyTip=(s:string)=>/^(C selects|Press [A-Z\]\[,]|Tip:)/.test(s)||/ · \] finds? /.test(s);

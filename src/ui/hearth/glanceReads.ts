@@ -6,6 +6,9 @@ import type {Game} from '@/game/sim';
 import {reserveSeconds} from '@/game/settlement';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
 import {SURVIVAL_RULES,collectedWaterDemand} from '@/game/survivalNeeds';
+import {planStatus,siteBlockedWords} from '@/game/construction';
+import {pendingSitePreparation,sitePreparationStatus} from '@/game/sitePreparation';
+import {BUILDINGS} from '@/game/constants';
 import {exposedHarvestUnits} from '@/game/production';
 import {foodAlerts} from '@/game/foodGuard';
 import {harvestBacklogAlert} from '@/game/cerealProcessing';
@@ -35,6 +38,30 @@ export function visibleRaiders(g:Game){
   .sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z));
 }
 
+/** UI4 / BT9-3,4: a construction site that has made no progress for this many simulation seconds is flagged (about two game hours of waiting). */
+export const STUCK_SITE_SECONDS=120;
+type SiteMark={p:number;at:number};
+const siteWatch=new WeakMap<Game,{state:Game['state'];marks:Map<number,SiteMark>}>();
+/** Own unfinished sites that have not advanced for `seconds`, longest-waiting first, each with the plain-words reason. Keeps its own clock per game; a new game starts clean. */
+export function stuckSites(g:Game,seconds=STUCK_SITE_SECONDS){
+ let w=siteWatch.get(g);if(!w||w.state!==g.state){w={state:g.state,marks:new Map()};siteWatch.set(g,w);}
+ const now=g.state.time,out:{b:Game['state']['buildings'][number];waited:number;reason:string}[]=[],live=new Set<number>();
+ for(const b of g.state.buildings){
+  if(b.team!==0||b.hp<=0||b.build>=1||b.planPaused||b.renovation)continue;
+  live.add(b.id);
+  // progress moves when the site is paid (drawing -> raising), when raising advances, or when clearing removes a source
+  const prep=pendingSitePreparation(b),p=prep?-sitePreparationStatus(g,b).remaining.length:(b.plannedCost?0:1)+b.build;
+  const m=w.marks.get(b.id);if(!m||m.p!==p){w.marks.set(b.id,{p,at:now});continue;}
+  const waited=now-m.at;if(waited<seconds)continue;
+  let reason=siteBlockedWords(g,b)??planStatus(g,b);
+  if(!b.plannedCost&&!prep&&reason.startsWith('Building'))reason='No builder is working on it. Check that someone is free and can walk to it.';
+  out.push({b,waited,reason});
+ }
+ for(const id of [...w.marks.keys()])if(!live.has(id))w.marks.delete(id);
+ return out.sort((a,c)=>c.waited-a.waited);
+}
+const waitWords=(s:number)=>s>=120?`${Math.round(s/60)} min`:`${Math.round(s)} s`;
+
 /**
  * Every current problem, each with the place it is happening when it has one. Per-person alerts point at the worst-off person.
  * `workloadPercent` is passed in (it is expensive and the caller already throttles it).
@@ -55,7 +82,14 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  }
  const raiders=visibleRaiders(g);
  if(raiders.length)out.push({kind:'raiders',severity:'critical',count:raiders.length,tip:`${raiders.length} raider${raiders.length===1?'':'s'} in sight`,at:at(raiders[0])});
- if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,tip:`${thirsty} dangerously thirsty: Village > Work > Collect water`,at:worstThirst?at(worstThirst.u):undefined});
+ // BT9-1: the chip appears as soon as the store is about to run dry, not only once people are already dying of thirst.
+ const lowWater=(()=>{
+  if(g.state.survivalVersion!==1)return null;const stock=g.tribe(0).survival?.waterLiters;if(stock===undefined)return null;
+  const use=collectedWaterDemand(g,0);if(!(use>0))return null;
+  const secs=stock/use;return secs<SURVIVAL_RULES.waterWarningSeconds?{empty:stock<=0,secs,drinkers:Math.max(1,Math.round(use/SURVIVAL_RULES.waterLitersPerPersonSecond))}:null;
+ })();
+ if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,title:lowWater?.empty?'Out of water':'Thirsty: water',tip:`${thirsty} dangerously thirsty${lowWater?.empty?', no water in store':''}: Village > Work > Collect water. One carrier brings one trip at a time, send several.`,at:worstThirst?at(worstThirst.u):undefined});
+ else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${lowWater.drinkers} people: Village > Work > Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Village > Work > Collect water.`});
  if(starving)out.push({kind:'starving',severity:'critical',count:starving,tip:`${starving} starving`,at:worstHunger?at(worstHunger.u):undefined});
  if(freezing)out.push({kind:'freezing',severity:'critical',count:freezing,tip:`${freezing} freezing`,at:worstCold?at(worstCold.u):undefined});
  if(full)out.push({kind:'full',severity:'warning',count:full,tip:`${full} blocked by full material stores`,at:firstFull?at(firstFull):undefined});
@@ -66,6 +100,8 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  for(const tip of foodAlerts(g))out.push({kind:'harvest',severity:'warning',count:1,tip});
  if(harvest)out.push({kind:'harvest',severity:'warning',count:1,tip:harvest});
  if(workloadPercent!==null&&workloadPercent>100)out.push({kind:'backlog',severity:'warning',count:Math.ceil(workloadPercent),tip:`Work backlog, ${Math.ceil(workloadPercent)}% of capacity`});
+ const stuck=stuckSites(g);
+ if(stuck.length){const s0=stuck[0];out.push({kind:'stuck',severity:'warning',count:stuck.length,tip:`${BUILDINGS[s0.b.type]?.name??'A building'} site has had no work for ${waitWords(s0.waited)}: ${s0.reason}${stuck.length>1?` (+${stuck.length-1} more)`:''}`,at:at(s0.b)});}
  const wild=wildAlert(g);if(wild)out.push({kind:'wild',severity:'warning',count:wild.count,tip:wild.tip,at:{x:wild.x,y:g.height(wild.x,wild.z),z:wild.z}});
  return out;
 }

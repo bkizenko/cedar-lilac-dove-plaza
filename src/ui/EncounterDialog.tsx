@@ -7,9 +7,10 @@ import {LeaderScreen,meetingModel} from './LeaderScreen';
  * ledger stays one tap away under More options. Escape still means "observe". */
 export function EncounterDialog({engine}:{engine:Engine|null}){
  const ref=useRef<HTMLDialogElement>(null),encounter=engine?.game.state.encounter;
- // STAB2 / BT8-8: a meeting pauses the game and is modal. When time runs on behind it (a carrier is walking over to exchange), the dialog
- // docks as a small non-modal card instead of covering the HUD and its speed controls.
- const running=!!encounter&&engine?.game.state.paused===false;
+ // UI4 / BT9-8: on a tablet or desktop screen the meeting is always a compact non-modal card docked at the right edge, so Pause, speed, Build, Village, Ages,
+ // Council and People stay reachable (a paused game must still let the player change speed). Only a phone keeps the full-screen modal.
+ const phone=typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches;
+ const running=!!encounter&&!phone;
  useEffect(()=>{const d=ref.current;if(!d)return;if(!encounter){d.close();return;}if(d.open)d.close();if(running)d.show();else d.showModal();return()=>d.close();},[encounter,running]);
  if(!engine||!encounter)return null;
  const model=meetingModel(engine);
