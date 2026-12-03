@@ -237,6 +237,19 @@ export function validSurvivalState(state:GameState):boolean{
  }
  return true;
 }
+/** MAN2 / BT9-1: carriers the village needs to keep up with drinking: one per 8 adults (one per 5 once the store is under the warning), at least one. */
+export function waterCarriersWanted(g:Game,team=0){
+ const n=residents(g,team).filter(u=>u.type==='worker'&&!isDependent(g,u)).length,s=survivalStatus(g,team);
+ return Math.max(1,Math.ceil(n/(s.waterSeconds<SURVIVAL_RULES.waterWarningSeconds?5:8)));
+}
+/** The Collect water button. In shared-routes worlds one press sends as many carriers as the village needs (max 6), not a single one. */
+export function beginWaterCollections(g:Game,team=0){
+ const first=beginWaterCollection(g,team);
+ if(!first.accepted||g.state.worldOptions?.flowFieldVersion!==1)return first;
+ const want=waterCarriersWanted(g,team);let sent=1;
+ while(sent<6&&survivalStatus(g,team).waterWorkers<want){if(!beginWaterCollection(g,team).accepted&&!beginWaterCollection(g,team,'override').accepted)break;sent++;}
+ return sent>1?{...first,reason:`${sent} water carriers dispatched`}:first;
+}
 export function beginWaterCollection(g:Game,team=0,automatic:boolean|'override'=false){
  issueCache.delete(g);const p=proposal(g,team,automatic);if(p.reason||!p.u)return {accepted:false,reason:p.reason??'No water carrier available'};
  const u=p.u,previous=u.waterWork;g.interruptMission(u);
@@ -342,9 +355,16 @@ export function tickSurvival(g:Game,dt:number){
  // overrides a direct order or takes an actor from paid/reserved work.
  if(review){
   autoCheck.set(g,g.state.time+5);
-  for(const tr of g.state.tribes){const status=survivalStatus(g,tr.id);if(status.enabled&&status.waterSeconds<rules.autoCollectBelowSeconds&&status.waterWorkers<Math.max(1,Math.ceil(residents(g,tr.id).length/25))){
+  const flow=g.state.worldOptions?.flowFieldVersion===1;
+  for(const tr of g.state.tribes){const status=survivalStatus(g,tr.id);
+   // MAN2 / BT9-1 (shared-routes worlds): "keep water stocked" is a standing order, not one carrier. While the store holds under ten minutes of drinking the village keeps
+   // waterCarriersWanted people on the water (a locked Food gatherer lends trips, paused trips resume), up to two new carriers per review, so thirst cannot reach everyone.
+   if(flow){if(!status.enabled||status.waterSeconds>=rules.autoCollectBelowSeconds)continue;const want=waterCarriersWanted(g,tr.id);let have=status.waterWorkers;
+    for(let i=0;i<2&&have<want;i++){if(beginWaterCollection(g,tr.id,true).accepted||beginWaterCollection(g,tr.id,'override').accepted)have++;else break;}
+    continue;}
+   if(status.enabled&&status.waterSeconds<rules.autoCollectBelowSeconds&&status.waterWorkers<Math.max(1,Math.ceil(residents(g,tr.id).length/25))){
    // STAB2 / BT8-2: when every free hand is job-locked (First Needs says select people and press Food), water must still be carried.
    // A locked adult who is only gathering or waiting (never on paid, reserved or loaded work) lends one trip; the lock stays and resumes afterwards.
-   if(!beginWaterCollection(g,tr.id,true).accepted&&status.waterWorkers===0&&g.state.worldOptions?.flowFieldVersion===1)beginWaterCollection(g,tr.id,'override');}}
+   if(!beginWaterCollection(g,tr.id,true).accepted&&status.waterWorkers===0&&flow)beginWaterCollection(g,tr.id,'override');}}
  }
 }

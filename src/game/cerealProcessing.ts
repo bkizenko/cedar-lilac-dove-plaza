@@ -17,7 +17,9 @@ function nearestPickupFirst(workers:Unit[],drops:ReturnType<typeof supplyDrops>)
  return workers.slice().sort((a,b)=>distance(a)-distance(b));
 }
 
-function free(g:Game,u:Unit,projectId?:number){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u));}
+/** MAN2 / BT9-6: in shared-routes worlds a player who locked everyone to Food still has cooks once raw food piles up: a Food gatherer lends hands to the hearth (the lock stays). */
+const lockedCook=(g:Game,u:Unit)=>u.team===0&&u.jobLock===true&&u.job==='food'&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===false&&uncookedFoodUnits(g,0)>=AUTO_HEARTH_RULES.backlogPerHearth;
+function free(g:Game,u:Unit,projectId?:number){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&(!u.jobLock||u.foodRole===true&&!u.huntOnly||lockedCook(g,u)||projectId!==undefined&&u.productionProjectId===projectId)&&!u.buildOrder&&!u.recalled&&!u.emergency&&!u.resting&&!u.shelterId&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.trade&&u.drill==null&&!hasTaskCommitment(u,projectId!==undefined&&u.productionProjectId===projectId?'productionProjectId':undefined)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&(['idle','hold','gather'].includes(u.order)||automaticFoodSearch(u));}
 const atCache=(g:Game,u:Unit)=>supplyDrops(g,u.team).some(d=>{const p=supplyApproach(g,u,d);return p&&supplyReached(g,u,d,p);});
 const cerealPickupReason='Returning to load the actual unprocessed cereal batch';
 const mealPickupReason='Returning to collect food processing inputs';
@@ -145,20 +147,22 @@ export const AUTO_HEARTH_RULES={rawFoodUnits:8,reviewSeconds:20,peoplePerHearth:
 const hearthReviews=new WeakMap<Game['state'],number>();
 export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0);}
 export function planPlayerCookingHearth(g:Game){
- if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
+ // MAN2 / BT9-6: with Auto off, shared-routes worlds still plan the cooking hearth: a manual village sat at 19-20 people for 1400 s beside 1000+ raw fish on three hearths.
+ const flow=g.state.worldOptions?.flowFieldVersion===1;
+ if(g.state.autoWorkEnabled===false&&!flow||g.state.ended||!g.tribe(0)?.alive)return false;
  if((hearthReviews.get(g.state)??-Infinity)>g.state.time)return false;hearthReviews.set(g.state,g.state.time+AUTO_HEARTH_RULES.reviewSeconds);
  const R=AUTO_HEARTH_RULES,mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),hearths=mine.filter(b=>b.type==='hearth');
  // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.
  if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
- const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,want=Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
+ const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/300),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/200))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
  if(hearths.length>=want)return false;
- const hall=mine.find(b=>b.type==='townhall'&&g.finished(b));if(!hall)return false;
+ const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
  let point:{x:number;z:number}|null=null;
  for(let r=7;r<=40&&!point;r+=3)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;if(g.placementIssue('hearth',x,z,0)===null){point={x,z};break;}}
  if(!point||!g.placeBuilding('hearth',point.x,point.z,0))return false;
  if(mine.length===g.state.buildings.filter(b=>b.team===0&&b.hp>0).length)return false;
- g.banner('Auto work planned a cooking hearth: fresh fish and grain must be cooked to feed people',4);
+ g.banner(g.state.autoWorkEnabled===false?'Raw fish and grain are piling up: another cooking hearth was planned. Keep a cook at each hearth.':'Auto work planned a cooking hearth: fresh fish and grain must be cooked to feed people',4);
  return true;
 }
 export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorId?: number) {

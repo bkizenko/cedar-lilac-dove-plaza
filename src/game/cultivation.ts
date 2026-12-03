@@ -96,7 +96,7 @@ export function secondCropHint(g:Game,team=0):string{
   const alt=sp.others[0];return `All ${sp.fields} fields grow ${sp.single} and ripen together: set some to ${alt} (field panel, Next spring) so a bad year or a rotting store does not take everything.`;
  }
  const need=trialSamples(g,team),ready=sp.samplesHome[0];
- if(ready)return `A second crop spreads the harvest: ${need} ${sampleNoun(ready)} samples are home, open Ages and press Test ${ready} cultivation.`;
+ if(ready)return `A second crop spreads the harvest: ${Math.floor(t?.cropSamples?.[ready]||need)} ${sampleNoun(ready)} samples are home (a trial uses ${need}), open Ages and press Test ${ready} cultivation.`;
  if(g.tribe(team).cropTrial)return '';
  return `A second crop spreads the harvest: press Find and gather crop seeds (Ages, Knowledge) for ${need*2} wild crop food, then Test it (${need} samples).`;
 }
@@ -223,7 +223,7 @@ export function cropStudyAI(g:Game,u:Unit,dt:number){
      t.cultivationEvidence??={};t.cultivationEvidence[trial.kind]={demonstratedAt:g.state.time,actorIds:[...trial.workActorIds],...(inherited?{inheritedSourceTeam:inherited.sourceTeam}:{})};
     }
     if(u.team===0&&newlyLearned){g.banner(`Learned to cultivate ${trial.kind}. Fields can now grow it.`,5);lifeEvent(g,0,`Cultivation trials established ${trial.kind}.`);}
-    if(inherited)t.inheritedCropTrials=t.inheritedCropTrials!.filter(q=>q!==inherited);else t.cropTrial=undefined;for(const person of participants){person.studyCrop=undefined;person.order=person.team===0&&g.state.autoWorkEnabled===false?'hold':'idle';person.workReason='Cultivation trial complete · ready for other work';}g.workBoard.reset();
+    if(inherited)t.inheritedCropTrials=t.inheritedCropTrials!.filter(q=>q!==inherited);else t.cropTrial=undefined;for(const person of participants){person.studyCrop=undefined;person.order=person.team===0&&g.state.autoWorkEnabled===false&&!(person.jobLock&&g.state.worldOptions?.flowFieldVersion===1)?'hold':'idle';person.workReason='Cultivation trial complete · ready for other work';}g.workBoard.reset();
   }
   return true;
 }

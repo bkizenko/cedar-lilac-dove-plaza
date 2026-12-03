@@ -44,7 +44,9 @@ function cropProposal(g:Game,kind:CropKind):PracticalProposal{
  if(reserveSeconds(g)<KNOWLEDGE_RULES.cropTrialFoodReserveSeconds)return {reason:'Secure one minute of food before taking a resident into trials'};
  // A held, uncommitted adult is awaiting a manual order even with Auto work off.
  // Do not take a locked active gatherer, water carrier or paid project maker.
- const u=g.state.units.filter(u=>available(g,u,undefined,u.order==='hold')).sort((a,b)=>Number(a.order==='gather')-Number(b.order==='gather')||a.id-b.id).find(u=>!!supplyApproach(g,u,workplace));
+ // MAN2 / BT9-5 (shared-routes worlds): a first-timer locks everyone to Food, so no adult was ever 'available' and Test seeds stayed disabled with 26 grain samples home; a Food gatherer with empty hands may take the trial (the lock stays).
+ const lend=(u:Unit)=>g.state.worldOptions?.flowFieldVersion===1&&u.order==='gather'&&u.job==='food';
+ const u=g.state.units.filter(u=>available(g,u,undefined,u.order==='hold'||lend(u))).sort((a,b)=>Number(a.order==='gather')-Number(b.order==='gather')||a.id-b.id).find(u=>!!supplyApproach(g,u,workplace));
  if(!u)return {reason:`Need an available adult with empty hands and a route to the ${workplace.kind==='camp'?'camp seed patch':'hearth'}`};
  return {u,reason:null};
 }

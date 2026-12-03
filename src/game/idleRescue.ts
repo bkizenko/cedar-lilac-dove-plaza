@@ -13,6 +13,9 @@ import {resourceFull} from './storageCaps';
 import {orderConstruction} from './construction';
 import {hasConstructionWork} from './constructionTargets';
 import {survivalStatus,beginWaterCollection,SURVIVAL_RULES} from './survivalNeeds';
+import {planMissing} from './construction';
+import {planPlayerQuarry,workedOutcropExists,nearestOutcrop} from './settlement';
+import {orderExploration} from './explorationOrders';
 
 export const IDLE_RESCUE_RULES={alertAfter:45,rescueBelowSeconds:240,rescueEvery:30,adultsPerWaterCarrier:5,adultsPerWoodcutter:4,fuelWarnSeconds:180} as const;
 const R=IDLE_RESCUE_RULES;
@@ -59,10 +62,58 @@ function rescueBuilders(g:Game){
  for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
 }
 
+
+/** MAN2 / BT9-3 (shared-routes worlds, Auto off): a hut and a warehouse placed at t39 and t130 stood unbuilt until t~1000. Every adult was locked to Food, so nobody cut the 52 logs and then
+ * nobody mined the 3 stone ("No outcrop is worked: build a quarry"). A paid-for-later site that is short of logs or stone with nobody working that material now gets up to two hands
+ * on it: idle people first, otherwise Food gatherers (only while the larder is not thin). Stone with no worked outcrop first gets a quarry planned beside the nearest one.
+ * `materialShortages` is also what the HUD chip reads, so the player is told in plain words. Read-only. */
+export const MATERIAL_RESCUE_RULES={hands:2,reviewSeconds:20} as const;
+export function materialShortages(g:Game):{kind:'wood'|'stone';amount:number;sites:number}[]{
+ const out=new Map<'wood'|'stone',{amount:number;sites:number}>();
+ for(const b of g.state.buildings){
+  if(b.team!==0||b.hp<=0||b.planPaused||!b.plannedCost||g.finished(b))continue;
+  for(const n of planMissing(g,b))if(n.kind==='wood'||n.kind==='stone'){const e=out.get(n.kind)??{amount:0,sites:0};e.amount=Math.max(e.amount,n.amount);e.sites++;out.set(n.kind,e);}
+ }
+ return [...out].map(([kind,e])=>({kind,...e}));
+}
+const materialClock=new WeakMap<Game['state'],number>(),materialHands=new WeakMap<Game['state'],Map<number,'wood'|'stone'>>();
+function rescueMaterials(g:Game){
+ const st=g.state;if(st.worldOptions?.flowFieldVersion!==1)return;
+ if((materialClock.get(st)??-Infinity)>st.time)return;materialClock.set(st,st.time+MATERIAL_RESCUE_RULES.reviewSeconds);
+ const short=materialShortages(g),hands0=materialHands.get(st)??new Map<number,'wood'|'stone'>();materialHands.set(st,hands0);
+ // Hands lent to a finished need go back to Food (the order the player gave them); anyone re-ordered since is left alone.
+ {const back:Unit[]=[];for(const [id,kind] of [...hands0]){const u=st.units.find(x=>x.id===id);if(!u||u.hp<=0||!u.jobLock||u.job!==kind){hands0.delete(id);continue;}if(!short.some(m=>m.kind===kind)){back.push(u);hands0.delete(id);}}
+  if(back.length){const before=g.selectedUnits().map(u=>u.id);g.clearSelect();for(const u of back)u.selected=true;g.assignJob('food');g.clearSelect();for(const u of st.units)if(before.includes(u.id))u.selected=true;}}
+ if(!short.length)return;
+ const parts:string[]=[];
+ for(const m of short){
+  if(m.kind==='stone'&&!workedOutcropExists(g,0)){
+   if(planPlayerQuarry(g,true))continue;
+   // No outcrop is even known: one scout goes looking (a hut and a warehouse waited 900 s on "No stone is known nearby").
+   if(!nearestOutcrop(g,0,400)&&!adults(g).some(u=>u.order==='explore'||u.expedition||u.exploreAfterDelivery)&&reserveSeconds(g,0)>=90){
+    const scout=[...waitingAdults(g),...adults(g).filter(u=>u.jobLock&&u.job==='food'&&u.order==='gather')].find(u=>u.carry===0&&!u.militia&&!u.emergency&&!u.buildOrder&&!u.waterWork&&!u.studyCrop);
+    if(scout&&orderExploration(g,scout)===null)g.banner('Buildings are waiting for stone and no outcrop is known: one person was sent to explore for stone.',8);
+   }
+   continue;}
+  const working=adults(g).filter(u=>u.order==='gather'&&u.job===m.kind&&!u.waterWork).length;
+  // One Food gatherer is lent while the larder holds 45 s, two while it holds six; idle people are always enough.
+  const reserve=reserveSeconds(g,0),food=reserve>=45,need=Math.min(MATERIAL_RESCUE_RULES.hands,reserve>=360?2:1)-working;if(need<=0)continue;
+  const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&!u.studyCrop&&!u.sitePreparationId&&u.productionProjectId===undefined&&
+   (waitingAdults(g).includes(u)||food&&u.jobLock===true&&u.job==='food'&&u.order==='gather')).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock));
+  const hands=pool.slice(0,need);if(!hands.length)continue;
+  const before=g.selectedUnits().map(u=>u.id);
+  g.clearSelect();for(const u of hands)u.selected=true;g.assignJob(m.kind);
+  for(const u of hands)if(u.jobLock&&u.job===m.kind)hands0.set(u.id,m.kind);
+  g.clearSelect();for(const u of st.units)if(before.includes(u.id))u.selected=true;
+  parts.push(`${hands.length} to ${m.kind==='wood'?'cut logs':'dig stone'}`);
+ }
+ if(parts.length)g.banner(`A building is waiting for materials (${short.map(m=>`${m.amount} ${m.kind==='wood'?'logs':'stone'}`).join(', ')}): sent ${parts.join(', ')}. Select them to give other orders.`,8);
+}
+
 /** Once a second from the economy tick. Returns the number of people given a job (0 mostly). */
 export function tickIdleRescue(g:Game):number{
  const st=g.state;if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
- rescueBuilders(g);
+ rescueBuilders(g);rescueMaterials(g);
  const waiting=waitingAdults(g);
  const everyone=waiting.length>0&&waiting.length>=adultCount(g);
  if(everyone&&st.time>=R.alertAfter&&!alerted.has(st)){alerted.add(st);g.banner(`Nobody is working: Auto work is off. Select your people and press Food (keep one on Village > Work > Collect water), or turn Auto work on.`,10);}
