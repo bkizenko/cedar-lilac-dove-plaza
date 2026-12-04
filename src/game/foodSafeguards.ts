@@ -13,10 +13,15 @@ export const BACKFILL_URGENCY=170;
 /** FAM6: why the village ate more than it harvested (seed 178642132, pop 50+). Runtime switches only (nothing saved).
  *  cropMix - raw grain needs a cook (18 s per 4 grain, plus water and wood) while tubers and pulses are eaten as they come in; with half the fields on grain the stores filled with raw grain nobody had
  *            time to cook, ready food ran out and the emergency ration burned raw grain at 10 units per unit of nourishment. Auto limits grain to GRAIN_FIELD_SHARE of the fields (more once a mill and an oven stand). */
-export const FAM6_RULES={cropMix:true,cookWood:true,yieldShare:true,cookSlots:true};
+export const FAM6_RULES={cropMix:true,cookWood:true,yieldShare:true,cookSlots:true,ration:true,births:true};
 /** FAM6 cookWood: every batch at a hearth burns wood. With stored wood under COOK_WOOD_FLOOR and raw food waiting (at least COOK_RAW_WAITING), the nearest tree gets COOK_WOOD_SLOTS hands above every food task: the backfill (170) and the thin-larder tier (180-320) had sent all 51 residents to hunt and fish for 900 s while wood sat at 1 and 480 fish rotted uncooked. */
 export const COOK_WOOD_FLOOR=40,COOK_RAW_WAITING=8,COOK_WOOD_SLOTS=2;
 export const GRAIN_FIELD_SHARE=.25,GRAIN_FIELD_SHARE_MILLED=.5;
 /** FAM6 yieldShare: the planner stopped laying fields at 1.15 times a year's eating on the ideal estimate (every plot sown and tended in time, no loss), yet the same village ran dry in Y3: the harvest is eaten for 1.0-1.4 years
  * before the next one (growing population, drought appetite x1.4), a share goes to rot and to the cooks' limit, and late-sown plots ripen part-way. Shared-routes Auto worlds ask for this share instead. */
 export const GROWN_YIELD_SHARE=1.5;
+/** FAM6 ration: nourishment per unit of raw food eaten as the last resort (was .1) in shared-routes Auto villages. */
+export const FAM6_RAW_RATION=.35;
+/** FAM6 births: with the ready reserve at or above FAM6_BIRTH_RESERVE seconds the birth round opens on the family food floor alone (no 2x larder test) and FAM5's coverage never slows it below FAM6_BIRTH_FLOOR: pop sat at 56-60 for 900 s at 450 s of reserve because food (1025) stood just under the floor (1051) and the 480 s line. */
+export const FAM6_BIRTH_RESERVE=300,FAM6_BIRTH_FLOOR=.6;
+/* FAM6 tried lowering the raw-fish backlog gate (60 to 25 per site): fishing intake halved (recv 178 vs 382 per 150 s) and food sat at 0 for 182 s instead of 37, so it was dropped. */
