@@ -36,7 +36,7 @@ export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,n
 }
 /** FAM5 (a): graded birth throttle. Stored food against the eating projected until the next expected harvest (the same horizon growthFoodNeed uses, without its margins): a share of birth rounds equal to that coverage goes ahead,
  * so a village that harvested less than it will eat slows in proportion instead of stopping. 1 = no slowing. Shared-routes worlds only. */
-export const BIRTH_COVERAGE_MARGIN=1;
+export const BIRTH_COVERAGE_MARGIN=1.5;
 export function birthFoodCoverage(g:Game,team:number):number{
   if(!FAM5_SAFEGUARDS.births||g.state.worldOptions?.flowFieldVersion!==1)return 1;
   const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;

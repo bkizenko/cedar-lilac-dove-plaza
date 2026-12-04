@@ -2,6 +2,8 @@
 import fs from 'node:fs';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {reserveSeconds} from '../src/game/settlement.ts';
+import {FAM5_SAFEGUARDS} from '../src/game/foodSafeguards.ts';
+for(const k of (process.env.FAM5_OFF||'').split(','))if(k)FAM5_SAFEGUARDS[k]=false; // baseline: FAM5_OFF=births,backfill,collapse
 let __clk=0;performance.now=()=>(__clk+=.002);
 const [,,file,endArg,saveFile,winArg]=process.argv,endT=Number(endArg),win=Number(winArg||300);
 let s=Number(process.env.RSEED||12345);Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
