@@ -8,7 +8,8 @@ import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
 import {findRivalFarmSpot} from './rivalFarming';
 import {foodLimit} from './foodLimit';
-import {FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY} from './foodSafeguards';
+import {FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY,FAM6_RULES,GROWN_YIELD_SHARE,COOK_WOOD_FLOOR,COOK_RAW_WAITING} from './foodSafeguards';
+import {foodInventory} from './pantry';
 import {FIELD_SITE_RULES,autoFieldRules} from './sitePreparation';
 
 export const FOOD_PLAN_RULES={
@@ -46,6 +47,13 @@ export function backfillUrgency(g:Game,team:number):number|null{
  if(!FAM5_SAFEGUARDS.backfill||g.state.worldOptions?.flowFieldVersion!==1)return null;
  const demand=foodDemand(g,team);if(!(demand>0))return null;
  return g.tribe(team).food<demand*BACKFILL_SECONDS?BACKFILL_URGENCY:null;
+}
+/** FAM6: raw fish or grain is waiting for a cook but the stores are out of firewood (shared-routes Auto worlds, any society with a finished hearth). Pure read. */
+export function cookingWoodShort(g:Game,team:number):boolean{
+ if(!FAM6_RULES.cookWood||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return false;
+ const t=g.tribe(team);if(!t||(t.wood||0)>=COOK_WOOD_FLOOR)return false;
+ const lots=foodInventory(t);if(lots.fish+lots.grain<COOK_RAW_WAITING)return false;
+ return g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b));
 }
 /** One short line on what to do about food, keyed to reserve seconds; shared by First Needs and the planner banner. */
 export function foodPlanHint(g:Game,o=foodOutlook(g,0)):string{
@@ -92,7 +100,7 @@ export function liveFields(g:Game,team=0){
 /** AUTO7: do the fields' expected harvests (one year) cover `yieldShare` of the village's eating for a year? True when they fall short. Pure read. */
 export function fieldYieldShort(g:Game,team=0):boolean{
  const farms=liveFields(g,team);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
- const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*FOOD_PLAN_RULES.yieldShare;
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare);
  return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
 }
 const reviews=new WeakMap<Game['state'],number>();

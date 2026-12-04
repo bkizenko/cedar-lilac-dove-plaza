@@ -15,6 +15,7 @@ import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
 import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
+import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeguards';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
 import {autoHearthCap} from './cerealRules';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
@@ -38,6 +39,19 @@ export function diversifyFields(g:Game,team=0):number{
  const t=g.tribe(team),known=(t?.cultivated||[]).filter(k=>CROPS.includes(k));if(team!==0||!t||known.length<2)return 0;
  const farms=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);let changed=0;
  const used=(k:string,except?:typeof farms[number])=>farms.filter(f=>f!==except&&(f.cropType||'grain')===k).length;
+ // FAM6: grain is limited to a share of the fields (it needs cooks); the other crops are eaten as harvested and are spread evenly.
+ const ready=known.filter(k=>k!=='grain');
+ if(FAM6_RULES.cropMix&&g.state.worldOptions?.flowFieldVersion===1&&ready.length){
+  const built=(ty:string)=>g.state.buildings.some(b=>b.team===team&&b.type===ty&&b.hp>0&&g.finished(b));
+  const share=built('oven')&&(built('grindingStone')||built('watermill')||built('windmill'))?GRAIN_FIELD_SHARE_MILLED:GRAIN_FIELD_SHARE,grainMax=Math.floor(farms.length*share);
+  for(const f of farms){
+   if(f.crop&&(f.crop.planted>0||f.crop.sownAt!==undefined))continue;
+   const cur=f.cropType||'grain',lowest=[...ready].sort((a,b)=>used(a,f)-used(b,f)||known.indexOf(a)-known.indexOf(b))[0];
+   const to=cur==='grain'?(used('grain',f)>=grainMax?lowest:cur):(used(lowest,f)<used(cur,f)?lowest:cur);
+   if(to!==cur){f.cropType=to;if(f.crop&&f.crop.planted===0)f.crop.kind=to;changed++;}
+  }
+  return changed;
+ }
  for(const f of farms){
   if(f.crop&&(f.crop.planted>0||f.crop.sownAt!==undefined))continue;
   const cur=f.cropType||'grain',best=[...known].sort((a,b)=>used(a,f)-used(b,f)||known.indexOf(a)-known.indexOf(b))[0];
@@ -80,7 +94,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
  {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
-  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),autoHearthCap(g.popNow(team),raw)):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
+  if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?(FAM6_RULES.cookSlots?Math.min(4+Math.floor(raw/100),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/100),autoHearthCap(g.popNow(team),raw,true)):Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),autoHearthCap(g.popNow(team),raw))):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b)))out.push('hearth');}
  // COOK2: shared-routes Auto villages with raw grain piling up (300+) get a grinding stone, then an oven (milling is 24 s per 4 against 60 by hand and batches are larger), and with raw fish piling up (200+ per smokehouse) more smokehouses so the catch is kept rather than rotting.
  if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true){
   const lots=t.foodLots||{},grainRaw=lots.grain||0,fishRaw=lots.fish||0,count=(ty:BldType)=>g.state.buildings.filter(b=>b.team===team&&b.type===ty&&b.hp>0).length;

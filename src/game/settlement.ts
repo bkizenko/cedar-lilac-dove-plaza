@@ -46,7 +46,8 @@ import type { Game } from "./sim";
 import type { Building, Unit, ResKind, ResourceNode, Critter } from "./types";
 import { LUMBER_R, QUARRY_R, DOCK_R, GATHER_WORK_RATE, CORNERSTONE_R } from "./constants";
 import { irrigationYield } from "./irrigation";
-import {outlookFoodUrgency,backfillUrgency} from './foodPlan';
+import {outlookFoodUrgency,backfillUrgency,cookingWoodShort} from './foodPlan';
+import {COOK_WOOD_SLOTS} from './foodSafeguards';
 import {resourceFull} from "./storageCaps";
 import {lodeOf} from "./ladder/tinLode";
 import {terrainInfluenceActive,terrainInfluenceBuild} from "./terrainInfluenceRuntime";
@@ -533,7 +534,8 @@ export class WorkBoard {
       // BT1-7: a site blocked on wood sat idle for minutes while foragers (180/320) outranked every tree (<=185). While food holds for
       // at least a minute, the tree nearest the camp gets one worker slot above food; the rest of the village keeps eating.
       let woodAnchor:Node|null=null;
-      if(needed.has("wood")&&reserve>=WOOD_ANCHOR_MIN_RESERVE&&reserve<240){
+      const cookWood=cookingWoodShort(g,t.id); // FAM6: cooks cannot work without firewood
+      if(cookWood||needed.has("wood")&&reserve>=WOOD_ANCHOR_MIN_RESERVE&&reserve<240){
         const cp=g.campOf(t.id);let best=Infinity;
         for(const n of g.state.trees)if(n.amount>0&&!this.blockedResource(n)&&!trespass(n)){const d=Math.hypot(n.x-cp.x,n.z-cp.z);if(d<best){best=d;woodAnchor=n;}}
       }
@@ -551,7 +553,7 @@ export class WorkBoard {
           if(capped&&!lodeOf(n)&&(fullKind.wood??=resourceFull(g,0,"wood")))continue;
           if(blocked[i])continue;
           const base=n===woodAnchor?foodUrgency+25:player&&g.chopMarks.has(n.id)?140:woodPriority;
-          slotsOf[i]=n===woodAnchor?1:treeSlotsFor(n);
+          slotsOf[i]=n===woodAnchor?(cookWood?COOK_WOOD_SLOTS:1):treeSlotsFor(n);
           prio[i]=base+woodBonus-(claimed&&trespass(n)?AUTO_TRESPASS_PENALTY:0);
           incl[i]=1;
         }

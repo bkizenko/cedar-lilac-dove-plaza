@@ -1,0 +1,23 @@
+// FAM6 probe: per-window pop, food, reserve, fields, estimated yield vs a year's eating, crop mix. usage: RSEED=n node --import ./scripts/game-loader.mjs scripts/fam6-measure.mjs <save> <endT> [outSave] [window]
+import fs from 'node:fs';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {answerEncounter} from '../src/game/encounters.ts';
+import {reserveSeconds,foodDemand,farmHarvestEstimate,calendar} from '../src/game/settlement.ts';
+import {yearSecondsOf} from '../src/game/calendarPacing.ts';
+import {readyNourishment} from '../src/game/pantry.ts';
+import {FAM6_RULES} from '../src/game/foodSafeguards.ts';
+if(process.env.FAM6_OFF)for(const k of process.env.FAM6_OFF.split(','))if(k)FAM6_RULES[k]=false;
+import {liveFields} from '../src/game/foodPlan.ts';
+let __clk=0;performance.now=()=>(__clk+=.002);
+const [,,file,endArg,saveFile,winArg]=process.argv,endT=Number(endArg),win=Number(winArg||300);
+let s=Number(process.env.RSEED||12345);Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+const g=decodeGame(JSON.parse(fs.readFileSync(file,'utf8')));g.state.paused=false;g.checkVictory=()=>{};g.setAutoWork(true);s=(s+Math.floor(g.state.time))>>>0;
+const pop=()=>g.state.units.filter(u=>u.team===0&&u.hp>0).length;
+let wEnd=(Math.floor(g.state.time/win)+1)*win,minF=1e9,minR=1e9,zero=0,t0=Date.now();
+console.log('t yr ph pop food minF minR zeroS | fields fin live unfin | estYield yearNeed ratio | ready raw | recv eaten spoiled | crops');const tot=()=>{const T=g.state.simulationEvents?.totals||{};return [T['food_received:0:food']||0,T['food_consumed:0:food']||0,T['food_spoiled:0:food']||0];};let prev=tot();
+while(g.state.time<endT&&!g.state.ended){if(g.state.encounter)answerEncounter(g,'greet');__clk+=16;g.step(.34);
+ const t=g.tribe(0);minF=Math.min(minF,t.food);minR=Math.min(minR,reserveSeconds(g,0));if(t.food<=0)zero+=.34;
+ if(g.state.time>=wEnd){const Y=yearSecondsOf(g.state),farms=g.state.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0),fin=farms.filter(b=>g.finished(b));
+  const est=fin.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0),need=foodDemand(g,0,0)*Y;const mix={};for(const b of fin){const k=b.crop?.kind||b.cropType||'grain';mix[k]=(mix[k]||0)+1;}
+  console.log(`${Math.round(g.state.time)} y${Math.floor(g.state.time/Y)} ph${calendar(g).phase} ${pop()} ${Math.round(t.food)} ${Math.round(minF)} ${Math.round(minR)} ${Math.round(zero)} | ${farms.length} ${fin.length} ${liveFields(g,0).length} ${farms.length-fin.length} | ${est} ${Math.round(need)} ${(est/need).toFixed(2)} | ${Math.round(readyNourishment(t,0))} ${Math.round(t.food-readyNourishment(t,0))} | ${(()=>{const n=tot(),d=n.map((v,i)=>Math.round(v-prev[i])).join(' ');prev=n;return d;})()} | ${JSON.stringify(mix)}`);wEnd+=win;minF=1e9;minR=1e9;zero=0;}}
+console.log('END',JSON.stringify({t:Math.round(g.state.time),pop:pop(),wall:Math.round((Date.now()-t0)/1000)}));
+if(saveFile&&saveFile!=='-'){fs.writeFileSync(saveFile,JSON.stringify(encodeGame(g)));console.log('saved',saveFile);}
