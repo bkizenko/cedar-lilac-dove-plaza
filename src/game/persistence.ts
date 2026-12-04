@@ -92,7 +92,7 @@ import {ensureSkins} from './skinState';
 import {validRivalActivityState} from './rivalActivity';
 import {validRivalCompetence} from './rivalCompetence';
 import {validRivalInvasion} from './rivalInvasion';
-import {validWildPlantState} from "./ecology";
+import {validWildPlantState,repairWildPlantSnapshot} from "./ecology";
 import {validTowerPlatformState} from './towerPlatforms';
 import {validProductionState,PRODUCTION_RECIPES} from './production';
 import {validBuildingStores} from './buildingStores';
@@ -138,7 +138,7 @@ import { SAVE_VERSION, BUILDINGS, UNITS } from "./constants";
 import { MAX_BRIDGE_SPAN } from "./transport";
 import { BRIDGE_TECHNIQUES } from "./bridgeSpans";
 import {validTutorial} from "./tutorial";
-import {repairSnapshotState,recordSaveRepair,describeSaveRepair} from "./saveRepair";
+import {repairSnapshotState,repairLedgerSnapshot,recordSaveRepair,describeSaveRepair} from "./saveRepair";
 import type {SaveRepairEntry} from "./saveRepair";
 import type { GameState, Unit, Building, ResourceNode, Critter } from "./types";
 
@@ -255,7 +255,17 @@ const STRICT_NUMBER_FIELDS=["seed","time","nextId"];
 export const REQUIRED_STATE_FIELDS=["seed", "time", "age", "tribes", "units", "buildings", "trees", "stones", "forage", "fish", "copper", "iron", "projectiles", "floaters", "particles", "selBld", "paused", "speed", "ended", "endReason", "banner", "bannerT", "placing", "placeIssue", "nextId", "walkDirty", "agePicks", "pendingAge", "event", "eventT", "weather", "weatherT", "birthT", "marketT", "deals", "raidT", "wildlife", "routes", "routeOffer", "routeOfferT", "routePopups", "yearOffset", "raidWave", "regions", "richRes", "harvestDay", "yieldT"];
 /** SAVE3: every named whole-subsystem validator, callable on a state object so the write-side repair can probe which part of the state one of them rejects. */
 const halfOf=(s:any)=>(s.worldOptions?.size??1040)/2;
+/** SAVE5: pen pasture ledger (initialFeed+delivered-consumed=feed) and ranges, as a named validator so the write-side repair can probe and fix it. */
+export function validPastureState(s:any):boolean{
+  for(const b of s.buildings)if(b.pasture!==undefined){const p=b.pasture;
+    if(p&&['initialFeed','feedDelivered','feedConsumed'].every(k=>p[k]!==undefined)&&Math.abs(p.initialFeed+p.feedDelivered-p.feedConsumed-p.feed)>1e-7*Math.max(1,p.initialFeed+p.feedDelivered))return false;
+    for(const k of ['initialFeed','feedDelivered','feedConsumed','grazedFood'])if(p?.[k]!==undefined&&(!num(p[k])||p[k]<0||p[k]>1e12))return false;
+    if(b.type!=='pen'||!obj(p)||!num(p.condition)||p.condition<0||p.condition>1||!num(p.feed)||p.feed<0||p.feed>penFeedCapacity(b)+1e-6||!num(p.care)||p.care<0||p.care>1)return false;}
+  return true;
+}
 const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
+  ["validPastureState",s=>validPastureState(s)],
+  ["validWildPlantState",s=>validWildPlantState(s)],
   ["validPackPastureOrders",s=>validPackPastureOrders(s)],
   ["validPackJourneySupplies",s=>validPackJourneySupplies(s)],
   ["validDraftCarts",s=>validDraftCarts(s)],
@@ -927,7 +937,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   for(const b of s.buildings)if(!validSnareState(b.snare,s.time,b.type))fail("!validSnareState(b.snare,s.time,b.type)");
   for(const b of s.buildings)if(!validVineState(b.vine,b.type))fail("!validVineState(b.vine,b.type,year)");
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
-  for(const b of s.buildings)if(b.pasture!==undefined){const p=b.pasture;if(p&&['initialFeed','feedDelivered','feedConsumed'].every(k=>p[k]!==undefined)&&Math.abs(p.initialFeed+p.feedDelivered-p.feedConsumed-p.feed)>1e-7*Math.max(1,p.initialFeed+p.feedDelivered))fail("p&&['initialFeed','feedDelivered','feedConsumed'].every(k=>p[k]!==undefined)&&Ma…");for(const k of ['initialFeed','feedDelivered','feedConsumed','grazedFood'])if(p?.[k]!==undefined&&(!num(p[k])||p[k]<0||p[k]>1e12))fail("p?.[k]!==undefined&&(!num(p[k])||p[k]<0||p[k]>1e12)");if(b.type!=='pen'||!obj(p)||!num(p.condition)||p.condition<0||p.condition>1||!num(p.feed)||p.feed<0||p.feed>penFeedCapacity(b)+1e-6||!num(p.care)||p.care<0||p.care>1)fail("b.type!=='pen'||!obj(p)||!num(p.condition)||p.condition<0||p.condition>1||!num(p…");}
+  if(!validPastureState(s))fail("validPastureState");
   for(const u of s.units){
     if(u.husbandryWork?.animal!==undefined){const w=u.husbandryWork,a=s.livestock?.find((a:any)=>a.id===w.animal);if(a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.species)||isDraftSpecies(a.species)&&!a.packHarness&&w.stable===undefined||(!isDraftSpecies(a.species)||!!a.packHarness)&&w.stable!==undefined)||w.action==='shear'&&a.species!=='sheep'))fail("a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.spec…");}
     for(const w of [u.husbandryWork,u.tamingWork?.pen!==undefined?u.tamingWork:undefined])if(w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(w===u.husbandryWork&&w.phase==='waterReturn'&&(w.waterLiters??0)>0&&w.releaseAfterWater===true)&&!(w===u.husbandryWork&&w.phase==='beddingReturn'&&(w.beddingUnits??0)>0&&w.releaseAfterBedding===true))fail("w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(…");
@@ -1039,7 +1049,9 @@ export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEnt
       const fn=e instanceof SaveRejection?STATE_VALIDATORS.get(e.reason):undefined,st=(raw as any)?.state;
       if(!fn||attempt>=12||!st)throw e;
       let entry:SaveRepairEntry|null=null;
-      try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}
+      // SAVE5: an accounting-identity rejection is first answered by rebooking the difference (no record lost); the drop repair below is the fallback.
+      try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
+      if(!entry){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
       if(!entry)throw e;
       made.push(entry);recordSaveRepair(entry);
       try{console.warn(describeSaveRepair(entry));}catch{/* diagnostics only */}

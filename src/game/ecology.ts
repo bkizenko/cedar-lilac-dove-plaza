@@ -147,7 +147,9 @@ export function tickWildPlant(g:Game,node:ResourceNode,dt:number):boolean{
   w.grownTotal+=growth;w.producedThisYear+=growth;w.lostTotal+=Math.max(0,available-standing);n.amount=standing;cursor=end;
  }
  const currentYear=Math.floor(now/Y);if(w.year!==currentYear){w.year=currentYear;w.producedThisYear=0;}
- w.lastTimeSeconds=now;n.regenT=0;return true;
+ w.lastTimeSeconds=now;n.regenT=0;
+ if(g.state.worldOptions?.flowFieldVersion===1&&Math.abs(wildImbalance(w,n.amount))>wildTolerance(w)*.5)rebalanceWildPlantRecord(w,n.amount);   // SAVE5: any residual drift is booked, never left to refuse a save
+ return true;
 }
 /** The amount returned is the exact amount removed from the standing crop.
  * Call before adding cargo; the legacy one-unit decrement must then be skipped. */
@@ -162,14 +164,54 @@ export function wildPlantVisual(g:Game,node:ResourceNode){
  const stage=!enabled?'legacy':phase>=p.leafGone?'dormant':food>1e-8?'ripe':phase<p.releaseStart?'growing':phase<p.releaseEnd?'ripening':'spent';
  return{enabled,species,name:p.name,stage,growth,leafScale:enabled?.18+.82*growth:food>0?1:0,fruitScale:food>1e-8?Math.cbrt(fraction):0,leafColor:phase>p.leafFall&&enabled?'#81724f':p.leafColor,ripeColor:p.ripeColor,harvestableFood:food,annualPotentialFood:capacity,producedThisYear:w?.producedThisYear??null,grownTotal:w?.grownTotal??null,harvestedTotal:w?.harvestedTotal??null,lostTotal:w?.lostTotal??null};
 }
+const wildFinite=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1e12;
+const wildImbalance=(w:{initialFood:number;grownTotal:number;harvestedTotal:number;lostTotal:number},amount:number)=>w.initialFood+w.grownTotal-w.harvestedTotal-w.lostTotal-amount;
+const wildTolerance=(w:{initialFood:number;grownTotal:number})=>1e-4*Math.max(1,w.initialFood+w.grownTotal);
+/** SAVE5: why one forage node fails the plant ledger: 'balance' (only the accounting identity is off, repairable by rebalancing) or 'record' (the record itself is malformed). */
+function wildPlantNodeIssue(node:ResourceNode,state:Game['state'],marker:unknown,Y:number):null|'balance'|'record'{
+ const w=(node as SeasonalNode).wildPlant;if(w===undefined)return marker===1?'record':null;
+ if(marker!==1||!w||w.version!==1||!WILD_PLANT_SPECIES.includes(w.species)||!Number.isInteger(w.year)||w.year<0)return 'record';
+ for(const key of['initialFood','producedThisYear','grownTotal','harvestedTotal','lostTotal','lastTimeSeconds'] as const)if(!wildFinite(w[key]))return 'record';
+ if(!wildFinite(node.amount)||!wildFinite(node.maxAmt)||w.lastTimeSeconds>state.time+1e-6||w.year!==Math.floor(w.lastTimeSeconds/Y)||w.producedThisYear>w.grownTotal+1e-6)return 'record';
+ if(Math.abs(wildImbalance(w,node.amount))>wildTolerance(w))return 'balance';
+ return null;
+}
 export function validWildPlantState(state:Game['state']):boolean{
  const marker=(state as SeasonalGame).wildPlantVersion;if(marker!==undefined&&marker!==1)return false;
- const finite=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1e12;
- for(const node of state.forage){const w=(node as SeasonalNode).wildPlant;if(w===undefined){if(marker===1)return false;continue;}
-  if(marker!==1||!w||w.version!==1||!WILD_PLANT_SPECIES.includes(w.species)||!Number.isInteger(w.year)||w.year<0)return false;
-  for(const key of['initialFood','producedThisYear','grownTotal','harvestedTotal','lostTotal','lastTimeSeconds'] as const)if(!finite(w[key]))return false;
-  if(!finite(node.amount)||!finite(node.maxAmt)||w.lastTimeSeconds>state.time+1e-6||w.year!==Math.floor(w.lastTimeSeconds/yearSecondsOf(state))||w.producedThisYear>w.grownTotal+1e-6)return false;
-  if(Math.abs(w.initialFood+w.grownTotal-w.harvestedTotal-w.lostTotal-node.amount)>1e-4*Math.max(1,w.initialFood+w.grownTotal))return false;
- }
+ const Y=yearSecondsOf(state);
+ for(const node of state.forage)if(wildPlantNodeIssue(node,state,marker,Y)!==null)return false;
  return true;
+}
+/** SAVE5: forces the ledger identity initial+grown-harvested-lost=amount without touching the standing amount. A surplus (food that left the node unrecorded) is booked as lost;
+ * a deficit (more recorded out than ever went in) first cancels recorded harvest, then is booked as growth. */
+export function rebalanceWildPlantRecord(w:WildPlantState,amount:number){
+ const d=wildImbalance(w,amount);if(d>0)w.lostTotal+=d;else if(d<0){const cut=Math.min(w.harvestedTotal,-d);w.harvestedTotal-=cut;w.grownTotal+=-d-cut;}
+ const e=wildImbalance(w,amount);if(Math.abs(e)>0)w.lostTotal=Math.max(0,w.lostTotal+e);   // float residue
+}
+/** Removes a node's standing food (clearing a site or pen ground) and books it as lost, so the plant ledger stays balanced. Legacy / non-flow worlds keep the bare zeroing. */
+export function clearWildPlantStanding(g:Game,node:ResourceNode){
+ const w=(node as SeasonalNode).wildPlant;
+ if(w&&node.kind==='forage'&&wildPlantsEnabled(g)&&g.state.worldOptions?.flowFieldVersion===1&&node.amount>0)w.lostTotal+=node.amount;
+ node.amount=0;
+}
+/** SAVE5: write-side repair of a SNAPSHOT state (copy-on-write: the live game and shared node objects are never mutated). Rebalances nodes whose ledger is off and rebuilds
+ * malformed records from the node's standing amount. Returns null when nothing needed fixing or the state cannot be repaired (unknown marker). */
+export function repairWildPlantSnapshot(state:Game['state']):{fixed:number;rebuilt:number;firstId?:number;sample?:string}|null{
+ const marker=(state as SeasonalGame).wildPlantVersion;if(marker!==1||!Array.isArray(state.forage))return null;
+ const Y=yearSecondsOf(state);let fixed=0,rebuilt=0,firstId:number|undefined,sample:string|undefined;
+ const forage=state.forage.map(node=>{
+  const issue=wildPlantNodeIssue(node,state,marker,Y);if(!issue)return node;
+  const clone={...node} as SeasonalNode,before=JSON.stringify((node as SeasonalNode).wildPlant)?.slice(0,300);
+  if(!wildFinite(clone.amount))clone.amount=0;
+  const old=(node as SeasonalNode).wildPlant;
+  if(issue==='record'){
+   const last=old&&wildFinite(old.lastTimeSeconds)?Math.min(old.lastTimeSeconds,state.time):state.time;
+   clone.wildPlant={version:1,species:old&&WILD_PLANT_SPECIES.includes(old.species)?old.species:'autumn-berries',year:Math.floor(last/Y),initialFood:clone.amount,producedThisYear:0,grownTotal:0,harvestedTotal:0,lostTotal:0,lastTimeSeconds:last};rebuilt++;
+  }else{clone.wildPlant={...old!};rebalanceWildPlantRecord(clone.wildPlant!,clone.amount);fixed++;}
+  firstId??=node.id;sample??=`${issue} node ${node.id} amount ${node.amount} was ${before}`;
+  return clone as ResourceNode;
+ });
+ if(!fixed&&!rebuilt)return null;
+ state.forage=forage;
+ return{fixed,rebuilt,firstId,sample};
 }
