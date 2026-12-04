@@ -4,7 +4,7 @@ import {answerEncounter} from '@/game/encounters';
 import {FirstContact} from './hearth/FirstContact';
 import {LeaderScreen,meetingModel} from './LeaderScreen';
 import {useEscapeClose} from './hearth/escapeStack';
-import {MEET,meetingSizes,placeMeeting,fixedHeight,SHRINK,OBSTACLE_SELECTORS,type Obstacle,type Rect} from './meetingPlace';
+import {MEET,meetingSizes,placeMeeting,fixedHeight,SHRINK,OBSTACLE_SELECTORS,TOP_HUD_SELECTOR,meetingTop,type Obstacle,type Rect} from './meetingPlace';
 /** The meeting: a leader screen (animated leader over their people's land, their line, a few replies). Every verb of the old
  * ledger stays one tap away under More options. Escape still means "observe". */
 export function EncounterDialog({engine}:{engine:Engine|null}){
@@ -23,13 +23,13 @@ export function EncounterDialog({engine}:{engine:Engine|null}){
   let sig='',kept:Rect|null=null,boost=0,alive=true;
   const read=():Obstacle[]=>{const out:Obstacle[]=[];for(const {tier,css} of OBSTACLE_SELECTORS)document.querySelectorAll<HTMLElement>(css).forEach(k=>{if(d.contains(k))return;const r=k.getBoundingClientRect();if(r.width>0&&r.height>0)out.push({x:r.left,y:r.top,w:r.width,h:r.height,tier});});return out;};
   const fit=(force?:boolean)=>{
-   const view={w:window.innerWidth,h:window.innerHeight},obs=read();
-   const next=[view.w,view.h,d.textContent?.length||0,d.querySelectorAll('button').length,...[...(d.querySelector('.ls-panel')?.children||[])].map(c=>Math.round((c as HTMLElement).scrollHeight)),...obs.map(o=>`${o.tier}${Math.round(o.x)},${Math.round(o.y)},${Math.round(o.w)},${Math.round(o.h)}`)].join('|');
+   const view={w:window.innerWidth,h:window.innerHeight},obs=read(),top=meetingTop(view,[...document.querySelectorAll<HTMLElement>(TOP_HUD_SELECTOR)].filter(k=>!d.contains(k)).map(k=>{const r=k.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}));
+   const next=[view.w,view.h,top,d.textContent?.length||0,d.querySelectorAll('button').length,...[...(d.querySelector('.ls-panel')?.children||[])].map(c=>Math.round((c as HTMLElement).scrollHeight)),...obs.map(o=>`${o.tier}${Math.round(o.x)},${Math.round(o.y)},${Math.round(o.w)},${Math.round(o.h)}`)].join('|');
    if(!force&&next===sig)return;if(next!==sig)boost=0;sig=next;
    // The card's real height is measured (width set, max-height lifted); the floor is that height minus what the speech/sub-panel can give up, so the replies always fit.
    const st=d.style,natural=(w:number)=>{st.width=`${w}px`;st.maxHeight='none';return d.getBoundingClientRect().height;},
     floor=(w:number)=>{const total=natural(w),regions:{h:number;min:number}[]=[];for(const {css,min} of SHRINK){const el=d.querySelector<HTMLElement>(css);if(el)regions.push({h:Math.max(el.offsetHeight,el.scrollHeight),min});}return fixedHeight(total,regions)+boost;};
-   const sizes=meetingSizes(view.w,natural,floor,Math.max(MEET.maxH,Math.min(MEET.tall,view.h-MEET.top-MEET.edge))),p=placeMeeting(view,obs,sizes,kept);kept=p.ok?{x:p.x,y:p.y,w:p.w,h:p.h}:null;
+   const sizes=meetingSizes(view.w,natural,floor,Math.max(MEET.maxH,Math.min(MEET.tall,view.h-top-MEET.edge))),p=placeMeeting(view,obs,sizes,kept,top);kept=p.ok?{x:p.x,y:p.y,w:p.w,h:p.h}:null;
    st.left=`${Math.round(p.x)}px`;st.top=`${Math.round(p.y)}px`;st.right='auto';st.width=`${p.w}px`;st.maxHeight=`${Math.round(p.h)}px`;st.setProperty('--meet-max',`${Math.round(p.h)}px`);
    // UI8 / BT14-2: re-check after layout: a reply outside the card (first measure taken before fonts/layout settled) grows the floor once; the panel scrolls as the last resort.
    requestAnimationFrame(()=>{if(!alive)return;const dr=d.getBoundingClientRect(),out=[...d.querySelectorAll<HTMLElement>('.ls-replies button,.ls-sub>button')].map(b=>b.getBoundingClientRect()).filter(r=>r.height>0&&(r.bottom>dr.bottom+1||r.right>dr.right+1));if(out.length&&boost===0){boost=Math.ceil(Math.max(...out.map(r=>r.bottom-dr.bottom),8))+8;fit(true);}});

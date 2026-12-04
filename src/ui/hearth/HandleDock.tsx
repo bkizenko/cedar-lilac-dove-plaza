@@ -34,9 +34,13 @@ export function HandleDock({children,onPanelOpen,yieldTo=false}:{children?:React
  useEffect(()=>{if(yieldTo){setOpenId(null);setMenu(false);}},[yieldTo]);
  useEffect(()=>{
   const root=rootRef.current?.closest<HTMLElement>('.hw');if(!root||!handlesEl||phone||count0(badges))return;
-  const publish=()=>{const r=handlesEl.getBoundingClientRect();if(r.height>0)root.style.setProperty(HDOCK_BOTTOM_VAR,`${Math.ceil(r.bottom)}px`);else root.style.removeProperty(HDOCK_BOTTOM_VAR);};
+  // UI9 / BT19-4: the handles MOVE (without resizing) when the Next card or Road stops card publishes its bottom edge on .hw, and a ResizeObserver never sees a move, so the
+  // published bottom went stale and the Selected card (Cooking hearth) rose over the handle chips. Re-publish when .hw's inline custom properties change, after fonts load, and on the next frames.
+  const publish=()=>{const r=handlesEl.getBoundingClientRect(),v=r.height>0?`${Math.ceil(r.bottom)}px`:'';if(root.style.getPropertyValue(HDOCK_BOTTOM_VAR)===v)return;if(v)root.style.setProperty(HDOCK_BOTTOM_VAR,v);else root.style.removeProperty(HDOCK_BOTTOM_VAR);};
   publish();const ro=typeof ResizeObserver==='function'?new ResizeObserver(publish):null;ro?.observe(handlesEl);window.addEventListener('resize',publish);
-  return()=>{ro?.disconnect();window.removeEventListener('resize',publish);root.style.removeProperty(HDOCK_BOTTOM_VAR);};
+  const mo=typeof MutationObserver==='function'?new MutationObserver(publish):null;mo?.observe(root,{attributes:true,attributeFilter:['style']});
+  const raf=requestAnimationFrame(()=>{publish();requestAnimationFrame(publish);});void document.fonts?.ready?.then(publish);
+  return()=>{ro?.disconnect();mo?.disconnect();cancelAnimationFrame(raf);window.removeEventListener('resize',publish);root.style.removeProperty(HDOCK_BOTTOM_VAR);};
  },[handlesEl,phone,badges]);
  const report=useCallback((id:string,n:number|null)=>setBadges(b=>{if(n===null){if(!(id in b))return b;const c={...b};delete c[id];return c;}return b[id]===n?b:{...b,[id]:n};}),[]);
  useEffect(()=>{if(openId&&!(openId in badges))setOpenId(null);},[badges,openId]);
