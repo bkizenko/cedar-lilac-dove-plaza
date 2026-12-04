@@ -234,6 +234,7 @@ import {settlePeace, tickPeace, tributeJourneyAI} from './peace';
 import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
 import { establishRaiderCamps, dispatchExistingCampRaid, campRaidAI, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, canScheduleSeaRaid, findRaiderLanding, raidReadiness, finishSeaRaid } from "./raiders";
 import { recordDiscoveries, hasTradition } from "./discovery";
+import { FAM6_RULES, FAM6_BIRTH_RESERVE, FAM6_BIRTH_FLOOR } from "./foodSafeguards";
 import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, birthFoodCoverage, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUNDS_MAX, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
 import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
@@ -3884,7 +3885,7 @@ export class Game {
         // demand before another harvest. A brief summer surplus must not cause
         // a birth boom that consumes the player's entire winter food budget.
         // Welcome/eager still govern migration; neither removes this food floor.
-        if(tr.food<need())return false;
+        if(tr.food<need()*(FAM6_RULES.births&&tr.id===0&&this.state.worldOptions?.flowFieldVersion===1&&this.state.autoWorkEnabled===true&&reserveSeconds(this,0)>=FAM6_BIRTH_RESERVE?FAM6_BIRTH_FLOOR:1))return false; // FAM6: with 300 s of ready food, 60% of the family floor
         {const cover=birthFoodCoverage(this,tr.id);if(cover<1&&Math.random()>=cover)return false;} // FAM5 (a): graded, not a stop
         const family = this.state.units.filter(u => u.team === tr.id && u.hp > 0 && !u.prisoner);
         if (family.filter(u => isDependent(this, u)).length >= Math.ceil(family.filter(u => !isDependent(this, u)).length / 2)) {

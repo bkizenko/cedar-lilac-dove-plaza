@@ -15,7 +15,7 @@ import type { Building, Unit, FoodKind, Tribe } from "./types";
 import {yearScaleOf,yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import { calendar, foodDemand, reserveSeconds, isDependent, FOOD_PER_PERSON_SECOND } from "./settlement";
 import { predisposition } from "./people";
-import {FAM5_SAFEGUARDS} from './foodSafeguards';
+import {FAM5_SAFEGUARDS,FAM6_RULES,FAM6_RAW_RATION,FAM6_BIRTH_FLOOR,FAM6_BIRTH_RESERVE} from './foodSafeguards';
 import { habitatAt } from "./ecology";
 
 /** Growth must cover children becoming adults before the next harvest, not
@@ -31,7 +31,9 @@ export const BIRTH_EXTRA_ROUNDS_MAX=3,BIRTH_EXTRA_ROUND_PEOPLE=20;
 export const BIRTH_RESERVE_SECONDS=480,BIRTH_RESERVE_RICH_SECONDS=300,BIRTH_RICH_FOOD_FACTOR=2;
 export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,need:()=>number):boolean{
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;
-  if(g.state.worldOptions?.flowFieldVersion!==1||reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
+  if(g.state.worldOptions?.flowFieldVersion!==1)return false;
+  if(FAM6_RULES.births&&team===0&&g.state.autoWorkEnabled===true&&reserve>=FAM6_BIRTH_RESERVE)return true;
+  if(reserve<BIRTH_RESERVE_RICH_SECONDS)return false;
   return food>=BIRTH_RICH_FOOD_FACTOR*need();
 }
 /** FAM5 (a): graded birth throttle. Stored food against the eating projected until the next expected harvest (the same horizon growthFoodNeed uses, without its margins): a share of birth rounds equal to that coverage goes ahead,
@@ -41,7 +43,8 @@ export function birthFoodCoverage(g:Game,team:number):number{
   if(!FAM5_SAFEGUARDS.births||g.state.worldOptions?.flowFieldVersion!==1)return 1;
   const {phase,remaining}=calendar(g),S=seasonSecondsOf(g.state),untilHarvest=phase===0?remaining+S:phase===1?remaining:phase===2?remaining+3*S:remaining+2*S;
   const projected=foodDemand(g,team)*untilHarvest*BIRTH_COVERAGE_MARGIN; // winter appetite, spoilage and the new child's own growing-up: the same cushion the field planner asks for
-  return projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
+  const cover=projected>0?Math.max(0,Math.min(1,g.tribe(team).food/projected)):1;
+  return FAM6_RULES.births&&team===0&&g.state.autoWorkEnabled===true&&reserveSeconds(g,team)>=FAM6_BIRTH_RESERVE?Math.max(cover,FAM6_BIRTH_FLOOR):cover;
 }
 export function growthFoodNeed(g:Game,team:number) {
   const {phase,remaining}=calendar(g);
@@ -121,11 +124,13 @@ export function foodSpoilage(g: Game, team = 0, food = g.tribe(team).food, phase
   const total=Math.max(1,t.food);
   return FOOD_KINDS.reduce((n,k)=>n+food*lots[k]/total*rates[k],0);
 }
+/** FAM6 ration: in a shared-routes Auto village the last-resort raw ration (grain, fish, meat) gives FAM6_RAW_RATION nourishment per unit instead of .1: the village burned 880 raw units in 150 s for about 90 nourishment. */
+export function emergencyNourishment(g:Game,team:number){return FAM6_RULES.ration&&team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true?FAM6_RAW_RATION:EMERGENCY_RATIONS.nourishment;}
 export const EMERGENCY_RATIONS = {nourishment: 0.1, illnessPerRawUnit: 0.025, illnessSeconds: 120,processingGrainBuffer:4};
 
 export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,t.food,calendar(g).phase,true),before=t.food;
-  const rawRules=team===0;
+  const rawRules=team===0,en=emergencyNourishment(g,team);
   const normalKinds=rawRules?playerReadyKinds:FOOD_KINDS;
   for(const k of FOOD_KINDS)lots[k]*=Math.max(0,1-rates[k]*dt);
   const left=FOOD_KINDS.reduce((n,k)=>n+lots[k],0);
@@ -145,18 +150,18 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     // A basic winnowing batch yields 3.68 food grain after seed retention,
     // below a four-grain cooking/milling batch. Do not eat that working buffer
     // raw while rough grain/sheaves can cover this same emergency ration.
-    const roughNutrition=(t.items?.roughGrain||0)*EMERGENCY_RATIONS.nourishment+(t.items?.grainSheaves||0)*EMERGENCY_RATIONS.nourishment*.5;
+    const roughNutrition=(t.items?.roughGrain||0)*en+(t.items?.grainSheaves||0)*en*.5;
     let hearth=false,mill=false,oven=false;
     if(lots.grain>0&&roughNutrition>=deficit)for(const b of g.state.buildings)if(b.team===team&&g.finished(b)){hearth||=b.type==='hearth';mill||=b.type==='grindingStone'||b.type==='watermill'||b.type==='windmill';oven||=b.type==='oven';}
     const workingGrain=roughNutrition>=deficit&&(hearth||mill&&oven)?Math.min(lots.grain,EMERGENCY_RATIONS.processingGrainBuffer):0;
-    lots.grain-=consumeEmergency(Math.max(0,lots.grain-workingGrain),EMERGENCY_RATIONS.nourishment);
+    lots.grain-=consumeEmergency(Math.max(0,lots.grain-workingGrain),en);
     for(const kind of ['roughGrain','grainSheaves'] as const){
-      if(t.items?.[kind]){const eaten=consumeEmergency(t.items[kind]!,EMERGENCY_RATIONS.nourishment*(kind==='grainSheaves'?.5:1));t.items[kind]!-=eaten;emergencyUnits+=eaten;}
+      if(t.items?.[kind]){const eaten=consumeEmergency(t.items[kind]!,en*(kind==='grainSheaves'?.5:1));t.items[kind]!-=eaten;emergencyUnits+=eaten;}
     }
     // If alternative rations cannot cover the need, the buffer is edible too.
-    lots.grain-=consumeEmergency(lots.grain,EMERGENCY_RATIONS.nourishment);
-    lots.fish-=consumeEmergency(lots.fish,EMERGENCY_RATIONS.nourishment,true,FOOD_TASTE.fish);
-    if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,EMERGENCY_RATIONS.nourishment,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;}
+    lots.grain-=consumeEmergency(lots.grain,en);
+    lots.fish-=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
+    if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;}
   }
   if(risky>0&&Math.random()<1-Math.exp(-risky*EMERGENCY_RATIONS.illnessPerRawUnit)){
     const resident=g.state.units.find(u=>u.team===team&&u.hp>0&&!u.sickUntil&&!u.expedition&&!u.prisoner&&!u.visit);

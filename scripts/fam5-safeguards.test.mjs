@@ -1,7 +1,8 @@
 // FAM5: graded stock-aware food safeguards (births, backfill, collapse guard); each fails when its switch is off.
 import test from'node:test';import assert from'node:assert/strict';import{Game}from'../src/game/sim.ts';
 import{FULL_HEARTHWILD_FLAGS}from'../src/game/startOptions.ts';
-import{FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY}from'../src/game/foodSafeguards.ts';
+import{FAM5_SAFEGUARDS,FAM6_RULES,BACKFILL_SECONDS,BACKFILL_URGENCY}from'../src/game/foodSafeguards.ts';
+FAM6_RULES.births=false; // FAM6 floors the coverage at 60% with 300 s of reserve; these tests pin FAM5's own grading
 import{birthFoodCoverage,BIRTH_COVERAGE_MARGIN}from'../src/game/pantry.ts';
 import{backfillUrgency}from'../src/game/foodPlan.ts';
 import{foodDemand}from'../src/game/settlement.ts';
