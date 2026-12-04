@@ -10,7 +10,7 @@
 // Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only; default and hash worlds are untouched. No saved state: the scouting walks are a WeakMap.
 import type {Game} from './sim';
 import type {Unit,Building,Critter,BldType} from './types';
-import {isDependent,reserveSeconds,calendar} from './settlement';
+import {isDependent,reserveSeconds,calendar,stoneReach,STONE_SUPPLY_RULES} from './settlement';
 import {beginHerdTaming,assignHusbandry,penPlacesOccupied,penPlacesReserved,penAnimals,HERD} from './husbandry';
 import {surveyPenPasture} from './penPasture';
 import {domesticationReady} from './domestication';
@@ -28,6 +28,10 @@ export const WOOL_RULES={reviewSeconds:5,/** the village is big enough to spare 
  /** a hand walks toward a sheep for at most this long before it gives up and the next review picks again */scoutSeconds:260,scoutCooldown:120,sightMetres:14,
  /** shearing waits until no sheep with fleece carries less than this */shearAt:2,
  /** felt kept in stock at most (two per coat), cordage kept at least (one per coat) */feltCap:12,cordageFloor:2,fibreGatherFloor:4} as const;
+/** WOOL2: the sheep chain starved on stone (the fibre workshop costs 2, hearths and ovens more; Auto villages sat at 0-4) and its shearer was sometimes a drafted spearman, who never runs the husbandry executor
+ * (the clip sat unshorn at 4 units for 1000+ s). `stone`: from spring to autumn, while a pen stands and stone is under `reserve` (`reserveNoShop` while no fibre workshop stands), one free hand is sent to the nearest outcrop;
+ * it waits for the food guards (ready reserve >= minReserve) so no hand leaves food in a thin larder. `shearer`: assignHusbandry only gets a worker, never a militia spearman. Default and hash worlds: woolAutoOn already excludes them. */
+export const WOOL2_RULES={stone:true,shearer:true,reserve:6,reserveNoShop:8,miners:1,minReserve:300,cooldown:90};
 export{woolRuntime};
 const R=WOOL_RULES;
 const active=woolAutoOn;
@@ -110,15 +114,35 @@ function keep(g:Game){
   if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
   if(reserveSeconds(g,0)<R.minReserve/2)continue;
   const have=g.state.units.filter(u=>u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='care').length;
-  if(have<R.keepersMax)assignHusbandry(g,pen.id,'care');
+  if(have<R.keepersMax)assignWorker(g,pen.id,'care');
  }
+}
+/** assignHusbandry takes the first free body, spearmen included; those never reach the husbandry executor. Park them out of the pick for the call. */
+function assignWorker(g:Game,penId:number,action:'care'|'shear'){
+ if(!WOOL2_RULES.shearer)return assignHusbandry(g,penId,action);
+ const parked:Unit[]=[];
+ for(const u of g.state.units)if(u.team===0&&u.hp>0&&(u.type!=='worker'||u.militia)&&!u.husbandryWork){u.husbandryWork={pen:-1,action:'care',phase:'pen',progress:0} as Unit['husbandryWork'];parked.push(u);}
+ try{return assignHusbandry(g,penId,action);}finally{for(const u of parked)if(u.husbandryWork?.pen===-1)u.husbandryWork=undefined;}
+}
+/** WOOL2: a hand sent to mine a little stone for the workshop and hearths. */
+function stoneSupply(g:Game,c:Clock){
+ if(!WOOL2_RULES.stone||calendar(g).phase===3||!woolPens(g).length)return;
+ const t=g.tribe(0),need=mine(g,'fibreWorkshop').length?WOOL2_RULES.reserve:WOOL2_RULES.reserveNoShop;
+ if((t.stone||0)>=need||reserveSeconds(g,0)<Math.max(R.minReserve,WOOL2_RULES.minReserve))return;
+ if(g.state.units.filter(u=>u.hp>0&&u.team===0&&u.order==='gather'&&u.job==='stone').length>=WOOL2_RULES.miners)return;
+ const node=stoneReach(g,STONE_SUPPLY_RULES.anchorRange);if(!node)return;
+ const u=g.state.units.filter(u=>freeHand(g,u)&&(c.cool.get(u.id)??-Infinity)<=g.state.time&&g.workBoard.connected(g,u.x,u.z,node.node.x,node.node.z)).sort((a,b)=>rank(a)-rank(b)||Math.hypot(a.x-node.node.x,a.z-node.node.z)-Math.hypot(b.x-node.node.x,b.z-node.node.z))[0];
+ if(!u)return;
+ g.interruptMission(u);u.order='gather';u.job='stone';u.jobLock=false;u.huntOnly=false;u.node=node.node;u.target=null;u.gatherT=0;u.workReason='Mining a little stone for the workshop and hearths';
+ c.cool.set(u.id,g.state.time+WOOL2_RULES.cooldown);g.workBoard.reset();
 }
 function shear(g:Game){
  for(const pen of woolPens(g)){
+  if(WOOL2_RULES.shearer)for(const u of g.state.units)if(u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.type!=='worker'){u.husbandryWork=undefined;u.order='idle';}
   if(g.state.units.some(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'))continue;
   const ripe=penAnimals(g,pen.id).filter(a=>a.species==='sheep'&&a.fleece&&g.state.time-a.born>=herdMaturity('sheep',g.state)&&a.fleece.units>=R.shearAt&&insidePen(pen,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>b.fleece!.units-a.fleece!.units);
   if(!ripe.length||reserveSeconds(g,0)<R.minReserve)continue;
-  if(!assignHusbandry(g,pen.id,'shear'))continue;
+  if(!assignWorker(g,pen.id,'shear'))continue;
   // the executor takes the first sheep with a unit of fleece; point the job at the ripest one
   const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
   if(u)u.husbandryWork!.animal=ripe[0].id;
@@ -165,7 +189,7 @@ export function tickAutoWool(g:Game){
  const c=clockOf(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  if(!woolPens(g).length)return true;
  if(!woolRuntime.work)return true;
- tame(g,c);keep(g);shear(g);craft(g,c);fibre(g,c);
+ tame(g,c);keep(g);shear(g);craft(g,c);fibre(g,c);stoneSupply(g,c);
  return true;
 }
 export const WOOL_SHEARING=SHEEP_RULES.shearSeconds;
