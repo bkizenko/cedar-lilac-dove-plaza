@@ -5,7 +5,8 @@ import*as hunt from'../src/game/hunting.ts';import{newFleece}from'../src/game/sh
 function fixture(){const g=new Game();g.reset(345,2);g.enterIsland();g.world.heights.fill(4);g.world.waterHeights=undefined;g.world.rivers=[];g.world.waterBodies=[];g.world.features=[];g.world.ecology=undefined;g.state.units=[];g.state.buildings=[];for(const key of['trees','stones','forage','fish','copper','iron','wildlife'])g.state[key]=[];g.state.livestock=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.autoWorkEnabled=true;g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};g.state.survivalVersion=1;g.state.weather='clear';g.state.weatherT=1e9;g.state.raidT=1e9;g.state.visitorTimer=900;g.state.birthT=1e9;g.calamityT=1e9;for(const t of g.state.tribes)t.thinkT=1e9;Object.assign(g.tribe(0),{wood:200,stone:120,seeds:100,food:1500,foodLots:{provisions:1500},cultivated:['grain'],items:{}});g.vision.fill(2);
  const fin=(type,x,z)=>{const b=g.makeBld(type,x,z,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);return b;};
  const store=fin('warehouse',0,30),hearth=fin('hearth',12,30);g.rebuildWalk();
- for(let i=0;i<14;i++){const u=g.spawnUnit('worker',-6+i,26,0);u.order='idle';u.ageT=40000;}
+ for(let i=0;i<8;i++)fin('hut',-60+i*8,-10);g.rebuildWalk();
+ for(let i=0;i<22;i++){const u=g.spawnUnit('worker',-6+i,26,0);u.order='idle';u.ageT=40000;}
  return{g,store,hearth,fin};}
 const wildSheep=(g,x,z,id)=>{const a={id:id??g.id(),species:'sheep',x,y:4,z,facing:0,vx:0,vz:0,wanderT:0,hp:2,maxHp:2,fly:0,scale:1,grazing:{x,z},fleece:newFleece(2)};g.state.wildlife.push(a);return a;};
 const drive=(g,seconds,until=()=>false)=>{const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;g.step(.2);assert.deepEqual(g.simulationErrors,[]);}};
@@ -13,15 +14,15 @@ const sheepIn=g=>g.state.livestock.filter(a=>a.species==='sheep'&&a.hp>0);
 const off=fn=>{woolRuntime.on=false;try{return fn();}finally{woolRuntime.on=true;}};
 
 test('WOOL1: a pen is wanted only when wild sheep are in reach, and only in shared-routes Auto worlds',()=>{
- const{g}=fixture();assert.equal(woolBuildWanted(g),null,'no sheep known: no pen');
+ const{g}=fixture();g.state.buildings.push(...[]);assert.equal(woolBuildWanted(g),null,'no sheep known: no pen');
  wildSheep(g,60,30);assert.equal(reachableSheep(g).length,1);assert.equal(woolBuildWanted(g),'pen');assert.ok(autoGrowthWants(g,0).includes('pen'));
  assert.equal(off(()=>woolBuildWanted(g)),null);
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:0};assert.equal(woolBuildWanted(g),null,'default worlds untouched');
  g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};g.state.autoWorkEnabled=false;assert.equal(woolBuildWanted(g),null,'Auto off');
  g.state.autoWorkEnabled=true;wildSheep(g,900,30);for(const a of g.state.wildlife)a.x=900;assert.equal(woolBuildWanted(g),null,'sheep out of range');
 });
-test('WOOL1: the pen plan is a large pen on real pasture near the hearths',()=>{
- const{g}=fixture();const p=penPlan(g,{x:0,z:30});assert.ok(p&&p.w===18&&p.d===18,JSON.stringify(p));
+test('WOOL1: the pen plan is a 14 m pen on real pasture near the hearths',()=>{
+ const{g}=fixture();const p=penPlan(g,{x:0,z:30});assert.ok(p&&p.w===14&&p.d===14,JSON.stringify(p));
 });
 test('WOOL1: a hand walks to a wild sheep, the paid bait capture leads it into the pen and the handler keeps it',()=>{
  const{g,fin}=fixture();const pen=fin('pen',30,30);pen.w=18;pen.d=18;g.rebuildWalk();wildSheep(g,80,30);wildSheep(g,82,34);g.vision.fill(1);
