@@ -2,6 +2,7 @@ import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
+import{FAM6_RULES}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
 import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
@@ -154,9 +155,9 @@ export function planPlayerCookingHearth(g:Game){
  const R=AUTO_HEARTH_RULES,mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),hearths=mine.filter(b=>b.type==='hearth');
  // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.
  if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
- const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/300),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/200))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
+ const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/(FAM6_RULES.cookSlots?100:300)),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/(FAM6_RULES.cookSlots?100:200)))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
  // HOUSE2 (BT13-2): the raw-food term (4 + raw/300 and raw/200) had no ceiling: 50 people with a big raw stock got 12 hearths and packed the ring so no hut site was left. A cook can only keep one hearth, so a shared-routes village keeps at most 1+people/10 hearths (BT15-6: the old minimum of 2 put a second hearth at pop 5-6).
- if(flow&&hearths.length>=(g.state.autoWorkEnabled===true?autoHearthCap(people,raw0):1+Math.floor(people/10)))return false;
+ if(flow&&hearths.length>=(g.state.autoWorkEnabled===true?autoHearthCap(people,raw0,FAM6_RULES.cookSlots):1+Math.floor(people/10)))return false;
  if(hearths.length>=want)return false;
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
