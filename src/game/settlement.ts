@@ -315,6 +315,20 @@ export class WorkBoard {
       }
     return best;
   }
+  /** FAM13: cells in the walk region holding (x,z) (0 when it holds none); counted once per navigation revision. */
+  componentCells(g: Game, x: number, z: number) {
+    this.labelNavigation(g);
+    const c = this.component(g, x, z);
+    if (!c) return 0;
+    if (!this.cellCounts || this.cellCountsFor !== this.labels) {
+      const m = new Map<number, number>();
+      for (let i = 0; i < this.labels.length; i++) { const l = this.labels[i]; if (l) m.set(l, (m.get(l) || 0) + 1); }
+      this.cellCounts = m; this.cellCountsFor = this.labels;
+    }
+    return this.cellCounts.get(c) || 0;
+  }
+  private cellCounts: Map<number, number> | null = null;
+  private cellCountsFor: Int32Array | null = null;
   connected(g: Game, ax: number, az: number, bx: number, bz: number) {
     this.labelNavigation(g);const a=this.component(g,ax,az);return a!==0&&a===this.component(g,bx,bz);
   }
