@@ -4,6 +4,7 @@ import {PEN_WATER_RULES} from './penWater';
 import {penPastureState} from './penPasture';
 import {livestockCrowding} from './livestockCrowding';
 import {insidePenGround} from './sitePreparation';
+import {clearWildPlantStanding} from './ecology';
 /** Plain notifications for penned animals. Nothing here changes animal state: deaths are
  * reported from what the husbandry tick actually did, warnings are pure reads of real hunger,
  * thirst, stored feed and crowding. Reports go to the chronicle (lifeHistory) and the banner. */
@@ -61,7 +62,7 @@ export function clearPenGround(g:Game):number{
   if(pen.type!=='pen'||pen.hp<=0||pen.team!==0||!g.finished(pen))continue;
   for(const list of [g.state.trees,g.state.forage])for(const n of list){
    if(n.amount<=0||!insidePenGround(pen,n))continue;
-   n.amount=0;cleared++;
+   clearWildPlantStanding(g,n);cleared++;
    for(const u of g.state.units)if(u.node===n){u.node=null;if(u.order==='gather')u.order='idle';}
   }
  }

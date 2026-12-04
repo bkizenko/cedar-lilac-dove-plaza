@@ -125,3 +125,30 @@ function applyPlan(s:Any,p:Plan){
   if(p.building.size)s.buildings=stripped(s.buildings,p.building);
   if(p.tribe.size)s.tribes=stripped(s.tribes,p.tribe);
 }
+/** SAVE5: ledger repair. Accounting-identity validators (wild-plant, pen pasture, pen water) reject a whole snapshot when a record is off by float dust or an unrecorded removal. Before
+ * dropping any records, books the difference in the SNAPSHOT (copy-on-write; the live game and shared nodes are untouched) so the save keeps every record. Returns an entry
+ * when something was changed, null when the named validator is not a ledger or nothing was out of balance. The caller re-validates; anything else still falls to the drop repair. */
+export function repairLedgerSnapshot(st:Any,name:string,ledgers:{wildPlant:(s:Any)=>{fixed:number;rebuilt:number;firstId?:number;sample?:string}|null}):SaveRepairEntry|null{
+  if(!st||typeof st!=='object')return null;const start=Date.now();
+  const entry=(field:string,count:number,firstId?:number|string,sample?:string):SaveRepairEntry=>({validator:name,time:typeof st.time==='number'?st.time:-1,targets:[{kind:name==='validPastureState'||name==='validPenWaterState'?'building':'root',field,dropped:count,firstId,sample}],calls:0,ms:Date.now()-start,ok:true});
+  if(name==='validWildPlantState'){const r=ledgers.wildPlant(st);return r?entry('forage (ledger rebalanced)',r.fixed+r.rebuilt,r.firstId,r.sample):null;}
+  if(name!=='validPastureState'&&name!=='validPenWaterState'||!Array.isArray(st.buildings))return null;
+  const field=name==='validPastureState'?'pasture':'penWater';let count=0,firstId:number|string|undefined,sample:string|undefined;
+  const fix=(inc:number,out:number,stock:number,incKey:string,outKey:string,lossKey:string|null,r:Any)=>{   // inc-out-loss-stock=d
+    const d=inc-out-(lossKey?r[lossKey]:0)-stock;
+    if(d>0){if(lossKey)r[lossKey]+=d;else r[outKey]+=d;}else if(d<0){const cut=Math.min(r[outKey],-d);r[outKey]-=cut;r[incKey]+=-d-cut;}
+  };
+  const buildings=st.buildings.map((b:Any)=>{
+    const p=b?.[field];if(!p||typeof p!=='object')return b;
+    const c={...p};let bad=false;
+    if(field==='pasture'){const ks=['initialFeed','feedDelivered','feedConsumed'];if(!ks.every(k=>typeof c[k]==='number'&&Number.isFinite(c[k])&&c[k]>=0)||typeof c.feed!=='number'||!Number.isFinite(c.feed))return b;
+      const d=c.initialFeed+c.feedDelivered-c.feedConsumed-c.feed;if(Math.abs(d)<=1e-7*Math.max(1,c.initialFeed+c.feedDelivered))return b;bad=true;
+      fix(c.initialFeed+c.feedDelivered,c.feedConsumed,c.feed,'feedDelivered','feedConsumed',null,c);}
+    else{const ks=['liters','deliveredLiters','consumedLiters','lostLiters'];if(!ks.every(k=>typeof c[k]==='number'&&Number.isFinite(c[k])&&c[k]>=0))return b;
+      const d=c.deliveredLiters-c.consumedLiters-c.lostLiters-c.liters;if(Math.abs(d)<=1e-7*Math.max(1,c.deliveredLiters))return b;bad=true;
+      fix(c.deliveredLiters,c.consumedLiters,c.liters,'deliveredLiters','consumedLiters','lostLiters',c);}
+    if(!bad)return b;count++;firstId??=b.id;sample??=`${field} of building ${b.id} was ${brief(p)}`;return {...b,[field]:c};
+  });
+  if(!count)return null;
+  st.buildings=buildings;return entry(`${field} (ledger rebalanced)`,count,firstId,sample);
+}

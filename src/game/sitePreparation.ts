@@ -11,6 +11,7 @@ import {buildingCost} from './construction';
 import {shapeContains,type FieldShape} from './fieldShape';
 import {siteReachable} from './settlements/siteReach';
 import {reviewStuckSites} from './stuckSites';
+import {clearWildPlantStanding} from './ecology';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
 export type PreparationKind='tree'|'stone'|'forage';
 export type PreparationResource={id:number;kind:PreparationKind;x:number;z:number;maxAmt:number};
@@ -157,7 +158,7 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
  let cleared=0;
  for(const n of remaining){
   const reachable=probes.some(u=>!!clearingApproach(g,u,n));
-  if(!reachable){n.amount=0;cleared++;}
+  if(!reachable){clearWildPlantStanding(g,n);cleared++;}
  }
  if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}
  if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
