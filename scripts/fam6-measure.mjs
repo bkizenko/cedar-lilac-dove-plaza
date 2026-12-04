@@ -10,6 +10,8 @@ import {WOOL2_RULES} from '../src/game/autoWool.ts';
 if(process.env.WOOL2_OFF){WOOL2_RULES.stone=false;WOOL2_RULES.shearer=false;}
 import {FAM9_RULES} from '../src/game/foodSafeguards.ts';
 if(process.env.FAM9_OFF)FAM9_RULES.holdHearthsWhenUrgent=false;
+import {FAM13_RULES} from '../src/game/foodSafeguards.ts';
+if(process.env.FAM13_OFF)FAM13_RULES.releasePockets=false;
 import {liveFields} from '../src/game/foodPlan.ts';
 let __clk=0;performance.now=()=>(__clk+=.002);
 const [,,file,endArg,saveFile,winArg]=process.argv,endT=Number(endArg),win=Number(winArg||300);

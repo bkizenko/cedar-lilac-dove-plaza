@@ -18,6 +18,7 @@ import {survivalStatus,beginWaterCollection,SURVIVAL_RULES} from './survivalNeed
 import {planMissing} from './construction';
 import {planPlayerQuarry,workedOutcropExists,nearestOutcrop} from './settlement';
 import {orderExploration} from './explorationOrders';
+import {FAM13_RULES,POCKET_CELLS,POCKET_SECONDS,POCKET_REVIEW} from './foodSafeguards';
 
 export const IDLE_RESCUE_RULES={alertAfter:45,rescueBelowSeconds:240,rescueEvery:30,adultsPerWaterCarrier:5,adultsPerWoodcutter:4,fuelWarnSeconds:180} as const;
 const R=IDLE_RESCUE_RULES;
@@ -136,9 +137,32 @@ function rescueAutoBuilders(g:Game){
  for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
 }
 
+/** FAM13: see FAM13_RULES. Idle people sealed into a small walk region away from the hall are set down on the nearest ground that reaches it. */
+const pocketSeen=new WeakMap<Game['state'],Map<number,number>>(),pocketClock=new WeakMap<Game['state'],number>();
+function releasePockets(g:Game){
+ const st=g.state;if(!FAM13_RULES.releasePockets||st.worldOptions?.flowFieldVersion!==1||st.autoWorkEnabled!==true)return;
+ if((pocketClock.get(st)??-Infinity)>st.time)return;pocketClock.set(st,st.time+POCKET_REVIEW);
+ let seen=pocketSeen.get(st);if(!seen){seen=new Map();pocketSeen.set(st,seen);}
+ const home=g.campOf(0),wb=g.workBoard,live=new Set<number>();
+ for(const u of st.units){
+  if(u.team!==0||u.hp<=0||u.order!=='idle'||u.carry>0||u.boat||u.expedition||u.scout||u.trade||u.visit)continue;
+  if(wb.connected(g,u.x,u.z,home.x,home.z))continue;
+  if(wb.componentCells(g,u.x,u.z)>POCKET_CELLS)continue; // another settlement or island, not a pocket
+  live.add(u.id);const first=seen.get(u.id)??st.time;seen.set(u.id,first);
+  if(st.time-first<POCKET_SECONDS)continue;
+  const near=(x:number,z:number)=>g.walkable(x,z)&&wb.connected(g,x,z,home.x,home.z)&&!st.buildings.some(b=>g.solidBuilding(b)&&Math.abs(x-b.x)<b.w*.4+u.r&&Math.abs(z-b.z)<b.d*.4+u.r);
+  search:for(let radius=2;radius<=30;radius+=2)for(let i=0;i<24;i++){
+   const x=u.x+Math.sin(i*Math.PI/12)*radius,z=u.z+Math.cos(i*Math.PI/12)*radius;
+   if(!near(x,z))continue;
+   u.x=x;u.z=z;u.y=g.height(x,z);u.tx=x;u.tz=z;u.node=null;u.target=null;u.order='idle';u.workCheckAt=0;u.stuckT=0;seen.delete(u.id);live.delete(u.id);break search;
+  }
+ }
+ for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);
+}
+
 /** Once a second from the economy tick. Returns the number of people given a job (0 mostly). */
 export function tickIdleRescue(g:Game):number{
- const st=g.state;if(st.autoWorkEnabled===true&&!st.ended&&!st.paused&&g.tribe(0)?.alive&&!st.founding&&!g.awaitingStart)rescueAutoBuilders(g);
+ const st=g.state;if(st.autoWorkEnabled===true&&!st.ended&&!st.paused&&g.tribe(0)?.alive&&!st.founding&&!g.awaitingStart){rescueAutoBuilders(g);releasePockets(g);}
  if(st.autoWorkEnabled!==false||st.ended||st.paused||!g.tribe(0)?.alive||st.founding||g.awaitingStart)return 0;
  rescueBuilders(g);rescueMaterials(g);
  const waiting=waitingAdults(g);

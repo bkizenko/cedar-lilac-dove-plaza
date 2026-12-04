@@ -27,3 +27,6 @@ export const FAM6_RAW_RATION=.35;
 /** FAM6 births: with the ready reserve at or above FAM6_BIRTH_RESERVE seconds the birth round opens on the family food floor alone (no 2x larder test) and FAM5's coverage never slows it below FAM6_BIRTH_FLOOR: pop sat at 56-60 for 900 s at 450 s of reserve because food (1025) stood just under the floor (1051) and the 480 s line. */
 export const FAM6_BIRTH_RESERVE=300,FAM6_BIRTH_FLOOR=.6;
 /* FAM6 tried lowering the raw-fish backlog gate (60 to 25 per site): fishing intake halved (recv 178 vs 382 per 150 s) and food sat at 0 for 182 s instead of 37, so it was dropped. */
+
+/** FAM13 releasePockets: Auto-laid hearths, smokehouses and palisades seal small pockets of walkable ground around the hall with people inside (seed 178642132 t7350: 12 of 63 residents, 8 of them idle with "No known reachable work" while 19 fields wanted hands; the fields were in another walk region). In Auto shared-routes worlds, an idle resident who has stood POCKET_SECONDS in a region of at most POCKET_CELLS cells that does not reach the hall is moved to the nearest open ground that does. */
+export const FAM13_RULES={releasePockets:true};export const POCKET_CELLS=400,POCKET_SECONDS=20,POCKET_REVIEW=5;
