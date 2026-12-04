@@ -17,6 +17,7 @@ import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeguards';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
+import {woolBuildWanted,penPlan} from './autoWool';
 import {autoHearthCap} from './cerealRules';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
@@ -121,6 +122,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(team===0&&autoClothingWanted(g))out.push('tailor');
  // COLD1: once everyone is clothed and hides are left over, the curing yards (butcher, dry rack, tanner) so they become lined coats instead of rotting.
  if(team===0){const c=curingWorkplaceWanted(g);if(c)out.push(c);}
+ // WOOL1: a pen once wild sheep are in reach, then a fibre workshop for the fleece (shared-routes Auto worlds).
+ if(team===0){const w=woolBuildWanted(g);if(w)out.push(w);}
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
@@ -170,11 +173,12 @@ export function planAutoGrowth(g:Game,team=0){
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
  for(const type of autoGrowthWants(g,team)){
-  if(!BUILDINGS[type])continue;const c=buildingCost(type,g,team);
+  if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
+  const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack)&&!unpaidTowerOk(g,type,team,c))continue;
-  const spot=payableSpot(g,type,team,hall,c);if(!spot)continue;
+  const spot=plan?plan:payableSpot(g,type,team,hall,c);if(!spot)continue;
   const before=g.state.buildings.length;
-  if(!g.placeBuilding(type,spot.x,spot.z,team)||g.state.buildings.length===before)continue;
+  if(!(plan?(g.placeBuilding(type,spot.x,spot.z,team,{w:plan.w,d:plan.d})||g.placeBuilding(type,spot.x,spot.z,team)):g.placeBuilding(type,spot.x,spot.z,team))||g.state.buildings.length===before)continue;
   if(team===0)rebuildPlaced(g,type);
   if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;

@@ -1,0 +1,165 @@
+// WOOL1 (BT18 / COLD3: cold hit 40-70% of the village every winter): hides come ~1 per 100 s and only skin clothes exist in Auto, so warm cloth has to come from fibre.
+// The sheep chain existed in code (pen, bait taming, keeper, shearing, wash, felt, sew) but nothing in Auto ever started it. This runs a minimal version of it:
+//  1. a pen is laid out beside the hearths once wild sheep are known within reach (autoGrowth asks via woolBuildWanted; penSpot picks ground with real pasture);
+//  2. a hand walks toward the nearest known wild sheep until it is seen, then the ordinary paid bait capture (beginHerdTaming) leads it to the pen; the handler stays on as keeper;
+//  3. the pen is topped up toward its capacity (lambs are born in the pen); the keeper hauls water, bedding and winter feed through the ordinary husbandry executor;
+//  4. when every sheep with fleece carries 2.5+ units a free hand shears (assignHusbandry 'shear'): the clip is carried to the stores;
+//  5. a fibre workshop is laid out; raw fleece is washed, then worked into felt; cordage is twisted from bast fibre a hand gathers (surveyFibre / beginFibreGather);
+//  6. the existing tailor (autoClothing SEW_TIERS: sewFeltCoat) sews the felt coats and the existing dressing and upgrade rules put them on people.
+// Nothing is invented: every step is an existing command or recipe with its real cost. If no wild sheep are known and reachable, the chain never starts (nothing stalls).
+// Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only; default and hash worlds are untouched. No saved state: the scouting walks are a WeakMap.
+import type {Game} from './sim';
+import type {Unit,Building,Critter,BldType} from './types';
+import {isDependent,reserveSeconds,calendar} from './settlement';
+import {beginHerdTaming,assignHusbandry,penPlacesOccupied,penPlacesReserved,penAnimals,HERD} from './husbandry';
+import {surveyPenPasture} from './penPasture';
+import {domesticationReady} from './domestication';
+import {beginProduction,productionIssue} from './production';
+import {surveyFibre,beginFibreGather,fibreReport,FIBRE_RULES} from './fibre';
+import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
+import {hasTaskCommitment} from './workCommitments';
+import {herdMaturity} from './animalSpecies';
+import {woolRuntime,woolAutoOn} from './woolProtect';
+import {SHEEP_RULES} from './sheep';
+import {insidePen} from './penGeometry';
+
+export const WOOL_RULES={reviewSeconds:5,/** the village is big enough to spare a keeper */minPop:12,/** ready-food reserve (seconds of eating) below which no optional wool work starts */minReserve:300,
+ /** wild sheep farther than this from the camp are not chased */range:380,/** sheep this close to the camp are known to the people who live there even where the ground was never walked */nearRange:160,/** sheep kept in the pen: its capacity, up to this */herdTarget:8,minPenCapacity:4,penSpotTries:10,penSides:[18,14,10] as readonly number[],keepersMax:2,/** sheep kept in the pen: breeding does the rest */seedPair:2,
+ /** a hand walks toward a sheep for at most this long before it gives up and the next review picks again */scoutSeconds:260,scoutCooldown:120,sightMetres:14,
+ /** shearing waits until no sheep with fleece carries less than this */shearAt:3,
+ /** felt kept in stock at most (two per coat), cordage kept at least (one per coat) */feltCap:12,cordageFloor:2,fibreGatherFloor:4} as const;
+export{woolRuntime};
+const R=WOOL_RULES;
+const active=woolAutoOn;
+const items_=(g:Game)=>(g.tribe(0).items||{}) as Record<string,number>;
+const mine=(g:Game,type:string)=>g.state.buildings.filter(b=>b.team===0&&b.type===type&&b.hp>0);
+const done=(g:Game,type:string)=>mine(g,type).filter(b=>g.finished(b));
+const hearthFinished=(g:Game)=>done(g,'hearth').length>0;
+/** Wild sheep the village has seen the ground of, reachable on foot from the camp and not too far. Pure read. */
+export function reachableSheep(g:Game,from?:{x:number;z:number}):Critter[]{
+ const camp=from??g.campOf(0);if(!camp)return[];
+ return g.state.wildlife.filter(a=>a.species==='sheep'&&a.hp>0&&domesticationReady(g,a)&&(g.exploredAt(a.x,a.z)||Math.hypot(a.x-camp.x,a.z-camp.z)<=R.nearRange)&&Math.hypot(a.x-camp.x,a.z-camp.z)<=R.range&&g.workBoard.connected(g,camp.x,camp.z,a.x,a.z));
+}
+export const sheepInPen=(g:Game,pen:Building)=>(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===pen.id&&a.hp>0).length;
+const woolPens=(g:Game)=>done(g,'pen');
+/** Auto growth asks for a pen when wild sheep are in reach and none stands, and for a fibre workshop once a pen holds sheep (or fleece is waiting). Pure read. */
+export function woolBuildWanted(g:Game):BldType|null{
+ if(!active(g)||g.popNow(0)<R.minPop||!hearthFinished(g))return null;
+ const pens=mine(g,'pen');
+ if(!pens.length){return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
+ if(!mine(g,'fibreWorkshop').length&&(woolPens(g).some(p=>sheepInPen(g,p)>0)||(items_(g).rawWool||0)>0))return 'fibreWorkshop';
+ return null;
+}
+/** A pen plan near the hearths with real pasture: the biggest of a few sizes (a larger pen holds more breeding sheep; fence wood grows slowly with the size) whose open spot has usable ground for at least minPenCapacity. Null when none. */
+export function penPlan(g:Game,hall:{x:number;z:number}):{x:number;z:number;w:number;d:number}|null{
+ for(const side of R.penSides){
+  const need=side>=18?R.herdTarget:R.minPenCapacity;
+  for(let k=0;k<R.penSpotTries;k++){
+   const spot=g.findOpenSpot(hall.x,hall.z,'pen',0);if(!spot)break;
+   const survey=surveyPenPasture(g,{id:-1,x:spot.x,z:spot.z,w:side,d:side} as unknown as Building);
+   if(survey.eligibleCapacity>=need&&g.placementIssue('pen',spot.x,spot.z,0,{w:side,d:side})===null)return{x:spot.x,z:spot.z,w:side,d:side};
+  }
+ }
+ return null;
+}
+type Clock={review:number;scouts:Map<number,{sheep:number;until:number}>;cool:Map<number,number>;walked:Map<number,number>};
+const clocks=new WeakMap<Game['state'],Clock>();
+const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,scouts:new Map(),cool:new Map(),walked:new Map()};clocks.set(g.state,c);}return c;};
+/** An adult who can be sent on a wool errand without pulling someone off a paid job; idle first, then food gatherers. */
+const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.emergency&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&!u.productionProjectId&&!u.fibreWork&&!u.tamingWork&&!u.husbandryWork&&!hasTaskCommitment(u)&&['idle','hold','gather'].includes(u.order);
+const rank=(u:Unit)=>u.order==='gather'?1:0;
+function tame(g:Game,c:Clock){
+ const pen=woolPens(g)[0];if(!pen)return;
+ const calm=calendar(g).phase!==3;
+ // a scout that now sees its sheep starts the paid capture
+ for(const [id,s] of [...c.scouts]){
+  const u=g.state.units.find(x=>x.id===id&&x.hp>0),a=g.state.wildlife.find(w=>w.id===s.sheep&&w.hp>0);
+  if(!u||!a||g.state.time>s.until||u.tamingWork){c.scouts.delete(id);if(u&&!u.tamingWork&&g.state.time>s.until)c.cool.set(id,g.state.time+R.scoutCooldown);continue;}
+  if(g.visibleAt(a.x,a.z)&&Math.hypot(u.x-a.x,u.z-a.z)<=R.sightMetres*2){
+   u.order='hold';u.carry=0;
+   if(beginHerdTaming(g,pen.id,u.id,'sheep',false,a.id)){c.scouts.delete(id);continue;}
+   c.scouts.delete(id);c.cool.set(id,g.state.time+R.scoutCooldown);u.order='idle';continue;
+  }
+  if(u.order!=='move'||Math.hypot(u.tx-a.x,u.tz-a.z)>R.sightMetres){u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;g.invalidateRoute(u);}
+ }
+ if(!calm||c.scouts.size||g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))return;
+ const surveyCap=surveyPenPasture(g,pen).eligibleCapacity,want=Math.min(R.seedPair,surveyCap);
+ if(sheepInPen(g,pen)+penPlacesReserved(g,pen.id)>=want||penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id)+1>surveyCap)return;
+ if(reserveSeconds(g,0)<R.minReserve||g.tribe(0).food<HERD.tamingFood*3||g.popNow(0)<R.minPop)return;
+ // new lambs fill the pen once a pair lives there; capture only while the herd cannot breed by itself
+ const herd=(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===pen.id&&a.hp>0);
+ if(herd.length>=R.seedPair&&herd.some(a=>a.sex==='male')&&herd.some(a=>a.sex==='female'))return;
+ const sheep=reachableSheep(g,pen).filter(a=>!g.state.units.some(u=>u.hp>0&&u.tamingWork?.animal===a.id)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z));
+ for(const a of sheep){
+  const hands=g.state.units.filter(u=>freeHand(g,u)&&(c.cool.get(u.id)??-Infinity)<=g.state.time&&g.workBoard.connected(g,u.x,u.z,a.x,a.z)).sort((x,y)=>rank(x)-rank(y)||Math.hypot(x.x-a.x,x.z-a.z)-Math.hypot(y.x-a.x,y.z-a.z));
+  const u=hands[0];if(!u)return;
+  if(g.visibleAt(a.x,a.z)){u.order='hold';if(beginHerdTaming(g,pen.id,u.id,'sheep',false,a.id))return;u.order='idle';continue;}
+  g.interruptMission(u);u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;u.workReason='Walking toward wild sheep to bring them home';g.invalidateRoute(u);
+  c.scouts.set(u.id,{sheep:a.id,until:g.state.time+R.scoutSeconds});return;
+ }
+}
+/** The herd always has a keeper once it has sheep: the capture handler usually becomes it; this replaces one that died or was reassigned. */
+function keep(g:Game){
+ for(const pen of woolPens(g)){
+  if(!penAnimals(g,pen.id).some(a=>a.species==='sheep'))continue;
+  if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
+  if(reserveSeconds(g,0)<R.minReserve/2)continue;
+  const have=g.state.units.filter(u=>u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='care').length;
+  if(have<R.keepersMax)assignHusbandry(g,pen.id,'care');
+ }
+}
+function shear(g:Game){
+ for(const pen of woolPens(g)){
+  if(g.state.units.some(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'))continue;
+  const ripe=penAnimals(g,pen.id).filter(a=>a.species==='sheep'&&a.fleece&&g.state.time-a.born>=herdMaturity('sheep',g.state)&&a.fleece.units>=R.shearAt&&insidePen(pen,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>b.fleece!.units-a.fleece!.units);
+  if(!ripe.length||reserveSeconds(g,0)<R.minReserve)continue;
+  if(!assignHusbandry(g,pen.id,'shear'))continue;
+  // the executor takes the first sheep with a unit of fleece; point the job at the ripest one
+  const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
+  if(u)u.husbandryWork!.animal=ripe[0].id;
+ }
+}
+const atStores=(g:Game,u:Unit)=>atSupplyDrop(g,u,0);
+function walkToStores(g:Game,u:Unit,c:Clock):boolean{
+ if((c.walked.get(u.id)??-Infinity)>g.state.time)return false;
+ const d=supplyDrops(g,0).map(d=>({d,p:supplyApproach(g,u,d)})).filter(x=>!!x.p).sort((a,b)=>Math.hypot(a.p!.x-u.x,a.p!.z-u.z)-Math.hypot(b.p!.x-u.x,b.p!.z-u.z))[0];
+ if(!d||Math.hypot(d.p!.x-u.x,d.p!.z-u.z)>260)return false;
+ g.interruptMission(u);u.order='move';u.tx=d.p!.x;u.tz=d.p!.z;u.target=null;u.node=null;u.workReason='Walking to the stores for wool work';g.invalidateRoute(u);c.walked.set(u.id,g.state.time+90);return true;
+}
+const busyAt=(g:Game,b:Building)=>(g.state.production?.projects||[]).some(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase));
+/** The next wool recipe the stock allows and its workplace type, or null. Pure read. */
+export function woolStep(g:Game):{recipe:'washWool'|'feltWool'|'twistCordageHand';site:'fibreWorkshop'|'hearth'}|null{
+ const i=items_(g);
+ if((i.rawWool||0)>=4&&done(g,'fibreWorkshop').length)return{recipe:'washWool',site:'fibreWorkshop'};
+ if((i.cleanWool||0)>=4&&(i.felt||0)<R.feltCap&&done(g,'fibreWorkshop').length)return{recipe:'feltWool',site:'fibreWorkshop'};
+ if((i.plantFibre||0)>=4&&(i.cordage||0)<R.cordageFloor+Math.ceil((i.felt||0)/2)&&done(g,'hearth').length)return{recipe:'twistCordageHand',site:'hearth'};
+ return null;
+}
+function craft(g:Game,c:Clock){
+ const step=woolStep(g);if(!step||reserveSeconds(g,0)<R.minReserve)return;
+ const b=done(g,step.site).find(b=>!busyAt(g,b));if(!b)return;
+ const hands=g.state.units.filter(u=>freeHand(g,u)&&u.order!=='gather');
+ const here=hands.filter(u=>atStores(g,u)).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z));
+ for(const u of here){if(productionIssue(g,step.recipe,b.id,u.id))continue;if(beginProduction(g,step.recipe,b.id,u.id))return;}
+ const idle=hands.find(u=>u.order==='idle'&&!atStores(g,u));if(idle)walkToStores(g,idle,c);
+}
+/** Cordage for the coats: once felt is coming (clean wool, felt or a pen with sheep) and the stores run short of cordage and bast, one hand inspects trees and gathers a batch. */
+function fibre(g:Game,c:Clock){
+ const i=items_(g);if((i.plantFibre||0)>=R.fibreGatherFloor||(i.cordage||0)>=R.cordageFloor+Math.ceil((i.felt||0)/2))return;
+ if(!((i.felt||0)>0||(i.cleanWool||0)>0||(i.rawWool||0)>0||woolPens(g).some(p=>sheepInPen(g,p)>0)))return;
+ if(reserveSeconds(g,0)<R.minReserve||g.state.units.some(u=>u.hp>0&&u.team===0&&u.fibreWork))return;
+ const u=g.state.units.filter(u=>freeHand(g,u)&&(c.cool.get(u.id)??-Infinity)<=g.state.time).sort((a,b)=>rank(a)-rank(b))[0];if(!u)return;
+ const ready=()=>fibreReport(g).patches.filter(p=>p.sourceAlive&&p.remaining>=FIBRE_RULES.batch).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
+ let p=ready();if(!p){surveyFibre(g,u.id);p=ready();}
+ if(!p){c.cool.set(u.id,g.state.time+R.scoutCooldown*3);return;}
+ if(!beginFibreGather(g,u.id,p.id))c.cool.set(u.id,g.state.time+R.scoutCooldown);
+}
+/** Once per second from the main step; reviews every few seconds. */
+export function tickAutoWool(g:Game){
+ if(!active(g))return false;
+ const c=clockOf(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
+ if(!woolPens(g).length)return true;
+ tame(g,c);keep(g);shear(g);craft(g,c);fibre(g,c);
+ return true;
+}
+export const WOOL_SHEARING=SHEEP_RULES.shearSeconds;
