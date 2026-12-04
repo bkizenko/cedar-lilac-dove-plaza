@@ -5,7 +5,7 @@
 import {simulationDaySeconds} from './calendarPacing';
 export const FAM5_SAFEGUARDS={births:true,backfill:true,collapse:true};
 /** (b) stock under this many days of eating at the current population triggers the backfill. */
-export const BACKFILL_DAYS=14;
+export const BACKFILL_DAYS=20;
 export const BACKFILL_SECONDS=BACKFILL_DAYS*simulationDaySeconds;
 /** Work-board urgency for food tasks while the backfill holds: above routine wood and stone (<=185 with bonuses), below construction (235). */
 export const BACKFILL_URGENCY=170;

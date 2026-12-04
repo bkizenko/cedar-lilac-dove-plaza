@@ -2,7 +2,7 @@
 import test from'node:test';import assert from'node:assert/strict';import{Game}from'../src/game/sim.ts';
 import{FULL_HEARTHWILD_FLAGS}from'../src/game/startOptions.ts';
 import{FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY}from'../src/game/foodSafeguards.ts';
-import{birthFoodCoverage}from'../src/game/pantry.ts';
+import{birthFoodCoverage,BIRTH_COVERAGE_MARGIN}from'../src/game/pantry.ts';
 import{backfillUrgency}from'../src/game/foodPlan.ts';
 import{foodDemand}from'../src/game/settlement.ts';
 import{collapseGuardActive,foodGuardHolds,foodGuardPullHands}from'../src/game/foodGuard.ts';
@@ -14,7 +14,7 @@ function world(flow=true,n=14){
 const withSwitch=(k,v,f)=>{const o=FAM5_SAFEGUARDS[k];FAM5_SAFEGUARDS[k]=v;try{return f();}finally{FAM5_SAFEGUARDS[k]=o;}};
 test('FAM5 (a): birth coverage is graded by stored food against eating until the harvest',()=>{
  const g=world();g.state.time=3000; // autumn..winter: a year of eating to the next harvest
- const proj=foodDemand(g,0)*1500; // phase 2 at t3000: 150 s of autumn + 3 seasons to the next harvest
+ const proj=foodDemand(g,0)*1500*BIRTH_COVERAGE_MARGIN; // phase 2 at t3000: 150 s of autumn + 3 seasons to the next harvest
  const at=f=>{g.tribe(0).food=proj*f;return birthFoodCoverage(g,0);};
  assert.equal(at(2),1);assert.ok(Math.abs(at(.5)-.5)<.08,'about half');assert.ok(at(.25)<at(.5)&&at(.5)<at(.9)&&at(.9)<1);assert.ok(at(0.02)>0&&at(.02)<.1,'slow, not stopped (graded)');
  withSwitch('births',false,()=>assert.equal(at(.25),1,'off = no slowing'));
@@ -23,7 +23,7 @@ test('FAM5 (a): shared-routes only; other worlds are untouched',()=>{
  const g=world(false);g.state.time=3000;g.tribe(0).food=1;assert.equal(birthFoodCoverage(g,0),1);
 });
 test('FAM5 (a): a thin larder fails the birth round, a stocked one passes it (Math.random pinned at .8)',()=>{
- const g=world(true,16);g.state.time=3000;g.popCap=()=>999;const h=g.makeBld('hearth',0,0,0);h.build=1;h.hp=h.maxHp;g.state.buildings.push(h);const proj=foodDemand(g,0)*1500,rnd=Math.random;Math.random=()=>.8;
+ const g=world(true,16);g.state.time=3000;g.popCap=()=>999;const h=g.makeBld('hearth',0,0,0);h.build=1;h.hp=h.maxHp;g.state.buildings.push(h);const proj=foodDemand(g,0)*1500*BIRTH_COVERAGE_MARGIN,rnd=Math.random;Math.random=()=>.8;
  try{
   const born=(f,on)=>withSwitch('births',on,()=>{g.tribe(0).food=proj*f;const ok=g.attemptBirth(g.tribe(0));if(ok)g.state.units.pop();return ok;});
   assert.equal(born(1.3,true),true,'stocked: the round goes ahead (else the other gates, not FAM5, block it)');
