@@ -56,8 +56,10 @@ export function carcassAvailable(g: Game, c: HuntableCritter) {
 }
 
 /** PERF2: tamedBy is the ids of the animals this team's residents are taming right now, when the caller has already worked that out for a whole pass. */
+import {woolSheepProtected} from './woolProtect';
 export function huntable(g: Game, c: HuntableCritter, team?:number, tamedBy?:ReadonlySet<number|undefined>) {
   if(c.hp>0&&team!==undefined&&(tamedBy?tamedBy.has(c.id):g.state.units.some(u=>u.hp>0&&u.team===team&&u.tamingWork?.animal===c.id)))return false;
+  if(c.hp>0&&woolSheepProtected(g,c.species,team))return false;
   return c.species !== "bird" && (c.hp > 0 || carcassAvailable(g, c));
 }
 
