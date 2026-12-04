@@ -6,6 +6,8 @@ import {yearSecondsOf} from '../src/game/calendarPacing.ts';
 import {readyNourishment} from '../src/game/pantry.ts';
 import {FAM6_RULES} from '../src/game/foodSafeguards.ts';
 if(process.env.FAM6_OFF)for(const k of process.env.FAM6_OFF.split(','))if(k)FAM6_RULES[k]=false;
+import {FAM9_RULES} from '../src/game/foodSafeguards.ts';
+if(process.env.FAM9_OFF)FAM9_RULES.holdHearthsWhenUrgent=false;
 import {liveFields} from '../src/game/foodPlan.ts';
 let __clk=0;performance.now=()=>(__clk+=.002);
 const [,,file,endArg,saveFile,winArg]=process.argv,endT=Number(endArg),win=Number(winArg||300);
