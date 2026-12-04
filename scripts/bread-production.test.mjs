@@ -16,9 +16,13 @@ test('paid dedicated stations automatically grind and bake with Auto work off an
   assert.equal(g.placeBuilding(type,x,48),true,g.state.banner);
   const b=g.state.buildings.find(b=>b.type===type);
   assert.equal(b.build,0);
-  g.clearSelect();
-  g.selectEntity(g.state.units.find(u=>u.team===0&&!u.buildOrder));
-  g.orderConstruction(b);
+  // Placing a building already calls up the nearest crew (assignPlacedConstruction); only order a builder if nobody was called.
+  if(!g.state.units.some(u=>u.team===0&&u.buildOrder===b.id)){
+   g.clearSelect();
+   g.selectEntity(g.state.units.find(u=>u.team===0&&!u.buildOrder)||g.state.units.find(u=>u.team===0));
+   g.orderConstruction(b);
+  }
+  assert.ok(g.state.units.some(u=>u.team===0&&u.buildOrder===b.id),'a builder is on the site');
   drive(g,80,()=>g.finished(b));
   assert.ok(g.finished(b));
  }
