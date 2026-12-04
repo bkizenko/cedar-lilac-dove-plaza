@@ -23,10 +23,10 @@ import {woolRuntime,woolAutoOn} from './woolProtect';
 import {SHEEP_RULES} from './sheep';
 import {insidePen} from './penGeometry';
 
-export const WOOL_RULES={reviewSeconds:5,/** the village is big enough to spare a keeper */minPop:12,/** ready-food reserve (seconds of eating) below which no optional wool work starts */minReserve:300,
- /** wild sheep farther than this from the camp are not chased */range:380,/** sheep this close to the camp are known to the people who live there even where the ground was never walked */nearRange:160,/** sheep kept in the pen: its capacity, up to this */herdTarget:8,minPenCapacity:4,penRings:[16,22,30,40,52] as readonly number[],penSides:[18,14,10] as readonly number[],keepersMax:2,/** sheep kept in the pen: breeding does the rest */seedPair:2,
+export const WOOL_RULES={reviewSeconds:5,/** the village is big enough to spare a keeper */minPop:20,/** the pen and workshop are only laid out when nothing else is under construction, with a good larder and spare beds (a pen site held one of the two open-site slots for ~800 s and stalled housing and fields: pop 40 against 55) */minReserve2:450,spareBeds:2,/** ready-food reserve (seconds of eating) below which no optional wool work starts */minReserve:300,
+ /** wild sheep farther than this from the camp are not chased */range:380,/** sheep this close to the camp are known to the people who live there even where the ground was never walked */nearRange:160,/** sheep kept in the pen: its capacity, up to this */herdTarget:8,minPenCapacity:4,penRings:[30,40,52,64] as readonly number[],penSides:[14,10] as readonly number[],keepersMax:1,/** sheep kept in the pen: breeding does the rest */seedPair:2,
  /** a hand walks toward a sheep for at most this long before it gives up and the next review picks again */scoutSeconds:260,scoutCooldown:120,sightMetres:14,
- /** shearing waits until no sheep with fleece carries less than this */shearAt:3,
+ /** shearing waits until no sheep with fleece carries less than this */shearAt:2,
  /** felt kept in stock at most (two per coat), cordage kept at least (one per coat) */feltCap:12,cordageFloor:2,fibreGatherFloor:4} as const;
 export{woolRuntime};
 const R=WOOL_RULES;
@@ -45,16 +45,19 @@ const woolPens=(g:Game)=>done(g,'pen');
 /** Auto growth asks for a pen when wild sheep are in reach and none stands, and for a fibre workshop once a pen holds sheep (or fleece is waiting). Pure read. */
 export function woolBuildWanted(g:Game):BldType|null{
  if(!active(g)||g.popNow(0)<R.minPop||!hearthFinished(g))return null;
+ const busy=g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type!=='farm'&&!g.finished(b));
+ if(busy)return null;
+ const rich=reserveSeconds(g,0)>=R.minReserve2&&g.popCap(0)-g.popNow(0)>=R.spareBeds;
  const pens=mine(g,'pen');
- if(!pens.length){return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
- if(!mine(g,'fibreWorkshop').length&&(woolPens(g).some(p=>sheepInPen(g,p)>0)||(items_(g).rawWool||0)>0))return 'fibreWorkshop';
+ if(!pens.length){if(!rich)return null;return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
+ if(!mine(g,'fibreWorkshop').length&&reserveSeconds(g,0)>=R.minReserve&&(woolPens(g).some(p=>sheepInPen(g,p)>0)||(items_(g).rawWool||0)>0))return 'fibreWorkshop';
  return null;
 }
 /** A pen plan near the hearths with real pasture: the biggest of a few sizes (a larger pen holds more breeding sheep; fence wood grows slowly with the size) whose open spot has usable ground for at least minPenCapacity. Null when none. */
 export function penPlan(g:Game,hall:{x:number;z:number}):{x:number;z:number;w:number;d:number}|null{
  const ok=(x:number,z:number,side:number,need:number)=>surveyPenPasture(g,{id:-1,x,z,w:side,d:side} as unknown as Building).eligibleCapacity>=need&&g.placementIssue('pen',x,z,0,{w:side,d:side})===null&&g.workBoard.connected(g,hall.x,hall.z,x,z);
  for(const side of R.penSides){
-  const need=side>=18?R.herdTarget:R.minPenCapacity;
+  const need=side>=14?R.herdTarget:R.minPenCapacity;
   // a ring walk round the hearths (the default open-spot ring is too small for a big pen); first fit wins
   for(const r of R.penRings)for(let k=0;k<12;k++){
    const ang=k/12*Math.PI*2+r*.37,x=Math.round((hall.x+Math.cos(ang)*r)/2)*2,z=Math.round((hall.z+Math.sin(ang)*r)/2)*2;
@@ -161,6 +164,7 @@ export function tickAutoWool(g:Game){
  if(!active(g))return false;
  const c=clockOf(g);if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  if(!woolPens(g).length)return true;
+ if(!woolRuntime.work)return true;
  tame(g,c);keep(g);shear(g);craft(g,c);fibre(g,c);
  return true;
 }

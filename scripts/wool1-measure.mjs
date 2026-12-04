@@ -5,7 +5,7 @@ import {answerEncounter} from '../src/game/encounters.ts';
 import {woolRuntime} from '../src/game/autoWool.ts';
 import {calendar} from '../src/game/settlement.ts';
 import fs from 'node:fs';
-if(process.env.NO_WOOL)woolRuntime.on=false;
+if(process.env.NO_WOOL)woolRuntime.on=false;if(process.env.NO_PROTECT)woolRuntime.protect=false;if(process.env.NO_WORK)woolRuntime.work=false;
 const endT=Number(process.argv[3]||4000);
 let s=Number(process.env.RSEED||2);Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
 let g;if(process.argv[2]==='new'){const {enableWildCraft}=await import('../src/game/wildCraft.ts');const {DEFAULT_START_OPTIONS,newWorldArgs}=await import('../src/game/startOptions.ts');g=new Game();const {request}=newWorldArgs({...DEFAULT_START_OPTIONS,preset:'random',fullHearthwild:true});g.reset(Number(process.env.SEED||178642132),21,{...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1});g.enterIsland();enableWildCraft(g);g.checkVictory=()=>{};g.setAutoWork(true);}
