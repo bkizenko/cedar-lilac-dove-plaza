@@ -2,7 +2,7 @@ import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
-import{FAM6_RULES}from'./foodSafeguards';
+import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
 import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
@@ -147,6 +147,12 @@ export const grindingRecipes: ProductionRecipe[] = ['grindGrainWatermill','grind
 export const AUTO_HEARTH_RULES={rawFoodUnits:8,reviewSeconds:20,peoplePerHearth:5,maximumHearths:3,backlogPerHearth:24} as const;
 const hearthReviews=new WeakMap<Game['state'],number>();
 export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0);}
+/** FAM9: true when an extra hearth (count at or past the floor) should wait: urgent reserve and a finished hearth with a free cook slot. */
+export function holdExtraHearths(g:Game,count:number,pop:number){
+ if(!FAM9_RULES.holdHearthsWhenUrgent||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return false;
+ if(count<Math.max(2,1+Math.floor(pop/10))||reserveSeconds(g,0)>=FAM9_HOLD_RESERVE)return false;
+ return g.state.buildings.some(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b));
+}
 export function planPlayerCookingHearth(g:Game){
  // MAN2 / BT9-6: with Auto off, shared-routes worlds still plan the cooking hearth: a manual village sat at 19-20 people for 1400 s beside 1000+ raw fish on three hearths.
  const flow=g.state.worldOptions?.flowFieldVersion===1;
@@ -159,6 +165,7 @@ export function planPlayerCookingHearth(g:Game){
  // HOUSE2 (BT13-2): the raw-food term (4 + raw/300 and raw/200) had no ceiling: 50 people with a big raw stock got 12 hearths and packed the ring so no hut site was left. A cook can only keep one hearth, so a shared-routes village keeps at most 1+people/10 hearths (BT15-6: the old minimum of 2 put a second hearth at pop 5-6).
  if(flow&&hearths.length>=(g.state.autoWorkEnabled===true?autoHearthCap(people,raw0,FAM6_RULES.cookSlots):1+Math.floor(people/10)))return false;
  if(hearths.length>=want)return false;
+ if(flow&&holdExtraHearths(g,hearths.length,people))return false;
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
  if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
  let point:{x:number;z:number}|null=null;

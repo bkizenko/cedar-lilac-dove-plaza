@@ -13,6 +13,8 @@ export const BACKFILL_URGENCY=170;
 /** FAM6: why the village ate more than it harvested (seed 178642132, pop 50+). Runtime switches only (nothing saved).
  *  cropMix - raw grain needs a cook (18 s per 4 grain, plus water and wood) while tubers and pulses are eaten as they come in; with half the fields on grain the stores filled with raw grain nobody had
  *            time to cook, ready food ran out and the emergency ration burned raw grain at 10 units per unit of nourishment. Auto limits grain to GRAIN_FIELD_SHARE of the fields (more once a mill and an oven stand). */
+/** FAM9 holdHearthsWhenUrgent: laying a hearth pulls builders off cooking and delays it ~10 s+. In Auto shared-routes worlds, hearths beyond the floor (autoHearthCap base) wait while ready reserve is under HOLD_RESERVE and a finished hearth has a free cook slot; they are laid when the reserve is healthy or every hearth is occupied. */
+export const FAM9_RULES={holdHearthsWhenUrgent:true};export const FAM9_HOLD_RESERVE=240;
 export const FAM6_RULES={cropMix:true,cookWood:true,yieldShare:true,cookSlots:true,ration:true,births:true};
 /** FAM6 cookWood: every batch at a hearth burns wood. With stored wood under COOK_WOOD_FLOOR and raw food waiting (at least COOK_RAW_WAITING), the nearest tree gets COOK_WOOD_SLOTS hands above every food task: the backfill (170) and the thin-larder tier (180-320) had sent all 51 residents to hunt and fish for 900 s while wood sat at 1 and 480 fish rotted uncooked. */
 export const COOK_WOOD_FLOOR=40,COOK_RAW_WAITING=8,COOK_WOOD_SLOTS=2;
