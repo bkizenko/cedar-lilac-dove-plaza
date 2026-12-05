@@ -24,7 +24,7 @@ export const PEOPLE_RULES={maxVariants:900,startCapacity:16,maxBodies:900,/** me
 /** Who a team's people are: the culture that dresses them. The simulation has no civ per tribe yet, so the world adapter supplies this. */
 export type PeopleIdentity={culture:Culture;teamColor:string;affiliation?:string;/** people v2: the society's PeopleLook; absent = the first rig's look */look?:PeopleLook};
 /** Everything the layer reads from the game, so the layer is testable without the simulation. */
-export type PeopleWorld={time:number;season:Season;era:number;identity(team:number):PeopleIdentity;
+export type PeopleWorld={time:number;/** game speed multiplier (1, 2, 4, 8): animation cycles are paced in real seconds, not sim seconds */timeScale?:number;season:Season;era:number;identity(team:number):PeopleIdentity;
  /** real gear: garment, armor asset, optional helmet/shield */gearOf(u:UnitLike):RigGear;
  projectFor(u:UnitLike):AnimContext['project'];workClipOf?(u:UnitLike):AnimContext['workClip'];farmFor(u:UnitLike):AnimContext['farm'];fireLitNear(u:UnitLike):boolean;loadOf(u:UnitLike):number;
  /** the real state of what this unit holds: the item era (0 flint .. 4 steel) and its condition 0..1 when the game knows them (farm tool wear, shield wear); absent = from the age */heldOf?(u:UnitLike,item:ItemId):{era?:number;condition?:number}|null;
@@ -140,7 +140,7 @@ export class CharacterRigLayer{
    carry=this.carryOf(u,w,outfit.look?.id??w.identity(u.team).culture.key,!u.haulage&&!u.boat);
    if(tier<2){
     let st=this.states.get(u.id);if(!st){st=newAnimState(u,w.time);this.states.set(u.id,st);}
-    const f=stepAnimator(st,u,{time:w.time,project:w.projectFor(u),workClip:w.workClipOf?.(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
+    const f=stepAnimator(st,u,{time:w.time,timeScale:w.timeScale,project:w.projectFor(u),workClip:w.workClipOf?.(u),fireLit:w.fireLitNear(u),load:w.loadOf(u),farm:w.farmFor(u),carry:carry&&!u.plantingWork?{style:carry.style,mass:carry.mass}:null});
     pose=f.pose;if(carry&&!CARRY_WORN.has(f.clip))carry=null;if(!itemR&&f.itemR)itemR=f.itemR;if(!itemR&&f.clip==='craft'&&outfit.role==='smith')itemR='hammer';
     if(tier===1)pose=poseAtTier(pose,1);else if(outfit.look&&f.clip!=='row'&&!PEOPLE_RULES.noLife)pose=lifePose(pose,f.clip,w.time,u.id,this.inds.get(u.id)?.ind.age);
    }else pose=NEUTRAL_POSE;

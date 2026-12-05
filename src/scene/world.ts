@@ -2558,14 +2558,14 @@ export class WorldView {
         const phase = u.stride;
         const afloat=u.haulage==="canoe"&&game.height(u.x,u.z)<game.waterAt(u.x,u.z)+.3;
         const bob = afloat ? Math.sin(game.state.time*2+u.id)*.025 : walking
-          ? Math.abs(Math.sin(phase)) * 0.16
+          ? Math.abs(Math.sin(phase)) * 0.035
           : chopping
             ? Math.abs(Math.sin(phase)) * 0.08
             : 0;
-        const pitch = afloat ? 0 : walking ? Math.sin(phase) * 0.22 : work ? workPitch : farming ? .18+Math.sin(phase)*.16 : chopping ? Math.sin(phase) * 0.14 : 0;
-        const roll = afloat ? 0 : walking ? Math.sin(phase * 2) * 0.12 :
+        const pitch = afloat ? 0 : walking ? Math.sin(phase) * 0.08 : work ? workPitch : farming ? .18+Math.sin(phase)*.16 : chopping ? Math.sin(phase) * 0.14 : 0;
+        const roll = afloat ? 0 : walking ? Math.sin(phase * 2) * 0.04 :
           work?.recipe.startsWith('winnow') ? Math.sin(rhythm)*.23 : 0;
-        const yScale = afloat ? 1.3 : walking ? 1.65 * (1 + Math.sin(phase * 2) * 0.045) : 1.65;
+        const yScale = afloat ? 1.3 : walking ? 1.65 * (1 + Math.sin(phase * 2) * 0.01) : 1.65;
         const st = TEAM_STYLE[u.team] || TEAM_STYLE[0];
         const body =
           (u.type === "leader" ? 1.95 : 1.65) *
