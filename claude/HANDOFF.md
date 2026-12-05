@@ -11,9 +11,9 @@ Lesson from today: release `21-44-42` crashed on load (React error 185 from an i
 
 ## State
 - Repo: `bkizenko/cedar-lilac-dove-plaza`, branch `main`.
-- Live build on the Mac: release `2026-12-05T20-48-18-980Z`, built from `82c7613`. Check: `http://127.0.0.1:8086/__hearthwild_health`.
-- On main, not yet published: `3de2ae1` (earth pad foundations, door size), `6c27ccc` (docs).
-- Unverified in a browser: everything in the live build's render changes (mist, unexplored-not-drawn, adaptive resolution). If visuals are broken, roll back: repoint `.play/current` to `releases/2026-12-05T19-49-41-098Z`.
+- Live build on the Mac: release `2026-12-05T22-08-15-623Z`, built from `f6e93b1`. Check: `http://127.0.0.1:8086/__hearthwild_health`.
+- Everything on main up to `f6e93b1` is published.
+- Rollback if the live build is broken: repoint `.play/current` to `releases/2026-12-05T20-48-18-980Z` (before the HUD, mind and palette work; kept on the Mac).
 
 ## Landed today, unverified on screen (follow-ups known)
 | Lane | Follow-ups |
