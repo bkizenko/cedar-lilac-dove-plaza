@@ -4,7 +4,8 @@
 // Team 0, Auto work on, shared-routes (flowFieldVersion 1) worlds with survival only (age6On + autoWorkEnabled); default and hash worlds are untouched. No saved state: the review clock is a WeakMap.
 import type {Game} from './sim';
 import type {BldType} from './types';
-import {reserveSeconds} from './settlement';
+import {reserveSeconds,stoneShortage} from './settlement';
+import {WORK_TOOLS,WORK_TOOL_IDS,toolClassFor} from './workTools';
 import {beginProduction,productionIssue} from './production';
 import {AGE6_RULES,age6On} from './ladder/age6';
 import {freeHand,atStores,walkToStores,busyAt,clockOf} from './autoWool';
@@ -13,22 +14,43 @@ const R=AGE6_RULES;
 export const age6AutoOn=(g:Game)=>R.auto&&age6On(g)&&g.state.autoWorkEnabled===true&&g.state.survivalVersion===1&&!g.state.ended&&!!g.tribe(0)?.alive;
 const items_=(g:Game)=>(g.tribe(0).items||{}) as Record<string,number>;
 const mine=(g:Game,type:string)=>g.state.buildings.filter(b=>b.team===0&&b.type===type&&b.hp>0);
-/** Auto growth asks for a crafting shelter when the village can spare one. Pure read. */
+/** Flint or better: the tiers at or above flint in a woodcutter's or miner's hands. */
+const BETTER=new Set(['flint','copper','bronze','iron']);
+type Cls='axe'|'pickaxe';
+/** Gatherers of this class whose held tool is not flint or better (bare hands, bone or plain stone). Pure read. */
+export function toolsLacking(g:Game,cls:Cls):number{
+ let n=0;
+ for(const u of g.state.units){
+  if(u.team!==0||u.hp<=0||u.type!=='worker'||u.order!=='gather'||!u.node)continue;
+  const kind=g.resKind(u.node as never);if(!kind||toolClassFor(kind,u.node as never)!==cls)continue;
+  const held=u.workTools?.[cls];if(held&&held.left>0&&BETTER.has(WORK_TOOLS[held.id].tier))continue;
+  n++;
+ }
+ return n;
+}
+/** Stocked tools of this class that are flint or better, already waiting in the stores. */
+export function betterToolsStocked(g:Game,cls:Cls):number{
+ const it=items_(g);return WORK_TOOL_IDS.filter(id=>WORK_TOOLS[id].cls===cls&&BETTER.has(WORK_TOOLS[id].tier)).reduce((n,id)=>n+(it[id]||0),0);
+}
+/** How many flint tools of a class the village still wants: the hands that lack a flint-or-better tool, less what the stores already hold, capped at the stock size. */
+export const flintToolWant=(g:Game,cls:Cls)=>Math.max(0,Math.min(cls==='axe'?R.axeStock:R.pickStock,toolsLacking(g,cls)-betterToolsStocked(g,cls)));
+/** Auto growth asks for a crafting shelter when the larder is rich and woodcutters or miners lack a flint-or-better tool. Pure read. */
 export function flintBuildWanted(g:Game):BldType|null{
  if(!age6AutoOn(g)||g.popNow(0)<R.minPop||mine(g,'workshop').length)return null;
  if(!mine(g,'hearth').some(b=>g.finished(b)))return null;
- // the shelter is 18 logs and 2 stone: it may start beside up to `openSites` other open sites (the village is almost always building something)
+ // the shelter is 18 logs and 2 stone: it may start beside a few other open sites (the village is almost always building something); no spare-bed condition, the housing want is tried first anyway
  if(g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length>R.openSites)return null;
  if(reserveSeconds(g,0)<R.buildReserve||(g.tribe(0).stone||0)<R.minStone)return null;
+ if(!flintToolWant(g,'axe')&&!flintToolWant(g,'pickaxe'))return null;
  return 'workshop';
 }
-/** The next flint recipe the stock calls for, or null. Pure read. */
+/** The next flint recipe the stock calls for, or null. Pure read. Tools are made only for hands that lack a better one; knapping needs stone no unpaid plan wants. */
 export function flintStep(g:Game):'makeFlintAxe'|'makeFlintPick'|'knapFlint'|null{
- const i=items_(g),stone=g.tribe(0).stone||0;
- if((i.flintAxe||0)<R.axeStock&&(i.flint||0)>=R.axeFlint)return 'makeFlintAxe';
- if((i.flintPick||0)<R.pickStock&&(i.flint||0)>=R.pickFlint)return 'makeFlintPick';
- const short=(i.flintAxe||0)<R.axeStock||(i.flintPick||0)<R.pickStock;
- if(short&&(i.flint||0)<R.flintCap&&stone>=R.minStone+R.knapStone)return 'knapFlint';
+ const i=items_(g),stone=g.tribe(0).stone||0,flint=i.flint||0,wantAxe=flintToolWant(g,'axe'),wantPick=flintToolWant(g,'pickaxe');
+ if(wantAxe&&flint>=R.axeFlint)return 'makeFlintAxe';
+ if(wantPick&&flint>=R.pickFlint)return 'makeFlintPick';
+ const need=wantAxe*R.axeFlint+wantPick*R.pickFlint;
+ if(need>flint&&flint<R.flintCap&&stone>=R.minStone+R.knapStone&&!stoneShortage(g))return 'knapFlint';
  return null;
 }
 const next=new WeakMap<Game['state'],number>();

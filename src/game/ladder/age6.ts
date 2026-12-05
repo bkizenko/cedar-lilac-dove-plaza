@@ -8,12 +8,12 @@
 import type {Game} from '../sim';
 import {defineRecipe} from '../recipeDefine';
 
-/** Switches (tests flip them; defaults on, but every effect is still gated on a shared-routes world). */
+/** Switches (tests flip them; every effect is gated on a shared-routes world). */
 export const AGE6_RULES={
  /** The flint chain exists (recipe, trade good, rival stock). */
  flint:true,
- /** Auto villages build a crafting shelter, knap flint and make flint axes and picks. DEFAULT OFF: with it on, fam6-measure RSEED 2 t7200-9000 lost 35 s to food-0 (baseline 0): the shelter and knapping pull hands at a thin larder. Needs a gentler trigger before it ships on. */
- auto:false,
+ /** Auto villages build a crafting shelter, knap flint and make flint axes and picks, each only for the hands that lack a flint-or-better tool and only from a healthy larder (ready reserve 600 s to lay the shelter, 450 s to knap). DEFAULT ON: fam6-measure RSEED 1 and 2 t7200-9000 against AGE6_OFF: food-0 0 s and 0 s, population 75 and 75 (no worse on either seed); the first, over-strict trigger had lost 35 s to food-0 on RSEED 2. */
+ auto:true,
  /** Rival societies knap flint as stock. */
  rivals:false,
  /** Quarried stone paid per knapping batch and flint it yields (flint nodules are a minority of the bed). */
@@ -21,7 +21,7 @@ export const AGE6_RULES={
  /** Flint a tool takes. */
  axeFlint:2,pickFlint:3,
  /** Auto keeps this many of each flint tool in store (the resident draws them) and works only from a healthy larder. */
- axeStock:3,pickStock:2,flintCap:8,minReserve:450,buildReserve:900,minPop:16,minStone:10,openSites:2,
+ axeStock:3,pickStock:2,flintCap:8,minReserve:450,buildReserve:600,minPop:12,minStone:3,openSites:3,
  /** Rival stock: food paid per batch (the same labour cut() as the ladder goods), cap held. */
  rivalFood:5,rivalOut:2,rivalCap:10,rivalMinPop:6} as const;
 export const AGE6_ITEMS=['flint','flintAxe','flintPick'] as const;

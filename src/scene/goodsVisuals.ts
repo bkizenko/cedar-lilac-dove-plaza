@@ -18,6 +18,7 @@ export const GOODS_VISUAL:Record<string,GoodVisual>={
  food:{icon:'provisions',style:'basket',mat:'woodLight',unit:12},spears:{icon:'spear',style:'bundle',mat:'woodMid',unit:6},bows:{icon:'bow',style:'bundle',mat:'woodDark',unit:6},blades:{icon:'blade',style:'ingots',mat:'iron',unit:4},paddedArmor:{icon:'armor',style:'bundle',mat:'cloth',unit:4},
  basket:{icon:'basket',style:'basket',mat:'thatch',unit:6},goat:{icon:'goat',style:'crate',mat:'woodLight',unit:1,led:true},
  cordage:{icon:'cordage',style:'coil',mat:'thatch',unit:6},pottery:{icon:'pot',style:'pots',mat:'tile',unit:6},hides:{icon:'hide',style:'bundle',mat:'woodMid',unit:6},cloth:{icon:'cloth',style:'bundle',mat:'cloth',unit:8},
+ flint:{icon:'flint',style:'block',mat:'stoneDark',unit:8},
 };
 const FALLBACK:GoodVisual={icon:'parcel',style:'crate',mat:'woodLight',unit:10};
 export const goodVisual=(kind:string):GoodVisual=>GOODS_VISUAL[kind]??FALLBACK;
