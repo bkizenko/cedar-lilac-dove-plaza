@@ -80,6 +80,7 @@ import {enableRivalCompetence,rivalMultipliers} from './rivalCompetence';
 import {tickRivalConquest} from './rivalConquest';
 import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowth';
 import {tickRivalHerding} from './rivalHerding';
+import {tickRivalWool} from './rivalWool';
 import {RIVAL_FIRST_HARVEST_SECONDS,difficultyId,difficultyTemperature,difficultyGrievance,initializeDifficultyOpening,rivalDifficulty,rivalHousingLead} from './difficulty';
 import{primaryCommunityHome}from'./communityCaches';
 import{workRuntime}from'./workRuntime';
@@ -5883,6 +5884,7 @@ export class Game {
     manageRivalFields(this,team);
     developRivalThreshing(this,team);
     tickRivalHerding(this,team); // profiled rivals only: finite seeded herd of real tamed wild animals (rivalHerding.ts)
+    tickRivalWool(this,team); // WOOL3: society-level wool from the rival's sheep (rivalWool.ts), shared-routes worlds only
     developRivalPlots(this,team);
     developRivalCoast(this,team);
     developRivalInstitutions(this,team);

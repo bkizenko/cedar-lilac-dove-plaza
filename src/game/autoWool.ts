@@ -32,6 +32,11 @@ export const WOOL_RULES={reviewSeconds:5,/** the village is big enough to spare 
  * (the clip sat unshorn at 4 units for 1000+ s). `stone`: from spring to autumn, while a pen stands and stone is under `reserve` (`reserveNoShop` while no fibre workshop stands), one free hand is sent to the nearest outcrop;
  * it waits for the food guards (ready reserve >= minReserve) so no hand leaves food in a thin larder. `shearer`: assignHusbandry only gets a worker, never a militia spearman. Default and hash worlds: woolAutoOn already excludes them. */
 export const WOOL2_RULES={stone:true,shearer:true,reserve:6,reserveNoShop:8,miners:1,minReserve:300,cooldown:90};
+/** WOOL3: the chain was starved of hands, not of sheep (seed 2 at t6900: 15 sheep, 60 units of fleece unshorn, raw wool 0, bast 4 and cordage 0 for 1500 s, one shearer and one craft step per review, and only an idle hand ever walked to the stores).
+ * `speed`: up to `shearers` shearers at once (one when fewer than `shearTwo` sheep are ripe), up to `steps` recipes per review on different workplaces (cordage first when felt waits for it), and a hand at a gather
+ * job may be walked to the stores for wool work once the larder holds `pullReserve` seconds (above the 300 s start guard). `societies`: rival societies with a herd shear it, wash it and felt it as society-level stock (rivalWool.ts).
+ * Shared-routes worlds only; every guard of WOOL_RULES.minReserve still applies. */
+export const WOOL3_RULES={speed:true,societies:true,shearers:3,shearTwo:4,steps:2,pullReserve:450,secondShopStock:16};
 export{woolRuntime};
 const R=WOOL_RULES;
 const active=woolAutoOn;
@@ -54,6 +59,7 @@ export function woolBuildWanted(g:Game):BldType|null{
  const rich=reserveSeconds(g,0)>=R.minReserve2&&g.popCap(0)-g.popNow(0)>=R.spareBeds;
  const pens=mine(g,'pen');
  if(!pens.length){if(!rich)return null;return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
+ if(WOOL3_RULES.speed&&mine(g,'fibreWorkshop').length===1&&done(g,'fibreWorkshop').length===1&&((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=WOOL3_RULES.secondShopStock&&reserveSeconds(g,0)>=R.minReserve2)return 'fibreWorkshop';
  if(!mine(g,'fibreWorkshop').length&&reserveSeconds(g,0)>=R.minReserve&&(woolPens(g).some(p=>sheepInPen(g,p)>0)||(items_(g).rawWool||0)>0))return 'fibreWorkshop';
  return null;
 }
@@ -139,13 +145,17 @@ function stoneSupply(g:Game,c:Clock){
 function shear(g:Game){
  for(const pen of woolPens(g)){
   if(WOOL2_RULES.shearer)for(const u of g.state.units)if(u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.type!=='worker'){u.husbandryWork=undefined;u.order='idle';}
-  if(g.state.units.some(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'))continue;
+  // WOOL3: a shear job whose unit was put back on a gather or idle order never runs (the executor needs 'hold') and, counted as working, kept every other shearer away: clear it and free the sheep
+  if(WOOL3_RULES.speed)for(const u of g.state.units)if(u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.progress===0&&['gather','idle'].includes(u.order)){u.husbandryWork=undefined;u.order='idle';}
+  const working=g.state.units.filter(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&(!WOOL3_RULES.speed||!u.husbandryWork.paused)).length;
+  if(working>0&&!WOOL3_RULES.speed)continue;
   const ripe=penAnimals(g,pen.id).filter(a=>a.species==='sheep'&&a.fleece&&g.state.time-a.born>=herdMaturity('sheep',g.state)&&a.fleece.units>=R.shearAt&&insidePen(pen,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>b.fleece!.units-a.fleece!.units);
-  if(!ripe.length||reserveSeconds(g,0)<R.minReserve)continue;
+  const cap=!WOOL3_RULES.speed?1:ripe.length+working>=WOOL3_RULES.shearTwo?WOOL3_RULES.shearers:1;
+  if(!ripe.length||working>=cap||reserveSeconds(g,0)<R.minReserve)continue;
   if(!assignWorker(g,pen.id,'shear'))continue;
-  // the executor takes the first sheep with a unit of fleece; point the job at the ripest one
-  const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
-  if(u)u.husbandryWork!.animal=ripe[0].id;
+  // the executor takes the first sheep with a unit of fleece; point the first job at the ripest one (later ones keep the unreserved sheep the executor chose)
+  if(working===0){const u=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.phase==='pen'&&u.husbandryWork.progress===0);
+   if(u)u.husbandryWork!.animal=ripe[0].id;}
  }
 }
 const atStores=(g:Game,u:Unit)=>atSupplyDrop(g,u,0);
@@ -156,8 +166,22 @@ function walkToStores(g:Game,u:Unit,c:Clock):boolean{
  g.interruptMission(u);u.order='move';u.tx=d.p!.x;u.tz=d.p!.z;u.target=null;u.node=null;u.workReason='Walking to the stores for wool work';g.invalidateRoute(u);c.walked.set(u.id,g.state.time+90);return true;
 }
 const busyAt=(g:Game,b:Building)=>(g.state.production?.projects||[]).some(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase));
+type Step={recipe:'washWool'|'feltWool'|'twistCordageHand';site:'fibreWorkshop'|'hearth'};
+/** Every wool recipe the stock allows, in priority order. Pure read. */
+export function woolSteps(g:Game):Step[]{
+ const i=items_(g),out:Step[]=[];
+ const cord=(i.plantFibre||0)>=4&&(i.cordage||0)<R.cordageFloor+Math.ceil((i.felt||0)/2)&&done(g,'hearth').length>0;
+ // WOOL3: felt waits at the tailor for one cordage: twist it first
+ if(WOOL3_RULES.speed&&cord&&(i.felt||0)>=2&&(i.cordage||0)<1)out.push({recipe:'twistCordageHand',site:'hearth'});
+ const wash:Step[]=(i.rawWool||0)>=4&&done(g,'fibreWorkshop').length?[{recipe:'washWool',site:'fibreWorkshop'}]:[];
+ const felt:Step[]=(i.cleanWool||0)>=4&&(i.felt||0)<R.feltCap&&done(g,'fibreWorkshop').length?[{recipe:'feltWool',site:'fibreWorkshop'}]:[];
+ // WOOL3: with one workplace per recipe, washing first starved felting (clean wool 22, felt 0): felt first while there is clean wool for it
+ out.push(...(WOOL3_RULES.speed?[...felt,...wash]:[...wash,...felt]));
+ if(cord&&!out.some(s=>s.recipe==='twistCordageHand'))out.push({recipe:'twistCordageHand',site:'hearth'});
+ return out;
+}
 /** The next wool recipe the stock allows and its workplace type, or null. Pure read. */
-export function woolStep(g:Game):{recipe:'washWool'|'feltWool'|'twistCordageHand';site:'fibreWorkshop'|'hearth'}|null{
+export function woolStep(g:Game):Step|null{
  const i=items_(g);
  if((i.rawWool||0)>=4&&done(g,'fibreWorkshop').length)return{recipe:'washWool',site:'fibreWorkshop'};
  if((i.cleanWool||0)>=4&&(i.felt||0)<R.feltCap&&done(g,'fibreWorkshop').length)return{recipe:'feltWool',site:'fibreWorkshop'};
@@ -165,12 +189,25 @@ export function woolStep(g:Game):{recipe:'washWool'|'feltWool'|'twistCordageHand
  return null;
 }
 function craft(g:Game,c:Clock){
- const step=woolStep(g);if(!step||reserveSeconds(g,0)<R.minReserve)return;
- const b=done(g,step.site).find(b=>!busyAt(g,b));if(!b)return;
- const hands=g.state.units.filter(u=>freeHand(g,u)&&u.order!=='gather');
- const here=hands.filter(u=>atStores(g,u)).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z));
- for(const u of here){if(productionIssue(g,step.recipe,b.id,u.id))continue;if(beginProduction(g,step.recipe,b.id,u.id))return;}
- const idle=hands.find(u=>u.order==='idle'&&!atStores(g,u));if(idle)walkToStores(g,idle,c);
+ if(reserveSeconds(g,0)<R.minReserve)return;
+ const steps=WOOL3_RULES.speed?woolSteps(g):(()=>{const s=woolStep(g);return s?[s]:[];})();
+ let started=0;
+ for(const step of steps){
+  if(started>=(WOOL3_RULES.speed?WOOL3_RULES.steps:1))break;
+  const b=done(g,step.site).find(b=>!busyAt(g,b));if(!b)continue;
+  const hands=g.state.units.filter(u=>freeHand(g,u)&&u.order!=='gather'&&!u.productionProjectId);
+  const here=hands.filter(u=>atStores(g,u)).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z));
+  let ok=false;
+  for(const u of here){if(productionIssue(g,step.recipe,b.id,u.id))continue;if(beginProduction(g,step.recipe,b.id,u.id)){ok=true;break;}}
+  if(ok){started++;continue;}
+  if(here.length)continue;
+  const idle=hands.find(u=>u.order==='idle'&&!atStores(g,u));if(idle){walkToStores(g,idle,c);continue;}
+  // WOOL3: nobody idle: a gatherer is walked in, only from a healthy larder
+  if(WOOL3_RULES.speed&&reserveSeconds(g,0)>=WOOL3_RULES.pullReserve){
+   const gh=g.state.units.filter(u=>freeHand(g,u)&&u.order==='gather'&&!atStores(g,u)).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z))[0];
+   if(gh)walkToStores(g,gh,c);
+  }
+ }
 }
 /** Cordage for the coats: once felt is coming (clean wool, felt or a pen with sheep) and the stores run short of cordage and bast, one hand inspects trees and gathers a batch. */
 function fibre(g:Game,c:Clock){
