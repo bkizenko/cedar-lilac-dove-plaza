@@ -37,6 +37,10 @@ export const WOOL2_RULES={stone:true,shearer:true,reserve:6,reserveNoShop:8,mine
  * job may be walked to the stores for wool work once the larder holds `pullReserve` seconds (above the 300 s start guard). `societies`: rival societies with a herd shear it, wash it and felt it as society-level stock (rivalWool.ts).
  * Shared-routes worlds only; every guard of WOOL_RULES.minReserve still applies. */
 export const WOOL3_RULES={speed:true,societies:true,shearers:3,shearTwo:4,steps:2,pullReserve:450,secondShopStock:16};
+/** WOOL4: after WOOL3 raw wool still piled up (24 at t5600 with felt and coat stock 0): one fibre workshop does one recipe at a time (wash 35 s, felt 80 s, plus the carrying legs), and the second workshop was never laid out because
+ * the village almost always has an open building site (`busy` returned before the wool check). `shops`: with raw+clean wool at `stock[n-1]` a workshop number n+1 (up to `maxShops`) is laid out although up to `sites` other sites are open.
+ * `parallel`: wash and felt steps repeat (one per free workshop and free hand, at most `steps` per review). Shared-routes worlds only, on top of WOOL3 speed. */
+export const WOOL4_RULES={shops:true,parallel:true,maxShops:3,stock:[10,24] as readonly number[],sites:2,steps:4};
 export{woolRuntime};
 const R=WOOL_RULES;
 const active=woolAutoOn;
@@ -54,12 +58,21 @@ const woolPens=(g:Game)=>done(g,'pen');
 /** Auto growth asks for a pen when wild sheep are in reach and none stands, and for a fibre workshop once a pen holds sheep (or fleece is waiting). Pure read. */
 export function woolBuildWanted(g:Game):BldType|null{
  if(!active(g)||g.popNow(0)<R.minPop||!hearthFinished(g))return null;
- const busy=g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type!=='farm'&&!g.finished(b));
- if(busy)return null;
+ const open=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length;
+ // WOOL4: a further workshop may start beside a couple of open sites when wool is piling up
+ if(open>0){
+  if(!(WOOL4_RULES.shops&&WOOL3_RULES.speed&&open<=WOOL4_RULES.sites))return null;
+  const shops=mine(g,'fibreWorkshop');
+  if(!shops.length||shops.length>=WOOL4_RULES.maxShops||shops.some(b=>!g.finished(b))||mine(g,'pen').some(b=>!g.finished(b)))return null;
+  const need=WOOL4_RULES.stock[shops.length-1]??1e9;
+  return ((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=need&&reserveSeconds(g,0)>=R.minReserve2&&g.popCap(0)-g.popNow(0)>=R.spareBeds?'fibreWorkshop':null;
+ }
  const rich=reserveSeconds(g,0)>=R.minReserve2&&g.popCap(0)-g.popNow(0)>=R.spareBeds;
  const pens=mine(g,'pen');
  if(!pens.length){if(!rich)return null;return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
- if(WOOL3_RULES.speed&&mine(g,'fibreWorkshop').length===1&&done(g,'fibreWorkshop').length===1&&((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=WOOL3_RULES.secondShopStock&&reserveSeconds(g,0)>=R.minReserve2)return 'fibreWorkshop';
+ if(WOOL4_RULES.shops&&WOOL3_RULES.speed){const n=mine(g,'fibreWorkshop').length;
+  if(n>=1&&n<WOOL4_RULES.maxShops&&done(g,'fibreWorkshop').length===n&&((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=(WOOL4_RULES.stock[n-1]??1e9)&&reserveSeconds(g,0)>=R.minReserve2)return 'fibreWorkshop';
+ }else if(WOOL3_RULES.speed&&mine(g,'fibreWorkshop').length===1&&done(g,'fibreWorkshop').length===1&&((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=WOOL3_RULES.secondShopStock&&reserveSeconds(g,0)>=R.minReserve2)return 'fibreWorkshop';
  if(!mine(g,'fibreWorkshop').length&&reserveSeconds(g,0)>=R.minReserve&&(woolPens(g).some(p=>sheepInPen(g,p)>0)||(items_(g).rawWool||0)>0))return 'fibreWorkshop';
  return null;
 }
@@ -173,8 +186,10 @@ export function woolSteps(g:Game):Step[]{
  const cord=(i.plantFibre||0)>=4&&(i.cordage||0)<R.cordageFloor+Math.ceil((i.felt||0)/2)&&done(g,'hearth').length>0;
  // WOOL3: felt waits at the tailor for one cordage: twist it first
  if(WOOL3_RULES.speed&&cord&&(i.felt||0)>=2&&(i.cordage||0)<1)out.push({recipe:'twistCordageHand',site:'hearth'});
- const wash:Step[]=(i.rawWool||0)>=4&&done(g,'fibreWorkshop').length?[{recipe:'washWool',site:'fibreWorkshop'}]:[];
- const felt:Step[]=(i.cleanWool||0)>=4&&(i.felt||0)<R.feltCap&&done(g,'fibreWorkshop').length?[{recipe:'feltWool',site:'fibreWorkshop'}]:[];
+ const shops=done(g,'fibreWorkshop').length,par=WOOL4_RULES.parallel&&WOOL3_RULES.speed;
+ const rep=(n:number,s:Step):Step[]=>Array.from({length:par?Math.max(1,Math.min(shops,n)):1},()=>s);
+ const wash:Step[]=(i.rawWool||0)>=4&&shops?rep(Math.floor((i.rawWool||0)/4),{recipe:'washWool',site:'fibreWorkshop'}):[];
+ const felt:Step[]=(i.cleanWool||0)>=4&&(i.felt||0)<R.feltCap&&shops?rep(Math.min(Math.floor((i.cleanWool||0)/4),Math.ceil((R.feltCap-(i.felt||0))/2)),{recipe:'feltWool',site:'fibreWorkshop'}):[];
  // WOOL3: with one workplace per recipe, washing first starved felting (clean wool 22, felt 0): felt first while there is clean wool for it
  out.push(...(WOOL3_RULES.speed?[...felt,...wash]:[...wash,...felt]));
  if(cord&&!out.some(s=>s.recipe==='twistCordageHand'))out.push({recipe:'twistCordageHand',site:'hearth'});
@@ -193,7 +208,7 @@ function craft(g:Game,c:Clock){
  const steps=WOOL3_RULES.speed?woolSteps(g):(()=>{const s=woolStep(g);return s?[s]:[];})();
  let started=0;
  for(const step of steps){
-  if(started>=(WOOL3_RULES.speed?WOOL3_RULES.steps:1))break;
+  if(started>=(WOOL3_RULES.speed?(WOOL4_RULES.parallel?WOOL4_RULES.steps:WOOL3_RULES.steps):1))break;
   const b=done(g,step.site).find(b=>!busyAt(g,b));if(!b)continue;
   const hands=g.state.units.filter(u=>freeHand(g,u)&&u.order!=='gather'&&!u.productionProjectId);
   const here=hands.filter(u=>atStores(g,u)).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z));

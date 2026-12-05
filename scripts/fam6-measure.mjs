@@ -8,7 +8,8 @@ import {FAM6_RULES} from '../src/game/foodSafeguards.ts';
 if(process.env.FAM6_OFF)for(const k of process.env.FAM6_OFF.split(','))if(k)FAM6_RULES[k]=false;
 import {WOOL2_RULES} from '../src/game/autoWool.ts';
 if(process.env.WOOL2_OFF){WOOL2_RULES.stone=false;WOOL2_RULES.shearer=false;}
-import {WOOL3_RULES} from '../src/game/autoWool.ts';
+import {WOOL3_RULES,WOOL4_RULES} from '../src/game/autoWool.ts';
+if(process.env.WOOL4_OFF){WOOL4_RULES.shops=false;WOOL4_RULES.parallel=false;}
 if(process.env.WOOL3_OFF){WOOL3_RULES.speed=false;WOOL3_RULES.societies=false;}
 import {FAM9_RULES} from '../src/game/foodSafeguards.ts';
 if(process.env.FAM9_OFF)FAM9_RULES.holdHearthsWhenUrgent=false;
