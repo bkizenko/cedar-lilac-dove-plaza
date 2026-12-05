@@ -3267,7 +3267,9 @@ export class WorldView {
     this.fowTerrAt = now;
     const cols: [number, number, number][] = [];
     for (let t = 0; t < game.state.tribes.length; t++) {
-      const hex = game.tribe(t)?.color || "#c4a060";
+      const raw = game.tribe(t)?.color || "#c4a060";
+      // the in-world border is drawn in the colour that society can really make (rule 5)
+      let hex = raw; try { hex = earnedHex(raw, "cloth", societyPaletteCached(game, t)); } catch { hex = raw; }
       const c = Number.parseInt(hex.replace("#", ""), 16);
       cols.push([(c >> 16) & 255, (c >> 8) & 255, c & 255]);
     }

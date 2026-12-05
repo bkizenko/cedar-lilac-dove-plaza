@@ -2,7 +2,7 @@ import {detailScale,getDetailLevel,DETAIL_RULES} from '../game/detailLevel';
 import * as THREE from 'three';
 import {BOTANICAL_SPECIES,DEFAULT_SITE,VARIANTS_PER_SPECIES,pickSpecies,pickVariant,stableUnit,type BaseForm,type BotanicalSpecies,type TreeSite} from './botanicalSpecies';
 import {botanicalTree,botanicalStump,type TreeGeometry} from './treeBotany';
-import {makeBotanicalMaterial,makeBotanicalFarMaterial,makeFarFade,FAR_FADE_EYE} from './botanicalMaterial';
+import {makeBotanicalMaterial,makeBotanicalFarMaterial,makeFarFade,FAR_FADE_EYE,TIER_EYE,type FarFade} from './botanicalMaterial';
 import {FillerLayer} from './fillerLayer';
 import type {StandField} from '../game/forestEcology';
 import type {FillerBlob} from './fillerForest';
@@ -21,6 +21,15 @@ export type ForestOptions={seed:number;/** ecological stands (src/game/forestEco
 const BARE_FAR=new THREE.Color('#5c5148');
 /** Near-tier radii as fractions of the graphics tier's treeNear (detailLevel.ts). Full-detail count is still capped nearest-first by DETAIL_RULES.maxFullTrees and hero trees by maxHeroTrees, so a wider radius never raises the triangle budget; trees past the cap fall to the mid tier and the filler cross-fade (fadeMetres) hides the hand-over. */
 export const FOREST_LOD={fullFraction:.5,midFraction:1.45} as const;
+/** Tier hand-over: a tree within `half` metres of a tier boundary is drawn in BOTH tiers with complementary screen-door dither (no pop). Half-width is a share of the
+ *  boundary distance, bounded so a boundary is never a hard line and the doubled draw stays a few percent of trees. */
+export const TIER_FADE={share:.08,minHalf:2,maxHalf:9} as const;
+export const tierHalfWidth=(boundary:number)=>Math.max(TIER_FADE.minHalf,Math.min(TIER_FADE.maxHalf,boundary*TIER_FADE.share));
+/** Which model levels a tree at eye distance `d` draws: hero, full, mid, far crown. Exactly one level outside every band, two inside one. Pure, so it is testable. */
+export function tierLevels(d:number,heroD:number,d0:number,d1:number){
+ const wh=tierHalfWidth(heroD),w0=tierHalfWidth(d0),w1=tierHalfWidth(d1);
+ return {hero:heroD>0&&d<=heroD+wh,full:d>heroD-wh&&d<=d0+w0,mid:d>d0-w0&&d<=d1+w1,far:d>d1-w1};
+}
 type Rec={sp:number;v:number;/** stand-derived size scale (ecology on); absent = the node's own scale */size?:number;sx:number;sy:number;lean:[number,number];yaw:number;hue:[number,number,number];autumn:number;timing:number};
 type Batch={mesh:THREE.InstancedMesh;state:THREE.InstancedBufferAttribute;ids:number[];capacity:number;n:number;name:string};
 const AUTUMN_CACHE=new Map<string,THREE.Color>();const autumnColor=(hex:string)=>{let c=AUTUMN_CACHE.get(hex);if(!c){c=new THREE.Color(hex);AUTUMN_CACHE.set(hex,c);}return c;};
@@ -34,9 +43,9 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  private farTrunk:THREE.InstancedMesh;private farTrunkIds:number[]=[];private far:THREE.InstancedMesh[];private farIds:number[][]=[[],[]];
  private shadows:THREE.InstancedMesh|null=null;private shadowMat:THREE.MeshBasicMaterial;private sunAz=new THREE.Vector2(-.6,.8);private sunElev=.8;private shadowOpacity=.34;
  private matrix=new THREE.Matrix4();private pos=new THREE.Vector3();private scale=new THREE.Vector3();private quat=new THREE.Quaternion();private euler=new THREE.Euler(0,0,0,'XZY');private color=new THREE.Color();private hsl={h:0,s:0,l:0};private snowColor=new THREE.Color('#d4e0dd');
- private wind:[number,number];private simFade=makeFarFade();private fill:FillerLayer;private cheapIds:number[][]=[[],[]];
+ private wind:[number,number];private simFade=makeFarFade();private tierFade:FarFade[]=[makeFarFade(),makeFarFade(),makeFarFade()];private tierMat:THREE.Material[]=[];private fill:FillerLayer;private cheapIds:number[][]=[[],[]];
  constructor(scene:THREE.Scene,o:ForestOptions){
-  this.scene=scene;this.o=o;this.wind=o.wind??[.7,.7];this.mat=makeBotanicalMaterial(this.sway);this.farMat=makeBotanicalFarMaterial(this.simFade);this.fill=new FillerLayer(scene);
+  this.scene=scene;this.o=o;this.wind=o.wind??[.7,.7];this.mat=makeBotanicalMaterial(this.sway);this.tierMat=this.tierFade.map(f=>makeBotanicalMaterial(this.sway,{tierFade:f}));this.farMat=makeBotanicalFarMaterial(this.simFade);this.fill=new FillerLayer(scene);
   const farGeo=new THREE.CylinderGeometry(1,1,1,5).translate(0,.5,0),a=new Float32Array(farGeo.attributes.position.count*3);for(let i=0;i<a.length;i+=3)a.set([.2,.12,.07],i);farGeo.setAttribute('color',new THREE.BufferAttribute(a,3));
   this.farTrunk=new THREE.InstancedMesh(farGeo,this.farMat,1);this.farTrunk.name='resource-far-rooted-trunk';this.farTrunk.count=0;this.farTrunk.frustumCulled=false;scene.add(this.farTrunk);
   const unit=(g:THREE.BufferGeometry)=>{g.computeBoundingBox();const b=g.boundingBox!,c=b.getCenter(new THREE.Vector3()),h=b.getSize(new THREE.Vector3()).multiplyScalar(.5);g.translate(-c.x,-c.y,-c.z);g.scale(1/h.x,1/h.y,1/h.z);g.computeBoundingBox();return g;};
@@ -77,14 +86,14 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  private geometryInfo(spIdx:number){let i=this.info.get(spIdx);if(!i){i=botanicalTree(BOTANICAL_SPECIES[spIdx].id,0,1);this.info.set(spIdx,i);}return i;}
  private batch(sp:number,v:number,tier:0|1|2,needed:number){
   const key=(sp*VARIANTS_PER_SPECIES+v)*3+tier;let b=this.batches.get(key);
-  if(!b){b=this.makeBatch(botanicalTree(BOTANICAL_SPECIES[sp].id,v,tier,this.cardScale).geometry,`resource-${BOTANICAL_SPECIES[sp].id}-v${v}-t${tier}`,Math.max(8,needed));this.batches.set(key,b);}
-  else if(needed>b.capacity){const old=b,nb=this.makeBatch(old.mesh.geometry,old.name,Math.max(needed,old.capacity*2),old);this.scene.remove(old.mesh);old.mesh.dispose();b=nb;this.batches.set(key,b);}
+  if(!b){b=this.makeBatch(botanicalTree(BOTANICAL_SPECIES[sp].id,v,tier,this.cardScale).geometry,`resource-${BOTANICAL_SPECIES[sp].id}-v${v}-t${tier}`,Math.max(8,needed),undefined,this.tierMat[tier]);this.batches.set(key,b);}
+  else if(needed>b.capacity){const old=b,nb=this.makeBatch(old.mesh.geometry,old.name,Math.max(needed,old.capacity*2),old,old.mesh.material as THREE.Material);this.scene.remove(old.mesh);old.mesh.dispose();b=nb;this.batches.set(key,b);}
   return b;
  }
- private makeBatch(shared:THREE.BufferGeometry,name:string,capacity:number,from?:Batch):Batch{
+ private makeBatch(shared:THREE.BufferGeometry,name:string,capacity:number,from?:Batch,material:THREE.Material=this.mat):Batch{
   const geo=new THREE.BufferGeometry();for(const k of Object.keys(shared.attributes))if(k!=='iState')geo.setAttribute(k,shared.attributes[k]);if(shared.index)geo.setIndex(shared.index);geo.boundingBox=shared.boundingBox;geo.boundingSphere=shared.boundingSphere;
   const state=new THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2);state.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iState',state);
-  const mesh=new THREE.InstancedMesh(geo,this.mat,capacity);mesh.name=name;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
+  const mesh=new THREE.InstancedMesh(geo,material,capacity);mesh.name=name;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
   if(from){mesh.instanceMatrix.array.set(from.mesh.instanceMatrix.array);(mesh.instanceColor.array as Float32Array).set(from.mesh.instanceColor!.array as Float32Array);state.array.set(from.state.array);}
   this.scene.add(mesh);return {mesh,state,ids:from?from.ids:[],capacity,n:from?from.n:0,name};
  }
@@ -109,11 +118,15 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   let heroD=Math.min(d0,DETAIL_RULES.heroTreeMetres[getDetailLevel()]);
   {const cap=DETAIL_RULES.maxHeroTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z,lift);if(q<=heroD&&ctx.known(node.x,node.z))ds.push(q);}
    if(ds.length>cap){ds.sort((x,y)=>x-y);heroD=ds[cap-1];}}
+  // tier hand-over ranges (dithered cross-fade): hero->full around heroD, full->mid around d0, mid->far crown around d1; the eye is the focus plus its lift, as the CPU measures
+  TIER_EYE.value.set(ctx.camera.x,ctx.camera.z,lift);
+  {const wh=tierHalfWidth(heroD),w0=tierHalfWidth(d0),w1=tierHalfWidth(d1);
+   this.tierFade[2].value.set(heroD-wh,heroD+wh,-2,-1);this.tierFade[0].value.set(d0-w0,d0+w0,heroD-wh,heroD+wh);this.tierFade[1].value.set(d1-w1,d1+w1,d0-w0,d0+w0);}
   // with the cosmetic filler on, sim trees beyond the individual-detail radius draw as one cheap low-poly crown (hand-over is a dithered cross-fade); the budget's real reach bounds both
   const detailEff=ctx.filler?ctx.filler.detailEff:Infinity;this.cheapIds[0].length=this.cheapIds[1].length=0;
   const reach=ctx.filler?Math.min(cullFar,ctx.filler.farEff):cullFar;
   FAR_FADE_EYE.value.set(ctx.camera.x,ctx.camera.z);
-  if(fadeM>0)this.simFade.value.set((ctx.filler?detailEff:cullFar)-fadeM,ctx.filler?detailEff:cullFar,-2,-1);else this.simFade.value.set(1e9,1e9+1,-2,-1);
+  if(fadeM>0)this.simFade.value.set((ctx.filler?detailEff:cullFar)-fadeM,ctx.filler?detailEff:cullFar,d1-tierHalfWidth(d1),d1+tierHalfWidth(d1));else this.simFade.value.set(1e9,1e9+1,d1-tierHalfWidth(d1),d1+tierHalfWidth(d1));
   const fillerCounts={trees:0,far:0,blobs:0,cheap:0};this.fill.begin();
   const farCounts=[0,0];let farTrunks=0,blobs=0,midTrees=0,fullTrees=0,heroTrees=0,leafy=0;this.farTrunkIds.length=0;this.farIds[0].length=this.farIds[1].length=0;
   // two passes would let batches size exactly; instead capacity doubles on demand
@@ -124,7 +137,8 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
    const dx=node.x-ctx.camera.x,dz=node.z-ctx.camera.z,distance=Math.hypot(dx,dz);if(distance>reach)continue;
    const rec=this.rec(node),sp=BOTANICAL_SPECIES[rec.sp],stump=node.amount<=0&&!node.planted,fall=this.fallProgress(node.id,(node as {felledAt?:number}).felledAt,stump,!!node.filler),growth=node.planted?.18+.6*Math.max(0,1-node.regenT/120):1,s=(rec.size??node.scale)*growth*(ctx.reveal?ctx.reveal(node.x,node.z):1),eyeDistance=lift?Math.hypot(distance,lift):distance;
    const tier:0|1|2=node.filler?2:eyeDistance<=d0?0:eyeDistance<=d1?1:2,heroTier:0|1|2=tier===0&&eyeDistance<=heroD&&!node.filler?2:tier; // cosmetic filler never uses the pickable individual tiers
-   if(tier===2&&ctx.inView&&!ctx.inView(node.x,node.z,10))continue;
+   const lv=node.filler?{hero:false,full:false,mid:false,far:true}:tierLevels(eyeDistance,heroD,d0,d1);
+   if(!lv.hero&&!lv.full&&!lv.mid&&ctx.inView&&!ctx.inView(node.x,node.z,10))continue;
    if(node.filler)fillerCounts.trees++;
    if(stump){
     if(distance>d1)continue;
@@ -144,13 +158,18 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
    this.color.multiplyScalar(1.04+.2*rec.hue[2]);
    if(ctx.marked?.(node.id))this.color.set('#c58e43');
    if(distance<=Math.min(near*2.2,165)&&!stump){blobs=this.blob(node,s,sp.crownR*rec.sx*(sp.arch==='palm'?.5:.85),blobs);}
-   if(tier!==2){
-    const key=(rec.sp*VARIANTS_PER_SPECIES+rec.v)*3+heroTier,need=(tally.get(key)??0)+1;tally.set(key,need);
-    const b=this.batch(rec.sp,rec.v,heroTier as 0|1|2,need),i=b.n++;b.ids.push(node.id);
+   if(lv.hero||lv.full||lv.mid){
+    // inside a tier boundary band the tree is placed in two tiers; their materials fade complementary (dither), so the swap never pops
+    for(const bt of [2,0,1] as const){
+    if(!(bt===2?lv.hero:bt===0?lv.full:lv.mid))continue;
+    const key=(rec.sp*VARIANTS_PER_SPECIES+rec.v)*3+bt,need=(tally.get(key)??0)+1;tally.set(key,need);
+    const b=this.batch(rec.sp,rec.v,bt,need),i=b.n++;b.ids.push(node.id);
     this.pos.set(node.x,node.y,node.z);this.euler.set(rec.lean[1],rec.yaw,-rec.lean[0]);this.quat.setFromEuler(this.euler);this.scale.set(s*rec.sx,s*rec.sy,s*rec.sx);if(fall>0){this.fallAxis.set(Math.cos(rec.yaw),0,Math.sin(rec.yaw));this.fallQuat.setFromAxisAngle(this.fallAxis,(Math.PI/2)*fall*fall*.97);this.quat.premultiply(this.fallQuat);}this.matrix.compose(this.pos,this.quat,this.scale);
     b.mesh.setMatrixAt(i,this.matrix);b.mesh.setColorAt(i,this.color);b.state.setXY(i,density,snow);
-    if(tier===0)fullTrees++;else midTrees++;if(heroTier===2)heroTrees++;if(density>.05||sp.evergreen)leafy++;
-   }else{
+    }
+    if(tier!==2){if(tier===0)fullTrees++;else midTrees++;if(heroTier===2)heroTrees++;if(density>.05||sp.evergreen)leafy++;}
+   }
+   if(lv.far){
     const g=this.geometryInfo(rec.sp),fl=node.filler===true;
     const bareFar=dec&&density<=.05,bk=bareFar?.62:1;if(bareFar)this.color.set(BARE_FAR).lerp(this.snowColor,snow*.5);
     if(distance>detailEff-fadeM){
@@ -201,7 +220,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   for(const b of this.batches.values()){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.dispose();}this.batches.clear();
   if(this.stumps){this.scene.remove(this.stumps.mesh);this.stumps.mesh.geometry.dispose();this.stumps.mesh.dispose();}
   for(const m of this.far){this.scene.remove(m);m.geometry.dispose();m.dispose();}this.scene.remove(this.farTrunk);this.farTrunk.geometry.dispose();this.farTrunk.dispose();
-  if(this.shadows){this.scene.remove(this.shadows);this.shadows.dispose();}this.shadowMat.dispose();this.fill.dispose();this.mat.dispose();this.farMat.dispose();
+  if(this.shadows){this.scene.remove(this.shadows);this.shadows.dispose();}this.shadowMat.dispose();this.fill.dispose();this.mat.dispose();for(const m of this.tierMat)m.dispose();this.farMat.dispose();
  }
 }
 const b0=(b:Batch|null)=>b?b.n:0;

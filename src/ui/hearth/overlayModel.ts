@@ -58,7 +58,9 @@ export function paintOverlays(src:OverlaySources,active:ReadonlySet<OverlayKey>,
    const n=y*N+x,t=team[n];if(t===TERRITORY_NONE)continue;
    if(t===TERRITORY_CONTESTED){if((x+y)%3===0)blend(out,n*4,255,226,140,170);drew=true;continue;}
    const c=src.color(t);
-   const edge=(x>0&&team[n-1]!==t)||(x<N-1&&team[n+1]!==t)||(y>0&&team[n-N]!==t)||(y<N-1&&team[n+N]!==t);
+   // An outline follows a border with another region or open ground, never the edge of the fog.
+   const diff=(m:number)=>team[m]!==t&&seen[m]===1;
+   const edge=(x>0&&diff(n-1))||(x<N-1&&diff(n+1))||(y>0&&diff(n-N))||(y<N-1&&diff(n+N));
    blend(out,n*4,c[0],c[1],c[2],edge?EDGE_ALPHA:FILL_ALPHA);drew=true;
   }
  }
