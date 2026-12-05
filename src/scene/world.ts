@@ -75,6 +75,9 @@ import {painterAtmosphere,makePainterSky,PAINTER_GRADE_SHADER} from './painterAt
 import {painterSway} from './painterVegetationMaterial';
 import {setBuildingGrammar} from './buildingFamilies';
 import {skinOfTeam} from '@/game/skinState';
+import {societyPaletteCached} from '@/game/palette/society';
+import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
+import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
@@ -352,6 +355,8 @@ export class WorldView {
   /** CivSkins (civSkin.ts): when on (default, village style only) every society's buildings are drawn through its own skin; off = the neutral Village grammar for all. Never deletes the old grammars. */
   private skinsOn=(()=>{try{if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('skins')==='0')return false;}catch{/* on */}try{if(typeof localStorage!=='undefined'&&localStorage.getItem('hearthwild.skins')==='0')return false;}catch{/* on */}return true;})();
   setSkinsEnabled(on:boolean){this.skinsOn=on;}
+  /** ERA-TRUE LOOK (rule 5): what each society has earned (pigments, forms), re-read from the game at most every few sim seconds. Every society, every render style. */
+  private earnedOf(game:Game,team:number):PaletteAllowance{return societyPaletteCached(game,team);}
   getSkinsEnabled(){return this.skinsOn;}
   /** Per team: the ruler last seen and the sim time until which the banners hang at half-mast (a succession just happened). Visual only, never saved. */
   private mourning=new Map<number,{ruler:string;until:number}>();
@@ -2173,13 +2178,13 @@ export class WorldView {
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
             for(const m of plotModules(b))carvedList.push({worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
-              x:b.x+m.x,y:foundationProfile(game,b).level,z:b.z+m.z,...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:0,progress:ys,b});
+              x:b.x+m.x,y:foundationProfile(game,b).level,z:b.z+m.z,earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:0,progress:ys,b});
             continue;
           }
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
           const side=type==='dock'?waterSideFor(b.x,b.z,(x,z)=>game.height(x,z)<game.waterAt(x,z)+.1):undefined;
           carvedList.push({worldSeed:game.state.seed,type,id:b.id,era:lineEra,footprint:{w:b.w,d:b.d},settlementSeed:b.team,x:b.x,y:foundationProfile(game,b).level,z:b.z,
-            ...(inLine?{join}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:gYaw,progress:ys,b});
+            ...(inLine?{join}:{}),...(type==='gate'&&b.gateOpen?{gateOpen:true}:{}),...(side?{waterSide:side}:{}),earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:gYaw,progress:ys,b});
           continue;
         }
         if(this.renderStyle==='carved'&&!modular&&!b.bridge&&!fort&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)){
@@ -2222,6 +2227,7 @@ export class WorldView {
           if(mesh.instanceColor){
             if(!civicPartColor(type,part,part==='timber'?identity.timber:identity.roof,_c))_c.set(part==='timber'?(b.plannedCost?"#87b7cb":type==="moat"?"#49787e":type==="trench"?"#493b27":type==="stonewall"?"#aaa494":type==="farm"?"#ffffff":identity.timber):type==="cornerstone"?game.tribe(b.team).color:identity.roof);
             if(type==="farm"&&part==="extra")_c.set(b.crop?.ripened&&b.crop.remaining>0?"#f1d16b":b.crop?.planted?"#b1df70":"#887453");
+            if(type!=="farm"&&type!=="moat"&&!b.plannedCost)_c.set(earnedHex('#'+_c.getHexString(),'paint',this.earnedOf(game,b.team))); // rule 5: the classic kit's team roofs and timbers also show only earned colour
             if(type!=="farm"&&!fort)_c.multiplyScalar(character.tint);
             mesh.setColorAt(i,_c);
           }
@@ -2292,7 +2298,7 @@ export class WorldView {
   private syncWonders(game:Game){
     const list=game.state.wonders;if(!list?.length&&!this.wonderLayer)return;
     const layer=this.wonderLayer||(this.wonderLayer=new WonderLayer(this.scene));
-    layer.sync(list||[],this.camera.position,t=>this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,t):null,(x,z)=>game.height(x,z),(x,z)=>game.exploredAt(x,z));
+    layer.sync(list||[],this.camera.position,t=>this.skinsOn&&this.styleId==='village'?earnSkin(skinOfTeam(game.state,t),this.earnedOf(game,t)):null,(x,z)=>game.height(x,z),(x,z)=>game.exploredAt(x,z));
   }
 
   /** The ONE place a roofed building becomes carved-generator input. The finished building (syncBuildings) and the placement ghost (setGhost) both call it, so the preview is the same model, skin, heraldry and facing as what gets built. */
@@ -2303,7 +2309,7 @@ export class WorldView {
   private carvedInputBase(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
-    return {worldSeed:game.state.seed,type,id:b.id,era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},
+    return {worldSeed:game.state.seed,type,id:b.id,era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:{})};
   }
@@ -2319,7 +2325,7 @@ export class WorldView {
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
       if(type==='warehouse'){
         const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,era=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
-        const inputs=plotModules(b).map(m=>({m,input:{worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team)}:{})}}));
+        const inputs=plotModules(b).map(m=>({m,input:{worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,earned:this.earnedOf(game,b.team),...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team)}:{})}}));
         const variants=inputs.map(({m,input})=>({m,v:carvedVariantFor(input)}));
         if(variants.every(q=>q.v)){
           plan=keep(variants.map(q=>q.v!.key+'@'+q.m.x+','+q.m.z).join('|'),()=>{
