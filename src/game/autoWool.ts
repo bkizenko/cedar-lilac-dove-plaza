@@ -95,11 +95,11 @@ export function penPlan(g:Game,hall:{x:number;z:number}):{x:number;z:number;w:nu
  const spot=g.findOpenSpot(hall.x,hall.z,'pen',0);
  return spot&&ok(spot.x,spot.z,10,R.minPenCapacity)?{x:spot.x,z:spot.z,w:10,d:10}:null;
 }
-type Clock={review:number;scouts:Map<number,{sheep:number;until:number}>;cool:Map<number,number>;walked:Map<number,number>};
+export type Clock={review:number;scouts:Map<number,{sheep:number;until:number}>;cool:Map<number,number>;walked:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
-const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,scouts:new Map(),cool:new Map(),walked:new Map()};clocks.set(g.state,c);}return c;};
+export const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,scouts:new Map(),cool:new Map(),walked:new Map()};clocks.set(g.state,c);}return c;};
 /** An adult who can be sent on a wool errand without pulling someone off a paid job; idle first, then food gatherers. */
-const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.emergency&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&!u.productionProjectId&&!u.fibreWork&&!u.tamingWork&&!u.husbandryWork&&!hasTaskCommitment(u)&&['idle','hold','gather'].includes(u.order);
+export const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.emergency&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&!u.productionProjectId&&!u.fibreWork&&!u.tamingWork&&!u.husbandryWork&&!hasTaskCommitment(u)&&['idle','hold','gather'].includes(u.order);
 const rank=(u:Unit)=>u.order==='gather'?1:0;
 function tame(g:Game,c:Clock){
  const seeded=(p:Building)=>{const h=(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===p.id&&a.hp>0);return h.length>=R.seedPair&&h.some(a=>a.sex==='male')&&h.some(a=>a.sex==='female');};
@@ -178,14 +178,14 @@ function shear(g:Game){
    if(u)u.husbandryWork!.animal=ripe[0].id;}
  }
 }
-const atStores=(g:Game,u:Unit)=>atSupplyDrop(g,u,0);
-function walkToStores(g:Game,u:Unit,c:Clock):boolean{
+export const atStores=(g:Game,u:Unit)=>atSupplyDrop(g,u,0);
+export function walkToStores(g:Game,u:Unit,c:Clock):boolean{
  if((c.walked.get(u.id)??-Infinity)>g.state.time)return false;
  const d=supplyDrops(g,0).map(d=>({d,p:supplyApproach(g,u,d)})).filter(x=>!!x.p).sort((a,b)=>Math.hypot(a.p!.x-u.x,a.p!.z-u.z)-Math.hypot(b.p!.x-u.x,b.p!.z-u.z))[0];
  if(!d||Math.hypot(d.p!.x-u.x,d.p!.z-u.z)>260)return false;
  g.interruptMission(u);u.order='move';u.tx=d.p!.x;u.tz=d.p!.z;u.target=null;u.node=null;u.workReason='Walking to the stores for wool work';g.invalidateRoute(u);c.walked.set(u.id,g.state.time+90);return true;
 }
-const busyAt=(g:Game,b:Building)=>(g.state.production?.projects||[]).some(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase));
+export const busyAt=(g:Game,b:Building)=>(g.state.production?.projects||[]).some(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase));
 type Step={recipe:'washWool'|'feltWool'|'twistCordageHand';site:'fibreWorkshop'|'hearth'};
 /** Every wool recipe the stock allows, in priority order. Pure read. */
 export function woolSteps(g:Game):Step[]{

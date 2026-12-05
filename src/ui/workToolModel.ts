@@ -6,7 +6,7 @@ export const WORK_TOOL_CLASSES:readonly WorkToolClass[]=['axe','pickaxe','fishin
 export const WORK_TOOL_CLASS_LABEL:Record<WorkToolClass,string>={axe:'Axes',pickaxe:'Picks',fishing:'Fishing gear'};
 const TASK_LABEL:Record<WorkToolClass,string>={axe:'woodcutting',pickaxe:'mining',fishing:'fishing'};
 export const WORK_TOOL_WORN_BELOW=.2;
-const TIER_ORDER=['bone','stone','copper','bronze','iron'] as const;
+const TIER_ORDER=['bone','stone','flint','copper','bronze','iron'] as const;
 
 export type ToolWearRow={cls:WorkToolClass;id:WorkToolId|null;name:string;left:number;life:number;fraction:number;state:'none'|'ok'|'worn'};
 /** One row per class the resident carries, or (when `all`) a row for each class including empty hands. */
