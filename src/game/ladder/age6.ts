@@ -1,0 +1,39 @@
+/** AGE6 (AGE-06 slice 1): flint for the Stone Age, the first age, where players spend the most time and no new material ever arrived.
+ * Flint (chert) nodules lie in chalk and limestone beds; Stone Age people knapped them into blades and axe heads with an edge far keener than
+ * an unflaked cobble (Encyclopaedia Britannica: flint, Stone Age, tool). A paid knapping batch at a crafting shelter turns quarried stone
+ * into flint; flint edges a woodcutter's axe and a miner's pick that cut and break faster than the plain hafted stone ones. Rival societies
+ * knap flint as society stock and sell the surplus. Flint is an item kind, not a ResKind: ResKind keys 30 save/trade tables and every default world hash.
+ * Pure data (no runtime import of Game or production, so contentExtensions can import it). Every output is a paid batch; nothing is minted.
+ * Shared-routes (flowFieldVersion 1) worlds only; default and hash worlds never see a flint recipe, stock or trade offer. */
+import type {Game} from '../sim';
+import {defineRecipe} from '../recipeDefine';
+
+/** Switches (tests flip them; defaults on, but every effect is still gated on a shared-routes world). */
+export const AGE6_RULES={
+ /** The flint chain exists (recipe, trade good, rival stock). */
+ flint:true,
+ /** Auto villages build a crafting shelter, knap flint and make flint axes and picks. DEFAULT OFF: with it on, fam6-measure RSEED 2 t7200-9000 lost 35 s to food-0 (baseline 0): the shelter and knapping pull hands at a thin larder. Needs a gentler trigger before it ships on. */
+ auto:false,
+ /** Rival societies knap flint as stock. */
+ rivals:false,
+ /** Quarried stone paid per knapping batch and flint it yields (flint nodules are a minority of the bed). */
+ knapStone:3,knapOut:2,knapSeconds:50,
+ /** Flint a tool takes. */
+ axeFlint:2,pickFlint:3,
+ /** Auto keeps this many of each flint tool in store (the resident draws them) and works only from a healthy larder. */
+ axeStock:3,pickStock:2,flintCap:8,minReserve:450,buildReserve:900,minPop:16,minStone:10,openSites:2,
+ /** Rival stock: food paid per batch (the same labour cut() as the ladder goods), cap held. */
+ rivalFood:5,rivalOut:2,rivalCap:10,rivalMinPop:6} as const;
+export const AGE6_ITEMS=['flint','flintAxe','flintPick'] as const;
+export const AGE6_ITEM_NAMES={flint:'flint nodules',flintAxe:'flint axes',flintPick:'flint pickaxes'} as const;
+export const AGE6_RECIPE_SPECS={
+ knapFlint:defineRecipe({name:'Knap flint from quarried stone',workplace:'workshop',inputs:{},stone:AGE6_RULES.knapStone,wood:0,water:0,workSeconds:AGE6_RULES.knapSeconds,outputs:{flint:AGE6_RULES.knapOut},food:0}),
+};
+export const AGE6_RECIPES=Object.keys(AGE6_RECIPE_SPECS) as (keyof typeof AGE6_RECIPE_SPECS)[];
+/** Recipes the flint switch controls: knapping and the two flint tools. */
+export const AGE6_ALL_RECIPES:readonly string[]=['knapFlint','makeFlintAxe','makeFlintPick'];
+export const isAge6Recipe=(r:string)=>AGE6_ALL_RECIPES.includes(r);
+/** Flint exists only in shared-routes worlds with the switch on. */
+export const age6On=(g:Game)=>AGE6_RULES.flint&&g.state.worldOptions?.flowFieldVersion===1;
+export const age6Issue=(g:Game,recipe:string):string|null=>isAge6Recipe(recipe)&&!age6On(g)?'This world has no flint knapping':null;
+export const AGE6_GOODS=['flint'] as const;

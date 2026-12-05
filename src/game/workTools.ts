@@ -8,18 +8,20 @@ import type {BldType} from './types';
  * successful catch (nets), `lifeSeconds` is the work time before the tool breaks. Tools are made by the normal
  * paid production recipes (see WORK_TOOL_RECIPES) into the village stores and issued to a worker who starts the task. */
 export type WorkToolClass='axe'|'pickaxe'|'fishing';
-export type WorkToolTier='bone'|'stone'|'copper'|'bronze'|'iron';
+export type WorkToolTier='bone'|'stone'|'flint'|'copper'|'bronze'|'iron';
 export type WorkToolSpec={name:string;cls:WorkToolClass;tier:WorkToolTier;speed:number;extraCatch:number;lifeSeconds:number;
   /** crafting recipe */workplace:BldType;inputs:ItemStock;wood:number;stone:number;copper:number;workSeconds:number;hint:string};
 const T=(name:string,cls:WorkToolClass,tier:WorkToolTier,speed:number,lifeSeconds:number,workplace:BldType,recipe:{inputs?:ItemStock;wood?:number;stone?:number;copper?:number;workSeconds:number},hint:string,extraCatch=0):WorkToolSpec=>
   ({name,cls,tier,speed,extraCatch,lifeSeconds,workplace,inputs:recipe.inputs??{},wood:recipe.wood??0,stone:recipe.stone??0,copper:recipe.copper??0,workSeconds:recipe.workSeconds,hint});
 export const WORK_TOOLS={
   stoneAxe:T('Stone axe','axe','stone',1.35,420,'workshop',{wood:2,stone:1,workSeconds:40},'Hafted stone head: fells and cuts up trees about a third faster than bare hands.'),
+  flintAxe:T('Flint axe','axe','flint',1.55,520,'workshop',{wood:2,inputs:{flint:2},workSeconds:45},'Knapped flint head: fells and cuts up trees more than half again faster than bare hands, and wears slower than plain stone.'),
   copperAxe:T('Copper axe','axe','copper',1.7,640,'forge',{wood:2,copper:2,workSeconds:50},'Copper head: about 70% faster woodcutting; wears slower than stone.'),
   bronzeAxe:T('Bronze axe','axe','bronze',2.0,900,'forge',{wood:2,inputs:{bronze:1},workSeconds:55},'Bronze head: twice the woodcutting speed.'),
   ironAxe:T('Iron axe','axe','iron',2.5,1300,'forge',{wood:2,inputs:{ironMetal:1},workSeconds:60},'Iron head: two and a half times the woodcutting speed and the longest edge.'),
   antlerPick:T('Antler pick','pickaxe','bone',1.6,300,'workshop',{wood:1,inputs:{bone:2},workSeconds:35},'Antler or bone pick: breaks surface stone 60% faster than bare hands.'),
   stonePick:T('Stone pickaxe','pickaxe','stone',2.1,420,'workshop',{wood:2,stone:2,workSeconds:45},'Hafted hard-stone pick: more than twice as fast as bare hands.'),
+  flintPick:T('Flint pickaxe','pickaxe','flint',2.4,520,'workshop',{wood:2,inputs:{flint:3},workSeconds:50},'Knapped flint pick: breaks stone more than twice as fast as bare hands and outlasts the plain stone pick.'),
   copperPick:T('Copper pickaxe','pickaxe','copper',2.8,640,'forge',{wood:2,copper:2,workSeconds:55},'Copper pick: 2.8x mining speed.'),
   bronzePick:T('Bronze pickaxe','pickaxe','bronze',3.4,900,'forge',{wood:2,inputs:{bronze:1},workSeconds:60},'Bronze pick: 3.4x mining speed.'),
   ironPick:T('Iron pickaxe','pickaxe','iron',4.2,1300,'forge',{wood:2,inputs:{ironMetal:1},workSeconds:65},'Iron pick: 4.2x mining speed and the longest edge.'),

@@ -48,6 +48,7 @@ import {WORK_TOOL_RECIPES,isWorkToolRecipe,type WorkToolRecipeId} from './workTo
 import {MASONRY_RULES,isMasonryRecipe,masonryAgeIssue} from './masonry';
 import {BRONZE_RULES,isBronzeRecipe,bronzeAgeIssue} from './bronze';
 import {isLadderRecipe,ladderAgeIssue} from './ladder/ladderA';
+import {age6Issue} from './ladder/age6';
 import {ladderBSiteIssue} from './ladder/ladderB';
 import {expandedGrainWorkplace,plotArea} from './plots';
 import type {Game} from './sim';
@@ -287,6 +288,7 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  {const lateIssue=lateRecipeIssue(g,b.team,recipe);if(lateIssue)return lateIssue;}
  if(recipe==='smeltCopper'&&!copperOreEnabled(g,b.team))return 'Adopt ore smelting in Knowledge first; existing copper stays usable';
  if(isBronzeRecipe(recipe)){const age=bronzeAgeIssue(g,b.team,recipe);if(age)return age;}
+ {const flint=age6Issue(g,recipe);if(flint)return flint;}
  if(isLadderRecipe(recipe)){const age=ladderAgeIssue(g,b.team,recipe);if(age)return age;}
  {const site=ladderBSiteIssue(g,recipe,b);if(site)return site;}
  if(isMasonryRecipe(recipe)){const age=masonryAgeIssue(g,b.team,recipe);if(age)return age;}

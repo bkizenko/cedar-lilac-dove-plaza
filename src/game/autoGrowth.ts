@@ -18,6 +18,7 @@ import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeguards';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
 import {woolBuildWanted,penPlan} from './autoWool';
+import {flintBuildWanted} from './autoFlint';
 import {autoHearthCap} from './cerealRules';
 import {holdExtraHearths} from './cerealProcessing';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
@@ -125,6 +126,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(team===0){const c=curingWorkplaceWanted(g);if(c)out.push(c);}
  // WOOL1: a pen once wild sheep are in reach, then a fibre workshop for the fleece (shared-routes Auto worlds).
  if(team===0){const w=woolBuildWanted(g);if(w)out.push(w);}
+ // AGE6: a crafting shelter for flint tools (shared-routes Auto worlds, rich larder, nothing else under construction).
+ if(team===0){const f=flintBuildWanted(g);if(f)out.push(f);}
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
