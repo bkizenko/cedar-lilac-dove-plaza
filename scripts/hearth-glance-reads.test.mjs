@@ -4,7 +4,7 @@ import {Game} from '../src/game/sim.ts';
 import {simulationDaySeconds} from '../src/game/calendarPacing.ts';
 import {winterOutlook,foodDays,waterDays,detectAlerts,visibleRaiders,RAIDER_SIGHT_METERS} from '../src/ui/hearth/glanceReads.ts';
 import {rankAlerts,pinSet} from '../src/ui/hearth/glanceModel.ts';
-import {overlaySourcesOf,knownTeams,parseColor,hasInfluenceGradient} from '../src/ui/hearth/overlayReads.ts';
+import {overlaySourcesOf,knownTeams,metTeams,regionColor,parseColor,hasInfluenceGradient} from '../src/ui/hearth/overlayReads.ts';
 import {paintOverlays} from '../src/ui/hearth/overlayModel.ts';
 import {FOW} from '../src/game/constants.ts';
 // The Game-reading half of the glance layer (docs/UIUX_PROPOSAL.md changes 7-10). Read-only: every test also checks the sim state did not move.
@@ -105,4 +105,34 @@ test('winter outlook: only autumn/winter and only when food will not last to the
  g.state.time=year*3+year*.55;assert.equal(winterOutlook(g)?.phase,'autumn');
  g.state.time=year*3+year*.2;assert.equal(winterOutlook(g),null);
  assert.notEqual(fingerprint(g),before);// time moved by the test itself only
+});
+
+test('regions: a society whose hall the player has seen is a met team even when it is not in the camp list (civs, breakaways, arrivals)',()=>{
+ const g=village();const rival=g.state.tribes.find(t=>t.id!==0&&t.id!==3);if(!rival)return;
+ const hud={tribes:g.state.tribes.map(t=>({id:t.id,color:t.color||'#4488ff'})),camps:[]};
+ assert.ok(!metTeams(g,hud).includes(rival.id),'unmet: not listed');
+ g.state.observedSettlements=[{version:1,observer:0,owner:rival.id,active:true,x:0,z:0,siteId:1,observedAt:1}];
+ assert.ok(metTeams(g,hud).includes(rival.id),'seen hall: met');
+ g.state.observedSettlements=[];assert.ok(metTeams(g,{tribes:[{id:rival.id,relationKnown:true}]}).includes(rival.id),'known relation: met');
+});
+test('regions: two met societies paint different tinted, outlined regions only on explored ground',()=>{
+ const g=village();const rival=g.state.tribes.find(t=>t.id!==0&&t.id!==3);if(!rival)return;
+ g.vision.fill(1);const n=g.fowW,S=g.world.size;g.territory.fill(255);
+ for(let z=0;z<n;z++)for(let x=0;x<n;x++)g.territory[z*n+x]=x<n/2-3?0:x>n/2+3?rival.id:255;
+ g.state.observedSettlements=[{version:1,observer:0,owner:rival.id,active:true,x:0,z:0,siteId:1,observedAt:1}];
+ const hud={tribes:g.state.tribes.map(t=>({id:t.id,color:t.color||'#4488ff'})),camps:[]},set=new Set(['territory']);
+ const src=overlaySourcesOf(g,hud,set),N=src.pixels,out=new Uint8ClampedArray(N*N*4);
+ assert.ok(paintOverlays(src,set,out));
+ const px=(fx)=>{const i=(Math.floor(N/2)*N+Math.floor(fx*N))*4;return [out[i],out[i+1],out[i+2],out[i+3]];};
+ const a=px(.15),b=px(.85);assert.ok(a[3]>0&&b[3]>0,'both regions tinted');assert.notDeepEqual(a.slice(0,3),b.slice(0,3),'different colours');
+ // outline is stronger than the fill
+ let edge=0;for(let x=0;x<N;x++)if(out[(Math.floor(N/2)*N+x)*4+3]>=200)edge++;assert.ok(edge>=2,'outlined');
+ // fog hides it, and no outline is drawn along the fog line
+ g.vision.fill(0);const hid=new Uint8ClampedArray(N*N*4);assert.equal(paintOverlays(overlaySourcesOf(g,hud,set),set,hid),false);
+});
+test('regions: colour is the era-true one (a people without woad never shows woad blue)',()=>{
+ const g=village();g.state.methods=undefined;const c=regionColor(g,0,'#34577f');
+ assert.ok(c.length===3&&c.every(v=>v>=0&&v<=255));
+ assert.notDeepEqual([...c],[0x34,0x57,0x7f],'blue is not an earth, so an undyed society is drawn in an earth tone');
+ assert.deepEqual([...regionColor(g,0,'#9c4a2e')],[0x9c,0x4a,0x2e],'an earth colour is unchanged');
 });

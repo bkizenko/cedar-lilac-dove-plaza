@@ -93,10 +93,14 @@ export function botanicalAtlas(){
 /** Wind tuning: trunk sway grows with height squared, canopy cards flutter on top of it. Render-only. */
 export const BOTANICAL_WIND={sway:.0024,flutter:.016,gust:.55} as const;
 export type BotanicalUniforms={uSnowTone:{value:THREE.Color}};
-export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:number;ground?:boolean;still?:boolean}={}){
+/** Eye for the tier cross-fade: x,z = focus point, y = eye-to-focus metres. Distances are measured exactly as the CPU picks tiers (hypot of ground distance and lift). */
+export const TIER_EYE={value:new THREE.Vector3()};
+/** Screen-door Bayer threshold shared by the tier cross-fades (same matrix as the far fade, so out and in tile the screen exactly). */
+const BAYER='float tierBayer(vec2 p){int i=int(mod(p.x,4.0))+int(mod(p.y,4.0))*4;float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}';
+export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:number;ground?:boolean;still?:boolean;/** dithered hand-over to the next model tier: x,y fade out, z,w fade in (metres from the eye, as FarFade) */tierFade?:FarFade}={}){
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,vertexColors:true,side:THREE.DoubleSide,map:botanicalAtlas(),alphaTest:.42});
  const trans=(opts.translucency??1).toFixed(3);
- m.customProgramCacheKey=()=>opts.ground?(opts.still?'botanical-still-v1':'botanical-ground-v1'):'botanical-v1';
+ m.customProgramCacheKey=()=>opts.ground?(opts.still?'botanical-still-v1':'botanical-ground-v1'):opts.tierFade?'botanical-v2-tierfade':'botanical-v1';
  m.onBeforeCompile=shader=>{
   shader.uniforms.uTime=sway.uTime;shader.uniforms.uWind=sway.uWind;
   shader.vertexShader=`uniform float uTime;uniform float uWind;attribute float aLeaf;attribute float aShed;attribute vec2 iState;varying float vLeaf;varying float vUp;varying float vLoad;\n`+shader.vertexShader
@@ -133,6 +137,19 @@ export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:numbe
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),clamp(vLoad,0.,1.)*smoothstep(.12,.7,vUp)*.9);`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.10,.115,.05)*vLeaf*${trans};`);
+  const tf=opts.tierFade;
+  if(tf){
+   shader.uniforms.uTierFade=tf;shader.uniforms.uTierEye=TIER_EYE;
+   shader.vertexShader=shader.vertexShader.replace('uniform float uTime;','uniform float uTime;uniform vec3 uTierEye;varying float vTierD;')
+    .replace('#include <project_vertex>',`#include <project_vertex>
+    {vec3 ip0=vec3(0.);
+    #ifdef USE_INSTANCING
+     ip0=instanceMatrix[3].xyz;
+    #endif
+     vec3 ipw=(modelMatrix*vec4(ip0,1.)).xyz;vec2 dh=ipw.xz-uTierEye.xy;vTierD=sqrt(dot(dh,dh)+uTierEye.z*uTierEye.z);}`);
+   shader.fragmentShader=shader.fragmentShader.replace('void main() {',`uniform vec4 uTierFade;varying float vTierD;\n${BAYER}\nvoid main() {
+    {float vOut=1.-smoothstep(uTierFade.x,uTierFade.y,vTierD),vIn=smoothstep(uTierFade.z,uTierFade.w,vTierD),b=tierBayer(gl_FragCoord.xy);if(b>=vOut||(1.-b)>vIn)discard;}`);
+  }
  };
  return m;
 }
@@ -146,22 +163,27 @@ export const farFadeOff=()=>new THREE.Vector4(1e9,1e9+1,-2,-1);
 export function makeFarFade():FarFade{return {value:farFadeOff()};}
 export function makeBotanicalFarMaterial(fade?:FarFade){
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0,vertexColors:true});
- m.customProgramCacheKey=()=>fade?'botanical-far-v3-dither-h':'botanical-far-v1';
+ m.customProgramCacheKey=()=>fade?'botanical-far-v4-dither-h':'botanical-far-v1';
  m.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.10,.115,.05);`);
   if(!fade)return;
-  shader.uniforms.uFarFade=fade;shader.uniforms.uFarEye=FAR_FADE_EYE;
-  shader.vertexShader='uniform vec2 uFarEye;varying float vFarH;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  shader.uniforms.uFarFade=fade;shader.uniforms.uFarEye=FAR_FADE_EYE;shader.uniforms.uTierEye=TIER_EYE;
+  shader.vertexShader='uniform vec2 uFarEye;uniform vec3 uTierEye;varying float vFarH;varying float vFarE;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
   {vec4 fw=vec4(transformed,1.);
   #ifdef USE_INSTANCING
   fw=instanceMatrix*fw;
   #endif
-  fw=modelMatrix*fw;vFarH=length(fw.xz-uFarEye);}`);
-  shader.fragmentShader=shader.fragmentShader.replace('void main() {',`uniform vec4 uFarFade;varying float vFarH;
+  fw=modelMatrix*fw;vFarH=length(fw.xz-uFarEye);
+  vec3 ip0=transformed;
+  #ifdef USE_INSTANCING
+  ip0=instanceMatrix[3].xyz;
+  #endif
+  vec3 ipw=(modelMatrix*vec4(ip0,1.)).xyz;vec2 dh=ipw.xz-uTierEye.xy;vFarE=sqrt(dot(dh,dh)+uTierEye.z*uTierEye.z);}`);
+  shader.fragmentShader=shader.fragmentShader.replace('void main() {',`uniform vec4 uFarFade;varying float vFarH;varying float vFarE;
   float farBayer(vec2 p){int i=int(mod(p.x,4.0))+int(mod(p.y,4.0))*4;float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}
   void main() {
-  {float dd=vFarH,vOut=1.-smoothstep(uFarFade.x,uFarFade.y,dd),vIn=smoothstep(uFarFade.z,uFarFade.w,dd),b=farBayer(gl_FragCoord.xy);if(b>=vOut||(1.-b)>vIn)discard;}`);
+  {float dd=vFarH,vOut=1.-smoothstep(uFarFade.x,uFarFade.y,dd),vIn=smoothstep(uFarFade.z,uFarFade.w,vFarE),b=farBayer(gl_FragCoord.xy);if(b>=vOut||(1.-b)>vIn)discard;}`);
  };
  return m;
 }
