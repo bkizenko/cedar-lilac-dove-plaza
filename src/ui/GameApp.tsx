@@ -14,6 +14,7 @@ import { HudRoot } from "./HudRoot";
 import { LoadingScreen } from "./LoadingScreen";
 import { loadProgress } from "@/game/loadProgress";
 import { StartScreen, beginNewGame, startScreenWanted } from "./StartScreen";
+import {OPEN_START_EVENT,startRequestMode,type StartRequestMode} from "./openStart";
 import type { StartOptions } from "@/game/startOptions";
 
 const EMPTY: HudSnapshot = {
@@ -97,13 +98,15 @@ export function GameApp() {
   // Start screen: Continue / New game / Tutorial over the booted village. Opens once per page load (skip with ?quick).
   const [startOpen, setStartOpen] = useState(() => typeof window !== "undefined" && startScreenWanted(window.location.search, !!navigator.webdriver));
   const [startError, setStartError] = useState("");
+  const [startMode, setStartMode] = useState<StartRequestMode>(null), [startVisit, setStartVisit] = useState(0);
   const [hadSave, setHadSave] = useState(false);
   const startOpenRef = useRef(startOpen);
   startOpenRef.current = startOpen;
   useEffect(() => {
-    const open = () => { setStartError(""); setStartOpen(true); const e = engineRef.current; if (e) { e.setPaused(true); setHadSave(e.hasSavedGame()); } };
-    window.addEventListener("hw-open-start", open);
-    return () => window.removeEventListener("hw-open-start", open);
+    // A request may ask for the New game options page directly (after a defeat, or New game in the menu); see openStart.ts.
+    const open = (ev: Event) => { setStartError(""); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setPaused(true); setHadSave(e.hasSavedGame()); } };
+    window.addEventListener(OPEN_START_EVENT, open);
+    return () => window.removeEventListener(OPEN_START_EVENT, open);
   }, []);
   const continueGame = () => { setStartOpen(false); const e = engineRef.current; if (e) { e.setPaused(false); e.canvas.focus(); e.pushHud(); } };
   const begin = (mode: "new" | "tutorial", opts: StartOptions) => {
@@ -241,7 +244,7 @@ export function GameApp() {
         </div>
       ) : null}
       {startOpen && hud.started && !fail && (
-        <StartScreen engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} />
+        <StartScreen key={startVisit} initialMode={startMode} engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} />
       )}
       <LoadingScreen pending={!hud.started && !fail} />
       {!hud.started && fail && (

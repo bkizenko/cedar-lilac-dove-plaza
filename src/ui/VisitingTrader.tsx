@@ -24,6 +24,8 @@ export function oneTapTradeOffer(g:Game,u:Unit):{give:ResKind;price:number;wante
   const pick=wanted??valid.sort((a,b)=>a.price-b.price)[0];
   return {...pick,wanted:!!wanted};
 }
+/** The trader waiting at the village whose card can be shown, if any (the map dock shows a Trader tab while there is one). */
+export const waitingTrader=(g:Game):Unit|undefined=>{const u=g.state.units.find(u=>u.hp>0&&u.visit?.phase==='waiting'&&u.visit.team===undefined&&g.visibleAt(u.x,u.z));return u?.carryType?u:undefined;};
 export function VisitingTrader({engine,fold}:{engine:Engine;fold?:boolean}) {
   return fold?<HearthTrader engine={engine}/>:<TraderCard engine={engine}/>;
 }
