@@ -315,7 +315,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -571,6 +571,7 @@ export class Game {
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
+    if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.neighboursVersion===1)ensureNeighboursState(this.state); // opt-in NB1 neighbour requests, woodland residents, ruin exploration; absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
@@ -5816,6 +5817,7 @@ export class Game {
         if (type === "hearth" && this.state.worldOptions?.flowFieldVersion === 1 && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
         // AUTO5 / BT9-4: every site keeps its entrance room (a clear gap round it, a wider one between a home and a workplace); shared-routes worlds only.
         if (!spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz)) continue;
+        if (this.state.mind && mindReserved(this, team, sx, sz, type)) continue; // the planned town wall line and its gate approaches stay clear
         if (this.placementValid(type, sx, sz, team)) return { x: sx, z: sz };
       }
     }
@@ -5838,7 +5840,7 @@ export class Game {
           const ang = Math.random() * Math.PI * 2;
           const sx = Math.round((a.x + Math.cos(ang) * r) / TILE) * TILE, sz = Math.round((a.z + Math.sin(ang) * r) / TILE) * TILE;
           if (type === "hearth" && this.state.buildings.some(o => o.type === "hearth" && o.team === team && o.hp > 0 && Math.hypot(o.x - sx, o.z - sz) < HEARTH_SPACING)) continue;
-          if (!this.exploredAt(sx, sz) || !spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz) || !this.placementValid(type, sx, sz, team)) continue;
+          if (!this.exploredAt(sx, sz) || !spacingClear(this, type, sx, sz) || !placementKeepsEntrances(this, type, sx, sz) || (this.state.mind && mindReserved(this, team, sx, sz, type)) || !this.placementValid(type, sx, sz, team)) continue;
           if (found.some(f => Math.hypot(f.x - sx, f.z - sz) < 4)) continue;
           found.push({x: sx, z: sz, d: Math.hypot(sx - cx, sz - cz)});
         }
@@ -5952,7 +5954,7 @@ export class Game {
       if (spot && rivalCanInvest(this,team,homeType)) this.placeBuilding(homeType, spot.x, spot.z, team);
     }
 
-    const farms = this.state.buildings.filter(
+    const farms = mindOn(this) ? Infinity : this.state.buildings.filter( // society mind: fields are laid as blocks by mind/runtime.ts reviewMind
       (b) => b.team === team && b.type === "farm" && b.hp > 0,
     ).length;
     if (needsStorage && tr.wood >= BUILDINGS.warehouse.wood) {

@@ -11,6 +11,8 @@ import {foodLimit} from './foodLimit';
 import {FAM5_SAFEGUARDS,BACKFILL_SECONDS,BACKFILL_URGENCY,FAM6_RULES,GROWN_YIELD_SHARE,COOK_WOOD_FLOOR,COOK_RAW_WAITING} from './foodSafeguards';
 import {foodInventory} from './pantry';
 import {FIELD_SITE_RULES,autoFieldRules} from './sitePreparation';
+import {mindOn,layFieldBlock} from './mind/runtime';
+import {plotArea} from './plots';
 
 export const FOOD_PLAN_RULES={
  /** Stores must cover the seconds left until spring times this margin (spoilage, winter appetite). */
@@ -103,6 +105,12 @@ export function fieldYieldShort(g:Game,team=0):boolean{
  const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare);
  return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
 }
+/** Plots of field still missing for the year's eating at what the standing fields yield per plot (the fieldYieldShort measure, in plots). */
+function fieldYieldDeficitPlots(g:Game,team=0):number{
+ const farms=liveFields(g,team),area=farms.reduce((n,b)=>n+plotArea(b),0);if(!area)return 1;
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare),have=farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0);
+ return Math.max(1,Math.ceil((need-have)/Math.max(1,have/area)));
+}
 const reviews=new WeakMap<Game['state'],number>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */
@@ -118,10 +126,16 @@ export function planPlayerFoodField(g:Game){
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
- const live=liveFields(g,0).length,short=grown&&live<FOOD_PLAN_RULES.hardFieldCap&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
+ // Society mind (state.mind): fields are counted in plots of area, not in number, and laid as contiguous blocks (mind/runtime.ts layFieldBlock); the when (season, seed, need) is unchanged.
+ const mind=mindOn(g),live=mind?Math.round(liveFields(g,0).reduce((n,b)=>n+plotArea(b),0)):liveFields(g,0).length,short=grown&&live<FOOD_PLAN_RULES.hardFieldCap&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
  if(!short&&(live>=want||(live>0&&o.secured&&live>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;
+ if(mind){
+  const wanted=Math.max(1,want-live,live>0&&o.secured?Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField)-live:0,short?fieldYieldDeficitPlots(g):0);
+  const added=layFieldBlock(g,0,hall,Math.min(wanted,Math.floor(o.seeds/4)));if(!added)return false;
+  g.banner(`Auto work laid ${added} plot${added===1?'':'s'} of field in one block: winter stores will not last on wild food alone`,4);return true;
+ }
  const spot=findRivalFarmSpot(g,0,hall.x,hall.z);if(!spot)return false;
  const before=g.state.buildings.length;
  if(!g.placeBuilding('farm',spot.x,spot.z,0)||g.state.buildings.length===before)return false;
