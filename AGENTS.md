@@ -1,5 +1,10 @@
 # App Builder Workspace
 
+## READ FIRST: design principles (owner's standing rules)
+
+Before any change, read `docs/DESIGN-PRINCIPLES.md` and answer its checklist in your report. A change that breaks a principle does not ship.
+
+
 ## Shared write permission — latest user instruction
 
 Claude, Grok and Codex may edit **any repository source file**, including `sim.ts`, `types.ts`, `constants.ts`, `engine.ts`, persistence/save files, `world.ts`, shared UI, build scripts and cross-domain hooks. No file is Codex-only. No Codex approval or one-line-hook request is required before implementing a complete feature on an agent branch.
