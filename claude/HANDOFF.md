@@ -1,6 +1,8 @@
 # HANDOFF (kept current; any model or person can pick up from here)
 
-BLUF: The game is live on Boris's Mac from published builds. Four work lanes were cut off mid-task by the weekly usage limit on 2026-12-05 about 4:25 PM ET (limit resets Dec 8, 9 AM ET). Their unfinished code is saved on GitHub branches `wip/mind`, `wip/hud`, `wip/palette`; the bug batch is partly on main. Finish those four, publish, then work the queue below in order. Nothing counts as done until Boris sees it in the live build. Confirmed by Boris so far: 0.
+BLUF (updated 2026-12-05 5:15 PM ET): The game is live on Boris's Mac from published builds. Live release `2026-12-05T22-08-15-623Z`, built from main `f6e93b1`. The four lanes cut off by the usage limit were resumed and all landed on main: seven bug fixes, HUD docks, society mind slice 1, era-true palette. The `wip/*` branches are now obsolete. None of it has been seen on screen by anyone; Boris has confirmed 0 items. Next: get his reactions, fix what he reports, then the queue below. Weekly usage limit was hit once (resets Dec 8, 9 AM ET) and may stop work again.
+
+Lesson from today: release `21-44-42` crashed on load (React error 185 from an inline ref callback in `HandleDock.tsx`) and was live for about 25 minutes. After every publish, load the game in the browser pane and read `get_page_text` for "Something went wrong" plus console errors, before telling Boris.
 
 ## Read first
 1. `docs/DESIGN-PRINCIPLES.md` (binding; answer its checklist for every change)
@@ -13,13 +15,14 @@ BLUF: The game is live on Boris's Mac from published builds. Four work lanes wer
 - On main, not yet published: `3de2ae1` (earth pad foundations, door size), `6c27ccc` (docs).
 - Unverified in a browser: everything in the live build's render changes (mist, unexplored-not-drawn, adaptive resolution). If visuals are broken, roll back: repoint `.play/current` to `releases/2026-12-05T19-49-41-098Z`.
 
-## Unfinished lanes (do these first, in this order)
-| Lane | Where | What is left |
-|---|---|---|
-| Bug batch | main + worktree `wt-bugbatch1` (gait edits uncommitted there if the box survives) | Legacy panel Close (`src/ui/victory/VictoryCard.tsx` calls only `dismissVictory`, must also call the dock slot's `shut`); Test lab Age select must grant that age's methods/buildings (`src/ui/TestPanel.tsx`); walking gait (no hop; cycle scaled to ground speed at 4x/8x); hill camera (`src/scene/cameraClearance.ts`) |
-| HUD dock pass | branch `wip/hud` (26 files, untested) | Four fixed docks, Tools cluster into one main-bar entry, Explorers+Expeditions merged, Tips/Test lab off the play area, tutorial minimise chip, no-overlap layout test, new game after defeat goes to the setup screen |
-| Society mind (real AI) | branch `wip/mind` (14 files, core only, untested) | `src/game/mind/`: standing vs known societies, goals, projects, report; wall ring around the town; full-size farm blocks; aim shown in Council/Realm; all societies; behind optional `mindVersion` that New game sets |
-| Era-true palette | branch `wip/palette` (17 files, untested) | No blue/purple/bright green/domes until earned (woad, murex, copper pigment, dome method); identity by pattern; pigments feed prestige; all societies; history to be sourced from Britannica/universities |
+## Landed today, unverified on screen (follow-ups known)
+| Lane | Follow-ups |
+|---|---|
+| Bug batch (all seven on main) | Camera still loses focus on 2.4% of frames at closest zoom on steep ground; feet slide at 4x/8x |
+| HUD docks (`47a7e1d`, crash fix `f6e93b1`) | Bar may wrap between 1100 and 1280 px; top-centre toasts still float; old CSS rules left in place; `loaded-save-card` test failing (origin unknown) |
+| Society mind slice 1 (`d711d98`..`198419c`) | Only wall ring and field blocks are driven by the mind; housing, stores, guard, methods, trade, settle still run on old planners; rival ring sometimes stalls at 96%; no long survival run with mind on; raiders excluded; outer ring when town outgrows wall |
+| Era palette (`8f2b4e0`) | Pigment history unsourced (Britannica/universities owed); no dome/vault method exists (stand-in rule); sails, caravans, ruins, armour stitch not restricted; rivals may never earn dyes |
+| Render (`733b62d`, `82c7613`) | Tree detail levels still snap at 70 m and 200 m; mist shader unseen on a GPU; no frame numbers from Boris's Mac yet |
 
 ## Queue after those (Boris's order)
 1. Tree detail-level cross-fade (remaining pop-in); civ regions overlay on the map; mountain-start bias; build stamp on the start screen.
