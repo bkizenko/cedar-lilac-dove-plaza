@@ -91,7 +91,7 @@ export function botanicalAtlas(){
  return atlas=t;
 }
 /** Wind tuning: trunk sway grows with height squared, canopy cards flutter on top of it. Render-only. */
-export const BOTANICAL_WIND={sway:.0072,flutter:.016,gust:.55} as const;
+export const BOTANICAL_WIND={sway:.0024,flutter:.016,gust:.55} as const;
 export type BotanicalUniforms={uSnowTone:{value:THREE.Color}};
 export function makeBotanicalMaterial(sway:PainterSway,opts:{translucency?:number;ground?:boolean;still?:boolean}={}){
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,vertexColors:true,side:THREE.DoubleSide,map:botanicalAtlas(),alphaTest:.42});

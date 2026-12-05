@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export type PainterSway={uTime:{value:number};uWind:{value:number}};
 let shared:PainterSway|null=null;
 export const painterSway=():PainterSway=>shared??(shared={uTime:{value:0},uWind:{value:.04}});
-export const PAINTER_WIND_RULES={treeSway:.0068,grassSway:.34,flutter:.012} as const;
+export const PAINTER_WIND_RULES={treeSway:.00227,grassSway:.34,flutter:.012} as const;
 function patch(material:THREE.MeshStandardMaterial,sway:PainterSway,mode:'tree'|'leaf'|'grass',key:string){
  material.customProgramCacheKey=()=>`painter-veg-${key}-v1`;
  material.onBeforeCompile=shader=>{
