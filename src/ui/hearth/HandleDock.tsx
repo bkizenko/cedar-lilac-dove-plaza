@@ -25,6 +25,7 @@ export type RealmSummary={/** panels on offer */count:number;/** waiting items a
  *  `menuHost` is the slot above the main bar where the Realm menu is drawn; `menu` / `onMenu` are owned by the HUD so the bar's Realm entry can toggle it. */
 export function HandleDock({children,onPanelOpen,yieldTo=false,menu=false,onMenu,menuHost=null,onSummary}:{children?:ReactNode;onPanelOpen?:()=>void;yieldTo?:boolean;menu?:boolean;onMenu?:(open:boolean)=>void;menuHost?:HTMLElement|null;onSummary?:(s:RealmSummary)=>void}){
  const [groups,setGroups]=useState<Partial<Record<RealmGroup,HTMLElement|null>>>({}),[panelEl,setPanelEl]=useState<HTMLElement|null>(null);
+ const groupRefs=useMemo(()=>Object.fromEntries(REALM_GROUPS.map(g=>[g.id,(el:HTMLElement|null)=>{if(el)setGroups(p=>p[g.id]===el?p:{...p,[g.id]:el});}])) as Record<RealmGroup,(el:HTMLElement|null)=>void>,[]); // stable: an inline ref callback re-fires null then node every render and looped setState (React #185)
  const rootRef=useRef<HTMLDivElement|null>(null),menuRef=useRef<HTMLDivElement|null>(null);
  const [openId,setOpenId]=useState<string|null>(null),[badges,setBadges]=useState<Record<string,number>>({});
  const setMenu=useCallback((v:boolean)=>onMenu?.(v),[onMenu]);
@@ -60,7 +61,7 @@ export function HandleDock({children,onPanelOpen,yieldTo=false,menu=false,onMenu
  };
  const menuNode=<div ref={menuRef} className="hw-realm-menu" role="group" aria-label="Realm panels" hidden={!menu||count===0} onKeyDown={arrows} {...stops}>
   <header><h3>Realm</h3><button type="button" className="hw-dock-x" onClick={()=>{setMenu(false);returnFocus();}} aria-label="Close the realm menu" title="Close · Esc"><X size={DOCK.handleChrome.icon}/></button></header>
-  {REALM_GROUPS.map(g=><section key={g.id} className="hw-realm-group" data-group={g.id} aria-label={g.label}><h4>{g.label}</h4><div ref={el=>setGroups(p=>p[g.id]===el?p:{...p,[g.id]:el})} className="hw-dock-handles"/></section>)}
+  {REALM_GROUPS.map(g=><section key={g.id} className="hw-realm-group" data-group={g.id} aria-label={g.label}><h4>{g.label}</h4><div ref={groupRefs[g.id]} className="hw-dock-handles"/></section>)}
  </div>;
  return <DockCtx.Provider value={ctx}>
   <div ref={rootRef} className="hw-hdock" {...stops}>
