@@ -24,6 +24,7 @@ import {autoHearthCap} from './cerealRules';
 import {holdExtraHearths} from './cerealProcessing';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
+import {mindOn,stepRing,towerSpot} from './mind/runtime';
 
 export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
@@ -203,10 +204,11 @@ export function planAutoGrowth(g:Game,team=0){
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
  for(const type of autoGrowthWants(g,team)){
+  if(type==='palisade'&&mindOn(g)){if(stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
   if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack)&&!unpaidTowerOk(g,type,team,c))continue;
-  const spot=plan?plan:payableSpot(g,type,team,hall,c);if(!spot)continue;
+  const spot=plan?plan:(type==='watchtower'&&mindOn(g)?towerSpot(g,team):null)??payableSpot(g,type,team,hall,c);if(!spot)continue; // society mind: the tower stands inside the wall by a gate
   const before=g.state.buildings.length;
   if(!(plan?(g.placeBuilding(type,spot.x,spot.z,team,{w:plan.w,d:plan.d})||g.placeBuilding(type,spot.x,spot.z,team)):g.placeBuilding(type,spot.x,spot.z,team))||g.state.buildings.length===before)continue;
   if(team===0)rebuildPlaced(g,type);

@@ -706,6 +706,8 @@ export type GameState = {
   victory?: import("./victory").VictoryState;
   /** FARM1 farming depth (src/game/farmDepth.ts); new-game option farmDepthVersion 1; absent = off. Sanitized on load, never rejects a save. */
   farmDepth?: import("./farmDepth").FarmDepthState;
+  /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  mind?: import("./mind/state").MindState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */
   neighbours?: import("./neighbours/schema").NeighboursState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */
