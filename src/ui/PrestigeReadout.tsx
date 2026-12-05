@@ -15,6 +15,7 @@ export function PrestigeReadout({view,rivals=[],yearSeconds=DEFAULT_YEAR_SECONDS
     </div>;
    })}
   </dl>}
+  {view?.coloursShown&&<p className="text-xs text-parchment-dim" title="Paints and dyes your people have earned from goods, methods and trade. Rare colours add to civic works.">{view.coloursShown}</p>}
   {view?.territoryUpdating&&<p className="text-xs text-parchment-dim">Land survey updating</p>}
   {!!rivals.length&&<details><summary className="text-xs">Other communities</summary><ul className="mt-2 space-y-1 text-xs" aria-label="Observed community prestige">
    {rivals.map(r=><li key={r.subject} className="flex justify-between gap-3" title={r.knowledge==='unknown'?'No returned observations':'Partial dated observations only; total and private stores remain unknown'}>

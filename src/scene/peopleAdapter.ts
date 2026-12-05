@@ -26,6 +26,9 @@ import {SEASONS} from './cultureGrammar';
 import {CIV_IDS,type CivId} from './civStyles';
 import {cultureForCiv,cultureForSkin} from './civPeople';
 import {skinOfTeam} from '../game/skinState';
+import {societyPaletteCached} from '../game/palette/society';
+import {earnedHex} from '../game/palette/rules';
+import {earnSkin,earnLook} from './eraPalette';
 import {lookForSkin,roleOf,LOOKS} from './peopleLook';
 import {CharacterRigLayer,type PeopleSet,type PeopleWorld} from './characterRigLayer';
 import type {ProjectLike,UnitLike} from './characterAnim';
@@ -52,14 +55,14 @@ export class PeopleAdapter{
  private fail(e:unknown){this.failed=true;this.set='legacy';this.layer?.dispose();this.layer=null;if(this.errors++===0)console.error('people rig disabled, legacy people restored:',e);}
  private culture(game:Game,team:number){
   // a society dresses in its own CivSkin; a game without skins (or the neutral skin) keeps the old per-team civ
-  const skin=skinOfTeam(game.state,team),seed=game.state.seed%997+1;
+  const skin=earnSkin(skinOfTeam(game.state,team),societyPaletteCached(game,team)),seed=game.state.seed%997+1; // rule 5: dress colours a people has earned
   const key=skin?skin.id+'~'+skin.garb.body+skin.garb.trim+'#'+game.state.seed:civForTeam(game.state.seed,team)+'#'+game.state.seed;let c=this.cultures.get(key);
   if(!c){c=skin?cultureForSkin(skin,seed):cultureForCiv(civForTeam(game.state.seed,team),seed);this.cultures.set(key,c);}return c;
  }
  private build(game:Game):PeopleWorld{
   const g=game;
   return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
-   identity:team=>({culture:this.culture(g,team),teamColor:(TEAM_STYLE[team]||TEAM_STYLE[0]).unit,affiliation:armorAffiliationColor(g,team),...(this.v1?{}:{look:lookOf(skinOfTeam(g.state,team),civForTeam(g.state.seed,team))})}),
+   identity:team=>{const earned=societyPaletteCached(g,team);return {culture:this.culture(g,team),teamColor:earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:armorAffiliationColor(g,team),...(this.v1?{}:{look:earnLook(lookOf(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
    gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:unit.garment.condition};const a=wornArmor(g,unit);if(a)gear.armor={kind:a.kind,condition:a.condition};return gear;},
