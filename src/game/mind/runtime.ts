@@ -378,7 +378,8 @@ export function reviewMind(g:Game,team:number):Commitment[]{
   else if(on('enclose')&&!stepRing(g,team)&&rs.sites===0)rerouteRing(g,team,hall,ts);
  }
  // Rival fields: the same need the report shows, laid as blocks. The player's field timing stays with planPlayerFoodField (seed, season), which lays blocks through layFieldBlock.
- if(isRivalTeam(team)&&(on('fields')||a.facts.foodSeconds<300)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&rivalCanInvest(g,team,'farm'))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
+ // Feeding is not left to the agenda's competition: like the roll it replaces (farms < foodFields), a rival lays field whenever its fields fall short of its need.
+ if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&rivalCanInvest(g,team,'farm'))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
  return agenda;
 }
 /** Every society, each on its own 20 s review (staggered by team so they do not all think in one step). */
