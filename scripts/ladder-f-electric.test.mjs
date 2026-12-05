@@ -27,8 +27,8 @@ function drive(g,seconds,done){const end=g.state.time+seconds;while(!done()&&g.s
 const add=(g,type,p)=>{const b=g.makeBld(type,p.x,p.z,0);g.state.buildings.push(b);g.rebuildWalk();return b;};
 
 test('options: ladderF maps to ladderFVersion and implies ladder E, the Full preset carries it, SAVE_VERSION and AGE_CHOICES are unchanged',()=>{
- const a=newWorldArgs({...DEFAULT_START_OPTIONS,ladderF:true}).request;assert.equal(a.ladderFVersion,1);assert.equal(a.ladderEVersion,1);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.ladderFVersion,undefined);
+ const a=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,ladderF:true}).request;assert.equal(a.ladderFVersion,1);assert.equal(a.ladderEVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.ladderFVersion,undefined);
  assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:true}).request.ladderFVersion,1);assert.equal(FULL_HEARTHWILD_FLAGS.ladderFVersion,1);
  assert.equal(sanitizeStartOptions({ladderF:true}).ladderF,true);
  assert.equal(SAVE_VERSION,17);assert.equal(AGE_CHOICES.length,5);assert.equal(AGES.length,6);assert.equal(AGE_COST.length,6);assert.deepEqual(AGE_STAT.slice(0,6),[1,1.1,1.22,1.35,1.5,1.68]);

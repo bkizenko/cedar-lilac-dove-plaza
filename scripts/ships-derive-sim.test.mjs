@@ -80,11 +80,11 @@ test('same seed, same steps, same result: sectional building is deterministic an
 
 test('start screen: sectional ships are off by default and the option reaches a new game',()=>{
  assert.equal(DEFAULT_START_OPTIONS.sectionalShips,false);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.shipsVersion,undefined);
- const on=newWorldArgs({...DEFAULT_START_OPTIONS,sectionalShips:true}).request;assert.equal(on.shipsVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.shipsVersion,undefined);
+ const on=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,sectionalShips:true}).request;assert.equal(on.shipsVersion,1);
  assert.equal(sanitizeStartOptions({sectionalShips:'yes'}).sectionalShips,false);assert.equal(sanitizeStartOptions({sectionalShips:true}).sectionalShips,true);
  const g=new Game();g.reset(7,21,on);assert.ok(g.state.ships);
- const d=new Game();d.reset(7,21,newWorldArgs(DEFAULT_START_OPTIONS).request);assert.equal(d.state.ships,undefined);
+ const d=new Game();d.reset(7,21,newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request);assert.equal(d.state.ships,undefined);
 });
 
 test('default games: a class hull is untouched by SHP2',()=>{

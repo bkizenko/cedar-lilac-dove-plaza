@@ -8,10 +8,10 @@ import {LoadingScreen} from '../src/ui/LoadingScreen.tsx';
 import {StartScreen,startScreenWanted} from '../src/ui/StartScreen.tsx';
 const mem=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),m};};
 test('newWorldArgs builds the same request the New world form always sent',()=>{
- const a=newWorldArgs(DEFAULT_START_OPTIONS);
+ const a=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false});
  assert.deepEqual(a.request,{preset:'random',size:1560,difficulty:'normal',skin:{mode:'random'},flowFieldVersion:1,tideVersion:2});
  assert.equal(a.wildCraft,true);assert.equal(a.previewRiverbanks,false);
- const b=newWorldArgs({...DEFAULT_START_OPTIONS,yearLength:3600,sharedRoutes:false,seaTides:false,previewRiverbanks:true,preset:'steppe',size:1040,skin:{mode:'preset',skinId:'civ:aureline'}});
+ const b=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,yearLength:3600,sharedRoutes:false,seaTides:false,previewRiverbanks:true,preset:'steppe',size:1040,skin:{mode:'preset',skinId:'civ:aureline'}});
  assert.deepEqual(b.request,{preset:'steppe',size:1040,difficulty:'normal',skin:{mode:'preset',skinId:'civ:aureline'},yearLength:3600});
  assert.equal(b.previewRiverbanks,false,'riverbanks preview only in test mode');assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,previewRiverbanks:true},true).previewRiverbanks,true);
  assert.equal('yearLength' in a.request,false,'Classic year sends no yearLength');assert.equal(DEFAULT_START_OPTIONS.yearLength,DEFAULT_YEAR_SECONDS);
@@ -55,6 +55,6 @@ test('Full Hearthwild preset turns on every opt-in system and leaves the default
  const full=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:true}).request;
  for(const k of ['methodsVersion','realmVersion','forcesVersion','fireVersion','languagesVersion','civsVersion','settlementsVersion','questsVersion','victoryVersion','injuriesVersion','siegeVersion','shipsVersion','flowFieldVersion'])assert.equal(full[k],1,k);
  assert.equal(full.tideVersion,2);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.fireVersion,undefined);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.fireVersion,undefined);
  assert.equal(sanitizeStartOptions({fullHearthwild:true}).fullHearthwild,true);
 });

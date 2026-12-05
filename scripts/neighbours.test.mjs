@@ -30,7 +30,7 @@ test('default games: no state, hooks inert, option off, digest identical to a wo
  const g=fresh(11,{});assert.equal(g.state.neighbours,undefined);assert.equal(neighboursEnabled(g.state),false);assert.equal(neighboursView(g),null);
  reviewRequests(g,true);tickRuinExplore(g,10);assert.equal(g.state.neighbours,undefined);assert.equal(answerRequest(g,1,'give').ok,false);
  assert.ok(!('neighbours' in JSON.parse(JSON.stringify(g.state))));
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.neighboursVersion,undefined);assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,neighbours:true}).request.neighboursVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.neighboursVersion,undefined);assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,neighbours:true}).request.neighboursVersion,1);
  assert.equal(FULL_HEARTHWILD_FLAGS.neighboursVersion,1);assert.equal(sanitizeStartOptions({neighbours:true}).neighbours,true);
  // each digest runs in its own process (ids and counters are module state), and must equal the digest of a checkout without the package
  for(const req of['{}','{"neighboursVersion":0}'])assert.equal(execFileSync(process.execPath,['--import','./scripts/game-loader.mjs','scripts/neighbours-hash.mjs',req],{encoding:'utf8',cwd:new URL('..',import.meta.url)}).trim(),BASE_DIGEST,req);

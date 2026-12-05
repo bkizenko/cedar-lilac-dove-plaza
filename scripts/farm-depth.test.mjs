@@ -31,7 +31,7 @@ test('default games: no state, hooks no-ops, option off, seeded hash bit-identic
  const r=registeredExtensions();for(const id of['farmDepth:tick','farmDepth:yield','farmDepth:year','farmDepth:work','farmDepth:storage','farmDepth:schema'])assert.ok([...r.ticks,...r.sanitizers,...r.farmYield,...r.cropYear,...r.farmWork,...r.storageLoss].includes(id),id);
  const {g}=fixture();assert.equal(g.state.farmDepth,undefined);assert.equal(farmDepthEnabled(g.state),false);assert.equal(farmDepthView(g),null);assert.equal(practiceKnown(g,0,'field.rotation'),false);
  assert.ok(!('farmDepth' in JSON.parse(JSON.stringify(g.state))));
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.farmDepthVersion,undefined);assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,farmDepth:true}).request.farmDepthVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.farmDepthVersion,undefined);assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,farmDepth:true}).request.farmDepthVersion,1);
  assert.equal(FULL_HEARTHWILD_FLAGS.farmDepthVersion,1);assert.equal(sanitizeStartOptions({farmDepth:true}).farmDepth,true);
  // the recorded digest comes from the same sequence with the option explicitly 0 and from an independent fixture: both must match
  assert.equal(defaultFarmHash({}),BASE_DIGEST);assert.equal(defaultFarmHash({farmDepthVersion:0}),BASE_DIGEST);
