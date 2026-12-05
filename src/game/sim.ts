@@ -245,6 +245,7 @@ import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
 import {tickAutoWool} from "./autoWool";
 import {tickAutoFlint} from "./autoFlint";
+import {tickAutoBronze} from "./autoBronze";
 import {tickAge6Goods} from "./age6Rivals";
 import {planPlayerQuarry} from "./settlement";
 import { riverDistance, habitatAt, habitatKindAt, soilQuality, applyForagePressure, initializeWildPlants, tickWildPlant, harvestWildPlant, wildPlantsEnabled } from "./ecology";
@@ -6463,7 +6464,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planAutoGrowth(this,0);tickAutoDefence(this,0);tickAutoClothing(this);tickAutoWool(this);tickAutoFlint(this);planPlayerQuarry(this);tickIdleRescue(this);}
+        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){tickAutomaticCultivation(this);planPlayerFoodField(this);planAutoGrowth(this,0);tickAutoDefence(this,0);tickAutoClothing(this);tickAutoWool(this);tickAutoFlint(this);tickAutoBronze(this);planPlayerQuarry(this);tickIdleRescue(this);}
         this.tickHarvest();
         this.tickRegions();
         this.tickLumber();

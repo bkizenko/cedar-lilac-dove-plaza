@@ -19,6 +19,7 @@ import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeg
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
 import {woolBuildWanted,penPlan} from './autoWool';
 import {flintBuildWanted} from './autoFlint';
+import {bronzeBuildWanted} from './autoBronze';
 import {autoHearthCap} from './cerealRules';
 import {holdExtraHearths} from './cerealProcessing';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
@@ -128,6 +129,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(team===0){const w=woolBuildWanted(g);if(w)out.push(w);}
  // AGE6: a crafting shelter for flint tools (shared-routes Auto worlds, rich larder, nothing else under construction).
  if(team===0){const f=flintBuildWanted(g);if(f)out.push(f);}
+ // AGE6C: once the human has taken the age-up, a kiln and then a forge for the copper chain (never at age 0).
+ if(team===0){const b=bronzeBuildWanted(g);if(b)out.push(b);}
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
