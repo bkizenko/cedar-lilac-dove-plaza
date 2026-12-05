@@ -134,10 +134,32 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
 
 /** AUTO7 (BT11b-1): on a graded-slope site the bill grows by terrace wood and foundation stone the planner never priced (a storehouse showed 'waiting for 10 stone' for 49 min with stone at 22). With shared routes
  * and Auto work on, a spot is only taken when the village can pay the base cost plus its slope extra; up to six random spots are tried, the first payable one wins. Elsewhere: the first spot, as before. */
+/** FAM16: a storehouse laid out on a steep site added 11 stone of terrace to its 60-log bill and sat at 0% for 1500+ s (stone 0, every stone hand on food), and one unfinished storehouse blocks every other (an overflow of 3849 food in a 1392 cap rotted ~70 food/min).
+ * payableStore: the satellite store takes a spot whose whole bill (slope extras too) the stores pay, trying more spots (a wood-only site where one exists); stuckStore: an unpaid storehouse plan that has waited STUCK_SECONDS for stone is withdrawn so a payable one can be laid.
+ * Shared-routes (flowFieldVersion 1) worlds, Auto work on for team 0. Optional state: none (runtime timers). */
+export const FAM16_RULES={payableStore:true,stuckStore:true,spotTries:14,stuckSeconds:150};
+const fam16On=(g:Game,team:number,k:'payableStore'|'stuckStore')=>FAM16_RULES[k]&&g.state.worldOptions?.flowFieldVersion===1&&(team!==0||g.state.autoWorkEnabled===true);
+const unpaidSince=new WeakMap<Game['state'],Map<number,number>>();
+function withdrawStuckStore(g:Game,team:number):boolean{
+ if(!fam16On(g,team,'stuckStore'))return false;
+ let m=unpaidSince.get(g.state);if(!m){m=new Map();unpaidSince.set(g.state,m);}
+ const t=g.tribe(team),live=new Set<number>();let victim=null as ReturnType<Game['state']['buildings']['slice']>[number]|null;
+ for(const b of g.state.buildings){
+  if(b.team!==team||b.hp<=0||b.type!=='warehouse'||!b.plannedCost||(b.build||0)>0||g.finished(b))continue;
+  if((b.plannedCost.stone||0)<=(t.stone||0)&&(b.plannedCost.wood||0)<=(t.wood||0)){m.delete(b.id);continue;}
+  live.add(b.id);const at=m.get(b.id);if(at===undefined){m.set(b.id,g.state.time);continue;}
+  if(g.state.time-at>=FAM16_RULES.stuckSeconds&&!victim)victim=b;
+ }
+ for(const id of [...m.keys()])if(!live.has(id))m.delete(id);
+ if(!victim)return false;
+ victim.hp=0;m.delete(victim.id);g.workBoard.reset();
+ if(team===0)g.banner('Auto work withdrew an unpaid storehouse plan (it needed stone the village does not have) and will lay out another',5);
+ return true;
+}
 function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:Record<string,number|undefined>){
  if(team!==0||g.state.worldOptions?.flowFieldVersion!==1||g.state.slopeModel!=='graded'||g.state.autoWorkEnabled!==true||type==='watchtower')return g.findOpenSpot(hall.x,hall.z,type,team);
  const d=BUILDINGS[type],t=g.tribe(team);let first:{x:number;z:number}|null=null;
- for(let k=0;k<6;k++){
+ for(let k=0;k<(type==='warehouse'&&fam16On(g,team,'payableStore')?FAM16_RULES.spotTries:6);k++){
   const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)break;first??=spot;
   const a=g.siteAssessment(type,spot.x,spot.z,d.w,d.d);
   if(!a?.ok)return spot;
@@ -169,6 +191,7 @@ export function planAutoGrowth(g:Game,team=0){
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
+ withdrawStuckStore(g,team);
  if(team===0)reviewSealedWorkplaces(g,0); // AUTO5 / BT9-4: a boxed-in workplace is pulled down and re-laid (shared-routes worlds, Auto work on)
  if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);planStoneScout(g);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
@@ -209,7 +232,7 @@ export function planSatelliteStore(g:Game,team:number):boolean{
  if(ws.some(b=>!g.finished(b))||ws.length>=SAT_MAX+1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)||reserveSeconds(g,team)<SAT_RESERVE)return false;
  const a=satelliteStoreAnchor(g,team);if(!a)return false;
  const c=buildingCost('warehouse',g,team);if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))return false;
- const spot=g.findOpenSpot(a.x,a.z,'warehouse',team);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>25)return false;
+ const spot=fam16On(g,team,'payableStore')?payableSpot(g,'warehouse',team,a,c):g.findOpenSpot(a.x,a.z,'warehouse',team);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>25)return false;
  const home=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):null);
  if(home&&!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z))return false;
  const before=g.state.buildings.length;if(!g.placeBuilding('warehouse',spot.x,spot.z,team)||g.state.buildings.length===before)return false;

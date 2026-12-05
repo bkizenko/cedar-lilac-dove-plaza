@@ -18,6 +18,8 @@ import {FAM13_RULES} from '../src/game/foodSafeguards.ts';
 if(process.env.FAM13_OFF)FAM13_RULES.releasePockets=false;
 import {FAM15_RULES} from '../src/game/autoGrowth.ts';
 if(process.env.FAM15_OFF)FAM15_RULES.satelliteStore=false;
+import {FAM16_RULES} from '../src/game/autoGrowth.ts';
+if(process.env.FAM16_OFF){FAM16_RULES.payableStore=false;FAM16_RULES.stuckStore=false;}
 import {liveFields} from '../src/game/foodPlan.ts';
 let __clk=0;performance.now=()=>(__clk+=.002);
 const [,,file,endArg,saveFile,winArg]=process.argv,endT=Number(endArg),win=Number(winArg||300);
