@@ -1,0 +1,12 @@
+{
+  "name": "Hearthwild",
+  "appId": "com.example.game.todo",
+  "version": "0.1.0",
+  "copyright": "Copyright (c) YEAR OWNER-NAME",
+  "executableName": "game",
+  "dataFolder": "Hearthwild",
+  "legacyDataFolders": [],
+  "steamAppId": null,
+  "local": { "host": "127.0.0.1", "port": 38086 },
+  "game": { "autosaveEvent": "hearthwild:autosaved", "saveKey": "dawn-of-empire-v17" }
+}

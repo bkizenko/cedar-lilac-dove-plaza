@@ -1,12 +1,13 @@
 // Electron main process. Starts the embedded game server, opens one window, wires Steam services.
 // Not runnable until `npm install` is done inside desktop/ (deliberately not done in STEAM1).
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, dialog, screen } from 'electron';
 import { mkdirSync, writeFileSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_NAME, LOCAL_HOST, LOCAL_PORT, AUTOSAVE_EVENT, SAVE_KEY, STEAM_APP_ID } from './brand.mjs';
 import { savesDir, profileDir } from './lib/paths.mjs';
 import { startLocalServer } from './lib/local-server.mjs';
+import { readWindowState, boundsVisible, writeWindowState } from './lib/window-state.mjs';
 import { getPlatformServices, ACHIEVEMENTS } from './steam/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,14 +28,18 @@ if (process.platform === 'win32') {
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
 
 let server, win, steam;
+const stateFile = () => join(app.getPath('userData'), 'window-state.json');
 
 async function createWindow() {
+  let saved = readWindowState(stateFile(), { width: 1600, height: 900 });
+  if (!boundsVisible(saved, screen.getAllDisplays().map((d) => d.workArea))) saved = { width: saved.width, height: saved.height };
   win = new BrowserWindow({
     title: APP_NAME,
-    width: 1600, height: 900, minWidth: 1024, minHeight: 640,
+    width: saved.width, height: saved.height, x: saved.x, y: saved.y, minWidth: 1024, minHeight: 640,
     backgroundColor: '#1a1610',
     show: false,
     fullscreen: process.argv.includes('--fullscreen'),
@@ -45,8 +50,19 @@ async function createWindow() {
       backgroundThrottling: false, spellcheck: false,
     },
   });
-  win.removeMenu();
+  // No menu in production (Windows/Linux). macOS keeps its app menu so Cmd+Q and Cmd+H work.
+  if (app.isPackaged && process.platform !== 'darwin') { Menu.setApplicationMenu(null); win.removeMenu(); }
+  if (saved.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
+  let saveTimer;
+  const persist = () => {
+    if (win.isDestroyed() || win.isFullScreen() || win.isMinimized()) return;
+    const maximized = win.isMaximized();
+    writeWindowState(stateFile(), { ...(maximized ? saved : win.getBounds()), maximized });
+    if (!maximized) saved = win.getBounds();
+  };
+  const later = () => { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 500); };
+  win.on('resize', later); win.on('move', later); win.on('maximize', persist); win.on('unmaximize', later); win.on('close', persist);
   // Only the local origin may load; everything else opens nowhere (game is fully offline).
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(server.url)) e.preventDefault(); });
@@ -71,6 +87,7 @@ ipcMain.handle('hw:fullscreen', () => { win?.setFullScreen(!win.isFullScreen());
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   steam = await getPlatformServices({ appId: STEAM_APP_ID });
   try {
     server = await startLocalServer({ gameRoot, host: LOCAL_HOST, port: LOCAL_PORT });

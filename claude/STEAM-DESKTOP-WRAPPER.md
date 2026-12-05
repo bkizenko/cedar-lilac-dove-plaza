@@ -47,6 +47,6 @@ JS binding: `steamworks.js` is third-party and not installed; **[UNVERIFIED - So
 
 ## 5. Packaging
 
-`desktop/electron-builder.yml` produces unpacked dir targets for win-x64, mac-universal, linux-x64 (Steam launches the executable; no installer). `desktop/steam/depots/` holds SteamPipe templates; depot flow per [Uploading](https://partner.steamgames.com/doc/sdk/uploading). electron-builder keys and the mac universal build are **[UNVERIFIED - Source: https://www.electron.build/ not read]**. macOS notarization/signing needs an Apple developer account: **[UNVERIFIED - Source: Apple/Electron signing docs not read]**.
+`desktop/electron-builder.config.cjs` (reads `desktop/product.json`) produces unpacked dir targets for win-x64, mac-universal, linux-x64 (Steam launches the executable; no installer), plus nsis and portable for Windows testing. Its shape validates against electron-builder 26.18.0 scheme.json. `desktop/steam/depots/` holds SteamPipe templates; depot flow per [Uploading](https://partner.steamgames.com/doc/sdk/uploading). electron-builder keys and the mac universal build are **[UNVERIFIED - Source: https://www.electron.build/ not read]**. macOS notarization/signing needs an Apple developer account: **[UNVERIFIED - Source: Apple/Electron signing docs not read]**.
 
 Run order once Boris approves installs: `cd desktop && npm install`, root `npm run build:dev`, `npm --prefix desktop run start`.

@@ -31,7 +31,7 @@ Grep command: `grep -rniI hearthwild src scripts public server README.md PLAY.tx
 
 ## D. Test and tooling references (mechanical)
 - ~35 test and diagnostic scripts in `scripts/` use env vars `HEARTHWILD_*` and storage keys `hearthwild-v*`/`hearthwild.*`; env vars can stay (internal).
-- Desktop: `desktop/brand.mjs` (`APP_NAME`, `DATA_FOLDER`, `AUTOSAVE_EVENT`), `desktop/electron-builder.yml` (`productName`, `appId`).
+- Desktop: `desktop/product.json` (`name`, `dataFolder`, `appId`; `brand.mjs` and `electron-builder.config.cjs` read it).
 - Steamworks: store name is locked after pre-release review [Store Page](https://partner.steamgames.com/doc/store/page), so finalize the name first.
 
 ## E. Single-constant plan

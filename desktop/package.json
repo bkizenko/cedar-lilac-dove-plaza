@@ -1,23 +1,25 @@
 {
   "name": "game-desktop",
   "private": true,
-  "version": "0.0.0",
-  "description": "Desktop wrapper for the web game. Separate package: nothing here is installed by the root project.",
+  "version": "0.1.0",
+  "description": "Desktop wrapper for the web game. Separate package: the root project never installs this.",
+  "author": "OWNER-NAME",
   "type": "module",
   "main": "main.mjs",
   "scripts": {
     "stage": "node scripts/stage-game.mjs",
     "start": "node scripts/stage-game.mjs && electron .",
-    "pack": "node scripts/stage-game.mjs && electron-builder --dir",
-    "dist:win": "node scripts/stage-game.mjs && electron-builder --win --x64",
-    "dist:mac": "node scripts/stage-game.mjs && electron-builder --mac --universal",
-    "dist:linux": "node scripts/stage-game.mjs && electron-builder --linux --x64"
+    "check": "node --check main.mjs && node --check brand.mjs && node --check preload.cjs && node --check electron-builder.config.cjs",
+    "pack": "node scripts/stage-game.mjs && electron-builder --config electron-builder.config.cjs --dir",
+    "dist:win": "node scripts/stage-game.mjs && electron-builder --config electron-builder.config.cjs --win --x64",
+    "dist:mac": "node scripts/stage-game.mjs && electron-builder --config electron-builder.config.cjs --mac --universal",
+    "dist:linux": "node scripts/stage-game.mjs && electron-builder --config electron-builder.config.cjs --linux --x64"
   },
   "devDependencies": {
-    "electron": "^LATEST_PIN_ON_FIRST_INSTALL",
-    "electron-builder": "^LATEST_PIN_ON_FIRST_INSTALL"
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
   },
   "optionalDependencies": {
-    "steamworks.js": "UNDECIDED"
+    "steamworks.js": "0.4.0"
   }
 }
