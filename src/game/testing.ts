@@ -2,6 +2,8 @@ import {launchRiverboat} from './boats';
 import {isDependent} from './settlement';
 import type {Game} from './sim';
 import {receiveFood} from './pantry';
+import {METHOD_DEFS} from './methods/defs';
+import {methodInWorld,methodsOn,ensureMethodRecord,stageWorks,pushProvenance} from './methods/state';
 export type TestAction='supplies'|'weapons'|'heal'|'cultivation'|'raid'|'finish'|'transport'|'ferry';
 /** Explicit testing commands operate only on the disposable test copy. */
 export function testAction(g:Game,action:TestAction){
@@ -33,4 +35,27 @@ export function testAction(g:Game,action:TestAction){
  if(action==='raid')g.spawnRaid();
  if(action==='finish')for(const b of g.state.buildings.filter(b=>b.team===0&&b.hp>0)){b.plannedCost=undefined;b.planPaused=undefined;b.build=1;b.hp=b.maxHp;}
  g.state.walkDirty=true;g.workBoard.reset();g.banner(`Test: ${action}`,2);return true;
+}
+
+/** Test lab only: jump the player society to an age AND hand it that age's content. Setting tribe.age alone left a methods game
+ *  with every later building closed (windmill, watermill...) because their gates read working methods, not the age number.
+ *  Marks every method of eras up to `age` as working (provenance 'unrecorded'), opens the crop set, and tops up starter goods.
+ *  Lowering the age only lowers the number (nothing already learned is taken away). Returns the method ids newly opened. */
+export function testSetAge(g:Game,age:number):string[]{
+ if(!g.testMode)return [];
+ const t=g.tribe(0),opened:string[]=[];
+ const next=Math.max(0,Math.floor(age));
+ const raise=next>t.age;
+ t.age=next;g.state.age=next;
+ if(raise){
+  if(methodsOn(g))for(const d of METHOD_DEFS){
+   if(!d.parents.length||d.eraHint>next||!methodInWorld(g,d.id))continue;
+   const m=ensureMethodRecord(g,0,d.id);if(!m||stageWorks(m.stage))continue;
+   m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;
+   pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Granted by the test lab age selector',method:d.id});opened.push(d.id);
+  }
+  testAction(g,'cultivation');testAction(g,'supplies');
+ }
+ g.state.walkDirty=true;
+ return opened;
 }
