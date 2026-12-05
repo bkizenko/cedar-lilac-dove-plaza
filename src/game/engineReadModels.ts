@@ -30,6 +30,7 @@ import {wildPlan,type WildPlan} from './wildCraftControl';
 import {combatModel,matchupModel,type CombatModel} from './combatView';
 import {armorEquipIssue,wornArmor} from './armor';
 import {capitulationOffers} from './capitulation';
+import {unlockedAchievements,type AchievementKey} from './achievementFacts';
 
 export const ENGINE_READ_MODEL_RULES={maximumSources:128,maximumCacheEntries:256,cacheMilliseconds:500,maximumMeasurements:240} as const;
 export type EngineReadQuery=
@@ -57,7 +58,8 @@ export type EngineReadQuery=
  |{kind:'combat-matchup';attackerId:number;targetId:number}
  |{kind:'capitulation-offers'}
  |{kind:'captives'}
- |{kind:'wonders';focus?:string};
+ |{kind:'wonders';focus?:string}
+ |{kind:'achievements'};
 export type FabricUpgradeChoice={mode:EraUpgradeMode;side?:ExtensionSide;issue:string|null;quote:HousingMaterials;workSeconds:number;target?:FabricRect};
 export type EngineReadModel=
  |PlayerTradeModel
@@ -84,7 +86,8 @@ export type EngineReadModel=
  |{kind:'combat-matchup';attackerId:number;targetId:number;multiplier:number;reasons:string[]}
  |{kind:'capitulation-offers';offers:(ReturnType<typeof capitulationOffers>[number]&{defenderName:string})[]}
  |{kind:'captives';captives:{id:number;name:string;fromTeam:number;fromName:string;resistance:number;guarded:boolean;canEscort:boolean;custody?:'escorting'|'custody';food?:number;waterLiters?:number}[]}
- |{kind:'wonders';wonders:import('./wonderPanelModel').WondersModel};
+ |{kind:'wonders';wonders:import('./wonderPanelModel').WondersModel}
+ |{kind:'achievements';unlocked:AchievementKey[]};
 export type EngineReadReply={model:EngineReadModel;epoch:number;requestId:number;stateRevision:number;navigationRevision:number;cpuMilliseconds:number};
 export type EngineReadReplyFor<Q extends EngineReadQuery>=Omit<EngineReadReply,'model'>&{model:Extract<EngineReadModel,{kind:Q['kind']}>};
 const id=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
@@ -95,7 +98,7 @@ export function isEngineReadQuery(value:unknown):value is EngineReadQuery{
  if(q.kind==='naval-controls')return Object.keys(q).every(k=>['kind','dockId','boatId','builderId'].includes(k))&&['dockId','boatId','builderId'].every(k=>q[k]===undefined||id(q[k]));
  if(q.kind==='commander-controls')return Object.keys(q).every(k=>['kind','unitIds','boatIds'].includes(k))&&Array.isArray(q.unitIds)&&Array.isArray(q.boatIds)&&list(q.unitIds)&&list(q.boatIds)&&q.unitIds.length<=32&&q.boatIds.length<=32;
  if(q.kind==='combat-matchup')return Object.keys(q).every(k=>['kind','attackerId','targetId'].includes(k))&&id(q.attackerId)&&id(q.targetId);
- if(q.kind==='rulers-council'||q.kind==='governance'||q.kind==='elder-counsel'||q.kind==='society-decisions'||q.kind==='society-civic'||q.kind==='combat-doctrine'||q.kind==='wild-craft'||q.kind==='capitulation-offers'||q.kind==='captives')return Object.keys(q).length===1;
+ if(q.kind==='rulers-council'||q.kind==='governance'||q.kind==='elder-counsel'||q.kind==='society-decisions'||q.kind==='society-civic'||q.kind==='combat-doctrine'||q.kind==='wild-craft'||q.kind==='achievements'||q.kind==='capitulation-offers'||q.kind==='captives')return Object.keys(q).length===1;
  if(q.kind==='wonders')return Object.keys(q).every(k=>['kind','focus'].includes(k))&&(q.focus===undefined||typeof q.focus==='string'&&/^[a-zA-Z]{2,24}$/.test(q.focus));
  if(q.kind==='traded-teaching-offers')return Object.keys(q).every(k=>['kind','teacherId','learnerIds'].includes(k))&&id(q.teacherId)&&list(q.learnerIds);
  if(q.kind==='copper-study-issues')return Object.keys(q).every(k=>['kind','workplaceId'].includes(k))&&id(q.workplaceId);
@@ -114,6 +117,7 @@ export function isEngineReadQuery(value:unknown):value is EngineReadQuery{
 export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadModel{
  if(!isEngineReadQuery(query))throw new Error('Unsupported or malformed owner read query');
  if(query.kind==='needs-trade')return playerTradeModel(g,query.team);
+ if(query.kind==='achievements')return{kind:query.kind,unlocked:unlockedAchievements(g)};
  if(query.kind==='copper-study-issues')return{kind:query.kind,workplaceId:query.workplaceId,logs:copperStudyIssue(g,query.workplaceId,0,'logs'),charcoal:copperStudyIssue(g,query.workplaceId,0,'charcoal')};
  if(query.kind==='traded-teaching-offers'){
   const teacher=g.state.units.find(u=>u.id===query.teacherId&&u.hp>0),owned=g.state.units.filter(u=>u.team===0&&u.hp>0);
