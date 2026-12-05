@@ -13,6 +13,7 @@ import {DiplomacyLedger} from './council/DiplomacyLedger';
 import {useCouncilLayout} from './council/councilLayout';
 import {LanguagesCard} from './languages/LanguagePage';
 import {RegaliaPanel} from './AdornPanel';
+import {MindCard} from './council/MindCard';
 const QUERY={kind:'rulers-council'} as const,QELDER={kind:'elder-counsel'} as const;
 const MODE_LABEL:Record<string,string>={stay:'Content to stay',settle:'Looking to settle new ground',migrate:'Pressed to move on',conquer:'Eyeing a neighbour',trade:'Seeking trade',explore:'Itching to explore',mission:'Wanting to spread the faith'};
 const STAGE_NOTE:Record<string,string>={household:'A small household. The leader and kin are people, not yet a house.',kingroup:'A growing kin-group. Heirs and fosterage matter.',house:'A ruling house. Marriage alliances and succession now matter.',dynasty:'A dynasty. Claims, regents and factions shape the realm.'};
@@ -23,12 +24,13 @@ export function CouncilPanel({engine}:{engine:Engine}){
  const fb=useActionFeedback(engine);
  if(layout==='classic')return <><LayoutToggle layout={layout} set={setLayout}/><CouncilPanelClassic engine={engine}/></>;
  if(!c)return <p className="text-xs text-parchment-dim">{res.issue}</p>;
- if(!c.enabled)return <><CapitulationTerms engine={engine}/><GovernanceCard engine={engine}/><p className="text-xs text-parchment-dim">This village predates ruling houses.</p></>;
+ if(!c.enabled)return <><CapitulationTerms engine={engine}/><GovernanceCard engine={engine}/><MindCard engine={engine}/><p className="text-xs text-parchment-dim">This village predates ruling houses.</p></>;
  const marry=(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages'='marry-houses')=>fb.send({kind,team});
  return <section aria-label="Council" className="mt-2 space-y-2 text-xs">
   <LayoutToggle layout={layout} set={setLayout}/>
   <CapitulationTerms engine={engine}/>
   <GovernanceCard engine={engine}/>
+  <MindCard engine={engine}/>
   <p className="text-parchment-dim">{STAGE_NOTE[c.stage]}</p>
   {c.ruler&&<Card label="Ruler" title={c.house?`House ${c.house.name} · generation ${c.house.generation+1}`:'Ruler'}>
    <h5 className="text-sm font-semibold text-parchment">{c.ruler.name}, {c.ruler.age}</h5>
