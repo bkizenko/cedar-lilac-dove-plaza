@@ -12,5 +12,7 @@ import {TreatySting} from './TreatySting';
 /** Picks the interface: Hearth (new, default) or the archived classic HUD (Hud.tsx). */
 export function HudRoot({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
  const [theme]=useUiTheme();
- return <>{isClassicFamily(theme)?<Hud hud={hud} engine={engine}/>:<HudHearth hud={hud} engine={engine}/>}<PlacementUndoChip engine={engine}/><NewcomerWelcome engine={engine}/>{!hud.founding&&<HearthIdleStory engine={engine} season={hud.season}/>}<FirstHarvestMoment engine={engine}/><BuildFinishBeat engine={engine}/><TreatySting engine={engine}/></>;
+ const classic=isClassicFamily(theme);
+ // The Hearth HUD docks the undo chip and the idle village line in its status slot (HudHearth); the archived HUD keeps them floating.
+ return <>{classic?<Hud hud={hud} engine={engine}/>:<HudHearth hud={hud} engine={engine}/>}{classic&&<PlacementUndoChip engine={engine}/>}<NewcomerWelcome engine={engine}/>{classic&&!hud.founding&&<HearthIdleStory engine={engine} season={hud.season}/>}<FirstHarvestMoment engine={engine}/><BuildFinishBeat engine={engine}/><TreatySting engine={engine}/></>;
 }

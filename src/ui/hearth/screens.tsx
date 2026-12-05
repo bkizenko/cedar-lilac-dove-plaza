@@ -1,5 +1,5 @@
 import {NeedsTradeControls} from '../NeedsTradeControls';
-import {RestartControl} from './RestartControl';
+import {openNewGameScreen} from '../openStart';
 import {MusicPanel} from './MusicControls';
 import {LayoutControls} from './fold';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
@@ -247,7 +247,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
    <section className="hw-card"><h3>Interface</h3><div className="hw-legacy hw-ui-switch"><UiThemeToggle/></div><MapStyleToggle engine={engine}/></section>
    <section className="hw-card" aria-label="Sound"><h3>Sound</h3><MusicPanel engine={engine}/></section>
    <section className="hw-card" aria-label="Interface layout"><h3>Layout</h3><p className="hw-sub">Each panel can be minimised. A small tab stays behind. Saved on this device.</p><LayoutControls/><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();onHide();}}>Hide interface</button></div></section>
-   <section className="hw-card"><h3>Save</h3><div className="hw-legacy hw-row"><VillageSaveButton engine={engine}/><button type="button" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.resumeSaved())}>Load</button><button type="button" disabled={!engine||lifecycle.busy||engine.game.testMode} title="Go back to the last safe copy" onClick={()=>void lifecycle.run(()=>engine!.resumeSaved(true))}>Restore checkpoint</button></div><div className="hw-legacy"><VillageFileTransfer engine={engine}/></div>{lifecycle.error&&<p role="status" className="t-bad">{lifecycle.error}</p>}<SaveStatus engine={engine} refresh={lifecycle.busy?0:1}/><div className="hw-row"><RestartControl busy={!engine||lifecycle.busy} onRestart={()=>void lifecycle.run(()=>engine!.beginAgain())}/></div></section>
+   <section className="hw-card"><h3>Save</h3><div className="hw-legacy hw-row"><VillageSaveButton engine={engine}/><button type="button" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.resumeSaved())}>Load</button><button type="button" disabled={!engine||lifecycle.busy||engine.game.testMode} title="Go back to the last safe copy" onClick={()=>void lifecycle.run(()=>engine!.resumeSaved(true))}>Restore checkpoint</button></div><div className="hw-legacy"><VillageFileTransfer engine={engine}/></div>{lifecycle.error&&<p role="status" className="t-bad">{lifecycle.error}</p>}<SaveStatus engine={engine} refresh={lifecycle.busy?0:1}/><div className="hw-row"><button type="button" className="hw-btn-wide" data-new-game title="Opens the New game screen: people, map, size, difficulty and year length. Nothing is abandoned until you press Begin there." onClick={()=>{onClose();openNewGameScreen();}}>New game</button></div></section>
    <section className="hw-card"><h3>Display</h3><div className="hw-form">
     <GraphicsSettingsPanel engine={engine} variant="hearth"/>
     <label>Detail<select aria-label="Detail" value={engine?.view.getDetailLevel?.()??'standard'} onChange={e=>{engine?.setDetailLevel(e.target.value as DetailLevel);engine?.pushHud();}}>{DETAIL_LEVELS.map(l=><option key={l} value={l}>{DETAIL_LABELS[l]}</option>)}</select></label>
@@ -270,6 +270,6 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
    <button type="button" className="hw-btn-wide" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.startTestSession(),(o:unknown)=>{if(o){onClose();onTest();}})}>Test lab</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{onClose();onHide();}}>Hide interface</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{engine?.game.planReturnCrossing();engine?.pushHud();}} title="Bridge for cut-off people">Return crossing</button>
-   <RestartControl busy={!engine||lifecycle.busy} onRestart={()=>void lifecycle.run(()=>engine!.beginAgain())}/></div></section></div>}
+   <button type="button" className="hw-btn-wide" data-new-game title="Opens the New game screen: people, map, size, difficulty and year length. Nothing is abandoned until you press Begin there." onClick={()=>{onClose();openNewGameScreen();}}>New game</button></div></section></div>}
  </Screen>;
 }
