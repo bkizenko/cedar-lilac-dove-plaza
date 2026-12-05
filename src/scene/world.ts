@@ -95,6 +95,11 @@ import {PainterGround,blurGrid,smoothTileNormals,smoothGridNormals} from './pain
 import {geologyFor,dropGeology,type SurfaceGeology} from './painterGeology';
 import {installPainterFog} from './painterFog';
 import {ContactShadowMap} from './painterContact';
+import {ExploredDraw} from './exploredDraw';
+import {RenderScaleGovernor} from '../game/renderScale';
+const REVEAL_SECONDS=1.6;
+/** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
+function scaledPixelRatio(scale:number,q:Parameters<typeof graphicsPixelRatio>[0],w:number,h:number,device=1){return scale>=1?graphicsPixelRatio(q,w,h,device):Math.max(.5,graphicsPixelRatio(q,w,h,device)*scale);}
 import {RouteFieldMap,routeRibbons} from './routeField';
 import {WaystationLayer} from './waystationLayer';
 import {routesEnabled} from '../game/routeWear';
@@ -471,6 +476,17 @@ export class WorldView {
   terrData = new Uint8Array(FOW * FOW * 4);
   private terrBlur: Uint8Array | null = null;
   fowMesh: THREE.Mesh | null = null;
+  /** Unexplored ground is not drawn (exploredDraw.ts); picking keeps the full ground. */
+  private exploredTerrain: ExploredDraw | null = null;private exploredBanks: ExploredDraw | null = null;
+  private fowAt = -1e9;private fowTerrAt = -1e9;private fowState: unknown = null;
+  /** wall-clock second each fog cell was first explored in this session (render-only): newly found trees grow in over REVEAL_SECONDS instead of popping */
+  private revealAt = new Float32Array(0);
+  private revealScale = (x: number, z: number) => {
+    const n = Math.round(Math.sqrt(this.revealAt.length)); if (!n) return 1;
+    const gx = Math.floor((x / this.mapSize + .5) * n), gz = Math.floor((z / this.mapSize + .5) * n); if (gx < 0 || gz < 0 || gx >= n || gz >= n) return 1;
+    const k = (performance.now() / 1000 - this.revealAt[gz * n + gx]) / REVEAL_SECONDS;
+    return k >= 1 ? 1 : k <= 0 ? .04 : .04 + .96 * k * k * (3 - 2 * k);
+  };
   rain: THREE.Points | null = null;
   rainGeo: THREE.BufferGeometry | null = null;
   rainPos = new Float32Array(0);
@@ -533,7 +549,7 @@ export class WorldView {
       failIfMajorPerformanceCaveat: false,
     });
     this.renderer.setPixelRatio(
-      graphicsPixelRatio(this.quality,canvas.clientWidth||800,canvas.clientHeight||600,window.devicePixelRatio||1),
+      scaledPixelRatio(this.renderScale?.scale??1,this.quality,canvas.clientWidth||800,canvas.clientHeight||600,window.devicePixelRatio||1),
     );
     this.renderer.setSize(canvas.clientWidth || 800, canvas.clientHeight || 600, false);
     this.renderer.shadowMap.enabled = this.sunShadows();
@@ -775,7 +791,7 @@ export class WorldView {
     const w = el.clientWidth;
     const h = el.clientHeight;
     if (!w || !h) return;
-    const ratio=graphicsPixelRatio(this.quality,w,h,window.devicePixelRatio||1);
+    const ratio=scaledPixelRatio(this.renderScale?.scale??1,this.quality,w,h,window.devicePixelRatio||1);
     this.renderer.setPixelRatio(ratio);
     this.composer?.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
@@ -813,6 +829,22 @@ export class WorldView {
     if(this.horizon&&this.horizonGame)this.horizon.build(this.horizonGame,this.drawGovernor.level,this.drawBandsNow);
   }
   private horizonGame:Game|null=null;
+  /** Centre of the tree tiers and the ground dressing: the point the camera looks at (the eye itself when walking). They used to be centred on the eye, which sits well behind
+   * the look point when zoomed out, so the edge of the dressing and the tree tier swaps crossed the middle of the screen. */
+  private vegetationFocus(){return this.eyePose?this.camera.position:this.look;}
+  private natureIn=0;
+  private shadowSunAt=new THREE.Vector3(1e9,0,0);private shadowDrawnAt=0;
+  /** Adaptive resolution (src/game/renderScale.ts): the pixel ratio the graphics tier allows, times the governor's scale. */
+  private renderScale=new RenderScaleGovernor();private lastFrameAt=0;
+  private applyRenderScale(){
+    const el=this.renderer.domElement,ratio=scaledPixelRatio(this.renderScale?.scale??1,this.quality,el?.clientWidth||800,el?.clientHeight||600,window.devicePixelRatio||1);
+    this.renderer.setPixelRatio(ratio);this.composer?.setPixelRatio(ratio);
+  }
+  /** Numbers for the Test lab frame meter. */
+  renderReport(){
+    const m=this.latestRenderMetrics,g=this.exploredTerrain?.stats;
+    return {calls:m?.calls??0,triangles:m?.triangles??0,pixelRatio:this.renderer.getPixelRatio?.()??1,renderScale:this.renderScale.scale,groundDrawn:g?.drawn??0,groundTotal:g?.total??0};
+  }
   /** What the tree layers need each sync: the bands, a conservative frustum test for far trees (camera frustum widened sideways so a quick turn does not show a hole
    * before the next refresh), and a key that changes when the camera moved or turned enough to need a fresh far list. */
   private treeView(prime: boolean) {
@@ -823,7 +855,7 @@ export class WorldView {
     const frustum = this.viewFrustum, sphere = this.viewSphere, y = this.look.y;
     const inView = (x: number, z: number, r: number) => { sphere.center.set(x, y, z); sphere.radius = r + 60; return frustum.intersectsSphere(sphere); };
     const key = `${Math.round(p.x / 6)}|${Math.round(p.z / 6)}|${Math.round(this.yaw * 14)}|${Math.round(this.pitch * 14)}|${Math.round(this.dist / 12)}`;
-    return { bands: this.drawBandsNow, minFar: 800 + this.dist * 2, inView, key, prime, detail: TREE_DETAIL[this.treeStep] };
+    return { bands: this.drawBandsNow, minFar: 800 + this.dist * 2, inView, key, prime, detail: TREE_DETAIL[this.treeStep], lift: this.eyePose ? 0 : Math.round(p.distanceTo(this.look) / 4) * 4, reveal: this.revealScale };
   }
 
   applyQuality(q: "low" | "med" | "high") {
@@ -831,9 +863,9 @@ export class WorldView {
     // Wind sway of grass and trees is the costly, busy part: still on Low, gentle on Medium, full only on High.
     painterSway().uWind.value = q === "low" ? 0 : q === "med" ? 0.35 : 0.8;
     this.renderer.setPixelRatio(
-      graphicsPixelRatio(q,this.renderer.domElement?.clientWidth||800,this.renderer.domElement?.clientHeight||600,window.devicePixelRatio||1),
+      scaledPixelRatio(this.renderScale?.scale??1,q,this.renderer.domElement?.clientWidth||800,this.renderer.domElement?.clientHeight||600,window.devicePixelRatio||1),
     );
-    this.composer?.setPixelRatio(this.renderer.getPixelRatio?.()??graphicsPixelRatio(q,800,600,window.devicePixelRatio||1));
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio?.()??scaledPixelRatio(this.renderScale?.scale??1,q,800,600,window.devicePixelRatio||1));
     this.renderer.shadowMap.enabled = this.sunShadows(q);
     this.sun.castShadow = this.sunShadows(q);
     const lv = getDetailLevel(), map = DETAIL_RULES.shadowMap[lv] || (q === "high" ? 1024 : 512);
@@ -842,6 +874,7 @@ export class WorldView {
     this.sun.shadow.mapSize.set(map, map);
     this.sun.shadow.map?.dispose();
     this.sun.shadow.map = null;
+    this.shadowDrawnAt = 0;
     if (this.grass) this.grass.visible = q !== "low";
     if (q === "low") {
       this.composer?.dispose();
@@ -871,7 +904,7 @@ export class WorldView {
       positions.needsUpdate = true;
       this.fowMesh.geometry.computeBoundingSphere();
     }
-    this.disposeWorld();
+    this.disposeWorld();this.renderScale?.rest();
     this.lastSnow = -1;
     this.seasonAcc = 1;
     this.buildTerrain(game);
@@ -1655,6 +1688,7 @@ export class WorldView {
 
   private ensureExcavationLayer(game:Game){
     if(this.excavationLayer||!this.terrain?.geometry?.index||!this.fieldSurface)return;
+    this.exploredTerrain?.release(); // the excavation layer copies the ground's full index as its source
     this.excavationLayer=new ExcavationLayer(this.terrain,this.fieldSurface,geometry=>{
       const positions=geometry.getAttribute('position') as THREE.BufferAttribute,ecology=game.world.ecology;
       if(ecology){const a=biomeSurfaceAttributes(ecology,positions);geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
@@ -1664,12 +1698,12 @@ export class WorldView {
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
-    if(this.synchronizedState!==game.state){this.synchronizedState=game.state;this.buildingSyncIn=0;this.biomeScene?.sync(game,this.camera.position,this.quality,1,this.treeView(true));}
+    if(this.synchronizedState!==game.state){this.synchronizedState=game.state;this.buildingSyncIn=0;this.natureIn=0;this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,1,this.treeView(true));}
     this.landContinuation?.sync(game);
     this.bankLayer?.sync(game);
     if(game.state.excavations?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);}
     this.updateDay(game, dt);
-    this.biomeScene?.sync(game,this.camera.position,this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
+    this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
     if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
@@ -1726,6 +1760,12 @@ export class WorldView {
     }
     this.bounce.position.set(this.look.x - 24, 20, this.look.z + 14);
     this.bounce.target.position.copy(this.look);
+    // Sun shadows are redrawn when the sun or the shadow box moved, and otherwise 15 times a second (walking people), not on every frame.
+    if (this.renderer.shadowMap.enabled) {
+      const now = performance.now(), moved = this.sun.position.distanceToSquared(this.shadowSunAt) > .01;
+      this.renderer.shadowMap.autoUpdate = false;
+      if (moved || now - this.shadowDrawnAt > 66) { this.renderer.shadowMap.needsUpdate = true; this.shadowDrawnAt = now; this.shadowSunAt.copy(this.sun.position); }
+    }
 
     let sunI = 1.15 + elev * 1.15 + dawn * 0.35;
     if (night) sunI = 0.62;
@@ -1952,7 +1992,9 @@ export class WorldView {
     if(this.trailHalo){this.trailHalo.count=i;this.trailHalo.instanceMatrix.needsUpdate=true;if(this.trailHalo.instanceColor)this.trailHalo.instanceColor.needsUpdate=true;}
   }
 
-  private syncNature(game: Game) {
+  /** Trees of the legacy look, rocks, ore, lodes and forage bushes: none of them moves, so their instance buffers are rewritten four times a second (and at once
+   * for a new world) instead of every frame. Instance order is unchanged, so picking by instance id is unaffected. */
+  private syncStaticNature(game: Game) {
     if (!this.biomeScene&&this.treesTrunk) {
     const treeCap = instCap(this.treesTrunk);
     const nTree = Math.min(game.state.trees.length, treeCap);
@@ -2047,6 +2089,11 @@ export class WorldView {
     this.bushes.count = nBush;
     this.bushes.instanceMatrix.needsUpdate = true;
 
+  }
+
+  private syncNature(game: Game) {
+    const now=performance.now();
+    if(now>=this.natureIn){this.natureIn=now+250;this.syncStaticNature(game);}
     if (this.fish) {
       const nFish = Math.min(game.state.fish.length, instCap(this.fish));
       const t = game.state.time;
@@ -2977,6 +3024,7 @@ export class WorldView {
     this.latestRenderMetrics=undefined;
     if (this.lost || this.disposed) return;
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
+    {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(this.renderScale&&this.renderScale.observe(gap)!==null)this.applyRenderScale();}
     beginRendererFrame(this.renderer.info);
     try {
     try {
@@ -3062,32 +3110,43 @@ export class WorldView {
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      // the mist takes the scene haze like the ground under it: beyond the haze distance it IS the haze, so unexplored hills never stand out against the sky
+      fog: true,
       uniforms: {
+        ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         uMap: { value: this.fowTex },
         uTime: this.timeU,
         uTerr: { value: this.terrTex },
         uHalf: { value: (this.mapSize/2) },
         uSize: { value: this.mapSize },
+        uTexel: { value: 1 / FOW },
       },
       vertexShader: `
         uniform float uHalf;
         uniform float uSize;
         varying vec2 vUv;
+        #include <fog_pars_vertex>
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0);
           vUv = (w.xz + vec2(uHalf)) / uSize;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          vec4 mvPosition = viewMatrix * w;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
         }`,
       fragmentShader: `
         uniform float uTime;
         uniform sampler2D uMap;
         uniform sampler2D uTerr;
         varying vec2 vUv;
+        #include <fog_pars_fragment>
+        uniform float uTexel;
         void main() {
-          float v = texture2D(uMap, vUv).r;
+          // five taps (centre + four diagonals one fog cell out) widen the edge of the known world to a soft bank about three cells across
+          vec2 e = vec2(uTexel);
+          float v = texture2D(uMap, vUv).r * 0.36 + (texture2D(uMap, vUv + e).r + texture2D(uMap, vUv - e).r + texture2D(uMap, vUv + vec2(e.x, -e.y)).r + texture2D(uMap, vUv + vec2(-e.x, e.y)).r) * 0.16;
           vec4 terr = texture2D(uTerr, vUv);
           float live = smoothstep(0.55, 0.85, v);
-          float shroudA = mix(0.98, 0.10, smoothstep(0.05, 0.32, v)) * (1.0 - live);
+          float shroudA = mix(1.0, 0.10, smoothstep(0.05, 0.32, v)) * (1.0 - live); // fully opaque where nothing is known: no ground is drawn under it
           float seen = smoothstep(0.12, 0.28, v);
           // Colored land remains visible without concealing terrain detail.
           float contour = smoothstep(0.08,0.16,terr.a)*(1.0-smoothstep(0.22,0.32,terr.a));
@@ -3096,8 +3155,14 @@ export class WorldView {
           if (a < 0.012) discard;
           float cloud = sin(vUv.x * 115.0 + uTime * 0.08) * sin(vUv.y * 93.0 - uTime * 0.06);
           vec3 mist = mix(vec3(0.72, 0.82, 0.86), vec3(0.9, 0.94, 0.94), 0.5 + cloud * 0.22);
+          #ifdef USE_FOG
+          // the mist is the colour of the air at this hour (dark at night, warm at dusk), only a little paler and with a faint drift
+          float airLight = clamp(dot(fogColor, vec3(0.3, 0.6, 0.1)) * 1.3, 0.05, 1.0);
+          mist = mix(fogColor, mist * airLight, 0.42 + cloud * 0.12);
+          #endif
           vec3 col = mix(mist, terr.rgb, wash / max(a, 0.001));
           gl_FragColor = vec4(col, a);
+          #include <fog_fragment>
         }`,
     });
     this.fowMesh = new THREE.Mesh(new THREE.PlaneGeometry(this.mapSize, this.mapSize, SEGS, SEGS), mat);
@@ -3154,53 +3219,72 @@ export class WorldView {
     }
   }
 
+  /** Fog of war and territory textures. The fog grid is read five times a second and uploaded only when a cell changed; the territory wash (with its
+   * edge blur, limited to the cells that hold territory) once a second. Before this it ran in full every frame: 37 thousand cells on the standard map and
+   * up to a million on the largest, plus two texture uploads. Also feeds the explored-ground draw lists. */
   private syncFow(game: Game) {
     if (!this.fowTex) return;
-    const src = game.vision;
-    if (src.length * 4 !== this.fowData.length) this.resizeFow(Math.round(Math.sqrt(src.length))); // bigger worlds use a proportionally finer fog grid
+    const src = game.vision, now = performance.now();
+    const resized = src.length * 4 !== this.fowData.length;
+    if (resized) this.resizeFow(Math.round(Math.sqrt(src.length))); // bigger worlds use a proportionally finer fog grid
+    const fresh = resized || this.fowState !== game.state || (!this.exploredTerrain && !!this.terrain?.geometry?.index);
+    if (!fresh && now - this.fowAt < 200) return;
+    this.fowAt = now; this.fowState = game.state;
+    const n = Math.round(Math.sqrt(src.length)), fow = this.fowData;
+    let changed = fresh;
+    const seconds = now / 1000;
+    if (this.revealAt.length !== src.length) { this.revealAt = new Float32Array(src.length); fow.fill(0); }
+    const reveal = this.revealAt;
+    if (fresh) reveal.fill(-1e9); // a loaded or rebuilt world shows what is already known at once
+    for (let i = 0; i < src.length; i++) {
+      const v = src[i] === 2 ? 255 : src[i] === 1 ? 90 : 0, o = i * 4, cur = fow[o];
+      if (!fresh && cur === v) continue;
+      if (!fresh && cur === 0) reveal[i] = seconds; // first sight of this cell: trees there grow in (revealScale)
+      // the mist lifts and settles over a few steps instead of flipping a whole cell at once
+      const next = fresh ? v : cur < v ? Math.min(v, cur + 56) : Math.max(v, cur - 56);
+      fow[o] = next; fow[o + 1] = next; fow[o + 2] = next; fow[o + 3] = 255; changed = true;
+    }
+    {const m = this.fowMesh?.material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uTexel) m.uniforms.uTexel.value = 1 / n;}
+    if (changed) {
+      this.fowTex.needsUpdate = true;
+      if (this.terrain?.geometry?.index) {
+        if (!this.exploredTerrain) this.exploredTerrain = new ExploredDraw(this.terrain, game.world.size, true);
+        this.exploredTerrain.sync(src, n);
+        if (this.bankLayer) { if (!this.exploredBanks) this.exploredBanks = new ExploredDraw(this.bankLayer.mesh, game.world.size, false); this.exploredBanks.sync(src, n); }
+      }
+    } else {
+      // another layer may have replaced an index (a new excavation): adopt it without waiting for new exploration
+      if (this.exploredTerrain && this.terrain?.geometry?.index) this.exploredTerrain.sync(src, n);
+      if (this.exploredBanks && this.bankLayer) this.exploredBanks.sync(src, n);
+    }
+    if (!fresh && now - this.fowTerrAt < 1000) return;
+    this.fowTerrAt = now;
     const cols: [number, number, number][] = [];
     for (let t = 0; t < game.state.tribes.length; t++) {
       const hex = game.tribe(t)?.color || "#c4a060";
-      const n = Number.parseInt(hex.replace("#", ""), 16);
-      cols.push([(n >> 16) & 255, (n >> 8) & 255, n & 255]);
+      const c = Number.parseInt(hex.replace("#", ""), 16);
+      cols.push([(c >> 16) & 255, (c >> 8) & 255, c & 255]);
     }
-    const terr = game.territory;
+    const terr = game.territory, a = this.terrData, strength = game.territoryStrength;
+    let x0 = n, x1 = -1, y0 = n, y1 = -1;
     for (let i = 0; i < src.length; i++) {
-      const v = src[i] === 2 ? 255 : src[i] === 1 ? 90 : 0;
-      const o = i * 4;
-      this.fowData[o] = v;
-      this.fowData[o + 1] = v;
-      this.fowData[o + 2] = v;
-      this.fowData[o + 3] = 255;
-      const team = terr ? terr[i] : 255;
-      const seen = src[i] > 0;
-      if (!seen || team === 255 || team === undefined) {
-        this.terrData[o] = 0;
-        this.terrData[o + 1] = 0;
-        this.terrData[o + 2] = 0;
-        this.terrData[o + 3] = 0;
-      } else if (team === 254) {
-        this.terrData[o] = 196;
-        this.terrData[o + 1] = 154;
-        this.terrData[o + 2] = 92;
-        this.terrData[o + 3] = (game.territoryStrength[i] || 0) > 0.12 ? 255 : 0;
-      } else {
-        const c = cols[team] || cols[0];
-        this.terrData[o] = c[0];
-        this.terrData[o + 1] = c[1];
-        this.terrData[o + 2] = c[2];
-        this.terrData[o + 3] = (game.territoryStrength[i] || 0) > 0.12 ? 255 : 0; // owned or not: the only line drawn is the outer edge
+      const o = i * 4, team = terr ? terr[i] : 255;
+      if (src[i] === 0 || team === 255 || team === undefined) { a[o] = 0; a[o + 1] = 0; a[o + 2] = 0; a[o + 3] = 0; continue; }
+      const c = team === 254 ? null : cols[team] || cols[0];
+      a[o] = c ? c[0] : 196; a[o + 1] = c ? c[1] : 154; a[o + 2] = c ? c[2] : 92;
+      a[o + 3] = (strength[i] || 0) > 0.12 ? 255 : 0; // owned or not: the only line drawn is the outer edge
+      if (a[o + 3]) { const x = i % n, y = (i - x) / n; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    // Soften the territory edge: two 3x3 passes over the alpha channel turn grid stair-steps into a smooth contour. Only the box that holds territory
+    // (plus the two cells the blur can spread) is processed.
+    if (x1 >= 0) {
+      x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(n - 1, x1 + 2); y1 = Math.min(n - 1, y1 + 2);
+      const t = this.terrBlur && this.terrBlur.length === n * n ? this.terrBlur : (this.terrBlur = new Uint8Array(n * n));
+      for (let pass = 0; pass < 2; pass++) {
+        for (let y = y0; y <= y1; y++) { const ya = Math.max(0, y - 1), yb = Math.min(n - 1, y + 1); for (let x = x0; x <= x1; x++) { const xa = Math.max(0, x - 1), xb = Math.min(n - 1, x + 1); let sum = 0; for (let yy = ya; yy <= yb; yy++) { const r = yy * n; for (let xx = xa; xx <= xb; xx++) sum += a[(r + xx) * 4 + 3]; } t[y * n + x] = Math.round(sum / ((xb - xa + 1) * (yb - ya + 1))); } }
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * n + x; a[i * 4 + 3] = t[i]; if (a[i * 4 + 3] > 0 && a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2] === 0) { a[i * 4] = 196; a[i * 4 + 1] = 154; a[i * 4 + 2] = 92; } }
       }
     }
-    // Soften the territory edge: two 3x3 passes over the alpha channel turn grid stair-steps into a smooth contour.
-    {
-      const n=Math.round(Math.sqrt(game.vision.length)),a=this.terrData,t=this.terrBlur&&this.terrBlur.length===n*n?this.terrBlur:(this.terrBlur=new Uint8Array(n*n));
-      for(let pass=0;pass<2;pass++){
-        for(let y=0;y<n;y++){const y0=Math.max(0,y-1),y1=Math.min(n-1,y+1);for(let x=0;x<n;x++){const x0=Math.max(0,x-1),x1=Math.min(n-1,x+1);let sum=0;for(let yy=y0;yy<=y1;yy++){const r=yy*n;for(let xx=x0;xx<=x1;xx++)sum+=a[(r+xx)*4+3];}t[y*n+x]=Math.round(sum/((x1-x0+1)*(y1-y0+1)));}}
-        for(let i=0;i<n*n;i++){a[i*4+3]=t[i];if(a[i*4+3]>0&&a[i*4]+a[i*4+1]+a[i*4+2]===0){a[i*4]=196;a[i*4+1]=154;a[i*4+2]=92;}}
-      }
-    }
-    this.fowTex.needsUpdate = true;
     if (this.terrTex) this.terrTex.needsUpdate = true;
   }
 
@@ -3491,7 +3575,7 @@ export class WorldView {
     this.fibreWork?.dispose();this.fibreWork=null;
     this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
-    this.bankLayer?.dispose();this.bankLayer=null;
+    this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain=null;this.exploredBanks=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
     this.hullFleet?.dispose();this.hullFleet=null;
     this.sailRigs?.dispose();this.sailRigs=null;
