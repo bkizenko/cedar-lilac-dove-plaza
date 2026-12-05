@@ -13,12 +13,14 @@ import {capMidTier,hashSeed,type BuildingSpec} from './buildingParts';
 import {getBuildingMute} from './buildingDetail';
 import {generateCivBuilding,type CivContext,type CivRole} from './civBuildings';
 import {heraldryKey,BANNER_ORDER,type Heraldry} from './villageIdentity';
+import {earnSkin,restrictSpec} from './eraPalette';
+import type {PaletteAllowance} from '../game/palette/rules';
 import {formsOf,lookOf,roleForType,skinSignature,villageRetint,type CivSkin} from './civSkin';
 import type {CivId} from './civStyles';
 import {generateFamily,getBuildingGrammar,type BuildMaterial,type Climate,type FamilyContext,type FamilyId,type Trade,type Tradition,type WallAxis} from './buildingFamilies';
 
 export type Habitat='plains'|'forest'|'hills'|'desert'|'tundra'|'wetland';
-export type CarvedBuildingInput={worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
+export type CarvedBuildingInput={/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
  waterSide?:'+x'|'-x'|'+z'|'-z';wallAxis?:WallAxis;
  /** Tiled cells (walls, gate, trench, moat, canal, aqueduct): which of the four neighbours the cell touches (JOIN bits in buildingHelpers). Wins over wallAxis. */join?:number;
  /** Gate leaves swung open (the gate is unlocked and nothing hostile is near). */gateOpen?:boolean;
@@ -130,15 +132,20 @@ export function prosperityTier(p:number|undefined){return p===undefined?-1:p<.34
 export function variantIndexFor(worldSeed:number,id:number,count:number){return hashSeed(worldSeed,'variant',id)%count;}
 
 /** Cache-key fragment for the skin-dependent inputs of a building (empty without a skin). */
-export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condition'|'type'|'heraldry'>){
- const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'';
- return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}`:'';
+export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condition'|'type'|'heraldry'|'earned'>){
+ const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
+ return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
 export type CarvedVariantKey={key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
- /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>};
+ /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
+ /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
 /** Resolve a building to its shared variant key and generation context. */
-export function carvedVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
+export function carvedVariantFor(input0:CarvedBuildingInput):CarvedVariantKey|null{
+ const v=rawVariantFor(input0.earned&&input0.skin?{...input0,skin:earnSkin(input0.skin,input0.earned)}:input0);
+ return v&&input0.earned?{...v,key:v.key+'|e:'+input0.earned.key,earned:input0.earned,mark:input0.heraldry?input0.heraldry.trim+input0.heraldry.banner:input0.settlementSeed??0}:v;
+}
+function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  const era=eraBucket(input.era),habitat=input.habitat??'plains',climate=climateFor(habitat),map=familyForType(input.type,era,climate,input.reviewWatermill?input.waterSide:undefined);
  if(!map)return null;
  const material=materialFor(era,habitat),skinned=!!(input.skin&&input.skin.grammar),roleHere=skinned?roleForType(input.type):null,
@@ -163,7 +170,8 @@ export function carvedVariantFor(input:CarvedBuildingInput):CarvedVariantKey|nul
  return skin?{key,family:map.family,ctx,tint:villageRetint(skin)}:{key,family:map.family,ctx};
 }
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
-export function variantSpec(v:CarvedVariantKey):BuildingSpec{
+export function variantSpec(v:CarvedVariantKey):BuildingSpec{return restrictSpec(rawVariantSpec(v),v.earned,v.mark);}
+function rawVariantSpec(v:CarvedVariantKey):BuildingSpec{
  if(v.civ){const c=v.civ.ctx;const sp=withNearDetail(generateCivBuilding(v.civ.grammar,v.civ.role,c,v.key) as BuildingSpec);return {...sp,parts:capMidTier(sp.parts),tex:{era:c.built?.era??c.era,wear:c.wear}};}
  const spec=generateFamily(v.family,v.ctx,v.key);const sp=withNearDetail(withWealthTiers(dressWorks(v.tint?{...spec,materials:v.tint}:spec,v.ctx.trade,.75-v.ctx.wealth*.6,v.ctx.wealth),v.ctx.wealth));return {...sp,parts:capMidTier(sp.parts),tex:{era:v.ctx.era,wear:Math.max(0,Math.min(1,.75-v.ctx.wealth*.6))}};
 }
