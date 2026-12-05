@@ -31,8 +31,8 @@ function fresh(seed,opts={ladderEVersion:1}){let r=seed>>>0||1;const rnd=Math.ra
 const digest=g=>{const s=encodeGame(g);delete s.savedAt;return createHash('sha256').update(JSON.stringify(s)).digest('hex');};
 
 test('options: ladderE maps to ladderEVersion, the Full preset carries it, the form option sanitizes, SAVE_VERSION is unchanged',()=>{
- assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,ladderE:true}).request.ladderEVersion,1);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.ladderEVersion,undefined);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,ladderE:true}).request.ladderEVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.ladderEVersion,undefined);
  assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:true}).request.ladderEVersion,1);
  assert.equal(FULL_HEARTHWILD_FLAGS.ladderEVersion,1);assert.equal(sanitizeStartOptions({ladderE:true}).ladderE,true);
  assert.equal(SAVE_VERSION,17);

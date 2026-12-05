@@ -16,8 +16,8 @@ test('default and old games: no victory state, hooks are no-ops, option off',()=
  const g=fresh(41,{});assert.equal(g.state.victory,undefined);assert.equal(victoryEnabled(g.state),false);
  assert.deepEqual(reviewVictory(g,true),[]);notifySocietyEvent(g,{kind:'trade',team:0,other:1,via:'visitor',unitId:1});assert.equal(g.state.victory,undefined);
  assert.equal(victoryView(g),null);assert.ok(!('victory' in JSON.parse(JSON.stringify(g.state))));
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.victoryVersion,undefined);
- assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,victory:true}).request.victoryVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.victoryVersion,undefined);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,victory:true}).request.victoryVersion,1);
  assert.ok(fresh(41).state.victory);
 });
 

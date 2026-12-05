@@ -15,7 +15,7 @@ test('default games: no state, hook is a no-op, flag in Full Hearthwild only',()
  assert.ok(registeredExtensions().ticks.includes('injuries:tick'));assert.ok(registeredExtensions().sanitizers.includes('injuries:schema'));
  const g=fresh(11,{});assert.equal(g.state.injuries,undefined);assert.equal(injuriesEnabled(g.state),false);
  const u=people(g)[0];u.hp-=5;g.state.time+=10;tickInjuries(g,5);assert.equal(g.state.injuries,undefined);assert.equal(injuryView(g),null);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.injuriesVersion,undefined);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.injuriesVersion,undefined);
  assert.equal(FULL_HEARTHWILD_FLAGS.injuriesVersion,1);assert.ok(fresh(11).state.injuries);
 });
 

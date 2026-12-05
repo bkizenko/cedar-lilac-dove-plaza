@@ -23,8 +23,8 @@ test('default games: no state, hooks are no-ops, pace is 1, flag only in the opt
  const g=fresh(11,{});assert.equal(g.state.siege,undefined);const u=people(g)[0];assert.equal(ridingPace(g,u),1);
  g.state.time+=5;tickSiege(g,1);assert.equal(g.state.siege,undefined);assert.equal(siegeView(g),null);
  assert.equal(applySiegeCommand(g,{kind:'siege-order',action:'mount',unitId:u.id}).accepted,false);
- assert.equal(newWorldArgs(DEFAULT_START_OPTIONS).request.siegeVersion,undefined);
- assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,siege:true}).request.siegeVersion,1);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false}).request.siegeVersion,undefined);
+ assert.equal(newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,siege:true}).request.siegeVersion,1);
  assert.equal(FULL_HEARTHWILD_FLAGS.siegeVersion,1);assert.ok(fresh(11).state.siege);assert.ok(SKILL_IDS.includes('riding'));
 });
 

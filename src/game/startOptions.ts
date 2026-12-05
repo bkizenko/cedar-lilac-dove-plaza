@@ -22,7 +22,7 @@ export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
  {size:2940,name:'Vast',hint:'8× area · slower'},
  {size:4160,name:'Immense',hint:'16× area · slowest'},
 ];
-export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,sectionalShips:false};
+export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,/** sectionalShips stays false: fullHearthwild already carries shipsVersion 1, and the box is shown ticked and locked while it is on. */sectionalShips:false,/** Full Hearthwild is the core game and always on for New game (no visible switch; see coreStartOptions). Old saves never gain these systems. */fullHearthwild:true};
 /** The tutorial teaches on a small, forgiving world with long seasons, so the first winter does not arrive mid-lesson.
  * Only applied when the player picks Tutorial; every field stays editable. */
 export const TUTORIAL_START_OPTIONS:Partial<StartOptions>={size:1040,difficulty:'easy',yearLength:3600,preset:'river-valley'};
@@ -38,7 +38,10 @@ const validSkin=(v:unknown):v is SkinRequest=>{
  if(s.mode==='remix')return s.preset===undefined||typeof s.preset==='string'&&s.preset.length<=64;
  return false;
 };
-/** Keep only valid fields from an untrusted record; anything else falls back to the defaults. */
+/** Keep only valid fields from an untrusted record. Migration note: records stored before Full Hearthwild became the default never
+ * contain a fullHearthwild key unless the player ticked it (JSON drops undefined, and the old default had no key), so an absent key
+ * falls back to the new default (on); an explicit stored true/false is the player's choice and is respected.
+ *  anything else falls back to the defaults. */
 export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_START_OPTIONS):StartOptions{
  const o=(v&&typeof v==='object'?v:{}) as Record<string,unknown>,out={...fallback};
  if(o.preset==='random'||MAP_PRESETS.includes(o.preset as MapPreset))out.preset=o.preset as StartOptions['preset'];
@@ -53,6 +56,10 @@ export function sanitizeStartOptions(v:unknown,fallback:StartOptions=DEFAULT_STA
  * civs arrivals read the languages records, settlements and quests file realm reports; none conflict, so all switch on together. Also
  * carries the sharedRoutes/seaTides flags that the individual checkboxes control. */
 export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersion:1,fireVersion:1,languagesVersion:1,civsVersion:1,settlementsVersion:1,questsVersion:1,victoryVersion:1,farmDepthVersion:1,neighboursVersion:1,injuriesVersion:1,siegeVersion:1,shipsVersion:1,flowFieldVersion:1,tideVersion:2,ladderCVersion:1,ladderDVersion:1,ladderEVersion:1,ladderFVersion:1} as const satisfies WorldRequest;
+/** Full Hearthwild is the core game: outside the test lab every visible New game gets the whole set, whatever an old stored record says
+ * (a stale unticked box must not keep a player on the classic world). Only the test lab (engine.game.testMode) may still choose the classic flags.
+ * Engine-level WorldRequest defaults are untouched, so seeded test worlds stay bit-identical. */
+export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true};}
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
  const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,

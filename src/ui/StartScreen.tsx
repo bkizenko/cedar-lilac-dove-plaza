@@ -4,7 +4,7 @@ import type {Engine} from '@/game/engine';
 import {PRESETS} from '@/game/mapgen/presets';
 import {loadProgress} from '@/game/loadProgress';
 import {startTutorial} from '@/game/tutorial';
-import {defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
+import {coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
 import {WorldOptionsForm} from './WorldSetup';
 import './startScreen.css';
 
@@ -18,7 +18,7 @@ export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:Star
  saveStartOptions(opts);
  loadProgress.prepare(startSummary(mode,opts,p=>PRESETS[p]?.name??p));
  await new Promise<void>(r=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>r()):r());
- const a=newWorldArgs(opts,engine.game.testMode);
+ const a=newWorldArgs(coreStartOptions(opts,engine.game.testMode),engine.game.testMode);
  const ok=await engine.configureNewWorld(a.request,a.previewRiverbanks,a.wildCraft);
  if(ok&&mode==='tutorial'){startTutorial(engine.game.state);engine.pushHud();}
  return ok;
