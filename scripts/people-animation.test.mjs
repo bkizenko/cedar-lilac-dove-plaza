@@ -33,7 +33,7 @@ test('run is a different cycle from walk: lean, stride, knee height, arm pump, f
  const stat=(id)=>{const s={spine:[],legMin:0,armRange:0,flightTop:0,airborne:false,maxFoot:0};let aMin=9,aMax=-9;each(id,p=>{s.spine.push(p.parts.spine[0]*deg);s.legMin=Math.min(s.legMin,p.parts.legL[0]*deg,p.parts.legR[0]*deg);aMin=Math.min(aMin,p.parts.armR[0]);aMax=Math.max(aMax,p.parts.armR[0]);s.flightTop=Math.max(s.flightTop,p.root[1]);if(Math.min(...feet(p))>.05)s.airborne=true;});s.armRange=(aMax-aMin)*deg;s.lean=s.spine.reduce((a,b)=>a+b,0)/N;return s;};
  const w=stat('walk'),r=stat('run');
  assert.ok(r.lean>=w.lean+8,`forward lean ${r.lean} vs ${w.lean}`);assert.ok(r.legMin<=w.legMin-25,'higher knee drive');assert.ok(r.armRange>=w.armRange*2,'arm pump');
- assert.ok(r.airborne&&!w.airborne,'run has a flight phase, walk never leaves the ground');assert.ok(r.flightTop>=.08&&w.flightTop<=.01);
+ assert.ok(r.airborne&&!w.airborne,'run has a flight phase, walk never leaves the ground');assert.ok(r.flightTop>=.03&&w.flightTop<=.01);
  assert.ok(CLIPS.run.strideMetres>=CLIPS.walk.strideMetres*1.5,'longer stride');
  const at=(speed,id)=>speed/CLIPS[id].strideMetres;assert.ok(at(5.4,'run')>at(3,'walk'),'running cadence is faster than walking cadence');
  const a=samplePose(CLIPS.walk,.1),b=samplePose(CLIPS.run,.1);assert.notDeepEqual(a.parts.legL,b.parts.legL);
@@ -49,7 +49,7 @@ test('walk to run blends by real speed and the phase stays continuous through th
  const lean=x=>x.f.pose.parts.spine[0]*deg;assert.ok(lean(fast)>10&&lean(slow)<5);
  const ramp=run([...Array(10).fill(2),...Array(30).fill(0).map((_,i)=>2+i*.15),...Array(20).fill(6.5)]);
  for(let i=1;i<ramp.length;i++){const d=Math.abs(ramp[i].f.phase-ramp[i-1].f.phase),wrap=Math.min(d,1-d);assert.ok(wrap<.45,`phase jump ${wrap} at ${i}`);}
- const mid=run(Array(40).fill(4.2)).at(-1);assert.ok(mid.st.run>.3&&mid.st.run<.8);assert.ok(lean(mid)>lean(slow)&&lean(mid)<lean(fast));
+ const mid=run(Array(40).fill(5.4)).at(-1);assert.ok(mid.st.run>.3&&mid.st.run<.8);assert.ok(lean(mid)>lean(slow)&&lean(mid)<lean(fast));
  assert.deepEqual(run(Array(25).fill(5)).map(x=>x.f.pose),run(Array(25).fill(5)).map(x=>x.f.pose),'deterministic');
  assert.equal(blendPoses(samplePose(CLIPS.walk,.3),samplePose(CLIPS.run,.3),0).parts.legL[0],samplePose(CLIPS.walk,.3).parts.legL[0]);
  // a loaded walker never runs (clip is carry, not walk)
@@ -60,4 +60,19 @@ test('deterministic and finite: no Math.random or Date.now in the animation sour
  const a=unitVariation(11),b=unitVariation(12);assert.deepEqual(unitVariation(11),a);assert.notEqual(a.phaseOffset,b.phaseOffset);assert.ok(a.amplitude>=.95&&a.amplitude<=1.05&&a.speed>=.92&&a.speed<=1.08);
  for(const id of IDS)for(const v of [V1,a,b])each(id,p=>{for(const q of PARTS)for(const x of p.parts[q])assert.ok(Number.isFinite(x));for(const x of p.root)assert.ok(Number.isFinite(x));},v);
  assert.ok(RIG_BUDGET.near>0&&RIG_BONES.length===7,'the rig and its budget are unchanged');
+});
+
+test('BUG-3: stride cycle is paced in real seconds, so 4x and 8x do not alias; ordinary workers walk, not run',async()=>{
+ const {visualGaitMetres,MAX_VISUAL_CYCLES_PER_SECOND,GAIT_SPEEDS,gaitBlend,CLIPS}=await import('../src/scene/animationClips.ts');
+ const stride=CLIPS.walk.strideMetres,speed=5,simDtPerFrame=1/60;
+ for(const scale of [1,2,4,8]){
+  // the sim moves the person `scale` times as far per drawn frame
+  const dt=simDtPerFrame*scale,moved=speed*dt,vis=visualGaitMetres(moved,dt,scale,stride),cyclesPerRealSecond=vis/stride*60;
+  assert.ok(cyclesPerRealSecond<=MAX_VISUAL_CYCLES_PER_SECOND+1e-9,`${scale}x turns ${cyclesPerRealSecond.toFixed(2)} cycles/s`);
+  assert.ok(vis/stride<.06,`${scale}x advances ${(vis/stride).toFixed(3)} cycle per frame (aliasing above ~.5)`);
+ }
+ assert.equal(visualGaitMetres(.05,1/60,1,stride),.05,'normal 1x movement is untouched');
+ assert.equal(visualGaitMetres(3,0,8,stride),3,'a zero step is left alone');
+ assert.equal(gaitBlend(4.5),0,'a worker at 4.5 m/s walks');assert.ok(GAIT_SPEEDS.walkBelow>=4.6);
+ assert.ok(Math.max(...CLIPS.run.keys.map(k=>k.pose.root?.[1]??0))<=.05,'no flight-phase hop');
 });

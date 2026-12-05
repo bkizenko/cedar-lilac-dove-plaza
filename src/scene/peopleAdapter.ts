@@ -58,7 +58,7 @@ export class PeopleAdapter{
  }
  private build(game:Game):PeopleWorld{
   const g=game;
-  return {time:g.state.time,season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
+  return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
    identity:team=>({culture:this.culture(g,team),teamColor:(TEAM_STYLE[team]||TEAM_STYLE[0]).unit,affiliation:armorAffiliationColor(g,team),...(this.v1?{}:{look:lookOf(skinOfTeam(g.state,team),civForTeam(g.state.seed,team))})}),
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},

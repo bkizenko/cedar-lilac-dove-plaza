@@ -8,7 +8,7 @@
  *  - `DeathTracker` notices a unit that really died (it leaves the simulation, or sits at hp<=0) and plays the fall from its
  *    last real position, facing and momentum, then leaves a bounded number of bodies that sink away.
  * Nothing here scripts a performance: no unit animates a job it is not doing. */
-import {CLIPS,clipForActivity,phaseFor,samplePose,blendPoses,gaitBlend,gaitStride,plantLegs,advanceGait,unitVariation,gaitFor,sampleDeath,deathClipFor,DEATH_SECONDS,stancePose,type Activity,type ClipId,type DeathClipId,type Pose,type Variation} from './animationClips';
+import {CLIPS,clipForActivity,phaseFor,samplePose,blendPoses,gaitBlend,gaitStride,visualGaitMetres,plantLegs,advanceGait,unitVariation,gaitFor,sampleDeath,deathClipFor,DEATH_SECONDS,stancePose,type Activity,type ClipId,type DeathClipId,type Pose,type Variation} from './animationClips';
 import {TOOL_FOR_CLIP,type ItemId} from './characterRig';
 import type {CarryStyleId} from './carryStyles';
 
@@ -17,7 +17,7 @@ export type UnitLike={id:number;type:string;team:number;x:number;y:number;z:numb
  node?:unknown;target?:{x:number;z:number;r?:number}|null;plantingWork?:unknown;haulage?:string;boat?:{phase?:string};warming?:boolean;/** Unit.workReason: the sim's own 'Warming up by the lit hearth' marks a unit warming at a lit fire */workReason?:string;stride?:number;maturesAt?:number;ageT?:number;
  copperStudy?:{paused?:boolean}|null;husbandryWork?:unknown;weaponWork?:{paused?:boolean}|null;farmToolWork?:unknown;tamingWork?:unknown;haulageWork?:unknown;shelterId?:number};
 export type ProjectLike={phase:string;recipe:string;progress:number;blockedReason?:string};
-export type AnimContext={time:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
+export type AnimContext={time:number;/** game speed multiplier; the stride cycle is paced in real seconds so fast-forward does not alias */timeScale?:number;project?:ProjectLike;fireLit?:boolean;/** carried amount over capacity, 0..1 */load:number;/** the farm building the unit works, from its real crop record */farm?:{ripened?:boolean;planted?:number;tended?:number}|null;/** how this person carries the load (carryStyles.carryStyleFor); absent = the generic carry posture */carry?:{style:CarryStyleId;mass:number}|null;/** the posed building's work clip (workCues.clipForWorkAnim), a fallback for recipes without their own clip */workClip?:ClipId};
 const WEAPON:Record<string,'spear'|'bow'|'blade'|undefined>={spearman:'spear',hoplite:'spear',pikeman:'spear',archer:'bow',arquebusier:'bow',rifleman:'bow',fieldGun:'bow',ranger:'bow',swordsman:'blade'};
 export const weaponOf=(type:string)=>WEAPON[type];
 const isFish=(n:unknown)=>!!n&&typeof n==='object'&&(n as {kind?:string}).kind==='fish';
@@ -59,7 +59,8 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
  if(dt>1e-3){const inst=moved/dt;st.actual=(st.actual??inst)+(inst-(st.actual??inst))*Math.min(1,dt*4);}
  if(act.moving&&st.actual!==undefined&&st.actual<.12&&act.order!=='attack'&&act.order!=='attackmove'&&!act.rowing&&!act.hauling)act.moving=false;
  const sel=clipForActivity(act),clip=CLIPS[sel.clip];
- st.dist+=moved;st.x=u.x;st.z=u.z;st.time=ctx.time;st.seen=ctx.time;
+ const vmoved=visualGaitMetres(moved,dt,ctx.timeScale??1,sel.clip==='walk'?gaitStride(st.run):clip.strideMetres??1.6);
+ st.dist+=vmoved;st.x=u.x;st.z=u.z;st.time=ctx.time;st.seen=ctx.time;
  if(sel.clip!==st.clip){st.clip=sel.clip;st.work=0;}
  let work=st.work;
  if(act.productionPhase==='working'&&ctx.project)work=ctx.project.progress;
@@ -70,7 +71,7 @@ export function stepAnimator(st:AnimState,u:UnitLike,ctx:AnimContext):AnimFrame{
   // walk -> run by the unit's real speed; the blend eases with sim time (dt), the phase advances with metres moved at the blended stride
   const target=gaitBlend(Math.hypot(u.vx,u.vz));
   st.run+=(target-st.run)*Math.min(1,dt*6);if(Math.abs(target-st.run)<1e-4)st.run=target;
-  st.gait=advanceGait(st.gait,moved,st.actual??0,gaitStride(st.run));const ph=st.gait+st.variation.phaseOffset;phase=ph-Math.floor(ph);
+  st.gait=advanceGait(st.gait,vmoved,st.actual??0,gaitStride(st.run));const ph=st.gait+st.variation.phaseOffset;phase=ph-Math.floor(ph);
   pose=st.run>.001?blendPoses(samplePose(CLIPS.walk,phase,st.variation,sel.load),samplePose(CLIPS.run,phase,st.variation,sel.load),st.run):samplePose(clip,phase,st.variation,sel.load);
  }else{
   // a loaded person who stands still keeps the carry posture (hand on the strap, head upright under the jar) with both feet together

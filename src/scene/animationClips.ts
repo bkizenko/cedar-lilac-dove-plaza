@@ -50,9 +50,9 @@ export const CLIPS:Record<ClipId,Clip>={
  // and a flight phase (root rises twice a cycle while both feet are off the ground). Phase from distance like the walk; blended by speed (see gaitBlend).
  run:{id:'run',period:1,strideMetres:2.6,lock:1,events:[{at:.0,kind:'dust',count:1,needsDrySurface:true,at3:[-.1,0,0]},{at:.5,kind:'dust',count:1,needsDrySurface:true,at3:[.1,0,0]}],keys:[
   k(0,{legL:[-30,0,RUN_ADD],legR:[28,0,-RUN_ADD],armR:[-64,0,-12],armL:[42,0,10],hips:[0,-9,0],spine:[14,9,0],head:[-9,0,0],root:[0,0,0]}),
-  k(.25,{legL:[8,0,RUN_ADD],legR:[-36,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.12,.02]}),
+  k(.25,{legL:[8,0,RUN_ADD],legR:[-36,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.04,.01]}),
   k(.5,{legL:[28,0,RUN_ADD],legR:[-30,0,-RUN_ADD],armL:[-64,0,12],armR:[42,0,-10],hips:[0,9,0],spine:[14,-9,0],head:[-9,0,0],root:[0,0,0]}),
-  k(.75,{legL:[-36,0,RUN_ADD],legR:[8,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.12,.02]}),
+  k(.75,{legL:[-36,0,RUN_ADD],legR:[8,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.04,.01]}),
   k(1,{legL:[-30,0,RUN_ADD],legR:[28,0,-RUN_ADD],armR:[-64,0,-12],armL:[42,0,10],hips:[0,-9,0],spine:[14,9,0],head:[-9,0,0],root:[0,0,0]})]},
  carry:{id:'carry',period:1,strideMetres:1.1,lock:1,events:[{at:0,kind:'dust',count:1,needsDrySurface:true,at3:[-.1,0,0]},{at:.5,kind:'dust',count:1,needsDrySurface:true,at3:[.1,0,0]}],keys:[
   k(0,{legL:[20,0,GAIT_ADD],legR:[-20,0,-GAIT_ADD],armL:[-55,0,8],armR:[-55,0,-8],spine:[4,0,0],root:[0,0,0]}),k(.25,{legL:[0,0,GAIT_ADD],legR:[0,0,-GAIT_ADD],armL:[-58,0,8],armR:[-58,0,-8],spine:[5,0,0],root:[0,.02,0]}),
@@ -229,7 +229,18 @@ export function plantLegs(p:Pose,clip:ClipId,speed:number):Pose{
  if(lo>0&&lock>0)o.root[1]+=lo*lock*(1-w);
  return o;
 }
-export const GAIT_SPEEDS={walkBelow:3.4,runAbove:5.0} as const;
+/** Walk to run only for a real sprint: ordinary workers (4 to 5.4 m/s) walk, so they no longer bounce through a half-run flight phase. */
+export const GAIT_SPEEDS={walkBelow:4.8,runAbove:6.0} as const;
+/** Fastest a visual stride cycle may turn, in cycles per REAL second. At 4x and 8x the sim moves a person 4 to 8 times as far per drawn frame, and
+ *  driving the legs by that distance steps the cycle several times per frame (aliasing: legs and hips shudder). The visual phase is paced by this cap instead. */
+export const MAX_VISUAL_CYCLES_PER_SECOND=3.2;
+/** Metres of travel the gait phase may consume this frame: the real metres, but never more than the cycle-rate cap allows for the real time that passed
+ *  (simDt divided by the game speed multiplier). Pure; sim speed is untouched. */
+export function visualGaitMetres(movedMetres:number,simDt:number,timeScale:number,strideMetres:number){
+ if(!(simDt>1e-3)||!(strideMetres>0))return movedMetres;
+ const realDt=simDt/Math.max(1,Number.isFinite(timeScale)?timeScale:1);
+ return Math.min(movedMetres,MAX_VISUAL_CYCLES_PER_SECOND*strideMetres*realDt);
+}
 export const gaitBlend=(speed:number)=>{const t=Math.max(0,Math.min(1,(speed-GAIT_SPEEDS.walkBelow)/(GAIT_SPEEDS.runAbove-GAIT_SPEEDS.walkBelow)));return t*t*(3-2*t);};
 /** Metres per cycle while blending walk to run, so the phase advance (and therefore the feet) stays continuous with speed. */
 export const gaitStride=(b:number)=>CLIPS.walk.strideMetres!+(CLIPS.run.strideMetres!-CLIPS.walk.strideMetres!)*b;
