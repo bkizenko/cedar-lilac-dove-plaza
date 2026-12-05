@@ -22,3 +22,10 @@ test('the panel routes the select through testSetAge',()=>{
  const src=readFileSync(new URL('../src/ui/TestPanel.tsx',import.meta.url),'utf8');
  assert.match(src,/testSetAge\(g,Number\(e\.target\.value\)\)/);
 });
+test('BUG-2: the lab defers and throttles its heavy sections',()=>{
+ const src=readFileSync(new URL('../src/ui/TestPanel.tsx',import.meta.url),'utf8');
+ assert.match(src,/export const TestPanel=memo\(/);
+ assert.match(src,/<Deferred><Diagnostics g=\{g\}\/><\/Deferred>/);
+ assert.match(src,/setInterval\(\(\)=>setTick/);
+ assert.match(src,/memo\(function LandscapeSections/);
+});
