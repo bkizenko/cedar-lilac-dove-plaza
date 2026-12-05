@@ -1,10 +1,15 @@
 import {useEffect,useState} from 'react';
-import {DockSlot} from '../hearth/HandleDock';
+import {DockSlot,useDockClose} from '../hearth/HandleDock';
 import {Crown} from 'lucide-react';
 import type {Engine} from '../../game/engine';
 import {victoryView,dismissVictory,type VictoryView} from '../../game/victory';
 import './victory.css';
 
+/** The footer button lives inside the dock slot so it can shut the panel itself, not only clear the pending flag. */
+export function VictoryCloseButton({pending,onDismiss}:{pending:boolean;onDismiss:()=>void}){
+ const shut=useDockClose();
+ return <button type="button" className="hw-primary" onClick={()=>{onDismiss();shut?.('legacy');}}>{pending?'Keep playing':'Close'}</button>;
+}
 /** Victory and legacy screen. Opens once when a path is reached ("the run goes on"), and a handle lists every path and its progress.
  *  Renders nothing when the game keeps no victory record (state.victory absent). Never ends or pauses the run. */
 function read(engine:Engine|null):VictoryView|null{try{return engine?.game?victoryView(engine.game):null;}catch{return null;}}
@@ -20,6 +25,6 @@ export function VictoryCard({engine}:{engine:Engine|null}){
    {view.open.length>0&&<h4>Paths still open</h4>}
    {view.open.map(p=><div key={p.path} className="hw-victory-row"><b>{p.name}</b><p>{p.goal}</p>
     <progress max={100} value={Math.round(p.progress*100)} aria-label={`${p.name} progress`}/><small>{p.lines.join(' · ')}</small></div>)}
-   <button type="button" className="hw-primary" onClick={close}>{view.pending?'Keep playing':'Close'}</button>
+   <VictoryCloseButton pending={view.pending} onDismiss={close}/>
   </div></section></div></DockSlot>;
 }

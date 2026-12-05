@@ -81,3 +81,13 @@ test('save round trip keeps the record; the sanitizer repairs bad data and never
  const worse={victory:{version:2}};sanitizeVictoryState(worse);assert.equal(worse.victory,undefined);
  const none={};sanitizeVictoryState(none);assert.ok(!('victory' in none));
 });
+
+test('BUG-1: the Legacy Close button shuts the dock slot, not only the pending flag',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const src=readFileSync(new URL('../src/ui/victory/VictoryCard.tsx',import.meta.url),'utf8');
+ assert.match(src,/useDockClose/);
+ assert.match(src,/shut\?\.\('legacy'\)/);
+ assert.match(src,/<VictoryCloseButton /);
+ const dock=readFileSync(new URL('../src/ui/hearth/HandleDock.tsx',import.meta.url),'utf8');
+ assert.match(dock,/export function useDockClose/);
+});
