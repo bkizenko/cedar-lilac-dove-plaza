@@ -184,7 +184,36 @@ export function planAutoGrowth(g:Game,team=0){
   if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;
  }
- return team===0&&planSatelliteHearth(g);
+ return (team===0&&planSatelliteHearth(g))||planSatelliteStore(g,team);
+}
+/** FAM15 satelliteStore: fields spread to 25-45 m from the nearest store as the village grows (FAM13: farmers spent 45-53% of worker time walking). A shared-routes Auto village (any society running this planner) lays a storehouse
+ * beside a cluster of SAT_MIN_FIELDS+ finished fields whose centre is over SAT_DIST m from every finished storehouse, hearth and hall, when the ready reserve is SAT_RESERVE s and the bill is paid with the usual wood margin; at most SAT_MAX per village, one open at a time.
+ * Harvest hauls already go to the nearest drop (nearestDrop). */
+export const FAM15_RULES={satelliteStore:true};export const SAT_DIST=35,SAT_RESERVE=300,SAT_MIN_FIELDS=3,SAT_MAX=3,SAT_RADIUS=25;
+export function satelliteStoreAnchor(g:Game,team:number):{x:number;z:number}|null{
+ const B=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
+ const fin=B.filter(b=>g.finished(b)),farms=fin.filter(b=>b.type==='farm');if(farms.length<SAT_MIN_FIELDS)return null;
+ const stores=fin.filter(b=>b.type==='warehouse'||b.type==='hearth'||b.type==='townhall');if(!stores.length)return null;
+ const all=B.filter(b=>b.type==='warehouse');
+ const d=(x:number,z:number,L:{x:number;z:number}[])=>L.reduce((m,h)=>Math.min(m,Math.hypot(h.x-x,h.z-z)),Infinity);
+ let best:{x:number;z:number;n:number}|null=null;
+ for(const f of farms){const m=farms.filter(o=>Math.hypot(o.x-f.x,o.z-f.z)<=SAT_RADIUS);if(m.length<SAT_MIN_FIELDS)continue;
+  const x=m.reduce((a,b)=>a+b.x,0)/m.length,z=m.reduce((a,b)=>a+b.z,0)/m.length;
+  if(d(x,z,stores)<=SAT_DIST||d(x,z,all)<=SAT_DIST)continue;
+  if(!best||m.length>best.n)best={x,z,n:m.length};}
+ return best;
+}
+export function planSatelliteStore(g:Game,team:number):boolean{
+ if(!FAM15_RULES.satelliteStore||g.state.worldOptions?.flowFieldVersion!==1||(team===0&&g.state.autoWorkEnabled!==true))return false;
+ const ws=g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0);
+ if(ws.some(b=>!g.finished(b))||ws.length>=SAT_MAX+1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)||reserveSeconds(g,team)<SAT_RESERVE)return false;
+ const a=satelliteStoreAnchor(g,team);if(!a)return false;
+ const c=buildingCost('warehouse',g,team);if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))return false;
+ const spot=g.findOpenSpot(a.x,a.z,'warehouse',team);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>25)return false;
+ const home=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):null);
+ if(home&&!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z))return false;
+ const before=g.state.buildings.length;if(!g.placeBuilding('warehouse',spot.x,spot.z,team)||g.state.buildings.length===before)return false;
+ if(team===0){rebuildPlaced(g,'warehouse');g.banner('Auto work laid out a storehouse beside the far fields so harvests are carried a short way',4);}return true;
 }
 /** COLD2: in autumn the busiest wood or stone site out of every hearth's reach gets a hearth of its own, so the crew can warm up beside the work instead of walking home (shared-routes Auto worlds; at most two; it waits for a safe larder). */
 export function planSatelliteHearth(g:Game):boolean{
