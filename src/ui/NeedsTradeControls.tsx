@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import type {Engine} from '../game/engine';
+import {tradeGoodTip} from './flintGoods';
 import {PLAYER_TRADE_NAMES,type PlayerTradeCommand,type PlayerTradeModel} from '../game/playerTrade';
 import {useOwnerReadModels} from './useOwnerReadModels';
 import {useLifecycleAction} from './useLifecycleAction';
@@ -20,10 +21,11 @@ export function NeedsTradeSheet({model,inboxOnly,busy,run}:{model:PlayerTradeMod
  return <section className="space-y-2 text-xs" aria-label={inboxOnly?'Incoming trade offers':'Trade offers'}>
   {!inboxOnly&&model.partnerKnown&&model.team!==null&&<>
    <div className="flex flex-wrap items-end gap-2">
-    <label className="flex min-w-0 flex-col gap-1">Offer<select aria-label="Goods to offer" className={field} disabled={busy} value={give} onChange={e=>setGive(e.target.value as GoodKind)}>{model.goods.map(g=><option key={g.kind} value={g.kind}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
+    <label className="flex min-w-0 flex-col gap-1">Offer<select aria-label="Goods to offer" className={field} disabled={busy} value={give} onChange={e=>setGive(e.target.value as GoodKind)}>{model.goods.map(g=><option key={g.kind} value={g.kind} title={tradeGoodTip(g.kind)??undefined}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
     <label className="flex min-w-0 flex-col gap-1">Quantity<input aria-label="Quantity to offer" className={`${field} w-20`} type="number" min={1} max={maxAmount} step={1} disabled={busy} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
     <label className="flex min-w-0 flex-col gap-1">Receive<select aria-label="Goods to receive" className={field} disabled={busy} value={get} onChange={e=>setGet(e.target.value as GoodKind)}>{model.goods.map(g=><option key={g.kind} value={g.kind} disabled={g.kind===give}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
    </div>
+   {[give,get].map(k=>tradeGoodTip(k)&&<p key={k} className="text-parchment-dim" aria-label={`${PLAYER_TRADE_NAMES[k]} note`}>{k==='flint'?'\u{1F536} ':''}{PLAYER_TRADE_NAMES[k]}: {tradeGoodTip(k)}</p>)}
    {offered&&<p className="text-parchment-dim">{Math.floor(offered.held)} {PLAYER_TRADE_NAMES[give].toLowerCase()} held · maximum offer {maxAmount}{received?` · ${Math.floor(received.held)} ${PLAYER_TRADE_NAMES[get].toLowerCase()} held`:''}</p>}
    <button type="button" className={button} disabled={busy||invalid} title={busy?'Working on the last order':invalid?'Pick two different goods and a whole quantity you can offer':undefined} onClick={()=>{if(!invalid&&model.team!==null)run({kind:'propose-needs-trade',team:model.team,give,get,amount:quantity});}}>Send offer</button>
   </>}
