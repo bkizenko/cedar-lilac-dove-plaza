@@ -1,7 +1,7 @@
 // Starter achievement set, as data. `apiName` must match Steamworks App Admin exactly once the app exists.
 // `fact` names a real game fact: a file under src/game and a literal token in it. scripts/desktop-steam.test.mjs
 // checks every token still exists, so a rename in the sim breaks the test instead of silently orphaning an achievement.
-// Nothing here is wired to game events yet: the game will call window.hwDesktop?.unlockAchievement(apiName).
+// Wired by src/ui/AchievementObserver.tsx (read-only; src/game/achievementFacts.ts derives each condition); it calls window.hwDesktop?.unlockAchievement(apiName).
 export const ACHIEVEMENT_LIST = Object.freeze([
   { key: 'FIRST_WINTER', apiName: 'ACH_FIRST_WINTER', title: 'Through the Cold', description: 'Reach your first winter with the village still standing.', hidden: false,
     fact: { file: 'tutorialSteps.ts', token: "check:'winter'", note: "tutorial step 'Get through the first winter'" } },

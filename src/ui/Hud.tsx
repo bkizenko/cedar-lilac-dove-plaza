@@ -31,6 +31,7 @@ import { QuietSeasonCue } from './QuietSeasonCue';
 import { SavedCue } from './SavedCue';
 import { RulerEventToast } from './RulerEventToast';
 import { WorkDeliveryCue } from './WorkDeliveryCue';
+import { AchievementObserver } from './AchievementObserver';
 import { VillageHistory } from './VillageHistory';
 import {HousingControls} from './HousingControls';
 import {EraUpgradeControls} from './EraUpgradeControls';
@@ -486,6 +487,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
         {!hud.founding && <SavedCue />}
         {engine && !hud.founding && <QuietSeasonCue engine={engine} season={hud.season} classic/>}
         {engine && <WorkDeliveryCue engine={engine}/>}
+        {engine && !hud.founding && <AchievementObserver engine={engine}/>}
         {hud.placing ? (
           <div className="hud-toast hud-placement" role="status">
             <div>
