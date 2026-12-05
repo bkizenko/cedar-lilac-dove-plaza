@@ -24,9 +24,9 @@ export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:Star
  return ok;
 }
 /** The start screen: Continue / New game / Tutorial, then every existing world option. Pure presentation over `onBegin`/`onContinue`. */
-export function StartScreen({engine,hasSave,onContinue,onBegin,error}:{engine:Engine|null;hasSave:boolean;onContinue:()=>void;onBegin:(mode:'new'|'tutorial',o:StartOptions)=>void;error?:string}){
- const [mode,setMode]=useState<null|'new'|'tutorial'>(null);
- const [opts,setOpts]=useState<StartOptions>(()=>loadStartOptions());
+export function StartScreen({engine,hasSave,onContinue,onBegin,error,initialMode=null}:{engine:Engine|null;hasSave:boolean;onContinue:()=>void;onBegin:(mode:'new'|'tutorial',o:StartOptions)=>void;error?:string;/** open straight on this page (New game after a defeat or from the menu) */initialMode?:null|'new'|'tutorial'}){
+ const [mode,setMode]=useState<null|'new'|'tutorial'>(initialMode);
+ const [opts,setOpts]=useState<StartOptions>(()=>initialMode==='tutorial'?{...loadStartOptions(),...TUTORIAL_START_OPTIONS}:initialMode==='new'?loadStartOptions(null,defaultStartOptions('new',loadStartOptions().difficulty)):loadStartOptions());
  const choices=startChoices(hasSave);
  const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}setMode(m);
   setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:loadStartOptions(null,defaultStartOptions('new',o.difficulty)));};

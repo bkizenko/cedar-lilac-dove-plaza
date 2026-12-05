@@ -1,0 +1,183 @@
+/* HUD docks (docs/DESIGN-PRINCIPLES.md rules 11 to 14). Loaded last: this file is the one place that says where a dock control lives and how it looks.
+   Numbers match HUD in hudDocks.ts; scripts/hud-docks-layout.test.mjs keeps the two in step and asserts that no dock rectangles overlap.
+   Four docks, nothing floating: stores (top left, rail under it), clock (top right, Alerts and News attached), main bar (bottom centre,
+   status line above it, selection card left of it), map (bottom right: Map, Journeys, Trader, Home). */
+:root:not([data-hw-ui]){
+ /* one scale: two control heights, one icon size, one radius, one spacing unit */
+ --hw-ctl:52px; --hw-ctl-s:44px; --hw-ctl-ico:24px; --hw-ctl-r:12px; --hw-u:8px; --hw-dock-pad:6px;
+ --hw-ctl-bg:rgba(255,236,190,.07); --hw-ctl-bg-hover:rgba(255,236,190,.16);
+ --hw-sel-w:clamp(360px,calc(100vw - 912px),480px);
+ --hw-mapdock-w:300px;
+ /* the tallest the map dock gets: strip 44 + gap 8 + map (w + overlays 52 + 8) + neighbours (8 + 72) */
+ --hw-mapdock-h:calc(var(--hw-mapdock-w) + 192px);
+ --hw-status-h:44px;
+}
+@media (max-height:799px){:root:not([data-hw-ui]){--hw-mapdock-w:240px}}
+.hw-contents{display:contents}
+
+/* ---------- one control language ---------- */
+/* Large controls (52): dock tiles, speed buttons, rail buttons, fold handles, Realm menu entries. Small controls (44): tabs, chips, close and minimise buttons. */
+.hw .hw-btn,.hw .hw-dock-btn,.hw .hw-dock-handle,.hw .hw-fold-handle,.hw .hw-fold-min,.hw .hw-map-collapse{min-height:var(--hw-ctl);border-radius:var(--hw-ctl-r)}
+.hw .hw-btn{width:var(--hw-ctl);height:var(--hw-ctl)}
+.hw .hw-btn-s,.hw .hw-ctl-s,.hw .hw-dock-x,.hw .hw-mapdock-tab,.hw .hw-tut-chip,.hw .hw-status-chip{min-height:var(--hw-ctl-s);border-radius:var(--hw-ctl-r)}
+.hw .hw-btn-s{width:var(--hw-ctl-s);height:var(--hw-ctl-s)}
+.hw .hw-dock-btn svg,.hw .hw-btn svg,.hw .hw-btn-s svg,.hw .hw-dock-handle svg,.hw .hw-fold-handle svg,.hw .hw-fold-min svg,.hw .hw-mapdock-tab svg,.hw .hw-tut-chip svg,.hw .hw-dock-x svg,.hw .hw-map-collapse svg,.hw .hw-overlays .hw-btn svg{width:var(--hw-ctl-ico);height:var(--hw-ctl-ico);min-width:var(--hw-ctl-ico);min-height:var(--hw-ctl-ico);flex:none}
+.hw .hw-ctl-s,.hw .hw-mapdock-tab,.hw .hw-tut-chip,.hw .hw-dock-handle{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:var(--hw-u);padding:0 var(--hw-s3);border:1px solid var(--hw-line);background:var(--hw-ctl-bg);color:var(--hw-text);font:650 var(--hw-fs-s)/1 var(--font-sans);cursor:pointer;box-shadow:none;transition:background-color .15s,border-color .15s,transform .15s var(--hw-ease)}
+.hw .hw-ctl-s svg,.hw .hw-mapdock-tab svg,.hw .hw-tut-chip svg,.hw .hw-dock-handle svg{color:var(--hw-gold-2)}
+/* the same three states everywhere: hover, pressed, keyboard focus */
+.hw .hw-btn:hover:not(:disabled),.hw .hw-dock-btn:hover:not(:disabled),.hw .hw-dock-handle:hover,.hw .hw-fold-handle:hover,.hw .hw-fold-min:hover,.hw .hw-ctl-s:hover:not(:disabled),.hw .hw-mapdock-tab:hover,.hw .hw-tut-chip:hover,.hw .hw-dock-x:hover,.hw .hw-map-collapse:hover{background:var(--hw-ctl-bg-hover);border-color:var(--hw-line-strong)}
+.hw .hw-btn:active:not(:disabled),.hw .hw-dock-btn:active:not(:disabled),.hw .hw-dock-handle:active,.hw .hw-fold-handle:active,.hw .hw-fold-min:active,.hw .hw-ctl-s:active:not(:disabled),.hw .hw-mapdock-tab:active,.hw .hw-tut-chip:active,.hw .hw-dock-x:active,.hw .hw-map-collapse:active{transform:translateY(1px)}
+.hw .hw-btn:focus-visible,.hw .hw-dock-btn:focus-visible,.hw .hw-dock-handle:focus-visible,.hw .hw-fold-handle:focus-visible,.hw .hw-fold-min:focus-visible,.hw .hw-ctl-s:focus-visible,.hw .hw-mapdock-tab:focus-visible,.hw .hw-tut-chip:focus-visible,.hw .hw-dock-x:focus-visible,.hw .hw-map-collapse:focus-visible,.hw .hw-tut button:focus-visible,.hw .hw-journeys button:focus-visible{outline:2px solid var(--hw-gold-2);outline-offset:2px}
+.hw .hw-dock-btn.is-on,.hw .hw-mapdock-tab[aria-selected=true],.hw .hw-ctl-s[aria-pressed=true],.hw .hw-dock-handle.is-open{background:var(--hw-gold);border-color:var(--hw-gold-2);color:var(--hw-gold-ink)}
+.hw .hw-dock-btn.is-on svg,.hw .hw-mapdock-tab[aria-selected=true] svg,.hw .hw-ctl-s[aria-pressed=true] svg,.hw .hw-dock-handle.is-open svg{color:var(--hw-gold-ink)}
+.hw .hw-ctl-badge{font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--hw-warn);color:#201810;font:800 var(--hw-fs-s)/22px var(--font-sans);text-align:center}
+.hw .hw-ctl-badge.t-bad{background:var(--hw-bad)}
+.hw .hw-truncate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- clock dock (top right): time, speed, sound, Test lab, menu; Paused beside it; Alerts and News attached under it ---------- */
+.hw .hw-speed{gap:var(--hw-dock-pad);padding:var(--hw-dock-pad);border-radius:var(--hw-r-m)}
+.hw .hw-speed-set{gap:var(--hw-dock-pad)}
+@media (min-width:761px){
+ .hw .hw-top-right{position:relative}
+ .hw .hw-top-right .hw-notes{position:absolute;right:0;top:calc(100% + var(--hw-u));max-height:max(96px,calc(100dvh - 152px - var(--hw-edge) - var(--hw-mapdock-h) - var(--hw-u)))}
+ .hw .hw-top-right .hw-paused{position:absolute;left:auto;top:auto;right:calc(100% + var(--hw-u));bottom:var(--hw-dock-pad);transform:none;min-height:var(--hw-ctl);padding:0 var(--hw-s4);border-radius:var(--hw-ctl-r);white-space:nowrap}
+}
+@media (max-width:760px){
+ .hw .hw-top-right .hw-notes{left:66px;right:0;top:124px}
+}
+
+/* ---------- stores dock (top left): the rail hangs under the resource bar ---------- */
+.hw .hw-rail{gap:var(--hw-dock-pad);padding:var(--hw-dock-pad)}
+.hw .hw-rail-load{display:flex;flex-direction:column;align-items:center;line-height:1}
+.hw .hw-rail-load b{font-size:var(--hw-fs-s);margin-top:2px;font-weight:800;color:var(--hw-good)}
+.hw .hw-rail-load.t-warn b{color:var(--hw-warn)}.hw .hw-rail-load.t-bad b{color:var(--hw-bad)}
+.hw .hw-rail-load svg{width:20px;height:20px;min-width:20px;min-height:20px}
+
+/* ---------- main bar (bottom centre) ---------- */
+@media (min-width:1101px){
+ .hw .hw-bottom{grid-template-columns:minmax(0,var(--hw-sel-w)) minmax(0,1fr) var(--hw-mapdock-w);grid-template-areas:". tray ." ". status ." "sel dock ."}
+ .hw .hw-bottom>.hw-sel{grid-row:1 / 4}
+ .hw:has(.hw-place):has(.hw-sel) .hw-bottom>.hw-sel{grid-row:2 / 4}
+}
+@media (min-width:761px) and (max-width:1100px){
+ .hw .hw-bottom{grid-template-areas:". tray" ". status" "sel dock"}
+}
+@media (max-width:760px){
+ .hw .hw-bottom{grid-template-areas:"tray" "status" "sel" "dock"}
+}
+.hw .hw-bottom>.hw-status{grid-area:status}
+.hw .hw-bottom>.hw-realm-host{grid-area:tray;justify-self:center;width:min(560px,100%);min-width:0}
+.hw .hw-dock{gap:calc(var(--hw-u) / 2);padding:var(--hw-dock-pad);border-radius:var(--hw-r-m);align-items:center;flex-wrap:wrap;justify-content:center}
+.hw .hw-dock>.game-tooltip-anchor{flex:none}
+.hw .hw-dock .hw-dock-btn{width:var(--hw-ctl);height:var(--hw-ctl);gap:2px;padding:0;border:1px solid transparent}
+.hw .hw-dock .hw-dock-btn span{display:none;font-size:var(--hw-fs-s);line-height:1}
+.hw .hw-dock .hw-badge{top:-4px;right:-4px}
+.hw .hw-dock-sep{align-self:stretch;width:1px;margin:var(--hw-dock-pad) calc(var(--hw-u) / 2);background:var(--hw-line)}
+.hw .hw-dock .hw-fold-min{min-width:var(--hw-ctl-s);min-height:var(--hw-ctl-s)}
+/* wide screens: the tiles carry their words */
+@media (min-width:1640px){
+ .hw .hw-dock .hw-dock-btn{width:88px}
+ .hw .hw-dock .hw-dock-btn span{display:block}
+}
+@media (max-width:760px){
+ .hw .hw-dock{flex-wrap:nowrap}
+ .hw .hw-dock>.game-tooltip-anchor{flex:1 1 0;min-width:0}
+ .hw .hw-dock .hw-dock-btn{width:100%}
+ .hw .hw-dock-sep,.hw .hw-dock .hw-fold-min{display:none}
+}
+/* the tutorial chip in the bar: icon and step counter */
+.hw .hw-tut-chip{position:static;padding:0 var(--hw-s2);gap:4px;background:var(--hw-ctl-bg)}
+.hw .hw-tut-chip b{font-weight:750;font-variant-numeric:tabular-nums}
+
+/* status line: one reserved row above the bar. It holds the undo chip and one line of text (first-run tip, or the idle village line). Nothing else may sit here. */
+.hw .hw-status{display:flex;align-items:center;justify-content:center;gap:var(--hw-u);height:var(--hw-status-h);min-width:0;pointer-events:none}
+.hw .hw-status>*{pointer-events:auto;flex:0 1 auto;min-width:0}
+.hw .hw-status-chip{display:inline-flex;align-items:center;gap:var(--hw-u);max-width:100%;padding:0 var(--hw-s3);border:1px solid var(--hw-line);background:rgba(40,28,16,.9);color:var(--hw-text);font-size:var(--hw-fs-s);line-height:1.2;white-space:nowrap}
+.hw .hw-status-chip>span,.hw .hw-status-chip>p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw .hw-status-chip.is-story{font-style:italic;color:var(--hw-dim);pointer-events:auto}
+.hw .hw-status-chip.is-undo{cursor:pointer;border-color:var(--hw-line-strong);font-weight:650}
+.hw .hw-status-chip small{font-size:var(--hw-fs-s);color:var(--hw-dim)}
+.hw .hw-status .hw-hint{position:static;transform:none;max-width:100%;max-height:var(--hw-status-h);padding:0 0 0 var(--hw-s3);gap:var(--hw-u);border-radius:var(--hw-ctl-r);box-shadow:none;overflow:hidden}
+.hw .hw-status .hw-hint>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw .hw-status .hw-hint .hw-hint-x{min-width:var(--hw-ctl-s);min-height:var(--hw-ctl-s);border:0;background:transparent}
+/* one line at a time: a tip outranks the village line */
+.hw .hw-status:has(.hw-hint) .hw-status-chip.is-story,.hw .hw-status:has(.is-undo) .hw-status-chip.is-story{display:none}
+
+/* Realm menu: the eight panel handles and the passing notices, grouped, above the bar */
+.hw .hw-realm-menu{pointer-events:auto;display:grid;gap:var(--hw-u);padding:var(--hw-s3);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow);max-height:min(60dvh,520px);overflow-y:auto;overscroll-behavior:contain;animation:hw-in .2s var(--hw-ease)}
+.hw .hw-realm-menu[hidden]{display:none}
+.hw .hw-realm-menu>header{display:flex;align-items:center;justify-content:space-between;gap:var(--hw-u)}
+.hw .hw-realm-menu h3,.hw .hw-realm-menu h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
+.hw .hw-realm-menu h3{color:var(--hw-text)}
+.hw .hw-realm-group{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:var(--hw-u)}
+.hw .hw-realm-group:not(:has(.hw-dock-handle)){display:none}
+.hw .hw-realm-menu .hw-dock-handles{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--hw-u);max-height:none;overflow:visible;pointer-events:auto}
+.hw .hw-realm-menu .hw-dock-handle{justify-content:flex-start;min-width:0;max-width:100%}
+.hw .hw-realm-menu .hw-dock-handle span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw .hw-dock-x{display:inline-grid;place-items:center;min-width:var(--hw-ctl-s);border:1px solid transparent;background:transparent;color:var(--hw-text);cursor:pointer}
+@media (max-width:760px){.hw .hw-realm-group{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- left column: the tutorial card and the one open Realm panel, stacked, under the stores dock ---------- */
+.hw .hw-hdock{--hw-hdock-top:max(164px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px));gap:var(--hw-u);max-height:max(160px,calc(100dvh - var(--hw-hdock-top) - var(--hw-ctl) - var(--hw-status-h) - 2*var(--hw-u) - 2*var(--hw-dock-pad) - var(--hw-edge)))}
+:root:has(.hw-ult-strip) .hw .hw-hdock{--hw-hdock-top:max(192px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px))}
+/* with a selection up, the column stops at 56% of the height and the selection card starts under whatever the column really uses */
+@media (min-width:761px){
+ .hw:has(.hw-sel) .hw-hdock{max-height:max(160px,calc(56dvh - var(--hw-hdock-top)))}
+ .hw .hw-sel,.hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - var(--hw-hdock-bottom,80px) - 2*var(--hw-edge)))}
+ .hw:has(.hw-place):has(.hw-sel) .hw-bottom>.hw-sel{max-height:max(160px,calc(100dvh - var(--hw-hdock-bottom,80px) - 2*var(--hw-edge) - 120px))}
+}
+@media (max-width:760px){.hw .hw-hdock{--hw-hdock-top:max(270px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px));max-height:calc(100dvh - var(--hw-hdock-top) - 140px)}}
+.hw .hw-dock-panelslot{flex:1 1 auto;min-height:0}
+.hw .hw-dock-panel{border-radius:var(--hw-r-m);max-height:100%}
+.hw .hw-dock-panelslot:has(.hw-dock-panel){min-height:160px}
+/* the tutorial card: one card, same chrome as a panel; minimise sends it to its chip in the main bar */
+.hw .hw-tut{position:static;flex:0 1 auto;min-height:0;width:100%;max-height:none;padding:var(--hw-s3);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow)}
+.hw .hw-tut header{gap:var(--hw-u)}
+.hw .hw-tut .hw-tut-n{opacity:1;color:var(--hw-dim);font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase}
+.hw .hw-tut .hw-tut-n b{color:var(--hw-text);font-variant-numeric:tabular-nums}
+.hw .hw-tut button{min-height:var(--hw-ctl-s);border-radius:var(--hw-ctl-r);border:1px solid var(--hw-line);background:var(--hw-ctl-bg);font-size:var(--hw-fs-s);gap:var(--hw-u);padding:0 var(--hw-s3)}
+.hw .hw-tut button:hover:not(:disabled){background:var(--hw-ctl-bg-hover);border-color:var(--hw-line-strong)}
+.hw .hw-tut .hw-tut-x{min-width:var(--hw-ctl-s);padding:0;border-color:transparent;background:transparent}
+.hw .hw-tut .hw-tut-next{background:var(--hw-gold);border-color:var(--hw-gold-2);color:var(--hw-gold-ink)}
+.hw .hw-tut-bar>i{width:var(--tut-fill,0%)}
+/* a panel is open under it: the card keeps its head, step and buttons and drops the long text */
+.hw .hw-hdock:has(.hw-dock-panel) .hw-tut p,.hw .hw-hdock:has(.hw-dock-panel) .hw-tut .hw-tut-goals{display:none}
+@media (max-width:1100px){.hw:has(.hw-tray) .hw-tut p,.hw:has(.hw-tray) .hw-tut .hw-tut-goals{display:none}}
+
+/* ---------- map dock (bottom right): one strip of tabs, then the minimap OR the Journeys panel OR the trader. Nothing is drawn over the minimap but its own corner controls. ---------- */
+.hw .hw-map-wrap{display:flex;flex-direction:column;gap:var(--hw-u);width:var(--hw-mapdock-w)}
+.hw .hw-map-wrap.is-collapsed{width:var(--hw-mapdock-w)}
+.hw .hw-mapdock-strip{pointer-events:auto;display:flex;align-items:center;gap:calc(var(--hw-u) / 2);min-width:0;height:var(--hw-ctl-s)}
+.hw .hw-mapdock-strip [role=tablist]{display:flex;gap:calc(var(--hw-u) / 2);min-width:0;flex:1 1 auto}
+.hw .hw-mapdock-tab{position:relative;flex:0 1 auto;min-width:var(--hw-ctl-s);padding:0 var(--hw-s2);gap:6px;background:var(--hw-panel);border-color:var(--hw-line-strong)}
+.hw .hw-mapdock-tab span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw .hw-mapdock-tab.t-warn{border-color:rgba(242,199,107,.8)}
+.hw .hw-mapdock-strip .hw-btn-s{background:var(--hw-panel);border-color:var(--hw-line-strong)}
+.hw .hw-mapdock-alert{pointer-events:auto;margin:0;padding:var(--hw-s1) var(--hw-s3);border-radius:var(--hw-ctl-r);border:1px solid rgba(242,199,107,.8);background:var(--hw-panel);color:var(--hw-warn);font-size:var(--hw-fs-s);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hw .hw-map .hw-map-neigh{max-height:72px;overflow-y:auto;overscroll-behavior:contain}
+.hw .hw-map-collapse{min-width:var(--hw-ctl-s);min-height:var(--hw-ctl-s)}
+.hw .hw-journeys{pointer-events:auto;display:grid;gap:var(--hw-u);align-content:start;padding:var(--hw-s3);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow);font-size:var(--hw-fs-s);max-height:calc(var(--hw-mapdock-h) - var(--hw-ctl-s) - var(--hw-u));overflow-y:auto;overscroll-behavior:contain}
+.hw .hw-journeys>header{display:flex;align-items:center;gap:var(--hw-u)}
+.hw .hw-journeys [role=tablist]{display:flex;gap:calc(var(--hw-u) / 2);flex:1 1 auto;min-width:0}
+.hw .hw-journeys p{margin:0;line-height:1.35}
+.hw .hw-journeys .hw-jr-dim{color:var(--hw-dim)}
+.hw .hw-journeys .hw-jr-warn{color:var(--hw-warn);font-weight:650}
+.hw .hw-journeys .hw-jr-form{display:grid;gap:var(--hw-u)}
+.hw .hw-journeys .hw-jr-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--hw-u)}
+.hw .hw-journeys .hw-jr-list{display:grid;gap:2px;max-height:132px;overflow-y:auto}
+.hw .hw-journeys .hw-jr-list label{display:flex;align-items:center;gap:var(--hw-u);min-height:var(--hw-ctl-s)}
+.hw .hw-journeys .hw-jr-item{display:grid;gap:var(--hw-s1);padding-top:var(--hw-u);border-top:1px solid var(--hw-line)}
+.hw .hw-journeys select,.hw .hw-journeys input[type=number]{min-height:var(--hw-ctl-s);padding:0 var(--hw-s2);border-radius:var(--hw-ctl-r);background:var(--hw-wood-900);color:var(--hw-text);border:1px solid var(--hw-line-strong);font:inherit}
+.hw .hw-journeys input[type=number]{width:72px}
+.hw .hw-journeys .hw-ctl-s.t-warn{border-color:rgba(242,199,107,.8);background:rgba(242,199,107,.2)}
+/* the trader card is a tab body here, never a card floating over the map */
+.hw .hw-mapdock-trader{pointer-events:auto;max-height:calc(var(--hw-mapdock-h) - var(--hw-ctl-s) - var(--hw-u));overflow-y:auto}
+.hw .hw-mapdock-trader>*{position:static!important;max-width:none!important;width:100%;text-align:left}
+@media (min-width:761px) and (max-width:1100px){
+ .hw .hw-map-wrap,.hw .hw-map-wrap.is-collapsed{width:240px}
+}
+@media (max-width:760px){
+ .hw .hw-map-wrap,.hw .hw-map-wrap.is-collapsed{display:flex;width:min(260px,calc(100vw - 16px));align-items:flex-end}
+ .hw .hw-mapdock-tab[data-tab=map]{display:none}
+ .hw .hw-mapdock-strip{justify-content:flex-end}
+}

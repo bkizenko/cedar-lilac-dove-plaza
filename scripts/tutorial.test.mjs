@@ -5,7 +5,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {TUTORIAL_STEPS,TUTORIAL_CHECKS,startTutorial,advanceTutorial,nextTutorialStep,previousTutorialStep,skipTutorial,resumeTutorial,setTutorialHints,currentStep,validTutorial,cameraChange,tutorialProgress} from '../src/game/tutorial.ts';
 import {TUTORIAL_STEP_DATA} from '../src/game/tutorialSteps.ts';
-import {TutorialCard} from '../src/ui/hearth/TutorialCard.tsx';
+import {TutorialCard,TutorialChip} from '../src/ui/hearth/TutorialCard.tsx';
 
 const fresh=()=>{const g=new Game();g.reset(1234,20);g.enterIsland();return g;};
 const ids=()=>TUTORIAL_STEPS.map(s=>s.id);
@@ -59,8 +59,12 @@ test('card renders chapter, goals and highlight data; chip when hidden; nothing 
  startTutorial(g.state);
  const html=renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'}));
  assert.match(html,/Camera · step 1 of/);assert.match(html,/Look around the valley/);assert.match(html,/<kbd>W<\/kbd>/);assert.match(html,/Move the view/);assert.match(html,/role="progressbar"/);
- setTutorialHints(g.state,false);assert.match(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),/Hints off · step 1/);
- skipTutorial(g.state);assert.match(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),/Tutorial paused/);
+ // the card carries a clear minimise; its chip in the main bar shows the step counter, minimises, restores and resumes
+ assert.match(html,/aria-label="Minimise tutorial"/);
+ const chip=()=>renderToStaticMarkup(React.createElement(TutorialChip,{engine}));
+ assert.match(chip(),/aria-pressed="true" aria-label="Minimise tutorial, step 1 of \d+"/);assert.match(chip(),/<b>1\/\d+<\/b>/);
+ setTutorialHints(g.state,false);assert.equal(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),'');assert.match(chip(),/aria-pressed="false" aria-label="Show tutorial, step 1 of/);
+ skipTutorial(g.state);assert.equal(renderToStaticMarkup(React.createElement(TutorialCard,{engine,season:'Spring'})),'');assert.match(chip(),/Resume tutorial, step/);
 });
 test('existing buildings at start do not count; skip, hide and resume work',()=>{
  const g=fresh();addB(g,'hut');startTutorial(g.state);for(const u of g.state.units)u.selected=false;

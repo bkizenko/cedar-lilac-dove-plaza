@@ -25,12 +25,14 @@ test('BT6-10: the dispute chip is clickable and the ultimatum strip no longer co
  assert.match(tail,/@media \(min-width:761px\) and \(max-width:1100px\)\{:root:has\(\.hw-ult-strip\) \.hw-dispute\{top:196px\}\}/);
  assert.match(tail,/@media \(max-width:760px\)\{:root:has\(\.hw-ult-strip\) \.hw-dispute\{top:calc\(132px \+ 96px\)\}\}/);
 });
-test('BT6-9: the dock panel and the Build tray take turns; the phone More list scrolls above the bottom dock',()=>{
- assert.match(dock,/export function HandleDock\(\{children,onPanelOpen,yieldTo=false\}/);
+test('BT6-9: the dock panel and the Build tray take turns; the Realm menu scrolls above the main bar',()=>{
+ assert.match(dock,/export function HandleDock\(\{children,onPanelOpen,yieldTo=false,menu=false,onMenu,menuHost=null,onSummary\}/);
  assert.match(dock,/if\(yieldTo\)\{setOpenId\(null\);setMenu\(false\);\}/);
  assert.match(dock,/setMenu\(false\);onPanelOpen\?\.\(\)/);
- assert.match(hud,/<HandleDock onPanelOpen=\{closeTray\} yieldTo=\{tray\}>/);
+ assert.match(hud,/<HandleDock onPanelOpen=\{closeTray\} yieldTo=\{tray\} menu=\{realmMenu\} onMenu=\{setRealmMenu\} menuHost=\{realmHost\} onSummary=\{setRealm\}>/);
  assert.match(hud,/const closeTray=useCallback\(\(\)=>setTray\(false\),\[\]\)/);
+ // the handles are the Realm menu above the main bar now (docks.css): it is capped and scrolls, on phones too
+ assert.match(rd('../src/ui/hearth/docks.css'),/\.hw \.hw-realm-menu\{[^}]*max-height:min\(60dvh,520px\);overflow-y:auto/);
  assert.match(dockCss,/\.hw-dock-handles\{flex-direction:column;flex-wrap:nowrap;max-height:calc\(100dvh - var\(--hw-hdock-top\) - 140px - 54px\);overflow-y:auto/);
  // 390x844: dock top 190, nine handles at 54 px would end at 676+; the list is capped at 844-190-194 = 460 so it stops above the bottom dock (y>=650)
  assert.ok(190+(844-190-140-54)<=650);

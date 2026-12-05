@@ -53,7 +53,7 @@ test('no package positions its own handle or panel any more; every card mounts a
  for(const [f,ids] of [['realm/RealmCard.tsx',['realm']],['quests/QuestCard.tsx',['quests']],['settlements/SettlementsHud.tsx',['halls','peoples','party']],['victory/VictoryCard.tsx',['legacy']]]){
   const s=read(f);for(const id of ids)assert.match(s,new RegExp(`<DockSlot id="${id}"`),f);
  }
- const hud=read('hearth/HudHearth.tsx');assert.match(hud,/<HandleDock[^>]*>(\{engine&&<PartyOfferBanner engine=\{engine\}\/>\})?<RealmCard[\s\S]*<QuestCard[\s\S]*<SettlementsHud[\s\S]*<VictoryCard/);
+ const hud=read('hearth/HudHearth.tsx');assert.match(hud,/<HandleDock[^>]*>(\{engine&&<TutorialCard engine=\{engine\} season=\{hud\.season\}\/>\})?(\{engine&&<PartyOfferBanner engine=\{engine\}\/>\})?<RealmCard[\s\S]*<QuestCard[\s\S]*<SettlementsHud[\s\S]*<VictoryCard/);
 });
 test('walk mode: no "Look there" in first person, bearings stay visible',()=>{
  const q=read('quests/QuestCard.tsx'),r=read('realm/RealmCard.tsx'),s=read('settlements/SettlementsHud.tsx');
@@ -65,5 +65,5 @@ test('dock behaviour is wired: Escape, focus, one open panel, pointer containmen
  const d=read('hearth/HandleDock.tsx');
  assert.match(d,/useEscapeClose\(onClose,true\)/);assert.match(d,/\.focus\(\{preventScroll:true\}\)/);
  assert.match(d,/setOpenId\(o=>o===id\?null:id\)/);
- for(const ev of ['onPointerDown','onMouseDown','onWheel','onClick','onContextMenu','onTouchStart'])assert.match(d,new RegExp(ev+'=\\{stop\\}'));
+ for(const ev of ['onPointerDown','onMouseDown','onWheel','onClick','onContextMenu','onTouchStart'])assert.match(d,new RegExp(ev+':stop'));
 });

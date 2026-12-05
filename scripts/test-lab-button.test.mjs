@@ -13,8 +13,9 @@ test('setting defaults off, survives throwing storage',()=>{
  assert.doesNotThrow(()=>writeTestLabButton(true,{setItem:()=>{throw new Error('blocked');}}));
 });
 test('main HUD wires a Test lab button that starts the session and opens the panel',()=>{
- assert.match(hud,/showTestLab&&<Foldable[\s\S]*?<button[\s\S]*?className="hw-testlab"[\s\S]*?startTestSession\(\)[\s\S]*?setTest\(true\)/);
- assert.match(hud,/<span>Test lab<\/span>/);
+ assert.match(hud,/tools=\{!founding&&showTestLab&&<IconBtn label="Test lab"[\s\S]*?startTestSession\(\)[\s\S]*?setTest\(true\)/);
+ // It is a control of the clock dock (top right), shown only when switched on in the menu; it never floats over the play area.
+ assert.doesNotMatch(hud,/className="hw-testlab"|<Foldable/);
 });
 test('Menu keeps Test lab and offers the setting',()=>{
  assert.match(screens,/startTestSession[\s\S]{0,120}onTest\(\)[\s\S]{0,40}Test lab<\/button>/);

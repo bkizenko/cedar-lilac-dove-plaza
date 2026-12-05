@@ -65,5 +65,6 @@ test('restored controls: music chip in HUD and Menu, restart behind a confirm',(
  assert.match(read('src/ui/hearth/screens.tsx'),/<MusicPanel engine=\{engine\}\/>/);
  const rc=read('src/ui/hearth/RestartControl.tsx');assert.match(rc,/Confirm restart/);
  const scr=read('src/ui/hearth/screens.tsx');assert.doesNotMatch(scr,/>Restart<\/button>/);
- assert.ok((scr.match(/<RestartControl/g)||[]).length>=2);
+ // The menu's restart is now "New game": it opens the setup screen (nothing is abandoned until Begin there), which replaces the confirm step.
+ assert.ok((scr.match(/data-new-game[\s\S]{0,400}?openNewGameScreen\(\)/g)||[]).length>=1);
 });

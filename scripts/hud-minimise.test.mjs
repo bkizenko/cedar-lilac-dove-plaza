@@ -50,8 +50,10 @@ test('collapsed state renders a handle and no panel (nothing left to block click
  assert.match(f,/showPanel:phase!=='closed'/);assert.match(f,/showHandle:phase==='closed'/);
  assert.match(f,/aria-label=\{`Show \$\{f\.label\}`\}/);assert.match(f,/aria-expanded=\{false\}/);
  // each HUD panel builds on useFold and returns a FoldHandle when folded
- for(const [file,id] of [['glance.tsx','resources'],['glance.tsx','alerts'],['glance.tsx','notes'],['parts.tsx','time'],['parts.tsx','rail'],['parts.tsx','dock'],['parts.tsx','selection'],['StartupHint.tsx','tips'],['MusicControls.tsx','audio']]){
+ for(const [file,id] of [['glance.tsx','resources'],['glance.tsx','alerts'],['glance.tsx','notes'],['parts.tsx','time'],['parts.tsx','rail'],['parts.tsx','dock'],['parts.tsx','selection'],['MusicControls.tsx','audio']]){
   const t=src(file);assert.ok(t.includes(`useFold('${id}')`),`${file} ${id}`);assert.ok(/FoldHandle/.test(t),`${file} handle`);assert.ok(/FoldMin/.test(t),`${file} min`);}
+ // Tips has no floating handle any more: its home is one small toggle in the main bar (TipsToggle); the hint line keeps its minimise button
+ {const t=src('StartupHint.tsx');assert.ok(t.includes("useFold('tips')"));assert.match(t,/export function TipsToggle\(\)[\s\S]*?active=\{on\}[\s\S]*?onClick=\{f\.toggle\}/);assert.match(t,/FoldMin/);assert.doesNotMatch(t,/FoldHandle/);}
  assert.match(src('minimapToggle.tsx'),/layout\.isCollapsed\('map'\)/);
  assert.match(css,/\.hw \.is-folding\{[^}]*pointer-events:none!important/);
  assert.match(css,/\.hw \.is-folding \*\{pointer-events:none!important/);

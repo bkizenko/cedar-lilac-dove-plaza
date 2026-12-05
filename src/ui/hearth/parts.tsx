@@ -41,7 +41,8 @@ export {cx,IconBtn,Stat};
 
 /* ---------- top bar ---------- */
 export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;onOpen:(s:'council'|'stores')=>void}){return <SupplyBar {...props}/>;}
-export function TimeCard({hud,engine,onAges,onMenu}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void}){
+/** The clock dock (top right). `tools` are extra small controls in the bar (Test lab when switched on); `below` is attached under the dock (Alerts and News). */
+export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:ReactNode;below?:ReactNode}){
  const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=8?8:hud.speed>=3?4:hud.speed===2?2:1;
  const f=useFold('time');
  return <div className="hw-top-right">
@@ -62,8 +63,11 @@ export function TimeCard({hud,engine,onAges,onMenu}:{hud:HudSnapshot;engine:Engi
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
    <MusicChip engine={engine}/>
-   <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={26}/></IconBtn>
+   {tools}
+   <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
+  {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}
+  {below}
  </div>;
 }
 
@@ -75,32 +79,39 @@ export function Rail({hud,engine,workOpen,onWork}:{hud:HudSnapshot;engine:Engine
  if(!f.showPanel)return <FoldHandle f={f} icon={<Wrench size={24}/>}/>;
  return <nav className={cx('hw-rail',f.cls)} aria-label="Village commands">
   <FoldMin f={f}/>
-  <IconBtn label={auto?'Auto work on':'Auto work off'} tip="Residents follow village priorities. Direct orders and paid work stay protected." active={auto} onClick={()=>{if(engine){engine.game.setAutoWork(!auto);engine.pushHud();}}}><Repeat size={26}/></IconBtn>
-  <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span style={{display:"flex",flexDirection:"column",alignItems:"center",lineHeight:1}}><ClipboardList size={24}/>{load!==null&&<b style={{fontSize:15,marginTop:3,fontWeight:800,color:load>100?"#ff8a6b":load>80?"#ffd36b":"#b8e6a0"}}>{load}%</b>}</span></IconBtn>
-  <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={26}/></IconBtn>
-  <IconBtn label="Recall" tip="Call everyone home (V)" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}><Home size={26}/></IconBtn>
-  <IconBtn label="Defense horn" tip="Call nearby adults to arms" onClick={()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}}><Shield size={26}/></IconBtn>
-  <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={26}/></IconBtn>
-  <IconBtn label="Explore" tip="Scout unknown ground until stopped (X)" onClick={()=>engine?.explore()}><Compass size={26}/></IconBtn>
+  <IconBtn label={auto?'Auto work on':'Auto work off'} tip="Residents follow village priorities. Direct orders and paid work stay protected." active={auto} onClick={()=>{if(engine){engine.game.setAutoWork(!auto);engine.pushHud();}}}><Repeat size={24}/></IconBtn>
+  <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
+  <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
+  <IconBtn label="Recall" tip="Call everyone home (V)" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}><Home size={24}/></IconBtn>
+  <IconBtn label="Defense horn" tip="Call nearby adults to arms" onClick={()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}}><Shield size={24}/></IconBtn>
+  <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
+  <IconBtn label="Explore" tip="Scout unknown ground until stopped (X)" onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
  </nav>;
 }
 
 /* ---------- dock ---------- */
 export type DockKey='build'|'village'|'ages'|'council'|'wonders'|'map';
-export function Dock({active,onPick,onHome,hasMap,alerts}:{active:DockKey|null;onPick:(k:DockKey)=>void;onHome:()=>void;hasMap:boolean;alerts:Partial<Record<DockKey,number>>}){
+/** The Realm entry: the one way into the panel handles (Realm, Quests, Neighbours, Halls, Peoples, Legacy, Forces, Riding and siege). */
+export type RealmEntry={count:number;badge:number;open:boolean;menu:boolean;onToggle:()=>void};
+/** The main bar (bottom centre). Every entry is the same tile; `small` holds the small controls at its end (Tips, the tutorial chip).
+ *  Rule 13: a new feature does not add a tile here; it goes inside one of these screens or the Realm menu. */
+export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|null;onPick:(k:DockKey)=>void;hasMap:boolean;alerts:Partial<Record<DockKey,number>>;realm?:RealmEntry;small?:ReactNode}){
  const items:{k:DockKey;label:string;icon:ReactNode;tip:string}[]=[
-  {k:'build',label:'Build',icon:<Hammer size={30}/>,tip:'Place buildings and fields'},
-  {k:'village',label:'Village',icon:<Users size={30}/>,tip:'Stores, work, food, craft, camp (L)'},
-  {k:'ages',label:'Ages',icon:<BookOpen size={30}/>,tip:'Knowledge and the next age'},
-  {k:'council',label:'Council',icon:<Crown size={30}/>,tip:'Ruler, house, neighbours'},
-  {k:'wonders',label:'Wonders',icon:<Landmark size={30}/>,tip:'Great works, suggestions and ruins'},
+  {k:'build',label:'Build',icon:<Hammer size={24}/>,tip:'Place buildings and fields'},
+  {k:'village',label:'Village',icon:<Users size={24}/>,tip:'Stores, work, food, craft, camp (L)'},
+  {k:'ages',label:'Ages',icon:<BookOpen size={24}/>,tip:'Knowledge and the next age'},
+  {k:'council',label:'Council',icon:<Crown size={24}/>,tip:'Ruler, house, neighbours'},
+  {k:'wonders',label:'Wonders',icon:<Landmark size={24}/>,tip:'Great works, suggestions and ruins'},
  ];
  const f=useFold('dock');
  if(!f.showPanel)return <FoldHandle f={f} icon={<LayoutGrid size={24}/>}/>;
+ const realmOn=!!realm&&(realm.menu||realm.open);
  return <nav className={cx('hw-dock',f.cls)} aria-label="Main menu">
   {items.map(i=><GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>)}
-  <GameTooltip title="Home" description="Centre the view on your village (F)"><button type="button" className="hw-dock-btn" aria-label="Home" onClick={onHome}><Home size={30}/><span>Home</span></button></GameTooltip>
-  {hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><MapIcon size={30}/><span>Map</span></button>}
+  {realm&&realm.count>0&&<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Flag size={24}/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}
+  {hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><MapIcon size={24}/><span>Map</span></button>}
+  <span className="hw-dock-sep" aria-hidden="true"/>
+  {small}
   <FoldMin f={f}/>
  </nav>;
 }
