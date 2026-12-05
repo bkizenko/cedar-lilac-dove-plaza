@@ -22,7 +22,7 @@ export function resourceTreeForm(id:number,profile:VegetationProfile,seed:number
  return Object.keys(defaults[profile.kind])[0] as TreeForm;
 }
 import type {ForestFiller} from './botanicalForest';
-export type VegetationContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'high';camera:{x:number;z:number};known:(x:number,z:number)=>boolean;/** felled stumps inside a field are cleared ground: not drawn */inField?:(x:number,z:number)=>boolean;winter:number;autumn:number;snow:number;
+export type VegetationContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'high';camera:{x:number;z:number};lift?:number;reveal?:(x:number,z:number)=>number;known:(x:number,z:number)=>boolean;/** felled stumps inside a field are cleared ground: not drawn */inField?:(x:number,z:number)=>boolean;winter:number;autumn:number;snow:number;
  /** tree detail step numbers (see TREE_DETAIL): absent = the per-quality radii */detail?:{nearMetres:number;cardScale:number};/** draw-distance bands (see src/game/drawDistance.ts); absent = the original radii */farMetres?:number;fadeMetres?:number;inView?:(x:number,z:number,r:number)=>boolean;filler?:ForestFiller|null};
 type Part='trunk'|'canopy';
 export type VegetationStyle='classic'|'painterly';

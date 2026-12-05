@@ -13,7 +13,7 @@ import {painterSway,type PainterSway} from './painterVegetationMaterial';
  * adds wood, collision or clicks. Per-tree seeded variation: species and age class by site, height/width, lean (wind, slope), hue, autumn colour, leaf-fall timing. */
 /** Cosmetic filler for one frame (see fillerForest.ts): individual trees (negative ids, `filler: true`, never resources) and merged horizon crowns, with the radii the budget really reached. */
 export type ForestFiller={trees:readonly ForestNode[];blobs:readonly FillerBlob[];detailEff:number;farEff:number};
-export type ForestContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'high';/** tree detail step: full/mid radius and leaf-card scale (absent = per-quality radii, all cards) */detail?:{nearMetres:number;cardScale:number};camera:{x:number;z:number};known:(x:number,z:number)=>boolean;/** felled stumps inside a field are cleared ground: not drawn */inField?:(x:number,z:number)=>boolean;winter:number;autumn:number;snow:number;
+export type ForestContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'high';/** tree detail step: full/mid radius and leaf-card scale (absent = per-quality radii, all cards) */detail?:{nearMetres:number;cardScale:number};camera:{x:number;z:number};/** metres from the eye to the focus point `camera`: the full/mid tiers are chosen by distance from the EYE (hypot of ground distance and lift), so zoomed out no tree near the centre of the screen swaps tier */lift?:number;/** 0..1 scale for trees in ground found moments ago, so they grow in instead of popping */reveal?:(x:number,z:number)=>number;known:(x:number,z:number)=>boolean;/** felled stumps inside a field are cleared ground: not drawn */inField?:(x:number,z:number)=>boolean;winter:number;autumn:number;snow:number;
  /** draw-distance bands (src/game/drawDistance.ts): sim trees are culled beyond this (graphics Low scales it down as before); absent = the original 700/420 m */
  farMetres?:number;/** screen-door fade span ahead of the cut-offs (0/absent = hard edge) */fadeMetres?:number;/** conservative frustum test (x,z,radius) for far-tier trees; absent = draw all */inView?:(x:number,z:number,r:number)=>boolean;filler?:ForestFiller|null};
 export type ForestNode={id:number;x:number;y:number;z:number;amount:number;scale:number;regenT:number;planted?:boolean;/** cosmetic filler tree: never a resource, never picked */filler?:true};
@@ -101,13 +101,13 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  sync(nodes:readonly ForestNode[],ctx:ForestContext){
   for(const b of this.batches.values()){b.n=0;b.ids.length=0;}
   if(this.stumps){this.stumps.n=0;this.stumps.ids.length=0;}
-  this.setCardScale(ctx.detail?.cardScale??1);const near=(ctx.detail?ctx.detail.nearMetres:this.o.nearMetres[ctx.quality])*detailScale();let d0=near*FOREST_LOD.fullFraction;const d1=near*FOREST_LOD.midFraction,cullFar=ctx.farMetres!==undefined?ctx.farMetres*(ctx.quality==='low'&&!ctx.detail?this.o.lowFarMetres/this.o.farMetres:1):ctx.quality==='low'?this.o.lowFarMetres:this.o.farMetres,fadeM=Math.max(0,ctx.fadeMetres??0);
+  const lift=Math.max(0,ctx.lift??0);this.setCardScale(ctx.detail?.cardScale??1);const near=(ctx.detail?ctx.detail.nearMetres:this.o.nearMetres[ctx.quality])*detailScale();let d0=near*FOREST_LOD.fullFraction;const d1=near*FOREST_LOD.midFraction,cullFar=ctx.farMetres!==undefined?ctx.farMetres*(ctx.quality==='low'&&!ctx.detail?this.o.lowFarMetres/this.o.farMetres:1):ctx.quality==='low'?this.o.lowFarMetres:this.o.farMetres,fadeM=Math.max(0,ctx.fadeMetres??0);
   // Detail: at most `maxFullTrees` are drawn at the full tier, nearest first (the M1 triangle budget); the rest of the ring uses the mid tier
-  {const cap=DETAIL_RULES.maxFullTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z);if(q<=d0&&ctx.known(node.x,node.z))ds.push(q);}
+  {const cap=DETAIL_RULES.maxFullTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z,lift);if(q<=d0&&ctx.known(node.x,node.z))ds.push(q);}
    if(ds.length>cap){ds.sort((a,b)=>a-b);d0=Math.min(d0,ds[cap-1]);}}
   // HERO tier: the nearest maxHeroTrees real trees inside heroTreeMetres draw the enriched near geometry (treeBotany lod 2); never more, so the triangle budget is bounded
   let heroD=Math.min(d0,DETAIL_RULES.heroTreeMetres[getDetailLevel()]);
-  {const cap=DETAIL_RULES.maxHeroTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z);if(q<=heroD&&ctx.known(node.x,node.z))ds.push(q);}
+  {const cap=DETAIL_RULES.maxHeroTrees[getDetailLevel()],ds:number[]=[];for(const node of nodes){if(node.amount<=0&&!node.planted)continue;const q=Math.hypot(node.x-ctx.camera.x,node.z-ctx.camera.z,lift);if(q<=heroD&&ctx.known(node.x,node.z))ds.push(q);}
    if(ds.length>cap){ds.sort((x,y)=>x-y);heroD=ds[cap-1];}}
   // with the cosmetic filler on, sim trees beyond the individual-detail radius draw as one cheap low-poly crown (hand-over is a dithered cross-fade); the budget's real reach bounds both
   const detailEff=ctx.filler?ctx.filler.detailEff:Infinity;this.cheapIds[0].length=this.cheapIds[1].length=0;
@@ -122,8 +122,8 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
    if(!ctx.known(node.x,node.z))continue;
    if(node.amount<=0&&!node.planted&&ctx.inField?.(node.x,node.z))continue;
    const dx=node.x-ctx.camera.x,dz=node.z-ctx.camera.z,distance=Math.hypot(dx,dz);if(distance>reach)continue;
-   const rec=this.rec(node),sp=BOTANICAL_SPECIES[rec.sp],stump=node.amount<=0&&!node.planted,fall=this.fallProgress(node.id,(node as {felledAt?:number}).felledAt,stump,!!node.filler),growth=node.planted?.18+.6*Math.max(0,1-node.regenT/120):1,s=(rec.size??node.scale)*growth;
-   const tier:0|1|2=node.filler?2:distance<=d0?0:distance<=d1?1:2,heroTier:0|1|2=tier===0&&distance<=heroD&&!node.filler?2:tier; // cosmetic filler never uses the pickable individual tiers
+   const rec=this.rec(node),sp=BOTANICAL_SPECIES[rec.sp],stump=node.amount<=0&&!node.planted,fall=this.fallProgress(node.id,(node as {felledAt?:number}).felledAt,stump,!!node.filler),growth=node.planted?.18+.6*Math.max(0,1-node.regenT/120):1,s=(rec.size??node.scale)*growth*(ctx.reveal?ctx.reveal(node.x,node.z):1),eyeDistance=lift?Math.hypot(distance,lift):distance;
+   const tier:0|1|2=node.filler?2:eyeDistance<=d0?0:eyeDistance<=d1?1:2,heroTier:0|1|2=tier===0&&eyeDistance<=heroD&&!node.filler?2:tier; // cosmetic filler never uses the pickable individual tiers
    if(tier===2&&ctx.inView&&!ctx.inView(node.x,node.z,10))continue;
    if(node.filler)fillerCounts.trees++;
    if(stump){
@@ -180,7 +180,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
     const needle=b.needle>.5,bare=b.dec*Math.min(1,ctx.winter*1.25)*(ctx.snow>.4?.6:1),aut=b.dec*Math.min(.9,ctx.autumn*.85);
     this.color.setRGB(b.cr,b.cg,b.cb);if(aut>.02)this.color.lerp(BLOB_AUTUMN,aut);if(bare>.02)this.color.lerp(BLOB_BARE,Math.min(.85,bare));if(ctx.snow>.15)this.color.lerp(this.snowColor,Math.min(.55,ctx.snow*.5));
     this.color.multiplyScalar(.96+.2*(Math.abs(Math.sin(b.x*12.9898+b.z*78.233)*43758.5453)%1));
-    this.euler.set(0,((b.x*.73+b.z*1.31)%6.28),0,'XZY');this.quat.setFromEuler(this.euler);this.pos.set(b.x,b.y,b.z);this.scale.set(b.r*(needle?.62:1),b.h*(1-.18*bare),b.r*(needle?.62:1));
+    this.euler.set(0,((b.x*.73+b.z*1.31)%6.28),0,'XZY');this.quat.setFromEuler(this.euler);this.pos.set(b.x,b.y,b.z);this.scale.set(b.r*(needle?.62:1),b.h*(1-.18*bare),b.r*(needle?.62:1));if(ctx.reveal)this.scale.multiplyScalar(ctx.reveal(b.x,b.z));
     this.matrix.compose(this.pos,this.quat,this.scale);this.fill.addBlob(needle,this.matrix,this.color);fillerCounts.blobs++;
    }
   }

@@ -18,7 +18,7 @@ import {StandField,understoryBias,openAt,type StandSite} from '../game/forestEco
 export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{wind?:{x:number;z:number}}};state:{seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
  height:(x:number,z:number)=>number;waterAt:(x:number,z:number)=>number;exploredAt:(x:number,z:number)=>boolean;
  seasonMix:()=>{winter:number;autumn:number;snow:number}};
-export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,treeRefreshSecondsLow:.2,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,
+export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,treeRefreshSecondsLow:.2,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,dressingMaxEyeMetres:240,
  dressingMaxCandidates:1024,painterCellMetres:3.2,painterMaxCandidates:1500,dryClearanceMetres:.3,maximumDressingGrade:.65,bankSearchMetres:11,buildingMarginMetres:.7} as const;
 /** All coefficients affect an actual surface channel, not an independent flat
  * biome paint layer. The active terrain shader is intentionally untouched here. */
@@ -237,10 +237,10 @@ export class BiomeSceneLayer {
  }
  /** `view` carries the draw-distance bands and a conservative frustum test; its `key` changes when the camera moved or turned enough to need a fresh far list. `prime` lifts the per-frame
   * time budget for generating filler chunks (first build after a world loads). Without `view` the original radii apply and no filler is drawn. */
- sync(game:BiomeSceneGame,camera:{x:number;z:number},quality:VegetationContext['quality'],dt:number,view?:{bands:DrawBands;/** floor (m) on how far trees are drawn: zooming out must never pull the tree edge in front of the visible ground */minFar?:number;inView?:(x:number,z:number,r:number)=>boolean;key?:string;prime?:boolean;detail?:TreeDetail}){
+ sync(game:BiomeSceneGame,camera:{x:number;z:number},quality:VegetationContext['quality'],dt:number,view?:{bands:DrawBands;/** floor (m) on how far trees are drawn: zooming out must never pull the tree edge in front of the visible ground */minFar?:number;inView?:(x:number,z:number,r:number)=>boolean;key?:string;prime?:boolean;detail?:TreeDetail;/** eye-to-focus metres and the grow-in scale for newly found ground (botanicalForest ForestContext) */lift?:number;reveal?:(x:number,z:number)=>number}){
   this.treeIn-=Math.max(0,dt);this.dressingIn-=Math.max(0,dt);const detail=view?.detail,changed=quality!==this.lastQuality,treeChanged=changed||detail!==this.lastDetail||(view?.bands!==undefined&&view.bands!==this.lastBands)||(view?.key!==undefined&&view.key!==this.lastViewKey);this.lastQuality=quality;this.lastDetail=detail;this.lastBands=view?.bands??null;this.lastViewKey=view?.key??'';
   let treeReport:ReturnType<BiomeVegetation['sync']>|undefined,dressingCount:number|undefined,changedAgain=false;
-  const context:VegetationContext={quality,detail:detail&&{nearMetres:detail.nearMetres,cardScale:detail.cardScale},camera,known:(x,z)=>game.exploredAt(x,z),inField:fieldClearingTest(game),marked:id=>game.chopMarks?.has(id)??false,...game.seasonMix()};
+  const context:VegetationContext={quality,detail:detail&&{nearMetres:detail.nearMetres,cardScale:detail.cardScale},camera,known:(x,z)=>game.exploredAt(x,z),inField:fieldClearingTest(game),marked:id=>game.chopMarks?.has(id)??false,lift:view?.lift,reveal:view?.reveal,...game.seasonMix()};
   if(this.treeIn<=0||treeChanged){
    const bands=view?.bands;
    if(bands){const tb=detail?treeBudget(bands,detail.step):null,low=detail?1:quality==='low'?.6:1;const floorFar=Math.min(bands.cameraFar*.92,view.minFar??0);context.farMetres=Math.max(floorFar,tb?tb.treeFar:bands.treeFar*low);context.fadeMetres=bands.fadeMetres;context.inView=view.inView;
@@ -254,7 +254,7 @@ export class BiomeSceneLayer {
     }else this.lastFiller=null;}
    this.logs.sync(game.state.trees,camera);treeReport=this.trees.sync(game.state.trees,context);this.treeIn=changedAgain?.0:quality==='high'?BIOME_SCENE_RULES.treeRefreshSeconds:BIOME_SCENE_RULES.treeRefreshSecondsLow;}
   if(this.dressingIn<=0||changed){let floor:{cover:(x:number,z:number)=>number;stand?:(x:number,z:number)=>{species:string;open:number}}|undefined;if(this.style==='painterly'&&this.treeSet==='botanical'){this.canopy.update(game.state.trees);floor=this.stands?{cover:this.canopy.cover,stand:(x:number,z:number)=>({species:this.stands!.at(x,z).primary,open:openAt(game.state.seed,x,z)})}:this.canopy;}
-   const all=biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
+   /* zoomed far out the ground dressing is a pixel or two tall: none is built */const all=(view?.lift??0)>BIOME_SCENE_RULES.dressingMaxEyeMetres?[]:biomeDressingCandidates(game,this.grid,camera,quality,this.style,floor),points=quality==='high'?all:all.filter(pt=>!DETAILED_GRASS_KINDS.has(pt.kind as string));dressingCount=this.dressing.sync(points,context,(x,z)=>dressingGroundAllowed(game,x,z));this.dressingIn=BIOME_SCENE_RULES.dressingRefreshSeconds;}
   return {treeReport,dressingCount};
  }
  pickingSources(){return this.trees.pickingSources();}
