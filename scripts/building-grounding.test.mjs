@@ -24,3 +24,13 @@ test('actual hut, house and cooking/workstation frames retain strips without a f
  }
  const hall=site('townhall');assert.equal(buildingGroundSupports(g,hall).filter(r=>r.kind==='plinth').length,1,'explicit large-hall policy');
 });
+
+test('BUG-7: buildings that use no stone sit on a packed-earth pad; stone users keep stone',async()=>{
+ const {earthFoundationFor,EARTH_PAD_THINNING}=await import('../src/scene/buildingGrounding.ts');
+ const {BUILDINGS}=await import('../src/game/constants.ts');
+ const nostone=Object.keys(BUILDINGS).filter(t=>(BUILDINGS[t].stone||0)===0&&BUILDINGS[t].age<=2),stone=Object.keys(BUILDINGS).filter(t=>BUILDINGS[t].stone>0);
+ assert.ok(nostone.length>0&&stone.length>0);
+ for(const t of nostone)assert.equal(earthFoundationFor(t),true,t);
+ for(const t of stone)assert.equal(earthFoundationFor(t),false,t);
+ assert.ok(EARTH_PAD_THINNING<1);
+});

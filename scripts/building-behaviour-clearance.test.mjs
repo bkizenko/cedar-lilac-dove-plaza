@@ -24,3 +24,9 @@ test('village homes: every walk-in door is taller than a person and sits under i
   assert.ok(wallTop>=Math.max(...openings.map(o=>o.size[1])),`${name} seed ${seed}: wall ${wallTop} lower than its door`);
  }
 });
+
+test('BUG-7: a door fills about four fifths of the minimum wall, and single leaves are not wider than a person needs',async()=>{
+ const {DOOR_WIDTH_MAX_M}=await import('../src/scene/personScale.ts');
+ assert.ok(DOOR_HEIGHT_M/EAVE_MIN_M<=.84,`door/eave ${DOOR_HEIGHT_M}/${EAVE_MIN_M}`);
+ const a=[];doorway(a,{x:0,z:0,wall:0,h:2,w:1.7});assert.ok(a.find(p=>p.mat==='recess').size[0]<=DOOR_WIDTH_MAX_M+1e-9);
+});

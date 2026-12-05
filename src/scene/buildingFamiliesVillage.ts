@@ -32,7 +32,7 @@ const millHouse:Generator=(ctx,r)=>{
   box(parts,'woodDark',[L+.2,.14,D+.2],[cx,h1,cz],1); // jetty plate
   box(parts,upper,[L+.1,h2,D+.1],[cx,h1+.14,cz],2);
   for(const f of['+z','-z'] as const)timberFrame(parts,{face:f,cx,cz,len:L,depth:D+.1,y0:h1+.14,h:h2-.14,bays:4,brace:true});
-  timberFrame(parts,{face:'-x',cx,cz,len:D,depth:L+.1,y0:h1+.14,h:h2-.14,bays:3,brace:true});
+  timberFrame(parts,{face:'-x',cx,cz,len:D,depth:L+.1,y0:h1+.14,h:h2-.14,bays:3,brace:false});
   const rise=roofGable(parts,ctx,{span:D+.1,len:L+.1,eave,pitch,cx,cz,axis:'x',over:.3,mat:rm});
   // --- openings: double door on the entrance side, loft door with hoist, shuttered windows, grindstone-floor slits
   const doorX=cx-.55*k;
