@@ -1,3 +1,4 @@
+import {coloursLine} from './palette/society';
 import {settledWarPrestige} from './warPrestige';
 import {simulationDaySeconds} from './calendarPacing';
 import type {Game} from './sim';
@@ -12,7 +13,7 @@ import {ownPrestigeView,observedPrestigeView,usefulTradeCount,type PrestigeFacts
 /** Food reserves use the actual simulation day counter, not visual daylight. */
 export const PRESTIGE_GAME_RULES={version:1,calendarDaySeconds:simulationDaySeconds,territoryReviewSeconds:15,cellsPerTick:256,maximumUsefulGrade:.6,qualityAreaSquareMetres:1000} as const;
 export type PrestigeTerritorySnapshot={measuredAt:number;usableArea:number;resourcesAndChokepoints:number};
-export type GamePrestigeView=PrestigeView&{territoryMeasuredAt:number|null;territoryUpdating:boolean;communityName?:string;identityKnown?:boolean};
+export type GamePrestigeView=PrestigeView&{territoryMeasuredAt:number|null;territoryUpdating:boolean;communityName?:string;identityKnown?:boolean;/** rule 5: 'Colours shown: ochre, charcoal, woad blue' (own view only) */coloursShown?:string};
 type Node={x:number;z:number;amount:number;maxAmt?:number};
 type Phase='land'|'nodes'|'trails'|'buildings';
 type Job={territory:Uint8Array;size:number;n:number;cell:number;next:number;phase:Phase;kind:number;started:number;area:number;resources:number;useful:Set<number>;bonuses:Map<number,{nodes:number;trail:number;crossing:number}>;nodeLists:{nodes:Node[];length:number;weight:number}[];trails:Game['state']['trails'];trailLength:number;buildings:Game['state']['buildings'];buildingLength:number;lastWork:number;totalWork:number};
@@ -111,7 +112,7 @@ function rivalObservation(g:Game,viewer:number,subject:number,source=g.state.str
 export function gamePrestigeView(g:Game,viewer=0,subject=0):GamePrestigeView{
  if(viewer!==0||subject!==0)return reportedPrestigeView(g,viewer,subject);
  const c=caches.get(g),valid=c?.state===g.state&&c.world===g.world&&c.territory===g.territory&&c.size===g.world.size;
- return{...ownPrestigeView(0,collectOwnPrestige(g)),communityName:g.tribe(0).name,territoryMeasuredAt:valid?c.land?.measuredAt??null:null,territoryUpdating:valid?!!c.job||!c.land||g.state.time>=c.nextReview:true};
+ return{...ownPrestigeView(0,collectOwnPrestige(g)),communityName:g.tribe(0).name,coloursShown:coloursLine(g,0),territoryMeasuredAt:valid?c.land?.measuredAt??null:null,territoryUpdating:valid?!!c.job||!c.land||g.state.time>=c.nextReview:true};
 }
 
 function reportedPrestigeView(g:Game,viewer:number,subject:number,source?:NonNullable<Game['state']['structureReports']>):GamePrestigeView{

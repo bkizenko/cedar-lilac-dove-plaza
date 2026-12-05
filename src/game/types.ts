@@ -738,6 +738,8 @@ export type GameState = {
   /** 1 = this world has the ladder B resources (pitch pine, hemp, sulphur) and real gunpowder replaces the stand-in recipe. Absent on older saves. */
   ladderB?: 1;
   /** 1 = this world also has the ladder C resources (woad, murex, marble) and the dyeing and marble recipes (opt-in world option ladderCVersion). Absent = none. */
+  /** 1 = the colours a society shows (src/game/palette) add a prestige row to civic works; set by New game (world option coloursVersion). Absent = no row. The era-true LOOK itself is never gated. */
+  colours?: 1;
   ladderC?: 1;
   /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */
   ladderD?: 1;
