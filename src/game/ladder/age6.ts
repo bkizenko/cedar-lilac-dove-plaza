@@ -35,5 +35,7 @@ export const AGE6_ALL_RECIPES:readonly string[]=['knapFlint','makeFlintAxe','mak
 export const isAge6Recipe=(r:string)=>AGE6_ALL_RECIPES.includes(r);
 /** Flint exists only in shared-routes worlds with the switch on. */
 export const age6On=(g:Game)=>AGE6_RULES.flint&&g.state.worldOptions?.flowFieldVersion===1;
+/** Flint enters the trade tables only once something in the world makes or sells it (Auto knapping or rival stock). With both off, rivals would otherwise 'need' flint and the player's tables would list it, which re-rolls the seeded trade review of every shared-routes world. */
+export const age6TradeOn=(g:Game)=>age6On(g)&&(AGE6_RULES.auto||AGE6_RULES.rivals);
 export const age6Issue=(g:Game,recipe:string):string|null=>isAge6Recipe(recipe)&&!age6On(g)?'This world has no flint knapping':null;
 export const AGE6_GOODS=['flint'] as const;
