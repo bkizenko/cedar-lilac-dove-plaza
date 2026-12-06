@@ -54,7 +54,7 @@ export function placementFootprint(type:BldType,opts:{tier?:SizeTierId;quarterTu
 }
 export const tierSlots=(b:Pick<Building,'type'|'w'|'d'>&{tier?:string})=>SIZE_TIERS[tierOf(b)].slots;
 /** Work-per-worker-second multiplier: bigger is more efficient. Read by craftingWorkplaceRate, so every crafting and production path gets it. */
-export const tierEfficiency=(b?:Pick<Building,'type'|'w'|'d'>&{tier?:string;stress?:{state:string}})=>b?SIZE_TIERS[tierOf(b)].efficiency*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1):1;
+export const tierEfficiency=(b?:Pick<Building,'type'|'w'|'d'>&{tier?:string;stress?:{state:string};aisled?:number})=>b?SIZE_TIERS[tierOf(b)].efficiency*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1)*(b.aisled?aisleFloorFactor(b.aisled):1):1;
 export function tierCost<T extends Record<string,number|undefined>>(cost:T,tier:SizeTierId):T{
  if(tier==='small')return cost;const k=SIZE_TIERS[tier].cost,out={...cost};for(const key of Object.keys(out) as (keyof T)[]){const v=out[key];if(typeof v==='number'&&key!=='seeds')out[key]=Math.ceil(v*k) as T[keyof T];}return out;
 }
@@ -86,3 +86,13 @@ export const CLEAR_SPAN_TYPES:ReadonlySet<BldType>=new Set<BldType>([...Object.k
 export const clearSpan=(b:Pick<Building,'w'|'d'>)=>Math.round(Math.min(b.w,b.d)*10)/10;
 /** Work-efficiency multiplier while a building stands Strained or Failing (interior posts, props in the way). Only forces-layer games store stress. */
 export const STRAINED_EFFICIENCY=.92;
+/** Aisled halls (aisledVersion worlds): a span wider than the roof a society can raise is built with rows of interior posts that cut it into bays
+ *  each within reach (Neolithic and Iron Age longhouses were aisled long before trusses). Posts cost wood and labour and take floor. */
+export const AISLE_RULES=Object.freeze({postSpacing:3,woodPerPost:3,workPerPost:6,floorLossPerRow:.04,maxFloorLoss:.2});
+/** Rows of interior posts needed so each bay is within `metres` (0 when the clear span already fits). */
+export function aisleRowsNeeded(span:number,metres:number):number{return metres>0&&span>metres?Math.max(0,Math.ceil(span/metres-1e-9)-1):0;}
+/** Posts in an aisled layout: rows run along the long side. */
+export function aislePosts(w:number,d:number,rows:number):number{return rows>0?rows*(Math.max(1,Math.floor(Math.max(w,d)/AISLE_RULES.postSpacing))+1):0;}
+export const aisleFloorFactor=(rows?:number)=>rows&&rows>0?1-Math.min(AISLE_RULES.maxFloorLoss,rows*AISLE_RULES.floorLossPerRow):1;
+/** Extra construction labour (person-seconds) for the posts of an aisled building. */
+export const aisleLabour=(b:Pick<Building,'w'|'d'>&{aisled?:number})=>b.aisled?aislePosts(b.w,b.d,b.aisled)*AISLE_RULES.workPerPost:0;

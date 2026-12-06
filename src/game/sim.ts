@@ -202,7 +202,7 @@ import {villageAppeal,foodAttention,migrationSettings} from "./migration";
 import {FORTIFICATIONS,earthworkPace,tickGates,earthwork} from "./fortifications";
 import {unitSightRadius,buildingSightRadius} from "./sightRadii";
 import {turnableBuilding,turnedFootprint,orientableBuilding} from "./footprints";
-import {placementFootprint,tierCost,validSizeTier,type SizeTierId} from "./buildingTraits";
+import {placementFootprint,tierCost,validSizeTier,aisleLabour,type SizeTierId} from "./buildingTraits";
 import {flowPath,resetFlowFields,setFlowFieldsEnabled} from "./flowFields";
 import {scenicStartReport} from "./scenicBeauty";
 import {advanceTide,nextTideSeaLevel} from "./tides";
@@ -318,7 +318,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
-import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
+import { aisleQuote, ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import {ensureAchievementsState} from "./achievements";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
@@ -578,6 +578,7 @@ export class Game {
     if(request?.methodsVersion===1)ensureMethodsState(this.state); // opt-in discovery by practice; absent = legacy age gates
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
+    if(request?.aisledVersion===1&&this.state.forces)this.state.forces.aisled=1; // wide halls stand on interior posts instead of being refused (forces/buildings.ts applySpan); absent = the earlier hard refusal
     if(request?.fireVersion===1)ensureFireState(this.state); // opt-in D1 village fire (implies forces); absent = off
     if(request?.raidWarVersion===1){ensureFireState(this.state);this.state.raidWar=1;}else delete this.state.raidWar; // RAIDWAR: torches, ablaze buildings, bolting herds (src/game/raidWar.ts); absent = the earlier raid damage
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
@@ -1777,6 +1778,8 @@ export class Game {
     // Graded slope model: levelling, terraces or posts are real goods and labour added to this bill (never for the free founding hall).
     const dims=size??(tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):d),siteInfo=team===0&&!founding&&!crossing&&!size?.shape&&this.state.slopeModel==='graded'?this.siteAssessment(type,x,z,dims.w,dims.d):null;
     if(siteInfo?.ok&&(siteInfo.tier!=='level'||siteInfo.bearing)){const c=cost as Record<string,number>;c.wood=(c.wood||0)+siteInfo.extraWood;c.stone=(c.stone||0)+siteInfo.extraStone;}
+    const aisle=!founding&&!crossing?aisleQuote(this,type,dims.w,dims.d,team):null; // wide hall: interior posts are real wood for every society
+    if(aisle)(cost as Record<string,number>).wood=((cost as Record<string,number>).wood||0)+aisle.wood;
     const planned=type!=="farm"&&team===0&&!founding&&(!this.canAfford(team,cost)||this.state.weather==="storm");
     if(!planned&&!this.canAfford(team,cost)){if(type==="farm"&&team===0)this.banner(fieldSeedIssue(tribe.seeds||0,cost.seeds||0)!,4);return false;}
     if(planned&&!this.exploredAt(x,z)){this.banner("Explore the site before laying out a plan",3);return false;}
@@ -1798,6 +1801,7 @@ export class Game {
     if(tier&&validSizeTier(type,tier)){const t=placementFootprint(type,{tier,quarterTurn});b.w=t.w;b.d=t.d;if(tier!=="small")b.tier=tier;}
     else if(quarterTurn){const t=turnedFootprint(type);b.w=t.w;b.d=t.d;}
     if(turn>0&&turn<4&&orientableBuilding(type))b.turn=turn as 1|2|3;
+    if(aisle)b.aisled=aisle.rows;
     if(type==="farm"){b.cropType=team===0?defaultFieldCrop(this,0,b):tribe.cultivated?.[0]||"grain";crop(this,b);}
     if(planned)b.plannedCost=cost;
     if (type!=="farm"&&(planned || BUILD_TIME[type] > 0 || type === "townhall")) {
@@ -1909,7 +1913,7 @@ export class Game {
     u.facing = Math.atan2(b.x - u.x, b.z - u.z);
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
     if(u.team===0&&this.state.autoWorkEnabled===true&&this.state.worldOptions?.flowFieldVersion===1)recordPractice(this,u,'building',dt*(practiceBuilder(this)===u?PRACTICE_BUILDER_RULES.learnRate:1));
-    const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0);
+    const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
     b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");

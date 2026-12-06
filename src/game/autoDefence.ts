@@ -76,7 +76,7 @@ const count=(g:Game,team:number,type:BldType,finishedOnly=false)=>g.state.buildi
 /** AUTO4 (BT7-1): can this society raise a barracks roof yet? With the forces layer a clear span beyond the widest roof it can raise (6 m post and thatch;
  * barracks is 8.2 m) is refused outright, so Auto work asked for a building that never got a site for 9000 s. Pure read. */
 export function barracksRaisable(g:Game,team:number):boolean{
- if(g.state.forces===undefined||!CLEAR_SPAN_TYPES.has('barracks'))return true;
+ if(g.state.forces===undefined||!CLEAR_SPAN_TYPES.has('barracks')||g.state.forces.aisled===1)return true; // aisled worlds raise it on interior posts
  return spanCapacity(g,team).metres/clearSpan(BUILDINGS.barracks)>=FORCES.structure.strained;
 }
 /** AUTO6: extra palisade sections wanted as building practice: while the best-suited builder is under the mastery build.lookout needs. Shared-routes worlds with Auto work on. */

@@ -762,6 +762,7 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
  .hw-bottom>.hw-place .hw-forces-place{display:flex;flex-wrap:wrap;gap:4px;margin-top:0;flex:1 1 100%}
  .hw-bottom>.hw-place .hw-forces-row{display:flex;gap:6px;padding:2px 8px}
  .hw-bottom>.hw-place .hw-forces-row:not(.s-strained):not(.s-failing):not(.s-collapsed)>small{display:none}
+ .hw-bottom>.hw-place .hw-forces-row.is-aisled>small:not(.hw-forces-fix){display:block}
  .hw-bottom>.hw-place .hw-forces-place button{min-height:36px}
  .hw-bottom>.hw-place .hw-tile-icon{flex:none;transform:scale(.8)}
 }

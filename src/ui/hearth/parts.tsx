@@ -153,7 +153,7 @@ export function PlacementCard({hud,engine,extra}:{hud:HudSnapshot;engine:Engine|
  return <section className="hw-place" role="status" aria-label="Placing">
   <span className="hw-tile-icon">{bldIcon(p,32)}</span>
   <div className="hw-place-main"><b>{BUILDINGS[p].name}</b><span>{hint}</span>
-   {hud.placeIssue?<span className="hw-issue"><TriangleAlert size={18}/>{hud.placeIssue}</span>:hud.plotSummary?<span className="t-good">{hud.plotSummary}</span>:null}
+   {hud.placeIssue?<span className="hw-issue" title={hud.placeIssue}><TriangleAlert size={18}/>{hud.placeIssue}</span>:hud.plotSummary?<span className="t-good">{hud.plotSummary}</span>:null}
    {extra}</div>
   <IconBtn label="Cancel placing" tip="Esc" onClick={()=>engine?.setPlacing(null)}><X size={26}/></IconBtn>
  </section>;

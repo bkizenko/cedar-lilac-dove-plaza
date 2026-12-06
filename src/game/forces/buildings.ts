@@ -17,7 +17,7 @@
 import type {Game} from '../sim';
 import type {Building,Cost} from '../types';
 import {BUILDINGS} from '../constants';
-import {CLEAR_SPAN_TYPES,ROOF_SPAN_METRES,ROOF_METHOD_NAMES,clearSpan,type RoofMethod} from '../buildingTraits';
+import {CLEAR_SPAN_TYPES,ROOF_SPAN_METRES,ROOF_METHOD_NAMES,clearSpan,aisleRowsNeeded,aislePosts,aisleFloorFactor,AISLE_RULES,type RoofMethod} from '../buildingTraits';
 import {weightClassOf,SLOPE_COLOURS,type SiteAssessment} from '../slopeTiers';
 import {bridgeTechniqueLock} from '../bridgeSpans';
 import {methodsOn,teamTracked,methodWorking} from '../methods/state';
@@ -113,14 +113,31 @@ function spanRemedy(span:number):string{
  const m=(Object.keys(ROOF_SPAN_METRES) as RoofMethod[]).filter(k=>ROOF_SPAN_METRES[k]>=span).sort((a,b)=>ROOF_SPAN_METRES[a]-ROOF_SPAN_METRES[b])[0];
  return m?`learn ${ROOF_METHOD_NAMES[m]}`:'build smaller';
 }
+/** aisledVersion worlds: a span past the roof the builders can raise is built as an aisled hall, never refused for it. */
+export const aisledOn=(g:Pick<Game,'state'>)=>g.state.forces?.aisled===1;
+/** The aisled layout a society would raise for this footprint now: rows of interior posts along the long side, their wood and labour, the bay between rows
+ *  and the floor lost to posts. Null when the span fits the roof (or the world does not use aisled halls). Pure read; every society, player or rival, pays it. */
+export function aisleQuote(g:Game,type:string,w:number,d:number,team=0):SiteAssessment['aisle']|null{
+ if(!aisledOn(g)||!CLEAR_SPAN_TYPES.has(type as never))return null;
+ const span=clearSpan({w,d}),cap=spanCapacity(g,team),rows=aisleRowsNeeded(span,cap.metres*FORCES.structure.sound);
+ if(rows<=0)return null;
+ const posts=aislePosts(w,d,rows);
+ return{rows,posts,wood:posts*AISLE_RULES.woodPerPost,work:posts*AISLE_RULES.workPerPost,span,bay:r1(span/(rows+1)),cap:cap.metres,method:ROOF_METHOD_NAMES[cap.method],floorLoss:Math.round((1-aisleFloorFactor(rows))*100)};
+}
 /** Placement: layer the span rule over a site assessment (after the bearing rule). Strained adds interior posts to the bill;
  *  a span below the Failing line is refused. Identity without state.forces, for types without a clear-span rule, or refused sites. */
 export function applySpan(g:Game,a:SiteAssessment,type:string,w:number,d:number,team=0):SiteAssessment{
  if(!forcesOn(g)||!a.ok||!CLEAR_SPAN_TYPES.has(type as never))return a;
  const span=clearSpan({w,d}),cap=spanCapacity(g,team),m=ratio(cap.metres,span);if(m>=FORCES.structure.sound)return a;
+ if(aisledOn(g)){
+  const q=aisleQuote(g,type,w,d,team);if(!q)return a;
+  const summary=`Aisled hall: ${q.rows} row${q.rows===1?'':'s'} of interior posts`;
+  return{...a,aisle:q,label:`Aisled · ${a.label}`,colour:SLOPE_COLOURS.moderate,
+   detail:`${a.detail?a.detail+' · ':''}${summary}. ${span} m is wider than the ${q.cap} m a ${q.method} roof carries, so posts cut it into ${q.bay} m bays (${q.posts} posts: +${q.wood} wood, +${q.work} s labour, ${q.floorLoss}% less floor). ${spanRemedy(span)==='build smaller'?'':`${spanRemedy(span)[0].toUpperCase()}${spanRemedy(span).slice(1)} to build it open.`}`};
+ }
  if(m<FORCES.structure.strained){
-  const why=`Clear span ${span} m is too wide: ${cap.metres} m is the widest ${ROOF_METHOD_NAMES[cap.method]} roof your builders can raise — ${spanRemedy(span)} or build smaller`;
-  return{...a,ok:false,issue:why,label:'Roof too wide',tier:'severe',colour:SLOPE_COLOURS.severe,detail:why};
+  const why=`Roof too wide: ${span} m span, builders raise ${cap.metres} m · ${spanRemedy(span)} or build smaller`; // one short line: the placement card shows two lines
+  return{...a,ok:false,issue:why,label:'Roof too wide',tier:'severe',colour:SLOPE_COLOURS.severe,detail:`Clear span ${span} m is too wide: ${cap.metres} m is the widest ${ROOF_METHOD_NAMES[cap.method]} roof your builders can raise — ${spanRemedy(span)} or build smaller`};
  }
  const posts=Math.ceil(span*STRUCTURE_RULES.postsWoodPerMetre);
  return{...a,extraWood:a.extraWood+posts,label:`Strained · ${a.label}`,colour:SLOPE_COLOURS.moderate,
@@ -137,7 +154,7 @@ export function assessStructure(g:Game,b:Building):StructureAssessment{
  const R=STRUCTURE_RULES,material=wallMaterial(b),storeys=storeysOf(b),braced=b.braced===true;
  let best:StructureAssessment={margin:Infinity,state:'sound',cause:'',kind:null};
  const take=(m:number,kind:StressCause,cause:string)=>{if(m<best.margin)best={margin:m,state:stateOf(m),cause,kind};};
- if(CLEAR_SPAN_TYPES.has(b.type)){const span=clearSpan(b),cap=spanCapacity(g,b.team),metres=cap.metres*(braced?R.braceSpan:1),m=ratio(metres,span);
+ if(CLEAR_SPAN_TYPES.has(b.type)){const full=clearSpan(b),span=b.aisled&&aisledOn(g)?r1(full/(b.aisled+1)):full,cap=spanCapacity(g,b.team),metres=cap.metres*(braced?R.braceSpan:1),m=ratio(metres,span);
   if(m<FORCES.structure.sound)take(m,'span',`Clear span ${span} m: the ${ROOF_METHOD_NAMES[cap.method]} roof${braced?' (braced)':''} carries ${r1(metres)} m · to improve: ${spanRemedy(span)} or reinforce`);}
  const f=foundationStress(b,groundSaturated(g));if(f)take(f.saturated?FORCES.mud.saturatedFoundationMargin:R.foundationMargin,'foundation',`${f.cause} · to improve: retrofit the footing`);
  const max=maxStoreysFor(material);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${material==='timberFrame'?'timber frame':material} walls (limit ${max})`);
@@ -154,6 +171,10 @@ export type StructureReview={before:StructureState;after:StructureState;cause:st
 /** One review of one building: applies the state step, the Failing countdown and collapse. Null when the rule does not apply. */
 export function reviewStructure(g:Game,b:Building):StructureReview|null{
  if(!forcesOn(g)||!structureApplies(g,b))return null;
+ if(b.aisled&&aisledOn(g)){ // a roof method now spans the hall: the interior posts come out (no refund)
+  const now=aisleRowsNeeded(clearSpan(b),spanCapacity(g,b.team).metres*FORCES.structure.sound);
+  if(now<b.aisled){const name=BUILDINGS[b.type].name.toLowerCase();if(now>0)b.aisled=now;else delete b.aisled;if(b.team===0)g.banner(`The ${name} no longer needs ${now>0?'all of its':'its'} interior posts: your builders can raise the roof clear.`,5);}
+ }
  const t=assessStructure(g,b),cur:StructureState=b.stress?.state??'sound',sig=signature(g,b),event=!b.stress||b.stress.ev!==sig;
  let next=nextStructureState(cur,t.state,event);
  const rep=b.maintenance?.repairsCompleted??0;
@@ -294,7 +315,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
  const on=(s as {forces?:unknown}).forces!==undefined;
  for(const b of s.buildings??[]){
   const o=b as Building&Record<string,unknown>;
-  if(!on){delete o.stress;delete o.storeys;delete o.braced;delete o.frameJob;continue;}
+  if(!on){delete o.stress;delete o.storeys;delete o.braced;delete o.frameJob;delete o.aisled;continue;}
   const st=o.stress as Record<string,unknown>|undefined;
   if(st!==undefined){
    const ok=st&&typeof st==='object'&&!Array.isArray(st)&&STRESS_STATES.includes(st.state as string)&&typeof st.cause==='string'&&typeof st.since==='number'&&Number.isFinite(st.since);
@@ -304,6 +325,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
   }
   if(o.storeys!==undefined){const n=o.storeys;if(typeof n!=='number'||!Number.isFinite(n))delete o.storeys;else o.storeys=Math.max(1,Math.min(6,Math.round(n)));}
   if(o.braced!==undefined&&o.braced!==true)delete o.braced;
+  if(o.aisled!==undefined){const n=o.aisled;if(typeof n!=='number'||!Number.isFinite(n)||n<1||!CLEAR_SPAN_TYPES.has(o.type as never))delete o.aisled;else o.aisled=Math.min(8,Math.round(n));}
   if(o.frameJob!==undefined&&o.frameJob!=='raise'&&o.frameJob!=='brace')delete o.frameJob;
  }
 }

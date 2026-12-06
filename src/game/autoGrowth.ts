@@ -170,7 +170,7 @@ function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:
   const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)break;first??=spot;
   const a=g.siteAssessment(type,spot.x,spot.z,d.w,d.d);
   if(!a?.ok)return spot;
-  if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+R.woodSlack)return spot;
+  if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+R.woodSlack)return spot;
  }
  return null;
 }

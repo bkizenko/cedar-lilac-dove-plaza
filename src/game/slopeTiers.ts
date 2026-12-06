@@ -121,6 +121,7 @@ export type SiteAssessment={
  extraWood:number;extraStone:number;extraWork:number;workPct:number;ground:GroundKind;downhill:{x:number;z:number};
  /** terrain-model v2 only (siteAssessmentV2.ts) */terrace?:TerraceRecord;tags?:string[];shelfHint?:string;
  /** forces layer only (applyBearing): ground bearing, the footing it calls for, and its share of the extra goods and labour */bearing?:BearingQuote;
+ /** aisledVersion worlds: the span is wider than the roof the builders can raise, so the hall stands on rows of interior posts (forces/buildings.ts aisleQuote) */aisle?:{rows:number;posts:number;wood:number;work:number;span:number;bay:number;cap:number;method:string;floorLoss:number};
 };
 /** `adjust` reshapes the survey before tiering (a natural shelf is credited, terrain-model v2); `billScale` multiplies the foundation bill (a shelf is half built, a hollow costs more drainage). */
 /** `flood`: the site is on a marsh or a low bank beside water, where people historically built on piles (pile dwellings, lake houses). */
