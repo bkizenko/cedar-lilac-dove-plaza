@@ -1,4 +1,5 @@
 import {NeedsTradeControls} from '../NeedsTradeControls';
+import {SeedCard} from './seedCard';
 import {openNewGameScreen} from '../openStart';
 import {MusicPanel} from './MusicControls';
 import {LayoutControls} from './fold';
@@ -244,6 +245,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
  return <Screen title="Menu" icon={<Settings size={32}/>} onClose={onClose} tabs={tabs} tab={tab} setTab={setTab}>
   {tab==='play'&&<div className="hw-stack">
    <section className="hw-card" aria-label="Start"><h3>Start</h3><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();window.dispatchEvent(new Event('hw-open-start'));}}>Start screen · new game, tutorial</button>{engine?.game.state.tutorial&&!engine.game.state.tutorial.active&&engine.game.state.tutorial.step<TUTORIAL_STEPS.length&&<button type="button" className="hw-btn-wide" onClick={()=>{resumeTutorial(engine.game.state);engine.pushHud();onClose();}}>Resume tutorial</button>}{engine&&!engine.game.state.tutorial?.active&&<button type="button" className="hw-btn-wide" title="Tutorial hints on this village, from the first step" onClick={()=>{startTutorial(engine.game.state);engine.pushHud();onClose();}}>Tutorial hints here</button>}</div></section>
+   <SeedCard engine={engine}/>
    <section className="hw-card"><h3>Interface</h3><div className="hw-legacy hw-ui-switch"><UiThemeToggle/></div><MapStyleToggle engine={engine}/></section>
    <section className="hw-card" aria-label="Sound"><h3>Sound</h3><MusicPanel engine={engine}/></section>
    <section className="hw-card" aria-label="Interface layout"><h3>Layout</h3><p className="hw-sub">Each panel can be minimised. A small tab stays behind. Saved on this device.</p><LayoutControls/><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();onHide();}}>Hide interface</button></div></section>

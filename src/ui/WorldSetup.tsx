@@ -75,7 +75,7 @@ export function WorldSetup({ engine }: { engine: Engine }) {
         onClick={() => void lifecycle.run(async () => {
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           const a = newWorldArgs(coreStartOptions(opts, engine.game.testMode), engine.game.testMode);
-          return await engine.configureNewWorld(a.request, a.previewRiverbanks, a.wildCraft);
+          return await engine.configureNewWorld(a.request, a.previewRiverbanks, a.wildCraft, a.seed);
         })}
       >
         {busy ? "Generating…" : "New world"}

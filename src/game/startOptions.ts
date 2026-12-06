@@ -16,6 +16,7 @@ export type StartOptions={
  wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** SIEGE1 riding and siege (src/game/siege); absent = off */siege?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** FARM1 farming depth (src/game/farmDepth.ts); absent = off */farmDepth?:boolean;/** NB1 neighbour requests, woodland residents, ruin exploration (src/game/neighbours); absent = off */neighbours?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;/** ERA5 ladder D: alum, glass sand, oak galls, broadcloth, glass panes and ink (WorldRequest ladderDVersion); absent = off */ladderD?:boolean;/** LATE1 ladder E: coal seams, coke, pig iron, the ironworks and the Industrial Age (WorldRequest ladderEVersion); absent = off */ladderE?:boolean;/** ELEC1 ladder F: the Electric Age on top of the Industrial Age (WorldRequest ladderFVersion); absent = off */ladderF?:boolean;
  /** startSiteVersion 1 (src/game/mapgen/placement.ts): the start prefers gentle ground near water and farmland; set only by coreStartOptions, never stored or shown; absent = the earlier start choice */gentleStart?:boolean;
  /** peopleVersion 1 (src/game/peoples.ts): the chosen people's naming and language; set only by coreStartOptions, never stored or shown; absent = look only */people?:boolean;
+ /** A chosen world seed (favourite seeds, src/game/favouriteSeeds.ts): the New game uses exactly this seed; never stored with the options; absent = a fresh seed as before */seed?:number;
  /** SHP2: new game with sectional ships (WorldRequest shipsVersion 1). Default off. */sectionalShips:boolean;
 };
 export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
@@ -34,6 +35,7 @@ export function defaultStartOptions(mode:StartMode='new',difficulty?:Difficulty)
  const base={...DEFAULT_START_OPTIONS,...(difficulty&&difficulty in DIFFICULTIES?{difficulty}:{})};
  return mode==='tutorial'?{...base,...TUTORIAL_START_OPTIONS}:base;
 }
+export const sanitizeSkin=(v:unknown):SkinRequest|null=>validSkin(v)?v:null;
 const validSkin=(v:unknown):v is SkinRequest=>{
  const s=v as SkinRequest;if(!s||typeof s!=='object')return false;
  if(s.mode==='random'||s.mode==='neutral')return true;
@@ -62,9 +64,9 @@ export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersio
 /** Full Hearthwild is the core game: outside the test lab every visible New game gets the whole set, whatever an old stored record says
  * (a stale unticked box must not keep a player on the classic world). Only the test lab (engine.game.testMode) may still choose the classic flags.
  * Engine-level WorldRequest defaults are untouched, so seeded test worlds stay bit-identical. */
-export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true,gentleStart:true,people:true};}
+export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true,gentleStart:o.seed!==undefined&&o.gentleStart===false?false:true,people:true};}
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
-export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
+export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean;seed?:number}{
  const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
   ...(o.yearLength!==DEFAULT_YEAR_SECONDS?{yearLength:o.yearLength}:{}),
   ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
@@ -82,7 +84,7 @@ export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldReques
   ...(o.gentleStart?{startSiteVersion:1 as const}:{}),
   ...(o.people?{peopleVersion:1 as const}:{}),
   ...(o.fullHearthwild?FULL_HEARTHWILD_FLAGS:{})};
- return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};
+ return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft,...(typeof o.seed==='number'&&Number.isInteger(o.seed)?{seed:o.seed|0}:{})};
 }
 /** One short line for the loading screen: what is being made. */
 export function startSummary(mode:StartMode,o:StartOptions,mapName?:(p:MapPreset)=>string):string{

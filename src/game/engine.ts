@@ -529,10 +529,11 @@ export class Engine {
     if(a&&!(this.originalGame&&!this.game.testMode))return this.configureNewWorld({...a.request,skin:a.request.skin},a.previewRiverbanks,a.wildCraft);
     return this.restart(undefined,21,true);
   }
-  async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false):Promise<boolean>{
+  /** `seed` (favourite seeds): build exactly this world; absent = the allocator's fresh seed, as always. */
+  async configureNewWorld(request:WorldRequest,previewRiverbanks=false,wildCraft=false,seed?:number):Promise<boolean>{
     if(this.originalGame&&!this.game.testMode)return false;
     this.lastWorldArgs={request:{...request},previewRiverbanks,wildCraft};
-    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
+    return this.restart({...request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1},previewRiverbanks&&this.game.testMode?19:21,wildCraft,seed); // fresh worlds carry the geology layer; saved v21 worlds without the flag regenerate unchanged
   }
 
   enterIsland() {
@@ -604,14 +605,14 @@ export class Engine {
       this.lastLifecycle={operation:'restore',mode:next.host?'worker':'main'};this.presentationNotice('Village restored · P to resume',4);
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{this.sceneBuilding=false;if(!applied){loadProgress.finish();next?.host?.dispose();}this.finishLifecycle(t);}
   }
-  async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false):Promise<boolean>{
+  async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false,seed?:number):Promise<boolean>{
     const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
     try{await this.pauseLifecycleOwner(t);
       if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
       loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
       const game=new Game();
       // World making runs in slices between frames (the loading screen shows its stages); same code and random draws as game.reset.
-      const made=await runSliced(game.resetSteps(undefined,generation,{...request,difficulty:request?.difficulty??t.game.state.difficulty??'normal'}),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t),onSlice:sliceDiagnostics('world')});
+      const made=await runSliced(game.resetSteps(seed,generation,{...request,difficulty:request?.difficulty??t.game.state.difficulty??'normal'}),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t),onSlice:sliceDiagnostics('world')});
       if(made===undefined&&!this.currentLifecycle(t))return false;
       game.enterIsland();game.state.paused=!!t.game.testMode;game.testMode=t.game.testMode;if(wildCraft===true)enableWildCraft(game);
       if(!this.currentLifecycle(t))return false;

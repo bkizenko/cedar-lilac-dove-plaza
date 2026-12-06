@@ -7,6 +7,7 @@ import {startTutorial} from '@/game/tutorial';
 import {coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
 import {buildStamp} from '@/game/buildInfo';
 import {WorldOptionsForm} from './WorldSetup';
+import {SavedSeedsLine} from './hearth/seedCard';
 import './startScreen.css';
 
 const CHOICE:Record<StartMode,{label:string;line:string;Icon:typeof Play}>={
@@ -20,7 +21,7 @@ export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:Star
  loadProgress.prepare(startSummary(mode,opts,p=>PRESETS[p]?.name??p));
  await new Promise<void>(r=>typeof requestAnimationFrame==='function'?requestAnimationFrame(()=>r()):r());
  const a=newWorldArgs(coreStartOptions(opts,engine.game.testMode),engine.game.testMode);
- const ok=await engine.configureNewWorld(a.request,a.previewRiverbanks,a.wildCraft);
+ const ok=await engine.configureNewWorld(a.request,a.previewRiverbanks,a.wildCraft,a.seed);
  if(ok&&mode==='tutorial'){startTutorial(engine.game.state);engine.pushHud();}
  return ok;
 }
@@ -40,12 +41,12 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,initialMode
    <p className="hw-start-kicker">A home on open ground</p>
    <h1 id="hw-start-title" className="hw-start-title">Hearthwild</h1>
    {!mode&&<ul className="hw-start-choices" aria-label="Start">
-    {choices.map((m,i)=>{const c=CHOICE[m],I=c.Icon;return <li key={m}><button type="button" className={i===0?'hw-start-choice is-primary':'hw-start-choice'} data-start={m} autoFocus={i===0} onClick={()=>pick(m)}><I size={28} aria-hidden/><span><b>{c.label}</b><small>{c.line}</small></span></button></li>;})}
+    {choices.map((m,i)=>{const c=CHOICE[m],I=c.Icon;return <li key={m}><button type="button" className={i===0?'hw-start-choice is-primary':'hw-start-choice'} data-start={m} autoFocus={i===0} onClick={()=>pick(m)}><I size={28} aria-hidden/><span><b>{c.label}</b><small>{c.line}{m==='continue'&&engine?.game.state.seed!==undefined?` Seed ${engine.game.state.seed}.`:''}</small></span></button></li>;})}
    </ul>}
    {mode&&<section className="hw-start-setup" aria-label={mode==='tutorial'?'Tutorial world':'New game options'}>
     <header><button type="button" className="hw-start-back" onClick={()=>setMode(null)}><ChevronLeft size={20}/>Back</button><h2>{mode==='tutorial'?'Tutorial world':'New game'}</h2></header>
     {mode==='tutorial'&&<p className="hw-start-note">A small, forgiving world with long seasons. Hints guide you step by step; skip or hide them at any time and resume from the chip.</p>}
-    <div className="world-setup hw-start-form"><WorldOptionsForm value={opts} onChange={setOpts} testMode={!!engine?.game.testMode}/></div>
+    <div className="world-setup hw-start-form"><WorldOptionsForm value={opts} onChange={setOpts} testMode={!!engine?.game.testMode}/><SavedSeedsLine engine={engine} value={opts} onChange={setOpts}/></div>
     {hasSave&&<p className="hw-start-note">Your current village is kept as a protected checkpoint.</p>}
     <p className="hw-start-summary" data-summary>{startSummary(mode,opts,p=>PRESETS[p]?.name??p)}</p>
     <button type="button" className="hw-start-go" disabled={!engine} onClick={()=>onBegin(mode,opts)}>{mode==='tutorial'?'Begin the tutorial':'Begin your settlement'}</button>
