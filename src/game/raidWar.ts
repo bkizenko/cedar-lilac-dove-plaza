@@ -12,6 +12,7 @@
  *  - People do not carry buckets into a melee: the fire crew stands off while armed foes are at the building.
  * Deterministic: no Math.random, hashed on seed and ids.
  */
+import {wildKind} from './animalSpecies';
 import type {Game} from './sim';
 import type {Building,Unit,Livestock} from './types';
 import {FORCES} from './forces/rules';
@@ -46,7 +47,7 @@ export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
 
 function release(g:Game,a:Livestock,fromX:number,fromZ:number){
  const R=RAID_WAR_RULES,ang=Math.atan2(a.x-fromX,a.z-fromZ);
- const w={id:a.id,species:a.species,...(a.fleece?{fleece:{...a.fleece}}:{}),x:a.x+Math.sin(ang)*R.bolt*.3,y:a.y,z:a.z+Math.cos(ang)*R.bolt*.3,facing:ang,vx:Math.sin(ang)*2,vz:Math.cos(ang)*2,wanderT:0,hp:a.hp,maxHp:a.maxHp,fly:0,scale:a.scale,grazing:{x:a.x+Math.sin(ang)*R.bolt,z:a.z+Math.cos(ang)*R.bolt}};
+ const w={id:a.id,species:wildKind(a.species) as typeof a.species,...(a.fleece?{fleece:{...a.fleece}}:{}),x:a.x+Math.sin(ang)*R.bolt*.3,y:a.y,z:a.z+Math.cos(ang)*R.bolt*.3,facing:ang,vx:Math.sin(ang)*2,vz:Math.cos(ang)*2,wanderT:0,hp:a.hp,maxHp:a.maxHp,fly:0,scale:a.scale,grazing:{x:a.x+Math.sin(ang)*R.bolt,z:a.z+Math.cos(ang)*R.bolt}};
  if(!g.state.wildlife.some(c=>c.id===a.id))g.state.wildlife.push(w);
  if(a.beh===undefined&&g.state.animalBehaviourVersion===1){/* the behaviour record is made by the wildlife tick */}
  const c=g.state.wildlife.find(x=>x.id===a.id);if(c?.beh)noteAttack(g,c,fromX,fromZ);

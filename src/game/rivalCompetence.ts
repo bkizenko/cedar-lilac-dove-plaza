@@ -15,7 +15,7 @@ export type CompetenceAxis=(typeof COMPETENCE_AXES)[number];
 export type CompetenceProfile=Record<CompetenceAxis,number>;
 export type ConquestPressure={from:number;to:number;value:number;since:number};
 export type AnnexRecord={time:number;winner:number;loser:number;people:number;buildings:number};
-export type RivalHerdRecord={goat:number;sheep:number;nextTame:number;nextBreed:number;nextCull:number;last:number;milk:number;fodder:number;tamed:number;born:number;culled:number};
+export type RivalHerdRecord={goat:number;sheep:number;/** pigs, tamed from wild boar (populationVersion 1 worlds only); absent = none */pig?:number;nextTame:number;nextBreed:number;nextCull:number;last:number;milk:number;fodder:number;tamed:number;born:number;culled:number};
 export type CompetenceState={version:1;profiles:Record<string,CompetenceProfile>;pressure?:ConquestPressure[];annexed?:AnnexRecord[];nextReview?:Record<string,number>;/** per-rival time of the next birth attempt (rivalGrowth.ts) */nextBirth?:Record<string,number>;/** per-rival herd bookkeeping (rivalHerding.ts) */herds?:Record<string,RivalHerdRecord>};
 export const COMPETENCE_RULES={version:1,strongFrom:.6,dominantFrom:.78,/** chance a world with no strong rival has one promoted from its best */guaranteeChance:.9,annexedCap:16,pressureCap:8} as const;
 
@@ -89,7 +89,7 @@ export function validRivalCompetence(value:unknown,tribeCount:number):boolean{
   if(!s.herds||typeof s.herds!=='object'||Array.isArray(s.herds))return false;const ks=Object.keys(s.herds);if(ks.length>tribeCount)return false;
   const cnt=(v:unknown)=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=48,nn=(v:unknown)=>fin(v)&&Number(v)>=0;
   for(const k of ks){const h=s.herds[k];if(!/^[1-9][0-9]*$/.test(k)||!team(Number(k))||!h||typeof h!=='object'||Array.isArray(h))return false;
-   if(!cnt(h.goat)||!cnt(h.sheep)||h.goat+h.sheep>48)return false;
+   if(!cnt(h.goat)||!cnt(h.sheep)||h.pig!==undefined&&!cnt(h.pig)||h.goat+h.sheep+(h.pig??0)>48)return false;
    for(const f of ['nextTame','nextBreed','nextCull','last','milk','fodder'] as const)if(!nn(h[f]))return false;
    for(const f of ['tamed','born','culled'] as const)if(!Number.isInteger(h[f])||h[f]<0||h[f]>1e6)return false;}
  }

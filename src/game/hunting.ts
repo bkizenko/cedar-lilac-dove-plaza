@@ -11,15 +11,17 @@ import {WildlifeObstacles,moveGroundWildlife} from "./wildlifeMovement";
 import {nearbyStepBuildings} from "./buildingQueries";
 import {noteAttack} from "./animalBehaviour";
 import {FAUNA,FAUNA_IDS,isFaunaId,faunaIvory,type FaunaId} from "./fauna";
+import {noteWildlifeLoss} from './population';
+import {yearScaleOf} from './calendarPacing';
 
 export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:number;ivory?:number;prepared?:true;preparationWork?:number;skinningWork?:number };
 /** Tunable game work seconds, not a historical time measurement. */
 export const CARCASS_PROCESSING_RULES={gutSeconds:2,skinSeconds:3} as const;
 export type HuntableCritter = Critter & { carcass?: Carcass };
 const fauna=<K extends 'meat'|'hides'|'bones'>(k:K)=>Object.fromEntries(FAUNA_IDS.map(id=>[id,FAUNA[id][k]])) as Record<FaunaId,number>;
-export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boar: 32, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12, ...fauna('meat') };
+export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boar: 32, pig: 30, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12, ...fauna('meat') };
 /** Raw hides a kill yields by body size. A raw hide must be fleshed/scraped (butcher), then dried or tanned, before any clothing recipe can use it. */
-export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
+export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, pig: 1, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
 const FAUNA_BONES=fauna('bones');
 
 /** Most bones a carcass yields (husbandry and hunting both write 2, boar 3). */
@@ -50,10 +52,14 @@ export function carcassStateValid(value: unknown, species: CritterKind, hp: numb
   return carcassStateIssue(value,species,hp,now)===null;
 }
 
-function carcassLifetime(g: Game, c: Critter) {
+/** How long a kill stays usable on the ground. A population world (populationVersion 1) keeps it twice as long, and longer with a longer year:
+ *  a hunter has to reach the kill, gut it, skin it and carry it, and a body that is gone within a few minutes read as animals vanishing. */
+export const CARCASS_KEEP_FACTOR=2;
+export function carcassLifetime(g: Game, c: Critter) {
   const climate = climateAt(g, c.x, c.z);
   const warmth = Math.max(0.5, 0.65 + Math.max(-8, climate.temperature) / 15);
-  return Math.max(100, Math.min(720, 360 / (warmth * (0.8 + climate.humidity * 0.4))));
+  const k = g.state.fauna ? CARCASS_KEEP_FACTOR * yearScaleOf(g.state) : 1;
+  return k * Math.max(100, Math.min(720, 360 / (warmth * (0.8 + climate.humidity * 0.4))));
 }
 
 export function carcassAvailable(g: Game, c: HuntableCritter) {

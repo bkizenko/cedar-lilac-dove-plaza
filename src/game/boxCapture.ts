@@ -1,7 +1,7 @@
 import type {Game} from './sim';
 import type {Critter} from './types';
 import {HERD} from './husbandry';
-import {HERD_SPECIES} from './animalSpecies';
+import {canPenWild} from './animalSpecies';
 import type {HusbandryCommand} from './husbandryCommands';
 /** A clicked or boxed animal is led home from farther than a pen-side search; the route must still be walkable. */
 export const MAX_LEAD_METERS=HERD.searchRadiusMeters*2;
@@ -14,7 +14,7 @@ export function boxCaptureCommands(g:Game,animals:readonly Critter[]):HusbandryC
  const out:HusbandryCommand[]=[];
  for(const a of animals){
   if(out.length>=BOX_CAPTURE_LIMIT)break;
-  if(a.hp<=0||!g.state.wildlife.includes(a)||!(HERD_SPECIES as readonly string[]).includes(a.species))continue;
+  if(a.hp<=0||!g.state.wildlife.includes(a)||!canPenWild(g,a.species))continue;
   let best:{id:number;d:number}|null=null;
   for(const p of pens){const d=Math.hypot(p.x-a.x,p.z-a.z);if(d<MAX_LEAD_METERS&&(!best||d<best.d))best={id:p.id,d};}
   if(best)out.push({kind:'husbandry-order',penId:best.id,action:'capture',species:a.species as HusbandryCommand['species'],animalId:a.id});
@@ -33,7 +33,7 @@ export function boxDragIntent(g:Game,box:{animals:readonly Critter[];ownUnitsBox
  const orders=boxCaptureCommands(g,box.animals);
  if(!orders.length)return{mode:'select'};
  const sb=g.state.selBld,selPen=!!sb&&sb.team===0&&sb.type==='pen';
- const selHerd=!!g.selectedCritter&&(HERD_SPECIES as readonly string[]).includes(g.selectedCritter.species);
+ const selHerd=!!g.selectedCritter&&canPenWild(g,g.selectedCritter.species);
  const context=!!box.altKey||selPen||selHerd;
  return box.ownUnitsBoxed===0||context?{mode:'capture',orders}:{mode:'select'};
 }

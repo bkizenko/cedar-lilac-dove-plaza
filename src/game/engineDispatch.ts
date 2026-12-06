@@ -307,7 +307,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'mint-coins':{copper:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=24},
   'strike-silver':{silver:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=8},
   'melt-coins':{coins:v=>Number.isSafeInteger(v)&&Number(v)>=6&&Number(v)<=144},
-  'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
+  'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
   'cancel-interaction':{},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},

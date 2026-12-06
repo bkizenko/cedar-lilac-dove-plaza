@@ -3,6 +3,7 @@ import {harvestWildPlant,wildPlantsEnabled,applyForagePressure} from './ecology'
 import {consumeFishStock} from './fishing';
 import type {Game} from './sim';
 import type {ResourceNode} from './types';
+import {noteWildlifeLoss} from './population';
 
 /** Living off the land, shared by exploration parties, single explorers and boat crews: one foraging attempt picks
  * berries first, then game, then fish. Plants and surveyed fish grounds are finite wild stocks (the same harvest and
@@ -30,11 +31,11 @@ export function gatherBerries(g:Game,at:At,room:number,hands:number,radius:numbe
  return taken>0?{amount:taken,node:patch}:null;
 }
 /** Kill the nearest huntable animal (not birds or wolves); the carcass leaves the world. */
-export function huntGame(g:Game,at:At,room:number,roll:number,armed:boolean):number{
+export function huntGame(g:Game,at:At,room:number,roll:number,armed:boolean,team?:number):number{
  if(room<=0||!armed||roll>=.7)return 0;
  const prey=g.state.wildlife.filter(c=>c.hp>0&&c.species!=='bird'&&c.species!=='wolf'&&dist(c,at)<WILD_FORAGE_RULES.huntRadius).sort((a,b)=>dist(a,at)-dist(b,at))[0];
  if(!prey)return 0;
- g.state.wildlife=g.state.wildlife.filter(c=>c.id!==prey.id);
+ g.state.wildlife=g.state.wildlife.filter(c=>c.id!==prey.id);noteWildlifeLoss(g,prey.species,team);
  return Math.min(room,WILD_FORAGE_RULES.gameMeat);
 }
 /** Fish from the bank or from a boat: a surveyed fish ground in reach is charged first (finite stock, same rule as dock
@@ -47,9 +48,9 @@ export function catchFish(g:Game,at:At,room:number,hands:number,roll:number):num
  return want;
 }
 /** One attempt: berries, then game, then fish. */
-export function forageAt(g:Game,at:At,room:number,o:{hands:number;armed:boolean;roll:number}):{kind:'berries'|'game'|'fish';amount:number}|null{
+export function forageAt(g:Game,at:At,room:number,o:{hands:number;armed:boolean;roll:number;team?:number}):{kind:'berries'|'game'|'fish';amount:number}|null{
  const b=gatherBerries(g,at,room,o.hands);if(b)return{kind:'berries',amount:b.amount};
- const meat=huntGame(g,at,room,o.roll,o.armed);if(meat>0)return{kind:'game',amount:meat};
+ const meat=huntGame(g,at,room,o.roll,o.armed,o.team);if(meat>0)return{kind:'game',amount:meat};
  const fish=catchFish(g,at,room,o.hands,o.roll);if(fish>0)return{kind:'fish',amount:fish};
  return null;
 }

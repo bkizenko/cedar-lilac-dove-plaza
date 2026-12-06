@@ -901,7 +901,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 People join through birth or migration. Select adults to drill; right-click an enemy to fight.
               </p>
             )}
-            {sel.kind==="resource"&&engine?.game.selectedCritter&&<WildAnimalCapture engine={engine}/>}
+            {sel.kind==="resource"&&engine&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}
             {sel.kind==="resource"&&sel.type==="stone"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
               const rock=engine.game.selectedResource;
               if(rock?.kind==="stone"){engine.mineStones([rock.id]);engine.pushHud();}

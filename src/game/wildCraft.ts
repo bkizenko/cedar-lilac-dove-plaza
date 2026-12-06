@@ -1,3 +1,4 @@
+import {noteWildlifeLoss} from './population';
 import {settleAtWorkface} from './workFace';
 import {bindWildCraftLoad} from './carriedLoad';
 import {hasTaskCommitment} from './workCommitments';
@@ -42,7 +43,7 @@ export const WILD_RULES={version:1,maxProjects:64,maxTraps:48,maxTrail:12,trailS
 /** Finite extra parts per carcass beyond meat/hide/bone, by species (game units). */
 export const BUTCHERY_PARTS:Record<CritterKind,{fat:number;sinew:number;brain:number;horn:number}>={
  mammoth:{fat:30,sinew:12,brain:1,horn:0},woollyRhino:{fat:14,sinew:8,brain:1,horn:2},aurochs:{fat:12,sinew:6,brain:1,horn:2},giantDeer:{fat:6,sinew:4,brain:1,horn:4},bear:{fat:12,sinew:4,brain:1,horn:0},lion:{fat:3,sinew:3,brain:1,horn:0},hyena:{fat:1,sinew:2,brain:1,horn:0},dodo:{fat:2,sinew:0,brain:0,horn:0},
- deer:{fat:3,sinew:2,brain:1,horn:2},boar:{fat:6,sinew:2,brain:1,horn:2},goat:{fat:2,sinew:1,brain:1,horn:2},
+ deer:{fat:3,sinew:2,brain:1,horn:2},boar:{fat:6,sinew:2,brain:1,horn:2},pig:{fat:8,sinew:2,brain:1,horn:0},goat:{fat:2,sinew:1,brain:1,horn:2},
  sheep:{fat:3,sinew:1,brain:1,horn:0},horse:{fat:4,sinew:4,brain:1,horn:0},cattle:{fat:8,sinew:4,brain:1,horn:2},donkey:{fat:3,sinew:4,brain:1,horn:0},ox:{fat:9,sinew:5,brain:1,horn:2},bird:{fat:0,sinew:0,brain:0,horn:0},wolf:{fat:1,sinew:2,brain:1,horn:0}};
 
 /** Hunting method by held tool and animal. Pure: the AI and the feedback share it. */
@@ -358,7 +359,7 @@ export function tickWildCraft(g:Game,dt:number){
    if(c.hp<=0||c.species==='bird')continue;if(trap.kind==='snare'?!snareCatches(c.species):SMALL.has(c.species))continue;
    if(Math.hypot(c.x-trap.x,c.z-trap.z)>r)continue;
    if(hash01(trap.id,c.id,Math.floor(g.state.time/WILD_RULES.trapCheckSeconds))>=(trap.kind==='snare'?.5:.7))continue;
-   killWildAnimal(g,c,trap.team);(c as HuntableCritter).carcass!.diedAt=g.state.time;trap.catches++;trap.uses--;w.metrics.trapCatches++;
+   killWildAnimal(g,c,trap.team);noteWildlifeLoss(g,c.species,trap.team);(c as HuntableCritter).carcass!.diedAt=g.state.time;trap.catches++;trap.uses--;w.metrics.trapCatches++;
    if(trap.team===0)g.addFloater(trap.x,g.height(trap.x,trap.z)+1.5,trap.z,`${HUNT_METHOD_ICON[trap.kind]} caught ${c.species}`,'#efe4b0');break;
   }
  }

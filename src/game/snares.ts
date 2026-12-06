@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {Building,CritterKind,Unit} from './types';
 import {hash32} from './rulerCore';
+import {noteWildlifeLoss} from './population';
 import {carryingCapacity} from './haulage';
 import {FOOD_KINDS,foodInventory,takeFoodLot} from './pantry';
 import {animalProcessingEnabled,harvestAnimalMaterials} from './production';
@@ -37,7 +38,7 @@ export function rollSnare(g:Game,b:Building):boolean{
  if(!best)return false;
  const i=g.state.wildlife.indexOf(best);if(i<0)return false;
  if(!payBait(g,b.team))return false;
- g.state.wildlife.splice(i,1);s.baitSpent=(s.baitSpent||0)+SNARE_RULES.baitFood;
+ g.state.wildlife.splice(i,1);noteWildlifeLoss(g,best.species,b.team);s.baitSpent=(s.baitSpent||0)+SNARE_RULES.baitFood;
  const hides=animalProcessingEnabled(g,b.team)?SNARE_RULES.hides[best.species]:undefined;
  s.catches.push({species:best.species,meat:SNARE_RULES.meat[best.species]!,at:g.state.time,...(hides?{hides}:{})});g.workBoard?.reset?.();return true;
 }

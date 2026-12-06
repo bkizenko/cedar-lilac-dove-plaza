@@ -39,6 +39,7 @@ import {gateFacing as normalizeGateFacing,rotateGateFacing,snapGate,suggestGateS
 import {RuntimeProfile,RUNTIME_PROFILE_RULES} from './runtimeProfile';
 import {projectedTreeInBox} from './treeDesignation';
 import {orderGatherTargets} from './treeDesignation';
+import {animalsWhere,boxAnimalIntent,selectAnimalGroup,addAnimalsToSelection,clickAnimal} from './animalSelection';
 import type {WorldRequest} from './worldOptions';
 import {linearStructure,joinedConstructionLine,placeConstructionLine} from './linearConstruction';
 import {buildingCost} from './construction';
@@ -706,7 +707,7 @@ export class Engine {
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
     if(this.game.state.placing||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
-    else if(now>=this.nextHoverAt){this.nextHoverAt=now+80;this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · right-click with hunters to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
+    else if(now>=this.nextHoverAt){this.nextHoverAt=now+80;this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
     if (this.panDrag) {
       const dx = e.clientX - this.panDrag.x;
       const dy = e.clientY - this.panDrag.y;
@@ -785,11 +786,17 @@ export class Engine {
           }
           this.workerHost.select({selectedUnitIds:ids});this.drag=null;this.pushHud();return;
         }
-        if (!e.shiftKey && !this.loggingMode) this.game.clearSelect();
         const minx = Math.min(this.drag.sx, this.drag.x),
           maxx = Math.max(this.drag.sx, this.drag.x);
         const miny = Math.min(this.drag.sy, this.drag.y),
           maxy = Math.max(this.drag.sy, this.drag.y);
+        // Animals are boxed like people: any species, wild or penned. Hunters already selected + animals alone = a hunt order; nobody selected = select the animals.
+        const boxedAnimals=this.animalsInBox({minx,maxx,miny,maxy});
+        const peopleBoxed=this.loggingMode?0:this.game.state.units.filter(u=>u.team===0&&u.hp>0&&this.boxHas({minx,maxx,miny,maxy},u.x,u.y+.6,u.z)).length;
+        const animalIntent=boxAnimalIntent(this.game,{peopleBoxed,animals:boxedAnimals,loggingMode:this.loggingMode});
+        if(animalIntent==='hunt'&&this.gatherInBox({minx,maxx,miny,maxy})){this.drag=null;this.pushHud();return;}
+        if(animalIntent==='select'||animalIntent==='hunt'){selectAnimalGroup(this.game,boxedAnimals,e.shiftKey);this.drag=null;this.pushHud();return;}
+        if (!e.shiftKey && !this.loggingMode) this.game.clearSelect();
         let picked = 0;
         for (const u of this.game.state.units) {
           if (this.loggingMode || u.team !== 0 || u.hp <= 0) continue;
@@ -800,6 +807,7 @@ export class Engine {
             picked++;
           }
         }
+        if(picked>0&&boxedAnimals.length)addAnimalsToSelection(this.game,boxedAnimals);
         if (picked === 0) {
           const ids: number[] = [];
           for (const tree of this.game.state.trees) {
@@ -840,6 +848,12 @@ export class Engine {
     }
     for(const o of intent.orders)void this.dispatch(o).catch(console.error);
     this.game.banner(`Capture ordered for ${intent.orders.length} animal${intent.orders.length>1?'s':''}`,3);return true;
+  }
+
+  private boxHas(box:{minx:number;maxx:number;miny:number;maxy:number},x:number,y:number,z:number){const p=this.view.project(x,y,z);return !p.behind&&p.x>=box.minx&&p.x<=box.maxx&&p.y>=box.miny&&p.y<=box.maxy;}
+  /** Every wild animal in sight and every penned animal of the village whose body projects inside a drag box (any species). */
+  animalsInBox(box:{minx:number;maxx:number;miny:number;maxy:number}){
+    return animalsWhere(this.game,c=>this.boxHas(box,c.x,this.game.height(c.x,c.z)+.6,c.z));
   }
 
   /** Box-select of stone or huntable animals orders extraction through Game.issueGather (worker mode: a command). */
@@ -926,7 +940,7 @@ export class Engine {
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
       const resource=animal?null:this.view.pickResource(cx,cy,this.game);
-      if(animal)this.game.selectCritter(animal,additive);
+      if(animal)clickAnimal(this.game,animal,additive);
       else if(resource){if(!additive)this.game.clearSelect();this.game.selectedResource=resource;}
       else if(!additive&&(this.game.selectedUnits().length||this.game.selectedBoat!==null)){
         const target = boatOrder ? g : this.residentMovePoint(cx,cy,g);

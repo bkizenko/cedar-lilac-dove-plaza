@@ -55,7 +55,7 @@ export const TUTORIAL_STEP_DATA:TutorialStepData[]=[
  {id:'workload',chapter:'Running the village',title:'Read the Work panel',goal:'Open the Workload panel',target:'work',
   text:'The Workload button shows work planned against what residents can do. Over 100% means a backlog: build more, assign more hands or drop low-value jobs.'},
  {id:'hunting',chapter:'Running the village',title:'Hunting',goal:'Send an adult hunting',target:null,
-  text:'Select an adult and right-click an animal to hunt it. Meat and hides help through winter, but large game fights back, so send two or more.',check:'hunt'},
+  text:'Select an adult and click an animal to hunt it (right-click works too). Meat and hides help through winter, but large game fights back, so send two or more.',check:'hunt'},
  {id:'defence',chapter:'Running the village',title:'Defence and raids',goal:'Find the Defense horn and Recall',target:'recall',
   text:'Raiders sometimes come for food. The Defense horn calls nearby adults to arms and Recall brings everyone home. Watchtowers, walls and a trained squad turn raids away.'},
  {id:'trade',chapter:'Neighbours',title:'Meeting and trading',goal:'Know how to meet a neighbour',target:'council',
