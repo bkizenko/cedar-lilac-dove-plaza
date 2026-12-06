@@ -1,5 +1,6 @@
 /** Large-scale terrain: land/sea layout per preset, tectonic-style ranges, plateaus, then
  * stream-power erosion so valleys, ridges and drainage come out coherent. Working grid only. */
+import { drainSteps, type Steps } from '../steps';
 import { Noise, clamp, smoothstep, distanceTransform } from './noise';
 import { priorityFlood, accumulate, DX, DZ } from './flow';
 import type { PresetSpec } from './presets';
@@ -145,16 +146,19 @@ export function components(mask: Uint8Array, n: number, want = 1) {
   return { labels, areas };
 }
 export type TerrainOptions = { erosionIterations?: number; geology?: boolean };
-export function buildTerrain(seed: number, size: number, n: number, preset: PresetSpec, rand: () => number, opts: TerrainOptions = {}): Terrain {
+export function buildTerrain(seed: number, size: number, n: number, preset: PresetSpec, rand: () => number, opts: TerrainOptions = {}): Terrain { return drainSteps(buildTerrainSteps(seed, size, n, preset, rand, opts)); }
+/** buildTerrain, interruptible: yields a 0..1 fraction between layout attempts, rows of the relief grids and each erosion pass. Same terrain and random draws. */
+export function* buildTerrainSteps(seed: number, size: number, n: number, preset: PresetSpec, rand: () => number, opts: TerrainOptions = {}): Steps<Terrain> {
   const total = n * n, cell = size / (n - 1), at = idx(n);
   const warp = new Noise(seed ^ 0x51ed270b), detail = new Noise(seed ^ 0x2f6a2c37), hill = new Noise(seed ^ 0x7a3e9b15), ridge = new Noise(seed ^ 0x13198a2e);
   const R = (a: number, b: number) => a + (b - a) * rand();
   const targetLand = R(preset.land[0], preset.land[1]);
   // ---- 1. land / sea layout -------------------------------------------------
   let C = new Float32Array(total), sea = new Uint8Array(total), best: { C: Float32Array; sea: Uint8Array; score: number } | undefined;
-  const field = (blobs: Blob[], gulf: Blob | undefined, grid: number, scale: number) => {
+  const field = function* (blobs: Blob[], gulf: Blob | undefined, grid: number, scale: number) {
     const out = new Float32Array(grid * grid), sb = blobs.map(b => ({ ...b, rx: b.rx * scale, rz: b.rz * scale }));
     for (let z = 0; z < grid; z++) {
+      if ((z & 7) === 7) yield 0.05;
       for (let x = 0; x < grid; x++) {
         const u = x / (grid - 1) - 0.5, v = z / (grid - 1) - 0.5;
         const wu = u + warp.fbm(u * 1.7 + 3.1, v * 1.7, 3) * 0.13 + warp.fbm(u * 5 + 9, v * 5, 2) * 0.03, wv = v + warp.fbm(u * 1.7 - 7.7, v * 1.7 + 5.3, 3) * 0.13 + warp.fbm(u * 5 - 4, v * 5 + 2, 2) * 0.03;
@@ -172,18 +176,20 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
     return out;
   };
   for (let attempt = 0; attempt < 6; attempt++) {
+    yield 0.02 * attempt;
     const { blobs, gulf } = buildBlobs(preset, rand, attempt);
     // Solve a radius scale so the land fraction lands inside the preset's range.
     let scale = 1;
     for (let k = 0; k < 6; k++) {
-      const coarse = field(blobs, gulf, 97, scale);
+      const coarse = yield* field(blobs, gulf, 97, scale);
       let land = 0;
       for (let i = 0; i < coarse.length; i++) land += coarse[i] > 0 ? 1 : 0;
       const fraction = land / coarse.length;
       if (Math.abs(fraction - targetLand) < 0.015) break;
       scale = clamp(scale * Math.pow(targetLand / Math.max(0.02, fraction), 0.6), 0.6, 1.3);
     }
-    C = field(blobs, gulf, n, scale);
+    C = yield* field(blobs, gulf, n, scale);
+    yield 0.06;
     const s = new Uint8Array(total);
     for (let i = 0; i < total; i++) s[i] = C[i] > 0 ? 0 : 1;
     // remove tiny land specks and enclosed sea pockets
@@ -207,8 +213,10 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
   for (let i = 0; i < total; i++) landCells += sea[i] ? 0 : 1;
   const landFraction = landCells / total;
   // ---- 2. signed distance to the coast ---------------------------------------
+  yield 0.1;
   const toSea = distanceTransform(sea, n), landMask = new Uint8Array(total);
   for (let i = 0; i < total; i++) landMask[i] = sea[i] ? 0 : 1;
+  yield 0.12;
   const toLand = distanceTransform(landMask, n), signed = new Float32Array(total);
   for (let i = 0; i < total; i++) signed[i] = sea[i] ? -(toLand[i] - 0.5) * cell : (toSea[i] - 0.5) * cell;
   // ---- 3. tectonic ranges ----------------------------------------------------
@@ -240,6 +248,7 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
   }
   const uplift = new Float32Array(total), uMeters = new Float32Array(total);
   for (let z = 0; z < n; z++) {
+    if ((z & 15) === 15) yield 0.15 + 0.1 * (z / n);
     for (let x = 0; x < n; x++) {
       const i = at(x, z);
       if (sea[i]) continue;
@@ -270,6 +279,7 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
   const h = new Float32Array(total);
   const bmax = 9 + 9 * preset.plateau + 6 * preset.relief;
   for (let z = 0; z < n; z++) {
+    if ((z & 15) === 15) yield 0.25 + 0.1 * (z / n);
     for (let x = 0; x < n; x++) {
       const i = at(x, z), u = x / (n - 1) - 0.5, v = z / (n - 1) - 0.5;
       if (sea[i]) {
@@ -310,6 +320,7 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
   const K = 0.0021 * (cell / 6), m = 0.5, kd = 0.07, tmp = new Float32Array(total), area = cell * cell;
   const eRock = geo ? new Float32Array(total) : undefined;
   for (let it = 0; it < iterations; it++) {
+    yield 0.4 + 0.5 * (it / iterations);
     // hard rock resists the river (knickpoints, cliffs, mesas survive); soft shale and sediment are stripped
     if (geo && eRock) for (let i = 0; i < total; i++) eRock[i] = sea[i] ? 1 : erodibilityAt(geo, i, h[i]);
     const flow = priorityFlood(h, n, sea, cell, 0.004, jitter);
@@ -324,6 +335,7 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
       const next = (filled[i] + k * hr) / (1 + k);
       h[i] = Math.max(sea[r] ? 0.3 : hr + 0.002, next);
     }
+    yield 0.4 + 0.5 * ((it + 0.6) / iterations);
     // hillslope diffusion
     tmp.set(h);
     for (let z = 1; z < n - 1; z++) {
@@ -335,6 +347,7 @@ export function buildTerrain(seed: number, size: number, n: number, preset: Pres
       }
     }
   }
+  yield 0.92;
   // ---- 5b. geology after erosion: banded strata, domes, young volcanoes, rift lakes ---------------------------------------------
   if (geo) {
     stratigraphicRelief(geo, h, sea, signed);

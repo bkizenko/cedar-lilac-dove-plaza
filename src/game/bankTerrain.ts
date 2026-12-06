@@ -1,3 +1,4 @@
+import { drainSteps, type Steps } from './steps';
 import type { LocalWaterBody, Waterfall } from './localWater';
 import { lakeContains } from './localWater';
 import { buildLocalWaterIndex, indexedWaterAt } from './indexedLocalWater';
@@ -43,7 +44,9 @@ type Terrain = {
 const smooth = (v: number) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 /** Inputs are generation-owned. Published output is frozen plain data, so JSON
  * and structuredClone work; no callbacks or proxy enter WorldData/state. */
-export function buildBankTerrain(world: Terrain, coarse: (x: number, z: number) => number, analytic: (x: number, z: number) => number): BankTerrain {
+export function buildBankTerrain(world: Terrain, coarse: (x: number, z: number) => number, analytic: (x: number, z: number) => number): BankTerrain { return drainSteps(buildBankTerrainSteps(world, coarse, analytic)); }
+/** buildBankTerrain, interruptible: yields a 0..1 progress fraction after each tile. Same output. */
+export function* buildBankTerrainSteps(world: Terrain, coarse: (x: number, z: number) => number, analytic: (x: number, z: number) => number): Steps<BankTerrain> {
     const r = BANK_TERRAIN_RULES, tileSize = world.size / world.segs * r.coarseCellsPerTile, width = Math.ceil(world.size / tileSize), half = world.size / 2, keys = new Set<number>(), margin = r.bankMarginMetres;
     const add = (x0: number, z0: number, x1: number, z1: number) => { for (let z = Math.max(0, Math.floor((z0 - margin + half) / tileSize)); z <= Math.min(width - 1, Math.floor((z1 + margin + half) / tileSize)); z++)
         for (let x = Math.max(0, Math.floor((x0 - margin + half) / tileSize)); x <= Math.min(width - 1, Math.floor((x1 + margin + half) / tileSize)); x++)
@@ -119,7 +122,9 @@ export function buildBankTerrain(world: Terrain, coarse: (x: number, z: number) 
         } return smooth(distance / r.boundaryBlendMetres); };
     const tiles: BankTile[] = [], tileMap = new Array<number>(width * width).fill(0), n = r.subdivisions;
     let maximum = 0, sum = 0, count = 0, clampedVertices = 0, maximumDisplacementAt = { x: 0, z: 0, coarse: 0, refined: 0 };
-    for (const key of [...keys].sort((a, b) => a - b)) {
+    const orderedKeys = [...keys].sort((a, b) => a - b);
+    for (const key of orderedKeys) {
+        yield tiles.length / orderedKeys.length;
         const tx = key % width, tz = Math.floor(key / width), heights: number[] = [];
         for (let iz = 0; iz <= n; iz++)
             for (let ix = 0; ix <= n; ix++) {

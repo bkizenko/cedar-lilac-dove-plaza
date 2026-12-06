@@ -1,3 +1,4 @@
+import {drainSteps,type Steps} from '@/game/steps';
 import * as THREE from 'three';
 import {PROVINCE_KINDS,type EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {fbm} from './biomeTerrain';
@@ -61,27 +62,30 @@ const nameIndex=(names:readonly string[]|undefined,id:number|string|undefined)=>
 /** Per-vertex geology, sampled on the world grid once and read bilinearly anywhere (coarse terrain 1:1, bank tiles and meshes by position).
  * rock = [sandstone,limestone,basalt,granite] weights; state = [soil 0..1, scree 0..1, metres above local water (-6..6), bed tilt metres]. */
 export class SurfaceGeology{
- readonly n:number;readonly size:number;readonly rock:Float32Array;readonly state:Float32Array;readonly fromMapgen:boolean;
- constructor(world:GeologyWorld,seed:number,hooks:GeologyHooks){
+ n!:number;size!:number;rock!:Float32Array;state!:Float32Array;fromMapgen!:boolean;
+ constructor(world:GeologyWorld,seed:number,hooks:GeologyHooks,deferred=false){if(!deferred)drainSteps(this.init(world,seed,hooks));}
+ /** Build in slices: yields a 0..1 fraction per few rows of each pass. Same geology as the constructor makes. */
+ static *build(world:GeologyWorld,seed:number,hooks:GeologyHooks):Steps<SurfaceGeology>{const g=new SurfaceGeology(world,seed,hooks,true);yield* g.init(world,seed,hooks);return g;}
+ *init(world:GeologyWorld,seed:number,hooks:GeologyHooks):Steps<void>{
   const segs=Math.round(Math.sqrt(world.heights.length))-1,n=this.n=segs+1,size=this.size=world.size;
   this.rock=new Float32Array(n*n*4);this.state=new Float32Array(n*n*4);
   const H=world.heights,grid=world.ecology,source=world.mapgen?.geology??world.geology,cell=size/segs;
   this.fromMapgen=!!source;
   const slope=new Float32Array(n*n),cliff=new Float32Array(n*n);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){if((j&15)===15)yield .1*j/n;for(let i=0;i<n;i++){
    const k=j*n+i,dx=(H[j*n+Math.min(n-1,i+1)]-H[j*n+Math.max(0,i-1)])/(cell*(i>0&&i<n-1?2:1)),dz=(H[Math.min(n-1,j+1)*n+i]-H[Math.max(0,j-1)*n+i])/(cell*(j>0&&j<n-1?2:1));
    slope[k]=Math.hypot(dx,dz);cliff[k]=smooth(.5,1.0,slope[k]);
-  }
+  }}
   // scree: the foot of a steep face, a short way downhill of cliff cells that stand clearly above it
   const scree=new Float32Array(n*n),R=3;
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){if((j&7)===7)yield .1+.3*j/n;for(let i=0;i<n;i++){
    const k=j*n+i;let best=0;
    for(let d=1;d<=R;d++)for(let a=0;a<8;a++){const ox=Math.round(Math.cos(a*.7854)*d),oz=Math.round(Math.sin(a*.7854)*d),ii=i+ox,jj=j+oz;if(ii<0||jj<0||ii>=n||jj>=n)continue;
     const kk=jj*n+ii,above=H[kk]-H[k];if(above>1.2){const v=cliff[kk]*smooth(1.2,5,above)*(1-d/(R+1)*.55);if(v>best)best=v;}}
    scree[k]=best*(1-cliff[k]*.85);
-  }
+  }}
   const w4=new Float32Array(4);
-  for(let j=0;j<n;j++){const z=(j/segs-.5)*size;for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){if((j&7)===7)yield .4+.6*j/n;const z=(j/segs-.5)*size;for(let i=0;i<n;i++){
    const k=j*n+i,x=(i/segs-.5)*size,h=H[k],water=hooks.waterAt(x,z),rel=h-water;
    let province='meadow',soilEco=.5,moist=.5;
    if(grid){const gx=Math.max(0,Math.min(grid.width-1,Math.round((x/grid.size+.5)*grid.width-.5))),gz=Math.max(0,Math.min(grid.width-1,Math.round((z/grid.size+.5)*grid.width-.5))),c=gz*grid.width+gx;province=PROVINCE_KINDS[grid.kinds[c]]??'meadow';soilEco=grid.soil[c]??.5;moist=grid.moisture[c]??.5;}
@@ -104,10 +108,12 @@ export class SurfaceGeology{
   for(let q=0;q<4;q++){outRock[o+q]=this.rock[a+q]*wa+this.rock[b+q]*wb+this.rock[c+q]*wc+this.rock[d+q]*wd;outState[o+q]=this.state[a+q]*wa+this.state[b+q]*wb+this.state[c+q]*wc+this.state[d+q]*wd;}
  }
  /** Attributes for any position buffer; the coarse terrain grid maps 1:1 so it just copies. */
- attributes(positions:THREE.BufferAttribute,heightOverride?:(x:number,z:number)=>number,waterAt?:(x:number,z:number)=>number){
+attributes(positions:THREE.BufferAttribute,heightOverride?:(x:number,z:number)=>number,waterAt?:(x:number,z:number)=>number){return drainSteps(this.attributesSteps(positions,heightOverride,waterAt));}
+ /** attributes(), interruptible: yields a 0..1 fraction every few thousand vertices. */
+ *attributesSteps(positions:THREE.BufferAttribute,heightOverride?:(x:number,z:number)=>number,waterAt?:(x:number,z:number)=>number):Steps<{rock:Float32Array;state:Float32Array}>{
   const count=positions.count,rock=new Float32Array(count*4),state=new Float32Array(count*4);
   if(count===this.n*this.n){rock.set(this.rock);state.set(this.state);return {rock,state};}
-  for(let i=0;i<count;i++){const x=positions.getX(i),z=positions.getZ(i);this.sample(x,z,rock,state,i*4);
+  for(let i=0;i<count;i++){if((i&4095)===4095)yield i/count;const x=positions.getX(i),z=positions.getZ(i);this.sample(x,z,rock,state,i*4);
    if(waterAt)state[i*4+2]=Math.max(-6,Math.min(6,positions.getY(i)-waterAt(x,z)));}
   void heightOverride;return {rock,state};
  }
@@ -139,6 +145,10 @@ const cache=new WeakMap<object,SurfaceGeology>();
 /** One SurfaceGeology per world; built lazily by the renderer on rebuild. */
 export function geologyFor(world:GeologyWorld,seed:number,hooks:GeologyHooks):SurfaceGeology{
  let g=cache.get(world);if(!g){g=new SurfaceGeology(world,seed,hooks);cache.set(world,g);}return g;
+}
+export function* geologyForSteps(world:GeologyWorld,seed:number,hooks:GeologyHooks):Steps<SurfaceGeology>{
+ let g=cache.get(world);if(g)return g;
+ g=yield* SurfaceGeology.build(world,seed,hooks);cache.set(world,g);return g;
 }
 export function peekGeology(world:object):SurfaceGeology|undefined{return cache.get(world);}
 export function dropGeology(world:object){cache.delete(world);}

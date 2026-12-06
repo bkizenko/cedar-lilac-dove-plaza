@@ -1,3 +1,4 @@
+import { drainSteps, type Steps } from '../game/steps';
 import * as THREE from 'three';
 import type { Game } from '../game/sim';
 import { sampleWorldHeight } from '../game/worldgen';
@@ -7,48 +8,58 @@ import { excavationTerrain } from '../game/excavation';
  * raycasting and shadows; no duplicate coincident surfaces remain underneath. */
 export class BankTerrainLayer {
     readonly rayQueries = { queries: 0, lastTileCandidates: 0, lastTriangleTests: 0 };
-    readonly mesh: THREE.Mesh;
-    private readonly data: BankTerrain;
-    private readonly fullIndices: Uint32Array;
+    mesh!: THREE.Mesh;
+    private data!: BankTerrain;
+    private fullIndices!: Uint32Array;
     private cuts: unknown;
     private count = -1;
-    private active: Uint8Array;
+    private active!: Uint8Array;
     private sampleColor: (x: number, z: number, out: number[]) => void = () => { };
-    constructor(terrain: THREE.Mesh, g: Game, decorate?: (geometry: THREE.BufferGeometry) => void) {
+    constructor(terrain: THREE.Mesh, g: Game, decorate?: (geometry: THREE.BufferGeometry) => void | Steps<void>, deferred = false) {
+        if (!deferred) drainSteps(this.init(terrain, g, decorate));
+    }
+    /** Build in slices: yields a 0..1 progress fraction per tile. Same layer as the constructor makes. */
+    static *build(terrain: THREE.Mesh, g: Game, decorate?: (geometry: THREE.BufferGeometry) => void | Steps<void>): Steps<BankTerrainLayer> { const layer = new BankTerrainLayer(terrain, g, decorate, true); yield* layer.init(terrain, g, decorate); return layer; }
+    private *init(terrain: THREE.Mesh, g: Game, decorate?: (geometry: THREE.BufferGeometry) => void | Steps<void>): Steps<void> {
         this.data = g.world.bankTerrain!;
-        const data = this.data, n = data.subdivisions, positions: number[] = [], normals: number[] = [], colors: number[] = [], rock: number[] = [], sand: number[] = [], indices: number[] = [], source = terrain.geometry, coarsePos = source.getAttribute('position'), color = source.getAttribute('color'), rockSource = source.getAttribute('surfaceRock'), sandSource = source.getAttribute('surfaceSand');
+        const data = this.data, n = data.subdivisions, V = this.data.tiles.length * (this.data.subdivisions + 1) ** 2, positions = new Float32Array(V * 3), normals = new Float32Array(V * 3), colors = new Float32Array(V * 3), rock = new Float32Array(V), sand = new Float32Array(V), indices = new Uint32Array(this.data.tiles.length * this.data.subdivisions ** 2 * 6), source = terrain.geometry, coarsePos = source.getAttribute('position'), color = source.getAttribute('color'), rockSource = source.getAttribute('surfaceRock'), sandSource = source.getAttribute('surfaceSand');
         const sampleAttribute = (attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, x: number, z: number, channel: number) => { const segs = g.world.segs, px = Math.max(0, Math.min(segs, (x / g.world.size + .5) * segs)), pz = Math.max(0, Math.min(segs, (z / g.world.size + .5) * segs)), ix = Math.min(segs - 1, Math.floor(px)), iz = Math.min(segs - 1, Math.floor(pz)), fx = px - ix, fz = pz - iz, id = iz * (segs + 1) + ix, get = (i: number) => channel === 0 ? attr.getX(i) : channel === 1 ? attr.getY(i) : attr.getZ(i), a = get(id), b = get(id + 1), c = get(id + segs + 1), d = get(id + segs + 2); return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz); };
         this.sampleColor = (x: number, z: number, out: number[]) => { out[0] = sampleAttribute(color, x, z, 0); out[1] = sampleAttribute(color, x, z, 1); out[2] = sampleAttribute(color, x, z, 2); };
         const height = (x: number, z: number) => sampleWorldHeight(g.world, x, z), normal = new THREE.Vector3();
+        let tileNo = 0, vertex = 0, triangle = 0;
         for (const tile of data.tiles) {
-            const offset = positions.length / 3;
+            yield 0.7 * (tileNo++ / data.tiles.length);
+            const offset = vertex;
             for (let iz = 0; iz <= n; iz++)
                 for (let ix = 0; ix <= n; ix++) {
                     const x = (tile.x + ix / n) * data.tileSize - g.world.size / 2, z = (tile.z + iz / n) * data.tileSize - g.world.size / 2;
-                    positions.push(x, tile.heights[iz * (n + 1) + ix], z);
+                    positions[vertex * 3] = x; positions[vertex * 3 + 1] = tile.heights[iz * (n + 1) + ix]; positions[vertex * 3 + 2] = z;
                     normal.set(height(x - .5, z) - height(x + .5, z), 1, height(x, z - .5) - height(x, z + .5)).normalize();
-                    normals.push(normal.x, normal.y, normal.z);
-                    colors.push(sampleAttribute(color, x, z, 0), sampleAttribute(color, x, z, 1), sampleAttribute(color, x, z, 2));
-                    rock.push(sampleAttribute(rockSource, x, z, 0));
-                    sand.push(sampleAttribute(sandSource, x, z, 0));
+                    normals[vertex * 3] = normal.x; normals[vertex * 3 + 1] = normal.y; normals[vertex * 3 + 2] = normal.z;
+                    colors[vertex * 3] = sampleAttribute(color, x, z, 0); colors[vertex * 3 + 1] = sampleAttribute(color, x, z, 1); colors[vertex * 3 + 2] = sampleAttribute(color, x, z, 2);
+                    rock[vertex] = sampleAttribute(rockSource, x, z, 0);
+                    sand[vertex] = sampleAttribute(sandSource, x, z, 0);
+                    vertex++;
                 }
             for (let iz = 0; iz < n; iz++)
                 for (let ix = 0; ix < n; ix++) {
                     const a = offset + iz * (n + 1) + ix, b = a + 1, c = a + n + 1, d = c + 1;
-                    indices.push(a, c, b, b, c, d);
+                    indices[triangle++] = a; indices[triangle++] = c; indices[triangle++] = b; indices[triangle++] = b; indices[triangle++] = c; indices[triangle++] = d;
                 }
         }
         const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geometry.setAttribute('surfaceBank', new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3).fill(1), 1));
-        geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-        geometry.setAttribute('surfaceRock', new THREE.Float32BufferAttribute(rock, 1));
-        geometry.setAttribute('surfaceSand', new THREE.Float32BufferAttribute(sand, 1));
-        geometry.setIndex(indices);
-        decorate?.(geometry);
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('surfaceBank', new THREE.BufferAttribute(new Float32Array(V).fill(1), 1));
+        geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geometry.setAttribute('surfaceRock', new THREE.BufferAttribute(rock, 1));
+        geometry.setAttribute('surfaceSand', new THREE.BufferAttribute(sand, 1));
+        geometry.setIndex(new THREE.BufferAttribute(V >= 65535 ? indices : Uint16Array.from(indices), 1));
+        yield 0.72;
+        { const extra = decorate?.(geometry); if (extra && typeof (extra as Steps<void>).next === 'function') yield* extra as Steps<void>; }
+        yield 0.8;
         geometry.computeBoundingSphere();
-        this.fullIndices = Uint32Array.from(indices);
+        this.fullIndices = indices.slice();
         this.active = new Uint8Array(indices.length / 3).fill(1);
         this.mesh = new THREE.Mesh(geometry, terrain.material);
         this.mesh.name = 'terrain-refined-banks';
@@ -77,6 +88,7 @@ export class BankTerrainLayer {
         } };
         const kept: number[] = [], original = source.index!.array;
         for (let i = 0; i < original.length; i += 3) {
+            if ((i & 0x3fff) === 0) yield 0.8 + 0.2 * (i / original.length);
             const a = original[i], b = original[i + 1], c = original[i + 2], x = (coarsePos.getX(a) + coarsePos.getX(b) + coarsePos.getX(c)) / 3, z = (coarsePos.getZ(a) + coarsePos.getZ(b) + coarsePos.getZ(c)) / 3;
             if (!bankTileAt(data, x, z, g.world.size))
                 kept.push(a, b, c);

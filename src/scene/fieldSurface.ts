@@ -167,5 +167,5 @@ export class FieldSurface {
     };
   }
 
-  dispose() { this.texture.dispose(); this.depth.dispose(); if(!this.sharedCuts)this.excavations.dispose(); }
+  dispose() { this.texture.dispose(); this.maskTexture.dispose(); this.depth.dispose(); if(!this.sharedCuts)this.excavations.dispose(); }
 }

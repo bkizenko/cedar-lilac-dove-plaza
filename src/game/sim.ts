@@ -322,7 +322,8 @@ import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carri
 import "./siege/index";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
-import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
+import { drainSteps, scaleSteps, type Steps } from "./steps";
+import { waterSurfaceAt, generateWorld, generateWorldSteps, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
 import {seaSurfaceY,type LocalWaterBody,type Waterfall} from './localWater';
 
 // Navigation and physical steps must agree about dry ground. Different margins
@@ -547,7 +548,9 @@ export class Game {
     setFlowFieldsEnabled(this,(this.world.options??this.state?.worldOptions)?.flowFieldVersion===1);
   }
 
-  reset(seed?: number, worldgenVersion = seed === undefined ? 18 : 1, request:WorldRequest={}) {
+  reset(seed?: number, worldgenVersion = seed === undefined ? 18 : 1, request:WorldRequest={}) {drainSteps(this.resetSteps(seed,worldgenVersion,request));}
+  /** reset(), interruptible: yields a 0..1 progress fraction inside the loading stage that is running (terrain while the world is made, then populate). Run to the end it is exactly reset(): same code, same order, same Math.random draws. */
+  *resetSteps(seed?: number, worldgenVersion = seed === undefined ? 18 : 1, request:WorldRequest={}):Steps<void> {
     const preset=difficultyId(request.difficulty);
     this.selectedBoat = null;
     resetCommandDiagnostics(this);
@@ -555,10 +558,12 @@ export class Game {
     this.simulationErrors=[];
     this.chopMarks.clear();
     const s = (seed ?? nextWorldSeed()) | 0;
-    this.world = generateWorld(s,worldgenVersion,request);
+    this.world = yield* generateWorldSteps(s,worldgenVersion,request);
     loadProgress.reach('populate'); // loading screen: terrain is made; trees, animals and tribes follow
+    yield 0;
     this.sizeGrids();
     this.configureFlowFields();
+    yield 0.1;
     this.state = this.blank();
     this.state.slopeModel = "graded"; // new villages use the tiered slope model; saves without the field keep the earlier linear rule
     this.state.terrainModel = "v3"; // terrain nuance + ordinary hillside farming with optional terraces; saves keep the model they were made with (v2 = automatic terraces, none = plain tiers)
@@ -647,6 +652,7 @@ export class Game {
           .flat()
           .map((n) => n.id),
       ) + 1;
+    yield 0.2;
     {// Ladder A: tin, brine and silver-lead lodes (src/game/mapgen/ladderNodes.ts); deterministic from the seed, absent on old saves
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
@@ -666,6 +672,7 @@ export class Game {
         if(request?.ladderFVersion===1)this.state.ladderF=1; // ladder F (ELEC1): the Electric Age on top of E; adds no map nodes, so every id and site is exactly as in a ladder E world
       }
     }
+    yield 0.35;
     this.tradeTeam = 1;
     this.looted.clear();
     this.visAge.fill(0);
@@ -816,6 +823,7 @@ export class Game {
       }
     }
 
+    yield 0.5;
     const startingResourceSpot=(x:number,z:number)=>{
       for(const r of [0,4,8,12,18,24])for(let i=0;i<(r?16:1);i++){
         const a=i*Math.PI/8,sx=x+Math.sin(a)*r,sz=z+Math.cos(a)*r;
@@ -871,7 +879,9 @@ export class Game {
       if(!this.state.buildings.some(b=>this.solidBuilding(b)&&Math.abs(n.x-b.x)<b.w*.4&&Math.abs(n.z-b.z)<b.d*.4))continue;
       const spot=startingResourceSpot(n.x,n.z);if(spot){n.x=spot.x;n.z=spot.z;n.y=this.height(n.x,n.z);}
     }
+    yield 0.6;
     this.spawnRegions();
+    yield 0.65;
     // Existing neighbors begin with a worked landscape and protected stores.
     // These are generated starting assets, not supplies granted during play.
     for (const camp of this.world.camps.filter(c=>worldgenVersion<CAMP_RULES.unbuiltGeneration&&isRivalTeam(c.team))) {
@@ -882,10 +892,16 @@ export class Game {
     }
     this.state.richRes = (["food", "wood", "stone"] as ResKind[])[(Math.random() * 3) | 0];
     initializeCultivation(this);
+    yield 0.7;
+    yield* scaleSteps(this.warmTerrainWalkSteps(),0.7,0.75);
     this.spawnWildlife();
+    yield 0.75;
     this.rebuildWalk();
+    yield 0.8;
     establishRaiderCamps(this);
+    yield 0.85;
     this.rebuildWalk();
+    yield 0.9;
     // Starting landscape is assembled before people receive their final positions.
     // Residents need a dry walk cell connected to their hearth, including when
     // a newly generated hearth moved away from an unusable cliff or shoreline.
@@ -899,6 +915,7 @@ export class Game {
         u.x=x;u.z=z;u.y=this.height(x,z);u.tx=x;u.tz=z;break search;
       }
     }
+    yield 0.92;
     this.vision.fill(0);
     this.observedFog = undefined;
     this.territory.fill(255);
@@ -911,6 +928,7 @@ export class Game {
     enableRivalCompetence(this); // new worlds roll each rival's abilities from the seed; saves without the field keep uniform rivals
     for(const t of this.state.tribes)if(isRivalTeam(t.id))t.food=Math.max(t.food,Math.ceil(foodDemand(this,t.id)*RIVAL_FIRST_HARVEST_SECONDS)); // enough to reach the first autumn harvest
     if(worldgenVersion>=14)initializeWildPlants(this);
+    yield 0.95;
     initializeSheep(this);
     initializeHorses(this);
     initializeCattle(this);
@@ -1227,6 +1245,14 @@ export class Game {
   }
 
   /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
+  /** World creation: rasterize the static terrain walk grid in row slices and seed the terrain-walk cache with it, so the rebuildWalk() that follows is a cache hit instead of one long task. The grid is the one rebuildWalk would have built (same rows, same sampler). */
+  *warmTerrainWalkSteps():Steps<void>{
+    bindLocalWaterChanges(this);
+    this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
+    const WALK=walkCells(this.world.size),grid=new Uint8Array(WALK*WALK),rows=Math.max(1,Math.ceil(WALK/48));
+    for(let row=0;row<WALK;row+=rows){this.rasterTerrainWalk(grid,row,Math.min(WALK,row+rows));yield row/WALK;}
+    terrainWalkBase(this,()=>grid);
+  }
   rasterTerrainWalk(out:Uint8Array,iz0:number,iz1:number){
     const WALK = walkCells(this.world.size), cell = ((this.world.size/2) * 2) / WALK;
     for (let iz = iz0; iz < iz1; iz++) {

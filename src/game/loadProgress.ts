@@ -21,10 +21,10 @@ let index=-1;
 let pendingNote='';
 const listeners=new Set<()=>void>();
 const publish=(next:LoadSnapshot)=>{snap=next;for(const l of [...listeners]){try{l();}catch{/* a broken listener never stops a load */}}};
-const progressAt=(plan:readonly LoadStage[],at:number)=>{
+const progressAt=(plan:readonly LoadStage[],at:number,within=.5)=>{
  const total=plan.reduce((s,k)=>s+WEIGHT[k],0)||1;let done=0;
  for(let i=0;i<at&&i<plan.length;i++)done+=WEIGHT[plan[i]];
- if(at>=0&&at<plan.length)done+=WEIGHT[plan[at]]*.5; // the running stage counts as half done
+ if(at>=0&&at<plan.length)done+=WEIGHT[plan[at]]*Math.max(0,Math.min(1,within)); // the running stage counts as half done until it reports real progress
  return Math.max(0,Math.min(.98,done/total)); // only finish() reaches 1
 };
 export const loadProgress={
@@ -36,6 +36,11 @@ export const loadProgress={
  reach(stage:LoadStage){
   if(snap.phase!=='loading')return;const at=snap.plan.indexOf(stage);if(at<0||at<=index)return;
   index=at;publish({...snap,stage,label:STAGE_LABEL[stage]??'Loading',progress:Math.max(snap.progress,progressAt(snap.plan,at))});
+ },
+ /** Report real progress (0..1) inside the stage that is running, so the bar moves while a long stage is worked in slices. Never moves backwards; ignored outside a load. */
+ advance(within:number){
+  if(snap.phase!=='loading'||index<0||!Number.isFinite(within))return;
+  const next=progressAt(snap.plan,index,within);if(next<=snap.progress+.002)return;publish({...snap,progress:next});
  },
  /** Complete the load (first frame drawn, or the load failed or was skipped). Idempotent. */
  finish(){if(snap.phase==='loading'){index=snap.plan.length;publish({...snap,phase:'done',stage:null,label:'',progress:1});}},

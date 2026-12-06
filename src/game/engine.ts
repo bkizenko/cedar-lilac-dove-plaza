@@ -1,6 +1,7 @@
 import {boxDragIntent} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
+import {runSliced,sliceDiagnostics,macrotask} from './runSliced';
 import {stockSnapshot,stockSpent,undoPlacement,type PlacementUndo} from '../ui/commandUndo';
 import {draftCartChoices} from './draftCart';
 import {ProductionDeliveryChannel,type ProductionDelivery} from './productionDelivery';
@@ -98,6 +99,8 @@ export class Engine {
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady});}
   private lifecycleSequence=0;
   private lifecycleBusy=false;
+  /** True while a new or loaded village's scene is being built in slices: the frame loop and pointer input leave the half-built scene alone. */
+  private sceneBuilding=false;
   private closing=false;
   private disposal:Promise<void>|null=null;
   private lastLifecycle:{operation:string;mode:'main'|'worker';save?:string}|null=null;
@@ -120,6 +123,20 @@ export class Engine {
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
     try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
+    this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
+    this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
+    this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
+    if(!retainPrevious&&previous.host&&previous.host!==next.host)previous.host.dispose();
+    loadProgress.reach('frame');
+  }
+  /** installVillage for a new or loaded village, with the scene rebuilt in short slices between frames so the page stays responsive (the loading screen shows the real stage). The frame loop is parked while the scene is half built. */
+  private async installVillageAsync(next:PreparedVillage,retainPrevious=false,stillCurrent:()=>boolean=()=>true){
+    const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
+    if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
+    // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
+    this.sceneBuilding=true;
+    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
+    this.sceneBuilding=false;this.last=0;
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
     this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
@@ -223,7 +240,12 @@ export class Engine {
     const sessionEpoch=this.dispatchEpoch;
     if(this.workerHost){const result=await this.workerHost.checkpoint();return{source:'worker',sessionEpoch,serialized:result.serialized,clock:result.clock,rng:result.rng,context:result.context};}
     const g=this.game,context={started:g.started,awaitingStart:g.awaitingStart,testMode:g.testMode,revealMap:g.revealMap};
-    const snapshot={...encodeGame(g),savedAt:Date.now(),...(g.testMode?{testLabRevealMap:g.revealMap}:{})};validateGameSnapshotForWriteRepairing(snapshot);
+    // A paused village cannot change between steps, so the long encode, validate and serialise work runs as separate tasks (the page keeps answering); a running one is captured in one go.
+    const settled=g.state.paused&&(this.lifecycleBusy||this.sceneBuilding);
+    const snapshot={...encodeGame(g),savedAt:Date.now(),...(g.testMode?{testLabRevealMap:g.revealMap}:{})};if(settled)await macrotask();
+    if(this.game!==g||this.dispatchEpoch!==sessionEpoch)throw new Error('Village changed during checkpoint');
+    validateGameSnapshotForWriteRepairing(snapshot);if(settled)await macrotask();
+    if(this.game!==g||this.dispatchEpoch!==sessionEpoch)throw new Error('Village changed during checkpoint');
     return{source:'main',sessionEpoch,serialized:serializeStoredSave(snapshot),clock:{tick:0,time:g.state.time,paused:g.state.paused,speed:g.state.speed,stateRevision:this.dispatchRevision,appliedSequence:this.dispatchSequence},rng:null,context};
   }
   checkpointWorker(){if(!this.workerHost)throw new Error('No authoritative worker');return this.workerHost.checkpoint();}
@@ -281,21 +303,21 @@ export class Engine {
       await this.pauseLifecycleOwner(t);const saved=await this.checkpointService.save('village',true);
       if(!this.currentLifecycle(t))return false;if(saved.status!=='committed'||!saved.checkpoint)throw new Error('Save your village successfully before entering test mode');
       next=await this.prepareVillage(parseStoredSave(saved.checkpoint.serialized),!!t.host,true,false);if(!this.currentLifecycle(t)){next.host?.dispose();return false;}
-      this.installVillage(next,true);this.originalGame=t.game;this.originalWorkerHost=t.host;this.lastLifecycle={operation:'enter-lab',mode:next.host?'worker':'main'};this.pushHud();return true;
+      await this.installVillageAsync(next,true,()=>this.currentLifecycle(t));this.originalGame=t.game;this.originalWorkerHost=t.host;this.lastLifecycle={operation:'enter-lab',mode:next.host?'worker':'main'};this.pushHud();return true;
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:String(error),5);return false;}finally{this.finishLifecycle(t);}
   }
   async loadTestSession():Promise<string>{
     if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';const t=this.beginLifecycle();let next:PreparedVillage|undefined;
     try{const raw=saveStorage.getItem(SAVE_KEY+':test-lab');if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
       await this.pauseLifecycleOwner(t);next=await this.prepareVillage(snapshot,!!t.host,true,reveal);if(!this.currentLifecycle(t)){next.host?.dispose();return 'Test Lab load cancelled: village changed';}
-      this.installVillage(next);this.lastLifecycle={operation:'load-lab',mode:next.host?'worker':'main'};this.pushHud();return 'Test Lab run loaded.';
+      await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));this.lastLifecycle={operation:'load-lab',mode:next.host?'worker':'main'};this.pushHud();return 'Test Lab run loaded.';
     }catch(error){return error instanceof Error?error.message:'Could not load the Test Lab run.';}finally{this.finishLifecycle(t);}
   }
   async endTestSession():Promise<void>{
     if(!this.originalGame)return;const t=this.beginLifecycle(),original={game:this.originalGame,host:this.originalWorkerHost??null};
     try{await this.pauseLifecycleOwner(t);if(!this.currentLifecycle(t))throw new Error('Return cancelled: active village changed');
       if(original.host)await original.host.dispatch({kind:'pause',paused:true});else original.game.state.paused=true;
-      if(!this.currentLifecycle(t))throw new Error('Return cancelled: active village changed');this.installVillage(original);this.originalGame=null;this.originalWorkerHost=null;this.lastLifecycle={operation:'return-from-lab',mode:original.host?'worker':'main'};this.pushHud();
+      if(!this.currentLifecycle(t))throw new Error('Return cancelled: active village changed');await this.installVillageAsync(original,false,()=>this.currentLifecycle(t));this.originalGame=null;this.originalWorkerHost=null;this.lastLifecycle={operation:'return-from-lab',mode:original.host?'worker':'main'};this.pushHud();
     }finally{this.finishLifecycle(t);}
   }
   view: WorldView;
@@ -558,7 +580,7 @@ export class Engine {
     const cancelled=():VillageImportResult=>({applied:false,saved:false,message:'Import cancelled — the active village changed.'});
     if(this.disposed||this.closing)return cancelled();
     if(this.originalGame){const message='Leave test mode before importing a village';this.presentationNotice(message,4);return{applied:false,saved:false,message};}
-    const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');
+    const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');this.sceneBuilding=true;
     try{
       loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
@@ -566,32 +588,36 @@ export class Engine {
       if(t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed')throw new Error('Could not protect your current village. Download it before importing another save.');}
       // Keep the outgoing village's recoverable primary too; never encode a projection.
       if(t.game.started&&!t.game.awaitingStart){await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))return cancelled();}
-      this.installVillage(next);applied=true;const appliedEpoch=this.dispatchEpoch;
+      await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;const appliedEpoch=this.dispatchEpoch;
       const saved=await this.checkpointService.save('village',true);if(this.lifecycleSequence!==t.sequence||this.disposed||this.closing||this.game!==next.game||this.dispatchEpoch!==appliedEpoch)return{applied:true,saved:false,message:'Import completed; a newer village transition superseded saving'};const message=saved.status==='committed'?'Village imported; previous village kept as a protected checkpoint':'Village imported but local saving failed. Keep the original file.';
       this.lastLifecycle={operation:'import',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,5);return{applied:true,saved:saved.status==='committed',message};
     }catch(error){if(!applied&&!this.currentLifecycle(t))return cancelled();const detail=error instanceof Error?error.message:'Invalid village backup';this.presentationNotice(detail,5);return{applied,saved:false,message:detail};}
-    finally{if(!applied){loadProgress.finish();if(next?.host)next.host.dispose();}this.finishLifecycle(t);}
+    finally{this.sceneBuilding=false;if(!applied){loadProgress.finish();if(next?.host)next.host.dispose();}this.finishLifecycle(t);}
   }
   private restoreVillage(restored:Game){this.installVillage({game:restored,host:null});}
   async resumeSaved(protectedOnly=false):Promise<void>{
-    if(this.originalGame){await this.endTestSession();return;}const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');
+    if(this.originalGame){await this.endTestSession();return;}const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');this.sceneBuilding=true;
     try{loadProgress.reach('save');await this.pauseLifecycleOwner(t);next=await this.savedVillage(!!t.host,protectedOnly);if(!this.currentLifecycle(t)){next.host?.dispose();throw new Error('Restore cancelled: active village changed');}
       if(protectedOnly&&t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))throw new Error('Restore cancelled: active village changed');if(saved.status!=='committed')throw new Error('Could not save the current village before restoring. Download it first.');}
-      this.installVillage(next);applied=true;const appliedEpoch=this.dispatchEpoch;if(protectedOnly)await this.checkpointService.save('village',true);
+      await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;const appliedEpoch=this.dispatchEpoch;if(protectedOnly)await this.checkpointService.save('village',true);
       if(this.lifecycleSequence!==t.sequence||this.disposed||this.closing||this.game!==next.game||this.dispatchEpoch!==appliedEpoch)throw new Error('Restore superseded by a newer transition');
       this.lastLifecycle={operation:'restore',mode:next.host?'worker':'main'};this.presentationNotice('Village restored · P to resume',4);
-    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{if(!applied){loadProgress.finish();next?.host?.dispose();}this.finishLifecycle(t);}
+    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Cannot restore save',4);throw error;}finally{this.sceneBuilding=false;if(!applied){loadProgress.finish();next?.host?.dispose();}this.finishLifecycle(t);}
   }
   async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false):Promise<boolean>{
-    const t=this.beginLifecycle();let applied=false;loadProgress.start('new');
+    const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
     try{await this.pauseLifecycleOwner(t);
       if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
       loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
-      const game=new Game();game.reset(undefined,generation,{...request,difficulty:request?.difficulty??t.game.state.difficulty??'normal'});game.enterIsland();game.state.paused=!!t.game.testMode;game.testMode=t.game.testMode;if(wildCraft===true)enableWildCraft(game);
+      const game=new Game();
+      // World making runs in slices between frames (the loading screen shows its stages); same code and random draws as game.reset.
+      const made=await runSliced(game.resetSteps(undefined,generation,{...request,difficulty:request?.difficulty??t.game.state.difficulty??'normal'}),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t),onSlice:sliceDiagnostics('world')});
+      if(made===undefined&&!this.currentLifecycle(t))return false;
+      game.enterIsland();game.state.paused=!!t.game.testMode;game.testMode=t.game.testMode;if(wildCraft===true)enableWildCraft(game);
       if(!this.currentLifecycle(t))return false;
       // Explicit fresh-world MAIN-mode replacement. Worker world creation is not implemented.
-      this.installVillage({game,host:null});applied=true;this.lastLifecycle={operation:'new-world',mode:'main'};this.pushHud();return true;
-    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Could not create world',5);return false;}finally{if(!applied)loadProgress.finish();this.finishLifecycle(t);}
+      await this.installVillageAsync({game,host:null},false,()=>this.currentLifecycle(t));applied=true;this.lastLifecycle={operation:'new-world',mode:'main'};this.pushHud();return true;
+    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:'Could not create world',5);return false;}finally{this.sceneBuilding=false;if(!applied)loadProgress.finish();this.finishLifecycle(t);}
   }
 
   private homeLook() {
@@ -668,6 +694,7 @@ export class Engine {
   }
 
   private onPointerDown = (e: PointerEvent) => {
+    if(this.sceneBuilding)return;
     if(this.firstPerson.active){this.firstPersonPointerDown(e);return;}
     this.keyboard.mode = false;
     this.canvas.focus();
@@ -697,6 +724,7 @@ export class Engine {
   };
 
   private onPointerMove = (e: PointerEvent) => {
+    if(this.sceneBuilding)return;
     if(this.firstPerson.active){
       if(document.pointerLockElement===this.canvas||e.buttons&3)this.firstPersonLook(e.movementX,e.movementY);
       return;
@@ -1329,7 +1357,7 @@ export class Engine {
   setPaused(p: boolean) {
     if(this.workerHost)return this.dispatch({kind:'pause',paused:p});
     this.game.state.paused = p;
-    if(p)saveGame(this.game);
+    if(p)this.autosave.request(); // the background save path (worker serialises); the old synchronous saveGame froze the page on a long game
     this.pushHud();
   }
 
@@ -1597,6 +1625,7 @@ export class Engine {
 
   private frame = (t: number) => {
     if (this.disposed) return;
+    if (this.sceneBuilding) { this.last = t; return; }
     try {
       const frameGap=this.profile.frame(t);
       const workerWallDt=Number.isFinite(t)&&Number.isFinite(this.last)&&this.last>0?Math.max(0,(t-this.last)/1000):0;

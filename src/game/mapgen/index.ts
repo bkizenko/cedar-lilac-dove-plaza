@@ -3,7 +3,7 @@
  * continuous height field -> game grid -> biomes -> ecology-driven resources -> fair starts. */
 import { mulberry32 } from '../rng';
 import { WATER_Y } from '../constants';
-import { buildBankTerrain } from '../bankTerrain';
+import { buildBankTerrainSteps } from '../bankTerrain';
 import { buildLocalWaterIndex, indexedWaterAt } from '../indexedLocalWater';
 import { lakeContains, type LocalWaterBody } from '../localWater';
 import type { WorldData } from '../worldgen';
@@ -12,18 +12,19 @@ import type { WorldRequest, WorldOptions } from '../worldOptions';
 import type { LandFeature } from '../geography';
 import { ensureMountain } from './guaranteedMountain';
 import { PRESETS, randomPreset, isMapPreset, type MapPreset } from './presets';
-import { buildTerrain } from './terrain';
+import { buildTerrain, buildTerrainSteps } from './terrain';
 import { buildClimate } from './climate';
 import { buildHydrology, type Hydrology } from './hydro';
 import { HeightField, carveLakes, riverBodies } from './heightfield';
 import { buildBiomes } from './biomes';
-import { placeWorld } from './placement';
+import { placeWorldSteps } from './placement';
 import { checkFords, type FordReport } from './fords';
 import { planWildlife, assignHabitatAnchors } from './wildlife';
 import { buildGeologyGrid } from './geology/read';
 import { LANDFORMS } from './geology/rocks';
 import { surfaceProcesses, finalFeatures } from './geology/surface';
 import { shapeRivers, fluvialRaster } from './geology/fluvial';
+import { drainSteps, scaleSteps, type Steps } from '../steps';
 export const MAPGEN_VERSION = 1;
 /** Same diagonal split as the published terrain mesh (a copy of worldgen's sampler, to avoid an import cycle). */
 function sampleTriangleHeight(heights: Float32Array, x: number, z: number, size: number) {
@@ -55,7 +56,9 @@ function bankTileKeys(chains: Hydrology['chains'], lakes: { poly: { x: number; z
   }
   return keys.size;
 }
-export function generateMapWorld(seed: number, request: WorldRequest = {}): WorldData {
+export function generateMapWorld(seed: number, request: WorldRequest = {}): WorldData { return drainSteps(generateMapWorldSteps(seed, request)); }
+/** The same pipeline as generateMapWorld, interruptible: it yields a progress fraction between stages (terrain, climate, rivers, heights, banks, geology, biomes, placement). */
+export function* generateMapWorldSteps(seed: number, request: WorldRequest = {}): Steps<WorldData> {
   const size = request.size ?? 1040, segs = Math.round(size / 1040 * 256), n = segs + 1, half = size / 2;
   const { preset: presetId, random } = resolvePreset(seed, request);
   const spec = PRESETS[presetId];
@@ -65,7 +68,7 @@ export function generateMapWorld(seed: number, request: WorldRequest = {}): Worl
   for (let attempt = 0; attempt < 9; attempt++) {
     const terrainSeed = attempt === 0 ? seed : (Math.imul(seed ^ 0x9e3779b1, attempt * 0x85ebca6b + 1) >>> 0);
     try {
-      const world = buildOnce(terrainSeed, seed, size, segs, n, half, attempt < 6 ? spec : PRESETS['river-valley'], random, request);
+      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 ? spec : PRESETS['river-valley'], random, request);
       world.generation = { requestedSeed: seed, terrainSeed, attempt, rejectedReasons: rejected };
       return world;
     } catch (error) {
@@ -76,18 +79,24 @@ export function generateMapWorld(seed: number, request: WorldRequest = {}): Worl
   }
   throw new Error(`V20 exhausted measured candidates: ${rejected.join('; ')}`);
 }
-function buildOnce(seed: number, requestedSeed: number, size: number, segs: number, n: number, half: number, spec: typeof PRESETS[MapPreset], random: boolean, request: WorldRequest): WorldData {
+function* buildOnceSteps(seed: number, requestedSeed: number, size: number, segs: number, n: number, half: number, spec: typeof PRESETS[MapPreset], random: boolean, request: WorldRequest): Steps<WorldData> {
   const rand = mulberry32(seed ^ 0x20a1c4e5);
   const geology = request.geologyVersion === 1;
-  const terrain = buildTerrain(seed, size, WORKING_CELLS + 1, spec, rand, { geology });
+  yield 0;
+  const terrain = yield* scaleSteps(buildTerrainSteps(seed, size, WORKING_CELLS + 1, spec, rand, { geology }), 0, 0.1);
+  yield 0.1;
   if (request.mountainVersion === 1) ensureMountain(terrain, seed); // fresh worlds only: every map holds at least one mountain
   if (terrain.landFraction < spec.land[0] * 0.55) throw new Error(`V20 land fraction ${terrain.landFraction.toFixed(3)} too small for ${spec.id}`);
   const climate = buildClimate(seed, terrain, spec, rand);
+  yield 0.15;
   if (terrain.geo) surfaceProcesses(terrain, climate);
+  yield 0.2;
   const hydro = buildHydrology(seed, terrain, climate, spec, rand);
+  yield 0.3;
   // lakes come from the base relief only, so they can be traced before the river set is final
   const probe = new HeightField(terrain, { ...hydro, chains: [] }, seed);
   carveLakes(probe);
+  yield 0.35;
   // keep the river budget within the shared bank-tile budget by pruning the weakest tributaries
   while (hydro.chains.length > 1 && bankTileKeys(hydro.chains, probe.lakes, size) > 1850) {
     const referenced = new Set(hydro.chains.map(c => c.into));
@@ -96,6 +105,7 @@ function buildOnce(seed: number, requestedSeed: number, size: number, segs: numb
     hydro.chains.splice(hydro.chains.indexOf(leaves[0]), 1);
   }
   if (terrain.geo) { hydro.fluvial = shapeRivers(terrain.geo, hydro, climate.seaTemp); probe.lakes.push(...hydro.fluvial.oxbows); }
+  yield 0.4;
   let hf = new HeightField(terrain, hydro, seed);
   hf.lakes = probe.lakes;
   // a ford that is not truly wadable (shallow, gentle, with walkable banks) is turned back into a normal channel
@@ -105,13 +115,14 @@ function buildOnce(seed: number, requestedSeed: number, size: number, segs: numb
     hf.lakes = probe.lakes;
     fordCheck = checkFords(hf, hydro);
   }
-  return finish(seed, requestedSeed, size, segs, n, half, spec, random, request, terrain, climate, hydro, hf, fordCheck.fords);
+  yield 0.45;
+  return yield* finishSteps(seed, requestedSeed, size, segs, n, half, spec, random, request, terrain, climate, hydro, hf, fordCheck.fords);
 }
-function finish(seed: number, requestedSeed: number, size: number, segs: number, n: number, half: number, spec: typeof PRESETS[MapPreset], random: boolean, request: WorldRequest, terrain: ReturnType<typeof buildTerrain>, climate: ReturnType<typeof buildClimate>, hydro: Hydrology, hf: HeightField, fords: FordReport[]): WorldData {
+function* finishSteps(seed: number, requestedSeed: number, size: number, segs: number, n: number, half: number, spec: typeof PRESETS[MapPreset], random: boolean, request: WorldRequest, terrain: ReturnType<typeof buildTerrain>, climate: ReturnType<typeof buildClimate>, hydro: Hydrology, hf: HeightField, fords: FordReport[]): Steps<WorldData> {
   const waterY = WATER_Y;
   const forestEcology = request.forestEcologyVersion === 1;
   const heights = new Float32Array(n * n);
-  for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) heights[iz * n + ix] = Math.min(144, hf.at((ix / segs) * size - half, (iz / segs) * size - half));
+  for (let iz = 0; iz < n; iz++) { for (let ix = 0; ix < n; ix++) heights[iz * n + ix] = Math.min(144, hf.at((ix / segs) * size - half, (iz / segs) * size - half)); if ((iz & 7) === 7) yield 0.45 + 0.1 * (iz / n); }
   // ---- water bodies -------------------------------------------------------------------------------------
   const bodies: LocalWaterBody[] = [];
   for (const lake of hf.lakes) bodies.push({ kind: 'lake', id: lake.id, x: lake.x, z: lake.z, rx: Math.max(4, lake.rx), rz: Math.max(4, lake.rz), surfaceY: lake.level + WATER_Y, shoreline: lake.poly });
@@ -122,13 +133,16 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
   const falls = hydro.fluvial?.falls ?? [];
   const index = buildLocalWaterIndex(bodies, size, falls);
   const level = (x: number, z: number) => Math.max(waterY, indexedWaterAt(index, x, z, lakeContains) ?? waterY);
-  for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) waterHeights[iz * n + ix] = level((ix / segs) * size - half, (iz / segs) * size - half);
+  yield 0.55;
+  for (let iz = 0; iz < n; iz++) { for (let ix = 0; ix < n; ix++) waterHeights[iz * n + ix] = level((ix / segs) * size - half, (iz / segs) * size - half); if ((iz & 7) === 7) yield 0.55 + 0.05 * (iz / n); }
   if (terrain.geo) {
     const wetNear = (x: number, z: number) => { for (let k = 0; k < 9; k++) { const a = k * Math.PI / 4, xx = x + (k ? Math.cos(a) * 16 : 0), zz = z + (k ? Math.sin(a) * 16 : 0); if (sampleTriangleHeight(heights, xx, zz, size) < level(xx, zz) + 2.2) return false; } return true; };
     finalFeatures(terrain.geo, (ix, iz) => heights[iz * n + ix], (ix, iz, v) => { heights[iz * n + ix] = v; }, n, size, wetNear, waterY);
   }
-  const bankTerrain = buildBankTerrain({ size, segs, heights, waterY, waterBodies: bodies, waterfalls: falls }, (x, z) => sampleTriangleHeight(heights, x, z, size), (x, z) => Math.min(144, hf.at(x, z)));
+  yield 0.6;
+  const bankTerrain = yield* scaleSteps(buildBankTerrainSteps({ size, segs, heights, waterY, waterBodies: bodies, waterfalls: falls }, (x, z) => sampleTriangleHeight(heights, x, z, size), (x, z) => Math.min(144, hf.at(x, z))), 0.6, 0.7);
   const sample = (x: number, z: number) => bankHeightAt(bankTerrain, x, z, size, sampleTriangleHeight(heights, x, z, size));
+  yield 0.7;
   // ---- geology read: rock, strata, soil and landform tag per cell, from the final heights ------------------------------
   const fluv = terrain.geo && hydro.fluvial ? fluvialRaster(terrain.geo, hydro, hydro.fluvial, n, size) : undefined;
   const geology = terrain.geo ? buildGeologyGrid({
@@ -139,8 +153,10 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
     geology.lakes = hf.lakes.map(l => { const hl = hydro.lakes.find(k => k.id === l.id), o = terrain.geo!.lakeOrigins.filter(q => Math.hypot(q.x - l.x, q.z - l.z) < q.radius + 70 + Math.max(l.rx, l.rz)).sort((a, b) => Math.hypot(a.x - l.x, a.z - l.z) - Math.hypot(b.x - l.x, b.z - l.z))[0];
       return { id: l.id, origin: l.id.startsWith('oxbow') ? 'oxbow-cutoff' : o?.origin ?? (hl?.kind === 'tarn' ? 'glacial-scour' : hl?.kind === 'basin' ? 'closed-basin' : 'river-valley'), x: l.x, z: l.z, areaM2: Math.round(Math.PI * l.rx * l.rz) }; });
   }
+  yield 0.8;
   // ---- biomes ---------------------------------------------------------------------------------------------
   const ecology = buildBiomes({ seed, size, terrain, climate, hydro, lakes: hf.lakes, height: sample, water: level, waterY });
+  yield 0.88;
   // ---- features for the renderer and old survey code -------------------------------------------------------
   const features: LandFeature[] = [];
   for (const l of hf.lakes) features.push({ kind: 'lake', x: l.x, z: l.z, radius: Math.max(l.rx, l.rz) });
@@ -152,8 +168,10 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
   const wet = ecology.metrics.regions.find(r => r.kind === 'wetland');
   if (wet && wet.areaSquareMeters > 6000) features.push({ kind: 'wetland', x: wet.center.x, z: wet.center.z, radius: Math.sqrt(wet.areaSquareMeters / Math.PI) });
   const riverList = (rivers as Extract<LocalWaterBody, { kind: "river" }>[]).map(r => ({ pts: r.pts.map(p => ({ x: p.x, z: p.z })), w: r.width }));
+  yield 0.9;
   // ---- resources and starts ------------------------------------------------------------------------------------
-  const placed = placeWorld({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}) });
+  const placed = yield* scaleSteps(placeWorldSteps({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}) }), 0.9, 0.98);
+  yield 0.98;
   // legacy three-habitat anchors: the spawner sends each wild group to the camp whose anchor matches, so the
   // anchors tag the camps whose surroundings really suit grazers, woodland game and upland goats
   const habitats = assignHabitatAnchors(ecology, placed.camps, size);

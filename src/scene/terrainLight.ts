@@ -1,3 +1,4 @@
+import {drainSteps,type Steps} from '@/game/steps';
 import * as THREE from 'three';
 /** Baked terrain light field for the painterly map look. One RGBA8 texture covers the whole map:
  *  R = ambient occlusion (valleys, gullies, river cuts)   G = sun visibility (soft hill horizon shadow, re-baked in slices as the sun moves)
@@ -17,14 +18,16 @@ export function horizonVisibility(sample:(x:number,z:number)=>number,x:number,z:
 export class TerrainLightmap{
  readonly texture:THREE.DataTexture;readonly res:number;readonly size:number;
  private data:Uint8Array;private heights:Float32Array;private ground:LightmapGround;private sunKey='';private sunDir=new THREE.Vector3();private nextRow=0;private baking=false;private dirX=0;private dirZ=0;private tanElev=1;
- constructor(ground:LightmapGround){
+ constructor(ground:LightmapGround,deferred=false){
   this.ground=ground;this.size=ground.size;this.res=Math.max(32,Math.min(TERRAIN_LIGHT_RULES.maxResolution,Math.ceil(ground.size/TERRAIN_LIGHT_RULES.metresPerTexel)));
   const n=this.res;this.data=new Uint8Array(n*n*4);this.heights=new Float32Array(n*n);
   for(let i=0;i<n*n;i++){this.data[i*4]=255;this.data[i*4+1]=255;this.data[i*4+2]=255;this.data[i*4+3]=128;}
   this.texture=new THREE.DataTexture(this.data,n,n,THREE.RGBAFormat,THREE.UnsignedByteType);
   this.texture.minFilter=this.texture.magFilter=THREE.LinearFilter;this.texture.generateMipmaps=false;this.texture.wrapS=this.texture.wrapT=THREE.ClampToEdgeWrapping;this.texture.needsUpdate=true;
-  this.bakeStatic();
+ if(!deferred)this.bakeStatic();
  }
+ /** Build with the bake in slices (yields a 0..1 fraction per few rows); the same lightmap the constructor makes. */
+ static *build(ground:LightmapGround):Steps<TerrainLightmap>{const l=new TerrainLightmap(ground,true);yield* l.bakeStaticSteps();return l;}
  private cellX(i:number){return (i+.5)/this.res*this.size-this.size/2;}
  /** Bilinear read of the sampled height grid (metres). */
  private h(x:number,z:number){
@@ -32,9 +35,10 @@ export class TerrainLightmap{
   return (H[iz*n+ix]*(1-fx)+H[iz*n+ix+1]*fx)*(1-fz)+(H[(iz+1)*n+ix]*(1-fx)+H[(iz+1)*n+ix+1]*fx)*fz;
  }
  /** Static channels: AO, convexity, water distance. */
- bakeStatic(){
+ bakeStatic(){drainSteps(this.bakeStaticSteps());}
+ *bakeStaticSteps():Steps<void>{
   const n=this.res,{ground}=this,D=this.data,H=this.heights,texel=this.size/n,water=new Uint8Array(n*n);
-  for(let j=0;j<n;j++){const z=this.cellX(j);for(let i=0;i<n;i++){const x=this.cellX(i),h=ground.height(x,z);H[j*n+i]=h;if(h<ground.waterAt(x,z)-.03)water[j*n+i]=1;}}
+  for(let j=0;j<n;j++){if((j&7)===7)yield .3*j/n;const z=this.cellX(j);for(let i=0;i<n;i++){const x=this.cellX(i),h=ground.height(x,z);H[j*n+i]=h;if(h<ground.waterAt(x,z)-.03)water[j*n+i]=1;}}
   // Chamfer distance to the nearest water cell, in metres (clamped to 16).
   const far=TERRAIN_LIGHT_RULES.waterDistanceMetres,dist=new Float32Array(n*n);
   for(let k=0;k<n*n;k++)dist[k]=water[k]?0:far;
@@ -45,7 +49,8 @@ export class TerrainLightmap{
    if(i<n-1)d=Math.min(d,dist[k+1]+a);if(j<n-1){d=Math.min(d,dist[k+n]+a);if(i<n-1)d=Math.min(d,dist[k+n+1]+b);if(i>0)d=Math.min(d,dist[k+n-1]+b);}dist[k]=d;}
   const radii=TERRAIN_LIGHT_RULES.aoRadiiMetres,dirs=TERRAIN_LIGHT_RULES.ringDirections,ring:number[][]=[];
   for(let d=0;d<dirs;d++){const a0=d/dirs*Math.PI*2+.3;ring.push([Math.cos(a0),Math.sin(a0)]);}
-  for(let j=0;j<n;j++){const z=this.cellX(j);for(let i=0;i<n;i++){
+  yield .3;
+  for(let j=0;j<n;j++){if((j&7)===7)yield .4+.6*j/n;const z=this.cellX(j);for(let i=0;i<n;i++){
    const x=this.cellX(i),h0=H[j*n+i];let occl=0,convex=0,wsum=0;
    for(let r=0;r<radii.length;r++){const R=radii[r];let up=0,down=0;
     for(const [cx,cz] of ring){const dh=this.h(x+cx*R,z+cz*R)-h0;if(dh>0)up+=Math.min(1.6,dh/R);else down+=Math.min(1.6,-dh/R);}

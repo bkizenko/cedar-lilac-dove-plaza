@@ -1,10 +1,11 @@
 /** Ecology-driven placement: trees follow biome and canopy noise, stone and ore follow rock and
  * mountains, forage follows grass and wet ground, fish follow shallow water. Then fair starts. */
+import { drainSteps, type Steps } from '../steps';
 import { Noise, clamp, smoothstep } from './noise';
 import { mulberry32 } from '../rng';
 import { PROVINCE_KINDS, PROVINCE_PROFILES, type EcologicalProvinceGrid, type ProvinceKind } from '../ecologicalProvinces';
 import { shallowFishSite, SHALLOW_FISH_SITE_RULES } from '../shallowFishSites';
-import { openingWaterSurvey, openingCampSurvey, OPENING_WATER_RULES } from '../openingWater';
+import { openingWaterSurvey, openingWaterSurveySteps, openingCampSurvey, OPENING_WATER_RULES } from '../openingWater';
 import { scenicBeautyAt, SCENERY_RULES } from '../scenery';
 import { dryTreeRootLocal } from '../hydrology';
 import { rivalCountForArea } from '../factions';
@@ -64,7 +65,9 @@ class Buckets {
   any(x: number, z: number, r: number) { let hit = false; this.near(x, z, r, () => { hit = true; }); return hit; }
   remove(pred: (n: ResourceNode) => boolean) { for (const [k, l] of this.map) this.map.set(k, l.filter(n => !pred(n))); }
 }
-export function placeWorld(ctx: PlacementCtx): Placed {
+export function placeWorld(ctx: PlacementCtx): Placed { return drainSteps(placeWorldSteps(ctx)); }
+/** placeWorld, interruptible: yields a 0..1 progress fraction between rows of the tree, forage and start-site scans and between the start-site picks. Same output and random draws. */
+export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
   const { size, waterY, terrain, hydro, ecology, sample, level, preset } = ctx, half = size / 2;
   const rand = mulberry32(ctx.seed ^ 0x7e57ab1e), R = (a: number, b: number) => a + (b - a) * rand();
   const nz = new Noise(ctx.seed ^ 0x2545f491), nOre = new Noise(ctx.seed ^ 0x5851f42d), nCanopy = new Noise(ctx.seed ^ 0x4cf5ad43);
@@ -112,6 +115,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   const stands = ctx.forestEcology ? new StandField(ctx.seed, standSite) : null;
   const treeStep = 4.6, tCandidates: { x: number; z: number; p: number }[] = [];
   for (let z = -half + 8; z < half - 8; z += treeStep) {
+    yield 0.02 + 0.2 * ((z + half) / size);
     for (let x = -half + 8; x < half - 8; x += treeStep) {
       const jx = x + (rand() - 0.5) * treeStep * 0.9, jz = z + (rand() - 0.5) * treeStep * 0.9;
       const h = sample(jx, jz), w = level(jx, jz);
@@ -133,7 +137,9 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     }
   }
   const treeSpacing = 3.3;
+  let treeTry = 0;
   for (const c of tCandidates) {
+    if ((++treeTry & 255) === 0) yield 0.22 + 0.08 * (treeTry / tCandidates.length);
     if (trees.length >= treeCap) break;
     if (rand() > c.p) continue;
     if (!dryTreeRootLocal(sample, level, c.x, c.z)) continue;
@@ -218,7 +224,9 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   const ironSeeds = oreClusters('iron', Math.max(2, Math.round(landHa / 36)), 18, 95, 120);
   // ---- forage: grass seeds, berries at woodland edges, tubers by wet ground ---------------------------------
   const forageStep = 6.2;
+  yield 0.4;
   for (let z = -half + 10; z < half - 10; z += forageStep) {
+    yield 0.4 + 0.1 * ((z + half) / size);
     for (let x = -half + 10; x < half - 10; x += forageStep) {
       const jx = x + (rand() - 0.5) * forageStep, jz = z + (rand() - 0.5) * forageStep;
       if (!dry(jx, jz, 0.7)) continue;
@@ -232,7 +240,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   }
   // ---- camps: fair, distinct starts -------------------------------------------------------------------------
   const terrainApi = { size, height: sample, water: level, rivers: ctx.rivers, features: ctx.features, waterBodies: ctx.waterBodies };
-  const survey = openingWaterSurvey(terrainApi as Parameters<typeof openingWaterSurvey>[0], true);
+  const survey = yield* openingWaterSurveySteps(terrainApi as Parameters<typeof openingWaterSurveySteps>[0], true);
   const usableArea = (() => { let a = 0; for (let i = 0; i < wn * wn; i++) if (!terrain.sea[i]) a += wCell * wCell; return a; })();
   const teamIds = [0, 1, 2, 4, 5].slice(0, 1 + rivalCountForArea(usableArea));
   type Cand = { x: number; z: number; q: number; f: Record<string, number>; character: StartCharacter; landmass: number; beauty: number };
@@ -278,7 +286,9 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     return { x, z, q, f, character, landmass: landmassOf(x, z), beauty: 0 };
   };
   const lattice: Cand[] = [];
+  yield 0.5;
   for (let z = -half + 72; z < half - 72; z += 20) for (let x = -half + 72; x < half - 72; x += 20) {
+    if (x === -half + 72) yield 0.5 + 0.2 * ((z + half) / size);
     const c = evalSite(x, z);
     if (c && c.f.wood >= 14 && c.f.stone >= 2 && c.f.forage >= 5 - Math.round(preset.plateau * 6) && (c.f.fresh <= 90 || c.f.coast <= 60)) lattice.push(c);
   }
@@ -307,19 +317,20 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     }
     return { rise, steep: steep / Math.max(1, k) };
   };
-  const pickFor = (team: number, preferLandmass: number | undefined, qTarget: number | undefined) => {
+  const pickFor = function* (team: number, preferLandmass: number | undefined, qTarget: number | undefined): Steps<Cand | undefined> {
     let best: Cand | undefined, bestScore = -Infinity;
     const qMin = 0.78 - preset.plateau * 0.3 - qRelax;
     const pool = lattice.filter(c => c.q >= qMin && (preferLandmass === undefined || c.landmass === preferLandmass) && camps.every(k => Math.hypot(k.x - c.x, k.z - c.z) >= spacingMin));
     // scenic scoring is the dearest call here: only the player pays for it, once per candidate, and only for viable sites
-    const withBeauty = team === 0 ? pool.map(c => { if (c.beauty === 0) c.beauty = scenicBeautyAt(sample, waterY, c.x, c.z, level, SCENERY_RULES.backdropRadiusMeters).score || 1e-6; return c; }) : pool;
+    const withBeauty = pool;
+    if (team === 0) { let k = 0; for (const c of pool) { if (c.beauty === 0) { c.beauty = scenicBeautyAt(sample, waterY, c.x, c.z, level, SCENERY_RULES.backdropRadiusMeters).score || 1e-6; if ((++k & 3) === 0) yield 0.72; } } }
     const beauties = team === 0 ? withBeauty.map(c => c.beauty).sort((a, b) => a - b) : [];
     const gentle = team === 0 && ctx.gentleStart === true;
     const floor = team === 0 ? beauties[Math.floor((beauties.length - 1) * (gentle ? 0.3 : 0.55))] ?? 0 : 0;
     const rough = new Map<Cand, { rise: number; steep: number }>();
     let calm: Set<Cand> | null = null;
     if (gentle) {
-      for (const c of withBeauty) if (c.beauty >= floor) rough.set(c, roughness(c));
+      { let k = 0; for (const c of withBeauty) if (c.beauty >= floor) { rough.set(c, roughness(c)); if ((++k & 3) === 0) yield 0.78; } }
       const quiet = [...rough].filter(([, r]) => r.rise <= 40 && r.steep <= 0.12).map(([c]) => c);
       // enough gentle sites: only those compete; on rough maps the calmest quarter of the pool does
       if (quiet.length >= 6) calm = new Set(quiet);
@@ -338,10 +349,11 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     }
     return best;
   };
-  const tryTeam = (team: number, preferLandmass: number | undefined, qTarget: number | undefined) => {
+  const tryTeam = function* (team: number, preferLandmass: number | undefined, qTarget: number | undefined): Steps<boolean> {
     const rejected = new Set<Cand>();
     for (let attempt = 0; attempt < 40; attempt++) {
-      const cand = pickFor(team, preferLandmass, qTarget);
+      yield 0.8;
+      const cand: Cand | undefined = yield* pickFor(team, preferLandmass, qTarget);
       if (!cand) return false;
       if (rejected.has(cand)) { const i = lattice.indexOf(cand); if (i >= 0) lattice.splice(i, 1); continue; }
       if (verify(cand, team === 0)) {
@@ -358,7 +370,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   };
   // the player's landmass is the largest viable one; societies spread over landmasses by area
   const primary = landmasses[0]?.[0];
-  if (!tryTeam(0, primary, undefined)) {
+  if (!(yield* tryTeam(0, primary, undefined))) {
     // the lattice is 20 m wide, so it can step over the narrow strip where a surveyed bank is reachable;
     // snap candidates onto real banks and re-run the same measured checks instead of rejecting the whole map
     const near = landmasses.length ? [{ x: 0, z: 0 }, { x: -half / 2, z: -half / 2 }, { x: half / 2, z: -half / 2 }, { x: -half / 2, z: half / 2 }, { x: half / 2, z: half / 2 }] : [];
@@ -373,7 +385,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     }
     snapped.sort((a, b) => b.q - a.q);
     let ok = false;
-    for (const c of snapped.slice(0, 60)) if (verify(c, true)) { lattice.push(c); ok = tryTeam(0, primary, undefined); if (ok) break; }
+    for (const c of snapped.slice(0, 60)) if (verify(c, true)) { lattice.push(c); ok = (yield* tryTeam(0, primary, undefined)); if (ok) break; }
     if (!ok) throw new Error('V20 no viable start for the player');
   }
   const qPlayer = reports[0].quality;
@@ -389,10 +401,10 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     let placed = false;
     for (const [id, take] of share) {
       if (take <= 0) continue;
-      if (tryTeam(team, id, qPlayer)) { share.set(id, take - 1); placed = true; break; }
+      if ((yield* tryTeam(team, id, qPlayer))) { share.set(id, take - 1); placed = true; break; }
       share.set(id, 0);
     }
-    if (!placed && tryTeam(team, undefined, qPlayer)) placed = true;
+    if (!placed && (yield* tryTeam(team, undefined, qPlayer))) placed = true;
     if (!placed) break;
   }
   // thin lattices (highland, narrow isthmuses): fill the missing societies from the best remaining sites
@@ -400,10 +412,11 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   if (camps.length < 3) for (const team of teamIds.slice(1)) {
     qRelax = 0.12; spacingMin = 100;
     if (camps.some(c => c.team === team)) continue;
-    if (!tryTeam(team, primary, qPlayer) && !tryTeam(team, undefined, undefined)) break;
+    if (!(yield* tryTeam(team, primary, qPlayer)) && !(yield* tryTeam(team, undefined, undefined))) break;
     if (camps.length >= 3) break;
   }
   if (camps.length < 3) throw new Error('V20 lacks three physically spaced fair starts');
+  yield 0.88;
   // ---- clear and dress around the starts (ecologically bounded top-ups) ---------------------------------------
   const homeR = 11;
   const dropNear = (list: ResourceNode[], x: number, z: number, r: number) => { for (let i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x - x, list[i].z - z) < r) list.splice(i, 1); };
@@ -427,7 +440,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
       list.push(n); register(n); have++;
     }
   };
-  for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); topUp(c, 'stone', 10, 100, 20, 95, 4.4); topUp(c, 'stone', 18, 160, 24, 150, 4.4); }
+  for (const c of camps) { topUp(c, 'forage', 12, 100, 16, 70, 4.4); topUp(c, 'tree', 36, 110, 18, 95, 3.3); yield 0.9; topUp(c, 'stone', 10, 100, 20, 95, 4.4); topUp(c, 'stone', 18, 160, 24, 150, 4.4); yield 0.92; }
   // ---- fish: shallow water that people can actually stand beside --------------------------------------------------
   const fishTerrain = { size, height: sample, water: level };
   const tryFish = (x: number, z: number) => {
@@ -438,6 +451,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     fish.push(n);
   };
   for (const body of ctx.waterBodies) {
+    yield 0.94;
     // fish follow productivity: lively water in moist, fertile provinces, sparse fishing in arid or alpine country
     const lively = (x: number, z: number) => clamp(0.3 + 0.75 * ecology.moisture[cellIndex(ecology, x, z)] * (0.55 + 0.45 * prov(x, z).forage / 1.2), 0.2, 1);
     if (body.kind === 'river') for (let i = 0; i < body.pts.length; i += 1) { const p = body.pts[i]; if (rand() > lively(p.x, p.z)) continue; tryFish(p.x + (rand() - 0.5) * 3, p.z + (rand() - 0.5) * 3); }
@@ -453,6 +467,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
       }
     }
   }
+  yield 0.96;
   // sea fish along the coast: sample the coast ring of the working grid
   const coastPts: { x: number; z: number }[] = [];
   for (let zi = 1; zi < wn - 1; zi += 2) for (let xi = 1; xi < wn - 1; xi += 2) {
@@ -464,6 +479,7 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     if (rand() > clamp((prov(c.x, c.z).forage - 0.3) / 0.9, 0.25, 1)) continue;
     tryFish(c.x + Math.cos(t) * Math.abs(r), c.z + Math.sin(t) * Math.abs(r));
   }
+  yield 0.98;
   // ---- docks near the player's hall -------------------------------------------------------------------------
   const home = camps[0], dockSites: { x: number; z: number }[] = [];
   {

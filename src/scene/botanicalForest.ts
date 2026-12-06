@@ -220,7 +220,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   for(const b of this.batches.values()){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.dispose();}this.batches.clear();
   if(this.stumps){this.scene.remove(this.stumps.mesh);this.stumps.mesh.geometry.dispose();this.stumps.mesh.dispose();}
   for(const m of this.far){this.scene.remove(m);m.geometry.dispose();m.dispose();}this.scene.remove(this.farTrunk);this.farTrunk.geometry.dispose();this.farTrunk.dispose();
-  if(this.shadows){this.scene.remove(this.shadows);this.shadows.dispose();}this.shadowMat.dispose();this.fill.dispose();this.mat.dispose();for(const m of this.tierMat)m.dispose();this.farMat.dispose();
+  if(this.shadows){this.scene.remove(this.shadows);this.shadows.dispose();}this.shadowMat.alphaMap?.dispose();this.shadowMat.dispose();this.fill.dispose();this.mat.dispose();for(const m of this.tierMat)m.dispose();this.farMat.dispose();
  }
 }
 const b0=(b:Batch|null)=>b?b.n:0;
