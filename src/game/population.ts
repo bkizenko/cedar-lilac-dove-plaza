@@ -12,12 +12,13 @@
  * Deterministic: no Math.random. Leaf module (types and the extension registry only). */
 import {registerTickHook,registerStateSanitizer} from './extensions';
 import {yearSecondsOf} from './calendarPacing';
+import {FAUNA_IDS} from './fauna';
 import type {Game} from './sim';
 import type {GameState} from './types';
 
 export const FAUNA_RULES={
  /** every huntable wild species; birds are scenery and not counted */
- tracked:['deer','boar','goat','sheep','horse','cattle','donkey','ox','wolf'] as const,
+ tracked:['deer','boar','goat','sheep','horse','cattle','donkey','ox','wolf',...FAUNA_IDS] as const, // FAUNA1 megafauna share the ledger
  viableShare:.25,minViable:2,
  /** intrinsic growth per game year while below the founding stock */
  growthPerYear:1,
