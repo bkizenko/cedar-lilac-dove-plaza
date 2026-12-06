@@ -4,7 +4,7 @@ import {snapshotPenAnimals,reportPenLosses,announcePenWarnings,clearPenGround} f
 import {domesticationReady,beginDomesticationTrial,practiceDomestication,finishDomesticationTrial,noteDomesticationArrival,reconcileDomestication,DOMESTICATION_RULES} from './domestication';
 import {withdrawExpeditionFood} from './expeditionProvisions';
 import{penBeddingWorkAI,penNeedsBedding,usePenBedding,reconcilePenBedding,returnPenBeddingLoad}from'./penBedding';
-import {herdRules,isDraftSpecies,herdMaturity,herdGestation} from './animalSpecies';
+import {herdRules,isDraftSpecies,herdMaturity,herdGestation,penKind,wildKind} from './animalSpecies';
 import {yearScaleOf} from './calendarPacing';
 import {packAnimalFrom,PACK_HARNESS_RULES} from './packAnimalState';
 import {SHEEP_RULES,growFleece,newFleece} from './sheep';
@@ -21,6 +21,8 @@ import {carryingCapacity} from './haulage';
 import {FOOD_KINDS,foodInventory,receiveFood,takeFoodLot} from './pantry';
 import {carcassAvailable,CARCASS_MEAT, CARCASS_HIDES} from './hunting';
 import {animalProcessingEnabled,deliverProductionCargo,harvestAnimalMaterials} from './production';
+/** Hit points a refused handler loses to a boar. Never kills. */
+export const BOAR_GORE_DAMAGE=2;
 export const HERD={capacity:8,tamingFood:6,tamingSeconds:60,searchRadiusMeters:220,maturity:300,gestation:240,lactation:900};
 export const penAnimals=(g:Game,pen:number)=> (g.state.livestock||[]).filter(a=>a.pen===pen&&a.hp>0&&a.ledBy===undefined);
 // The home place stays reserved during escort, so a failed journey can return.
@@ -49,9 +51,10 @@ function available(g:Game,u:Unit,except?:'husbandryWork'|'tamingWork',searchPen?
   (except!=='tamingWork'||!Object.values(u.itemCargo||{}).some(n=>n>0)&&(!u.jobLock||u.foodRole===true))&&!hasTaskCommitment(u,except)&&(searching||['idle','hold','gather','return'].includes(u.order));
 }
 function keeper(g:Game,pen:number){return g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='care'&&!u.husbandryWork.paused);}
-export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat'|'sheep'|'horse'|'cattle'|'donkey'|'ox'='goat',group=false,targetId?:number) {
+export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat'|'sheep'|'horse'|'cattle'|'donkey'|'ox'|'boar'='goat',group=false,targetId?:number) {
  const pen=penAt(g,penId);if(!pen)return false;
- const speciesOf=(id:number)=>g.state.wildlife.find(a=>a.id===id)?.species||g.state.livestock?.find(a=>a.id===id)?.species;
+ if(species==='boar'&&!g.state.fauna){g.banner('A wild boar cannot be penned in this world — select hunters, then click it to hunt',4);return false;}
+ const speciesOf=(id:number)=>g.state.wildlife.find(a=>a.id===id)?.species||wildKind(g.state.livestock?.find(a=>a.id===id)?.species);
  const paused=g.state.units.find(u=>(unitId===undefined||u.id===unitId)&&u.tamingWork?.pen===penId&&speciesOf(u.tamingWork.animal)===species&&u.tamingWork.paused&&available(g,u,'tamingWork'));
  const returningOwned=paused&&(g.state.livestock||[]).some(a=>a.id===paused.tamingWork!.animal&&a.hp>0);
  if(!returningOwned&&(g.state.livestock?.length||0)>=PEN_RULES.maximumAnimalsTotal){g.banner('Care for the existing herds before capturing more animals',4);return false;}
@@ -128,7 +131,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   let a=g.state.livestock?.find(a=>a.id===tame.animal&&a.hp>0);
   if(a?.ledBy!==undefined){finish(g,u);return true;}
   if(!a){
-   const wild=g.state.wildlife.find(a=>a.id===tame.animal&&a.hp>0&&['goat','sheep','horse','cattle','donkey','ox'].includes(a.species));
+   const wild=g.state.wildlife.find(a=>a.id===tame.animal&&a.hp>0&&(['goat','sheep','horse','cattle','donkey','ox'].includes(a.species)||a.species==='boar'&&!!g.state.fauna));
    if(!wild){finish(g,u);u.workReason='The animal is gone';return true;}
    u.workReason=`Approaching a ${wild.species} with feed`;
    if(Math.hypot(u.x-wild.x,u.z-wild.z)>2.4){u.tx=wild.x;u.tz=wild.z;g.steer(u,dt);return true;}
@@ -139,13 +142,14 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
    if(penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id,u.id)+rules.places>surveyPenPasture(g,pen).eligibleCapacity){tame.paused=true;u.order='idle';u.workReason='Pen full — taming paused';return true;}
    if(tame.trial&&tame.trial.roll>=tame.trial.chance){
     finishDomesticationTrial(g,u,'refused');noteAttack(g,wild,u.x,u.z);
+    if(wild.species==='boar')u.hp=Math.max(1,u.hp-BOAR_GORE_DAMAGE); // a boar that will not be handled gores the handler: the cost of learning to keep pigs
     const q=pen.goatSearch;if(q){delete q.animal;q.returningHandlerId=u.id;q.state=(q.paidTrials||0)>=DOMESTICATION_RULES.maximumSearchTrials?'exhausted':'waiting';q.reason='refused';q.nextAttemptAt=g.state.time+5;q.retryAfter=wild.domestication!.cooldownUntil;q.retryTarget={x:wild.x,z:wild.z};}
     finish(g,u);delete u.goatSearchPen;u.recalled=true;u.order='return';
     u.workReason=`The ${wild.species} refused handling — bait spent; returning with remaining supplies`;
     g.banner(u.workReason,5);return true;
    }
    finishDomesticationTrial(g,u,'success');
-   a={...wild,adultScale:wild.scale,team:u.team,pen:pen.id,sex:wild.id%2?'female':'male',born:g.state.time-herdMaturity(wild.species,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0};
+   a={...wild,species:penKind(wild.species) as Livestock['species'],adultScale:wild.scale,team:u.team,pen:pen.id,sex:wild.id%2?'female':'male',born:g.state.time-herdMaturity(wild.species,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0};
    (g.state.livestock??=[]).push(a);
    // Existing hunters may still hold a reference to the former wild object.
    // Retire it without a carcass so capture cannot also create a second meal.
@@ -161,7 +165,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   u.tx=target.x;u.tz=target.z;g.steer(u,dt);animalStep(g,a,u,u.x,u.z,dt);
   if(insidePen(pen,a.x,a.z,.25)){
    noteDomesticationArrival(g,u);finish(g,u);if(!u.expedition&&!keeper(g,pen.id)){u.husbandryWork={pen:pen.id,action:'care',phase:'pen',progress:0};u.order='hold';}
-   g.banner(a.species==='donkey'?'Donkey brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='ox'?'Ox brought home. Keep pasture, feed and water available; train draft work at a stable.':a.species==='cattle'?'Cattle brought home. Mothers need birth, feed, water and keeper care for milk; train draft work at a stable.':a.species==='horse'?'Horse brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='sheep'?'Sheep brought home. Keep it fed, watered and tended to grow fleece.':'Goat brought home. A fed breeding pair can raise kids; mothers provide milk.',5);
+   g.banner(a.species==='pig'?'Pig brought home. A fed pair raises piglets quickly; keep pasture, feed and water available, and the line is yours.':a.species==='donkey'?'Donkey brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='ox'?'Ox brought home. Keep pasture, feed and water available; train draft work at a stable.':a.species==='cattle'?'Cattle brought home. Mothers need birth, feed, water and keeper care for milk; train draft work at a stable.':a.species==='horse'?'Horse brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='sheep'?'Sheep brought home. Keep it fed, watered and tended to grow fleece.':'Goat brought home. A fed breeding pair can raise kids; mothers provide milk.',5);
   }
   return true;
  }
@@ -307,7 +311,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>) {
       milk:0,pregnancy:0,lactatingUntil:0,hp:a.maxHp,maxHp:a.maxHp,hunger:5,thirstSeconds:0,
       foodConsumed:0,waterConsumedLiters:0,adultScale:a.adultScale??1,scale:(a.adultScale??1)*.6,
       ...(a.species==='sheep'?{fleece:newFleece()}: {})});occupied+=herdRules(a.species).places;
-     if(a.team===0)g.banner(a.species==='cattle'||a.species==='ox'?'A calf was born':a.species==='horse'||a.species==='donkey'?'A foal was born':a.species==='sheep'?'A lamb was born':'A kid was born',4);
+     if(a.team===0)g.banner(a.species==='pig'?'A piglet was born':a.species==='cattle'||a.species==='ox'?'A calf was born':a.species==='horse'||a.species==='donkey'?'A foal was born':a.species==='sheep'?'A lamb was born':'A kid was born',4);
     }
     if(herdRules(a.species).milkPerSecond>0&&(a.lactatingUntil||0)>g.state.time)a.milk=Math.min(herdRules(a.species).milkCapacity,a.milk+dt*herdRules(a.species).milkPerSecond);
    }
@@ -318,7 +322,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>) {
  // A destroyed/abandoned pen releases actual surviving animals, with identity intact.
  for(const a of livestock){
   if(a.hp>0&&a.ledBy===undefined&&!penAt(g,a.pen,a.team)){
-   if(!g.state.wildlife.some(c=>c.id===a.id))g.state.wildlife.push({id:a.id,species:a.species,...(a.fleece?{fleece:{...a.fleece}}:{}),x:a.x,y:a.y,z:a.z,facing:a.facing,vx:0,vz:0,wanderT:0,hp:a.hp,maxHp:a.maxHp,fly:0,scale:a.scale,grazing:{x:a.x,z:a.z}});
+   if(!g.state.wildlife.some(c=>c.id===a.id))g.state.wildlife.push({id:a.id,species:(wildKind(a.species) as typeof a.species),...(a.fleece?{fleece:{...a.fleece}}:{}),x:a.x,y:a.y,z:a.z,facing:a.facing,vx:0,vz:0,wanderT:0,hp:a.hp,maxHp:a.maxHp,fly:0,scale:a.scale,grazing:{x:a.x,z:a.z}});
    a.hp=0;a.carcass=undefined;escaped.add(a.id);
   }
  }

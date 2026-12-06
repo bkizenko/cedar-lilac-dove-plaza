@@ -319,7 +319,7 @@ import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -373,6 +373,8 @@ export class Game {
   selectedResource: ResourceNode | null = null;
   selectedWaterReach: WaterReach | null = null;
   selectedCritter: Critter | null = null;
+  /** Every animal in the current selection (a drag box can hold many, wild or penned); selectedCritter is the one whose panel shows. */
+  selectedCritters: Critter[] = [];
   selectedBoat: number | null = null;
   /** A foreign hull the player is looking at (inspect and target only; never receives orders). */
   selectedForeignBoat: number | null = null;
@@ -577,6 +579,7 @@ export class Game {
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
     if(request?.megafaunaVersion===1)ensureMegafaunaState(this.state); // opt-in FAUNA1 era and zone fauna with danger; absent = off
+    if(request?.populationVersion===1)ensureFaunaState(this.state); // every society hunts one shared wild stock that regrows only from what is left (src/game/population.ts); absent = the earlier free respawn
     if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.coloursVersion===1)(this.state as {colours?:1}).colours=1;else delete (this.state as {colours?:1}).colours; // rule 5: colours a society shows feed prestige (src/game/palette); absent = no prestige row
@@ -1921,7 +1924,7 @@ export class Game {
     this.selectedForeignBoat = null;
     this.selectedResource = null;
     this.selectedWaterReach = null;
-    this.selectedCritter = null;
+    this.selectedCritter = null;this.selectedCritters = [];
     for (const u of this.state.units) u.selected = false;
     for (const b of this.state.buildings) b.selected = false;
     this.state.selBld = null;
@@ -1995,7 +1998,7 @@ export class Game {
 
   selectCritter(animal:Critter,additive=false){
     if(!this.state.wildlife.includes(animal)||!huntable(this,animal,0)||(animal.hp>0?!this.visibleAt(animal.x,animal.z):!this.exploredAt(animal.x,animal.z)))return;
-    if(!additive)this.clearSelect();this.selectedCritter=animal;
+    if(!additive)this.clearSelect();this.selectedCritter=animal;if(!this.selectedCritters.includes(animal))this.selectedCritters=[...this.selectedCritters,animal];
   }
 
 
@@ -2114,7 +2117,7 @@ export class Game {
   /** Commit a fully validated command draft without regenerating the world. */
   commitCommunityState(next:GameState){
     this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.workBoard=new WorkBoard();
-    this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
+    this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
 
   interruptMission(u:Unit) {
@@ -2823,6 +2826,7 @@ export class Game {
             other !== c && other.species === c.species && other.hp > 0 &&
             Math.hypot(other.x - c.x, other.z - c.z) < 120);
           if (!herd) continue;
+          if (!faunaAllowsBirth(this,c.species)) continue; // populationVersion 1: births only from a viable, regrowing stock
           for (let attempt = 0; attempt < 24; attempt++) {
             const a = (modern?animalRand(this.state.seed,c.id,attempt+Math.floor(this.state.time/60)*31):Math.random()) * Math.PI * 2, d = 8 + (modern?animalRand(this.state.seed,c.id,attempt+7777+Math.floor(this.state.time/60)*31):Math.random()) * 14;
             const x = herd.x + Math.cos(a) * d, z = herd.z + Math.sin(a) * d;
@@ -2834,6 +2838,7 @@ export class Game {
             c.grazing={x,z};
             c.x = x; c.z = z; c.y = y + (c.species === "bird" ? 8 : 0);
             c.vx = 0; c.vz = 0;
+            faunaBirthSpent(this,c.species);
             break;
           }
         }
@@ -2892,6 +2897,7 @@ export class Game {
       if (Math.hypot(c.vx, c.vz) > 0.15) c.facing = Math.atan2(c.vx, c.vz);
     }
     if(modern)tickAnimals(this,active,dt,obstacles);
+    if(this.state.fauna)birthsWithoutCarcass(this,obstacles);
     return obstacles;
   }
 
@@ -6781,7 +6787,11 @@ export class Game {
         ...(fish||n.kind==="tree"||n.kind==="stone"?{type:n.kind}:{})
       };
     }
-    if(this.selectedCritter&&!units.length&&!this.state.selBld){const c=this.selectedCritter;if(!this.state.wildlife.includes(c)||!huntable(this,c,0)||(c.hp>0?!this.visibleAt(c.x,c.z):!this.exploredAt(c.x,c.z)))this.selectedCritter=null;else selection={name:c.hp>0?`Wild ${c.species}`:`${c.species} carcass`,type:c.species,info:c.hp>0?"Living wild animal · select hunters, then right-click to hunt":"Finite carcass · butcher and carry raw meat, hides and bones home before cooking or preserving",hp:c.hp>0?c.hp:c.carcass?.meat||0,maxHp:c.hp>0?c.maxHp:32,kind:"resource"};}
+    if(this.selectedCritter&&!units.length&&!this.state.selBld){const c=this.selectedCritter;if(!this.state.wildlife.includes(c)||!huntable(this,c,0)||(c.hp>0?!this.visibleAt(c.x,c.z):!this.exploredAt(c.x,c.z)))this.selectedCritter=null;else if(liveSelectedAnimals(this).length<=1)selection={name:c.hp>0?`Wild ${c.species}`:`${c.species} carcass`,type:c.species,info:c.hp>0?"Living wild animal · select hunters first, then click it to hunt":"Finite carcass · butcher and carry raw meat, hides and bones home before cooking or preserving",hp:c.hp>0?c.hp:c.carcass?.meat||0,maxHp:c.hp>0?c.maxHp:32,kind:"resource"};}
+    {const grp=!units.length&&!this.state.selBld?liveSelectedAnimals(this):[];if(grp.length&&(grp.length>1||!this.selectedCritter)){
+      const wildSet=new Set<Critter>(this.state.wildlife),tally=new Map<string,number>();for(const a of grp){const k=(wildSet.has(a)?'':'penned ')+a.species;tally.set(k,(tally.get(k)||0)+1);}
+      const lead=this.selectedCritter&&grp.includes(this.selectedCritter)?this.selectedCritter:grp[0],wildN=grp.filter(a=>wildSet.has(a)).length;
+      selection={name:grp.length>1?`${grp.length} animals`:wildSet.has(lead)?`Wild ${lead.species}`:`Penned ${lead.species}`,type:lead.species,info:`${[...tally].map(([k,n])=>`${n} ${k}`).join(' · ')}${wildN?" · select hunters first, then click to hunt":" · pen work is ordered at the pen"}`,hp:grp.reduce((n,a)=>n+a.hp,0),maxHp:grp.reduce((n,a)=>n+a.maxHp,0),kind:"resource"};}}
     if(this.selectedForeignBoat !== null) {
       const f=this.state.boats?.find(b=>b.id===this.selectedForeignBoat&&b.team!==0&&b.hp>0);
       if(f&&this.visibleAt(f.x,f.z)){

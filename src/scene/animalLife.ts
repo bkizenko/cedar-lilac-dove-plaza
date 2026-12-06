@@ -14,7 +14,7 @@ export function speciesFor(species:string,id:number,domestic:boolean):SpeciesId|
  const h=hashSeed(id,'species')%100;
  switch(species){
   case 'deer':return h<56?'redDeer':h<82?'fallowDeer':'roeDeer';
-  case 'boar':return 'boar';
+  case 'boar':case 'pig':return 'boar'; // the penned pig wears the boar's body, paler and tuskless (see lookFor)
   case 'goat':return domestic?'goat':'ibex';
   case 'sheep':return domestic?'sheep':'mouflon';
   case 'horse':return domestic?'horse':'wildHorse';
@@ -47,7 +47,8 @@ export function lookFor(c:CritterLike,domestic:boolean,season:number,within=.5):
  const lum=.9+r()*.2,warm=(r()-.5)*.08,cold=winterAmount(season,within)>.6?.04:0;
  const hornsOn=hornFactor(sp as QuadId,sex)>0&&age>.7&&!(season===0&&(sp==='redDeer'||sp==='fallowDeer'||sp==='roeDeer')&&within<.6)&&!(sp==='roeDeer'&&season===3&&false);
  const shoulder=q?q.real.shoulder:.5;
- return {species:sp,sex,age,size,seed:hashSeed(c.id,'seed')%100000,horns:hornsOn,coat:{spots,winter,seed:(c.id%97)/97,tint:[(lum+warm-cold)*dodo,(lum-cold*.5)*dodo,(lum-warm+cold)*dodo*(c.species==='dodo'?1.06:1)],scale:.8/shoulder}};
+ const pig=c.species==='pig',pale:[number,number,number]=pig?[1.55,1.2,1.0]:[1,1,1]; // undyed hide: the coat of a kept pig is lighter than a boar's, with no tusks
+ return {species:sp,sex,age,size,seed:hashSeed(c.id,'seed')%100000,horns:hornsOn&&!pig,coat:{spots:pig?0:spots,winter,seed:(c.id%97)/97,tint:[(lum+warm-cold)*dodo*pale[0],(lum-cold*.5)*dodo*pale[1],(lum-warm+cold)*dodo*(c.species==='dodo'?1.06:1)*pale[2]],scale:.8/shoulder}};
 }
 // ---------------------------------------------------------------------------------------------------------------- motion
 export type Motion={x:number;z:number;t:number;speed:number;phase:number;gait:Gait;gaitT:number;idleT:number;idle:Gait};

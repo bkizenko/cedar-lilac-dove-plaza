@@ -5,7 +5,7 @@ export const FEED_CATEGORIES:readonly {id:FeedCategory;label:string}[]=[
 ];
 const COURT=/\b(ruler|heir|crown|seat|throne|succe|regent|regency|coup|claim|oath|dynasty|married|marriage|wed|betroth|foster|funeral|mourn|died|tanist)/i;
 const NEIGH=/\b(neighbo|envoy|treaty|alliance|ally|trade|tribute|war|raid|peace|truce|blood.?price|captive|ransom|hostage|rival|house of|border)/i;
-const WILD=/\b(wolf|wolves|bear|boar|storm|flood|drought|wildfire|fire|predator|beast|famine|frost|lightning)/i;
+const WILD=/\b(wolf|wolves|bear|boar|extinct|dwindling|storm|flood|drought|wildfire|fire|predator|beast|famine|frost|lightning)/i;
 export function feedCategory(text:string):FeedCategory{
  if(COURT.test(text))return 'court';
  if(NEIGH.test(text))return 'neighbours';

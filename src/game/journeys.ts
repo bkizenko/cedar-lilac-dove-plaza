@@ -90,7 +90,7 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
       if(e.forage>=EXPLORER_FORAGE_RULES.periodSeconds){
         e.forage=0;const slot=Math.floor(g.state.time/EXPLORER_FORAGE_RULES.periodSeconds),room=expeditionForageRoom(u);
         const armed=u.type!=='worker'||!!u.militia||!!u.caravanArmed;
-        const got=forageAt(g,u,room,{hands:1,armed,roll:forageRoll(g,0x5e1f,u.id,slot)});
+        const got=forageAt(g,u,room,{hands:1,armed,roll:forageRoll(g,0x5e1f,u.id,slot),team:u.team});
         if(got)addExpeditionForage(g,u,got.amount,u.x,u.z,got.kind==='fish'?'cookedFish':got.kind==='game'?'meat':'berries');
         else nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds);
       }

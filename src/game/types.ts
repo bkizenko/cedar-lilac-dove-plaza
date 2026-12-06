@@ -123,7 +123,7 @@ export type Region = {
   clusterName: string;
 };
 
-export type CritterKind = "deer" | "boar" | "goat" | "sheep" | "horse" | "cattle" | "donkey" | "ox" | "bird" | "wolf" | import("./fauna").FaunaId;
+export type CritterKind = "deer" | "boar" | "goat" | "sheep" | "horse" | "cattle" | "donkey" | "ox" | "pig" | "bird" | "wolf" | import("./fauna").FaunaId;
 
 export type Critter = {
   /** Optional activity/herd state; present only in games started with animalBehaviourVersion 1. */
@@ -708,6 +708,8 @@ export type GameState = {
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
   mind?: import("./mind/state").MindState;
+  /** Per-species wild stock, regrowth and extinctions (src/game/population.ts); new-game option populationVersion 1; absent = the earlier free respawn. Sanitized on load, never rejects a save. */
+  fauna?: import("./population").FaunaState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */
   neighbours?: import("./neighbours/schema").NeighboursState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */

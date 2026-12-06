@@ -32,6 +32,6 @@ test('deer, wolves and carcasses are never offered for capture',()=>{
 });
 test('the 3D view draws a selection circle under a selected wild animal',async()=>{
  const src=await readFile(new URL('../src/scene/world.ts',import.meta.url),'utf8');
- assert.match(src,/const critter=game\.selectedCritter;/);assert.match(src,/\(game\.selectedCritter\?1:0\)/);
+ assert.match(src,/for\(const critter of game\.selectedCritters\.length\?game\.selectedCritters:game\.selectedCritter/);assert.match(src,/Math\.max\(game\.selectedCritter\?1:0,game\.selectedCritters\.length\)/);
  const hud=await readFile(new URL('../src/ui/Hud.tsx',import.meta.url),'utf8');assert.match(hud,/<WildAnimalCapture engine=\{engine\}\/>/);
 });
