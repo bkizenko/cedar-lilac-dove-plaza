@@ -1250,7 +1250,31 @@ export class Engine {
   clearSelection() {
     this.game.clearSelect();
     this.moveMode=false;
+    if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
     this.pushHud();
+  }
+
+  private lastEscape:{at:number;ids:number[];animal?:number}|null=null;
+  /** Escape once deselects (the keyboard does that); Escape twice within 0.7 s also clears the orders of the people (or the hunt on the animal) that were just deselected.
+   *  Returns true when this press was the second one and has been handled completely (selection is already empty). */
+  escapeSelection():boolean{
+    const now=performance.now(),prev=this.lastEscape,g=this.game;
+    if(prev&&now-prev.at<700&&(prev.ids.length||prev.animal!==undefined)){
+      this.lastEscape=null;this.moveMode=false;g.clearSelect();
+      if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
+      void this.dispatch(prev.ids.length?{kind:'clear-orders',unitIds:prev.ids}:{kind:'clear-orders',animalId:prev.animal}).then(r=>{if(r.accepted&&!this.disposed)this.presentationNotice(r.reason,3);}).catch(()=>{});
+      this.pushHud();return true;
+    }
+    const ids=g.selectedUnits().filter(u=>u.team===0).map(u=>u.id),animal=g.selectedCritter?.id??g.selectedCritters[0]?.id;
+    this.lastEscape=ids.length||animal!==undefined?{at:now,ids,animal}:null;
+    return false;
+  }
+
+  /** The Clear button: stop the selected people (or the hunt on the selected animal), keep them selected so the player sees them standing. */
+  clearOrdersNow(){
+    const g=this.game,ids=g.selectedUnits().filter(u=>u.team===0).map(u=>u.id),animal=g.selectedCritter?.id;
+    const command:EngineDispatchCommand=ids.length?{kind:'clear-orders',unitIds:ids}:{kind:'clear-orders',animalId:animal};
+    return this.dispatch(command);
   }
 
   assignJob(job: Parameters<Game["assignJob"]>[0]) {

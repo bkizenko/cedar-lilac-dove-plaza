@@ -69,6 +69,7 @@ import {PaidProjects} from './PaidProjects';
 import {NeedsPanel} from './NeedsPanel';
 import {HusbandryControls} from './HusbandryControls';
 import {WildAnimalCapture} from './WildAnimalCapture';
+import {SelectionClear} from './SelectionClear';
 import {BoatControls} from './BoatControls';
 import {cisternStored,cisternInflow,cisternCapacity} from '../game/cisterns';
 import {CopperStudyControl} from './CopperStudyControl';
@@ -872,7 +873,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
           <button type="button" className="min-h-11 w-full rounded-md border border-bronze/40 px-3 py-2 text-left" onClick={()=>{if(engine){massRaid(engine.game,sel.buildingId!);engine.pushHud();}}}>Mass raid · send all armed residents</button>
           {!selMin&&<p className="text-xs text-parchment-dim">Carriers unload first. Unarmed workers stay home. Civilian militia return to work when their raid ends.</p>}
         </div>}
-        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&<GameDisclosure label="Contact & orders" defaultOpen><ConflictControls engine={engine}/></GameDisclosure>}
+        {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&<GameDisclosure label="Contact & orders" defaultOpen><ConflictControls engine={engine}/>{sel.kind==="resource"&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}<SelectionClear engine={engine}/></GameDisclosure>}
         {!selMin&&engine&&sel.kind!=='none'&&sel.kind!=='boat'&&sel.type!=='waterReach'&&(sel.kind==='building'?<ProductionControls engine={engine}/>:<GameDisclosure label="Equipment & gathering" defaultOpen><ProductionControls engine={engine}/></GameDisclosure>)}
         {!selMin&&engine&&sel.kind!=='none'&&<SiegeRamControls engine={engine}/>}
         {!hideCommand&&!selMin&&engine&&((sel.kind==='unit'||sel.kind==='units')&&engine.game.selectedUnits().some(u=>u.team===0)||sel.kind==='boat'&&sel.team===0)&&<GameDisclosure label="Command" defaultOpen><CommanderControls engine={engine}/></GameDisclosure>}
@@ -901,7 +902,6 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 People join through birth or migration. Select adults to drill; right-click an enemy to fight.
               </p>
             )}
-            {sel.kind==="resource"&&engine&&(engine.game.selectedCritter||engine.game.selectedCritters.length>1)&&<WildAnimalCapture engine={engine}/>}
             {sel.kind==="resource"&&sel.type==="stone"&&engine&&<button className="mt-2 min-h-11 rounded-md border border-bronze/40 px-3" onClick={()=>{
               const rock=engine.game.selectedResource;
               if(rock?.kind==="stone"){engine.mineStones([rock.id]);engine.pushHud();}

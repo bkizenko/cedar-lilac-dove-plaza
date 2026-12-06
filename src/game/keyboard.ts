@@ -31,6 +31,7 @@ export class KeyboardCommands {
       }
       this.help = false;
       this.ledger = false;
+      if(e.escapeSelection())return;
       if(e.isWorkerSession)e.cancelPresentationInteraction();
       else {
         g.state.placing = null;
