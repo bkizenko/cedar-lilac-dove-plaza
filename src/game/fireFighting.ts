@@ -7,6 +7,7 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {FORCES} from './forces/rules';
+import {crewUnsafe} from './raidWar';
 
 export type WaterSource={kind:'well'|'cistern'|'water';x:number;z:number;distance:number;buildingId?:number};
 export type BucketLine={active:boolean;crew:number;need:number;water:WaterSource|null;/** why not, when inactive */reason:string};
@@ -35,6 +36,7 @@ export function waterSource(g:Game,b:Building):WaterSource|null{
 /** Whether a bucket line can work on this building now. No mutation. */
 export function bucketLine(g:Game,b:Building):BucketLine{
  const F=FORCES.fireGrid.fight,crew=bucketCrew(g,b).length,water=waterSource(g,b);
+ if(crewUnsafe(g,b))return{active:false,crew,need:F.crewMin,water,reason:'Armed foes are at the fire'};
  if(crew<F.crewMin)return{active:false,crew,need:F.crewMin,water,reason:`Needs ${F.crewMin} people within ${F.crewReach} m (${crew} there)`};
  if(!water)return{active:false,crew,need:F.crewMin,water:null,reason:`Needs a well, cistern or water within ${F.waterReach} m`};
  return{active:true,crew,need:F.crewMin,water,reason:''};
@@ -49,6 +51,8 @@ export function fightFire(g:Game,b:Building):BucketLine{
 /** Send idle workers to the fire: nearest first, up to crewMax in all, within callReach. A plain move order to a spot near the building, refreshed on each
  *  fire check so auto-work does not pull them away; they count toward the line once within crewReach. Returns the ids ordered. */
 export function callCrew(g:Game,b:Building,_burnId?:number):number[]{
+
+ if(crewUnsafe(g,b))return[]; // RAIDWAR: nobody carries a bucket into a melee
  const F=FORCES.fireGrid.fight,have=bucketCrew(g,b),out:number[]=[],pool:{u:Unit;d:number}[]=[];
  for(const u of g.state.units){
   if(u.hp<=0||u.team!==b.team||u.type!=='worker'||u.militia||u.boat)continue;
