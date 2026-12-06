@@ -329,6 +329,10 @@ export class WorkBoard {
   }
   private cellCounts: Map<number, number> | null = null;
   private cellCountsFor: Int32Array | null = null;
+  /** PERF-EXPLORE: walk-region label under (x,z) (0 = none), the same value connected() compares. */
+  componentAt(g: Game, x: number, z: number) { this.labelNavigation(g); return this.component(g, x, z); }
+  /** PERF-EXPLORE: identity of the current label array; changes whenever the regions are recomputed. */
+  labelsFor(g: Game) { this.labelNavigation(g); return this.labels; }
   connected(g: Game, ax: number, az: number, bx: number, bz: number) {
     this.labelNavigation(g);const a=this.component(g,ax,az);return a!==0&&a===this.component(g,bx,bz);
   }

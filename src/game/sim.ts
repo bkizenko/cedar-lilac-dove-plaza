@@ -3204,29 +3204,57 @@ export class Game {
     if(sent)this.onSfx('move');
   }
 
+  /** PERF-EXPLORE: the unit-independent, vision-independent part of findExploreTarget (walkable, inside the island ring) for every 2nd fog cell, in the original row order,
+   * with each cell's walk-region label and a per-label index list. Rebuilt only when the navigation revision, sea/tide level, cuts or deck set change, so an idle
+   * worker's search no longer calls walkable()/component() per unexplored cell. Never touches Math.random. */
+  private exploreCells:{key:string;board:WorkBoard;labels:Int32Array;xs:Float64Array;zs:Float64Array;vi:Int32Array;comp:Int32Array;byComp:Map<number,Int32Array>}|null=null;
+  private exploreCellsFor(){
+    const board=this.workBoard,labels=board.labelsFor(this),w=this.world as {waterY:number;seaTideY?:number;islandR:number;options?:unknown};
+    let decks=0;for(const b of this.bridges)if(this.finished(b))decks++;
+    const n=this.fowW,key=`${this.navRevision}|${w.waterY}|${w.seaTideY??0}|${this.state.excavations?.length??0}|${decks}|${n}|${this.world.size}|${w.islandR}|${w.options?1:0}`;
+    const old=this.exploreCells;
+    if(old&&old.key===key&&old.board===board&&old.labels===labels)return old;
+    const cell=this.world.size/n,half=this.world.size/2,xs:number[]=[],zs:number[]=[],vi:number[]=[],comp:number[]=[];
+    for(let iz=1;iz<n-1;iz+=2)for(let ix=1;ix<n-1;ix+=2){
+      const wx=-half+(ix+.5)*cell,wz=-half+(iz+.5)*cell;
+      if(!this.walkable(wx,wz))continue;
+      if(!w.options&&Math.hypot(wx,wz)>w.islandR-8)continue;
+      xs.push(wx);zs.push(wz);vi.push(iz*n+ix);comp.push(board.componentAt(this,wx,wz));
+    }
+    const groups=new Map<number,number[]>();
+    for(let i=0;i<comp.length;i++){let l=groups.get(comp[i]);if(!l){l=[];groups.set(comp[i],l);}l.push(i);}
+    const byComp=new Map<number,Int32Array>();for(const [k,l] of groups)byComp.set(k,Int32Array.from(l));
+    const built={key,board,labels,xs:Float64Array.from(xs),zs:Float64Array.from(zs),vi:Int32Array.from(vi),comp:Int32Array.from(comp),byComp};
+    this.exploreCells=built;return built;
+  }
+
   findExploreTarget(u: Unit, goatPen?: Building): { x: number; z: number } | null {
     const n = this.fowW;
-    const cell = this.world.size / n;
     let best: { x: number; z: number } | null = null;
     let bd = 1e12;
-    const step = 2;
-    for (let iz = 1; iz < n - 1; iz += step) {
-      for (let ix = 1; ix < n - 1; ix += step) {
-        if (this.vision[iz * n + ix] !== 0) continue;
-        const wx = -(this.world.size/2) + (ix + 0.5) * cell;
-        const wz = -(this.world.size/2) + (iz + 0.5) * cell;
-        if (goatPen && Math.hypot(wx-goatPen.x,wz-goatPen.z)>=HERD.searchRadiusMeters) continue;
-        if (!this.walkable(wx, wz)) continue;
-        if(!connectedForUnit(this,u,wx,wz))continue;
-        if (!this.world.options&&Math.hypot(wx, wz) > this.world.islandR - 8) continue;
-        const d = Math.hypot(wx - u.x, wz - u.z);
-        if (d < 12) continue;
-        const habitat = goatPen ? habitatKindAt(this, wx, wz) : undefined;
-        const score = d * (habitat === 'hills' ? 0.6 : habitat === 'forest' ? 0.8 : 1) + Math.random() * 8;
-        if (score < bd) {
-          bd = score;
-          best = { x: wx, z: wz };
-        }
+    const vision=this.vision;
+    const C=this.exploreCellsFor(),xs=C.xs,zs=C.zs,vi=C.vi;
+    // Same candidates in the same order as the old full-grid scan, so the Math.random() call sequence is unchanged.
+    let list:Int32Array|null=null;
+    if(u.haulage!=='canoe'){
+      const a=this.workBoard.componentAt(this,u.x,u.z);
+      if(a===0)return null; // connected() is false for every cell: the old scan found nothing and drew no random numbers
+      list=C.byComp.get(a)||null;if(!list)return null;
+    }
+    const count=list?list.length:xs.length;
+    for(let k=0;k<count;k++){
+      const i=list?list[k]:k;
+      if(vision[vi[i]]!==0)continue;
+      const wx=xs[i],wz=zs[i];
+      if(goatPen&&Math.hypot(wx-goatPen.x,wz-goatPen.z)>=HERD.searchRadiusMeters)continue;
+      if(!list&&!connectedForUnit(this,u,wx,wz))continue;
+      const d = Math.hypot(wx - u.x, wz - u.z);
+      if (d < 12) continue;
+      const habitat = goatPen ? habitatKindAt(this, wx, wz) : undefined;
+      const score = d * (habitat === 'hills' ? 0.6 : habitat === 'forest' ? 0.8 : 1) + Math.random() * 8;
+      if (score < bd) {
+        bd = score;
+        best = { x: wx, z: wz };
       }
     }
     return best;
