@@ -6,13 +6,13 @@ import type {BridgeSpan} from '../../game/transport';
 import {BUILDINGS} from '../../game/constants';
 import {CLEAR_SPAN_TYPES,clearSpan,ROOF_METHOD_NAMES} from '../../game/buildingTraits';
 import {weightClassOf} from '../../game/slopeTiers';
-import {FORCES,STRUCTURE_RULES,forcesEnabled,stateOf,margin as ratio,exposure,structureWind,windMargin,wallMaterial,storeysOf,maxStoreysFor,spanCapacity,footingSkip,setFootingSkip,floodFreeboard,type StructureState} from '../../game/forces/index';
+import {FORCES,STRUCTURE_RULES,forcesEnabled,stateOf,margin as ratio,exposure,structureWind,windMargin,wallMaterial,storeysOf,maxStoreysFor,spanCapacity,aisleQuote,footingSkip,setFootingSkip,floodFreeboard,type StructureState} from '../../game/forces/index';
 import {bridgeKindOf,bridgeRating,BRIDGE_TECHNIQUES,FLOOD_RISE_METRES} from '../../game/bridgeSpans';
 import {weatherFactors} from '../../game/forces/weather';
 import {STATE_WORD} from './forcesModel';
 
 export type MarginKey='bearing'|'span'|'storeys'|'wind'|'flood'|'rating';
-export type MarginRow={key:MarginKey;label:string;state:StructureState;word:string;/** capacity / demand, null when nothing bears on it */margin:number|null;detail:string;remedy:string|null};
+export type MarginRow={key:MarginKey;label:string;state:StructureState;word:string;/** capacity / demand, null when nothing bears on it */margin:number|null;detail:string;remedy:string|null;/** aisledVersion: stands on interior posts; the card always shows its text */aisled?:true};
 export type FootingToggle={on:boolean;/** goods and labour the footing would cost if laid */cost:string;note:string};
 export type PlacementCardModel={title:string;rows:MarginRow[];footing:FootingToggle|null;worst:StructureState;refused:string|null};
 const RANK:Record<StructureState,number>={sound:0,strained:1,failing:2,collapsed:3};
@@ -46,7 +46,9 @@ export function placementCardModel(g:Game,i:PlacementInput):PlacementCardModel|n
  // roof span (F3): clear span against the widest roof the builders can raise.
  if(CLEAR_SPAN_TYPES.has(i.type as never)){
   const span=clearSpan({w:i.w,d:i.d}),cap=spanCapacity(g,team),m=ratio(cap.metres,span);
-  rows.push(row('span','Roof span',m,`${span} m clear span, ${ROOF_METHOD_NAMES[cap.method]} roof carries ${cap.metres} m`,'Build smaller, or learn a longer-span roof method'));
+  const aq=aisleQuote(g,i.type,i.w,i.d,team);
+  if(aq)rows.push({...row('span','Roof span',Infinity,`${aq.span} m is over the ${aq.cap} m a ${aq.method} roof carries: ${aq.rows} post row${aq.rows===1?'':'s'}, ${aq.bay} m bays · +${aq.wood} wood, +${aq.work} s labour, ${aq.floorLoss}% less floor`,null),word:'Aisled',remedy:'A longer-span roof builds it open and the posts come out',aisled:true});
+  else rows.push(row('span','Roof span',m,`${span} m clear span, ${ROOF_METHOD_NAMES[cap.method]} roof carries ${cap.metres} m`,'Build smaller, or learn a longer-span roof method'));
  }
  // storeys (F3): storeys against the wall material's limit.
  const mat=wallMaterial({type:i.type as never}),storeys=i.tierStoreys??storeysOf({type:i.type as never}),max=maxStoreysFor(mat);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type {Game} from "../../game/sim";
-import {FORCES_VIS,STATE_COLOUR,stressVisuals,ruinVisuals,crackPieces,propPieces,debrisPieces,collapseAnim,type StressVisual,type RuinVisual} from "./forcesVisuals";
+import {FORCES_VIS,STATE_COLOUR,stressVisuals,ruinVisuals,crackPieces,propPieces,aislePostVisuals,debrisPieces,collapseAnim,type StressVisual,type RuinVisual} from "./forcesVisuals";
 /** Stress states on buildings (F8): a translucent tint shell (amber Strained, red Failing) that leans with the building, dark crack
  *  decals and leaning timber props on a Failing one, and a heap of debris with a dust puff for a collapsed one (the collapse animation
  *  plays for collapseSeconds after the stress record's `since`, then the heap rests). The real building lean is applied by the
@@ -9,7 +9,7 @@ import {FORCES_VIS,STATE_COLOUR,stressVisuals,ruinVisuals,crackPieces,propPieces
 export const STRESS_CAPS=Object.freeze({shells:FORCES_VIS.maxStressed,cracks:FORCES_VIS.maxStressed*FORCES_VIS.cracksPerFailing,props:FORCES_VIS.maxStressed*FORCES_VIS.propsPerFailing,debris:FORCES_VIS.maxRuins*FORCES_VIS.debrisPerRuin,dust:FORCES_VIS.maxRuins});
 const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_e=new THREE.Euler(),_c=new THREE.Color();
 export class StressLayer{
- private shells:THREE.InstancedMesh;private cracks:THREE.InstancedMesh;private props:THREE.InstancedMesh;private debris:THREE.InstancedMesh;private dust:THREE.InstancedMesh;
+ private shells:THREE.InstancedMesh;private cracks:THREE.InstancedMesh;private props:THREE.InstancedMesh;private debris:THREE.InstancedMesh;private dust:THREE.InstancedMesh;private posts:THREE.InstancedMesh;private postKey='';
  private meshes:THREE.InstancedMesh[];private key='';private stress:StressVisual[]=[];private ruins:RuinVisual[]=[];private lastScan=-1e9;
  private scene:THREE.Scene;
  constructor(scene:THREE.Scene){this.scene=scene;
@@ -21,7 +21,8 @@ export class StressLayer{
   this.props=mk(unit,new THREE.MeshStandardMaterial({color:0x7a5a3c,roughness:1}),STRESS_CAPS.props,'forces-props',true);
   this.debris=mk(unit,new THREE.MeshStandardMaterial({color:0x8a7c68,roughness:1}),STRESS_CAPS.debris,'forces-debris',true);
   this.dust=mk(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xb8aa96,transparent:true,opacity:.32,depthWrite:false}),STRESS_CAPS.dust,'forces-dust');
-  this.meshes=[this.shells,this.cracks,this.props,this.debris,this.dust];
+  this.posts=mk(unit,new THREE.MeshStandardMaterial({color:0x6e5238,roughness:1}),FORCES_VIS.maxAislePosts,'forces-aisle-posts',true);
+  this.meshes=[this.shells,this.cracks,this.props,this.debris,this.dust,this.posts];
  }
  private put(mesh:THREE.InstancedMesh,i:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,pitch:number,yaw:number,roll:number,colour:number|null,shade=1){
   _p.set(x,y,z);_e.set(pitch,yaw,roll,"YXZ");_q.setFromEuler(_e);_s.set(sx,sy,sz);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
@@ -33,6 +34,8 @@ export class StressLayer{
   const animating=this.ruins.some(r=>g.state.time-r.since<FORCES_VIS.collapseSeconds&&!g.state.paused);
   if(nowMs-this.lastScan>=FORCES_VIS.scanSeconds*1000){
    this.lastScan=nowMs;this.stress=stressVisuals(g);this.ruins=ruinVisuals(g);
+   const ap=aislePostVisuals(g),pk=ap.length+':'+(ap[0]?.x??0)+':'+(ap[ap.length-1]?.z??0);
+   if(pk!==this.postKey){this.postKey=pk;let i=0;for(const a of ap)this.put(this.posts,i++,a.x,a.y,a.z,.28,a.h,.28,0,a.yaw,0,null);this.posts.count=ap.length;this.done();}
    const key=this.stress.map(s=>`${s.id}${s.state[0]}`).join(',')+'|'+this.ruins.map(r=>`${r.id}@${r.since}`).join(',');
    if(key!==this.key){this.key=key;this.buildStatic();this.buildRuins(g);return;}
   }
@@ -60,8 +63,8 @@ export class StressLayer{
   }
   this.debris.count=nd;this.dust.count=nu;this.done();
  }
- clear(){this.key='';this.stress=[];this.ruins=[];for(const m of this.meshes)m.count=0;}
+ clear(){this.key='';this.postKey='';this.stress=[];this.ruins=[];for(const m of this.meshes)m.count=0;}
  /** Counts for tests and the performance readout. */
- stats(){return{shells:this.shells.count,cracks:this.cracks.count,props:this.props.count,debris:this.debris.count,dust:this.dust.count,drawCalls:this.meshes.filter(m=>m.count>0).length};}
+ stats(){return{shells:this.shells.count,cracks:this.cracks.count,props:this.props.count,debris:this.debris.count,dust:this.dust.count,posts:this.posts.count,drawCalls:this.meshes.filter(m=>m.count>0).length};}
  dispose(){for(const m of this.meshes){this.scene.remove(m);m.geometry.dispose();(m.material as THREE.Material).dispose();m.dispose();}}
 }

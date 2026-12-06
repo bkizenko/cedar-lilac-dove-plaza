@@ -5,13 +5,14 @@ import type {Game} from '../../game/sim';
 import type {Building} from '../../game/types';
 import type {BridgeSpan} from '../../game/transport';
 import {BRIDGE_WIDTH} from '../../game/transport';
+import {AISLE_RULES} from '../../game/buildingTraits';
 import {FORCES,STRUCTURE_RULES,forcesEnabled,bridgeState,exposure,windHere,footprintBearing,storeysOf,type StructureState,type Bearing} from '../../game/forces/index';
 import {bridgeKindOf,layoutPiers,FLOOD_RISE_METRES} from '../../game/bridgeSpans';
 import {routeCorridors,type Corridor} from '../../game/routeWear';
 
 /** Hard caps. Every layer allocates once at these sizes and never grows. */
 export const FORCES_VIS=Object.freeze({
- maxStressed:48,cracksPerFailing:3,propsPerFailing:2,maxRuins:24,debrisPerRuin:8,collapseSeconds:6,
+ maxStressed:48,maxAislePosts:480,cracksPerFailing:3,propsPerFailing:2,maxRuins:24,debrisPerRuin:8,collapseSeconds:6,
  maxPiers:24,maxHatch:20,maxRouteSegments:480,routeStep:3,stressMapCap:40,scanSeconds:.25,
  /** a collapsed building's heap is drawn while its stress record is this many sim seconds old */heapSeconds:2400,
 });
@@ -48,6 +49,21 @@ export function stressVisuals(g:Game,cap=FORCES_VIS.maxStressed):StressVisual[]{
    cracks:failing?FORCES_VIS.cracksPerFailing:0,props:failing?FORCES_VIS.propsPerFailing:0,lean:leanFor(s.state,b.id)});
  }
  out.sort((a,b)=>RANK[b.state]-RANK[a.state]||a.id-b.id);return out.slice(0,cap);
+}
+/** Interior posts of aisled halls (aisledVersion worlds): where each post stands, in world space, rows along the long side. Capped; empty without state.forces.aisled. */
+export type AislePost={x:number;z:number;y:number;h:number;yaw:number};
+export function aislePostVisuals(g:Game,cap=FORCES_VIS.maxAislePosts):AislePost[]{
+ if(g.state.forces?.aisled!==1)return [];const out:AislePost[]=[];
+ for(const b of g.state.buildings){
+  if(!b.aisled||b.hp<=0||!seen(g,b))continue;
+  const along=b.w>=b.d,L=along?b.w:b.d,S=along?b.d:b.w,per=Math.max(1,Math.floor(L/AISLE_RULES.postSpacing))+1,y=g.height(b.x,b.z),h=Math.max(2.4,heightOf(b)*.8);
+  for(let r=1;r<=b.aisled;r++)for(let k=0;k<per;k++){
+   if(out.length>=cap)return out;
+   const u=(r/(b.aisled+1)-.5)*S,v=((k+.5)/per-.5)*L; // across the short side, along the long side
+   out.push({x:b.x+(along?v:u),z:b.z+(along?u:v),y,h,yaw:0});
+  }
+ }
+ return out;
 }
 /** Collapsed buildings still showing as a heap: stress record not older than heapSeconds. Newest first, capped. */
 export function ruinVisuals(g:Game,cap=FORCES_VIS.maxRuins):RuinVisual[]{

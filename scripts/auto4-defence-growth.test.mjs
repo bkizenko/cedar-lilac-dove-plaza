@@ -46,9 +46,10 @@ test('BT7 seed, Full Hearthwild, Auto on at t0: defence exists, guard holds, pop
 }));
 test('overflow earns a storehouse, fields diversify, stale pregnancy is cleared (small world)',{timeout:900000},()=>seeded(()=>{
  const g=new Game();g.reset(4242,21,{size:1040,layout:'pangaea',difficulty:'normal',...FULL_HEARTHWILD_FLAGS});g.enterIsland();g.checkVictory=()=>{};g.setAutoWork(true);
- // Full Hearthwild at age 0: the barracks roof (8.2 m) is beyond a 6 m post and thatch span, so Auto defence does not ask for it
- assert.equal(g.tribe(0).age,0);assert.equal(barracksRaisable(g,0),false,'8.2 m barracks cannot be raised at age 0');
- assert.ok(!autoDefenceBuildWants(g,0).includes('barracks'));
+ // Full Hearthwild at age 0: the barracks roof (8.2 m) is beyond a 6 m post and thatch span, so it is raised as an aisled hall (interior posts), never refused;
+ // a forces-only world without aisledVersion keeps the earlier refusal
+ assert.equal(g.tribe(0).age,0);assert.equal(barracksRaisable(g,0),true,'8.2 m barracks is raised aisled at age 0');
+ const noAisle=new Game();noAisle.reset(4242,21,{size:1040,layout:'pangaea',forcesVersion:1});noAisle.enterIsland();assert.equal(barracksRaisable(noAisle,0),false,'forces without aisledVersion: 8.2 m barracks refused at age 0');
  const legacy=new Game();legacy.reset(4242,21,{size:1040,layout:'pangaea'});legacy.enterIsland();assert.equal(barracksRaisable(legacy,0),true,'no forces layer: no span rule');
  for(let i=0;i<600;i++)g.step(.34);
  const t=g.tribe(0);t.wood=resourceCap(g,0,'wood')*2;assert.equal(overflowing(g,0),true);
