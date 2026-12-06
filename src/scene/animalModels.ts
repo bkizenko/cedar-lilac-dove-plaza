@@ -25,6 +25,7 @@ export function hornFactor(id:QuadId,sex:Sex):number{
   case 'ibex':return sex==='m'?1:.45;
   case 'goat':case 'sheep':return sex==='m'?1:.5;
   case 'aurochs':return 1;case 'cattle':return sex==='m'?1:.8;
+  case 'mammoth':case 'woollyRhino':return 1;case 'giantDeer':return sex==='m'?1:0;
   case 'boar':return sex==='m'?1:0;
   default:return 0;
  }
@@ -175,6 +176,9 @@ function addHorns(m:Mesh,sp:QuadSpec,sg:number,o:Opts,k:number,t:Tier){
  switch(sp.id){
   case 'redDeer':antlerRed(m,sg,.8+.45*r(),o.seed+sg,[8,10,12][o.seed%3],col,seg);break;
   case 'fallowDeer':antlerFallow(m,sg,.8+.35*r(),col,seg);break;
+  case 'giantDeer':antlerFallow(m,sg,1.9+.4*r(),col,seg);break;
+  case 'mammoth':hornCurve(m,([[0,0,.02],[.12,-.12,.08],[.34,-.3,.16],[.62,-.36,.2],[.9,-.2,.2],[1.08,.06,.15]] as [number,number,number][]).map(([x,y,z])=>[x*1.7,y*1.7,z*1.7] as [number,number,number]),.07,.012,sg,col,seg);break;
+  case 'woollyRhino':hornCurve(m,([[0,0,.01],[.1,.12,.01],[.2,.3,.01],[.3,.52,.0]] as [number,number,number][]).map(([x,y,z])=>[x*1.6,y*1.6,z] as [number,number,number]),.06,.012,sg,col,seg);break;
   case 'roeDeer':antlerRoe(m,sg,.85+.3*r(),col,seg);break;
   case 'aurochs':hornCurve(m,[[0,0,.02],[.0,.03,.1],[.04,.09,.2],[.13,.17,.28],[.26,.27,.31],[.38,.37,.28],[.43,.49,.22]],.036,.006,sg,col,seg);break;
   case 'cattle':hornCurve(m,[[0,0,.02],[.0,.02,.08],[.03,.07,.15],[.09,.13,.2],[.16,.2,.22],[.2,.28,.2]].map(([x,y,z])=>[x*sc,y*sc,z*sc] as [number,number,number]),.03,.006,sg,col,seg);break;

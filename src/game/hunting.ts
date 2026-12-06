@@ -10,17 +10,22 @@ import { predisposition } from "./people";
 import {WildlifeObstacles,moveGroundWildlife} from "./wildlifeMovement";
 import {nearbyStepBuildings} from "./buildingQueries";
 import {noteAttack} from "./animalBehaviour";
+import {FAUNA,FAUNA_IDS,isFaunaId,faunaIvory,type FaunaId} from "./fauna";
 
-export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:number;prepared?:true;preparationWork?:number;skinningWork?:number };
+export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:number;ivory?:number;prepared?:true;preparationWork?:number;skinningWork?:number };
 /** Tunable game work seconds, not a historical time measurement. */
 export const CARCASS_PROCESSING_RULES={gutSeconds:2,skinSeconds:3} as const;
 export type HuntableCritter = Critter & { carcass?: Carcass };
-export const CARCASS_MEAT = { deer: 24, boar: 32, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12 } as const;
+const fauna=<K extends 'meat'|'hides'|'bones'>(k:K)=>Object.fromEntries(FAUNA_IDS.map(id=>[id,FAUNA[id][k]])) as Record<FaunaId,number>;
+export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boar: 32, goat: 16, sheep:16, horse:48, donkey:36, cattle:60, ox:68, bird: 0, wolf: 12, ...fauna('meat') };
 /** Raw hides a kill yields by body size. A raw hide must be fleshed/scraped (butcher), then dried or tanned, before any clothing recipe can use it. */
-export const CARCASS_HIDES = { deer: 2, boar: 2, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1 } as const;
+export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
+const FAUNA_BONES=fauna('bones');
 
 /** Most bones a carcass yields (husbandry and hunting both write 2, boar 3). */
-export const carcassBones=(species:CritterKind)=>species==='boar'?3:2;
+export const carcassBones=(species:CritterKind)=>species==='boar'?3:isFaunaId(species)?FAUNA_BONES[species]:2;
+/** Raw ivory a kill yields (mammoth tusks); 0 for every other species. */
+export const carcassIvory=(species:CritterKind)=>faunaIvory(species);
 /** Why a carcass record is not a state play can produce, or null when it is valid. Old dead wildlife has no carcass field: loading cannot recreate eaten meat. */
 export function carcassStateIssue(value: unknown, species: CritterKind, hp: number, now: number):string|null {
   if (value === undefined) return null;
@@ -32,6 +37,7 @@ export function carcassStateIssue(value: unknown, species: CritterKind, hp: numb
   if(!inRange(c.meat,CARCASS_MEAT[species]))return `carcass.meat ${c.meat} outside 0..${CARCASS_MEAT[species]}`;
   if(c.hides!==undefined&&!inRange(c.hides,maxHides))return `carcass.hides ${c.hides} outside 0..${maxHides}`;
   if(c.bones!==undefined&&!inRange(c.bones,maxBones))return `carcass.bones ${c.bones} outside 0..${maxBones}`;
+  if(c.ivory!==undefined&&!inRange(c.ivory,carcassIvory(species)))return `carcass.ivory ${c.ivory} outside 0..${carcassIvory(species)}`;
   if(c.prepared!==undefined&&c.prepared!==true)return `carcass.prepared ${String(c.prepared)}`;
   if(c.preparationWork!==undefined&&!inRange(c.preparationWork,P.gutSeconds))return `carcass.preparationWork ${c.preparationWork} outside 0..${P.gutSeconds}`;
   if(c.skinningWork!==undefined&&!inRange(c.skinningWork,P.skinSeconds))return `carcass.skinningWork ${c.skinningWork} outside 0..${P.skinSeconds}`;
@@ -79,11 +85,15 @@ export function wildlifeFleeSpeed(c: Critter) {
  * use loose stones, following the existing game's non-inventoried ammunition rule. */
 export const HUNTING_WEAPONS={stone:{range:5,period:1.1,damage:1,speed:16},bow:{range:8,period:.9,damage:1.5,speed:22},spear:{range:2.6,period:.9,damage:1.5,speed:0},blade:{range:1.8,period:.9,damage:1.5,speed:0}} as const;
 export function huntingWeapon(u:Unit):keyof typeof HUNTING_WEAPONS{return ['archer','arquebusier','rifleman','fieldGun','ranger'].includes(u.type)?'bow':u.type==='spearman'||u.type==='hoplite'||u.type==='pikeman'||u.type==='worker'&&u.militia?'spear':['swordsman','cavalry','warden'].includes(u.type)?'blade':'stone';}
+/** FAUNA1 seams (src/game/megafauna.ts fills them in when it loads): provoke answers a hit, brave decides whether a person dares start a hunt. Empty = the earlier game. */
+export const faunaHooks:{provoke?:(g:Game,c:Critter,attackerId?:number)=>void;brave?:(g:Game,u:Unit,c:Critter)=>boolean}={};
+/** A person's blow on a wild animal outside the hunting task (fighting back when it charges). */
+export function strikeAnimal(g:Game,c:Critter,damage:number,u:Unit){damagePrey(g,c as HuntableCritter,damage,u.team,u.id);}
 function damagePrey(g:Game,c:HuntableCritter,damage:number,team:number,attackerId?:number){
- if(c.hp<=0)return;c.hp=Math.max(0,c.hp-damage);if(team===0)g.onSfx('hit');
+ if(c.hp<=0)return;c.hp=Math.max(0,c.hp-damage);if(g.state.megafauna)faunaHooks.provoke?.(g,c,attackerId);if(team===0)g.onSfx('hit');
  if(c.beh){const a=attackerId!==undefined?g.state.units.find(u=>u.id===attackerId):undefined;noteAttack(g,c,a?.x??c.x,a?.z??c.z);}
  if(c.hp>0&&c.species==='boar'&&attackerId!==undefined){const u=g.state.units.find(u=>u.id===attackerId&&u.hp>0);if(u)c.huntDefense={hunterId:u.id,expiresAt:g.state.time+HUNTING_HAZARD_RULES.alertSeconds,nextAttackAt:Math.max(g.state.time,c.huntDefense?.nextAttackAt??0),lastX:u.x,lastZ:u.z};}
- if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:carcassBones(c.species)}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
+ if(c.hp===0){delete c.huntDefense;c.carcass={meat:CARCASS_MEAT[c.species],diedAt:g.state.time,...(animalProcessingEnabled(g,team)?{hides:CARCASS_HIDES[c.species],bones:carcassBones(c.species),...(carcassIvory(c.species)>0?{ivory:carcassIvory(c.species)}:{})}:{})};c.vx=0;c.vz=0;c.wanderT=600;g.workBoard.reset();g.addBurst(c.x,c.y+.3,c.z,'#8a5a3a',6);if(team===0)g.addFloater(c.x,c.y+1.8,c.z,`${CARCASS_MEAT[c.species]} meat to carry home`,'#efe4b0');}
 }
 /** Named game parameters; ammunition remains the existing non-inventoried rule. */
 export const HUNTING_FLIGHT_RULES={terrainProbeMeters:.5,bodyRadiusMeters:.55,maxLeadSeconds:.8,maxFlightSeconds:2,maxProjectiles:40} as const;
@@ -164,6 +174,7 @@ export function workerHuntAI(g: Game, u: Unit, dt: number): boolean {
     finishTask(g, u, c.hp>0?"This goat is reserved for taming — finding other food":"The carcass is exhausted or spoiled — finding other food");
     return true;
   }
+  if(c.hp>0&&g.state.megafauna&&faunaHooks.brave&&!faunaHooks.brave(g,u,c)){markHuntBlocked(g,c.id);u.blockedTask=c.id;u.retryWorkAt=g.state.time+30;finishTask(g,u,`Too dangerous without a weapon or company — finding other food`);return true;}
   if (u.carry > 0 && (u.carryType !== "food" || (u.carryFood || "provisions") !== "meat" || animalProcessingEnabled(g,u.team)&&!u.rawHuntMeat)) {
     u.order = "return"; u.workReason = "Delivering the current load before hunting";
     return true;

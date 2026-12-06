@@ -30,8 +30,9 @@ import {injureRecord,entryMastery,levelWord} from './skills';
 import {isDependent} from './settlement';
 import {isRivalTeam} from './factions';
 import {lifeEvent} from './communities';
+import {recentAnimalHit} from './megafauna';
 
-export const INJURY_CAUSES=['combat','fire','collapse','cold','hunger','illness','accident'] as const;
+export const INJURY_CAUSES=['combat','fire','collapse','cold','hunger','illness','accident','animal'] as const;
 export type InjuryCause=typeof INJURY_CAUSES[number];
 export const INJURY_RULES=Object.freeze({
  version:1,checkSeconds:5,maxElapsed:30,maxWounds:64,maxRivalWounds:96,maxTeams:8,
@@ -65,13 +66,14 @@ export function ensureInjuriesState(s:GameState){s.injuries??=emptyInjuryState(s
 
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const hash=(a:number,b:number,c=0)=>{let h=(Math.imul(a|0,374761393)^Math.imul((b|0)+7,668265263)^Math.imul((c|0)+53,0xc2b2ae35))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296;};
-const NAMES:Record<InjuryCause,string>={combat:'a battle wound',fire:'burns',collapse:'a fall in a collapse',cold:'frostbite and chill',hunger:'weakness from hunger and thirst',illness:'a weakened frame after fever',accident:'an injury'};
+const NAMES:Record<InjuryCause,string>={combat:'a battle wound',fire:'burns',collapse:'a fall in a collapse',cold:'frostbite and chill',hunger:'weakness from hunger and thirst',illness:'a weakened frame after fever',accident:'an injury',animal:'a mauling by a wild animal'};
 const nameOf=(u:Unit)=>u.name||`Resident ${u.id}`;
 function note(g:Game,s:InjuryState,team:number,text:string,loud=false){if(team!==0)return;s.log.push({at:g.state.time,text});while(s.log.length>R.maxLog)s.log.shift();if(loud)lifeEvent(g,0,text);}
 const inScope=(u:Unit)=>(u.team===0||isRivalTeam(u.team))&&u.hp>0&&!u.prisoner&&!u.visit&&!u.boat;
 
 /** Best-fitting cause for a hit-point loss with no source attached. */
 export function inferCause(g:Game,u:Unit):InjuryCause{
+ if(g.state.megafauna&&recentAnimalHit(g,u.id))return 'animal'; // FAUNA1: a charging animal's blow
  const f=g.state.fires;
  if(f){
   for(const b of f.burning)if(Math.hypot(b.x-u.x,b.z-u.z)<=R.fireMetres)return 'fire';

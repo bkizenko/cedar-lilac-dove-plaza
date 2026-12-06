@@ -21,7 +21,9 @@ export function speciesFor(species:string,id:number,domestic:boolean):SpeciesId|
   case 'donkey':return 'donkey';
   case 'cattle':case 'ox':return domestic?'cattle':'aurochs';
   case 'bird':return h<58?'duck':h<86?'goose':'raptor';
-  case 'wolf':case 'fox':case 'bear':case 'hare':case 'duck':case 'goose':case 'raptor':return species as SpeciesId;
+  case 'mammoth':case 'woollyRhino':case 'giantDeer':case 'lion':case 'hyena':case 'aurochs':case 'bear':return species as SpeciesId;
+  case 'dodo':return 'goose';
+  case 'wolf':case 'fox':case 'hare':case 'duck':case 'goose':case 'raptor':return species as SpeciesId;
   default:return null;
  }
 }
@@ -29,7 +31,7 @@ export function speciesFor(species:string,id:number,domestic:boolean):SpeciesId|
 export function lookFor(c:CritterLike,domestic:boolean,season:number,within=.5):Look|null{
  const sp=speciesFor(c.species,c.id,domestic);if(!sp)return null;
  const r=seededRandom(hashSeed(c.id,'look',sp)),sex:Sex=c.sex?(c.sex==='male'?'m':'f'):r()<.42?'m':'f';
- const typical=TYPICAL_SCALE[c.species]??1;
+ const typical=TYPICAL_SCALE[c.species]??1,dodo=c.species==='dodo'?.62:1; // FAUNA1: the dodo is the goose rig, larger and grey-brown
  let age=1;
  if(c.adultScale)age=Math.max(.1,Math.min(1,c.scale/c.adultScale));
  else if(r()<.13)age=.2+r()*.45;
@@ -45,7 +47,7 @@ export function lookFor(c:CritterLike,domestic:boolean,season:number,within=.5):
  const lum=.9+r()*.2,warm=(r()-.5)*.08,cold=winterAmount(season,within)>.6?.04:0;
  const hornsOn=hornFactor(sp as QuadId,sex)>0&&age>.7&&!(season===0&&(sp==='redDeer'||sp==='fallowDeer'||sp==='roeDeer')&&within<.6)&&!(sp==='roeDeer'&&season===3&&false);
  const shoulder=q?q.real.shoulder:.5;
- return {species:sp,sex,age,size,seed:hashSeed(c.id,'seed')%100000,horns:hornsOn,coat:{spots,winter,seed:(c.id%97)/97,tint:[lum+warm-cold,lum-cold*.5,lum-warm+cold],scale:.8/shoulder}};
+ return {species:sp,sex,age,size,seed:hashSeed(c.id,'seed')%100000,horns:hornsOn,coat:{spots,winter,seed:(c.id%97)/97,tint:[(lum+warm-cold)*dodo,(lum-cold*.5)*dodo,(lum-warm+cold)*dodo*(c.species==='dodo'?1.06:1)],scale:.8/shoulder}};
 }
 // ---------------------------------------------------------------------------------------------------------------- motion
 export type Motion={x:number;z:number;t:number;speed:number;phase:number;gait:Gait;gaitT:number;idleT:number;idle:Gait};
