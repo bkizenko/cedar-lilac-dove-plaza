@@ -23,6 +23,7 @@ import {weatherFactors} from './weather';
 import {wallMaterial,collapseStructure,type WallMaterial} from './buildings';
 import {emptyForcesState} from './schema';
 import {fireHooks,setFireExtrasSanitizer,fireExtrasSanitizer} from './fireRegistry';
+import {burnFactor,catchFactor} from './fireSoak';
 
 export const FIRE_RULES=Object.freeze({
  version:1,checkSeconds:6,
@@ -56,7 +57,8 @@ export type FireEnd={id:number;bid:number;type:string;cause:FireCause;startedAt:
 export type FireState={version:1;nextCheckAt:number;index:number;burning:Burn[];breaks:FireBreak[];log:FireEnd[];
  events?:import('./fireDisasters').Disaster[];
  /** player village steward: build firebreaks and wells itself, rebuild after fire (AI tribes always do) */steward?:boolean;stewardAt?:number;
- hurt?:number;lostGoods?:number};
+ hurt?:number;lostGoods?:number;
+ /** FIRE2 (new-game option fireStrategyVersion 1): water chains, soaked buildings; absent = the plain D1 fire */strategy?:1;chains?:import('./fireStrategy').Chain[];soak?:Record<string,number>};
 /** Extension points for fireResponse.ts (goods and injuries, banners). Empty by default: D1 behaviour is unchanged. */
 export {fireHooks};
 const fin=(n:unknown,lo=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi;
@@ -118,7 +120,7 @@ export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>,to:Build
  const reach=R.reachMetres*(1+R.windReach*w.strength*down);if(gap>=reach)return 0;
  if(blockedLine(g,from,to))return 0;
  const dry=.35+.65*weatherFactors(g.state.weather).dry,wind=Math.min(R.windChanceCap,.5+w.strength);
- return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance));
+ return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*catchFactor(g.state.fires,to.id)));
 }
 
 export function tickFire(g:Game,_dt:number){
@@ -130,7 +132,7 @@ export function tickFire(g:Game,_dt:number){
   const b=g.state.buildings.find(x=>x.id===burn.bid);
   if(!b||!standing(g,b)){endBurn(g,f,burn,'ruin');continue;}
   if(wf.wet>=R.douseWet&&g.state.time-burn.startedAt>=R.douseDelaySeconds){endBurn(g,f,burn,burn.progress>0.05?'saved':'doused');continue;}
-  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup);
+  const w=windHere(g,b.x,b.z),sup=suppression(g,b.x,b.z,b.team),rate=R.checkSeconds/R.burnSeconds[wallMaterial(b)]*(1+R.windBurn*w.strength)*(1-sup)*burnFactor(f,b.id);
   burn.progress=Math.min(1,burn.progress+rate);
   b.hp=Math.max(1,Math.min(b.hp,b.maxHp*(1-R.hpLoss*burn.progress)));
   if(burn.progress>=1){endBurn(g,f,burn,'ruin');ruin(g,b);}
@@ -146,7 +148,7 @@ export function tickFire(g:Game,_dt:number){
   for(const b of g.state.buildings){if(!R.sources.includes(b.type)||!standing(g,b)||isBurning(g,b.id)||flammability(b)<=0)continue;
    const w=windHere(g,b.x,b.z);if(w.strength<R.windMin)continue;
    const tended=g.state.units.some(u=>u.hp>0&&u.team===b.team&&Math.hypot(u.x-b.x,u.z-b.z)<=R.tendedMetres);
-   if(unit(seed,b.id,step,1)<R.hearthChance*wf.dry*w.strength*(tended?R.tendedMul:1))igniteBuilding(g,b,'hearth');}}
+   if(unit(seed,b.id,step,1)<R.hearthChance*wf.dry*w.strength*(tended?R.tendedMul:1)*catchFactor(f,b.id))igniteBuilding(g,b,'hearth');}}
  if(g.state.weather==='storm'&&unit(seed,step,2)<R.lightningChance){
   const c=g.state.buildings.filter(b=>standing(g,b)&&!isBurning(g,b.id)&&flammability(b)>0&&exposure(g,b.x,b.z)>=R.lightningExposure);
   if(c.length)igniteBuilding(g,c[Math.floor(unit(seed,step,3)*c.length)],'lightning');}

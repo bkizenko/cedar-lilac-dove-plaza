@@ -580,6 +580,7 @@ export class Game {
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
     if(request?.aisledVersion===1&&this.state.forces)this.state.forces.aisled=1; // wide halls stand on interior posts instead of being refused (forces/buildings.ts applySpan); absent = the earlier hard refusal
     if(request?.fireVersion===1)ensureFireState(this.state); // opt-in D1 village fire (implies forces); absent = off
+    if(request?.fireStrategyVersion===1)ensureFireState(this.state).strategy=1; // opt-in FIRE2 water chains, soak, clearing firebreaks (implies fire); absent = off
     if(request?.raidWarVersion===1){ensureFireState(this.state);this.state.raidWar=1;}else delete this.state.raidWar; // RAIDWAR: torches, ablaze buildings, bolting herds (src/game/raidWar.ts); absent = the earlier raid damage
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off

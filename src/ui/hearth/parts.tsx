@@ -17,6 +17,7 @@ import {harvestBacklogAlert} from '@/game/cerealProcessing';
 import {measureVillageWorkload} from '@/game/villageWorkload';
 import {readyFoodStock} from '../FoodStoreReadout';
 import {GameTooltip} from '../GameTooltip';
+import {fireOrders} from '../../game/fireView';
 import {WindReadout} from '../WindReadout';
 import {SocietyFlag} from '../SocietyFlag';
 import {WorldMinimap} from '../WorldMinimap';
@@ -246,6 +247,7 @@ export function SelectionCard({hud,engine,onOffer}:{hud:HudSnapshot;engine:Engin
  const person=sel.kind==='unit'||sel.kind==='units';
  const icon=sel.kind==='building'?bldIcon(sel.type,40):sel.kind==='resource'?(sel.type==='tree'?<RES_ICON.wood size={40}/>:sel.type==='fish'?bldIcon('dock',40):<RES_ICON.stone size={40}/>):sel.kind==='boat'?bldIcon('dock',40):<Users size={40}/>;
  const own=sel.team===0;
+ const fireB=engine&&sel.kind==='building'&&own&&sel.buildingId?engine.game.state.buildings.find(b=>b.id===sel.buildingId):undefined,fire=engine&&fireB?fireOrders(engine.game,fireB):null;
  const showJobs=person&&hud.workerSelected>0;
  const hpLabel=sel.kind==='resource'&&sel.type==='fish'?`${sel.hp}/${sel.maxHp}`:`${hp}%`;
  const stats=selectionStats(sel,hud,engine?.game.selectedUnits().length??0);
@@ -271,6 +273,7 @@ export function SelectionCard({hud,engine,onOffer}:{hud:HudSnapshot;engine:Engin
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}
   <div className="hw-actions">
    {sel.kind==='building'&&own&&!sel.completed&&engine?.game.state.selBld&&<button type="button" className="hw-primary" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}><Hammer size={26}/>Build</button>}
+   {fire&&engine&&fireB&&<><p className="hw-info" role="alert" aria-label="Fire">{fire.status}</p><GameTooltip title="Fight the fire" description="Send a bucket chain from the nearest well, cistern, river, pond or sea. Soaked roofs resist the fire; rain helps."><button type="button" className="hw-primary" onClick={()=>engine.fightFire(fireB.id,engine.game.selectedUnits().filter(u=>u.type==='worker').map(u=>u.id))}><Droplets size={26}/>Fight fire</button></GameTooltip><GameTooltip title="Clear a firebreak" description="Pull down the neighbouring building the fire is likeliest to take, thatch first, so it has nothing to cross to. Salvage comes back."><button type="button" className="hw-btn-wide" onClick={()=>engine.clearFirebreakFrom(fireB.id)}><Axe size={26}/>Clear a firebreak</button></GameTooltip></>}
    {sel.kind==='resource'&&sel.type==='stone'&&engine&&<button type="button" className="hw-primary" onClick={()=>{const r=engine.game.selectedResource;if(r?.kind==='stone'){engine.mineStones([r.id]);engine.pushHud();}}}><Pickaxe size={26}/>Mine</button>}
    {sel.kind==='resource'&&sel.type==='tree'&&engine&&<button type="button" className="hw-primary" onClick={()=>{const t=engine.game.selectedResource;if(t?.kind==='tree'){engine.markTrees([t.id],false);engine.pushHud();}}}><Axe size={26}/>Fell</button>}
    {hud.idleWorkers>0&&sel.kind!=='boat'&&<GameTooltip title={`${hud.idleWorkers} idle`} description="Jump to the next idle resident"><button type="button" className="hw-btn-wide" aria-label={`${hud.idleWorkers} idle`} onClick={()=>engine?.focusIdle()}><Users size={26}/>{hud.idleWorkers}</button></GameTooltip>}

@@ -4,9 +4,10 @@ import {DockSlot} from '../hearth/HandleDock';
 import type {Engine} from '../../game/engine';
 import {queueRoadSurfacing,queueRail} from '../../game/forces/index';
 import {queueReinforce} from '../../game/forces/buildings';
-import {fireChip} from '../../game/fireView';
+import {fireChip,fireOrders} from '../../game/fireView';
 import {firebreakCost} from '../../game/forces/fire';
 import {setFireSteward} from '../../game/forces/fireResponse';
+import {BUILDINGS} from '../../game/constants';
 import {forcesCardModel,ratingWord,type ForcesCardModel} from './forcesModel';
 import './forces.css';
 
@@ -37,7 +38,12 @@ export function ForcesCard({engine}:{engine:Engine|null}){
   {fire&&<div className="hw-forces-row" aria-label="Fire" data-fire-section>
    <div className="hw-forces-head"><b role={fire.burning>0?'alert':undefined} className={fire.burning>0?'t-bad':''}>{fire.burning>0?`Fire: ${fire.burning} burning${fire.worst?` (${Math.round(fire.worst.progress*100)}%)`:''}`:'No fire'}</b></div>
    {(fire.hurt>0||fire.lostGoods>0)&&<small>{fire.hurt?`${fire.hurt} hurt`:''}{fire.hurt&&fire.lostGoods?' · ':''}{fire.lostGoods?`${fire.lostGoods} goods lost`:''}</small>}
-   <small>Cut a firebreak across clear ground between roofs ({firebreakCost().wood} wood). Wells slow a burn; rain puts it out.</small>
+   <small>{g.state.fires?.strategy===1?`Send a water chain from a well, cistern, river, pond or sea (people along the line; a far shore needs more). Soaked roofs resist; thatch burns fastest; rain helps. Or clear the neighbouring thatch, or cut a firebreak across clear ground (${firebreakCost().wood} wood).`:`Cut a firebreak across clear ground between roofs (${firebreakCost().wood} wood). Wells slow a burn; rain puts it out.`}</small>
+   {g.state.buildings.filter(b=>b.team===0&&fireOrders(g,b)).slice(0,6).map(b=><div key={b.id} className="hw-forces-row s-failing"><div className="hw-forces-head"><b>{BUILDINGS[b.type]?.name??b.type}</b></div><small>{fireOrders(g,b)!.status}</small><span className="hw-forces-acts">
+    {!fp&&<button type="button" onClick={()=>look(b.x,b.z)}>Look there</button>}
+    <button type="button" onClick={()=>{engine.fightFire(b.id);refresh();}}>Fight fire</button>
+    <button type="button" onClick={()=>{engine.clearFirebreakFrom(b.id);refresh();}}>Clear a firebreak</button>
+   </span></div>)}
    <span className="hw-forces-acts">
     <button type="button" onClick={()=>{engine.toggleFirebreakMode();refresh();}}>Cut a firebreak</button>
     <button type="button" aria-pressed={fire.steward} onClick={()=>{setFireSteward(g,!fire.steward);refresh();}}>{fire.steward?'Fire steward: on':'Fire steward: off'}</button>

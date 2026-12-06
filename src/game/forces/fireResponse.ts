@@ -15,6 +15,7 @@ import {buildingStore} from '../buildingStores';
 import {FIRE_RULES,igniteBuilding,firebreakIssue,queueFirebreak,spreadChance,flammability,suppression,type Burn,type FireState,type FireEnd} from './fire';
 import {fireHooks,setFireExtrasSanitizer} from './fireRegistry';
 import {tickDisasters} from './fireDisasters';
+import {sanitizeStrategy} from './fireStrategy';
 
 export const RESPONSE_RULES=Object.freeze({
   /** people within this many metres of a burning building's edge when it falls may be hurt */ruinMetres:3,ruinChance:.55,ruinShare:.15,sheltered:.3,
@@ -96,4 +97,4 @@ export function sanitizeResponse(r:Record<string,unknown>):{steward?:true;stewar
  if(r.steward===true)o.steward=true;if(fin(r.stewardAt))o.stewardAt=r.stewardAt as number;if(fin(r.hurt))o.hurt=r.hurt as number;if(fin(r.lostGoods))o.lostGoods=r.lostGoods as number;return o;
 }
 import {sanitizeDisasters} from './fireDisasters';
-setFireExtrasSanitizer(r=>({...sanitizeDisasters(r),...sanitizeResponse(r)}));
+setFireExtrasSanitizer(r=>({...sanitizeDisasters(r),...sanitizeResponse(r),...sanitizeStrategy(r)}));
