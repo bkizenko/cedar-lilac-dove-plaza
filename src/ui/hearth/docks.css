@@ -158,7 +158,7 @@
 .hw .hw-map-collapse{min-width:var(--hw-ctl-s);min-height:var(--hw-ctl-s)}
 .hw .hw-journeys{pointer-events:auto;display:grid;gap:var(--hw-u);align-content:start;padding:var(--hw-s3);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow);font-size:var(--hw-fs-s);max-height:calc(var(--hw-mapdock-h) - var(--hw-ctl-s) - var(--hw-u));overflow-y:auto;overscroll-behavior:contain}
 .hw .hw-journeys>header{display:flex;align-items:center;gap:var(--hw-u)}
-.hw .hw-journeys [role=tablist]{display:flex;gap:calc(var(--hw-u) / 2);flex:1 1 auto;min-width:0}
+.hw .hw-journeys [role=tablist]{display:flex;flex-wrap:wrap;gap:calc(var(--hw-u) / 2);flex:1 1 auto;min-width:0}
 .hw .hw-journeys p{margin:0;line-height:1.35}
 .hw .hw-journeys .hw-jr-dim{color:var(--hw-dim)}
 .hw .hw-journeys .hw-jr-warn{color:var(--hw-warn);font-weight:650}

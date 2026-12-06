@@ -7,6 +7,10 @@ import {emptyQuestsState} from './schema';
 export * from './schema';
 export * from './runtime';
 export * from './view';
+export * from './siteSchema';
+export * from './siteDefs';
+export * from './sites';
+export * from './siteView';
 
 /** True when this game keeps quest records (new-game world option questsVersion 1). */
 export const questsEnabled=(s:Pick<GameState,'quests'>)=>s.quests!==undefined;

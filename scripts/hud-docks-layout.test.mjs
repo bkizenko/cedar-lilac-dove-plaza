@@ -100,7 +100,7 @@ test('rule 13: every top-level HUD control has a dock; nothing floats',()=>{
  assert.match(hud,/<div className="hw-status">[\s\S]*?<PlacementUndoChip engine=\{engine\} docked\/>[\s\S]*?<StartupHint[\s\S]*?<HearthIdleStory engine=\{engine\} season=\{hud\.season\} docked\/>/);
  assert.match(hud,/<HandleDock [^>]*menu=\{realmMenu\}[^>]*menuHost=\{realmHost\}[^>]*>\{engine&&<TutorialCard/);
  assert.match(hud,/<MapDock /);
- assert.match(mapDock,/data-tab="journeys"[\s\S]*?<ExplorersPanel engine=\{engine\}\/>:<ExpeditionsPanel engine=\{engine\}\/>/);
+ assert.match(mapDock,/data-tab="journeys"[\s\S]*?<JournalPanel engine=\{engine\}\/>:jr==='expeditions'\?<ExpeditionsPanel engine=\{engine\}\/>:<ExplorersPanel engine=\{engine\}\/>/); // Explorers, Expeditions and the Journal share the one Journeys control
  assert.match(mapDock,/label="Home"/);assert.match(mapDock,/<VisitingTrader engine=\{engine\}\/>/);
  // the main bar has a fixed set of tiles (rule 13: a new feature does not add one)
  const dock=parts.slice(parts.indexOf('export function Dock('),parts.indexOf('/* ---------- build tray'));
