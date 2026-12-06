@@ -41,3 +41,10 @@ Lesson from today: release `21-44-42` crashed on load (React error 185 from an i
 
 ## Rules that were broken before (do not repeat)
 - Do not tune survival numbers; do not report tests as progress; do not add options or plans; publish after every visible change and read the health endpoint; say what is unverified.
+
+## Update 2026-12-05 evening (after 22-08 hang)
+- LIVE release: 2026-12-06T00-31-31-194Z from main 232190e. Rollback: 2026-12-05T20-48-18-980Z. (22-08 deleted.)
+- Cause of 'barely runs' and loading hang: terrainInfluenceRuntime cacheFor rebuilt all layers on every read while no society had a finished building (fixed 232190e, test scripts/load-hang.test.mjs). 100 sim s: 380 s -> 27 s.
+- Also landed: 85d0cb3 civ territory on map + tree tier cross-fade; 2e243e6 build stamp on start screen + gentle player start (startSiteVersion 1).
+- Next CPU hog: findExploreTarget in sim.ts (scans fog grid per idle auto worker); needs per-cell walkable cache or throttle, not pruning (breaks par1 Math.random sequence).
+- Verified live: page text shows HUD, no 'Something went wrong'. Boris has not confirmed on his screen.
