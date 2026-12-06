@@ -3,11 +3,13 @@
  *  numbers into oscillators, filtered noise and gain ramps. No downloads, no Math.random. Starts only after the owner
  *  calls attach() from a user gesture (GameAudio.unlock). */
 import {seededRandom,hashSeed} from '../scene/buildingParts';
+import {GatheringPlayer} from './gatheringPlayer';
+import type {GatheringSite} from '../scene/gatheringMusic';
 import {SCORE_LAYERS,ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,BarClock,ScoreSmoother,barNotes,scoreMix,envMix,envEvents,envRecipe,sfxRecipe,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,midiToHz,
  DEFAULT_AUDIO_SETTINGS,busOff,type AudioSettings,type ScoreInput,type EnvInput,type EnvLayer,type ScoreLayer,type SfxKind,type Recipe,type Note,type Scale} from '../scene/audioMix';
 
 export type Emitter={kind:SfxKind;x:number;z:number};
-export type WorldAudio={score:ScoreInput;env:EnvInput;biome:string;listener:{x:number;z:number;yaw:number;dist:number};emitters:Emitter[];paused:boolean};
+export type WorldAudio={score:ScoreInput;env:EnvInput;biome:string;listener:{x:number;z:number;yaw:number;dist:number};emitters:Emitter[];paused:boolean;/** gathering music (musicVersion 1 worlds): places where a society sings and plays, read from real state */gatherings?:{sites:GatheringSite[];time:number;seed:number}};
 const LOOKAHEAD=.7;
 
 export class ProceduralAudio{
@@ -18,6 +20,7 @@ export class ProceduralAudio{
  private smoother=new ScoreSmoother();private clock=new BarClock();private env=Object.fromEntries(ENV_LAYERS.map(l=>[l,0])) as Record<EnvLayer,number>;
  private settings:AudioSettings={...DEFAULT_AUDIO_SETTINGS};private mourning=0;private ceremony=0;private seed=1;private lastPaused=false;private brightness=.5;
  private filterByLayer=new Map<ScoreLayer,BiquadFilterNode>();
+ private gather=new GatheringPlayer();
  /** Music ducks under busy effects: followed per frame from the voices started since the last update. */
  private duckFollow=new DuckFollower();private duckImpulse=0;duck=1;
 
@@ -58,6 +61,8 @@ export class ProceduralAudio{
    this.play(rec,b.amb,t+e.delay,e.gain*(e.kind==='crackle'?.8:1),(this.rng()-.5)*(e.kind==='thunder'?0:1.2));
   }
   if(!busOff(this.settings,'sfx'))this.updateEmitters(dt,w);
+  // gathering music rides the music bus: the Music switch, volume, pause and master mute all apply; it fades with camera distance
+  this.gather.update(ctx,b.music,dt,w.gatherings?{...w.gatherings,cam:w.listener,enabled:!busOff(this.settings,'music')&&this.settings.music>0&&!this.settings.musicPaused}:null,(rec,d,t0,g,pan)=>this.play(rec,d,t0,g,pan));
   const duck=this.duckFollow.step(this.duckImpulse,dt);this.duckImpulse=0;
   if(Math.abs(duck-this.duck)>.004){this.duck=duck;b.music.gain.setTargetAtTime(busGain(this.settings,'music')*duck,t,.12);}
  }
@@ -145,7 +150,7 @@ export class ProceduralAudio{
   if(out!==dest)globalThis.setTimeout(()=>out.disconnect(),Math.max(150,(end-ctx.currentTime)*1000+250));
   return end;
  }
- dispose(){this.active=false;for(const b of this.beds.values())b.gain.disconnect();this.beds.clear();this.layerGain.clear();this.filterByLayer.clear();this.buses=null;this.ctx=null;}
+ dispose(){this.gather.dispose();this.active=false;for(const b of this.beds.values())b.gain.disconnect();this.beds.clear();this.layerGain.clear();this.filterByLayer.clear();this.buses=null;this.ctx=null;}
 }
 
 /** Procedural music is OPT-IN (localStorage hearthwild.proceduralMusic=1). The project rule is licensed recorded music with no oscillator score (AUTOPILOT W3); procedural ambience and SFX stay on. */

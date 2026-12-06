@@ -598,6 +598,7 @@ export class Game {
     this.state.worldgenVersion=worldgenVersion;
     this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true; // new villages start with Auto work OFF (Boris 11-30 evening); the HUD toggle turns it on; saves keep their own saved value
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
+    if(request?.musicVersion===1&&this.state.worldOptions)this.state.worldOptions={...this.state.worldOptions,musicVersion:1}; // audio-only marker for gathering music; no sim code reads it
     this.started = true;
     this.awaitingStart = true;
     this.state.paused = true;
