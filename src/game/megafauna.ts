@@ -87,7 +87,7 @@ export function initializeMegafauna(g:Game){
 
 // ----------------------------------------------------------------------------------------------------------- courage
 const MILITARY=new Set(['spearman','hoplite','pikeman','swordsman','cavalry','warden','archer','arquebusier','rifleman','fieldGun','ranger']);
-const armed=(u:Unit)=>MILITARY.has(u.type)||u.militia===true||huntingWeapon(u)!=='stone';
+export const armed=(u:Unit)=>MILITARY.has(u.type)||u.militia===true||huntingWeapon(u)!=='stone';
 /** Courage 0..1 of a person facing an animal: body, a real weapon, hunting and fighting practice (the skills model), and numbers beside them. */
 export function courageOf(g:Game,u:Unit,party=1):number{
  const C=R.courage,rec=unitRecord(u);let hunt=0,fight=0;

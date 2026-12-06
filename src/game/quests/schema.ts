@@ -6,6 +6,7 @@
  */
 import type {GameState} from '../types';
 import {STREAMS,emptyLedger,type Ledger} from '../glory';
+import {sanitizeSiteState,type SiteState} from './siteSchema';
 
 export const QUEST_KINDS=['putDownCamp','putDownCult','foundHall','foundNearRival'] as const;
 export type QuestKind=typeof QUEST_KINDS[number];
@@ -27,6 +28,7 @@ export type QuestsState={
  /** town halls already credited to the ledger (QUEST_RULES.maxCredited, newest last) */credited:number[];
  /** keys of offers the player turned down (`kind:target`), never offered again */declined:string[];
  lastOfferAt:number;lastCheckAt:number;
+ /** Q2 site quests: places and people found by exploring (siteSchema.ts). Absent until the first review of a quests game. */sites?:SiteState;
 };
 export const QUEST_RULES={
  version:1,maxOpen:3,maxClosed:24,maxCredited:64,maxDeclined:64,
@@ -70,4 +72,5 @@ export function sanitizeQuestsState(s:GameState){
  s.quests={version:1,nextId:Math.max(int(r.nextId)&&r.nextId>0?r.nextId:1,top+1),open,closed,ledger:sanitizeLedger(r.ledger),credited:ints(r.credited,QUEST_RULES.maxCredited),
   declined:(Array.isArray(r.declined)?r.declined.filter((x):x is string=>str(x,40)):[]).slice(-QUEST_RULES.maxDeclined),
   lastOfferAt:fin(r.lastOfferAt)?r.lastOfferAt:-1e9,lastCheckAt:fin(r.lastCheckAt)?r.lastCheckAt:-1e9};
+ const sites=sanitizeSiteState(r.sites);if(sites)s.quests.sites=sites;
 }

@@ -48,3 +48,6 @@ Lesson from today: release `21-44-42` crashed on load (React error 185 from an i
 - Also landed: 85d0cb3 civ territory on map + tree tier cross-fade; 2e243e6 build stamp on start screen + gentle player start (startSiteVersion 1).
 - Next CPU hog: findExploreTarget in sim.ts (scans fog grid per idle auto worker); needs per-cell walkable cache or throttle, not pruning (breaks par1 Math.random sequence).
 - Verified live: page text shows HUD, no 'Something went wrong'. Boris has not confirmed on his screen.
+
+## Update 2026-12-06 site quests
+- Site quests landed (QST-4): ~16 sites per world placed by province and age, found only on explored ground (rumours give a bearing), answered by sending named people (skills, courage, arms, goods set the odds; outcome fixed by site+answer), branching effects on standing, goods, crafts copied (insight only) and people. Rival societies take sites on from their own gaps. UI: Journal tab in Journeys. Unseen on screen; no map markers or 3D site props yet; tab strip at 300 px wraps to two rows.
