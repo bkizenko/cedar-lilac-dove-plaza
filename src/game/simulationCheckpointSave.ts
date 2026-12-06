@@ -1,3 +1,4 @@
+import {macrotask} from './runSliced';
 import {SAVE_KEY} from './constants';
 import {saveStorage} from './saveStore';
 import {parseStoredSave,serializeStoredSave,SAVE_CODEC_RULES} from './storageCodec';
@@ -26,7 +27,8 @@ export class SimulationCheckpointSaver{
    let checkpoint=await this.authority.checkpoint();
    if(!current()||checkpoint.sessionEpoch!==epoch)return no('superseded','Village changed before checkpoint completed');
    if(typeof checkpoint.serialized!=='string'||checkpoint.serialized.length>SAVE_CODEC_RULES.maximumDecodedBytes*2)return no('failed','Invalid checkpoint size');
-   const parsed=parseStoredSave(checkpoint.serialized);
+   // A paused owner's checkpoint is pure data now: give the page a turn between the long parse and the long validation.
+   const parsed=parseStoredSave(checkpoint.serialized);if(checkpoint.clock.paused)await macrotask();if(!current())return no('superseded','Village changed before checkpoint completed');
    // Same bounded last-resort repair as autosave (SAVE3): optional records a subsystem validator refuses are dropped from this parsed copy only; core corruption still throws.
    // A repaired snapshot must be re-serialized so the bytes written are the validated ones.
    const repairs=validateGameSnapshotForWriteRepairing(parsed);

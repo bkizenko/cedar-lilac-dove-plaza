@@ -21,7 +21,8 @@ import {dryTreeRoot,dryTreeRootLocal} from './hydrology';
 import {geography,type LandFeature} from './geography';
 import {landforms} from './landforms';
 import type {WorldRequest,WorldOptions} from './worldOptions';
-import {generateMapWorld} from './mapgen/index';
+import {generateMapWorldSteps} from './mapgen/index';
+import {drainSteps,scaleSteps,type Steps} from './steps';
 import {generateMapWorld as generatePublishedV20} from './mapgenV20/index';
 import {rivalCountForArea} from "./factions";
 import { MAP, WATER_Y } from "./constants";
@@ -160,17 +161,23 @@ function copyWorld(w:WorldData):WorldData{
  if(mapgen&&geology){const shell={...(w as object),mapgen:{...mapgen,geology:undefined}} as WorldData;const c=structuredClone(shell) as {mapgen:{geology?:unknown}};c.mapgen.geology=geology;return prepareOwnedWaterWorld(c as unknown as WorldData,true);}
  return prepareOwnedWaterWorld(structuredClone(w),true);
 }
-export function generateWorld(seed:number,version=1,request:WorldRequest={}):WorldData{
+export function generateWorld(seed:number,version=1,request:WorldRequest={}):WorldData{return drainSteps(generateWorldSteps(seed,version,request));}
+/** generateWorld, interruptible: yields a 0..1 progress fraction between generation stages (v21+); older generations run in one piece. Same output as generateWorld. */
+export function* generateWorldSteps(seed:number,version=1,request:WorldRequest={}):Steps<WorldData>{
  if(version<21||request.chunkTerrainVersion===1)return generateWorldUnmemoised(seed,version,request);
- const key=memoKey(seed,version,request);if(key===undefined)return generateWorldUnmemoised(seed,version,request);
- const hit=worldMemo.get(key);if(hit){worldMemo.delete(key);worldMemo.set(key,hit);return copyWorld(hit);}
- const fresh=generateWorldUnmemoised(seed,version,request);
+ const key=memoKey(seed,version,request);if(key===undefined)return yield* generateMapWorldPrepared(seed,request);
+ const hit=worldMemo.get(key);if(hit){worldMemo.delete(key);worldMemo.set(key,hit);yield 0.9;return copyWorld(hit);}
+ const fresh=yield* generateMapWorldPrepared(seed,request);
  try{worldMemo.set(key,copyWorld(fresh));while(worldMemo.size>WORLD_MEMO_ENTRIES)worldMemo.delete(worldMemo.keys().next().value!);}catch{worldMemo.delete(key);}
  return fresh;
 }
+function* generateMapWorldPrepared(seed:number,request:WorldRequest):Steps<WorldData>{
+ const generated=yield* scaleSteps(generateMapWorldSteps(seed,request),0,.9);
+ return attachChunkTerrain(prepareOwnedWaterWorld(generated,true),seed);
+}
 function generateWorldUnmemoised(seed:number,version=1,request:WorldRequest={}):WorldData{
  if(version===20)return prepareOwnedWaterWorld(generatePublishedV20(seed,request),true);
- if(version>=21)return attachChunkTerrain(prepareOwnedWaterWorld(generateMapWorld(seed,request),true),seed);
+ if(version>=21)return drainSteps(generateMapWorldPrepared(seed,request));
  if(version<15)return generateWorldCandidate(seed,version,request);
  const rejectedReasons:string[]=[],random=mulberry32(seed^0x157f4a31);
  for(let attempt=0;attempt<16;attempt++){

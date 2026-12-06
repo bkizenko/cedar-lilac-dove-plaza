@@ -1,3 +1,4 @@
+import {drainSteps,type Steps} from '@/game/steps';
 import {fieldClearingTest} from '../game/fieldClearing';
 import {DETAIL_RULES} from '../game/detailLevel';
 import * as THREE from 'three';
@@ -49,9 +50,11 @@ export function biomeSurfaceParametersAt(grid:EcologicalProvinceGrid,x:number,z:
 }
 /** Prepared vertex attributes for a later TerrainSurface bind. X/Z and all
  * existing heights stay untouched; organic/soil/roughness/normal channels blend. */
-export function biomeSurfaceAttributes(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute){
+export function biomeSurfaceAttributes(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute){return drainSteps(biomeSurfaceAttributesSteps(grid,positions));}
+/** biomeSurfaceAttributes, interruptible: yields a 0..1 fraction every few thousand vertices. Same arrays. */
+export function* biomeSurfaceAttributesSteps(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute):Steps<{cover:Float32Array;material:Float32Array;tint:Float32Array}>{
  const cover=new Float32Array(positions.count*4),material=new Float32Array(positions.count*4),tint=new Float32Array(positions.count*3);
- for(let i=0;i<positions.count;i++){const p=biomeSurfaceParametersAt(grid,positions.getX(i),positions.getZ(i));cover.set([p.organic,p.litter,p.grit,p.damp],i*4);material.set([p.roughness,p.microHeightMetres,p.detailScaleMetres,1],i*4);tint.set(p.tint,i*3);}
+ for(let i=0;i<positions.count;i++){if((i&2047)===2047)yield i/positions.count;const p=biomeSurfaceParametersAt(grid,positions.getX(i),positions.getZ(i));cover.set([p.organic,p.litter,p.grit,p.damp],i*4);material.set([p.roughness,p.microHeightMetres,p.detailScaleMetres,1],i*4);tint.set(p.tint,i*3);}
  return {cover,material,tint};
 }
 function hash(x:number,z:number,seed:number,salt=0){let n=Math.imul(x|0,73856093)^Math.imul(z|0,19349663)^seed^salt;n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;}

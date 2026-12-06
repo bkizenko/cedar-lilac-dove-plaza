@@ -90,12 +90,12 @@ import {ContourFields} from './contourFields';
 import {FieldSnapMarks} from './fieldSnapMarks';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
-import {BiomeSceneLayer,biomeSurfaceAttributes} from './biomeSceneLayer';
+import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
 import {TerrainLightmap} from './terrainLight';
 import {PainterGround,blurGrid,smoothTileNormals,smoothGridNormals} from './painterGround';
-import {geologyFor,dropGeology,type SurfaceGeology} from './painterGeology';
+import {geologyFor,geologyForSteps,dropGeology,type SurfaceGeology} from './painterGeology';
 import {installPainterFog} from './painterFog';
 import {ContactShadowMap} from './painterContact';
 import {ExploredDraw} from './exploredDraw';
@@ -107,7 +107,7 @@ import {RouteFieldMap,routeRibbons} from './routeField';
 import {WaystationLayer} from './waystationLayer';
 import {routesEnabled} from '../game/routeWear';
 import {trailStampTexture,painterNodeRock} from './painterTrees';
-import {makeDepthWater,addLocalWaters,type RenderWaterBody,type RenderWaterfall} from './depthWater';
+import {makeDepthWater,addLocalWaters,addLocalWatersSteps,type RenderWaterBody,type RenderWaterfall} from './depthWater';
 import {seaSurfaceY} from '../game/localWater';
 import {CampVisual} from './campVisual';
 import {landscapeSample,LANDSCAPE_ART_RULES,ATMOSPHERE_RULES,atmosphericDensity} from './landscapeArt';
@@ -122,7 +122,7 @@ import {compactGrainWorkplace} from '../game/cerealRules';
 import {architectureStyle,localArchitecture} from "./architecture";
 import {TRAIL_GRID} from "@/game/trails";
 import {trailRibbons} from "@/game/trailRibbons";
-import {smoothRivers} from "@/game/channelSmoothness";
+import {smoothRivers,smoothRiversSteps} from "@/game/channelSmoothness";
 import {buildingQuarterTurns,turnedFootprint} from "@/game/footprints";
 import {placementFootprint,SIZE_TIERS,type SizeTierId} from "@/game/buildingTraits";
 import {siteRecord} from "@/game/slopeTiers";
@@ -148,6 +148,8 @@ import { draftTractionReady, farmToolRate } from "@/game/farmTools";
 import { calendar } from "@/game/settlement";
 import {carcassAvailable} from "@/game/hunting";
 import { isFertile } from "@/game/worldgen";
+import {drainSteps,scaleSteps,type Steps} from "@/game/steps";
+import {runSliced,type SliceOptions} from "@/game/runSliced";
 import {
   buildingGeos,
   bushGeo,
@@ -891,7 +893,11 @@ export class WorldView {
     }
   }
 
-  rebuild(game: Game) {
+  rebuild(game: Game) {drainSteps(this.rebuildSteps(game));}
+  /** Slice the scene rebuild across frames: runs `rebuildSteps` for about `budgetMs` at a time, then lets the page breathe (and paint the loading bar). Same result as rebuild(). */
+  rebuildSliced(game:Game,options:SliceOptions={}):Promise<void>{return runSliced(this.rebuildSteps(game),options);}
+  /** rebuild(), interruptible: yields a 0..1 progress fraction between scene stages and inside the long loops. Run to the end it is exactly rebuild(). */
+  *rebuildSteps(game: Game):Steps<void> {
     const fogSegments=Math.round(Math.sqrt(game.world.heights.length))-1;
     if(this.fowMesh&&(this.mapSize!==game.world.size||(this.fowMesh.geometry as THREE.PlaneGeometry).parameters.widthSegments!==fogSegments)){
       this.fowMesh.geometry.dispose();this.fowMesh.geometry=new THREE.PlaneGeometry(game.world.size,game.world.size,fogSegments,fogSegments);
@@ -905,29 +911,51 @@ export class WorldView {
       const positions = this.fowMesh.geometry.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < positions.count; i++) {
         positions.setZ(i, Math.max(game.world.waterY, game.height(positions.getX(i), -positions.getY(i))) + 0.8);
+        if((i&127)===127)yield 0.002+0.008*(i/positions.count);
       }
       positions.needsUpdate = true;
       this.fowMesh.geometry.computeBoundingSphere();
     }
+    yield 0.01;
     this.disposeWorld();this.renderScale?.rest();
+    yield 0.02;
     this.lastSnow = -1;
     this.seasonAcc = 1;
-    this.buildTerrain(game);
+    yield* scaleSteps(this.buildTerrainSteps(game),0.02,0.6);
+    yield 0.6;
     if(game.world.landContinuation&&this.terrainSurface)this.landContinuation=new LandContinuation(this.scene,game,this.terrainSurface,this.mats.ground as THREE.MeshStandardMaterial);
+    yield 0.62;
     this.horizon??=new HorizonRing(this.scene);this.horizon.build(game,this.drawGovernor.level,this.drawBandsNow);this.horizonGame=game;
+    yield 0.66;
     this.cameraGround={size:game.world.size,height:(x,z)=>Math.max(game.height(x,z),game.waterAt(x,z))};
     this.cameraGroundRevision=()=>game.navigationRevision();this.cameraClearance.invalidate();
     this.fieldSurface = new FieldSurface(game.world.heights,game.world.size,this.terrainSurface?.banks,this.terrainSurface?.bankCuts);
-    if(game.world.bankTerrain&&this.terrain){this.bankLayer=new BankTerrainLayer(this.terrain,game,geometry=>{if(this.mapStyle==='painterly')smoothTileNormals(geometry,game.world.bankTerrain!.subdivisions,7);if(game.world.ecology){const a=biomeSurfaceAttributes(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute);geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}if(this.mapStyle==='painterly'&&this.surfaceGeology){const g=this.surfaceGeology.attributes(geometry.getAttribute('position') as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}});this.scene.add(this.bankLayer.mesh);}
+    yield 0.68;
+    if(game.world.bankTerrain&&this.terrain){const view=this;
+      this.bankLayer=yield* scaleSteps(BankTerrainLayer.build(this.terrain,game,function*(geometry:THREE.BufferGeometry):Steps<void>{
+        if(view.mapStyle==='painterly')smoothTileNormals(geometry,game.world.bankTerrain!.subdivisions,7);
+        yield 0.3;
+        if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute);geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
+        yield 0.6;
+        if(view.mapStyle==='painterly'&&view.surfaceGeology){const g=yield* view.surfaceGeology.attributesSteps(geometry.getAttribute('position') as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
+      }),0.68,0.74);this.scene.add(this.bankLayer.mesh);}
+    yield 0.74;
     if(game.state.excavations?.length)this.ensureExcavationLayer(game);
     if((game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology)this.contourFields=new ContourFields(this.scene,this.fieldSurface,this.mapStyle==='painterly'?'painterly':'classic');
+    yield 0.76;
     this.buildNature(game);
+    yield 0.84;
     if(game.state&&wildPlantsEnabled(game)){this.wildPlantLayer=new WildPlantLayer(this.scene,game);if(this.bushes)this.bushes.count=0;}
+    yield 0.88;
     this.buildBuildings();
+    yield 0.91;
     this.buildUnits();
+    yield 0.94;
     this.buildHearths(game);
+    yield 0.96;
     this.campVisual=new CampVisual(this.scene,game.world.camps.length);
     this.campVisual.sync(game);
+    yield 0.98;
     this.buildWildlife();
     const home = game.world.camps.find((c) => c.team === 0) ||
       game.world.camps[0] || { x: 0, z: 0 };
@@ -939,7 +967,7 @@ export class WorldView {
     return game.height(x, z);
   }
 
-  private buildTerrain(game: Game) {
+  private *buildTerrainSteps(game: Game):Steps<void> {
     const geo = new THREE.PlaneGeometry(this.mapSize, this.mapSize, game.world.segs, game.world.segs);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -953,6 +981,7 @@ export class WorldView {
     const islandR = game.world.islandR || 88;
     const water = game.world.baseWaterY;
     for (let i = 0; i < pos.count; i++) {
+      if((i&63)===63)yield 0.05+0.4*(i/pos.count);
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const h = game.height(x, z);
@@ -1004,6 +1033,7 @@ export class WorldView {
       else region[i] = reg.cluster;
       colors.push(0.55, 0.62, 0.32);
     }
+    yield 0.45;
     this.terrainLandscape = landscape;
     this.terrainBiome = biome;
     this.terrainRegion = region;
@@ -1014,30 +1044,37 @@ export class WorldView {
     if(game.world.bankTerrain)geo.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(pos.count),1));
     this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
-    if(ecology){const attributes=biomeSurfaceAttributes(ecology,pos as THREE.BufferAttribute);
+    if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute),0.45,0.5);
       geo.setAttribute('biomeCover',new THREE.BufferAttribute(attributes.cover,4));
       geo.setAttribute('biomeMaterial',new THREE.BufferAttribute(attributes.material,4));
       geo.setAttribute('biomeTint',new THREE.BufferAttribute(attributes.tint,3));
     }
+    yield 0.5;
     const painterly=this.mapStyle==='painterly';
     this.painterGround=null;this.surfaceGeology=null;
     if(painterly){
       this.contactMap?.dispose();this.contactMap=new ContactShadowMap(game.world.size);this.terrainSurface.painter.pContactMap.value=this.contactMap.texture;this.contactAt=0;
       this.routeField?.dispose();this.routeField=new RouteFieldMap(game.world.size);this.terrainSurface.painter.pTrailMap.value=this.routeField.texture;this.terrainSurface.painter.pTrailCfg.value=this.routeField.cfg;
       dropGeology(game.world);
-      this.surfaceGeology=geologyFor(game.world as never,game.state.seed,{height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z)});
-      const g=this.surfaceGeology.attributes(pos as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));
+      yield 0.55;
+      this.surfaceGeology=yield* scaleSteps(geologyForSteps(game.world as never,game.state.seed,{height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z)}),0.5,0.6);
+      yield 0.6;
+      const g=yield* scaleSteps(this.surfaceGeology.attributesSteps(pos as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z)),0.6,0.65);
       geo.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geo.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));
       const wind=(game.world as {mapgen?:{wind?:{x:number;z:number}}}).mapgen?.wind,wl=Math.hypot(wind?.x??0,wind?.z??0);
       if(wind&&wl>1e-4)this.terrainSurface.painter.pWind.value.set(wind.x/wl,wind.z/wl);
     }
+    yield 0.65;
     if(painterly){
-      this.terrainSurface.lightmap=new TerrainLightmap({size:game.world.size,height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z)});
+      this.terrainSurface.lightmap=yield* scaleSteps(TerrainLightmap.build({size:game.world.size,height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z)}),0.65,0.72);
+      yield 0.72;
       this.painterGround=new PainterGround(game as never,pos as THREE.BufferAttribute,landscape,biome,region);
     }
+    yield 0.78;
     this.terrainSurface.bind(this.mats.ground,!!ecology,painterly);
     geo.computeVertexNormals();
     if(painterly)smoothGridNormals(geo,game.world.segs,2);
+    yield 0.84;
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
     this.terrain = new THREE.Mesh(geo, this.mats.ground);
@@ -1045,6 +1082,7 @@ export class WorldView {
     this.terrain.name = "terrain";
     this.scene.add(this.terrain);
 
+    yield 0.88;
     const wgeo = new THREE.PlaneGeometry(this.mapSize, this.mapSize, 48, 48);
     wgeo.rotateX(-Math.PI / 2);
     const waterMaterial=this.makeWaterMat(),fallMaterial=makeDepthWater(this.terrainSurface!,this.timeU,true,painterly?'painterly':'classic');
@@ -1057,20 +1095,22 @@ export class WorldView {
     const localWater=new THREE.Group();localWater.name='local-water-bodies';this.localWater=localWater;
     localWater.position.y=game.world.waterY-game.world.baseWaterY;
     const hydrology=game.world as typeof game.world&{waterBodies?:RenderWaterBody[];waterfalls?:RenderWaterfall[]};
-    addLocalWaters(localWater,hydrology.waterBodies??[],hydrology.waterfalls??[],waterMaterial,fallMaterial,riverMaterial);this.scene.add(localWater);
-    this.buildBankRibbons(game);
+    yield 0.92;
+    yield* scaleSteps(addLocalWatersSteps(localWater,hydrology.waterBodies??[],hydrology.waterfalls??[],waterMaterial,fallMaterial,riverMaterial),0.92,0.97);this.scene.add(localWater);
+    yield 0.97;
+    yield* this.buildBankRibbonsSteps(game);
     this.seasonAcc = 1;
   }
 
   /** GW-12/QA-013: soft shoreline ribbons on the smoothed river banks, hiding grid stair-steps.
    * Display only: no terrain, wet/dry, pathing or save state changes. Capped so huge worlds stay cheap. */
   private bankRibbons:THREE.Mesh|null=null;
-  private buildBankRibbons(game:Game) {
+  private *buildBankRibbonsSteps(game:Game):Steps<void> {
     if(this.bankRibbons){this.scene.remove(this.bankRibbons);this.bankRibbons.geometry.dispose();(this.bankRibbons.material as THREE.Material).dispose();this.bankRibbons=null;}
     const pos:number[]=[],idx:number[]=[],CAP=24000,half=0.45;
     const y=(x:number,z:number)=>Math.max(game.height(x,z),game.waterAt(x,z))+0.035;
     try{
-      for(const river of smoothRivers(game)){
+      for(const river of (yield* smoothRiversSteps(game))){
         for(const bank of [river.left,river.right]){
           if(bank.length<2)continue;
           for(let i=0;i<bank.length&&pos.length/3<CAP;i++){
@@ -3658,6 +3698,7 @@ export class WorldView {
       (meshes.timber.material as THREE.Material).dispose();
       (meshes.roof.material as THREE.Material).dispose();
     }
+    if(this.lawnGlow){const glow=this.lawnGlow.material as THREE.MeshBasicMaterial;glow.map?.dispose();glow.dispose();this.lawnGlow=undefined;}
     this.carvedLayer?.dispose();this.carvedLayer=null;this.wonderLayer?.dispose();this.wonderLayer=null;this.ruinLayer?.dispose();this.ruinLayer=null;this.carvedOwners.clear();
     this.bldMeshes.clear();this.buildingInstances.clear();
     this.unitMeshes.clear();this.unitInstanceOwners.clear();

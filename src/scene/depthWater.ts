@@ -1,3 +1,4 @@
+import {drainSteps,type Steps} from '@/game/steps';
 import {riverSurfaceData,type RiverCaps} from '../game/riverSurface';
 import * as THREE from 'three';
 import {lakeContains,type LocalWaterBody} from '../game/localWater';
@@ -104,7 +105,9 @@ export function riverWaterGeometry(points:{x:number;y:number;z:number;w?:number}
 export function clippedRiverGeometry(points:{x:number;y:number;z:number;w?:number}[],width:number,lakes:Extract<LocalWaterBody,{kind:'lake'}>[],caps?:RiverCaps){
  if(!lakes.length)return riverWaterGeometry(points,width,caps);
  type Vertex={x:number;y:number;z:number;u:number;v:number};
- const out:number[]=[],uvs:number[]=[],inside=(p:Vertex)=>lakes.some(l=>lakeContains(l,p.x,p.z));
+ // Exact prefilter: the even-odd test cannot be true outside the shoreline's bounding box (padded for rounding), so skip the O(shoreline) crossing walk there. Same answers, far fewer polygon walks.
+ const boxes=lakes.map(l=>{if(!l.shoreline?.length)return null;let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const p of l.shoreline){if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.z<z0)z0=p.z;if(p.z>z1)z1=p.z;}const pad=1e-6*(1+Math.max(Math.abs(x0),Math.abs(x1),Math.abs(z0),Math.abs(z1)));return{x0:x0-pad,x1:x1+pad,z0:z0-pad,z1:z1+pad};});
+ const out:number[]=[],uvs:number[]=[],inside=(p:Vertex)=>{for(let i=0;i<lakes.length;i++){const b=boxes[i];if(b&&(p.x<b.x0||p.x>b.x1||p.z<b.z0||p.z>b.z1))continue;if(lakeContains(lakes[i],p.x,p.z))return true;}return false;};
  const interpolate=(a:Vertex,b:Vertex,t:number):Vertex=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});
  const intersection=(a:Vertex,b:Vertex)=>{let lo=0,hi=1;const first=inside(a);for(let i=0;i<18;i++){const mid=(lo+hi)/2;if(inside(interpolate(a,b,mid))===first)lo=mid;else hi=mid;}return interpolate(a,b,(lo+hi)/2);};
  const triangle=(verts:Vertex[],level=0)=>{
@@ -142,9 +145,12 @@ export function smoothRiverPoints(points:{x:number;y:number;z:number;w?:number}[
   for(let i=0;i<pts.length;i++){if(i)run+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);const t=Math.min(1,run/taperLen),k=.5+.5*t*t*(3-2*t);pts[i].w*=k;}}
  return pts;
 }
-export function addLocalWaters(group:THREE.Group,bodies:RenderWaterBody[],falls:RenderWaterfall[],waterMaterial:THREE.Material,fallMaterial:THREE.Material,riverMaterial:THREE.Material=waterMaterial){
+export function addLocalWaters(group:THREE.Group,bodies:RenderWaterBody[],falls:RenderWaterfall[],waterMaterial:THREE.Material,fallMaterial:THREE.Material,riverMaterial:THREE.Material=waterMaterial){drainSteps(addLocalWatersSteps(group,bodies,falls,waterMaterial,fallMaterial,riverMaterial));}
+/** addLocalWaters, one water body at a time: yields a 0..1 fraction after each. Same meshes. */
+export function* addLocalWatersSteps(group:THREE.Group,bodies:RenderWaterBody[],falls:RenderWaterfall[],waterMaterial:THREE.Material,fallMaterial:THREE.Material,riverMaterial:THREE.Material=waterMaterial):Steps<void>{
  const lakes=bodies.filter((body):body is Extract<LocalWaterBody,{kind:'lake'}>=>body.kind==='lake');
- for(const body of bodies){
+ for(let bodyIndex=0;bodyIndex<bodies.length;bodyIndex++){
+  yield bodyIndex/Math.max(1,bodies.length);const body=bodies[bodyIndex];
   let mesh:THREE.Mesh;
   if(body.kind==='lake'){
    let geo:THREE.BufferGeometry;

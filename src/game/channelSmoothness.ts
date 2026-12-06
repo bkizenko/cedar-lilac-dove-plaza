@@ -67,3 +67,5 @@ export function smoothRiverDisplay(g:G,river:River):SmoothRiver{
 }
 
 export function smoothRivers(g:G){return rivers(g).map(r=>smoothRiverDisplay(g,r));}
+/** smoothRivers, one river at a time: yields a 0..1 fraction after each river. Same result. */
+export function* smoothRiversSteps(g:G):Generator<number,SmoothRiver[],void>{const list=rivers(g),out:SmoothRiver[]=[];for(let i=0;i<list.length;i++){yield i/Math.max(1,list.length);out.push(smoothRiverDisplay(g,list[i]));}return out;}
