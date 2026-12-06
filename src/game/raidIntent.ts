@@ -64,7 +64,7 @@ export type RaidIntentHistory = {
 };
 const intents = ["scout", "loot", "capture", "destructive", "annihilation"] as const;
 const liveArmed = (u: Unit) =>
-  u.hp > 0 && ((u.type !== "worker" && u.type !== "leader") || u.militia);
+  u.hp > 0 && ((u.type !== "worker" && u.type !== "leader") || u.militia || u.improvised !== undefined);
 const activeAttack = (actor: Unit, target: Unit) =>
   target.order === "attack" &&
   target.target?.team === actor.team &&

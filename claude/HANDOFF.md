@@ -48,3 +48,7 @@ Lesson from today: release `21-44-42` crashed on load (React error 185 from an i
 - Also landed: 85d0cb3 civ territory on map + tree tier cross-fade; 2e243e6 build stamp on start screen + gentle player start (startSiteVersion 1).
 - Next CPU hog: findExploreTarget in sim.ts (scans fog grid per idle auto worker); needs per-cell walkable cache or throttle, not pruning (breaks par1 Math.random sequence).
 - Verified live: page text shows HUD, no 'Something went wrong'. Boris has not confirmed on his screen.
+
+## Update 2026-12-06 (DEFEND1, defenseVersion 1 in FULL_HEARTHWILD_FLAGS)
+- src/game/defenseReflex.ts: lookouts warn (banner + horn, direction, count, seconds) before the first blow; every healthy adult grabs an improvised weapon (stick/club/axe/maul/hardened spear, no stock); odds = hit points x damage per second, defenders vs attackers; stand together at the hearth with focus fire, or fall back when hopeless; children/hurt/leader shelter; a band meeting a far stronger standing defence turns back; early raid cap (5 adults, Stone Age: parties of at most 2, so none); villagers fight charging beasts as a group. Test scripts/defend-reflex.test.mjs (DEFEND_LOG=1 prints the death timelines).
+- Not verified on screen: the banner/horn warning, the fall-back movement. No HUD marker for the alert yet (state via defenceAlert()).
