@@ -319,7 +319,7 @@ import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import "./siege/index";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { drainSteps, scaleSteps, type Steps } from "./steps";
@@ -744,6 +744,7 @@ export class Game {
     });
     this.state.skins=buildSkins(s,this.state.tribes.length,request.skin,request.peopleVersion===1); // every society's own look, fixed for the game (skinState.ts)
     {const pp=this.state.skins.people,ls=this.state.languages;if(pp&&ls)applyPlayerStock(ls.langs,ls.byTeam,pp.stock,this.state.tribes[0]?.name??TEAM_NAMES[0]);} // the chosen people's speech (player team only; absent = seeded default)
+    if(request.peopleVersion===1&&this.state.languages)reconcilePeopleSpeech(this.state);
     for (const tr of this.state.tribes) {
       if (tr.id === 0 || tr.id === 3) continue;
       const pool = CITY_LEADERS[tr.spec] || CITY_LEADERS.wood;

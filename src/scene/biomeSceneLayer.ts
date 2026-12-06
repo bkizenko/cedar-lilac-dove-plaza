@@ -174,6 +174,9 @@ export function biomeDressingCandidates(game:BiomeSceneGame,grid:EcologicalProvi
 }
 /** Canopy cover from the living trees, 6 m cells, smoothed: 0 open ground .. 1 closed canopy. Drives the forest floor (ferns, moss, fungi, deadwood under canopy,
  * grass and flowers in clearings, bushes on the edge). Rebuilt only when the living-tree set changes. */
+/** At very far zoom (eye more than 300 m from the focus) individual trees give way to the cheap crown blobs sooner: the hand-over radius shrinks smoothly to about a third at the 520 m orbit limit, so
+ * the far-crown meshes (240 triangles each) are not drawn for ground that is a few pixels wide. Nothing changes below 300 m. */
+export function farZoomDetail(lift:number){return lift<=300?1:Math.max(.3,1-(lift-300)/340);}
 export class CanopyCover{
  private cells=new Map<number,number>();private key='';readonly cell=6;
  private idx(ix:number,iz:number){return (ix+4096)*8192+(iz+4096);}
@@ -249,7 +252,7 @@ export class BiomeSceneLayer {
    if(bands){const tb=detail?treeBudget(bands,detail.step):null,low=detail?1:quality==='low'?.6:1;const floorFar=Math.min(bands.cameraFar*.92,view.minFar??0);context.farMetres=Math.max(floorFar,tb?tb.treeFar:bands.treeFar*low);context.fadeMetres=bands.fadeMetres;context.inView=view.inView;
     if(this.filler&&(tb?tb.fillerFar>0:bands.fillerFar>0)){
      this.filler.setSimTrees(game.state.trees);
-     const r=this.filler.collect(camera,{detail:(tb?tb.fillerDetail:bands.fillerDetail*low)*(2+.5*Math.min(1,context.winter??0)),far:bands.fillerFar>0?Math.max(floorFar,tb?tb.fillerFar:bands.fillerFar*low):0,fade:bands.fadeMetres,maxTrees:tb?tb.fillerMaxTrees:Math.floor(bands.fillerMaxTrees*(quality==='low'?.5:1)),maxBlobs:tb?tb.fillerMaxBlobs:Math.floor(bands.fillerMaxBlobs*(quality==='low'?.5:1)),buildMs:view.prime?Infinity:3,inView:view.inView,exclude:this.nearBuilding(game)},this.fillerOut);
+     const r=this.filler.collect(camera,{detail:(tb?tb.fillerDetail:bands.fillerDetail*low)*(2+.5*Math.min(1,context.winter??0))*farZoomDetail(view?.lift??0),far:bands.fillerFar>0?Math.max(floorFar,tb?tb.fillerFar:bands.fillerFar*low):0,fade:bands.fadeMetres,maxTrees:tb?tb.fillerMaxTrees:Math.floor(bands.fillerMaxTrees*(quality==='low'?.5:1)),maxBlobs:tb?tb.fillerMaxBlobs:Math.floor(bands.fillerMaxBlobs*(quality==='low'?.5:1)),buildMs:view.prime?Infinity:3,inView:view.inView,exclude:this.nearBuilding(game)},this.fillerOut);
      context.filler={trees:this.fillerOut.trees,blobs:this.fillerOut.blobs,detailEff:r.detailEff,farEff:r.farEff};
      this.lastFiller={detailEff:r.detailEff,farEff:r.farEff,trees:this.fillerOut.trees.length,blobs:this.fillerOut.blobs.length,deferred:r.deferred,treeCapped:r.treeCapped,blobCapped:r.blobCapped};
      // chunks still being generated: look again next frame instead of waiting a full refresh

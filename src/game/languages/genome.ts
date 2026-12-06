@@ -64,3 +64,15 @@ export function applyPlayerStock(langs:LangGenome[],byTeam:Record<string,LangId>
  }
  return true;
 }
+
+/** peopleVersion 1: every society speaks the sound stock of its own people (src/game/peoples.ts), so its names and its language agree. Rivals only; the player's is
+ * applyPlayerStock above, which runs after this and keeps the neighbour rule for the nearest rival. Pure; returns the teams whose stock changed. */
+export function applySocietyStocks(langs:LangGenome[],byTeam:Record<string,LangId>,stockByTeam:Record<string,number>,societyByTeam:Record<string,string>):string[]{
+ const changed:string[]=[];
+ for(const [team,id] of Object.entries(byTeam)){
+  if(team==='0')continue;const g=langs.find(x=>x.id===id),stock=stockByTeam[team];
+  if(!g||!Number.isInteger(stock)||stock<0||stock>=MAP_STOCKS||g.stock===stock)continue;
+  g.stock=stock;g.name=languageName(stock,societyByTeam[team]??`society ${team}`);changed.push(team);
+ }
+ return changed;
+}

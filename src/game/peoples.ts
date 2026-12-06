@@ -22,6 +22,8 @@ export const DEFAULT_PEOPLE:CivId='skoldar';
 export const PEOPLES:People[]=CIV_IDS.filter(id=>(APPROVED_CIVS as string[]).includes(id)).map(id=>{
  const t=TABLE[id];return {id,name:CIVS[id].name,skinId:`civ:${id}`,origin:t.origin,line:CIVS[id].inspiration,naming:t.naming,stock:STOCKS.indexOf(t.naming)};
 }).sort((a,b)=>ORIGIN_ORDER.indexOf(a.origin)-ORIGIN_ORDER.indexOf(b.origin));
+/** The language stock and naming inventory of any civ, approved for the player to choose or not (rivals may wear any of them). */
+export const civSpeech=(id:string):{naming:string;stock:number}|undefined=>{const t=(TABLE as Record<string,{origin:PeopleOrigin;naming:string}>)[id];return t?{naming:t.naming,stock:STOCKS.indexOf(t.naming)}:undefined;};
 export const DEFAULT_PEOPLE_SKIN_ID=`civ:${DEFAULT_PEOPLE}`;
 export const peopleBySkinId=(skinId:string|undefined):People|undefined=>PEOPLES.find(p=>p.skinId===skinId);
 export const peopleById=(id:string):People|undefined=>PEOPLES.find(p=>p.id===id);
