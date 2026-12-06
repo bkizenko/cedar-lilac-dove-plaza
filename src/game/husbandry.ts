@@ -1,4 +1,5 @@
 import {penStep,noteAttack} from './animalBehaviour';
+import {penFireExodus} from './raidWar';
 import {snapshotPenAnimals,reportPenLosses,announcePenWarnings,clearPenGround} from './penWelfare';
 import {domesticationReady,beginDomesticationTrial,practiceDomestication,finishDomesticationTrial,noteDomesticationArrival,reconcileDomestication,DOMESTICATION_RULES} from './domestication';
 import {withdrawExpeditionFood} from './expeditionProvisions';
@@ -253,6 +254,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>) {
  reconcilePenBedding(g);
  reconcilePenWater(g);
  if(dt<=0)return;
+ if(g.state.raidWar===1)penFireExodus(g,escaped); // RAIDWAR: a burning pen's herd bolts instead of vanishing with it
  const livestock=g.state.livestock??[];
  // Transit is stepped once here, not by the home pen or its keepers. No remote
  // feed/water, breeding, milk or fleece accrues while an animal is on the road.

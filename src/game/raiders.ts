@@ -17,6 +17,7 @@ import { mulberry32 } from "./rng";
 import { findPath } from "./navigation";
 import {queueStandDown,withdrawingRaider} from './demobilization';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
+import {raidWarAblaze} from './raidWar';
 
 /** Population matters even while a large settlement remains in the Stone Age.
  * A small first village still meets scouts; established towns face actual bands. */
@@ -301,7 +302,7 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
 
 /** Evaluate only locally observed targets; distant reserves are never inspected. */
 export function raiderTarget(g:Game,u:Unit){
- const candidates=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&!['trench','moat'].includes(b.type)&&Math.hypot(b.x-u.x,b.z-u.z)<65);
+ const candidates=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&!['trench','moat'].includes(b.type)&&!raidWarAblaze(g,b)&&Math.hypot(b.x-u.x,b.z-u.z)<65);
  const score=(b:Building)=>{
   const guards=g.state.units.filter(v=>v.hp>0&&g.isFoe(u.team,v.team)&&(v.type!=='worker'||v.militia)&&Math.hypot(v.x-b.x,v.z-b.z)<18).length;
   const towers=candidates.filter(v=>['watchtower','keep'].includes(v.type)&&Math.hypot(v.x-b.x,v.z-b.z)<22).length;

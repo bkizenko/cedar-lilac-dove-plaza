@@ -315,6 +315,7 @@ import { runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
+import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
@@ -569,6 +570,7 @@ export class Game {
     if(request?.realmVersion===1)ensureRealmState(this.state); // opt-in realm records; absent = off
     if(request?.forcesVersion===1)ensureForcesState(this.state); // opt-in forces layer (F0); absent = off
     if(request?.fireVersion===1)ensureFireState(this.state); // opt-in D1 village fire (implies forces); absent = off
+    if(request?.raidWarVersion===1){ensureFireState(this.state);this.state.raidWar=1;}else delete this.state.raidWar; // RAIDWAR: torches, ablaze buildings, bolting herds (src/game/raidWar.ts); absent = the earlier raid damage
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
@@ -5298,7 +5300,7 @@ export class Game {
       for (const b of this.state.buildings) {
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
-          b.team === u.team ||
+          b.team === u.team || raidWarAblaze(this,b) ||
           !this.isFoe(u.team, b.team) ||
           (u.team === 0 && !this.visibleAt(b.x, b.z))
         )
@@ -5325,7 +5327,8 @@ export class Game {
     const dmg = ("dmg" in attacker ? attacker.dmg * predisposition(attacker).fighting * predisposition(attacker).strength * skill : 8) * this.dmgMul(attacker.team,attacker.x,attacker.z);
     if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
     const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup);
-    this.applyCombatDamage(attacker.team,target,dmg*matchup.multiplier,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
+    const torch=attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
+    this.applyCombatDamage(attacker.team,target,dmg*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
   applyCombatDamage(attackerTeam:number,target:Unit|Building,dmg:number,sourceId?:number,sourceIntent?:import('./conflictIntent').ConflictIntent) {
@@ -5531,7 +5534,7 @@ export class Game {
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
       }
-      const t = u.target;
+      const t = raidWarAblaze(this,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
       if (
         !t ||
         t.hp <= 0 ||

@@ -891,6 +891,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
   if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
+  if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
   if(s.ladderC!==undefined&&s.ladderC!==1)fail("ladderC invalid");
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
