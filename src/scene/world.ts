@@ -51,6 +51,7 @@ import {LandContinuation} from './landContinuation';
 import {HorizonRing} from './horizonRing';
 import {TowerPlatformLayer} from './towerPlatformLayer';
 import {setBuildingWeather} from './buildingTextures';
+import {GhostIdentity} from './ghostIdentity';
 import {CarvedBuildingLayer,carvedGeometry,createCarvedMaterial,type CarvedInstance} from './carvedBuildingLayer';
 import {carvedDaylightGrade,CARVED_LIGHT_RIG} from './carvedPalette';
 import {habitatForProvince,habitatForBaseKind} from './carvedHabitat';
@@ -2785,6 +2786,7 @@ export class WorldView {
 
   setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0, tier?:SizeTierId) {
     if (!type) {
+      this.ghostIdentity.release();
       this.clearGhost();
       this.ghost.visible = false;
       if(this.ghostGame)this.forcesScene?.setGhost(this.ghostGame,null);
@@ -2878,12 +2880,13 @@ export class WorldView {
   }
 
   /** Same builder as the finished building (carvedInputFor), or null when this type keeps the classic ghost (fort lines, plots, bridges, towers on platforms, modular stores). */
+  private ghostIdentity=new GhostIdentity();
   private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
     if(!game||this.renderStyle!=='carved'||size||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
     if(['palisade','gate','stonewall','trench','moat','warehouse','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
     const t=tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
-    const fake={id:game.state.nextId,kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
+    const fake={id:this.ghostIdentity.idFor(type,game.state.nextId),kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
     const sa=game.state.slopeModel==='graded'?game.siteAssessment(type,x,z,t.w,t.d):null,rec=sa&&sa.ok?siteRecord(sa):undefined;if(rec)fake.site=rec;
     const input=this.carvedInputFor(game,fake,type,1);
     return {input,y:input.y,yaw:input.yaw,fake};
