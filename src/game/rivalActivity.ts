@@ -10,6 +10,7 @@ import type {RivalRaidPlan} from './rivalOperations';
 import {OPERATION_RULES} from './rivalOperations';
 import {raidForceCap,raidReachCap} from './rulersRuntime';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
+import {capRaidParty} from './defenseReflex';
 import {isRivalTeam} from './factions';
 import {hasTaskCommitment} from './workCommitments';
 import {isDependent,reserveSeconds,FOOD_PER_PERSON_SECOND} from './settlement';
@@ -107,13 +108,14 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   .sort((a,b)=>(values[b.type]??1)-(values[a.type]??1)||distance(home,a)-distance(home,b)).slice(0,OPERATION_RULES.maxTargets);
  counts.knownTargets=candidates.length;if(!candidates.length)return blocked('No exposed known structure offers a raid target');
  let best:RivalRaidPlan|null=null;for(const target of candidates){
+  const squad=capRaidParty(g,target.team,fighters.length);if(squad<MIN_RAID_PARTY&&fighters.length>=MIN_RAID_PARTY)continue; // DEFEND1: no raid party outnumbers a young or small village
   const spot=g.interactionSpot(fighters[0],target);if(!spot||!fighters.every(u=>g.workBoard.connected(g,u.x,u.z,spot.x,spot.z)))continue;
   counts.reachableTargets++;
   const fact=facts.find(p=>p.site.id===target.id&&p.site.team===target.team)!,resistance=fact.defensePower;
   const relation=societyRelation(g,team,target.team),grievance=relation.grievance*(target.type==='cornerstone'?6:3),reward=(values[target.type]??1)*(.6+t.aggro*.7+(reserve<450?.3:0))*rivalDifficulty(g,team).aggression;
   const metrics={reward,grievance,travelCost:distance(home,target)*OPERATION_RULES.travelCostPerMeter,defenseCost:resistance/Math.max(1,power)*OPERATION_RULES.defenseWeight,structureCost:Math.min(2,target.hp/500),nightBonus:g.isNight()?OPERATION_RULES.nightBonus:0,observedDefenders:fact.defenders,power,guards};
   const utility=reward+grievance-metrics.travelCost-metrics.defenseCost-metrics.structureCost+metrics.nightBonus;
-  if(utility>OPERATION_RULES.minUtility&&(!best||utility>best.utility))best={target,fighters,metrics,utility,reason:grievance>1?'Known local grievance':'Known exposed supplies'};
+  if(utility>OPERATION_RULES.minUtility&&(!best||utility>best.utility))best={target,fighters:squad<fighters.length?fighters.slice(0,squad):fighters,metrics,utility,reason:grievance>1?'Known local grievance':'Known exposed supplies'};
  }return {plan:best,reason:best?null:counts.reachableTargets?'Known defenses and travel costs outweigh expected reward':'Known targets need a reachable route for the whole party',counts};
 }
 export function planRivalPairRaid(g:Game,team:number,reserve:number,partner?:number){return assessRivalPairRaid(g,team,reserve,partner).plan;}
@@ -177,6 +179,7 @@ export function dispatchSocietyMessage(g:Game,messageId:number){
  }
  return false;
 }
+export function returnRivalMission(g:Game,m:RivalMission,reason:string){return returnMission(g,m,reason);}
 function returnMission(g:Game,m:RivalMission,reason:string){if(m.phase==='returning'||!active(m))return;m.phase='returning';m.blockedReason=reason;for(const a of m.actors){const u=g.state.units.find(u=>u.id===a.id&&u.hp>0);if(u){u.target=null;u.pillage=-1;u.attackDestination=null;u.order='return';u.recalled=true;u.workReason=reason;}}recordRivalActivity(g,{team:m.team,partner:m.partner,kind:m.kind,stage:'returning',missionId:m.id,reason});}
 /** Cleanup hook on an explicit override. The mission and paid carried pack
  * remain owned by the same person; a new assignment cannot duplicate them. */

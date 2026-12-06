@@ -318,6 +318,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import {raidWarStrike,raidWarAblaze} from "./raidWar";
+import {ensureDefenceState,defenseReflexAI,defendersTakenFactor} from "./defenseReflex";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
@@ -583,6 +584,7 @@ export class Game {
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
+    if(request?.defenseVersion===1)ensureDefenceState(this.state);else delete this.state.defence; // DEFEND1 village militia reflex; absent = the earlier alarm
     if(request?.megafaunaVersion===1)ensureMegafaunaState(this.state); // opt-in FAUNA1 era and zone fauna with danger; absent = off
     if(request?.populationVersion===1)ensureFaunaState(this.state); // every society hunts one shared wild stock that regrows only from what is left (src/game/population.ts); absent = the earlier free respawn
     if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
@@ -5380,6 +5382,7 @@ export class Game {
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
+    if(target.kind==='unit'&&this.state.defence)dmg*=defendersTakenFactor(this,target); // DEFEND1: a militia standing together at its hearth takes less
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
     if(attackerTeam===0&&target.team!==3)this.makeHostile(target.team);
     if(target.team===0&&attackerTeam!==3)this.makeHostile(attackerTeam);
@@ -6442,6 +6445,7 @@ export class Game {
             if(prisonerAI(this,u,sdt))continue;
             if(seaRaiderReturnAI(this,u,sdt))continue;
             if(riverboatAI(this,u,sdt))continue;
+            if(this.state.defence&&defenseReflexAI(this,u,sdt))continue; // DEFEND1
             if (emergencyResponse(this, u, sdt)) {
               cancelMethodRecordPickup(this,u,'Record pickup stopped — this resident is answering a local alarm');
               cancelMethodRecordTrade(this,u,'Record purchase stopped — this resident is answering a local alarm');

@@ -209,6 +209,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   name?: string;
   id: number;
   kind: "unit";
+  /** DEFEND1: a weapon grabbed for the alarm (stick, club, axe, maul, hardened spear); the earlier stats are kept to put it down again. Absent = none. */
+  improvised?: {kind:"club"|"axe"|"maul"|"spear";dmg0:number;range0:number;rof0:number;at:number};
   type: UnitType;
   team: number;
   x: number;
@@ -746,6 +748,8 @@ export type GameState = {
   colours?: 1;
   /** 1 = raiders and every attacker torch what they strike, buildings burn, herds bolt (src/game/raidWar.ts); set by New game (world option raidWarVersion), implies fire. Absent = the earlier raid damage. */
   raidWar?: 1;
+  /** DEFEND1 village militia reflex (src/game/defenseReflex.ts); new-game option defenseVersion 1; absent = the earlier alarm. Sanitized on load, never rejects a save. */
+  defence?: import("./defenseReflex").DefenceState;
   ladderC?: 1;
   /** 1 = this world also has the ladder D resources (alum shale, glass sand, oak galls) and the broadcloth, glass and ink recipes (opt-in world option ladderDVersion). Absent = none. */
   ladderD?: 1;

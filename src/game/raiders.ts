@@ -18,6 +18,7 @@ import { findPath } from "./navigation";
 import {queueStandDown,withdrawingRaider} from './demobilization';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
 import {raidWarAblaze} from './raidWar';
+import {capRaidParty} from './defenseReflex';
 
 /** Population matters even while a large settlement remains in the Stone Age.
  * A small first village still meets scouts; established towns face actual bands. */
@@ -128,6 +129,7 @@ export function dispatchExistingCampRaid(g:Game){
    // without this the dry run passes three, only two may actually leave, and the
    // paid party turns back without ever raiding.
    able=able.slice(0,Math.max(0,campGuardsAtHome(g,camp)-1));
+   able=able.slice(0,capRaidParty(g,report.team,able.length)); // DEFEND1: no party outnumbers a young or small village
    if(!raidPartyViable(able.length))continue;
    const sent:Unit[]=[];
    for(const u of able){if(beginCampTrip(g,u,report))sent.push(u);}
@@ -304,7 +306,7 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
 export function raiderTarget(g:Game,u:Unit){
  const candidates=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&!['trench','moat'].includes(b.type)&&!raidWarAblaze(g,b)&&Math.hypot(b.x-u.x,b.z-u.z)<65);
  const score=(b:Building)=>{
-  const guards=g.state.units.filter(v=>v.hp>0&&g.isFoe(u.team,v.team)&&(v.type!=='worker'||v.militia)&&Math.hypot(v.x-b.x,v.z-b.z)<18).length;
+  const guards=g.state.units.filter(v=>v.hp>0&&g.isFoe(u.team,v.team)&&(v.type!=='worker'||v.militia||v.improvised!==undefined)&&Math.hypot(v.x-b.x,v.z-b.z)<18).length;
   const towers=candidates.filter(v=>['watchtower','keep'].includes(v.type)&&Math.hypot(v.x-b.x,v.z-b.z)<22).length;
   const value=b.type==='warehouse'?55:['farm','dock','lumber'].includes(b.type)?35:b.type==='hut'?20:0;
   return value-Math.hypot(b.x-u.x,b.z-u.z)*.4-guards*20-towers*25-b.hp*.025;

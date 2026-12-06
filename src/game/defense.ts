@@ -10,6 +10,7 @@ import {UNITS,AGE_STAT,BUILDINGS} from './constants';
 import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {isDependent} from './settlement';
 import {queueStandDown,withdrawingRaider} from './demobilization';
+import {defenseRoleOf} from './defenseReflex';
 
 export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:28,reviewSeconds:.5,manualAlarmSeconds:20,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
 
@@ -83,6 +84,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
   for(const u of g.state.units){
     if(u.team!==victim.team||u.hp<=0||u.prisoner||Math.hypot(u.x-victim.x,u.z-victim.z)>45||(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&['outbound','contact','returning'].includes(m.phase))))continue;
     if(!u.emergency&&explicitArmedOrder(g,u))continue;
+    if(g.state.defence&&defenseRoleOf(g,u))continue; // DEFEND1: the militia reflex already gave this person a role
     if(u.type==='worker'||u.militia){
       mobilize(g,u);u.emergency!.until=g.state.time+10;
       if(isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction&&!engagedFighter(u,attackers)){
