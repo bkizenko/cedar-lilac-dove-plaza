@@ -5,6 +5,7 @@ import {PRESETS} from '@/game/mapgen/presets';
 import {loadProgress} from '@/game/loadProgress';
 import {startTutorial} from '@/game/tutorial';
 import {coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
+import {buildStamp} from '@/game/buildInfo';
 import {WorldOptionsForm} from './WorldSetup';
 import './startScreen.css';
 
@@ -51,6 +52,7 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,initialMode
    </section>}
    {error&&<p className="hw-start-error" role="status">{error}</p>}
    <p className="hw-start-foot">{mode?'Esc to go back':hasSave?'Esc to continue':'H for keyboard controls once in the valley'}</p>
+   <p className="hw-start-stamp" data-build-stamp title="Which build is running">{buildStamp().label}</p>
   </div>
  </div>;
 }

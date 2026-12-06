@@ -37,6 +37,8 @@ export type PlacementCtx = {
   geology?: GeologyGrid;
   /** forestEcologyVersion 1 (fresh worlds): trees follow stands (glades, windthrow gaps, crown spacing, age-sized crowns); absent keeps the legacy placement exactly */
   forestEcology?: true;
+  /** startSiteVersion 1: the player's start prefers gentle ground with water and farmland near, and keeps a mountain from the door; absent keeps the earlier choice exactly */
+  gentleStart?: true;
 };
 export type Placed = {
   trees: ResourceNode[]; stones: ResourceNode[]; forage: ResourceNode[]; fish: ResourceNode[]; copper: ResourceNode[]; iron: ResourceNode[];
@@ -295,6 +297,16 @@ export function placeWorld(ctx: PlacementCtx): Placed {
   const camps: Camp[] = [], reports: StartReport[] = [], used: StartCharacter[] = [];
   let spacingMin = 130; const spacingWant = 0.2 * size;
   let qRelax = 0;
+  // startSiteVersion 1: how rough the ground around a site is (rise = highest ground within 300 m above the site; steep = share of 30 m samples within 150 m steeper than 0.35)
+  const roughness = (c: Cand) => {
+    const h = sample(c.x, c.z); let rise = 0, steep = 0, k = 0;
+    for (let dz = -300; dz <= 300; dz += 30) for (let dx = -300; dx <= 300; dx += 30) {
+      const d = Math.hypot(dx, dz); if (d > 300 || !inside(c.x + dx, c.z + dz, 2)) continue;
+      rise = Math.max(rise, sample(c.x + dx, c.z + dz) - h);
+      if (d <= 150) { k++; if (grade(c.x + dx, c.z + dz, 6) > 0.35) steep++; }
+    }
+    return { rise, steep: steep / Math.max(1, k) };
+  };
   const pickFor = (team: number, preferLandmass: number | undefined, qTarget: number | undefined) => {
     let best: Cand | undefined, bestScore = -Infinity;
     const qMin = 0.78 - preset.plateau * 0.3 - qRelax;
@@ -302,14 +314,26 @@ export function placeWorld(ctx: PlacementCtx): Placed {
     // scenic scoring is the dearest call here: only the player pays for it, once per candidate, and only for viable sites
     const withBeauty = team === 0 ? pool.map(c => { if (c.beauty === 0) c.beauty = scenicBeautyAt(sample, waterY, c.x, c.z, level, SCENERY_RULES.backdropRadiusMeters).score || 1e-6; return c; }) : pool;
     const beauties = team === 0 ? withBeauty.map(c => c.beauty).sort((a, b) => a - b) : [];
-    const floor = team === 0 ? beauties[Math.floor((beauties.length - 1) * 0.55)] ?? 0 : 0;
+    const gentle = team === 0 && ctx.gentleStart === true;
+    const floor = team === 0 ? beauties[Math.floor((beauties.length - 1) * (gentle ? 0.3 : 0.55))] ?? 0 : 0;
+    const rough = new Map<Cand, { rise: number; steep: number }>();
+    let calm: Set<Cand> | null = null;
+    if (gentle) {
+      for (const c of withBeauty) if (c.beauty >= floor) rough.set(c, roughness(c));
+      const quiet = [...rough].filter(([, r]) => r.rise <= 40 && r.steep <= 0.12).map(([c]) => c);
+      // enough gentle sites: only those compete; on rough maps the calmest quarter of the pool does
+      if (quiet.length >= 6) calm = new Set(quiet);
+      else { const ranked = [...rough].sort((a, b) => (a[1].rise / 60 + a[1].steep / 0.3) - (b[1].rise / 60 + b[1].steep / 0.3)); calm = new Set(ranked.slice(0, Math.max(3, Math.ceil(ranked.length / 4))).map(([c]) => c)); }
+    }
     for (const c of withBeauty) {
       if (team === 0 && c.beauty < floor) continue;
+      if (calm && !calm.has(c)) continue;
       const nearest = camps.length ? Math.min(...camps.map(k => Math.hypot(k.x - c.x, k.z - c.z))) : spacingWant;
       const distinct = used.includes(c.character) ? 0 : 0.55;
       const fair = qTarget === undefined ? c.q : -Math.abs(c.q - qTarget) * 1.2 + c.q * 0.3;
       const spread = Math.min(nearest, spacingWant * 1.4) / spacingWant;
-      const score = fair + distinct + spread * 0.5 + rand() * 0.18 + (team === 0 ? c.beauty / 140 : 0);
+      let score = fair + distinct + spread * 0.5 + rand() * 0.18 + (team === 0 ? c.beauty / 140 : 0);
+      if (gentle) { const r = rough.get(c)!; score += 0.45 * Math.min(1, c.f.farmM2 / 9000) + (c.f.fresh <= 48 || c.f.coast <= 55 ? 0.3 : 0) - 0.9 * smoothstep(10, 60, r.rise) - 1.2 * Math.min(1, r.steep / 0.3); }
       if (score > bestScore) { bestScore = score; best = c; }
     }
     return best;

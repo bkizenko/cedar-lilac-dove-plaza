@@ -153,7 +153,7 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
   if (wet && wet.areaSquareMeters > 6000) features.push({ kind: 'wetland', x: wet.center.x, z: wet.center.z, radius: Math.sqrt(wet.areaSquareMeters / Math.PI) });
   const riverList = (rivers as Extract<LocalWaterBody, { kind: "river" }>[]).map(r => ({ pts: r.pts.map(p => ({ x: p.x, z: p.z })), w: r.width }));
   // ---- resources and starts ------------------------------------------------------------------------------------
-  const placed = placeWorld({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}) });
+  const placed = placeWorld({ seed, size, waterY, preset: spec, terrain, hydro, ecology, waterBodies: bodies, sample, level, rivers: riverList, features, ...(geology ? { geology } : {}), ...(forestEcology ? { forestEcology: true } : {}), ...(request.startSiteVersion === 1 ? { gentleStart: true as const } : {}) });
   // legacy three-habitat anchors: the spawner sends each wild group to the camp whose anchor matches, so the
   // anchors tag the camps whose surroundings really suit grazers, woodland game and upland goats
   const habitats = assignHabitatAnchors(ecology, placed.camps, size);
@@ -174,6 +174,7 @@ function finish(seed: number, requestedSeed: number, size: number, segs: number,
     ...(geology ? { geologyVersion: 1 as const } : {}),
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),
     ...(request.mountainVersion === 1 ? { mountainVersion: 1 as const } : {}),
+    ...(request.startSiteVersion === 1 ? { startSiteVersion: 1 as const } : {}),
     ...(request.chunkTerrainVersion === 1 ? { chunkTerrainVersion: 1 as const, ...(request.chunkTerrainScale && request.chunkTerrainScale > 1 ? { chunkTerrainScale: request.chunkTerrainScale } : {}) } : {}),
     ...(request.riverProfileVersion === 2 ? { riverProfileVersion: 2 as const } : {}),
     ...(request.tideVersion === 1 || request.tideVersion === 2 ? { tideVersion: request.tideVersion } : {}),
