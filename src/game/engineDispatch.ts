@@ -3,6 +3,7 @@ import {fillProductionSlots} from './slotFill';
 import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder';
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
+import {applyHuntAnimal,clearOrders,clearHuntOn} from './huntOrder';
 import {applyHusbandryCommand,HUSBANDRY_ACTIONS,type HusbandryCommand} from './husbandryCommands';
 import {pauseWildWork,resumeWildWork,WILD_RECIPES} from './wildCraft';
 import {applyWildCommand,type WildBeginCommand,type WildCollectCommand} from './wildCraftControl';
@@ -69,6 +70,7 @@ export type EngineDispatchCommand=
  |{kind:'begin-era-upgrade';buildingId:number;mode:'extend';side:ExtensionSide}
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
+ |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
  |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4|8;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
@@ -154,6 +156,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const accepted=setHousingPaused(g,b.id,command.paused);return{accepted,reason:accepted?'Paid fabric work updated; physical inputs retained':'Fabric work cannot make that transition'};
    }
    case 'cancel-interaction':g.state.placing=null;g.state.pendingAge=false;g.clearSelect();return{accepted:true,reason:'Interaction cancelled'};
+   case 'hunt-animal':return applyHuntAnimal(g,command.animalId,selection.selectedUnitIds);
+   case 'clear-orders':{if(command.animalId!==undefined)return clearHuntOn(g,command.animalId);const r=clearOrders(g,command.unitIds??selection.selectedUnitIds);return{accepted:r.accepted,reason:r.reason};}
    case 'hold-selected':{
     const people=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(people.some(u=>!u))return no('An original selected resident is unavailable');
     for(const u of people){u!.order='hold';u!.pillage=-1;u!.target=null;u!.attackDestination=null;}return{accepted:true,reason:'Selected residents holding'};
@@ -310,7 +314,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
-  'cancel-interaction':{},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
+  'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   pause:{paused:bool},speed:{speed:v=>v===1||v===2||v===4||v===8,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
