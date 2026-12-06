@@ -11,7 +11,7 @@ const prod=g=>(g.state.production??={version:1,projects:[],metrics:{consumed:{},
 const memory=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},m};};
 
 test('src achievement table matches the desktop data (api names, titles, hidden flag)',()=>{
- assert.deepEqual(ACHIEVEMENT_FACTS.map(a=>[a.key,a.apiName,a.title,a.hidden]),ACHIEVEMENT_LIST.map(a=>[a.key,a.apiName,a.title,a.hidden]));
+ assert.deepEqual(ACHIEVEMENT_FACTS.filter(a=>a.apiName).map(a=>[a.key,a.apiName,a.title,a.hidden]),ACHIEVEMENT_LIST.map(a=>[a.key,a.apiName,a.title,a.hidden]));
 });
 test('a new game unlocks nothing',()=>{assert.deepEqual(unlockedAchievements(fresh()),[]);});
 test('FIRST_WINTER needs the clock at winter and a living villager of team 0',()=>{

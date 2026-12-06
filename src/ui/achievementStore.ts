@@ -1,4 +1,4 @@
-import {ACHIEVEMENT_FACTS,type AchievementKey} from '../game/achievementFacts';
+import {ACHIEVEMENT_FACTS,achievementFact,type AchievementKey} from '../game/achievementFacts';
 /** Persisted set of already-announced achievements. Lives in localStorage, never in the save (SAVE_VERSION is untouched). */
 export const ACHIEVEMENT_STORAGE_KEY='hearthwild:achievements:v1';
 type Store=Pick<Storage,'getItem'|'setItem'>;
@@ -15,3 +15,4 @@ export function takeNewUnlocks(derived:readonly AchievementKey[],store?:Store|nu
 }
 export function apiNameOf(key:AchievementKey):string|undefined{return ACHIEVEMENT_FACTS.find(a=>a.key===key)?.apiName;}
 export function titleOf(key:AchievementKey):string|undefined{return ACHIEVEMENT_FACTS.find(a=>a.key===key)?.title;}
+export function isShame(key:AchievementKey):boolean{return achievementFact(key)?.kind==='shame';}
