@@ -381,6 +381,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
   if(s.rulers!==undefined&&!validRulersState(s.rulers))failRulers();
