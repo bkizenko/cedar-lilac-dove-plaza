@@ -9,7 +9,7 @@
 import {part,type LodTier,type Part} from './buildingParts';
 import {mix} from './unitAppearance';
 import type {RigBone,RigPart,RigSlot} from './characterRig';
-import {skinColour,fibreOf,warmthOf,SKIN_RAMP,type Body,type BeardStyle,type Cut,type Fibre,type Foot,type HairStyle,type HeadKind,type Individual,type Jewel,type MarkPattern,type PeopleLook,type Role} from './peopleLook';
+import {skinColour,eyeColourOf,EYE_COLOURS,fibreOf,warmthOf,SKIN_RAMP,type Body,type BeardStyle,type Cut,type Fibre,type Foot,type HairStyle,type HeadKind,type Individual,type Jewel,type MarkPattern,type PeopleLook,type Role} from './peopleLook';
 import type {BodyClass} from './characterRig';
 
 export type Bones=Record<RigBone,RigPart[]>;
@@ -135,7 +135,7 @@ const BEARD:Record<BeardStyle,(c:KitCtx)=>RigPart[]>={
 };
 /** Skull, face (eyes, brow, nose, jaw, ears), hair and beard. */
 export function headParts(c:KitCtx,coveredHair:boolean){
- const {look,ind,pal,bones}=c,f=look.face,hs=look.body.head,h=bones.head,eye='#241a16';
+ const {look,ind,pal,bones}=c,f=look.face,hs=look.body.head,h=bones.head,iris=eyeColourOf(look,ind),eye=iris===EYE_COLOURS.darkBrown?iris:mix(iris,'#1a1412',.3); // light irises are shaded toward the pupil: same two parts as before, no extra triangles
  h.push(Q(pal.skin,'sphere',[.235*hs,.26*hs,.235*hs],[0,.93,0],1),Q(pal.skin,'box',[.21*hs,.24*hs,.21*hs],[0,.94,0],2,undefined,undefined,2),
   Q(pal.skin,'box',[.15*hs*f.jaw,.07,.15*hs],[0,.935,.035],1),
   Q(pal.skin,'wedge',[.045*f.nose,.07*f.nose,.06*f.nose],[0,.99,.112*hs],0,[0,0,0]),Q(mix(pal.skin,'#000000',.25),'box',[.15,.022*f.brow,.03],[0,1.088,.108*hs],0),

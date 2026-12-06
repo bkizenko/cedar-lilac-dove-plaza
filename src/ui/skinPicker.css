@@ -1,6 +1,6 @@
 /* Skin picker (WorldSetup). Uses the Hearth variables when present and falls back to the same wood/parchment values elsewhere. */
 .skin-pick{display:grid;gap:8px;margin:0;padding:10px;border:1px solid var(--hw-line,rgba(246,226,184,.25));border-radius:var(--hw-r-m,14px);color:var(--hw-text,#f8efd9)}
-.skin-pick>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--hw-dim,#dccfae)}
+.skin-pick>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px;color:var(--hw-dim,#dccfae)}
 .skin-pick>summary::-webkit-details-marker{display:none}
 .skin-pick>summary::after{content:'\25B8';margin-left:auto}
 .skin-pick[open]>summary::after{content:'\25BE'}

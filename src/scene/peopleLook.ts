@@ -39,6 +39,7 @@ export type Warmth='light'|'mild'|'cold';
 export type Body={/** mean height multiple of the shared adult frame */height:number;shoulder:number;chest:number;waist:number;hip:number;limb:number;head:number;neck:number;hand:number;/** waist line shift: + long torso / short legs, - long legs */torso:number};
 export type PeopleLook={id:string;body:Body;
  /** three adjacent steps of SKIN_RAMP */skin:[number,number,number];
+ /** iris colours of this people (EYE_COLOURS); absent = dark brown */eyes?:string[];
  hair:{colors:string[];styles:HairStyle[];beard:{p:number;styles:BeardStyle[]}};
  face:{nose:number;brow:number;jaw:number;ears:number};
  cuts:Record<Warmth,Cut>;
@@ -54,6 +55,9 @@ export type PeopleLook={id:string;body:Body;
 export const SKIN_RAMP=['#efd2b4','#e4bb98','#d4a37c','#c08963','#a77050','#8b583b','#6e432e','#553224','#3f261c'] as const;
 export const HAIR_COLOURS={black:'#1d1714',ink:'#15171d',darkBrown:'#3a2a20',brown:'#5a3d2a',chestnut:'#7a4f30',auburn:'#8a4426',ginger:'#a8552a',sandy:'#a98a52',blond:'#c9a96a',ash:'#9a8f7e',grey:'#c9c5bb',white:'#e6e2da'} as const;
 const H=HAIR_COLOURS;
+/** Iris colours: dark brown is the shared default; the lighter ones belong to the looks that list them. */
+export const EYE_COLOURS={darkBrown:'#241a16',brown:'#4a2f1e',hazel:'#6a5430',green:'#4f6a3c',grey:'#7d8a90',blue:'#4a6f94'} as const;
+const E=EYE_COLOURS;
 export const ROLES=['child','elder','farmer','hunter','smith','priest','ruler','soldier','scout','merchant','worker'] as const;
 export type Role=typeof ROLES[number];
 
@@ -82,7 +86,7 @@ export const LOOKS:Record<CivId,PeopleLook>={
   cuts:{light:C('drape',.18,'none','dhoti','none','cord'),mild:C('drape',.14,'short','dhoti','shawl','sash'),cold:C('tunic',.12,'long','dhoti','shawl','sash')},
   fibre:{light:'cotton',skin:'hide',leather:'leather',hide:'hide',wool:'wool'},dyes:{cloth:['#e0902a','#f0e4c8','#a63a5a'],under:'#f0e4c8',trim:'#c9a23c',accent:'#2f7a62'},
   head:{light:'none',cold:'headcloth',rank:'circlet'},foot:{warm:'bare',cold:'sandal'},jewel:['bangles','beads','earring'],mark:{kind:'paint',pattern:'foreheadDot',sites:['face','arms'],colour:'#b8402a',p:.7},armor:{padded:'quilted'},helm:'conical',shield:'buckler',gait:{sway:.03,breath:.8}},
- aureline:{id:'aureline',body:B(1.0,1.0,1.0,.94,.98,1.0,1.0,1.0,1.0,.0),skin:[2,3,4],hair:{colors:[H.darkBrown,H.brown,H.black,H.chestnut],styles:['curls','crop','bob'],beard:{p:.4,styles:['short','stubble','full']}},face:{nose:1.1,brow:1.0,jaw:1.0,ears:1},
+ aureline:{id:'aureline',body:B(1.0,1.0,1.0,.94,.98,1.0,1.0,1.0,1.0,.0),skin:[2,3,4],eyes:[E.darkBrown,E.brown,E.hazel,E.green],hair:{colors:[H.darkBrown,H.brown,H.black,H.chestnut],styles:['curls','crop','bob'],beard:{p:.4,styles:['short','stubble','full']}},face:{nose:1.1,brow:1.0,jaw:1.0,ears:1},
   cuts:{light:C('tunic',.3,'none','none','none','cord'),mild:C('tunic',.26,'short','none','cape','cord'),cold:C('tunic',.2,'long','trousers','cape','wide')},
   fibre:{light:'linen',skin:'hide',leather:'leather',hide:'hide',wool:'wool'},dyes:{cloth:['#efe8da','#7a2c6a','#2a5a8a'],under:'#e8e0cc',trim:'#7a2c6a',accent:'#2a5a8a'},
   head:{light:'fillet',cold:'feltcap',rank:'circlet'},foot:{warm:'sandal',cold:'boot'},jewel:['brooch','armlet','earring'],mark:{kind:'none',pattern:'knotBand',sites:['arms'],colour:'#2a2420',p:0},armor:{padded:'linen'},helm:'crested',shield:'round',gait:{sway:.03,breath:.9}},
@@ -102,11 +106,11 @@ export const LOOKS:Record<CivId,PeopleLook>={
   cuts:{light:C('bare',.2,'none','skirt','none','cord'),mild:C('wrapchest',.18,'none','skirt','shawl','sash'),cold:C('tunic',.14,'long','skirt','cape','sash')},
   fibre:{light:'bark',skin:'hide',leather:'leather',hide:'hide',wool:'cotton'},dyes:{cloth:['#8a6a2e','#d8c8a0','#3a8a8a'],under:'#d8c8a0',trim:'#3a8a8a',accent:'#c9a23c'},
   head:{light:'widebrim',cold:'widebrim',rank:'circlet'},foot:{warm:'bare',cold:'bare'},jewel:['shells','anklet','bangles'],mark:{kind:'tattoo',pattern:'tideLines',sites:['arms','chest'],colour:'#2a3548',p:.75},armor:{padded:'wicker'},helm:'conical',shield:'wicker',gait:{sway:.04,breath:.8}},
- brythen:{id:'brythen',body:B(1.04,1.05,1.03,.96,.98,1.04,1.0,1.02,1.04,.0),skin:[0,1,2],hair:{colors:[H.ginger,H.sandy,H.brown,H.auburn],styles:['braids','long','sideplait'],beard:{p:.7,styles:['moustache','full','braided']}},face:{nose:1.05,brow:1.05,jaw:1.04,ears:1},
+ brythen:{id:'brythen',body:B(1.04,1.05,1.03,.96,.98,1.04,1.0,1.02,1.04,.0),skin:[0,1,2],eyes:[E.green,E.blue,E.grey,E.hazel,E.brown],hair:{colors:[H.ginger,H.sandy,H.brown,H.auburn,H.darkBrown],styles:['braids','long','sideplait'],beard:{p:.7,styles:['moustache','full','braided']}},face:{nose:1.05,brow:1.05,jaw:1.04,ears:1},
   cuts:{light:C('tunic',.3,'short','trousers','none','wide'),mild:C('tunic',.28,'long','trousers','cape','wide'),cold:C('tunic',.24,'long','trousers','cape','wide')},
   fibre:{light:'linen',skin:'hide',leather:'leather',hide:'fur',wool:'wool'},dyes:{cloth:['#4a6a3a','#d8cfa8','#8a3a2e'],under:'#d8cfa8',trim:'#c9a23c',accent:'#2f5a9a'},
   head:{light:'none',cold:'hood',rank:'circlet'},foot:{warm:'moccasin',cold:'boot'},jewel:['torc','brooch','armlet'],mark:{kind:'paint',pattern:'knotBand',sites:['face','arms'],colour:'#2f5a9a',p:.55},armor:{padded:'hide'},helm:'nasal',shield:'oval',gait:{sway:.03,breath:1}},
- rusvolt:{id:'rusvolt',body:B(1.04,1.1,1.1,1.0,1.04,1.08,1.02,1.0,1.06,.01),skin:[0,1,2],hair:{colors:[H.blond,H.sandy,H.brown,H.ash],styles:['crop','bob','sideplait'],beard:{p:.85,styles:['full','short','braided']}},face:{nose:1.0,brow:1.08,jaw:1.08,ears:1},
+ rusvolt:{id:'rusvolt',body:B(1.04,1.1,1.1,1.0,1.04,1.08,1.02,1.0,1.06,.01),skin:[0,1,2],eyes:[E.grey,E.blue,E.green,E.brown,E.darkBrown],hair:{colors:[H.blond,H.sandy,H.brown,H.ash,H.darkBrown],styles:['crop','bob','sideplait'],beard:{p:.85,styles:['full','short','braided']}},face:{nose:1.0,brow:1.08,jaw:1.08,ears:1},
   cuts:{light:C('tunic',.26,'long','trousers','none','wide'),mild:C('tunic',.22,'long','trousers','none','wide'),cold:C('deel',.14,'long','trousers','fur','wide')},
   fibre:{light:'linen',skin:'hide',leather:'leather',hide:'fur',wool:'felt'},dyes:{cloth:['#8a2e2e','#d8c8a0','#2f4a6a'],under:'#d8cfa8',trim:'#e8d8b0',accent:'#c0432b'},
   head:{light:'kerchief',cold:'furcap',rank:'furcap'},foot:{warm:'wraps',cold:'tallboot'},jewel:['amulet','brooch'],mark:{kind:'none',pattern:'knotBand',sites:['arms'],colour:'#2a2420',p:0},armor:{padded:'hide'},helm:'kettle',shield:'kite',gait:{sway:.03,breath:1}},
@@ -114,7 +118,7 @@ export const LOOKS:Record<CivId,PeopleLook>={
   cuts:{light:C('deel',.2,'long','trousers','none','wide'),mild:C('deel',.18,'long','trousers','none','wide'),cold:C('deel',.14,'long','trousers','fur','wide')},
   fibre:{light:'cotton',skin:'hide',leather:'leather',hide:'fur',wool:'felt'},dyes:{cloth:['#2a6a8a','#e2c68a','#c43a2a'],under:'#d8c8a0',trim:'#c43a2a',accent:'#e0b030'},
   head:{light:'feltcap',cold:'furcap',rank:'plume'},foot:{warm:'tallboot',cold:'tallboot'},jewel:['amulet','earring','armlet'],mark:{kind:'none',pattern:'tickRows',sites:['arms'],colour:'#2a2420',p:0},armor:{padded:'felt'},helm:'conical',shield:'buckler',gait:{sway:.04,breath:1.1}},
- skoldar:{id:'skoldar',body:B(1.07,1.1,1.08,.98,1.0,1.06,1.0,1.04,1.06,.0),skin:[1,2,3],hair:{colors:[H.blond,H.sandy,H.auburn,H.ash],styles:['braids','long','sideplait'],beard:{p:.85,styles:['braided','full','moustache']}},face:{nose:1.08,brow:1.1,jaw:1.06,ears:1},
+ skoldar:{id:'skoldar',body:B(1.07,1.1,1.08,.98,1.0,1.06,1.0,1.04,1.06,.0),skin:[0,1,2],eyes:[E.blue,E.grey,E.green,E.hazel,E.brown,E.darkBrown],hair:{colors:[H.blond,H.sandy,H.auburn,H.ash,H.brown,H.darkBrown],styles:['braids','long','sideplait'],beard:{p:.85,styles:['braided','full','moustache']}},face:{nose:1.08,brow:1.1,jaw:1.06,ears:1},
   cuts:{light:C('tunic',.28,'short','trousers','none','wide'),mild:C('tunic',.24,'long','trousers','cape','wide'),cold:C('tunic',.2,'long','trousers','hood','wide')},
   fibre:{light:'linen',skin:'hide',leather:'leather',hide:'fur',wool:'wool'},dyes:{cloth:['#3a5a7a','#d8cfa8','#8a3a2e'],under:'#d8cfa8',trim:'#b98a4a',accent:'#c9a23c'},
   head:{light:'none',cold:'hood',rank:'circlet'},foot:{warm:'moccasin',cold:'tallboot'},jewel:['torc','shells','armlet'],mark:{kind:'paint',pattern:'chevronChest',sites:['chest','face'],colour:'#3a5a7a',p:.4},armor:{padded:'hide'},helm:'nasal',shield:'round',gait:{sway:.03,breath:1}},
@@ -195,6 +199,8 @@ export function lodIndividual(look:PeopleLook,cls:BodyClass,ind:Individual,tier:
 /** The sim's heat classes: which cut a real garment item is worn as. */
 export const warmthOf=(item:string):Warmth=>item==='lightClothes'?'light':item==='skinClothes'||item==='leatherClothes'?'mild':'cold';
 export const fibreOf=(look:PeopleLook,item:string):Fibre=>item==='lightClothes'?look.fibre.light:item==='skinClothes'?look.fibre.skin:item==='leatherClothes'?look.fibre.leather:item==='hideCoat'?look.fibre.hide:look.fibre.wool;
+/** The iris colour of one person: a pure pick from the people's listed colours (dark brown when none), seeded by ids the person already carries, so no other draw moves. */
+export const eyeColourOf=(look:PeopleLook,ind:Individual):string=>{const e=look.eyes;return e&&e.length?e[hashSeed('eyes',look.id,ind.variant,ind.skinTone,ind.hairColour)%e.length]:EYE_COLOURS.darkBrown;};
 export const skinColour=(look:PeopleLook,tone:number)=>SKIN_RAMP[Math.min(SKIN_RAMP.length-1,Math.max(0,look.skin[tone]))];
 
 // ---------------------------------------------------------------- roles from real state
