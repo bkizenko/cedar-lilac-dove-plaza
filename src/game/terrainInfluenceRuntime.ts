@@ -46,7 +46,7 @@ function cellWaterSurface(g:Game,W:number):Float64Array|null{
 const cellWaterAt=(w:any,raw:number)=>Math.max(seaSurfaceY(w),raw+w.waterY-(w.baseWaterY??w.waterY));
 
 type StaticLayers={groundHeight:Float64Array;world:Game['world'];heightFunction:Game['height'];waterLevel:number;terrainRevision:number;width:number;height:Float32Array;water:Uint8Array;riverWidth:Float32Array;ford:Uint8Array;wetland:Float32Array;pass:Uint8Array};
-type Cache={buildingsRef:Game['state']['buildings'];buildingCount:number;navRevision:number;statics:StaticLayers;fields:Map<number,TerrainInfluenceField>;signature:string;checkedAt:number;treeCheckedAt:number;treeBucket:number;forest:Float32Array;builds:number;layers:TerrainLayers;sources:Map<number,InfluenceSource[]>;paintedTerritory?:Uint8Array;paintedStrength?:Float32Array;visited:number};
+type Cache={buildingsRef:Game['state']['buildings'];buildingCount:number;navRevision:number;statics:StaticLayers;fields:Map<number,TerrainInfluenceField>;signature:string;checkedAt:number;treeCheckedAt:number;treeBucket:number;forest:Float32Array;builds:number;/** built at least once for this signature: an empty field map (no finished buildings yet) must not force a rebuild on every read */ready:boolean;layers:TerrainLayers;sources:Map<number,InfluenceSource[]>;paintedTerritory?:Uint8Array;paintedStrength?:Float32Array;visited:number};
 const caches=new WeakMap<Game,Cache>();
 const gridWidth=(g:Game)=>Math.round(Math.sqrt(g.territory.length));
 const cellPoint=(size:number,W:number,i:number)=>({x:-size/2+(i%W+.5)*(size/W),z:-size/2+(Math.floor(i/W)+.5)*(size/W)});
@@ -124,11 +124,11 @@ function cacheFor(g:Game):Cache{
  const stale=!c||c.statics.world!==g.world||c.statics.heightFunction!==g.height||c.statics.waterLevel!==g.world.waterY||c.statics.terrainRevision!==rev||g.state.time<c.checkedAt;
  if(stale){
   const statics=buildStatics(g),forest=new Float32Array(statics.width*statics.width);forestDensity(g,statics.width,forest);
-  c={buildingsRef:g.state.buildings,buildingCount:-1,navRevision:-1,statics,fields:new Map(),signature:'',checkedAt:-Infinity,treeCheckedAt:g.state.time,treeBucket:g.state.trees.length,forest,builds:(c?.builds??0)+1,layers:emptyLayers(g.world.size,statics.width),sources:new Map(),visited:0};caches.set(g,c);
+  c={buildingsRef:g.state.buildings,buildingCount:-1,navRevision:-1,statics,fields:new Map(),signature:'',checkedAt:-Infinity,treeCheckedAt:g.state.time,treeBucket:g.state.trees.length,forest,ready:false,builds:(c?.builds??0)+1,layers:emptyLayers(g.world.size,statics.width),sources:new Map(),visited:0};caches.set(g,c);
  }
  const cache=c!;
  const structural=cache.buildingsRef!==g.state.buildings||cache.buildingCount!==g.state.buildings.length||cache.navRevision!==g.navigationRevision();
- if(!structural&&g.state.time-cache.checkedAt<RT.refreshSeconds&&cache.fields.size)return cache;
+ if(!structural&&g.state.time-cache.checkedAt<RT.refreshSeconds&&cache.ready)return cache;
  cache.buildingsRef=g.state.buildings;cache.buildingCount=g.state.buildings.length;cache.navRevision=g.navigationRevision();
  let dirty=false;
  if(g.state.time-cache.treeCheckedAt>=RT.treeRefreshSeconds){
@@ -136,7 +136,7 @@ function cacheFor(g:Game):Cache{
   if(Math.abs(alive-cache.treeBucket)>Math.max(8,cache.treeBucket*.03)){cache.treeBucket=alive;forestDensity(g,cache.statics.width,cache.forest);dirty=true;}
  }
  const signature=signatureOf(g);cache.checkedAt=g.state.time;
- if(dirty||signature!==cache.signature||!cache.fields.size){
+ if(dirty||signature!==cache.signature||!cache.ready){cache.ready=true;
   cache.signature=signature;cache.layers=dynamicLayers(g,cache,cache.statics);cache.fields.clear();cache.sources.clear();cache.visited=0;cache.builds++;
   const seed=g.state.seed|0;
   for(const team of activeTeams(g)){const sources=sourcesFor(g,team),f=computeTerrainInfluence(cache.layers,sources,{seed});cache.sources.set(team,sources);cache.fields.set(team,f);cache.visited+=f.visited;}
