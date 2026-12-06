@@ -29,11 +29,11 @@ export function SkinBanner({skin}:{skin:CivSkin}){
 }
 
 export function SkinPicker({value,onChange}:{value:SkinRequest;onChange:(r:SkinRequest)=>void}){
- const skins=useMemo(()=>{const rank=(id:string)=>{const i=PEOPLES.findIndex(p=>p.skinId===id);return i<0?PEOPLES.length:i;}; // peoples grouped by origin, European-origin first; extra skins after
+ const skins=useMemo(()=>{const rank=(id:string)=>{const i=PEOPLES.findIndex(p=>p.skinId===id);return i<0?PEOPLES.length:i;}; // the default people first, then by look; extra skins after
   return [...listSkins().filter(s=>s.mode==='preset')].sort((a,b)=>rank(a.id)-rank(b.id));},[]);
  const shown=value.mode==='preset'?skins.find(s=>s.id===value.skinId)??skins[0]:value.mode==='remix'?presetSkin((value.preset as typeof APPROVED_CIVS[number])??'aureline'):null;
  const people=value.mode==='preset'?peopleBySkinId(value.skinId):undefined;
- const line=value.mode==='preset'?`${shown?.name??'Aureline'}${people?` · ${people.origin}`:''}`:value.mode==='remix'?`Kin of ${shown?.name??'a civ'}`:value.mode==='random'?'A generated people':'Plain village';
+ const line=value.mode==='preset'?`${shown?.name??'Aureline'}${people?` · ${people.line}`:''}`:value.mode==='remix'?`Kin of ${shown?.name??'a civ'}`:value.mode==='random'?'A generated people':'Plain village';
  return (
   <details className="skin-pick">
    <summary><b>Your people</b> <span>{line}</span></summary>
@@ -50,7 +50,7 @@ export function SkinPicker({value,onChange}:{value:SkinRequest;onChange:(r:SkinR
      {skins.filter(s=>value.mode==='preset'||isApprovedSkin(s.id)).map(s=>{
       const on=value.mode==='preset'?value.skinId===s.id:value.preset===s.preset;
       return (
-       <button key={s.id} type="button" role="option" aria-selected={on} className={on?'is-on':''} title={peopleBySkinId(s.id)?`${s.name} · ${peopleBySkinId(s.id)!.origin}`:s.name}
+       <button key={s.id} type="button" role="option" aria-selected={on} className={on?'is-on':''} title={peopleBySkinId(s.id)?`${s.name} · ${peopleBySkinId(s.id)!.line}`:s.name}
         onClick={()=>onChange(value.mode==='remix'?{mode:'remix',preset:s.preset}:{mode:'preset',skinId:s.id})}>
         <span className="skin-dots">{skinChips(s).map((h,i)=><i key={i} style={{background:h}}/>)}</span><b>{s.name}</b>
        </button>

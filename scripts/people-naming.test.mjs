@@ -38,7 +38,8 @@ test('names: well formed, never real religious or god names, unique inside a soc
   }finally{setSocietyPhonologies(seed,null);}
  }
  const sk=Object.fromEntries([...Array(40).keys()].map(i=>[i+1,decodePhonology(PEOPLE_PHONOLOGY.skoldar,i*2297)]));
- const norse=Object.values(sk).filter(n=>/(ar|ulf|vald|rik|dis|run|gunn|nar|gar|ir|mund|dur|vi)$/.test(n)).length;assert.ok(norse>=36,'Skoldar names end Norse/Germanic: '+norse);
+ const ENDS=/(orn|eld|ath|ur|ek|ond|ruk|ith|eg|ora)$/,own=Object.values(sk).filter(n=>ENDS.test(n)).length;assert.ok(own>=36,'Skoldar names end in their own invented endings: '+own);
+ for(const id of Object.keys(PEOPLE_PHONOLOGY))for(const n of Array.from({length:200},(_,i)=>decodePhonology(PEOPLE_PHONOLOGY[id],i*1013)))assert.doesNotMatch(n,/(ulf|vald|gunn|mund|slav|mir|ov|bek|tai|ang|eng|zh|bh|dh|tun|chan|naq|yuq|ndra|vati|rani|iki|ulu)$/i,id+' '+n+' echoes a real-language ending');
  assert.ok(Object.values(sk).every(n=>!/^(Noumsoa|Nouma)/.test(n)));
  // peoples differ: end-pairs of different peoples overlap little
  const ends=id=>new Set(Array.from({length:300},(_,i)=>decodePhonology(PEOPLE_PHONOLOGY[id],i*977).slice(-3)));
@@ -63,7 +64,7 @@ test('new game with peopleVersion 1: every society names and speaks from its own
   assert.equal(cultureLabel(777,t.id),PEOPLE_PHONOLOGY[id].stock);
  });
  const nowNames=g.state.tribes.map(t=>names(777,t.id,20));assert.notDeepEqual(nowNames[0],baseNames[0]);
- assert.ok(nowNames[0].filter(n=>/(ar|ulf|vald|rik|dis|run|gunn|nar|gar|ir|mund|dur|vi)$/.test(n)).length>=17,'player names sound Norse: '+nowNames[0].slice(0,6));
+ assert.ok(nowNames[0].filter(n=>/(orn|eld|ath|ur|ek|ond|ruk|ith|eg|ora)$/.test(n)).length>=17,'player names carry the people\'s own endings: '+nowNames[0].slice(0,6));
  const off=run(false);assert.equal(off.state.skins.phonology,undefined);
  assert.deepEqual(off.state.tribes.map(t=>names(777,t.id,20)),baseNames,'no flag: same names');
  assert.deepEqual(off.state.languages.langs.map(l=>l.stock),base.state.languages.langs.map(l=>l.stock),'no flag: same stocks');

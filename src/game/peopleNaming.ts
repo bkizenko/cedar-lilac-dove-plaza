@@ -1,7 +1,7 @@
 /** Given-name phonologies per people (peopleVersion 1). Each preset civ is one people with its own sound set for invented given names, built on the sound
  * inventory of its language stock (cultureNaming.ts NAMING_CULTURES, same ids as languages/phonology.ts STOCK_NAMES 0..6): every set keeps at least
  * `STOCK_SHARE` of the stock's onsets and nuclei, and adds the sounds, clusters and endings that make that people's names sound like kin of one family
- * (Skoldar: Norse/Germanic-like; Brythen: Brythonic; Rusvolt: Slavic; and so on). Names are invented, never real saints', prophets' or gods' names; the tests hold a
+ * (every set is invented, none modelled on a real language or people). Names are invented, never real saints', prophets' or gods' names; the tests hold a
  * blocklist. No imports: pure data and one decoder, safe to load anywhere. Used only when a game carries a people record (new games with peopleVersion 1). */
 export type PeoplePhonology={
  /** the language stock (inventory id) these names agree with */stock:string;
@@ -12,25 +12,21 @@ export type PeoplePhonology={
 export const STOCK_SHARE=3;
 const P=(stock:string,onsets:string,nuclei:string,codas:string,mids:string,endings:string,glide:string):PeoplePhonology=>({stock,onsets:onsets.split(' '),nuclei:nuclei.split(' '),codas:codas.split(' ').map(x=>x==='-'?'':x),mids:mids.split(' ').map(x=>x==='-'?'':x),endings:endings.split(' ').map(x=>x==='-'?'':x),glide});
 export const PEOPLE_PHONOLOGY:Record<string,PeoplePhonology>={
- // Europe
- skoldar:P('upland','kr gr br v h g sk st sv hr f r s bj k t','o a u au i e ei','- - l n r rn ld rd nd','- - - - gu ri va','ar ulf vald rik dis run gunn nar gar ir mund dur vi','r'),
- brythen:P('forest','w f d th n r p y c gw br m l','e y i a o ae','- - l r n dd','- - - - ar el','wen wyn ric yn el ra wyr an lis dyn na','r'),
- aureline:P('coast','l v s m n al il y k t r d p ph','a e ia ei o i','- - l s n r','- - - ra li ne','is os ia ea us on ene ios el ae','n'),
- rusvolt:P('forest','f p d n r y v z b m sl gr vl st bo zh k','e i a o y u','- - n r l v','- - - - ya mi','slav mir ov ek ka sha ana ena imir ya bor','v'),
- // Mediterranean and Near East
- sandrill:P('desert','h n sh m kh tz p k s r z b d','a e u o i','- - m t h r n','- - - ra ha na','at ek ur esh im ar ush ah et an','h'),
- tigrane:P('river','k t sh m n r l b z ish d g ar ur','a u i e o','- - n sh r m','- - - ta ni ra zu','ak ash ul im un ar ush ib en at','r'),
- // Africa
- nilemark:P('river','k t m n r b sh h kh w s ip ni mer','a e u i o','- - n r t m','- - - ka ne ta','ka ten nub mes sen ret hen ab ut em','n'),
- sahelan:P('desert','m n sh h b d k t s mb nd ng j','a e u o i aa','- - m n h t','- - - ba da ma','ou ata ani ako ima ba da uma ene ay','n'),
- // Asia
- hanrei:P('river','k t sh m n l b z h zh ch j w y d','a e i u ao ei ui ia','- - n ng n ng','- - - - ye lin','an en in ang eng ao ui ei lan ling','n'),
- vedara:P('coast','v l s m n r d k t j bh dh pr sh y h','a i u e o','- - n m sh r','- - - ra ya ta ni','nesh shan ndra lika mala rani dita vati sena kesh','y'),
- steppan:P('steppe','q kh gh t ch b d s j k m n','a ai u e o ei','- r n g l - z','- - - - ta ga','bek tai ud ach dar gul sar uk ur ay bai','r'),
- mekhari:P('island','p m n k t l r s h w ng','a i o u e ai au','- - - - n k','- - - ha la ni ma ka','a i o ani ele ua iki ana oa ulu','h'),
- // The Americas
- quillan:P('upland','kh h g tr k ch p t m n s w y ll r q','a u i o au','- - n y q s','- - - ra ma na','ay pa mi ri naq yuq cha ku sa wa','y'),
- kaaltun:P('forest','y w p n k ch tz b h m l t ts','e i a o u','- - l n k w','- - - ka ba la','tun kan ik nal chan ol ul al uk pal lam','h'),
+ // Every set is invented: its own consonant leanings, middles and endings, made so each people's names read as kin of one family and none echoes a real language.
+ skoldar:P('upland','kr gr br v h g d st dr th kh t','o a u au e i','- - k rn th l','- - - - ga ru','orn eld ath ur ek ond ruk ith eg ora','r'),
+ brythen:P('forest','w f d th n r p y sy ae v m l','e y i a o ae','- - l r w','- - - - ne ly','wyl lis ra yn el ith lye ine ane eth','r'),
+ aureline:P('coast','l v h ny s w il al y m dr sel','a e ei ia o i ae','- - l s n','- - - ra li ne','ael el ae ine ys ua ire en ith or','n'),
+ rusvolt:P('forest','f p d n r th y w v z br gr st m','e i a o y u','- - n r l','- - - - se lo','ume ast ine oth ele ur ake ond','v'),
+ sandrill:P('desert','h n sh m th p k s r d b ar','a e u o i','- - m t h r','- - - - ra mo','ath eln ume iss oth arn ade ust ime ule','h'),
+ tigrane:P('river','k t sh m n r l b z d v g','a u i e o','- - n sh r m','- - - - li vo','ane ire ulo eth ash avi ume ord ek ine','r'),
+ nilemark:P('river','k t m n r b sh l z v s h','a e u i o','- - n r t m','- - - - ro la','ren avo ith ule ast eme ona ik ur ane','n'),
+ sahelan:P('desert','m n sh h th d k t s p ar j','a e u o i','- - m n h t','- - - - ba mu','ola uma ene ali ode ain eru ime ask uro','n'),
+ hanrei:P('river','k t sh m n l b z h r v d s','a e i u ei ia','- - n r l','- - - - ve ro','ine ael ume ira eth ond ale ori ash uen','n'),
+ vedara:P('coast','v l s m n r d y h il al k t sh','a i u e o ia','- - n m sh r','- - - ra se vo','ethe ilda ura ense isa ame ove ine','y'),
+ steppan:P('steppe','q kh gh t ch b d s j k m n','a ai u e o ei','- r n g l z','- - - - da ku','ud ach gai ark ant ugh az ose','r'),
+ mekhari:P('island','p m n k t l r s h w f','a i o u e ai au ou','- - - - n k','- - - ha la ni mo','a o ene ila ume oru ika ale ou','h'),
+ quillan:P('upland','kr gr tr th br v h g kh m n l s','a u o i au e','- - n y s','- - - ra ma na','ova ume ith ere ula ast ino ade eld ire','y'),
+ kaaltun:P('forest','y w p n k th d f r m l t b','e i a o u y','- - l n k w','- - - ka ba la','ond ael ule irk ena ose ave ith ume','h'),
 };
 const V=/[aeiouy]/;
 /** Radix size of one phonology's name space. */
