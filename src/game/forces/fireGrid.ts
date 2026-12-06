@@ -209,6 +209,7 @@ export function advanceGridFires(g:Game,step:number,elapsed:number,idx:GridIndex
 
 /** Bucket line (fireFighting.ts) on every building D1 has burning: crew walks to the fire, and after bucketSeconds of work with water in reach the burn is put out. */
 function fightBurns(g:Game,idx:GridIndex,elapsed:number){
+ if(g.state.fires?.strategy===1)return; // FIRE2: the water chain (fireStrategy.ts) owns fighting building fires
  const fs=g.state.forces!.fires,burns=burningBuildings(g);if(!burns.length){if(fs?.bucket&&Object.keys(fs.bucket).length)fs.bucket={};return;}
  const R=FORCES.fireGrid,state=fs??(g.state.forces!.fires={version:1,fires:[]}),bucket=state.bucket??={};
  const live=new Set<string>();

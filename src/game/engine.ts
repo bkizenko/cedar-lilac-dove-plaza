@@ -58,6 +58,7 @@ import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
 import { fireHoverText } from "./fireView";
 import { firebreakIssue, queueFirebreak } from "./forces/fire";
+import { orderWaterChain, clearForBreak } from "./forces/fireStrategy";
 import {slopeClassOf} from "./slopeTiers";
 import {turnedFootprint} from "./footprints";
 import { Game } from "./sim";
@@ -358,6 +359,10 @@ export class Engine {
   private simAccumulator = 0;
   moveMode = false;
   loggingMode = false;
+  /** FIRE2: order a water chain to one of the player's burning buildings (a click on it, or the selection panel / Forces card button). Selected workers go first. No-op unless it is burning in a world with fire strategy. */
+  fightFire(id:number,crew?:readonly number[]){const f=this.game.state.fires;if(f?.strategy!==1||!f.burning.some(x=>x.bid===id))return null;const r=orderWaterChain(this.game,0,id,crew&&crew.length?crew:undefined);this.game.banner(r.reason,4);this.pushHud();return r;}
+  /** FIRE2: pull down the neighbouring thatch the fire is likeliest to take, so it has nothing to cross to. */
+  clearFirebreakFrom(id:number){const r=clearForBreak(this.game,0,id);this.game.banner(r.reason,4);this.pushHud();return r;}
   /** D2: click the ground to cut a firebreak (state.fires only); Esc or the button again ends it */firebreakMode = false;
   toggleFirebreakMode(){if(!this.game.state.fires)return false;this.firebreakMode=!this.firebreakMode;if(this.firebreakMode){this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;}this.game.banner(this.firebreakMode?'Firebreak: click clear ground between roofs. Costs wood. Esc to finish.':'Firebreak mode off',3);return this.firebreakMode;}
   firebreakHint(x:number,z:number){return firebreakIssue(this.game,0,x,z);}
@@ -965,7 +970,7 @@ export class Engine {
     if(boat&&boat.team!==0){this.game.selectForeignBoat(boat.id);this.pushHud();return;}
     const entity = this.view.pickEntity(cx, cy, this.game);
     if(entity?.kind==="building"&&entity.team===0&&!this.game.finished(entity)&&!additive&&this.game.selectedUnits().length)this.game.orderConstruction(entity);
-    else if (entity) this.game.selectEntity(entity, additive, true);
+    else if (entity) {const crew=entity.kind==="building"&&entity.team===0&&!additive?this.game.selectedUnits().filter(u=>u.type==="worker").map(u=>u.id):[];this.game.selectEntity(entity, additive, true);if(entity.kind==="building"&&entity.team===0&&!additive)this.fightFire(entity.id,crew);}
     else {
       const animal=this.view.pickWildlife(cx,cy,this.game);
       const resource=animal?null:this.view.pickResource(cx,cy,this.game);
