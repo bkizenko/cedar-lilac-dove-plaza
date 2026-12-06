@@ -1,3 +1,4 @@
+import { restoreFailedLine } from "@/game/bootRestore";
 import {useLifecycleAction} from './useLifecycleAction';
 import {WorldSetup} from './WorldSetup';
 import {startTutorial} from '@/game/tutorial';
@@ -100,18 +101,21 @@ export function GameApp() {
   const [startError, setStartError] = useState("");
   const [startMode, setStartMode] = useState<StartRequestMode>(null), [startVisit, setStartVisit] = useState(0);
   const [hadSave, setHadSave] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const skipRestoreRef = useRef(false); // set by "Raise the camp again": the next boot never reads a stored village
   const startOpenRef = useRef(startOpen);
   startOpenRef.current = startOpen;
   useEffect(() => {
     // A request may ask for the New game options page directly (after a defeat, or New game in the menu); see openStart.ts.
-    const open = (ev: Event) => { setStartError(""); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setPaused(true); setHadSave(e.hasSavedGame()); } };
+    const open = (ev: Event) => { setStartError(""); setRestoreFailed(false); setStartMode(startRequestMode((ev as CustomEvent).detail)); setStartVisit(n => n + 1); setStartOpen(true); const e = engineRef.current; if (e) { e.setPaused(true); setHadSave(e.hasSavedGame()); } };
     window.addEventListener(OPEN_START_EVENT, open);
     return () => window.removeEventListener(OPEN_START_EVENT, open);
   }, []);
+  const retryRestore = () => { engineRef.current?.retryRestore(); setRestoreFailed(false); setStartError(""); setFail(null); setHud(EMPTY); setBoot((n) => n + 1); };
   const continueGame = () => { setStartOpen(false); const e = engineRef.current; if (e) { e.setPaused(false); e.canvas.focus(); e.pushHud(); } };
   const begin = (mode: "new" | "tutorial", opts: StartOptions) => {
     const e = engineRef.current; if (!e) return;
-    setStartOpen(false); setStartError("");
+    setStartOpen(false); setStartError(""); setRestoreFailed(false);
     void beginNewGame(e, mode, opts).then((ok) => {
       if (!ok) { setStartError("The new world could not be created. Your village is unchanged."); setStartOpen(true); return; }
       e.canvas.focus();
@@ -139,7 +143,10 @@ export function GameApp() {
         });
         engineRef.current = engine;
         setHadSave(engine.hasSavedGame());
-        engine.begin();
+        const skipRestore = skipRestoreRef.current; skipRestoreRef.current = false;
+        engine.begin({ skipRestore });
+        const rf = engine.restoreFailure;
+        if (rf) { setHadSave(false); setRestoreFailed(true); setStartError(restoreFailedLine(rf.reason)); setStartMode(null); setStartVisit((n) => n + 1); startOpenRef.current = true; setStartOpen(true); }
         if (startOpenRef.current) { engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)
         dragTimer = window.setInterval(() => {
           setDrag(engine?.getDragRect() ?? null);
@@ -244,7 +251,7 @@ export function GameApp() {
         </div>
       ) : null}
       {startOpen && hud.started && !fail && (
-        <StartScreen key={startVisit} initialMode={startMode} engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} />
+        <StartScreen key={startVisit} initialMode={startMode} engine={engineRef.current} hasSave={hadSave} onContinue={continueGame} onBegin={begin} error={startError} onRetry={restoreFailed ? retryRestore : undefined} />
       )}
       <LoadingScreen pending={!hud.started && !fail} />
       {!hud.started && fail && (
@@ -268,6 +275,7 @@ export function GameApp() {
             <button
               type="button"
               onClick={() => {
+                skipRestoreRef.current = true; // never read a stored village this time; boot quarantines it (copies kept) and lands on the start screen
                 setFail(null);
                 setHud(EMPTY);
                 setBoot((n) => n + 1);

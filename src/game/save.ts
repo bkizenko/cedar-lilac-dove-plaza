@@ -39,13 +39,14 @@ export function commitPreparedAutosave(expected:SaveSlots,generation:number,seri
   return'committed';
  }catch(error){if(quotaExceeded(error)){const recovery=compactLegacySaveSlots(storage,expected,generation);if(recovery.changed||recovery.status==='superseded')return'superseded';}return'failed';}
 }
-function valid(raw: string | null,reconstruct=true) {
+function valid(raw: string | null,reconstruct=true,why?:string[],slot='') {
   if (!raw) return null;
   try {
     const d = parseStoredSave(raw);
     if(reconstruct)decodeGame(d);else validateGameSave(d);
     return d as ReturnType<typeof encodeGame>&{savedAt?:number};
-  } catch {
+  } catch (e) {
+    if(why)why.push(`${slot}: ${(e instanceof Error?e.message:String(e)).slice(0,160)}`);
     return null;
   }
 }
@@ -96,10 +97,10 @@ function saveGameAttempt(g:Game,deliberate:boolean,allowCompaction:boolean):bool
     return true;
   } catch(error) {if(allowCompaction&&expected&&quotaExceeded(error)){const result=compactLegacySaveSlots(saveStorage,expected,generation);if(result.changed&&result.status!=='superseded')return saveGameAttempt(g,deliberate,false);}return false;}
 }
-export function loadRaw(protectedOnly=false) {
+export function loadRaw(protectedOnly=false,why?:string[]) {
   try {
-    if(protectedOnly)return valid(saveStorage.getItem(SAVE_KEY+":protected"));
-    const copies=[SAVE_KEY,SAVE_KEY+":bak",SAVE_KEY+":protected"].map(k=>valid(saveStorage.getItem(k))).filter(d=>d!==null);
+    if(protectedOnly)return valid(saveStorage.getItem(SAVE_KEY+":protected"),true,why,'protected');
+    const copies=[[SAVE_KEY,'primary'],[SAVE_KEY+":bak",'backup'],[SAVE_KEY+":protected",'protected']].map(([k,n])=>valid(saveStorage.getItem(k),true,why,n)).filter(d=>d!==null);
     const active=copies[0];if(!active)return null;
     const same=copies.filter(d=>d.state.seed===active.state.seed);
     return same.reduce((best,d)=>{
@@ -109,6 +110,8 @@ export function loadRaw(protectedOnly=false) {
     },active);
   } catch {return null;}
 }
+/** Total characters held in the three active slots (boot size guard). */
+export function saveSlotChars(){let n=0;for(const k of [SAVE_KEY,SAVE_KEY+":bak",SAVE_KEY+":protected"]){try{n+=saveStorage.getItem(k)?.length??0;}catch{/* unreadable slot counts as 0 */}}return n;}
 export function hasSave() {
   // Presence is deliberately separate from compatibility. Engine.begin uses
   // this guard to refuse a fresh world when an existing village cannot load.

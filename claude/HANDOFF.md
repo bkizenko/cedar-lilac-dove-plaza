@@ -51,3 +51,14 @@ Lesson from today: release `21-44-42` crashed on load (React error 185 from an i
 
 ## Update 2026-12-06 site quests
 - Site quests landed (QST-4): ~16 sites per world placed by province and age, found only on explored ground (rumours give a bearing), answered by sending named people (skills, courage, arms, goods set the odds; outcome fixed by site+answer), branching effects on standing, goods, crafts copied (insight only) and people. Rival societies take sites on from their own gaps. UI: Journal tab in Journeys. Unseen on screen; no map markers or 3D site props yet; tab strip at 300 px wraps to two rows.
+
+## Save compatibility and restore failure (2026-12-06, boot-restore)
+Why an older build rejects a newer build's save: `validateGameSave` (src/game/persistence.ts) is a strict whitelist. `raw.version` must equal `SAVE_VERSION`, and every optional `*Version` / `worldOptions` flag must be one of the values that build knows; an unknown flag or value calls `fail(...)`. So a save with a flag the running build has never heard of is refused on purpose, not repaired.
+Rules:
+1. Forward (old save, new build): must load. New saved fields are optional and absent = old behaviour (design principle 18).
+2. Backward (new save, old build): NOT supported by the validator. Never roll the live build back to an older release without checking the player's save; if you must, the old build now quarantines the save (below) instead of crashing, and the player can restore it by publishing the newer build again and pressing Try again.
+3. A new saved flag must be added to the validator in the same commit that writes it, and a fixture/test must cover absent and present.
+4. Never delete a save the build cannot read. `src/game/bootRestore.ts`: unreadable slots are copied to `<slot>:kept:<len>-<hash>` (listed in `<SAVE_KEY>:kept-index`), verified by read-back, then cleared from the active slots. Never overwrite an active slot that was not verified quarantined.
+5. Boot never throws for a stored village. `Engine.begin` returns a fresh start with `engine.restoreFailure`; the start screen shows `Restore failed: <reason>. Your saved copies have been kept.` with Try again (puts the newest kept copies back and boots once more). The error screen button `Raise the camp again` boots with skipRestore (quarantine, fresh start screen); it cannot loop.
+6. Hang guard: localStorage marker `hearthwild:boot-restore-attempt` is set before restore and cleared 2 s after the village is running. If the page died mid-restore, the next start sees the marker and skips restore (start screen, reason "the last start did not finish"). Saves over 60M chars are not restored automatically. A synchronous decode cannot be interrupted, so the marker is the guard.
+Test: scripts/boot-restore.test.mjs (pure decision, marker, quarantine, retry).

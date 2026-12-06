@@ -65,7 +65,8 @@ import { Game } from "./sim";
 import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
-import { saveGame, loadRaw, hasSave, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
+import { decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
+import { saveGame, loadRaw, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { cameraOwnsWheel, wheelZoomFactor } from "./cameraInput";
@@ -90,6 +91,8 @@ export function frameDeltaSeconds(timestamp:number,last:number):number {
 
 /** A fresh profile boots into the same world generation Menu > New world makes (the tour found gen 18 with its camp anchor off the band). */
 export const FIRST_BOOT_GENERATION=21 as const;
+/** Plain localStorage for the tiny boot marker; an inert store when storage is unavailable. */
+const browserMarkStore=():KeyStore=>{try{if(typeof localStorage!=="undefined")return localStorage;}catch{/* blocked */}return{getItem:()=>null,setItem:()=>{}};};
 export class Engine {
   private productionDeliveries=new ProductionDeliveryChannel();
   /** Native authoritative owner only while the experimental Worker remains parked. */
@@ -483,14 +486,33 @@ export class Engine {
     (window as unknown as { __engine?: Engine }).__engine = this;
   }
 
-  begin() {
+  /** Set when a stored village was not restored at boot: the start screen shows `Restore failed: <reason>` with Try again. The copies are kept (bootRestore.ts). */
+  restoreFailure:{reason:string;kept:number;unsafe:string[]}|null=null;
+  /** Put the kept copies back into the active slots so the next boot can try again. */
+  retryRestore():number{try{return restoreKeptSlots(saveStorage,SAVE_KEY);}catch{return 0;}}
+  begin(opts:{skipRestore?:boolean}={}) {
     if (this.running && this.game.started && !this.game.awaitingStart) {
       this.pushHud();
       return;
     }
-    const saved=loadRaw(),storedVillage=hasSave();
+    this.restoreFailure=null;
+    const present=hasSave();let saved:ReturnType<typeof loadRaw>=null,restoredVillage=false;
+    if(!present||opts.skipRestore)clearRestoreAttempt(browserMarkStore()); // nothing to restore: no stale marker may outlive this start
+    if(present){
+      const mark=browserMarkStore();
+      const interrupted=opts.skipRestore?false:beginRestoreAttempt(mark,Date.now());
+      const chars=saveSlotChars(),reasons:string[]=[];
+      if(!opts.skipRestore&&!interrupted&&chars<=MAX_RESTORE_CHARS){try{saved=loadRaw(false,reasons);}catch(e){reasons.push(e instanceof Error?e.message:String(e));}}
+      const decision=decideRestore({skipRestore:!!opts.skipRestore,present,interrupted,chars,loadable:!!saved,reasons});
+      if(decision.action==='fresh'){
+        saved=null;
+        const q=decision.quarantine?quarantineSlots(saveStorage,SAVE_KEY,[{slot:'primary',slotKey:SAVE_KEY},{slot:'backup',slotKey:SAVE_KEY+':bak'},{slot:'protected',slotKey:SAVE_KEY+':protected'}],decision.failure??'new game after skipped restore',Date.now()):{kept:0,unsafe:[]};
+        if(decision.failure)this.restoreFailure={reason:decision.failure+(q.unsafe.length?'; the originals were left in place because a spare copy could not be written':''),kept:q.kept,unsafe:q.unsafe};
+        clearRestoreAttempt(mark);
+      } else restoredVillage=true;
+    }
+    const storedVillage=restoredVillage;
     try {
-      if(!saved&&storedVillage)throw new Error('Your saved village could not be restored. Its saved copies have been kept.');
       if(saved){loadProgress.reach('save');this.game=decodeGame(saved);this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
       else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
@@ -520,6 +542,7 @@ export class Engine {
       }
     }
     this.running = true;
+    if(restoredVillage)setTimeout(()=>clearRestoreAttempt(browserMarkStore()),2000); // restore + scene finished; a hang above leaves the marker and the next start skips restore
     this.last = performance.now();
     loadProgress.reach('frame');
     this.view.renderer.setAnimationLoop((t) => this.frame(t));
