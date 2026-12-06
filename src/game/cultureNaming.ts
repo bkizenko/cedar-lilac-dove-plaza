@@ -6,6 +6,7 @@
  * Each culture decodes an index into onset/nucleus syllables with a mixed radix, and a
  * per-(seed,team) affine permutation maps person id → index, so ids 1..M never repeat
  * inside one society and different worlds start at unrelated points of the name space. */
+import {PEOPLE_PHONOLOGY,decodePhonology,phonologySpace,reservedName} from './peopleNaming';
 type Culture={id:string;onsets:string[];nuclei:string[];codas:string[];endings:string[]};
 /** Sound inventories are invented and deliberately avoid modern English given names. */
 export const NAMING_CULTURES:Culture[]=[
@@ -42,6 +43,18 @@ export function effectiveCultureIndex(seed:number,team:number){
  if(team===0)return o;
  return base===o?cultureIndex(seed,0):base;
 }
+/** peopleVersion 1: each society that has a people (a preset civ) takes that people's given-name phonology (peopleNaming.ts), built on its language stock.
+ * Registered per world seed from the saved skins record (team id -> civ id), cleared when absent, so default worlds never see it. */
+const societyPhonology=new Map<number,Map<number,string>>();
+export function setSocietyPhonologies(seed:number,byTeam:Record<string,string>|null|undefined){
+ const had=societyPhonology.get(seed),m=new Map<number,string>();
+ if(byTeam)for(const [t,id] of Object.entries(byTeam))if(PEOPLE_PHONOLOGY[id]&&Number.isInteger(Number(t)))m.set(Number(t),id);
+ if(!m.size){if(had){societyPhonology.delete(seed);clearTables(seed);}return;}
+ const same=had&&had.size===m.size&&[...m].every(([t,id])=>had.get(t)===id);
+ if(!same){societyPhonology.set(seed,m);clearTables(seed);}
+}
+/** The people whose names this team uses (undefined = the seeded culture inventories). */
+export function societyPhonologyOf(seed:number,team:number){return societyPhonology.get(seed)?.get(team);}
 const space=(c:Culture)=>c.onsets.length*c.nuclei.length*c.onsets.length*c.nuclei.length*c.codas.length*MIDDLE.length*c.endings.length;
 export function nameSpaceSize(culture:number){return space(NAMING_CULTURES[culture%NAMING_CULTURES.length]);}
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
@@ -52,6 +65,14 @@ function decode(c:Culture,index:number){
  return cap(o1+n1+coda+mid+o2+n2+end);
 }
 function rawName(seed:number,id:number,team:number,bump:number){
+ const pid=societyPhonology.get(seed)?.get(team);
+ if(pid){
+  const p=PEOPLE_PHONOLOGY[pid],m=phonologySpace(p);
+  let a=Math.floor(m*(0.38+(mix(seed,team+101)%1000)/1000*0.24))|1;while(gcd(a,m)!==1)a+=2;
+  const b0=mix(seed,team*31+7)%m;let k=bump,nm=decodePhonology(p,((Math.max(0,id)*a)%m+b0+k)%m);
+  for(;reservedName(nm);)nm=decodePhonology(p,((Math.max(0,id)*a)%m+b0+(++k)*7919)%m);
+  return nm;
+ }
  const culture=NAMING_CULTURES[effectiveCultureIndex(seed,team)],m=space(culture);
  // A stride near a seed-dependent fraction of the space makes consecutive ids differ in every digit, so one village's names do not share endings.
  let a=Math.floor(m*(0.38+(mix(seed,team+101)%1000)/1000*0.24))|1;while(gcd(a,m)!==1)a+=2;
@@ -70,7 +91,7 @@ export function cultureGivenName(seed:number,id:number,team:number){
  while(t.names.length<=id){const next=t.names.length;let bump=0,name=rawName(seed,next,team,0);while(t.used.has(name))name=rawName(seed,next,team,++bump);t.used.add(name);t.names.push(name);}
  return t.names[id];
 }
-export function cultureLabel(seed:number,team:number){return NAMING_CULTURES[effectiveCultureIndex(seed,team)].id;}
+export function cultureLabel(seed:number,team:number){const pid=societyPhonology.get(seed)?.get(team);if(pid)return PEOPLE_PHONOLOGY[pid].stock;return NAMING_CULTURES[effectiveCultureIndex(seed,team)].id;}
 
 /** Measurement: share of generated names that already appeared in another world
  * (seed) and the most common name's share. Used by tests and the handoff report. */

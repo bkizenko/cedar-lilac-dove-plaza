@@ -5,13 +5,14 @@
 import {generateCast,generateCiv,type Mode} from './civGenerator';
 import {hash32} from './rulerCore';
 import {peopleBySkinId} from './peoples';
-import {setPlayerCulture} from './cultureNaming';
+import {setPlayerCulture,setSocietyPhonologies} from './cultureNaming';
+import {PEOPLE_PHONOLOGY} from './peopleNaming';
 import {NEUTRAL_SKIN,isCivId,skinById,skinFromCiv,validSkin,type CivSkin} from '../scene/civSkin';
 
 /** What the player asked for in WorldSetup: one registry skin ('preset'), a remix of a civ, a random generator draw, or the plain Village grammar. */
 export type SkinRequest={mode:'preset';skinId:string}|{mode:'remix';preset?:string}|{mode:'random'}|{mode:'neutral'};
 /** `people` (optional): the player's chosen people (src/game/peoples.ts) with its naming inventory and language stock; absent = the seeded default naming and languages. */
-export type SkinsState={version:1;seed:number;/** team id -> skin */slots:Record<string,CivSkin>;request?:SkinRequest;people?:{id:string;naming:string;stock:number}};
+export type SkinsState={version:1;seed:number;/** team id -> skin */slots:Record<string,CivSkin>;request?:SkinRequest;people?:{id:string;naming:string;stock:number};/** peopleVersion 1: team id -> the people (civ id) whose given-name sounds that society uses (peopleNaming.ts); absent = the seeded culture inventories */phonology?:Record<string,string>};
 type S={seed:number;tribes:unknown[];skins?:SkinsState};
 
 export function validSkinRequest(x:unknown):x is SkinRequest{
@@ -41,7 +42,12 @@ export function buildSkins(seed:number,teams:number,req?:SkinRequest,people=fals
  }
  const chosen=people&&req?.mode==='preset'?peopleBySkinId(req.skinId):undefined;
  setPlayerCulture(seed,chosen?.naming??null);
- return {version:1,seed,slots,...(req?{request:req}:{}),...(chosen?{people:{id:chosen.id,naming:chosen.naming,stock:chosen.stock}}:{})};
+ // every society names its people from its own people's phonology (peopleVersion 1 only); a neutral skin keeps the seeded inventory
+ const phonology:Record<string,string>={};
+ if(people)for(let i=0;i<teams;i++){const sk=slots[String(i)],id=i===0&&chosen?chosen.id:(sk.preset??sk.grammar);if(id&&PEOPLE_PHONOLOGY[id])phonology[String(i)]=id;}
+ const hasPhon=Object.keys(phonology).length>0;
+ setSocietyPhonologies(seed,hasPhon?phonology:null);
+ return {version:1,seed,slots,...(hasPhon?{phonology}:{}),...(req?{request:req}:{}),...(chosen?{people:{id:chosen.id,naming:chosen.naming,stock:chosen.stock}}:{})};
 }
 export function validSkinsState(x:unknown,teams?:number):boolean{
  const s=x as SkinsState;if(!s||s.version!==1||typeof s.seed!=='number'||!s.slots||typeof s.slots!=='object')return false;
@@ -61,7 +67,7 @@ export function ensureSkins(state:S):SkinsState{
    prior!.slots[String(i)]=skin;used.add(skin.id);
   }
  }else state.skins=buildSkins(state.seed,n,prior&&validSkinRequest(prior.request)?prior.request:undefined);
- const pp=state.skins!.people;setPlayerCulture(state.seed,pp&&typeof pp.naming==='string'?pp.naming:null); // a saved people's naming applies on load; none = the seeded default
+ const pp=state.skins!.people;setPlayerCulture(state.seed,pp&&typeof pp.naming==='string'?pp.naming:null);setSocietyPhonologies(state.seed,state.skins!.phonology); // a saved people's naming applies on load; none = the seeded default
  return state.skins!;
 }
 /** The skin a team wears (null = the plain Village grammar). Read-only: never mutates state. */

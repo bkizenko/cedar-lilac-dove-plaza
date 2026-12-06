@@ -484,6 +484,10 @@ export class WorldView {
   private terrBlur: Uint8Array | null = null;
   fowMesh: THREE.Mesh | null = null;
   /** Unexplored ground is not drawn (exploredDraw.ts); picking keeps the full ground. */
+  /** some ground along the map border is explored: the world's edge may be drawn (see syncFow) */
+  private edgeSeen = false;
+  private mistDraw: ExploredDraw | null = null; private mistDrawFor: THREE.Mesh | null = null; private mistAll = new Uint8Array(0);
+  private groundViewProj = new THREE.Matrix4(); private groundFrustum = new THREE.Frustum();
   private exploredTerrain: ExploredDraw | null = null;private exploredBanks: ExploredDraw | null = null;
   private fowAt = -1e9;private fowTerrAt = -1e9;private fowState: unknown = null;
   /** wall-clock second each fog cell was first explored in this session (render-only): newly found trees grow in over REVEAL_SECONDS instead of popping */
@@ -925,7 +929,7 @@ export class WorldView {
     yield 0.6;
     if(game.world.landContinuation&&this.terrainSurface)this.landContinuation=new LandContinuation(this.scene,game,this.terrainSurface,this.mats.ground as THREE.MeshStandardMaterial);
     yield 0.62;
-    this.horizon??=new HorizonRing(this.scene);this.horizon.build(game,this.drawGovernor.level,this.drawBandsNow);this.horizonGame=game;
+    this.horizon??=new HorizonRing(this.scene);this.horizon.build(game,this.drawGovernor.level,this.drawBandsNow);this.horizon.group.visible=this.edgeSeen;this.horizonGame=game;
     yield 0.66;
     this.cameraGround={size:game.world.size,height:(x,z)=>Math.max(game.height(x,z),game.waterAt(x,z))};
     this.cameraGroundRevision=()=>game.navigationRevision();this.cameraClearance.invalidate();
@@ -3071,6 +3075,7 @@ export class WorldView {
     if (this.lost || this.disposed) return;
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
     {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(this.renderScale&&this.renderScale.observe(gap)!==null)this.applyRenderScale();}
+    this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
     try {
     try {
@@ -3268,6 +3273,19 @@ export class WorldView {
   /** Fog of war and territory textures. The fog grid is read five times a second and uploaded only when a cell changed; the territory wash (with its
    * edge blur, limited to the cells that hold territory) once a second. Before this it ran in full every frame: 37 thousand cells on the standard map and
    * up to a million on the largest, plus two texture uploads. Also feeds the explored-ground draw lists. */
+  /** The mist sheet follows the ground at terrain density (as many triangles as the ground itself), so it is drawn in frustum chunks like the ground (exploredDraw.ts). */
+  private syncMistDraw(game: Game, n: number) {
+    if (!this.fowMesh) return;
+    if (!this.mistDraw || this.mistDrawFor !== this.fowMesh) { this.mistDraw = new ExploredDraw(this.fowMesh, game.world.size, false, { plane: true, all: true }); this.mistDrawFor = this.fowMesh; }
+    const all = this.mistAll.length === n * n ? this.mistAll : (this.mistAll = new Uint8Array(n * n).fill(1));
+    this.mistDraw.sync(all, n);
+  }
+  /** Once a frame: let the ground, the river banks and the mist choose between chunk draws (frustum-culled, also in the sun's shadow pass) and one whole draw. */
+  private updateGroundViews() {
+    if (!this.exploredTerrain && !this.exploredBanks && !this.mistDraw) return;
+    this.camera.updateMatrixWorld(); this.groundViewProj.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); this.groundFrustum.setFromProjectionMatrix(this.groundViewProj);
+    this.exploredTerrain?.updateView(this.groundFrustum); this.exploredBanks?.updateView(this.groundFrustum); this.mistDraw?.updateView(this.groundFrustum);
+  }
   private syncFow(game: Game) {
     if (!this.fowTex) return;
     const src = game.vision, now = performance.now();
@@ -3293,15 +3311,21 @@ export class WorldView {
     {const m = this.fowMesh?.material as THREE.ShaderMaterial | undefined; if (m?.uniforms?.uTexel) m.uniforms.uTexel.value = 1 / n;}
     if (changed) {
       this.fowTex.needsUpdate = true;
+      // the edge of the world (shore and open sea, plus the decorative land band) is drawn only once some of the ground along the border has been explored; before that, nothing beyond the known map exists
+      {const band = 4; let seen = false;
+       for (let k = 0; k < band && !seen; k++) for (let j = 0; j < n; j++) { if (src[k * n + j] || src[(n - 1 - k) * n + j] || src[j * n + k] || src[j * n + n - 1 - k]) { seen = true; break; } }
+       this.edgeSeen = seen; if (this.horizon) this.horizon.group.visible = seen; if (this.landContinuation) this.landContinuation.mesh.visible = seen;}
       if (this.terrain?.geometry?.index) {
         if (!this.exploredTerrain) this.exploredTerrain = new ExploredDraw(this.terrain, game.world.size, true);
         this.exploredTerrain.sync(src, n);
-        if (this.bankLayer) { if (!this.exploredBanks) this.exploredBanks = new ExploredDraw(this.bankLayer.mesh, game.world.size, false); this.exploredBanks.sync(src, n); }
+        if (this.bankLayer) { if (!this.exploredBanks) this.exploredBanks = new ExploredDraw(this.bankLayer.mesh, game.world.size, false, { enterChunks: 90, exitChunks: 130 }); this.exploredBanks.sync(src, n); }
+        this.syncMistDraw(game, n);
       }
     } else {
       // another layer may have replaced an index (a new excavation): adopt it without waiting for new exploration
       if (this.exploredTerrain && this.terrain?.geometry?.index) this.exploredTerrain.sync(src, n);
       if (this.exploredBanks && this.bankLayer) this.exploredBanks.sync(src, n);
+      this.syncMistDraw(game, n);
     }
     if (!fresh && now - this.fowTerrAt < 1000) return;
     this.fowTerrAt = now;
@@ -3623,7 +3647,7 @@ export class WorldView {
     this.fibreWork?.dispose();this.fibreWork=null;
     this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
-    this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain=null;this.exploredBanks=null;
+    this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain=null;this.exploredBanks=null;this.mistDraw?.release();this.mistDraw=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
     this.hullFleet?.dispose();this.hullFleet=null;
     this.sailRigs?.dispose();this.sailRigs=null;
