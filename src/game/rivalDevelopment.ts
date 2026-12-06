@@ -35,6 +35,16 @@ export function rivalStorageTarget(g:Game,team:number){
   return Math.ceil([0,1,2,3].reduce((sum,phase)=>sum+foodDemand(g,team,phase)*seasonSecondsOf(g.state),0)*1.3+100);
 }
 
+/** PERF-SEA: rivalKnows with the per-team unit, building and cell lists gathered once, for callers that test many points against one unchanged state. Same answers. */
+export function rivalKnowsFn(g:Game,team:number){
+ const us=g.state.units.filter(u=>u.team===team&&u.hp>0),bs=g.state.buildings.filter(b=>b.team===team&&['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b)),cells=g.state.rivalKnowledge?.find(m=>m.team===team)?.cells,set=cells?new Set(cells):undefined,size=g.world.size;
+ return (x:number,z:number)=>{
+  for(const u of us)if(Math.hypot(u.x-x,u.z-z)<26)return true;
+  for(const b of bs)if(Math.hypot(b.x-x,b.z-z)<55)return true;
+  const cx=Math.floor((x+(size/2))/size*32),cz=Math.floor((z+(size/2))/size*32);
+  return cx>=0&&cx<32&&cz>=0&&cz<32&&!!set?.has(cz*32+cx);
+ };
+}
 /** Local familiarity plus actual scouting records; never inspect unknown distant nodes. */
 export function rivalKnows(g:Game,team:number,x:number,z:number){
   if(g.state.units.some(u=>u.team===team&&u.hp>0&&Math.hypot(u.x-x,u.z-z)<26))return true;

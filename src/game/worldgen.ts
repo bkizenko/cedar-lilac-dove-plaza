@@ -148,7 +148,27 @@ function attachChunkTerrain(world:WorldData,seed:number):WorldData{
  Object.defineProperty(world,'chunkTerrain',{value:new ChunkTerrain(sourceFromWorld(world,{seed,scale:world.options.chunkTerrainScale??1})),enumerable:false,writable:true,configurable:true});
  return world;
 }
+/** PERF-SEA: a per-session memo of generated v21+ worlds, so New game or a reload of the same seed and options skips regeneration. The memo keeps a private pristine
+ * world and hands out a fresh deep copy each time (the game mutates its world: sea level, owned water bodies). The one closure (geology province lookup) is read-only
+ * and shared; owned water is re-prepared on the copy. Worlds with the chunked terrain layer are not memoised. Generation is deterministic with no Math.random, so a
+ * copy equals a fresh build. Two entries, least recently used out. */
+const WORLD_MEMO_ENTRIES=2;
+const worldMemo=new Map<string,WorldData>();
+function memoKey(seed:number,version:number,request:WorldRequest){try{return `${seed}|${version}|${JSON.stringify(request)}`;}catch{return undefined;}}
+function copyWorld(w:WorldData):WorldData{
+ const mapgen=(w as {mapgen?:{geology?:unknown}}).mapgen,geology=mapgen?.geology;
+ if(mapgen&&geology){const shell={...(w as object),mapgen:{...mapgen,geology:undefined}} as WorldData;const c=structuredClone(shell) as {mapgen:{geology?:unknown}};c.mapgen.geology=geology;return prepareOwnedWaterWorld(c as unknown as WorldData,true);}
+ return prepareOwnedWaterWorld(structuredClone(w),true);
+}
 export function generateWorld(seed:number,version=1,request:WorldRequest={}):WorldData{
+ if(version<21||request.chunkTerrainVersion===1)return generateWorldUnmemoised(seed,version,request);
+ const key=memoKey(seed,version,request);if(key===undefined)return generateWorldUnmemoised(seed,version,request);
+ const hit=worldMemo.get(key);if(hit){worldMemo.delete(key);worldMemo.set(key,hit);return copyWorld(hit);}
+ const fresh=generateWorldUnmemoised(seed,version,request);
+ try{worldMemo.set(key,copyWorld(fresh));while(worldMemo.size>WORLD_MEMO_ENTRIES)worldMemo.delete(worldMemo.keys().next().value!);}catch{worldMemo.delete(key);}
+ return fresh;
+}
+function generateWorldUnmemoised(seed:number,version=1,request:WorldRequest={}):WorldData{
  if(version===20)return prepareOwnedWaterWorld(generatePublishedV20(seed,request),true);
  if(version>=21)return attachChunkTerrain(prepareOwnedWaterWorld(generateMapWorld(seed,request),true),seed);
  if(version<15)return generateWorldCandidate(seed,version,request);

@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {walkCells} from './gridScale';
 type Cache={world:Game['world'];banks:Game['world']['bankTerrain'];size:number;waterY:number;baseWaterY:number;heights:Float32Array;heightCopy:Float32Array;water?:Float32Array;waterCopy?:Float32Array;waterBodies:string;bridges:string;cuts:unknown;cutCount:number;grid:Uint8Array;builds:number;hits:number;level:string;levels?:Map<string,Uint8Array>};
 /** Grok W5: tides and weather revisit a few sea levels; keep one exact terrain grid per
  * level (all other keys identical), so a returning level costs no rebuild. */
@@ -13,13 +14,41 @@ export function terrainWalkBase(g:Game,build:()=>Uint8Array){
  // Test tools/custom worlds may override samplers with closures whose state is
  // not represented by WorldData. Preserve explicit rebuild semantics for them.
  if(g.height!==prototype.height||g.waterAt!==prototype.waterAt||g.travelHeight!==prototype.travelHeight)return build();
- const world=g.world,cuts=(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridges=JSON.stringify(g.state.buildings.filter(b=>b.type==='bridge'&&g.finished(b)&&b.bridge).map(b=>b.bridge)),waterBodies=world.waterHeights&&world.localWaterVersion!==17?'':JSON.stringify(world.waterBodies||[])+(world.localWaterVersion===17?JSON.stringify(world.waterfalls||[]):''),old=entries.get(g);
- if(old?.world===world&&old.banks===world.bankTerrain&&old.size===world.size&&old.baseWaterY===world.baseWaterY&&old.heights===world.heights&&old.water===world.waterHeights&&old.bridges===bridges&&old.waterBodies===waterBodies&&old.cuts===cuts&&old.cutCount===(cuts?.length||0)&&sameTypedValues(world.heights,old.heightCopy)&&sameTypedValues(world.waterHeights,old.waterCopy)){
+ const world=g.world,cuts=(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridges=bridgeKey(g),waterBodies=waterKey(g),old=entries.get(g);
+ if(old&&entryValid(old,world,cuts,bridges,waterBodies)){
   const level=levelOf(world);if(old.level===level){old.hits++;return old.grid;}
   const levels=old.levels??=new Map([[old.level,old.grid]]),known=levels.get(level);
   if(known){old.waterY=world.waterY;old.level=level;old.grid=known;old.hits++;return known;}
   const grid=build();levels.set(level,grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);old.waterY=world.waterY;old.level=level;old.grid=grid;old.builds++;return grid;
  }
  const grid=build();entries.set(g,{world,banks:world.bankTerrain,size:world.size,waterY:world.waterY,level:levelOf(world),baseWaterY:world.baseWaterY,heights:world.heights,heightCopy:world.heights.slice(),water:world.waterHeights,waterCopy:world.waterHeights?.slice(),waterBodies,bridges,cuts,cutCount:cuts?.length||0,grid,builds:(old?.builds||0)+1,hits:old?.hits||0});return grid;
+}
+const bridgeKey=(g:Game)=>JSON.stringify(g.state.buildings.filter(b=>b.type==='bridge'&&g.finished(b)&&b.bridge).map(b=>b.bridge));
+const waterKey=(g:Game)=>{const world=g.world;return world.waterHeights&&world.localWaterVersion!==17?'':JSON.stringify(world.waterBodies||[])+(world.localWaterVersion===17?JSON.stringify(world.waterfalls||[]):'');};
+function entryValid(old:Cache,world:Game['world'],cuts:unknown[]|undefined,bridges:string,waterBodies:string){
+ return old.world===world&&old.banks===world.bankTerrain&&old.size===world.size&&old.baseWaterY===world.baseWaterY&&old.heights===world.heights&&old.water===world.waterHeights&&old.bridges===bridges&&old.waterBodies===waterBodies&&old.cuts===cuts&&old.cutCount===(cuts?.length||0)&&sameTypedValues(world.heights,old.heightCopy)&&sameTypedValues(world.waterHeights,old.waterCopy);
+}
+/** PERF-SEA: warm the walk grid of an upcoming sea level a few rows per step, so the tide change finds it cached instead of rasterizing ~600 ms in one frame.
+ * The level is rasterized with the world's sea fields set to it for the duration of one slice (restored in finally). Only the cache grows: the grid is inserted
+ * only if the cache entry is still the one it started from and passes the full validity check, so the later rebuild gets exactly the grid it would have built.
+ * Row count per call is fixed (no clock, no Math.random), so runs stay deterministic. */
+type Warm={entry:Cache;level:string;waterY:number;tide:number|undefined;grid:Uint8Array;row:number};
+const warming=new WeakMap<Game,Warm>();
+export const WARM_ROWS_DIVISOR=40;
+export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
+ const entry=entries.get(g);if(!entry||entry.world!==g.world)return;
+ const w=g.world as Game['world'];const level=`${waterY}|${tide??0}`;
+ if(level===entry.level||entry.levels?.has(level)){warming.delete(g);return;}
+ if(g.height!==Object.getPrototypeOf(g).height||g.waterAt!==Object.getPrototypeOf(g).waterAt||g.travelHeight!==Object.getPrototypeOf(g).travelHeight)return;
+ let job=warming.get(g);if(!job||job.entry!==entry||job.level!==level){const n=walkCells(w.size);job={entry,level,waterY,tide,grid:new Uint8Array(n*n),row:0};warming.set(g,job);}
+ const n=walkCells(w.size),rows=Math.max(1,Math.ceil(n/WARM_ROWS_DIVISOR)),end=Math.min(n,job.row+rows);
+ const saveY=w.waterY,saveT=w.seaTideY,had='seaTideY' in w;
+ try{w.waterY=waterY;if(tide!==undefined||had)w.seaTideY=tide;g.rasterTerrainWalk(job.grid,job.row,end);}
+ finally{w.waterY=saveY;if(had)w.seaTideY=saveT;else delete w.seaTideY;}
+ job.row=end;if(end<n)return;
+ warming.delete(g);
+ if(entries.get(g)!==entry||!entryValid(entry,g.world,(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridgeKey(g),waterKey(g)))return;
+ const levels=entry.levels??=new Map([[entry.level,entry.grid]]);if(levels.has(level))return;
+ levels.set(level,job.grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);
 }
 export function terrainWalkCacheStats(g:Game){const entry=entries.get(g);return{builds:entry?.builds||0,hits:entry?.hits||0};}

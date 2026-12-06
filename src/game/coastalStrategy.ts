@@ -20,13 +20,27 @@ export function coastalMaterialTarget(g:Game,team:number,kind:ResKind){
  const reserve=Math.max(kind==='wood'?48:24,ageCostFor(g,g.tribe(team).age+1)?.[kind]||0),dock=c.dockId===undefined,hull=c.projectId===undefined&&c.boatId===undefined;
  return reserve+(kind==='wood'?(dock?BUILDINGS.dock.wood||0:0)+(hull?BOAT_COST.wood:0)+12:hull?BOAT_COST.stone:0);
 }
+/** PERF-SEA: the terrain-only half of the shore scan (deduped candidate order, bank band, walkable) depends on the world, home, navigation revision, sea/tide
+ * level, cuts and decks, not on units, knowledge or buildings, so it is memoised on exactly those inputs. The knowledge, connectivity, placement, launch and fish tests
+ * still run on every call, over the few shore points that survive. Same candidates, same order, same result as the full scan. */
+type ShoreMemo={key:string;world:unknown;bodies:unknown;falls:unknown;dockSites:unknown;pts:{x:number;z:number}[]};
+const shoreMemos=new WeakMap<Game,Map<number,ShoreMemo>>();
+function shoreCandidates(g:Game,team:number,home:{x:number;z:number}){
+ const rules=COASTAL_BOOTSTRAP_RULES,w=g.world as {waterY:number;seaTideY?:number;waterBodies?:unknown;waterfalls?:unknown;dockSites?:{x:number;z:number}[];size:number};
+ const key=`${g.navigationRevision()}|${w.waterY}|${w.seaTideY??0}|${g.state.excavations?.length??0}|${w.size}|${home.x}|${home.z}`;
+ let per=shoreMemos.get(g);if(!per){per=new Map();shoreMemos.set(g,per);}
+ const old=per.get(team);if(old&&old.key===key&&old.world===g.world&&old.bodies===w.waterBodies&&old.falls===w.waterfalls&&old.dockSites===w.dockSites)return old.pts;
+ const seen=new Set<string>(),pts:{x:number;z:number}[]=[];
+ const consider=(x:number,z:number)=>{const k=`${Math.round(x)},${Math.round(z)}`;if(seen.has(k)||Math.hypot(x-home.x,z-home.z)>rules.maximumHarborDistanceMetres)return;seen.add(k);const h=g.height(x,z),water=g.waterAt(x,z);if(h<water+.3||h>water+rules.maximumBankRiseMetres||!g.walkable(x,z))return;pts.push({x,z});};
+ for(const p of w.dockSites||[])consider(p.x,p.z);
+ for(let radius=14;radius<=rules.maximumHarborDistanceMetres;radius+=rules.shoreSampleStepMetres)for(let i=0;i<48;i++){const a=i*Math.PI/24;consider(home.x+Math.cos(a)*radius,home.z+Math.sin(a)*radius);}
+ per.set(team,{key,world:g.world,bodies:w.waterBodies,falls:w.waterfalls,dockSites:w.dockSites,pts});return pts;
+}
 /** Examine only locally observed ground. No foreign stock, hidden hall or
  * unknown resource location participates in candidate choice. */
 export function knownCoastalLaunchSites(g:Game,team:number,knows:(x:number,z:number)=>boolean,observedForeignDock?:{x:number;z:number;alternatives?:{x:number;z:number}[]}){
- const rules=COASTAL_BOOTSTRAP_RULES,home=g.campOf(team),residents=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'),seen=new Set<string>(),sites:{x:number;z:number;launch:{x:number;z:number};score:number}[]=[];
- const consider=(x:number,z:number)=>{const key=`${Math.round(x)},${Math.round(z)}`;if(seen.has(key)||Math.hypot(x-home.x,z-home.z)>rules.maximumHarborDistanceMetres)return;seen.add(key);if(!knows(x,z))return;const h=g.height(x,z),water=g.waterAt(x,z);if(h<water+.3||h>water+rules.maximumBankRiseMetres||!g.walkable(x,z)||!residents.some(u=>g.workBoard.connected(g,u.x,u.z,x,z))||!g.placementValid('dock',x,z,team))return;const launch=riverboatWaterPoint(g,x,z);if(!launch)return;if(observedForeignDock&&!(observedForeignDock.alternatives||[observedForeignDock]).some(p=>{const point=riverboatDestination(g,launch,p.x,p.z);return!!point&&Math.hypot(point.x-p.x,point.z-p.z)<=8;}))return;const fish=g.state.fish.filter(n=>n.amount>0&&knows(n.x,n.z)&&Math.hypot(n.x-x,n.z-z)<24).length;sites.push({x,z,launch,score:Math.hypot(x-home.x,z-home.z)-Math.min(3,fish)*8});};
- for(const p of g.world.dockSites||[])consider(p.x,p.z);
- for(let radius=14;radius<=rules.maximumHarborDistanceMetres;radius+=rules.shoreSampleStepMetres)for(let i=0;i<48;i++){const a=i*Math.PI/24;consider(home.x+Math.cos(a)*radius,home.z+Math.sin(a)*radius);}
+ const home=g.campOf(team),residents=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'),sites:{x:number;z:number;launch:{x:number;z:number};score:number}[]=[];
+ for(const {x,z} of shoreCandidates(g,team,home)){if(!knows(x,z))continue;if(!residents.some(u=>g.workBoard.connected(g,u.x,u.z,x,z))||!g.placementValid('dock',x,z,team))continue;const launch=riverboatWaterPoint(g,x,z);if(!launch)continue;if(observedForeignDock&&!(observedForeignDock.alternatives||[observedForeignDock]).some(p=>{const point=riverboatDestination(g,launch,p.x,p.z);return!!point&&Math.hypot(point.x-p.x,point.z-p.z)<=8;}))continue;const fish=g.state.fish.filter(n=>n.amount>0&&knows(n.x,n.z)&&Math.hypot(n.x-x,n.z-z)<24).length;sites.push({x,z,launch,score:Math.hypot(x-home.x,z-home.z)-Math.min(3,fish)*8});}
  return sites.sort((a,b)=>a.score-b.score);
 }
 /** A small beachable boat needs a surveyed landing, not a foreign port which
