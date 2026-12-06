@@ -1,3 +1,4 @@
+import {FAUNA_IDS} from './fauna';
 import {validAnimalBeh} from './animalBehaviour';
 import {validLadderCWorks,validLadderDWorks} from './ladder/adorn';
 import {validCarriedFood,validFoodLots} from './tradeFood';
@@ -57,7 +58,7 @@ import {validProductionPractice} from './productionPractice';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
-import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './neighbours/index';import './injuries';import './siege/index'; // register their save sanitizers (also imported by sim.ts)
+import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './neighbours/index';import './injuries';import './megafauna';import './siege/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';
@@ -932,7 +933,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     numbers(c, ["hp", "maxHp", "facing", "vx", "vz", "wanderT", "fly", "scale"]);
     if(!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.anima…");
     if(c.huntDefense!==undefined){const h=c.huntDefense;if(c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunterId<1||h.hunterId>=s.nextId||![h.expiresAt,h.nextAttackAt,h.lastX,h.lastZ].every(num)||h.expiresAt<0||h.expiresAt>s.time+HUNTING_HAZARD_RULES.alertSeconds+.001||h.nextAttackAt<0||h.nextAttackAt>s.time+HUNTING_HAZARD_RULES.attackCooldownSeconds+.001||Math.abs(h.lastX)>HALF+40||Math.abs(h.lastZ)>HALF+40)fail("c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunte…");}
-    if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "bird", "wolf"].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
+    if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "bird", "wolf", ...FAUNA_IDS].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
     {const issue=fleeceIssue(c,s.time)??(c.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(c.carcass,c.species,c.hp,s.time);if(issue)fail(`wildlife ${c.id} ${c.species}: ${issue}`);}
   }
   if(!validCisternState(s))fail("validCisternState");

@@ -123,7 +123,7 @@ export type Region = {
   clusterName: string;
 };
 
-export type CritterKind = "deer" | "boar" | "goat" | "sheep" | "horse" | "cattle" | "donkey" | "ox" | "bird" | "wolf";
+export type CritterKind = "deer" | "boar" | "goat" | "sheep" | "horse" | "cattle" | "donkey" | "ox" | "bird" | "wolf" | import("./fauna").FaunaId;
 
 export type Critter = {
   /** Optional activity/herd state; present only in games started with animalBehaviourVersion 1. */
@@ -131,7 +131,7 @@ export type Critter = {
   domestication?:import("./domestication").DomesticationMemory;
   huntDefense?:{hunterId:number;expiresAt:number;nextAttackAt:number;lastX:number;lastZ:number};
   grazing?: {x:number;z:number};
-  carcass?: {meat:number;diedAt:number;hides?:number;bones?:number;prepared?:true;preparationWork?:number;skinningWork?:number};
+  carcass?: {meat:number;diedAt:number;hides?:number;bones?:number;ivory?:number;prepared?:true;preparationWork?:number;skinningWork?:number};
   id: number;
   species: CritterKind;
   fleece?:import('./sheep').SheepFleece;
@@ -712,6 +712,8 @@ export type GameState = {
   neighbours?: import("./neighbours/schema").NeighboursState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */
   injuries?: import("./injuries").InjuryState;
+  /** FAUNA1 megafauna, tempers and danger (src/game/megafauna.ts); new-game option megafaunaVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  megafauna?: import("./megafauna").MegafaunaState;
   /** SIEGE1 riding and siege (src/game/siege); new-game option siegeVersion 1; absent = off. Sanitized on load, never rejects a save. */
   siege?: import("./siege/state").SiegeState;
   /** 'graded' = tiered slope model (slopeTiers.ts); absent = the earlier single linear tolerance, so old saves behave as before. */

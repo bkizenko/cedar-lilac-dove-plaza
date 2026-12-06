@@ -45,6 +45,8 @@ import {recoverySurfaceHeight,steerHullRecovery,hullLossRecoveryAI} from './hull
 import {initializeSheep} from './sheep';
 import {initializeHorses} from './horses';
 import {initializeBiomeFauna} from './biomeFauna';
+import {ensureMegafaunaState,initializeMegafauna,tickFaunaCharge,worldAge} from './megafauna';
+import {faunaAvailableAt} from './fauna';
 import {initializeStartingClothes} from './clothingGuide';
 import {initializeCattle} from './cattle';
 import {reconcileSiegeRams,siegeRamAI,interruptSiegeRam,siegeRamMovementMultiplier} from './siegeRam';
@@ -574,6 +576,7 @@ export class Game {
     if(request?.victoryVersion===1)ensureVictoryState(this.state); // opt-in V1 victory paths with continuation; absent = off
     if(request?.siegeVersion===1)ensureSiegeState(this.state); // opt-in SIEGE1 riding and siege; absent = off
     if(request?.injuriesVersion===1)ensureInjuriesState(this.state); // opt-in H1 wounds and healers; absent = off
+    if(request?.megafaunaVersion===1)ensureMegafaunaState(this.state); // opt-in FAUNA1 era and zone fauna with danger; absent = off
     if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.coloursVersion===1)(this.state as {colours?:1}).colours=1;else delete (this.state as {colours?:1}).colours; // rule 5: colours a society shows feed prestige (src/game/palette); absent = no prestige row
@@ -909,6 +912,7 @@ export class Game {
     initializeHorses(this);
     initializeCattle(this);
     initializeBiomeFauna(this);
+    initializeMegafauna(this);
     initializeStartingClothes(this);
     this.banner("C selects a gatherer · ] finds resources · R gives an order", 4.5);
   }
@@ -2814,6 +2818,7 @@ export class Game {
           c.wanderT = 60;
           // Recovery represents recruitment into a surviving local herd, not instant respawning.
           if (calendar(this).phase > 1) continue;
+          if(this.state.megafauna&&!faunaAvailableAt(c.species,worldAge(this)))continue; // FAUNA1: an extinct-by-age species recruits no new herd
           const herd = this.state.wildlife.find(other =>
             other !== c && other.species === c.species && other.hp > 0 &&
             Math.hypot(other.x - c.x, other.z - c.z) < 120);
@@ -2838,7 +2843,7 @@ export class Game {
       if(handler){c.vx=0;c.vz=0;c.facing=Math.atan2(handler.x-c.x,handler.z-c.z);continue;}
       c.wanderT -= dt;
       // Externally placed animals pinned with a huge legacy wander timer (fixtures, scripted scenes) keep the old tick exactly.
-      if(modern&&!(c.wanderT>5000&&!c.beh)){if(tickHuntingHazard(this,c,dt,obstacles))continue;active.push(c);continue;}
+      if(modern&&!(c.wanderT>5000&&!c.beh)){if(this.state.megafauna&&tickFaunaCharge(this,c,dt,obstacles,moveGroundWildlife))continue;if(tickHuntingHazard(this,c,dt,obstacles))continue;active.push(c);continue;}
       if (c.species === "bird") {
         c.fly += dt * 0.7;
         const homeA = c.fly;
