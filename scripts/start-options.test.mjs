@@ -9,7 +9,7 @@ import {StartScreen,startScreenWanted} from '../src/ui/StartScreen.tsx';
 const mem=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),m};};
 test('newWorldArgs builds the same request the New world form always sent',()=>{
  const a=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false});
- assert.deepEqual(a.request,{preset:'random',size:1560,difficulty:'normal',skin:{mode:'random'},flowFieldVersion:1,tideVersion:2});
+ assert.deepEqual(a.request,{preset:'random',size:1560,difficulty:'normal',skin:{mode:'preset',skinId:'civ:skoldar'},flowFieldVersion:1,tideVersion:2});
  assert.equal(a.wildCraft,true);assert.equal(a.previewRiverbanks,false);
  const b=newWorldArgs({...DEFAULT_START_OPTIONS,fullHearthwild:false,yearLength:3600,sharedRoutes:false,seaTides:false,previewRiverbanks:true,preset:'steppe',size:1040,skin:{mode:'preset',skinId:'civ:aureline'}});
  assert.deepEqual(b.request,{preset:'steppe',size:1040,difficulty:'normal',skin:{mode:'preset',skinId:'civ:aureline'},yearLength:3600});

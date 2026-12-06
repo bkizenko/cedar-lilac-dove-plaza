@@ -4,11 +4,14 @@
  * The player's slot may be chosen in WorldSetup (SkinRequest); every rival slot takes the cast default. Pure: no Game import. */
 import {generateCast,generateCiv,type Mode} from './civGenerator';
 import {hash32} from './rulerCore';
+import {peopleBySkinId} from './peoples';
+import {setPlayerCulture} from './cultureNaming';
 import {NEUTRAL_SKIN,isCivId,skinById,skinFromCiv,validSkin,type CivSkin} from '../scene/civSkin';
 
 /** What the player asked for in WorldSetup: one registry skin ('preset'), a remix of a civ, a random generator draw, or the plain Village grammar. */
 export type SkinRequest={mode:'preset';skinId:string}|{mode:'remix';preset?:string}|{mode:'random'}|{mode:'neutral'};
-export type SkinsState={version:1;seed:number;/** team id -> skin */slots:Record<string,CivSkin>;request?:SkinRequest};
+/** `people` (optional): the player's chosen people (src/game/peoples.ts) with its naming inventory and language stock; absent = the seeded default naming and languages. */
+export type SkinsState={version:1;seed:number;/** team id -> skin */slots:Record<string,CivSkin>;request?:SkinRequest;people?:{id:string;naming:string;stock:number}};
 type S={seed:number;tribes:unknown[];skins?:SkinsState};
 
 export function validSkinRequest(x:unknown):x is SkinRequest{
@@ -28,7 +31,7 @@ function requestedSkin(seed:number,req:SkinRequest):CivSkin{
  const modes:Mode[]=['preset','remix','free'];return skinFromCiv(generateCiv(seed,0,modes[hash32('skin-random',seed)%3]));
 }
 /** Build every slot's skin for a new game. Societies never share a skin: a rival that would wear the same preset as another is remixed from it instead. */
-export function buildSkins(seed:number,teams:number,req?:SkinRequest):SkinsState{
+export function buildSkins(seed:number,teams:number,req?:SkinRequest,people=false):SkinsState{
  const cast=castSkins(seed,teams),slots:Record<string,CivSkin>={},used=new Set<string>();
  for(let i=0;i<teams;i++){
   let s=i===0&&req?requestedSkin(seed,req):cast[i];
@@ -36,7 +39,9 @@ export function buildSkins(seed:number,teams:number,req?:SkinRequest):SkinsState
   if(i>0&&used.has(s.id))s=skinFromCiv(generateCiv(seed,i+100,'free'));
   used.add(s.id);slots[String(i)]=s;
  }
- return {version:1,seed,slots,...(req?{request:req}:{})};
+ const chosen=people&&req?.mode==='preset'?peopleBySkinId(req.skinId):undefined;
+ setPlayerCulture(seed,chosen?.naming??null);
+ return {version:1,seed,slots,...(req?{request:req}:{}),...(chosen?{people:{id:chosen.id,naming:chosen.naming,stock:chosen.stock}}:{})};
 }
 export function validSkinsState(x:unknown,teams?:number):boolean{
  const s=x as SkinsState;if(!s||s.version!==1||typeof s.seed!=='number'||!s.slots||typeof s.slots!=='object')return false;
@@ -56,6 +61,7 @@ export function ensureSkins(state:S):SkinsState{
    prior!.slots[String(i)]=skin;used.add(skin.id);
   }
  }else state.skins=buildSkins(state.seed,n,prior&&validSkinRequest(prior.request)?prior.request:undefined);
+ const pp=state.skins!.people;setPlayerCulture(state.seed,pp&&typeof pp.naming==='string'?pp.naming:null); // a saved people's naming applies on load; none = the seeded default
  return state.skins!;
 }
 /** The skin a team wears (null = the plain Village grammar). Read-only: never mutates state. */

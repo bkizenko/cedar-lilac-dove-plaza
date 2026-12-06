@@ -316,7 +316,7 @@ import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
 import { ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
-import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
+import "./siege/index";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";
 import { birthHall } from "./settlements/hearthCap"; // S3: hearth capacity hook
 import {ensureShipsState,leaveShipBuild,shipBuilderCommitted} from "./ships/index"; // registers the ships sanitizers and the SHP1 yard tick
 import { waterSurfaceAt, generateWorld, inBounds, isFertile, sampleHeight, sampleWorldHeight, type WorldData } from "./worldgen";
@@ -727,7 +727,8 @@ export class Game {
       fallenT: 0,
       };
     });
-    this.state.skins=buildSkins(s,this.state.tribes.length,request.skin); // every society's own look, fixed for the game (skinState.ts)
+    this.state.skins=buildSkins(s,this.state.tribes.length,request.skin,request.peopleVersion===1); // every society's own look, fixed for the game (skinState.ts)
+    {const pp=this.state.skins.people,ls=this.state.languages;if(pp&&ls)applyPlayerStock(ls.langs,ls.byTeam,pp.stock,this.state.tribes[0]?.name??TEAM_NAMES[0]);} // the chosen people's speech (player team only; absent = seeded default)
     for (const tr of this.state.tribes) {
       if (tr.id === 0 || tr.id === 3) continue;
       const pool = CITY_LEADERS[tr.spec] || CITY_LEADERS.wood;

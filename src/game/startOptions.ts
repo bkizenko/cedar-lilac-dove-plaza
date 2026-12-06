@@ -7,6 +7,7 @@ import {MAP_PRESETS,type MapPreset} from './mapgen/presets';
 import {YEAR_LENGTH_PRESETS,DEFAULT_YEAR_SECONDS} from './calendarPacing';
 import {WORLD_SIZES,type WorldRequest} from './worldOptions';
 import type {SkinRequest} from './skinState';
+import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 
 export type StartMode='continue'|'new'|'tutorial';
 export type WorldSize=typeof WORLD_SIZES[number];
@@ -14,6 +15,7 @@ export type StartOptions={
  preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
  wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** SIEGE1 riding and siege (src/game/siege); absent = off */siege?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** FARM1 farming depth (src/game/farmDepth.ts); absent = off */farmDepth?:boolean;/** NB1 neighbour requests, woodland residents, ruin exploration (src/game/neighbours); absent = off */neighbours?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;/** ERA5 ladder D: alum, glass sand, oak galls, broadcloth, glass panes and ink (WorldRequest ladderDVersion); absent = off */ladderD?:boolean;/** LATE1 ladder E: coal seams, coke, pig iron, the ironworks and the Industrial Age (WorldRequest ladderEVersion); absent = off */ladderE?:boolean;/** ELEC1 ladder F: the Electric Age on top of the Industrial Age (WorldRequest ladderFVersion); absent = off */ladderF?:boolean;
  /** startSiteVersion 1 (src/game/mapgen/placement.ts): the start prefers gentle ground near water and farmland; set only by coreStartOptions, never stored or shown; absent = the earlier start choice */gentleStart?:boolean;
+ /** peopleVersion 1 (src/game/peoples.ts): the chosen people's naming and language; set only by coreStartOptions, never stored or shown; absent = look only */people?:boolean;
  /** SHP2: new game with sectional ships (WorldRequest shipsVersion 1). Default off. */sectionalShips:boolean;
 };
 export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
@@ -23,7 +25,7 @@ export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
  {size:2940,name:'Vast',hint:'8× area · slower'},
  {size:4160,name:'Immense',hint:'16× area · slowest'},
 ];
-export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'random'},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,/** sectionalShips stays false: fullHearthwild already carries shipsVersion 1, and the box is shown ticked and locked while it is on. */sectionalShips:false,/** Full Hearthwild is the core game and always on for New game (no visible switch; see coreStartOptions). Old saves never gain these systems. */fullHearthwild:true};
+export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1560,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'preset',skinId:DEFAULT_PEOPLE_SKIN_ID},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,/** sectionalShips stays false: fullHearthwild already carries shipsVersion 1, and the box is shown ticked and locked while it is on. */sectionalShips:false,/** Full Hearthwild is the core game and always on for New game (no visible switch; see coreStartOptions). Old saves never gain these systems. */fullHearthwild:true};
 /** The tutorial teaches on a small, forgiving world with long seasons, so the first winter does not arrive mid-lesson.
  * Only applied when the player picks Tutorial; every field stays editable. */
 export const TUTORIAL_START_OPTIONS:Partial<StartOptions>={size:1040,difficulty:'easy',yearLength:3600,preset:'river-valley'};
@@ -60,7 +62,7 @@ export const FULL_HEARTHWILD_FLAGS={methodsVersion:1,realmVersion:1,forcesVersio
 /** Full Hearthwild is the core game: outside the test lab every visible New game gets the whole set, whatever an old stored record says
  * (a stale unticked box must not keep a player on the classic world). Only the test lab (engine.game.testMode) may still choose the classic flags.
  * Engine-level WorldRequest defaults are untouched, so seeded test worlds stay bit-identical. */
-export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true,gentleStart:true};}
+export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true,gentleStart:true,people:true};}
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean}{
  const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
@@ -78,6 +80,7 @@ export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldReques
   ...(o.ladderF?{ladderFVersion:1 as const}:{}),
   ...(o.sectionalShips?{shipsVersion:1 as const}:{}),
   ...(o.gentleStart?{startSiteVersion:1 as const}:{}),
+  ...(o.people?{peopleVersion:1 as const}:{}),
   ...(o.fullHearthwild?FULL_HEARTHWILD_FLAGS:{})};
  return {request,previewRiverbanks:testMode&&o.previewRiverbanks,wildCraft:o.wildCraft};
 }
@@ -91,9 +94,11 @@ export function startSummary(mode:StartMode,o:StartOptions,mapName?:(p:MapPreset
 export function startChoices(hasSave:boolean):StartMode[]{return hasSave?['continue','new','tutorial']:['new','tutorial'];}
 
 export const START_OPTIONS_KEY='hw-start-options-v1';
+/** Records written before the people choice existed stored the old default look (Random) without choosing it; they carry no `peopleV` marker, so their skin is ignored and the European default people applies. A record with the marker is the player's own choice and is kept. */
+export const PEOPLE_MARKER=1;
 type Store={getItem(k:string):string|null;setItem(k:string,v:string):void};
 const store=():Store|null=>{try{return typeof localStorage==='undefined'?null:localStorage;}catch{return null;}};
 export function loadStartOptions(s:Store|null=store(),fallback?:StartOptions):StartOptions{
- try{const raw=s?.getItem(START_OPTIONS_KEY);return sanitizeStartOptions(raw?JSON.parse(raw):null,fallback);}catch{return {...(fallback??DEFAULT_START_OPTIONS)};}
+ try{const raw=s?.getItem(START_OPTIONS_KEY),rec=raw?JSON.parse(raw):null;if(rec&&typeof rec==='object'&&rec.peopleV!==PEOPLE_MARKER)delete rec.skin;return sanitizeStartOptions(rec,fallback);}catch{return {...(fallback??DEFAULT_START_OPTIONS)};}
 }
-export function saveStartOptions(o:StartOptions,s:Store|null=store()){try{s?.setItem(START_OPTIONS_KEY,JSON.stringify(sanitizeStartOptions(o)));}catch{/* storage full or blocked: options are a convenience */}}
+export function saveStartOptions(o:StartOptions,s:Store|null=store()){try{s?.setItem(START_OPTIONS_KEY,JSON.stringify({...sanitizeStartOptions(o),peopleV:PEOPLE_MARKER}));}catch{/* storage full or blocked: options are a convenience */}}

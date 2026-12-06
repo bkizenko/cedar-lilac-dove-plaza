@@ -3,6 +3,7 @@ import {Dices,Home,Palette,Shuffle} from 'lucide-react';
 import {APPROVED_CIVS,isApprovedSkin,listSkins,presetSkin,skinChips,type CivSkin} from '../scene/civSkin';
 import {emblemSvgFor} from '../scene/civPeople';
 import type {SkinRequest} from '../game/skinState';
+import {PEOPLES,peopleBySkinId} from '../game/peoples';
 import './skinPicker.css';
 
 /** Look of the player's village for a new world: an approved/registry skin, a remix of a civ, a random draw, or the plain Village grammar.
@@ -28,11 +29,14 @@ export function SkinBanner({skin}:{skin:CivSkin}){
 }
 
 export function SkinPicker({value,onChange}:{value:SkinRequest;onChange:(r:SkinRequest)=>void}){
- const skins=useMemo(()=>[...listSkins().filter(s=>s.mode==='preset')].sort((a,b)=>Number(isApprovedSkin(b.id))-Number(isApprovedSkin(a.id))),[]);
+ const skins=useMemo(()=>{const rank=(id:string)=>{const i=PEOPLES.findIndex(p=>p.skinId===id);return i<0?PEOPLES.length:i;}; // peoples grouped by origin, European-origin first; extra skins after
+  return [...listSkins().filter(s=>s.mode==='preset')].sort((a,b)=>rank(a.id)-rank(b.id));},[]);
  const shown=value.mode==='preset'?skins.find(s=>s.id===value.skinId)??skins[0]:value.mode==='remix'?presetSkin((value.preset as typeof APPROVED_CIVS[number])??'aureline'):null;
+ const people=value.mode==='preset'?peopleBySkinId(value.skinId):undefined;
+ const line=value.mode==='preset'?`${shown?.name??'Aureline'}${people?` · ${people.origin}`:''}`:value.mode==='remix'?`Kin of ${shown?.name??'a civ'}`:value.mode==='random'?'A generated people':'Plain village';
  return (
-  <fieldset className="skin-pick">
-   <legend>Village look</legend>
+  <details className="skin-pick">
+   <summary><b>Your people</b> <span>{line}</span></summary>
    <div className="skin-modes" role="radiogroup" aria-label="Village look mode">
     {MODES.map(({mode,label,Icon})=>(
      <button key={mode} type="button" role="radio" aria-checked={value.mode===mode} className={value.mode===mode?'is-on':''} title={label}
@@ -46,7 +50,7 @@ export function SkinPicker({value,onChange}:{value:SkinRequest;onChange:(r:SkinR
      {skins.filter(s=>value.mode==='preset'||isApprovedSkin(s.id)).map(s=>{
       const on=value.mode==='preset'?value.skinId===s.id:value.preset===s.preset;
       return (
-       <button key={s.id} type="button" role="option" aria-selected={on} className={on?'is-on':''} title={s.name}
+       <button key={s.id} type="button" role="option" aria-selected={on} className={on?'is-on':''} title={peopleBySkinId(s.id)?`${s.name} · ${peopleBySkinId(s.id)!.origin}`:s.name}
         onClick={()=>onChange(value.mode==='remix'?{mode:'remix',preset:s.preset}:{mode:'preset',skinId:s.id})}>
         <span className="skin-dots">{skinChips(s).map((h,i)=><i key={i} style={{background:h}}/>)}</span><b>{s.name}</b>
        </button>
@@ -55,10 +59,11 @@ export function SkinPicker({value,onChange}:{value:SkinRequest;onChange:(r:SkinR
     </div>
    )}
    <div className="skin-view">
-    {shown?<><SkinPreview skin={shown}/><div><b>{shown.name}{value.mode==='remix'?' ~':''}</b><SkinBanner skin={shown}/><small>{value.mode==='remix'?'kin of this civ; hue, trim, banner and garb vary with the world':isApprovedSkin(shown.id)?'approved look':'extra skin'}</small></div></>
+    {shown?<><SkinPreview skin={shown}/><div><b>{shown.name}{value.mode==='remix'?' ~':''}</b><SkinBanner skin={shown}/><small>{value.mode==='remix'?'kin of this civ; hue, trim, banner and garb vary with the world':people?people.line:isApprovedSkin(shown.id)?'approved look':'extra skin'}</small></div></>
      :<small>{value.mode==='random'?'a generated people: preset, remix or free, drawn from the world seed':'the plain village grammar, no skin'}</small>}
    </div>
+   {people&&<small className="skin-note">Given names use {people.naming} sounds; speech is of the {people.naming} stock. Colours start as earths and widen as dyes and methods are earned.</small>}
    <small className="skin-note">Rivals each get their own.</small>
-  </fieldset>
+  </details>
  );
 }
