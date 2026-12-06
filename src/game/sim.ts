@@ -126,7 +126,7 @@ import {unitItemShortfall,spendUnitItems,tickRivalSteel} from './lateAgeRules';
 import {productionAI,pauseProduction,tickProduction,deliverProductionCargo,activateAnimalProcessing,availableThreshingFloor,startFloorCereal} from './production';
 import {orderExploration,queuedExplorationAI} from './explorationOrders';
 import {beginCampRelocation,pauseCampRelocation,resumeCampRelocation,cancelCampRelocation,campMoveStatus,interruptCampRelocation,tickCampRelocation,campRelocationAI,campMoveIndependentNeeds} from './nomadicCamp';
-import {terrainWalkBase} from './terrainWalkCache';
+import {terrainWalkBase,warmWalkLevel} from './terrainWalkCache';
 import {subsistenceLaborMultiplier} from './subsistenceBalance';
 import {assignMarkedTrees} from './treeDesignation';
 import {paintedFieldIssue} from './fieldPaint';
@@ -203,7 +203,7 @@ import {turnableBuilding,turnedFootprint,orientableBuilding} from "./footprints"
 import {placementFootprint,tierCost,validSizeTier,type SizeTierId} from "./buildingTraits";
 import {flowPath,resetFlowFields,setFlowFieldsEnabled} from "./flowFields";
 import {scenicStartReport} from "./scenicBeauty";
-import {advanceTide} from "./tides";
+import {advanceTide,nextTideSeaLevel} from "./tides";
 import {breachPlacementPermit} from "./canalBreach";
 import {tickWaterEngineering} from "./waterEngineering";
 import {tickIrrigation,effectiveDroughtWater} from "./irrigation";
@@ -1216,15 +1216,10 @@ export class Game {
     return b.hp > 0 && !pendingSitePreparation(b) && !b.plannedCost && !(b.type === "gate" && b.gateOpen) && !["threshingFloor", "trench", "moat", "farm", "pen", "quarry", "dock", "bridge", "lumber", "grove", "cairn", "cornerstone", "snare", "vineyard"].includes(b.type);
   }
 
-  rebuildWalk() {
-    bindLocalWaterChanges(this);
-    this.navRevision++;
-    this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
-    const WALK = walkCells(this.world.size);
-    if (this.walk.length !== WALK * WALK) this.walk = new Uint8Array(walkCells(this.world.size) ** 2);
-    const cell = ((this.world.size/2) * 2) / WALK;
-    const terrainBase=terrainWalkBase(this,()=>{
-    for (let iz = 0; iz < WALK; iz++) {
+  /** The terrain-only walk raster for rows iz0..iz1-1 into `out`, at the current sea level, cuts and decks (buildings are rasterized afterwards). Shared by rebuildWalk and the tide warm-up. */
+  rasterTerrainWalk(out:Uint8Array,iz0:number,iz1:number){
+    const WALK = walkCells(this.world.size), cell = ((this.world.size/2) * 2) / WALK;
+    for (let iz = iz0; iz < iz1; iz++) {
       for (let ix = 0; ix < WALK; ix++) {
         const x = -(this.world.size/2) + (ix + 0.5) * cell;
         const z = -(this.world.size/2) + (iz + 0.5) * cell;
@@ -1243,9 +1238,20 @@ export class Game {
             if(this.travelHeight(px,pz)<this.waterAt(px,pz)+WALK_CLEARANCE){ok=false;break;}
           }
         }
-        this.walk[iz * WALK + ix] = ok ? 1 : 0;
+        out[iz * WALK + ix] = ok ? 1 : 0;
       }
     }
+  }
+
+  rebuildWalk() {
+    bindLocalWaterChanges(this);
+    this.navRevision++;
+    this.bridges=this.state.buildings.filter(b=>b.type==="bridge"&&this.finished(b)&&b.bridge);
+    const WALK = walkCells(this.world.size);
+    if (this.walk.length !== WALK * WALK) this.walk = new Uint8Array(walkCells(this.world.size) ** 2);
+    const cell = ((this.world.size/2) * 2) / WALK;
+    const terrainBase=terrainWalkBase(this,()=>{
+      this.rasterTerrainWalk(this.walk,0,WALK);
       return this.walk.slice();
     });
     this.walk.set(terrainBase);
@@ -3549,7 +3555,7 @@ export class Game {
     tickIrrigation(this,dt);
     tickWaterEngineering(this); // Grok T3: lay deferred canal/aqueduct stages, keep digs queued
     this.tickWeather(dt);
-    advanceTide(this); // Grok W5/W6: no-op unless worldOptions.tideVersion is 1 (shared channel) or 2 (sea only)
+    if(!advanceTide(this)){const nx=nextTideSeaLevel(this);if(nx)warmWalkLevel(this,nx.waterY,nx.tide);} // Grok W5/W6: no-op unless worldOptions.tideVersion is 1 (shared channel) or 2 (sea only)
     if (this.state.event === "herd") this.state.event = "none";
     this.state.eventT = 120;
     this.tickCalamity(dt);

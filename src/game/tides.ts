@@ -35,6 +35,13 @@ export function advanceTide(g:Game){
  if(g.world.waterY===level)return false;
  g.world.waterY=level;g.rebuildWalk();return true;
 }
+/** PERF-SEA: the sea level the next tide stage will set, mirroring advanceTide, so its walk grid can be warmed ahead of the change. */
+export function nextTideSeaLevel(g:Game):{waterY:number;tide:number|undefined}|undefined{
+ if(!tidesEnabled(g))return undefined;const R=TIDE_RULES,stageSeconds=R.periodSeconds/R.stages,t=(Math.floor(g.state.time/stageSeconds)+1.5)*stageSeconds;
+ const base=g.world.baseWaterY,weather=weatherWaterLevel(base,g.state.weather),level=Math.min(weatherWaterLevel(base,'flood'),Math.max(weatherWaterLevel(base,'drought'),weather+tideOffset(t)));
+ if(seaOnlyTides(g))return{waterY:weather,tide:+(level-weather).toFixed(4)};
+ return{waterY:level,tide:g.world.seaTideY};
+}
 export function tideFacts(g:G){
  if(!tidesEnabled(g))return{tides:false as const};
  const R=TIDE_RULES,t=g.state.time,stage=tideStage(t),stageSeconds=R.periodSeconds/R.stages,levels=Array.from({length:R.stages},(_,k)=>tideOffset(k*stageSeconds));

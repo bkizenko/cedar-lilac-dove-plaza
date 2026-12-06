@@ -9,7 +9,7 @@ import {observedSeaStorm} from './seaStorms';
 import {beginRiverboat,boardRiverboat,boatCrew,commandRiverboat,landRiverboat,riverboatWaterPoint,BOAT_COST,type Riverboat} from './boats';
 import {requestWaterNavigation} from './waterTravel';
 import {knownSettlementSite} from './barter';
-import {developRivalCoast,rivalKnows} from './rivalDevelopment';
+import {developRivalCoast,rivalKnowsFn} from './rivalDevelopment';
 import {knownCoastalLaunchSites,recordCoastalReview} from './coastalStrategy';
 import {loadScoutProvisions,returnScoutPackAtCache} from './scoutProvisions';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
@@ -137,7 +137,7 @@ function commission(g:Game,team:number){
  if(launchable.length&&!dock&&!unfinished)return reject(g,team,'no-frontier','Known water from every own dock is already surveyed');
  const {spec}=hullSpec(g,team);
  if(!dock&&!unfinished){
-  const site=knownCoastalLaunchSites(g,team,(x,z)=>rivalKnows(g,team,x,z))[0];if(!site)return reject(g,team,'no-reachable-water','No observed reachable launch shore');
+  const site=knownCoastalLaunchSites(g,team,rivalKnowsFn(g,team))[0];if(!site)return reject(g,team,'no-reachable-water','No observed reachable launch shore');
   const frontier=frontierFrom(g,team,site.launch);if(frontier===undefined){teamRow(g,team).nextReviewAt=g.state.time+1;return reject(g,team,'water-preparing');}if(!frontier.length)return reject(g,team,'no-frontier');
   const cost=buildingCost('dock',g,team);if(t.wood<(cost.wood||0)+spec.wood+R.hullReserveWood||t.stone<(cost.stone||0)+spec.stone||(t.items?.cordage??0)<spec.cordage)return reject(g,team,'no-hull-materials','Collect dock and hull materials from actual stores');
   if(reserveSeconds(g,team)<R.homeMealSeconds)return reject(g,team,'home-meals');
