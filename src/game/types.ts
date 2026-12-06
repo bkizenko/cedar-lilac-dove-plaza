@@ -708,6 +708,8 @@ export type GameState = {
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
   mind?: import("./mind/state").MindState;
+  /** Achievements ledger per society (src/game/achievements.ts); new-game option achievementsVersion 1; absent = derived live for the player only. Sanitized on load, never rejects a save. */
+  achievements?: import("./achievements").AchievementsState;
   /** Per-species wild stock, regrowth and extinctions (src/game/population.ts); new-game option populationVersion 1; absent = the earlier free respawn. Sanitized on load, never rejects a save. */
   fauna?: import("./population").FaunaState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */

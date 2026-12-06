@@ -58,7 +58,7 @@ import {validProductionPractice} from './productionPractice';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
-import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './neighbours/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
+import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';

@@ -35,6 +35,7 @@ import {HelpScreen} from './helpScreen';
 import {RoadsCard} from './roadsCard';
 import {RealmCard} from '../realm/RealmCard';
 import {QuestCard} from '../quests/QuestCard';
+import {AchievementsCard} from '../achievements/AchievementsCard';
 import {NeighboursCard} from '../neighbours/NeighboursCard';
 import {SettlementsHud,PartyOfferBanner} from '../settlements/SettlementsHud';
 import {VictoryCard} from '../victory/VictoryCard';
@@ -112,7 +113,7 @@ export function HudHearth({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
   {!founding&&<Rail hud={hud} engine={engine} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
   {!founding&&!screen&&<RoadsCard engine={engine}/>}
   {/* Left column under the stores dock: the tutorial card, then the one open Realm panel. Its handles are the Realm menu above the main bar. */}
-  {!founding&&!screen&&<HandleDock onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}{engine&&<PartyOfferBanner engine={engine}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock>}
+  {!founding&&!screen&&<HandleDock onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}{engine&&<PartyOfferBanner engine={engine}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock>}
 
   <div className="hw-bottom">
    {founding?<section className="hw-place" role="status"><span className="hw-tile-icon"><Landmark size={32}/></span><div className="hw-place-main"><b>Plant the hall</b><span>Pick open ground by food and timber. The first is free.</span>{hud.placeIssue&&<span className="hw-issue"><TriangleAlert size={18}/>{hud.placeIssue}</span>}</div></section>
