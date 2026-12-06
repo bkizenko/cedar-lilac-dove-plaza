@@ -39,7 +39,7 @@ export function decodePhonology(p:PeoplePhonology,index:number):string{
  const next=mid||end;
  const coda=coda0&&!V.test(next[0]??'a')?'':coda0;
  let s=join(join(o+v+coda,mid),end);
- s=s.replace(/(.)\1\1+/g,'$1$1');
+ for(let i=2;i<s.length;i++)if(s[i]===s[i-1]&&s[i]===s[i-2]){s=s.replace(/(.)\1\1+/g,'$1$1');break;} // a run of three or more letters shrinks to two; scanning first skips the regex for nearly every name
  return s[0].toUpperCase()+s.slice(1);
 }
 

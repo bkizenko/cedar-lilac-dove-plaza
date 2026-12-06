@@ -35,7 +35,7 @@ export function setPlayerCulture(seed:number,cultureId:string|null){
  if(idx<0){if(had!==undefined){playerCulture.delete(seed);clearTables(seed);}return;}
  if(had!==idx){playerCulture.set(seed,idx);clearTables(seed);}
 }
-function clearTables(seed:number){for(const k of [...tables.keys()])if(k.startsWith(seed+':'))tables.delete(k);}
+function clearTables(seed:number){for(const k of [...tables.keys()])if(k.startsWith(seed+':'))tables.delete(k);for(const k of [...params.keys()])if(k.startsWith(seed+':'))params.delete(k);}
 /** The sound inventory a team really speaks with: the base spread, with the player's pick swapped in. */
 export function effectiveCultureIndex(seed:number,team:number){
  const base=cultureIndex(seed,team),o=playerCulture.get(seed);
@@ -64,31 +64,88 @@ function decode(c:Culture,index:number){
   coda=c.codas[take(c.codas.length)],mid=MIDDLE[take(MIDDLE.length)],end=c.endings[take(c.endings.length)];
  return cap(o1+n1+coda+mid+o2+n2+end);
 }
-function rawName(seed:number,id:number,team:number,bump:number){
+/** Per-(seed,team) naming parameters: the stride and offset only depend on (seed, team, culture), so they are found once (the gcd walk and the hash were redone for every name and every spelling retry). */
+type NameParams={m:number;a:number;b:number;phon?:string};
+const params=new Map<string,NameParams>();
+function nameParams(seed:number,team:number):NameParams{
+ const key=seed+':'+team;let q=params.get(key);if(q)return q;
  const pid=societyPhonology.get(seed)?.get(team);
- if(pid){
-  const p=PEOPLE_PHONOLOGY[pid],m=phonologySpace(p);
-  let a=Math.floor(m*(0.38+(mix(seed,team+101)%1000)/1000*0.24))|1;while(gcd(a,m)!==1)a+=2;
-  const b0=mix(seed,team*31+7)%m;let k=bump,nm=decodePhonology(p,((Math.max(0,id)*a)%m+b0+k)%m);
-  for(;reservedName(nm);)nm=decodePhonology(p,((Math.max(0,id)*a)%m+b0+(++k)*7919)%m);
-  return nm;
- }
- const culture=NAMING_CULTURES[effectiveCultureIndex(seed,team)],m=space(culture);
+ const m=pid?phonologySpace(PEOPLE_PHONOLOGY[pid]):space(NAMING_CULTURES[effectiveCultureIndex(seed,team)]);
  // A stride near a seed-dependent fraction of the space makes consecutive ids differ in every digit, so one village's names do not share endings.
  let a=Math.floor(m*(0.38+(mix(seed,team+101)%1000)/1000*0.24))|1;while(gcd(a,m)!==1)a+=2;
- const b=mix(seed,team*31+7)%m;
- return decode(culture,((Math.max(0,id)*a)%m+b+bump)%m);
+ q=pid?{m,a,b:mix(seed,team*31+7)%m,phon:pid}:{m,a,b:mix(seed,team*31+7)%m};
+ if(params.size>=64)params.delete(params.keys().next().value as string);params.set(key,q);return q;
+}
+/** One phonology's spellings, interned: index -> spelling id (decoded lazily, once per index), with a reserved flag per spelling. Distinct spellings are far fewer than indexes. */
+type Spellings={ids:Int32Array;names:string[];reserved:boolean[];byName:Map<string,number>};
+const spellingTables=new Map<string,Spellings>();
+function spellingsOf(pid:string):Spellings{
+ let sp=spellingTables.get(pid);if(sp)return sp;
+ const p=PEOPLE_PHONOLOGY[pid];sp={ids:new Int32Array(phonologySpace(p)).fill(-1),names:[],reserved:[],byName:new Map()};spellingTables.set(pid,sp);return sp;
+}
+function spellingAt(pid:string,sp:Spellings,index:number){
+ let id=sp.ids[index];if(id>=0)return id;
+ const nm=decodePhonology(PEOPLE_PHONOLOGY[pid],index);id=sp.byName.get(nm)??-1;
+ if(id<0){id=sp.names.length;sp.names.push(nm);sp.reserved.push(reservedName(nm));sp.byName.set(nm,id);}
+ sp.ids[index]=id;return id;
+}
+function rawName(seed:number,id:number,team:number,bump:number){
+ const {m,a,b,phon}=nameParams(seed,team);
+ if(phon){
+  const sp=spellingsOf(phon),base=(Math.max(0,id)*a)%m+b;
+  let k=bump,sid=spellingAt(phon,sp,(base+k)%m);
+  for(;sp.reserved[sid];)sid=spellingAt(phon,sp,(base+(++k)*7919)%m);
+  return sp.names[sid];
+ }
+ return decode(NAMING_CULTURES[effectiveCultureIndex(seed,team)],((Math.max(0,id)*a)%m+b+bump)%m);
+}
+const roomOf=new Map<string,number>();
+/** How many distinct, allowed spellings a people's phonology can make at all (a society with more people than this cannot all be told apart). Counted once per phonology. */
+function distinctSpellings(pid:string){
+ let n=roomOf.get(pid);if(n!==undefined)return n;
+ const sp=spellingsOf(pid);for(let i=0;i<sp.ids.length;i++)spellingAt(pid,sp,i);
+ n=sp.names.length-sp.reserved.filter(Boolean).length;roomOf.set(pid,n);return n;
 }
 /** Per-(seed,team) table resolved strictly in id order, so the answer for an id never depends on
  * which ids were asked for first. Distinct indexes can still spell the same string; the table
  * steps to the next index until the spelling is unused, so a society never repeats a name. */
-const TABLE_LIMIT=20000,tables=new Map<string,{names:string[];used:Set<string>}>();
+const TABLE_LIMIT=20000;
+type NameTable={names:string[];used:Set<string>;/** people tables only: spelling ids already taken, and the skip links over indexes whose spelling is taken */usedSid?:boolean[];skip?:Int32Array};
+const tables=new Map<string,NameTable>();
+/** A people's next unused spelling for this id: the same candidates in the same order as asking rawName for bump 0, 1, 2... (reserved names jump exactly as rawName does), but runs of indexes whose spelling is taken are skipped through path-compressed links, so a society that has used most of its spellings does not rescan them for every new person. */
+function freshPeopleName(t:NameTable,seed:number,team:number,id:number,pid:string){
+ const {m,a,b}=nameParams(seed,team),sp=spellingsOf(pid),base=(Math.max(0,id)*a)%m+b;
+ const used=t.usedSid??=[],skip=t.skip??=new Int32Array(m).fill(-1);
+ const find=(i:number)=>{let r=i;while(skip[r]>=0)r=skip[r];while(skip[i]>=0){const n=skip[i];skip[i]=r;i=n;}return r;};
+ for(let j=0;j<=m;j++){
+  const idx=(base+j)%m,sid=spellingAt(pid,sp,idx);
+  if(sp.reserved[sid]){ // rawName's own jump for a reserved spelling
+   let k=j,q=sid;for(;sp.reserved[q];)q=spellingAt(pid,sp,(base+(++k)*7919)%m);
+   if(!used[q]){used[q]=true;return sp.names[q];}
+   continue;
+  }
+  if(!used[sid]){used[sid]=true;return sp.names[sid];}
+  skip[idx]=(idx+1)%m;const r=find(idx); // a free spelling exists (the caller checked), so the links never close a circle
+  j+=((r-idx+m)%m)-1;
+ }
+ return rawName(seed,id,team,0);
+}
 /** One given name. Never contains a space, hyphen or surname. */
 export function cultureGivenName(seed:number,id:number,team:number){
  if(!Number.isSafeInteger(id)||id<0||id>TABLE_LIMIT)return rawName(seed,id,team,0);
  const key=seed+':'+team;let t=tables.get(key);
  if(!t){if(tables.size>=32)tables.delete(tables.keys().next().value as string);t={names:[],used:new Set()};tables.set(key,t);}
- while(t.names.length<=id){const next=t.names.length;let bump=0,name=rawName(seed,next,team,0);while(t.used.has(name))name=rawName(seed,next,team,++bump);t.used.add(name);t.names.push(name);}
+ if(t.names.length<=id){
+  const pid=nameParams(seed,team).phon,room=pid?distinctSpellings(pid):Infinity;
+  while(t.names.length<=id){
+   const next=t.names.length;let name:string;
+   if(pid){
+    // Once a people has used every spelling it can make, later people repeat a spelling (the earlier loop never ended there: a New game hung while naming its first settlers).
+    name=t.used.size<room?freshPeopleName(t,seed,team,next,pid):rawName(seed,next,team,0);
+   }else{let bump=0;name=rawName(seed,next,team,0);while(t.used.has(name)&&bump<4096)name=rawName(seed,next,team,++bump);}
+   t.used.add(name);t.names.push(name);
+  }
+ }
  return t.names[id];
 }
 export function cultureLabel(seed:number,team:number){const pid=societyPhonology.get(seed)?.get(team);if(pid)return PEOPLE_PHONOLOGY[pid].stock;return NAMING_CULTURES[effectiveCultureIndex(seed,team)].id;}
