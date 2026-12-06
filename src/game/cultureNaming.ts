@@ -25,6 +25,23 @@ export function cultureIndex(seed:number,team:number){
  return (start+team*step)%n;
 }
 function gcd(a:number,b:number):number{return b?gcd(b,a%b):a;}
+/** The player's chosen people may bring its own sound inventory (src/game/peoples.ts). Registered per world seed from the saved skins record
+ * (new game and load), never touched by default worlds. The culture the player takes is swapped with the rival that would have held it,
+ * so every society keeps a distinct inventory; with no override every function below behaves exactly as before. */
+const playerCulture=new Map<number,number>();
+export function setPlayerCulture(seed:number,cultureId:string|null){
+ const idx=cultureId===null?-1:NAMING_CULTURES.findIndex(c=>c.id===cultureId),had=playerCulture.get(seed);
+ if(idx<0){if(had!==undefined){playerCulture.delete(seed);clearTables(seed);}return;}
+ if(had!==idx){playerCulture.set(seed,idx);clearTables(seed);}
+}
+function clearTables(seed:number){for(const k of [...tables.keys()])if(k.startsWith(seed+':'))tables.delete(k);}
+/** The sound inventory a team really speaks with: the base spread, with the player's pick swapped in. */
+export function effectiveCultureIndex(seed:number,team:number){
+ const base=cultureIndex(seed,team),o=playerCulture.get(seed);
+ if(o===undefined)return base;
+ if(team===0)return o;
+ return base===o?cultureIndex(seed,0):base;
+}
 const space=(c:Culture)=>c.onsets.length*c.nuclei.length*c.onsets.length*c.nuclei.length*c.codas.length*MIDDLE.length*c.endings.length;
 export function nameSpaceSize(culture:number){return space(NAMING_CULTURES[culture%NAMING_CULTURES.length]);}
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
@@ -35,7 +52,7 @@ function decode(c:Culture,index:number){
  return cap(o1+n1+coda+mid+o2+n2+end);
 }
 function rawName(seed:number,id:number,team:number,bump:number){
- const culture=NAMING_CULTURES[cultureIndex(seed,team)],m=space(culture);
+ const culture=NAMING_CULTURES[effectiveCultureIndex(seed,team)],m=space(culture);
  // A stride near a seed-dependent fraction of the space makes consecutive ids differ in every digit, so one village's names do not share endings.
  let a=Math.floor(m*(0.38+(mix(seed,team+101)%1000)/1000*0.24))|1;while(gcd(a,m)!==1)a+=2;
  const b=mix(seed,team*31+7)%m;
@@ -53,7 +70,7 @@ export function cultureGivenName(seed:number,id:number,team:number){
  while(t.names.length<=id){const next=t.names.length;let bump=0,name=rawName(seed,next,team,0);while(t.used.has(name))name=rawName(seed,next,team,++bump);t.used.add(name);t.names.push(name);}
  return t.names[id];
 }
-export function cultureLabel(seed:number,team:number){return NAMING_CULTURES[cultureIndex(seed,team)].id;}
+export function cultureLabel(seed:number,team:number){return NAMING_CULTURES[effectiveCultureIndex(seed,team)].id;}
 
 /** Measurement: share of generated names that already appeared in another world
  * (seed) and the most common name's share. Used by tests and the handoff report. */

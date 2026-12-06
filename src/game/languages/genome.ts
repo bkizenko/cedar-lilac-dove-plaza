@@ -49,3 +49,18 @@ export function outlandGenome(seed:number,id:LangId,arrivalId:number|string,mapS
  const feats:number[]=[];for(let i=0;i<LANG_SLOTS;i++)feats.push(hash32('of',seed,arrivalId,i)&3);
  return{v:1,id,stock,feats,home:{x:Math.cos(ang)*rad,z:Math.sin(ang)*rad},name:languageName(stock,society)};
 }
+
+/** The player's chosen people speaks its own sound stock (src/game/peoples.ts). The neighbour rule still holds: if the nearest rival is now too far in speech, that rival
+ * takes the stock and the habits beyond the sixth, exactly as the forced path above does. Rivals otherwise keep their own. Returns true when the stock changed. */
+export function applyPlayerStock(langs:LangGenome[],byTeam:Record<string,LangId>,stock:number,society:string):boolean{
+ const p=langs.find(g=>g.id===byTeam['0']);if(!p||!Number.isInteger(stock)||stock<0||stock>=MAP_STOCKS)return false;
+ p.stock=stock;p.name=languageName(stock,society);
+ let rival:LangGenome|undefined,bd=Infinity;
+ for(const [team,id] of Object.entries(byTeam)){if(team==='0')continue;const g=langs.find(x=>x.id===id);if(!g)continue;const d=Math.hypot(g.home.x-p.home.x,g.home.z-p.home.z);if(d<bd){bd=d;rival=g;}}
+ if(rival&&distance(p,rival)>NEIGHBOUR_MAX){
+  rival.stock=stock;let diff=0;
+  for(let i=0;i<LANG_SLOTS;i++){if(rival.feats[i]!==p.feats[i]){diff++;if(diff>6)rival.feats[i]=p.feats[i];}}
+  const names=rival.name.split(' speech of the ');rival.name=languageName(stock,names[1]??rival.name);
+ }
+ return true;
+}

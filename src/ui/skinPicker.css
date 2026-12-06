@@ -1,5 +1,10 @@
 /* Skin picker (WorldSetup). Uses the Hearth variables when present and falls back to the same wood/parchment values elsewhere. */
 .skin-pick{display:grid;gap:8px;margin:0;padding:10px;border:1px solid var(--hw-line,rgba(246,226,184,.25));border-radius:var(--hw-r-m,14px);color:var(--hw-text,#f8efd9)}
+.skin-pick>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--hw-dim,#dccfae)}
+.skin-pick>summary::-webkit-details-marker{display:none}
+.skin-pick>summary::after{content:'\25B8';margin-left:auto}
+.skin-pick[open]>summary::after{content:'\25BE'}
+.skin-pick:not([open]){padding:8px 10px}
 .skin-pick legend{padding:0 6px;font-size:14px;font-weight:700;color:var(--hw-dim,#dccfae)}
 .skin-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .skin-modes button,.skin-chips button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--hw-line,rgba(246,226,184,.25));background:rgba(255,236,190,.07);color:inherit;font:600 14px/1.2 inherit;cursor:pointer}
