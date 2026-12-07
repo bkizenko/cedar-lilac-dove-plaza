@@ -22,6 +22,8 @@ import {FAM13_RULES,POCKET_CELLS,POCKET_SECONDS,POCKET_REVIEW} from './foodSafeg
 
 export const IDLE_RESCUE_RULES={alertAfter:45,rescueBelowSeconds:240,rescueEvery:30,adultsPerWaterCarrier:5,adultsPerWoodcutter:4,fuelWarnSeconds:180} as const;
 const R=IDLE_RESCUE_RULES;
+/** Owner rule: with Auto work off the game never sends people to cut wood by itself (firewood or building materials). */
+const MANUAL_WOOD_RESCUE=false;
 const alerted=new WeakSet<Game['state']>(),lastRescue=new WeakMap<Game['state'],number>();
 /** Who the rescue itself put to work and on what, so a later review can move them to the need that has become urgent. Never saved. */
 const rescued=new WeakMap<Game['state'],Map<number,ResKind>>();
@@ -40,7 +42,8 @@ export function rescueNeeds(g:Game):RescueNeeds{
  if(s.enabled){
   if(s.waterSeconds<SURVIVAL_RULES.waterWarningSeconds)water=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWaterCarrier))-s.waterWorkers);
   // STAB2 / BT8-6: cold alone is not a reason to cut when the stores already hold plenty of fuel or are at their cap (sent 2 cutters with 800-965 logs).
-  if(s.fuelDemandWoodPerSecond>0&&(s.fuelSeconds<R.fuelWarnSeconds||s.coldResidents>0&&s.fuelSeconds<R.fuelWarnSeconds*4&&!resourceFull(g,0,'wood')))wood=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWoodcutter))-s.fuelWorkers);
+  // With Auto work off nobody is sent to cut wood on the player's behalf (owner rule); the alert below still says so.
+  if(MANUAL_WOOD_RESCUE&&s.fuelDemandWoodPerSecond>0&&(s.fuelSeconds<R.fuelWarnSeconds||s.coldResidents>0&&s.fuelSeconds<R.fuelWarnSeconds*4&&!resourceFull(g,0,'wood')))wood=Math.max(0,Math.max(1,Math.ceil(n/R.adultsPerWoodcutter))-s.fuelWorkers);
  }
  return {water,wood,food:reserveSeconds(g,0)<R.rescueBelowSeconds};
 }
@@ -90,6 +93,7 @@ function rescueMaterials(g:Game){
  if(!short.length)return;
  const parts:string[]=[];
  for(const m of short){
+  if(m.kind==='wood'&&!MANUAL_WOOD_RESCUE)continue; // Auto work is off here: wood is the player's to order
   if(m.kind==='stone'&&!workedOutcropExists(g,0)){
    if(planPlayerQuarry(g,true))continue;
    // No outcrop is even known: one scout goes looking (a hut and a warehouse waited 900 s on "No stone is known nearby").
