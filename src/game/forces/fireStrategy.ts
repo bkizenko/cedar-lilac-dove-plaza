@@ -71,19 +71,20 @@ export function chainSlot(src:{x:number;z:number},b:Pick<Building,'x'|'z'|'w'|'d
 
 /* ---------------- crew ---------------- */
 const chainReason='Passing water';
-const answers=(u:Unit,explicit:boolean,mine:boolean)=>{
+const answers=(u:Unit,explicit:boolean,mine:boolean,sees=false)=>{
  if(u.hp<=0||u.type!=='worker'||u.militia||u.boat)return false;
  if(u.order==='move'&&(u.workReason===chainReason||u.workReason==='Fighting the fire'))return mine;
  if(u.order==='idle'||u.order==='gather'||u.order==='return')return true;
- return explicit&&u.order==='hold';
+ if(u.order==='hold'&&!u.jobLock&&!u.prisoner&&u.workReason!=='Passing water')return explicit||sees; // anyone standing near who sees the fire helps, Auto work on or off
+ return false;
 };
 function recruit(g:Game,b:Building,need:number,have:Set<number>,explicit:boolean,pick?:readonly number[]):Unit[]{
  const R=STRATEGY_RULES,pool:{u:Unit;d:number;p:number}[]=[],chosen=new Set(pick??[]);
  for(const u of g.state.units){
   if(u.team!==b.team||have.has(u.id))continue;
-  const sel=chosen.has(u.id);if(!sel&&!answers(u,explicit,false))continue;
+  const d=dist(u,b),sel=chosen.has(u.id);if(!sel&&!answers(u,explicit,false,d<=R.seeReach))continue;
   if(sel&&(u.hp<=0||u.type!=='worker'||u.boat))continue;
-  const d=dist(u,b);if(!sel&&d>R.callReach)continue;pool.push({u,d,p:sel?0:1});
+  if(!sel&&d>R.callReach)continue;pool.push({u,d,p:sel?0:1});
  }
  pool.sort((p,q)=>p.p-q.p||p.d-q.d||p.u.id-q.u.id);return pool.slice(0,need).map(x=>x.u);
 }
@@ -168,7 +169,7 @@ export function tickFireStrategy(g:Game,_dt:number){
  // societies answer their own fires
  for(const burn of f.burning.slice()){
   if(f.chains?.some(c=>c.bid===burn.bid))continue;
-  const own=burn.team===0?(g.state.autoWorkEnabled===true||!!f.steward):isRivalTeam(burn.team);
+  const own=burn.team===0||isRivalTeam(burn.team); // the player's people answer a fire they can see even with Auto work off
   if(own){const b=g.state.buildings.find(x=>x.id===burn.bid);if(b){const r=orderWaterChain(g,burn.team,burn.bid,undefined,false);
    if(!r.ok&&burn.progress>=R.clearFrom&&!chainWater(g,b))clearForBreak(g,burn.team,burn.bid);}}
  }

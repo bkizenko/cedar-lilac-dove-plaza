@@ -18,6 +18,8 @@ const workers=(g,team=0)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type=
 /** put every chain member on its slot (the walk is the engine's job; the chain's effect is what is tested) */
 const seat=g=>{for(const ch of g.state.fires.chains??[]){const b=g.state.buildings.find(x=>x.id===ch.bid),n=Math.max(2,ch.crew.length);ch.crew.forEach((id,i)=>{const u=g.state.units.find(x=>x.id===id),s=chainSlot(ch.src,b,i,n);u.x=s.x;u.z=s.z;});}};
 const calm=g=>{g.state.weather='clear';};
+// Nobody in sight: everyone of the player's is moved out of sight of the fire (a fire in plain view is answered unasked since the owner's rule).
+const unseen=(g,keep=[])=>{for(const u of g.state.units)if(u.team===0&&!keep.includes(u.id)){u.x+=400;u.z+=400;}};
 
 test('default games and fire-only games are untouched: no strategy, identity factors, hook inert',()=>{
  assert.ok(registeredExtensions().ticks.includes('forces:fireStrategy'));
@@ -41,16 +43,17 @@ test('materials: thatch burns fastest, timber slower, stone does not take fire',
 });
 test('chain from a well: crew is called, soak builds, the burn slows and is put out; the same fire without a chain burns to a ruin',()=>{
  const g=fresh(73);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);
- const crew=workers(g).slice(0,8);assert.ok(crew.length>=3,'workers exist');
+ const crew=workers(g).slice(0,8);assert.ok(crew.length>=3,'workers exist');unseen(g,crew.map(u=>u.id));
  igniteBuilding(g,h,'raid');step(g,1);
  const r=orderWaterChain(g,0,h.id,crew.map(u=>u.id));assert.ok(r.ok,r.reason);assert.equal(r.source.kind,'well');
  const ch=g.state.fires.chains[0];assert.ok(ch.crew.length>=2);assert.ok(crew.filter(u=>ch.crew.includes(u.id)).every(u=>u.order==='move'&&u.workReason==='Passing water'));
  assert.ok(fireStatusLine(g,h).includes('water chain'),fireStatusLine(g,h));
  seat(g);let saved=false;for(let i=0;i<30&&isBurning(g,h.id);i++){step(g);seat(g);}
- assert.equal(g.state.fires.log.at(-1).outcome,'saved');assert.ok(h.hp>0,'the hut stands');assert.ok(!g.state.fires.chains,'chain released at the end');
+ assert.equal(g.state.fires.log.at(-1).outcome,'saved');assert.ok(h.hp>0,'the hut stands');for(let i=0;i<120&&g.state.fires.burning.length;i++){step(g);seat(g);} // a spread to the well is answered too now; let every fire end, then nothing may be left
+ assert.ok(!g.state.fires.chains,'chain released at the end');
  assert.ok(crew.every(u=>u.workReason!=='Passing water'),'crew released');
  // control: no chain, same hut and well suppression only
- const g2=fresh(73);calm(g2);const h2=standing(g2,'hut',0,0);standing(g2,'well',9,0);igniteBuilding(g2,h2,'raid');for(let i=0;i<80&&isBurning(g2,h2.id);i++)step(g2);
+ const g2=fresh(73);calm(g2);const h2=standing(g2,'hut',0,0);standing(g2,'well',9,0);unseen(g2);igniteBuilding(g2,h2,'raid');for(let i=0;i<80&&isBurning(g2,h2.id);i++)step(g2);
  assert.equal(g2.state.fires.log.at(-1).outcome,'ruin');
 });
 test('a half-manned chain works at half strength; an unmanned one does nothing',()=>{
@@ -101,19 +104,31 @@ test('societies answer their own fires: a rival forms a chain unprompted; the pl
  const g=fresh(79);calm(g);const rivalTeam=1;if(!g.tribe(rivalTeam)){assert.ok(true,'no rival tribe in this world');}
  else{const h=standing(g,'hut',30,0,{},rivalTeam);standing(g,'well',38,0,{},rivalTeam);for(let i=0;i<5;i++)g.spawnUnit('worker',h.x+4+i,h.z+4,rivalTeam);
   igniteBuilding(g,h,'raid');step(g,1);assert.ok(g.state.fires.chains?.some(c=>c.bid===h.id&&c.team===rivalTeam),'rival chain');}
- const p=fresh(79);calm(p);const hut=standing(p,'hut',0,0);standing(p,'well',9,0);p.state.autoWorkEnabled=false;igniteBuilding(p,hut,'raid');step(p,1);
- assert.ok(!p.state.fires.chains,'Auto work off: the player decides');
- p.state.autoWorkEnabled=true;for(const u of workers(p))u.order='idle';step(p,1);assert.ok(p.state.fires.chains?.some(c=>c.bid===hut.id),'Auto work on: villagers answer');
+ const p=fresh(79);calm(p);const hut=standing(p,'hut',0,0);standing(p,'well',9,0);p.state.autoWorkEnabled=false;unseen(p);igniteBuilding(p,hut,'raid');step(p,1);
+ assert.ok(!p.state.fires.chains,'Auto work off and nobody in sight: no chain');
+ p.state.autoWorkEnabled=true;for(const u of workers(p)){u.x-=400;u.z-=400;u.order='idle';}step(p,1);assert.ok(p.state.fires.chains?.some(c=>c.bid===hut.id),'Auto work on: villagers answer');
  const q=fresh(79);calm(q);const h3=standing(q,'hut',0,0);standing(q,'well',9,0);q.state.autoWorkEnabled=false;q.state.fires.steward=true;for(const u of workers(q))u.order='idle';igniteBuilding(q,h3,'raid');step(q,1);assert.ok(q.state.fires.chains?.length,'steward on');
 });
 test('hover, selection readout and the Forces card line read the same status; fireOrders is null unless it is the player\'s burning building',()=>{
- const g=fresh(80);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);assert.equal(fireOrders(g,h),null);
+ const g=fresh(80);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);unseen(g);assert.equal(fireOrders(g,h),null);
  igniteBuilding(g,h,'raid');step(g);const o=fireOrders(g,h);assert.ok(o&&o.status.includes('thatch roof')&&o.status.includes('burning'));assert.equal(fireHoverText(g,h),o.status);
  const v=chainView(g,h);assert.ok(v.source&&v.needed>=2&&v.chain===null);
 });
 test('save: strategy, chains and soak round-trip; bad records are dropped',()=>{
- const g=fresh(81);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);igniteBuilding(g,h,'raid');step(g);orderWaterChain(g,0,h.id,workers(g).slice(0,4).map(u=>u.id));addSoak(g.state.fires,h.id,.4);
+ const g=fresh(81);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);const crew81=workers(g).slice(0,4);unseen(g,crew81.map(u=>u.id));igniteBuilding(g,h,'raid');step(g);orderWaterChain(g,0,h.id,crew81.map(u=>u.id));g.state.fires.soak={};addSoak(g.state.fires,h.id,.4);
  const back=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));const f=back.state.fires;assert.equal(f.strategy,1);assert.equal(f.chains.length,1);assert.equal(f.chains[0].bid,h.id);assert.ok(Math.abs(f.soak[h.id]-.4)<1e-9);
  const bad=sanitizeStrategy({strategy:1,chains:[{id:1},{id:2,bid:3,team:0,crew:[1,'x'],src:{kind:'lava',x:0,z:0,len:3},since:0,strength:0}],soak:{x:1,'5':7,'6':.5}});
  assert.equal(bad.chains,undefined);assert.deepEqual(bad.soak,{'6':.5});assert.deepEqual(sanitizeStrategy({chains:[]}),{});
+});
+
+test('owner rule: people who see a fire fight it unasked, with Auto work off too; nobody in sight, nobody comes',()=>{
+ const g=fresh(82);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',9,0);g.state.autoWorkEnabled=false;for(const u of workers(g)){u.x=h.x+6;u.z=h.z+6;u.order='hold';u.jobLock=false;}
+ igniteBuilding(g,h,'raid');step(g,1);assert.ok(g.state.fires.chains?.some(c=>c.bid===h.id&&c.crew.length>=2),'people in sight formed a chain');
+ const q=fresh(82);calm(q);const h2=standing(q,'hut',0,0);standing(q,'well',9,0);q.state.autoWorkEnabled=false;for(const u of workers(q)){u.x=h2.x+120;u.order='hold';}
+ igniteBuilding(q,h2,'raid');step(q,1);assert.ok(!q.state.fires.chains,'out of sight: nobody comes');
+});
+test('snow douses a fire like rain and is wet fuel: winter fires go out, hearths do not light',()=>{
+ const g=fresh(83);calm(g);const h=standing(g,'hut',0,0);unseen(g);igniteBuilding(g,h,'raid');
+ g.seasonMix=()=>({name:'Winter'});for(let i=0;i<40&&isBurning(g,h.id);i++)step(g);
+ assert.ok(!isBurning(g,h.id),'the snow put it out');assert.ok(['saved','doused'].includes(g.state.fires.log.at(-1).outcome));
 });
