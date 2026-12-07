@@ -10,5 +10,5 @@ export function UpdateReady({engine}:{engine:Engine}){
  useEffect(()=>{let live=true;currentRelease().then(r=>{if(live)setBase(r);});return()=>{live=false;};},[]);
  useEffect(()=>{if(!base)return;const t=setInterval(()=>{currentRelease().then(r=>{if(r)setLatest(r);});},20000);return()=>clearInterval(t);},[base]);
  if(!base||!latest||latest===base)return null;
- return <button type="button" className="hw-btn-wide" style={{position:'fixed',top:12,left:'50%',transform:'translateX(-50%)',zIndex:60}} disabled={busy} onClick={async()=>{setBusy(true);try{await engine.saveNow();}catch{/* the autosave copy still exists */}location.reload();}}>{busy?'Saving…':'New version ready · Save and reload'}</button>;
+ return <button type="button" className="hw-btn-wide" style={{position:'fixed',bottom:16,left:16,zIndex:60,background:'rgba(34,26,18,.96)',border:'1px solid rgba(240,210,150,.45)',borderRadius:10,padding:'8px 14px',maxWidth:'calc(50vw - 40px)'}} disabled={busy} onClick={async()=>{setBusy(true);try{await engine.saveNow();}catch{/* the autosave copy still exists */}location.reload();}}>{busy?'Saving…':'New version ready · Save and reload'}</button>;
 }
