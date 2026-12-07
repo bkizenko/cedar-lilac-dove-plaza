@@ -37,9 +37,9 @@ export const FIRE_RULES=Object.freeze({
  /** per-check chance scale for one spread attempt */spreadChance:.55,
  /** wind strength is clamped here for spread chance */windChanceCap:1.6,
  /** fuel dryness (weatherFactors.dry) and wind needed before a fire workplace can ignite */dryMin:.5,windMin:.3,
- /** per-check ignition chance of one fire workplace: base * dry * wind; times tendedMul when a worker is near */hearthChance:.012,tendedMul:.2,tendedMetres:9,
+ /** per-check ignition chance of one fire workplace: base * dry * wind; times tendedMul when a worker is near */hearthChance:.004,tendedMul:.1,tendedMetres:9,
  /** buildings that can start a fire on their own */sources:['hearth','kiln','forge','smelter','bloomery','bakery','smokehouse','charcoalKiln'] as readonly string[],
- /** lightning: per-check chance in a storm, only on a building at or above this site exposure */lightningChance:.12,lightningExposure:.35,
+ /** lightning: per-check chance in a storm, only on a building at or above this site exposure */lightningChance:.04,lightningExposure:.35,
  /** rain and storm (weatherFactors.wet at or above) douse a fire that has burned at least this long */douseWet:.6,douseDelaySeconds:30,
  /** hp is cut to maxHp*(1-hpLoss*progress) while burning */hpLoss:.9,
  /** salvage multiplier on top of STRUCTURE_RULES.salvageFraction: fire leaves less than a collapse */salvageScale:.5,
@@ -119,14 +119,16 @@ export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>,to:Build
  const cos=d>1e-6?(dx*Math.sin(w.toward)+dz*Math.cos(w.toward))/d:1,down=Math.max(0,cos),dir=.04+.96*Math.max(0,(cos+.15)/1.15);
  const reach=R.reachMetres*(1+R.windReach*w.strength*down);if(gap>=reach)return 0;
  if(blockedLine(g,from,to))return 0;
- const dry=.35+.65*weatherFactors(g.state.weather).dry,wind=Math.min(R.windChanceCap,.5+w.strength);
+ const dry=.35+.65*(snowCover(g)?Math.min(.1,weatherFactors(g.state.weather).dry):weatherFactors(g.state.weather).dry),wind=Math.min(R.windChanceCap,.5+w.strength);
  return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*catchFactor(g.state.fires,to.id)));
 }
 
+/** Snow lies on roofs and ground in winter and in frost: it is wet fuel (douses a fire like rain, and nothing dry enough to start one). */
+export const snowCover=(g:Game):boolean=>g.state.weather==='frost'||g.seasonMix().name==='Winter';
 export function tickFire(g:Game,_dt:number){
  const f=root(g);if(!f||g.state.time<f.nextCheckAt)return;
  const R=FIRE_RULES,seed=g.state.seed,step=f.index++;f.nextCheckAt=g.state.time+R.checkSeconds;
- const wf=weatherFactors(g.state.weather);
+ const wf0=weatherFactors(g.state.weather),snow=snowCover(g),wf=snow?{...wf0,wet:Math.max(wf0.wet,R.douseWet),dry:Math.min(wf0.dry,.1)}:wf0;
  // 1. progress, hp, ruin, douse
  for(const burn of f.burning.slice()){
   const b=g.state.buildings.find(x=>x.id===burn.bid);

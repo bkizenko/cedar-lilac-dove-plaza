@@ -3,7 +3,7 @@
 export const STRATEGY_RULES=Object.freeze({
  /** metres of water-to-building edge a chain can span; rays cast around the building, step between probes */chainReach:40,rays:16,rayStep:2,
  /** one person per this many metres of line (+1); crew bounds */spacing:2.4,minCrew:2,maxCrew:16,
- /** idle workers within this many metres are called */callReach:90,/** stand-off from the wall, and how near a slot counts as in place */standOff:1.5,posTol:5,
+ /** idle workers within this many metres are called */callReach:90,/** people standing this near a fire see it and help unasked */seeReach:45,/** stand-off from the wall, and how near a slot counts as in place */standOff:1.5,posTol:5,
  /** soak gained per fire check at a fully manned chain; neighbours within neighbourMetres get this share; douse once soaked to douseSoak */effort:.2,neighbourShare:.4,neighbourMetres:12,douseSoak:.9,
  /** rain soak per check at full wet; slow dry-out per check (faster when dry) */rainSoak:.14,decay:.03,
  /** a full soak cuts the burn rate by burnCut and a neighbour's chance to catch by spreadCut */burnCut:.8,spreadCut:.85,
