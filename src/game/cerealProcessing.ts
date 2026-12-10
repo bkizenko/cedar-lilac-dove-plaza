@@ -1,5 +1,6 @@
 import{rivalCerealJobLimit}from'./rivalGrowth';
 import {productionFuelAvailable} from './mealFuel';
+import {autoMayStartBuilding} from './autoScope';
 import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
 import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
@@ -154,6 +155,7 @@ export function holdExtraHearths(g:Game,count:number,pop:number){
  return g.state.buildings.some(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b));
 }
 export function planPlayerCookingHearth(g:Game){
+ if(!autoMayStartBuilding(g,0))return false;
  // MAN2 / BT9-6: with Auto off, shared-routes worlds still plan the cooking hearth: a manual village sat at 19-20 people for 1400 s beside 1000+ raw fish on three hearths.
  const flow=g.state.worldOptions?.flowFieldVersion===1;
  if(g.state.autoWorkEnabled===false&&!flow||g.state.ended||!g.tribe(0)?.alive)return false;

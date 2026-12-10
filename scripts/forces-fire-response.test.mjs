@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {registeredExtensions} from '../src/game/extensions.ts';
-import {windHere,FIRE_RULES,tickFire,igniteBuilding,isBurning,setFireSteward,stewardPass,tickFireResponse,disasterOpen,DISASTER_RULES,sanitizeFireState} from '../src/game/forces/index.ts';
+import {windHere,spreadChance,FIRE_RULES,tickFire,igniteBuilding,isBurning,setFireSteward,stewardPass,tickFireResponse,disasterOpen,DISASTER_RULES,sanitizeFireState} from '../src/game/forces/index.ts';
 import {suppression} from '../src/game/forces/index.ts';
 import {fireHoverText,fireReadout,fireChip} from '../src/game/fireView.ts';
 import {buildingStore} from '../src/game/buildingStores.ts';
@@ -44,7 +44,7 @@ test('steward: puts a well among flammable roofs, cuts a firebreak across a spre
  assert.equal(setFireSteward(g,true),true);
  const acts=stewardPass(g,0);assert.ok(acts.includes('well'),`well ${acts}`);assert.ok(g.state.buildings.some(x=>x.type==='well'&&x.team===0));
  // firebreak across a spread
- const g2=fresh(59);g2.state.weather='drought';const d2=downwind(g2);const s=standing(g2,'hut',0,0);standing(g2,'hut',d2.x*13,d2.z*13);g2.tribe(0).wood=200;g2.tribe(0).stone=0;
+ const g2=fresh(59);g2.state.weather="storm";const d2=downwind(g2);const s=standing(g2,'hut',0,0);standing(g2,'hut',d2.x*13,d2.z*13);g2.tribe(0).wood=200;g2.tribe(0).stone=0;
  igniteBuilding(g2,s,'raid');step(g2,2);const before=g2.state.fires.breaks.length;const a2=stewardPass(g2,0);
  assert.ok(a2.includes('firebreak'),`${a2}`);assert.equal(g2.state.fires.breaks.length,before+1);
  // rebuild

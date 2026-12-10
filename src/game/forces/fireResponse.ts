@@ -21,7 +21,7 @@ export const RESPONSE_RULES=Object.freeze({
   /** people within this many metres of a burning building's edge when it falls may be hurt */ruinMetres:3,ruinChance:.55,ruinShare:.15,sheltered:.3,
  /** share of a building's local store lost when it burns to a ruin, and per unit of progress when saved */storeLossRuin:.8,storeLossSaved:.5,
  maximumFires:6,
- steward:{seconds:60,breakMinChance:.02,wellCluster:3,clusterMetres:16,rebuildWindow:2400},
+ steward:{seconds:60,breakMinChance:.008,wellCluster:3,clusterMetres:16,rebuildWindow:2400},
 });
 const R=RESPONSE_RULES;
 const unit=(seed:number,a:number,b:number,c=0)=>{let h=(seed^Math.imul(a+1,0x9e3779b1)^Math.imul(b+7,0x85ebca6b)^Math.imul(c+53,0xc2b2ae35))>>>0;h=Math.imul(h^(h>>>15),0x2c1b3c6d)>>>0;h=Math.imul(h^(h>>>12),0x297a2d39)>>>0;return((h^(h>>>15))>>>0)/4294967296;};

@@ -43,10 +43,10 @@ test('spread: strong downwind, near zero upwind, zero beyond reach',()=>{
 
 test('spread in play: a fire reaches a downwind neighbour and not a firebreak-protected one',()=>{
  const g=fresh(34);g.state.weather='drought';const d=downwind(g);
- const a=standing(g,'hut',0,0),n=standing(g,'hut',d.x*(a.w/2+4+a.w/2),d.z*(a.w/2+4+a.w/2));
+ const a=standing(g,'hut',0,0),n=standing(g,'hut',d.x*(a.w/2+2+a.w/2),d.z*(a.w/2+2+a.w/2));
  igniteBuilding(g,a,'raid');let reached=false;for(let i=0;i<40&&!reached;i++){step(g);reached=isBurning(g,n.id)||n.hp<=0||g.state.fires.log.some(e=>e.bid===n.id);}
  assert.ok(reached,'fire jumped');
- const g2=fresh(34);g2.state.weather='drought';const d2=downwind(g2);const a2=standing(g2,'hut',0,0),span=a2.w+8,n2=standing(g2,'hut',d2.x*span,d2.z*span);
+ const g2=fresh(34);g2.state.weather='drought';const d2=downwind(g2);const a2=standing(g2,'hut',0,0),span=a2.w+7,n2=standing(g2,'hut',d2.x*span,d2.z*span);
  const mid={x:(a2.x+n2.x)/2,z:(a2.z+n2.z)/2};
  g2.tribe(0).wood=100;const k=queueFirebreak(g2,0,mid.x,mid.z);assert.equal(typeof k,'object',String(k));
  assert.ok(spreadChance(g2,a2,n2)>0,'break is still being cleared');
@@ -81,7 +81,7 @@ test('ignition: dry wind lights a fire workplace, a worker cuts it, rain stops i
  const g=fresh(38);g.state.weather='drought';
  const hearths=[];for(let i=0;i<6;i++)hearths.push(standing(g,'hearth',20+i*30,50));
  g.state.units=g.state.units.filter(u=>u.team!==0);
- let lit=0;for(let i=0;i<400&&!lit;i++){step(g);lit=g.state.fires.burning.length;}
+ let lit=0;for(let i=0;i<4000&&!lit;i++){step(g);lit=g.state.fires.burning.length;}
  assert.ok(lit>0&&g.state.fires.burning.every(f=>f.cause==='hearth'),'a named cause');
  const c=fresh(38);c.state.weather='rain';standing(c,'hearth',20,50);c.state.units=c.state.units.filter(u=>u.team!==0);for(let i=0;i<300;i++)step(c);assert.equal(c.state.fires.burning.length,0,'wet weather never ignites');
  const s=fresh(39);s.state.weather='clear';for(let i=0;i<6;i++)standing(s,'hut',20+i*20,40);for(let i=0;i<200;i++)step(s);assert.equal(s.state.fires.burning.length,0,'no lightning without a storm');

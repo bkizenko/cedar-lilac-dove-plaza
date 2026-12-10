@@ -3,6 +3,7 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
+import {autoMayStartBuilding} from './autoScope';
 import {calendar,reserveSeconds,isDependent,sowingStillPays,foodDemand,farmHarvestEstimate} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
@@ -115,7 +116,7 @@ const reviews=new WeakMap<Game['state'],number>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */
 export function planPlayerFoodField(g:Game){
- if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
+ if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive||!autoMayStartBuilding(g,0))return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
  if(cultivationIssue(g,0))return false;
  const o=foodOutlook(g,0);if(o.seeds<4)return false;

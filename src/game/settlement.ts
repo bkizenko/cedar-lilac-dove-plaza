@@ -1,4 +1,5 @@
 import {labourBoosts,stoneShort} from './autoLabour';
+import {autoMayStartBuilding} from './autoScope';
 import {directEnough} from './routeCheck';
 import {sharedRoutes} from './entrances';
 import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
@@ -902,6 +903,7 @@ const quarryReviews=new WeakMap<Game['state'],number>();
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
 export function planPlayerQuarry(g:Game,manualAllowed=false){
   if(g.state.autoWorkEnabled===false&&!manualAllowed||g.state.ended||!g.tribe(0)?.alive)return false;
+  if(!manualAllowed&&!autoMayStartBuilding(g,0))return false;
   if((quarryReviews.get(g.state)??-Infinity)>g.state.time)return false;quarryReviews.set(g.state,g.state.time+STONE_SUPPLY_RULES.reviewSeconds);
   if(!(constructionDemand(g,0,'stone')||stoneShort(g))||workedOutcropExists(g,0))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===0&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;

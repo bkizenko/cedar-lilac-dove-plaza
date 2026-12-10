@@ -6,7 +6,7 @@ import {FULL_HEARTHWILD_FLAGS,coreStartOptions,newWorldArgs,DEFAULT_START_OPTION
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {registeredExtensions} from '../src/game/extensions.ts';
 import {FIRE_RULES,tickFire,igniteBuilding,isBurning,spreadChance,sanitizeFireState,windHere} from '../src/game/forces/index.ts';
-import {orderWaterChain,clearForBreak,chainWater,chainView,fireStatusLine,roofWord,crewNeeded,chainSlot,tickFireStrategy,STRATEGY_RULES,sanitizeStrategy} from '../src/game/forces/fireStrategy.ts';
+import {orderWaterChain,clearForBreak,chainWater,chainView,fireStatusLine,roofWord,crewNeeded,chainSlot,tickFireStrategy,tickWaterCarriers,STRATEGY_RULES,sanitizeStrategy} from '../src/game/forces/fireStrategy.ts';
 import {soakOf,addSoak,burnFactor,catchFactor} from '../src/game/forces/fireSoak.ts';
 import {fireHoverText,fireOrders} from '../src/game/fireView.ts';
 import {seaSurfaceY} from '../src/game/localWater.ts';
@@ -15,8 +15,9 @@ function fresh(seed,req={fireVersion:1,fireStrategyVersion:1}){const g=new Game(
 function standing(g,type,dx,dz,extra={},team=0){const h=g.campOf(0),b=g.makeBld(type,h.x+dx,h.z+dz,team);Object.assign(b,extra);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);return b;}
 const step=(g,n=1)=>{for(let i=0;i<n;i++){g.state.time=Math.max(g.state.time,g.state.fires.nextCheckAt);tickFire(g,1);tickFireStrategy(g,1);}};
 const workers=(g,team=0)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker');
-/** put every chain member on its slot (the walk is the engine's job; the chain's effect is what is tested) */
-const seat=g=>{for(const ch of g.state.fires.chains??[]){const b=g.state.buildings.find(x=>x.id===ch.bid),n=Math.max(2,ch.crew.length);ch.crew.forEach((id,i)=>{const u=g.state.units.find(x=>x.id===id),s=chainSlot(ch.src,b,i,n);u.x=s.x;u.z=s.z;});}};
+/** one full round for every carrier: teleport to the water, fill, teleport to the wall, pour (the walk is the engine's job; what a carried bucket does is tested) */
+const seat=g=>{const f=g.state.fires;for(const ch of f.chains??[]){const b=g.state.buildings.find(x=>x.id===ch.bid),end=chainSlot(ch.src,b,1,2);
+ for(const phase of [ch.src,end]){for(const id of ch.crew){const u=g.state.units.find(x=>x.id===id);u.x=phase.x;u.z=phase.z;}g.state.time+=1;tickWaterCarriers(g,1);}}};
 const calm=g=>{g.state.weather='clear';};
 // Nobody in sight: everyone of the player's is moved out of sight of the fire (a fire in plain view is answered unasked since the owner's rule).
 const unseen=(g,keep=[])=>{for(const u of g.state.units)if(u.team===0&&!keep.includes(u.id)){u.x+=400;u.z+=400;}};
@@ -60,8 +61,8 @@ test('a half-manned chain works at half strength; an unmanned one does nothing',
  const g=fresh(74);calm(g);const h=standing(g,'hut',0,0);standing(g,'well',16,0);igniteBuilding(g,h,'raid');step(g);
  const src=chainWater(g,h),need=crewNeeded(src.len);assert.ok(need>=3,`need ${need}`);
  const crew=workers(g).slice(0,Math.ceil(need/2));const r=orderWaterChain(g,0,h.id,crew.map(u=>u.id));assert.ok(r.ok);
- const ch=g.state.fires.chains[0];ch.crew=ch.crew.slice(0,Math.ceil(need/2));seat(g);const s0=soakOf(g.state.fires,h.id);step(g);
- assert.ok(ch.strength>0&&ch.strength<1,`strength ${ch.strength}`);assert.ok(soakOf(g.state.fires,h.id)>s0);
+ const ch=g.state.fires.chains[0];ch.crew=ch.crew.slice(0,Math.ceil(need/2));unseen(g,ch.crew);const s0=soakOf(g.state.fires,h.id);seat(g);step(g);
+ assert.ok(ch.strength>0&&ch.strength<1,`strength ${ch.strength}`);assert.ok(soakOf(g.state.fires,h.id)>s0,'carried buckets soak the roof');
  const g2=fresh(74);calm(g2);const h2=standing(g2,'hut',0,0);standing(g2,'well',16,0);igniteBuilding(g2,h2,'raid');step(g2);
  orderWaterChain(g2,0,h2.id,workers(g2).slice(0,3).map(u=>u.id));for(const u of workers(g2)){u.x=h2.x+60;u.z=h2.z+60;}step(g2);
  assert.equal(soakOf(g2.state.fires,h2.id),0,'nobody in place, no water');
