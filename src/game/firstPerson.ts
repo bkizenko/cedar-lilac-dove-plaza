@@ -83,7 +83,7 @@ export function slideStep(world:FirstPersonWorld,x:number,z:number,dx:number,dz:
 
 /** Advance the body one frame. Input axes are -1..1 (forward +1 = W, strafe +1 = D, turn +1 = turn right = E). dt is clamped so a hitch cannot carry the body through a wall. */
 export function stepBody(body:FirstPersonBody,input:FirstPersonInput,dt:number,world:FirstPersonWorld,bobEnabled=false):FirstPersonBody{
- const r=FIRST_PERSON_RULES,t=clamp(dt,0,.1);
+ const r=FIRST_PERSON_RULES,t=clamp(dt,0,.25);
  const yaw=wrapAngle(body.yaw-input.turn*r.turnRate*t);
  let ix=input.forward,iz=input.strafe;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}
  const speed=(input.run?r.runSpeed:r.walkSpeed)*(len>0?1:0);
