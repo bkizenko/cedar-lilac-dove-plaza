@@ -107,7 +107,8 @@ export function tickCommunities(g: Game, dt: number) {
     }
     if (!residents) {
       record.emptySince ??= g.state.time;
-      if (g.state.time - record.emptySince >= 600) {
+      // Boris 12-09: placing a new hall made old ones vanish. The player's own halls are never torn down for lacking residents (a new or sparsely housed hall is not abandoned); only other societies' halls are.
+      if (hall.team !== 0 && g.state.time - record.emptySince >= 600) {
         hall.hp = 0;
         record.status = "abandoned";
         g.state.walkDirty = true;
