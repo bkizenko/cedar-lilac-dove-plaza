@@ -88,7 +88,7 @@ import {validRuins} from './ruinsWorld';
 import {validTerrainInfluence} from './terrainInfluenceRuntime';
 import {validCommanders} from './commanders';
 import {validNaval} from './navalPorts';
-import {validRulersState} from './rulersState';
+import {validRulersState,repairRulersState} from './rulersState';
 import {ensureSkins} from './skinState';
 import {validRivalActivityState} from './rivalActivity';
 import {validRivalCompetence} from './rivalCompetence';
@@ -172,6 +172,7 @@ export function reconcileStaleBuildOrders(g:Game){
   }
 }
 function reconcileForSave(g: Game) {
+  if(g.state.rulers!==undefined)repairRulersState(g.state.rulers);
   reconcileStaleBuildOrders(g);
   reconcilePenBedding(g);
   reconcileSitePreparationWorkers(g);
