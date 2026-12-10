@@ -1,4 +1,5 @@
 import {releaseTreeWorker} from './workAllocation';
+import {releaseConstructionWorker} from './constructionOwnership';
 import{handedOver}from'./communityHandoverValidation';
 import type{Game}from'./sim';import type{GameState,Unit}from'./types';import{hasTaskCommitment}from'./workCommitments';import{isDependent,calendar}from'./settlement';import{supplyDrops,supplyApproach,supplyReached}from'./campAnchor';
 import{deliverProductionCargo}from'./production';
@@ -13,7 +14,7 @@ const hash=(x:number,z:number,seed:number)=>{let h=Math.imul(Math.round(x)^seed,
 const clayState=(g:Game):ClayState=>g.state.clay??={version:1,deposits:[],metrics:{extracted:0,delivered:0,lost:0,vesselsEquipped:0,vesselsBroken:0}};
 export function potteryOrigin(g:Game,team:number,site:number):PotteryOrigin{const styles=['incised chevrons','cord impressions','finger bands','combed waves','crosshatching','plain burnished','reed marks','spiral bands'];return{version:1,team,site,style:`Village ${team+1} · ${styles[hash(team,site,g.state.seed)%styles.length]}`};}
 /** Why this person cannot take a clay job right now, in plain words, or null when they can. */
-export function clayWorkerBlocker(g:Game,u:Unit|undefined,team:number):string|null{
+export function clayWorkerBlocker(g:Game,u:Unit|undefined,team:number,explicit=team===0):string|null{
  if(!u)return 'Select one of your adults first, then choose a clay bank';
  if(u.hp<=0||u.team!==team||u.type!=='worker')return 'Choose a living worker of yours';
  if(isDependent(g,u))return 'Children and elders cannot dig clay: choose a healthy adult';
@@ -21,8 +22,9 @@ export function clayWorkerBlocker(g:Game,u:Unit|undefined,team:number):string|nu
  if(u.prisoner)return 'A prisoner cannot dig clay';
  if(u.emergency)return 'This person is answering an emergency';
  if(u.expedition||u.visit||u.trade||u.escortId||u.envoy||u.recalled||u.foundingJourney||u.tributeJourney)return 'This person is away on a journey or mission';
- if(u.buildOrder)return 'This person is on a building order: give them a rest or pick someone else';
- if(hasTaskCommitment(u,'clayWork'))return 'This person is committed to another task (finish or cancel it first)';
+ // the player's own order overrides a building order or any other task: it is released when the clay job begins
+ if(!explicit&&u.buildOrder)return 'This person is on a building order';
+ if(!explicit&&hasTaskCommitment(u,'clayWork'))return 'This person is committed to another task (finish or cancel it first)';
  if(u.carry)return 'This person is carrying goods: let them put them down first';
  if(Object.values(u.itemCargo||{}).some(Boolean)&&!(u.clayWork?.phase==='returning'&&(u.itemCargo?.clay||0)===u.clayWork.loaded))return 'This person is carrying something: let them put it down first';
  if(['occupy','capture'].includes(u.conflictIntent||'')||['attack','attackmove'].includes(u.order))return 'This person is fighting';
@@ -48,7 +50,7 @@ export function clayGroundFrozen(g:Game){return calendar(g).name==='Winter'||g.s
 export function clayIssue(g:Game,unitId:number,depositId:number){return clayIssueForTeam(g,0,unitId,depositId);}
 export function clayIssueForTeam(g:Game,team:number,unitId:number,depositId:number){if(clayGroundFrozen(g)&&!g.state.units.find(u=>u.id===unitId)?.clayWork?.loaded)return CLAY_FROZEN_REASON;const u=g.state.units.find(u=>u.id===unitId),d=g.state.clay?.deposits.find(d=>d.id===depositId);{const why=clayWorkerBlocker(g,u,team);if(why)return why;}if(!u)return'Select one of your adults first';if(!d||!d.surveyedBy.includes(u.team))return'Survey this freshwater bank in person first';if(u.clayWork&&u.clayWork.depositId!==depositId)return'Resume or finish the existing clay load first';if(u.clayWork?.phase==='returning')return null;if(d.remaining<POTTERY_RULES.clayBatch)return'This finite clay bank is exhausted';if(g.state.units.some(v=>v.id!==u.id&&v.hp>0&&v.clayWork?.depositId===d.id))return'The bank already has a digger or reserved clay task';if(!g.walkable(d.x,d.z)||!g.workBoard.connected(g,u.x,u.z,d.x,d.z))return'No reachable dry route to the surveyed clay bank';return null;}
 export function beginClayGather(g:Game,unitId:number,depositId:number){return beginClayGatherForTeam(g,0,unitId,depositId);}
-export function beginClayGatherForTeam(g:Game,team:number,unitId:number,depositId:number){const issue=clayIssueForTeam(g,team,unitId,depositId);if(issue){if(team===0)g.banner(issue,4);return false;}const u=g.state.units.find(u=>u.id===unitId)!;if(team!==0)releaseTreeWorker(g,u);g.interruptMission(u);u.clayWork??={depositId,phase:'outbound',progress:0,loaded:0};u.clayWork.paused=false;u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);return true;}
+export function beginClayGatherForTeam(g:Game,team:number,unitId:number,depositId:number){const issue=clayIssueForTeam(g,team,unitId,depositId);if(issue){if(team===0)g.banner(issue,4);return false;}const u=g.state.units.find(u=>u.id===unitId)!;if(team!==0)releaseTreeWorker(g,u);g.interruptMission(u);if(team===0&&u.buildOrder!==undefined){releaseConstructionWorker(g,u);u.buildOrder=undefined;}u.clayWork??={depositId,phase:'outbound',progress:0,loaded:0};u.clayWork.paused=false;u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);return true;}
 export function clayAI(g:Game,u:Unit,dt:number){const w=u.clayWork;if(!w||w.paused)return false;const s=clayState(g),d=s.deposits.find(d=>d.id===w.depositId);u.order='hold';if(w.phase!=='returning'&&clayGroundFrozen(g)){u.workReason=CLAY_FROZEN_REASON;w.paused=true;u.order='idle';return false;}if(w.phase==='returning'){const drops=supplyDrops(g,u.team).map(drop=>({drop,p:supplyApproach(g,u,drop)})).filter(v=>v.p).sort((a,b)=>Math.hypot(a.drop.x-u.x,a.drop.z-u.z)-Math.hypot(b.drop.x-u.x,b.drop.z-u.z)),dest=drops[0];if(!dest?.p){u.workReason='No reachable cache for the carried clay';return true;}u.tx=dest.p.x;u.tz=dest.p.z;u.workReason=`Carrying ${w.loaded} actual clay to storage`;if(!supplyReached(g,u,dest.drop,dest.p))g.steer(u,dt);else if(deliverProductionCargo(g,u)){s.metrics.delivered+=w.loaded;u.clayWork=undefined;u.workReason='Clay delivered';}return true;}
  if(!d||d.remaining<POTTERY_RULES.clayBatch){u.workReason='Surveyed clay bank exhausted or unavailable';w.paused=true;return true;}u.tx=d.x;u.tz=d.z;if(Math.hypot(u.x-d.x,u.z-d.z)>1.8){u.workReason='Walking to the surveyed clay bank';g.steer(u,dt);return true;}w.phase='digging';w.progress=Math.min(POTTERY_RULES.digSeconds,w.progress+dt);u.workReason=`Digging finite clay · ${Math.floor(w.progress/POTTERY_RULES.digSeconds*100)}%`;if(w.progress>=POTTERY_RULES.digSeconds){d.remaining-=POTTERY_RULES.clayBatch;w.loaded=POTTERY_RULES.clayBatch;s.metrics.extracted+=w.loaded;u.itemCargo={clay:w.loaded};w.phase='returning';g.invalidateRoute(u);}return true;}
 export function tickClay(g:Game){const s=g.state.clay;if(!s)return;for(const u of g.state.units){if(u.hp<=0&&u.waterVessel){s.metrics.vesselsBroken++;u.waterVessel=undefined;}if(u.hp<=0&&u.clayWork){s.metrics.lost+=u.clayWork.loaded;u.clayWork=undefined;}}}
