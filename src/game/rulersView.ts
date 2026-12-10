@@ -17,6 +17,7 @@ import {generateFactions,stepFactions,coalitionLoss,type FactionKind} from './ho
 import {STREAMS,score} from './glory';
 import {implications} from './ties';
 import {societyRelation} from './societyRelations';
+import {knownSettlementSite} from './barter';
 import {dominantTraits} from './rulerGenome';
 import {heir,yearlyDeathChance} from './dynasty';
 import {hash32,makeRng} from './rulerCore';
@@ -107,7 +108,7 @@ export function councilModel(g:Game,team=0):CouncilModel{
  const factions=f.factions?stepFactions(generateFactions(me.civ.ruler.seed,me.civ.polity),person?.traits??me.civ.ruler.traits):[];
  const role=(id:string)=>id===d.rulerId?'ruler':d.people[id]?.spouse===d.rulerId?'consort':d.people[id]?.parent===d.rulerId?'child':'kin';
  const exp=expansionOf(g,team),ocs=orphanCare(d);
- const neighbours=g.state.tribes.map((t,i)=>i).filter(i=>i!==team&&i!==3&&societyRelation(g,team,i).known).map(i=>{
+ const neighbours=g.state.tribes.map((t,i)=>i).filter(i=>i!==team&&i!==3&&(societyRelation(g,team,i).known||!!knownSettlementSite(g,i,team))).map(i=>{ // met them, or found their settlement (the same rule as the list under the map)
   const o=r.societies[String(i)],ties=tiesBetween(g,team,i),im=implications(ties),rel=societyRelation(g,team,i),known=knownDiplomaticRelation(g,i);
   return {team:i,name:g.tribe(i).name,strength:(r=>r?{...r,annexed:(g.state.rivalCompetence?.annexed??[]).filter(a=>a.winner===i).length}:undefined)(strengthReadout(g,i)),bond:relationWord(ties),trust:Math.round(rel.trust*100),grievance:Math.round(rel.grievance*100),hostile:known.hostile===true,atPeace:!(known.hostile===true)&&(known.compactUntil||0)>g.state.time,peace:peaceView(g,i,known.hostile===true),conquest:known.hostile===true?conquestAssessment(g,i):undefined,report:(k=>k.report?{ageSec:Math.max(0,Math.round(g.state.time-k.report.observedAt)),via:k.report.via,stale:k.stale}:undefined)(knownDiplomaticRelation(g,i)),identity:societyIdentity(g,i),government:(gv=>({name:govDef(gv.gov)?.label??'Band council',policies:gv.policies.map(p=>policyDef(p)?.label??p)}))(governanceOf(g,i)),voice:diplomaticVoice(o?.dynasty.people[o.dynasty.rulerId]?.ruler?.traits??o?.civ.ruler.traits,g.tribe(i).name),court:rivalCourt(r,i,g.tribe(i).name),wards:wardLines(r,team,i),casus:casusLines(r,team,i),memory:neighbourMemory(g,team,i),
    canMarry:!!o&&familyFeatures(o.civ.polity.tier,livingPeople(g,i)).marriageExchange&&f.marriageExchange,
