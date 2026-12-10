@@ -8,6 +8,7 @@ export const STRATEGY_RULES=Object.freeze({
  /** rain soak per check at full wet; slow dry-out per check (faster when dry) */rainSoak:.14,decay:.03,
  /** a full soak cuts the burn rate by burnCut and a neighbour's chance to catch by spreadCut */burnCut:.8,spreadCut:.85,
  /** a society with no water in reach clears a neighbour once the fire has reached this progress */clearFrom:.3,
+ /** one carried bucket: soak added when poured, litres drawn from a cistern, how near counts as at the water or the wall, seconds between carrier checks */pour:.1,bucketLitres:20,arrive:3,carrySeconds:.5,
  maxChains:12,maxSoak:256,
 });
 export type Soak=Record<string,number>;

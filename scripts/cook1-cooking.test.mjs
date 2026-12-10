@@ -1,4 +1,5 @@
 // COOK1: raw grain is cooked beside raw fish; the Auto hearth cap follows the raw backlog.
+import {autoScope} from '../src/game/autoScope.ts';autoScope.startsNewBuildings=true; // legacy Auto growth planner under test (Boris 12-09: live default no longer starts new buildings)
 import{foodDemand,reserveSeconds}from'../src/game/settlement.ts';
 import test from 'node:test';import assert from 'node:assert/strict';
 import{nativeDairyVillage}from'./helpers/native-dairy-village.mjs';import{decodeGame}from'../src/game/persistence.ts';

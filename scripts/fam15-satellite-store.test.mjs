@@ -1,4 +1,5 @@
 // FAM15: a storehouse beside a far field cluster (Auto, shared-routes worlds; switch FAM15_RULES.satelliteStore).
+import {autoScope} from '../src/game/autoScope.ts';autoScope.startsNewBuildings=true; // legacy Auto growth planner under test (Boris 12-09: live default no longer starts new buildings)
 import test from'node:test';import assert from'node:assert/strict';import{Game}from'../src/game/sim.ts';
 import{FULL_HEARTHWILD_FLAGS}from'../src/game/startOptions.ts';
 import{planSatelliteStore,FAM15_RULES,satelliteStoreAnchor}from'../src/game/autoGrowth.ts';

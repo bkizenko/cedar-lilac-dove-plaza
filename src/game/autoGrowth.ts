@@ -5,6 +5,7 @@
 // sites are already open, so building does not pull hands off food work. Every society is addressed by team id; today only team 0 has an
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
+import {autoMayStartBuilding} from './autoScope';
 import type {BldType} from './types';
 import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
@@ -195,6 +196,7 @@ export function planStoneScout(g:Game):boolean{
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
 export function planAutoGrowth(g:Game,team=0){
+ if(!autoMayStartBuilding(g,team))return false;
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
@@ -238,7 +240,7 @@ export function planSatelliteStore(g:Game,team:number):boolean{
  if(!FAM15_RULES.satelliteStore||g.state.worldOptions?.flowFieldVersion!==1||(team===0&&g.state.autoWorkEnabled!==true))return false;
  const ws=g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0);
  if(ws.some(b=>!g.finished(b))||ws.length>=SAT_MAX+1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)||reserveSeconds(g,team)<SAT_RESERVE)return false;
- const a=satelliteStoreAnchor(g,team);if(!a)return false;
+ const a=!autoMayStartBuilding(g,team)?null:satelliteStoreAnchor(g,team);if(!a)return false;
  const c=buildingCost('warehouse',g,team);if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))return false;
  const spot=fam16On(g,team,'payableStore')?payableSpot(g,'warehouse',team,a,c):g.findOpenSpot(a.x,a.z,'warehouse',team);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>25)return false;
  const home=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):null);
@@ -248,6 +250,7 @@ export function planSatelliteStore(g:Game,team:number):boolean{
 }
 /** COLD2: in autumn the busiest wood or stone site out of every hearth's reach gets a hearth of its own, so the crew can warm up beside the work instead of walking home (shared-routes Auto worlds; at most two; it waits for a safe larder). */
 export function planSatelliteHearth(g:Game):boolean{
+ if(!autoMayStartBuilding(g,0))return false;
  const a=satelliteAnchor(g);if(!a||reserveSeconds(g,0)<COLD_ROUTINE_RULES.minReserve)return false;
  const c=buildingCost('hearth',g,0);if(!(g.canAfford(0,c)&&(g.tribe(0).wood||0)>=(c.wood||0)+R.woodSlack))return false;
  const spot=g.findOpenSpot(a.x,a.z,'hearth',0);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>30)return false;

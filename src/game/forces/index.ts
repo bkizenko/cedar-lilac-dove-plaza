@@ -75,6 +75,7 @@ export {DISASTER_RULES,disasterOpen,tickDisasters,type Disaster} from './fireDis
 export {fireHooks} from './fire';
 registerTickHook('forces:fireResponse',tickFireResponse);
 /** FIRE2: water chains and soak, one pass per D1 check; dormant unless state.fires.strategy is set (fireStrategyVersion 1). */
-export {STRATEGY_RULES,orderWaterChain,clearForBreak,chainWater,chainView,fireStatusLine,roofWord,crewNeeded,chainSlot,strategyOn,tickFireStrategy,sanitizeStrategy,type Chain,type ChainSource} from './fireStrategy';
-import {tickFireStrategy} from './fireStrategy';
+export {STRATEGY_RULES,orderWaterChain,clearForBreak,chainWater,chainView,fireStatusLine,roofWord,crewNeeded,chainSlot,strategyOn,tickFireStrategy,tickWaterCarriers,sanitizeStrategy,type Chain,type ChainSource} from './fireStrategy';
+import {tickFireStrategy,tickWaterCarriers} from './fireStrategy';
 registerTickHook('forces:fireStrategy',tickFireStrategy);
+registerTickHook('forces:waterCarriers',tickWaterCarriers);

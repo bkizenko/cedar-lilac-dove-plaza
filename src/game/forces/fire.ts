@@ -33,13 +33,13 @@ export const FIRE_RULES=Object.freeze({
  flammability:{wattle:1,timberFrame:.65,rubbleStone:0,dressedStone:0} satisfies Record<WallMaterial,number>,
  /** a burning building's burn rate is multiplied by 1 + this * wind strength */windBurn:.35,
  /** spread starts once progress reaches this */spreadFrom:.2,
- /** metres of clear gap an ember crosses at no wind; downwind reach is longer */reachMetres:9,windReach:.6,
- /** per-check chance scale for one spread attempt */spreadChance:.55,
+ /** metres of clear gap an ember crosses at no wind; downwind reach is longer */reachMetres:3.5,windReach:2.5,
+ /** per-check chance scale for one spread attempt */spreadChance:.35,
  /** wind strength is clamped here for spread chance */windChanceCap:1.6,
  /** fuel dryness (weatherFactors.dry) and wind needed before a fire workplace can ignite */dryMin:.5,windMin:.3,
- /** per-check ignition chance of one fire workplace: base * dry * wind; times tendedMul when a worker is near */hearthChance:.004,tendedMul:.1,tendedMetres:9,
+ /** per-check ignition chance of one fire workplace: base * dry * wind; times tendedMul when a worker is near */hearthChance:.0006,tendedMul:.02,tendedMetres:12,
  /** buildings that can start a fire on their own */sources:['hearth','kiln','forge','smelter','bloomery','bakery','smokehouse','charcoalKiln'] as readonly string[],
- /** lightning: per-check chance in a storm, only on a building at or above this site exposure */lightningChance:.04,lightningExposure:.35,
+ /** lightning: per-check chance in a storm, only on a building at or above this site exposure */lightningChance:.008,lightningExposure:.35,
  /** rain and storm (weatherFactors.wet at or above) douse a fire that has burned at least this long */douseWet:.6,douseDelaySeconds:30,
  /** hp is cut to maxHp*(1-hpLoss*progress) while burning */hpLoss:.9,
  /** salvage multiplier on top of STRUCTURE_RULES.salvageFraction: fire leaves less than a collapse */salvageScale:.5,
@@ -119,7 +119,7 @@ export function spreadChance(g:Game,from:Pick<Building,'x'|'z'|'w'|'d'>,to:Build
  const cos=d>1e-6?(dx*Math.sin(w.toward)+dz*Math.cos(w.toward))/d:1,down=Math.max(0,cos),dir=.04+.96*Math.max(0,(cos+.15)/1.15);
  const reach=R.reachMetres*(1+R.windReach*w.strength*down);if(gap>=reach)return 0;
  if(blockedLine(g,from,to))return 0;
- const dry=.35+.65*(snowCover(g)?Math.min(.1,weatherFactors(g.state.weather).dry):weatherFactors(g.state.weather).dry),wind=Math.min(R.windChanceCap,.5+w.strength);
+ const dry=.35+.65*(snowCover(g)?Math.min(.1,weatherFactors(g.state.weather).dry):weatherFactors(g.state.weather).dry),wind=Math.min(R.windChanceCap,.25+w.strength);
  return Math.max(0,Math.min(1,flam*dry*wind*dir*(1-gap/reach)*R.spreadChance*catchFactor(g.state.fires,to.id)));
 }
 

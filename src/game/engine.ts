@@ -1213,6 +1213,7 @@ export class Engine {
     if(type==="farm"&&cultivationIssue(this.game)){
       this.game.banner(cultivationIssue(this.game)!,5);this.pushHud();return;
     }
+    if(type==='canal'){this.beginWaterEngineering('canal');this.game.banner('Canal: click the water it starts from, then the water it reaches',5);return;} // a canal is a line between two waters, not a single placed plot
     this.game.state.placing = this.game.state.placing === type ? null : type;
     if (this.game.state.placing) {
       const t = this.game.state.placing;

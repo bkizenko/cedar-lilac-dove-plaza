@@ -29,7 +29,7 @@ import {crewUnsafe} from '../raidWar';
 
 export {STRATEGY_RULES};
 export type ChainSource={kind:'well'|'cistern'|'river'|'sea';x:number;z:number;/** metres from the source stand to the building edge */len:number;buildingId?:number};
-export type Chain={id:number;bid:number;team:number;src:ChainSource;crew:number[];since:number;/** 0..1 share of the line that is manned, at the last check */strength:number;ordered?:boolean};
+export type Chain={id:number;bid:number;team:number;src:ChainSource;crew:number[];since:number;/** 0..1 share of the line that is manned, at the last check */strength:number;ordered?:boolean;/** ids of crew carrying a full bucket to the fire (the rest are walking back to the water) */loaded?:number[]};
 export type ChainView={chain:Chain|null;needed:number;inPlace:number;source:ChainSource|null;soak:number;reason:string};
 
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -88,13 +88,46 @@ function recruit(g:Game,b:Building,need:number,have:Set<number>,explicit:boolean
  }
  pool.sort((p,q)=>p.p-q.p||p.d-q.d||p.u.id-q.u.id);return pool.slice(0,need).map(x=>x.u);
 }
-function station(g:Game,ch:Chain,b:Building){
+const endPoint=(ch:Chain,b:Building)=>chainSlot(ch.src,b,1,2);
+const jit=(id:number)=>((id%5)-2)*.6;
+function goTo(g:Game,u:Unit,x:number,z:number){
+ if(u.order==='move'&&u.workReason===chainReason&&Math.abs((u.tx??0)-x)<.5&&Math.abs((u.tz??0)-z)<.5)return;
+ u.order='move';u.target=null;u.node=null;u.tx=x;u.tz=z;u.workReason=chainReason;g.invalidateRoute(u);
+}
+function station(g:Game,ch:Chain,_b:Building){
  const crew=ch.crew.map(id=>g.state.units.find(u=>u.id===id)).filter((u):u is Unit=>!!u&&u.hp>0);
- const n=Math.max(2,crew.length);
- crew.sort((p,q)=>dist(p,ch.src)-dist(q,ch.src)||p.id-q.id);
- crew.forEach((u,i)=>{const s=chainSlot(ch.src,b,i,n);
-  if(u.order!=='move'||u.workReason!==chainReason||Math.abs((u.tx??0)-s.x)>.5||Math.abs((u.tz??0)-s.z)>.5){u.order='move';u.target=null;u.node=null;u.tx=s.x;u.tz=s.z;u.workReason=chainReason;g.invalidateRoute(u);}});
- ch.crew=crew.map(u=>u.id);return crew;
+ for(const u of crew)if(u.workReason!==chainReason||u.order!=='move')goTo(g,u,ch.src.x+jit(u.id),ch.src.z+jit(u.id*7));
+ ch.crew=crew.map(u=>u.id);ch.loaded=(ch.loaded??[]).filter(id=>ch.crew.includes(id));if(!ch.loaded.length)delete ch.loaded;
+ return crew;
+}
+/** Each carrier walks to the water, fills a bucket, carries it to the burning building, pours it, and walks back. Runs every STRATEGY_RULES.carrySeconds. */
+const lastCarry=new WeakMap<FireState,number>();
+export function tickWaterCarriers(g:Game,_dt:number){
+ const f=g.state.fires;if(!f||f.strategy!==1||!f.chains?.length)return;
+ if(g.state.time<(lastCarry.get(f)??-1)+STRATEGY_RULES.carrySeconds)return;lastCarry.set(f,g.state.time);
+ const R=STRATEGY_RULES;
+ for(const ch of f.chains){
+  const b=g.state.buildings.find(x=>x.id===ch.bid),burn=f.burning.find(x=>x.bid===ch.bid);if(!b||!burn||crewUnsafe(g,b))continue;
+  const end=endPoint(ch,b),loaded=ch.loaded??[];let changed=false;
+  for(const id of ch.crew){
+   const u=g.state.units.find(x=>x.id===id);if(!u||u.hp<=0)continue;
+   let full=loaded.includes(id);const at=full?end:ch.src;
+   if(dist(u,at)<=R.arrive){
+    if(!full){
+     let ok=true;
+     if(ch.src.kind==='cistern'&&ch.src.buildingId!==undefined){const c=g.state.buildings.find(x=>x.id===ch.src.buildingId);if(c&&(c.cisternLiters||0)>=R.bucketLitres)c.cisternLiters=(c.cisternLiters||0)-R.bucketLitres;else ok=false;}
+     if(ok){loaded.push(id);full=true;changed=true;}
+    }else{
+     let amt=R.pour;if(ch.src.kind==='well'&&g.state.weather==='drought')amt*=FIRE_RULES.droughtWells;
+     addSoak(f,b.id,amt);
+     for(const o of g.state.buildings){if(o.id===b.id||o.team!==b.team||!standing(g,o)||flammability(o)<=0||dist(o,b)>R.neighbourMetres+half(o)+half(b))continue;addSoak(f,o.id,amt*R.neighbourShare);}
+     loaded.splice(loaded.indexOf(id),1);full=false;changed=true;
+    }
+   }
+   const t=full?end:ch.src;goTo(g,u,t.x+jit(id),t.z+jit(id*7));
+  }
+  if(changed||loaded.length!==(ch.loaded?.length??0)){if(loaded.length)ch.loaded=loaded;else delete ch.loaded;}
+ }
 }
 function release(g:Game,ch:Chain){
  for(const id of ch.crew){const u=g.state.units.find(x=>x.id===id);if(u&&u.workReason===chainReason){u.order=u.team===0&&g.state.autoWorkEnabled===false?'hold':'idle';u.target=null;u.node=null;u.workReason=undefined;g.invalidateRoute(u);}}
@@ -181,13 +214,8 @@ export function tickFireStrategy(g:Game,_dt:number){
   const need=crewNeeded(src.len),have=new Set(ch.crew.filter(id=>g.state.units.some(u=>u.id===id&&u.hp>0)));
   if(have.size<need)for(const u of recruit(g,b,need-have.size,have,!!ch.ordered))have.add(u.id);
   ch.crew=[...have];const crew=station(g,ch,b);
-  let inPlace=0;crew.forEach((u,i)=>{const s=chainSlot(ch.src,b,i,Math.max(2,crew.length));if(dist(u,s)<=R.posTol)inPlace++;});
-  let s=Math.min(1,inPlace/need);
-  if(src.kind==='well'&&g.state.weather==='drought')s*=FIRE_RULES.droughtWells;
-  if(src.kind==='cistern'&&src.buildingId!==undefined){const c=g.state.buildings.find(x=>x.id===src.buildingId);if(c){if((c.cisternLiters||0)<FORCES.fireGrid.fight.cisternLitres)s=0;else if(s>0)c.cisternLiters=Math.max(0,(c.cisternLiters||0)-FORCES.fireGrid.fight.cisternLitres*s);}}
-  ch.strength=s;
-  if(s>0){addSoak(f,b.id,R.effort*s);
-   for(const o of g.state.buildings){if(o.id===b.id||o.team!==b.team||!standing(g,o)||flammability(o)<=0||dist(o,b)>R.neighbourMetres+half(o)+half(b))continue;addSoak(f,o.id,R.effort*s*R.neighbourShare);}
+  ch.strength=crew.length?Math.min(1,crew.length/need):0;
+  if(ch.strength>0){
    if(soakOf(f,b.id)>=R.douseSoak){douseBurn(g,burn.id,'saved');release(g,ch);f.chains!.splice(f.chains!.indexOf(ch),1);if(b.team===0)g.banner(`The water chain saved the ${BUILDINGS[b.type].name.toLowerCase()}.`,4);}}
  }
  // rain soaks every roof; dry ground lets the water go
@@ -208,7 +236,7 @@ export function sanitizeStrategy(r:Record<string,unknown>):{strategy?:1;chains?:
  if(Array.isArray(r.chains)){const out:Chain[]=[];for(const c of r.chains as Record<string,unknown>[]){
   const s=c?.src as Record<string,unknown>|undefined;
   if(!c||!Number.isInteger(c.id)||!Number.isInteger(c.bid)||!Number.isInteger(c.team)||!Array.isArray(c.crew)||!s||!['well','cistern','river','sea'].includes(s.kind as string)||!fin(s.x)||!fin(s.z)||!fin(s.len,0,1e4)||!fin(c.since)||!fin(c.strength,0,1))continue;
-  out.push({id:c.id as number,bid:c.bid as number,team:c.team as number,src:{kind:s.kind as ChainSource['kind'],x:s.x,z:s.z,len:s.len,...(Number.isInteger(s.buildingId)?{buildingId:s.buildingId as number}:{})},crew:(c.crew as unknown[]).filter(Number.isInteger).slice(0,STRATEGY_RULES.maxCrew) as number[],since:c.since,strength:c.strength,...(c.ordered===true?{ordered:true}:{})});
+  out.push({id:c.id as number,bid:c.bid as number,team:c.team as number,src:{kind:s.kind as ChainSource['kind'],x:s.x,z:s.z,len:s.len,...(Number.isInteger(s.buildingId)?{buildingId:s.buildingId as number}:{})},crew:(c.crew as unknown[]).filter(Number.isInteger).slice(0,STRATEGY_RULES.maxCrew) as number[],since:c.since,strength:c.strength,...(c.ordered===true?{ordered:true}:{}),...(Array.isArray(c.loaded)&&c.loaded.some(Number.isInteger)?{loaded:(c.loaded as unknown[]).filter(Number.isInteger).slice(0,STRATEGY_RULES.maxCrew) as number[]}:{})});
   if(out.length>=STRATEGY_RULES.maxChains)break;}
   if(out.length)o.chains=out;}
  if(r.soak&&typeof r.soak==='object'&&!Array.isArray(r.soak)){const out:Record<string,number>={};for(const [k,v] of Object.entries(r.soak as Record<string,unknown>).slice(0,STRATEGY_RULES.maxSoak))if(Number.isInteger(Number(k))&&fin(v,0,1))out[k]=v;if(Object.keys(out).length)o.soak=out;}

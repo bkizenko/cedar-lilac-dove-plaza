@@ -3,6 +3,7 @@
 // the armed guard does not flip, raw tubers/pulses earn hearths, a full wood store earns a storehouse and sends nobody to the trees, and stale pregnancy flags are cleared.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
+import {autoScope} from '../src/game/autoScope.ts';autoScope.startsNewBuildings=true; // these tests cover the legacy Auto growth planner (Boris 12-09: the live default no longer starts new buildings)
 import {answerEncounter} from '../src/game/encounters.ts';
 import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';
 import {autoGrowthWants,diversifyFields,overflowing} from '../src/game/autoGrowth.ts';
