@@ -68,3 +68,28 @@ export function addSociety(s:RulersState,id:string,gameSeed:number):void{
  const n=Object.keys(s.societies).length,civ=generateCast(gameSeed+n*7919,1)[0];
  s.societies[id]={civ,dynasty:foundDynasty(civ.ruler.seed,id),ledger:emptyLedger(),greatEmerged:0};
 }
+
+const OPTIONAL_RULER_FIELDS=['claims','cbDebt','weary','unrestYears','wardReturns','gatherings','wards','grudges','orphanCare','decisions'] as const;
+/** Boris 12-09: a save was refused ("rulers, houses or wards record is damaged") by a record the running game itself had produced, so nothing could be saved.
+ *  Repair a live record in place so it can be saved: drop a society whose record is invalid and every optional list or table that fails its own check,
+ *  and say which in the console. A valid record is never touched. Returns the names removed (empty when nothing was wrong). */
+export function repairRulersState(s:unknown):string[]{
+ const removed:string[]=[];if(validRulersState(s))return removed;
+ const r=s as Partial<RulersState>&Record<string,unknown>;if(!r||typeof r!=='object')return removed;
+ if(r.version!==1||typeof r.seed!=='number')return removed;
+ if(!r.societies||typeof r.societies!=='object'){return removed;}
+ for(const [id,sr] of Object.entries(r.societies as Record<string,SocietyRulers>)){
+  const one={version:1,seed:r.seed,societies:{[id]:sr}} as unknown as RulersState;
+  if(!validRulersState(one)){delete (r.societies as Record<string,unknown>)[id];removed.push(`society ${id}`);}
+ }
+ for(const k of OPTIONAL_RULER_FIELDS){
+  if(r[k]===undefined)continue;
+  const probe={version:1,seed:r.seed,societies:r.societies,[k]:r[k]} as unknown as RulersState;
+  if(!validRulersState(probe)){delete r[k];removed.push(k);}
+ }
+ if(!validRulersState(r)){// still invalid: the cross references (claims, grudges) point at a removed society
+  for(const k of OPTIONAL_RULER_FIELDS)if(r[k]!==undefined){delete r[k];removed.push(k);}
+ }
+ if(removed.length&&typeof console!=='undefined')console.warn('[hearthwild save] repaired rulers record, removed:',removed.join(', '));
+ return removed;
+}
