@@ -78,10 +78,16 @@ export function boardRiverboat(g:Game,id:number,people=g.selectedUnits(),team=0,
  else g.banner(`${n} residents boarding · first aboard takes the helm`,4);
  g.workBoard.reset();return n;
 }
+/** The water body a hull is in. A hull moored against the bank can sit one or two cells off the sailable map; it belongs to the nearest sailable water within two cells. */
+export function boatWaterLabel(nav:{width:number;labels:ArrayLike<number>},cell:number,size:number,x:number,z:number){
+ const cx=Math.floor((x+size/2)/cell),cz=Math.floor((z+size/2)/cell);let best=0,bd=Infinity;
+ for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const ix=cx+dx,iz=cz+dz;if(ix<0||iz<0||ix>=nav.width||iz>=nav.width)continue;const l=nav.labels[iz*nav.width+ix];if(!l)continue;const d=dx*dx+dz*dz;if(d<bd){bd=d;best=l;}}
+ return best;
+}
 export function riverboatDestination(g:Game,b:Pick<Riverboat,'x'|'z'>,x:number,z:number,closestWhenUnexplored=false){
  const nav=waterNavigation(g,true),cell=g.world.size/nav.width;
  const idx=(px:number,pz:number)=>Math.floor((pz+(g.world.size/2))/cell)*nav.width+Math.floor((px+(g.world.size/2))/cell);
- const label=nav.labels[idx(b.x,b.z)];if(!label)return null;
+ const label=boatWaterLabel(nav,cell,g.world.size,b.x,b.z);if(!label)return null;
  let best:{x:number;z:number}|null=null,score=Infinity;
  for(let dz=-8;dz<=8;dz++)for(let dx=-8;dx<=8;dx++){
   const px=x+dx*cell,pz=z+dz*cell;if(Math.abs(px)>(g.world.size/2)-5||Math.abs(pz)>(g.world.size/2)-5)continue;

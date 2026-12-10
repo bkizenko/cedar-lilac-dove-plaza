@@ -1,7 +1,7 @@
 import{boatServiceProject}from'./boatClasses';
 import type{Game}from'./sim';
 import type{Unit}from'./types';
-import{landRiverboat,type Riverboat}from'./boats';
+import{landRiverboat,boatWaterLabel,type Riverboat}from'./boats';
 import{requestWaterNavigation}from'./waterTravel';
 import{hasTaskCommitment}from'./workCommitments';
 export const BOAT_EXPLORE_RULES={reviewSeconds:2,minimumTargetMeters:12,arrivalMeters:3,blockedSeconds:8,hungrySeconds:120,threatMeters:24,searchCellsPerReview:2048,pendingReviewSeconds:.2}as const;
@@ -14,7 +14,7 @@ function target(g:Game,b:Riverboat):Point|null|undefined{
  let d=diagnostics.get(g);if(!d){d={reviews:0,checkedCells:0,maximumCellsPerReview:0,pendingReviews:0};diagnostics.set(g,d);}d.reviews++;
  if(g.vision.every(v=>v!==0))return null;
  const request=requestWaterNavigation(g,true);if(request.status!=='ready'){d.pendingReviews++;return undefined;}
- const nav=request.navigation,cell=g.world.size/nav.width,half=g.world.size/2,cx=Math.floor((b.x+half)/cell),cz=Math.floor((b.z+half)/cell),label=nav.labels[cz*nav.width+cx];if(!label)return null;
+ const nav=request.navigation,cell=g.world.size/nav.width,half=g.world.size/2,cx=Math.floor((b.x+half)/cell),cz=Math.floor((b.z+half)/cell),label=boatWaterLabel(nav,cell,g.world.size,b.x,b.z);if(!label)return null;
  let search=searches.get(b);
  if(!search||search.navigation!==nav||Math.hypot(search.x-b.x,search.z-b.z)>cell){
   const iterator=(function*():Generator<void,Point|null>{
