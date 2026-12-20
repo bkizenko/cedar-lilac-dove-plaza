@@ -154,6 +154,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
+import {reportDeaths} from './deathCause';
 import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
@@ -4082,7 +4083,6 @@ export class Game {
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
         u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
-        if (u.hp <= 0 && u.team === 0) this.banner("Hunger takes a villager", 3);
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
       if (!hungry && previousHunger > 0 && !u.sickUntil) u.hp = Math.min(u.maxHp, u.hp + Math.min(dt, previousHunger / 3) * u.maxHp / 240);
@@ -6602,6 +6602,7 @@ export class Game {
         reconcileMethodRecords(this);
         reconcileMethodRecordTrades(this);
         reconcileWeaponCargo(this);
+        {const why=reportDeaths(this);if(why)this.banner(why,6);}
         this.state.units = this.state.units.filter((u) => u.hp > 0||wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo);
         tickRaidDefense(this);
         finishCommandFrame(this,sdt);
