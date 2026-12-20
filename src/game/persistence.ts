@@ -55,6 +55,7 @@ import{validTradeIntelState}from'./tradeIntel';
 import{validFibreState}from'./fibre';
 import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
+import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
@@ -432,7 +433,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
-  if(!validSkillModel(s))fail("validSkillModel");
+  if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
   if(!validStructureKnowledge(s))fail("validStructureKnowledge");
   if(!validObservedClaims(s))fail("validObservedClaims");
@@ -600,6 +601,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       "blades",
       "fallenT",
     ]);
+    if(t.stoneStage!==undefined&&![0,1,2,3].includes(t.stoneStage))fail("Invalid Stone Age stage");
     if (!Number.isInteger(t.age) || t.age < 0 || t.age > maxAge) fail("!Number.isInteger(t.age) || t.age < 0 || t.age > 5");
     if(!validFoodExperience(t.foodExperience,s.time))fail("!validFoodExperience(t.foodExperience,s.time)");
     if(t.foodLots!==undefined){

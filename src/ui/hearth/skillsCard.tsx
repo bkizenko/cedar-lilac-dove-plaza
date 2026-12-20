@@ -4,7 +4,9 @@ import {GameTooltip} from '../GameTooltip';
 /** Person card block: top skills as a word plus a bar, a "rusty" flag and a suggested job. Words first; numbers live in the tip. */
 export function SkillStrip({card}:{card:PersonSkillCard}){
  return <div className="hw-skills" role="group" aria-label="Skills">
-  {card.top.length===0&&<p className="hw-skill-note">{card.note||'No settled skill yet'}</p>}
+  {card.natural&&<><p className="hw-skill-note">Quick to learn · <b>{card.natural.strong}</b></p>
+  <p className="hw-skill-note">Needs practice · {card.natural.weak}</p></>}
+  {!card.natural&&card.top.length===0&&<p className="hw-skill-note">{card.note||'No settled skill yet'}</p>}
   {card.top.map(s=><GameTooltip key={s.id} title={`${s.label} · ${s.word}`} description={`${s.pct}% of the way to mastery${s.rusty?'. Rusty: out of practice, relearning is quick.':''}`}>
    <div className="hw-skill" tabIndex={0} aria-label={`${s.label}, ${s.word}${s.rusty?', rusty':''}`}><span className="hw-skill-name">{s.label}</span><span className="hw-skill-word">{s.word}</span>
     <span className="hw-skill-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.pct}><i style={{width:`${Math.max(4,s.pct)}%`}}/></span>

@@ -16,6 +16,8 @@ import {repatriateCaptive,releasePrisoner,assignPrisonerGuard} from './captivity
 import {sendCaptiveEscort} from './caravans';
 import {armorRepairIssue,beginArmorRepair,pauseArmorRepair,resumeArmorRepair,cancelArmorRepair} from './armorRepair';
 import {beginCopperStudy,copperStudyIssue} from './materialStudy';
+import {validEquipment,orderEquipment,type Equipment} from './equipmentOrders';
+import {canWaitForBatch} from './batchOrders';
 import {orderGatherTargets} from './treeDesignation';
 import {beginTradedTeaching,cancelTradedTeaching,TRADED_TEACHING_RULES} from './tradedTeaching';
 import type {ResKind,PeaceTerm} from './types';
@@ -76,7 +78,8 @@ export type EngineDispatchCommand=
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
- |{kind:'begin-production';recipe:ProductionRecipe;workplaceId:number;unitId?:number}
+ |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean}
+ |{kind:'begin-production';cancelQueued?:boolean;recipe:ProductionRecipe;workplaceId:number;unitId?:number}
  |{kind:'pause-production';projectId:number}|{kind:'resume-production';projectId:number;unitId?:number}
  |{kind:'survey-fibre';unitId:number}
  |{kind:'return-fibre';unitId:number}
@@ -170,13 +173,25 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.boat));if(units.some(u=>!u))return no('An original land resident is unavailable; this core does not implement hull orders');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);g.issueMove(command.x,command.z,command.attackMove===true);return{accepted:true,reason:'Move issued to original residents'};
    }
+   case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
    case 'begin-production':{
     if(!integer(command.workplaceId)||(command.unitId!==undefined&&!integer(command.unitId))||typeof command.recipe!=='string'||!Object.hasOwn(PRODUCTION_RECIPES,command.recipe))return no('Invalid recipe or original actor/workplace ID');
     const b=g.state.buildings.find(b=>b.id===command.workplaceId&&b.team===0&&b.hp>0),u=command.unitId===undefined?undefined:g.state.units.find(u=>u.id===command.unitId&&u.team===0&&u.hp>0);if(!b||command.unitId!==undefined&&!u)return no('The original owned workplace or person is unavailable');
-    const issue=productionIssue(g,command.recipe,b.id,command.unitId);if(issue)return no(issue);
+    if(command.cancelQueued){
+     const q=g.state.batchOrders,i=q?.findIndex(o=>o.site===b.id&&o.recipe===command.recipe)??-1;
+     if(!q||i<0)return no('Order already started');
+     q.splice(i,1);return {accepted:true,reason:'Order cancelled'};
+    }
+    const issue=productionIssue(g,command.recipe,b.id,command.unitId);
+    if(issue&&command.unitId===undefined&&canWaitForBatch(issue)){
+     const q=g.state.batchOrders??=[];
+     if(q.length>=64)return no('Order list full');
+     q.push({site:b.id,recipe:command.recipe});return {accepted:true,reason:'Queued'};
+    }
+    if(issue)return no(issue);
     const before=new Set(g.state.production?.projects.map(p=>p.id)||[]);
     if(!beginProduction(g,command.recipe,b.id,command.unitId))return no(g.state.banner||'Paid production admission failed');
-    const extra=fillProductionSlots(g,command.recipe,b.id);
+    const extra=command.unitId===undefined?0:fillProductionSlots(g,command.recipe,b.id);
     return{accepted:true,reason:extra?`Actual inputs paid; ${extra+1} workplace slots started automatically`:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
    }
    case 'pause-production':case 'resume-production':{
@@ -327,7 +342,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'begin-copper-study':{workplaceId:id,fuel:v=>v==='logs'||v==='charcoal'},
   'begin-traded-teaching':{learnerId:id,teacherId:id,siteId:id,methodId:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),good:v=>['food','wood','stone','copper','iron'].includes(v as string),qty:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=TRADED_TEACHING_RULES.maximumPayment},
   'cancel-traded-teaching':{learnerId:id},
-  'begin-production':{recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
+  'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v)},
+  'begin-production':{cancelQueued:v=>v===undefined||bool(v),recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
   'wild-work-control':{projectId:id,paused:bool},
   'wild-begin':{recipe:v=>typeof v==='string'&&Object.hasOwn(WILD_RECIPES,v),unitId:optionalId,stationId:optionalId,critterId:optionalId,x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'wild-collect':{unitId:optionalId,projectId:optionalId},
   'pause-production':{projectId:id},'resume-production':{projectId:id,unitId:optionalId},

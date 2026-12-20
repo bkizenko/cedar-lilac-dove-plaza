@@ -61,9 +61,11 @@ export function initializeMegafauna(g:Game){
  const fresh:Critter[]=[];
  for(const id of FAUNA_IDS){
   const spec=FAUNA[id];if(!spec.herds||!faunaAvailableAt(id,age))continue;
-  const herds=Math.max(1,Math.round(spec.herds*scale)),clear=spec.temper==='aggressive'||spec.temper==='defensive'?R.campClearAggressive:R.campClear;
+  // Give Ice Age herds more chances to find suitable country away from starting camps.
+  const iceAge=id==='mammoth'||id==='woollyRhino'||id==='giantDeer';
+  const herds=Math.max(1,Math.round(spec.herds*scale*(iceAge?1.35:1))),clear=spec.temper==='aggressive'||spec.temper==='defensive'?R.campClearAggressive:R.campClear;
   let placedHerds=0;
-  for(let attempt=0;attempt<R.spawnAttempts&&placedHerds<herds;attempt++){
+  for(let attempt=0;attempt<R.spawnAttempts*(iceAge?3:1)&&placedHerds<herds;attempt++){
    const rnd=(n:number)=>animalRand(g.state.seed^0x4f4a17,spec.id.length*977+placedHerds*131+attempt,n);
    const x=(rnd(1)*2-1)*half,z=(rnd(2)*2-1)*half,y=g.height(x,z);
    if(!Number.isFinite(y)||y<=g.waterAt(x,z)+.4||!g.walkable(x,z))continue;

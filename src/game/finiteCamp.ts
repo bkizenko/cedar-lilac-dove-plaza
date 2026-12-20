@@ -1,3 +1,4 @@
+import {observeDefence} from './fieldIntel';
 import type { Game } from "./sim";
 import type { Unit, Building, GameState } from "./types";
 import type { JobCoordinator } from "./jobCoordinator";
@@ -22,7 +23,7 @@ export const FINITE_CAMP_RULES = Object.freeze({
   maximumTravelSeconds: 600,
   maximumOutboundPeople: 12,
   dispatchIntervalSeconds: 120,
-  waterLowLiters: 8,
+  waterLowLiters: 12,
   waterReadyLiters: 18,
 });
 export type CampReport = {
@@ -33,6 +34,7 @@ export type CampReport = {
   x: number;
   z: number;
   observedAt: number;
+  defence?: number;
 };
 export type CampEconomy = {
   version: 1;
@@ -357,7 +359,7 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
     delete u.campReport;
     u.order = "hold";
   }
-  if ((g.tribe(3).survival?.waterLiters ?? Infinity) < FINITE_CAMP_RULES.waterLowLiters) {
+  if ((g.tribe(3).survival?.waterLiters ?? Infinity) < FINITE_CAMP_RULES.waterLowLiters&&!g.state.units.some(p=>p.hp>0&&p.campSupport?.campId===b.id)) {
     if (!moveHome(g, u, b, dt)) return true;
     if (!nearbyGuard(g, b, u)) {
       u.order = "hold";
@@ -394,17 +396,13 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
     u.workReason = "The remaining real guard watches camp while the other resident travels";
     return true;
   }
-  const e = b.campEconomy;
-  if (
-    e &&
-    g.state.time - e.lastDispatchAt >= FINITE_CAMP_RULES.dispatchIntervalSeconds &&
-    e.knownSites.some((p) => g.state.time - p.observedAt <= FINITE_CAMP_RULES.reportLifetimeSeconds)
-  ) {
-    if (!moveHome(g, u, b, dt)) return true;
-    const report = e.knownSites.find(
-      (p) => g.state.time - p.observedAt <= FINITE_CAMP_RULES.reportLifetimeSeconds,
-    );
-    if (report && beginCampTrip(g, u, report)) return true;
+  // Assemble at the entrance. Only the party scheduler may spend provisions.
+  const e=b.campEconomy;
+  if(e?.knownSites.some(p=>p.team===0&&g.state.time-p.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)
+    &&g.state.conflict!=='quiet'&&g.state.time>=(g.state.conflict==='dangerous'?600:1200)-90
+    &&g.tribe(3).food>=Math.max(48,guards(g,b).length*12)){
+    if(moveHome(g,u,b,dt)){u.order='hold';u.workReason='Waiting for the raiding party';}
+    return true;
   }
   if (g.state.time >= (u.campObserveAt ?? 0)) {
     u.campObserveAt = g.state.time + FINITE_CAMP_RULES.observationSeconds;
@@ -428,6 +426,7 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
         team: site.team,
         x: site.x,
         z: site.z,
+        defence: observeDefence(g,u,site,FINITE_CAMP_RULES.sightMeters).power,
         observedAt: g.state.time,
       };
       return true;
@@ -443,13 +442,14 @@ export function validFiniteCamps(s: GameState) {
   const keys = (v: object, allowed: string[]) => Object.keys(v).every((k) => allowed.includes(k));
   const report = (r: CampReport) =>
     r &&
-    keys(r, ["version", "campId", "siteId", "team", "x", "z", "observedAt"]) &&
+    keys(r, ["version", "campId", "siteId", "team", "x", "z", "observedAt","defence"]) &&
+    (r.defence===undefined||finite(r.defence)) &&
     r.version === 1 &&
     id(r.campId) &&
     id(r.siteId) &&
     Number.isInteger(r.team) &&
     r.team >= 0 &&
-    r.team < 3 &&
+    r.team !== 3 && r.team < s.tribes.length &&
     Number.isFinite(r.x) &&
     Math.abs(r.x) <= half &&
     Number.isFinite(r.z) &&

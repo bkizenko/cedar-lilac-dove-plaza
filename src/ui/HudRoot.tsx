@@ -4,11 +4,11 @@ import {Hud} from './Hud';
 import {HudHearth} from './hearth/HudHearth';
 import {useUiTheme,isClassicFamily} from './uiTheme';
 import {PlacementUndoChip} from './PlacementUndoChip';
-import {NewcomerWelcome} from './NewcomerWelcome';
+import {NewcomerWelcome} from './NewcomerWelcome.tsx';
 import {HearthIdleStory} from './HearthIdleStory';
 import {FirstHarvestMoment} from './FirstHarvestMoment';
-import {BuildFinishBeat} from './BuildFinishBeat';
-import {TreatySting} from './TreatySting';
+import {BuildFinishBeat} from './BuildFinishBeat.tsx';
+import {TreatySting} from './TreatySting.tsx';
 /** Picks the interface: Hearth (new, default) or the archived classic HUD (Hud.tsx). */
 export function HudRoot({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
  const [theme]=useUiTheme();
