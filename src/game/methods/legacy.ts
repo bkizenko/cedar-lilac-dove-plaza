@@ -44,7 +44,7 @@ export function eraMethodsProgress(g:Game,team:number,era:number){
 /** 'age:<n>' gate: null when enough of era n's methods work, else a reason naming the ones still missing. */
 export function eraMethodsIssue(g:Game,team:number,era:number):string|null{
  if(!Number.isInteger(era))return null;const p=eraMethodsProgress(g,team,era);if(p.working>=p.required)return null;
- const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id)&&!methodWorking(g,team,d.id)).map(d=>d.name.toLowerCase());
+ const missing=METHOD_DEFS.filter(d=>d.eraHint===era&&d.parents.length>0&&methodInWorld(g,d.id)&&!methodWorking(g,team,d.id)).sort((a,b)=>{const rank=(d:typeof a)=>(d.parents.every(id=>methodWorking(g,team,id))?0:2)+(d.scarce?.length?1:0);return rank(a)-rank(b);}).map(d=>d.name.toLowerCase());
  const need=p.required-p.working;
  return `The ${era>=1&&era<=7?['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric'][era]+' Age':'next age'} needs ${need} more of its methods working (${p.working}/${p.required}); try ${missing.slice(0,3).join(', ')}`;
 }
