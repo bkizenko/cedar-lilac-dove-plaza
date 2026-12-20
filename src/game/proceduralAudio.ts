@@ -71,11 +71,26 @@ export class ProceduralAudio{
   for(const e of w.emitters){const spec=SFX_SPECS[e.kind];if(this.rng()>dt/Math.max(.2,spec.cooldown*1.4))continue;this.playSfx(e.kind,e.x-L.x,e.z-L.z,L.dist,L.yaw);}
  }
  /** Play a sound kind. dx,dz are metres relative to the listener (omit for a non-positional cue). */
+ private samples=new Map<string,AudioBuffer[]>();private sampleLoading=new Set<string>();
+ /** Recorded one-shots: public/audio/sfx/<name>-1.ogg, -2.ogg ... (up to 8). Loaded once on first use; missing files are skipped. */
+ private sampleFor(name:string):AudioBuffer|null{
+  const ctx=this.ctx;if(!ctx)return null;const have=this.samples.get(name);
+  if(!have&&!this.sampleLoading.has(name)){this.sampleLoading.add(name);const list:AudioBuffer[]=[];this.samples.set(name,list);
+   void(async()=>{for(let i=1;i<=8;i++){try{const r=await fetch(`/audio/sfx/${name}-${i}.ogg`);if(!r.ok||!/audio|ogg|octet/.test(r.headers.get('content-type')||'audio'))break;list.push(await ctx.decodeAudioData(await r.arrayBuffer()));}catch{break;}}})();
+   return null;}
+  return have&&have.length?have[Math.floor(this.rng()*have.length)]:null;
+ }
  playSfx(kind:SfxKind,dx?:number,dz?:number,camDist=0,yaw=0){
   const ctx=this.ctx,b=this.buses;if(!ctx||!b||!this.active||ctx.state!=='running'||busOff(this.settings,'sfx'))return;
   const spec=SFX_SPECS[kind],pos=dx!==undefined&&dz!==undefined,sp=pos?emitterGain(dx!,dz!,spec.spatial,camDist,yaw):{gain:1,pan:0,dist:0};
   const g=sp.gain*spec.gain,v=this.budget.acquire(kind,g,ctx.currentTime);if(!v)return;
   this.duckImpulse=Math.max(this.duckImpulse,sfxDuckLoad(kind,g));
+  if(kind==='axe'){// Boris 12-20: the synthesised chop is gone; woodcutting plays real recordings from public/audio/sfx/axe-N.ogg (none present: silent)
+   const buf=this.sampleFor('axe');if(!buf){this.budget.release(v.id);return;}
+   const src=ctx.createBufferSource(),gn=ctx.createGain(),pn=ctx.createStereoPanner?.();src.buffer=buf;src.playbackRate.value=.94+this.rng()*.12;gn.gain.value=g;
+   if(pn){pn.pan.value=Math.max(-1,Math.min(1,sp.pan));src.connect(gn);gn.connect(pn);pn.connect(b.sfx);}else{src.connect(gn);gn.connect(b.sfx);}
+   src.start();globalThis.setTimeout(()=>this.budget.release(v.id),Math.max(50,buf.duration*1000));return;
+  }
   const rec=sfxRecipe(kind,this.rng),end=this.play(rec,b.sfx,ctx.currentTime,g,sp.pan);
   globalThis.setTimeout(()=>this.budget.release(v.id),Math.max(50,(end-ctx.currentTime)*1000));
  }

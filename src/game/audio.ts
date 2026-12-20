@@ -162,10 +162,7 @@ export class GameAudio {
         this.tone(180 * r, 0.04, "sine", 0.012);
         break;
       case "chop":
-        this.tone(165 * r, 0.1, "sine", 0.03);
-        this.tone(300 * r, 0.05, "triangle", 0.012);
-        this.noiseBurst(0.03, 0.012, 450);
-        break;
+        break; // Boris 12-20: no synthesised chop; real recordings play through ProceduralAudio (axe)
       case "hit":
         this.tone(96 * r, 0.07, "triangle", 0.035);
         this.noiseBurst(0.05, 0.04, 700);
