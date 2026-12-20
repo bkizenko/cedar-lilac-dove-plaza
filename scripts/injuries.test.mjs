@@ -76,3 +76,9 @@ test('save round trip keeps wounds and supplies; bad records are dropped, not re
  const old=JSON.parse(JSON.stringify(g.state));old.injuries={version:9};sanitizeInjuries(old);assert.equal(old.injuries,undefined);
  const plain=decodeGame(encodeGame(fresh(20,{})));assert.equal(plain.state.injuries,undefined);
 });
+
+test('an untended person mends slowly on their own (no healer, no supplies) and a septic wound blocks it',()=>{
+ const g=fresh(13);const u=people(g)[0];u.hunger=0;u.thirstSeconds=0;u.coldSeconds=0;
+ hurt(g,u,.5);const low=u.hp;step(g,600);assert.ok(u.hp>low+u.maxHp*.2,'hp came back without care');
+ const v=people(g)[1];hurt(g,v,.5);const w=g.state.injuries.wounds.find(w=>w.u===v.id);w.infected=true;const vlow=v.hp;step(g,120);assert.ok(v.hp<=vlow,'septic wound does not regenerate');
+});

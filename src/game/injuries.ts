@@ -39,7 +39,7 @@ export const INJURY_RULES=Object.freeze({
  /** a single-interval hp loss of this share of max hp opens a wound */minDrop:.08,/** low-hp spell: below this share of max hp with cold, hunger or illness opens a wound */lowHp:.5,
  hostileMetres:25,fireMetres:24,fireRecentSeconds:40,coldSeconds:60,
  /** collapse: reach beyond the footprint, chance a person in reach is hurt, share of max hp lost (range) */collapseMetres:3,collapseChance:.55,collapseShare:[.12,.4] as readonly number[],
- /** untreated recovery: severity lost per second (a wound heals in about healSeconds), care multipliers (none, cleaned, bandaged, poulticed) */healSeconds:420,careMul:[1,1.25,2,3] as readonly number[],hpRegen:.004,
+ /** untreated recovery: severity lost per second (a wound heals in about healSeconds), care multipliers (none, cleaned, bandaged, poulticed) */healSeconds:420,careMul:[1,1.25,2,3] as readonly number[],hpRegen:.004,/** Boris 12-20: hit points came back only through tending, so an untended or unattended person stayed hurt for seasons. Share of max hp per second for anyone fed, warm, watered, not sick and not septic (about 14 minutes empty to full) */naturalRegen:.0012,
  /** tending: healer reach, seconds of tending a wound needs at speed 1 */reach:45,tendSeconds:20,
  /** infection: only for untreated wounds at or above this severity, after this long, odds per check (halved if cleaned) */infectSeverity:.45,infectAfter:90,infectOdds:.22,infectDrainPerSecond:.0006,infectFloor:.2,infectedHealMul:.25,
  /** scar: an untreated wound this severe leaves a scar in the skills model when it closes */scarSeverity:.5,
@@ -158,6 +158,14 @@ function treat(g:Game,s:InjuryState,dt:number,csBy:Map<number,{u:Unit;m:number}[
   if(level===3&&w.infected){w.infected=undefined;note(g,s,p.team,`${nameOf(p)}'s wound is drawn clean with a poultice`);}
  }
 }
+/** Everyone mends slowly on their own while fed, warm, watered and not sick; tending (recover) speeds it up. A septic wound blocks it. */
+function naturalRegen(g:Game,s:InjuryState,dt:number){
+ const septic=new Set(s.wounds.filter(w=>w.infected).map(w=>w.u));
+ for(const u of g.state.units){
+  if(!inScope(u)||u.hp<=0||u.hp>=u.maxHp||septic.has(u.id)||(u.hunger||0)>=10||(u.thirstSeconds||0)>0||(u.coldSeconds||0)>0||(u.sickUntil&&u.sickUntil>g.state.time))continue;
+  u.hp=Math.min(u.maxHp,u.hp+u.maxHp*R.naturalRegen*dt);
+ }
+}
 function recover(g:Game,s:InjuryState,dt:number){
  const keep:Wound[]=[];
  for(const w of s.wounds){
@@ -189,6 +197,7 @@ export function tickInjuries(g:Game,_dt:number){
   for(const t of [...teams].sort((a,b)=>a-b))csBy.set(t,carers(g,s,t));
   for(const[t,cs]of csBy)stockSupplies(g,s,t,dt,hurtTeams.has(t),cs);
   treat(g,s,dt,csBy);recover(g,s,dt);
+  naturalRegen(g,s,dt);
   const seen:Record<string,number>={};for(const u of g.state.units)if(inScope(u))seen[u.id]=u.hp;s.seen=seen;
  }finally{by=null;}
 }
