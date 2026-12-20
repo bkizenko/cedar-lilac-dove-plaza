@@ -1,3 +1,5 @@
+import {HAULAGE} from '../game/haulage';
+import {equipmentAt} from '../game/equipmentOrders';
 import {DraftCartControls} from './DraftCartControls';
 import {productionFuelLabel} from '../game/mealFuel';
 import {ARMOR_REPAIR_RULES} from '../game/armorRepair';
@@ -9,6 +11,7 @@ import{GameDisclosure}from'./GameDisclosure';import{GameTooltip}from'./GameToolt
 import{fibreReport,FIBRE_RULES}from'../game/fibre';
 import{POTTERY_RULES}from'../game/pottery';
 import{useEffect,useMemo,useRef,useState}from'react';import type{Engine}from'../game/engine';
+import {canWaitForBatch} from '../game/batchOrders';
 import{ITEM_NAMES,PRODUCTION_RECIPES,recipeFoodOutputs,productionStatus,productionSlots,productionWorkSeconds,clothingWarmth,type ProductionRecipe,type ItemKind}from'../game/production';import{ambientTemperature,localAirTemperature}from'../game/survivalNeeds';import{TEXTILE_RULES}from'../game/textiles';import{clothingGuide,HIDE_USES}from'../game/clothingGuide';import{isPregnant,pregnancyNote}from'../game/healthRisk';import{FOOD_NOURISHMENT,FOOD_NAMES}from'../game/pantry';import type{FoodKind}from'../game/types';import{craftingBenches}from'../game/crafting';import{personName}from'../game/people';import{CraftSiteQueue}from'./CraftSiteQueue';
 import type{EngineDispatchCommand}from'../game/engineDispatch';
 import{useOwnerReadModels}from'./useOwnerReadModels';
@@ -18,28 +21,39 @@ export function ProductionControls({engine}:{engine:Engine}){
  const recipes=useMemo(()=>b&&b.team===0&&g.finished(b)?(Object.entries(PRODUCTION_RECIPES)as[ProductionRecipe,typeof PRODUCTION_RECIPES[ProductionRecipe]][]).filter(([,r])=>r.workplace===b.type).map(([id,r])=>({id,...r,issue:recipeAvailability.model?.issues.find(row=>row.recipe===id)?.issue??recipeAvailability.issue??(recipeAvailability.model?.issues.some(row=>row.recipe===id)?null:'Actual recipe availability is unavailable'),seconds:productionWorkSeconds(id,b)})):[],[g,g.state,g.world,b,window,revision,recipeAvailability.model,recipeAvailability.issue]);
  const mounted=useRef(true),latestRequest=useRef(0),epoch=engine.dispatchEpoch;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;latestRequest.current++;};},[engine]);
- const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));if(!recipes.length&&!people.length&&!craftSite)return null;
+ const craftSite=!!b&&b.team===0&&g.finished(b)&&!!(craftingBenches(b)||productionSlots(b));const gear=b&&b.team===0&&g.finished(b)?equipmentAt(g,b):[];
+ if(!recipes.length&&!people.length&&!craftSite&&!gear.length)return null;
  const run=async(command:EngineDispatchCommand)=>{
   if(engine.disposed||engine.dispatchEpoch!==epoch)return;
   const request=++latestRequest.current,selection={selectedUnitIds:g.selectedUnits().map(u=>u.id),selectedBuildingId:b?.id,selectedBoatId:g.selectedBoat??undefined};
   const current=()=>mounted.current&&!engine.disposed&&engine.dispatchEpoch===epoch&&latestRequest.current===request;
-  try{const result=await engine.dispatch(command,selection);if(!current()||result.epoch!==engine.dispatchEpoch)return;setFeedback(result.reason);setRevision(n=>n+1);engine.pushHud();engine.canvas?.focus();}
+  try{const result=await engine.dispatch(command,selection);if(!current()||result.epoch!==engine.dispatchEpoch)return;setFeedback(result.reason);setRevision(n=>n+1);engine.pushHud();}
   catch(error){if(current())setFeedback(error instanceof Error?error.message:'The production request could not be completed');}
  },button='min-h-11 rounded-md border border-bronze/40 px-3 py-2 text-left text-sm disabled:opacity-50';
- return<section className="mt-3 space-y-2" aria-label="Physical production">{!!people.length&&<><ArmorControls engine={engine} people={people} run={run}/><DraftCartControls engine={engine} people={people} run={run}/><ArmorRepairPersonControls engine={engine} people={people} run={run} button={button}/></>}{craftSite&&<CraftSiteQueue engine={engine}/>}{!!recipes.length&&<>
- <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Make a batch</h3><GameTooltip title="Physical processing" description="An adult loads real inputs, works, and carries the batch home. Inputs are paid once; passive batches need later pickup."><span tabIndex={0} className="text-xs text-parchment-dim">{recipes.length} recipes</span></GameTooltip></div>
- <div className="grid grid-cols-1 gap-1.5" aria-label="Workplace recipes">{recipes.map(r=>{
+ return<section className="mt-3 space-y-2" aria-label="Physical production">{!!people.length&&<><ArmorControls engine={engine} people={people} run={run}/><DraftCartControls engine={engine} people={people} run={run}/><ArmorRepairPersonControls engine={engine} people={people} run={run} button={button}/></>}{craftSite&&<CraftSiteQueue engine={engine}/>}{(!!recipes.length||gear.length>0)&&<>
+ <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Make</h3><GameTooltip title="Physical processing" description="An adult loads real inputs, works, and carries the batch home. Inputs are paid once; passive batches need later pickup."><span tabIndex={0} className="text-xs text-parchment-dim">{recipes.length+gear.length} recipes</span></GameTooltip></div>
+ <div className="hw-recipes" aria-label="Workplace recipes">
+ {gear.map(r=>{
+  const q=g.state.equipmentOrders?.filter(o=>o.site===b!.id&&o.kind===r.kind)??[];
+  const sled=r.kind==='cart'&&!g.state.units.some(u=>u.team===0&&u.hp>0&&(u.haulage==='sled'||u.haulageWork?.kind==='sled'))?HAULAGE.sled:null;
+  const wood=r.wood+(sled?.wood??0),stone=r.stone+(sled?.stone??0);
+  const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&r.iron+' iron'].filter(Boolean).join(' · ');
+  return <CraftRow key={r.kind} name={r.name} cost={cost} seconds={r.seconds+(sled?.seconds??0)} help={r.kind==='cart'?'Automatically makes or upgrades a sled and arranges practice deliveries.':r.issue||r.name} locked={!!r.issue&&r.kind!=='cart'} count={q.length} status={q[0]?.reason}
+   order={cancel=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,cancel})}/>;
+ })}
+ {recipes.map(r=>{
+ const queued=g.state.batchOrders?.filter(o=>o.site===b!.id&&o.recipe===r.id).length??0;
+ const locked=!!r.issue&&!canWaitForBatch(r.issue);
  const brewingStage=r.id==='sproutGrain'?'malt':r.id==='brewSmallBeer'?'smallBeer':r.id==='brewBeer'?'beer':null,brewing=brewingStage?BREWING_RULES.stages[brewingStage]:null,firing=!!r.outputs.pottery&&r.preservation!=='brewing';
- const inputs=[...(r.grain?[`${r.grain} grain`]:[]),...Object.entries(r.foodInputs).map(([k,n])=>`${n} ${FOOD_NAMES[k as FoodKind]}`),...Object.entries(r.inputs).map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...(r.wood?[productionFuelLabel(r.id,r.wood)]:[]),...(r.water?[`${r.water} L water`]:[])],outputs=[...Object.entries(r.outputs).filter(([k])=>!brewing||k!=='pottery').map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...Object.entries(recipeFoodOutputs(r)).filter(([,n])=>(n||0)>0).map(([kind,n])=>`${n} ${FOOD_NAMES[kind as FoodKind]}`),...(brewing?['Same held vessel returned']:[])];
+ const inputs=[...(r.grain?[`${r.grain} grain`]:[]),...Object.entries(r.foodInputs).map(([k,n])=>`${n} ${FOOD_NAMES[k as FoodKind]}`),...Object.entries(r.inputs).map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...(r.stone?[`${r.stone} stone`]:[]),...(r.wood?[productionFuelLabel(r.id,r.wood)]:[]),...(r.water?[`${r.water} L water`]:[])],outputs=[...Object.entries(r.outputs).filter(([k])=>!brewing||k!=='pottery').map(([k,n])=>`${n} ${ITEM_NAMES[k as ItemKind]}`),...Object.entries(recipeFoodOutputs(r)).filter(([,n])=>(n||0)>0).map(([kind,n])=>`${n} ${FOOD_NAMES[kind as FoodKind]}`),...(brewing?['Same held vessel returned']:[])];
  const result=firing?'up to 4 fired vessels; failed units become potsherds':outputs.join(' + '),exposure=brewing?` + ${brewing.exposureSeconds} effective ${brewingStage==='malt'?'sprouting':'fermentation'} seconds; vessel and slot held, maker released; pickup returns the same vessel`:r.preservation==='air'||r.preservation==='clay'?` + ${r.exposureSeconds} dry-equivalent seconds of actual weather exposure; physical pickup afterward`:r.preservation==='smoke'?' · staffed smoking with paid fuel':r.preservation==='curds'?` + ${r.exposureSeconds}s actual cloth drainage + 10s staffed tool sanitation; two real vessels and one cloth held and returned; curd and whey split the same three nourishment units`:r.preservation==='dairy'?` + ${r.exposureSeconds} effective fermentation seconds; vessel and slot held, maker released; physical pickup returns the same vessel; milk still ages`:'',help=`${r.wood?productionFuelLabel(r.id,r.wood,true)+' · ':''}${inputs.join(' + ')} → ${result} · ${brewing?.preparationSeconds??r.seconds}s base work${exposure}${r.foodKind==='bread'?` · ${Math.round(((FOOD_NOURISHMENT.bread??1)-1)*100)}% extra meal nourishment`:''}${r.issue?` · ${r.issue}`:''}`;
- const Icon=/fish/i.test(r.id)?Fish:/grain|bread|cereal|porridge/i.test(r.id)?Wheat:/cloth|coat|sew/i.test(r.id)?Shirt:/skin|hide|leather/i.test(r.id)?Scissors:/fibre|spin|weav|tannin/i.test(r.id)?Leaf:r.food?Flame:Package;
- return <article key={r.id} className="min-w-0 rounded-md border border-parchment/15 p-2" aria-label={r.name}>
- <GameTooltip title={r.name} description={help}><span className="min-w-0 w-full" tabIndex={r.issue?0:undefined} aria-label={r.issue?help:undefined}><button type="button" className="flex w-full items-center gap-2 text-left text-xs disabled:opacity-50" disabled={!!r.issue} onClick={()=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id})}><Icon size={18} className="shrink-0 text-bronze" aria-hidden="true"/><span>{r.name}</span></button></span></GameTooltip>
- <p className="mt-1 text-xs text-parchment">{firing?'Up to 4 vessels':outputs.join(' · ')}</p>
- <p className="mt-1 text-xs text-parchment-dim">{inputs.join(' · ')}</p>
- <div className="mt-1 flex items-center gap-1 text-xs text-parchment-dim"><Clock size={11} aria-hidden="true"/>{brewing?.preparationSeconds??r.seconds}s{(brewing?.exposureSeconds??r.exposureSeconds)>0&&` + ${brewing?.exposureSeconds??r.exposureSeconds}s ${brewing?(brewingStage==='malt'?'sprouting':'fermentation'):r.preservation==='curds'?'drainage':r.preservation==='dairy'?'fermentation':'drying'}`}</div>
- {r.issue&&<GameTooltip title="Batch unavailable" description={r.issue}><span tabIndex={0} className="mt-1 block max-w-full whitespace-normal break-words text-xs text-parchment-dim">{r.issue}</span></GameTooltip>}
- </article>;
+ const shortName=r.name.replace(/^Make /i,'');
+ const flint=r.inputs.flint??0;
+ const batches=Math.ceil(Math.max(0,flint-(g.tribe(0).items?.flint??0))/(PRODUCTION_RECIPES.knapFlint.outputs.flint||1));
+ const cost=inputs.map(v=>batches&&v.includes('flint nodules')?batches*(PRODUCTION_RECIPES.knapFlint.stone||0)+' stone':v).join(' · ');
+ const amount=firing?'Up to 4':outputs.length===1?parseFloat(outputs[0]):1;
+ return <CraftRow key={r.id} name={shortName+(amount&&amount!==1?' ×'+amount:'')} cost={cost} seconds={(brewing?.preparationSeconds??r.seconds)+(brewing?.exposureSeconds??r.exposureSeconds??0)+batches*PRODUCTION_RECIPES.knapFlint.workSeconds}
+  help={help} locked={locked} count={queued} order={cancelQueued=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,cancelQueued})}/>;
  })}</div></>}
 
  {!!people.length&&<GameDisclosure label="Fibre"><FibrePersonControls engine={engine} people={people} run={run} button={button}/></GameDisclosure>}
@@ -89,4 +103,14 @@ function ArmorRepairPersonControls({engine,people,run,button}:PersonControlsProp
   if(!asset||asset.condition>=1)return null;
   return <GameTooltip key={u.id} title="Repair armor" description={`${issue?issue+' · ':''}${ARMOR_REPAIR_RULES.cloth} cloth + ${ARMOR_REPAIR_RULES.cordage} cordage · ${ARMOR_REPAIR_RULES.workSeconds}s base work at a tailor · restore the same armor to ${Math.round(ARMOR_REPAIR_RULES.targetCondition*100)}% · carried throughout, no worn protection`}><button type="button" className={button} disabled={!!issue||!!g.state.ended} onClick={()=>run({kind:'armor-repair',unitId:u.id,...(workplaceId!==undefined?{workplaceId}:{})})}>Repair armor · {Math.round(asset.condition*100)}%{people.length>1&&<span className="block text-xs text-parchment-dim">{personName(u)}</span>}</button></GameTooltip>;
  })}</div>;
+}
+
+function CraftRow({name,cost,seconds,help,locked,count,status,order}:{name:string;cost:string;seconds:number;help:string;locked:boolean;count:number;status?:string;order:(cancel:boolean)=>void}){
+ return <article className="hw-recipe">
+  <GameTooltip title={name} description={help}><span tabIndex={locked?0:undefined}>
+   <button type="button" disabled={locked} onClick={()=>order(false)} aria-label={'Make '+name}>
+    <strong>{name}</strong><span>{Math.ceil(seconds)}s</span><small>{cost}</small>
+   </button></span></GameTooltip>
+  {count>0&&<button type="button" className="hw-cancel-order" onClick={()=>order(true)} aria-label={'Cancel one '+name+' order'}>{status||'Queued'} ×{count} · Cancel</button>}
+ </article>;
 }

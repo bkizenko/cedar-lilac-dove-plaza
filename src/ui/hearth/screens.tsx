@@ -1,3 +1,4 @@
+import {stoneProgress,stonePeriods} from '../../game/stoneStages';
 import {NeedsTradeControls} from '../NeedsTradeControls';
 import {SeedCard} from './seedCard';
 import {openNewGameScreen} from '../openStart';
@@ -195,10 +196,11 @@ export function VillageScreen({hud,engine,onClose,initial,onKnowledge,onOffer}:{
 
 /* ---------- ages ---------- */
 export function AgesScreen({hud,engine,onClose}:{hud:HudSnapshot;engine:Engine|null;onClose:()=>void}){
- const next=hud.ages[hud.age+1];
+ const next=hud.ages[hud.age+1],stone=engine&&hud.age===0?stoneProgress(engine.game,0):null;
  return <Screen title="Ages" icon={<BookOpen size={32}/>} onClose={onClose} wide>
   <section className="hw-card hw-age-hero"><div className="hw-age-steps" role="list">{hud.ages.map((a,i)=><span key={a} role="listitem" className={cx('hw-age-step',i<hud.age&&'done',i===hud.age&&'now')} aria-current={i===hud.age?'step':undefined}>{i<hud.age?<Check size={18}/>:<i/>}<b>{a}</b></span>)}</div>
    <div className="hw-card-head"><h2>{hud.ages[hud.age]}</h2>{next&&<button type="button" className="hw-primary" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();onClose();}}><BookOpen size={22}/>{hud.canAge?`Advance to ${next}`:`${next} not ready`}</button>}</div>
+   {stone&&<><div className="hw-age-steps" aria-label="Prehistoric milestones">{stonePeriods.map((name,i)=><span key={name} className={cx('hw-age-step',i<stone.index&&'done',i===stone.index&&'now')}>{name}</span>)}</div><p className="hw-sub">{stone.next}</p></>}
    {hud.ageIssue&&<p className="hw-sub t-warn"><TriangleAlert size={18}/> {hud.ageIssue}</p>}
   </section>
   <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose}/>}

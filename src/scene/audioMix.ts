@@ -32,7 +32,7 @@ export function busGain(s:AudioSettings,bus:Bus):number{
 /** How far the recorded score ducks under the nature bed: ambience at full lowers music to 45% of its level; ambience off leaves it alone. */
 export function musicDuck(ambienceGain:number):number{const a=Math.max(0,Math.min(1,ambienceGain));return r3(1-.55*Math.sqrt(a));}
 /** Seconds of silence between recorded pieces: sparse, so the birds, wind and water carry most of the day. */
-export const MUSIC_REST_MIN=90,MUSIC_REST_SPAN=120;
+export const MUSIC_REST_MIN=12,MUSIC_REST_SPAN=18;
 export function musicRestSeconds(rand:number):number{return MUSIC_REST_MIN+Math.max(0,Math.min(1,rand))*MUSIC_REST_SPAN;}
 export function loadSettings(storage:Pick<Storage,'getItem'>|undefined|null):AudioSettings{
  try{const t=storage?.getItem(AUDIO_SETTINGS_KEY);return normaliseSettings(t?JSON.parse(t):null);}catch{return {...DEFAULT_AUDIO_SETTINGS};}
@@ -186,7 +186,7 @@ export type SfxKind='axe'|'hammer'|'saw'|'hoe'|'pick'|'step_grass'|'step_dirt'|'
 export type SfxSpec={priority:number;cooldown:number;maxVoices:number;spatial:SpatialCfg;gain:number};
 const S=(ref:number,max:number,rolloff=1):SpatialCfg=>({ref,max,rolloff});
 export const SFX_SPECS:Record<SfxKind,SfxSpec>={
- axe:{priority:5,cooldown:.25,maxVoices:3,spatial:S(5,60,1.2),gain:.75},hammer:{priority:5,cooldown:.3,maxVoices:3,spatial:S(6,70),gain:.8},saw:{priority:4,cooldown:.5,maxVoices:2,spatial:S(6,60),gain:.6},
+ axe:{priority:5,cooldown:.48,maxVoices:2,spatial:S(4,42,1.2),gain:.34},hammer:{priority:5,cooldown:.3,maxVoices:3,spatial:S(6,70),gain:.8},saw:{priority:4,cooldown:.5,maxVoices:2,spatial:S(6,60),gain:.6},
  hoe:{priority:3,cooldown:.5,maxVoices:2,spatial:S(5,50),gain:.6},pick:{priority:5,cooldown:.25,maxVoices:3,spatial:S(5,65,1.2),gain:.7},
  step_grass:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.35},step_dirt:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.4},step_stone:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.45},
  step_wood:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.45},step_sand:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.3},step_snow:{priority:1,cooldown:.18,maxVoices:3,spatial:S(3,25,1.4),gain:.35},step_water:{priority:2,cooldown:.2,maxVoices:3,spatial:S(3,30,1.2),gain:.45},

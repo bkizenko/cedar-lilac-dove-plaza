@@ -65,6 +65,8 @@ import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
+import {stoneProgress,updateStoneStages} from './stoneStages';
+import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
@@ -314,7 +316,7 @@ import type {
 } from "./types";
 import { eraText } from "./vocab";
 import { walkCells, fowCells } from "./gridScale";
-import { runExtensionTicks, notifySocietyEvent } from "./extensions";
+import { resolveGate, runExtensionTicks, notifySocietyEvent } from "./extensions";
 import { buildingEraIssue, unitEraIssue, ageMethodsIssue } from "./methodGates";
 import { ensureMethodsState } from "./methods/index";
 import { ensureRealmState } from "./realm/index";
@@ -3134,7 +3136,10 @@ export class Game {
       return;
     }
 
-    if (job === "iron" && (this.tribe(0)?.age ?? 0) < 2) {
+    if (job === "iron" && (resolveGate(this,0,'mine:iron')??null)!==null) {
+      this.banner(resolveGate(this,0,'mine:iron')!,3);return;
+    }
+    if (job === "iron" && resolveGate(this,0,'mine:iron')===undefined && (this.tribe(0)?.age ?? 0) < 2) {
       this.banner("Iron waits on the Iron Age", 1.7);
       this.onSfx("invalid");
       return;
@@ -3222,7 +3227,10 @@ export class Game {
       return;
     }
 
-    if (job === "iron" && (this.tribe(0)?.age ?? 0) < 2) {
+    if (job === "iron" && (resolveGate(this,0,'mine:iron')??null)!==null) {
+      this.banner(resolveGate(this,0,'mine:iron')!,3);return;
+    }
+    if (job === "iron" && resolveGate(this,0,'mine:iron')===undefined && (this.tribe(0)?.age ?? 0) < 2) {
       this.banner("Dark iron — the Iron Age, then haul the dark rock. A forge turns it to blades", 2.4);
       this.onSfx("invalid");
       return;
@@ -6390,6 +6398,8 @@ export class Game {
         tickCopperStudies(this);
         tickArmorRepairs(this);
         tickGarmentRepairs(this);
+        if(Math.floor(this.state.time/5)!==Math.floor((this.state.time-sdt)/5))updateStoneStages(this);
+        serveBatchOrders(this);
         tickProduction(this,sdt);
         tickWildCraft(this,sdt);
         tickBuildingMaintenance(this,sdt);
@@ -6908,7 +6918,7 @@ export class Game {
       pop: this.popNow(0),
       popCap: this.popCap(0),
       age,
-      ages: finalAge(this) > 5 ? AGE_NAMES.slice(0, finalAge(this) + 1) : [...AGES],
+      ages: (finalAge(this) > 5 ? AGE_NAMES.slice(0, finalAge(this) + 1) : [...AGES]).map((name,i)=>i===0&&age===0?stoneProgress(this,0).name:name),
       time: this.state.time,
       day: ck.day,
       clock: ck.time,

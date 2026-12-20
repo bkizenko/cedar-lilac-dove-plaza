@@ -329,8 +329,11 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   flour>=(PRODUCTION_RECIPES[recipe].inputs.flour??0)&&
   (PRODUCTION_RECIPES[recipe].workplace==='oven'||kitchenOpen&&assignedGrainJobs<grainLimit)));
  if(cleanGrain){
-  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(urgent||!canBake||!canGrind)&&(urgent||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
-  if(canBake&&canGrind&&futureFlour<flourTarget)recipes.push(...grinding.filter(recipe=>
+  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(urgent||!canGrind||!canBake&&(futureFlour>=4||!sites.some(b=>['grindingStone','watermill','windmill'].includes(b.type))))&&(urgent||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
+  // Keep a single working batch at a dedicated mill even when the oven
+  // is waiting for fuel. Avoid milling the whole harvest into perishable flour.
+  const millReady=sites.some(b=>['grindingStone','watermill','windmill'].includes(b.type));
+  if(canGrind&&(canBake||millReady&&!urgent)&&futureFlour<(canBake?flourTarget:4))recipes.push(...grinding.filter(recipe=>
    grain>=PRODUCTION_RECIPES[recipe].grain&&
    (['grindingStone','watermill','windmill'].includes(PRODUCTION_RECIPES[recipe].workplace)&&(!quickMeals||dedicatedOvens.length>0)||
     !quickMeals&&kitchenOpen&&assignedGrainJobs<grainLimit)));

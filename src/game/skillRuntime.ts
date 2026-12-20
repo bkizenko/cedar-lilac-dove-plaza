@@ -136,10 +136,16 @@ export function advanceSkillDay(g:Game){
 }
 
 /* ---------- read models for the HUD ---------- */
-export type PersonSkillCard={top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};injured?:boolean;note?:string};
+export type PersonSkillCard={natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};injured?:boolean;note?:string};
 export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
- if(!skillsEnabled(g))return undefined;const r=unitRecord(u),top=topSkills(r,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
- const best=suggestedJob(r),card:PersonSkillCard={top};
+ const r=unitRecord(u),top=topSkills(r,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
+ // Match ensureRecord without mutating the simulation during a HUD read.
+ const genes=r??newRecord(skillGenome(g.state.seed,u.id),u.parents?.map(p=>skillGenome(g.state.seed,p)));
+ const ranked=SKILL_IDS.map(id=>({id,fit:skillAptitude(genes,id)})).sort((a,b)=>b.fit-a.fit);
+ const best=suggestedJob(r),card:PersonSkillCard={top,natural:{
+  strong:ranked.slice(0,2).map(s=>SKILL_SPECS[s.id].label).join(' · '),
+  weak:SKILL_SPECS[ranked[ranked.length-1].id].label
+ }};
  if(best&&best.score>=.12)card.suggest={label:SKILL_SPECS[best.skill].label,job:best.job};
  if(r?.inj&&r.inj[0]+r.inj[1]>.1)card.injured=true;
  if(!top.length)card.note=isDependent(g,u)?'Learning by watching':'No settled skill yet';

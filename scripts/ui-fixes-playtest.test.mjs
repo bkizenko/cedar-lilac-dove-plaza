@@ -20,7 +20,7 @@ test('music ducks under nature ambience and rests are sparse',()=>{
  assert.equal(musicDuck(0),1);
  assert.ok(musicDuck(1)<.5&&musicDuck(1)>0.3);
  assert.ok(musicDuck(.3)>musicDuck(.9));
- assert.ok(musicRestSeconds(0)>=90&&musicRestSeconds(1)<=210);
+ assert.ok(musicRestSeconds(0)===12&&musicRestSeconds(1)===30);
  assert.ok(DEFAULT_AUDIO_SETTINGS.music<DEFAULT_AUDIO_SETTINGS.ambience);
 });
 

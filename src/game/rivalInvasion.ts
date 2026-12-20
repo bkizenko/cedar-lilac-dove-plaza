@@ -1,3 +1,6 @@
+import {observeDefence,posture} from './fieldIntel';
+import {knownStructures} from './structureKnowledge';
+import {hasTaskCommitment} from './workCommitments';
 /** Rival invasions (R1). A rival society that has grown strong picks a target it knows (the player or another society) from relative
  * strength, distance, grievance and opportunity, and runs a campaign the player can see coming:
  *
@@ -39,7 +42,7 @@ import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
 export type InvasionCampaign={id:number;team:number;target:number;hallId:number;x:number;z:number;phase:InvasionPhase;since:number;createdAt:number;
- reason:string;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
+ reason:string;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
  arrivedAt?:number;absentSeconds?:number;endedAt?:number;outcome?:string;warned?:number};
 export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Record<string,number>;cooldown?:Record<string,number>};
 
@@ -145,14 +148,18 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const rel=societyRelation(g,team,target),grievance=target===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):Math.max(rel.grievance,target===0?g.tribe(team).tension||0:0); // BF3: frontier tension cannot start an invasion of the player in years 0-1
   const early=grievance>=R.grievanceEarly&&g.state.time>=R.graceSeconds;
   if(g.state.time<T.first&&!early){considered.push({target,why:`Too early (${Math.round(g.state.time)} s < ${T.first} s)`});continue;}
-  const theirs=Math.max(.5,societyPower(g,target,true)),ratio=mine/theirs;
-  // Opportunity: a target with few armed adults or a thin population invites attack. Read from the same power measure, not hidden stocks.
-  const theirArmed=g.state.units.filter(u=>u.team===target&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&armed(u)).length;
-  const weak=(theirArmed<=2?1:theirArmed<=5?.5:0)*T.weakBonus;
-  const need=Math.max(.8,T.need-.25*military-weak-.3*grievance);
+  const style=posture(g,team);
+  if(style==='trader'&&grievance<.52&&!g.isFoe(team,target))continue;
+  // Last delivered estimate guides reconnaissance. Never read the remote army.
+  const old=(st(g).rivalInvasion?.campaigns??[]).filter(c=>c.team===team&&c.hallId===hall.id&&c.delivered&&c.survey).at(-1)?.survey;
+  const report=knownStructures(g,team,target).find(p=>p.site.id===hall.id);
+  const power=report&&report.observedAt>(old?.at??-1)?report.defensePower:old?.power;
+  const ratio=mine/Math.max(.5,power??3);
+  const weak=power!==undefined&&power<=3?T.weakBonus:0;
+  const need=Math.max(.8,T.need-.25*military-weak-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0));
   let score=(ratio-need)*1.5+grievance*1.2+weak+.25*(aggression-1)-d/reach*.6+(target===0?.1:0);
   for(const m of modifiers){const v=m(g,team,target);if(Number.isFinite(v))score+=v;}
-  if(ratio<need){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
+  if(ratio<need&&g.state.time-Math.max(old?.at??0,report?.observedAt??0)<600){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
   // The whole host must be able to walk there (bridges count, open water does not).
   const walker=adults[0],spot=walker&&g.interactionSpot(walker,hall);
   if(!spot||!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z)){considered.push({target,why:'No land route',score,ratio});continue;}
@@ -165,13 +172,20 @@ function freeAdult(g:Game,u:Unit,team:number){return u.team===team&&u.hp>=u.maxH
 function startCampaign(g:Game,team:number,c:InvasionChoice){
  const s=root(g);while(s.campaigns.length>=R.maxCampaigns){const i=s.campaigns.findIndex(x=>!LIVE.includes(x.phase));if(i<0)return undefined;s.campaigns.splice(i,1);}
  const camp:InvasionCampaign={id:g.id(),team,target:c.target,hallId:c.hall.id,x:c.hall.x,z:c.hall.z,phase:'scouting',since:g.state.time,createdAt:g.state.time,reason:c.reason,armyIds:[],initialArmy:0};
- const home=g.campOf(team),scout=g.state.units.filter(u=>freeAdult(g,u,team)&&u.type==='worker'&&!u.militia&&u.carry===0).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id)[0];
+ const home=g.campOf(team),scout=g.state.units.filter(u=>freeAdult(g,u,team)&&u.type==='worker'&&!u.militia&&u.carry===0&&!u.jobLock&&!hasTaskCommitment(u)).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id)[0];
+ if(!scout)return;
  if(scout){camp.scoutId=scout.id;sendScout(g,scout,camp);}
  s.campaigns.push(camp);return camp;
 }
 function sendScout(g:Game,u:Unit,c:InvasionCampaign){
  g.interruptMission(u);const a=Math.atan2(u.z-c.z,u.x-c.x);
- u.order='move';u.tx=c.x+Math.cos(a)*R.scoutStandMeters;u.tz=c.z+Math.sin(a)*R.scoutStandMeters;u.target=null;u.node=null;u.job=null;u.jobLock=true;u.stationOnArrival=true;
+ let spot=g.interactionSpot(u,g.state.buildings.find(b=>b.id===c.hallId)!);
+ for(let i=0;i<16;i++){
+  const x=c.x+Math.cos(a+i*Math.PI/8)*22,z=c.z+Math.sin(a+i*Math.PI/8)*22;
+  if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)){spot={x,z};break;}
+ }
+ if(!spot)return;
+ u.order='move';u.tx=spot.x;u.tz=spot.z;u.target=null;u.node=null;u.job=null;u.jobLock=true;u.stationOnArrival=true;
  u.workReason=`Scouting ${name(g,c.target)} for ${name(g,c.team)}`;
 }
 function releaseScout(g:Game,c:InvasionCampaign){const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);if(u){u.jobLock=false;u.stationOnArrival=false;const h=g.campOf(c.team);u.order='move';u.tx=h.x;u.tz=h.z;u.workReason='Back from scouting';}c.scoutId=undefined;}
@@ -281,8 +295,30 @@ export function tickRivalInvasion(g:Game){
   if(c.phase==='scouting'){
    const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);
    if(u&&!c.seen&&dist(u,hall)<R.scoutStandMeters+15&&(c.target!==0||g.visibleAt(u.x,u.z))){c.seen=true;if(c.target===0)g.banner(`Strangers from ${name(g,c.team)} were seen watching the village from the treeline.`,7);}
-   if(g.state.time-c.since>=T.scout||u===undefined&&g.state.time-c.since>=T.scout/2){
-    if(!c.seen&&c.target===0)g.banner(`Hunters report ${name(g,c.team)}'s people scouting the land around the village.`,6);
+   if(!u||u.prisoner||g.state.time-c.since>Math.max(600,T.scout*4)){
+    end(g,c,'withdrawn','Scout failed to return');continue;
+   }
+   if(!c.survey){
+    if(dist(u,hall)>26){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
+    c.survey=observeDefence(g,u,hall,35);
+   }
+   const home=g.state.buildings.find(b=>b.team===c.team&&b.type==='townhall'&&b.hp>0)!;
+   if(!g.buildingWorkReached(u,home)){
+    const spot=g.interactionSpot(u,home);
+    if(spot&&!u.target){
+     u.order='move';u.tx=spot.x;u.tz=spot.z;u.stationOnArrival=true;u.workReason='Bringing the scouting report home';
+    }
+    continue;
+   }
+   if(g.state.time-c.since<T.scout){u.order='hold';continue;}
+   c.delivered=true;
+   const style=posture(g,c.team),military=rivalProfile(g,c.team)?.military??.4;
+   const grievance=societyRelation(g,c.team,c.target).grievance;
+   const need=Math.max(.8,T.need-.25*military-(c.survey.armed<=2?T.weakBonus:0)-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0));
+   if(societyPower(g,c.team,false)<Math.max(.5,c.survey.power*1.15)*need){
+    end(g,c,'withdrawn','Scout reported strong defenses');continue;
+   }
+   if(g.state.time-c.since>=T.scout){
     releaseScout(g,c);
     if(c.target===0&&!g.isFoe(c.team,0)){c.phase='demand';c.since=g.state.time;const d=demandFor(g);c.demand={...d,expires:g.state.time+T.demand};
      g.banner(`${name(g,c.team)} demands ${d.food} food and ${d.wood} logs, or war. You have ${Math.round(T.demand/60)} minutes to answer.`,12);g.onSfx?.('horn');}
@@ -331,6 +367,8 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(!c||typeof c!=='object'||!id(c.id)||!team(c.team)||c.team===0||!team(c.target)||c.team===c.target||!id(c.hallId)||!fin(c.x)||!fin(c.z)||!phases.includes(c.phase)||!fin(c.since)||!fin(c.createdAt)||typeof c.reason!=='string'||c.reason.length>120)return false;
   if(!Array.isArray(c.armyIds)||c.armyIds.length>R.maxArmy||!c.armyIds.every(id)||!Number.isInteger(c.initialArmy)||c.initialArmy<0||c.initialArmy>R.maxArmy)return false;
   if(c.scoutId!==undefined&&!id(c.scoutId)||c.prepareUntil!==undefined&&!fin(c.prepareUntil)||c.arrivedAt!==undefined&&!fin(c.arrivedAt)||c.absentSeconds!==undefined&&!fin(c.absentSeconds)||c.endedAt!==undefined&&!fin(c.endedAt)||c.warned!==undefined&&!fin(c.warned))return false;
+  if(c.delivered!==undefined&&(typeof c.delivered!=='boolean'||!c.survey))return false;
+  if(c.survey!==undefined&&(!c.survey||!fin(c.survey.at)||c.survey.at<0||!fin(c.survey.power)||c.survey.power<0||!Number.isSafeInteger(c.survey.armed)||c.survey.armed<0))return false;
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;
  }

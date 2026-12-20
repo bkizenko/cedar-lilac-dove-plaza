@@ -39,9 +39,10 @@ export function methodTrialIssue(g:Game,team:number,id:string):string|null{
  const c=trialCost(d);if(!c)return 'This trial is run at a shipyard';
  const site=d.needs.site??c.site;if(site&&!hasSite(g,team,site))return `Needs a finished ${site}`;
  const t=g.tribe(team),items=(t.items??{}) as Record<string,number>;
- for(const k of d.needs.items??[])if((items[k]||0)<=0)return `Needs some ${k} in the stores`;
+ const held=(k:string)=>k==='ironMetal'?t.iron:k==='copperMetal'?t.copper:(items[k]||0);
+ for(const k of d.needs.items??[])if(held(k)<=0)return `Needs some ${k} in the stores`;
  if((t.wood||0)<c.wood)return `Needs ${c.wood} wood`;if((t.stone||0)<c.stone)return `Needs ${c.stone} stone`;if((t.copper||0)<c.copper)return `Needs ${c.copper} copper`;
- for(const[k,n]of Object.entries(c.items))if((items[k]||0)<(n||0))return `Needs ${n} ${k}`;
+ for(const[k,n]of Object.entries(c.items))if(held(k)<(n||0))return `Needs ${n} ${k}`;
  if(!trialMaker(g,team,d))return `Needs someone at least ${Math.round(d.minMastery*100)}% skilled in ${d.skill}`;
  return null;
 }
@@ -56,7 +57,7 @@ export type MethodTrialResult={accepted:boolean;reason:string};
 export function beginMethodTrial(g:Game,team:number,id:string):MethodTrialResult{
  const issue=methodTrialIssue(g,team,id);if(issue)return{accepted:false,reason:issue};
  const d=methodDef(id)!,c=trialCost(d)!,t=g.tribe(team),items=(t.items??={}) as Record<string,number>,maker=trialMaker(g,team,d)!,m=ensureMethodRecord(g,team,id)!;
- t.wood-=c.wood;t.stone-=c.stone;t.copper-=c.copper;for(const[k,n]of Object.entries(c.items))items[k]=(items[k]||0)-(n||0);
+ t.wood-=c.wood;t.stone-=c.stone;t.copper-=c.copper;for(const[k,n]of Object.entries(c.items)){if(k==='ironMetal')t.iron-=n||0;else if(k==='copperMetal')t.copper-=n||0;else items[k]=(items[k]||0)-(n||0);}
  m.pending={makerId:maker.u.id,startedAt:g.state.time,readyAt:g.state.time+Math.max(1,c.seconds)};m.stage='trial';
  return{accepted:true,reason:`Inputs paid; a trial of ${d.name.toLowerCase()} is under way`};
 }
@@ -71,6 +72,9 @@ function resolve(g:Game,team:number,id:string,m:MethodState){
  const chance=maker?methodTrialChance(g,team,id,personMastery(g,maker,d.skill)):0;
  const roll=methodTrialRoll(g,team,id,m.trials);m.trials++;
  if(maker&&roll<chance){
+  // A successful trial is adoption. Future loads are ore; old metal stays metal.
+  if(id==='metal.oreSmelting')g.tribe(team).copperMetallurgyVersion=1;
+  if(id==='metal.ironSmelting')g.tribe(team).ironMetallurgyVersion=1;
   m.stage='working';m.workingAt=g.state.time;m.lastPractisedAt=g.state.time;m.insight=1;m.ceiling=Math.max(m.ceiling,1);m.orphanedAt=undefined;
   if(!m.holders.includes(maker.id))m.holders.unshift(maker.id);
   const c=trialCost(d);if(c&&'recipe' in d.trial){const t=g.tribe(team),items=(t.items??={}) as Record<string,number>;for(const[k,n]of Object.entries(PRODUCTION_RECIPES[d.trial.recipe].outputs)){if(k==='copperMetal')t.copper+=n||0;else if(k==='ironMetal')t.iron=(t.iron||0)+(n||0);else items[k]=(items[k]||0)+(n||0);}}

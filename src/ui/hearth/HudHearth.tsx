@@ -24,7 +24,7 @@ import {PreviouslyCard} from './PreviouslyCard';
 import {WhileAwayDigest} from '../WhileAwayDigest';
 import {LoadedSaveCard} from '../LoadedSaveCard';
 import {YearEndReview,YearDockCard} from '../YearEndReview';
-import {FirstHourGoals} from '../FirstHourGoals';
+import {FirstHourGoals} from '../FirstHourGoals.tsx';
 import {QuietSeasonCue} from '../QuietSeasonCue';
 import {SavedCue} from '../SavedCue';
 import {OldSaveNoteCard} from './OldSaveNoteCard';

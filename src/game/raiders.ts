@@ -86,9 +86,10 @@ export function establishRaiderCamps(g: Game) {
       const camp = g.makeBld("hut", x, z, 3);
       camp.build = 1; camp.hp = camp.maxHp; camp.raiderCamp = true;
       g.state.buildings.push(camp); g.state.walkDirty = true;
-      g.tribe(3).food += 60; // Enough to reach the opening grace; later supplies must be gathered or stolen.
-      for (let i = 0; i < 2; i++) {
-        const angle = i * Math.PI, spot = { x: x + Math.cos(angle) * 6, z: z + Math.sin(angle) * 6 };
+      // Founders carry an opening reserve, never a free refill at dispatch.
+      g.tribe(3).food += 240;
+      for (let i = 0; i < MIN_RAID_PARTY+1; i++) {
+        const angle = i * Math.PI/2, spot = { x: x + Math.cos(angle) * 6, z: z + Math.sin(angle) * 6 };
         for (let j = 0; j < 16; j++) {
           const a = angle + j * Math.PI / 8, sx = x + Math.cos(a) * 6, sz = z + Math.sin(a) * 6;
           if (g.walkable(sx, sz) && g.workBoard.connected(g, x, z, sx, sz)) { spot.x = sx; spot.z = sz; break; }
@@ -129,6 +130,11 @@ export function dispatchExistingCampRaid(g:Game){
    // paid party turns back without ever raiding.
    able=able.slice(0,Math.max(0,campGuardsAtHome(g,camp)-1));
    if(!raidPartyViable(able.length))continue;
+   const resistance=report.defence??0;
+   const strength=able.reduce((sum,u)=>sum+Math.max(.2,u.dmg/10)*u.hp/u.maxHp,0);
+   if(resistance>strength*1.5)continue;
+   const wanted=Math.max(MIN_RAID_PARTY,Math.ceil(resistance)+1,Math.floor(able.length*.7));
+   able=able.slice(0,wanted);
    const sent:Unit[]=[];
    for(const u of able){if(beginCampTrip(g,u,report))sent.push(u);}
    if(!sent.length)continue;
@@ -188,7 +194,7 @@ function localForage(g: Game, u: Unit, camp: Building, dt: number) {
     u.blockedTask = node.id; u.retryWorkAt = g.state.time + 30;
     u.node = null; node = null; u.gatherT = 0;
   }
-  if (!node && g.tribe(3).food >= Math.max(24, foodDemand(g, 3) * 180)) return false;
+  if (!node && g.tribe(3).food >= Math.max(84, foodDemand(g, 3) * 520)) return false;
   if (!node) {
     const candidates = g.state.forage.filter(n => n.amount >= 1 &&
       Math.hypot(n.x - camp.x, n.z - camp.z) < 55 &&
@@ -277,7 +283,11 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
       return true;
     }
   }
-  if (localForage(g, u, camp, dt)) return true;
+  // One patrol follows expanding spokes beyond the former 56 m limit.
+  // No target position is read until the patrol actually observes a store.
+  const patrol=roaming&&g.state.finiteRaiderCampVersion===1&&g.tribe(3).food>24&&
+   g.state.units.find(p=>p.team===3&&p.hp>0&&p.homeCamp===camp.id&&!p.prisoner)?.id===u.id;
+  if (!patrol&&localForage(g, u, camp, dt)) return true;
   // Finish each leg before choosing another. The old five-second redirect kept
   // distant patrols circling in place and regularly selected water/cliffs.
   if (u.order === "move" && u.stuckT <= 6) {
@@ -285,14 +295,14 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
     return true;
   }
   if (u.wanderT <= 0 || u.stuckT > 6) {
-    const radius = roaming ? 28 + ((Math.floor(g.state.time / 90) + u.id) % 3) * 14 : 8;
-    const base = (g.state.time / 11 + u.id) % (Math.PI * 2);
+    const radius = patrol?Math.min(g.world.islandR*.9,Math.hypot(camp.x,camp.z)+40+Math.floor(g.state.time/120)%4*38):roaming ? 28 + ((Math.floor(g.state.time / 90) + u.id) % 3) * 14 : 8;
+    const base = patrol?Math.atan2(-camp.z,-camp.x)+((Math.floor(g.state.time/45)%9)-4)*.16:(g.state.time / 11 + u.id) % (Math.PI * 2);
     for (let i = 0; i < 12; i++) {
       const angle = base + i * Math.PI / 6;
       const x = camp.x + Math.cos(angle) * radius, z = camp.z + Math.sin(angle) * radius;
       if (!g.walkable(x, z) || !g.workBoard.connected(g, u.x, u.z, x, z)) continue;
       u.tx = x; u.tz = z; u.order = "move"; u.stuckT = 0;
-      u.workReason = roaming ? "Patrolling nearby paths for supply carriers" : "Watching paths near the raider camp";
+      u.workReason = patrol?"Scouting for occupied stores":roaming ? "Patrolling nearby paths for supply carriers" : "Watching paths near the raider camp";
       g.steer(u, dt); return true;
     }
     u.order = "hold"; u.wanderT = 5;

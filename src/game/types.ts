@@ -407,6 +407,7 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  nextRecruitAt?:number;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
   raidLoot?: Partial<Record<ResKind,number>>;
@@ -488,6 +489,7 @@ export type Tribe = {
   identity?:import('./societyIdentity').SocietyIdentity;
   inheritedCropTrials?:import("./communityHandoverTypes").InheritedCropTrial[];
   animalProcessingVersion?:1;
+  stoneStage?:0|1|2|3;
   productionPractice?:Partial<Record<import('./production').ProductionRecipe,import('./productionPractice').ProductionDemonstration>>;
   observedMethods?:Partial<Record<import('./production').ProductionRecipe,import('./observedKnowledge').ObservedMethod>>;
   basketOrigins?:{origin:import('./pottery').PotteryOrigin;count:number}[];
@@ -627,6 +629,8 @@ export type GameState = {
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;
   cerealProcessing?:import('./cerealRules').CerealLedger;
+  equipmentOrders?:import('./equipmentOrders').EquipmentOrder[];
+  batchOrders?:import('./batchOrders').BatchOrder[];
   production?:import('./production').ProductionState;
   /** Per-building input/output buffers (buildingStores.ts); absent in older saves = every buffer empty. */
   buildingStores?:import('./buildingStores').BuildingStoreState;
