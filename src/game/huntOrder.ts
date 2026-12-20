@@ -37,6 +37,8 @@ export function huntOffer(g:Game,animal:Critter,selectedIds?:readonly number[]):
   source='nearest';
   const want=danger>0?HUNT_ORDER_RULES.dangerousParty:HUNT_ORDER_RULES.ordinaryParty;
   const pool=g.state.units.filter(u=>canHunt(u)&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!u.emergency&&!u.recalled&&!u.buildOrder&&u.drill==null&&u.escortId===undefined&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.carry===0&&(u.order==='hold'||u.order==='idle'));
+  // Boris 12-20: an explicit Hunt overrides ordinary work. With nobody idle, take the nearest people who are only gathering or hauling-empty (never building, producing, committed or on duty).
+  if(!pool.length)pool.push(...g.state.units.filter(u=>canHunt(u)&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!u.emergency&&!u.recalled&&!u.buildOrder&&u.drill==null&&u.escortId===undefined&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.carry===0&&!u.productionProjectId&&!u.resting&&!u.shelterId&&u.order==='gather'));
   if(!pool.length)return{ok:false,reason:`Nobody is free to ${verb.toLowerCase()} it`,suggest:'Select some people first, or free someone with Clear orders.'};
   const armed=pool.filter(armedFor),from=armed.length||danger>0?armed:pool;
   if(!from.length)return{ok:false,reason:`A ${animal.species} is dangerous and nobody free is armed`,suggest:'Arm hunters with spears or bows, then select three and click it.'};
