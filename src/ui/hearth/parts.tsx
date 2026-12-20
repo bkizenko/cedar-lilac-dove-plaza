@@ -164,10 +164,10 @@ export function PlacementCard({hud,engine,extra}:{hud:HudSnapshot;engine:Engine|
 const JOBS:{id:string;label:string;icon:ReactNode;need?:(h:HudSnapshot)=>boolean}[]=[
  {id:'food',label:'Food',icon:<Wheat size={28}/>},{id:'wood',label:'Logs',icon:<RES_ICON.wood size={28}/>},{id:'stone',label:'Stone',icon:<RES_ICON.stone size={28}/>},
  {id:'copper',label:'Copper',icon:<RES_ICON.copper size={28}/>,need:h=>h.age>=1||h.copper>0},{id:'iron',label:'Iron',icon:<RES_ICON.iron size={28}/>,need:h=>h.age>=2},
- {id:'hunt',label:'Hunt',icon:<Footprints size={28}/>},{id:'drill',label:'Drill',icon:<Sword size={28}/>,need:h=>h.age>=1},
+ {id:'drill',label:'Drill',icon:<Sword size={28}/>,need:h=>h.age>=1},
  {id:'auto',label:'Auto',icon:<Play size={28}/>},
 ];
-const JOB_TIP:Record<string,string>={food:'Gather berries and fish',wood:'Cut logs',stone:'Quarry stone',copper:'Gather discovered copper',iron:'Gather iron',hunt:'Hunt deer, boar and goats',drill:'Practise at a barracks: better fighting, less work',rest:'Recover, then resume work',auto:'Release the job lock; follow village priorities'};
+const JOB_TIP:Record<string,string>={food:'Gather berries, fish and hunt game',wood:'Cut logs',stone:'Quarry stone',copper:'Gather discovered copper',iron:'Gather iron',hunt:'Hunt deer, boar and goats',drill:'Practise at a barracks: better fighting, less work',rest:'Recover, then resume work',auto:'Release the job lock; follow village priorities'};
 function MatchupChip({engine,hud}:{engine:Engine;hud:HudSnapshot}){
  const g=engine.game,mine=g.selectedUnits().find(u=>u.team===0&&u.hp>0&&u.militia);
  const foe=mine?g.state.units.filter(u=>u.team!==0&&u.hp>0&&g.isFoe(0,u.team)).map(u=>({u,d:Math.hypot(u.x-mine.x,u.z-mine.z)})).sort((a,b)=>a.d-b.d)[0]:undefined;
