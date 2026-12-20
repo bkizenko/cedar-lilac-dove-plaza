@@ -2,7 +2,7 @@ import {boxDragIntent} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
 import {runSliced,sliceDiagnostics,macrotask} from './runSliced';
-import {stockSnapshot,stockSpent,undoPlacement,type PlacementUndo} from '../ui/commandUndo';
+import {stockSnapshot,stockSpent,undoPlacement,undoIssue,type PlacementUndo} from '../ui/commandUndo';
 import {draftCartChoices} from './draftCart';
 import {ProductionDeliveryChannel,type ProductionDelivery} from './productionDelivery';
 import {storedVillageCandidates,chooseStoredVillage,type StoredVillageCandidate} from './simulationLifecycle';
@@ -697,6 +697,7 @@ export class Engine {
   private onKeyDown = (e: KeyboardEvent) => {
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
     const target=e.target as HTMLElement|null;
+    if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)this.undoViaKeyboard();return;}
     const rot=e.code==='KeyR'?(e.shiftKey?-1:1):e.code==='KeyQ'?-1:e.code==='KeyE'?1:0;
     if(rot&&this.canRotateAnyPlacement()&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true],dialog[open],[role=dialog]')){
       e.preventDefault();if(!e.repeat)this.rotatePlacementBy(rot);return;
@@ -837,7 +838,7 @@ export class Engine {
           for(const u of this.game.state.units){if(u.team!==0||u.hp<=0)continue;const point=this.view.project(u.x,u.y+.6,u.z);if(!point.behind&&point.x>=Math.min(this.drag.sx,this.drag.x)&&point.x<=Math.max(this.drag.sx,this.drag.x)&&point.y>=Math.min(this.drag.sy,this.drag.y)&&point.y<=Math.max(this.drag.sy,this.drag.y)&&!ids.includes(u.id))ids.push(u.id);}
           if(!ids.length){
             const box={minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)},treeIds:number[]=[];
-            for(const tree of this.game.state.trees){if(tree.amount<=0||!this.game.visibleAt(tree.x,tree.z))continue;if(projectedTreeInBox((x,y,z)=>this.view.project(x,y,z),tree,box))treeIds.push(tree.id);}
+            for(const tree of this.game.state.trees){if(tree.amount<=0||!this.game.exploredAt(tree.x,tree.z))continue;if(projectedTreeInBox((x,y,z)=>this.view.project(x,y,z),tree,box))treeIds.push(tree.id);}
             if(treeIds.length){this.markTrees(treeIds);this.drag=null;this.pushHud();return;}
             if(this.gatherInBox(box)){this.drag=null;this.pushHud();return;}
           }
@@ -868,12 +869,12 @@ export class Engine {
         if (picked === 0) {
           const ids: number[] = [];
           for (const tree of this.game.state.trees) {
-            if (tree.amount <= 0 || !this.game.visibleAt(tree.x, tree.z)) continue;
+            if (tree.amount <= 0 || !this.game.exploredAt(tree.x, tree.z)) continue;
             if (projectedTreeInBox((x,y,z)=>this.view.project(x,y,z),tree,{minx,maxx,miny,maxy})) ids.push(tree.id);
           }
           if (ids.length) this.markTrees(ids);
           else if(!this.loggingMode&&this.gatherInBox({minx,maxx,miny,maxy})){/* stone / animal order issued */}
-          else if(this.loggingMode)this.game.banner("No visible trees in the box — drag across the trunks or crowns",3);
+          else if(this.loggingMode)this.game.banner("No trees in the box — drag across the trunks or crowns",3);
         }
       } else {
         this.leftClick(p.x, p.y, e.shiftKey);
@@ -968,7 +969,7 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate')placeFacingGate(this.game,this.ghostPos,this.gateFacing);
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};queueConstruction(this.game,site,[]);}}} // a laid-out site is built: the two nearest free adults are given it, manual or auto
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();queueConstruction(this.game,site,[]);}}} // a laid-out site is built: the two nearest free adults are given it, manual or auto
       this.updateGhost();
       this.pushHud();
       return;
@@ -1241,6 +1242,15 @@ export class Engine {
 
   /** The most recent build placement, for the short undo chip. */
   lastPlacement:PlacementUndo|null=null;
+  /** Ctrl/Cmd+Z: undo placements newest first, skipping sites already gone; stops at one whose building work has started. */
+  placementHistory:PlacementUndo[]=[];
+  undoViaKeyboard(){
+    while(this.placementHistory.length){const u=this.placementHistory[this.placementHistory.length-1];const issue=undoIssue(this.game,u);
+      if(issue==='That site is already gone'){this.placementHistory.pop();continue;}
+      if(issue){this.game.banner(issue,3);return{accepted:false,reason:issue};}
+      this.placementHistory.pop();this.lastPlacement=u;return this.undoLastPlacement();}
+    this.game.banner('Nothing to undo',2);return{accepted:false,reason:'Nothing to undo'};
+  }
   undoLastPlacement(){const u=this.lastPlacement;this.lastPlacement=null;if(!u)return{accepted:false,reason:'Nothing to undo'};const r=undoPlacement(this.game,u);this.game.banner(r.reason,3);this.pushHud();return r;}
   recycle() {
     this.game.recycleSelected();
