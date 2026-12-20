@@ -38,8 +38,12 @@ test('the panel renders a Hunt button for a wild deer and the penning note says 
  const {g}=fixture();const html=render(g);
  assert.match(html,/Hunt this deer/);assert.match(html,/Tame \/ Pen: A wild deer cannot be penned or tamed/);assert.doesNotMatch(html,/right-click/);
 });
-test('nobody free: the reason is shown and no order is wasted',()=>{
+test('everyone gathering: an explicit Hunt takes the nearest gatherers off their work',()=>{
  const {g,animal}=fixture();for(const u of g.state.units)u.order='gather';
+ const offer=huntOffer(g,animal);assert.equal(offer.ok,true);assert.equal(offer.source,'nearest');assert.ok(offer.hunters.length>0);
+});
+test('nobody free: the reason is shown and no order is wasted',()=>{
+ const {g,animal}=fixture();for(const u of g.state.units){u.order='gather';u.carry=3;}
  const offer=huntOffer(g,animal);assert.equal(offer.ok,false);assert.match(offer.reason,/Nobody is free/);assert.match(render(g),/Nobody is free/);
 });
 test('dangerous game in a megafauna world: unarmed hunters are refused with a reason and a party suggestion',()=>{
