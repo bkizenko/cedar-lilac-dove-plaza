@@ -7,7 +7,7 @@ def rock_shelter(lod):
     q=G(201);n,m=((160,92),(80,44),(30,18))[lod];U=np.linspace(-1,1,n);W=10.5;A=np.zeros((n,m,3));sv=np.linspace(0,1,m)
     for i,u in enumerate(U):
         d=max(0,1-abs(u*1.12-.04)**2.6);dp=3.9*d**.7;h=(5.9+1.0*math.sin(u*2.3+.6)-.7*abs(u)**3-(2.6*max(0,abs(u)-.72)/.28));lip=2.0+.9*(1-d)+.25*math.sin(u*7);x=u*W;ht=max(.02,(1-abs(u)**5))**.6*(1+.10*math.sin(u*9+1)+.02*math.sin(u*21));h*=ht;lip=min(lip,h*.6)
-        P=np.array([(-.3,.9-dp),(.35*lip,.75-dp),(.80*lip,.95-dp*.75),(1.02*lip,.95-dp*.35),(1.04*lip,1.30),(max(1.35*lip,h*.45),1.50),(h*.74,1.42),(h*.95,1.12),(h,.3),(h*1.0,-3.2),(h*.70,-6.5),(-.4,-9.2)])
+        P=np.array([(-.12,.9-dp),(.35*lip,.75-dp),(.80*lip,.95-dp*.75),(1.02*lip,.95-dp*.35),(1.04*lip,1.30),(max(1.35*lip,h*.45),1.50),(h*.74,1.42),(h*.95,1.12),(h,.3),(h*1.0,-3.2),(h*.70,-6.5),(-.12,-9.2)])
         s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];s/=s[-1];t=np.interp(sv,np.linspace(0,1,12),s*.55+np.linspace(0,1,12)*.45);A[i,:,0]=x;A[i,:,1]=np.interp(t,s,P[:,0]);A[i,:,2]=np.interp(t,s,P[:,1])
     N=unit(np.cross(np.gradient(A,axis=0),np.gradient(A,axis=1)));N*=1 if N[n//2,m//2,2]>0 else -1
     st=np.sin(A[...,1]*7.5+2.2*noise(A*[.4,.5,.4],1.,3))*.5+.5;am=np.clip(A[...,1]/.5,0,1);bed=np.floor(A[...,1]*1.15+.8*noise(A*[.12,0,.12],1.,8))
