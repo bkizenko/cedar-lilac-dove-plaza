@@ -57,12 +57,12 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,ini
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[mode,hasSave]);
  return <div className={mode?'hw-start is-setting':'hw-start is-landing'} role="dialog" aria-modal="true" aria-labelledby="hw-start-title" data-ui>
-  <DawnValley/>
+  {mode?<DawnValley/>:<div aria-hidden="true" className="hw-title-art"/>}
   <div ref={dialog} className="hw-start-card">
-   <p className="hw-start-kicker">From a single fire</p>
+   {mode&&<p className="hw-start-kicker">From a single fire</p>}
    <h1 id="hw-start-title" className="hw-start-title">Hearthwild</h1>
    {!mode&&<><ul className="hw-start-choices" aria-label="Start">
-    {choices.map((m,i)=>{const c=CHOICE[m],I=c.Icon;return <li key={m}><button type="button" className={i===0?'hw-start-choice is-primary':'hw-start-choice'} data-start={m} autoFocus={i===0} onClick={()=>pick(m)}><I size={28} aria-hidden/><span><b>{c.label}</b><small>{c.line}{m==='continue'&&engine?.game.state.seed!==undefined?` Seed ${engine.game.state.seed}.`:''}</small></span></button></li>;})}
+    {choices.map((m,i)=>{const c=CHOICE[m],I=c.Icon;return <li key={m}><button type="button" className={i===0?'hw-start-choice is-primary':'hw-start-choice'} data-start={m} title={m==='continue'&&engine?'Return to village '+engine.game.state.seed:c.line} autoFocus={i===0} onClick={()=>pick(m)}><I size={28} aria-hidden/><span><b>{c.label}</b><small>{c.line}{m==='continue'&&engine?.game.state.seed!==undefined?` Seed ${engine.game.state.seed}.`:''}</small></span></button></li>;})}
    </ul><SavedWorldsPanel engine={engine} allowSave={false} onLoaded={onContinue}/></>}
    {mode&&<section className="hw-start-setup" aria-label={mode==='tutorial'?'Tutorial world':'New game options'}>
     <header><button type="button" className="hw-start-back" onClick={()=>setMode(null)}><ChevronLeft size={20}/>Back</button><h2>{mode==='tutorial'?'Tutorial world':'New game'}</h2></header>
