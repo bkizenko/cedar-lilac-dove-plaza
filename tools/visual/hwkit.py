@@ -289,3 +289,39 @@ def place_real(m,texdir,name='m',M=None,bump=1.):
             else:nt.links.new(x.outputs[0],b.inputs['Base Color'])
         me.materials.append(mat);o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);obs.append(o)
     return obs
+
+# ---------- textured export: shared tiling maps by relative address, colour in COLOR_0
+TEXTAGS=['wood','thatch','hide','daub','rock','earth','grass'];GAIN=3.6
+def split_tags(m,foliage):
+    """one mesh per surface: (mesh with uv, material name)"""
+    if not len(m.t):return []
+    C=m.t.reshape(-1);tg=m.k[m.t[:,0]] if len(m.k)==len(m.v) else np.zeros(len(m.t),int);bu=boxuv(m);own=np.zeros(len(C),bool)
+    if m.uv is not None:own=(np.abs(m.uv[C]-.002).max(1)>1e-9).reshape(-1,3).any(1).repeat(3)
+    UV=np.where(own[:,None],m.uv[C] if m.uv is not None else 0,bu);out=[]
+    for g in np.unique(tg):
+        nm=TAGS[g];lo=(np.where(tg==g)[0][:,None]*3+np.arange(3)).reshape(-1);tx=nm in TEXTAGS;uv=UV[lo]/np.array(SCALE.get(nm,(1,1)));key=np.concatenate([C[lo][:,None],np.round(uv*4096)],1) if tx else C[lo][:,None];_,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);src=C[lo][fi]
+        o=Mesh(m.v[src],inv.reshape(-1,3),np.clip(m.c[src]*(GAIN if tx else 1),0,1),m.n[src],uv=uv[fi]);out.append((o,nm if tx else ('leaf' if foliage else 'plain')))
+    return out
+def write_glb_tex(path,name,lods,texrel,extras=None):
+    """lods: [(solid, foliage), ...]. Materials HW_<surface>; images are shared files, never embedded"""
+    parts=[[p for m,f in((a,False),(b,True)) for p in split_tags(m,f)] for a,b in lods];names=sorted({n for L in parts for _,n in L});buf=bytearray();views=[];acc=[];imgs=[];texs=[];mats=[]
+    def add(a,ct,ty,target,norm=False,mm=False):
+        while len(buf)%4:buf.append(0)
+        views.append({'buffer':0,'byteOffset':len(buf),'byteLength':a.nbytes,'target':target});buf.extend(a.tobytes());acc.append({'bufferView':len(views)-1,'componentType':ct,'count':len(a) if ty!='SCALAR' else a.size,'type':ty,**({'normalized':True} if norm else {}),**({'min':a.min(0).tolist(),'max':a.max(0).tolist()} if mm else {})});return len(acc)-1
+    for n in names:
+        mt={'name':'HW_'+n,'doubleSided':n in('leaf','hide','thatch'),'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.95}}
+        if n in TEXTAGS:
+            for k in('base','normal'):imgs.append({'uri':f'{texrel}/{n}_{k}.jpg'});texs.append({'source':len(imgs)-1,'sampler':0})
+            mt['pbrMetallicRoughness']['baseColorTexture']={'index':len(texs)-2};mt['normalTexture']={'index':len(texs)-1}
+        mats.append(mt)
+    nodes=[{'name':name,'children':[],'extras':extras or {}}];meshes=[]
+    for i,L in enumerate(parts):
+        pr=[]
+        for m,n in L:
+            at={'POSITION':add(m.v.astype('<f4'),5126,'VEC3',34962,mm=True),'NORMAL':add(unit(m.n).astype('<f4'),5126,'VEC3',34962),'COLOR_0':add((np.concatenate([m.c,np.ones((len(m.c),1))],1)*65535+.5).astype('<u2'),5123,'VEC4',34962,True)}
+            if n in TEXTAGS:at['TEXCOORD_0']=add((m.uv*[1,-1]).astype('<f4'),5126,'VEC2',34962)
+            pr.append({'attributes':at,'indices':add(m.t.astype('<u2' if len(m.v)<65536 else '<u4').reshape(-1),5123 if len(m.v)<65536 else 5125,'SCALAR',34963),'material':names.index(n)})
+        meshes.append({'name':f'{name}_LOD{i}','primitives':pr});nodes[0]['children'].append(len(nodes));nodes.append({'name':f'{name}_LOD{i}','mesh':i})
+    while len(buf)%4:buf.append(0)
+    g={'asset':{'version':'2.0','generator':'hearthwild tools/visual','copyright':'Original work for this game'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':nodes,'meshes':meshes,'materials':mats,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)}],**({'images':imgs,'textures':texs,'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}]} if imgs else {})}
+    j=json.dumps(g,separators=(',',':')).encode();j+=b' '*(-len(j)%4);os.makedirs(os.path.dirname(path),exist_ok=True);open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf));return [sum(m.tris for m,_ in L) for L in parts],[len(L) for L in parts]

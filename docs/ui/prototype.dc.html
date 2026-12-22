@@ -19,7 +19,8 @@ a{color:#e2b266}a:hover{color:#f3cf8c}
 .hw-medal{background:url(/_blob/b085d5f55bfa3696f63c19dbbf2281f6) center/100% 100%;filter:drop-shadow(0 5px 7px rgba(0,0,0,.6));transition:transform .14s,filter .14s}
 .hw-medal:hover{transform:translateY(-3px);filter:drop-shadow(0 8px 9px rgba(0,0,0,.6)) brightness(1.3)}
 .hw-pit{background:radial-gradient(circle at 50% 34%,#5b4a36 0,#33271b 58%,#1c140d 100%);box-shadow:inset 0 5px 14px rgba(0,0,0,.75),inset 0 -1px 0 rgba(234,223,200,.16)}
-.hw-ico{fill:currentColor;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.75))}
+.hw-ico{display:inline-block;flex:none;background:url(/_blob/a450749dcb160fef8d8d45693b12f597) 0 0/800% 800%;filter:brightness(1.32) saturate(1.1)}
+.hw-s{filter:brightness(1.85) saturate(1.15) contrast(.92)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.hw-medal{transition:none}}
@@ -31,7 +32,7 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <div class="hw-hide" style="position: absolute; left: 18px; top: 18px; border-radius: 6px; border: 2px solid #15100b; outline: 1px solid rgba(214,182,128,.42); outline-offset: -5px; padding: 13px 16px; display: grid; grid-template-columns: repeat(5, 70px); gap: 7px 6px">
 <sc-for list="{{strip}}" as="s" hint-placeholder-count="15">
 <div title="{{s.name}}" style="display: flex; align-items: center; gap: 6px; height: 27px">
-<svg class="hw-ico" viewBox="0 0 512 512" width="25" height="25" role="img" aria-label="{{s.name}}" style="color: {{s.color}}"><path d="{{s.d}}"></path></svg>
+<span class="hw-ico hw-s" role="img" aria-label="{{s.name}}" style="width: 31px; height: 31px; background-position: {{s.d}}"></span>
 <span style="font-size: 19px; line-height: 1; color: {{s.ink}}">{{s.n}}</span>
 </div>
 </sc-for>
@@ -39,13 +40,13 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 
 <div style="position: absolute; right: 18px; top: 18px; display: flex; align-items: flex-start; gap: 0">
 <div class="hw-hide" style="margin-top: 11px; margin-right: -26px; padding: 0 44px 0 18px; height: 62px; border-radius: 6px; border: 2px solid #15100b; outline: 1px solid rgba(214,182,128,.42); outline-offset: -5px; display: flex; align-items: center; gap: 20px">
-<div title="People and beds" style="display: flex; align-items: center; gap: 7px; font-size: 23px"><svg class="hw-ico" viewBox="0 0 512 512" width="26" height="26" role="img" aria-label="People"><path d="{{i.people}}"></path></svg><span>12</span><span style="font-size: 17px; color: #b9a582">14</span></div>
-<div title="Mood" style="display: flex; align-items: center; gap: 8px"><svg class="hw-ico" viewBox="0 0 512 512" width="25" height="25" role="img" aria-label="Mood" style="color: #d0685a"><path d="{{i.heart}}"></path></svg><div style="width: 74px; height: 9px; border-radius: 5px; background: #120c07; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(234,223,200,.18)"><div style="width: 84%; height: 100%; border-radius: 5px; background: linear-gradient(#a9bd74, #6f8547)"></div></div></div>
-<div title="Outside" style="display: flex; align-items: center; gap: 5px; font-size: 20px"><svg class="hw-ico" viewBox="0 0 512 512" width="25" height="25" role="img" aria-label="Temperature" style="color: #a9c3cd"><path d="{{i.cold}}"></path></svg><span>4°</span></div>
+<div title="People and beds" style="display: flex; align-items: center; gap: 7px; font-size: 23px"><span class="hw-ico hw-s" role="img" aria-label="People" style="width: 33px; height: 33px; background-position: {{i.people}}"></span><span>12</span><span style="font-size: 17px; color: #b9a582">14</span></div>
+<div title="Mood" style="display: flex; align-items: center; gap: 8px"><span class="hw-ico hw-s" role="img" aria-label="Mood" style="width: 33px; height: 33px; background-position: {{i.heart}}"></span><div style="width: 74px; height: 9px; border-radius: 5px; background: #120c07; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(234,223,200,.18)"><div style="width: 84%; height: 100%; border-radius: 5px; background: linear-gradient(#a9bd74, #6f8547)"></div></div></div>
+<div title="Outside" style="display: flex; align-items: center; gap: 5px; font-size: 20px"><span class="hw-ico hw-s" role="img" aria-label="Temperature" style="width: 33px; height: 33px; background-position: {{i.cold}}"></span><span>4°</span></div>
 <div style="display: flex; gap: 4px">
-<button aria-label="Pause" style="width: 34px; height: 44px; display: grid; place-items: center; color: #b9a582"><svg class="hw-ico" viewBox="0 0 512 512" width="20" height="20" aria-hidden="true"><path d="{{i.pause}}"></path></svg></button>
-<button aria-label="Play" style="width: 34px; height: 44px; display: grid; place-items: center; color: #f0b45a"><svg class="hw-ico" viewBox="0 0 512 512" width="24" height="24" aria-hidden="true"><path d="{{i.play}}"></path></svg></button>
-<button aria-label="Faster" style="width: 34px; height: 44px; display: grid; place-items: center; color: #b9a582"><svg class="hw-ico" viewBox="0 0 512 512" width="24" height="24" aria-hidden="true"><path d="{{i.fast}}"></path></svg></button>
+<button aria-label="Pause" style="width: 34px; height: 44px; display: grid; place-items: center; color: #b9a582"><span class="hw-ico hw-s" aria-hidden="true" style="width: 20px; height: 20px; background-position: {{i.pause}}; opacity: .55"></span></button>
+<button aria-label="Play" style="width: 34px; height: 44px; display: grid; place-items: center; color: #f0b45a"><span class="hw-ico hw-s" aria-hidden="true" style="width: 32px; height: 32px; background-position: {{i.play}}"></span></button>
+<button aria-label="Faster" style="width: 34px; height: 44px; display: grid; place-items: center; color: #b9a582"><span class="hw-ico hw-s" aria-hidden="true" style="width: 24px; height: 24px; background-position: {{i.fast}}; opacity: .55"></span></button>
 </div>
 </div>
 <div class="hw-medal" title="Autumn" style="position: relative; width: 92px; height: 92px">
@@ -53,13 +54,13 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <g fill="none" stroke-width="6"><path d="M46 17A29 29 0 0 1 75 46" stroke="#8aa35c"></path><path d="M75 46A29 29 0 0 1 46 75" stroke="#d9b65a"></path><path d="M46 75A29 29 0 0 1 17 46" stroke="#b8622f"></path><path d="M17 46A29 29 0 0 1 46 17" stroke="#b9cdd6"></path></g>
 <path d="M21 59l12-4-5-7z" fill="#fff3d6" stroke="#1a120b" stroke-width="1.5"></path>
 </svg>
-<svg class="hw-ico" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true" style="position: absolute; left: 30px; top: 30px; color: #f3c46c"><path d="{{i.dry}}"></path></svg>
+<span class="hw-ico hw-s" aria-hidden="true" style="width: 32px; height: 32px; background-position: {{i.dry}}; position: absolute; left: 30px; top: 30px"></span>
 </div>
 </div>
 
 <div style="position: absolute; right: 26px; top: 134px; display: flex; flex-direction: column; gap: 12px">
-<button aria-label="Fire is low on wood" title="Fire is low on wood" class="hw-medal" style="position: relative; width: 60px; height: 60px; display: grid; place-items: center; color: #f0874a"><svg class="hw-ico" viewBox="0 0 512 512" width="34" height="34" aria-hidden="true"><path d="{{i.fire}}"></path></svg></button>
-<button aria-label="3 people need coats" title="3 people need coats" class="hw-medal" style="position: relative; width: 60px; height: 60px; display: grid; place-items: center; color: #dcc59a"><svg class="hw-ico" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true"><path d="{{i.coat}}"></path></svg><span style="position: absolute; right: -3px; top: -3px; min-width: 22px; height: 22px; border-radius: 11px; background: #9c3b22; box-shadow: 0 0 0 2px #1a120b; font-size: 15px; line-height: 22px; text-align: center">3</span></button>
+<button aria-label="Fire is low on wood" title="Fire is low on wood" class="hw-medal" style="position: relative; width: 60px; height: 60px; display: grid; place-items: center; color: #f0874a"><span class="hw-ico" aria-hidden="true" style="width: 42px; height: 42px; background-position: {{i.fire}}"></span></button>
+<button aria-label="3 people need coats" title="3 people need coats" class="hw-medal" style="position: relative; width: 60px; height: 60px; display: grid; place-items: center; color: #dcc59a"><span class="hw-ico" aria-hidden="true" style="width: 40px; height: 40px; background-position: {{i.coat}}"></span><span style="position: absolute; right: -3px; top: -3px; min-width: 22px; height: 22px; border-radius: 11px; background: #9c3b22; box-shadow: 0 0 0 2px #1a120b; font-size: 15px; line-height: 22px; text-align: center">3</span></button>
 </div>
 
 <div style="position: absolute; left: 18px; bottom: 18px; width: 196px; height: 196px; border-radius: 50%; box-shadow: 0 12px 30px rgba(0,0,0,.6)">
@@ -74,14 +75,14 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <div class="hw-hide" style="position: absolute; left: 263px; top: 494px; width: 806px; height: 278px; border-radius: 4px">
 <div style="position: absolute; left: 34px; top: 26px; bottom: 26px; width: 56px; display: flex; flex-direction: column; justify-content: space-between; align-items: center">
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
-<button aria-label="{{k.name}}" title="{{k.name}}" onClick="{{k.pick}}" style="width: 48px; height: 44px; border-radius: 6px; display: grid; place-items: center; color: {{k.color}}; background: {{k.bg}}"><svg class="hw-ico" viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"><path d="{{k.d}}"></path></svg></button>
+<button aria-label="{{k.name}}" title="{{k.name}}" onClick="{{k.pick}}" style="width: 48px; height: 44px; border-radius: 6px; display: grid; place-items: center; opacity: {{k.fade}}; background: {{k.bg}}"><span class="hw-ico" aria-hidden="true" style="width: 40px; height: 40px; background-position: {{k.d}}"></span></button>
 </sc-for>
 </div>
 <div style="position: absolute; left: 100px; top: 32px; bottom: 32px; width: 1px; background: linear-gradient(transparent, rgba(214,182,128,.5), transparent)"></div>
 <div style="position: absolute; left: 118px; right: 34px; top: 24px; height: 34px; display: flex; align-items: center; justify-content: space-between">
 <span style="font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 27px; letter-spacing: .01em; color: #f0d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.7)">{{cur.name}}</span>
 <div style="display: flex; align-items: center; gap: 18px; font-size: 20px">
-<sc-for list="{{cur.gives}}" as="g" hint-placeholder-count="2"><div title="{{g.name}}" style="display: flex; align-items: center; gap: 6px; color: #c5d391"><svg class="hw-ico" viewBox="0 0 512 512" width="25" height="25" role="img" aria-label="{{g.name}}"><path d="{{g.d}}"></path></svg><span>{{g.n}}</span></div></sc-for>
+<sc-for list="{{cur.gives}}" as="g" hint-placeholder-count="2"><div title="{{g.name}}" style="display: flex; align-items: center; gap: 6px; color: #c5d391"><span class="hw-ico hw-s" role="img" aria-label="{{g.name}}" style="width: 32px; height: 32px; background-position: {{g.d}}"></span><span>{{g.n}}</span></div></sc-for>
 </div>
 </div>
 <div style="position: absolute; left: 118px; top: 70px; display: grid; grid-template-columns: repeat(5, 122px); gap: 11px">
@@ -89,10 +90,10 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <button aria-label="{{t.name}}" onClick="{{t.pick}}" onMouseEnter="{{t.pick}}" style="width: 122px; display: flex; flex-direction: column; align-items: center; gap: 9px">
 <div class="hw-pit" style="position: relative; width: 122px; height: 122px; border-radius: 8px; border: 2px solid {{t.ring}}; box-sizing: border-box">
 <img src="{{t.img}}" alt="" style="position: absolute; left: 4px; top: 4px; width: 110px; height: 110px; object-fit: contain; filter: {{t.tone}}">
-<sc-if value="{{t.locked}}" hint-placeholder-val="{{false}}"><svg class="hw-ico" viewBox="0 0 512 512" width="30" height="30" role="img" aria-label="Locked" style="position: absolute; right: 7px; top: 7px; color: #eadfc8"><path d="{{i.lock}}"></path></svg></sc-if>
+<sc-if value="{{t.locked}}" hint-placeholder-val="{{false}}"><span class="hw-ico hw-s" role="img" aria-label="Locked" style="width: 30px; height: 30px; background-position: {{i.lock}}; position: absolute; right: 7px; top: 7px"></span></sc-if>
 </div>
 <div style="display: flex; gap: 11px; height: 24px">
-<sc-for list="{{t.cost}}" as="c" hint-placeholder-count="2"><div title="{{c.name}}" style="display: flex; align-items: center; gap: 4px; font-size: 18px; color: {{c.ink}}"><svg class="hw-ico" viewBox="0 0 512 512" width="21" height="21" role="img" aria-label="{{c.name}}" style="color: {{c.color}}"><path d="{{c.d}}"></path></svg><span>{{c.n}}</span></div></sc-for>
+<sc-for list="{{t.cost}}" as="c" hint-placeholder-count="2"><div title="{{c.name}}" style="display: flex; align-items: center; gap: 4px; font-size: 18px; color: {{c.ink}}"><span class="hw-ico hw-s" role="img" aria-label="{{c.name}}" style="width: 28px; height: 28px; background-position: {{c.d}}"></span><span>{{c.n}}</span></div></sc-for>
 </div>
 </button>
 </sc-for>
@@ -106,11 +107,11 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <div style="position: absolute; left: 36px; top: 34px; width: 610px; display: flex; flex-direction: column; gap: 13px">
 <sc-for list="{{shelves}}" as="sh" hint-placeholder-count="4">
 <div style="display: flex; align-items: center; gap: 14px">
-<svg class="hw-ico" viewBox="0 0 512 512" width="34" height="34" role="img" aria-label="{{sh.name}}" style="flex: none; color: #b9a582"><path d="{{sh.d}}"></path></svg>
+<span class="hw-ico" role="img" aria-label="{{sh.name}}" style="width: 42px; height: 42px; background-position: {{sh.d}}; margin-left: -8px; flex: none"></span>
 <div style="display: grid; grid-template-columns: repeat(6, 84px); gap: 11px">
 <sc-for list="{{sh.items}}" as="it" hint-placeholder-count="6">
 <button aria-label="{{it.name}}" onClick="{{it.pick}}" onMouseEnter="{{it.pick}}" class="hw-pit" style="position: relative; width: 84px; height: 116px; border-radius: 7px; border: 2px solid {{it.ring}}; box-sizing: border-box; opacity: {{it.fade}}">
-<svg class="hw-ico" viewBox="0 0 512 512" width="48" height="48" aria-hidden="true" style="position: absolute; left: 16px; top: 12px; color: {{it.color}}"><path d="{{it.d}}"></path></svg>
+<span class="hw-ico" aria-hidden="true" style="width: 62px; height: 62px; background-position: {{it.d}}; position: absolute; left: 9px; top: 5px"></span>
 <span style="position: absolute; left: 0; right: 0; top: 67px; text-align: center; font-size: 22px; line-height: 24px; color: {{it.ink}}">{{it.n}}</span>
 <span style="position: absolute; left: 10px; right: 10px; bottom: 9px; height: 5px; border-radius: 3px; background: #0f0a06; overflow: hidden"><span style="display: block; width: {{it.fill}}; height: 100%; background: {{it.bar}}"></span></span>
 </button>
@@ -121,7 +122,7 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 </div>
 <div style="position: absolute; left: 666px; top: 38px; bottom: 38px; width: 1px; background: linear-gradient(transparent, rgba(214,182,128,.5), transparent)"></div>
 <div style="position: absolute; left: 690px; right: 38px; top: 36px; bottom: 36px; display: flex; flex-direction: column; align-items: center; gap: 17px">
-<div class="hw-medal" style="width: 150px; height: 150px; display: grid; place-items: center"><svg class="hw-ico" viewBox="0 0 512 512" width="86" height="86" aria-hidden="true" style="color: {{sel.color}}"><path d="{{sel.d}}"></path></svg></div>
+<div class="hw-medal" style="width: 150px; height: 150px; display: grid; place-items: center"><span class="hw-ico" aria-hidden="true" style="width: 104px; height: 104px; background-position: {{sel.d}}"></span></div>
 <div style="font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 34px; line-height: 1; color: #f0d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.7)">{{sel.name}}</div>
 <div style="font-size: 30px; line-height: 1"><span>{{sel.n}}</span><span style="font-size: 20px; color: #b9a582"> / {{sel.max}}</span></div>
 <div style="display: flex; gap: 10px">
@@ -143,7 +144,7 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <div style="position: absolute; left: 36px; right: 36px; top: 42px; display: flex; justify-content: space-between">
 <sc-for list="{{ages}}" as="a" hint-placeholder-count="8">
 <div style="width: 112px; display: flex; flex-direction: column; align-items: center; gap: 5px; opacity: {{a.fade}}">
-<div class="hw-medal" style="width: {{a.size}}; height: {{a.size}}; margin: {{a.gap}} 0; display: grid; place-items: center"><svg class="hw-ico" viewBox="0 0 512 512" width="{{a.ico}}" height="{{a.ico}}" aria-hidden="true" style="color: {{a.color}}"><path d="{{a.d}}"></path></svg></div>
+<div class="hw-medal" style="width: {{a.size}}; height: {{a.size}}; margin: {{a.gap}} 0; display: grid; place-items: center"><span class="hw-ico" aria-hidden="true" style="width: {{a.ico}}px; height: {{a.ico}}px; background-position: {{a.d}}"></span></div>
 <span style="font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 19px; color: {{a.color}}; text-shadow: 0 2px 0 rgba(0,0,0,.7)">{{a.name}}</span>
 </div>
 </sc-for>
@@ -153,7 +154,7 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <sc-for list="{{needs}}" as="q" hint-placeholder-count="4">
 <div title="{{q.name}}" class="hw-pit" style="position: relative; width: 104px; height: 240px; border-radius: 8px; border: 2px solid {{q.ring}}; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: 16px; overflow: hidden">
 <div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{q.level}}; background: {{q.wash}}"></div>
-<svg class="hw-ico" viewBox="0 0 512 512" width="58" height="58" role="img" aria-label="{{q.name}}" style="position: relative; color: {{q.color}}"><path d="{{q.d}}"></path></svg>
+<span class="hw-ico" role="img" aria-label="{{q.name}}" style="width: 74px; height: 74px; background-position: {{q.d}}; position: relative"></span>
 <div style="position: relative; font-size: 24px; line-height: 1">{{q.n}}<span style="font-size: 18px; color: #cbb892"> / {{q.max}}</span></div>
 </div>
 </sc-for>
@@ -176,22 +177,22 @@ button:focus-visible{outline:3px solid #f0b45a;outline-offset:3px}
 <div style="position: absolute; left: 0; right: 0; top: -58px; display: flex; justify-content: center"><div class="hw-medal" style="width: 172px; height: 172px; display: grid; place-items: center"><img src="/_blob/3ebfd3bae36064d4737696b79a8a5724" alt="Round hut" style="width: 134px; height: 134px; object-fit: contain"></div></div>
 <div style="position: absolute; left: 0; right: 0; top: 118px; text-align: center; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 28px; line-height: 1; color: #f0d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.7)">Round Hut</div>
 <div title="4 of 5 beds" style="position: absolute; left: 0; right: 0; top: 158px; display: flex; justify-content: center; gap: 9px">
-<sc-for list="{{beds}}" as="b" hint-placeholder-count="5"><svg class="hw-ico" viewBox="0 0 512 512" width="33" height="33" aria-hidden="true" style="color: {{b}}"><path d="{{i.person}}"></path></svg></sc-for>
+<sc-for list="{{beds}}" as="b" hint-placeholder-count="5"><span class="hw-ico" aria-hidden="true" style="width: 38px; height: 38px; background-position: {{i.person}}; opacity: {{b}}"></span></sc-for>
 </div>
 <div style="position: absolute; left: 42px; right: 42px; top: 203px; display: grid; gap: 8px">
 <sc-for list="{{bars}}" as="r" hint-placeholder-count="2">
-<div title="{{r.name}}" style="display: flex; align-items: center; gap: 11px"><svg class="hw-ico" viewBox="0 0 512 512" width="23" height="23" role="img" aria-label="{{r.name}}" style="color: {{r.color}}"><path d="{{r.d}}"></path></svg><div style="flex: 1; height: 9px; border-radius: 5px; background: #120c07; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(234,223,200,.18)"><div style="width: {{r.w}}; height: 100%; border-radius: 5px; background: {{r.fill}}"></div></div></div>
+<div title="{{r.name}}" style="display: flex; align-items: center; gap: 11px"><span class="hw-ico hw-s" role="img" aria-label="{{r.name}}" style="width: 28px; height: 28px; background-position: {{r.d}}"></span><div style="flex: 1; height: 9px; border-radius: 5px; background: #120c07; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(234,223,200,.18)"><div style="width: {{r.w}}; height: 100%; border-radius: 5px; background: {{r.fill}}"></div></div></div>
 </sc-for>
 </div>
 <div style="position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; gap: 13px">
-<sc-for list="{{acts}}" as="x" hint-placeholder-count="3"><button aria-label="{{x.name}}" title="{{x.name}}" class="hw-medal" style="width: 54px; height: 54px; display: grid; place-items: center; color: {{x.color}}"><svg class="hw-ico" viewBox="0 0 512 512" width="29" height="29" aria-hidden="true"><path d="{{x.d}}"></path></svg></button></sc-for>
+<sc-for list="{{acts}}" as="x" hint-placeholder-count="3"><button aria-label="{{x.name}}" title="{{x.name}}" class="hw-medal" style="width: 54px; height: 54px; display: grid; place-items: center; color: {{x.color}}"><span class="hw-ico" aria-hidden="true" style="width: 36px; height: 36px; background-position: {{x.d}}"></span></button></sc-for>
 </div>
 </div>
 </sc-if>
 
 <div style="position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; padding-right: 108px; pointer-events: none">
 <sc-for list="{{bar}}" as="m" hint-placeholder-count="7">
-<button aria-label="{{m.name}}" title="{{m.name}}" onClick="{{m.pick}}" class="hw-medal" style="pointer-events: auto; width: {{m.size}}; height: {{m.size}}; align-self: flex-end; display: grid; place-items: center; color: {{m.color}}"><svg class="hw-ico" viewBox="0 0 512 512" width="{{m.ico}}" height="{{m.ico}}" aria-hidden="true"><path d="{{m.d}}"></path></svg></button>
+<button aria-label="{{m.name}}" title="{{m.name}}" onClick="{{m.pick}}" class="hw-medal" style="pointer-events: auto; width: {{m.size}}; height: {{m.size}}; align-self: flex-end; display: grid; place-items: center; color: {{m.color}}"><span class="hw-ico" aria-hidden="true" style="width: {{m.ico}}px; height: {{m.ico}}px; background-position: {{m.d}}"></span></button>
 </sc-for>
 </div>
 </div>
@@ -213,7 +214,7 @@ constructor(p){super(p);this.state={open:null,kind:'home',tile:1,item:'hide',kee
 renderVals(){
 const s=this.state,open=s.open??this.props.screen??'build',set=o=>()=>this.setState(o);
 const strip=['meat','fish','berries','grain','water','wood','stone','flint','hide','bone','axe','spear','knife','coat','boots'].map(k=>({name:G[k][0],n:G[k][1],d:I[k],color:G[k][3],ink:G[k][1]/G[k][2]<.12?'#f08a62':'#eadfc8'}));
-const kinds=[['home','Homes'],['food','Food'],['craft','Craft'],['guard','Defence'],['spirit','Belief']].map(([k,name])=>({name,d:I[k],pick:set({kind:k,tile:0}),color:k===s.kind?'#f6c777':'#a8946f',bg:k===s.kind?'rgba(240,180,90,.16)':'transparent'}));
+const kinds=[['home','Homes'],['food','Food'],['craft','Craft'],['guard','Defence'],['spirit','Belief']].map(([k,name])=>({name,d:I[k],pick:set({kind:k,tile:0}),fade:k===s.kind?1:.6,bg:k===s.kind?'rgba(240,180,90,.16)':'transparent'}));
 const list=B[s.kind],ti=Math.min(s.tile,list.length-1);
 const tiles=list.map((b,n)=>{const cost=Object.entries(b[2]).map(([k,v])=>({name:G[k][0],n:v,d:I[k],color:G[k][3],ink:G[k][1]<v?'#f08a62':'#eadfc8',short:G[k][1]<v}));const poor=cost.some(c=>c.short);return{name:b[0],img:P[b[1]],cost,locked:!!b[4],pick:set({tile:n}),ring:n===ti?'#f0b45a':'#4b3a28',tone:b[4]?'grayscale(1) brightness(.45)':poor?'saturate(.45) brightness(.7)':'drop-shadow(0 7px 6px rgba(0,0,0,.6))'};});
 const c=list[ti],cur={name:c[0],gives:c[3].map(([k,name,n])=>({d:I[k],name,n}))};
@@ -221,13 +222,13 @@ const cell=k=>{const g=G[k],r=g[1]/g[2];return{name:g[0],n:g[1],d:I[k],color:g[3
 const shelves=[['food','Food',['meat','fish','berries','grain','water','pot']],['wood','Materials',['wood','stone','flint','hide','bone','clay']],['craft','Tools',['axe','spear','knife','bow','sickle','rope']],['coat','Clothes',['coat','boots','wool']]].map(([k,name,items])=>({name,d:I[k],items:items.map(cell)}));
 const g=G[s.item],keep=s.keep[s.item]??Math.round(g[2]*.7),step=g[2]>20?10:1,setKeep=v=>()=>this.setState({keep:{...s.keep,[s.item]:Math.max(0,Math.min(g[2],v))}});
 const sel={name:g[0],n:g[1],max:g[2],d:I[s.item],color:g[3],from:g[4].map(x=>({name:x.replace(/_/g,' '),img:P[x]}))};
-const ages=[['stone','Stone'],['copper','Bronze'],['iron','Iron'],['column','Classical'],['castle','Medieval'],['quill','Renaissance'],['train','Industrial'],['bulb','Electric']].map(([k,name],n)=>({name,d:I[k],size:n===0?'116px':'84px',gap:n===0?'0':'16px',ico:n===0?62:42,color:n===0?'#f6c777':'#d8c8a6',fade:n===0?1:n===1?.95:.55}));
+const ages=[['stone','Stone'],['copper','Bronze'],['iron','Iron'],['column','Classical'],['castle','Medieval'],['quill','Renaissance'],['train','Industrial'],['bulb','Electric']].map(([k,name],n)=>({name,d:I[k],size:n===0?'116px':'84px',gap:n===0?'0':'16px',ico:n===0?76:54,color:n===0?'#f6c777':'#d8c8a6',fade:n===0?1:n===1?.95:.55}));
 const needs=[['people','People',12,20],['copper','Smelt copper',1,3],['clay','Fired pots',10,10],['wheel','Carts',0,1]].map(([k,name,n,max])=>{const f=n>=max;return{name,n,max,d:I[k],level:Math.round(n/max*100)+'%',ring:f?'#8ca25a':'#4b3a28',color:f?'#cfe09a':'#eadfc8',wash:f?'linear-gradient(rgba(140,162,90,.55),rgba(92,112,54,.55))':'linear-gradient(rgba(240,180,90,.42),rgba(150,88,34,.5))'};});
 const unlocks=[['Granary','raised_store'],['Tannery','tanning_yard'],['Deep Mine','flint_mine']].map(([name,k])=>({name,img:P[k]}));
-const bar=[['build','Build'],['people','People'],['stores','Stores'],['ages','Ages'],['council','Council'],['map','Map'],['menu','Menu']].map(([k,name])=>({name,d:I[k],pick:set({open:open===k?'none':k}),size:open===k?'94px':'78px',ico:open===k?50:40,color:open===k?'#f8cd80':'#dccaa4'}));
+const bar=[['build','Build'],['people','People'],['stores','Stores'],['ages','Ages'],['council','Council'],['map','Map'],['menu','Menu']].map(([k,name])=>({name,d:I[k],pick:set({open:open===k?'none':k}),size:open===k?'94px':'78px',ico:open===k?62:50,color:open===k?'#f8cd80':'#dccaa4'}));
 return{i:I,strip,kinds,tiles,cur,shelves,sel,keep,less:setKeep(keep-step),more:setKeep(keep+step),ages,needs,unlocks,bar,
 isBuild:open==='build',isStores:open==='stores',isAges:open==='ages',showCard:open!=='stores'&&open!=='ages',
-beds:['#e6cfa3','#e6cfa3','#e6cfa3','#e6cfa3','#4a3a2a'],bars:[{name:'Warmth',d:I.warm,color:'#f0a254',w:'72%',fill:'linear-gradient(#f0b45a,#b86a2c)'},{name:'Condition',d:I.repair,color:'#cdbd9b',w:'91%',fill:'linear-gradient(#a9bd74,#6f8547)'}],
+beds:[1,1,1,1,.22],bars:[{name:'Warmth',d:I.warm,color:'#f0a254',w:'72%',fill:'linear-gradient(#f0b45a,#b86a2c)'},{name:'Condition',d:I.repair,color:'#cdbd9b',w:'91%',fill:'linear-gradient(#a9bd74,#6f8547)'}],
 acts:[{name:'Upgrade',d:I.up,color:'#f6c777'},{name:'Repair',d:I.repair,color:'#e2d3b0'},{name:'Take down',d:I.down,color:'#d98063'}]};
 }
 }

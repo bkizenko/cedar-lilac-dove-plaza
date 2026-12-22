@@ -10,6 +10,6 @@ if __name__=='__main__':
     man=[]
     for sub,S in(('stone-age',ALL),('farm',FARM)):
         for k,f in S.items():
-            L=[f(l) for l in(0,1,2)];v=np.vstack([m.v for m in L[0]]);tr=write_glb(f'{OUT}/{sub}/{k}.glb',k,[[(m,i) for i,m in enumerate(x) if len(m.t)] for x in L]);assert np.isfinite(v).all(),k
-            man.append({'id':k,'file':f'{sub}/{k}.glb','triangles':tr,'sizeMetres':[round(float(x),2) for x in v.max(0)-v.min(0)],'use':ID.get(k,'farm and pen kit')});print(k,tr,man[-1]['sizeMetres'],os.path.getsize(f'{OUT}/{sub}/{k}.glb')//1024,'KB')
-    json.dump({'units':'metres, +Y up, ground origin, entrance faces +Z','materials':['HW_Palette (solid)','HW_Foliage (double sided)'],'assets':man},open(f'{OUT}/manifest.json','w'),indent=1)
+            L=[f(l) for l in(0,1,2)];v=np.vstack([m.v for m in L[0]]);tr,dc=write_glb_tex(f'{OUT}/{sub}/{k}.glb',k,L,'../textures');assert np.isfinite(v).all(),k
+            man.append({'id':k,'file':f'{sub}/{k}.glb','triangles':tr,'materials':dc,'sizeMetres':[round(float(x),2) for x in v.max(0)-v.min(0)],'use':ID.get(k,'farm and pen kit')});print(k,tr,man[-1]['sizeMetres'],os.path.getsize(f'{OUT}/{sub}/{k}.glb')//1024,'KB')
+    json.dump({'units':'metres, +Y up, ground origin, entrance faces +Z','materials':'HW_wood, HW_thatch, HW_hide, HW_daub, HW_rock, HW_earth, HW_grass use ../textures; HW_plain and HW_leaf use vertex colour only','assets':man},open(f'{OUT}/manifest.json','w'),indent=1)
