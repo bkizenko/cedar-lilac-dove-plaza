@@ -3,22 +3,25 @@ import type {Building} from './types';
 const CELL=16,MAX_CELLS=128,EMPTY:readonly Building[]=[];
 type Index={list:Building[];length:number;revision:number;cells:Map<number,Map<number,Building[]>>;large:Building[];geometry:{body:Building;x:number;z:number;w:number;d:number}[]};
 const frames=new WeakSet<Game>(),indexes=new WeakMap<Game,Index>();
-type BuildingFamily='storage'|'ordinarySupply'|'hall';
-type Families={list:Building[];length:number;storage:Building[];ordinarySupply:Building[];hall:Building[]};
+type BuildingFamily='storage'|'ordinarySupply'|'hall'|'shelter';
+type Families={list:Building[];length:number;storage:Building[];ordinarySupply:Building[];hall:Building[];shelter:Building[]};
 const families=new WeakMap<Game,Families>();
+export const shelterType=(type:Building['type'])=>type==='hut'||type==='house'||type==='townhall'||type==='keep';
 /** Candidate families share the explicitly synchronous actor scope. Only type
  * determines membership; ownership, completion, damage and dimensions are
  * never cached. The sole in-step type conversion (hut -> house) stays in the
- * same storage family. Dirty terrain or changed list identity/size falls back
+ * same storage and shelter families. Dirty terrain or changed list identity/size falls back
  * to/rebuilds from the live list, and every new scope drops the families. */
 export function stepBuildingFamily(g:Game,family:BuildingFamily):readonly Building[]{
  const list=g.state.buildings;
  if(!frames.has(g)||g.state.walkDirty){families.delete(g);return list;}
  let f=families.get(g);
  if(!f||f.list!==list||f.length!==list.length){
-  f={list,length:list.length,storage:[],ordinarySupply:[],hall:[]};
+  f={list,length:list.length,storage:[],ordinarySupply:[],hall:[],shelter:[]};
   for(const b of list){
-   switch(b.type){
+   const type=b.type;
+   if(shelterType(type))f.shelter.push(b);
+   switch(type){
     case 'townhall':f.hall.push(b);f.ordinarySupply.push(b);f.storage.push(b);break;
     case 'warehouse':f.ordinarySupply.push(b);f.storage.push(b);break;
     case 'hut':case 'house':case 'forge':f.storage.push(b);break;

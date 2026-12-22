@@ -1,4 +1,5 @@
 import {buildingHousingPlaces} from './buildingFabric';
+import {shelterType,stepBuildingFamily} from './buildingQueries';
 import {currentDwelling} from './settlements/householdHomes';
 import {surveyFor} from './settlements/scoutRoute';
 import {takeRaftTimber,TRAIL_RAFT_RULES} from './trailRaft';
@@ -154,14 +155,13 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   // Recovery has an end: a recovered adult resumes work even before sunrise.
   // Idle adults must reach the work board in a food shortage without a manual order.
   const adult=!u.maturesAt||u.maturesAt<=g.state.time;
-  const night=g.clockState().period === "Night";
   const fatigue=u.fatigue||0;
-  const offShift=!workdayAt(g.state.time,g.dayPhase()*24,yearSecondsOf(g.state)).working;
-  const urgentFood=adult&&offShift&&!g.state.nightWork&&
+  const offShift=adult&&!g.state.nightWork&&!workdayAt(g.state.time,g.dayPhase()*24,yearSecondsOf(g.state)).working;
+  const urgentFood=offShift&&
     ((u.job==="food"&&u.order==="gather")||(u.order==="idle"&&!u.jobLock)||rivalFoodConstructionActive(g,u))&&reserveSeconds(g,u.team)<240;
   if(fatigue<=.12)u.resting=undefined;
   if(!u.resting&&fatigue>=.85)u.resting=true;
-  const resting=u.resting||(!g.state.nightWork&&(adult?offShift&&!urgentFood:night))||g.state.weather==="storm";
+  const resting=u.resting||(!g.state.nightWork&&(adult?offShift&&!urgentFood:g.clockState().period==="Night"))||g.state.weather==="storm";
   if (!resting) {
     if (/^(Sleeping|Sheltering|Seeking shelter|Night camp)/.test(u.workReason || "")) u.workReason = undefined;
     u.fatigue = Math.max(0,Math.min(1, fatigue + (u.order==="hold"||u.order==="idle"?-dt/60:dt/240)));
@@ -169,16 +169,20 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   }
   // Distant gatherers camp by their work at night instead of spending every
   // short game day repeating a round trip. Severe storms still require shelter.
+  // The actor pass keeps shelters in building order. Recheck type for the live-list fallback
+  // and always read ownership, completion and position from the current building.
+  const shelters=stepBuildingFamily(g,'shelter');
   const distantWork=(!!u.job&&u.order==="gather"||u.order==="build"&&u.buildOrder!==undefined||!!u.sitePreparationId)&&g.state.weather!=="storm"&&
-    !g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&["hut","house","townhall","keep"].includes(b.type)&&Math.hypot(b.x-u.x,b.z-u.z)<18);
+    !shelters.some(b=>b.team===u.team&&shelterType(b.type)&&Math.abs(b.x-u.x)<18&&Math.abs(b.z-u.z)<18&&g.finished(b)&&Math.hypot(b.x-u.x,b.z-u.z)<18);
   if(distantWork){u.fatigue=Math.max(0,(u.fatigue||0)-dt/30);u.workReason="Night camp — resting by the gathering grounds";return true;}
-  // Count residents once, rather than scanning every resident for every hut.
-  const occupancy=new Map<number,number>(),reservations=new Map<number,number>(),atHome=new Map<number,number>();
+  // Residents already inside their own dwelling occupy their reserved place once.
+  // Recount live assignments for each decision because earlier actors may have arrived or died.
+  const occupancy=new Map<number,number>();
   const ordinary=g.state.weather!=='storm'&&!!g.state.settlements,home=ordinary?currentDwelling(u):undefined;
   for(const p of g.state.units)if(p.hp>0){
     if(p.shelterId!==undefined)occupancy.set(p.shelterId,(occupancy.get(p.shelterId)||0)+1);
     const d=ordinary&&p.team===u.team&&!p.prisoner?currentDwelling(p):undefined;
-    if(d!==undefined){reservations.set(d,(reservations.get(d)||0)+1);if(p.shelterId===d)atHome.set(d,(atHome.get(d)||0)+1);}
+    if(d!==undefined&&p.shelterId!==d)occupancy.set(d,(occupancy.get(d)||0)+1);
   }
   const rejected=new Set<number>();
   let shelter:typeof g.state.buildings[number]|undefined;
@@ -186,9 +190,9 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   // Usually one pass; only a blocked entrance triggers another candidate search.
   while(!entrance){
     let nearest=Infinity;shelter=undefined;
-    for(const b of g.state.buildings){
-      if(rejected.has(b.id)||b.team!==u.team||!g.finished(b)||!["hut","house","townhall","keep"].includes(b.type)||
-        (occupancy.get(b.id)||0)+(reservations.get(b.id)||0)-(atHome.get(b.id)||0)-Number(home===b.id)>=Math.max(b.type==="keep"?12:0,buildingHousingPlaces(b)))continue;
+    for(const b of shelters){
+      if(rejected.has(b.id)||b.team!==u.team||!shelterType(b.type)||!g.finished(b)||
+        (occupancy.get(b.id)||0)-Number(home===b.id)>=Math.max(b.type==="keep"?12:0,buildingHousingPlaces(b)))continue;
       const squared=(b.x-u.x)**2+(b.z-u.z)**2,distance=b.id===home&&squared<=90**2?-1:squared;
       if(distance<nearest){nearest=distance;shelter=b;}
     }
