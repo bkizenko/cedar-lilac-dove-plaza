@@ -1,3 +1,4 @@
+import {townMaterialMovement} from '../townResourceDelivery';
 // Settlement accounting measures real resident demand and physical work. The
 // current pantry is shared by a society; it must never be shown as a village's
 // private stock. Local goods are only what's carried/staged, and recent flow.
@@ -69,5 +70,5 @@ export function settlementEconomy(g:Game,hallId:number,team=0){
  for(const u of people){if(u.carryType&&u.carry>0)localCarried[u.carryType]+=u.carry;addItems(u.itemCargo);}
  for(const st of g.state.buildingStores?.stores??[])if(localIds.has(st.id)){addItems(st.inputs);addItems(st.outputs);}
  const balance=hall?localFoodBalance(g,hall,people):{demandPerMinute:0,localFood:0,foodBalancePerMinute:0,hasFoodHistory:false,observedSeconds:0};
- return {residents:people.length,foodWorkers:people.filter(u=>u.job==='food'||u.foodRole).length,annualCropPotential,annualFoodDemand:foodDemandForResidents(g,people,team,0)*yearSecondsOf(g.state),localCarried,localMaterials,communal,localStock:false as const,...balance};
+ return {materialMovement:hall?townMaterialMovement(g,hall):null,residents:people.length,foodWorkers:people.filter(u=>u.job==='food'||u.foodRole).length,annualCropPotential,annualFoodDemand:foodDemandForResidents(g,people,team,0)*yearSecondsOf(g.state),localCarried,localMaterials,communal,localStock:false as const,...balance};
 }

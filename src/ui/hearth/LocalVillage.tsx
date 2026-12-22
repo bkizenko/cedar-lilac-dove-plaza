@@ -19,11 +19,16 @@ export function LocalVillage({engine,hallId,page,onClose}:{engine:Engine;hallId:
  const town=useMemo(()=>settlementEconomy(g,hallId),[g,hallId,frame]);
  const people=useMemo(()=>scopePeople(g,hallId),[g,hallId,frame]);
  const buildings=useMemo(()=>scopeBuildings(g,hallId),[g,hallId,frame]);
+ const movement=town.materialMovement,hasMovement=!!movement&&Object.values(movement).some(row=>Object.values(row).some(n=>n>0));
  const items=Object.entries(town.localMaterials).filter(([,v])=>(v??0)>0);
  if(page==='stores')return <>
   <section className="hw-card"><h3>Local supplies</h3><p className="hw-sub">Carried by residents and stored at local workplaces</p>
    <dl className="hw-local-stats">{Object.entries(town.localCarried).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}{items.map(([k,v])=><div key={k}><dt>{ITEM_NAMES[k as keyof typeof ITEM_NAMES]??k}</dt><dd>{fmt(v??0)}</dd></div>)}</dl>
   </section>
+  {hasMovement&&movement&&<section className="hw-card"><GameDisclosure label="Material shipments"><dl className="hw-local-stats">
+   {(['wood','stone'] as const).map(k=><div key={k}><dt>{k==='wood'?'Logs':'Stone'} incoming / outgoing</dt><dd>{fmt(movement.inTransit[k])} / {fmt(movement.outTransit[k])}</dd></div>)}
+   {(['wood','stone'] as const).map(k=><div key={k}><dt>{k==='wood'?'Logs':'Stone'} delivered / sent</dt><dd>{fmt(movement.received[k])} / {fmt(movement.sent[k])}</dd></div>)}
+  </dl><p className="hw-sub">Actual carried and delivered material; stores are still shared.</p></GameDisclosure></section>}
   <section className="hw-card"><GameDisclosure label="Shared empire stores"><p className="hw-sub">These supplies are shared, not separate town inventories.</p>
    <dl className="hw-local-stats">{Object.entries(town.communal).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}</dl>
   </GameDisclosure></section>
