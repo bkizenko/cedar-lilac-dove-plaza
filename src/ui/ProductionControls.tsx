@@ -49,7 +49,7 @@ export function ProductionControls({engine}:{engine:Engine}){
   const q=g.state.equipmentOrders?.filter(o=>o.site===b!.id&&o.kind===r.kind)??[];
   const sled=r.kind==='cart'&&!g.state.units.some(u=>u.team===0&&u.hp>0&&(u.haulage==='sled'||u.haulageWork?.kind==='sled'))?HAULAGE.sled:null;
   const wood=r.wood+(sled?.wood??0),stone=r.stone+(sled?.stone??0);
-  const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&r.iron+' iron'].filter(Boolean).join(' · ');
+  const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&(r.ironInputs?'Forge from '+r.ironInputs:r.iron+' iron')].filter(Boolean).join(' · ');
   return <CraftRow key={r.kind} benefit={equipmentBenefit(r.kind)} name={r.name} cost={cost} seconds={r.seconds+(sled?.seconds??0)} help={r.kind==='cart'?'Automatically makes or upgrades a sled and arranges practice deliveries.':r.issue||r.name} locked={!!r.issue&&r.kind!=='cart'} count={q.length} status={q[0]?.reason}
    order={cancel=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,cancel})}/>;
  })}

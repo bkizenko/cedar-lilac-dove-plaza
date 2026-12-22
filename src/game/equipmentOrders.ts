@@ -4,16 +4,54 @@ import {FARM_TOOLS,farmToolWorkplace,farmToolRequirement} from './farmTools';
 import {HAULAGE,WHEEL_PRACTICE,haulageRequirement} from './haulage';
 import {WEAPONS,weaponBenchFactor} from './warfare';
 import {gatherForOrder} from './batchOrders';
+import {availableInput} from './buildingStores';
+import {IRON_METALLURGY_RULES as IRON} from './ironMetallurgyRules';
+import {ironOreEnabled} from './ironMetallurgy';
+import {beginProduction,productionIssue} from './production';
 
 export type Equipment=keyof typeof FARM_TOOLS|Exclude<keyof typeof HAULAGE,'pack'>|keyof typeof WEAPONS;
 export type EquipmentOrder={site:number;kind:Equipment;reason?:string};
 export const validEquipment=(v:unknown):v is Equipment=>typeof v==='string'&&v!=='pack'&&[FARM_TOOLS,WEAPONS,HAULAGE].some(t=>Object.hasOwn(t,v));
+
+/** The forge can make the iron from a delivered bloom or from ore. Show
+ * the same material route the order will take, including fuel for both heats. */
+function ironToolInputs(g:Game,b:Building){
+ if(g.tribe(0).iron>=FARM_TOOLS.ironTools.iron||!ironOreEnabled(g,0))return;
+ const bloom=availableInput(g,b,'ironBloom')>=IRON.bloomPerBatch;
+ const fuel=IRON.forgingCharcoalPerBatch+(bloom?0:IRON.smeltingCharcoalPerBatch);
+ const material=bloom?`${IRON.bloomPerBatch} iron bloom`:`${IRON.orePerBatch} iron ore`;
+ return {bloom,fuel,label:`${material} + ${fuel} charcoal`,seconds:IRON.forgeWorkSeconds+(bloom?0:IRON.smeltWorkSeconds)};
+}
+
+/** Keep the unpaid tool request in place. Each paid heat owns its own real
+ * project and delivery, so cancelling the request cannot unspend inputs. */
+function supplyToolIron(g:Game,b:Building){
+ const inputs=ironToolInputs(g,b);
+ if(!inputs)return 'Needs iron · adopt iron ore processing in Knowledge to smelt here';
+ const active=g.state.production?.projects.find(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost'&&
+  (p.recipe==='consolidateIron'||!inputs.bloom&&p.recipe==='smeltIron'));
+ if(active){
+  if(active.phase==='paused')return `Resume the iron batch at forge #${active.workplace}`;
+  return active.blockedReason|| (active.phase==='returning'?'Bringing the iron batch home':active.recipe==='smeltIron'?'Smelting iron ore':'Forging iron from bloom');
+ }
+ if(!inputs.bloom){
+  if(g.state.buildingStores?.stores.some(s=>(s.outputs.ironBloom??0)>0))return 'Waiting for iron bloom pickup';
+  if(availableInput(g,b,'ironOre')<IRON.orePerBatch)return `Need ${FARM_TOOLS.ironTools.iron} iron or ${inputs.label}`;
+ }
+ if(availableInput(g,b,'charcoal')<inputs.fuel)return `Need ${inputs.fuel} charcoal for the iron`;
+ const recipe=inputs.bloom?'consolidateIron':'smeltIron';
+ const issue=productionIssue(g,recipe,b.id);
+ if(issue)return issue;
+ if(!beginProduction(g,recipe,b.id))return 'Waiting for the forge';
+ return null;
+}
 export function equipmentAt(g:Game,b:Building){
- const rows:{kind:Equipment;name:string;wood:number;stone:number;copper:number;iron:number;seconds:number;issue:string|null}[]=[];
+ const rows:{kind:Equipment;name:string;wood:number;stone:number;copper:number;iron:number;ironInputs?:string;seconds:number;issue:string|null}[]=[];
  for(const k of Object.keys(FARM_TOOLS) as (keyof typeof FARM_TOOLS)[]){
   if(!farmToolWorkplace(k,b.type,!!g.tribe(0).copperExperiment))continue;
   const f=FARM_TOOLS[k];
-  rows.push({...f,kind:k,seconds:f.seconds*(['townhall','hearth'].includes(b.type)?2:1),issue:farmToolRequirement(g,k)});
+  const inputs=k==='ironTools'?ironToolInputs(g,b):undefined;
+  rows.push({...f,kind:k,ironInputs:inputs?.label,seconds:f.seconds*(['townhall','hearth'].includes(b.type)?2:1)+(inputs?.seconds??0),issue:farmToolRequirement(g,k)});
  }
  for(const k of ['sled','cart','canoe'] as const){
   if(k==='canoe'?b.type!=='dock':b.type!=='workshop'&&!(k==='sled'&&b.type==='townhall'))continue;
@@ -42,7 +80,7 @@ export function reviewEquipment(g:Game){
  for(const o of [...q]){
   const b=g.state.buildings.find(p=>p.id===o.site&&p.hp>0&&p.team===0&&g.finished(p));
   const r=b&&equipmentAt(g,b).find(r=>r.kind===o.kind);
-  if(!r){q.splice(q.indexOf(o),1);continue;}
+  if(!b||!r){q.splice(q.indexOf(o),1);continue;}
   if(o.kind==='cart'&&(g.state.cartUpgradeRequests?.some(r=>r.team===0)||g.state.units.some(u=>u.team===0&&u.hp>0&&u.haulageWork?.kind==='cart'))){o.reason='Next handcart';continue;}
   const needsSled=o.kind==='cart'&&!g.state.units.some(u=>u.team===0&&u.hp>0&&u.haulage==='sled');
   if(needsSled&&g.state.units.some(u=>u.team===0&&u.hp>0&&u.haulageWork?.kind==='sled')){o.reason='Making sled';continue;}
@@ -62,6 +100,12 @@ export function reviewEquipment(g:Game){
   }
   const cost=needsSled?{...HAULAGE.sled,copper:0,iron:0}:r;
   if(t.wood<cost.wood||t.stone<cost.stone){o.reason=t.wood<cost.wood?'Gathering logs':'Gathering stone';gatherForOrder(g,cost.wood,cost.stone);continue;}
+  if(o.kind==='ironTools'&&t.iron<cost.iron){
+   const issue=supplyToolIron(g,b);
+   o.reason=issue?.slice(0,255)??'Making iron for the tools';
+   if(!issue)return;
+   continue;
+  }
   if(t.copper<cost.copper||t.iron<cost.iron){o.reason=t.copper<cost.copper?'Needs copper':'Needs iron';continue;}
   const k=needsSled?'sled':o.kind;
   const ok=k==='cart'||k==='canoe'||k==='sled'?g.craftHaulage(k,o.site):

@@ -75,7 +75,7 @@ export function siteChoices(g:Game,b:Building):SiteChoice[]{
  for(const r of equipmentAt(g,b)){
   const sled=r.kind==='cart'&&!g.state.units.some(u=>u.team===0&&u.hp>0&&(u.haulage==='sled'||u.haulageWork?.kind==='sled'))?HAULAGE.sled:null;
   const wood=r.wood+(sled?.wood??0),stone=r.stone+(sled?.stone??0);
-  const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&r.iron+' iron'].filter(Boolean).join(' · ');
+  const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&(r.ironInputs?'Forge from '+r.ironInputs:r.iron+' iron')].filter(Boolean).join(' · ');
   options.push({key:r.kind,name:r.name,cost,benefit:equipmentBenefit(r.kind),issue:r.kind==='cart'?null:r.issue,command:{kind:'equipment-order',item:r.kind,workplaceId:b.id}});
  }
  for(const recipe of Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[]){

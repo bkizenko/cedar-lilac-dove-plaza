@@ -11,6 +11,49 @@ const atStore=(g)=>{for(const u of g.state.units){const s=g.interactionSpot(u,g.
 const ready=g=>{initializeSurvival(g);g.tribe(0).survival.waterLiters=100;g.tribe(0).food=3000;g.tribe(0).wood=200;g.tribe(0).stone=60;};
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {personSkillCard} from '../src/game/skillRuntime.ts';
+import {reviewEquipment} from '../src/game/equipmentOrders.ts';
+import {availableInput} from '../src/game/buildingStores.ts';
+function ironForge(){
+ const {g,fin}=fixture(),forge=fin('forge',-20,30);
+ g.state.units=g.state.units.slice(0,4);g.state.autoWorkEnabled=false;g.state.age=2;
+ g.rebuildWalk();ready(g);atStore(g);
+ const t=g.tribe(0);Object.assign(t,{age:2,iron:0,ironMetallurgyVersion:1,items:{ironOre:16,charcoal:10}});
+ return {g,t,forge,issue:(cancel=false)=>applyEngineCommand(g,{kind:'equipment-order',item:'ironTools',workplaceId:forge.id,cancel})};
+}
+test('one iron tools order smelts ore, consolidates the bloom, then equips one worker with Auto off',async()=>{
+ const {g,t,forge}=ironForge();
+ const {siteChoices}=await import('../src/ui/hearth/settlementProductionModel.ts');
+ const order=siteChoices(g,forge).find(row=>row.key==='ironTools');
+ assert.match(order.cost,/8 iron ore.*5 charcoal/);
+ assert.equal(applyEngineCommand(g,order.command).accepted,true);
+ assert.equal(t.items.ironOre,16,'an unpaid request cannot spend stock');
+ const runs=()=>g.state.production?.projects.filter(p=>p.workplace===forge.id)??[];
+ drive(g,10,()=>runs().length>0);
+ assert.deepEqual(runs().map(p=>p.recipe),['smeltIron'],JSON.stringify(g.state.equipmentOrders));
+ assert.equal(t.iron,0);assert.equal(g.state.units.some(u=>u.farmToolWork),false);
+ drive(g,300,()=>runs().some(p=>p.recipe==='consolidateIron'));
+ assert.deepEqual(runs().map(p=>p.recipe),['smeltIron','consolidateIron'],JSON.stringify([runs(),g.state.equipmentOrders,t.items]));
+ assert.equal(runs()[0].phase,'complete');assert.equal(t.iron,0);assert.equal(g.state.units.some(u=>u.farmToolWork),false);
+ drive(g,350,()=>g.state.units.some(u=>u.farmTool==='ironTools'));
+ assert.equal(g.state.units.filter(u=>u.farmTool==='ironTools').length,1,JSON.stringify([runs(),g.state.equipmentOrders]));
+ assert.equal(g.state.equipmentOrders.length,0);assert.equal(runs().length,2);assert.ok(runs().every(p=>p.phase==='complete'));
+ assert.equal(availableInput(g,forge,'ironOre'),8);assert.equal(availableInput(g,forge,'charcoal'),5);
+ assert.equal(availableInput(g,forge,'ironBloom'),0);assert.equal(t.iron,0);
+});
+test('iron tools wait for knowledge and both heats of fuel, use bloom first and respect cancellation',()=>{
+ const {g,t,forge,issue}=ironForge();
+ delete t.ironMetallurgyVersion;assert.equal(issue().accepted,true);reviewEquipment(g);
+ assert.match(g.state.equipmentOrders[0].reason,/Knowledge/);
+ t.ironMetallurgyVersion=1;t.items.charcoal=4;reviewEquipment(g);
+ assert.match(g.state.equipmentOrders[0].reason,/5 charcoal/);
+ assert.equal(t.items.ironOre,16);assert.equal(t.items.charcoal,4);
+ t.items.ironBloom=4;reviewEquipment(g);reviewEquipment(g);
+ const runs=g.state.production.projects.filter(p=>p.workplace===forge.id);
+ assert.deepEqual(runs.map(p=>p.recipe),['consolidateIron']);assert.equal(t.items.ironOre,16);assert.equal(t.items.charcoal,3);
+ assert.equal(issue(true).accepted,true);assert.equal(g.state.equipmentOrders.length,0);
+ drive(g,160,()=>runs[0].phase==='complete');
+ assert.equal(t.iron,4,'paid work is delivered even after cancelling the tool');assert.equal(g.state.units.some(u=>u.farmToolWork||u.farmTool),false);
+});
 test('one flint axe order pays raw stone, knaps and finishes with Auto off',()=>{
  const {g,fin}=fixture(),w=fin('workshop',-20,30);g.rebuildWalk();ready(g);atStore(g);
  g.state.autoWorkEnabled=false;
