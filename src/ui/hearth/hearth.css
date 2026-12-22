@@ -823,3 +823,9 @@ span[data-mood=bad]{background-image:repeating-linear-gradient(135deg,rgba(0,0,0
 @media(max-width:650px){.hw-scope{min-width:94px;padding:3px 4px}.hw-scope svg{display:none}.hw-scope select{max-width:105px}.hw-scope small{font-size:10px}}
 
 .hw-scope-receipts{font-size:10px;line-height:1.1;white-space:nowrap;opacity:.75;overflow:hidden;text-overflow:ellipsis;max-width:100%}.hw:has(.hw-scope-receipts) .hw-supply-cell{height:62px}
+
+/* main-bar pictures */
+.hw-dock-art{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));transition:transform .15s}
+.hw-dock-btn:hover .hw-dock-art{transform:translateY(-2px) scale(1.06)}
+@media (max-width:760px){.hw-dock-art{width:36px;height:36px}}
+@media (prefers-reduced-motion:reduce){.hw-dock-art{transition:none}.hw-dock-btn:hover .hw-dock-art{transform:none}}

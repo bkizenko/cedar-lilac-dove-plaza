@@ -1,3 +1,9 @@
+import buildArt from '../../../assets/ui/dock/build.png';
+import villageArt from '../../../assets/ui/dock/village.png';
+import agesArt from '../../../assets/ui/dock/ages.png';
+import councilArt from '../../../assets/ui/dock/council.png';
+import wondersArt from '../../../assets/ui/dock/wonders.png';
+import realmArt from '../../../assets/ui/dock/realm.png';
 import {canReclaimSite} from '@/game/settlements/reclaim';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
 import {combatRank} from '../../game/warfare';
@@ -105,6 +111,8 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
 }
 
 /* ---------- dock ---------- */
+/** Solid, coloured main-bar pictures (tools/ui/dock_icons.py). The label next to each names it, so the picture itself is silent. */
+const DockArt=({src}:{src:string})=><img className="hw-dock-art" src={src} alt="" width={48} height={48} draggable={false}/>;
 export type DockKey='build'|'village'|'ages'|'council'|'wonders'|'map';
 /** The Realm entry: the one way into the panel handles (Realm, Quests, Neighbours, Halls, Peoples, Legacy, Forces, Riding and siege). */
 export type RealmEntry={count:number;badge:number;open:boolean;menu:boolean;onToggle:()=>void};
@@ -112,18 +120,18 @@ export type RealmEntry={count:number;badge:number;open:boolean;menu:boolean;onTo
  *  Rule 13: a new feature does not add a tile here; it goes inside one of these screens or the Realm menu. */
 export function Dock({active,onPick,hasMap,alerts,realm,small}:{active:DockKey|null;onPick:(k:DockKey)=>void;hasMap:boolean;alerts:Partial<Record<DockKey,number>>;realm?:RealmEntry;small?:ReactNode}){
  const items:{k:DockKey;label:string;icon:ReactNode;tip:string}[]=[
-  {k:'build',label:'Build',icon:<Hammer size={24}/>,tip:'Place buildings and fields'},
-  {k:'village',label:'Village',icon:<Users size={24}/>,tip:'Stores, work, food, craft and camp'},
-  {k:'ages',label:'Ages',icon:<BookOpen size={24}/>,tip:'Knowledge and the next age'},
-  {k:'council',label:'Council',icon:<Crown size={24}/>,tip:'Ruler, house, neighbours'},
-  {k:'wonders',label:'Wonders',icon:<Landmark size={24}/>,tip:'Great works, suggestions and ruins'},
+  {k:'build',label:'Build',icon:<DockArt src={buildArt}/>,tip:'Place buildings and fields'},
+  {k:'village',label:'Village',icon:<DockArt src={villageArt}/>,tip:'Stores, work, food, craft and camp'},
+  {k:'ages',label:'Ages',icon:<DockArt src={agesArt}/>,tip:'Knowledge and the next age'},
+  {k:'council',label:'Council',icon:<DockArt src={councilArt}/>,tip:'Ruler, house, neighbours'},
+  {k:'wonders',label:'Wonders',icon:<DockArt src={wondersArt}/>,tip:'Great works, suggestions and ruins'},
  ];
  const f=useFold('dock');
  if(!f.showPanel)return <FoldHandle f={f} icon={<LayoutGrid size={24}/>}/>;
  const realmOn=!!realm&&(realm.menu||realm.open);
  return <nav className={cx('hw-dock',f.cls)} aria-label="Main menu">
   {items.map(i=><GameTooltip key={i.k} title={i.label} description={i.tip}><button type="button" className={cx('hw-dock-btn',active===i.k&&'is-on')} aria-pressed={active===i.k} aria-label={i.label} onClick={()=>onPick(i.k)}>{i.icon}<span>{i.label}</span>{!!alerts[i.k]&&<i className="hw-badge">{alerts[i.k]}</i>}</button></GameTooltip>)}
-  {realm&&realm.count>0&&<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><Flag size={24}/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}
+  {realm&&realm.count>0&&<GameTooltip title="Realm" description="Realm, quests, neighbours, halls, peoples, legacy, forces, riding and siege"><button type="button" data-dock-entry="realm" className={cx('hw-dock-btn',realmOn&&'is-on')} aria-haspopup="true" aria-expanded={realm.menu} aria-label={realm.badge>0?`Realm, ${realm.badge} waiting`:'Realm'} onClick={realm.onToggle}><DockArt src={realmArt}/><span>Realm</span>{realm.badge>0&&<i className="hw-badge">{realm.badge}</i>}</button></GameTooltip>}
   {hasMap&&<button type="button" className={cx('hw-dock-btn hw-dock-map',active==='map'&&'is-on')} aria-pressed={active==='map'} aria-label="Map" onClick={()=>onPick('map')}><MapIcon size={24}/><span>Map</span></button>}
   <span className="hw-dock-sep" aria-hidden="true"/>
   {small}

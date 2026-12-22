@@ -2,7 +2,7 @@ globalThis.__nitro_main__ = import.meta.url;
 import { i as toEventHandler, n as HTTPError, o as NodeResponse, r as defineLazyEventHandler, t as H3Core } from "./_libs/h3+rou3+srvx.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-//#region node_modules/nitro/dist/runtime/internal/route-rules.mjs
+//#region ../cedar-lilac-dove-plaza/node_modules/nitro/dist/runtime/internal/route-rules.mjs
 var headers = ((m) => function headersRouteRule(event) {
 	for (const [key, value] of Object.entries(m.options || {})) event.res.headers.set(key, value);
 });
@@ -440,6 +440,34 @@ async function grokPwaMiddleware(event, next) {
 	return result;
 }
 //#endregion
+//#region server/middleware/live-report.ts
+var reports = [];
+async function liveReport(event, next) {
+	if (event.url.pathname !== "/__hearthwild_live_report") return next();
+	if (!["127.0.0.1", "localhost"].includes(event.url.hostname)) return new Response("Local only", { status: 404 });
+	const host = event.req.headers.get("host") ?? "";
+	if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return new Response("Local only", { status: 404 });
+	if (event.req.method === "POST") {
+		if (!event.req.headers.get("content-type")?.startsWith("application/json")) return new Response(null, { status: 415 });
+		const origin = event.req.headers.get("origin");
+		if (origin && new URL(origin).host !== host) return new Response(null, { status: 403 });
+		const raw = await event.req.text();
+		if (raw.length > 25e3) return new Response(null, { status: 413 });
+		try {
+			reports.push({
+				at: Date.now(),
+				report: JSON.parse(raw)
+			});
+			if (reports.length > 40) reports = reports.slice(-40);
+		} catch {
+			return new Response(null, { status: 400 });
+		}
+		return new Response(null, { status: 204 });
+	}
+	if (event.req.method === "GET") return Response.json(reports, { headers: { "cache-control": "no-store" } });
+	return new Response(null, { status: 405 });
+}
+//#endregion
 //#region #nitro/virtual/routing
 var findRouteRules = /* @__PURE__ */ (() => {
 	const $0 = [{
@@ -461,11 +489,11 @@ var findRouteRules = /* @__PURE__ */ (() => {
 		return r;
 	};
 })();
-var _lazy_Ulbgvd = defineLazyEventHandler(() => import("./_chunks/ssr-renderer.mjs"));
+var _lazy_M7oPhE = defineLazyEventHandler(() => import("./_chunks/ssr-renderer.mjs"));
 var findRoute = /* @__PURE__ */ (() => {
 	const data = {
 		route: "/**",
-		handler: _lazy_Ulbgvd
+		handler: _lazy_M7oPhE
 	};
 	return ((_m, p) => {
 		return {
@@ -474,9 +502,9 @@ var findRoute = /* @__PURE__ */ (() => {
 		};
 	});
 })();
-var globalMiddleware = [toEventHandler(grokPwaMiddleware)].filter(Boolean);
+var globalMiddleware = [toEventHandler(grokPwaMiddleware), toEventHandler(liveReport)].filter(Boolean);
 //#endregion
-//#region node_modules/nitro/dist/runtime/internal/error/prod.mjs
+//#region ../cedar-lilac-dove-plaza/node_modules/nitro/dist/runtime/internal/error/prod.mjs
 var errorHandler = (error, event) => {
 	const res = defaultHandler(error, event);
 	return new NodeResponse(typeof res.body === "string" ? res.body : JSON.stringify(res.body, null, 2), res);
@@ -567,7 +595,7 @@ function createH3App(config) {
 	return h3App;
 }
 //#endregion
-//#region node_modules/nitro/dist/runtime/internal/app.mjs
+//#region ../cedar-lilac-dove-plaza/node_modules/nitro/dist/runtime/internal/app.mjs
 var APP_ID = "default";
 function useNitroApp() {
 	let instance = useNitroApp._instance;
@@ -615,7 +643,7 @@ function getRouteRules(method, pathname) {
 	};
 }
 //#endregion
-//#region node_modules/nitro/dist/presets/vercel/runtime/isr.mjs
+//#region ../cedar-lilac-dove-plaza/node_modules/nitro/dist/presets/vercel/runtime/isr.mjs
 var ISR_URL_PARAM = "__isr_route";
 function isrRouteRewrite(reqUrl, xNowRouteMatches) {
 	if (xNowRouteMatches) {
@@ -634,7 +662,7 @@ function isrRouteRewrite(reqUrl, xNowRouteMatches) {
 	}
 }
 //#endregion
-//#region node_modules/nitro/dist/presets/vercel/runtime/vercel.web.mjs
+//#region ../cedar-lilac-dove-plaza/node_modules/nitro/dist/presets/vercel/runtime/vercel.web.mjs
 var nitroApp = useNitroApp();
 var vercel_web_default = { async fetch(req, context) {
 	const isrURL = isrRouteRewrite(req.url, req.headers.get("x-now-route-matches"));

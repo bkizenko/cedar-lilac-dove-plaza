@@ -1,14 +1,37 @@
 # Build this: new look, fewer words, every people different
 
-**BLUF:** Replace the interface with the target screens, swap the first-age buildings for the new models, then give each of the 14 peoples its own set of building parts, buildings and fighters. Work top to bottom. After each step, show Boris a screenshot from the running game. This is the only file you need to read; everything else it names is art or a tool.
+**BLUF:** Replace the interface with the target screens, swap the first-age buildings for the new models, then give each of the 14 peoples its own set of building parts, buildings and fighters. Speed and broken features come first. Then work top to bottom, one batch at a time. After each step, show Boris a screenshot from the running game. This is the only file you need to read; everything else it names is art or a tool.
 
 Boris's rule for "done": he has seen it in the running game. Do not claim done from reading code. Report failing tests as failing.
 
-## Step 0. Make main build again
+## Step 0. Speed first
 
-`src/scene/world.ts` imports `indexWorkplaces` from `src/game/workPose.ts`, and main (`78dbb678`) does not export it. TypeScript also reports wrong argument counts at `world.ts` lines 2499 and 2628. The missing changes are probably unpushed on your side. Push them, then confirm `npx tsc --noEmit` and `npm run build:dev` pass.
+Nothing visual goes in until this is better. The merge and the build repair are already done on main.
 
-Then merge `claude/visual-batch-1`. It only adds files.
+**What Boris's Mac shows** (his performance panel, build `e52e9db9`, M1, 1280x720, 5 people): 33 to 56 frames a second, 261 to 444 draws, and 3 to 10 freezes over 100 ms in every run. The worst was 602 ms, while paused. So part of the problem has nothing to do with crowds.
+
+**What the rules cost with no drawing** (`Game.step(.1)`, seed 123456, main `f015a8fe`, cloud machine, plain test village, most people idle at the larger sizes):
+
+| People | Average | Median | 95th percentile |
+|---|---|---|---|
+| 100 | 14 ms | 13 ms | 29 ms |
+| 300 | 26 ms | 23 ms | 51 ms |
+| 1,000 | 65 ms | 54 ms | 132 ms |
+| 3,000 | 301 ms | 208 ms | 839 ms |
+
+The game wants 30 steps a second (`frameSimulation.ts`), so a step must stay well under 33 ms. In a profile at 1,000 people, `workerAI` took 40% of step time, including `assign` in `settlement.ts` at 26%; `tickWildlife` took 17%.
+
+Do, in this order, measuring after each:
+1. Find the freezes. Start with the paused run: with the rules stopped, whatever takes 600 ms is saving, map or fog work, shader building, memory clean-up or interface refresh. Name the cause before fixing it.
+2. Movement stays every step. Choosing a job, a target or a route happens about once a second per person, spread so only a slice of people think in any step. Danger, injury and player orders still act at once.
+3. `assign` and `consider`: build the list of open jobs once and share it, instead of every person searching everything.
+4. Animals far from people and from the camera update less often.
+5. Only then: run the rules in the existing simulation worker by default, so a slow step cannot stop drawing.
+6. Far-off settlements run as households, not one person at a time. People keep their identity, skills and ties when they come back into view.
+
+Same seed must still give a believable village: nobody starves, freezes or stops working because they think less often. Never weaken a test to get speed. Report before and after for 100, 300, 1,000 and 3,000 people, and Boris's own panel.
+
+**Then finish the working list before the new look.** Order: speed, broken and unfinished features, fewer words in the current screens, then steps 1 to 4 below, one batch at a time, each approved by Boris.
 
 ## Step 1. The interface
 
