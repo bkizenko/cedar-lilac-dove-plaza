@@ -6,6 +6,7 @@ import{fibreOrderIssue}from'./fibre';
 import{productionOwnershipIssue}from'./productionOwnership';
 import {recordImmediateConstruction,constructionPriority,queueConstruction} from './constructionQueue';
 import {reserveConstructionWorker,releaseConstructionWorker} from './constructionOwnership';
+import {releaseTreeWorker} from './workAllocation';
 import {towerPlatformSpec,towerBuildConfiguration} from './towerPlatforms';
 import {discountQuarryPlans} from "./mining";
 import {expansionBalance,expansionStatus,fundExpansion,plotArea,penFenceWood,type PlotSize} from './plots';
@@ -122,6 +123,34 @@ export function assignPlacedConstruction(g: Game, b: Building) {
   else orderConstruction(g, b, builders);
 }
 
+/** Both direct orders and queue dispatch use the existing construction owner and cargo return. */
+function startBuilder(g:Game,b:Building,u:Unit,immediate:boolean){
+  const priorOwner=commandOwnerBefore(g,u);
+  g.interruptMission(u);
+  if(immediate)recordImmediateConstruction(g,u,b);
+  else if(u.constructionQueue)delete u.constructionQueue.paused; // interruptMission pauses a queue for external orders
+  u.buildOrder=b.id;u.job=null;u.jobLock=false;u.huntOnly=false;
+  u.order=u.carry>0?'return':'build';u.node=u.carry>0?null:b;reserveConstructionWorker(g,u,b,u.carry>0?'returning':'reserved');u.workReason=u.carry>0?'Delivering cargo, then building':'Assigned to this construction';
+  if(!b.expansion&&!b.renovation)commandIssued(g,u,'build',b,priorOwner);
+}
+
+/** The queue has already checked worker eligibility, funding and access. A clearing
+ * attempt may still fail on the crew cap, a missing source or an unreachable tree.
+ * Use the same admission as the site reviewer before changing the worker's mission. */
+export function assignQueuedConstruction(g:Game,b:Building,u:Unit){
+  if(productionOwnershipIssue(g,u)||fibreOrderIssue(u))return false;
+  if(b.renovation?.actorId!=null&&b.renovation.actorId!==u.id)return false;
+  if(pendingSitePreparation(b)){
+    if(!assignSitePreparation(g,u,b))return false;
+    if(!u.node||!('kind' in u.node)||u.node.kind!=='tree')releaseTreeWorker(g,u);
+    g.invalidateRoute(u);
+    return true;
+  }
+  b.planPaused=b.plannedCost?false:undefined;
+  startBuilder(g,b,u,false);
+  return true;
+}
+
 /** A direct RTS order supersedes ordinary jobs while retaining carried/paid goods. */
 export function orderConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUnits()){
   if(b.team!==0||b.hp<=0||!hasConstructionWork(b))return false;
@@ -139,10 +168,7 @@ export function orderConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUni
   b.planPaused=b.plannedCost?false:undefined;
   for(const u of chosen){
     if(pendingSitePreparation(b)){g.interruptMission(u);recordImmediateConstruction(g,u,b);if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>n>0)){u.sitePreparationId=b.id;u.order='return';u.node=null;}else assignSitePreparation(g,u,b);queueConstruction(g,b,[u]);continue;}
-    const priorOwner=commandOwnerBefore(g,u);
-    g.interruptMission(u);recordImmediateConstruction(g,u,b);u.buildOrder=b.id;u.job=null;u.jobLock=false;u.huntOnly=false;
-    u.order=u.carry>0?'return':'build';u.node=u.carry>0?null:b;reserveConstructionWorker(g,u,b,u.carry>0?'returning':'reserved');u.workReason=u.carry>0?'Delivering cargo, then building':'Assigned to this construction';
-    if(!b.expansion&&!b.renovation)commandIssued(g,u,'build',b,priorOwner);
+    startBuilder(g,b,u,true);
   }
   g.workBoard.reset();g.banner(`${chosen.length} builders assigned to ${BUILDINGS[b.type].name}. ${planStatus(g,b)}`,4);return true;
 }

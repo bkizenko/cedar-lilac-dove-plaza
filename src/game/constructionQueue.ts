@@ -6,7 +6,7 @@ import type {Building,Unit} from './types';
 import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {bridgeApproach} from './transport';
-import {orderConstruction} from './construction';
+import {assignQueuedConstruction} from './construction';
 import {releaseConstructionWorker} from './constructionOwnership';
 export type ConstructionQueueState={sites:number[];paused?:true};
 export type ConstructionPriority=0|1|2;
@@ -37,15 +37,20 @@ export function editConstructionQueue(g:Game,u:Builder,id:number,direction:'remo
  if(!q.sites.length)u.constructionQueue=undefined;wake(g);return true;
 }
 function focusMatch(g:Game,b:Building){const focus=g.state.laborPolicy;return focus==='food'&&['farm','dock'].includes(b.type)||focus==='wood'&&b.type==='lumber'||focus==='stone'&&b.type==='quarry'?1:0;}
-/** Queue intent holds no actor or material reservations. Only the selected
- * current site enters the ordinary direct-order executor and coordinator. */
+/** Queue intent holds no actor or material reservations. Try ready sites in
+ * priority order without converting a periodic audit into a new player command. */
 export function updateConstructionQueues(g:Game){
  const previous=clocks.get(g);if(previous?.state===g.state&&previous.next>g.state.time&&previous.next<=g.state.time+CONSTRUCTION_QUEUE_RULES.auditIntervalSeconds)return;
- clocks.set(g,{state:g.state,next:g.state.time+CONSTRUCTION_QUEUE_RULES.auditIntervalSeconds});const buildings=new Map(g.state.buildings.map(b=>[b.id,b]));
+ const audit={state:g.state,next:g.state.time+CONSTRUCTION_QUEUE_RULES.auditIntervalSeconds};
+ clocks.set(g,audit);const buildings=new Map(g.state.buildings.map(b=>[b.id,b]));
+ let assigned=false;
  for(const worker of g.state.units){const u=worker as Builder,q=u.constructionQueue;if(!q)continue;q.sites=q.sites.filter(id=>{const b=buildings.get(id);return!!b&&live(g,b);});if(!q.sites.length){u.constructionQueue=undefined;continue;}
   if(q.paused||!adult(g,u)||u.emergency||u.militia||u.recalled||u.envoy||u.scout||u.expedition||u.foundingJourney||u.visit||u.escortId!==undefined||hasTaskCommitment(u)||!['idle','hold','gather','return','build'].includes(u.order))continue;
   const active=u.buildOrder!==undefined?buildings.get(u.buildOrder):undefined;if(active&&live(g,active)&&!active.planPaused)continue;
   const ready=q.sites.map((id,index)=>({b:buildings.get(id)! as Site,index})).filter(({b})=>!b.planPaused&&!(pendingSitePreparation(b)&&b.sitePreparation?.paused)&&(!b.renovation||(housingOwnerCanContinue(b.renovation,b.team)&&!g.state.units.some(other=>other!==u&&other.hp>0&&other.buildOrder===b.id)&&(b.renovation.mode!=='new'||knowsHousing(u))&&(b.renovation.paid||!housingMaterialIssue(g,b.team,b.renovation.quote))))&&(!b.plannedCost||g.state.weather!=='storm'&&g.canAfford(0,b.plannedCost))&&(b.type==='bridge'?!!bridgeApproach(g,u,b):g.workBoard.connected(g,u.x,u.z,b.x,b.z))).sort((a,b)=>constructionPriority(b.b)-constructionPriority(a.b)||focusMatch(g,b.b)-focusMatch(g,a.b)||a.index-b.index);
-  const selected=ready[0]?.b;if(!selected)continue;const retained=q.sites.slice();if(orderConstruction(g,selected,[u]))u.constructionQueue={sites:retained};
+  for(const {b} of ready)if(assignQueuedConstruction(g,b,u)){assigned=true;break;}
  }
+ // Successful handoffs may pause the old job via interruptMission. Preserve this
+ // audit's deadline and invalidate the board once for the whole batch.
+ if(assigned){clocks.set(g,audit);g.workBoard.reset();}
 }
