@@ -19,17 +19,24 @@ def simplify(m,w,target):
     x=Mesh(v,t,(m.c[i]*q[...,None]).sum(1));x.n=unit(.35*x.n+.65*unit((m.n[i]*q[...,None]).sum(1)));x.k=m.k[i[:,0]];ww=(w[i]*q[...,None]).sum(1)
     if m.uv is not None:x.uv=m.uv[i[:,0]]
     return x,ww
+def mask(P,j):
+    """which tint a part takes: 1 cloth, 2 hair, 3 skin, 0 none"""
+    m=P.parts[j][0];c=[i for i,(x,_) in enumerate(P.parts) if x is P.tunic][0]
+    if j==0:return 3
+    if j in(c,c+1):return 1
+    return 2 if hwkit.TAGS[int(m.k[0])]=='hair' and len(m.t)!=12600 else 0
 def level(P,budget,flat):
     """budget: function(part index, triangles, tag) -> target"""
     M=[];Wt=[]
     for j,(m,w) in enumerate(P.parts):
-        t=budget(j,len(m.t),hwkit.TAGS[int(m.k[0])],m)
+        mk_=mask(P,j);t=budget(j,len(m.t),hwkit.TAGS[int(m.k[0])],m)
         if t<=0:continue
         m2,w2=simplify(m,w,t)
         if flat:
             c=m2.c.copy()
             for k in ML:c[m2.k==hwkit.TAGS.index(k)]*=ML[k]
             m2=Mesh(m2.v,m2.t,c,m2.n);m2.k=np.zeros(len(m2.v),int)
+        m2.k=m2.k+100*mk_
         M.append(m2);Wt.append(w2)
     x=join(M);return x,np.vstack(Wt)
 b64=lambda a:base64.b64encode(a.tobytes()).decode()
@@ -37,7 +44,7 @@ def enc(m,w):
     top=np.argsort(-w,1)[:,:2];a=np.take_along_axis(w,top,1);a=a/np.maximum(a.sum(1,keepdims=True),1e-6);return top,a[:,0]
 def pack(m,w,flat):
     out=[];top,a=enc(m,w);C=m.t.reshape(-1)
-    G=[('plain',np.arange(len(m.t)))] if flat else [(hwkit.TAGS[g],np.where(m.k[m.t[:,0]]==g)[0]) for g in np.unique(m.k[m.t[:,0]])]
+    G=[('plain',np.arange(len(m.t)))] if flat else [(hwkit.TAGS[g],np.where(m.k[m.t[:,0]]%100==g)[0]) for g in np.unique(m.k[m.t[:,0]]%100)]
     bu=boxuv(m)
     for nm,ix in G:
         lo=(ix[:,None]*3+np.arange(3)).reshape(-1);tx=nm in hwkit.SCALE
@@ -45,7 +52,7 @@ def pack(m,w,flat):
             own=nm=='hair' and m.uv is not None;uv=(m.uv[C[lo]] if own else bu[lo])/np.array(hwkit.SCALE[nm]);key=np.c_[C[lo],np.round(uv*2048)]
         else:uv=np.zeros((len(lo),2));key=C[lo][:,None]
         _,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);s=C[lo][fi];assert len(s)<65536
-        out.append({'m':nm,'n':len(s),'p':b64((m.v[s]*8192).round().astype('<i2')),'r':b64((unit(m.n[s])*127).round().astype('i1')),'c':b64((np.clip(m.c[s]*(hwkit.GAIN if tx else 1),0,4)/4*65535).round().astype('<u2')),'u':b64((uv[fi]).astype('<f4')) if tx else '','j':b64(np.c_[top[s],np.round(a[s]*255)[:,None],np.zeros((len(s),1))].astype('u1')),'i':b64(inv.reshape(-1).astype('<u2')),'t':len(ix)})
+        out.append({'m':nm,'n':len(s),'p':b64((m.v[s]*8192).round().astype('<i2')),'r':b64((unit(m.n[s])*127).round().astype('i1')),'c':b64((np.clip(m.c[s]*(hwkit.GAIN if tx else 1),0,4)/4*65535).round().astype('<u2')),'u':b64((uv[fi]).astype('<f4')) if tx else '','j':b64(np.c_[top[s],np.round(a[s]*255)[:,None],(m.k[s]//100)[:,None]].astype('u1')),'i':b64(inv.reshape(-1).astype('<u2')),'t':len(ix)})
     return out
 def walk(P,n=32):
     """one stride; matrices per frame and bone, 3 rows of 4"""
@@ -75,8 +82,9 @@ if __name__=='__main__':
     import io
     import people
     res={'bones':CB,'people':[]}
-    for nm,k in(('man',{}),('woman',{}),('man_b',dict(mantle=0,seed=7,tunic='#6f5a40',skin='#80553a',hair='#17100b',hair_='',muscle='average',hem=.54)),('woman_b',dict(cloth='suede',tunic='#a2825c',band='#4a2c1c',seed=9,skin='#8a5c3e',hem=.42))):
-        k.pop('hair_',None);P=(man if nm.startswith('man') else woman)(**k);info=[(j,len(m.t),hwkit.TAGS[int(m.k[0])]) for j,(m,w) in enumerate(P.parts)]
+    from folk import child,elder,eldress
+    for nm,mkp,k in(('man',man,{}),('woman',woman,{}),('man_b',man,dict(mantle=0,seed=7,hair='#17100b',muscle='average',hem=.54,tunic='#8f7452')),('woman_b',woman,dict(cloth='suede',tunic='#a2825c',band='#4a2c1c',seed=9,hem=.42)),('child',child,{}),('elder',elder,{}),('eldress',eldress,{})):
+        k={**k,'skin':'#a5734f'};P=mkp(**k);info=[(j,len(m.t),hwkit.TAGS[int(m.k[0])]) for j,(m,w) in enumerate(P.parts)]
         if nm in('man','woman'):print(nm,info)
         T=lambda B:B
         def mk(scale):
@@ -96,7 +104,7 @@ if __name__=='__main__':
             # fur and beard as fewer, larger tufts
             for (pm,pw) in P.parts:
                 if hwkit.TAGS[int(pm.k[0])]=='hair' and len(pm.t) in(12600,7800):
-                    n=len(pm.t)//3;fur=len(pm.t)==12600;keep={0:(620 if fur else 330),1:(130 if fur else 70),2:(26 if fur else 12)}[lv];g=np.random.default_rng(4);id_=g.choice(n,keep,replace=False);gr=(n/keep)**.42;V=pm.v.reshape(n,5,3)[id_];c0=V[:,:2].mean(1,keepdims=True);sd=V-c0;ax=unit(V[:,1]-V[:,0])[:,None];lat=(sd*ax).sum(2,keepdims=True)*ax;V=c0+(sd-lat)*min(gr,1.6 if fur else 1.35)+lat*gr*1.25;tt=(np.array([(0,1,2),(1,3,2),(2,3,4)])[None]+np.arange(keep)[:,None,None]*5).reshape(-1,3);sel=(id_[:,None]*5+np.arange(5)).reshape(-1);c=pm.c[sel]*(ML['hair'] if lv else 1);x=Mesh(V.reshape(-1,3),tt,c,pm.n[sel],uv=pm.uv[sel]);x.k=np.full(len(x.v),0 if lv else hwkit.TAGS.index('hair'));extra.append((x,pw[sel]))
+                    n=len(pm.t)//3;fur=len(pm.t)==12600;keep={0:(620 if fur else 330),1:(130 if fur else 70),2:(26 if fur else 12)}[lv];g=np.random.default_rng(4);id_=g.choice(n,keep,replace=False);gr=(n/keep)**.42;V=pm.v.reshape(n,5,3)[id_];c0=V[:,:2].mean(1,keepdims=True);sd=V-c0;ax=unit(V[:,1]-V[:,0])[:,None];lat=(sd*ax).sum(2,keepdims=True)*ax;V=c0+(sd-lat)*min(gr,1.6 if fur else 1.35)+lat*gr*1.25;tt=(np.array([(0,1,2),(1,3,2),(2,3,4)])[None]+np.arange(keep)[:,None,None]*5).reshape(-1,3);sel=(id_[:,None]*5+np.arange(5)).reshape(-1);c=pm.c[sel]*(ML['hair'] if lv else 1);x=Mesh(V.reshape(-1,3),tt,c,pm.n[sel],uv=pm.uv[sel]);x.k=np.full(len(x.v),(0 if lv else hwkit.TAGS.index('hair'))+(0 if fur else 200));extra.append((x,pw[sel]))
             if extra:mm=join([m]+[e[0] for e in extra]);w=np.vstack([w]+[e[1] for e in extra]);m=mm
             L.append((m,w))
         L.append(simplify(*L[2],190))
@@ -105,6 +113,7 @@ if __name__=='__main__':
         if nm=='man':KEEP=[P]
         elif nm=='woman':KEEP.append(P)
     json.dump(res,open(OUT+'folk.json','w'),separators=(',',':'));print(os.path.getsize(OUT+'folk.json')//1024,'KB')
+    sys.exit()
     scene_reset(bg=('#b8c4cc',.75),ground=None,sun=4.2);import bpy;bpy.data.lights['sun'].color=(1,.94,.86);g=box((-60,-.3,-60),(60,0,60),lin('#8d7a5c'));place_real(tg(g,'earth'),TX,'g')
     def fr(P,l,f):
         m,w=P.L[l];top,a=enc(m,w);G=np.concatenate([P.A[f],np.tile([[[0,0,0,1.]]],(17,1,1))],1);A=G[top[:,0]]*a[:,None,None]+G[top[:,1]]*(1-a)[:,None,None];x=Mesh(np.einsum('vij,vj->vi',A[:,:3,:3],m.v)+A[:,:3,3],m.t,m.c,unit(np.einsum('vij,vj->vi',A[:,:3,:3],m.n)),uv=m.uv);x.k=m.k;return x
