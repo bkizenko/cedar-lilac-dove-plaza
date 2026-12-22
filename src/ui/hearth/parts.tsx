@@ -55,7 +55,7 @@ export {cx,IconBtn,Stat};
 export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){return <SupplyBar {...props}/>;}
 /** The clock dock (top right). `tools` are extra small controls in the bar (Test lab when switched on); `below` is attached under the dock (Alerts and News). */
 export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:ReactNode;below?:ReactNode}){
- const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=32?32:hud.speed>=16?16:hud.speed>=8?8:hud.speed>=3?4:hud.speed===2?2:1;
+ const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed;
  const f=useFold('time');
  return <div className="hw-top-right">
   {f.showPanel&&<div className={cx('hw-time',f.cls)} role="group" aria-label="Time">
@@ -72,6 +72,10 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
     <IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>
     <IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>
     <IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>
+    <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
+      <option value={0} disabled>More</option>
+      {[48,64,128].map(n=><option key={n} value={n}>{n}×</option>)}
+    </select>
     <FoldMin f={f}/>
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>

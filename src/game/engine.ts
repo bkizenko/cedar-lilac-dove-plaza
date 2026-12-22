@@ -1,3 +1,4 @@
+import {simulationSpeed} from './simulationSpeed';
 import {firstPersonGameWorld} from './firstPersonBridgeWorld';
 import {boxRaiderIds} from './raiderSelection';
 import {activeRaider} from './defense';
@@ -1633,8 +1634,9 @@ export class Engine {
   }
 
   setSpeed(s: number) {
-    if(this.workerHost)return this.dispatch({kind:'speed',speed:s>=32?32:s>=16?16:s>=8?8:s===4||s===3?4:s===2?2:1,resume:true});
-    this.game.state.speed = s >= 32 ? 32 : s >= 16 ? 16 : s >= 8 ? 8 : s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
+    const speed=simulationSpeed(s);
+    if(this.workerHost)return this.dispatch({kind:'speed',speed,resume:true});
+    this.game.state.speed = speed;
     this.game.state.paused = false;
     this.pushHud();
   }
@@ -1989,7 +1991,7 @@ export class Engine {
         this.frontierCheckAt=now+3000;
         const state=this.game.state,size=this.game.world.size;
         if(now>=this.frontierRetryAt&&nextFrontierSize(state)>0&&state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.boat&&state.boats?.some(b=>b.id===u.boat!.id&&b.exploration))&&Math.max(Math.abs(u.x),Math.abs(u.z))>size/2-45)){
-          this.frontierRetryAt=now+120000;const wasPaused=state.paused,speed=([1,2,4,8,16,32].includes(state.speed)?state.speed:1) as 1|2|4|8|16|32,look=this.view.look.clone();
+          this.frontierRetryAt=now+120000;const wasPaused=state.paused,speed=simulationSpeed(state.speed),look=this.view.look.clone();
           void this.expandMap().then(async message=>{if(message.startsWith('Map expanded')){this.view.look.copy(look);await this.dispatch({kind:'speed',speed,resume:!wasPaused});this.presentationNotice('Explorers charted a wider frontier.',5);}else this.presentationNotice(message,4);}).catch(()=>{});
         }
       }

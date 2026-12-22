@@ -249,7 +249,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
   const weatherTemp = weatherBits[1] || "";
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  const speed = hud.speed >= 32 ? 32 : hud.speed >= 16 ? 16 : hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const speed = hud.speed;
   const camp = engine && isStoneCamp(engine.game.state);
   const founding = hud.founding;
   const rate = hud.port ? 3 : 4;
@@ -429,6 +429,10 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             </IconBtn>
             <IconBtn active={!hud.paused && speed===16} title="16× — reduced rendering" onClick={()=>engine?.setSpeed(16)}>16×</IconBtn>
             <IconBtn active={!hud.paused && speed===32} title="32× — reduced rendering" onClick={()=>engine?.setSpeed(32)}>32×</IconBtn>
+    <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
+      <option value={0} disabled>More</option>
+      {[48,64,128].map(n=><option key={n} value={n}>{n}×</option>)}
+    </select>
           </div>
             {!clockMin ? (
               <div className="mt-1 flex justify-end gap-1 clock-audio">

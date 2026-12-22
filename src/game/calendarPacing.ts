@@ -11,6 +11,8 @@ export const simulationDaySeconds=SIM_CALENDAR_RULES.yearSeconds/SIM_CALENDAR_RU
 export const LIFE_YEAR_SECONDS=1800;
 export const YEAR_LENGTH_MIN=600,YEAR_LENGTH_MAX=14400;
 export const YEAR_LENGTH_PRESETS=[
+ {seconds:600,name:'Rapid',hint:'Seasons of 2½ minutes at normal speed'},
+ {seconds:1200,name:'Short',hint:'Seasons of 5 minutes at normal speed'},
  {seconds:1800,name:'Classic',hint:'Seasons of 7½ minutes at normal speed'},
  {seconds:3600,name:'Long',hint:'Seasons twice as long'},
  {seconds:7200,name:'Extended',hint:'Seasons four times as long'},

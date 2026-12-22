@@ -1,3 +1,4 @@
+import {validSimulationSpeed,type SimulationSpeed} from './simulationSpeed';
 import {performContactAction} from './encounters';
 import {armTownDefense,rallyEmpireDefense,repelRaider,repelRaiders} from './defense';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
@@ -104,7 +105,7 @@ export type EngineDispatchCommand=
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
  |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
- |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4|8|16|32;resume?:boolean}
+ |{kind:'pause';paused:boolean}|{kind:'speed';speed:SimulationSpeed;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
@@ -228,7 +229,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const result=clearOrders(g,command.unitIds);return{accepted:result.accepted,reason:result.accepted?'Selected residents holding':result.reason};
    }
    case 'pause':if(typeof command.paused!=='boolean')return no('Invalid pause value');g.state.paused=command.paused;return{accepted:true,reason:'Pause applied'};
-   case 'speed':if(![1,2,4,8,16,32].includes(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
+   case 'speed':if(!validSimulationSpeed(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
    case 'move':{
     if(!Array.isArray(command.unitIds)||!command.unitIds.length||command.unitIds.length>R.maximumActorsPerCommand||command.unitIds.some(id=>!integer(id))||new Set(command.unitIds).size!==command.unitIds.length)return no('Choose distinct existing residents');
     if(!Number.isFinite(command.x)||!Number.isFinite(command.z)||Math.abs(command.x)>g.world.size/2-1||Math.abs(command.z)>g.world.size/2-1||command.attackMove!==undefined&&typeof command.attackMove!=='boolean')return no('Invalid destination');
@@ -536,7 +537,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
   'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
-  pause:{paused:bool},speed:{speed:v=>v===1||v===2||v===4||v===8||v===16||v===32,resume:v=>v===undefined||bool(v)},
+  pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},

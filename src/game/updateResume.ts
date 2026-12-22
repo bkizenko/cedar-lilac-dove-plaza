@@ -1,3 +1,4 @@
+import {validSimulationSpeed} from './simulationSpeed';
 import type {Engine} from './engine';
 
 /** One navigation in this tab. This is a view bookmark, never a village save. */
@@ -17,7 +18,7 @@ export function resumeUpdate(engine:Engine,storage?:MarkStore){
   const m=JSON.parse(raw),s=engine.game.state;
   if(engine.restoreFailure||!m||!!engine.game.testMode!==!!m.testMode||m.seed!==s.seed||m.time!==s.time||
      !Number.isFinite(m.at)||Date.now()-m.at>300000||m.at>Date.now()+1000||
-     typeof m.paused!=='boolean'||![1,2,4,8,16,32].includes(m.speed)||
+     typeof m.paused!=='boolean'||!validSimulationSpeed(m.speed)||
      ![m.x,m.z,m.yaw,m.dist].every(Number.isFinite)||m.dist<=0||m.dist>5000||
      Math.max(Math.abs(m.x),Math.abs(m.z))>engine.game.world.size/2)return false;
   engine.focusMinimap(m.x,m.z);

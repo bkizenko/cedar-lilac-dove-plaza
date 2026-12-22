@@ -1,3 +1,4 @@
+import {adjacentSpeed} from './simulationSpeed';
 import type { Engine } from "./engine";
 import {buildingInWorld} from './ladder/ladderF';
 import { BUILDINGS, BUILD_ORDER } from "./constants";
@@ -218,8 +219,8 @@ export class KeyboardCommands {
     if (code === "KeyT") e.cycleTrade();
     if (code === "KeyX") e.explore();
     if (code === "KeyP" || code === "Space") e.setPaused(!g.state.paused);
-    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(g.state.speed >= 16 ? 32 : g.state.speed >= 8 ? 16 : g.state.speed >= 4 ? 8 : 4);
-    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(g.state.speed >= 32 ? 16 : g.state.speed >= 16 ? 8 : g.state.speed >= 8 ? 4 : 1);
+    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(adjacentSpeed(g.state.speed,1));
+    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(adjacentSpeed(g.state.speed,-1));
     if (code === "KeyF") e.focusHome();
     if (code === "KeyV") {
       if(e.isWorkerSession)void e.dispatch({kind:'recall'}).catch(error=>e.presentationNotice(error instanceof Error?error.message:String(error),4));
