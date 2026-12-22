@@ -2,7 +2,24 @@
 
 **Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub 8913f101 · Mac f42e599a · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-44-02-580Z. Verified via browser health endpoint and bundle smoke. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
+**Playable checkpoint** · Mac 570b6d90 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T22-43-41-331Z. Five chunks passed bundle smoke. Server logged the release switch.
+
+## December 22 delivery checklist
+
+- [x] 147d52ff · Release automatically called hunters after contact. Return borrowed weapons and resume civilian work without cancelling manual hunters. The controlled alarm test recovered all five automatic defenders and delivered food. Ownership survives reload. See scripts/auto-raid-guard.test.mjs.
+- [x] 43e0455f and 59b11e6f · Add 256× and 512× to both speed menus and keyboard controls. Isolate particle randomness. One 192-slice headless comparison at 128×, 256× and 512× yielded 34.4, 46.6 and 62.7 simulated seconds per real second with equal time, food, water and population. These are throughput samples, not FPS or guaranteed rates.
+- [x] c1082fd9 · New game defaults to fresh terrain seeds. Each of the four cards toggles climate independently of shape, size and explicit seeds. Checked all selector combinations in both orders. Generated, saved and reloaded desert climate on island terrain.
+- [x] 9284d134 · Open Menu → World tools in the running campaign. Normal saves remain active. Commands cover supplies, weapons, healing, crops, construction, raids, travel, societies, relations, age, visibility and weather. Resize uses a protected checkpoint. Only opening a legacy save uses the old copy workflow. Two command tests passed.
+- [ ] M3-08 and M3-15 remain open. Reproduce 18 villagers versus five incoming raiders under full autonomy. Log approaches, engagements, injuries, hunger, thirst, abandoned jobs and every death. Continue through harvest and winter without grants. Compare the same seed without a raid. Verify access to a stream and explain any collapse despite nearby resources.
+- [ ] Run a rendered worker session through save, reload, legacy import and protected resize. Verify each tool, speed retention and responsiveness. Exercise Huge terrain generation for all climates. The selector matrix alone does not prove every generator combination.
+
+## Claude scope and source index
+
+Read the [Game Design Handbook](GAME_DESIGN_HANDBOOK.md), [incentives plan](INCENTIVE_FIRST_MASTER_PLAN.md), [roadmap](IMPLEMENTATION_ROADMAP.md), [feature ledger](FEATURE_LEDGER.md), [era coverage](ERA_CAPABILITY_COVERAGE.md), [research](EXTERNAL_RESEARCH.md), [original task list](../ASTRA_BACKLOG.md), [implementation batches](FUTURE_IMPLEMENTATION.md) and [full backlog](parallel/FULL_GAME_BACKLOG.json). Keep the historical gates below separate from newer requests. Record a reproducer and release for each closure.
+
+- [ ] Large campaign ideas remembered as the “OMG” list. Build from settlement specialization, craft reputation, gold and trade scarcity into rival civilizations that rise and fall, city-states, colonies, dynasties, factions, religions, water disputes, migrations, sea invasions, plagues, world wars, nuclear threats, optional zombies and environmental collapse. Give players warning and counterplay. Carry industrial power, wiring, networks and AI forward at playable population scales. No separate document titled OMG was located.
+- [ ] Later desert farming research. Compare Moroccan and Saharan water management, Middle Eastern systems and Pueblo and US Southwest practices before designing discoverable improvements.
+- [ ] Claude owns the visual overhaul and animations. Preserve the sunrise title, remove stray cyan paths at huts and hearths and building progress lines, and check HUD subtext at actual play scale. Test default Skoldar appearance, lighter town hall placement, combined bow, short sword and spear carriage, shelter and mass defense.
 
 [First-release gates](#first-release-audit) · [December requests](#december-requests) · [Campaign roadmap](#campaign-roadmap) · [Remaining playtests](#remaining-playtests)
 
@@ -83,8 +100,8 @@ Keep earlier requests below until verified end to end. Preserve existing gamepla
 
 ### Release and stability
 
-- [ ] Keep one current local build and Test Lab on the same revision. Check the launcher, live version indicator, save before reload, interrupted updates, recovery and rollback. Never replace a newer village with an older checkpoint. Keep named campaigns, rotating backups and backward compatibility. Reproduce the reported corrupt save.
-- [ ] Keep small map choices and Test Lab map reduction. Verify camera and speed survive updates, pauses, map expansion and saves. Test Normal, 4×, 8×, 16× and 32× in real play.
+- [ ] Maintain one local campaign with integrated World tools. Check the launcher, live version indicator, save before reload, interrupted updates, recovery and rollback. Never replace a newer village with an older checkpoint. Keep named campaigns, rotating backups and backward compatibility. Reproduce the reported corrupt save.
+- [ ] Keep small map choices and in-place map reduction. Verify camera and speed survive updates, pauses, map expansion and saves. Test Normal, 4×, 8×, 16× and 32× in real play.
 - [ ] Benchmark 30 FPS minimum and 60 target across population, multiple towns, zoom, raids, rain and speed changes. Cull rendering and animation beyond visibility while simulating distant societies consistently. Check navigation capacity, stuck recovery, and camera changes across fog.
 - [ ] Keep tested incremental pushes, restart-safe task tracking and the requested 5% usage reserve. Check research findings against actual implementation.
 
@@ -112,7 +129,7 @@ Keep earlier requests below until verified end to end. Preserve existing gamepla
 
 ### Additional checks
 
-- [ ] Confirm Classic, short and fastest seasons across saved campaigns. Check actual simulation throughput at 48× through 128× and generate Huge after each preset.
+- [ ] Confirm Classic, short and fastest seasons across saved campaigns. Check actual simulation throughput at 48× through 512× and generate Huge after each preset.
 - [ ] Check automatic welcome for settlers, distant founding on a chosen map location, empire extraction without requiring capital self-sufficiency, at least one competitive peer and replacement after collapse.
 - [ ] Test mouse-free play, map camera height over hills, animal and raider box selection, discoverable mining by clicking stone, grass quality settings and reliable mute. Keep council advisers inside council.
 - [ ] Preserve early caves and huts, biome-specific building materials, Iron Age watermills and later windmills. Check meaningful knowledge experiments, adoption, obsolescence and practical late-era pacing.
