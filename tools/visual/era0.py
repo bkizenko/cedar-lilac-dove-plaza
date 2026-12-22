@@ -26,7 +26,7 @@ def rock_shelter(lod):
         B=np.array([[(a,.05+.20*(1-abs(a/1.0)**4)*(1-abs(b/.52)**4)+.025*math.sin(a*9+b*7),b) for b in np.linspace(-.52,.52,(11,7,4)[lod])] for a in np.linspace(-1.0,1.0,(19,11,6)[lod])]);b0=tg(sheet(B*[1.08,.7,1.14],lin('#9a8656')*(1+.2*noise(B,7,3))[...,None],(0,1,0)),'thatch');b0.uv=B[...,[0,2]].reshape(-1,2);b1=tg(sheet(B+[.08,.05,.0],HIDE[3+int(x>0)]*(1+.25*noise(B,6,4))[...,None],(0,1,0)),'hide');M+=[b0.at(x,0,z,ry=r_),b1.at(x,0,z,ry=r_)]
     cf=campfire(lod)[0];M.append(cf.at(1.1,0,.6));M.append(basket((4.3,0,-.6),.22,.3,q,lod,lin('#6b2f2a')));M.append(basket((4.75,0,-.15),.17,.24,q,lod,lin('#8a7440')))
     for i in range(3):M.append(log((4.0+.13*i,.0,.75),(4.2+.12*i,2.3,-.5+.05*i),.015,WOOD*1.3,q,5,2,.8));M.append(tube([(4.2+.12*i,2.28,-.49+.05*i),(4.206+.12*i,2.36,-.53+.05*i),(4.21+.12*i,2.50,-.60+.05*i)],[.012,.03,.002],FL*1.2,4,False))
-    return join(M),join(F)
+    M=join(M);M.v[:,1]=np.maximum(M.v[:,1],-.25);return M,join(F) # buried parts only
 def smoke_tent(lod):
     """meat hung in the smoke of a slow fire, hides wrapped round the top half"""
     q=G(203);P=[];F=[];sd=(7,5,3)[lod];r,h=1.15,2.45;pol=6
