@@ -4,13 +4,14 @@ import type {Engine} from '../game/engine';
 import type {BldType,Building} from '../game/types';
 import {BUILDINGS} from '../game/constants';
 import {createPortal} from 'react-dom';
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {FoodPreparation} from './FoodPreparation';
 import {foodInventory} from '../game/pantry';
 import {X} from 'lucide-react';
 import {scopeBuildings,scopePeople,inScopePoint} from './hearth/settlementScope';
 type Resource='food'|'wood'|'stone'|'copper'|'iron'|'water';
 export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Engine;resource:Resource;hallId?:number|null;onClose:()=>void}){
+ const [waterFeedback,setWaterFeedback]=useState('');
  const panel=useRef<HTMLElement>(null);
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};
@@ -41,12 +42,18 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  return createPortal(<section ref={panel} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} className="hw-card hw-resource-funnel" aria-label={resource+' production funnel'}>
  <div className="flex justify-between items-center"><b style={{textTransform:'capitalize'}}>{resource} production{hallId!==null?' · local':''}</b><button aria-label="Close production funnel" onClick={onClose}><X size={20}/></button></div>
  {hallId!==null&&<p className="hw-sub">Worksites and deliveries in this village. Pantry and materials are shared.</p>}
+ {resource==='water'&&<div className="space-y-2 py-2">
+  <p>{Math.floor(t.survival?.waterLiters??0)} L stored · {g.state.units.filter(u=>u.team===0&&u.hp>0&&u.waterWork&&!u.waterWork.paused&&!u.emergency).length} carriers</p>
+  <button type="button" className="hw-primary" onClick={async()=>{const result=await engine.dispatch({kind:'collect-water'});setWaterFeedback(result.reason);}}>Collect water</button>
+  <p role="status">{waterFeedback||'Carriers bring drinking water from reachable freshwater banks, wells or filled cisterns.'}</p>
+  {buildings.filter(b=>b.type==='well'||b.type==='cistern').slice(0,3).map(b=><button className="hw-btn-wide" key={b.id} onClick={()=>focus(b)}>Find {b.type}</button>)}
+ </div>}
  {resource==='food'&&<FoodPreparation game={g} sites={buildings} jobs={active} focus={focus}/>}
  {harvest&&<div className="space-y-2 py-2">
   <button type="button" className="hw-btn-wide" onClick={()=>focus(harvest.field)}>Find field · {harvest.field.id}</button>
   <FieldOrders key={harvest.field.id} engine={engine} row={harvest} onLocate={onClose}/>
  </div>}
- {stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];if((s.label==='Sheaves · thresh'||s.label==='Grain · winnow')&&!s.value&&!jobs.length)return null;const staffed=new Set(sites.filter(b=>b.type==='farm'?!!fields?.get(b.id)?.assigned:resource==='food'?jobs.some(p=>p.workplace===b.id&&p.phase==='working'&&p.actorId!==null&&!p.blockedReason):people.some(u=>u.node?.id===b.id)));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
+ {resource!=='water'&&stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];if((s.label==='Sheaves · thresh'||s.label==='Grain · winnow')&&!s.value&&!jobs.length)return null;const staffed=new Set(sites.filter(b=>b.type==='farm'?!!fields?.get(b.id)?.assigned:resource==='food'?jobs.some(p=>p.workplace===b.id&&p.phase==='working'&&p.actorId!==null&&!p.blockedReason):people.some(u=>u.node?.id===b.id)));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
  <div className="flex justify-between gap-2"><span>{s.label}</span><b>{amount(s.value)}</b></div>
  {sites.length>0?<details><summary style={{fontSize:12,color:'#e2bf86'}}>{staffed.size}/{sites.length} active{jobs.length?' · '+jobs.length+' batches':''}</summary>{sites.map(b=><button key={b.id} className="block w-full text-left text-xs py-1" onClick={()=>focus(b)}>{BUILDINGS[b.type].name}{fields?.has(b.id)?' '+b.id+' · '+amount(fields.get(b.id)?.ripe||0)+' ripe':''} · {staffed.has(b)?'Working':'Idle'}{jobs.some(p=>p.workplace===b.id)?' · '+jobs.filter(p=>p.workplace===b.id).length+' batches':''}</button>)}</details>:s.types.length>0&&s.value>0?<small style={{color:'#efb080'}}>Build workplace</small>:null}
  {blocked&&<small style={{color:'#efb080'}}>{blocked}</small>}

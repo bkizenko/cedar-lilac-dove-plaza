@@ -48,7 +48,7 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
   {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`${meals.text}.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text} ${foodWarning}`},
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
   {k:'stone',value:hud.stone,stock:hud.stone,days:null,fill:null,cap:hud.resourceCaps?.stone,level:'unknown',trackTrend:true,tip:'Stone in stores.'},
-  {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of collected water.${wd!==null?` About ${daysText(wd)} days at today's use.`:''}`},
+  {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of drinking water. Click to send carriers.${wd!==null?` About ${daysText(wd)} days at today's use.`:''}`},
   {k:'people',value:people.value,stock:hud.pop,days:null,fill:people.fill,level:people.full?'low':'ok',trackTrend:false,warn:people.full,tip:people.tip},
   {k:'stability',value:stability+'%',stock:stability,days:null,fill:stability/100,level:stability<35?'critical':stability<65?'low':'ok',trackTrend:false,tip:local?local.civic.reasons.join(' · ')||'Local contentment':unrest?.why.length?unrest.why.join(' · '):'Civic stability reflects living conditions, legitimacy and social cohesion.'},
   ...(hud.age>=1||hud.copper>0?[{k:'copper' as const,value:hud.copper,stock:hud.copper,days:null,fill:null,cap:hud.resourceCaps?.copper,level:'unknown' as const,trackTrend:true,tip:'Copper in stores.'}]:[]),
@@ -69,24 +69,24 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
   </div>:engine&&<button type="button" className="hw-flag" aria-label={`Council of ${engine.game.tribe(0).name}`} onClick={()=>onOpen('council')}><SocietyFlag game={engine.game} team={0}/><span>{engine.game.tribe(0).name}</span></button>}
   {WINTER_CHIP&&winter&&<GameTooltip title="Winter food" description={`Food lasts about ${daysText(winter.foodDays)} days at today's appetite; the thaw is ${daysText(winter.thawDays)} days away${winter.phase==='autumn'?`, and winter starts in ${daysText(winter.winterStartDays)}`:''}. Short by about ${daysText(winter.shortfallDays)} days: gather, hunt or ration.`}><button type="button" className={cx('hw-winter',`s-${winter.level}`)} aria-label={`Winter: food for ${daysText(winter.foodDays)} days, thaw in ${daysText(winter.thawDays)} days`} onClick={()=>onOpen('stores')}><Snowflake size={22}/><b>{daysText(winter.foodDays)}d</b><span>food</span><i aria-hidden="true">/</i><b>{daysText(winter.thawDays)}d</b><span>to thaw</span></button></GameTooltip>}
   {(()=>{
-   /* UI3 (BT5-3): at 1500 px and below only People, Food and Logs stay in the strip (CSS hides .is-sec); Stone, Water, Copper and Iron
+   /* UI3 (BT5-3): at 1500 px and below only People, Food and Logs stay in the strip (CSS hides .is-sec); Stone, Copper and Iron
       move into a "More" popover so the population is always readable. Wide screens show every cell and hide the More button. */
-   const SEC=new Set<string>(['stone','water','copper','iron']);
+   const SEC=new Set<string>(['stone','copper','iron']);
    const cell=(c:Cell,sec:boolean)=>{
     const I=RES_ICON[c.k],trend=c.trackTrend?trackers.current.get(c.k)?.trend()??null:null,T=trend&&trend!=='flat'?TREND_ICON[trend]:null;
     const carried=econ&&c.k!=='people'&&c.k!=='stability'&&c.k!=='water'&&c.k!=='seeds'?econ.localCarried[c.k]:null;
     const localText=econ&&c.k==='food'&&econ.hasFoodHistory?`${econ.localFood.toFixed(1)}/min local`:carried!==null?`${Math.round(carried)} carried here`:null;
-    const tip=`${local&&c.k!=='people'&&c.k!=='stability'?'Shared empire stores. ':''}${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
+    const tip=`${localText?localText+". ":""}${local&&c.k!=='people'&&c.k!=='stability'?'Shared empire stores. ':''}${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
     const meter=c.k==='people'||c.k==='stability',sf=meter?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):meter?Math.round((c.fill??0)*100):0,hasBar=meter?c.fill!==null:!!sf;
     const label=`${RES_NAME[c.k]} ${c.k==='food'?meals.text:c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
     return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'council':'work');}}>
-     <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b className={c.k==='food'?'leading-none':undefined}>{c.value}{c.k==='food'&&<small className="block text-xs leading-none">ready</small>}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
+     <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b className={c.k==='food'?'leading-none':undefined}>{c.value}{c.k==='water'?' L':null}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
      <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?(halls.length?'hall capacity':'housing'):c.k==='stability'?'cohesion':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
-     {localText&&<small className="hw-scope-receipts">{localText}</small>}
+
     </button></GameTooltip></li>;};
    const sec=cells.filter(c=>SEC.has(c.k)),bad=sec.some(c=>c.level==='critical');
    return <>
-    <ul className="hw-res hw-supply" aria-label={local?"Shared stores and local residents":"Empire stores"}>{cells.filter(c=>c.k!=='water').map(c=>cell(c,false))}
+    <ul className="hw-res hw-supply" aria-label={local?"Shared stores and local residents":"Empire stores"}>{cells.filter(c=>c.k!=='water'||game?.state.survivalVersion===1).map(c=>cell(c,false))}
      <li className="hw-res-more-li"><button type="button" className={cx('hw-res-cell hw-res-more',bad&&'t-bad')} aria-expanded={more} aria-label={`More stores: ${sec.map(c=>`${RES_NAME[c.k]} ${c.value}`).join(', ')}`} onClick={()=>setMore(v=>!v)}><Ellipsis size={24} aria-hidden="true"/></button></li>
     </ul>
     {more&&<ul className="hw-res-pop hw-res hw-supply" aria-label="More stores">{sec.map(c=>cell(c,true))}</ul>}

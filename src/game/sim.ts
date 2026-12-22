@@ -1,3 +1,4 @@
+import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
 import {reviewStandingGuard} from './autoDefence';
@@ -4288,6 +4289,7 @@ export class Game {
       if (hungry) {
         const exposure = Math.max(0, previousHunger + dt * deficit - 60) - Math.max(0, previousHunger - 60);
         u.hp -= exposure * u.maxHp * predisposition(u).appetite / 160;
+        if(exposure>0)markFatal(u,'hunger');
       }
       // Regular meals gradually repair hunger damage instead of leaving a death spiral.
       if (!hungry && previousHunger > 0 && !u.sickUntil) u.hp = Math.min(u.maxHp, u.hp + Math.min(dt, previousHunger / 3) * u.maxHp / 240);
@@ -4298,7 +4300,7 @@ export class Game {
       }
       const span = (58 + (u.id % 20)) * LIFE_YEAR_SECONDS;
       if (u.ageT > span && pop > 4 && Math.random() < 0.00003 * dt) {
-        u.hp = 0;
+        u.hp = 0;markFatal(u,'age');
         this.addBurst(u.x, u.y + 1, u.z, "#888", 8);
         if (u.team === 0) {
           this.banner("An elder has passed", 2);
@@ -5657,6 +5659,7 @@ export class Game {
     raiseAttackAlarm(this,target,attackerTeam);
     if (target.hp <= 0) {
       target.hp = 0;
+      if(target.kind==='unit')markFatal(target,'combat');
       if(target.kind==='unit'&&attackerTeam===0)noteTraderIncident(this,target,'killed');
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
@@ -6427,7 +6430,7 @@ export class Game {
     if (this.state.founding) return;
     if (this.popNow(0)===0) {
       this.state.ended = "lose";
-      this.state.endReason = "No residents remain in your settlements.";
+      this.state.endReason = collapseSummary(this.state);
       this.onSfx("lose");
       return;
     }

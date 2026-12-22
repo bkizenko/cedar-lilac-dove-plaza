@@ -830,6 +830,7 @@ export type GameState = {
   paused: boolean;
   speed: number;
   ended: null | "win" | "lose";
+  villageLosses?:import('./losses').VillageLoss[];
   endReason: string;
   banner: string;
   bannerT: number;

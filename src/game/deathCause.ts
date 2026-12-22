@@ -1,3 +1,4 @@
+import {recordLoss} from './losses';
 /** DEATH1: say why a villager died. Needs (hunger, thirst, cold, illness) kill quietly; the player only saw "Hunger takes a villager" or nothing.
  *  Pure read at the moment hp reaches 0, once per body, team 0 only. Picks the need furthest past its grace period. */
 import type {Game} from './sim';
@@ -24,10 +25,10 @@ const FIX:Record<Exclude<DeathCause,'other'>,string>={
  illness:'illness: crowding, foul water or too many animals; build housing and keep water clean'};
 /** Call once per tick before dead units are dropped. Returns the banner text, or null. */
 export function reportDeaths(g:Game):string|null{
- const dead=g.state.units.filter(u=>u.hp<=0&&u.team===0&&u.type==='worker'&&!noted.has(u));
+ const dead=g.state.units.filter(u=>u.hp<=0&&u.team===0&&u.type!=='leader'&&!noted.has(u));
  if(!dead.length)return null;
  const by=new Map<DeathCause,number>();
- for(const u of dead){noted.add(u);const c=deathCauseOf(u);by.set(c,(by.get(c)||0)+1);}
+ for(const u of dead){noted.add(u);recordLoss(g.state,u);if(u.type!=='worker')continue;const c=deathCauseOf(u);by.set(c,(by.get(c)||0)+1);}
  let text:string|null=null;
  for(const [c,n] of by){if(c==='other')continue;text=`${n===1?'A villager died':`${n} villagers died`}: ${FIX[c]}`;break;}
  return text;

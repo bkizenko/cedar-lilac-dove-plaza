@@ -1,3 +1,4 @@
+import {markFatal} from './losses';
 import {residueFuelAvailable,burnResidueFuel,validResidueFuel,type ResidueFuelLedger} from './residueFuel';
 import {herdRules} from './animalSpecies';
 import {PACK_ANIMAL_RULES} from './packAnimalState';
@@ -177,7 +178,7 @@ export function survivalStatus(g:Game,team=0){
  const t=g.tribe(team),stock=t?.survival,enabled=g.state.survivalVersion===1&&!!stock,people=residents(g,team),home=g.campOf(team),homeTemp=localAirTemperature(g,home.x,home.z),temp=Math.round(homeTemp);
  const housing=survivalHousingIndex(g),demand=collectedWaterDemand(g,team,people),fuelDemand=fireDemand(g,team,ambientTemperature(g),housing,people);
  const residueFuel=residueFuelAvailable(g,team),water=stock?.waterLiters??0,cistern=cisternTotals(g,team),fuel=t?.wood??0,fuelAvailableWoodEquivalent=fuel+residueFuel.availableWoodEquivalent,waterSeconds=demand?(water+cistern.stored)/demand:Infinity,fuelSeconds=fuelDemand?fuelAvailableWoodEquivalent/fuelDemand:Infinity;
- const coldResidents=people.filter(u=>(u.coldSeconds??0)>0).length,waterWorkers=people.filter(u=>u.waterWork&&!u.waterWork.paused).length;
+ const coldResidents=people.filter(u=>(u.coldSeconds??0)>0).length,waterWorkers=people.filter(u=>u.waterWork&&!u.waterWork.paused&&!u.emergency&&u.order==='hold').length;
  const warnings:string[]=[];
  if(enabled){
   if(waterSeconds<SURVIVAL_RULES.waterWarningSeconds)warnings.push(water<=0?'Drinking water empty — send a water carrier':'Drinking water low — collect from freshwater');
@@ -188,10 +189,10 @@ export function survivalStatus(g:Game,team=0){
   fuelWorkers:people.filter(u=>u.order==='gather'&&u.job==='wood').length,temp,waterDemandLitersPerSecond:demand,
   fuelDemandWoodPerSecond:fuelDemand,sheltered:people.filter(u=>sheltered(g,u,housing)).length,metrics:stock};
 }
-function free(g:Game,u:Unit,automatic:boolean|'override'=false){
+function free(g:Game,u:Unit,automatic:boolean|'override'=false,critical=false){
  return u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.emergency&&!u.boat&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&!u.resting&&
  !u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!hasTaskCommitment(u,'waterWork')&&(!u.waterWork||u.waterWork.paused)&&
- (!automatic||!u.stationOnArrival&&!u.constructionQueue&&(!g.state.fullAutonomy||u.team!==0||!u.jobLock))&&
+ (!automatic||!u.stationOnArrival&&!u.constructionQueue&&(!g.state.fullAutonomy||u.team!==0||!u.jobLock||critical))&&
  (automatic==='override'?['idle','gather','hold'].includes(u.order):automatic?(!u.jobLock&&['idle','gather',...(g.state.autoWorkEnabled===false?['hold']:[])].includes(u.order)):['idle','hold','gather','return','move'].includes(u.order));
 }
 type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
@@ -287,7 +288,8 @@ export function settlementWaterBank(g:Game,site:{x:number;z:number},team:number,
 type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
 function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{
  if(g.state.survivalVersion!==1||!g.tribe(team)?.survival)return {reason:'This saved village uses the previous survival rules'};
- const adults=[...g.state.units].filter(u=>u.team===team&&free(g,u,automatic)).sort((a,b)=>Number(b.selected)-Number(a.selected));
+ const critical=automatic==='override'&&g.state.autoWorkEnabled===true&&g.tribe(team).survival!.waterLiters<SURVIVAL_RULES.waterWarningSeconds*collectedWaterDemand(g,team);
+ const adults=[...g.state.units].filter(u=>u.team===team&&free(g,u,automatic,critical)).sort((a,b)=>Number(b.selected)-Number(a.selected));
  const reachMemo=reachMemoFor(g);
  if(!adults.length)return {reason:'Choose an empty-handed adult without a reserved project'};
  for(const u of adults){
@@ -422,7 +424,7 @@ export function tickSurvival(g:Game,dt:number){
    if(!scoutIndependentNeeds(u)&&!prisonerIndependentNeeds(u)&&!societyMissionIndependentNeeds(g,u)&&!coastalIndependentNeeds(g,u)&&!campMoveIndependentNeeds(g,u)){
    const beforeThirst=u.thirstSeconds??0;u.thirstSeconds=Math.max(0,beforeThirst+dt*(shortfall>0?shortfall:-rules.recoverySecondsPerSecond));
    const thirstDamage=Math.max(0,u.thirstSeconds-rules.thirstGraceSeconds)-Math.max(0,beforeThirst-rules.thirstGraceSeconds);
-   if(thirstDamage>0)u.hp-=thirstDamage*u.maxHp/rules.thirstFatalExposureSeconds;
+   if(thirstDamage>0){u.hp-=thirstDamage*u.maxHp/rules.thirstFatalExposureSeconds;markFatal(u,'thirst');}
    }
    let fire=Math.hypot(u.x-home.x,u.z-home.z)<=rules.fireRadiusMeters?fireFraction:0;
    for(const hearth of fires)if(Math.hypot(u.x-hearth.x,u.z-hearth.z)<=8)fire=Math.max(fire,cooking.has(hearth.id)?1:fireFraction);
@@ -439,7 +441,7 @@ export function tickSurvival(g:Game,dt:number){
    const unclothedChill=exposure<=0&&!(u.garment&&u.garment.condition>0)&&localTemp<rules.coldThresholdCelsius+CLOTHING_RULES.coldMargin?CLOTHING_RULES.unclothedRecoveryFactor:1;
    u.coldSeconds=Math.max(0,before+dt*(exposure>0?exposure:-rules.recoverySecondsPerSecond*unclothedChill));stock.coldExposurePersonSeconds+=dt*exposure;
    const coldDamage=Math.max(0,u.coldSeconds-rules.coldGraceSeconds)-Math.max(0,before-rules.coldGraceSeconds);
-   if(coldDamage>0)u.hp-=coldDamage*u.maxHp/rules.coldFatalExposureSeconds;
+   if(coldDamage>0){u.hp-=coldDamage*u.maxHp/rules.coldFatalExposureSeconds;markFatal(u,'cold');}
   }
  }
  reconcileLost();

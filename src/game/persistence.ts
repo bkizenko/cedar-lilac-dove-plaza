@@ -1,3 +1,4 @@
+import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
 import {lastWorldAge} from './ladder/industry';
 import {restoreFrontier,restoreLabCrop} from './frontier';
@@ -606,7 +607,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     !["clear", "mist", "rain", "storm", "frost", "golden", "flood", "drought"].includes(
       s.weather,
     ) ||
-    ![null, "win", "lose"].includes(s.ended)
+    !validLosses(s.villageLosses)||![null, "win", "lose"].includes(s.ended)
   )
     fail("![clear, mist, rain, storm, frost, golden, flood, drought].inclu…");
   if (

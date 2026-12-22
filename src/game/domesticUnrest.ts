@@ -1,3 +1,4 @@
+import {markFatal} from './losses';
 import type {Game} from './sim';
 import {unrestOf} from './rulersRuntime';
 import {isDependent} from './settlement';
@@ -22,6 +23,7 @@ export function tickDomesticUnrest(g:Game){
   const other=guard??near.find(p=>!p.militia&&(p.hunger??0)<(rebel.hunger??0)+1);
   if(!other)continue;
   rebel.hp=Math.max(0,rebel.hp-(guard?rebel.maxHp*.12:rebel.maxHp*.07));other.hp=Math.max(0,other.hp-(guard?other.maxHp*.035:other.maxHp*.07));
+  markFatal(rebel,'unrest');markFatal(other,'unrest');
   s.lastCivilClashAt=t;g.addFloater(rebel.x,rebel.y+2,rebel.z,'Clash','#dfaa85');
   lifeEvent(g,0,guard?'Armed watch broke up an uprising · Residents injured':'Civil unrest · Residents fought one another',rebel.x,rebel.z);return;
  }
