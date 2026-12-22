@@ -78,7 +78,7 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
  const strength=(u:Unit)=>Math.max(.2,u.dmg/10)*Math.min(1,u.hp/Math.max(1,u.maxHp));
  const fighters=available.sort((a,b)=>strength(b)-strength(a)||a.id-b.id).slice(0,count),power=fighters.reduce((n,u)=>n+strength(u),0);
  const conquest=opportunistWorld(g,team);
- const values:Partial<Record<Building['type'],number>>={warehouse:7,farm:5,lumber:5,quarry:4,market:6,cornerstone:3,hut:2,dock:4,...(conquest?{townhall:9}:{})};
+ const values:Partial<Record<Building['type'],number>>={warehouse:7,farm:5,lumber:5,quarry:4,market:6,cornerstone:3,hut:2,dock:4,townhall:9};
  const intel=rivalIntel(g,team),seen=intel,style=posture(g,team);
  const known=[...new Set([...knownPartners(g,team),...intel.map(p=>p.site.team)])];counts.knownPartners=known.length;
  /** Hard+ societies strike a neighbour whose observed defence is clearly weaker than the party, without waiting for a grievance. */
@@ -92,7 +92,7 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   return societiesAreFoes(g,team,other)||grievance>.52||style!=='trader'&&t.aggro>.65&&relation.trust<.35||opportunity(other);
  });
  counts.eligiblePartners=partners.length;if(!partners.length)return blocked('No known partner is eligible after treaty, grievance and opening protection checks');
- const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||p.site.type!=='townhall')&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)
+ const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||p.site.type!=='townhall'||p.site.team!==0&&societiesAreFoes(g,team,p.site.team))&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)
   .sort((a,b)=>(values[b.type]??1)-(values[a.type]??1)||distance(home,a)-distance(home,b)).slice(0,OPERATION_RULES.maxTargets);
  counts.knownTargets=candidates.length;if(!candidates.length)return blocked('No exposed known structure offers a raid target');
  let best:RivalRaidPlan|null=null;for(const target of candidates){

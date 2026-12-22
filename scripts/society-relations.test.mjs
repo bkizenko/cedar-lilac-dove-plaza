@@ -99,3 +99,12 @@ test('known rivals can negotiate before a war, with a paid courier and no automa
  assert.ok(m.resolved);assert.ok(societyRelation(g,1,2).peaceUntil>g.state.time);
  assert.equal(g.state.rivalMissions.length,1);
 });
+
+test('a declared rival war on Normal can target a known enemy hall without opening player halls',()=>{
+ const g=fixture();g.state.difficulty='normal';g.state.conflict='balanced';
+ g.state.buildings=g.state.buildings.filter(b=>b.team!==2||b.type==='townhall');
+ g.rebuildWalk();observe(g,1,85,0);
+ assert.equal(planRivalPairRaid(g,1,600,2),null);
+ declareSocietyHostility(g,1,2);
+ assert.equal(planRivalPairRaid(g,1,600,2)?.target.type,'townhall');
+});

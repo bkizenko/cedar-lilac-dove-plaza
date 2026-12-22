@@ -151,3 +151,16 @@ test('the throttled tick reviews each rival once a minute and may annex through 
  let n=0;for(let i=0;i<60*60*2&&g.tribe(2).alive;i++){g.state.time+=1;tickRivalConquest(g);n++;}
  assert.equal(g.tribe(2).alive,false,'annexed through the minute-by-minute tick');assert.ok(n>600&&n<7000,'takes tens of minutes, not seconds ('+n+')');
 });
+
+test('rapid conquest can escalate within two short years while classic keeps its opening protection',()=>{
+ const {g}=conquestWorld();g.state.time=510;
+ assert.equal(conquestTarget(g,1),undefined);
+ g.state.yearLength=600;
+ assert.equal(conquestTarget(g,1)?.team,2);
+ while(g.state.time<1200){
+  tickRivalConquest(g);
+  if(g.state.rivalCompetence.pressure?.some(p=>p.from===1&&p.to===2&&p.value>=CONQUEST_PRESSURE_RULES.threshold*CONQUEST_PRESSURE_RULES.warShare))return;
+  g.state.time+=60;
+ }
+ assert.fail('no declaration pressure during the second year');
+});
