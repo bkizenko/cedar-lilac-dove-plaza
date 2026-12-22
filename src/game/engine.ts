@@ -75,7 +75,7 @@ import { Game } from "./sim";
 import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
-import { decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
+import { updateRestoreIssue, decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
 import { labSaveKey, saveGame, loadRaw, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
@@ -642,6 +642,10 @@ export class Engine {
         return 'Save could not be confirmed. The village is still open.';
       await macrotask();
       if(!this.currentLifecycle(t))return 'Village changed. Update postponed.';
+      if(!lab){
+        const issue=updateRestoreIssue(saveSlotChars());
+        if(issue)return issue;
+      }
       reload(result.checkpoint.clock?.time??t.game.state.time);switching=true;
       // Suppress pagehide's second checkpoint while the page is departing.
       return '';

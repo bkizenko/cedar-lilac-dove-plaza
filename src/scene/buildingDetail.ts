@@ -31,8 +31,15 @@ export function muteHex(hex:string):string{
  return '#'+[rr+m,gg+m,bb+m].map(v=>Math.round(clamp(v)*255).toString(16).padStart(2,'0')).join('');
 }
 export function muteTable<T extends Record<string,{hex:string}>>(t:T):T{
- if(!mute)return t;
- return Object.fromEntries(Object.entries(t).map(([k,v])=>[k,{...v,hex:muteHex(v.hex)}])) as T;
+ return Object.fromEntries(Object.entries(t).map(([k,v])=>{
+  // Keep structural bands in timber and ochre, independent of banner pigments.
+  let hex=v.hex;
+  if(/\.(trim|accent)$/.test(k)){
+   const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+   if(b>r&&b>=g)hex=k.endsWith('.trim')?'#795438':'#ad7446';
+  }
+  return [k,{...v,hex:mute?muteHex(hex):hex}];
+ })) as T;
 }
 
 const ROOFY=new Set(['cone','prism','hip','pyramid','wedge','sphere']);

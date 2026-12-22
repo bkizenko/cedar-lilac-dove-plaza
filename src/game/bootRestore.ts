@@ -9,6 +9,9 @@ export const MAX_RESTORE_CHARS = 60_000_000;
 export const KEPT_INDEX_SUFFIX = ':kept-index';
 export type RestoreInput = {skipRestore: boolean; present: boolean; interrupted: boolean; chars: number; loadable: boolean; reasons: string[]};
 export type RestoreDecision = {action: 'restore'} | {action: 'fresh'; quarantine: boolean; failure: string | null};
+export function updateRestoreIssue(chars:number):string {
+ return chars>MAX_RESTORE_CHARS?'Update paused. Saved copies exceed the startup limit. Export your village before closing.':'';
+}
 export function decideRestore(i: RestoreInput): RestoreDecision {
   if (!i.present) return {action: 'fresh', quarantine: false, failure: null};
   if (i.skipRestore) return {action: 'fresh', quarantine: true, failure: null};
