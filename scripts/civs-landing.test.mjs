@@ -3,7 +3,7 @@
 // sea; every landing is preceded by its rumour one season earlier; the player's answers move only real goods and people.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {seeded,world,rivals,run} from './civs-fixture.mjs';
-import {landArrival} from '../src/game/civs/landing.ts';
+import {landArrival,arrivalGround} from '../src/game/civs/landing.ts';
 import {ARRIVAL_BEHAVIOURS,answerArrival,BEHAVIOUR_RULES} from '../src/game/civs/behaviour.ts';
 import {seasonCheck,tickCivs} from '../src/game/civs/runtime.ts';
 import {ARRIVAL_RULES} from '../src/game/civs/arrivals.ts';
@@ -71,3 +71,11 @@ test('every landing is preceded by its rumour at least one season earlier, and t
  if(landed){assert.equal(landed.kind,rumour.kind);assert.equal(s.tribes.filter(t=>t.alive).length,before+1);}
  run(g,5);
 });
+
+test('occupied territory is not available to an independent arrival',()=>seeded(41,()=>{
+ const g=world(4,{warm:0});g.territory.fill(0);
+ const home=g.campOf(0);const test=arrivalGround(g);
+ assert.equal(test(home.x,home.z),false);
+ assert.equal(test(-360,100),false);
+ assert.equal(test(360,-100),false);
+}));

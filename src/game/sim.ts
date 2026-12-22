@@ -404,7 +404,8 @@ export class Game {
   selectedBoat: number | null = null;
   /** A foreign hull the player is looking at (inspect and target only; never receives orders). */
   selectedForeignBoat: number | null = null;
-  private approachCache = new WeakMap<Unit,{building:Building;revision:number;time:number;canoe:boolean;spot:{x:number;z:number}|null}>();
+  private approachCache = new WeakMap<Unit,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;spot:{x:number;z:number}|null}>();
+  private approachHistory = new WeakMap<Unit,Map<Building,{building:Building;revision:number;time:number;canoe:boolean;attack:boolean;spot:{x:number;z:number}|null}>>();
   chopMarks = new Set<number>();
   private spotBlockers: Building[] = [];
   looted = new Set<number>();
@@ -2217,7 +2218,7 @@ export class Game {
 
   /** Commit a fully validated command draft without regenerating the world. */
   commitCommunityState(next:GameState){
-    this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.workBoard=new WorkBoard();
+    this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.approachHistory=new WeakMap();this.workBoard=new WorkBoard();
     this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
 
@@ -4455,13 +4456,15 @@ export class Game {
   interactionSpot(u: Unit, b: Building) {
     if(this.state.walkDirty)this.rebuildWalk();
     if(b.type==="bridge")return bridgeApproach(this,u,b);
-    const cached=this.approachCache.get(u);if(cached&&cached.building===b&&cached.canoe===(u.haulage==='canoe')&&cached.revision===this.navRevision&&this.state.time-cached.time<2)return cached.spot;
+    const attack=u.order==='attack'&&u.target===b;
+    let history=this.approachHistory.get(u);if(!history){history=new Map();this.approachHistory.set(u,history);}
+    const cached=history.get(b);if(cached&&cached.attack===attack&&cached.canoe===(u.haulage==='canoe')&&cached.revision===this.navRevision&&this.state.time-cached.time<2){this.approachCache.set(u,cached);return cached.spot;}
     let best:{x:number;z:number}|null=null,score=Infinity;
     // All entrance samples lie in this envelope. Read current footprints once
     // per call; each sample still checks the original exact collision predicate.
     const extentX=b.w*.4+Math.max(u.r,.45)+1.6,extentZ=b.d*.4+Math.max(u.r,.45)+1.6;
     const blockers=this.spotBlockers;blockers.length=0; // PERF2: one scratch array instead of a filtered copy of every building per call
-    for(const other of this.state.buildings)if(
+    for(const other of nearbyStepBuildings(this,b.x,b.z,Math.max(extentX,extentZ)+u.r+.150001,this.navRevision))if(
       Math.abs(other.x-b.x)<=extentX+other.w*.4+u.r+.150001&&
       Math.abs(other.z-b.z)<=extentZ+other.d*.4+u.r+.150001)blockers.push(other);
     // A physically clear frontage can still fall in a coarse blocked cell.
@@ -4471,17 +4474,20 @@ export class Game {
     for(let i=0;i<32;i++) {
       const a=i*Math.PI/16,sx=Math.sin(a),sz=Math.cos(a),r=Math.min(w/(Math.abs(sx)||1e-6),d/(Math.abs(sz)||1e-6));
       const x=b.x+sx*r,z=b.z+sz*r;
+      const value=(x-u.x)**2+(z-u.z)**2;if(value>=score)continue;
       if(!this.walkable(x,z)||!connectedForUnit(this,u,x,z))continue;
       // A walkable grid cell doesn't guarantee this sub-cell point is clear.
       // Reject neighboring huts/stores rather than redirecting to their doors.
       if(blockers.some(other=>
           Math.abs(x-other.x)<other.w*.4+u.r+.15&&Math.abs(z-other.z)<other.d*.4+u.r+.15&&this.solidBuilding(other)))continue;
       if(u.order==="attack"&&u.target===b){const gap=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w*.4),Math.max(0,Math.abs(z-b.z)-b.d*.4));if(gap>u.range+.4)continue;}
-      const value=Math.hypot(x-u.x,z-u.z);if(value<score){score=value;best={x,z};}
+      score=value;best={x,z};
     }
     if(best)break;
     }
-    this.approachCache.set(u,{building:b,revision:this.navRevision,time:this.state.time,canoe:u.haulage==='canoe',spot:best});
+    const entry={building:b,revision:this.navRevision,time:this.state.time,canoe:u.haulage==='canoe',attack,spot:best};
+    history.delete(b);history.set(b,entry);if(history.size>4)history.delete(history.keys().next().value!);
+    this.approachCache.set(u,entry);
     return best;
   }
 
@@ -4722,7 +4728,9 @@ export class Game {
     // Walk out through a physically clear segment before asking A* to route.
     let tx = u.tx,
       tz = u.tz;
-    for (const b of this.state.buildings) {
+    const nearTarget=nearbyStepBuildings(this,tx,tz,u.r,this.navRevision);
+    const targetOverlaps=nearTarget.some(b=>Math.abs(tx-b.x)<=b.w*.4+u.r&&Math.abs(tz-b.z)<=b.d*.4+u.r&&this.solidBuilding(b));
+    for (const b of targetOverlaps?this.state.buildings:[]) {
       if (
         Math.abs(tx - b.x) > b.w * 0.4 + u.r ||
         Math.abs(tz - b.z) > b.d * 0.4 + u.r ||
@@ -5530,6 +5538,8 @@ export class Game {
     }
     if (!best && (u.team !== 0 || u.order === "attack" || u.order === "attackmove")) {
       for (const b of this.state.buildings) {
+        const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
+        if (!(d < bd)) continue;
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
           b.team === u.team || raidWarAblaze(this,b) ||
@@ -5537,7 +5547,6 @@ export class Game {
           (u.team === 0 && !this.visibleAt(b.x, b.z))
         )
           continue;
-        const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
         if (d < bd) {
           bd = d;
           best = b;

@@ -1,16 +1,16 @@
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
-import {beginRiverboat,boardRiverboat,boatCrew,recallRiverboat,riverboatWaterPoint} from './boats';
+import {beginRiverboat,boardRiverboat,boatCrew,recallRiverboat,riverboatWaterPoint,landRiverboat,commandRiverboat,riverboatDestination} from './boats';
 import {beginBoatExploration} from './boatExploration';
 import {FOOD_PER_PERSON_SECOND} from './settlement';
-import {consumeFishStock} from './fishing';
+import {catchFish,forageRoll} from './wildForage';
 import {lifeEvent} from './communities';
 import {receiveFood} from './pantry';
 import {resumeHaulageProject} from './haulage';
-import {dispatchAbstractExploration,explorationResidentIssue,type ExplorationOrder} from './explorationParties';
+import {dispatchAbstractExploration,explorationResidentIssue,exploredColonySite,answerExplorerColony,explorationParties,type ExplorationOrder} from './explorationParties';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 
-export type PlayerSeaVoyage={id:number;members:number[];food:number;dock?:number;boat?:number;phase:'preparing'|'sailing'|'returning';status:string;review:number;fishAt:number;landfalls?:{x:number;z:number}[];landOrder?:ExplorationOrder};
+export type PlayerSeaVoyage={id:number;members:number[];food:number;dock?:number;boat?:number;phase:'preparing'|'sailing'|'returning';status:string;review:number;fishAt:number;landfalls?:{x:number;z:number}[];landOrder?:ExplorationOrder;siteProposal?:{x:number;z:number;reason:string;shoreX:number;shoreZ:number};siteReview?:number;colonyApproved?:boolean};
 export const playerSeaVoyages=(g:Game)=>g.state.playerSeaVoyages??[];
 export const reservedVoyager=(g:Game,id:number)=>playerSeaVoyages(g).some(p=>p.members.includes(id));
 export const voyageFeeding=(g:Game,u:Unit)=>u.boat?.phase==='aboard'&&playerSeaVoyages(g).some(p=>p.boat===u.boat?.id&&p.members.includes(u.id));
@@ -48,8 +48,18 @@ function returnTransport(g:Game,u:Unit){
 export function recallPlayerSeaVoyage(g:Game,id:number){
  const p=playerSeaVoyages(g).find(v=>v.id===id);if(!p)return false;
  if(p.phase==='preparing'&&!g.state.units.some(u=>p.members.includes(u.id)&&u.boat)){finish(g,p,g.state.units.filter(u=>p.members.includes(u.id)),true);return true;}
- p.phase='returning';p.status='Returning to the dock';p.review=0;
+ delete p.colonyApproved;delete p.siteProposal;p.phase='returning';p.status='Returning to the dock';p.review=0;
  if(p.boat!==undefined)recallRiverboat(g,p.boat);return true;
+}
+export function answerSeaColony(g:Game,id:number,accept:boolean){
+ const p=playerSeaVoyages(g).find(p=>p.id===id&&p.phase==='sailing'&&p.siteProposal);
+ if(!p?.siteProposal)return{accepted:false,reason:'Proposal unavailable'};
+ if(!accept){delete p.siteProposal;p.siteReview=g.state.time+600;return{accepted:true,reason:'Keep exploring'};}
+ const dest=p.siteProposal;
+ const b=g.state.boats?.find(b=>b.id===p.boat&&b.hp>0);
+ const water=b&&riverboatDestination(g,b,dest.shoreX,dest.shoreZ);
+ if(!b||!water||Math.hypot(water.x-dest.shoreX,water.z-dest.shoreZ)>10||!commandRiverboat(g,b.id,water.x,water.z)){return{accepted:false,reason:'No safe landing route'};}
+ p.colonyApproved=true;p.review=0;return{accepted:true,reason:'Landing at new town site'};
 }
 export function tickPlayerSeaVoyages(g:Game,dt:number){
  for(const p of playerSeaVoyages(g)){
@@ -63,12 +73,23 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
    for(const u of aboard){const h=u.hunger||0;u.hunger=Math.max(0,Math.min(1200,h+dt*(deficit-3*(1-deficit))));u.hp=Math.max(0,u.hp-Math.max(0,Math.max(0,u.hunger-60)-Math.max(0,h-60))*u.maxHp/160);}
   }
   if(g.state.time<p.review)continue;p.review=g.state.time+5;
-  if(boat&&aboard.length&&g.state.time>=p.fishAt){p.fishAt=g.state.time+14;const fish=g.state.fish.find(n=>n.amount>=1&&Math.hypot(n.x-boat.x,n.z-boat.z)<34);if(fish)p.food+=consumeFishStock(fish,Math.min(aboard.length*3,Math.max(0,aboard.length*24-p.food)));}
+  if(boat&&aboard.length&&g.state.time>=p.fishAt){p.fishAt=g.state.time+14;const roll=forageRoll(g,0x5fa1,p.id,Math.floor(g.state.time/14));p.food+=catchFish(g,boat,Math.max(0,Math.min(aboard.length*24,120)-p.food),aboard.length,roll);}
   if(p.phase==='returning'){
    if(!boat||!crew.some(u=>u.boat)){finish(g,p,crew,!!boat);continue;}
    if(!boat.exploration&&boat.captain!==undefined)recallRiverboat(g,boat.id);continue;
   }
   if(p.phase==='sailing'){
+   if(p.colonyApproved&&p.siteProposal&&boat){
+    const site=p.siteProposal,shore={x:site.shoreX,z:site.shoreZ};
+    if(aboard.length&&Math.hypot(boat.x-shore.x,boat.z-shore.z)<=10){landRiverboat(g,boat.id,shore);p.status='Landing';continue;}
+    if(!crew.some(u=>u.boat)){
+     // Turn living, disembarked sailors into the actual founding expedition, not a duplicate population.
+     const result=dispatchAbstractExploration(g,{mode:'land',members:crew.map(u=>u.id),provisions:p.food,goal:site},true,shore);
+     if(result.accepted){g.state.playerSeaVoyages=playerSeaVoyages(g).filter(v=>v!==p);const land=explorationParties(g).find(q=>q.id===result.id);if(land){land.siteProposal={x:site.x,z:site.z,reason:site.reason};answerExplorerColony(g,land.id,true);}}
+     continue;
+    }
+    p.status='Sailing to landing shore';continue;
+   }
    if(!boat||!crew.some(u=>u.boat)){finish(g,p,crew,false);continue;}
    if(boat.exploration?.returning){p.phase='returning';p.status='Returning to dock';boat.exploration.landOnReturn=true;continue;}
    if(!boat.exploration){p.status='Survey paused · select the boat or recall';continue;}
@@ -78,6 +99,11 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
      if(!g.withinWorld(x,z,8)||!g.exploredAt(x,z)||!g.walkable(x,z)||g.height(x,z)<g.waterAt(x,z)+.3||Math.hypot(x-home.x,z-home.z)<80||(p.landfalls??[]).some(l=>Math.hypot(l.x-x,l.z-z)<130)||g.workBoard.connected(g,home.x,home.z,x,z))continue;
      (p.landfalls??=[]).push({x,z});lifeEvent(g,0,'Our sea explorers have sighted a new landmass.',x,z);break;
     }
+   }
+   if(g.state.settlements&&!p.siteProposal&&g.state.time>=(p.siteReview??0)&&crew.length>=2){
+    p.siteReview=g.state.time+90;let shore:{x:number;z:number}|undefined;
+    for(let r=4;r<=10&&!shore;r+=2)for(let i=0;i<12;i++){const a=i*Math.PI/6,x=boat.x+r*Math.cos(a),z=boat.z+r*Math.sin(a);if(g.exploredAt(x,z)&&g.walkable(x,z)&&g.height(x,z)>g.waterAt(x,z)+.3){shore={x,z};break;}}
+    if(shore){const site=exploredColonySite(g,shore);if(site){p.siteProposal={...site,shoreX:shore.x,shoreZ:shore.z};lifeEvent(g,0,'Sea explorers request permission to found a town.',site.x,site.z);}}
    }
    p.status=p.food<crew.length*3?'Low food · fishing':'Exploring';continue;
   }
@@ -123,5 +149,5 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
 }
 export function validPlayerSeaVoyages(s:GameState){
  const v=s.playerSeaVoyages;if(v===undefined)return true;
- return Array.isArray(v)&&v.length<=s.nextId&&v.every(p=>p&&Number.isSafeInteger(p.id)&&Array.isArray(p.members)&&p.members.length<=(p.landOrder?6:5)&&p.members.every(Number.isSafeInteger)&&Number.isFinite(p.food)&&p.food>=0&&p.food<=(p.landOrder?144:120)&&['preparing','sailing','returning'].includes(p.phase)&&typeof p.status==='string'&&p.status.length<250&&Number.isFinite(p.review)&&Number.isFinite(p.fishAt)&&(p.landfalls===undefined||Array.isArray(p.landfalls)&&p.landfalls.length<=16&&p.landfalls.every(l=>l&&Number.isFinite(l.x)&&Number.isFinite(l.z)))&&(p.landOrder===undefined||p.phase==='preparing'&&p.landOrder.mode==='land'&&Array.isArray(p.landOrder.members)&&p.landOrder.members.every(Number.isSafeInteger)&&Number.isFinite(p.landOrder.provisions)&&(p.landOrder.weapon===undefined||['spears','bows','blades'].includes(p.landOrder.weapon!)&&Number.isSafeInteger(p.landOrder.weapons)&&p.landOrder.weapons!>=1&&p.landOrder.weapons!<=6))&&(p.dock===undefined||Number.isSafeInteger(p.dock))&&(p.boat===undefined||Number.isSafeInteger(p.boat)));
+ return Array.isArray(v)&&v.length<=s.nextId&&v.every(p=>p&&Number.isSafeInteger(p.id)&&Array.isArray(p.members)&&p.members.length<=(p.landOrder?6:5)&&p.members.every(Number.isSafeInteger)&&Number.isFinite(p.food)&&p.food>=0&&p.food<=(p.landOrder?144:120)&&['preparing','sailing','returning'].includes(p.phase)&&(p.siteReview===undefined||Number.isFinite(p.siteReview))&&(p.colonyApproved===undefined||typeof p.colonyApproved==='boolean')&&(p.siteProposal===undefined||p.siteProposal&&[p.siteProposal.x,p.siteProposal.z,p.siteProposal.shoreX,p.siteProposal.shoreZ].every(Number.isFinite)&&typeof p.siteProposal.reason==='string'&&p.siteProposal.reason.length<150)&&typeof p.status==='string'&&p.status.length<250&&Number.isFinite(p.review)&&Number.isFinite(p.fishAt)&&(p.landfalls===undefined||Array.isArray(p.landfalls)&&p.landfalls.length<=16&&p.landfalls.every(l=>l&&Number.isFinite(l.x)&&Number.isFinite(l.z)))&&(p.landOrder===undefined||p.phase==='preparing'&&p.landOrder.mode==='land'&&Array.isArray(p.landOrder.members)&&p.landOrder.members.every(Number.isSafeInteger)&&Number.isFinite(p.landOrder.provisions)&&(p.landOrder.weapon===undefined||['spears','bows','blades'].includes(p.landOrder.weapon!)&&Number.isSafeInteger(p.landOrder.weapons)&&p.landOrder.weapons!>=1&&p.landOrder.weapons!<=6))&&(p.dock===undefined||Number.isSafeInteger(p.dock))&&(p.boat===undefined||Number.isSafeInteger(p.boat)));
 }

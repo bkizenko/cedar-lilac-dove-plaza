@@ -6,7 +6,6 @@ import {onGuardDuty} from './guardDuty';
 import {LIFE_YEAR_SECONDS} from './calendarPacing';
 import {takeRaftTimber,TRAIL_RAFT_RULES} from './trailRaft';
 import {mulberry32} from './rng';
-import {FOW} from './constants';
 import {FOOD_PER_PERSON_SECOND,isDependent} from './settlement';
 import {receiveFood} from './pantry';
 import {lifeEvent} from './communities';
@@ -15,7 +14,11 @@ import {explorationOrderIssue} from './explorationOrders';
 import {expeditionAlert} from './journeys';
 import {bestShipClass,harbourSlots} from './tradeFleet';
 import {TRADE_PARTY_RULES,seaSlotsInUse} from './tradeParties';
-import {catchFish,forageRoll,gatherBerries,huntGame} from './wildForage';
+import {catchFish,forageRoll,gatherBerries,huntGame,nearOpenWater} from './wildForage';
+import {nearestFreshWater} from './waterWorks';
+import {soilQuality,cropWater,riverDistance} from './ecology';
+import {foundHearth,canBuildHall} from './settlements/foundingCard';
+import {distantTownSite} from './settlements/volunteers';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import type {WeaponKind} from './tradeParties';
@@ -38,7 +41,7 @@ export type ExplorationParty={version:2;id:number;mode:ExplorationMode;phase:Exp
  members:Unit[];startCrew:number;lost:number;provisions:number;water:number;weapons?:{kind:WeaponKind;n:number};ship?:string;speed:number;startedAt:number;
  camp?:{x:number;z:number;aboard:boolean;builtAt:number};campBuild:number;campsMade:number;forageT:number;forageMiss:number;foraged:{berries:number;game:number;fish:number;water:number};
  thirstT:number;revealed:number;coastCells:number;found:number[];landmasses:{x:number;z:number}[];journal:string[];returnReason?:string;recall?:boolean;/** Recall advised (low food/water/health, long time away); shown until resolved, never acted on automatically. */alert?:string;
- raftWork?:number;raft?:true;landHome?:true;heading:number;blocked:{x:number;z:number}[];legAt:number;checkedAt?:number;legs:number};
+ raftWork?:number;raft?:true;landHome?:true;heading:number;blocked:{x:number;z:number}[];legAt:number;checkedAt?:number;legs:number;siteProposal?:{x:number;z:number;reason:string};siteReview?:number;colonyApproved?:boolean};
 const list=(g:Game)=>(g.state.explorationParties??=[]);
 export const explorationParties=(g:Game)=>g.state.explorationParties??[];
 const R=EXPLORATION_RULES;
@@ -52,14 +55,16 @@ export type FrontierTarget={x:number;z:number;score:number;kind:'coast'|'open'|'
 /** Score every unseen, passable cell. A cell that continues a coastline we have already started to see (it is coastal, and
  * touches seen coastal ground) beats an inland or open-water cell of equal distance, so parties trace a continent's edge.
  * Large blocks of fog beat small enclosed pockets, so a party goes looking for unseen landmasses rather than filling holes. */
-export function frontierTarget(m:FrontierMap,from:{x:number;z:number},mode:ExplorationMode,heading?:number,skip:readonly {x:number;z:number}[]=[]):FrontierTarget|null{
+export function frontierTarget(m:FrontierMap,from:{x:number;z:number},mode:ExplorationMode,heading?:number,skip:readonly {x:number;z:number}[]=[],radius=Infinity):FrontierTarget|null{
  const {n,size}=m,cell=size/n,half=size/2,step=3,probe=cell*3,open=mode==='land'?'land':'water';
  const at=(ix:number,iz:number)=>({x:-half+(ix+.5)*cell,z:-half+(iz+.5)*cell});
  const coastal=(x:number,z:number)=>{const t=m.terrain(x,z);return m.terrain(x+probe,z)!==t||m.terrain(x-probe,z)!==t||m.terrain(x,z+probe)!==t||m.terrain(x,z-probe)!==t;};
  const inside=(ix:number,iz:number)=>ix>=1&&iz>=1&&ix<n-1&&iz<n-1;
  const seenAt=(ix:number,iz:number)=>!inside(ix,iz)||m.seen(ix,iz);
  let best:FrontierTarget|null=null;
- for(let iz=1;iz<n-1;iz+=step)for(let ix=1;ix<n-1;ix+=step){
+ const cx=Math.floor((from.x+half)/cell),cz=Math.floor((from.z+half)/cell),reach=Math.ceil(radius/cell);
+ const start=(i:number)=>Math.max(1,Math.floor((i-reach-1)/step)*step+1);
+ for(let iz=start(cz);iz<Math.min(n-1,cz+reach+1);iz+=step)for(let ix=start(cx);ix<Math.min(n-1,cx+reach+1);ix+=step){
   if(m.seen(ix,iz))continue;
   const p=at(ix,iz);if(m.terrain(p.x,p.z)!==open)continue;
   if(skip.some(s=>dist(s,p)<cell*2))continue;
@@ -141,16 +146,16 @@ export function dispatchExploration(g:Game,o:ExplorationOrder){
  if(o.mode==='sea'||g.state.units.some(u=>o.members.includes(u.id)&&needsJourneyPreparation(u)))return requestPlayerSeaVoyage(g,o);
  return dispatchAbstractExploration(g,o);
 }
-export function dispatchAbstractExploration(g:Game,o:ExplorationOrder,paid=false){
+export function dispatchAbstractExploration(g:Game,o:ExplorationOrder,paid=false,arrivedAt?:{x:number;z:number}){
  const ids=[...new Set(o.members)],members=ids.map(id=>g.state.units.find(u=>u.id===id)!);
- const camp=g.state.buildings.find(b=>b.id===o.hallId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b))??g.campOf(0),dock=o.mode==='sea'?ownDock(g):undefined,start=dock?waterNear(g,dock)!:{x:camp.x,z:camp.z};
+ const camp=g.state.buildings.find(b=>b.id===o.hallId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b))??g.campOf(0),dock=o.mode==='sea'?ownDock(g):undefined,start=arrivedAt??(dock?waterNear(g,dock)!:{x:camp.x,z:camp.z});
  if(!paid)g.spend(0,{food:o.provisions});
  const arms=o.weapon&&o.weapons?{kind:o.weapon,n:o.weapons}:undefined;
  if(arms&&!paid)(g.tribe(0) as unknown as Record<string,number>)[arms.kind]-=arms.n;
  const cls=o.mode==='sea'?bestShipClass(g,0):undefined;
  const gone=new Set(ids);g.state.units=g.state.units.filter(u=>!gone.has(u.id));
  for(const u of members){g.interruptMission(u);g.invalidateRoute(u);}
- const p:ExplorationParty={version:2,id:g.id(),mode:o.mode,phase:'out',x:start.x,z:start.z,hx:start.x,hz:start.z,members:members.map(u=>({...u,recalled:undefined,stationOnArrival:undefined})),startCrew:ids.length,lost:0,
+ const p:ExplorationParty={version:2,id:g.id(),mode:o.mode,phase:'out',x:start.x,z:start.z,hx:arrivedAt?camp.x:start.x,hz:arrivedAt?camp.z:start.z,members:members.map(u=>({...u,recalled:undefined,stationOnArrival:undefined})),startCrew:ids.length,lost:0,
   provisions:o.provisions,water:ids.length*R.waterPerPerson,speed:o.mode==='sea'?TRADE_PARTY_RULES.seaSpeed*(cls?.speed??1):R.landSpeed,startedAt:g.state.time,campBuild:0,campsMade:0,
   forageT:0,forageMiss:0,foraged:{berries:0,game:0,fish:0,water:0},thirstT:0,revealed:0,coastCells:0,found:[],landmasses:[],journal:[],heading:0,blocked:[],legAt:g.state.time,legs:0,
   ...(o.goal?{goal:{x:o.goal.x,z:o.goal.z}}:{}),...(arms?{weapons:arms}:{}),...(cls?{ship:cls.id}:{})};
@@ -170,7 +175,7 @@ function lose(g:Game,p:ExplorationParty,why:string){
  const [gone]=p.members.splice(k,1);p.lost++;note(g,p,`${gone.name||'An explorer'} is lost: ${why}.`);
 }
 function reveal(g:Game,p:ExplorationParty){
- const half=g.world.size/2,r=p.mode==='sea'?R.seaRevealRadius:R.revealRadius,cell=g.world.size/FOW,n=g.fowW;let fresh=0;
+ const half=g.world.size/2,r=p.mode==='sea'?R.seaRevealRadius:R.revealRadius,n=g.fowW,cell=g.world.size/n;let fresh=0;
  let landSeen:{x:number;z:number}|undefined;
  for(let z=p.z-r;z<=p.z+r;z+=cell/2)for(let x=p.x-r;x<=p.x+r;x+=cell/2){
   if(Math.hypot(x-p.x,z-p.z)>r)continue;const ix=Math.floor((x+half)/g.world.size*n),iz=Math.floor((z+half)/g.world.size*n);
@@ -202,26 +207,88 @@ function forageOnce(g:Game,p:ExplorationParty,slot:number){
  if(room<=0)return'full';
  // Shared with single explorers and boat crews (wildForage): berries, then game, then fish from the bank or the boat.
  const roll=forageRoll(g,0x5fa1,p.id,slot),armed=(p.weapons?.n||0)>0||crew>=3;
- const b=gatherBerries(g,p,room,crew,R.forageRadius);if(b){p.provisions+=b.amount;p.foraged.berries+=b.amount;return'berries';}
- const meat=huntGame(g,p,room,roll,armed||roll<.24,0);if(meat>0){p.provisions+=meat;p.foraged.game+=meat;return'game';}
- if(nearWater(g,p)){const fish=catchFish(g,p.mode==='sea'?{x:p.x,z:p.z}:p,room,crew,roll);if(fish>0){p.provisions+=fish;p.foraged.fish+=fish;return'fish';}}
+ const b=p.mode==='land'?gatherBerries(g,p,room,crew,R.forageRadius):null;if(b){p.provisions+=b.amount;p.foraged.berries+=b.amount;return'berries';}
+ const meat=p.mode==='land'?huntGame(g,p,room,roll,armed||roll<.24,0):0;if(meat>0){p.provisions+=meat;p.foraged.game+=meat;return'game';}
+ if(nearOpenWater(g,p)){const fish=catchFish(g,p.mode==='sea'?{x:p.x,z:p.z}:p,room,crew,roll);if(fish>0){p.provisions+=fish;p.foraged.fish+=fish;return'fish';}}
  return null;
 }
 function drink(g:Game,p:ExplorationParty,dt:number){
- const cap=p.members.length*R.waterPerPerson;if(p.water>=cap||!nearWater(g,p))return;
+ const cap=p.members.length*R.waterPerPerson;if(p.water>=cap*.98||!(nearestFreshWater(g,p.x,p.z,R.shoreMeters)||g.state.weather==='rain'||g.state.weather==='storm'||(!g.world.waterBodies?.length&&riverDistance(g,p.x,p.z)<R.shoreMeters)))return;
  const got=Math.min(cap-p.water,dt*.5*p.members.length);p.water+=got;p.foraged.water+=got;
+}
+/** A scout can only recommend ground it has reached and genuinely surveyed.
+ * One bounded local sample every 90 simulation seconds, rather than a world scan. */
+export function exploredColonySite(g:Game,p:{x:number;z:number}){
+ if(!distantTownSite(g,p)||!g.walkable(p.x,p.z))return;
+ const nearby=(nodes:readonly {x:number;z:number;amount:number}[])=>nodes.filter(n=>n.amount>0&&dist(p,n)<100&&g.exploredAt(n.x,n.z));
+ const wood=nearby(g.state.trees),berries=nearby(g.state.forage),stone=nearby(g.state.stones),fish=nearby(g.state.fish),oreNodes=[...stone,...nearby(g.state.copper),...nearby(g.state.iron)];
+ if(wood.reduce((sum,n)=>sum+n.amount,0)<12)return;
+ let best:{x:number;z:number;reason:string;score:number}|undefined;
+ for(const r of [0,10,20])for(let i=0;i<(r?8:1);i++){
+  const a=i*Math.PI/4,q={x:p.x+r*Math.cos(a),z:p.z+r*Math.sin(a)};
+  if(!g.exploredAt(q.x,q.z)||!g.walkable(q.x,q.z)||!distantTownSite(g,q)||g.placementIssue('townhall',q.x,q.z,0))continue;
+  const fresh=nearestFreshWater(g,q.x,q.z,50)||(!g.world.waterBodies?.length&&riverDistance(g,q.x,q.z)<50);
+  if(g.state.survivalVersion===1&&!fresh)continue;
+  const timber=wood.reduce((sum,n)=>sum+(dist(q,n)<65?n.amount:0),0);
+  const food=berries.reduce((sum,n)=>sum+(dist(q,n)<55?n.amount:0),0)+fish.reduce((sum,n)=>sum+(dist(q,n)<55?n.amount:0),0);
+  const fertile=soilQuality(g,q.x,q.z)*cropWater(g,q.x,q.z)>.55;
+  if(timber<12||food<5&&!fertile)continue;
+  let open=0;
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,x=q.x+20*Math.cos(a),z=q.z+20*Math.sin(a);if(g.walkable(x,z)&&g.exploredAt(x,z)&&Math.abs(g.height(x,z)-g.height(q.x,q.z))<4)open++;}
+  if(open<3)continue;
+  const ore=oreNodes.some(n=>dist(q,n)<65);
+  const score=open+Math.min(food/5,3)+(fresh?3:0)+(fertile?2:0)+(ore?1.5:0);
+  const reason=[fresh?'Fresh water':'',food>=5?'Food':'',fertile?'Fertile land':'','Timber',ore?'Minerals':''].filter(Boolean).join(' · ');
+  if(!best||score>best.score)best={...q,reason,score};
+ }
+ if(best)return{x:best.x,z:best.z,reason:best.reason};
+}
+/** Accept a proposal without duplicating its detached residents; they reach the proposed site
+ * on foot before becoming the founders. Refusal keeps them scouting. */
+export function answerExplorerColony(g:Game,id:number,accept:boolean){
+ const p=explorationParties(g).find(p=>p.id===id&&p.phase==='out'&&p.siteProposal);
+ if(!p?.siteProposal)return{accepted:false,reason:'Proposal unavailable'};
+ const site=p.siteProposal;
+ if(!accept){delete p.siteProposal;p.siteReview=g.state.time+600;return{accepted:true,reason:'Keep exploring'};}
+ if(!distantTownSite(g,site)||g.placementIssue('townhall',site.x,site.z,0)){delete p.siteProposal;return{accepted:false,reason:'Site no longer available'};}
+ p.colonyApproved=true;p.goal={x:site.x,z:site.z};return{accepted:true,reason:'Founding party dispatched'};
+}
+function settleExplorers(g:Game,p:ExplorationParty){
+ const site=p.siteProposal;
+ if(!site)return false;
+ // Restore the actual explorers only at their travelled position; no teleport to a remote hall.
+ const residents:Unit[]=p.members.map(u=>({...u,x:p.x,z:p.z,y:g.height(p.x,p.z),order:'idle' as const,selected:false,stationOnArrival:undefined,recalled:undefined,node:null,target:null,resting:undefined,boat:undefined,expedition:undefined,jobLock:false}));
+ g.state.units.push(...residents);
+ if(!residents.some(u=>canBuildHall(g,u))){g.state.units=g.state.units.filter(u=>!residents.includes(u));return false;}
+ const result=foundHearth(g,site,'town',{party:residents.map(u=>u.id),expeditionOrigin:{x:p.x,z:p.z}});
+ if(!result.ok){g.state.units=g.state.units.filter(u=>!residents.includes(u));return false;}
+ if(p.weapons)(g.tribe(0) as unknown as Record<string,number>)[p.weapons.kind]+=p.weapons.n;
+ if(p.provisions>0)receiveFood(g,0,Math.floor(p.provisions),'provisions');
+ p.phase='done';note(g,p,'Explorers founded a new town.',site);return true;
 }
 function pickGoal(g:Game,p:ExplorationParty){
  // Hungry and missed a forage: go toward known food rather than farther into the unknown.
  const hungry=p.provisions<crewSeconds(p)*R.forageBelowSeconds;
- if(hungry&&p.forageMiss>=1){
-  const known=g.state.forage.filter(n=>n.amount>=1&&g.exploredAt(n.x,n.z)&&passable(g,p.mode,n.x,n.z)&&dist(n,p)>R.forageRadius*.5).sort((a,b)=>dist(a,p)-dist(b,p))[0];
-  if(known&&dist(known,p)<200){p.forageMiss=0;return{x:known.x,z:known.z};}
+ if(p.water<p.members.length*.75&&g.state.survivalVersion===1){
+  const fresh=nearestFreshWater(g,p.x,p.z,130);
+  if(fresh)for(let i=0;i<12;i++){const a=i*Math.PI/6,q={x:fresh.x+Math.cos(a)*8,z:fresh.z+Math.sin(a)*8};if(passable(g,p.mode,q.x,q.z)&&dist(p,q)>2)return q;}
  }
- const t=frontierTarget(realMap(g,p.mode),p,p.mode,p.heading,p.blocked);
+ if(hungry&&p.forageMiss>=1){
+  let known:{x:number;z:number}|undefined,best= 180;
+  const offer=(q:{x:number;z:number})=>{const d=dist(q,p);if(d>R.forageRadius*.5&&d<best&&g.exploredAt(q.x,q.z)&&passable(g,p.mode,q.x,q.z)){known=q;best=d;}};
+  if(p.mode==='land'){
+   for(const n of g.state.forage)if(n.amount>=1)offer(n);
+   for(const n of g.state.wildlife)if(n.hp>0&&n.species!=='bird'&&n.species!=='wolf')offer(n);
+  }
+  for(const n of g.state.fish)if(n.amount>=1&&dist(n,p)<best+20){
+   if(p.mode==='sea')offer(n);else for(let i=0;i<8;i++){const a=i*Math.PI/4;offer({x:n.x+12*Math.cos(a),z:n.z+12*Math.sin(a)});}
+  }
+  if(known){p.forageMiss=0;return{x:known.x,z:known.z};}
+ }
+ const t=frontierTarget(realMap(g,p.mode),p,p.mode,p.heading,p.blocked,180);
  if(t)return{x:t.x,z:t.z};
  if(p.raft){
-  const other=p.mode==='land'?'sea':'land',n=frontierTarget(realMap(g,other),p,other,p.heading,p.blocked);
+  const other=p.mode==='land'?'sea':'land',n=frontierTarget(realMap(g,other),p,other,p.heading,p.blocked,180);
   if(n)return{x:n.x,z:n.z};
  }
  // All known ground: keep travelling, looking for food and new routes.
@@ -308,10 +375,14 @@ export function tickExplorationParties(g:Game,dt:number){
    p.forageT+=dt;
    if(p.forageT>=R.foragePeriod){p.forageT=0;const got=forageOnce(g,p,Math.floor(g.state.time/R.foragePeriod));
     if(got&&got!=='full'){p.forageMiss=0;if(p.foraged.berries+p.foraged.game+p.foraged.fish>0&&Math.round(p.foraged.berries+p.foraged.game+p.foraged.fish)%7===0)note(g,p,`The party ${got==='fish'?'fishes':got==='game'?'hunts':'gathers berries'} and eats well.`);}
-    else if(!got)p.forageMiss++;}
+    else if(!got){p.forageMiss++;if(p.forageMiss>=2&&!p.colonyApproved)p.goal=undefined;}}
    if(hungrySoon&&p.forageT>0&&!starving&&p.forageMiss===0)continue; // standing still while foraging
   }
-  if(p.camp)continue;
+  if(p.camp){
+   if(!p.recall&&p.forageMiss<2&&p.thirstT<R.thirstSeconds*.5)continue;
+   if(!p.recall&&!starving&&p.thirstT<R.thirstSeconds*.5)continue;
+   p.camp=undefined;p.campBuild=0;
+  }
   if(p.phase==='out'){
    const out=g.state.time-p.startedAt,need=explorationReturnNeed(p);
    // Low food, water or health never turns a party home on its own: the player is warned (persistent alert and a
@@ -324,7 +395,15 @@ export function tickExplorationParties(g:Game,dt:number){
     if(alert)p.alert=alert;else delete p.alert;
    }
    if(p.phase==='out'){
-    if(!p.goal||dist(p,p.goal)<4||g.state.time-p.legAt>R.legSeconds*20){
+    if(p.colonyApproved&&p.siteProposal){
+     if(dist(p,p.siteProposal)<5&&p.mode==='land'){
+      if(settleExplorers(g,p))continue;
+      delete p.colonyApproved;delete p.siteProposal;p.siteReview=g.state.time+600;
+      note(g,p,'The proposed settlement could not be founded. Exploring resumes.');
+     }else if(!p.goal)p.goal={x:p.siteProposal.x,z:p.siteProposal.z};
+    }
+    if(p.mode==='land'&&g.state.settlements&&!p.siteProposal&&p.members.length>=2&&g.state.time>=(p.siteReview??0)){p.siteReview=g.state.time+90;const site=exploredColonySite(g,p);if(site){p.siteProposal=site;note(g,p,'Explorers request permission to found a colony.',site);}}
+    if(!p.colonyApproved&&(!p.goal||dist(p,p.goal)<4||g.state.time-p.legAt>R.legSeconds*20)){
      const next=pickGoal(g,p);
      if(next){p.goal=next;p.legAt=g.state.time;p.legs++;}else{p.goal=undefined;p.heading+=1.6;}
     }
@@ -341,7 +420,7 @@ export function tickExplorationParties(g:Game,dt:number){
    if(p.blocked.length>=2&&waterNear(g,p)&&takeRaftTimber(g,p,p.members.length)){p.raftWork=0;note(g,p,'The party gathers timber and builds a raft.');continue;}
   }
   const r=step(g,p,dt) as unknown;
-  if(r==='blocked'){if(p.phase==='out'&&p.goal){p.blocked.push(p.goal);if(p.blocked.length>R.maxBlocked)p.blocked.shift();p.goal=undefined;if(p.blocked.length>=R.maxBlocked){p.blocked.shift();p.heading+=1.3;}}
+  if(r==='blocked'){if(p.phase==='out'&&p.goal){if(p.colonyApproved){delete p.colonyApproved;delete p.siteProposal;p.siteReview=g.state.time+600;}p.blocked.push(p.goal);if(p.blocked.length>R.maxBlocked)p.blocked.shift();p.goal=undefined;if(p.blocked.length>=R.maxBlocked){p.blocked.shift();p.heading+=1.3;}}
    else if(p.phase==='returning'){p.heading+=.8;p.goal=undefined;for(let i=0;i<12;i++){const a=p.heading+i*Math.PI/6,x=p.x+Math.cos(a)*18,z=p.z+Math.sin(a)*18;if(passable(g,p.mode,x,z)){p.goal={x,z};break;}}if(!p.raft&&p.raftWork===undefined&&p.mode==='land'&&waterNear(g,p)&&takeRaftTimber(g,p,p.members.length))p.raftWork=0;}}
   else if(r===true&&p.phase==='returning'){if(dist(p,{x:p.hx,z:p.hz})<5){finish(g,p);continue;}p.goal=undefined;}
   reveal(g,p);
@@ -372,6 +451,7 @@ export function validExplorationPartyState(s:GameState){
   if(new Set(p.members.map(u=>u.id)).size!==p.members.length)return false;
   if(!Number.isSafeInteger(p.lost)||p.lost<0||p.lost>64)return false;
   if(p.goal!==undefined&&!(fin(p.goal.x,p.goal.z)))return false;
+  if(p.colonyApproved!==undefined&&typeof p.colonyApproved!=='boolean'||p.siteReview!==undefined&&!fin(p.siteReview)||p.siteProposal!==undefined&&(!p.siteProposal||!fin(p.siteProposal.x,p.siteProposal.z)||typeof p.siteProposal.reason!=='string'||p.siteProposal.reason.length>150))return false;
   if(p.camp!==undefined&&!(fin(p.camp.x,p.camp.z,p.camp.builtAt)&&typeof p.camp.aboard==='boolean'))return false;
   if(p.weapons!==undefined&&!(['spears','bows','blades'].includes(p.weapons.kind)&&Number.isSafeInteger(p.weapons.n)&&p.weapons.n>=1&&p.weapons.n<=64))return false;
   if(!p.foraged||!fin(p.foraged.berries,p.foraged.game,p.foraged.fish,p.foraged.water))return false;

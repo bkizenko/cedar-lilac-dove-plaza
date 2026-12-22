@@ -24,7 +24,8 @@ export function forageRoll(g:Game,salt:number,id:number,slot:number){return mulb
 /** Pick from the nearest standing wild plant within reach. */
 export function gatherBerries(g:Game,at:At,room:number,hands:number,radius:number=WILD_FORAGE_RULES.forageRadius):{amount:number;node:ResourceNode}|null{
  if(room<=0)return null;
- const patch=g.state.forage.filter(n=>n.amount>=1&&dist(n,at)<radius).sort((a,b)=>dist(a,at)-dist(b,at))[0];
+ let patch:ResourceNode|undefined,nearest=radius;
+ for(const n of g.state.forage){const d=dist(n,at);if(n.amount>=1&&d<nearest){nearest=d;patch=n;}}
  if(!patch)return null;
  const taken=harvestWildPlant(g,patch,Math.min(room,2+hands));
  if(!wildPlantsEnabled(g)){patch.amount-=taken;applyForagePressure(patch,taken);if(patch.amount<=0)patch.regenT=240+(patch.pressure||0)*900;}
@@ -43,9 +44,10 @@ export function huntGame(g:Game,at:At,room:number,roll:number,armed:boolean,team
 export function catchFish(g:Game,at:At,room:number,hands:number,roll:number):number{
  if(room<=0||roll>=.8||!nearOpenWater(g,at))return 0;
  const want=Math.min(room,WILD_FORAGE_RULES.fishBase+hands*WILD_FORAGE_RULES.fishPerHand);
- const ground=g.state.fish.filter(n=>n.amount>=1&&dist(n,at)<WILD_FORAGE_RULES.fishGroundMeters).sort((a,b)=>dist(a,at)-dist(b,at))[0];
- if(ground){const taken=consumeFishStock(ground,want);if(taken>0)return taken;}
- return want;
+ let ground:ResourceNode|undefined,nearest:number=WILD_FORAGE_RULES.fishGroundMeters;
+ for(const n of g.state.fish){const d=dist(n,at);if(d<nearest){nearest=d;ground=n;}}
+ // A depleted known ground cannot yield unlimited food through the open-water fallback.
+ return ground?consumeFishStock(ground,want):want;
 }
 /** One attempt: berries, then game, then fish. */
 export function forageAt(g:Game,at:At,room:number,o:{hands:number;armed:boolean;roll:number;team?:number}):{kind:'berries'|'game'|'fish';amount:number}|null{

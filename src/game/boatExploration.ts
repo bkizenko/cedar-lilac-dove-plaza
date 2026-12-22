@@ -7,6 +7,14 @@ import{hasTaskCommitment}from'./workCommitments';
 export const BOAT_EXPLORE_RULES={reviewSeconds:2,minimumTargetMeters:12,arrivalMeters:3,blockedSeconds:8,hungrySeconds:120,threatMeters:24,searchCellsPerReview:2048,pendingReviewSeconds:.2}as const;
 export type BoatExploration={originX:number;originZ:number;nextReviewAt:number;returning:boolean;reason?:'surveyed'|'blocked'|'hungry'|'danger'|'recall';landOnReturn?:true;endless?:true};
 type Point={x:number;z:number};
+/** Bounded patrol on charted water; keeps an indefinite crew travelling when all currently reachable water is known. */
+function onward(g:Game,b:Riverboat):Point|null{
+ const request=requestWaterNavigation(g,true);if(request.status!=='ready')return null;
+ const nav=request.navigation,cell=g.world.size/nav.width,half=g.world.size/2,label=boatWaterLabel(nav,cell,g.world.size,b.x,b.z);if(!label)return null;
+ const heading=(Math.floor(g.state.time/30)+b.id*7)*2.399963;
+ for(const radius of [96,64,40,24,16])for(let i=0;i<12;i++){const a=heading+i*Math.PI/6,x=b.x+radius*Math.cos(a),z=b.z+radius*Math.sin(a),ix=Math.floor((x+half)/cell),iz=Math.floor((z+half)/cell);if(ix<1||iz<1||ix>=nav.width-1||iz>=nav.width-1)continue;if(nav.labels[iz*nav.width+ix]===label&&g.height(x,z)<g.waterAt(x,z)+.1)return{x,z};}
+ return null;
+}
 const diagnostics=new WeakMap<Game,{reviews:number;checkedCells:number;maximumCellsPerReview:number;pendingReviews:number}>();
 export function boatExplorationDiagnostics(g:Game){return{...(diagnostics.get(g)||{reviews:0,checkedCells:0,maximumCellsPerReview:0,pendingReviews:0}),rules:BOAT_EXPLORE_RULES};}
 const searches=new WeakMap<Riverboat,{navigation:object;x:number;z:number;iterator:Generator<void,Point|null>}>();
@@ -37,7 +45,7 @@ export function beginBoatExploration(g:Game,id:number,endless=false){
  if(!b||!captain)return 'Board residents and let someone take the helm first';
  const crew=g.state.units.filter(u=>u.hp>0&&u.boat?.id===id);
  if(crew.some(u=>hasTaskCommitment(u,'boat')||u.visit||u.trade||u.expedition||u.prisoner))return 'Finish or recall this crew’s existing shipment or duty before exploring';
- searches.delete(b);const destination=target(g,b);if(destination===null)return 'No unknown water connected to this boat remains';
+ searches.delete(b);const discovered=target(g,b);const destination=discovered===null&&endless?onward(g,b):discovered;if(destination===null&&!endless)return 'No unknown water connected to this boat remains';
  g.interruptMission(captain);b.exploration={originX:b.x,originZ:b.z,nextReviewAt:g.state.time+BOAT_EXPLORE_RULES.reviewSeconds,returning:false,...(endless?{endless:true as const}:{})};captain.order=destination?'move':'hold';if(destination){captain.tx=destination.x;captain.tz=destination.z;}captain.target=null;captain.node=null;g.invalidateRoute(captain);captain.workReason='Exploring connected water';return null;
 }
 /** Called only for the actual helm. Fog is revealed by existing live vision;
@@ -56,6 +64,6 @@ export function boatExplorationAI(g:Game,b:Riverboat,u:Unit){
   if(Math.hypot(b.x-e.originX,b.z-e.originZ)<=BOAT_EXPLORE_RULES.arrivalMeters){delete b.exploration;u.order='hold';u.workReason='Survey boat back at departure mooring · ready to land';g.invalidateRoute(u);if(e.landOnReturn&&!landRiverboat(g,b.id))u.workReason='Back at the dock · choose a reachable landing shore';return false;}
   u.order='move';u.tx=e.originX;u.tz=e.originZ;u.workReason=`Returning to departure mooring · ${e.reason||'survey finished'}`;if(u.stuckT>BOAT_EXPLORE_RULES.blockedSeconds){delete b.exploration;u.order='hold';u.workReason='Return water route blocked · boat and crew awaiting orders';g.invalidateRoute(u);}return true;
  }
- if(u.order==='hold'||Math.hypot(u.x-u.tx,u.z-u.tz)<=BOAT_EXPLORE_RULES.arrivalMeters){const next=target(g,b);if(next===undefined){u.order='hold';u.workReason='Preparing the next water scouting route';e.nextReviewAt=g.state.time+BOAT_EXPLORE_RULES.pendingReviewSeconds;return true;}if(next){u.order='move';u.tx=next.x;u.tz=next.z;g.invalidateRoute(u);}else if(e.endless){u.order='hold';u.workReason='Water surveyed · awaiting recall';e.nextReviewAt=g.state.time+30;return true;}else{e.returning=true;e.reason='surveyed';}}
+ if(u.order==='hold'||Math.hypot(u.x-u.tx,u.z-u.tz)<=BOAT_EXPLORE_RULES.arrivalMeters){const discovered=target(g,b);const next=discovered===null&&e.endless?onward(g,b):discovered;if(next===undefined){u.order='hold';u.workReason='Preparing the next water scouting route';e.nextReviewAt=g.state.time+BOAT_EXPLORE_RULES.pendingReviewSeconds;return true;}if(next){u.order='move';u.tx=next.x;u.tz=next.z;g.invalidateRoute(u);}else if(e.endless){u.order='hold';u.workReason='Exploring · seeking a new route';e.nextReviewAt=g.state.time+30;return true;}else{e.returning=true;e.reason='surveyed';}}
  u.workReason=e.returning?'Connected water surveyed · returning to departure mooring':'Exploring connected water';return true;
 }

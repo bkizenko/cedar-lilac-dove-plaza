@@ -1,8 +1,8 @@
 import {armTownDefense,rallyEmpireDefense} from './defense';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
 import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
-import {dispatchExploration,recallExploration,type ExplorationOrder} from './explorationParties';
-import {recallPlayerSeaVoyage} from './playerSeaVoyages';
+import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
+import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
 import {staffQuarry} from './mining';
 import {isLodeKind} from './ladder/ladderA';
@@ -108,7 +108,7 @@ export type EngineDispatchCommand=
  |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean}
  |{kind:'building-repair';buildingId:number;action:'queue'|'pause'|'priority';priority?:0|1|2}
  |{kind:'barracks-drill';buildingId:number;count:number;field?:boolean}
- |{kind:'dispatch-exploration';order:ExplorationOrder}|{kind:'recall-exploration';partyId:number;sea?:boolean}
+ |{kind:'dispatch-exploration';order:ExplorationOrder}|{kind:'recall-exploration';partyId:number;sea?:boolean}|{kind:'explorer-colony';partyId:number;accept:boolean;sea?:boolean}
  |{kind:'begin-production';plan?:Plan|null;cancelQueued?:boolean;recipe:ProductionRecipe;workplaceId:number;unitId?:number}
  |{kind:'pause-production';projectId:number}|{kind:'resume-production';projectId:number;unitId?:number}
  |{kind:'survey-fibre';unitId:number}
@@ -237,6 +237,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'barracks-drill':return g.orderBarracksDrill(command.buildingId,command.count,command.field);
    case 'dispatch-exploration':{applyEngineSelection(g,selection);return dispatchExploration(g,command.order);}
+   case 'explorer-colony':return command.sea?answerSeaColony(g,command.partyId,command.accept):answerExplorerColony(g,command.partyId,command.accept);
    case 'recall-exploration':{const accepted=command.sea?recallPlayerSeaVoyage(g,command.partyId):recallExploration(g,command.partyId);return {accepted,reason:accepted?'Recall ordered':'Party unavailable'};}
    case 'begin-production':{
     if(!integer(command.workplaceId)||(command.unitId!==undefined&&!integer(command.unitId))||typeof command.recipe!=='string'||!Object.hasOwn(PRODUCTION_RECIPES,command.recipe))return no('Invalid recipe or original actor/workplace ID');

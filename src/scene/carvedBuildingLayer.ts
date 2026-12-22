@@ -25,7 +25,17 @@ import {ensureInstanceCapacity} from './instanceCapacity';
 import {buildingWeather,generateMaterialSet,getBuildingTextureMode,patchBuildingShader,textureSizeFor,BUILDING_SHADER_KEY,LAYER_COUNT} from './buildingTextures';
 import {getDetailLevel} from '../game/detailLevel';
 
-export const CARVED_LAYER_RULES=Object.freeze({maximumBuckets:192,initialInstances:16,cardInitialInstances:256});
+export const CARVED_LAYER_RULES=Object.freeze({maximumBuckets:192,initialInstances:16,cardInitialInstances:256,keyCache:4096,specCache:640});
+/** Keep the nearest actual settlement detail, rather than paying for every building at the
+ * highest tier merely because a dense city fits inside the standard distance bands. */
+export type BuildingDetailBudget={near:number;mid:number;solid:number;focus?:{x:number;z:number}};
+export const BUILDING_DETAIL_BUDGET:Record<'low'|'med'|'high',BuildingDetailBudget>={
+ low:{near:20,mid:44,solid:88},med:{near:36,mid:72,solid:128},high:{near:64,mid:112,solid:176},
+};
+export function budgetBuildingTier(tier:RenderTier,rank:number,budget?:BuildingDetailBudget):RenderTier{
+ if(!budget)return tier;
+ return Math.max(tier,rank>=budget.solid?3:rank>=budget.mid?2:rank>=budget.near?1:0) as RenderTier;
+}
 
 /** Building as seen by the layer: stable generator input plus placement.
  * `y` is the terrain-contact level (Grok's grounding/foundation query). */
@@ -111,6 +121,8 @@ export class CarvedBuildingLayer{
  private material=createCarvedMaterial();
  private cardMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:THREE.DoubleSide});
  private specs=new Map<string,BuildingSpec>();
+ private cardSpecs=new Map<string,ReturnType<typeof impostorCard>>();
+ private liveRotors:Bucket[]=[];
  private buckets=new Map<string,Bucket>();
  private keys=new Map<string,string|null>();
  private frame=0;
@@ -132,8 +144,9 @@ export class CarvedBuildingLayer{
  /** Stable variant key for an instance, cached per generator-relevant input. */
  private keyFor(b:CarvedInstance){
   const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.storeys??1}:${b.communal?1:0}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}`;
-  if(!this.keys.has(k)){const v=carvedVariantFor(b);this.keys.set(k,v?v.key:null);if(v&&!this.specs.has(v.key))this.specs.set(v.key,variantSpec(v));}
-  return this.keys.get(k)??null;
+  const hit=this.keys.get(k);
+  if(hit===null||hit&&this.specs.has(hit))return hit;
+  const v=carvedVariantFor(b);this.keys.set(k,v?v.key:null);if(v&&!this.specs.has(v.key))this.specs.set(v.key,variantSpec(v));return v?.key??null;
  }
  private bucket(variantKey:string,tier:LodTier){
   const key=variantKey+'#'+tier,old=this.buckets.get(key);if(old){old.used=this.frame;return old;}
@@ -153,14 +166,17 @@ export class CarvedBuildingLayer{
  private disposeBucket(b:Bucket){for(const m of[b.mesh,...b.rotors.map(r=>r.mesh)]){m.parent?.remove(m);m.geometry.dispose();m.dispose();}}
  /** Rebuild instance lists. Codex's culling hook should pre-filter
   * `instances` to the camera frustum; this layer only picks LOD by distance. */
- sync(instances:readonly CarvedInstance[],camera:THREE.Vector3,tierFor:(m:number)=>RenderTier=renderTierForDistance){
+ sync(instances:readonly CarvedInstance[],camera:THREE.Vector3,tierFor:(m:number)=>RenderTier=renderTierForDistance,budget?:BuildingDetailBudget){
   if(this.lastPalette!==getCarvedPalette()||this.lastGrammar!==getBuildingGrammar()){this.lastPalette=getCarvedPalette();this.lastGrammar=getBuildingGrammar();this.reset();}
   refreshBuildingTextures(this.bump);
-  this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;
-  for(const inst of instances){
-   const key=this.keyFor(inst);if(!key)continue;
+  this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;this.liveRotors.length=0;
+  const focus=budget?.focus??camera;
+  const order=budget&&instances.length>budget.near?instances.map((inst,index)=>({inst,index,d:(inst.x-focus.x)**2+(inst.z-focus.z)**2})).sort((a,b)=>a.d-b.d||a.index-b.index).map(q=>q.inst):instances;
+  const seen=new Set<string>();
+  for(const [rank,inst] of order.entries()){
+   const key=this.keyFor(inst);if(!key)continue;seen.add(key);
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
-   const tier=inst.type==='warehouse'&&distance<240?Math.min(2,tierFor(distance)):tierFor(distance);
+   const tier=budgetBuildingTier(tierFor(distance),rank,budget);
    const grow=Math.max(.15,Math.min(1,inst.progress??1));
    if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
@@ -171,17 +187,30 @@ export class CarvedBuildingLayer{
      b.mesh.setMatrixAt(b.count,this.m);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
-   const spec=this.specs.get(key);if(!spec)continue;const card=impostorCard(spec);
+   const spec=this.specs.get(key);if(!spec)continue;let card=this.cardSpecs.get(key);if(!card){card=impostorCard(spec);this.cardSpecs.set(key,card);}
    if(this.card.count>=this.card.mesh.instanceMatrix.count)this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);
    this.orient(inst);this.p.set(inst.x,inst.y,inst.z);this.s.set(card.width,card.height*grow,card.depth);this.m.compose(this.p,this.q,this.s);
    this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
   }
-  for(const b of this.buckets.values()){b.mesh.count=b.count;b.mesh.visible=b.count>0;b.mesh.instanceMatrix.needsUpdate=true;for(const ro of b.rotors){ro.mesh.count=b.count;ro.mesh.visible=b.count>0;}}
+  for(const b of this.buckets.values()){
+   b.mesh.count=b.count;b.mesh.visible=b.count>0;
+   if(b.count){b.mesh.instanceMatrix.clearUpdateRanges();b.mesh.instanceMatrix.addUpdateRange(0,b.count*16);b.mesh.instanceMatrix.needsUpdate=true;}
+   for(const ro of b.rotors){ro.mesh.count=b.count;ro.mesh.visible=b.count>0;}
+   if(b.count&&b.rotors.length)this.liveRotors.push(b);
+  }
   // Keep recently visible meshes for smooth panning, then free idle detail.
   // Specs remain procedural, so camera return reconstructs the same building.
   for(const [key,b] of this.buckets){if(b.count===0&&this.frame-b.used>180){this.disposeBucket(b);this.buckets.delete(key);break;}}
   this.animate(0);
-  const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;cm.instanceMatrix.needsUpdate=true;if(cm.instanceColor)cm.instanceColor.needsUpdate=true;
+  const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;if(cm.count){cm.instanceMatrix.clearUpdateRanges();cm.instanceMatrix.addUpdateRange(0,cm.count*16);cm.instanceMatrix.needsUpdate=true;if(cm.instanceColor){cm.instanceColor.clearUpdateRanges();cm.instanceColor.addUpdateRange(0,cm.count*3);cm.instanceColor.needsUpdate=true;}}
+  // Long campaigns visit many seeds and building shapes; retain active specs but do not
+  // accumulate inactive variant CPU data forever. Geometry buckets have their own residency.
+  if(this.keys.size>CARVED_LAYER_RULES.keyCache)this.keys.clear();
+  if(this.specs.size>CARVED_LAYER_RULES.specCache){
+   for(const key of this.buckets.keys())seen.add(key.slice(0,key.lastIndexOf('#')));
+   for(const key of this.specs.keys()){if(this.specs.size<=CARVED_LAYER_RULES.specCache)break;if(!seen.has(key)){this.specs.delete(key);this.cardSpecs.delete(key);}}
+  }
+  if(this.phase.size>CARVED_LAYER_RULES.keyCache){const active=new Set(this.liveRotors.flatMap(b=>b.owners.map(o=>o.type+':'+o.id)));for(const key of this.phase.keys())if(!active.has(key))this.phase.delete(key);}
  }
  /** Yaw about up, plus the forces lean when present (the common case stays the plain axis-angle). */
  private le=new THREE.Euler();
@@ -189,17 +218,16 @@ export class CarvedBuildingLayer{
  private base=new THREE.Matrix4();private local=new THREE.Matrix4();private rq=new THREE.Quaternion();private one=new THREE.Vector3(1,1,1);
  /** Turn every rotor by its building's live `spin` (call each frame; cheap: only buildings with wheels or sails are touched). */
  animate(dt:number){
-  for(const b of this.buckets.values()){
-   if(!b.rotors.length||!b.count)continue;
+  for(const b of this.liveRotors){
    for(const [i,o] of b.owners.entries()){
     const k=o.type+':'+o.id,ph=((this.phase.get(k)??((o.id*2.399)%(Math.PI*2)))+(o.spin??0)*dt)%(Math.PI*2);this.phase.set(k,ph);
     for(const ro of b.rotors){this.base.fromArray(ro.bases,i*16);this.rq.setFromAxisAngle(ro.axis,ph);this.local.compose(ro.pivot,this.rq,this.one);this.base.multiply(this.local);ro.mesh.setMatrixAt(i,this.base);}
    }
-   for(const ro of b.rotors)ro.mesh.instanceMatrix.needsUpdate=true;
+   for(const ro of b.rotors){ro.mesh.instanceMatrix.clearUpdateRanges();ro.mesh.instanceMatrix.addUpdateRange(0,b.count*16);ro.mesh.instanceMatrix.needsUpdate=true;}
   }
  }
  /** Drop every cached mesh (palette or grammar switched). */
- reset(){for(const b of this.buckets.values())this.disposeBucket(b);this.buckets.clear();this.specs.clear();this.keys.clear();}
+ reset(){for(const b of this.buckets.values())this.disposeBucket(b);this.buckets.clear();this.specs.clear();this.cardSpecs.clear();this.keys.clear();this.liveRotors.length=0;}
  /** For picking: mesh -> owning instances in draw order. */
  sources(){const out=new Map<THREE.InstancedMesh,CarvedInstance[]>();for(const b of this.buckets.values())out.set(b.mesh,b.owners);out.set(this.card.mesh,this.card.owners);return out;}
  /** Picking: every drawn mesh including the turning rotors (a click on the wheel selects its building). */
@@ -208,7 +236,7 @@ export class CarvedBuildingLayer{
  dispose(){
   for(const b of this.buckets.values())this.disposeBucket(b);
   this.buckets.clear();this.card.mesh.parent?.remove(this.card.mesh);this.card.mesh.geometry.dispose();this.card.mesh.dispose();
-  this.material.dispose();this.cardMaterial.dispose();this.specs.clear();this.keys.clear();
+  this.material.dispose();this.cardMaterial.dispose();this.specs.clear();this.cardSpecs.clear();this.keys.clear();this.liveRotors.length=0;this.phase.clear();
  }
 }
 

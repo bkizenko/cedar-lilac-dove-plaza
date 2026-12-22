@@ -118,7 +118,7 @@ export function hallRequirements(g:Game,site?:Spot){
 }
 export type FoundResult={ok:boolean;reason:string;hall?:number;allegiance?:number;stage?:Stage};
 /** Found a hearth at a spot as a chosen charter, sending `party` (default: defaultParty). */
-export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number}={}):FoundResult{
+export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number;expeditionOrigin?:Spot}={}):FoundResult{
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  if(!isCharter(charter)||!(CHARTERS as readonly string[]).includes(charter))return{ok:false,reason:'Unknown charter'};
  if(g.state.ended)return{ok:false,reason:'The game has ended.'};
@@ -133,7 +133,7 @@ export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number
  // never pay for a hall nobody can walk to (across open water): the clearing could not even start
  {const halls=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
   const near=halls.find(h=>h.id===opts.originHall)??halls.sort((a,b)=>dist(a,spot)-dist(b,spot)||a.id-b.id)[0];
-  if(near&&!siteConnected(g,near,spot))return{ok:false,reason:'No dry route reaches that ground: pick a site on the same shore'};}
+  if(opts.expeditionOrigin?!siteConnected(g,opts.expeditionOrigin,spot):near&&!siteConnected(g,near,spot))return{ok:false,reason:'No dry route reaches that ground: pick a site on the same shore'};}
  const issue=g.placementIssue('townhall',spot.x,spot.z,0);if(issue)return{ok:false,reason:issue};
  const previous=g.state.banner,before=new Set(g.state.buildings.map(b=>b.id));
  if(!g.placeBuilding('townhall',spot.x,spot.z,0,undefined,undefined,false,0,undefined,true))return{ok:false,reason:g.state.banner&&previous!==g.state.banner?g.state.banner:'The crew could not reserve this clearing. Try other explored ground.'};

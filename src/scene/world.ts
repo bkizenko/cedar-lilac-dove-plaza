@@ -55,7 +55,7 @@ import {HorizonRing} from './horizonRing';
 import {TowerPlatformLayer} from './towerPlatformLayer';
 import {setBuildingWeather} from './buildingTextures';
 import {GhostIdentity} from './ghostIdentity';
-import {CarvedBuildingLayer,carvedGeometry,createCarvedMaterial,type CarvedInstance} from './carvedBuildingLayer';
+import {CarvedBuildingLayer,BUILDING_DETAIL_BUDGET,carvedGeometry,createCarvedMaterial,type CarvedInstance} from './carvedBuildingLayer';
 import {carvedDaylightGrade,CARVED_LIGHT_RIG} from './carvedPalette';
 import {habitatForProvince,habitatForBaseKind} from './carvedHabitat';
 import {provinceAt} from '../game/ecologicalProvinces';
@@ -445,6 +445,7 @@ export class WorldView {
   previewUnitIds:ReadonlySet<number>|null=null;
   rings!: THREE.InstancedMesh;
   resourceRing!: THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>;
+  private buildingSelection!:THREE.LineSegments<THREE.BufferGeometry,THREE.LineBasicMaterial>;
   workRings!: THREE.InstancedMesh;
   ghost: THREE.Group;
   /** Terrain-fitting plinth/footing preview (world space, never rotated with the ghost) and the cache of carved ghost geometry per variant. */
@@ -770,6 +771,9 @@ export class WorldView {
     this.resourceRing.geometry.rotateX(-Math.PI/2);
     this.resourceRing.visible=false;this.resourceRing.frustumCulled=false;this.resourceRing.raycast=()=>{};
     this.scene.add(this.resourceRing);
+    this.buildingSelection=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#ffe076',depthWrite:false,transparent:true,opacity:.95}));
+    this.buildingSelection.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(48),3).setUsage(THREE.DynamicDrawUsage));
+    this.buildingSelection.visible=false;this.buildingSelection.frustumCulled=false;this.buildingSelection.raycast=()=>{};this.scene.add(this.buildingSelection);
 
     this.workRings = new THREE.InstancedMesh(
       new THREE.RingGeometry(LUMBER_R - 0.55, LUMBER_R + 0.2, 48),
@@ -2258,8 +2262,9 @@ export class WorldView {
         if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
-            for(const [index,m] of Array.from(plotModules(b)).entries())carvedList.push({worldSeed:game.state.seed,type,id:b.id*4096+index,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
-              x:b.x+m.x,y:foundationProfile(game,b).level,z:b.z+m.z,earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:0,progress:ys,b});
+            const level=foundationProfile(game,b).level,earned=this.earnedOf(game,b.team),heraldry=lineSkin?villageHeraldry(game.state.seed,b.team):undefined;
+            for(const [index,m] of plotModules(b).entries())carvedList.push({worldSeed:game.state.seed,type,id:b.id*4096+index,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
+              x:b.x+m.x,y:level,z:b.z+m.z,earned,...(lineSkin?{skin:lineSkin,heraldry}:{}),yaw:0,progress:ys,b});
             continue;
           }
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
@@ -2410,7 +2415,7 @@ export class WorldView {
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
       if(type==='warehouse'){
         const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,era=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
-        const inputs=plotModules(b).map(m=>({m,input:{worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,earned:this.earnedOf(game,b.team),...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team)}:{})}}));
+        const inputs=plotModules(b).map((m,index)=>({m,input:{worldSeed:game.state.seed,type,id:b.id*4096+index,era,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,earned:this.earnedOf(game,b.team),...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team)}:{})}}));
         const variants=inputs.map(({m,input})=>({m,v:carvedVariantFor(input)}));
         if(variants.every(q=>q.v)){
           plan=keep(variants.map(q=>q.v!.key+'@'+q.m.x+','+q.m.z).join('|'),()=>{
@@ -2439,7 +2444,7 @@ export class WorldView {
     const layer=this.carvedLayer||(this.carvedLayer=new CarvedBuildingLayer(this.scene));
     for(const mesh of this.carvedOwners.keys())this.buildingInstances.delete(mesh);this.carvedOwners.clear();
     layer.setSnow(this.carvedSnow);layer.setBump(DETAIL_RULES.bump[getDetailLevel()]);
-    layer.sync(list,this.camera.position,m=>buildingTierAt(m));
+    layer.sync(list,this.camera.position,m=>buildingTierAt(m),{...BUILDING_DETAIL_BUDGET[this.quality],focus:this.look});
     for(const [mesh,owners] of layer.pickSources()){
       const buildings=(owners as (CarvedInstance&{b:import("@/game/types").Building})[]).map(o=>o.b);
       this.carvedOwners.set(mesh,buildings);this.buildingInstances.set(mesh,buildings);
@@ -2640,7 +2645,7 @@ export class WorldView {
     let feedback=0,toolCount=0;
     for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
     const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
-    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(game.state.selBld&&game.state.selBld.hp>0?1:0)+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
+    this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
     let ri = 0, tools = 0;
     for (const t of UNIT_TYPES) {
@@ -2726,15 +2731,19 @@ export class WorldView {
     this.waterVessels?.endFrame();
     this.baskets?.endFrame();
     if(this.farmToolMesh){this.farmToolMesh.count=tools;this.farmToolMesh.instanceMatrix.needsUpdate=true;if(this.farmToolMesh.instanceColor)this.farmToolMesh.instanceColor.needsUpdate=true;}
-    if (game.state.selBld && game.state.selBld.hp > 0 && ri < instCap(this.rings)) {
-      const b = game.state.selBld;
-      _p.set(b.x, b.y + 0.06, b.z);
-      _e.set(-Math.PI / 2, 0, 0);
-      _q.setFromEuler(_e);
-      _s.set(Math.max(b.w, b.d) * 0.55, Math.max(b.w, b.d) * 0.55, 1);
-      _m.compose(_p, _q, _s);
-      this.rings.setMatrixAt(ri, _m);
-      ri++;
+    // Building selection follows the physical plot. A fixed-width corner outline
+    // avoids giant thick floating circles as a warehouse or field expands.
+    const selectedBuilding=game.state.selBld;
+    this.buildingSelection.visible=!!selectedBuilding&&selectedBuilding.hp>0;
+    if(selectedBuilding&&this.buildingSelection.visible){
+      const outline=this.buildingSelection.geometry.getAttribute('position');
+      const b=selectedBuilding,hx=b.w/2+.18,hz=b.d/2+.18,lx=Math.min(1.35,hx*.55),lz=Math.min(1.35,hz*.55);
+      let i=0;const point=(x:number,z:number)=>{outline.setXYZ(i++,b.x+x,game.height(b.x+x,b.z+z)+.12,b.z+z);};
+      for(const x of [-1,1])for(const z of [-1,1]){
+        point(x*hx,z*hz);point(x*(hx-lx),z*hz);
+        point(x*hx,z*hz);point(x*hx,z*(hz-lz));
+      }
+      outline.needsUpdate=true;
     }
     const boat=selectedBoat;
     if(boat&&ri<instCap(this.rings)){
@@ -3736,6 +3745,7 @@ export class WorldView {
       this.floaters,
       this.rings,
       this.resourceRing,
+      this.buildingSelection,
       this.trailMesh,
       this.workRings,
       this.hemi,
@@ -3819,6 +3829,7 @@ export class WorldView {
     } catch {
       /* already torn down */
     }
+    this.buildingSelection.geometry.dispose();this.buildingSelection.material.dispose();
     this.smokeTexture.dispose();
     (this.smoke.material as THREE.PointsMaterial).dispose();
     this.smokeGeo.dispose();

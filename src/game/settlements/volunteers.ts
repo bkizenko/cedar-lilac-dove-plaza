@@ -451,8 +451,8 @@ export function settlerCrew(g:Game,site?:Building){
  for(const h of origins){
   const adults=available.get(h.hall)??[];
   if(adults.length<2+VOLUNTEER_RULES.minAdults)continue;
-  const ready=adults.filter(u=>!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&!u.carry)
-   .sort((a,b)=>willingness(b)-willingness(a)||a.id-b.id);
+  const ready=adults.filter(u=>!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&(!!site||!u.carry))
+   .sort((a,b)=>Number(a.carry>0)-Number(b.carry>0)||willingness(b)-willingness(a)||a.id-b.id);
   const builders:Unit[]=[];
   for(const u of ready){
    if(site&&!g.interactionSpot(u,site))continue;

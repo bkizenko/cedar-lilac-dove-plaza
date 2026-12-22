@@ -31,7 +31,7 @@ export function settleManualHall(g:Game,b:Building){
   // A food/other interrupt pauses each founder's queue, even though the
   // hall itself remains active. Resume only idle founding residents and
   // only for the hall they already agreed to build; preserve active orders.
-  const stranded=localAuto(g,b.id)?residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.standingGuard&&!u.militia&&!u.prisoner&&!u.emergency&&!u.selected&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.target&&!u.node&&!u.carry&&!u.huntOnly&&!u.expedition&&!u.scout&&!u.foundingJourney&&!u.trade&&!u.visit&&!u.envoy&&!u.tributeJourney&&!onGuardDuty(g,u)&&!hasTaskCommitment(u)&&!Object.values(u.itemCargo??{}).some(Boolean)&&['idle','hold'].includes(u.order)&&u.constructionQueue?.paused&&u.constructionQueue.sites.includes(b.id)&&!!g.interactionSpot(u,b)):[];
+  const stranded=localAuto(g,b.id)?residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.standingGuard&&!u.militia&&!u.prisoner&&!u.emergency&&!u.selected&&!u.jobLock&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.target&&!u.huntOnly&&!u.expedition&&!u.scout&&!u.foundingJourney&&!u.trade&&!u.visit&&!u.envoy&&!u.tributeJourney&&!onGuardDuty(g,u)&&!hasTaskCommitment(u)&&!Object.values(u.itemCargo??{}).some(Boolean)&&['idle','hold','gather','return'].includes(u.order)&&u.constructionQueue?.paused&&u.constructionQueue.sites.includes(b.id)&&!!g.interactionSpot(u,b)):[];
   if(stranded.length){
    for(const u of stranded.slice(0,3)){resumeConstructionQueue(g,u);u.jobLock=false;}
    const crew=stranded.slice(0,3);

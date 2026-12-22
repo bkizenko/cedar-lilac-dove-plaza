@@ -153,7 +153,7 @@ export function reviewTowns(g:Game){
   const residents=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===h.id);
   // Recover underpopulated chartered towns after famine or failed founding.
   // One real family group, no spawned residents or duplicated resources.
-  if(!r.intent&&r.charter==='town'&&g.finished(h)&&residents.length<2&&g.popNow(0)>=20&&reserveSeconds(g)>300){
+  if(!r.intent&&r.charter==='town'&&g.finished(h)&&residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.expedition&&!u.scout).length<2&&g.popNow(0)>=20&&reserveSeconds(g)>300){
    const crew=settlerCrew(g,h);if(crew){dispatchFounders(g,h,crew.members,crew.builders);continue;}
   }
   const free=residents.filter(u=>ready(g,u)),hands=free.filter(u=>u.order!=='gather');
@@ -164,33 +164,49 @@ export function reviewTowns(g:Game){
   for(const u of spare)if(!hands.includes(u)&&hands.length<Math.max(1,Math.floor(residents.length/5)))hands.push(u);
   // Never strip a town of all its gatherers to start another project.
   if(!hands.length&&(free.length>1||free.length===1&&residents.length>=4&&reserveSeconds(g)>300))hands.push(free[0]);
-  if(!hands.length)continue;
   const local=buildingsIn(g,scope);
+  // Grain in reserve is not an edible meal. If a starving town has food
+  // ingredients but everyone is out gathering, send a bounded local kitchen
+  // crew (never interrupt cargo, manual orders or a standing guard).
+  if(emergency&&!hands.length&&residents.length>=3){
+   const t=g.tribe(0),lots=foodInventory(t);
+   if((lots.grain>=4||lots.fish>=4||(t.items?.flour??0)>=4||(t.items?.rawMeat??0)>=4)&&
+      local.some(b=>g.finished(b)&&['hearth','oven','grindingStone','smokehouse','watermill','windmill'].includes(b.type))){
+    hands.push(...residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.standingGuard&&!u.target&&availableToPlanner(u)&&!onGuardDuty(g,u))
+     .sort((a,b)=>Number(b.profession==='cooking')-Number(a.profession==='cooking')).slice(0,Math.max(1,Math.floor(residents.length/6))));
+   }
+  }
+  if(!hands.length)continue;
   // During famine, keep local kitchens open instead of turning off the
   // entire autonomous town planner. Do not pull workers off food to build.
-  if(emergency){if(g.finished(h))reviewLocalCraft(g,h,local,hands,policy,true);continue;}
+  if(emergency&&g.finished(h))reviewLocalCraft(g,h,local,hands,policy,true);
   let site=!g.finished(h)&&!h.planPaused&&!h.sitePreparation?.paused&&!h.renovation?h:local.find(b=>hasConstructionWork(b)&&!b.planPaused&&!b.sitePreparation?.paused&&!b.renovation),why='';
-  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!local.some(b=>!g.finished(b)||b.expansion||!!b.renovation)){
+  // One staffed project at a time is sensible; a paused, unfunded or
+  // unreachable old foundation must not freeze all future development.
+  const buildingCrew=residents.some(u=>u.buildOrder!==undefined||u.sitePreparationId!==undefined);
+  if(site&&g.finished(h)&&!buildingCrew&&!hands.some(u=>!!g.interactionSpot(u,site!)))site=undefined;
+  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!buildingCrew&&!emergency){
    const project=nextSite(g,h,local,policy);site=project?.site;why=project?.why??'';
    if(site){const name=hearthOf(g,h.id)?.name??'A town';fileReport(g,{scope,severity:'info',cause:'settlements:project',text:name+' began '+BUILDINGS[site.type].name.toLowerCase()+' · '+why,jump:site,announce:false});}
   }
-  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false){
+  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&!emergency){
    const target=site,staffed=residents.filter(u=>u.buildOrder===target.id||u.node===target||u.sitePreparationId===target.id).length;
    // Keep somebody gathering in a small town.
    const limit=target.type==='townhall'?Math.min(4,Math.max(1,residents.length-1)):target.plannedCost?(residents.length>1?1:0):Math.min(4,Math.max(1,Math.floor(residents.length/4)));
-   const builders=hands.splice(0,Math.max(0,limit-staffed));
+   const builders=hands.filter(u=>!!g.interactionSpot(u,target)).sort((a,b)=>distance(a,target)-distance(b,target)).slice(0,Math.max(0,limit-staffed));
+   for(const u of builders)hands.splice(hands.indexOf(u),1);
    if(builders.length&&orderConstruction(g,site,builders)&&why)for(const u of builders)u.workReason=why;
   }
   if(!g.finished(h))continue;
   // A marked field is instantly ready on clear ground. A real local farmer
   // must still walk to it, sow, tend and deliver the harvest.
   for(const field of local.concat(site?.type==='farm'&&!local.includes(site)?[site]:[])){
-   if(!hands.length||field.type!=='farm'||!g.finished(field)||!farmAvailable(g,field)||g.state.units.some(u=>u.hp>0&&u.node===field))continue;
+   if(emergency&&calendar(g).phase!==2||!hands.length||field.type!=='farm'||!g.finished(field)||!farmAvailable(g,field)||g.state.units.some(u=>u.hp>0&&u.node===field))continue;
    const i=hands.findIndex(u=>!!g.interactionSpot(u,field));if(i<0)continue;
    const [u]=hands.splice(i,1);g.interruptMission(u);
    u.node=field;u.order='gather';u.job='food';u.tx=field.x;u.tz=field.z;u.workReason='Working the town fields';g.invalidateRoute(u);g.workBoard.reset();
   }
-  if(hands.length)reviewLocalCraft(g,h,local,hands,policy);
+  if(hands.length&&!emergency)reviewLocalCraft(g,h,local,hands,policy);
   for(const u of hands)if(u.order==='hold'&&u.workReason?.startsWith('Manual work')){u.order='idle';u.workCheckAt=0;}
  }
 }

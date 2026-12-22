@@ -19,7 +19,7 @@ import {ensureRecord,reviewCiv,recoverWeight,civLine} from './phase';
 import {measureVigourInputs} from './measure';
 import {ARRIVAL_RULES,scheduleArrival,dueLandings,consumeArrival,type ArrivalInputs} from './arrivals';
 import {rumourReport} from './rumours';
-import {findArrivalSite,landArrival,openSlots,landingFrame,LANDING_RULES} from './landing';
+import {findArrivalSite,landArrival,openSlots,landingFrame,arrivalGround} from './landing';
 import {successorStates} from './successors';
 import {seasonBehaviours} from './behaviour';
 import {fileReport} from '../realm/reports';
@@ -95,12 +95,12 @@ export function declineEffects(g:Game,rec:CivRecord){
 
 /** Unclaimed room that passes the real hall placement test, 0..1, from a coarse grid over the inhabited reach. */
 export function measureOpenLand(g:Game):number{
- const f=landingFrame(g),n=CIVS_RUNTIME.surveyGrid,halls=g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0);
+ const f=landingFrame(g),n=CIVS_RUNTIME.surveyGrid,unclaimed=arrivalGround(g);
  const probe=rivalIds(g).find(id=>g.tribe(id))??1;let land=0,open=0;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
   const x=(-1+(2*i+1)/n)*f.reach,z=(-1+(2*j+1)/n)*f.reach;
   if(!g.walkable(x,z))continue;land++;
-  if(halls.some(h=>Math.hypot(h.x-x,h.z-z)<LANDING_RULES.hallClear))continue;
+  if(!unclaimed(x,z))continue;
   if(g.placementValid('townhall',x,z,probe))open++;
  }
  return land?open/land:0;
@@ -142,9 +142,9 @@ export function landDue(g:Game){
  const out=[];
  for(const r of dueLandings(c,g.state.time)){
   const noPeers=!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
-  const size=noPeers?Math.min(80,Math.max(18,Math.ceil(g.popNow(0)*.45))):0;
+  const size=noPeers?Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72))):0;
   let res:ReturnType<typeof landArrival>=null;
-  try{res=noPeers?landArrival(g,r,'Strong',size,true):landArrival(g,r);}
+  try{res=noPeers?landArrival(g,r,'Strong',size):landArrival(g,r);}
   catch(error){g.reportSimulationError('civs:landing',error);}
   if(!res&&noPeers){
    // A failed survey is not retried on every simulation frame. The same
@@ -169,7 +169,7 @@ export function foundCoastalPeer(g:Game){
  const target=Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72)));
  for(let i=0;i<3;i++){
   const id=c.nextId++,at=g.state.time;
-  const result=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:'veteransColony'},'Strong',target,true);
+  const result=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:'veteransColony'},'Strong',target);
   if(result){c.arrivals++;g.state.walkDirty=true;return result;}
  }
  return null;
