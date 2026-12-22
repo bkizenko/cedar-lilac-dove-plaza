@@ -12,6 +12,7 @@ export function recordLoss(s:GameState,u:Unit){
  if(previous)previous.count++;
  else rows.push({cause,count:1,at:s.time});
  if(rows.length>128)rows.splice(0,rows.length-128);
+ return cause;
 }
 export function collapseSummary(s:GameState){
  const recent=(s.villageLosses??[]).filter(r=>r.at>=s.time-300&&r.at<=s.time);

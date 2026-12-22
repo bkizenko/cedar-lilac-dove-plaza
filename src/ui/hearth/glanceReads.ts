@@ -1,3 +1,4 @@
+import {cisternTotals} from '@/game/cisterns';
 /**
  * Game-reading half of the glanceable layer. Read-only: nothing here mutates the sim, sends a command or rolls a number.
  * Supply days come from the same food and water rules the sim runs; alerts come from the same fields the old notification stack read.
@@ -30,8 +31,12 @@ export function foodDays(g:Game):number|null{
  const s=reserveSeconds(g,0);return Number.isFinite(s)?s/simulationDaySeconds:null;
 }
 /** Days of collected water at the survival rule's per-person draw. Null before survival rules apply or with no current draw. */
-export function waterDays(g:Game):number|null{
- if(g.state.survivalVersion!==1)return null;const stock=g.tribe(0).survival?.waterLiters;if(stock===undefined)return null;
+export function drinkingLiters(g:Game){
+ const jars=g.tribe(0).survival?.waterLiters;
+ return jars===undefined?undefined:jars+cisternTotals(g,0).stored;
+}
+export function waterDays(g:Game,total=drinkingLiters(g)):number|null{
+ if(g.state.survivalVersion!==1)return null;const stock=total;if(stock===undefined)return null;
  const use=collectedWaterDemand(g,0)*simulationDaySeconds;
  return use>0?stock/use:null;
 }
@@ -111,12 +116,12 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
  }
  // BT9-1: the chip appears as soon as the store is about to run dry, not only once people are already dying of thirst.
  const lowWater=(()=>{
-  if(g.state.survivalVersion!==1)return null;const stock=g.tribe(0).survival?.waterLiters;if(stock===undefined)return null;
+  if(g.state.survivalVersion!==1)return null;const stock=drinkingLiters(g);if(stock===undefined)return null;
   const use=collectedWaterDemand(g,0);if(!(use>0))return null;
   const secs=stock/use;return secs<SURVIVAL_RULES.waterWarningSeconds?{empty:stock<=0,secs,drinkers:Math.max(1,Math.round(use/SURVIVAL_RULES.waterLitersPerPersonSecond))}:null;
  })();
- if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,title:lowWater?.empty?'Out of water':'Thirsty: water',tip:`${thirsty} dangerously thirsty${lowWater?.empty?', no water in store':''}: Village > Work > Collect water. One carrier brings one trip at a time, send several.`,at:worstThirst?at(worstThirst.u):undefined});
- else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${plural(lowWater.drinkers,'person','people')}: Village > Work > Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Village > Work > Collect water.`});
+ if(thirsty)out.push({kind:'thirsty',severity:'critical',count:thirsty,title:lowWater?.empty?'Out of water':'Thirsty: water',tip:`${thirsty} dangerously thirsty${lowWater?.empty?', no water in store':''}: Water → Collect water. One carrier brings one trip at a time, send several.`,at:worstThirst?at(worstThirst.u):undefined});
+ else if(lowWater)out.push({kind:'thirsty',severity:lowWater.empty?'critical':'warning',count:lowWater.drinkers,title:lowWater.empty?'Out of water':'Water is low',tip:lowWater.empty?`No drinking water in store for ${plural(lowWater.drinkers,'person','people')}: Water → Collect water, send several carriers.`:`Drinking water runs out in ${Math.max(1,Math.round(lowWater.secs))} s: Water → Collect water.`});
  if(starving)out.push({kind:'starving',severity:'critical',count:starving,tip:`${starving} starving`,at:worstHunger?at(worstHunger.u):undefined});
  if(freezing)out.push({kind:'freezing',severity:'critical',count:freezing,tip:`${freezing} freezing`,at:worstCold?at(worstCold.u):undefined});
  // COLD1: the chip appears at 20 s of exposure (before damage) with a plain 'what to do' sentence; the critical 'freezing' card still takes over at 180 s.

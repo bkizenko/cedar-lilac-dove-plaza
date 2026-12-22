@@ -1,3 +1,4 @@
+import {survivalStatus} from '../game/survivalNeeds';
 import {fieldTransit,priorityHarvest} from '../game/fieldTransit';
 import {FieldOrders} from './FieldOrders';
 import type {Engine} from '../game/engine';
@@ -24,6 +25,7 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  },[onClose]);
  const g=engine.game,t=g.tribe(0),items=t.items??{},buildings=scopeBuildings(g,hallId).filter(b=>g.finished(b));
  const people=scopePeople(g,hallId),buildingIds=new Set(buildings.map(b=>b.id));
+ const water=resource==='water'?survivalStatus(g):null;
  const fields=resource==='food'?fieldTransit(g,buildings):null;
  const harvest=fields&&priorityHarvest(fields);
  const active=(g.state.production?.projects??[]).filter(p=>p.team===0&&buildingIds.has(p.workplace)&&!['complete','lost'].includes(p.phase));
@@ -42,11 +44,12 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  return createPortal(<section ref={panel} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} className="hw-card hw-resource-funnel" aria-label={resource+' production funnel'}>
  <div className="flex justify-between items-center"><b style={{textTransform:'capitalize'}}>{resource} production{hallId!==null?' · local':''}</b><button aria-label="Close production funnel" onClick={onClose}><X size={20}/></button></div>
  {hallId!==null&&<p className="hw-sub">Worksites and deliveries in this village. Pantry and materials are shared.</p>}
- {resource==='water'&&<div className="space-y-2 py-2">
-  <p>{Math.floor(t.survival?.waterLiters??0)} L stored · {g.state.units.filter(u=>u.team===0&&u.hp>0&&u.waterWork&&!u.waterWork.paused&&!u.emergency).length} carriers</p>
+ {water&&<div className="space-y-2 py-2">
+  <p>{water.water.toFixed(1)} L in stores · {water.cisternLiters.toFixed(1)} L in cisterns</p>
+  <p>{water.waterWorkers} active {water.waterWorkers===1?'carrier':'carriers'}{Number.isFinite(water.waterSeconds)&&(' · '+(water.waterSeconds<60?Math.floor(water.waterSeconds)+' sec':(water.waterSeconds/60).toFixed(1)+' min')+' left at 1×')}</p>
   <button type="button" className="hw-primary" onClick={async()=>{const result=await engine.dispatch({kind:'collect-water'});setWaterFeedback(result.reason);}}>Collect water</button>
   <p role="status">{waterFeedback||'Carriers bring drinking water from reachable freshwater banks, wells or filled cisterns.'}</p>
-  {buildings.filter(b=>b.type==='well'||b.type==='cistern').slice(0,3).map(b=><button className="hw-btn-wide" key={b.id} onClick={()=>focus(b)}>Find {b.type}</button>)}
+  {buildings.filter(b=>b.type==='well'||b.type==='cistern'||b.type==='greatCistern').slice(0,3).map(b=><button className="hw-btn-wide" key={b.id} onClick={()=>focus(b)}>Find {b.type}</button>)}
  </div>}
  {resource==='food'&&<FoodPreparation game={g} sites={buildings} jobs={active} focus={focus}/>}
  {harvest&&<div className="space-y-2 py-2">

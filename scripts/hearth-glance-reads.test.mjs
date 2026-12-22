@@ -149,3 +149,13 @@ test('a visible scouting party is a side warning and does not inflate the attack
  g.state.units.push({...scout,id:g.id(),order:'attack'});
  assert.equal(alert().severity,'critical');assert.equal(alert().count,1);
 });
+
+test('usable cistern water counts toward drinking time and prevents false empty alerts',()=>{
+ const g=village();g.state.survivalVersion=1;
+ g.tribe(0).survival.waterLiters=0;
+ const tank={...g.state.buildings.find(b=>b.team===0),id:999999,type:'cistern',build:1,hp:100,cisternLiters:200};
+ g.state.buildings.push(tank);
+ assert.ok(waterDays(g)>1);
+ assert.ok(!detectAlerts(g).some(a=>a.title==='Out of water'));
+ tank.hp=0;assert.equal(waterDays(g),0);
+});

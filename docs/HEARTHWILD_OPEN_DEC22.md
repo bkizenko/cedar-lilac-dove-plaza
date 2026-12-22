@@ -2,7 +2,7 @@
 
 **Start with the collapse.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub main 31184fa2 · Mac cf995eb5 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-00-50-216Z. TypeScript and bundle smoke passed. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
+**Playable checkpoint** · Mac 692e6e0d plus the water panel and cause reporting changes in this handoff · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-20-21-973Z. Bundle smoke passed. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
 
 [First-release gates](#first-release-audit) · [December requests](#december-requests) · [Campaign roadmap](#campaign-roadmap) · [Remaining playtests](#remaining-playtests)
 
@@ -29,8 +29,12 @@ Checked items describe the tested behavior or a specific code change. Unchecked 
 - [x] Death history saves up to 128 groups in five-minute simulation windows. Combat, age, thirst, cold, hunger and unrest are instrumented. Unknown losses stay unconfirmed.
 - [ ] Add missing causes including disease. Account for departures separately. Verify the final death, history and statistics survive reload. Explain stability and rebalance after the controlled test above.
 - [x] 31184fa2 · Below three minutes of drinking water, eligible militia can collect water even with adequate food. Avoid new routine arming during scarcity. Keep standing guards and active defense. Four collapse-water tests passed.
-- [x] Hut trim changed to earth tones. This does not resolve turquoise strokes beside workers.
-- [ ] Isolate the active hearth and hut strokes by toggling work effects, path overlays and carried objects separately. Claude owns visual changes and animations.
+- [x] dc42612f · Limited unrest from low reserves when people have eaten. HUD explains bed deficits and distinguishes local contentment from realm unrest. Older navigation can borrow a locked carrier at critical water. 24 checks passed.
+- [x] 90f1c5ee · Save & update appears on a newer local build. Automatic updates still wait for inactivity and a verified save. Seven update checks passed.
+- [x] 2415e628 · Restored Dawn Valley sun and plain title. Verified on 8126. Keep this screen and remove the forest wordmark from future revisions.
+- [x] eb6b3dee · Removed VillageActivityLayer from WorldView. This drew the two teal strokes and building progress strips. Keep work progress inside panels. Hut trim was already changed.
+- [x] Water panel splits jars and cisterns and shows remaining normal-speed time. Fatal combat no longer triggers a thirst banner. Seven collapse/water tests, two death tests and the cistern reserve test passed.
+- [ ] Verify finished and destroyed cistern readouts, actual hearth work and frame times in play. The HUD test suite was interrupted due to heavy Mac load. Run builds and tests serially and avoid competing with live play.
 - [ ] Later, research Moroccan, Saharan, Middle Eastern, Pueblo and other Southwest water management before choosing learnable desert improvements. Measure baseline desert yields first.
 
 ## Campaign roadmap
@@ -61,7 +65,7 @@ Keep earlier requests below until verified end to end. Preserve existing gamepla
 
 - [ ] Test incoming raids on real coastlines, rivers, gates, farms and outlying towns. Track approach, breach, combat, loot, withdrawal and return to jobs. Test a 24-person raid and a saved mid-raid reload. Check for idle bands outside town, including rival and camp dispatches.
 - [ ] Verify automatic local defense, finite weapons and tools, noncombatant flight or shelter, unified horn and repel, drag selection, attack box, direct orders, commanders, formations, optional first-person command, surrender, capture, ransom, forced labor, integration, lethal outcomes, burning vs occupation.
-- [ ] Balance hearth ignition, rain suppression, assignment and pathing of bucket crews, burning crops and rubble removal. Identify cyan dashes beside active hearths.
+- [ ] Balance hearth ignition, rain suppression, assignment and pathing of bucket crews, burning crops and rubble removal.
 - [ ] Make raw food, meals, spoilage, pantry access and cooking capacity agree. Test full automation through winter with abundant raw food and zero prepared meals. Monitor hunger, fuel, warming, clothing, deaths, growth and pioneer departures over several years.
 - [ ] Explain seed access, farming knowledge, fertility near rivers, irrigation and fertilizer. Separate terraces from field placement. Test snapping, harvest, threshing, milling, cooking, drying and food distribution between towns.
 - [ ] Distinguish pen search from direct single/group capture. Test reachable capture, shepherds, grazing, pig feed, cold, breeding from one pair, worthwhile yields, wild populations and disease from crowding or animals.

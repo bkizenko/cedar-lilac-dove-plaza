@@ -7,3 +7,14 @@ test('causes',()=>{
  assert.equal(deathCauseOf({sickUntil:5}),'illness');
  assert.equal(deathCauseOf({}),'other');
 });
+
+test('fatal combat does not produce a false thirst warning and a recent thirst death does',async()=>{
+ const {markFatal}=await import('../src/game/losses.ts');
+ const {reportDeaths}=await import('../src/game/deathCause.ts');
+ const u={team:0,type:'worker',hp:0,thirstSeconds:1500};
+ const g={state:{time:1,units:[u]}};
+ markFatal(u,'combat');assert.equal(reportDeaths(g),null);
+ const other={...u,thirstSeconds:181};g.state.units.push(other);
+ markFatal(other,'thirst');assert.match(reportDeaths(g),/water ran short/);
+ assert.deepEqual(g.state.villageLosses.map(r=>r.cause),['combat','thirst']);
+});
