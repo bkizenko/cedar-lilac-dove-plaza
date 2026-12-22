@@ -1,6 +1,6 @@
 # New peoples from local materials: research and rules
 
-**BLUF:** A generated people now gets its own buildings from what its land provides, instead of borrowing a shape from one of the 14 presets. Twelve kinds of land are set up. Four have been rendered and polished for Boris's review; eight build without errors but still need a visual pass. Nothing is in the game.
+**BLUF:** A generated people now gets its own buildings from what its land provides, instead of borrowing a shape from one of the 14 presets. Twelve kinds of land are set up. Eight have been rendered and polished; Boris approved the first four. The last four build without errors but still need a visual pass. Nothing is in the game.
 
 ## The rule
 1. **Land gives the material.** Mud, reed, cedar, limestone, basalt and so on set the walls and roof.
@@ -14,15 +14,15 @@ The Nabataeans are the test case: Petra's rock-cut tombs and temples [combine el
 
 | Land | Local material | Real tradition it learns from | Status |
 |---|---|---|---|
-| Canyon | Soft cliff rock, mud | Nabataean [rock-cut fronts](https://www.metmuseum.org/essays/nabataean-kingdom-and-petra) | Ready to review |
-| Marsh | Reed only | Iraqi marsh houses of [reed arches covered in matting](https://craftsofiraq.uvic.ca/iraqi-marshes-reed-house-builders/) | Ready to review |
-| Highland | Stone, timber, slate | Himalayan [interlocked wood and stone under slate roofs](https://www.sahapedia.org/the-himalayan-vernacular-kath-khuni-architecture) | Ready to review |
-| Dry limestone | Limestone, little timber | Puglia's trulli, [corbelled dry-stone roofs](https://whc.unesco.org/en/list/787) | Ready to review |
-| Mud valley | Mud, a few beams | Taos Pueblo's [stacked adobe with cedar roof beams](https://www.nps.gov/articles/000/taos-pueblo-world-heritage-site.htm); Shibam's [tower houses](https://fr.unesco.org/silkroad/node/573) | Needs visual pass |
-| Cedar rainforest | Giant timber | Northwest Coast [plank houses on large beams](https://www.thecanadianencyclopedia.ca/en/article/plank-house) | Needs visual pass |
-| Volcanic island | Basalt columns, coral | Nan Madol, [columnar basalt laid in header and stretcher](https://whc.unesco.org/document/152815) | Needs visual pass |
+| Canyon | Soft cliff rock, mud | Nabataean [rock-cut fronts](https://www.metmuseum.org/essays/nabataean-kingdom-and-petra) | Approved concept |
+| Marsh | Reed only | Iraqi marsh houses of [reed arches covered in matting](https://craftsofiraq.uvic.ca/iraqi-marshes-reed-house-builders/) | Approved concept |
+| Highland | Stone, timber, slate | Himalayan [interlocked wood and stone under slate roofs](https://www.sahapedia.org/the-himalayan-vernacular-kath-khuni-architecture) | Approved concept |
+| Dry limestone | Limestone, little timber | Puglia's trulli, [corbelled dry-stone roofs](https://whc.unesco.org/en/list/787) | Approved concept |
+| Mud valley | Mud, a few beams | Taos Pueblo's [stacked adobe with cedar roof beams](https://www.nps.gov/articles/000/taos-pueblo-world-heritage-site.htm); Shibam's [tower houses](https://fr.unesco.org/silkroad/node/573) | Ready to review |
+| Cedar rainforest | Giant timber | Northwest Coast [plank houses on large beams](https://www.thecanadianencyclopedia.ca/en/article/plank-house) | Ready to review |
+| Volcanic island | Basalt columns, coral | Nan Madol, [columnar basalt laid in header and stretcher](https://whc.unesco.org/document/152815) | Ready to review |
 | Granite savanna | Granite blocks, clay, thatch | Great Zimbabwe, [dry-stone walls with clay buildings](https://www.metmuseum.org/essays/great-zimbabwe) | Needs visual pass |
-| Treeless cold coast | Turf, driftwood, whalebone | [Icelandic turf houses](https://whc.unesco.org/fr/listesindicatives/5589); early Inuit [stone, earth and whalebone houses](https://thecanadianencyclopedia.ca/en/article/thule-winter-house) | Needs visual pass |
+| Treeless cold coast | Turf, driftwood, whalebone | [Icelandic turf houses](https://whc.unesco.org/fr/listesindicatives/5589); early Inuit [stone, earth and whalebone houses](https://thecanadianencyclopedia.ca/en/article/thule-winter-house) | Ready to review |
 | Coral coast | Coral stone, mangrove | Lamu, [coral stone and mangrove timber](https://whc.unesco.org/uploads/nominations/1055.pdf) | Needs visual pass |
 | Clay plain | Timber, mud brick, fired clay | Etruscan temples, [wood protected by terracotta slabs](https://www.metmuseum.org/art/collection/search/246553) | Needs visual pass |
 | Grassland | Grass, poles, earth | Southern Plains [grass lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.035.html); Cahokia's [platform mounds](https://sah-archipedia.org/node/12927) | Needs visual pass |

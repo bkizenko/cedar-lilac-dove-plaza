@@ -8,8 +8,8 @@ LANDS=dict(
  canyon =dict(rain=.05,cold=.2,walls=['ashlar'],home=['ashlar','mud'],roofs=['flat'],great=['cliff'],stone='#a8705a',mud='#a07455',ground='#96705a',dirt='#a27c64',tree=0),
  delta  =dict(rain=.2,cold=.0,walls=['reed'],home=['reed'],roofs=['vault'],great=['vaulthall'],stone='#9a8a6a',mud='#8f7c5c',ground='#6f6c4c',dirt='#84755a',tree=0,water=1),
  highland=dict(rain=.6,cold=.8,walls=['laced'],home=['laced','drystone'],roofs=['slate'],great=['tower'],stone='#85827a',mud='#8a7a62',ground='#656a4c',dirt='#7d7260',tree=2),
- rainforest=dict(rain=1.,cold=.4,walls=['plank'],home=['plank'],roofs=['board'],great=['hall'],stone='#77776f',mud='#6f6350',ground='#5d6643',dirt='#6b6050',tree=3),
- volcanic=dict(rain=.9,cold=.0,walls=['basalt'],home=['pole'],roofs=['thatch'],great=['court'],stone='#56575a',mud='#7a6a55',ground='#5f6a45',dirt='#6c6458',tree=1,water=1),
+ rainforest=dict(rain=1.,cold=.4,walls=['plank'],home=['plank'],roofs=['board'],great=['hall'],water=1,stone='#77776f',mud='#6f6350',ground='#5d6643',dirt='#6b6050',tree=3),
+ volcanic=dict(rain=.9,cold=.0,walls=['basalt'],home=['pole'],roofs=['thatch'],great=['court'],stone='#56575a',mud='#7a6a55',ground='#5f6a45',dirt='#6c6458',tree=0,water=1),
  limestone=dict(rain=.4,cold=.1,walls=['drystone'],home=['drystone'],roofs=['corbel'],great=['round','tower'],stone='#a9a290',mud='#a3906f',ground='#7f7a58',dirt='#988a70',tree=1),
  granite=dict(rain=.4,cold=.0,walls=['drystone'],home=['daub'],roofs=['cone'],great=['court'],stone='#87817a',mud='#9b6f52',ground='#7d7550',dirt='#8d7157',tree=1),
  coldcoast=dict(rain=.6,cold=1.,walls=['turf'],home=['turf'],roofs=['sod'],great=['hall'],stone='#7a7a76',mud='#5e5344',ground='#666b4a',dirt='#6d6455',tree=0,water=1),
@@ -57,6 +57,7 @@ def frieze(g,x0,x1,z,y,h,col,tag='marble',lod=0):
     return M
 def crest(g,w,d,y,col,tag,lod,big=False):
     """top edge of a flat roof"""
+    if g['land']=='mudvalley' and g['great']=='tower':col=mix(col,lin('#cfc6b2'),.75) # limewashed top
     M=[];t=.34;h=.55 if not big else .75;M+=[wall(a,b,y,y+h,col,tag,[],.3,seed=i+70,step=1.5) for i,(a,b) in enumerate(ring4(-w,w,-d,d))];M+=[wall(b,a,y,y+h,col*.9,tag,[],.3,seed=i+80,step=1.5) for i,(a,b) in enumerate(ring4(-w+t,w-t,-d+t,d-t))]
     for a,b in ring4(-w+t/2,w-t/2,-d+t/2,d-t/2):
         hz=a[1]==b[1];M.append(block((min(a[0],b[0])-(t/2),y+h-.02,min(a[1],b[1])-(t/2)),(max(a[0],b[0])+(t/2),y+h+.03,max(a[1],b[1])+(t/2)),col*1.05,tag,2))
@@ -127,7 +128,7 @@ def body(g,skin,w,d,y0,h,lod,q,door=None,wins=0,storeys=1,big=False):
     if skin=='mud':m=softwall(m,.05,.8,int(q.integers(90)))
     k=g['batter']*h*(2.2 if skin=='turf' else 1) if skin in('mud','drystone','turf') else 0
     return m,w-k,d-k
-def col_b(g,q):return g['stone']*q.uniform(.78,1.22)
+def col_b(g,q):return g['stone']*q.uniform(.62,1.25)*np.array([1,q.uniform(.97,1.02),q.uniform(.94,1.05)])
 def gable(g,w,d,y,lod,q,kind,along='z',oh=None,sweep=0,pitch=None,wallc=None):
     """pitched roof. along = direction of the ridge. returns parts, ridge height"""
     p=pitch or g['pitch'];oh=g['eave'] if oh is None else oh;W,D=(w,d) if along=='z' else(d,w);r=y+W*p*1.15;e=y-oh*p*.9;k=D+oh*.8;M=[]
@@ -220,8 +221,9 @@ def home(g,k,lod=0):
                 a=TAU*(i+.5)/(30,18)[lod]
                 if abs(math.remainder(a,TAU))>.34:M.append(bar(((R+.05)*math.sin(a),.62+.0*i,(R+.05)*math.cos(a)),((R+.05)*math.sin(a+.10*(1 if g['motif']!='dentil' else 0)),1.12,(R+.05)*math.cos(a+.10*(1 if g['motif']!='dentil' else 0))),.13,.03,mix(g['dye'],col,.15) if i%2 else lin('#cfc3a6'),'plaster',(math.sin(a),0,math.cos(a))))
         M+=doorway(g,0,R+.02,.5,1.5,0,OLDOAK*1.2,'wood',lod,False);M+=coneroof(g,R+.75,1.55,4.1,lod) if s=='daub' else corbel(g,R*1.08,1.75,R*1.65,lod);return grime(bake(J(M),1.8,(16,10,7)[lod]),.6,.3)
-    stil=s=='pole' and g['rain']>.6;B,y0=base(g,w,d,lod,1,.30 if not stil else .8) if s not in('turf',) else([],0);M+=B;st=2 if (s in('mud','laced','coral') and k%2==0) else 1
+    stil=s=='pole' and g['rain']>.6;B,y0=base(g,w,d,lod,1,.30 if not stil else .8) if s not in('turf',) else([],0);M+=B;st=(2,1,3,2,4,3)[k%6] if s=='mud' and g['great']=='tower' else 2 if (s in('mud','laced','coral') and k%2==0) else 1
     if s=='laced':h=2.2
+    if st>2:h=2.15
     if s=='turf':w,d,h=2.6,3.6,1.7
     b,W,D=body(g,s,w,d,y0,h*st,lod,q,(.48,1.75),1,st);M.append(b);rk=g['roof'] if s!='pole' else 'thatch'
     if s=='coral' and g['roof']!='flat':rk='thatch'
@@ -292,7 +294,7 @@ def great(g,lod=0):
     if t=='court': # curved or squared stone ring round the real houses
         if s=='basalt':
             w,d=9.5,8.0;B,y0=base(dict(g,wall='x'),w+1.2,d+1.2,lod,1,1.0,g['stone']*.9,'crag');M+=B
-            for hh,ww,dd in((4.6,w,d),(3.4,3.2,2.8)):
+            for hh,ww,dd in((6.2,w,d),(3.4,3.2,2.8)):
                 r=.30;n=int(hh/(2*r*.9))
                 for j in range(n):
                     y=y0+r+j*2*r*.9;fl=.10*max(0,j-n+4)
@@ -303,7 +305,7 @@ def great(g,lod=0):
                         elif lod<2:
                             for x in np.arange(.3,L,.64):
                                 if gate and y<y0+(3.0 if ww>5 else 2.2) and abs(x-L/2)<hx_:continue
-                                M.append(tg(tube([A+D*x+V(0,y,0)-N_*.8,A+D*x+V(0,y,0)+N_*(.32+q.uniform(-.06,.2))],r*.97,col_b(g,q),(6,5)[lod],True,1.,q.uniform(0,1),None,False),'crag'))
+                                M.append(tg(tube([A+D*x+V(0,y,0)-N_*.8,A+D*x+V(0,y,0)+N_*(.27+q.uniform(-.03,.07))],r*1.0,col_b(g,q)*.72,(6,5)[lod],True,1.,q.uniform(0,1),None,False),'crag'))
             h_=home(dict(g,home='pole'),3,min(2,lod)).at(5.6,y0,-3.6);M+=[h_,home(dict(g,home='pole'),4,min(2,lod)).at(-5.8,y0,-3.4)];M+=[block((-1.6,y0*(1-(i+1)/4),d+2.0),(1.6,y0*(1-i/4),d+2.6+.45*i),g['stone'],'crag',2) for i in range(4)];return bake(J(M),2.2,(14,9,7)[lod])
         R=11.5*m_;n=(110,56,24)[lod];hw=5.2;A=np.linspace(.13,TAU-.13,n+1);rr=R*(1+.07*np.sin(A*2+g['seed'])+.03*np.sin(A*5));Y=np.linspace(0,1,(9,5,2)[lod])
         for sg,o in((1,.75),(-1,-.75)):
@@ -376,3 +378,15 @@ def great(g,lod=0):
                 for s_ in(1,-1):
                     for z in np.linspace(-d-.6,d+porch+.7,14):M.append(tg(lathe([(.17,0),(.15,.05),(0,.07)],9,mix(g['dye'],TERRA,.4),'marble').xf(trs((0,0,0),s_*math.pi/2,0)).xf(trs((0,0,0),0,0)).at(s_*(w+1.12),yt-.35,z),'marble'))
     return grime(bake(J([m for m in M if m is not None and m is not False]),2.4,(16,10,7)[lod]),.9,.28)
+
+def palm(seed,h=7.):
+    q=np.random.default_rng(seed);M=[];b=q.uniform(-.9,.9,2);P=np.array([(b[0]*t*t,h*t,b[1]*t*t) for t in np.linspace(0,1,7)]);M.append(tg(tube(P,[.24,.19,.17,.16,.16,.17,.20],lin('#6f5d47'),8),'wood'));top=P[-1]
+    for i in range(22):
+        a=i*2.4+q.uniform(-.2,.2);up=q.uniform(-.15,1.0);L=q.uniform(2.4,3.1);d=V(math.cos(a),0,math.sin(a));R=[top+d*L*t+V(0,up*L*.62*t-1.25*L*.55*t*t,0) for t in np.linspace(0,1,7)];c=lin('#5a6a3a')*q.uniform(.7,1.2) if i<17 else lin('#8a7a4a')
+        for j in range(1,7):
+            for sd in(1,-1):
+                s_=np.cross(d,V(0,1,0))*sd
+                for k in(0,.5):
+                    o=R[j-1]+(R[j]-R[j-1])*k;l=.62*(1-.55*(j/7)**2);M.append(ribbon([o,o+s_*l*.6+d*l*.5-V(0,.05,0),o+s_*l+d*l*.8-V(0,.30,0)],[.05,.07,.01],c))
+        M.append(tube(np.array(R),[.04,.035,.03,.025,.02,.015,.01],c*.9,4,False))
+    return J(M)
