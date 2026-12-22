@@ -1,4 +1,4 @@
-export const PLAY_SPEEDS=[1,4,8,16,32,48,64,128,256] as const;
+export const PLAY_SPEEDS=[1,4,8,16,32,48,64,128,256,512] as const;
 export const FAST_FORWARD_SPEEDS=PLAY_SPEEDS.filter(speed=>speed>32);
 export type SimulationSpeed=typeof PLAY_SPEEDS[number]|2;
 export const validSimulationSpeed=(s:unknown):s is SimulationSpeed=>s===2||PLAY_SPEEDS.some(v=>v===s);

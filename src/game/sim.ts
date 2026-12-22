@@ -1267,6 +1267,9 @@ export class Game {
     this.state.floaters.push({ x, y, z, text, color, life: 1.4, max: 1.4 });
   }
 
+  // Particle lifetimes use presentation time. Hitting the particle cap must
+  // never change the random sequence used by foraging, combat or weather.
+  private readonly burstRandom = mulberry32(0x6b31e57a);
   addBurst(x: number, y: number, z: number, color: string, n = 8) {
     if (this.state.particles.length > 160) return;
     const count = Math.min(n, 160 - this.state.particles.length);
@@ -1275,12 +1278,12 @@ export class Game {
         x,
         y,
         z,
-        vx: (Math.random() - 0.5) * 4,
-        vy: 2 + Math.random() * 3,
-        vz: (Math.random() - 0.5) * 4,
-        life: 0.5 + Math.random() * 0.4,
+        vx: (this.burstRandom() - 0.5) * 4,
+        vy: 2 + this.burstRandom() * 3,
+        vz: (this.burstRandom() - 0.5) * 4,
+        life: 0.5 + this.burstRandom() * 0.4,
         max: 0.8,
-        r: 0.08 + Math.random() * 0.08,
+        r: 0.08 + this.burstRandom() * 0.08,
         color,
       });
     }
