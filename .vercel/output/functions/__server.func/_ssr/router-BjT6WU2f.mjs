@@ -1,9 +1,9 @@
 import { i as __toESM, n as __exportAll } from "../_runtime.mjs";
 import { L as require_jsx_runtime, R as require_react, _ as useRouter, f as createRouter, g as createRootRoute, h as createFileRoute, l as Scripts, m as lazyRouteComponent, p as Outlet, u as HeadContent } from "../_libs/@tanstack/react-router+[...].mjs";
-import { m as TriangleAlert } from "../_libs/lucide-react.mjs";
+import { c as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region ../cedar-lilac-dove-plaza/node_modules/.nitro/vite/services/ssr/assets/router-VIZO3zmw.js
-var router_VIZO3zmw_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
+//#region node_modules/.nitro/vite/services/ssr/assets/router-BjT6WU2f.js
+var router_BjT6WU2f_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function AppErrorComponent({ error }) {
@@ -272,10 +272,10 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-Da2XMire.css";
+var styles_default = "/assets/styles-CyxsMgZd.css";
 var APP_NAME = "Hearthwild";
 var stylesheet = styles_default;
-var Route$2 = createRootRoute({
+var Route$1 = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
@@ -339,13 +339,13 @@ var Route$2 = createRootRoute({
 		})]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-D6E_Sqyy.mjs").then((n) => n.t);
+var $$splitComponentImporter = () => import("./routes-6nF3XLZQ.mjs").then((n) => n.t);
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",
-	getParentRoute: () => Route$2
+	getParentRoute: () => Route$1
 }) };
-var routeTree = Route$2._addFileChildren(rootRouteChildren)._addFileTypes();
+var routeTree = Route$1._addFileChildren(rootRouteChildren)._addFileTypes();
 function getRouter() {
 	return createRouter({
 		routeTree,
@@ -353,4 +353,4 @@ function getRouter() {
 	});
 }
 //#endregion
-export { getRouter, router_VIZO3zmw_exports as t };
+export { getRouter, router_BjT6WU2f_exports as t };

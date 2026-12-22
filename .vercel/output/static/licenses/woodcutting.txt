@@ -1,6 +1,0 @@
-axe-1.ogg, axe-2.ogg, axe-3.ogg
-Sheyvan, CC0 1.0, https://freesound.org/people/Sheyvan/sounds/476113/
-Original CC0 recordings distributed as default_dig_choppy.1–3.ogg
-https://github.com/luanti-org/minetest_game/tree/master/mods/default/sounds
-Credits: https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md
-https://creativecommons.org/publicdomain/zero/1.0/

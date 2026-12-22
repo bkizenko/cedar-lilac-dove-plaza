@@ -1,4 +1,4 @@
-//#region ../cedar-lilac-dove-plaza/node_modules/@tanstack/history/dist/esm/index.js
+//#region node_modules/@tanstack/history/dist/esm/index.js
 var stateIndexKey = "__TSR_index";
 var popStateEvent = "popstate";
 var beforeUnloadEvent = "beforeunload";
