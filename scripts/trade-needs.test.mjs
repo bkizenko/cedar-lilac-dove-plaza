@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {knownSettlementSite} from '../src/game/barter.ts';import {declareSocietyHostility} from '../src/game/societyRelations.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
-import {TRADE_SELECTABLE_KINDS,proposeTradeOffer,answerTradeOffer,reviewTradeNeeds,tickTradeNeeds,tradeNeedsAI,tradeStock,tradeSpread,tradeReviewSeconds,marketCount,tradeNeedsDiagnostics,TRADE_NEEDS_RULES,TRADE_GOODS} from '../src/game/tradeNeeds.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
+import {TRADE_SELECTABLE_KINDS,tradeReserve,proposeTradeOffer,answerTradeOffer,reviewTradeNeeds,tickTradeNeeds,tradeNeedsAI,tradeStock,tradeSpread,tradeReviewSeconds,marketCount,tradeNeedsDiagnostics,TRADE_NEEDS_RULES,TRADE_GOODS} from '../src/game/tradeNeeds.ts';
 
 function ground(g){const size=g.world.size;for(let z=0;z<=SEGS;z++)for(let x=0;x<=SEGS;x++)g.world.heights[z*(SEGS+1)+x]=4;g.world.rivers=[];g.world.features=[];g.rebuildWalk();for(const u of g.state.units)u.y=g.height(u.x,u.z);for(const b of g.state.buildings)b.y=g.height(b.x,b.z);void size;const clock=g.clockState.bind(g);g.clockState=()=>({...clock(),period:'Day'});}
 /** Flat dry world; halls 70 m apart; each rival has 10 adults and mutually observed halls. */
@@ -127,10 +127,13 @@ test('markets measurably change trade frequency and price spread (read from mark
  const s0=spreadOf(fixture({markets:0})),s2=(()=>{const g=fixture({markets:2});finish(g);return spreadOf(g);})();assert.ok(s2<s0,`realized spread ${s0} -> ${s2}`);
 });
 
-test('old saves without trade needs load; dangling or malformed state is rejected; diagnostics report per-society mix',()=>{
+test('old saves without trade needs load; strict writes reject stale references and reads repair uncommitted records; diagnostics report per-society mix',()=>{
  const g=fixture({stock1:{stone:220,wood:0},stock2:{wood:320,stone:0}});const raw=JSON.parse(JSON.stringify(encodeGame(g)));assert.equal(raw.state.tradeNeeds,undefined);assert.doesNotThrow(()=>decodeGame(raw));
- const bad=JSON.parse(JSON.stringify(raw));bad.state.units.find(u=>u.team===1).tradeNeedsId=777;assert.throws(()=>decodeGame(bad));
- proposeTradeOffer(g,1,2,'stone','wood');const ok=JSON.parse(JSON.stringify(encodeGame(g)));assert.doesNotThrow(()=>decodeGame(ok));ok.state.tradeNeeds.offers[0].phase='teleporting';assert.throws(()=>decodeGame(ok));
+ const bad=JSON.parse(JSON.stringify(raw));bad.state.units.find(u=>u.team===1).tradeNeedsId=777;assert.throws(()=>validateGameSnapshotForWrite(bad));
+ const cleaned=decodeGame(bad);assert.equal(cleaned.state.units.find(u=>u.team===1).tradeNeedsId,undefined);
+ assert.equal(bad.state.units.find(u=>u.team===1).tradeNeedsId,777);
+ proposeTradeOffer(g,1,2,'stone','wood');const ok=JSON.parse(JSON.stringify(encodeGame(g)));assert.doesNotThrow(()=>decodeGame(ok));ok.state.tradeNeeds.offers[0].phase='teleporting';assert.throws(()=>validateGameSnapshotForWrite(ok));
+ assert.equal(decodeGame(ok).state.tradeNeeds.offers.length,0);
  const d=tradeNeedsDiagnostics(g);assert.equal(d.open,1);assert.ok(d.teams.find(t=>t.team===1).categories.resource>=2);
 });
 
@@ -176,4 +179,39 @@ test('dead food caravan drops the exact physical kinds and refunds only the unco
  const{tickStolenCargo,droppedParcels}=await import('../src/game/stolenCargo.ts');const{g,o}=foodOffer(),qty=o.give.amount,partnerWood=g.tribe(2).wood+o.get.amount;
  driveOffer(g,o,()=>o.phase==='outbound');const u=g.state.units.find(u=>u.id===o.carriers[0]);u.hp=0;tickStolenCargo(g,.1);tickTradeNeeds(g,.1);tickStolenCargo(g,.1);tickTradeNeeds(g,.1);
  assert.equal(o.phase,'failed');assert.equal(g.tribe(2).wood,partnerWood);assert.equal(g.tribe(1).food,900-qty);const parcels=droppedParcels(g).filter(p=>p.originalOwnerTeam===1&&p.kind==='food');assert.equal(parcels.reduce((n,p)=>n+p.amount,0),qty);assert.equal(parcels.find(p=>p.food==='fish').amount,2);assert.equal(parcels.find(p=>p.food==='bread').amount,qty-2);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('fractional rival food reserve leaves a whole surplus quote that survives save and reload',()=>{
+ const g=fixture({stock2:{wood:400}});
+ const reserve=tradeReserve(g,1,'food');
+ assert.ok(!Number.isInteger(reserve),'fixture needs fractional food demand: '+reserve);
+ const food=Math.ceil(reserve)+20;
+ g.tribe(1).food=food;
+ const r=proposeTradeOffer(g,1,2,'food','wood',36);
+ assert.ok(r.offer,JSON.stringify(r));
+ const o=r.offer;
+ const restored=reload(g);
+ assert.equal(o.give.amount,20);
+ assert.equal(o.quoted.giveAmount,20);
+ assert.ok(food-o.give.amount>=reserve);
+ assert.deepEqual(restored.state.tradeNeeds.offers.find(a=>a.id===o.id).quoted,o.quoted);
+ assert.equal(restored.tribe(1).food,food);
+});
+
+test('old fractional rival proposals expire on load without moving goods or rewriting the original save',()=>{
+ const g=fixture({stock2:{wood:400}});
+ const o=proposeTradeOffer(g,1,2,'food','wood',36).offer;
+ const save=structuredClone(encodeGame(g)),old=save.state.tradeNeeds.offers.find(a=>a.id===o.id);
+ const amount=20.67;
+ old.fairGet*=amount/old.give.amount;
+ old.give.amount=old.quoted.giveAmount=amount;
+ old.get.amount=old.quoted.getAmount=Math.min(TRADE_GOODS.wood.maxLot,Math.floor(old.fairGet*(1-old.spread)+1e-9));
+ const restored=decodeGame(save);
+ assert.equal(old.phase,'proposed');
+ assert.equal(restored.state.tradeNeeds.offers.find(a=>a.id===o.id).phase,'declined');
+ assert.equal(restored.tribe(1).food,g.tribe(1).food);
+ assert.equal(restored.tribe(2).wood,g.tribe(2).wood);
+ assert.doesNotThrow(()=>reload(restored));
+ old.quoted.giveAmount+=.01;
+ assert.throws(()=>decodeGame(save));
 });

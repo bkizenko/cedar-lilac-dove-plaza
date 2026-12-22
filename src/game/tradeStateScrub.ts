@@ -45,6 +45,9 @@ export function scrubTradeState(s:Any):number{
       if(!sys.valid(view(accepted,unitsFor(accepted))))continue;                                      // not repairable by dropping records
       let dropped=0;
       for(const k of sys.lists){for(const rec of parent[k]||[]){accepted[k].push(rec);if(!sys.valid(view(accepted,unitsFor(accepted)))){accepted[k].pop();dropped++;}}}
+      // Never discard committed goods to make an invalid cargo mirror pass.
+      if(sys.name==='tradeNeeds'&&parent.offers.some((o:TradeOffer)=>
+        o&&!accepted.offers.includes(o)&&(o.reserved||o.lines?.length||o.paid)))continue;
       const finalUnits=unitsFor(accepted);
       s.units.forEach((u:Any,i:number)=>{if(finalUnits[i]!==u){if(sys.unitField&&u[sys.unitField]!==undefined&&finalUnits[i][sys.unitField]===undefined)u[sys.unitField]=undefined;if(sys.keep&&finalUnits[i].tradeCargoPending===undefined&&u.tradeCargoPending!==undefined)u.tradeCargoPending=undefined;}});
       if(sys.root)s[sys.root]={...parent,...accepted};else for(const k of sys.lists)if(!(absent&&absent.includes(k)&&!accepted[k].length))s[k]=accepted[k];

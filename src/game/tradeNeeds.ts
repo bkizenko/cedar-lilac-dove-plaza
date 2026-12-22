@@ -189,7 +189,11 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=player?tradeStock(g,from,give):tradeSurplus(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>TRADE_GOODS[give].maxLot)return no('too-large');}
- else giveAmt=Math.min(giveAmt,surplus,TRADE_GOODS[give].maxLot);if(giveAmt<TRADE_GOODS[give].lot)return no('no-surplus');
+ else {
+  // Food demand is continuous, but an offer and its saved quote require whole goods.
+  giveAmt=Math.min(giveAmt,Math.floor(surplus),TRADE_GOODS[give].maxLot);
+ }
+ if(giveAmt<TRADE_GOODS[give].lot)return no('no-surplus');
  const getAmt=Math.min(TRADE_GOODS[get].maxLot,Math.floor(giveAmt*wg/wt*(1-spread)+1e-9));if(getAmt<TRADE_GOODS[get].lot)return no('low-value');
  const fair=giveAmt*wg/wt,{trust,risk}=observedRisk(g,from,to,site,giveAmt*wg);
  const o:TradeOffer={id:g.id(),from,to,give:{kind:give,amount:giveAmt},get:{kind:get,amount:getAmt},fairGet:fair,spread,phase:'proposed',createdAt:g.state.time,answerAt:g.state.time+TRADE_NEEDS_RULES.answerDelayBase+dist(g.campOf(from),site)*TRADE_NEEDS_RULES.answerDelayPerMeter,hall:{x:site.x,z:site.z},quoted:{giveAmount:giveAmt,getAmount:getAmt},reserved:false,carriers:[],escorts:[],ready:[],lines:[],risk,trust,escortsWanted:escortsForRisk(risk/villagePersonality(g,from).boldness),escortsArmed:0,escortsLost:0,carriersLost:0,paid:false,reason:'Proposed from observed need',lostAmount:0,lostToParcel:0,needAmount:need,volume:giveAmt*wg};
@@ -387,6 +391,26 @@ export function pauseTradeNeeds(g:Game,u:Unit){
  if(!o.carriers.length&&ACTIVE.includes(o.phase)){if(o.phase==='loading'){abort(g,o,'carrier-interrupted');}else{if(!o.paid&&o.get.amount>0)refundEscrow(g,o,'get');finishOffer(g,o,'failed','carrier-interrupted');}}
  return true;}
 export function tradeNeedsDiagnostics(g:Game){const s=g.state.tradeNeeds;return{rules:TRADE_NEEDS_RULES,teams:s?.teams??[],open:(s?.offers||[]).filter(o=>OPEN.includes(o.phase)).length,offers:s?.offers.length??0,receipts:s?.receipts.length??0};}
+
+/** Earlier rivals could quote the fractional remainder above their food reserve.
+ * Retire only matching, uncommitted terms on the private decode copy. No cargo
+ * changes hands. Other malformed quotes still go through strict validation. */
+export function retireFractionalFoodOffers(s:GameState){
+ const offers=s.tradeNeeds?.offers;
+ if(!Array.isArray(offers)||offers.length>TRADE_NEEDS_RULES.maximumOffers)return;
+ for(const o of offers){
+  if(!o||!Number.isInteger(o.from)||o.from<=0||o.from===3||o.give?.kind!=='food'||
+     !['proposed','declined'].includes(o.phase)||o.reserved!==false||o.paid!==false||
+     o.lines?.length!==0||o.carriers?.length!==0||o.escorts?.length!==0||o.ready?.length!==0||
+     o.give.foodLots!==undefined||o.get?.foodLots!==undefined)continue;
+  const q=o.quoted,n=o.give.amount,target=TRADE_GOODS[o.get?.kind];
+  if(!q||Array.isArray(q)||Object.keys(q).length!==2||!target||!Number.isFinite(n)||Number.isInteger(n)||
+     n<TRADE_GOODS.food.lot||n>TRADE_GOODS.food.maxLot||q.giveAmount!==n||
+     q.getAmount!==o.get.amount||!Number.isSafeInteger(q.getAmount)||q.getAmount<target.lot||
+     q.getAmount!==Math.min(target.maxLot,Math.floor(o.fairGet*(1-o.spread)+1e-9)))continue;
+  o.phase='declined';o.reason='Expired fractional food offer';delete o.quoted;
+ }
+}
 
 /** A missing quote predates saved terms. Once a caravan loads, remaining cargo
  * can be smaller than its quote, but an unaccepted proposal must match exactly. */
