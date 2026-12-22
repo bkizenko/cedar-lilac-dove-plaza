@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Swords,Wheat,Droplets,Snowflake,Home,MapPin,Bell,X} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {Alert,AlertKind} from './glanceModel';
-import {alertAction} from './glance';
+import {alertAction,locateAlert} from './alertAction';
 import {placeNames} from '../../game/settlements/placeNames';
 import {scopeHalls} from './settlementScope';
 import {raidSighting,advanceCriticalNotice,dismissCriticalNotice,initialCriticalNotice} from './criticalNoticeModel';
@@ -29,7 +29,7 @@ export function CriticalNotice({engine,alerts,blocked,onVillage,onVisible}:{engi
   <button className="hw-critical-dismiss" type="button" onClick={close} aria-label="Dismiss"><X size={28}/></button>
   <span className="hw-critical-emblem"><Icon size={104} strokeWidth={1.25}/></span>
   <h1>{a.title??view.title}</h1><div className="hw-critical-count">{line}</div>
-  <div className="hw-critical-actions"><button ref={primary} className="hw-primary" type="button" onClick={()=>{close();if(a.kind==='raiders'){if(a.at)alertAction(a,engine);void engine.dispatch({kind:'defense-horn',empire:true});}else onVillage(view.tab);}}>{a.kind==='raiders'?<Bell size={24}/>:<Icon size={24}/>} {view.label}</button>
-   {a.at&&<button className="hw-btn-wide" type="button" onClick={()=>{close();alertAction(a,engine);}}><MapPin size={23}/>Look there</button>}</div>
+  <div className="hw-critical-actions"><button ref={primary} className="hw-primary" type="button" onClick={()=>{close();if(a.kind==='raiders')alertAction(a,engine);else onVillage(view.tab);}}>{a.kind==='raiders'?<Bell size={24}/>:<Icon size={24}/>} {view.label}</button>
+   {a.at&&<button className="hw-btn-wide" type="button" onClick={()=>{close();locateAlert(a,engine);}}><MapPin size={23}/>Look there</button>}</div>
  </section></div>;
 }

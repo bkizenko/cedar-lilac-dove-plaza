@@ -20,6 +20,7 @@ import type {Alert} from './glanceModel';
 import {wildAlert} from '@/game/wildCraftControl';
 import {materialShortages} from '@/game/idleRescue';
 import {workedOutcropExists} from '@/game/settlement';
+import {visibleLandDefenseThreat} from '@/game/defense';
 
 export const RAIDER_SIGHT_METERS=140;
 const residents=(g:Game)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.expedition&&!u.visit);
@@ -37,9 +38,16 @@ export function waterDays(g:Game):number|null{
 
 /** Foes the player can currently see within raider range of the hall or any own resident, nearest to home first. */
 export function visibleRaiders(g:Game){
- const home=g.campOf(0),mine=residents(g);
- return g.state.units.filter(u=>u.hp>0&&u.team!==0&&g.isFoe(0,u.team)&&!u.visit&&!(u.caravanArmed&&u.carry>0)&&!u.envoy&&g.visibleAt(u.x,u.z)&&(Math.hypot(u.x-home.x,u.z-home.z)<=RAIDER_SIGHT_METERS||mine.some(m=>Math.hypot(u.x-m.x,u.z-m.z)<=RAIDER_SIGHT_METERS/2)))
-  .sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z));
+ const home=g.campOf(0),mine=residents(g).filter(u=>!u.prisoner);
+ const halls=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b));
+ const distance=(u:Unit)=>halls.reduce((d,h)=>Math.min(d,Math.hypot(u.x-h.x,u.z-h.z)),Math.hypot(u.x-home.x,u.z-home.z));
+ const seen:{u:Unit;d:number}[]=[];
+ for(const u of g.state.units){
+  if(u.team===0||u.visit||u.caravanArmed&&u.carry>0||u.envoy||!visibleLandDefenseThreat(g,u))continue;
+  const d=distance(u);
+  if(d<=RAIDER_SIGHT_METERS||mine.some(m=>Math.hypot(u.x-m.x,u.z-m.z)<=RAIDER_SIGHT_METERS/2))seen.push({u,d});
+ }
+ return seen.sort((a,b)=>a.d-b.d).map(row=>row.u);
 }
 
 /** UI4 / BT9-3,4: a construction site that has made no progress for this many simulation seconds is flagged (about two game hours of waiting). */

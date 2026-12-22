@@ -18,7 +18,7 @@ test('the real council opens its advisor seats, not the village work controls; c
  const source=p=>readFileSync(new URL('../src/ui/hearth/'+p,import.meta.url),'utf8');
  const councils=source('screens.tsx'),government=source('GovernmentControl.tsx'),notice=source('CriticalNotice.tsx');
  assert.match(councils,/initial\|\|'advisors'/);assert.match(councils,/active==='advisors'&&<AdvisorControls/);assert.doesNotMatch(government,/AdvisorControls/);
- assert.match(notice,/role="alertdialog"/);assert.match(notice,/kind:'defense-horn',empire:true/);assert.match(notice,/alertAction\(a,engine\)/);
+ assert.match(notice,/role="alertdialog"/);assert.match(source('alertAction.ts'),/kind:'defense-horn',empire:true/);assert.match(notice,/alertAction\(a,engine\)/);assert.match(notice,/locateAlert\(a,engine\)/);
 });
 
 test('raid notices use only the disclosed sighting, with the map name of the closest completed hall',()=>{

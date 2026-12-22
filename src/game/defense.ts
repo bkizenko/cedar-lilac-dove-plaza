@@ -256,8 +256,11 @@ export function tickVillageDefense(g:Game){
 }
 /** Visible hostile actors actually threatening a hall. Naval passers-by are not
  * reachable land targets, but a boat with disembarked attackers is. */
+export function visibleLandDefenseThreat(g:Game,e:Unit){
+ return e.hp>0&&!e.prisoner&&!e.shelterId&&e.boat?.phase!=='aboard'&&!e.hullRecovery&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z)&&(!withdrawingRaider(e)||hasLocalLootPursuer(g,e))&&!contactYieldingTo(g,e,0)&&!isSocietyPeaceMessengerFor(g,e,0)&&!peacefulTraderFor(g,e,0)&&!(e.envoy?.kind==='peace'&&e.envoy.team===0);
+}
 function hallThreats(g:Game,center:{x:number;z:number}){
- return g.state.units.filter(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&e.boat?.phase!=='aboard'&&!e.hullRecovery&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z)&&Math.hypot(e.x-center.x,e.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&(!withdrawingRaider(e)||hasLocalLootPursuer(g,e))&&!contactYieldingTo(g,e,0)&&!isSocietyPeaceMessengerFor(g,e,0)&&!peacefulTraderFor(g,e,0));
+ return g.state.units.filter(e=>Math.hypot(e.x-center.x,e.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&visibleLandDefenseThreat(g,e));
 }
 export function soundDefenseHorn(g:Game,hallId?:number){
  const selected=hallId===undefined?g.state.selBld:g.state.buildings.find(b=>b.id===hallId&&b.team===0&&['townhall','barracks'].includes(b.type)&&b.hp>0&&g.finished(b));

@@ -7,7 +7,7 @@ import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
 import {staffQuarry} from './mining';
 import {staffField,directFieldCrew} from './fieldWork';
-import {setFieldCrop,setFieldRest} from './cultivation';
+import {setFieldCrop,setFieldRest,beginCropTrial,seekCropSamples,cropTrialWorkplace,trialSamples,CROPS} from './cultivation';
 import {isLodeKind} from './ladder/ladderA';
 import {sendSettlers,recallSettlers} from './settlements/pioneers';
 import {buildHousehold,type HouseholdBuilding} from './householdBuild';
@@ -50,7 +50,7 @@ import {queueRaise} from './forces/buildings';
 import {type Plan,validPlan,stockForOrder,canWaitForBatch} from './batchOrders';
 import {orderGatherTargets} from './treeDesignation';
 import {beginTradedTeaching,cancelTradedTeaching,TRADED_TEACHING_RULES} from './tradedTeaching';
-import type {ResKind,PeaceTerm} from './types';
+import type {ResKind,PeaceTerm,CropKind} from './types';
 import {beginGarmentRepair,garmentRepairIssue,pauseGarmentRepair,resumeGarmentRepair,cancelGarmentRepair,type GarmentSlot} from './garmentRepair';
 import {beginEraUpgrade,setHousingPaused} from './housing';
 import type {ExtensionSide} from './extensionFootprints';
@@ -143,6 +143,7 @@ export type EngineDispatchCommand=
  |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
+ |{kind:'crop-trial';crop:CropKind}|{kind:'seek-crop-samples'}
  |{kind:'field-order';buildingId:number;action:'staff'|'deliver'|'release'|'rest'|'resume'|'grain'|'pulses'|'tubers'}
  |{kind:'staff-quarry';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'answer-proposal';proposalId:number;accept:boolean}|{kind:'found-wonder';family:string;x?:number;z?:number;look?:WonderLook}|{kind:'pay-blood-price';team:number}|{kind:'governance';action:'adopt'|'policy-on'|'policy-off'|'appoint'|'dismiss';id?:string;hallId?:number;unitId?:number}|{kind:'marry-houses';team:number}|{kind:'foster-houses';team:number}|{kind:'exchange-hostages';team:number}|{kind:'take-in-refugees';team:number}|{kind:'turn-away-refugees';team:number}
@@ -342,6 +343,20 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const ore=command.ore??'stone',set=new Set(b.continuousMining??[]);if(set.has(ore))set.delete(ore);else set.add(ore);b.continuousMining=[...set];
     if(set.has(ore))staffQuarry(g,b.id,ore,true);
     return {accepted:true,reason:set.has(ore)?'Continuous mining enabled':'Continuous mining stopped'};
+   }
+   case 'crop-trial':{
+    const t=g.tribe(0),crop=command.crop;
+    if(g.state.ended)return no('The campaign has ended');
+    if(t.cultivated?.includes(crop))return no('This crop is already known');
+    if(t.cropTrial&&t.cropTrial.kind!==crop)return no('Finish the current seed trial first');
+    if(!t.cropTrial&&(t.cropSamples?.[crop]??0)<trialSamples(g,0))return no('Bring more seed samples home');
+    if(!cropTrialWorkplace(g,0))return no('A reachable hearth or camp seed patch is needed');
+    if(!beginCropTrial(g,crop))return no('A free adult and an open, reachable trial position are needed');
+    return {accepted:true,reason:'Cultivation trial assigned · '+crop};
+   }
+   case 'seek-crop-samples':{
+    if(g.state.ended)return no('The campaign has ended');
+    const sent=seekCropSamples(g);return {accepted:sent>0,reason:g.state.banner};
    }
    case 'field-order':{
     const b=g.state.buildings.find(site=>site.id===command.buildingId&&site.type==='farm'&&site.team===0&&site.hp>0&&g.finished(site));
@@ -557,6 +572,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
   'reclaim-site':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
+  'crop-trial':{crop:v=>typeof v==='string'&&CROPS.includes(v as CropKind)},
+  'seek-crop-samples':{},
   'field-order':{buildingId:id,action:v=>typeof v==='string'&&['staff','deliver','release','rest','resume','grain','pulses','tubers'].includes(v)},
   'staff-quarry':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'visit-find':{id:v=>typeof v==='string'&&v.length>0&&v.length<=128},

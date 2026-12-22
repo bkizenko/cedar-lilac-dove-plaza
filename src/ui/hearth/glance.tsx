@@ -17,6 +17,8 @@ import {FoldHandle,FoldMin,useFold} from './fold';
 import {RES_ICON,RES_NAME} from './icons';
 import {SUPPLY_RULES,TrendTracker,supplyFill,supplyLevel,daysText,rankAlerts,chipRows,alertKey,pinSet,isKeyTip,budgetNotes,infoVisible,INFO_RULES,isConflictResultBanner,isLossBanner,lossFirst,seasonPhaseOf,seasonCueTitle,projectToScreen,edgeArrow,avoidPinControls,PIN_LAYOUT_RULES,type PinRect,type Alert,type AlertKind,type Trend,type SupplyLevel} from './glanceModel';
 import {detectAlerts,foodDays,waterDays,workloadOf,winterOutlook} from './glanceReads';
+import {alertAction} from './alertAction';
+export {alertAction} from './alertAction';
 import {firstNeeds,firstNeedsVisible,type FirstNeed,type FirstNeedKind} from './firstNeeds';
 import {OVERLAY_KEYS,paintOverlays,RESOURCE_COLOR,resourceMarkerSize,type ResourceKind,type OverlayKey} from './overlayModel';
 import {hasInfluenceGradient,overlaySourcesOf} from './overlayReads';
@@ -34,7 +36,7 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
  const trackers=useRef(new Map<string,TrendTracker>());
  const game=engine?.game;
  const water=Math.floor(game?.tribe(0).survival?.waterLiters||0),meals=mealStock(hud,game?.tribe(0).items),food=meals.ready;
- const fd=game?foodDays(game):null,wd=game?waterDays(game):null,winter=game?winterOutlook(game):null;
+ const fd=game?foodDays(game):null,wd=game?waterDays(game):null,winter=WINTER_CHIP&&game?winterOutlook(game):null;
  const allHalls=useMemo(()=>givenHalls??(game?.state.settlements?hearthLedger(game):[]),[game,hud,givenHalls]);
  const local=allHalls.find(h=>h.hall===hallId),halls=local?[local]:allHalls;
  const econ=useMemo(()=>game&&local?settlementEconomy(game,local.hall):null,[game,local,Math.floor(hud.time/10)]);
@@ -126,11 +128,6 @@ export function useGlanceAlerts(engine:Engine|null):Alert[]{
 /** The raider alert, held for a short grace so a raider stepping in and out of sight is one ping, not a string of them. */
 const RAID_PING_GRACE=45;
 export function raiderPing(alerts:readonly Alert[]){return alerts.find(a=>a.kind==='raiders')??null;}
-export function alertAction(a:Alert,engine:Engine|null){
- if(!engine)return;
- if(a.kind==='raiders'&&!a.at){void engine.dispatch({kind:'defense-horn',empire:true});return;}
- if(a.at){engine.focusMinimap(a.at.x,a.at.z);engine.pushHud();}
-}
 type InfoNote={id:string;sticky:boolean;ttl?:number;icon:ReactNode;title:string;chips?:ReactNode;action?:{label:string;onClick:()=>void};dismiss?:()=>void;tone?:'good'|'bad'|'loss';fade?:number};
 /** Remembers when each info card first appeared; ones that are not sticky fade after INFO_RULES.ttlSeconds and stay hidden until they clear and return. */
 function useInfoClock(notes:readonly InfoNote[]){
@@ -165,7 +162,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
  useEffect(()=>{if(!raiderAlert&&gone.includes('raiders'))setGone(g=>g.filter(x=>x!=='raiders'));},[raiderAlert,gone]);
  const info:InfoNote[]=[];
  /** Raiders ping once as a timed card with a Horn button, not a sticky emergency that sits on screen the whole fight. */
- if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}},dismiss:()=>setGone(g=>[...g,'raiders'])});
+ if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>alertAction(raiderAlert,engine)},dismiss:()=>setGone(g=>[...g,'raiders'])});
  if(hud.canAge&&hud.nextAge)info.push({id:'age',sticky:false,tone:'good',icon:<BookOpen size={26}/>,title:`${hud.nextAge} ready`,action:{label:'Open',onClick:()=>onOpen('ages')}});
  // A loss banner is held for its full stay even when routine news replaces the banner line, so it is never buried.
  const heldLoss=useRef(new Map<string,number>());
@@ -190,7 +187,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
     <span className="hw-medal hw-medal-s">{ALERT_ICON[critical.kind]({size:30})}</span>
     <div className="hw-note-main"><b>{critical.title??CRIT_TITLE[critical.kind]??critical.tip}</b></div>
     <span className="hw-chip t-bad" title={critical.tip}>{critical.count}</span>
-    <button type="button" className="hw-note-act" onClick={()=>critical.kind==='raiders'?(engine&&void engine.dispatch({kind:'defense-horn',empire:true})):alertAction(critical,engine)}>{critical.kind==='raiders'?'Horn':'Find'}</button>
+    <button type="button" className="hw-note-act" onClick={()=>alertAction(critical,engine)}>{critical.kind==='raiders'?'Horn':'Find'}</button>
    </article>}
    <FirstNeedsStrip engine={engine}/>
    {(chips.length>0||idle)&&<div className="hw-chiprow" role="group" aria-label="Needs attention">
@@ -277,7 +274,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
  },[engine,pins]);
  if(!pins.length)return null;
  return <div ref={box} className="hw-pins" aria-hidden={false}>
-  {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel:''}. Go there`} title={a.tip} onClick={()=>alertAction(a,engine)}>
+  {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel+'. Sound the horn':'. Go there'}`} title={a.kind==='raiders'?a.tip+' · Sound the horn':a.tip} onClick={()=>alertAction(a,engine)}>
    <span className="hw-pin-ring" aria-hidden="true"/>
    <span className="hw-pin-chip">{ALERT_ICON[a.kind]({size:26})}<span className="hw-pin-label">{label(a)}</span>{a.kind!=='raiders'&&<b>{a.count}</b>}</span>
    <i className="hw-pin-arrow" aria-hidden="true" ref={el=>{if(el)arrows.current.set(a.kind,el);else arrows.current.delete(a.kind);}}><ArrowRight size={26}/></i>

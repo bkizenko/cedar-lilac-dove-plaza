@@ -28,13 +28,15 @@ import { DISCOVERIES } from "@/game/discovery";
 import { AGES, AGE_CHOICES, BUILDINGS } from "@/game/constants";
 import { ageChoiceFor } from "@/game/ageBenefits";
 import {orderField} from './FieldOrders';
-import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace,seekCropSamples,beginCropTrial} from "@/game/cultivation";
+import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
 import { TradeProposal } from "./TradeProposal";
 import { knownSettlement } from "@/game/barter";
 import { activeCampaign, answerInvasionDemand } from "@/game/rivalInvasion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { EngineDispatchCommand } from "@/game/engineDispatch";
+import {openLedgerPause} from "./ledgerPause";
 import type { Engine } from "@/game/engine";
 import { yearSecondsOf, yearScaleOf, LIFE_YEAR_SECONDS } from "@/game/calendarPacing";
 import {
@@ -44,20 +46,18 @@ import {
   isDependent,
 } from "@/game/settlement";
 export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:Pick<HudSnapshot,'prestigeBreakdown'|'prestigeRivals'> }) {
-  const ref = useRef<HTMLDialogElement>(null),
-    open = !!engine?.keyboard.ledger;
+  const ref = useRef<HTMLDialogElement>(null), open = !!engine?.keyboard.ledger;
+  const [cropIssue,setCropIssue]=useState(''),[cropBusy,setCropBusy]=useState(false);
+  const cropPending=useRef(false);
+  const epoch=engine?.sessionEpoch;
   useEffect(() => {
     if (!engine || !open) return;
-    const paused = engine.game.state.paused;
-    engine.setPaused(true);
-    ref.current?.showModal();
-    return () => {
-      ref.current?.close();
-      engine.game.state.paused = paused;
-      engine.canvas.focus();
-    };
-  }, [engine, open]);
-  if (!engine || !engine.game.started) return null;
+    setCropIssue('');
+    return openLedgerPause(engine,ref.current);
+  }, [engine, open, epoch]);
+  // The ledger is mounted in GameApp on every HUD tick. Closed means no world
+  // reads, report generation, or hidden per-resident/field React subtrees.
+  if (!open || !engine || !engine.game.started) return null;
   const g = engine.game,
     s = g.state,
     t = g.tribe(0);
@@ -69,8 +69,8 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
   const cal = calendar(g),
     people = s.units.filter((u) => u.team === 0 && u.hp > 0),
     farms = s.buildings.filter((b) => b.team === 0 && b.type === "farm" && g.finished(b));
-  const winter = open ? winterOutlook(g) : {needed:0,shortage:0,capacityShortfall:0,seconds:0};
-  const guards=open?captiveGuardCoverage(g):new Set<number>();
+  const winter = winterOutlook(g);
+  const guards=captiveGuardCoverage(g);
   const stores = storehouses(g, 0);
   const dependents = people.filter((u) => isDependent(g, u)).length;
   const foodWorkers = people.filter((u) => u.job === "food" && u.order === "gather").length;
@@ -82,15 +82,24 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
   const trialWorkers=trial?people.filter(u=>u.studyCrop===trial.kind):[],trialWorker=trialWorkers[0];
   const readyCrop = CROPS.find(kind => !knownCrops.includes(kind) && (t.cropSamples?.[kind] || 0) >= trialSamples(g,0));
   const sampleCrop = [...CROPS].sort((a,b) => (t.cropSamples?.[b] || 0) - (t.cropSamples?.[a] || 0))[0];
-  const startTrial = (kind: typeof CROPS[number]) => {
-    if(!beginCropTrial(g,kind))g.banner(`An available adult and reachable ${trialPlace} are needed for the trial.`,4);
-    engine.pushHud();
-  };
-  const residence=open?communityResidency(g,0):null;
+  const residence=communityResidency(g,0);
   const close = () => {
     engine.keyboard.ledger = false;
     engine.pushHud();
   };
+  const cropOrder=async(command:Extract<EngineDispatchCommand,{kind:'crop-trial'|'seek-crop-samples'}>)=>{
+    if(cropPending.current)return;
+    cropPending.current=true;setCropBusy(true);setCropIssue('');
+    const session=engine.sessionEpoch,game=engine.game;
+    const current=()=>engine.game===game&&engine.sessionEpoch===session&&engine.keyboard.ledger;
+    try{
+      const result=await engine.dispatch(command,undefined,{notice:false});
+      if(!current())return;
+      if(result.accepted)close();else setCropIssue(result.reason);
+    }catch(error){if(current())setCropIssue(error instanceof Error?error.message:'Order could not be sent');}
+    finally{cropPending.current=false;setCropBusy(false);}
+  };
+  const startTrial=(kind:typeof CROPS[number])=>void cropOrder({kind:'crop-trial',crop:kind});
   return (
     <dialog ref={ref} className="play-guide settlement-ledger" onCancel={close}>
       <SocietyIdentityEditor engine={engine}/>
@@ -130,7 +139,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
           </ol>
           {trial ? (
             <>
-              <button className="min-h-11" disabled={trialWorkers.length>=CROP_TRIAL_RULES.maximumPeople} title={`Additional adults contribute 45% and 25% work after reaching the ${trialPlace}; samples are paid once.`} onClick={()=>startTrial(trial.kind)}>
+              <button className="min-h-11" disabled={cropBusy||trialWorkers.length>=CROP_TRIAL_RULES.maximumPeople} title={`Additional adults contribute 45% and 25% work after reaching the ${trialPlace}; samples are paid once.`} onClick={()=>startTrial(trial.kind)}>
                 {trialWorker ? `Add hands · ${trialWorkers.length}/${CROP_TRIAL_RULES.maximumPeople}` : "Resume cultivation trial"}
               </button>
               <p>{trialWorker ? "Close the ledger to let work continue. Saved trials keep their existing progress and work time." : "The paid trial is paused. Resume with an available adult; materials are not charged again."}</p>
@@ -140,12 +149,13 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
               Place {farms.length ? "another field" : "your first field"} · 4 seed baskets
             </button>
           ) : readyCrop ? (
-            <button className="min-h-11" disabled={false} onClick={()=>startTrial(readyCrop)}>
+            <button className="min-h-11" disabled={cropBusy} onClick={()=>startTrial(readyCrop)}>
               Test {readyCrop} cultivation · 4 samples
             </button>
           ) : (
-            <button className="min-h-11" onClick={()=>{seekCropSamples(g);engine.pushHud();}}>Find and gather crop seeds</button>
+            <button className="min-h-11" disabled={cropBusy} onClick={()=>void cropOrder({kind:"seek-crop-samples"})}>Find and gather crop seeds</button>
           )}
+          {cropIssue&&<p role="alert">{cropIssue}</p>}
           <p>{Math.round(reserveSeconds(g) / 60)}m of food · {(foodSpoilage(g) * 60).toFixed(1)}/m spoils</p>
           {t.food>g.stockCap(0)&&<button onClick={()=>{close();engine.setPlacing("warehouse");}}>Plan a storehouse · protects {Math.round(200*yearScaleOf(s))} more food</button>}
           {farms.length>0&&<details><summary>Field output & seasonal work</summary>
@@ -293,8 +303,9 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
       <ul>{CROPS.filter(k=>!t.cultivated?.includes(k)).map(kind=><li key={kind}>
         {CROP_NAMES[kind]} · {(t.cropSamples?.[kind]||0).toFixed(1)} samples at home
         {t.cropTrial?.kind===kind?` · trial ${Math.round(100*t.cropTrial.progress/t.cropTrial.duration)}%`:` · needs ${trialSamples(g,0)} samples; 30–45 work seconds`}
-        <button disabled={!!t.cropTrial&&t.cropTrial.kind!==kind||s.units.filter(u=>u.hp>0&&u.team===0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople||!t.cropTrial&&((t.cropSamples?.[kind]||0)<trialSamples(g,0))} onClick={()=>startTrial(kind)}>{t.cropTrial?.kind===kind?"Add hands / resume trial":"Test cultivation"}</button>
+        <button disabled={cropBusy||!!t.cropTrial&&t.cropTrial.kind!==kind||s.units.filter(u=>u.hp>0&&u.team===0&&u.studyCrop===kind).length>=CROP_TRIAL_RULES.maximumPeople||!t.cropTrial&&((t.cropSamples?.[kind]||0)<trialSamples(g,0))} onClick={()=>startTrial(kind)}>{t.cropTrial?.kind===kind?"Add hands / resume trial":"Test cultivation"}</button>
       </li>)}</ul>
+      {cropIssue&&<p role="alert">{cropIssue}</p>}
       <p>Trials use an adult’s working time at the hearth. They pause for sleep, storms and urgent food needs. Wild grain, pulses and tubers occur in different habitats; pulses exhaust soil more slowly.</p>
       </details>
       {farms.length === 0 ? (

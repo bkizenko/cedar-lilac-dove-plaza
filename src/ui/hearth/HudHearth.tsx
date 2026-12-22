@@ -79,7 +79,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  // Selection snapshots arrive from both the worker and inline simulation; a hall click
  // switches the scope without deselecting the hall, and other selections keep that scope.
  const clickedHall=world?selectedTownHall(world,globalHud.selection):null;
- useEffect(()=>{if(engine&&clickedHall!==null&&engine.activeSettlementHall!==clickedHall&&focusSelectedTown(engine,clickedHall))setScope(clickedHall);},[engine,epoch,clickedHall]);
+ useEffect(()=>{if(engine&&clickedHall!==null&&(engine.activeSettlementHall===clickedHall||focusSelectedTown(engine,clickedHall)))setScope(clickedHall);},[engine,epoch,clickedHall]);
  const lifecycle=useLifecycleAction(engine);
  const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help';tab?:string}>(null);
  const [trayRequest,setTray]=useState<boolean|FirstBuild>(false),tray=!!trayRequest;
