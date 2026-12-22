@@ -1358,8 +1358,8 @@ export class Game {
     const WALK = walkCells(this.world.size);
     if (this.walk.length !== WALK * WALK) this.walk = new Uint8Array(walkCells(this.world.size) ** 2);
     const cell = ((this.world.size/2) * 2) / WALK;
-    const terrainBase=terrainWalkBase(this,()=>{
-      this.rasterTerrainWalk(this.walk,0,WALK);
+    const terrainBase=terrainWalkBase(this,bounds=>{
+      this.rasterTerrainWalk(this.walk,0,WALK,bounds);
       return this.walk.slice();
     });
     this.walk.set(terrainBase);

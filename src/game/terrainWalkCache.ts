@@ -27,19 +27,24 @@ function sameFloatValues(a:Float32Array,b:Float32Array){
  for(let i=0,n=a.length;i<n;i++)if(a[i]!==b[i])return false;
  return true;
 }
+// Test tools/custom worlds may override samplers with closures whose state is
+// not represented by WorldData. Preserve explicit rebuild semantics for them.
+function customSamplers(g:Game){
+ const p=Object.getPrototypeOf(g);
+ return g.height!==p.height||g.waterAt!==p.waterAt||g.travelHeight!==p.travelHeight||g.withinWorld!==p.withinWorld||g.finished!==p.finished;
+}
 /** Only static terrain is cached. Buildings are always rasterized afterward.
  * Exact snapshots detect in-place terrain/water edits; no lossy hash is used. */
-export function terrainWalkBase(g:Game,build:()=>Uint8Array){
- const prototype=Object.getPrototypeOf(g);
- // Test tools/custom worlds may override samplers with closures whose state is
- // not represented by WorldData. Preserve explicit rebuild semantics for them.
- if(g.height!==prototype.height||g.waterAt!==prototype.waterAt||g.travelHeight!==prototype.travelHeight)return build();
+export function terrainWalkBase(g:Game,build:(bounds?:Bounds)=>Uint8Array){
+ if(customSamplers(g))return build();
  const world=g.world,cuts=(g.state as Game['state']&{excavations?:unknown[]}).excavations,bridges=bridgeKey(g),waterBodies=waterKey(g),old=entries.get(g);
  if(old&&entryValid(old,world,cuts,bridges,waterBodies)){
   const level=levelOf(world);if(old.level===level){old.hits++;return old.grid;}
   const levels=old.levels??=new Map([[old.level,old.grid]]),known=levels.get(level);
   if(known){old.waterY=world.waterY;old.level=level;old.grid=known;old.hits++;return known;}
-  const grid=build();levels.set(level,grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);old.waterY=world.waterY;old.level=level;old.grid=grid;old.builds++;return grid;
+  // Only a water-level change may reuse cells. All other misses rebuild below.
+  const grid=build(tideBounds(old,world.waterY,world.seaTideY));
+  levels.set(level,grid);if(levels.size>LEVELS)levels.delete(levels.keys().next().value!);old.waterY=world.waterY;old.level=level;old.grid=grid;old.builds++;return grid;
  }
  const grid=build();entries.set(g,{world,banks:world.bankTerrain,size:world.size,waterY:world.waterY,level:levelOf(world),baseWaterY:world.baseWaterY,heights:world.heights,heightCopy:world.heights.slice(),water:world.waterHeights,waterCopy:world.waterHeights?.slice(),waterBodies,bridges,cuts,cutCount:cuts?.length||0,grid,builds:(old?.builds||0)+1,hits:old?.hits||0});return grid;
 }
@@ -48,10 +53,6 @@ const waterKey=(g:Game)=>{const world=g.world;return world.waterHeights&&world.l
 function entryValid(old:Cache,world:Game['world'],cuts:unknown[]|undefined,bridges:string,waterBodies:string){
  return old.world===world&&old.banks===world.bankTerrain&&old.size===world.size&&old.baseWaterY===world.baseWaterY&&old.heights===world.heights&&old.water===world.waterHeights&&old.bridges===bridges&&old.waterBodies===waterBodies&&old.cuts===cuts&&old.cutCount===(cuts?.length||0)&&sameTypedValues(world.heights,old.heightCopy)&&sameTypedValues(world.waterHeights,old.waterCopy);
 }
-/** PERF-SEA: warm the walk grid of an upcoming sea level a few rows per step, so the tide change finds it cached instead of rasterizing ~600 ms in one frame.
- * The level is rasterized with the world's sea fields set to it for the duration of one slice (restored in finally). Only the cache grows: the grid is inserted
- * only if the cache entry is still the one it started from and passes the full validity check, so the later rebuild gets exactly the grid it would have built.
- * Row count per call is fixed (no clock, no Math.random), so runs stay deterministic. */
 type Bounds={higher?:Uint8Array;lower?:Uint8Array};
 // A local water surface is max(sea, inland). Only compare levels when BOTH
 // inputs move the same way. The closest comparable grids give tighter bounds.
@@ -67,6 +68,10 @@ function tideBounds(entry:Cache,waterY:number,tide:number|undefined):Bounds{
  }
  return bounds;
 }
+/** PERF-SEA: warm the walk grid of an upcoming sea level a few rows per step, so the tide change finds it cached instead of rasterizing ~600 ms in one frame.
+ * The level is rasterized with the world's sea fields set to it for the duration of one slice (restored in finally). Only the cache grows: the grid is inserted
+ * only if the cache entry is still the one it started from and passes the full validity check, so the later rebuild gets exactly the grid it would have built.
+ * Row count per call is fixed (no clock, no Math.random), so runs stay deterministic. */
 type Warm={entry:Cache;level:string;waterY:number;tide:number|undefined;grid:Uint8Array;row:number;bounds:Bounds};
 const warming=new WeakMap<Game,Warm>();
 export const WARM_ROWS_DIVISOR=40;
@@ -74,7 +79,7 @@ export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
  const entry=entries.get(g);if(!entry||entry.world!==g.world)return;
  const w=g.world as Game['world'];const level=`${waterY}|${tide??0}`;
  if(level===entry.level||entry.levels?.has(level)){warming.delete(g);return;}
- if(g.height!==Object.getPrototypeOf(g).height||g.waterAt!==Object.getPrototypeOf(g).waterAt||g.travelHeight!==Object.getPrototypeOf(g).travelHeight)return;
+ if(customSamplers(g))return;
  let job=warming.get(g);if(!job||job.entry!==entry||job.level!==level){const n=walkCells(w.size);job={entry,level,waterY,tide,grid:new Uint8Array(n*n),row:0,bounds:tideBounds(entry,waterY,tide)};warming.set(g,job);}
  const n=walkCells(w.size),rows=Math.max(1,Math.ceil(n/WARM_ROWS_DIVISOR)),end=Math.min(n,job.row+rows);
  const saveY=w.waterY,saveT=w.seaTideY,had='seaTideY' in w;

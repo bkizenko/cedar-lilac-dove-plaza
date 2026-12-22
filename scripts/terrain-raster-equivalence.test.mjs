@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {walkCells} from '../src/game/gridScale.ts';
 import {onBridge} from '../src/game/transport.ts';
-import {terrainWalkBase,warmWalkLevel,WARM_ROWS_DIVISOR} from '../src/game/terrainWalkCache.ts';
+import {terrainWalkBase,terrainWalkCacheStats,warmWalkLevel,WARM_ROWS_DIVISOR} from '../src/game/terrainWalkCache.ts';
 
 // Frozen pre-optimization rule. Keep this independent of both the optimized
 // rasterizer and its cache: two rebuilds could otherwise agree by being wrong.
@@ -116,4 +116,69 @@ test('a row outside four decks reads each span once, even with an elevated water
  reference(g,ref,260,261);const before=reads;reads=0;
  g.rasterTerrainWalk(out,260,261);
  assert.deepEqual(out,ref);assert.equal(reads,4);assert.ok(before>4*n);
+});
+test('synchronous weather and tide rebuilds match a fresh raster, including changed building overlays',t=>{
+ const g=fixture(),w=g.world,n=walkCells(w.size),heights=w.heights;
+ delete w.waterHeights;
+ g.walk=new Uint8Array(0);g.navRevision=0;
+ const hut={type:'hut',hp:10,build:1,x:-199,z:-199,w:2,d:2};
+ g.state.buildings=[hut];
+ let reads=0;
+ Object.defineProperty(w,'heights',{get(){reads++;return heights;}});
+ function check(water,tide,mode){
+  w.waterY=water;w.seaTideY=tide;g.state.walkDirty=true;
+  const revision=g.navigationRevision(),before=terrainWalkCacheStats(g);
+  reads=0;g.rebuildWalk();const actualReads=reads;
+  assert.equal(g.navigationRevision(),revision+1);
+  assert.equal(g.state.walkDirty,false);
+  assert.equal(terrainWalkCacheStats(g).builds,before.builds+(mode==='hit'?0:1));
+  const expected=new Uint8Array(n*n);
+  reads=0;reference(g,expected,0,n);
+  if(hut.hp)expected[160*n+160]=0;
+  assert.deepEqual(g.walk,expected);
+  if(mode==='reuse'){
+   t.diagnostic(`water ${water} tide ${tide}: ${actualReads} synchronous vs ${reads} reference height reads`);
+   assert.ok(actualReads<reads/10);
+  }else if(mode==='full')assert.ok(actualReads>=reads);
+ }
+ check(.4,0,'full');
+ hut.hp=0;
+ check(-.15,0,'reuse');
+ assert.equal(g.walk[160*n+160],1,'the previous hut did not become permanent terrain');
+ check(0,.15,'reuse');
+ hut.hp=10;
+ check(-.15,0,'hit');
+ // Changes to existing height data and bridge placement must invalidate
+ // even when the new water level would otherwise reuse dry cells.
+ heights[140*(n+1)+140]=-5;
+ check(-.2,0,'full');
+ g.state.buildings.push({type:'bridge',hp:10,build:1,bridge:{ax:-10,az:1,bx:10,bz:1}});
+ check(-.25,0,'full');
+ check(-.25,-.05,'reuse');
+ g.state.buildings.pop();
+ check(-.25,-.1,'full');
+});
+test('synchronous invalidations and custom samplers never receive water-level bounds',()=>{
+ const g=fixture(),w=g.world;
+ g.state.buildings=[];g.state.excavations=[];
+ const fresh=()=>terrainWalkBase(g,bounds=>{
+  assert.equal(bounds,undefined);
+  return new Uint8Array(1);
+ });
+ fresh();
+ for(const edit of [
+  ()=>w.waterHeights[10]++,
+  ()=>w.baseWaterY+=.25,
+  ()=>g.state.excavations.push({id:1}),
+  ()=>g.state.excavations=g.state.excavations.slice(),
+  ()=>w.bankTerrain={},
+  ()=>g.world={...w}
+ ]){
+  edit();g.world.waterY-=.01;fresh();
+ }
+ for(const key of ['travelHeight','height','waterAt','finished','withinWorld']){
+  const before=terrainWalkCacheStats(g);
+  g[key]=()=>0;fresh();delete g[key];
+  assert.deepEqual(terrainWalkCacheStats(g),before);
+ }
 });

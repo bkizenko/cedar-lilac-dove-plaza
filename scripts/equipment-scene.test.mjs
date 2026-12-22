@@ -41,6 +41,30 @@ function fixture(){
 }
 const matrix=(mesh,index=0)=>{const m=new THREE.Matrix4();mesh.getMatrixAt(index,m);return m;};
 
+test('rig proxies keep live picking matrices and upload only when legacy bodies return',()=>{
+ const {view,game,person}=fixture(),worker=person(2,{carry:4,carryType:'wood'});
+ game.state.units=[worker];
+ const body=view.unitMeshes.get('worker'),cargo=view.cargoMeshes.get('wood');
+ body.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(body.instanceMatrix.count*3),3);
+ view.people={active:true,begin(){},write(){return this.active;},end(){}};
+ view.syncUnits(game);view.syncCargo(game);
+ assert.equal(body.visible,false);assert.equal(body.count,1);assert.equal(body.instanceMatrix.version,0);
+ assert.equal(cargo.visible,false);
+ worker.x+=3;view.syncUnits(game);
+ assert.equal(matrix(body).elements[12],worker.x);
+ assert.equal(view.unitInstanceOwners.get('worker')[0],worker);
+ const ray=new THREE.Raycaster(new THREE.Vector3(worker.x,worker.y+10,worker.z),new THREE.Vector3(0,-1,0));
+ body.computeBoundingSphere();assert.equal(ray.intersectObject(body,false)[0]?.instanceId,0);
+ view.people.active=false;view.syncUnits(game);view.syncCargo(game);
+ assert.equal(body.visible,true);assert.equal(cargo.visible,true);
+ assert.deepEqual(body.instanceMatrix.updateRanges,[{start:0,count:16}]);
+ assert.deepEqual(body.instanceColor.updateRanges,[{start:0,count:3}]);
+ assert.deepEqual(cargo.instanceMatrix.updateRanges,[{start:0,count:16}]);
+ worker.hp=0;view.syncUnits(game);view.syncCargo(game);
+ assert.equal(body.visible,false);assert.equal(cargo.visible,false);
+ assert.equal(body.instanceMatrix.version,1);assert.equal(body.count,0);
+});
+
 test('shared equipment geometry is finite, grounded, compact and stays within a small triangle budget',()=>{
   for(const kind of ['sled','cart']){
     const geo=haulageGeo(kind);geo.computeBoundingBox();
