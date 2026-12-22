@@ -3,7 +3,7 @@
  *  WORK_POSES entry has cue 'smoke' or 'glow'; it is off when nobody works there. Hearth and oven are skipped here because
  *  world.ts `syncSmoke` already draws their smoke from the same state (lit hearth, baking batch), so they would smoke twice. */
 import type {Game} from './sim';
-import {WORK_POSES,activeWorkplace,type WorkCue,type WorkAnim} from './workPose';
+import {WORK_POSES,activeWorkplace,indexWorkplaces,type WorkCue,type WorkAnim} from './workPose';
 import type {GraphicsQuality} from './graphics';
 
 export const CUE_DRAWN_ELSEWHERE:ReadonlySet<string>=new Set(['hearth','oven']);
@@ -16,9 +16,9 @@ export function cueOfType(type:string):WorkCue{if(CUE_DRAWN_ELSEWHERE.has(type))
 
 /** Active cue sources: one per distinct finished building with a working person. `visible` filters out unseen buildings. */
 export function workCueSources(g:Game,visible:(x:number,z:number)=>boolean=()=>true):CueSource[]{
- const out:CueSource[]=[],seen=new Set<number>();
+ const out:CueSource[]=[],seen=new Set<number>(),index=indexWorkplaces(g);
  for(const u of g.state.units){
-  if(u.hp<=0)continue;const b=activeWorkplace(g,u);if(!b||seen.has(b.id))continue;seen.add(b.id);
+  if(u.hp<=0)continue;const b=activeWorkplace(g,u,index);if(!b||seen.has(b.id))continue;seen.add(b.id);
   const cue=cueOfType(b.type);if(cue==='none'||!g.finished(b)||!visible(b.x,b.z))continue;
   out.push({id:b.id,type:b.type,x:b.x,y:b.y,z:b.z,w:b.w,d:b.d,cue});
  }

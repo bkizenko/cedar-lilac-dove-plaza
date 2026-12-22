@@ -38,22 +38,37 @@ export const WORK_POSES:Readonly<Record<string,WorkPose>>=Object.freeze({
  dryrack:O('sort','none',.4),
  hearth:O('stir','smoke',.3),
  press:O('grind','none',.4),
+ pen:O('tend','none',.35),
+ ironworks:O('hammer','glow',.4),
+ brickworks:O('tend','smoke',.4),
+ colliery:O('sort','none',.4),
+ machineShop:E('hammer','glow',.6),
 });
 export const workPoseFor=(type:string):WorkPose|undefined=>WORK_POSES[type];
 /** Types whose worker stands inside the footprint (every table entry); the physical room still needs a big enough footprint. */
 export const POSE_WORKPLACES:ReadonlySet<string>=new Set(Object.keys(WORK_POSES));
 
+/** Per-presentation-pass index. Preserve the unindexed first-match behavior,
+ * even if a legacy packet contains two projects for one worker. Never cache
+ * across simulation frames or state swaps. */
+export function indexWorkplaces(g:Game){
+ const projects=new Map<number,number>(),buildings=new Map<number,Building>();
+ for(const p of g.state.production?.projects??[])if(p.actorId!==null&&p.actorId!==undefined&&p.phase==='working'&&!p.blockedReason&&!projects.has(p.actorId))projects.set(p.actorId,p.workplace);
+ for(const b of g.state.buildings)if(b.hp>0&&!buildings.has(b.id))buildings.set(b.id,b);
+ return{projects,buildings};
+}
+type WorkplaceIndex=ReturnType<typeof indexWorkplaces>;
 /** The building where this person is actually in a working production batch, if any. */
-export function activeWorkplace(g:Game,u:Unit):Building|undefined{
- const p=g.state.production?.projects.find(p=>p.actorId===u.id&&p.phase==='working'&&!p.blockedReason);
- const id=p?p.workplace:u.weaponWork&&!u.weaponWork.paused?u.weaponWork.workplace:u.copperStudy&&!u.copperStudy.paused&&u.copperStudy.phase==='working'?u.copperStudy.workplace:undefined;
- return id===undefined?undefined:g.state.buildings.find(b=>b.id===id&&b.hp>0);
+export function activeWorkplace(g:Game,u:Unit,index?:WorkplaceIndex):Building|undefined{
+ const workplace=index?index.projects.get(u.id):g.state.production?.projects.find(p=>p.actorId===u.id&&p.phase==='working'&&!p.blockedReason)?.workplace;
+ const id=workplace??(u.weaponWork&&!u.weaponWork.paused?u.weaponWork.workplace:u.copperStudy&&!u.copperStudy.paused&&u.copperStudy.phase==='working'?u.copperStudy.workplace:undefined);
+ return id===undefined?undefined:index?index.buildings.get(id):g.state.buildings.find(b=>b.id===id&&b.hp>0);
 }
 export type WorkPresentation={hidden:boolean;cue:WorkCue;anim:WorkAnim;building:Building};
 /** What the scene should show for this person right now, or null when they are not working in a posed building. */
-export function workPresentation(g:Game,u:Unit):WorkPresentation|null{
- const b=activeWorkplace(g,u);if(!b)return null;const pose=workPoseFor(b.type);if(!pose)return null;
+export function workPresentation(g:Game,u:Unit,index?:WorkplaceIndex):WorkPresentation|null{
+ const b=activeWorkplace(g,u,index);if(!b)return null;const pose=workPoseFor(b.type);if(!pose)return null;
  const inside=Math.abs(u.x-b.x)<=b.w*.4&&Math.abs(u.z-b.z)<=b.d*.4;
  return{hidden:pose.mode==='enclosed'&&pose.hideBody&&inside&&g.finished(b)&&Math.min(b.w,b.d)>=3.6,cue:pose.cue,anim:pose.anim,building:b};
 }
-export const hiddenIndoors=(g:Game,u:Unit)=>!!workPresentation(g,u)?.hidden;
+export const hiddenIndoors=(g:Game,u:Unit,index?:WorkplaceIndex)=>!!workPresentation(g,u,index)?.hidden;
