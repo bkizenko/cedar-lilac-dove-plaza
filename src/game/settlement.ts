@@ -877,7 +877,9 @@ export class WorkBoard {
 
       // Nothing known to do and nothing the chosen focus can search for (food stores full, quiet season):
       // look for timber or stone before standing idle, so a resident never waits without purpose.
-      if(u.team===0&&!urgent&&!u.jobLock&&!unsafe&&!coldStay&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
+      // Exploration focus already sent a provisioned party above. Extra
+      // timber and stone searches would bypass its leave-at-home limit.
+      if(u.team===0&&g.state.laborPolicy!=='explore'&&!urgent&&!u.jobLock&&!unsafe&&!coldStay&&u.carry===0&&!u.huntOnly&&g.state.autoWorkEnabled!==false){
         const need=g.tribe(u.team).wood<=g.tribe(u.team).stone*2?"wood":"stone";
         const out=(k:string)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k).length;
         const order:("wood"|"stone")[]=need==="wood"?["wood","stone"]:["stone","wood"],pick=order.find(k=>out(k)<2);

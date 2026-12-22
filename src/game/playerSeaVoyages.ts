@@ -26,8 +26,9 @@ export function requestPlayerSeaVoyage(g:Game,o:ExplorationOrder){
  }
  g.spend(0,{food:o.provisions});
  if(o.mode==='land'&&o.weapon&&o.weapons)g.tribe(0)[o.weapon]-=o.weapons;
- const p:PlayerSeaVoyage={id:g.id(),members:ids,food:o.provisions,phase:'preparing',status:'Preparing crew',review:0,fishAt:0,...(o.mode==='land'?{landOrder:o}:{})};
- (g.state.playerSeaVoyages??=[]).push(p);return {accepted:true,reason:'Expedition ordered.',id:p.id};
+ const waitingForDock=o.mode==='sea'&&!g.state.buildings.some(b=>b.team===0&&b.type==='dock'&&b.hp>0&&g.finished(b));
+ const p:PlayerSeaVoyage={id:g.id(),members:ids,food:o.provisions,phase:'preparing',status:waitingForDock?'Waiting for a reachable dock':'Preparing crew',review:0,fishAt:0,...(o.mode==='land'?{landOrder:o}:{})};
+ (g.state.playerSeaVoyages??=[]).push(p);return {accepted:true,reason:waitingForDock?'Crew and food reserved. A reachable dock is needed before departure.':'Expedition ordered.',id:p.id};
 }
 function finish(g:Game,p:PlayerSeaVoyage,crew:Unit[],refund:boolean){
  if(refund&&p.food>0)receiveFood(g,0,p.food);

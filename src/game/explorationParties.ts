@@ -392,6 +392,9 @@ function raidCheck(g:Game,p:ExplorationParty){
  const slot=Math.floor(g.state.time/R.raidCheckSeconds);if(p.checkedAt===slot)return;p.checkedAt=slot;
  if(!g.state.units.some(u=>u.team===3&&u.hp>0&&dist(u,p)<R.raiderRadius))return;
  const armed=(p.weapons?.n||0)/Math.max(1,p.members.length+p.lost);
+ if(p.phase==='out'&&!p.journal.at(-1)?.includes('evading raiders')){
+  note(g,p,'Explorers are evading raiders. Recall them from Explorers if needed.',p);
+ }
  if(armed>=.5){p.heading+=Math.PI;p.goal=undefined;return;}
  const r=mulberry32((g.state.seed^0x3ea1)+p.id*7919+slot*2654435761>>>0)();
  if(r<(armed>0?.35:.8)){const n=Math.max(1,Math.ceil(p.members.length/(armed>0?3:2)));for(let i=0;i<n&&p.members.length;i++)lose(g,p,'killed by raiders');}

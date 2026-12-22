@@ -31,8 +31,11 @@ test('recall cancels every overriding mission; soldiers and dependents physicall
 test('recall across an impassable river does not pretend cargo was delivered',()=>{
  const {g}=fixture(),u=g.spawnUnit('worker',40,38,0);u.carry=9;u.carryType='wood';g.workBoard.connected=()=>false;const before=g.tribe(0).wood;g.soundRecall();g.workerAI(u,1);assert.equal(u.carry,9);assert.equal(g.tribe(0).wood,before);assert.equal(u.recalled,true);assert.match(u.workReason,/no reachable hearth/);
 });
-test('food focus staffs a known dock before nearby berries, with only two fisher slots',()=>{
- const {g}=fixture(),dock=g.makeBld('dock',0,35,0);g.state.buildings.push(dock);g.height=(x,z)=>x>=3&&x<=12&&z>=31&&z<=39?0:4;g.state.fish=[{id:g.id(),kind:'fish',x:4,z:35,y:0,amount:40,maxAmt:40,regenT:0}];g.state.forage=[{id:g.id(),kind:'forage',x:2,z:23,y:4,amount:30,maxAmt:30,regenT:0}];g.rebuildWalk();g.state.laborPolicy='food';const workers=[0,1,2].map(i=>g.spawnUnit('worker',i,23,0));for(const u of workers)g.workBoard.assign(g,u);assert.equal(workers.filter(u=>u.node===dock).length,2);assert.equal(workers[2].node,g.state.forage[0]);
+test('without a hearth workers prioritize edible berries before raw fish',()=>{
+ const {g}=fixture(),dock=g.makeBld('dock',0,35,0);g.state.buildings.push(dock);g.height=(x,z)=>x>=3&&x<=12&&z>=31&&z<=39?0:4;g.state.fish=[{id:g.id(),kind:'fish',x:4,z:35,y:0,amount:40,maxAmt:40,regenT:0}];g.state.forage=[{id:g.id(),kind:'forage',x:2,z:23,y:4,amount:30,maxAmt:30,regenT:0}];g.rebuildWalk();g.state.laborPolicy='food';const workers=[0,1,2].map(i=>g.spawnUnit('worker',i,23,0));for(const u of workers)g.workBoard.assign(g,u);assert.equal(workers[0].node,g.state.forage[0]);assert.equal(workers.filter(u=>u.node===dock).length,1);
+});
+test('with a hearth food focus staffs a known dock before nearby berries, with only two fisher slots',()=>{
+ const {g}=fixture(),dock=g.makeBld('dock',0,35,0);g.state.buildings.push(dock,g.makeBld('hearth',16,42,0));g.height=(x,z)=>x>=3&&x<=12&&z>=31&&z<=39?0:4;g.state.fish=[{id:g.id(),kind:'fish',x:4,z:35,y:0,amount:40,maxAmt:40,regenT:0}];g.state.forage=[{id:g.id(),kind:'forage',x:2,z:23,y:4,amount:30,maxAmt:30,regenT:0}];g.rebuildWalk();g.state.laborPolicy='food';const workers=[0,1,2].map(i=>g.spawnUnit('worker',i,23,0));for(const u of workers)g.workBoard.assign(g,u);assert.equal(workers.filter(u=>u.node===dock).length,2);assert.equal(workers[2].node,g.state.forage[0]);
  workers.forEach(u=>{u.node=null;u.order='idle';});assert.equal(staffDock(g,dock.id),2);assert.equal(staffDock(g,dock.id),0);assert.match(fishingReport(g,dock),/water health 100%/);
 });
 test('river health and finite fish stock recover gradually; no food is granted by renewal',()=>{
