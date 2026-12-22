@@ -216,15 +216,20 @@ function sourceWet(g:Game,source:Source,team?:number){
  if(team!==undefined){const c=cisternAt(g,team,source.sourceX,source.sourceZ);if(c)return cisternStored(c)>=CISTERN_MIN_DRAW;}
  return g.height(source.sourceX,source.sourceZ)<=g.waterAt(source.sourceX,source.sourceZ)+.25;
 }
-type SourcePoint={x:number;z:number;built?:true};
+type SourcePoint={x:number;z:number;built?:true;nearBank?:true;shortCourse?:true};
 /** PERF1: river/lake bank anchors depend only on the world's river, feature and water-body lists, so they are built once per identity of those lists. */
 const waterAnchors=new WeakMap<object,{rivers:unknown;features:unknown;bodies:unknown;points:SourcePoint[]}>();
 function staticSources(g:Game):SourcePoint[]{
  const w=g.world,hit=waterAnchors.get(w);if(hit&&hit.rivers===w.rivers&&hit.features===w.features&&hit.bodies===w.waterBodies)return hit.points;
  const sources:SourcePoint[]=[];
- for(const river of g.world.rivers)for(let i=1;i<river.pts.length-2;i++){
-  const a=river.pts[i-1],b=river.pts[i],steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/8));
-  for(let j=0;j<steps;j++)sources.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps});
+ for(const river of g.world.rivers){
+  // Long rivers retain their inland sampling (skip the two outlet segments).
+  // A two/three-point tributary otherwise has *no* anchors, even if wet.
+  const short=river.pts.length<=3,end=short?river.pts.length:river.pts.length-2;
+  for(let i=1;i<end;i++){
+   const a=river.pts[i-1],b=river.pts[i],steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/8));
+   for(let j=0;j<steps;j++)sources.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps,...(short?{shortCourse:true as const}:{}),...(river.w<=12?{nearBank:true as const}:{})});
+  }
  }
  for(const lake of g.world.features??[])if(lake.kind==='lake')sources.push(lake);
  // Elevated lakes can be wider than the bank search radius. Inspect their
@@ -255,15 +260,15 @@ function sourceFor(g:Game,u:Pick<Unit,'x'|'z'|'team'|'r'>,avoid?:{x:number;z:num
  const near:{p:SourcePoint;index:number;dist:number}[]=[];
  for(let index=0;index<sources.length;index++){
   const p=sources[index],dist=Math.hypot(p.x-u.x,p.z-u.z);
-  if(dist>(survey?survey.radius+32:SURVIVAL_RULES.sourceSearchMeters)||survey&&!survey.known(p.x,p.z))continue;
+  if(dist>(survey?survey.radius+32:SURVIVAL_RULES.sourceSearchMeters)||survey&&!survey.known(p.x,p.z)||!survey&&u.team===0&&p.shortCourse&&!g.exploredAt(p.x,p.z))continue;
   near.push({p,index,dist});
  }
  near.sort((a,b)=>a.dist-b.dist||a.index-b.index);
  let best:Source|null=null,bestD=Infinity,bestKey=Infinity;
  for(const {p,index,dist} of near){
-  const radii=p.built?[Math.max(2.2,((g.state.buildings.find(b=>b.x===p.x&&b.z===p.z)?.w??3)/2)+1.2),3,4,6]:[8,16,24,32];
+  const radii=p.built?[Math.max(2.2,((g.state.buildings.find(b=>b.x===p.x&&b.z===p.z)?.w??3)/2)+1.2),3,4,6]:p.nearBank?[2,4,6,8,16,24,32]:[8,16,24,32];
   if(best&&dist-Math.max(...radii)>bestD+1e-9)continue;
-  if(!p.built&&g.height(p.x,p.z)>g.waterAt(p.x,p.z)+.25)continue;
+  if(!p.built){const h=g.height(p.x,p.z),water=g.waterAt(p.x,p.z);if(p.shortCourse?h>=water:h>water+.25)continue;}
   for(let ri=0;ri<radii.length;ri++){const d=radii[ri];for(let i=0;i<12;i++){
    const a=i*Math.PI/6,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
    const bankD=Math.hypot(x-u.x,z-u.z),key=index*100+ri*12+i;
@@ -277,6 +282,9 @@ function sourceFor(g:Game,u:Pick<Unit,'x'|'z'|'team'|'r'>,avoid?:{x:number;z:num
    const reachAt=()=>Array.from({length:8},(_,j)=>{const a=j*Math.PI/4;return g.height(x+Math.cos(a)*5,z+Math.sin(a)*5)<g.waterAt(x+Math.cos(a)*5,z+Math.sin(a)*5)+.2;}).some(Boolean);
    let reach:boolean;
    if(p.built)reach=true;
+   // A narrow stream can sit *inside* the old 5 m probe ring. Its actual
+   // wet, known centreline within reach is sufficient, not dry metadata.
+   else if(p.nearBank&&d<=5&&(survey||u.team!==0||g.exploredAt(p.x,p.z))&&g.height(p.x,p.z)<g.waterAt(p.x,p.z))reach=true;
    else if(!reachMemo)reach=reachAt();
    else{let col=reachMemo.get(x);if(!col){col=new Map();reachMemo.set(x,col);}const hit=col.get(z);if(hit!==undefined)reach=hit;else{reach=reachAt();col.set(z,reach);}}
    if(reach){best={sourceX:p.x,sourceZ:p.z,bankX:x,bankZ:z};bestD=bankD;bestKey=key;}
