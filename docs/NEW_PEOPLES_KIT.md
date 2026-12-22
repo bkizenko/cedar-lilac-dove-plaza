@@ -1,0 +1,41 @@
+# New peoples from local materials: research and rules
+
+**BLUF:** A generated people now gets its own buildings from what its land provides, instead of borrowing a shape from one of the 14 presets. Twelve kinds of land are set up. Four have been rendered and polished for Boris's review; eight build without errors but still need a visual pass. Nothing is in the game.
+
+## The rule
+1. **Land gives the material.** Mud, reed, cedar, limestone, basalt and so on set the walls and roof.
+2. **Climate shapes it.** Rain means steep roofs and wide eaves. Heat and dry air mean flat roofs and small windows. Cold means low, thick walls.
+3. **Trade adds ideas.** Columns, stepped tops, arches, swept eaves. These change edges, doors and porches, never the wall material.
+4. **One motif everywhere.** The same pattern, door shape and proportions run through homes, the great building and food stores.
+
+The Nabataeans are the test case: Petra's rock-cut tombs and temples [combine elements from Egypt, Mesopotamia and the Hellenized West](https://www.metmuseum.org/essays/nabataean-kingdom-and-petra).
+
+## The twelve lands
+
+| Land | Local material | Real tradition it learns from | Status |
+|---|---|---|---|
+| Canyon | Soft cliff rock, mud | Nabataean [rock-cut fronts](https://www.metmuseum.org/essays/nabataean-kingdom-and-petra) | Ready to review |
+| Marsh | Reed only | Iraqi marsh houses of [reed arches covered in matting](https://craftsofiraq.uvic.ca/iraqi-marshes-reed-house-builders/) | Ready to review |
+| Highland | Stone, timber, slate | Himalayan [interlocked wood and stone under slate roofs](https://www.sahapedia.org/the-himalayan-vernacular-kath-khuni-architecture) | Ready to review |
+| Dry limestone | Limestone, little timber | Puglia's trulli, [corbelled dry-stone roofs](https://whc.unesco.org/en/list/787) | Ready to review |
+| Mud valley | Mud, a few beams | Taos Pueblo's [stacked adobe with cedar roof beams](https://www.nps.gov/articles/000/taos-pueblo-world-heritage-site.htm); Shibam's [tower houses](https://fr.unesco.org/silkroad/node/573) | Needs visual pass |
+| Cedar rainforest | Giant timber | Northwest Coast [plank houses on large beams](https://www.thecanadianencyclopedia.ca/en/article/plank-house) | Needs visual pass |
+| Volcanic island | Basalt columns, coral | Nan Madol, [columnar basalt laid in header and stretcher](https://whc.unesco.org/document/152815) | Needs visual pass |
+| Granite savanna | Granite blocks, clay, thatch | Great Zimbabwe, [dry-stone walls with clay buildings](https://www.metmuseum.org/essays/great-zimbabwe) | Needs visual pass |
+| Treeless cold coast | Turf, driftwood, whalebone | [Icelandic turf houses](https://whc.unesco.org/fr/listesindicatives/5589); early Inuit [stone, earth and whalebone houses](https://thecanadianencyclopedia.ca/en/article/thule-winter-house) | Needs visual pass |
+| Coral coast | Coral stone, mangrove | Lamu, [coral stone and mangrove timber](https://whc.unesco.org/uploads/nominations/1055.pdf) | Needs visual pass |
+| Clay plain | Timber, mud brick, fired clay | Etruscan temples, [wood protected by terracotta slabs](https://www.metmuseum.org/art/collection/search/246553) | Needs visual pass |
+| Grassland | Grass, poles, earth | Southern Plains [grass lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.035.html); Cahokia's [platform mounds](https://sah-archipedia.org/node/12927) | Needs visual pass |
+
+## Next traditions to add
+- Aksumite [stone walls with dressed beams and projecting beam ends](https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire)
+- Lycian [stone tombs that imitate timber building](https://whc.unesco.org/document/163398)
+- Cappadocian [homes hewn out of soft rock](https://whc.unesco.org/en/list/0357/)
+
+## Limits
+- Sources were read as search extracts and page summaries, not full pages. Check the page before quoting one.
+- Colors, sizes and the exact mix of features are design choices, not historical claims. Putting a grass house on a mound is an invention that joins two different traditions.
+- The generated peoples are invented. They should not carry a real people's sacred or family symbols.
+- Codex's existing color, dress and banner rules (`docs/TASTE_ENVELOPE.md`) are not connected to this kit yet.
+
+Files on branch `claude/models-ages`: `tools/visual/kit.py` (rules and parts), `tools/visual/scene_kit.py` (test scenes).
