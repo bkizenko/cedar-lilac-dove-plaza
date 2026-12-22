@@ -215,3 +215,81 @@ test('old fractional rival proposals expire on load without moving goods or rewr
  old.quoted.giveAmount+=.01;
  assert.throws(()=>decodeGame(save));
 });
+
+// Recreate a quote made by the old rival surplus calculation, then commit it
+// through the actual executor. Nothing is manually inserted into escrow or cargo.
+function committedLegacyFoodOffer(){
+ const g=fixture({stock2:{food:0,foodLots:{},wood:320}}),reserve=tradeReserve(g,1,'food');
+ const stock=Math.ceil(reserve)+20,quantity=stock-reserve;
+ assert.ok(!Number.isInteger(quantity));
+ Object.assign(g.tribe(1),{food:stock,foodLots:{fish:2,bread:stock-2}});
+ const r=proposeTradeOffer(g,1,2,'food','wood',36);assert.ok(r.offer,JSON.stringify(r));
+ const o=r.offer,old=o.give.amount;
+ o.fairGet*=quantity/old;o.volume*=quantity/old;
+ o.give.amount=o.quoted.giveAmount=quantity;
+ o.get.amount=o.quoted.getAmount=Math.min(TRADE_GOODS.wood.maxLot,Math.floor(o.fairGet*(1-o.spread)+1e-9));
+ const quote={...o.quoted};assert.equal(answerTradeOffer(g,o.id,true),true);assert.equal(o.phase,'loading',o.reason);
+ assert.ok(Math.abs(g.tribe(1).food-(stock-quantity))<1e-7);assert.equal(g.tribe(2).wood,320-quote.getAmount);
+ return {g,o,stock,quote};
+}
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
+function carrySnapshot(g,o){return g.state.units.filter(u=>o.carriers.includes(u.id)).map(u=>({id:u.id,carry:u.carry,carryType:u.carryType,food:u.carryFoodLots,item:u.itemCargo}));}
+
+test('committed legacy fractional rival food survives exact loading, outbound, paid return and completed saves',()=>{
+ let {g,o,stock,quote}=committedLegacyFoodOffer();const id=o.id;
+ for(const phase of ['loading','outbound','returning','complete']){
+  if(o.phase!==phase)driveOffer(g,o,()=>o.phase===phase);
+  assert.equal(o.phase,phase);
+  const raw=structuredClone(encodeGame(g)),before=JSON.stringify(raw),held=structuredClone(carrySnapshot(g,o));
+  const trade=JSON.parse(JSON.stringify(g.state.tradeNeeds)),foods=g.state.tribes.map(t=>({food:t.food,lots:t.foodLots,wood:t.wood}));
+  assert.doesNotThrow(()=>validateGameSnapshotForWrite(raw));
+  g=decodeGame(raw);ground(g);o=g.state.tradeNeeds.offers.find(v=>v.id===id);
+  assert.equal(JSON.stringify(raw),before,'decode must not mutate the original checkpoint');
+  assert.deepEqual(g.state.tradeNeeds,trade,'exact quote, escrow, lines and receipts survive '+phase);
+  assert.deepEqual(o.quoted,quote);assert.deepEqual(carrySnapshot(g,o),held);
+  assert.deepEqual(g.state.tribes.map(t=>({food:t.food,lots:t.foodLots,wood:t.wood})),foods);
+ }
+ near(g.tribe(1).food,stock-quote.giveAmount);near(g.tribe(2).food,quote.giveAmount);
+ near(g.tribe(2).foodLots.fish,2);near(g.tribe(2).foodLots.bread,quote.giveAmount-2);
+ assert.equal(g.tribe(1).wood,quote.getAmount);assert.equal(g.tribe(2).wood,320-quote.getAmount);
+ assert.equal(o.paid,true);assert.equal(o.getDelivered,quote.getAmount);near(o.giveDelivered,quote.giveAmount);
+ console.log(JSON.stringify({legacyFractionalQuote:quote,phases:['loading','outbound','returning','complete'],foodDelivered:o.giveDelivered,woodDelivered:o.getDelivered}));
+});
+
+test('legacy fractional food cancellation refunds actual escrow; malformed price or carried mirror stays rejected',()=>{
+ const a=committedLegacyFoodOffer();for(const u of a.g.state.units.filter(u=>a.o.carriers.includes(u.id)))a.g.interruptMission(u);
+ assert.equal(a.o.phase,'failed');near(a.g.tribe(1).food,a.stock);assert.equal(a.g.tribe(2).wood,320);
+ const failed=structuredClone(encodeGame(a.g));assert.doesNotThrow(()=>validateGameSnapshotForWrite(failed));
+ const restored=decodeGame(failed);assert.deepEqual(restored.state.tradeNeeds,JSON.parse(JSON.stringify(a.g.state.tradeNeeds)));near(restored.tribe(1).food,a.stock);
+ const {g,o}=committedLegacyFoodOffer();driveOffer(g,o,()=>o.phase==='outbound');const raw=structuredClone(encodeGame(g));
+ const alter=(f)=>{const bad=structuredClone(raw);f(bad.state.tradeNeeds.offers.find(v=>v.id===o.id),bad.state);assert.throws(()=>validateGameSnapshotForWrite(bad));assert.throws(()=>decodeGame(bad));};
+ alter(o=>o.quoted.giveAmount+=.01);alter(o=>o.quoted.getAmount++);alter(o=>o.volume+=.01);
+ alter(o=>o.lines[0].foodLots={provisions:o.lines[0].amount});
+ alter(o=>{o.from=0;});alter(o=>{o.reserved=false;});
+});
+
+test('legacy fractional food in transit can turn back on hostility and reload with its refund intact',()=>{
+ let {g,o,stock,quote}=committedLegacyFoodOffer();const id=o.id;
+ driveOffer(g,o,()=>o.phase==='outbound');
+ // Let the actual loaded bodies leave the cache before the route becomes unsafe.
+ for(let i=0;i<40;i++){g.state.time+=.1;for(const id of o.carriers)tradeNeedsAI(g,g.state.units.find(u=>u.id===id),.1);tickTradeNeeds(g,.1);}
+ assert.equal(o.phase,'outbound');const carried=carrySnapshot(g,o);
+ declareSocietyHostility(g,1,2);tickTradeNeeds(g,.1);assert.equal(o.phase,'aborting');assert.deepEqual(carrySnapshot(g,o),carried);
+ assert.equal(g.tribe(2).wood,320);assert.equal(g.tribe(2).food,0);
+ g=reload(g);o=g.state.tradeNeeds.offers.find(v=>v.id===id);assert.equal(o.phase,'aborting');assert.deepEqual(o.quoted,quote);
+ driveOffer(g,o,()=>o.phase==='failed');near(g.tribe(1).food,stock);near(g.tribe(1).foodLots.fish,2);near(g.tribe(1).foodLots.bread,stock-2);
+ assert.equal(g.tribe(2).wood,320);assert.equal(g.tribe(2).food,0);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('legacy fractional food carrier death retains its dropped lots and partner refund on reload',async()=>{
+ const{tickStolenCargo,droppedParcels}=await import('../src/game/stolenCargo.ts');
+ const{g,o,stock,quote}=committedLegacyFoodOffer();
+ driveOffer(g,o,()=>o.phase==='outbound');const u=g.state.units.find(u=>u.id===o.carriers[0]);u.hp=0;
+ tickStolenCargo(g,.1);tickTradeNeeds(g,.1);tickStolenCargo(g,.1);tickTradeNeeds(g,.1);
+ assert.equal(o.phase,'failed');near(g.tribe(1).food,stock-quote.giveAmount);assert.equal(g.tribe(2).wood,320);
+ const parcels=droppedParcels(g).filter(p=>p.originalOwnerTeam===1&&p.kind==='food');
+ near(parcels.reduce((n,p)=>n+p.amount,0),quote.giveAmount);near(parcels.find(p=>p.food==='fish').amount,2);near(parcels.find(p=>p.food==='bread').amount,quote.giveAmount-2);
+ const raw=encodeGame(g);assert.doesNotThrow(()=>validateGameSnapshotForWrite(raw));
+ const restored=reload(g);assert.deepEqual(droppedParcels(restored),droppedParcels(g));
+ assert.deepEqual(restored.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted,quote);near(restored.tribe(1).food,stock-quote.giveAmount);assert.equal(restored.tribe(2).wood,320);
+});

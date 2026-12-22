@@ -412,6 +412,30 @@ export function retireFractionalFoodOffers(s:GameState){
  }
 }
 
+/** An earlier rival could commit the fractional remainder above its food
+ * reserve. Once paid/reserved it is a real quantity, not a new proposal to
+ * round or discard. Recognize only the old price formula and its original
+ * food volume, with escrow and cargo agreeing with the current journey phase.
+ * The ordinary whole-save validators still check every carrier and lot. */
+function validCommittedFractionalFoodQuote(o:TradeOffer,q:NonNullable<TradeOffer['quoted']>,get:Good){
+ const n=q.giveAmount,eq=(a:number,b:number)=>Number.isFinite(a)&&Math.abs(a-b)<=1e-7;
+ const food=TRADE_GOODS.food;
+ if(!isRivalTeam(o.from)||o.give.kind!=='food'||o.get.kind==='food'||o.reserved!==true||typeof o.paid!=='boolean'||
+    !Number.isFinite(n)||Number.isInteger(n)||n<food.lot||n>food.maxLot||q.getAmount<get.lot||
+    !eq(o.volume,n*food.worth)||!Number.isFinite(o.fairGet)||!Number.isFinite(o.spread)||
+    q.getAmount!==Math.min(get.maxLot,Math.floor(o.fairGet*(1-o.spread)+1e-9))||
+    typeof o.startedAt!=='number'||!Number.isFinite(o.startedAt)||o.startedAt<o.createdAt||!Array.isArray(o.lines))return false;
+ if(o.phase==='loading')return !o.paid&&eq(o.give.amount,n)&&o.get.amount===q.getAmount&&o.lines.length===0;
+ if(o.give.amount!==0)return false;
+ if(o.phase==='outbound')return !o.paid&&o.get.amount===q.getAmount&&o.lines.every(l=>l?.kind==='food')&&eq(o.lines.reduce((sum,l)=>sum+l.amount,0),n);
+ if(!['returning','aborting','complete','failed'].includes(o.phase)||o.get.amount!==0)return false;
+ if((o.phase==='returning'||o.phase==='complete')&&!o.paid)return false;
+ if(o.paid?!eq(o.giveDelivered??0,n):(o.giveDelivered??0)!==0)return false;
+ const kind=o.paid?o.get.kind:o.give.kind,limit=o.paid?q.getAmount:n;
+ const held=o.lines.reduce((sum,l)=>sum+(l?.amount??NaN),0);
+ return o.lines.every(l=>l?.kind===kind)&&Number.isFinite(held)&&held>=0&&held<=limit+1e-7;
+}
+
 /** A missing quote predates saved terms. Once a caravan loads, remaining cargo
  * can be smaller than its quote, but an unaccepted proposal must match exactly. */
 export function validTradeQuote(o:TradeOffer){
@@ -419,8 +443,9 @@ export function validTradeQuote(o:TradeOffer){
  if(q===undefined)return true;
  if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>k!=='giveAmount'&&k!=='getAmount'))return false;
  const give=TRADE_GOODS[o.give?.kind],get=TRADE_GOODS[o.get?.kind];
- if(!give||!get||!Number.isSafeInteger(q.giveAmount)||q.giveAmount<1||q.giveAmount>give.maxLot||
-    !Number.isSafeInteger(q.getAmount)||q.getAmount<1||q.getAmount>get.maxLot)return false;
+ if(!give||!get||!Number.isSafeInteger(q.getAmount)||q.getAmount<1||q.getAmount>get.maxLot)return false;
+ if(!Number.isSafeInteger(q.giveAmount))return validCommittedFractionalFoodQuote(o,q,get);
+ if(q.giveAmount<1||q.giveAmount>give.maxLot)return false;
  return o.phase!=='proposed'||(q.giveAmount===o.give.amount&&q.getAmount===o.get.amount);
 }
 
