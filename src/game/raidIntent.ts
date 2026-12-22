@@ -391,7 +391,14 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
           if (victim.carryType === "food") provisionPrisoner(g, victim.id, victim.id);
           p.metrics.captives++;
           withdraw(u, p, "Taking a captive back to camp");
-        } else p.reason = result.reason;
+        } else {
+          // A refused demand must not hold the party here every tick.
+          p.intent = "loot";
+          p.reason = result.reason;
+          u.order = "move";
+          u.tx = u.seaRaid!.goalX;
+          u.tz = u.seaRaid!.goalZ;
+        }
         return true;
       }
       if (!u.carry && loadGoods(g, u, p, dt, true)) return true;

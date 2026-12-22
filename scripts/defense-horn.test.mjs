@@ -16,3 +16,25 @@ test('manual villages sound the alarm before visible raiders reach homes, ignori
  g.state.time+=1;g.vision.fill(2);raider.prisoner=true;tickVillageDefense(g);assert.ok(!adult.emergency);
  g.state.time+=1;raider.prisoner=false;tickVillageDefense(g);assert.ok(adult.emergency?.defending);
 });
+test('automatic alarm sends the far side of the village to intercept without recalling distant workers',()=>{
+ const g=fixture(),adult=resident(g,-54),injured=resident(g,-20),far=resident(g,-110);
+ injured.hp=injured.maxHp*.25;
+ const enemy=g.spawnUnit('spearman',60,30,3);enemy.y=4;enemy.order='hold';
+ tickVillageDefense(g);
+ assert.equal(adult.emergency?.rush,true);assert.equal(adult.target,enemy);
+ assert.equal(injured.emergency?.defending,false);assert.equal(far.emergency,undefined);
+ g.step(.1);assert.equal(adult.order,'attack');assert.equal(adult.target,enemy);
+ assert.ok(adult.x>-54);assert.notEqual(injured.order,'attack');
+});
+test('incoming raiders advance and exchange blows with automatically mobilized residents',()=>{
+ const g=fixture(),people=[resident(g,0),resident(g,4),resident(g,-5)];
+ const band=[-2,0,2].map(offset=>{
+  const r=g.spawnUnit('spearman',44,30+offset,3);r.y=4;
+  r.seaRaid={x:96,z:r.z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:480};
+  r.order='move';return r;
+ });
+ drive(g,35,()=>band.some(r=>r.hp<r.maxHp));
+ assert.ok(band.some(r=>r.x<40),detail(g));
+ assert.ok(people.some(u=>u.x>6),detail(g));
+ assert.ok(band.some(r=>r.hp<r.maxHp),detail(g));
+});

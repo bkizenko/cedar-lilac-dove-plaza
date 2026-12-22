@@ -390,3 +390,12 @@ test('a loot band arriving at an empty objective searches separate reachable app
  limitedRaidAI(g,u,.1);
  assert.equal(u.seaRaid.phase,'retreat');
 });
+test('refused surrender releases a raider from hold and redirects to supplies',()=>{
+ const {g,u,victim,plan}=fixture('capture',true);
+ victim.hp=victim.maxHp;u.x=victim.x-1;
+ g.spawnUnit('spearman',victim.x+1,victim.z,0);g.spawnUnit('spearman',victim.x+2,victim.z,0);
+ assert.equal(limitedRaidAI(g,u,.1),true);
+ assert.equal(victim.prisoner,undefined);assert.equal(plan.intent,'loot');
+ assert.notEqual(u.order,'hold');assert.equal(limitedRaidAI(g,u,.1),true);
+ assert.notEqual(u.workReason,'Demanding surrender');
+});
