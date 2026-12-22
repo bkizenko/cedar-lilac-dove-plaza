@@ -33,8 +33,13 @@ test('roads and trader panels can be minimised and are remembered',()=>{
  const m=new Map(),st={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
  createLayoutStore(()=>st).set('roads',true);assert.equal(createLayoutStore(()=>st).isCollapsed('roads'),true);
 });
-test('sound effects button is in the always-visible audio chip',()=>{
- const t=src('hearth/MusicControls.tsx');assert.match(t,/Turn sound effects (on|off)/);assert.match(t,/toggleSub\(engine\.audio,'sfx'\)/);
+test('the speaker controls all sound while effects keep an independent shortcut and menu row',()=>{
+ const t=src('hearth/MusicControls.tsx');
+ assert.match(t,/Unmute all sound/);assert.match(t,/Mute all sound/);
+ const chip=t.slice(t.indexOf('export function MusicChip'),t.indexOf('const ROW_ICON'));
+ assert.match(chip,/engine\.toggleMute/);assert.doesNotMatch(chip,/toggleSub/);
+ assert.match(t,/bus:'sfx',label:'Sound effects'/);
+ assert.match(src('hearth/HudHearth.tsx'),/toggleSfxOff/);
 });
 test('audio does not start before the first interaction, then starts once',()=>{
  const nav=Object.getOwnPropertyDescriptor(globalThis,'navigator');
@@ -46,7 +51,7 @@ test('audio does not start before the first interaction, then starts once',()=>{
   const a=new GameAudio();a.proc.attach=()=>{};a.unlock();a.unlock();
   assert.equal(made,0,'no AudioContext before a gesture');assert.equal(a.unlocked,false);assert.ok(listeners.has('pointerdown')&&listeners.has('keydown'));
   ua.hasBeenActive=true;listeners.get('keydown')();
-  assert.equal(made,1);assert.equal(a.unlocked,true);assert.equal(listeners.size,0,'gesture listeners removed');
+  assert.equal(made,1);assert.equal(a.unlocked,true);assert.deepEqual([...listeners.keys()].sort(),['blur','focus','storage'],'only the tab controls remain after the gesture');
  }finally{delete globalThis.window;if(nav)Object.defineProperty(globalThis,'navigator',nav);else delete globalThis.navigator;}
 });
 test('toggles actually mute: master mute zeroes the master gain, sfx off silences effects, defaults unchanged',()=>{

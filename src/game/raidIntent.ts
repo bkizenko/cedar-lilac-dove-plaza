@@ -82,7 +82,7 @@ export function chooseRaidIntent(
 ): RaidIntent {
   if (count <= 2 && wave <= 1) return "scout";
   const annihilation = Math.min(0.05, Math.max(0, severity - 0.9) * 0.035),
-    destructive = 0.04 + severity * 0.1,
+    destructive = Math.min(.65,0.04 + severity * 0.1 + Math.max(0,count-6)*.024),
     capture = 0.12 + severity * 0.06;
   return roll < annihilation
     ? "annihilation"
@@ -320,9 +320,9 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
   u.target = null;
   if (p.intent === "scout") {
     if (
-      p.seenSites.length ||
-      p.seenResidents.length ||
-      p.seenDefenders.length ||
+      p.seenSites.length>=3 ||
+      p.seenResidents.length>=6 ||
+      p.seenDefenders.length>=3 ||
       g.state.time - p.selectedAt >= RAID_INTENT_RULES.scoutSeconds
     ) {
       withdraw(u, p, "Scouts are returning");
@@ -372,7 +372,7 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
       if (
         victim &&
         ((u.carryType === "food" && u.carry >= RAID_INTENT_RULES.captiveFood) ||
-          (victim.carryType === "food" && victim.carry >= RAID_INTENT_RULES.captiveFood))
+          (victim.carryType === "food" && victim.carry >= RAID_INTENT_RULES.captiveFood)||!!u.scoutProvisions?.food)
       ) {
         u.order = "move";
         u.tx = victim.x;

@@ -149,7 +149,9 @@ export function orderWaterChain(g:Game,team:number,bid:number,unitIds?:readonly 
  if(!ch){if(chains.length>=STRATEGY_RULES.maxChains)return{ok:false,reason:'Too many water chains already',crew:0,source:src};ch={id:g.id(),bid,team,src,crew:[],since:g.state.time,strength:0,...(ordered?{ordered:true}:{})};chains.push(ch);}
  else{ch.src=src;if(ordered)ch.ordered=true;}
  const have=new Set(ch.crew.filter(id=>g.state.units.some(u=>u.id===id&&u.hp>0)));
- const add=recruit(g,b,Math.max(0,need-have.size),have,ordered,unitIds);
+ // Repeated orders send more actual carriers. Each must fetch and deliver water.
+ const target=ordered?Math.min(STRATEGY_RULES.maxCrew,Math.max(need,have.size+(unitIds?.length||2))):need;
+ const add=recruit(g,b,Math.max(0,target-have.size),have,ordered,unitIds);
  for(const u of add)have.add(u.id);ch.crew=[...have];
  if(!ch.crew.length){chains.splice(chains.indexOf(ch),1);return{ok:false,reason:'Nobody is free to carry water',crew:0,source:src};}
  station(g,ch,b);

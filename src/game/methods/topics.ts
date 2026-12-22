@@ -15,7 +15,7 @@ const STAGE:Record<MethodStage,KnowledgeStage>={unknown:'need',rumour:'need',see
 export const METHOD_TOPIC_LIMIT=24;
 export function methodKnowledgeTopics(g:Game):KnowledgeTopic[]{
  if(!methodsOn(g))return [];const out:KnowledgeTopic[]=[];
- const defs=LEARNED_METHODS.filter(d=>methodRecord(g,0,d.id)||methodAdjacent(g,0,d.id)).sort((a,b)=>a.eraHint-b.eraHint||a.id.localeCompare(b.id));
+ const defs=LEARNED_METHODS.filter(d=>methodRecord(g,0,d.id)||methodAdjacent(g,0,d.id)).sort((a,b)=>Number(b.id==='metal.forgeHearth'||b.id==='metal.ironSmelting')-Number(a.id==='metal.forgeHearth'||a.id==='metal.ironSmelting')||a.eraHint-b.eraHint||a.id.localeCompare(b.id));
  for(const d of defs){
   if(out.length>=METHOD_TOPIC_LIMIT)break;
   const m=methodRecord(g,0,d.id),stage=m?.stage??'unknown',works=stageWorks(stage),issue=works?null:methodTrialIssue(g,0,d.id);

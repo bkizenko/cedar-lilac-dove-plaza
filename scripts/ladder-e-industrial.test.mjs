@@ -24,8 +24,8 @@ import {SHIP_CLASSES,seaVoyagePace,spendTradeHullItems,shipClassForAge} from '..
 import {newWorldArgs,FULL_HEARTHWILD_FLAGS,sanitizeStartOptions,DEFAULT_START_OPTIONS} from '../src/game/startOptions.ts';
 
 const GOODS=['coal','coke','pigIron'];
-/** sha256 prefix of encodeGame(fresh default world) on origin/main 6084ac0, before this package (same digest function). */
-const BASE={1:'824abd608d1931e7',42:'30ac48b633787c46'};
+/** sha256 prefix of encodeGame(fresh default world) from the unmodified b75b776 checkout, before this update (same digest function). */
+const BASE={1:'089f8e180243d1d6',42:'1996e02b24c677a1'};
 /** World generation draws Math.random too: seed it so two runs (and the recorded baseline) compare. */
 function fresh(seed,opts={ladderEVersion:1}){let r=seed>>>0||1;const rnd=Math.random;Math.random=()=>{r=(Math.imul(r,1103515245)+12345)>>>0;return r/4294967296;};try{const g=new Game();g.reset(seed,undefined,opts);g.enterIsland();return g;}finally{Math.random=rnd;}}
 const digest=g=>{const s=encodeGame(g);delete s.savedAt;return createHash('sha256').update(JSON.stringify(s)).digest('hex');};
@@ -53,7 +53,7 @@ test('default worlds: no ladder E state, no coal, Renaissance is final, tables i
   assert.equal(industryPrestige(d),null);assert.equal(steamerShortfall(d,0,'steamer'),'This world has no steam');
   // A, B lodes and every id are exactly as in the ladder E world minus the coal (the option only appends)
   assert.deepEqual(e.state.lodes.filter(n=>n.kind!=='coal'),d.state.lodes);
-  assert.equal(digest(fresh(seed,{})).slice(0,16),BASE[seed],'fresh default world bit-identical to origin/main 6084ac0');
+  assert.equal(digest(fresh(seed,{})).slice(0,16),BASE[seed],'fresh default world bit-identical to b75b776');
  }
 });
 

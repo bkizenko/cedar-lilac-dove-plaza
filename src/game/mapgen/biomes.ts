@@ -12,6 +12,7 @@ export type BiomeInputs = {
   size: number;
   terrain: Terrain;
   climate: Climate;
+  desert?: boolean;
   hydro: Hydrology;
   lakes: LakeShape[];
   /** World height and local water surface functions (metres, game coordinates). */
@@ -70,6 +71,13 @@ export function buildBiomes(inp: BiomeInputs): EcologicalProvinceGrid & { treeli
     const near = Math.exp(-freshM[id] / 55), flat = 1 - clamp(slope[id] / 0.16), low = 1 - clamp((aboveWater[id] - 0.5) / 4.5);
     wetness[id] = near * flat * low;
   }
+  // The desert floodplain gets its water from the river, independently of
+  // local rain. Flats green up farther from the bank than steep canyon walls.
+  const groundwater = inp.desert ? new Float32Array(total) : undefined;
+  if (groundwater) for (let id = 0; id < total; id++) {
+    const extent = 42 + 14 * noiseB.fbm(px(id) / 80, pz(id) / 80, 3);
+    groundwater[id] = (1 - smoothstep(6, extent, freshM[id])) * (1 - smoothstep(0.09, 0.35, slope[id]));
+  }
   const kinds = new Uint8Array(total).fill(255);
   for (let id = 0; id < total; id++) {
     if (seaMask[id]) continue;
@@ -83,6 +91,12 @@ export function buildBiomes(inp: BiomeInputs): EcologicalProvinceGrid & { treeli
     const coastalMarsh = inDelta || cd < 90 && h < 3.4 && g < 0.08 && fd < 70 && P > 0.35 && mosaic > 0.04;
     if (swamp || coastalMarsh) kind = 'wetland';
     else if (T < 2.8 || h > 72 || (g > 0.78 && h > 38)) kind = 'alpine';
+    else if (groundwater) {
+      if (groundwater[id] > 0.9 && aboveWater[id] < 1.6) kind = 'wetland';
+      else if (groundwater[id] > 0.38) kind = 'meadow';
+      else if (groundwater[id] > 0.06 || P > 0.24 || g > 0.4) kind = 'dry-scrub';
+      else kind = 'arid';
+    }
     else if (P < 0.2) kind = T > 11 ? 'arid' : 'dry-scrub';
     else if (P < 0.36) kind = mosaic > 0.0 ? 'meadow' : 'dry-scrub';
     else if (T < 6.8) kind = P > 0.4 ? 'conifer-forest' : 'meadow';
@@ -140,6 +154,10 @@ export function buildBiomes(inp: BiomeInputs): EcologicalProvinceGrid & { treeli
     soil[id] = clamp(profile.soil + local * 0.12 + alluvium - Math.min(0.2, slope[id] * 0.2));
     moisture[id] = clamp(profile.moisture * 0.5 + rain[id] * 0.5 + local * 0.08 + Math.max(0, 1 - freshM[id] / 35) * 0.1);
     tempOffset[id] = clamp((temperatureC[id] - medianT) * 0.7, -10, 7) + local * 1.5;
+    if (groundwater) {
+      moisture[id] = clamp(moisture[id] + 0.34 * groundwater[id]);
+      tempOffset[id] += 6 - 2 * groundwater[id];
+    }
   }
   const neighbors = (id: number) => [id % width ? id - 1 : -1, id % width < width - 1 ? id + 1 : -1, id >= width ? id - width : -1, id < total - width ? id + width : -1].filter(n => n >= 0);
   const blur = (source: Float32Array) => {

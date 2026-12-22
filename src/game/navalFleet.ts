@@ -239,6 +239,7 @@ export function boardNearest(g:Game,attackerId:number,team=0):NavalOutcome{
 
 // -- supply at sea --------------------------------------------------------------------------------------------------------------
 export function navalIndependentFood(g:Game,u:Unit){
+ if(g.state.playerSeaVoyages?.some(p=>p.boat===u.boat?.id&&p.boat!==undefined&&p.members.includes(u.id)))return false;
  if(u.boat?.phase!=='aboard'||u.hp<=0||u.prisoner||u.coastalVoyageId||u.societyMissionId||u.scoutProvisions||u.expedition)return false;
  const v=vesselOf(g,u.boat.id),b=boatById(g,u.boat.id);if(!v||!b||v.team!==u.team||b.team!==u.team)return false;
  return !g.state.buildings.some(d=>d.team===u.team&&d.type==='dock'&&d.hp>0&&g.finished(d)&&dist(d,b)<=NAVAL_RULES.seaRadiusMeters);

@@ -71,7 +71,7 @@ test('bridge-flood-scour: trestle pier in current is damaged, arch less, truss n
  g.state.time+=61;assert.ok(reviewBridgeFloods(g).length>=1,'re-checked while the flood lasts');
 });
 
-test('bridge-load-rating: cart refuses a foot-rated span and reroutes; people still cross',()=>{
+test('bridge-load-rating: handcarts cross ordinary spans while heavy traffic reroutes',()=>{
  assert.equal(bridgeRating({ax:0,az:0,bx:10,bz:0}),'cart');assert.equal(bridgeRating({ax:0,az:0,bx:20,bz:0}),'pack');
  assert.equal(bridgeRating(synthetic('trestle')),'cart');assert.equal(bridgeRating(synthetic('arch')),'heavy');
  assert.equal(bridgeRating(synthetic('truss')),'heavy');assert.equal(bridgeRating(synthetic('suspension')),'pack');
@@ -86,21 +86,22 @@ test('bridge-load-rating: cart refuses a foot-rated span and reroutes; people st
  const L=len(span),ux=(span.bx-span.ax)/L,uz=(span.bz-span.az)/L,mx=(span.ax+span.bx)/2,mz=(span.az+span.bz)/2;
  const cart=g.spawnUnit('worker',span.ax-ux*3,span.az-uz*3,0);cart.haulage='cart';
  const walker=g.spawnUnit('worker',span.ax-ux*3,span.az-uz*3,0);
- assert.match(bridgeClosedReason(g,b,'cart'),/Rated for pack/);assert.equal(bridgeClosedReason(g,b,'foot'),null);
+ assert.equal(bridgeClosedReason(g,b,'cart'),null);assert.match(bridgeClosedReason(g,b,'heavy'),/Rated for pack/);assert.equal(bridgeClosedReason(g,b,'foot'),null);
  assert.equal(carrierWalkGrid(g,walker),null,'people use the shared grid');
- const grid=carrierWalkGrid(g,cart);assert.ok(grid&&grid!==g.walk);
+ assert.equal(carrierWalkGrid(g,cart),null);
+ const grid=carrierWalkGrid(g,{...cart,siegeRamId:1});assert.ok(grid&&grid!==g.walk);
  const W=g.walkW,cell=g.world.size/W,half=g.world.size/2,idx=(x,z)=>Math.floor((z+half)/cell)*W+Math.floor((x+half)/cell);
- assert.equal(g.walk[idx(mx,mz)],1,'deck open to walkers');assert.equal(grid[idx(mx,mz)],0,'deck closed to carts');
- assert.equal(bridgeStepRefused(g,cart,mx,mz),true);assert.equal(bridgeStepRefused(g,walker,mx,mz),false);
+ assert.equal(g.walk[idx(mx,mz)],1,'deck open to walkers');assert.equal(grid[idx(mx,mz)],0,'deck closed to heavy traffic');
+ assert.equal(bridgeStepRefused(g,cart,mx,mz),false);assert.equal(bridgeStepRefused(g,walker,mx,mz),false);
  const onX=span.ax+ux*1.5,onZ=span.az+uz*1.5;cart.x=walker.x=span.ax-ux*.3;cart.z=walker.z=span.az-uz*.3;cart.y=walker.y=g.travelHeight(cart.x,cart.z);
- assert.equal(g.canStep(walker,onX,onZ),true,'walker steps onto the deck');assert.equal(g.canStep(cart,onX,onZ),false,'canStep refuses the cart');
- // Reroute: whatever route a cart gets between the banks never uses the deck.
+ assert.equal(g.canStep(walker,onX,onZ),true,'walker steps onto the deck');assert.equal(g.canStep(cart,onX,onZ),true,'cart steps onto the deck');
+ // Reroute: whatever route a ram gets between the banks never uses the deck.
  const end=(x,z,sx,sz,gr)=>{for(let r=3;r<=9;r++){const i=idx(x+sx*r,z+sz*r);if(gr[i])return i;}return -1;};
  const A=end(span.ax,span.az,-ux,-uz,g.walk),B=end(span.bx,span.bz,ux,uz,g.walk);
  assert.ok(findPath(g.walk,W,A,B,400000),'walkers route over the deck');
  const p=findPath(grid,W,A,B,400000);if(p)for(const i of p)assert.equal(grid[i],1);
  const deckCells=new Set();for(let d=1;d<L-1;d+=.5)deckCells.add(idx(span.ax+ux*d,span.az+uz*d));
- if(p)assert.ok(!p.some(i=>deckCells.has(i)),'cart route avoids the deck');
+ if(p)assert.ok(!p.some(i=>deckCells.has(i)),'ram route avoids the deck');
  // A unit already on the deck may always walk off it.
  cart.x=mx;cart.z=mz;assert.equal(bridgeStepRefused(g,cart,mx+ux,mz+uz),false);
 });
@@ -120,8 +121,8 @@ test('bridge-truss-suspension: span, bank-height rule, gale closure, centring',(
  // Gale closes a rope bridge to everyone; a truss stays open.
  const rope=addBridge(g,{...synthetic('suspension',60),ax:home.x-80,az:home.z-80,bx:home.x-20,bz:home.z-80});
  const truss=addBridge(g,{...synthetic('truss',60,[30]),ax:home.x-80,az:home.z-120,bx:home.x-20,bz:home.z-120});
- g.state.weather='clear';g.state.time+=1;assert.equal(bridgeClosedReason(g,rope,'foot'),null);assert.match(bridgeClosedReason(g,rope,'cart'),/pack/);
- g.state.weather='storm';g.state.time+=1;assert.match(bridgeClosedReason(g,rope,'foot'),/gale/);assert.equal(bridgeClosedReason(g,truss,'heavy'),null);
+ g.state.weather='clear';g.state.time+=1;assert.equal(bridgeClosedReason(g,rope,'foot'),null);assert.equal(bridgeClosedReason(g,rope,'cart'),null);assert.match(bridgeClosedReason(g,rope,'heavy'),/pack/);
+ g.state.weather='storm';g.state.time+=1;assert.match(bridgeClosedReason(g,rope,'foot'),/gale/);assert.match(bridgeClosedReason(g,rope,'cart'),/gale/);assert.equal(bridgeClosedReason(g,truss,'heavy'),null);
  assert.match(bridgeQuote(g,0,{ax:0,az:0,bx:10,bz:0}),/carries/);
  // Centring: an arch seen under construction returns its share when finished.
  const arch=g.makeBld('bridge',home.x+60,home.z-60,0,undefined,{...synthetic('arch',60,[20,40]),ax:home.x+30,az:home.z-60,bx:home.x+90,bz:home.z-60});g.state.buildings.push(arch);
@@ -145,4 +146,12 @@ test('bridge-legacy-save: default games unchanged; long kinds round-trip in a fo
  const back=decodeGame(JSON.parse(JSON.stringify(encodeGame(on))));
  assert.equal(back.state.buildings.find(x=>x.id===t.id).bridge.kind,'truss');assert.equal(back.state.buildings.find(x=>x.id===r.id).bridge.kind,'suspension');
  assert.deepEqual(back.state.forces,on.state.forces);
+});
+
+import {wheelSlopeGrid} from '../src/game/walkSlope.ts';
+test('wheel grades use the deck, even with a sheer drop beside the crossing',()=>{
+ const bridge={ax:-8,az:1,bx:8,bz:1};
+ const g={state:{buildings:[{type:'bridge',bridge}]},world:{size:20},finished:()=>true,
+   travelHeight:(x,z)=>z>1?-12:3};
+ assert.equal(wheelSlopeGrid(g,10,.2)[5*10+5],1);
 });

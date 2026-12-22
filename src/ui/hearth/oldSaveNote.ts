@@ -2,6 +2,11 @@
  * knows why history is thin. Reads only worldOptions (never rewrites the save); per-viewer dismissal in localStorage. */
 export type OldSaveOptions={rulersVersion?:number;tideVersion?:number;flowFieldVersion?:number;forcesVersion?:number;realmVersion?:number;questsVersion?:number;languagesVersion?:number}|undefined;
 export type OldSaveNote={title:string;items:string[]};
+// Saved feature records live on the simulation, not in terrain generation options.
+export function loadedSystems(s:import('../../game/types').GameState):OldSaveOptions{
+ return {...s.worldOptions,forcesVersion:s.forces?.version,realmVersion:s.realm?.version,
+  questsVersion:s.quests?.version,languagesVersion:s.languages?.version};
+}
 /** null for villages that already carry the current systems. */
 export function oldSaveNote(opts:OldSaveOptions):OldSaveNote|null{
  const items:string[]=[];

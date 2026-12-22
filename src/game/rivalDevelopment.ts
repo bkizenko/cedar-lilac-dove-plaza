@@ -1,3 +1,5 @@
+import {planFacilityScale} from './facilityScale';
+import {isStoneCamp} from './stoneStages';
 import {ageCostFor} from './ladder/ladderE';
 import {copperOreEnabled} from './copperMetallurgy';
 import {copperIndustrySupply} from './copperIndustrySupply';
@@ -10,7 +12,7 @@ import {releaseTreeWorker} from './workAllocation';
 import {SURVIVAL_RULES,ambientTemperature} from './survivalNeeds';
 import {COASTAL_BOOTSTRAP_RULES,coastalMaterialTarget,knownCoastalLaunchSites,recordCoastalReview} from './coastalStrategy';
 import {planExpansion} from './plotExpansion';
-import {expansionCost,plotArea} from './plots';
+import {expansionCost,expansionBalance,plotArea} from './plots';
 import {assignWoodlandPlanting} from './cultivation';
 import {connectedForUnit} from './waterTravel';
 import {resumeWeaponWork} from './warfare';
@@ -108,9 +110,30 @@ export function rivalDevelopmentPlan(g:Game,team:number){
   return {next,fields,stores,pop,foodFields,saving:!!next&&pop>=5&&fields>=2&&stores>=1&&reserveSeconds(g,team)>240};
 }
 
+/** A band needs a fire for cooking and a roof for its first household. Fund one
+ * real job at a time, retry a stranded site, and keep the rest of the band foraging.
+ * Reserves for later halls and farms cannot take priority over these first needs. */
+export function developRivalCamp(g:Game,team:number){
+  if(!isRivalTeam(team)||!isStoneCamp(g.state,team))return false;
+  const home=g.campOf(team);
+  const sites=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&(b.type==='hearth'||b.type==='hut'));
+  const pending=sites.find(b=>!g.finished(b)&&!b.planPaused);
+  if(pending){
+    if(!g.state.units.some(u=>u.team===team&&u.hp>0&&u.order==='build'&&u.node?.id===pending.id))g.assignBuilders(pending);
+    return false;
+  }
+  for(const type of ['hearth','hut'] as const){
+    if(sites.some(b=>b.type===type)||!g.canAfford(team,buildingCost(type,g,team)))continue;
+    const spot=g.findOpenSpot(home.x,home.z,type,team);
+    if(spot&&g.placeBuilding(type,spot.x,spot.z,team))return true;
+  }
+  return false;
+}
+
 /** Ordinary expansion may spend a surplus, not repeatedly consume the same age reserve.
  * Necessary shelter, food infrastructure and resource access still take precedence. */
 export function rivalCanInvest(g:Game,team:number,type:BldType){
+  if(isStoneCamp(g.state,team))return (type==='hut'||type==='hearth')&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type===type)&&g.canAfford(team,buildingCost(type,g,team));
   if(!societyMaySpend(g,team,type))return false; // a committed plan's reserve is not spent on something else
   const t=g.tribe(team),d=BUILDINGS[type],p=rivalDevelopmentPlan(g,team);
   if(!g.canAfford(team,buildingCost(type,g,team)))return false;
@@ -144,7 +167,7 @@ export function rivalMaterialReserves(g:Game,team:number):RivalMaterialTargets{
  for(const b of g.state.buildings){if(b.team!==team||b.hp<=0||b.planPaused)continue;
   for(const k of ['wood','stone','copper','iron'] as const)planned[k]+=b.plannedCost?.[k]||0;
   if(b.renovation&&!b.renovation.paid&&!b.plannedCost){planned.wood+=b.renovation.quote.wood;planned.stone+=b.renovation.quote.stone;}
-  if(b.expansion&&!b.expansion.paid)planned.wood+=expansionCost(b,b.expansion).wood||0;
+  if(b.expansion&&!b.expansion.paid){const due=expansionBalance(b);planned.wood+=due.wood||0;planned.stone+=due.stone||0;}
  }
  const cold=g.state.survivalVersion===1&&ambientTemperature(g)<SURVIVAL_RULES.coldThresholdCelsius,residents=cold?g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.expedition&&!u.visit).length:0;
  const fuel=residents*SURVIVAL_RULES.woodPerPersonColdSecond*RIVAL_MATERIAL_RULES.coldFuelReserveSeconds;
@@ -369,8 +392,11 @@ export function developRivalPlots(g:Game,team:number){
  let reviews=plotReviews.get(g);if(!reviews){reviews=new Map();plotReviews.set(g,reviews);}
  const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+30)return false;
  reviews.set(team,g.state.time+30);
+ if(planFacilityScale(g,team))return true;
  const p=rivalDevelopmentPlan(g,team),t=g.tribe(team);
- const type=g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':p.fields<p.foodFields?'farm':null;
+ // A storehouse is not a food source. Put actual crop throughput first
+ // when the annual field plan is short, unless seed is the bottleneck.
+ const type=p.fields<p.foodFields&&(t.seeds||0)>4?'farm':g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':null;
  if(!type||!rivalCanInvest(g,team,type))return false;
  const plots=g.state.buildings.filter(b=>b.team===team&&b.type===type&&g.finished(b)).sort((a,b)=>plotArea(a)-plotArea(b));
  for(const b of plots)for(const axis of (b.w/BUILDINGS[type].w<=b.d/BUILDINGS[type].d?['w','d'] as const:['d','w'] as const)){

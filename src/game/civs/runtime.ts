@@ -19,7 +19,7 @@ import {ensureRecord,reviewCiv,recoverWeight,civLine} from './phase';
 import {measureVigourInputs} from './measure';
 import {ARRIVAL_RULES,scheduleArrival,dueLandings,consumeArrival,type ArrivalInputs} from './arrivals';
 import {rumourReport} from './rumours';
-import {landArrival,openSlots,landingFrame,LANDING_RULES} from './landing';
+import {findArrivalSite,landArrival,openSlots,landingFrame,LANDING_RULES} from './landing';
 import {successorStates} from './successors';
 import {seasonBehaviours} from './behaviour';
 import {fileReport} from '../realm/reports';
@@ -62,7 +62,7 @@ export function reviewTeam(g:Game,team:number):CivRecord|null{
 }
 function onPhase(g:Game,rec:CivRecord,from:CivRecord['phase'],dead:boolean){
  const t=g.tribe(rec.team),at=hallOf(g,rec.team)??g.campOf(rec.team),known=(g.state.contacts??[]).includes(rec.team);
- if(rec.phase==='declining'&&known)lifeEvent(g,0,civLine(t.name,rec),at.x,at.z);
+ if((rec.phase==='declining'||rec.phase==='rising'||rec.phase==='settled')&&(known||g.testMode))lifeEvent(g,0,civLine(t.name,rec),at.x,at.z);
  if(rec.phase!=='collapsed')return;
  void from;
  if(dead){if(known)lifeEvent(g,0,`${t.name} have fallen`,at.x,at.z);return;}
@@ -120,7 +120,15 @@ export const traderSource=(g:Game)=>rivalIds(g).find(id=>g.tribe(id)?.alive&&!g.
 export function seasonCheck(g:Game){
  const c=g.state.civs;if(!c)return null;
  seasonBehaviours(g);
- const r=scheduleArrival(c,arrivalInputs(g),traderSource(g));
+ const inputs=arrivalInputs(g);
+ // Recheck sites on every coast when the coarse grid missed potential towns.
+ if(inputs.freeSlots>0&&inputs.openLand<ARRIVAL_RULES.minOpenLand&&!c.rumours.length){
+  const probe=rivalIds(g).find(id=>g.tribe(id))??1;
+  for(const side of ['n','s','e','w'] as const){
+   if(findArrivalSite(g,probe,side,'landSeekers',g.state.seed)){inputs.openLand=ARRIVAL_RULES.minOpenLand;break;}
+  }
+ }
+ const r=scheduleArrival(c,inputs,traderSource(g));
  if(r){
   const rep=rumourReport(r),f=landingFrame(g),d={n:{x:0,z:-1},s:{x:0,z:1},e:{x:1,z:0},w:{x:-1,z:0}}[r.side];
   const row=fileReport(g,{scope:{kind:'realm'},severity:'notice',cause:`civs:rumour:${r.id}`,text:rep.text,jump:{x:d.x*f.reach,z:d.z*f.reach}});
@@ -133,15 +141,55 @@ export function landDue(g:Game){
  const c=g.state.civs;if(!c)return [];
  const out=[];
  for(const r of dueLandings(c,g.state.time)){
-  const res=landArrival(g,r);consumeArrival(c,r.id);
+  const noPeers=!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
+  const size=noPeers?Math.min(80,Math.max(18,Math.ceil(g.popNow(0)*.45))):0;
+  let res:ReturnType<typeof landArrival>=null;
+  try{res=noPeers?landArrival(g,r,'Strong',size,true):landArrival(g,r);}
+  catch(error){g.reportSimulationError('civs:landing',error);}
+  if(!res&&noPeers){
+   // A failed survey is not retried on every simulation frame. The same
+   // families look for another coast next season.
+   r.lands=g.state.time+ARRIVAL_RULES.seasonSeconds;
+   r.side=RUMOUR_SIDES[(RUMOUR_SIDES.indexOf(r.side)+1)%RUMOUR_SIDES.length];
+   continue;
+  }
+  if(res)consumeArrival(c,r.id);
+  else c.rumours=c.rumours.filter(p=>p.id!==r.id);
   if(res)out.push(res);else g.banner('The strangers who were seen did not come ashore',2.5);
  }
  return out;
 }
+import {RUMOUR_SIDES,emptyCivsState} from './schema';
+
+// Peer status depends on a living population and a working capital. Keep the
+// same rival through small changes in population instead of flooding the map.
+export function foundCoastalPeer(g:Game){
+ const c=g.state.civs??(g.state.civs=emptyCivsState());
+ if(!g.tribe(0).alive||g.state.ended)return null;
+ const target=Math.min(100,Math.max(24,Math.ceil(g.popNow(0)*.72)));
+ for(let i=0;i<3;i++){
+  const id=c.nextId++,at=g.state.time;
+  const result=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:'veteransColony'},'Strong',target,true);
+  if(result){c.arrivals++;g.state.walkDirty=true;return result;}
+ }
+ return null;
+}
+export function ensurePeer(g:Game){
+ if(!rivalIds(g).some(i=>g.tribe(i).alive&&livingPeople(g,i)>0))return foundCoastalPeer(g);
+ return null;
+}
 /** The tick hook body. */
 export function tickCivs(g:Game,dt:number){
- const c=g.state.civs;if(!c)return;
+ const c=g.state.civs??(g.state.time>900?(g.state.civs=emptyCivsState()):undefined);if(!c)return;
  const t=g.state.time,prev=t-Math.max(0,dt),W=CIVS_RUNTIME.reviewWindowSeconds,S=ARRIVAL_RULES.seasonSeconds;
+ if(Math.floor(t/45)!==Math.floor(prev/45)){
+  const living=rivalIds(g).filter(i=>g.tribe(i).alive&&livingPeople(g,i)>0);
+  if(t>900&&!living.length&&!c.rumours.length&&openSlots(g)>0){
+   const id=c.nextId++,side=RUMOUR_SIDES[id%4],lands=t+ARRIVAL_RULES.seasonSeconds;
+   c.rumours.push({id,at:t,lands,side,kind:'landSeekers'});
+   g.banner('Travelers report families seeking new land beyond the frontier',4);
+  }
+ }
  if(Math.floor(t/W)!==Math.floor(prev/W)){const list=rotation(g);if(list.length)reviewTeam(g,list[Math.floor(t/W)%list.length]);}
  if(Math.floor(t/S)!==Math.floor(prev/S))seasonCheck(g);
  if(c.rumours.length&&c.rumours.some(r=>r.lands<=t))landDue(g);

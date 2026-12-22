@@ -45,8 +45,7 @@ export function BuildingMaintenanceControls({
               aria-label="Repair build priority"
               value={b.constructionPriority ?? 1}
               onChange={(e) => {
-                setBuildingRepairPriority(g, b, Number(e.target.value) as 0 | 1 | 2);
-                engine.pushHud();
+                void engine.dispatch({kind:"building-repair",buildingId:b.id,action:"priority",priority:Number(e.target.value) as 0|1|2});
               }}
             >
               <option value={0}>Low</option>
@@ -66,9 +65,7 @@ export function BuildingMaintenanceControls({
           {p.actorId === null ? (
             <button
               onClick={() => {
-                const r = queueBuildingRepair(g, b.id);
-                if (!r.accepted) g.banner(r.reason, 4);
-                engine.pushHud();
+                void engine.dispatch({kind:"building-repair",buildingId:b.id,action:"queue"});
               }}
             >
               Resume paid repair
@@ -76,9 +73,7 @@ export function BuildingMaintenanceControls({
           ) : (
             <button
               onClick={() => {
-                const u = g.state.units.find((u) => u.id === p.actorId);
-                if (u) pauseBuildingRepair(g, u);
-                engine.pushHud();
+                void engine.dispatch({kind:"building-repair",buildingId:b.id,action:"pause"});
               }}
             >
               Pause repair
@@ -86,13 +81,12 @@ export function BuildingMaintenanceControls({
           )}
         </>
       ) : (
+        <> {issue&&<p role="status" className="text-parchment-dim">{issue}</p>}
         <button
           disabled={!!issue}
           title={issue || undefined}
           onClick={() => {
-            const r = queueBuildingRepair(g, b.id);
-            if (!r.accepted) g.banner(r.reason, 4);
-            engine.pushHud();
+            void engine.dispatch({kind:"building-repair",buildingId:b.id,action:"queue"});
           }}
         >
           Repair
@@ -101,7 +95,7 @@ export function BuildingMaintenanceControls({
                 .map(([k, n]) => `${n} ${k}`)
                 .join(" · ")}`
             : ""}
-        </button>
+        </button></>
       )}
     </details>
   );

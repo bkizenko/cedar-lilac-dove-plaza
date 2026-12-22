@@ -10,8 +10,18 @@ test('frame scheduler caps steps per frame so a long frame cannot freeze the tab
  let n=0;const r=advanceFrameSimulation(0,10,()=>{n++;});
  assert.ok(n<=FRAME_SIMULATION_RULES.maximumSteps);assert.ok(r.pendingSeconds<=FRAME_SIMULATION_RULES.maximumPendingSeconds);
 });
-test('speed command accepts 8 and the camera keeps pitch-driven view direction',()=>{
+test('speed command accepts 8 and the camera keeps pitch-driven view direction',async()=>{
  assert.match(fs.readFileSync('src/game/engineDispatch.ts','utf8'),/\[1,2,4,8\]\.includes\(command\.speed\)/);
- const w=fs.readFileSync('src/scene/world.ts','utf8');
- assert.ok(w.includes('terrain may move the eye, never the angle')||w.includes('Terrain may move the eye, never the angle'));
+ const {WorldView}=await import('../src/scene/world.ts'),THREE=await import('three');
+ const v={pan:{x:0,z:0},mapSize:1040,look:new THREE.Vector3(),tmpCam:new THREE.Vector3(),
+   yaw:1.12,pitch:.38,dist:58,camera:new THREE.PerspectiveCamera(),
+   cameraGround:{size:1040,height:(x,z)=>4+3*Math.sin(x/8)}};
+ for(const x of [0,12,45,80]){
+   v.look.x=x;
+   WorldView.prototype.updateCamera.call(v,1/60);
+   const direction=v.camera.getWorldDirection(new THREE.Vector3());
+   assert.ok(Math.abs(direction.y+Math.sin(.38))<1e-10);
+   assert.ok(Math.abs(direction.x+Math.sin(1.12)*Math.cos(.38))<1e-10);
+   assert.ok(Math.abs(v.camera.position.y-(4+.55+1.2+58*Math.sin(.38)))<1e-10);
+ }
 });

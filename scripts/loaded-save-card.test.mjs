@@ -12,9 +12,9 @@ test('load card names the copy that matches the loaded village, its age and the 
  assert.equal(loadedSlot(slots,500.4).kind,'latest');
  assert.equal(loadedSlot([...slots,slot('latest','Latest',now,200)].slice(1),200).kind,'protected','a protected restore is named even after Latest is re-saved');
  assert.equal(loadedSlot(slots,999),null);
- const f=loadedSaveFacts(slots,500,{rulersVersion:2},now,false);
+ const f=loadedSaveFacts(slots,500,{rulersVersion:2,forcesVersion:1,realmVersion:1,questsVersion:1,languagesVersion:1},now,false);
  assert.deepEqual(f,{copy:'Latest save',age:'2 min ago',rollback:'Rollback point: Protected copy, 2 h ago',repaired:[]});
- const old=loadedSaveFacts(slots,200,undefined,now,false);assert.equal(old.copy,'Protected save');assert.equal(old.rollback,null);assert.equal(old.repaired.length,1,'older save lists what started fresh, without the closing reassurance line');
+ const old=loadedSaveFacts(slots,200,undefined,now,false);assert.equal(old.copy,'Protected save');assert.equal(old.rollback,null);assert.equal(old.repaired.length,2,'older save lists what started fresh, without the closing reassurance line');
  const imp=loadedSaveFacts(slots,500,{rulersVersion:2},now,true);assert.equal(imp.copy,'Imported village file');assert.equal(imp.age,'just imported');
 });
 test('load card is mounted in Hearth and Classic, folded details, dismissible',()=>{

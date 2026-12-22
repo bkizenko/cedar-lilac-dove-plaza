@@ -36,12 +36,23 @@ export function NeedsTradeSheet({model,inboxOnly,busy,run}:{model:PlayerTradeMod
    {(model.goods.find(g=>g.kind==='silver')?.held||0)>=1&&<button type="button" className={button} disabled={busy} title="Strike 1 silver ingot into 28 coins at a market or town hall (Classical Age)" onClick={()=>run({kind:'strike-silver',silver:1})}>Strike coins from 1 silver</button>}
   </div>}
   {!inboxOnly&&<div className="flex flex-wrap items-center gap-2 border-t border-bronze/20 pt-2" aria-label="Regional goods">
-   {(['oliveOil','wine'] as const).map(k=><span key={k} className="flex flex-wrap items-center gap-1"><span className="text-parchment-dim">{Math.floor(model.goods.find(g=>g.kind===k)?.held||0)} {PLAYER_TRADE_NAMES[k].toLowerCase()}</span>
-    <button type="button" className={button} disabled={busy} title="Press 6 food of fruit and one pottery vessel (or a timber cask) into 2 jars where the climate allows" onClick={()=>run({kind:'press-regional',good:k,batches:1})}>Press</button>
-    <button type="button" className={button} disabled={busy||(model.goods.find(g=>g.kind===k)?.held||0)<1} title="Share one jar at table as food" onClick={()=>run({kind:'consume-regional',good:k,jars:1})}>Use a jar</button></span>)}
+   {(['oliveOil','wine'] as const).map(k=>{
+    const press=model.presses?.find(p=>p.kind===k),held=Math.floor(model.goods.find(g=>g.kind===k)?.held||0);
+    const recipe=press?`6 ${press.fruit===null?'food':'fruit'} + ${press.vessel} → ${press.yield} jars`:'Press a batch';
+    return <div key={k} className="w-full space-y-1">
+     <div className="flex flex-wrap items-center gap-1">
+      <strong className="mr-auto">{PLAYER_TRADE_NAMES[k]} · {held} held</strong>
+      {press?.importOnly&&model.partnerKnown
+       ?<button type="button" className={button} disabled={busy||get===k} onClick={()=>{if(give===k)setGive('wood');setGet(k);}}>{get===k?'Requested above':'Ask for jars'}</button>
+       :<button type="button" className={button} disabled={busy||!!press?.issue} title={press?.issue??recipe} onClick={()=>run({kind:'press-regional',good:k,batches:1})}>Press</button>}
+      <button type="button" className={button} disabled={busy||held<1} title="Share one jar at table as food" onClick={()=>run({kind:'consume-regional',good:k,jars:1})}>Use a jar</button>
+     </div>
+     <p className="text-parchment-dim">{press?.issue??recipe}{press&&press.fruit!==null&&!press.importOnly?` · ${press.fruit} fruit stored`:''}</p>
+    </div>;
+   })}
   </div>}
   {!inboxOnly&&<div className="flex flex-wrap items-center gap-2 border-t border-bronze/20 pt-2" aria-label="Clay containers">
-   <button type="button" className={button} disabled={busy} title="Make an amphora from 2 fired pottery vessels: more room for jars, more carried per trader" onClick={()=>run({kind:'craft-container',container:'amphora',count:1})}>Make amphora</button>
+   <button type="button" className={button} disabled={busy} title="Make an amphora from 2 fired pottery vessels: stores and transports wine and olive oil" onClick={()=>run({kind:'craft-container',container:'amphora',count:1})}>Make amphora</button>
    <button type="button" className={button} disabled={busy} title="Make a grain storage jar from 1 fired pottery vessel" onClick={()=>run({kind:'craft-container',container:'storageJar',count:1})}>Make storage jar</button>
   </div>}
   {offers.map(offer=>{

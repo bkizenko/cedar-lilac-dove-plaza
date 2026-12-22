@@ -19,12 +19,14 @@ test('one warned stage per review, a decision at breakaway, and the hall leaves 
  const n=g.state.tribes.length;g.state.time=d.expiresAt;const out=reviewHall(g,rec());assert.equal(out.left,true);
  assert.equal(g.state.buildings.find(b=>b.id===far.id).team,n);assert.equal(g.state.settlements.departed.at(-1).how,'expired');
 });
-test('autonomous: building orders inside its reach are refused with the reason; the levy stops; rivals see a softer target',()=>{
+test('autonomous: building orders remain available until breakaway; the levy stops; rivals see a softer target',()=>{
  const{g,far,rec}=strained();
  assert.equal(settlementsBuildRefusal(g,far.x+20,far.z),null);assert.equal(levyStep(rec()),3);assert.equal(softTargetModifier(g,1,0),0);
  rec().stage='restive';assert.equal(levyStep(rec()),2,'restive: one step lighter');
- rec().stage='autonomous';assert.match(settlementsBuildRefusal(g,far.x+20,far.z),/refuses new building orders/);
- assert.match(g.placementIssue('hut',far.x+20,far.z+20,0)??'',/refuses new building orders/);
+ rec().stage='autonomous';assert.equal(settlementsBuildRefusal(g,far.x+20,far.z),null);
+ rec().stage='breakaway';
+ assert.match(g.placementIssue('hut',far.x+20,far.z+20,0)??'',/broken away/);
+ rec().stage='autonomous';
  assert.equal(settlementsBuildRefusal(g,far.x+200,far.z),null,'outside its reach');assert.equal(levyStep(rec()),0);
  assert.ok(softTargetModifier(g,1,0)>0);assert.equal(softTargetModifier(g,1,2),0,'only the player as target');
  rec().resolution='tributary';assert.equal(levyStep(rec()),1,'a tributary pays a light levy');

@@ -186,6 +186,13 @@ export class CharacterRigLayer{
    const m=v.mesh;m.count=v.count;m.visible=v.count>0;m.castShadow=this.shadows&&!key.startsWith('far');
    if(v.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;draws++;tris+=v.count*((m.geometry.attributes.position?.count??0)/3);}
   }
+  // Release one stale outfit mesh per frame once it is no longer visible.
+  // The deterministic outfit generator recreates the same model on demand.
+  for(const [key,v] of this.variants){
+   if(v.count===0&&this.frame-v.lastUsed>300){
+    this.root.remove(v.mesh);v.mesh.geometry.dispose();v.mesh.dispose();this.variants.delete(key);break;
+   }
+  }
   this.stats.variants=this.variants.size;this.stats.draws=draws;this.stats.triangles=tris;
  }
  get object(){return this.root;}

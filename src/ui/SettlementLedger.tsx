@@ -2,7 +2,7 @@ import {lightingOf,setTorches,lightingStatus} from '../game/lighting';
 import {ExpeditionPanel} from "./ExpeditionPanel";
 import {MigrantTradePanel} from "./MigrantTradePanel";
 import {focusModeOf,setFocusMode,type FocusMode} from '../game/focusModes';
-import {foodGuardLabel} from '@/game/foodGuard';
+import {foodGuardLabel,invalidateFoodGuard} from '@/game/foodGuard';
 import {SocietyIdentityEditor} from './SocietyIdentityEditor';
 import {SocietyFlag} from './SocietyFlag';
 import {communityResidency} from '@/game/communities';
@@ -21,7 +21,7 @@ import {planStatus,planMissing} from "@/game/construction";
 import {workdayAt,solarTimeLabel} from "@/game/daylight";
 import {FARM_TOOLS,farmToolCondition,resumeFarmToolWork} from "@/game/farmTools";
 import {HAULAGE,resumeHaulageWork} from "@/game/haulage";
-import {villageAppeal,foodAttention} from "@/game/migration";
+import {villageAppeal,foodAttention,arrivalBlocker} from "@/game/migration";
 import {resumeWeaponWork,WEAPONS,combatPractice} from "@/game/warfare";
 import { personName, predisposition } from "@/game/people";
 import { DISCOVERIES } from "@/game/discovery";
@@ -192,7 +192,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
               }}
             >
               <option value="balanced">Balanced work</option>
-              <option value="food">Secure food reserves</option>
+              <option value="food">Food first · Emergency meals</option>
               <option value="build">Finish construction</option>
               <option value="wood">Gather timber</option>
               <option value="stone">Gather stone</option>
@@ -210,10 +210,12 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
             <select value={focusModeOf(g)} onChange={(e)=>{setFocusMode(g,e.target.value as FocusMode);engine.pushHud();}} title="Biases only free adults; your direct orders always win">
               <option value="none">Normal</option>
               <option value="craft">Crafting: finish and make equipment</option>
+              {s.settlements&&<option value="expansion">Expansion · Found chartered towns</option>}
               <option value="war">War footing: arms, drill, watch</option>
             </select>
           </label>
-          {foodGuardLabel(g)&&<p role="status"><strong>Food guard active</strong>{foodGuardLabel(g)!.slice('Food guard active'.length)}</p>}
+          <label className="block"><input type="checkbox" checked={s.starvationAlarm!==false} onChange={e=>{s.starvationAlarm=e.target.checked;invalidateFoodGuard(g);engine.pushHud();}}/> Automatic starvation alarm</label>
+          {foodGuardLabel(g)&&<p role="status">{foodGuardLabel(g)}</p>}
           <p>
             Changing priority reassigns village workers, including paused crafters and recalled residents.
             Carriers deliver first; returning explorers join on arrival. Active crafting, study, delegations,
@@ -234,14 +236,16 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
               <option value="stable">Consolidate the village</option>
               <option value="welcome">Welcome settlers when reserves allow</option>
               <option value="eager">Enthusiastically welcome settlers</option>
+              <option value="open">Actively invite settlers</option>
             </select>
           </label>
           <p>
             Births require spare housing, eight minutes of reserves and adults to support children.
-            Welcoming migrants permits arrivals with six minutes of reserves; enthusiastic welcomes need four and invite groups sooner. Food, shelter, health, rest and relations affect attraction. Childhood is compressed into six minutes;
+            Enthusiastic welcomes need 90 seconds of ready food and invite groups sooner. Food, shelter, health, rest and relations affect attraction. Childhood is compressed into six minutes;
             adult migration supports growth while they grow up.
           </p>
           <p>Food surplus attention: {Math.round(foodAttention(g)*100)}%. Larger reserves attract arriving families more often and raise raider interest after the opening grace period. Housing and food safeguards still apply. Palisades, gates and trenches protect approaches; leave a gate for your workers. Stone walls arrive in Iron, flooded moats in Medieval.</p>
+          <p role="status">{arrivalBlocker(g)}</p>
           <p>Settler attraction: {Math.round(villageAppeal(g)*100)}% · improve food security, spare housing, rest and peaceful relations. Exploration focus sends up to a quarter of adults (at most three); the others keep the village working.</p>
         </section>
       </div>

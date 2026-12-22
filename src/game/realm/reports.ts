@@ -13,7 +13,7 @@ export const severityRank=(s:Severity)=>SEVERITIES.indexOf(s);
 export const interrupts=(s:Severity)=>s==='decision'||s==='alarm';
 export const scopeKey=(s:Scope)=>s.kind==='realm'?'realm':s.kind==='village'?'v'+s.hallId:'r'+s.regionId;
 
-export type ReportInput={scope:Scope;severity:Severity;cause:string;text:string;jump:{x:number;z:number};orderId?:number;options?:{id:string;label:string}[];expiresAt?:number};
+export type ReportInput={/** Set false when the decision has a dedicated on-screen prompt. */announce?:boolean;scope:Scope;severity:Severity;cause:string;text:string;jump:{x:number;z:number};orderId?:number;options?:{id:string;label:string}[];expiresAt?:number};
 const interruptCount=new WeakMap<Game,{season:number;n:number}>();
 
 /** Files (or merges) one report. Returns the stored row. Never throws; no-op returning undefined when realm is off. */
@@ -21,7 +21,7 @@ export function fileReport(g:Game,input:ReportInput):Report|undefined{
  const realm=g.state.realm;if(!realm)return undefined;
  const now=g.state.time,key=scopeKey(input.scope),cause=input.cause.slice(0,80),text=input.text.slice(0,REALM_RULES.maxText);
  const half=Math.max(1,(g.state.worldOptions?.size||1040)/2-1),jump={x:Math.max(-half,Math.min(half,input.jump.x)),z:Math.max(-half,Math.min(half,input.jump.z))};
- const i=realm.reports.findIndex(r=>r.cause===cause&&scopeKey(r.scope)===key&&now-r.at<=REPORT_RULES.mergeWindowSeconds);
+ const i=realm.reports.findIndex(r=>r.cause===cause&&scopeKey(r.scope)===key&&(!input.options||input.options[0]?.id===r.options?.[0]?.id)&&(now-r.at<=REPORT_RULES.mergeWindowSeconds||r.text===text&&r.orderId!==undefined&&r.orderId===input.orderId));
  let row:Report;
  if(i>=0){
   const old=realm.reports[i];realm.reports.splice(i,1);
@@ -36,7 +36,8 @@ export function fileReport(g:Game,input:ReportInput):Report|undefined{
   // drop the oldest non-interrupting row first, then the oldest of any kind
   const k=realm.reports.findIndex(r=>!interrupts(r.severity));realm.reports.splice(k>=0?k:0,1);
  }
- if(interrupts(row.severity)&&i<0){
+ // Even urgent reports leave pause and playback speed under player control.
+ if(input.announce!==false&&interrupts(row.severity)&&i<0){
   const season=Math.floor(now/Math.max(1,seasonSecondsOf(g.state))),c=interruptCount.get(g);
   const n=c&&c.season===season?c.n:0;
   if(n<REPORT_RULES.interruptsPerSeason){interruptCount.set(g,{season,n:n+1});g.banner(row.text,REPORT_RULES.bannerSeconds);}

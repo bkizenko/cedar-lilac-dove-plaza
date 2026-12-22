@@ -7,7 +7,7 @@
 import {validCoastalCommissionState} from './coastalCommission';
 import {validSeaExplorationState} from './seaExploration';
 import {validDroppedCargoState} from './stolenCargo';
-import {validTradeNeedsState} from './tradeNeeds';
+import {validTradeNeedsState,validTradeQuote,type TradeOffer} from './tradeNeeds';
 import {validSeaStormState} from './seaStorms';
 import {validCoastalTradeState} from './coastalTrade';
 import {heldItems} from './traderInteraction';
@@ -35,6 +35,9 @@ export function scrubTradeState(s:Any):number{
       const parent=sys.root?s[sys.root]:s;
       const absent=!sys.root&&sys.lists.filter(k=>s[k]===undefined);
       if(!parent||typeof parent!=='object'||sys.lists.some(k=>!Array.isArray(parent[k])&&!(absent&&absent.includes(k))))continue;   // malformed root: genuine corruption, still rejected
+      // A corrupt price is not a stale reference. Dropping the offer could also
+      // discard reserved goods. Leave it intact for the strict trade validator.
+      if(sys.name==='tradeNeeds'&&parent.offers.some((o:TradeOffer)=>o&&!validTradeQuote(o)))continue;
       const view=(accepted:Record<string,Any[]>,unitsKept:Any[])=>{const p=sys.root?{...parent,...accepted}:accepted;return {...s,...(sys.root?{[sys.root]:p}:p),units:unitsKept};};
       const unitsFor=(accepted:Record<string,Any[]>)=>{const keepIds=sys.unitField&&sys.idsOf?sys.idsOf(accepted[sys.lists[0]],sys.lists[0]):undefined;
         return s.units.map((u:Any)=>{let c=u;if(sys.unitField&&u[sys.unitField]!==undefined&&!keepIds!.has(u[sys.unitField])){c={...c};c[sys.unitField]=undefined;}if(sys.keep&&!sys.keep(u)){c={...c};c.tradeCargoPending=undefined;}return c;});};

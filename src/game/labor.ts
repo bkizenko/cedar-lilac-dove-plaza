@@ -1,33 +1,40 @@
 import type {Game} from './sim';
-import {pauseQueuedCrafting} from './crafting';
+import {reservedVoyager} from './playerSeaVoyages';
 import type {GameState,Unit} from './types';
 import {isDependent} from './settlement';
+import {invalidateFoodGuard} from './foodGuard';
+import {onGuardDuty} from './guardDuty';
 
 /** Release old reservations as a group before anyone claims the new work. */
 export function applyLaborPriority(g:Game,policy:NonNullable<GameState['laborPolicy']>){
   g.state.laborPolicy=policy;
-  pauseQueuedCrafting(g);
+  invalidateFoodGuard(g);
+  // A focus change must not silently cancel paid orders waiting for a bench.
   if(policy==='trade')for(const route of g.state.routes)if(!route.paused)route.t=Math.min(route.t,1);
   const available:Unit[]=[];
   for(const u of g.state.units){
-    if(u.team!==0||u.hp<=0||u.prisoner||isDependent(g,u))continue;
+    if(u.team!==0||u.hp<=0||u.prisoner||isDependent(g,u)||reservedVoyager(g,u.id))continue;
     if(u.emergency){u.emergency.job=null;u.emergency.jobLock=false;u.emergency.resume=undefined;continue;}
-    if(u.type!=='worker'||u.boat)continue;
+    if((u.type!=='worker'&&!(policy==='food'&&u.militia))||u.boat||onGuardDuty(g,u)||u.order==='attack'||u.order==='attackmove')continue;
     // Paid active projects and dispatched shipments keep their commitments.
     // Paused projects are stored progress, not a reason to exclude a worker.
     if(u.productionProjectId!==undefined&&g.state.production?.projects.some(p=>p.id===u.productionProjectId&&p.actorId===u.id&&!['paused','stored','complete','lost'].includes(p.phase)))continue;
-    if(u.buildingRepairId!==undefined||u.practicalHelper&&u.practicalHelper.phase!=='paused'||u.envoy||u.order==='trade'||u.visit||u.foundingJourney||u.studyCrop||u.drill!=null||
+    if(u.waterWork||u.escortId!==undefined||u.buildingRepairId!==undefined||u.practicalHelper&&u.practicalHelper.phase!=='paused'||u.envoy||u.order==='trade'||u.visit||u.foundingJourney||u.studyCrop||u.drill!=null||
       (u.order==='hold'&&(u.copperStudy&&!u.copperStudy.paused||u.tamingWork&&!u.tamingWork.paused||u.husbandryWork&&!u.husbandryWork.paused||u.weaponWork&&!u.weaponWork.paused||u.haulageWork&&!u.haulageWork.paused||u.farmToolWork&&!u.farmToolWork.paused)))continue;
-    u.job=null;u.jobLock=false;u.huntOnly=false;u.searchJob=undefined;u.workCheckAt=0;
+    if(u.jobLock)continue;
+    if(u.expedition||u.scout||u.scoutProvisions||u.seaExplorationId||u.order==='explore'&&!u.searchJob)continue;
+    // A village focus steers new work; avoid interrupting an entire economy
+    // and discarding walking time. Explicit player priorities can still
+    // redirect idle residents immediately.
+    if(u.order==='gather'&&u.node&&policy==='balanced')continue;
+    if(u.order==='gather'&&u.node&&policy!=='food'&&((u.id%3)!==0||u.job===policy))continue;
+    u.job=null;u.jobLock=false;u.huntOnly=policy==='food'&&!!u.militia;u.searchJob=undefined;u.workCheckAt=0;
     u.blockedTask=undefined;u.retryWorkAt=undefined;u.node=null;u.target=null;u.attackDestination=null;u.pillage=-1;
     if(u.recalled){u.stationOnArrival=false;continue;}
-    if(u.expedition){
-      if(policy==='explore'&&u.order==='explore'&&!u.expedition.returning)continue;
-      u.scout=undefined;u.expedition.returning=true;u.order='move';const home=g.campOf(0);u.tx=home.x;u.tz=home.z;
-      u.workReason='Returning from exploration to join the new village focus';continue;
-    }
+    if(u.expedition)continue;
     g.interruptMission(u);
     u.stationOnArrival=undefined;u.gatherT=0;
+    if(policy==='food'&&u.militia)u.huntOnly=true;
     u.order=u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0)?'return':'idle';
     if(u.order==='idle')available.push(u);
   }

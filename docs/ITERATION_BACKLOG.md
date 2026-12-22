@@ -180,3 +180,12 @@ Remaining: substantial overhaul work in the requirements audit/catalogue. Report
 Implemented provisions for player exploration, finite wilderness forage, night camps and return/refund; ordinary civilian sleep/storm refuge with fatigue and a night-work setting; independent rival scouting; sparse traffic paths shared by all factions; physical survivor refounding and prospering rival expansion using existing residents and timber; player secondary halls with timber and labor requirements; resident names/traits/parents and village life history. Mineral grades no longer reroll. Save fields remain optional with corruption rejection. The protected current village was resumed paused on port 8086 with its original 5 people and 80/39/16 stores.
 
 Remaining limitations are explicit in HUMAN_DEVELOPMENT_CATALOGUE.md. Scout knowledge is currently shared while away; incoming traders still have a legacy knowledge shortcut. Local community records currently share faction stores; they are not yet independent regional economies. Survival, development, diplomacy and combat still need the remaining accepted chains. Do not claim the 120-item overhaul is complete.
+
+## Current development loop — 21 December 2026
+Working source: hw-work/game; preserve the current integrated December 20+ history, recovered live village, and original score. Complete coherent playable batches and update CURRENT_HANDOFF.md. Current priorities:
+1. Independent settlement scopes, persistent local economic flow/accounting, self-sufficiency, physical inter-town transfer and autonomous growth.
+2. Imperial tribute, troop and labor commands, loyalty and local defense.
+3. Competitive rival survival, migration and expansion, genuine exploration/contact.
+4. Animal capture/keeper and clothing chain usability; resource funnel and bottlenecks; food reliability.
+5. Original music/localized effects, later eras, rendering/AI scalability, and remaining Game Bible.
+No forced screen control or reload; verified recovery export before hazardous update. Test at subsystem boundaries, publish batched changes rather than every edit.

@@ -20,30 +20,37 @@ export function probeWorld(game:Game,cam:Cam,seed:number,paused:boolean,mood:'pe
  let fire:number|undefined,mill:number|undefined;
  const musicOn=s.worldOptions?.musicVersion===1,gp:GatherPerson[]=[];
  for(const b of s.buildings){
-  if(b.team!==0||b.hp<=0||b.build<1)continue;const d=Math.hypot(b.x-cam.x,b.z-cam.z);
+  if(b.hp<=0||b.build<1||(b.team!==0&&!game.visibleAt?.(b.x,b.z)))continue;const d=Math.hypot(b.x-cam.x,b.z-cam.z);
   if(FIRE_TYPES.has(b.type)&&(fire===undefined||d<fire))fire=d;if(b.type==='watermill'&&(mill===undefined||d<mill))mill=d;}
  const emitters:Emitter[]=[];let people=0,crowd=0,working=0,mine=0;const counts=new Map<SfxKind,number>();
- const add=(kind:SfxKind,x:number,z:number)=>{const n=counts.get(kind)??0;if(n>=6)return;counts.set(kind,n+1);emitters.push({kind,x,z});};
+ // In a large village the nearest six of each type win, not the oldest six IDs.
+ const add=(kind:SfxKind,x:number,z:number)=>{const n=counts.get(kind)??0;if(n<6){counts.set(kind,n+1);emitters.push({kind,x,z});return;}
+  let far=(x-cam.x)**2+(z-cam.z)**2,slot=-1;for(let i=0;i<emitters.length;i++){const e=emitters[i];if(e.kind!==kind)continue;const d=(e.x-cam.x)**2+(e.z-cam.z)**2;if(d>far){far=d;slot=i;}}if(slot>=0)emitters[slot]={kind,x,z};};
  const wet=(x:number,z:number)=>game.height(x,z)<game.waterAt(x,z)+.35;
  for(const u of s.units){if(u.hp<=0)continue;
-  if(u.team===0){mine++;if(u.order==='gather'||u.order==='build')working++;}
-  const d=Math.hypot(u.x-cam.x,u.z-cam.z);if(d>160)continue;
+  if(u.team===0){
+   mine++;
+   if(u.order==='gather'||u.order==='build')working++;
+   // Only a living player carrier can open the trading theme. Never leak an unseen rival.
+   if(u.order==='trade'&&!u.prisoner)tradeActive=true;
+  }
+  const d=Math.hypot(u.x-cam.x,u.z-cam.z);if(d>160||(u.team!==0&&!game.visibleAt?.(u.x,u.z)))continue;
   if(musicOn&&d<=130)gp.push({team:u.team,x:u.x,z:u.z});
   if(d<90)people++;if(d<14)crowd++;
   const moving=Math.abs(u.vx)+Math.abs(u.vz)>.15;
   if((u.order==='attack'||u.order==='attackmove')&&u.cd>0&&d<140){add('clash',u.x,u.z);continue;}
   if(moving){if(d<30)add(wet(u.x,u.z)?'step_water':footstepFor(season==='Winter'?'snow':'grass'),u.x,u.z);continue;}
-  const tool=toolFor(u.order,u.job);// axe and pick strikes are sounded from the swing animation itself (see drainWorkImpacts), not sampled here
-  if(tool&&d<70&&!(u.order==='gather'&&(tool==='axe'||tool==='pick')))add(tool,u.x,u.z);
+  const tool=toolFor(u.order,u.job); // Mining and recorded chopping are timed to the visible strike. Building remains silent.
+  if(tool&&tool!=='axe'&&tool!=='hammer'&&tool!=='pick'&&d<70)add(tool,u.x,u.z);
  }
- // animals: herd and pen calls, positional and distance-gated (the emitter sampler and voice budget keep them sparse)
- for(const c of [...(s.livestock??[]),...s.wildlife]){if(c.hp<=0)continue;const kind=ANIMAL_SFX[c.species];if(!kind)continue;
-  const d=Math.hypot(c.x-cam.x,c.z-cam.z);if(d<90&&!(c as {carcass?:unknown}).carcass)add(kind,c.x,c.z);}
- const livestock=((s as unknown as Record<string,unknown>).sheep as unknown[]|undefined)?.length??0;
+ // Only actual nearby, visible animals make calls; no empire-wide fake herd noises.
+ for(const herd of [s.livestock??[],s.wildlife])for(const c of herd){if(c.hp<=0)continue;const kind=ANIMAL_SFX[c.species];if(!kind)continue;
+  const d=Math.hypot(c.x-cam.x,c.z-cam.z);if(d<90&&!(c as {carcass?:unknown}).carcass&&game.visibleAt?.(c.x,c.z))add(kind,c.x,c.z);}
+ // Real animal calls are already represented by positional emitters.
  const gatherings=musicOn?gatheringsOf(game,gp,cam,hour,seed):undefined;
  return {paused,biome,emitters,listener:cam,...(gatherings?{gatherings}:{}),
   score:{mood,hour,season,age:s.tribes[0]?.age??0,work:Math.min(1,working/Math.max(1,mine)*1.6),tradeActive,seed},
-  env:{biome:biome as 'plains'|'forest'|'hills',coastal,season:season as 'Spring',hour,weather:s.weather as 'clear',waterDistance:water,litFireDistance:fire,people,millDistance:mill,livestock:Math.min(livestock,40),crowd}};
+  env:{biome:biome as 'plains'|'forest'|'hills',coastal,season:season as 'Spring',hour,weather:s.weather as 'clear',waterDistance:water,litFireDistance:fire,people,millDistance:mill,livestock:0,crowd}};
 }
 
 /** Language stock of a society (languages state when present, else a seeded stock). Read-only. */

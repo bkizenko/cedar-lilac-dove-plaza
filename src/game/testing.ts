@@ -1,3 +1,4 @@
+import {lastWorldAge} from './ladder/industry';
 import {launchRiverboat} from './boats';
 import {isDependent} from './settlement';
 import type {Game} from './sim';
@@ -44,7 +45,8 @@ export function testAction(g:Game,action:TestAction){
 export function testSetAge(g:Game,age:number):string[]{
  if(!g.testMode)return [];
  const t=g.tribe(0),opened:string[]=[];
- const next=Math.max(0,Math.floor(age));
+ if(!Number.isFinite(age))return [];
+ const next=Math.max(0,Math.min(lastWorldAge(g.state),Math.floor(age)));
  const raise=next>t.age;
  t.age=next;g.state.age=next;
  if(raise){

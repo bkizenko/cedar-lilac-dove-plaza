@@ -1,0 +1,6 @@
+.hw-send-settlers{display:grid;min-width:0;gap:5px;border-top:1px solid var(--hw-line);padding-block:10px;overflow-wrap:anywhere}
+.hw-send-settlers>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.hw-send-settlers button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal}
+.hw-send-settlers button:disabled{opacity:.62;cursor:default}
+.hw-send-settlers p,.hw-send-settlers small{font-size:var(--hw-fs-s,14px);line-height:1.38;color:var(--hw-dim);margin:0}
+.hw-send-settlers [role=status]{color:var(--hw-gold)}

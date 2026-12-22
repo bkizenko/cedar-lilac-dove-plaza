@@ -1,0 +1,21 @@
+/* Painted above the optional map layers. Pointer input stays on the terrain canvas. */
+.map-hall-marker{position:absolute;z-index:1;pointer-events:none;width:14px;height:14px;transform:translate(-50%,-50%);overflow:visible}
+.map-hall-marker.is-near{z-index:2}
+.map-hall-switch{display:flex;align-items:stretch;gap:3px;min-width:0;line-height:1.1;margin:3px 0}
+.map-hall-switch button{pointer-events:auto;flex:none;display:flex;align-items:center;justify-content:center;background:var(--hw-panel,#312619);color:var(--hw-gold-2,#ffe2a5);border:1px solid var(--hw-line-strong,#927345);border-radius:var(--hw-ctl-r,6px);padding:0;min-width:38px;min-height:40px;cursor:pointer}
+.map-hall-switch .map-hall-label{flex:1;min-width:0;gap:2px;flex-direction:column;font-size:14px}
+.map-hall-label b,.map-hall-label small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-hall-label small{color:var(--hw-text,#fff1d1);font-size:12px}
+.map-hall-switch button:focus-visible,.map-hall-switch button:hover{outline:2px solid var(--hw-gold-2,#ffe2a5);outline-offset:-2px}
+.hw .map-hall-switch{margin:0}
+.hw .map-hall-switch button{min-height:var(--hw-ctl-s);min-width:var(--hw-ctl-s)}
+.hw .map-hall-switch .map-hall-label{min-width:0}
+.hw .map-hall-switch .hw-map-collapse{position:static;min-width:var(--hw-ctl-s);box-shadow:none}
+.hw .map-hall-switch .hw-map-collapse svg{width:22px;height:22px}
+.hw:has(.hw-mapdock .map-hall-switch){--hw-mapdock-h:calc(var(--hw-mapdock-w) + 192px + var(--hw-ctl-s) + var(--hw-u))}
+.map-camera-zoom{position:absolute;z-index:3;display:flex;gap:3px;right:5px;bottom:5px;pointer-events:auto}
+.world-minimap .map-camera-zoom button{display:grid;place-items:center;min-width:32px;min-height:32px;padding:0;border-radius:8px;color:var(--hw-gold-2,#ffdfa5);background:rgba(41,29,18,.89);border:1px solid #b69a63;cursor:pointer;box-shadow:0 1px 5px #190d0466}
+.world-minimap .map-camera-zoom button:is(:hover,:focus-visible){outline:2px solid var(--hw-gold,#e5b24e);outline-offset:-2px}
+@media(pointer:coarse){.world-minimap .map-camera-zoom button{min-width:44px;min-height:44px}}
+.map-town-dot{position:absolute;z-index:1;width:6px;height:6px;box-sizing:border-box;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;background:#ffdf96;border:1px solid #39260f}
+.map-town-dot.is-building{background:#362819;color:#efd79b;border-color:currentColor}

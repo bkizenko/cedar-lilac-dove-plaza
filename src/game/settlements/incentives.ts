@@ -15,12 +15,13 @@ import {answerReportOption,type DecisionResult} from './decisions';
 export const INCENTIVE_RULES={get reviewSeconds(){return CLAIM_RULES.reviewSeconds;},get gapSeconds(){return GAP_RULES.checkSeconds;}};
 const clocks=new WeakMap<Game,{gap:number;review:number}>();
 const due=(now:number,last:number|undefined,every:number)=>last===undefined||now<last||now-last>=every;
+import {reviewTowns} from './localWork';
 export function tickIncentives(g:Game){
  if(!g.state.settlements)return;
  ensureClaimModifier();
  const now=g.state.time,c=clocks.get(g)??{gap:-Infinity,review:-Infinity};
  if(due(now,Number.isFinite(c.gap)?c.gap:undefined,INCENTIVE_RULES.gapSeconds)){c.gap=now;tickRouteGaps(g);}
- if(due(now,Number.isFinite(c.review)?c.review:undefined,INCENTIVE_RULES.reviewSeconds)){c.review=now;reviewClaims(g);reviewVolunteers(g);}
+ if(due(now,Number.isFinite(c.review)?c.review:undefined,INCENTIVE_RULES.reviewSeconds)){c.review=now;reviewClaims(g);reviewVolunteers(g);reviewTowns(g);}
  clocks.set(g,c);
 }
 /** One entry point for every settlements report option (S2 hall decisions, S3 volunteer parties). */

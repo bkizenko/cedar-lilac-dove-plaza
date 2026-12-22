@@ -1,3 +1,4 @@
+import {matchesWorkplace} from './workplaceTypes';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import type {KnowledgeTopic,KnowledgeActionResult} from './knowledge';
@@ -17,7 +18,7 @@ function proposal(g:Game,kind:'author'|'study'|'replicate',recordId?:number,auth
  const method=kind==='author'?authorMethod:rec!.source.recipe,title=methodRecordTitle(method).toLowerCase();
  const recipe:ProductionRecipe=kind==='author'?'authorCordageRecord':kind==='study'?'studyCordageRecord':method;
  const workplace=kind==='author'?'kiln':kind==='study'?'hearth':PRODUCTION_RECIPES[method].workplace,name=BUILDINGS[workplace].name.toLowerCase();
- const sites=g.state.buildings.filter(b=>b.team===0&&g.finished(b)&&b.type===workplace);
+ const sites=g.state.buildings.filter(b=>b.team===0&&g.finished(b)&&matchesWorkplace(b.type,workplace));
  let issue=kind==='author'?`Need a maker with ${R.qualifiedBatches} actual delivered ${title} batches at a reachable cache`:kind==='study'?'Bring an available learner to the actual returned record cache':`Need a living learner who studied this record and can reach a ${name}`;
  if(!sites.length)return{issue:kind==='author'?'Finish a kiln to fire the physical record':kind==='study'?'Finish a hearth for paid study':`Finish a ${name} for actual ${title} replication`};
  for(const u of g.state.units.filter(u=>free(g,u))){

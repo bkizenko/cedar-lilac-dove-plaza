@@ -1,8 +1,10 @@
+import {ClothingCard} from './ClothingCard';
 import {knowledgeDateLabel,KNOWLEDGE_STATE_LABELS,KNOWLEDGE_SOURCE_LABELS} from '../game/knowledgeEvidence';
 import {useMemo,useState} from 'react';
 import {BookOpen,ChevronDown,ChevronRight,FlaskConical,Wheat,Hammer,Ship,House,Leaf,Shield} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import {knowledgeReport,runKnowledgeAction,type KnowledgeStage,type KnowledgeTopic,type KnowledgeAction,type KnowledgeActionResult} from '../game/knowledge';
+import {HerdGuide,herdGuideRows} from './HerdGuide';
 import {GameTooltip} from './GameTooltip';
 import {useLifecycleAction} from './useLifecycleAction';
 const STAGE_LABELS:Record<KnowledgeStage,string>={need:'Unexplored',observation:'Observed',experiment:'In progress',proven:'Established',adoption:'In use'};
@@ -38,17 +40,27 @@ export function KnowledgeTopicRow({topic,onAction}:{topic:KnowledgeTopic;onActio
  </article>;
 }
 /** Knowledge is visible evidence and actual work, never a passive science queue. */
-export function KnowledgePanel({engine,expanded=false,onChooseSite}:{engine:Engine;expanded?:boolean;onChooseSite?:()=>void}){
- const [open,setOpen]=useState(false),[feedback,setFeedback]=useState(''),[revision,setRevision]=useState(0),[search,setSearch]=useState(''),[activeOnly,setActiveOnly]=useState(false);
+export function KnowledgePanel({engine,expanded=false,onChooseSite,advanceTo}:{engine:Engine;expanded?:boolean;onChooseSite?:()=>void;advanceTo?:{index:number;name:string}}){
+ const [open,setOpen]=useState(false),[feedback,setFeedback]=useState(''),[revision,setRevision]=useState(0),[search,setSearch]=useState(''),[filter,setFilter]=useState<'all'|'active'|'age'>('all');
  const g=engine.game,show=expanded||open,lifecycle=useLifecycleAction(engine);
  const report=useMemo(()=>show?knowledgeReport(g):null,[g,g.state,Math.floor(g.state.time),show,revision]);
  const act=(id:string)=>{const epoch=engine.dispatchEpoch;void lifecycle.run(async():Promise<KnowledgeActionResult>=>{if(id.startsWith('records:buy:'))return engine.dispatch({kind:'method-record-purchase',recordId:Number(id.split(':')[2])});if(id.startsWith('records:cancel-purchase:'))return engine.dispatch({kind:'cancel-method-record-purchase',unitId:Number(id.split(':')[2])});return runKnowledgeAction(g,id);},result=>{if(epoch!==engine.dispatchEpoch)return;if(result.accepted&&result.placement){if(g.state.placing!==result.placement)engine.setPlacing(result.placement);onChooseSite?.();}setFeedback(result.reason);setRevision(n=>n+1);g.banner(result.reason,5);engine.pushHud();});};
- const topics=report?.topics.filter(topic=>(!activeOnly||topic.stage==='experiment')&&`${topic.title} ${topic.id}`.toLowerCase().includes(search.trim().toLowerCase()))||[];
+ const countsForAge=(topic:KnowledgeTopic)=>!!advanceTo&&topic.id.startsWith('method:')&&topic.metrics.eraHint===advanceTo.index;
+ const canFilter=advanceTo&&report?.topics.some(countsForAge);
+ const current=filter==='age'&&!canFilter?'all':filter;
+ const topics=report?.topics.filter(topic=>(current==='all'||(current==='active'?topic.stage==='experiment':countsForAge(topic)))&&`${topic.title} ${topic.id}`.toLowerCase().includes(search.trim().toLowerCase()))||[];
+ const showClothing=current==='all'&&(!search.trim()||/cloth|outfit|warm|coat|tunic|fibre|fiber|wool|hide|leather|garment/i.test(search));
  const content=report&&<fieldset disabled={lifecycle.busy} className="space-y-2 border-0 py-2 text-parchment">
   <label className="block"><span className="sr-only">Find a skill</span><input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Find a skill…" className="w-full rounded-md border border-parchment/20 bg-ink-soft px-3 py-2 text-sm"/></label>
-  <div className="flex items-center gap-2 text-xs"><button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={!activeOnly} onClick={()=>setActiveOnly(false)}>All skills</button><button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={activeOnly} onClick={()=>setActiveOnly(true)}>In progress · {report.topics.filter(topic=>topic.stage==='experiment').length}</button></div>
+  <div className="flex flex-wrap items-center gap-2 text-xs">
+   <button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='all'} onClick={()=>setFilter('all')}>All skills</button>
+   {canFilter&&<button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='age'} onClick={()=>setFilter('age')}>Counts for {advanceTo.name}</button>}
+   <button type="button" className="rounded px-2 py-1 aria-pressed:bg-parchment/10" aria-pressed={current==='active'} onClick={()=>setFilter('active')}>In progress · {report.topics.filter(topic=>topic.stage==='experiment').length}</button>
+  </div>
+  {current==='all'&&<HerdGuide game={g} search={search}/>}
+  {showClothing&&<ClothingCard engine={engine} withWardrobeAction/>}
   <div>{topics.map(topic=><KnowledgeTopicRow key={topic.id} topic={topic} onAction={act}/>)}</div>
-  {!topics.length&&<p className="text-xs text-parchment-dim">No matching skills.</p>}
+  {!topics.length&&!showClothing&&(current!=='all'||!herdGuideRows(g,search).length)&&<p className="text-xs text-parchment-dim">No matching skills.</p>}
   {g.state.paused&&<p className="text-xs text-parchment-dim">Paused · resume to continue work.</p>}
   {(lifecycle.error||feedback)&&<p role="status" aria-live="polite" className="text-xs">{lifecycle.error||feedback}</p>}
  </fieldset>;

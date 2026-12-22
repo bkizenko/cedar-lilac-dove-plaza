@@ -79,20 +79,24 @@ test('spatial: attenuates with distance, culled at max, pans by side, zoom thins
  assert.equal(attenuation(5e7,SFX_SPECS.click.spatial),1,'ui click is non-positional');
 });
 test('voice budget: cooldown, per-kind cap, global cap, priority eviction, release',()=>{
- const b=new VoiceBudget(4);assert.ok(b.acquire('axe',1,0));assert.equal(b.acquire('axe',1,.1),null,'cooldown');assert.ok(b.acquire('axe',1,1));assert.ok(b.acquire('axe',1,2));assert.equal(b.acquire('axe',.5,3),null,'kind cap, weaker loses');
+ const b=new VoiceBudget(4);assert.ok(b.acquire('axe',1,0));assert.equal(b.acquire('axe',1,.1),null,'cooldown');assert.ok(b.acquire('axe',1,1));assert.equal(b.acquire('axe',1,2),null,'recorded impacts are capped at two');assert.equal(b.acquire('axe',.5,3),null,'kind cap, weaker loses');
  const stronger=b.acquire('axe',1.5,4);assert.ok(stronger&&stronger.evicted.length===1);assert.ok(b.active<=4);
  const full=new VoiceBudget(2);full.acquire('clash',1,0);full.acquire('hammer',1,0);assert.equal(full.acquire('step_grass',.3,0),null,'footstep cannot evict');
  const h=full.acquire('horn',1,0);assert.ok(h&&h.evicted.length===1,'horn evicts');assert.equal(full.active,2);
  const r=new VoiceBudget(1),v=r.acquire('hen',1,0);r.release(v.id);assert.equal(r.active,0);assert.equal(r.acquire('dog',.001,0),null,'inaudible never acquires');
  const big=new VoiceBudget(20),kinds=Object.keys(SFX_SPECS);let t=0;for(let i=0;i<5000;i++){t+=.01;big.acquire(kinds[i%kinds.length],.5+(i%7)/10,t);assert.ok(big.active<=20);}
 });
-test('sfx and env recipes: every kind synthesises, finite bounded params, deterministic, no files',()=>{
+test('sfx and env recipes are deterministic and the mixer uses only the bundled CC0 axe samples',()=>{
  for(const k of Object.keys(SFX_SPECS)){const a=sfxRecipe(k,seededRandom(4)),b=sfxRecipe(k,seededRandom(4));assert.deepEqual(a,b);assert.ok(a.length>0,k);
   for(const p of a){for(const v of[p.f0,p.f1??1,p.atk,p.dur,p.gain,p.fc??1,p.at??0])assert.ok(Number.isFinite(v)&&v>=0,k);assert.ok(p.dur>0&&p.dur<=4&&p.gain<=1,k);assert.ok(['noise','sine','triangle','sawtooth','square'].includes(p.wave));if(p.wave!=='noise')assert.ok(p.f0>=20&&p.f0<=20000,k);}}
  for(const e of['bird','cricket','frog','crackle','creak','thunder','animal','drip','murmurBurst'])for(const biome of['forest','plains','wetland','hills','tundra'])assert.ok(envRecipe(e,biome,7,seededRandom(2)).length>0,e);
  assert.notDeepEqual(sfxRecipe('axe',seededRandom(1)),sfxRecipe('axe',seededRandom(2)),'varied per hit');
  const mixSrc=readFileSync(new URL('../src/scene/audioMix.ts',import.meta.url),'utf8').replace(/\/\*\*[\s\S]*?\*\//g,'');assert.ok(!/Math\.random|AudioContext|fetch\(|\.mp3|\.ogg|\.wav\b/.test(mixSrc),'pure, asset-free');
- const wire=readFileSync(new URL('../src/game/proceduralAudio.ts',import.meta.url),'utf8').replace(/\/\*\*[\s\S]*?\*\//g,'');assert.ok(!/Math\.random|fetch\(|\.mp3|\.ogg|\.wav\b|new Audio\(/.test(wire),'wiring is asset-free and seeded');
+ const wire=readFileSync(new URL('../src/game/proceduralAudio.ts',import.meta.url),'utf8').replace(/\/\*\*[\s\S]*?\*\//g,'');
+ assert.ok(wire.includes('fetch(`/audio/sfx/axe-${i}.ogg`)'),'recordings decoded from same-origin assets');
+ assert.ok(!/Math\.random|\.mp3|\.wav\b|new Audio\(/.test(wire),'work effects are not streaming music');
+ for(const i of [1,2,3])assert.equal(readFileSync(new URL(`../public/audio/sfx/axe-${i}.ogg`,import.meta.url)).subarray(0,4).toString(),'OggS');
+ assert.ok(readFileSync(new URL('../public/licenses/woodcutting.txt',import.meta.url),'utf8').trim());
 });
 test('surface, tool and legacy mapping',()=>{
  assert.equal(footstepFor('snow'),'step_snow');assert.equal(footstepFor('unknown'),'step_grass');assert.equal(footstepFor('shallow'),'step_water');

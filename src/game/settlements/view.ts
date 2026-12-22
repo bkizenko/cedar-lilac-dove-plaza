@@ -8,16 +8,17 @@
 import type {Game} from '../sim';
 import type {Stage} from '../breakaways';
 import {personName} from '../people';
+import {planStatus} from '../construction';
 import {hearthLedger,crowdedLabel,type HallHearth} from './hearthCap';
 import {CHARTER_DEFS,isTracked,effectiveLevy,OUTPOST_POLITICS_RESIDENTS} from './charters';
 import {TERM_DEFS} from './terms';
 import {TERM_RANGES,CHARTERS,type Charter,type HallRecord,type TermId} from './schema';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,SPECIALITY_RULES,specialityFamily,type SpecialityId} from './speciality';
-import {choiceLabels,optionId as hallOptionId,type HallChoice} from './decisions';
-import {partyOptionId,PARTY_CHOICES,VOLUNTEER_RULES,type PartyChoice} from './volunteers';
+import {hallAnswerPending,choiceLabels,optionId as hallOptionId,type HallChoice} from './decisions';
+import {distantTownSite,waitingParties,partyOptionId,PARTY_CHOICES,VOLUNTEER_RULES,type PartyChoice} from './volunteers';
 import {gapViews,usedRouteGaps,GAP_RULES} from './routeGap';
 import {CLAIM_RULES} from './frontierClaim';
-import {foundingCard,cardProjection,FOUNDING_RULES,type FoundingCard} from './foundingCard';
+import {foundingCard,cardProjection,FOUNDING_RULES,hallRequirements,canBuildHall,type FoundingCard} from './foundingCard';
 import {MOTIVE_DEFS} from '../motives/index';
 import type {Projection} from './project';
 import type {FrontierClaim,VolunteerParty} from './incentivesState';
@@ -39,7 +40,7 @@ const rivalName=(g:Game,team:number)=>g.tribe(team)?.name??`society ${team}`;
 export const STAGE_LABEL:Record<Stage,string>={loyal:'Loyal',restive:'Restive',autonomous:'Autonomous',breakaway:'Breaking away'};
 export const STAGE_LINE:Record<Stage,string>={
  loyal:'It follows your orders.',restive:'People grumble. Orders are slower and it may refuse the levy.',
- autonomous:'It governs itself and ignores orders. You can concede, regrant or wait.',breakaway:'It is leaving. You must recognise it, take tribute, march on it or concede.'};
+ autonomous:'It manages local work. You can still place buildings, concede or regrant its charter.',breakaway:'It is leaving. You must recognise it, take tribute, march on it or concede.'};
 export type AllegianceBand='secure'|'wavering'|'strained'|'failing';
 /** The bar's colour band: breakaway steps are at pressure .35 / .55 / .75, that is allegiance 65 / 45 / 25. */
 export const allegianceBand=(a:number):AllegianceBand=>a>=65?'secure':a>=45?'wavering':a>=25?'strained':'failing';
@@ -56,7 +57,7 @@ export function termLines(rec:Pick<HallRecord,'terms'>,limit=8):TermLine[]{
 
 export type HallDecision={hall:number;stage:'autonomous'|'breakaway';expiresIn:number|null;options:{id:string;choice:HallChoice;label:string}[]};
 export type HallRow={hall:number;name:string;capital:boolean;charter:Charter|null;charterLabel:string;charterLine:string;
- residents:number;capacity:number;ceiling:number;crowded:boolean;crowdedLine:string;room:number;
+ civic:HallHearth['civic'];residents:number;capacity:number;ceiling:number;crowded:boolean;crowdedLine:string;room:number;
  /** null for the capital, an untracked outpost and a daughter */allegiance:number|null;band:AllegianceBand|null;stage:Stage|null;stageLabel:string;stageLine:string;
  politics:boolean;terms:TermLine[];levy:string;
  speciality:{id:SpecialityId|null;label:string;options:{id:SpecialityId;label:string}[]}|null;specialityLine:string;
@@ -64,11 +65,9 @@ export type HallRow={hall:number;name:string;capital:boolean;charter:Charter|nul
 
 function decisionOf(g:Game,rec:HallRecord):HallDecision|null{
  if(rec.stage!=='autonomous'&&rec.stage!=='breakaway')return null;
- const report=rec.decision?g.state.realm?.reports.find(r=>r.id===rec.decision!.reportId):undefined;
- if(!rec.decision&&!report)return null;
- const left=rec.decision?rec.decision.expiresAt-g.state.time:null;
- if(left!==null&&left<0)return null;
- return{hall:rec.hall,stage:rec.stage,expiresIn:left===null?null:Math.round(left),
+ if(!hallAnswerPending(g,rec))return null;
+ const expiresIn=rec.stage==='breakaway'?Math.ceil(rec.decision!.expiresAt-g.state.time):null;
+ return{hall:rec.hall,stage:rec.stage,expiresIn,
   options:choiceLabels(g,rec.stage).filter(o=>o.id!=='wait').map(o=>({id:hallOptionId(rec.hall,o.id),choice:o.id,label:o.label}))};
 }
 /** One row per finished player hall, the capital first. Pure read. Empty when settlements are off. */
@@ -80,22 +79,22 @@ export function hallRows(g:Game,origin?:P):HallRow[]{
   const fam=rec?specialityFamily(rec.speciality):undefined;
   const stage=rec&&tracked?rec.stage:null;
   out.push({hall:h.hall,name:h.name,capital:h.capital,charter,charterLabel:h.capital?'Capital':def?.label??'Hall',charterLine:def?def.control:'Your first hall: the others answer to it.',
-   residents:h.residents,capacity:h.capacity,ceiling:h.ceiling,crowded:h.crowded,crowdedLine:crowdedLine(h),room:h.room,
+   civic:h.civic,residents:h.residents,capacity:h.capacity,ceiling:h.ceiling,crowded:h.crowded,crowdedLine:crowdedLine(h),room:h.room,
    allegiance:rec&&tracked?Math.round(rec.allegiance):null,band:rec&&tracked?allegianceBand(rec.allegiance):null,stage,
    stageLabel:stage?STAGE_LABEL[stage]:'',stageLine:stage?STAGE_LINE[stage]:h.capital?'':rec&&!tracked&&rec.charter==='outpost'?`An outpost under ${OUTPOST_POLITICS_RESIDENTS} people has no politics yet.`:'',
    politics:tracked,terms:rec&&tracked?termLines(rec):[],levy:rec&&tracked?LEVY_LABEL[effectiveLevy(rec.charter,rec.levy)]:'',
-   speciality:h.capital||!rec?null:{id:fam??null,label:fam?SPECIALITY_LABELS[fam]:'None: a general hall',options:SPECIALITY_IDS.map(id=>({id,label:SPECIALITY_LABELS[id]}))},
-   specialityLine:fam?`Work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier-1)*100)}% faster.`:'',
+   speciality:h.capital||!rec?null:{id:fam??null,label:fam?SPECIALITY_LABELS[fam]:'General · self-sufficient',options:SPECIALITY_IDS.map(id=>({id,label:SPECIALITY_LABELS[id]}))},
+   specialityLine:fam?`Work of this kind near the hall goes ${Math.round((SPECIALITY_RULES.timeMultiplier-1)*100)}% faster.`:'Prioritizes local farms, gathering, fishing and hunting.',
    decision:rec?decisionOf(g,rec):null,where:whereOf(from,h),resolution:rec?.resolution==='tributary'?'Governs itself and pays you a light levy':null});
  }
  return out.sort((a,b)=>Number(b.capital)-Number(a.capital)||a.hall-b.hall);
 }
 /** "Crowded: 27 of 24. Growth here has stopped." or "" while there is room. */
-export const crowdedLine=(h:HallHearth)=>h.crowded?`${crowdedLabel(h)}. Growth here has stopped; ${h.ceiling>h.capacity?'more housing lifts the cap':'improvements around the hall raise the ceiling'}.`:'';
+export const crowdedLine=(h:HallHearth)=>h.crowded?`${crowdedLabel(h)}. Growth here has stopped; more housing lifts the cap.`:'';
 
 export type PartyOption={choice:PartyChoice;id:string;label:string;disabled?:boolean;reason?:string};
 export type PartyOffer={id:number;hall:number;hallName:string;motive:'land'|'exile';motiveLabel:string;reason:string;people:number;leader:string;
- expiresIn:number;site:Where|null;options:PartyOption[]};
+ expiresIn:number;site:Where|null;requirements:string;options:PartyOption[]};
 /** Label of each answer for a party, first person, with its cost where it has one. */
 export function partyOptionLabels():Record<PartyChoice,string>{
  return{'found-colony':'Found a colony: they build it, you give the orders','found-town':'Found a chartered town: +10 allegiance, it runs itself','found-daughter':'Found a daughter city: independent, same tongue',
@@ -105,18 +104,51 @@ export function partyOptionLabels():Record<PartyChoice,string>{
 export function partyOffers(g:Game,origin?:P):PartyOffer[]{
  const st=g.state.settlements;if(!st?.parties?.length)return[];
  const from=origin??capitalPoint(g),rows=hearthLedger(g,0);
- return st.parties.map(p=>offerOf(g,p,rows,from)).sort((a,b)=>a.expiresIn-b.expiresIn||a.id-b.id);
+ return waitingParties(g).map(p=>offerOf(g,p,rows,from)).sort((a,b)=>a.expiresIn-b.expiresIn||a.id-b.id);
+}
+/** Preview an alternate foundation bill without changing the party or its deadline. */
+export function partyAtSite(g:Game,id:number,site:P,from?:P){
+ const p=g.state.settlements?.parties?.find(p=>p.id===id);
+ if(p)return offerOf(g,{...p,reason:p.reason.split(' They would settle ')[0],site,manualSite:true},hearthLedger(g,0),from??capitalPoint(g));
 }
 function offerOf(g:Game,p:VolunteerParty,rows:HallHearth[],from:P):PartyOffer{
+ if(p.site&&!p.manualSite&&!distantTownSite(g,p.site))p={...p,site:undefined,reason:p.reason.split(' They would settle ')[0]};
+ const bill=hallRequirements(g,p.site),ready=g.state.units.some(u=>p.members.includes(u.id)&&canBuildHall(g,u));
+ const requirements=bill.line+(ready?'':' The party will wait for a builder to finish work.');
  const labels=partyOptionLabels(),elsewhereRoom=rows.filter(r=>r.hall!==p.hall).reduce((n,r)=>n+r.room,0),people=p.members.length;
  const opts:PartyOption[]=PARTY_CHOICES.filter(c=>c!=='elsewhere'||p.motive==='land').map(c=>{
   const o:PartyOption={choice:c,id:partyOptionId(p.id,c),label:labels[c]};
   if(c==='elsewhere'&&elsewhereRoom<people){o.disabled=true;o.reason=`Only ${elsewhereRoom} places free in your other halls for ${people} people`;}
-  if(c.startsWith('found-')&&!p.site){o.reason='No open ground was found: the order will ask you to pick a site';}
+  if(c.startsWith('found-')){
+   o.reason=requirements;
+   if(!p.site||bill.issue||bill.short||!ready)o.label=o.label.replace('Found a','Queue a');
+  }
   return o;});
  const leader=g.state.units.find(u=>u.id===p.leader);
- return{id:p.id,hall:p.hall,hallName:hallName(g,p.hall),motive:p.motive,motiveLabel:p.motive==='land'?'Land hunger':'Exile',reason:p.reason,people,
-  leader:leader?personName(leader):'',expiresIn:Math.max(0,Math.round(p.expiresAt-g.state.time)),site:p.site?whereOf(from,p.site):null,options:opts};
+ return{id:p.id,requirements,hall:p.hall,hallName:hallName(g,p.hall),motive:p.motive,motiveLabel:p.motive==='land'?'Land hunger':'Exile',reason:p.reason,people,
+  leader:leader?personName(leader):'',expiresIn:Math.ceil(p.expiresAt-g.state.time),site:p.site?whereOf(from,p.site):null,options:opts};
+}
+
+export type SettlementProgress={key:string;label:string;detail:string;where:Where|null};
+/** Signed charters and real building plans, visible before a hall is finished. */
+export function settlementProgress(g:Game,origin?:P):SettlementProgress[]{
+ const st=g.state.settlements;if(!st)return[];
+ const from=origin??capitalPoint(g),out:SettlementProgress[]=[];
+ for(const p of st.parties??[]){
+  if(!p.approved)continue;
+  const leader=g.state.units.find(u=>u.id===p.leader);
+  out.push({key:'approved-'+p.id,label:CHARTER_DEFS[p.approved].label+' · '+(leader?personName(leader):p.members.length+' settlers'),
+   detail:p.survey?(p.waitingFor??'Scouting for a town site'):(p.waitingFor??'Waiting to depart.')+' Automatic retry in '+spanLabel(Math.max(0,(p.retryAt??0)-g.state.time))+'.',where:p.site?whereOf(from,p.site):null});
+ }
+ for(const b of g.state.buildings){
+  if(b.type!=='townhall'||b.team!==0||b.hp<=0||g.finished(b))continue;
+  const rec=st.halls.find(h=>h.hall===b.id);if(!rec)continue;
+  const people=g.state.units.filter(u=>u.hp>0&&u.team===0&&u.homeHall===b.id);
+  const lead=people.find(u=>u.buildOrder===b.id||u.sitePreparationId===b.id)??people[0];
+  out.push({key:'site-'+b.id,label:CHARTER_DEFS[rec.intent??rec.charter].label+' · '+(lead?personName(lead)+' · ':'')+people.length+' settlers',
+   detail:(b.settlerOrigin===0?'Waiting for settlers or a route · ':people.length&&!people.some(u=>u.buildOrder===b.id||u.sitePreparationId===b.id)?'Reassigning founders · ':'')+planStatus(g,b),where:whereOf(from,b)});
+ }
+ return out;
 }
 
 export type GapLine={key:string;rival:string;open:boolean;gap:number;turnedBack:number;completed:number;text:string;where:Where};
@@ -167,7 +199,7 @@ export function settlementsView(g:Game,origin?:P):SettlementsView|null{
 /** Cheap badge for the collapsed handle: no hearth ledger, no measures. */
 export function settlementsBadge(g:Game):{pending:number;alarms:number}|null{
  const st=g.state.settlements;if(!st)return null;
- return{pending:(st.parties?.length??0)+st.halls.filter(h=>h.decision&&(h.stage==='autonomous'||h.stage==='breakaway')).length,
+ return{pending:waitingParties(g).length+st.halls.filter(h=>hallAnswerPending(g,h)).length,
   alarms:(st.claims?.filter(c=>c.pressedAt!==undefined).length??0)+(st.gaps?.filter(m=>m.closedAt===undefined).length??0)};
 }
 
@@ -187,11 +219,11 @@ export function foundingView(g:Game,spot:P,opts:{party?:number[];origin?:P}={}):
  let card:FoundingCard;try{card=foundingCard(g,spot,opts.party?{party:opts.party}:{});}catch{return null;}
  const rec=recommendedCharter(card.projections),people=card.party.map(id=>g.state.units.find(u=>u.id===id)).filter(u=>!!u);
  const adults=people.filter(u=>u!.type==='worker'&&u!.ageT>=0).slice(0,3).map(u=>personName(u!));
- const issue=g.placementIssue('townhall',spot.x,spot.z,0)||null;
+ const bill=hallRequirements(g,spot),issue=bill.issue||g.placementIssue('townhall',spot.x,spot.z,0)||null;
  return{spot,where:whereOf(opts.origin??capitalPoint(g),spot),
   why:card.why.map(m=>({code:m.code,name:m.name,percent:Math.round(m.score*100),cause:m.cause})),none:card.none??null,
   frontier:card.frontier.map(f=>f.text),stakes:card.stakes,
-  party:{people:card.party.length,adults:adults.join(', '),note:card.party.length?`${card.party.length} people set out${adults.length?`, led by ${adults[0]}`:''}.`:'Nobody is free to go.'},
+  party:{people:card.party.length,adults:adults.join(', '),note:card.party.length?bill.line+' '+`${card.party.length} people set out${adults.length?`, led by ${adults[0]}`:''}.`:'Nobody is free to go.'},
   routeMetres:Math.round(card.routeMetres),routeLine:card.routeMetres>0?`About ${Math.round(card.routeMetres)} m of walking from your capital.`:'',speciality:card.speciality,
   charters:CHARTERS.map(c=>charterOption(c,cardProjection(card,c),c===rec)),issue};
 }

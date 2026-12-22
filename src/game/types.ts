@@ -160,6 +160,7 @@ export type Livestock = Critter & {
 };
 
 export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
+  nextManualJob?: ResKind|"hold"|"hunt"|"drill"|"rest"|"auto";
   domesticationPractice?:import("./domestication").DomesticationPractice;
   waterCargoEvidence?:import('./boatPractice').WaterCargoEvidence;
   practicalHelper?:import('./practicalHelpers').PracticalHelper;
@@ -195,6 +196,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   garmentRepair?:import('./garmentRepair').GarmentRepair;
   garment?:import('./textiles').Garment;
   spareGarment?:import('./textiles').Garment;
+  manualDressWeather?:'cold'|'mild'|'hot';
   exploreAfterDelivery?:true;
   campMoveId?:number;
   contactDemand?:{targetId:number;lastTimeSeconds:number;forced?:true};
@@ -253,6 +255,10 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   pregnantUntil?: number;
   maturesAt?: number;
   workReason?: string;
+  /** Long-lived civilian profession; manual orders and emergencies do not erase it. */
+  profession?:import("./skills").SkillId;
+  /** Permanent capital guard, unless the player gives a new direct order. */
+  standingGuard?:true;
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
@@ -263,6 +269,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tz: number;
   job: ResKind | null;
   drill?: number;
+  drillHall?: number;
+  drillField?:{x:number;z:number};
   node: ResourceNode | Building | Critter | null;
   gatherT: number;
   carry: number;
@@ -289,10 +297,11 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   draftCartPartner?:number;
   packPastureOrder?:{version:1;pen:number;animal:number;requestedAt:number;phase:'queued'|'unloading'|'returning';reason?:string};
   tamingWork?: {trial?:import("./domestication").DomesticationTrial;animal:number;progress:number;paused?:boolean;pen?:number;penGateReached?:boolean};
-  husbandryWork?: {stable?:number;pen:number;progress:number;action:"care"|"slaughter"|"pack"|"shear";phase:"pen"|"fetch"|"feed"|"deliver"|"waterFetch"|"waterDeliver"|"waterReturn"|"beddingFetch"|"beddingDeliver"|"beddingLay"|"beddingReturn";beddingUnits?:number;beddingProgress?:number;releaseAfterBedding?:true;waterLiters?:number;waterTeam?:number;releaseAfterWater?:true;animal?:number;paused?:boolean};
+  husbandryWork?: {harvest?:'shear'|'slaughter';stable?:number;pen:number;progress:number;action:"care"|"slaughter"|"pack"|"shear";phase:"pen"|"fetch"|"feed"|"deliver"|"waterFetch"|"waterDeliver"|"waterReturn"|"beddingFetch"|"beddingDeliver"|"beddingLay"|"beddingReturn";beddingUnits?:number;beddingProgress?:number;releaseAfterBedding?:true;waterLiters?:number;waterTeam?:number;releaseAfterWater?:true;animal?:number;paused?:boolean};
   haulage?: HaulageKind;
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
+  frontierArrival?: import('./frontierRaids').FrontierArrival;
   seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
   siegeRamId?:number;
   craftingXP?: number;
@@ -321,13 +330,13 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   procurement?: { minimum: number };
   homeHall?: number;
   parents?: number[];
-  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number};
+  foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
   refugee?: {home:number;phase:'walking'|'waiting'|'home';year:number};
   /** real food carried on foot to a house as blood-price (src/game/bloodPrice.ts); rides the foundingJourney slot */
   bloodPrice?: {to:number;from?:number;phase:'going'|'home';lots:Partial<Record<FoodKind,number>>};
   packJourneySupplies?:PackJourneySupplies;
-  expedition?: {food:number;returning:boolean;forage:number;foodUsed?:number;foodCustody?:PackedFoodCustody};
+  expedition?: {food:number;returning:boolean;forage:number;raftWork?:number;foodUsed?:number;foodCustody?:PackedFoodCustody};
   scout?: {legs:number;returning:boolean;preparing?:true};
   scoutProvisions?: import('./scoutProvisions').ScoutProvisions;
   fatigue?: number;
@@ -356,6 +365,19 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
 export type QueueItem = { unit: UnitType; t: number; max: number };
 
 export type Building = {
+  continuousMining?: import("./mining").MineKind[];
+  /** Deliberately dismantled structures do not become intact archaeological ruins. */
+  dismantled?:true;
+  /** Only a player-placed additional hall. Zero awaits a crew, positive is its home until the site stands. */
+  settlerOrigin?:number;
+  /** Date of recognition of an urban community, retained through setbacks. */
+  citySince?:number;
+  /** Most recent community gathering, prevents repeat festivals after reload. */
+  lastFeastAt?:number;
+  /** Local craft practice stays with the town hall, independent of realm-wide tradition. */
+  localPractice?:import('./settlements/schema').SettlementPractice;
+  /** Bounded delivered-food history, not an independent inventory. */
+  localFoodFlow?:import('./settlements/economy').HallFoodFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
   fabric?:import('./buildingFabric').BuildingFabric;
@@ -395,8 +417,13 @@ export type Building = {
   cd: number;
   build: number;
   reclaimed: boolean;
-  expansion?: {w:number;d:number;progress:number;paid:boolean};
+  expansion?: {w:number;d:number;progress:number;paid:boolean;
+    /** Whole goods moved out of stores, refundable until work starts. Absent on old plans. */
+    reserved?: {wood:number;stone:number}};
+  townTrade?:import('./townExchange').TownTrade;
   plannedCost?: Cost;
+  /** Exact paid construction receipt for a cancellable new hall. */
+  hallPaidCost?: Cost;
   planPaused?: boolean;
   constructionPriority?:0|1|2;
   gateOpen?: boolean;
@@ -407,6 +434,7 @@ export type Building = {
   /** Size tier (buildingTraits.ts). Absent = small. */
   tier?: "medium" | "large";
   raiderCamp?: boolean;
+  nextRecruitAt?:number;
   campEconomy?:import('./finiteCamp').CampEconomy;
   lootClaimed?: boolean;
   raidLoot?: Partial<Record<ResKind,number>>;
@@ -414,9 +442,12 @@ export type Building = {
   storeCare?: number;
   /** Cistern only: litres of stored fresh water (absent = empty). */
   cisternLiters?:number;
+  penPolicy?:import('./penPolicy').PenPolicy;
+  keeperPaused?:true;
   goatSearch?:import('./animalOrders').GoatSearchOrder;
   penBedding?:import('./penBedding').PenBedding;
   penWater?:import('./penWater').PenWater;
+  grazing?:import('./grazing').GrazingState;
   pasture?: {condition:number;feed:number;care:number;initialFeed?:number;feedDelivered?:number;feedConsumed?:number;grazedFood?:number};
   fertility?: number;
   /** Painted field footprint (farm only; w/d are its bounding box). Absent = rectangle. See fieldShape.ts. */
@@ -488,6 +519,7 @@ export type Tribe = {
   identity?:import('./societyIdentity').SocietyIdentity;
   inheritedCropTrials?:import("./communityHandoverTypes").InheritedCropTrial[];
   animalProcessingVersion?:1;
+  stoneStage?:0|1|2|3;
   productionPractice?:Partial<Record<import('./production').ProductionRecipe,import('./productionPractice').ProductionDemonstration>>;
   observedMethods?:Partial<Record<import('./production').ProductionRecipe,import('./observedKnowledge').ObservedMethod>>;
   basketOrigins?:{origin:import('./pottery').PotteryOrigin;count:number}[];
@@ -561,6 +593,11 @@ export type Particle = {
 };
 
 export type GameState = {
+  expandedFrom?: number;
+  frontierSettled?: boolean;
+  frontierSizes?: number[];
+  frontierVarietyFrom?: number;
+  frontierGeneratedSize?: number;
   /** Tutorial mode (src/game/tutorial.ts); absent = off. */
   tutorial?:import('./tutorial').TutorialState;
   looseDraftCarts?:import('./draftCart').LooseDraftCart[];
@@ -601,7 +638,7 @@ export type GameState = {
   guardDuties?:import('./guardDuty').GuardDuty[];
   armingCall?:import('./armingCall').ArmingCall;
   squads?:import('./squads').SquadsState;
-  focusMode?:'craft'|'war';
+  focusMode?:'craft'|'war'|'expansion';
   lighting?:import('./lighting').LightingState;
   raidReports?:import('./raidReports').RaidReports;
   transit?:import('./transit').TransitState;
@@ -627,6 +664,8 @@ export type GameState = {
   fibre?:import('./fibre').FibreState;
   clay?:import('./pottery').ClayState;
   cerealProcessing?:import('./cerealRules').CerealLedger;
+  equipmentOrders?:import('./equipmentOrders').EquipmentOrder[];
+  batchOrders?:import('./batchOrders').BatchOrder[];
   production?:import('./production').ProductionState;
   /** Per-building input/output buffers (buildingStores.ts); absent in older saves = every buffer empty. */
   buildingStores?:import('./buildingStores').BuildingStoreState;
@@ -634,10 +673,18 @@ export type GameState = {
   campSites?:{team:number;x:number;z:number}[];
   campMove?:import('./nomadicCamp').CampMove;
   autoWorkEnabled?:boolean;
+  /** Explicit village stewardship, absent in all earlier saves and manual games. */
+  fullAutonomy?:true;
+  advisors?:Partial<Record<import("./advisors").Advisor,import("./advisors").AdvisorMode>>;
+  /** Explicit order to clothe workers. Independent of the village labour switch. */
+  outfitVillage?:true;
+  keepWardrobe?:true;
+  stoneCampVersion?:1;
   occupations?:OccupationControl[];
   conflictJournal?:ConflictJournal;
   seasonReports?:import('./seasonReports').SeasonReports;
   tradeParties?:import('./tradeParties').TradeParty[];
+  playerSeaVoyages?:import("./playerSeaVoyages").PlayerSeaVoyage[];
   explorationParties?:import('./explorationParties').ExplorationParty[];
   /** Per-partner trade volume left and when it was last spent; refills slowly (tradeFleet.ts). */
   tradeCapacity?:Record<number,{left:number;at:number}>;
@@ -685,7 +732,8 @@ export type GameState = {
   tradeReports?: {team:number; time:number; offers:TradeDeal[]; observation?: {populationLow:number; populationHigh:number; buildings:number; stocks:Partial<Record<ResKind,"scarce"|"adequate"|"plentiful">>}}[];
   traditions?: {age: number; kind: "pathfinders" | "winter-stores" | "woodcraft"}[];
   discoveries?: { id: string; age: number; time: number }[];
-  growthPolicy?: "stable" | "welcome" | "eager";
+  explorationFinds?:import("./explorationFinds").ExplorationFind[];
+  growthPolicy?: "stable" | "welcome" | "eager" | "open";
   /** Governments, policies and governors per society (governance.ts). Absent = band council with no effects. */
   governance?: import("./governance").GovernanceState;
   /** Discovery by practice (src/game/methods). Absent = feature off; every legacy age gate applies. Sanitized on load, never rejects a save. */
@@ -725,6 +773,11 @@ export type GameState = {
   /** 'v2' = terrain nuance + terraces assigned automatically by slope (slopeNuance.ts, terraceFarming.ts); 'v3' = the same nuance, but hillside farming is ordinary (contour furrows, lower-edge bank) and terraces are an optional upgrade (hillFarming.ts).
    *  Both need slopeModel 'graded'. Absent = the plain graded tiers (fields refused above 22 degrees). Saves keep the model they were made with. */
   terrainModel?: "v2" | "v3";
+  /** False disables automatic famine mobilization, not manual food priority. */
+  starvationAlarm?:boolean;
+  civilUnrestSince?:number;
+  lastCivilClashAt?:number;
+  lastDomesticDepartureReview?:number;
   laborPolicy?: "balanced" | "food" | "build" | "wood" | "stone" | "hunt" | "explore" | "trade";
   conflict?: "quiet" | "balanced" | "dangerous";
   seed: number;

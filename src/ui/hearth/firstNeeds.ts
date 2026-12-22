@@ -2,6 +2,7 @@
  * First five minutes: the four needs a new village meets first (water, fire, shelter, food) as one soft-priority list.
  * Read-only: nothing here mutates the sim or sends a command. Each need names why it is short and where to look; a need that is met drops out.
  */
+import {isStoneCamp} from '@/game/stoneStages';
 import type {Game} from '@/game/sim';
 import {foodDays,waterDays} from './glanceReads';
 import {foodOutlook,foodPlanHint} from '@/game/foodPlan';
@@ -18,6 +19,7 @@ export const RECURRING_NEEDS:readonly FirstNeedKind[]=['food'];
 const done=(b:{build:number;hp:number;team:number})=>b.team===0&&b.hp>0&&b.build>=1;
 /** All four needs in fixed order, met ones included (callers filter). Old saves with no survival fields read water by litres. */
 export function firstNeeds(g:Game):FirstNeed[]{
+ const camp=isStoneCamp(g.state);
  const mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0);
  const home=g.campOf(0),homeAt={x:home.x,y:g.height(home.x,home.z),z:home.z};
  const placeAt=(b:{x:number;y?:number;z:number})=>({x:b.x,y:b.y??g.height(b.x,b.z),z:b.z});
@@ -38,13 +40,13 @@ export function firstNeeds(g:Game):FirstNeed[]{
  const hs=overBeds?suggestSite(g,'hut'):null,shelterAt=shelterSite?placeAt(shelterSite):hs?{x:hs.x,y:g.height(hs.x,hs.z),z:hs.z}:placeAt(roofs[0]??home);
  return [
   {kind:'water',label:'Water',met:waterOk,at:unfinishedWell?placeAt(unfinishedWell):homeAt,
-   hint:waterOk?'Water is secured.':unfinishedWell?'The well is still being dug; water is collected until it is done.':'Collected water is running short. Dig a well or send people to carry water.'},
+   hint:waterOk?'Water is secured.':unfinishedWell?'The well is still being dug; water is collected until it is done.':camp?'Explore for fresh water. Keep a carrier free to collect it.':'Collected water is running short. Dig a well or send people to carry water.'},
   {kind:'fire',label:'Fire',met:!!fireBuilt,at:placeAt(fireBuilt??fireSite??home),
    hint:fireBuilt?'A hearth burns.':fireSite?'The hearth is not finished yet; fire keeps people warm and cooks food.':'No hearth yet. A fire keeps people warm and cooks food.'},
   {kind:'shelter',label:'Shelter',met:roofs.length>0&&g.state.units.filter(u=>u.team===0&&u.hp>0).length<=Math.max(1,roofs.length*4+4),at:shelterAt,
-   hint:roofs.length===0?'Nobody has a roof yet. Build a hut or house.':shelterSite?'A house is going up; people sleep rough until it is done.':'There are more people than beds. Build another house.'+siteTip(g,'hut','a hut')},
+   hint:camp?'Build a hut beside the camp to give people shelter.':roofs.length===0?'Nobody has a roof yet. Build a hut or house.':shelterSite?'A house is going up; people sleep rough until it is done.':'There are more people than beds. Build another house.'+siteTip(g,'hut','a hut')},
   {kind:'food',label:'Food',met:foodOk,at:farmSite?placeAt(farmSite):homeAt,
-   hint:foodOk?'Food is secured.':fd!==null?foodPlanHint(g,outlook):'The pantry is empty. Gather, hunt or fish.'},
+   hint:foodOk?'Food is secured.':camp?'Gather wild food, hunt or set a snare. Dry spare meat on a rack.':fd!==null?foodPlanHint(g,outlook):'The pantry is empty. Gather, hunt or fish.'},
  ];
 }
 /**

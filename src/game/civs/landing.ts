@@ -24,8 +24,12 @@ import {skinFromCiv} from '../../scene/civSkin';
 import {outlandGenome} from '../languages/genome';
 import {LANG_CAP} from '../languages/schema';
 import {notifySocietyEvent} from '../extensions';
+import {lastWorldAge} from '../ladder/industry';
 import {CITY_LEADERS,BUILDINGS} from '../constants';
 import {resetSocietySlot,slotBlocker} from './slotReset';
+import {SURVIVAL_RULES} from '../survivalNeeds';
+import {nearestFreshWater} from '../waterWorks';
+import {generateRivalProfiles,COMPETENCE_AXES} from '../rivalCompetence';
 
 export const LANDING_RULES={version:1,cap:ARRIVAL_RULES.slotCap,
  /** a new hall stands at least this far from every other hall */hallClear:110,
@@ -38,14 +42,16 @@ export type LandingResult={team:number;reused:boolean;kind:ArrivalKind;name:stri
  people:number[];carried:{food:number;wood:number;stone:number;copper:number};lang?:number};
 
 const living=(g:Game,team:number)=>g.state.units.some(u=>u.team===team&&u.hp>0);
+// Arriving colonists choose a viable site, not merely an unoccupied patch of coast.
+const viableWater=(g:Game,x:number,z:number)=>g.state.survivalVersion!==1||!(g.world.waterBodies?.length)||!!nearestFreshWater(g,x,z,95);
 const halls=(g:Game)=>g.state.buildings.filter(b=>b.type==='townhall'&&b.hp>0);
 
 /** Slots a dead society holds that may be reused now: dead, past grace, nobody left, not annexed, not marked unsafe. */
-export function reusableSlots(g:Game):number[]{
+export function reusableSlots(g:Game,urgent=false):number[]{
  const c=g.state.civs,out:number[]=[];if(!c)return out;
  for(const t of g.state.tribes){
   if(t.id===0||t.id===3||t.alive||c.noReuse?.includes(t.id))continue;
-  if(g.state.time-(t.fallenT||0)<ARRIVAL_RULES.graceSeconds||slotBlocker(g,t.id))continue;
+  if((!urgent&&g.state.time-(t.fallenT||0)<ARRIVAL_RULES.graceSeconds)||slotBlocker(g,t.id))continue;
   out.push(t.id);
  }
  return out;
@@ -56,7 +62,11 @@ export const openSlots=(g:Game)=>Math.max(0,LANDING_RULES.cap-g.state.tribes.len
 /** Map facts the landing needs: pangaea (arrive on foot) and how far inland a party settles. */
 export function landingFrame(g:Game){
  const size=g.state.worldOptions?.size||1040,half=size/2,pangaea=g.state.worldOptions?.layout==='pangaea';
- const reach=pangaea?half*.72:Math.min(half*.8,(g.world.islandR||160)*.62);
+ // Survey progressively wider rings of the actual terrain. Never shrink the
+ // original search area or change coordinates under an existing village.
+ const base=pangaea?half*.72:Math.min(half*.8,(g.world.islandR||160)*.62);
+ const progress=Math.min(1,Math.max((g.state.tribes[0]?.age??0)/5,g.state.time/14400));
+ const reach=base+Math.max(0,half*.93-base)*progress;
  return {size,half,pangaea,reach};
 }
 function anchors(g:Game,side:RumourSide,kind:ArrivalKind,seed:number):{x:number;z:number}[]{
@@ -80,7 +90,7 @@ function anchors(g:Game,side:RumourSide,kind:ArrivalKind,seed:number):{x:number;
 export function findArrivalSite(g:Game,team:number,side:RumourSide,kind:ArrivalKind,seed:number):{x:number;z:number}|null{
  const L=LANDING_RULES,f=landingFrame(g),hs=halls(g);
  const ok=(x:number,z:number)=>Math.abs(x)<f.half-30&&Math.abs(z)<f.half-30&&hs.every(h=>Math.hypot(h.x-x,h.z-z)>=L.hallClear)&&g.placementValid('townhall',x,z,team)&&
-  g.state.trees.filter(n=>n.amount>0&&Math.abs(n.x-x)<65&&Math.abs(n.z-z)<65).length>=2;
+  viableWater(g,x,z)&&g.state.trees.filter(n=>n.amount>0&&Math.abs(n.x-x)<65&&Math.abs(n.z-z)<65).length>=2;
  for(const a of anchors(g,side,kind,seed)){const s=g.findDryFoundation('townhall',a.x,a.z,L.searchMetres,ok);if(s)return s;}
  return null;
 }
@@ -94,7 +104,8 @@ function freshTribe(g:Game,id:number,name:string,seed:number,kind:ArrivalKind,pr
  // world-level version flags the other rivals carry (none of their stores or knowledge)
  const like=prior??g.state.tribes.find(x=>x.id!==0&&x.id!==3);
  if(like)for(const k of Object.keys(like))if(/Version$/.test(k)&&k!=='copperMetallurgyVersion')(t as unknown as Record<string,unknown>)[k]=(like as unknown as Record<string,unknown>)[k];
- if(like?.survival){const s=structuredClone(like.survival);if(typeof s.waterLiters==='number')s.waterLiters=0;t.survival=s;}
+ // Each arrival owns its own ledger and brings a finite supply of drinking water.
+ if(g.state.survivalVersion===1||like?.survival)t.survival={waterLiters:0,waterConsumedLiters:0,waterDeliveredLiters:0,waterLostLiters:0,fuelBurnedWood:0,waterShortageSeconds:0,coldExposurePersonSeconds:0};
  return t;
 }
 function uniqueName(g:Game,base:string,seed:number){
@@ -106,15 +117,24 @@ function uniqueName(g:Game,base:string,seed:number){
  * A dead slot is reset first; if the reset cannot prove the slot clean it is marked noReuse and this landing
  * tries the next free slot (decision D5 fallback b).
  */
-export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
+export const strengths=['Weak','Medium','Strong','Powerful','Dominating','Random'] as const;
+export type Strength=typeof strengths[number];
+export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,nearPlayerShore=false):LandingResult|null{
  const c=g.state.civs;if(!c)return null;
- const kind=rumour.kind,seed=hash32(g.state.seed,'civs:landing',rumour.id),b=ARRIVAL_BEHAVIOURS[kind];
+ const kind=rumour.kind,seed=hash32(g.state.seed,'civs:landing',rumour.id),base=ARRIVAL_BEHAVIOURS[kind];
+ const rank=strength==='Random'?hash32(seed,'strength')%5:strength?strengths.indexOf(strength):-1;
+ const b=rank<0?base:{...base,workers:[3,6,9,12,16][rank],fighters:[1,2,4,7,12][rank],fort:rank>=2,
+  stores:{food:[120,300,600,1000,1600][rank],wood:50+rank*65,stone:20+rank*45,copper:rank*8}};
+ if(peerSize>0){
+  b.fighters=Math.max(4,Math.ceil(peerSize/5));b.workers=Math.max(9,peerSize-b.fighters);
+  b.stores.food=Math.max(b.stores.food,peerSize*260);b.stores.wood=Math.max(b.stores.wood,peerSize*12);b.stores.stone=Math.max(b.stores.stone,peerSize*5);
+ }
  const civ=generateCiv(hash32(g.state.seed,'civs:outland',rumour.id),rumour.id,hash32(seed,'mode')%2?'generated':'free');
  const name=uniqueName(g,civ.name,seed);
  // a slot: room below the cap first (no reset needed), else a dead slot that resets clean
  let team=-1,reused=false,prior:Tribe|undefined;
  if(g.state.tribes.length<LANDING_RULES.cap){team=g.state.tribes.length;}
- else for(const slot of reusableSlots(g)){
+ else for(const slot of reusableSlots(g,peerSize>0)){
   const r=resetSocietySlot(g,slot);
   if(r.ok){team=slot;reused=true;prior=g.state.tribes[slot];break;}
   (c.noReuse??=[]).includes(slot)||c.noReuse.push(slot);
@@ -122,7 +142,27 @@ export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
  if(team<0)return null;
  const t=freshTribe(g,team,name,seed,kind,prior);
  if(reused)g.state.tribes[team]=t;else g.state.tribes.push(t);
- const site=findArrivalSite(g,team,rumour.side,kind,seed);
+ let site: {x:number;z:number}|null=null;
+ if(nearPlayerShore){
+  const home=g.campOf(0),hs=halls(g);
+  if(g.state.walkDirty)g.rebuildWalk();
+  const resident=g.state.units.find(u=>u.team===0&&u.hp>0&&g.walkable(u.x,u.z)&&Math.hypot(u.x-home.x,u.z-home.z)<60);
+  const anchor=resident??home;
+  const coast=(g.world.dockSites??[]).filter(p=>Math.hypot(p.x-home.x,p.z-home.z)>130&&g.workBoard.connected(g,anchor.x,anchor.z,p.x,p.z)).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z));
+  for(const p of coast.slice(0,25)){site=g.findDryFoundation('townhall',p.x,p.z,65,(x,z)=>hs.every(h=>Math.hypot(h.x-x,h.z-z)>=LANDING_RULES.hallClear)&&g.placementValid('townhall',x,z,team)&&viableWater(g,x,z)&&g.workBoard.connected(g,anchor.x,anchor.z,x,z));if(site)break;}
+  if(!site){
+   for(const d of [240,340,460,600,750])for(let i=0;i<24&&!site;i++){
+    const a=i*Math.PI/12,x=home.x+Math.cos(a)*d,z=home.z+Math.sin(a)*d;
+    if(!g.withinWorld(x,z,40)||!g.walkable(x,z)||!g.workBoard.connected(g,anchor.x,anchor.z,x,z))continue;
+    site=g.findDryFoundation('townhall',x,z,35,(x,z)=>hs.every(h=>Math.hypot(h.x-x,h.z-z)>=180)&&g.placementValid('townhall',x,z,team)&&viableWater(g,x,z)&&g.workBoard.connected(g,anchor.x,anchor.z,x,z));
+   }
+  }
+ }
+ site??=findArrivalSite(g,team,rumour.side,kind,seed);
+ for(const side of ['n','s','e','w'] as const)if(!site&&side!==rumour.side)site=findArrivalSite(g,team,side,kind,seed);
+ const playerAge=g.tribe(0).age;
+ if(rank>=0)t.age=Math.max(0,Math.min(lastWorldAge(g.state),playerAge+[-1,0,0,1,2][rank]));
+ else if(!g.state.tribes.some(r=>r.id!==0&&r.id!==3&&r.id!==team&&r.alive&&r.age>=playerAge))t.age=playerAge;
  if(!site){
   if(reused){g.state.tribes[team]={...t,alive:false,fallenT:g.state.time-ARRIVAL_RULES.graceSeconds};}else g.state.tribes.pop();
   return null;
@@ -130,20 +170,47 @@ export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
  const f=landingFrame(g),d=DIRS[rumour.side];
  // stores: exactly what the party carries
  t.food=b.stores.food;t.foodLots={provisions:b.stores.food};t.wood=b.stores.wood;t.stone=b.stores.stone;t.copper=b.stores.copper;
+ if(t.survival)t.survival.waterLiters=(b.workers+b.fighters)*SURVIVAL_RULES.waterLitersPerPersonSecond*SURVIVAL_RULES.startingWaterSeconds;
+ // Established frontier farmers bring seed and inherited cultivation knowledge, not harvested crops.
+ if(peerSize>0){t.seeds=Math.max(12,Math.ceil(peerSize*1.5));t.cultivated=['grain'];}
+ if(g.state.rivalCompetence){const profile=generateRivalProfiles(seed,[team])[String(team)];
+  if(peerSize>0)for(const axis of COMPETENCE_AXES)profile[axis]=Math.max(profile[axis],rank>=3?.7:.6);
+  g.state.rivalCompetence.profiles[String(team)]=profile;
+ }
  // skin: the new people's own look
  const sk=ensureSkins(g.state);const look=skinFromCiv(civ);if(!Object.entries(sk.slots).some(([k,s])=>k!==String(team)&&s.id===look.id))sk.slots[String(team)]=look;
  const camp=g.world.camps.find(x=>x.team===team);if(camp){camp.x=site.x;camp.z=site.z;}
+ // This party arrives from an established settlement with its own hall.
+ if(g.state.stoneCampVersion===1&&t.age===0)t.stoneStage=1;
  const hall=g.makeBld('townhall',site.x,site.z,team);g.state.buildings.push(hall);
  const hutAt=g.findDryFoundation('hut',site.x+9,site.z+5,32,(x,z)=>g.placementValid('hut',x,z,team),[{x:site.x,z:site.z,w:BUILDINGS.townhall.w,d:BUILDINGS.townhall.d}]);
  if(hutAt)g.state.buildings.push(g.makeBld('hut',hutAt.x,hutAt.z,team));
  if(b.fort){const tw=g.findDryFoundation('watchtower' as never,site.x-10,site.z-8,30,(x,z)=>g.placementValid('watchtower' as never,x,z,team));if(tw)g.state.buildings.push(g.makeBld('watchtower' as never,tw.x,tw.z,team));}
+ if(rank>=1){
+  for(let i=0;i<Math.ceil((b.workers+b.fighters)/4)-1;i++){
+   const a=i*2.4,spot=g.findDryFoundation('hut',site.x+Math.cos(a)*(18+i),site.z+Math.sin(a)*(18+i),40,(x,z)=>g.placementValid('hut',x,z,team));
+   if(spot)g.state.buildings.push(g.makeBld('hut',spot.x,spot.z,team));
+  }
+ }
+ if(peerSize>0){
+  // The landing includes a small, proportional starter settlement. Construction
+  // is paid from the actual founding kit; empty plots still need seed and labour.
+  const types=[...Array.from({length:Math.max(3,Math.ceil(peerSize/8))},()=>'farm' as const),
+   ...Array.from({length:Math.max(1,Math.ceil(peerSize/24))},()=>'warehouse' as const),'hearth','workshop','threshingFloor','grindingStone','oven'] as const;
+  for(const [i,type] of types.entries()){
+   const cost=BUILDINGS[type];if(t.wood<cost.wood||t.stone<cost.stone)continue;
+   const a=i*2.39996,spot=g.findDryFoundation(type,site.x+Math.cos(a)*32,site.z+Math.sin(a)*32,65,(x,z)=>g.placementValid(type,x,z,team));
+   if(spot){g.state.buildings.push(g.makeBld(type,spot.x,spot.z,team));t.wood-=cost.wood;t.stone-=cost.stone;}
+  }
+ }
  g.state.walkDirty=true;
  const byFoot=f.pangaea,people:number[]=[];
  const from=byFoot?{x:site.x+d.x*LANDING_RULES.walkInMetres,z:site.z+d.z*LANDING_RULES.walkInMetres}:site;
  const start=byFoot&&g.walkable(from.x,from.z)?from:site;
  for(let i=0;i<b.workers+b.fighters;i++){
-  const a=i*2.399,u=g.spawnUnit(i<b.workers?'worker':'spearman',start.x+Math.cos(a)*(3+i*.6),start.z+Math.sin(a)*(3+i*.6),team);
-  u.homeHall=hall.id;if(start!==site){u.order='move';u.tx=site.x+Math.cos(a)*5;u.tz=site.z+Math.sin(a)*5;u.workReason='Walking in from beyond the edge';}else u.order='idle';
+  const a=i*2.399,r=peerSize?7+Math.sqrt(i)*2:3+i*.6,x=start.x+Math.cos(a)*r,z=start.z+Math.sin(a)*r;
+  const valid=g.walkable(x,z),u=g.spawnUnit(i<b.workers?'worker':'spearman',valid?x:start.x,valid?z:start.z,team);
+  u.homeHall=hall.id;if(g.state.clothingVersion===1)u.garment={item:'skinClothes',condition:.35+((u.id*37)%41)/100};if(start!==site){u.order='move';u.tx=site.x+Math.cos(a)*5;u.tz=site.z+Math.sin(a)*5;u.workReason='Walking in from beyond the edge';}else u.order='idle';
   people.push(u.id);
  }
  // FOOD2: a party that lands in autumn or winter has sailed with provisions for the winter (the all-societies rule: a landing in winter starved in seed 1,
@@ -162,5 +229,5 @@ export function landArrival(g:Game,rumour:Rumour):LandingResult|null{
  if(kind==='exiles'){const known=g.state.tribes.filter(x=>x.alive&&x.id!==0&&x.id!==3&&x.id!==team&&(g.state.contacts??[]).includes(x.id)).map(x=>x.id);if(known.length)rec.offer.claim=known[hash32(seed,'claim')%known.length];}
  notifySocietyEvent(g,{kind:'hallFounded',team,hallId:hall.id,via:'landed'});
  announceArrival(g,team,kind);
- return {team,reused,kind,name,site,byFoot,people,carried:{...b.stores,food:t.food},...(lang!==undefined?{lang}:{})};
+ return {team,reused,kind,name,site,byFoot,people,carried:{...b.stores,wood:t.wood,stone:t.stone,food:t.food},...(lang!==undefined?{lang}:{})};
 }

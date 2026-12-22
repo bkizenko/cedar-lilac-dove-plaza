@@ -1,0 +1,39 @@
+/* One unbroken tab rail and one scrolling page inside the map dock. */
+.hw .hw-mapdock .hw-journeys{
+ container-type:inline-size;align-self:flex-end;width:100%;min-width:0;min-height:0;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+ padding:var(--hw-s2);gap:var(--hw-s2);overflow:hidden;
+ max-height:min(calc(var(--hw-mapdock-h) - var(--hw-ctl-s) - var(--hw-u)),max(174px,calc(100dvh - 192px)));
+}
+.hw .hw-mapdock .hw-journeys>header{gap:4px;min-width:0}
+.hw .hw-mapdock .hw-journeys [role=tablist]{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:2px}
+.hw .hw-journeys [role=tablist] .hw-mapdock-tab{min-width:0;position:relative;border-radius:8px;gap:0;padding:0 2px;font-weight:650;background:var(--hw-wood-900)}
+.hw .hw-journeys [role=tab][aria-selected=true]{background:var(--hw-gold);color:var(--hw-ink);border-color:var(--hw-gold-2)}
+.hw .hw-journeys [role=tab] sup{position:absolute;right:2px;top:2px;font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
+.hw .hw-journeys .hw-jr-wide{display:none}
+@container(min-width:318px){.hw .hw-journeys .hw-jr-wide{display:inline}.hw .hw-journeys .hw-jr-short{display:none}}
+.hw .hw-mapdock .hw-journeys>[role=tabpanel]{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:6px;align-content:start;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.hw .hw-journeys :is(.hw-jr-row,.hw-jr-item,.hw-jr-list,.hw-jr-fields,.hw-jr-fields label){min-width:0}
+.hw .hw-journeys .hw-jr-fields{display:grid;grid-template-columns:1fr .86fr 1.25fr;gap:5px}
+.hw .hw-journeys .hw-jr-fields.hw-jr-trade{grid-template-columns:1.55fr 1fr}
+.hw .hw-journeys .hw-jr-fields label{display:grid;gap:4px;color:var(--hw-dim);font-weight:600;line-height:1.15}
+.hw .hw-journeys .hw-jr-fields :is(select,input[type=number]){width:100%;min-width:0;padding-inline:4px;font-size:var(--hw-fs-s);font-weight:500;border-radius:7px}
+.hw .hw-journeys .hw-jr-summary{display:flex;justify-content:space-between;align-items:center;gap:4px;color:var(--hw-dim);font-variant-numeric:tabular-nums}
+.hw .hw-journeys .hw-jr-summary b{color:var(--hw-gold-2)}
+.hw .hw-mapdock .hw-journeys .hw-jr-list{grid-template-columns:minmax(0,1fr);max-height:96px;gap:3px;scrollbar-width:thin;overscroll-behavior:contain}
+.hw .hw-mapdock .hw-journeys .hw-jr-list label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;padding:4px 7px;cursor:pointer;border:1px solid transparent;border-radius:8px;background:#1f160e99}
+.hw .hw-journeys .hw-jr-list label:has(:checked){color:var(--hw-gold-2);background:#dfb25218;border-color:#f2c76b66}
+.hw .hw-journeys .hw-jr-list label:has(:disabled){color:var(--hw-dim);cursor:default}
+.hw .hw-journeys .hw-jr-list small{display:block;color:var(--hw-dim);font-size:var(--hw-fs-s)}
+.hw .hw-journeys .hw-jr-list input[type=checkbox]{width:18px;height:18px;accent-color:var(--hw-gold);margin:0}
+.hw .hw-journeys .hw-jr-list label:hover,.hw .hw-journeys .hw-jr-list label:focus-within{border-color:var(--hw-gold-2)}
+.hw .hw-journeys .hw-jr-row .hw-ctl-s{flex:1 1 auto;max-width:100%;white-space:normal;line-height:1.15;padding:5px 8px}
+.hw .hw-journeys .hw-ctl-s.hw-jr-send{width:100%;font-weight:750;background:var(--hw-gold);color:var(--hw-ink);border-color:var(--hw-gold-2)}
+.hw .hw-journeys .hw-ctl-s.hw-jr-send:hover:not(:disabled){background:var(--hw-gold-2);color:var(--hw-ink)}
+.hw .hw-journeys button:disabled{opacity:.64;cursor:default}
+.hw .hw-journeys summary{cursor:pointer;line-height:1.4;color:var(--hw-gold-2);padding:10px 0}
+.hw .hw-journeys :is(button,summary,input,select):focus-visible{outline:2px solid var(--hw-gold-2);outline-offset:-3px}
+.hw .hw-journeys .hw-jr-prices{margin:0}
+.hw .hw-journeys .hw-jr-prices div{display:flex;justify-content:space-between;border-top:1px solid var(--hw-line);padding:5px 0;text-transform:capitalize}
+@container (min-width:260px){.hw .hw-mapdock .hw-journeys .hw-jr-list.hw-jr-crew{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:240px){.hw .hw-journeys .hw-jr-fields label{font-size:13px}.hw .hw-journeys .hw-jr-fields :is(select,input[type=number]){padding-inline:2px}}

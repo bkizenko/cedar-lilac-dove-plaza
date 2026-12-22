@@ -1,4 +1,5 @@
 import {BUILDINGS} from './constants';
+import {foodInventory} from './pantry';
 import type {Game} from './sim';
 import type {Unit,Building} from './types';
 import {isRivalTeam} from './factions';
@@ -15,7 +16,21 @@ function eligible(g:Game,u:Unit,ownProjectId?:number){return u.hp>0&&u.type==='w
 const atCache=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
 /** Subsistence construction must not be cancelled by the generic food-shortage
  * reassignment that was written for discretionary buildings. No fake job flag. */
-export function rivalFoodConstructionActive(g:Game,u:Unit){const b=u.order==='build'&&u.node&&'type'in u.node?u.node:null;return isRivalTeam(u.team)&&u.type==='worker'&&!u.prisoner&&!u.emergency&&!!b&&b.team===u.team&&b.type==='hearth'&&b.hp>0&&!g.finished(b)&&!b.plannedCost&&((g.tribe(u.team)?.animalProcessingVersion===1&&(g.tribe(u.team).items?.rawMeat||0)>0)||(g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6);}
+export function rivalFoodConstructionActive(g:Game,u:Unit){
+ const b=u.order==='build'&&u.node&&'type'in u.node?u.node:null;
+ if(!isRivalTeam(u.team)||u.type!=='worker'||u.prisoner||u.emergency||!b||b.team!==u.team||b.hp<=0||g.finished(b)||b.plannedCost)return false;
+ const t=g.tribe(u.team),items=t?.items;
+ const sheaves=items?.grainSheaves||0,rough=items?.roughGrain||0,grain=t?foodInventory(t).grain:0,flour=items?.flour||0,meat=items?.rawMeat||0;
+ // Don't cancel the very processing station needed to end a famine.
+ switch(b.type){
+ case 'hearth':return meat>0||sheaves>=8||rough>=6||grain>=4||flour>=4;
+ case 'threshingFloor':return sheaves>=8||rough>=6;
+ case 'grindingStone':return grain>=4;
+ case 'oven':return flour>=4||grain>=8;
+ case 'well':return !!t?.survival&&t.survival.waterLiters<g.popNow(u.team)*2;
+ default:return false;
+ }
+}
 /** An ordinary local plan pays shared construction/production costs and uses
  * existing bodies, physical cache loading, work ownership and saved projects. */
 export function reviewRivalFoodProcessing(g:Game,team:number){

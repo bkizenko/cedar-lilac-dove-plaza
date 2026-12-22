@@ -1,3 +1,5 @@
+import {surveyFor} from './settlements/scoutRoute';
+import {takeRaftTimber,TRAIL_RAFT_RULES} from './trailRaft';
 import {quotePackJourneyCare,commitPackJourneyCare,returnPackJourneyCare,packJourneyReturnBudgetLow} from './packJourneyCare';
 import {planExpeditionProvisions,commitExpeditionProvisions,expeditionProvisionCapacity,expeditionHome,expeditionAtOwnCache,expeditionProvisionNourishment,consumeExpeditionProvisions,returnExpeditionProvisions,addExpeditionForage,expeditionForageRoom,expeditionForageFood,EXPEDITION_FOOD_CATALOGUE} from './expeditionProvisions';
 import {rivalFoodConstructionActive} from './rivalFoodProcessing';
@@ -63,9 +65,9 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
     return false;
   }
   consumeExpeditionProvisions(u,dt*FOOD_PER_PERSON_SECOND*predisposition(u).appetite);
-  if(!home){u.workReason="Expedition has no reachable home cache";return false;}
-  const distance=Math.hypot(u.x-home.spot.x,u.z-home.spot.z);
-  if (e.returning && (u.order !== "move" || Math.hypot(u.tx - home.spot.x, u.tz - home.spot.z) > 1))
+  const distance=home?Math.hypot(u.x-home.spot.x,u.z-home.spot.z):Infinity;
+  if(!home&&e.returning){u.workReason='No reachable home cache yet';return false;}
+  if (home && e.returning && (u.order !== "move" || Math.hypot(u.tx - home.spot.x, u.tz - home.spot.z) > 1))
     e.returning = false;
   if (u.order !== "explore" && !e.returning) return false;
   const threat = g.state.units.some(
@@ -84,12 +86,12 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
         addExpeditionForage(g,u,taken,patch.x,patch.z,expeditionForageFood(g,patch)!);
       }
       if (e.forage > 0) return true;
-    } else if(expeditionProvisionNourishment(u)<EXPLORER_FORAGE_RULES.forageBelow&&g.state.time>=(nextForage.get(u)??0)&&(e.forage>0||wildFoodNear(g,u,u.type!=='worker'||!!u.militia||!!u.caravanArmed)||(nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds),false))){
+    } else if(expeditionProvisionNourishment(u)<EXPLORER_FORAGE_RULES.forageBelow&&g.state.time>=(nextForage.get(u)??0)&&(e.forage>0||wildFoodNear(g,u,true)||(nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds),false))){
       // Hungry with nothing underfoot: stop and work the land around (same rules as exploration parties).
       e.forage+=dt;u.workReason="Foraging, hunting or fishing on the trail";
       if(e.forage>=EXPLORER_FORAGE_RULES.periodSeconds){
         e.forage=0;const slot=Math.floor(g.state.time/EXPLORER_FORAGE_RULES.periodSeconds),room=expeditionForageRoom(u);
-        const armed=u.type!=='worker'||!!u.militia||!!u.caravanArmed;
+        const armed=u.type!=='worker'||!!u.militia||!!u.caravanArmed||forageRoll(g,0x17bc,u.id,slot)<.35;
         const got=forageAt(g,u,room,{hands:1,armed,roll:forageRoll(g,0x5e1f,u.id,slot),team:u.team});
         if(got)addExpeditionForage(g,u,got.amount,u.x,u.z,got.kind==='fish'?'cookedFish':got.kind==='game'?'meat':'berries');
         else nextForage.set(u,g.state.time+EXPLORER_FORAGE_RULES.missCooldownSeconds);
@@ -97,8 +99,16 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
       if(e.forage>0)return true;
     }
   }
-  // Hard stops only: foes close by or a blocked route. Low supplies or health raise an alert instead.
-  if (threat || u.stuckT > 8) e.returning = true;
+  // Dedicated settlement and animal searches keep their bounded missions.
+  if ((u.goatSearchPen!==undefined||surveyFor(g,u))&&(threat||u.stuckT>8))e.returning=true;
+  if(threat&&!e.returning&&u.order==='explore'){
+   const foe=g.state.units.find(p=>p.hp>0&&g.isFoe(u.team,p.team)&&Math.hypot(p.x-u.x,p.z-u.z)<20);
+   if(foe){const a=Math.atan2(u.z-foe.z,u.x-foe.x);for(const turn of [0,.6,-.6,1.2,-1.2]){const x=u.x+Math.cos(a+turn)*20,z=u.z+Math.sin(a+turn)*20;if(g.walkable(x,z)){u.tx=x;u.tz=z;u.stuckT=0;g.invalidateRoute(u);break;}}}
+  }
+  if(!e.returning&&!u.haulage&&!u.haulageWork&&!surveyFor(g,u)&&u.goatSearchPen===undefined){
+   if(e.raftWork!==undefined){e.raftWork+=dt;u.workReason='Building a timber raft on the trail';if(e.raftWork>=TRAIL_RAFT_RULES.workSeconds){delete e.raftWork;u.haulage='canoe';u.stuckT=0;g.invalidateRoute(u);}return true;}
+   if(u.stuckT>5&&g.walkable(u.x,u.z)&&[0,1,2,3,4,5,6,7].some(i=>{const x=u.x+Math.cos(i*Math.PI/4)*12,z=u.z+Math.sin(i*Math.PI/4)*12;return g.withinWorld(x,z,8)&&g.height(x,z)<g.waterAt(x,z)-.1;})&&takeRaftTimber(g,u)){e.raftWork=0;return true;}
+  }
   const alert=e.returning?null:expeditionAlert(g,u);
   if(alert){if(lastAlert.get(u)!==alert&&u.team===0)g.banner(`${u.name||'An explorer'}: ${alert} — Recall from the Explorers panel`,6);lastAlert.set(u,alert);}else lastAlert.delete(u);
   const offShift = !workdayAt(g.state.time,g.dayPhase()*24,yearSecondsOf(g.state)).working;
@@ -108,7 +118,7 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
     return true;
   }
   if(expeditionForageRoom(u)>1e-9&&e.returning&&expeditionProvisionNourishment(u)<2){const patch=g.state.forage.find(n=>n.amount>=1&&Math.hypot(n.x-u.x,n.z-u.z)<4&&expeditionForageFood(g,n)!==null);if(patch){e.forage+=dt;if(e.forage>=8){e.forage=0;const taken=harvestWildPlant(g,patch,Math.min(1,expeditionForageRoom(u)));if(!wildPlantsEnabled(g)){patch.amount-=taken;applyForagePressure(patch,taken);if(patch.amount<=0)patch.regenT=240+(patch.pressure||0)*900;}addExpeditionForage(g,u,taken,patch.x,patch.z,expeditionForageFood(g,patch)!);}}}
-  if (e.returning) {
+  if (e.returning&&home) {
     u.order = "move";
     u.tx = home.spot.x;
     u.tz = home.spot.z;
@@ -153,7 +163,7 @@ export function routineRest(g: Game, u: Unit, dt: number) {
   }
   // Distant gatherers camp by their work at night instead of spending every
   // short game day repeating a round trip. Severe storms still require shelter.
-  const distantWork=!!u.job&&u.order==="gather"&&g.state.weather!=="storm"&&
+  const distantWork=(!!u.job&&u.order==="gather"||u.order==="build"&&u.buildOrder!==undefined||!!u.sitePreparationId)&&g.state.weather!=="storm"&&
     !g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&["hut","house","townhall","keep"].includes(b.type)&&Math.hypot(b.x-u.x,b.z-u.z)<18);
   if(distantWork){u.fatigue=Math.max(0,(u.fatigue||0)-dt/30);u.workReason="Night camp — resting by the gathering grounds";return true;}
   // Count residents once, rather than scanning every resident for every hut.

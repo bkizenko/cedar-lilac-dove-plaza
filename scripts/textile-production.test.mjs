@@ -1,7 +1,7 @@
 import{writeFileSync}from'node:fs';import{productionKnowledgeTopics}from'../src/game/practiceKnowledge.ts';
 import test from'node:test';import assert from'node:assert/strict';
 import {Game}from'../src/game/sim.ts';import {encodeGame,decodeGame}from'../src/game/persistence.ts';import{campAnchor}from'../src/game/campAnchor.ts';
-import{surveyFibre,beginFibreGather,fibreGatherIssue}from'../src/game/fibre.ts';
+import{surveyFibre,beginFibreGather,fibreGatherIssue,FIBRE_RULES}from'../src/game/fibre.ts';
 import{beginProduction,productionIssue,pauseProductionProject,resumeProduction,equipClothing,swapClothing,tickProduction,clothingWarmth,PRODUCTION_RECIPES}from'../src/game/production.ts';
 import{garmentHeatBurden,tickGarmentHeat,TEXTILE_RULES}from'../src/game/textiles.ts';
 import{carriedLoadUnits,vesselLoad}from'../src/game/carriedLoad.ts';import{loadedHaulSpeed}from'../src/game/haulage.ts';import{tickSurvival}from'../src/game/survivalNeeds.ts';import{tryCivilianSurrender}from'../src/game/captivity.ts';
@@ -13,8 +13,16 @@ function batch(g,key,b){assert.equal(beginProduction(g,key,b.id),true,production
 
 test('native finite harvested bast becomes paid spun yarn, woven cloth and delivered light clothing, saving actual interrupted work',()=>{
  let {g,u}=fixture();const originalTreeAmounts=new Map(g.state.trees.map(t=>[t.id,t.amount]));
- assert.equal(surveyFibre(g,u.id),true);const source=g.state.fibre.patches.find(p=>p.remaining>=8);assert.ok(source);harvest(g,u,source);harvest(g,u,source);
- assert.equal(g.tribe(0).items.plantFibre,8);assert.equal(g.state.fibre.metrics.standingWoodConsumed,2);assert.equal(g.state.trees.find(t=>t.id===source.treeId).amount,originalTreeAmounts.get(source.treeId)-2);
+ assert.equal(surveyFibre(g,u.id),true);
+ // Survey yields vary. Harvest two real batches, including from smaller patches.
+ const cuts=new Map();
+ for(let trip=0;trip<2;trip++){
+  const source=g.state.fibre.patches.find(p=>p.remaining>=FIBRE_RULES.batch);
+  assert.ok(source);harvest(g,u,source);
+  cuts.set(source.treeId,(cuts.get(source.treeId)??0)+1);
+ }
+ assert.equal(g.tribe(0).items.plantFibre,8);assert.equal(g.state.fibre.metrics.standingWoodConsumed,2);
+ for(const [treeId,removed]of cuts)assert.equal(g.state.trees.find(t=>t.id===treeId).amount,originalTreeAmounts.get(treeId)-removed);
  const hearth=site(g,'hearth'),shelter=site(g,'fibreWorkshop'),tailor=site(g,'tailor');
  batch(g,'twistCordage',shelter);assert.equal(g.tribe(0).items.cordage,4);
  assert.match(productionIssue(g,'weaveCloth',shelter.id),/Deliver.*yarn/);
@@ -22,12 +30,12 @@ test('native finite harvested bast becomes paid spun yarn, woven cloth and deliv
  assert.equal(g.tribe(0).items.plantFibre,0);assert.equal(g.tribe(0).items.yarn||0,0);assert.equal(g.tribe(0).productionPractice.spinYarn,undefined);
  drive(g,100,()=>p.phase==='working'&&p.progress>2);assert.equal(p.phase,'working');assert.equal(pauseProductionProject(g,p.id),true);
  const id=p.id,paid=g.state.production.metrics.consumed.plantFibre,progress=p.progress;g=decodeGame(encodeGame(g));p=g.state.production.projects.find(p=>p.id===id);assert.equal(p.progress,progress);assert.equal(resumeProduction(g,id),true);
- drive(g,220,()=>p.phase==='complete');assert.equal(p.phase,'complete');assert.equal(g.state.production.metrics.consumed.plantFibre,paid);assert.equal(g.tribe(0).items.yarn,4);assert.equal(g.tribe(0).productionPractice.spinYarn.batches,1);
+ drive(g,220,()=>p.phase==='complete');assert.equal(p.phase,'complete');assert.equal(g.state.production.metrics.consumed.plantFibre,paid);drive(g,30,()=>g.tribe(0).items.yarn===4);assert.equal(g.tribe(0).items.yarn,4);assert.equal(g.tribe(0).productionPractice.spinYarn.batches,1);
  const w=g.state.buildings.find(b=>b.id===shelter.id),t=g.state.buildings.find(b=>b.id===tailor.id);
  batch(g,'weaveCloth',w);assert.equal(g.tribe(0).items.yarn,0);assert.equal(g.tribe(0).items.cloth,2);assert.equal(g.tribe(0).productionPractice.weaveCloth.batches,1);
- batch(g,'sewLightClothes',t);assert.equal(g.tribe(0).items.cloth,0);assert.equal(g.tribe(0).items.cordage,3);assert.equal(g.tribe(0).items.lightClothes,1);
+ batch(g,'sewLightClothes',t);assert.equal(g.tribe(0).items.cloth,1);assert.equal(g.tribe(0).items.cordage,4);assert.equal(g.tribe(0).items.lightClothes,1);
  const maker=p.practiceWorkers[0].id;u=g.state.units.find(a=>a.id===maker);goCache(g,u);assert.equal(equipClothing(g,u.id,'lightClothes'),true,g.state.banner);assert.equal(g.tribe(0).items.lightClothes,0);assert.equal(clothingWarmth(u),TEXTILE_RULES.lightWarmthCelsius);
- assert.equal(g.state.production.metrics.consumed.plantFibre,8);assert.equal(g.state.production.metrics.produced.yarn,4);assert.equal(g.state.production.metrics.consumed.yarn,4);assert.equal(g.state.production.metrics.produced.cloth,2);assert.equal(g.state.production.metrics.consumed.cloth,2);assert.equal(g.state.production.metrics.produced.lightClothes,1);
+ assert.equal(g.state.production.metrics.consumed.plantFibre,8);assert.equal(g.state.production.metrics.produced.yarn,4);assert.equal(g.state.production.metrics.consumed.yarn,4);assert.equal(g.state.production.metrics.produced.cloth,2);assert.equal(g.state.production.metrics.consumed.cloth,1);assert.equal(g.state.production.metrics.produced.lightClothes,1);
  const beforeReport=JSON.stringify(g.state),topics=productionKnowledgeTopics(g);assert.equal(topics.find(t=>t.id==='production:textiles').stage,'proven');assert.equal(topics.find(t=>t.id==='production:garments').stage,'adoption');assert.equal(JSON.stringify(g.state),beforeReport);
  if(process.env.TEXTILE_QA_FIXTURE){writeFileSync(process.env.TEXTILE_QA_FIXTURE,JSON.stringify(encodeGame(g)));writeFileSync(process.env.TEXTILE_QA_FIXTURE.replace('.json','-view.json'),JSON.stringify({purpose:'Controlled paid native bast-textile chain, not campaign or all-biome qualification',seed:1,worldgenVersion:14,layout:'pangaea',initialEndowment:{wood:120,stone:70,food:1000,waterLiters:1000},fibreGranted:false,terrainModified:false,home:campAnchor(g,0),wearer:{id:u.id,x:u.x,y:u.y,z:u.z,garment:u.garment},workplaces:g.state.buildings.filter(b=>[hearth.id,shelter.id,tailor.id].includes(b.id)).map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,z:b.z})),production:g.state.production.metrics,practice:g.tribe(0).productionPractice},null,2));}
  const copy=decodeGame(encodeGame(g));assert.deepEqual(copy.state.units.find(a=>a.id===u.id).garment,u.garment);assert.equal(copy.tribe(0).productionPractice.sewLightClothes.batches,1);

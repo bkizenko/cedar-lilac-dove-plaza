@@ -112,6 +112,7 @@ export function buildBlobs(preset: PresetSpec, rand: () => number, attempt: numb
       }
       break;
     }
+    case 'desert':
     case 'steppe': {
       const a = rand() * Math.PI;
       blobs.push({ x: R(-0.04, 0.04), z: R(-0.04, 0.04), rx: R(0.36, 0.42), rz: R(0.27, 0.33), a });

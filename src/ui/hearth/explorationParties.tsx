@@ -1,3 +1,4 @@
+import {playerSeaVoyages,recallPlayerSeaVoyage} from '@/game/playerSeaVoyages';
 import {useState} from 'react';
 import {WindReadout} from '../WindReadout';
 import type {Engine} from '@/game/engine';
@@ -7,32 +8,50 @@ import {recallExplorer} from '@/game/journeys';
 import {explorationAlerts,dispatchExploration,explorationCandidates,explorationIssue,explorationPackLimit,explorationParties,explorationStatus,recallExploration,EXPLORATION_RULES} from '@/game/explorationParties';
 /** What the Journeys tab shows for explorers without opening it: how many parties are out, and the standing recall warning (kept until the player recalls or the danger passes). */
 export function explorersSummary(g:Game):{out:number;alert:string|null}{
- const out=explorationParties(g).length,alerts=explorationAlerts(g);
+ const out=playerSeaVoyages(g).length+explorationParties(g).length+g.state.units.filter(u=>u.team===0&&u.hp>0&&u.expedition&&!u.expedition.returning&&u.order==='explore').length,alerts=explorationAlerts(g);
  return {out,alert:alerts.length?`Recall advised: ${alerts[0].text}${alerts.length>1?` (+${alerts.length-1})`:''}`:null};
 }
 /** Explorers tab of the Journeys panel (map dock): pick named residents and supplies, send a land or water party out, and watch it forage, camp and report. */
 export function ExplorersPanel({engine}:{engine:Engine}){
- const g=engine.game,[mode,setMode]=useState<'land'|'sea'>('land'),[crew,setCrew]=useState(3),[food,setFood]=useState(60),[msg,setMsg]=useState('');
+ const g=engine.game,[mode,setMode]=useState<'land'|'sea'>('land'),[gear,setGear]=useState(''),[food,setFood]=useState<number|''>(60),[msg,setMsg]=useState('');
  const [picked,setPicked]=useState<number[]|null>(null);
- const out=explorationParties(g),cand=explorationCandidates(g).filter(c=>!c.issue),alerts=explorationAlerts(g);
+ const [advanced,setAdvanced]=useState(false);
+ const out=explorationParties(g),cand=explorationCandidates(g).filter(c=>!c.issue).sort((a,b)=>{const rank=(id:number)=>{const u=g.state.units.find(x=>x.id===id);return !u?100:u.order==='idle'?0:u.order==='hold'?1:u.jobLock?10:u.productionProjectId!==undefined?8:u.order==='gather'?3:5;};return rank(a.id)-rank(b.id);}),alerts=explorationAlerts(g);
  const recallUnit=(id:number)=>{const u=g.state.units.find(u=>u.id===id);if(u)recallExplorer(g,u);engine.pushHud();};
- const ids=(picked??cand.slice(0,crew).map(c=>c.id)).filter(id=>cand.some(c=>c.id===id)).slice(0,EXPLORATION_RULES.maxCrew);
- const order={mode,members:ids,provisions:Math.min(food,explorationPackLimit(Math.max(1,ids.length)))},issue=explorationIssue(g,order);
- const toggle=(id:number)=>setPicked(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]);
+ const ids=(picked??cand.slice(0,3).map(c=>c.id)).filter(id=>cand.some(c=>c.id===id)).slice(0,EXPLORATION_RULES.maxCrew);
+ const capacity=explorationPackLimit(Math.max(1,ids.length)),packed=food===''?'':Math.min(food,capacity,Math.floor(g.tribe(0).food));
+ const arms=(['spears','bows','blades'] as const).flatMap(weapon=>Array.from({length:Math.min(ids.length,g.tribe(0)[weapon]||0)},(_,i)=>({weapon,weapons:i+1,key:weapon+(i+1)})));
+ const selected=mode==='sea'?undefined:arms.find(a=>a.key===gear);
+ const order={mode,members:ids,provisions:Number(packed),...(selected?{weapon:selected.weapon,weapons:selected.weapons}:{})};
+ const issue=mode==='land'&&gear&&!selected?'Choose available equipment for this crew.':explorationIssue(g,order);
+ const toggle=(id:number)=>{setMsg('');setPicked(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]);};
  return <div data-meet-floor className="hw-jr-form" role="tabpanel" aria-label="Explorers">
-  <div className="hw-jr-row"><label>By <select value={mode} onChange={e=>setMode(e.target.value as 'land'|'sea')}><option value="land">land</option><option value="sea">boat</option></select></label>
-   <label>Food <input type="number" min={1} max={explorationPackLimit(Math.max(1,ids.length))} value={food} onChange={e=>{setFood(Math.max(1,+e.target.value||1));setCrew(ids.length);}}/></label></div>
-  {mode==='sea'&&<p className="hw-jr-dim"><WindReadout engine={engine}/> Sails run with the wind and beat slowly against it; oars are steady but tire the crew.</p>}
-  <div className="hw-jr-list" role="group" aria-label="Who goes">{cand.map(c=><label key={c.id}><input type="checkbox" checked={ids.includes(c.id)} onChange={()=>toggle(c.id)}/> {c.name}</label>)}</div>
-  <div className="hw-jr-row"><button type="button" className="hw-ctl-s" disabled={!!issue} title={issue||'They stay out and live off the land until you recall them; you are warned when food, water or health run low'} onClick={()=>{setMsg(dispatchExploration(g,order).reason);setPicked(null);engine.pushHud();}}>Send out</button></div>
-  {!issue&&<PartyTongueWarning engine={engine} members={ids}/>}
-  {issue&&<p className="hw-jr-dim">{issue}</p>}
+  <div className="hw-jr-row"><button type="button" className={'hw-ctl-s'+(mode==='land'?' t-on':'')} onClick={()=>setMode('land')}>Land</button><button type="button" className={'hw-ctl-s'+(mode==='sea'?' t-on':'')} onClick={()=>setMode('sea')}>Boat</button><button type="button" className="hw-ctl-s" onClick={()=>setAdvanced(!advanced)} aria-expanded={advanced}>Crew</button></div>
+  {advanced&&<><div className="hw-jr-fields">
+
+   <label>Food<input type="number" min={1} max={capacity} value={packed} onChange={e=>setFood(e.target.value===''?'':Math.min(capacity,Math.max(1,Math.floor(+e.target.value))))}/></label>
+   {mode==='land'&&<label>Equipment<select value={gear} onChange={e=>setGear(e.target.value)}>
+    <option value="">None</option>
+    {gear&&!selected&&<option value={gear} disabled>Unavailable</option>}
+    {arms.map(a=><option key={a.key} value={a.key}>{a.weapons} {a.weapons===1?a.weapon.slice(0,-1):a.weapon}</option>)}
+   </select></label>}
+  </div>
+  <div className="hw-jr-summary"><b>Crew · {ids.length}/{EXPLORATION_RULES.maxCrew}</b><span>Food limit {capacity}</span></div>
+  <div className="hw-jr-list hw-jr-crew" role="group" aria-label="Who goes">
+   {cand.map(c=><label key={c.id} title={c.name}><input type="checkbox" checked={ids.includes(c.id)} disabled={!ids.includes(c.id)&&ids.length>=EXPLORATION_RULES.maxCrew} onChange={()=>toggle(c.id)}/><span>{c.name}</span></label>)}
+   {!cand.length&&<p className="hw-jr-dim">No adults are free to travel yet.</p>}
+  </div>
+  </>}
+  <button type="button" className="hw-ctl-s hw-jr-send" disabled={!!issue} title={issue||'Explorers forage and camp until recalled. They gather food, camp and build rafts as needed.'} onClick={async()=>{const r=await engine.dispatch({kind:'dispatch-exploration',order});setMsg(r.reason);if(r.accepted){setPicked(null);setGear('');}engine.pushHud();}}>Explore{ids.length?` · ${ids.length} people`:''}</button>
+  {advanced&&mode==='sea'&&<div className="hw-jr-dim"><WindReadout engine={engine} compact/> Sails follow the wind. Rowing tires the crew.</div>}
+  {advanced&&!issue&&<PartyTongueWarning engine={engine} members={ids}/>}
+  {issue&&<p role="status" className="hw-jr-warn">{issue}</p>}
   {msg&&<p role="status">{msg}</p>}
+  {playerSeaVoyages(g).map(p=><div key={p.id} className="hw-jr-item"><p>Sea voyage · {p.members.length} crew · {Math.round(p.food)} food</p><p className="hw-jr-dim">{p.status}</p>{p.phase!=='returning'&&<button type="button" className="hw-ctl-s" onClick={()=>{void engine.dispatch({kind:'recall-exploration',partyId:p.id,sea:true});}}>Recall</button>}</div>)}
   {out.map(p=><div key={p.id} className="hw-jr-item"><p>{explorationStatus(g,p)}</p>
-   {p.phase==='out'&&p.alert&&<p role="alert" className="hw-jr-warn">Recall advised: {p.alert}. They stay out until you decide.</p>}
-   {p.journal.slice(-3).map((t,i)=><p key={i} className="hw-jr-dim">{t}</p>)}
-   {p.phase==='out'&&<div className="hw-jr-row"><button type="button" className={`hw-ctl-s${p.alert?' t-warn':''}`} onClick={()=>{recallExploration(g,p.id);engine.pushHud();}}>Recall</button></div>}</div>)}
-  {alerts.filter(a=>a.kind==='unit').map(a=><div key={`u${a.id}`} className="hw-jr-item"><p role="alert" className="hw-jr-warn">Recall advised · {a.text}</p>
-   <div className="hw-jr-row"><button type="button" className="hw-ctl-s t-warn" onClick={()=>recallUnit(a.id)}>Recall</button></div></div>)}
+   {p.phase==='out'&&p.alert&&<p role="alert" className="hw-jr-warn">{p.alert}</p>}
+   {advanced&&p.journal.slice(-1).map((t,i)=><p key={i} className="hw-jr-dim">{t}</p>)}
+   {p.phase==='out'&&<div className="hw-jr-row"><button type="button" className={`hw-ctl-s${p.alert?' t-warn':''}`} onClick={()=>{void engine.dispatch({kind:'recall-exploration',partyId:p.id});}}>Recall</button></div>}</div>)}
+  {g.state.units.filter(u=>u.team===0&&u.hp>0&&u.expedition&&!u.expedition.returning&&u.order==='explore').map(u=>{const a=alerts.find(a=>a.kind==='unit'&&a.id===u.id);return <div key={u.id} className="hw-jr-item"><p>{u.name||'Explorer'} · {Math.round(u.expedition!.food)} food</p>{a&&<p className="hw-jr-warn">{a.text}</p>}<button type="button" className="hw-ctl-s" onClick={()=>recallUnit(u.id)}>Recall</button></div>;})}
  </div>;
 }

@@ -1,0 +1,20 @@
+# Feature ledger · 21 December 2026
+
+**Observed** means watched in a real browser. **Tested** means programmatic evidence with the stated scope. **Planned** means no integrated playable claim. Nothing here is marked accepted by the player. See [findings](PLAYTEST_FINDINGS.md) for negative results and [the next releases](IMPLEMENTATION_ROADMAP.md) for sequence.
+
+| Feature | Status and evidence | Missing proof or next change |
+| --- | --- | --- |
+| Expanded maps | Existing. Five sizes from 1040 to 4160 m. Three new 1040 m landscapes tested headlessly. Pine Strait observed in browser. | Reprofile the two largest sizes on the target machine. |
+| Full game recovery | Tested on the separate 132-person JSON and the isolated preview's own smaller reload. | Keep original browser origins separate. No overwrite, automatic import or factory reset. |
+| Rulers and succession | Existing yearly resolver. 1,492 transitions in fixed-input probes plus live simulation checks. | Unify aging clocks and test one personal and one civic obligation through a contested transfer. |
+| Autonomous halls, borders and notifications | Existing political stages and territory. Fixed capacity handling so a new hall waits for its full order set. Added in-context urgent reports. Grid survived reload. Six secession cases passed. | Test a live revolt and route consequences with actual people, including a non-player revolt. Local supply is still incomplete. |
+| First hour | Observed original dawn illustration, selectable places, focus, recipe view and updated hints. | The guide now targets the correct Hut and Storehouse tiles. Repeat keyboard placement in a new world. Inspect the cramped alert area at large type. |
+| Discovery | Observed X, supply packing, a named fishing report and persistent journal entry. Tested visibility, worker order, carrying, depletion and one-time cache rules. | Browser execution of the saved find action was blocked. Add a fresh-session order test, footprints and persistent map markings. |
+| Craft | Observed illustrated inputs and missing workplace action. Tested worker protection, batch requirements, surveys and reload. | Long-run balance and an actual artisan passing down a named recipe remain open. |
+| Specialization | Tested wet and dry plot suitability, real fruit and container requirements, storage, export reserve and malformed quotes. | Fruit is pooled. No full three-port voyage or new rival vineyard construction was proved. |
+| Music | New original seed and people score, four sampled voices, adaptive arrangement, event sounds and settings. Tested scheduling. Short offline and live listening samples. | Measure a full season and different civs by ear. Different seeds and peoples may share musical fragments. |
+| In-world rendering | Observed terrain detail and ground contact. Bound walker batch and existing packed texture. | Carved world geometry, cultural workshops, additional animation and GPU targets remain open. Archive models are separate studies. |
+| People and buildings | Verified fourteen served setup images from real meshes and arrow keys in the narrow browser. Sandrill homes and halls from era 2 gain roof terraces and shaded galleries. Early huts keep their existing shapes. | Review in different lighting at a real settlement. Environment references E and G. First person deferred. |
+| Research | 55 reviews of 53 projects, including 33 named by the player. [Exact records](REPOSITORY_REFERENCE_LIBRARY.md). | Prototype only after measuring a local failure. Existing release package and credits still need reconciliation. |
+| Global challenges | Planned world wars, pandemic, environmental collapse, late nuclear crisis, separate speculative zombie campaign. | All five require physical dependencies, useful warning and post-crisis recovery. See [crisis tests](DISASTERS_AND_COLLAPSE.md). |
+| Future society | Planned displaced households, foreign religious communities, regional law, water agreements, personal bonds and leagues. | Prove one household migration and a disputed cargo before expanding to empires. |

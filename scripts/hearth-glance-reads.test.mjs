@@ -73,6 +73,10 @@ test('overlay reads on a real village: nothing shows on unexplored ground, then 
  assert.equal(paintOverlays(src0,all,out),false,'a world nobody has seen reveals no border, deposit or lake');assert.ok(out.every(v=>v===0));
  const c=g.campOf(0);for(let a=-30;a<=30;a++)for(let b=-30;b<=30;b++)see(g,c.x+a*6,c.z+b*6,1);
  const src=overlaySourcesOf(g,hud,all);assert.ok(paintOverlays(src,all,out),'known ground paints');
+ const subset=new Set(['resources']),focused=overlaySourcesOf(g,hud,subset,'stone');
+ assert.ok(focused.resources.length>0);
+ assert.deepEqual(focused.resources,src.resources.filter(r=>r.kind==='stone'));
+ assert.equal(paintOverlays({...focused,explored:()=>false},subset,out),false,'isolating stone respects fog');
  assert.ok(src.gradient===undefined||src.gradient===null||src.gradient.bounds,'the gradient is the real model');
  if(hasInfluenceGradient(g))assert.ok(src.gradient?.bounds,'a new game has an influence field once it has a finished hall');
  const terr=overlaySourcesOf(g,hud,new Set(['territory'])),o2=new Uint8ClampedArray(out.length);assert.ok(paintOverlays(terr,new Set(['territory']),o2));

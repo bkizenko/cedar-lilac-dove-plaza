@@ -75,6 +75,20 @@ export function stewardFor(g:Game,p:StewardPolicy):Steward|null{
  if(rank>=places)return null;
  return {unitId:u.id,name:personName(u),competence:governorQuality(g,u.id),via:'appointed'};
 }
+/** Choose a local adult once on delegation. A later manual dismissal remains in force. */
+export function delegateTown(g:Game,hallId:number){
+ const realm=g.state.realm;
+ const town=g.state.settlements?.halls.find(h=>h.hall===hallId);
+ if(!realm||!town||town.intent||town.stage==='breakaway'||!stewardPlaces(g))return;
+ const scope={kind:'village' as const,hallId};
+ const policy=ensurePolicy(realm,scope);
+ if(policy.paused||policy.stewardId!==undefined||stewardFor(g,policy))return;
+ const busy=new Set(realm.policies.map(p=>p.stewardId));
+ for(const a of activeGovernors(g,0))busy.add(a.unit);
+ const candidate=g.state.units.filter(u=>u.homeHall===hallId&&eligible(u)&&!busy.has(u.id)&&!u.expedition&&!u.envoy)
+  .map(u=>({id:u.id,quality:governorQuality(g,u.id)})).sort((a,b)=>b.quality-a.quality||a.id-b.id)[0];
+ if(candidate)return appointSteward(g,scope,candidate.id);
+}
 export function appointSteward(g:Game,scope:Scope,unitId:number|null):RealmResult{
  const realm=g.state.realm;if(!realm)return no('Realm records are off in this game');
  const p=ensurePolicy(realm,scope);

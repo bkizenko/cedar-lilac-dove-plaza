@@ -64,7 +64,7 @@ export function ruinClimate(g:Game,x:number,z:number):'arid'|'temperate'|'cold'|
 export type RuinView={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;decay:number;stage:RuinStage;climate:'arid'|'temperate'|'cold'|'wet';style:string;was:string;team:number;open:number;left:number;lore:boolean;label:string;words:string};
 /** Read model: what the player may see. Own ruins and any ruin on explored ground; finds are counted, not spoiled. */
 export function ruinViews(g:Game):RuinView[]{
- return ruinsOf(g).filter(s=>g.exploredAt(s.x,s.z)).map(s=>{
+ return ruinsOf(g).filter(s=>g.exploredAt(s.x,s.z)&&!(s.kind==='village'&&(ruinDecay(s,g.state.time)>=1||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-s.x)<b.w/2&&Math.abs(b.z-s.z)<b.d/2)))).map(s=>{
   const decay=ruinDecay(s,g.state.time),stage=ruinStage(decay),left=s.loot.filter(l=>!l.taken).length,open=s.loot.filter(l=>!l.taken&&SLOT_RULES[l.slot].open<=decay).length;
   const label=s.kind==='ancient'?'Ancient site':s.kind==='wonder'?`Fallen ${wonderDef(s.was)?.label??'wonder'}`:`Ruined ${s.was}`;
   return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage]};
@@ -112,7 +112,7 @@ export function tickRuins(g:Game,dt:number){
  const t=(clock.get(g)??0)+dt;if(t<RUIN_RULES.scanEvery){clock.set(g,t);return;}clock.set(g,0);
  const seen=new Set(R.seen??[]);
  for(const b of g.state.buildings){
-  if(b.hp>0||seen.has(b.id)||!RUIN_RULES.kinds.includes(b.type)||b.w*b.d<RUIN_RULES.minFootprint||b.build<1)continue;
+  if(b.hp>0||b.dismantled||seen.has(b.id)||!RUIN_RULES.kinds.includes(b.type)||b.w*b.d<RUIN_RULES.minFootprint||b.build<1)continue;
   seen.add(b.id);(R.seen??(R.seen=[])).push(b.id);if(R.seen.length>400)R.seen.splice(0,R.seen.length-400);
   add(g,{kind:'village',x:b.x,z:b.z,w:b.w,d:b.d,yaw:0,seed:hash32('ruin-village',g.state.seed,b.id)>>>0,fell:g.state.time,team:b.team,was:b.type,style:styleOfTeam(g,b.team,b.id),src:b.id});
  }

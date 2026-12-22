@@ -110,8 +110,8 @@ export class ContourFields {
  private zAxis=new THREE.Vector3(0,0,1);private pitchQ=new THREE.Quaternion();
  constructor(scene:THREE.Scene,surface:FieldSurface,style:'classic'|'painterly'='classic'){this.scene=scene;this.surface=surface;this.style=style;
   const instanced=(geo:THREE.BufferGeometry,mat:THREE.Material,cap:number,name:string,shadow:boolean)=>{const mesh=new THREE.InstancedMesh(geo,mat,cap);mesh.customDepthMaterial=surface.depth;mesh.name=name;mesh.count=0;mesh.castShadow=shadow;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);scene.add(mesh);return mesh;};
-  for(const kind of ['grain','pulses','tubers'] as const){const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:THREE.DoubleSide});surface.bind(mat);if(style==='painterly')addPainterSway(mat,painterSway(),`crop-${kind}`,.2,6);
-   const mesh=new THREE.InstancedMesh(style==='painterly'?painterCropGeometry(kind):cropPlantGeometry(kind),mat,CROP_ART_RULES.maxPlantInstances);mesh.customDepthMaterial=surface.depth;mesh.name=`contour-crop-${kind}`;mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};if(style==='painterly')mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CROP_ART_RULES.maxPlantInstances*3),3);scene.add(mesh);this.meshes.set(kind,mesh);}
+  for(const kind of ['grain','pulses','tubers'] as const){const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:THREE.DoubleSide});surface.bind(mat,{crop:style==='painterly'});if(style==='painterly')addPainterSway(mat,painterSway(),`crop-${kind}`,.2,6);
+   const mesh=new THREE.InstancedMesh(style==='painterly'?painterCropGeometry(kind):cropPlantGeometry(kind),mat,CROP_ART_RULES.maxPlantInstances);mesh.customDepthMaterial=style==='painterly'?surface.cropDepth:surface.depth;mesh.name=`contour-crop-${kind}`;mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};if(style==='painterly')mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CROP_ART_RULES.maxPlantInstances*3),3);scene.add(mesh);this.meshes.set(kind,mesh);}
   if(style==='painterly'){
    const mats=new Map<BoundaryMeshKind,THREE.MeshStandardMaterial>();
    const matFor=(kind:BoundaryMeshKind)=>{let m=mats.get(kind);if(!m){m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,metalness:0,side:kind==='bank'||kind==='hedge'?THREE.DoubleSide:THREE.FrontSide});surface.bind(m);mats.set(kind,m);}return m;};
@@ -145,7 +145,7 @@ export class ContourFields {
    // Plants stay inside the drawn (irregular) soil edge.
    sites:(this.style==='painterly'?all.filter(p=>fieldEdgeDepth(field,mask,p.x,p.z)>=.5):all).filter(p=>!field.shape||shapeContains(field,p.x,p.z))};this.cache.set(field,result);return result;
  }
- rows(ground:FieldGround,field:RenderField){const plan=this.orientation(ground,field),angle=plan.angle,nx=-Math.sin(angle),nz=Math.cos(angle);return {nx,nz,offset:-plan.origin.x*nx-plan.origin.z*nz,spacing:CROP_ART_RULES.rows[fieldCropKind(field)].rowMetres};}
+ rows(ground:FieldGround,field:RenderField){const plan=this.orientation(ground,field),angle=plan.angle,nx=-Math.sin(angle),nz=Math.cos(angle);return {nx,nz,offset:-plan.origin.x*nx-plan.origin.z*nz,spacing:this.style==='painterly'?contourPlantSpacing(field,fieldCropKind(field)).row:CROP_ART_RULES.rows[fieldCropKind(field)].rowMetres};}
  /** Per-plot shader inputs: merged edges, stage, water state (0 unknown, 1 dry, 2 irrigated), slope, tilled-soil colour, weeds. */
  look(ground:FieldGround,field:RenderField,water=0):FieldLookData{
   const info=this.hood(ground).map.get(field.id),m=info?.mask??0,stage=fieldStage(field as never,ground.state.time,yearSecondsOf(ground.state)),plan=this.orientation(ground,field),
@@ -187,7 +187,8 @@ export class ContourFields {
  private syncPainter(ground:FieldGround,camera:{x:number;z:number;y?:number},styleOf:FieldStyleOf|undefined,quality:'low'|'med'|'high'){
   const time=ground.state.time,season=calendarPhase(time,yearSecondsOf(ground.state)).phase,counts={grain:0,pulses:0,tubers:0};let total=0,weedN=0,boundN=0;
   const hood=this.hood(ground),trails=this.trailPoints(ground),used=new Map<string,number>(),sig:number[]=[];
-  const dist=(b:RenderField)=>Math.hypot(b.x-camera.x,b.z-camera.z,camera.y===undefined?0:Math.max(0,camera.y-ground.height(b.x,b.z)));
+  // A camera over the edge of a large plot still sees nearby shoots at full detail.
+  const dist=(b:RenderField)=>Math.hypot(Math.max(0,Math.abs(b.x-camera.x)-b.w/2),Math.max(0,Math.abs(b.z-camera.z)-b.d/2),camera.y===undefined?0:Math.max(0,camera.y-ground.height(b.x,b.z)));
   const visible=ground.state.buildings.filter(b=>b.type==='farm'&&b.hp>0&&b.build>=1&&!b.plannedCost&&(b.team===0||ground.exploredAt(b.x,b.z))).map(b=>({b,d:dist(b)})).sort((a,b)=>a.d-b.d);
   const cropArr=(kind:FieldCrop)=>this.meshes.get(kind)!;
   for(const {b:field,d} of visible){
@@ -195,7 +196,7 @@ export class ContourFields {
    const stage=fieldStage(field as never,time,yearSecondsOf(ground.state)),kind=fieldCropKind(field),plan=this.orientation(ground,field),mask=hood.map.get(field.id)?.mask??0,revision=ground.navigationRevision?.()??0;
    // ---- crops (bare tilth and fallow draw none; the soil shader carries those)
    if(stage!=='fallow'&&stage!=='bare'){
-    const planted=field.crop?.planted??0,growth=stage==='sprouting'?.06+.2*planted:stage==='stubble'?.05:stage==='ripe'?1:fieldCropGrowth(field);
+    const planted=field.crop?.planted??0,growth=stage==='sprouting'?.14+.22*planted:stage==='stubble'?.11:stage==='ripe'?1:Math.max(.36,fieldCropGrowth(field));
     const key=`${plan.key}|${stage}|${growth.toFixed(3)}|${field.crop?.ripened?1:0}|${tier}|${revision}`;
     let c=this.cropCache.get(field);
     if(!c||c.key!==key||c.plan!==plan){

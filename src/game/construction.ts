@@ -8,7 +8,7 @@ import {recordImmediateConstruction,constructionPriority,queueConstruction} from
 import {reserveConstructionWorker,releaseConstructionWorker} from './constructionOwnership';
 import {towerPlatformSpec,towerBuildConfiguration} from './towerPlatforms';
 import {discountQuarryPlans} from "./mining";
-import {expansionCost,plotArea,penFenceWood,type PlotSize} from './plots';
+import {expansionBalance,expansionStatus,fundExpansion,plotArea,penFenceWood,type PlotSize} from './plots';
 import type {Game} from './sim';
 import type {Building,BldType,Cost,ResKind,Unit} from './types';
 import {BUILDINGS} from './constants';
@@ -38,7 +38,7 @@ export function discountTownhallPlans(g:Game){
   for(const b of g.state.buildings){
     if(b.type!=='townhall'||b.hp<=0)continue;
     const previous=counts.get(b.team)||0;counts.set(b.team,previous+1);
-    if(b.plannedCost)b.plannedCost.wood=Math.min(b.plannedCost.wood||0,40+20*Math.max(0,previous-1));
+    if(b.plannedCost)b.plannedCost.wood=Math.min(b.plannedCost.wood||0,40+20*Math.max(0,previous-1)+(b.site?.wood||0));
   }
 }
 export function planMissing(g:Game,b:Building){
@@ -46,7 +46,7 @@ export function planMissing(g:Game,b:Building){
   return [...BUILD_MATERIALS,'seeds' as const].map(kind=>({kind,amount:Math.max(0,Math.ceil((b.plannedCost?.[kind]||0)-(t?.[kind]||0)))})).filter(n=>n.amount>0);
 }
 export function constructionDemand(g:Game,team:number,kind:ResKind){
-  return g.state.buildings.some(b=>b.team===team&&b.hp>0&&((b.renovation&&!b.planPaused&&!b.renovation.paid&&b.renovation.custodyTeam===team&&(kind==='wood'||kind==='stone')&&b.renovation.quote[kind]>g.tribe(team)[kind])||(b.plannedCost&&!b.planPaused&&(b.plannedCost[kind]||0)>g.tribe(team)[kind])||(b.expansion&&!b.expansion.paid&&(kind==='wood'||kind==='stone')&&(expansionCost(b,b.expansion)[kind]||0)>g.tribe(team)[kind])));
+  return g.state.buildings.some(b=>b.team===team&&b.hp>0&&((b.renovation&&!b.planPaused&&!b.renovation.paid&&b.renovation.custodyTeam===team&&(kind==='wood'||kind==='stone')&&b.renovation.quote[kind]>g.tribe(team)[kind])||(b.plannedCost&&!b.planPaused&&(b.plannedCost[kind]||0)>g.tribe(team)[kind])||(b.expansion&&!b.expansion.paid&&(kind==='wood'||kind==='stone')&&(expansionBalance(b)[kind]||0)>g.tribe(team)[kind])));
 }
 /** UI4 / BT9-3,4: plain words for a raised-but-unfinished site that nobody can reach (read only). Null when no one has reported it blocked. */
 export function siteBlockedWords(g:Game,b:Building):string|null{
@@ -56,6 +56,7 @@ export function siteBlockedWords(g:Game,b:Building):string|null{
 }
 export function planStatus(g:Game,b:Building){
   if(pendingSitePreparation(b)){const status=sitePreparationStatus(g,b);return status.issue||`Clearing site · ${status.remaining.length} resources remain`;}
+  if(b.expansion)return expansionStatus(g,b);
   if(b.renovation)return housingStatus(g,b)||"Housing work queued";
   if(!b.plannedCost){if(g.finished(b))return 'Complete';const stuck=siteBlockedWords(g,b);return `Building ${Math.floor(b.build*100)}%`+(stuck?` — ${stuck}`:'');}
   if(b.planPaused)return 'Paused — materials remain available for other projects';
@@ -74,10 +75,11 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
   // Convert only unpaid old farm drawings. Completed farms keep their progress.
   for(const b of g.state.buildings)if(b.type==='farm'&&b.plannedCost){b.plannedCost.wood=0;b.plannedCost.seeds=Math.ceil(4*plotArea(b));}
   if(g.state.weather==='storm')return;
-  const sites=preferred?[preferred]:g.state.buildings.some(b=>b.plannedCost&&b.constructionPriority!==undefined)?[...g.state.buildings].sort((a,b)=>constructionPriority(b)-constructionPriority(a)):g.state.buildings;
+  const sites=preferred?[preferred]:g.state.buildings.some(b=>(b.plannedCost||b.expansion)&&b.constructionPriority!==undefined)?[...g.state.buildings].sort((a,b)=>constructionPriority(b)-constructionPriority(a)):g.state.buildings;
   for(const b of sites){
     const cost=b.plannedCost;
     if(b.renovation||pendingSitePreparation(b))continue;
+    if(b.expansion){fundExpansion(g,b);continue;}
     if(!cost||b.hp<=0||b.planPaused||!g.canAfford(b.team,cost))continue;
     if(b.type!=='dock'&&b.type!=='bridge'&&!g.dryFoundation(b.type,b.x,b.z,0,b))continue;
     if((cost.food||0)>0&&g.tribe(b.team).food-(cost.food||0)<foodDemand(g,b.team)*90)continue;
@@ -87,7 +89,7 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
       ['idle','gather','build'].includes(u.order)&&
       (b.type==='bridge'?!!bridgeApproach(g,u,b):g.workBoard.connected(g,u.x,u.z,b.x,b.z)));
     if(!available)continue;
-    g.spend(b.team,cost);b.plannedCost=undefined;b.planPaused=undefined;
+    g.spend(b.team,cost);if(b.type==="townhall"&&b.team===0)b.hallPaidCost={...cost};b.plannedCost=undefined;b.planPaused=undefined;
     g.state.walkDirty=true;g.workBoard.reset();
     if(b.team===0){g.banner(`${BUILDINGS[b.type].name}: materials reserved — construction can begin`,3);g.onSfx('place');}
   }
@@ -95,51 +97,25 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
 
 /** Placement itself orders construction. Only free residents may take it. */
 export function assignPlacedConstruction(g: Game, b: Building) {
+  // An unassigned site can borrow an ordinary gatherer after the idle hands.
+  // Only an explicit order to named workers can supersede their standing job.
+  const idle = (u:Unit) => (u.order==='idle'||u.order==='hold') && !u.carry;
   const available = g.state.units.filter(u =>
-    u.team === 0 && u.type === 'worker' && u.hp > 0 && !isDependent(g, u) &&
-    (u.order === 'idle' || u.order === 'hold') && u.carry === 0 &&
-    !u.jobLock && !u.buildOrder && !u.constructionQueue && !u.shelterId &&
-    !u.emergency && !u.militia && !u.recalled && !u.tributeJourney &&
-    !u.envoy && !u.scout && !u.expedition && !u.foundingJourney && !u.visit &&
-    u.drill == null && u.escortId === undefined && !hasTaskCommitment(u)
+    u.team===0 && u.type==='worker' && u.hp>0 && !isDependent(g,u) &&
+    ['idle','hold','gather','return'].includes(u.order) &&
+    !u.jobLock && !u.huntOnly && !u.stationOnArrival && !u.resting && u.buildOrder===undefined &&
+    !u.constructionQueue && !u.shelterId && !u.prisoner && !u.emergency && !u.militia &&
+    !u.recalled && !u.tributeJourney && !u.trade && !u.envoy && !u.scout && !u.expedition &&
+    !u.foundingJourney && !u.visit && u.drill==null && u.escortId===undefined && !hasTaskCommitment(u)
   );
-  available.sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
+  available.sort((a,c) => Number(idle(c))-Number(idle(a)) ||
+    Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
   const builders: Unit[] = [];
-  const crew = b.bridge ? bridgeCrew(b.bridge) : 2; // long trestle and arch spans call a bigger crew
-  for (const resident of available) {
-    if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
+  const crew = b.bridge ? bridgeCrew(b.bridge) : 2;
+  for(const resident of available){
+    if(!g.buildingWorkReached(resident,b) && !g.interactionSpot(resident,b))continue;
     builders.push(resident);
-    if (builders.length >= crew) break;
-  }
-  // Placing a building is an order: when too few residents are idle, the nearest ones on ordinary work (gathering, a standing job) are pulled over.
-  // Anyone with a real commitment (paid maker, escort, envoy, militia, shelter, emergency) is still left alone.
-  if (builders.length < crew) {
-    const busy = g.state.units.filter(u =>
-      u.team === 0 && u.type === 'worker' && u.hp > 0 && !isDependent(g, u) && !builders.includes(u) &&
-      (u.order === 'gather' || u.order === 'idle' || u.order === 'hold' || u.order === 'return') &&
-      !u.buildOrder && !u.constructionQueue && !u.shelterId && !u.prisoner &&
-      !u.emergency && !u.militia && !u.recalled && !u.tributeJourney &&
-      !u.envoy && !u.scout && !u.expedition && !u.foundingJourney && !u.visit &&
-      u.drill == null && u.escortId === undefined && !hasTaskCommitment(u)
-    ).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
-    for (const resident of busy) {
-      if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
-      builders.push(resident);
-      if (builders.length >= crew) break;
-    }
-  }
-  // Still nobody: a build order outranks everything but emergencies, so even residents holding a task commitment are called over.
-  if (!builders.length) {
-    const anyone = g.state.units.filter(u =>
-      u.team === 0 && u.type === 'worker' && u.hp > 0 && !isDependent(g, u) &&
-      !u.buildOrder && !u.shelterId && !u.prisoner && !u.emergency && !u.militia && !u.recalled &&
-      !u.tributeJourney && !u.envoy && !u.scout && !u.expedition && !u.foundingJourney && !u.visit && u.drill == null && u.escortId === undefined
-    ).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z));
-    for (const resident of anyone) {
-      if (!g.buildingWorkReached(resident, b) && !g.interactionSpot(resident, b)) continue;
-      builders.push(resident);
-      if (builders.length >= crew) break;
-    }
+    if(builders.length>=crew)break;
   }
   if (!builders.length) return;
   if (b.plannedCost) queueConstruction(g, b, builders);
@@ -154,7 +130,7 @@ export function orderConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUni
   // Select usable adults before the nearest-two limit; paid makers and loaded
   // carriers must not hide a free builder farther from the selected building.
   const chosen=(workers.length?workers:g.state.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&
-    !u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.recalled&&!u.envoy&&!u.scout&&!u.expedition&&!u.visit&&!u.foundingJourney&&!u.tributeJourney&&u.escortId===undefined&&u.drill==null&&
+    !u.jobLock&&!u.huntOnly&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.recalled&&!u.envoy&&!u.scout&&!u.expedition&&!u.visit&&!u.foundingJourney&&!u.tributeJourney&&u.escortId===undefined&&u.drill==null&&
     !hasTaskCommitment(u)&&['idle','hold','gather','return'].includes(u.order)&&
     (b.type==='bridge'?!!bridgeApproach(g,u,b):g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b)))
     .sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,2))

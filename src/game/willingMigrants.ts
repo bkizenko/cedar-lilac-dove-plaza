@@ -6,6 +6,7 @@ import {isRivalTeam} from './factions';
 import {isDependent,reserveSeconds} from './settlement';
 import {migrantBlocker,migrantConsent,MIGRANT_RULES} from './migrantTrade';
 import {migrationSettings} from './migration';
+import {unrestOf} from './rulersRuntime';
 import {noteArrivals,noteDepartures} from './societyCivicRuntime';
 /** Willing migrants: now and then one free adult of a neighbouring society walks to a prosperous player village and stays.
  * Pull is measured, not earned: a food surplus in stores, free housing and safety (no foes about, few wars). Push is the
@@ -34,7 +35,7 @@ export function migrationPull(g:Game,team=0):MigrationPull{
 export function migrationPush(g:Game,donor:number):number{
  const t=g.tribe(donor);if(!t||!t.alive)return 0;
  const hungry=reserveSeconds(g,donor)<120?.5:0,poor=g.tribeFortune(donor)<1?.35:0,full=g.popNow(donor)>=g.popCap(donor)?.25:0,war=g.state.tribes.some(o=>o.id!==donor&&o.alive&&o.id!==3&&g.isFoe(donor,o.id))?.2:0;
- return clamp(hungry+poor+full+war);
+ return clamp(hungry+poor+full+war+(unrestOf(g,donor)?.value??0)/100*.45);
 }
 const ledger=(g:Game)=>g.state.willingMigrants??={version:1,arrivals:[],lastWindow:-1};
 export const willingArrivalsThisYear=(g:Game)=>(g.state.willingMigrants?.arrivals??[]).filter(a=>g.state.time-a.at<WILLING_RULES.yearSeconds).length;
@@ -57,7 +58,7 @@ export function reviewWillingMigrants(g:Game,window=Math.floor(g.state.time/WILL
  const donors=g.state.tribes.filter(t=>isRivalTeam(t.id)&&t.alive&&g.popNow(t.id)>W.donorMinAdults&&g.state.units.filter(u=>u.team===t.id&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner).length>W.donorMinAdults)
   .map(t=>({t,push:migrationPush(g,t.id)})).filter(d=>d.push>=W.minimumPush&&!g.isFoe(0,d.t.id)).sort((a,b)=>b.push-a.push||a.t.id-b.t.id);
  if(!donors.length)return null;
- const d=donors[0],chance=Math.min(1,W.baseChance*pull.score*(.5+d.push)*(policy==='eager'?W.eagerFactor:1));
+ const d=donors[0],chance=Math.min(1,W.baseChance*pull.score*(.5+d.push)*(policy==='open'?W.eagerFactor*1.5:policy==='eager'?W.eagerFactor:1));
  if((hash32('willing',g.state.seed,window,d.t.id)%1000)/1000>=chance)return null;
  const u=volunteer(g,d.t.id,hall,window);if(!u)return null;
  g.interruptMission(u);
@@ -69,8 +70,25 @@ export function reviewWillingMigrants(g:Game,window=Math.floor(g.state.time/WILL
  g.banner(`${u.name||'A resident'} of ${g.tribe(d.t.id)?.name||'a neighbouring village'} leaves to join you`,3);
  return u;
 }
+/** Severe domestic pressure can cause free adults to abandon their village for a real reachable, safer society.
+ * The departing resident retains identity and walks to the destination using the same migration route as arrivals. */
+export function reviewDomesticDeparture(g:Game):boolean{
+ const unrest=unrestOf(g,0)?.value??0;if(unrest<55)return false;
+ const halls=g.state.buildings.filter(b=>b.team!==0&&b.team!==3&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&g.tribe(b.team)?.alive&&!g.isFoe(0,b.team)&&g.popNow(b.team)<g.popCap(b.team)&&reserveSeconds(g,b.team)>=180);
+ const candidates=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.selected&&!u.jobLock&&!migrantBlocker(g,u)).sort((a,b)=>(b.hunger??0)-(a.hunger??0)||a.id-b.id).slice(0,8);
+ if(g.popNow(0)<8||!candidates.length||!halls.length)return false;
+ for(const u of candidates){
+  const h=halls.filter(h=>Math.hypot(h.x-u.x,h.z-u.z)<WILLING_RULES.maxDistance).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z)).find(h=>g.workBoard.connected(g,u.x,u.z,h.x,h.z));
+  if(!h)continue;
+  g.interruptMission(u);u.team=h.team;u.homeHall=h.id;u.homeCamp=undefined;u.selected=false;u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='move';u.recalled=true;u.stationOnArrival=false;u.tx=h.x;u.tz=h.z;u.workReason='Leaving unrest behind for a safer hearth';
+  noteDepartures(g,0,1);noteArrivals(g,h.team,1,false);notifySocietyEvent(g,{kind:'joined',team:h.team,from:0,unitId:u.id,via:'migrant'});g.workBoard.reset();
+  g.banner((u.name||'A resident')+' left for '+g.tribe(h.team).name+' because of unrest',5);return true;
+ }
+ return false;
+}
 export function tickWillingMigrants(g:Game){
  const window=Math.floor(g.state.time/WILLING_RULES.reviewSeconds);if(window<1||g.state.time<600)return;
+ if(g.state.lastDomesticDepartureReview!==window){g.state.lastDomesticDepartureReview=window;reviewDomesticDeparture(g);}
  if(g.state.willingMigrants&&g.state.willingMigrants.lastWindow>=window)return;
  reviewWillingMigrants(g,window);
 }

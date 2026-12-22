@@ -10,7 +10,10 @@ export function combatMusicMood(g:Game):'peace'|'raid'|'pillage'{
   const foe=actor.team===0?target:actor;
   if(!g.visibleAt(foe.x,foe.z))continue;
   const reach=actor.range+(target.kind==='unit'?target.r+.35:.5);
-  if(g.attackDistance(actor,target)>reach)continue;
+  const distance=g.attackDistance(actor,target);
+  const imminent=actor.team===3&&target.team===0&&actor.seaRaid?.phase!=='retreat'&&!actor.hullRecovery&&!actor.boat&&distance<=reach+6&&
+   (target.kind==='unit'?g.workBoard.connected(g,actor.x,actor.z,target.x,target.z):!!g.interactionSpot(actor,target));
+  if(distance>reach&&!imminent)continue;
   if(actor.team!==0||Math.hypot(actor.x-home.x,actor.z-home.z)<COMBAT_MUSIC_RULES.homeMetres)return 'raid';
   if(!actor.demobilizing&&!actor.recalled)offensive=true;
  }

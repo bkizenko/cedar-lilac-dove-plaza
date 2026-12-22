@@ -1,7 +1,7 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS,BUILD_TIME} from './constants';
-import {expandablePlot,expansionCost,plotArea,validPlot,maximumPlotAxisMultiple} from './plots';
+import {expandablePlot,expansionCost,expansionBalance,expansionStatus,fundExpansion,plotArea,validPlot,maximumPlotAxisMultiple} from './plots';
 import {compactGrainWorkplace} from './cerealRules';
 import {DOUBLE_GRAIN_BATCH_RULES} from './production';
 
@@ -13,17 +13,14 @@ export function grainExpansionPracticeIssue(g:Game,b:Building){
  const required=DOUBLE_GRAIN_BATCH_RULES.minimumDemonstrations;
  return batches<required?`Complete ${required} standard batches at this kind of workplace (${batches}/${required})`:null;
 }
-export function expansionStatus(g:Game,b:Building){
- const e=b.expansion;if(!e)return '';
- if(!e.paid){
-  const cost=expansionCost(b,e),tribe=g.tribe(b.team);
-  const missing=(['wood','stone','seeds'] as const).flatMap(kind=>{
-   const amount=Math.ceil((cost[kind]||0)-(tribe[kind]||0));
-   return amount>0?[`${amount} ${kind==='wood'?'logs':kind} missing`]:[];
-  });
-  return missing.length?missing.join(' · '):'Materials ready';
- }
- return e.progress>=1?'Clear people from the extension':`Expanding ${Math.floor(e.progress*100)}%`;
+export {expansionStatus} from './plots';
+export function cancelExpansion(g:Game,b:Building){
+ const e=b.expansion,t=g.tribe(b.team);
+ if(!e||e.paid||b.hp<=0||!t||g.state.ended||!g.state.buildings.includes(b))return false;
+ if(e.reserved){t.wood+=e.reserved.wood;t.stone+=e.reserved.stone;}
+ b.expansion=undefined;
+ g.workBoard.reset();
+ return true;
 }
 export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0){
  if(g.state.ended||b.team!==team||!g.finished(b)||!expandablePlot(b.type)||b.expansion||b.shape)return false; // a painted field is re-painted, not stretched
@@ -48,16 +45,23 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  if(b.hp<=0||u.team!==b.team){u.node=null;u.order='idle';return true;}
  const issue=g.placementIssue(b.type,b.x,b.z,b.team,e,b.id);
  if(issue||g.state.weather==='storm'){u.workReason=issue||'Extension waits for the storm';return true;}
+ if(!e.paid)fundExpansion(g,b);
  const target={...b,w:e.w,d:e.d};
  const approach=g.interactionSpot(u,target);
  if(!approach){u.workReason='Extension needs a clear approach';u.node=null;u.order='idle';return true;}
  const grainSite=compactGrainWorkplace(b.type);
  if(Math.hypot(u.x-approach.x,u.z-approach.z)>(grainSite ? .55 : 1.2)) {u.tx=approach.x;u.tz=approach.z;g.steer(u,dt);return true;}
- const cost=expansionCost(b,e);
- if(!e.paid){if(!g.canAfford(b.team,cost)){u.workReason=expansionStatus(g,b);u.node=null;u.order='idle';return true;}g.spend(b.team,cost);e.paid=true;}
+ if(!e.paid){
+  const due=expansionBalance(b);
+  if(due.wood||due.stone||!g.canAfford(b.team,due)){u.workReason=expansionStatus(g,b);u.node=null;u.order='idle';return true;}
+  // Only a legacy farm drawing can still need seeds. Reserved goods have
+  // already left stores and are consumed once, at first hammer stroke.
+  if(due.seeds)g.spend(b.team,due);
+  delete e.reserved;e.paid=true;
+ }
  u.vx=0;u.vz=0;u.stride+=dt*8;u.facing=Math.atan2(b.x-u.x,b.z-u.z);u.workReason='Building the extension';
  const oldArea=plotArea(b),newArea=plotArea(target);
- e.progress=Math.min(1,e.progress+dt/((BUILD_TIME[b.type]||16)*(newArea-oldArea)));
+ e.progress=Math.min(1,e.progress+dt/((BUILD_TIME[b.type]||16)*(newArea-oldArea)*.8));
  if(e.progress<1)return true;
  if(b.type==='warehouse'&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-b.x)<e.w/2+p.r&&Math.abs(p.z-b.z)<e.d/2+p.r)){
    u.workReason='Clear people from the new store footprint';return true;

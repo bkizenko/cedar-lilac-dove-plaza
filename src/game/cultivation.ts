@@ -1,6 +1,6 @@
 import {siteBlocksRegrowth} from './sitePreparation';
 import {campAnchor,supplyApproach,type SupplyDrop} from './campAnchor';
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import type {Game} from "./sim";
 import type {HandoverAnchor} from './communityHandoverTypes';
 import type {CropKind,Unit,ResourceNode,Building,GameState} from "./types";
@@ -252,9 +252,9 @@ export function setFieldRest(g:Game,id:number,rest:boolean){
 }
 
 /** Known plants are gathered; unknown locations require a provisioned search. */
-export function seekCropSamples(g:Game){
+export function seekCropSamples(g:Game,automatic=false){
   g.updateVision(0);
-  const adults=g.state.units.filter(u=>u.team===0&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.hp>0&&u.type==="worker"&&!isDependent(g,u)&&u.carry===0&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.copperStudy&&!u.studyCrop&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.foundingJourney&&["idle","hold","gather"].includes(u.order))
+  const adults=g.state.units.filter(u=>u.team===0&&(!automatic||availableToPlanner(u))&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.hp>0&&u.type==="worker"&&!isDependent(g,u)&&u.carry===0&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.copperStudy&&!u.studyCrop&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.foundingJourney&&["idle","hold","gather"].includes(u.order))
     .sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(a.order==="gather")-Number(b.order==="gather"));
   let sent=0;
   for(const u of adults){

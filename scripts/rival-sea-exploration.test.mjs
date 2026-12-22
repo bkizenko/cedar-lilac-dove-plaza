@@ -78,11 +78,11 @@ test('per-society rejection reasons: partner known, no crew, no hull materials; 
  {const {g}=fixture({hull:true});const food=g.tribe(1).food;reviewSeaExploration(g);const v=voyage(g);drive(g,40,()=>activeCrew(g,v).some(u=>u.scoutProvisions));assert.ok(activeCrew(g,v).some(u=>u.scoutProvisions));assert.equal(cancelSeaExploration(g,v.id),true);drive(g,120,()=>!['mustering','landing','unloading'].includes(v.phase));assert.ok(['failed','complete'].includes(v.phase),v.phase);assert.equal(v.failure,'cancelled');assert.ok(g.state.units.every(u=>!u.scoutProvisions));assert.ok(Math.abs(ledger(v))<1e-6,JSON.stringify(v.metrics));assert.ok(g.tribe(1).food<=food);}
 });
 
-test('old saves without sea exploration load as no voyages; dangling crew references are rejected',()=>{
+test('old saves without sea exploration load as no voyages; dangling crew references are scrubbed',()=>{
  const {g}=fixture({hull:true});const raw=JSON.parse(JSON.stringify(encodeGame(g)));delete raw.state.seaExploration;const old=decodeGame(raw);assert.equal(old.state.seaExploration,undefined);
- const bad=JSON.parse(JSON.stringify(raw));bad.state.units.find(u=>u.team===1).seaExplorationId=99999;assert.throws(()=>decodeGame(bad));
+ const bad=JSON.parse(JSON.stringify(raw));bad.state.units.find(u=>u.team===1).seaExplorationId=99999;assert.equal(decodeGame(bad).state.units.find(u=>u.team===1).seaExplorationId,undefined);
  ground(old);old.state.coastalTradeReviewAt=1e8;old.state.time=SEA_EXPLORATION_RULES.firstReviewSeconds+1;reviewSeaExploration(old);assert.ok(old.state.seaExploration,'reviews start lazily on a loaded old village');
- reviewSeaExploration(g);const ok=JSON.parse(JSON.stringify(encodeGame(g)));ok.state.seaExploration.voyages[0].phase='teleporting';assert.throws(()=>decodeGame(ok));
+ reviewSeaExploration(g);const ok=JSON.parse(JSON.stringify(encodeGame(g)));ok.state.seaExploration.voyages[0].phase='teleporting';assert.equal(decodeGame(ok).state.seaExploration.voyages.length,0);ok.state.seaExploration.version=999;assert.throws(()=>decodeGame(ok));
 });
 
 test('the old personal-canoe equipment path stays blocked by the injured owner, yet the hull voyage departs',()=>{

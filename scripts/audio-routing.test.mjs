@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameAudio} from '../src/game/audio.ts';
 import {AUDIO_SETTINGS_KEY} from '../src/scene/audioMix.ts';
-// Minimal browser media host. Routing uses the real GameAudio and AcousticScore;
+// Minimal browser media host. Routing uses the real GameAudio and HearthSong;
 // media decoding/gesture policy are checked separately in the built browser.
 globalThis.Audio=class{paused=true;volume=0;addEventListener(){}removeEventListener(){}removeAttribute(){}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}};
 globalThis.document={hidden:false,addEventListener(){},removeEventListener(){}};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,`${a} != ${b}`);
-function fallback(a){const node=()=>({gain:{value:0,setTargetAtTime(v){this.value=v;}}});a.ctx={currentTime:1};a.master=node();a.sfx=node();a.music=node();}
+function fallback(a){const node=()=>({gain:{value:0,setTargetAtTime(v){this.value=v;}}});a.ctx={currentTime:1};a.master=node();a.sfx=node();}
 
-test('recorded soundtrack follows music and master sliders even when procedural music is off',()=>{
+test('the single campaign score follows music and master sliders',()=>{
  const a=new GameAudio();assert.equal(a.proc.active,false);a.setVolume('master',.5);a.setVolume('music',.4);near(a.score.volume,.04);a.setVolume('master',0);assert.equal(a.score.volume,0);a.setVolume('master',1);near(a.score.volume,.16);a.setVolume('music',0);assert.equal(a.score.volume,0);
 });
 test('legacy effects respect master while the shared output never squares procedural master gain',()=>{

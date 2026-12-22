@@ -8,7 +8,7 @@
 import type {Game} from '../sim';
 import type {Building,ResKind,Unit} from '../types';
 import {isDependent} from '../settlement';
-import {hasTaskCommitment} from '../workCommitments';
+import {availableToPlanner} from '../workCommitments';
 import {buildingRepairIssue,queueBuildingRepair,repairQuote} from '../buildingMaintenance';
 import {hasConstructionWork} from '../constructionTargets';
 import {focusModeOf,setFocusMode,type FocusMode} from '../focusModes';
@@ -20,9 +20,8 @@ export type IntentResult={ok:boolean;reason:string;spent?:Partial<Record<ResKind
 
 /** A person a steward may redirect: free, adult, no player order, no lock, no paid task, not selected. */
 export function stewardMayUse(g:Game,u:Unit):boolean{
- return u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!u.boat&&!isDependent(g,u)&&!u.jobLock&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.selected
-  &&!hasTaskCommitment(u)&&u.drill==null&&u.carry===0&&u.order!=='hold'&&u.order!=='move'&&u.order!=='attack'&&u.order!=='trade'&&u.order!=='explore'&&u.order!=='build'
-  &&u.buildingRepairId===undefined&&!u.buildOrder&&!u.tributeJourney&&!u.foundingJourney;
+ return u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.selected&&
+  u.order!=='hold'&&u.buildingRepairId===undefined&&availableToPlanner(u);
 }
 export function isDamaged(g:Game,b:Building):boolean{
  return b.team===0&&b.hp>0&&g.finished(b)&&!b.repair&&!b.renovation&&!!repairQuote(b)&&(b.hp<b.maxHp*INTENT_RULES.damagedHpShare||(b.maintenance?.condition??1)<INTENT_RULES.damagedCondition);

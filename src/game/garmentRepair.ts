@@ -1,3 +1,4 @@
+import {isClothingShelter} from './workplaceTypes';
 import {settleAtWorkface} from './workFace';
 import type {Game} from './sim';
 import type {GameState,Unit,Building} from './types';
@@ -24,11 +25,11 @@ const id=(u:Unit)=>`garment-repair:${u.id}`;
 const target=(u:Unit,slot:GarmentSlot)=>slot==='worn'?u.garment:u.spareGarment;
 const setTarget=(u:Unit,slot:GarmentSlot,g?:Garment)=>{if(slot==='worn')u.garment=g;else u.spareGarment=g;};
 const cacheReached=(g:Game,u:Unit)=>atSupplyDrop(g,u,u.team);
-const site=(g:Game,u:Unit,workplaceId?:number)=>g.state.buildings.filter(b=>b.team===u.team&&b.type==='tailor'&&g.finished(b)&&(workplaceId===undefined||b.id===workplaceId)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).find(b=>!!g.interactionSpot(u,b));
+const site=(g:Game,u:Unit,workplaceId?:number)=>g.state.buildings.filter(b=>b.team===u.team&&isClothingShelter(b.type)&&g.finished(b)&&(workplaceId===undefined||b.id===workplaceId)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z)).find(b=>!!g.interactionSpot(u,b));
 function available(g:Game,u:Unit){return u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&u.enslavedFrom===undefined&&!isDependent(g,u)&&!u.emergency&&!u.recalled&&!u.resting&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)&&!hasTaskCommitment(u,'garmentRepair')&&['idle','hold','gather'].includes(u.order);}
 function slotFree(g:Game,b:Building,except?:Unit){return g.state.units.filter(u=>u.hp>0&&u.armorRepair?.workplaceId===b.id&&u.armorRepair.phase!=='paused').length+(g.state.production?.projects.filter(p=>p.workplace===b.id&&!['complete','lost','returning','unloading','stored'].includes(p.phase)&&!(p.phase==='paused'&&['returning','unloading'].includes(p.resumePhase))).length||0)+g.state.units.filter(u=>u!==except&&u.hp>0&&u.garmentRepair?.workplaceId===b.id&&u.garmentRepair.phase!=='paused').length<productionSlots(b);}
 function claim(g:Game,u:Unit,jobs:JobCoordinator=workRuntime(g)){
- const p=u.garmentRepair;if(!p||p.phase==='paused')return false;const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===u.team&&b.type==='tailor'&&g.finished(b));if(!b)return false;
+ const p=u.garmentRepair;if(!p||p.phase==='paused')return false;const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===u.team&&isClothingShelter(b.type)&&g.finished(b));if(!b)return false;
  const key=id(u),prior=jobs.job(key);if(prior&&['completed','canceled'].includes(prior.phase))jobs.forget(key);
  if(!jobs.job(key))jobs.propose({id:key,kind:'garment-repair',owner:u.team,actors:[u.id],target:b.id});
  const ok=jobs.activeJob(u.id)?.id===key||jobs.amend(key,[u.id],[{key:`production:${b.id}:slots`,amount:1,capacity:productionSlots(b)}]);
@@ -41,15 +42,15 @@ export function garmentRepairIssue(g:Game,unitId:number,slot:GarmentSlot,workpla
  if(u.garmentRepair)return 'Finish or cancel the existing paid garment repair';
  const garment=target(u,slot);if(!garment)return 'No garment in this slot';if(garment.condition>GARMENT_REPAIR_RULES.targetCondition-GARMENT_REPAIR_RULES.minimumDamage)return 'This garment is already serviceable';
  if(!available(g,u))return 'This resident must finish their carried or reserved work first';if(!cacheReached(g,u))return 'Bring the garment owner to a real camp or store for repair materials';
- const b=site(g,u,workplaceId);if(!b)return 'Finish a reachable sewing shelter';if(!slotFree(g,b))return 'The sewing shelter is busy; finish or pause its paid work';
+ const b=site(g,u,workplaceId);if(!b)return 'Finish a reachable clothing shelter';if(!slotFree(g,b))return 'The clothing shelter is busy; finish or pause its paid work';
  const items=g.tribe(u.team).items||{},patch=GARMENT_PATCH[garment.item];if((items[patch]||0)<1)return `Need one ${ITEM_NAMES[patch]} patch in stores`;if((items.cordage||0)<1)return 'Need one cordage in stores';return null;
 }
 export function beginGarmentRepair(g:Game,unitId:number,slot:GarmentSlot,workplaceId?:number){
  const issue=garmentRepairIssue(g,unitId,slot,workplaceId);if(issue){g.banner(issue,3);return false;}const u=g.state.units.find(u=>u.id===unitId)!,b=site(g,u,workplaceId)!,garment=target(u,slot)!,patch=GARMENT_PATCH[garment.item];
  const p:GarmentRepair={version:1,team:u.team,workplaceId:b.id,sourceSlot:slot,garment,initialCondition:garment.condition,phase:'traveling',progress:0,started:g.state.time,paid:{[patch]:1,cordage:1},beforeJobLock:!!u.jobLock,...(u.foodRole?{beforeFoodRole:true}:{})};
- releaseTreeWorker(g,u);g.interruptMission(u);u.garmentRepair=p;if(!claim(g,u)){release(g,u,true);u.garmentRepair=undefined;g.banner('The sewing shelter or this resident is already reserved',3);return false;}
+ releaseTreeWorker(g,u);g.interruptMission(u);u.garmentRepair=p;if(!claim(g,u)){release(g,u,true);u.garmentRepair=undefined;g.banner('The clothing shelter or this resident is already reserved',3);return false;}
  setTarget(u,slot,undefined);const items=g.tribe(u.team).items!;items[patch]!--;items.cordage!--;const m=stock(g).metrics;m.started++;m.materialsUsed[patch]=(m.materialsUsed[patch]||0)+1;m.materialsUsed.cordage=(m.materialsUsed.cordage||0)+1;
- u.order='hold';u.jobLock=true;u.target=null;u.node=null;u.workReason='Carrying the original garment and paid patches to the sewing shelter';g.invalidateRoute(u);return true;
+ u.order='hold';u.jobLock=true;u.target=null;u.node=null;u.workReason='Carrying the original garment and paid patches to the clothing shelter';g.invalidateRoute(u);return true;
 }
 export function pauseGarmentRepair(g:Game,u:Unit){const p=u.garmentRepair;if(!p)return false;if(p.phase==='paused')return true;p.phase='paused';release(g,u);u.jobLock=false;return true;}
 export function resumeGarmentRepair(g:Game,unitId:number){const u=g.state.units.find(u=>u.id===unitId&&u.team===0),p=u?.garmentRepair;if(!u||!p||p.phase!=='paused'||p.team!==u.team||!available(g,u))return false;const b=site(g,u,p.workplaceId);if(!b||!slotFree(g,b,u))return false;
@@ -67,13 +68,13 @@ export function garmentRepairRemainingWork(u:Unit){return u.garmentRepair?Math.m
 export function tickGarmentRepairs(g:Game){const m=g.state.garmentMaintenance?.metrics;if(!m||m.started===m.completed+m.cancelled+m.lost)return;for(const u of [...owners(g)])if(!g.state.units.includes(u)){release(g,u,true);if(u.garmentRepair){u.garmentRepair=undefined;stock(g).metrics.lost++;}}for(const u of g.state.units){const p=u.garmentRepair;if(!p)continue;owners(g).add(u);
  if(u.hp<=0){release(g,u,true);u.garmentRepair=undefined;stock(g).metrics.lost++;continue;}
  if(u.team!==p.team||u.prisoner||u.enslavedFrom!==undefined){const freeBody=!u.prisoner&&u.enslavedFrom===undefined&&!hasTaskCommitment(u,'garmentRepair')&&u.order==='hold';if(restore(g,u,false,freeBody))stock(g).metrics.cancelled++;continue;}
- const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===p.team&&b.type==='tailor'&&g.finished(b));if(!b&&p.phase!=='paused'){pauseGarmentRepair(g,u);u.workReason='Original garment retained; sewing shelter unavailable';}
+ const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===p.team&&isClothingShelter(b.type)&&g.finished(b));if(!b&&p.phase!=='paused'){pauseGarmentRepair(g,u);u.workReason='Original garment retained; clothing shelter unavailable';}
  }}
 export function garmentRepairAI(g:Game,u:Unit,dt:number){const p=u.garmentRepair;if(!p||p.phase==='paused')return false;
- if(u.team!==p.team||u.hp<=0||u.prisoner)return false;const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===u.team&&b.type==='tailor'&&g.finished(b));
+ if(u.team!==p.team||u.hp<=0||u.prisoner)return false;const b=g.state.buildings.find(b=>b.id===p.workplaceId&&b.team===u.team&&isClothingShelter(b.type)&&g.finished(b));
  if(!b||!claim(g,u)){pauseGarmentRepair(g,u);u.workReason='Paid repair paused; original garment and patches retained';return true;}
  const spot=g.interactionSpot(u,b);if(!spot){pauseGarmentRepair(g,u);u.workReason='Repair route blocked; original garment retained';return true;}u.tx=spot.x;u.tz=spot.z;u.order='hold';
- if(!g.buildingWorkReached(u,b)){u.workReason='Carrying the original garment to the sewing shelter';g.steer(u,dt);return true;}
+ if(!g.buildingWorkReached(u,b)){u.workReason='Carrying the original garment to the clothing shelter';g.steer(u,dt);return true;}
  p.phase='working';settleAtWorkface(g,u,b,dt);u.workReason=`Repairing ${p.garment.item} · ${Math.floor(p.progress/GARMENT_REPAIR_RULES.workSeconds*100)}%`;const before=p.progress;p.progress=Math.min(GARMENT_REPAIR_RULES.workSeconds,p.progress+craftingEffort(u,dt,b));stock(g).metrics.workSeconds+=p.progress-before;
  if(p.progress>=GARMENT_REPAIR_RULES.workSeconds){const restored=GARMENT_REPAIR_RULES.targetCondition-p.initialCondition;p.garment.condition=GARMENT_REPAIR_RULES.targetCondition;if(restore(g,u,true)){stock(g).metrics.completed++;stock(g).metrics.conditionRestored+=restored;}}
  return true;
@@ -89,6 +90,6 @@ export function validGarmentRepairs(s:GameState){
  const slotUse=new Map<number,number>();
  for(const u of s.units){const p=u.armorRepair;if(p&&p.phase!=='paused'&&u.hp>0)slotUse.set(p.workplaceId,(slotUse.get(p.workplaceId)||0)+1);}
  for(const p of s.production?.projects||[]){const phase=p.phase==='paused'?p.resumePhase:p.phase;if(['complete','lost'].includes(p.phase)||['returning','unloading','stored'].includes(phase))continue;const b=s.buildings.find(b=>b.id===p.workplace&&b.team===p.team&&b.hp>0);if(b)slotUse.set(b.id,(slotUse.get(b.id)||0)+1);}
- for(const u of s.units){const p=u.garmentRepair;if(!p||p.phase==='paused'||u.hp<=0)continue;if(hasTaskCommitment(u,'garmentRepair'))return false;const b=s.buildings.find(b=>b.id===p.workplaceId&&b.team===p.team&&b.hp>0);if(!b)continue;if(b.type!=='tailor')return false;const count=(slotUse.get(b.id)||0)+1;slotUse.set(b.id,count);if(count>productionSlots(b))return false;}
+ for(const u of s.units){const p=u.garmentRepair;if(!p||p.phase==='paused'||u.hp<=0)continue;if(hasTaskCommitment(u,'garmentRepair'))return false;const b=s.buildings.find(b=>b.id===p.workplaceId&&b.team===p.team&&b.hp>0);if(!b)continue;if(!isClothingShelter(b.type))return false;const count=(slotUse.get(b.id)||0)+1;slotUse.set(b.id,count);if(count>productionSlots(b))return false;}
  return true;
 }

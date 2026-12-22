@@ -1,3 +1,5 @@
+import {hasTaskCommitment} from './workCommitments';
+import {acceptWorkerCommand} from './commandGateway';
 import {carryingCapacity} from "./haulage";
 import {resolveGate} from './extensions';
 import type {Game} from './sim';
@@ -7,7 +9,7 @@ import {BUILDINGS,QUARRY_R} from './constants';
 import {rivalKnows} from './rivalDevelopment';
 import {LADDER_A_RULES,LODE_NAME,LODE_SHORT,LODE_KINDS,lodeAgeIssue,isLodeKind,type LodeKind} from './ladder/ladderA';
 import {LADDER_B_RULES} from './ladder/ladderB';
-type MineKind='stone'|'copper'|'iron'|LodeKind;
+export type MineKind='stone'|'copper'|'iron'|LodeKind;
 export const QUARRY_RULES=Object.freeze({seamWorkerCapacity:2,surfaceWorkersPerOutcrop:2,assignmentBatchSize:2,
   workRadiusMetres:QUARRY_R,mountainMinimumElevationMetres:10,minimumSurfaceOutcrops:3,minimumSurfaceStone:32});
 
@@ -40,7 +42,7 @@ export function knownOutcrops(g:Game,b:Building,kind:MineKind){
     Math.hypot(n.x-b.x,n.z-b.z)<=QUARRY_R&&g.exploredAt(n.x,n.z));
 }
 export function quarrySurvey(g:Game,b:Building){
-  const outcrops=knownOutcrops(g,b,'stone'),reachable=outcrops.filter(n=>g.workBoard.connected(g,b.x,b.z,n.x,n.z));
+  const outcrops=knownOutcrops(g,b,'stone'),reachable=outcrops.filter(n=>g.state.units.some(u=>u.team===b.team&&u.hp>0&&g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&!!g.interactionSpot(u,b)));
   const seam=mountainDeposit(g,b),active=g.state.units.filter(u=>u.team===b.team&&u.hp>0&&u.job==='stone'&&u.order==='gather'&&u.node&&
     (u.node===b||Math.hypot(u.node.x-b.x,u.node.z-b.z)<=QUARRY_R)).length;
   return {radiusMetres:QUARRY_R,workerCapacity:seam&&seam.remaining>0?QUARRY_RULES.seamWorkerCapacity:reachable.length*QUARRY_RULES.surfaceWorkersPerOutcrop,activeMiners:active,
@@ -100,7 +102,7 @@ export function digStone(g:Game,u:Unit,b:Building){
 
 /** Lode nodes are gathered under the copper job (stores-neutral): the node's own kind decides what the carrier brings home. */
 const jobOf=(kind:MineKind)=>kind==='stone'||kind==='copper'||kind==='iron'?kind:'copper';
-export function staffQuarry(g:Game,id:number,kind:MineKind="stone"){
+export function staffQuarry(g:Game,id:number,kind:MineKind="stone",standing=false){
   const b=g.state.buildings.find(b=>b.id===id&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return 0;
   if(isLodeKind(kind)){const issue=lodeAgeIssue(g,0,kind);if(issue){g.banner(issue,4);return 0;}}
   else{
@@ -108,19 +110,49 @@ export function staffQuarry(g:Game,id:number,kind:MineKind="stone"){
     if(methodGate){g.banner(methodGate,4);return 0;}
     if(kind!=='stone'&&methodGate===undefined&&g.tribe(0).age<(kind==='copper'?1:2)){g.banner(`The ${kind==='copper'?'Bronze':'Iron'} Age unlocks ${kind} extraction. The exposed vein remains available.`,4);return 0;}
   }
-  const capacity=kind==='stone'&&quarryAvailable(g,b)?QUARRY_RULES.seamWorkerCapacity:knownOutcrops(g,b,kind).filter(n=>g.workBoard.connected(g,b.x,b.z,n.x,n.z)).length*QUARRY_RULES.surfaceWorkersPerOutcrop;
+  const capacity=kind==='stone'&&quarryAvailable(g,b)?QUARRY_RULES.seamWorkerCapacity:knownOutcrops(g,b,kind).length*QUARRY_RULES.surfaceWorkersPerOutcrop;
   let staffed=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.order==='gather'&&u.job===jobOf(kind)&&u.node&&Math.hypot(u.node.x-b.x,u.node.z-b.z)<=QUARRY_R&&('kind' in u.node?u.node.kind===kind||kind==='stone':true)).length,sent=0;
-  const selected=g.selectedUnits(),pool=(selected.length?selected:g.state.units).filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&u.carry===0&&
-    (selected.length||!u.emergency&&!u.scout&&!u.visit&&!u.expedition&&!u.envoy&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&u.drill==null&&['idle','gather','hold'].includes(u.order)));
+  const selected=standing?[]:g.selectedUnits(),pool=(selected.length?selected:g.state.units).filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&u.carry===0&&!u.prisoner&&!u.militia&&!hasTaskCommitment(u)&&!u.emergency&&!Object.values(u.itemCargo??{}).some(n=>(n??0)>0)&&
+    (selected.length||(!standing||!(u.job==='stone'||u.job==='copper'||u.job==='iron')||u.order==='idle')&&!u.jobLock&&!u.emergency&&!u.scout&&!u.visit&&!u.expedition&&!u.envoy&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&u.drill==null&&['idle','gather','hold'].includes(u.order)));
+  pool.sort((a,c)=>Number(!['idle','hold'].includes(a.order))-Number(!['idle','hold'].includes(c.order))||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
   for(const u of pool){
+    if(standing&&u.job==='food'&&g.tribe(0).food<g.popNow(0)*2)continue;
     if(staffed>=capacity||sent>=QUARRY_RULES.assignmentBatchSize)break;
     if(u.job===jobOf(kind)&&u.order==='gather'&&u.node&&Math.hypot(u.node.x-b.x,u.node.z-b.z)<=QUARRY_R&&('kind' in u.node?u.node.kind===kind||kind==='stone':true))continue;
     const assigned=(id:number)=>g.state.units.filter(p=>p.team===u.team&&p.hp>0&&p.order==='gather'&&p.node?.id===id).length;
     const node=kind==='stone'&&quarryAvailable(g,b)?b:knownOutcrops(g,b,kind)
       .filter(n=>g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&assigned(n.id)<QUARRY_RULES.surfaceWorkersPerOutcrop)
       .sort((a,c)=>assigned(a.id)-assigned(c.id)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
-    if(!node||!g.workBoard.connected(g,u.x,u.z,node.x,node.z))continue;
-    g.interruptMission(u);u.order='gather';u.job=jobOf(kind);u.jobLock=true;u.huntOnly=false;u.node=node;u.gatherT=0;u.workReason=`Mining ${isLodeKind(kind)?LODE_NAME[kind]:kind} for delivery to stores`;staffed++;sent++;
+    if(!node||!(node===b?g.interactionSpot(u,b):g.workBoard.connected(g,u.x,u.z,node.x,node.z))||!acceptWorkerCommand(g,u,'gather'))continue;
+    g.interruptMission(u);u.order='gather';u.job=jobOf(kind);u.jobLock=!standing;u.huntOnly=false;u.node=node;u.tx=node.x;u.tz=node.z;u.gatherT=0;u.workReason=`Mining ${isLodeKind(kind)?LODE_NAME[kind]:kind} for delivery to stores`;staffed++;sent++;
   }
-  g.workBoard.reset();g.banner(staffed?`${staffed}/${capacity} miners assigned — ${kind} reaches stores after hauling.`:`No reachable ${kind} or available empty-handed adults. Excavate mountain stone to expose possible metal veins.`,5);return sent;
+  g.workBoard.reset();if(!standing)g.banner(staffed?`${staffed}/${capacity} miners assigned — ${kind} reaches stores after hauling.`:`No reachable ${kind} or available empty-handed adults. Excavate mountain stone to expose possible metal veins.`,5);return sent;
+}
+
+const nextStanding=new WeakMap<Game,number>();
+export function reviewStandingQuarries(g:Game){
+ if(g.state.time<(nextStanding.get(g)??0))return;
+ nextStanding.set(g,g.state.time+8);
+ for(const b of g.state.buildings){
+  if(b.team!==0||b.type!=='quarry'||!g.finished(b))continue;
+  const kinds=[...new Set([...(b.continuousMining??[]),...(g.state.laborPolicy==='stone'?['stone' as const]:[])])];
+  for(const ore of kinds)staffQuarry(g,b.id,ore,true);
+ }
+ // An exhausted quarry is not a reason for the stone focus to stop.
+ // Send a small real crew to explored surface deposits, without cancelling manual or paid work.
+ if(g.state.laborPolicy!=='stone')return;
+ const miners=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.job==='stone'&&(u.order==='gather'||u.order==='return'));
+ const target=Math.min(12,Math.max(3,Math.ceil(g.popNow(0)*.08)));
+ if(miners.length>=target)return;
+ const home=g.campOf(0);
+ const workers=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.jobLock&&!u.prisoner&&!u.militia&&!u.selected&&!u.emergency&&!u.carry&&!Object.values(u.itemCargo??{}).some(Boolean)&&!hasTaskCommitment(u)&&['idle','gather','hold'].includes(u.order)&&u.job!=='stone');
+ const nodes=g.state.stones.filter(n=>n.amount>0&&g.exploredAt(n.x,n.z)).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).slice(0,160);
+ let n=miners.length;
+ for(const u of workers){
+  if(n>=target)break;
+  const node=nodes.find(p=>g.workBoard.connected(g,u.x,u.z,p.x,p.z)&&g.state.units.filter(v=>v.team===0&&v.hp>0&&v.node?.id===p.id&&v.order==='gather').length<2);
+  if(!node||!acceptWorkerCommand(g,u,'gather'))continue;
+  g.interruptMission(u);u.order='gather';u.job='stone';u.jobLock=false;u.node=node;u.tx=node.x;u.tz=node.z;u.gatherT=0;u.workReason='Stone focus · working a known outcrop';g.invalidateRoute(u);n++;
+ }
+ if(n>miners.length)g.workBoard.reset();
 }

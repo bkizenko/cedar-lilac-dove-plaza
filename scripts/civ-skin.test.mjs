@@ -1,3 +1,4 @@
+import {muteTable} from '../src/scene/buildingDetail.ts';
 // CivSkin contract: registry, approved presets unchanged, generator derivation per game and slot, state/persistence, live carved layer, wonders, people.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import {Game} from '../src/game/sim.ts';
 import {generateCiv,generateCast,PRESETS} from '../src/game/civGenerator.ts';
 import {APPROVED_CIVS,listSkins,skinById,presetSkin,registerSkin,skinFromCiv,validSkin,lookOf,villageRetint,isApprovedSkin,skinSignature,NEUTRAL_SKIN,ROLE_OF_TYPE} from '../src/scene/civSkin.ts';
 import {generateCivBuilding,ROLE_LIST} from '../src/scene/civBuildings.ts';
-import {materialTable,CIV_IDS} from '../src/scene/civStyles.ts';
+import {materialTable,CIV_IDS,CIVS} from '../src/scene/civStyles.ts';
 import {carvedBuildingSpec,carvedVariantFor,CARVED_TYPES} from '../src/scene/buildingStyleMap.ts';
 import {specTriangles,partsAtLod,specBounds,renderTierForDistance} from '../src/scene/buildingParts.ts';
 import {carvedSwatch,CARVED_MATERIAL_IDS} from '../src/scene/carvedPalette.ts';
@@ -38,7 +39,13 @@ test('approved presets look exactly as approved: the skin path emits the same pa
   const ctx={seed,era,wealth:.6,wear:.1,footprint:role==='house'?{w:8,d:7}:{w:14,d:9},eraMode:'fixed',built:{era,wealth:.6}};
   const a=generateCivBuilding(civ,role,ctx,'k'),b=generateCivBuilding(civ,role,{...ctx,look:lookOf(presetSkin(civ))},'k');
   assert.deepEqual(b.parts,a.parts,`${civ} ${role} era ${era} parts`);assert.deepEqual(b.materials,a.materials,`${civ} ${role} materials`);assert.deepEqual(b.banners,a.banners);
-  assert.deepEqual(b.materials,materialTable(civ));
+  const table={...muteTable(materialTable(civ))};
+  if((role==='house'||role==='granary')&&era<=2&&CIVS[civ].climate!=='arid'){
+   for(const [part,hex,course] of [['wall','#8c6b46','plank'],['wall2','#6e5236','beam'],['roof','#a58a55','thatch']]){
+    const key=civ+'.'+part;if(table[key])table[key]={...table[key],hex,course};
+   }
+  }
+  assert.deepEqual(b.materials,table);
  }
 });
 test('preset people are dressed exactly as before; remixed and free peoples differ',()=>{
@@ -142,4 +149,11 @@ test('skin retint covers people-made materials only; water, fire, foliage and ir
  for(const k of ['water','fire','foliage','foliageDark','trunk','iron','recess'])assert.equal(t[k],undefined,k);
  assert.equal(villageRetint(NEUTRAL_SKIN),undefined);
  void carvedSwatch;void renderTierForDistance;void partsAtLod;void generateCast;
+});
+
+test('early arid homes and stores retain local walls and roofs',()=>{
+ for(const civ of ['nilemark','sandrill','tigrane','sahelan'])for(const role of ['house','granary'])for(const era of [0,1,2]){
+  const b=generateCivBuilding(civ,role,{seed:37,era,wealth:.4,wear:0,footprint:{w:8,d:7}},'local');
+  assert.deepEqual(b.materials,muteTable(materialTable(civ)),civ+' '+role);
+ }
 });

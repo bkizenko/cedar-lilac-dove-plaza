@@ -3,7 +3,7 @@ import {SAVE_KEY} from './constants';
 import {saveStorage} from './saveStore';
 import {parseStoredSave,serializeStoredSave,SAVE_CODEC_RULES} from './storageCodec';
 import {validateGameSave,validateGameSnapshotForWriteRepairing} from './persistence';
-import {commitPreparedAutosave,currentSaveGeneration,invalidateAutosaveWrites,matchingSaveSlots,readSaveSlots,type SaveStorage} from './save';
+import {labSaveKey,commitPreparedAutosave,currentSaveGeneration,invalidateAutosaveWrites,matchingSaveSlots,readSaveSlots,type SaveStorage} from './save';
 import type {AuthoritativeCheckpoint,CheckpointAuthority} from './simulationCheckpoint';
 
 export type CheckpointSaveResult={status:'committed'|'superseded'|'failed';reason:string;checkpoint?:AuthoritativeCheckpoint};
@@ -19,9 +19,10 @@ export class SimulationCheckpointSaver{
   if(!this.authority.allowed())return no('superseded','No active authoritative village');
   // Exports are read-only: retain session/staleness checks without cancelling
   // an already pending durable checkpoint or another independent export.
+  const labSlot=labSaveKey(!deliberate);
   const epoch=this.authority.currentEpoch(),generation=destination==='export'?currentSaveGeneration():invalidateAutosaveWrites();
   let expected:ReturnType<typeof readSaveSlots>={primary:null,backup:null,protected:null},labBefore:string|null=null;
-  try{if(destination!=='export'){expected=readSaveSlots(this.storage);labBefore=this.storage.getItem(SAVE_KEY+':test-lab');}}catch{return no('failed','Village storage is unavailable');}
+  try{if(destination!=='export'){expected=readSaveSlots(this.storage);labBefore=this.storage.getItem(labSlot);}}catch{return no('failed','Village storage is unavailable');}
   const current=()=>this.authority.allowed()&&this.authority.currentEpoch()===epoch&&currentSaveGeneration()===generation;
   try{
    let checkpoint=await this.authority.checkpoint();
@@ -41,10 +42,10 @@ export class SimulationCheckpointSaver{
    if(typeof raw.savedAt!=='number'||!Number.isFinite(raw.savedAt)||raw.savedAt<0)return no('failed','Owner checkpoint must include its save timestamp');
    if(raw.state.time!==checkpoint.clock.time)return no('failed','Checkpoint clock does not match authoritative state');
    // Validation can be expensive; recheck after it before every durable write.
-   if(!current()||destination!=='export'&&(!matchingSaveSlots(expected,readSaveSlots(this.storage))||this.storage.getItem(SAVE_KEY+':test-lab')!==labBefore))return no('superseded','A newer durable checkpoint exists');
+   if(!current()||destination!=='export'&&(!matchingSaveSlots(expected,readSaveSlots(this.storage))||this.storage.getItem(labSlot)!==labBefore))return no('superseded','A newer durable checkpoint exists');
    if(destination==='export')return{status:'committed',reason:'Authoritative export prepared',checkpoint};
    if(destination==='test-lab'){
-    this.storage.setItem(SAVE_KEY+':test-lab',checkpoint.serialized);
+    this.storage.setItem(labSlot,checkpoint.serialized);
     return{status:'committed',reason:'Test Lab checkpoint saved',checkpoint};
    }
    if(destination==='protected'){

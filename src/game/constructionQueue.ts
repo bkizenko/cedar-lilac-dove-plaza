@@ -21,7 +21,7 @@ export function constructionPriority(b:Site){return b.constructionPriority??1;}
 export function setConstructionPriority(g:Game,b:Site,value:ConstructionPriority){if(!live(g,b)||![0,1,2].includes(value))return false;b.constructionPriority=value;g.workBoard.reset();wake(g);return true;}
 export function queueConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUnits()){
  if(!live(g,b))return{accepted:false,reason:'Choose an unfinished village building or extension'};
- const chosen=(workers.length?workers:g.state.units.filter(u=>adult(g,u)&&!u.militia&&!u.emergency&&!hasTaskCommitment(u)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,2)).filter(u=>adult(g,u)) as Builder[];
+ const chosen=(workers.length?workers:g.state.units.filter(u=>adult(g,u)&&!u.militia&&!u.jobLock&&!u.stationOnArrival&&!u.emergency&&!u.recalled&&!u.resting&&['idle','hold','gather','build','return'].includes(u.order)&&!hasTaskCommitment(u)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,2)).filter(u=>adult(g,u)) as Builder[];
  if(!chosen.length)return{accepted:false,reason:'Choose an adult builder'};
  let count=0;for(const u of chosen){const prior=u.constructionQueue,active=u.buildOrder??(u.order==='build'&&u.node&&'type'in u.node?u.node.id:undefined),sites=[...new Set(prior?.sites??[])];if(active&&!sites.includes(active)&&sites.length<CONSTRUCTION_QUEUE_RULES.maximumSites)sites.unshift(active);if(!sites.includes(b.id)){if(sites.length>=CONSTRUCTION_QUEUE_RULES.maximumSites)continue;sites.push(b.id);}u.constructionQueue={sites,...(prior?.paused?{paused:true as const}:{})};count++;}
  wake(g);return{accepted:count>0,reason:count?`Added to ${count} builder ${count===1?'queue':'queues'}`:'Builder queue is full'};

@@ -42,4 +42,5 @@ test('a founding that is still clearing long after it was paid is cancelled, ref
  reviewSitePreparations(g,true);
  assert.equal(hall.hp,0);assert.equal(g.tribe(0).wood,woodBefore);assert.equal(g.tribe(0).stone,stoneBefore);
  assert.ok(!g.state.units.some(u=>u.homeHall===hall.id),'nobody keeps a dead hall as home');
+ assert.match(g.state.lifeHistory.at(-1).text,/clearing stalled.*refunded/);
 });

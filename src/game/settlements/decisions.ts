@@ -50,12 +50,21 @@ export function fileBreakawayDecision(g:Game,rec:HallRecord,hall:Building){
 }
 /** Files the autonomous notice (a report when the realm is on; a banner otherwise). */
 export function fileAutonomousNotice(g:Game,rec:HallRecord,hall:Building){
- const name=hallName(g,rec.hall),text=`${name} acts on its own authority: it refuses new building orders and the levy has stopped.`;
- const row=fileReport(g,{scope:{kind:'village',hallId:rec.hall},severity:'notice',cause:DECISION_RULES.noticeCause,text,jump:{x:hall.x,z:hall.z},
+ const name=hallName(g,rec.hall),text=`${name} acts on its own authority: it manages local work and the levy has stopped.`;
+ const row=fileReport(g,{scope:{kind:'village',hallId:rec.hall},severity:'alarm',cause:DECISION_RULES.noticeCause,text,jump:{x:hall.x,z:hall.z},
   options:choiceLabels(g,'autonomous').map(o=>({id:optionId(rec.hall,o.id),label:o.label}))});
  if(!row){g.banner(text,5);remember(g,0,'breakaway',`${name} acts on its own authority`);}
 }
-function clearDecision(g:Game,rec:HallRecord){if(rec.decision?.reportId)dismissReport(g,rec.decision.reportId);delete rec.decision;}
+function notice(g:Game,hall:number){
+ return g.state.realm?.reports.find(r=>r.cause===DECISION_RULES.noticeCause&&r.scope.kind==='village'&&r.scope.hallId===hall);
+}
+export function hallAnswerPending(g:Game,r:HallRecord){
+ if(r.secede||r.conflictUntil!==undefined||r.intent==='daughter')return false;
+ if(r.stage==='breakaway')return !!r.decision&&r.decision.expiresAt>g.state.time;
+ return r.stage==='autonomous'&&r.resolution!=='tributary'&&(!g.state.realm||!!notice(g,r.hall));
+}
+function clearNotice(g:Game,hall:number){const row=notice(g,hall);if(row)dismissReport(g,row.id);}
+export function clearDecision(g:Game,rec:HallRecord){clearNotice(g,rec.hall);if(rec.decision?.reportId)dismissReport(g,rec.decision.reportId);delete rec.decision;}
 function takeFood(g:Game,n:number){const t=g.tribe(0),lots=foodInventory(t),total=Object.values(lots).reduce((a,b)=>a+(b||0),0);
  if(total<=0)return;const keep=Math.max(0,total-n)/total;for(const k of Object.keys(lots) as (keyof typeof lots)[])lots[k]*=keep;t.foodLots=lots;t.food=Math.max(0,t.food-n);}
 /** The player's answer to a hall's decision. */
@@ -63,10 +72,11 @@ export function answerHallDecision(g:Game,hall:number,choice:HallChoice):Decisio
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  const rec=st.halls.find(h=>h.hall===hall);if(!rec)return{ok:false,reason:'Not one of your tracked halls'};
  const name=hallName(g,hall),now=g.state.time;
+ if(rec.secede||(rec.decision&&now>=rec.decision.expiresAt))return{ok:false,reason:'This hall is no longer waiting for an answer'};
  if(rec.conflictUntil!==undefined&&choice!=='wait')return{ok:false,reason:'Fighters are already contesting this hall'};
  switch(choice){
   case 'wait':return{ok:true,reason:rec.decision?'You wait; the decision still expires':'You wait'};
-  case 'regrant':{const r=setHallCharter(g,hall,'town');if(r.ok)remember(g,0,'reintegration',`regranted ${name} as a chartered town`);return r;}
+  case 'regrant':{const r=setHallCharter(g,hall,'town');if(r.ok)clearNotice(g,hall);if(r.ok)remember(g,0,'reintegration',`regranted ${name} as a chartered town`);return r;}
   case 'concede':{
    if(rec.stage!=='autonomous'&&rec.stage!=='breakaway')return{ok:false,reason:'There is nothing to concede yet'};
    const t=g.tribe(0);if(t.food<R.concedeFood||t.wood<R.concedeWood)return{ok:false,reason:`Conceding needs ${R.concedeFood} food and ${R.concedeWood} wood in the store`};
@@ -110,7 +120,7 @@ export function resolvePending(g:Game,rec:HallRecord,view:SettlementView):'left'
   const r=secedeHall(g,rec.hall,'coerceFailed');if(!r.ok)rec.secede='coerceFailed';return r.ok?'left':'stays';
  }
  if(rec.decision&&now>=rec.decision.expiresAt){
-  delete rec.decision;remember(g,0,'breakaway',`${name} left without an answer`);
+  clearDecision(g,rec);remember(g,0,'breakaway',`${name} left without an answer`);
   const r=secedeHall(g,rec.hall,'expired');if(!r.ok)rec.secede='expired';return r.ok?'left':'stays';
  }
  return'none';

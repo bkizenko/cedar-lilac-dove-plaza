@@ -1,15 +1,30 @@
 import { OriginalScore, SEASON_CUES, natureAmbienceKind, natureAmbienceGap } from "./music";
-import { ProceduralAudio, proceduralMusicOn, type WorldAudio } from "./proceduralAudio";
-import { LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
+import { audibleSites } from '../scene/gatheringMusic';
+import { ProceduralAudio, type WorldAudio } from "./proceduralAudio";
+import { AUDIO_SETTINGS_KEY, normaliseSettings, LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
+import type { MomentKind } from "./momentAudio";
+import { DIRECTOR_RULES } from "../scene/audioState";
+
+
 export class GameAudio {
   ctx: AudioContext | null = null;
   master: GainNode | null = null;
   sfx: GainNode | null = null;
-  music: GainNode | null = null;
   muted = false;
   unlocked = false;
   score = new OriginalScore();
-  /** Procedural score, environment and spatial SFX (asset-free); replaces the recorded score while active. */
+  private listener?:WorldAudio['listener'];
+  private culture='';
+  private gathering=false;
+  private nearby?:WorldAudio['gatherings'];
+  setScoreIdentity(seed:number,people:string){
+    if(this.seed!==seed||this.culture!==people){
+      this.seed=seed;this.culture=people;
+      this.nearby=undefined;this.gathering=false;this.tradeTime=this.tradeHold=0;
+    }
+    this.score.identity(seed,people);
+  }
+  /** Effects and environmental beds have no music output. */
   proc = new ProceduralAudio();
   seed = 1;
   settings: AudioSettings = loadSettings(typeof localStorage === "undefined" ? null : localStorage);
@@ -19,18 +34,49 @@ export class GameAudio {
     try { const ua = (globalThis as { navigator?: { userActivation?: { hasBeenActive?: boolean } } }).navigator?.userActivation; return ua ? !!ua.hasBeenActive : true; } catch { return true; }
   }
   private waiting = false;
+  private disposed = false;
+  private background = false;
+  private onTitle = false;
+  private static owner:GameAudio|null=null;
+  /** Silence the previous world during setup and loading without changing saved preferences. */
+  setTitleOpen(open:boolean){
+    if(this.onTitle===open||this.disposed)return;
+    this.onTitle=open;this.applySettings();
+  }
+  private cancelGesture?:()=>void;
+  // Apply silence at the final output even if a source or delay was scheduled earlier.
+  // Keep the user's sliders separate from temporary browser focus and visibility.
+  private focusChanged = (event?:Event) => {
+    this.background = event?.type==='blur' || document.hidden || (typeof document.hasFocus==='function' && !document.hasFocus());
+    this.applySettings();
+  };
+  private settingsChanged = (e:StorageEvent) => {
+    if(e.key!==AUDIO_SETTINGS_KEY||!e.newValue)return;
+    try{this.settings=normaliseSettings(JSON.parse(e.newValue));this.applySettings();}
+    catch{/* Ignore a malformed write by an older tab. */}
+  };
+  constructor(){
+    if(typeof window==='undefined')return;
+    window.addEventListener?.('storage',this.settingsChanged);
+    window.addEventListener?.('focus',this.focusChanged);
+    window.addEventListener?.('blur',this.focusChanged);
+    document.addEventListener?.('visibilitychange',this.focusChanged);
+    this.focusChanged();
+  }
   /** Starts audio. Before the first user interaction nothing is created (no AudioContext, no music); the first click, tap or key then starts it. */
   unlock() {
+    if(this.disposed)return;
     if (!this.unlocked && !GameAudio.userActive()) {
       if (!this.waiting && typeof window !== "undefined" && window.addEventListener) {
         this.waiting = true;
         const evs = ["pointerdown", "pointerup", "keydown", "touchend"] as const;
         const go = () => {
           if (!GameAudio.userActive()) return;
-          for (const t of evs) window.removeEventListener(t, go, true);
+          this.cancelGesture?.();
           this.waiting = false;
           try { this.unlock(); } catch { /* audio unavailable */ }
         };
+        this.cancelGesture=()=>{for(const t of evs)window.removeEventListener(t,go,true);this.cancelGesture=undefined;};
         for (const t of evs) window.addEventListener(t, go, true);
       }
       return;
@@ -40,18 +86,20 @@ export class GameAudio {
       this.score.unlock();
       return;
     }
+    // A remounted canvas can overlap the outgoing engine while the old save drains.
+    // Retire its audio graph synchronously before creating a new context.
+    if(GameAudio.owner&&GameAudio.owner!==this)GameAudio.owner.dispose();
+    GameAudio.owner=this;
+    this.cancelGesture?.();
     const AC =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new AC({ latencyHint: "interactive" });
     this.master = this.ctx.createGain();
     this.sfx = this.ctx.createGain();
-    this.music = this.ctx.createGain();
     this.sfx.gain.value = 0.45;
-    this.music.gain.value = 0.2;
-    this.master.gain.value = 0.5;
+    this.master.gain.value = 0;
     this.sfx.connect(this.master);
-    this.music.connect(this.master);
     this.master.connect(this.ctx.destination);
     this.noise = this.makeNoise(this.ctx);
     void this.ctx.resume();
@@ -61,20 +109,27 @@ export class GameAudio {
     this.score.unlock();
   }
 
-  /** Shared settings reach both the recorded score and procedural/fallback audio.
+  /** Shared settings reach both the campaign score and procedural/fallback audio.
    * The context master stays at its calibrated gain: procedural busGain already
    * includes the user's master slider, so applying it here again would apply the slider twice. */
   private applySettings() {
     this.muted = this.settings.muted;
+    const quiet = this.disposed || this.onTitle || this.background || this.muted || this.settings.master===0;
     this.score.setVolume(busGain(this.settings, 'music'));
     this.score.setAmbience(busGain(this.settings, 'ambience'));
     this.score.setUserPaused(this.settings.musicPaused);
-    this.score.setMuted(busOff(this.settings, 'music') || (this.proc.active && proceduralMusicOn()));
-    this.proc.setSettings(this.settings);
+    this.score.setMuted(quiet || busOff(this.settings, 'music'));
+    this.proc.setSettings(quiet ? {...this.settings,muted:true} : this.settings);
     if (this.ctx) {
-      this.master?.gain.setTargetAtTime(this.muted ? 0 : .5, this.ctx.currentTime, .04);
-      this.sfx?.gain.setTargetAtTime(.45 * busGain(this.settings, 'sfx'), this.ctx.currentTime, .025);
-      this.music?.gain.setTargetAtTime(.2 * busGain(this.settings, 'music'), this.ctx.currentTime, .025);
+      const now=this.ctx.currentTime;
+      const level=(node:GainNode|null,gain:number)=>{
+        if(!node)return;
+        node.gain.cancelScheduledValues?.(now);
+        if(!gain){node.gain.value=0;node.gain.setValueAtTime?.(0,now);}
+        else node.gain.setTargetAtTime(gain,now,.025);
+      };
+      level(this.master,quiet?0:.5);
+      level(this.sfx,.45*busGain(this.settings,'sfx'));
     }
   }
   setMuted(m: boolean) {
@@ -84,7 +139,7 @@ export class GameAudio {
   }
 
   /** Sound effects are silent while everything is muted or the effects switch is off (one-shots are skipped, not just turned down). */
-  get sfxOff() { return busOff(this.settings, "sfx"); }
+  get sfxOff() { return this.disposed || this.background || this.onTitle || !busGain(this.settings, "sfx"); }
   /** Per-bus on/off, independent of the other buses and of the master mute. Persisted with the volumes. */
   setBusOff(bus: SubBus, off: boolean) {
     if (!(bus in BUS_OFF_KEY)) return;
@@ -136,18 +191,26 @@ export class GameAudio {
     o.stop(now + dur + 0.02);
   }
 
-  play(name: string) {
-    if (!this.ctx || this.sfxOff) return;
+  playMoment(kind: MomentKind, age = 0) {
+    if (!this.unlocked || this.sfxOff) return false;
+    try { return this.proc.playMoment(kind, age); }
+    catch { return false; } // A failed effects device must never block a decision.
+  }
+
+  play(name: string, at?:{x:number;z:number}) {
+    // Drop construction and chopping cues before both the fallback and positional mixers.
+    if (!this.ctx || this.sfxOff || name==="chop" || name==="axe" || name==="place" || name==="hammer") return;
     if (this.proc.active) {
       const kind = LEGACY_SFX[name];
       if (kind !== undefined) {
         // positional work sounds come from the world probe; only whole-village cues route here
-        if (kind === "horn" || kind === "thunder" || kind === "splash" || kind === "click") this.proc.playSfx(kind);
+        if(at&&this.listener&&kind!==null){const L=this.listener;this.proc.playSfx(kind,at.x-L.x,at.z-L.z,L.dist,L.yaw);}
+        else if (kind === "horn" || kind === "thunder" || kind === "splash" || kind === "click") this.proc.playSfx(kind);
         return;
       }
     }
     const now = this.ctx.currentTime;
-    const gap = name === "fish" || name === "rustle" ? 2.5 : name === "chop" || name === "hammer" ? .6 : name === "drop" ? .8 : name === "hit" ? .18 : .04;
+    const gap = name === "fish" || name === "rustle" ? 2.5 : name === "drop" ? .8 : name === "hit" ? .18 : .04;
     if (this.lastSfx[name] !== undefined && this.lastSfx[name] + gap > now) return;
     this.lastSfx[name] = now;
     const r = 0.94 + Math.random() * 0.12;
@@ -155,14 +218,9 @@ export class GameAudio {
       case "click":
         this.tone(480 * r, 0.05, "sine", 0.02);
         break;
-      case "place":
-        this.tone(210, 0.12, "sine", 0.035);
-        break;
       case "move":
         this.tone(180 * r, 0.04, "sine", 0.012);
         break;
-      case "chop":
-        break; // Boris 12-20: no synthesised chop; real recordings play through ProceduralAudio (axe)
       case "hit":
         this.tone(96 * r, 0.07, "triangle", 0.035);
         this.noiseBurst(0.05, 0.04, 700);
@@ -211,10 +269,6 @@ export class GameAudio {
       case "splash":
         this.noiseBurst(0.12, 0.045, 1600);
         this.tone(320 * r, 0.08, "sine", 0.015);
-        break;
-      case "hammer":
-        this.tone(90 * r, 0.05, "triangle", 0.03);
-        this.noiseBurst(0.04, 0.03, 800);
         break;
       case "pillage":
         this.tone(110, 0.18, "triangle", 0.05);
@@ -267,6 +321,8 @@ export class GameAudio {
     src.stop(now + dur + 0.02);
   }
 
+  private tradeTime = 0;
+  private tradeHold = 0;
   setMood(
     mood: "peace" | "raid" | "pillage",
     age = 0,
@@ -276,10 +332,10 @@ export class GameAudio {
     season = "Spring",
     night = false,
   ) {
-    if (this.proc.active && proceduralMusicOn()) return;
-    this.seasonAndNature(season, dt);
+    if(this.disposed||this.onTitle||this.background)return;
+    if(!this.proc.active)this.seasonAndNature(season, dt);
     const duck = (season === "Winter" ? 0.5 : season === "Autumn" ? 0.62 : 0.7) * (population > 30 || age > 3 ? 0.9 : 1);
-    this.score.update({ mood, age, season, night, people: population }, dt, duck);
+    this.score.update({mood,age,season,night,people:population}, dt, duck);
   }
   private lastSeason = "";
   private natureIn = natureAmbienceGap(.3);
@@ -302,6 +358,24 @@ export class GameAudio {
   }
   /** Per-frame world feed for the procedural mix (the caller throttles the probe). */
   updateWorld(dt: number, world: WorldAudio) {
+    if(this.disposed||this.onTitle||this.background)return;
+    if (!world.paused) {
+      // The world probe refreshes twice a second. One nearby evening gathering can
+      // request a fuller next verse, in the same key and on the same clock.
+      if(this.nearby!==world.gatherings){
+        this.nearby=world.gatherings;
+        this.gathering=!!this.nearby&&this.nearby.seed===this.seed
+          &&audibleSites(this.nearby.sites,world.listener,1,.22).some(a=>a.site.strength>=.7);
+      }
+      if (world.score.tradeActive && world.score.mood === "peace") {
+        this.tradeTime += dt;
+        if (this.tradeTime >= DIRECTOR_RULES.tradeEnterSeconds) this.tradeHold = DIRECTOR_RULES.tradeHoldSeconds;
+      } else {
+        this.tradeTime = 0;
+        this.tradeHold = Math.max(0, this.tradeHold - dt);
+      }
+    }
+    this.listener=world.listener;
     this.proc.update(dt, world);
     this.score.setSfxDuck(this.proc.active && !busOff(this.settings, 'sfx') ? this.proc.duck : 1);
   }
@@ -331,10 +405,21 @@ export class GameAudio {
     this.setVolume("sfx", v);
   }
   dispose() {
+    if(this.disposed)return;
+    this.disposed=true;
+    if(GameAudio.owner===this)GameAudio.owner=null;
+    this.master?.disconnect();
+    this.cancelGesture?.();
+    if(typeof window!=='undefined'){
+      window.removeEventListener?.('storage',this.settingsChanged);
+      window.removeEventListener?.('focus',this.focusChanged);
+      window.removeEventListener?.('blur',this.focusChanged);
+      document.removeEventListener?.('visibilitychange',this.focusChanged);
+    }
     this.score.dispose();
     this.proc.dispose();
     this.unlocked = false;
-    void this.ctx?.close();
+    void this.ctx?.close?.();
     this.ctx = null;
   }
 }

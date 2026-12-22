@@ -38,6 +38,23 @@ export function tickRaiderSettlement(g:Game){
  s.camps=s.camps.filter(w=>camps.some(c=>c.id===w.campId));
  for(const camp of camps){
   const e=camp.campEconomy,people=home(g,camp);
+  // Food supports migration. Count residents on trips too, so a departure
+  // cannot open a free recruitment slot. Empty or besieged camps cannot grow.
+  if(g.state.finiteRaiderCampVersion===1&&g.state.conflict!=='quiet'&&people.length){
+   const residents=people.length+g.state.units.filter(u=>u.hp>0&&(u.campTrip?.campId===camp.id||u.campSupport?.campId===camp.id)).length;
+   const t=g.tribe(3),limit=Math.min(13,5+Math.floor((e?.returns??0)/2));
+   if(!Number.isFinite(camp.nextRecruitAt))camp.nextRecruitAt=g.state.time+300;
+   if((e?.returns??0)>0&&residents===people.length&&g.state.time>=camp.nextRecruitAt!&&residents<limit&&t.food>=60+residents*12&&
+     !g.state.units.some(u=>u.hp>0&&g.isFoe(3,u.team)&&dist(u,camp)<28)){
+    const spot=g.interactionSpot(people[0],camp);
+    if(spot){
+     g.spend(3,{food:24});
+     const recruit=g.spawnUnit('spearman',spot.x,spot.z,3);
+     recruit.homeCamp=camp.id;recruit.order='hold';recruit.workReason='Joined a provisioned camp';
+     camp.nextRecruitAt=g.state.time+300;
+    }
+   }
+  }
   let w=s.camps.find(x=>x.campId===camp.id);
   if(!w){if(s.camps.length>=R.maximumWatched)continue;w={campId:camp.id,quietSeconds:0,lastDepartures:e?.departures??0,lastLost:e?.lost??0,lostSinceWatch:0,bandAtWatch:people.length,lastMeasuredAt:g.state.time};s.camps.push(w);continue;}
   const dt=Math.max(0,g.state.time-w.lastMeasuredAt);w.lastMeasuredAt=g.state.time;
@@ -46,7 +63,7 @@ export function tickRaiderSettlement(g:Game){
   if(departures>w.lastDepartures||people.some(away))w.quietSeconds=0;else w.quietSeconds+=dt;
   w.lastDepartures=departures;w.lastLost=lost;
   const beaten=w.bandAtWatch>0&&w.lostSinceWatch>=w.bandAtWatch*R.lossFraction;
-  const ready=people.length>=R.minimumResidents&&(w.quietSeconds>=R.quietSeconds||beaten&&w.quietSeconds>=R.lossQuietSeconds)&&campSiteCanFeed(g,camp);
+  const ready=!(e?.knownSites.some(r=>g.state.time-r.observedAt<300)&&!beaten)&&people.length>=R.minimumResidents&&(w.quietSeconds>=R.quietSeconds||beaten&&w.quietSeconds>=R.lossQuietSeconds)&&campSiteCanFeed(g,camp);
   if(!ready)continue;
   const slot=freeSocietySlot(g);if(slot===undefined)continue;
   settleCamp(g,camp,people,slot,s);

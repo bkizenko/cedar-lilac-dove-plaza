@@ -131,7 +131,7 @@ export class CarvedBuildingLayer{
  setBump(on:boolean){if(on===this.bump)return;this.bump=on;const m=this.material;m.bumpMap=on&&getBuildingTextureMode()==='legacy'?carvedGrainTexture():null;m.bumpScale=m.bumpMap?1.6:0;m.needsUpdate=true;}
  /** Stable variant key for an instance, cached per generator-relevant input. */
  private keyFor(b:CarvedInstance){
-  const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}`;
+  const k=`${b.worldSeed}:${b.type}:${b.id}:${b.era}:${b.storeys??1}:${b.communal?1:0}:${b.habitat??''}:${b.footprint.w}x${b.footprint.d}:${b.waterSide??''}:${b.wallAxis??''}:${b.join??''}:${b.gateOpen?'o':''}:${b.settlementSeed??''}:${prosperityTier(b.prosperity)}:${b.reviewWatermill?'mill':''}:${b.lit===false?'cold':'lit'}:${getBuildingGrammar()}:${getBuildingMute()?'mute':''}:${getCarvedPalette()}:${skinKeyPart(b)}`;
   if(!this.keys.has(k)){const v=carvedVariantFor(b);this.keys.set(k,v?v.key:null);if(v&&!this.specs.has(v.key))this.specs.set(v.key,variantSpec(v));}
   return this.keys.get(k)??null;
  }
@@ -159,11 +159,15 @@ export class CarvedBuildingLayer{
   this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;
   for(const inst of instances){
    const key=this.keyFor(inst);if(!key)continue;
-   const tier=tierFor(Math.hypot(inst.x-camera.x,inst.z-camera.z));
+   const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
+   const tier=inst.type==='warehouse'&&distance<240?Math.min(2,tierFor(distance)):tierFor(distance);
    const grow=Math.max(.15,Math.min(1,inst.progress??1));
    if(tier<3){const b=this.bucket(key,tier as LodTier);if(b){
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
-     this.orient(inst);this.p.set(inst.x,inst.y,inst.z);this.s.set(1,grow,1);this.m.compose(this.p,this.q,this.s);
+     this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
+     const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
+     const height=grow*(1+.45*Math.max(0,(owner?.storeys??base)-base));
+     this.s.set(1,height,1);this.m.compose(this.p,this.q,this.s);
      b.mesh.setMatrixAt(b.count,this.m);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
@@ -173,6 +177,9 @@ export class CarvedBuildingLayer{
    this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
   }
   for(const b of this.buckets.values()){b.mesh.count=b.count;b.mesh.visible=b.count>0;b.mesh.instanceMatrix.needsUpdate=true;for(const ro of b.rotors){ro.mesh.count=b.count;ro.mesh.visible=b.count>0;}}
+  // Keep recently visible meshes for smooth panning, then free idle detail.
+  // Specs remain procedural, so camera return reconstructs the same building.
+  for(const [key,b] of this.buckets){if(b.count===0&&this.frame-b.used>180){this.disposeBucket(b);this.buckets.delete(key);break;}}
   this.animate(0);
   const cm=this.card.mesh;cm.count=this.card.count;cm.visible=this.card.count>0;cm.instanceMatrix.needsUpdate=true;if(cm.instanceColor)cm.instanceColor.needsUpdate=true;
  }

@@ -30,7 +30,7 @@ export function armFromStock(g:Game,u:Unit,team=u.team){
  if(!kind)return false;
  interruptCampRelocation(g,u);const d=UNITS[kind];
  u.type=kind;u.militia=true;u.range=d.range;u.dmg=weaponDamage(kind as 'spearman'|'archer'|'swordsman',t.age)*(steel?LATE_AGE_RULES.bladeDamage:bronze?BRONZE_RULES.bladeDamage:1);u.rof=d.rof;
- u.order='hold';u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Armed civilian — ready to defend or raid';
+ u.order='hold';u.stationOnArrival=undefined;u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Armed civilian — ready to defend or raid';
  return true;
 }
 /** Remember walkers so they arm themselves on arrival (merges with an existing call of the same team). */

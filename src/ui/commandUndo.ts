@@ -1,4 +1,5 @@
 import type {Game} from '../game/sim';
+import {cancelManualHall} from '../game/settlements/manualHall';
 import {pendingSitePreparation,cancelSitePreparation} from '../game/sitePreparation';
 /** Stock a fresh placement can draw from the village store. */
 export const UNDO_STOCK=['food','wood','stone','copper','iron','seeds'] as const;
@@ -23,6 +24,7 @@ export function undoPlacement(g:Game,u:PlacementUndo):{accepted:boolean;reason:s
  const b=g.state.buildings.find(b=>b.id===u.buildingId)!;
  if(g.state.selBld===b)g.clearSelect();
  if(pendingSitePreparation(b)){cancelSitePreparation(g,b);return{accepted:true,reason:'Placement undone — reserved materials returned'};}
+ cancelManualHall(g,b);
  const t=g.tribe(0) as unknown as Record<string,number>;
  const back:string[]=[];
  if(!b.plannedCost)for(const k of UNDO_STOCK){const n=u.spent[k]||0;if(n>0){t[k]=(t[k]||0)+n;back.push(`${Math.round(n*10)/10} ${k}`);}}
