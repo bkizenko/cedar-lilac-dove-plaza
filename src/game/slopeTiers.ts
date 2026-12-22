@@ -241,6 +241,7 @@ export const BEARING_RULES=Object.freeze({
 const WEIGHT_OF:Partial<Record<SlopeClass,WeightClass>>={light:'light',shelter:'light',workshop:'medium',storage:'medium',civic:'heavy',wonder:'heavy',tower:'heavy'};
 /** Weight class for the bearing table. Huts are light, houses medium; fields, docks and exempt structures have no bearing rule (null). */
 export function weightClassOf(type:BldType|string):WeightClass|null{
+ if(type==='townhall')return 'medium'; // Timber hall, with the civic hillside limits.
  const cls=slopeClassOf(type);if(cls==='dwelling')return type==='hut'?'light':'medium';return WEIGHT_OF[cls]??null;
 }
 /** Required footing for a ground class and weight; `deep` = a deep-foundation method works, which turns wet-ground refusal into piles. */

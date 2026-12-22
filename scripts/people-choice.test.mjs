@@ -20,10 +20,10 @@ test('the default people is an invented people with European-type features and n
 });
 test('no real-world origin label anywhere a player sees: people carry only a fictional name and an appearance and lifestyle line',()=>{
  const REAL=/europe|european|asia|africa|america|mediterran|near east|norse|viking|slav|celt|germanic|chinese|arab|egypt|roman|greek|maya|inca|mongol|indian|japan|nordic/i;
- for(const p of PEOPLES){assert.equal(p.origin,undefined,p.id+' has no origin field');assert.doesNotMatch(p.name+' '+p.line,REAL,p.id);assert.match(p.line,/skinned|fair-skinned/);assert.match(p.line,/;/);}
+ for(const p of PEOPLES){assert.equal(p.origin,undefined,p.id+' has no origin field');assert.doesNotMatch(p.name+' '+p.line,REAL,p.id);assert.match(p.line,/skinned|^white,/);assert.match(p.line,/;/);}
  const sp=rd('../src/ui/SkinPicker.tsx');assert.doesNotMatch(sp,/\.origin|Europe/);assert.match(sp,/people\.line/);
  assert.doesNotMatch(rd('../src/game/peoples.ts'),/'Europe'|PeopleOrigin/);
- assert.equal(PEOPLES[0].line,`${appearanceOf(DEFAULT_PEOPLE)}; longhouse builders and coast sailors`);assert.match(PEOPLES[0].line,/^fair-skinned, light or dark hair, light or dark eyes/);
+ assert.equal(PEOPLES[0].line,`${appearanceOf(DEFAULT_PEOPLE)}; longhouse builders and coast sailors`);assert.match(PEOPLES[0].line,/^white, light or dark hair, light or dark eyes/);
 });
 test('the default people looks European-type by default: fair to light-olive skin, light and dark hair, light and dark eyes, natural variation; no look is removed; palette rules untouched',()=>{
  const l=LOOKS[DEFAULT_PEOPLE];

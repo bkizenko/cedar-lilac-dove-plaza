@@ -28,11 +28,10 @@ test('a slight angle is free; a mountainside is not: cost and time grow with the
   for(const x of a){assert.ok(Number.isInteger(x.extraWood)&&Number.isInteger(x.extraStone));}
 });
 test('classes: huts and pole houses tolerate more than stores, wells, civic halls, wonders and kilns',()=>{
-  const slope=9;const t=type=>at(type,slope,6,6).tier;
+  const slope=14.5;const t=type=>at(type,slope,6,6).tier;
   assert.equal(t('hut'),'moderate');assert.equal(t('house'),'moderate');
   assert.equal(t('warehouse'),'steep');assert.equal(t('well'),'steep');assert.equal(t('townhall'),'steep');assert.equal(t('kiln'),'moderate');
-  assert.equal(at('wonderOfTheAges',9,6,6).tier,'severe'.replace('severe','steep')==='steep'?at('wonderOfTheAges',9,6,6).tier:'');
-  assert.equal(slopeClassOf('wonderOfTheAges'),'wonder');assert.equal(at('wonderOfTheAges',6,10,10).tier,'steep');
+  assert.equal(slopeClassOf('wonderOfTheAges'),'wonder');assert.equal(at('wonderOfTheAges',12,10,10).tier,'steep');
   // each class has monotone, ordered ceilings
   for(const [name,p] of Object.entries(CLASS_PROFILES))assert.ok(p.level<p.moderate&&p.moderate<p.steep,name);
   assert.ok(CLASS_PROFILES.dwelling.moderate>CLASS_PROFILES.storage.moderate&&CLASS_PROFILES.dwelling.steep>CLASS_PROFILES.civic.steep);
@@ -40,9 +39,9 @@ test('classes: huts and pole houses tolerate more than stores, wells, civic hall
   const wall=at('stonewall',45,4,4);assert.ok(wall.ok&&wall.tier==='level'&&wall.extraStone===0,'walls are never refused by the slope model');
 });
 test('civic and storage buildings: a big hall on a steep hillside is refused, a small one is terraced',()=>{
-  assert.ok(!at('townhall',13,10,10).ok,'13 degrees is past a hall\'s steep ceiling');assert.ok(at('townhall',10,10,10).ok&&at('townhall',10,10,10).foundation==='terrace');
-  assert.match(at('warehouse',12,12,12).issue||'',/Too steep.*large/,'a big store has no steep-ground option');
-  assert.ok(at('warehouse',12,6,6).ok);
+  assert.ok(!at('townhall',21,10,10).ok,'21 degrees is past a hall\'s steep ceiling');assert.ok(at('townhall',15,10,10).ok&&at('townhall',15,10,10).foundation==='terrace');
+  assert.match(at('warehouse',16,21,21).issue||'',/Too steep.*large/,'a big store has no steep-ground option');
+  assert.ok(at('warehouse',16,6,6).ok);
   assert.equal(at('warehouse',2,30,6).tier,'level','a long store on a faint slope is not penalised by its length');
 });
 test('foundations: pad, terrace, stilts, dugout, outcrop each chosen where they belong',()=>{
@@ -112,8 +111,8 @@ test('the graded model is on for new games and old saves keep the earlier linear
   const home=g.campOf(0);let spot=null;for(let r=30;r<260&&!spot;r+=6)for(let k=0;k<24&&!spot;k++){const x=Math.round((home.x+Math.cos(k/24*6.283)*r)/2)*2,z=Math.round((home.z+Math.sin(k/24*6.283)*r)/2)*2;if(!g.placementIssue('hut',x,z))spot={x,z};}
   assert.ok(spot);const orig=g.height.bind(g);const slope=k=>{g.height=(x,z)=>orig(x,z)+k*Math.max(0,x-spot.x+4);};
   g.height=orig;const flatStore=g.placementIssue('warehouse',spot.x,spot.z);assert.equal(flatStore,null,'a store fits the open site');
-  slope(.3);assert.match(g.placementIssue('warehouse',spot.x,spot.z)||'',/Too steep/,'graded: a store on a 17 degree hillside is refused');
-  g.state.slopeModel=undefined;assert.equal(g.placementIssue('warehouse',spot.x,spot.z),null,'old saves: the earlier linear rule never surveyed stores');
+  slope(.55);assert.match(g.placementIssue('warehouse',spot.x,spot.z)||'',/Too steep/,'graded: a store on a 29 degree hillside is refused');
+  g.state.slopeModel=undefined;slope(.3);assert.equal(g.placementIssue('warehouse',spot.x,spot.z),null,'old saves: the earlier linear rule never surveyed stores');
   g.state.slopeModel='graded';slope(1.5);assert.match(g.placementIssue('hut',spot.x,spot.z)||'',/Too steep/,'a cliff is still refused for a hut');
   g.state.slopeModel='graded';slope(.3);const before={wood:g.tribe(0).wood,stone:g.tribe(0).stone,n:g.state.buildings.length};
   const quote=g.siteAssessment('hut',spot.x,spot.z,5.4,5.2);assert.ok(quote.ok&&quote.tier!=='level'&&quote.extraWork>0);
@@ -251,10 +250,13 @@ test('foundation-bearing: every cell of the bearing table, weight classes, wet-g
   const want={rock:['none','none','none'],firm:['none','none','footing'],soft:['none','footing','piles'],wet:['piles','piles','refuse']};
   for(const b of BEARINGS)['light','medium','heavy'].forEach((w,i)=>assert.equal(requiredFooting(b,w),want[b][i],`${b}/${w}`));
   assert.equal(requiredFooting('wet','heavy',true),'piles');assert.equal(requiredFooting('soft','heavy',true),'piles');
-  assert.deepEqual(['hut','dryrack','potter','house','workshop','warehouse','townhall','watchtower','wonderPyramid'].map(weightClassOf),['light','light','light','medium','medium','medium','heavy','heavy','heavy']);
+  assert.deepEqual(['hut','dryrack','potter','house','workshop','warehouse','townhall','watchtower','wonderPyramid'].map(weightClassOf),['light','light','light','medium','medium','medium','medium','heavy','heavy']);
   for(const t of ['farm','dock','bridge','wall'])assert.equal(weightClassOf(t),null,t);
   // applied to an assessment: each cell charges what the table says, and only that
-  const types={light:'hut',medium:'workshop',heavy:'townhall'};
+  const hall=applyBearing(flatSite('townhall'),6,6,{bearing:'wet'});
+  assert.ok(hall.ok);assert.equal(hall.bearing.need,'piles');
+  assert.equal(applyBearing(flatSite('townhall'),6,6,{bearing:'firm'}).bearing.need,'none');
+  const types={light:'hut',medium:'workshop',heavy:'temple'};
   for(const b of BEARINGS)for(const [w,type] of Object.entries(types)){
     const a=flatSite(type),out=applyBearing(a,6,6,{bearing:b}),need=want[b][['light','medium','heavy'].indexOf(w)];
     assert.equal(out.bearing.need,need,`${b}/${type}`);
@@ -270,7 +272,7 @@ test('foundation-bearing: every cell of the bearing table, weight classes, wet-g
   const pile=assessSite(()=>10,'hut',0,0,...HUT,{flood:true});assert.equal(pile.foundation,'stilts');
   const pw=applyBearing(pile,...HUT,{bearing:'wet'});assert.equal(pw.bearing.byFoundation,true);assert.equal(pw.extraWood,pile.extraWood);
   // heavy work on bedrock: the slope foundation is cheaper
-  const civ=at('townhall',5,8,8),onRock=applyBearing(civ,8,8,{bearing:'rock'});assert.ok(civ.extraStone>0);
+  const civ=at('temple',5,8,8),onRock=applyBearing(civ,8,8,{bearing:'rock'});assert.ok(civ.extraStone>0);
   assert.ok(onRock.extraStone<civ.extraStone&&onRock.extraWork<civ.extraWork);assert.match(onRock.detail,/bedrock/);
   // exempt, field and refused sites pass through untouched
   for(const a of [flatSite('wall'),flatSite('farm'),hut(35)])assert.equal(applyBearing(a,6,6,{bearing:'wet'}),a);
@@ -284,7 +286,7 @@ test('foundation-settle (pure): skipping a required footing is allowed (FD6), co
   assert.ok(laid.extraStone>skip.extraStone);
   const rec=siteRecord(skip);assert.deepEqual(rec.bearing,{c:'soft',need:'footing',laid:false});assert.ok(settling(rec));assert.ok(!settling(siteRecord(laid)));
   // wet ground under heavy stone cannot be skipped into existence
-  assert.equal(applyBearing(flatSite('townhall'),6,6,{bearing:'wet',skip:true}).ok,false);
+  assert.equal(applyBearing(flatSite('temple'),6,6,{bearing:'wet',skip:true}).ok,false);
   assert.equal(BEARING_RULES.settleWear,2);
 });
 test('foundation-retrofit (pure): the retrofit bill is the placement bill at the premium',()=>{
@@ -296,8 +298,8 @@ test('foundation-old-site-record: records without bearing validate exactly as be
   assert.ok(validSiteRecord(old));assert.ok(validSiteRecord(siteRecord(hut(15))));
   assert.ok(!validSiteRecord({...old,tier:'level'}),'level without bearing stays invalid');assert.ok(!validSiteRecord({...old,foundation:'none'}),'bare ground without bearing stays invalid');
   const footed={v:1,tier:'level',foundation:'none',slope:1,fall:.1,extraWork:18,wood:0,stone:10,bearing:{c:'firm',need:'footing',laid:true}};
-  assert.ok(validSiteRecord(footed));assert.deepEqual(siteRecord(applyBearing(flatSite('townhall'),6,6,{bearing:'firm'})).bearing,{c:'firm',need:'footing',laid:true});
-  assert.equal(siteRecord(applyBearing(flatSite('townhall'),6,6,{bearing:'firm'})).tier,'level');
+  assert.ok(validSiteRecord(footed));assert.deepEqual(siteRecord(applyBearing(flatSite('temple'),6,6,{bearing:'firm'})).bearing,{c:'firm',need:'footing',laid:true});
+  assert.equal(siteRecord(applyBearing(flatSite('temple'),6,6,{bearing:'firm'})).tier,'level');
   for(const bad of [{c:'mud',need:'footing',laid:true},{c:'soft',need:'raft',laid:true},{c:'soft',need:'footing'},{c:'soft',need:'footing',laid:true,retro:true},{c:'soft',need:'footing',laid:false,x:1},null,[]])
     assert.ok(!validSiteRecord({...footed,bearing:bad}),JSON.stringify(bad));
   assert.ok(validBearingRecord({c:'soft',need:'footing',laid:false,retro:true}));

@@ -21,7 +21,7 @@ const TABLE:Record<CivId,{naming:string;way:string}>={
 const bandMean=(id:CivId)=>LOOKS[id].skin.reduce((a,b)=>a+b,0)/3;
 /** How a people's folk look, in plain words from their look: skin band, hair colours, eye colours. */
 export function appearanceOf(id:CivId):string{
- const l=LOOKS[id],m=bandMean(id),skin=m<=1.5?'fair-skinned':m<=2.5?'light-olive skinned':m<=3.5?'tawny-skinned':m<=5?'brown-skinned':'deep-brown skinned';
+ const l=LOOKS[id],m=bandMean(id),skin=id===DEFAULT_PEOPLE?'white':m<=1.5?'fair-skinned':m<=2.5?'light-olive skinned':m<=3.5?'tawny-skinned':m<=5?'brown-skinned':'deep-brown skinned';
  const lightHair=[HAIR_COLOURS.blond,HAIR_COLOURS.sandy,HAIR_COLOURS.ginger,HAIR_COLOURS.auburn,HAIR_COLOURS.ash,HAIR_COLOURS.grey] as string[];
  const hasLight=l.hair.colors.some(c=>lightHair.includes(c)),hasDark=l.hair.colors.some(c=>!lightHair.includes(c)),hair=hasLight&&hasDark?'light or dark hair':hasLight?'light hair':'dark hair';
  const eyes=l.eyes&&l.eyes.some(c=>c!==EYE_COLOURS.darkBrown)?'light or dark eyes':'dark eyes';
