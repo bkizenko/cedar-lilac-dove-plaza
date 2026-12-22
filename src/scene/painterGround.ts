@@ -65,7 +65,7 @@ export function smoothGridNormals(g:THREE.BufferGeometry,segs:number,passes=2){
  nrm.needsUpdate=true;
 }
 export class PainterGround{
- private n:number;private x:Float32Array;private z:Float32Array;private h:Float32Array;private grade:Float32Array;private exposure:Float32Array;private warm:Float32Array;private legacy:Uint8Array;private region:Uint8Array;
+ readonly n:number;private x:Float32Array;private z:Float32Array;private h:Float32Array;private grade:Float32Array;private exposure:Float32Array;private warm:Float32Array;private legacy:Uint8Array;private region:Uint8Array;
  private kinds:Uint8Array;private weights:Float32Array;private moist:Float32Array;private patch:Float32Array;private fine:Float32Array;private bloom:Float32Array;private hue:Float32Array;private waterY:number;private pathMask:Float32Array;
  constructor(game:GroundSource,positions:THREE.BufferAttribute,landscape:Float32Array,legacy:Uint8Array,region:Uint8Array|null){
   const n=this.n=positions.count;this.x=new Float32Array(n);this.z=new Float32Array(n);this.h=new Float32Array(n);this.grade=new Float32Array(n);this.exposure=new Float32Array(n);this.warm=new Float32Array(n);
@@ -85,10 +85,10 @@ export class PainterGround{
   blurGrid(this.exposure,3);blurGrid(this.warm,2);
   this.pathMask=new Float32Array(n);for(let i=0;i<n;i++)this.pathMask[i]=legacy[i]===6?1:0;blurGrid(this.pathMask,2);
  }
- /** Writes linear RGB into out (length 3n). */
- paint(out:Float32Array,sn:SeasonWeights){
-  const n=this.n,tmp=[0,0,0],acc=[0,0,0],rock=[0,0,0],grass=[0,0,0],waterY=this.waterY;
-  for(let i=0;i<n;i++){
+ /** Writes linear RGB into out (length 3n). Vertices are independent, so from..to can be painted a slice at a time. */
+ paint(out:Float32Array,sn:SeasonWeights,from=0,to=this.n){
+  const n=Math.min(this.n,to),tmp=[0,0,0],acc=[0,0,0],rock=[0,0,0],grass=[0,0,0],waterY=this.waterY;
+  for(let i=from;i<n;i++){
    const h=this.h[i],rel=h-waterY,patch=this.patch[i],fine=this.fine[i],m=this.moist[i];
    acc[0]=acc[1]=acc[2]=0;let wsum=0;
    for(let c=0;c<4;c++){const w=this.weights[i*4+c];if(w<=0)continue;const kind=PROVINCE_KINDS[this.kinds[i*4+c]]??'meadow',P=LIN[kind];wsum+=w;

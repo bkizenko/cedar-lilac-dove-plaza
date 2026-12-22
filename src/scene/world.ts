@@ -102,7 +102,7 @@ import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
 import {TerrainLightmap} from './terrainLight';
-import {PainterGround,blurGrid,smoothTileNormals,smoothGridNormals} from './painterGround';
+import {PainterGround,type SeasonWeights,blurGrid,smoothTileNormals,smoothGridNormals} from './painterGround';
 import {geologyFor,geologyForSteps,dropGeology,type SurfaceGeology} from './painterGeology';
 import {installPainterFog} from './painterFog';
 import {WalkerContacts} from './walkerContacts';
@@ -301,6 +301,8 @@ function makeSunSprite() {
 }
 
 // Presentation residency only: off-screen agents and structures continue to simulate.
+/** Seasonal ground repaint: how far the season must move before colours are redone, and how many vertices one frame may paint. */
+const GROUND_PAINT_RULES=Object.freeze({minimumChange:.008,coarseVertices:8192,bankVertices:65536});
 export class WorldView {
   foundations:BuildingGroundingLayer|null=null;
   mapSize=MAP;
@@ -1731,7 +1733,7 @@ export class WorldView {
     this.timeU.value = game.state.time;
     this.syncFow(game);
     this.syncRain(game, dt);
-    this.paintSeason(game, dt);
+    this.paintSeason(game, dt);this.stepGroundPaint();
     if(this.localWater)this.localWater.position.y=game.world.waterY-game.world.baseWaterY;
     if (this.water) {
       this.water.position.y = seaSurfaceY(game.world) + Math.sin(game.state.time * 0.6) * 0.03;
@@ -3386,11 +3388,34 @@ export class WorldView {
     attr.needsUpdate = true;
   }
 
+  /** Seasonal ground colour, painted a slice per frame. `mix` is the season it was last painted for. */
+  private groundJob:{ground:PainterGround;mix:SeasonWeights;coarse:number;bank:number}|null=null;
+  private groundColors(){return this.terrain!.geometry.getAttribute('color') as THREE.BufferAttribute;}
+  private uploadGround(){this.groundColors().needsUpdate=true;if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;}
+  /** First paint of a world, or a forced one: everything at once. */
+  private paintGroundNow(sn:SeasonWeights){
+    const ground=this.painterGround!;ground.paint(this.groundColors().array as Float32Array,sn);this.uploadGround();this.bankLayer?.repaint();
+    this.groundJob={ground,mix:{...sn},coarse:-1,bank:-1};
+  }
+  /** Start a repaint only when the season has visibly moved and no repaint is running. */
+  private requestGroundPaint(sn:SeasonWeights){
+    const job=this.groundJob!;if(job.coarse>=0||job.bank>=0)return;const m=job.mix;
+    if(Math.max(Math.abs(sn.spring-m.spring),Math.abs(sn.summer-m.summer),Math.abs(sn.autumn-m.autumn),Math.abs(sn.winter-m.winter))<GROUND_PAINT_RULES.minimumChange)return;
+    job.mix={...sn};job.coarse=0;
+  }
+  private stepGroundPaint(){
+    const job=this.groundJob;if(!job||!this.terrain||job.ground!==this.painterGround)return;
+    if(job.coarse>=0){
+      const to=job.coarse+GROUND_PAINT_RULES.coarseVertices;job.ground.paint(this.groundColors().array as Float32Array,job.mix,job.coarse,to);
+      if(to<job.ground.n)job.coarse=to;else{job.coarse=-1;job.bank=this.bankLayer?0:-1;this.uploadGround();}
+    }else if(job.bank>=0)job.bank=this.bankLayer?this.bankLayer.repaintSlice(job.bank,GROUND_PAINT_RULES.bankVertices):-1;
+  }
+
   private paintSeason(game: Game, dt: number) {
     this.seasonAcc += dt;
     if (this.seasonAcc < 1 && this.lastSnow >= 0) return;
     this.seasonAcc = 0;
-    const sn = game.seasonMix();
+    const sn = game.seasonMix(),firstPaint=this.lastSnow<0;
     this.lastSnow = sn.snow;
     {const wx=game.state.weather,rainy=wx==='rain'||wx==='storm'||wx==='flood'?1:wx==='mist'?.5:0;setBuildingWeather({wet:Math.min(1,rainy*.85+sn.spring*.25+sn.autumn*.2),sun:Math.max(0,sn.summer*.9+sn.spring*.35-rainy*.5),moss:Math.min(1,.25+sn.spring*.45+sn.autumn*.4+sn.winter*.25)});}
     this.carvedSnow = this.styleId==='village'||this.renderStyle==='carved'?sn.snow:0;this.carvedLayer?.setSnow(this.carvedSnow);carvedSnowUniform.value=this.carvedSnow<.02?0:this.carvedSnow;
@@ -3403,7 +3428,7 @@ export class WorldView {
     if (!colAttr || !biome) return;
     const arr = colAttr.array as Float32Array;
     const c = _c;
-    if(this.painterGround)this.painterGround.paint(arr,sn);
+    if(this.painterGround){if(firstPaint||this.groundJob?.ground!==this.painterGround)this.paintGroundNow(sn);else this.requestGroundPaint(sn);}
     else {
     const snowSeason=game.world.mapgen?.preset==='desert'?0:sn.winter;
     for (let i = 0; i < pos.count; i++) {
@@ -3502,7 +3527,7 @@ export class WorldView {
       }
     }
     }
-    colAttr.needsUpdate = true;if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;if(this.painterGround)this.bankLayer?.repaint();
+    if(!this.painterGround){colAttr.needsUpdate = true;if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;}
 
     if (this.grass?.instanceColor) {
       const n = this.grass.count;
