@@ -18,7 +18,7 @@ export const AUDIO_ROWS:{bus:Sub;label:string;on:string;off:string;icon:'music'|
  *  Collapsed it becomes a labelled "Sound" handle. Music, nature sounds and effects are separate switches with their own volume in Menu. */
 export function MusicChip({engine}:{engine:EngineLike}){
  const [,bump]=useState(0);const f=useFold('audio');if(!engine)return null;
- const st=engine.audio.settings,paused=st.musicPaused,musicOff=st.musicOff;
+ const st=engine.audio.settings,paused=st.musicPaused||st.musicOff||st.muted||!!engine.audio.score?.status?.match(/Ready|could not|Cannot load/),musicOff=st.musicOff;
  return <>
   <FoldHandle f={f} icon={st.muted?<VolumeX size={24}/>:<Volume2 size={24}/>} tone={st.muted?'warn':undefined}/>
   {f.showPanel&&<div className={cx('hw-music',f.cls)} role="group" aria-label="Sound">
@@ -33,7 +33,7 @@ const ROW_ICON={music:<Music2 aria-hidden="true"/>,nature:<Bird aria-hidden="tru
 /** Menu block: master, then music, nature sounds and sound effects, each with its own on/off switch and volume, plus play/pause and skip. Saved with the audio settings. */
 export function MusicPanel({engine}:{engine:EngineLike}){
  const [,bump]=useState(0);if(!engine)return null;
- const a=engine.audio,st=a.settings,paused=st.musicPaused;
+ const a=engine.audio,st=a.settings,paused=st.musicPaused||st.musicOff||st.muted||!!a.score?.status?.match(/Ready|could not|Cannot load/);
  return <div className="hw-music-panel hw-stack" role="group" aria-label="Music, nature sounds and sound effects">
   <div className="hw-row">
    <button type="button" className="hw-btn-wide" aria-pressed={!st.muted} onClick={()=>{engine.toggleMute?.();bump(n=>n+1);}}>{st.muted?<VolumeX aria-hidden="true"/>:<Volume2 aria-hidden="true"/>}{st.muted?'All sound is off':'All sound is on'}</button>

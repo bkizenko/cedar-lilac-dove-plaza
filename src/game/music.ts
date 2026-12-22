@@ -192,7 +192,7 @@ export class AcousticScore {
   }
 }
 
-export const SCORE_RULES={battleFade:1.5,peaceFade:4,/** quiet seconds after the last blow before peace returns */battleHold:12,/** a skirmish shorter than this earns no victory or mourning piece */battleCounts:15,restMin:25,restSpan:45,remember:6,/** make-up gain: the season and ambience ducks left the score barely audible */trim:1.9}as const;
+export const SCORE_RULES={battleFade:1.5,peaceFade:4,/** quiet seconds after the last blow before peace returns */battleHold:12,/** a skirmish shorter than this earns no victory or mourning piece */battleCounts:15,restMin:4,restSpan:8,remember:6,/** make-up gain: the season and ambience ducks left the score barely audible */trim:1.9}as const;
 /** Hearthwild's own recorded score. One piece plays at a time and only the current and fading files are open, so memory stays flat.
  *  Seasons, night and eras change what is chosen NEXT; only battle interrupts a piece. */
 export class OriginalScore {
@@ -201,10 +201,11 @@ export class OriginalScore {
   private deck: {a:HTMLAudioElement;level:number}|null=null;
   private fading: {a:HTMLAudioElement;level:number;rate:number}[]=[];
   private recent: string[]=[];
+  private objectUrls=new Map<HTMLAudioElement,string>();
   private rest=0;private duck=1;private sfxDuckMul=1;private seasonMul=1;
   private ctx: ScoreContext={mood:"peace",age:0,season:"Spring",night:false};
   private fight:{seconds:number;quiet:number;people:number}|null=null;
-  private people=0;private lastAge=-1;private started=false;private disposed=false;
+  private people=0;private lastAge=-1;private started=false;private disposed=false;private retryIn=0;private playing:HTMLAudioElement|null=null;
   private rand:()=>number;
   private worldKey="";
   identity(seed:number,people:string){const key=seed+":"+people;if(key===this.worldKey)return;if(this.worldKey){if(this.deck)this.close(this.deck.a);this.deck=null;this.dropFading();this.recent=[];this.fight=null;this.lastAge=-1;this.rest=0;this.ctx={mood:"peace",age:0,season:"Spring",night:false};}this.worldKey=key;}
@@ -215,20 +216,21 @@ export class OriginalScore {
   unlock(){
     if(this.disposed)return;
     if(!this.started){this.started=true;document.addEventListener("visibilitychange",this.visibility);}
-    this.error="";
+    this.error="";this.retryIn=0;
     if(document.hidden||this.silent)return;
     // Every click reaches here, so a quiet interval must survive it.
     if(!this.deck)this.begin(1);else if(this.rest<=0&&this.deck.a.paused)this.play();
   }
   private visibility=()=>{if(document.hidden){this.deck?.a.pause();this.dropFading();}else if(!this.silent&&this.rest<=0)this.play();};
   private play(){
-    const d=this.deck;if(!d)return;
+    const d=this.deck;if(!d||this.playing===d.a)return;
+    this.playing=d.a;
     void d.a.play().then(()=>{if(this.deck===d)this.error="";}).catch((e:unknown)=>{
       if(this.disposed||this.deck!==d||document.hidden||(e as {name?:string})?.name==="AbortError")return;
-      this.error="Music could not start. Choose Enable music below to retry.";
-    });
+      this.error="Music could not start. Press Play to retry.";this.retryIn=5;
+    }).finally(()=>{if(this.playing===d.a)this.playing=null;});
   }
-  private close(a:HTMLAudioElement){a.pause();a.removeAttribute("src");a.load();}
+  private close(a:HTMLAudioElement){a.pause();a.removeAttribute("src");a.load();const url=this.objectUrls.get(a);if(url){URL.revokeObjectURL(url);this.objectUrls.delete(a);}}
   private dropFading(){for(const f of this.fading)this.close(f.a);this.fading=[];}
   /** Start a new piece; the old one fades out over `fade` seconds. */
   private begin(fade:number){
@@ -239,7 +241,18 @@ export class OriginalScore {
     if(this.deck){if(this.deck.a.paused||this.deck.level<=0)this.close(this.deck.a);else this.fading.push({...this.deck,rate:1/fade});}
     const a=new Audio(pieceFile(p));a.loop=false;a.preload="auto";a.volume=0;
     a.addEventListener("ended",()=>{if(this.deck?.a===a)this.rest=this.fight?.quiet===0?.01:SCORE_RULES.restMin+this.rand()*SCORE_RULES.restSpan;});
-    a.addEventListener("error",()=>{if(this.deck?.a===a){this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}});
+    let triedBlob=false;
+    a.addEventListener("error",()=>{
+      if(this.deck?.a!==a)return;
+      if(!triedBlob&&typeof fetch==="function"&&typeof URL.createObjectURL==="function"){
+        triedBlob=true;this.error=`Loading ${p.title}…`;
+        void fetch(pieceFile(p)).then(r=>{if(!r.ok)throw Error("score unavailable");return r.blob();}).then(blob=>{
+          if(this.disposed||this.deck?.a!==a)return;
+          const url=URL.createObjectURL(blob);this.objectUrls.set(a,url);a.src=url;a.load();this.error="";this.playing=null;
+          if(!this.silent&&!document.hidden)this.play();
+        }).catch(()=>{if(this.deck?.a===a){this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}});
+      }else{this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}
+    });
     // Pieces carry their own quiet openings; battle music comes straight in.
     this.deck={a,level:this.ctx.mood==="peace"?.4:1};this.piece=p;this.rest=0;
     this.applyVolume();if(!this.silent&&!document.hidden)this.play();
@@ -266,6 +279,7 @@ export class OriginalScore {
     if(document.hidden||this.silent){if(cut&&this.deck){this.close(this.deck.a);this.deck=null;this.dropFading();}return;}
     if(!this.deck||cut)this.begin(cut||1);
     else if(this.rest>0&&(this.rest-=dt)<=0)this.begin(1);
+    else if(this.rest<=0&&this.deck.a.paused&&(this.retryIn-=dt)<=0){this.retryIn=5;this.play();}
     if(this.deck)this.deck.level=Math.min(1,this.deck.level+dt/2);
     for(const f of this.fading)f.level-=dt*f.rate;
     for(const f of this.fading)if(f.level<=0)this.close(f.a);
@@ -282,7 +296,7 @@ export class OriginalScore {
   setVolume(v:number){this.volume=Math.max(0,Math.min(1,v));this.applyVolume();}
   setUserPaused(v:boolean){if(this.userPaused===v)return;this.userPaused=v;this.silence(v);}
   setMuted(v:boolean){if(this.muted===v)return;this.muted=v;this.silence(v);}
-  private silence(v:boolean){if(v){this.deck?.a.pause();this.dropFading();}else if(!this.silent)this.unlock();this.applyVolume();}
+  private silence(v:boolean){if(v){this.deck?.a.pause();this.playing=null;this.dropFading();}else if(!this.silent)this.unlock();this.applyVolume();}
   private applyVolume(){
     const g=this.silent?0:SCORE_RULES.trim*this.volume*this.seasonMul*this.duck*this.sfxDuckMul;
     if(this.deck)this.deck.a.volume=Math.min(1,g*this.deck.level);

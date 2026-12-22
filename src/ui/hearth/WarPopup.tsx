@@ -28,7 +28,7 @@ export function WarPopup({engine,onNeighbours}:{engine:Engine;onNeighbours:()=>v
   <div className="hw-row">
    {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>
     :<small className="hw-warpop-why">{peaceOfferIssue(engine.game,team)}</small>}
-   <button type="button" className="hw-btn-wide" onClick={()=>{engine.game.soundDefenseHorn();engine.pushHud();close();}}><Shield size={22}/>Sound the horn</button>
+   <button type="button" className="hw-btn-wide" onClick={()=>{void engine.dispatch({kind:'defense-horn',empire:true});close();}}><Shield size={22}/>Sound the horn</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{close();onNeighbours();}}><Crown size={22}/>Open neighbours</button>
    <button type="button" className="hw-btn-wide" onClick={close}>Dismiss</button>
   </div>

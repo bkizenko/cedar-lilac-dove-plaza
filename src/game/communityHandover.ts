@@ -48,7 +48,7 @@ function returnVoyage(g:Game,v:NonNullable<GameState['coastalVoyages']>[number])
 export type LocalHandoverSelection={siteIds:number[];residentIds:number[];boatIds:number[];occupationId:number};
 export function prepareOwnedHandover(g:Game,fromTeam:number,toTeam=0,local?:LocalHandoverSelection):{accepted:true;state:GameState;record:CommunityHandover}|{accepted:false;reason:string}{
  try{
-  if(fromTeam===toTeam||fromTeam===3||toTeam===3||!g.tribe(fromTeam)?.alive||!g.tribe(toTeam)?.alive)return{accepted:false,reason:'The two communities must still exist'};
+  if(fromTeam===toTeam||((fromTeam===3||toTeam===3)&&!local)||!g.tribe(fromTeam)?.alive||!g.tribe(toTeam)?.alive)return{accepted:false,reason:'The two communities must still exist'};
   validateGameSave(gameSnapshot(g));
   const draft=Object.assign(Object.create(Object.getPrototypeOf(g)),g)as Game;draft.state=structuredClone(g.state);draft.workBoard=new WorkBoard();draft.onSfx=()=>{};
   const s=draft.state,source=draft.tribe(fromTeam),cacheAnchor=anchor(cropTrialCache(draft,fromTeam)),trialAnchor=source.cropTrial?.anchor?{...source.cropTrial.anchor}:anchor(cropTrialWorkplace(draft,fromTeam));
@@ -63,7 +63,7 @@ export function prepareOwnedHandover(g:Game,fromTeam:number,toTeam=0,local?:Loca
   if(source.inheritedCropTrials?.length){const move=source.inheritedCropTrials.filter(q=>!local||q.anchor.id!==undefined&&siteIds.has(q.anchor.id));draft.tribe(toTeam).inheritedCropTrials??=[];draft.tribe(toTeam).inheritedCropTrials!.push(...move);source.inheritedCropTrials=source.inheritedCropTrials.filter(q=>!move.includes(q));if(local)for(const q of move){for(const id of q.actorIds)if(!personIds.has(id)){const actor=s.units.find(u=>u.id===id);if(actor?.studyCrop===q.trial.kind)delete actor.studyCrop;}q.actorIds=q.actorIds.filter(id=>personIds.has(id));}if(local)for(const q of source.inheritedCropTrials)q.actorIds=q.actorIds.filter(id=>!personIds.has(id));}
   for(const p of s.production?.projects||[]){if(r.productionIds.includes(p.id))asset(p,r);if(local&&live(p)&&(siteIds.has(p.workplace)||p.actorId!==null&&personIds.has(p.actorId)))settleLocalProduction(s,p,r,siteIds);}
   for(const p of s.haulageProjects||[]){if(r.haulageProjectIds.includes(p.id))asset(p,r);if(local&&p.actorId!==null&&((personIds.has(p.actorId)?toTeam:fromTeam)!==p.team)){const u=s.units.find(u=>u.id===p.actorId);if(u?.haulageWork?.projectId===p.id)delete u.haulageWork;p.lastActorId=p.actorId;p.actorId=null;p.work.paused=true;p.blockedReason='Paid transport batch remains at its actual workplace; choose a same-owner replacement';}}
-  for(const b of sites){b.team=toTeam;b.selected=false;}
+  for(const b of sites){b.team=toTeam;b.selected=false;if(b.localFoodFlow?.team!==toTeam)delete b.localFoodFlow;}
   for(const b of s.boats||[])if(r.boatIds.includes(b.id))b.team=toTeam;
   for(const a of s.livestock||[])if(r.livestockIds.includes(a.id))a.team=toTeam;
   for(const u of people){if(local&&u.studyCrop&&!draft.tribe(toTeam).inheritedCropTrials?.some(q=>q.actorIds.includes(u.id)))delete u.studyCrop;asset(u,r);u.selected=false;if(u.scout){u.scout.returning=true;delete u.scout.preparing;}if(u.prisoner?.phase==='released'&&(u.prisoner.rejoinedTeam??u.prisoner.originTeam)===fromTeam){u.prisoner.rejoinedTeam=toTeam;u.prisoner.rejoinedHandoverId=r.id;}if(u.waterCargoEvidence)asset(u.waterCargoEvidence,r);if(u.prisoner&&u.prisoner.captorTeam===fromTeam&&u.prisoner.originTeam!==toTeam)u.prisoner.captorTeam=toTeam;adoptHerdWaterLoad(draft,u);}
