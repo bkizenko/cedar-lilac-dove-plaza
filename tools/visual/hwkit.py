@@ -217,7 +217,9 @@ def place(m,name='m',M=None,foliage=False):
 def shot(path,eye,look,res=(1500,900),lens=50,samples=48):
     import bpy
     from mathutils import Vector
-    s=bpy.context.scene;c=bpy.data.cameras.new('c');c.lens=lens;c.clip_end=2000;o=bpy.data.objects.new('c',c);s.collection.objects.link(o);e=Vector((eye[0],-eye[2],eye[1]));t=Vector((look[0],-look[2],look[1]));o.location=e;o.rotation_euler=(t-e).to_track_quat('-Z','Y').to_euler();s.camera=o
+    s=bpy.context.scene;c=bpy.data.cameras.new('c');c.lens=lens;c.clip_end=2000;_d=globals().get('_dof')
+    if _d:c.dof.use_dof=True;c.dof.focus_distance=_d[0]*.93;c.dof.aperture_fstop=_d[1]
+    o=bpy.data.objects.new('c',c);s.collection.objects.link(o);e=Vector((eye[0],-eye[2],eye[1]));t=Vector((look[0],-look[2],look[1]));o.location=e;o.rotation_euler=(t-e).to_track_quat('-Z','Y').to_euler();s.camera=o
     s.render.resolution_x,s.render.resolution_y=res;s.cycles.samples=samples;s.render.filepath=path;bpy.ops.render.render(write_still=True)
 
 def unwrap(v,t,margin=.004):

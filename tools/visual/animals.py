@@ -70,7 +70,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
     q=S[-1];f.ell(H(q[0]-.004*U,q[1],0),(hl*.10*hs,q[2]*(1.16 if cow else 1.04)*hs,q[3]*(1.32 if cow else 1.10)*hs),e,hp)
     ey=sp['head']['eye']
     for s in(-1,1):
-        f.ell(H(ey[0]-.012*U,ey[1]+S[1][2]*.36,s*S[1][3]*.60),(hl*.13,S[1][2]*.17,S[1][3]*(.27 if not cow else .20)),.026*U,hp) # brow
+        if not hires:f.ell(H(ey[0]-.012*U,ey[1]+S[1][2]*.36,s*S[1][3]*.60),(hl*.13,S[1][2]*(.17 if not hires else .10),S[1][3]*((.27 if not cow else .20) if not hires else .15)),.030*U,hp) # brow
         f.ell(H(S[1][0]*.95,S[1][1]-S[1][2]*.45,s*S[1][3]*.5),(hl*.17,S[1][2]*.52,S[1][3]*.42),.02*U,hp) # cheek
     # tail root
     tb=P('tail');td=np.array([-1,-.15,0]) if not cow else np.array([-1,-1.5,0]);td=unit(td);tl=sp['tail']['len']
@@ -86,7 +86,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
             f.ell(P(f'foreU{s}')+np.array([-.05*L,.02*U,0])+z*.012*U,(.055*U,.07*U,.022*U),.03*U,.5)             # triceps
             f.ell(P(f'hindU{s}')+np.array([.055*L,-.055*U,0])+z*.010*U,(.05*U,.10*U,.026*U),.035*U,.45)           # stifle fold
             for g_ in('fore','hind'):h_=P(f'{g_}H{s}');f.ell(h_+np.array([-.020*U,-.004*U,s*.007*U]),(.0085*U,.011*U,.007*U),.004*U);f.ell(h_+np.array([-.020*U,-.004*U,-s*.007*U]),(.0085*U,.011*U,.007*U),.004*U) # dewclaws
-            zz=np.linspace(.02*U,.30*U,400);l_=np.stack([H(ey[0],ey[1]+S[1][2]*.08,0)+[0,0,s*z_] for z_ in zz]);E_=l_[np.argmax(f(l_)>0)];EYE[s]=E_;fx=hd[:3,0];fy=hd[:3,1]
+            zz=np.linspace(.02*U,.30*U,400);l_=np.stack([H(ey[0],ey[1]*(.42 if not cow else .62)+S[1][2]*.04,0)+[0,0,s*z_] for z_ in zz]);E_=l_[np.argmax(f(l_)>0)];EYE[s]=E_;fx=hd[:3,0];fy=hd[:3,1]
             f.cut(E_+z*.003*U,(.0185*U,.0105*U,.0085*U),.008*U,hp)
             for sg_,rr_ in((1,.0042),):                                                                  # lids follow the eyeball
                 a_=np.linspace(-1,1,5);pl=[E_+fx*(.0175*U*q)+fy*sg_*.0092*U*(1-q*q)**.6+z*(-.0010*U-.0035*U*q*q) for q in a_]
@@ -119,7 +119,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
         if sp_id=='goat' and coat=='a':c=mix(c,lin('#1f1814'),np.clip(1-np.abs(p[:,2])/(.022*U),0,1)*(up>.5)*(1-onhead)) # eel stripe
         if wool:
             w=np.clip((.012-(zone(p)-.045*fleece))*60,0,1);d,_=tree.query(p);wc=mix(C['belly']*.72,mix(C['flank'],C['back'],nz*.5+.5)*1.08,np.clip(1.25-d/.034,0,1));c=mix(c,wc,w*(1-onhead*(hx>.05)))
-        return c*(1+.10*nz+.09*fine)[:,None]*(ao(body,p,n,U)**1.15)[:,None]
+        return c*(1+.10*nz+.09*fine)[:,None]*(ao(body,p,n,U)**(1.15-.75*onhead))[:,None]
     ids=[b['id'] for b in K['bones']];ix={i:n for n,i in enumerate(ids)}
     def skin(p,force=None):
         if force is not None:j=np.zeros((len(p),4),int);j[:,0]=ix[force];w=np.zeros((len(p),4));w[:,0]=1;return j,w
@@ -133,10 +133,10 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
                 for x in 'UMCH':D[np.sign(p[:,2])==-s,ix[f'{g}{x}{s}']]=1e3
         W=1/(D+.05)**7;j=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,j,1);w[w<w[:,:1]*.03]=0;return j,w/w.sum(1,keepdims=True)
     def sk(m,bone=None):m.j,m.w=skin(m.v,bone);return m
-    gloss=[]
+    gloss=[];ctx=dict(body=body,paint=paint,U=U,L=L,H=H,hl=hl*hs,head=(hd,S,hs),neck=(n0,n1),wool=wool,feet=feet,eyes=EYE,zone=zone if wool else None)
     for li,target in enumerate(targets):
         V,TT=decimate(v,t,hires if hires and li==0 else target)
-        if hires and li==0:
+        if hires and li==0 and tex:
             n=grad(body,V,.004*U);V2,T2,uv,src=unwrap(V,TT);N2=n[src];y_,x_,p_,nn_,ta_,bi_=texels(V2,T2,uv,N2,tex['size'])
             q_=p_.copy()
             q_=q_-nn_*np.clip(body(q_),-.02*U,.02*U)[:,None]
@@ -145,7 +145,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
             from PIL import Image
             Image.fromarray((A[::-1]*255+.5).astype('u1')).save(tex['base']);Image.fromarray((Bm[::-1]*255+.5).astype('u1')).save(tex['normal']);m0=Mesh(V2,T2,(1,1,1),N2);m0.uv=uv;sk(m0);parts=[m0]
         else:n=grad(body,V,.004*U)
-        if not(hires and li==0):
+        if not(hires and li==0 and tex):
             mn=Mesh(V,TT).n;n=unit((.25 if wool else 1)*n*((n*mn).sum(1,keepdims=True)>0)+(1. if wool else .35)*mn);parts=[sk(Mesh(V,TT,paint(V,n),n))]
         ear=sp['head']['ear']
         for s in(-1,1):
@@ -163,7 +163,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
             m=Mesh(Vv,Tt,Cc)
             if (m.n[n1_:]@fw).mean()<0:m=Mesh(Vv,np.array(Tt)[:,::-1],Cc)
             parts.append(sk(m,f'ear{s}'))
-            if hires and li==0:
+            if hires and li==0 and tex:
                 rg_=np.random.default_rng(7);P0=np.array(Vv)[n1_:].reshape(nu+1,nv+1,3)
                 for _ in range(46):
                     iu=rg_.integers(1,nu-1);ed=rg_.choice([0,nv]);o_=P0[iu,ed]+(P0[iu+1,ed]-P0[iu,ed])*rg_.random();dr=unit(out*.8+(up*(1 if ed else -1))*.45+rg_.normal(0,.18,3)+[0,-.25,0]);ln_=el*rg_.uniform(.10,.20);parts.append(sk(ribbon([o_,o_+dr*ln_*.6,o_+dr*ln_-[0,ln_*.2,0]],[.0028*U,.0022*U,0],C['face']*rg_.uniform(.8,1.7),side=fw),f'ear{s}'))
@@ -176,7 +176,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
                     Vh=[(x0-r*.95,fy,zc-w_),(x0+r*1.75,fy,zc-w_*.62),(x0+r*1.75,fy,zc+w_*.62),(x0-r*.95,fy,zc+w_),(x0-r*.75,top,zc-w_*.82),(x0+r*.80,top,zc-w_*.62),(x0+r*.80,top,zc+w_*.62),(x0-r*.75,top,zc+w_*.82)]
                     parts.append(sk(Mesh(Vh,[(0,2,1),(0,3,2),(4,5,6),(4,6,7),(0,1,5),(0,5,4),(1,2,6),(1,6,5),(2,3,7),(2,7,6),(3,0,4),(3,4,7)],[hc]*4+[hc*1.5]*4).flat(),f'{g}H{s}'))
             if li==0:
-                e_=EYE[s]-np.array([0,0,s*.0060*U]) if EYE else H(ey[0]+.004*U,ey[1]+S[1][2]*.12,s*S[1][3]*.83);r_=(1.28 if EYE else 1)*.0112*U*((1.0 if not EYE else .86) if not cow else .92);(gloss if hires else parts).append(sk(blob(e_,(r_,r_*(.85 if not EYE else .92),r_*(.62 if not EYE else .85)),(lin('#15100c') if not EYE else lin('#20140d')) if sp_id!='goat' else lin('#b98a35' if not EYE else '#7a5a26'),12 if hires else 6,8 if hires else 4),'head'))
+                e_=EYE[s]-np.array([0,0,s*(.0060 if not cow else .0040)*U*(1 if tex else 1.35)]) if EYE else H(ey[0]+.004*U,ey[1]+S[1][2]*.12,s*S[1][3]*.83);r_=((1.28 if tex else 1.02) if EYE else 1)*.0112*U*((1.0 if not EYE else .92) if not cow else 1.0);(gloss if hires else parts).append(sk(blob(e_,(r_,r_*(.85 if not EYE else .92),r_*(.62 if not EYE else .85)),(lin('#15100c') if not EYE else lin('#2e1b10')) if sp_id!='goat' else lin('#b98a35' if not EYE else '#7a5a26'),12 if hires else 6,8 if hires else 4),'head'))
                 if sp_id=='goat':(gloss if hires else parts).append(sk(blob(e_+np.array([0,0,s*r_*(.42 if not EYE else .60)]),(r_*.62,r_*(.22 if not EYE else .26),r_*(.3 if not EYE else .36)),lin('#0c0907'),5 if not EYE else 10,3 if not EYE else 6),'head'))
             # horns
             hf=0 if young else ({'goat':(1,.55),'sheep':(1,0),'cattle':(1.05,.85)}[sp_id][0 if male else 1])
@@ -198,7 +198,9 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
             top_=H(.02*U,S[0][2]*.95,0)
             for _ in range(90):
                 o_=top_+np.array([rg_.normal(0,.022),rg_.normal(-.004,.008),rg_.normal(0,.034)]);dr=hd[:3,0]*rg_.uniform(.6,1)+hd[:3,1]*rg_.uniform(.1,.5)+np.array([0,0,rg_.normal(0,.35)]);ln_=rg_.uniform(.05,.10);parts.append(sk(ribbon([o_,o_+dr*ln_*.6,o_+dr*ln_+hd[:3,1]*-.02],[.006,.005,0],C['face']*rg_.uniform(.8,1.8),side=[0,0,1]),'head'))
-        if hires and li==0 and sp_id=='goat' and not young:
+        if hires and li==0 and sp_id=='goat' and not young and not tex:
+            ctx['beard']=(H(hl*.80,S[-1][1]-S[-1][2]*.80,0),hl*.10,1.5 if male else .85);ctx['tail']=tb
+        elif hires and li==0 and sp_id=='goat' and not young:
             rg_=np.random.default_rng(5);bl=1.5 if male else .85
             for _ in range(120):
                 a_=H(hl*rg_.uniform(.70,.90),S[-1][1]-S[-1][2]*.80,rg_.normal(0,.007));q3=np.array([-.03+rg_.normal(0,.014),-.095*bl*rg_.uniform(.55,1.1),rg_.normal(0,.014)]);parts.append(sk(ribbon([a_,a_+q3*[.3,.55,.6],a_+q3],[.0042,.0036,0],C['face']*rg_.uniform(.55,1.25),side=[rg_.normal(0,.6),0,1]),'head'))
@@ -210,6 +212,7 @@ def build(sp_id,sex,young,coat,fleece=1.,targets=(2300,620,130),res=None,hires=0
         if male and cow and li==0:pass
         m=join(parts);m.v=m.v+np.array([0,-feet,0]);lods.append(m)
         if gloss and li==0:g0_=join(gloss);g0_.v=g0_.v+np.array([0,-feet,0]);m.gloss=g0_
+    ctx['ears']=[ix['ear-1'],ix['ear1']];lods[0].ctx=ctx
     bones=[dict(b) for b in K['bones']];lift=-feet
     if young:
         # juvenile proportions: smaller body on longer legs, bigger head; applied to mesh and joints alike

@@ -7,10 +7,10 @@ def bend(b,yaw,L,reach,n,droop=0.):
     t=np.linspace(0,1,n);d=np.array([math.cos(yaw),0,math.sin(yaw)]);return np.array(b)+np.outer(reach*t*t*L,d)+np.outer(L*(t-.22*reach*t*t-droop*t**3),[0,1,0])
 def cereal(kind,stage,lod,seg=1.):
     """1 m of drilled row along X"""
-    r=G({'wheat':11,'barley':23}[kind]+STAGES.index(stage)*7);n={'sprouting':(15,8,3),'growing':(17,8,3),'ripe':(17,9,4),'stubble':(16,8,3)}[stage][lod];P=[]
+    r=G({'wheat':11,'barley':23}[kind]+STAGES.index(stage)*7);n={'sprouting':(15,8,3),'growing':(24,10,4),'ripe':(32,13,5),'stubble':(16,8,3)}[stage][lod];P=[]
     pal={'sprouting':('#4d7a2c','#8fbe50'),'growing':('#3f6a2a','#7ea246'),'ripe':(('#a5803b','#d9b45c') if kind=='wheat' else ('#b39452','#e3cd8a')),'stubble':('#8d7340','#c9ac6b')}[stage];c0,c1=lin(pal[0]),lin(pal[1]);W=(1,1.7,4.2)[lod]
     for i in range(n):
-        x=((i+.5)/n-.5)*seg+r.normal(0,.018);z=r.normal(0,.035);yaw=r.uniform(0,6.283);k=r.uniform(.86,1.14)
+        x=((i+.5)/n-.5)*seg+r.normal(0,.018);z=r.normal(0,.062);yaw=r.uniform(0,6.283);k=r.uniform(.86,1.14)
         if stage=='sprouting':
             for q in range((3,2,1)[lod]):P.append(ribbon(bend((x,0,z),yaw+q*2.2,.13*r.uniform(.7,1.2),.6,3 if lod==0 else 2),np.array([.011,.009,0] if lod==0 else [.012,0])*W,shade(mix(c0,c1,.5)*k,.6,1.25,3 if lod==0 else 2)))
             continue
@@ -18,15 +18,15 @@ def cereal(kind,stage,lod,seg=1.):
             h=r.uniform(.09,.15);P.append(ribbon(bend((x,0,z),yaw,h,.1,2),[.011*W,.010*W],shade(c1*k,.5,1.1,2)))
             if lod==0 and i%4==0:P.append(ribbon([(x-.1,.012,z+.05),(x+.10,.02,z-.04)],.009,c1*k*1.05,side=[0,0,1]))
             continue
-        H=(.62 if stage=='growing' else (.98 if kind=='wheat' else .84))*r.uniform(.88,1.08);lean=r.uniform(.04,.13) if stage=='growing' or kind=='wheat' else r.uniform(.14,.26);st=bend((x,0,z),yaw,H,lean,(4,3,2)[lod]);P.append(ribbon(st,np.linspace(.012,.008,len(st))*W,shade(mix(c0,c1,.35)*k,.45,1.,len(st))))
+        H=(.62 if stage=='growing' else (.98 if kind=='wheat' else .84))*r.uniform(.88,1.08);lean=r.uniform(.04,.13) if stage=='growing' or kind=='wheat' else r.uniform(.14,.26);st=bend((x,0,z),yaw,H,lean,(4,3,2)[lod]);P.append(ribbon(st,np.linspace(.012,.008,len(st))*W,shade(mix(c0,c1,.55)*k,.62,1.08,len(st))))
         if lod<2:
             for q in range(3 if (lod==0 and stage=='growing') else 1 if lod==0 or stage=='growing' else 0):
                 h=H*(.22+.24*q);b=np.array([np.interp(h,st[:,1],st[:,a]) for a in range(3)]);P.append(ribbon(bend(b,yaw+1.7+q*2.4,.27 if stage=='growing' else .19,1.0,3,.45 if stage=='growing' else .7),np.array([.016,.014,0])*W,shade(mix(c0,c1,.6)*k,.7,1.15,3)))
         tip=st[-1];d=unit(st[-1]-st[-2])
         if stage=='ripe':
-            ec=c1*k*1.08;L=.088 if kind=='wheat' else .080
+            ec=c1*k*1.08;L=.115 if kind=='wheat' else .095
             if kind=='wheat':
-                if lod==0:P.append(tube([tip-d*.006,tip+d*L*.4,tip+d*L],[.006,.0135,.003],np.stack([ec*.75,ec,ec*1.15]),4,False,.75))
+                if lod==0:P.append(tube([tip-d*.006,tip+d*L*.4,tip+d*L],[.008,.0175,.004],np.stack([ec*.75,ec,ec*1.15]),4,False,.75))
                 else:P.append(ribbon([tip,tip+d*L*.5,tip+d*L],[.012*W,.024*W,.0],shade(ec,.8,1.15,3)))
             else:
                 nod=unit(d*.3+np.array([math.cos(yaw),-.75,math.sin(yaw)]));m=tip+unit(d+nod)*L*.45;e=m+nod*L*.75;P.append(ribbon([tip,m,e],[.010*W,.021*W,.010*W],shade(ec,.8,1.1,3)))
@@ -54,11 +54,11 @@ def legume(stage,lod):
             for q in range((4,2)[lod]):a=r.uniform(0,6.28);b=np.array([x+.09*math.cos(a),r.uniform(.14,.27),z+.09*math.sin(a)]);P.append(ribbon([b,b+[.006,-.035,0],b+[.012,-.078,.006]],[.006,.019,.004],shade(lin('#cdb672'),.85,1.1,3)))
     return join(P)
 def flax(stage,lod):
-    r=G(61+STAGES.index(stage));P=[];n={'sprouting':(16,8,3),'stubble':(16,8,3)}.get(stage,(20,10,4))[lod];W=(1,1.8,4.5)[lod];g0,g1=(lin('#3f6b3a'),lin('#86ab62')) if stage!='ripe' else (lin('#96803e'),lin('#c4a65a'))
+    r=G(61+STAGES.index(stage));P=[];n={'sprouting':(16,8,3),'stubble':(16,8,3)}.get(stage,(34,14,5))[lod];W=(1,1.8,4.5)[lod];g0,g1=(lin('#3f6b3a'),lin('#86ab62')) if stage!='ripe' else (lin('#96803e'),lin('#c4a65a'))
     for i in range(n):
-        x=((i+.5)/n-.5)+r.normal(0,.02);z=r.normal(0,.045);yaw=r.uniform(0,6.28)
+        x=((i+.5)/n-.5)+r.normal(0,.02);z=r.normal(0,.075);yaw=r.uniform(0,6.28)
         if stage in('sprouting','stubble'):P.append(ribbon(bend((x,0,z),yaw,.09 if stage=='sprouting' else .06,.4,2),[.012*W,0 if stage=='sprouting' else .008*W],shade(g1 if stage=='sprouting' else lin('#9c8450'),.6,1.2,2)));continue
-        st=bend((x,0,z),yaw,r.uniform(.60,.78),.10,3 if lod<2 else 2);P.append(ribbon(st,np.linspace(.007,.004,len(st))*W,shade(g0,.55,1.1,len(st))));tip=st[-1]
+        st=bend((x,0,z),yaw,r.uniform(.60,.78),.10,3 if lod<2 else 2);P.append(ribbon(st,np.linspace(.007,.004,len(st))*W,shade(mix(g0,g1,.4),.7,1.1,len(st))));tip=st[-1]
         for q in range((3,1,0)[lod]):
             h=.35+.2*q;b=st[0]+(st[-1]-st[0])*h;a=yaw+q*2.3;P.append(ribbon([b,b+np.array([math.cos(a)*.05,.06,math.sin(a)*.05])],[.008*W,0],shade(mix(g0,g1,.7),.8,1.2,2)))
         if stage=='growing':
@@ -70,7 +70,7 @@ def soil(kind,lod,S=2.):
     """2 m tile, edges match on all four sides; five furrows per tile run along X"""
     nx,nz=((16,40),(4,20),(1,10))[lod];xs=np.linspace(-S/2,S/2,nx+1);zs=np.linspace(-S/2,S/2,nz+1);X,Z=np.meshgrid(xs,zs,indexing='ij');A={'tilled':.055,'fallow':.018,'stubble':.035}[kind]
     per=lambda f,p:np.sin(2*math.pi*(X*f/S)+p);clod=(per(3,.4)*np.sin(2*math.pi*Z*7/S)+per(5,1.7)*np.sin(2*math.pi*Z*11/S+1)+per(7,2.1)*np.cos(2*math.pi*Z*4/S))/3
-    ph=np.cos(2*math.pi*Z*5/S+.18*per(1,0));Y=.05+A*ph+clod*.012;c0,c1={'tilled':('#33241a','#634a35'),'fallow':('#4c4a2c','#7c7446'),'stubble':('#54402c','#8f7449')}[kind]
+    ph=np.cos(2*math.pi*Z*5/S+.18*per(1,0));Y=.075+A*ph+clod*.012;c0,c1={'tilled':('#33241a','#634a35'),'fallow':('#4c4a2c','#7c7446'),'stubble':('#54402c','#8f7449')}[kind]
     C=mix(lin(c0),lin(c1),np.clip(.45+.42*ph+.45*clod,0,1));V=np.stack([X,Y,Z],-1).reshape(-1,3);t=[]
     for i in range(nx):
         for k in range(nz):a=i*(nz+1)+k;b=a+nz+1;t+=[(a,a+1,b),(a+1,b+1,b)]
