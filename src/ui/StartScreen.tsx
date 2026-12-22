@@ -57,7 +57,7 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,ini
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[mode,hasSave]);
  return <div className={mode?'hw-start is-setting':'hw-start is-landing'} role="dialog" aria-modal="true" aria-labelledby="hw-start-title" data-ui>
-  {mode?<DawnValley/>:<div aria-hidden="true" className="hw-title-art"/>}
+  <DawnValley/>
   <div ref={dialog} className="hw-start-card">
    {mode&&<p className="hw-start-kicker">From a single fire</p>}
    <h1 id="hw-start-title" className="hw-start-title">Hearthwild</h1>
