@@ -754,7 +754,7 @@ export class WorkBoard {
       const deferredHarvest=harvestingField&&rawCerealField(task.node as Building)&&!u.jobLock&&reserve()<240&&cerealBacklog();
       const preserving = task.kind==='food' && "type" in task.node && task.node.type === "warehouse";
       if (preserving && !preservationAvailable(g, task.node as Building)) return;
-      if (task.kind === "food" && !preparingField && !harvestingField && !preserving && g.tribe(u.team).food >= foodTarget())
+      if (!urgent && task.kind === "food" && !preparingField && !harvestingField && !preserving && g.tribe(u.team).food >= foodTarget())
         return;
       if(urgent&&task.kind!=="food"&&!(fuel&&task.kind==="wood"))return;
       if(u.team===0&&g.state.laborPolicy==="food"&&reserve()<240&&task.kind!=="food"&&!u.jobLock&&!(fuel&&task.kind==="wood"))return;
@@ -835,7 +835,12 @@ export class WorkBoard {
         preparingField?-550:preserving?-350:'kind' in task.node&&task.node.kind==='forage'?250:
         harvestingField&&!rawCerealField(task.node as Building)?280:'species' in task.node&&task.node.hp<=0?230:
         bankFish&&!(emergencyKitchen??=fishCookableForEmergency(g,u.team))?-180:0:0:0;
-      const value = priority + professionBonus(task) + immediate + bonus + (localFood&&task.kind==="food"?200:0) + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      // In a shortage compare travel plus processing time before normal work
+      // bonuses. A large raw stock cannot feed people waiting for a meal.
+      const directMeal=task.kind==='food'&&(('kind' in task.node&&task.node.kind==='forage')||
+        (harvestingField&&!rawCerealField(task.node as Building)));
+      const quickMeal=urgent&&directMeal&&!fuel?1200-distance*2-count*20:0;
+      const value = quickMeal + priority + professionBonus(task) + immediate + bonus + (localFood&&task.kind==="food"?200:0) + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))return;
         score = value;

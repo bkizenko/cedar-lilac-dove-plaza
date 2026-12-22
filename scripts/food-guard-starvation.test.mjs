@@ -87,3 +87,17 @@ test('automatic starvation alarm waits for actual danger, can be switched off an
  assert.equal(urgentFoodResponse(g),false);
  assert.equal(foodGuardActive(g),false);
 });
+test('one in five starving redirects routine hands before a death even with ample raw stock',()=>{
+ const {g,people}=fixture(10);setReserve(g,400);
+ people[0].hunger=65;assert.equal(urgentFoodResponse(g),false);
+ people[1].hunger=60;invalidateFoodGuard(g);
+ assert.equal(urgentFoodResponse(g),true);
+ for(const u of people){u.order='gather';u.job='stone';}
+ assert.equal(foodGuardPullHands(g),10);
+ assert.ok(people.every(u=>u.order==='idle'));
+ const t=g.tribe(0);t.food=2000;t.foodLots={grain:2000};
+ const berry={id:g.id(),kind:'forage',x:5,z:37,y:4,amount:80,maxAmount:80};
+ g.state.forage=[berry];g.workBoard.reset();
+ for(let i=0;i<10&&!people.some(u=>u.node===berry);i++)g.step(.1);
+ assert.ok(people.some(u=>u.node===berry),JSON.stringify(people.map(u=>u.workReason)));
+});

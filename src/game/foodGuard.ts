@@ -13,7 +13,7 @@ import {workerAuto,localTownFoodEmergency} from './settlements/localPolicy';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
-export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */emergencySeconds:15,emergencyShare:1,recomputeSeconds:3} as const;
+export const FOOD_GUARD_RULES={engageSeconds:600,releaseSeconds:900,workerShare:.4,/** BT13-1: shared-routes Auto villages with under this many seconds of ready food hold this share of free hands to food work (building, timber and stone wait) */starvingShare:.20,emergencySeconds:15,emergencyShare:1,recomputeSeconds:3} as const;
 /** FAM5 (c): collapse guard. Shared-routes Auto worlds: when the larder is empty and the village is shrinking, every adult takes food work (building, timber, stone and far trips stop) until about two minutes of food are back. Runtime-only; recomputed from live state. */
 export const COLLAPSE_GUARD_RULES={foodBelow:1,fallWindowSeconds:240,releaseSeconds:120} as const;
 export const collapseGuardRules=(g:Game)=>g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&FAM5_SAFEGUARDS.collapse;
@@ -37,15 +37,21 @@ function compute(g:Game):Cache{
   const prior=caches.get(g),wasActive=prior?.state===g.state?prior.active:false;
   const reserve=reserveSeconds(g,0);
   const enabled=g.state.starvationAlarm!==false;
-  const active=enabled&&(wasActive?reserve<FOOD_GUARD_RULES.releaseSeconds:reserve<FOOD_GUARD_RULES.engageSeconds);
+  // Count dependents too. A child losing health is a real demand for meals.
+  let residents=0,starving=0;
+  for(const u of g.state.units)if(u.team===0&&u.hp>0&&!u.prisoner&&u.type!=='leader'){
+    residents++;if((u.hunger??0)>=60)starving++;
+  }
+  const widespread=starving>0&&starving>=residents*FOOD_GUARD_RULES.starvingShare;
+  const active=enabled&&(widespread||(wasActive?reserve<FOOD_GUARD_RULES.releaseSeconds:reserve<FOOD_GUARD_RULES.engageSeconds));
   const held=new Set<number>(),fuel=new Set<number>();
   const focus=g.state.laborPolicy==='food';
   const endangered=g.state.units.some(u=>civilian(g,u)&&(u.hunger??0)>=45);
   // Hunger is a saved cumulative meal deficit: 60 seconds is when HP damage starts.
-  const urgent=enabled&&(focus||g.state.autoWorkEnabled===true)&&((reserve<FOOD_GUARD_RULES.emergencySeconds&&endangered)||prior?.state===g.state&&prior.urgent&&reserve<120);
+  const urgent=enabled&&(focus||g.state.autoWorkEnabled===true)&&(widespread||(reserve<FOOD_GUARD_RULES.emergencySeconds&&endangered)||prior?.state===g.state&&prior.urgent&&reserve<120);
   const blocked:string[]=[];
-  let collapse=false;
-  if(enabled&&collapseGuardRules(g)){
+  let collapse=urgent&&widespread;
+  if(!collapse&&enabled&&collapseGuardRules(g)){
     const falling=popFalling(g),food=g.tribe(0).food;
     collapse=prior?.state===g.state&&prior.collapse?reserve<COLLAPSE_GUARD_RULES.releaseSeconds:food<COLLAPSE_GUARD_RULES.foodBelow&&falling&&endangered;
   }
