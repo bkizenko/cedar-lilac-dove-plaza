@@ -6677,10 +6677,18 @@ export class Game {
 
   step(dt: number, phaseProfile?:SimulationPhaseProfile) {
     if (!this.started) return;
+    // Keep each 32x tick within the existing 16x movement and event limits.
+    if(this.state.speed===32&&!this.state.paused&&!this.state.ended){
+      this.stepSlice(dt/2,phaseProfile);
+      if(!this.state.paused&&!this.state.ended)this.stepSlice(dt/2,phaseProfile);
+    }else this.stepSlice(dt,phaseProfile);
+  }
+
+  private stepSlice(dt:number,phaseProfile?:SimulationPhaseProfile){
     const phases=phaseProfile?.begin();
     beginFoodDemandTick(this);
     try {
-    const spd = this.state.speed >= 16 ? 16 : this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1;
+    const spd = this.state.speed >= 32 ? 32 : this.state.speed >= 16 ? 16 : this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1;
     const nightMul = this.isNight()?1.6:1;
     const sdt = this.state.paused || this.state.ended ? 0 : Math.min(dt * spd * nightMul, spd >= 16 ? 0.85 : spd >= 8 ? 0.5 : 0.34);
     phases?.mark('navigation');
@@ -7266,7 +7274,7 @@ export class Game {
       weather: ck.weather,
       season: ck.season,
       paused: this.state.paused,
-      speed: this.state.speed >= 16 ? 16 : this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1,
+      speed: this.state.speed >= 32 ? 32 : this.state.speed >= 16 ? 16 : this.state.speed >= 8 ? 8 : this.state.speed >= 3 ? 4 : this.state.speed === 2 ? 2 : 1,
       ended: this.state.ended,
       endReason: this.state.endReason,
       objective: this.currentObjective(),

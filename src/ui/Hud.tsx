@@ -98,7 +98,6 @@ import {
   X,
   Pause,
   Play,
-  FastForward,
   SkipForward,
   Volume2,
   VolumeX,
@@ -250,7 +249,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
   const weatherTemp = weatherBits[1] || "";
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  const speed = hud.speed >= 16 ? 16 : hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const speed = hud.speed >= 32 ? 32 : hud.speed >= 16 ? 16 : hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
   const camp = engine && isStoneCamp(engine.game.state);
   const founding = hud.founding;
   const rate = hud.port ? 3 : 4;
@@ -415,13 +414,6 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               <Play className="size-3.5" />
             </IconBtn>
             <IconBtn
-              active={!hud.paused && speed === 2}
-              title="2× — the day runs twice as fast"
-              onClick={() => engine?.setSpeed(2)}
-            >
-              <FastForward className="size-3.5" />
-            </IconBtn>
-            <IconBtn
               active={!hud.paused && speed === 4}
               title="4× — skip through the day"
               onClick={() => engine?.setSpeed(4)}
@@ -436,6 +428,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
               <span className="text-[10px] font-semibold">8×</span>
             </IconBtn>
             <IconBtn active={!hud.paused && speed===16} title="16× — reduced rendering" onClick={()=>engine?.setSpeed(16)}>16×</IconBtn>
+            <IconBtn active={!hud.paused && speed===32} title="32× — reduced rendering" onClick={()=>engine?.setSpeed(32)}>32×</IconBtn>
           </div>
             {!clockMin ? (
               <div className="mt-1 flex justify-end gap-1 clock-audio">

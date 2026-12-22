@@ -10,8 +10,8 @@ test('frame scheduler caps steps per frame so a long frame cannot freeze the tab
  let n=0;const r=advanceFrameSimulation(0,10,()=>{n++;});
  assert.ok(n<=FRAME_SIMULATION_RULES.maximumSteps);assert.ok(r.pendingSeconds<=FRAME_SIMULATION_RULES.maximumPendingSeconds);
 });
-test('speed command accepts 8 and the camera keeps pitch-driven view direction',async()=>{
- assert.match(fs.readFileSync('src/game/engineDispatch.ts','utf8'),/\[1,2,4,8\]\.includes\(command\.speed\)/);
+test('speed command accepts 32 and the camera keeps pitch-driven view direction',async()=>{
+ assert.match(fs.readFileSync('src/game/engineDispatch.ts','utf8'),/\[1,2,4,8,16,32\]\.includes\(command\.speed\)/);
  const {WorldView}=await import('../src/scene/world.ts'),THREE=await import('three');
  const v={pan:{x:0,z:0},mapSize:1040,look:new THREE.Vector3(),tmpCam:new THREE.Vector3(),
    yaw:1.12,pitch:.38,dist:58,camera:new THREE.PerspectiveCamera(),

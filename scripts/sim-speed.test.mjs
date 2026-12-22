@@ -30,3 +30,10 @@ test('a single oversized step is clamped so a stall cannot skip world events',()
 test('default pacing: 1x runs one sim day in under a minute and a year in half an hour',()=>{
  assert.equal(SIM_CALENDAR_RULES.yearSeconds,1800);assert.ok(simulationDaySeconds>30&&simulationDaySeconds<90);
 });
+
+test('32x advances in two bounded ticks and respects pause',()=>{
+ const g=fresh();g.state.speed=32;
+ assert.ok(Math.abs(run(g,3)-3.2)<1e-9);
+ assert.ok(run(g,1,5)<=1.7+1e-9);
+ g.state.paused=true;assert.equal(run(g,1),0);
+});

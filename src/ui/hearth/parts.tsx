@@ -8,7 +8,7 @@ import type {FirstBuild} from '../firstHourGoals';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SkillStrip} from './skillsCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
-import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,FastForward,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -55,7 +55,7 @@ export {cx,IconBtn,Stat};
 export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){return <SupplyBar {...props}/>;}
 /** The clock dock (top right). `tools` are extra small controls in the bar (Test lab when switched on); `below` is attached under the dock (Alerts and News). */
 export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:ReactNode;below?:ReactNode}){
- const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=16?16:hud.speed>=8?8:hud.speed>=3?4:hud.speed===2?2:1;
+ const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed>=32?32:hud.speed>=16?16:hud.speed>=8?8:hud.speed>=3?4:hud.speed===2?2:1;
  const f=useFold('time');
  return <div className="hw-top-right">
   {f.showPanel&&<div className={cx('hw-time',f.cls)} role="group" aria-label="Time">
@@ -68,10 +68,10 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    {f.showPanel&&<span className={cx('hw-speed-set',f.cls)} role="group" aria-label="Speed">
     <IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>
     <IconBtn label="Normal speed" active={!hud.paused&&speed===1} onClick={()=>engine?.setSpeed(1)}><Play size={24}/></IconBtn>
-    <IconBtn label="Double speed" tip="The day runs twice as fast" active={!hud.paused&&speed===2} onClick={()=>engine?.setSpeed(2)}><FastForward size={24}/></IconBtn>
     <IconBtn label="Four times speed" active={!hud.paused&&speed===4} onClick={()=>engine?.setSpeed(4)}><span className="hw-x4">4×</span></IconBtn>
     <IconBtn label="Eight times speed" active={!hud.paused&&speed===8} onClick={()=>engine?.setSpeed(8)}><span className="hw-x4">8×</span></IconBtn>
     <IconBtn label="Sixteen times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===16} onClick={()=>engine?.setSpeed(16)}><span className="hw-x4">16×</span></IconBtn>
+    <IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>
     <FoldMin f={f}/>
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
