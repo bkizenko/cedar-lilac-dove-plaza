@@ -78,13 +78,13 @@ test('a refused ultimatum leads to war, a host that marches and reaches the weak
 
 test('peace made after the declaration sends the host home',()=>{
  const {g,rival}=stage('hard');tickRivalInvasion(g);const c=activeCampaign(g,rival);assert.ok(c);
- c.phase='scouting';c.since=g.state.time-10000;tickRivalInvasion(g);assert.equal(c.phase,'demand');
+ c.phase='scouting';deliverReport(g,c);assert.equal(c.phase,'demand');
  answerInvasionDemand(g,rival,false);assert.equal(c.phase,'declared');assert.ok(g.tribe(rival).hostile);
  g.agreeTruce(rival);g.state.time+=1;tickRivalInvasion(g);assert.equal(c.phase,'withdrawn');
 });
 
 test('paying the demand hands over the player\'s real goods and buys peace',()=>{
- const {g,rival}=stage('hard');tickRivalInvasion(g);const c=activeCampaign(g,rival);c.since=g.state.time-10000;tickRivalInvasion(g);assert.equal(c.phase,'demand');
+ const {g,rival}=stage('hard');tickRivalInvasion(g);const c=activeCampaign(g,rival);deliverReport(g,c);assert.equal(c.phase,'demand');
  const p=g.tribe(0);p.wood=Math.max(p.wood,c.demand.wood);if(p.food<c.demand.food){p.food+=c.demand.food;if(p.foodLots)p.foodLots.provisions=(p.foodLots.provisions||0)+c.demand.food;}
  const before={pw:p.wood,rw:g.tribe(rival).wood};const r=answerInvasionDemand(g,rival,true);assert.ok(r.accepted,r.reason);
  assert.equal(c.phase,'appeased');assert.equal(p.wood,before.pw-c.demand.wood);assert.equal(g.tribe(rival).wood,before.rw+c.demand.wood);
@@ -115,10 +115,10 @@ test('campaign state survives a save round trip; old saves without it still load
 });
 
 // BF4: the ultimatum is payable, previewed, answered by Auto work in its last minute, and never silently lost to a refusal.
-function toDemand(difficulty='normal'){const s=stage(difficulty);tickRivalInvasion(s.g);const c=activeCampaign(s.g,s.rival);assert.ok(c,'campaign');c.since=s.g.state.time-10000;tickRivalInvasion(s.g);assert.equal(c.phase,'demand');return {...s,c};}
+function toDemand(difficulty='normal'){const s=stage(difficulty);tickRivalInvasion(s.g);const c=activeCampaign(s.g,s.rival);assert.ok(c,'campaign');deliverReport(s.g,c);assert.equal(c.phase,'demand');return {...s,c};}
 test('BF4: the demand never exceeds what the village holds, and the preview states price, stores and both consequences',()=>{
  const {g,rival}=stage('normal');const p0=g.tribe(0);p0.wood=5;p0.food=12;
- tickRivalInvasion(g);const c=activeCampaign(g,rival);c.since=g.state.time-10000;tickRivalInvasion(g);
+ tickRivalInvasion(g);const c=activeCampaign(g,rival);deliverReport(g,c);
  assert.equal(c.phase,'demand');assert.ok(c.demand.wood<=5&&c.demand.food<=12,JSON.stringify(c.demand));
  const p=demandPreview(g,rival);assert.ok(p&&p.canPay&&p.hostEstimate>=4&&p.prepMinutes>=1&&p.secondsLeft>0&&p.window===INVASION_DIFFICULTY.normal.demand);
  assert.equal(pendingDemand(g)?.id,c.id);
@@ -132,4 +132,25 @@ test('BF4: with Auto work on an unanswered demand is paid in its last minute; wi
   const d=c.demand;d.food=40;d.wood=40; // the goods are gone by the time the clock runs down
   g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'declared');assert.ok(g.tribe(rival).hostile);}
  {const {g,c}=toDemand();g.state.autoWorkEnabled=false;g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'demand');g.state.time=c.demand.expires+1;tickRivalInvasion(g);assert.equal(c.phase,'declared');}
+});
+
+// Downstream treaty tests require a returned witness, not just an elapsed timer.
+function deliverReport(g,c){
+ const scout=g.state.units.find(u=>u.id===c.scoutId);
+ assert.ok(scout);
+ const hall=g.state.buildings.find(b=>b.id===c.hallId);
+ const home=g.state.buildings.find(b=>b.team===c.team&&b.type==='townhall'&&b.hp>0);
+ const at=g.interactionSpot(scout,hall);
+ scout.x=at.x;scout.z=at.z;tickRivalInvasion(g);
+ assert.ok(c.survey);assert.equal(c.delivered,undefined);
+ const back=g.interactionSpot(scout,home);
+ scout.x=back.x;scout.z=back.z;c.since=g.state.time-300;
+ tickRivalInvasion(g);
+}
+test('killing a returning scout prevents a demand and publishes no estimate',()=>{
+ const {g,rival}=stage('hard');tickRivalInvasion(g);
+ const c=activeCampaign(g,rival),u=g.state.units.find(p=>p.id===c.scoutId);
+ u.x=c.x+12;u.z=c.z;tickRivalInvasion(g);assert.ok(c.survey);
+ u.hp=0;tickRivalInvasion(g);
+ assert.equal(c.phase,'withdrawn');assert.equal(c.delivered,undefined);assert.equal(pendingDemand(g),undefined);
 });

@@ -1,3 +1,4 @@
+import {DESERT_SURFACE_GLSL} from './desertSurface';
 import {BankSurface} from './bankSurface';
 import {ExcavationSurface} from './excavationSurface';
 import type {BankTerrain} from '../game/bankTerrain';
@@ -56,16 +57,17 @@ export class TerrainSurface {
   this.painter.pSunDir.value.copy(sunDir).normalize();this.painter.pCloud.value.set(cloudShadow,time,haze,0);this.painter.pSunColor.value.set(sunColor);
   if(this.lightmap){this.lightmap.setSun(sunDir);this.lightmap.step();}
  }
- bind(material:THREE.MeshStandardMaterial,biomes=false,painterly=false){
+ bind(material:THREE.MeshStandardMaterial,biomes=false,painterly=false,desert=false){
+  desert=desert&&biomes;
   painterly=painterly&&!!this.lightmap;if(painterly)this.painter.terrainLight.value=this.lightmap!.texture;
   if(this.banks||material.userData.hearthBankSurface){material.userData.hearthBankSurface=!!this.banks;material.needsUpdate=true;}
   material.flatShading=false;
-  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v3':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
+  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v3':''}${desert?'-desert-river':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
   material.onBeforeCompile=shader=>{
    if(this.bankColors){shader.uniforms.bankColors={value:this.bankColors};shader.vertexShader=`attribute float surfaceBank;uniform sampler2D bankColors;
 vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${this.segments.toFixed(1)},vec2(0.),vec2(${this.segments.toFixed(1)}));vec2 cell=min(floor(grid),vec2(${(this.segments-1).toFixed(1)})),f=grid-cell,uv=(cell+.5)/${(this.segments+1).toFixed(1)},d=vec2(1./${(this.segments+1).toFixed(1)});vec3 a=texture2D(bankColors,uv).rgb,b=texture2D(bankColors,uv+vec2(d.x,0.)).rgb,c=texture2D(bankColors,uv+vec2(0.,d.y)).rgb,e=texture2D(bankColors,uv+d).rgb;return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:e+(c-e)*(1.-f.x)+(b-e)*(1.-f.y);}
 `+shader.vertexShader;if(!painterly)shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_COLOR\nif(surfaceBank>.5)vColor.rgb=bankGroundColor(position.xz);\n#endif');}
-   shader.uniforms.surfaceDetail={value:this.detail};shader.uniforms.surfaceSnow=this.snow;if(painterly)Object.assign(shader.uniforms,this.painter);
+   shader.uniforms.surfaceDetail={value:this.detail};shader.uniforms.surfaceSnow=this.snow;if(painterly)Object.assign(shader.uniforms,this.painter);else if(desert)shader.uniforms.pWind=this.painter.pWind;
    shader.vertexShader=(biomes?'attribute vec4 biomeCover;attribute vec4 biomeMaterial;attribute vec3 biomeTint;varying vec4 vBiomeCover;varying vec4 vBiomeMaterial;varying vec3 vBiomeTint;\n':'')+(painterly?'attribute vec4 geoRock;attribute vec4 geoState;varying vec4 vGeoRock;varying vec4 vGeoState;\n':'')+'attribute float surfaceRock;attribute float surfaceSand; varying vec3 vSurfaceWorld; varying vec3 vSurfaceNormal; varying float vSurfaceRock;varying float vSurfaceSand;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
      vSurfaceWorld=(modelMatrix*vec4(position,1.)).xyz;
@@ -75,6 +77,7 @@ vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${th
    shader.fragmentShader=`${biomes?'varying vec4 vBiomeCover;varying vec4 vBiomeMaterial;varying vec3 vBiomeTint;':''}
     uniform sampler2D surfaceDetail;uniform float surfaceSnow;${painterly?PAINTER_FRAGMENT_PARS:''}
     varying vec3 vSurfaceWorld;varying vec3 vSurfaceNormal;varying float vSurfaceRock;varying float vSurfaceSand;
+    ${desert?(painterly?'':'uniform vec2 pWind;')+DESERT_SURFACE_GLSL:''}
     vec3 surfacePerturb(vec3 eyePosition,vec3 normalIn,float height){
      vec3 sigmaX=dFdx(eyePosition),sigmaY=dFdy(eyePosition);
      vec3 r1=cross(sigmaY,normalIn),r2=cross(normalIn,sigmaX);float determinant=dot(sigmaX,r1);
@@ -82,7 +85,7 @@ vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${th
     }
    `+shader.fragmentShader;
    if(painterly){
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>${painterColor(this.size,biomes)}`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>${painterColor(this.size,biomes,desert)}`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',painterLight);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',painterRoughness);
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',painterNormal(SURFACE_RULES.rockNormalStrength*1.1,SURFACE_RULES.normalStrength*.8));
@@ -96,6 +99,7 @@ vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${th
     vec4 meso=texture2D(surfaceDetail,vSurfaceWorld.xz/18.0+vec2(.137,.291));
     float province=texture2D(surfaceDetail,vSurfaceWorld.xz/${SURFACE_RULES.provinceMetres.toFixed(1)}).r;
     float sand=clamp(vSurfaceSand,0.,1.)*(1.-surfaceSnow*.9);
+    ${desert?'sand=duneCover(province)*(1.-surfaceSnow*.9);':''}
     float rock=clamp(vSurfaceRock,0.,1.)*(1.-sand);
     float cracks=surface.g*rock;
     float strata=sin(vSurfaceWorld.y*2.2+surface.r*2.5)*.5+.5;
@@ -120,6 +124,9 @@ vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${th
     biomeGround=mix(biomeGround,diffuseColor.rgb,rock*.85);
     diffuseColor.rgb=mix(diffuseColor.rgb,biomeGround,.78*(1.-surfaceSnow*.98)*(1.-sand*.85));
     surfaceHeight+=((meso.g-.5)*vBiomeCover.y*.09+(surface.b-.5)*vBiomeCover.z*.07)*mesoFade;`:''}
+    ${desert?`float ripple=windRipple(vSurfaceWorld.xz,pWind,province)*sand*microFade;
+    diffuseColor.rgb=mix(diffuseColor.rgb,floodplainColor(diffuseColor.rgb,province,meso.r,sand)*(1.+ripple*.18),1.-surfaceSnow);
+    surfaceHeight+=ripple*.26;`:''}
    `);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
      roughnessFactor=clamp(mix(.95,.72,rock)+surface.a*.12,.55,1.);

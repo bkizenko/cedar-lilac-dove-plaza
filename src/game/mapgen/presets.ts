@@ -1,5 +1,6 @@
 /** Seeded map presets. A preset fixes the *kind* of world; the seed fixes every detail. */
-export const MAP_PRESETS = ['archipelago', 'island', 'continents', 'pangaea', 'river-valley', 'highland', 'steppe', 'lakeland'] as const;
+const ORIGINAL_PRESETS = ['archipelago', 'island', 'continents', 'pangaea', 'river-valley', 'highland', 'steppe', 'lakeland'] as const;
+export const MAP_PRESETS = [...ORIGINAL_PRESETS, 'desert'] as const;
 export type MapPreset = typeof MAP_PRESETS[number];
 export type MapLayout = 'pangaea' | 'continents' | 'archipelago';
 type Span = readonly [number, number];
@@ -90,6 +91,13 @@ export const PRESETS: Record<MapPreset, PresetSpec> = {
     plateau: 0.3, temp: { base: [12, 22], span: [4, 8] }, wet: [-0.42, -0.26], riverDensity: 0.7, lakes: [0, 2], meander: 1.6, delta: 0.3, landmasses: [1, 1],
     geo: { mix: { sandstone: 0.5, limestone: 0.1, shale: 0.4 }, basalt: 0.2, volcanic: 0.15, granite: 0.8, rift: 0.3, glacial: 0, coast: 0.4 },
   },
+  desert: {
+    id: 'desert', name: 'Desert river', layout: 'pangaea',
+    blurb: 'Mountain streams feed a narrow belt of fields and oases. Beyond the banks, sand ridges and sandstone hills hold ore but little timber.',
+    land: [0.44, 0.52], relief: 0.86, hills: 0.56, ranges: { count: [1, 2], length: [0.25, 0.38], width: [0.04, 0.06], height: [52, 88], inland: true },
+    plateau: 0.24, temp: { base: [27, 32], span: [3, 6] }, wet: [-0.49, -0.4], riverDensity: 0.27, lakes: [1, 3], meander: 1.3, delta: 0.65, landmasses: [1, 1],
+    geo: { mix: { sandstone: 0.75, limestone: 0.12, shale: 0.13 }, basalt: 0.12, volcanic: 0.06, granite: 0.12, rift: 0.2, glacial: 0, coast: 0.38 },
+  },
   lakeland: {
     id: 'lakeland', name: 'Lakeland', layout: 'pangaea',
     blurb: 'Low forested hills strung with lakes and slow rivers, with wetlands in every hollow.',
@@ -101,8 +109,8 @@ export const PRESETS: Record<MapPreset, PresetSpec> = {
 export function isMapPreset(value: unknown): value is MapPreset {
   return typeof value === 'string' && (MAP_PRESETS as readonly string[]).includes(value);
 }
-/** "Surprise me": a seeded pick that favours variety (all presets are reachable). */
+/** Preserve the historic seed-to-layout mapping when replaying an unspecified preset. */
 export function randomPreset(seed: number): MapPreset {
   const h = Math.imul(seed ^ 0x6d2b79f5, 0x9e3779b1) >>> 0;
-  return MAP_PRESETS[h % MAP_PRESETS.length];
+  return ORIGINAL_PRESETS[h % ORIGINAL_PRESETS.length];
 }

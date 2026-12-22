@@ -36,6 +36,7 @@ export const SIZE_TIERS:Readonly<Record<SizeTierId,SizeTier>>={
 /** Which buildings come in which tiers. Adding a tier to a building is adding it here. Grain plots (threshing floor, grinding stone, oven) are
  *  sized by the existing plot expansion; their tier is read from the plot area below, so they need no row. */
 export const SIZE_TIER_TABLE:Readonly<Partial<Record<BldType,readonly SizeTierId[]>>>={
+ hut:SIZE_TIER_IDS,
  kiln:SIZE_TIER_IDS,forge:SIZE_TIER_IDS,workshop:SIZE_TIER_IDS,potter:SIZE_TIER_IDS,tanner:SIZE_TIER_IDS,tailor:SIZE_TIER_IDS,
  butcher:SIZE_TIER_IDS,smokehouse:SIZE_TIER_IDS,fibreWorkshop:SIZE_TIER_IDS,dryrack:SIZE_TIER_IDS,hearth:SIZE_TIER_IDS,
 };

@@ -1,3 +1,7 @@
+import {reclaimJourney} from './settlements/reclaim';
+import {reconcileResidence} from './settlements/economy';
+import {isStoneCamp} from './stoneStages';
+import {settleManualHall,startManualHall} from './settlements/manualHall';
 import {buildingCost} from './construction';
 import { claimBlocksSettlement } from "./settlements/incentivesState";
 import type { Game } from "./sim";
@@ -14,6 +18,9 @@ export function lifeEvent(g: Game, team: number, text: string, x?: number, z?: n
   const history = (g.state.lifeHistory ??= []);
   history.push({ team, text, time: g.state.time });
   if (history.length > 256) history.shift();
+  // A birth can land on the same tick as a ten-second herd loss alert.
+  // Keep the birth in history without covering the longer alert.
+  if (g.state.bannerT > 4 && text.endsWith(' was born')) return;
   if (team === 0 || (x !== undefined && z !== undefined && g.visibleAt(x, z))) g.banner(text, 4);
 }
 export function communityResidency(g:Game,team:number){
@@ -69,8 +76,18 @@ export function tickCommunities(g: Game, dt: number) {
   g.state.communityTimer = (g.state.communityTimer ?? 30) - dt;
   if (g.state.communityTimer > 0) return;
   g.state.communityTimer = 30;
+  reconcileResidence(g);
   const records = (g.state.communities ??= []);
   for (const hall of g.state.buildings.filter((b) => b.type === "townhall" && b.team !== 3)) {
+    if(hall.team===0&&hall.hp>0&&!g.finished(hall)&&!hall.planPaused&&!hall.sitePreparation?.paused){
+      // Repair orphaned construction sites in imported/older live saves.
+      if(hall.settlerOrigin===undefined&&g.state.buildings.some(b=>b!==hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b))){
+        const charter=g.state.settlements?.halls.some(h=>h.hall===hall.id);
+        if(charter){hall.settlerOrigin=0;}
+        else startManualHall(g,hall);
+      }
+      if(hall.settlerOrigin!==undefined)settleManualHall(g,hall);
+    }
     if(hall.hp>0&&!g.finished(hall))continue;
     let record = records.find((c) => c.hall === hall.id);
     if (!record) {
@@ -85,13 +102,6 @@ export function tickCommunities(g: Game, dt: number) {
       };
       records.push(record);
     }
-    for (const u of g.state.units.filter((u) => u.team === hall.team && u.hp > 0))
-      if (u.homeHall === undefined)
-        u.homeHall = g.state.buildings
-          .filter((b) => b.team === u.team && b.type === "townhall" && g.finished(b))
-          .sort(
-            (a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z),
-          )[0]?.id;
     const residents = g.state.units.filter((u) => u.hp > 0 && u.team === hall.team && !u.prisoner && u.homeHall === hall.id).length;
     if (hall.hp <= 0) {
       if (record.status !== "abandoned")
@@ -121,7 +131,7 @@ export function tickCommunities(g: Game, dt: number) {
     }
   }
   for (const t of g.state.tribes) {
-    if (t.id === 0 || t.id === 3) continue;
+    if (t.id === 0 || t.id === 3 || isStoneCamp(g.state,t.id)) continue;
     const halls = g.state.buildings.filter(
       (b) => b.team === t.id && b.type === "townhall" && b.hp > 0,
     );
@@ -213,6 +223,7 @@ function landRations(g: Game, u: Unit) {
 export function foundingJourneyAI(g: Game, u: Unit, dt: number) {
   const mission = u.foundingJourney;
   if (!mission) return false;
+  if (mission.reclaimId!==undefined) return reclaimJourney(g,u,dt);
   if (u.refugee) return refugeeAI(g, u, dt);
   if (u.bloodPrice) return bloodPriceAI(g, u, dt);
   if (u.team === 0) {

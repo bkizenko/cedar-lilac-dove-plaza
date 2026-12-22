@@ -1,3 +1,4 @@
+import {civicPressure} from './settlements/civicLife';
 /** Runtime glue for the rulers lane. One call from Game.step. Off unless worldOptions.rulersVersion===1 (set for new games).
  * Old saves have no `rulers` field and no option: nothing happens. Pure state in/out lives in rulersState.ts. */
 import type {Game} from './sim';
@@ -51,9 +52,17 @@ export function advanceRulers(g:Game){
  const r=ensureRulers(g);if(!r)return;const s=st(g),target=Math.floor(s.time/RULERS_YEAR_SECONDS);
  sampleClimate(g,r);
  if(decisionsEnabled(g))beginCivic(g); // M2-14: prehistory recorded once at the start (cheap no-op afterwards)
+ // Bound work per frame, but retain the backlog so no reign or death is skipped.
+ const previous=r.societies['0']?.dynasty.rulerId;
  let guard=0;
- while(s.rulers!.year<target&&guard++<4){const genBefore:Record<string,number>={};for(const [k,v] of Object.entries(s.rulers!.societies))genBefore[k]=v.dynasty.generation;s.rulers=stepRulersYear(s.rulers!,()=>.3,id=>livingPeople(g,Number(id)));tutorWards(g);settleWards(g);settleOrphans(g);fadeGrudges(g,genBefore);npcMarriages(g);npcKinPledges(g);expireClaims(g);harvestGathering(g);sendRefugees(g);rivalBloodPrice(g);tributeLapse(g);eventClaims(g);tireOfWar(g);fadeCbDebt(g);domesticPressure(g);if(decisionsEnabled(g)){yearlySocieties(g);yearlyCivic(g);}}
- if(s.rulers&&s.rulers.year<target)s.rulers={...s.rulers,year:target};
+ while(s.rulers!.year<target&&guard++<32){const genBefore:Record<string,number>={};for(const [k,v] of Object.entries(s.rulers!.societies))genBefore[k]=v.dynasty.generation;s.rulers=stepRulersYear(s.rulers!,()=>.3,id=>livingPeople(g,Number(id)));tutorWards(g);settleWards(g);settleOrphans(g);fadeGrudges(g,genBefore);npcMarriages(g);npcKinPledges(g);expireClaims(g);harvestGathering(g);sendRefugees(g);rivalBloodPrice(g);tributeLapse(g);eventClaims(g);tireOfWar(g);fadeCbDebt(g);domesticPressure(g);if(decisionsEnabled(g)){yearlySocieties(g);yearlyCivic(g);}}
+ const house=s.rulers!.societies['0']?.dynasty;
+ if(previous!==undefined&&house&&previous!==house.rulerId){
+  const next=house.people[house.rulerId];
+  if(next?.alive){
+   g.banner(next.name+' succeeds '+(house.people[previous]?.name??'the previous ruler')+(house.regent?' under a regency':'')+'. Open Council to review the succession.',8);
+  }
+ }
 }
 /** Read-only view for UI: ruling house of a society with its stage (household..dynasty). */
 export function rulerOf(g:Game,team:number){
@@ -119,7 +128,7 @@ export function expansionOf(g:Game,team:number):Drivers|null{
  const i=expansionInputs(g,team);if(!i)return null;const raw=assess(i),k=rivalMultipliers(g,team).expansion,d=k===1?raw:{...raw,drive:Math.round(raw.drive*k*100)/100};m.set(team,{t,d});return d;
 }
 /** Multiplier for the rival expansion roll. 1 when rulers are off, so old saves behave exactly as before. */
-export const expansionDrive=(g:Game,team:number)=>(expansionOf(g,team)?.drive??rivalMultipliers(g,team).expansion)*(rulersEnabled(g)?growthBias(g,team):1);
+export const expansionDrive=(g:Game,team:number)=>rulersEnabled(g)?(expansionOf(g,team)?.drive??rivalMultipliers(g,team).expansion)*growthBias(g,team):1;
 
 const WARD_ID=(w:Ward)=>w.from+':'+w.person;
 /** Kin currently held by another house (fosterlings, hostages). They stay in their own dynasty record; the ward list says where they live. */
@@ -464,7 +473,7 @@ export function unrestOf(g:Game,team:number):{value:number;stage:UnrestStage;why
  const hunger=c01(1-reserveSeconds(g,team)/600),lg=Object.values(me.civ.polity.legitimacy),legit=Math.max(0,Math.min(100,30+100*Math.max(0,...lg)+wonderEffect(g.state,team,'concord')+governanceUnrest(g,team).legitimacy-cbDebtOf(g,team)-(regencyOf(me.dynasty)?REGENCY_LEGIT_PENALTY:0))); // source weights sum to ~1; the strongest pillar carries the house
  const v=unrest({legitimacy:legit,warWeariness:Math.min(100,Math.max(wars*35,wearinessOf(g,team))+Math.min(30,against/3)),foodShortage:hunger*100,taxBurden:Math.max(0,Math.min(100,20+governanceUnrest(g,team).tax)),faithDivergence:0,coalitionLoss:breakawayLoss(g,team),rulerPopularity:60},me.civ.polity);
  const why:string[]=[];if(wars)why.push('at war');if(wearinessOf(g,team)>=50)why.push('the war has worn the people down');if(against>0)why.push('claims press on the house');if(cbDebtOf(g,team)>0)why.push('the house spent its standing on a cause');if(hunger>.5)why.push('food is short');
- const sv=shiftedUnrest(v,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<v)why.push('a faction left to found a hearth');else if(sv>v)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
+ const civic=civicPressure(g,team);if(civic.pressure>3)why.push(...civic.why.slice(0,3));const base=Math.max(0,Math.min(100,v+civic.pressure));const sv=shiftedUnrest(base,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<base)why.push('a faction left to found a hearth');else if(sv>base)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
 }
 
 /** Permit for the other three journeys the drivers steer. These reuse the real parties that already exist (scouts with provisions, barter

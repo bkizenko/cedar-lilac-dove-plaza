@@ -1,3 +1,5 @@
+import {FieldChronicle} from './MomentCard';
+import {harvestNote} from '../firstHarvest';
 import {useEffect,useState} from 'react';
 import type {Engine} from '@/game/engine';
 import {journalView,previewAnswer,partyCandidates,sendParty,recallParty,type JournalView,type LeadRow} from '@/game/quests/index';
@@ -7,7 +9,7 @@ import {journalView,previewAnswer,partyCandidates,sendParty,recallParty,type Jou
  *  Renders a plain note when the game keeps no quest records. */
 const read=(engine:Engine):JournalView|null=>{try{return journalView(engine.game);}catch{return null;}};
 export function journalSummary(engine:Engine|null):{on:boolean;leads:number;out:number}{
- try{const v=engine?.game?journalView(engine.game):null;return v?{on:true,leads:v.leads.filter(l=>l.status==='open').length,out:v.parties.length}:{on:false,leads:0,out:0};}catch{return{on:false,leads:0,out:0};}
+ try{const v=engine?.game?journalView(engine.game):null;return v?{on:true,leads:v.leads.filter(l=>l.status==='open').length,out:v.parties.length}:{on:!!engine?.game?.state.explorationFinds?.length||!!engine?.game?.state.achievements||!!(engine?.game&&harvestNote(engine.game)),leads:0,out:0};}catch{return{on:false,leads:0,out:0};}
 }
 const pct=(n:number)=>`${Math.round(n*100)}%`;
 function Lead({engine,lead,onChange}:{engine:Engine;lead:LeadRow;onChange:()=>void}){
@@ -26,10 +28,11 @@ function Lead({engine,lead,onChange}:{engine:Engine;lead:LeadRow;onChange:()=>vo
     {lead.approaches.map(x=><button key={x.id} type="button" className={'hw-ctl-s'+(approach===x.id?' is-on':'')} aria-pressed={approach===x.id} title={`${x.note} Needs: ${x.needs.join(', ')}`} onClick={()=>choose(x.id)}>{x.label}</button>)}</div>
    {a&&<>
     <p className="hw-jr-dim">{a.note} Needs: {a.needs.join(', ')}.</p>
-    <div className="hw-jr-list" role="group" aria-label="Who goes">{cand.map(c=><label key={c.id} title={c.issue??undefined}><input type="checkbox" disabled={!!c.issue} checked={ids.includes(c.id)} onChange={()=>toggle(c.id)}/> {c.name}{c.armed?' · armed':''} · nerve {c.courage}{c.issue?` · ${c.issue}`:''}</label>)}</div>
+    <div className="hw-jr-summary"><b>Crew · {ids.length}</b><span>Need {a.min}{a.armed?` · ${a.armed} armed`:''}</span></div>
+    <div className="hw-jr-list" role="group" aria-label="Who goes">{cand.map(c=><label key={c.id} title={c.issue??undefined}><input type="checkbox" disabled={!!c.issue} checked={ids.includes(c.id)} onChange={()=>toggle(c.id)}/><span>{c.name}<small>{c.armed?'Armed · ':''}Nerve {c.courage}{c.issue?` · ${c.issue}`:''}</small></span></label>)}</div>
     {pv&&<p role="status"><b>{pv.word} odds</b> · good {pct(pv.odds.good)}, fair {pct(pv.odds.fair)}, bad {pct(pv.odds.bad)}. {pv.risk}{pv.weakest?` ${pv.weakest}`:''}</p>}
     {pv?.issue&&<p className="hw-jr-warn">{pv.issue}</p>}
-    <div className="hw-jr-row"><button type="button" className="hw-ctl-s" disabled={!!pv?.issue||!ids.length} title={pv?.issue??'They walk there, do it, and come home. Goods leave the stores now.'} onClick={()=>{const r=sendParty(g,lead.id,a.id,ids);setMsg(r.reason);if(r.ok){setApproach('');setPicked([]);}onChange();}}>Send them</button></div>
+    <div className="hw-jr-row"><button type="button" className="hw-ctl-s hw-jr-send" disabled={!!pv?.issue||!ids.length} title={pv?.issue??'They walk there, do it, and come home. Goods leave the stores now.'} onClick={()=>{const r=sendParty(g,lead.id,a.id,ids);setMsg(r.reason);if(r.ok){setApproach('');setPicked([]);}onChange();}}>Send them</button></div>
    </>}
    {msg&&<p role="status">{msg}</p>}</>}
  </div>;
@@ -37,15 +40,16 @@ function Lead({engine,lead,onChange}:{engine:Engine;lead:LeadRow;onChange:()=>vo
 export function JournalPanel({engine}:{engine:Engine}){
  const [view,setView]=useState<JournalView|null>(()=>read(engine));
  useEffect(()=>{const id=globalThis.setInterval(()=>setView(read(engine)),1000);setView(read(engine));return()=>globalThis.clearInterval(id);},[engine]);
- if(!view)return <p className="hw-jr-dim" role="tabpanel" aria-label="Journal">This game keeps no journal.</p>;
+ if(!view)return <div className="hw-jr-form" role="tabpanel" aria-label="Journal"><FieldChronicle engine={engine}/></div>;
  const refresh=()=>{setView(read(engine));engine.pushHud();};
  const empty=!view.leads.length&&!view.rumours.length&&!view.parties.length&&!view.history.length;
  return <div className="hw-jr-form" role="tabpanel" aria-label="Journal">
-  {empty&&<p className="hw-jr-dim">Nothing found yet. Explore: people and places turn up on the ground you walk, and word of more reaches you as you meet your neighbours.</p>}
+  {empty&&!engine.game.state.explorationFinds?.length&&!harvestNote(engine.game)&&<p className="hw-jr-dim">Send explorers or meet neighbours to uncover leads.</p>}
   {view.parties.map(p=><div key={p.id} className="hw-jr-item"><p><b>{p.title}</b> · {p.members.join(', ')}</p>
    <p className="hw-jr-dim">{p.phase==='out'?`Walking there${p.arrived?` (${p.arrived} arrived)`:''}`:'At the place, doing it'}: {p.approach}</p>
    {p.phase==='out'&&<div className="hw-jr-row"><button type="button" className="hw-ctl-s" onClick={()=>{recallParty(engine.game,p.id);refresh();}}>Call them back</button></div>}</div>)}
   {view.leads.map(l=><Lead key={l.id} engine={engine} lead={l} onChange={refresh}/>)}
+  <FieldChronicle engine={engine}/>
   {view.rumours.map(r=><p key={r.id} className="hw-jr-dim">Rumour: {r.text} About {r.metres} m {r.compass}. Explore that way to find it.</p>)}
   {view.history.length>0&&<div className="hw-jr-item"><p><b>Settled</b> · {view.stats.solved} answered, {view.stats.failed} gone wrong, {view.stats.copied} crafts copied</p>
    {view.history.map(h=><p key={h.id} className="hw-jr-dim">{h.title} ({h.by||'the matter ended'}): {h.outcome}</p>)}</div>}

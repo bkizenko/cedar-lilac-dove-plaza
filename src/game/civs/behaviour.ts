@@ -78,7 +78,7 @@ export function announceArrival(g:Game,team:number,kind:ArrivalKind){
  const t=g.tribe(team),b=ARRIVAL_BEHAVIOURS[kind],def=ARRIVAL_DEFS[kind],hall=hallOf(g,team)??g.campOf(team);
  const text=`${t.name} have landed: ${def.label.toLowerCase()}, ${def.behaviour}. You may ${def.options}.`;
  const row=fileReport(g,{scope:{kind:'realm'},severity:'decision',cause:`civs:arrival:${team}`,text,jump:{x:hall.x,z:hall.z},options:b.options.map(o=>({id:o.id,label:o.label})),expiresAt:g.state.time+BEHAVIOUR_RULES.offerSeconds});
- if(!row)g.banner(text,4);
+ g.banner(t.name+" have founded a new civilization",9);
  lifeEvent(g,0,text,hall.x,hall.z);
 }
 

@@ -74,7 +74,7 @@ test('doors face the plaza: the quarter turn swings local +Z toward the hall; hu
 });
 test('ghost contract: the placement ghost and the finished building both go through carvedInputFor; the ghost tints that model and previews the plinth; rings skip hostile units',()=>{
   const w=readFileSync(new URL('../src/scene/world.ts',import.meta.url),'utf8');
-  assert.ok(/carvedList\.push\(\{\.\.\.this\.carvedInputFor\(game,b,type,ys\),b\}\)/.test(w),'built buildings use carvedInputFor');
+  assert.ok(/carvedList\.push\(\{\.\.\.this\.carvedInputFor\(game,b,type,ys\),(?:\.\.\.\([^\n]*lean:buildingLean\(b\)[^\n]*\),)?b\}\)/.test(w),'built buildings use carvedInputFor');
   assert.ok(/const input=this\.carvedInputFor\(game,fake,type,1\)/.test(w),'ghost uses carvedInputFor');
   assert.ok(/buildCarvedMesh\(variantSpec\(variant\),0\)/.test(w)&&/buildingGroundSupports\(game,c\.fake\)/.test(w));
   assert.ok(/this\.ghost\.add\(new THREE\.Mesh\(geo,mat\)\)/.test(w));

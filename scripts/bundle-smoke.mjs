@@ -39,8 +39,13 @@ function parent(args){
  const fail=(m)=>{console.error(`bundle-smoke FAILED: ${m}`);process.exit(1);};
  if(!existsSync(assets))fail(`no static/assets under ${dir} (build first, or pass the build/release dir)`);
  const manifests=existsSync(fnDir)?readdirSync(fnDir).filter(f=>/^_tanstack-start-manifest_v-.*\.mjs$/.test(f)):[];
- if(!manifests.length)fail(`no _tanstack-start-manifest in ${fnDir}; cannot tell which chunks the page loads`);
+ const localHtml=join(dir,'static/index.html');
+ if(!manifests.length&&!existsSync(localHtml))fail(`no client manifest or local HTML in ${dir}; cannot tell which chunks the page loads`);
  const entries=[];
+ if(!manifests.length){
+  const html=readFileSync(localHtml,'utf8');
+  for(const hit of html.matchAll(/<script\b[^>]*\bsrc="\/assets\/([\w.@~-]+\.js)"[^>]*>/g))if(!entries.includes(hit[1]))entries.push(hit[1]);
+ }
  for(const m of manifests){
   const text=readFileSync(join(fnDir,m),'utf8');
   for(const hit of text.matchAll(/\/assets\/([\w.@~-]+\.js)/g))if(!hit[1].startsWith('_tanstack-start-manifest')&&!entries.includes(hit[1]))entries.push(hit[1]);

@@ -2,7 +2,7 @@
  * F1 forces layer for bridges (claude/DESIGN-forces-layer.md 2.2 c, d, e). Everything here is a no-op unless the game
  * runs the forces layer (state.forces). Old beam bridges without a `kind` stay exempt from flood checks.
  *
- * - Load rating and routing refusal: a carrier ranked above a span's rating (bridgeSpans.bridgeRating) never plans a
+ * - Load rating and routing refusal: a heavy carrier ranked above a span's rating (bridgeSpans.bridgeRating) never plans a
  *   route over its deck (carrierWalkGrid) and never steps onto it (bridgeStepRefused). Rope suspension closes in a gale.
  * - Flood and scour: when the weather turns to flood, and every floodRecheckSeconds while it lasts, each kinded bridge is
  *   checked once: a deck below the flood line takes damage, piers standing in a river current are scoured (trestle most,
@@ -27,7 +27,7 @@ export const BRIDGE_FLOOD_RULES=Object.freeze({
  /** Share of max HP a submerged deck loses per check. */deck:Object.freeze({beam:.12,trestle:.1,arch:0,truss:.1,suspension:0} as const),
  /** Share of max HP lost per pier per (m/s of current) per check. */scour:Object.freeze({beam:0,trestle:.09,arch:.02,truss:0,suspension:0} as const),
  /** HP fraction that still counts as Sound (margin = hp fraction / this). */soundHpFraction:.9,
- /** Re-check interval while a flood lasts (sim seconds). */floodRecheckSeconds:60,
+ /** Re-check interval while a flood lasts (sim seconds). */floodRecheckSeconds:180,
 });
 const forcesOn=(g:Game)=>g.state.forces!==undefined;
 const spanMid=(s:BridgeSpan)=>({x:(s.ax+s.bx)/2,z:(s.az+s.bz)/2});
@@ -47,6 +47,7 @@ export function carrierClass(u:Unit):BridgeRating{
 export function bridgeClosedReason(g:Game,b:Building,cls:BridgeRating):string|null{
  const s=b.bridge;if(!s||!forcesOn(g))return null;
  if(bridgeKindOf(s)==='suspension'){const m=spanMid(s);if(windHere(g,m.x,m.z).gale)return 'Closed in a gale';}
+ if(cls!=='heavy')return null;
  const r=bridgeRating(s);return ratingRank(cls)>ratingRank(r)?`Rated for ${r} traffic only`:null;
 }
 type Closures={key:string;byClass:Map<BridgeRating,Building[]>};
@@ -138,7 +139,7 @@ export type FloodCheck={before:StructureState;after:StructureState;damage:number
 /** One flood check on one bridge: applies the damage, capped so the bridge moves at most one state. Old kindless
  * bridges and unfinished ones are exempt (null). `speeds` may be injected (tests); default reads the river. */
 export function floodCheckBridge(g:Game,b:Building,speeds?:readonly number[]):FloodCheck|null{
- const s=b.bridge;if(!s||!s.kind||!g.finished(b))return null;
+ const s=b.bridge;if(!s||!s.kind||b.hp<=0||!g.finished(b))return null;
  const kind=bridgeKindOf(s),d=floodDamage(kind,speeds??pierCurrentSpeeds(g,s)),before=bridgeState(b);
  if(d.total<=0)return{before,after:before,damage:0,cause:'clear of the flood'};
  const cause=d.scour>=d.deck?'flood current scouring the piers':'flood water over the deck';

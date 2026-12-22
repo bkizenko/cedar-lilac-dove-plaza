@@ -13,7 +13,7 @@ export const EXPEDITION_PROVISION_RULES={personUnits:24,minimumNourishment:6,vil
 export const EXPEDITION_FOOD_CATALOGUE={get kinds(){return FOOD_KINDS;},get nourishment(){return FOOD_NOURISHMENT;},edible:(kind:FoodKind)=>kind!=='grain'&&kind!=='fish'};
 type Expedition=NonNullable<Unit['expedition']>;
 const view=(e:Expedition)=>({food:e.food,foodUsed:e.foodUsed??0,foodCustody:e.foodCustody});
-export function expeditionProvisionCapacity(u:Unit){return Math.min(EXPEDITION_PROVISION_RULES.maximumUnits,EXPEDITION_PROVISION_RULES.personUnits*(u.haulage==='pack'&&u.packAnimal?packCapacityMultiplier(u):1));}
+export function expeditionProvisionCapacity(u:Unit){return Math.min(EXPEDITION_PROVISION_RULES.maximumUnits,(u.goatSearchPen!==undefined?48:EXPEDITION_PROVISION_RULES.personUnits)*(u.haulage==='pack'&&u.packAnimal?packCapacityMultiplier(u):1));}
 /** Actual interaction contact, not distance to a village marker or a stock treasury. */
 export function expeditionAtOwnCache(g:Game,u:Unit){for(const drop of supplyDrops(g,u.team)){const spot=supplyApproach(g,u,drop);if(spot&&supplyReached(g,u,drop,spot))return {drop,spot};}return null;}
 export function expeditionHome(g:Game,u:Unit){return supplyDrops(g,u.team).map(drop=>({drop,spot:supplyApproach(g,u,drop)})).filter((p):p is {drop:typeof p.drop;spot:{x:number;z:number}}=>p.spot!==null).sort((a,b)=>Math.hypot(a.spot.x-u.x,a.spot.z-u.z)-Math.hypot(b.spot.x-u.x,b.spot.z-u.z))[0]??null;}
@@ -39,7 +39,7 @@ export function commitExpeditionProvisions(g:Game,u:Unit,plan:NonNullable<Return
  u.expedition=plan;return true;
 }
 export function loadExpeditionProvisions(g:Game,u:Unit,reservedUnits=0){const plan=planExpeditionProvisions(g,u,reservedUnits);return !!plan&&commitExpeditionProvisions(g,u,plan);}
-export function consumeExpeditionProvisions(u:Unit,demand:number){const e=u.expedition;if(!e)return 0;const p=view(e),taken=consumePackedFood(p,demand,EXPEDITION_FOOD_CATALOGUE);e.food=p.food;if(e.foodCustody)e.foodUsed=p.foodUsed;return taken.nourishment;}
+export function consumeExpeditionProvisions(u:Unit,demand:number){const e=u.expedition;if(!e)return 0;const p=view(e),taken=consumePackedFood(p,demand,EXPEDITION_FOOD_CATALOGUE);e.food=p.food;if(e.foodCustody)e.foodUsed=p.foodUsed>=50?0:p.foodUsed;return taken.nourishment;}
 /** Paid journey supplies (for example capture bait) leave the same typed lots.
  * This is a withdrawal, not a human meal or newly received village food. */
 export function withdrawExpeditionFood(u:Unit,units:number){
@@ -55,7 +55,7 @@ export function returnExpeditionProvisions(g:Game,u:Unit){
 }
 export function validExpeditionProvisions(e:unknown,bounds:PackedFoodValidation):e is Expedition{
  if(!e||typeof e!=='object'||Array.isArray(e))return false;const p=e as Expedition;
- if(!Number.isFinite(p.food)||p.food<0||typeof p.returning!=='boolean'||!Number.isFinite(p.forage)||p.forage<0||p.forage>8.5)return false;
+ if(!Number.isFinite(p.food)||p.food<0||typeof p.returning!=='boolean'||!Number.isFinite(p.forage)||p.forage<0||p.forage>14.5||p.raftWork!==undefined&&(!Number.isFinite(p.raftWork)||p.raftWork<0||p.raftWork>36))return false;
  if(p.foodCustody===undefined)return p.food<=24&&p.foodUsed===undefined;
  return Number.isFinite(p.foodUsed)&&p.foodUsed!>=0&&p.food+p.foodUsed!<=PACKED_FOOD_RULES.maximumUnits+PACKED_FOOD_RULES.tolerance&&validPackedFoodCustody(p.foodCustody,p.food,EXPEDITION_FOOD_CATALOGUE,bounds)&&p.foodCustody.lots.every(l=>EXPEDITION_FOOD_CATALOGUE.edible(l.kind));
 }
@@ -69,6 +69,6 @@ export function addExpeditionForage(g:Game,u:Unit,units:number,x:number,z:number
  const e=u.expedition;if(!e||units<=0||!EXPEDITION_FOOD_CATALOGUE.edible(kind))return false;
  if(!e.foodCustody){e.food+=units;return;}
  const origin={team:u.team,anchorKind:'forage' as const,x,z,loadedAt:g.state.time};
- e.foodCustody.lots.push({kind,units,origin});e.food+=units;return true;
+ const existing=e.foodCustody.lots.find(l=>l.kind===kind&&l.origin.anchorKind==='forage'&&l.origin.x===x&&l.origin.z===z&&l.origin.loadedAt===origin.loadedAt);if(existing)existing.units+=units;else e.foodCustody.lots.push({kind,units,origin});e.food+=units;return true;
 }
 export function expeditionForageRoom(u:Unit){const e=u.expedition;return !e?0:e.foodCustody?e.foodCustody.lots.length>=PACKED_FOOD_RULES.maximumLots?0:Math.max(0,Math.min(expeditionProvisionCapacity(u)-e.food,PACKED_FOOD_RULES.maximumUnits-e.food-(e.foodUsed??0))):Math.max(0,24-e.food);}

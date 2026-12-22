@@ -3,7 +3,7 @@ import {bridgeDeckTop} from '@/game/transport';
 import {newVisibleScan,scanVisibleUnits} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
-import {hiddenIndoors} from '@/game/workPose';
+import {hiddenIndoors,indexWorkplaces} from '@/game/workPose';
 import {WorkCueLayer} from './workCueLayer';
 import {TradeVisualLayer} from './tradeVisualLayer';
 import {DraftCartLayer,DRAFT_CART_RENDER} from './draftCartLayer';
@@ -26,7 +26,8 @@ import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
 import type {CameraGround} from './cameraClearance';
-import {TerrainCameraClearance} from './cameraClearance';
+import {FixedOrbitCameraCollision, FIXED_ORBIT_RULES} from './fixedOrbitCollision';
+import {panMetresPerSecond} from '@/game/cameraInput';
 import {survivalFireActive} from '@/game/survivalNeeds';
 import {buildingCharacter,workingHearths} from './buildingCharacter';
 import {wildlifeInstanceAnimals,growWildlifeMesh} from './wildlifeInstances';
@@ -46,6 +47,7 @@ import {ExcavationLayer} from './excavationLayer';
 import {FireLayer} from './fireLayer';
 import {excavationTerrain} from '../game/excavation';
 import {WildPlantLayer} from './wildPlants';
+import {isStoneCamp} from '../game/stoneStages';
 import {wildPlantsEnabled,habitatKindAt} from '../game/ecology';
 import {LandContinuation} from './landContinuation';
 import {HorizonRing} from './horizonRing';
@@ -60,7 +62,7 @@ import {CARVED_TYPES} from './buildingStyleMap';
 import {villageHeraldry} from './villageIdentity';
 import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
 import {lineIndex,joinMaskFor,LINE_OF_TYPE,waterSideFor} from './carvedLines';
-import {fabricContext,supportsEraUpgrade} from '@/game/buildingFabric';
+import {fabricContext,supportsEraUpgrade,homeStoreys} from '@/game/buildingFabric';
 import {growthView} from '@/game/buildingGrowth';
 import {hearthHeating} from '@/game/survivalNeeds';
 import {towerPlatformGeos,towerPlatformGeometryKey} from './towerPlatformKit';
@@ -80,6 +82,7 @@ import {societyPaletteCached} from '@/game/palette/society';
 import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
+import {HallBorders} from './hallBorders';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
 /** Banners hang at half-mast this many sim seconds after a succession (two dynastic years). */
@@ -98,6 +101,7 @@ import {TerrainLightmap} from './terrainLight';
 import {PainterGround,blurGrid,smoothTileNormals,smoothGridNormals} from './painterGround';
 import {geologyFor,geologyForSteps,dropGeology,type SurfaceGeology} from './painterGeology';
 import {installPainterFog} from './painterFog';
+import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
 import {ExploredDraw} from './exploredDraw';
 import {RenderScaleGovernor} from '../game/renderScale';
@@ -123,7 +127,6 @@ import {compactGrainWorkplace} from '../game/cerealRules';
 import {architectureStyle,localArchitecture} from "./architecture";
 import {TRAIL_GRID} from "@/game/trails";
 import {trailRibbons} from "@/game/trailRibbons";
-import {smoothRivers,smoothRiversSteps} from "@/game/channelSmoothness";
 import {buildingQuarterTurns,turnedFootprint} from "@/game/footprints";
 import {placementFootprint,SIZE_TIERS,type SizeTierId} from "@/game/buildingTraits";
 import {siteRecord} from "@/game/slopeTiers";
@@ -313,10 +316,13 @@ export class WorldView {
   look = new THREE.Vector3(0, 1.2, 0);
   private cameraGround:CameraGround|null=null;
   private cameraGroundRevision:(()=>number)|null=null;
-  private cameraClearance=new TerrainCameraClearance();private smoothFocusY=NaN;
+  private cameraCollision=new FixedOrbitCameraCollision();
+  /** Keep the camera inspection hook used by the native scene diagnostics. */
+  private cameraClearance=this.cameraCollision;
   yaw = 1.12;
   pitch = 0.38;
   dist = 58;
+  private requestedZoomDistance:number|null=null;
   pan = { x: 0, z: 0 };
   treesTrunk!: THREE.InstancedMesh;
   treesLeaf!: THREE.InstancedMesh;
@@ -386,7 +392,7 @@ export class WorldView {
   private fireLayer:FireLayer|null=null;
   private fieldSurface: FieldSurface | null = null;
   buildingSyncIn=0;
-  private synchronizedState:Game["state"]|null=null;
+  private synchronizedGame:Game|null=null;
   /** Smoothed visual growth scale per building id so a completed upgrade eases in rather than popping. */
   growthSmooth = new Map<number,number>();
   buildingInstances = new Map<THREE.Object3D, import("@/game/types").Building[]>();
@@ -413,6 +419,7 @@ export class WorldView {
   private wornArmor:WornArmorLayer|null=null;
   /** Shared character rig (ASTRA-13); the legacy merged unit meshes stay as the archived set and as invisible picking proxies. */
   people:PeopleAdapter|null=null;
+  private walkerContacts:WalkerContacts|null=null;
   private siegeRamLayer:SiegeRamLayer|null=null;
   private waterVessels:WaterVesselLayer|null=null;
   private baskets:BasketLayer|null=null;
@@ -911,7 +918,7 @@ export class WorldView {
     }
     this.mapSize=game.world.size;
     this.applyDrawBands();
-    this.trailSyncAt=-1;
+    this.trailSyncAt=-1;this.synchronizedGame=null;
     if (this.fowMesh) {
       const positions = this.fowMesh.geometry.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < positions.count; i++) {
@@ -934,13 +941,15 @@ export class WorldView {
     yield 0.66;
     this.cameraGround={size:game.world.size,height:(x,z)=>Math.max(game.height(x,z),game.waterAt(x,z))};
     this.cameraGroundRevision=()=>game.navigationRevision();this.cameraClearance.invalidate();
+    this.requestedZoomDistance=null;
+    if(this.camera.zoom!==1){this.camera.zoom=1;this.camera.updateProjectionMatrix();}
     this.fieldSurface = new FieldSurface(game.world.heights,game.world.size,this.terrainSurface?.banks,this.terrainSurface?.bankCuts);
     yield 0.68;
     if(game.world.bankTerrain&&this.terrain){const view=this;
       this.bankLayer=yield* scaleSteps(BankTerrainLayer.build(this.terrain,game,function*(geometry:THREE.BufferGeometry):Steps<void>{
         if(view.mapStyle==='painterly')smoothTileNormals(geometry,game.world.bankTerrain!.subdivisions,7);
         yield 0.3;
-        if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute);geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
+        if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute,game.world.mapgen?.preset==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
         yield 0.6;
         if(view.mapStyle==='painterly'&&view.surfaceGeology){const g=yield* view.surfaceGeology.attributesSteps(geometry.getAttribute('position') as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
       }),0.68,0.74);this.scene.add(this.bankLayer.mesh);}
@@ -1049,7 +1058,8 @@ export class WorldView {
     if(game.world.bankTerrain)geo.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(pos.count),1));
     this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
-    if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute),0.45,0.5);
+    const desert=game.world.mapgen?.preset==='desert';
+    if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute,desert),0.45,0.5);
       geo.setAttribute('biomeCover',new THREE.BufferAttribute(attributes.cover,4));
       geo.setAttribute('biomeMaterial',new THREE.BufferAttribute(attributes.material,4));
       geo.setAttribute('biomeTint',new THREE.BufferAttribute(attributes.tint,3));
@@ -1066,7 +1076,9 @@ export class WorldView {
       yield 0.6;
       const g=yield* scaleSteps(this.surfaceGeology.attributesSteps(pos as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z)),0.6,0.65);
       geo.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geo.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));
-      const wind=(game.world as {mapgen?:{wind?:{x:number;z:number}}}).mapgen?.wind,wl=Math.hypot(wind?.x??0,wind?.z??0);
+    }
+    if(painterly||desert){
+      const wind=game.world.mapgen?.wind,wl=Math.hypot(wind?.x??0,wind?.z??0);
       if(wind&&wl>1e-4)this.terrainSurface.painter.pWind.value.set(wind.x/wl,wind.z/wl);
     }
     yield 0.65;
@@ -1076,7 +1088,7 @@ export class WorldView {
       this.painterGround=new PainterGround(game as never,pos as THREE.BufferAttribute,landscape,biome,region);
     }
     yield 0.78;
-    this.terrainSurface.bind(this.mats.ground,!!ecology,painterly);
+    this.terrainSurface.bind(this.mats.ground,!!ecology,painterly,desert);
     geo.computeVertexNormals();
     if(painterly)smoothGridNormals(geo,game.world.segs,2);
     yield 0.84;
@@ -1090,9 +1102,17 @@ export class WorldView {
     yield 0.88;
     const wgeo = new THREE.PlaneGeometry(this.mapSize, this.mapSize, 48, 48);
     wgeo.rotateX(-Math.PI / 2);
-    const waterMaterial=this.makeWaterMat(),fallMaterial=makeDepthWater(this.terrainSurface!,this.timeU,true,painterly?'painterly':'classic');
-    const riverMaterial=painterly?makeDepthWater(this.terrainSurface!,this.timeU,false,'painterly','river'):waterMaterial;
-    this.waterMaterials=painterly?[waterMaterial,fallMaterial,riverMaterial]:[waterMaterial,fallMaterial];
+    const style=painterly?'painterly':'classic';
+    const waterMaterial=this.makeWaterMat();
+    const fallMaterial=makeDepthWater(this.terrainSurface!,this.timeU,true,style);
+    const riverMaterial=makeDepthWater(this.terrainSurface!,this.timeU,false,style,'river');
+    // Reuse the sea shader for lakes, but suppress inland surfaces under the tide.
+    // Share the live mesh height so weather and visual swell cannot open a seam.
+    const lakeMaterial=this.makeWaterMat();
+    const seaLine={value:seaSurfaceY(game.world)};
+    this.waterMaterials=[waterMaterial,fallMaterial,riverMaterial,lakeMaterial];
+    for(const material of [riverMaterial,lakeMaterial,fallMaterial])material.uniforms.uSeaLine=seaLine;
+    waterMaterial.uniforms.uSeaLevel=seaLine;
     this.water = new THREE.Mesh(wgeo, waterMaterial);
     this.water.position.y = seaSurfaceY(game.world);
     this.water.renderOrder = 1;
@@ -1101,38 +1121,10 @@ export class WorldView {
     localWater.position.y=game.world.waterY-game.world.baseWaterY;
     const hydrology=game.world as typeof game.world&{waterBodies?:RenderWaterBody[];waterfalls?:RenderWaterfall[]};
     yield 0.92;
-    yield* scaleSteps(addLocalWatersSteps(localWater,hydrology.waterBodies??[],hydrology.waterfalls??[],waterMaterial,fallMaterial,riverMaterial),0.92,0.97);this.scene.add(localWater);
+    yield* scaleSteps(addLocalWatersSteps(localWater,hydrology.waterBodies??[],hydrology.waterfalls??[],lakeMaterial,fallMaterial,riverMaterial),0.92,0.97);this.scene.add(localWater);
     yield 0.97;
-    yield* this.buildBankRibbonsSteps(game);
+    // Shore foam is evaluated at the wet edge in the water pass. A separate bank strip crossed open mouths.
     this.seasonAcc = 1;
-  }
-
-  /** GW-12/QA-013: soft shoreline ribbons on the smoothed river banks, hiding grid stair-steps.
-   * Display only: no terrain, wet/dry, pathing or save state changes. Capped so huge worlds stay cheap. */
-  private bankRibbons:THREE.Mesh|null=null;
-  private *buildBankRibbonsSteps(game:Game):Steps<void> {
-    if(this.bankRibbons){this.scene.remove(this.bankRibbons);this.bankRibbons.geometry.dispose();(this.bankRibbons.material as THREE.Material).dispose();this.bankRibbons=null;}
-    const pos:number[]=[],idx:number[]=[],CAP=24000,half=0.45;
-    const y=(x:number,z:number)=>Math.max(game.height(x,z),game.waterAt(x,z))+0.035;
-    try{
-      for(const river of (yield* smoothRiversSteps(game))){
-        for(const bank of [river.left,river.right]){
-          if(bank.length<2)continue;
-          for(let i=0;i<bank.length&&pos.length/3<CAP;i++){
-            const p=bank[i],q=bank[Math.min(bank.length-1,i+1)],r=bank[Math.max(0,i-1)];
-            const dx=q.x-r.x,dz=q.z-r.z,len=Math.hypot(dx,dz)||1,nx=-dz/len*half,nz=dx/len*half;
-            const base=pos.length/3;
-            pos.push(p.x-nx,y(p.x-nx,p.z-nz),p.z-nz,p.x+nx,y(p.x+nx,p.z+nz),p.z+nz);
-            if(i>0)idx.push(base-2,base-1,base,base-1,base+1,base);
-          }
-        }
-      }
-    }catch{return;}
-    if(!pos.length)return;
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
-    const mat=new THREE.MeshBasicMaterial({color:'#d9e6e0',transparent:true,opacity:0.22,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-    const mesh=new THREE.Mesh(geo,mat);mesh.name='river-bank-ribbons';mesh.renderOrder=2;mesh.frustumCulled=false;mesh.raycast=()=>{};
-    this.bankRibbons=mesh;this.scene.add(mesh);
   }
 
   private buildNature(game: Game) {
@@ -1380,6 +1372,7 @@ export class WorldView {
     this.wornGarments=new WornGarmentLayer(this.scene);
     this.wornArmor=new WornArmorLayer(this.scene);
     this.people=new PeopleAdapter(this.scene);
+    this.walkerContacts=new WalkerContacts(this.scene);
     this.siegeRamLayer=new SiegeRamLayer(this.scene);
     this.waterVessels=new WaterVesselLayer(this.scene);
     this.baskets=new BasketLayer(this.scene);
@@ -1523,7 +1516,7 @@ export class WorldView {
       if(!isEquine(a.species)&&!isBovine(a.species)&&a.species!=='goat'&&a.species!=='sheep'&&a.species!=='pig')continue;
       rows.push({c:a,domestic:true,season:cal.phase,within,shore:shore(a)});
     }
-    ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000);
+    ad.frame(rows,this.camera.position,game.state.time,performance.now()/1000,this.walkerContacts);
   }
 
   /** First-person eye pose (src/game/firstPerson.ts). While set, updateCamera draws from the eye instead of the orbit; look/yaw/pitch/dist are left for the exit to restore. */
@@ -1533,8 +1526,16 @@ export class WorldView {
   setEyePose(p:{x:number;y:number;z:number;yaw:number;pitch:number}|null){
     const wasFp=this.eyePose!==null;this.eyePose=p;
     if(!!p!==wasFp){
-      this.camera.near=p?.12:.5;this.camera.fov=p?62:38;this.camera.updateProjectionMatrix();
+      this.requestedZoomDistance=null;
+      this.camera.zoom=1;this.camera.near=p?.12:.5;this.camera.fov=p?62:38;this.camera.updateProjectionMatrix();
     }
+  }
+  /** Accumulate all input before the next draw, including a pinch that starts
+   * and ends between frames. The accepted physical orbit remains separate. */
+  zoomMap(factor:number){
+    const r=FIXED_ORBIT_RULES;
+    const current=this.requestedZoomDistance??this.dist/this.camera.zoom;
+    this.requestedZoomDistance=THREE.MathUtils.clamp(current*factor,r.minimumDistance,r.maximumDistance);
   }
   updateCamera(dt: number) {
     if(this.eyePose){
@@ -1544,7 +1545,9 @@ export class WorldView {
       this.camera.updateMatrixWorld();
       return;
     }
-    const panSp = 22 * (this.dist / 38);
+    const target=this.requestedZoomDistance;
+    this.requestedZoomDistance=null;
+    const panSp = panMetresPerSecond(this.dist/this.camera.zoom);
     if (this.pan.x || this.pan.z) {
       const fx = -Math.sin(this.yaw);
       const fz = -Math.cos(this.yaw);
@@ -1556,27 +1559,36 @@ export class WorldView {
       this.look.z = THREE.MathUtils.clamp(this.look.z, -(this.mapSize/2) + 10, (this.mapSize/2) - 10);
     }
     this.pitch = THREE.MathUtils.clamp(this.pitch, 0.2, 1.36);
-    this.dist = THREE.MathUtils.clamp(this.dist, 14, 520);
-    this.tmpCam.set(
-      this.look.x + Math.sin(this.yaw) * Math.cos(this.pitch) * this.dist,
-      this.look.y + 1.2 + Math.sin(this.pitch) * this.dist,
-      this.look.z + Math.cos(this.yaw) * Math.cos(this.pitch) * this.dist,
-    );
-    if(this.cameraGround){
-      // Terrain in the way raises the eye over it; orbit distance is kept.
-      this.cameraClearance??=new TerrainCameraClearance();
-      const r=this.cameraClearance.resolve(this.cameraGround,{x:this.look.x,y:this.look.y,z:this.look.z},{x:this.tmpCam.x,y:this.tmpCam.y,z:this.tmpCam.z},this.cameraGroundRevision?.()??0,dt);
-      // Terrain may move the eye, never the angle: the view direction always comes from the player's pitch/yaw (zoom drives pitch).
-      // The eye eases down after a crest instead of dropping with the focus height.
-      const lag=Number.isFinite(this.smoothFocusY)&&Math.abs(this.smoothFocusY-r.focusY)<40?this.smoothFocusY+(r.focusY-this.smoothFocusY)*(1-Math.exp(-6*Math.min(.1,Math.max(0,dt)))):r.focusY;
-      this.smoothFocusY=lag;this.look.y=r.focusY;this.tmpCam.set(r.x,r.y+Math.max(0,lag-r.focusY),r.z);
-      this.camera.position.copy(this.tmpCam);
-      const cp=Math.cos(this.pitch);
-      this.camera.lookAt(this.tmpCam.x-Math.sin(this.yaw)*cp,this.tmpCam.y-Math.sin(this.pitch),this.tmpCam.z-Math.cos(this.yaw)*cp);
-      return;
+    const orbit = FIXED_ORBIT_RULES;
+    this.dist = THREE.MathUtils.clamp(target??this.dist, orbit.minimumDistance, orbit.maximumDistance);
+    if (this.cameraGround) {
+      this.cameraCollision ??= new FixedOrbitCameraCollision();
+      const {pose} = this.cameraCollision.resolve(this.cameraGround, {
+        x:this.look.x, z:this.look.z, distance:this.dist, yaw:this.yaw, pitch:this.pitch,
+      }, this.cameraGroundRevision?.() ?? 0, this.look.y);
+      if (!pose) return;
+      // Write the accepted orbit back so repeated input cannot accumulate through a cliff.
+      this.look.set(pose.x,pose.focusY,pose.z);
+      this.dist=pose.distance;
+      this.yaw=pose.yaw;
+      this.pitch=pose.pitch;
+      this.tmpCam.set(pose.eye.x,pose.eye.y,pose.eye.z);
+    } else {
+      this.tmpCam.set(
+        this.look.x + Math.sin(this.yaw) * Math.cos(this.pitch) * this.dist,
+        this.look.y + orbit.targetOffset + Math.sin(this.pitch) * this.dist,
+        this.look.z + Math.cos(this.yaw) * Math.cos(this.pitch) * this.dist,
+      );
+    }
+    // If a ridge stops the camera or a simultaneous pan hits a wall, finish
+    // the requested change with the lens. Never pass through the mountain,
+    // change the plane, or leave a pending movement for later frames.
+    if(target!=null){
+      const zoom=THREE.MathUtils.clamp(this.dist/target,.5,2.5);
+      if(zoom!==this.camera.zoom){this.camera.zoom=zoom;this.camera.updateProjectionMatrix();}
     }
     this.camera.position.copy(this.tmpCam);
-    this.camera.lookAt(this.look.x, this.look.y + 1.2, this.look.z);
+    this.camera.lookAt(this.look.x, this.look.y + orbit.targetOffset, this.look.z);
   }
 
   hoverPerson(cx:number,cy:number,game:Game){
@@ -1593,12 +1605,11 @@ export class WorldView {
       (import("@/game/types").Unit | import("@/game/types").Building)[]
     >();
     for (const [type, meshes] of this.bldMeshes) {
-      const entities = game.state.buildings.filter((b) => b.hp > 0 && b.type === type);
       for (const mesh of [meshes.timber, meshes.roof, meshes.extra])
-        if (mesh && !(type === "farm" && mesh !== meshes.roof)) {
+        if (mesh && mesh.count>0 && !(type === "farm" && mesh !== meshes.roof)) {
           // CPU raycasts cannot see the terrain displacement in field shaders.
           mesh.computeBoundingSphere();
-          sources.set(mesh, this.buildingInstances.get(mesh)??entities);
+          sources.set(mesh, this.buildingInstances.get(mesh)??game.state.buildings.filter(b=>b.hp>0&&b.type===type));
         }
     }
     for(const [mesh,owners]of this.towerPlatforms?.sources()||[]){mesh.computeBoundingSphere();sources.set(mesh,owners);}
@@ -1646,9 +1657,12 @@ export class WorldView {
   pickWildlife(cx:number,cy:number,game:Game){
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);_ray.setFromCamera(_ndc,this.camera);
+    const meshes=[...this.wildlifeOwners.keys()].filter(mesh=>mesh.count>0);
+    for(const mesh of meshes)mesh.computeBoundingSphere();
+    const hits=_ray.intersectObjects(meshes,false);
+    if(!hits.length)return null;
     const terrainHit=this.terrain?_ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])],false)[0]:undefined;
-    for(const mesh of this.wildlifeOwners.keys())mesh.computeBoundingSphere();
-    for(const hit of _ray.intersectObjects([...this.wildlifeOwners.keys()],false)){
+    for(const hit of hits){
       if(hit.instanceId===undefined||terrainHit&&terrainHit.distance+.02<hit.distance)continue;
       const c=this.wildlifeOwners.get(hit.object as THREE.InstancedMesh)?.[hit.instanceId];
       if(c&&game.state.wildlife.includes(c)&&(c.hp>0?game.visibleAt(c.x,c.z):carcassAvailable(game,c)&&game.exploredAt(c.x,c.z)))return c;
@@ -1741,14 +1755,16 @@ export class WorldView {
     this.exploredTerrain?.release(); // the excavation layer copies the ground's full index as its source
     this.excavationLayer=new ExcavationLayer(this.terrain,this.fieldSurface,geometry=>{
       const positions=geometry.getAttribute('position') as THREE.BufferAttribute,ecology=game.world.ecology;
-      if(ecology){const a=biomeSurfaceAttributes(ecology,positions);geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
+      if(ecology){const a=biomeSurfaceAttributes(ecology,positions,game.world.mapgen?.preset==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
       if(this.mapStyle==='painterly'&&this.surfaceGeology){const g=this.surfaceGeology.attributes(positions,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
     });this.scene.add(this.excavationLayer.mesh);
   }
 
   sync(game: Game, dt: number) {
     if (this.lost || this.disposed) return;
-    if(this.synchronizedState!==game.state){this.synchronizedState=game.state;this.buildingSyncIn=0;this.natureIn=0;this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,1,this.treeView(true));}
+    // A worker presentation packet replaces game.state, not the world. Only
+    // prime vegetation on a new/rebuilt game, never on its periodic snapshots.
+    if(this.synchronizedGame!==game){this.synchronizedGame=game;this.buildingSyncIn=0;this.natureIn=0;this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,1,this.treeView(true));}
     this.landContinuation?.sync(game);
     this.bankLayer?.sync(game);
     if(game.state.excavations?.length){this.ensureExcavationLayer(game);this.excavationLayer?.sync(game);}
@@ -1759,9 +1775,10 @@ export class WorldView {
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
-    if(this.buildingSyncIn<=0){this.syncBuildings(game);this.campVisual?.sync(game);this.buildingSyncIn=.1;}
+    if(this.buildingSyncIn<=0){this.syncBuildings(game);this.campVisual?.sync(game);this.buildingSyncIn=game.state.speed>=4?.2:.1;}
     this.carvedLayer?.animate(game.state.paused?0:dt);
     this.syncUnits(game);
+    this.walkerContacts?.end();
     this.siegeRamLayer?.sync(game,this.camera,this.quality,this.shadowsEnabled);
     this.syncTrails(game);
     this.syncCargo(game);
@@ -1774,8 +1791,11 @@ export class WorldView {
     this.syncRain(game, dt);
     this.paintSeason(game, dt);
     if(this.localWater)this.localWater.position.y=game.world.waterY-game.world.baseWaterY;
-    if (this.water)
+    if (this.water) {
       this.water.position.y = seaSurfaceY(game.world) + Math.sin(game.state.time * 0.6) * 0.03;
+      const level=(this.water.material as THREE.ShaderMaterial | undefined)?.uniforms?.uSeaLevel;
+      if(level)level.value=this.water.position.y;
+    }
   }
 
   private updateDay(game: Game, dt = 0.016) {
@@ -1810,11 +1830,11 @@ export class WorldView {
     }
     this.bounce.position.set(this.look.x - 24, 20, this.look.z + 14);
     this.bounce.target.position.copy(this.look);
-    // Sun shadows are redrawn when the sun or the shadow box moved, and otherwise 15 times a second (walking people), not on every frame.
+    // Sun shadows have a strict redraw interval even when the sun moves every frame. Faster simulation may use still fewer shadow updates.
     if (this.renderer.shadowMap.enabled) {
       const now = performance.now(), moved = this.sun.position.distanceToSquared(this.shadowSunAt) > .01;
       this.renderer.shadowMap.autoUpdate = false;
-      if (moved || now - this.shadowDrawnAt > 66) { this.renderer.shadowMap.needsUpdate = true; this.shadowDrawnAt = now; this.shadowSunAt.copy(this.sun.position); }
+      if (now - this.shadowDrawnAt > (game.state.speed>=4?200:100) || moved && now-this.shadowDrawnAt>66) { this.renderer.shadowMap.needsUpdate = true; this.shadowDrawnAt = now; this.shadowSunAt.copy(this.sun.position); }
     }
 
     let sunI = 1.15 + elev * 1.15 + dawn * 0.35;
@@ -1922,6 +1942,7 @@ export class WorldView {
       (wx === "storm" || wx === "flood" ? 0.88 : 1);
 
     const sunDir = this.sun.position.clone().sub(this.look).normalize();
+    this.walkerContacts?.begin(game,this.camera.position,sunDir,night?0:Math.min(1,this.litSun/1.5)*(wet?.35:1),this.renderer.shadowMap.enabled,this.quality==='low');
     for(const material of this.waterMaterials){
       const uniforms=(material as THREE.ShaderMaterial).uniforms;
       if(uniforms?.uSunDirection){uniforms.uSunDirection.value.copy(sunDir);uniforms.uLight.value=night?.32:Math.min(1.1,.45+this.litSun*.3);}
@@ -2222,7 +2243,7 @@ export class WorldView {
         if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
-            for(const m of plotModules(b))carvedList.push({worldSeed:game.state.seed,type,id:b.id*16+Math.abs(Math.round(m.x*3+m.z*7))%13,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
+            for(const [index,m] of Array.from(plotModules(b)).entries())carvedList.push({worldSeed:game.state.seed,type,id:b.id*4096+index,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
               x:b.x+m.x,y:foundationProfile(game,b).level,z:b.z+m.z,earned:this.earnedOf(game,b.team),...(lineSkin?{skin:lineSkin,heraldry:villageHeraldry(game.state.seed,b.team)}:{}),yaw:0,progress:ys,b});
             continue;
           }
@@ -2297,6 +2318,7 @@ export class WorldView {
     this.syncCarvedBuildings(carvedList);
     this.syncWonders(game);
     this.syncRuins(game);
+    if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
     this.penFences?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
@@ -2330,6 +2352,7 @@ export class WorldView {
     return -Math.min(1.6,.3+.9*kw/MILL_RULES.maxWindKw);
   }
 
+  private borders?:HallBorders;
   private ruinLayer:RuinLayer|null=null;private ruinTick=0;
   /** Ruins and ancient sites (state.ruins) drawn as aged variants; decay follows game time. Nothing is built until a ruin has been explored. */
   private syncRuins(game:Game){
@@ -2354,7 +2377,8 @@ export class WorldView {
   private carvedInputBase(game:Game,b:import("@/game/types").Building,type:BldType,ys:number):CarvedInstance{
     const fab=fabricContext(b),mill=type==='watermill'||type==='windmill';
     const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,mourn=!!skin&&(this.mourning.get(b.team)?.until??0)>game.state.time;
-    return {worldSeed:game.state.seed,type,id:b.id,era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
+    const campShelter=type==='hut'&&(b.fabric?b.fabric.built.camp===true&&!b.fabric.upgrades.length:isStoneCamp(game.state,b.team));
+    return {worldSeed:game.state.seed,type,id:b.id,campShelter,communal:b.type==='hut'&&!!b.tier,storeys:homeStoreys(b),era:fab?.built.era??(game.tribe(b.team)?.age||0),footprint:{w:b.w,d:b.d},earned:this.earnedOf(game,b.team),
       settlementSeed:b.team,...(()=>{const h=game.world.ecology?habitatForProvince(provinceAt(game.world.ecology,b.x,b.z).kind):habitatForBaseKind(habitatKindAt(game,b.x,b.z));return h?{habitat:h}:{};})(),lit:type==='hearth'?hearthHeating(game,b.id):undefined,x:b.x,y:b.y,z:b.z,
       ...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team),...(mourn?{mourning:true}:{}),...(b.build>=1&&b.maxHp>0?{condition:b.hp/b.maxHp}:{})}:{}),yaw:type==='watermill'?this.millFacing(game,b):this.dwellingYaw(game,b),progress:ys,...(mill&&b.build>=1?{spin:this.millSpin(game,b)}:{})};
   }
@@ -2456,7 +2480,11 @@ export class WorldView {
     let horses=0,cattle=0,ards=0;this.packHorseOwners=[];this.packCattleOwners=[];this.woodenArdOwners=[];
     const spring=calendar(game).phase===0;
     const ploughing=(u:import("@/game/types").Unit):boolean=>!!(spring&&u.farmTool==='woodenArd'&&farmToolRate(u,0)>1&&u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&draftTractionReady(u));
-    const scan=scanVisibleUnits(game.state.units,(x,z)=>game.visibleAt(x,z),isEquine,isBovine,ploughing,this.visibleScan),visible=scan.units;
+    const scan=scanVisibleUnits(game.state.units,(x,z)=>game.visibleAt(x,z),isEquine,isBovine,ploughing,this.visibleScan,u=>{
+      if(u.selected)return true;
+      this.viewSphere.center.set(u.x,u.y+1,u.z);this.viewSphere.radius=12;
+      return this.viewFrustum.intersectsSphere(this.viewSphere);
+    }),visible=scan.units;
     const neededCargo:Record<ResKind,number>={food:0,wood:0,stone:0,copper:0,iron:0},neededVehicles:Record<HaulageKind,number>={sled:0,cart:0,canoe:0,pack:0};
     for(const u of visible){const kind=u.boat||u.haulage==='pack'&&(!u.packAnimal||u.packAnimal.hp<=0)?undefined:u.haulage==='canoe'?'canoe':(u.type==='worker'&&!u.militia||u.caravanArmed)?u.haulage:undefined;if(kind&&!(kind==='pack'&&(u.packAnimal?.species==='horse'||u.packAnimal?.species==='cattle')))neededVehicles[kind]++;const cargo=u.plantingWork?'food':u.carryType;if(cargo&&(u.plantingWork||u.carry>0))neededCargo[cargo]++;}
     for(const b of game.state.buildings||[])if(b.hp<=0&&b.raidLoot&&game.visibleAt(b.x,b.z))for(const kind of Object.keys(CARGO_COLORS)as ResKind[])if((b.raidLoot[kind]||0)>0)neededCargo[kind]++;
@@ -2566,8 +2594,18 @@ export class WorldView {
     this.baskets?.beginFrame(this.quality,this.shadowsEnabled,this.camera.position);
     const grouped = new Map<UnitType, typeof game.state.units>();
     for (const t of UNIT_TYPES) grouped.set(t, []);
+    // Cull before reserving instance and rig slots. Off-camera residents still simulate.
+    const camera=this.camera;
+    camera.updateMatrixWorld();
+    this.viewFrustum.setFromProjectionMatrix(this.viewProj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    this.viewSphere.radius=7; // include mounted units, tools and nearby shadow casters
+    const workplaces=indexWorkplaces(game);
     for (const u of game.state.units) {
-      if (u.hp > 0 && u.id !== this.hiddenUnitId && !hiddenIndoors(game,u)) grouped.get(u.type)?.push(u);
+      if(u.hp<=0||u.id===this.hiddenUnitId)continue;
+      this.viewSphere.center.set(u.x,u.y+1,u.z);
+      if(!u.selected&&Math.hypot(u.x-camera.position.x,u.z-camera.position.z)>Math.max(220,this.dist*2.5))continue;
+      if(!u.selected&&!this.viewFrustum.intersectsSphere(this.viewSphere))continue;
+      if(!hiddenIndoors(game,u,workplaces)) grouped.get(u.type)?.push(u);
     }
     const rigPeople=this.people;
     if(rigPeople){const living:typeof game.state.units=[];for(const list of grouped.values())for(const u of list)living.push(u);rigPeople.begin(game,this.camera.position,this.quality,this.shadowsEnabled,living);
@@ -2600,7 +2638,7 @@ export class WorldView {
           !walking && (u.order === "gather" || u.order === "attack" || u.order === "build" || !!u.copperStudy&&!u.copperStudy.paused);
         const farming=!walking&&u.order==="gather"&&(!!u.plantingWork||u.node&&"type" in u.node&&u.node.type==="farm");
         const work=!walking?foodWork.get(u.id):undefined;
-        const site=work?game.state.buildings.find(b=>b.id===work.siteId):undefined;
+        const site=work?workplaces.buildings.get(work.siteId):undefined;
         const rhythm=game.state.time*(work?.recipe.startsWith('thresh')?10:5)+u.id*.75;
         const swing=(1+Math.sin(rhythm))*.5;
         const workPitch=work?.recipe.startsWith('thresh')?.48*swing**3:
@@ -2622,6 +2660,7 @@ export class WorldView {
           (u.type === "leader" ? 1.95 : 1.65) *
           (u.stature || 1) *
           (u.team === 1 ? 1.12 : u.team === 2 ? 0.92 : 1);
+        if(!afloat&&!u.boat)this.walkerContacts?.write(u.x,u.y,u.z,body*.42);
         _p.set(u.x, u.y + bob, u.z);
         _e.set(pitch, site?Math.atan2(site.x-u.x,site.z-u.z):u.facing, roll);
         _q.setFromEuler(_e);
@@ -3367,7 +3406,7 @@ export class WorldView {
     if (!this.rain || !this.rainGeo) return;
     const sn = game.seasonMix();
     const mountain=game.height(this.look.x,this.look.z)>8;
-    const flake=sn.winter>0.3&&(mountain||sn.snow>0.35);
+    const flake=game.world.mapgen?.preset!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
     const wet =
       game.state.weather === "rain" ||
       game.state.weather === "storm" ||
@@ -3426,6 +3465,7 @@ export class WorldView {
     const c = _c;
     if(this.painterGround)this.painterGround.paint(arr,sn);
     else {
+    const snowSeason=game.world.mapgen?.preset==='desert'?0:sn.winter;
     for (let i = 0; i < pos.count; i++) {
       const h = pos.getY(i);
       const b = biome[i];
@@ -3488,9 +3528,9 @@ export class WorldView {
       const snowH = Math.max(0, Math.min(1, (h - 3.2) / 12));
       let cover = Math.max(
         0,
-        Math.min(1, sn.snow * (0.35 + snowH * 0.75) + (b === 7 || b === 5 ? sn.winter * 0.25 : 0)),
+        Math.min(1, sn.snow * (0.35 + snowH * 0.75) + (b === 7 || b === 5 ? snowSeason * 0.25 : 0)),
       );
-      if (rk === 0) cover = Math.min(1, cover + sn.winter * 0.12);
+      if (rk === 0) cover = Math.min(1, cover + snowSeason * 0.12);
       if (rk === 1) cover *= 0.72;
       if (cover > 0.02) {
         c.r = c.r + (0.93 - c.r) * cover;
@@ -3636,6 +3676,7 @@ export class WorldView {
     this.wornGarments?.dispose();this.wornGarments=null;
     this.wornArmor?.dispose();this.wornArmor=null;
     this.people?.dispose();this.people=null;
+    this.walkerContacts?.dispose();this.walkerContacts=null;
     this.animals?.dispose();this.animals=null;this.fishAdapter?.dispose();this.fishAdapter=null;
     this.siegeRamLayer?.dispose();this.siegeRamLayer=null;
     this.housingPackets?.dispose();this.housingPackets=null;
@@ -3737,6 +3778,7 @@ export class WorldView {
   }
 
   dispose() {
+    this.borders?.dispose();
     if (this.disposed) return;
     this.disposed = true;
     const el = this.renderer.domElement;

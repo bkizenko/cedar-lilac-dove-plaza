@@ -70,7 +70,7 @@ export const PAINTER_FRAGMENT_PARS=`
  vec3 pSoilOf(vec4 rw){float sh=max(0.,1.-rw.x-rw.y-rw.z-rw.w);return SANDSTONE_SOIL*rw.x+LIMESTONE_SOIL*rw.y+BASALT_SOIL*rw.z+GRANITE_SOIL*rw.w+SHALE_SOIL*sh;}
 `;
 /** After #include <color_fragment>: albedo mottling, flowers, soil, rock strata, sand ripple, shore wetness, plus the shared light-field terms. */
-export function painterColor(size:number,biomes:boolean){const dbg=(globalThis as {__PAINTER_DEBUG?:string}).__PAINTER_DEBUG;return `
+export function painterColor(size:number,biomes:boolean,desert=false){const dbg=(globalThis as {__PAINTER_DEBUG?:string}).__PAINTER_DEBUG;return `
     vec3 pN=normalize(vSurfaceNormal);
     float pSlope=1.-pN.y;
     vec2 pW=vSurfaceWorld.xz;
@@ -86,6 +86,7 @@ export function painterColor(size:number,biomes:boolean){const dbg=(globalThis a
     float pNB=pNoise(pWu/15.+vec2(9.2,1.3))*.7+pNoise(pWu/6.8+vec2(1.7,9.2))*.3;
     float pNC=pDist<70.?mix(.5,pNoise(pWu/3.2+vec2(5.,2.)),1.-smoothstep(20.,70.,pDist)):.5;
     float pND=pDist<26.?mix(.5,pNoise(pWu*vec2(4.6,12.)+vec2(1.,8.)),1.-smoothstep(5.,26.,pDist)):.5;
+    ${desert?'pSand=duneCover(pNA)*(1.-surfaceSnow*.9);':''}
     float pRockRaw=clamp(vSurfaceRock,0.,1.)*(1.-pSand);
     float pRock=smoothstep(.26,.6,pRockRaw+(pNB-.5)*.36+(pNC-.5)*.2*pNear);
     float pSnow=clamp(surfaceSnow,0.,1.);
@@ -97,6 +98,7 @@ export function painterColor(size:number,biomes:boolean){const dbg=(globalThis a
     // geology: rock family weights, soil depth, scree, height above the local water, bed tilt
     vec4 pRW=vGeoRock;float pSoilD=clamp(vGeoState.x,0.,1.),pScree=clamp(vGeoState.y,0.,1.),pRel=vGeoState.z,pTilt=vGeoState.w;
     vec3 pBase=diffuseColor.rgb;
+    ${desert?'pBase=mix(pBase,floodplainColor(pBase,pNA,pNB,pSand),smoothstep(-.1,.38,pRel));':''}
     // 0. worn routes (routeWear.ts, one soft-edged field texture). Wear thins the grass first, then bares the local soil; it never adds geometry.
     vec4 pTm=texture2D(pTrailMap,pW/${size.toFixed(1)}+.5);
     float pTe=pTm.r*pTrailCfg.y*smoothstep(-.15,.4,pRel)*(1.-pSand*.45);
@@ -195,7 +197,9 @@ export function painterColor(size:number,biomes:boolean){const dbg=(globalThis a
      pBase=mix(pBase,pDeb,pScM*.88);
     }
     // 5. dunes and sand: ripples run across the wind, long slip-faced crests, windward sides paler
-    float pRip=.5;
+    ${desert?`float pRip=.5+windRipple(pW,pWind,pNB);
+    pBase*=1.+(pRip-.5)*.19*pSand*pMid*(1.-pTW);
+    pBase*=1.+(pNB-.5)*.18*pSand*pMid;`:`float pRip=.5;
     float pSandish=max(pSand,pDry*smoothstep(.4,.0,pSoilD)*(1.-pRock)*.55);
     if(pSandish>.03){
      float pAlong=dot(pW,pWind);float pAcross=dot(pW,vec2(-pWind.y,pWind.x));
@@ -204,7 +208,7 @@ export function painterColor(size:number,biomes:boolean){const dbg=(globalThis a
      pBase*=1.+(pRip-.5)*.13*pSandish*pNear+(pND-.5)*.07*pSand*pNear;
      pBase*=1.+(pLee-.5)*.2*pSand*pMid;
      pBase=mix(pBase,pBase*vec3(1.08,.97,.82),pSand*smoothstep(.3,.9,pNoise(pW/9.))*.4);
-    }
+    }`}
     // 6. water margins: wet dark band, bleached dry strand with pebbles, shallow bed gravel and sand bars, deep silt
     float pWetD=pLm.b*16.0;
     float pWet=1.-smoothstep(.15,2.1+pNoise(pW/3.4)*1.7,pWetD);

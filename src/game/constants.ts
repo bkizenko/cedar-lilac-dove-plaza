@@ -73,7 +73,7 @@ export const BUILDINGS: Record<
   stonewall: {name:"Stone wall",w:4,d:4,food:0,wood:0,stone:12,pop:0,hp:1000,age:2,hint:"Strong 4m defensive section. Raiders must break through or find a gap."},
   trench: {name:"Defensive trench",w:4,d:4,food:0,wood:0,stone:0,pop:0,hp:300,age:0,hint:"Dig an earthwork: crossing takes twice as long for everyone. Leave clear approaches for workers."},
   moat: {name:"Flooded moat",w:4,d:4,food:0,wood:4,stone:4,pop:0,hp:500,age:4,hint:"Medieval water-fed earthwork near a shore or river. Crossing is four times slower. Leave a dry gate approach."},
-  fibreWorkshop:{name:"Fibre and basket shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Two shared staffed slots. Spin harvested bast yarn, weave cloth, twist cordage and make owned baskets. Two real shared slots; new methods follow delivered practice. No ingredients appear on construction."},
+  fibreWorkshop:{name:"Clothing shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Sew a tunic from 2 raw hides or 4 plant fibre. Spin yarn, weave cloth and baskets, twist cordage and work wool. Two shared work slots."},
   potter:{name:"Pottery shelter",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:200,age:0,hint:"Two shared shaping/drying slots. Shape four clay with two water in 30s instead of90 at a hearth. Covered clay drying resists rain; real pickup required."},
   kiln:{name:"Pottery kiln",w:4,d:4,food:0,wood:8,stone:8,pop:0,hp:260,age:0,hint:"Two firing slots: actual dried ware and two logs,45s instead of90s/four logs at a hearth. Fired vessels can equip water carriers; failed ware is recorded."},
   smokehouse: {name:"Smokehouse",w:4,d:4,food:0,wood:12,stone:6,pop:0,hp:240,age:0,hint:"Two staffed smoking slots. Preserve four real meat or fish with one log and 30 work seconds, instead of two logs and 60 at a hearth."},
@@ -87,7 +87,7 @@ export const BUILDINGS: Record<
   snare: {name:"Snare",w:3,d:3,food:0,wood:3,stone:0,pop:0,hp:40,age:0,hint:"Cheap wild trap: catches birds and small or medium game near it over time, no chase. Send a worker to check it; each catch uses 1 food as bait, the catch is limited by the animals about, hides go to the hide chain, and meat spoils if left."},
   dryrack: {name:"Food and skin drying rack",w:4,d:3,food:0,wood:4,stone:0,pop:0,hp:180,age:0,hint:"Two loaded batch slots: skins need tending; meat and fish need loading, drying weather, then physical pickup. Rain rewets food and freezing pauses drying."},
   tanner: {name:"Tanning yard",w:4,d:4,food:0,wood:8,stone:2,pop:0,hp:180,age:0,hint:"Tan cleaned hides using actual bark tannin, collected water and worker time."},
-  tailor: {name:"Skin sewing shelter",w:4,d:4,food:0,wood:8,stone:0,pop:0,hp:180,age:0,hint:"Sew simple clothes straight from 2 raw hides or 4 plant fibre (heavy for cold, light for heat), or from dried skins and leather. Finished clothes must be delivered and worn."},
+  tailor: {name:"Clothing shelter",w:4,d:4,food:0,wood:8,stone:0,pop:0,hp:180,age:0,hint:"Sew a tunic from 2 raw hides or 4 plant fibre. Spin yarn, weave cloth and baskets, twist cordage and work wool. Two shared work slots."},
   townhall: {
     name: "Town Hall",
     w: 10,
@@ -243,7 +243,7 @@ export const BUILDINGS: Record<
     age: 4,
     hint: "Stone stronghold. +6 population.",
   },
-  pen: {name:"Animal pen",w:10,d:10,food:0,wood:18,stone:0,pop:0,hp:260,age:0,hint:"Capture wild goats and lead them home. Drag to size. Capacity follows usable area; keepers haul real winter feed, tend finite pasture and care for breeding pairs."},
+  pen: {name:"Animal pen",w:10,d:10,food:0,wood:18,stone:0,pop:0,hp:260,age:0,hint:"Drag to size. Choose a species to send a handler. Keep a breeding pair and assign a keeper."},
   stables: {
     name: "Stables",
     w: 8.4,
@@ -634,7 +634,7 @@ export const BUILD_ORDER: BldType[] = [
   "powerStation",
   "machineShop",
   "telegraphOffice",
-  "hearth", "threshingFloor", "grindingStone", "oven", "smokehouse","butcher","dryrack","tanner","tailor","potter","kiln","fibreWorkshop","snare","vineyard","press",
+  "hearth", "threshingFloor", "grindingStone", "oven", "smokehouse","butcher","dryrack","tanner","tailor","potter","kiln","snare","vineyard","press",
   "cairn","grove",
   "well","cistern","greatCistern","watermill","windmill","aqueduct","canal",
 ];

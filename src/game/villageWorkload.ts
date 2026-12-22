@@ -1,3 +1,4 @@
+import {isClothingShelter,matchesWorkplace} from './workplaceTypes';
 import {penBeddingReport,PEN_BEDDING_RULES} from './penBedding';
 import {ageHas} from './ageBenefits';
 import {bridgeWorkSeconds} from './bridgeSpans';
@@ -20,6 +21,7 @@ import{CROP_TRIAL_RULES}from'./cultivation';
 import{FIBRE_RULES}from'./fibre';
 import {productionPracticeRate,observationRequired} from './productionPractice';
 import {penPastureReport} from './penPasture';
+import {storedFeedPerSecond} from './penNutrition';
 import {PEN_RULES} from './penGeometry';
 import {POTTERY_RULES,waterVesselCapacity} from './pottery';
 import {productionRemainingWork,productionRecovery,PRODUCTION_RECIPES,productionSlots,productionOutputStorageIssue,productionParkingStorageIssue,floorCerealRecipes,grainBatchIssue} from './production';
@@ -33,7 +35,7 @@ import {predisposition} from './people';
 import {farmToolRate,FARM_TOOLS} from './farmTools';
 import {craftingBenches,craftingWorkplaceRate} from './crafting';
 import {carryingCapacity,loadedHaulSpeed} from './haulage';
-import {plotArea,fieldCrewSlots,expansionCost} from './plots';
+import {plotArea,fieldCrewSlots,expansionBalance,expansionStatus} from './plots';
 import {planMissing} from './construction';
 import {supplyDrops} from './campAnchor';
 import {survivalStatus,SURVIVAL_RULES} from './survivalNeeds';
@@ -108,7 +110,7 @@ export function measureVillageWorkload(g:Game,team=0,options:{horizonSeconds?:nu
   if(p.phase!=='paused'&&u)productionTravellers.add(u.id);
  }
  for(const u of residents){const w=u.armorRepair;if(!w)continue;const b=g.state.buildings.find(b=>b.id===w.workplaceId&&g.finished(b)),paused=w.phase==='paused',away=outsideRole(g,u),effort=(1+Math.min(.3,(u.craftingXP||0)/1200))*craftingWorkplaceRate(b),walk=w.phase==='traveling'&&b?travel(u,b.x,b.z):0;add({id:`armor-repair:${u.id}`,label:'Repair padded armor',category:'Maintenance',personSeconds:(ARMOR_REPAIR_RULES.workSeconds-w.progress)/effort+walk,status:paused?'paused':!b||away?'blocked':'active',actorIds:paused?[]:[u.id],priority:400,blocker:paused?'Repair paused; original armor and paid patches retained':!b?'Original tailor unavailable':away||null},true);}
- for(const u of residents){const w=u.garmentRepair;if(!w)continue;const b=g.state.buildings.find(b=>b.id===w.workplaceId&&b.team===team&&b.type==='tailor'&&g.finished(b)),paused=w.phase==='paused',away=outsideRole(g,u),effort=(1+Math.min(.3,(u.craftingXP||0)/1200))*craftingWorkplaceRate(b),walk=w.phase==='traveling'&&b?cachedWalk(u,(x,z)=>Math.abs(x-b.x)<=b.w*.5+6&&Math.abs(z-b.z)<=b.d*.5+6,travel(u,b.x,b.z)):0;
+ for(const u of residents){const w=u.garmentRepair;if(!w)continue;const b=g.state.buildings.find(b=>b.id===w.workplaceId&&b.team===team&&isClothingShelter(b.type)&&g.finished(b)),paused=w.phase==='paused',away=outsideRole(g,u),effort=(1+Math.min(.3,(u.craftingXP||0)/1200))*craftingWorkplaceRate(b),walk=w.phase==='traveling'&&b?cachedWalk(u,(x,z)=>Math.abs(x-b.x)<=b.w*.5+6&&Math.abs(z-b.z)<=b.d*.5+6,travel(u,b.x,b.z)):0;
   add({id:`garment-repair:${u.id}`,label:`Repair ${ITEM_NAMES[w.garment.item]}`,category:'Maintenance',personSeconds:garmentRepairRemainingWork(u)/effort+walk,status:paused?'paused':!b||away?'blocked':'active',actorIds:paused?[]:[u.id],priority:400,blocker:paused?'Repair paused; original garment and paid patches retained':!b?'Original tailor unavailable':away||null},true);
  }
  for(const u of eligible){const w=u.housingUse;if(w){const b=g.state.buildings.find(b=>b.id===w.buildingId&&g.finished(b));add({id:`housing-use:${u.id}`,label:'Try the real home and learn its method',category:'Practical learning',personSeconds:Math.max(0,HOUSING_RULES.demonstrationSeconds-w.seconds)+(b?travel(u,b.x,b.z):0),status:w.paused?'paused':b?'active':'blocked',actorIds:w.paused?[]:[u.id],priority:350,blocker:w.paused?'Home trial paused':b?null:'The actual prototype is unavailable'},true);}}
@@ -154,7 +156,7 @@ export function measureVillageWorkload(g:Game,team=0,options:{horizonSeconds?:nu
    add({id:`build:${b.id}`,label:`Build ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-b.build)*need/meanStrength,status:b.planPaused?'paused':missing.length?'blocked':assigned.length?'active':'queued',actorIds:assigned,priority:400,blocker:b.planPaused?'Plan paused':missing.length?'Materials missing: '+missing.map(n=>`${n.amount} ${n.kind}`).join(', ')+(missing.some(n=>n.kind==='stone')&&team===0&&stoneSupplyHint(g,team)?` · ${stoneSupplyHint(g,team)}`:''):null});
    if(b.plannedCost&&!b.planPaused)for(const kind of['food','wood','stone','copper','iron'] as const)planned[kind]=(planned[kind]||0)+(b.plannedCost[kind]||0);
   }
-  if(b.expansion){const e=b.expansion;if(!e.paid){const cost=expansionCost(b,e);for(const kind of ['wood','stone'] as const)planned[kind]=(planned[kind]||0)+(cost[kind]||0);}const area=plotArea({...b,...e})-plotArea(b);add({id:`expand:${b.id}`,label:`Extend ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-e.progress)*(BUILD_TIME[b.type]||16)*area,status:e.paid?assigned.length?'active':'queued':'blocked',actorIds:assigned,priority:380,blocker:e.paid?null:'Extension materials not yet paid'});}
+  if(b.expansion){const e=b.expansion,ready=e.paid||g.canAfford(b.team,expansionBalance(b));if(!e.paid){const cost=expansionBalance(b);for(const kind of ['wood','stone'] as const)planned[kind]=(planned[kind]||0)+(cost[kind]||0);}const area=plotArea({...b,...e})-plotArea(b);add({id:`expand:${b.id}`,label:`Extend ${BUILDINGS[b.type].name}`,category:'Construction',personSeconds:(1-e.progress)*(BUILD_TIME[b.type]||16)*area,status:ready?assigned.length?'active':'queued':'blocked',actorIds:assigned,priority:380,blocker:ready?null:expansionStatus(g,b)});}
   if(!g.finished(b)||b.plannedCost)continue;
   if(b.type==='farm'&&b.fallowYear!==cal.year){const c=b.crop?.year===cal.year?b.crop:undefined,area=plotArea(b),crew=workersAt(b.id),pool=crew.length?crew:ratePeople,phase=cal.phase;
    const tools=pool.map(u=>farmToolRate(u,phase)).sort((a,b)=>b-a).slice(0,fieldCrewSlots(b)),toolRate=tools.length?tools.reduce((n,v)=>n+v,0)/tools.length:1,econ=team===0&&ageHas(g.state,3,'econ')?1.4:1;
@@ -169,7 +171,7 @@ export function measureVillageWorkload(g:Game,team=0,options:{horizonSeconds?:nu
   if(b.type==='warehouse'&&stock.food>0){const care=Math.max(0,r.desiredStoreCare-(b.storeCare||0)+H/r.preservationCareDecaySeconds),work=Math.ceil(care/r.preservationCarePerBatch)*r.preservationWorkSeconds;
    const reserve=preservationTimberReserve(g,team),blocked=stock.wood<reserve+1?`Preservation keeps ${reserve} logs in reserve`:reserveSeconds(g,team)<240?'Store care waits for 240 seconds of ready meals':null;add({id:`store:${b.id}`,label:'Maintain store preservation',category:'Food preservation',personSeconds:work,status:blocked?'blocked':workersAt(b.id).length?'active':'queued',actorIds:workersAt(b.id).map(u=>u.id),priority:350,blocker:blocked});}
   if(b.type==='pen'){const herd=(g.state.livestock??[]).filter(a=>a.pen===b.id&&a.hp>0&&a.ledBy===undefined),keepers=eligible.filter(u=>u.husbandryWork?.pen===b.id&&u.husbandryWork.action==='care'&&!u.husbandryWork.paused&&!u.husbandryWork.releaseAfterWater&&!u.husbandryWork.releaseAfterBedding);
-   if(herd.length){const bedding=penBeddingReport(g,b),beddingNeed=bedding.usePerSecond*H,beddingCareFactor=1-(1-PEN_BEDDING_RULES.careDecayMultiplier)*Math.min(1,bedding.units/Math.max(1e-12,beddingNeed)),beddingUnits=Math.min(stock.items?.straw||0,Math.max(0,bedding.capacity-bedding.units-bedding.inTransit)+beddingNeed),beddingHaul=Math.ceil(beddingUnits/PEN_BEDDING_RULES.loadUnits)*(trip(b.x,b.z,keepers[0]??ratePeople[0])*2+PEN_BEDDING_RULES.laySeconds);const pasture=penPastureReport(g,b),care=Math.max(0,.8-(b.pasture?.care||0)+H*PEN_RULES.careDecayPerAnimalSecond*pasture.careDemand*beddingCareFactor)/r.careGainPerWorkSecond,grass=pasture.winter?0:pasture.biomassFood+pasture.regrowthPerSecond*H,feed=Math.max(0,pasture.demandPerSecond*H-grass-(b.pasture?.feed||0)),person=keepers[0]??ratePeople[0],load=Math.min(carry('food',person),Math.max(8,Math.ceil(pasture.demandPerSecond*90))),haul=Math.ceil(feed/Math.max(1,load))*trip(b.x,b.z,person)*2,water=penWaterReport(g,b),waterNeed=water.enabled?Math.max(0,water.demand*H-water.liters-water.inTransit):0,waterHaul=Math.ceil(waterNeed/PEN_WATER_RULES.loadLiters)*trip(b.x,b.z,person)*2;
+   if(herd.length){const bedding=penBeddingReport(g,b),beddingNeed=bedding.usePerSecond*H,beddingCareFactor=1-(1-PEN_BEDDING_RULES.careDecayMultiplier)*Math.min(1,bedding.units/Math.max(1e-12,beddingNeed)),beddingUnits=Math.min(stock.items?.straw||0,Math.max(0,bedding.capacity-bedding.units-bedding.inTransit)+beddingNeed),beddingHaul=Math.ceil(beddingUnits/PEN_BEDDING_RULES.loadUnits)*(trip(b.x,b.z,keepers[0]??ratePeople[0])*2+PEN_BEDDING_RULES.laySeconds);const pasture=penPastureReport(g,b),care=Math.max(0,.8-(b.pasture?.care||0)+H*PEN_RULES.careDecayPerAnimalSecond*pasture.careDemand*beddingCareFactor)/r.careGainPerWorkSecond,grass=pasture.winter?0:pasture.biomassFood+pasture.regrowthPerSecond*H,storedDemand=storedFeedPerSecond(g,b),feed=Math.max(0,Math.max(storedDemand*H,pasture.demandPerSecond*H-grass)-(b.pasture?.feed||0)),person=keepers[0]??ratePeople[0],load=Math.min(carry('food',person),Math.max(4,Math.ceil((storedDemand||pasture.demandPerSecond)*90))),haul=Math.ceil(feed/Math.max(1,load))*trip(b.x,b.z,person)*2,water=penWaterReport(g,b),waterNeed=water.enabled?Math.max(0,water.demand*H-water.liters-water.inTransit):0,waterHaul=Math.ceil(waterNeed/PEN_WATER_RULES.loadLiters)*trip(b.x,b.z,person)*2;
     add({id:`herd:${b.id}`,label:keepers.length?'Assigned herd keepers':'Maintain herd care, feed and drinking water',category:'Husbandry',personSeconds:keepers.length?H*keepers.length:care+haul+waterHaul+beddingHaul,status:keepers.length?'active':'queued',actorIds:keepers.map(u=>u.id),priority:700,blocker:!keepers.length?`Keeper not assigned · ${pasture.keepersNeeded} keeper slots for this herd${feed>0?` · ${Math.ceil(feed)} plant feed needs hauling`:''}${waterNeed>0?` · ${waterNeed.toFixed(1)} L drinking water needs hauling`:''}`:null,units:feed});}}
  }
  const cerealProjects=[...new Map((g.state.production?.projects||[]).map(p=>[p.id,p])).values()]
@@ -208,7 +210,7 @@ export function measureVillageWorkload(g:Game,team=0,options:{horizonSeconds?:nu
  if(team===0){
   const tribe=g.tribe(team),grain=tribe.foodLots?.grain?foodInventory(tribe).grain:0,flour=tribe.items?.flour??0;
   const sites=g.state.buildings.filter(b=>b.team===team&&g.finished(b));
-  const enabled=(keys:typeof breadRecipes)=>keys.filter(key=>sites.some(b=>b.type===PRODUCTION_RECIPES[key].workplace&&
+  const enabled=(keys:typeof breadRecipes)=>keys.filter(key=>sites.some(b=>matchesWorkplace(b.type,PRODUCTION_RECIPES[key].workplace)&&
    (b.type!=='hearth'||g.state.autoWorkEnabled!==false)&&!grainBatchIssue(g,team,key,b)));
   const ovens=enabled(breadRecipes),mills=enabled(grindingRecipes);
   const suppliedOvens=ovens.filter(key=>tribe.wood>=PRODUCTION_RECIPES[key].wood&&(tribe.survival?.waterLiters??0)>=PRODUCTION_RECIPES[key].water);

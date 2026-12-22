@@ -3,7 +3,7 @@ import {provinceAt,ecologicalConditionsAt} from './ecologicalProvinces';
 import {landformLabelsEnabled,landformHabitatAt} from './landformLabels';
 import type {ResourceNode} from "./types";
 import type { Game } from "./sim";
-import {seasonalTemperature} from './yearClimate';
+import {desertTemperature,seasonalTemperature} from './yearClimate';
 import {yearSecondsOf,yearScaleOf} from './calendarPacing';
 export const HABITATS = {
   plains: { name: "Grassland", crops: 1.2, forage: 1, timber: 0.85, winterFood: 1.08, advice: "Open fertile ground favors fields. Store the autumn harvest; timber is slower to collect." },
@@ -57,8 +57,24 @@ export function soilQuality(g: Game, x: number, z: number) {
 
 /** Rain-fed cultivation remains possible; drought penalizes ground far from water. */
 export function cropWater(g:Game,x:number,z:number) {
+  if(g.state.worldOptions?.preset==='desert')return desertFieldMoisture(g.state.weather,droughtWaterPotential(g,x,z));
   if(g.state.weather!=="drought")return 1;
   return droughtWaterPotential(g,x,z);
+}
+
+/** Desert fields depend on groundwater even in clear weather. A completed
+ * irrigation channel uses the same supply input as a natural riverbank. */
+export function desertFieldMoisture(weather:Game['state']['weather'],supply:number){
+  if(weather==='rain'||weather==='storm')return 1;
+  if(weather==='flood')return Math.min(1,0.55+supply);
+  if(weather==='drought')return Math.max(0.35,supply);
+  return Math.min(1,0.5+0.65*supply);
+}
+export function desertFieldWater(g:Game,current:number,supply:number,dt:number){
+  const target=desertFieldMoisture(g.state.weather,supply);
+  const wet=g.state.weather==='rain'||g.state.weather==='storm'||g.state.weather==='flood';
+  const change=dt/yearSecondsOf(g.state)*(wet?6:g.state.weather==='drought'?2.8:1.2);
+  return current+Math.max(-change,Math.min(change,target-current));
 }
 
 export function droughtWaterPotential(g:Game,x:number,z:number){
@@ -69,14 +85,18 @@ export function droughtWaterPotential(g:Game,x:number,z:number){
 /** Local weather drives real spoilage, not merely the calendar label. */
 export function climateAt(g:Game,x:number,z:number,time=g.state.time,weather=g.state.weather) {
   const habitat=habitatAt(g,x,z);
-  let temperature=seasonalTemperature(g.state.seed,time,yearSecondsOf(g.state))-Math.max(0,g.height(x,z)-4)*.18;
+  const desert=g.state.worldOptions?.preset==='desert';
+  const ambient=desert?desertTemperature(g.state.seed,time,yearSecondsOf(g.state),weather,g.world.mapgen?.seaTemperatureC)
+    :seasonalTemperature(g.state.seed,time,yearSecondsOf(g.state));
+  let temperature=ambient-Math.max(0,g.height(x,z)-4)*.18;
   let humidity=habitat===HABITATS.forest?.76:habitat===HABITATS.hills?.47:.6;
   if(g.world.ecology){const e=ecologicalConditionsAt(g.world.ecology,x,z);temperature+=e.temperatureOffsetCelsius;humidity=e.moisture;}
   if(weather==="rain"||weather==="storm"||weather==="flood")humidity+=.2;
   if(weather==="mist")humidity+=.1;
-  if(weather==="drought"){temperature+=5;humidity-=.28;}
+  if(weather==="drought"){if(!desert)temperature+=5;humidity-=.28;}
   if(weather==="frost")temperature-=5;
-  return {temperature:difficultyTemperature(g,temperature),humidity:Math.max(.15,Math.min(1,humidity))};
+  const adjusted=difficultyTemperature(g,temperature);
+  return {temperature:desert?Math.max(2,adjusted):adjusted,humidity:Math.max(.15,Math.min(1,humidity))};
 }
 
 /** One ordinary seasonal harvest stresses a patch; repeated stripping can exhaust it. */
@@ -117,7 +137,11 @@ export function wildPlantCapacity(g:Game,n:ResourceNode,species:WildPlantSpecies
 export function initializeWildPlants(g:Game){
  if(wildPlantsEnabled(g))return;
  (g.state as SeasonalGame).wildPlantVersion=1;
- for(const n of g.state.forage){const species=wildPlantSpecies(g,n),initial=wildPlantCapacity(g,n,species)*WILD_PLANT_PROFILES[species].initialStandingFraction;
+ initializeNewForage(g,g.state.forage);
+}
+export function initializeNewForage(g:Game,nodes:ResourceNode[]){
+ if(!wildPlantsEnabled(g))return;
+ for(const n of nodes){const species=wildPlantSpecies(g,n),initial=wildPlantCapacity(g,n,species)*WILD_PLANT_PROFILES[species].initialStandingFraction;
   n.amount=initial;n.regenT=0;(n as SeasonalNode).wildPlant={version:1,species,year:Math.floor(g.state.time/yearSecondsOf(g.state)),initialFood:initial,producedThisYear:0,grownTotal:0,harvestedTotal:0,lostTotal:0,lastTimeSeconds:g.state.time};
  }
 }

@@ -99,7 +99,7 @@ export const TEXTURE_SIZES={standard:128,high:192,ultra:256} as const;
 export const textureSizeFor=(level:'standard'|'high'|'ultra')=>TEXTURE_SIZES[level]??128;
 
 // ---------------------------------------------------------------- material choice (per civ course / palette id / age)
-const COURSE_LAYER:Record<string,MaterialLayer>={rockcut:'rubble',smooth:'plaster',brick:'mudbrick',timberPaper:'plaster',laterite:'ashlar',ashlar:'ashlar',rammed:'mudbrick',polygonal:'rubble',stucco:'plaster',weave:'reed',wattle:'wattle',log:'timber',felt:'hide',turf:'turf',thatch:'thatch',tile:'tile',plank:'plank',beam:'timber',cloth:'hide',earth:'mudbrick'};
+const COURSE_LAYER:Record<string,MaterialLayer>={rockcut:'ashlar',smooth:'plaster',brick:'mudbrick',timberPaper:'plaster',laterite:'ashlar',ashlar:'ashlar',rammed:'mudbrick',polygonal:'rubble',stucco:'plaster',weave:'reed',wattle:'wattle',log:'timber',felt:'hide',turf:'turf',thatch:'thatch',tile:'tile',plank:'plank',beam:'timber',cloth:'hide',earth:'mudbrick'};
 const ID_LAYER:Record<string,MaterialLayer|null>={woodLight:'plank',woodMid:'timber',woodDark:'timber',woodEdge:'timber',woodInlay:'plank',trunk:'timber',thatch:'thatch',straw:'thatch',shingle:'plank',tile:'tile',slate:'slate',stone:'ashlar',stoneDark:'rubble',plaster:'plaster',mud:'mudbrick',cloth:'hide',clothRed:'hide',clothBlue:'hide',
  recess:null,foliage:null,foliageDark:null,moss:null,water:null,fire:null,iron:null};
 /** The layer a part material draws with, or NO_LAYER. `course` is the civ swatch's construction course, `era` the building's age (stone is rubble before era 2, ashlar after). */

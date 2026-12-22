@@ -1,3 +1,4 @@
+import {matchesWorkplace} from './workplaceTypes';
 import {playerTradeModel,type PlayerTradeModel} from './playerTrade';
 import {wondersModel} from './wonderPanelModel';
 import {navalOwnerControls,type NavalOwnerControlsModel} from './navalOwnerControls';
@@ -162,7 +163,7 @@ export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadMod
  if(query.kind==='recipe-issues'){
   const b=g.state.buildings.find(b=>b.id===query.workplaceId&&b.team===0&&g.finished(b));
   if(!b)throw new Error('Original owned finished workplace is unavailable');
-  const recipes=(Object.entries(PRODUCTION_RECIPES) as [ProductionRecipe,typeof PRODUCTION_RECIPES[ProductionRecipe]][]).filter(([,r])=>r.workplace===b.type);
+  const recipes=(Object.entries(PRODUCTION_RECIPES) as [ProductionRecipe,typeof PRODUCTION_RECIPES[ProductionRecipe]][]).filter(([,r])=>matchesWorkplace(b.type,r.workplace));
   return{kind:query.kind,workplaceId:b.id,issues:recipes.map(([recipe])=>({recipe,issue:productionIssue(g,recipe,b.id)}))};
  }
  const u=g.state.units.find(u=>u.id===query.unitId&&u.team===0&&u.hp>0&&!u.prisoner);

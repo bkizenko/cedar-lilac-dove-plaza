@@ -13,7 +13,7 @@ import {resourceFull} from './storageCaps';
 import {orderConstruction} from './construction';
 import {hasConstructionWork} from './constructionTargets';
 import {pendingSitePreparation} from './sitePreparation';
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {survivalStatus,beginWaterCollection,SURVIVAL_RULES} from './survivalNeeds';
 import {planMissing} from './construction';
 import {planPlayerQuarry,workedOutcropExists,nearestOutcrop} from './settlement';
@@ -29,7 +29,7 @@ const alerted=new WeakSet<Game['state']>(),lastRescue=new WeakMap<Game['state'],
 const rescued=new WeakMap<Game['state'],Map<number,ResKind>>();
 
 const adults=(g:Game)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u));
-const waitingAdults=(g:Game)=>adults(g).filter(u=>!u.jobLock&&!u.expedition&&!u.scout&&!u.trade&&(u.order==='hold'||u.order==='idle'));
+const waitingAdults=(g:Game)=>adults(g).filter(u=>availableToPlanner(u)&&u.order!=='gather');
 const adultCount=(g:Game)=>adults(g).length;
 /** Still doing exactly what the rescue gave them (no re-order since); only these may be moved again. */
 const stillRescued=(st:Game['state'],u:Unit)=>{const job=rescued.get(st)?.get(u.id);return !!job&&u.jobLock===true&&u.job===job&&!u.expedition&&!u.scout&&!u.trade&&u.hp>0;};
@@ -61,7 +61,7 @@ function rescueBuilders(g:Game){
   if(!hasConstructionWork(b)||st.units.some(u=>u.hp>0&&u.team===0&&(u.buildOrder===b.id||u.sitePreparationId===b.id)))continue;
   live.add(b.id);const first=seen.get(b.id)??st.time;seen.set(b.id,first);
   if(st.time-first<BUILDER_RESCUE_SECONDS)continue;
-  const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&u.order!=='build'&&(!u.jobLock||(rescued.get(st)?.has(u.id)??false)||u.job==='food'||u.job==='wood'||u.job==='stone')).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock)||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+  const pool=adults(g).filter(u=>!u.militia&&(availableToPlanner(u)||stillRescued(st,u)&&!u.buildOrder&&!u.constructionQueue&&!u.stationOnArrival&&!u.carry&&u.order==='gather'&&!hasTaskCommitment(u))).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock)||Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
   const u=pool[0];if(!u)continue;
   if(orderConstruction(g,b,[u])){seen.set(b.id,st.time);g.banner('A building site had no builder for a while: one resident was sent to it.',6);}
  }
@@ -88,7 +88,7 @@ function rescueMaterials(g:Game){
  if((materialClock.get(st)??-Infinity)>st.time)return;materialClock.set(st,st.time+MATERIAL_RESCUE_RULES.reviewSeconds);
  const short=materialShortages(g),hands0=materialHands.get(st)??new Map<number,'wood'|'stone'>();materialHands.set(st,hands0);
  // Hands lent to a finished need go back to Food (the order the player gave them); anyone re-ordered since is left alone.
- {const back:Unit[]=[];for(const [id,kind] of [...hands0]){const u=st.units.find(x=>x.id===id);if(!u||u.hp<=0||!u.jobLock||u.job!==kind){hands0.delete(id);continue;}if(!short.some(m=>m.kind===kind)){back.push(u);hands0.delete(id);}}
+ {const back:Unit[]=[];for(const [id,kind] of [...hands0]){const u=st.units.find(x=>x.id===id);if(!u||u.hp<=0||!u.jobLock||u.stationOnArrival||u.job!==kind){hands0.delete(id);continue;}if(!short.some(m=>m.kind===kind)){back.push(u);hands0.delete(id);}}
   if(back.length){const before=g.selectedUnits().map(u=>u.id);g.clearSelect();for(const u of back)u.selected=true;g.assignJob('food');g.clearSelect();for(const u of st.units)if(before.includes(u.id))u.selected=true;}}
  if(!short.length)return;
  const parts:string[]=[];
@@ -98,7 +98,7 @@ function rescueMaterials(g:Game){
    if(planPlayerQuarry(g,true))continue;
    // No outcrop is even known: one scout goes looking (a hut and a warehouse waited 900 s on "No stone is known nearby").
    if(!nearestOutcrop(g,0,400)&&!adults(g).some(u=>u.order==='explore'||u.expedition||u.exploreAfterDelivery)&&reserveSeconds(g,0)>=90){
-    const scout=[...waitingAdults(g),...adults(g).filter(u=>u.jobLock&&u.job==='food'&&u.order==='gather')].find(u=>u.carry===0&&!u.militia&&!u.emergency&&!u.buildOrder&&!u.waterWork&&!u.studyCrop);
+    const scout=[...waitingAdults(g),...adults(g).filter(u=>stillRescued(st,u)&&u.job==='food'&&u.order==='gather')].find(u=>u.carry===0&&!u.militia&&!u.emergency&&!u.buildOrder&&!u.waterWork&&!u.studyCrop);
     if(scout&&orderExploration(g,scout)===null)g.banner('Buildings are waiting for stone and no outcrop is known: one person was sent to explore for stone.',8);
    }
    continue;}
@@ -106,7 +106,7 @@ function rescueMaterials(g:Game){
   // One Food gatherer is lent while the larder holds 45 s, two while it holds six; idle people are always enough.
   const reserve=reserveSeconds(g,0),food=reserve>=45,need=Math.min(MATERIAL_RESCUE_RULES.hands,reserve>=360?2:1)-working;if(need<=0)continue;
   const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&!u.studyCrop&&!u.sitePreparationId&&u.productionProjectId===undefined&&
-   (waitingAdults(g).includes(u)||food&&u.jobLock===true&&u.job==='food'&&u.order==='gather')).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock));
+   (waitingAdults(g).includes(u)||food&&stillRescued(st,u)&&u.job==='food'&&u.order==='gather')).sort((a,c)=>Number(!!a.jobLock)-Number(!!c.jobLock));
   const hands=pool.slice(0,need);if(!hands.length)continue;
   const before=g.selectedUnits().map(u=>u.id);
   g.clearSelect();for(const u of hands)u.selected=true;g.assignJob(m.kind);
@@ -135,7 +135,7 @@ function rescueAutoBuilders(g:Game){
   if(worked)continue;
   live.add(b.id);const first=seen.get(b.id)??st.time;seen.set(b.id,first);
   if(st.time-first<AUTO_BUILDER_RULES.seconds||reserveSeconds(g,0)<AUTO_BUILDER_RULES.minReserve)continue;
-  const pool=adults(g).filter(u=>!u.militia&&!u.emergency&&!u.buildOrder&&u.sitePreparationId===undefined&&!u.jobLock&&u.carry===0&&!u.expedition&&!u.scout&&!u.trade&&!u.waterWork&&!u.studyCrop&&!u.recalled&&!u.resting&&!u.shelterId&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&!hasTaskCommitment(u)&&u.productionProjectId===undefined&&['idle','hold','gather'].includes(u.order)&&(g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b))).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
+  const pool=adults(g).filter(u=>!u.militia&&availableToPlanner(u)&&(g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b))).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
   if(pool[0]&&orderConstruction(g,b,[pool[0]]))seen.set(b.id,st.time);
  }
  for(const id of [...seen.keys()])if(!live.has(id))seen.delete(id);

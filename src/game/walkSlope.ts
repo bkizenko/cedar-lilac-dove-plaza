@@ -1,3 +1,4 @@
+import {onBridge} from './transport';
 import type {Game} from './sim';
 import {walkSlopeClass,climbPace,climbFatigueRate} from './slopeTiers';
 import type {Unit} from './types';
@@ -22,6 +23,19 @@ export function walkSlopeGrid(g:Game,width:number):Uint8Array{
   const t=Math.hypot(gx,gz);tan[iz*width+ix]=t;
   grid[iz*width+ix]=walkSlopeClass(Math.atan(t)*180/Math.PI);
  }
+ // A central difference across a narrow deck samples the riverbed and can
+ // mark a level crossing as impassably steep for wheels. Use only deck grade.
+ if(bridges)for(const b of g.state.buildings){
+  const s=b.bridge;if(!s||b.type!=='bridge'||!g.finished(b))continue;
+  const length=Math.hypot(s.bx-s.ax,s.bz-s.az);if(!length)continue;
+  const grade=Math.abs(g.travelHeight(s.bx,s.bz)-g.travelHeight(s.ax,s.az))/length;
+  const index=(v:number)=>Math.min(width-1,Math.max(0,Math.floor((v+half)/cell)));
+  for(let z=index(Math.min(s.az,s.bz)-10);z<=index(Math.max(s.az,s.bz)+10);z++)
+   for(let x=index(Math.min(s.ax,s.bx)-10);x<=index(Math.max(s.ax,s.bx)+10);x++){
+    if(!onBridge(s,(x+.5)*cell-half,(z+.5)*cell-half))continue;
+    tan[z*width+x]=grade;grid[z*width+x]=walkSlopeClass(Math.atan(grade)*180/Math.PI);
+   }
+ }
  cache.set(g,{world:g.world,heights:g.world.heights,height:g.height,rev,size:width,bridges,grid,tan});return grid;
 }
 /** F4: routing cost grid for a wheeled carrier: the walk-slope classes with every cell steeper than the carrier's wheel grade
@@ -45,7 +59,7 @@ export function stepGrade(g:Game,x:number,z:number,nx:number,nz:number){const ru
 /** Pace multiplier for a walking step: uphill is slower, a very steep descent is careful. Level = 1.
  *  F4: with the forces layer on and a unit given, a sled, pack animal or cart uses its carryPace grade term (forces/load gradeTerm);
  *  above a wheel grade limit the cart crawls at FORCES.minimumPace (routing already steers it round; it never stalls). */
-export function stepPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return 1;const k=1.5/d,gr=stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k);
+export function stepPace(g:Game,x:number,z:number,tx:number,tz:number,u?:Unit){if(g.onFinishedBridge(x,z))return 1;const d=Math.hypot(tx-x,tz-z);if(d<1e-6)return 1;const k=1.5/d,gr=stepGrade(g,x,z,x+(tx-x)*k,z+(tz-z)*k);
  const c=u&&g.state.forces?carrierOf(u):null;if(c&&c!=='person')return Math.max(FORCES.minimumPace,gradeTerm(c,gr));return climbPace(gr);}
 /** Climbing tires people: fatigue accrues only on steep uphill ground. */
 export function climbTire(g:Game,u:{fatigue?:number},x:number,z:number,tx:number,tz:number,dt:number){

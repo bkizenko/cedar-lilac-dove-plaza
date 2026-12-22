@@ -1,3 +1,8 @@
+import {tickCivicGatherings} from './civicLife';
+import {hearthLedger} from './hearthCap';
+import {fileReport} from '../realm/reports';
+import {localAuto} from './localPolicy';
+import {localFoodBalance} from './economy';
 /**
  * Settlement strain runtime, package S2 (DESIGN-languages-civs-settlements.md sections 5.4, 5.5, 6.3, 7, 9).
  *
@@ -29,7 +34,7 @@ import {PROJECT_RULES} from './project';
 import type {HallRecord,SettlementsState} from './schema';
 import {hallRouteMetres,linkScore,routeRevision} from './routes';
 import {dispatchLevy,tickJourneys} from './levy';
-import {fileAutonomousNotice,fileBreakawayDecision,resolvePending} from './decisions';
+import {clearDecision,fileAutonomousNotice,fileBreakawayDecision,resolvePending} from './decisions';
 import {daughterReady,foundDaughterCity,newHallRecord} from './daughter';
 
 export const RUNTIME_RULES={reviewSeconds:BREAKAWAY_RULES.reviewSeconds,presenceSeconds:1,leaderReachMeters:34*1.45,foreignPostMeters:60,
@@ -68,6 +73,12 @@ function onHallFounded(g:Game,hallId:number){
  if(!rec){rec=newHallRecord(hallId,'colony',g.state.time);st.halls.push(rec);}else rec.foundedAt=g.state.time;
  const hb=finishedHall(g,hallId);if(hb&&!rec.intent)hallRouteMetres(g,rec,hb,cap);
  if(rec.charter==='town'&&g.state.realm)ensurePolicy(g.state.realm,{kind:'village',hallId});
+ if(hb&&!rec.intent){
+  const name=hearthLedger(g).find(h=>h.hall===hallId)?.name??'New town';
+  const text=name+' founded · Auto Work '+(localAuto(g,hallId)?'on':'off');
+  fileReport(g,{scope:{kind:'village',hallId},severity:'notice',cause:'settlements:built',text,jump:{x:hb.x,z:hb.z}});
+  g.banner(text,8);
+ }
 }
 
 /** Realm context for overstretch: the tracked halls (capital and daughters-to-be excluded) against administrative capacity. */
@@ -86,22 +97,23 @@ export function buildHallView(g:Game,rec:HallRecord,hall:Building,capital:Buildi
  const gov=activeGovernors(g,0).find(x=>x.hall===hall.id),gv=governanceOf(g,0);
  const foreign=people.filter(u=>(u.originTeam!==undefined&&u.originTeam!==0)||u.enslavedFrom!==undefined).length;
  const kin=rec.kinSeat!==undefined&&people.some(u=>u.id===rec.kinSeat);
- const temple=s.buildings.some(b=>b.team===0&&b.type==='temple'&&b.hp>0&&g.finished(b));
+ const civic=hearthLedger(g).find(h=>h.hall===hall.id)?.civic;
  const hostile=seen.some(o=>dist(o,hall)<PROJECT_RULES.mildFrontierMeters&&!!g.tribe(o.owner)?.hostile);
  const hunger=people.length?people.reduce((n,u)=>n+clamp01((u.hunger||0)/RUNTIME_RULES.hungerScale),0)/people.length:0;
- const armedHere=people.filter(armedUnit).length;
+ const armedHere=people.filter(armedUnit).length,foods=localFoodBalance(g,hall,people);
  return{charter:rec.charter,residents,capitalResidents:counts.get(capital.id)??0,routeMetres:hallRouteMetres(g,rec,hall,capital),
-  selfSufficiency:clamp01(residents/10)*(status==='thriving'?1:status==='struggling'?.3:.7),levy:rec.levy,
+  selfSufficiency:foods.hasFoodHistory?clamp01(foods.localFood/Math.max(.1,foods.demandPerMinute)):clamp01(residents/10)*(status==='thriving'?1:status==='struggling'?.3:.7),levy:rec.levy,
   hunger,raidedUnrelieved:hall.hp<hall.maxHp*.7&&armedHere===0&&fs.guards===0,expiredRequests:0,
   foreignShare:residents>0?foreign/residents:0,dialectDistance:0,governor:gov?{quality:gov.quality,ambition:0}:null,
   foreignInfluence:near?clamp01((PROJECT_RULES.mildFrontierMeters-nd)/PROJECT_RULES.mildFrontierMeters):0,
   foreignPost:s.buildings.some(b=>b.team!==0&&b.team!==3&&b.type==='cornerstone'&&b.hp>0&&g.finished(b)&&dist(b,hall)<RUNTIME_RULES.foreignPostMeters),
   rivalDiplomacy:near?rivalProfile(g,near.owner)?.diplomacy??.5:.5,
+  ...(rec.musterAt!==undefined?{musterAge:Math.max(0,now-rec.musterAt),musterCount:rec.musterCount}:{}),
   ...(rec.coercedAt!==undefined?{coercedAge:Math.max(0,now-rec.coercedAt)}:{}),
   armedResidents:fs.guards,armedNeeded:fs.needed,linkScore:linkScore(g,hall,capital),kinSeat:kin,
   ...(rec.aidAt!==undefined?{aidAge:Math.max(0,now-rec.aidAt),aidGoods:rec.aidGoods??0}:{}),
   ...(rec.visitAt!==undefined?{leaderAge:Math.max(0,now-rec.visitAt)}:{}),
-  sharedWorks:clamp01((gv.policies.includes('festivals')?RUNTIME_RULES.sharedWorkFestivals:0)+(temple?RUNTIME_RULES.sharedWorkTemple:0)),
+  sharedWorks:clamp01((civic?.cohesion??0)*1.3),
   hostileNear:hostile?1:0,legitimacy:Math.max(0,Math.min(100,legitimacyOf(g,0))),
   frontier:{rivalMeters:fs.nearRival<500?fs.nearRival:null,claimStrength:fs.strength}};
 }
@@ -118,7 +130,7 @@ export type ReviewOutcome={hall:number;evaluation?:HallEvaluation;from?:Stage;to
 export function reviewHall(g:Game,rec:HallRecord,counts=residentCounts(g)):ReviewOutcome{
  const st=g.state.settlements!,now=g.state.time;rec.reviewedAt=now;
  const hall=g.state.buildings.find(b=>b.id===rec.hall&&b.type==='townhall');
- if(!hall||hall.hp<=0||hall.team!==0){st.halls=st.halls.filter(h=>h!==rec);if(st.nextReviewIndex>=Math.max(1,st.halls.length))st.nextReviewIndex=0;return{hall:rec.hall,skipped:'lost'};}
+ if(!hall||hall.hp<=0||hall.team!==0){clearDecision(g,rec);st.halls=st.halls.filter(h=>h!==rec);if(st.nextReviewIndex>=Math.max(1,st.halls.length))st.nextReviewIndex=0;return{hall:rec.hall,skipped:'lost'};}
  if(!g.finished(hall))return{hall:rec.hall,skipped:'unfinished'};
  const capital=ensureCapital(g,st);if(!capital||capital.id===rec.hall)return{hall:rec.hall,skipped:'no capital'};
  if(rec.intent==='daughter'){
@@ -138,7 +150,7 @@ export function reviewHall(g:Game,rec:HallRecord,counts=residentCounts(g)):Revie
  if(to!==from){
   const up=['loyal','restive','autonomous','breakaway'].indexOf(to)>['loyal','restive','autonomous','breakaway'].indexOf(from),name=g.state.communities?.find(c=>c.hall===rec.hall)?.name??'A hall';
   lifeEvent(g,0,`${name} ${STAGE_TEXT[to]}`,hall.x,hall.z);
-  if(to!=='breakaway'&&rec.decision){delete rec.decision;}
+  if(from==='autonomous'||from==='breakaway')clearDecision(g,rec);
   if(to==='breakaway'&&rec.resolution==='tributary')delete rec.resolution;
   if(up&&to==='autonomous'){fileAutonomousNotice(g,rec,hall);if(g.state.realm){const p=ensurePolicy(g.state.realm,{kind:'village',hallId:rec.hall});p.paused=false;p.allow={...p.allow,levy:false};}}
  }
@@ -158,7 +170,13 @@ export function tickSettlements(g:Game){
  const st=g.state.settlements;if(!st)return;
  tickJourneys(g);notePresence(g,st);
  const now=g.state.time,la=lastAdopt.get(g);
- if(la===undefined||now<la||now-la>=RUNTIME_RULES.reviewSeconds){lastAdopt.set(g,now);ensureCapital(g,st);adoptHalls(g,st);}
+ if(la===undefined||now<la||now-la>=RUNTIME_RULES.reviewSeconds){
+  lastAdopt.set(g,now);ensureCapital(g,st);adoptHalls(g,st);tickCivicGatherings(g);
+  for(const row of hearthLedger(g))if(row.civic.rank==='City'){
+   const hall=finishedHall(g,row.hall);
+   if(hall&&hall.citySince===undefined){hall.citySince=now;lifeEvent(g,0,row.name+' has become a city.',hall.x,hall.z);}
+  }
+ }
  const n=st.halls.length;if(!n)return;
  const i=st.nextReviewIndex%n,rec=st.halls[i];st.nextReviewIndex=(i+1)%n;
  if(rec.reviewedAt!==undefined&&now>=rec.reviewedAt&&now-rec.reviewedAt<RUNTIME_RULES.reviewSeconds)return;

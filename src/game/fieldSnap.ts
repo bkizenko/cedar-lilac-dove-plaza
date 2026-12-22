@@ -3,7 +3,7 @@ import type {Building} from './types';
 /** Edge-to-edge snapping of marked fields. Pure reads; placement validity still goes through Game.placementIssue.
  * Fields are axis-aligned rectangles. A snapped field shares an exact edge with its neighbour (no gap), so the boundary
  * is merged and rows can run on across both plots. */
-export const FIELD_SNAP_RULES=Object.freeze({version:1,thresholdMetres:3.2,minimumOverlapMetres:1.2,mergeToleranceMetres:.35});
+export const FIELD_SNAP_RULES=Object.freeze({version:1,thresholdMetres:5,minimumOverlapMetres:1.2,mergeToleranceMetres:.35});
 /** Edge bit flags, from the plot's own point of view. */
 export const EDGE={W:1,E:2,N:4,S:8} as const;
 export type Rect={x:number;z:number;w:number;d:number};
@@ -37,10 +37,10 @@ export function snapFieldRect(g:Game,rect:Rect,team=0,ignoreId?:number):SnapResu
  // Flush a side edge with the neighbour we abut, so a row of plots lines up (rows then continue across the seam).
  const flush=(axis:'x'|'z',n:Building)=>{
   const sz=axis==='x'?'d':'w',c0=r[axis]-r[sz]/2,n0=n[axis]-n[sz]/2,c1=r[axis]+r[sz]/2,n1=n[axis]+n[sz]/2;
-  for(const d of [n0-c0,n1-c1])if(Math.abs(d)<=T&&Math.abs(d)>1e-6)return d;return 0;
+  for(const d of [n0-c0,n1-c1])if(Math.abs(d)<=T)return d;return 0;
  };
- if(bestX)r.z+=flush('z',bestX.n);
- if(bestZ)r.x+=flush('x',bestZ.n);
+ if(bestX&&!bestZ)r.z+=flush('z',bestX.n);
+ if(bestZ&&!bestX)r.x+=flush('x',bestZ.n);
  r.x=Math.round(r.x*100)/100+0;r.z=Math.round(r.z*100)/100+0;
  let mask=0;const edges:SnapEdge[]=[];
  for(const n of others){

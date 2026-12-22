@@ -16,6 +16,7 @@ import './handleDock.css';
 type Ctx={openId:string|null;toggle:(id:string)=>void;close:(id:string)=>void;groupEl:(panel:string)=>HTMLElement|null;panelEl:HTMLElement|null;modalRoot:()=>Element;report:(id:string,badge:number|null)=>void;returnFocus:()=>void};
 const DockCtx=createContext<Ctx|null>(null);
 /** Lets a card inside a slot shut its own panel (the volunteer-party card closes on an answer or Later). */
+export function useDockToggle(){return useContext(DockCtx)?.toggle;}
 export function useDockClose(){return useContext(DockCtx)?.close;}
 const stop=(e:SyntheticEvent)=>e.stopPropagation();
 const stops={onPointerDown:stop,onPointerUp:stop,onMouseDown:stop,onMouseUp:stop,onClick:stop,onDoubleClick:stop,onWheel:stop,onTouchStart:stop,onContextMenu:stop};
@@ -23,11 +24,15 @@ export type RealmSummary={/** panels on offer */count:number;/** waiting items a
 /** BT6-9: the dock panel and the Build tray share the lower-left of the screen, so they take turns:
  *  opening a panel calls `onPanelOpen` (the HUD shuts the tray) and a tray that opens (`yieldTo` true) shuts the panel and the menu.
  *  `menuHost` is the slot above the main bar where the Realm menu is drawn; `menu` / `onMenu` are owned by the HUD so the bar's Realm entry can toggle it. */
-export function HandleDock({children,onPanelOpen,yieldTo=false,menu=false,onMenu,menuHost=null,onSummary}:{children?:ReactNode;onPanelOpen?:()=>void;yieldTo?:boolean;menu?:boolean;onMenu?:(open:boolean)=>void;menuHost?:HTMLElement|null;onSummary?:(s:RealmSummary)=>void}){
+export function HandleDock({request,children,onPanelOpen,yieldTo=false,menu=false,onMenu,menuHost=null,onSummary}:{request?:{id:string};children?:ReactNode;onPanelOpen?:()=>void;yieldTo?:boolean;menu?:boolean;onMenu?:(open:boolean)=>void;menuHost?:HTMLElement|null;onSummary?:(s:RealmSummary)=>void}){
  const [groups,setGroups]=useState<Partial<Record<RealmGroup,HTMLElement|null>>>({}),[panelEl,setPanelEl]=useState<HTMLElement|null>(null);
  const groupRefs=useMemo(()=>Object.fromEntries(REALM_GROUPS.map(g=>[g.id,(el:HTMLElement|null)=>{if(el)setGroups(p=>p[g.id]===el?p:{...p,[g.id]:el});}])) as Record<RealmGroup,(el:HTMLElement|null)=>void>,[]); // stable: an inline ref callback re-fires null then node every render and looped setState (React #185)
  const rootRef=useRef<HTMLDivElement|null>(null),menuRef=useRef<HTMLDivElement|null>(null);
  const [openId,setOpenId]=useState<string|null>(null),[badges,setBadges]=useState<Record<string,number>>({});
+ const lastRequest=useRef(request);
+ useEffect(()=>{
+  if(request&&request!==lastRequest.current){lastRequest.current=request;setOpenId(request.id);}
+ },[request]);
  const setMenu=useCallback((v:boolean)=>onMenu?.(v),[onMenu]);
  useEffect(()=>{if(yieldTo){setOpenId(null);setMenu(false);}},[yieldTo,setMenu]);
  useEffect(()=>{

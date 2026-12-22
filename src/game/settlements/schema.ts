@@ -1,3 +1,5 @@
+import {xpCap} from '../skills';
+import {cleanHallFoodFlow} from './economy';
 /**
  * Settlements save schema (claude/DESIGN-languages-civs-settlements.md section 5.1: per-hall Allegiance, charters, terms).
  *
@@ -30,6 +32,7 @@ export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:Moti
  decision?:{reportId:number;expiresAt:number};
  /** S2 runtime fields, all optional (absent on S1 records and old saves). */
  reviewedAt?:number;levyAt?:number;aidGoods?:number;
+ taxGood?:'wood'|'stone';musterAt?:number;musterCount?:number;
  /** 'tributary': the hall governs itself and pays a light levy (accepted tribute) */resolution?:'tributary';
  /** the coercion contest resolves at the first review after this time */conflictUntil?:number;
  /** the hall is leaving; the executor refused (split custody) and retries at the next review */secede?:Parting;
@@ -38,7 +41,7 @@ export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:Moti
 export const PARTINGS=['recognised','expired','coerceFailed','daughter'] as const;
 export type Parting=typeof PARTINGS[number];
 /** A real carrier on the road with levy (hall -> capital) or aid (capital -> hall). Goods ride on the unit (carry/carryType). */
-export type HallJourney={id:number;kind:'levy'|'aid';hall:number;unitId:number;good:'wood'|'stone';amount:number;to:number;at:number};
+export type HallJourney={id:number;kind:'levy'|'aid';hall:number;unitId:number;good:'wood'|'stone';amount:number;to:number;at:number;nodeId?:number};
 export type DepartedHall={hall:number;team:number;how:Parting;at:number};
 export type SettlementsState={version:1;capital:number;halls:HallRecord[];nextReviewIndex:number;
  /** S2: carriers on the road (at most MAX_JOURNEYS) */journeys?:HallJourney[];
@@ -70,6 +73,8 @@ export function sanitizeHallRecord(raw:unknown):HallRecord|null{
  if(typeof r.speciality==='string'&&r.speciality.length>0&&r.speciality.length<=32)out.speciality=r.speciality;
  const d=r.decision as Record<string,unknown>|undefined;if(d&&typeof d==='object'&&int(d.reportId)&&fin(d.expiresAt))out.decision={reportId:d.reportId,expiresAt:d.expiresAt};
  for(const k of ['reviewedAt','levyAt','conflictUntil'] as const)if(fin(r[k]))out[k]=r[k] as number;
+ if(r.taxGood==='wood'||r.taxGood==='stone')out.taxGood=r.taxGood;
+ if(fin(r.musterAt)&&r.musterAt>=0&&int(r.musterCount)&&r.musterCount>=1&&r.musterCount<=3){out.musterAt=r.musterAt;out.musterCount=r.musterCount;}
  if(fin(r.aidGoods)&&r.aidGoods>0)out.aidGoods=Math.min(1000,r.aidGoods);
  if(r.resolution==='tributary')out.resolution='tributary';
  if((PARTINGS as readonly string[]).includes(r.secede as string))out.secede=r.secede as Parting;
@@ -78,7 +83,23 @@ export function sanitizeHallRecord(raw:unknown):HallRecord|null{
 }
 
 /** Repairs state.settlements in a decoded save. A record that is not a version-1 object is dropped (feature off); fields inside are repaired. */
+/** Halls also exist in villages founded before settlement politics. Clean
+ * optional local practice there too, without creating records or ranks. */
+export const SETTLEMENT_CRAFTS=['pottery','weaving','smithing','tanning','toolmaking','cooking','building'] as const;
+export type SettlementPractice=Partial<Record<typeof SETTLEMENT_CRAFTS[number],{xp:number;batches:number}>>;
 export function sanitizeSettlementsState(s:GameState){
+ for(const b of s.buildings??[]){
+  if(!b)continue;
+  if(b.localFoodFlow!==undefined){const flow=b.type==='townhall'?cleanHallFoodFlow(b.localFoodFlow,b.team,s.time):undefined;if(flow)b.localFoodFlow=flow;else delete b.localFoodFlow;}
+  if(b.localPractice===undefined)continue;
+  const clean:SettlementPractice={};
+  if(b.type==='townhall')for(const id of SETTLEMENT_CRAFTS){
+   const entry=b.localPractice?.[id];
+   if(entry&&fin(entry.xp)&&entry.xp>0&&int(entry.batches)&&entry.batches>0)
+    clean[id]={xp:Math.min(xpCap(id),entry.xp),batches:Math.min(1e9,entry.batches)};
+  }
+  if(Object.keys(clean).length)b.localPractice=clean;else delete b.localPractice;
+ }
  const raw=(s as {settlements?:unknown}).settlements;if(raw===undefined)return;
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||(raw as {version?:unknown}).version!==1){delete (s as {settlements?:unknown}).settlements;return;}
  const r=raw as Record<string,unknown>,halls:HallRecord[]=[],seen=new Set<number>();
@@ -88,7 +109,7 @@ export function sanitizeSettlementsState(s:GameState){
  const out:SettlementsState={version:1,capital,halls,nextReviewIndex:next};
  if(Array.isArray(r.journeys)){const js:HallJourney[]=[],ids=new Set<number>();for(const j of r.journeys){const x=j as Record<string,unknown>;
   if(js.length>=MAX_JOURNEYS)break;if(!x||typeof x!=='object'||!int(x.id)||ids.has(x.id)||(x.kind!=='levy'&&x.kind!=='aid')||!int(x.hall)||!int(x.unitId)||(x.good!=='wood'&&x.good!=='stone')||!fin(x.amount)||x.amount<0||!int(x.to)||!fin(x.at))continue;
-  ids.add(x.id);js.push({id:x.id,kind:x.kind,hall:x.hall,unitId:x.unitId,good:x.good,amount:x.amount,to:x.to,at:x.at});}
+  ids.add(x.id);js.push({id:x.id,kind:x.kind,hall:x.hall,unitId:x.unitId,good:x.good,amount:x.amount,to:x.to,at:x.at,...(x.kind==='levy'&&int(x.nodeId)&&x.nodeId>0?{nodeId:x.nodeId}:{})});}
   if(js.length)out.journeys=js;}
  if(Array.isArray(r.departed)){const ds:DepartedHall[]=[];for(const d of r.departed.slice(-MAX_DEPARTED)){const x=d as Record<string,unknown>;
   if(x&&typeof x==='object'&&int(x.hall)&&int(x.team)&&(PARTINGS as readonly string[]).includes(x.how as string)&&fin(x.at))ds.push({hall:x.hall,team:x.team,how:x.how as Parting,at:x.at});}

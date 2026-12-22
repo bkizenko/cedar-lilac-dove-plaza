@@ -22,7 +22,7 @@ export function coldAdvice(g:Game,team=0):ColdAdvice|null{
  else if(!hearths)fix='no hearth: build a Cooking hearth (4 logs, 4 stone) near the camp, people warm up beside a lit one';
  else if(s.fuelSeconds<R.lowFuelSeconds)fix='firewood is low: send more people to gather wood';
  else if(bare&&ready(g,team)>0)fix=`${bare} of them ${bare===1?'has':'have'} no clothes and ${ready(g,team)} garments wait in the stores: select a cold person at the stores and press Wear`;
- else if(bare)fix=`${bare} of them ${bare===1?'has':'have'} no clothes: build a Skin sewing shelter (tailor) and sew garments from hides`;
+ else if(bare)fix=`${bare} of them ${bare===1?'has':'have'} no clothes: build a Clothing shelter (tailor) and sew garments from hides`;
  else fix='clothes only add a few degrees: bring them to a lit hearth (the nearest one) or indoors until they recover';
  return{cold:cold.length,freezing,worst,tip:`${who}: ${fix}.${a?' Auto work warms people at hearths when it can.':''}`};
 }

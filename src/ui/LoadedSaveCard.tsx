@@ -3,7 +3,7 @@ import type {Engine} from '../game/engine';
 import {saveStorage} from '../game/saveStore';
 import {readSlots} from './hearth/SaveStatus';
 import {ageText,loadedSlot,type SaveSlotInfo} from './saveStatus';
-import {oldSaveNote} from './hearth/oldSaveNote';
+import {loadedSystems,oldSaveNote} from './hearth/oldSaveNote';
 import {useRecapNote} from './hearth/recapDock';
 
 export type LoadedSaveFacts={copy:string;age:string;rollback:string|null;repaired:string[]};
@@ -23,7 +23,7 @@ export function LoadedSaveCard({engine,classic=false}:{engine:Engine;classic?:bo
   let last:{operation:string}|null=null;try{last=engine.lifecycleReport().last;}catch{last=null;}
   if(!last||!['restore','import'].includes(last.operation)){setFacts(null);return;}
   let slots:SaveSlotInfo[]=[];try{slots=readSlots(saveStorage);}catch{slots=[];}
-  setFacts(loadedSaveFacts(slots,game.state.time,game.state.worldOptions,Date.now(),last.operation==='import'));
+  setFacts(loadedSaveFacts(slots,game.state.time,loadedSystems(game.state),Date.now(),last.operation==='import'));
  },[game,engine]);
  useRecapNote(!classic&&facts?{id:'loaded',label:'Loaded',heading:`Loaded: ${facts.copy}`,tally:`Saved ${facts.age}.${facts.rollback?` ${facts.rollback}.`:''}`,detail:facts.repaired.length>0?{summary:`Started fresh in this older save (${facts.repaired.length})`,items:facts.repaired}:undefined,dismiss:()=>setFacts(null)}:null);
  if(!facts||!classic)return null;

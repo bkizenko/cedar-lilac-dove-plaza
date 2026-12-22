@@ -1,3 +1,4 @@
+import {matchesWorkplace} from './workplaceTypes';
 /** Click a person, then a building: that person works there.
  *  A direct player order wins over automation (directedWork.freeForDirectedWork releases soft commitments only).
  *  At a production workplace the person resumes a paused or stored batch here; with none, they walk to the door and wait for
@@ -9,7 +10,7 @@ import {directedBlocker,freeForDirectedWork} from './directedWork';
 import {BUILDINGS} from './constants';
 
 export type WorkAtResult={accepted:boolean;reason:string;started:number;standingBy:number};
-export const recipesAt=(type:string):ProductionRecipe[]=>(Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[]).filter(k=>PRODUCTION_RECIPES[k].workplace===type);
+export const recipesAt=(type:string):ProductionRecipe[]=>(Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[]).filter(k=>matchesWorkplace(type,PRODUCTION_RECIPES[k].workplace));
 /** True when a right-click on this own building should mean "work here" for selected residents. */
 export function isWorkplaceTarget(g:Game,b:Building){return b.team===0&&b.hp>0&&g.finished(b)&&recipesAt(b.type).length>0&&g.resKind(b)===null;}
 

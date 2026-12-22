@@ -1,6 +1,6 @@
 /** Village grammar: great-hall and barracks ROOF FORMS. The hall body (plinth, walls, porch, yard) lives in villageHomes.ts; this file puts the
  * roof on it, and the roof is where a society's identity reads from the hill: a tiled cross-gabled hall with a bell cupola, a shaggy
- * thatch hip, a flat-roofed terrace with parapet and toron beams, a barrel-vaulted hall, tiered stave roofs with dragon heads, a turf hall with
+ * thatch hip, a flat-roofed terrace with parapet and toron beams, a hall of plastered bays, tiered stave roofs with dragon heads, a turf hall with
  * crossed ridge ends, a tiered upturned-eave hall, a saddle-back with upswept horns, or a felt yurt hall. The form comes from the society's
  * skin (SkinForms.hall, civSkinData.ts); no skin means the plain 'gable' hall.
  * Frame: ridge runs along X, entrance +Z, `eave` is the wall-top height, `cz` the hall's centre. Returns the roof's rise above the eave. */
@@ -38,12 +38,14 @@ export function hallRoof(parts:Part[],ctx:FamilyContext,r:Rng,form:HallForm,o:Ha
       box(parts,'woodMid',[1.4,.06,1.2],[-L*.24,py+1.18,cz],1);for(const sx of[-1,1])for(const sz of[-1,1])parts.push(beam('woodDark',[-L*.24+sx*.62,py,cz+sz*.52],[-L*.24+sx*.62,py+1.2,cz+sz*.52],.07,1));
       return 1.2;
     }
-    case 'vault':{// row of barrel vaults springing from the wall tops, stone ribs between, small crowning dome
-      const n=large?3:2,vw=L/n,vr=D/2+.15;
-      for(let i=0;i<n;i++){const x=-L/2+vw*(i+.5);parts.push(part('cylinder',i%2?'plaster':'plaster',[D+.3,vw-.12,D+.3],[x,eave,cz],2,[0,0,Math.PI/2],10));box(parts,'stoneDark',[vw-.02,.16,D+.34],[x,eave,cz],0);}
-      for(let i=0;i<=n;i++){const x=-L/2+i*vw;box(parts,'stoneDark',[.22,.5,D+.4],[x,eave-.25,cz],1);}
-      parts.push(part('sphere','plaster',[2.1,1.1,2.1],[0,eave+vr*.78,cz],1),part('cone','stoneDark',[.5,.55,.5],[0,eave+vr*.78+.86,cz],0,undefined,6));
-      cyl(parts,'stoneDark',2.2,.2,[0,eave+vr*.78-.1,cz],0,8);
+    case 'vault':{// Plastered bays with masonry party walls and individual coping stones.
+      const n=large?3:2,vw=L/n,vr=Math.min(vw*.4,rise);
+      for(let i=0;i<n;i++){
+        const x=-L/2+vw*(i+.5);
+        parts.push(part('prism','plaster',[vw+.08,vr,D+.42],[x,eave,cz],2));
+        box(parts,'stoneDark',[.19,.12,D+.54],[x,eave+vr-.04,cz],1);
+      }
+      for(let i=0;i<=n;i++)box(parts,'stoneDark',[.22,.38,D+.48],[-L/2+i*vw,eave-.27,cz],1);
       return vr;
     }
     case 'stave':{// three stepped tiers (stave church / hall roof), shingles, dragon-head gable finials, ridge turret

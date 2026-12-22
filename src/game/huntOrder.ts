@@ -77,7 +77,7 @@ export function clearOrders(g:Game,ids?:readonly number[]):{accepted:boolean;rea
  g.workBoard.reset();
  for(const u of people){
   g.interruptMission(u);
-  u.order='hold';u.job=null;u.jobLock=false;u.huntOnly=false;u.drill=undefined;u.node=null;u.target=null;u.trade=null;u.pillage=-1;u.attackDestination=null;u.workCheckAt=0;
+  u.order='hold';u.stationOnArrival=true;u.job=null;u.jobLock=false;u.huntOnly=false;u.drill=undefined;u.node=null;u.target=null;u.trade=null;u.pillage=-1;u.attackDestination=null;u.workCheckAt=0;
   u.workReason='Orders cleared; standing by';
  }
  return{accepted:true,reason:`Orders cleared for ${people.length} ${people.length===1?'person':'people'}`,cleared:people.length};

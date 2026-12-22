@@ -1,5 +1,6 @@
+import {frontierClan} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
-import{finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
+import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
 import {explicitArmedOrder,hasLocalLootPursuer} from './defense';
 import {beginSeaRaiderReturn,SEA_RAIDER_RETURN_RULES} from './seaRaiderReturn';
@@ -78,17 +79,23 @@ export function establishRaiderCamps(g: Game) {
   for (let c = 0; c < camps; c++) {
     for (let attempt = 0; attempt < 40; attempt++) {
       const angle = random() * Math.PI * 2;
-      const radius = g.world.islandR * (0.3 + random() * 0.32);
-      const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+      // Look for one reachable frontier before falling back to any legal
+      // site. A distant island with no ship cannot mount an overland raid.
+      const frontier = c===0 && (g.state.worldgenVersion??1)>=21 && attempt<28;
+      const radius = frontier ? 110+random()*100 : g.world.islandR * (0.3 + random() * 0.32);
+      const x = (frontier?home.x:0)+Math.cos(angle)*radius, z = (frontier?home.z:0)+Math.sin(angle)*radius;
+      if(frontier&&(!g.workBoard.connected(g,home.x,home.z,x,z) ||
+          g.world.camps.some(site=>Math.hypot(site.x-x,site.z-z)<90)))continue;
       if (Math.hypot(x - home.x, z - home.z) < 100 || !g.walkable(x, z) ||
           g.state.buildings.some(b => Math.hypot(b.x - x, b.z - z) < 70)) continue;
       if (g.placementIssue("hut", x, z, 3)) continue;
       const camp = g.makeBld("hut", x, z, 3);
       camp.build = 1; camp.hp = camp.maxHp; camp.raiderCamp = true;
       g.state.buildings.push(camp); g.state.walkDirty = true;
-      g.tribe(3).food += 60; // Enough to reach the opening grace; later supplies must be gathered or stolen.
-      for (let i = 0; i < 2; i++) {
-        const angle = i * Math.PI, spot = { x: x + Math.cos(angle) * 6, z: z + Math.sin(angle) * 6 };
+      // Founders carry an opening reserve, never a free refill at dispatch.
+      g.tribe(3).food += 240;
+      for (let i = 0; i < MIN_RAID_PARTY+1; i++) {
+        const angle = i * Math.PI/2, spot = { x: x + Math.cos(angle) * 6, z: z + Math.sin(angle) * 6 };
         for (let j = 0; j < 16; j++) {
           const a = angle + j * Math.PI / 8, sx = x + Math.cos(a) * 6, sz = z + Math.sin(a) * 6;
           if (g.walkable(sx, sz) && g.workBoard.connected(g, x, z, sx, sz)) { spot.x = sx; spot.z = sz; break; }
@@ -106,7 +113,7 @@ export function establishRaiderCamps(g: Game) {
  * suppress its finite residents. Keep the old population cap for legacy rules. */
 export function canScheduleSeaRaid(g: Game) {
   return g.state.conflict !== "quiet" &&
-    g.state.time >= (g.state.conflict === "dangerous" ? 600 : 1200) &&
+    g.state.time >= campRaidGrace(g) &&
     g.state.units.some(u=>u.team===0&&u.hp>0&&!isDependent(g,u)) &&
     !g.state.units.some(invadingRaider)&&(g.state.finiteRaiderCampVersion===1||g.state.units.filter(u=>u.hp>0&&strandedRaid(u)).length<RAID_INTENT_RULES.maximumStrandedPeople);
 }
@@ -129,6 +136,11 @@ export function dispatchExistingCampRaid(g:Game){
    // paid party turns back without ever raiding.
    able=able.slice(0,Math.max(0,campGuardsAtHome(g,camp)-1));
    if(!raidPartyViable(able.length))continue;
+   const resistance=report.defence??0;
+   const strength=able.reduce((sum,u)=>sum+Math.max(.2,u.dmg/10)*u.hp/u.maxHp,0);
+   if(resistance>strength*1.5)continue;
+   const wanted=Math.max(MIN_RAID_PARTY,Math.ceil(resistance)+1,Math.floor(able.length*.7));
+   able=able.slice(0,wanted);
    const sent:Unit[]=[];
    for(const u of able){if(beginCampTrip(g,u,report))sent.push(u);}
    if(!sent.length)continue;
@@ -188,7 +200,7 @@ function localForage(g: Game, u: Unit, camp: Building, dt: number) {
     u.blockedTask = node.id; u.retryWorkAt = g.state.time + 30;
     u.node = null; node = null; u.gatherT = 0;
   }
-  if (!node && g.tribe(3).food >= Math.max(24, foodDemand(g, 3) * 180)) return false;
+  if (!node && g.tribe(3).food >= Math.max(84, foodDemand(g, 3) * 520)) return false;
   if (!node) {
     const candidates = g.state.forage.filter(n => n.amount >= 1 &&
       Math.hypot(n.x - camp.x, n.z - camp.z) < 55 &&
@@ -277,7 +289,13 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
       return true;
     }
   }
-  if (localForage(g, u, camp, dt)) return true;
+  // One scout investigates. Keep the rest close enough to guard the camp
+  // and muster, instead of sending the entire garrison out among predators.
+  const finite = g.state.finiteRaiderCampVersion===1;
+  const patrol=roaming&&finite&&g.state.time>=campRaidGrace(g)-130&&g.tribe(3).food>24&&
+   !camp.campEconomy?.knownSites.some(r=>r.team===0&&g.state.time-r.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)&&
+   g.state.units.find(p=>p.team===3&&p.hp>p.maxHp*.6&&p.homeCamp===camp.id&&!p.prisoner)?.id===u.id;
+  if (!patrol&&localForage(g, u, camp, dt)) return true;
   // Finish each leg before choosing another. The old five-second redirect kept
   // distant patrols circling in place and regularly selected water/cliffs.
   if (u.order === "move" && u.stuckT <= 6) {
@@ -285,14 +303,37 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
     return true;
   }
   if (u.wanderT <= 0 || u.stuckT > 6) {
-    const radius = roaming ? 28 + ((Math.floor(g.state.time / 90) + u.id) % 3) * 14 : 8;
-    const base = (g.state.time / 11 + u.id) % (Math.PI * 2);
+    // Like neighbouring societies, a patrol can follow settlement smoke.
+    // This supplies a bearing only. It must reach local sight, observe the
+    // defences and carry a report home alive before anyone can use it.
+    if(patrol){
+      const signals=g.state.buildings.filter(b=>g.isFoe(3,b.team)&&g.finished(b)&&
+        (b.type==='townhall'||b.type==='warehouse')&&Math.hypot(b.x-u.x,b.z-u.z)<=FINITE_CAMP_RULES.smokeMeters&&
+        !camp.campEconomy?.knownSites.some(r=>r.siteId===b.id&&g.state.time-r.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds));
+      signals.sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
+      for(const site of signals){
+        const d=Math.hypot(u.x-site.x,u.z-site.z);
+        const range=campInspectionRange(g,site);
+        if(d<range){u.order='hold';u.wanderT=FINITE_CAMP_RULES.observationSeconds;return true;}
+        // Sample the near side first, then either bank if water/cliffs block it.
+        const bearing=Math.atan2(u.z-site.z,u.x-site.x);
+        for(const turn of [0,1,-1,2,-2,3,-3,4]){
+          const angle=bearing+turn*Math.PI/4;
+          const x=site.x+Math.cos(angle)*(range-1.5),z=site.z+Math.sin(angle)*(range-1.5);
+          if(!g.walkable(x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
+          u.tx=x;u.tz=z;u.order='move';u.stuckT=0;u.workReason='Following smoke on the horizon';
+          g.steer(u,dt);return true;
+        }
+      }
+    }
+    const radius = patrol?Math.min(g.world.islandR*.9,Math.hypot(camp.x,camp.z)+40+Math.floor(g.state.time/120)%4*38):roaming && !finite ? 28 + ((Math.floor(g.state.time / 90) + u.id) % 3) * 14 : 8;
+    const base = patrol?Math.atan2(-camp.z,-camp.x)+((Math.floor(g.state.time/45)%9)-4)*.16:(g.state.time / 11 + u.id) % (Math.PI * 2);
     for (let i = 0; i < 12; i++) {
       const angle = base + i * Math.PI / 6;
       const x = camp.x + Math.cos(angle) * radius, z = camp.z + Math.sin(angle) * radius;
       if (!g.walkable(x, z) || !g.workBoard.connected(g, u.x, u.z, x, z)) continue;
       u.tx = x; u.tz = z; u.order = "move"; u.stuckT = 0;
-      u.workReason = roaming ? "Patrolling nearby paths for supply carriers" : "Watching paths near the raider camp";
+      u.workReason = patrol?"Scouting for occupied stores":roaming ? "Patrolling nearby paths for supply carriers" : "Watching paths near the raider camp";
       g.steer(u, dt); return true;
     }
     u.order = "hold"; u.wanderT = 5;
@@ -320,10 +361,13 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const nearby=g.state.units.filter(v=>v.hp>0&&Math.hypot(v.x-u.x,v.z-u.z)<18);
  const defenders=nearby.filter(v=>g.isFoe(u.team,v.team)&&(raid.plan?raidThreateningDefender(u,v):(v.type!=='worker'||v.militia)));
  const allies=nearby.filter(v=>v.team===u.team);
+ const clan=u.frontierArrival?frontierClan(u):undefined;
+ const committedAttack=raid.plan?.intent==='destructive'||raid.plan?.intent==='annihilation'||clan?.style==='war';
+ const alliesHealthy=allies.filter(v=>v.hp>v.maxHp*.35).length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
-  defenders.length>allies.length*2+1?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${allies.length} raiders`:
+  (!committedAttack?defenders.length>allies.length*(clan?.courage??2)+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${allies.length} raiders`:
   g.state.time>raid.departAt?'Withdrawing: outward journey deadline reached':
-  u.carry>0&&!(raid.plan?.intent==='capture'&&!u.escortId&&!raid.plan.metrics.captives)?'Leaving with carried supplies':null;
+  u.carry>0&&clan?.style!=='war'&&!(raid.plan?.intent==='capture'&&!u.escortId&&!raid.plan.metrics.captives)?'Leaving with carried supplies':null;
  if(withdrawal){
   if(raid.phase!=='retreat'&&raid.plan){raid.plan.metrics.withdrawals++;raid.plan.reason=withdrawal;}
   raid.phase='retreat';
@@ -334,7 +378,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   u.order='move';u.target=null;u.tx=raid.x;u.tz=raid.z;
   if(Math.hypot(u.x-raid.x,u.z-raid.z)<5){
    u.order='hold';u.target=null;
-   if(g.state.time>=raid.thinkAt){raid.thinkAt=g.state.time+SEA_RAIDER_RETURN_RULES.retrySeconds;beginSeaRaiderReturn(g,u);}
+   if(!u.frontierArrival&&g.state.time>=raid.thinkAt){raid.thinkAt=g.state.time+SEA_RAIDER_RETURN_RULES.retrySeconds;beginSeaRaiderReturn(g,u);}
    return true;
   }
   u.workReason=u.carry?'Withdrawing to shore with stolen supplies':'Withdrawing from the raid';
@@ -366,6 +410,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   const committed=current&&current.hp>0&&g.isFoe(u.team,current.team)&&!current.plannedCost&&
     !['trench','moat'].includes(current.type)&&u.stuckT<=6&&!!g.interactionSpot(u,current);
   const mark=committed?current:raiderTarget(g,u);
+  if(clan&&raid.phase==='raid'&&mark)u.workReason=clan.name+' · attacking settlement';
   if(mark){u.target=mark;u.order='attack';u.tx=mark.x;u.tz=mark.z;}
   else if(!u.target||u.target.hp<=0){u.target=null;u.order='attackmove';u.tx=raid.goalX;u.tz=raid.goalZ;}
  }

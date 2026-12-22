@@ -1,7 +1,7 @@
 // S4: pure view models for the Halls panel: hall rows, party offers, hall decisions, claims, gaps, founding card, badge. Null/empty without state.settlements.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {realmFixture} from './settlements-runtime-fixture.mjs';
-import {reviewVolunteers} from '../src/game/settlements/volunteers.ts';
+import {reviewVolunteers,VOLUNTEER_RULES} from '../src/game/settlements/volunteers.ts';
 import {settlementsView,settlementsBadge,hallRows,partyOffers,claimLines,gapLines,foundingView,termLines,allegianceBand,claimStandingOf,compassOf,whereOf,recommendedCharter,STAGE_LABEL} from '../src/game/settlements/view.ts';
 import {CLAIM_RULES} from '../src/game/settlements/frontierClaim.ts';
 
@@ -34,7 +34,7 @@ test('hall rows: capital first without allegiance, crowded line, tracked hall ba
 test('party offers: named people, reason, expiry, every answer; "elsewhere" disabled when no room',()=>{
  const {g,cap}=crowded();reviewVolunteers(g);
  const offers=partyOffers(g);assert.equal(offers.length,1);const o=offers[0];
- assert.equal(o.hall,cap.id);assert.equal(o.motive,'land');assert.match(o.reason,/ask leave to found a hearth/);assert.ok(o.people>=2);assert.ok(o.expiresIn>0&&o.expiresIn<=300);
+ assert.equal(o.hall,cap.id);assert.equal(o.motive,'land');assert.match(o.reason,/ask leave to found a hearth/);assert.ok(o.people>=2);assert.ok(o.expiresIn===VOLUNTEER_RULES.expirySeconds);
  assert.deepEqual(o.options.map(x=>x.choice),['found-colony','found-town','found-daughter','elsewhere','refuse']);
  assert.ok(o.options.every(x=>x.id.startsWith('settlements-party:')&&x.label.length>0));
  assert.ok(o.options.find(x=>x.choice==='elsewhere'),'a land party may be housed elsewhere');

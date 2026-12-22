@@ -5,14 +5,14 @@ import {supplyDrops,supplyApproach} from './campAnchor';
 
 export const HULL_RECOVERY_RULES={version:1,swimMetresPerSecond:.85,wadeMetresPerSecond:1.1,swimFeetDepthMetres:1.1,verticalMetresPerSecond:1.5,probeMetres:.35,maximumPathPoints:1024,maximumCells:65536,maximumSearches:8,nodesPerCall:32,nodesPerStep:128,retrySeconds:3} as const;
 type Point={x:number;z:number};
-export type HullLossRecovery={version:1;hullId:number;startedAt:number;nextSearchAt:number;revision:number;path:Point[]};
+export type HullLossRecovery={version:1;hullId?:number;startedAt:number;nextSearchAt:number;revision:number;path:Point[]};
 const R=HULL_RECOVERY_RULES;
 /** Unit y is its feet, not its head or a hull surface. Deep swimmers keep their
  * torso submerged; a shallow wader's feet stay on actual ground/deck. */
 export function recoverySurfaceHeight(g:Game,x:number,z:number){return Math.max(g.travelHeight(x,z),g.waterAt(x,z)-R.swimFeetDepthMetres);}
 export function recoveryAshore(g:Game,u:Unit){return g.walkable(u.x,u.z)&&g.travelHeight(u.x,u.z)>g.waterAt(u.x,u.z)+.3;}
 /** A missing real hull transfers no equipment, cargo, ownership or position. */
-export function beginHullLossRecovery(g:Game,u:Unit,hullId:number){
+export function beginHullLossRecovery(g:Game,u:Unit,hullId?:number){
  if(u.hp<=0||u.prisoner)return false;
  if(!u.hullRecovery)u.hullRecovery={version:1,hullId,startedAt:g.state.time,nextSearchAt:g.state.time,revision:-1,path:[]};
  u.boat=undefined;u.haulage=undefined;u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);
@@ -89,12 +89,15 @@ export function hullLossRecoveryAI(g:Game,u:Unit,dt:number){
  // Bootstrap here, before seaRaiderReturnAI can hold a missing-hull actor.
  // riverboatAI remains a compatible entry, not the only initializer.
  if(!u.hullRecovery&&u.boat&&!g.state.boats?.some(b=>b.id===u.boat!.id&&b.hp>0))beginHullLossRecovery(g,u,u.boat.id);
+ if(!u.hullRecovery&&u.team===3&&u.seaRaid&&!u.boat&&!u.haulage&&g.travelHeight(u.x,u.z)<g.waterAt(u.x,u.z)-.12){
+  beginHullLossRecovery(g,u);if(u.seaRaidReturn)delete u.seaRaidReturn;
+ }
  if(!u.hullRecovery)return false;
  u.order='hold';g.steer(u,dt);return true;
 }
 export function validHullLossRecovery(s:GameState){
  const half=(s.worldOptions?.size??1040)/2,finite=(n:unknown)=>typeof n==='number'&&Number.isFinite(n);
  return s.units.every(u=>{const r=u.hullRecovery;if(r===undefined)return true;
-  return !!r&&r.version===1&&Number.isSafeInteger(r.hullId)&&r.hullId>0&&r.hullId<s.nextId&&finite(r.startedAt)&&r.startedAt>=0&&r.startedAt<=s.time&&finite(r.nextSearchAt)&&r.nextSearchAt>=0&&r.nextSearchAt<=s.time+R.retrySeconds+.001&&Number.isSafeInteger(r.revision)&&r.revision>=-1&&Array.isArray(r.path)&&r.path.length<=R.maximumPathPoints&&r.path.every(p=>p&&finite(p.x)&&finite(p.z)&&Math.abs(p.x)<half&&Math.abs(p.z)<half)&&!u.boat&&u.haulage===undefined;
+  return !!r&&r.version===1&&(r.hullId===undefined?u.team===3&&!!u.seaRaid:Number.isSafeInteger(r.hullId)&&r.hullId>0&&r.hullId<s.nextId)&&finite(r.startedAt)&&r.startedAt>=0&&r.startedAt<=s.time&&finite(r.nextSearchAt)&&r.nextSearchAt>=0&&r.nextSearchAt<=s.time+R.retrySeconds+.001&&Number.isSafeInteger(r.revision)&&r.revision>=-1&&Array.isArray(r.path)&&r.path.length<=R.maximumPathPoints&&r.path.every(p=>p&&finite(p.x)&&finite(p.z)&&Math.abs(p.x)<half&&Math.abs(p.z)<half)&&!u.boat&&u.haulage===undefined;
  });
 }

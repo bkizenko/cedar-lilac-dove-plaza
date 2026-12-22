@@ -1,3 +1,6 @@
+import {VillageCare} from './VillageCare';
+import {Shirt,PawPrint} from 'lucide-react';
+import {isStoneCamp,stoneProgress,stonePeriods} from '../../game/stoneStages';
 import {NeedsTradeControls} from '../NeedsTradeControls';
 import {SeedCard} from './seedCard';
 import {openNewGameScreen} from '../openStart';
@@ -6,6 +9,7 @@ import {LayoutControls} from './fold';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {X,Crown,Users,Heart,Handshake,Shield,BookOpen,Settings,Swords,Route,Skull,TriangleAlert,Target,Clock,Eye,Home,Scroll,Scale,Hammer,Wheat,Package,Landmark,Check,CircleHelp} from 'lucide-react';
 import type {Engine} from '@/game/engine';
+import {buildStamp} from '@/game/buildInfo';
 import {GraphicsSettingsPanel} from '@/ui/GraphicsSettingsPanel';
 import {DETAIL_LEVELS,DETAIL_LABELS,type DetailLevel} from '@/game/detailLevel';
 import type {HudSnapshot} from '@/game/types';
@@ -33,12 +37,19 @@ import {DiplomacyTimeline} from '../council/DiplomacyTimeline';
 import {DiplomacyLedger} from '../council/DiplomacyLedger';
 import {GameTooltip} from '../GameTooltip';
 import {GameDisclosure} from '../GameDisclosure';
+import {foodDiagnosis} from '@/game/foodDiagnostics';
 import {FoodStoreReadout} from '../FoodStoreReadout';
 import {PrestigeReadout} from '../PrestigeReadout';
 import {NeedsPanel} from '../NeedsPanel';
+import {GovernmentControl} from './GovernmentControl';
 import {WorkloadPanel} from '../WorkloadPanel';
 import {HearthWildPanel} from './wildPanel';
 import {FarmingProgress} from '../FarmingProgress';
+import {HouseholdOrders} from '../HouseholdOrders';
+import {WeaponsCraft} from './WeaponsCraft';
+import {SettlementProduction} from './SettlementProduction';
+import {LocalVillage} from './LocalVillage';
+import {TownExchange} from './TownExchange';
 import {CraftingAndBuildings} from '../CraftingAndBuildings';
 import {NomadicCampControl} from '../NomadicCampControl';
 import {SocietyIdentityEditor} from '../SocietyIdentityEditor';
@@ -54,6 +65,7 @@ import {CourtLeaderScreen,type CourtNeighbour} from '../LeaderScreen';
 import {TUTORIAL_STEPS,resumeTutorial,startTutorial} from '@/game/tutorial';
 import {UiThemeToggle} from '../uiTheme';
 import {TradeBlock} from '../Hud';
+import {RouteInvitation} from './RouteInvitation';
 import {IconBtn,cx} from './parts';
 import {useEscapeClose} from './escapeStack';
 import {HelpBody} from './help';
@@ -79,7 +91,7 @@ export function Screen({title,icon,onClose,tabs,tab,setTab,children,wide}:{title
  return <div className="hw-scrim" onPointerDown={e=>{if(e.target===e.currentTarget)onClose();}}>
   <div ref={ref} className={cx('hw-screen',wide&&'is-wide')} role="dialog" aria-modal="true" aria-label={title}>
    <header className="hw-screen-head"><span className="hw-medal">{icon}</span><h1>{title}</h1><IconBtn label="Close" tip="Esc" onClick={onClose} className="hw-close"><X size={26}/></IconBtn></header>
-   {tabs&&<div className="hw-tabs hw-screen-tabs" role="tablist">{tabs.map(t=><button key={t.id} role="tab" type="button" aria-selected={tab===t.id} data-autofocus={tab===t.id?'':undefined} onClick={()=>setTab?.(t.id)}>{t.icon}<span>{t.label}</span>{!!t.badge&&<i className="hw-badge">{t.badge}</i>}</button>)}</div>}
+   {tabs&&<div className={cx('hw-tabs hw-screen-tabs',title==='Village'&&'hw-village-tabs')} role="tablist" >{tabs.map(t=><button key={t.id} role="tab" type="button" aria-selected={tab===t.id} data-autofocus={tab===t.id?'':undefined} onClick={()=>setTab?.(t.id)}>{t.icon}<span>{t.label}</span>{!!t.badge&&<i className="hw-badge">{t.badge}</i>}</button>)}</div>}
    <div className="hw-screen-body">{children}</div>
   </div></div>;
 }
@@ -176,18 +188,24 @@ export function CouncilScreen({engine,onClose,initial}:{engine:Engine;onClose:()
 }
 
 /* ---------- village ---------- */
-export function VillageScreen({hud,engine,onClose,initial,onKnowledge,onOffer}:{hud:HudSnapshot;engine:Engine;onClose:()=>void;initial?:string;onKnowledge:()=>void;onOffer:(t:number)=>void}){
+export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,onKnowledge,onOffer}:{hud:HudSnapshot;engine:Engine;hallId?:number|null;hallName?:string;onClose:()=>void;initial?:string;onKnowledge:()=>void;onOffer:(t:number)=>void}){
  const [tab,setTab]=useState(initial||'stores');
- const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>},{id:'history',label:'History',icon:<Scroll size={20}/>}];
+ const tabs=[{id:'stores',label:'Stores',icon:<Package size={20}/>},{id:'clothing',label:'Clothing',icon:<Shirt size={20}/>},{id:'animals',label:'Animals',icon:<PawPrint size={20}/>},{id:'work',label:'Work',icon:<Hammer size={20}/>},{id:'food',label:'Food',icon:<Wheat size={20}/>},{id:'craft',label:'Craft',icon:<Hammer size={20}/>},{id:'camp',label:'Camp',icon:<Home size={20}/>},{id:'trade',label:'Trade',icon:<Handshake size={20}/>,badge:hud.routeOffer?1:0},{id:'history',label:'History',icon:<Scroll size={20}/>}];
+ const visibleTabs=hallId===null?tabs:tabs.filter(t=>t.id!=='history');
  const history=villageChronicle(engine.game.state.lifeHistory,engine.game.state.rulers?.societies?.['0']?.dynasty?.log);
- return <Screen title="Village" icon={<Users size={32}/>} onClose={onClose} tabs={tabs} tab={tab} setTab={setTab} wide>
+ return <Screen title={hallName??"Empire"} icon={<Users size={32}/>} onClose={onClose} tabs={visibleTabs} tab={tab} setTab={setTab} wide>
   <div className="hw-legacy">
-   {tab==='stores'&&<><FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<NeedsPanel engine={engine} expanded/></>}
-   {tab==='work'&&<><WorkloadPanel engine={engine}/><HearthWildPanel engine={engine}/></>}
-   {tab==='food'&&<FarmingProgress engine={engine} onKnowledge={onKnowledge}/>}
-   {tab==='craft'&&<>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}<CraftingAndBuildings engine={engine}/></>}
-   {tab==='camp'&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
-   {tab==='trade'&&<><NeedsTradeControls engine={engine} inboxOnly/><TradeBlock hud={hud} engine={engine} onOffer={onOffer}/></>}
+   {tab==='stores'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='stores' onClose={onClose}/>}
+   {tab==='stores'&&hallId===null&&<>{foodDiagnosis(engine.game)&&<p role="status">{foodDiagnosis(engine.game)}</p>}<FoodStoreReadout stock={hud} items={engine.game.tribe(0).items} experience={foodExperienceReport(engine.game.tribe(0),engine.game.state.time)}/>{(hud.age>=1||hud.copper>0||hud.iron>0)&&<p>Copper {hud.copper} · Iron {hud.iron}</p>}<NeedsPanel engine={engine} expanded/></>}
+   {(tab==='animals'||tab==='clothing')&&<VillageCare key={tab+engine.dispatchEpoch} engine={engine} hallId={hallId} onClose={onClose} page={tab}/>}
+   {tab==='work'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='work' onClose={onClose}/>}
+   {tab==='work'&&hallId===null&&<><GovernmentControl engine={engine}/><WorkloadPanel engine={engine}/><HearthWildPanel engine={engine}/></>}
+   {tab==='food'&&(hallId!==null?<LocalVillage engine={engine} hallId={hallId} page='food' onClose={onClose}/>:<FarmingProgress engine={engine} onKnowledge={onKnowledge}/>)}
+   {tab==='craft'&&<SettlementProduction key={engine.dispatchEpoch} engine={engine} initialHallId={hallId} lockedHall={hallId!==null} onChooseSite={onClose}><HouseholdOrders engine={engine} onChooseSite={onClose}/><WeaponsCraft engine={engine} onChooseSite={onClose}/><CraftingAndBuildings engine={engine} onChooseSite={onClose}/>{hud.villageSkills&&<VillageSkillsCard card={hud.villageSkills}/>}</SettlementProduction>}
+   {tab==='camp'&&hallId!==null&&<LocalVillage engine={engine} hallId={hallId} page='camp' onClose={onClose}/>}
+   {tab==='camp'&&hallId===null&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
+   {tab==='trade'&&hallId!==null&&<TownExchange engine={engine} hallId={hallId}/>}
+   {tab==='trade'&&hallId===null&&<><RouteInvitation offer={hud.routeOffer} engine={engine}/><NeedsTradeControls engine={engine} inboxOnly/><TradeBlock hud={hud} engine={engine} onOffer={onOffer}/></>}
    {tab==='history'&&(history.length===0?<p className="hw-empty">Nothing recorded yet.</p>:<ol className="hw-chron" aria-label="Village chronicle">{history.map((e,i)=><li key={i} data-source={e.source}><b>Y{Math.floor(e.time/yearSecondsOf(engine.game.state))+1}</b> {e.source==='house'?'♛ ':''}{e.text}</li>)}</ol>)}
   </div>
  </Screen>;
@@ -195,14 +213,16 @@ export function VillageScreen({hud,engine,onClose,initial,onKnowledge,onOffer}:{
 
 /* ---------- ages ---------- */
 export function AgesScreen({hud,engine,onClose}:{hud:HudSnapshot;engine:Engine|null;onClose:()=>void}){
- const next=hud.ages[hud.age+1];
+ const camp=engine&&isStoneCamp(engine.game.state);
+ const next=hud.ages[hud.age+1],stone=engine&&hud.age===0?stoneProgress(engine.game,0):null;
  return <Screen title="Ages" icon={<BookOpen size={32}/>} onClose={onClose} wide>
   <section className="hw-card hw-age-hero"><div className="hw-age-steps" role="list">{hud.ages.map((a,i)=><span key={a} role="listitem" className={cx('hw-age-step',i<hud.age&&'done',i===hud.age&&'now')} aria-current={i===hud.age?'step':undefined}>{i<hud.age?<Check size={18}/>:<i/>}<b>{a}</b></span>)}</div>
    <div className="hw-card-head"><h2>{hud.ages[hud.age]}</h2>{next&&<button type="button" className="hw-primary" disabled={!hud.canAge||!!hud.ended} onClick={()=>{engine?.ageUp();onClose();}}><BookOpen size={22}/>{hud.canAge?`Advance to ${next}`:`${next} not ready`}</button>}</div>
+   {stone&&<><div className="hw-age-steps" aria-label="Prehistoric milestones">{stonePeriods.map((name,i)=><span key={name} className={cx('hw-age-step',i<stone.index&&'done',i===stone.index&&'now')}>{name}</span>)}</div><p className="hw-sub">{stone.next}</p></>}
    {hud.ageIssue&&<p className="hw-sub t-warn"><TriangleAlert size={18}/> {hud.ageIssue}</p>}
   </section>
-  <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose}/>}
-   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(!isLadderEBuilding(t)||hud.ages.length>6)&&(!isLadderFBuilding(t)||hud.ages.length>7)).map(t=><li key={t}><button type="button" disabled={age>hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
+  <div className="hw-legacy"><AgeReadiness hud={hud} engine={engine} onAdvance={onClose}/>{engine&&<KnowledgePanel engine={engine} expanded onChooseSite={onClose} advanceTo={next?{index:hud.age+1,name:next}:undefined}/>}
+   <GameDisclosure label="Buildings by age"><div className="hw-grid-3">{hud.ages.map((name,age)=><div key={name} className={cx('hw-card',age===hud.age&&'is-now',age>hud.age&&'is-later')}><h4>{name}</h4><ul>{BUILD_ORDER.filter(t=>BUILDINGS[t].age===age&&(!camp||age!==0||hud.buildOptions.some(b=>b.type===t))&&(!isLadderEBuilding(t)||hud.ages.length>6)&&(!isLadderFBuilding(t)||hud.ages.length>7)).map(t=><li key={t}><button type="button" disabled={age>hud.age||!!hud.ended} onClick={()=>{engine?.setPlacing(t);onClose();}}>{BUILDINGS[t].name}</button></li>)}</ul></div>)}</div></GameDisclosure></div>
  </Screen>;
 }
 
@@ -245,6 +265,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
  return <Screen title="Menu" icon={<Settings size={32}/>} onClose={onClose} tabs={tabs} tab={tab} setTab={setTab}>
   {tab==='play'&&<div className="hw-stack">
    <section className="hw-card" aria-label="Start"><h3>Start</h3><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();window.dispatchEvent(new Event('hw-open-start'));}}>Start screen · new game, tutorial</button>{engine?.game.state.tutorial&&!engine.game.state.tutorial.active&&engine.game.state.tutorial.step<TUTORIAL_STEPS.length&&<button type="button" className="hw-btn-wide" onClick={()=>{resumeTutorial(engine.game.state);engine.pushHud();onClose();}}>Resume tutorial</button>}{engine&&!engine.game.state.tutorial?.active&&<button type="button" className="hw-btn-wide" title="Tutorial hints on this village, from the first step" onClick={()=>{startTutorial(engine.game.state);engine.pushHud();onClose();}}>Tutorial hints here</button>}</div></section>
+   <p className="hw-sub" data-build-stamp>{buildStamp().label} · Based on Claude’s Dec 20 release (a0be66e)</p>
    <SeedCard engine={engine}/>
    <section className="hw-card"><h3>Interface</h3><div className="hw-legacy hw-ui-switch"><UiThemeToggle/></div><MapStyleToggle engine={engine}/></section>
    <section className="hw-card" aria-label="Sound"><h3>Sound</h3><MusicPanel engine={engine}/></section>

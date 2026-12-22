@@ -22,11 +22,11 @@ test('BT8-2: with every adult job-locked to Food and water at zero, one lends a 
  for(let i=0;i<400&&!carried;i++){g.state.paused=false;g.state.encounter=undefined;g.step(.34);if(people.some(u=>u.waterWork))carried=true;}
  assert.ok(carried,'a locked person was sent for water');
 });
-test('BT8-5: hearths chosen by findOpenSpot keep their distance; tubers count as raw food in the Food tip diagnosis',()=>{
+test('BT8-5: hearths chosen by findOpenSpot keep their distance; edible tubers are not an uncooked food backlog',()=>{
  const{g}=fixture('hut',1);g.state.worldOptions={...g.state.worldOptions,flowFieldVersion:1};g.state.trees=[];g.rebuildWalk();const pos=[];
  for(let i=0;i<5;i++){const s=g.findOpenSpot(0,30,'hearth',0);assert.ok(s,'a spot exists');pos.push(s);const b=g.makeBld('hearth',s.x,s.z,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}
  for(let i=0;i<pos.length;i++)for(let j=i+1;j<pos.length;j++)assert.ok(Math.hypot(pos[i].x-pos[j].x,pos[i].z-pos[j].z)>=8,'hearths '+i+','+j+' too close');
- const t=g.tribe(0);t.foodLots={tubers:393};t.food=393;const lim=foodLimit(g,0);assert.notEqual(lim.kind,'wild',lim.text);assert.ok(lim.raw>=393);
+ const t=g.tribe(0);t.foodLots={tubers:393};t.food=393;const lim=foodLimit(g,0);assert.equal(lim.kind,'wild',lim.text);assert.equal(lim.raw,0);
 });
 test('BT8-6: cold alone does not send cutters when the stores already hold plenty of logs',()=>{
  const{g}=fixture('hut',1);g.tribe(0).wood=900;g.state.time=g.state.time+1;for(const w of g.state.units)w.coldSeconds=30;

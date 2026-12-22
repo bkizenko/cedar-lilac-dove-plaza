@@ -56,6 +56,21 @@ test('map layer buttons: influence only where the game has an influence field; a
  assert.equal((legacy.match(/<button/g)||[]).length,3);assert.equal((modern.match(/<button/g)||[]).length,4);
  for(const n of ['Territory','Resources','Water'])assert.match(legacy,new RegExp(`aria-label="${n}"`));assert.match(modern,/aria-label="Influence"/);assert.ok(!/aria-label="Influence"/.test(legacy));
 });
+test('the map key follows the resource layer with matching coloured markers and accessible filter buttons',async()=>{
+ const {toggleOverlay}=await import('../src/ui/hearth/glance.tsx');
+ const {RESOURCE_COLOR,resourceMarkerSize}=await import('../src/ui/hearth/overlayModel.ts');
+ const render=()=>renderToStaticMarkup(h(OverlayToggles,{engine:null}));
+ assert.doesNotMatch(render(),/hw-map-resource-key/);
+ toggleOverlay('resources');
+ try{
+  const html=render();assert.match(html,/aria-label="Resource key/);
+  for(const [kind,rgb] of Object.entries(RESOURCE_COLOR)){
+   const label=kind==='tree'?'Trees':kind[0].toUpperCase()+kind.slice(1);
+   assert.ok(html.includes(`data-size="${resourceMarkerSize(kind)}" style="background-color:rgb(${rgb.join(',')})"></i>${label}</button>`),kind);
+  }
+ }finally{toggleOverlay('resources');}
+ assert.doesNotMatch(render(),/hw-map-resource-key/);
+});
 test('help: every group has icon, title and keys; the old banner keys are all there',()=>{
  const html=renderToStaticMarkup(h(HelpBody));assert.equal((html.match(/hw-help-card/g)||[]).length,HELP_GROUPS.length);
  for(const k of ['C','R','Enter','Esc','Space'])assert.match(html,new RegExp(`<kbd>${k}</kbd>`));

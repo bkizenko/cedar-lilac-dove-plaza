@@ -1,16 +1,34 @@
 import * as THREE from 'three';
 import type {TerrainSurface} from './terrainSurface';
 /** Painterly water surface: depth-graded colour (shallow turquoise over visible bed, to deep blue-green), sky-and-sun reflection with a soft
- * fresnel, layered ripples, animated shore foam bands, river flow streaks and a gentle wet-edge fade. Same geometry, uniforms and depth
+ * fresnel, layered ripples, drifting shallow foam flecks, river flow streaks and a gentle wet-edge fade. Same geometry, uniforms and depth
  * measurement (terrain height texture) as the classic water, so shorelines, banks and collision are untouched. */
-export const PAINTER_WATER_RULES={shallowMetres:.5,deepMetres:6.5,foamMetres:.9,riverFoamMetres:.28,glintPower:220} as const;
+export const PAINTER_WATER_RULES={shallowMetres:.5,deepMetres:6.5,foamMetres:.5,riverFoamMetres:.26,glintPower:220} as const;
 export type PainterWaterKind='sea'|'river'|'fall';
 export function painterWaterUniforms(){return {uSkyHorizon:{value:new THREE.Color('#d8e4e8')},uSkyZenith:{value:new THREE.Color('#4a82c0')},uFoam:{value:new THREE.Color('#f3f6f2')},uSunColor:{value:new THREE.Color('#fff0cf')},uKind:{value:0}};}
+/** Share water coverage between both looks. The sea is already drawn beneath
+ * local bodies. Only the part of a local water column above that surface should
+ * add colour. Fade the last few centimetres over dry land and use the projected
+ * pixel width for grazing coasts. No scene-colour copy or extra depth pass. */
+export function waterCoverage(falling:boolean,river:boolean){
+ return `float bed=bedHeight(vWPos.xz);
+   float depth=max(0.,vWPos.y-bed);
+   float aboveSea=vWPos.y-uSeaLine;
+   float layer=min(depth,aboveSea);
+   float aa=min(.14,.68*fwidth(layer));
+   ${falling?'if(aboveSea<=.0)discard;float coverage=smoothstep(.0,.14,aboveSea);':`if(layer<=.001)discard;
+   float coverage=smoothstep(.0,.12+aa,layer);
+   // A river becomes transparent where its thin mouth meets an existing sheet.
+   float estuary=smoothstep(.0,.35,uSeaLine-bed);
+   coverage*=mix(1.,smoothstep(.0,.5,aboveSea),estuary);
+   ${river?'coverage*=smoothstep(.0,.075,min(vWaterUv.x,1.-vWaterUv.x))*(1.-smoothstep(.0,1.,vJoin));':''}`}`;
+}
 export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind:PainterWaterKind){
  const banks=surface.banks?.glsl??'',cuts=surface.bankCuts?.glsl??'';
  return `uniform float uTime;uniform float uLight;uniform vec3 uSunDirection;uniform vec3 uColor;uniform vec3 uDeep;uniform sampler2D uHeights;
-  uniform float uTerrainSize;uniform float uSegments;uniform float uFalling;uniform vec3 uSkyHorizon;uniform vec3 uSkyZenith;uniform vec3 uFoam;uniform vec3 uSunColor;
+  uniform float uTerrainSize;uniform float uSegments;uniform float uFalling;uniform float uSeaLine;uniform vec3 uSkyHorizon;uniform vec3 uSkyZenith;uniform vec3 uFoam;uniform vec3 uSunColor;
   varying vec3 vWPos;varying vec2 vWaterUv;
+  ${kind==='river'?'varying float vJoin;':''}
   ${banks}
   ${cuts}
   #include <fog_pars_fragment>
@@ -27,19 +45,18 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    return ${surface.banks?'refinedExcavationHeight(worldXZ,refinedBankHeight(worldXZ,base))':'base'};
   }
   void main(){
-   float depth=max(0.,vWPos.y-bedHeight(vWPos.xz));
-   if(uFalling<.5&&depth<.004)discard;
+   ${waterCoverage(falling,kind==='river')}
    vec2 p=vWPos.xz;float T=uTime;
    float dist=length(cameraPosition-vWPos);
    float near=1.-smoothstep(40.,260.,dist);
    // layered travelling ripples (analytic slope of three crossing wave trains plus a fine noise normal)
-   ${kind==='river'?'vec2 flowDir=vec2(0.,1.);float flow=vWaterUv.y;':'float flow=0.;'}
+   ${kind==='river'?'float flow=vWaterUv.y;':'float flow=0.;'}
    vec2 g=vec2(0.);
    g+=vec2(cos(p.x*.31+p.y*.17+T*.9)*.31+cos(p.x*.13-p.y*.29-T*.6)*.22,cos(p.x*.31+p.y*.17+T*.9)*.17-cos(p.x*.13-p.y*.29-T*.6)*.29)*.075;
    g+=vec2(cos(p.x*.83-p.y*.47+T*1.7),cos(p.x*.83-p.y*.47+T*1.7)*-.57+sin(p.y*1.1+T*1.3)*.9)*.045*near;
    float fine=wNoise(p*2.3+vec2(T*.5,-T*.4))+wNoise(p*5.1-vec2(T*.7,T*.3))*.5-.75;
    g+=vec2(fine,wNoise(p*2.1+vec2(7.,T*.45))-.5)*.05*near;
-   ${kind==='river'?'float streak=wNoise(vec2(vWaterUv.x*9.,flow*1.6-T*1.4));g.y+=(streak-.5)*.09;':''}
+   ${kind==='river'?'float streak=wNoise(vec2(vWaterUv.x*9.,flow*1.6-T*1.4));g.y+=(streak-.5)*.055*coverage*near;':''}
    vec3 n=normalize(vec3(-g.x,1.,-g.y));
    vec3 V=normalize(cameraPosition-vWPos);
    float ndv=clamp(dot(n,V),0.,1.);
@@ -48,7 +65,8 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    float shelf=1.-smoothstep(${PAINTER_WATER_RULES.shallowMetres.toFixed(2)},${PAINTER_WATER_RULES.deepMetres.toFixed(2)},depth);
    float mid=1.-smoothstep(.4,2.2,depth);
    vec3 col=mix(uDeep,uColor,pow(shelf,.8)*.92);
-   col=mix(col,uColor*vec3(1.12,1.1,.98),mid*.35);
+   // A muted, sandy shelf picks up warm daylight without a fluorescent cyan edge.
+   col=mix(col,uColor*vec3(1.34,.95,.81),mid*.48);
    col*=1.-.16*smoothstep(1.5,7.,depth)*wNoise(p*.35);
    // sky reflection: horizon haze low, zenith blue high
    vec3 R=reflect(-V,n);
@@ -56,20 +74,20 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    col=mix(col,sky,clamp(fres*.85+.04,0.,.88));
    // sun: tight glint, soft glow, sparkle
    float sd=max(dot(R,normalize(uSunDirection)),0.);
-   float glint=pow(sd,${PAINTER_WATER_RULES.glintPower.toFixed(1)})*1.6+pow(sd,14.)*.16;
+   float glint=pow(sd,${PAINTER_WATER_RULES.glintPower.toFixed(1)})*.95+pow(sd,14.)*.115;
    float sparkle=smoothstep(.88,1.,wNoise(p*7.+T*.8))*pow(sd,9.)*.22*near;
-   col+=uSunColor*(glint+sparkle)*(.45+.55*uLight);
-   // foam: wave-fed bands at the shore, broken by noise, plus streaked white water in fast reaches
+   col+=uSunColor*vec3(1.,.95,.84)*(glint+sparkle)*smoothstep(.32,1.,uLight);
+   // Restrict foam to broken patches of shoal. A periodic function of
+   // bathymetry etched hard contour lines across shallow deltas and fords.
+   float foam=0.;
    float foamM=${kind==='river'?PAINTER_WATER_RULES.riverFoamMetres.toFixed(2):PAINTER_WATER_RULES.foamMetres.toFixed(2)};
-   float shore=1.-smoothstep(.03,foamM,depth);
-   float wob=wFbm(p*.9+T*.12)*2.;
-   float band=sin(depth*15.-T*1.5+wob*5.);
-   float breaker=smoothstep(.2,.95,band*.5+.5)*(1.-smoothstep(.0,foamM,depth));
-   float lace=smoothstep(${kind==='river'?'.5,.8':'.42,.72'},wFbm(p*${kind==='river'?'2.2':'3.1'}+vec2(T*.2,0.)));
-   float foam=clamp(shore*(.3+.7*lace)*${kind==='river'?'.55':'1.'}+breaker*lace*.6,0.,1.)*(1.-smoothstep(.0,.04,depth)*.0);
-   float edgeLine=smoothstep(.0,.07,depth)*(1.-smoothstep(.07,.2,depth));
-   foam=max(foam,edgeLine*lace*.55);
-   ${kind==='river'?'foam=max(foam,smoothstep(.7,.92,streak)*.1*(1.-smoothstep(.8,2.,depth)));':''}
+   if(depth<foamM&&near>.01){
+    float shore=1.-smoothstep(.02,foamM,depth);
+    float lace=smoothstep(.41,.74,wFbm(p*1.1+vec2(T*.21,-T*.13)));
+    float wash=smoothstep(.23,.72,wNoise(p*.36-vec2(T*.13,T*.06)));
+    foam=shore*lace*(.2+.55*wash)*near;
+   }
+   ${kind==='river'?'foam+=smoothstep(.78,.96,streak)*.055*(1.-smoothstep(.7,1.7,depth))*near;':''}
    float fallAlpha=1.;
    ${falling?`vec2 fl=vec2(vWaterUv.x*7.,vWaterUv.y*9.+uTime*1.9);
    float turb=wNoise(fl*.65),strand=wNoise(vec2(fl.x+turb*.9,fl.y*.6));
@@ -80,12 +98,10 @@ export function painterWaterFragment(surface:TerrainSurface,falling:boolean,kind
    col=mix(uColor*vec3(.7,.95,1.),vec3(.86,.94,.94),.3+strand*.6);
    foam=smoothstep(.62,1.,1.-vWaterUv.y)*(.25+small*.5);`:''}
    col=mix(col,uFoam,foam*.92);
-   float alpha=mix(.34,.94,smoothstep(.0,3.2,depth))+fres*.05;
-   alpha=mix(alpha,.96,foam*.7);
-   alpha*=smoothstep(.0,.05,depth)*.5+.5;
-   ${kind==='river'?'alpha*=mix(.45,1.,smoothstep(.0,.2,vWaterUv.x)*(1.-smoothstep(.8,1.,vWaterUv.x)));':''}
+   float alpha=mix(.27,.96,smoothstep(.0,2.9,max(layer,0.)))+fres*.11;
+   alpha=mix(alpha,.87,foam*.55);
    alpha=${falling?'fallAlpha':'alpha'};
-   gl_FragColor=vec4(col*mix(.68,1.,uLight),clamp(alpha,0.,.98));
+   gl_FragColor=vec4(col*mix(.68,1.,uLight),coverage*clamp(alpha,0.,.98));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    #include <fog_fragment>

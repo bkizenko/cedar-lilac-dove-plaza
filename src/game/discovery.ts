@@ -1,3 +1,4 @@
+import {recordExplorationFind} from "./explorationFinds";
 import type { Game } from "./sim";
 import { habitatAt, habitatKindAt, HABITATS } from "./ecology";
 import { reserveSeconds, calendar } from "./settlement";
@@ -42,6 +43,7 @@ function visits(g: Game, kind: keyof typeof HABITATS) {
   return g.state.units.some(u => u.team === 0 && u.hp > 0 && habitatKindAt(g, u.x, u.z) === kind);
 }
 export function recordDiscoveries(g: Game) {
+  recordExplorationFind(g);
   const history = g.state.discoveries ??= [];
   const added: string[] = [];
   for (const d of DISCOVERIES) {

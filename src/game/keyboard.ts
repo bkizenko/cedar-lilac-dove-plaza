@@ -2,6 +2,7 @@ import type { Engine } from "./engine";
 import {buildingInWorld} from './ladder/ladderF';
 import { BUILDINGS, BUILD_ORDER } from "./constants";
 import { buildingEraIssue } from "./methodGates";
+import {zoomKeyDirection} from './cameraInput';
 
 /** UI focus and world commands share one keyboard, never the same keystroke. */
 export class KeyboardCommands {
@@ -49,7 +50,8 @@ export class KeyboardCommands {
       "input,textarea,select,[contenteditable=true],dialog[open],[role=dialog]",
     );
     const ui = target?.closest("button,a,summary");
-    const camera = [
+    const zoom=zoomKeyDirection(code);
+    const camera = !!zoom||[
       "KeyW",
       "KeyA",
       "KeyS",
@@ -60,8 +62,6 @@ export class KeyboardCommands {
       "ArrowDown",
       "ArrowLeft",
       "ArrowRight",
-      "PageUp",
-      "PageDown",
     ].includes(code);
     if (e.firstPersonActive && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
       // Walk mode keys: ` or Tab frees the cursor for the panels, F talks to or uses what the crosshair is on.
@@ -125,6 +125,12 @@ export class KeyboardCommands {
       return;
     }
     e.keys.add(code);
+    if(zoom){
+      event.preventDefault();
+      // A quick tap can start and finish between frames on a busy map.
+      if(!event.repeat&&!e.firstPersonActive)e.zoomMap(Math.exp(zoom*.135));
+      return;
+    }
     if (
       [
         "Space",
@@ -133,8 +139,6 @@ export class KeyboardCommands {
         "ArrowDown",
         "ArrowLeft",
         "ArrowRight",
-        "PageUp",
-        "PageDown",
       ].includes(code)
     )
       event.preventDefault();
@@ -204,21 +208,18 @@ export class KeyboardCommands {
       else e.rightClick(e.pointer.x, e.pointer.y);
     }
     if (code === "Period") e.halt();
-    if (code === "Semicolon")
-      for (const u of g.selectedUnits()) {
-        u.order = "hold";
-        u.pillage = -1;
-        u.target = null;
-        u.attackDestination = null;
-      }
+    if (code === "Semicolon") {
+      const unitIds=g.selectedUnits().map(u=>u.id);
+      if(unitIds.length)void e.dispatch({kind:'hold-selected',unitIds}).catch(error=>e.presentationNotice(error instanceof Error?error.message:String(error),4));
+    }
     if (code === "Comma") e.cycleVillager(event.shiftKey ? -1 : 1);
     if (code === "KeyI") e.focusIdle();
     if (code === "KeyG") e.trainPeople();
     if (code === "KeyT") e.cycleTrade();
     if (code === "KeyX") e.explore();
     if (code === "KeyP" || code === "Space") e.setPaused(!g.state.paused);
-    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(g.state.speed >= 4 ? 8 : g.state.speed >= 2 ? 4 : 2);
-    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(g.state.speed >= 8 ? 4 : g.state.speed >= 4 ? 2 : 1);
+    if (code === "Equal" || code === "NumpadAdd") e.setSpeed(g.state.speed >= 8 ? 16 : g.state.speed >= 4 ? 8 : g.state.speed >= 2 ? 4 : 2);
+    if (code === "Minus" || code === "NumpadSubtract") e.setSpeed(g.state.speed >= 16 ? 8 : g.state.speed >= 8 ? 4 : g.state.speed >= 4 ? 2 : 1);
     if (code === "KeyF") e.focusHome();
     if (code === "KeyV") {
       if(e.isWorkerSession)void e.dispatch({kind:'recall'}).catch(error=>e.presentationNotice(error instanceof Error?error.message:String(error),4));
@@ -226,7 +227,7 @@ export class KeyboardCommands {
     }
     if (code === "KeyM") e.toggleMute();
     if (n >= 1 && n <= 8) {
-      const open = BUILD_ORDER.filter((t) => buildingInWorld(g.state, t) && (g.state.methods ? buildingEraIssue(g, t, 0) === null : BUILDINGS[t].age <= g.tribe(0).age));
+      const open = BUILD_ORDER.filter((t) => buildingInWorld(g.state, t) && (g.state.methods || g.state.stoneCampVersion === 1 ? buildingEraIssue(g, t, 0) === null : BUILDINGS[t].age <= g.tribe(0).age));
       if (n <= open.length) {
         this.mode = true;
         this.center();

@@ -103,3 +103,61 @@ test('an extended oven accepts three concurrent funded batches and validates the
  const r=decodeGame(encodeGame(g));
  assert.equal(occupiedProductionSlots(r,r.state.buildings.find(n=>n.id===b.id)),3);
 });
+
+import {fundConstructionPlans,constructionDemand,planStatus} from '../src/game/construction.ts';
+import {expansionBalance} from '../src/game/plots.ts';
+import {expansionStatus,cancelExpansion} from '../src/game/plotExpansion.ts';
+import {measureVillageWorkload} from '../src/game/villageWorkload.ts';
+test('a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once',()=>{
+ const {g,b,u}=fixture(),t=g.tribe(0);
+ t.wood=13.5;
+ assert.ok(planExpansion(g,b,'w'));
+ assert.equal(b.expansion.reserved,undefined);
+ const initial=encodeGame(g),r=decodeGame(initial);
+ r.world.heights.fill(4);r.rebuildWalk();
+ const rb=r.state.buildings.find(n=>n.id===b.id),rt=r.tribe(0);
+ assert.equal(rb.expansion.reserved,undefined);
+ assert.equal(rt.wood,13.5);
+ fundConstructionPlans(r);
+ assert.deepEqual(rb.expansion.reserved,{wood:13,stone:0});
+ assert.equal(rt.wood,.5);
+ assert.equal(expansionStatus(r,rb),'Reserved 13/60 logs');
+ assert.equal(planStatus(r,rb),expansionStatus(r,rb));
+ assert.deepEqual(expansionBalance(rb),{wood:47,stone:0});
+ assert.ok(constructionDemand(r,0,'wood'));
+ rt.wood+=10;fundConstructionPlans(r);fundConstructionPlans(r);
+ assert.equal(rt.wood,.5);
+ rt.wood=0; // unrelated fuel consumption cannot consume a reservation
+ assert.equal(expansionStatus(r,rb),'Reserved 23/60 logs');
+ assert.equal(measureVillageWorkload(r).tasks.find(t=>t.id==='gather:wood').units,37);
+ const after=decodeGame(encodeGame(r));after.world.heights.fill(4);after.rebuildWalk();
+ const site=after.state.buildings.find(n=>n.id===b.id),worker=after.state.units.find(n=>n.id===u.id);
+ after.tribe(0).wood+=41;
+ fundConstructionPlans(after);fundConstructionPlans(after);
+ assert.equal(after.tribe(0).wood,4);
+ assert.equal(constructionDemand(after,0,'wood'),false);
+ assert.match(expansionStatus(after,site),/60\/60 logs.*Ready/);
+ assert.equal(site.expansion.progress,0);
+ after.orderConstruction(site,[worker]);drive(after,worker,site);
+ assert.equal(site.expansion,undefined);assert.equal(site.w,BUILDINGS.warehouse.w*2);
+ assert.equal(after.tribe(0).wood,4);
+});
+
+test('cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances',()=>{
+ const {g,b,u}=fixture('oven'),t=g.tribe(0);
+ t.productionPractice={bakeBreadOven:{batches:3,failedBatches:0,usefulOutputs:12,firstAt:g.state.time,lastAt:g.state.time,makers:[u.id]}};
+ Object.assign(t,{wood:7,stone:3});
+ assert.ok(planExpansion(g,b,'d'));fundConstructionPlans(g);
+ assert.equal(t.wood,0);assert.equal(t.stone,0);
+ assert.deepEqual(expansionBalance(b),{wood:1,stone:5});
+ assert.equal(expansionStatus(g,b),'Reserved 7/8 logs · 3/8 stone');
+ const raw=structuredClone(encodeGame(g)),site=raw.state.buildings.find(n=>n.id===b.id);
+ for(const reserved of [{wood:-1,stone:0},{wood:0,stone:9},{wood:3.2,stone:1},{wood:2,stone:2,iron:1},null]){
+  site.expansion.reserved=reserved;
+  assert.throws(()=>decodeGame(raw));
+ }
+ site.expansion.reserved={wood:2,stone:1};site.expansion.paid=true;
+ assert.throws(()=>decodeGame(raw));
+ assert.ok(cancelExpansion(g,b));assert.equal(cancelExpansion(g,b),false);
+ assert.equal(t.wood,7);assert.equal(t.stone,3);
+});

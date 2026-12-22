@@ -33,3 +33,11 @@ test('checkpoint save repairs a stale optional record like autosave and writes t
  console.warn=()=>{};try{assert.equal((await new SimulationCheckpointSaver(authority(async()=>rb),s2).save()).status,'failed');}finally{console.warn=w;}
  assert.equal(s2.getItem(SAVE_KEY),'held');
 });
+test('exiting a test run preserves both the manual run and campaign',async()=>{
+ const s=storage({[SAVE_KEY]:'campaign',[SAVE_KEY+':test-lab']:'manual'});
+ const r=response({lab:true}),saver=new SimulationCheckpointSaver(authority(async()=>r),s);
+ assert.equal((await saver.save('test-lab',false)).status,'committed');
+ assert.equal(s.getItem(SAVE_KEY+':test-lab:auto'),r.serialized);
+ assert.equal(s.getItem(SAVE_KEY+':test-lab'),'manual');
+ assert.equal(s.getItem(SAVE_KEY),'campaign');
+});

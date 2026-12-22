@@ -39,4 +39,7 @@ export function withdrawCarriedFood(u:Unit,amount:number,kind?:FoodKind):Carried
  return taken;
 }
 /** Normal full delivery seam keeps the scalar until the caller records delivery/clears it. */
-export function receiveCarriedFood(g:Game,team:number,u:Unit){receiveFoodLots(g,team,carriedFoodLots(u));delete u.carryFoodLots;}
+export function receiveCarriedFood(g:Game,team:number,u:Unit){
+ for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId?u:undefined);
+ delete u.carryFoodLots;
+}

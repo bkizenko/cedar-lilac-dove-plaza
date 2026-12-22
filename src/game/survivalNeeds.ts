@@ -155,6 +155,7 @@ export function survivalStatus(g:Game,team=0){
 function free(g:Game,u:Unit,automatic:boolean|'override'=false){
  return u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.emergency&&!u.boat&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&!u.resting&&
  !u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!hasTaskCommitment(u,'waterWork')&&(!u.waterWork||u.waterWork.paused)&&
+ (!automatic||!u.stationOnArrival&&!u.constructionQueue&&(!g.state.fullAutonomy||u.team!==0||!u.jobLock))&&
  (automatic==='override'?['idle','gather','hold'].includes(u.order):automatic?(!u.jobLock&&['idle','gather',...(g.state.autoWorkEnabled===false?['hold']:[])].includes(u.order)):['idle','hold','gather','return','move'].includes(u.order));
 }
 type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};

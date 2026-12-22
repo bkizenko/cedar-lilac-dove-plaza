@@ -181,7 +181,7 @@ export function bridgeRating(s:BridgeSpan):BridgeRating{
  const kind=bridgeKindOf(s);if(kind==='beam')return spanLength(s)<=BRIDGE_FORCES.beamCartBay?'cart':'pack';return BRIDGE_FORCES.rating[kind];
 }
 export const ratingRank=(r:BridgeRating)=>BRIDGE_FORCES.ratings.indexOf(r);
-const RATING_TEXT:Record<BridgeRating,string>={foot:'people on foot',pack:'people and pack animals, no carts',cart:'carts',heavy:'carts and heavy loads'};
+const RATING_TEXT:Record<BridgeRating,string>={foot:'people and handcarts',pack:'people, pack animals and handcarts',cart:'people and carts',heavy:'carts and heavy loads'};
 /** Timber centring an arch needs (already in its wood bill); the returned share comes back when the arch is finished. */
 export function archCentringWood(s:BridgeSpan){return bridgeKindOf(s)==='arch'?Math.ceil(BRIDGE_FORCES.centringWoodPerM*spanLength(s)):0;}
 export function archCentringReturn(s:BridgeSpan){return Math.floor(archCentringWood(s)*BRIDGE_FORCES.centringReturn);}

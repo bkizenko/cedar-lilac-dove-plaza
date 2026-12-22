@@ -26,7 +26,7 @@ export const HAULAGE = {
   sled: { name: 'Carrying sled', wood: 8, stone: 1, seconds: 45, capacity: 2, loadedSpeed: .88 },
   canoe: { name: 'Dugout canoe', wood: 20, stone: 2, seconds: 75, capacity: 2, loadedSpeed: 1 },
   pack: { name: 'Pack goat', wood: 0, stone: 0, seconds: 60, capacity: 2, loadedSpeed: 1 },
-  cart: { name: 'Wheeled handcart', wood: 24, stone: 4, seconds: 90, capacity: 3, loadedSpeed: .94 },
+  cart: { name: 'Wheeled handcart', wood: 24, stone: 4, seconds: 90, capacity: 4, loadedSpeed: .94 },
 } as const;
 export const WHEEL_PRACTICE = 5;
 export type HaulageKind = keyof typeof HAULAGE;

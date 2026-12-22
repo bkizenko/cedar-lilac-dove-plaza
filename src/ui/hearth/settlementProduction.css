@@ -1,0 +1,52 @@
+.hw .hw-production{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:var(--hw-s3);margin-bottom:var(--hw-s4);
+ padding:var(--hw-s4);border:1px solid var(--hw-line-strong);border-radius:var(--hw-r-m);
+ background:linear-gradient(130deg,#60432044,transparent 68%),var(--hw-wood-900);overflow-wrap:anywhere;
+ container-type:inline-size;
+}
+.hw .hw-production :is(p,h3,h4,ol){margin:0}
+.hw .hw-production :is(p,small){color:var(--hw-dim)}
+.hw .hw-production small{display:block;line-height:1.35}
+.hw .hw-production :is(h3,button,header,.hw-production-head){display:flex;align-items:center;gap:var(--hw-s2)}
+.hw .hw-production :is(header,.hw-production-head){justify-content:space-between;flex-wrap:wrap}
+.hw .hw-production :is(button,select,label){min-width:0;max-width:100%}
+.hw .hw-production button svg{flex:none;color:var(--hw-gold-2)}
+.hw .hw-production :is(button,select,input,summary):focus-visible{outline:2px solid var(--hw-gold-2);outline-offset:-3px}
+.hw .hw-production select{white-space:nowrap;text-overflow:ellipsis}
+.hw .hw-production header select{width:min(100%,22rem)}
+.hw .hw-production-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:var(--hw-s2);border-block:1px solid var(--hw-line);color:var(--hw-dim)}
+.hw .hw-production-counts b{font:700 22px/1.15 Georgia,serif;color:var(--hw-gold-2);font-variant-numeric:tabular-nums}
+.hw .hw-production-layout{display:grid;grid-template-columns:minmax(190px,34%) minmax(0,1fr);align-items:start;gap:var(--hw-s3)}
+.hw .hw-production-sites{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:5px;overflow-y:auto;max-height:min(45dvh,380px);overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
+.hw .hw-production-sites button{line-height:1.35;padding:9px 10px;background:#fff1c504}
+.hw .hw-production-sites button[aria-pressed=true]{border-color:var(--hw-gold)!important;box-shadow:inset 3px 0 var(--hw-gold);background:#e3ad4f22}
+.hw .hw-production-site{display:grid;min-width:0;gap:10px;grid-template-columns:minmax(0,1fr);background:var(--hw-wood-800);border-radius:var(--hw-r-s);padding:var(--hw-s3)}
+.hw .hw-production-task,.hw .hw-production-order{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--hw-s2);border-top:1px solid var(--hw-line);padding-top:10px}
+.hw .hw-production-order{align-items:end}
+.hw .hw-production-order label{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);color:var(--hw-dim)}
+.hw .hw-production-order p,.hw .hw-production-plan{grid-column:1/-1}
+.hw .hw-production-plan>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:end;gap:var(--hw-s2)}
+.hw .hw-production-plan input{min-width:0;width:100%}
+.hw .hw-production .hw-production-go{background:var(--hw-gold);color:var(--hw-ink);font-weight:750;justify-content:center}
+.hw .hw-production .hw-production-go:hover:not(:disabled){background:var(--hw-gold-2);color:var(--hw-ink)}
+.hw .hw-production strong,.hw .hw-production [role=status]{color:var(--hw-good)}
+.hw .hw-production [data-rejected=true]{color:var(--hw-bad)}
+.hw .hw-production progress{width:100%;display:block;height:8px;accent-color:var(--hw-gold);margin-block:5px}
+.hw .hw-production details{border-top:1px solid var(--hw-line)}
+.hw .hw-production summary{gap:8px}
+.hw .hw-production summary::before{content:'+';color:var(--hw-gold-2)}
+.hw .hw-production details[open] summary::before{content:'−'}
+.hw .hw-production ol{max-height:14rem;overflow:auto;list-style:none;padding:0}
+.hw .hw-production li{padding:5px 0}
+.hw .hw-production-skills>div{display:grid;gap:4px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:6px 0}
+.hw .hw-production-skills>div>div{grid-column:1/-1}
+@container(max-width:610px){
+ .hw .hw-production-layout{grid-template-columns:minmax(0,1fr)}
+ .hw .hw-production-sites{max-height:155px}
+ .hw .hw-production-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hw .hw-production header select{width:100%}
+}
+@container(max-width:370px){
+ .hw .hw-production-order,.hw .hw-production-task{grid-template-columns:minmax(0,1fr)}
+ .hw .hw-production-site{padding:8px}
+}

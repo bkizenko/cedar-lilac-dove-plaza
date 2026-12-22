@@ -11,7 +11,7 @@ BLUF: Boris's standing rules. Every change is checked against these before it is
 6. **Societies act from goals, not scripts.** A society holds goals, measures the world, and picks the action that closes the largest gap. No rule written to fix one test seed. Every society's long-run goal is to be the foremost people in its world.
 7. **Readable cause.** The player decides something because of a rule, sees it before paying, sees one named cause at a time, and has a remedy. Warn, then degrade, then fail.
 8. **Knowledge lives in people.** Watching makes a method partly known and never grants it.
-9. **No monsters.** Quests are discoverable places and people; the worst threat is a raging animal. Religion is out, except violent cults to put down.
+9. **Grounded societies.** Belief, migration and foreign religious communities can shape institutions, architecture and politics. No supernatural effects in historical campaigns. Global shocks must permit warning, action and recovery. Only an explicitly speculative world can include an undead catastrophe. Updated by owner direction on December 21, 2026.
 10. **History from Britannica and universities.** No Wikipedia, no commentary.
 
 ## The interface

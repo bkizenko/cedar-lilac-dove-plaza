@@ -1,3 +1,4 @@
+import type {WalkerContacts} from './walkerContacts';
 /** Bridges the game's Critter / Livestock / fishing-ground state to the instanced animal rig layer. Reads real state only; draws, never mutates.
  * `?animals=legacy` (or localStorage hearthwild.animals=legacy) keeps the old merged low-poly meshes. */
 import * as THREE from 'three';
@@ -34,7 +35,7 @@ export class AnimalAdapter{
   let l=this.looks.get(k);if(l===undefined){l=lookFor({id:r.c.id,species:r.c.species,scale:r.c.scale,...(r.c.adultScale?{adultScale:r.c.adultScale}:{}),...(r.c.sex?{sex:r.c.sex}:{})},r.domestic,r.season,bucket(r.within));if(this.looks.size>4000)this.looks.clear();this.looks.set(k,l);}
   return l;
  }
- frame(rows:readonly AnimalRow[],camera:THREE.Vector3,now:number,wall:number=now){
+ frame(rows:readonly AnimalRow[],camera:THREE.Vector3,now:number,wall:number=now,contacts?:WalkerContacts|null){
   const L=this.layer;L.beginFrame();this.stats.animals=rows.length;
   // Presentation smoothing: sim positions arrive in discrete steps, so ease the drawn position/heading toward them every frame (snap on teleports).
   const dtw=this.wallT?Math.min(.1,Math.max(0,wall-this.wallT)):0;this.wallT=wall;
@@ -55,6 +56,10 @@ export class AnimalAdapter{
     if(!bird&&!corpse)phase=sm.phase;
    }
    const size=look.size;
+   if(contacts&&!bird&&!corpse&&!flying){
+    const spec=QUADS[look.species as QuadId];
+    if(spec)contacts.write(sm.x,sm.y,sm.z,Math.min(1.85,(spec.real.trunk*.45+.38)*size),true);
+   }
    const age=look.age;
    const posed=tier===2?null:e.pose(look.sex,look.seed,{gait,phase,t:now,seed:c.id,age});
    const lift=posed?posed.lift:(e.pose(look.sex,look.seed,{gait:'idle',phase:0,t:0,seed:c.id,age:1}).lift);

@@ -5,7 +5,7 @@ registerHooks({resolve(specifier,context,next){if(specifier.startsWith('@/'))ret
 const {WorldView}=await import('../src/scene/world.ts');
 import {InstanceCameraCull} from '../src/scene/instanceCameraCull.ts';import {DrawDistanceGovernor} from '../src/game/drawDistance.ts';import {initialEffective} from '../src/game/graphicsSettings.ts';
 // Object.create skips class field initialisers; give the bare view the renderer state it now reads (camera cull, carved owners, ground-plan cache, draw governor).
-const bareView=v=>{v.buildingCameraCull??=new InstanceCameraCull();v.growthSmooth??=new Map();v.carvedOwners??=new Map();v.planCache??=new WeakMap();v.drawGovernor??=new DrawDistanceGovernor(initialEffective().draw);v.camera??=new THREE.PerspectiveCamera();v.ghostFoot??=new THREE.Group();v.renderer??={shadowMap:{enabled:true}};return v;};
+const bareView=v=>{v.styleHallsByTeam??=new Map();v.buildingCameraCull??=new InstanceCameraCull();v.growthSmooth??=new Map();v.carvedOwners??=new Map();v.planCache??=new WeakMap();v.drawGovernor??=new DrawDistanceGovernor(initialEffective().draw);v.camera??=new THREE.PerspectiveCamera();v.ghostFoot??=new THREE.Group();v.renderer??={shadowMap:{enabled:true}};return v;};
 import {BUILDINGS} from '../src/game/constants.ts';
 function building(type,w=1,d=1){const def=BUILDINGS[type];return {id:1,type,team:0,x:0,y:4,z:0,hp:100,build:1,w:def.w*w,d:def.d*d};}
 test('plot bays cover rectangular area, stay human scaled and cache their layout',()=>{

@@ -1,8 +1,13 @@
+import {ResourceFunnel} from '../ResourceFunnel';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
-import {plural} from '@/game/plural';
-import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,ChevronRight,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
+import {unrestOf} from '@/game/rulersRuntime';
+import {settlementEconomy} from '@/game/settlements/economy';
+import {hearthLedger,type HallHearth} from '@/game/settlements/hearthCap';
+import {populationReadout} from './populationReadout';
+import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
+import {foodDiagnosis} from '@/game/foodDiagnostics';
 import {readyFoodStock} from '../FoodStoreReadout';
 import {GameTooltip} from '../GameTooltip';
 import {SocietyFlag} from '../SocietyFlag';
@@ -12,7 +17,7 @@ import {RES_ICON,RES_NAME} from './icons';
 import {SUPPLY_RULES,TrendTracker,supplyFill,supplyLevel,daysText,rankAlerts,chipRows,alertKey,pinSet,isKeyTip,budgetNotes,infoVisible,INFO_RULES,isConflictResultBanner,isLossBanner,lossFirst,seasonPhaseOf,seasonCueTitle,projectToScreen,edgeArrow,avoidPinControls,PIN_LAYOUT_RULES,type PinRect,type Alert,type AlertKind,type Trend,type SupplyLevel} from './glanceModel';
 import {detectAlerts,foodDays,waterDays,workloadOf,winterOutlook} from './glanceReads';
 import {firstNeeds,firstNeedsVisible,type FirstNeed,type FirstNeedKind} from './firstNeeds';
-import {OVERLAY_KEYS,paintOverlays,type OverlayKey} from './overlayModel';
+import {OVERLAY_KEYS,paintOverlays,RESOURCE_COLOR,resourceMarkerSize,type ResourceKind,type OverlayKey} from './overlayModel';
 import {hasInfluenceGradient,overlaySourcesOf} from './overlayReads';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
 import {storageFill,foodStoredBreakdown} from './storageFill';
@@ -24,28 +29,41 @@ const TREND_WORD:Record<Trend,string>={up:'rising',down:'falling',flat:'steady'}
 type Cell={k:keyof typeof RES_ICON;value:string|number;stock:number;days:number|null;fill:number|null;cap?:number|null;level:SupplyLevel;tip:string;trackTrend:boolean;warn?:boolean};
 /** Days of supply for food and water, stock and trend for materials, people against housing. Sentences live only in tooltips. */
 const WINTER_CHIP:boolean=false; // the "food / to thaw" chip is off
-export function SupplyBar({hud,engine,onOpen}:{hud:HudSnapshot;engine:Engine|null;onOpen:(s:'council'|'stores')=>void}){
+export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpen}:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){
  const trackers=useRef(new Map<string,TrendTracker>());
  const game=engine?.game;
  const water=Math.floor(game?.tribe(0).survival?.waterLiters||0),food=Math.floor(readyFoodStock(hud));
  const fd=game?foodDays(game):null,wd=game?waterDays(game):null,winter=game?winterOutlook(game):null;
+ const allHalls=useMemo(()=>givenHalls??(game?.state.settlements?hearthLedger(game):[]),[game,hud,givenHalls]);
+ const local=allHalls.find(h=>h.hall===hallId),halls=local?[local]:allHalls;
+ const econ=useMemo(()=>game&&local?settlementEconomy(game,local.hall):null,[game,local,Math.floor(hud.time/10)]);
+ const people=populationReadout(hud.pop,hud.popCap,halls);
+ const unrest=useMemo(()=>game?unrestOf(game,0):null,[game,Math.floor(hud.time/12)]);
+ const stability=Math.round(local?local.civic.contentment:unrest?100-unrest.value:halls.length?halls.reduce((n,h)=>n+h.civic.contentment*h.residents,0)/Math.max(1,halls.reduce((n,h)=>n+h.residents,0)):100);
+ const foodWarning=useMemo(()=>game&&game.state.advisors?.food!=='off'?foodDiagnosis(game):'',[game,Math.floor(hud.time/15)]);
  const cells:Cell[]=[
-  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`Food ready to eat.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} Raw supplies are in Village, Stores. ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text}`},
+  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`Food ready to eat.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} Raw supplies are in Village, Stores. ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text} ${foodWarning}`},
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
   {k:'stone',value:hud.stone,stock:hud.stone,days:null,fill:null,cap:hud.resourceCaps?.stone,level:'unknown',trackTrend:true,tip:'Stone in stores.'},
   {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of collected water.${wd!==null?` About ${daysText(wd)} days at today's use.`:''}`},
-  {k:'people',value:`${hud.pop}/${hud.popCap}`,stock:hud.pop,days:null,fill:hud.popCap>0?Math.max(0,Math.min(1,hud.pop/hud.popCap)):null,level:hud.pop>=hud.popCap&&hud.popCap>0?'low':'ok',trackTrend:false,warn:hud.pop>=hud.popCap&&hud.popCap>0,tip:`${plural(hud.pop,'person','people')}, housing for ${plural(hud.popCap,'bed')}.${hud.pop>=hud.popCap?' Housing is full.':''}`},
+  {k:'people',value:people.value,stock:hud.pop,days:null,fill:people.fill,level:people.full?'low':'ok',trackTrend:false,warn:people.full,tip:people.tip},
+  {k:'stability',value:stability+'%',stock:stability,days:null,fill:stability/100,level:stability<35?'critical':stability<65?'low':'ok',trackTrend:false,tip:local?local.civic.reasons.join(' · ')||'Local contentment':unrest?.why.length?unrest.why.join(' · '):'Civic stability reflects living conditions, legitimacy and social cohesion.'},
   ...(hud.age>=1||hud.copper>0?[{k:'copper' as const,value:hud.copper,stock:hud.copper,days:null,fill:null,cap:hud.resourceCaps?.copper,level:'unknown' as const,trackTrend:true,tip:'Copper in stores.'}]:[]),
   ...(hud.age>=2||hud.iron>0?[{k:'iron' as const,value:hud.iron,stock:hud.iron,days:null,fill:null,cap:hud.resourceCaps?.iron,level:'unknown' as const,trackTrend:true,tip:'Iron in stores.'}]:[]),
  ];
  for(const c of cells){if(!c.trackTrend)continue;let t=trackers.current.get(c.k);if(!t){t=new TrendTracker(simulationDaySeconds);trackers.current.set(c.k,t);}t.push(hud.time,c.stock,game?.state);}
  const f=useFold('resources');
  const [more,setMore]=useState(false);
+ const [funnel,setFunnel]=useState<"food"|"wood"|"stone"|"copper"|"iron"|"water"|null>(null);
  useEffect(()=>{if(!more)return;const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setMore(false);},c=(e:PointerEvent)=>{if(!(e.target as Element|null)?.closest?.('.hw-top-left'))setMore(false);};window.addEventListener('keydown',k);window.addEventListener('pointerdown',c);return()=>{window.removeEventListener('keydown',k);window.removeEventListener('pointerdown',c);};},[more]);
  if(!f.showPanel)return <FoldHandle f={f} icon={<Coins size={24}/>} tone={cells.some(c=>c.level==='critical')?'bad':undefined}/>;
  return <div className={cx('hw-top-left',f.cls)}>
   <FoldMin f={f}/>
-  {engine&&<button type="button" className="hw-flag" aria-label={`Council of ${engine.game.tribe(0).name}`} onClick={()=>onOpen('council')}><SocietyFlag game={engine.game} team={0}/><span>{engine.game.tribe(0).name}</span></button>}
+  {engine&&onScope&&allHalls.length>0?<div className="hw-scope">
+   <label><SocietyFlag game={engine.game} team={0}/><select aria-label="Settlement view" title="Switch between villages and the whole empire" value={hallId??'empire'} onChange={e=>{setFunnel(null);setMore(false);onScope(e.target.value==='empire'?null:Number(e.target.value));}}>
+    <option value="empire">Entire empire</option>{allHalls.map(h=><option key={h.hall} value={h.hall}>{h.name}</option>)}
+   </select></label>{local&&<small>Shared resource stores</small>}
+  </div>:engine&&<button type="button" className="hw-flag" aria-label={`Council of ${engine.game.tribe(0).name}`} onClick={()=>onOpen('council')}><SocietyFlag game={engine.game} team={0}/><span>{engine.game.tribe(0).name}</span></button>}
   {WINTER_CHIP&&winter&&<GameTooltip title="Winter food" description={`Food lasts about ${daysText(winter.foodDays)} days at today's appetite; the thaw is ${daysText(winter.thawDays)} days away${winter.phase==='autumn'?`, and winter starts in ${daysText(winter.winterStartDays)}`:''}. Short by about ${daysText(winter.shortfallDays)} days: gather, hunt or ration.`}><button type="button" className={cx('hw-winter',`s-${winter.level}`)} aria-label={`Winter: food for ${daysText(winter.foodDays)} days, thaw in ${daysText(winter.thawDays)} days`} onClick={()=>onOpen('stores')}><Snowflake size={22}/><b>{daysText(winter.foodDays)}d</b><span>food</span><i aria-hidden="true">/</i><b>{daysText(winter.thawDays)}d</b><span>to thaw</span></button></GameTooltip>}
   {(()=>{
    /* UI3 (BT5-3): at 1500 px and below only People, Food and Logs stay in the strip (CSS hides .is-sec); Stone, Water, Copper and Iron
@@ -53,20 +71,24 @@ export function SupplyBar({hud,engine,onOpen}:{hud:HudSnapshot;engine:Engine|nul
    const SEC=new Set<string>(['stone','water','copper','iron']);
    const cell=(c:Cell,sec:boolean)=>{
     const I=RES_ICON[c.k],trend=c.trackTrend?trackers.current.get(c.k)?.trend()??null:null,T=trend&&trend!=='flat'?TREND_ICON[trend]:null;
-    const tip=`${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
-    const sf=c.k==='people'?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):c.k==='people'?Math.round((c.fill??0)*100):0,hasBar=c.k==='people'?c.fill!==null:!!sf;
+    const carried=econ&&c.k!=='people'&&c.k!=='stability'&&c.k!=='water'&&c.k!=='seeds'?econ.localCarried[c.k]:null;
+    const localText=econ&&c.k==='food'&&econ.hasFoodHistory?`${econ.localFood.toFixed(1)}/min local`:carried!==null?`${Math.round(carried)} carried here`:null;
+    const tip=`${local&&c.k!=='people'&&c.k!=='stability'?'Shared empire stores. ':''}${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
+    const meter=c.k==='people'||c.k==='stability',sf=meter?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):meter?Math.round((c.fill??0)*100):0,hasBar=meter?c.fill!==null:!!sf;
     const label=`${RES_NAME[c.k]} ${c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
-    return <li key={(sec?'p-':'')+c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={label} onClick={()=>onOpen('stores')}>
+    return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'council':'work');}}>
      <span className="hw-supply-row"><I size={34}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
-     <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?'housing':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
+     <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?(halls.length?'hall capacity':'housing'):c.k==='stability'?'cohesion':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
+     {localText&&<small className="hw-scope-receipts">{localText}</small>}
     </button></GameTooltip></li>;};
    const sec=cells.filter(c=>SEC.has(c.k)),bad=sec.some(c=>c.level==='critical');
    return <>
-    <ul className="hw-res hw-supply" aria-label="Village stores">{cells.map(c=>cell(c,false))}
+    <ul className="hw-res hw-supply" aria-label={local?"Shared stores and local residents":"Empire stores"}>{cells.filter(c=>c.k!=='water').map(c=>cell(c,false))}
      <li className="hw-res-more-li"><button type="button" className={cx('hw-res-cell hw-res-more',bad&&'t-bad')} aria-expanded={more} aria-label={`More stores: ${sec.map(c=>`${RES_NAME[c.k]} ${c.value}`).join(', ')}`} onClick={()=>setMore(v=>!v)}><Ellipsis size={24} aria-hidden="true"/></button></li>
     </ul>
     {more&&<ul className="hw-res-pop hw-res hw-supply" aria-label="More stores">{sec.map(c=>cell(c,true))}</ul>}
    </>;})()}
+  {funnel&&engine&&<ResourceFunnel engine={engine} hallId={hallId} resource={funnel} onClose={()=>setFunnel(null)}/> }
  </div>;
 }
 
@@ -144,8 +166,6 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
  /** Raiders ping once as a timed card with a Horn button, not a sticky emergency that sits on screen the whole fight. */
  if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}},dismiss:()=>setGone(g=>[...g,'raiders'])});
  if(hud.canAge&&hud.nextAge)info.push({id:'age',sticky:false,tone:'good',icon:<BookOpen size={26}/>,title:`${hud.nextAge} ready`,action:{label:'Open',onClick:()=>onOpen('ages')}});
- if(hud.routeOffer&&!hud.pendingAge){const o=hud.routeOffer,G=RES_ICON[o.give as keyof typeof RES_ICON],T=RES_ICON[o.get as keyof typeof RES_ICON];
-  info.push({id:'route',sticky:true,icon:<Package size={26}/>,title:o.rival,chips:<><span className="hw-chip" title={`Give ${o.giveAmt}`}><G size={24}/>{o.giveAmt}</span><ChevronRight size={24}/><span className="hw-chip" title={`Get ${o.getAmt}`}><T size={24}/>{o.getAmt}</span></>,action:{label:'Accept',onClick:()=>engine?.acceptRoute()},dismiss:()=>engine?.declineRoute()});}
  // A loss banner is held for its full stay even when routine news replaces the banner line, so it is never buried.
  const heldLoss=useRef(new Map<string,number>());
  if(hud.banner&&!hud.placing&&isLossBanner(hud.banner)&&!heldLoss.current.has(hud.banner))heldLoss.current.set(hud.banner,nowS);
@@ -260,12 +280,20 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
 const OVERLAY_STORE_KEY='hearthwild.ui.mapOverlays';
 const overlayListeners=new Set<()=>void>();
 let overlayActive:Set<OverlayKey>|null=null;
+// The dock and the phone map share a temporary filter. Only layer visibility is remembered.
+let resourceFocus:ResourceKind|null=null;
+const RESOURCE_KEY:Record<ResourceKind,string>={tree:'Trees',forage:'Forage',fish:'Fish',stone:'Stone',copper:'Copper',iron:'Iron'};
+function focusResource(kind:ResourceKind){
+ resourceFocus=resourceFocus===kind?null:kind;
+ overlayListeners.forEach(f=>f());
+}
 const loadOverlays=():Set<OverlayKey>=>{
  if(overlayActive)return overlayActive;
  try{const raw=globalThis.localStorage?.getItem(OVERLAY_STORE_KEY);overlayActive=new Set((raw?JSON.parse(raw):[]).filter((k:string)=>(OVERLAY_KEYS as readonly string[]).includes(k)));}catch{overlayActive=new Set();}
  return overlayActive!;
 };
 export function toggleOverlay(k:OverlayKey){
+ if(k==='resources')resourceFocus=null;
  const next=new Set(loadOverlays());next.has(k)?next.delete(k):next.add(k);overlayActive=next;
  try{globalThis.localStorage?.setItem(OVERLAY_STORE_KEY,JSON.stringify([...next]));}catch{/* a remembered convenience only */}
  overlayListeners.forEach(f=>f());
@@ -276,27 +304,36 @@ export function useOverlays(){
  return loadOverlays();
 }
 const OVERLAY_META:Record<OverlayKey,{label:string;tip:string;icon:ReactNode}>={
- territory:{label:'Territory',tip:'Borders of every society you have met, on ground you have explored',icon:<Flag size={26}/>},
+ towns:{label:'Town districts',tip:'Local hall jurisdictions within your realm. Amber means autonomous; red means breaking away.',icon:<Home size={26}/>},
+ territory:{label:'Territory',tip:'National borders and internal hall boundaries, on explored ground',icon:<Flag size={26}/>},
  influence:{label:'Influence',tip:'How strongly each society holds the land: solid at home, fading with distance and rough ground',icon:<Radar size={26}/>},
- resources:{label:'Resources',tip:'Trees, forage, stone, copper, iron and fish you have already found',icon:<Gem size={26}/>},
+ resources:{label:'Resources',tip:'Show the key for resources you’ve found. Pick a label to see it alone, then pick it again to see all.',icon:<Gem size={26}/>},
  water:{label:'Water',tip:'Rivers, lakes and sea you have explored',icon:<Droplets size={26}/>},
 };
 export function OverlayToggles({engine}:{engine:Engine|null}){
  const active=useOverlays(),influence=engine?hasInfluenceGradient(engine.game):false;
- return <div className="hw-overlays" role="group" aria-label="Map layers">
+ return <><div className="hw-overlays" role="group" aria-label="Map layers">
   {OVERLAY_KEYS.filter(k=>k!=='influence'||influence).map(k=><IconBtn key={k} label={OVERLAY_META[k].label} tip={OVERLAY_META[k].tip} active={active.has(k)} small onClick={()=>toggleOverlay(k)}>{OVERLAY_META[k].icon}</IconBtn>)}
- </div>;
+ </div>
+ {active.has('resources')&&<div className="hw-map-resource-key" role="group" aria-label="Resource key. Select one to see it alone. Select it again to see all.">
+  {(Object.keys(RESOURCE_KEY) as ResourceKind[]).map(kind=>{
+   const label=RESOURCE_KEY[kind],selected=kind===resourceFocus;
+   return <button key={kind} type="button" aria-pressed={selected} title={selected?'Show all resources':`Show only ${label.toLowerCase()}`} onClick={()=>focusResource(kind)}>
+    <i aria-hidden="true" data-size={resourceMarkerSize(kind)} style={{backgroundColor:`rgb(${RESOURCE_COLOR[kind].join(',')})`}}/>{label}
+   </button>;
+  })}
+ </div>}</>;
 }
 /** Transparent canvas laid over the minimap; repainted at the minimap's own cadence and whenever a layer is toggled. */
 export function OverlayCanvas({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
  const active=useOverlays(),ref=useRef<HTMLCanvasElement>(null),latest=useRef(hud);latest.current=hud;
- const on=OVERLAY_KEYS.filter(k=>active.has(k)).join();
+ const on=OVERLAY_KEYS.filter(k=>active.has(k)).join(),focus=resourceFocus;
  useEffect(()=>{
   const cv=ref.current;if(!engine||!cv||!on)return;const ctx=cv.getContext('2d');if(!ctx)return;
   const N=MINIMAP_RULES.pixels,img=ctx.createImageData(N,N),set=new Set(on.split(',')) as Set<OverlayKey>;
-  const draw=()=>{const src=overlaySourcesOf(engine.game,latest.current,set);paintOverlays(src,set,img.data as unknown as Uint8ClampedArray);ctx.putImageData(img,0,0);};
+  const draw=()=>{const src=overlaySourcesOf(engine.game,latest.current,set,focus);paintOverlays(src,set,img.data as unknown as Uint8ClampedArray);ctx.putImageData(img,0,0);};
   draw();const t=setInterval(draw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>clearInterval(t);
- },[engine,on]);
+ },[engine,on,focus]);
  if(!on)return null;
  return <canvas ref={ref} className="hw-map-overlay" width={MINIMAP_RULES.pixels} height={MINIMAP_RULES.pixels} aria-hidden="true"/>;
 }

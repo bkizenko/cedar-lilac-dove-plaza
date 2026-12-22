@@ -3,19 +3,22 @@ import {DOMESTICATION_RULES,domesticationReport} from '../game/domestication';
 import {animalHandlingLines} from './animalHandling';
 import {useLifecycleAction} from './useLifecycleAction';
 import type {HusbandryCommand} from '../game/husbandryCommands';
-import {penBeddingReport} from '../game/penBedding';
-import {herdRules} from '../game/animalSpecies';
+import {penConditions} from './penConditions';
+import {penHarvestReport,PEN_POLICIES} from '../game/penPolicy';
+import {HerdGuide} from './HerdGuide';
+import {herdRules,canPenWild,herdMaturity,herdGestation,PENNABLE_WILD,penKind,PACK_SPECIES} from '../game/animalSpecies';
+import {slaughterYield} from '../game/penNutrition';
 import {insidePen} from '../game/penGeometry';
 import {personName} from '../game/people';
 import {PACK_HARNESS_RULES} from '../game/packAnimalState';
-import{penWaterReport}from'../game/penWater';
-import {visibleGoatsForPen, goatSearchOrderLabel} from '../game/animalOrders';
-import {penPastureReport} from '../game/penPasture';
+import {captureHandler,searchSpecies,goatSearchOrderLabel,type CaptureSpecies} from '../game/animalOrders';
 import type {Engine} from '../game/engine';
-import {HERD,penAnimals,penPlacesOccupied,penPlacesReserved} from '../game/husbandry';
-import {calendar} from '../game/settlement';
+import {HERD,penAnimals} from '../game/husbandry';
+
 import {BOX_CAPTURE_HINT} from '../game/boxCapture';
 import {animalProcessingEnabled} from '../game/production';
+const policyNames={keep:'Keep',harvest:'Milk & shear',surplus:'Cull surplus'};
+const policyInfo={keep:'Care and breed only',harvest:'Collect milk and fleece. Keep every animal.',surplus:'Milk and shear. Cull spare adult goats, sheep and pigs when overcrowded or to make room for a birth.'};
 export function HusbandryControls({engine,pen}:{engine:Engine;pen:number}) {
  return <HusbandryControlsInner key={`${engine.dispatchEpoch}:${pen}`} engine={engine} pen={pen}/>;
 }
@@ -24,74 +27,135 @@ function HusbandryControlsInner({engine,pen}:{engine:Engine;pen:number}) {
  const g=engine.game,b=g.state.buildings.find(b=>b.id===pen&&b.team===0&&b.type==='pen'&&g.finished(b));
  if(!b)return null;
  const animals=penAnimals(g,pen),handling=domesticationReport(g,0);
- const away=(g.state.livestock??[]).filter(a=>a.pen===pen&&a.hp>0&&a.ledBy!==undefined).length;
- const water=b?penWaterReport(g,b):null,bedding=b?penBeddingReport(g,b):null;
- const report=b?penPastureReport(g,b):null,capacity=report?.eligibleCapacity??0;
- const female=animals.filter(a=>a.sex==='female').length,kids=animals.filter(a=>g.state.time-a.born<herdRules(a.species).maturity).length;
- const keeper=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='care'&&!u.husbandryWork.paused);
- const pausedShearer=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='shear'&&u.husbandryWork.paused);
- const pausedKeeper=g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='care'&&u.husbandryWork.paused);
- const searchActive=!!b?.goatSearch&&!['complete','exhausted'].includes(b.goatSearch.state);
- const searchStatus=b?goatSearchOrderLabel(b):null;
- const known=b?visibleGoatsForPen(g,b).length:0;
- const owned=new Set(animals.map(a=>a.id));
- const taming=g.state.units.filter(u=>u.hp>0&&u.tamingWork?.pen===pen&&!owned.has(u.tamingWork.animal)).length;
- const speciesOf=(id:number)=>g.state.wildlife.find(a=>a.id===id)?.species??g.state.livestock?.find(a=>a.id===id)?.species;
- const pausedSpecies=(species:string)=>g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen&&u.tamingWork.paused&&speciesOf(u.tamingWork.animal)===species);
- const paused=pausedSpecies('goat'),pausedSheep=pausedSpecies('sheep'),pausedHorse=pausedSpecies('horse'),pausedCattle=pausedSpecies('cattle'),pausedDonkey=pausedSpecies('donkey'),pausedOx=pausedSpecies('ox'),pausedBoar=pausedSpecies('boar');
- const selectedHands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.selected&&u.type==='worker'&&!u.militia).length,groupFlag=selectedHands>1?{group:true}:{};
- const reserved=penPlacesReserved(g,pen);
- const herdSummary=(['goat','sheep','horse','cattle','donkey','ox','pig'] as const).map(species=>({species,count:animals.filter(a=>a.species===species).length})).filter(a=>a.count).map(a=>`${a.count} ${a.species==='sheep'||a.species==='cattle'?a.species:a.species+'s'}`).join(' · ');
- const pendingReturns=g.state.units.filter(u=>u.hp>0&&u.team===b?.team&&u.packPastureOrder?.pen===pen);
- const returnHandlers=g.state.units.filter(u=>u.hp>0&&u.team===b?.team&&u.type==='worker'&&!u.prisoner&&u.haulage==='pack'&&u.packAnimal&&u.packAnimal.hp>0&&!u.packPastureOrder).sort((a,c)=>Math.hypot(a.x-(b?.x??0),a.z-(b?.z??0))-Math.hypot(c.x-(b?.x??0),c.z-(b?.z??0)));
- const packAction=(species:'goat'|'horse'|'cattle'|'donkey'|'ox',label:string,detail:string)=>{
-  const paused=g.state.units.some(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='pack'&&u.husbandryWork.paused&&speciesOf(u.husbandryWork.animal!)===species);
-  const animal=animals.filter(a=>a.species===species&&g.state.time-a.born>=herdRules(a.species).maturity&&!!b&&insidePen(b,a.x,a.z)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,c)=>Number(a.sex==='female')-Number(c.sex==='female'))[0];
-  return {disabled:!paused&&!animal,label:paused?(species==='goat'?'Resume pack harness':species==='horse'?'Resume horse training':species==='donkey'?'Resume donkey training':species==='ox'?'Resume ox training':'Resume cattle training'):animal?.packHarness?'Fit existing harness':label,detail:paused?'Current training progress retained':animal?.packHarness?`${PACK_HARNESS_RULES.refitSeconds}s · retained ${species} harness · no new logs`:detail};
+ const {pasture,grazing,occupied,reserved,capacity,meters,issue,next}=penConditions(g,b,animals);
+ const harvest=penHarvestReport(g,b);
+ const adult=(a:typeof animals[number])=>g.state.time-a.born>=herdMaturity(a.species,g.state);
+ const freeAdult=animals.filter(a=>adult(a)&&!g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id));
+ const ready=freeAdult.filter(a=>insidePen(b,a.x,a.z));
+ const hands=g.state.units.filter(u=>u.team===0&&u.hp>0);
+ const care=hands.filter(u=>u.husbandryWork?.pen===pen&&u.husbandryWork.action==='care');
+ const pausedKeeper=care.find(u=>u.husbandryWork?.paused&&['idle','hold'].includes(u.order)),keeper=care.find(u=>!u.husbandryWork?.paused)??pausedKeeper;
+ const pausedTask=(task:string)=>hands.find(u=>u.husbandryWork?.pen===pen&&u.husbandryWork.action===task&&u.husbandryWork.paused);
+ const pausedShearer=pausedTask('shear'),pausedSlaughter=pausedTask('slaughter');
+ const pausedPack=hands.filter(u=>u.husbandryWork?.pen===pen&&u.husbandryWork.action==='pack'&&u.husbandryWork.paused);
+ const incoming=hands.filter(u=>u.packPastureOrder?.pen===pen);
+ const handler=hands.filter(u=>u.type==='worker'&&!u.prisoner&&u.haulage==='pack'&&u.packAnimal&&u.packAnimal.hp>0&&!u.packPastureOrder).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0];
+ const q=b.goatSearch,kind=searchSpecies(b),active=!!q&&!['complete','exhausted'].includes(q.state);
+ const scout=active?hands.find(u=>u.goatSearchPen===pen)??captureHandler(g,b,kind):undefined;
+ const task=scout?.tamingWork;
+ const status=active&&scout&&task&&!task.paused?
+  (g.state.livestock?.some(a=>a.id===task.animal)?'Leading '+kind+' home':task.progress>0?'Taming '+kind+' · '+Math.floor(100*task.progress/herdRules(kind).tamingSeconds)+'%':'Approaching '+kind):
+  active&&scout?.exploreAfterDelivery&&q?.reason!=='food'?'Packing for '+kind:goatSearchOrderLabel(b);
+ const species=PENNABLE_WILD.filter(s=>canPenWild(g,s));
+ const name=(s:string)=>s[0].toUpperCase()+s.slice(1);
+ const herd=species.filter(s=>animals.some(a=>a.species===penKind(s)));
+ const hideProcessing=herd.length>0&&animalProcessingEnabled(g,0),rawMeat=hideProcessing&&!!b.penPolicy;
+ const inTransit=hands.filter(u=>u.husbandryWork?.pen===pen&&u.husbandryWork.phase==='deliver').flatMap(u=>[
+  u.carry>0&&u.carryFood==='milk'?Math.floor(u.carry)+' milk':'',
+  u.carry>0&&u.carryFood==='meat'?Math.floor(u.carry)+(u.rawHuntMeat?' raw meat':' meat'):'',
+  u.itemCargo?.rawMeat?u.itemCargo.rawMeat+' raw meat':'',
+  u.itemCargo?.rawWool?u.itemCargo.rawWool+' fleece':'',
+  u.itemCargo?.rawHide?u.itemCargo.rawHide+' hides':''
+ ]).filter(Boolean);
+ const dairy=herd.some(s=>herdRules(s).milkPerSecond>0);
+ const outputs=[dairy?harvest.milk+' milk':'',herd.includes('sheep')?harvest.wool+' fleece':'',harvest.surplus?harvest.surplus+' surplus':''].filter(Boolean);
+ const clipping=ready.some(a=>a.species==='sheep'&&(a.fleece?.units||0)>=1);
+ const step=pausedKeeper?'Resume the keeper':b.keeperPaused?'Assign a keeper to resume care':
+  !animals.length&&active?'':issue||((harvest.milk||harvest.wool)&&b.penPolicy==='keep'?'Choose Milk & shear to collect':next);
+ const run=(command:Omit<HusbandryCommand,'kind'|'penId'>)=>{
+  if(engine.disposed||engine.dispatchEpoch!==epoch)return;
+  setFeedback('');
+  void action.run(()=>engine.dispatch({kind:'husbandry-order',penId:pen,...command}),reply=>{
+   if(reply.epoch===epoch&&engine.dispatchEpoch===epoch&&!reply.accepted&&reply.reason!==goatSearchOrderLabel(b))setFeedback(reply.reason);
+  });
  };
- const goatPack=packAction('goat','Fit pack harness','2 logs · uses one adult goat'),horsePack=packAction('horse','Train pack horse','Reachable stable · 6 logs · 60s · uses one adult horse'),cattlePack=packAction('cattle','Train draft cattle','Reachable stable · 8 logs · 90s · uses one adult'),donkeyPack=packAction('donkey','Train pack donkey','Reachable stable · 4 logs · 45s · uses one adult donkey'),oxPack=packAction('ox','Train draft ox','Reachable stable · 8 logs · 100s · uses one adult ox');
- const run=(command:Omit<HusbandryCommand,'kind'|'penId'>)=>{if(engine.disposed||engine.dispatchEpoch!==epoch)return;void action.run(()=>engine.dispatch({kind:'husbandry-order',penId:pen,...command}),reply=>{if(reply.epoch===epoch&&engine.dispatchEpoch===epoch)setFeedback(reply.reason);});};
- return <div className="craft-group"><fieldset className="craft-options" disabled={action.busy} style={{border:0,margin:0,padding:0,minWidth:0}}>
-  <strong>{animals.length} animals · {penPlacesOccupied(g,pen)}/{capacity} pasture places{herdSummary?` · ${herdSummary}`:''}{taming?` · ${taming} being handled`:''}{away?` · ${away} away (places reserved)`:''}</strong>
-  <p>{female} female · {animals.length-female} male · {kids} young</p>
-  <p className="text-[11px] text-parchment-dim" role="note">{BOX_CAPTURE_HINT}</p>
-  {handling.paidAttempts>0&&<details><summary>Handling history</summary><p>Village: {handling.arrivals} home · {handling.refusals} refused · {handling.paidAttempts} attempts</p><p>{handling.baitSpent} food{handling.woodSpent>0?` · ${handling.woodSpent} logs`:""} used for handling · {handling.successes} successful handling attempts</p><ul>{handling.recent.slice(-3).map(r=><li key={`${r.animalId}:${r.attempt}:${r.handlerId}`}>{r.purpose==='pack'?'Pack '+r.species:r.species} · {r.outcome==='refused'?'Refused':r.outcome==='success'?'Handled':'Interrupted'} · {r.paidFood} food used</li>)}</ul>{(()=>{const lines=animalHandlingLines(handling.recent,g.state.wildlife,g.state.time);return lines.length>0&&<div data-animal-handling><strong>By animal</strong><ul>{lines.map(l=><li key={l}>{l}</li>)}</ul></div>;})()}</details>}
-  <p>Usable pasture {Math.round(report?.usableAreaSquareMeters||0)} m² · Grass {Math.round((b?.pasture?.condition??1)*100)}%</p>
-  <p>Stored plant feed {(b?.pasture?.feed||0).toFixed(1)} / {Math.round(report?.feedCapacity||0)} · {report?.storedFeedSeconds===Infinity?'no demand':`${Math.floor((report?.storedFeedSeconds||0)/60)} min at current herd size`}</p>
-  {water?.enabled&&<p>Drinking water {water.liters.toFixed(1)} / {water.capacity} L · {(water.demand*60).toFixed(1)} L/min{water.inTransit>0?` · ${water.inTransit.toFixed(1)} L carried`:""}{water.thirsty?` · ${water.thirsty} thirsty`:""}</p>}
-  {bedding&&<p title={bedding.inTransit>0?`${bedding.inTransit.toFixed(1)} straw carried for bedding`:undefined}>Bedding {bedding.units.toFixed(1)} / {Number(bedding.capacity.toFixed(1))} straw</p>}
-  <p>Feed need {((report?.demandPerSecond||0)*60).toFixed(1)} / min · Pasture growth {((report?.regrowthPerSecond||0)*60).toFixed(1)} / min</p>
-  {report&&capacity<report.housingCapacity&&<p>Wet or steep ground limits new animals. Existing animals stay in your herd.</p>}
-  <p>{report?.keepers?`${report.keepers}/${report.keepersNeeded} keepers assigned`:'No keeper assigned'}{calendar(g).phase===3?' · Winter needs stored plant food':''}</p>
-  {pendingReturns.length>0&&<div role="status"><p>{pendingReturns.length} working {pendingReturns.length===1?'animal returning':'animals returning'}</p><ul className="boat-passengers">{pendingReturns.map(u=><li key={u.id}>{personName(u)} · {u.packPastureOrder?.reason||(u.packPastureOrder?.phase==='unloading'?'Delivering carried supplies':u.packPastureOrder?.phase==='returning'?'Leading animal to pasture':'Waiting for current work')}<button type="button" onClick={()=>run({action:'cancel-return',unitId:u.id})}>Cancel return · {personName(u)}</button></li>)}</ul></div>}
-  <div className="boat-actions">
-   <button type="button" disabled={!returnHandlers.length} onClick={()=>run({action:'return-pack',unitId:returnHandlers[0]?.id})}>Return working animal<span>Nearest handler · current work and carried supplies come first</span></button>
-   <button type="button" disabled={searchActive} onClick={()=>run({action:'search'})}>
-    {searchActive?'Goat search queued':'Search for goats'}
-    <span>{known?`${known} visible within reach`:`Hills and woodland within ${HERD.searchRadiusMeters} m`} · up to {DOMESTICATION_RULES.maximumSearchTrials} paid tries</span>
-   </button>
-   {searchActive&&<button type="button" onClick={()=>run({action:'cancel-search'})}>Cancel search</button>}
-   {searchStatus&&<span role="status">{searchStatus}</span>}
-   <button type="button" disabled={!paused&&penPlacesOccupied(g,pen)+reserved>=capacity} onClick={()=>run({action:'capture',species:'goat'})}>{paused?'Resume capture':'Capture goat'}<span>{paused?'Paid progress preserved':`${HERD.tamingFood} food · ${HERD.tamingSeconds}s · may refuse`}</span></button>
-   <button type="button" disabled={!pausedSheep&&penPlacesOccupied(g,pen)+reserved>=capacity} onClick={()=>run({action:'capture',species:'sheep'})}>{pausedSheep?'Resume sheep capture':'Capture sheep'}<span>6 food · may refuse</span></button>
-   <button type="button" disabled={!pausedHorse&&penPlacesOccupied(g,pen)+reserved+3>capacity} onClick={()=>run({action:'capture',species:'horse',...groupFlag})}>{pausedHorse?'Resume horse capture':'Capture horse'}<span>12 food · 120s · may refuse · 3 pasture places</span></button>
-   <button type="button" disabled={!pausedCattle&&penPlacesOccupied(g,pen)+reserved+4>capacity} onClick={()=>run({action:'capture',species:'cattle',...groupFlag})}>{pausedCattle?'Resume cattle capture':'Capture cattle'}<span>18 food · 150s · may refuse · 4 pasture places</span></button>
-   <button type="button" disabled={!pausedDonkey&&penPlacesOccupied(g,pen)+reserved+2>capacity} onClick={()=>run({action:'capture',species:'donkey',...groupFlag})}>{pausedDonkey?'Resume donkey capture':'Capture donkey'}<span>9 food · 90s · may refuse · 2 pasture places</span></button>
-   <button type="button" disabled={!pausedOx&&penPlacesOccupied(g,pen)+reserved+4>capacity} onClick={()=>run({action:'capture',species:'ox',...groupFlag})}>{pausedOx?'Resume ox capture':'Capture ox'}<span>20 food · 160s · may refuse · 4 pasture places{selectedHands>1?' · herd capture with all selected hands':''}</span></button>
-   {g.state.fauna&&<button type="button" disabled={!pausedBoar&&penPlacesOccupied(g,pen)+reserved+1>capacity} onClick={()=>run({action:'capture',species:'boar'})}>{pausedBoar?'Resume boar capture':'Capture wild boar (tame into pigs)'}<span>8 food · 90s · young boar take handling best · a refusal gores the handler</span></button>}
-   <button type="button" disabled={!pausedShearer&&!animals.some(a=>a.species==='sheep'&&(a.fleece?.units||0)>=1&&g.state.time-a.born>=herdRules(a.species).maturity)} onClick={()=>run({action:'shear'})}>{pausedShearer?'Resume fleece delivery':'Clip sheep fleece'}<span>Raw fleece must be carried, washed, spun or felted, then sewn.</span></button>
-   <button type="button" disabled={!pausedKeeper&&(report?.keepers||0)>=(report?.keepersNeeded||1)} onClick={()=>run({action:'care'})}>{pausedKeeper?'Resume keeper':keeper?'Assign another keeper':'Assign keeper'}</button>
-   <button type="button" disabled={goatPack.disabled} onClick={()=>run({action:'pack',species:'goat'})}>{goatPack.label}<span>{goatPack.detail}</span></button>
-   <button type="button" disabled={horsePack.disabled} onClick={()=>run({action:'pack',species:'horse'})}>{horsePack.label}<span>{horsePack.detail}</span></button>
-   <button type="button" disabled={cattlePack.disabled} onClick={()=>run({action:'pack',species:'cattle'})}>{cattlePack.label}<span>{cattlePack.detail}</span></button>
-   <button type="button" disabled={donkeyPack.disabled} onClick={()=>run({action:'pack',species:'donkey'})}>{donkeyPack.label}<span>{donkeyPack.detail}</span></button>
-   <button type="button" disabled={oxPack.disabled} onClick={()=>run({action:'pack',species:'ox'})}>{oxPack.label}<span>{oxPack.detail}</span></button>
-   <button type="button" disabled={!animals.some(a=>g.state.time-a.born>=herdRules(a.species).maturity)} onClick={()=>run({action:'slaughter'})}>Slaughter one<span>{animalProcessingEnabled(g,0)?'Meat, one hide and two bones carried to stores':'Meat carried to stores'}</span></button>
-   {(keeper||pausedKeeper)&&<button type="button" onClick={()=>run({action:'release-keeper',unitId:(keeper||pausedKeeper)!.id})}>Release keeper</button>}
-  </div>
-  <details><summary>Herd care</summary><p>Keep a male and female of the same species to breed. Sheep grow fleece only with pasture/feed, drinking water and keeper care. Fed, watered goat and cattle mothers produce milk after giving birth. A keeper brings plant food when pasture is depleted or winter comes, and carries milk home. Grass is a finite stock that regrows from usable ground, soil and seasonal moisture. More animals need more keeper trips. Keepers carry real drinking water from communal stores. Hungry or thirsty animals cannot breed or make milk; prolonged shortages harm health.</p>
-   <p>Measured intake · Grazed {(b?.pasture?.grazedFood||0).toFixed(1)} · Feed delivered {(b?.pasture?.feedDelivered||0).toFixed(1)} · Feed eaten {(b?.pasture?.feedConsumed||0).toFixed(1)}</p>
-   <ul className="boat-passengers">{animals.map(a=><li key={a.id}>{a.species==='cattle'||a.species==='ox'?(g.state.time-a.born<herdRules(a.species).maturity?'Calf':a.sex==='female'?'Cow':'Bull'):a.species==='horse'||a.species==='donkey'?(g.state.time-a.born<herdRules(a.species).maturity?'Foal':a.sex==='female'?'Mare':'Stallion'):a.species==='sheep'?(g.state.time-a.born<herdRules(a.species).maturity?'Lamb':a.sex==='female'?'Ewe':'Ram'):a.species==='pig'?(g.state.time-a.born<herdRules(a.species).maturity?'Piglet':a.sex==='female'?'Sow':'Boar'):(g.state.time-a.born<herdRules(a.species).maturity?'Kid':a.sex==='female'?'Doe':'Buck')}{a.species==='sheep'&&` · Fleece ${(a.fleece?.units||0).toFixed(1)} / 4`} · Hunger {Math.round(a.hunger)}%{water?.enabled?` · Thirst ${(a.thirstSeconds??0).toFixed(0)} s`:""} · Health {Math.round(a.hp/a.maxHp*100)}%{a.pregnancy?` · Gestation ${Math.floor(a.pregnancy/herdRules(a.species).gestation*100)}%`:''}</li>)}</ul>
+ const capture=(s:CaptureSpecies)=>{
+  const rules=herdRules(s),running=captureHandler(g,b,s),paused=!!running?.tamingWork?.paused;
+  const queued=!!q?.pending?.includes(s),current=active&&kind===s;
+  const cancel=queued||current&&!paused;
+  const label=name(penKind(s)),text=paused?'Resume '+label:label;
+  const alive=g.state.wildlife.some(a=>a.hp>0&&a.species===s);
+  const full=capacity-occupied-reserved<rules.places;
+  const detail=paused?'Resume':queued?'Queued':current?'Cancel':running?'Handling':!alive?'No wild herd':full?'Needs '+rules.places+' places':rules.tamingFood+' food';
+  const hint=s==='boar'?'A boar can injure a handler. It becomes a pig and needs plant feed.':s==='sheep'?'Fleece for wool':s==='cattle'||s==='goat'?'Milk from mothers':s==='ox'?'Draft work':'Pack transport';
+  return <button type="button" key={s} disabled={!!running&&!paused&&!current||!cancel&&!paused&&(!alive||full)} aria-label={cancel?'Cancel search for '+s:paused?'Resume '+s+' capture':'Find and capture '+s}
+   title={cancel?'Cancel search':hint+' · '+rules.places+(rules.places===1?' place':' places')+' · '+rules.tamingFood+' food per try'} onClick={()=>run({action:cancel?'cancel-search':'search',species:s})}>
+   {text}<span>{detail}</span>
+  </button>;
+ };
+ return <div className="craft-group hw-pen"><fieldset className="craft-options" disabled={action.busy}>
+  <header className="hw-pen-summary">
+   <strong>{herd.length?herd.map(s=>name(penKind(s))+' ×'+animals.filter(a=>a.species===penKind(s)).length).join(' · '):'Empty pen'}</strong>
+   <span>{occupied}/{capacity} places{reserved?' · '+reserved+' reserved':''}</span>
+  </header>
+  {animals.length>0&&<div className="hw-pen-meters" role="group" aria-label="Pen conditions">
+   {meters.map(m=><div key={m.label} className="hw-pen-meter" data-tone={m.tone} role="meter" aria-label={m.label}
+    aria-valuenow={Math.round(m.fill*100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={m.value} title={[m.detail,m.fix].filter(Boolean).join(' · ')}>
+    <div><b>{m.label}</b> {m.value}</div><i><span style={{width:Math.round(m.fill*100)+'%'}}/></i>
+   </div>)}
+  </div>}
+  {step&&<p className="hw-pen-step" data-risk={!!issue} role="status">{step}</p>}
+  {(outputs.length>0||inTransit.length>0)&&<div className="hw-pen-produce">
+   {outputs.length>0&&<span>At pen · {outputs.join(' · ')}</span>}
+   {inTransit.length>0&&<span>To stores · {inTransit.join(' · ')}</span>}
+  </div>}
+  {(animals.length>0||keeper)&&<div className="hw-pen-keeper">
+   <span>{pasture.keepers}/{pasture.keepersNeeded} keepers</span>
+   {(pausedKeeper||pasture.keepers<pasture.keepersNeeded)&&<button type="button" onClick={()=>run({action:'care'})}>{pausedKeeper?'Resume':pasture.keepers?'Add keeper':'Assign keeper'}</button>}
+   {keeper&&<button type="button" onClick={()=>run({action:'release-keeper',unitId:keeper.id})}>Release keeper</button>}
+  </div>}
+  {animals.length>0&&<div className="hw-pen-policy" role="group" aria-label="Harvest">
+   {PEN_POLICIES.map(policy=><button type="button" key={policy} aria-pressed={b.penPolicy===policy} title={policyInfo[policy]} onClick={()=>run({action:'policy',policy})}>{policyNames[policy]}</button>)}
+  </div>}
+  <strong>{animals.length?'Add animals':'Find animals'}</strong>
+  {status&&<div role="status">{status}{scout&&<> · <button type="button" title="Show handler on map" onClick={()=>engine.focusMinimap(scout.x,scout.z)}>{personName(scout)} ↗</button></>}</div>}
+  {((feedback&&feedback!==status)||action.error)&&<p role="status">{action.error||feedback}</p>}
+  <div className="boat-actions" role="group" aria-label="Find and capture">{species.map(capture)}</div>
+  {ready.some(a=>PACK_SPECIES.some(sp=>sp===a.species))&&<><strong>Working animals</strong><div className="boat-actions">    {PACK_SPECIES.map(s=>{
+     const paused=pausedPack.some(u=>animals.some(a=>a.species===s&&a.id===u.husbandryWork?.animal));
+     const animal=ready.filter(a=>a.species===s).sort((x,y)=>Number(x.sex==='female')-Number(y.sex==='female'))[0];
+     if(!paused&&!animal)return null;
+     const rules=herdRules(s);
+     return <button key={s} type="button" onClick={()=>run({action:'pack',species:s})}>{paused?'Resume '+s+' training':animal?.packHarness?'Refit '+s:'Train '+s+' for work'}
+      <span>{paused?'Progress kept':animal?.packHarness?PACK_HARNESS_RULES.refitSeconds+'s · Harness kept':rules.harnessWood+' logs · '+(s==='goat'?'Carry supplies':'Haul or plough · Stable')}</span>
+     </button>;
+    })}
+</div></>}
+  <details className="hw-pen-advanced" open={pausedShearer||pausedSlaughter||pausedPack.length||incoming.length?true:undefined}>
+   <summary>Advanced</summary>
+  <details><summary>Pen care</summary>
+   {meters.map(m=><p key={m.label}><strong>{m.label}</strong> · {m.detail}{m.fix?' · '+m.fix:''}</p>)}
+   {!!animals.length&&<p>{harvest.activity}{grazing.reason&&grazing.reason!==harvest.activity?' · '+grazing.reason:''}</p>}
+   <p>{Math.round(pasture.usableAreaSquareMeters)} m² usable · {b.penPolicy?policyInfo[b.penPolicy]:'Existing keeper routines continue until you choose a harvest setting.'}</p>
   </details>
- </fieldset>{(feedback||action.error)&&<p role="status">{action.error||feedback}</p>}</div>;
+  <details><summary>Search and space</summary>
+   <p>Follow tracks up to {HERD.trackingRadiusMeters} m · up to {DOMESTICATION_RULES.maximumSearchTrials} paid tries. Animals may refuse. Bait is charged per try. Travel uses provisions.</p>
+   <p>Places per animal · {species.map(s=>name(s)+' '+herdRules(s).places).join(' · ')}</p>
+   <p>{BOX_CAPTURE_HINT}</p>
+  </details>
+  {(herd.length>0||pausedShearer||pausedSlaughter||pausedPack.length>0)&&<details open={pausedShearer||pausedSlaughter?true:undefined}><summary>Herd and products</summary>
+   <ul className="boat-passengers">{animals.map(a=><li key={a.id}>{name(a.species)} · {adult(a)?a.sex:'young'} · {Math.round(a.hp/a.maxHp*100)}% health{a.species==='sheep'?' · '+(a.fleece?.units||0).toFixed(1)+' fleece':''}{a.pregnancy?' · '+Math.floor(a.pregnancy/herdGestation(a.species,g.state)*100)+'% gestation':''}</li>)}</ul>
+   <div className="boat-actions">
+    {(pausedShearer||herd.includes('sheep'))&&<button type="button" disabled={!pausedShearer&&!clipping} onClick={()=>run({action:'shear'})}>{pausedShearer?'Resume fleece delivery':'Clip sheep fleece'}<span>{pausedShearer?'Keep the same parcel':clipping?'Clip one adult':'Needs adult fleece'}</span></button>}
+    {pausedSlaughter?<button type="button" onClick={()=>run({action:'slaughter'})}>Resume slaughter</button>:herd.map(s=>{
+     const animal=penKind(s),yieldOf=slaughterYield(animal),can=freeAdult.some(a=>a.species===animal&&(insidePen(b,a.x,a.z)||b.grazing?.animals.includes(a.id)));
+     return <button type="button" key={'meat-'+s} disabled={!can} onClick={()=>run({action:'slaughter',species:s})}>Slaughter {animal}
+      <span>{can?yieldOf.meat+(rawMeat?' raw meat':' meat')+(hideProcessing?' · '+yieldOf.hides+(yieldOf.hides===1?' raw hide':' raw hides')+' · '+yieldOf.bones+' bones':''):'Needs a free adult in the pen'}</span>
+     </button>;
+    })}
+   </div>
+   {hideProcessing&&<p>{rawMeat&&'Cook raw meat at a hearth. '}Use hides in Village → Craft → Hide clothing.</p>}
+  </details>}
+  {(handler||incoming.length>0)&&<div className="boat-actions">
+   {handler&&<button type="button" onClick={()=>run({action:'return-pack',unitId:handler.id})}>Return working animal<span>{personName(handler)}</span></button>}
+   {incoming.map(u=><button type="button" key={u.id} onClick={()=>run({action:'cancel-return',unitId:u.id})}>Cancel return · {personName(u)}<span>{u.packPastureOrder?.reason||'Leading animal home'}</span></button>)}
+  </div>}
+  <HerdGuide game={g}/>
+  {handling.paidAttempts>0&&<details><summary>Handling history</summary>
+   <p>{handling.arrivals} home · {handling.paidAttempts} attempts · {handling.baitSpent} food{handling.woodSpent>0?' · '+handling.woodSpent+' logs':''}</p>
+   {handling.recent.slice(-3).map(r=><p key={r.animalId+'-'+r.attempt}>{name(r.species)} · {r.outcome==='refused'?'Refused':r.outcome==='success'?'Handled':'Interrupted'}</p>)}
+   {(()=>{const lines=animalHandlingLines(handling.recent,g.state.wildlife,g.state.time);return lines.length>0&&<div data-animal-handling><strong>By animal</strong><ul>{lines.map(l=><li key={l}>{l}</li>)}</ul></div>;})()}
+  </details>}
+  </details>
+ </fieldset></div>;
 }

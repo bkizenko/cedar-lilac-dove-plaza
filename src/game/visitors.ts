@@ -5,7 +5,7 @@ import{carryVisitorRefusal,visitorOfferOnCooldown,VISITOR_REFUSAL_RULES}from'./v
 import{observePartnerTrade,deliverTradeIntel}from'./tradeIntel';
 import {equipCaravan} from "./caravans";
 import {isRivalTeam} from "./factions";
-import {societyRelation} from './societyRelations';
+import {recordSocietyContact,societyRelation} from './societyRelations';
 import {settleRivalBarter,reportRivalRefusal} from "./rivalTrade";
 import {receiveFood} from "./pantry";
 import type { Game } from './sim';
@@ -21,7 +21,7 @@ export function tickVisitors(g:Game,dt:number) {
   const rivals=g.state.tribes.filter(t=>isRivalTeam(t.id)&&t.alive&&!t.hostile);
   for(const t of rivals) {
     const home=knownSettlementSite(g,0,t.id);if(!home)continue;
-    if(!societyRelation(g,0,t.id).known)continue; // quick trades unlock only after the first meeting: strangers do not send traders
+    // A scout's witnessed settlement is enough for a first diplomatic visit.
     if(reserveSeconds(g,t.id)<240||g.popNow(t.id)<5||g.state.units.some(u=>u.team===t.id&&u.hp>0&&u.visit))continue;
     const u=g.state.units.find(u=>u.team===t.id&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.emergency&&u.carry===0&&!u.visit&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&!u.recalled&&!u.envoy&&u.drill==null&&!u.buildOrder&&!u.jobLock&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&['idle','gather'].includes(u.order)&&!!g.interactionSpot(u,home));
     if(!u)continue;
@@ -66,7 +66,7 @@ export function visitorAI(g:Game,u:Unit,dt:number) {
     const exchanged=settleRivalBarter(g,u);m.phase='return';u.stuckT=0;
     if(!exchanged)u.workReason='Offer declined — carrying the goods home';return true;
   }
-  if(m.phase==='outbound') {m.phase='waiting';u.order='hold';u.workReason='Visiting trader — awaiting your offer';g.banner(g.tribe(u.team).name+' has sent a trader to your village',5);}
+  if(m.phase==='outbound') {if(local)recordSocietyContact(g,u,local);m.phase='waiting';u.order='hold';u.workReason='Visiting trader — awaiting your offer';g.banner(g.tribe(u.team).name+' has sent a trader to your village',5);}
   else {
     reportRivalRefusal(g,u);
     deliverTradeIntel(g,u);

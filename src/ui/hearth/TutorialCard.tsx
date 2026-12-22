@@ -33,7 +33,7 @@ export function useTutorialHighlight(selectors:readonly string[]|undefined,on:bo
 export function TutorialCard({engine,season}:{engine:Engine;season:string}){
  const s=engine.game.state,t=s.tutorial,ctx=contextOf(engine,season);
  if(t&&advanceTutorial(s,season,ctx)){/* state advanced during render; the HUD refresh that triggered it is the next paint */}
- const step=currentStep(t),shown=!!t&&t.active&&t.hints&&!!step;
+ const step=currentStep(t,s),shown=!!t&&t.active&&t.hints&&!!step;
  useEffect(()=>{
   const root=document.documentElement;
   if(shown&&step?.target)root.dataset.hwTut=step.target;else delete root.dataset.hwTut;

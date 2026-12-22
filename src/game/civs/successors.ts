@@ -18,7 +18,7 @@ import {rulersEnabled} from '../rulersRuntime';
 import {isDependent} from '../settlement';
 import type {Unit} from '../types';
 
-export const SUCCESSOR_RULES={version:1,cap:BREAKAWAY_SOCIETY_RULES.maxSocieties,minResidents:BREAKAWAY_SOCIETY_RULES.minResidents,
+export const SUCCESSOR_RULES={version:1,get cap(){return BREAKAWAY_SOCIETY_RULES.maxSocieties;},get minResidents(){return BREAKAWAY_SOCIETY_RULES.minResidents;},
  /** most people who scatter as refugees from one fall */scatterMax:6} as const;
 
 const hallsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
