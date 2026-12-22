@@ -30,3 +30,11 @@ test('only working cooks count, while finished meals in transit and loading stay
  assert.doesNotMatch(html,/cooks working|Choose Cook/);
  assert.match(panel({jobs:[jobs[5]],units}).html,/Blocked/);
 });
+
+test('grain is an ingredient and exposes the water blocker before proposing milling',()=>{
+ const t={food:120,foodLots:{grain:120},items:{grainSheaves:40,roughGrain:8},survival:{waterLiters:0},wood:10};
+ const game={tribe:()=>t,state:{units:[]}};
+ const html=renderToStaticMarkup(createElement(FoodPreparation,{game,sites:[{id:1,type:'hearth'}],jobs:[],focus(){}}));
+ assert.match(html,/Collect water to cook porridge/);
+ assert.match(mealStock(t,t.items).text,/0 ready.*120 grain.*40 sheaves.*8 rough grain/);
+});

@@ -34,3 +34,23 @@ test('boot reads the active slots and catalogue but leaves large archived campai
  i.m.delete(first);await assert.rejects(b.readArchive(first),/current world is safe/);
  assert.equal(b.getItem(key),big);
 });
+
+import {quarantineSlots,restoreKeptSlots} from '../src/game/bootRestore.ts';
+test('failed IndexedDB recovery copy leaves the original available after restart',async()=>{
+ const l=fakeLocal(),i=fakeIdb({failPut:true}),s=new TieredSaveStorage(()=>l,i,1000);
+ l.m.set('K',big);
+ const result=quarantineSlots(s,'K',[{slot:'primary',slotKey:'K'}],'interrupted',1);
+ assert.deepEqual(result,{kept:0,unsafe:['primary']});
+ await s.flush();
+ const reboot=new TieredSaveStorage(()=>l,i,1000);await reboot.hydrate();
+ assert.equal(reboot.getItem('K'),big);
+});
+test('unhydrated storage pointer cannot be copied or detached during recovery',async()=>{
+ const l=fakeLocal(),i=fakeIdb(),s=new TieredSaveStorage(()=>l,i,1000);
+ s.setItem('K',big);await s.flush();
+ const boot=new TieredSaveStorage(()=>l,i,1000);
+ const result=quarantineSlots(boot,'K',[{slot:'primary',slotKey:'K'}],'read failed',1);
+ assert.deepEqual(result,{kept:0,unsafe:['primary']});
+ await boot.flush();await boot.hydrate(['K']);assert.equal(boot.getItem('K'),big);
+ assert.equal(restoreKeptSlots(boot,'K'),0);
+});

@@ -21,7 +21,9 @@ export function FoodPreparation({game:g,sites,jobs,focus}:{game:Game;sites:Build
  const blocked=meals.find(p=>p.blockedReason||p.phase==='paused'||p.phase==='stored');
  const hearth=kitchens.find(b=>b.type==='hearth'),oven=kitchens.find(b=>b.type==='oven');
  const batch=PRODUCTION_RECIPES.bakeBread,canCook=fish>=4||meat>=4,canBake=flour>=(batch.inputs.flour??4);
- const target=kitchens.find(b=>b.id===blocked?.workplace)??(canCook?hearth:oven??hearth);
+ const grain=lots.grain??0,porridge=PRODUCTION_RECIPES.cookPorridge;
+ const canBoil=grain>=porridge.grain;
+ const target=kitchens.find(b=>b.id===blocked?.workplace)??(canCook||(!canBake&&canBoil)?hearth:oven??hearth);
  let hint='';
  if(!cooks&&!loading&&!returning){
   if(blocked)hint=blocked.blockedReason||'Resume the waiting batch.';
@@ -29,6 +31,12 @@ export function FoodPreparation({game:g,sites,jobs,focus}:{game:Game;sites:Build
   else if(canBake&&!canCook&&!oven&&!hearth)hint='Build a hearth or oven to bake bread.';
   else if((canCook||canBake)&&!productionFuelAvailable(g,0,'cookFish',1))hint='Bring fuel to start cooking.';
   else if(canBake&&!canCook&&(t.survival?.waterLiters??0)<batch.water)hint='Collect water to bake bread.';
+  else if(!canBake&&!canCook&&canBoil){
+   if(!hearth)hint='Build a hearth to cook porridge.';
+   else if((t.survival?.waterLiters??0)<porridge.water)hint='Collect water to cook porridge.';
+   else if(!productionFuelAvailable(g,0,'cookPorridge',porridge.wood))hint='Bring fuel to cook porridge.';
+   else hint='Cook grain into porridge at the hearth.';
+  }
   else if(canCook||canBake)hint=canCook?(fish>=meat?'Cook fish at a hearth.':'Cook meat at a hearth.'):'Bake bread at a hearth or oven.';
  }
  const progress=[cooks&&`${cooks} ${cooks===1?'cook':'cooks'} working`,loading&&`${loading} loading`,returning&&`${returning} on the way`].filter(Boolean).join(' · ');
@@ -36,6 +44,7 @@ export function FoodPreparation({game:g,sites,jobs,focus}:{game:Game;sites:Build
   <div className="flex justify-between gap-2"><b>Ready to eat</b><b>{ready.toLocaleString()}</b></div>
   <div className="flex justify-between gap-2"><span>Meat &amp; fish to cook</span><b>{raw.toLocaleString()}</b></div>
   <div className="flex justify-between gap-2"><span>Flour to bake</span><b>{Math.floor(flour).toLocaleString()}</b></div>
+  {grain>=1&&<div className="flex justify-between gap-2"><span>Grain to cook or mill</span><b>{Math.floor(grain).toLocaleString()}</b></div>}
   {progress&&<p className="hw-sub">{progress}</p>}
   {hint&&<p>{hint}</p>}
   {kitchens.length>0&&<details><summary>Kitchen details</summary>

@@ -26,7 +26,7 @@ export const SIZE_CHOICES:{size:WorldSize;name:string;hint:string}[]=[
  {size:2940,name:'Vast',hint:'8× area · slower'},
  {size:4160,name:'Immense',hint:'16× area · slowest'},
 ];
-export const DEFAULT_START_OPTIONS:StartOptions={preset:'random',size:1040,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'preset',skinId:DEFAULT_PEOPLE_SKIN_ID},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,/** sectionalShips stays false: fullHearthwild already carries shipsVersion 1, and the box is shown ticked and locked while it is on. */sectionalShips:false,/** Full Hearthwild is the core game and always on for New game (no visible switch; see coreStartOptions). Old saves never gain these systems. */fullHearthwild:true};
+export const DEFAULT_START_OPTIONS:StartOptions={preset:'island',size:1040,difficulty:'normal',yearLength:DEFAULT_YEAR_SECONDS,skin:{mode:'preset',skinId:DEFAULT_PEOPLE_SKIN_ID},wildCraft:true,sharedRoutes:true,seaTides:true,previewRiverbanks:false,/** sectionalShips stays false: fullHearthwild already carries shipsVersion 1, and the box is shown ticked and locked while it is on. */sectionalShips:false,/** Full Hearthwild is the core game and always on for New game (no visible switch; see coreStartOptions). Old saves never gain these systems. */fullHearthwild:true};
 /** The tutorial teaches on a small, forgiving world with long seasons, so the first winter does not arrive mid-lesson.
  * Only applied when the player picks Tutorial; every field stays editable. */
 export const TUTORIAL_START_OPTIONS:Partial<StartOptions>={size:1040,difficulty:'easy',yearLength:3600,preset:'river-valley'};

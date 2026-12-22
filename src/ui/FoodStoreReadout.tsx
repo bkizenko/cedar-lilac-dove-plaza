@@ -23,7 +23,10 @@ export function mealStock(stock:FoodStock,items?:ItemStock){
  const fish=stock.foodLots?.fish??0,meat=items?.rawMeat??0,flour=items?.flour??0;
  const ready=Math.floor(readyFoodStock(stock)),raw=Math.floor(fish+meat);
  const text=[ready.toLocaleString()+' ready to eat',raw&&raw.toLocaleString()+' meat & fish to cook',
-  flour>=1&&Math.floor(flour).toLocaleString()+' flour to bake'].filter(Boolean).join(' · ');
+  flour>=1&&Math.floor(flour).toLocaleString()+' flour to bake',
+  (stock.foodLots?.grain??0)>=1&&Math.floor(stock.foodLots?.grain??0).toLocaleString()+' grain to cook or mill',
+  (items?.grainSheaves??0)>=1&&Math.floor(items?.grainSheaves??0).toLocaleString()+' sheaves to thresh',
+  (items?.roughGrain??0)>=1&&Math.floor(items?.roughGrain??0).toLocaleString()+' rough grain to winnow'].filter(Boolean).join(' · ');
  return {ready,raw,fish,meat,flour,text};
 }
 

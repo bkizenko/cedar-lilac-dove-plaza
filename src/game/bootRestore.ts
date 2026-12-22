@@ -3,7 +3,7 @@
  *  - A save that cannot be restored is never deleted. It is copied to a kept slot (verified by read-back) and only then cleared from the active slots.
  *  - A start that began restoring and never finished (hang, crash, killed tab) leaves a marker; the next start skips restore and shows the start screen.
  *  - Restore never throws into the error screen: it returns a decision and the start screen says "Restore failed: <reason>" with Try again. */
-export type KeyStore = {getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem?(k: string): void};
+export type KeyStore = {safeForRecovery?(key:string,value:string):boolean; getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem?(k: string): void};
 export const BOOT_MARK_KEY = 'hearthwild:boot-restore-attempt';
 export const MAX_RESTORE_CHARS = 60_000_000;
 export const KEPT_INDEX_SUFFIX = ':kept-index';
@@ -43,12 +43,22 @@ export function quarantineSlots(store: KeyStore, baseKey: string, slots: {slot: 
     let raw: string | null = null;
     try { raw = store.getItem(slotKey); } catch { unsafe.push(slot); continue; }
     if (raw === null) continue;
+    if(store.safeForRecovery?.(slotKey,raw)===false){unsafe.push(slot);continue;}
     const key = keptKey(slotKey, raw);
     try {
       if (store.getItem(key) !== raw) store.setItem(key, raw);
       if (store.getItem(key) !== raw) throw new Error('kept copy did not read back');
       if (!index.some(e => e.key === key)) { index = [...index, {slot, slotKey, key, at: now, reason}]; store.setItem(baseKey + KEPT_INDEX_SUFFIX, JSON.stringify(index)); }
     } catch { unsafe.push(slot); continue; }
+    // Do not detach the active slot for a pending or failed archive write.
+    const indexKey=baseKey+KEPT_INDEX_SUFFIX;
+    try {
+      const entries=store.getItem(indexKey);
+      if(!entries||store.safeForRecovery?.(key,raw)===false||
+        store.safeForRecovery?.(indexKey,entries)===false||
+        !readKeptIndex(store,baseKey).some(e=>e.key===key&&e.slotKey===slotKey)||
+        store.getItem(slotKey)!==raw){unsafe.push(slot);continue;}
+    }catch{unsafe.push(slot);continue;}
     kept++;
     try { store.removeItem?.(slotKey); if (store.getItem(slotKey) !== null) unsafe.push(slot); } catch { unsafe.push(slot); }
   }
@@ -60,7 +70,7 @@ export function restoreKeptSlots(store: KeyStore, baseKey: string): number {
   for (const e of readKeptIndex(store, baseKey)) { const o = newest.get(e.slotKey); if (!o || e.at >= o.at) newest.set(e.slotKey, e); }
   let n = 0;
   for (const e of newest.values()) {
-    try { if (store.getItem(e.slotKey) !== null) continue; const raw = store.getItem(e.key); if (raw === null) continue; store.setItem(e.slotKey, raw); n++; } catch { /* leave it kept */ }
+    try { if (store.getItem(e.slotKey) !== null) continue; const raw = store.getItem(e.key); if (raw === null||store.safeForRecovery?.(e.key,raw)===false) continue; store.setItem(e.slotKey, raw); n++; } catch { /* leave it kept */ }
   }
   return n;
 }

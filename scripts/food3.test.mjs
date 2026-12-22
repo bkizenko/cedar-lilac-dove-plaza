@@ -97,3 +97,11 @@ test('FOOD3 sowing floor: no society sows below the late-harvest minimum; profil
  g.state.time=S+S*.99;assert.equal(sowingStillPays(g),false,'late summer is past the floor');assert.equal(rivalSowingStillPays(g,b),false);
  g.state.time=S*.2;assert.equal(rivalSowingStillPays(g,b),true,'spring');
 });
+
+test('flour alone supports hearth bread without an oven, with water and fuel checks',()=>{
+ const g=fresh(),t=g.tribe(0);finishedHearth(g);
+ t.food=0;t.foodLots={};t.items={flour:16};t.wood=5;t.survival.waterLiters=1;
+ assert.equal(foodLimit(g).raw,16);assert.match(foodLimit(g).text,/hearth/);
+ t.items.flour=4;t.survival.waterLiters=0;assert.equal(foodLimit(g).kind,'water');
+ t.survival.waterLiters=.5;t.wood=0;assert.equal(foodLimit(g).kind,'fuel');
+});

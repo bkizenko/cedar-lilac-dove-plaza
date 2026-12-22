@@ -65,6 +65,11 @@ export class TieredSaveStorage implements SaveStorage {
     console.warn(`Save storage ${kind} (${key}): ${message(error)}`);
   }
   private local() { return this.backing(); }
+  // During synchronous boot a queued write can be read from memory before
+  // IndexedDB commits it. A bare pointer is never a recoverable payload.
+  safeForRecovery(key:string,value:string):boolean {
+    return !this.pending.has(key)&&!value.startsWith(POINTER_PREFIX);
+  }
   getItem(key: string): string | null {
     const pending = this.pending.get(key);
     if (pending !== undefined) return pending;

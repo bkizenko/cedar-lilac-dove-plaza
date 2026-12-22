@@ -151,7 +151,7 @@ export const grindingRecipes: ProductionRecipe[] = ['grindGrainWatermill','grind
  * work plans one cooking hearth beside the hall, as a rival plans its kitchen; materials and labour follow the normal construction path. */
 export const AUTO_HEARTH_RULES={rawFoodUnits:8,reviewSeconds:20,peoplePerHearth:5,maximumHearths:3,backlogPerHearth:24} as const;
 const hearthReviews=new WeakMap<Game['state'],number>();
-export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0);}
+export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0)+(t.items?.flour||0);}
 /** A grain backlog is a mill/oven problem once a real bread chain exists;
  * only fish and meat then request more hearths. Pulses and roots are edible
  * directly and never require a new kitchen. */
@@ -364,7 +364,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
  // COOK1: ready reserve under COOK_RULES.starvingReserve (400 s) with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
  const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
- const emergency=council||urgentFoodResponse(g);
+ const emergency=council||urgentFoodResponse(g)||(g.state.laborPolicy==='food'&&reserveSeconds(g,0)<=0);
  const quickMeals=emergency&&urgentReadyMealInputs(g);
  const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
  const recipes: ProductionRecipe[] = [];
@@ -406,8 +406,17 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   if(x.workplace===y.workplace&&(['grindingStone','oven'].includes(x.workplace)||x.food>0&&y.food>0&&x.workplace==='hearth'))return (x.workSeconds+x.exposureSeconds)/(x.food||x.outputs.flour||1)-(y.workSeconds+y.exposureSeconds)/(y.food||y.outputs.flour||1);
   return x.workSeconds+x.exposureSeconds-y.workSeconds-y.exposureSeconds;
  });
+ // Get one quick serving out before optimizing throughput. Keep bulk runs
+ // for staffed council kitchens with enough stock for consecutive large batches.
+ const shortQueue=urgent&&!council&&Math.max(raw,fish)<grainLimit*PRODUCTION_RECIPES.cookFishBulk.food
+  &&sites.filter(b=>b.type==='hearth').length>=grainLimit&&tribe.wood>=grainLimit;
+ if(shortQueue||(urgent&&reserveSeconds(g,0)<=0&&!active.some(p=>p.phase!=='paused'&&productionFoodOutput(p)>0))){
+  const quick=fish>=4&&(!council||fish<2*PRODUCTION_RECIPES.cookFishBulk.food)?'cookFish':
+   raw>=4&&(!council||raw<2*PRODUCTION_RECIPES.cookMeatBulk.food)?'cookMeat':null;
+  if(quick&&recipes.includes(quick)){recipes.splice(recipes.indexOf(quick),1);recipes.unshift(quick);}
+ }
  // COOK1: fish (16 s) always sorted ahead of porridge (18 s), so grain was never cooked while any fish waited (seed 178642132: grain 468 -> 1038, porridge 0, all later lost). With the larger raw stock in grain, porridge goes first.
- if(emergency&&flow1&&g.state.autoWorkEnabled===true&&grain>=Math.max(fish,raw)&&recipes.includes('cookPorridge')){recipes.splice(recipes.indexOf('cookPorridge'),1);recipes.unshift('cookPorridge');}
+ if(emergency&&flow1&&g.state.autoWorkEnabled===true&&grain>Math.max(fish,raw)&&recipes.includes('cookPorridge')){recipes.splice(recipes.indexOf('cookPorridge'),1);recipes.unshift('cookPorridge');}
  {const slots=recipes.map((r,i)=>stationRank(r)<10?i:-1).filter(i=>i>=0),ordered=slots.map(i=>recipes[i]).sort((a,b)=>stationRank(a)-stationRank(b));slots.forEach((i,k)=>{recipes[i]=ordered[k];});}
  // Preserve oven slots for flour when a long fish backlog could otherwise
  // take every dispatch. Prefer the fastest available recipe at each oven.
