@@ -1,4 +1,4 @@
-import { peacefulMusic, AcousticScore, SEASON_CUES, natureAmbienceKind, natureAmbienceGap } from "./music";
+import { OriginalScore, SEASON_CUES, natureAmbienceKind, natureAmbienceGap } from "./music";
 import { ProceduralAudio, proceduralMusicOn, type WorldAudio } from "./proceduralAudio";
 import { LEGACY_SFX, BUS_OFF_KEY, busGain, busOff, loadSettings, saveSettings, type AudioSettings, type Bus, type SubBus } from "../scene/audioMix";
 export class GameAudio {
@@ -8,7 +8,7 @@ export class GameAudio {
   music: GainNode | null = null;
   muted = false;
   unlocked = false;
-  score = new AcousticScore();
+  score = new OriginalScore();
   /** Procedural score, environment and spatial SFX (asset-free); replaces the recorded score while active. */
   proc = new ProceduralAudio();
   seed = 1;
@@ -274,13 +274,12 @@ export class GameAudio {
     dt = 0,
     paused = false,
     season = "Spring",
+    night = false,
   ) {
     if (this.proc.active && proceduralMusicOn()) return;
-    const battle = mood !== "peace";
-    const stage = battle ? "battle" : peacefulMusic(age,season,this.score.calm);
     this.seasonAndNature(season, dt);
     const duck = (season === "Winter" ? 0.5 : season === "Autumn" ? 0.62 : 0.7) * (population > 30 || age > 3 ? 0.9 : 1);
-    this.score.update(stage, dt, paused, duck);
+    this.score.update({ mood, age, season, night, people: population }, dt, duck);
   }
   private lastSeason = "";
   private natureIn = natureAmbienceGap(.3);
