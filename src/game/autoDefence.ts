@@ -1,4 +1,4 @@
-import {collectedWaterDemand,SURVIVAL_RULES} from './survivalNeeds';
+import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {enableCombatDoctrine} from './combatDoctrine';
 import {mountIssue,mountRider} from './siege/riding';
@@ -272,7 +272,7 @@ export function tickAutoDefence(g:Game,team=0){
  // them to hunting. Keep permanent guards, active defenders and player orders.
  if(g.state.autoWorkEnabled&&(reserve<R.minReserve/2||waterEmergency)&&threat.level<2){
   const adults=adultsOf(g,team);
-  const waterHands=waterEmergency?Math.max(0,Math.ceil(adults.length/5)-adults.filter(u=>!u.militia&&u.type==='worker'&&!u.expedition&&!u.boat&&!u.emergency).length):0;
+  const waterHands=waterEmergency?Math.max(0,Math.ceil(adults.length/5)-adults.filter(u=>emergencyWaterHand(g,u)).length):0;
   let spare=Math.max(waterHands,reserve<R.minReserve/2?have-want:0)-g.state.units.filter(u=>u.team===team&&u.demobilizing&&u.hp>0).length;
   for(const u of g.state.units){
    if(spare<=0)break;

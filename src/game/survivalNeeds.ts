@@ -195,6 +195,11 @@ function free(g:Game,u:Unit,automatic:boolean|'override'=false,critical=false){
  (!automatic||!u.stationOnArrival&&!u.constructionQueue&&(!g.state.fullAutonomy||u.team!==0||!u.jobLock||critical))&&
  (automatic==='override'?['idle','gather','hold'].includes(u.order):automatic?(!u.jobLock&&['idle','gather',...(g.state.autoWorkEnabled===false?['hold']:[])].includes(u.order)):['idle','hold','gather','return','move'].includes(u.order));
 }
+// Count active trips and workers the critical-water dispatcher can actually
+// use. Cargo, rest and paid projects must not hide a shortage of carriers.
+export function emergencyWaterHand(g:Game,u:Unit){
+ return !!(u.waterWork&&!u.waterWork.paused&&!u.emergency&&u.order==='hold')||free(g,u,'override',true);
+}
 type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
 /** Matches steer's physical destination collision test, including the actor's
  * radius. A coarse walk-grid cell can be free while the exact point is indoors. */

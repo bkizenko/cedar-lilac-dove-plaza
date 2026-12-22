@@ -107,3 +107,25 @@ test('automatic hunting ownership survives reload and yields to a later manual o
  assert.equal(u.autoDefenseHunt,true);
  loaded.interruptMission(u);assert.ok(!u.autoDefenseHunt);
 });
+
+test('dehydration releases only missing carriers when remaining workers cannot haul water',async()=>{
+ const {initializeSurvival}=await import('../src/game/survivalNeeds.ts');
+ const {g,t,hands}=camp(6);
+ initializeSurvival(g);t.survival.waterLiters=0;
+ for(const u of hands.slice(0,4))Object.assign(u,{type:'spearman',militia:true,order:'hold',stationOnArrival:false});
+ hands[4].carry=3;hands[4].carryType='wood';hands[4].order='return';
+ hands[5].resting=true;
+ tickAutoDefence(g);
+ assert.equal(hands.filter(u=>u.demobilizing).length,2);
+ assert.equal(hands[4].carry,3);assert.ok(hands[5].resting);
+});
+test('dehydration counts active water trips and available workers before standing down guards',async()=>{
+ const {initializeSurvival}=await import('../src/game/survivalNeeds.ts');
+ const {g,t,hands}=camp(6);
+ initializeSurvival(g);t.survival.waterLiters=0;
+ for(const u of hands.slice(0,4))Object.assign(u,{type:'spearman',militia:true,order:'hold',stationOnArrival:false});
+ Object.assign(hands[4],{order:'hold',waterWork:{phase:'returning',liters:3,paused:false}});
+ tickAutoDefence(g);
+ assert.equal(hands.filter(u=>u.demobilizing).length,0);
+ assert.equal(hands[4].waterWork.liters,3);
+});
