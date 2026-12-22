@@ -33,3 +33,7 @@ Original work made for this game. No third-party models or textures.
 - Rebuild with `python3 tools/visual/build_sets.py`. Check with `node tools/visual/check_glb.mjs`, which loads every file in three.js.
 - Not wired into the game and not measured on the target Mac.
 - Drafts that need more work: orchard trees, vines, flint mine.
+
+## Surface textures
+
+`textures/` holds seven tiling maps (straw, wood, hide, mud wall, rock, earth, grass), each with a colour and a normal map, made by `tools/visual/textures.py`. `tools/visual/scene_real.py` renders the models with them. The GLB files do not use them yet: they still carry vertex colour only.

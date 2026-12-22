@@ -16,10 +16,18 @@ def noise(p,s,seed=0):
                 h=(i[...,0]+dx)*374761393+(i[...,1]+dy)*668265263+(i[...,2]+dz)*2147483647+seed*974711;h=(h^(h>>13))*1274126177;h=((h^(h>>16))&0xffff)/32767.5-1
                 o=o+h*np.where(dx,f[...,0],1-f[...,0])*np.where(dy,f[...,1],1-f[...,1])*np.where(dz,f[...,2],1-f[...,2])
     return o
+TAGS=['plain','wood','thatch','hide','daub','rock','earth','grass','leaf'];TAG=[0]
+def tagged(name):
+    """decorator: everything a builder returns is made of this material"""
+    def d(f):
+        def g(*a,**k):
+            m=f(*a,**k);[setattr(x,'k',np.full(len(x.v),TAGS.index(name))) for x in (m if isinstance(m,tuple) else (m,))];return m
+        return g
+    return d
 class Mesh:
     """triangle soup with shared vertices: v,n,c (N,3) t (M,3); optional j,w skin"""
     def __init__(s,v=None,t=None,c=None,n=None,j=None,w=None,uv=None):
-        s.uv=uv
+        s.uv=uv;s.k=np.zeros(len(v) if v is not None else 0,int)
         s.v=np.zeros((0,3)) if v is None else np.asarray(v,float).reshape(-1,3);s.t=np.zeros((0,3),int) if t is None else np.asarray(t,int).reshape(-1,3)
         s.c=np.ones_like(s.v) if c is None else np.broadcast_to(np.asarray(c,float),s.v.shape).copy();s.n=n if n is not None else (s.vnormals() if len(s.t) else np.zeros_like(s.v));s.j,s.w=j,w
     def vnormals(s):
@@ -28,7 +36,7 @@ class Mesh:
         return unit(n)
     def flat(s):
         """hard edges: split every face"""
-        i=s.t.reshape(-1);return Mesh(s.v[i],np.arange(len(i)).reshape(-1,3),s.c[i])
+        i=s.t.reshape(-1);o=Mesh(s.v[i],np.arange(len(i)).reshape(-1,3),s.c[i],uv=None if s.uv is None else s.uv[i]);o.k=s.k[i] if len(s.k)==len(s.v) else np.zeros(len(i),int);return o
     def crease(s,deg=38):
         """split normals where faces meet more sharply than deg"""
         f=s.v[s.t];fn=np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0]);fu=unit(fn);key={};V=[];N=[];C=[];T=np.zeros_like(s.t);by=[[] for _ in s.v]
@@ -43,6 +51,7 @@ class Mesh:
         return Mesh(np.array(V),T,np.array(C),np.array(N))
     def xf(s,M):
         M=np.asarray(M,float);R=M[:3,:3];o=Mesh(s.v@R.T+M[:3,3],s.t.copy(),s.c.copy(),unit(s.n@np.linalg.inv(R)),s.j,s.w,s.uv)
+        o.k=s.k
         if np.linalg.det(R)<0:o.t=o.t[:,::-1]
         return o
     def at(s,x=0,y=0,z=0,ry=0,rx=0,rz=0,k=1):return s.xf(trs((x,y,z),ry,rx,rz,k))
@@ -55,23 +64,25 @@ def join(ms):
     ms=[m for m in ms if m is not None and len(m.t)];
     if not ms:return Mesh()
     o=np.cumsum([0]+[len(m.v) for m in ms[:-1]]);sk=any(m.j is not None for m in ms)
-    return Mesh(np.vstack([m.v for m in ms]),np.vstack([m.t+k for m,k in zip(ms,o)]),np.vstack([m.c for m in ms]),np.vstack([m.n for m in ms]),
-      np.vstack([m.j for m in ms]) if sk else None,np.vstack([m.w for m in ms]) if sk else None,np.vstack([m.uv if m.uv is not None else np.full((len(m.v),2),.002) for m in ms]) if any(m.uv is not None for m in ms) else None)
+    O=Mesh(np.vstack([m.v for m in ms]),np.vstack([m.t+k for m,k in zip(ms,o)]),np.vstack([m.c for m in ms]),np.vstack([m.n for m in ms]),
+      np.vstack([m.j for m in ms]) if sk else None,np.vstack([m.w for m in ms]) if sk else None,np.vstack([m.uv if m.uv is not None else np.full((len(m.v),2),.002) for m in ms]) if any(m.uv is not None for m in ms) else None);O.k=np.concatenate([m.k if len(m.k)==len(m.v) else np.zeros(len(m.v),int) for m in ms]);return O
 def tube(path,rad,col,sides=6,cap=True,squash=1.,twist=0,ridge=None,smooth=True):
     """sweep; rad scalar/array, col (3,) or (n,3)"""
-    p=np.asarray(path,float);n=len(p);rad=np.broadcast_to(rad,n);col=np.broadcast_to(col,(n,3));T=unit(np.gradient(p,axis=0));u=np.array([0,0,1.]) if abs(T[0]@[0,0,1.])<.9 else np.array([1.,0,0]);V=[];C=[]
+    p=np.asarray(path,float);n=len(p);rad=np.broadcast_to(rad,n);col=np.broadcast_to(col,(n,3));T=unit(np.gradient(p,axis=0));u=np.array([0,0,1.]) if abs(T[0]@[0,0,1.])<.9 else np.array([1.,0,0]);V=[];C=[];U=[];q=sides+1;ln=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]);g=2*math.pi*max(float(np.max(rad)),.02);off=float(abs(p[0]).sum()*7.3)%1
     for i in range(n):
         u=unit(u-T[i]*(u@T[i]));w=np.cross(T[i],u)
-        for k in range(sides):
-            a=2*math.pi*k/sides+twist*i;r=rad[i]*(1+(ridge[i] if ridge is not None else 0));V.append(p[i]+r*(math.cos(a)*u+math.sin(a)*w*squash));C.append(col[i])
+        for k in range(q):
+            a=2*math.pi*(k%sides)/sides+twist*i;r=rad[i]*(1+(ridge[i] if ridge is not None else 0));V.append(p[i]+r*(math.cos(a)*u+math.sin(a)*w*squash));C.append(col[i]);U.append((k/sides*g+off,ln[i]+off))
     t=[]
     for i in range(n-1):
-        for k in range(sides):a=i*sides+k;b=i*sides+(k+1)%sides;t+=[(a,b,a+sides),(b,b+sides,a+sides)]
+        for k in range(sides):a=i*q+k;b=a+1;t+=[(a,b,a+q),(b,b+q,a+q)]
+    m=Mesh(V,t,C);A=m.n.reshape(n,q,3);A[:,0]=A[:,-1]=unit(A[:,0]+A[:,-1]);m.n=A.reshape(-1,3);m.uv=np.array(U)
     if cap:
+        cs=[m]
         for e,i in((0,0),(1,n-1)):
-            V.append(p[i]);C.append(col[i]);z=len(V)-1
-            for k in range(sides):a=i*sides+k;b=i*sides+(k+1)%sides;t.append((z,a,b) if e else (z,b,a))
-    m=Mesh(V,t,C);return m
+            ring=m.v[i*q:i*q+sides];VV=np.vstack([p[i][None],ring]);tt=[(0,1+k,1+(k+1)%sides) if e else (0,1+(k+1)%sides,1+k) for k in range(sides)];x=Mesh(VV,tt,col[i]);cs.append(x)
+        m=join(cs)
+    return m
 def ribbon(p,w,c,side=None):
     """flat leaf: path (n,3), widths, colours; last width 0 makes a tip"""
     p=np.asarray(p,float);n=len(p);w=np.broadcast_to(w,n);c=np.broadcast_to(c,(n,3));T=unit(np.gradient(p,axis=0));s=unit(np.cross(T,[0,1,0]) if side is None else np.broadcast_to(side,p.shape));V=[];C=[];t=[];row=[]
@@ -100,12 +111,13 @@ def box(lo,hi,col,jit=0,rng=None,bevel=0):
     v=lo+V*(hi-lo)
     if jit:v=v+rng.normal(0,jit,v.shape)
     q=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)];t=[x for a,b,c,d in q for x in((a,b,c),(a,c,d))];return Mesh(v,t,col).flat()
+@tagged('wood')
 def log(a,b,r,col,rng,sides=7,n=4,taper=.88,end=None,bend=.012):
     """round timber with slight bend, bark streaks and pale cut ends"""
     a,b=np.array(a,float),np.array(b,float);L=np.linalg.norm(b-a);t=np.linspace(0,1,n)[:,None];p=a+(b-a)*t+rng.normal(0,bend*L/2,(n,3))*np.sin(np.pi*t);rr=r*(1+(taper-1)*t[:,0])*(1+rng.normal(0,.05,n))
-    m=tube(p,rr,col,sides,False);s=np.repeat(rng.uniform(.78,1.18,sides)[None],n,0).reshape(-1)[:,None];m.c=m.c*s*(1+.18*noise(m.v,9,3))[:,None];caps=[]
+    m=tube(p,rr,col,sides,False);s=np.repeat(np.pad(rng.uniform(.78,1.18,sides),(0,1),mode='wrap')[None],n,0).reshape(-1)[:,None];m.c=m.c*s*(1+.18*noise(m.v,9,3))[:,None];caps=[]
     for i,sg in((0,-1),(n-1,1)):
-        ring=m.v[i*sides:(i+1)*sides];V=np.vstack([p[i][None]+0,ring]);tt=[(0,1+k,1+(k+1)%sides)[::1 if sg>0 else -1] for k in range(sides)];caps.append(Mesh(V,tt,end if end is not None else np.asarray(col)*1.7).flat())
+        ring=m.v[i*(sides+1):i*(sides+1)+sides];V=np.vstack([p[i][None]+0,ring]);tt=[(0,1+k,1+(k+1)%sides)[::1 if sg>0 else -1] for k in range(sides)];caps.append(Mesh(V,tt,end if end is not None else np.asarray(col)*1.7).flat())
     return join([m]+caps)
 # ---------- signed distance bodies
 class Sdf:
@@ -252,3 +264,28 @@ def place_tex(m,base,normal,name='hd',M=None,rough=.72,strength=1.):
         mat=bpy.data.materials.new(name);mat.use_nodes=True;nt=mat.node_tree;b=nt.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=rough;I=nt.nodes.new('ShaderNodeTexImage');I.image=bpy.data.images.load(base);X=nt.nodes.new('ShaderNodeVertexColor');X.layer_name='Col';mx=nt.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs[0].default_value=1
         nt.links.new(I.outputs[0],mx.inputs[6]);nt.links.new(X.outputs[0],mx.inputs[7]);nt.links.new(mx.outputs[2],b.inputs['Base Color']);J=nt.nodes.new('ShaderNodeTexImage');J.image=bpy.data.images.load(normal);J.image.colorspace_settings.name='Non-Color';nm=nt.nodes.new('ShaderNodeNormalMap');nm.uv_map='UV';nm.inputs['Strength'].default_value=strength;nt.links.new(J.outputs[0],nm.inputs['Color']);nt.links.new(nm.outputs[0],b.inputs['Normal'])
     me.materials.clear();me.materials.append(mat);return o
+
+# ---------- textured preview: the same seven tiling maps the game would load
+SCALE={'wood':(.55,1.3),'thatch':(1.5,1.5),'hide':(1.7,1.7),'daub':(2.2,2.2),'rock':(1.1,1.1),'earth':(3.2,3.2),'grass':(2.6,2.6)}
+def boxuv(m):
+    """planar mapping by dominant face direction, for anything without its own coordinates"""
+    f=m.flat();n=np.abs(np.cross(f.v[1::3]-f.v[0::3],f.v[2::3]-f.v[0::3])).argmax(1).repeat(3);p=f.v;return np.where((n==0)[:,None],p[:,[2,1]],np.where((n==1)[:,None],p[:,[0,2]],p[:,[0,1]]))
+def place_real(m,texdir,name='m',M=None,bump=1.):
+    """one Blender object per material tag, base x vertex colour + normal map"""
+    import bpy
+    if M is not None:m=m.xf(M)
+    C=m.t.reshape(-1);tagv=m.k[m.t[:,0]] if len(m.k)==len(m.v) else np.zeros(len(m.t),int);bu=boxuv(m);own=np.zeros(len(C),bool)
+    if m.uv is not None:own=(np.abs(m.uv[C]-.002).max(1)>1e-9).reshape(-1,3).any(1).repeat(3)
+    UV=np.where(own[:,None],m.uv[C] if m.uv is not None else 0,bu);obs=[]
+    for tg in np.unique(tagv):
+        nm=TAGS[tg];ix=np.where(tagv==tg)[0];lo=(ix[:,None]*3+np.arange(3)).reshape(-1);vi=C[lo];us,inv=np.unique(vi,return_inverse=True);me=bpy.data.meshes.new(name);v=m.v[us];me.from_pydata(np.stack([v[:,0],-v[:,2],v[:,1]],1).tolist(),[],inv.reshape(-1,3).tolist());me.shade_smooth()
+        a=me.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.concatenate([np.clip(m.c[us],0,4),np.ones((len(us),1))],1).astype('f4').reshape(-1));sc=SCALE.get(nm,(1,1));l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',(UV[lo]/np.array(sc)).astype('f4').reshape(-1));n=m.n[us];me.normals_split_custom_set_from_vertices(np.stack([n[:,0],-n[:,2],n[:,1]],1).tolist())
+        mat=bpy.data.materials.get('R_'+nm)
+        if not mat:
+            mat=bpy.data.materials.new('R_'+nm);mat.use_nodes=True;nt=mat.node_tree;b=nt.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=.95;b.inputs['Specular IOR Level'].default_value=.18;x=nt.nodes.new('ShaderNodeVertexColor');x.layer_name='Col'
+            if nm in SCALE:
+                i=nt.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(f'{texdir}/{nm}_base.jpg');mx=nt.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs[0].default_value=1;mx.clamp_result=False;g=nt.nodes.new('ShaderNodeVectorMath');g.operation='SCALE';g.inputs[3].default_value=3.6
+                nt.links.new(i.outputs[0],mx.inputs[6]);nt.links.new(x.outputs[0],mx.inputs[7]);nt.links.new(mx.outputs[2],g.inputs[0]);nt.links.new(g.outputs[0],b.inputs['Base Color']);j=nt.nodes.new('ShaderNodeTexImage');j.image=bpy.data.images.load(f'{texdir}/{nm}_normal.jpg');j.image.colorspace_settings.name='Non-Color';nn=nt.nodes.new('ShaderNodeNormalMap');nn.uv_map='UV';nn.inputs[0].default_value=bump;nt.links.new(j.outputs[0],nn.inputs[1]);nt.links.new(nn.outputs[0],b.inputs['Normal'])
+            else:nt.links.new(x.outputs[0],b.inputs['Base Color'])
+        me.materials.append(mat);o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);obs.append(o)
+    return obs

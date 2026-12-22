@@ -1,17 +1,17 @@
 """Stone Age village set. Metres, +Y up, origin on the ground at the footprint centre, entrance faces +Z.
 Every builder takes lod 0..2 and returns (solid mesh, double-sided foliage mesh)."""
 from farm import *
-HIDE=[lin(x) for x in('#94806a','#857058','#a08d75','#766350','#8d7b68','#b3a289')]
-BONE=lin('#d8ccb0');THATCH=lin('#9a8a62');OLDTH=lin('#80745a');MUD=lin('#a98f6c');SOOT=lin('#1d1712');STONE=lin('#8a867c');ROPE=lin('#a3895c');EARTH=lin('#6a5238')
+HIDE=[lin(x) for x in('#5a5044','#4b4237','#665b4d','#40382f','#564d42','#776c5e')]
+BONE=lin('#d8ccb0');THATCH=lin('#8a7a5a');OLDTH=lin('#6b604d');MUD=lin('#8f8573');SOOT=lin('#1d1712');STONE=lin('#8a867c');ROPE=lin('#a3895c');EARTH=lin('#6a5238')
 TAU=2*math.pi
-def pick(l,a):return a[l]
+def mark(m,tag):m.k=np.full(len(m.v),TAGS.index(tag));return m
 def sheet(P,C,ref):
     """grid (n,m,3) to a mesh whose faces look along ref (3,) or (n,m,3)"""
     n,m=P.shape[:2];i=np.arange((n-1)*m).reshape(n-1,m)[:,:-1].reshape(-1);t=np.concatenate([np.stack([i,i+1,i+m],1),np.stack([i+1,i+m+1,i+m],1)]);V=P.reshape(-1,3);M=Mesh(V,t,np.broadcast_to(C,P.shape).reshape(-1,3));R=np.broadcast_to(ref,P.shape).reshape(-1,3)
     return M if (M.n*R).sum()>0 else Mesh(V,t[:,::-1],M.c)
-def courses(f,rows,n,col,rng,thick=.13,rag=.05,lap=1.4,vary=.2,under=None,mask=None,sub=2):
+def courses(f,rows,n,col,rng,thick=.13,rag=.05,lap=1.4,vary=.2,under=None,mask=None,sub=2,tag='hide'):
     """overlapping courses of bundles (thatch, reeds, brush, hides) on surface f(u,v), v 0 at the eave. mask(u,v) False leaves a gap."""
-    V=[];C=[];T=[];e=1e-3
+    V=[];C=[];T=[];UV=[];e=1e-3
     def nor(u,v):
         a=np.array(f(u+e,v))-f(u-e,v);b=np.array(f(u,min(1,v+e)))-f(u,max(0,v-e));return unit(np.cross(a,b))
     s=None
@@ -20,21 +20,23 @@ def courses(f,rows,n,col,rng,thick=.13,rag=.05,lap=1.4,vary=.2,under=None,mask=N
         for k in range(n):
             u0=(k+(i%2)*.5)/n;u1=u0+1/n
             if mask and not mask((u0+u1)/2%1,va):continue
-            c=np.asarray(col[rng.integers(len(col))] if isinstance(col,list) else col)*rng.uniform(1-vary,1+vary)*tone;o=len(V);h=thick*rng.uniform(.8,1.2)
+            c=np.asarray(col[rng.integers(len(col))] if isinstance(col,list) else col)*rng.uniform(1-vary,1+vary)*tone;o=len(V);h=thick*rng.uniform(.8,1.2);ou,ov=rng.uniform(0,9,2);wd=np.linalg.norm(np.array(f(u1,va))-f(u0,va));hg=np.linalg.norm(np.array(f(u0,vb))-f(u0,va))
             for j in range(sub+1):
                 u=u0+(u1-u0)*j/sub;vv=np.clip(va+rng.uniform(-rag,rag),-.08,1);nn=nor(u,(va+vb)/2)
                 if s is None:s=1 if nn[1]>-.05 else -1
-                nn=nn*s;p=np.array(f(u,vv));q=np.array(f(u,vb));V+=[p+nn*h,q+nn*h*.45,p+nn*.01];C+=[c*1.12,c*.8,c*.4]
+                nn=nn*s;p=np.array(f(u,vv));q=np.array(f(u,vb));V+=[p+nn*h,q+nn*h*.45,p+nn*.01];C+=[c*1.12,c*.8,c*.4];UV+=[(ou+wd*j/sub,ov),(ou+wd*j/sub,ov+hg),(ou+wd*j/sub,ov-.05)]
             for j in range(sub):
                 a=o+j*3;T+=[(a,a+3,a+1),(a+1,a+3,a+4),(a,a+2,a+3),(a+3,a+2,a+5)]
-    m=Mesh(V,T,C);g=np.array([nor(.3,.5)*s]);mid=np.linalg.norm(m.v-f(.3,.5),axis=1).argmin()
-    if m.n[mid]@g[0]<0:m=Mesh(V,np.array(T)[:,::-1],C)
+    UV=np.array(UV)
+    m=Mesh(V,T,C,uv=UV);m.k[:]=TAGS.index(tag);g=np.array([nor(.3,.5)*s]);mid=np.linalg.norm(m.v-f(.3,.5),axis=1).argmin()
+    if m.n[mid]@g[0]<0:m=Mesh(V,np.array(T)[:,::-1],C,uv=UV);m.k[:]=TAGS.index(tag)
     return m
 def facing(m,n):
     """turn a leaf so its front looks along n, and light it with the surface it lies on"""
     a,b,c=(m.v[m.t[:,i]] for i in range(3))
     if (np.cross(b-a,c-a)@n).sum()<0:m.t=m.t[:,::-1]
     m.n=np.repeat(unit(n)[None],len(m.v),0);return m
+@tagged('thatch')
 def thatch(f,rows,n,rng,lod,thick=.15,closed=False,tone=1.):
     """combed straw: a continuous skin with soft ledges, streaks running down the slope and a thick cut eave. Returns (mesh, loose straw)"""
     e=1e-3;us=np.linspace(0,1,n+1);prof=[(-.012,-.02,.30),(0,.55,.75),(0,1.,1.0)]
@@ -50,7 +52,7 @@ def thatch(f,rows,n,rng,lod,thick=.15,closed=False,tone=1.):
     for i,u in enumerate(us):
         for j,(v,h,k) in enumerate(prof):
             vv=v+(.012*rg[i,j] if 0<j<m-1 else 0);nn=nor(u%1 if closed else u,min(max(vv,.01),.99))*s0;A[i,j]=np.array(f(u%1 if closed else u,vv))+nn*(thick*h*(1+.10*rg[i,j]));N[i,j]=nn;C[i,j]=mix(THATCH,OLDTH,tw[i]*.8)*(1+(st[i]-1)*(1 if j%3 else .6))*k*tone
-    M=sheet(A,C,N);M.n=unit(.75*M.n+.25*N.reshape(-1,3));F=[]
+    M=sheet(A,C,N);M.n=unit(.75*M.n+.25*N.reshape(-1,3));F=[];gl=np.linalg.norm(np.diff(A[:,1],axis=0),axis=1).sum();gl=max(1.5,round(gl/1.5)*1.5) if closed else gl;sl=np.concatenate([np.zeros((n+1,1)),np.cumsum(np.linalg.norm(np.diff(A,axis=1),axis=2),1)],1);M.uv=np.stack([np.repeat(us[:,None]*gl,m,1),sl],-1).reshape(-1,2)
     for _ in range(int((n*3.2,n*.7,0)[lod])):
         i=rng.integers(0,n);b=rng.integers(0,rows)/rows;u=(us[i]+rng.random()/n)%1;nn=nor(u,min(.98,b+.02))*s0;p=np.array(f(u,min(1,b+.05)))+nn*thick*.95;q=np.array(f(u,b))+nn*thick*(1.02 if b else .9);d=unit(q-p);L=rng.uniform(.10,.20);c=mix(THATCH,OLDTH,rng.random())*rng.uniform(.85,1.3);w=.016*(1+lod*1.5);F.append(facing(ribbon([q-d*L*.6,q+nn*.012,q+d*L*.45-[0,.02,0]],[w,w,w*.4],c),nn))
     return M,join(F)
@@ -58,6 +60,7 @@ def cone(r0,y0,r1,y1,bulge=0,wob=0,cx=0,cz=0,sq=1.):
     def f(u,v):
         a=TAU*u;r=r0+(r1-r0)*v+bulge*math.sin(math.pi*v)+wob*math.sin(a*3+1)*(1-v);return np.array([cx+r*math.cos(a),y0+(y1-y0)*v,cz+r*math.sin(a)*sq])
     return f
+@tagged('rock')
 def rock(c,r,rng,col=STONE,seg=7,flat=.7):
     m=blob((0,0,0),(r,r*flat,r*rng.uniform(.75,1.1)),col*rng.uniform(.75,1.2),seg,max(3,seg-2));m.v=m.v*(1+.28*noise(m.v/r,1.3,int(rng.integers(99))))[:,None];m=Mesh(m.v,m.t,m.c).crease(30);m.c=m.c*(1+.18*noise(m.v,14,5))[:,None]*np.clip(.8+.35*m.n[:,1:2],.5,1.2);return m.at(*c,ry=rng.uniform(0,6))
 def basket(c,r,h,rng,lod,fill=None):
@@ -77,7 +80,7 @@ def curtain(w,h,z,rng,lod,open_=.35):
     n=(9,5,3)[lod];V=np.zeros((n,3,3));
     for i,x in enumerate(np.linspace(-w/2,w/2*(1-2*open_),n)):
         for j,y in enumerate((h,h*.45,.06)):V[i,j]=(x,y,z+.035*math.sin(i*1.7)+.02*j)
-    return sheet(V,HIDE[1]*.95,(0,0,1))
+    return mark(sheet(V,HIDE[1]*.95,(0,0,1)),'hide')
 def door(w,h,z,rng,lod,flap=True):
     sd=(7,5,3)[lod];P=[box((-w/2,0,z-.10),(w/2,h,z-.06),SOOT)]
     for s in(-1,1):P.append(log((s*w/2,-.05,z),(s*w/2,h+.06,z),.055,WOOD*.9,rng,sd,2,.95,CUT))
@@ -87,10 +90,10 @@ def door(w,h,z,rng,lod,flap=True):
 def hide_tent(lod,r=1.75,h=2.75,seed=3,store=False):
     q=G(seed);P=[];F=[];n=(12,9,7)[lod];pol=(12,9,6)[lod];sd=(6,5,3)[lod]
     def f(u,v):
-        a=TAU*u;s=abs(math.sin(a*pol/2));rr=(r*(1-v)+.13*v)*(1-.055*s*(1-v))-.10*math.sin(math.pi*v);return np.array([rr*math.cos(a),h*.90*v,rr*math.sin(a)])
+        a=TAU*u;s=abs(math.sin(a*pol/2));rr=(r*(1-v)+.13*v)*(1-.055*s*(1-v))-.10*math.sin(math.pi*v);rr+=.05*(1-v)*math.sin(a*5+v*9)*math.sin(v*11+a*2);return np.array([rr*math.cos(a),h*.90*v,rr*math.sin(a)])
     gap=lambda u,v:not(abs(u-.25)<.055 and v<.50)
     P.append(courses(f,(4,3,2)[lod],n,HIDE,q,.012,.022,1.14,.07,mask=gap,sub=(5,3,2)[lod]))
-    inner=np.array([[f(u,v)*[.93,1,.93] for v in np.linspace(0,1,5)] for u in np.linspace(0,1,n+1)]);P.append(sheet(inner,SOOT*1.6,inner*[1,0,1]))
+    inner=np.array([[f(u,v)*[.93,1,.93] for v in np.linspace(0,1,5)] for u in np.linspace(0,1,n+1)]);P.append(sheet(inner,SOOT,inner*[1,0,1]))
     for k in range(pol):
         a=TAU*(k+.5*0)/pol;b=a+math.pi+q.uniform(-.25,.25);P.append(log((r*.99*math.cos(a),-.05,r*.99*math.sin(a)),(.30*math.cos(b),h*q.uniform(1.05,1.17),.30*math.sin(b)),.032,WOOD*q.uniform(.85,1.2),q,sd,(3,2,2)[lod],.6,CUT))
     if lod<2:
@@ -98,7 +101,7 @@ def hide_tent(lod,r=1.75,h=2.75,seed=3,store=False):
             a=TAU*k/(17,9)[lod]
             if abs((a/TAU)-.25)>.06:P.append(rock(((r+.08)*math.cos(a),.05,(r+.08)*math.sin(a)),q.uniform(.09,.15),q,seg=(7,5)[lod]))
         a=TAU*.25;c=np.array([f(.25+s*.055,v)*1.02 for v in np.linspace(0,.5,4) for s in(-1,1)]).reshape(4,2,3)
-        fl=np.array([[f(.305,v)*[1.03,1,1.03]+np.array([-.02,0,.04]),f(.35,v)*[1.03,1,1.03]+np.array([-.05,0,.16*(1-v)])] for v in np.linspace(.03,.5,4)]);F.append(sheet(fl,HIDE[2],(0,0,1)))
+        fl=np.array([[f(.305,v)*[1.03,1,1.03]+np.array([-.02,0,.04]),f(.35,v)*[1.03,1,1.03]+np.array([-.05,0,.16*(1-v)])] for v in np.linspace(.03,.5,4)]);F.append(mark(sheet(fl,HIDE[2],(0,0,1)),'hide'))
         P.append(lash((0,h*.93,0),.15,q,lod))
     if store and lod<2:
         for x,z,rr in((-.9,1.75,.2),(-1.25,1.4,.17),(.85,1.8,.23)):P.append(basket((x,0,z),rr,.34,q,lod,lin('#7a3b2c') if x<0 else lin('#b99b55')))
@@ -107,7 +110,7 @@ def brush_hut(lod):
     q=G(11);P=[];F=[];r=1.45;h=1.95;leaf=[lin(x) for x in('#6f7048','#857c50','#5f6340','#8b7d58','#776a4a')]
     def f(u,v):a=TAU*u;c=math.cos(v*math.pi/2*.97);return np.array([r*c**.8*math.cos(a),h*math.sin(v*math.pi/2*.97),r*c**.8*math.sin(a)])
     gap=lambda u,v:not(abs(u-.25)<.066 and v<.37)
-    P.append(courses(f,(9,5,3)[lod],(52,20,9)[lod],leaf,q,.10,.05,1.8,.15,mask=gap,sub=(2,1,1)[lod]))
+    P.append(courses(f,(9,5,3)[lod],(52,20,9)[lod],leaf,q,.10,.05,1.8,.15,mask=gap,sub=(2,1,1)[lod],tag='thatch'))
     inn=np.array([[f(u,v)*.93 for v in np.linspace(0,1,6)] for u in np.linspace(0,1,(17,11,7)[lod])]);P.append(sheet(inn,SOOT*1.4,inn))
     for k in range((9,6,0)[lod]):
         a=TAU*(k+.3)/(9,6)[lod]
@@ -143,7 +146,7 @@ def round_hut(lod):
     for i,a in enumerate(U):
         for j,y in enumerate(Y):
             d=r+.03*noise(np.array([math.cos(a)*2,y*2,math.sin(a)*2]),1.4,4);A[i,j]=(d*math.cos(a),y,d*math.sin(a));C[i,j]=MUD*(.62+.38*min(1,y/.5))*(1+.14*noise(A[i,j],2.6,2))*(1+.10*noise(A[i,j],9,3))
-    P.append(sheet(A,C,A*[1,0,1]))
+    W=sheet(A,C,A*[1,0,1]);W.uv=np.stack([np.repeat(U[:,None]*2.1,m,1),np.repeat(Y[None],n+1,0)],-1).reshape(-1,2);P.append(mark(W,'daub'))
     if lod<2: # worn patches show the weave
         for a0,y0,w,hh in((.55,.30,.30,.42),(2.75,.75,.26,.36),(4.1,.22,.42,.32),(5.4,.8,.25,.3)):
             R=r+.035;P.append(sheet(np.array([[(R*math.cos(a0+x*w),y0+hh*y*(1 if abs(x)<.6 else .6),R*math.sin(a0+x*w)) for y in(-.5,0,.5)] for x in(-1,-.5,0,.5,1)]),EARTH*.55,np.array([math.cos(a0),0,math.sin(a0)])))
@@ -211,7 +214,7 @@ def hide_rack(lod):
     n=(49,25,13)[lod];o=[]
     for k in range(n-1):
         a=TAU*k/(n-1);x,y=math.cos(a),math.sin(a);s=.47*(abs(x)**.9)*np.sign(x);t=.56*(abs(y)**.85)*np.sign(y);leg=.42*math.exp(-((abs(math.sin(2*a))-1)/.05)**2)+(.22*math.exp(-((a-math.pi/2)/.16)**2));o.append((s*(1+leg)-.0,1.0+t*(1+leg),.0))
-    o=np.array(o);cen=np.array([0,1.0,0]);rings=[cen+(o-cen)*k+np.array([0,0,-.035*(1-k)]) for k in(1,.82,.45,.02)];G_=np.stack([np.vstack([r,r[:1]]) for r in rings],1);c=np.stack([np.broadcast_to(x,(len(G_),3)) for x in(HIDE[1]*.8,HIDE[2]*1.15,HIDE[5]*1.12,HIDE[5]*1.05)],1);fr=sheet(G_,c*(1+.14*noise(G_,5,3))[...,None],(0,0,1));bk=Mesh(fr.v-[0,0,.012],fr.t[:,::-1],HIDE[3]*.9);I+=[fr,bk]
+    o=np.array(o);cen=np.array([0,1.0,0]);rings=[cen+(o-cen)*k+np.array([0,0,-.035*(1-k)]) for k in(1,.82,.45,.02)];G_=np.stack([np.vstack([r,r[:1]]) for r in rings],1);c=np.stack([np.broadcast_to(x,(len(G_),3)) for x in(HIDE[1]*.8,HIDE[2]*1.15,HIDE[5]*1.12,HIDE[5]*1.05)],1);fr=sheet(G_,c*(1+.14*noise(G_,5,3))[...,None],(0,0,1));mark(fr,'hide');bk=mark(Mesh(fr.v-[0,0,.012],fr.t[:,::-1],HIDE[3]*.9),'hide');I+=[fr,bk]
     for k in range(0,len(o),(2,3,99)[lod]):
         p=o[k];d=p-cen;s=min((W-.02)/(abs(d[0])+1e-6),(H-1.0 if d[1]>0 else .76)/(abs(d[1])+1e-6));I.append(tube([p*[.99,1,1],cen+d*s+[0,0,.02]],.007,ROPE,3,False))
     P.append(join(I).xf(R))
@@ -251,7 +254,7 @@ def tannery(lod):
     return join(P),join(F)
 def flint_mine(lod):
     """shaft with notched ladder, chalk spoil, antler picks"""
-    q=G(83);P=[];n=(20,12,8)[lod];a=np.linspace(0,TAU,n+1);ch=lin('#cbc4b0');R=[(2.05,.0),(1.62,.30),(1.22,.36),(1.0,.14),(.93,-.02)];A=np.stack([np.stack([(r_+.09*np.sin(a*3+i)+.05*np.sin(a*7))*np.cos(a),np.where(i in(1,2),y*(1+.45*np.sin(a*2+.6)+.22*np.sin(a*9+i)),y)+0*a,(r_+.09*np.sin(a*3+i))*np.sin(a)],1) for i,(r_,y) in enumerate(R)],1);C=np.stack([np.broadcast_to(x,(n+1,3)) for x in(mix(EARTH,ch,.35),ch*.95,ch*1.02,ch*.6,ch*.25)],1)*(1+.12*noise(A,4,3))[...,None];C[-1]=C[0];P.append(sheet(A,C,(0,1,0)));P.append(sheet(np.stack([np.stack([r_*np.cos(a),np.full(n+1,.005),r_*np.sin(a)],1) for r_ in(.98,.001)],1),SOOT*.7,(0,1,0)))
+    q=G(83);P=[];n=(20,12,8)[lod];a=np.linspace(0,TAU,n+1);ch=lin('#cbc4b0');R=[(2.05,.0),(1.62,.30),(1.22,.36),(1.0,.14),(.93,-.02)];A=np.stack([np.stack([(r_+.09*np.sin(a*3+i)+.05*np.sin(a*7))*np.cos(a),np.where(i in(1,2),y*(1+.45*np.sin(a*2+.6)+.22*np.sin(a*9+i)),y)+0*a,(r_+.09*np.sin(a*3+i))*np.sin(a)],1) for i,(r_,y) in enumerate(R)],1);C=np.stack([np.broadcast_to(x,(n+1,3)) for x in(mix(EARTH,ch,.35),ch*.95,ch*1.02,ch*.6,ch*.25)],1)*(1+.12*noise(A,4,3))[...,None];C[-1]=C[0];P.append(mark(sheet(A,C,(0,1,0)),'rock'));P.append(sheet(np.stack([np.stack([r_*np.cos(a),np.full(n+1,.005),r_*np.sin(a)],1) for r_ in(.98,.001)],1),SOOT*.7,(0,1,0)))
     P.append(log((.18,-.0,.45),(-.12,1.55,-1.05),.085,WOOD*1.1,q,(8,6,4)[lod],3 if lod<2 else 2,.92,CUT))
     if lod<2:
         for t in np.linspace(.12,.92,6):p=np.array([.18-.30*t,1.55*t+.075,.45-1.5*t]);P.append(box(p-[.075,.02,.03],p+[.075,.018,.03],CUT*.8))
@@ -274,7 +277,7 @@ def grave(lod,seed=95,flowers=True):
     for i,u in enumerate(np.linspace(-1,1,n)):
         for j,w in enumerate(np.linspace(-1,1,m)):
             x,z=u*1.12,w*.60;d=(x/1.08)**2+(z/.56)**2;A[i,j]=(x,max(0,.34*(1-d))**1.0*(1+.12*math.sin(5*x+3*z))-.01,z)
-    C=mix(EARTH*1.05,lin('#6f7a3a'),np.clip(.35+.9*noise(A,2.4,7),0,1)*.8);P.append(sheet(A,C,(0,1,0)))
+    C=mix(EARTH*1.05,lin('#6f7a3a'),np.clip(.35+.9*noise(A,2.4,7),0,1)*.8);P.append(mark(sheet(A,C,(0,1,0)),'earth'))
     for k in range((20,12,7)[lod]):a=TAU*k/(20,12,7)[lod];P.append(rock((1.12*math.cos(a),.05,.62*math.sin(a)),q.uniform(.09,.15),q,seg=(7,5,4)[lod]))
     s=rock((-1.18,.42,0),.30,q,STONE*1.05,(8,6,5)[lod],1.9);P.append(s)
     if lod<2 and flowers:

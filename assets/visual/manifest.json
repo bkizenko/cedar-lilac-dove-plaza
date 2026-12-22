@@ -14,9 +14,9 @@
     232
    ],
    "sizeMetres": [
-    3.86,
-    3.27,
-    3.75
+    3.89,
+    3.28,
+    3.68
    ],
    "use": "hut, first age"
   },
@@ -29,9 +29,9 @@
     232
    ],
    "sizeMetres": [
-    3.07,
-    2.35,
-    3.58
+    3.05,
+    2.38,
+    3.59
    ],
    "use": "warehouse, first age"
   },
@@ -39,14 +39,14 @@
    "id": "brush_hut",
    "file": "stone-age/brush_hut.glb",
    "triangles": [
-    4662,
-    722,
+    4692,
+    731,
     178
    ],
    "sizeMetres": [
-    3.44,
-    2.45,
-    3.4
+    3.41,
+    2.41,
+    3.34
    ],
    "use": "hut variant, first age"
   },
@@ -59,9 +59,9 @@
     336
    ],
    "sizeMetres": [
-    4.32,
+    4.28,
     2.18,
-    4.51
+    4.54
    ],
    "use": "hut variant, cold regions"
   },
@@ -151,7 +151,7 @@
    "sizeMetres": [
     3.19,
     1.66,
-    3.67
+    3.3
    ],
    "use": "workshop, first age"
   },
