@@ -46,14 +46,21 @@ CARRY1={**STEP(-1),'upperarmL':A(3,0,3),'forearmL':A(-5),'upperarmR':A(6,0,-34),
 SHOULDER={**STEP(1),'upperarmR':A(-52,0,-22),'forearmR':A(-118),'upperarmL':A(14,0,4),'forearmL':A(-16),'spine':rot(Z,-2)@rot(X,6),'head':rot(Z,6)}
 KNEEL={'hips':A(20),'thighL':A(-92),'shinL':A(72),'footL':A(0),'thighR':A(-22),'shinR':A(98),'footR':A(28),'spine':A(24),'chest':A(12),'head':A(-6),'upperarmL':A(-34,0,6),'forearmL':A(-30),'upperarmR':A(-60,0,-4),'forearmR':A(-14)}
 GUARD={**STAND,'upperarmR':A(-20,0,-10),'forearmR':A(-74)}
+THROW={'thighL':A(-30),'shinL':A(16),'footL':A(6),'thighR':A(24),'shinR':A(14),'footR':A(10),'spine':A(-4,-14),'chest':A(-2,-18),'head':A(4,26),'upperarmL':A(-72,0,14),'forearmL':A(-14),'upperarmR':A(28,0,-62),'forearmR':A(-96)}
+STALK={'hips':A(24),'thighL':A(-72),'shinL':A(48),'footL':A(0),'thighR':A(-20),'shinR':A(66),'footR':A(20),'spine':A(20),'chest':A(8),'head':A(-34),'upperarmL':A(-34,0,8),'forearmL':A(-34),'upperarmR':A(-14,0,-8),'forearmR':A(-46)}
+def lance(aim=(0,.10,1.)):
+    """spear held level, pointing forward through the right hand"""
+    def f(L,Q,p):
+        q=G(35);d=unit(np.array(aim));a=Q-d*.80;b=Q+d*1.25;return join([log(a,b,.017,WOOD*1.15,q,8,5,.85,None,.01),tube([b-d*.08,b+d*.02],.015,CORD*.9,7),tg(tube([b,b+d*.05,b+d*.15],[.012,.025,.002],FL*1.3,6,False,.35),'rock')])
+    return f
 WORK={'hips':A(16),'thighL':A(-100,0,10),'shinL':A(112),'footL':A(-22),'thighR':A(-100,0,-10),'shinR':A(112),'footR':A(-22),'spine':A(20),'chest':A(10),'head':A(-8),'upperarmL':A(-52,0,4),'forearmL':A(-34),'upperarmR':A(-56,0,-4),'forearmR':A(-40)}
 def crew():
     fw=dict(cloth='suede',band=None,beads=0);W1=woman(**{**fw,'seed':21,'tunic':'#8a6c4c','legs':'#5f4a36','skin':'#96684a'});W2=woman(**{**fw,'seed':22,'tunic':'#6f573f','hem':.46,'hair':'#17110d','skin':'#7d5238','legs':'#77603f'});M1=man(seed=23,mantle=1,tunic='#80664a',style='short');M2=man(seed=24,mantle=0,tunic='#6b5139',hair='#3a2618',hem=.56,skin='#8d5f43');M3=man(seed=25,mantle=1,fur='#4b3a2c',tunic='#93795a',hair='#1a130e')
     b2=lambda L,Q,p:join([skinbag(L,.95,.3),skinbag(Q,.95,1.2)]);b1=lambda L,Q,p:skinbag(L,1.05,.6);eg=lambda L,Q,p:eggflask(Q,1.);dip=lambda L,Q,p:skinbag((L+Q)/2+[0,.05,.03],.95,.2)
     kn=lambda L,Q,p:tg(tube([Q,Q+[.01,-.05,.05],Q+[.0,-.09,.10]],[.014,.016,.002],FL*1.2,6,False,.4),'rock')
-    return dict(water2=act(W1,CARRY2,b2),water1=act(W2,CARRY1,b1),flask=act(M2,CARRY2,eg),wood=act(M1,SHOULDER,bundle),fill=act(W1,KNEEL,dip),guard=act(M3,GUARD,spear),work=act(M2,WORK,kn),work2=act(W2,WORK))
+    return dict(water2=act(W1,CARRY2,b2),water1=act(W2,CARRY1,b1),flask=act(M2,CARRY2,eg),wood=act(M1,SHOULDER,bundle),fill=act(W1,KNEEL,dip),guard=act(M3,GUARD,spear),work=act(M2,WORK,kn),work2=act(W2,WORK),throw=act(M3,THROW,lance((0,.16,1.))),throw2=act(M2,THROW,lance((0,.10,1.))),stalk=act(M1,STALK,lance((0,.03,1.))),stalk2=act(W2,STALK,lance((0,.03,1.))))
 if __name__=='__main__':
     C=crew();sc=scene_reset(bg=('#b9c5cc',1.0),ground=None,sun=4.6);import bpy;g=box((-60,-.3,-60),(60,0,60),lin('#8d7a5c'));place_real(tg(g,'earth'),TX,'g');bpy.data.lights['sun'].color=(1,.94,.86)
     ry=dict(water2=.35,water1=.2,flask=-.2,wood=.5,fill=.9,guard=.1,work=-.7,work2=.6)
-    for i,(k,m) in enumerate(C.items()):print(k,len(m.t));place_real(m,TX,'p',trs((-3.55+i*1.01,0,0),ry[k]))
+    for i,(k,m) in enumerate([x for x in C.items() if x[0] in ry]):print(k,len(m.t));place_real(m,TX,'p',trs((-3.55+i*1.01,0,0),ry[k]))
     shot(sys.argv[1],(0,1.5,12.2),(0,.95,0),(2200,700),52,40)
