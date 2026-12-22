@@ -1,4 +1,5 @@
 import {musicDuck,musicRestSeconds} from "../scene/audioMix";
+import {choosePiece,pieceFile,type ScoreContext,type ScorePiece} from "./scoreLibrary";
 export type MusicStage = "village" | "adventure" | "battle" | "folk" | "celtic" | "harp";
 export const TRACKS: Record<MusicStage, { title: string; file: string }> = {
   village: { title: "Meditation Impromptu 01", file: "/audio/meditation-impromptu-01.mp3" },
@@ -173,6 +174,102 @@ export class AcousticScore {
     }
     this.tracks.clear();
   }
+}
+
+export const SCORE_RULES={battleFade:1.5,peaceFade:4,/** quiet seconds after the last blow before peace returns */battleHold:12,/** a skirmish shorter than this earns no victory or mourning piece */battleCounts:15,restMin:25,restSpan:45,remember:6,/** make-up gain: the season and ambience ducks left the score barely audible */trim:1.9}as const;
+/** Hearthwild's own recorded score. One piece plays at a time and only the current and fading files are open, so memory stays flat.
+ *  Seasons, night and eras change what is chosen NEXT; only battle interrupts a piece. */
+export class OriginalScore {
+  volume = 0.2;calm = false;muted = false;userPaused = false;error = "";
+  piece: ScorePiece | null = null;
+  private deck: {a:HTMLAudioElement;level:number}|null=null;
+  private fading: {a:HTMLAudioElement;level:number;rate:number}[]=[];
+  private recent: string[]=[];
+  private rest=0;private duck=1;private sfxDuckMul=1;private seasonMul=1;
+  private ctx: ScoreContext={mood:"peace",age:0,season:"Spring",night:false};
+  private fight:{seconds:number;quiet:number;people:number}|null=null;
+  private people=0;private lastAge=-1;private started=false;private disposed=false;
+  private rand:()=>number;
+  constructor(rand:()=>number=Math.random){this.rand=rand;}
+  get title(){return this.piece?.title??"No piece yet";}
+  private get silent(){return this.muted||this.userPaused;}
+  get status(){return this.muted?"Muted":this.userPaused?"Paused":this.error?this.error:this.rest>0?"Quiet interval between pieces":!this.deck||this.deck.a.paused?"Ready — enable music":"Playing";}
+  unlock(){
+    if(this.disposed)return;
+    if(!this.started){this.started=true;document.addEventListener("visibilitychange",this.visibility);}
+    this.error="";
+    if(document.hidden||this.silent)return;
+    // Every click reaches here, so a quiet interval must survive it.
+    if(!this.deck)this.begin(1);else if(this.rest<=0&&this.deck.a.paused)this.play();
+  }
+  private visibility=()=>{if(document.hidden){this.deck?.a.pause();this.dropFading();}else if(!this.silent&&this.rest<=0)this.play();};
+  private play(){
+    const d=this.deck;if(!d)return;
+    void d.a.play().then(()=>{if(this.deck===d)this.error="";}).catch((e:unknown)=>{
+      if(this.disposed||this.deck!==d||document.hidden||(e as {name?:string})?.name==="AbortError")return;
+      this.error="Music could not start. Choose Enable music below to retry.";
+    });
+  }
+  private close(a:HTMLAudioElement){a.pause();a.removeAttribute("src");a.load();}
+  private dropFading(){for(const f of this.fading)this.close(f.a);this.fading=[];}
+  /** Start a new piece; the old one fades out over `fade` seconds. */
+  private begin(fade:number){
+    const p=choosePiece(this.ctx,this.recent,this.calm,this.rand);
+    if(this.ctx.moment)this.ctx.moment=undefined;
+    this.recent.push(p.id);if(this.recent.length>SCORE_RULES.remember)this.recent.shift();
+    if(this.deck){if(this.deck.a.paused||this.deck.level<=0)this.close(this.deck.a);else this.fading.push({...this.deck,rate:1/fade});}
+    const a=new Audio(pieceFile(p));a.loop=false;a.preload="auto";a.volume=0;
+    a.addEventListener("ended",()=>{if(this.deck?.a===a)this.rest=this.fight?.quiet===0?.01:SCORE_RULES.restMin+this.rand()*SCORE_RULES.restSpan;});
+    a.addEventListener("error",()=>{if(this.deck?.a===a){this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}});
+    // Pieces carry their own quiet openings; battle music comes straight in.
+    this.deck={a,level:this.ctx.mood==="peace"?.4:1};this.piece=p;this.rest=0;
+    this.applyVolume();if(!this.silent&&!document.hidden)this.play();
+  }
+  update(world:{mood:ScoreContext["mood"];age:number;season:string;night:boolean;people:number},dt:number,seasonMul=1){
+    if(!this.started||this.disposed)return;
+    const c=this.ctx;c.season=world.season;c.night=world.night;
+    if(this.lastAge>=0&&world.age>this.lastAge)c.moment="ageUp";
+    this.lastAge=c.age=world.age;this.seasonMul=seasonMul;
+    // The fight is followed even while muted, so unmuting afterwards does not start with war music.
+    let cut=0;
+    if(world.mood!=="peace"){
+      if(!this.fight){this.fight={seconds:0,quiet:0,people:Math.max(this.people,world.people)};c.mood=world.mood;c.moment=undefined;cut=SCORE_RULES.battleFade;}
+      else if(world.mood==="raid"&&c.mood==="pillage"&&this.fight.seconds>=SCORE_RULES.battleHold){c.mood="raid";cut=SCORE_RULES.battleFade;}
+      this.fight.seconds+=dt;this.fight.quiet=0;
+    }else if(this.fight){
+      this.fight.quiet+=dt;
+      if(this.fight.quiet>=SCORE_RULES.battleHold){
+        if(this.fight.seconds>=SCORE_RULES.battleCounts)c.moment=world.people<this.fight.people?"mourning":"victory";
+        this.fight=null;c.mood="peace";cut=SCORE_RULES.peaceFade;
+      }
+    }
+    this.people=world.people;
+    if(document.hidden||this.silent){if(cut&&this.deck){this.close(this.deck.a);this.deck=null;}return;}
+    if(!this.deck||cut)this.begin(cut||1);
+    else if(this.rest>0&&(this.rest-=dt)<=0)this.begin(1);
+    if(this.deck)this.deck.level=Math.min(1,this.deck.level+dt/2);
+    for(const f of this.fading)f.level-=dt*f.rate;
+    for(const f of this.fading)if(f.level<=0)this.close(f.a);
+    this.fading=this.fading.filter(f=>f.level>0);
+    this.applyVolume();
+  }
+  skip(){
+    if(this.disposed)return;
+    if(!this.started){this.unlock();return;}
+    this.error="";this.begin(.6);
+  }
+  setSfxDuck(d:number){const v=Math.max(0,Math.min(1,d));if(Math.abs(v-this.sfxDuckMul)<.004)return;this.sfxDuckMul=v;this.applyVolume();}
+  setAmbience(gain:number){this.duck=musicDuck(gain);this.applyVolume();}
+  setVolume(v:number){this.volume=Math.max(0,Math.min(1,v));this.applyVolume();}
+  setUserPaused(v:boolean){if(this.userPaused===v)return;this.userPaused=v;this.silence(v);}
+  setMuted(v:boolean){if(this.muted===v)return;this.muted=v;this.silence(v);}
+  private silence(v:boolean){if(v){this.deck?.a.pause();this.dropFading();}else if(!this.silent)this.unlock();this.applyVolume();}
+  private applyVolume(){
+    const g=this.silent?0:SCORE_RULES.trim*this.volume*this.seasonMul*this.duck*this.sfxDuckMul;
+    if(this.deck)this.deck.a.volume=Math.min(1,g*this.deck.level);
+    for(const f of this.fading)f.a.volume=Math.min(1,Math.max(0,g*f.level));
+  }
+  dispose(){this.disposed=true;document.removeEventListener("visibilitychange",this.visibility);if(this.deck)this.close(this.deck.a);this.deck=null;this.dropFading();}
 }
 
 /** Soft chime phrase (Hz, seconds from start) that opens each season; spring bright, winter low and slow. */

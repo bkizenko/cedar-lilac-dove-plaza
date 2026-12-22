@@ -1743,6 +1743,7 @@ export class Engine {
         dt,
         this.game.state.paused,
         this.game.seasonMix().name,
+        this.game.isNight(),
       );
       this.updateProceduralAudio(dt);
       if(!this.firstPerson.active){

@@ -1,7 +1,6 @@
 import {DIFFICULTIES,type Difficulty} from '@/game/difficulty';
 import { useEffect, useRef } from "react";
 import type { Engine } from "@/game/engine";
-import { TRACKS } from "@/game/music";
 export function PlayTools({ engine }: { engine: Engine | null }) {
   const dialog = useRef<HTMLDialogElement>(null),
     open = !!engine?.keyboard.help;
@@ -113,23 +112,15 @@ export function PlayTools({ engine }: { engine: Engine | null }) {
           />
         </label>
         <p className="text-sm">
-          Now: {TRACKS[engine.audio.score.stage].title} · {engine.audio.score.status}
+          Now: {engine.audio.score.title} · {engine.audio.score.status}
         </p>
         <button onClick={()=>{engine.audio.score.skip();engine.pushHud();}}>Skip track</button>
         <button onClick={()=>{engine.audio.unlock();engine.game.muted=false;engine.audio.setMuted(false);if(engine.audio.score.volume===0)engine.audio.setMusicVolume(.2);engine.pushHud();}}>Enable music</button>
         <p className="text-sm">Music continues while you pause or plan. Switching away from the game silences it.</p>
         {engine.audio.score.error && <p role="status">{engine.audio.score.error}</p>}
         <p className="mt-3 text-xs text-parchment-dim">
-          “Evening Fall (Harp)”, “At Rest”, “Meditation Impromptu 01”, “Atlantean Twilight”, “Folk Round”, “Celtic Impulse”, and “Five Armies” by{" "}
-          <a href="https://incompetech.com/" target="_blank" rel="noreferrer">
-            Kevin MacLeod (incompetech.com)
-          </a>
-          . Licensed under{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            Creative Commons: By Attribution 4.0
-          </a>
-          . Unedited recordings with gentle fades and quiet gaps. Calm mode uses piano, harp and acoustic folk across the seasons. Adventure mode adds acoustic folk as your society advances. Winter stays quieter; lively and combat music are optional;
-          no commercial game soundtrack.
+          Original score composed for this game, played on recorded acoustic instruments from the Versilian Community Sample Library and VSCO 2 Community Edition (both CC0).
+          Era, season, night and battle choose the piece. Calm soundtrack leaves out the lively ones.
         </p>
         <button
           className="guide-close"
