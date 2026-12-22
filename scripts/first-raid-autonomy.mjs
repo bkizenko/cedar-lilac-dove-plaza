@@ -1,5 +1,5 @@
 /** Run under Node 22 with --experimental-strip-types --import ./scripts/game-loader.mjs.
- * Arguments: 123456 1250 --attack or --control. Both add settlers to 18 after
+ * Arguments: 123456 1250 --attack hard or --control hard. Both add settlers to 18 after
  * one rapid year. Only --attack inserts four spearmen and an archer with
  * real combat AI. No grants, horn calls or healing. Omit both for natural play.
  * 512x samples every ~17 game seconds. Events between samples may be missed.
@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 const seed=Number(process.argv[2]||123456),until=Number(process.argv[3]||1200);
 Math.random=mulberry32(seed);
 const g=new Game();
-g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),yearLength:600})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1});
+g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),difficulty:process.argv[5]||'normal',yearLength:600})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1});
 g.enterIsland();enableWildCraft(g);
 const s=g.state;
 assert.ok(applyEngineCommand(g,{kind:'set-full-autonomy',enabled:true}).accepted);
@@ -54,7 +54,7 @@ function log(){
  const people=s.units.filter(u=>u.team===0&&u.hp>0),t=g.tribe(0);
  const raids=s.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner&&u.seaRaid);
  const militia=people.filter(u=>u.militia).length;
- if(band.length&&clearedAt===undefined&&band.every(u=>u.hp<=0||u.prisoner||!s.units.includes(u))){
+ if(band.length&&clearedAt===undefined&&band.every(u=>u.hp<=0||u.prisoner||!s.units.includes(u)||(!u.seaRaid&&u.homeCamp!=null&&!u.target))){
   clearedAt=s.time;foodAtClear=t.food;
  }
  if(clearedAt!==undefined&&t.food>foodAtClear&&people.some(u=>u.job==='food'&&!u.militia&&!u.emergency))recovered=true;
@@ -70,7 +70,7 @@ while(s.time<until&&!s.ended){
 }
 next=0;log();assert.ok(g.popNow(0)>0);
 
-console.log(JSON.stringify({seed,clearedAt,recovered,defense:defenseMobilizationStatus(g)}));
+console.log(JSON.stringify({seed,difficulty:s.difficulty,survivors:band.filter(u=>u.hp>0&&s.units.includes(u)).map(u=>({team:u.team,home:u.homeCamp,order:u.order,reason:u.workReason})),clearedAt,recovered,defense:defenseMobilizationStatus(g)}));
 if(scenario)assert.ok(prepared,'run through the second year');
 if(band.length){
  assert.equal(band.length,5);

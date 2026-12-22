@@ -1,8 +1,8 @@
 # Hearthwild · Claude handoff · 22 December 2026
 
-**Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
+**Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use an isolated campaign in the main game. World tools affect the active save. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · Mac 570b6d90 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T22-43-41-331Z. Five chunks passed bundle smoke. Server logged the release switch.
+**Playable checkpoint** · GitHub d4cb6e98 · Mac 6117442e · [Play](http://127.0.0.1:8126/) · release 2026-12-22T22-58-25-590Z. Five chunks passed bundle smoke. Server logged the release switch.
 
 ## December 22 delivery checklist
 
@@ -10,7 +10,21 @@
 - [x] 43e0455f and 59b11e6f · Add 256× and 512× to both speed menus and keyboard controls. Isolate particle randomness. One 192-slice headless comparison at 128×, 256× and 512× yielded 34.4, 46.6 and 62.7 simulated seconds per real second with equal time, food, water and population. These are throughput samples, not FPS or guaranteed rates.
 - [x] c1082fd9 · New game defaults to fresh terrain seeds. Each of the four cards toggles climate independently of shape, size and explicit seeds. Checked all selector combinations in both orders. Generated, saved and reloaded desert climate on island terrain.
 - [x] 9284d134 · Open Menu → World tools in the running campaign. Normal saves remain active. Commands cover supplies, weapons, healing, crops, construction, raids, travel, societies, relations, age, visibility and weather. Resize uses a protected checkpoint. Only opening a legacy save uses the old copy workflow. Two command tests passed.
-- [ ] M3-08 and M3-15 remain open. Reproduce 18 villagers versus five incoming raiders under full autonomy. Log approaches, engagements, injuries, hunger, thirst, abandoned jobs and every death. Continue through harvest and winter without grants. Compare the same seed without a raid. Verify access to a stream and explain any collapse despite nearby resources.
+- [x] a1d4fd7c · Emergency water staffing. Resting and loaded workers no longer count as available. Active trips still count. Regression went from zero of two needed stand-downs to two of two. A second test avoids unnecessary stand-downs.
+- [x] d4cb6e98 · Field blocks. A blocked extension no longer stalls a small planting order. Compare both sides and split rows by soil. Try nearby alternatives when adjacent locations are unreachable. Tests cover paid adjacency with four seeds and large continuous fields. The settled town fixture now has the farming era unlocked.
+- [x] d4cb6e98 · Rival societies can negotiate before war over a recorded grievance. They prioritize existing wars, avoid duplicate delegations, pay travel costs and require local contact. This does not sign treaties for the player.
+- [x] Controlled 18 versus five, two Rapid years. Run Node 22 with --experimental-strip-types --import ./scripts/game-loader.mjs scripts/first-raid-autonomy.mjs 123456 1250 --attack hard. Replace hard with normal or --attack with --control. The first year runs naturally. Add workers to reach 18 at second 614, then insert four spearmen and one archer for attack runs only. No manual horn, food grants or healing. 512× sampling is approximate.
+
+| Seed 123456 | Last observed clearance | Residents at second 1253 | Food | Water L |
+|---|---:|---:|---:|---:|
+| Normal with attack | 683 | 16 | 834 | 81 |
+| Normal without added attack | — | 16 | 755 | 103 |
+| Hard with attack | 819 | 16 | 420 | 102 |
+
+Food rose after clearance in both attacks. One Hard attacker returned to camp and resumed patrol. The control had two combat deaths too, so other hostiles are a confounder. The Normal pair preceded the field and diplomacy patch. Hard had one unclassified death at second 479, before reinforcements.
+
+- [ ] M3-08 and M3-15 remain open. Test naturally scheduled raids, the 24-attacker river case, actual food delivery, cold, accessible and blocked banks and first-contact casualties. Repeat Hard across seeds and harsher presets without adding residents. Trace the unclassified death. Confirm the civilian economy can recover over three full years.
+- [ ] International diplomacy and AI independence. Give societies distinct interests and freedom to negotiate trade access, mutual defense, coalitions and territorial settlements. Show reasons, consequences and messenger progress. Preserve player control over commitments. Check connected working acreage in a natural crowded town and measure crops delivered per worker on each difficulty.
 - [ ] Run a rendered worker session through save, reload, legacy import and protected resize. Verify each tool, speed retention and responsiveness. Exercise Huge terrain generation for all climates. The selector matrix alone does not prove every generator combination.
 
 ## Claude scope and source index
