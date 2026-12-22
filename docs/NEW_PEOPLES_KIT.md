@@ -32,8 +32,19 @@ The Nabataeans are the test case: Petra's rock-cut tombs and temples [combine el
 - Lycian [stone tombs that imitate timber building](https://whc.unesco.org/document/163398)
 - Cappadocian [homes hewn out of soft rock](https://whc.unesco.org/en/list/0357/)
 
+## Clothes, first four peoples
+
+| People | Clothes | What it learns from |
+|---|---|---|
+| Marsh | Long shirt, open wool cloak, wound headcloth; women in a long dress and head shawl | The [aba, a sleeveless flowing cloak](https://trc-leiden.nl/trc-needles/regional-traditions/middle-east-and-north-africa/pre-modern-middle-east-and-north-africa/aba). Shirt and headcloth [UNVERIFIED - Source: Wikimedia page] |
+| Canyon | Tunic with upright bands, mantle over one shoulder, sandals | Nabataean graves at Khirbet Qazone: [wool mantles, scarves and a hat](https://www.britishmuseum.org/collection/term/x115522), [leather sandals](https://publication.doa.gov.jo/uploads/publications/208/SHAJ_2019_13_-433-446.pdf). Tunic cut and bands are a design choice |
+| Highland | Long wool coat, sash, round cap; women in a wrapped wool dress and shawl | Kinnaur district: [round wool cap, long coat, shawl-like dress](https://hpkinnaur.nic.in/?p=2811) |
+| Coral coast | Waist wrap, shoulder cloth, patterned cap; women in a banded wrap and head cloth | Swahili [embroidered cotton cap](https://www.brooklynmuseum.org/opencollection/objects/22452/Cap_Kofia_ya_Kiua?). Waist wrap [UNVERIFIED - Source: The Star, Kenya] |
+
+Most of these records are far younger than the game's early ages. Colors stay earthy because early peoples have no bright dyes. The full-detail figures are 38,000 to 61,000 triangles and still need their lighter game versions.
+
 ## Still to make for these peoples
-- Clothes and jewelry for each people. Today everyone wears the same test outfits.
+- Clothes for the other eight peoples. Marsh, canyon, highland and coral coast are made as concepts.
 - Boats and pack animals that match the land. The wooden canoe is reused.
 - Gates, walls, workshops, shrines and wells in each style.
 - Versions for each age.

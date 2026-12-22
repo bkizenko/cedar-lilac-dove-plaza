@@ -1,6 +1,6 @@
 """One generated people as a small settlement. python3 scene_kit.py <texdir> <out.png> <land> <seed> [trade,trade]"""
 import sys,os,time
-sys.path[:0]=['/home/claude/mh','.']
+sys.path[:0]=['people','/home/claude/mh','.']
 import bpy
 from kit import *
 import kit
@@ -43,7 +43,9 @@ if land=='coral':P=[(-11.8,3.,.4),(12.2,2.5,-.45),(-10.2,-5.5,.2),(11.,-6.5,-.2)
 if land=='volcanic':P=[(-18.5,6,.75),(19,5.5,-.8),(-21.5,-3,.4),(12.8,12.2,-1.1)]
 for k,(x_,z_,a) in enumerate(P):pb(home(g,k),x_+r.normal(0,.3),z_,a+r.normal(0,.08))
 pb(store(g),sp[0]+6.5,sp[1]+1.5,-.5)
-FK=[folk.man(mantle=0,seed=7),folk.woman(),folk.man(),folk.woman(cloth='suede',seed=9,tunic='#8f7a5c')]
+import garb
+LK={'delta':'Marsh','canyon':'Canyon','highland':'Highland','coral':'Coral coast'}.get(land)
+FK=[f() for f in garb.PEOPLES[LK]]*2 if LK else [folk.man(mantle=0,seed=7),folk.woman(),folk.man(),folk.woman(cloth='suede',seed=9,tunic='#8f7a5c')]
 for i,(x_,z_,a) in enumerate(((-2.5,9.5,.4),(2.6,11.5,-1.6),(-5.2,13.2,1.2),(5.6,8.4,2.6),(.6,15.4,3.0))):place_real(FK[i%4].posed(folk.WALK((-1)**i) if i%3 else folk.STAND),'/home/claude/mh/tex','p',trs((x_,float(G(x_,z_))+.02,z_),a))
 if L['tree']:
     T=[[],[]]

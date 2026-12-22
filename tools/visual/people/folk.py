@@ -143,7 +143,7 @@ class Person:
         M=[tube(np.vstack([P,P[:1]]),.0026,lin('#3a2a1c'),4,False)]
         for i in list(range(0,10,1))+list(range(n-9,n,1)):
             q=P[i];o=unit(q-c)*[1,0,1]
-            if i%2:M.append(tube([q+o*.004,q+o*.008-[0,.017,0],q+o*.006-[0,.031,0]],[.0052,.0045,.0006],lin('#d9cba8'),5))
+            if i%2 and not s.o.get('round'):M.append(tube([q+o*.004,q+o*.008-[0,.017,0],q+o*.006-[0,.031,0]],[.0052,.0045,.0006],lin('#d9cba8'),5))
             else:M.append(blob(q+o*.004-[0,.005,0],.0062,lin(s.o.get('bead','#8d3b22')),6,4))
         s.add(tg(join(M),'plain'),'chest')
     def tufts(s,pts,nrm,dirn,L,wd,col,n,seed,tag='hair'):
