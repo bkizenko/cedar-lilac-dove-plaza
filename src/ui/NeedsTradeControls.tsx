@@ -14,21 +14,50 @@ const field='min-h-9 max-w-full rounded border border-bronze/40 bg-ink p-1 text-
 export function NeedsTradeSheet({model,inboxOnly,busy,run}:{model:PlayerTradeModel;inboxOnly:boolean;busy:boolean;run:(command:PlayerTradeCommand)=>void}){
  const [give,setGive]=useState<GoodKind>('food'),[get,setGet]=useState<GoodKind>('wood'),[amount,setAmount]=useState('20');
  const offered=model.goods.find(g=>g.kind===give),received=model.goods.find(g=>g.kind===get),quantity=Number(amount);
- const maxAmount=offered?Math.max(0,Math.floor(Math.min(offered.held,offered.maxOffer))):0;
- const invalid=!offered||!received||give===get||!Number.isSafeInteger(quantity)||quantity<1||quantity>maxAmount;
+ const maxAmount=offered?Math.max(0,Math.floor(Math.min(offered.held-(offered.promised??0),offered.maxOffer))):0;
+ const rate=offered?.offerWorth&&received?.askWorth?offered.offerWorth/received.askWorth:0;
+ const minimum=Math.max(offered?.lot??1,rate?Math.ceil(((received?.lot??1)-1e-9)/rate):1);
+ const quote=(n:number)=>Math.min(received?.maxOffer??0,Math.floor(n*rate+1e-9));
+ const receive=quote(quantity);
+ const best=rate&&receive?Math.max(minimum,Math.ceil((receive-1e-9)/rate)):quantity;
+ const invalid=!offered||!received||give===get||!Number.isSafeInteger(quantity)||quantity<minimum||quantity>maxAmount;
  const offers=inboxOnly?model.offers.filter(o=>o.to===0&&o.canAnswer):model.offers;
  if(inboxOnly&&!offers.length)return null;
  return <section className="space-y-2 text-xs" aria-label={inboxOnly?'Incoming trade offers':'Trade offers'}>
   {!inboxOnly&&model.partnerKnown&&model.team!==null&&<>
    <div className="flex flex-wrap items-end gap-2">
-    <label className="flex min-w-0 flex-col gap-1">Offer<select aria-label="Goods to offer" className={field} disabled={busy} value={give} onChange={e=>setGive(e.target.value as GoodKind)}>{model.goods.map(g=><option key={g.kind} value={g.kind} title={tradeGoodTip(g.kind)??undefined}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
-    <label className="flex min-w-0 flex-col gap-1">Quantity<input aria-label="Quantity to offer" className={`${field} w-20`} type="number" min={1} max={maxAmount} step={1} disabled={busy} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+    <label className="flex min-w-0 flex-col gap-1">Offer<select aria-label="Goods to offer" className={field} disabled={busy} value={give} onChange={e=>{
+     const kind=e.target.value as GoodKind,item=model.goods.find(g=>g.kind===kind);
+     if(kind===get)setGet(give);
+     setGive(kind);
+     if(item)setAmount(String(Math.min(Math.max(item.lot??1,quantity||1),item.maxOffer,Math.max(1,Math.floor(item.held-(item.promised??0))))));
+    }}>{model.goods.map(g=><option key={g.kind} value={g.kind} title={tradeGoodTip(g.kind)??undefined}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
+    <label className="flex min-w-0 flex-col gap-1">Quantity<input aria-label="Quantity to offer" className={`${field} w-20`} type="number" min={minimum} max={Math.max(minimum,maxAmount)} step={1} disabled={busy} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
     <label className="flex min-w-0 flex-col gap-1">Receive<select aria-label="Goods to receive" className={field} disabled={busy} value={get} onChange={e=>setGet(e.target.value as GoodKind)}>{model.goods.map(g=><option key={g.kind} value={g.kind} disabled={g.kind===give}>{PLAYER_TRADE_NAMES[g.kind]}</option>)}</select></label>
    </div>
-   {[give,get].map(k=>tradeGoodTip(k)&&<p key={k} className="text-parchment-dim" aria-label={`${PLAYER_TRADE_NAMES[k]} note`}>{k==='flint'?'\u{1F536} ':''}{PLAYER_TRADE_NAMES[k]}: {tradeGoodTip(k)}</p>)}
-   {offered&&<p className="text-parchment-dim">{Math.floor(offered.held)} {PLAYER_TRADE_NAMES[give].toLowerCase()} held · maximum offer {maxAmount}{received?` · ${Math.floor(received.held)} ${PLAYER_TRADE_NAMES[get].toLowerCase()} held`:''}</p>}
+   <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+    {rate>0&&!invalid&&<strong className="text-base">{quantity} {PLAYER_TRADE_NAMES[give]} → {receive} {PLAYER_TRADE_NAMES[get]}</strong>}
+    {invalid&&<span role="status">{maxAmount<minimum?'Need at least '+minimum+' '+PLAYER_TRADE_NAMES[give]:'Choose a whole amount from '+minimum+' to '+maxAmount}</span>}
+    {!invalid&&best<quantity&&<button type="button" className={button} disabled={busy} onClick={()=>setAmount(String(best))}>Offer {best} for the same return</button>}
+    {maxAmount>=minimum&&<button type="button" className={button} disabled={busy} onClick={()=>setAmount(String(maxAmount))}>Max</button>}
+   </div>
+   <p className="text-parchment-dim">{Math.floor(offered?.held??0)} {PLAYER_TRADE_NAMES[give]} held{offered?.promised?` · ${offered.promised} promised`:null} · maximum offer {maxAmount}</p>
    <button type="button" className={button} disabled={busy||invalid} title={busy?'Working on the last order':invalid?'Pick two different goods and a whole quantity you can offer':undefined} onClick={()=>{if(!invalid&&model.team!==null)run({kind:'propose-needs-trade',team:model.team,give,get,amount:quantity});}}>Send offer</button>
   </>}
+  {offers.map(offer=>{
+   const incoming=offer.to===0,pay=incoming?offer.get:offer.give,take=incoming?offer.give:offer.get;
+   return <div key={offer.id} className="space-y-1 border-t border-bronze/20 pt-2">
+    <p>{offer.partnerName} · {offer.status}</p>
+    {(()=>{const age=offerAge(offer);return age&&<p className={age.tone==='gone'?'text-parchment-dim italic':age.tone==='soon'?'font-semibold':'text-parchment-dim'}>{age.tone==='gone'?'✕ ':age.tone==='soon'?'⏳ ':'· '}{age.text}</p>;})()}
+    <p>Give {pay.amount} {PLAYER_TRADE_NAMES[pay.kind].toLowerCase()} · Receive {take.amount} {PLAYER_TRADE_NAMES[take.kind].toLowerCase()}{offer.ownCarriers!==null?` · ${offer.ownCarriers} carriers`:''}</p>
+    {incoming&&offer.canAnswer&&<>
+     <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy||!!offer.answerIssue} title={offer.answerIssue||'Agree to these goods and quantities'} onClick={()=>run({kind:'answer-needs-trade',offerId:offer.id,accept:true})}>Accept</button><button type="button" className={button} disabled={busy} onClick={()=>run({kind:'answer-needs-trade',offerId:offer.id,accept:false})}>Decline</button></div>
+     {offer.answerIssue&&<p className="text-parchment-dim">{offer.answerIssue}</p>}
+    </>}
+   </div>;
+  })}
+  {!inboxOnly&&!offers.length&&<p className="text-parchment-dim">No trade journeys or incoming offers.</p>}
+  {!inboxOnly&&<details><summary className="cursor-pointer py-2">Coinage, regional goods &amp; containers</summary>
   {!inboxOnly&&<div className="flex flex-wrap items-center gap-2 border-t border-bronze/20 pt-2" aria-label="Coinage">
    <span className="text-parchment-dim">{Math.floor(model.goods.find(g=>g.kind==='coins')?.held||0)} coins in stores</span>
    <button type="button" className={button} disabled={busy} title="Strike 1 copper into 6 coins at a market or town hall" onClick={()=>run({kind:'mint-coins',copper:1})}>Strike coins from 1 copper</button>
@@ -55,19 +84,7 @@ export function NeedsTradeSheet({model,inboxOnly,busy,run}:{model:PlayerTradeMod
    <button type="button" className={button} disabled={busy} title="Make an amphora from 2 fired pottery vessels: stores and transports wine and olive oil" onClick={()=>run({kind:'craft-container',container:'amphora',count:1})}>Make amphora</button>
    <button type="button" className={button} disabled={busy} title="Make a grain storage jar from 1 fired pottery vessel" onClick={()=>run({kind:'craft-container',container:'storageJar',count:1})}>Make storage jar</button>
   </div>}
-  {offers.map(offer=>{
-   const incoming=offer.to===0,pay=incoming?offer.get:offer.give,take=incoming?offer.give:offer.get;
-   return <div key={offer.id} className="space-y-1 border-t border-bronze/20 pt-2">
-    <p>{offer.partnerName} · {offer.status}</p>
-    {(()=>{const age=offerAge(offer);return age&&<p className={age.tone==='gone'?'text-parchment-dim italic':age.tone==='soon'?'font-semibold':'text-parchment-dim'}>{age.tone==='gone'?'✕ ':age.tone==='soon'?'⏳ ':'· '}{age.text}</p>;})()}
-    <p>Give {pay.amount} {PLAYER_TRADE_NAMES[pay.kind].toLowerCase()} · Receive {take.amount} {PLAYER_TRADE_NAMES[take.kind].toLowerCase()}{offer.ownCarriers!==null?` · ${offer.ownCarriers} carriers`:''}</p>
-    {incoming&&offer.canAnswer&&<>
-     <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy||!!offer.answerIssue} title={offer.answerIssue||'Agree to these goods and quantities'} onClick={()=>run({kind:'answer-needs-trade',offerId:offer.id,accept:true})}>Accept</button><button type="button" className={button} disabled={busy} onClick={()=>run({kind:'answer-needs-trade',offerId:offer.id,accept:false})}>Decline</button></div>
-     {offer.answerIssue&&<p className="text-parchment-dim">{offer.answerIssue}</p>}
-    </>}
-   </div>;
-  })}
-  {!inboxOnly&&!offers.length&&<p className="text-parchment-dim">No trade journeys or incoming offers.</p>}
+  </details>}
  </section>;
 }
 

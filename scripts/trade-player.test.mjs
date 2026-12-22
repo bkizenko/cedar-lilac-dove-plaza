@@ -87,3 +87,14 @@ test('expired incoming offers and corrupted quote metadata never create goods or
  for(const quoted of [null,{...o.quoted,getAmount:1},{giveAmount:0,getAmount:1},{giveAmount:1,getAmount:999},{giveAmount:1,getAmount:1,extra:4}]){const bad=structuredClone(encodeGame(g));bad.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted=quoted;assert.throws(()=>decodeGame(bad));}
  const legacy=structuredClone(encodeGame(g));delete legacy.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted;assert.doesNotThrow(()=>decodeGame(legacy));
 });
+
+test('two destinations can negotiate without double promising the same stone',()=>{
+ const g=fixture({stock1:{wood:320},stock2:{wood:320}});playerSetup(g);finish(g);g.tribe(0).stone=40;
+ const w=g.state.units.find(u=>u.team===0),old={x:w.x,z:w.z},site=g.state.buildings.find(b=>b.team===2&&b.type==='townhall');
+ Object.assign(w,{x:site.x+5,z:site.z+5});g.state.time+=3;assert.ok(knownSettlementSite(g,2,0));Object.assign(w,old);
+ const send=(to,n)=>proposePlayerTrade(g,to,'stone','wood',n);
+ assert.ok(send(1,25).ok);assert.equal(send(1,10).reason,'already-trading');
+ assert.equal(send(2,20).reason,'no-surplus');assert.ok(send(2,15).ok);
+ assert.equal(g.tribe(0).stone,40);assert.equal(g.state.tradeNeeds.offers.length,2);
+ const back=decodeGame(encodeGame(g));assert.equal(back.state.tradeNeeds.offers.length,2);
+});

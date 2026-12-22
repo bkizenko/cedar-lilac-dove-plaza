@@ -172,6 +172,9 @@ function cooling(g:Game,from:number,to:number,give:GoodKind,get:GoodKind){return
 function declineRow(g:Game,from:number,to:number,give:GoodKind,get:GoodKind){return g.state.tradeNeeds?.cooldowns.find(c=>c.team===from&&c.partner===to&&c.give===give&&c.get===get);}
 export type TradeProposal={ok:true;offer:TradeOffer}|{ok:false;reason:string};
 /** A proposal moves nothing: stocks are checked and reserved only on acceptance. */
+export function promisedStock(g:Game,team:number,kind:GoodKind){
+ return (g.state.tradeNeeds?.offers??[]).reduce((n,o)=>n+(o.phase==='proposed'&&o.from===team&&o.give.kind===kind?o.give.amount:0),0);
+}
 export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get:GoodKind,wantAmount?:number,playerGiveAmount?:number):TradeProposal{
  const no=(reason:string)=>{note(g,from,reason);return{ok:false as const,reason};};
  const player=from===0&&playerGiveAmount!==undefined;
@@ -183,10 +186,12 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  // Walking caravans need a land route; overseas partners are served by the boat path (coastalTrade).
  {const home=g.campOf(from);if(!g.workBoard.connected(g,home.x,home.z,site.x,site.z))return no('no-land-route');}
  if(cooling(g,from,to,give,get))return no('cooldown');
- if(root(g).offers.some(o=>OPEN.includes(o.phase)&&o.from===from))return no('already-trading');
+ // One negotiation per destination. Loaded cargo has already left stores.
+ const outgoing=root(g).offers.filter(o=>OPEN.includes(o.phase)&&o.from===from);
+ if(outgoing.some(o=>o.to===to)||(!player&&outgoing.length>=1+marketCount(g,from)))return no('already-trading');
  const spread=tradeSpread(g,from,to),wg=tradeWorth(g,from,give),wt=tradeWorth(g,to,get),declines=declineRow(g,from,to,give,get)?.declines??0,scale=Math.pow(TRADE_NEEDS_RULES.declineScale,declines);
  const need=Math.max(1,Math.ceil(Math.min(wantAmount??tradeNeed(g,from,get,to),TRADE_GOODS[get].maxLot)*scale));
- let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=player?tradeStock(g,from,give):tradeSurplus(g,from,give);
+ let giveAmt=Math.ceil(need*wt/wg/(1-spread));const surplus=(player?tradeStock(g,from,give):tradeSurplus(g,from,give))-promisedStock(g,from,give);
  // The player names the amount it offers from what it actually holds; NPCs offer only beyond reserve.
  if(player){if(!Number.isFinite(playerGiveAmount)||playerGiveAmount!<1)return no('invalid');giveAmt=Math.floor(playerGiveAmount!);if(giveAmt>surplus)return no('no-surplus');if(giveAmt>TRADE_GOODS[give].maxLot)return no('too-large');}
  else {
