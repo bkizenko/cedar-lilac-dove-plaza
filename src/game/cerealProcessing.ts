@@ -431,10 +431,14 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
   (eventActorId === undefined || u.id === eventActorId) &&
   (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
  // A dedicated oven always gets the flour before hearth bread. Keep the
- // hearth available for porridge, fish and meat. If every oven is busy,
- // keep a batch queued for them rather than burning extra fuel at a hearth.
+ // hearth available for porridge, fish and meat. If flour is the only
+ // payable meal and the pantry is empty, use spare hearths too.
  if(!workers.length)return false;
- const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>workers.some(u=>!!g.interactionSpot(u,b))||active.some(p=>p.workplace===b.id));
+ const breadOnly=canBake&&reserveSeconds(g,0)<=0&&!options.some(({recipe})=>
+  !breadRecipes.includes(recipe)&&PRODUCTION_RECIPES[recipe].food>0);
+ const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>
+  breadOnly?options.some(o=>o.site===b&&breadRecipes.includes(o.recipe))&&workers.some(u=>!!g.interactionSpot(u,b)):
+  workers.some(u=>!!g.interactionSpot(u,b))||active.some(p=>p.workplace===b.id));
  // The first hearth in building order may be hundreds of metres from a
  // returning cook. Estimate the worker → nearest store → kitchen trip before
  // spending a free person. Keep the recipe preference within a local cluster.

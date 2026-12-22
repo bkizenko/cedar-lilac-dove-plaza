@@ -120,3 +120,16 @@ test('Food priority picks the nearby kitchen first with global council off and n
  assert.equal(s.starvationAlarm,false);
  assert.equal(s.buildings.length,3);
 });
+
+test('empty pantry uses free hearths for flour when dedicated oven slots fill',()=>{
+ const g=village(),t=g.tribe(0);
+ Object.assign(t,{food:0,foodLots:{},items:{flour:108}});
+ const before=t.items.flour;
+ for(let i=0;i<5;i++){reviewAutomaticFoodProcessing(g,0);g.state.time+=.25;}
+ const jobs=g.state.production.projects;
+ assert.ok(jobs.some(p=>p.recipe.startsWith('bakeBread')&&p.recipe!=='bakeBread'));
+ assert.ok(jobs.some(p=>p.recipe==='bakeBread'),'a free hearth should feed a hungry village');
+ assert.equal(t.items.flour,before-jobs.reduce((sum,p)=>sum+(PRODUCTION_RECIPES[p.recipe].inputs.flour??0),0));
+ assert.equal(new Set(jobs.map(p=>p.actorId)).size,jobs.length);
+ assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
