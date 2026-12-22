@@ -1,3 +1,4 @@
+import {collectedWaterDemand,SURVIVAL_RULES} from './survivalNeeds';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {enableCombatDoctrine} from './combatDoctrine';
 import {mountIssue,mountRider} from './siege/riding';
@@ -257,7 +258,10 @@ export function tickAutoDefence(g:Game,team=0){
  if(g.state.time<c.review){if(contacts.length||c.intercepts.size)intercept(g,c,contacts);return false;}
  c.review=g.state.time+R.reviewSeconds;
  const threat=defenceThreat(g,team,contacts),want=Math.max(wantedArmed(g,team,threat),standingGuardTarget(g,team)),have=armedNow(g,team);
- if(want>0&&(threat.level>=2||reserveSeconds(g,team)>=180)){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
+ const stock=g.tribe(team).survival;
+ const waterEmergency=g.state.autoWorkEnabled===true&&g.state.survivalVersion===1&&!!stock&&
+  stock.waterLiters<collectedWaterDemand(g,team)*SURVIVAL_RULES.waterWarningSeconds;
+ if(want>0&&(threat.level>=2||!waterEmergency&&reserveSeconds(g,team)>=180)){craftWeapons(g,team,want,threat.level>=2);armAdults(g,team,want);if(threat.level>=1&&have>=1)drill(g,team);}
  if(team===0&&(unrestOf(g,0)?.value??0)>=50){
   const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
   if(hall){const guards=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.militia&&dutyOf(g,u));
@@ -267,8 +271,10 @@ export function tickAutoDefence(g:Game,team=0){
  const reserve=reserveSeconds(g,team);
  // In a food crisis, release spare hands before the hunting planner locks
  // them to hunting. Keep permanent guards, active defenders and player orders.
- if(g.state.autoWorkEnabled&&reserve<R.minReserve/2&&threat.level<2){
-  let spare=have-want-g.state.units.filter(u=>u.team===team&&u.demobilizing&&u.hp>0).length;
+ if(g.state.autoWorkEnabled&&(reserve<R.minReserve/2||waterEmergency)&&threat.level<2){
+  const adults=adultsOf(g,team);
+  const waterHands=waterEmergency?Math.max(0,Math.ceil(adults.length/5)-adults.filter(u=>!u.militia&&u.type==='worker'&&!u.expedition&&!u.boat&&!u.emergency).length):0;
+  let spare=Math.max(waterHands,reserve<R.minReserve/2?have-want:0)-g.state.units.filter(u=>u.team===team&&u.demobilizing&&u.hp>0).length;
   for(const u of g.state.units){
    if(spare<=0)break;
    if(u.team!==team||!u.militia||u.hp<=0||u.prisoner||u.standingGuard||dutyOf(g,u)||u.selected||u.target||u.emergency||u.demobilizing)continue;

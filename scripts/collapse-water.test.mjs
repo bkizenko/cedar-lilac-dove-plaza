@@ -30,3 +30,11 @@ test('fatal thirst is saved, counted once and shown after collapse',()=>{
  const restored=decodeGame(encodeGame(g));restored.state.units=[];restored.checkVictory();
  assert.match(restored.state.endReason,/Thirst 1/);assert.match(restored.state.endReason,/Collect water/);
 });
+test('a fully armed village releases a carrier in peacetime even with full food stores',async()=>{
+ const {tickAutoDefence}=await import('../src/game/autoDefence.ts');
+ const {g,adults}=setup();g.state.autoWorkEnabled=true;g.state.conflict='quiet';
+ Object.assign(g.tribe(0),{food:1000,foodLots:{provisions:1000}});
+ for(const u of adults)Object.assign(u,{job:null,jobLock:false,type:'spearman',militia:true,selected:false,order:'hold'});
+ tickAutoDefence(g);
+ assert.ok(adults.some(u=>u.demobilizing));assert.ok(adults.some(u=>!u.demobilizing));
+});
