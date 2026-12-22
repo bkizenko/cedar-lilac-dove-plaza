@@ -76,6 +76,12 @@ export function equipCarriedFarmTool(g:Game,carrierId:number,receiverId:number){
  receiver.farmTool=t.kind;receiver.farmToolCondition=t.condition;if(t.quality)receiver.farmToolQuality=t.quality;else delete receiver.farmToolQuality;delete u.farmToolCargoId;remove(g,t);
  return{accepted:true as const,reason:'Existing tool equipped without repairing or crafting it'};
 }
+/** Cancellation places the very same carried asset on the ground at the carrier. */
+export function dropCarriedFarmTool(g:Game,carrierId:number){
+ const u=g.state.units.find(u=>u.id===carrierId),t=u&&held(g,u);
+ if(!u||!t||u.farmToolCargoId!==t.id)return false;
+ t.holder={kind:'ground',x:u.x,z:u.z};t.team=u.team;delete u.farmToolCargoId;return true;
+}
 /** Full cap leaves exact equipment on the dead body; cleanup MUST retain that
  * body while farmToolBodyMustRemain is true, then retry after record space opens. */
 export function farmToolBodyMustRemain(u:Unit){return u.hp<=0&&!!u.farmTool;}

@@ -29,6 +29,7 @@ import {validPackAnimal,validPackHarness} from './packAnimalState';
 import {validWeaponCargoState,reconcileWeaponCargo} from './weaponCargo';
 import {reconcileLoadedCargo,restoreCargoRecoveryCommitments} from './stolenCargo';
 import {validFarmToolCargo,reconcileFarmToolCargo} from './farmToolCargo';
+import {validTownEquipmentRuns,reconcileTownEquipment} from './townEquipment';
 import {validHullLossRecovery} from './hullLossRecovery';
 import {validSailingState,reconcileSailRigProjects} from './boatSailing';
 import {fleeceIssue} from './sheep';
@@ -191,6 +192,7 @@ function reconcileForSave(g: Game) {
   tickArmorRepairs(g);
   reconcileArmorHolders(g);
   reconcileFarmToolCargo(g);
+  reconcileTownEquipment(g);
   reconcileMethodRecords(g);
   reconcileWeaponCargo(g);
   reconcileSiegeRams(g);
@@ -335,6 +337,7 @@ const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
   ["validArmorState",s=>validArmorState(s)],
   ["validSiegeRamState",s=>validSiegeRamState(s)],
   ["validFarmToolCargo",s=>validFarmToolCargo(s)],
+  ["validTownEquipmentRuns",s=>validTownEquipmentRuns(s)],
   ["validMethodRecords",s=>validMethodRecords(s)],
   ["validMethodRecordPickups",s=>validMethodRecordPickups(s)],
   ["validMethodRecordTrades",s=>validMethodRecordTrades(s)],
@@ -496,6 +499,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validArmorState(s))fail("validArmorState");
   if(!validSiegeRamState(s))fail("validSiegeRamState");
   if(!validFarmToolCargo(s))fail("validFarmToolCargo");
+  if(!validTownEquipmentRuns(s))fail("validTownEquipmentRuns");
   if(!validMethodRecords(s))fail("validMethodRecords");
   if(!validMethodRecordPickups(s))fail("validMethodRecordPickups");
   if(!validMethodRecordTrades(s))fail("validMethodRecordTrades");

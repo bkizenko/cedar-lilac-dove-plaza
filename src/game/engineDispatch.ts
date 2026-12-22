@@ -29,6 +29,7 @@ import {pauseWildWork,resumeWildWork,WILD_RECIPES} from './wildCraft';
 import {applyWildCommand,type WildBeginCommand,type WildCollectCommand} from './wildCraftControl';
 import {beginMethodRecordPickup} from './methodRecordPickup';
 import {beginMethodRecordTrade,cancelMethodRecordTrade} from './methodRecordTrade';
+import {requestTownEquipment,townEquipmentKind,type TownEquipmentKind} from './townEquipment';
 import {beginDraftCartOrder,recoverDraftCart,setDraftCartPaused,cancelDraftCartOrder} from './draftCart';
 import {freePeople,rejectPeace,peaceOfferIssue} from './peace';
 import {acceptConquest,type ConquestChoice,type ConquestPeople} from './conquest';
@@ -131,6 +132,7 @@ export type EngineDispatchCommand=
  |{kind:'send-settlers'}|{kind:'recall-settlers';partyId?:number}
  |{kind:'town-focus';mode:FocusMode}|{kind:'growth-policy';policy:'stable'|'welcome'|'eager'|'open'}
  |{kind:'town-export';from:number;to:number|null;good:TownGood}
+ |{kind:'town-equipment';hall:number;equipment:TownEquipmentKind;stop?:boolean}
  |{kind:'outfit-village';enabled:boolean;standing?:true}
  |{kind:'build-household';building:HouseholdBuilding}
  |{kind:'advisor-mode';advisor:Advisor;mode:AdvisorMode}
@@ -306,6 +308,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'town-focus':return setFocusMode(g,command.mode)?{accepted:true,reason:'Town focus updated'}:no('This world does not support new towns');
    case 'growth-policy':g.setGrowthPolicy(command.policy);return{accepted:true,reason:'Village growth updated'};
    case 'town-export':return exchangeOrder(g,command.from,command.to,command.good);
+   case 'town-equipment':return requestTownEquipment(g,command.hall,command.equipment,command.stop);
    case 'outfit-village':
     if(g.state.ended)return no('The game has ended');
     if(command.standing){
@@ -562,6 +565,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'send-settlers':{},'recall-settlers':{partyId:optionalId},
   'town-focus':{mode:v=>FOCUS_MODES.includes(v as FocusMode)},'growth-policy':{policy:v=>['stable','welcome','eager','open'].includes(v as string)},
   'town-export':{from:id,to:v=>v===null||id(v),good:townGood},
+  'town-equipment':{hall:id,equipment:townEquipmentKind,stop:v=>v===undefined||bool(v)},
   'outfit-village':{enabled:bool,standing:v=>v===undefined||v===true},
   'build-household':{building:v=>v==='pen'||v==='tailor'},
   'advisor-mode':{advisor:v=>ADVISORS.includes(v as Advisor),mode:v=>['off','advise','auto'].includes(v as string)},

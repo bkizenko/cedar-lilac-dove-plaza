@@ -55,6 +55,7 @@ import {simulationDaySeconds,yearScaleOf,yearSecondsOf,seasonSecondsOf,LIFE_YEAR
 import {buildingHousingPlaces,newBuildingFabric,supportsEraUpgrade,reservedBuildingFootprint,rectanglesOverlap} from './buildingFabric';
 import {reconcileWeaponCargo} from './weaponCargo';
 import {reconcileFarmToolCargo,farmToolBodyMustRemain} from './farmToolCargo';
+import {cancelTownEquipment,townEquipmentAI,reconcileTownEquipment} from './townEquipment';
 import {cargoBodyMustRemain,tickStolenCargo} from './stolenCargo';
 import {noteTraderIncident,peacefulTraderFor} from './traderInteraction';
 import {recoverGroundedActor} from './actorRecovery';
@@ -2266,6 +2267,7 @@ export class Game {
     }
     cancelMethodRecordTrade(this,u);
     cancelMethodRecordPickup(this,u);
+    cancelTownEquipment(this,u);
     interruptDraftCartOrder(this,u);
     pauseNavalWork(this,u);
     leaveShipBuild(this,u);
@@ -6773,6 +6775,7 @@ export class Game {
             if(riverboatAI(this,u,sdt))continue;
             if (emergencyResponse(this, u, sdt)) {
               cancelMethodRecordPickup(this,u,'Record pickup stopped — this resident is answering a local alarm');
+              cancelTownEquipment(this,u,'Equipment collection stopped — responding to the local alarm');
               cancelMethodRecordTrade(this,u,'Record purchase stopped — this resident is answering a local alarm');
               continue;
             }
@@ -6812,6 +6815,7 @@ export class Game {
             if(expeditionAI(this,u,sdt))continue;
             if(u.order==='explore'){this.workerAI(u,sdt);continue;}
             if(routineRest(this,u,sdt))continue;
+            if(townEquipmentAI(this,u,sdt))continue;
             if(sitePreparationAI(this,u,sdt))continue;
             if(u.drill!=null&&(u.team===0||u.standingGuard)){this.drillAI(u,sdt);continue;}
             // Armed citizens keep their equipment while fulfilling an explicit shipment.
@@ -6935,6 +6939,7 @@ export class Game {
         reconcileSiegeRams(this);
         tickStolenCargo(this,0);
         reconcileFarmToolCargo(this);
+        reconcileTownEquipment(this);
         reconcileMethodRecords(this);
         reconcileMethodRecordTrades(this);
         reconcileWeaponCargo(this);

@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo,useState} from 'react';
 import type {Engine} from '@/game/engine';
 import {settlementEconomy} from '@/game/settlements/economy';
 import {BUILDINGS} from '@/game/constants';
@@ -9,6 +9,8 @@ import {usableSet} from '@/game/wardrobeTarget';
 import {focusResident,scopePeople,scopeIdle,scopeBuildings} from './settlementScope';
 import {LocateFixed} from 'lucide-react';
 import {GameDisclosure} from '../GameDisclosure';
+import {looseDraftCartOwner} from '@/game/draftCart';
+import type {TownEquipmentKind} from '@/game/townEquipment';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,specialityFamily} from '@/game/settlements/speciality';
 
 const fmt=(n:number)=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
@@ -21,6 +23,18 @@ export function LocalVillage({engine,hallId,page,onClose}:{engine:Engine;hallId:
  const buildings=useMemo(()=>scopeBuildings(g,hallId),[g,hallId,frame]);
  const movement=town.materialMovement,hasMovement=!!movement&&Object.values(movement).some(row=>Object.values(row).some(n=>n>0));
  const items=Object.entries(town.localMaterials).filter(([,v])=>(v??0)>0);
+ const [equipmentStatus,setEquipmentStatus]=useState<{hall:number;note:string}>(),[equipmentBusy,setEquipmentBusy]=useState(false);
+ const equipmentNote=equipmentStatus?.hall===hallId?equipmentStatus.note:'';
+ const equipmentRuns=page==='stores'?people.filter(u=>u.townEquipmentRun?.toHall===hallId):[];
+ const spareTools=page==='stores'&&g.state.farmToolCargo?.tools.some(t=>t.team===0&&t.condition>0&&t.holder.kind!=='carrier'&&g.visibleAt(t.holder.x,t.holder.z));
+ const spareCarts=page==='stores'&&g.state.looseDraftCarts?.some(c=>looseDraftCartOwner(g.state,c)===0&&g.visibleAt(c.x,c.z));
+ const collect=async(equipment:TownEquipmentKind,stop=false)=>{
+  if(equipmentBusy||engine.disposed)return;
+  const epoch=engine.dispatchEpoch;setEquipmentBusy(true);
+  try{const r=await engine.dispatch({kind:'town-equipment',hall:hallId,equipment,stop},{selectedUnitIds:[]},{notice:false});if(!engine.disposed&&epoch===engine.dispatchEpoch){setEquipmentStatus({hall:hallId,note:r.reason});engine.pushHud();}}
+  catch{if(!engine.disposed&&epoch===engine.dispatchEpoch)setEquipmentStatus({hall:hallId,note:'Equipment order could not be sent. Try again.'});}finally{setEquipmentBusy(false);}
+ };
+
  if(page==='stores')return <>
   <section className="hw-card"><h3>Local supplies</h3><p className="hw-sub">Carried by residents and stored at local workplaces</p>
    <dl className="hw-local-stats">{Object.entries(town.localCarried).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}{items.map(([k,v])=><div key={k}><dt>{ITEM_NAMES[k as keyof typeof ITEM_NAMES]??k}</dt><dd>{fmt(v??0)}</dd></div>)}</dl>
@@ -29,6 +43,12 @@ export function LocalVillage({engine,hallId,page,onClose}:{engine:Engine;hallId:
    {(['wood','stone'] as const).map(k=><div key={k}><dt>{k==='wood'?'Logs':'Stone'} incoming / outgoing</dt><dd>{fmt(movement.inTransit[k])} / {fmt(movement.outTransit[k])}</dd></div>)}
    {(['wood','stone'] as const).map(k=><div key={k}><dt>{k==='wood'?'Logs':'Stone'} delivered / sent</dt><dd>{fmt(movement.received[k])} / {fmt(movement.sent[k])}</dd></div>)}
   </dl><p className="hw-sub">Actual carried and delivered material; stores are still shared.</p></GameDisclosure></section>}
+  {(spareTools||spareCarts||equipmentRuns.length>0||equipmentNote)&&<section className="hw-card"><GameDisclosure label="Spare equipment" defaultOpen={equipmentRuns.length>0}>
+   {equipmentRuns.map(u=>{const run=u.townEquipmentRun!;return <div key={u.id} className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{focusResident(engine,u);onClose();}}><LocateFixed size={17}/>{personName(u)} · {run.phase==='collect'?'Collecting':'Returning with'} {run.kind==='farmTool'?'tool':'cart'}</button><button type="button" disabled={equipmentBusy} onClick={()=>void collect(run.kind,true)}>Cancel</button></div>})}
+   {spareTools&&<button type="button" className="hw-btn-wide" disabled={equipmentBusy||equipmentRuns.some(u=>u.townEquipmentRun?.kind==='farmTool')} onClick={()=>void collect('farmTool')}>Collect spare farm tool</button>}
+   {spareCarts&&<button type="button" className="hw-btn-wide" disabled={equipmentBusy||equipmentRuns.some(u=>u.townEquipmentRun?.kind==='cart')} onClick={()=>void collect('cart')}>Collect spare cart</button>}
+   {equipmentNote&&<p role="status">{equipmentNote}</p>}
+  </GameDisclosure></section>}
   <section className="hw-card"><GameDisclosure label="Shared empire stores"><p className="hw-sub">These supplies are shared, not separate town inventories.</p>
    <dl className="hw-local-stats">{Object.entries(town.communal).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}</dl>
   </GameDisclosure></section>

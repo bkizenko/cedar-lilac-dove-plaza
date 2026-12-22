@@ -1,3 +1,4 @@
+import {reconcileTownEquipment} from './townEquipment';
 import {methodRecordLocalHandoverIssue,methodRecordPickupHandoverIssue,settleMethodRecordHandover} from './methodRecords';
 import {reconcileSailRigProjects} from './boatSailing';
 import {settleSiegeRamHandover,reconcileSiegeRams} from './siegeRam';
@@ -100,6 +101,7 @@ export function prepareOwnedHandover(g:Game,fromTeam:number,toTeam=0,local?:Loca
   if(fromTeam===0&&toTeam!==0)for(const u of people)delete u.constructionQueue;
   // community identity (M2-11): the people who actually changed hands are arrivals here and departures there; no goods move through this record
   noteArrivals(draft,toTeam,people.length,false);if(local)noteDepartures(draft,fromTeam,people.length);
+  reconcileTownEquipment(draft);
   validateGameSave(gameSnapshot(draft));return{accepted:true,state:s,record:r};
  }catch(e){return{accepted:false,reason:e instanceof Error?e.message:'The community handover could not preserve its owned work'};}
 }

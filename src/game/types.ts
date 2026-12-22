@@ -283,6 +283,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   methodRecordPickupId?:number;
   methodRecordTrade?:import('./methodRecordTrade').MethodRecordTradeOrder;
   farmToolCargoId?:number;
+  townEquipmentRun?:import('./townEquipment').TownEquipmentRun;
   farmTool?: FarmToolKind;
   farmToolCondition?:number;
   farmToolQuality?:import('./equipmentCraft').EquipmentQuality;

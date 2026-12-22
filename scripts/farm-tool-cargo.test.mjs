@@ -9,7 +9,7 @@ import {farmToolCondition,wearFarmTool} from '../src/game/farmTools.ts';
 function fixture(){
  const units=[{id:1,type:'worker',hp:100,team:0,x:0,y:2,z:0,r:.5,farmTool:'copperTools',farmToolCondition:.37},{id:2,type:'worker',hp:100,team:0,x:1,y:2,z:0,r:.5},{id:3,type:'worker',hp:100,team:1,x:40,y:2,z:0,r:.5}];
  const state={units,buildings:[],tribes:[{id:0,alive:true,wood:20},{id:1,alive:true,wood:30}],nextId:10,time:4};
- const g={state,world:{size:1040,camps:[{team:0,x:0,z:0},{team:1,x:40,z:0}]},id:()=>state.nextId++,tribe:t=>state.tribes[t],height:()=>2,travelHeight:()=>2,walkable:()=>true,solidBuilding:()=>false,finished:()=>false,workBoard:{connected:()=>true},canStep:()=>true};
+ const g={state,world:{size:1040,camps:[{team:0,x:0,z:0},{team:1,x:40,z:0}]},id:()=>state.nextId++,tribe:t=>state.tribes[t],height:()=>2,travelHeight:()=>2,navigationRevision:()=>0,walkable:()=>true,solidBuilding:()=>false,finished:()=>false,workBoard:{connected:()=>true},canStep:()=>true};
  return{g,source:units[0],carrier:units[1],receiver:units[2]};
 }
 const assets=g=>g.state.farmToolCargo?.tools||[];
