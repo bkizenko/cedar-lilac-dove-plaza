@@ -137,7 +137,7 @@ class Person:
     def necklace(s):
         J=s.J;c=J['neck']+[0,.0,.0];n=44;P=[];bi=np.unique(np.concatenate([np.unique(BF['helper-tights'])]));vv=s.v[bi]
         for i in range(n):
-            a=2*math.pi*i/n;d=np.array([math.sin(a),0,math.cos(a)]);y=c[1]+.012-(.075+.02*(s.sex=='m'))*(math.cos(a)*.5+.5)**2-.0;q=np.array([c[0],y,c[2]]);sl=vv[np.abs(vv[:,1]-y)<.02];sl=sl[(np.abs((sl-q)@np.array([d[2],0,-d[0]]))<.03)];h=((sl-q)@d);h=h[h<.10-.0*0];P.append(q+d*((h.max() if len(h) else .06)+s.o.get('ease',.017)+.012))
+            a=2*math.pi*i/n;d=np.array([math.sin(a),0,math.cos(a)]);y=c[1]+.012-(.075+.02*(s.sex=='m'))*(math.cos(a)*.5+.5)**2-.0;q=np.array([c[0],y,c[2]]);sl=vv[np.abs(vv[:,1]-y)<.02];sl=sl[(np.abs((sl-q)@np.array([d[2],0,-d[0]]))<.03)];h=((sl-q)@d);h=h[h<.092*s.H/1.74];P.append(q+d*((h.max() if len(h) else .06)+s.o.get('ease',.017)+.012))
         P=np.array(P);
         for _ in range(3):P=(P+np.roll(P,1,0)+np.roll(P,-1,0))/3
         M=[tube(np.vstack([P,P[:1]]),.0026,lin('#3a2a1c'),4,False)]
@@ -158,7 +158,7 @@ class Person:
         dr=unit(np.stack([m.v[:,0]*1.2,np.full(len(m.v),-.8),(m.v[:,2]-J['neck'][2])*1.2],1));dr=unit(dr-m.n*(dr*m.n).sum(1,keepdims=True)*.8);a=np.random.default_rng(3);f=m.t[a.integers(0,len(m.t),4200)];b=a.dirichlet([1,1,1],4200);P=(m.v[f]*b[...,None]).sum(1);N=unit((m.n[f]*b[...,None]).sum(1));Dn=unit((dr[f]*b[...,None]).sum(1));t,src=s.tufts(P,N,Dn,.055,.013,s.fc*1.25,4200,8);sv=m.src[f[:,0]][src];s.add(t,w=CW[sv].repeat(5,0))
         z=J['neck']+[0,-.055,0];p=np.array([0,z[1],s.v[np.unique(T)][:,2][np.abs(s.v[np.unique(T)][:,1]-z[1])<.02].max()+.045]);s.add(tg(join([tube([p+[-.035,.004,-.012],p,p+[.035,.004,-.012]],.005,lin('#c9b48a'),6),tube([p+[-.030,.006,-.004],p+[-.008,.012,.010],p+[.006,.004,.012],p+[-.008,-.006,.010],p+[-.030,-.004,-.004]],.003,lin('#3a2618'),5)]),'plain'),'chest')
     def hairdo(s):
-        v=s.v;E=s.E;fh=s.fh;ey,ez=E[1],E[2];st=s.o.get('hair',{'m':'long','f':'braid'}[s.sex]);H=s.H;cx=ez-.085
+        v=s.v;E=s.E;fh=s.fh;ey,ez=E[1],E[2];st=s.o.get('style',{'m':'long','f':'braid'}[s.sex]);H=s.H;cx=ez-.085
         def scalp(p):
             x,y,z=abs(p[0]),(p[1]-ey)/fh,p[2]-ez;line=.60+.05*math.sin(p[0]*140)-.20*max(0,(x-.03)/.04) if z>-.02 else(.56-.38*min(1,(-z-.02)/.03) if z>-.055 else(-.02 if z>-.085 else -.50));return y>line
         f=[q for q in BF['body'] if np.bincount(CD[q]).argmax()==4 and scalp(v[q].mean(0)) and not(abs(v[q].mean(0)[0])>.071 and v[q].mean(0)[1]<ey+.03 and v[q].mean(0)[2]>ez-.11)]
