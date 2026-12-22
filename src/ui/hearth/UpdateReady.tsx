@@ -43,6 +43,8 @@ export function readyToSwitch(engine:Engine){
 }
 export function UpdateReady({engine}:{engine:Engine}){
  const [busy,setBusy]=useState(false),[issue,setIssue]=useState('');
+ const [available,setAvailable]=useState('');
+ const request=useRef<()=>void>(()=>{});
  const pending=useRef(false),failed=useRef(false),base=useRef<string|null>(localRelease()||null);
  useEffect(()=>{
   let live=true,running=false;
@@ -57,34 +59,45 @@ export function UpdateReady({engine}:{engine:Engine}){
   window.addEventListener('pointerdown',pointerDown,true);window.addEventListener('pointerup',pointerUp,true);window.addEventListener('pointercancel',pointerUp,true);
   window.addEventListener('pointermove',touch,true);window.addEventListener('wheel',touch,true);window.addEventListener('blur',reset);
   const clear=()=>{window.removeEventListener('keydown',keyDown,true);window.removeEventListener('keyup',keyUp,true);window.removeEventListener('pointerdown',pointerDown,true);window.removeEventListener('pointerup',pointerUp,true);window.removeEventListener('pointercancel',pointerUp,true);window.removeEventListener('pointermove',touch,true);window.removeEventListener('wheel',touch,true);window.removeEventListener('blur',reset);};
-  const canSwitch=()=>!document.hidden&&activity.idle(performance.now())&&!document.querySelector('.hw-start,[contenteditable=true]:focus,textarea:focus,input:focus,select:focus,[role=alertdialog]');
+  const canSwitch=(manual=false)=>!document.hidden&&(manual||activity.idle(performance.now()))&&!document.querySelector('.hw-start,[contenteditable=true]:focus,textarea:focus,input:focus,select:focus,[role=alertdialog]');
   let lastReload=performance.timeOrigin;
   try{lastReload=Math.max(lastReload,Number(localStorage.getItem(LAST_RELOAD))||0);}catch{}
 
-  const check=async()=>{
-   if(!live||running||pending.current||document.hidden||failed.current)return;
-   running=true;const release=await currentRelease();running=false;
-   if(!live||!release)return;
-   base.current??=release;
-   if(release===base.current||!canSwitch()||!readyToSwitch(engine)||Date.now()-lastReload<AUTO_RELOAD_GAP_MS)return;
+  const apply=async(manual:boolean)=>{
+   if(!live||pending.current)return;
+   if(!canSwitch(manual)||!readyToSwitch(engine)){
+    if(manual)setIssue('Finish the current action before updating.');
+    return;
+   }
+   if(!manual&&Date.now()-lastReload<AUTO_RELOAD_GAP_MS)return;
    const paused=engine.game.state.paused;
    pending.current=true;setBusy(true);setIssue('');
    let deferred=false;
    try{
     const error=await saveBeforeUpdate(engine,(savedTime)=>{
-     if(!live||!canSwitch()){deferred=true;throw Error('Update deferred');}
+     if(!live||!canSwitch(manual)){deferred=true;throw Error('Update deferred');}
      markUpdate(engine,paused,undefined,savedTime);lastReload=Date.now();try{localStorage.setItem(LAST_RELOAD,String(lastReload));}catch{}location.reload();
     });
     if(error&&live&&!deferred){failed.current=true;setIssue(error);}
    }catch{if(live&&!deferred){failed.current=true;setIssue('Update postponed. Your village is still open.');}}
    finally{pending.current=false;if(live)setBusy(false);}
   };
+  request.current=()=>{failed.current=false;void apply(true);};
+  const check=async()=>{
+   if(!live||running||pending.current||document.hidden||failed.current)return;
+   running=true;const release=await currentRelease();running=false;
+   if(!live||!release||pending.current)return;
+   base.current??=release;
+   if(release===base.current){setAvailable('');setIssue('');return;}
+   setAvailable(release);
+   await apply(false);
+  };
   void check();const t=setInterval(check,8000);
   document.addEventListener('visibilitychange',check);
   return()=>{live=false;clearInterval(t);document.removeEventListener('visibilitychange',check);clear();};
  },[engine]);
- if(!busy&&!issue)return null;
+ if(!busy&&!issue&&!available)return null;
  return <div role="status" className="hw-card" style={{position:'fixed',bottom:16,left:16,zIndex:60,maxWidth:'min(380px,90vw)'}}>
-  {busy?'Saving village and updating…':<>{issue} <button type="button" onClick={()=>{failed.current=false;setIssue('');}}>Retry update</button></>}
+  {busy?'Saving village and updating…':<>{issue} <button type="button" title={'Update to '+available} onClick={()=>request.current()}>{issue?'Retry update':'Save & update'}</button></>}
  </div>;
 }
