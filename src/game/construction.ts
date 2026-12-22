@@ -70,6 +70,15 @@ export function planStatus(g:Game,b:Building){
   return 'Materials ready — waiting for a reachable, available adult';
 }
 /** Pay once, only from actual stores. Unfunded drawings grant no building benefits. */
+const bridgeReview=new WeakMap<Building,number>();
+function staffPaidBridge(g:Game,b:Building){
+  if(b.team!==0||!g.state.autoWorkEnabled||b.planPaused||b.build>=1||b.hp<=0||!b.bridge)return;
+  const due=bridgeReview.get(b)??0;
+  if(due>g.state.time&&due<=g.state.time+5)return;
+  bridgeReview.set(b,g.state.time+5);
+  if(g.state.units.some(u=>u.team===0&&u.hp>0&&(u.buildOrder===b.id||u.order==='build'&&u.node===b||u.constructionQueue?.sites.includes(b.id))))return;
+  assignPlacedConstruction(g,b);
+}
 export function fundConstructionPlans(g:Game,preferred?:Building){
   discountTownhallPlans(g);
   discountQuarryPlans(g);
@@ -81,6 +90,7 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
     const cost=b.plannedCost;
     if(b.renovation||pendingSitePreparation(b))continue;
     if(b.expansion){fundExpansion(g,b);continue;}
+    if(!preferred&&!cost&&b.type==='bridge')staffPaidBridge(g,b);
     if(!cost||b.hp<=0||b.planPaused||!g.canAfford(b.team,cost))continue;
     if(b.type!=='dock'&&b.type!=='bridge'&&!g.dryFoundation(b.type,b.x,b.z,0,b))continue;
     if((cost.food||0)>0&&g.tribe(b.team).food-(cost.food||0)<foodDemand(g,b.team)*90)continue;
@@ -92,6 +102,7 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
     if(!available)continue;
     g.spend(b.team,cost);if(b.type==="townhall"&&b.team===0)b.hallPaidCost={...cost};b.plannedCost=undefined;b.planPaused=undefined;
     g.state.walkDirty=true;g.workBoard.reset();
+    if(!preferred&&b.type==='bridge')staffPaidBridge(g,b);
     if(b.team===0){g.banner(`${BUILDINGS[b.type].name}: materials reserved — construction can begin`,3);g.onSfx('place');}
   }
 }
@@ -158,11 +169,13 @@ export function orderConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUni
   if(b.renovation?.actorId!==undefined&&b.renovation.actorId!==null&&!workers.some(u=>u.id===b.renovation!.actorId)){g.banner('One builder owns this housing workspot. Queue the site or pause before assigning a replacement.',4);return false;}
   // Select usable adults before the nearest-two limit; paid makers and loaded
   // carriers must not hide a free builder farther from the selected building.
-  const chosen=(workers.length?workers:g.state.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&
+  const reachable=workers.length&&b.type==='bridge'?workers.filter(u=>!!bridgeApproach(g,u,b)):workers;
+  if(workers.length&&!reachable.length){g.banner('No selected builder can reach a dry bank. Choose someone on either shore.',4);return false;}
+  const chosen=(workers.length?reachable:g.state.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&
     !u.jobLock&&!u.huntOnly&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.resting&&!u.shelterId&&!u.recalled&&!u.envoy&&!u.scout&&!u.expedition&&!u.visit&&!u.foundingJourney&&!u.tributeJourney&&u.escortId===undefined&&u.drill==null&&
     !hasTaskCommitment(u)&&['idle','hold','gather','return'].includes(u.order)&&
     (b.type==='bridge'?!!bridgeApproach(g,u,b):g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b)))
-    .sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,2))
+    .sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,b.bridge?bridgeCrew(b.bridge):2))
     .filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)).filter(u=>{const reason=productionOwnershipIssue(g,u)||fibreOrderIssue(u);if(reason){u.workReason=reason;g.banner(reason,4);return false;}return true;}).slice(0,b.renovation?1:undefined);
   if(!chosen.length){if(!workers.some(u=>productionOwnershipIssue(g,u)||fibreOrderIssue(u)))if(workers.length)g.banner('Select adult residents to build this project.',3);return false;}
   b.planPaused=b.plannedCost?false:undefined;

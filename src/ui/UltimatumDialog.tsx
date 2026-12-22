@@ -30,8 +30,8 @@ export function UltimatumDialog({engine,tick}:{engine:Engine|null;tick?:unknown}
    <div style={{display:'grid',gap:'.6rem',margin:'.7rem 0'}}>
     <section><b>Pay</b><p>The goods leave your stores now. {p.rival} withdraws and keeps the peace for about {p.truceMinutes} minutes.{p.canPay?'':' Your stores cannot cover it.'}</p>
      <button type="button" disabled={!p.canPay} onClick={()=>answer(true)}>Pay {p.food} food and {p.wood} logs</button></section>
-    <section><b>Refuse</b><p>{p.rival} declares war. Their host (about {p.hostEstimate} fighters) marches in about {p.prepMinutes} {p.prepMinutes===1?'minute':'minutes'}; you have {p.defenders} armed {p.defenders===1?'adult':'adults'}. People die in a lost fight, and the hall can burn or be taken.</p>
-     <button type="button" onClick={()=>answer(false)}>Refuse and prepare for war</button></section>
+    <section><b>Refuse</b><p>{p.rival} can march immediately with about {p.hostEstimate} fighters. You have {p.defenders} armed {p.defenders===1?'adult':'adults'}.</p>
+     <button type="button" onClick={()=>answer(false)}>Refuse demand</button></section>
    </div>
    {note&&<p role="status">{note}</p>}
    <button type="button" onClick={()=>setDismissed(c.id)}>Think it over (the clock keeps running)</button>

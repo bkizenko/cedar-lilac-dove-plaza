@@ -69,8 +69,8 @@ test('a refused ultimatum leads to war, a host that marches and reaches the weak
  }
  const c=g.state.rivalInvasion?.campaigns.find(x=>x.team===rival);
  console.log(JSON.stringify({hostileAtStart,hostileBy:hostileAt,phases:[...seen],outcome:c?.outcome,army:c?.initialArmy,maxDamage:Math.round(maxDamage),t:Math.round(g.state.time),banners:banners.filter(b=>/host|war|demand|scout|Stranger|captured|burned/i.test(b))}));
- for(const p of ['scouting','demand','declared','marching'])assert.ok(seen.has(p),'phase '+p+' reached: '+[...seen]);
- assert.ok(banners.some(b=>/declares war/.test(b)),'war declaration notice with preparation time');
+ for(const p of ['scouting','demand','marching'])assert.ok(seen.has(p),'phase '+p+' reached: '+[...seen]);
+ assert.ok(banners.some(b=>/declares war/.test(b)),'war declaration notice on departure');
  assert.ok(banners.some(b=>/demands/.test(b)),'ultimatum notice');
  assert.ok(seen.has('siege'),'the host arrived');
  assert.ok(fell||maxDamage>0,'the hall was attacked');
@@ -79,7 +79,11 @@ test('a refused ultimatum leads to war, a host that marches and reaches the weak
 test('peace made after the declaration sends the host home',()=>{
  const {g,rival}=stage('hard');tickRivalInvasion(g);const c=activeCampaign(g,rival);assert.ok(c);
  c.phase='scouting';deliverReport(g,c);assert.equal(c.phase,'demand');
- answerInvasionDemand(g,rival,false);assert.equal(c.phase,'declared');assert.ok(g.tribe(rival).hostile);
+ answerInvasionDemand(g,rival,false);assert.equal(c.phase,'marching');assert.ok(g.tribe(rival).hostile);
+ assert.ok(c.armyIds.length>=4);
+ for(const id of c.armyIds){
+  const u=g.state.units.find(p=>p.id===id);assert.equal(u.order,'attackmove');assert.equal(u.massRaidTarget,c.hallId);
+ }
  g.agreeTruce(rival);g.state.time+=1;tickRivalInvasion(g);assert.equal(c.phase,'withdrawn');
 });
 
@@ -120,7 +124,7 @@ test('BF4: the demand never exceeds what the village holds, and the preview stat
  const {g,rival}=stage('normal');const p0=g.tribe(0);p0.wood=5;p0.food=12;
  tickRivalInvasion(g);const c=activeCampaign(g,rival);deliverReport(g,c);
  assert.equal(c.phase,'demand');assert.ok(c.demand.wood<=5&&c.demand.food<=12,JSON.stringify(c.demand));
- const p=demandPreview(g,rival);assert.ok(p&&p.canPay&&p.hostEstimate>=4&&p.prepMinutes>=1&&p.secondsLeft>0&&p.window===INVASION_DIFFICULTY.normal.demand);
+ const p=demandPreview(g,rival);assert.ok(p&&p.canPay&&p.hostEstimate>=4&&p.prepMinutes===0&&p.secondsLeft>0&&p.window===INVASION_DIFFICULTY.normal.demand);
  assert.equal(pendingDemand(g)?.id,c.id);
  assert.ok(INVASION_DIFFICULTY.normal.demand>=480,'Normal gives eight minutes');
 });
@@ -130,8 +134,8 @@ test('BF4: with Auto work on an unanswered demand is paid in its last minute; wi
   g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'appeased');assert.ok(!g.tribe(rival).hostile);}
  {const {g,rival,c}=toDemand();g.state.autoWorkEnabled=true;g.tribe(0).wood=0;g.tribe(0).food=0;
   const d=c.demand;d.food=40;d.wood=40; // the goods are gone by the time the clock runs down
-  g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'declared');assert.ok(g.tribe(rival).hostile);}
- {const {g,c}=toDemand();g.state.autoWorkEnabled=false;g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'demand');g.state.time=c.demand.expires+1;tickRivalInvasion(g);assert.equal(c.phase,'declared');}
+  g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'marching');assert.ok(g.tribe(rival).hostile);}
+ {const {g,c}=toDemand();g.state.autoWorkEnabled=false;g.state.time=c.demand.expires-30;tickRivalInvasion(g);assert.equal(c.phase,'demand');g.state.time=c.demand.expires+1;tickRivalInvasion(g);assert.equal(c.phase,'marching');}
 });
 
 // Downstream treaty tests require a returned witness, not just an elapsed timer.
@@ -153,4 +157,26 @@ test('killing a returning scout prevents a demand and publishes no estimate',()=
  u.x=c.x+12;u.z=c.z;tickRivalInvasion(g);assert.ok(c.survey);
  u.hp=0;tickRivalInvasion(g);
  assert.equal(c.phase,'withdrawn');assert.equal(c.delivered,undefined);assert.equal(pendingDemand(g),undefined);
+});
+
+test('trained invasion takes distinct positions and disbands at peace',async()=>{
+ const {g,c,rival}=toDemand('hard');
+ const {enableCombatDoctrine,formationOf}=await import('../src/game/combatDoctrine.ts');
+ enableCombatDoctrine(g);
+ for(const u of g.state.units)if(u.team===rival)u.combatXP=20;
+ answerInvasionDemand(g,rival,false);
+ assert.equal(c.phase,'marching');
+ const troops=g.state.units.filter(u=>c.armyIds.includes(u.id)&&formationOf(g,u));
+ assert.ok(troops.length>=4);
+ assert.ok(new Set(troops.map(u=>u.tx+','+u.tz)).size>=4);
+ g.agreeTruce(rival);g.state.time+=1;tickRivalInvasion(g);
+ assert.ok(troops.every(u=>!formationOf(g,u)));
+});
+test('unreachable host stands down without spending its spears',()=>{
+ const {g,c,rival}=toDemand('hard');
+ g.workBoard.connected=()=>false;
+ const spears=g.tribe(rival).spears;
+ answerInvasionDemand(g,rival,false);
+ assert.equal(c.phase,'withdrawn');assert.ok(!g.tribe(rival).hostile);
+ assert.equal(g.tribe(rival).spears,spears);
 });

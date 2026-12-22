@@ -1,3 +1,4 @@
+import {assignFormation,formationOf,disbandFormation} from './combatDoctrine';
 import {observeDefence,posture} from './fieldIntel';
 import {knownStructures} from './structureKnowledge';
 import {hasTaskCommitment} from './workCommitments';
@@ -77,7 +78,7 @@ export function activeCampaign(g:Game,team:number){return st(g).rivalInvasion?.c
 export function campaignsAgainst(g:Game,target:number){return (st(g).rivalInvasion?.campaigns||[]).filter(c=>c.target===target&&LIVE.includes(c.phase));}
 /** War footing: while a rival prepares or fights a campaign its army target rises to this many armed adults (read by rivalMilitaryTarget). */
 export function invasionArmyBonus(g:Game,team:number){
- const c=activeCampaign(g,team);if(!c||c.phase==='scouting')return 0;
+ const c=activeCampaign(g,team);if(!c)return 0;
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length;
  return Math.ceil(adults*invasionTuning(g).force);
 }
@@ -206,7 +207,7 @@ export function demandPreview(g:Game,team:number):DemandPreview|null{
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length;
  const defenders=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&armed(u)).length;
  return {team,rival:name(g,team),food:c.demand.food,wood:c.demand.wood,holdFood,holdWood,canPay:holdFood>=c.demand.food*.999&&holdWood>=c.demand.wood*.999,
-  secondsLeft:Math.max(0,Math.ceil(c.demand.expires-g.state.time)),window:T.demand,prepMinutes:Math.max(1,Math.round(T.prep/60)),hostEstimate:Math.max(R.minArmy,Math.ceil(adults*T.force)),defenders,truceMinutes:10};
+  secondsLeft:Math.max(0,Math.ceil(c.demand.expires-g.state.time)),window:T.demand,prepMinutes:0,hostEstimate:Math.max(R.minArmy,Math.ceil(adults*T.force)),defenders,truceMinutes:10};
 }
 /** The live ultimatum against the player, if any (the UI raises its modal and persistent banner from this). */
 export function pendingDemand(g:Game){return (st(g).rivalInvasion?.campaigns||[]).find(c=>c.phase==='demand'&&c.target===0&&!!c.demand);}
@@ -221,10 +222,18 @@ export function autoAnswerDemand(g:Game,c:InvasionCampaign){
  return r.accepted;
 }
 function declare(g:Game,c:InvasionCampaign,why:string){
- const T=invasionTuning(g);c.phase='declared';c.since=g.state.time;c.prepareUntil=g.state.time+T.prep;c.demand=undefined;c.warned=undefined;
- if(c.target===0){declareSocietyHostility(g,c.team,0);g.makeHostile(c.team);
-  g.banner(`${name(g,c.team)} declares war on you (${why}). Their host will march in about ${Math.round(T.prep/60)} minutes: arm your people and man the walls.`,10);}
- else declareSocietyHostility(g,c.team,c.target);
+ const hall=g.state.buildings.find(b=>b.id===c.hallId&&b.team===c.target&&b.hp>0);
+ c.demand=undefined;c.warned=undefined;
+ if(!hall||!march(g,c,hall)){
+  end(g,c,'withdrawn','No reachable host could muster');
+  if(c.target===0)g.banner(name(g,c.team)+' withdrew its threat without marching.',6);
+  return;
+ }
+ declareSocietyHostility(g,c.team,c.target);
+ if(c.target===0){
+  g.makeHostile(c.team);
+  g.banner(name(g,c.team)+' declares war ('+why+'). '+c.initialArmy+' fighters are marching on your village.',10);
+ }
 }
 /** Player answer to an ultimatum. Paying hands over the stated goods (the player's real stock) and buys a signed peace. */
 export function answerInvasionDemand(g:Game,team:number,pay:boolean){
@@ -239,7 +248,16 @@ export function answerInvasionDemand(g:Game,team:number,pay:boolean){
 }
 function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:string){
  if(c.scoutId!==undefined)releaseScout(g,c);
- for(const id of c.armyIds){const u=g.state.units.find(p=>p.id===id&&p.hp>0&&p.team===c.team);if(u&&u.massRaidTarget!==undefined){u.massRaidTarget=undefined;queueStandDown(g,u);}}
+ for(const id of c.armyIds){
+  const u=g.state.units.find(p=>p.id===id&&p.team===c.team);
+  if(!u)continue;
+  // A truce can clear pillage orders before the campaign sees the peace.
+  const group=formationOf(g,u);
+  if(group&&group.memberIds.every(member=>c.armyIds.includes(member)))disbandFormation(g,group.id);
+  if(u.hp>0&&(u.massRaidTarget===c.hallId||u.returnAfterCombat&&u.pillage===c.target)){
+   u.massRaidTarget=undefined;queueStandDown(g,u);
+  }
+ }
  c.phase=phase;c.endedAt=g.state.time;c.outcome=why;
  const s=root(g),cd=s.cooldown??={};cd[`${c.team}:${c.target}`]=g.state.time+invasionTuning(g).cooldown*(phase==='won'?1.5:1);
  for(const k of Object.keys(cd))if(cd[k]<=g.state.time)delete cd[k];
@@ -248,6 +266,7 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
  const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&g.workBoard.connected(g,u.x,u.z,hall.x,hall.z));
  const guards=Math.max(1,Math.ceil(adults.length*T.guards)),want=Math.min(R.maxArmy,Math.max(R.minArmy,Math.ceil(adults.length*T.force)));
+ if(pool.length<R.minArmy)return false;
  const fighters=pool.filter(armed).sort((a,b)=>b.dmg-a.dmg||a.id-b.id);
  // Keep the nearest armed adults home as guards, send the rest; fill with levies of unarmed adults (carrying whatever stone spears exist).
  const homeGuards=new Set(fighters.slice().sort((a,b)=>dist(a,home)-dist(b,home)).slice(0,Math.min(guards,Math.max(0,fighters.length-R.minArmy))).map(u=>u.id));
@@ -256,9 +275,22 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  for(const u of pool){if(army.length>=want)break;if(armed(u)||army.includes(u))continue;
   u.militia=true;if(t.spears>0){t.spears--;const d=UNITS.spearman;u.range=d.range;u.dmg=weaponDamage('spearman',t.age);u.rof=d.rof;}u.workReason='Levied for the war';army.push(u);}
  if(army.length<R.minArmy){for(const u of army)if(u.workReason==='Levied for the war')u.militia=false;return false;}
- for(const u of army){g.interruptMission(u);u.huntOnly=false;u.jobLock=false;u.massRaidTarget=hall.id;u.returnAfterCombat=true;u.order='attackmove';u.pillage=hall.team;u.target=null;u.node=null;u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.workReason=`Marching on ${name(g,c.target)}`;g.invalidateRoute(u);}
+ // Only trained troops form ranks. Untrained levies follow the ordinary
+ // mass-raid path. Never borrow the player's preferred formation.
+ const regulars=army.filter(u=>u.type!=='worker'||(u.combatXP||0)>=10);
+ const ranged=regulars.filter(u=>u.range>5).length;
+ const slots=assignFormation(g,regulars,hall.x,hall.z,false,ranged*3>=regulars.length?'line':'shieldWall');
+ for(const u of army){g.interruptMission(u);u.huntOnly=false;u.jobLock=false;u.massRaidTarget=hall.id;u.returnAfterCombat=true;u.order='attackmove';u.pillage=hall.team;u.target=null;u.node=null;u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.workReason='Marching on '+name(g,c.target);
+  const slot=slots?.[regulars.indexOf(u)];
+  if(slot){
+   u.massRaidTarget=undefined;
+   u.tx=hall.x+slot.ox;u.tz=hall.z+slot.oz;
+   u.attackDestination={x:u.tx,z:u.tz};
+  }
+  g.invalidateRoute(u);
+ }
  c.armyIds=army.map(u=>u.id);c.initialArmy=army.length;c.phase='marching';c.since=g.state.time;
- if(c.target===0)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
+ if(c.target===0&&c.prepareUntil!==undefined)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
  return true;
 }
 function capture(g:Game,c:InvasionCampaign,hall:Building,occupationId:number){
@@ -334,10 +366,8 @@ export function tickRivalInvasion(g:Game){
    continue;
   }
   if(c.phase==='declared'){
-   const left=(c.prepareUntil??0)-g.state.time;
-   if(c.target===0&&left<=60&&(c.warned??0)<1){c.warned=1;g.banner(`${name(g,c.team)}'s host will set out within a minute.`,6);}
-   if(left>0)continue;
-   if(!march(g,c,hall)){c.prepareUntil=g.state.time+60;if(g.state.time-c.since>T.prep*3)end(g,c,'withdrawn','Could not raise a host');}
+   // Legacy saves can be between declaration and departure.
+   if(!march(g,c,hall))end(g,c,'withdrawn','Could not raise a host');
    continue;
   }
   const army=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner);

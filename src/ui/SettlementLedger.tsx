@@ -402,7 +402,7 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
                 <button onClick={()=>{const r=answerInvasionDemand(g,n.id,true);if(!r.accepted)g.banner(r.reason,5);engine.pushHud();}}>Pay the demand</button>
                 <button onClick={()=>{answerInvasionDemand(g,n.id,false);engine.pushHud();}}>Refuse (war)</button>
               </div>;
-              if(c.phase==='declared')return <p role="alert">{n.name} has declared war. Their host sets out in about {Math.max(0,Math.ceil(((c.prepareUntil??s.time)-s.time)/60))} minutes.</p>;
+              if(c.phase==='declared')return <p role="alert">{n.name} has declared war. Expect an immediate attack.</p>;
               if(c.phase==='marching')return <p role="alert">{n.name}'s host is marching on your village.</p>;
               if(c.phase==='siege')return <p role="alert">{n.name}'s host is at your hall.</p>;
               return null;})()}

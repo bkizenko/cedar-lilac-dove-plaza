@@ -214,3 +214,13 @@ test('state validates and round-trips through a full save; hostile or malformed 
  const b=old.state.boats?.[0]??{id:1,x:0,z:0};assert.equal(navalSpeedFactor(old,b),1);assert.equal(navalState(old),undefined);
  assert.equal(PORT_TIERS.length,4);assert.equal(R.version,1);
 });
+test('a supplied rival warship independently boards a nearby hostile vessel, never a neutral',async()=>{
+ const {reviewWarships}=await import('../src/game/navalFleet.ts');
+ const {g}=harbour();g.state.conflict='balanced';ensureNaval(g);
+ const a=hull(g,1,0,0),b=hull(g,2,0,5);crew(g,a,3);
+ navalState(g).vessels.push({boatId:a.id,team:1,design:'longship',commissionedAt:0,stores:{food:10,missiles:0},atSeaSeconds:0,captures:0,rams:0});
+ reviewWarships(g);assert.equal(navalState(g).boardings.length,0);
+ declareSocietyHostility(g,1,2);g.state.time+=5;reviewWarships(g);
+ assert.equal(navalState(g).boardings[0]?.targetBoat,b.id);
+ assert.equal(navalState(g).boardings[0]?.attackerBoat,a.id);
+});

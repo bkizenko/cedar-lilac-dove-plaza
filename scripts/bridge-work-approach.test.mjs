@@ -9,3 +9,17 @@ test('builders on opposite banks each use their own reachable dry frontage',()=>
 test('blocked frontage does not fabricate a construction approach',()=>{
  const{g,b,u}=setup();const wall=g.makeBld('warehouse',7,0,0);g.state.buildings.push(wall);g.rebuildWalk();assert.equal(bridgeApproach(g,u,b),null);const progress=b.build;g.buildAI(u,.1);assert.equal(b.build,progress);assert.deepEqual(b.bridge,{ax:-4.5,az:0,bx:4.5,bz:0});
 });
+test('an unattended paid bridge retries when an adult becomes free and respects pauses',async()=>{
+ const {fundConstructionPlans}=await import('../src/game/construction.ts');
+ const {g,b,u}=setup();g.state.weather='clear';g.state.autoWorkEnabled=true;
+ u.resting=true;fundConstructionPlans(g);assert.equal(u.buildOrder,undefined);
+ u.resting=false;b.planPaused=true;g.state.time+=6;fundConstructionPlans(g);assert.equal(u.buildOrder,undefined);
+ b.planPaused=false;g.state.time+=6;fundConstructionPlans(g);assert.equal(u.buildOrder,b.id);
+ const before=b.build;for(let i=0;i<120&&b.build===before;i++)g.buildAI(u,.1);
+ assert.ok(b.build>before);
+});
+test('a direct order rejects an inaccessible bank without stealing the worker',async()=>{
+ const {orderConstruction}=await import('../src/game/construction.ts');
+ const {g,b,u}=setup();g.state.buildings.push(g.makeBld('warehouse',7,0,0));g.rebuildWalk();
+ assert.equal(orderConstruction(g,b,[u]),false);assert.equal(u.order,'idle');assert.equal(u.buildOrder,undefined);
+});

@@ -286,9 +286,35 @@ export function caulkVessel(g:Game,boatId:number,team=0):NavalOutcome{
 export const hullConditionView=(g:Game,boatId:number)=>{const v=vesselOf(g,boatId);if(!v||!hullRotActive(g))return null;const c=hullCondition(g,v);return{condition:c,label:hullConditionLabel(c),caulkPitch:caulkPitchCost(g,v,designOfBoat(g,boatId).length)};};
 
 // -- tick and read model ------------------------------------------------------------------------------------------------------
+// A crewed warship can engage a hostile hull in local waters. Never
+// divert civilian traffic, explorers, service projects or the player's fleet.
+const patrolReview=new WeakMap<Game,number>();
+export function reviewWarships(g:Game){
+ const navy=navalState(g);
+ if(!navy?.vessels.length||g.state.conflict==='quiet')return;
+ const next=patrolReview.get(g)??0;
+ if(next>g.state.time&&next<=g.state.time+4)return;
+ patrolReview.set(g,g.state.time+4);
+ const engaged=(id:number)=>navy.boardings.some(b=>b.attackerBoat===id||b.targetBoat===id);
+ for(const v of navy.vessels){
+  if(v.team===0||v.team===3||v.stores.food<=0||engaged(v.boatId))continue;
+  const a=boatById(g,v.boatId);
+  if(!a||a.team!==v.team||a.exploration||!a.captain||a.hp<1||designOfBoat(g,a.id).role==='hauler')continue;
+  const crew=aboard(g,a.id);
+  if(crew.some(u=>u.coastalVoyageId||u.societyMissionId||u.expedition||u.tradeNeedsId||u.visit||u.trade))continue;
+  const captain=crew.find(u=>u.id===a.captain);
+  if(!captain||crew.filter(u=>u.militia||u.type!=='worker').length<C.minimumBoarders)continue;
+  const target=(g.state.boats??[]).filter(b=>b.hp>0&&b.team!==a.team&&!engaged(b.id)&&dist(a,b)<=35&&
+    (g.isFoe(a.team,b.team)||g.isFoe(b.team,a.team))).sort((b,c)=>dist(a,b)-dist(a,c)||b.id-c.id)[0];
+  if(!target)continue;
+  const issue=boardingIssue(g,a.id,target.id,a.team);
+  if(!issue)beginBoarding(g,a.id,target.id,a.team);
+  else if(issue==='Close to grapnel range first'&&(captain.order==='idle'||captain.order==='hold'))commandRiverboat(g,a.id,target.x,target.z,true);
+ }
+}
 export function tickNaval(g:Game,dt:number){
  if(!navalState(g)||!(dt>0))return;
- tickNavalPorts(g,dt);tickCommissions(g,dt);tickBlockades(g,dt);tickBoardings(g,dt);tickRams(g,dt);tickSupply(g,dt);
+ reviewWarships(g);tickNavalPorts(g,dt);tickCommissions(g,dt);tickBlockades(g,dt);tickBoardings(g,dt);tickRams(g,dt);tickSupply(g,dt);
  const s=navalState(g)!,boats=new Set((g.state.boats??[]).map(b=>b.id));
  if(s.vessels.some(v=>!boats.has(v.boatId)))s.vessels=s.vessels.filter(v=>boats.has(v.boatId));
 }

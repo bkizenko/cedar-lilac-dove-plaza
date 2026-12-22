@@ -40,13 +40,13 @@ export function mayFormUp(g:Game,units:readonly Unit[],raiding=false,cx?:number,
  }
  return true;
 }
-export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false):Slot[]|undefined{
+export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind):Slot[]|undefined{
  const s=st(g),d=s.combatDoctrine;
  if(!d?.formations||units.length<FORMATION_RULES.minimumMembers||units.length>FORMATION_RULES.maximumMembers)return undefined;
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
  if(!mayFormUp(g,units,raiding,cx,cz))return undefined;
- const facing=Math.atan2(x-cx,z-cz),kind=d.preferred;
+ const facing=Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[roleOfType(a.u.type)]??5)-(isCommander(b.u)?6:PRIORITY[roleOfType(b.u.type)]??5)||a.u.id-b.u.id);
  const id=g.id(),slots=formationSlots(kind,order.length,id),out:Slot[]=new Array(units.length);
