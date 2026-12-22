@@ -68,7 +68,7 @@ export function* generateMapWorldSteps(seed: number, request: WorldRequest = {})
   for (let attempt = 0; attempt < 9; attempt++) {
     const terrainSeed = attempt === 0 ? seed : (Math.imul(seed ^ 0x9e3779b1, attempt * 0x85ebca6b + 1) >>> 0);
     try {
-      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || spec.id === 'desert' ? spec : PRESETS['river-valley'], random, request);
+      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || request.region || spec.id === 'desert' ? spec : PRESETS['river-valley'], random, request);
       world.generation = { requestedSeed: seed, terrainSeed, attempt, rejectedReasons: rejected };
       return world;
     } catch (error) {
@@ -90,7 +90,7 @@ function* buildOnceSteps(seed: number, requestedSeed: number, size: number, segs
   yield 0.1;
   if (request.mountainVersion === 1) ensureMountain(terrain, seed); // fresh worlds only: every map holds at least one mountain
   if (terrain.landFraction < spec.land[0] * 0.55) throw new Error(`V20 land fraction ${terrain.landFraction.toFixed(3)} too small for ${spec.id}`);
-  const climate = buildClimate(seed, terrain, spec, rand);
+  const climate = buildClimate(seed, terrain, isMapPreset(request.region) ? PRESETS[request.region] : spec, rand);
   yield 0.15;
   if (terrain.geo) surfaceProcesses(terrain, climate);
   yield 0.2;
@@ -158,7 +158,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   }
   yield 0.8;
   // ---- biomes ---------------------------------------------------------------------------------------------
-  const ecology = buildBiomes({ seed, size, terrain, climate, desert: spec.id === 'desert', hydro, lakes: hf.lakes, height: sample, water: level, waterY });
+  const ecology = buildBiomes({ seed, size, terrain, climate, desert: (request.region ?? spec.id) === 'desert', hydro, lakes: hf.lakes, height: sample, water: level, waterY });
   yield 0.88;
   // ---- features for the renderer and old survey code -------------------------------------------------------
   const features: LandFeature[] = [];
@@ -167,7 +167,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   const main = hydro.chains.filter(c => c.mouth === 'sea').sort((a, b) => b.flow - a.flow)[0];
   if (main) { const m = main.pts[Math.floor(main.pts.length * 0.45)]; features.push({ kind: 'valley', x: m.x, z: m.z, radius: 90 }); }
   const arid = ecology.metrics.regions.find(r => r.kind === 'arid');
-  if (spec.id === 'desert' && (!main || !arid || arid.areaSquareMeters < 0.3 * ecology.metrics.landAreaSquareMeters || !geology?.counts.dune)) {
+  if (spec.id === 'desert' && (!request.region || request.region === 'desert') && (!main || !arid || arid.areaSquareMeters < 0.3 * ecology.metrics.landAreaSquareMeters || !geology?.counts.dune)) {
     throw new Error('V20 missing desert river or dune field');
   }
   if (arid && arid.largestConnectedAreaSquareMeters > 20000) features.push({ kind: 'dunes', x: arid.center.x, z: arid.center.z, radius: Math.sqrt(arid.largestConnectedAreaSquareMeters / Math.PI) * 0.8 });
@@ -194,6 +194,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
     ...(request.flowFieldVersion === 1 ? { flowFieldVersion: 1 as const } : {}),
     openingSiteVersion: 2,
     preset: spec.id,
+    ...(request.region ? {region:request.region} : {}),
     mapgenVersion: MAPGEN_VERSION,
     ...(geology ? { geologyVersion: 1 as const } : {}),
     ...(forestEcology ? { forestEcologyVersion: 1 as const } : {}),

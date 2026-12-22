@@ -3853,7 +3853,7 @@ export class Game {
   }
 
   tickWeather(dt: number) {
-    if (this.state.worldOptions?.preset === 'desert') {
+    if ((this.state.worldOptions?.region??this.state.worldOptions?.preset) === 'desert') {
       const s=this.state;
       s.weatherT-=dt;
       if(s.weatherT>0 && s.time>dt && s.weather!=='frost')return;
@@ -6542,7 +6542,7 @@ export class Game {
     autumn /= s;
     winter /= s;
     const name = calendar(this).name as SeasonMix["name"];
-    const snow = this.state.worldOptions?.preset==='desert'?0:Math.min(
+    const snow = (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?0:Math.min(
       1,
       Math.max(0, winter * 1.2 - 0.08) + (this.state.weather === "frost" ? 0.12 : 0),
     );
@@ -6588,7 +6588,7 @@ export class Game {
     const yc = yearClimate(this.state.seed, Math.floor(this.state.time / yearSecondsOf(this.state)));
     let temp = Math.round(base + yc.offset + yc.amplitude * 10.5 * (sn.summer - sn.winter) + (temps[this.state.weather] ?? 0));
     if (h < 6 || h > 21) temp -= 3;
-    if(this.state.worldOptions?.preset==='desert'){
+    if((this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'){
       temp=desertTemperature(this.state.seed,this.state.time,yearSecondsOf(this.state),this.state.weather,this.world.mapgen?.seaTemperatureC,hour);
       names.golden='Hot wind';
     }
@@ -6767,7 +6767,7 @@ export class Game {
         for (const b of this.state.buildings)
           if (b.type === "farm" && this.finished(b)) {
             const c=crop(this,b);
-            if(calendar(this).phase<2)c.water=this.state.worldOptions?.preset==='desert'
+            if(calendar(this).phase<2)c.water=(this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'
               ? desertFieldWater(this,c.water??1,effectiveDroughtWater(this,b),sdt)
               : Math.max(.35,Math.min(1,(c.water??1)+
               (this.state.weather==="drought" ? -(1-effectiveDroughtWater(this,b))*sdt/600 : sdt/(this.state.weather==="rain"?300:1800))));
@@ -7410,11 +7410,11 @@ export class Game {
               : this.state.weather === "mist"
                 ? "Mist on the island"
                 : this.state.weather === "golden"
-                  ? this.state.worldOptions?.preset==='desert'?"Hot wind — drought ahead. Plant near the river.":"Golden light — work runs easy"
+                  ? (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?"Hot wind — drought ahead. Plant near the river.":"Golden light — work runs easy"
                   : this.state.weather === "flood"
                     ? "Flood — the river takes the banks"
                     : this.state.weather === "drought"
-                      ? this.state.worldOptions?.preset==='desert'?"Drought — riverside fields hold moisture longer.":"Drought — yields run thin"
+                      ? (this.state.worldOptions?.region??this.state.worldOptions?.preset)==='desert'?"Drought — riverside fields hold moisture longer.":"Drought — yields run thin"
                       : null,
       regions: this.state.regions.map((r) => ({
         name: r.name,

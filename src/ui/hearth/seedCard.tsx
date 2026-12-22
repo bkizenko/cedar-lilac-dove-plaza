@@ -44,7 +44,7 @@ export function SavedSeedsLine({engine,value,onChange}:{engine:Engine|null;value
  const lastSaved=last?!!findFavourite(list,last):false;
  const useTyped=()=>{const n=parseSeedInput(typed);if(n===null){setBad(true);return;}setBad(false);onChange(withSeed(value,n));setTyped('');};
  return <details className="hw-seeds" data-saved-seeds>
-  <summary>Saved seeds{list.length?` (${list.length})`:''}{value.seed!==undefined?` · using seed ${value.seed}`:''}</summary>
+  <summary>Saved seeds{list.length?` (${list.length})`:''}{value.seed!==undefined?` · using seed ${value.seed}`:' · Random seed'}</summary>
   <div className="hw-seeds-body">
    <p className="hw-start-note">{SEED_NOTE}</p>
    {value.seed!==undefined&&<p className="hw-seed-using"><span className="hw-chip">Using seed {value.seed}</span><button type="button" className="hw-seed-btn" onClick={()=>onChange(withSeed(value,null))}>Use a new random seed</button></p>}

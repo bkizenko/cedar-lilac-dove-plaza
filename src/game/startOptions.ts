@@ -12,7 +12,7 @@ import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 export type StartMode='continue'|'new'|'tutorial';
 export type WorldSize=typeof WORLD_SIZES[number];
 export type StartOptions={
- preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
+ region?:MapPreset;preset:MapPreset|'random';size:WorldSize;difficulty:Difficulty;yearLength:number;skin:SkinRequest;
  wildCraft:boolean;sharedRoutes:boolean;seaTides:boolean;previewRiverbanks:boolean;/** quest offers and the ambition ledger (src/game/quests); absent = off */quests?:boolean;/** SIEGE1 riding and siege (src/game/siege); absent = off */siege?:boolean;/** INT1 preset: every opt-in system together (FULL_HEARTHWILD_FLAGS); absent = off */fullHearthwild?:boolean;/** V1 victory paths that never end the run (src/game/victory.ts); absent = off */victory?:boolean;/** FARM1 farming depth (src/game/farmDepth.ts); absent = off */farmDepth?:boolean;/** NB1 neighbour requests, woodland residents, ruin exploration (src/game/neighbours); absent = off */neighbours?:boolean;/** ERA3 ladder C: woad, murex, marble, dyed cloth and slabs (WorldRequest ladderCVersion); absent = off */ladderC?:boolean;/** ERA5 ladder D: alum, glass sand, oak galls, broadcloth, glass panes and ink (WorldRequest ladderDVersion); absent = off */ladderD?:boolean;/** LATE1 ladder E: coal seams, coke, pig iron, the ironworks and the Industrial Age (WorldRequest ladderEVersion); absent = off */ladderE?:boolean;/** ELEC1 ladder F: the Electric Age on top of the Industrial Age (WorldRequest ladderFVersion); absent = off */ladderF?:boolean;
  /** startSiteVersion 1 (src/game/mapgen/placement.ts): the start prefers gentle ground near water and farmland; set only by coreStartOptions, never stored or shown; absent = the earlier start choice */gentleStart?:boolean;
  /** peopleVersion 1 (src/game/peoples.ts): the chosen people's naming and language; set only by coreStartOptions, never stored or shown; absent = look only */people?:boolean;
@@ -67,7 +67,7 @@ export const FULL_HEARTHWILD_FLAGS={stoneCampVersion:1,methodsVersion:1,realmVer
 export function coreStartOptions(o:StartOptions,testMode=false):StartOptions{return testMode?o:{...o,fullHearthwild:true,sharedRoutes:true,seaTides:true,wildCraft:true,gentleStart:o.seed!==undefined&&o.gentleStart===false?false:true,people:true};}
 /** Arguments for Engine.configureNewWorld(request, previewRiverbanks, wildCraft), built the same way the New world form always has. */
 export function newWorldArgs(o:StartOptions,testMode=false):{request:WorldRequest;previewRiverbanks:boolean;wildCraft:boolean;seed?:number}{
- const request:WorldRequest={preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
+ const request:WorldRequest={...(o.region?{region:o.region}:{}),preset:o.preset,size:o.size,difficulty:o.difficulty,skin:o.skin,
   ...(o.yearLength!==DEFAULT_YEAR_SECONDS?{yearLength:o.yearLength}:{}),
   ...(o.sharedRoutes?{flowFieldVersion:1 as const}:{}),
   ...(o.seaTides?{tideVersion:2 as const}:{}),

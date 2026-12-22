@@ -18,3 +18,8 @@ export function editValley(prev:StartOptions,next:StartOptions):StartOptions{
  if(VALLEYS.some(v=>inValley(prev,v))&&prev.preset!==next.preset)return {...next,seed:undefined};
  return next;
 }
+
+/** Climate cards never change the chosen terrain or pin a scenario seed. */
+export function toggleRegion(o:StartOptions,v:Valley):StartOptions{
+ return {...o,region:o.region===v.preset?undefined:v.preset};
+}

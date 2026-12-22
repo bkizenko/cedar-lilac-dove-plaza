@@ -10,7 +10,7 @@ import {coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveS
 import {buildStamp} from '@/game/buildInfo';
 import {WorldOptionsForm} from './WorldSetup';
 import {SavedSeedsLine} from './hearth/seedCard';
-import {VALLEYS,selectValley,inValley,editValley} from '@/game/startingValleys';
+import {VALLEYS,toggleRegion} from '@/game/startingValleys';
 import './startScreen.css';
 const landscapeIcons={archipelago:Waves,highland:Mountain,steppe:Sun,desert:Palmtree};
 
@@ -36,7 +36,7 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,ini
  const choices=startChoices(hasSave);
  const dialog=useRef<HTMLDivElement>(null);
  const resume=useRef(onContinue);resume.current=onContinue;
- const setOptsFromForm=(o:StartOptions)=>setOpts(editValley(opts,o));
+ const setOptsFromForm=(o:StartOptions)=>setOpts(o);
  const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}setMode(m);
   setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:loadStartOptions(null,defaultStartOptions('new',o.difficulty)));};
  useEffect(()=>{
@@ -67,11 +67,11 @@ export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,ini
    {mode&&<section className="hw-start-setup" aria-label={mode==='tutorial'?'Tutorial world':'New game options'}>
     <header><button type="button" className="hw-start-back" onClick={()=>setMode(null)}><ChevronLeft size={20}/>Back</button><h2>{mode==='tutorial'?'Tutorial world':'New game'}</h2></header>
     {mode==='tutorial'&&<p className="hw-start-note">A small, forgiving world with long seasons. Hints guide you step by step; skip or hide them at any time and resume from the chip.</p>}
-    {mode==='new'&&<div className="hw-valleys" role="group" aria-label="Choose a starting landscape">
+    {mode==='new'&&<div className="hw-valleys" role="group" aria-label="Choose a climate for any map">
      {VALLEYS.map(v=>{
-      const Icon=landscapeIcons[v.preset],active=inValley(opts,v);
-      return <button type="button" key={v.seed} aria-pressed={active} onClick={()=>setOpts(active?{...opts,seed:undefined}:selectValley(opts,v))}>
-       <b><Icon size={18} aria-hidden/>{v.name}</b><span>{v.hint}</span>
+      const Icon=landscapeIcons[v.preset],active=opts.region===v.preset;
+      return <button type="button" key={v.seed} aria-pressed={active} onClick={()=>setOpts(toggleRegion(opts,v))}>
+       <b><Icon size={18} aria-hidden/>{v.name}</b><span>{({archipelago:'Cool coastal climate',highland:'Highland climate',steppe:'Dry grasslands',desert:'Arid climate'})[v.preset]}</span>
       </button>;
      })}
     </div>}

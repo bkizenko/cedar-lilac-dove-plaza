@@ -957,7 +957,7 @@ export class WorldView {
       this.bankLayer=yield* scaleSteps(BankTerrainLayer.build(this.terrain,game,function*(geometry:THREE.BufferGeometry):Steps<void>{
         if(view.mapStyle==='painterly')smoothTileNormals(geometry,game.world.bankTerrain!.subdivisions,7);
         yield 0.3;
-        if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute,game.world.mapgen?.preset==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
+        if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute,(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
         yield 0.6;
         if(view.mapStyle==='painterly'&&view.surfaceGeology){const g=yield* view.surfaceGeology.attributesSteps(geometry.getAttribute('position') as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
       }),0.68,0.74);this.scene.add(this.bankLayer.mesh);}
@@ -1066,7 +1066,7 @@ export class WorldView {
     if(game.world.bankTerrain)geo.setAttribute('surfaceBank',new THREE.BufferAttribute(new Float32Array(pos.count),1));
     this.terrainSurface=new TerrainSurface(game.world.heights,game.world.size,game.state.seed,game.world.bankTerrain,game.world.bankTerrain?geo.getAttribute('color').array as Float32Array:undefined);
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
-    const desert=game.world.mapgen?.preset==='desert';
+    const desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
     if(ecology){const attributes=yield* scaleSteps(biomeSurfaceAttributesSteps(ecology,pos as THREE.BufferAttribute,desert),0.45,0.5);
       geo.setAttribute('biomeCover',new THREE.BufferAttribute(attributes.cover,4));
       geo.setAttribute('biomeMaterial',new THREE.BufferAttribute(attributes.material,4));
@@ -1695,7 +1695,7 @@ export class WorldView {
     this.exploredTerrain?.release(); // the excavation layer copies the ground's full index as its source
     this.excavationLayer=new ExcavationLayer(this.terrain,this.fieldSurface,geometry=>{
       const positions=geometry.getAttribute('position') as THREE.BufferAttribute,ecology=game.world.ecology;
-      if(ecology){const a=biomeSurfaceAttributes(ecology,positions,game.world.mapgen?.preset==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
+      if(ecology){const a=biomeSurfaceAttributes(ecology,positions,(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
       if(this.mapStyle==='painterly'&&this.surfaceGeology){const g=this.surfaceGeology.attributes(positions,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
     });this.scene.add(this.excavationLayer.mesh);
   }
@@ -3343,7 +3343,7 @@ export class WorldView {
     if (!this.rain || !this.rainGeo) return;
     const sn = game.seasonMix();
     const mountain=game.height(this.look.x,this.look.z)>8;
-    const flake=game.world.mapgen?.preset!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
+    const flake=(game.state.worldOptions?.region??game.world.mapgen?.preset)!=='desert'&&sn.winter>0.3&&(mountain||sn.snow>0.35);
     const wet =
       game.state.weather === "rain" ||
       game.state.weather === "storm" ||
@@ -3402,7 +3402,7 @@ export class WorldView {
     const c = _c;
     if(this.painterGround)this.painterGround.paint(arr,sn);
     else {
-    const snowSeason=game.world.mapgen?.preset==='desert'?0:sn.winter;
+    const snowSeason=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert'?0:sn.winter;
     for (let i = 0; i < pos.count; i++) {
       const h = pos.getY(i);
       const b = biome[i];

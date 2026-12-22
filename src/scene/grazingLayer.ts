@@ -23,7 +23,7 @@ export class GrazingLayer {
    scene.add(this.grass);
   }
   const mesh=this.grass,plant=new THREE.Object3D(),tint=new THREE.Color();
-  const dry=g.state.weather==='drought'||g.state.worldOptions?.preset==='desert';
+  const dry=g.state.weather==='drought'||(g.state.worldOptions?.region??g.state.worldOptions?.preset)==='desert';
   mesh.count=0;mesh.visible=true;
   for(const b of visible){
    const r=b.grazing!,random=rngFrom(b.id+g.state.seed);

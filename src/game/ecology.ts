@@ -57,7 +57,7 @@ export function soilQuality(g: Game, x: number, z: number) {
 
 /** Rain-fed cultivation remains possible; drought penalizes ground far from water. */
 export function cropWater(g:Game,x:number,z:number) {
-  if(g.state.worldOptions?.preset==='desert')return desertFieldMoisture(g.state.weather,droughtWaterPotential(g,x,z));
+  if((g.state.worldOptions?.region??g.state.worldOptions?.preset)==='desert')return desertFieldMoisture(g.state.weather,droughtWaterPotential(g,x,z));
   if(g.state.weather!=="drought")return 1;
   return droughtWaterPotential(g,x,z);
 }
@@ -85,7 +85,7 @@ export function droughtWaterPotential(g:Game,x:number,z:number){
 /** Local weather drives real spoilage, not merely the calendar label. */
 export function climateAt(g:Game,x:number,z:number,time=g.state.time,weather=g.state.weather) {
   const habitat=habitatAt(g,x,z);
-  const desert=g.state.worldOptions?.preset==='desert';
+  const desert=(g.state.worldOptions?.region??g.state.worldOptions?.preset)==='desert';
   const ambient=desert?desertTemperature(g.state.seed,time,yearSecondsOf(g.state),weather,g.world.mapgen?.seaTemperatureC)
     :seasonalTemperature(g.state.seed,time,yearSecondsOf(g.state));
   let temperature=ambient-Math.max(0,g.height(x,z)-4)*.18;

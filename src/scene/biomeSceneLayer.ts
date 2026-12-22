@@ -119,7 +119,7 @@ export function villageLawnPoints(game:BiomeSceneGame,camera:{x:number;z:number}
  const rules=BIOME_SCENE_RULES,lawn=VILLAGE_LAWN_RULES,points:DressingPoint[]=[],seed=game.state.seed,painterly=style==='painterly';
  // Fresh banks already have their own grass and reeds. Keep the additional
  // lawn scatter out of desert courtyards, including autonomous settlements.
- if(game.world.mapgen?.preset==='desert')return points;
+ if((game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert')return points;
  for(const b of game.state.buildings){
   if(b.hp<=0||(b.type&&lawn.skip.includes(b.type)))continue;
   const reach=Math.hypot(b.w||0,b.d||0)/2+lawn.reachMetres;if(Math.hypot(b.x-camera.x,b.z-camera.z)>rules.dressingRadiusMetres+reach)continue;
@@ -156,7 +156,7 @@ function painterCandidates(game:BiomeSceneGame,grid:EcologicalProvinceGrid,camer
   if(cond.moisture>.45)for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,-.7]]){const px=x+ax*rules.bankSearchMetres*.6,pz=z+az*rules.bankSearchMetres*.6;if(game.height(px,pz)<game.waterAt(px,pz)+.12){bank=true;break;}}
   const patch=hash(Math.floor(x/11),Math.floor(z/11),game.state.seed,977);
   // Do not seed green turf from the generic thin-soil or forest-edge rules on a bare erg.
-  const floorSite=game.world.mapgen?.preset==='desert'&&profile.kind==='arid'?NO_SITE:site;
+  const floorSite=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert'&&profile.kind==='arid'?NO_SITE:site;
   const form=painterForm(profile.kind,hash(ix,iz,game.state.seed,157),bank,cond.moisture,floorSite);
   points.push({x,y:game.height(x,z),z,kind:form,rockTint:gq&&(form==='rocks'||form==='pebbles')?gq.tint:undefined,scale:.72+hash(ix,iz,game.state.seed,211)*.5,tone:Math.pow(Math.max(0,Math.min(1,.95-cond.moisture*1.5+(hash(ix,iz,game.state.seed,331)-.5)*.3)),1.4),hue:patch*.82+hash(ix,iz,game.state.seed,401)*.18});
  }
@@ -237,7 +237,7 @@ export class BiomeSceneLayer {
  private lastDetail:TreeDetail|undefined;private filler:FillerForest|null=null;private fillerOut:{trees:FillerTree[];blobs:FillerBlob[]}={trees:[],blobs:[]};private buildingHash=new Map<number,{x:number;z:number;r:number}[]>();private buildingCount=-1;
  lastFiller:{detailEff:number;farEff:number;trees:number;blobs:number;deferred:number;treeCapped:boolean;blobCapped:boolean}|null=null;
  constructor(scene:THREE.Scene,game:BiomeSceneGame,grid:EcologicalProvinceGrid,style:VegetationStyle='classic',treeSet:TreeSet=loadTreeSet()){
-  this.grid=grid;this.style=style;this.treeSet=treeSet;const seed=game.state.seed,desert=game.world.mapgen?.preset==='desert';
+  this.grid=grid;this.style=style;this.treeSet=treeSet;const seed=game.state.seed,desert=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert';
   const profileAt=(x:number,z:number)=>{
    const p=provinceAt(grid,x,z);
    return desert?desertCanopy[p.kind]??p:p;
