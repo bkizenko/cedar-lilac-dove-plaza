@@ -25,11 +25,14 @@ function footprintGap(ax:number,az:number,aw:number,ad:number,b:{x:number;z:numb
 export function spacingClear(g:Game,type:BldType,x:number,z:number):boolean{
  if(!sharedRoutes(g)||OPEN_TYPES.includes(type))return true;
  const d=BUILDINGS[type];if(!d)return true;
+ // Reject distant boxes before classifying buildings or checking routes.
+ const maxGap=Math.max(ENTRANCE_RULES.homeGap,ENTRANCE_RULES.gap)+.01;
  for(const o of g.state.buildings){
+  if(Math.abs(o.x-x)>maxGap+(d.w+o.w)*.4||Math.abs(o.z-z)>maxGap+(d.d+o.d)*.4)continue;
   if(o.hp<=0||OPEN_TYPES.includes(o.type)&&o.type!=='townhall')continue;
   if(isFort(type)&&isFort(o.type))continue; // wall sections are meant to touch
   const need=homeType(type)!==homeType(o.type)&&!isFort(type)&&!isFort(o.type)?ENTRANCE_RULES.homeGap:ENTRANCE_RULES.gap;
-  if(Math.abs(o.x-x)>need+(d.w+o.w)*.4+.01&&Math.abs(o.z-z)>need+(d.d+o.d)*.4+.01)continue;
+
   if(footprintGap(x,z,d.w,d.d,o)<need)return false;
  }
  return true;
@@ -67,8 +70,8 @@ export function placementKeepsEntrances(g:Game,type:BldType,x:number,z:number):b
  const me:Box={x,z,w:d.w,d:d.d};
  if(!entranceOpen(g,me))return false;
  for(const o of g.state.buildings){
-  if(o.hp<=0||OPEN_TYPES.includes(o.type)&&o.type!=='townhall'||isFort(o.type)||homeType(o.type)&&g.finished(o)||pendingSitePreparation(o))continue;
   if(Math.abs(o.x-x)>(o.w+d.w)*.4+8||Math.abs(o.z-z)>(o.d+d.d)*.4+8)continue;
+  if(o.hp<=0||OPEN_TYPES.includes(o.type)&&o.type!=='townhall'||isFort(o.type)||homeType(o.type)&&g.finished(o)||pendingSitePreparation(o))continue;
   if(!entranceOpen(g,o))continue; // already sealed by something else; not this site's doing
   if(!entranceOpen(g,o,me))return false;
  }

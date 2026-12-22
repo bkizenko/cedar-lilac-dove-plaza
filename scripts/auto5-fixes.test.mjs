@@ -32,3 +32,16 @@ test('BT9-7: under-floor wood and stone earn a bounded crew bonus; full stores, 
  b=labourBoosts(g,u);assert.equal(b.wood,0,'wood crew is at its cap');
  delete g.state.worldOptions.flowFieldVersion;assert.equal(labourBoosts(g,u),null);assert.equal(stoneShort(g),false);
 });
+
+test('lumber search preserves the random stream and skips only unreachable tree offsets',()=>{
+ const {g}=fixture(),original=Math.random;
+ let draws=0;
+ const seen=[];
+ g.state.trees=[{amount:1,x:130,z:0},{amount:0,x:0,z:0},{amount:1,x:40,z:0}];
+ g.placementValid=(type,x,z)=>{seen.push([type,x,z]);return true;};
+ try{
+  Math.random=()=>{draws++;return .5;};
+  assert.deepEqual(g.findOpenSpot(0,0,'lumber',0),{x:34,z:0});
+  assert.equal(draws,7);assert.deepEqual(seen,[['lumber',34,0]]);
+ }finally{Math.random=original;}
+});

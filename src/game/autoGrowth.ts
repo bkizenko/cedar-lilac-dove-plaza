@@ -102,7 +102,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  const open=capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!b.planPaused&&!b.sitePreparation?.paused).length;if(open>=R.maxOpenSites)return out;
  if(isStoneCamp(g.state,team))return (['hearth','hut'] as const).filter(type=>!has(type));
  // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
- out.push(...rebuildWants(g));
+ const rebuild=team===0?rebuildWants(g):[];
+ out.push(...rebuild);
  // Spoilage first: a larder with food in it but no storehouse rots in the open (AUTO1 seed 7932: 414 food counted, 108 s of reserve, all starved).
  // This one is allowed while the reserve is thin; it is cheap and it is what makes the reserve real. Then drying/smoking once a store stands.
  if(!hall&&!has('hearth'))out.push('hearth');
@@ -138,6 +139,12 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
  const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).reduce((n,b)=>n+Math.floor(200*plotArea(b))*yearScaleOf(g.state),0);
  if((t.food||0)>=planned*R.warehouseFill&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.unshift('warehouse');
+ // An expansion must not displace the only kitchen after a sealed site
+ // was removed. Never transfer the player's rebuild queue to a rival.
+ if(rebuild.includes('hearth')&&!has('hearth')){
+  const index=out.indexOf('hearth');
+  if(index>0){out.splice(index,1);out.unshift('hearth');}
+ }
  const reserve=reserveSeconds(g,team);if(reserve<R.homeMinReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;

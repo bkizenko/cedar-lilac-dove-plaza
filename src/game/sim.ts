@@ -6164,6 +6164,12 @@ export class Game {
     if (type === "lumber") {
       for (const t of this.state.trees) {
         if (t.amount <= 0) continue;
+        // A six-metre offset and tile rounding cannot bring a distant tree
+        // into range. Consume the same draws to preserve seeded replays.
+        if (Math.abs(t.x-cx)>42+TILE||Math.abs(t.z-cz)>42+TILE) {
+          for(let i=0;i<6;i++)Math.random();
+          continue;
+        }
         for (let i = 0; i < 6; i++) {
           const a = Math.random() * Math.PI * 2;
           const x = Math.round((t.x + Math.cos(a) * 6) / TILE) * TILE;
