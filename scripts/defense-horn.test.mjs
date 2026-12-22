@@ -38,3 +38,22 @@ test('incoming raiders advance and exchange blows with automatically mobilized r
  assert.ok(people.some(u=>u.x>6),detail(g));
  assert.ok(band.some(r=>r.hp<r.maxHp),detail(g));
 });
+test('a 24-person band closes with the village at 32x and both sides fight without player input',()=>{
+ const g=fixture();g.state.autoWorkEnabled=true;g.state.speed=32;g.state.paused=false;
+ const residents=Array.from({length:28},(_,i)=>resident(g,i%7-3,25+Math.floor(i/7)*2));
+ const band=Array.from({length:24},(_,i)=>{
+  const r=g.spawnUnit('spearman',50+Math.floor(i/6)*2,24+i%6*2,3);r.y=4;
+  r.seaRaid={x:96,z:r.z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:480};
+  r.order='move';return r;
+ });
+ let defending=0;
+ for(let i=0;i<50;i++){
+  g.step(1/30);assert.equal(g.state.paused,false);
+  defending=Math.max(defending,residents.filter(u=>u.emergency?.defending&&u.order==='attack').length);
+  if(band.some(r=>r.hp<r.maxHp)&&residents.some(u=>u.hp<u.maxHp))break;
+ }
+ const report=JSON.stringify({defending,advanced:band.filter(r=>r.x<45).length,wounded:band.filter(r=>r.hp<r.maxHp).length,hit:residents.filter(u=>u.hp<u.maxHp).length});
+ assert.deepEqual(g.simulationErrors,[]);assert.ok(defending>=20,report);
+ assert.ok(band.filter(r=>r.x<45).length>=18,report);
+ assert.ok(band.some(r=>r.hp<r.maxHp)&&residents.some(u=>u.hp<u.maxHp),report);
+});

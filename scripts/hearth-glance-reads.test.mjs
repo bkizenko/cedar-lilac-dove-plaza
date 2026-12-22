@@ -140,3 +140,12 @@ test('regions: colour is the era-true one (a people without woad never shows woa
  assert.notDeepEqual([...c],[0x34,0x57,0x7f],'blue is not an earth, so an undyed society is drawn in an earth tone');
  assert.deepEqual([...regionColor(g,0,'#9c4a2e')],[0x9c,0x4a,0x2e],'an earth colour is unchanged');
 });
+test('a visible scouting party is a side warning and does not inflate the attacking force',()=>{
+ const g=village(),home=g.campOf(0),tpl=mine(g)[0];
+ const scout={...tpl,id:g.id(),team:3,x:home.x+45,z:home.z,order:'move',hp:10,seaRaid:{phase:'raid',plan:{intent:'scout'}}};
+ g.state.units.push(scout);see(g,scout.x,scout.z);
+ const alert=()=>detectAlerts(g).find(a=>a.kind==='raiders');
+ assert.equal(alert().severity,'warning');assert.match(alert().tip,/scout/);
+ g.state.units.push({...scout,id:g.id(),order:'attack'});
+ assert.equal(alert().severity,'critical');assert.equal(alert().count,1);
+});

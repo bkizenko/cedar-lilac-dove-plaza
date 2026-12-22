@@ -207,6 +207,7 @@ function stores(g: Game, u: Unit, p: RaidPlan) {
         g.finished(b) &&
         g.isFoe(u.team, b.team) &&
         ["warehouse", "townhall"].includes(b.type) &&
+        !(u.blockedTask===b.id&&(u.retryWorkAt??0)>g.state.time) &&
         p.seenSites.includes(b.id) &&
         !!g.interactionSpot(u, b),
     )
@@ -223,6 +224,11 @@ function loadGoods(g: Game, u: Unit, p: RaidPlan, dt: number, foodOnly = false) 
             g.isFoe(u.team, b.team) &&
             ["warehouse", "townhall"].includes(b.type),
         );
+  if(b&&u.stuckT>6&&!g.buildingWorkReached(u,b)){
+    // Do not reselect the same blocked entrance on every simulation tick.
+    u.blockedTask=b.id;u.retryWorkAt=g.state.time+30;
+    g.invalidateRoute(u);b=undefined;
+  }
   if (!b || !g.interactionSpot(u, b)) {
     b = stores(g, u, p)[0];
     p.targetId = b?.id;
@@ -261,7 +267,7 @@ function loadGoods(g: Game, u: Unit, p: RaidPlan, dt: number, foodOnly = false) 
     withdraw(u, p, p.reason);
     return true;
   }
-  if(!stolenMarkRoom(g,u)){u.workReason="Waiting for stolen cargo provenance capacity";return true;}
+  if(!stolenMarkRoom(g,u)){withdraw(u,p,"Returning without another load");return true;}
   let amount = Math.min(quota, carryingCapacity(u, kind), t[kind]);
   let lot: FoodKind | undefined;
   if (kind === "food") {
@@ -320,6 +326,8 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
   u.target = null;
   if (p.intent === "scout") {
     if (
+      Math.hypot(u.x-u.seaRaid!.goalX,u.z-u.seaRaid!.goalZ)<=3 ||
+      u.stuckT>8 ||
       p.seenSites.length>=3 ||
       p.seenResidents.length>=6 ||
       p.seenDefenders.length>=3 ||

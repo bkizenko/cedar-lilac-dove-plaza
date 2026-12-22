@@ -399,3 +399,14 @@ test('refused surrender releases a raider from hold and redirects to supplies',(
  assert.notEqual(u.order,'hold');assert.equal(limitedRaidAI(g,u,.1),true);
  assert.notEqual(u.workReason,'Demanding surrender');
 });
+test('frontier scouts leave a sparse destination after observing it',()=>{
+ const {g,u}=fixture('scout');u.frontierArrival={phase:'raid'};
+ u.x=u.seaRaid.goalX;u.z=u.seaRaid.goalZ;
+ limitedRaidAI(g,u,.1);assert.equal(u.seaRaid.phase,'retreat');
+});
+test('a blocked store approach does not trap the band at the same entrance',()=>{
+ const {g,u,plan,store}=fixture('loot');
+ plan.seenSites=[store.id];plan.targetId=store.id;u.stuckT=7;
+ limitedRaidAI(g,u,.1);assert.equal(u.blockedTask,store.id);
+ assert.notEqual(plan.targetId,store.id);assert.equal(u.order,'move');
+});

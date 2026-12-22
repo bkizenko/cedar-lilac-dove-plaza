@@ -103,7 +103,12 @@ export function detectAlerts(g:Game,workloadPercent:number|null=null):Alert[]{
   const c=u.coldSeconds??0;if(c>=SURVIVAL_RULES.coldGraceSeconds){freezing++;if(!worstCold||c>worstCold.v)worstCold={u,v:c};}
  }
  const raiders=visibleRaiders(g);
- if(raiders.length)out.push({kind:'raiders',severity:'critical',count:raiders.length,tip:`${raiders.length} raider${raiders.length===1?'':'s'} in sight`,at:at(raiders[0])});
+ if(raiders.length){
+  const attackers=raiders.filter(u=>u.seaRaid?.plan?.intent!=='scout'||u.order==='attack'||u.order==='attackmove');
+  const scouting=!attackers.length,group=scouting?raiders:attackers;
+  out.push({kind:'raiders',severity:scouting?'warning':'critical',count:group.length,
+   title:scouting?'Scouts sighted':'Raiders near',tip:`${group.length} ${scouting?'scout':'raider'}${group.length===1?'':'s'} in sight`,at:at(group[0])});
+ }
  // BT9-1: the chip appears as soon as the store is about to run dry, not only once people are already dying of thirst.
  const lowWater=(()=>{
   if(g.state.survivalVersion!==1)return null;const stock=g.tribe(0).survival?.waterLiters;if(stock===undefined)return null;
