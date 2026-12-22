@@ -38,7 +38,13 @@ export function deliverWeaponCargo(g:Game,unitId:number,kind:WeaponCargoKind,amo
 }
 /** Death never refunds society stock or silently loses a saturated parcel. */
 export function reconcileWeaponCargo(g:Game){
- for(const u of g.state.units){if(u.hp>0||!u.weaponCargo)continue;
+ for(const u of g.state.units){if(u.hp>0)continue;
+  if(u.fullWeaponKit){
+   const cargo=u.weaponCargo??={};
+   for(const kind of WEAPON_CARGO_KINDS)cargo[kind]=(cargo[kind]||0)+1;
+   delete u.fullWeaponKit;delete u.bladeMaterial;
+  }
+  if(!u.weaponCargo)continue;
   if(!Number.isFinite(u.x)||!Number.isFinite(u.z)||Math.abs(u.x)>g.world.size/2||Math.abs(u.z)>g.world.size/2)continue;
   const drops=g.state.droppedWeaponCargo??=[],near=drops.find(p=>p.team===u.team&&Math.hypot(p.x-u.x,p.z-u.z)<=WEAPON_CARGO_RULES.mergeMeters&&WEAPON_CARGO_KINDS.every(k=>(p.stock[k]||0)+(u.weaponCargo?.[k]||0)<=WEAPON_CARGO_RULES.maximumGroundCount));
   if(near){for(const k of WEAPON_CARGO_KINDS){const n=u.weaponCargo[k]||0;if(n)near.stock[k]=(near.stock[k]||0)+n;}delete u.weaponCargo;continue;}

@@ -1,6 +1,6 @@
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
-import {weaponStockTotal,returnArmedWeapon} from './armingCall';
+import {completeWeaponKit,weaponStockTotal,returnArmedWeapon} from './armingCall';
 import {defenseNeighbors} from './defenseNeighbors';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor,isSocietyRaidActorFor} from './rivalActivity';
@@ -74,15 +74,15 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
   }
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
-function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;if(!kind)return false;if(material)t.items![material]!--;else if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;defenseMobilizationStatus(g).weaponsTaken++;return true;}
-function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
+function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;if(!kind)return false;if(material)t.items![material]!--;else if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;completeWeaponKit(g,u);defenseMobilizationStatus(g).weaponsTaken++;return true;}
+function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(!u.emergency.rush&&u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */
 function mobilize(g:Game,u:Unit){
   if(u.emergency){u.emergency.defending=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;return;}
   u.emergency = { until: g.state.time + 10, job: u.job, jobLock: u.jobLock, autoArmed: false, defending: !isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction,
     resume: u.team === 0 && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
-      ? { order: u.order, tx: u.tx, tz: u.tz, station: !!u.stationOnArrival } : undefined };
+      ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   takeLocalDefenseWeapon(g,u);
   u.node = null;
   u.target = null;
@@ -130,6 +130,8 @@ export function activeRaider(g:Game,e:Unit,team=0){
 function passiveRaidScout(e:Unit){return e.team===3&&e.seaRaid?.plan?.intent==='scout'&&e.order!=='attack'&&e.order!=='attackmove';}
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (u.team === 3 || u.prisoner ||u.contactSurrender&&u.contactSurrender.until>g.state.time&&!u.emergency) return false;
+  // A fresh movement order takes precedence. Posted guards rejoin once there.
+  if(!u.emergency&&u.order==='move'&&u.stationOnArrival&&explicitArmedOrder(g,u))return false;
   // Explicit adult combat orders take precedence over automatic shelter behavior.
   if(!u.emergency&&explicitArmedOrder(g,u)&&!defenseNeighbors(g,u,u.team).some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&activeRaider(g,e,u.team)))return false;
   if ((u.team === 0 || u.militia) && (u.type === "worker" || u.militia) && !u.emergency && !isDependent(g, u) &&
@@ -193,7 +195,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     u.workReason = "Returning to village work";
     if(returnToWork){const queuedExplore=u.exploreAfterDelivery;queueStandDown(g,u,true);if(queuedExplore)u.exploreAfterDelivery=true;return false;}
     if (resume && (u.carry === 0 || resume.order==='trade'&&u.trade)) {
-      u.order = resume.order;
+      u.order = resume.station&&resume.order==='hold'?'move':resume.order;
       u.tx = resume.tx; u.tz = resume.tz;
       u.stationOnArrival = resume.station;
       u.stuckT = 0;
@@ -202,6 +204,13 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     return false;
   }
   if(!u.emergency.rush&&armForLocalDefense(g,u,foes,dt))return true;
+  if(u.emergency.rush&&u.type==='worker'&&!u.militia&&u.emergency.defending&&weaponAvailable(g,u.team)){
+    // Rush orders can collect a nearby weapon without diverting distant workers.
+    const near=armingTarget(g,u);
+    if(near&&Math.hypot(near.spot.x-u.x,near.spot.z-u.z)<=5&&
+       !foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres)&&
+       armForLocalDefense(g,u,foes,dt))return true;
+  }
   if (!isDependent(g,u) && (u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction||engagedFighter(u,foes)) && (u.emergency.autoArmed || u.militia || u.emergency.defending)) {
     u.workReason = u.militia ? "Militia defending the settlement" : "Defending the tribe with work tools";
     let foe:Unit|undefined,best=Infinity;
@@ -234,7 +243,7 @@ function villageCenters(g:Game,team:number){const halls=g.state.buildings.filter
 function protectedDefenseDuty(u:Unit){return !!u.contactDemand||u.contactAttackTargetId!==undefined||u.massRaidTarget!==undefined||u.pillage>=0&&!!u.attackDestination||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!!(u.expedition||u.scout||u.visit||u.trade||u.envoy||u.foundingJourney||u.tributeJourney||u.boat);}
 /** One bounded local call. It never interrupts a distant expedition or turns
  * a prisoner into labor; the existing emergency owns temporary defense only. */
-export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0,centres:readonly {x:number;z:number}[]=[center]){const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||!centres.some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined)){
+export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0,centres:readonly {x:number;z:number}[]=[center]){const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||!centres.some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres))continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u)&&!(u.order==='hold'&&u.stationOnArrival&&!onOffensiveOrder(u)&&intruders.some(e=>activeRaider(g,e,team))))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined)){
   u.target=target;
   // Local defenders take weapons within reach on mobilization. Do not send
   // the whole workforce back to the same cache while raiders advance.

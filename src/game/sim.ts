@@ -206,7 +206,7 @@ import {standDownMilitia,demobilizationAI,militiaStoresReached} from './demobili
 import {tickSquads} from './squads';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
-import {nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
+import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
 import {buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
@@ -1773,6 +1773,7 @@ export class Game {
     let n = 0;
     const selected = team===0&&!candidates ? this.selectedUnits() : [];
     const pool = candidates ?? (selected.length ? selected : this.state.units);
+    if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
     for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; this.interruptMission(u); if (!armFromStock(this,u,team)) break; n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
@@ -5784,7 +5785,8 @@ export class Game {
 
     u.cd = Math.max(0, u.cd - dt);
     if (u.order === "hold") {
-      const t = this.acquireTarget(u, u.range + 1);
+      const t = this.acquireTarget(u, u.fullWeaponKit?UNITS.archer.range+1:u.range+1);
+      if(t&&u.fullWeaponKit)readyWeapon(this,u,this.attackDistance(u,t));
       if (
         t &&
         u.cd <= 0 &&
@@ -5863,6 +5865,7 @@ export class Game {
       u.tx = t.x;
       u.tz = t.z;
       const d = this.attackDistance(u,t);
+      if(u.fullWeaponKit)readyWeapon(this,u,d);
       const reach = u.range + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if (d > reach) this.steer(u, dt);
       else {
@@ -7087,7 +7090,7 @@ export class Game {
       const cap = carryingCapacity(u,u.carryType||"wood");
       selection = {
         name: (isDependent(this, u) ? "Young " : "") + personName(u),
-        info: (u.expedition ? `${info} · journey food ${u.expedition.food.toFixed(1)}` : info) + ` · fatigue ${Math.round((u.fatigue||0)*100)}%` + (u.enslavedFrom!==undefined?` · captive · resistance ${Math.round(u.captivityUnrest||0)}%`:"") + (u.haulage?` · ${HAULAGE[u.haulage].name}`:"") + (u.farmTool?` · ${FARM_TOOLS[u.farmTool].name}`:""),
+        info: (u.fullWeaponKit?"Bow · Spear · Short sword · ":"") + (u.expedition ? `${info} · journey food ${u.expedition.food.toFixed(1)}` : info) + ` · fatigue ${Math.round((u.fatigue||0)*100)}%` + (u.enslavedFrom!==undefined?` · captive · resistance ${Math.round(u.captivityUnrest||0)}%`:"") + (u.haulage?` · ${HAULAGE[u.haulage].name}`:"") + (u.farmTool?` · ${FARM_TOOLS[u.farmTool].name}`:""),
         hp: u.hp,
         maxHp: u.maxHp,
         kind: "unit",

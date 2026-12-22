@@ -30,6 +30,7 @@ export function armFromStock(g:Game,u:Unit,team=u.team){
  if(!kind)return false;
  interruptCampRelocation(g,u);const d=UNITS[kind];
  u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind as 'spearman'|'archer'|'swordsman',t.age);u.rof=d.rof;
+ completeWeaponKit(g,u);
  u.order='hold';u.stationOnArrival=undefined;u.job=null;u.node=null;u.target=null;u.emergency=undefined;u.workReason='Armed civilian — ready to defend or raid';
  return true;
 }
@@ -73,5 +74,32 @@ export function weaponStockReport(g:Game,team=0){
 }
 export const weaponStockText=(r:ReturnType<typeof weaponStockReport>)=>`In stores: ${r.spears} ${r.grades.spear} spears · ${r.bows} ${r.grades.bow}s · ${r.blades} ${r.grades.blade} blades${r.ironBlades?` (${r.ironBlades} iron swords)`:''}${r.bronzeBlades?` (${r.bronzeBlades} bronze-edged)`:''}${r.steelBlades?` (${r.steelBlades} steel-edged)`:''}. Under arms: ${r.armedTotal} (${r.armed.spearman} spear · ${r.armed.archer} bow · ${r.armed.swordsman} blade). Unarmed adults: ${r.unarmedAdults}${r.waiting?` · ${r.waiting} on their way to arm`:''}.`;
 
+// Issue spare weapons only after reserving one primary for each other adult.
+export function completeWeaponKit(g:Game,u:Unit){
+ if(u.team!==0||!u.militia||u.fullWeaponKit||u.caravanArmed||u.prisoner||u.hp<=0||!['spearman','swordsman','archer'].includes(u.type))return false;
+ const t=g.tribe(u.team);
+ if((u.type!=='spearman'&&!(t.spears>0))||(u.type!=='archer'&&!(t.bows>0))||(u.type!=='swordsman'&&!(t.blades>0)))return false;
+ if(!nearStores(g,u))return false;
+ const reserve=g.state.units.filter(v=>v!==u&&v.team===u.team&&v.hp>0&&!v.prisoner&&v.type==='worker'&&!v.militia&&!isDependent(g,v)).length;
+ if(!u.selected&&weaponStockTotal(g,u.team)<reserve+2)return false;
+ if(u.type!=='spearman')t.spears--;
+ if(u.type!=='archer')t.bows--;
+ if(u.type!=='swordsman')t.blades--;
+ u.fullWeaponKit=true;return true;
+}
+export function readyWeapon(g:Game,u:Unit,distance:number){
+ if(!u.fullWeaponKit||!u.militia)return;
+ const kind=distance<=UNITS.swordsman.range?'swordsman':distance<=UNITS.spearman.range+.5?'spearman':'archer';
+ if(kind===u.type)return;
+ const d=UNITS[kind],age=g.tribe(u.team).age;
+ u.type=kind;u.range=d.range;u.rof=d.rof;
+ u.dmg=kind==='swordsman'&&u.bladeMaterial?materialBladeDamage(age,u.bladeMaterial):weaponDamage(kind,age);
+}
+
 /** Return the same physical blade that was borrowed; legacy blade counters are unchanged. */
-export function returnArmedWeapon(g:Game,u:Unit){const t=g.tribe(u.team);if(u.bladeMaterial){const items=t.items??={};items[u.bladeMaterial]=(items[u.bladeMaterial]||0)+1;delete u.bladeMaterial;}else if(u.type==='swordsman')t.blades++;else if(u.type==='archer')t.bows++;else t.spears++;}
+export function returnArmedWeapon(g:Game,u:Unit){const t=g.tribe(u.team);
+ if(u.fullWeaponKit){
+  delete u.fullWeaponKit;t.spears++;t.bows++;
+  if(!u.bladeMaterial){t.blades++;return;}
+ }
+ if(u.bladeMaterial){const items=t.items??={};items[u.bladeMaterial]=(items[u.bladeMaterial]||0)+1;delete u.bladeMaterial;}else if(u.type==='swordsman')t.blades++;else if(u.type==='archer')t.bows++;else t.spears++;}

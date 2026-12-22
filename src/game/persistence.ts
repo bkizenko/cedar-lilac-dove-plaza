@@ -819,6 +819,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
     if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
+    if(u.fullWeaponKit!==undefined&&(u.fullWeaponKit!==true||!u.militia||!['spearman','swordsman','archer'].includes(u.type)))fail('Invalid personal weapons');
     if(u.bladeMaterial!==undefined&&!['bronzeBlade','ironBlade','steelBlade'].includes(u.bladeMaterial))fail('Invalid equipped blade material');
     if(u.nextManualJob!==undefined&&!["food","wood","stone","copper","iron","hold","hunt","drill","rest","auto"].includes(u.nextManualJob))fail("Invalid queued manual order");
     if(u.frontierArrival!==undefined){const a=u.frontierArrival;if(!obj(a)||u.team!==3||typeof a.sea!=='boolean'||!['approach','raid','depart','gone'].includes(a.phase)||!obj(a.origin)||!obj(a.landing)||![a.origin.x,a.origin.z,a.landing.x,a.landing.z].every(v=>num(v)&&Math.abs(v)<=HALF))fail("invalid frontier arrival");}

@@ -57,3 +57,31 @@ test('a 24-person band closes with the village at 32x and both sides fight witho
  assert.ok(band.filter(r=>r.x<45).length>=18,report);
  assert.ok(band.some(r=>r.hp<r.maxHp)&&residents.some(u=>u.hp<u.maxHp),report);
 });
+test('18 healthy adults against five spearmen at a flat camp',()=>{
+ const g=fixture();g.state.autoWorkEnabled=true;g.state.paused=false;
+ const adults=Array.from({length:18},(_,i)=>resident(g,i%6-3,26+Math.floor(i/6)*2));
+ const band=Array.from({length:5},(_,i)=>{
+  const r=g.spawnUnit('spearman',42,26+i*2,3);r.y=4;
+  r.seaRaid={x:96,z:r.z,goalX:0,goalZ:30,phase:'raid',thinkAt:0,departAt:480};
+  r.order='move';return r;
+ });
+ let armed=0,defending=0;
+ for(let i=0;i<600&&!g.state.ended&&band.some(u=>u.hp>0&&u.seaRaid?.phase==='raid');i++){
+  g.step(.1);
+  defending=Math.max(defending,adults.filter(u=>u.emergency?.defending).length);
+  armed=Math.max(armed,adults.filter(u=>u.militia).length);
+ }
+ const alive=adults.filter(u=>u.hp>0).length;
+ console.log({alive,armed,defending,raiders:band.filter(u=>u.hp>0).length,retreat:band.filter(u=>u.seaRaid?.phase==='retreat').length});
+ assert.deepEqual(g.simulationErrors,[]);assert.equal(defending,18);assert.ok(armed>0);assert.ok(alive>0);assert.ok(band.every(r=>r.hp<=0||r.seaRaid?.phase==='retreat'));
+});
+test('armed adults on local posts join a raid without a horn',()=>{
+ const g=fixture();g.state.autoWorkEnabled=true;
+ const guards=Array.from({length:18},(_,i)=>{
+  const u=g.spawnUnit('spearman',-15+i%6,26+Math.floor(i/6)*2,0);
+  Object.assign(u,{militia:true,order:'hold',stationOnArrival:true,y:4});return u;
+ });
+ const enemy=g.spawnUnit('spearman',46,30,3);enemy.order='hold';enemy.y=4;
+ tickVillageDefense(g);g.step(.1);
+ assert.ok(guards.every(u=>u.emergency?.defending&&u.target===enemy&&u.order==='attack'),detail(g));
+});

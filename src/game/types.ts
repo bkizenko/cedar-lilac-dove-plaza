@@ -366,6 +366,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   tint: number;
   militia: boolean;
   /** Explicit physical blade borrowed from the item store. Older generic weapons remain compatible. */
+  fullWeaponKit?:true; // One bow, spear and short sword, including the active weapon.
   bladeMaterial?: "bronzeBlade"|"ironBlade"|"steelBlade";
   caravanArmed?: boolean;
   escortId?: number;
