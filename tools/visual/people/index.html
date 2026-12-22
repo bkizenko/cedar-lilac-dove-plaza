@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearthwild scale test</title>
+<meta name="claude:search" content="A live 3D test town for the Hearthwild game. The viewer picks a village, town or city size with up to 3,000 people, a distance, a season and a picture quality, orbits the camera, and runs a timed test that reports frames per second for each size. Prehistoric thatched huts, forest, river and walking people, with dark carved-wood controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eadfc8;--dim:#b9a582;--amber:#f0b45a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#2a2119;color:var(--ink);font:700 17px/1.35 "Alegreya Sans",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 14px;cursor:pointer;border-radius:5px}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button[aria-pressed=true]{color:#24190f;background:var(--amber)}
+.plate{position:fixed;background:#261b12 url(a/leather.jpg);border:2px solid #15100b;outline:1px solid rgba(214,182,128,.42);outline-offset:-5px;border-radius:6px;box-shadow:inset 0 0 38px rgba(0,0,0,.6),0 14px 34px rgba(0,0,0,.5)}
+#bar{left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:12px 18px;max-width:calc(100vw - 24px)}
+.set{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+#fps{right:16px;top:16px;padding:14px 20px;text-align:right}
+#fps b{display:block;font-size:38px;line-height:1}
+#fps span{color:var(--dim);font-size:15px}
+#out{left:16px;top:16px;padding:18px 22px;max-width:min(430px,calc(100vw - 32px))}
+#out h1{font:700 26px/1.1 "Alegreya SC",serif;margin:0 0 6px;color:#f0d9a8}
+#out p{margin:0;font-weight:500}
+#out table{border-collapse:collapse;margin:10px 0;width:100%}
+#out td,#out th{text-align:left;padding:4px 10px 4px 0;font-size:16px}
+#out th{color:var(--dim);font-weight:500}
+#go{background:var(--amber);color:#24190f;margin-top:12px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2a2119;font:700 30px "Alegreya SC",serif;color:#f0d9a8}
+#load i{display:block;width:260px;height:9px;margin:16px auto 0;background:#120c07;border-radius:5px;overflow:hidden}
+#load i::after{content:"";display:block;height:100%;width:var(--p,0%);background:var(--amber)}
+@media(max-width:760px){#fps{top:8px;right:8px;padding:8px 12px}#fps b{font-size:24px}#fps span{font-size:13px}#out{top:8px;left:8px;padding:10px 14px;max-width:calc(100vw - 170px)}#out.done{top:86px;max-width:calc(100vw - 16px)}#out h1{font-size:20px}#msg{display:none}.done #msg{display:block}#bar{left:8px;right:8px;bottom:8px;transform:none;max-width:none;padding:8px;gap:0}button{padding:0 11px;font-size:16px}.set{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Live test town. Drag to turn, scroll to zoom."></canvas>
+<section class="plate" id="out"><h1>Scale test</h1><p id="msg">Drag to turn, right-drag to move, scroll to zoom.</p><div id="res"></div><button id="go" type="button">Test my computer</button></section>
+<div class="plate" id="fps" role="status"><b id="f">–</b><span id="d"></span></div>
+<nav class="plate" id="bar" aria-label="Scene">
+<div class="set" id="size"></div><div class="set" id="view"></div><div class="set" id="season"></div><div class="set" id="q"></div>
+</nav>
+<div id="load">Raising the town<i></i></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<script type="module" src="town.js"></script>
+</body>
+</html>
