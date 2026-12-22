@@ -1,10 +1,36 @@
 # Hearthwild · Claude handoff · 22 December 2026
 
-**Start with the collapse.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
+**Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · Mac 692e6e0d plus the water panel and cause reporting changes in this handoff · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-20-21-973Z. Bundle smoke passed. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
+**Playable checkpoint** · GitHub 8913f101 · Mac f42e599a · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-44-02-580Z. Verified via browser health endpoint and bundle smoke. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
 
 [First-release gates](#first-release-audit) · [December requests](#december-requests) · [Campaign roadmap](#campaign-roadmap) · [Remaining playtests](#remaining-playtests)
+
+## Path to a playable release
+
+**Current decision — keep testing.** The game has a playable local build. Sustained survival, recovery and frame rate are still unproven together. The first deliverable is one settlement that can run unattended through three years, survive a raid, grow and reload without intervention. The first full desktop release still requires Stone through Classical and all 98 gates below. Later eras and the seven campaign trials remain in scope after that release.
+
+### Ship in this order
+
+| Order | Player outcome | Evidence needed to check it off |
+| --- | --- | --- |
+| 1 · Saves | A campaign can be resumed after trading, combat and an update | Save and reopen at each season change, mid-caravan and mid-raid. Compare population, stores, cargo, game time, speed and camera. Preserve separate Lab and named saves. Simulate a failed write and verify the last good checkpoint survives. |
+| 2 · Survival | An unattended village keeps drinking and making meals | Run three fixed seeds for three years with no grants, including a dry start and a stream. Record worst water and meal reserves, raw stock, carriers, starvation and thirst deaths by town. Reproduce any collapse from the last checkpoint before changing balance. |
+| 3 · Defense | Residents fight, shelter and return to work | Repeat 18 vs 5 and the river raid below. Track first contact, time to disengage and first post-raid water delivery and meal. Fail on an idle wave, abandoned harvest or continuing emergency after recovery. |
+| 4 · Responsiveness | The owner can play a mature town smoothly | On the target Mac, measure the same occupied view and camera sweep at 1× and 4× with workers, weather and a raid. Report FPS, 95th-percentile frame time and actual simulation speed. Floor 30 FPS, target 60. Stop competing builds during measurement. |
+| 5 · Progression | A functioning daughter town trades with its parent and rivals through Classical | Trace an actual cargo, account for losses once, load during travel, verify local production and play through succession. Recheck the remaining M0–M5 items below and the packaged browser build. |
+
+**Last documented audit** · M0 9/12 · M1 17/22 · M2 1/16 · M3 5/18 · M4 2/20 · M5 3/10. Total 37/98. The 61 remaining checks include features that exist but lack acceptance evidence. No completion date or effort percentage follows from that count.
+
+### Next run and shipping record
+
+- [x] 8913f101 · Eleven targeted trade and save tests passed, including cargo protection, stale reference recovery and legacy quotes. TypeScript passed. A read-only export with 131 residents across five towns advanced three simulation seconds, saved and reopened with matching town records and the original intact. This was a separate campaign.
+- [x] Reproduced a rival offering 20.670208790925358 food. Loading rejected the entire campaign at validCoastalTradeState. The cause was a fractional food reserve in tradeNeeds.ts. Construction costs were unrelated.
+- [x] Cap proposals at the whole surplus. On decode only, expire matching uncommitted legacy food offers. Verified a new quote reload, two reloads of a repaired fixture, unchanged stocks and rejection of mismatched metadata. No claim of recovering the owner's earlier save.
+- [ ] Start with the mature campaign checkpoint that failed, if available. Run scripts/mature-town-witness.mjs on a disposable export. Trace tradeNeeds offers before each round trip. If the checkpoint is unavailable use the seeded fixture and continue the unattended survival trial. Never commit a player save.
+- [ ] A paid, loaded or in-transit legacy offer is outside the narrow repair. Preserve cargo and receipts when diagnosing any such failure. Never disable validation to get past a failed load.
+
+The existing Continue Hearthwild development task was re-enabled hourly on December 22. A scheduled start does not prove delivery. Each run should leave the commit, local release, checks passed or failed, and the next failing case here. If GitHub and Mac histories differ, compare file contents and never force-push. Keep the working sun title, no teal strokes or progress strips. Use one heavy process at a time. The 5% usage target cannot be confirmed when account metering is unavailable.
 
 ## First three reproductions
 
