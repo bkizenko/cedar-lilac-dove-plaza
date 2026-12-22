@@ -111,3 +111,17 @@ test('old already paid unmarked pack work still resumes without new charges or a
  u.tamingWork={animal:a.id,progress:0,paused:true};u.order='hold';assert.equal(beginPackTaming(g,home.id,0,u.id),true);assert.equal(u.tamingWork.trial,undefined);assert.equal(g.tribe(0).food,food);assert.equal(g.tribe(0).wood,wood);
  drive(g,240,()=>u.packAnimal?.id===a.id);assert.equal(domesticationReport(g).paidAttempts,0);assert.equal(g.tribe(0).wood,wood);assert.equal(u.packAnimal.packHarness.wood,2,'existing legacy paid harness receipt preserved');assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
 });
+
+test('save accepts a cart-equipped pen handler after expedition provisions are returned',()=>{
+ const{g,u,pen}=fixture('sheep');assert.equal(beginHerdTaming(g,pen.id,u.id,'sheep'),true);
+ u.haulage='cart';u.tamingWork.progress=30;
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+ const loaded=decodeGame(raw),handler=loaded.state.units.find(p=>p.id===u.id);
+ assert.equal(handler.haulage,'cart');assert.equal(handler.tamingWork.pen,pen.id);
+});
+
+test('paid ox bait is within domestication save accounting',()=>{
+ const{g,u,pen}=fixture('ox');assert.equal(beginHerdTaming(g,pen.id,u.id,'ox'),true);
+ const loaded=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+ assert.equal(domesticationReport(loaded).baitSpent,20);
+});

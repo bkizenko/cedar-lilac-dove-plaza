@@ -12,6 +12,8 @@ import {overstretchPull} from './capacity';
 import {TERM_IDS,TERM_RANGES,type Charter,type TermId,type TermValue} from './schema';
 
 export const ALLEGIANCE_BASE=60;
+export const routePressure=(m:number)=>Math.round(200*clamp01((m-BREAKAWAY_RULES.nearMeters)/(BREAKAWAY_RULES.farMeters-BREAKAWAY_RULES.nearMeters)))/10;
+export const musterCost=(m:number,count:number)=>Math.min(10,Math.round(count*(1+routePressure(m)/10)));
 export const TERM_RULES={levyPull:[0,-4,-10,-18],sizeFrom:.6,sizeTo:1.2,strangerShare:8,strangerDialect:4,aidFadeSeconds:900,leaderFadeSeconds:900,quarrelFadeSeconds:3600,
  frontierNear:60,frontierFar:180,ambitionFrom:40} as const;
 
@@ -19,7 +21,7 @@ export const TERM_RULES={levyPull:[0,-4,-10,-18],sizeFrom:.6,sizeTo:1.2,stranger
 export type HallView={
  charter:Charter;residents:number;capitalResidents:number;
  /** cached walking-cost metres to the capital */routeMetres:number;
- selfSufficiency:number;levy:number;
+ selfSufficiency:number;levy:number;musterAge?:number;musterCount?:number;
  hunger:number;raidedUnrelieved:boolean;expiredRequests:number;
  foreignShare:number;/** language distance to the capital, 0 when languages are off */dialectDistance:number;
  /** seated governor, or null */governor:{quality:number;ambition:number/* 0..100 */}|null;
@@ -74,7 +76,7 @@ export function frontierCloseness(rivalMeters:number|null):number{
 /** All 21 terms for one hall, in TERM_IDS order. Pure. A zero term carries a cause line saying why it is zero. */
 export function computeTerms(v:HallView,ctx:RealmContext):TermRow[]{
  const R=BREAKAWAY_RULES,T=TERM_RULES,m=v.routeMetres,lv=effectiveLevy(v.charter,v.levy);
- const dist=clamp01((m-R.nearMeters)/(R.farMeters-R.nearMeters));
+ const dist=routePressure(m)/20;
  const ratio=v.capitalResidents>0?v.residents/v.capitalResidents:0,size=clamp01((ratio-T.sizeFrom)/(T.sizeTo-T.sizeFrom));
  const feeds=v.residents>=R.minResidents?clamp01(v.selfSufficiency):0;
  const neglectRaw=8*clamp01(v.hunger)+(v.raidedUnrelieved?5:0)+2*Math.max(0,v.expiredRequests);
@@ -82,6 +84,7 @@ export function computeTerms(v:HallView,ctx:RealmContext):TermRow[]{
  const amb=v.governor?clamp01((v.governor.ambition-T.ambitionFrom)/(100-T.ambitionFrom)):0;
  const court=clamp01(.7*clamp01(v.foreignInfluence)+(v.foreignPost?.3:0))*(.5+.5*clamp01(v.rivalDiplomacy));
  const quarrel=v.coercedAge===undefined?0:1-clamp01(v.coercedAge/T.quarrelFadeSeconds);
+ const call=v.musterAge===undefined?0:musterCost(m,v.musterCount??0)*(1-clamp01(v.musterAge/T.aidFadeSeconds));
  const aid=v.aidAge===undefined?0:clamp01((v.aidGoods??0)/60)*(1-clamp01(v.aidAge/T.aidFadeSeconds));
  const came=v.leaderAge===undefined?0:1-clamp01(v.leaderAge/T.leaderFadeSeconds);
  const garrison=v.armedNeeded>0?clamp01(v.armedResidents/v.armedNeeded):0;
@@ -97,7 +100,7 @@ export function computeTerms(v:HallView,ctx:RealmContext):TermRow[]{
   row('strangers',-stranger,stranger>0?`${pct(clamp01(v.foreignShare))} of residents born elsewhere; dialect ${pct(clamp01(v.dialectDistance))} apart`:'residents are the capital\'s own'),
   row('ambitiousGovernor',-10*amb,amb>0?`the governor is ambitious (${Math.round(v.governor!.ambition)})`:v.governor?'the governor is content':'no governor to be ambitious'),
   row('courted',-10*court,court>0?`a foreign society's ${v.foreignPost?'post and ':''}influence reaches the hall`:'no foreign pull'),
-  row('oldQuarrel',-10*quarrel,quarrel>0?'an old coercion or broken promise, fading':'no old quarrel'),
+  row('oldQuarrel',-10*quarrel-call,call>0?'recent military service, fading':quarrel>0?'an old coercion or broken promise, fading':'no old quarrel'),
   row('governor',v.governor?15*clamp01(v.governor.quality):0,v.governor?`governor of quality ${pct(clamp01(v.governor.quality))}`:'no governor seated here'),
   row('garrison',10*garrison,garrison>0?`${v.armedResidents} of ${v.armedNeeded} guards at hand`:'no armed residents backing the hall'),
   row('link',12*clamp01(v.linkScore),v.linkScore>0?`road or water link at ${pct(clamp01(v.linkScore))}`:'no worn road or port link'),

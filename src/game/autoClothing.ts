@@ -1,3 +1,11 @@
+import {textileRecipeIssue} from './textiles';
+import {availableInput} from './buildingStores';
+import {wardrobeTarget} from './wardrobeTarget';
+import {dressForWeather} from './seasonalDress';
+import {beginFibreGather,FIBRE_RULES,fibreReport,surveyFibre,fibreGatherIssue} from './fibre';
+import {isClothingShelter} from './workplaceTypes';
+import {hideHunt,wardrobe} from './hideClothing';
+import {availableToPlanner} from './workCommitments';
 // AUTO6 (BT9-7 follow-up, winter cold): nobody wore clothes in an Auto village. CLOTH1 added a tailor, one sewing batch at a time in autumn/winter only, and dressing of people standing at the stores.
 // CLOTH2 (BT11b-2, seed 178642132): that sewed 6 garments by t3172 and 9 by t5161 for 17-40 people. 15-44 raw hides sat in the stores and 51 spoiled (the whole raw-hide stock rots as one lot 900 s
 // after it first appears, so any hide not sewn promptly is lost), 11-16 of 28 were cold in the second winter and 38 of 40 in the fourth, and armed hands never had a garment at all. What limited it:
@@ -11,7 +19,7 @@
 // Team 0 only: rival societies have no garments, no tailor work and no equip command today, and giving them any would change their worlds. Shared-routes worlds with Auto work on only.
 import type {Game} from './sim';
 import type {Unit,BldType} from './types';
-import {beginProduction,productionIssue,equipClothing,swapClothing,type ProductionRecipe} from './production';
+import {PRODUCTION_RECIPES,type ItemKind,beginProduction,productionIssue,equipClothing,swapClothing,type ProductionRecipe} from './production';
 import {clothingSeasonAt} from './clothingNeed';
 import {ambientTemperature} from './survivalNeeds';
 import {isDependent,reserveSeconds,calendar} from './settlement';
@@ -57,28 +65,33 @@ export function garmentsToSew(g:Game):number{
  const top=sewableTiers(g)[0],up=cold_&&top&&top.recipe!=='sewHideClothes'?upgradable(g,tierWarmth(top.recipe)):0;
  return Math.max(0,needy+up+Math.ceil(all.length*R.stockShare)-readyGarments(g)-sewing);
 }
-const tailors=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.type==='tailor'&&b.hp>0);
+const tailors=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&isClothingShelter(b.type)&&b.hp>0);
 /** Auto growth asks for a tailor when at least two residents are bare and the stores hold hides for one set, and for more of them as the bare headcount grows. Pure read. */
 export function autoClothingWanted(g:Game):boolean{
  if(!on(g)||unclothed(g)<R.minUnclothed||!sewableTiers(g).length)return false;
  const have=tailors(g);if(have.some(b=>!g.finished(b)))return false;
  return have.length<Math.min(R.maxTailors,Math.max(1,Math.ceil(unclothed(g)/R.peoplePerTailor)));
 }
-const busyTailors=(g:Game)=>new Set((g.state.production?.projects||[]).filter(p=>p.team===0&&SEW_RECIPES.includes(p.recipe)&&!['complete','lost'].includes(p.phase)).map(p=>p.workplace));
-function sew(g:Game,c:{fetched:Map<number,number>}){
- let todo=garmentsToSew(g);if(todo<=0||!sewableTiers(g).length)return;
+const LIGHT_RECIPES:readonly ProductionRecipe[]=['sewLightClothes','sewFibreClothes'];
+const lightTiers=(g:Game)=>LIGHT_RECIPES.filter(r=>!textileRecipeIssue(g,0,r)&&tailors(g).some(b=>g.finished(b)&&
+ Object.entries(PRODUCTION_RECIPES[r].inputs).every(([k,n])=>availableInput(g,b,k as ItemKind)>=(n??0))));
+const orderHands=(g:Game,u:Unit)=>!g.state.keepWardrobe||u.order==='idle'||u.order==='hold'||u.order==='gather'&&!u.foodRole&&u.job!=='food';
+const busyTailors=(g:Game)=>new Set((g.state.production?.projects||[]).filter(p=>p.team===0&&(SEW_RECIPES.includes(p.recipe)||LIGHT_RECIPES.includes(p.recipe))&&!['complete','lost'].includes(p.phase)).map(p=>p.workplace));
+function sew(g:Game,c:{fetched:Map<number,number>},target?:number,light=false){
+ const tiers=()=>light?lightTiers(g):sewableTiers(g).map(t=>t.recipe);
+ let todo=target??(g.state.outfitVillage?outfitShortfall(g):garmentsToSew(g));if(todo<=0||!tiers().length)return;
  const bareShare=unclothed(g)/Math.max(1,people(g).length),floor=bareShare>=.5&&coldSeason(g)?R.hardReserve:R.minReserve;if(reserveSeconds(g,0)<floor)return;
  const busy=busyTailors(g),free=tailors(g).filter(b=>g.finished(b)&&!busy.has(b.id));if(!free.length)return;
- const hands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&['idle','hold','gather'].includes(u.order)&&u.carry===0);
+ const hands=g.state.units.filter(u=>!u.selected&&u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&availableToPlanner(u)&&orderHands(g,u));
  const here=hands.filter(u=>atStores(g,u));
  for(const b of free){
-  if(todo<=0||!sewableTiers(g).length)break;
+  if(todo<=0||!tiers().length)break;
   const pool=here.filter(u=>!u.productionProjectId).sort((a,b2)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(b2.x-b.x,b2.z-b.z)).slice(0,R.candidates);
-  for(const u of pool){const tier=sewableTiers(g).find(t=>!productionIssue(g,t.recipe,b.id,u.id));if(tier&&beginProduction(g,tier.recipe,b.id,u.id)){todo--;here.splice(here.indexOf(u),1);break;}}
+  for(const u of pool){const recipe=tiers().find(r=>!productionIssue(g,r,b.id,u.id));if(recipe&&beginProduction(g,recipe,b.id,u.id)){todo--;here.splice(here.indexOf(u),1);break;}}
  }
  // nobody free at the stores: one idle hand walks there so the next review can start the batch
- if(todo>0&&!here.length&&sewableTiers(g).length&&free.length){
-  const idle=hands.find(u=>u.order==='idle'&&!u.productionProjectId&&!u.garmentRepair&&(c.fetched.get(u.id)??-Infinity)<=g.state.time);
+ if(todo>0&&!here.length&&tiers().length&&free.length){
+  const idle=hands.find(u=>(u.order==='idle'||(g.state.outfitVillage||g.state.keepWardrobe)&&(u.order==='hold'||u.order==='gather'&&!u.foodRole&&u.job!=='food'))&&!u.productionProjectId&&!u.garmentRepair&&(c.fetched.get(u.id)??-Infinity)<=g.state.time);
   if(idle)walkToStores(g,idle,c);
  }
 }
@@ -88,21 +101,24 @@ function walkToStores(g:Game,u:Unit,c:{fetched:Map<number,number>}):boolean{
  g.interruptMission(u);u.order='move';u.tx=d.p!.x;u.tz=d.p!.z;u.target=null;u.node=null;u.workReason='Walking to the stores for clothing';g.invalidateRoute(u);c.fetched.set(u.id,g.state.time+R.fetchCooldown);return true;
 }
 /** A hand a dressing walk may pull off its work: empty-handed, no paid batch, no journey, nothing urgent. */
-const fetchable=(u:Unit)=>u.carry===0&&!Object.keys(u.itemCargo||{}).length&&!u.productionProjectId&&!u.garmentRepair&&!u.emergency&&!u.expedition&&!u.visit&&!u.trade&&!u.escortId&&!u.envoy&&!u.recalled&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!['attack','attackmove','move','return'].includes(u.order)&&!u.resting;
+const fetchable=(u:Unit)=>availableToPlanner(u)&&!u.garmentRepair;
 function dress(g:Game,c:{fetched:Map<number,number>}){
  const kind=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);if(!kind)return;
+ const canDress=(u:Unit)=>!u.manualDressWeather&&(!g.state.keepWardrobe||!u.selected&&availableToPlanner(u)&&orderHands(g,u));
  let n=0,sent=0;const cold=coldSeason(g),ready=readyGarments(g);
- const need=people(g).filter(bare).sort((a,b)=>(b.coldSeconds||0)-(a.coldSeconds||0)||condition(a)-condition(b));
+ const need=people(g).filter(u=>bare(u)&&canDress(u)).sort((a,b)=>(b.coldSeconds||0)-(a.coldSeconds||0)||condition(a)-condition(b));
  for(const u of need){
   if(u.garmentRepair)continue;
+  if(u.spareGarment&&u.spareGarment.condition>.3&&atStores(g,u)){swapClothing(g,u.id);continue;}
+  if(u.garment&&u.garment.condition>0&&u.spareGarment&&u.spareGarment.condition>0)continue;
   const k=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);if(!k)break;
   if(atStores(g,u)){if(n<R.maxEquipPerReview&&equipClothing(g,u.id,k))n++;continue;}
-  if(cold&&sent<R.maxFetchPerReview&&n+sent<ready&&!isDependent(g,u)&&(c.fetched.get(u.id)??-Infinity)<=g.state.time&&fetchable(u)&&walkToStores(g,u,c))sent++;
+  if((cold||g.state.outfitVillage)&&!u.selected&&sent<R.maxFetchPerReview&&n+sent<ready&&!isDependent(g,u)&&(c.fetched.get(u.id)??-Infinity)<=g.state.time&&fetchable(u)&&orderHands(g,u)&&walkToStores(g,u,c))sent++;
  }
  // COLD1: in the cold months a resident at the stores whose garment is UPGRADE_GAIN colder than the best finished one is moved up (the old garment becomes the spare)
- if(cold){const best=bestStockedWarmth(g);if(best>0)for(const u of people(g)){if(n>=R.maxEquipPerReview)break;if(!u.garment||u.garment.condition<=WEAR_BELOW||u.spareGarment||u.garmentRepair||worn(u)+UPGRADE_GAIN>best||!atStores(g,u))continue;const k=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);if(k&&GARMENT_WARMTH[k]>=best&&equipClothing(g,u.id,k))n++;}}
+ if(cold){const best=bestStockedWarmth(g);if(best>0)for(const u of people(g)){if(n>=R.maxEquipPerReview)break;if(!u.garment||!canDress(u)||u.garment.condition<=WEAR_BELOW||u.spareGarment||u.garmentRepair||worn(u)+UPGRADE_GAIN>best||!atStores(g,u))continue;const k=WARM_KINDS.find(k=>(g.tribe(0).items?.[k]||0)>0);if(k&&GARMENT_WARMTH[k]>=best&&equipClothing(g,u.id,k))n++;}}
  // a worn coat with a serviceable spare is swapped, not sewn again
- for(const u of people(g))if(u.spareGarment&&u.spareGarment.condition>.3&&condition(u)<=WEAR_BELOW&&atStores(g,u))swapClothing(g,u.id);
+ for(const u of people(g))if(canDress(u)&&u.spareGarment&&u.spareGarment.condition>.3&&condition(u)<=WEAR_BELOW&&atStores(g,u))swapClothing(g,u.id);
 }
 // COLD1: hides beyond what the skin garments need are cured instead of left to rot (the raw-hide lot spoils 900 s after it first appears): flesh -> clean hide, then half dried skin (dry rack) and half leather
 // (tanner + bark tannin from the butcher), the 2 dried skins + 1 leather of a lined hide coat (+8C for 3 hides, against +3C for 2). It only runs once every bare or worn-out resident is covered, never
@@ -134,7 +150,7 @@ export function curingStep(g:Game):ProductionRecipe|null{
 const STEP_SITE:Readonly<Record<string,string>>={fleshHide:'butcher',extractTannin:'butcher',tanHide:'tanner',drySkin:'dryrack'};
 function cure(g:Game){
  if(!curingWanted(g)||reserveSeconds(g,0)<CURING_RULES.minReserve)return;
- const hands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&['idle','hold','gather'].includes(u.order)&&u.carry===0&&!u.productionProjectId&&atStores(g,u));
+ const hands=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&availableToPlanner(u)&&!u.productionProjectId&&atStores(g,u));
  for(let k=0;k<3&&hands.length;k++){
   const step=curingStep(g);if(!step)return;const b=workplace(g,STEP_SITE[step]);if(!b)return;
   const u=hands.sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0];
@@ -142,11 +158,74 @@ function cure(g:Game){
   hands.splice(hands.indexOf(u),1);
  }
 }
-/** Once per second from the main step; reviews every few seconds. Team 0, Auto work on, shared-routes worlds only. */
+const nextHunt=new WeakMap<Game['state'],number>();
+const nextFibre=new WeakMap<Game['state'],number>();
+/** Existing recipes, real inputs and paid work in progress. In-flight batches
+ * suppress duplicates, and a full wardrobe stays on watch for births or wear. */
+function maintain(g:Game,c:{fetched:Map<number,number>}){
+ const target=wardrobeTarget(g);
+ if(!target.missingWarm&&!target.missingLight)return;
+ if(!tailors(g).some(b=>g.finished(b))||reserveSeconds(g,0)<R.hardReserve)return;
+ const pending=(light:boolean)=>{
+  const match=(r:ProductionRecipe)=>light?LIGHT_RECIPES.includes(r):SEW_RECIPES.includes(r);
+  const paid=g.state.production?.projects.filter(p=>p.team===0&&match(p.recipe)&&!['complete','lost'].includes(p.phase)).length??0;
+  const queued=g.state.batchOrders?.reduce((n,q)=>n+(!match(q.recipe)?0:q.plan?.mode==='batches'?q.plan.amount:1),0)??0;
+  const packed=g.state.buildingStores?.stores.reduce((n,b)=>g.state.buildings.some(site=>site.team===0&&site.id===b.id&&site.hp>0)
+   ?n+(light?b.outputs.lightClothes??0:WARM_KINDS.reduce((m,k)=>m+(b.outputs[k]??0),0)):n,0)??0;
+  return paid+queued+packed;
+ };
+ const warm=target.missingWarm-pending(false),light=target.missingLight-pending(true);
+ const hot=clothingSeasonAt(ambientTemperature(g))==='hot';
+ if(hot&&light>0)sew(g,c,light,true);
+ if(warm>0){
+  if(sewableTiers(g).length)sew(g,c,warm);
+  else if(!wardrobe(g).canSew&&g.state.time>=(nextHunt.get(g.state)??0)&&
+    !g.state.units.some(u=>u.team===0&&u.hp>0&&(u.itemCargo?.rawHide||u.order==='gather'&&u.node&&'species' in u.node))){
+   nextHunt.set(g.state,g.state.time+30);hideHunt(g,true);
+  }
+ }
+ if(!hot&&light>0)sew(g,c,light,true);
+ if(light<=0||lightTiers(g).length||g.state.time<(nextFibre.get(g.state)??0)||
+    g.state.units.some(u=>u.team===0&&u.hp>0&&u.fibreWork))return;
+ const hand=g.state.units.find(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.militia&&!u.selected&&!u.prisoner&&!u.boat&&
+   !isDependent(g,u)&&orderHands(g,u)&&availableToPlanner(u));
+ if(!hand)return;
+ nextFibre.set(g.state,g.state.time+45);
+ const source=()=>fibreReport(g).patches.filter(p=>p.sourceAlive&&p.remaining>=FIBRE_RULES.batch)
+   .sort((a,b)=>Math.hypot(a.x-hand.x,a.z-hand.z)-Math.hypot(b.x-hand.x,b.z-hand.z)).slice(0,6).find(p=>!fibreGatherIssue(g,hand.id,p.id));
+ let patch=source();if(!patch){surveyFibre(g,hand.id,true);patch=source();}
+ if(patch)beginFibreGather(g,hand.id,patch.id);
+}
+function outfitShortfall(g:Game){
+ const w=wardrobe(g);
+ const projects=g.state.production?.projects.filter(p=>p.team===0&&SEW_RECIPES.includes(p.recipe)&&!['complete','lost'].includes(p.phase)).length??0;
+ const queued=g.state.batchOrders?.filter(q=>SEW_RECIPES.includes(q.recipe)&&(!q.plan||q.plan.mode==='batches')).length??0;
+ return Math.max(0,w.need-w.ready-w.packed-projects-queued);
+}
+/** Weather changes do not enable the labour planner or issue a production order. */
 export function tickAutoClothing(g:Game){
- if(!on(g)||g.state.ended)return false;
+ if(g.state.ended||!g.tribe(0)?.alive)return false;
  let c=clocks.get(g.state);if(!c){c={review:-Infinity,fetched:new Map()};clocks.set(g.state,c);}
  if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
- dress(g,c);sew(g,c);cure(g);
+ const changes=dressForWeather(g,u=>(c.fetched.get(u.id)??-Infinity)<=g.state.time&&walkToStores(g,u,c),R.maxEquipPerReview,R.maxFetchPerReview);
+ if(!on(g)&&!g.state.outfitVillage&&!g.state.keepWardrobe)return changes>0;
+ if(clothingSeasonAt(ambientTemperature(g))!=='hot'||g.state.outfitVillage) dress(g,c);
+ if(g.state.keepWardrobe){
+  maintain(g,c);
+  if(g.state.outfitVillage&&!wardrobe(g).need)delete g.state.outfitVillage;
+  return true;
+ }
+ if(g.state.outfitVillage){
+  const stats=wardrobe(g);
+  if(!stats.need){delete g.state.outfitVillage;g.banner('Everyone has clothing',4);return true;}
+  if(outfitShortfall(g)>0&&tailors(g).some(b=>g.finished(b))){
+   if(sewableTiers(g).length)sew(g,c);
+   else if(!stats.canSew&&g.state.time>=(nextHunt.get(g.state)??0)&&!g.state.units.some(u=>u.team===0&&u.hp>0&&
+    (u.itemCargo?.rawHide||u.order==='gather'&&u.node&&'species' in u.node))){
+    nextHunt.set(g.state,g.state.time+30);
+    hideHunt(g);
+   }
+  }
+ }else{sew(g,c);cure(g);}
  return true;
 }

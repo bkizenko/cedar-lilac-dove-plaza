@@ -181,3 +181,30 @@
  .hw .hw-mapdock-tab[data-tab=map]{display:none}
  .hw .hw-mapdock-strip{justify-content:flex-end}
 }
+
+/* Matte wood and a brass lip on the existing four docks. No backdrop filters. */
+.hw :is(.hw-rail,.hw-speed,.hw-dock,.hw-time,.hw-supply,.hw-camp-guide,.hw-chiprow,.hw-mapdock-strip .hw-mapdock-tab:not([aria-selected=true]),.hw-top-left>.hw-fold-min,.hw-fold-bar>.hw-fold-min){
+ background:linear-gradient(150deg,#fff1b30f,transparent 50%),repeating-linear-gradient(174deg,#efc37b05 0 1px,transparent 1px 5px),var(--hw-panel);
+ box-shadow:inset 0 1px #ffdea248,inset 0 -2px #0e100b4d,0 3px 9px #1f140f45;
+}
+.hw .hw-camp-guide{min-width:min(240px,100%);padding:8px 12px;border:1px solid var(--hw-line-strong)}
+.hw .hw-camp-guide strong{font:600 20px/1.8 Georgia,serif;color:var(--hw-gold-2)}
+.hw .hw-camp-guide ol{list-style:none;padding:0;margin:0}
+.hw .hw-camp-guide li button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-top:1px solid var(--hw-line);color:inherit;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.hw .hw-camp-guide li button:is(:hover,:focus-visible){background:#e9bc661f;color:var(--hw-gold-2)}
+.hw .hw-camp-guide li b{border:1px solid var(--hw-line-strong);width:23px;height:23px;border-radius:50%;text-align:center;color:var(--hw-gold-2);font:600 15px/21px Georgia,serif}
+.hw .hw-top-left>.hw-fold-min,.hw .hw-fold-bar>.hw-fold-min{background:var(--hw-panel);color:var(--hw-text)}
+@media(min-width:1101px) and (max-height:799px){
+ .hw .hw-top-right .hw-notes{max-height:max(96px,calc(100dvh - 152px - var(--hw-edge) - var(--hw-mapdock-h) + 66px));padding-bottom:0}
+ .hw .hw-mapdock-strip .hw-mapdock-tab{gap:4px;padding-inline:6px}
+ .hw .hw-mapdock-strip .hw-mapdock-tab[data-tab=map] span,.hw .hw-mapdock-strip:has([data-tab=trader]) .hw-mapdock-tab span{display:none}
+ .hw .hw-mapdock-strip .hw-mapdock-tab[data-tab=journeys]{flex:1}
+}
+
+/* The journal and visiting trader may use the full map slot. Reserve it above, too. */
+@media(min-width:761px){
+ .hw:has(.hw-mapdock[data-tab=journeys],.hw-mapdock[data-tab=trader],.hw-mapdock-alert,.hw-map-neigh) .hw-top-right .hw-notes{max-height:max(56px,calc(100dvh - 176px - var(--hw-mapdock-h)));padding-bottom:0}
+ .hw .hw-mapdock:is([data-tab=journeys],[data-tab=trader]){max-height:var(--hw-mapdock-h)}
+ .hw .hw-mapdock-strip{flex-shrink:0}
+ .hw .hw-mapdock>.hw-mapdock-alert{flex-shrink:0}
+}

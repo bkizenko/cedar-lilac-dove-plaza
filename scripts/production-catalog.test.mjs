@@ -2,10 +2,11 @@ import{PRODUCTION_RECIPES}from'../src/game/production.ts';
 import {createHash} from 'node:crypto';import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {BUILD_ORDER,BUILDINGS} from '../src/game/constants.ts';
 import {PRODUCTION_ROLES,productionCatalogue,catalogueBuildingId} from '../src/game/productionCatalog.ts';
+import {buildingInWorld} from '../src/game/ladder/ladderF.ts';
 import {productionWorkplaceGeos} from '../src/scene/productionWorkplaces.ts';
 test('catalogue covers every actual structure and all proposed production dependencies without mutating the world',()=>{
  const g=new Game();g.reset(42,13,{size:1040,layout:'continents'});g.state.buildings=[];const b=g.makeBld('hut',0,0,0);g.state.buildings.push(b);const before=JSON.stringify(g.state),r=productionCatalogue(g);
- assert.deepEqual(r.buildings.map(x=>x.id),BUILD_ORDER);assert.ok(PRODUCTION_ROLES.length>=22);assert.equal(new Set(PRODUCTION_ROLES.map(x=>x.id)).size,PRODUCTION_ROLES.length);assert.ok(PRODUCTION_ROLES.every(x=>x.inputs.length&&x.outputs.length&&x.work&&x.capacity&&x.needs.length&&x.gap));
+ assert.deepEqual(r.buildings.map(x=>x.id),BUILD_ORDER.filter(id=>buildingInWorld(g.state,id)));assert.deepEqual(r.buildings.filter(b=>b.name==='Clothing shelter').map(b=>b.id),['tailor']);assert.ok(PRODUCTION_ROLES.length>=22);assert.equal(new Set(PRODUCTION_ROLES.map(x=>x.id)).size,PRODUCTION_ROLES.length);assert.ok(PRODUCTION_ROLES.every(x=>x.inputs.length&&x.outputs.length&&x.work&&x.capacity&&x.needs.length&&x.gap));
  assert.equal(r.buildings.find(x=>x.id==='hut').complete,1);assert.equal(JSON.stringify(g.state),before);assert.equal(catalogueBuildingId('notARealBuilding'),null);
  const pottery=r.roles.find(x=>x.id==='pottery');assert.equal(pottery.status,'partial');assert.equal(pottery.registered,true);assert.equal(pottery.activeRecipes.length,6);
 });

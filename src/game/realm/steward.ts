@@ -31,7 +31,7 @@ export function planIntents(g:Game,p:StewardPolicy):Intent[]{
  const threat=threatLevel(g,scope);
  if(threat>STEWARD_RULES.threatAct){
   const levyOk=p.threat==='fortify'||(p.threat==='levy'&&p.allow.levy);
-  if(levyOk&&focusModeOf(g)!=='war')out.push(focusIntent(scope,'war',`danger at ${Math.round(threat*100)}%`));
+  if(levyOk&&focusModeOf(g)==='none')out.push(focusIntent(scope,'war',`danger at ${Math.round(threat*100)}%`));
   else if(!levyOk)flag('alarm','threat',p.threat==='evacuate'?'danger is close; the steward asks you to lead the people away.':'danger is close; the steward asks what to do.');
  }
  // 2. food floor

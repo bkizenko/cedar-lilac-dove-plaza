@@ -18,7 +18,7 @@ export const FARM_TOOLS = {
   ironTools: { name: 'Iron farming tools', wood: 3, stone: 0, copper: 0, iron: 4, age: 2, seconds: 60, cultivation: 1.7, harvest: 1.4 },
 } as const;
 export type FarmToolKind = keyof typeof FARM_TOOLS;
-export const FARM_TOOL_MAINTENANCE={version:1,repairBelowCondition:.9,lifeWorkSeconds:{woodenArd:900,stoneHoe:600,copperTools:900,ironTools:1200},repair:{woodenArd:{wood:3,stone:1,copper:0,iron:0,seconds:30},stoneHoe:{wood:1,stone:1,copper:0,iron:0,seconds:12},copperTools:{wood:1,stone:0,copper:1,iron:0,seconds:18},ironTools:{wood:1,stone:0,copper:0,iron:1,seconds:24}}}as const;
+export const FARM_TOOL_MAINTENANCE={version:1,repairBelowCondition:.75,lifeWorkSeconds:{woodenArd:3600,stoneHoe:2700,copperTools:9000,ironTools:13500},repair:{woodenArd:{wood:3,stone:1,copper:0,iron:0,seconds:30},stoneHoe:{wood:1,stone:1,copper:0,iron:0,seconds:12},copperTools:{wood:1,stone:0,copper:1,iron:0,seconds:18},ironTools:{wood:1,stone:0,copper:0,iron:1,seconds:24}}}as const;
 export function farmToolCondition(u:Pick<Unit,'farmTool'|'farmToolCondition'>){return u.farmTool?u.farmToolCondition??1:0;}
 export function wearFarmTool(u:Unit,seconds:number){const before=farmToolCondition(u);if(!u.farmTool||u.type!=='worker'||u.militia||u.farmToolWork?.mode==='repair'||!(seconds>0)||!Number.isFinite(seconds))return false;u.farmToolCondition=Math.max(0,before-seconds/FARM_TOOL_MAINTENANCE.lifeWorkSeconds[u.farmTool]);return before>0&&u.farmToolCondition===0;}
 
@@ -143,12 +143,12 @@ export function farmToolWorkAI(g: Game, u: FarmToolUnit, dt: number) {
     u.workReason = `${job.mode==='repair'?'Tool repair':'Toolmaking'} paused — choose a reachable replacement workplace`;
     g.workBoard.reset(); return true;
   }
-  if (!craftBenchReady(g,u,b)) return true;
   if (!g.buildingWorkReached(u, b)) {
     u.tx = spot.x; u.tz = spot.z; g.steer(u, dt);
     u.workReason = `Walking to ${job.mode==='repair'?'repair':'make'} ${FARM_TOOLS[job.kind].name.toLowerCase()}`;
     return true;
   }
+  if (!craftBenchReady(g,u,b)) return true;
   settleAtWorkface(g,u,b,dt);
   job.progress = Math.min(job.duration, job.progress + toolmakingEffort(u,dt,b,job.duration-job.progress,predisposition(u).strength));
   u.stride += Math.max(0, dt) * 5; u.facing = Math.atan2(b.x - u.x, b.z - u.z);
@@ -191,7 +191,7 @@ export function validFarmToolUnit(v: unknown) {
  if(v.farmToolWork===undefined)return true;const w=v.farmToolWork;if(!record(w)||!kind(w.kind)||w.mode!==undefined&&w.mode!=='repair')return false;
  const repair=w.mode==='repair',spec=FARM_TOOL_MAINTENANCE.repair[w.kind],base=repair?spec.seconds:FARM_TOOLS[w.kind].seconds,durations=w.kind==='stoneHoe'?[base,base*2]:[base];
  if(!finite(w.duration)||!durations.includes(w.duration)||!finite(w.progress)||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||Number(w.workplace)<1||w.paused!==undefined&&typeof w.paused!=='boolean')return false;
- if(repair)return w.repairVersion===1&&v.farmTool===w.kind&&finite(w.conditionAtStart)&&w.conditionAtStart>=0&&w.conditionAtStart<FARM_TOOL_MAINTENANCE.repairBelowCondition&&v.farmToolCondition===w.conditionAtStart&&record(w.paid)&&['wood','stone','copper','iron'].every(key=>(w.paid as Record<string,unknown>)[key]===spec[key as keyof typeof spec]);
+ if(repair)return w.repairVersion===1&&v.farmTool===w.kind&&finite(w.conditionAtStart)&&w.conditionAtStart>=0&&w.conditionAtStart<.9&&v.farmToolCondition===w.conditionAtStart&&record(w.paid)&&['wood','stone','copper','iron'].every(key=>(w.paid as Record<string,unknown>)[key]===spec[key as keyof typeof spec]);
  return w.repairVersion===undefined&&w.conditionAtStart===undefined&&w.paid===undefined&&(v.farmTool===undefined||v.farmToolCondition===0||FARM_TOOLS[w.kind].cultivation>FARM_TOOLS[v.farmTool as FarmToolKind].cultivation);
 }
 export function farmToolRepairIssue(g:Game,unitId:number,workplaceId?:number,team=0):string|null{

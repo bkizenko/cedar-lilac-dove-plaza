@@ -4,8 +4,8 @@ import {gradientAt,type InfluenceGradientModel} from '@/game/terrainInfluenceVie
  * Pure painter over plain sources, so it is testable without a Game. Everything is clipped to explored ground: an overlay never reveals
  * a border, a deposit or a lake the player has not seen. Reads of the live Game are in overlayReads.ts.
  */
-export type OverlayKey='territory'|'influence'|'resources'|'water';
-export const OVERLAY_KEYS:readonly OverlayKey[]=['territory','influence','resources','water'];
+export type OverlayKey='territory'|'influence'|'resources'|'water'|'towns';
+export const OVERLAY_KEYS:readonly OverlayKey[]=['territory','towns','influence','resources','water'];
 export type ResourceKind='tree'|'forage'|'stone'|'copper'|'iron'|'fish';
 export type RGB=readonly [number,number,number];
 export const TERRITORY_NONE=-1,TERRITORY_CONTESTED=-2;
@@ -15,6 +15,9 @@ export type OverlaySources={
  /** Territory owner at a world point: a team id, TERRITORY_NONE, or TERRITORY_CONTESTED. */
  teamAt?:(x:number,z:number)=>number;
  gradient?:InfluenceGradientModel|null;
+ /** Local jurisdiction within player sovereign land; 0 is the capital. */
+ hallAt?:(x:number,z:number)=>number;
+ hallColor?:(hall:number)=>RGB;
  color:(team:number)=>RGB;
  water?:(x:number,z:number)=>boolean;
  resources?:readonly {x:number;z:number;kind:ResourceKind}[];
@@ -23,6 +26,7 @@ export const RESOURCE_COLOR:Record<ResourceKind,RGB>={tree:[38,92,44],forage:[25
 export const RESOURCE_ALPHA:Record<ResourceKind,number>={tree:120,forage:255,stone:255,copper:255,iron:255,fish:230};
 /** Bigger deposits read as 2x2 so ore does not vanish at 160 px. */
 const BIG:ReadonlySet<ResourceKind>=new Set(['stone','copper','iron']);
+export const resourceMarkerSize=(kind:ResourceKind)=>BIG.has(kind)?2:1;
 const WATER_RGBA=[112,214,240,120] as const;
 const FILL_ALPHA=52,EDGE_ALPHA=235,INFLUENCE_MAX_ALPHA=190;
 function blend(out:Uint8ClampedArray,i:number,r:number,g:number,b:number,a:number){
@@ -64,11 +68,21 @@ export function paintOverlays(src:OverlaySources,active:ReadonlySet<OverlayKey>,
    blend(out,n*4,c[0],c[1],c[2],edge?EDGE_ALPHA:FILL_ALPHA);drew=true;
   }
  }
+ if((active.has('towns')||active.has('territory'))&&src.hallAt){
+  const hall=new Int16Array(N*N);hall.fill(-1);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const n=y*N+x;if(seen[n])hall[n]=src.hallAt(wx(x),wz(y));}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const n=y*N+x,h=hall[n];if(h<0)continue;
+   const diff=(m:number)=>seen[m]&&(hall[m]>=0||active.has('towns'))&&hall[m]!==h;
+   const edge=(x>0&&diff(n-1))||(x<N-1&&diff(n+1))||(y>0&&diff(n-N))||(y<N-1&&diff(n+N));
+   if(edge&&(x+y)%3!==0){const c=src.hallColor?.(h)??[237,215,165];blend(out,n*4,...c,215);drew=true;}
+   else if(active.has('towns')){const c=src.hallColor?.(h)??[237,215,165];blend(out,n*4,...c,34);drew=true;}
+  }
+ }
  if(active.has('resources')&&src.resources){
   for(const r of src.resources){
    if(!src.explored(r.x,r.z))continue;
    const px=Math.floor((r.x/S+.5)*N),py=Math.floor((r.z/S+.5)*N);if(px<0||py<0||px>=N||py>=N)continue;
-   const c=RESOURCE_COLOR[r.kind],a=RESOURCE_ALPHA[r.kind],w=BIG.has(r.kind)?2:1;
+   const c=RESOURCE_COLOR[r.kind],a=RESOURCE_ALPHA[r.kind],w=resourceMarkerSize(r.kind);
    for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++){const X=Math.min(N-1,px+dx),Y=Math.min(N-1,py+dy);if(!seen[Y*N+X])continue;blend(out,(Y*N+X)*4,c[0],c[1],c[2],a);}
    drew=true;
   }

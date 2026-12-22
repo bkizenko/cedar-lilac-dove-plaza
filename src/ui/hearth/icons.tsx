@@ -3,8 +3,8 @@ import {Home,Wheat,TreePine,Mountain,Users,Hammer,Warehouse,Shield,Landmark,Grad
 /** Hearth icon vocabulary: one small, consistent set so every number has the same picture everywhere. */
 export type IconProps={size?:number;className?:string};
 const mk=(C:(p:{size?:number;strokeWidth?:number;className?:string;'aria-hidden'?:boolean})=>ReactNode)=>({size=24,className}:IconProps)=>C({size,strokeWidth:2,className,'aria-hidden':true});
-export const RES_ICON={food:mk(p=><Wheat {...p}/>),wood:mk(p=><TreePine {...p}/>),stone:mk(p=><Mountain {...p}/>),water:mk(p=><Droplets {...p}/>),people:mk(p=><Users {...p}/>),copper:mk(p=><Coins {...p}/>),iron:mk(p=><Gem {...p}/>),seeds:mk(p=><Sprout {...p}/>)} as const;
-export const RES_NAME:Record<string,string>={food:'Food',wood:'Logs',stone:'Stone',water:'Water',people:'People',copper:'Copper',iron:'Iron',seeds:'Seeds'};
+export const RES_ICON={food:mk(p=><Wheat {...p}/>),wood:mk(p=><TreePine {...p}/>),stone:mk(p=><Mountain {...p}/>),water:mk(p=><Droplets {...p}/>),people:mk(p=><Users {...p}/>),copper:mk(p=><Coins {...p}/>),iron:mk(p=><Gem {...p}/>),seeds:mk(p=><Sprout {...p}/>),stability:mk(p=><Landmark {...p}/>)} as const;
+export const RES_NAME:Record<string,string>={food:'Food',wood:'Logs',stone:'Stone',water:'Water',people:'People',copper:'Copper',iron:'Iron',seeds:'Seeds',stability:'Stability'};
 const B:Record<string,(p:any)=>ReactNode>={
  hearth:p=><Flame {...p}/>,butcher:p=><Scissors {...p}/>,dryrack:p=><Layers {...p}/>,snare:p=><Layers {...p}/>,vineyard:p=><Layers {...p}/>,press:p=><Package {...p}/>,tanner:p=><Layers {...p}/>,tailor:p=><Scissors {...p}/>,potter:p=><CookingPot {...p}/>,kiln:p=><Flame {...p}/>,fibreWorkshop:p=><Package {...p}/>,
  hut:p=><Home {...p}/>,house:p=><Home {...p}/>,cornerstone:p=><Compass {...p}/>,townhall:p=><Landmark {...p}/>,smokehouse:p=><Fish {...p}/>,threshingFloor:p=><Wheat {...p}/>,grindingStone:p=><Wheat {...p}/>,oven:p=><Wheat {...p}/>,farm:p=><Wheat {...p}/>,grove:p=><Sprout {...p}/>,

@@ -42,6 +42,8 @@ function fixture(native = false) {
     g.state.scoutTimer =
     g.state.visitorTimer =
       900;
+  // Keep unrelated rival births out of the unit conservation assertions.
+  if(g.state.rivalCompetence)g.state.rivalCompetence.nextBirth=Object.fromEntries(g.state.tribes.filter(t=>t.id>0&&t.id!==3).map(t=>[t.id,1e9]));
   g.calamityT = 1e5;
   g.state.growthPolicy = "stable";
   for (const k of ["trees", "stones", "forage", "fish", "wildlife", "copper", "iron"])

@@ -1,3 +1,4 @@
+import {isStoneCamp} from '@/game/stoneStages';
 import {SizeTierButtons} from './hearth/SizeTierButtons';
 import {plural} from '@/game/plural';
 import { WindReadout } from "./WindReadout";
@@ -26,7 +27,7 @@ import { PreviouslyCard } from './hearth/PreviouslyCard';
 import { WhileAwayDigest } from './WhileAwayDigest';
 import { LoadedSaveCard } from './LoadedSaveCard';
 import { YearEndReview } from './YearEndReview';
-import { FirstHourGoals } from './FirstHourGoals';
+import { FirstHourGoals } from './FirstHourGoals.tsx';
 import { QuietSeasonCue } from './QuietSeasonCue';
 import { SavedCue } from './SavedCue';
 import { RulerEventToast } from './RulerEventToast';
@@ -82,7 +83,7 @@ import {TestPanel} from "./TestPanel";
 import {replantStand} from "@/game/cultivation";
 import {guardFrontier} from "@/game/frontiers";
 import {massRaid} from '@/game/massRaid';
-import {staffQuarry,knownOutcrops} from "@/game/mining";
+import {knownOutcrops} from "@/game/mining";
 import {LODE_NAME,LODE_KINDS} from "@/game/ladder/ladderA";
 import {setGateMode} from "../game/fortifications";
 import {FARM_TOOLS,farmToolRequirement,farmToolWorkplace} from "@/game/farmTools";
@@ -249,7 +250,8 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
   const weatherTemp = weatherBits[1] || "";
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  const speed = hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const speed = hud.speed >= 16 ? 16 : hud.speed >= 8 ? 8 : hud.speed >= 3 ? 4 : hud.speed === 2 ? 2 : 1;
+  const camp = engine && isStoneCamp(engine.game.state);
   const founding = hud.founding;
   const rate = hud.port ? 3 : 4;
   const readyFood = Math.floor(readyFoodStock(hud));
@@ -428,11 +430,12 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             </IconBtn>
             <IconBtn
               active={!hud.paused && speed === 8}
-              title="8× — fastest"
+              title="8×"
               onClick={() => engine?.setSpeed(8)}
             >
               <span className="text-[10px] font-semibold">8×</span>
             </IconBtn>
+            <IconBtn active={!hud.paused && speed===16} title="16× — reduced rendering" onClick={()=>engine?.setSpeed(16)}>16×</IconBtn>
           </div>
             {!clockMin ? (
               <div className="mt-1 flex justify-end gap-1 clock-audio">
@@ -818,7 +821,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
                     {age === hud.age ? " · now" : age > hud.age ? " · later" : ""}
                   </div>
                   <ul className="mt-1 space-y-0.5">
-                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age && (!isLadderFBuilding(type) || hud.ages.length > 7) && (!isLadderEBuilding(type) || hud.ages.length > 6)).map((type) => (
+                    {BUILD_ORDER.filter((type) => BUILDINGS[type].age === age && (!camp || age !== 0 || hud.buildOptions.some(b=>b.type===type)) && (!isLadderFBuilding(type) || hud.ages.length > 7) && (!isLadderEBuilding(type) || hud.ages.length > 6)).map((type) => (
                       <li key={type}>
                         <button
                           type="button"
@@ -867,7 +870,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
   const hpPct = sel.maxHp > 0 ? Math.round((100 * sel.hp) / sel.maxHp) : 0;
   const showJobs = !selMin && hud.workerSelected > 0;
   const showFight = !selMin && (hud.militarySelected > 0 || hud.workerSelected > 0);
-  return (<>
+  const details=<>
         {!selMin&&engine&&sel.kind==='building'&&sel.team===0&&sel.completed&&<BuildingActionItems engine={engine} buildingName={sel.name||sel.type||''}/>}
         {sel.kind==='building'&&sel.type==='townhall'&&sel.team!==0&&sel.buildingId&&<div className="mt-2">
           <button type="button" className="min-h-11 w-full rounded-md border border-bronze/40 px-3 py-2 text-left" onClick={()=>{if(engine){massRaid(engine.game,sel.buildingId!);engine.pushHud();}}}>Mass raid · send all armed residents</button>
@@ -919,6 +922,7 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {!sel.completed&&engine?.game.state.selBld&&<button className="min-h-11 rounded-md border border-bronze/40 px-2" onClick={()=>{engine.game.orderConstruction(engine.game.state.selBld!);engine.pushHud();}}>Build now</button>}
                 {engine&&sel.buildingId&&<HousingControls engine={engine} buildingId={sel.buildingId}/>}
                 {sel.completed&&engine&&sel.buildingId&&<EraUpgradeControls engine={engine} buildingId={sel.buildingId}/>}
+                {engine&&sel.completed&&sel.type==="barracks"&&sel.buildingId&&<div className="flex gap-2 flex-wrap"><button className="rounded-md border border-bronze/40 p-2 text-xs" onClick={()=>void engine.dispatch({kind:"barracks-drill",buildingId:sel.buildingId!,count:5})}>Drill 5</button><button className="rounded-md border border-bronze/40 p-2 text-xs" onClick={()=>void engine.dispatch({kind:"barracks-drill",buildingId:sel.buildingId!,count:5,field:true})}>Train outdoors</button></div>}
                 {engine&&sel.buildingId&&<BuildingMaintenanceControls engine={engine} buildingId={sel.buildingId}/>}
                 {engine&&sel.buildingId&&<ConstructionSiteControls engine={engine} buildingId={sel.buildingId}/>}
                 {sel.completed&&sel.type==="workshop"&&engine&&sel.buildingId&&<CopperStudyControl engine={engine} workplace={sel.buildingId}/>}
@@ -926,12 +930,10 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                 {sel.completed&&["lumber","townhall"].includes(sel.type||"")&&<button onClick={()=>{if(engine&&sel.buildingId){replantStand(engine.game,sel.buildingId);engine.pushHud();}}}>Replant nearby trees · 1 seed basket each</button>}
                 {sel.completed&&sel.type==="gate"&&<><p className="text-xs">Gate: {engine?.game.state.buildings.find(b=>b.id===sel.buildingId)?.gateMode||"auto"} · {engine?.game.state.buildings.find(b=>b.id===sel.buildingId)?.gateOpen?"open":"closed"}</p>{(["auto","open","closed"] as const).map(mode=><button key={mode} className="rounded-md border border-bronze/40 p-2 text-xs" onClick={()=>{const b=engine?.game.state.buildings.find(b=>b.id===sel.buildingId);if(engine&&b){setGateMode(engine.game,b,mode);engine.pushHud();}}}>{mode==="auto"?"Open in peace, close for enemies":mode==="open"?"Hold open":"Lock gate"}</button>)}</>}
                 {sel.completed&&sel.type==="cornerstone"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){guardFrontier(engine.game,sel.buildingId);engine.pushHud();}}}>Post guards</button>}
-                {sel.completed&&sel.type==="quarry"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){staffQuarry(engine.game,sel.buildingId);engine.pushHud();}}}>Mine stone</button>}
-                {sel.completed&&sel.type==="quarry"&&(["copper","iron"] as const).map(kind=><button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){staffQuarry(engine.game,sel.buildingId,kind);engine.pushHud();}}}>Mine exposed {kind}</button>)}
-                {sel.completed&&sel.type==="quarry"&&engine&&(LODE_KINDS).filter(kind=>{const q=engine.game.state.buildings.find(b=>b.id===sel.buildingId);return !!q&&knownOutcrops(engine.game,q,kind).length>0;}).map(kind=><button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(sel.buildingId){staffQuarry(engine.game,sel.buildingId,kind);engine.pushHud();}}}>Work the {LODE_NAME[kind]}</button>)}
+                {sel.completed&&sel.type==="quarry"&&engine&&(["stone","copper","iron"] as const).map(ore=>{const active=engine.game.state.buildings.find(b=>b.id===sel.buildingId)?.continuousMining?.includes(ore);const toggle=()=>{if(sel.buildingId)void engine.dispatch({kind:'toggle-continuous-mining',buildingId:sel.buildingId,ore}).then(()=>engine.pushHud());};return <div key={ore} className="flex gap-1"><button type="button" className="flex-1 rounded-md border px-2 py-2 text-left text-xs" style={{borderColor:active?'#e3af57':undefined,boxShadow:active?'inset 0 0 0 2px #e3af57':undefined}} onContextMenu={e=>{e.preventDefault();toggle();}} onClick={()=>{if(sel.buildingId)void engine.dispatch({kind:'staff-quarry',buildingId:sel.buildingId,ore}).then(()=>engine.pushHud());}}>Mine {ore}{active?' · continuous':''}</button><button type="button" aria-pressed={!!active} title="Keep miners assigned" onClick={toggle} className="rounded-md border px-2">{active?'↻ On':'↻'}</button></div>;})}
+                {sel.completed&&sel.type==="quarry"&&engine&&(LODE_KINDS).filter(kind=>{const q=engine.game.state.buildings.find(b=>b.id===sel.buildingId);return !!q&&knownOutcrops(engine.game,q,kind).length>0;}).map(kind=><button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(sel.buildingId){void engine.dispatch({kind:'staff-quarry',buildingId:sel.buildingId,ore:kind}).then(()=>engine.pushHud());}}}>Work the {LODE_NAME[kind]}</button>)}
                 {sel.completed&&(sel.type==='market'||sel.type==='townhall')&&engine&&<StrikeSilverPanel engine={engine}/>}
                 {sel.completed&&sel.team===0&&sel.buildingId&&(sel.type==='townhall'||sel.type==='temple'||sel.type==='university')&&engine&&<BuildingAdornPanel engine={engine} buildingId={sel.buildingId} type={sel.type}/>}
-                {sel.completed&&sel.type==='pen'&&engine&&<HusbandryControls engine={engine} pen={sel.buildingId!}/>}
                 {sel.completed&&sel.type==='dock'&&engine&&<BoatControls engine={engine} dock={sel.buildingId}/>}
                 {sel.completed&&(sel.type==='cistern'||sel.type==='greatCistern')&&engine&&(()=>{const b=engine.game.state.buildings.find(x=>x.id===sel.buildingId);if(!b)return null;const stored=cisternStored(b),inflow=cisternInflow(engine.game,b);return <p className="text-xs" aria-label="Cistern storage">Stored fresh water {Math.round(stored)} / {cisternCapacity(b)} L ({Math.round(stored/cisternCapacity(b)*100)}%){inflow>0?` · rain filling ${inflow.toFixed(1)} L/s`:stored<=0?' · empty; waits for rain or carried water':''}</p>;})()}
                 {sel.completed&&sel.type==="townhall"&&engine&&<button type="button"
@@ -939,36 +941,13 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                   disabled={!engine.game.state.units.some(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner)}
                   onClick={()=>engine.standDown()}>Stand down militia</button>}
                 {sel.completed&&sel.type==="dock"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){staffDock(engine.game,sel.buildingId);engine.pushHud();}}}>Assign 2 fishers</button>}
-                {sel.completed&&["townhall","workshop","dock"].includes(sel.type||"")&&<details className="craft-group" key={`transport-${sel.buildingId}`} open={sel.type==="dock"}><summary>Transport</summary><div className="craft-options">
                 {engine&&sel.buildingId&&sel.completed&&sel.team===0&&["townhall","workshop","dock"].includes(sel.type||"")&&<PaidProjects engine={engine} workplaceId={sel.buildingId}/>}
                 {sel.completed&&["townhall","workshop"].includes(sel.type||"")&&<button className="rounded-md border border-bronze/40 p-2 text-left text-xs" onClick={()=>{if(engine&&sel.buildingId){beginPackTaming(engine.game,sel.buildingId);engine.pushHud();}}}>Tame pack goat · 10 food + 2 logs</button>}
-                {sel.completed&&["townhall","workshop","dock"].includes(sel.type||"")&&Object.entries(HAULAGE).filter(([kind])=>kind==="pack"?false:kind==="canoe"?sel.type==="dock":sel.type!=="dock"&&(kind==="sled"||sel.type==="workshop")).map(([kind,h])=>{
-                  const issue=engine?haulageRequirement(engine.game,kind as keyof typeof HAULAGE):null;
-                  return <div key={kind}><button type="button" className="w-full rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!!hud.ended} title={issue||(hud.wood<h.wood||hud.stone<h.stone?`Needs ${h.wood} logs and ${h.stone} stone`:undefined)} onClick={()=>engine?.craftHaulage(kind as keyof typeof HAULAGE,sel.buildingId)}>
-                    <strong>{h.name}</strong><span>{h.wood} logs · {h.stone} stone · ×{h.capacity} load</span>
-                  </button>{issue&&<p className="text-[11px] text-parchment-dim">{issue}</p>}</div>;
-                })}
-                </div></details>}
-                {sel.completed&&["hearth","townhall","workshop","forge"].includes(sel.type||"")&&<details className="craft-group" key={`tools-${sel.buildingId}`} open><summary>Farm tools</summary><div className="craft-options">
-                {sel.completed&&Object.entries(FARM_TOOLS).filter(([kind])=>!!sel.type&&farmToolWorkplace(kind as keyof typeof FARM_TOOLS,sel.type,!!engine?.game.tribe(0).copperExperiment)).map(([kind,f])=>{
-                  const issue=engine?farmToolRequirement(engine.game,kind as keyof typeof FARM_TOOLS):null;
-                  return <div key={kind}><button type="button" className="w-full rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!!hud.ended} title={issue||(hud.wood<f.wood||hud.stone<f.stone||hud.copper<f.copper||hud.iron<f.iron?"Not enough materials in stores":undefined)} onClick={()=>engine?.craftFarmTool(kind as keyof typeof FARM_TOOLS,sel.buildingId)}>
-                    <strong>{f.name}</strong><span>{f.wood} logs{f.stone?` · ${f.stone} stone`:""}{f.copper?` · ${f.copper} copper`:""}{f.iron?` · ${f.iron} iron`:""} · {kind==='woodenArd'?'Animal traction · spring only · replaces hand tool':`+${Math.round((f.harvest-1)*100)}% harvest`}</span>
-                  </button>{issue&&<p className="text-[11px] text-parchment-dim">{issue}</p>}</div>;
-                })}
                 {engine&&<FarmToolRepairControls engine={engine} workplaceId={sel.buildingId}/>}
-                </div></details>}
                 {sel.completed&&engine&&["stonewall","watchtower","barracks","keep","temple","market"].includes(sel.type||"")&&engine.game.tribe(0).age>=2&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Spend 6 dressed stone and 2 lime from the stores to harden this stone building by a quarter, once" onClick={()=>{void engine.dispatch({kind:"face-building",buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Face with dressed stone</button>}
                 {sel.completed&&engine&&sel.type==="watchtower"&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" title="Up to three armed adults climb the tower and stay; each speeds its fire and extends its reach" onClick={()=>{for(const u of engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&u.militia).slice(0,3))void engine.dispatch({kind:"tower-guard",unitId:u.id,buildingId:sel.buildingId??0}).then(()=>engine.pushHud());}}>Man this tower with selected armed adults</button>}
                 {sel.completed&&engine&&["townhall","barracks","warehouse"].includes(sel.type||"")&&<p className="weapon-stock text-xs" title="Weapons are shared village stock; arming moves one from the stores to one adult">{weaponStockText(weaponStockReport(engine.game,0))}</p>}
-                {sel.completed&&["townhall","workshop","forge","barracks"].includes(sel.type||"")&&<details className="craft-group" key={`weapons-${sel.buildingId}`} open={sel.type==="barracks"}><summary>Weapons</summary><div className="craft-options">
-                {sel.completed&&Object.entries(WEAPONS).filter(([kind])=>kind==="blade"?sel.type==="forge":["townhall","barracks","workshop"].includes(sel.type||"")).map(([kind,w])=>(
-                  <button key={kind} type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!!hud.ended} title={hud.age<w.age?"Needs a later age":hud.wood<w.wood||hud.stone<w.stone||hud.copper<w.copper?"Not enough materials in stores":undefined} onClick={()=>engine?.craftWeapon(kind as keyof typeof WEAPONS,sel.buildingId)}>
-                    <strong>{w.name}</strong><span>{w.wood} logs{w.stone?` · ${w.stone} stone`:""}{w.copper?` · ${w.copper} copper`:""} · {w.seconds*(sel.type==="townhall"?3:sel.type==="barracks"?2:1)}s</span>
-                  </button>
-                ))}
-                {sel.completed&&["townhall","barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Arm villagers</button>:null}
-                </div></details>}
+                {sel.completed&&sel.type==="townhall"&&engine&&sel.buildingId?<div className="flex gap-2">{[false,true].map(empire=><button key={String(empire)} className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>{void engine.dispatch({kind:'arm-town',hall:sel.buildingId!,empire}).then(()=>engine.pushHud());}}>{empire?'Arm empire':'Arm locals'}</button>)}</div>:sel.completed&&["barracks","workshop"].includes(sel.type||"")?<button className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>engine?.callToArms()}>Arm villagers</button>:null}
                 {hud.trainOptions
                   .filter((option) => UNITS[option.type].from === sel.type)
                   .map((option) => (
@@ -1130,7 +1109,12 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
             ) : null}
           </>
         )}
-  </>);
+  </>;
+  if(!selMin&&engine&&sel.kind==='building'&&sel.team===0&&sel.type==='pen'&&sel.completed&&sel.buildingId){
+    return <><HusbandryControls engine={engine} pen={sel.buildingId}/>
+     <GameDisclosure label="Expand and maintain pen">{details}</GameDisclosure></>;
+  }
+  return details;
 }
 
 export function TradeBlock({ hud, engine, onOffer }: { hud: HudSnapshot; engine: Engine | null; onOffer:(team:number)=>void }) {

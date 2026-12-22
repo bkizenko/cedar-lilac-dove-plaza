@@ -1,3 +1,6 @@
+import {scopeIdle,scopePeople} from '../ui/hearth/settlementScope';
+import {sendLocalGameReport} from './liveGameReport';
+import {expandCheckpoint,nextFrontierSize} from './frontier';
 import {boxDragIntent} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
@@ -27,6 +30,7 @@ import {seaSurfaceY} from './localWater';
 import {surveyReachFish,waterReachAt} from './waterReach';
 import { compactGrainWorkplace } from './cerealRules';
 import {isWorkplaceTarget,orderWorkAtBuilding} from './workAtBuilding';
+import {campBuildingIssue} from './stoneStages';
 import {beginHousingUpgrade,beginHomeUse,setHousingPaused,housingAdoptionIssue} from './housing';
 import {AutosaveController} from './autosave';
 import {fibreWorkshopPlacementLevel} from '../scene/fibreWorkshop';
@@ -44,6 +48,7 @@ import {animalsWhere,boxAnimalIntent,selectAnimalGroup,addAnimalsToSelection,cli
 import type {WorldRequest} from './worldOptions';
 import {linearStructure,joinedConstructionLine,placeConstructionLine} from './linearConstruction';
 import {buildingCost} from './construction';
+import {penPlacementSummary} from './penPasture';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
 import {bridgeHeight,type BridgeSpan} from './transport';
 import {bridgeQuote,planTeamBridge} from './bridgeSpans';
@@ -51,7 +56,7 @@ import {footingSkip,setFootingSkip} from './forces/foundations';
 import { soilQuality } from "./ecology";
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
-import { encodeGame, decodeGame,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
+import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
@@ -66,10 +71,10 @@ import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
 import { decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
-import { saveGame, loadRaw, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
+import { labSaveKey, saveGame, loadRaw, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
-import { cameraOwnsWheel, wheelZoomFactor } from "./cameraInput";
+import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
 import {newPossession,chooseVillager,liveUnit,followOrder,followSent,taskGiven,takeOver,eyeTowardUnit,handBack,isArmed,meleeTarget,heldLabel,crosshairVerb,type Possession} from "./firstPersonActions";
 import {FIRST_PERSON_RULES,FIRST_PERSON_PREF_KEY,parseFirstPersonPrefs,newMode as newFirstPerson,enter as enterFirstPersonMode,exit as exitFirstPersonMode,stepBody as stepFirstPersonBody,eyePose as firstPersonEye,lookDelta as firstPersonLook,forwardOf as firstPersonForward,walkingDrawLevel,type FirstPersonWorld,type FirstPersonMode} from "./firstPerson";
@@ -93,12 +98,17 @@ export function frameDeltaSeconds(timestamp:number,last:number):number {
 export const FIRST_BOOT_GENERATION=21 as const;
 /** Plain localStorage for the tiny boot marker; an inert store when storage is unavailable. */
 const browserMarkStore=():KeyStore=>{try{if(typeof localStorage!=="undefined")return localStorage;}catch{/* blocked */}return{getItem:()=>null,setItem:()=>{}};};
+// Cosmetic identity is already persistent. Changing a village name must not change its music.
+function identifyScore(audio:GameAudio,game:Game){
+ const skins=game.state?.skins;
+ audio.setScoreIdentity?.(game.state?.seed??0,skins?.people?.id??skins?.slots?.[0]?.id??'hearth');
+}
 export class Engine {
   private productionDeliveries=new ProductionDeliveryChannel();
   /** Native authoritative owner only while the experimental Worker remains parked. */
   subscribeProductionDeliveries(listener:(delivery:ProductionDelivery)=>void){return this.productionDeliveries.subscribe(listener);}
   get productionDeliveryAvailable(){return this.ownerReady&&!this.workerHost;}
-  private bindNativeCallbacks(game:Game){game.onSfx=n=>this.audio.play(n);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
+  private bindNativeCallbacks(game:Game){game.onSfx=(n,at)=>this.audio.play(n,at);game.onProductionDelivery=delivery=>{if(this.game===game&&!this.disposed&&!this.closing&&delivery.team===0)this.productionDeliveries.emit(delivery);};}
   private checkpointSaver?:SimulationCheckpointSaver;
   private get checkpointService(){return this.checkpointSaver??=new SimulationCheckpointSaver({checkpoint:()=>this.authoritativeCheckpoint(),currentEpoch:()=>this.dispatchEpoch,allowed:()=>this.ownerReady});}
   private lifecycleSequence=0;
@@ -126,7 +136,7 @@ export class Engine {
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
-    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(next.game);const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}throw error;}
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
     this.autosave.invalidate();this.simAccumulator=0;this.keyboard.groups.clear();
@@ -139,7 +149,7 @@ export class Engine {
     if(next.host)next.host.projection.setDisplaySettings(quality,this.fps);else{next.game.quality=quality;next.game.muted=muted;this.bindNativeCallbacks(next.game);}
     // Renderer preparation may fail. Keep the real paused owner alive until it succeeds.
     this.sceneBuilding=true;
-    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
+    try{loadProgress.reach('scene');this.gfx?.hold();if(typeof this.view.rebuildSliced==='function')await this.view.rebuildSliced(next.game,{onProgress:f=>loadProgress.advance(f),cancelled:()=>this.disposed,onSlice:sliceDiagnostics('scene')});else this.view.rebuild(next.game);/* a view without sliced support (headless test doubles) rebuilds in one piece */if(this.disposed||!stillCurrent())throw new Error('Village changed during transition');const c=next.game.campOf(0);this.view.look.set(c.x,next.game.height(c.x,c.z)+.55,c.z);identifyScore(this.audio,next.game);this.audio.unlock();this.canvas.focus();if(!next.host)this.profile?.personMethods.attach(next.game);}catch(error){if(next.host&&next.host!==previous.host)next.host.dispose();try{this.gfx?.hold();this.view.rebuild(previous.game);}catch{/* Existing owner and durable checkpoint remain; never construct a fallback village. */}this.sceneBuilding=false;throw error;}
     this.sceneBuilding=false;this.last=0;
     this.workerHost=next.host;this.game=next.game;this.workerBridgeTransition=false;this.dispatchGeneration=(this.dispatchGeneration??1)+1;
     this.dispatchObservedState=next.host?undefined:next.game.state;this.dispatchRevision=0;this.dispatchSequence=0;this.readModelCache?.clear();this.presentationFeedback=null;
@@ -310,9 +320,9 @@ export class Engine {
       await this.installVillageAsync(next,true,()=>this.currentLifecycle(t));this.originalGame=t.game;this.originalWorkerHost=t.host;this.lastLifecycle={operation:'enter-lab',mode:next.host?'worker':'main'};this.pushHud();return true;
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:String(error),5);return false;}finally{this.finishLifecycle(t);}
   }
-  async loadTestSession():Promise<string>{
+  async loadTestSession(automatic=false):Promise<string>{
     if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';const t=this.beginLifecycle();let next:PreparedVillage|undefined;
-    try{const raw=saveStorage.getItem(SAVE_KEY+':test-lab');if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
+    try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
       await this.pauseLifecycleOwner(t);next=await this.prepareVillage(snapshot,!!t.host,true,reveal);if(!this.currentLifecycle(t)){next.host?.dispose();return 'Test Lab load cancelled: village changed';}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));this.lastLifecycle={operation:'load-lab',mode:next.host?'worker':'main'};this.pushHud();return 'Test Lab run loaded.';
     }catch(error){return error instanceof Error?error.message:'Could not load the Test Lab run.';}finally{this.finishLifecycle(t);}
@@ -333,6 +343,10 @@ export class Engine {
   last = 0;
   hudAcc = 0;
   saveAcc = 0;
+  private fastDrawAt=0;
+  private frontierCheckAt=0;
+  private frontierRetryAt=0;
+  private liveReportAt=0;
   private lastSeasonName='';private lastAutosaveTime=-1;
   fpsAcc = 0;
   frames = 0;
@@ -340,7 +354,7 @@ export class Engine {
   drag: { sx: number; sy: number; x: number; y: number } | null = null;
   panDrag: { x: number; y: number } | null = null;
   rotDrag: { x: number; y: number; sx: number; sy: number } | null = null;
-  pinch: { d: number; dist: number } | null = null;
+  private unbindMapPinch?:()=>void;
   keyboard = new KeyboardCommands(this);
   /** First-person mode (src/game/firstPerson.ts). Presentation only: nothing here is saved, the sim keeps running, orders go through leftClick/rightClick at the crosshair. */
   firstPerson:FirstPersonMode={...newFirstPerson(),bobEnabled:(()=>{try{return parseFirstPersonPrefs(localStorage.getItem(FIRST_PERSON_PREF_KEY)).bob;}catch{return false;}})()};
@@ -517,10 +531,8 @@ export class Engine {
       else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice
-      // Music on from the first moment: browsers only allow audio after a gesture, so unlock now and again on the first click/key.
-      try{this.audio.unlock();}catch{/* audio unavailable */}
-      const firstGesture=()=>{try{this.audio.unlock();}catch{/* audio unavailable */}window.removeEventListener('pointerdown',firstGesture);window.removeEventListener('keydown',firstGesture);};
-      window.addEventListener('pointerdown',firstGesture);window.addEventListener('keydown',firstGesture);
+      // GameAudio owns the one-shot gesture listeners and removes them on disposal.
+      try{identifyScore(this.audio,this.game);this.audio.unlock();}catch{/* audio unavailable */}
       loadProgress.reach('scene');this.gfx?.hold();this.view.rebuild(this.game);
       this.homeLook();
       this.view.resize();
@@ -581,6 +593,30 @@ export class Engine {
   hasSavedGame() {
     return hasSave();
   }
+  /** Freeze the authoritative owner, keep protected checkpoints intact, and
+   * wait for IndexedDB. A successful enqueue alone cannot authorize a reload. */
+  async saveForUpdate(reload:()=>void):Promise<string>{
+    if(!this.commandReady||this.game.testMode||this.restoreFailure)return 'Village unavailable. Update postponed.';
+    const t=this.beginLifecycle(),paused=t.game.state.paused;let switching=false;
+    try{
+      await this.pauseLifecycleOwner(t);
+      const result=await this.checkpointService.save('village',false);
+      if(result.status!=='committed'||!result.checkpoint)return result.reason;
+      await saveStorage.flush();
+      if(!this.currentLifecycle(t))return 'Village changed. Update postponed.';
+      if(saveStorage.status().pending||saveStorage.getItem(SAVE_KEY)!==result.checkpoint.serialized)
+        return 'Save could not be confirmed. The village is still open.';
+      reload();switching=true;
+      // Suppress pagehide's second checkpoint while the page is departing.
+      return '';
+    }catch{return 'Could not save and reload. The village is still open.';}
+    finally{
+      if(!switching&&this.currentLifecycle(t)){
+        try{if(!paused){if(t.host)await t.host.dispatch({kind:'pause',paused:false});else t.game.state.paused=false;}}
+        finally{this.finishLifecycle(t);}
+      }
+    }
+  }
   async saveNow():Promise<VillageSaveResult>{
     if(!this.commandReady)return{saved:false,message:'Village transition is still in progress'};
     const epoch=this.dispatchEpoch,lab=this.game.testMode;
@@ -597,12 +633,35 @@ export class Engine {
     if(this.disposed||this.dispatchEpoch!==epoch)return{saved:false,message:'Village changed before protection finished'};
     return{saved:result.status==='committed',message:result.status==='committed'?'Protected village saved':result.reason};
   }
+  async expandMap():Promise<string>{
+    if(!this.commandReady||!this.game.started||this.game.awaitingStart)return 'Open a village first.';
+    const t=this.beginLifecycle(),lab=t.game.testMode;
+    let next:PreparedVillage|undefined;
+    try{
+      await this.pauseLifecycleOwner(t);
+      const before=await this.checkpointService.save(lab?'export':'protected',true);
+      if(!this.currentLifecycle(t))return 'Village changed.';
+      if(before.status!=='committed'||!before.checkpoint)throw Error('Could not secure the original map.');
+      const raw=expandCheckpoint(parseStoredSave(before.checkpoint.serialized) as ReturnType<typeof encodeGame>);
+      next=await this.prepareVillage(raw,!!t.host,lab,t.game.revealMap);
+      if(!this.currentLifecycle(t)){next.host?.dispose();return 'Village changed.';}
+      await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));
+      this.pushHud();
+      return 'Map expanded to '+next.game.world.size+' m across. Save to keep it.';
+    }catch(error){return error instanceof Error?error.message:'Map expansion failed.';}
+    finally{this.finishLifecycle(t);}
+  }
   async exportVillage():Promise<VillageSaveResult>{
     if(!this.commandReady)return{saved:false,message:'Village transition is still in progress'};
     const epoch=this.dispatchEpoch;
     // Export remains available for storage recovery; its payload comes from the owner.
     const result=await this.checkpointService.save('export',true);
     if(this.disposed||this.dispatchEpoch!==epoch)return{saved:false,message:'Village changed before export finished'};
+    if(result.status!=='committed'&&!result.checkpoint&&!this.workerHost&&this.game.started&&!this.game.awaitingStart){
+      // A validator regression must never prevent the player from taking a
+      // recovery copy. This is unvalidated JSON only, not an accepted save.
+      try{const raw={...gameSnapshot(this.game),savedAt:Date.now()};return{saved:false,message:'Recovery file downloaded. Keep it until saving is repaired.',serialized:JSON.stringify(raw)};}catch{/* retain the original failure */}
+    }
     return{saved:result.status==='committed',message:result.status==='committed'?'Village file prepared':result.reason,...(result.checkpoint?{serialized:result.checkpoint.serialized}:{})};
   }
   async importVillage(file:File):Promise<VillageImportResult>{
@@ -636,7 +695,7 @@ export class Engine {
   async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false,seed?:number):Promise<boolean>{
     const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
     try{await this.pauseLifecycleOwner(t);
-      if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
+      if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',!t.game.testMode);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
       loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
       const game=new Game();
       // World making runs in slices between frames (the loading screen shows its stages); same code and random draws as game.reset.
@@ -670,6 +729,7 @@ export class Engine {
     c.addEventListener("pointercancel", this.onPointerUp);
     document.addEventListener("pointerlockchange", this.onLockChange);
     window.addEventListener("wheel", this.onWheel, { passive: false });
+    this.unbindMapPinch=bindMapPinch(c,factor=>this.zoomMap(factor));
     c.addEventListener("contextmenu", (e) => e.preventDefault());
     document.addEventListener("visibilitychange", this.onVis);
   }
@@ -679,6 +739,7 @@ export class Engine {
     this.keys.clear();
     this.simAccumulator = 0;
   };
+  private backgroundTimer:ReturnType<typeof setInterval>|null=null;
   private backgroundCheckpoint:Promise<void>|null=null;
   private requestBackgroundCheckpoint(){
     if(this.disposed||this.closing||this.lifecycleBusy||this.workerBridgeTransition)return;
@@ -690,7 +751,16 @@ export class Engine {
   private onPageHide=()=>{this.requestBackgroundCheckpoint();};
   private onVis=()=>{
     this.keys.clear();this.simAccumulator=0;this.last=0;
-    if(document.visibilityState==='hidden')this.requestBackgroundCheckpoint();
+    if(this.backgroundTimer){clearInterval(this.backgroundTimer);this.backgroundTimer=null;}
+    if(document.visibilityState==='hidden'){
+      this.requestBackgroundCheckpoint();let last=performance.now();
+      this.backgroundTimer=setInterval(()=>{
+        const now=performance.now(),dt=Math.min(1,Math.max(0,(now-last)/1000));last=now;
+        if(this.disposed||this.closing||this.lifecycleBusy||this.workerBridgeTransition||this.game.state.paused||this.game.state.ended||!this.game.started)return;
+        if(this.workerHost)this.workerHost.advanceWallTime(dt);
+        else for(let i=0;i<Math.min(12,Math.ceil(dt*30));i++)this.game.step(1/30);
+      },250);
+    }
     if(document.visibilityState==='visible'){this.view.resize();if(this.audio.ctx?.state==='suspended')void this.audio.ctx.resume();}
   };
 
@@ -714,9 +784,14 @@ export class Engine {
     // Only the bare canvas (or empty page) owns the wheel: any other element, known HUD class or not, scrolls itself.
     if (!cameraOwnsWheel(e.target, this.canvas)) return;
     e.preventDefault();
-    if(this.firstPerson.active)return;
-    this.view.dist *= wheelZoomFactor(e);
+    this.zoomMap(wheelZoomFactor(e));
   };
+
+  /** Share the world zoom path with the minimap and its on-screen controls. */
+  zoomMap(factor:number){
+    if(this.firstPerson.active||this.disposed||this.sceneBuilding||!Number.isFinite(factor)||factor<=0||factor===1)return;
+    this.view.zoomMap(factor);
+  }
 
   private canvasXY(e: PointerEvent) {
     const r = this.canvas.getBoundingClientRect();
@@ -765,7 +840,7 @@ export class Engine {
     const now=performance.now();
     if(!this.drag&&this.view.previewUnitIds)this.view.previewUnitIds=null;
     if(this.game.state.placing||this.loggingMode||this.drag||this.panDrag||this.rotDrag)this.view.hoveredUnitId=null;
-    else if(now>=this.nextHoverAt){this.nextHoverAt=now+80;this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
+    else if(now>=this.nextHoverAt){this.nextHoverAt=now+(this.fps<30?350:160);this.view.hoveredUnitId=this.view.hoverPerson(p.x,p.y,this.game);const animal=this.view.hoveredUnitId===null?this.view.pickWildlife(p.x,p.y,this.game):null;this.canvas.title=animal?(animal.hp>0?`Wild ${animal.species} · click with hunters selected to hunt`:`${animal.species} carcass · ${Math.ceil(animal.carcass?.meat||0)} raw meat remains`):(this.view.hoveredUnitId===null?this.hoverBuildingTitle(p.x,p.y):"");}
     if (this.panDrag) {
       const dx = e.clientX - this.panDrag.x;
       const dy = e.clientY - this.panDrag.y;
@@ -969,7 +1044,7 @@ export class Engine {
         this.updateGhost();this.pushHud();return;
       }
       if(this.game.state.placing==='gate')placeFacingGate(this.game,this.ghostPos,this.gateFacing);
-      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();queueConstruction(this.game,site,[]);}}} // a laid-out site is built: the two nearest free adults are given it, manual or auto
+      else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
       return;
@@ -1056,7 +1131,9 @@ export class Engine {
     }
   }
 
+  private nextGhostAt=0;
   private updateGhost(force=false) {
+    if(this.game.state.placing&&this.game.state.placing!=='farm'&&!force){const now=performance.now();if(now<this.nextGhostAt)return;this.nextGhostAt=now+65;}
     if(this.paintMode&&this.game.state.placing==='farm'){const now=performance.now();if(!force&&now<this.nextFieldPreviewAt)return;this.nextFieldPreviewAt=now+120;this.updatePaintPreview(force);return;}
     // A 131m field has 4,489 full-footprint survey points. Preview at most 5Hz;
     // clicks always refresh the exact pointer and validate again in placeBuilding.
@@ -1210,6 +1287,8 @@ export class Engine {
     if(type!==this.game.state.placing){this.quarterTurn=false;this.turnCount=0;this.sizeTier='small';}
     this.loggingMode = false;
     if (type && this.game.state.ended) return;
+    const lock=type&&campBuildingIssue(this.game,type);
+    if(lock){this.game.banner(lock,4);this.pushHud();return;}
     if(type==="house"&&housingAdoptionIssue(this.game)){this.game.banner(housingAdoptionIssue(this.game)!,5);this.pushHud();return;}
     if(type==="farm"&&cultivationIssue(this.game)){
       this.game.banner(cultivationIssue(this.game)!,5);this.pushHud();return;
@@ -1236,7 +1315,6 @@ export class Engine {
       );
     }
     this.updateGhost();
-    this.audio.play("click");
     this.pushHud();
   }
 
@@ -1318,8 +1396,7 @@ export class Engine {
   }
 
   assignJob(job: Parameters<Game["assignJob"]>[0]) {
-    this.game.assignJob(job);
-    this.pushHud();
+    void this.dispatch({kind:'assign-job',job}).then(()=>this.pushHud());
   }
 
   trade(deal: Parameters<Game["tryTrade"]>[0]) {
@@ -1395,20 +1472,41 @@ export class Engine {
     this.pushHud();
   }
 
+  activeSettlementHall:number|null=null;
   focusIdle() {
+    if(this.activeSettlementHall!==null||this.workerHost){
+      const people=scopeIdle(this.game,this.activeSettlementHall),i=people.findIndex(u=>this.game.selectedUnits().some(s=>s.id===u.id));
+      const u=people[(i+1)%people.length];if(!u)return;
+      if(this.workerHost)this.workerHost.select({selectedUnitIds:[u.id]});else this.game.selectEntity(u);
+      this.view.look.set(u.x,u.y+.5,u.z);this.pushHud();return;
+    }
     const u = this.game.focusIdleWorker();
     if (u) this.view.look.set(u.x, u.y + 0.5, u.z);
     this.pushHud();
   }
 
+  cycleBuilding(direction=1) {
+    const current=this.game.state.selBld;if(!current)return;
+    const peers=this.game.state.buildings.filter(b=>b.type===current.type&&b.team===current.team&&b.hp>0&&(b.team===0||this.game.exploredAt(b.x,b.z))).sort((a,b)=>a.id-b.id);
+    if(peers.length<2)return;const i=peers.findIndex(b=>b.id===current.id),b=peers[(i+direction+peers.length)%peers.length];
+    if(this.workerHost)this.workerHost.select({selectedUnitIds:[],selectedBuildingId:b.id});else this.game.selectEntity(b);this.view.look.set(b.x,this.game.height(b.x,b.z)+.5,b.z);this.pushHud();
+  }
+
   cycleVillager(direction=1) {
+    if(this.activeSettlementHall!==null||this.workerHost){
+      const people=scopePeople(this.game,this.activeSettlementHall).sort((a,b)=>a.id-b.id),i=people.findIndex(u=>this.game.selectedUnits().some(s=>s.id===u.id));
+      if(!people.length)return;
+      const u=people[i<0?(direction<0?people.length-1:0):(i+direction+people.length)%people.length];
+      if(this.workerHost)this.workerHost.select({selectedUnitIds:[u.id]});else this.game.selectEntity(u);
+      this.view.look.set(u.x,u.y+.5,u.z);this.canvas.focus();this.pushHud();return;
+    }
     const u=this.game.cycleVillager(direction);
     if(u)this.view.look.set(u.x,u.y+0.5,u.z);
     this.canvas.focus();this.pushHud();
   }
 
   focusHome() {
-    const c = this.game.campOf(0);
+    const c = this.game.state.buildings.find(b=>b.id===this.activeSettlementHall&&b.team===0&&b.hp>0&&b.type==='townhall'&&this.game.finished(b))??this.game.campOf(0);
     this.view.look.set(c.x, this.game.height(c.x, c.z) + 0.5, c.z);
     this.canvas.focus();
   }
@@ -1426,8 +1524,8 @@ export class Engine {
   }
 
   setSpeed(s: number) {
-    if(this.workerHost)return this.dispatch({kind:'speed',speed:s>=8?8:s===4||s===3?4:s===2?2:1,resume:true});
-    this.game.state.speed = s >= 8 ? 8 : s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
+    if(this.workerHost)return this.dispatch({kind:'speed',speed:s>=16?16:s>=8?8:s===4||s===3?4:s===2?2:1,resume:true});
+    this.game.state.speed = s >= 16 ? 16 : s >= 8 ? 8 : s === 4 || s === 3 ? 4 : s === 2 ? 2 : 1;
     this.game.state.paused = false;
     this.pushHud();
   }
@@ -1440,7 +1538,7 @@ export class Engine {
     if (!this.audio.proc.active) return;
     try {
       const L = this.view.look;
-      for (const h of strikes) { const dx = h.x - L.x, dz = h.z - L.z; if (Math.hypot(dx, dz) < 90) this.audio.proc.playSfx(h.kind, dx, dz, this.view.dist, this.view.yaw); }
+      if(!document.hidden&&!this.game.state.paused)for (const h of strikes) { const dx = h.x - L.x, dz = h.z - L.z; if (dx*dx+dz*dz < 90*90&&this.game.visibleAt(h.x,h.z)) this.audio.proc.playSfx(h.kind, dx, dz, this.view.dist, this.view.yaw); }
     } catch { /* audio must never break the frame */ }
     try {
       const now = performance.now();
@@ -1449,14 +1547,14 @@ export class Engine {
         this.audioProbeAt = now;
         this.audioWorld = probeWorld(this.game, { x: this.view.look.x, z: this.view.look.z, yaw: this.view.yaw, dist: this.view.dist }, this.game.state.seed, paused, this.game.musicMood(), false);
       }
-      this.audio.updateWorld(dt, { ...this.audioWorld, paused });
+      this.audio.updateWorld(dt, { ...this.audioWorld, paused, listener:{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist} });
     } catch {
       /* audio must never break the frame */
     }
   }
 
   toggleMute() {
-    this.game.muted = !this.game.muted;
+    this.game.muted = !this.audio.settings.muted;
     this.audio.setMuted(this.game.muted);
     this.pushHud();
   }
@@ -1694,6 +1792,7 @@ export class Engine {
       const frameGap=this.profile.frame(t);
       const workerWallDt=Number.isFinite(t)&&Number.isFinite(this.last)&&this.last>0?Math.max(0,(t-this.last)/1000):0;
       const dt = frameDeltaSeconds(t,this.last);
+      const cameraDt = cameraFrameSeconds(t,this.last);
       this.last = t;
       this.frames++;
       this.fpsAcc += frameGap/1000;
@@ -1702,18 +1801,6 @@ export class Engine {
         if(this.workerHost)this.workerHost.projection.setDisplaySettings(this.view.quality,Math.round(this.fps));else this.game.fps = Math.round(this.fps);
         this.frames = 0;
         this.fpsAcc = 0;
-      }
-
-      this.view.pan.x = 0;
-      this.view.pan.z = 0;
-      if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) this.view.pan.z += 1;
-      if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) this.view.pan.z -= 1;
-      if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) this.view.pan.x -= 1;
-      if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) this.view.pan.x += 1;
-      if(this.firstPerson.active){this.view.pan.x=0;this.view.pan.z=0;}
-      else{
-      if (this.keys.has("KeyQ")) this.view.yaw += 0.9 * dt;
-      if (this.keys.has("KeyE")) this.view.yaw -= 0.9 * dt;
       }
 
       if (this.view.lost) {
@@ -1736,6 +1823,7 @@ export class Engine {
         this.simAccumulator=scheduling.pendingSeconds;
         this.profile.recordScheduling(scheduling);
       }
+      identifyScore(this.audio,this.game);
       this.audio.setMood(
         this.game.musicMood(),
         this.game.tribe(0).age,
@@ -1746,26 +1834,48 @@ export class Engine {
         this.game.isNight(),
       );
       this.updateProceduralAudio(dt);
-      if(!this.firstPerson.active){
-      if (this.keys.has("PageUp")) this.view.dist *= Math.exp(-dt);
-      if (this.keys.has("PageDown")) this.view.dist *= Math.exp(dt);
+      if(this.firstPerson.active||document.hidden){
+        this.view.pan.x=0;this.view.pan.z=0;
+      }else{
+        const motion=mapKeyMotion(this.keys,this.view.pan,cameraDt);
+        this.view.yaw+=motion.yaw;
+        if(motion.zoom!==1)this.zoomMap(motion.zoom);
       }
       this.updateFirstPerson(dt);
-      this.view.updateCamera(dt);
+      this.view.updateCamera(cameraDt);
       if (this.keyboard.mode) this.keyboard.center();
       this.updateGhost();
-      this.profile.measure('scene',()=>this.view.sync(this.game, dt));
-      this.profile.measure('draw',()=>this.view.render());
+      const speed=this.game.state.speed;
+      const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
+      if(!fast||performance.now()>=this.fastDrawAt){
+        this.fastDrawAt=performance.now()+(speed>=16?125:speed>=8?66:33);
+        this.profile.measure('scene',()=>this.view.sync(this.game, dt));
+        this.profile.measure('draw',()=>this.view.render());
+      }
       if(loadProgress.isLoading())loadProgress.finish(); // first drawn frame ends the loading screen
       this.profile.recordRenderer(this.view.latestRenderMetrics);
-      if(!this.workerHost){const n=this.gfx.observe(frameGap);if(n){try{this.game.banner(n.text,5);}catch{/* courtesy */}}}
+      {const n=this.gfx.observe(frameGap);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
-      if (this.hudAcc > 0.12) {
+      if (this.hudAcc > (fast?0.35:0.18)) {
         this.hudAcc = 0;
         this.profile.measure('interface',()=>this.pushHud());
       }
       {const sname=this.game.seasonMix().name;if(this.lastSeasonName&&sname!==this.lastSeasonName&&this.saveAcc>3)this.saveAcc=19;this.lastSeasonName=sname;}
+      // Only real explorers approaching an edge can grow the world. The normal
+      // checkpoint lifecycle protects the occupied map before loading its outer ring.
+      const now=performance.now();
+      if(now>=this.frontierCheckAt&&this.commandReady&&!this.game.testMode&&this.game.started&&!this.game.state.paused){
+        this.frontierCheckAt=now+3000;
+        const state=this.game.state,size=this.game.world.size;
+        if(now>=this.frontierRetryAt&&nextFrontierSize(state)>0&&state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.boat&&state.boats?.some(b=>b.id===u.boat!.id&&b.exploration))&&Math.max(Math.abs(u.x),Math.abs(u.z))>size/2-45)){
+          this.frontierRetryAt=now+120000;const wasPaused=state.paused,speed=([1,2,4,8,16].includes(state.speed)?state.speed:1) as 1|2|4|8|16,look=this.view.look.clone();
+          void this.expandMap().then(async message=>{if(message.startsWith('Map expanded')){this.view.look.copy(look);await this.dispatch({kind:'speed',speed,resume:!wasPaused});this.presentationNotice('Explorers charted a wider frontier.',5);}else this.presentationNotice(message,4);}).catch(()=>{});
+        }
+      }
+      if(now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
+        this.liveReportAt=now+15000;sendLocalGameReport(this.game,this.fps);
+      }
       this.saveAcc += dt;
       if (this.saveAcc > 18) {
         this.saveAcc = 0;
@@ -1784,14 +1894,17 @@ export class Engine {
   };
 
   pushHud() {
-    if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;this.hud({...this.workerHost.hud,fps:this.fps,banner:notice});}return;}
+    if(this.workerHost){if(this.workerHost.ready){const notice=this.presentationFeedback&&this.presentationFeedback.expires>performance.now()?this.presentationFeedback.message:this.workerHost.hud.banner;const hud=this.workerHost.hud;
+      const plotSummary=hud.placing==='pen'?[penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen')),hud.plotSummary].filter(Boolean).join(' · '):hud.plotSummary;
+      this.hud({...hud,plotSummary,muted:this.audio?.settings?.muted??this.workerHost.hud.muted,fps:this.fps,banner:notice});}return;}
     try {
       const type=this.game.state.placing;
       const cost=type?buildingCost(type,this.game,0,this.plotSize,this.bridgeSpan):null;
       const sections=type&&linearStructure(type)&&this.plotStart?joinedConstructionLine(this.game.state.buildings,type,this.plotStart,this.ghostPos).length:1;
       const materials=cost?Object.entries(cost).filter(([,amount])=>amount>0).map(([kind,amount])=>`${amount*sections} ${kind==='wood'?'logs':kind}`).join(' · '):'';
-      const summary=type?`${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
-      this.hud({...this.game.snapshot(),plotSummary:summary});
+      const capacity=type==='pen'?penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen'))+' · ':'';
+      const summary=type?`${capacity}${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
+      this.hud({...this.game.snapshot(),muted:this.audio?.settings?.muted??this.game.muted,plotSummary:summary});
     } catch (err) {
       console.error(err);
     }
@@ -1830,6 +1943,7 @@ export class Engine {
     window.removeEventListener("blur", this.onBlur);
     window.removeEventListener("pagehide",this.onPageHide);
     window.removeEventListener("beforeunload",this.onPageHide);
+    if(this.backgroundTimer)clearInterval(this.backgroundTimer);
     document.removeEventListener("visibilitychange", this.onVis);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     this.canvas.removeEventListener("pointermove", this.onPointerMove);
@@ -1839,6 +1953,7 @@ export class Engine {
     document.removeEventListener("pointerlockchange", this.onLockChange);
     if(this.firstPerson.active)this.exitFirstPerson();
     window.removeEventListener("wheel", this.onWheel);
+    this.unbindMapPinch?.();
     this.view.dispose();
     this.audio.dispose();
 

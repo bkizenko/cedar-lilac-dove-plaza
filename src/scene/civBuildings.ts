@@ -58,7 +58,7 @@ const mk=(civ:CivId,ctx:CivContext,r:Rng):G=>{const parts:Part[]=[],m=(s:Slot)=>
 const jit=(r:Rng,a:number)=>1+(r()-.5)*2*a;
 /** Poorest local dwelling per civ (era 0-1). Every one must read as a HUT at a glance: a wall, a clearly separate roof mass that overhangs it,
  * and a dark framed doorway 0.95 m wide x 1.65 m tall (a person is ~1.7 m) on the +Z (entry) face. */
-const POOR:Record<CivId,string>={sandrill:'cave',nilemark:'hut',tigrane:'dome',hanrei:'hut',vedara:'hut',aureline:'hut',sahelan:'conehut',quillan:'sod',kaaltun:'hut',mekhari:'raft',brythen:'lean',rusvolt:'dugout',steppan:'tent',skoldar:'longhut'};
+const POOR:Record<CivId,string>={sandrill:'cave',nilemark:'hut',tigrane:'brick',hanrei:'hut',vedara:'hut',aureline:'hut',sahelan:'conehut',quillan:'sod',kaaltun:'hut',mekhari:'raft',brythen:'lean',rusvolt:'dugout',steppan:'tent',skoldar:'longhut'};
 export const POOR_KIND=POOR;
 const lum=(h:string)=>{const n=parseInt(h.slice(1),16);return .2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255);};
 /** The darkest of the civ's own swatches: the doorway opening (civ tables have no black slot, so the opening is its darkest tone). */
@@ -75,11 +75,15 @@ function hutDoor(g:G,x:number,z:number,wd=.95,h=1.65){
 /** Civs whose poorest dwelling is a plain round hut also build one of two alternative forms, picked per building. */
 const POOR_ALT:Partial<Record<CivId,string[]>>={nilemark:['flat','flat','hut'],hanrei:['hipbox','hut','hipbox'],vedara:['hut','hipbox'],aureline:['hut','sod','hut'],kaaltun:['hipbox','hut'],sahelan:['conehut','conehut','flat']};
 /** Variety pass: every civ also builds 2 to 3 alternative hut forms (kept recognisably its own). */
-const POOR_ALT_RICH:Partial<Record<CivId,string[]>>={sandrill:['cave','cave','flat','hipbox'],tigrane:['dome','dome','hut','flat'],quillan:['sod','sod','lean','hut'],mekhari:['raft','hipbox','hut','longhut'],brythen:['lean','sod','longhut','hut'],rusvolt:['dugout','sod','longhut'],steppan:['tent','tent','conehut','hut'],skoldar:['longhut','sod','hipbox','hut'],nilemark:['flat','flat','hut'],hanrei:['hipbox','hut','hipbox'],vedara:['hut','hipbox'],aureline:['hut','sod','hut'],kaaltun:['hipbox','hut'],sahelan:['conehut','conehut','flat']};
+const POOR_ALT_RICH:Partial<Record<CivId,string[]>>={sandrill:['cave','cave','flat','hipbox'],tigrane:['brick','brick','hipbox','flat'],quillan:['sod','sod','lean','hut'],mekhari:['raft','hipbox','hut','longhut'],brythen:['lean','sod','longhut','hut'],rusvolt:['dugout','sod','longhut'],steppan:['tent','tent','conehut','hut'],skoldar:['longhut','sod','hipbox','hut'],nilemark:['flat','flat','hut'],hanrei:['hipbox','hut','hipbox'],vedara:['hut','hipbox'],aureline:['hut','sod','hut'],kaaltun:['hipbox','hut'],sahelan:['conehut','conehut','flat']};
 /** Per-building proportions: wall size, height, roof pitch and overhang vary so no two huts in a village share a silhouette. */
 function poor(g:G):Out{
  const n0=g.parts.length,pr=seededRandom((g.r()*4294967296)>>>0),RO=range(pr,.9,1.14),RR=range(pr,.78,1.38),on=getHutVariety(),plan=on?hutPlan(pr):HUT.plan;HUT.plan=plan;const out=poorBase(g);
- for(let i=n0;i<g.parts.length;i++){const p=g.parts[i];if(p.lod===2&&!p.ends&&(p.shape==='cone'||p.shape==='prism'||p.shape==='hip'||p.shape==='sphere')&&p.pos[1]>.9)g.parts[i]={...p,size:[p.size[0]*RO,p.size[1]*RR,p.size[2]*RO]};}
+ for(let i=n0;i<g.parts.length;i++){const p=g.parts[i];if(p.lod===2&&!p.ends&&(p.shape==='cone'||p.shape==='prism'||p.shape==='hip')&&p.pos[1]>.9)g.parts[i]={...p,size:[p.size[0]*RO,p.size[1]*RR,p.size[2]*RO]};}
+ // Radial rafters meet at one crown. Vary the diameter without pulling a circular hut into an egg.
+ if(on&&g.parts.slice(n0).some(p=>p.shape==='cone'&&p.lod===2)){
+  const radius=Math.sqrt(plan.kx*plan.kz);plan.kx=radius;plan.kz=radius;
+ }
  const mm=(s:Slot)=>matId(g.civ,s) as Part['mat'];
  if(on)varyHut(g.parts,n0,{wall:mm('wall'),wall2:mm('wall2'),roof:mm('roof'),trim:mm('trim'),accent:mm('accent'),cloth:mm('cloth'),ground:mm('ground'),dark:mm(darkSlot(g))},pr,{wealth:g.wealth,wear:g.wear,plan,footprint:{w:g.w,d:g.d}});
  HUT.plan={kx:1,kz:1,apse:false,doorK:[1,1],doorSpread:1};
@@ -91,7 +95,14 @@ function poorBase(g:G):Out{const {w,d,r}=g,alt=(getHutVariety()?POOR_ALT_RICH:PO
   case 'flat':{const bw=W*range(r,1,1.25),bd=W*range(r,.85,1.05),wh=range(r,1.8,2.3);g.B('wall',[bw,wh,bd],[0,0,0],2);g.B('wall2',[bw+.12,.26,bd+.12],[0,wh,0],2);g.B('roof',[bw*.84,.08,bd*.84],[0,wh+.2,0],1);
    for(let i=0;i<3;i++)g.parts.push(part('cylinder',matId(g.civ,'trim') as Part['mat'],[.11,bw*.96,.11],[0,wh+.26+i*.0,-bd*.3+i*bd*.3],0,[0,0,Math.PI/2],5));hutDoor(g,dx,bd/2+.02);return {entry:{x:dx,z:bd/2+.5,width:.95}};}
   case 'hipbox':{const bw=W*range(r,1,1.2),bd=W*range(r,.9,1.1),wh=range(r,1.7,2.1);g.B('wall',[bw,wh,bd],[0,0,0],2);g.B('wall2',[bw+.1,.3,bd+.1],[0,0,0],1);g.parts.push({...part('hip',matId(g.civ,'roof') as Part['mat'],[bw*1.3,range(r,1,1.5),bd*1.3],[0,wh-.05,0],2),inset:bd*.3});hutDoor(g,dx,bd/2+.02);return {entry:{x:dx,z:bd/2+.5,width:.95}};}
-  case 'dome':{const wh=1.65;g.Cy('wall',W,wh,[0,0,0],2,10);g.Pr('sphere','wall',[W*1.04,W*.85,W*1.04],[0,wh-.1,0],2,undefined,10);g.Cy('wall2',W*1.06,.14,[0,wh-.12,0],1,10);hutDoor(g,dx,R*.951+.03,.9,1.55);return {entry:{x:dx,z:R+.5,width:.9}};}
+  case 'brick':{
+   const wh=1.94+.22*(h-1.6),bd=W*.9;
+   g.B('wall',[W,wh,bd],[0,0,0],2);
+   g.B('roof',[W+.26,.19,bd+.26],[0,wh,0],2);
+   for(const x of[-1,1])g.B('wall2',[.2,.25,bd+.22],[x*W*.5,wh+.18,0],1);
+   for(const x of[-1,0,1])g.B('trim',[.13,.13,.32],[x*W*.33,wh-.06,bd*.5+.07],0);
+   hutDoor(g,dx,bd*.5+.03);return {entry:{x:dx,z:bd*.5+.5,width:.95}};
+  }
   case 'conehut':{g.Cy('wall',W,1.8,[0,0,0],2,10);g.Pr('cone','roof',[W*1.45,2.4,W*1.45],[0,1.65,0],2,undefined,10);hutDoor(g,dx,R*.951+.03,.85,1.65);g.Cy('trim',W*1.02,.12,[0,1.35,0],1,10);return {entry:{x:dx,z:R+.5,width:.9}};}
   case 'sod':{const bw=W*1.15,bd=W*.95,wh=1.75;g.B('wall',[bw,wh,bd],[0,0,0],2);g.Pr('prism','roof',[bw+.7,1.5,bd+.7],[0,wh-.05,0],2);g.B('wall2',[bw+.2,.3,bd+.2],[0,0,0],1);hutDoor(g,dx,bd/2+.02);return {entry:{x:dx,z:bd/2+.5,width:.95}};}
   case 'lean':{const bw=W*1.0,bd=W*1.0,wh=1.6;g.B('wall',[bw,wh,bd],[0,0,0],2);g.Pr('prism','roof',[bw+.6,2.2,bd+.8],[0,wh-.05,0],2);g.post('trim',-bw/2,bd/2+.1,wh+.4,.14,1);g.post('trim',bw/2,bd/2+.1,wh+.4,.14,1);hutDoor(g,dx,bd/2+.02,.9,1.5);return {entry:{x:dx,z:bd/2+.5,width:.9}};}
@@ -114,7 +125,7 @@ const HOUSE:Record<CivId,(g:G)=>Out>={
  tigrane:g=>{const {w,d,r}=g,W=w*.88,D=d*.88,h=range(r,3,3.6),t=.45,cw=Math.min(W,D)*.36;
   for(const [x,z,sx,sz] of[[0,-D/2+t/2,W,t],[-W/2+t/2,0,t,D-2*t],[W/2-t/2,0,t,D-2*t]] as [number,number,number,number][])g.B('wall',[sx,h,sz],[x,0,z],2);
   for(const s of[-1,1])g.B('wall',[(W-cw)/2,h,t],[s*(cw/2+(W-cw)/4),0,D/2-t/2],2);for(let i=0;i<4;i++)g.B('wall2',[W*.96,.07,t+.02],[0,.6+i*.8,-D/2+t/2],0);
-  g.parts.push(part('cylinder',matId(g.civ,'roof') as Part['mat'],[W*.28,W*.9,W*.28],[-W*.45,h+W*.14,-D*.25],2,[0,0,Math.PI/2],10));g.parts.push(part('cylinder',matId(g.civ,'roof') as Part['mat'],[W*.28,W*.9,W*.28],[-W*.45,h+W*.14,D*.1],2,[0,0,Math.PI/2],10));
+  for(const z of[-D*.25,D*.1])g.Pr('prism','roof',[D*.36,.85,W+.16],[0,h,z],2,[0,Math.PI/2,0]);
   g.B('trim',[cw+.5,.3,t+.1],[0,h-.1,D/2-t/2],1);g.B('wall2',[1.3,.9,1.3],[0,0,0],0);g.banner(W/2-.5,D/2-.5,h+2);return {entry:{x:0,z:D/2,width:cw}};},
  hanrei:g=>{const {w,d,r}=g,W=w*.76*jit(r,.05),D=d*.7,h=range(r,2.6,3.1),z0=-d*.08,pl=.45;g.B('accent',[W+.5,pl,D+.5],[0,0,z0],2);g.B('wall',[W*.9,h,D*.82],[0,pl,z0],2);
   for(let i=0;i<=4;i++)for(const s of[-1,1])g.post('wall2',-W*.45+i*W*.225,z0+s*D*.41,h,.2,2);for(let i=0;i<3;i++)g.B('wall2',[.06,h*.75,D*.8],[-W*.3+i*W*.3,pl+.1,z0],0);
@@ -122,7 +133,7 @@ const HOUSE:Record<CivId,(g:G)=>Out>={
   g.Pr('box','wall2',[.25,.3,.25],[0,pl+h+rise,z0],1);g.door(g.off*.3,z0+D*.41+.05,1.1,1.9);for(const s of[-1,1])g.post('wall2',s*W*.3,z0+D*.5+.8,h*.9,.15,1);g.B('wall2',[W*.7,.18,.2],[0,pl+h*.9,z0+D*.5+.8],1);return {entry:{x:g.off*.3,z:z0+D*.5+.8,width:1.2}};},
  vedara:g=>{const {w,d,r}=g,W=w*.9,D=d*.9,rw=Math.min(2.4,W*.3),h=range(r,3,3.8);
   g.B('wall',[W,h,rw],[0,0,-D/2+rw/2],2);for(const s of[-1,1])g.B('wall',[rw,h,D-rw],[s*(W/2-rw/2),0,-rw/2+0],2);g.B('wall',[(W-1.8)/2,h*.85,rw*.6],[-(W-1.8)/4-.9,0,D/2-rw*.3],2);g.B('wall',[(W-1.8)/2,h*.85,rw*.6],[(W-1.8)/4+.9,0,D/2-rw*.3],2);
-  g.B('trim',[W,.18,rw+.1],[0,h,-D/2+rw/2],1);for(const [sx,sz] of[[-1,-1],[1,-1]] as [number,number][]){const x=sx*(W/2-.9),z=sz*(D/2-.9);for(const a of[-1,1])for(const b of[-1,1])g.post('trim',x+a*.45,z+b*.45,1.7,.1,1);g.parts.push(part('box',matId(g.civ,'trim') as Part['mat'],[1.1,.15,1.1],[x,h+1.6,z],1));g.Pr('sphere','roof',[1.1,.9,1.1],[x,h+1.7,z],2);}
+  g.B('trim',[W,.18,rw+.1],[0,h,-D/2+rw/2],1);for(const [sx,sz] of[[-1,-1],[1,-1]] as [number,number][]){const x=sx*(W/2-.9),z=sz*(D/2-.9);for(const a of[-1,1])for(const b of[-1,1])g.post('trim',x+a*.45,z+b*.45,h+1.7,.1,1);g.parts.push(part('box',matId(g.civ,'trim') as Part['mat'],[1.1,.15,1.1],[x,h+1.6,z],1));g.Pr('pyramid','roof',[1.38,.76,1.38],[x,h+1.7,z],1);}
   g.B('wall2',[1.5,.45,1.5],[0,0,0],1);g.Cy('accent',.3,.8,[0,.45,0],0,6);g.door(0,D/2-rw*.3+rw*.3+.02,1.4,2);return {entry:{x:0,z:D/2,width:1.8}};},
  aureline:g=>{const {w,d,r}=g,W=w*.9,D=d*.9,h=range(r,2.6,3.2),t=.35,rh=range(r,.8,1.1);
   for(const [x,z,sx,sz] of[[0,-D/2+t/2,W,t],[-W/2+t/2,0,t,D-2*t],[W/2-t/2,0,t,D-2*t]] as [number,number,number,number][])g.B('wall',[sx,h,sz],[x,0,z],2);
@@ -152,7 +163,7 @@ const HOUSE:Record<CivId,(g:G)=>Out>={
   for(let i=0;i<courses;i++)for(const s of[-1,1]){const ext=(i%2?.17:0);g.parts.push(part('cylinder',matId(g.civ,'wall') as Part['mat'],[ch*.95,W+.3+ext,ch*.95],[W/2+.15+ext,i*ch+ch*.5,z0+s*(D/2-.1)],1,[0,0,Math.PI/2],6));}
   for(let i=0;i<courses;i+=2)for(const s of[-1,1])g.parts.push(part('cylinder',matId(g.civ,'wall') as Part['mat'],[ch*.95,D+.3,ch*.95],[s*(W/2-.1),i*ch+ch*.5,z0-D/2-.15],0,[Math.PI/2,0,0],6));
   const rise=W*.42;g.Pr('prism','roof',[D*1.2,rise,W*1.15],[0,h,z0],2,[0,0,0]);g.B('trim',[1.3,.2,.12],[g.off*.2,1.95,z0+D/2+.12],0);g.door(g.off*.2,z0+D/2-.05,.8,1.7);g.Cy('wall2',.45,1.5,[W*.3,h,z0-D*.2],1,6);return {entry:{x:g.off*.2,z:z0+D/2+.1,width:.9}};},
- steppan:g=>{const {w,d,r}=g,R=Math.min(w,d)*.38*jit(r,.06),h=range(r,1.5,1.8);g.Cy('wall',2*R,h,[0,0,0],2,14);g.Pr('sphere','roof',[2*R*1.08,R*.95,2*R*1.08],[0,h*.9,0],2);g.Cy('trim',R*.5,.18,[0,h*.9+R*.9,0],1,10);g.B('accent',[.9,1.4,.08],[g.off*.2,0,R+.0],0);
+ steppan:g=>{const {w,d,r}=g,R=Math.min(w,d)*.38*jit(r,.06),h=range(r,1.5,1.8);g.Cy('wall',2*R,h,[0,0,0],2,14);g.Cy('roof',2*R*1.12,R*.58,[0,h,0],2,12,R*.45);g.Cy('trim',R*.5,.18,[0,h+R*.58,0],1,10);g.B('accent',[.9,1.4,.08],[g.off*.2,0,R+.0],0);
   g.Cy('trim',2*R*1.02,.12,[0,h*.8,0],0,14);if(g.wealth>.4)g.banner(R*1.4,R*.2,3.2);g.Pr('box','wall2',[.8,.5,.5],[-R*1.2,0,R*.3],0);return {entry:{x:g.off*.2,z:R+.3,width:.9}};},
  skoldar:g=>{const {w,d,r}=g,W=w*.88,D=d*.5*jit(r,.07),h=range(r,1.4,1.8),z0=-d*.1;g.B('wall',[W*1.05,h*.8,D*1.3],[0,0,z0],2);g.B('wall2',[W*.9,h,D*.95],[0,0,z0],2);g.Pr('prism','roof',[D*1.3,range(r,1.2,1.7),W*1.05],[0,h*.8,z0],2,[0,0,0]);
   for(let i=0;i<pick(r,[6,8]);i++)g.B('wall2',[.1,h*.9,.1],[-W*.45+i*W*.9/7,0,z0+D*.5+.02],0);g.B('accent',[.9,1.4,.1],[g.off*.3,0,z0+D*.5+.04],0);for(const s of[-1,1])g.Pr('cone','trim',[.3,.9,.3],[s*W*.5,h*.8+.9,z0],0,[0,0,-s*.5],5);
@@ -175,7 +186,7 @@ const CIVIC:Record<CivId,(g:G)=>Out>={
  hanrei:g=>{const {w,d,r}=g,tiers=pick(r,[3,4,5]);let W=Math.min(w,d)*.8,y=.5;g.B('accent',[W*1.3,.5,W*1.3],[0,0,0],2);for(let i=0;i<tiers;i++){const h=2.2-i*.1,rise=.9;g.B(i%2?'wall':'wall',[W*.78,h,W*.78],[0,y,0],2);for(const sx of[-1,1])for(const sz of[-1,1])g.post('wall2',sx*W*.37,sz*W*.37,h,.16,1);g.Pr('hip','roof',[W*1.28,rise,W*1.28],[0,y+h,0],2);for(const sx of[-1,1])for(const sz of[-1,1])g.Pr('wedge','roof',[.7,.35,.7],[sx*W*.62,y+h+.05,sz*W*.62],0,[0,Math.atan2(sx,sz)+Math.PI,0]);y+=h+rise*.7;W*=.82;}
   g.Pr('cone','accent',[.35,1.6,.35],[0,y,0],1,undefined,6);g.door(0,W*.39/.82/1.0+.8,1.2,2);g.parts[g.parts.length-1]={...g.parts[g.parts.length-1],pos:[0,.5,Math.min(w,d)*.8*.39+.02]};g.banner(w*.42,d*.4,5);return {entry:{x:0,z:Math.min(w,d)*.65,width:1.4}};},
  vedara:g=>{const {w,d,r}=g,sw=w*.4,sh=range(r,2.6,3.2),zs=-d*.2;g.B('wall',[sw,sh,sw],[0,0,zs],2);let y=sh,s=sw*.9;const n=pick(r,[5,6,7]);for(let i=0;i<n;i++){const hh=1.1-i*.07;g.Cy('wall2',s,hh,[0,y,zs],2,4,s*.86);g.parts[g.parts.length-1]={...g.parts[g.parts.length-1],rot:[0,Math.PI/4,0]};y+=hh;s*=.8;}
-  g.Cy('trim',s*1.6,.35,[0,y,zs],1,10);g.Pr('sphere','accent',[s*1.1,.5,s*1.1],[0,y+.35,zs],1);g.Cy('accent',.1,.8,[0,y+.8,zs],0,5);
+  g.Cy('trim',s*1.6,.35,[0,y,zs],1,10);g.Pr('pyramid','roof',[s*1.1,.5,s*1.1],[0,y+.35,zs],1);g.Cy('accent',.1,.8,[0,y+.8,zs],0,5);
   g.B('wall',[sw*.8,2.4,sw*.6],[0,0,zs+sw*.7],2);g.Pr('pyramid','roof',[sw*.9,1.4,sw*.7],[0,2.4,zs+sw*.7],2);for(let i=0;i<4;i++)g.B('wall2',[w*.5+i*.9,.2,.5],[0,i*.2,d*.2+(3-i)*.5],1);g.B('wall2',[w*.9,.2,d*.12],[0,0,d*.42],1);if(g.wealth>.4)g.banner(w*.4,d*.3,4.6);return {entry:{x:0,z:d*.35,width:2.2}};},
  aureline:g=>{const {w,d,r}=g,W=w*.84,D=d*.84,n=pick(r,[4,6]),colH=range(r,3.4,4.2),sty=.2*3,z0=-d*.02;for(let i=0;i<3;i++)g.B('wall2',[W+.4-i*.3,.22,D+.4-i*.3],[0,i*.22,z0],2);
   g.B('wall',[W*.62,colH,D*.62],[0,sty*.7,z0-D*.06],2);for(let i=0;i<n;i++){const x=-W*.42+i*W*.84/(n-1);g.Cy('wall',.5,colH,[x,sty*.7,z0+D*.4],2,10,.4);g.B('trim',[.7,.18,.7],[x,sty*.7+colH,z0+D*.4],1);}
@@ -198,9 +209,9 @@ const CIVIC:Record<CivId,(g:G)=>Out>={
   g.banner(R*1.3,R*1.2,h+2.4);for(let i=0;i<3;i++)g.post('trim',-R*1.3+i*.7,R*1.2,1.6,.1,0);return {entry:{x:0,z:zo+R+.3,width:1.4}};},
  rusvolt:g=>{const {w,d,r}=g,S=Math.min(w,d)*.62,tiers=pick(r,[3,4]);let s=S,y=0;const h0=range(r,2.4,3);g.B('wall2',[S*1.25,.5,S*1.25],[0,0,0],2);y=.5;
   for(let i=0;i<tiers;i++){const h=h0*(1-i*.18);g.Cy('wall',s,h,[0,y,0],2,8);for(let k=0;k<4;k++)g.Cy('wall2',s*1.02,.07,[0,y+.35+k*.5,0],0,8);g.Cy('roof',s*1.3,.7,[0,y+h,0],2,8,s*.7);y+=h+.5;s*=.72;}
-  g.Pr('sphere','accent',[s*1.5,s*2.1,s*1.5],[0,y,0],1);g.Pr('cone','accent',[s*.5,s*1.2,s*.5],[0,y+s*1.9,0],1,undefined,6);g.Cy('trim',.06,.9,[0,y+s*3,0],0,4);
-  for(const sx of[-1,1]){g.Cy('wall',S*.3,h0*.7,[sx*S*.55,.5,S*.4],2,8);g.Pr('sphere','accent',[S*.34,S*.46,S*.34],[sx*S*.55,.5+h0*.7,S*.4],1);}g.B('trim',[1.2,.15,.9],[0,.5,S*.55],1);g.banner(w*.4,d*.4,y+1);return {entry:{x:0,z:S*.65,width:1.2}};},
- steppan:g=>{const {w,d,r}=g,R=Math.min(w,d)*.26,h=range(r,2.2,2.7),zo=-d*.12;g.Cy('wall',2*R,h,[0,0,zo],2,16);g.Pr('sphere','roof',[2*R*1.06,R*1.2,2*R*1.06],[0,h*.9,zo],2);g.Cy('trim',R*.6,.3,[0,h*.9+R*1.15,zo],1,10);g.Pr('cone','accent',[.4,.8,.4],[0,h*.9+R*1.45,zo],0,undefined,6);
+  g.Pr('cone','roof',[s*1.5,s*2.1,s*1.5],[0,y,0],1);g.Pr('cone','accent',[s*.5,s*1.2,s*.5],[0,y+s*1.9,0],1,undefined,6);g.Cy('trim',.06,.9,[0,y+s*3,0],0,4);
+  for(const sx of[-1,1]){g.Cy('wall',S*.3,h0*.7,[sx*S*.55,.5,S*.4],2,8);g.Pr('cone','roof',[S*.34,S*.46,S*.34],[sx*S*.55,.5+h0*.7,S*.4],1);}g.B('trim',[1.2,.15,.9],[0,.5,S*.55],1);g.banner(w*.4,d*.4,y+1);return {entry:{x:0,z:S*.65,width:1.2}};},
+ steppan:g=>{const {w,d,r}=g,R=Math.min(w,d)*.26,h=range(r,2.2,2.7),zo=-d*.12;g.Cy('wall',2*R,h,[0,0,zo],2,16);g.Cy('roof',R*2.25,R*.68,[0,h,zo],2,12,R*.55);g.Cy('trim',R*.6,.3,[0,h+R*.68,zo],1,10);g.Pr('cone','accent',[.4,.8,.4],[0,h+R*.68+.3,zo],0,undefined,6);
   g.B('accent',[1.5,2,.1],[0,0,zo+R],0);for(let i=0;i<pick(r,[3,5]);i++){const x=-w*.38+i*w*.76/4;g.post('wall2',x,d*.4,3.6+(i%2)*.7,.1,1);g.B('cloth',[.8,1.1,.03],[x+.42,2.4+(i%2)*.7,d*.4],1);}
   if(g.era>=4){g.B('wall2',[w*.94,1.2,.5],[0,0,d*.46],1);g.B('wall2',[.5,1.2,d*.5],[-w*.46,0,d*.2],1);g.B('wall2',[.5,1.2,d*.5],[w*.46,0,d*.2],1);}
   g.Pr('wedge','roof',[w*.5,.5,2],[0,2.4,d*.25],0);for(const s of[-1,1])g.post('trim',s*w*.22,d*.25+1,2.4,.1,1);return {entry:{x:0,z:d*.3,width:1.6}};},
@@ -214,21 +225,21 @@ function roofFor(g:G,W:number,D:number,y:number,x=0,z=0){const f=g.look?.roof??C
   case 'flatParapet':g.B('roof',[W*1.02,.25,D*1.02],[x,y,z],2);for(const sx of[-1,1])for(const sz of[-1,1])g.B('wall',[.4,.55+(sx>0?.15:0),.4],[x+sx*(W/2-.2),y+.25,z+sz*(D/2-.2)],1);break;
   case 'flatSpiked':g.B('roof',[W*1.02,.25,D*1.02],[x,y,z],2);for(const sx of[-1,1])for(const sz of[-1,1])g.Pr('cone','wall',[.4,.9,.4],[x+sx*(W/2-.2),y+.25,z+sz*(D/2-.2)],1,undefined,5);break;
   case 'flatPalm':g.B('roof',[W,.15,D],[x,y,z],2);for(let i=0;i<6;i++)g.Cy('roof',.1,D*.95,[x-W*.42+i*W*.17,y+.15,z+D*.47],1,5);break;
-  case 'vault':g.parts.push(part('cylinder',matId(g.civ,'roof') as Part['mat'],[Math.min(W,D)*.8,W,Math.min(W,D)*.8],[x-W/2,y+Math.min(W,D)*.4,z],2,[0,0,Math.PI/2],10));break;
+  case 'vault':g.Pr('prism','roof',[D+.34,rise*.78,W+.36],[x,y,z],2,[0,Math.PI/2,0]);g.B('trim',[W+.4,.13,.21],[x,y+rise*.78-.03,z],1);break;
   case 'upturnedHip':g.Pr('hip','roof',[W*1.25,rise,D*1.25],[x,y,z],2);for(const sx of[-1,1])for(const sz of[-1,1])g.Pr('wedge','roof',[.7,.35,.7],[x+sx*W*.62,y+.05,z+sz*D*.62],0,[0,Math.atan2(sx,sz)+Math.PI,0]);break;
-  case 'chhatri':g.B('roof',[W,.2,D],[x,y,z],2);g.Pr('sphere','roof',[Math.min(W,D)*.5,.9,Math.min(W,D)*.5],[x,y+.2,z],1);break;
+  case 'chhatri':g.B('roof',[W,.2,D],[x,y,z],2);g.Pr('pyramid','roof',[W*.83,.9,D*.83],[x,y+.2,z],1);break;
   case 'terracottaGable':g.Pr('prism','roof',[D*1.1,rise*.6,W*1.05],[x,y,z],2);break;
   case 'conicalThatch':case 'roundCone':g.Pr('cone','roof',[Math.max(W,D)*1.3,rise*1.4,Math.max(W,D)*1.3],[x,y,z],2,undefined,10);break;
   case 'steepThatch':g.Pr('prism','roof',[D*1.15,W*.7,W*1.15],[x,y,z],2);break;
   case 'palmGable':g.Pr('hip','roof',[W*1.3,rise*1.2,D*1.3],[x,y,z],2);g.Pr('box','trim',[.2,.3,D*.5],[x,y+rise*1.2,z],0);break;
   case 'saddle':g.Pr('prism','roof',[D*1.4,rise*1.4,W*1.2],[x,y,z],2,[0,Math.PI/2,0]);for(const s of[-1,1])g.parts.push(part('cone',matId(g.civ,'roof') as Part['mat'],[.4,1,.4],[x+s*W*.6,y+rise*.7,z],1,[0,0,-s*.8],5));break;
   case 'plankGable':g.Pr('prism','roof',[D*1.15,rise*1.1,W*1.1],[x,y,z],2);g.Cy('trim',.14,W*.9,[x,y+rise*1.1,z],0,5);g.parts[g.parts.length-1]={...g.parts[g.parts.length-1],rot:[0,0,Math.PI/2],pos:[x+W*.45,y+rise*1.1+.07,z]};break;
-  case 'feltDome':g.Pr('sphere','roof',[W*1.05,W*.7,D*1.05],[x,y,z],2);break;
+  case 'feltDome':feltRoof(g,W,D,y,rise,x,z);break;
   default:g.Pr('prism','roof',[D*1.2,rise*.5,W*1.15],[x,y,z],2);for(let i=0;i<4;i++)g.B('wall',[.5,.12,.5],[x-W*.3+i*W*.2,y+rise*.5,z],0);}
 }
 // ---------------------------------------------------------------- granary and market
-function granary(g:G):Out{const {w,d,r}=g,k=g.era<=2?'crib':(g.look?.granary??CIVS[g.civ].granary),n=pick(r,[2,3]); // early storehouses are plank cribs on posts under thatch, whatever the civ's later masonry
- if(k==='cone'||k==='bins'){const bd=Math.min(1.8,(w-.6)/n);for(let i=0;i<n;i++){const x=-((n-1)*(bd+.25))/2+i*(bd+.25),h=range(r,1.5,2.1);g.Cy(k==='bins'?'wall':'wall2',bd,h,[x,0,-d*.15],2,k==='bins'?4:10,k==='bins'?bd*.8:bd);g.Pr(k==='bins'?'sphere':'cone',k==='bins'?'wall':'roof',[bd*1.1,k==='bins'?bd*.5:1.1,bd*1.1],[x,h,-d*.15],2,undefined,10);}return {entry:{x:0,z:d*.2,width:1.4}};}
+function granary(g:G):Out{const {w,d,r}=g,k=g.timber?'crib':(g.look?.granary??CIVS[g.civ].granary),n=pick(r,[2,3]);
+ if(k==='cone'||k==='bins'){const bd=Math.min(1.8,(w-.6)/n);for(let i=0;i<n;i++){const x=-((n-1)*(bd+.25))/2+i*(bd+.25),h=range(r,1.5,2.1);g.Cy(k==='bins'?'wall':'wall2',bd,h,[x,0,-d*.15],2,k==='bins'?4:10,k==='bins'?bd*.8:bd);g.Pr(k==='bins'?'pyramid':'cone','roof',[bd*1.1,k==='bins'?bd*.5:1.1,bd*1.1],[x,h,-d*.15],2,undefined,10);}return {entry:{x:0,z:d*.2,width:1.4}};}
  if(k==='cellar'){g.B('wall2',[w*.8,.6,d*.6],[0,0,-d*.1],2);roofFor(g,w*.8,d*.6,.6,0,-d*.1);g.B('accent',[.9,.7,.1],[g.off*.3,0,d*.2+.02],0);for(let i=0;i<4;i++)g.Cy('wall',.5,.5,[-w*.3+i*.4,0,d*.3],0,8);return {entry:{x:0,z:d*.2,width:.9}};}
  const W=w*.66,D=d*.6,fl=range(r,.7,1.1),h=range(r,1.6,2);for(let i=0;i<3;i++)for(const s of[-1,1])g.post('trim',-W*.42+i*W*.42,s*D*.4,fl,.16,2);g.B('wall2',[W,.16,D],[0,fl,0],2);g.B('wall',[W*.9,h,D*.88],[0,fl+.16,0],2);roofFor(g,W*.95,D*.95,fl+.16+h);g.B('wall2',[.8,.1,1.2],[0,fl,D/2+.6],0);return {entry:{x:0,z:D/2+1,width:.9}};}
 function market(g:G):Out{const {w,d,r}=g,n=pick(r,[3,4]),W=w*.88,D=d*.5,h=range(r,2.6,3.2),z0=-d*.1;for(let i=0;i<n;i++)for(const s of[-1,1])g.post('trim',-W/2+.2+i*(W-.4)/(n-1),z0+s*D/2,h+(i%2)*.15*(g.wear),.16,2);roofFor(g,W+.4,D+.4,h+.1,0,z0);g.B('cloth',[W*.9,.06,D*.9],[0,h-.1,z0],0);for(let i=0;i<pick(r,[2,3,4]);i++)g.B('wall2',[1.3,.8,.7],[-W*.3+i*W*.3,0,z0-D*.2],1);for(let i=0;i<3;i++)g.Cy('accent',.55,.6,[-W*.3+i*.7,0,d*.3],0,8);g.banner(W/2,d*.35,3.6);return {entry:{x:0,z:d*.3,width:W*.5}};}
@@ -246,14 +257,16 @@ const LEGACY_HOUSE:Record<CivId,(g:G)=>Out>={...HOUSE},LEGACY_CIVIC:Record<CivId
 // ---------------------------------------------------------------- original grammars (Experience lane): not copies of any real tradition
 const P=(g:G,shape:Part['shape'],s:Slot,size:V,pos:V,rot?:V,sides?:number,lod:LodTier=2)=>void g.parts.push(part(shape,matId(g.civ,s) as Part['mat'],size,pos,lod,rot,sides));
 const yawOf=(x:number,z:number)=>Math.atan2(x,z);
-/** Aureline: salt-white crescent terraces under teal shell vaults; the civic hall is an open ring of alternating pillars round a teal pool, a sail-tower at its heart. */
+/** Aureline: salt-white crescent terraces under staggered teal gables; the civic hall is an open ring of alternating pillars round a teal pool, a sail-tower at its heart. */
 HOUSE.aureline=g=>{const {w,d,r}=g,n=5,R=w*.7,span=1.45,h=range(r,1.7,2.1),ch=2*R*Math.sin(span/(2*(n-1)))*1.06+.15;
  g.B('wall2',[w*.95,.3,d*.8],[0,0,d*.12],2);
  for(let i=0;i<n;i++){const a=(i/(n-1)-.5)*span,cx=Math.sin(a)*R,cz=-Math.cos(a)*R+R*.72,hh=h+(i%2?.4:0),nx=-Math.sin(a),nz=Math.cos(a);
-  // salt-white drum modules (rounded elliptical walls, shell vaults on top); the legacy set keeps boxes
-  P(g,'cylinder','wall',[ch*1.08,hh,2.4],[cx,.3,cz],[0,-a,0],8);P(g,'sphere','roof',[ch*1.04,1.25,2.6],[cx,.3+hh-.45,cz],[0,-a,0]);
-  P(g,'cylinder','trim',[ch*1.1,.1,2.46],[cx,.3+hh*.55,cz],[0,-a,0],8,0);
-  P(g,'box','accent',[.8,1.35,.1],[cx+nx*1.17,.3,cz+nz*1.17],[0,-a,0],undefined,0);P(g,'sphere','accent',[.8,.7,.1],[cx+nx*1.17,.3+1.3,cz+nz*1.17],[0,-a,0],undefined,0);
+  // Rectangular rooms follow the arc of the court. Each gable faces the shared walkway.
+  P(g,'box','wall',[ch*.96,hh,2.34],[cx,.3,cz],[0,-a,0]);
+  P(g,'prism','roof',[ch*1.08,.76+hh*.1,2.68],[cx,.3+hh,cz],[0,-a,0]);
+  P(g,'box','trim',[ch*1.01,.12,2.48],[cx,.3+hh-.1,cz],[0,-a,0],undefined,1);
+  P(g,'box','accent',[.8,1.62,.1],[cx+nx*1.17,.3,cz+nz*1.17],[0,-a,0],undefined,0);
+  P(g,'box','trim',[1.05,.14,.22],[cx+nx*1.17,.3+1.62,cz+nz*1.17],[0,-a,0],undefined,0);
   if(i%2===0)P(g,'box','trim',[.5,.5,.1],[cx+nx*1.17+.9,.3+hh*.55,cz+nz*1.17],[0,-a,0],undefined,0);}
  g.B('wall2',[1.8,.3,.9],[g.off*.3,.3,R*.72-R+.2+2.1],1);P(g,'wedge','wall2',[.5,hh0(h)+1.6,1.4],[w*.46,.3,-d*.25],[0,Math.PI,0],undefined,1);
  return {entry:{x:g.off*.3,z:R*.72-R+2.4,width:1.2}};};
@@ -285,52 +298,117 @@ CIVIC.hanrei=g=>{const {w,d,r}=g,n=7,hz=d*.18,R=d*.62;
  P(g,'box','wall',[R*.8,4,R*.74],[0,.4,hz+.4]);P(g,'hip','roof',[R*1.05,2.2,R*.98],[0,4.4,hz+.4]);P(g,'sphere','accent',[.5,.7,.5],[0,6.5,hz+.4]);
  for(const s of[-1,1]){g.post('wall2',s*2,hz+R*.5,3.4,.18,2);P(g,'sphere','accent',[.6,.8,.6],[s*2,3.2,hz+R*.5],undefined,undefined,1);}
  g.door(0,hz+R*.35,1.3,2.2);g.banner(w*.4,d*.38,4.2);return {entry:{x:0,z:hz+R*.55,width:1.4}};};
-/** Steppan: oval felt halls. A timber footing, low felt wall and a flattened felt dome with lashing bands, smoke cap and a cloth-awning porch; the civic hall pairs three domes under one timber porch. */
-const feltHall=(g:G,W:number,D:number,h:number,dome:number)=>{
+// A low-pitched felt hip drawn over a central ridge. Side seams run from the
+// ridge to the eaves, so the cloth reads as a tensioned covering at close range.
+function feltRoof(g:G,W:number,D:number,y:number,rise:number,x=0,z=0){
+ const span=W*1.15,len=D*1.16,inset=len*.2;
+ g.parts.push({...part('hip',matId(g.civ,'roof') as Part['mat'],[span,rise,len],[x,y,z],2),inset});
+ g.B('trim',[.16,.13,len-2*inset+.12],[x,y+rise-.04,z],1);
+ for(const side of[-1,1])for(const end of[-1,1]){
+  const seam=z+end*len*.22;
+  g.parts.push(beam(matId(g.civ,'wall2') as Part['mat'],[x,y+rise+.02,seam],[x+side*span*.5,y,seam],.06,0));
+ }
+}
+const feltHall=(g:G,W:number,D:number,h:number,rise:number)=>{
  g.B('wall2',[W+.3,.22,D+.3],[0,0,0],2);g.B('wall',[W,h,D],[0,.22,0],2);
- P(g,'sphere','roof',[W*1.2,dome,D*1.2],[0,.22+h-.3,0]);
+ feltRoof(g,W,D,.22+h,rise);
  g.B('trim',[W+.06,.16,D+.06],[0,.22+h*.62,0],1);g.B('trim',[W+.06,.1,D+.06],[0,.22+h*.2,0],0);
- for(let i=-1;i<=1;i++)P(g,'box','wall2',[.1,dome*.5,.06],[i*W*.28,.22+h+.05,D*.5+.04],[0,0,i*.35],undefined,0);
- P(g,'box','wall2',[.7,.3,.7],[0,.22+h-.3+dome*.88,0],undefined,undefined,1);P(g,'cone','roof',[.9,.4,.9],[0,.22+h-.3+dome*.88+.3,0],undefined,8,1);};
-HOUSE.steppan=g=>{const {w,d,r}=g,W=w*.8*jit(r,.05),D=d*.72,h=range(r,1.2,1.45),y=.22;
- feltHall(g,W,D,h,range(r,1.5,1.9));
- g.B('accent',[.9,1.15,.08],[g.off*.3,y,D*.5+.02],0);g.B('wall2',[1.15,.12,.1],[g.off*.3,y+1.15,D*.5+.04],0);
+ g.B('wall2',[.56,.3,.56],[0,.22+h+rise-.14,0],1);
+ P(g,'pyramid','roof',[.77,.26,.77],[0,.22+h+rise+.16,0],undefined,undefined,1);
+};
+HOUSE.steppan=g=>{const {w,d,r}=g,W=w*.8*jit(r,.05),D=d*.72,h=range(r,1.85,2.1),y=.22;
+ feltHall(g,W,D,h,range(r,1.1,1.48));
+ g.B('accent',[.9,1.7,.08],[g.off*.3,y,D*.5+.02],0);g.B('wall2',[1.15,.12,.1],[g.off*.3,y+1.7,D*.5+.04],0);
  for(const s of[-1,1])g.post('wall2',g.off*.3+s*.85,D*.5+1.1,1.9,.1,1);P(g,'wedge','cloth',[2.2,.55,1.3],[g.off*.3,1.9,D*.5+.5],undefined,undefined,1);
  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.7;g.post('wall2',Math.sin(a)*W*.78,Math.cos(a)*D*.78,.9,.07,0);}
  return {entry:{x:g.off*.3,z:D*.5+1.1,width:1}};};
 CIVIC.steppan=g=>{const {w,d,r}=g,W=w*.5,D=d*.6;
  g.B('wall2',[w*.95,.35,d*.92],[0,0,0],2);
- for(const s of[-1,1]){const k=.62;g.B('wall2',[W*k+.3,.2,D*k+.3],[s*W*.95,.35,-d*.02],1);g.B('wall',[W*k,1.0,D*k],[s*W*.95,.55,-d*.02],2);P(g,'sphere','roof',[W*k*1.2,1.5,D*k*1.2],[s*W*.95,.55+.75,-d*.02]);g.B('trim',[W*k+.05,.12,D*k+.05],[s*W*.95,.55+.6,-d*.02],1);}
- g.B('wall',[W,2.0,D],[0,.35,-d*.02],2);P(g,'sphere','roof',[W*1.2,3.0,D*1.2],[0,.35+1.7,-d*.02]);g.B('trim',[W+.06,.18,D+.06],[0,.35+1.3,-d*.02],1);g.B('trim',[W+.06,.12,D+.06],[0,.35+.4,-d*.02],0);
+ for(const s of[-1,1]){const k=.62;g.B('wall2',[W*k+.3,.2,D*k+.3],[s*W*.95,.35,-d*.02],1);g.B('wall',[W*k,1.0,D*k],[s*W*.95,.55,-d*.02],2);feltRoof(g,W*k,D*k,1.55,1.2,s*W*.95,-d*.02);g.B('trim',[W*k+.05,.12,D*k+.05],[s*W*.95,.55+.6,-d*.02],1);}
+ g.B('wall',[W,2.0,D],[0,.35,-d*.02],2);feltRoof(g,W,D,2.35,2.38,0,-d*.02);g.B('trim',[W+.06,.18,D+.06],[0,.35+1.3,-d*.02],1);g.B('trim',[W+.06,.12,D+.06],[0,.35+.4,-d*.02],0);
  P(g,'box','wall2',[.8,.4,.8],[0,.35+4.25,-d*.02],undefined,undefined,1);P(g,'cone','accent',[1,.5,1],[0,.35+4.6,-d*.02],undefined,8,1);
  for(let i=0;i<4;i++)g.post('wall2',-w*.32+i*w*.213,d*.36,3.2,.2,2);g.B('wall2',[w*.72,.25,.35],[0,3.2,d*.36],1);P(g,'wedge','cloth',[w*.72,.9,1.6],[0,3.15,d*.34],[0,0,0],undefined,1);
  g.B('accent',[1.3,1.9,.08],[0,.35,D*.5-d*.02+.02],0);for(let i=0;i<3;i++)g.B('wall2',[2.4,.18,.6],[0,.35+i*.0,d*.4+.3+i*.5-.5],1);
  for(const s of[-1,1]){g.post('trim',s*w*.42,d*.4,5,.1,1);P(g,'box','cloth',[.04,1.2,.7],[s*w*.42+.38,4.2,d*.4],undefined,undefined,1);}
  g.B('wall2',[w*.5,.5,.1],[0,0,d*.45],1);return {entry:{x:0,z:d*.42,width:1.6}};};
-/** Sandrill: strata stacks. Offset sandstone slabs with deep overhangs and wind-fins; the civic hall is a split monolith with a sun-slot and cantilever fins. */
-HOUSE.sandrill=g=>{const {w,d,r}=g;
- for(let i=0;i<3;i++){const s=1-.24*i,ox=(r()-.5)*.9,oz=(r()-.5)*.6,sw=w*.82*s,sd=d*.7*s;
-  // wind-worn strata: a 10-sided drum (rounded corners) under each ledge, a talus skirt at the foot and a domed cap, so the stack reads as eroded stone not stacked crates
-  P(g,'cylinder',i%2?'wall2':'wall',[sw*1.08,1.4,sd*1.08],[ox,i*1.5,oz],[0,(r()-.5)*.35,0],10);P(g,'cylinder','trim',[sw*1.08+.5,.16,sd*1.08+.5],[ox,i*1.5+1.4,oz],[0,(r()-.5)*.2,0],10,1);
-  if(i===0)P(g,'hip','wall2',[sw*1.3,.55,sd*1.3],[ox,0,oz],undefined,undefined,1);
-  if(i===2)P(g,'sphere','wall',[sw*.9,.7,sd*.9],[ox,i*1.5+1.5,oz],undefined,undefined,1);}
- P(g,'cylinder','wall2',[1.3,4.4,1.3],[-w*.28,0,-d*.2],[0,.3,0],10);P(g,'sphere','wall',[1.25,.6,1.25],[-w*.28,4.4,-d*.2],undefined,undefined,1); // wind-worn gnomon stack replaces the spike fins as the tall cliff mass
- g.B('accent',[.95,1.5,.12],[g.off*.4,0,d*.35+.04],0);P(g,'box','accent',[1.3,.2,.5],[g.off*.4,1.55,d*.35+.1],undefined,undefined,1);
- for(const s of[-1,1]){const fh=range(r,2.4,2.8);P(g,'wedge','roof',[1.1,fh,1.9],[s*w*.2,2.4,-d*.05],[0,Math.PI/2*s,0],undefined,1);P(g,'hip','wall2',[1.5,.5,1.5],[s*w*.2,2.1,-d*.05],undefined,undefined,1);}
- for(let i=0;i<4;i++)g.B('wall2',[1.1,.3,.6],[w*.36,i*.3,d*.1+i*.0-i*.55],1);return {entry:{x:g.off*.4,z:d*.35+.6,width:1}};};
-CIVIC.sandrill=g=>{const {w,d,r}=g,gap=1.3;
- // split monolith as two wind-worn 10-sided drums (not crates) with a talus skirt each; the slot between them still catches the sun
- for(const s of[-1,1]){const mh=s<0?7:5.9,cx=s*(w*.17+gap/2);P(g,'cylinder','wall',[w*.34*1.12,mh,d*.7*1.12],[cx,0,-d*.05],[0,s*.18,0],10);
-  P(g,'cylinder','trim',[w*.34*1.12+.5,.18,d*.7*1.12+.5],[cx,mh*.55,-d*.05],[0,s*.18,0],10,1);P(g,'hip','wall2',[w*.34*1.5,.7,d*.7*1.5],[cx,0,-d*.05],undefined,undefined,1);
-  P(g,'sphere','wall2',[w*.34*1.0,.9,d*.7*1.0],[cx,mh,-d*.05],undefined,undefined,1);}
- // near-only carved window niches in two rows on each drum (dark slot, lintel slab above), original Sandrill cliff-dwelling grammar
- for(const s of[-1,1]){const mh=s<0?7:5.9,rx=w*.17*1.12,rz=d*.7*.56,cx=s*(w*.17+gap/2);
-  for(const row of[.3,.62])for(let k=-1;k<=1;k++){const u=k*.5*rx*.9,zz=-d*.05+rz*Math.sqrt(1-(u/rx)**2)*.93,y=mh*row;
-   g.B('wall2',[.62,.12,.3],[cx+u,y+.62,zz],0);g.B(darkSlot(g),[.4,.7,.34],[cx+u,y,zz],0);}}
- P(g,'box','wall2',[gap+.4,1.4,d*.7],[0,0,-d*.05]);P(g,'cylinder','accent',[1.5,.18,1.5],[0,4.2,-d*.05],[Math.PI/2,0,0],14);
- for(let i=0;i<5;i++)P(g,'cylinder',i%2?'wall2':'wall',[w*(.9-i*.1),.35,1.4+i*.1],[(i%2?1:-1)*i*.3,5.9+i*.4+(i<1?1.1:0),-d*.05+((i%3)-1)*.5],[0,(i-2)*.22,0],10,1);
- for(let i=0;i<9;i++)g.B('trim',[2.2,.3,.6],[-w*.36-.6,i*.65,d*.34-i*.0-i*.55*(d/9/.55)*.5],1);
- P(g,'box','trim',[w*.9,.4,.8],[0,0,d*.32],undefined,undefined,1);g.B('accent',[1,2,.1],[-gap/2-w*.17,0,d*.3+.03],0);g.banner(w*.4,d*.34,6.4);return {entry:{x:-w*.2,z:d*.34,width:1.3}};};
+/** Sandrill. A dry terrace behind a low parapet, a shaded street entrance and a
+ * narrow upper room supported by the long ground-floor wall. Working in metres
+ * keeps the same door and step height on the larger hall and smaller house. */
+function sandstone(g:G,hall:boolean):Out{
+ const {r,w,d}=g,dk=darkSlot(g),W=w*range(r,.77,.84),D=d*range(r,.52,.59);
+ const z=-d*.11,face=z+D/2,h=range(r,2.45,2.73)+(hall?.72:0);
+ const side=chance(r,.5)?1:-1,dx=hall?g.off:side*W*.12+g.off*.35;
+ const dw=hall?1.76:1.02,dh=hall?2.48:1.88;
+ // Fitted stone seat, plastered wall and the roof carried on cross timbers.
+ g.B('wall',[W,h,D],[0,0,z],2);
+ g.B('wall2',[W+.16,.34,D+.16],[0,0,z],1);
+ g.B('roof',[W+.19,.21,D+.19],[0,h-.09,z],2);
+ const terrace=h+.12;
+ const nw=W*(hall?.79:range(r,.52,.64)),nd=D*range(r,.49,.63);
+ const nx=side*(W-nw)*.39,nz=z-(D-nd)*.43,nh=terrace+range(r,2.02,2.27)+(hall?.52:0);
+ // The upper room shares its back wall with the lower floor. Keep the two
+ // roof profiles at distance, along with the primary entry and portico.
+ g.B('wall',[nw,nh,nd],[nx,0,nz],2);
+ g.B('roof',[nw+.15,.19,nd+.15],[nx,nh-.08,nz],2);
+ for(const s of [-1,1]){
+  g.B('wall',[.16,.46,D],[s*(W-.16)/2,terrace-.04,z],1);
+  g.B('wall2',[.14,.27,nd],[nx+s*(nw-.14)/2,nh+.08,nz],1);
+  g.B('wall2',[nw,.27,.14],[nx,nh+.08,nz+s*(nd-.14)/2],1);
+  g.B('wall',[W,.44,.17],[0,terrace-.04,z+s*(D-.17)/2],1);
+  g.B('trim',[W+.06,.07,.22],[0,terrace+.39,z+s*(D-.17)/2],0);
+ }
+ function opening(x:number,y:number,z:number,b:number,a:number,lod:LodTier=1){
+  g.B(dk,[b,a,.12],[x,y,z+.035],lod);
+  for(const s of [-1,1])g.B('wall2',[.13,a+.1,.21],[x+s*(b+.13)/2,y,z+.065],lod);
+  g.B('trim',[b+.44,.16,.3],[x,y+a,z+.1],lod);
+  g.B('wall2',[b+.22,.09,.23],[x,y,z+.1],0);
+ }
+ opening(dx,0,face,dw,dh,2);
+ for(const s of [-1,1]){
+  g.B('wall2',[dw*.43,dh-.09,.055],[dx+s*dw*.228,.06,face+.095],0);
+  for(const a of [.23,.75])g.B(dk,[dw*.43,.07,.06],[dx+s*dw*.228,a*dh,face+.13],0);
+ }
+ // Rooms open onto the roof terrace. Front vents have weathering heads.
+ const upperFace=nz+nd/2;
+ opening(nx,terrace,upperFace,.78,1.72);
+ for(const s of [-1,1]){
+  if(nw>3.25)opening(nx+s*nw*.325,terrace+.88,upperFace,.42,.69,0);
+  opening(s*W*.34,h*.44,face,.46,.62);
+  for(const f of [-.28,.2]){
+   const x=s*(W/2+.016),zz=z+D*f;
+   g.B(dk,[.08,.55,.37],[x,h*.52,zz],1);
+   g.B('wall2',[.2,.13,.61],[x,h*.52+.55,zz],0);
+  }
+ }
+ const count=Math.max(4,Math.floor(W/.63));
+ for(let i=0;i<count;i++)g.B(dk,[.12,.15,.38],[W*((i+.5)/count-.5),h-.25,face+.08],0);
+ // Shady gallery, supported at both ends. The centre bay is always open.
+ const span=W*(hall?.86:.74),reach=Math.min(d*.228,hall?2.04:1.21),soffit=dh+.27;
+ const columns=hall?4:2;
+ for(let i=0;i<columns;i++){
+  const x=span*(i/(columns-1)-.5),pz=face+reach-.1;
+  g.B('wall2',[.37,.32,.37],[x,0,pz],1);
+  g.B(hall?'wall':'accent',[hall?.28:.14,soffit,hall?.28:.14],[x,0,pz],2);
+  g.B('trim',[.4,.16,.4],[x,soffit-.15,pz],1);
+ }
+ g.B(dk,[span+.48,.14,.18],[0,soffit,face+reach-.1],1);
+ g.B(hall?'roof':'cloth',[span+.54,.11,reach+.18],[0,soffit+.12,face+reach/2],2);
+ for(let i=0;i<=6;i++)g.B(dk,[.09,.1,reach+.3],[span*(i/6-.5),soffit+.04,face+reach/2],0);
+ g.B('wall2',[span+.54,.14,reach+.4],[0,0,face+reach/2+.09],1);
+ if(hall){
+  for(let i=0;i<3;i++)g.B('wall',[dw+1.1+i*.38,.135-i*.04,.34],[dx,0,face+reach+.39+i*.32],1);
+  g.banner(W*.47,face+.42,h+1.12);
+ }
+ // A pair of storage jars against the wall, sheltered from the midday sun.
+ for(let i=0;i<2;i++){
+  const x=-side*(W*.34-.35*i),zz=face+.34,a=range(r,.3,.49);
+  g.Cy('wall2',.32,a,[x,0,zz],0,7,.24);
+  g.Cy('trim',.24,.08,[x,a,zz],0,7,.26);
+ }
+ return {entry:{x:dx,z:face+reach+.24,width:dw}};
+}
+HOUSE.sandrill=g=>sandstone(g,false);
+CIVIC.sandrill=g=>sandstone(g,true);
 /** Kaaltun: plaster-platform houses under palm-thatch gables with carved lintels; the civic hall is a terraced plaster platform carrying a thatched hall, flanked by stelae. */
 HOUSE.kaaltun=g=>{const {w,d,r}=g,W=w*.8*jit(r,.05),D=d*.72,ph=range(r,.8,1.1),h=range(r,1.9,2.3);
  g.B('wall',[W,ph,D],[0,0,0],2);g.B('wall2',[W+.2,.14,D+.2],[0,ph,0],1);g.B('wall2',[W+.2,.14,D+.2],[0,0,0],0);
@@ -358,16 +436,19 @@ CIVIC.kaaltun=g=>{const {w,d,r}=g;let y=0;
  g.banner(w*.1,d*.42,2.4);return {entry:{x:0,z:d*.47,width:2}};};
 /** Mekhari: stilt-house river folk. Woven houses on posts with a plank deck, ladder and upturned saddle roofs; the civic hall is a long stilt longhouse with tall upswept gable ends and a gangway. */
 const saddle=(g:G,W:number,D:number,y:number,rise:number,up:number)=>{
- // rounded thatch hull (a flattened dome under the ridge) so the roof sags like a woven saddle, then the upswept horns and a bound ridge pole
- P(g,'sphere','roof',[W*1.1,rise*1.15,D*1.06],[0,y-rise*.12,0],undefined,8);g.B('trim',[W*.98,.1,.12],[0,y+rise*.86,0],1);
- for(const s of[-1,1]){P(g,'cone','accent',[.22,.8+up*.6,.22],[0,y+rise*.42,s*(D*.5+.12)],[s*.55,0,0],6,1);}};
+ // A bound ridge sits on the end frames of the raised reed hall.
+ const length=W*1.12;
+ P(g,'prism','roof',[D*1.13,rise,length],[0,y,0],[0,Math.PI/2,0]);
+ g.B('trim',[length+.16,.13,.14],[0,y+rise-.04,0],1);
+ for(const s of[-1,1])g.parts.push(beam(matId(g.civ,'accent') as Part['mat'],
+   [s*(length*.5-.25),y+rise,0],[s*(length*.5+.24),y+rise+up*.6,0],.13,1));};
 /** woven round-pole stilt: tapered 8-sided pile with a lashed collar */
 const pile=(g:G,x:number,z:number,h:number,t:number)=>{P(g,'cylinder','trim',[t*2.2,h,t*2.2],[x,0,z],undefined,6);};
 HOUSE.mekhari=g=>{const {w,d,r}=g,W=w*.76*jit(r,.05),D=d*.68,st=range(r,1.5,1.9),y=st+.2,h=range(r,1.9,2.2);
  for(let i=0;i<3;i++)for(const sz of[-1,1])pile(g,-W*.46+i*W*.46,sz*D*.46,st,.09);
  g.B('wall2',[W+.4,.2,D+.8],[0,st,.1],2);
- // woven drum wall (12-sided, belly-bulged by a trim band) instead of a crate
- P(g,'cylinder','wall',[W*.9,h,D*.78],[0,y,-D*.04],undefined,10);P(g,'cylinder','trim',[W*.93,.1,D*.81],[0,y+h*.5,-D*.04],undefined,10,1);
+ g.B('wall',[W*.9,h,D*.78],[0,y,-D*.04],2);
+ g.B('trim',[W*.93,.1,D*.81],[0,y+h*.5,-D*.04],1);
  for(let i=1;i<5;i++)g.B('wall2',[.05,h*.9,.05],[-W*.38+i*W*.152,y+.05,D*.34+.02],0);
  g.B('accent',[.85,1.5,.08],[g.off*.3,y,D*.36+.03],0);for(const s of[-1,1])g.B('accent',[.55,.6,.06],[s*W*.3,y+1.0,D*.35+.03],0);
  const srise=range(r,1.4,1.7),sup=range(r,.5,.8);saddle(g,W,D,y+h,srise,sup);
@@ -375,18 +456,19 @@ HOUSE.mekhari=g=>{const {w,d,r}=g,W=w*.76*jit(r,.05),D=d*.68,st=range(r,1.5,1.9)
  for(const sz of[-1,1])for(let i=0;i<2;i++){const x0=-W*.46+i*W*.46,x1=x0+W*.46;g.parts.push(beam(matId(g.civ,'wall2') as Part['mat'],[x0,.15,sz*D*.46],[x1,st-.1,sz*D*.46],.05,1));g.parts.push(beam(matId(g.civ,'wall2') as Part['mat'],[x1,.15,sz*D*.46],[x0,st-.1,sz*D*.46],.05,1));}
  for(const s of[-1,1])for(let i=0;i<4;i++)P(g,'cylinder','trim',[.1,.8,.1],[s*(W*.5+.18),st+.2,-D*.34+i*D*.3],undefined,5,0);
  for(const s of[-1,1])g.B('trim',[.07,.07,D*.9],[s*(W*.5+.18),st+.95,.0],0);
- for(let k=-3;k<=3;k++){const rx=k*W*.15,e=Math.max(0,1-(rx/(W*.55))**2),ry=y+h-srise*.12+srise*.575*Math.sqrt(e)-.08;P(g,'cone','roof',[.34,.55,.34],[rx,ry,0],undefined,6,0);}
+ for(let k=-3;k<=3;k++){const rx=k*W*.15,ry=y+h+srise-.1;P(g,'cone','roof',[.34,.55,.34],[rx,ry,0],undefined,6,0);}
  {const rx=-(W*.5+1.5);for(const s of[-1,1])P(g,'cylinder','trim',[.12,1.7,.12],[rx,0,s*.85],undefined,5,0);g.B('trim',[.08,.08,1.9],[rx,1.6,0],0);for(let f=0;f<5;f++)g.B('accent',[.07,.5+(f%2)*.12,.2],[rx+.04,1.55-.5-(f%2)*.12,-.72+f*.36],0);}
  // near-only thatch fringe: a shaggy eave skirt hanging below the roof hull so the saddle reads as bundled reed, not a lid
  P(g,'cylinder','roof',[W*1.02,.3,D*.99],[0,y+h-.22,0],undefined,10,1);
  g.B('wall2',[W+.4,.7,.07],[0,y,D*.5+.5],1);for(const s of[-1,1])pile(g,s*(W*.5+.1),D*.5+.5,y+.9,.05);
- P(g,'box','trim',[.5,st+.7,.08],[g.off*.3+W*.28,.03,D*.5+.9],[-.5,0,0],undefined,1);P(g,'sphere','wall2',[2.6,.5,.85],[-W*.8,0,D*.5+1.3],[0,.3,0],undefined,0);
+ P(g,'box','trim',[.5,st+.7,.08],[g.off*.3+W*.28,.03,D*.5+.9],[-.5,0,0],undefined,1);P(g,'box','wall2',[2.6,.32,.75],[-W*.8,0,D*.5+1.3],[0,.3,0],undefined,0);
  return {entry:{x:g.off*.3,z:D*.5+1,width:1}};};
 CIVIC.mekhari=g=>{const {w,d,r}=g,W=w*.86,D=d*.44,st=2.1,y=st+.25,h=2.5;
  for(let i=0;i<5;i++)for(const sz of[-1,1])pile(g,-W*.46+i*W*.23,sz*D*.46,st,.12);
  g.B('wall2',[W+.6,.25,D+1.2],[0,st,.2],2);
- // long woven drum hall with a bound waist and sill band
- P(g,'cylinder','wall',[W*.94,h,D*.88],[0,y,-D*.04],undefined,12);P(g,'cylinder','trim',[W*.97,.12,D*.91],[0,y+h*.3,-D*.04],undefined,12,1);P(g,'cylinder','roof',[W*1.0,.5,D*.98],[0,y+h-.4,-D*.04],undefined,12,1);
+ g.B('wall',[W*.94,h,D*.88],[0,y,-D*.04],2);
+ g.B('trim',[W*.97,.12,D*.91],[0,y+h*.3,-D*.04],1);
+ g.B('roof',[W,.16,D*.98],[0,y+h-.16,-D*.04],1);
  for(let i=1;i<9;i++)g.B('wall2',[.06,h*.88,.06],[-W*.4+i*W*.1,y+.05,D*.4+.03],0);
  g.B('accent',[1.3,1.9,.1],[0,y,D*.4+.04],0);saddle(g,W,D*1.15,y+h,1.75,1.3);
  g.B('wall2',[W+.6,.8,.08],[0,y,D*.5+.8],1);for(let i=0;i<=4;i++)pile(g,-W*.5+i*W*.25,D*.5+.8,y+.9,.06);
@@ -433,12 +515,14 @@ CIVIC.quillan=g=>{const {w,d,r}=g,W=w*.84,D=d*.56,z0=-d*.14;let y=0;
  for(let i=0;i<3;i++)g.B(i%2?'wall':'wall2',[1.5-i*.35,.34,1.5-i*.35],[-w*.3,y*.55+i*.34,d*.36],0);g.B('trim',[.3,.9,.3],[-w*.3,y*.55+1.02,d*.36],0);g.Pr('wedge','accent',[.34,.5,.34],[-w*.3,y*.55+1.92,d*.36],0);
  for(const s of[-1,1]){g.B('trim',[.3,.26,.3],[s*W*.56,hall+2.62,z0],0);g.B('accent',[.2,.34,.2],[s*W*.56,hall+2.88,z0],0);}
  g.banner(w*.4,d*.3,6.2);return {entry:{x:0,z:d*.42+.6,width:W*.3}};};
-/** Vedara (original grammar): a rounded courtyard house. A stepped plinth carries a hall whose corners are round pillar-towers (10-sided drums with lotus-bud caps), a shallow barrel-like roof saddle between them, a pillared porch with a round-arched doorway and a stepped lotus finial; legacy box-wing set stays archived. */
+/** Vedara (original grammar): a rounded courtyard house. A stepped plinth carries a hall whose corners are round pillar-towers (10-sided drums with lotus-bud caps), a tiled hip between them, a pillared porch with a round-arched doorway and a stepped lotus finial; legacy box-wing set stays archived. */
 HOUSE.vedara=g=>{const {w,d,r}=g,W=w*.84*jit(r,.05),D=d*.8,ph=range(r,.4,.55),h=range(r,2.4,2.9),tr=Math.min(.95,W*.12);
  g.B('wall2',[W+.7,.22,D+.7],[0,0,0],1);g.B('wall',[W+.3,ph-.22,D+.3],[0,.22,0],2);
  g.B('wall',[W-tr,h,D-tr*.6],[0,ph,0],2);
- for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*(W/2-tr*.35),z=sz*(D/2-tr*.35);P(g,'cylinder','wall2',[tr*2,h+.35,tr*2],[x,ph,z],undefined,10,2);P(g,'cylinder','trim',[tr*2.25,.14,tr*2.25],[x,ph+h+.3,z],undefined,10,1);P(g,'sphere','roof',[tr*1.7,tr*1.5,tr*1.7],[x,ph+h+.38,z],undefined,8,1);}
- const rh=range(r,.9,1.2);P(g,'cylinder','roof',[W*.86,rh*2,D*.82],[0,ph+h-.1,0],[0,0,0],12,2);P(g,'cylinder','trim',[W*.88,.12,D*.84],[0,ph+h-.1+rh*.5,0],undefined,12,1);
+ for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*(W/2-tr*.35),z=sz*(D/2-tr*.35);P(g,'cylinder','wall2',[tr*2,h+.35,tr*2],[x,ph,z],undefined,10,2);P(g,'cylinder','trim',[tr*2.25,.14,tr*2.25],[x,ph+h+.3,z],undefined,10,1);P(g,'cone','roof',[tr*2.35,tr*1.5,tr*2.35],[x,ph+h+.38,z],undefined,8,1);}
+ const rh=range(r,1.16,1.5);
+ g.parts.push({...part('hip',matId(g.civ,'roof') as Part['mat'],[W,rh,D],[0,ph+h,0],2),inset:D*.2});
+ g.B('trim',[W+.1,.14,D+.08],[0,ph+h-.12,0],1);
  g.B('trim',[W*.7,.16,.2],[0,ph+h*.62,D*.4+.1],1);
  const dx=g.off*.3;g.B('accent',[1.0,1.7,.1],[dx,ph,D/2-tr*.1+.02],0);P(g,'cylinder','accent',[1.0,.1,1.0],[dx,ph+1.7,D/2-tr*.1+.02],[Math.PI/2,0,0],8,0);
  for(const s of[-1,1])g.post('wall2',dx+s*.75,D/2+.35,ph+1.9,.16,1);g.B('trim',[1.9,.14,.9],[dx,ph+1.9,D/2],1);
@@ -466,9 +550,14 @@ CIVIC.nilemark=g=>{const {w,d,r}=g,tw=w*.26,td=d*.34,zf=d*.28;
  for(let i=0;i<6;i++)for(const s of[-1,1]){const x=s*(w*.12+(i%3)*w*.14),z=-d*.1-Math.floor(i/3)*d*.18;if(i<3||true){g.Cy('wall2',.62,2.8,[x,.35,z],1,8,.52);g.Cy('trim',.82,.22,[x,3.15,z],0,8);}}
  g.B('wall',[w*.78,.3,d*.4],[0,3.37,-d*.14],1);g.B('wall',[w*.7,2.9,.3],[0,.35,-d*.34],2);for(let i=0;i<3;i++)g.B('wall2',[1.6,.2,.6],[0,i*.0,zf+td*.5+.3+(2-i)*.4],1);
  return {entry:{x:0,z:zf+td*.5+1,width:1.6}};};
-/** Tigrane: baked-brick courtyard houses with vaulted rooms and pilasters; the civic hall is a three-tier brick terrace with a pilastered face, grand ramp and a vaulted shrine under a glazed band. */
+/** Tigrane: baked-brick courtyard houses with parapets and pilasters; the civic hall is a three-tier brick terrace with a pilastered face, grand ramp and a gabled shrine under a glazed band. */
 HOUSE.tigrane=g=>{const {w,d,r}=g,W=w*.88,D=d*.86,h=range(r,2.7,3.2),t=.42,rd=D*.46;
- g.B('wall',[W,h,rd],[0,0,-D/2+rd/2],2);{const zc=-D/2+rd/2,vh=range(r,.8,1.0),cy=Math.max(h,W*.5+.02);P(g,'cylinder','wall',[W*.98,rd*1.02,vh*2],[0,cy,zc],[Math.PI/2,0,0],14);for(let i=0;i<4;i++)P(g,'cylinder','trim',[W*1.0,.12,vh*2.05],[0,cy,zc-rd*.36+i*rd*.24],[Math.PI/2,0,0],14,0);}g.B('trim',[W*.98,.1,rd*.2],[0,h+.1,-D/2+rd*.5],0);
+ const zc=-D/2+rd/2;
+ g.B('wall',[W,h,rd],[0,0,zc],2);g.B('roof',[W+.18,.18,rd+.25],[0,h,zc],2);
+ const parapet=range(r,.35,.55);
+ for(const s of[-1,1])g.B('wall2',[.22,parapet,rd+.15],[s*(W*.5-.08),h+.18,zc],1);
+ g.B('wall2',[W,.34,.2],[0,h+.18,-D*.5+.09],1);
+ for(let i=0;i<5;i++)g.B('trim',[.13,.16,.35],[(i-2)*W*.2,h-.09,zc+rd*.5+.05],0);
  for(const s of[-1,1])g.B('wall',[t,h*.62,D-rd],[s*(W/2-t/2),0,D/2-(D-rd)/2],2);g.B('wall',[W*.34,h*.62,t],[-W*.33,0,D/2-t/2],2);g.B('wall',[W*.34,h*.62,t],[W*.33,0,D/2-t/2],2);
  for(let i=0;i<5;i++)g.B('wall2',[.26,h,.22],[-W*.4+i*W*.2,0,-D/2+rd+.1],1);
  g.B('trim',[W,.18,rd+.1],[0,h*.55,-D/2+rd/2],1);g.B('accent',[1.0,1.7,.1],[0,0,-D/2+rd+.04],0);g.B('wall2',[1.6,.3,.9],[0,0,0],0);
@@ -479,8 +568,9 @@ CIVIC.tigrane=g=>{const {w,d,r}=g;let y=0;
   if(i<2)for(let j=0;j<6;j++){const a=Math.PI*(.14+j*.145);g.B('wall2',[.34,1.5,.3],[Math.cos(a)*tw*.5*1.0,y,zo+Math.sin(a)*td*.5],1,[0,-a,0]);}y+=1.66;}
  for(let i=0;i<10;i++)g.B('wall',[w*.22,.3,.55],[0,i*.5*(3.1/4.9)*1.0,d*.44+.1+(10-i)*.34],1);
  const W=w*.4,D=d*.4,h=1.7,vh=1.6,zc=-d*.1;g.B('wall',[W,h,D],[0,y,zc],2);
- // true barrel vault: an elliptical drum on its side (axis along the hall), springing from the walls, with glazed-band rib hoops and a lit arched mouth
- P(g,'cylinder','wall',[W*1.02,D*1.04,vh*2],[0,y+h,zc-D*.52],[Math.PI/2,0,0],14);for(let i=0;i<5;i++)P(g,'cylinder','trim',[W*1.05,.14,vh*2.06],[0,y+h,zc-D*.42+i*D*.21],[Math.PI/2,0,0],14,0);
+ P(g,'prism','roof',[W+.38,vh,D+.44],[0,y+h,zc]);
+ g.B('trim',[.2,.16,D+.55],[0,y+h+vh-.04,zc],1);
+ for(const side of[-1,1])g.B('trim',[.18,.22,D+.44],[side*(W*.5+.1),y+h-.1,zc],1);
  g.B('trim',[W+.06,.28,D+.06],[0,y+h*.5,zc],1);g.B('accent',[1.3,1.9,.1],[0,y,zc+D*.5+.03],0);P(g,'cylinder','accent',[1.3,.12,1.7],[0,y+1.5,zc+D*.52+.02],[Math.PI/2,0,0],10,0);
  for(const s of[-1,1]){g.B('wall',[1.1,4,1.1],[s*w*.44,0,d*.36],2);g.B('trim',[1.3,.25,1.3],[s*w*.44,4,d*.36],1);g.banner(s*w*.44,d*.36,6);}
  // near-only glazed tile band (three tiles) on the front of the top drum, original Tigrane grammar; budget-tight so only three boxes
@@ -506,15 +596,17 @@ CIVIC.rusvolt=g=>{const {w,d,r}=g,b=Math.min(w,d)*.82;
  for(const s of[-1,1])g.post('wall2',s*1.35,b*.5+1.05,2.1,.17,1);
  P(g,'wedge','roof',[3.3,.8,1.7],[0,2.1,b*.5+.7],undefined,undefined,1);
  g.door(0,b*.5+.02,1.3,2);g.banner(b*.55,b*.55,4.2);return {entry:{x:0,z:b*.5+1,width:1.4}};};
-/** Vedara civic (original grammar): a round lotus-dome hall. Two stepped round plinths carry a drum ringed with slim round pilasters, a ring of petal cones round the dome's foot, an onion-lotus dome, a stepped finial and round-arched door with a short stair; legacy stepped-tower set stays archived. Footprint stays within w x d. */
+/** Vedara civic (original grammar): a columned pavilion. Two stepped round plinths carry a drum ringed with slim round pilasters, a ring of petal finials, a tiered pavilion roof, a stepped finial and round-arched door with a short stair; legacy stepped-tower set stays archived. Footprint stays within w x d. */
 CIVIC.vedara=g=>{const {w,d,r}=g,R=Math.min(w,d)*.32,zs=-d*.1,dh=range(r,2.6,3.2),y0=.56;
  P(g,'cylinder','wall2',[R*2.8,.28,R*2.8],[0,0,zs],undefined,16,2);P(g,'cylinder','wall',[R*2.5,.28,R*2.5],[0,.28,zs],undefined,16,2);
  P(g,'cylinder','wall',[R*2,dh,R*2],[0,y0,zs],undefined,14,2);
  for(let j=0;j<10;j++){const a=j/10*Math.PI*2;if(Math.sin(a)>.82)continue;P(g,'cylinder','wall2',[.34,dh,.34],[Math.cos(a)*R*1.0,y0,zs+Math.sin(a)*R*1.0],undefined,8,1);}
  P(g,'cylinder','trim',[R*2.3,.2,R*2.3],[0,y0+dh,zs],undefined,14,1);
- P(g,'sphere','roof',[R*2.1,R*1.7,R*2.1],[0,y0+dh+.1,zs],undefined,12,2);
+ g.Cy('roof',R*2.38,R*.64,[0,y0+dh+.1,zs],2,12,R*1.28);
+ g.Cy('trim',R*1.34,.16,[0,y0+dh+.1+R*.64,zs],1,12);
+ P(g,'cone','roof',[R*1.62,R*.81+.16,R*1.62],[0,y0+dh+.1+R*.64,zs],undefined,12,2);
  for(let j=0;j<8;j++){const a=j/8*Math.PI*2+.2;P(g,'cone','accent',[.5,.9,.5],[Math.cos(a)*R*.98,y0+dh+.2,zs+Math.sin(a)*R*.98],undefined,5,1);}
- const top=y0+dh+.1+R*1.7;P(g,'cylinder','trim',[.5,.14,.5],[0,top-.15,zs],undefined,8,1);P(g,'cone','accent',[.3,1.1,.3],[0,top-.05,zs],undefined,6,0);
+ const top=y0+dh+.26+R*1.45;P(g,'cylinder','trim',[.5,.14,.5],[0,top-.15,zs],undefined,8,1);P(g,'cone','accent',[.3,1.1,.3],[0,top-.05,zs],undefined,6,0);
  g.B('accent',[1.2,1.9,.1],[0,y0,zs+R+.02],0);P(g,'cylinder','accent',[1.2,.1,1.2],[0,y0+1.9,zs+R+.02],[Math.PI/2,0,0],8,0);
  for(let i=0;i<3;i++)g.B('wall2',[2.8+(2-i)*.5,.42-i*.14,.5],[0,0,zs+R*1.25+.25+i*.5],1);
  if(g.wealth>.4)g.banner(w*.4,d*.3,y0+dh+1.2);return {entry:{x:0,z:Math.min(d*.5-.3,zs+R*1.25+1.75),width:2.2}};};
@@ -567,37 +659,43 @@ function liftToPeopleHeight(parts:Part[]):Part[]{
  if(top<=0||top>=MIN_PEAK)return parts;
  const k=MIN_PEAK/top;
  return parts.map(p=>{
-  const ends=p.ends?{ends:[[p.ends[0][0],p.ends[0][1]*k,p.ends[0][2]],[p.ends[1][0],p.ends[1][1]*k,p.ends[1][2]]] as const}:{};
+  // Preserve fixed horizontal endpoints when lifting a pitched seam or brace.
+  if(p.ends){
+   const [a,b]=p.ends;
+   return {...p,...beam(p.mat,[a[0],a[1]*k,a[2]],[b[0],b[1]*k,b[2]],p.size[0],p.lod)};
+  }
   const pos=[p.pos[0],p.pos[1]*k,p.pos[2]] as V;
   const rot=p.rot;
-  if(!rot||(!rot[0]&&!rot[2]))return {...p,pos,size:[p.size[0],p.size[1]*k,p.size[2]] as V,...ends};
+  if(!rot||(!rot[0]&&!rot[2]))return {...p,pos,size:[p.size[0],p.size[1]*k,p.size[2]] as V};
   // Tilted pieces (pitched roof panels, braces): stretching the world's vertical axis by k changes the slope and the length along it, so the piece is
   // re-angled and re-lengthened to keep touching the walls it sits on. Pieces tilted about both axes are scaled uniformly in height instead.
   if(!rot[1]&&!(rot[0]&&rot[2])){
    const x=!!rot[0],th=x?rot[0]:rot[2],c=Math.cos(th),sn=Math.sin(th),along=Math.hypot(c,k*sn),thick=Math.hypot(k*c,sn),ang=Math.atan2(k*sn,c);
    const size=(x?[p.size[0],p.size[1]*thick,p.size[2]*along]:[p.size[0]*along,p.size[1]*thick,p.size[2]]) as V;
-   return {...p,pos,size,rot:(x?[ang,rot[1],rot[2]]:[rot[0],rot[1],ang]) as unknown as typeof p.rot,...ends};
+   return {...p,pos,size,rot:(x?[ang,rot[1],rot[2]]:[rot[0],rot[1],ang]) as unknown as typeof p.rot};
   }
-  return {...p,pos,size:[p.size[0],p.size[1]*k,p.size[2]] as V,...ends};
+  return {...p,pos,size:[p.size[0],p.size[1]*k,p.size[2]] as V};
  });
 }
 export function generateCivBuilding(civ:CivId,role:CivRole,ctx:CivContext,variantKey=''):CivSpec{
  const look=ctx.eraMode==='fixed'?{era:ctx.built?.era??ctx.era,wealth:ctx.built?.wealth??ctx.wealth}:{era:ctx.era,wealth:ctx.wealth},fp0=ctx.footprint,ext=ctx.extensions??[],c2:CivContext={...ctx,...look,footprint:ext.length?{w:fp0.w*.7,d:fp0.d}:fp0};
- const r=seededRandom(ctx.seed),g=mk(civ,c2,r),sc=jit(r,.06);g.timber=(role==='granary'||role==='house')&&c2.era<=2;
+ const r=seededRandom(ctx.seed),g=mk(civ,c2,r),sc=jit(r,.06);g.timber=(role==='granary'||role==='house')&&c2.era<=2&&CIVS[civ].climate!=='arid';
  // builders read g.w/g.d, so run them on a view scaled by the instance's size jitter (still fitted back into the footprint below)
  // Early dwellings: shrink the MASS (not the doorway) until it fits the footprint, so the later fit never squeezes a door below adult size.
  let poorK=1;
- if((role==='house'||role==='civic')&&c2.era<=1)for(let i=0;i<3;i++){const r0=seededRandom(ctx.seed),g0={...mk(civ,c2,r0),timber:role==='house'&&c2.era<=2},s0=jit(r0,.06),v0:G={...g0,w:c2.footprint.w*Math.min(1,s0)*poorK,d:c2.footprint.d*Math.min(1,s0)*poorK};poor(v0);
+ if((role==='house'||role==='civic')&&c2.era<=1)for(let i=0;i<3;i++){const r0=seededRandom(ctx.seed),g0={...mk(civ,c2,r0),timber:g.timber},s0=jit(r0,.06),v0:G={...g0,w:c2.footprint.w*Math.min(1,s0)*poorK,d:c2.footprint.d*Math.min(1,s0)*poorK};poor(v0);
   const b=specBounds({parts:v0.parts} as BuildingSpec),s=Math.min(1,(c2.footprint.w/2-.1)/Math.max(1e-6,Math.abs(b.minX),Math.abs(b.maxX)),(c2.footprint.d/2-.1)/Math.max(1e-6,Math.abs(b.minZ),Math.abs(b.maxZ)));
   if(s>=.995)break;poorK*=s*.985;}
  const view:G={...g,w:c2.footprint.w*Math.min(1,sc)*poorK,d:c2.footprint.d*Math.min(1,sc)*poorK};
  const out=role==='house'?(c2.era<=1?poor(view):(grammarSet==='legacy'?LEGACY_HOUSE:ORIGINAL_HOUSE)[civ](view)):role==='civic'?(c2.era<=1?poor(view):(grammarSet==='legacy'?LEGACY_CIVIC:ORIGINAL_CIVIC)[civ](view)):BUILD[role](view);
  if(grammarSet==='original'&&role==='civic'&&!view.parts.some(p=>p.mat===matId(civ,'cloth')&&p.size[2]<.1&&p.size[1]>.6))view.banner(view.w*.36,view.d*.46,3.2);
- if(grammarSet==='original'&&(role==='house'||role==='civic')&&c2.era>=3)eraMarks(view,c2.era,c2.wealth);
- if(c2.era>1&&role!=='market')addons(view,seededRandom(ctx.seed^0x51ed270b));
+ // Sandrill has fitted portals, terraces and storage already. Generic additions would cut across them.
+ const sandstonePlan=grammarSet==='original'&&civ==='sandrill'&&(role==='house'||role==='civic')&&c2.era>=2;
+ if(!sandstonePlan&&grammarSet==='original'&&(role==='house'||role==='civic')&&c2.era>=3)eraMarks(view,c2.era,c2.wealth);
+ if(!sandstonePlan&&c2.era>1&&role!=='market')addons(view,seededRandom(ctx.seed^0x51ed270b));
  if(ctx.heraldry&&(role==='house'||role==='granary'))villageMarks(view,ctx.heraldry);
- if(role!=='market')techniques(view,c2.era);
- if(grammarSet==='original'&&(role==='house'||role==='granary')){const mm=(sl:Slot)=>matId(civ,sl) as Part['mat'];dressDwelling(view.parts,{wall:mm('wall'),wall2:mm('wall2'),roof:mm('roof'),trim:mm('trim'),accent:mm('accent'),cloth:mm('cloth'),ground:mm('ground'),dark:mm(darkSlot(view))},seededRandom(ctx.seed^0x7f4a7c15),{wear:ctx.wear,wealth:c2.wealth,era:c2.era,footprint:c2.footprint,kind:role==='granary'?'granary':'house'});}
+ if(!sandstonePlan&&role!=='market')techniques(view,c2.era);
+ if(!sandstonePlan&&grammarSet==='original'&&(role==='house'||role==='granary')){const mm=(sl:Slot)=>matId(civ,sl) as Part['mat'];dressDwelling(view.parts,{wall:mm('wall'),wall2:mm('wall2'),roof:mm('roof'),trim:mm('trim'),accent:mm('accent'),cloth:mm('cloth'),ground:mm('ground'),dark:mm(darkSlot(view))},seededRandom(ctx.seed^0x7f4a7c15),{wear:ctx.wear,wealth:c2.wealth,era:c2.era,footprint:c2.footprint,kind:role==='granary'?'granary':'house'});}
  const im=imperfect(view,g.parts,ctx.wear,seededRandom(ctx.seed^0x9e3779b1));
  const ref=`${CIVS[civ].name}: ${CIVS[civ].inspiration}`,e=out.entry;
  const fit=fitToFootprint({family:`civ.${civ}.${role}`,variantKey,footprint:{...c2.footprint},parts:im.parts,...(e?{entry:e}:{}),notes:{reference:ref}},.1);
@@ -607,10 +705,10 @@ export function generateCivBuilding(civ:CivId,role:CivRole,ctx:CivContext,varian
  const annexParts:Part[]=[];ext.slice(0,2).forEach((e,i)=>{const vg=mk(civ,{...ctx,era:e.era,wealth:look.wealth,footprint:fp0},seededRandom(ctx.seed+i*7+1)),aw=fp0.w*.26,ad=fp0.d*(.45-i*.1),x=fp0.w*.355,z=-fp0.d*.1+i*fp0.d*.34,h=range(vg.r,2.2,3);vg.B(e.era>=3?'wall':'wall2',[aw,h,ad],[x,0,z],2);roofFor(vg,Math.min(aw,ad)*.8,Math.min(aw,ad)*.8,h,x,z);vg.door(x,z+ad/2+.02,.8,1.7);annexParts.push(...vg.parts.filter(q=>{const b=partBounds(q);return b.minX>=-fp0.w/2&&b.maxX<=fp0.w/2&&b.minZ>=-fp0.d/2&&b.maxZ<=fp0.d/2;}));});
  const outParts0=capMidTier(ext.length?ensureTiers(ensureNearSupport([...shifted,...annexParts],fp0),fp0):parts);
  const outParts=role==='market'?outParts0:liftToPeopleHeight(outParts0);
- return {...fit,footprint:{...fp0},...(entry?{entry:{...entry,x:entry.x+sh}}:{}),parts:outParts,eraMode:ctx.eraMode??DEFAULT_ERA_MODE,builtEra:look.era,extensionEras:ext.map(e=>e.era),civ,role,materials:timberWalls(muteTable(ctx.look?.palette?paletteTable(civ,ctx.look.palette):materialTable(civ)),civ,(role==='granary'||role==='house')&&c2.era<=2),banners:outParts.filter(p=>p.mat===cloth&&p.size[2]<.1&&p.size[1]>.6).map(p=>({pos:p.pos,size:p.size})),imperfection:{scale:sc,lean:im.lean,offDoor:g.off,patches:im.patches}};
+ return {...fit,footprint:{...fp0},...(entry?{entry:{...entry,x:entry.x+sh}}:{}),parts:outParts,eraMode:ctx.eraMode??DEFAULT_ERA_MODE,builtEra:look.era,extensionEras:ext.map(e=>e.era),civ,role,materials:timberWalls(muteTable(ctx.look?.palette?paletteTable(civ,ctx.look.palette):materialTable(civ)),civ,!!g.timber),banners:outParts.filter(p=>p.mat===cloth&&p.size[2]<.1&&p.size[1]>.6).map(p=>({pos:p.pos,size:p.size})),imperfection:{scale:sc,lean:im.lean,offDoor:g.off,patches:im.patches}};
 }
 
-/** Buildings raised from timber (every granary, houses before the first masonry era) wear timber walls whatever the civ's stone palette says; era 3+ houses keep the civ's masonry as the upgrade. */
+/** Early timber settlements use plank walls. Arid traditions keep their local materials from the start. */
 const TIMBER_HEX={wall:'#8c6b46',wall2:'#6e5236',roof:'#a58a55'} as const;
 function timberWalls<T extends Record<string,Swatch>>(t:T,civ:CivId,wood:boolean):T{if(!wood)return t;const out={...t} as Record<string,Swatch>;const w=out[matId(civ,'wall')],w2=out[matId(civ,'wall2')];const rf=out[matId(civ,'roof')];if(w)out[matId(civ,'wall')]={...w,hex:TIMBER_HEX.wall,course:'plank'};if(w2)out[matId(civ,'wall2')]={...w2,hex:TIMBER_HEX.wall2,course:'beam'};if(rf)out[matId(civ,'roof')]={...rf,hex:TIMBER_HEX.roof,course:'thatch'};return out as T;}
 /** Techniques a builder of this era commands (applied once, at build time): era 3 dressed plinth and door frame, era 4 corner quoins, era 5 cornice band. */

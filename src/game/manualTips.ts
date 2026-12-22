@@ -69,7 +69,7 @@ export function coldTip(g:Game,team=0):string|null{
  const h=hideStock(g,team);
  const tailor=g.state.buildings.some(b=>b.team===team&&b.type==='tailor'&&b.hp>0&&g.finished(b));
  const fires='stand near a lit hearth to warm up';
- if(!tailor)return `${who}: build a Skin sewing shelter (tailor, 8 logs) and sew clothes from hides (${HIDE_RULES.hidesPerSimpleClothes} raw hides a set; ${h.total} in store${h.total<HIDE_RULES.hidesPerSimpleClothes?', hunt deer, goats or boar for more':''}). Until then ${fires}.`;
+ if(!tailor)return `${who}: build a Clothing shelter (tailor, 8 logs) and sew clothes from hides (${HIDE_RULES.hidesPerSimpleClothes} raw hides a set; ${h.total} in store${h.total<HIDE_RULES.hidesPerSimpleClothes?', hunt deer, goats or boar for more':''}). Until then ${fires}.`;
  if(h.total<HIDE_RULES.hidesPerSimpleClothes)return `${who} and there are no hides to sew: send hunters after deer, goats or boar. Until then ${fires}.`;
  return `${who}: select a worker at the tailor and sew clothes (${HIDE_RULES.hidesPerSimpleClothes} raw hides a set; ${h.total} in store; raw hides spoil in minutes). Until then ${fires}.`;
 }

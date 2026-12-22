@@ -13,6 +13,9 @@ function fixture(){
  const u=g.spawnUnit('worker',0,30,0);u.selected=true;
  // since 67f889ff a scout packs provisions at its own cache: start the scout at the hall entrance
  const door=supplyApproach(g,u,g.state.buildings[0]);if(door){u.x=door.x;u.z=door.z;}
+ // Use a deterministic willing individual in this success-path fixture,
+ // independent of the number of creatures generated before fixture setup.
+ g.state.nextId=10000;
  const a={id:g.id(),species:'goat',x:5,z:30,y:4,hp:2,maxHp:2,facing:0,vx:0,vz:0,wanderT:10000,fly:0,scale:1};g.state.wildlife.push(a);
  return {g,u,a,pen:g.state.buildings[1]};
 }

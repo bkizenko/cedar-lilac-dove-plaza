@@ -51,7 +51,7 @@ test('a hull inside a storm is damaged in proportion to exposure; hulls outside,
  for(let i=0;i<50;i++){g.state.paused=false;tickSeaStorms(g,.1);}assert.equal(b.hp,hp0,'outside the storm: no damage');far.until=far.startedAt;tickSeaStorms(g,.1);assert.ok(far.ended);
  const s=stormAt(g,b.x,b.z,40,1);for(let i=0;i<200;i++)tickSeaStorms(g,.1);assert.ok(b.hp<hp0,'inside: damaged');const e=s.exposures[0];assert.ok(Math.abs(e.seconds-20)<1e-6);assert.ok(Math.abs(hp0-b.hp-e.damage)<1e-6,'recorded damage equals hull points lost');
  g=reload(g);assert.equal(activeSeaStorms(g).length,1);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
- const raw=JSON.parse(JSON.stringify(encodeGame(g)));delete raw.state.seaStorms;assert.equal(decodeGame(raw).state.seaStorms,undefined,'old saves load');raw.state.seaStorms={version:1,nextCheckAt:1,index:0,storms:[{id:1,x:0,z:0,radius:-4,intensity:.5,startedAt:0,until:1,exposures:[]}]};assert.throws(()=>decodeGame(raw));
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));delete raw.state.seaStorms;assert.equal(decodeGame(raw).state.seaStorms,undefined,'old saves load');raw.state.seaStorms={version:1,nextCheckAt:1,index:0,storms:[{id:1,x:0,z:0,radius:-4,intensity:.5,startedAt:0,until:1,exposures:[]}]};assert.deepEqual(decodeGame(raw).state.seaStorms.storms,[]);raw.state.seaStorms.version=999;assert.throws(()=>decodeGame(raw));
 });
 
 test('a sea exploration crew sees the storm only within sight, turns back, lands home and conserves every pack',()=>{

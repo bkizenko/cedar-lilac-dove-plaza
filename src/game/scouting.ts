@@ -9,6 +9,7 @@ import {isRivalTeam} from "./factions";
 import type { Game } from "./sim";
 import type { Unit } from "./types";
 import { isDependent, reserveSeconds } from "./settlement";
+import {recordSocietyContact,SOCIETY_RELATION_RULES} from "./societyRelations";
 export const SCOUTING_RULES={gridWidth:32,paidCanoeFrontierBonusMetres:180,paidCanoeFrontierRadiusMetres:320} as const;
 const GRID = SCOUTING_RULES.gridWidth;
 export function scoutKnowledge(g: Game, u: Unit) {
@@ -60,13 +61,13 @@ export function tickScouts(g: Game, dt: number) {
   tickScoutProvisions(g,dt);
   g.state.scoutTimer = (g.state.scoutTimer ?? 120) - dt;
   if (g.state.scoutTimer > 0) return;
-  g.state.scoutTimer = 180/Math.max(1,difficulty(g).rivalAggression);
+  g.state.scoutTimer = 90/Math.max(1,difficulty(g).rivalAggression);
   for (const t of g.state.tribes) {
     if (
       !isRivalTeam(t.id) ||
       !t.alive ||
       reserveSeconds(g,t.id)<(journeyPermit(g,t.id,'explore')?.reserve??450)/Math.max(1,rivalDifficulty(g,t.id).aggression) || g.popNow(t.id)<5 ||
-      g.state.units.some((u) => u.team === t.id && u.hp > 0 && u.scout)
+      g.state.units.filter((u) => u.team === t.id && u.hp > 0 && u.scout).length>=Math.min(4,Math.max(1,Math.floor(g.popNow(t.id)/25)))
     )
       continue;
     const candidates = g.state.units.filter(
@@ -76,18 +77,18 @@ export function tickScouts(g: Game, dt: number) {
         u.hp >=u.maxHp*SCOUT_PROVISION_RULES.departureHealthFraction && (u.thirstSeconds||0)<SCOUT_PROVISION_RULES.departureMaximumThirstSeconds &&
         !isDependent(g, u) && !u.prisoner&&!u.militia&&!hasTaskCommitment(u)&&
         !u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId && !u.emergency &&
-        !u.recalled && !u.envoy && u.drill == null && u.buildOrder === undefined &&
+        !u.recalled && !u.envoy && !u.scout && !u.scoutProvisions && u.drill == null && u.buildOrder === undefined &&
         !u.jobLock && !u.tamingWork&&!u.husbandryWork && !u.tributeJourney && !u.visit && !u.weaponWork && !u.haulageWork && !u.farmToolWork && !u.studyCrop &&
         !u.foundingJourney &&
         u.carry === 0 &&
-        ["idle", "gather"].includes(u.order),
+        ["idle", "hold", "gather"].includes(u.order),
     );
     candidates.sort((a,b)=>Number(b.haulage==='canoe')-Number(a.haulage==='canoe')||a.id-b.id);
     if(candidates[0]?.haulage==='canoe'&&requestWaterNavigation(g,false).status==='pending'){g.state.scoutTimer=Math.min(g.state.scoutTimer,1);recordCoastalReview(g,t.id,'scout-water-preparing','Preparing the current amphibious route');continue;}
     // A blocked pedestrian must not prevent a canoe owner or another resident
     // from surveying a reachable frontier. Do not expose unknown resources.
     let u:Unit|undefined,target:{x:number;z:number}|null=null;
-    for(const candidate of candidates){
+    for(const candidate of candidates.slice(0,8)){
       target=nextTarget(g,candidate);
       if(target){u=candidate;break;}
     }
@@ -142,7 +143,17 @@ export function scoutAI(g: Game, u: Unit, dt: number) {
       u.workReason='Home from scouting — joining village work';
       return true;
     }
-  } else u.workReason = "Exploring beyond their village";
+  } else {
+    u.workReason = "Exploring beyond their village";
+    // Record genuine meetings during scouting, even before the scout makes it home.
+    // Only inspect immediate neighbours when a scout reaches a leg or a new contact.
+    if(Math.floor(g.state.time/2)>Math.floor((g.state.time-dt)/2)){
+      const radius=SOCIETY_RELATION_RULES.contactRadiusMeters;
+      const other=g.state.units.find(v=>v.team!==u.team&&v.team!==3&&v.hp>0&&Math.hypot(v.x-u.x,v.z-u.z)<=radius);
+      if(other)recordSocietyContact(g,u,other);
+      else {const hall=g.state.buildings.find(b=>b.type==='townhall'&&b.team!==u.team&&b.team!==3&&b.hp>0&&Math.hypot(b.x-u.x,b.z-u.z)<=radius+Math.max(b.w,b.d)*.5);if(hall)recordSocietyContact(g,u,hall);}
+    }
+  }
   if (g.steer(u, dt) && !m.returning) {
     m.legs++;
     const next = nextTarget(g, u);

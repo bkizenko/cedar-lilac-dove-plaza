@@ -1,3 +1,4 @@
+import {campBuildingIssue} from './stoneStages';
 import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricMaximumHp,supportsEraUpgrade,ERA_UPGRADE_RULES,type EraUpgradeMode} from './buildingFabric';
 import type {ExtensionSide} from './extensionFootprints';
 import {sitePreparationSurvey,reserveSitePreparation} from './sitePreparation';
@@ -68,6 +69,7 @@ export function knowsHousing(u: Unit) {
   return u.hp > 0 && u.housingSkill?.demonstratedAt !== undefined && !u.prisoner;
 }
 export function housingAdoptionIssue(g: Game, team = 0) {
+  const camp=campBuildingIssue(g,'house',team);if(camp)return camp;
   if (g.state.units.some((u) => u.team === team && knowsHousing(u))) return null;
   // Say which step is actually missing, not one generic refusal.
   const mine = g.state.buildings.filter((b) => b.team === team && b.hp > 0);
@@ -81,8 +83,10 @@ function teacherHere(_g: Game, u: Unit, _b: Building) {
   return knowsHousing(u);
 }
 export function housingPlanIssue(g: Game, b: Building) {
+  if(b.type==='hut'&&b.tier)return 'Communal homes already have their own larger footprint.';
   if (b.hp <= 0) return "The original home was lost";
   if (b.type !== "hut" || !g.finished(b)) return "Choose a completed hut";
+  const camp=campBuildingIssue(g,'house',b.team);if(camp)return camp;
   if (b.expansion || b.repair) return "Finish the existing work at this home first";
   if (b.renovation) return "The same housing project is already planned";
   if (!supplyDrops(g, b.team).length) return "Need a real communal material cache";

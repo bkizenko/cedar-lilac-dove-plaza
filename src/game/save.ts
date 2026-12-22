@@ -50,10 +50,11 @@ function valid(raw: string | null,reconstruct=true,why?:string[],slot='') {
     return null;
   }
 }
-const TEST_SAVE_KEY = SAVE_KEY + ":test-lab";
+export const labSaveKey=(automatic=false)=>SAVE_KEY+(automatic?":test-lab:auto":":test-lab");
+const TEST_SAVE_KEY=labSaveKey();
 
-export function hasTestLabSave(storage: SaveStorage = saveStorage) {
-  try { return storage.getItem(TEST_SAVE_KEY) !== null; }
+export function hasTestLabSave(storage: SaveStorage = saveStorage,automatic=false) {
+  try { return storage.getItem(labSaveKey(automatic)) !== null; }
   catch { return false; }
 }
 

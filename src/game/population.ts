@@ -4,7 +4,7 @@
  * hunted all day and never run out. Now each species has a founding stock (counted once, at the first step) and regrows only from what
  * is left:
  * - births follow logistic growth, n x rate x (1 - n / founding stock), in spring and summer only;
- * - below a viable number (a quarter of the founding stock, never under two) there are no births at all: a remnant cannot recover;
+ * - below a viable number (a small fraction of the founding stock, never under two) there are no births at all: a remnant cannot recover;
  * - when the last wild animal of a species dies the species is extinct: it is recorded in `state.fauna.extinct`, written to the
  *   village chronicle (News) and never returns. Pens keep the domestic descendants (a wild boar line survives as pigs).
  * Nobody is special: the player's hunters, rival and civ workers, raiders, expedition foragers, snares and wolves all take animals from
@@ -19,9 +19,9 @@ import type {GameState} from './types';
 export const FAUNA_RULES={
  /** every huntable wild species; birds are scenery and not counted */
  tracked:['deer','boar','goat','sheep','horse','cattle','donkey','ox','wolf',...FAUNA_IDS] as const, // FAUNA1 megafauna share the ledger
- viableShare:.25,minViable:2,
+ viableShare:.08,minViable:2,
  /** intrinsic growth per game year while below the founding stock */
- growthPerYear:1,
+ growthPerYear:2,
  /** unspent births never pile up past this */
  maxPendingBirths:2,
  maxLog:64,

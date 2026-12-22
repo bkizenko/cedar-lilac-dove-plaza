@@ -1,3 +1,4 @@
+import {posture} from './fieldIntel';
 import {rivalDifficulty,difficulty} from './difficulty';
 import {activeCampaign} from './rivalInvasion';
 import{handedOver,handoverReturn}from'./communityHandoverValidation';
@@ -57,21 +58,9 @@ export const OPPORTUNIST_AGGRESSION=1.3,OPPORTUNIST_AFTER=900,OPPORTUNIST_MARGIN
  * card discloses. A seeded military-strong neighbour (rivalCompetence: army size and raid appetite only) used to cross 1.3 on Normal and
  * strike a 13-person village's hall in year 0 without any grievance (tour seed, Agaenna 1.5). Its scaled aggression still sizes its parties. */
 export const opportunistWorld=(g:Game,team:number)=>isRivalTeam(team)&&difficulty(g).rivalAggression>=OPPORTUNIST_AGGRESSION;
-/** Hard and above only: a disclosed difficulty bonus, "rivals know neighbouring structures within INTEL_METERS x aggression". Planning-only, never saved,
- * never grants goods, units or combat strength; defence is the same measure structureKnowledge records. */
+// Difficulty affects willingness, never knowledge of unseen defenses.
 export const INTEL_METERS=400;
-export function rivalIntel(g:Game,team:number):StructureReport[]{
- const aggression=rivalDifficulty(g,team).aggression;if(!opportunistWorld(g,team))return[];
- const home=g.campOf(team),range=Math.min(700,INTEL_METERS*aggression),out:StructureReport[]=[];
- for(const b of g.state.buildings){
-  if(b.team===team||b.team===3||b.hp<=0||!g.finished(b)||distance(home,b)>range||!g.tribe(b.team)?.alive)continue;
-  const defenders=g.state.units.filter(p=>p.team===b.team&&p.hp>0&&!isDependent(g,p)&&distance(p,b)<55);
-  const strength=defenders.reduce((n,p)=>n+Math.max(.2,p.dmg/10)*Math.min(1,p.hp/Math.max(1,p.maxHp))*(p.militia||!['worker','leader'].includes(p.type)?1:.3),0);
-  const forts=g.state.buildings.filter(p=>p.team===b.team&&['watchtower','keep','barracks'].includes(p.type)&&distance(p,b)<35).length;
-  out.push({version:1,observer:team,witnessId:0,observedAt:g.state.time,active:true,site:{id:b.id,type:b.type,team:b.team,x:b.x,y:b.y,z:b.z,w:b.w,d:b.d,hp:b.hp,maxHp:b.maxHp},defenders:defenders.length,defensePower:strength+forts*2} as unknown as StructureReport);
- }
- return out;
-}
+export function rivalIntel(g:Game,team:number):StructureReport[]{return knownStructures(g,team);}
 export type RivalRaidAssessment={plan:RivalRaidPlan|null;reason:string|null;counts:{adults:number;readyFighters:number;retainedGuards:number;availableFighters:number;knownPartners:number;eligiblePartners:number;knownTargets:number;reachableTargets:number}};
 export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:number):RivalRaidAssessment{
  const counts={adults:0,readyFighters:0,retainedGuards:0,availableFighters:0,knownPartners:0,eligiblePartners:0,knownTargets:0,reachableTargets:0};
@@ -90,17 +79,17 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
  const fighters=available.sort((a,b)=>strength(b)-strength(a)||a.id-b.id).slice(0,count),power=fighters.reduce((n,u)=>n+strength(u),0);
  const conquest=opportunistWorld(g,team);
  const values:Partial<Record<Building['type'],number>>={warehouse:7,farm:5,lumber:5,quarry:4,market:6,cornerstone:3,hut:2,dock:4,...(conquest?{townhall:9}:{})};
- const intel=rivalIntel(g,team),seen=[...knownStructures(g,team),...intel];
+ const intel=rivalIntel(g,team),seen=intel,style=posture(g,team);
  const known=[...new Set([...knownPartners(g,team),...intel.map(p=>p.site.team)])];counts.knownPartners=known.length;
  /** Hard+ societies strike a neighbour whose observed defence is clearly weaker than the party, without waiting for a grievance. */
- const opportunity=(other:number)=>conquest&&g.state.time>=OPPORTUNIST_AFTER&&power>=OPPORTUNIST_MARGIN*Math.max(1,...seen.filter(p=>p.site.team===other).map(p=>p.defensePower));
+ const opportunity=(other:number)=>style!=='trader'&&(conquest||style==='raider')&&g.state.time>=OPPORTUNIST_AFTER&&power>=OPPORTUNIST_MARGIN*Math.max(1,...seen.filter(p=>p.site.team===other).map(p=>p.defensePower));
  const partners=known.filter(other=>{
   if(partner!==undefined&&other!==partner)return false;if((other===0&&g.isAlly(team)||g.isAlly(team)&&g.isAlly(other))&&!societiesAreFoes(g,team,other))return false;const relation=societyRelation(g,team,other),reverse=societyRelation(g,other,team);
   if(relation.peaceUntil>g.state.time&&reverse.peaceUntil>g.state.time)return false;
   if(g.state.conflict==='quiet'&&!societiesAreFoes(g,team,other))return false;
   if(g.state.time<(g.state.conflict==='dangerous'?300:600))return false;
   const grievance=other===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):relation.grievance; // BF3: no grievance raid on the player from frontier tension in years 0-1
-  return societiesAreFoes(g,team,other)||grievance>.52||t.aggro>.65&&relation.trust<.35||opportunity(other);
+  return societiesAreFoes(g,team,other)||grievance>.52||style!=='trader'&&t.aggro>.65&&relation.trust<.35||opportunity(other);
  });
  counts.eligiblePartners=partners.length;if(!partners.length)return blocked('No known partner is eligible after treaty, grievance and opening protection checks');
  const facts=seen;const candidates=facts.filter(p=>partners.includes(p.site.team)&&(conquest||p.site.type!=='townhall')&&distance(home,p.site)<Math.min((raidReachCap(g,team)??700)*Math.max(1,aggression),Math.max(180,g.world.size*.4)*Math.max(1,aggression))).map(rememberedStructure)
@@ -112,7 +101,7 @@ export function assessRivalPairRaid(g:Game,team:number,reserve:number,partner?:n
   const fact=facts.find(p=>p.site.id===target.id&&p.site.team===target.team)!,resistance=fact.defensePower;
   const relation=societyRelation(g,team,target.team),grievance=relation.grievance*(target.type==='cornerstone'?6:3),reward=(values[target.type]??1)*(.6+t.aggro*.7+(reserve<450?.3:0))*rivalDifficulty(g,team).aggression;
   const metrics={reward,grievance,travelCost:distance(home,target)*OPERATION_RULES.travelCostPerMeter,defenseCost:resistance/Math.max(1,power)*OPERATION_RULES.defenseWeight,structureCost:Math.min(2,target.hp/500),nightBonus:g.isNight()?OPERATION_RULES.nightBonus:0,observedDefenders:fact.defenders,power,guards};
-  const utility=reward+grievance-metrics.travelCost-metrics.defenseCost-metrics.structureCost+metrics.nightBonus;
+  const utility=reward*(style==='raider'?1.25:1)+grievance-metrics.travelCost-metrics.defenseCost-metrics.structureCost+metrics.nightBonus;
   if(utility>OPERATION_RULES.minUtility&&(!best||utility>best.utility))best={target,fighters,metrics,utility,reason:grievance>1?'Known local grievance':'Known exposed supplies'};
  }return {plan:best,reason:best?null:counts.reachableTargets?'Known defenses and travel costs outweigh expected reward':'Known targets need a reachable route for the whole party',counts};
 }

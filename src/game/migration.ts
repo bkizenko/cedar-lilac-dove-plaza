@@ -6,7 +6,8 @@ import type {GameState} from './types';
 export const MIGRATION_RULES={
  stable:{foodReserveSeconds:360,baseIntervalSeconds:480,groupSpread:0},
  welcome:{foodReserveSeconds:240,baseIntervalSeconds:240,groupSpread:4},
- eager:{foodReserveSeconds:180,baseIntervalSeconds:120,groupSpread:5},
+ open:{foodReserveSeconds:75,baseIntervalSeconds:55,groupSpread:7},
+ eager:{foodReserveSeconds:90,baseIntervalSeconds:85,groupSpread:5},
 } as const;
 export function migrationSettings(policy:GameState['growthPolicy']){return MIGRATION_RULES[policy??'welcome'];}
 import {reserveSeconds,foodDemand} from './settlement';
@@ -24,4 +25,13 @@ export function villageAppeal(g:Game,team=0){
  const reputation=neighbours.length?neighbours.reduce((n,t)=>n+((t.trust||0)+1)/2,0)/neighbours.length:.5;
  const danger=people.some(u=>g.state.units.some(v=>v.hp>0&&g.isFoe(team,v.team)&&Math.hypot(u.x-v.x,u.z-v.z)<30));
  return Math.max(0,Math.min(1,meals*.2+foodAttention(g,team)*.1+health*.2+rest*.15+housing*.15+reputation*.1+(danger?0:.1)+foodExperienceReport(g.tribe(team),g.state.time).appeal));
+}
+
+export function arrivalBlocker(g:Game){
+ if(g.state.growthPolicy==='stable')return 'Migration is closed by policy.';
+ if(g.popNow(0)>=g.popCap(0))return 'Arrivals need spare housing.';
+ const seconds=migrationSettings(g.state.growthPolicy).foodReserveSeconds;
+ if(reserveSeconds(g)<seconds)return 'Arrivals waiting for food security ('+Math.ceil(seconds/60)+' min ready food).';
+ if(villageAppeal(g)<(g.state.growthPolicy==='eager'||g.state.growthPolicy==='open' ? .34:.44))return 'Low village appeal is discouraging migrants.';
+ return 'Welcoming newcomers as safe routes and room become available.';
 }

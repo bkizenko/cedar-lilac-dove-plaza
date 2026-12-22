@@ -1,3 +1,7 @@
+import {planFacilityScale} from './facilityScale';
+import {plotArea} from './plots';
+import {workplaceBlueprint} from './workplaceTypes';
+import {availableToPlanner} from './workCommitments';
 // BF4: Auto work grows the village. BF3's soak showed passive Auto work plateauing at 10-13 people with one field and no new housing, because
 // Auto work only did labour: it never placed a hut. This planner is the player's counterpart of the rival housing/storage rules (sim.ts rival
 // development): a society with Auto work on keeps a few spare beds ahead of its people, a storehouse ahead of a full larder, and fields in
@@ -6,6 +10,8 @@
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
 import {autoMayStartBuilding} from './autoScope';
+import {councilBuildings} from './councilControl';
+import {isStoneCamp} from './stoneStages';
 import type {BldType} from './types';
 import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
@@ -14,7 +20,7 @@ import {orderExploration} from './explorationOrders';
 import {preferredRivalHome} from './housing';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
-import {yearSecondsOf} from './calendarPacing';
+import {yearSecondsOf,yearScaleOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeguards';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
@@ -49,11 +55,12 @@ export function diversifyFields(g:Game,team=0):number{
  const ready=known.filter(k=>k!=='grain');
  if(FAM6_RULES.cropMix&&g.state.worldOptions?.flowFieldVersion===1&&ready.length){
   const built=(ty:string)=>g.state.buildings.some(b=>b.team===team&&b.type===ty&&b.hp>0&&g.finished(b));
-  const share=built('oven')&&(built('grindingStone')||built('watermill')||built('windmill'))?GRAIN_FIELD_SHARE_MILLED:GRAIN_FIELD_SHARE,grainMax=Math.floor(farms.length*share);
+  const share=built('oven')&&(built('grindingStone')||built('watermill')||built('windmill'))?GRAIN_FIELD_SHARE_MILLED:GRAIN_FIELD_SHARE,grainMax=Math.round(farms.length*share);
   for(const f of farms){
    if(f.crop&&(f.crop.planted>0||f.crop.sownAt!==undefined))continue;
    const cur=f.cropType||'grain',lowest=[...ready].sort((a,b)=>used(a,f)-used(b,f)||known.indexOf(a)-known.indexOf(b))[0];
-   const to=cur==='grain'?(used('grain',f)>=grainMax?lowest:cur):(used(lowest,f)<used(cur,f)?lowest:cur);
+   const needGrain=known.includes('grain')&&used('grain',f)<grainMax&&farms.length>=3&&used(cur,f)>0;
+   const to=needGrain?'grain':cur==='grain'?(used('grain',f)>=grainMax?lowest:cur):(used(lowest,f)<used(cur,f)?lowest:cur);
    if(to!==cur){f.cropType=to;if(f.crop&&f.crop.planted===0)f.crop.kind=to;changed++;}
   }
   return changed;
@@ -76,7 +83,7 @@ export function seekSecondCrop(g:Game,team=0):boolean{
  // AUTO7 (BT11b-3): with no explored patch of another crop the hands go looking for one (seekCropSamples explores); seed 178642132 grew tubers alone for 6000 s because the sweep never went out. Shared-routes worlds only.
  if(g.state.worldOptions?.flowFieldVersion!==1&&!g.state.forage.some(n=>n.amount>=1&&n.cropCandidate&&!t.cultivated!.includes(n.cropCandidate)&&g.exploredAt(n.x,n.z)))return false;
  seekedAt.set(g.state,g.state.time+Math.round(yearSecondsOf(g.state)/2));
- return seekCropSamples(g)>0;
+ return seekCropSamples(g,true)>0;
 }
 /** What one society's Auto work wants next, or null. Pure read. */
 export function autoGrowthWant(g:Game,team:number):BldType|null{return autoGrowthWants(g,team)[0]??null;}
@@ -90,6 +97,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(!hall&&team!==0)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
  const open=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='farm').length;if(open>=R.maxOpenSites)return out;
+ if(isStoneCamp(g.state,team))return (['hearth','hut'] as const).filter(type=>!has(type));
  // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
  out.push(...rebuildWants(g));
  // Spoilage first: a larder with food in it but no storehouse rots in the open (AUTO1 seed 7932: 414 food counted, 108 s of reserve, all starved).
@@ -116,9 +124,17 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // AUTO6: with the beds all taken the next home comes before the barracks: both cost the same 40 logs and the barracks, listed first, took every 52 logs the village ever had for 600 s (seed
  // 178642132 at 15 of 15 beds right after timber frame unlocked it). Shared-routes worlds only.
  if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&reserveSeconds(g,team)>=R.homeMinReserve&&g.popCap(team)-g.popNow(team)<=spareBedsFor(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(preferredRivalHome(g,team) as BldType);
- out.push(...autoDefenceBuildWants(g,team));
+ const defence=autoDefenceBuildWants(g,team);
+ // Once homes and cooked food are secure, reserve the first available site for
+ // a missing barracks instead of adding optional capacity every review.
+ if(defence.includes('barracks')&&has('hearth',false)&&has('warehouse',false)&&
+    g.popCap(team)>g.popNow(team)&&reserveSeconds(g,team)>=R.minReserve){
+  out.unshift('barracks');out.push(...defence.filter(type=>type!=='barracks'));
+ }else out.push(...defence);
  // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
  // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
+ const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).reduce((n,b)=>n+Math.floor(200*plotArea(b))*yearScaleOf(g.state),0);
+ if((t.food||0)>=planned*R.warehouseFill&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.unshift('warehouse');
  const reserve=reserveSeconds(g,team);if(reserve<R.homeMinReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
@@ -128,15 +144,14 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // COLD1: once everyone is clothed and hides are left over, the curing yards (butcher, dry rack, tanner) so they become lined coats instead of rotting.
  if(team===0){const c=curingWorkplaceWanted(g);if(c)out.push(c);}
  // WOOL1: a pen once wild sheep are in reach, then a fibre workshop for the fleece (shared-routes Auto worlds).
- if(team===0){const w=woolBuildWanted(g);if(w)out.push(w);}
+ if(team===0){const w=woolBuildWanted(g);if(w&&!out.includes(workplaceBlueprint(w)))out.push(workplaceBlueprint(w));}
  // AGE6: a crafting shelter for flint tools (shared-routes Auto worlds, rich larder, nothing else under construction).
  if(team===0){const f=flintBuildWanted(g);if(f)out.push(f);}
  // AGE6C: once the human has taken the age-up, a kiln and then a forge for the copper chain (never at age 0).
  if(team===0){const b=bronzeBuildWanted(g);if(b)out.push(b);}
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
- const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).length*200;
- if((t.food||0)>=planned*R.warehouseFill&&g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length<1+Math.ceil(pop/(team===0&&g.state.worldOptions?.flowFieldVersion===1?R.peoplePerStoreAuto:R.peoplePerStore))&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
+
  return [...new Set(out)];
 }
 
@@ -171,7 +186,7 @@ function payableSpot(g:Game,type:BldType,team:number,hall:{x:number;z:number},c:
   const spot=g.findOpenSpot(hall.x,hall.z,type,team);if(!spot)break;first??=spot;
   const a=g.siteAssessment(type,spot.x,spot.z,d.w,d.d);
   if(!a?.ok)return spot;
-  if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+R.woodSlack)return spot;
+  if((t.stone||0)>=(c.stone||0)+(a.extraStone||0)&&(t.wood||0)>=(c.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+(g.state.fullAutonomy&&(type==='hearth'||type==='hut')?0:R.woodSlack))return spot;
  }
  return null;
 }
@@ -189,34 +204,42 @@ export function planStoneScout(g:Game):boolean{
  if(g.state.time<(scoutedAt.get(g.state)??-Infinity)||reserveSeconds(g,0)<240)return false;
  if(nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,undefined,true))return false;
  if(g.state.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.expedition||u.exploreAfterDelivery)))return false;
- scoutedAt.set(g.state,g.state.time+300);
- const scout=g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!u.emergency&&!u.buildOrder&&!u.waterWork&&!u.studyCrop&&u.carry===0&&(u.order==='gather'||u.order==='idle'||u.order==='hold')&&!u.expedition&&!u.scout&&!u.trade&&g.popNow(0)>=4);
+ const scout=g.popNow(0)>=4&&g.state.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&availableToPlanner(u));
  if(!scout||orderExploration(g,scout)!==null)return false;
+ scoutedAt.set(g.state,g.state.time+300);
  g.banner('No outcrop with stone is left in reach: one person was sent to explore for stone.',6);return true;
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
 export function planAutoGrowth(g:Game,team=0){
  if(!autoMayStartBuilding(g,team))return false;
  if(team===0&&g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(team)?.alive)return false;
- if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+R.reviewSeconds);
+ if((reviews.get(g.state)??-Infinity)>g.state.time)return false;
+ reviews.set(g.state,g.state.time+(g.state.fullAutonomy&&isStoneCamp(g.state)?6:R.reviewSeconds));
  const hall=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b))??(team===0?g.campOf(0):undefined);if(!hall)return false;
  withdrawStuckStore(g,team);
+ if(planFacilityScale(g,team))return true;
  if(team===0)reviewSealedWorkplaces(g,0); // AUTO5 / BT9-4: a boxed-in workplace is pulled down and re-laid (shared-routes worlds, Auto work on)
  if(team===0){diversifyFields(g,0);seekSecondCrop(g,0);planStoneScout(g);} // CROP1: the crop spread and the second crop were never wired into the Auto tick
  // FOOD2: try every want the stores can pay for, in order. The first one used to be the only one tried, so a want that cannot be placed (no spot for the
  // barracks) blocked the hut behind it for 1800 s in the tour seed (15 of 15 beds, wood and stone idle).
- for(const type of autoGrowthWants(g,team)){
+ const council=team===0&&g.state.fullAutonomy;
+ const ordinary=autoGrowthWants(g,team);
+ for(const type of council?councilBuildings(g,ordinary):ordinary){
   if(type==='palisade'&&mindOn(g)){if(stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
   if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
-  if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack)&&!unpaidTowerOk(g,type,team,c))continue;
+  const margin=council&&(type==='hearth'||type==='hut')?0:R.woodSlack;
+  if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+margin)&&!unpaidTowerOk(g,type,team,c))continue;
   const spot=plan?plan:(type==='watchtower'&&mindOn(g)?towerSpot(g,team):null)??payableSpot(g,type,team,hall,c);if(!spot)continue; // society mind: the tower stands inside the wall by a gate
   const before=g.state.buildings.length;
   if(!(plan?(g.placeBuilding(type,spot.x,spot.z,team,{w:plan.w,d:plan.d})||g.placeBuilding(type,spot.x,spot.z,team)):g.placeBuilding(type,spot.x,spot.z,team))||g.state.buildings.length===before)continue;
+  // A wool pen laid out by the village requests renewable produce only.
+  if(type==='pen'&&g.state.buildings[before]?.type==='pen')g.state.buildings[before].penPolicy='harvest';
   if(team===0)rebuildPlaced(g,type);
-  if(team===0)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
+  if(team===0&&!council)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;
  }
+ if(council&&isStoneCamp(g.state))return false;
  return (team===0&&planSatelliteHearth(g))||planSatelliteStore(g,team);
 }
 /** FAM15 satelliteStore: fields spread to 25-45 m from the nearest store as the village grows (FAM13: farmers spent 45-53% of worker time walking). A shared-routes Auto village (any society running this planner) lays a storehouse

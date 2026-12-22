@@ -2,7 +2,7 @@ import {localStoreCapacity,tierOf} from './buildingTraits';
 import {ITEM_KINDS,PRODUCTION_RECIPES,type ItemKind,type ItemStock} from './production';
 import type {Game} from './sim';import type {Building} from './types';
 /** Per-building input/output buffers (ECO-07 / package 2.1).
- *  A workplace keeps a small local stock: staged inputs for the recipe it last ran, and finished goods waiting for a carrier.
+ *  A workplace keeps a small local stock: staged inputs for an actual pending order, and finished goods waiting for a carrier.
  *  Goods are conserved: they move between the village store (tribe.items) and a buffer, never appear or vanish.
  *  Only durable goods are buffered; perishables, aged cereals and metals keep their existing village-store paths.
  *  Carriers are abstracted (no walking): an available adult hauls a few units per haul, a few hauls per review. */
@@ -17,7 +17,10 @@ function stateOf(g:Game,create:boolean){return create?(g.state.buildingStores??=
 export function buildingStore(g:Game,id:number,create=false):BuildingStore|undefined{const s=stateOf(g,create);if(!s)return undefined;let st=s.stores.find(x=>x.id===id);if(!st&&create){st={id,inputs:{},outputs:{}};s.stores.push(st);}return st;}
 export function bufferedInput(g:Game,id:number,kind:ItemKind){return buildingStore(g,id)?.inputs[kind]||0;}
 /** Units of a kind a workplace can start with: its own buffer plus the village store. */
-export function availableInput(g:Game,b:Building,kind:ItemKind){return (g.tribe(b.team).items?.[kind]||0)+(b.team===0?bufferedInput(g,b.id,kind):0);}
+export function availableInput(g:Game,b:Building,kind:ItemKind){
+ if(kind==='ironMetal')return g.tribe(b.team).iron;
+ if(kind==='copperMetal')return g.tribe(b.team).copper;
+ return (g.tribe(b.team).items?.[kind]||0)+(b.team===0?bufferedInput(g,b.id,kind):0);}
 /** Pay a batch's item inputs: the local buffer first, then the village store. Returns the part taken from the village store. */
 export function takeBatchInputs(g:Game,b:Building,kind:ItemKind,n:number){const st=b.team===0?buildingStore(g,b.id):undefined;let local=0;if(st){local=Math.min(n,st.inputs[kind]||0);if(local>0){st.inputs[kind]=(st.inputs[kind]||0)-local;if(st.inputs[kind]!<=EPS)delete st.inputs[kind];}}return n-local;}
 export function noteRecipe(g:Game,b:Building,recipe:string){if(b.team!==0)return;const st=buildingStore(g,b.id,true)!;st.recipe=recipe;}
@@ -40,9 +43,31 @@ export function tickBuildingStores(g:Game){
  for(const st of s.stores){const b=g.state.buildings.find(x=>x.id===st.id);
   if(!b||b.hp<=0){for(const[k,n]of Object.entries(st.inputs))if(n)deliver(g,0,k as ItemKind,n);for(const[k,n]of Object.entries(st.outputs))if(n)deliver(g,0,k as ItemKind,n);continue;}
   if(hauls>0&&sum(st.outputs)>0){let budget=BUILDING_STORE_RULES.haulUnits;for(const k of Object.keys(st.outputs) as ItemKind[]){const take=Math.min(budget,st.outputs[k]||0);if(take<=0)continue;st.outputs[k]=(st.outputs[k]||0)-take;if(st.outputs[k]!<=EPS)delete st.outputs[k];deliver(g,0,k,take);budget-=take;if(budget<=0)break;}hauls--;}
-  else if(hauls>0&&st.recipe&&g.finished(b)){const r=PRODUCTION_RECIPES[st.recipe as keyof typeof PRODUCTION_RECIPES],items=g.tribe(0).items;
-   if(r&&items){const room=Math.floor(localStoreCapacity(b).inputs-sum(st.inputs)+EPS);let budget=Math.min(BUILDING_STORE_RULES.haulUnits,room);
-    for(const[k,n]of Object.entries(r.inputs)){if(budget<=0)break;if(!bufferable(k))continue;const want=Math.min((n||0)-(st.inputs[k as ItemKind]||0),Math.floor(items[k as ItemKind]||0),budget);if(want<=0)continue;items[k as ItemKind]=(items[k as ItemKind]||0)-want;st.inputs[k as ItemKind]=(st.inputs[k as ItemKind]||0)+want;budget-=want;hauls--;if(hauls<=0)break;}}}
+  // A finished order must not take another batch's inputs out of general
+  // stock. Deliver only against a real pending order; return legacy leftovers.
+  else if(hauls>0&&g.finished(b)){
+   const order=g.state.batchOrders?.find(o=>o.site===b.id);
+   const demand:ItemStock=order?PRODUCTION_RECIPES[order.recipe].inputs:{};
+   let budget=BUILDING_STORE_RULES.haulUnits;
+   for(const k of Object.keys(st.inputs) as ItemKind[]){
+    const held=st.inputs[k]||0,back=Math.min(budget,held-(demand[k]||0));
+    if(back<=0)continue;
+    deliver(g,0,k,back);st.inputs[k]=held-back;
+    if(st.inputs[k]!<=EPS)delete st.inputs[k];
+    budget-=back;if(budget<=EPS)break;
+   }
+   if(budget<BUILDING_STORE_RULES.haulUnits)hauls--;
+   else if(order){
+    const items=g.tribe(0).items??={};st.recipe=order.recipe;
+    for(const k of Object.keys(demand) as ItemKind[]){
+     if(!bufferable(k))continue;
+     const n=Math.min((demand[k]||0)-(st.inputs[k]||0),Math.floor(items[k]||0),budget,Math.floor(localStoreCapacity(b).inputs-sum(st.inputs)+EPS));
+     if(n<=0)continue;
+     items[k]=(items[k]||0)-n;st.inputs[k]=(st.inputs[k]||0)+n;
+     hauls--;break;
+    }
+   }
+  }
   if(sum(st.inputs)>0||sum(st.outputs)>0||st.recipe)keep.push(st);}
  s.stores=keep;
 }

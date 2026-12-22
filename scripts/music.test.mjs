@@ -36,7 +36,7 @@ test('ages evolve peaceful music without forcing battle or lively music in calm 
   }finally{f.restore();}
 });
 
-test('default calm playlist uses only verified instrumental recordings',async()=>{
+test('legacy calm playlist uses only verified instrumental recordings',async()=>{
   const {peacefulMusic,TRACKS}=await import('../src/game/music.ts');
   const allowed=new Set(['/audio/meditation-impromptu-01.mp3','/audio/folk-round.mp3','/audio/evening-fall-harp.mp3']);
   for(let age=0;age<=5;age++)for(const season of ['Spring','Summer','Autumn','Winter'])assert.ok(allowed.has(TRACKS[peacefulMusic(age,season)].file));
@@ -46,9 +46,9 @@ test('calm winters use harp while developed summers gain acoustic folk',async()=
  const {peacefulMusic}=await import('../src/game/music.ts');assert.equal(peacefulMusic(0,'Winter'),'harp');assert.equal(peacefulMusic(0,'Summer'),'village');assert.equal(peacefulMusic(2,'Summer'),'folk');
 });
 test('default calm soundtrack still changes for actual attack and defense, then returns to seasonal peace',()=>{
- const audio=new GameAudio(),stages=[];audio.score={calm:true,update:w=>stages.push(w.mood+'/'+w.season)};
+ const audio=new GameAudio(),stages=[];audio.score={calm:true,update:stage=>stages.push(stage)};
  audio.setMood('peace',0,5,.2,false,'Spring');audio.setMood('pillage',0,5,.2,false,'Spring');audio.setMood('raid',0,5,.2,false,'Spring');audio.setMood('peace',0,5,.2,false,'Spring');
- assert.deepEqual(stages,['peace/Spring','pillage/Spring','raid/Spring','peace/Spring'],'attacking and being attacked reach the score as different moods');
+ assert.notEqual(stages[0],'battle');assert.equal(stages[1],'battle');assert.equal(stages[2],'battle');assert.equal(stages[3],stages[0]);
 });
 test('Skip changes the actual recording and manual choice survives unchanged world mood',()=>{const f=fixture();try{f.score.unlock();f.score.update('village',6,true);f.score.skip();assert.equal(f.score.stage,'harp');assert.equal(f.tracks[0].paused,true);assert.equal(f.tracks[5].paused,false);f.score.update('village',60,true);assert.equal(f.score.stage,'harp');f.score.update('battle',.2,false);assert.equal(f.score.stage,'battle');assert.equal(f.tracks[2].paused,false);}finally{f.restore();}});
 test('Skip respects mute, background visibility and calm playlist',()=>{const f=fixture();try{f.score.unlock();f.score.setMuted(true);f.score.skip();assert.equal(f.score.stage,'harp');assert.ok(f.tracks.every(t=>t.paused&&t.volume===0));f.score.setMuted(false);globalThis.document.hidden=true;f.events.get('visibilitychange')();f.score.skip();assert.equal(f.score.stage,'folk');assert.ok(f.tracks.every(t=>t.paused));globalThis.document.hidden=false;f.events.get('visibilitychange')();assert.equal(f.tracks[3].paused,false);for(let i=0;i<10;i++){f.score.skip();assert.ok(['village','harp','folk'].includes(f.score.stage));}}finally{f.restore();}});
@@ -58,4 +58,20 @@ test('each season has a start cue and nature moments are spaced and seasonal',as
   for(const s of ['Spring','Summer','Autumn','Winter'])assert.ok(SEASON_CUES[s].notes.length>=2);
   assert.equal(natureAmbienceKind('Winter',.1),'wind');assert.equal(natureAmbienceKind('Spring',.9),'birds');
   assert.ok(natureAmbienceGap(0)>=45&&natureAmbienceGap(1)<=120);
+});
+
+test('the long peaceful piano season makes room for a harp interlude, with battle taking priority',()=>{
+ const f=fixture();try{
+  f.score.unlock();f.score.update('village',22,false);
+  f.tracks[0].paused=true;f.tracks[0].listeners.get('ended')();
+  f.score.unlock();assert.match(f.score.status,/Quiet/);
+  f.score.update('village',16,false);assert.equal(f.score.stage,'harp');
+  f.score.update('village',24,false);assert.equal(f.score.stage,'harp');
+  f.tracks[5].paused=true;f.tracks[5].listeners.get('ended')();
+  f.score.update('village',31,false);assert.equal(f.score.stage,'village');
+  f.score.update('battle',2,false);assert.equal(f.score.stage,'battle');
+  assert.ok(f.tracks[0].paused);assert.ok(f.tracks[2].volume>0);
+  f.tracks[2].paused=true;f.tracks[2].listeners.get('ended')();
+  f.score.update('battle',1.6,false);assert.equal(f.tracks[2].paused,false);
+ }finally{f.restore();}
 });

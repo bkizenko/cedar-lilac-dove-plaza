@@ -251,6 +251,8 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
     const i = cellIndex(ecology, x, z), kind = kindAt(ecology, x, z);
     if (kind === 'wetland' || kind === 'alpine') return null;
     const fresh = ecology.freshwaterDistanceMeters[i], coast = ecology.coastDistanceMeters[i];
+    // Seawater alone cannot sustain a desert settlement, for any team.
+    if (preset.id === 'desert' && fresh > 66) return null;
     let woodN = 0, stoneN = 0, forageN = 0, oreC = 0, oreI = 0, fishN = 0;
     bAll.near(x, z, 150, (n, d) => {
       if (n.kind === 'tree' && d <= 110) woodN++; else if (n.kind === 'stone') stoneN++; else if (n.kind === 'forage' && d <= 100) forageN++;
@@ -271,6 +273,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
       if (k2 === 'wetland') wetland++;
       if (hh - waterY > 18) hill++;
     }
+    if (preset.id === 'desert' && farm < 1000) return null;
     const f = { wood: woodN, stone: stoneN, forage: forageN, copper: oreC, iron: oreI, farmM2: farm, fresh, coast, grass: grass / Math.max(1, cells), wetland: wetland / Math.max(1, cells), hill: hill / Math.max(1, cells), elevation: h - waterY };
     const q = clamp(
       0.22 * Math.min(1, woodN / 40) + 0.18 * Math.min(1, stoneN / 6) + 0.15 * Math.min(1, forageN / 12) + 0.2 * Math.min(1, farm / 6000) +
@@ -431,6 +434,7 @@ export function* placeWorldSteps(ctx: PlacementCtx): Steps<Placed> {
       const a = rand() * Math.PI * 2, d = R(minD, maxD), x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
       if (!inside(x, z, 4) || !dry(x, z, kind === 'tree' ? 0.9 : 0.7) || bAll.any(x, z, spacing)) continue;
       const g = grade(x, z, 2);
+      if (preset.id === 'desert' && kind !== 'stone' && kindAt(ecology, x, z) === 'arid') continue;
       if (kind === 'tree' && (g > 0.5 || !dryTreeRootLocal(sample, level, x, z))) continue;
       if (kind === 'stone' && g < 0.04 && rand() < 0.7) continue; // outcrops sit on slopes and knolls
       if (kind === 'forage' && g > 0.45) continue;

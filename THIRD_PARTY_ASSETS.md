@@ -1,10 +1,6 @@
 # Hearthwild original score (2026-12-21)
 
-- Files: `public/audio/score/*.mp3` (26 pieces), chosen by `src/game/scoreLibrary.ts`.
-- Compositions: written for this game by Claude; no existing melody was used as a source.
-- Instrument recordings: [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), both CC0 1.0. No attribution required.
-- Sources to re-render or extend: `tools/score/`.
-- The earlier Kevin MacLeod recordings listed below are archived in `archive/music/` and are not shipped in the game. Restore their attribution before using them again.
+26 original compositions by Claude in `public/audio/score/`, with CC0 VCSL and VSCO 2 CE instrument recordings. Source: `tools/score/`. Previous recordings are retained as fallback assets, not used by the new playlist.
 
 # Third-party assets
 
@@ -44,7 +40,7 @@ SHA-256:
 - Download: https://incompetech.com/music/royalty-free/mp3-royaltyfree/At%20Rest.mp3
 - License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
 - Required attribution: “At Rest” Kevin MacLeod (incompetech.com), licensed CC BY 4.0. Included in Controls & music.
-- Used in: archive/music/at-rest.mp3; calm spring/summer score, all ages.
+- Used in: public/audio/at-rest.mp3; calm spring/summer score, all ages.
 - Modified: no; playback volume and crossfades only.
 
 ### Default instrumental playlist — 2026-10-30

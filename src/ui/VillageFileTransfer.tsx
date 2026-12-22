@@ -22,6 +22,12 @@ export function VillageFileTransfer({ engine }: { engine: Engine | null }) {
   return (
     <details aria-busy={busy}>
       <summary className="px-2 py-2 cursor-pointer">Transfer village file</summary>
+      <button type="button" className="px-2 py-2 disabled:opacity-50" disabled={disabled}
+        onClick={async()=>{if(!engine||pending.current)return;
+          pending.current=true;setBusy(true);
+          try{const message=await engine.expandMap();setResult({message,applied:message.startsWith("Map expanded"),saved:false});}
+          finally{pending.current=false;setBusy(false);}
+        }}>Expand map</button>
       <button
         type="button"
         disabled={disabled}

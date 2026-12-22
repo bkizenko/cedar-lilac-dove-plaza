@@ -13,7 +13,7 @@ export type CharterDef={id:Charter;label:string;model:string;control:string;
  drift:string};
 export const CHARTER_DEFS:Record<Charter,CharterDef>={
  colony:{id:'colony',label:'Colony',model:'Roman garrison colony',control:'full direct orders',maxLevy:3,bonus:0,overstretchWeight:1,tracked:true,drift:'leaves angry if it leaves'},
- town:{id:'town',label:'Chartered town',model:'self-governing town under the mother city',control:'runs itself under a steward policy; you set stance and exports and place major buildings',maxLevy:1,bonus:10,overstretchWeight:.5,tracked:true,drift:'at autonomous it keeps running itself and pays tribute'},
+ town:{id:'town',label:'Chartered town',model:'self-governing town under the mother city',control:'builds homes, storage and a farm with local workers. You can pause Auto Work in Halls',maxLevy:1,bonus:10,overstretchWeight:.5,tracked:true,drift:'at autonomous it keeps running itself and pays tribute'},
  outpost:{id:'outpost',label:'Outpost',model:'trading post, merchant quarter',control:'the cornerstone post; few residents',maxLevy:0,bonus:0,overstretchWeight:1,tracked:true,drift:'can be bought or courted by a trade partner'},
  daughter:{id:'daughter',label:'Daughter city',model:'independent daughter city',control:'none: independent from the founding day',maxLevy:0,bonus:0,overstretchWeight:0,tracked:false,drift:'already left, on good terms'},
 };

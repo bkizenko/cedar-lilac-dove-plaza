@@ -10,7 +10,7 @@ export type EraUpgradeMode='rebuild'|'extend';
 export type FabricRect={x:number;z:number;w:number;d:number};
 export type EraChange={version:1;type:BldType;targetEra:number;original:FabricRect;target:FabricRect;side?:ExtensionSide;growMetres?:number};
 export type FabricCompletion=EraChange&{mode:EraUpgradeMode;paidBy:number;materials:HousingMaterials;workSeconds:number;completedAt:number;makerId:number};
-export type BuildingFabric={version:1;built:{era:number;wealth:number;legacy?:true};baseMaxHp:number;upgrades:FabricCompletion[]};
+export type BuildingFabric={version:1;built:{era:number;wealth:number;legacy?:true;camp?:true};baseMaxHp:number;upgrades:FabricCompletion[]};
 export const supportsEraUpgrade=(type:BldType)=>(ERA_UPGRADE_TYPES as readonly BldType[]).includes(type);
 export function newBuildingFabric(era:number,maxHp:number,legacy=false):BuildingFabric{return{version:1,built:{era,wealth:0,...(legacy?{legacy:true as const}:{})},baseMaxHp:maxHp,upgrades:[]};}
 export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(g.tribe(b.team)?.age??g.state.age,b.maxHp,true));}
@@ -32,7 +32,7 @@ export function eraUpgradeIssue(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  if(b.renovation||b.expansion||b.repair||g.state.retainedBuildingRepairs?.some(p=>p.buildingId===b.id)||b.plannedCost||b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined)return 'Finish the existing building work first';
  if((b.fabric?.upgrades.length??0)>=ERA_UPGRADE_RULES.maximumCompletions)return 'Two paid fabric upgrades already completed';
  const currentEra=fabricContext(b)?.built.era??Math.min(5,g.tribe(team).age); // fabric eras stop at the Renaissance (later ages reuse it)
- if(mode==='rebuild'&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
+ if(mode==='rebuild'&&!(b.type==='house'&&g.tribe(team).age>=1)&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
  if(mode==='extend'&&!sideValid(side))return 'Choose a real side for the extension';
  if(!g.dryFoundation(b.type,b.x,b.z,0,b))return 'The original building foundation must remain dry';
  if(mode==='extend')return extensionIssue(g,b,side!);
@@ -89,12 +89,13 @@ export function validFabricState(s:GameState){
  for(const b of s.buildings){
   const f=b.fabric;
   if(f!==undefined){
-   if(!supportsEraUpgrade(b.type)||!obj(f)||!only(f,['version','built','baseMaxHp','upgrades'])||f.version!==1||!obj(f.built)||!only(f.built,['era','wealth','legacy'])||!era(f.built.era)||!number(f.built.wealth,0,1)||f.built.legacy!==undefined&&f.built.legacy!==true||!number(f.baseMaxHp,1)||!Array.isArray(f.upgrades)||f.upgrades.length>2)return false;
+   if(!supportsEraUpgrade(b.type)||!obj(f)||!only(f,['version','built','baseMaxHp','upgrades'])||f.version!==1||!obj(f.built)||!only(f.built,['era','wealth','legacy','camp'])||!era(f.built.era)||!number(f.built.wealth,0,1)||f.built.legacy!==undefined&&f.built.legacy!==true||!number(f.baseMaxHp,1)||!Array.isArray(f.upgrades)||f.upgrades.length>2)return false;
+   if(f.built.camp!==undefined&&(f.built.camp!==true||f.built.era!==0||!['hut','house'].includes(b.type)))return false;
    let previous:FabricRect|undefined,at=0,builtEra=f.built.era;
    for(const r of f.upgrades){
     if(!obj(r)||!only(r,['version','type','targetEra','original','target','side','growMetres','mode','paidBy','materials','workSeconds','completedAt','makerId'])||!['rebuild','extend'].includes(r.mode))return false;
     const {mode,paidBy,materials,workSeconds,completedAt,makerId,...c}=r,q=ERA_UPGRADE_RULES[mode as EraUpgradeMode];
-    if(!validChange(c,mode,c.type,half)||!team(paidBy)||!obj(materials)||!only(materials,['wood','stone','plantFibre'])||materials.wood!==q.wood||materials.stone!==q.stone||materials.plantFibre!==q.plantFibre||workSeconds!==q.workSeconds||!number(completedAt,at,s.time)||!Number.isSafeInteger(makerId)||makerId<1||makerId>=s.nextId||previous&&!sameRect(previous,c.original)||mode==='rebuild'&&c.targetEra<=builtEra)return false;
+    if(!validChange(c,mode,c.type,half)||!team(paidBy)||!obj(materials)||!only(materials,['wood','stone','plantFibre'])||materials.wood!==q.wood||materials.stone!==q.stone||materials.plantFibre!==q.plantFibre||workSeconds!==q.workSeconds||!number(completedAt,at,s.time)||!Number.isSafeInteger(makerId)||makerId<1||makerId>=s.nextId||previous&&!sameRect(previous,c.original)||mode==='rebuild'&&(c.targetEra<builtEra||c.targetEra===builtEra&&!(c.type==='house'&&c.targetEra>=1)))return false;
     previous=c.target;at=completedAt;if(mode==='rebuild')builtEra=c.targetEra;
    }
    if(previous&&!sameRect(previous,rect(b))||Math.abs(b.maxHp-fabricMaximumHp(f))>1e-6)return false;
@@ -113,4 +114,15 @@ export function validEraRenovation(p:HousingRenovation,s:GameState){
  if(p.mode!=='rebuild'&&p.mode!=='extend')return p.eraChange===undefined;
  const c=p.eraChange,q=ERA_UPGRADE_RULES[p.mode];
  return !!c&&validChange(c,p.mode,c.type,(s.worldOptions?.size??1560)/2)&&p.duration===q.workSeconds&&p.quote.wood===q.wood&&p.quote.stone===q.stone&&p.quote.plantFibre===q.plantFibre;
+}
+
+/** A paid multi-storey home adds beds without consuming more land.
+ * Each completed horizontal extension also adds places. No pending work counts. */
+export function homeStoreys(b:Pick<Building,'type'|'fabric'>){
+ return b.type==='house'?1+(b.fabric?.upgrades.filter(u=>u.mode==='rebuild'&&u.targetEra>=1).length??0):1;
+}
+export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'>){
+ const base=(BUILDINGS[b.type]?.pop||0)*(b.type==='hut'?(b.tier==='large'?3:b.tier==='medium'?2:1):1);
+ if(b.type!=='house'&&b.type!=='hut')return base;
+ return base+Math.floor(base/2)*(b.fabric?.upgrades.filter(u=>u.mode==='extend').length??0)+base*(homeStoreys(b)-1);
 }

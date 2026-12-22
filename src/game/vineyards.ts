@@ -10,18 +10,19 @@ export const VINEYARD_RULES={version:1,capacityFood:14,establishYears:1,/** Oliv
 /** What a plot grows: vines where wine suits the climate, otherwise olive trees where oil suits; fixed when first planted. */
 export type VineCrop='wine'|'oil';
 export type VineState={plantedYear:number;ripenedYear:number;grapes:number;crop?:VineCrop};
-export function plotCrop(g:Game,team:number):VineCrop|null{return regionalSuitability(g,team,'wine').ok?'wine':regionalSuitability(g,team,'oliveOil').ok?'oil':null;}
+type Place={x:number;z:number};
+export function plotCrop(g:Game,team:number,site?:Place):VineCrop|null{return regionalSuitability(g,team,'wine',site).ok?'wine':regionalSuitability(g,team,'oliveOil',site).ok?'oil':null;}
 export const vineyardReady=(g:Game,b:Building)=>b.type==='vineyard'&&b.hp>0&&g.finished(b);
-export function vineyardIssue(g:Game,team:number):string|null{if(plotCrop(g,team))return null;const s=regionalSuitability(g,team,'wine');return `Neither vines nor olives suit this land: ${s.reason.charAt(0).toLowerCase()+s.reason.slice(1)}`;}
+export function vineyardIssue(g:Game,team:number,site?:Place):string|null{if(plotCrop(g,team,site))return null;const s=regionalSuitability(g,team,'wine',site);return `Neither vines nor olives suit this land: ${s.reason.charAt(0).toLowerCase()+s.reason.slice(1)}`;}
 export function vineyardGrapes(g:Game,b:Building){return vineyardReady(g,b)?b.vine?.grapes??0:0;}
 export function tickVineyards(g:Game){
  const cal=calendar(g);
  for(const b of g.state.buildings){
   if(!vineyardReady(g,b))continue;const v=b.vine??={plantedYear:cal.year,ripenedYear:-1,grapes:0};
   if(cal.phase===3&&v.grapes>0)v.grapes=0; // unpicked fruit does not keep through winter
-  v.crop??=plotCrop(g,b.team)??'wine';
+  v.crop??=plotCrop(g,b.team,b)??'wine';
   const need=v.crop==='oil'?VINEYARD_RULES.oliveEstablishYears:VINEYARD_RULES.establishYears;
-  if(cal.phase===2&&v.ripenedYear<cal.year&&cal.year>=v.plantedYear+need&&regionalSuitability(g,b.team,v.crop==='oil'?'oliveOil':'wine').ok){
+  if(cal.phase===2&&v.ripenedYear<cal.year&&cal.year>=v.plantedYear+need&&regionalSuitability(g,b.team,v.crop==='oil'?'oliveOil':'wine',b,true).ok){
    v.grapes=VINEYARD_RULES.capacityFood;v.ripenedYear=cal.year;}
  }
 }

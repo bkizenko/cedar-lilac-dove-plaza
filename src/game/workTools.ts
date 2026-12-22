@@ -71,7 +71,17 @@ export function workToolSpeed(g:Game,u:WorkToolsUnit,cls:WorkToolClass):number{
 export function workToolExtraCatch(u:WorkToolsUnit):number{const held=u.workTools?.fishing;return held&&held.left>0?WORK_TOOLS[held.id].extraCatch:0;}
 /** Wear the held tool by `dt` work seconds; a broken tool is gone and the worker draws another from stores next step. */
 export function wearWorkTool(g:Game,u:WorkToolsUnit,cls:WorkToolClass,dt:number){
-  const held=u.workTools?.[cls];if(!held||!(dt>0))return;held.left-=dt;
+  const held=u.workTools?.[cls];if(!held||!(dt>0))return;
+  const spec=WORK_TOOLS[held.id],threshold=spec.lifeSeconds*.25;
+  if(u.team===0&&held.left>threshold&&held.left-dt<=threshold){
+   const stock=g.tribe(0).items?.[held.id]??0,recipe=workToolRecipeId(held.id);
+   const site=g.state.buildings.find(b=>b.team===0&&b.hp>0&&b.type===spec.workplace&&g.finished(b));
+   if(site&&!stock&&!g.state.production?.projects.some(p=>p.team===0&&p.recipe===recipe&&p.phase!=='complete'&&p.phase!=='lost')){
+    const queue=g.state.batchOrders??=[];
+    if(queue.length<64&&!queue.some(o=>o.recipe===recipe))queue.push({site:site.id,recipe});
+   }
+  }
+  held.left-=dt;
   if(held.left<=0){delete u.workTools![cls];if(u.team===0)g.addFloater(u.x,u.y+2.2,u.z,`${WORK_TOOLS[held.id].name} broke`,'#e98265');}
 }
 /** Tool class, speed and wear for one gather step. Returns the multiplier to apply to the work rate. */

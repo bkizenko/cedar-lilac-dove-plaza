@@ -1,4 +1,5 @@
 import{informationOwner,validInformationCustody}from'./informationCustody';
+import {fieldWorks} from './fieldIntel';
 import type { Game } from "./sim";
 import type { Building, GameState, Unit } from "./types";
 import { BUILDINGS } from "./constants";
@@ -128,12 +129,7 @@ export function tickStructureKnowledge(g: Game, force = false) {
               (p.militia || !["worker", "leader"].includes(p.type) ? 1 : 0.3),
           0,
         ),
-        forts = seen.filter(
-          (p) =>
-            p.team === b.team &&
-            ["watchtower", "keep", "barracks"].includes(p.type) &&
-            distance(p, b) < 35,
-        ).length;
+        forts = fieldWorks(g,u,b,seen);
       const site: Site = {
         id: b.id,
         type: b.type,
@@ -156,7 +152,7 @@ export function tickStructureKnowledge(g: Game, force = false) {
           active: true,
           site,
           defenders: defenders.length,
-          defensePower: strength + forts * 2,
+          defensePower: strength + forts,
         },
         STRUCTURE_KNOWLEDGE_RULES.maximumCarried,
       );

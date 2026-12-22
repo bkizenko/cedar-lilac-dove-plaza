@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
+import {BRONZE_RULES,holdsTinLode} from '../src/game/bronze.ts';
 import {knownSettlementSite} from '../src/game/barter.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {proposePlayerTrade,proposeTradeOffer,answerTradeOffer,reviewTradeNeeds,tickTradeNeeds,tradeNeedsAI,tradeStock,tradeSpread,tradeReviewSeconds,marketCount,tradeNeedsDiagnostics,TRADE_NEEDS_RULES,TRADE_GOODS} from '../src/game/tradeNeeds.ts';
@@ -33,7 +34,11 @@ function playerSetup(g){const hall=g.state.buildings.find(b=>b.team===0);hall.x=
  for(let i=0;i<6;i++){const u=g.spawnUnit('worker',-84+i*1.5,6,0);u.order='hold';}
  g.rebuildWalk();const w=g.state.units.find(u=>u.team===0),old={x:w.x,z:w.z},site=g.state.buildings.find(b=>b.team===1&&b.type==='townhall');Object.assign(w,{x:site.x+5,z:site.z+5});g.state.time+=3;knownSettlementSite(g,1,0);Object.assign(w,old);return hall;}
 test('the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved',()=>{
- const g=fixture({stock1:{wood:320,stone:0}});g.tribe(0).stone=60;g.tribe(0).wood=0;playerSetup(g);finish(g);const before=snapshot(g);
+ const g=fixture({stock1:{wood:320,stone:0}});g.tribe(0).stone=60;g.tribe(0).wood=0;playerSetup(g);finish(g);
+ // The live sim also mines ore for food. Start each workable lode at its
+ // warehouse cap so this transport-only test still conserves every nonfood kind.
+ for(const t of g.state.tribes)if(holdsTinLode(g,t.id))t.items.tinOre=BRONZE_RULES.lodeStockCap;
+ const before=snapshot(g);
  const r=proposePlayerTrade(g,1,'stone','wood',30);assert.equal(r.ok,true,JSON.stringify(r));const o=r.offer;assert.equal(o.from,0);assert.equal(o.give.amount,30);assert.ok(o.get.amount>0);
  assert.deepEqual(snapshot(g),before,'a proposal moves nothing');assert.equal(g.tribe(0).stone,60);
  g.state.time=o.answerAt+1;tickTradeNeeds(g,.1);assert.equal(o.phase,'loading',o.reason);assert.deepEqual(snapshot(g),before,'escrow conserves');
@@ -79,6 +84,6 @@ test('arrived incoming offers can be answered only by the recipient and reveal n
 test('expired incoming offers and corrupted quote metadata never create goods or a fake accepted caravan',async()=>{
  const{applyEngineCommand}=await import('../src/game/engineDispatch.ts');const{applyEngineReadQuery}=await import('../src/game/engineReadModels.ts');const{endowSettlementSites}=await import('./helpers/endowed-settlement-sites.mjs');
  const g=fixture({stock1:{stone:220,wood:0}});playerSetup(g);finish(g);g.tribe(0).wood=340;endowSettlementSites(g,1,0);const r=proposeTradeOffer(g,1,0,'stone','wood',16);assert.equal(r.ok,true,JSON.stringify(r));const o=r.offer;g.state.time=o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds;const before=JSON.stringify(encodeGame(g));assert.equal(applyEngineCommand(g,{kind:'answer-needs-trade',offerId:o.id,accept:true}).accepted,false);assert.equal(applyEngineReadQuery(g,{kind:'needs-trade'}).offers[0].status,'Offer expired');assert.equal(JSON.stringify(encodeGame(g)),before);
- for(const quoted of [{giveAmount:0,getAmount:1},{giveAmount:1,getAmount:999},{giveAmount:1,getAmount:1,extra:4}]){const bad=structuredClone(encodeGame(g));bad.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted=quoted;assert.throws(()=>decodeGame(bad));}
+ for(const quoted of [null,{...o.quoted,getAmount:1},{giveAmount:0,getAmount:1},{giveAmount:1,getAmount:999},{giveAmount:1,getAmount:1,extra:4}]){const bad=structuredClone(encodeGame(g));bad.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted=quoted;assert.throws(()=>decodeGame(bad));}
  const legacy=structuredClone(encodeGame(g));delete legacy.state.tradeNeeds.offers.find(v=>v.id===o.id).quoted;assert.doesNotThrow(()=>decodeGame(legacy));
 });

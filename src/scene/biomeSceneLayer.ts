@@ -1,10 +1,11 @@
 import {drainSteps,type Steps} from '@/game/steps';
 import {fieldClearingTest} from '../game/fieldClearing';
+import {riverGreen} from './desertSurface';
 import {DETAIL_RULES} from '../game/detailLevel';
 import * as THREE from 'three';
 import {FellLogLayer} from './fellLogLayer';
 import {provinceAt,ecologicalConditionsAt,PROVINCE_KINDS,type EcologicalProvinceGrid,type ProvinceKind} from '../game/ecologicalProvinces';
-import {BiomeVegetation,BiomeDressing,resourceTreeForm,BIOME_VEGETATION_RULES,type ResourceTree,type DressingPoint,type VegetationContext,type VegetationStyle} from './biomeVegetation';
+import {BiomeVegetation,BiomeDressing,resourceTreeForm,BIOME_VEGETATION_RULES,type ResourceTree,type DressingPoint,type VegetationContext,type VegetationStyle,type VegetationProfile} from './biomeVegetation';
 import type {DressingForm} from './vegetationKit';
 import {peekGeology} from './painterGeology';
 import {BotanicalForest} from './botanicalForest';
@@ -16,7 +17,7 @@ import type {TreeSite,BaseForm} from './botanicalSpecies';
 import {StandField,understoryBias,openAt,type StandSite} from '../game/forestEcology';
 /** Read-only adapter contract. Integrator can pass Game directly after the
  * versioned ecology grid is attached to its generated world. */
-export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{wind?:{x:number;z:number}}};state:{seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
+export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{preset?:string;wind?:{x:number;z:number}}};state:{seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
  height:(x:number,z:number)=>number;waterAt:(x:number,z:number)=>number;exploredAt:(x:number,z:number)=>boolean;
  seasonMix:()=>{winter:number;autumn:number;snow:number}};
 export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,treeRefreshSecondsLow:.2,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,dressingMaxEyeMetres:240,
@@ -33,28 +34,30 @@ export const BIOME_SURFACE_PROFILES:Record<ProvinceKind,{organic:number;litter:n
  arid:{organic:.06,litter:.02,grit:.95,damp:.01,roughness:.98,microHeightMetres:.055,detailScaleMetres:8,tint:[.61,.48,.29],dressingDensity:.16},
  'warm-coast':{organic:.68,litter:.32,grit:.22,damp:.44,roughness:.91,microHeightMetres:.045,detailScaleMetres:5.5,tint:[.34,.40,.21],dressingDensity:.53},
 };
-export function biomeSurfaceParametersAt(grid:EcologicalProvinceGrid,x:number,z:number){
+export function biomeSurfaceParametersAt(grid:EcologicalProvinceGrid,x:number,z:number,desert=false){
  const gx=(x/grid.size+.5)*grid.width-.5,gz=(z/grid.size+.5)*grid.width-.5;
  const ix=Math.max(0,Math.min(grid.width-2,Math.floor(gx))),iz=Math.max(0,Math.min(grid.width-2,Math.floor(gz))),fx=Math.max(0,Math.min(1,gx-ix)),fz=Math.max(0,Math.min(1,gz-iz));
  const samples=[[ix,iz,(1-fx)*(1-fz)],[ix+1,iz,fx*(1-fz)],[ix,iz+1,(1-fx)*fz],[ix+1,iz+1,fx*fz]];
- const result={organic:0,litter:0,grit:0,damp:0,roughness:0,microHeightMetres:0,detailScaleMetres:0,tint:[0,0,0] as [number,number,number]};
+ const result={fringe:desert?0:1,organic:0,litter:0,grit:0,damp:0,roughness:0,microHeightMetres:0,detailScaleMetres:0,tint:[0,0,0] as [number,number,number]};
  let total=0;
  for(const [cx,cz,weight] of samples){const kind=PROVINCE_KINDS[grid.kinds[cz*grid.width+cx]],profile=BIOME_SURFACE_PROFILES[kind];if(!profile||weight<=0)continue;total+=weight;
   for(const channel of ['organic','litter','grit','damp','roughness','microHeightMetres','detailScaleMetres'] as const)result[channel]+=profile[channel]*weight;
   for(let c=0;c<3;c++)result.tint[c]+=profile.tint[c]*weight;
  }
- if(!total){const p=BIOME_SURFACE_PROFILES[provinceAt(grid,x,z).kind];return {...p,tint:[...p.tint] as [number,number,number]};}
+ if(!total){const p=BIOME_SURFACE_PROFILES[provinceAt(grid,x,z).kind];return {...p,fringe:desert?0:1,tint:[...p.tint] as [number,number,number]};}
  for(const channel of ['organic','litter','grit','damp','roughness','microHeightMetres','detailScaleMetres'] as const)result[channel]/=total;
  for(let c=0;c<3;c++)result.tint[c]/=total;
- result.damp*=Math.max(0,Math.min(1,(ecologicalConditionsAt(grid,x,z).moisture-.15)/.75));return result;
+ const conditions=ecologicalConditionsAt(grid,x,z);
+ if(desert)result.fringe=riverGreen(conditions.freshwaterDistanceMeters,conditions.moisture,conditions.soil);
+ result.damp*=Math.max(0,Math.min(1,(conditions.moisture-.15)/.75));return result;
 }
 /** Prepared vertex attributes for a later TerrainSurface bind. X/Z and all
  * existing heights stay untouched; organic/soil/roughness/normal channels blend. */
-export function biomeSurfaceAttributes(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute){return drainSteps(biomeSurfaceAttributesSteps(grid,positions));}
+export function biomeSurfaceAttributes(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute,desert=false){return drainSteps(biomeSurfaceAttributesSteps(grid,positions,desert));}
 /** biomeSurfaceAttributes, interruptible: yields a 0..1 fraction every few thousand vertices. Same arrays. */
-export function* biomeSurfaceAttributesSteps(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute):Steps<{cover:Float32Array;material:Float32Array;tint:Float32Array}>{
+export function* biomeSurfaceAttributesSteps(grid:EcologicalProvinceGrid,positions:THREE.BufferAttribute,desert=false):Steps<{cover:Float32Array;material:Float32Array;tint:Float32Array}>{
  const cover=new Float32Array(positions.count*4),material=new Float32Array(positions.count*4),tint=new Float32Array(positions.count*3);
- for(let i=0;i<positions.count;i++){if((i&2047)===2047)yield i/positions.count;const p=biomeSurfaceParametersAt(grid,positions.getX(i),positions.getZ(i));cover.set([p.organic,p.litter,p.grit,p.damp],i*4);material.set([p.roughness,p.microHeightMetres,p.detailScaleMetres,1],i*4);tint.set(p.tint,i*3);}
+ for(let i=0;i<positions.count;i++){if((i&2047)===2047)yield i/positions.count;const p=biomeSurfaceParametersAt(grid,positions.getX(i),positions.getZ(i),desert);cover.set([p.organic,p.litter,p.grit,p.damp],i*4);material.set([p.roughness,p.microHeightMetres,p.detailScaleMetres,p.fringe],i*4);tint.set(p.tint,i*3);}
  return {cover,material,tint};
 }
 function hash(x:number,z:number,seed:number,salt=0){let n=Math.imul(x|0,73856093)^Math.imul(z|0,19349663)^seed^salt;n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;}
@@ -114,6 +117,9 @@ export function painterForm(kind:ProvinceKind,r:number,bank:boolean,moisture:num
 export const VILLAGE_LAWN_RULES={reachMetres:11,perBuilding:16,maxPoints:520,skip:['palisade','gate','stonewall','trench','moat','canal','aqueduct','dock','bridge','farm','pen','quarry','cairn','grove','cornerstone','watermill','windmill'] as readonly string[]} as const;
 export function villageLawnPoints(game:BiomeSceneGame,camera:{x:number;z:number},style:VegetationStyle='classic'){
  const rules=BIOME_SCENE_RULES,lawn=VILLAGE_LAWN_RULES,points:DressingPoint[]=[],seed=game.state.seed,painterly=style==='painterly';
+ // Fresh banks already have their own grass and reeds. Keep the additional
+ // lawn scatter out of desert courtyards, including autonomous settlements.
+ if(game.world.mapgen?.preset==='desert')return points;
  for(const b of game.state.buildings){
   if(b.hp<=0||(b.type&&lawn.skip.includes(b.type)))continue;
   const reach=Math.hypot(b.w||0,b.d||0)/2+lawn.reachMetres;if(Math.hypot(b.x-camera.x,b.z-camera.z)>rules.dressingRadiusMetres+reach)continue;
@@ -149,7 +155,9 @@ function painterCandidates(game:BiomeSceneGame,grid:EcologicalProvinceGrid,camer
   let bank=false;
   if(cond.moisture>.45)for(const [ax,az] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,-.7]]){const px=x+ax*rules.bankSearchMetres*.6,pz=z+az*rules.bankSearchMetres*.6;if(game.height(px,pz)<game.waterAt(px,pz)+.12){bank=true;break;}}
   const patch=hash(Math.floor(x/11),Math.floor(z/11),game.state.seed,977);
-  const form=painterForm(profile.kind,hash(ix,iz,game.state.seed,157),bank,cond.moisture,site);
+  // Do not seed green turf from the generic thin-soil or forest-edge rules on a bare erg.
+  const floorSite=game.world.mapgen?.preset==='desert'&&profile.kind==='arid'?NO_SITE:site;
+  const form=painterForm(profile.kind,hash(ix,iz,game.state.seed,157),bank,cond.moisture,floorSite);
   points.push({x,y:game.height(x,z),z,kind:form,rockTint:gq&&(form==='rocks'||form==='pebbles')?gq.tint:undefined,scale:.72+hash(ix,iz,game.state.seed,211)*.5,tone:Math.pow(Math.max(0,Math.min(1,.95-cond.moisture*1.5+(hash(ix,iz,game.state.seed,331)-.5)*.3)),1.4),hue:patch*.82+hash(ix,iz,game.state.seed,401)*.18});
  }
  points.push(...villageLawnPoints(game,camera,'painterly'));
@@ -208,6 +216,14 @@ export function standSiteAt(game:BiomeSceneGame,grid:EcologicalProvinceGrid,x:nu
 export function standFieldFor(game:BiomeSceneGame,grid:EcologicalProvinceGrid):StandField|null{
  return game.world.options?.forestEcologyVersion===1?new StandField(game.state.seed,(x,z)=>standSiteAt(game,grid,x,z)):null;
 }
+// Tree positions, growth, age classes, wind lean and harvests still come from
+// the standing forest. Both renderers use the same local family for each tree.
+const desertCanopy:Partial<Record<ProvinceKind,VegetationProfile>>={
+ wetland:{kind:'wetland',treeForms:{willow:.5,acacia:.22,palm:.28}},
+ meadow:{kind:'meadow',treeForms:{willow:.1,acacia:.42,palm:.48}},
+ 'dry-scrub':{kind:'dry-scrub',treeForms:{acacia:.7,scrub:.3}},
+ arid:{kind:'arid',treeForms:{acacia:.46,scrub:.54}},
+};
 function toBaseForm(f:string):BaseForm{return (f==='broadleaf'||f==='conifer'||f==='willow'||f==='acacia'||f==='palm'||f==='stunted'||f==='scrub'?f:'broadleaf') as BaseForm;}
 /** Drop-in integration layer, not automatically mounted by importing it.
  * Construct/dispose on WorldView rebuild; sync at normal render cadence. */
@@ -221,9 +237,13 @@ export class BiomeSceneLayer {
  private lastDetail:TreeDetail|undefined;private filler:FillerForest|null=null;private fillerOut:{trees:FillerTree[];blobs:FillerBlob[]}={trees:[],blobs:[]};private buildingHash=new Map<number,{x:number;z:number;r:number}[]>();private buildingCount=-1;
  lastFiller:{detailEff:number;farEff:number;trees:number;blobs:number;deferred:number;treeCapped:boolean;blobCapped:boolean}|null=null;
  constructor(scene:THREE.Scene,game:BiomeSceneGame,grid:EcologicalProvinceGrid,style:VegetationStyle='classic',treeSet:TreeSet=loadTreeSet()){
-  this.grid=grid;this.style=style;this.treeSet=treeSet;const seed=game.state.seed,profileAt=(x:number,z:number)=>provinceAt(grid,x,z);
+  this.grid=grid;this.style=style;this.treeSet=treeSet;const seed=game.state.seed,desert=game.world.mapgen?.preset==='desert';
+  const profileAt=(x:number,z:number)=>{
+   const p=provinceAt(grid,x,z);
+   return desert?desertCanopy[p.kind]??p:p;
+  };
   if(style==='painterly'&&treeSet==='botanical'){const w=game.world.mapgen?.wind,wl=w?Math.hypot(w.x,w.z)||1:0;this.stands=standFieldFor(game,grid);
-   this.trees=new BotanicalForest(scene,{seed,ecology:this.stands??undefined,siteAt:(x,z)=>treeSiteAt(game,grid,x,z),baseFormAt:(id,x,z)=>{const p=profileAt(x,z);return {base:toBaseForm(resourceTreeForm(id,p,seed)),kind:p.kind};},wind:w?[w.x/wl,w.z/wl]:undefined,
+   this.trees=new BotanicalForest(scene,{seed,desert,ecology:this.stands??undefined,siteAt:(x,z)=>treeSiteAt(game,grid,x,z),baseFormAt:(id,x,z)=>{const p=profileAt(x,z);return {base:toBaseForm(resourceTreeForm(id,p,seed)),kind:p.kind};},wind:w?[w.x/wl,w.z/wl]:undefined,
     nearMetres:DETAIL_RULES.treeNear,farMetres:BIOME_VEGETATION_RULES.farMetres,lowFarMetres:BIOME_VEGETATION_RULES.lowFarMetres,stumpHeightScale:BIOME_VEGETATION_RULES.stumpHeightScale});
    this.filler=new FillerForest({seed,size:game.world.size,height:(x,z)=>game.height(x,z),waterAt:(x,z)=>game.waterAt(x,z),
     provinceAt:(x,z)=>{const p=provinceAt(grid,x,z);return {kind:p.kind,treeDensityPerHectare:p.treeDensityPerHectare};},

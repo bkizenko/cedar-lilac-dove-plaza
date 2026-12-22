@@ -3,14 +3,14 @@ import {bindCharcoalLoad,bindCopperSmeltLoad,bindIronSmeltLoad} from './carriedL
 import type{Game}from'./sim';
 import type{Unit}from'./types';
 import type{ProductionProject}from'./production';
-import{PRODUCTION_RECIPES,productionSlots,itemCapacity,cerealReservedMaterials,outsideFoodCache,PRODUCTION_RULES,storedItemUnits,productionRecovery,productionOutputs}from'./production';
+import{PRODUCTION_RECIPES,paidItemInputs,productionSlots,itemCapacity,cerealReservedMaterials,outsideFoodCache,PRODUCTION_RULES,storedItemUnits,productionRecovery,productionOutputs}from'./production';
 import type{JobCoordinator}from'./jobCoordinator';
 import{workRuntime}from'./workRuntime';
 export const productionJobId=(id:number)=>`production:${id}`;
 const effective=(p:ProductionProject)=>p.phase==='paused'?p.resumePhase:p.phase;
 const live=(p:ProductionProject)=>p.phase!=='complete'&&p.phase!=='lost';
-export function paidInputUnits(p:ProductionProject){const r=PRODUCTION_RECIPES[p.recipe];return (p.charcoal?p.charcoal.woodLogs:0)+Object.values(r.inputs).reduce((n,v)=>n+(v||0),0)+r.grain+Object.values(r.foodInputs).reduce((n,v)=>n+(v||0),0);}
-export function paidInputStorageUnits(p:ProductionProject){const r=PRODUCTION_RECIPES[p.recipe];if(productionRecovery(p))return packedItemStorageUnits(productionOutputs(p));return packedItemStorageUnits(r.inputs)+(packedFoodLiters(r.foodInputs)+r.grain*FOOD_PACKED_LITERS.grain+(p.charcoal?p.charcoal.woodLogs*INVENTORY_VOLUME_RULES.parkedLogLiters:0))/INVENTORY_VOLUME_RULES.litersPerStorageUnit;}
+export function paidInputUnits(p:ProductionProject){const r=PRODUCTION_RECIPES[p.recipe];return (p.charcoal?p.charcoal.woodLogs:0)+Object.values(paidItemInputs(p)).reduce((n,v)=>n+(v||0),0)+r.grain+Object.values(r.foodInputs).reduce((n,v)=>n+(v||0),0);}
+export function paidInputStorageUnits(p:ProductionProject){const r=PRODUCTION_RECIPES[p.recipe];if(productionRecovery(p))return packedItemStorageUnits(productionOutputs(p));return packedItemStorageUnits(paidItemInputs(p))+(packedFoodLiters(r.foodInputs)+r.grain*FOOD_PACKED_LITERS.grain+(p.charcoal?p.charcoal.woodLogs*INVENTORY_VOLUME_RULES.parkedLogLiters:0))/INVENTORY_VOLUME_RULES.litersPerStorageUnit;}
 export function cachedProductionUnits(g:Game,team:number){let total=0;for(const p of g.state.production?.projects||[])if(p.team===team&&['stored','collecting'].includes(effective(p)))total+=paidInputStorageUnits(p);return total;}
 type Context={state:Game['state'];jobs:JobCoordinator;claims:Map<number,string>;rebuilds:number;amendments:number;conflicts:number};
 const contexts=new WeakMap<Game,Context>();

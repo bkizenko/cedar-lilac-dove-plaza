@@ -32,12 +32,3 @@
 .hw-hl-pill.b-failing,.hw-hl-pill.c-pressed{background:var(--hw-bad);color:#201810}
 .hw-hl-msg{padding:4px 0}
 @media (prefers-reduced-motion:no-preference){.hw-hl-bar i{transition:width .3s}}
-/* UI3 (BT5-1): the waiting volunteer party is a handle in the handle dock ("Party 2:59") and its card opens in the dock's panel slot, in
-   flow, so it can no longer cover the Build tray, the dock handles, the speed bar or the alerts. No position:absolute/fixed here. */
-.hw-party-banner{display:grid;gap:4px;min-width:0}
-.hw-party-banner.is-urgent{border-color:var(--hw-bad)}
-.hw-party-banner header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.hw-party-clock{flex:none;font-variant-numeric:tabular-nums;color:var(--hw-warn)}
-.hw-party-banner.is-urgent .hw-party-clock{color:var(--hw-bad)}
-.hw-party-banner .hw-party-why summary{cursor:pointer;font-size:.85em;opacity:.8}
-.hw-dock-handle[aria-label^="A party asks"]{border-color:var(--hw-warn);animation:hw-pulse 2.4s ease-in-out infinite}

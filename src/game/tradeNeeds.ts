@@ -363,6 +363,18 @@ export function pauseTradeNeeds(g:Game,u:Unit){
  return true;}
 export function tradeNeedsDiagnostics(g:Game){const s=g.state.tradeNeeds;return{rules:TRADE_NEEDS_RULES,teams:s?.teams??[],open:(s?.offers||[]).filter(o=>OPEN.includes(o.phase)).length,offers:s?.offers.length??0,receipts:s?.receipts.length??0};}
 
+/** A missing quote predates saved terms. Once a caravan loads, remaining cargo
+ * can be smaller than its quote, but an unaccepted proposal must match exactly. */
+export function validTradeQuote(o:TradeOffer){
+ const q=o.quoted;
+ if(q===undefined)return true;
+ if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>k!=='giveAmount'&&k!=='getAmount'))return false;
+ const give=TRADE_GOODS[o.give?.kind],get=TRADE_GOODS[o.get?.kind];
+ if(!give||!get||!Number.isSafeInteger(q.giveAmount)||q.giveAmount<1||q.giveAmount>give.maxLot||
+    !Number.isSafeInteger(q.getAmount)||q.getAmount<1||q.getAmount>get.maxLot)return false;
+ return o.phase!=='proposed'||(q.giveAmount===o.give.amount&&q.getAmount===o.get.amount);
+}
+
 export function validTradeNeedsState(s:GameState){
  const t=s.tradeNeeds;const refs=s.units.filter(u=>u.tradeNeedsId!==undefined);
  if(t===undefined)return refs.length===0;
@@ -380,7 +392,7 @@ export function validTradeNeedsState(s:GameState){
   if(!phases.includes(o.phase)||!Number.isInteger(o.from)||!Number.isInteger(o.to)||o.from<0||o.from>=teams||o.to<0||o.to>=teams||o.from===o.to||!TRADE_GOODS[o.give.kind]||!TRADE_GOODS[o.get.kind]||!fin(o.give.amount)||!fin(o.get.amount)||!fin(o.fairGet)||!fin(o.spread,1)||!fin(o.risk,1)||!fin(o.trust,1)||!fin(o.createdAt)||!fin(o.answerAt)||!o.hall||!Number.isFinite(o.hall.x)||!Number.isFinite(o.hall.z)||Math.abs(o.hall.x)>1e5||Math.abs(o.hall.z)>1e5)return false;
   if(!Array.isArray(o.carriers)||!Array.isArray(o.escorts)||!Array.isArray(o.lines)||!Array.isArray(o.ready)||o.carriers.length>TRADE_NEEDS_RULES.maximumCarriers||o.escorts.length>TRADE_NEEDS_RULES.maximumEscorts)return false;
   const open=ACTIVE.includes(o.phase);if(!open&&(o.carriers.length||o.escorts.length||o.lines.length))return false;if(open&&!o.reserved)return false;
-  if(o.quoted!==undefined&&(!o.quoted||Object.keys(o.quoted).some(k=>k!=='giveAmount'&&k!=='getAmount')||!Number.isSafeInteger(o.quoted.giveAmount)||o.quoted.giveAmount<1||o.quoted.giveAmount>TRADE_GOODS[o.give.kind].maxLot||!Number.isSafeInteger(o.quoted.getAmount)||o.quoted.getAmount<1||o.quoted.getAmount>TRADE_GOODS[o.get.kind].maxLot))return false;
+  if(!validTradeQuote(o))return false;
   for(const side of [o.give,o.get])if(side.foodLots!==undefined&&(side.kind!=='food'||!validFoodLots(side.foodLots,side.amount)))return false;
   for(const l of o.lines){if(!o.carriers.includes(l.unitId)||!TRADE_GOODS[l.kind]||!fin(l.amount)||l.foodLots!==undefined&&(l.kind!=='food'||!validFoodLots(l.foodLots,l.amount)))return false;if(l.foodLots){const u=s.units.find(u=>u.id===l.unitId);if(!u||u.carryFoodLots===undefined||FOOD_KINDS.some(k=>Math.abs((carriedFoodLots(u)[k]||0)-(l.foodLots![k]||0))>1e-7))return false;}}
   for(const id of [...o.carriers,...o.escorts]){const u=s.units.find(u=>u.id===id);if(!u||u.tradeNeedsId!==o.id)return false;}}

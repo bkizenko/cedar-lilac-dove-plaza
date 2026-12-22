@@ -8,7 +8,7 @@ const bridge=():Bridge|undefined=>{try{return (window as unknown as {hwDesktop?:
  * desktop preload bridge (Electron, where Steam shows its own overlay) or posts one line through the existing notification system.
  * It only reads: no command is dispatched, no sim state or RNG is touched. Mounted by the HUD only, so tests and
  * headless sim runs never include it. */
-export function AchievementObserver({engine}:{engine:Engine}){
+export function AchievementObserver({engine,chronicle=false}:{engine:Engine;chronicle?:boolean}){
  useEffect(()=>{
   let alive=true,busy=false;
   const poll=async()=>{
@@ -20,7 +20,7 @@ export function AchievementObserver({engine}:{engine:Engine}){
     for(const key of fresh){
      const api=apiNameOf(key);
      if(b?.unlockAchievement&&api){try{void Promise.resolve(b.unlockAchievement(api)).catch(()=>{});}catch{/* overlay only */}}
-     else quiet.push(`${isShame(key)?'Remembered':'Achievement'}: ${titleOf(key)??key}`);
+     else if(!chronicle||isShame(key))quiet.push(`${isShame(key)?'Remembered':'Achievement'}: ${titleOf(key)??key}`);
     }
     // The existing notification system (engine.presentationNotice, the HUD banner). A loaded save may record many at once: one line then.
     if(quiet.length===1)engine.presentationNotice(quiet[0],5);else if(quiet.length>1)engine.presentationNotice(`${quiet.length} deeds recorded: open Deeds in the Realm menu`,5);
@@ -30,6 +30,6 @@ export function AchievementObserver({engine}:{engine:Engine}){
   const timer=setInterval(()=>{void poll();},1000);
   window.addEventListener('hearthwild:autosaved',poll);
   return()=>{alive=false;clearInterval(timer);window.removeEventListener('hearthwild:autosaved',poll);};
- },[engine]);
+ },[engine,chronicle]);
  return null;
 }

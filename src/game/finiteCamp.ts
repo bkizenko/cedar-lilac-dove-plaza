@@ -1,3 +1,6 @@
+import {difficulty} from './difficulty';
+import {buildingSightRadius} from './sightRadii';
+import {observeDefence} from './fieldIntel';
 import type { Game } from "./sim";
 import type { Unit, Building, GameState } from "./types";
 import type { JobCoordinator } from "./jobCoordinator";
@@ -10,6 +13,7 @@ import { UNITS } from "./constants";
 export const FINITE_CAMP_RULES = Object.freeze({
   version: 1,
   sightMeters: 22,
+  smokeMeters: 300,
   observationSeconds: 2,
   reportLifetimeSeconds: 300,
   maximumSites: 12,
@@ -22,9 +26,22 @@ export const FINITE_CAMP_RULES = Object.freeze({
   maximumTravelSeconds: 600,
   maximumOutboundPeople: 12,
   dispatchIntervalSeconds: 120,
-  waterLowLiters: 8,
+  waterLowLiters: 12,
   waterReadyLiters: 18,
 });
+/** New-world bands need a chance to set out before their opening provisions
+ * spoil. Keep the original grace for legacy worlds and easier starts. */
+export function campRaidGrace(g:Game){
+  if ((g.state.worldgenVersion??1)<21 || g.state.finiteRaiderCampVersion!==1 || difficulty(g).raid<1)
+    return g.state.conflict==='dangerous'?600:1200;
+  return g.state.conflict==='dangerous'?420:600;
+}
+// Smoke is a lead. To judge an occupied store the scout must enter the
+// building's own sight range, giving its occupants a chance to spot them.
+export function campInspectionRange(g:Game,site:Building){
+  const range=g.isNight()?12:FINITE_CAMP_RULES.sightMeters;
+  return (g.state.worldgenVersion??1)>=21?Math.min(range,buildingSightRadius(site,true,false)-2):range;
+}
 export type CampReport = {
   version: 1;
   campId: number;
@@ -33,6 +50,7 @@ export type CampReport = {
   x: number;
   z: number;
   observedAt: number;
+  defence?: number;
 };
 export type CampEconomy = {
   version: 1;
@@ -208,7 +226,7 @@ export function beginCampTrip(g: Game, u: Unit, report: CampReport, dryRun = fal
   trip.paidFood = u.scoutProvisions!.food;
   trip.paidWater = u.scoutProvisions!.water;
   const plan = createRaidPlan(g, id, 1, 2, u.id);
-  plan.selectedIntent = plan.intent = "loot";
+  plan.selectedIntent = plan.intent = ((b.id+g.state.seed)>>>0)%4===1?"capture":"loot";
   plan.reason =
     "A real camp patrol reported this store; finite provisions and a defender are retained";
   u.seaRaid = {
@@ -341,7 +359,12 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
   )
     return false;
   const b = home(g, u.homeCamp);
-  if (!b || underAttack(g, u, b)) return false;
+  if (!b) return false;
+  // A lookout being pursued away from the camp should escape with the
+  // warning, not stop for a solo fight. Guards still defend their own camp.
+  const lookout=(g.state.worldgenVersion??1)>=21&&Math.hypot(u.x-b.x,u.z-b.z)>24;
+  const attacked=underAttack(g,u,b);
+  if (attacked&&!lookout) return false;
   const r = u.campReport;
   if (r) {
     if (!moveHome(g, u, b, dt)) return true;
@@ -357,7 +380,7 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
     delete u.campReport;
     u.order = "hold";
   }
-  if ((g.tribe(3).survival?.waterLiters ?? Infinity) < FINITE_CAMP_RULES.waterLowLiters) {
+  if ((g.tribe(3).survival?.waterLiters ?? Infinity) < FINITE_CAMP_RULES.waterLowLiters&&!g.state.units.some(p=>p.hp>0&&p.campSupport?.campId===b.id)) {
     if (!moveHome(g, u, b, dt)) return true;
     if (!nearbyGuard(g, b, u)) {
       u.order = "hold";
@@ -394,26 +417,22 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
     u.workReason = "The remaining real guard watches camp while the other resident travels";
     return true;
   }
-  const e = b.campEconomy;
-  if (
-    e &&
-    g.state.time - e.lastDispatchAt >= FINITE_CAMP_RULES.dispatchIntervalSeconds &&
-    e.knownSites.some((p) => g.state.time - p.observedAt <= FINITE_CAMP_RULES.reportLifetimeSeconds)
-  ) {
-    if (!moveHome(g, u, b, dt)) return true;
-    const report = e.knownSites.find(
-      (p) => g.state.time - p.observedAt <= FINITE_CAMP_RULES.reportLifetimeSeconds,
-    );
-    if (report && beginCampTrip(g, u, report)) return true;
+  // Assemble at the entrance. Only the party scheduler may spend provisions.
+  const e=b.campEconomy;
+  if(e?.knownSites.some(p=>p.team===0&&g.state.time-p.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)
+    &&g.state.conflict!=='quiet'&&g.state.time>=campRaidGrace(g)-90
+    &&g.tribe(3).food>=Math.max(48,guards(g,b).length*12)){
+    if(moveHome(g,u,b,dt)){u.order='hold';u.workReason='Waiting for the raiding party';}
+    return true;
   }
-  if (g.state.time >= (u.campObserveAt ?? 0)) {
+  if (g.state.time >= (u.campObserveAt ?? 0) || attacked) {
     u.campObserveAt = g.state.time + FINITE_CAMP_RULES.observationSeconds;
     const site = g.state.buildings.find(
       (p) =>
         g.isFoe(3, p.team) &&
         g.finished(p) &&
         ["warehouse", "townhall"].includes(p.type) &&
-        Math.hypot(p.x - u.x, p.z - u.z) < (g.isNight() ? 12 : FINITE_CAMP_RULES.sightMeters) &&
+        Math.hypot(p.x - u.x, p.z - u.z) < campInspectionRange(g,p) &&
         !e?.knownSites.some(
           (r) =>
             r.siteId === p.id &&
@@ -428,10 +447,16 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
         team: site.team,
         x: site.x,
         z: site.z,
+        defence: observeDefence(g,u,site,FINITE_CAMP_RULES.sightMeters).power,
         observedAt: g.state.time,
       };
+      if(lookout)moveHome(g,u,b,dt);
       return true;
     }
+  }
+  if(attacked&&lookout){
+    moveHome(g,u,b,dt);
+    return true;
   }
   return false;
 }
@@ -443,13 +468,14 @@ export function validFiniteCamps(s: GameState) {
   const keys = (v: object, allowed: string[]) => Object.keys(v).every((k) => allowed.includes(k));
   const report = (r: CampReport) =>
     r &&
-    keys(r, ["version", "campId", "siteId", "team", "x", "z", "observedAt"]) &&
+    keys(r, ["version", "campId", "siteId", "team", "x", "z", "observedAt","defence"]) &&
+    (r.defence===undefined||finite(r.defence)) &&
     r.version === 1 &&
     id(r.campId) &&
     id(r.siteId) &&
     Number.isInteger(r.team) &&
     r.team >= 0 &&
-    r.team < 3 &&
+    r.team !== 3 && r.team < s.tribes.length &&
     Number.isFinite(r.x) &&
     Math.abs(r.x) <= half &&
     Number.isFinite(r.z) &&
@@ -520,7 +546,7 @@ export function validFiniteCamps(s: GameState) {
         u.team !== 3 ||
         !u.seaRaid ||
         u.seaRaid.plan?.bandId !== t.id ||
-        u.seaRaid.plan?.selectedIntent !== "loot" ||
+        !["loot","capture"].includes(u.seaRaid.plan?.selectedIntent??"") ||
         u.seaRaid.plan?.selectedAt !== t.started ||
         !u.scoutProvisions ||
         u.homeCamp !== undefined ||

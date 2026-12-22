@@ -1,6 +1,7 @@
 import {BUILDINGS} from './constants';
 import {compactGrainWorkplace} from './cerealRules';
-import type {BldType,Building} from './types';
+import type {Game} from './sim';
+import type {BldType,Building,Cost} from './types';
 import {shapeAreaPlots,validFieldShape,type FieldShape} from './fieldShape';
 /** `shape`: a painted field's cell footprint (farm only); w/d are then its bounding box. */
 export type PlotSize={w:number;d:number;shape?:FieldShape};
@@ -45,4 +46,40 @@ export function expansionCost(b:Pick<Building,'type'|'w'|'d'>,size:PlotSize){
   return {wood:Math.ceil(base.wood*delta),stone:Math.ceil(base.stone*delta)};
  }
  return b.type==='farm'?{seeds:Math.ceil(4*delta-1e-6)}:{wood:Math.ceil(60*delta-1e-6)};
+}
+
+/** The quoted footprint stays fixed. Every demand forecast sees just the
+ * unpaid balance, including before the first tick of a legacy drawing. */
+export function expansionBalance(b:Building):Cost{
+ const e=b.expansion;if(!e||e.paid)return {};
+ const quote=expansionCost(b,{w:e.w,d:e.d});
+ if(b.type==='farm')return quote;
+ return {wood:(quote.wood??0)-(e.reserved?.wood??0),stone:(quote.stone??0)-(e.reserved?.stone??0)};
+}
+/** Claim whole units from actual stock in construction-priority order. No
+ * worker is needed to earmark goods, only to turn them into a larger building. */
+export function fundExpansion(g:Game,b:Building){
+ const e=b.expansion;
+ if(!e||e.paid||b.type==='farm'||b.hp<=0||b.planPaused||g.state.ended||g.state.weather==='storm')return;
+ const t=g.tribe(b.team);if(!t)return;
+ const due=expansionBalance(b);
+ const wood=Math.max(0,Math.min(due.wood??0,Math.floor(t.wood)));
+ const stone=Math.max(0,Math.min(due.stone??0,Math.floor(t.stone)));
+ if(!(wood||stone)||!g.canAfford(b.team,{wood,stone}))return;
+ g.spend(b.team,{wood,stone});
+ const held=e.reserved??={wood:0,stone:0};
+ held.wood+=wood;held.stone+=stone;
+ if(wood===due.wood&&stone===due.stone)g.workBoard.reset();
+}
+export function expansionStatus(g:Game,b:Building){
+ const e=b.expansion;if(!e)return '';
+ if(e.paid)return e.progress>=1?'Clear people from the extension':`Expanding ${Math.floor(e.progress*100)}%`;
+ const quote=expansionCost(b,{w:e.w,d:e.d}),due=expansionBalance(b),t=g.tribe(b.team);
+ if(b.type==='farm')return (t.seeds??0)>=(due.seeds??0)?'Materials ready':'Waiting for seeds';
+ const tally=(['wood','stone'] as const).flatMap(k=>{
+  const total=quote[k]??0;
+  return total>0?[`${e.reserved?.[k]??0}/${total} ${k==='wood'?'logs':'stone'}`]:[];
+ });
+ const ready=!due.wood&&!due.stone;
+ return [tally.length?'Reserved '+tally.join(' · '):'',ready?'Ready to build':''].filter(Boolean).join(' · ');
 }

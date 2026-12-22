@@ -23,6 +23,7 @@ function fixture(worker=true){
  const engine={game,isWorkerSession:worker,keys:new Set(),moveMode:true,loggingMode:false,pointer:{x:0,y:0},canvas:{clientWidth:800,clientHeight:600,focus:()=>calls.push(['focus'])},
   view:{look:{set:(...args)=>calls.push(['look',...args])},updateCamera:()=>{},groundAt:()=>({x:12,z:14})},
   setWorkerSelection:s=>{assert.equal(worker,true);selected=[...s.selectedUnitIds];calls.push(['selection',s]);},
+  escapeSelection:()=>false, // A first Escape falls through to ordinary placement cancellation.
   cancelPresentationInteraction:()=>{selected=[];engine.moveMode=false;engine.loggingMode=false;calls.push(['cancel']);},
   presentationNotice:(...args)=>calls.push(['notice',...args]),pushHud:()=>calls.push(['hud']),
   dispatch:async command=>{calls.push(['dispatch',command]);return{accepted:true};},
@@ -42,3 +43,13 @@ test('Worker pause/speed shortcuts route Engine and ignore repeated action keys'
 test('Worker resource cycling changes camera and uses presentation notice',()=>{const f=fixture();f.key('BracketRight');assert.equal(f.keyboard.mode,true);assert.deepEqual(events(f,'look')[0].slice(1),[2,-.19999999999999996,2]);assert.equal(events(f,'notice')[0][1],'tree · R to gather');});
 test('typing and UI precedence prevent selection and commands, camera keys retain focus',()=>{const f=fixture();f.engine.keys.add('KeyW');f.key('KeyJ',{target:{closest:selector=>selector.includes('input')?{}:null}});assert.equal(f.engine.keys.size,0);f.key('KeyV',{target:{closest:selector=>selector==='button,a,summary'?{}:null}});assert.equal(events(f,'dispatch').length,0);f.key('ArrowUp',{target:{closest:selector=>selector==='button,a,summary'?{}:null}});assert.equal(f.engine.keys.has('ArrowUp'),true);assert.equal(events(f,'focus').length,1);});
 test('native main shortcut behavior retains direct selection, recall and attack move',()=>{const f=fixture(false);f.key('KeyJ');assert.equal(f.state.units[0].selected,true);f.key('KeyV');assert.equal(f.state.units[1].selected,true);assert.equal(events(f,'native-recall').length,1);f.key('KeyZ');assert.deepEqual(events(f,'native-move')[0].slice(1),[12,14,true]);f.state.placing='house';f.state.pendingAge=true;f.key('Escape');assert.equal(f.state.placing,null);assert.equal(f.state.pendingAge,false);assert.equal(events(f,'cancel').length,0);});
+
+test('Enter and Space activate focused guide and build buttons without moving people or pausing',()=>{
+ const target={closest:q=>q.split(',').includes('button')?target:null};
+ for(const worker of [false,true]){
+  const f=fixture(worker);
+  for(const code of ['Enter','Space'])f.key(code,{target});
+  assert.deepEqual(f.calls,[],'neither consume button activation nor issue a world command');
+  assert.equal(f.engine.keys.size,0);
+ }
+});
