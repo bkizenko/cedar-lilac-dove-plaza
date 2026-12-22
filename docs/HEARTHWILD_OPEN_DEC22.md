@@ -2,9 +2,13 @@
 
 **Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use an isolated campaign in the main game. World tools affect the active save. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub d4cb6e98 · Mac 6117442e · [Play](http://127.0.0.1:8126/) · release 2026-12-22T22-58-25-590Z. Five chunks passed bundle smoke. Server logged the release switch.
+**Playable checkpoint** · GitHub 59fbdf3b · Mac 8471c8d3 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T23-07-00-225Z. Five chunks passed bundle smoke. Server logged the release switch.
 
 ## December 22 delivery checklist
+
+- [x] 4a0e6b42 · Scale conquest opening and escalation with shorter years. Normal rivals at war can attack a remembered rival hall. The player's hall retains its prior protections. Competence and society relations suites passed 23 checks.
+- [x] 59fbdf3b · Show proposed trade quantities, minimum lots and cheaper equivalent offers. Collapse minting and production controls. Players can negotiate in parallel with separate destinations. Rivals can support extra outbound deals through markets. Pending stock cannot be promised twice. Two-destination reload and three sheet checks passed. Caravan test now uses pre-pressing villages to isolate stock conservation from cask production.
+- [ ] Follow naturally occurring rival wars through siege, surrender, transfer and recovery in a real campaign. Check whether the player can see the reason for war and understand what changed without omniscient reports. Verify trade controls visually in a running settlement. Test caravan accounting alongside simultaneous production and exercise ongoing supply agreements, strategic imports and counteroffers. Remove actions without a clear player benefit.
 
 - [x] 147d52ff · Release automatically called hunters after contact. Return borrowed weapons and resume civilian work without cancelling manual hunters. The controlled alarm test recovered all five automatic defenders and delivered food. Ownership survives reload. See scripts/auto-raid-guard.test.mjs.
 - [x] 43e0455f and 59b11e6f · Add 256× and 512× to both speed menus and keyboard controls. Isolate particle randomness. One 192-slice headless comparison at 128×, 256× and 512× yielded 34.4, 46.6 and 62.7 simulated seconds per real second with equal time, food, water and population. These are throughput samples, not FPS or guaranteed rates.
