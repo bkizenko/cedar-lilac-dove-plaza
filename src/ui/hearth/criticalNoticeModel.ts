@@ -24,3 +24,11 @@ export function raidSighting(count:number,point:{x:number;z:number}|undefined,ha
  }
  return place?group+' · '+Math.round(best)+' m from '+place:group;
 }
+
+/** The rail still shows every warning. Only widespread danger interrupts manual play. */
+export function crisisAlerts(alerts:readonly Alert[],population:number,automatic:boolean){
+ if(automatic||population<1)return [];
+ return alerts.filter(a=>a.severity==='critical'&&(a.kind==='raiders'
+   ? a.count>=Math.max(12,Math.ceil(population/3))
+   : ['starving','thirsty','freezing'].includes(a.kind)&&a.count>=Math.ceil(population/2)));
+}

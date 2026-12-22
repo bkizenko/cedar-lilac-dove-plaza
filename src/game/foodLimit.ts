@@ -37,5 +37,5 @@ export function foodLimit(g:Game,team=0):FoodLimit{
  if(lots.grain>=porridge.grain&&litres<porridge.water&&lots.grain>=fish)return {kind:'water',raw,text:`Water is the limit, not food: ${raw} raw grain and fish is waiting but grain is boiled with water and only ${Math.floor(litres)} L is in store. Send people to carry water (or dig a well); more foraging will not help.`};
  if(!productionFuelAvailable(g,team,'cookPorridge',1))return {kind:'fuel',raw,text:`Fuel is the limit: ${raw} raw food is waiting but there is no firewood to cook it. Put people on logs.`};
  if(raw/Math.max(1,hearths+ovens)>AUTO_HEARTH_RULES.backlogPerHearth)return {kind:'cooking',raw,text:`Raw food is piling up and cooking is the limit: ${raw} raw food is waiting and ${hearths===1?'one hearth cooks':`${hearths} hearths cook`} a batch at a time. Assign cooks at a hearth (select people and press Food, they cook while raw food waits) and build another hearth if every one already has a cook.`};
- return {kind:'backlog',raw,text:`${rawText} and is being cooked: keep someone at the hearth and water and logs in store.`};
+ return {kind:'backlog',raw,text:`${rawText}. Keep the hearth supplied with water and logs.`};
 }

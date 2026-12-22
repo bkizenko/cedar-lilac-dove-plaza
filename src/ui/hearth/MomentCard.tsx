@@ -7,8 +7,7 @@ import {useFold} from './fold';
 import {IconBtn} from './kit';
 import './moments.css';
 import './criticalNotice.css';
-import {useEscapeClose} from './escapeStack';
-const labels={discovery:'Field notes',major:'A day to remember',urgent:'Urgent news',ordinary:'Village chronicle'};
+const labels={discovery:'Field notes',major:'A day to remember',urgent:'Village update',ordinary:'Village chronicle'};
 const icons={discovery:Compass,major:Sunrise,urgent:ShieldAlert,ordinary:BookOpen};
 
 export function FieldNoteActions({engine,m,onDone}:{engine:Engine;m:Moment;onDone?:()=>void}){
@@ -60,7 +59,7 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
  const news=useFold('notes');
  const epoch=engine.sessionEpoch,seed=engine.game.state.seed;
  const [feed,setFeed]=useState(()=>startFeed(readMoments(engine.game,false),engine.game.state.time));
- const visible=!blocked&&(!news.collapsed||feed.queue[0]?.kind==='urgent');
+ const visible=!blocked&&!news.collapsed;
  const hold=useRef(false),spoken=useRef(new Set<string>());
  useEffect(()=>{
   let last=performance.now();
@@ -68,7 +67,7 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
    const now=performance.now(),dt=(now-last)/1000;last=now;
    if(document.hidden)return;
    const rows=readMoments(engine.game,false),t=engine.game.state.time;
-   setFeed(old=>updateFeed(old,rows,t,Math.min(1,dt),hold.current||old.queue[0]?.kind==='urgent',visible));
+   setFeed(old=>updateFeed(old,rows,t,Math.min(1,dt),hold.current,visible));
   },500);
   return ()=>window.clearInterval(timer);
  },[engine,epoch,seed,visible]);
@@ -81,10 +80,8 @@ export function MomentCard({engine,blocked,openPanel,craft}:{engine:Engine;block
   if(!m.silent)engine.audio?.playMoment?.(m.kind,engine.game.tribe(0)?.age);
  },[engine,visible,m?.id]);
  const dismiss=()=>setFeed(f=>f.queue[0]?.id!==m?.id?f:{...f,queue:[],remaining:0});
- useEscapeClose(dismiss,visible&&m?.kind==='urgent');
  if(!visible||!m)return null;
  const Icon=icons[m.kind];
- if(m.kind==='urgent')return <div className="hw-critical-back" role="presentation"><section className="hw-critical-sheet" role="alertdialog" aria-modal="true" aria-label={m.title}><button type="button" className="hw-critical-dismiss" aria-label="Dismiss news" onClick={dismiss}><X size={28}/></button><span className="hw-critical-emblem"><Icon size={104} strokeWidth={1.25}/></span><h1>{m.title}</h1><p>{noteBody(m)}</p><div className="hw-moment-actions"><FieldNoteActions engine={engine} m={m} onDone={dismiss}/>{m.panel&&<button type="button" className="hw-primary" onClick={()=>{dismiss();openPanel(m.panel!);}}>Open {m.panel==='halls'?'Halls':'Realm'}</button>}</div></section></div>;
  return <article key={m.id} className={'hw-moment is-'+m.kind} aria-label={labels[m.kind]} onMouseEnter={()=>hold.current=true} onMouseLeave={()=>hold.current=false} onFocus={()=>hold.current=true} onBlur={()=>hold.current=false}>
   <div className="hw-stamp"><Icon size={33}/></div>
   <div className="hw-moment-main">

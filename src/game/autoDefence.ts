@@ -18,6 +18,7 @@ import {isDependent,reserveSeconds,nearestOutcrop,STONE_SUPPLY_RULES} from './se
 import {BUILDINGS} from './constants';
 import {WEAPONS,beginWeaponWork} from './warfare';
 import {armEligible,weaponStockTotal,armingCallStatus,nearStores} from './armingCall';
+import {withdrawingRaider} from './demobilization';
 import {callVillageDefense,DEFENSE_RULES} from './defense';
 import {campaignsAgainst,invasionTuning} from './rivalInvasion';
 import {peaceOfferIssue,ceasefireEligible} from './peace';
@@ -57,7 +58,7 @@ function localRaiders(g:Game,team:number){
  if(team!==0||g.state.conflict==='quiet')return contacts;
  let centres:{x:number;z:number}[]|undefined;
  for(const foe of g.state.units){
-  if(foe.team!==3||peacefulFrontierVisitor(foe)||foe.hp<=0||foe.homeCamp!==undefined||foe.campSupport||foe.prisoner||foe.shelterId||foe.boat||foe.seaRaidReturn||
+  if(foe.team!==3||withdrawingRaider(foe)||(foe.seaRaid?.plan?.intent==='scout'&&foe.order!=='attack'&&foe.order!=='attackmove')||peacefulFrontierVisitor(foe)||foe.hp<=0||foe.homeCamp!==undefined||foe.campSupport||foe.prisoner||foe.shelterId||foe.boat||foe.seaRaidReturn||
    foe.contactSurrender||foe.repatriating||foe.envoy||foe.visit||!g.isFoe(team,foe.team)||!g.visibleAt(foe.x,foe.z))continue;
   if(!centres){centres=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!centres.length)centres=[g.campOf(team)];}
   let centre=centres[0],distance=Infinity;
@@ -75,7 +76,7 @@ function intercept(g:Game,c:Clock,contacts:RaidContact[]){
  const nearby=(u:Unit,r:RaidContact)=>Math.hypot(u.x-r.centre.x,u.z-r.centre.z)<=leash;
  for(const [u,foe] of c.intercepts){
   if(u.hp>0&&u.order==='attack'&&u.target===foe&&freeDefender(u)){
-   if(foe.hp>0&&!foe.prisoner&&!foe.boat&&g.isFoe(u.team,foe.team)&&g.visibleAt(foe.x,foe.z)&&g.workBoard.connected(g,u.x,u.z,foe.x,foe.z)&&(u.standingGuard||Math.hypot(u.x-foe.x,u.z-foe.z)<140))continue;
+   if(local.some(r=>r.foe===foe)&&foe.hp>0&&!foe.prisoner&&!foe.boat&&g.isFoe(u.team,foe.team)&&g.visibleAt(foe.x,foe.z)&&g.workBoard.connected(g,u.x,u.z,foe.x,foe.z)&&(u.standingGuard||Math.hypot(u.x-foe.x,u.z-foe.z)<140))continue;
    u.target=null;u.order='hold';u.workReason='Guarding the village';g.invalidateRoute(u);
   }
   c.intercepts.delete(u);
@@ -262,7 +263,24 @@ export function tickAutoDefence(g:Game,team=0){
   if(hall){const guards=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.militia&&dutyOf(g,u));
    if(guards.length<Math.min(want,Math.max(1,Math.ceil(adultsOf(g,team).length*.12)))){const w=g.state.units.find(u=>u.team===team&&u.hp>0&&u.militia&&!u.selected&&!u.jobLock&&!u.huntOnly&&['idle','hold'].includes(u.order)&&!dutyOf(g,u)&&freeDefender(u)&&!u.expedition);if(w)assignGuardDuty(g,w.id,'post',hall.x,hall.z);}}
  }
- if(reserveSeconds(g,team)>=180)pursueTimberFrame(g,team,threat);labourMilitia(g,team,threat,want);intercept(g,c,contacts);routeConstruction(g,team);
+ intercept(g,c,contacts);
+ const reserve=reserveSeconds(g,team);
+ // In a food crisis, release spare hands before the hunting planner locks
+ // them to hunting. Keep permanent guards, active defenders and player orders.
+ if(g.state.autoWorkEnabled&&reserve<R.minReserve/2&&threat.level<2){
+  let spare=have-want-g.state.units.filter(u=>u.team===team&&u.demobilizing&&u.hp>0).length;
+  for(const u of g.state.units){
+   if(spare<=0)break;
+   if(u.team!==team||!u.militia||u.hp<=0||u.prisoner||u.standingGuard||dutyOf(g,u)||u.selected||u.target||u.emergency||u.demobilizing)continue;
+   if(c.labour.has(u.id)&&u.huntOnly&&u.job==='food'&&!u.carry&&!u.node&&u.order==='idle'&&!hasTaskCommitment(u)){
+    u.jobLock=false;u.huntOnly=false;u.job=null;c.labour.delete(u.id);
+   }
+   if(!freeDefender(u)||!availableToPlanner(u))continue;
+   queueStandDown(g,u);spare--;
+  }
+ }
+ if(reserve>=180)pursueTimberFrame(g,team,threat);
+ labourMilitia(g,team,threat,want);routeConstruction(g,team);
  if(threat.level>=1||g.state.time>=invasionTuning(g).first*R.guardFromShare)diplomacy(g,team,threat,have);
  // a host at the gates: sound the alarm on the nearest hall so every adult answers (children and the hurt go to shelter), and keep sounding it while they are near
  if(threat.level===3&&campaignsAgainst(g,team).length&&g.state.time>=c.alarm){

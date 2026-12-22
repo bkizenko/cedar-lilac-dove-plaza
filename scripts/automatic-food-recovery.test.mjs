@@ -62,3 +62,21 @@ test('nine legacy interrupted food batches recover through a severely overfull r
 test('paid food can park at an overfull warehouse frontage, survives save, and spoils in prolonged wet exposure',()=>{
  let {g,a,hearth}=fixture();const store=g.makeBld('warehouse',-16,30,0);g.state.buildings.push(store);ground(g);g.tribe(0).items={grainSheaves:8};assert.equal(beginProduction(g,'threshCerealHand',hearth.id,a.id),true);let p=g.state.production.projects[0];g.tribe(0).items.plantFibre=1000;assert.equal(unloadProductionProject(g,p.id),true);drive(g,60,()=>p.phase==='stored');assert.equal(p.phase,'stored');assert.equal(p.cacheAnchor.id,store.id);assert.ok(p.cacheExposure>=0);assert.equal(g.tribe(0).items.grainSheaves,0);assert.equal(outsideFoodCache(g,{...p,recipe:'spinYarnHand'}),undefined,'ordinary crafts never receive outside-food capacity');const id=p.id;g=decodeGame(encodeGame(g));ground(g);p=g.state.production.projects.find(p=>p.id===id);g.state.weather='rain';g.state.time+=3000;tickProduction(g,3000);assert.equal(p.phase,'lost');assert.match(p.blockedReason,/spoiled while exposed/);assert.equal(g.state.production.metrics.lost.grainSheaves,8);assert.equal(g.state.production.metrics.edibleFoodProduced,0);assert.equal(g.tribe(0).items.plantFibre,1000);
 });
+test('Auto work returns from a raid to a ripe field and produces food without player orders',()=>{
+ const {g,a,b}=fixture();
+ const t=g.tribe(0);Object.assign(t,{cultivated:['grain'],stone:0,spears:1,bows:0,blades:0,food:15,foodLots:{provisions:15}});
+ const field=g.makeBld('farm',20,40,0);
+ Object.assign(field,{cropType:'grain',cerealProcessingVersion:1,crop:{year:0,planted:1,tended:1,remaining:8,ripened:true,kind:'grain',water:1}});
+ g.state.buildings.push(field);ground(g);g.state.autoWorkEnabled=true;
+ const raider=g.spawnUnit('spearman',17,36,3);raider.order='hold';raider.y=4;
+ g.vision.fill(2);g.state.paused=false;g.step(.1);
+ assert.ok(a.emergency&&b.emergency);
+ raider.hp=0;
+ for(let n=0;n<2400&&!(g.state.production?.metrics.edibleFoodProduced>0);n++){
+  g.step(.1);assert.equal(g.state.paused,false);assert.deepEqual(g.simulationErrors,[]);
+ }
+ const detail=JSON.stringify([a,b].map(u=>[u.order,u.workReason,u.job,u.militia,u.hp]));
+ assert.ok(!a.emergency&&!b.emergency,detail);
+ assert.ok(g.state.cerealProcessing?.deliveredSheaves>0,detail);
+ assert.ok(g.state.production?.metrics.edibleFoodProduced>0,detail);
+});

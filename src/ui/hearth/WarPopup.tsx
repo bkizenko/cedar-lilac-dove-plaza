@@ -6,7 +6,7 @@ import {newWars} from './warPopupModel';
 import {peaceOfferIssue} from '@/game/peace';
 import './criticalNotice.css';
 const QC={kind:'rulers-council'} as const;
-/** A big, plain popup the moment a house declares war on us: what it means and the three things to do about it. */
+/** A side notice the moment a house declares war on us: what it means and the three things to do about it. */
 export function WarPopup({engine,onNeighbours,blocked=false,onVisible}:{engine:Engine;onNeighbours:()=>void;blocked?:boolean;onVisible?:(open:boolean)=>void}){
  const council=useOwnerReadModels(engine,[QC])(QC).model?.council,seen=useRef<Set<number>|null>(null),[queue,setQueue]=useState<number[]>([]);
  const hostile=(council?.neighbours??[]).filter(n=>n.hostile).map(n=>n.team);
@@ -24,14 +24,14 @@ export function WarPopup({engine,onNeighbours,blocked=false,onVisible}:{engine:E
  useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQueue(q=>q.slice(1));}};window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);},[open,team]);
  if(!open||!n||team===undefined)return null;
  const close=()=>setQueue(q=>q.slice(1));
- return <div className="hw-critical-back" role="presentation"><section className="hw-critical-sheet" role="alertdialog" aria-modal="true" aria-label={`${n.name} declares war`}>
-  <span className="hw-critical-emblem"><Swords size={104} strokeWidth={1.25}/></span><h1>{n.name} declares war</h1>
-  <div className="hw-critical-actions">
+ return <aside role="status" style={{position:"absolute",right:16,top:"20%",width:"min(320px,85vw)",background:"#302419",padding:16,borderRadius:14,pointerEvents:"auto",zIndex:30}} aria-label={`${n.name} declares war`}>
+  <h3><Swords size={22}/> {n.name} declares war</h3>
+  <div style={{display:"grid",gap:6,marginTop:8}}>
    {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>
     :<small className="hw-warpop-why">{peaceOfferIssue(engine.game,team)}</small>}
    <button type="button" className="hw-btn-wide" onClick={()=>{void engine.dispatch({kind:'defense-horn',empire:true});close();}}><Shield size={22}/>Sound the horn</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{close();onNeighbours();}}><Crown size={22}/>Open neighbours</button>
    <button type="button" className="hw-btn-wide" onClick={close}>Dismiss</button>
   </div>
- </section></div>;
+ </aside>;
 }

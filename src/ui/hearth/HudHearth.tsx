@@ -1,3 +1,5 @@
+import {crisisAlerts} from './criticalNoticeModel';
+import {yearSecondsOf} from '@/game/calendarPacing';
 import {MomentCard} from './MomentCard';
 import {CriticalNotice} from './CriticalNotice';
 import {SizeTierButtons} from './SizeTierButtons';
@@ -130,7 +132,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<div hidden={!!screen}><LoadedSaveCard engine={engine}/></div>}
   {!founding&&engine&&<div hidden={!!screen}><YearEndReview engine={engine}/></div>}
   {!founding&&!screen&&engine&&<DisputeChip engine={engine} onOpen={tab=>setScreen({k:'council',tab})}/>}
-  {!founding&&engine&&<CriticalNotice key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine} alerts={alerts} blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVillage={tab=>setScreen({k:'village',tab})} onVisible={setCriticalVisible}/>}
+  {!founding&&engine&&<CriticalNotice key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine} alerts={crisisAlerts(alerts,hud.pop,engine.game.state.autoWorkEnabled===true)} blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVillage={tab=>setScreen({k:'village',tab})} onVisible={setCriticalVisible}/>}
   {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, Test lab (only when switched on in the menu), menu, with Alerts and News attached under it. */}
   <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'?{k:'council'}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
@@ -181,6 +183,13 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
     <button type="button" className="hw-card hw-pick t-bad" onClick={()=>engine?.pickAge('army')}><h3>{hud.pendingAge.army.name}</h3><p>{hud.pendingAge.army.hint}</p></button></div>
     <button type="button" className="hw-btn-wide" onClick={()=>engine?.cancelAge()}>Wait</button></div></div></div>}
   {hud.ended&&<div className="hw-scrim"><div className="hw-screen hw-choice" role="dialog" aria-modal="true" aria-label={hud.ended==='win'?'Victory':'Defeat'}>
-   <header className="hw-screen-head"><h1>{hud.ended==='win'?'Victory':'Defeat'}</h1></header><div className="hw-screen-body"><p className="hw-quote">{hud.endReason}</p><button type="button" className="hw-primary" data-new-game onClick={()=>openNewGameScreen()}>New game</button></div></div></div>}
+   <header className="hw-screen-head"><h1>{hud.ended==='win'?'Victory':'Defeat'}</h1></header><div className="hw-screen-body"><p className="hw-quote">{hud.endReason}</p>
+   <dl style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'8px 24px',margin:'18px auto',textAlign:'left'}}>
+    <dt>Final year</dt><dd>{Math.floor(hud.time/yearSecondsOf(hud))+1} · {hud.season}</dd>
+    <dt>Age reached</dt><dd>{hud.ages[hud.age]}</dd>
+    <dt>Residents left</dt><dd>{hud.pop}</dd>
+    <dt>Food remaining</dt><dd>{hud.food}</dd>
+    <dt>Wood and stone</dt><dd>{hud.wood} · {hud.stone}</dd>
+   </dl><button type="button" className="hw-primary" data-new-game onClick={()=>openNewGameScreen()}>New game</button></div></div></div>}
  </div>;
 }

@@ -12,7 +12,7 @@ const seconds=Number(process.argv[2]||60);
 assert(Number.isFinite(seconds)&&seconds>0);
 for(const v of VALLEYS){
  const opts=selectValley(DEFAULT_START_OPTIONS,v);
- assert.equal(editValley(opts,{...opts,size:1560}).seed,undefined);
+ assert.equal(editValley(opts,{...opts,size:1560}).seed,v.seed);
  const g=new Game(),args=newWorldArgs(coreStartOptions(opts));
  assert.equal(args.seed,v.seed);
  const begin=performance.now();

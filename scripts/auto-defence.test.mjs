@@ -58,8 +58,8 @@ test('with Auto work off nothing is armed, crafted or sent',()=>{
  assert.equal(tickAutoDefence(g,0),false);assert.equal(g.state.units.some(u=>u.team===0&&(u.weaponWork||u.envoy)),false);
 });
 
-test('a routine first meeting is answered by Auto work without pausing; a strained neighbour still raises the modal',()=>{
- for(const [auto,tension,pausedAfter] of [[true,0,false],[false,0,true],[true,.6,true]]){
+test('a routine first meeting is answered by Auto work without pausing; strained meetings are observed without pausing',()=>{
+ for(const [auto,tension,pausedAfter] of [[true,0,false],[false,0,true],[true,.6,false]]){
   const {g,rival}=stage('normal');g.state.autoWorkEnabled=auto;g.state.paused=false;g.state.contacts=[];
   const me=g.state.units.find(u=>u.team===0&&u.hp>0),s=g.state.units.find(u=>u.team===rival&&u.hp>0);
   g.tribe(rival).tension=tension;g.tribe(rival).hostile=false;s.x=me.x+4;s.z=me.z;g.visibleAt=()=>true;

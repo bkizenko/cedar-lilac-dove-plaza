@@ -42,7 +42,7 @@ export function readMoments(g:Game,journal=true):Moment[]{
   if(r.expiresAt!==undefined&&r.expiresAt<=s.time)continue;
   const halls=r.cause.startsWith('settlements:')||r.cause.startsWith('settlements-party');
   if(r.severity!=='alarm'&&!(r.severity==='decision'&&r.expiresAt!==undefined)&&r.cause!=='settlements:autonomous')continue;
-  rows.push({id:'report-'+r.id,at:r.at,title:r.severity==='alarm'?'A warning from the realm':halls?'A hall needs your answer':'A decision awaits',body:r.text,kind:'urgent',expires:r.expiresAt,point:r.jump,panel:halls?'halls':'realm'});
+  rows.push({id:'report-'+r.id,at:r.at,title:r.severity==='alarm'?'Village report':halls?'A hall needs your answer':'A decision awaits',body:r.text,kind:'urgent',expires:r.expiresAt,point:r.jump,panel:halls?'halls':'realm'});
  }
  return rows.sort((a,b)=>b.at-a.at);
 }

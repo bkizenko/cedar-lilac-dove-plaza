@@ -6421,11 +6421,9 @@ export class Game {
   checkVictory() {
     if (this.state.ended) return;
     if (this.state.founding) return;
-    const th = this.state.buildings.find((b) => b.type === "townhall" && b.team === 0 && b.hp > 0);
-    if ((!th || th.hp <= 0) && this.popNow(0)===0) {
+    if (this.popNow(0)===0) {
       this.state.ended = "lose";
-      // UI3 (BT5-5): most starts never had a Town Hall, only a hearth and huts; say so only when a hall stood.
-      this.state.endReason = this.state.buildings.some((b) => b.type === "townhall" && b.team === 0) ? "The Town Hall has fallen." : "The hearth has gone cold and the village is no more.";
+      this.state.endReason = "No residents remain in your settlements.";
       this.onSfx("lose");
       return;
     }

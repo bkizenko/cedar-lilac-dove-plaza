@@ -9,12 +9,12 @@ export const VALLEYS=[
 ] as const;
 type Valley=typeof VALLEYS[number];
 export function inValley(o:StartOptions,v:Valley){
- return o.seed===v.seed&&o.preset===v.preset&&o.size===1040&&o.gentleStart!==false;
+ return o.seed===v.seed&&o.preset===v.preset&&o.gentleStart!==false;
 }
 export function selectValley(o:StartOptions,v:Valley):StartOptions{
- return {...o,size:1040,seed:v.seed,preset:v.preset,gentleStart:true};
+ return {...o,seed:v.seed,preset:v.preset,gentleStart:true};
 }
 export function editValley(prev:StartOptions,next:StartOptions):StartOptions{
- if(VALLEYS.some(v=>inValley(prev,v))&&(prev.preset!==next.preset||prev.size!==next.size))return {...next,seed:undefined};
+ if(VALLEYS.some(v=>inValley(prev,v))&&prev.preset!==next.preset)return {...next,seed:undefined};
  return next;
 }
