@@ -1,3 +1,5 @@
+import {testAction,testSetAge,type TestAction} from './testing';
+import {lastWorldAge} from './ladder/industry';
 import {beginWaterCollections} from './survivalNeeds';
 import {validSimulationSpeed,type SimulationSpeed} from './simulationSpeed';
 import {performContactAction} from './encounters';
@@ -159,6 +161,13 @@ export type EngineDispatchCommand=
  |{kind:'free-captives';team:number}|{kind:'repatriate-captive';unitId:number}|{kind:'escort-captive';unitId:number}
  |{kind:'boat-stop';boatId:number}
  |{kind:'settlement-decision';option:string}
+ |{kind:'world-action';action:TestAction}
+ |{kind:'world-age';age:number}
+ |{kind:'world-weather';weather:Game['state']['weather']}
+ |{kind:'world-conflict';conflict:Game['state']['conflict']}
+ |{kind:'world-reveal';enabled:boolean}
+ |{kind:'world-relations';team:number;hostile:boolean}
+ |{kind:'world-civs';strength:Strength;count:number}
  |{kind:'lab-civs';strength:Strength;count:number}
  |{kind:'town-tax';hall:number;rate:number;good:'wood'|'stone'}
  |{kind:'town-troops';hall:number;count:number}
@@ -440,8 +449,22 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const captain=g.state.units.find(u=>u.id===boat.captain&&u.hp>0&&u.team===boat.team&&u.boat?.id===boat.id&&u.boat.phase==='aboard');if(!captain)return no('Original aboard captain unavailable');
     delete boat.exploration;captain.order='hold';g.invalidateRoute(captain);return{accepted:true,reason:'Actual boat stopped'};
    }
+   case 'world-action':return testAction(g,command.action,true)?{accepted:true,reason:'Village updated'}:no(g.state.banner||'Action unavailable');
+   case 'world-age':
+    if(command.age>lastWorldAge(g.state))return no('Age unavailable');
+    testSetAge(g,command.age,true);return {accepted:true,reason:'Age updated'};
+   case 'world-weather':g.state.weather=command.weather;g.state.weatherT=180;return {accepted:true,reason:'Weather updated'};
+   case 'world-conflict':g.state.conflict=command.conflict;return {accepted:true,reason:'Raid schedule updated'};
+   case 'world-reveal':g.revealMap=command.enabled;g.updateVision(0);return {accepted:true,reason:command.enabled?'Map revealed':'Visibility restored'};
+   case 'world-relations':{
+    const t=g.state.tribes.find(t=>t.alive&&t.id===command.team&&t.id!==0&&t.id!==3);
+    if(!t)return no('No such neighbour');
+    if(command.hostile){t.recoveryUntil=0;g.makeHostile(t.id);}else g.agreeTruce(t.id);
+    return {accepted:true,reason:'Relations updated'};
+   }
+   case 'world-civs':
    case 'lab-civs':{
-    if(!g.testMode)return no('Test Lab only');
+    if(command.kind==='lab-civs'&&!g.testMode)return no('Test Lab only');
     const c=g.state.civs??=emptyCivsState(),names:string[]=[];
     for(let i=0;i<command.count&&openSlots(g)>0;i++){
      const id=c.nextId++,at=g.state.time;
@@ -593,6 +616,13 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'mark-chop':{treeIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=1024&&v.every(integer),clear:v=>v===undefined||bool(v)},
   'construction-queue-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='up'||v==='down'||v==='remove',siteId:optionalId},
   'settlement-decision':{option:v=>typeof v==='string'&&v.length<128&&/^settlements(-party)?:[0-9]+:[a-z-]+$/.test(v)},
+  'world-action':{action:v=>typeof v==='string'&&['supplies','weapons','heal','cultivation','raid','finish','transport','ferry'].includes(v)},
+  'world-weather':{weather:v=>typeof v==='string'&&['clear','rain','storm','mist','golden','frost','drought','flood'].includes(v)},
+  'world-conflict':{conflict:v=>v==='quiet'||v==='balanced'||v==='dangerous'},
+  'world-reveal':{enabled:v=>typeof v==='boolean'},
+  'world-age':{age:v=>Number.isSafeInteger(v)&&Number(v)>=0},
+  'world-relations':{team:v=>Number.isSafeInteger(v)&&Number(v)>0,hostile:v=>typeof v==='boolean'},
+  'world-civs':{strength:v=>strengths.some(s=>s===v),count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=8},
   'lab-civs':{strength:v=>strengths.some(s=>s===v),count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=8},
   'town-tax':{hall:id,rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
   'town-troops':{hall:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=3},

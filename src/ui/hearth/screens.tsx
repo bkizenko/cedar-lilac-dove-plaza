@@ -280,7 +280,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
     <label>World style<select aria-label="World visual style" value={engine?.view.getStyle()??'village'} onChange={e=>{engine?.setRenderStyle(e.target.value as 'current'|'optionH'|'village');engine?.pushHud();}}><option value="village">Village</option><option value="optionH">Carved (old)</option><option value="current">Blocks (old)</option></select></label>
     <label className="hw-check"><input type="checkbox" checked={!!engine?.view.shadowsEnabled} onChange={e=>{if(engine){engine.view.shadowsEnabled=e.target.checked;engine.setQuality(engine.gfx.effective.graphics);engine.pushHud();}}}/>Shadows</label>
     <label className="hw-check"><input type="checkbox" checked={!!engine?.view.unitRingsEnabled} onChange={e=>{if(engine){engine.view.unitRingsEnabled=e.target.checked;engine.pushHud();}}}/>Selection rings</label>
-    {onShowTestLab&&<label className="hw-check"><input type="checkbox" checked={showTestLab} onChange={e=>onShowTestLab(e.target.checked)}/>Show Test lab on main screen</label>}
+    {onShowTestLab&&<label className="hw-check"><input type="checkbox" checked={showTestLab} onChange={e=>onShowTestLab(e.target.checked)}/>Show World tools on main screen</label>}
     </div>
     <div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{if(engine){engine.keyboard.help=true;engine.pushHud();}onClose();}}>Controls · H</button><button type="button" className="hw-btn-wide" onClick={()=>{if(engine){engine.keyboard.ledger=true;engine.pushHud();}onClose();}}>Ledger · L</button></div></section>
   </div>}
@@ -293,7 +293,7 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
    {engine&&<section className="hw-card"><h3>Water works</h3><div className="hw-legacy"><WaterEngineeringControls engine={engine}/></div></section>}
   </div>}
   {tab==='tools'&&<div className="hw-stack"><section className="hw-card"><div className="hw-row">
-   <button type="button" className="hw-btn-wide" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.startTestSession(),(o:unknown)=>{if(o){onClose();onTest();}})}>Test lab</button>
+   <button type="button" className="hw-btn-wide" disabled={!engine||lifecycle.busy} onClick={()=>{onClose();onTest();}}>World tools</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{onClose();onHide();}}>Hide interface</button>
    <button type="button" className="hw-btn-wide" onClick={()=>{engine?.game.planReturnCrossing();engine?.pushHud();}} title="Bridge for cut-off people">Return crossing</button>
    <button type="button" className="hw-btn-wide" data-new-game title="Opens the New game screen: people, map, size, difficulty and year length. Nothing is abandoned until you press Begin there." onClick={()=>{onClose();openNewGameScreen();}}>New game</button></div></section></div>}

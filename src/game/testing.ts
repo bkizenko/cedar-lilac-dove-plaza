@@ -7,8 +7,8 @@ import {METHOD_DEFS} from './methods/defs';
 import {methodInWorld,methodsOn,ensureMethodRecord,stageWorks,pushProvenance} from './methods/state';
 export type TestAction='supplies'|'weapons'|'heal'|'cultivation'|'raid'|'finish'|'transport'|'ferry';
 /** Explicit testing commands operate only on the disposable test copy. */
-export function testAction(g:Game,action:TestAction){
- if(!g.testMode)return false;
+export function testAction(g:Game,action:TestAction,live=false){
+ if(!g.testMode&&!live)return false;
  const t=g.tribe(0);
  if(action==='supplies'){receiveFood(g,0,500);t.wood+=500;t.stone+=300;t.copper+=100;t.iron+=100;t.seeds=(t.seeds||0)+100;}
  if(action==='weapons'){t.spears+=20;t.bows+=20;t.blades+=10;}
@@ -42,8 +42,8 @@ export function testAction(g:Game,action:TestAction){
  *  with every later building closed (windmill, watermill...) because their gates read working methods, not the age number.
  *  Marks every method of eras up to `age` as working (provenance 'unrecorded'), opens the crop set, and tops up starter goods.
  *  Lowering the age only lowers the number (nothing already learned is taken away). Returns the method ids newly opened. */
-export function testSetAge(g:Game,age:number):string[]{
- if(!g.testMode)return [];
+export function testSetAge(g:Game,age:number,live=false):string[]{
+ if(!g.testMode&&!live)return [];
  const t=g.tribe(0),opened:string[]=[];
  if(!Number.isFinite(age))return [];
  const next=Math.max(0,Math.min(lastWorldAge(g.state),Math.floor(age)));
@@ -56,7 +56,7 @@ export function testSetAge(g:Game,age:number):string[]{
    m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;
    pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Granted by the test lab age selector',method:d.id});opened.push(d.id);
   }
-  testAction(g,'cultivation');testAction(g,'supplies');
+  testAction(g,'cultivation',live);testAction(g,'supplies',live);
  }
  g.state.walkDirty=true;
  return opened;

@@ -683,7 +683,6 @@ export class Engine {
     return{saved:result.status==='committed',message:result.status==='committed'?'Protected village saved':result.reason};
   }
   async shrinkMap():Promise<string>{
-    if(!this.game.testMode||!this.originalGame)return "Map shrinking is only available in Test Lab.";
     return this.resizeMap(true);
   }
   async expandMap():Promise<string>{return this.resizeMap(false);}

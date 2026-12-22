@@ -17,7 +17,7 @@ import type {TreeSite,BaseForm} from './botanicalSpecies';
 import {StandField,understoryBias,openAt,type StandSite} from '../game/forestEcology';
 /** Read-only adapter contract. Integrator can pass Game directly after the
  * versioned ecology grid is attached to its generated world. */
-export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{preset?:string;wind?:{x:number;z:number}}};state:{seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
+export type BiomeSceneGame={chopMarks?:ReadonlySet<number>;world:{size:number;camps?:{x:number;z:number}[];/** forestEcologyVersion 1: stands (forestEcology.ts); absent = the original per-tree species choice */options?:{forestEcologyVersion?:1};mapgen?:{preset?:string;wind?:{x:number;z:number}}};state:{worldOptions?:{region?:string};seed:number;trees:ResourceTree[];buildings:{hp:number;x:number;z:number;w:number;d:number;type?:string}[]};
  height:(x:number,z:number)=>number;waterAt:(x:number,z:number)=>number;exploredAt:(x:number,z:number)=>boolean;
  seasonMix:()=>{winter:number;autumn:number;snow:number}};
 export const BIOME_SCENE_RULES={treeRefreshSeconds:.1,treeRefreshSecondsLow:.2,dressingRefreshSeconds:.5,dressingCellMetres:6,dressingRadiusMetres:65,dressingMaxEyeMetres:240,

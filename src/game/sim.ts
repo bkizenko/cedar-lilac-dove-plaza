@@ -4361,7 +4361,7 @@ export class Game {
         age[i] = Math.min(age[i], 55);
       }
     }
-    if(this.testMode&&this.revealMap){this.observedFog={vision:vis.slice(),age:age.slice()};vis.fill(2);age.fill(0);}
+    if(this.revealMap){this.observedFog={vision:vis.slice(),age:age.slice()};vis.fill(2);age.fill(0);}
     this.paintTerritory();
   }
 
