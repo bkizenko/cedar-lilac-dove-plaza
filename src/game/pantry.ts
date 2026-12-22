@@ -1,4 +1,5 @@
 import {plotArea} from './plots';
+import {productionFoodOutput} from './production';
 import {recordLocalFood} from './settlements/economy';
 import {ageCostFor} from './ladder/ladderE';
 import {storageLossFactor} from './extensions';
@@ -135,6 +136,31 @@ export function foodSpoilage(g: Game, team = 0, food = g.tribe(team).food, phase
 export function emergencyNourishment(g:Game,team:number){return FAM6_RULES.ration&&team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true?FAM6_RAW_RATION:EMERGENCY_RATIONS.nourishment;}
 export const EMERGENCY_RATIONS = {nourishment: 0.1, illnessPerRawUnit: 0.025, illnessSeconds: 120,processingGrainBuffer:4};
 
+// At an empty pantry, eating a whole catch raw can exhaust the next several
+// shifts' ingredients before the first cooks walk back. During Full Automation,
+// wait inside the existing hunger grace period only for a substantial, staffed
+// kitchen run. Never count those meals as eaten until they physically arrive.
+export function mealsDueSoon(g:Game,demand:number,dt:number){
+ if(!g.state.fullAutonomy||!g.state.autoWorkEnabled||dt>=40||demand<=0)return false;
+ const projects=g.state.production?.projects;
+ if(!projects?.length)return false;
+ let output=0;
+ const assigned=new Set<number>();
+ for(const p of projects){
+  if(p.team!==0||p.actorId===null||p.blockedReason||p.autoTownDelivery||assigned.has(p.actorId)||
+     (p.phase!=='working'&&p.phase!=='returning')||
+     !/^(?:cookFish|cookMeat|bakeBread|cookPorridge|smokeFish|smokeMeat)/.test(p.recipe))continue;
+  const cook=g.state.units.find(u=>u.id===p.actorId);
+  if(!cook||cook.team!==0||cook.hp<=0||cook.productionProjectId!==p.id||cook.emergency)continue;
+  assigned.add(cook.id);output+=productionFoodOutput(p);
+  if(output>=demand*12){
+   // Hunger still accumulates. Leave at least 20 seconds before health loss.
+   return !g.state.units.some(u=>u.team===0&&u.hp>0&&(u.hunger||0)+dt>=40);
+  }
+ }
+ return false;
+}
+
 export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) {
   const t=g.tribe(team),lots=foodInventory(t),rates=lossRates(g,team,t.food,calendar(g).phase,true),before=t.food;
   const rawRules=team===0,en=emergencyNourishment(g,team);
@@ -167,8 +193,10 @@ export function consumeAndSpoilFood(g:Game,team:number,demand:number,dt:number) 
     }
     // If alternative rations cannot cover the need, the buffer is edible too.
     lots.grain-=consumeEmergency(lots.grain,en);
-    lots.fish-=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
-    if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;}
+    if(deficit>0&&(lots.fish>0||t.items?.rawMeat)&&!mealsDueSoon(g,demand,dt)){
+      lots.fish-=consumeEmergency(lots.fish,en,true,FOOD_TASTE.fish);
+      if(t.items?.rawMeat){const eaten=consumeEmergency(t.items.rawMeat,en,true,RAW_ITEM_TASTE.rawMeat);t.items.rawMeat-=eaten;emergencyUnits+=eaten;}
+    }
   }
   if(risky>0&&Math.random()<1-Math.exp(-risky*EMERGENCY_RATIONS.illnessPerRawUnit)){
     const resident=g.state.units.find(u=>u.team===team&&u.hp>0&&!u.sickUntil&&!u.expedition&&!u.prisoner&&!u.visit);

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {foodInventory,readyFoodStock} from '../src/game/pantry.ts';
+import {mulberry32} from '../src/game/rng.ts';
+import {foodInventory,readyFoodStock,mealsDueSoon} from '../src/game/pantry.ts';
 import {reviewAutomaticFoodProcessing} from '../src/game/cerealProcessing.ts';
 import {productionAI,PRODUCTION_RECIPES,pauseProductionProject} from '../src/game/production.ts';
 import {foodDemand,reserveSeconds} from '../src/game/settlement.ts';
@@ -64,4 +65,38 @@ test('cooks carry real supplies, finish fish and bread, deliver to a store, then
  assert.equal(paused.phase,'paused');
  assert.ok(g.state.production.projects.some(p=>!initial.includes(p)&&actors.has(p.actorId)),'a cook took another paid batch after delivery');
  assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations',()=>{
+ const before=Math.random;
+ try{
+  Math.random=mulberry32(0x221226);
+  const g=village(),t=g.tribe(0);
+  Object.assign(g.state,{speed:8,paused:false,raidT:9999,weatherT:9999,visitorTimer:9999});
+  for(const tribe of g.state.tribes)tribe.thinkT=9999;
+  for(const key of ['trees','stones','forage','fish','copper','iron','wildlife'])g.state[key]=[];
+  const start=g.state.time;
+  let checked=false;
+  for(let i=0;i<450;i++){
+   g.step(1/30);
+   assert.deepEqual(g.simulationErrors,[]);
+   if(!checked&&g.state.time-start>=18){
+    assert.equal(mealsDueSoon(g,foodDemand(g,0),.25),true);
+    const u=g.state.units[0],h=u.hunger;
+    u.hunger=40;
+    assert.equal(mealsDueSoon(g,foodDemand(g,0),.25),false,'hunger releases emergency rations');
+    u.hunger=h;
+    delete g.state.fullAutonomy;
+    assert.equal(mealsDueSoon(g,foodDemand(g,0),.25),false,'manual play keeps its emergency rations');
+    g.state.fullAutonomy=true;
+    checked=true;
+   }
+  }
+  assert.ok(checked&&Math.abs(g.state.time-start-120)<.01);
+  const delivered=g.state.production.metrics.edibleFoodProduced,ready=readyFoodStock(t).units;
+  console.log({delivered,ready,fish:foodInventory(t).fish,flour:t.items.flour});
+  assert.ok(delivered>700&&ready>100,'completed meals outlast immediate consumption');
+  assert.equal(g.state.units.filter(u=>u.team===0&&u.hp>0).length,177);
+  assert.ok(ready<delivered&&foodInventory(t).fish<1420&&t.items.flour<108);
+ }finally{Math.random=before;}
 });

@@ -10,14 +10,20 @@ function ground(g){g.world.heights.fill(4);g.world.rivers=[];g.world.features=[]
 function fixture(){const g=new Game();g.reset(42,10);g.enterIsland();g.state.units=[];g.state.buildings=[];for(const k of ['trees','stones','forage','fish','copper','iron','wildlife'])g.state[k]=[];g.state.autoWorkEnabled=false;g.state.time=950;g.state.weather='clear';g.state.weatherT=10000;g.state.raidT=10000;g.state.visitorTimer=900;g.state.conflict='quiet';g.state.encounter=undefined;for(const t of g.state.tribes)t.thinkT=10000;Object.assign(g.tribe(0),{wood:100,stone:100,food:1000,foodLots:{provisions:1000},seeds:12,items:{}});g.state.campSites=[{team:0,x:0,z:30}];const hall=g.makeBld('townhall',0,30,0),hearth=g.makeBld('hearth',12,30,0);g.state.buildings=[hall,hearth];ground(g);const a=g.spawnUnit('worker',0,36,0),b=g.spawnUnit('worker',2,36,0);for(const u of[a,b]){u.order='hold';u.jobLock=false;}return {g,a,b,hearth};}
 function drive(g,seconds,until=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!until()){g.state.paused=false;const before=g.state.time;g.step(.1);assert.ok(g.state.time>before,'scenario remains running');assert.deepEqual(g.simulationErrors,[]);} }
 
-test('hearth alone automatically harvests, threshes, winnows, grinds and bakes with Auto work off, through save reload',()=>{
- let {g}=fixture();g.tribe(0).cultivated=['grain'];const field=g.makeBld('farm',20,40,0);field.cropType='grain';field.cerealProcessingVersion=1;field.crop={year:0,planted:1,tended:1,remaining:8,ripened:true,kind:'grain',water:1};g.state.buildings.push(field);ground(g);
+test('hearth alone with Food advisor automatically harvests, threshes, winnows, grinds and bakes with global Auto work off, through save reload',()=>{
+ let {g,hearth}=fixture();g.tribe(0).cultivated=['grain'];const field=g.makeBld('farm',20,40,0);field.cropType='grain';field.cerealProcessingVersion=1;field.crop={year:0,planted:1,tended:1,remaining:8,ripened:true,kind:'grain',water:1};g.state.buildings.push(field);ground(g);
+ // With global Auto off, only an explicit Food advisor order authorizes a
+ // seasonal crew. Keep enough logs for cooking but no stone to build a mill.
+ g.state.advisors={food:'auto'};g.tribe(0).stone=0;
+ assert.equal(g.state.autoWorkEnabled,false);
  drive(g,260,()=>g.state.production?.projects.some(p=>p.recipe==='grindGrain'));
+ assert.equal(g.state.cerealProcessing?.harvestedSheaves,16);
+ assert.equal(g.state.cerealProcessing?.deliveredSheaves,16);
  assert.ok(g.state.production.projects.some(p=>p.recipe==='grindGrain'));
  g=decodeGame(encodeGame(g));ground(g);drive(g,250,()=>g.state.production.projects.some(p=>p.recipe==='bakeBread'&&p.phase==='complete'));
- assert.equal(g.state.autoWorkEnabled,false);assert.ok(g.tribe(0).foodLots.bread>0);
+ assert.equal(g.state.autoWorkEnabled,false);assert.equal(g.state.advisors?.food,'auto');assert.ok(g.tribe(0).foodLots.bread>0);
  const m=g.state.production.metrics;assert.equal(m.consumed.grainSheaves,16);assert.equal(m.consumed.roughGrain,12);assert.equal(m.grainUsed,4);assert.equal(m.consumed.flour,4);assert.equal(m.edibleFoodProduced,11.36);assert.equal(m.logsUsed,0,'paid cereal residues supply this batch heat before logs');assert.ok((m.consumed.chaff||0)+(m.consumed.straw||0)>0,'cooking debits actual finite residues');assert.equal(m.waterUsedLiters,g.state.production.projects.reduce((t,p)=>t+PRODUCTION_RECIPES[p.recipe].water,0),'water is exactly what the recipes that ran call for');
- assert.ok(['threshCerealHand','winnowCerealHand','grindGrain','bakeBread'].every(recipe=>g.state.production.projects.some(p=>p.recipe===recipe&&p.phase==='complete')));
+ assert.ok(['threshCerealHand','winnowCerealHand','grindGrain','bakeBread'].every(recipe=>g.state.production.projects.some(p=>p.recipe===recipe&&p.phase==='complete'&&p.workplace===hearth.id)));
 });
 test('legacy interrupted winnowing resumes same paid progress without new input or teleport',()=>{
  let {g,a,hearth}=fixture();g.tribe(0).items={roughGrain:6};assert.equal(beginProduction(g,'winnowCerealHand',hearth.id,a.id),true);let p=g.state.production.projects[0];
