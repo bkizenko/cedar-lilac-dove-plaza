@@ -13,7 +13,12 @@
 8. Medieval
 9. Renaissance
 10. Industrial
-11. Electric and later
+11. Electric
+12. Atomic
+13. Information
+14. Space
+
+The full list for every era is in `docs/EVERY_ERA.md`.
 
 Land, water, people's bodies and building damage are shared by every era. They get done along the way.
 
@@ -30,7 +35,7 @@ Land, water, people's bodies and building damage are shared by every era. They g
 | People | Hide clothes, spear carrier | Scout, club fighter, children and elders in hide clothes, more faces and hair |
 | Items | Hide bucket, eggshell flask, wood bundle, flint spear, baskets, bones, antlers | Hand axe, knife, scraper, club, digging stick, torch, sewing needle |
 | Animals | Mammoth and calf, reindeer bull and cow, wolf in three coats | Dog, red deer, giant deer, boar, bear, lion, hyena, woolly rhino, wild cattle, bison, ibex, wild sheep. Young of each |
-| Movements | Still poses only: carry one or two buckets, fill a bucket, shoulder wood, stand guard, squat and work, stalk, spear throw | Real motion for each, plus walk with a load, light a fire, chip flint, scrape a hide, butcher, pick berries, set a snare, paddle, eat, sleep, talk. All animal motion |
+| Movements | Running, first test on film: man, woman, wolf, reindeer, mammoth (fast walk). Still poses only: carry one or two buckets, fill a bucket, shoulder wood, stand guard, squat and work, stalk, spear throw | Real motion for each, plus walk with a load, light a fire, chip flint, scrape a hide, butcher, pick berries, set a snare, paddle, eat, sleep, talk. Walk, graze, turn, attack and fall for each animal. Running for goat, sheep, cattle and every new animal |
 
 ## What it learns from
 - Rock shelter: [Abri Pataud](https://www.mnhn.fr/en/abri-pataud-collection), a rock shelter lived in again and again.
@@ -43,7 +48,8 @@ Land, water, people's bodies and building damage are shared by every era. They g
 
 ## Not proven, design choices
 - Hide buckets, the raft, the smoking tent and the snares are guesses about things that rarely survive. No direct Old Stone Age find has been checked for any of them.
+- Running strides are drawn by eye, not from measured animals. [UNVERIFIED - Source: none checked]
 - Wolf coats and sizes come from general knowledge. [UNVERIFIED - Source: none checked]
 - Sources were read as search extracts, not full pages.
 
-Files: `tools/visual/beasts.py`, `tools/visual/scene_steppe.py`, `assets/visual/wild-animals/`, `tools/visual/era0.py`, `tools/visual/people/early.py`, `tools/visual/scene_era0.py`, `assets/visual/old-stone-age/`.
+Files: `tools/visual/gait.py`, `tools/visual/beasts.py`, `tools/visual/scene_steppe.py`, `assets/visual/wild-animals/`, `tools/visual/era0.py`, `tools/visual/people/early.py`, `tools/visual/scene_era0.py`, `assets/visual/old-stone-age/`.
