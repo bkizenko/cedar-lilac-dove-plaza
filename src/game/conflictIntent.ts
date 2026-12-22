@@ -1,3 +1,4 @@
+import {RAIDER_OCCUPATION,raiderGarrison,tickRaiderOccupations} from './raiderOccupation';
 import{raidMayTargetBuilding,raidMayTargetCivilian}from'./raidIntent';
 import{prepareOwnedHandover}from'./communityHandover';
 import{reconcileWaterCargoEvidence}from'./boatPractice';
@@ -96,6 +97,14 @@ export function secureVillage(g:Game,hallId:number){
 }
 export function occupationActorAI(g:Game,u:Unit,dt:number){
  if(dominationCarrierAI(g,u,dt)||captiveDealingsAI(g,u,dt)||dominationGarrisonAI(g,u,dt)||allianceReliefAI(g,u,dt))return true;
+ if(raiderGarrison(g,u)){
+ const c=raiderGarrison(g,u)!,hall=g.state.buildings.find(b=>b.id===c.hallId)!;
+ const foe=g.state.units.find(v=>v.hp>0&&g.isFoe(3,v.team)&&!v.prisoner&&(v.militia||!['worker','leader'].includes(v.type)||v.order==='attack')&&Math.hypot(v.x-hall.x,v.z-hall.z)<CONFLICT_RULES.controlRadiusMeters);
+ if(foe){u.target=foe;u.order='attack';g.combatAI(u,dt);return true;}
+ u.target=null;
+ if(Math.hypot(u.x-hall.x,u.z-hall.z)>CONFLICT_RULES.controlRadiusMeters){const spot=g.interactionSpot(u,hall);if(spot){u.tx=spot.x;u.tz=spot.z;u.order='move';g.steer(u,dt);return true;}}
+ u.order='hold';g.combatAI(u,dt);return true;
+ }
  if((u as ConflictUnit).conflictIntent!=='occupy'||u.emergency)return false;
  const control=controls(g).find(c=>c.phase!=='withdrawn'&&c.guardIds.includes(u.id));if(!control)return false;
  const hall=g.state.buildings.find(b=>b.id===control.hallId&&b.hp>0);if(!hall)return false;
@@ -111,10 +120,10 @@ export function tickOccupation(g:Game,dt:number){
   if(control.phase==='withdrawn'||control.phase==='integrated'||control.phase==='dominated')continue;
   const hall=g.state.buildings.find(b=>b.id===control.hallId&&b.hp>0);
   if(!hall||hall.team!==control.formerTeam){control.phase='contested';control.holdSeconds=0;control.blockedReason=!hall?'Control point lost':'Village ownership changed';continue;}
-  const guards=g.state.units.filter(u=>control.guardIds.includes(u.id)&&armed(g,u,control.controllerTeam)&&(u as ConflictUnit).conflictIntent==='occupy'&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
+  const guards=g.state.units.filter(u=>control.guardIds.includes(u.id)&&armed(g,u,control.controllerTeam)&&(u as ConflictUnit).conflictIntent==='occupy'&&u.seaRaid?.phase!=='retreat'&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
   const defenders=g.state.units.filter(u=>defendsControl(g,u,control.formerTeam,control.controllerTeam)&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
   if(guards.length&&control.controllerTeam===0&&!g.tribe(control.formerTeam).hostile)g.makeHostile(control.formerTeam);
-  if(guards.length<CONFLICT_RULES.minimumGuards||defenders.length){
+  if(guards.length<(control.controllerTeam===3?RAIDER_OCCUPATION.minimumGuards:CONFLICT_RULES.minimumGuards)||defenders.length){
    if(control.phase!=='contested')recordConflict(g,'occupation_contested',control.controllerTeam,1,{targetId:hall.id});
    control.phase='contested';control.holdSeconds=0;control.blockedReason=!guards.length?'No present garrison controls the village':'Local defenders still contest control';continue;
   }
@@ -123,7 +132,7 @@ export function tickOccupation(g:Game,dt:number){
   if(control.holdSeconds>=CONFLICT_RULES.controlHoldSeconds&&control.phase!=='held'){control.phase='held';recordConflict(g,'occupation_secured',control.controllerTeam,1,{targetId:hall.id});}
  }
  // Societies-owned follow-on systems ride this existing hook (no new sim.ts wiring).
- if(Math.floor(g.state.time)!==Math.floor(g.state.time-dt)){tickAlliances(g);tickRaiderSettlement(g);tickCapitulation(g);tickRivalWarGoals(g);tickRivalSiege(g);tickDomination(g);tickCaptiveDealings(g);tickConquestRebellion(g);tickConflictStandDown(g);tickRivalInvasion(g);}
+ if(Math.floor(g.state.time)!==Math.floor(g.state.time-dt)){tickAlliances(g);tickRaiderSettlement(g);tickCapitulation(g);tickRivalWarGoals(g);tickRivalSiege(g);tickDomination(g);tickCaptiveDealings(g);tickConquestRebellion(g);tickConflictStandDown(g);tickRivalInvasion(g);tickRaiderOccupations(g);}
 }
 export function withdrawOccupation(g:Game,id:number){const control=controls(g).find(c=>c.id===id);if(!control||control.phase==='withdrawn'||control.phase==='integrated'||control.phase==='dominated')return false;control.phase='withdrawn';for(const u of g.state.units)if(control.guardIds.includes(u.id)&&(u as ConflictUnit).conflictIntent==='occupy'){(u as ConflictUnit).conflictIntent=undefined;u.pillage=-1;u.target=null;if(u.militia)queueStandDown(g,u);else{u.order='return';u.recalled=true;}u.workReason='Withdrawing from occupation with possessions';}recordConflict(g,'occupation_withdrawn',control.controllerTeam,1,{targetId:control.hallId});return true;}
 /** Dispatcher hook for an explicit override; preserve the custody status itself. */
@@ -194,7 +203,7 @@ export function dominateOccupiedVillage(g:Game,id:number,terms:DominationTerms='
  const control=controls(g).find(c=>c.id===id),status=occupationStatus(g,id);
  if(!control||!status.accepted)return{accepted:false,reason:status.reason||'No recorded village control'};
  const hall=g.state.buildings.find(b=>b.id===control.hallId)!;
- const guards=g.state.units.filter(u=>control.guardIds.includes(u.id)&&armed(g,u,control.controllerTeam)&&(u as ConflictUnit).conflictIntent==='occupy'&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
+ const guards=g.state.units.filter(u=>control.guardIds.includes(u.id)&&armed(g,u,control.controllerTeam)&&(u as ConflictUnit).conflictIntent==='occupy'&&u.seaRaid?.phase!=='retreat'&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);
  const d=createDomination(g,{overlord:control.controllerTeam,subject:control.formerTeam,hallId:hall.id,terms,garrisonIds:terms==='autonomy'?[]:guards.map(u=>u.id),origin:'occupation'});
  if(!d.accepted)return d;
  control.phase='dominated';control.blockedReason=undefined;
@@ -215,7 +224,7 @@ export function tickConflictStandDown(g:Game){
  for(const p of g.state.units){const custody=(p as PrisonerUnit).prisoner;if(p.hp>0&&custody&&custody.phase!=='released'&&custody.guardId!==undefined)guarding.add(custody.guardId);}
  for(const person of g.state.units){const u=person as ConflictUnit;if(u.hp<=0)continue;
   // Only marks left behind by an occupation that actually ended; a party just told to secure a village keeps its order.
-  if(u.conflictIntent==='occupy'&&ended.has(u.id)&&!live.has(u.id)&&!u.captureTargetId){u.conflictIntent=undefined;queueStandDown(g,u);u.workReason='Occupation ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'occupation'});continue;}
+  if(u.conflictIntent==='occupy'&&!raiderGarrison(g,u)&&ended.has(u.id)&&!live.has(u.id)&&!u.captureTargetId){u.conflictIntent=undefined;queueStandDown(g,u);u.workReason='Occupation ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'occupation'});continue;}
   if(u.conflictIntent==='dominate'&&!garrison.has(u.id)){u.conflictIntent=undefined;queueStandDown(g,u);u.workReason='Garrison duty ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'garrison'});continue;}
   // A guard whose last prisoner was released, ransomed, integrated or died.
   if((u.workReason==='Prisoner escort finished'||u.workReason==='Guarding prisoners in custody')&&!guarding.has(u.id)){if(u.escortId!==undefined&&g.state.units.some(p=>p.id===u.escortId&&p.hp>0&&(p as PrisonerUnit).prisoner?.phase!=='released'&&!!(p as PrisonerUnit).prisoner))continue;u.escortId=undefined;queueStandDown(g,u);u.workReason='Prisoner duty ended — returning to village work';recordConflict(g,'stood_down',u.team,1,{actorId:u.id,reason:'custody'});}

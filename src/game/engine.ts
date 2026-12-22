@@ -214,7 +214,7 @@ export class Engine {
     const captured=selection??{selectedUnitIds:this.game.selectedUnits().map(u=>u.id),selectedBuildingId:this.game.state.selBld?.id,selectedBoatId:this.game.selectedBoat??undefined};
     const epoch=this.dispatchEpoch;
     if(!this.commandReady)throw new Error('No authoritative session is ready');
-    if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();return{...result,epoch};}
+    if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
     const sequence=++this.dispatchSequence;
     const outcome=applyEngineCommand(this.game,command,captured);
     this.readModelCache.clear();

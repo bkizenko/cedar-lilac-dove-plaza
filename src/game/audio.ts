@@ -393,7 +393,14 @@ export class GameAudio {
     saveSettings(typeof localStorage === "undefined" ? null : localStorage, this.settings);
     this.applySettings();
   }
-  toggleMusicPaused() { this.setMusicPaused(!this.settings.musicPaused); }
+  /** A direct player gesture also retries a browser-blocked or disabled soundtrack. */
+  enableMusic() {
+    this.settings={...this.settings,muted:false,musicOff:false,musicPaused:false,master:this.settings.master||.8,music:this.settings.music||.65};
+    saveSettings(typeof localStorage==="undefined"?null:localStorage,this.settings);
+    this.applySettings();
+    this.unlock();
+  }
+  toggleMusicPaused() { if(this.settings.musicPaused||this.settings.musicOff||this.settings.muted||this.score.error||this.score.status.startsWith("Ready"))this.enableMusic();else this.setMusicPaused(true); }
   skipTrack() {
     if (this.settings.musicPaused) this.setMusicPaused(false);
     this.score.skip();

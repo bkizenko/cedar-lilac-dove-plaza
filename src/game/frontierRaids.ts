@@ -11,7 +11,7 @@ export const RAIDER_CLANS=[
  {name:'Grey Oars',style:'plunder',duration:480,courage:1.2},
  {name:'Red Flint',style:'war',duration:720,courage:2.5},
  {name:'Salt Ravens',style:'scouting',duration:240,courage:.7},
- {name:'Iron Tide',style:'war',duration:600,courage:1.8},
+ {name:'Iron Tide',style:'conquest',duration:600,courage:1.8},
 ] as const;
 export function frontierClan(u:Unit){return RAIDER_CLANS[u.frontierArrival?.clan??1]??RAIDER_CLANS[1];}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -19,7 +19,7 @@ const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
  * remain finite; this separate pressure represents migration/raiding networks. */
 export function launchFrontierRaid(g:Game){
  const s=g.state,home=g.campOf(0),ready=raidReadiness(g);
- if(s.conflict==='quiet'||s.time<900||ready.adults<12||s.raidCampaign?.active||s.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner).length>=4)return false;
+ if(s.conflict==='quiet'||s.time<900||ready.adults<12||s.raidCampaign?.active||s.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner&&!g.state.occupations?.some(c=>c.controllerTeam===3&&c.phase==='integrated'&&c.guardIds.includes(u.id))).length>=4)return false;
  const dangerous=s.conflict==='dangerous',strength=seaRaidStrength(ready.adults,g.tribe(0).age,g.raidThreat(),s.raidWave,Math.random(),dangerous,Math.max(4,Math.min(24,ready.cap)),s.raidCampaign?.loss??0,difficulty(g).band);
  if(strength.count<3)return false;
  // Select an occupied hall with a usable ground approach, including colonies.
@@ -74,6 +74,7 @@ export function launchFrontierRaid(g:Game){
   const a=i*2.399963,offset={x:landing.x+Math.cos(a)*Math.sqrt(i),z:landing.z+Math.sin(a)*Math.sqrt(i)};
   const u=g.spawnUnit(i%5===4?'archer':'spearman',offset.x,offset.z,3);
   const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
+  if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
   if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
@@ -81,7 +82,7 @@ export function launchFrontierRaid(g:Game){
   u.tx=sea?shore.x:objective.x;u.tz=sea?shore.z:objective.z;u.order=sea?'move':'attackmove';u.workReason=sea?'Sailing toward the shore':'Approaching from beyond the frontier';
  }
  lifeEvent(g,0,sea?`${profile.name} · ${strength.count} raiders approaching the shore. Prepare the village.`:`${profile.name} · ${strength.count} raiders approaching from the frontier.`,landing.x,landing.z);
- g.banner(profile.name+' · '+(sea?'Raid fleet approaching':'Warband approaching'),12);
+ g.banner(profile.name+' · '+(profile.style==='conquest'&&strength.count>=6?'Conquest force approaching':sea?'Raid fleet approaching':'Warband approaching'),12);
  return true;
 }
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){

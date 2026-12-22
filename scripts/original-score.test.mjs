@@ -48,3 +48,6 @@ test('mute, pause and dispose silence everything; unmuting resumes; calm removes
  f.s.setUserPaused(true);assert.ok(f.decks.every(d=>d.paused));f.s.setUserPaused(false);f.s.calm=true;for(let i=0;i<12;i++){f.s.skip();assert.ok(!f.s.piece.lively);}
  f.s.dispose();assert.ok(f.decks.every(d=>!d.src));}finally{f.restore();}
 });
+test('a browser-blocked or interrupted score retries without requiring a new game',async()=>{
+ const f=fixture();try{f.s.unlock();await Promise.resolve();await Promise.resolve();await Promise.resolve();const d=f.decks[0];d.pause();f.go(6);assert.equal(d.paused,false);}finally{f.restore();}
+});

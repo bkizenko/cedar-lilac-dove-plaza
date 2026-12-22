@@ -1,3 +1,4 @@
+import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
 import {frontierClan} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
@@ -53,7 +54,7 @@ const invadingRaider=(u:Unit)=>u.team===3&&u.hp>0&&!u.prisoner&&u.homeCamp===und
 /** End the combat alarm when the band withdraws. Survivors still travel home. */
 export function finishSeaRaid(g:Game){
  const campaign=g.state.raidCampaign;
- if(!campaign?.active||g.state.units.some(u=>invadingRaider(u)&&(!withdrawingRaider(u)||hasLocalLootPursuer(g,u))))return;
+ if(!campaign?.active||g.state.units.some(u=>invadingRaider(u)&&!raiderGarrison(g,u)&&(!withdrawingRaider(u)||hasLocalLootPursuer(g,u))))return;
  const now=raidReadiness(g);
  // New arrivals or construction must not conceal casualties or ruined homes.
  const survivors=campaign.people?campaign.people.filter(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0)).length:now.adults;
@@ -115,7 +116,7 @@ export function canScheduleSeaRaid(g: Game) {
   return g.state.conflict !== "quiet" &&
     g.state.time >= campRaidGrace(g) &&
     g.state.units.some(u=>u.team===0&&u.hp>0&&!isDependent(g,u)) &&
-    !g.state.units.some(invadingRaider)&&(g.state.finiteRaiderCampVersion===1||g.state.units.filter(u=>u.hp>0&&strandedRaid(u)).length<RAID_INTENT_RULES.maximumStrandedPeople);
+    !g.state.units.some(u=>invadingRaider(u)&&!raiderGarrison(g,u))&&(g.state.finiteRaiderCampVersion===1||g.state.units.filter(u=>u.hp>0&&strandedRaid(u)).length<RAID_INTENT_RULES.maximumStrandedPeople);
 }
 
 /** Scheduled pressure may dispatch an observed, provisioned camp resident.
@@ -362,7 +363,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const defenders=nearby.filter(v=>g.isFoe(u.team,v.team)&&(raid.plan?raidThreateningDefender(u,v):(v.type!=='worker'||v.militia)));
  const allies=nearby.filter(v=>v.team===u.team);
  const clan=u.frontierArrival?frontierClan(u):undefined;
- const committedAttack=raid.plan?.intent==='destructive'||raid.plan?.intent==='annihilation'||clan?.style==='war';
+ const committedAttack=raid.plan?.intent==='destructive'||raid.plan?.intent==='annihilation'||clan?.style==='war'||clan?.style==='conquest';
  const alliesHealthy=allies.filter(v=>v.hp>v.maxHp*.35).length;
  const withdrawal=u.hp<u.maxHp*.32?'Withdrawing: serious injury':
   (!committedAttack?defenders.length>allies.length*(clan?.courage??2)+1:alliesHealthy<2&&defenders.length>5)?`Withdrawing: ${defenders.length} nearby defenders overwhelm ${allies.length} raiders`:
@@ -373,6 +374,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
   raid.phase='retreat';
  }
  if(raid.phase==='retreat'){
+  if(u.conflictIntent==='occupy')u.conflictIntent=undefined;
   const breach=u.target;
   if(breach?.kind==='building'&&breach.hp>0&&['gate','palisade','stonewall'].includes(breach.type)&&!(breach.type==='gate'&&breach.gateOpen)){u.order='attack';g.combatAI(u,dt);return true;}
   u.order='move';u.target=null;u.tx=raid.x;u.tz=raid.z;
@@ -391,6 +393,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  const intercept=defenders.filter(v=>Math.hypot(v.x-u.x,v.z-u.z)<=Math.max(7,u.range+2))
    .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
  if(intercept){u.target=intercept;u.order='attack';g.combatAI(u,dt);return true;}
+ if(raiderOccupationAI(g,u,dt))return true;
  if(limitedRaidAI(g,u,dt))return true;
  if(raid.plan?.intent!=='annihilation'&&!defenders.some(v=>Math.hypot(v.x-u.x,v.z-u.z)<7)){
   const ruin=g.state.buildings.find(b=>b.hp<=0&&b.lootTeam===3&&b.raidLoot&&Object.values(b.raidLoot).some(v=>(v||0)>0)&&Math.hypot(b.x-u.x,b.z-u.z)<12);
