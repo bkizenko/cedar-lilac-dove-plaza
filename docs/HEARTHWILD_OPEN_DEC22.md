@@ -1,15 +1,63 @@
-# Hearthwild outstanding requests · December 22
+# Hearthwild · Claude handoff · 22 December 2026
 
-Reconstructed from available project chats and handoffs. These are acceptance checks, including partially implemented work. Keep items open until demonstrated in the integrated game. Preserve Claude’s current art and animation work. Use existing design docs, audit and reference projects before adding systems.
+**Start with the collapse.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use a disposable copy in Test Lab. No replay identifies the cause of the owner's last loss.
 
-## Release and stability
+**Playable checkpoint** · GitHub main 31184fa2 · Mac cf995eb5 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T21-00-50-216Z. TypeScript and bundle smoke passed. The histories diverge. Compare files before porting edits. Never force-push the Mac branch or restore an older archive over newer art. Port 8086 has separate storage. Check for newer main work before starting.
+
+[First-release gates](#first-release-audit) · [December requests](#december-requests) · [Campaign roadmap](#campaign-roadmap) · [Remaining playtests](#remaining-playtests)
+
+## First three reproductions
+
+1. Start 20 people with 18 beds, stocked food, armed militia and an accessible stream. Repeat with a blocked bank and with no usable water. Track potable stock, distance, assigned collectors, deposits, consumption, missed drinks and deaths per town. Click the HUD droplet → Collect water. Verify workers resume their previous jobs. Save halfway and compare causes after reload.
+2. Compare those runs to a well-housed control. Trace civicLife.ts and domesticUnrest.ts. The heart can show local contentment or empire calm. A reading of 50% alone proves neither abandonment nor death. Check the 70 unrest threshold, 120 seconds sustained and 90-second repeats. Separate deaths from departures. Show the biggest local pressures and a corrective action before clashes. Tune recovery if a supplied town spirals.
+3. Run 18 residents against five raiders, then a 24-attacker wave across a river. Record available adults, who armed, who fled and why, first contact, losses by cause and time back to water, harvest and cooking. Repeat through winter at normal and high speed. Fail on an idle attacking group, stranded carrier or unresolved mobilization. Check the 409 autumn and ec1 mature-meals reports against current code before attributing their results to this build.
+
+## December requests
+
+Checked items describe the tested behavior or a specific code change. Unchecked items include partial work. Commit IDs below refer to GitHub.
+
+- [x] 0f62e7bf · Town Hall uses medium timber placement on wet ground. Skoldar setup says “white”. The skin palette was unchanged. See people-choice and slope-tiers.
+- [x] 71f1c481 and 09f2a5fb · Normal, 4×, 8×, 16×, 32× and More for 48×, 64×, 128×. Keyboard and resume support. Short seasons of 2½ or 5 minutes at normal speed. See sim-speed and year-length.
+- [x] 1c4fb03d · Preserve all five sizes across all four valley presets in either selection order. Test generation separately.
+- [x] 409bd2d3 and 2aae5ebc · Nearby defenders rush, vulnerable residents seek safety, refused surrender no longer holds the attack, scouts turn back and blocked store approaches retry. Controlled 24 versus 28 reached combat on both sides.
+- [x] 9bec8b1b · Local armed guards respond without a horn and return afterward. Eligible responders can fetch nearby weapons. All 18 posted spearmen responded in the controlled test. In a separate flat 18 versus 5 trial four armed themselves and all 18 survived. Terrain and actual households can change the outcome.
+- [x] Arm adults at a stocked store issues a bow, spear and short sword together when available. Range switching, inventory cost, load, save, return and drops covered by full-weapon-kit and weapon-cargo.
+- [x] 1c4fb03d and 2aae5ebc · Scouts and smaller raids use side notices. Auto mode suppresses crisis dialogs. Manual major warnings include attacks of at least 12 and at least a third of residents, or half suffering a survival crisis.
+- [x] 1c4fb03d and e7045792 · Hungry militia can return to work. At least 20% with hunger at 60 or more triggers urgent food work even with raw reserves. Accessible forage and ripe fruit get priority. Fuel crews, protected jobs and direct orders can limit turnout. See food-guard-starvation and crisis-recovery.
+- [ ] Compare time to the first edible serving from cooking, gathering, fishing and harvesting. Measure how many eligible people actually switch. Test 1,500 raw and zero ready meals after a raid. Show both counts on inspection.
+- [x] 21c64d0f · Removed ready, carried and per-minute HUD subtext. Added Water and Collect water. Zero residents ends play even with a standing hall. Summary includes season, year, age, population, resources and recorded causes.
+- [x] Death history saves up to 128 groups in five-minute simulation windows. Combat, age, thirst, cold, hunger and unrest are instrumented. Unknown losses stay unconfirmed.
+- [ ] Add missing causes including disease. Account for departures separately. Verify the final death, history and statistics survive reload. Explain stability and rebalance after the controlled test above.
+- [x] 31184fa2 · Below three minutes of drinking water, eligible militia can collect water even with adequate food. Avoid new routine arming during scarcity. Keep standing guards and active defense. Four collapse-water tests passed.
+- [x] Hut trim changed to earth tones. This does not resolve turquoise strokes beside workers.
+- [ ] Isolate the active hearth and hut strokes by toggling work effects, path overlays and carried objects separately. Claude owns visual changes and animations.
+- [ ] Later, research Moroccan, Saharan, Middle Eastern, Pueblo and other Southwest water management before choosing learnable desert improvements. Measure baseline desert yields first.
+
+## Campaign roadmap
+
+Use the December Game Design Handbook with INCENTIVE_FIRST_MASTER_PLAN.md, IMPLEMENTATION_ROADMAP.md, FEATURE_LEDGER.md and ERA_CAPABILITY_COVERAGE.md in the integrated checkout. Retain the full catalogue in parallel/FULL_GAME_BACKLOG.json. The following campaign trials extend beyond the frozen gates.
+
+- [x] 0 · Prior ledger observed Pine Strait, a named fishing report, journal and recipe controls. Original adaptive score implemented.
+- [ ] 0 · Check the first minute and first evening on the target Mac. Players should see the next useful action, choose a workshop and preserve food through rain.
+- [ ] 1 · The last grain boat. Trace reserved fish from departure to eating, compare salt with drying, interrupt and reroute, reload at sea and repeat with a rival. Prevent double spending.
+- [ ] 2 · A house remembers. Carry maker, craft quality and workshop tradition through apprenticeship and migration. Preserve origin when language changes. Show family and town obligations in conflict.
+- [ ] 3 · Who owns the fleet? Play two successions with stewards, port charters and alliances. A dispute must affect escorts, prices and a crossing.
+- [ ] 4 · Two bad winters. Compare diversified and dependent towns under grain failure, care demands and water disputes. Trace refugees and reopen a lost route.
+- [ ] 5 · A league at war. Demonstrate pact escalation and prevention, frontage, siege, supplied garrisons, workshop losses, resistance and reparations.
+- [ ] 6 · World continuity. Test pandemic, ecosystem failure, world war, nuclear crisis and opt-in zombies with early warning, intervention, distant simulation, aftermath and reload. Keep speculative rules out of historical saves.
+
+## Remaining playtests
+
+Keep earlier requests below until verified end to end. Preserve existing gameplay and Claude's art. Use the repository reference library before adding dependencies.
+
+### Release and stability
 
 - [ ] Keep one current local build and Test Lab on the same revision. Check the launcher, live version indicator, save before reload, interrupted updates, recovery and rollback. Never replace a newer village with an older checkpoint. Keep named campaigns, rotating backups and backward compatibility. Reproduce the reported corrupt save.
 - [ ] Keep small map choices and Test Lab map reduction. Verify camera and speed survive updates, pauses, map expansion and saves. Test Normal, 4×, 8×, 16× and 32× in real play.
 - [ ] Benchmark 30 FPS minimum and 60 target across population, multiple towns, zoom, raids, rain and speed changes. Cull rendering and animation beyond visibility while simulating distant societies consistently. Check navigation capacity, stuck recovery, and camera changes across fog.
 - [ ] Keep tested incremental pushes, restart-safe task tracking and the requested 5% usage reserve. Check research findings against actual implementation.
 
-## Playable village first
+### Playable village first
 
 - [ ] Test incoming raids on real coastlines, rivers, gates, farms and outlying towns. Track approach, breach, combat, loot, withdrawal and return to jobs. Test a 24-person raid and a saved mid-raid reload. Check for idle bands outside town, including rival and camp dispatches.
 - [ ] Verify automatic local defense, finite weapons and tools, noncombatant flight or shelter, unified horn and repel, drag selection, attack box, direct orders, commanders, formations, optional first-person command, surrender, capture, ransom, forced labor, integration, lethal outcomes, burning vs occupation.
@@ -21,7 +69,7 @@ Reconstructed from available project chats and handoffs. These are acceptance ch
 - [ ] Test central production orders, multiple slots, repeat and minimum reserves, 25% tool maintenance, implicit subcomponents, smelting, charcoal, copper, iron gear, kiln, clay, carts, early stone mining, indoor work and scrolling. Fix false full stores and unloading beside capacity.
 - [ ] Give player commands priority. Test 90° rotation, forgiving placement, building upgrades, vertical multi-story expansion, house occupancy, trail wear and decay, inns and route services. Verify first-person bridges and camera over hills.
 
-## Expansion and interface
+### Expansion and interface
 
 - [ ] Scouts forage, hunt, fish, camp, return when low, report resources and propose distant viable colonies. Allow dispatch and map selection. Test autonomous construction, productive daughter towns, immigration defaults, local production, empire totals, shipments, specialization, imports, taxes, levies and distance discontent.
 - [ ] Show every town hall, settlement cycling and map key. Simplify HUD, notices, council advisers, expeditions and tutorials. Keep decisions actionable without modal queues or empty-adult dead ends. Show exact tool benefits and production blockers. Verify audio mute, horn, placement, mining, woodcutting and civilization music.
@@ -30,3 +78,142 @@ Reconstructed from available project chats and handoffs. These are acceptance ch
 - [ ] Restore era-appropriate mills and buildings. Review vineyard and olive gates and timber lookout. Progress by practice, experiment, trade and copying. Test obsolete technology, industrial resources, electricity, networks, AI, ships, bases and later space progression without unrealistic population gates.
 - [ ] World events include water disputes, scarcity, migration, religion, plague, sea peoples, world wars, nuclear crises, zombies and environmental collapse. Review season pacing, quests, achievements, Earth map and naming.
 - [ ] Coordinate with Claude on oversized storage squares, building styles, biome materials, vegetation, clothing, weather, water, leader screens and animation. Keep gameplay fixes independent of the visual overhaul.
+
+### Additional checks
+
+- [ ] Confirm Classic, short and fastest seasons across saved campaigns. Check actual simulation throughput at 48× through 128× and generate Huge after each preset.
+- [ ] Check automatic welcome for settlers, distant founding on a chosen map location, empire extraction without requiring capital self-sufficiency, at least one competitive peer and replacement after collapse.
+- [ ] Test mouse-free play, map camera height over hills, animal and raider box selection, discoverable mining by clicking stone, grass quality settings and reliable mute. Keep council advisers inside council.
+- [ ] Preserve early caves and huts, biome-specific building materials, Iron Age watermills and later windmills. Check meaningful knowledge experiments, adoption, obsolescence and practical late-era pacing.
+
+### Release procedure
+
+Run from the integrated checkout under Node 22. Use the relevant focused suites and a separate campaign copy. Record seed, branch, speed, population, causes, frame times and failures. Commit only reviewed files. Publish incrementally and compare the running release with .play/current. Verify a durable save before accepting an update. Keep private saves out of Git. Preserve the requested 5% usage reserve where metering is available.
+
+```sh
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=2 scripts/{collapse-water,water-commands,death-cause,crisis-recovery,food-guard-starvation,auto-defence,full-weapon-kit}.test.mjs
+node node_modules/typescript/bin/tsc --noEmit
+node scripts/local-publish.mjs
+readlink .play/current
+```
+
+## First-release audit
+
+Stone through Classical desktop · hearthwild-first-release-gates-v1 · 37 of 98 previously verified, 61 awaiting acceptance. These are historical results from RELEASE_PROGRESS.json. December tests above do not automatically close broader gates. Evidence keys refer to that file. Keep the denominator fixed.
+
+
+### M0
+
+- [x] **M0-01** Gather/job-assignment physical actor eligibility gives one rejection reason and bounded actor assessments (batch1)
+- [x] **M0-02** Direct gather/drill interruption preserves already-paid transport progress and material charges (batch1, batch4)
+- [x] **M0-03** Atomic reservation contract rejects partial claims and competing migrated actor ownership (batch2)
+- [x] **M0-04** Migrated tree workers share physical workplace slots and reconstruct ownership after save/load (batch2)
+- [x] **M0-05** Paid transport projects survive maker reassignment/death and resume on a replacement without repayment (batch4)
+- [x] **M0-06** Construction interruption and paid-work resumption use a single actor/project owner (preservationOwnershipPerformance)
+- [ ] **M0-07** Gathering, construction, hauling and all crafting executors use coordinated atomic goods/capacity reservations
+- [ ] **M0-08** Transport journeys, husbandry, expeditions and captivity migrate through the shared ownership contract
+- [ ] **M0-09** Versioned simulation RNG and timestamped commands reproduce new-game outcomes across replay/save
+- [x] **M0-10** Command execution latency, blocked time, stealing and reservation failures are measured beyond eligibility (commandDominationNativeBuilt20261112)
+- [x] **M0-11** Priority and recall changes conserve full-handed cargo, escrow and paid construction across interruption (m0Integrated20261102)
+- [x] **M0-12** Full M0 integrated scenario passes direct override/recall/construction/paid-work resumption without repair (m0Integrated20261102)
+
+### M1
+
+- [x] **M1-01** Default player and rivals start as unbuilt camps with finite possessions and no automatic pen (batch2)
+- [x] **M1-02** Goods physically reach a reachable camp before credit; recall/save never duplicates cargo (batch2)
+- [x] **M1-03** Losing a hall preserves a living society and its usable supply anchor (batch2)
+- [x] **M1-04** Emergency occupants reach real entrances, respect capacity and become exposed when shelter is destroyed (batch3)
+- [ ] **M1-05** All six difficulty profiles centrally control abundance/climate/provisions/pressure with explicit advantages
+- [x] **M1-06** Water collection traverses a discovered physical bank and returns finite cargo through interruption/save (batch4)
+- [x] **M1-07** Cold consumes real stored fuel and shelter/fire benefits affect measured gradual exposure (batch4)
+- [x] **M1-08** Desktop needs panel/ledger show actual reserves, physical-action availability and one disabled reason (batch4)
+- [x] **M1-09** Rest, shelter, clothing, tool wear and repair form a viable survival production loop (survivalMaintenance20261102, sheepWoolSailingNov11)
+- [x] **M1-10** Tracking, hunting, carcass handling and wildlife hazards provide meaningful finite food (expandedPlayableNov2)
+- [x] **M1-11** Fishing uses actual reachable freshwater/coastal banks with physically returned catches (bankFishing20261102)
+- [x] **M1-12** Early animals require real capture, food and care rather than automatic initial gifts (materialsPastureDefense, sheepWoolSailingNov11)
+- [x] **M1-13** Seed-funded expandable farms follow contours and support soil/fallow/preservation/milling decisions (contourFood20261102)
+- [ ] **M1-14** Food attention, local depletion/regrowth and warned hazards produce choices without broken labor
+- [x] **M1-15** Every map has mandatory hills/valleys/rivers/lakes; substantial landmasses have coherent drainage and reachable uplands (v18c4b-published)
+- [ ] **M1-16** Every map contains all required landscape families with organic forms and varied prominence
+- [x] **M1-17** Scenic scores expose geographic components and choose an above-average viable start when feasible (batch1)
+- [x] **M1-18** New terrain supports dry roots/foundations, freshwater access and prospectable mountain approaches (v18c4b-published)
+- [x] **M1-19** Water/cold neglect produces visible warnings and grace before gradual harm; legacy needs rules persist (batch4)
+- [x] **M1-20** Current Normal default-conflict unbuilt-camp scenario survives first winter with water/fuel/food/defense and no repair (v14winter)
+- [ ] **M1-21** Every map contains at least eight substantial ecological regions with measured coverage, coherent moisture/soil/climate transitions and matching resources
+- [ ] **M1-22** Biome presentation uses distinct grass/forest forms, wetland reeds, desert scrub and alpine vegetation with dry placement and bounded detail tiers
+
+### M2
+
+- [ ] **M2-01** Societies compare feasible bounded local-AI alternatives using explicit needs/costs/risks and reasons
+- [ ] **M2-02** Committed strategic plans reserve resources and use hysteresis/interruption rules
+- [ ] **M2-03** Rivals develop from finite camps, scout and specialize without recurring resource gifts
+- [x] **M2-04** Two rivals independently complete profitable physical trade through shared rules (autonomousUsefulTradeNov1)
+- [ ] **M2-05** Two rivals compete/fight, negotiate a treaty and recover through the same society systems
+- [ ] **M2-06** Directed society-pair ledger stores incidents/trust/grievances/agreements/dependencies/claims
+- [ ] **M2-07** Information travels through observation/envoys/routes; unknown actions do not generate remote knowledge
+- [ ] **M2-08** Claims have defended cores/fading influence and witnessed extraction/settlement incidents
+- [ ] **M2-09** Warnings/compensation/transit denial/embargo/eviction precede proportionate escalation when appropriate
+- [ ] **M2-10** Wealth creates learned opportunities/risks while safer geography and defense can deter or redirect attacks
+- [ ] **M2-11** Arrivals, refugees, departures, aging, families and leadership preserve community identity
+- [ ] **M2-12** Shortages and failed obligations cause warned gradual collapse, abandonment and possible refounding
+- [ ] **M2-13** Leadership succession retains agreements, grievances and community histories
+- [ ] **M2-14** Inhabited-world start runs bounded recorded prehistory and discloses asymmetry
+- [ ] **M2-15** Rival growth/investment/plan completion/recovery outcomes are measured on fixed and holdout worlds
+- [ ] **M2-16** Full M2 chapter links surplus, wider access, exposed routes and independent society decisions
+
+### M3
+
+- [x] **M3-01** Boat/port deliveries carry actual people/cargo through boarding, travel, unloading and save/load (coastalDeliveryNov1, sheepWoolSailingNov11)
+- [ ] **M3-02** Caravan/depot/pack-animal routes scale capacity with actual equipment and escort obligations
+- [ ] **M3-03** Markets consolidate known offers/contracts/cargo/storage with measurable handling/search benefit
+- [ ] **M3-04** Shipment interruption and interception conserve cargo/equipment and measure profitability/reliability/loss
+- [ ] **M3-05** Roads/bridges/canals/trenches require real work and bounded terrain/navigation updates
+- [ ] **M3-06** Husbandry breeding/feed/products and pack transport connect to real expedition/trade needs (sheepWoolSailingNov11)
+- [ ] **M3-07** Contested access and extraction support physical transit agreements, escorts or route abandonment
+- [ ] **M3-08** Raids prepare/approach/contact/loot/withdraw; defense can deter them without automatic larger spawns
+- [ ] **M3-09** Finite looting can succeed without compulsory burning and counts only physically returned goods
+- [x] **M3-10** Contextual capture/surrender preserves existing people and requires physical escort, custody and needs (oct31gateaudit)
+- [x] **M3-11** Intact local occupation requires present control/garrison and preserves building/person/project identities (oct31gateaudit, occupationProductionRegressionNov2, atomicCommunityHandoverNov3)
+- [x] **M3-12** Domination/vassalage uses local leverage and real continuing obligations rather than remote instant transfers (commandDominationNativeBuilt20261112)
+- [x] **M3-13** Withdrawal/release returns surviving actors and possessions and updates local control/custody (commandDominationNativeBuilt20261112)
+- [ ] **M3-14** Negotiated aftermath preserves incidents, compensation, agreements and witnessed conflict knowledge
+- [ ] **M3-15** Raids report actual casualties/loot/retreat and residents resume appropriate civilian work
+- [ ] **M3-16** Captivity includes guard cost, injury/resistance/escape, ransom/exchange, integration and organized revolt
+- [ ] **M3-17** Militia/formations/basic siege and staffed maintained walls protect actual approaches with era-correct gear
+- [ ] **M3-18** Full M3 delivery/interception/defense/loot-withdrawal/negotiated-aftermath scenario passes with saves
+
+### M4
+
+- [x] **M4-01** Need-driven discoveries show observation/sample, performed experiment, demonstrated production and adoption (oct31gateaudit)
+- [x] **M4-02** Residents/players prioritize meaningful practical experiments with evidence and readable blocked reasons (oct31gateaudit)
+- [ ] **M4-03** Teaching/successors/artifacts/records spread demonstrated techniques through learning/trade/migration
+- [ ] **M4-04** Bronze/Iron/Classical advancement keeps 50/75/100 population plus practices/institutions/sustainable unspent reserves
+- [ ] **M4-05** Small specialized societies remain competitive through trade and techniques without matching every population threshold
+- [ ] **M4-06** Households request support and respond to needs/unequal burdens/allegiance without arbitrary order refusal
+- [ ] **M4-07** Political complexity grows with population/diversity/distance/power and has warned negotiation/unrest stages
+- [ ] **M4-08** Leaders propose projects/agreements/commitments with legitimacy and continuity consequences
+- [ ] **M4-09** Council/ritual/learning/administrative institutions perform actual coordination/participation/training/delegation
+- [ ] **M4-10** Practical metallurgy/material production covers garments/pottery/charcoal/copper/tin/bronze/iron with wear/workplaces
+- [ ] **M4-11** Four construction families have distinct homes/stores/workshops/civic/defense silhouettes and learned diffusion
+- [ ] **M4-12** Player sandstone/plaster/courtyard/waterworks city develops maintained prosperity before selective ornament
+- [ ] **M4-13** Dense neighborhoods/work yards/cargo/construction and era-appropriate residents visibly reflect real activity
+- [ ] **M4-14** Compact desktop controls expose all buildable structures and knowledge-accurate political/resource/logistics minimap layers
+- [ ] **M4-15** Instrumental activity/culture/era music and spatial rate-limited work/combat sounds remain readable
+- [ ] **M4-16** Prosperity victory completes in a dedicated connected scenario and offers continuation
+- [ ] **M4-17** Commerce victory completes in a dedicated connected scenario and offers continuation
+- [ ] **M4-18** Dominion victory completes in a dedicated connected scenario without compulsory extinction/destruction
+- [ ] **M4-19** Knowledge victory completes through demonstrated techniques and a dedicated connected scenario
+- [ ] **M4-20** Legacy victory completes with bounded nonrepeatable era achievements, identity/history and continuation
+
+### M5
+
+- [ ] **M5-01** Complete current Stone-through-Classical campaign passes all required release scenarios without command repair
+- [x] **M5-02** Published baseline migration checks preserve historical terrain hashes and camp/needs/paid-project saves (batch1, batch2, batch4)
+- [x] **M5-03** Latest release candidate passes typecheck/build and clean development/production desktop interactions (expandedPlayableNov2)
+- [ ] **M5-04** New map gallery passes close/middle/wide same-landscape, overcast, water/fall/cliff/dune/route/contour-farm review
+- [ ] **M5-05** Actual physical geometry agrees with depicted surfaces, farms, water, dry placement and navigation
+- [ ] **M5-06** M1 MacBook Air 8GB desktop target meets median <=33ms and p95 <=50ms at 100 visible residents/60 buildings
+- [x] **M5-07** Separate 240-300-total-resident stress profile reports CPU/navigation/render/memory and full-pipeline costs (finalMatureProfileNov2)
+- [ ] **M5-08** Major mechanics expose named parameters/units/reasons/outcomes and meaningful-decision/chapter metrics
+- [ ] **M5-09** Fixed regression and rotating holdout scenarios improve intended outcomes without conservation/save regressions
+- [ ] **M5-10** Packaged published first release preserves saves/preview/later-era content and records exact evidence/remaining expansion scope
