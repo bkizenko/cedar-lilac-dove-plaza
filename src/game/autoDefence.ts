@@ -1,3 +1,4 @@
+import {peacefulFrontierVisitor} from './frontierRaids';
 import {enableCombatDoctrine} from './combatDoctrine';
 import {mountIssue,mountRider} from './siege/riding';
 import {equipArmor,wornArmor,armorEquipIssue} from './armor';
@@ -55,7 +56,7 @@ function localRaiders(g:Game,team:number){
  if(team!==0||g.state.conflict==='quiet')return contacts;
  let centres:{x:number;z:number}[]|undefined;
  for(const foe of g.state.units){
-  if(foe.team!==3||foe.hp<=0||foe.homeCamp!==undefined||foe.campSupport||foe.prisoner||foe.shelterId||foe.boat||foe.seaRaidReturn||
+  if(foe.team!==3||peacefulFrontierVisitor(foe)||foe.hp<=0||foe.homeCamp!==undefined||foe.campSupport||foe.prisoner||foe.shelterId||foe.boat||foe.seaRaidReturn||
    foe.contactSurrender||foe.repatriating||foe.envoy||foe.visit||!g.isFoe(team,foe.team)||!g.visibleAt(foe.x,foe.z))continue;
   if(!centres){centres=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!centres.length)centres=[g.campOf(team)];}
   let centre=centres[0],distance=Infinity;
@@ -341,7 +342,7 @@ export function reviewStandingGuard(g:Game){
     }
    }
   }
-  const danger=s.units.filter(e=>e.hp>0&&!e.prisoner&&!e.boat&&!e.shelterId&&g.isFoe(team,e.team)&&Math.hypot(e.x-hall.x,e.z-hall.z)<90&&(team!==0||g.visibleAt(e.x,e.z)));
+  const danger=s.units.filter(e=>!peacefulFrontierVisitor(e)&&e.hp>0&&!e.prisoner&&!e.boat&&!e.shelterId&&g.isFoe(team,e.team)&&Math.hypot(e.x-hall.x,e.z-hall.z)<90&&(team!==0||g.visibleAt(e.x,e.z)));
   const towers=s.buildings.filter(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&g.finished(b));
   const liveGuards=all.filter(u=>u.militia&&u.type!=='worker');
   const barracks=s.buildings.filter(b=>b.team===team&&b.type==='barracks'&&g.finished(b)&&Math.hypot(b.x-hall.x,b.z-hall.z)<200);

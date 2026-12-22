@@ -188,23 +188,32 @@ export function carvedBuildingSpec(input:CarvedBuildingInput):BuildingSpec|null{
  const v=carvedVariantFor(input);return v?variantSpec(v):null;
 }
 
-/** Insert real wall storeys below existing roof and preserve the ground-level
- * entry, overhangs and cultural roof style. A band is only drawn for paid homes. */
+/** Extend the existing main walls to hold upper floors; lift the original
+ * roof, keep the street entrance, and add restrained bands/windows. This uses
+ * the actual eave height, not a fixed cut that leaves some low roofs floating. */
 function addResidentialStoreys(spec:BuildingSpec,storeys:number):BuildingSpec{
  if(storeys<=1)return spec;
- const extra=(storeys-1)*2.15,cut=2.05,parts:Part[]=[];
+ const upright=(p:Part)=>!p.rot||Math.abs(p.rot[0])+Math.abs(p.rot[2])<.01;
+ const walls=spec.parts.filter(p=>upright(p)&&(p.shape==='box'||p.shape==='cylinder')&&p.pos[1]<1.05&&p.size[1]>1.1&&p.size[0]>.9&&p.size[2]>.9);
+ const main=walls.sort((a,b)=>b.size[0]*b.size[2]-a.size[0]*a.size[2])[0];
+ const cut=main?main.pos[1]+main.size[1]:2.05,extra=(storeys-1)*2.15,parts:Part[]=[];
+ const dark=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.recess')||k.endsWith('.dark'))||'recess';
+ const trim=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.trim'))||'woodDark';
  for(const p of spec.parts){
   const [x,y,z]=p.pos,[w,h,d]=p.size;
-  const vertical=!p.rot||Math.abs(p.rot[0])+Math.abs(p.rot[2])<.01;
-  const structural=vertical&&(p.shape==='box'||p.shape==='cylinder')&&y<cut&&y+h>cut+.06&&(Math.max(w,d)>.8||h>2.1)&&h>1.35;
-  if(structural){parts.push({...p,size:[w,h+extra,d]});
-   // Upper fenestration along the largest street-facing solid wall.
-   if(p.shape==='box'&&w>1.7&&d>1.1&&p.lod===2){
-    const windowMat=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.recess')||k.endsWith('.dark'))||'recess';
-    for(let floor=1;floor<storeys;floor++)for(const offset of [-.24,.24])parts.push({shape:'box',mat:windowMat as Part['mat'],size:[.48,.65,.045],pos:[x+w*offset,cut+(floor-1)*2.15+.7,z+d/2+.025],lod:1});
-   }
-  }else if(y>=cut)parts.push({...p,pos:[x,y+extra,z],...(p.ends?{ends:p.ends.map(a=>[a[0],a[1]+extra,a[2]]) as unknown as Part['ends']}:{})});
+  // Main wall and its supporting posts (but not the doorway or courtyard).
+  const structural=upright(p)&&(p.shape==='box'||p.shape==='cylinder')&&y<Math.min(cut-.75,1.2)&&y+h>=cut-.22&&h>1.1;
+  if(structural&&!p.ends){parts.push({...p,size:[w,h+extra,d]});}
+  else if(y>=cut-.22)parts.push({...p,pos:[x,y+extra,z],...(p.ends?{ends:p.ends.map(a=>[a[0],a[1]+extra,a[2]]) as unknown as Part['ends']}:{})});
   else parts.push(p);
+ }
+ if(main?.shape==='box'){
+  const [x,,z]=main.pos,[w,,d]=main.size;
+  for(let floor=1;floor<storeys;floor++){
+   const y=cut+(floor-1)*2.15;
+   parts.push({shape:'box',mat:trim as Part['mat'],size:[w+.04,.13,d+.04],pos:[x,y,z],lod:1});
+   for(const side of [-1,1])for(const offset of [-.24,.24])parts.push({shape:'box',mat:dark as Part['mat'],size:[Math.min(.48,w*.17),.65,.045],pos:[x+w*offset,y+.7,z+side*(d/2+.025)],lod:1});
+  }
  }
  return {...spec,parts};
 }

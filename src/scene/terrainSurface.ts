@@ -62,7 +62,7 @@ export class TerrainSurface {
   painterly=painterly&&!!this.lightmap;if(painterly)this.painter.terrainLight.value=this.lightmap!.texture;
   if(this.banks||material.userData.hearthBankSurface){material.userData.hearthBankSurface=!!this.banks;material.needsUpdate=true;}
   material.flatShading=false;
-  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v3':''}${desert?'-desert-river':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
+  material.customProgramCacheKey=()=>`hearth-terrain-surface-v3-${biomes?'ecology':'legacy'}${painterly?'-painter-v4-grass':''}${desert?'-desert-river':''}${this.bankColors?`-banks-v19-${this.size}-${this.segments}`:''}`;
   material.onBeforeCompile=shader=>{
    if(this.bankColors){shader.uniforms.bankColors={value:this.bankColors};shader.vertexShader=`attribute float surfaceBank;uniform sampler2D bankColors;
 vec3 bankGroundColor(vec2 p){vec2 grid=clamp((p/${this.size.toFixed(1)}+.5)*${this.segments.toFixed(1)},vec2(0.),vec2(${this.segments.toFixed(1)}));vec2 cell=min(floor(grid),vec2(${(this.segments-1).toFixed(1)})),f=grid-cell,uv=(cell+.5)/${(this.segments+1).toFixed(1)},d=vec2(1./${(this.segments+1).toFixed(1)});vec3 a=texture2D(bankColors,uv).rgb,b=texture2D(bankColors,uv+vec2(d.x,0.)).rgb,c=texture2D(bankColors,uv+vec2(0.,d.y)).rgb,e=texture2D(bankColors,uv+d).rgb;return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:e+(c-e)*(1.-f.x)+(b-e)*(1.-f.y);}

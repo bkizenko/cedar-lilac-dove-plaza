@@ -115,7 +115,7 @@ export function painterColor(size:number,biomes:boolean,desert=false){const dbg=
     pTSoil=mix(pTSoil,vec3(.64,.51,.35),pDry*.35);
     // 1. broad lush / dry patches and layered luminance mottle (soft painted wash, fades with distance)
     float pLush=smoothstep(.32,.7,pNA);
-    vec3 pLushTint=mix(vec3(1.09,1.02,.74),vec3(.9,1.05,.96),pLush*(.55+pDamp*.5));
+    vec3 pLushTint=mix(vec3(1.13,1.04,.79),vec3(.86,1.09,.84),pLush*(.55+pDamp*.5));
     pBase=mix(pBase,pBase*pLushTint,.62*pGrass*smoothstep(.08,.55,pOrganic));
     float pMottle=1.+(pNA-.5)*.3+(pNB-.5)*.26*pMid+(pNC-.5)*.2*pNear+(pND-.5)*.16*pNear;
     pBase*=mix(1.,pMottle,.35+.65*pGrass);
@@ -123,11 +123,18 @@ export function painterColor(size:number,biomes:boolean,desert=false){const dbg=
     float pSoil=smoothstep(.62,.84,pNB*.6+pNA*.5+pLitter*.12-.1)*pGrass;
     pBase=mix(pBase,vec3(.30,.205,.115)*(.9+pNC*.3),pSoil*(.18+pLitter*.3)*pMid);
     ${dbg&&dbg.includes('nocover')?'if(false)':''}if(pNear>.01&&pGrass>.05){
-     vec2 pTc=floor(pW/1.15);float pTh=pHash(pTc);
-     vec2 pTp=fract(pW/1.15)-.5-(vec2(pHash(pTc+2.3),pHash(pTc+9.1))-.5)*.5;float pTd=length(pTp);
-     float pTuft=step(pTh,.55*pOrganic+.15)*smoothstep(.34,.08,pTd);
-     float pTRim=smoothstep(.1,.3,pTd)*smoothstep(.46,.3,pTd)*step(pTh,.55*pOrganic+.15);
-     pBase*=1.-pTuft*.16*pNear*pGrass;pBase=mix(pBase,pBase*vec3(1.14,1.1,.8),pTRim*.35*pNear*pGrass);
+     // Loose clumps of grass, not isolated circular freckles. Vary each
+     // patch's orientation and three fine blade strokes with world anchoring.
+     vec2 pTc=floor(pW/.68);float pTh=pHash(pTc);
+     vec2 pTp=fract(pW/.68)-.5-(vec2(pHash(pTc+2.3),pHash(pTc+9.1))-.5)*.46;
+     float pTa=pTh*6.2831853;vec2 pTv=vec2(cos(pTa),sin(pTa));
+     vec2 pTq2=vec2(dot(pTp,pTv),dot(pTp,vec2(-pTv.y,pTv.x)));
+     float pStemWidth=.06+min(.07,fwidth(pTq2.x));
+     float pBlade=(1.-smoothstep(pStemWidth,pStemWidth+.06,abs(pTq2.x+pTq2.y*.22)))*smoothstep(-.25,-.08,pTq2.y)*(1.-smoothstep(.12,.32,pTq2.y));
+     float pSideBlade=(1.-smoothstep(pStemWidth,pStemWidth+.05,abs(abs(pTq2.x)-.15-pTq2.y*.18)))*smoothstep(-.2,-.06,pTq2.y)*(1.-smoothstep(.08,.22,pTq2.y));
+     float pTuft=step(pTh,.68*pOrganic+.12)*max(pBlade,pSideBlade*.63);
+     float pTRim=pTuft*smoothstep(-.08,.25,pTq2.y);
+     pBase*=1.-pTuft*.17*pNear*pGrass;pBase=mix(pBase,pBase*vec3(1.17,1.12,.77),pTRim*.65*pNear*pGrass);
      // leaf litter: fallen leaves on the woodland floor, small coloured specks
      vec2 pLq=pW*4.2;vec2 pLc=floor(pLq);float pLh=pHash(pLc+4.4);
      float pLeaf=step(1.-pLitter*.55*(1.-pDry*.5),pLh)*smoothstep(.34,.1,length(fract(pLq)-.5))*pNear*pGrass;

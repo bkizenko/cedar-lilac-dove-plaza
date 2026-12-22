@@ -38,3 +38,5 @@ Implemented conservative render residency, crowd LOD and cheaper full-presentati
 - Second scalability slice: indexed housing and weather-cover queries; avoid duplicate geometry and fog invalidation across unchanged render snapshots. Real food parcels now deliver to named towns and record local receipt only on arrival; independent stores, automatic import authority and rival inter-town food exchange remain open.
 
 - Late overnight batch: self-supporting indefinite expeditions and colony proposals, distance/territory-aware independent arrivals, local builder recovery, and nearer-first architectural detail with warehouse shadow correction. Repeat mature-save profile in isolation before declaring FPS fixed. Regional abstraction and separate stocks remain outstanding.
+
+- Test Lab crop, district-level AI, functional iron swords, differentiated frontier encounters, vertical homes and larger workshops delivered as a batch. Multi-year AI/raid behavior, live rendering and regional aggregation remain open.

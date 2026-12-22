@@ -1,4 +1,6 @@
-import {weaponDamage} from './weaponGrades';
+import {weaponDamage,materialBladeDamage} from './weaponGrades';
+import {buildingHousingPlaces} from './buildingFabric';
+import {weaponStockTotal,returnArmedWeapon} from './armingCall';
 import {defenseNeighbors} from './defenseNeighbors';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor} from './rivalActivity';
@@ -32,7 +34,7 @@ function seekEmergencyShelter(g:Game,u:Unit,foes:Unit[],dt:number){
   for(const resident of g.state.units)if(resident!==u&&resident.hp>0&&resident.shelterId!==undefined)
     occupancy.set(resident.shelterId,(occupancy.get(resident.shelterId)||0)+1);
   const shelters=g.state.buildings.filter(b=>b.team===u.team&&g.finished(b)&&
-    b.type in DEFENSE_RULES.shelterCapacity&&(occupancy.get(b.id)||0)<DEFENSE_RULES.shelterCapacity[b.type as keyof typeof DEFENSE_RULES.shelterCapacity]);
+    b.type in DEFENSE_RULES.shelterCapacity&&(occupancy.get(b.id)||0)<Math.max(DEFENSE_RULES.shelterCapacity[b.type as keyof typeof DEFENSE_RULES.shelterCapacity],buildingHousingPlaces(b)));
   const danger=(x:number,z:number)=>foes.reduce((sum,e)=>sum+Math.max(0,25-Math.hypot(x-e.x,z-e.z))*4,0);
   shelters.sort((a,b)=>danger(a.x,a.z)+Math.hypot(a.x-u.x,a.z-u.z)-danger(b.x,b.z)-Math.hypot(b.x-u.x,b.z-u.z));
   for(const shelter of shelters){
@@ -54,7 +56,7 @@ function seekEmergencyShelter(g:Game,u:Unit,foes:Unit[],dt:number){
 export type DefenseMobilizationMetrics={hornCalls:number;automaticAlarms:number;residentsAlerted:number;weaponsTaken:number;toolDefenders:number;shelterOrders:number;protectedDuties:number};
 const defenseMetrics=new WeakMap<Game,DefenseMobilizationMetrics>();
 export function defenseMobilizationStatus(g:Game){let value=defenseMetrics.get(g);if(!value){value={hornCalls:0,automaticAlarms:0,residentsAlerted:0,weaponsTaken:0,toolDefenders:0,shelterOrders:0,protectedDuties:0};defenseMetrics.set(g,value);}return value;}
-const weaponAvailable=(g:Game,team:number)=>{const t=g.tribe(team);return !!t&&(t.blades>0||t.spears>0||t.bows>0);};
+const weaponAvailable=(g:Game,team:number)=>weaponStockTotal(g,team)>0;
 const armTargets=new WeakMap<Unit,{until:number;drop:SupplyDrop;spot:{x:number;z:number}}>();
 function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.state.time<cached.until&&('hp' in cached.drop?g.finished(cached.drop):true))return cached;for(const drop of supplyDrops(g,u.team).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){let spot=supplyApproach(g,u,drop);if(!spot)continue;
  // Spread arrivals along the cache rim instead of queuing behind an armed guard.
@@ -70,7 +72,7 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
   }
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
-function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),kind=t.blades>0?'swordsman':t.spears>0?'spearman':'archer';if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.dmg=weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;defenseMobilizationStatus(g).weaponsTaken++;return true;}
+function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;if(!kind)return false;if(material)t.items![material]!--;else if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;defenseMobilizationStatus(g).weaponsTaken++;return true;}
 function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */
@@ -164,10 +166,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (g.state.time >= u.emergency.until) {
     const returnToWork=u.team===0&&u.militia&&!u.standingGuard&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
     if (u.emergency.autoArmed&&!returnToWork&&u.team!==0) {
-      const t = g.tribe(u.team);
-      if (u.type === "archer") t.bows++;
-      else if(u.type==='swordsman')t.blades++;
-      else t.spears++;
+      returnArmedWeapon(g,u);
       const d = UNITS.worker;
       u.type = "worker";
       u.militia = false;

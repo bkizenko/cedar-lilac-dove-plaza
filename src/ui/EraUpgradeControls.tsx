@@ -2,8 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import type {EngineDispatchCommand} from '../game/engineDispatch';
 import type {ExtensionSide} from '../game/extensionFootprints';
-import {supportsEraUpgrade,homeStoreys,buildingHousingPlaces} from '../game/buildingFabric';
-import {growthView,growthReadiness} from '../game/buildingGrowth';
+import {supportsEraUpgrade,homeStoreys,buildingHousingPlaces,fabricatedWings} from '../game/buildingFabric';
+import {productionSlots} from '../game/production';
+import {craftingBenches} from '../game/crafting';
 import {useOwnerReadModels} from './useOwnerReadModels';
 import {GameTooltip} from './GameTooltip';
 
@@ -16,9 +17,8 @@ export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId
  const b=engine.game.state.buildings.find(b=>b.id===buildingId&&b.team===0&&b.hp>0),query=b&&supportsEraUpgrade(b.type)?{kind:'building-fabric' as const,buildingId}:null;
  const read=useOwnerReadModels(engine,query?[query]:[]),facts=read(query),model=facts.model;
  if(!query)return null;
- const t=engine.game.tribe(0),village={population:engine.game.popNow(0),wood:t?.wood??0,stone:t?.stone??0,era:t?.age??0};
- const growth=b?growthView(b):null,wait=b?growthReadiness(b,village):null;
- const growthLine=b?.type==='house'?<p className="text-parchment-dim">{homeStoreys(b)} storey{homeStoreys(b)>1?'s':''} · {buildingHousingPlaces(b)} places</p>:growth&&<p className="text-parchment-dim" aria-label="Building growth">{growth.word}{growth.stage<growth.maxStage?(wait?` · Next growth: ${wait}`:' · Ready to grow: rebuild or extend'):' · Fully grown'}</p>;
+ const home=b?.type==='house',slots=b?Math.max(productionSlots(b),craftingBenches(b)):0,wings=b?fabricatedWings(b):0;
+ const growthLine=b&&(home||slots>0||wings>0)?<p className="text-parchment-dim">{home?`${homeStoreys(b)} floors · ${buildingHousingPlaces(b)} beds`:slots>0?`${slots} work slots`:''}{wings>0?` · ${wings} wings`:''}</p>:null;
  const run=async(command:EngineDispatchCommand)=>{
   const epoch=engine.dispatchEpoch,serial=++request.current;setBusy(true);setFeedback('');
   const current=()=>mounted.current&&request.current===serial&&engine.dispatchEpoch===epoch&&!engine.disposed;
@@ -36,13 +36,13 @@ export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId
   </section>;
  }
  const rebuild=model?.choices.find(c=>c.mode==='rebuild'),extension=model?.choices.find(c=>c.mode==='extend'&&c.side===side);
- const tip=(choice:typeof rebuild)=>choice?.issue||facts.issue||(choice?`${choice.quote.wood} logs · ${choice.quote.stone} stone · ${choice.workSeconds}s work. Adds repairable durability; existing damage stays.`:'Checking availability');
+ const tip=(choice:typeof rebuild)=>choice?.issue||facts.issue||(choice?`${choice.quote.wood} logs · ${choice.quote.stone} stone · ${choice.workSeconds}s work. Adds durability; damage remains.`:'Checking availability');
  return <section aria-label="Building upgrade" className="space-y-1 text-xs">
   {growthLine}
   <div className="flex flex-wrap items-center gap-2">
-   <GameTooltip title="Rebuild" description={tip(rebuild)}><button className={button} disabled={busy||!rebuild||!!rebuild.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'rebuild'})}>{b?.type==='house'&&t.age>=1?'Add storey':growth&&!wait&&growth.stage<growth.maxStage?'Grow (rebuild)':'Rebuild'}</button></GameTooltip>
+   <GameTooltip title={home?'Add floor':'Rebuild'} description={tip(rebuild)}><button className={button} disabled={busy||!rebuild||!!rebuild.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'rebuild'})}>{home?'Add floor':'Rebuild'}</button></GameTooltip>
    <select className="min-h-9 rounded-md border border-bronze/40 bg-transparent px-1" aria-label="Extension side" value={side} onChange={e=>setSide(e.target.value as ExtensionSide)}>{(['north','south','east','west'] as const).map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select>
-   <GameTooltip title="Extend" description={tip(extension)}><button className={button} disabled={busy||!extension||!!extension.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'extend',side})}>Extend</button></GameTooltip>
+   <GameTooltip title="Add wing" description={tip(extension)+(home?' · More beds':slots>0?' · +1 work slot':'')}><button className={button} disabled={busy||!extension||!!extension.issue} onClick={()=>void run({kind:'begin-era-upgrade',buildingId,mode:'extend',side})}>Add wing</button></GameTooltip>
   </div>
   {feedback&&<p role="status">{feedback}</p>}
  </section>;

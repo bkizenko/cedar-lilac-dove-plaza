@@ -1,3 +1,4 @@
+import {peacefulFrontierVisitor} from './frontierRaids';
 import type {Game} from './sim';
 import type {GameState,Unit} from './types';
 import {isDependent} from './settlement';
@@ -40,6 +41,7 @@ export function isTraderUnit(g:Game,u:Unit|undefined){
  * behaviour (alarm defenders, idle soldiers, the hall's defence, towers), even while its society is at war: only a
  * deliberate attack order on that person, or the person turning on the village, makes it a target. */
 export function peacefulTraderFor(g:Game,u:Unit,team:number){
+ if(peacefulFrontierVisitor(u))return true;
  if(team!==0||!isTraderUnit(g,u))return false;
  const t=u.target;return !((u.order==='attack'||u.order==='attackmove')&&t&&t.team===team&&t.hp>0);
 }

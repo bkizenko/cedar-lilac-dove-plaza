@@ -1,3 +1,5 @@
+import {peacefulFrontierVisitor} from './frontierRaids';
+import {returnArmedWeapon} from './armingCall';
 import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -21,12 +23,11 @@ export function withdrawingRaider(u: Unit) {
  return u.team===3 && (returningScout||u.seaRaid?.phase==='retreat') && u.order!=='attack' && u.order!=='attackmove';
 }
 function threatened(g:Game,u:Unit){
- return !!u.emergency||g.state.units.some(e=>e.hp>0&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);
+ return !!u.emergency||g.state.units.some(e=>e.hp>0&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);
 }
 function finish(g:Game,u:Unit){
  if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||!standDownStoresReached(g,u)||threatened(g,u))return false;
- const t=g.tribe(u.team);
- if(u.type==='swordsman')t.blades++;else if(u.type==='archer')t.bows++;else t.spears++;
+ returnArmedWeapon(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',huntOnly:false,target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;

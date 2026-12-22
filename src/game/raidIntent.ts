@@ -323,7 +323,7 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
       p.seenSites.length>=3 ||
       p.seenResidents.length>=6 ||
       p.seenDefenders.length>=3 ||
-      g.state.time - p.selectedAt >= RAID_INTENT_RULES.scoutSeconds
+      !u.frontierArrival && g.state.time - p.selectedAt >= RAID_INTENT_RULES.scoutSeconds
     ) {
       withdraw(u, p, "Scouts are returning");
       return true;
@@ -335,7 +335,7 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
     g.steer(u, dt);
     return true;
   }
-  if (!u.campTrip && g.state.time - p.selectedAt >= RAID_INTENT_RULES.limitedRaidSeconds) {
+  if (!u.campTrip && !u.frontierArrival && g.state.time - p.selectedAt >= RAID_INTENT_RULES.limitedRaidSeconds) {
     withdraw(u, p, "Withdrawing");
     return true;
   }

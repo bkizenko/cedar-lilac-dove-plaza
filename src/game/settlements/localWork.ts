@@ -1,7 +1,7 @@
 import {matchesWorkplace} from '../workplaceTypes';
 import type {Game} from '../sim';
 import type {Unit,Building,BldType,Cost,ResKind} from '../types';
-import {BUILDINGS} from '../constants';
+import {BUILDINGS,LUMBER_R,QUARRY_R,DOCK_R} from '../constants';
 import {buildingCost,orderConstruction} from '../construction';
 import {hasConstructionWork} from '../constructionTargets';
 import {availableToPlanner} from '../workCommitments';
@@ -9,10 +9,11 @@ import {calendar,farmAvailable,isDependent,reserveSeconds,sowingStillPays,foodDe
 import {onGuardDuty} from '../guardDuty';
 import {buildingEraIssue} from '../methodGates';
 import {aisleQuote} from '../forces/buildings';
+import {plotArea} from '../plots';
 import {policyFor} from '../realm/policy';
 import {capLeft} from '../realm/intents';
 import type {StewardPolicy} from '../realm/schema';
-import {seasonSecondsOf,yearSecondsOf} from '../calendarPacing';
+import {seasonSecondsOf,yearSecondsOf,yearScaleOf} from '../calendarPacing';
 import {buildingsIn,closestHall,hallsOf} from '../realm/regions';
 import {hearthOf} from './hearthCap';
 import {settlerCrew} from './volunteers';
@@ -26,6 +27,7 @@ import {FOOD_NOURISHMENT,foodInventory} from '../pantry';
 import {housingAdoptionIssue,knowsHousing} from '../housing';
 import {localAuto} from './localPolicy';
 import {localFoodBalance} from './economy';
+import {habitatAt,soilQuality} from '../ecology';
 import {urgentFoodResponse} from '../foodGuard';
 export {localAuto};
 
@@ -45,9 +47,18 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  const s=g.state,t=g.tribe(0),phase=calendar(g).phase,n=row.residents;
  const count=(k:BldType)=>local.filter(b=>matchesWorkplace(b.type,k)).length;
  const nearby=(p:Point)=>distance(h,p)<74&&g.exploredAt(p.x,p.z);
- const timber=s.trees.filter(n=>n.amount>0&&nearby(n)).slice(0,12);
- const rock=s.stones.filter(n=>n.amount>0&&nearby(n)).slice(0,8);
- const fish=s.fish.filter(n=>n.amount>0&&nearby(n)).slice(0,8);
+ const timber=s.trees.filter(n=>n.amount>0&&nearby(n));
+ const rock=s.stones.filter(n=>n.amount>0&&nearby(n));
+ const fish=s.fish.filter(n=>n.amount>0&&nearby(n));
+ const sites=(type:BldType)=>local.filter(b=>b.type===type);
+ const unserved=(nodes:Point[],type:BldType,reach:number)=>nodes.filter(p=>!sites(type).some(b=>distance(b,p)<=reach));
+ const timberNew=unserved(timber,'lumber',LUMBER_R).slice(0,12);
+ const rockNew=unserved(rock,'quarry',QUARRY_R).slice(0,8);
+ const fishNew=unserved(fish,'dock',DOCK_R).slice(0,8);
+ // A exhausted quarry or lumber camp shouldn't block access to new ground.
+ const timberWorking=sites('lumber').some(b=>timber.some(n=>distance(b,n)<=LUMBER_R));
+ const quarryWorking=sites('quarry').some(b=>(b.excavation?.remaining??0)>0||rock.some(n=>distance(b,n)<=QUARRY_R));
+ const dockWorking=sites('dock').some(b=>fish.some(n=>distance(b,n)<=DOCK_R));
  const clay=!!s.clay?.deposits.some(d=>d.remaining>0&&d.surveyedBy.includes(0)&&nearby(d));
  const meat=(t.items?.rawMeat??0)+(foodInventory(t).fish??0);
  const balance=localFoodBalance(g,h);
@@ -67,14 +78,24 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  const fields=local.filter(b=>b.type==='farm'&&b.hp>0);
  const annual=foodDemandForResidents(g,s.units.filter(u=>u.homeHall===h.id),0,0)*yearSecondsOf(g.state);
  const expected=fields.reduce((sum,b)=>sum+farmHarvestEstimate(g,b,1,1,1),0);
- if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&expected<annual*(foodFirst?1.25:.35))
+ const forecastTarget=annual*(foodFirst?1.35:.35);
+ if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&expected<forecastTarget)
   want('farm',!count('farm')||short?118:foodFirst?100:72,'Grow food for this town',undefined,count('farm')+1);
  if(!count('well')&&!count('cistern')&&!count('greatCistern'))want('well',ceiling?119:84,'A local source of drinking water');
- if(fish.length)want('dock',family==='wilds'||family==='timber'||short?109:foodFirst?96:79,'Reach the fishing grounds',[...(g.world.dockSites??[]).filter(nearby),...fish]);
- if(timber.length>=4)want('lumber',family==='timber'?114:80,'Shorter timber work beside the trees',timber);
- if(rock.length>=2)want('quarry',family==='stone'?114:74,'Work the local stone outcrop',rock);
- if(n>=3||cold||meat>0)want('hearth',cold||meat>0||family==='hearth'?112:81,'Cook meals and warm the town');
- if(n>=4)want('warehouse',ceiling?118:family==='roads'||phase===2?106:66,'Keep the harvest close and sheltered');
+ if(fishNew.length&&(!dockWorking||family==='wilds'&&fishNew.length>=4&&n>=12&&count('dock')<3))
+  want('dock',family==='wilds'||family==='timber'||short?109:foodFirst?96:79,'Reach the fishing grounds',[...(g.world.dockSites??[]).filter(p=>nearby(p)&&fishNew.some(f=>distance(f,p)<=DOCK_R+7)),...fishNew],count('dock')+1);
+ if(timberNew.length>=4&&(!timberWorking||family==='timber'&&n>=12&&count('lumber')<3))
+  want('lumber',family==='timber'?114:80,'Shorter timber work beside the trees',timberNew,count('lumber')+1);
+ if(rockNew.length>=2&&(!quarryWorking||family==='stone'&&n>=12&&count('quarry')<3))
+  want('quarry',family==='stone'?114:74,'Work the local stone outcrop',rockNew,count('quarry')+1);
+ if(n>=3||cold||meat>0)want('hearth',cold||meat>0||short||family==='hearth'?112:81,'Cook meals and warm the town');
+ if(n>=4){
+  const stores=local.filter(b=>b.type==='warehouse');
+  // Existing warehouse expansions count by footprint, not simply by the
+  // number of little huts. Add covered storage as the local harvest grows.
+  const storage=stores.reduce((sum,b)=>sum+200*plotArea(b)*yearScaleOf(g.state),0);
+  if(storage<Math.max(200,expected*1.1))want('warehouse',ceiling?118:family==='roads'||phase===2?106:66,'Keep the harvest close and sheltered',undefined,stores.length+1);
+ }
  if(meat>=4||fish.length&&count('dock'))want('smokehouse',family==='wilds'||phase===2?99:75,'Preserve meat and fish');
  const grainFields=fields.filter(b=>(b.crop?.kind??b.cropType??'grain')==='grain');
  if(grainFields.length&&t.cultivated?.includes('grain')){
@@ -119,10 +140,16 @@ function chargeBudget(g:Game,policy:StewardPolicy|undefined,cost:Cost){
  const res=policy.spent.res;
  for(const k of materials)if(cost[k])res[k]=(res[k]??0)+(cost[k]??0);
 }
-function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy){
+function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy,emergency=false){
  if(g.state.weather==='storm')return;
  const halls=hallsOf(g,{kind:'realm'});
  for(const {type,anchors,why} of townNeeds(g,h,local,policy)){
+  if(emergency){
+   const t=g.tribe(0),lots=foodInventory(t);
+   if(!(type==='hearth'&&(lots.fish>=4||lots.grain>=4||(t.items?.rawMeat??0)>=4)||
+       type==='oven'&&(t.items?.flour??0)>=4||
+       type==='grindingStone'&&lots.grain>=4))continue;
+  }
   const d=BUILDINGS[type],cost=buildingCost(type,g,0);
   cost.wood=(cost.wood??0)+(aisleQuote(g,type,d.w,d.d,0)?.wood??0);
   if(!affordable(g,cost,policy))continue;
@@ -131,6 +158,9 @@ function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy){
    const count=radius===0?1:anchors?4:12;
    for(let i=0;i<count;i++)points.push({x:a.x+Math.cos(2*Math.PI*i/count)*radius,z:a.z+Math.sin(2*Math.PI*i/count)*radius});
   }
+  // Prefer suitable soil for newly laid fields; still check real paths,
+  // ownership and placement before spending.
+  if(type==='farm')points.sort((a,b)=>(habitatAt(g,b.x,b.z).crops*(.65+soilQuality(g,b.x,b.z)*.5)-habitatAt(g,a.x,a.z).crops*(.65+soilQuality(g,a.x,a.z)*.5)));
   for(const p of points){
    const {x,z}=p;
    if(!g.exploredAt(x,z)||closestHall(halls,p)!==h||g.placementIssue(type,x,z,0))continue;
@@ -171,7 +201,7 @@ export function reviewTowns(g:Game){
   if(emergency&&!hands.length&&residents.length>=3){
    const t=g.tribe(0),lots=foodInventory(t);
    if((lots.grain>=4||lots.fish>=4||(t.items?.flour??0)>=4||(t.items?.rawMeat??0)>=4)&&
-      local.some(b=>g.finished(b)&&['hearth','oven','grindingStone','smokehouse','watermill','windmill'].includes(b.type))){
+      (local.some(b=>['hearth','oven','grindingStone','smokehouse','watermill','windmill'].includes(b.type))||residents.length>=4)){
     hands.push(...residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.standingGuard&&!u.target&&availableToPlanner(u)&&!onGuardDuty(g,u))
      .sort((a,b)=>Number(b.profession==='cooking')-Number(a.profession==='cooking')).slice(0,Math.max(1,Math.floor(residents.length/6))));
    }
@@ -185,11 +215,13 @@ export function reviewTowns(g:Game){
   // unreachable old foundation must not freeze all future development.
   const buildingCrew=residents.some(u=>u.buildOrder!==undefined||u.sitePreparationId!==undefined);
   if(site&&g.finished(h)&&!buildingCrew&&!hands.some(u=>!!g.interactionSpot(u,site!)))site=undefined;
-  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!buildingCrew&&!emergency){
-   const project=nextSite(g,h,local,policy);site=project?.site;why=project?.why??'';
+  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!buildingCrew&&(!emergency||residents.length>=4)){
+   const project=nextSite(g,h,local,policy,emergency);site=project?.site;why=project?.why??'';
    if(site){const name=hearthOf(g,h.id)?.name??'A town';fileReport(g,{scope,severity:'info',cause:'settlements:project',text:name+' began '+BUILDINGS[site.type].name.toLowerCase()+' · '+why,jump:site,announce:false});}
   }
-  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&!emergency){
+  const starvationSite=!!site&&['hearth','oven','grindingStone'].includes(site.type)&&
+    ((foodInventory(g.tribe(0)).grain??0)>=4||(foodInventory(g.tribe(0)).fish??0)>=4||(g.tribe(0).items?.rawMeat??0)>=4||(g.tribe(0).items?.flour??0)>=4);
+  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&(!emergency||starvationSite)){
    const target=site,staffed=residents.filter(u=>u.buildOrder===target.id||u.node===target||u.sitePreparationId===target.id).length;
    // Keep somebody gathering in a small town.
    const limit=target.type==='townhall'?Math.min(4,Math.max(1,residents.length-1)):target.plannedCost?(residents.length>1?1:0):Math.min(4,Math.max(1,Math.floor(residents.length/4)));
@@ -202,8 +234,9 @@ export function reviewTowns(g:Game){
   // must still walk to it, sow, tend and deliver the harvest.
   for(const field of local.concat(site?.type==='farm'&&!local.includes(site)?[site]:[])){
    if(emergency&&calendar(g).phase!==2||!hands.length||field.type!=='farm'||!g.finished(field)||!farmAvailable(g,field)||g.state.units.some(u=>u.hp>0&&u.node===field))continue;
-   const i=hands.findIndex(u=>!!g.interactionSpot(u,field));if(i<0)continue;
-   const [u]=hands.splice(i,1);g.interruptMission(u);
+   const rank=(u:Unit)=>distance(u,field)-(u.profession==='farming'?35:0);
+   const u=hands.slice().sort((a,b)=>rank(a)-rank(b)).find(u=>!!g.interactionSpot(u,field));if(!u)continue;
+   hands.splice(hands.indexOf(u),1);if(!u.profession)u.profession='farming';g.interruptMission(u);
    u.node=field;u.order='gather';u.job='food';u.tx=field.x;u.tz=field.z;u.workReason='Working the town fields';g.invalidateRoute(u);g.workBoard.reset();
   }
   if(hands.length&&!emergency)reviewLocalCraft(g,h,local,hands,policy);

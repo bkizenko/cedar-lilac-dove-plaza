@@ -70,7 +70,7 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
       if(game){
         const era=itemEraForAge(game.state.age),skin=skinOfTeam(game.state,resident.team)?.id??null;
         if (resident.type === 'archer') icons.push({eq:{kind:'bow',era,skin},label:'Bow'});
-        else if (resident.type === 'swordsman') icons.push({eq:{kind:'bladeSword',era,skin},label:'Blade'});
+        else if (resident.type === 'swordsman') icons.push({eq:{kind:'bladeSword',era,skin},label:resident.bladeMaterial==='ironBlade'?'Iron sword':resident.bladeMaterial==='steelBlade'?'Steel blade':resident.bladeMaterial==='bronzeBlade'?'Bronze blade':'Blade'});
         else if (resident.militia || resident.type === 'spearman' || resident.type === 'hoplite' || resident.type === 'pikeman') icons.push({eq:{kind:'spear',era,skin},label:'Spear'});
         if (resident.farmTool) icons.push({eq:{kind:resident.farmTool==='woodenArd'?'ard':'hoe',era:FARM_TOOL_ERA[resident.farmTool]??era,skin,condition:farmToolCondition(resident)},label:resident.farmTool});
         if (resident.basket) icons.push({eq:{kind:'basket',era,skin,condition:resident.basket.condition},label:'Woven basket'});

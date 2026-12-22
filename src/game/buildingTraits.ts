@@ -53,9 +53,13 @@ export function tierFootprint(type:BldType,tier:SizeTierId){const d=BUILDINGS[ty
 export function placementFootprint(type:BldType,opts:{tier?:SizeTierId;quarterTurn?:boolean}={}){
  const f=tierFootprint(type,opts.tier&&validSizeTier(type,opts.tier)?opts.tier:'small');return opts.quarterTurn?{w:f.d,d:f.w}:f;
 }
-export const tierSlots=(b:Pick<Building,'type'|'w'|'d'>&{tier?:string})=>SIZE_TIERS[tierOf(b)].slots;
+type CapacityBuilding=Pick<Building,'type'|'w'|'d'|'fabric'>&{tier?:string};
+/** Each paid wing provides a new staffed bench. A planned or incomplete wing
+ * never expands capacity, and the placement tier is counted separately. */
+export function wingSlots(b:Pick<Building,'fabric'>){return b.fabric?.upgrades.filter(u=>u.mode==='extend').length??0;}
+export const tierSlots=(b:CapacityBuilding)=>SIZE_TIERS[tierOf(b)].slots+wingSlots(b);
 /** Work-per-worker-second multiplier: bigger is more efficient. Read by craftingWorkplaceRate, so every crafting and production path gets it. */
-export const tierEfficiency=(b?:Pick<Building,'type'|'w'|'d'>&{tier?:string;stress?:{state:string};aisled?:number})=>b?SIZE_TIERS[tierOf(b)].efficiency*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1)*(b.aisled?aisleFloorFactor(b.aisled):1):1;
+export const tierEfficiency=(b?:CapacityBuilding&{stress?:{state:string};aisled?:number})=>b?SIZE_TIERS[tierOf(b)].efficiency*(1+.06*wingSlots(b))*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1)*(b.aisled?aisleFloorFactor(b.aisled):1):1;
 export function tierCost<T extends Record<string,number|undefined>>(cost:T,tier:SizeTierId):T{
  if(tier==='small')return cost;const k=SIZE_TIERS[tier].cost,out={...cost};for(const key of Object.keys(out) as (keyof T)[]){const v=out[key];if(typeof v==='number'&&key!=='seeds')out[key]=Math.ceil(v*k) as T[keyof T];}return out;
 }
@@ -71,8 +75,8 @@ export const LOCAL_STORE_BASE:Readonly<Partial<Record<BldType,{inputs:number;out
 };
 /** Buildings that are not crafting sites still keep a small stock (a house its pantry, a watchtower its arrows). */
 export const LOCAL_STORE_DEFAULT={inputs:0,outputs:2};
-export function localStoreCapacity(b:Pick<Building,'type'|'w'|'d'>&{tier?:string}){
- const base=LOCAL_STORE_BASE[b.type]??LOCAL_STORE_DEFAULT,k=1+(SIZE_TIERS[tierOf(b)].slots)*.5;
+export function localStoreCapacity(b:CapacityBuilding){
+ const base=LOCAL_STORE_BASE[b.type]??LOCAL_STORE_DEFAULT,k=1+tierSlots(b)*.5;
  return{inputs:Math.round(base.inputs*k),outputs:Math.round(base.outputs*k)};
 }
 

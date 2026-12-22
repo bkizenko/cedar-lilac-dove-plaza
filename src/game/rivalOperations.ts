@@ -1,5 +1,5 @@
 import {posture} from './fieldIntel';
-import {weaponDamage} from './weaponGrades';
+import {materialBladeDamage,weaponDamage} from './weaponGrades';
 import {journeyPermit,spendRaidClaim} from './rulersRuntime';
 import {raidGate,militaryBonus} from './societyRuntime';
 import {planRivalPairRaid,dispatchPairRaid,isSocietyPeaceMessengerFor} from './rivalActivity';
@@ -69,9 +69,14 @@ export function prepareRivalDefense(g:Game,team:number,reserve:number){
  const stores=g.state.buildings.filter(b=>b.team===team&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
  const u=g.state.units.find(u=>u.team===team&&freeWorker(g,u)&&stores.some(b=>distance(b,u)<20));
  if(u&&heavyEquip(g,team,u,stores))return true;
- if(u&&(t.items?.bronzeBlade||0)>0){
-  t.items!.bronzeBlade!--;const d=UNITS.swordsman;u.militia=true;u.range=d.range;u.dmg=weaponDamage('swordsman',t.age)*BRONZE_RULES.bladeDamage;u.rof=d.rof;
-  u.workReason='Equipped resident with a bronze-edged blade — working and ready to defend';return true;
+ const material=(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':null;
+ if(u&&material){
+  t.items![material]!--;const d=UNITS.swordsman;u.militia=true;u.bladeMaterial=material;u.range=d.range;u.dmg=materialBladeDamage(t.age,material);u.rof=d.rof;
+  u.workReason='Equipped resident with a '+(material==='ironBlade'?'iron sword':'bronze-edged blade')+' — working and ready to defend';return true;
+ }
+ if(t.age>=2&&t.iron>=10&&(t.items?.charcoal||0)>0&&!g.state.production?.projects.some(p=>p.team===team&&p.recipe==='forgeIronSwords'&&!['complete','lost'].includes(p.phase))){
+  const forge=g.state.buildings.find(b=>b.team===team&&b.type==='forge'&&g.finished(b));const maker=forge&&g.state.units.find(v=>v.team===team&&freeWorker(g,v)&&distance(v,forge)<35);
+  if(forge&&maker&&!productionIssue(g,'forgeIronSwords',forge.id,maker.id)&&beginProduction(g,'forgeIronSwords',forge.id,maker.id))return true;
  }
  if(rivalCastBronze(g,team))return true;
  if(u&&(t.spears>0||t.bows>0||(t.blades||0)>0)){

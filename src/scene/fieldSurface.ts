@@ -41,24 +41,27 @@ const FIELD_GLSL_COLOUR_SRC=`
           float fDepth=.65+.65*fNoise(vec2(fAlong*.22+fSeed*.5,fRowIx*.85+fSeed));
           float fDistance=length(vViewPosition);
           float fDetail=1.-smoothstep(35.,130.,fDistance);
-          float fAmp=min(1.,fDepth*(fStage>4.5?.35:.96))*fDetail;
+          // Rows read as contiguous earth rather than evenly lit stripes; the
+          // fine grain fades as its pixel footprint grows.
+          float fRowAA=1.-smoothstep(.45,1.45,fwidth(fPhase));
+          float fAmp=min(1.,fDepth*(fStage>4.5?.30:.90))*fDetail*fRowAA;
           float fClod=fNoise(vFieldWorldXZ*.93+fSeed);
           float fLump=fNoise(vFieldWorldXZ*vec2(4.1,5.3)+fSeed)*.6+fNoise(vFieldWorldXZ*9.7+fSeed*2.)*.4;
           // Warm sunlit crowns, cooler damp troughs and a thin contact shadow under each planted row.
           float fRidge=smoothstep(.08,.93,fBand);
           float fRoot=smoothstep(.8,1.,fBand)*step(.5,fStage)*(1.-step(4.5,fStage));
-          vec3 fSoilC=fLin(vFieldSoil.rgb)*vec3(1.15,.89,.72);
+          vec3 fSoilC=fLin(vFieldSoil.rgb)*vec3(1.10,.88,.73);
           vec3 fCol=fSoilC*(1.+fAmp*(.44*(fRidge-.5)-.36*fRoot));
-          fCol*=1.+(fClod-.5)*.30+fDetail*((fLump-.5)*.64+(fEdgeGrain-.5)*.12);
-          fCol=mix(fCol,fCol*1.45+.018,smoothstep(.75,.94,fLump)*fDetail);
+          fCol*=1.+(fClod-.5)*.22+fDetail*((fLump-.5)*.40+(fEdgeGrain-.5)*.07);
+          fCol=mix(fCol,fCol*1.22+.014,smoothstep(.78,.94,fLump)*fDetail);
           // In close view individual shoots carry the colour. As they shrink to pixels,
           // broaden the tint along their rows before the distant crop instances drop out.
           float fCanopy=smoothstep(22.,110.,fDistance);
-          float fCover=mix(fRoot*smoothstep(.38,.75,fLump)*.20,.7+.3*fBand,fCanopy);
+          float fCover=mix(fRoot*smoothstep(.34,.77,fLump)*.32,.58+.42*fBand,fCanopy);
           float fMod=.9+.2*fClod;
           if(fStage>.5&&fStage<1.5)fCol=mix(fCol,fLin(vec3(.51,.6,.32))*fMod,.45*fCover);
-          else if(fStage<2.5&&fStage>1.5)fCol=mix(fCol,fLin(vec3(.42,.55,.26))*fMod,.86*fCover);
-          else if(fStage<3.5&&fStage>2.5)fCol=mix(fCol,fLin(vec3(.81,.68,.37))*fMod,.9*fCover);
+          else if(fStage<2.5&&fStage>1.5)fCol=mix(fCol,fLin(vec3(.39,.55,.25))*fMod,.86*fCover);
+          else if(fStage<3.5&&fStage>2.5)fCol=mix(fCol,fLin(vec3(.82,.70,.41))*fMod,.9*fCover);
           else if(fStage<4.5&&fStage>3.5)fCol=mix(fCol,fLin(vec3(.74,.62,.4))*fMod,.68*fCover+.22*smoothstep(.58,.8,fLump)*fDetail);
           float fWeedN=fNoise(vFieldWorldXZ*.7+5.)*.65+fNoise(vFieldWorldXZ*2.6)*.35;
           float fWeed=smoothstep(.5,.72,fWeedN)*vFieldSoil.a;
@@ -123,7 +126,7 @@ export class FieldSurface {
   }
 
   bind(material: THREE.Material,options:{furrows?:boolean;painterly?:boolean;crop?:boolean}={}) {
-    material.customProgramCacheKey = () => (options.furrows?(options.painterly?'hearth-contour-field-painter-v5-tilth':'hearth-contour-field-v3-cuts'):options.crop?'hearth-crop-root-v1':'hearth-field-surface-v2-cuts')+(this.banks?`-banks-v19-${this.size}-${this.banks.gridSubdivisions}`:'');
+    material.customProgramCacheKey = () => (options.furrows?(options.painterly?'hearth-contour-field-painter-v6-grain':'hearth-contour-field-v3-cuts'):options.crop?'hearth-crop-root-v1':'hearth-field-surface-v2-cuts')+(this.banks?`-banks-v19-${this.size}-${this.banks.gridSubdivisions}`:'');
     material.onBeforeCompile = shader => {
       this.excavations.bind(shader);this.banks?.bind(shader);
       shader.uniforms.fieldHeights = {value: this.texture};

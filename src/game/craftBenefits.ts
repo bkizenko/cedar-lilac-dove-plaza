@@ -28,6 +28,7 @@ export function craftBenefit(outputs:object){
    return rate(t.speed)+' '+task+' speed'+(t.extraCatch?' · '+Math.round(t.extraCatch*100)+'% double catch':'');
   }
   if(Object.hasOwn(GARMENT_WARMTH,id))return '+'+GARMENT_WARMTH[id as keyof typeof GARMENT_WARMTH]+'°C warmth';
+  if(id==='ironBlade')return '22% stronger sword edge';
   if(id==='greenware')return 'Next · Dry the pots';
   if(id==='dryWare')return 'Next · Fire at a hearth or kiln';
   if(id==='pottery')return 'Water, milk, cheese, beer, wine & olive oil';

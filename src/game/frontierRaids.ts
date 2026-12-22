@@ -3,7 +3,9 @@ import type {Unit} from './types';
 import {difficulty} from './difficulty';
 import {raidReadiness,seaRaidStrength} from './raiders';
 import {lifeEvent} from './communities';
-import {isDependent,FOOD_PER_PERSON_SECOND} from './settlement';
+import {isDependent,FOOD_PER_PERSON_SECOND,foodDemand} from './settlement';
+import {createRaidPlan,finishRaidPlan} from './raidIntent';
+import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood} from './tradeFood';
 
 type Point={x:number;z:number};
 export type FrontierArrival={origin:Point;landing:Point;sea:boolean;phase:'approach'|'raid'|'depart'|'gone';clan?:number};
@@ -12,8 +14,10 @@ export const RAIDER_CLANS=[
  {name:'Red Flint',style:'war',duration:720,courage:2.5},
  {name:'Salt Ravens',style:'scouting',duration:240,courage:.7},
  {name:'Iron Tide',style:'conquest',duration:600,courage:1.8},
+ {name:'Reed Sails',style:'trade',duration:720,courage:.3},
 ] as const;
 export function frontierClan(u:Unit){return RAIDER_CLANS[u.frontierArrival?.clan??1]??RAIDER_CLANS[1];}
+export function peacefulFrontierVisitor(u:Unit){return !!u.frontierArrival&&frontierClan(u).style==='trade'&&!u.prisoner;}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** External raiders come from outside the settled world. Local camp populations
  * remain finite; this separate pressure represents migration/raiding networks. */
@@ -67,34 +71,56 @@ export function launchFrontierRaid(g:Game){
  if(!landing)return false;
  s.raidWave++;
  const clan=((s.seed+s.raidWave)>>>0)%RAIDER_CLANS.length,profile=RAIDER_CLANS[clan];
- s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
+ const count=profile.style==='trade'?3:profile.style==='scouting'?Math.min(3,strength.count):strength.count;
+ if(profile.style!=='trade')s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
  // Imported provisions cover the visiting band for one outward/return trip.
- g.tribe(3).food+=Math.ceil(strength.count*FOOD_PER_PERSON_SECOND*420);
- for(let i=0;i<strength.count;i++){
+ g.tribe(3).food+=Math.ceil(count*FOOD_PER_PERSON_SECOND*420);
+ const band=g.id();
+ for(let i=0;i<count;i++){
   const a=i*2.399963,offset={x:landing.x+Math.cos(a)*Math.sqrt(i),z:landing.z+Math.sin(a)*Math.sqrt(i)};
-  const u=g.spawnUnit(i%5===4?'archer':'spearman',offset.x,offset.z,3);
+  const u=g.spawnUnit(profile.style==='trade'?'worker':i%5===4?'archer':'spearman',offset.x,offset.z,3);
   const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
   if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
+  if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'?'loot':'destructive';u.seaRaid.plan=plan;}
+  if(profile.style==='trade'){u.carry=4;u.carryType='wood';}
   if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
   if(!sea){u.x=shore.x;u.z=shore.z;u.y=g.height(u.x,u.z);}
-  u.tx=sea?shore.x:objective.x;u.tz=sea?shore.z:objective.z;u.order=sea?'move':'attackmove';u.workReason=sea?'Sailing toward the shore':'Approaching from beyond the frontier';
+  u.tx=sea?shore.x:objective.x;u.tz=sea?shore.z:objective.z;u.order=sea||profile.style==='trade'||profile.style==='scouting'||profile.style==='plunder'?'move':'attackmove';u.workReason=profile.style==='trade'?'Visiting to exchange timber for food':sea?'Sailing toward the shore':'Approaching from beyond the frontier';
  }
- lifeEvent(g,0,sea?`${profile.name} · ${strength.count} raiders approaching the shore. Prepare the village.`:`${profile.name} · ${strength.count} raiders approaching from the frontier.`,landing.x,landing.z);
- g.banner(profile.name+' · '+(profile.style==='conquest'&&strength.count>=6?'Conquest force approaching':sea?'Raid fleet approaching':'Warband approaching'),12);
+ if(profile.style==='trade'){lifeEvent(g,0,profile.name+' · timber traders are approaching.',landing.x,landing.z);g.banner(profile.name+' · Traders approaching',6);return true;}
+ lifeEvent(g,0,sea?`${profile.name} · ${count} raiders approaching the shore. Prepare the village.`:`${profile.name} · ${count} raiders approaching from the frontier.`,landing.x,landing.z);
+ g.banner(profile.name+' · '+(profile.style==='conquest'&&strength.count>=6?'Conquest force approaching':profile.style==='scouting'?'Scouts sighted':profile.style==='plunder'?'Plundering band approaching':sea?'Raid fleet approaching':'Warband approaching'),12);
  return true;
 }
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  const a=u.frontierArrival,r=u.seaRaid;if(!a||!r||u.prisoner)return false;
  if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5){a.phase='depart';if(a.sea)u.haulage='canoe';}
- if(a.phase==='raid')return false;
+ if(a.phase==='raid'){
+  if(!peacefulFrontierVisitor(u))return false;
+  // Traders are not attackers. They physically reach the hall with imported
+  // timber, exchange only against a comfortable food reserve, then depart.
+  const hall=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&g.finished(b)&&dist(b,{x:r.goalX,z:r.goalZ})<70).sort((x,y)=>dist(x,{x:r.goalX,z:r.goalZ})-dist(y,{x:r.goalX,z:r.goalZ}))[0];
+  if(!hall||u.hp<u.maxHp*.9||g.state.time>r.departAt||u.stuckT>10||r.phase==='retreat'){
+   r.phase='retreat';u.target=null;u.order='move';u.tx=a.landing.x;u.tz=a.landing.z;u.workReason='Returning to the frontier';g.steer(u,dt);return true;
+  }
+  const spot=g.interactionSpot(u,hall);
+  if(!spot){r.phase='retreat';return true;}
+  u.target=null;u.order='move';u.tx=spot.x;u.tz=spot.z;u.workReason='Bringing timber to trade for food';
+  if(!g.buildingWorkReached(u,hall)){g.steer(u,dt);return true;}
+  const amount=4,food=planFoodWithdrawal(g,0,amount);
+  if(u.carryType==='wood'&&u.carry>=4&&g.tribe(0).food>amount+foodDemand(g)*240&&food&&commitFoodWithdrawal(g,0,food)){
+   g.tribe(0).wood+=u.carry;setCarriedFood(u,food);g.banner('Reed Sails · traded 4 logs for 4 food',3);
+  }
+  r.phase='retreat';u.workReason='Trading visit finished';return true;
+ }
  if(a.phase==='gone')return true;
  const target=a.phase==='approach'?a.landing:a.origin;
  u.order='move';u.target=null;u.tx=target.x;u.tz=target.z;
  if(dist(u,target)<=3){
-  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order='attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=frontierClan(u).name+' · advancing inland';}
-  else a.phase='gone';
+  if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=frontierClan(u).name+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
+  else {finishRaidPlan(g,u,'returned');a.phase='gone';}
   return true;
  }
  // Coastal transit is a small boat flotilla, moving on the water surface.

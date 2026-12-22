@@ -30,13 +30,16 @@ export function findRivalFarmSpot(g:Game,team:number,x:number,z:number){
   }
   return null;
  }
- let best:{x:number;z:number}|null=null,score=-1;
+ const candidates:{x:number;z:number;score:number}[]=[];
  for(let i=0;i<10;i++){
   const s=g.findOpenSpot(x,z,'farm',team);if(!s)continue;
   const v=habitatAt(g,s.x,s.z).crops*(.65+soilQuality(g,s.x,s.z)*.5);
-  if(v>score){score=v;best=s;}
+  if(!candidates.some(p=>Math.hypot(p.x-s.x,p.z-s.z)<2))candidates.push({...s,score:v});
  }
- return best;
+ // A pretty field across water is not a productive field. Check dry-route
+ // reach after cheap soil ranking, at most ten candidates per review.
+ for(const s of candidates.sort((a,b)=>b.score-a.score))if(siteReachable(g,{x,z},s))return{x:s.x,z:s.z};
+ return null;
 }
 const reviews=new WeakMap<Game,Map<number,number>>();
 /** Learned crops and actual land shape each rival's agricultural choices.

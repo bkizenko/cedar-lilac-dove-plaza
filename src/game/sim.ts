@@ -7333,7 +7333,7 @@ export class Game {
       threat: this.raidThreat(),
       spears: t.spears || 0,
       bows: t.bows || 0,
-      blades: t.blades || 0,
+      blades: (t.blades||0)+(t.items?.ironBlade||0)+(t.items?.bronzeBlade||0)+(t.items?.steelBlade||0),
       armed: this.state.units.filter(
         (u) =>
           u.team === 0 && u.hp > 0 && (u.militia || (u.type !== "worker" && u.type !== "leader")),

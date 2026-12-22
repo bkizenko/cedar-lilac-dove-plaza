@@ -1,6 +1,6 @@
 import {isLodeKind} from './ladder/ladderA';
 import {lastWorldAge} from './ladder/industry';
-import {restoreFrontier} from './frontier';
+import {restoreFrontier,restoreLabCrop} from './frontier';
 import {FAUNA_IDS} from './fauna';
 import {validAnimalBeh} from './animalBehaviour';
 import {validLadderCWorks,validLadderDWorks} from './ladder/adorn';
@@ -395,6 +395,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (Array.isArray(v) && (!Array.isArray(s[name]) || s[name].length > MAX_STATE_ARRAY)) fail("state."+name+(Array.isArray(s[name])?" has "+s[name].length+" entries (limit "+MAX_STATE_ARRAY+")":" is not a list"));
   }
   if(s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,7)||!WORLD_SIZES.includes(s.expandedFrom??s.worldOptions.size)||!WORLD_LAYOUTS.includes(s.worldOptions.layout)))fail("s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…");
+  if(s.labCropFrom!==undefined&&(!WORLD_SIZES.includes(s.labCropFrom)||!s.worldOptions||s.worldOptions.size>=s.labCropFrom||s.expandedFrom!==undefined||s.worldOptions.chunkTerrainVersion))fail("Invalid Test Lab map crop");
   if(s.frontierVarietyFrom!==undefined&&(!s.frontierSizes?.includes(s.frontierVarietyFrom)))fail("Invalid frontier variety marker");
   if(s.expandedFrom!==undefined){
     const base=s.expandedFrom,rings=s.frontierSizes??[2*base];
@@ -802,6 +803,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
     if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
+    if(u.bladeMaterial!==undefined&&!['bronzeBlade','ironBlade','steelBlade'].includes(u.bladeMaterial))fail('Invalid equipped blade material');
     if(u.nextManualJob!==undefined&&!["food","wood","stone","copper","iron","hold","hunt","drill","rest","auto"].includes(u.nextManualJob))fail("Invalid queued manual order");
     if(u.frontierArrival!==undefined){const a=u.frontierArrival;if(!obj(a)||u.team!==3||typeof a.sea!=='boolean'||!['approach','raid','depart','gone'].includes(a.phase)||!obj(a.origin)||!obj(a.landing)||![a.origin.x,a.origin.z,a.landing.x,a.landing.z].every(v=>num(v)&&Math.abs(v)<=HALF))fail("invalid frontier arrival");}
     if(u.seaRaid!==undefined){const r=u.seaRaid;if(!obj(r)||u.team!==3||!["raid","retreat"].includes(r.phase))fail("!obj(r)||u.team!==3||![raid,retreat].includes(r.phase)");numbers(r,["x","z","goalX","goalZ","thinkAt","departAt"]);if([r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0)fail("[r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0");}
@@ -1123,7 +1125,7 @@ export function decodeGame(raw:unknown):Game {
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.
   // Keep the internal legacy request out of saved options.
-  const restoreOptions=s.expandedFrom?{...s.worldOptions,size:s.expandedFrom}:s.worldgenVersion===14&&s.worldOptions?.openingSiteVersion===undefined?{...s.worldOptions,openingSiteVersion:1 as const}:s.worldOptions;
+  const restoreOptions=s.labCropFrom?{...s.worldOptions,size:s.labCropFrom}:s.expandedFrom?{...s.worldOptions,size:s.expandedFrom}:s.worldgenVersion===14&&s.worldOptions?.openingSiteVersion===undefined?{...s.worldOptions,openingSiteVersion:1 as const}:s.worldOptions;
   const v14Hintless=s.worldgenVersion===14&&s.worldOptions&&s.worldOptions.randomLayout===undefined;
   const v14Evidence=v14Hintless?[...s.trees,...s.stones,...s.forage].filter((n:any)=>Number.isFinite(n.y)):[];
   const v14Points=v14Evidence.filter((_:unknown,i:number)=>i%Math.max(1,Math.floor(v14Evidence.length/64))===0).slice(0,64);
@@ -1176,6 +1178,7 @@ export function decodeGame(raw:unknown):Game {
     floaters: [],
   } as GameState;
   if(s.expandedFrom)restoreFrontier(g);
+  if(s.labCropFrom)restoreLabCrop(g);
   if(g.state.yearLength===undefined)delete g.state.yearLength;
   ensureSkins(g.state); // old saves and damaged skin records are re-derived from the seed; a valid record is kept exactly
   if(s.worldOptions?.flowFieldVersion===1)g.world.options={...(g.world.options??s.worldOptions),flowFieldVersion:1};

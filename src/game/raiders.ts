@@ -1,5 +1,5 @@
 import {raiderOccupationAI,raiderGarrison} from './raiderOccupation';
-import {frontierClan} from './frontierRaids';
+import {frontierClan,peacefulFrontierVisitor} from './frontierRaids';
 import {withdrawCarriedFood,setCarriedFood,receiveCarriedFood} from './tradeFood';
 import{campInspectionRange,campRaidGrace,finiteCampGuardAI,campTripAI,beginCampTrip,campGuardsAtHome,FINITE_CAMP_RULES}from'./finiteCamp';
 import{limitedRaidAI,observeRaidIntent,RAID_INTENT_RULES,raidThreateningDefender}from'./raidIntent';
@@ -40,7 +40,7 @@ export function seaRaidArrivalChance(threat:number,night:boolean){return Math.mi
 export function raidReadiness(g:Game){
  const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u));
  const local=adults.filter(u=>!u.expedition&&!u.foundingJourney&&!u.visit&&!u.envoy&&!u.scout);
- const t=g.tribe(0);let weapons=Math.max(0,t.spears+t.bows+t.blades);
+ const t=g.tribe(0);let weapons=Math.max(0,t.spears+t.bows+t.blades+(t.items?.ironBlade||0)+(t.items?.bronzeBlade||0)+(t.items?.steelBlade||0));
  let power=0;
  for(const u of local){const armed=u.militia||!['worker','leader'].includes(u.type);const equipped=armed||weapons-->0;power+=(equipped?1:.35)*Math.min(1,u.hp/u.maxHp);}
  const buildings=g.state.buildings.filter(b=>b.team===0&&g.finished(b));
@@ -49,7 +49,7 @@ export function raidReadiness(g:Game){
 }
 
 const strandedRaid=(u:Unit)=>u.seaRaid?.phase==='retreat'&&u.seaRaid.plan?.strandedAt!==undefined;
-const invadingRaider=(u:Unit)=>u.team===3&&u.hp>0&&!u.prisoner&&u.homeCamp===undefined&&!u.campSupport&&!strandedRaid(u);
+const invadingRaider=(u:Unit)=>!peacefulFrontierVisitor(u)&&u.team===3&&u.hp>0&&!u.prisoner&&u.homeCamp===undefined&&!u.campSupport&&!strandedRaid(u);
 
 /** End the combat alarm when the band withdraws. Survivors still travel home. */
 export function finishSeaRaid(g:Game){
@@ -360,7 +360,7 @@ export function seaRaidAI(g:Game,u:Unit,dt:number){
  campTripAI(g,u);
  observeRaidIntent(g,u);
  const nearby=g.state.units.filter(v=>v.hp>0&&Math.hypot(v.x-u.x,v.z-u.z)<18);
- const defenders=nearby.filter(v=>g.isFoe(u.team,v.team)&&(raid.plan?raidThreateningDefender(u,v):(v.type!=='worker'||v.militia)));
+ const defenders=nearby.filter(v=>!peacefulFrontierVisitor(v)&&g.isFoe(u.team,v.team)&&(raid.plan?raidThreateningDefender(u,v):(v.type!=='worker'||v.militia)));
  const allies=nearby.filter(v=>v.team===u.team);
  const clan=u.frontierArrival?frontierClan(u):undefined;
  const committedAttack=raid.plan?.intent==='destructive'||raid.plan?.intent==='annihilation'||clan?.style==='war'||clan?.style==='conquest';

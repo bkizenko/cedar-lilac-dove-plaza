@@ -1,3 +1,4 @@
+import {returnArmedWeapon} from './armingCall';
 import {weaponDamage} from './weaponGrades';
 import {hasTaskCommitment} from './workCommitments';
 import type {Game} from './sim';
@@ -26,8 +27,7 @@ export function recoverCaravanEquipment(g:Game,u:Unit){
   if(!atStores(g,u)){
     u.recalled=true;u.stationOnArrival=false;u.order='return';return;
   }
-  const t=g.tribe(u.team);
-  if(u.type==='spearman')t.spears++;else if(u.type==='archer')t.bows++;else if(u.type==='swordsman')t.blades=(t.blades||0)+1;
+  returnArmedWeapon(g,u);
   const d=UNITS.worker;u.type='worker';u.militia=false;u.caravanArmed=undefined;
   u.range=d.range;u.dmg=d.dmg;u.rof=d.rof;u.order='idle';u.target=null;u.node=null;
   u.workReason='Home from trading — equipment returned, joining village work';

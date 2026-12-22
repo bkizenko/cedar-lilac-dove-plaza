@@ -7,6 +7,7 @@ import {VillageSaveButton} from './VillageSaveButton';
 import{herdWaterAccounting}from'../game/penWater';
 import {supplyAccounting} from '../game/simulationEvents';
 import {workAllocationDiagnostics} from '../game/workAllocation';
+import {nextLabMapSize,nextFrontierSize} from '../game/frontier';
 import {WorldSetup} from './WorldSetup';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
@@ -96,7 +97,8 @@ function TestPanelBody({engine,close}:{engine:Engine;close:()=>void}){
  <VillageSaveButton engine={engine} onResult={setSaveStatus}/>
  <button disabled={lifecycle.busy||!hasTestLabSave()} title="Replaces the current test run with the saved one" onClick={()=>void lifecycle.run(()=>engine.loadTestSession(),setSaveStatus)}>Load test run</button>
  <button disabled={lifecycle.busy||!hasTestLabSave(undefined,true)} onClick={()=>void lifecycle.run(()=>engine.loadTestSession(true),setSaveStatus)}>Load autosave</button>
- <button disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.expandMap(),setSaveStatus)}>Expand map</button>
+ <button disabled={lifecycle.busy||!nextFrontierSize(g.state)} title={g.state.labCropFrom?"Return to your original village to expand the map":undefined} onClick={()=>void lifecycle.run(()=>engine.expandMap(),message=>{setSaveStatus(message);refresh(n=>n+1);})}>Expand map</button>
+ <button disabled={lifecycle.busy||!nextLabMapSize(g.state)} title="Keep the central terrain and all occupied settlements" onClick={()=>void lifecycle.run(()=>engine.shrinkMap(),message=>{setSaveStatus(message);refresh(n=>n+1);})}>Shrink map</button>
  </div>
  {(saveStatus||lifecycle.error)&&<p role="status">{lifecycle.error||saveStatus}</p>}
  </fieldset>

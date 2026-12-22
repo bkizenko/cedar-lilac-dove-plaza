@@ -1,3 +1,4 @@
+import {weaponStockTotal} from './armingCall';
 import {tickExpansion} from './settlements/expansion';
 import {urgentFoodResponse} from './foodGuard';
 import type {Game} from './sim';
@@ -37,7 +38,7 @@ export function tickFocusMode(g:Game){
  // 1. finish paused weapon work
  for(const u of adults)if(u.weaponWork?.paused&&!u.selected&&availableToPlanner(u,'weaponWork'))resumeWeaponWork(g,u);
  // 2. keep a weapon stock made (never starves the village: needs a food reserve)
- const stock=(t.spears||0)+(t.bows||0)+(t.blades||0),target=mode==='war'?Math.ceil(adults.length*FOCUS_RULES.warStockPerAdult):FOCUS_RULES.craftStock;
+ const stock=weaponStockTotal(g,0),target=mode==='war'?Math.ceil(adults.length*FOCUS_RULES.warStockPerAdult):FOCUS_RULES.craftStock;
  const jobs=adults.filter(u=>u.weaponWork&&!u.weaponWork.paused).length;
  if(stock+jobs<target&&jobs<FOCUS_RULES.maxWeaponJobs&&reserveSeconds(g,0)>=FOCUS_RULES.minimumReserveSeconds&&g.state.time>=(failUntil.get(g)??0)&&adults.some(u=>freeAdult(g,u)&&u.type==='worker')){
   const wantBlade=t.age>=1&&(t.copper||0)>=6&&g.state.buildings.some(b=>b.team===0&&b.type==='forge'&&g.finished(b));

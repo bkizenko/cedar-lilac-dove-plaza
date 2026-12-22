@@ -358,6 +358,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   stature: number;
   tint: number;
   militia: boolean;
+  /** Explicit physical blade borrowed from the item store. Older generic weapons remain compatible. */
+  bladeMaterial?: "bronzeBlade"|"ironBlade"|"steelBlade";
   caravanArmed?: boolean;
   escortId?: number;
 };
@@ -593,6 +595,8 @@ export type Particle = {
 };
 
 export type GameState = {
+  /** Test Lab crop: regenerate original terrain before restoring the smaller central map. */
+  labCropFrom?: number;
   expandedFrom?: number;
   frontierSettled?: boolean;
   frontierSizes?: number[];

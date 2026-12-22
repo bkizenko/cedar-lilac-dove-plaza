@@ -1,3 +1,7 @@
+import {hearthLedger,territoryHall} from './settlements/hearthCap';
+import {preferredRivalHome} from './housing';
+import {buildingEraIssue} from './methodGates';
+import {siteReachable} from './settlements/siteReach';
 import {planFacilityScale} from './facilityScale';
 import {isStoneCamp} from './stoneStages';
 import {ageCostFor} from './ladder/ladderE';
@@ -27,7 +31,7 @@ import {missingAgeBuildings,AGE_FOOD_BUFFER_SECONDS} from './advancement';
 import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
-import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate } from './settlement';
+import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { yearScaleOf, seasonSecondsOf } from './calendarPacing';
 import { rivalAgePopulation } from './rivalAges';
 
@@ -263,14 +267,58 @@ export function developRivalResources(g:Game,team:number){
   return false;
 }
 
+const districtReviews=new WeakMap<Game,Map<number,number>>();
+/** Multi-hall rivals no longer spend every construction decision on their
+ * ancestral capital. Daughter settlements are budgeted as actual households
+ * and acquire their own productive fields, roofs and basic institutions. */
+export function developRivalDistricts(g:Game,team:number){
+ if(!isRivalTeam(team)||reserveSeconds(g,team)<450)return false;
+ const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&g.finished(b));
+ if(halls.length<2)return false;
+ let due=districtReviews.get(g);if(!due){due=new Map();districtReviews.set(g,due);}
+ const previous=due.get(team)??-Infinity;if(previous>g.state.time&&previous<=g.state.time+30)return false;
+ due.set(team,g.state.time+30);
+ const rows=hearthLedger(g,team),own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
+ if(own.filter(b=>!g.finished(b)&&!b.planPaused).length>=2)return false;
+ const t=g.tribe(team);
+ for(const row of rows.filter(r=>r.residents>=4).sort((a,b)=>a.room/Math.max(1,a.residents)-b.room/Math.max(1,b.residents))){
+  const hall=halls.find(h=>h.id===row.hall);if(!hall)continue;
+  const members=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.homeHall===hall.id&&!u.prisoner);
+  if(!members.some(u=>u.type==='worker'&&!isDependent(g,u)&&!hasTaskCommitment(u)))continue;
+  const local=own.filter(b=>territoryHall(halls,b)===hall);
+  const has=(type:BldType)=>local.some(b=>b.type===type);
+  const need=members.length;
+  const wants:BldType[]=[];
+  if(row.room<=Math.ceil(need*.12))wants.push(preferredRivalHome(g,team));
+  if(!has('well')&&need>=6)wants.push('well');
+  const annual=[0,1,2,3].reduce((n,p)=>n+foodDemandForResidents(g,members,team,p)*seasonSecondsOf(g.state),0);
+  const yieldForecast=local.filter(b=>b.type==='farm').reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1,1),0);
+  if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&yieldForecast<annual*1.25)wants.push('farm');
+  if(!has('warehouse')&&need>=8)wants.push('warehouse');
+  if((row.civic.contentment<60||need>=12)&&!has('temple'))wants.push('temple');
+  if(need>=15&&!has('market'))wants.push('market');
+  for(const type of wants){
+   if(buildingEraIssue(g,type,team)||!g.canAfford(team,buildingCost(type,g,team))||!societyMaySpend(g,team,type)||local.some(b=>b.type===type&&!g.finished(b)&&!b.planPaused))continue;
+   // Local subsistence growth may spend a modest surplus, but preserve
+   // upcoming age needs and do not bypass the military or council budget.
+   const cost=buildingCost(type,g,team),plan=rivalDevelopmentPlan(g,team);
+   if(plan.saving&&plan.next&&type!=='farm'&&type!=='hut'&&type!=='house'&&type!=='well'&&(['wood','stone','copper','iron'] as const).some(k=>t[k]-(cost[k]||0)<(plan.next?.[k]||0)))continue;
+   const point=g.findOpenSpot(hall.x,hall.z,type,team);
+   if(!point||territoryHall(halls,point)!==hall||!siteReachable(g,hall,point))continue;
+   if(g.placeBuilding(type,point.x,point.z,team))return true;
+  }
+ }
+ return false;
+}
+
 /** Progression prerequisites consume real stock and builder time too. */
 export function developRivalInstitutions(g:Game,team:number){
   if(!isRivalTeam(team)||reserveSeconds(g,team)<600)return false;
   const t=g.tribe(team),home=g.campOf(team);
   const type=missingAgeBuildings(g,team).find(type=>BUILDINGS[type].age<=t.age&&rivalCanInvest(g,team,type));
-  if(!type)return false;
+  if(!type)return developRivalDistricts(g,team);
   const site=g.findOpenSpot(home.x,home.z,type,team);
-  return !!site&&!!g.placeBuilding(type,site.x,site.z,team);
+  return !!site&&!!g.placeBuilding(type,site.x,site.z,team)||developRivalDistricts(g,team);
 }
 
 const laborReviews=new WeakMap<Game,Map<number,number>>();

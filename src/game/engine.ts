@@ -1,6 +1,6 @@
 import {scopeIdle,scopePeople} from '../ui/hearth/settlementScope';
 import {sendLocalGameReport} from './liveGameReport';
-import {expandCheckpoint,nextFrontierSize} from './frontier';
+import {expandCheckpoint,nextFrontierSize,shrinkLabCheckpoint} from './frontier';
 import {boxDragIntent} from './boxCapture';
 import {enableWildCraft} from './wildCraft';
 import {loadProgress,yieldToPaint} from './loadProgress';
@@ -634,7 +634,12 @@ export class Engine {
     if(this.disposed||this.dispatchEpoch!==epoch)return{saved:false,message:'Village changed before protection finished'};
     return{saved:result.status==='committed',message:result.status==='committed'?'Protected village saved':result.reason};
   }
-  async expandMap():Promise<string>{
+  async shrinkMap():Promise<string>{
+    if(!this.game.testMode||!this.originalGame)return "Map shrinking is only available in Test Lab.";
+    return this.resizeMap(true);
+  }
+  async expandMap():Promise<string>{return this.resizeMap(false);}
+  private async resizeMap(shrink:boolean):Promise<string>{
     if(!this.commandReady||!this.game.started||this.game.awaitingStart)return 'Open a village first.';
     const t=this.beginLifecycle(),lab=t.game.testMode;
     let next:PreparedVillage|undefined;
@@ -643,13 +648,13 @@ export class Engine {
       const before=await this.checkpointService.save(lab?'export':'protected',true);
       if(!this.currentLifecycle(t))return 'Village changed.';
       if(before.status!=='committed'||!before.checkpoint)throw Error('Could not secure the original map.');
-      const raw=expandCheckpoint(parseStoredSave(before.checkpoint.serialized) as ReturnType<typeof encodeGame>);
+      const raw=(shrink?shrinkLabCheckpoint:expandCheckpoint)(parseStoredSave(before.checkpoint.serialized) as ReturnType<typeof encodeGame>);
       next=await this.prepareVillage(raw,!!t.host,lab,t.game.revealMap);
       if(!this.currentLifecycle(t)){next.host?.dispose();return 'Village changed.';}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));
       this.pushHud();
-      return 'Map expanded to '+next.game.world.size+' m across. Save to keep it.';
-    }catch(error){return error instanceof Error?error.message:'Map expansion failed.';}
+      return (shrink?'Map shrunk to ':'Map expanded to ')+next.game.world.size+' m across. Save to keep it.';
+    }catch(error){return error instanceof Error?error.message:'Map resize failed.';}
     finally{this.finishLifecycle(t);}
   }
   async exportVillage():Promise<VillageSaveResult>{

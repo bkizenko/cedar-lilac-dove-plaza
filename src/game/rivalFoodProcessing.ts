@@ -1,14 +1,18 @@
 import {BUILDINGS} from './constants';
 import {foodInventory} from './pantry';
+import {breadExpansionNeed} from './foodCapacity';
+import {closestHall} from './realm/hallGeometry';
+import {buildingEraIssue} from './methodGates';
+import {productionFuelAvailable} from './mealFuel';
 import type {Game} from './sim';
-import type {Unit,Building} from './types';
+import type {Unit,Building,BldType} from './types';
 import {isRivalTeam} from './factions';
 import {isDependent,reserveSeconds} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {rivalKnows} from './rivalDevelopment';
 import {buildingCost} from './construction';
-import {beginProduction,resumeProduction,PRODUCTION_RECIPES} from './production';
-import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
+import {beginProduction,resumeProduction,PRODUCTION_RECIPES,productionIssue,productionSlots,occupiedProductionSlots,type ProductionRecipe} from './production';
+import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
 
 export const RIVAL_FOOD_PROCESSING_RULES={version:1,reviewSeconds:5,targetMealSeconds:600,rawSpoilageRiskUnits:16,maximumSiteRadiusMeters:24,siteStepMeters:4,siteDirections:16} as const;
 const reviews=new WeakMap<Game,{state:Game['state'];teams:Map<number,number>}>();
@@ -23,7 +27,7 @@ export function rivalFoodConstructionActive(g:Game,u:Unit){
  const sheaves=items?.grainSheaves||0,rough=items?.roughGrain||0,grain=t?foodInventory(t).grain:0,flour=items?.flour||0,meat=items?.rawMeat||0;
  // Don't cancel the very processing station needed to end a famine.
  switch(b.type){
- case 'hearth':return meat>0||sheaves>=8||rough>=6||grain>=4||flour>=4;
+ case 'hearth':return meat>0||sheaves>=8||rough>=6||grain>=4||flour>=4||!!t&&foodInventory(t).fish>=4;
  case 'threshingFloor':return sheaves>=8||rough>=6;
  case 'grindingStone':return grain>=4;
  case 'oven':return flour>=4||grain>=8;
@@ -31,29 +35,115 @@ export function rivalFoodConstructionActive(g:Game,u:Unit){
  default:return false;
  }
 }
+/** Choose the nearest reachable district for a paid subsistence workplace.
+ * Prioritize a site with working residents, not the location of the capital. */
+function commissionFoodSite(g:Game,team:number,type:BldType,workers:Unit[],own:Building[]){
+ const t=g.tribe(team),cost=buildingCost(type,g,team);
+ if(buildingEraIssue(g,type,team)||!g.canAfford(team,cost)||type==='hearth'&&t.wood<(cost.wood||0)+1)return false;
+ const pending=own.find(b=>b.type===type&&!g.finished(b)&&!b.planPaused&&!b.plannedCost);
+ if(pending){
+  if(g.state.units.some(u=>u.team===team&&u.hp>0&&u.order==='build'&&u.node===pending))return false;
+  const builder=workers.slice().sort((a,b)=>Math.hypot(a.x-pending.x,a.z-pending.z)-Math.hypot(b.x-pending.x,b.z-pending.z)).find(u=>!!g.interactionSpot(u,pending));
+  if(!builder)return false;
+  assignFoodBuilder(g,builder,pending);return true;
+ }
+ // Allow just one newly paid food site at a time. This prevents rapid plans
+ // consuming the entire building budget while existing builders are travelling.
+ if(own.some(b=>!g.finished(b)&&!b.planPaused&&['hearth','grindingStone','oven'].includes(b.type)))return false;
+ const halls=own.filter(b=>b.type==='townhall'&&g.finished(b));
+ const districts=halls.length?halls.map(h=>({home:h,workers:workers.filter(u=>u.homeHall===h.id||u.homeHall===undefined&&closestHall(halls,u)===h),count:own.filter(b=>b.type===type&&closestHall(halls,b)===h).length})):
+  [{home:g.campOf(team),workers,count:own.filter(b=>b.type===type).length}];
+ districts.sort((a,b)=>b.workers.length/(1+b.count)-a.workers.length/(1+a.count));
+ for(const {home,workers:local} of districts){
+  if(!local.length)continue;
+  let point:{x:number;z:number}|undefined,builder:Unit|undefined;
+  for(let r=8;r<=RIVAL_FOOD_PROCESSING_RULES.maximumSiteRadiusMeters&&!point;r+=RIVAL_FOOD_PROCESSING_RULES.siteStepMeters)
+   for(let i=0;i<RIVAL_FOOD_PROCESSING_RULES.siteDirections&&!point;i++){
+    const a=i*Math.PI*2/RIVAL_FOOD_PROCESSING_RULES.siteDirections,x=home.x+Math.cos(a)*r,z=home.z+Math.sin(a)*r;
+    if(!rivalKnows(g,team,x,z)||g.state.units.some(u=>u.hp>0&&Math.hypot(u.x-x,u.z-z)<4)||!g.placementValid(type,x,z,team))continue;
+    const spec=BUILDINGS[type],probe:Building={id:-1,kind:'building',type,team,x,y:g.height(x,z),z,w:spec.w,d:spec.d,hp:spec.hp,maxHp:spec.hp,selected:false,queue:[],rally:null,cd:0,build:0,reclaimed:false};
+    builder=local.find(u=>!!g.interactionSpot(u,probe));if(builder)point={x,z};
+   }
+  if(!point||!builder)continue;
+  if(!g.placeBuilding(type,point.x,point.z,team))continue;
+  const site=g.state.buildings.find(b=>b.team===team&&b.type===type&&b.x===point!.x&&b.z===point!.z&&b.hp>0&&!g.finished(b));
+  if(!site)return false;
+  // placeBuilding may already assign ordinary builders; preserve their work.
+  if(!g.state.units.some(u=>u.team===team&&u.hp>0&&u.order==='build'&&u.node===site))assignFoodBuilder(g,builder,site);
+  return true;
+ }
+ return false;
+}
+function assignFoodBuilder(g:Game,builder:Unit,site:Building){
+ g.interruptMission(builder);builder.order='build';builder.node=site;builder.job=null;builder.jobLock=false;builder.target=null;
+ builder.workReason='Building local food processing';g.invalidateRoute(builder);g.workBoard.reset();
+}
+const FOOD_JOBS:readonly ProductionRecipe[]=['cookMeat','cookMeatBulk','cookFish','cookFishBulk','smokeMeat','smokeFish','cookPorridge','bakeBread','bakeBreadOven','bakeBreadDouble','bakeBreadBulk','grindGrain','grindGrainStation','grindGrainDouble','grindGrainBulk','grindGrainWatermill','grindGrainWindmill'];
 /** An ordinary local plan pays shared construction/production costs and uses
- * existing bodies, physical cache loading, work ownership and saved projects. */
+ * existing bodies, physical cache loading, work ownership and saved projects.
+ * Large societies keep multiple existing kitchens active while small camps
+ * continue to use a single ordinary hearth. */
 export function reviewRivalFoodProcessing(g:Game,team:number){
  const t=g.tribe(team);if(!isRivalTeam(team)||!t?.alive||t.animalProcessingVersion!==1)return false;
  let c=reviews.get(g);if(!c||c.state!==g.state){c={state:g.state,teams:new Map()};reviews.set(g,c);}const due=c.teams.get(team)??-Infinity;if(due>g.state.time&&due<=g.state.time+RIVAL_FOOD_PROCESSING_RULES.reviewSeconds)return false;c.teams.set(team,g.state.time+RIVAL_FOOD_PROCESSING_RULES.reviewSeconds);
- const jobs=g.state.production?.projects.filter(p=>p.team===team&&p.recipe==='cookMeat'&&!['complete','lost'].includes(p.phase))||[];
- if(jobs.some(p=>!['paused','stored'].includes(p.phase)))return false;
+ const jobs=g.state.production?.projects.filter(p=>p.team===team&&FOOD_JOBS.includes(p.recipe)&&!['complete','lost'].includes(p.phase))||[];
  const workers=g.state.units.filter(u=>u.team===team&&eligible(g,u));
- if(jobs.length){const project=jobs[0],retained=project.actorId===null?undefined:g.state.units.find(u=>u.id===project.actorId&&u.team===team&&eligible(g,u,project.id));const candidate=project.actorId===null?workers.find(u=>atCache(g,u))?.id:retained?.id;return candidate!==undefined&&resumeProduction(g,project.id,candidate);}
- const raw=t.items?.rawMeat||0;if(raw<PRODUCTION_RECIPES.cookMeat.inputs.rawMeat!||reserveSeconds(g,team)>=RIVAL_FOOD_PROCESSING_RULES.targetMealSeconds&&raw<RIVAL_FOOD_PROCESSING_RULES.rawSpoilageRiskUnits)return false;
- const hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&!b.plannedCost),hearth=hearths.find(b=>g.finished(b));
- if(!hearth){
-  let site:Building|undefined=hearths[0];
-  if(site&&g.state.units.some(u=>u.team===team&&u.hp>0&&u.order==='build'&&u.node?.id===site!.id))return false;
-  const builder=workers.find(u=>!site||!!g.interactionSpot(u,site));if(!builder)return false;
-  if(!site){const cost=buildingCost('hearth',g,team);if(t.wood<(cost.wood||0)+PRODUCTION_RECIPES.cookMeat.wood||t.stone<(cost.stone||0))return false;const home=g.campOf(team);let point:{x:number;z:number}|undefined;
-   for(let r=8;r<=RIVAL_FOOD_PROCESSING_RULES.maximumSiteRadiusMeters&&!point;r+=RIVAL_FOOD_PROCESSING_RULES.siteStepMeters)for(let i=0;i<RIVAL_FOOD_PROCESSING_RULES.siteDirections&&!point;i++){const a=i*Math.PI*2/RIVAL_FOOD_PROCESSING_RULES.siteDirections,x=home.x+Math.cos(a)*r,z=home.z+Math.sin(a)*r;if(!rivalKnows(g,team,x,z)||g.state.units.some(u=>u.hp>0&&Math.hypot(u.x-x,u.z-z)<4)||!g.placementValid('hearth',x,z,team))continue;const spec=BUILDINGS.hearth,probe:Building={id:-1,kind:'building',type:'hearth',team,x,y:g.height(x,z),z,w:spec.w,d:spec.d,hp:spec.hp,maxHp:spec.hp,selected:false,queue:[],rally:null,cd:0,build:0,reclaimed:false};if(!g.interactionSpot(builder,probe))continue;point={x,z};}
-   if(!point)return false;if(!g.placeBuilding('hearth',point.x,point.z,team))return false;site=g.state.buildings.find(b=>b.team===team&&b.type==='hearth'&&b.x===point!.x&&b.z===point!.z&&b.hp>0&&!g.finished(b));if(!site)return false;
-  }
-  g.interruptMission(builder);builder.order='build';builder.node=site;builder.job=null;builder.jobLock=false;builder.target=null;builder.workReason='Building a hearth to prepare the actual raw catch';g.invalidateRoute(builder);g.workBoard.reset();return true;
+ const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)).length;
+ const limit=Math.min(12,Math.max(1,Math.floor(adults/5)));
+ const active=jobs.filter(p=>!['paused','stored'].includes(p.phase)).length;
+ if(active>=limit)return false;
+ for(const p of jobs.filter(p=>['paused','stored'].includes(p.phase))){
+  const retained=p.actorId===null?undefined:g.state.units.find(u=>u.id===p.actorId&&u.team===team&&eligible(g,u,p.id));
+  const candidate=p.actorId===null?workers.find(u=>atCache(g,u))?.id:retained?.id;
+  if(candidate!==undefined&&resumeProduction(g,p.id,candidate))return true;
  }
- if(t.wood<PRODUCTION_RECIPES.cookMeat.wood)return false;
- const maker=workers.find(u=>atCache(g,u));if(maker)return beginProduction(g,'cookMeat',hearth.id,maker.id);
- const carrier=workers.find(u=>supplyDrops(g,team).some(d=>!!supplyApproach(g,u,d)));if(!carrier)return false;
+ // Do not replace a paused paid batch with new spending in a small camp.
+ if(jobs.length>=limit||!workers.length)return false;
+ const lots=foodInventory(t),raw=t.items?.rawMeat||0,flour=t.items?.flour||0,grain=lots.grain,fish=lots.fish;
+ const urgent=reserveSeconds(g,team)<RIVAL_FOOD_PROCESSING_RULES.targetMealSeconds;
+ if(raw<4&&fish<4&&flour<4&&grain<4)return false;
+ const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
+ const sites=own.filter(b=>g.finished(b)&&!b.plannedCost);
+ const has=(type:BldType)=>sites.some(b=>b.type===type);
+ const oven=has('oven'),mill=has('grindingStone')||has('watermill')||has('windmill');
+ const household=adults>=12,bulk=household;
+ const recipes:ProductionRecipe[]=[];
+ if(raw>=4&&(urgent||raw>=RIVAL_FOOD_PROCESSING_RULES.rawSpoilageRiskUnits)){
+  if(!urgent&&has('smokehouse'))recipes.push('smokeMeat');
+  if(bulk&&raw>=12)recipes.push('cookMeatBulk');recipes.push('cookMeat');
+ }
+ if(fish>=4&&(urgent||fish>=RIVAL_FOOD_PROCESSING_RULES.rawSpoilageRiskUnits)){
+  if(!urgent&&has('smokehouse'))recipes.push('smokeFish');
+  if(bulk&&fish>=12)recipes.push('cookFishBulk');recipes.push('cookFish');
+ }
+ if(flour>=4)recipes.push('bakeBreadBulk','bakeBreadDouble','bakeBreadOven',...(!oven?['bakeBread'] as const:[]));
+ const futureFlour=flour+jobs.reduce((sum,p)=>sum+(PRODUCTION_RECIPES[p.recipe].outputs.flour||0),0);
+ if(grain>=4){
+  if(urgent&&(!oven||!mill))recipes.push('cookPorridge');
+  if(futureFlour<Math.max(4,adults,sites.filter(b=>b.type==='oven').reduce((sum,b)=>sum+productionSlots(b)*8,0)))
+   recipes.push('grindGrainWindmill','grindGrainWatermill','grindGrainBulk','grindGrainDouble','grindGrainStation',...(!mill&&(!urgent||!recipes.length)?['grindGrain'] as const:[]));
+ }
+ // Bread infrastructure is an investment, not an emergency-only reaction;
+ // draw on the real existing grain and forecast capacity.
+ const breadNeed=household?breadExpansionNeed(g,team,own):null;
+ const hearthNeed=raw+fish>=4&&!has('hearth')||grain>=4&&!mill&&!oven&&!has('hearth');
+ if(hearthNeed&&commissionFoodSite(g,team,'hearth',workers,own))return true;
+ if(breadNeed&&commissionFoodSite(g,team,breadNeed,workers,own))return true;
+ if(household&&raw+fish>=64&&own.filter(b=>b.type==='hearth').length<Math.min(6,Math.ceil(adults/12))&&commissionFoodSite(g,team,'hearth',workers,own))return true;
+ for(const recipe of recipes){
+  const spec=PRODUCTION_RECIPES[recipe];if(!productionFuelAvailable(g,team,recipe,spec.wood))continue;
+  const options=sites.filter(b=>b.type===spec.workplace&&occupiedProductionSlots(g,b)<productionSlots(b));
+  for(const b of options){
+   const ordered=workers.slice().sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)||a.id-c.id);
+   const maker=ordered.find(u=>atCache(g,u)&&!productionIssue(g,recipe,b.id,u.id));
+   if(maker&&beginProduction(g,recipe,b.id,maker.id)){if(!maker.profession)maker.profession='cooking';return true;}
+  }
+ }
+ // A physical cache trip is part of cooking. One pending trip reserves
+ // admission only until it unloads; paid work still starts at a real store.
+ if(g.state.units.some(u=>u.team===team&&u.hp>0&&u.order==='return'&&u.workReason==='Returning to load a real cooking batch at camp'))return false;
+ const drops=supplyDrops(g,team);
+ const carrier=workers.filter(u=>!atCache(g,u)).find(u=>drops.some(d=>!!supplyApproach(g,u,d))&&recipes.some(recipe=>sites.some(b=>b.type===PRODUCTION_RECIPES[recipe].workplace&&occupiedProductionSlots(g,b)<productionSlots(b)&&!!g.interactionSpot(u,b))));
+ if(!carrier)return false;
  g.interruptMission(carrier);carrier.recalled=true;carrier.order='return';carrier.target=null;carrier.node=null;carrier.job=null;carrier.workReason='Returning to load a real cooking batch at camp';g.invalidateRoute(carrier);g.workBoard.reset();return true;
 }

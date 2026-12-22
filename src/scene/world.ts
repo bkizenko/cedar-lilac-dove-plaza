@@ -63,8 +63,7 @@ import {CARVED_TYPES} from './buildingStyleMap';
 import {villageHeraldry} from './villageIdentity';
 import {facesPlaza,nearestAnchor,plazaQuarterTurns} from './placementFacing';
 import {lineIndex,joinMaskFor,LINE_OF_TYPE,waterSideFor} from './carvedLines';
-import {fabricContext,supportsEraUpgrade,homeStoreys} from '@/game/buildingFabric';
-import {growthView} from '@/game/buildingGrowth';
+import {fabricContext,homeStoreys} from '@/game/buildingFabric';
 import {hearthHeating} from '@/game/survivalNeeds';
 import {towerPlatformGeos,towerPlatformGeometryKey} from './towerPlatformKit';
 import type {TowerPlatform} from '../game/towerPlatforms';
@@ -397,7 +396,6 @@ export class WorldView {
   private synchronizedGame:Game|null=null;
   private readonly residency=new SceneResidency();
   /** Smoothed visual growth scale per building id so a completed upgrade eases in rather than popping. */
-  growthSmooth = new Map<number,number>();
   buildingInstances = new Map<THREE.Object3D, import("@/game/types").Building[]>();
   cargoMeshes = new Map<ResKind, THREE.InstancedMesh>();
   haulageMeshes = new Map<HaulageKind, THREE.InstancedMesh>();
@@ -2279,9 +2277,8 @@ export class WorldView {
         }
         const st=TEAM_STYLE[b.team]||TEAM_STYLE[0],identity=this.villageStyle(game,b.team,b),character=buildingCharacter(game.state.seed,b.id),artisan=hasBuildingCraftsmanship(type)?buildingCraftsmanship(game.state.seed,b.id,type):null;
         const scalable=type==="farm"||modular;
-        const grow=!scalable&&!fort&&type!=='pen'&&!b.bridge&&b.build>=1&&supportsEraUpgrade(type)?growthView(b):null;
-        let gs=1;if(grow){const cur=this.growthSmooth.get(b.id)??grow.scale;gs=Math.abs(cur-grow.scale)<.002?grow.scale:cur+(grow.scale-cur)*.06;this.growthSmooth.set(b.id,gs);}
-        const write=(part:'timber'|'roof'|'extra',x:number,z:number,sx:number,sz:number,pg=gs,lift=0)=>{
+        const floors=homeStoreys(b);
+        const write=(part:'timber'|'roof'|'extra',x:number,z:number,sx:number,sz:number,pg=1,lift=0)=>{
           const mesh=meshes[part];if(!mesh||!mesh.geometry.getAttribute('position')?.count||counts[part]>=instCap(mesh))return;
           const wx=b.x+x,wz=b.z+z;
           const ground=type==="farm"||type==='pen'?game.height(wx,wz):foundationProfile(game,b).level;
@@ -2292,7 +2289,7 @@ export class WorldView {
           _e.set(pitch,type==='gate'?gateOrientation(b.gateFacing).yawRadians:fort||scalable||type==='pen'?0:st.yaw+buildingQuarterTurns(b)*Math.PI/2,roll);
           if(b.stress&&!fort&&!scalable&&game.state.forces!==undefined){const ln=buildingLean(b);_e.x+=ln.pitch;_e.z+=ln.roll;} // F8: Strained and Failing buildings lean
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
-          if(b.tier&&!scalable&&!fort){const tk=SIZE_TIERS[b.tier].footprint;_s.x*=tk;_s.y*=tk;_s.z*=tk;}
+          if(!scalable&&!fort&&type!=='pen'){const turn=buildingQuarterTurns(b)%2;_s.x*=(turn?b.d:b.w)/BUILDINGS[type].w;_s.z*=(turn?b.w:b.d)/BUILDINGS[type].d;if(b.tier)_s.y*=SIZE_TIERS[b.tier].footprint;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
           if(b.bridge){const span=b.bridge,len=Math.hypot(span.bx-span.ax,span.bz-span.az);_p.y=Math.max((game.height(span.ax,span.az)+game.height(span.bx,span.bz))/2+.18,bridgeDeckTop(game,span));_e.set(-Math.atan2(game.height(span.bx,span.bz)-game.height(span.ax,span.az),len),Math.atan2(span.bx-span.ax,span.bz-span.az),0);_s.set(1,ys,len/12);}
           if(part!=="timber"){
@@ -2326,12 +2323,10 @@ export class WorldView {
           // A marked/planted plot has no roof building or free tool/storage shed.
           if(!this.contourFields)for(const m of plotModules(b))write('extra',m.x,m.z,m.sx,m.sz);
         }else{
-          for(const part of ['timber','roof','extra'] as const)write(part,0,0,1,1);
-          // Growth pieces: a smaller wing beside the original, and an extra storey stacked on top, shown once the stage is reached.
-          if(grow&&gs>1.001){
-            if(grow.wing)for(const part of ['timber','roof'] as const)write(part,b.w*.55*gs,0,1,1,gs*.62);
-            if(grow.extraStoreys>0)for(const part of ['timber','roof'] as const)write(part,0,0,1,1,gs*.8,2.6*gs*.8);
-          }
+          // Upper wall sections share the same footprint, with one roof above them.
+          const lift=2.18*st.sy*ys;
+          for(let floor=0;floor<floors;floor++)for(const part of ['timber','extra'] as const)write(part,0,0,1,1,1,floor*lift);
+          write('roof',0,0,1,1,1,(floors-1)*lift);
         }
       }
       for(const part of ['timber','roof','extra'] as const){const mesh=meshes[part];if(!mesh)continue;mesh.count=counts[part];mesh.instanceMatrix.needsUpdate=true;const art=mesh.geometry.getAttribute('buildingArt')as THREE.InstancedBufferAttribute|undefined;if(art)art.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
