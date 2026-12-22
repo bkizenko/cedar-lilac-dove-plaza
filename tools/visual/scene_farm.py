@@ -11,7 +11,7 @@ def both(pr,Ms):
     inst(pr[0],Ms);
     if len(pr[1].t):inst(pr[1],Ms,True)
 if __name__=='__main__':
-    scene_reset(bg=('#c3cfd2',.85),ground='#56652f',sun=4.6);m=sys.argv[1]
+    scene_reset(bg=('#c3cfd2',.85),ground="#6d7044",sun=4.6);m=sys.argv[1]
     if m=='crops':
         for i,k in enumerate(('wheat','barley','legume','flax')):
             for j,st in enumerate(STAGES):field(legume(st,0) if k=='legume' else flax(st,0) if k=='flax' else cereal(k,st,0),i*4,j*4 if 0 else (3-j)*-2-0,4,2,'stubble' if st=='stubble' else 'tilled')

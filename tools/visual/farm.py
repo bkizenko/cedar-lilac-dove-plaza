@@ -89,7 +89,7 @@ def leafcluster(P,r,c,R,n,size,c0,c1,centre):
     """bent leaf cards facing outward; normals point away from the crown centre so the canopy shades as one volume"""
     for _ in range(n):
         d=unit(r.normal(size=3));p=np.asarray(c)+d*R*r.uniform(.45,1.);t=unit(np.cross(d,r.normal(size=3)));s=unit(np.cross(d,t));L=size*r.uniform(.75,1.25);w=L*.62;k=np.clip(.35+.65*(d[1]*.5+.5),0,1)*r.uniform(.8,1.2);col=mix(c0,c1,k)
-        V=[p-t*L*.5,p+s*w*.5+d*L*.10,p+t*L*.5-d*L*.12,p-s*w*.5+d*L*.10];m=Mesh(V,[(0,1,2),(0,2,3)],[col*.8,col,col*1.12,col]);m.n=np.repeat(unit(.75*unit(p-centre)+.45*d+np.array([0,.25,0]))[None],4,0);P.append(m)
+        V=[p-t*L*.5,p+s*w*.5+d*L*.10,p+t*L*.5-d*L*.12,p-s*w*.5+d*L*.10];m=Mesh(V,[(0,2,1),(0,3,2)],[col*.8,col,col*1.12,col]);m.n=np.repeat(unit(.75*unit(p-centre)+.45*d+np.array([0,.25,0]))[None],4,0);P.append(m)
 def orchard(kind,stage,lod):
     """apple: pruned goblet, 3.4 m. olive: thick twisted trunk, silver crown, 3.6 m. stages: bare (apple), leaf, blossom (apple), fruit"""
     ol=kind=='olive';r=G(101 if ol else 97);W=[];F=[];bark=lin('#6d6253') if ol else lin('#5b4636');sd=(8,6,4)[lod];cen=np.array([0,2.35 if ol else 2.3,0]);T=.95 if ol else .85

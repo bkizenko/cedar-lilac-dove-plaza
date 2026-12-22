@@ -1,0 +1,744 @@
+{
+ "units": "metres, +Y up, ground origin, entrance faces +Z",
+ "materials": [
+  "HW_Palette (solid)",
+  "HW_Foliage (double sided)"
+ ],
+ "assets": [
+  {
+   "id": "hide_tent",
+   "file": "stone-age/hide_tent.glb",
+   "triangles": [
+    2302,
+    738,
+    232
+   ],
+   "sizeMetres": [
+    3.86,
+    3.27,
+    3.75
+   ],
+   "use": "hut, first age"
+  },
+  {
+   "id": "storage_tent",
+   "file": "stone-age/storage_tent.glb",
+   "triangles": [
+    2842,
+    1032,
+    232
+   ],
+   "sizeMetres": [
+    3.07,
+    2.35,
+    3.58
+   ],
+   "use": "warehouse, first age"
+  },
+  {
+   "id": "brush_hut",
+   "file": "stone-age/brush_hut.glb",
+   "triangles": [
+    4662,
+    722,
+    178
+   ],
+   "sizeMetres": [
+    3.44,
+    2.45,
+    3.4
+   ],
+   "use": "hut variant, first age"
+  },
+  {
+   "id": "bone_hut",
+   "file": "stone-age/bone_hut.glb",
+   "triangles": [
+    6780,
+    1752,
+    336
+   ],
+   "sizeMetres": [
+    4.32,
+    2.18,
+    4.51
+   ],
+   "use": "hut variant, cold regions"
+  },
+  {
+   "id": "round_hut",
+   "file": "stone-age/round_hut.glb",
+   "triangles": [
+    8186,
+    2270,
+    192
+   ],
+   "sizeMetres": [
+    5.76,
+    3.85,
+    5.72
+   ],
+   "use": "hut, Neolithic"
+  },
+  {
+   "id": "raised_store",
+   "file": "stone-age/raised_store.glb",
+   "triangles": [
+    8134,
+    3796,
+    1238
+   ],
+   "sizeMetres": [
+    3.15,
+    3.72,
+    3.58
+   ],
+   "use": "warehouse, Neolithic granary"
+  },
+  {
+   "id": "meat_rack",
+   "file": "stone-age/meat_rack.glb",
+   "triangles": [
+    636,
+    422,
+    228
+   ],
+   "sizeMetres": [
+    2.86,
+    1.74,
+    0.99
+   ],
+   "use": "dryrack, holding meat"
+  },
+  {
+   "id": "fish_rack",
+   "file": "stone-age/fish_rack.glb",
+   "triangles": [
+    2778,
+    1142,
+    408
+   ],
+   "sizeMetres": [
+    2.86,
+    1.74,
+    0.99
+   ],
+   "use": "dryrack, holding fish"
+  },
+  {
+   "id": "hide_rack",
+   "file": "stone-age/hide_rack.glb",
+   "triangles": [
+    888,
+    468,
+    222
+   ],
+   "sizeMetres": [
+    2.16,
+    1.95,
+    1.1
+   ],
+   "use": "tanner, first age"
+  },
+  {
+   "id": "toolmaking_spot",
+   "file": "stone-age/toolmaking_spot.glb",
+   "triangles": [
+    1269,
+    698,
+    192
+   ],
+   "sizeMetres": [
+    3.19,
+    1.66,
+    3.67
+   ],
+   "use": "workshop, first age"
+  },
+  {
+   "id": "tanning_yard",
+   "file": "stone-age/tanning_yard.glb",
+   "triangles": [
+    2854,
+    1520,
+    660
+   ],
+   "sizeMetres": [
+    4.55,
+    2.04,
+    4.11
+   ],
+   "use": "tanner, Neolithic"
+  },
+  {
+   "id": "flint_mine",
+   "file": "stone-age/flint_mine.glb",
+   "triangles": [
+    2814,
+    828,
+    196
+   ],
+   "sizeMetres": [
+    4.4,
+    1.86,
+    4.43
+   ],
+   "use": "new: flint mine"
+  },
+  {
+   "id": "skull_pole",
+   "file": "stone-age/skull_pole.glb",
+   "triangles": [
+    1168,
+    540,
+    252
+   ],
+   "sizeMetres": [
+    1.38,
+    3.03,
+    0.87
+   ],
+   "use": "new: monument"
+  },
+  {
+   "id": "grave",
+   "file": "stone-age/grave.glb",
+   "triangles": [
+    1772,
+    518,
+    172
+   ],
+   "sizeMetres": [
+    2.71,
+    1.05,
+    1.49
+   ],
+   "use": "new: burial ground"
+  },
+  {
+   "id": "campfire",
+   "file": "stone-age/campfire.glb",
+   "triangles": [
+    832,
+    436,
+    192
+   ],
+   "sizeMetres": [
+    1.35,
+    0.33,
+    1.31
+   ],
+   "use": "hearth, first age"
+  },
+  {
+   "id": "pen_post",
+   "file": "farm/pen_post.glb",
+   "triangles": [
+    48,
+    24,
+    16
+   ],
+   "sizeMetres": [
+    0.13,
+    1.24,
+    0.13
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_rails_2m",
+   "file": "farm/pen_rails_2m.glb",
+   "triangles": [
+    552,
+    60,
+    36
+   ],
+   "sizeMetres": [
+    2.17,
+    0.75,
+    0.29
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_wattle_2m",
+   "file": "farm/pen_wattle_2m.glb",
+   "triangles": [
+    1920,
+    464,
+    204
+   ],
+   "sizeMetres": [
+    2.01,
+    1.05,
+    0.13
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_gate_closed",
+   "file": "farm/pen_gate_closed.glb",
+   "triangles": [
+    260,
+    136,
+    84
+   ],
+   "sizeMetres": [
+    1.84,
+    1.02,
+    0.14
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_gate_open",
+   "file": "farm/pen_gate_open.glb",
+   "triangles": [
+    260,
+    136,
+    84
+   ],
+   "sizeMetres": [
+    0.28,
+    1.02,
+    1.84
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_trough",
+   "file": "farm/pen_trough.glb",
+   "triangles": [
+    274,
+    174,
+    134
+   ],
+   "sizeMetres": [
+    1.6,
+    0.45,
+    0.53
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_hayrack",
+   "file": "farm/pen_hayrack.glb",
+   "triangles": [
+    782,
+    360,
+    108
+   ],
+   "sizeMetres": [
+    1.7,
+    1.4,
+    0.85
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_bedding",
+   "file": "farm/pen_bedding.glb",
+   "triangles": [
+    360,
+    108,
+    24
+   ],
+   "sizeMetres": [
+    2.03,
+    0.1,
+    2.06
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "pen_shelter",
+   "file": "farm/pen_shelter.glb",
+   "triangles": [
+    8902,
+    2350,
+    1050
+   ],
+   "sizeMetres": [
+    4.59,
+    2.82,
+    3.6
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "apple_bare",
+   "file": "farm/apple_bare.glb",
+   "triangles": [
+    846,
+    318,
+    76
+   ],
+   "sizeMetres": [
+    3.15,
+    3.25,
+    2.71
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "apple_leaf",
+   "file": "farm/apple_leaf.glb",
+   "triangles": [
+    2096,
+    648,
+    196
+   ],
+   "sizeMetres": [
+    3.29,
+    3.22,
+    3.19
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "apple_blossom",
+   "file": "farm/apple_blossom.glb",
+   "triangles": [
+    2696,
+    828,
+    256
+   ],
+   "sizeMetres": [
+    3.39,
+    3.32,
+    3.34
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "apple_fruit",
+   "file": "farm/apple_fruit.glb",
+   "triangles": [
+    4976,
+    1128,
+    196
+   ],
+   "sizeMetres": [
+    3.41,
+    3.22,
+    3.31
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "olive_leaf",
+   "file": "farm/olive_leaf.glb",
+   "triangles": [
+    2256,
+    678,
+    196
+   ],
+   "sizeMetres": [
+    3.04,
+    3.42,
+    2.97
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "olive_fruit",
+   "file": "farm/olive_fruit.glb",
+   "triangles": [
+    5136,
+    1158,
+    196
+   ],
+   "sizeMetres": [
+    3.08,
+    3.42,
+    2.99
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "vine_bare",
+   "file": "farm/vine_bare.glb",
+   "triangles": [
+    712,
+    412,
+    96
+   ],
+   "sizeMetres": [
+    2.11,
+    1.47,
+    0.18
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "vine_leaf",
+   "file": "farm/vine_leaf.glb",
+   "triangles": [
+    1288,
+    604,
+    160
+   ],
+   "sizeMetres": [
+    2.34,
+    1.6,
+    0.43
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "vine_fruit",
+   "file": "farm/vine_fruit.glb",
+   "triangles": [
+    2728,
+    684,
+    160
+   ],
+   "sizeMetres": [
+    2.34,
+    1.6,
+    0.43
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "wheat_sprouting",
+   "file": "farm/wheat_sprouting.glb",
+   "triangles": [
+    135,
+    16,
+    3
+   ],
+   "sizeMetres": [
+    1.02,
+    0.13,
+    0.33
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "wheat_growing",
+   "file": "farm/wheat_growing.glb",
+   "triangles": [
+    360,
+    70,
+    8
+   ],
+   "sizeMetres": [
+    1.42,
+    0.65,
+    0.72
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "wheat_ripe",
+   "file": "farm/wheat_ripe.glb",
+   "triangles": [
+    800,
+    91,
+    25
+   ],
+   "sizeMetres": [
+    1.22,
+    1.15,
+    0.55
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "wheat_stubble",
+   "file": "farm/wheat_stubble.glb",
+   "triangles": [
+    40,
+    16,
+    6
+   ],
+   "sizeMetres": [
+    1.02,
+    0.14,
+    0.25
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "barley_sprouting",
+   "file": "farm/barley_sprouting.glb",
+   "triangles": [
+    135,
+    16,
+    3
+   ],
+   "sizeMetres": [
+    1.08,
+    0.13,
+    0.42
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "barley_growing",
+   "file": "farm/barley_growing.glb",
+   "triangles": [
+    360,
+    70,
+    8
+   ],
+   "sizeMetres": [
+    1.47,
+    0.65,
+    0.73
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "barley_ripe",
+   "file": "farm/barley_ripe.glb",
+   "triangles": [
+    512,
+    117,
+    30
+   ],
+   "sizeMetres": [
+    1.44,
+    0.89,
+    0.8
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "barley_stubble",
+   "file": "farm/barley_stubble.glb",
+   "triangles": [
+    40,
+    16,
+    6
+   ],
+   "sizeMetres": [
+    1.0,
+    0.15,
+    0.28
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "legume_sprouting",
+   "file": "farm/legume_sprouting.glb",
+   "triangles": [
+    220,
+    64,
+    6
+   ],
+   "sizeMetres": [
+    0.97,
+    0.1,
+    0.15
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "legume_growing",
+   "file": "farm/legume_growing.glb",
+   "triangles": [
+    830,
+    256,
+    12
+   ],
+   "sizeMetres": [
+    1.36,
+    0.4,
+    0.6
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "legume_ripe",
+   "file": "farm/legume_ripe.glb",
+   "triangles": [
+    740,
+    288,
+    12
+   ],
+   "sizeMetres": [
+    1.31,
+    0.34,
+    0.52
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "legume_stubble",
+   "file": "farm/legume_stubble.glb",
+   "triangles": [
+    30,
+    16,
+    4
+   ],
+   "sizeMetres": [
+    0.85,
+    0.08,
+    0.11
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "flax_sprouting",
+   "file": "farm/flax_sprouting.glb",
+   "triangles": [
+    16,
+    8,
+    3
+   ],
+   "sizeMetres": [
+    0.95,
+    0.08,
+    0.26
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "flax_growing",
+   "file": "farm/flax_growing.glb",
+   "triangles": [
+    498,
+    200,
+    20
+   ],
+   "sizeMetres": [
+    1.06,
+    0.76,
+    0.39
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "flax_ripe",
+   "file": "farm/flax_ripe.glb",
+   "triangles": [
+    2278,
+    154,
+    40
+   ],
+   "sizeMetres": [
+    1.01,
+    0.77,
+    0.43
+   ],
+   "use": "farm and pen kit"
+  },
+  {
+   "id": "flax_stubble",
+   "file": "farm/flax_stubble.glb",
+   "triangles": [
+    32,
+    16,
+    6
+   ],
+   "sizeMetres": [
+    0.96,
+    0.05,
+    0.28
+   ],
+   "use": "farm and pen kit"
+  }
+ ]
+}

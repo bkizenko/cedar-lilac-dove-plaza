@@ -1,8 +1,8 @@
 # Hearthwild visual master list
 
-**BLUF:** 255 visuals cover every age. 100 have their own model today, 74 are missing, and 81 are partial, object-only, stand-ins or share another building's model. Target quality is at least Dawn of Man, with original designs. Batches 1 to 3 follow Codex's critical list; batches 4 to 8 go age by age.
+**BLUF:** 255 visuals cover every age. 100 have their own model in the game today, 74 are missing, and 81 are partial, object-only, stand-ins or share another building's model. Claude has made new art for 23 of them; none of it is wired into the game yet. Target quality is at least Dawn of Man, with original designs. Batches 1 to 3 follow Codex's critical list; batches 4 to 8 go age by age.
 
-"In the game now" was read from the code, not checked by eye in the running game. "New art" is Claude's work on branch `claude/visual-batch-1`; none of it is wired into the game.
+"In the game now" was read from the code, not checked by eye in the running game. New art is on branch `claude/visual-batch-1` under `assets/visual/`; `assets/visual/manifest.json` maps each file to its use.
 
 ## 1 Land and water
 
@@ -29,10 +29,10 @@
 
 | Type | Visual | Age | In the game now | New art | How ours should look | Also seen in | Name in code |
 |---|---|---|---|---|---|---|---|
-| Fields | Wheat, four growth stages | Neolithic | Has its own model | Draft | Rows, ears, stubble | Dawn of Man, Civ VI | farm |
-| Fields | Barley, four growth stages | Neolithic | Shares another model | Draft | Drooping bearded ears | Dawn of Man | farm |
-| Fields | Peas, lentils and beans | Neolithic | Has its own model | Draft | Low bushes and pods | Dawn of Man | farm |
-| Fields | Flax | Neolithic | Missing | Draft | Blue flowers, then brown seed heads | Dawn of Man |  |
+| Fields | Wheat, four growth stages | Neolithic | Has its own model | Made, not in game | Rows, ears, stubble | Dawn of Man, Civ VI | farm |
+| Fields | Barley, four growth stages | Neolithic | Shares another model | Made, not in game | Drooping bearded ears | Dawn of Man | farm |
+| Fields | Peas, lentils and beans | Neolithic | Has its own model | Made, not in game | Low bushes and pods | Dawn of Man | farm |
+| Fields | Flax | Neolithic | Missing | Made, not in game | Blue flowers, then brown seed heads | Dawn of Man |  |
 | Fields | Fallow and tilled soil tiles | Neolithic | Has its own model | Draft | Tiles join with no seam |  | farm |
 | Fields | Vineyard | Bronze | Shares another model | Draft | Trellised vine, bare to grapes | Civ VI | vineyard |
 | Fields | Olive and apple orchard | Bronze | Shares another model | Draft | Gnarled olives, rounded apple trees, planted in rows | Dawn of Man, Civ VI | vineyard |
@@ -51,9 +51,9 @@
 | Animals | Mammoth and woolly rhino | Paleolithic | Has its own model | Not started | Shaggy, huge next to people | Dawn of Man | mammoth |
 | Animals | Aurochs, bison, ibex, mouflon | Paleolithic | Partly there | Not started | Wild parents of the farm animals | Dawn of Man | aurochs |
 | Animals | Elephant | Classical | Missing | Not started | Work and war elephants in warm regions | Civ VI, Age of Empires II |  |
-| Pen | Pen fence, wattle fence and gate | Neolithic | Has its own model | Draft | Gate opens | Dawn of Man | pen |
-| Pen | Water trough, hay rack, bedding | Neolithic | Partly there | Draft | Fill shows the real stock | Dawn of Man | pen |
-| Pen | Animal shelter | Neolithic | Missing | Draft | Thatched, open front | Dawn of Man |  |
+| Pen | Pen fence, wattle fence and gate | Neolithic | Has its own model | Made, not in game | Gate opens | Dawn of Man | pen |
+| Pen | Water trough, hay rack, bedding | Neolithic | Partly there | Made, not in game | Fill shows the real stock | Dawn of Man | pen |
+| Pen | Animal shelter | Neolithic | Missing | Made, not in game | Thatched, open front | Dawn of Man |  |
 | Pen | Haystack | Neolithic | Missing | Not started | Shrinks as fodder is used | Dawn of Man |  |
 
 ## 3 People and goods
@@ -86,40 +86,40 @@
 | Type | Visual | Age | In the game now | New art | How ours should look | Also seen in | Name in code |
 |---|---|---|---|---|---|---|---|
 | Homes | Rock shelter or cave camp | Paleolithic | Missing | Not started | A starting home under a rock overhang |  |  |
-| Homes | Hide tent | Paleolithic | Partly there | Not started | Poles, stitched hides, smoke hole, stones at the hem | Dawn of Man | campShelter |
-| Homes | Brush hut | Paleolithic | Partly there | Not started | Bent branches and leaves |  | hut |
-| Homes | Mammoth-bone hut | Paleolithic | Missing | Not started | Bone frame with hides, cold regions only |  |  |
-| Homes | Round wattle-and-daub hut | Neolithic | Has its own model | Not started | Woven walls, mud, deep thatch | Dawn of Man | hut |
+| Homes | Hide tent | Paleolithic | Partly there | Made, not in game | Poles, stitched hides, smoke hole, stones at the hem | Dawn of Man | campShelter |
+| Homes | Brush hut | Paleolithic | Partly there | Made, not in game | Bent branches and leaves |  | hut |
+| Homes | Mammoth-bone hut | Paleolithic | Missing | Made, not in game | Bone frame with hides, cold regions only |  |  |
+| Homes | Round wattle-and-daub hut | Neolithic | Has its own model | Made, not in game | Woven walls, mud, deep thatch | Dawn of Man | hut |
 | Homes | Longhouse | Neolithic | Has its own model | Not started | Timber hall, animals at one end | Dawn of Man | house |
 | Homes | Stilt house | Neolithic | Missing | Not started | For marsh and lake shores |  |  |
 | Homes | Mudbrick house | Neolithic | Has its own model | Not started | Flat roof used as living space | Civ VI | house |
 | Homes | Roundhouse | Bronze | Has its own model | Not started | Large conical roof, stone or timber wall | Dawn of Man | hut |
-| Food | Campfire and hearth | Paleolithic | Has its own model | Not started | Lit only when burning | Dawn of Man | hearth |
-| Food | Food drying rack | Paleolithic | Shares another model | Not started | Meat and fish on it match the stock | Dawn of Man | dryrack |
-| Food | Hide drying rack | Paleolithic | Shares another model | Not started | Hides stretched on frames | Dawn of Man | dryrack |
+| Food | Campfire and hearth | Paleolithic | Has its own model | Made, not in game | Lit only when burning | Dawn of Man | hearth |
+| Food | Food drying rack | Paleolithic | Shares another model | Made, not in game | Meat and fish on it match the stock | Dawn of Man | dryrack |
+| Food | Hide drying rack | Paleolithic | Shares another model | Made, not in game | Hides stretched on frames | Dawn of Man | dryrack |
 | Food | Smokehouse | Paleolithic | Has its own model | Not started | Smoke leaks through the roof |  | smokehouse |
 | Food | Butcher yard | Paleolithic | Shares another model | Not started | Block, hanging frame, bones |  | butcher |
 | Food | Snare line | Paleolithic | Shares another model | Not started | Needs its own small model |  | snare |
 | Food | Fishing spot and fish trap | Mesolithic | Object only | Not started | Woven trap, drying nets | Dawn of Man, Age of Empires II | fishTrap |
 | Food | Threshing floor | Neolithic | Has its own model | Not started | Beaten earth, sheaves, chaff | Dawn of Man | threshingFloor |
 | Food | Hand quern shelter | Neolithic | Has its own model | Not started | Grinding stone under a small thatch roof | Dawn of Man | grindingStone |
-| Storage | Storage tent | Paleolithic | Missing | Not started | Low hide store with baskets | Dawn of Man |  |
+| Storage | Storage tent | Paleolithic | Missing | Made, not in game | Low hide store with baskets | Dawn of Man |  |
 | Storage | Wood pile and stone pile | Paleolithic | Partly there | Not started | Grows and shrinks with the stock | Dawn of Man | groundItem |
 | Storage | Storage hut | Neolithic | Shares another model | Not started | Baskets and jars visible inside | Dawn of Man | warehouse |
-| Storage | Raised granary | Neolithic | Has its own model | Not started | Stilts with stone caps against rats | Dawn of Man, Civ VI, Civ VII | warehouse |
-| Craft | Toolmaking spot | Paleolithic | Shares another model | Not started | Flint chips, log seat, hide windbreak | Dawn of Man | workshop |
-| Craft | Tanning yard | Neolithic | Shares another model | Not started | Pits, bark, stretched skins | Dawn of Man | tanner |
+| Storage | Raised granary | Neolithic | Has its own model | Made, not in game | Stilts with stone caps against rats | Dawn of Man, Civ VI, Civ VII | warehouse |
+| Craft | Toolmaking spot | Paleolithic | Shares another model | Made, not in game | Flint chips, log seat, hide windbreak | Dawn of Man | workshop |
+| Craft | Tanning yard | Neolithic | Shares another model | Made, not in game | Pits, bark, stretched skins | Dawn of Man | tanner |
 | Craft | Clothing shelter | Neolithic | Shares another model | Not started | Hides, loom weights, sewing frame | Dawn of Man | tailor |
 | Craft | Weaving and basket shelter | Neolithic | Has its own model | Not started | Upright loom, drying flax, baskets | Dawn of Man | fibreWorkshop |
 | Craft | Pottery shelter and kiln | Neolithic | Has its own model | Not started | Clay heap, drying pots, domed kiln | Civ VII | potter, kiln |
-| Craft | Flint mine and clay pit | Neolithic | Missing | Not started | Dug hole, ladder, spoil heap | Dawn of Man, Civ VII |  |
+| Craft | Flint mine and clay pit | Neolithic | Missing | Draft | Dug hole, ladder, spoil heap | Dawn of Man, Civ VII |  |
 | Craft | Lumber camp | Neolithic | Has its own model | Not started | Logs, sawhorse, stumps | Civ VI, Age of Empires II | lumber |
 | Water supply | Well | Neolithic | Has its own model | Not started | Stone ring, rope and bucket | Dawn of Man | well |
 | Defence | Palisade and timber gate | Neolithic | Has its own model | Not started | Rough logs, lashed joints, real opening | Dawn of Man, Age of Empires II | palisade, gate |
 | Defence | Timber watchtower | Neolithic | Has its own model | Not started | Ladder and lookout | Dawn of Man, Age of Empires II | watchtower |
 | Defence | Ditch and bank | Neolithic | Has its own model | Not started | Fresh soil weathers to grass |  | trench |
-| Belief | Skull pole and totem | Paleolithic | Missing | Not started | Animal skulls; carving unique to each people | Dawn of Man |  |
-| Belief | Burial ground and mound | Paleolithic | Missing | Not started | Graves grow with the real dead | Dawn of Man |  |
+| Belief | Skull pole and totem | Paleolithic | Missing | Made, not in game | Animal skulls; carving unique to each people | Dawn of Man |  |
+| Belief | Burial ground and mound | Paleolithic | Missing | Made, not in game | Graves grow with the real dead | Dawn of Man |  |
 | Belief | Standing stone and dolmen | Neolithic | Missing | Not started | Raised by people hauling stone | Dawn of Man |  |
 | Belief | Stone circle | Neolithic | Has its own model | Not started | Own layout every game | Dawn of Man, Civ VI | wonder: stoneCircle |
 | Belief | Stone cairn and sacred grove | Neolithic | Has its own model | Not started | Offerings appear over time | Dawn of Man | cairn, grove |

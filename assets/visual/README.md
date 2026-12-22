@@ -22,3 +22,14 @@ Files reload in Blender; joint ids and adult pivots match the rig; hooves sit wi
 `pip install bpy scikit-image scipy pillow`, then `python3 tools/visual/build_animals.py [id ...]`. `export-skeletons.mjs` refreshes rig data if the skeleton changes.
 
 Original work made for this game. No third-party models or textures.
+
+## Stone Age and farm sets
+
+`stone-age/` (15 files) and `farm/` (34 files). `manifest.json` lists triangles per LOD, size in metres and which building type each file is for.
+
+- Metres, +Y up, ground origin, entrance faces +Z. Pen pieces run along +X from post to post, 2 m apart.
+- Two shared materials: `HW_Palette` (solid) and `HW_Foliage` (double sided). Colour is in `COLOR_0`; there are no textures.
+- Node names `<id>_LOD0`, `_LOD1`, `_LOD2`. Show one at a time.
+- Rebuild with `python3 tools/visual/build_sets.py`. Check with `node tools/visual/check_glb.mjs`, which loads every file in three.js.
+- Not wired into the game and not measured on the target Mac.
+- Drafts that need more work: orchard trees, vines, flint mine.
