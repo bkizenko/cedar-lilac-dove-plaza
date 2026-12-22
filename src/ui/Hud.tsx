@@ -1,3 +1,4 @@
+import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {isStoneCamp} from '@/game/stoneStages';
 import {SizeTierButtons} from './hearth/SizeTierButtons';
 import {plural} from '@/game/plural';
@@ -431,7 +432,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             <IconBtn active={!hud.paused && speed===32} title="32× — reduced rendering" onClick={()=>engine?.setSpeed(32)}>32×</IconBtn>
     <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
       <option value={0} disabled>More</option>
-      {[48,64,128].map(n=><option key={n} value={n}>{n}×</option>)}
+      {FAST_FORWARD_SPEEDS.map(n=><option key={n} value={n}>{n}×</option>)}
     </select>
           </div>
             {!clockMin ? (

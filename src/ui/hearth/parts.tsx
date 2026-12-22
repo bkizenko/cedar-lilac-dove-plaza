@@ -1,3 +1,4 @@
+import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
 import {canReclaimSite} from '@/game/settlements/reclaim';
@@ -74,7 +75,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
     <IconBtn label="Thirty-two times speed" tip="Fast simulation · reduced animation" active={!hud.paused&&speed===32} onClick={()=>engine?.setSpeed(32)}><span className="hw-x4">32×</span></IconBtn>
     <select aria-label="Fast forward" title="Fast forward · simulation speed depends on village size" style={{width:70,fontWeight:700,color:speed>32?'#ffd28c':'#fff1db',background:'#392a1c',borderRadius:8,padding:'6px 2px',cursor:'pointer'}} value={speed>32?speed:0} onChange={e=>engine?.setSpeed(Number(e.target.value))}>
       <option value={0} disabled>More</option>
-      {[48,64,128].map(n=><option key={n} value={n}>{n}×</option>)}
+      {FAST_FORWARD_SPEEDS.map(n=><option key={n} value={n}>{n}×</option>)}
     </select>
     <FoldMin f={f}/>
    </span>}

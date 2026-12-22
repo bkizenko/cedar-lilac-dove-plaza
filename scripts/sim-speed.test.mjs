@@ -39,10 +39,11 @@ test('32x advances in two bounded ticks and respects pause',()=>{
 });
 test('fast forward uses bounded steps, resumes at the same speed and stops on pause',async()=>{
  const {adjacentSpeed}=await import('../src/game/simulationSpeed.ts');
+ assert.equal(adjacentSpeed(256,1),256);
  const {markUpdate,resumeUpdate}=await import('../src/game/updateResume.ts');
  const g=fresh(),e={game:g,view:{look:{x:0,z:0},yaw:0,dist:40},focusMinimap(){}};
  const m=new Map(),store={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
- for(const [prev,speed] of [[32,48],[48,64],[64,128]]){
+ for(const [prev,speed] of [[32,48],[48,64],[64,128],[128,256]]){
   assert.equal(adjacentSpeed(prev,1),speed);assert.equal(adjacentSpeed(speed,-1),prev);
   g.state.speed=speed;assert.ok(Math.abs(run(g,3)-speed/10)<1e-8);
   markUpdate(e,false,store);g.state.speed=1;assert.ok(resumeUpdate(e,store));assert.equal(g.state.speed,speed);
