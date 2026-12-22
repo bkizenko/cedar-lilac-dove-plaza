@@ -9,7 +9,7 @@ import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Packa
 import type {Engine} from '@/game/engine';
 import type {HudSnapshot} from '@/game/types';
 import {foodDiagnosis} from '@/game/foodDiagnostics';
-import {readyFoodStock} from '../FoodStoreReadout';
+import {mealStock} from '../FoodStoreReadout';
 import {GameTooltip} from '../GameTooltip';
 import {SocietyFlag} from '../SocietyFlag';
 import {cx,IconBtn} from './kit';
@@ -33,7 +33,7 @@ const WINTER_CHIP:boolean=false; // the "food / to thaw" chip is off
 export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpen}:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){
  const trackers=useRef(new Map<string,TrendTracker>());
  const game=engine?.game;
- const water=Math.floor(game?.tribe(0).survival?.waterLiters||0),food=Math.floor(readyFoodStock(hud));
+ const water=Math.floor(game?.tribe(0).survival?.waterLiters||0),meals=mealStock(hud,game?.tribe(0).items),food=meals.ready;
  const fd=game?foodDays(game):null,wd=game?waterDays(game):null,winter=game?winterOutlook(game):null;
  const allHalls=useMemo(()=>givenHalls??(game?.state.settlements?hearthLedger(game):[]),[game,hud,givenHalls]);
  const local=allHalls.find(h=>h.hall===hallId),halls=local?[local]:allHalls;
@@ -43,7 +43,7 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
  const stability=Math.round(local?local.civic.contentment:unrest?100-unrest.value:halls.length?halls.reduce((n,h)=>n+h.civic.contentment*h.residents,0)/Math.max(1,halls.reduce((n,h)=>n+h.residents,0)):100);
  const foodWarning=useMemo(()=>game&&game.state.advisors?.food!=='off'?foodDiagnosis(game):'',[game,Math.floor(hud.time/15)]);
  const cells:Cell[]=[
-  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`Food ready to eat.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} Raw supplies are in Village, Stores. ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text} ${foodWarning}`},
+  {k:'food',value:food,stock:food,days:fd,fill:supplyFill(fd),cap:hud.stockCap,level:supplyLevel(fd),trackTrend:true,tip:`${meals.text}.${fd!==null?` About ${daysText(fd)} days at today's appetite.`:''} ${foodStoredBreakdown(hud.foodLots,hud.stockCap).text} ${foodWarning}`},
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
   {k:'stone',value:hud.stone,stock:hud.stone,days:null,fill:null,cap:hud.resourceCaps?.stone,level:'unknown',trackTrend:true,tip:'Stone in stores.'},
   {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of collected water.${wd!==null?` About ${daysText(wd)} days at today's use.`:''}`},
@@ -76,9 +76,9 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
     const localText=econ&&c.k==='food'&&econ.hasFoodHistory?`${econ.localFood.toFixed(1)}/min local`:carried!==null?`${Math.round(carried)} carried here`:null;
     const tip=`${local&&c.k!=='people'&&c.k!=='stability'?'Shared empire stores. ':''}${c.tip}${trend?` ${TREND_WORD[trend][0].toUpperCase()+TREND_WORD[trend].slice(1)} over the last day.`:''}`;
     const meter=c.k==='people'||c.k==='stability',sf=meter?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):meter?Math.round((c.fill??0)*100):0,hasBar=meter?c.fill!==null:!!sf;
-    const label=`${RES_NAME[c.k]} ${c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
+    const label=`${RES_NAME[c.k]} ${c.k==='food'?meals.text:c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
     return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'council':'work');}}>
-     <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
+     <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b className={c.k==='food'?'leading-none':undefined}>{c.value}{c.k==='food'&&<small className="block text-xs leading-none">ready</small>}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
      <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?(halls.length?'hall capacity':'housing'):c.k==='stability'?'cohesion':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
      {localText&&<small className="hw-scope-receipts">{localText}</small>}
     </button></GameTooltip></li>;};

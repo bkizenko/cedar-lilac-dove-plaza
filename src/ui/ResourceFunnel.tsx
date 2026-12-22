@@ -5,7 +5,8 @@ import type {BldType,Building} from '../game/types';
 import {BUILDINGS} from '../game/constants';
 import {createPortal} from 'react-dom';
 import {useEffect,useRef} from 'react';
-import {readyFoodStock} from './FoodStoreReadout';
+import {FoodPreparation} from './FoodPreparation';
+import {foodInventory} from '../game/pantry';
 import {X} from 'lucide-react';
 import {scopeBuildings,scopePeople,inScopePoint} from './hearth/settlementScope';
 type Resource='food'|'wood'|'stone'|'copper'|'iron'|'water';
@@ -31,10 +32,7 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
   {label:'Ripe fields',value:fields?Array.from(fields.values()).filter(row=>row.ripe>0).length:0,types:['farm'],match:()=>false},
   {label:'Sheaves · thresh',value:sum('grainSheaves'),types:['threshingFloor','hearth'],match:r=>r.startsWith('threshCereal')},
   {label:'Grain · winnow',value:sum('roughGrain'),types:['threshingFloor','hearth'],match:r=>r.startsWith('winnowCereal')},
-  {label:hallId===null?'Grain · mill':'Grain · mill (shared)',value:t.foodLots?.grain??0,types:['grindingStone','watermill','windmill','hearth'],match:r=>r.toLowerCase().includes('grind')},
-  {label:'Flour · bake',value:sum('flour'),types:['oven','hearth'],match:r=>r.startsWith('bakeBread')},
-  {label:hallId===null?'Raw meat & fish':'Raw meat (local)',value:(hallId===null?(t.foodLots?.fish??0):0)+sum('rawMeat'),types:['hearth','smokehouse'],match:r=>/cookFish|cookMeat|smokeFish|smokeMeat/.test(r)},
-  {label:hallId===null?'Ready food':'Ready food (shared)',value:readyFoodStock(t),types:[],match:()=>false},
+  {label:hallId===null?'Grain · mill':'Grain · mill (shared)',value:foodInventory(t).grain,types:['grindingStone','watermill','windmill','hearth'],match:r=>r.toLowerCase().includes('grind')},
  ]:[{label:'Known supply',value:resource==='water'?t.survival?.waterLiters??0:(resource==='wood'?g.state.trees:resource==='stone'?g.state.stones:g.state[resource]).filter(n=>g.exploredAt(n.x,n.z)&&inScopePoint(g,hallId,n)).reduce((n,node)=>n+node.amount,0),types:resource==='wood'?['lumber']:resource==='water'?['well','cistern']:['quarry'],match:()=>false},
  {label:'Carried home',value:people.filter(u=>u.carryType===resource).reduce((n,u)=>n+u.carry,0),types:[],match:()=>false},
  {label:hallId===null?'Stored':'Stored (shared)',value:resource==='water'?t.survival?.waterLiters??0:t[resource],types:['warehouse'],match:()=>false}];
@@ -43,11 +41,12 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  return createPortal(<section ref={panel} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} className="hw-card hw-resource-funnel" aria-label={resource+' production funnel'}>
  <div className="flex justify-between items-center"><b style={{textTransform:'capitalize'}}>{resource} production{hallId!==null?' · local':''}</b><button aria-label="Close production funnel" onClick={onClose}><X size={20}/></button></div>
  {hallId!==null&&<p className="hw-sub">Worksites and deliveries in this village. Pantry and materials are shared.</p>}
+ {resource==='food'&&<FoodPreparation game={g} sites={buildings} jobs={active} focus={focus}/>}
  {harvest&&<div className="space-y-2 py-2">
   <button type="button" className="hw-btn-wide" onClick={()=>focus(harvest.field)}>Find field · {harvest.field.id}</button>
   <FieldOrders key={harvest.field.id} engine={engine} row={harvest} onLocate={onClose}/>
  </div>}
- {stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];if((s.label==='Sheaves · thresh'||s.label==='Grain · winnow')&&!s.value&&!jobs.length)return null;const staffed=new Set(sites.filter(b=>b.type==='farm'?!!fields?.get(b.id)?.assigned:jobs.some(p=>p.workplace===b.id)||people.some(u=>u.node?.id===b.id)));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
+ {stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];if((s.label==='Sheaves · thresh'||s.label==='Grain · winnow')&&!s.value&&!jobs.length)return null;const staffed=new Set(sites.filter(b=>b.type==='farm'?!!fields?.get(b.id)?.assigned:resource==='food'?jobs.some(p=>p.workplace===b.id&&p.phase==='working'&&p.actorId!==null&&!p.blockedReason):people.some(u=>u.node?.id===b.id)));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
  <div className="flex justify-between gap-2"><span>{s.label}</span><b>{amount(s.value)}</b></div>
  {sites.length>0?<details><summary style={{fontSize:12,color:'#e2bf86'}}>{staffed.size}/{sites.length} active{jobs.length?' · '+jobs.length+' batches':''}</summary>{sites.map(b=><button key={b.id} className="block w-full text-left text-xs py-1" onClick={()=>focus(b)}>{BUILDINGS[b.type].name}{fields?.has(b.id)?' '+b.id+' · '+amount(fields.get(b.id)?.ripe||0)+' ripe':''} · {staffed.has(b)?'Working':'Idle'}{jobs.some(p=>p.workplace===b.id)?' · '+jobs.filter(p=>p.workplace===b.id).length+' batches':''}</button>)}</details>:s.types.length>0&&s.value>0?<small style={{color:'#efb080'}}>Build workplace</small>:null}
  {blocked&&<small style={{color:'#efb080'}}>{blocked}</small>}

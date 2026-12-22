@@ -18,6 +18,15 @@ export function readyFoodStock(stock:FoodStock){
   :stock.food;
 }
 
+/** Pantry ingredients and material stores remain distinct from finished food. */
+export function mealStock(stock:FoodStock,items?:ItemStock){
+ const fish=stock.foodLots?.fish??0,meat=items?.rawMeat??0,flour=items?.flour??0;
+ const ready=Math.floor(readyFoodStock(stock)),raw=Math.floor(fish+meat);
+ const text=[ready.toLocaleString()+' ready to eat',raw&&raw.toLocaleString()+' meat & fish to cook',
+  flour>=1&&Math.floor(flour).toLocaleString()+' flour to bake'].filter(Boolean).join(' · ');
+ return {ready,raw,fish,meat,flour,text};
+}
+
 export function FoodStoreReadout({stock,items,experience}:{stock:FoodStock;items?:ItemStock;experience?:ReturnType<typeof foodExperienceReport>}){
  const stored=stock.foodLots?FOOD_KINDS.reduce((sum,kind)=>sum+(stock.foodLots?.[kind]??0),0):stock.food;
  const ready=readyKinds.flatMap(kind=>{
