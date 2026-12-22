@@ -4,6 +4,7 @@ import {hearthHeating,survivalFireActive} from './survivalNeeds';
 import {setPresentationSurvivalView} from './presentationSurvivalView';
 import {Game} from './sim';
 import type {GameState,HudSnapshot,Unit} from './types';
+import type {TerrainCut} from './excavation';
 import type {WorldData} from './worldgen';
 import type {SimulationClock,SimulationPoseFrame} from './simulationWorkerProtocol';
 
@@ -56,9 +57,18 @@ function readOnlyGraph(){
  };return wrap;
 }
 /** No Game constructor/reset/decode/step on main: only its reviewed read methods are reused. */
+/** Completed cuts are immutable in the owner. Across cloned packets preserve
+ * their array identity when every field still matches; cache rebuilds then
+ * occur only for a real excavation change, not routine inventory updates. */
+export function sameTerrainCuts(a:TerrainCut[]|undefined,b:TerrainCut[]|undefined){
+ if(a===b)return true;
+ if(!a||!b||a.length!==b.length)return false;
+ return a.every((cut,i)=>{const next=b[i];return cut.version===next.version&&cut.id===next.id&&cut.buildingId===next.buildingId&&cut.team===next.team&&cut.x===next.x&&cut.z===next.z&&cut.w===next.w&&cut.d===next.d&&cut.depth===next.depth&&cut.volumeCubicMeters===next.volumeCubicMeters&&cut.workSeconds===next.workSeconds&&cut.legacyPaid===next.legacyPaid;});
+}
 export class SimulationRenderProjection{
  readonly game:Game;
  private raw=Object.create(Game.prototype) as Game;
+ private methodWrappers=new Map<PropertyKey,{source:Function;call:Function}>();
  private wrap=readOnlyGraph();private packet:SimulationPresentation|null=null;
  private samplerWorld:WorldData|null=null;
  private revision=-1;private units=new Map<number,Unit>();
@@ -74,7 +84,9 @@ export class SimulationRenderProjection{
     const value=Reflect.get(target,key,target);
     if(typeof value==='function'){
      if(!queries.has(String(key)))return()=>{throw new Error(`Game.${String(key)} is unavailable on the worker read-only projection`);};
-     return(...args:unknown[])=>this.wrap(Reflect.apply(value,this.game,args));
+     let entry=this.methodWrappers.get(key);
+     if(!entry||entry.source!==value){entry={source:value,call:(...args:unknown[])=>this.wrap(Reflect.apply(value,this.game,args))};this.methodWrappers.set(key,entry);}
+     return entry.call;
     }
     return this.wrap(value);
    },
@@ -92,6 +104,9 @@ export class SimulationRenderProjection{
    // WeakMap ownership cannot cross structured clone. Register only a private sampler,
    // preserving mutable plain descriptors on the separately guarded render world.
    this.samplerWorld={...packet.world};prepareOwnedWaterWorld(this.samplerWorld,true);
+  }
+  if(!packet.world&&this.packet&&sameTerrainCuts(this.raw.state.excavations,packet.state.excavations)){
+   packet.state={...packet.state,excavations:this.raw.state.excavations};
   }
   this.packet=packet;this.revision=clock.stateRevision;this.raw.state=packet.state;
   if(this.samplerWorld)this.samplerWorld.waterY=packet.worldWaterY;

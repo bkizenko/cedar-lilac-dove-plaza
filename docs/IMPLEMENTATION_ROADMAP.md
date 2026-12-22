@@ -34,3 +34,5 @@ Each group ships as small working releases. First person is deferred behind the 
 
 ## Scalability batch · 21 December
 Implemented conservative render residency, crowd LOD and cheaper full-presentation cadence without removing any simulated entities. Shared exact route results and indexed frozen lake shorelines reduce repeated simulation queries. Capacity-driven grain processing and autonomous town workshops continue the food-chain roadmap. Next acceptance: verify real late-game FPS and simulation cadence in target Mac, then implement regional/layered economic simulation without duplicating stock or losing individual identities.
+
+- Second scalability slice: indexed housing and weather-cover queries; avoid duplicate geometry and fog invalidation across unchanged render snapshots. Real food parcels now deliver to named towns and record local receipt only on arrival; independent stores, automatic import authority and rival inter-town food exchange remain open.

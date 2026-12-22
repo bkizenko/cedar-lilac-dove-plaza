@@ -1,7 +1,7 @@
 import {shareLocalTransport} from '../src/game/haulage.ts';
 import {applyEngineSelection} from '../src/game/engineDispatch.ts';
 import {SimulationWorkerHost,presentationIntervalSeconds} from '../src/game/simulationWorkerHost.ts';
-import {SimulationRenderProjection} from '../src/game/simulationRenderProjection.ts';
+import {SimulationRenderProjection,sameTerrainCuts} from '../src/game/simulationRenderProjection.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Worker} from 'node:worker_threads';
@@ -127,6 +127,7 @@ test('actual Worker publishes owned membership/fog/paid goods and owner HUD; mai
   const initial=await client.presentation(true,{selectedUnitIds:[f.worker],selectedBuildingId:f.hearth});
   assert.ok(initial.presentation.world);assert.ok(initial.presentation.vision instanceof Uint8Array);assert.ok(initial.presentation.hud);
   projection.apply(initial.presentation,initial.clock);
+  const heightQuery=projection.game.height;
   assert.equal(projection.game.state.units.length,f.save.state.units.length);
   assert.equal(projection.game.musicMood(),initial.presentation.musicMood,'combat classification is computed by the authoritative game');
   assert.equal(projection.game.vision.length,initial.presentation.vision.length);
@@ -139,6 +140,7 @@ test('actual Worker publishes owned membership/fog/paid goods and owner HUD; mai
   assert.equal(paid.outcome.accepted,true,paid.outcome.reason);assert.ok(paid.outcome.projectId,'native autoselection reports actual new paid project');
   const update=await client.presentation(false);assert.equal(update.presentation.world,undefined,'periodic presentation does not resend terrain or a saved world');
   projection.apply(update.presentation,update.clock);
+  assert.equal(projection.game.height,heightQuery,'stable read function identity supports render caches');
   assert.equal(projection.game.tribe(0).items.pottery,0);assert.equal(projection.game.state.production.projects.find(p=>p.id===paid.outcome.projectId).recipe,'fermentMilk');
   assert.equal(projection.hud.quality,update.presentation.hud.quality);
   const raw=await checkpoint(client);assert.equal(raw.state.production.projects.filter(p=>p.id===paid.outcome.projectId).length,1);
@@ -249,4 +251,13 @@ test('full presentation cadence scales with village and map size, not fixed simu
  assert.equal(presentationIntervalSeconds(1000,500,1040,1),.8);
  assert.equal(presentationIntervalSeconds(20,30,2200,1),.8);
  assert.equal(presentationIntervalSeconds(20,30,1040,16),.8);
+});
+
+test('terrain cut cache survives unchanged worker snapshots but invalidates real cuts',()=>{
+ const a=[{version:1,id:5,buildingId:7,team:0,x:2,z:3,w:4,d:5,depth:.5,volumeCubicMeters:6,workSeconds:36}];
+ const b=structuredClone(a);
+ assert.equal(sameTerrainCuts(a,b),true);
+ b[0].depth=1;assert.equal(sameTerrainCuts(a,b),false);
+ assert.equal(sameTerrainCuts(a,undefined),false);
+ assert.equal(sameTerrainCuts(a,[...a,...a]),false);
 });

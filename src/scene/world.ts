@@ -500,7 +500,7 @@ export class WorldView {
   private mistDraw: ExploredDraw | null = null; private mistDrawFor: THREE.Mesh | null = null; private mistAll = new Uint8Array(0);
   private groundViewProj = new THREE.Matrix4(); private groundFrustum = new THREE.Frustum();
   private exploredTerrain: ExploredDraw | null = null;private exploredBanks: ExploredDraw | null = null;
-  private fowAt = -1e9;private fowTerrAt = -1e9;private fowState: unknown = null;
+  private fowAt = -1e9;private fowTerrAt = -1e9;private fowWorld: unknown = null;
   /** wall-clock second each fog cell was first explored in this session (render-only): newly found trees grow in over REVEAL_SECONDS instead of popping */
   private revealAt = new Float32Array(0);
   private revealScale = (x: number, z: number) => {
@@ -922,7 +922,7 @@ export class WorldView {
     }
     this.mapSize=game.world.size;
     this.applyDrawBands();
-    this.trailSyncAt=-1;this.synchronizedGame=null;
+    this.trailSyncAt=-1;this.synchronizedGame=null;this.fowWorld=null;this.fowAt=this.fowTerrAt=-1e9;
     if (this.fowMesh) {
       const positions = this.fowMesh.geometry.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < positions.count; i++) {
@@ -1635,7 +1635,7 @@ export class WorldView {
         this.unitInstanceOwners.get(type)??[],
       );
     }
-    for(const [mesh,owners]of [...(this.penFences?.pickingSources()||[]),...(this.wornGarments?.sources()||[]),...(this.wornArmor?.sources()||[]),...(this.waterVessels?.sources()||[]),...(this.baskets?.sources()||[]),...(this.draftCarts?.sources()||[])]){mesh.computeBoundingSphere();sources.set(mesh,owners);}
+    for(const [mesh,owners]of [...(this.penFences?.pickingSources(game)||[]),...(this.wornGarments?.sources()||[]),...(this.wornArmor?.sources()||[]),...(this.waterVessels?.sources()||[]),...(this.baskets?.sources()||[]),...(this.draftCarts?.sources()||[])]){mesh.computeBoundingSphere();sources.set(mesh,owners);}
     for (const hit of _ray.intersectObjects([...sources.keys()], false)) {
       if (hit.instanceId === undefined) continue;
       const entity = sources.get(hit.object)?.[hit.instanceId];
@@ -2981,6 +2981,7 @@ export class WorldView {
     const ps = game.state.projectiles;
     let arrows=0,stones=0;
     ps.forEach((p) => {
+      if(this.residency&&!this.residency.effect(p.x,p.y,p.z))return;
       if(p.huntingWeapon==='stone'){if(stones<40){_p.set(p.x,p.y,p.z);_q.identity();_s.set(1,1,1);_m.compose(_p,_q,_s);this.huntingStones.setMatrixAt(stones++,_m);}return;}
       if (arrows >= 40) return;
       _p.set(p.x, p.y, p.z);
@@ -3003,10 +3004,10 @@ export class WorldView {
     const litHearths=workingHearths(game);
     const bakingOvens=new Set((game.state.production?.projects||[])
       .filter(p=>(p.recipe==='bakeBreadOven'||p.recipe==='bakeBreadDouble'||p.recipe==='bakeBreadBulk')&&p.phase==='working'&&!p.blockedReason).map(p=>p.workplace));
-    const halls=game.state.buildings.filter(b=>b.type==='townhall'&&game.finished(b)&&survivalFireActive(game,b.team)&&
-      !game.state.buildings.some(h=>h.team===b.team&&litHearths.has(h.id)));
-    const sources=game.state.buildings.filter(b=>(litHearths.has(b.id)||bakingOvens.has(b.id))&&
-      game.finished(b)&&(b.team===0||game.visibleAt(b.x,b.z)));
+    const heatedTeams=new Set<number>(),localBuildings:typeof game.state.buildings=[];
+    for(const b of game.state.buildings){if(litHearths.has(b.id))heatedTeams.add(b.team);if(b.hp>0&&this.residentBuilding(b)&&(b.team===0||game.visibleAt(b.x,b.z)))localBuildings.push(b);}
+    const halls=localBuildings.filter(b=>b.type==='townhall'&&game.finished(b)&&survivalFireActive(game,b.team)&&!heatedTeams.has(b.team));
+    const sources=localBuildings.filter(b=>(litHearths.has(b.id)||bakingOvens.has(b.id))&&game.finished(b));
     const count=Math.min(this.smokePos.length/3,sources.length*8);
     this.smokeGeo.setDrawRange(0,count);
     for(let i=0;i<count;i++){
@@ -3021,7 +3022,7 @@ export class WorldView {
     if (this.flames) {
       const night = game.isNight();
       let fi = 0;
-      const torchBlds = game.state.buildings.filter(
+      const torchBlds = localBuildings.filter(
         (b) =>
           b.hp > 0 &&
           game.finished(b) &&
@@ -3038,19 +3039,19 @@ export class WorldView {
         _p.set(h.x + 1.2, h.y + (night ? 1.35 : 0.28), h.z + (h.type === "townhall" ? 4.2 : 1.4));
         _e.set(0, fi, 0);
         _q.setFromEuler(_e);
-        const on = night || h.type === "townhall";
-        _s.set(on ? 0.55 : 0.001, on ? flicker : 0.001, on ? 0.55 : 0.001);
+        if(!night&&h.type!=="townhall")continue;
+        _s.set(.55,flicker,.55);
         _m.compose(_p, _q, _s);
         this.flames.setMatrixAt(fi++, _m);
       }
-      for(const b of game.state.buildings){if(fi>=instCap(this.flames))break;if(!litHearths.has(b.id)||!(b.team===0||game.visibleAt(b.x,b.z)))continue;
+      for(const b of localBuildings){if(fi>=instCap(this.flames))break;if(!litHearths.has(b.id))continue;
         _p.set(b.x,foundationProfile(game,b).level+.18,b.z);_q.identity();_s.set(.42,.55+Math.sin(game.state.time*8+b.id)*.06,.42);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
       }
       let pi=0;
       for(const h of halls){if(pi>=instCap(this.pits))break;_p.set(h.x+1.6,h.y,h.z+4.2);_q.set(0,0,0,1);_s.setScalar(1);_m.compose(_p,_q,_s);this.pits.setMatrixAt(pi++,_m);}
       if(night)for(const u of game.state.units){
         if(fi>=instCap(this.flames)||pi>=instCap(this.pits))break;
-        if(u.hp<=0||!u.expedition||u.expedition.returning||!(u.workReason||"").startsWith("Night camp")||!game.visibleAt(u.x,u.z))continue;
+        if(u.hp<=0||!u.expedition||u.expedition.returning||!(u.workReason||"").startsWith("Night camp")||!game.visibleAt(u.x,u.z)||this.residency&&!this.residency.effect(u.x,u.y,u.z))continue;
         _p.set(u.x+.9,u.y,u.z+.8);_q.set(0,0,0,1);_s.setScalar(.5);_m.compose(_p,_q,_s);this.pits.setMatrixAt(pi++,_m);
         _p.y+=.25;_s.set(.3,.5,.3);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
       }
@@ -3059,7 +3060,7 @@ export class WorldView {
         let torches = 0;
         for (const u of game.state.units) {
           if (fi >= instCap(this.flames) || torches >= 12) break;
-          if (u.hp <= 0 || u.shelterId) continue;
+          if (u.hp <= 0 || u.shelterId || u.team!==0&&!game.visibleAt(u.x,u.z)||this.residency&&!this.residency.effect(u.x,u.y,u.z)) continue;
           const flicker = 0.7 + Math.sin(game.state.time * 14 + u.id) * 0.2;
           _p.set(u.x + Math.sin(u.facing) * 0.35, u.y + 1.15, u.z + Math.cos(u.facing) * 0.35);
           _e.set(0, u.facing, 0);
@@ -3081,8 +3082,8 @@ export class WorldView {
           _p.set(x, y + .32, z); _q.identity(); _s.set(k, 1, k); _m.compose(_p, _q, _s);
           this.lawnGlow!.setMatrixAt(gi++, _m);
         };
-        for (const b of game.state.buildings) {
-          if (!litHearths.has(b.id) || !(b.team === 0 || game.visibleAt(b.x, b.z))) continue;
+        for (const b of localBuildings) {
+          if (!litHearths.has(b.id)) continue;
           put(b.x, foundationProfile(game, b).level, b.z, 8);
         }
         for (const h of halls) put(h.x + 1.6, h.y, h.z + 4.2, 9);
@@ -3353,9 +3354,9 @@ export class WorldView {
     const src = game.vision, now = performance.now();
     const resized = src.length * 4 !== this.fowData.length;
     if (resized) this.resizeFow(Math.round(Math.sqrt(src.length))); // bigger worlds use a proportionally finer fog grid
-    const fresh = resized || this.fowState !== game.state || (!this.exploredTerrain && !!this.terrain?.geometry?.index);
+    const fresh = resized || this.fowWorld !== game.world || (!this.exploredTerrain && !!this.terrain?.geometry?.index);
     if (!fresh && now - this.fowAt < 200) return;
-    this.fowAt = now; this.fowState = game.state;
+    this.fowAt = now; this.fowWorld = game.world;
     const n = Math.round(Math.sqrt(src.length)), fow = this.fowData;
     let changed = fresh;
     const seconds = now / 1000;

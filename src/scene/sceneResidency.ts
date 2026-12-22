@@ -31,5 +31,6 @@ export class SceneResidency {
   const height=Math.max(24,8*(b.storeys??1)),span=b.bridge?Math.hypot(b.bridge.bx-b.bridge.ax,b.bridge.bz-b.bridge.az):0;
   return this.visible(b.x,b.y+height/2,b.z,32+Math.max(span,Math.hypot(b.w,b.d),height));
  }
+ effect(x:number,y:number,z:number){return this.visible(x,y,z,24);}
  animal(c:{x:number;y:number;z:number;scale:number}){return this.visible(c.x,c.y+1,c.z,8+Math.max(1,c.scale)*3);}
 }

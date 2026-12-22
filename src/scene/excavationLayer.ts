@@ -8,12 +8,16 @@ export class ExcavationLayer {
  readonly mesh:THREE.Mesh;
  private original:Uint32Array;
  private revision=-1;
+ private signature:string|undefined;
  private terrain:THREE.Mesh;private fields:FieldSurface;private decorate?: (geometry:THREE.BufferGeometry)=>void;
  constructor(terrain:THREE.Mesh,fields:FieldSurface,decorate?:(geometry:THREE.BufferGeometry)=>void){
   this.terrain=terrain;this.fields=fields;this.decorate=decorate;
   this.original=Uint32Array.from(terrain.geometry.index!.array);this.mesh=new THREE.Mesh(new THREE.BufferGeometry(),terrain.material);this.mesh.name='terrain-excavation';this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.visible=false;
  }
  sync(g:Game){
+  const signature=(g.state.excavations||[]).map(c=>[c.id,c.x,c.z,c.w,c.d,c.depth].join(',')).join(';');
+  if(signature===this.signature)return;
+  this.signature=signature;
   const data=excavationTerrain(g);if(this.revision===data.revision)return;this.revision=data.revision;this.fields.excavations.update(data);
   const source=this.terrain.geometry,basePos=source.getAttribute('position'),baseColors=source.getAttribute('color');
   const positions:number[]=[],colors:number[]=[],rock:number[]=[],sand:number[]=[],exposure:number[]=[],normals:number[]=[],indices:number[]=[],n=EXCAVATION_RULES.subdivisions;

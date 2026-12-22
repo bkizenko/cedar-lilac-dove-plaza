@@ -1,11 +1,16 @@
-import type {Building} from './types';
+import type {Building,FoodKind} from './types';
 import type {Game} from './sim';
 import type {ItemKind,ItemStock} from './production';
 import {closestHall,SCOPE_RADIUS} from './realm/hallGeometry';
 import {siteConnected} from './settlements/siteReach';
 
-export const exportsForTown=['pottery','skinClothes','woolCoat','leather','cloth','cordage','charcoal','flint','bronze','driedSkin','yarn','lightClothes','basket'] as const satisfies readonly ItemKind[];
+export const materialExports=['flour','pottery','skinClothes','woolCoat','leather','cloth','cordage','charcoal','flint','bronze','driedSkin','yarn','lightClothes','basket'] as const satisfies readonly ItemKind[];
+// Only food with a real finished production parcel is listed here; fresh
+// foraged/fished goods still use the ordinary shared stock path.
+export const foodExports=['bread','driedFish','smokedFish','driedMeat','smokedMeat','beer','smallBeer'] as const satisfies readonly FoodKind[];
+export const exportsForTown=[...foodExports,...materialExports] as const;
 export type TownGood=typeof exportsForTown[number];
+export const townFoodGood=(kind:TownGood):kind is typeof foodExports[number]=>foodExports.some(k=>k===kind);
 export type TownTrade={to:number;good:TownGood;delivered:number};
 export const townGood=(v:unknown):v is TownGood=>exportsForTown.some(k=>k===v);
 export function validTownTrade(v:unknown){
@@ -26,14 +31,16 @@ export function exchangeOrder(g:Game,from:number,to:number|null,good:TownGood){
 
 /** Route only real, paid batches in the ordinary delivery phase. A destroyed or
  * unreachable town falls back to an ordinary supply drop with the same cargo. */
-export function townDestination(g:Game,site:Building|undefined,outputs:ItemStock,inputs:ItemStock={}){
+export function townDestination(g:Game,site:Building|undefined,outputs:ItemStock,inputs:ItemStock={},foodOutputs:Partial<Record<FoodKind,number>>={},foodInputs:Partial<Record<FoodKind,number>>={}){
  if(!site||site.team!==0||!g.state.settlements||!g.state.buildings.some(b=>b.townTrade))return;
  const halls=exchangeHalls(g),owner=closestHall(halls,site),route=owner?.townTrade;
  if(!owner||!route||Math.hypot(owner.x-site.x,owner.z-site.z)>SCOPE_RADIUS)return;
  // A vessel used and returned after fermenting, or a cloth used to drain
  // curds, is still the same equipment. Count only net new goods.
- const quantity=(outputs[route.good]??0)-(inputs[route.good]??0);
+ const good=route.good;
+ const food=townFoodGood(good);
+ const quantity=food?(foodOutputs[good]??0)-(foodInputs[good]??0):(outputs[good]??0)-(inputs[good]??0);
  if(!(quantity>0))return;
  const dest=halls.find(h=>h.id===route.to&&h!==owner);
- return dest?{dest,route,quantity}:undefined;
+ return dest?{dest,route,quantity,food}:undefined;
 }

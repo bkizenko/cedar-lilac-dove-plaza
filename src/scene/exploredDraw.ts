@@ -117,6 +117,7 @@ export class ExploredDraw{
  sync(vision:ArrayLike<number>,width:number){
   const g=this.mesh.geometry,index=g.index;if(!index||width<=0||vision.length<width*width)return;
   if(index!==this.drawAttr||width!==this.width||!this.source||this.attrsChanged())this.adopt(index===this.drawAttr&&this.source?this.source:index,width);
+  else if(this.opts.all&&this.count===this.source.count)return; // immutable full mist draw list
   const source=this.source!,draw=this.drawAttr!,out=draw.array as Uint32Array,seen=this.seen,drawn=this.drawn,m=EXPLORED_DRAW_RULES.marginCells,cells=width*width;
   const from=this.count;
   for(let c=0;c<cells;c++){

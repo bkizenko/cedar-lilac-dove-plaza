@@ -12,6 +12,7 @@ export class BankTerrainLayer {
     private data!: BankTerrain;
     private fullIndices!: Uint32Array;
     private cuts: unknown;
+    private cutSignature = "";
     private count = -1;
     private active!: Uint8Array;
     private sampleColor: (x: number, z: number, out: number[]) => void = () => { };
@@ -97,7 +98,12 @@ export class BankTerrainLayer {
         this.sync(g);
     }
     sync(g: Game) { const records = g.state.excavations, count = records?.length || 0; if (records === this.cuts && count === this.count)
-        return; this.cuts = records; this.count = count; if (!count) {
+        return; this.cuts = records; this.count = count;
+        // Worker presentation replaces the immutable list even without new physical cuts.
+        const signature = (records || []).map(c=>[c.id,c.x,c.z,c.w,c.d,c.depth].join(',')).join(';');
+        if (signature === this.cutSignature) return;
+        this.cutSignature = signature;
+        if (!count) {
         this.active.fill(1);
         this.mesh.geometry.setIndex(new THREE.BufferAttribute(this.fullIndices, 1));
         return;

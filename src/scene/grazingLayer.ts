@@ -9,15 +9,14 @@ import {painterDressing,rngFrom} from './painterTrees';
 export class GrazingLayer {
  private grass?:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>;
  private signature='';
- private state?:Game['state'];
  private world?:Game['world'];
  sync(g:Game,scene:THREE.Scene,pens:Building[],camera:THREE.Vector3){
   const visible=pens.filter(b=>b.grazing&&Math.hypot(b.grazing.x-camera.x,b.grazing.z-camera.z)<108&&
     (b.team===0||g.visibleAt(b.grazing.x,b.grazing.z)));
   if(!visible.length){if(this.grass)this.grass.visible=false;this.signature='';return;}
-  const key=g.terrainRevision()+':'+g.state.weather+':'+visible.map(({grazing:r,id})=>[id,r!.x,r!.z,Math.floor(20*r!.condition)].join(',')).join(';');
-  if(this.signature===key&&this.state===g.state&&this.world===g.world)return;
-  this.state=g.state;this.world=g.world;this.signature=key;
+  const key=g.terrainRevision()+':'+g.state.weather+':'+g.world.waterY+':'+visible.map(({grazing:r,id})=>[id,r!.x,r!.z,Math.floor(20*r!.condition)].join(',')).join(';');
+  if(this.signature===key&&this.world===g.world)return;
+  this.world=g.world;this.signature=key;
   if(!this.grass){
    this.grass=new THREE.InstancedMesh(painterDressing('grass'),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),512);
    this.grass.name='Grazing pasture';this.grass.frustumCulled=false;this.grass.receiveShadow=true;

@@ -114,24 +114,60 @@ export function localAirTemperature(g:Game,x:number,z:number,ambient=ambientTemp
  const grid=g.world.ecology;
  return ambient+(grid?ecologicalTemperatureOffsetAt(grid,x,z):0);
 }
-function sheltered(g:Game,u:Unit){
- const requested=u.housingUse?.buildingId??u.shelterId;let best:import('./types').Building|undefined,distance=Infinity;
- for(const b of g.state.buildings){if(b.team!==u.team||!['hut','house','townhall','keep'].includes(b.type)||!g.finished(b))continue;const d=Math.hypot(u.x-b.x,u.z-b.z);if(u.shelterId!==b.id&&d>=Math.max(b.w,b.d)*.5+4)continue;if(b.id===requested)return b;if(d<distance){best=b;distance=d;}}return best;
+const SHELTER_CELL_METRES=16,SHELTER_MAX_CELLS=256;
+const housingKind=(b:Building)=>b.type==='hut'||b.type==='house'||b.type==='townhall'||b.type==='keep';
+type HousingEntry={building:Building;ordinal:number};
+type HousingIndex={cells:Map<number,Map<number,HousingEntry[]>>;large:HousingEntry[];ids:Map<number,HousingEntry>;all:HousingEntry[]};
+/** Built once per survival/status pass, not saved or retained between passes.
+ * Broadphase contains all possible homes, including unfinished ones: exact
+ * current ownership/HP/geometry checks still decide cover and fuel consumption. */
+export function survivalHousingIndex(g:Game):HousingIndex{
+ const cells=new Map<number,Map<number,HousingEntry[]>>(),large:HousingEntry[]=[],ids=new Map<number,HousingEntry>(),all:HousingEntry[]=[];
+ for(const b of g.state.buildings){if(!housingKind(b))continue;
+  const e={building:b,ordinal:all.length};all.push(e);ids.set(b.id,e);
+  // The warmth radius encloses the smaller physical roof rectangle.
+  const r=Math.max(b.w,b.d)*.5+4,x0=Math.floor((b.x-r)/SHELTER_CELL_METRES),x1=Math.floor((b.x+r)/SHELTER_CELL_METRES),z0=Math.floor((b.z-r)/SHELTER_CELL_METRES),z1=Math.floor((b.z+r)/SHELTER_CELL_METRES);
+  if(!Number.isFinite(x0+x1+z0+z1)||(x1-x0+1)*(z1-z0+1)>SHELTER_MAX_CELLS){large.push(e);continue;}
+  for(let iz=z0;iz<=z1;iz++){let row=cells.get(iz);if(!row){row=new Map();cells.set(iz,row);}for(let ix=x0;ix<=x1;ix++){const list=row.get(ix);if(list)list.push(e);else row.set(ix,[e]);}}
+ }
+ return{cells,large,ids,all};
+}
+const NO_HOUSING:HousingEntry[]=[];
+function localHousing(index:HousingIndex,u:Unit){
+ if(!Number.isFinite(u.x+u.z))return index.all;
+ return index.cells.get(Math.floor(u.z/SHELTER_CELL_METRES))?.get(Math.floor(u.x/SHELTER_CELL_METRES))??NO_HOUSING;
+}
+export function sheltered(g:Game,u:Unit,index?:HousingIndex){
+ const requested=u.housingUse?.buildingId??u.shelterId;let best:Building|undefined,distance=Infinity,ordinal=Infinity;
+ const consider=(b:Building,i:number)=>{
+  if(b.team!==u.team||!housingKind(b)||!g.finished(b))return;
+  const d=Math.hypot(u.x-b.x,u.z-b.z);if(u.shelterId!==b.id&&d>=Math.max(b.w,b.d)*.5+4)return;
+  if(b.id===requested)return b;
+  if(d<distance||d===distance&&best!==undefined&&i<ordinal){best=b;distance=d;ordinal=i;}
+ };
+ if(!index){for(let i=0;i<g.state.buildings.length;i++){const preferred=consider(g.state.buildings[i],i);if(preferred)return preferred;}return best;}
+ // Explicit indoor/shelter ID may lie beyond the normal local radius.
+ // Consider it separately while preserving original tie ordering.
+ const indoor=u.shelterId===undefined?undefined:index.ids.get(u.shelterId);
+ if(indoor){const preferred=consider(indoor.building,indoor.ordinal);if(preferred)return preferred;}
+ for(const list of [localHousing(index,u),index.large])for(const e of list){const preferred=consider(e.building,e.ordinal);if(preferred)return preferred;}
+ return best;
 }
 
 /** Roof cover requires the actual body inside a completed housing footprint.
  * The broader warmth/search radius is not rain protection. */
-export function garmentRoofCovered(g:Game,u:Unit){
+export function garmentRoofCovered(g:Game,u:Unit,index?:HousingIndex){
  const margin=GARMENT_WEATHER_RULES.roofInsetMetres+Math.max(0,u.r||0);
- return g.state.buildings.some(b=>b.hp>0&&['hut','house','townhall','keep'].includes(b.type)&&g.finished(b)&&
-  Math.abs(u.x-b.x)<=Math.max(0,b.w/2-margin)&&Math.abs(u.z-b.z)<=Math.max(0,b.d/2-margin));
+ const covered=(b:Building)=>b.hp>0&&housingKind(b)&&g.finished(b)&&Math.abs(u.x-b.x)<=Math.max(0,b.w/2-margin)&&Math.abs(u.z-b.z)<=Math.max(0,b.d/2-margin);
+ if(!index)return g.state.buildings.some(covered);
+ return localHousing(index,u).some(e=>covered(e.building))||index.large.some(e=>covered(e.building));
 }
 
-function shelterWarmth(g:Game,u:Unit){const b=sheltered(g,u);return b?SURVIVAL_RULES.shelterWarmthCelsius+(b.type==='house'?HOUSING_RULES.shelterWarmthCelsius:0):0;}
-function fireDemand(g:Game,team:number,ambient:number){
+function shelterWarmth(g:Game,u:Unit,index?:HousingIndex){const b=sheltered(g,u,index);return b?SURVIVAL_RULES.shelterWarmthCelsius+(b.type==='house'?HOUSING_RULES.shelterWarmthCelsius:0):0;}
+function fireDemand(g:Game,team:number,ambient:number,index?:HousingIndex,people=residents(g,team)){
  // Heating follows actual exposed residents, not only weather at the camp.
- const cold=residents(g,team).filter(u=>localAirTemperature(g,u.x,u.z,ambient)+clothingWarmth(u)+shelterWarmth(g,u)<SURVIVAL_RULES.coldThresholdCelsius);
- return cold.length*SURVIVAL_RULES.woodPerPersonColdSecond;
+ let cold=0;for(const u of people)if(localAirTemperature(g,u.x,u.z,ambient)+clothingWarmth(u)+shelterWarmth(g,u,index)<SURVIVAL_RULES.coldThresholdCelsius)cold++;
+ return cold*SURVIVAL_RULES.woodPerPersonColdSecond;
 }
 /** Shared read of the existing household draw; no stock or body state changes. */
 export function collectedWaterDemand(g:Game,team=0,people=residents(g,team)){
@@ -139,7 +175,7 @@ export function collectedWaterDemand(g:Game,team=0,people=residents(g,team)){
 }
 export function survivalStatus(g:Game,team=0){
  const t=g.tribe(team),stock=t?.survival,enabled=g.state.survivalVersion===1&&!!stock,people=residents(g,team),home=g.campOf(team),homeTemp=localAirTemperature(g,home.x,home.z),temp=Math.round(homeTemp);
- const demand=collectedWaterDemand(g,team,people),fuelDemand=fireDemand(g,team,ambientTemperature(g));
+ const housing=survivalHousingIndex(g),demand=collectedWaterDemand(g,team,people),fuelDemand=fireDemand(g,team,ambientTemperature(g),housing,people);
  const residueFuel=residueFuelAvailable(g,team),water=stock?.waterLiters??0,cistern=cisternTotals(g,team),fuel=t?.wood??0,fuelAvailableWoodEquivalent=fuel+residueFuel.availableWoodEquivalent,waterSeconds=demand?(water+cistern.stored)/demand:Infinity,fuelSeconds=fuelDemand?fuelAvailableWoodEquivalent/fuelDemand:Infinity;
  const coldResidents=people.filter(u=>(u.coldSeconds??0)>0).length,waterWorkers=people.filter(u=>u.waterWork&&!u.waterWork.paused).length;
  const warnings:string[]=[];
@@ -150,7 +186,7 @@ export function survivalStatus(g:Game,team=0){
  }
  return {enabled,water,cisternLiters:cistern.stored,cisternCapacity:cistern.capacity,waterSeconds,fuel,fuelSeconds,residueFuel,fuelAvailableWoodEquivalent,coldResidents,warnings,waterWorkers,
   fuelWorkers:people.filter(u=>u.order==='gather'&&u.job==='wood').length,temp,waterDemandLitersPerSecond:demand,
-  fuelDemandWoodPerSecond:fuelDemand,sheltered:people.filter(u=>sheltered(g,u)).length,metrics:stock};
+  fuelDemandWoodPerSecond:fuelDemand,sheltered:people.filter(u=>sheltered(g,u,housing)).length,metrics:stock};
 }
 function free(g:Game,u:Unit,automatic:boolean|'override'=false){
  return u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.emergency&&!u.boat&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&!u.resting&&
@@ -355,7 +391,7 @@ export function tickSurvival(g:Game,dt:number){
  const litHearths=new Set<number>();heatingHearths.set(g,litHearths);
  const review=g.state.time>=(autoCheck.get(g)??0);
  const cooking=new Set((g.state.production?.projects||[]).filter(p=>p.phase==='working'&&!p.charcoal&&PRODUCTION_RECIPES[p.recipe].wood>0).map(p=>p.workplace));
- const hearths=g.state.buildings.filter(b=>b.type==='hearth'&&g.finished(b));
+ const hearths=g.state.buildings.filter(b=>b.type==='hearth'&&g.finished(b)),housing=survivalHousingIndex(g);
  const reconcileLost=()=>{for(const u of g.state.units)if(u.hp<=0&&u.waterWork){
   const stock=g.tribe(u.team)?.survival;if(stock)stock.waterLostLiters+=u.waterWork.liters;
   u.waterWork=undefined;
@@ -370,7 +406,7 @@ export function tickSurvival(g:Game,dt:number){
   const used=Math.min(stock.waterLiters,demand),shortfall=demand>0?1-used/demand:0;
   stock.waterLiters=Math.max(0,stock.waterLiters-used);stock.waterConsumedLiters+=used;stock.waterShortageSeconds+=dt*shortfall;
   const home=g.campOf(tr.id),homeTemp=localAirTemperature(g,home.x,home.z,temp);
-  const fuelNeeded=fireDemand(g,tr.id,temp)*dt,residueHeat=burnResidueFuel(g,tr.id,fuelNeeded),fuel=Math.min(tr.wood,Math.max(0,fuelNeeded-residueHeat)),fireFraction=fuelNeeded?Math.min(1,(fuel+residueHeat)/fuelNeeded):0;
+  const fuelNeeded=fireDemand(g,tr.id,temp,housing,people)*dt,residueHeat=burnResidueFuel(g,tr.id,fuelNeeded),fuel=Math.min(tr.wood,Math.max(0,fuelNeeded-residueHeat)),fireFraction=fuelNeeded?Math.min(1,(fuel+residueHeat)/fuelNeeded):0;
   if(fuel+residueHeat>0)activeFires.add(tr.id);
   const fires=hearths.filter(b=>b.team===tr.id&&(fireFraction>0||cooking.has(b.id)));
   for(const hearth of fires)litHearths.add(hearth.id);
@@ -386,12 +422,12 @@ export function tickSurvival(g:Game,dt:number){
    for(const hearth of fires)if(Math.hypot(u.x-hearth.x,u.z-hearth.z)<=8)fire=Math.max(fire,cooking.has(hearth.id)?1:fireFraction);
    const localTemp=localAirTemperature(g,u.x,u.z,temp);
    if(u.garment||u.spareGarment||u.garmentRepair){
-    const weather={raining:['rain','storm','flood'].includes(g.state.weather),immersed:u.boat?.phase!=='aboard'&&g.waterAt(u.x,u.z)>u.y+GARMENT_WEATHER_RULES.immersionDepthMetres,covered:['rain','storm','flood'].includes(g.state.weather)&&garmentRoofCovered(g,u),fireFraction:fire};
+    const weather={raining:['rain','storm','flood'].includes(g.state.weather),immersed:u.boat?.phase!=='aboard'&&g.waterAt(u.x,u.z)>u.y+GARMENT_WEATHER_RULES.immersionDepthMetres,covered:['rain','storm','flood'].includes(g.state.weather)&&garmentRoofCovered(g,u,housing),fireFraction:fire};
     tickGarmentWetness(u,dt,weather);
     if(u.garmentRepair)tickGarmentWetness({hp:u.hp,spareGarment:u.garmentRepair.garment},dt,weather);
    }
    if(u.garment){tickGarmentHeat(u,localTemp,dt);wearGarment(u,dt);}
-   const effective=localTemp+clothingWarmth(u)+fire*rules.fireWarmthCelsius+shelterWarmth(g,u);
+   const effective=localTemp+clothingWarmth(u)+fire*rules.fireWarmthCelsius+shelterWarmth(g,u,housing);
    const exposure=Math.max(0,Math.min(2,(rules.coldThresholdCelsius-effective)/6)),before=u.coldSeconds??0;
    // G7: without a serviceable garment in a cold season, chill lingers (slower recovery) even when not yet in danger.
    const unclothedChill=exposure<=0&&!(u.garment&&u.garment.condition>0)&&localTemp<rules.coldThresholdCelsius+CLOTHING_RULES.coldMargin?CLOTHING_RULES.unclothedRecoveryFactor:1;
