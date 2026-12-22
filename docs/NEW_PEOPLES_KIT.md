@@ -1,6 +1,6 @@
 # New peoples from local materials: research and rules
 
-**BLUF:** A generated people now gets its own buildings from what its land provides, instead of borrowing a shape from one of the 14 presets. Twelve kinds of land are set up. Eight have been rendered and polished; Boris approved the first four. The last four build without errors but still need a visual pass. Nothing is in the game.
+**BLUF:** A generated people now gets its own buildings from what its land provides, instead of borrowing a shape from one of the 14 presets. Twelve kinds of land are set up. All twelve have been rendered as test villages. Boris approved the first four; the other eight are ready for his review. Nothing is in the game.
 
 ## The rule
 1. **Land gives the material.** Mud, reed, cedar, limestone, basalt and so on set the walls and roof.
@@ -21,16 +21,22 @@ The Nabataeans are the test case: Petra's rock-cut tombs and temples [combine el
 | Mud valley | Mud, a few beams | Taos Pueblo's [stacked adobe with cedar roof beams](https://www.nps.gov/articles/000/taos-pueblo-world-heritage-site.htm); Shibam's [tower houses](https://fr.unesco.org/silkroad/node/573) | Ready to review |
 | Cedar rainforest | Giant timber | Northwest Coast [plank houses on large beams](https://www.thecanadianencyclopedia.ca/en/article/plank-house) | Ready to review |
 | Volcanic island | Basalt columns, coral | Nan Madol, [columnar basalt laid in header and stretcher](https://whc.unesco.org/document/152815) | Ready to review |
-| Granite savanna | Granite blocks, clay, thatch | Great Zimbabwe, [dry-stone walls with clay buildings](https://www.metmuseum.org/essays/great-zimbabwe) | Needs visual pass |
+| Granite savanna | Granite blocks, clay, thatch | Great Zimbabwe, [dry-stone walls with clay buildings](https://www.metmuseum.org/essays/great-zimbabwe) | Ready to review |
 | Treeless cold coast | Turf, driftwood, whalebone | [Icelandic turf houses](https://whc.unesco.org/fr/listesindicatives/5589); early Inuit [stone, earth and whalebone houses](https://thecanadianencyclopedia.ca/en/article/thule-winter-house) | Ready to review |
-| Coral coast | Coral stone, mangrove | Lamu, [coral stone and mangrove timber](https://whc.unesco.org/uploads/nominations/1055.pdf) | Needs visual pass |
-| Clay plain | Timber, mud brick, fired clay | Etruscan temples, [wood protected by terracotta slabs](https://www.metmuseum.org/art/collection/search/246553) | Needs visual pass |
-| Grassland | Grass, poles, earth | Southern Plains [grass lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.035.html); Cahokia's [platform mounds](https://sah-archipedia.org/node/12927) | Needs visual pass |
+| Coral coast | Coral stone, mangrove | Lamu, [coral stone and mangrove timber](https://whc.unesco.org/uploads/nominations/1055.pdf) | Ready to review |
+| Clay plain | Timber, mud brick, fired clay | Etruscan temples, [wood protected by terracotta slabs](https://www.metmuseum.org/art/collection/search/246553) | Ready to review |
+| Grassland | Grass, poles, earth | Southern Plains [grass lodges](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.035.html); Cahokia's [platform mounds](https://sah-archipedia.org/node/12927) | Ready to review |
 
 ## Next traditions to add
 - Aksumite [stone walls with dressed beams and projecting beam ends](https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire)
 - Lycian [stone tombs that imitate timber building](https://whc.unesco.org/document/163398)
 - Cappadocian [homes hewn out of soft rock](https://whc.unesco.org/en/list/0357/)
+
+## Still to make for these peoples
+- Clothes and jewelry for each people. Today everyone wears the same test outfits.
+- Boats and pack animals that match the land. The wooden canoe is reused.
+- Gates, walls, workshops, shrines and wells in each style.
+- Versions for each age.
 
 ## Limits
 - Sources were read as search extracts and page summaries, not full pages. Check the page before quoting one.

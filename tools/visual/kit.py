@@ -11,7 +11,7 @@ LANDS=dict(
  rainforest=dict(rain=1.,cold=.4,walls=['plank'],home=['plank'],roofs=['board'],great=['hall'],water=1,stone='#77776f',mud='#6f6350',ground='#5d6643',dirt='#6b6050',tree=3),
  volcanic=dict(rain=.9,cold=.0,walls=['basalt'],home=['pole'],roofs=['thatch'],great=['court'],stone='#56575a',mud='#7a6a55',ground='#5f6a45',dirt='#6c6458',tree=0,water=1),
  limestone=dict(rain=.4,cold=.1,walls=['drystone'],home=['drystone'],roofs=['corbel'],great=['round','tower'],stone='#a9a290',mud='#a3906f',ground='#7f7a58',dirt='#988a70',tree=1),
- granite=dict(rain=.4,cold=.0,walls=['drystone'],home=['daub'],roofs=['cone'],great=['court'],stone='#87817a',mud='#9b6f52',ground='#7d7550',dirt='#8d7157',tree=1),
+ granite=dict(rain=.4,cold=.0,walls=['drystone'],home=['daub'],roofs=['cone'],great=['court'],stone='#87817a',mud='#8f7355',ground='#7d7550',dirt='#8d7157',tree=1),
  coldcoast=dict(rain=.6,cold=1.,walls=['turf'],home=['turf'],roofs=['sod'],great=['hall'],stone='#7a7a76',mud='#5e5344',ground='#666b4a',dirt='#6d6455',tree=0,water=1),
  coral  =dict(rain=.4,cold=.0,walls=['coral'],home=['coral','pole'],roofs=['flat','thatch'],great=['colonnade','tower'],stone='#c3bba6',mud='#a98f6d',ground='#8a8260',dirt='#b09a78',tree=1,water=1),
  mudvalley=dict(rain=.05,cold=.1,walls=['mud'],home=['mud'],roofs=['flat'],great=['tower','colonnade'],stone='#9b8a70',mud='#a07c56',ground='#8a7a58',dirt='#a08763',tree=0),
@@ -172,7 +172,7 @@ def base(g,w,d,lod,n=1,h=.45,col=None,tag=None):
     for i in range(n):k=(n-i-1)*.55;M.append(block((-w-.5-k,i*h,-d-.5-k),(w+.5+k,(i+1)*h,d+.5+k),col*(.92+.05*i),tag,2,batter=.04))
     if n>1:
         kz=d+.5+(n-1)*.55;s=n*(2,2,1)[lod]
-        for i in range(s):M.append(block((-w*.46,0,kz-.6),(w*.46,n*h*(1-(i+.5)/s),kz+.42*(i+1)),col*(.80+.05*(i%2)),'crag' if tag=='rubble' else 'marble',3))
+        for i in range(s):M.append(block((-w*.46,0,kz-.6),(w*.46,n*h*(1-(i+.5)/s),kz+.42*(i+1)),col*(.62+.05*(i%2)),'crag' if tag=='rubble' else 'marble',3))
     return M,n*h
 def reedhall(g,w,L,h,lod,q,big):
     """bundled reed arches under mats, lattice front between tall columns"""
@@ -202,7 +202,7 @@ def grasshouse(g,R,H,lod,q,big=False):
         for i in range(1,Ly):r,y=pf(i/Ly);M.append(tg(tube(np.array([((r+.14)*math.sin(x),y+.05,(r+.14)*math.cos(x)) for x in np.linspace(0,TAU,40)]),.035,OAK*.9,4,False),'wood'))
     M.append(tg(tube([(0,H-.2,0),(0,H+.9,0)],[.16,.03],c*.8,7),'thatch'))
     if big and lod<2:M+=[tg(tube([(0,H-.1,0),(.95*math.sin(a),H+.35,.95*math.cos(a))],[.12,.02],c*.8,6),'thatch') for a in np.arange(4)*math.pi/2]
-    z=R+.08;M+=doorway(dict(g,opening='arch'),0,z,.62 if not big else .85,1.35 if not big else 1.8,0,OLDOAK*1.2,'wood',lod);return M
+    z=R+.24;M+=doorway(dict(g,opening='arch'),0,z,.62 if not big else .85,1.35 if not big else 1.8,0,OLDOAK*1.2,'wood',lod);return M
 def roofon(g,w,d,y,lod,q,kind,along='z',wallc=None,big=False,skin=None):
     sweep=.5 if 'sweep' in g['trade'] else 0;col,tag=skincol(g,skin or g['wall'])
     if kind=='flat':return [block((-w,y-.05,-d),(w,y+.02,d),mix(col,g['mud'],.5),'earth',2)]+crest(g,w,d,y,col*1.02,tag,lod,big),y+.6
@@ -221,7 +221,7 @@ def home(g,k,lod=0):
                 a=TAU*(i+.5)/(30,18)[lod]
                 if abs(math.remainder(a,TAU))>.34:M.append(bar(((R+.05)*math.sin(a),.62+.0*i,(R+.05)*math.cos(a)),((R+.05)*math.sin(a+.10*(1 if g['motif']!='dentil' else 0)),1.12,(R+.05)*math.cos(a+.10*(1 if g['motif']!='dentil' else 0))),.13,.03,mix(g['dye'],col,.15) if i%2 else lin('#cfc3a6'),'plaster',(math.sin(a),0,math.cos(a))))
         M+=doorway(g,0,R+.02,.5,1.5,0,OLDOAK*1.2,'wood',lod,False);M+=coneroof(g,R+.75,1.55,4.1,lod) if s=='daub' else corbel(g,R*1.08,1.75,R*1.65,lod);return grime(bake(J(M),1.8,(16,10,7)[lod]),.6,.3)
-    stil=s=='pole' and g['rain']>.6;B,y0=base(g,w,d,lod,1,.30 if not stil else .8) if s not in('turf',) else([],0);M+=B;st=(2,1,3,2,4,3)[k%6] if s=='mud' and g['great']=='tower' else 2 if (s in('mud','laced','coral') and k%2==0) else 1
+    stil=s=='pole' and g['rain']>.6;B,y0=base(g,w,d,lod,1,.30 if not stil else .8) if s not in('turf',) else([],0);M+=B;st=(2,1,3,2,4,3)[k%6] if s=='mud' and g['great']=='tower' else (2,1,2,2,3,1)[k%6] if s=='coral' else 2 if (s in('mud','laced','coral') and k%2==0) else 1
     if s=='laced':h=2.2
     if st>2:h=2.15
     if s=='turf':w,d,h=2.6,3.6,1.7
@@ -237,7 +237,7 @@ def home(g,k,lod=0):
     trim=(g['stone']*1.08,'marble') if s in('ashlar','coral') else (OLDOAK*1.2,'wood');zf=D+(g['batter']*h*.3 if s in('mud','drystone') else 0)+(.05 if s!='turf' else .0)
     if s=='turf':M.append(bar((-1.2,y0,D+.02),(1.2,y0,D+.02),.1,.1,OAK)) or None;M+=[bar((x,0,D+.05),(x,h+.0+(W-abs(x))*g['pitch']*1.0,D+.05),.42,.08,WOODC*q.uniform(.8,1.15),'plank',(0,0,1),.05) for x in np.linspace(-W+.25,W-.25,int(2*W/.42)) if lod<2];zf=D+.10
     M+=doorway(g,0,zf,.48,1.75,y0,*trim,lod,s in('plank','turf','basalt'))
-    if lod<2 and s in('mud','coral','ashlar'):M.append(log((W+.6,0,D*.5),(W-.05,y0+h*st+.6,D*.25),.05,OAK,q,5,2,1,CUT));M.append(log((W+.6,0,D*.5-.45),(W-.05,y0+h*st+.6,D*.25-.45),.05,OAK,q,5,2,1,CUT));M+=[log((W+.6-.65*t,(y0+h*st+.6)*t,D*(.5-.25*t)+.05),(W+.6-.65*t,(y0+h*st+.6)*t,D*(.5-.25*t)-.5),.03,OAK,q,4,2,1,CUT) for t in np.linspace(.1,.95,8)]
+    if lod<2 and rk=='flat':M.append(log((W+.6,0,D*.5),(W-.05,y0+h*st+.6,D*.25),.05,OAK,q,5,2,1,CUT));M.append(log((W+.6,0,D*.5-.45),(W-.05,y0+h*st+.6,D*.25-.45),.05,OAK,q,5,2,1,CUT));M+=[log((W+.6-.65*t,(y0+h*st+.6)*t,D*(.5-.25*t)+.05),(W+.6-.65*t,(y0+h*st+.6)*t,D*(.5-.25*t)-.5),.03,OAK,q,4,2,1,CUT) for t in np.linspace(.1,.95,8)]
     if lod<2 and s in('ashlar','coral','mud'):M+=frieze(g,-W*.8,W*.8,D+(.03 if s!='mud' else .10),y0+h*st-.50,.34,mix(g['dye'],skincol(g,s)[0],.45),'plaster',lod)
     if lod<2:M+=[jar((-w-.5,0,d+.4),.6,TERRA*.95,lod)]
     return grime(bake(J(M),2.,(16,10,7)[lod]),.7,.3)
@@ -314,7 +314,7 @@ def great(g,lod=0):
         for a,r in((A[0],rr[0]),(A[-1],rr[-1])):M.append(roundwall(1.0,.75,0,hw,col*1.05,'rubble',[],(16,10,6)[lod],.3).at((r)*math.sin(a),0,r*math.cos(a)));M.append(lathe([(.77,hw),(.2,hw+.12),(0,hw+.13)],12,col,'rubble',(r*math.sin(a),0,r*math.cos(a)),cap=False))
         if lod<2: # motif laid in the top courses, standing slabs on the wall
             for i in range(0,n-2,2 if lod==0 else 1):
-                a,b,c_=A[i],A[min(n,i+1)],A[min(n,i+2)];r=rr[i]+.46;p=lambda a_,y:V((r)*math.sin(a_),y,(r)*math.cos(a_));up=V(math.sin(a),0,math.cos(a));M+=[bar(p(a,hw-.95),p(b,hw-.35),.13,.10,col*.62,'crag',up),bar(p(b,hw-.35),p(c_,hw-.95),.13,.10,col*.62,'crag',up)]
+                a,b,c_=A[i],A[min(n,i+1)],A[min(n,i+2)];p=lambda a_,y:V(1,0,1)*(R*(1+.07*math.sin(a_*2+g['seed'])+.03*math.sin(a_*5))+.75*(1-.45*y/hw)+.05)*V(math.sin(a_),0,math.cos(a_))+V(0,y,0);up=V(math.sin(a),0,math.cos(a));M+=[bar(p(a,hw-1.05),p(b,hw-.35),.17,.16,col*.55,'crag',up),bar(p(b,hw-.35),p(c_,hw-1.05),.17,.16,col*.55,'crag',up)]
             M+=[bar((rr[i]*math.sin(A[i]),hw-.1,rr[i]*math.cos(A[i])),((rr[i]+.1)*math.sin(A[i]),hw+1.3+q.uniform(0,.5),rr[i]*math.cos(A[i])),.34,.20,col*.95,'crag') for i in range(4,n,9)]
         tw=roundwall(2.5,1.55,0,9.2,col*1.02,'rubble',[],(34,20,10)[lod],.4,seed=8);M+=[tw.at(-4.8,0,-3.5),lathe([(1.57,9.2),(.5,9.5),(0,9.55)],(34,20,10)[lod],col,'rubble',(-4.8,0,-3.5),cap=False)]
         for k,(x,z) in enumerate(((2.6,-4.4),(5.6,1.2),(.2,1.0))):M.append(home(dict(g,module=g['module']*(1.25 if k==0 else 1.)),k+20,lod).at(x,0,z,ry=(-.3,-.9,.3)[k]))
@@ -345,7 +345,7 @@ def great(g,lod=0):
                 if k==0:M.append(block((-W*.62,y+1.2,-D*.62),(W*.62,y+2.6,D*.62),WOODC,'plank',2))
         else:
             rf,_=roofon(g,W,D,y,lod,q,g['roof'] if g['roof'] in('flat','corbel') else 'flat',big=True,skin=s);M+=rf
-        if lod<2 and s not in('laced','drystone'):M+=frieze(g,-W*.8,W*.8,D+.06,y-.9,.6,mix(g['dye'],col,.4),'plaster',lod)
+        if lod<2 and s not in('laced','drystone'):M+=frieze(g,-W*.8,W*.8,D+.05,y-.62,.42,mix(g['dye'],col,.4),'plaster',lod)
     elif t=='hall':
         h=3.0 if s=='turf' else 3.9;b,W,D=body(g,s,w,d,y0,h,lod,q,(.8,2.1),0,1,True);M.append(b);rf,r=roofon(dict(g,pitch=max(.42,g['pitch']*(.62 if s=='plank' else .9))),W,D,y0+h,lod,q,g['roof'],big=True,wallc=(WOODC,'plank'));M+=rf;zf=D+.10
         if s=='turf' and lod<2:M+=[bar((x,0,D+.05),(x,y0+h+(W-abs(x))*max(.42,g['pitch']*.9)*1.05,D+.05),.44,.10,WOODC*q.uniform(.8,1.15),'plank',(0,0,1),.05) for x in np.linspace(-W+.2,W-.2,int(2*W/.42))]+[tg(tube([(s_*1.9,0,D+.7),(s_*2.15,1.6,D+.75),(s_*1.7,3.3,D+.7),(s_*.35,4.5,D+.6)],[.24,.22,.17,.07],lin('#b3a88e'),9),'marble') for s_ in(1,-1)]
@@ -373,8 +373,7 @@ def great(g,lod=0):
             gg=dict(g,pitch=.42);rf,r=gable(gg,w+.1,d+porch/2,yt,lod,q,g['roof'],oh=1.0,wallc=(col*1.05,'plaster'));M+=[m.at(0,0,porch/2) for m in rf]
             if lod<2:
                 zz=d+porch+.85
-                M+=[lathe([(.0,0),(.34,.0),(.36,.06),(.20,.10),(0,.12)],14,mix(cc,TERRA,.4),'marble').xf(trs((0,0,0),0,math.pi/2)).at(x,y,zz-.0) for x,y,cc in((0,r-.75,g['dye']),)]
-                for z in np.linspace(-d-.2,d+porch+.4,6):M.append(lathe([(.24,0),(.16,.25),(.24,.5),(.30,.95),(.18,1.2),(.22,1.45),(.14,1.7),(0,1.78)],10,mix(TERRA,g['dye2'],.25),'marble',(0,r+.1,z)))
+                for z in np.linspace(-d+.6,d+porch+.2,3):M.append(lathe([(.24,0),(.16,.25),(.24,.5),(.30,.95),(.18,1.2),(.22,1.45),(.14,1.7),(0,1.78)],10,mix(TERRA*.7,g['dye2'],.3),'marble',(0,r+.1,z)))
                 for s_ in(1,-1):
                     for z in np.linspace(-d-.6,d+porch+.7,14):M.append(tg(lathe([(.17,0),(.15,.05),(0,.07)],9,mix(g['dye'],TERRA,.4),'marble').xf(trs((0,0,0),s_*math.pi/2,0)).xf(trs((0,0,0),0,0)).at(s_*(w+1.12),yt-.35,z),'marble'))
     return grime(bake(J([m for m in M if m is not None and m is not False]),2.4,(16,10,7)[lod]),.9,.28)
