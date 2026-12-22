@@ -2,10 +2,14 @@
 
 **Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use an isolated campaign in the main game. World tools affect the active save. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub 59fbdf3b · Mac 8471c8d3 · [Play](http://127.0.0.1:8126/) · release 2026-12-22T23-07-00-225Z. Five chunks passed bundle smoke. Server logged the release switch.
+**Playable checkpoint** · GitHub 69226485 · Mac 1057897a · [Play](http://127.0.0.1:8126/) · release 2026-12-22T23-21-51-911Z. Five chunks passed bundle smoke. Server logged the release switch.
 
 ## December 22 delivery checklist
 
+- [x] 69226485 · Rival invasions muster during scouting and march on refusal or expiry. Cancel if unreachable before spending weapons. Trained troops take formation slots and disband at peace. Eleven invasion checks passed before formation changes, then three focused checks passed including truce cleanup. The campaign fixture sent 11 attackers and then 6 to the hall.
+- [x] Automatic work retries funded, unstaffed bridges. Five bridge checks passed. Existing supplied rival combat ships can close and board. Fourteen naval and formation checks passed.
+- [ ] Verify natural Hard campaigns produce trained armies and pitched battles. Check rival-to-rival declarations separately. Test AI planning a new crossing across disconnected banks.
+- [ ] Build and crew rival fleets from real dock resources. Verify patrols, escorted merchant traffic and interdiction on an island seed. Expose recurring goods, destinations, delivery time and profit in one trade view. Verify deliveries change local inventories and shortages.
 - [x] 4a0e6b42 · Scale conquest opening and escalation with shorter years. Normal rivals at war can attack a remembered rival hall. The player's hall retains its prior protections. Competence and society relations suites passed 23 checks.
 - [x] 59fbdf3b · Show proposed trade quantities, minimum lots and cheaper equivalent offers. Collapse minting and production controls. Players can negotiate in parallel with separate destinations. Rivals can support extra outbound deals through markets. Pending stock cannot be promised twice. Two-destination reload and three sheet checks passed. Caravan test now uses pre-pressing villages to isolate stock conservation from cask production.
 - [ ] Follow naturally occurring rival wars through siege, surrender, transfer and recovery in a real campaign. Check whether the player can see the reason for war and understand what changed without omniscient reports. Verify trade controls visually in a running settlement. Test caravan accounting alongside simultaneous production and exercise ongoing supply agreements, strategic imports and counteroffers. Remove actions without a clear player benefit.
