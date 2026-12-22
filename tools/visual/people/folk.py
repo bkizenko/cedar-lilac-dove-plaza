@@ -215,7 +215,7 @@ def man(**k):return Person(**{**dict(sex='m',muscle='max',weight='average',seed=
 def woman(**k):return Person(**{**dict(sex='f',seed=4,hem=.36,tunic='#a89a7c',cloth='cloth',band='#7c3a22',legs='#7a6248',skin='#a87752',hair='#2f1f15',flare=1.2,sleeve=.35),**k})
 def child(**k):return Person(**{**dict(sex='f',age='child',seed=11,hem=.62,vneck=.03,tunic='#a48a62',legs='#75603f',skin='#a06f4c',hair_=0,mantle=0,beads=0,sleeve=.45,flare=.8),**{a:b for a,b in k.items()}})
 def elder(**k):return man(**{**dict(age='old',muscle='average',seed=13,mantle=1,fur='#7a6a58',grey=.8,tunic='#7d6b52',hem=.40,beard=1.9,eth={'caucasian':1.}),**k})
-def eldress(**k):return woman(**{**dict(age='old',seed=15,cloth='cloth',tunic='#8f8064',band='#39424a',grey=.75,hem=.24,eth={'caucasian':.6,'asian':.4}),**k})
+def eldress(**k):return woman(**{**dict(age='old',seed=15,cloth='cloth',tunic='#8f8064',band='#6b4a2c',grey=.75,hem=.24,eth={'caucasian':.6,'asian':.4}),**k})
 if __name__=='__main__':
     import time;t0=time.time();a,b=man(),woman();F=[a,b,child(),elder(),eldress()];print('built',round(time.time()-t0,1),[(round(p.H,2),sum(len(m.t) for m,_ in p.parts)) for p in F])
     scene_reset(bg=('#b8c4cc',.75),ground=None,sun=4.2);g=box((-60,-.3,-60),(60,0,60),lin('#8d7a5c'));place_real(tg(g,'earth'),TX,'g');import bpy;bpy.data.lights['sun'].color=(1,.94,.86)
