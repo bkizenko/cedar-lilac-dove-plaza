@@ -205,6 +205,9 @@ export function councilNeedsMeals(g:Game){
  return !!t?.alive&&((t.foodLots?.fish??0)>=4||(t.items?.rawMeat??0)>=4||(t.items?.flour??0)>=4||(t.foodLots?.grain??0)>=4)
   &&reserveSeconds(g,0)<COUNCIL_MEALS.reserveSeconds;
 }
+function emptyFoodPriority(g:Game){
+ return g.state.laborPolicy==='food'&&reserveSeconds(g,0)<=0;
+}
 export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorId?: number) {
  if(team===0){simplifyCerealStock(g,0);autoUnloadCarriers(g,0);servePendingGrainRequests(g);if(eventActorId===undefined)planPlayerCookingHearth(g);}
  // Give seasonal crews their own review even when a busy kitchen succeeds.
@@ -212,7 +215,8 @@ export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorI
  // Ready meals take the next free hands and kitchen slots before restoring
  // slower upstream work. Existing paid batches retain every input and actor.
  const council=team===0&&councilNeedsMeals(g);
- if(team===0&&(council||urgentFoodResponse(g))&&urgentReadyMealInputs(g)){
+ const priority=team===0&&emptyFoodPriority(g);
+ if(team===0&&(priority||council||urgentFoodResponse(g))&&urgentReadyMealInputs(g)){
   // Reserve all currently usable urgent kitchen batches before this same
   // simulation step consumes emergency raw rations. Only follow-up admissions
   // bypass the normal review timer, and the shared worker cap bounds the loop.
@@ -224,7 +228,7 @@ export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorI
    if(!reviewPlayerMeals(g,i===0?eventActorId:undefined,i>0))break;
    dispatched=true;
   }
-  if(council&&due&&eventActorId===undefined){
+  if((priority||council)&&due&&eventActorId===undefined){
    mealReviews.set(g,{state:g.state,next:g.state.time+(dispatched?COUNCIL_MEALS.refillSeconds:COUNCIL_MEALS.retrySeconds)});
   }
   if(dispatched)return true;
@@ -245,7 +249,7 @@ function activeFoodWorkers(g:Game){return(g.state.production?.projects||[]).filt
  !isCerealRecipe(p.recipe)&&!['grindingStone','oven'].includes(PRODUCTION_RECIPES[p.recipe].workplace)&&(productionFoodOutput(p)>0||PRODUCTION_RECIPES[p.recipe].grain>0||!!PRODUCTION_RECIPES[p.recipe].outputs.flour)).length;}
 /** Pure shared admission policy: payable ready meals have priority over optional wild crafts. */
 export function urgentReadyMealInputs(g:Game){
- if(!urgentFoodResponse(g)&&!councilNeedsMeals(g))return false;
+ if(!urgentFoodResponse(g)&&!councilNeedsMeals(g)&&!emptyFoodPriority(g))return false;
  const t=g.tribe(0),food=foodInventory(t);
  return (['cookFishBulk','cookMeatBulk','cookFish','cookMeat','cookPorridge',...breadRecipes,'smokeFish','smokeMeat']as ProductionRecipe[]).some(recipe=>{
   const r=PRODUCTION_RECIPES[recipe];return productionFuelAvailable(g,0,recipe,r.wood)&&(t.survival?.waterLiters??0)>=r.water&&food.grain>=r.grain&&
@@ -364,7 +368,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const urgent = reserveSeconds(g, 0) < CEREAL_RULES.foodTargetSeconds,flow1=g.state.worldOptions?.flowFieldVersion===1;
  // COOK1: ready reserve under COOK_RULES.starvingReserve (400 s) with a raw backlog waiting (seed 178642132: grain eaten raw at 10% once the ready food ran out): any food hand may be pulled to a hearth, not only fish/cereal/forage gatherers. Auto, shared-routes worlds.
  const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
- const emergency=council||urgentFoodResponse(g)||(g.state.laborPolicy==='food'&&reserveSeconds(g,0)<=0);
+ const emergency=council||urgentFoodResponse(g)||emptyFoodPriority(g);
  const quickMeals=emergency&&urgentReadyMealInputs(g);
  const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
  const recipes: ProductionRecipe[] = [];

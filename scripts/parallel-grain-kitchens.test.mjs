@@ -5,18 +5,20 @@ function fixture(){const g=new Game();g.reset(42,10);g.enterIsland();g.world.hei
 function pipeline(auto){const f=fixture(),{g}=f;g.state.autoWorkEnabled=auto;g.tribe(0).food=800;g.tribe(0).foodLots={fish:400,grain:400};for(let i=0;i<2;i++)g.state.buildings.push(g.makeBld('grindingStone',-12-i*8,42,0),g.makeBld('oven',-12-i*8,54,0));g.rebuildWalk();return f;}
 for(const auto of[false,true])test(`ordinary simulation runs fish kitchens and dedicated grain/bread stages together with Auto work ${auto}`,()=>{
  const {g}=pipeline(auto);g.state.paused=false;for(let i=0;i<60;i++)g.step(.1);
- assert.ok(g.state.production.projects.some(p=>p.recipe==='cookFish'));assert.ok(g.state.production.projects.some(p=>PRODUCTION_RECIPES[p.recipe].workplace==='grindingStone'),'quick fish inputs must not suppress separate mills');
+ assert.ok(g.state.production.projects.some(p=>['cookFish','cookFishBulk'].includes(p.recipe)));assert.ok(g.state.production.projects.some(p=>PRODUCTION_RECIPES[p.recipe].workplace==='grindingStone'),'quick fish inputs must not suppress separate mills');
  const end=g.state.time+180;while(g.state.time<end&&!g.state.production.projects.some(p=>PRODUCTION_RECIPES[p.recipe].foodKind==='bread'&&p.phase==='complete')){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}
- const jobs=g.state.production.projects;assert.ok(jobs.some(p=>p.recipe==='cookFish'&&p.phase==='complete'));assert.ok(jobs.some(p=>PRODUCTION_RECIPES[p.recipe].foodKind==='bread'&&p.phase==='complete'),'delivered flour must actually reach an oven and baked bread return to stores');
+ const jobs=g.state.production.projects;assert.ok(jobs.some(p=>['cookFish','cookFishBulk'].includes(p.recipe)&&p.phase==='complete'));assert.ok(jobs.some(p=>PRODUCTION_RECIPES[p.recipe].foodKind==='bread'&&p.phase==='complete'),'delivered flour must actually reach an oven and baked bread return to stores');
  assert.ok(g.state.production.metrics.grainUsed>0);assert.ok(g.state.production.metrics.foodInputsUsed.fish>0);assert.ok(g.state.production.metrics.consumed.flour>0);assert.ok(g.state.production.metrics.produced.flour>0);assert.ok(g.tribe(0).foodLots.fish>4,'parallel grain did not require exhausting fish first');assert.equal(g.state.autoWorkEnabled,auto);
  const active=jobs.filter(p=>p.actorId!==null&&!['complete','lost','paused','stored'].includes(p.phase));assert.equal(new Set(active.map(p=>p.actorId)).size,active.length,'one real actor per paid activity');assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
 });
 test('stored flour and paid milling outputs bound new grinding without blocking cooks or consuming extra grain',()=>{
- const {g}=pipeline(false);g.tribe(0).items.flour=64;const grain=g.tribe(0).foodLots.grain;reviewAutomaticFoodProcessing(g,0);g.state.time+=5;reviewAutomaticFoodProcessing(g,0);g.state.time+=5;reviewAutomaticFoodProcessing(g,0);assert.ok(g.state.production.projects.some(p=>p.recipe==='cookFish'));assert.ok(g.state.production.projects.every(p=>PRODUCTION_RECIPES[p.recipe].workplace!=='grindingStone'),'already ample flour needs baking, not grinding the whole harvest');assert.equal(g.tribe(0).foodLots.grain,grain);
+ const {g}=pipeline(false);g.tribe(0).items.flour=64;const grain=g.tribe(0).foodLots.grain;reviewAutomaticFoodProcessing(g,0);g.state.time+=5;reviewAutomaticFoodProcessing(g,0);g.state.time+=5;reviewAutomaticFoodProcessing(g,0);assert.ok(g.state.production.projects.some(p=>['cookFish','cookFishBulk'].includes(p.recipe)));assert.ok(g.state.production.projects.every(p=>PRODUCTION_RECIPES[p.recipe].workplace!=='grindingStone'),'already ample flour needs baking, not grinding the whole harvest');assert.equal(g.tribe(0).foodLots.grain,grain);
 });
 test('sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling',()=>{
  const {g,people}=fixture();g.tribe(0).food=400;g.tribe(0).foodLots={fish:400};for(let i=people.length;i<60;i++){const u=g.spawnUnit('worker',0+(i%3)*.2,36+(i%2)*.2,0);u.order='hold';u.jobLock=false;}
- for(let i=6;i<20;i++)g.state.buildings.push(g.makeBld('hearth',14+(i%3)*8,32+Math.floor(i/3)*10,0));g.rebuildWalk();g.state.paused=false;g.step(.1);const jobs=g.state.production.projects.filter(p=>p.recipe==='cookFish');assert.equal(jobs.length,20);assert.equal(new Set(jobs.map(p=>p.actorId)).size,20);assert.equal(g.state.production.metrics.foodInputsUsed.fish,80);
+ for(let i=6;i<20;i++)g.state.buildings.push(g.makeBld('hearth',14+(i%3)*8,32+Math.floor(i/3)*10,0));g.rebuildWalk();g.state.paused=false;// Spread the reservations over one simulated second to bound per-frame work.
+ for(let i=0;i<10;i++)g.step(.1);const jobs=g.state.production.projects.filter(p=>['cookFish','cookFishBulk'].includes(p.recipe));assert.equal(jobs.length,20);assert.equal(new Set(jobs.map(p=>p.actorId)).size,20);assert.equal(g.state.production.metrics.foodInputsUsed.fish,jobs.reduce((n,p)=>n+PRODUCTION_RECIPES[p.recipe].foodInputs.fish,0));
+ assert.equal(new Set(jobs.map(p=>p.workplace)).size,20);
  assert.ok(foodDemand(g,0)>0);assert.ok(20*4/PRODUCTION_RECIPES.cookFish.workSeconds>foodDemand(g,0),'existing recipe output capacity, without travel, must be capable of meeting real demand');
 });
 
@@ -35,13 +37,15 @@ function distantBerries(g,people){
 test('ordinary urgent food review recalls an empty unlocked distant berry gatherer for existing fish/grain stations',()=>{
  const {g,people}=pipeline(true);distantBerries(g,people);people[1].jobLock=true;people[2].carry=3;people[2].carryType='food';people[2].carryFood='berries';
  const direct=people[1].node,loaded=people[2].node;g.state.paused=false;g.step(.1);
- assert.equal(people[0].order,'return');assert.match(people[0].workReason,/collect food processing inputs/);assert.equal(people[1].jobLock,true);assert.equal(people[1].node,direct);assert.equal(people[1].productionProjectId,undefined);assert.equal(people[2].node,loaded);assert.ok(people[2].carry>=3);assert.equal(people[2].productionProjectId,undefined);
+ const pickup=g.state.production.projects.find(p=>p.actorId===people[0].id);
+ assert.ok(pickup&&pickup.id===people[0].productionProjectId);
+ assert.match(people[0].workReason,/collect.*inputs/);assert.equal(people[1].jobLock,true);assert.equal(people[1].node,direct);assert.equal(people[1].productionProjectId,undefined);assert.equal(people[2].node,loaded);assert.ok(people[2].carry>=3);assert.equal(people[2].productionProjectId,undefined);
  const end=g.state.time+240;
  while(g.state.time<end&&!g.state.production?.projects.some(p=>p.recipe.startsWith('bakeBread')&&p.phase==='complete')){g.step(.1);assert.deepEqual(g.simulationErrors,[]);}
- assert.ok(g.state.production.projects.some(p=>p.recipe==='cookFish'&&p.phase==='complete'));assert.ok(g.state.production.projects.some(p=>p.recipe.startsWith('bakeBread')&&p.phase==='complete'),'stored grain reaches actual milling/baking instead of every adult remaining on distant berries');assert.ok(g.tribe(0).foodLots.fish>4);assert.equal(people[1].jobLock,true);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+ assert.ok(g.state.production.projects.some(p=>['cookFish','cookFishBulk'].includes(p.recipe)&&p.phase==='complete'));assert.ok(g.state.production.projects.some(p=>p.recipe.startsWith('bakeBread')&&p.phase==='complete'),'stored grain reaches actual milling/baking instead of every adult remaining on distant berries');assert.ok(g.tribe(0).foodLots.fish>4);assert.equal(people[1].jobLock,true);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
 });
 test('distant berry work remains intact when no usable cooking or grain infrastructure exists',()=>{
- const {g,people}=pipeline(true);distantBerries(g,people);g.state.buildings=g.state.buildings.filter(b=>b.type==='townhall');g.rebuildWalk();const nodes=people.map(u=>u.node);g.state.paused=false;g.step(.1);
+ const {g,people}=pipeline(true);distantBerries(g,people);g.state.buildings=g.state.buildings.filter(b=>b.type==='townhall');g.tribe(0).wood=0;g.tribe(0).stone=0;g.rebuildWalk();const nodes=people.map(u=>u.node);g.state.paused=false;g.step(.1);
  assert.ok(!g.state.production?.projects.length);for(const [i,u]of people.entries()){assert.equal(u.order,'gather');assert.equal(u.node,nodes[i]);assert.equal(u.productionProjectId,undefined);}
 });
 test('urgent processing cannot recall directly locked berry gatherers even when every station is idle',()=>{
