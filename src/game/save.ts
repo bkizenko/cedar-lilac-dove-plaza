@@ -98,18 +98,36 @@ function saveGameAttempt(g:Game,deliberate:boolean,allowCompaction:boolean):bool
     return true;
   } catch(error) {if(allowCompaction&&expected&&quotaExceeded(error)){const result=compactLegacySaveSlots(saveStorage,expected,generation);if(result.changed&&result.status!=='superseded')return saveGameAttempt(g,deliberate,false);}return false;}
 }
+type VillageSnapshot=ReturnType<typeof encodeGame>&{savedAt?:number};
+function chooseVillage(why?:string[]){
+ let best:{raw:VillageSnapshot;game:Game}|null=null;
+ const seen=new Set<string>();
+ const stamp=(v:VillageSnapshot)=>typeof v.savedAt==='number'&&Number.isFinite(v.savedAt)?v.savedAt:0;
+ for(const [key,slot] of [[SAVE_KEY,'primary'],[SAVE_KEY+':bak','backup'],[SAVE_KEY+':protected','protected']]){
+  try{
+   const text=saveStorage.getItem(key);
+   if(!text||seen.has(text))continue;
+   seen.add(text);
+   const raw=parseStoredSave(text) as VillageSnapshot;
+   // Only a fully reconstructed village can anchor the seed. Metadata may
+   // rule out an older copy but can never authorize loading a candidate.
+   if(best){
+    const current:VillageSnapshot=best.raw;
+    if(raw?.state?.seed!==current.state.seed)continue;
+    const newer=stamp(raw)||stamp(current)?stamp(raw)>stamp(current):raw.state.time>current.state.time;
+    if(!newer)continue;
+   }
+   const game=decodeGame(raw);
+   best={raw,game};
+  }catch(e){why?.push(slot+': '+(e instanceof Error?e.message:String(e)).slice(0,160));}
+ }
+ return best;
+}
+export function loadBootVillage(why?:string[]){return chooseVillage(why)?.game??null;}
 export function loadRaw(protectedOnly=false,why?:string[]) {
-  try {
-    if(protectedOnly)return valid(saveStorage.getItem(SAVE_KEY+":protected"),true,why,'protected');
-    const copies=[[SAVE_KEY,'primary'],[SAVE_KEY+":bak",'backup'],[SAVE_KEY+":protected",'protected']].map(([k,n])=>valid(saveStorage.getItem(k),true,why,n)).filter(d=>d!==null);
-    const active=copies[0];if(!active)return null;
-    const same=copies.filter(d=>d.state.seed===active.state.seed);
-    return same.reduce((best,d)=>{
-      const stamp=(v:typeof d)=>typeof v.savedAt==="number"&&Number.isFinite(v.savedAt)?v.savedAt:0;
-      const newer=stamp(d)||stamp(best)?stamp(d)>stamp(best):d.state.time>best.state.time;
-      return newer?d:best;
-    },active);
-  } catch {return null;}
+ if(!protectedOnly)return chooseVillage(why)?.raw??null;
+ try{return valid(saveStorage.getItem(SAVE_KEY+':protected'),true,why,'protected');}
+ catch{return null;}
 }
 /** Total characters held in the three active slots (boot size guard). */
 export function saveSlotChars(){let n=0;for(const k of [SAVE_KEY,SAVE_KEY+":bak",SAVE_KEY+":protected"]){try{n+=saveStorage.getItem(k)?.length??0;}catch{/* unreadable slot counts as 0 */}}return n;}

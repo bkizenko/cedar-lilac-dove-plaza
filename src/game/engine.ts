@@ -76,7 +76,7 @@ import { GameAudio } from "./audio";
 import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
 import { updateRestoreIssue, decideRestore, beginRestoreAttempt, clearRestoreAttempt, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
-import { labSaveKey, saveGame, loadRaw, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
+import { labSaveKey, saveGame, loadRaw, loadBootVillage, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
 import type { BldType, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
@@ -544,15 +544,19 @@ export class Engine {
       return;
     }
     this.restoreFailure=null;
-    const present=hasSave();let saved:ReturnType<typeof loadRaw>=null,restoredVillage=false;
+    const present=hasSave();let saved:ReturnType<typeof loadBootVillage>=null,restoredVillage=false;
     if(!present||opts.skipRestore)clearRestoreAttempt(browserMarkStore()); // nothing to restore: no stale marker may outlive this start
     if(present){
       const mark=browserMarkStore();
-      const interrupted=opts.skipRestore?false:beginRestoreAttempt(mark,Date.now());
+      // Never plant a boot-loop marker on storage that cannot clear it.
+      // Leave held saves untouched if recovery cannot safely rotate slots.
+      const canClear=typeof mark.removeItem==='function';
+      const interrupted=opts.skipRestore||!canClear?false:beginRestoreAttempt(mark,Date.now());
       const chars=saveSlotChars(),reasons:string[]=[];
-      if(!opts.skipRestore&&!interrupted&&chars<=MAX_RESTORE_CHARS){try{saved=loadRaw(false,reasons);}catch(e){reasons.push(e instanceof Error?e.message:String(e));}}
+      if(!opts.skipRestore&&!interrupted&&chars<=MAX_RESTORE_CHARS){try{saved=loadBootVillage(reasons);}catch(e){reasons.push(e instanceof Error?e.message:String(e));}}
       const decision=decideRestore({skipRestore:!!opts.skipRestore,present,interrupted,chars,loadable:!!saved,reasons});
       if(decision.action==='fresh'){
+        if(!canClear)throw new Error('The saved village could not be restored safely. Storage cannot clear recovery markers. The original remains in place.');
         saved=null;
         const q=decision.quarantine?quarantineSlots(saveStorage,SAVE_KEY,[{slot:'primary',slotKey:SAVE_KEY},{slot:'backup',slotKey:SAVE_KEY+':bak'},{slot:'protected',slotKey:SAVE_KEY+':protected'}],decision.failure??'new game after skipped restore',Date.now()):{kept:0,unsafe:[]};
         if(decision.failure)this.restoreFailure={reason:decision.failure+(q.unsafe.length?'; the originals were left in place because a spare copy could not be written':''),kept:q.kept,unsafe:q.unsafe};
@@ -561,7 +565,7 @@ export class Engine {
     }
     const storedVillage=restoredVillage;
     try {
-      if(saved){loadProgress.reach('save');this.game=decodeGame(saved);this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
+      if(saved){loadProgress.reach('save');this.game=saved;this.profile.personMethods.attach(this.game);this.game.quality=this.view.quality;this.bindNativeCallbacks(this.game);}
       else {loadProgress.reach('terrain');this.game.reset(undefined,FIRST_BOOT_GENERATION,{difficulty:'normal'});this.game.awaitingStart = true;}
       if(this.game.awaitingStart)this.game.enterIsland();
       this.game.state.paused = false; // the village starts running; pausing is the player's choice

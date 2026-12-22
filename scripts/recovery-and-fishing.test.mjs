@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {decodeGame,encodeGame} from '../src/game/persistence.ts';
-import {saveGame,loadRaw} from '../src/game/save.ts';
+import {saveGame,loadRaw,loadBootVillage} from '../src/game/save.ts';
 import {SAVE_KEY,HALF,MAP} from '../src/game/constants.ts';
 import {staffDock,fishingReport,renewFish} from '../src/game/fishing.ts';
 import {villageAppeal} from '../src/game/migration.ts';
@@ -63,3 +63,25 @@ test('recall physically escapes a blocked navigation cell before resolving the h
  assert.equal(u.recalled,undefined);assert.ok(g.buildingWorkReached(u,hall));
  assert.ok(Math.hypot(u.x-origin.x,u.z-origin.z)>1);assert.equal(u.carry,0);assert.equal(g.tribe(0).wood,before+9);
 });
+
+test('boot keeps a valid primary through newer damaged and unrelated copies without writing',()=>storage(map=>{
+ const {g}=fixture(),raw=encodeGame(g);
+ raw.savedAt=100;
+ map.set(SAVE_KEY,JSON.stringify(raw));
+ map.set(SAVE_KEY+':bak',JSON.stringify({...raw,savedAt:200,version:-1}));
+ map.set(SAVE_KEY+':protected',JSON.stringify({...raw,savedAt:300,state:{...raw.state,seed:654321}}));
+ const before=[...map],reasons=[],loaded=loadBootVillage(reasons);
+ assert.equal(loaded.state.seed,g.state.seed);
+ assert.equal(loaded.state.time,g.state.time);
+ assert.match(reasons[0],/^backup:/);
+ assert.deepEqual([...map],before);
+}));
+test('damaged primary can fall back to a newer valid protected copy of the backup village',()=>storage(map=>{
+ const {g}=fixture();
+ map.set(SAVE_KEY,'{bad');
+ g.state.time=100;map.set(SAVE_KEY+':bak',JSON.stringify({...encodeGame(g),savedAt:100}));
+ g.state.time=200;map.set(SAVE_KEY+':protected',JSON.stringify({...encodeGame(g),savedAt:200}));
+ const before=[...map],loaded=loadBootVillage();
+ assert.equal(loaded.state.time,200);
+ assert.deepEqual([...map],before);
+}));
