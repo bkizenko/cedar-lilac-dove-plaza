@@ -50,9 +50,9 @@ export const CLIPS:Record<ClipId,Clip>={
  // and a flight phase (root rises twice a cycle while both feet are off the ground). Phase from distance like the walk; blended by speed (see gaitBlend).
  run:{id:'run',period:1,strideMetres:2.6,lock:1,events:[{at:.0,kind:'dust',count:1,needsDrySurface:true,at3:[-.1,0,0]},{at:.5,kind:'dust',count:1,needsDrySurface:true,at3:[.1,0,0]}],keys:[
   k(0,{legL:[-30,0,RUN_ADD],legR:[28,0,-RUN_ADD],armR:[-64,0,-12],armL:[42,0,10],hips:[0,-9,0],spine:[14,9,0],head:[-9,0,0],root:[0,0,0]}),
-  k(.25,{legL:[8,0,RUN_ADD],legR:[-36,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.04,.01]}),
+  k(.25,{legL:[8,0,RUN_ADD],legR:[-52,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.05,.01]}),
   k(.5,{legL:[28,0,RUN_ADD],legR:[-30,0,-RUN_ADD],armL:[-64,0,12],armR:[42,0,-10],hips:[0,9,0],spine:[14,-9,0],head:[-9,0,0],root:[0,0,0]}),
-  k(.75,{legL:[-36,0,RUN_ADD],legR:[8,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.04,.01]}),
+  k(.75,{legL:[-52,0,RUN_ADD],legR:[8,0,-RUN_ADD],armR:[-14,0,-10],armL:[-14,0,10],hips:[0,0,0],spine:[15,0,0],head:[-9,0,0],root:[0,.05,.01]}),
   k(1,{legL:[-30,0,RUN_ADD],legR:[28,0,-RUN_ADD],armR:[-64,0,-12],armL:[42,0,10],hips:[0,-9,0],spine:[14,9,0],head:[-9,0,0],root:[0,0,0]})]},
  carry:{id:'carry',period:1,strideMetres:1.1,lock:1,events:[{at:0,kind:'dust',count:1,needsDrySurface:true,at3:[-.1,0,0]},{at:.5,kind:'dust',count:1,needsDrySurface:true,at3:[.1,0,0]}],keys:[
   k(0,{legL:[20,0,GAIT_ADD],legR:[-20,0,-GAIT_ADD],armL:[-55,0,8],armR:[-55,0,-8],spine:[4,0,0],root:[0,0,0]}),k(.25,{legL:[0,0,GAIT_ADD],legR:[0,0,-GAIT_ADD],armL:[-58,0,8],armR:[-58,0,-8],spine:[5,0,0],root:[0,.02,0]}),
@@ -206,7 +206,9 @@ export function samplePose(clip:Clip,phase:number,v:Variation={phaseOffset:0,spe
   if(style)carryPose(out,style.id,style.mass,ph,v.amplitude);
   else{for(const p of['legL','legR'] as Part[])out.parts[p][0]*=g.strideScale;out.root[1]*=g.bobScale;out.parts.spine[0]+=g.leanDeg*d;}
  }
- if(clip.lock){const lo=Math.min(legRaise(out.parts.legL),legRaise(out.parts.legR));if(lo>0)out.root[1]-=lo*clip.lock;}
+ if(clip.lock){const lo=Math.min(legRaise(out.parts.legL),legRaise(out.parts.legR));// During a sprint the support leg releases through the airborne phase.
+ const contact=clip.id==='run'?1-Math.sin(2*Math.PI*ph)**2:1;
+ if(lo>0)out.root[1]-=lo*clip.lock*contact;}
  return out;
 }
 /** How far a rigid leg's foot rises above the ground when the leg is rotated (rx forward/back, rz splay); leg length .5. */

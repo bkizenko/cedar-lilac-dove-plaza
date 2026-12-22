@@ -1,3 +1,5 @@
+import {plotArea} from './plots';
+import {recordLocalFood} from './settlements/economy';
 import {ageCostFor} from './ladder/ladderE';
 import {storageLossFactor} from './extensions';
 import {BREWING_RULES} from './brewing';
@@ -64,7 +66,7 @@ import { climateAt } from "./ecology";
 import { wonderEffect } from "./wonderEffects";
 
 export function storehouses(g: Game, team: number) {
-  return g.state.buildings.filter(b => b.team === team && b.type === "warehouse" && g.finished(b));
+  return g.state.buildings.filter(b => b.team === team && b.hp>0 && b.type === "warehouse" && g.finished(b));
 }
 /** Game-balance nourishment knob; physical food counts and recorded eaten units remain separate. */
 export const FOOD_NOURISHMENT:Partial<Record<FoodKind,number>>={bread:1.3,freshCurd:CURD_RULES.curdNourishment,whey:CURD_RULES.wheyNourishment,smallBeer:.6,beer:.9};
@@ -97,7 +99,8 @@ export function takeFoodLot(g:Game,team:number,kind:FoodKind,amount:number){
  if(!Number.isFinite(amount)||amount<0)return false;const t=g.tribe(team),lots=foodInventory(t);if(lots[kind]+1e-9<amount)return false;
  lots[kind]=Math.max(0,lots[kind]-amount);t.food=Math.max(0,t.food-amount);t.foodLots=lots;return true;
 }
-export function receiveFood(g:Game,team:number,amount:number,kind:FoodKind="provisions",source:'receipt'|'production'='receipt') {
+export function receiveFood(g:Game,team:number,amount:number,kind:FoodKind="provisions",source:'receipt'|'production'='receipt',point?:{x:number;z:number}) {
+  if(point)recordLocalFood(g,team,point,amount,kind,FOOD_NOURISHMENT[kind]??1);
   recordSimulationEvent(g,'food_received',team,'food',amount);
   if(kind!=='grain'&&kind!=='fish'){
     recordSimulationEvent(g,'ready_food_received',team,'food',amount);
@@ -107,8 +110,12 @@ export function receiveFood(g:Game,team:number,amount:number,kind:FoodKind="prov
   const t=g.tribe(team),lots=foodInventory(t);lots[kind]+=amount;t.food+=amount;t.foodLots=lots;
 }
 function lossRates(g:Game,team:number,food:number,phase:number,includeOverflow:boolean) {
-  const stores=storehouses(g,team),scale=yearScaleOf(g.state),indoor=Math.min(1,stores.length*200*scale/Math.max(1,food));
-  const prepared=Math.min(indoor,stores.reduce((n,b)=>n+(b.storeCare||0)*200*scale,0)/Math.max(1,food));
+  const stores=storehouses(g,team),scale=yearScaleOf(g.state);
+  // Food volume is proportional to the actual floor area, matching stockCap.
+  // A large protected granary must not spoil food as though it was one hut.
+  const covered=stores.reduce((n,b)=>n+Math.floor(200*plotArea(b))*scale,0);
+  const indoor=Math.min(1,covered/Math.max(1,food));
+  const prepared=Math.min(indoor,stores.reduce((n,b)=>n+(b.storeCare||0)*Math.floor(200*plotArea(b))*scale,0)/Math.max(1,food));
   const home=g.campOf(team),Y=yearSecondsOf(g.state),time=phase===calendar(g).phase?g.state.time:Math.floor(g.state.time/Y)*Y+(phase+.5)*(Y/4);
   const {temperature,humidity}=climateAt(g,home.x,home.z,time);
   const climate=Math.max(.12,Math.min(2.8,Math.pow(2,(temperature-12)/12)*(.65+humidity*.7)));

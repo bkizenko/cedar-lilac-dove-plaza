@@ -16,7 +16,10 @@ test('loaded search queues without losing cargo, physically unloads then keeps p
 
 });
 test('discovering scout becomes actual handler with personal feed and finite capture work, without return overwrite',()=>{
- const {g,u,pen}=fixture();const a=goat(g);u.order='explore';u.goatSearchPen=pen.id;u.expedition={food:18,returning:false,forage:0};const pack=u.expedition,food=g.tribe(0).food;
+ const {g,u,pen}=fixture();
+ // Fix this success fixture's individual: generated map counts must not
+ // decide the tame roll. Dedicated domestication tests cover refusals.
+ g.state.nextId=10000;const a=goat(g);u.order='explore';u.goatSearchPen=pen.id;u.expedition={food:18,returning:false,forage:0};const pack=u.expedition,food=g.tribe(0).food;
  assert.equal(captureGoatFromSearch(g,u,pen),true);assert.equal(u.order,'hold');assert.equal(u.tamingWork.animal,a.id);assert.equal(u.expedition,pack);assert.equal(pack.food,18-HERD.tamingFood);assert.equal(g.tribe(0).food,food);assert.equal(g.state.livestock?.length||0,0);
  for(let i=0;i<2000&&u.tamingWork;i++){g.state.time+=.1;g.navBudget=40;husbandryAI(g,u,.1);}
  assert.equal(u.tamingWork,undefined,JSON.stringify({reason:u.workReason,u:{x:u.x,z:u.z,tx:u.tx,tz:u.tz,stuck:u.stuckT},pen,a:g.state.livestock?.[0]}));assert.equal(g.state.livestock.length,1);assert.equal(g.state.livestock[0].id,a.id);assert.equal(g.state.wildlife.length,0);assert.equal(u.expedition,pack,'unused actual provisions retained for physical return');assert.equal(u.order,'return');assert.equal(u.recalled,true);assert.equal(u.husbandryWork,undefined);

@@ -8,6 +8,9 @@ import type {Charter} from './schema';
 
 /** Households that asked leave to found a hearth: land hunger (M3, a crowded hall) or exile (M4, unrest at agitation or worse). */
 export type VolunteerParty={id:number;hall:number;motive:'land'|'exile';members:number[];leader:number;reason:string;at:number;expiresAt:number;reportId:number;
+ /** A chosen charter waiting for a reachable site or the original settlers. */
+ survey?:true;scoutId?:number;attempts?:number;
+ approved?:'town'|'colony'|'daughter';manualSite?:boolean;waitingFor?:string;retryAt?:number;
  /** exile: the faction's share of the adults when it asked */share?:number;/** a suggested site for the new hearth */site?:{x:number;z:number}};
 /** A player hall or post that stands on a rival frontier (frontiers.ts thresholds). `first`: ours was raised before the rival's. */
 export type FrontierClaim={site:number;kind:'hall'|'post';rival:number;x:number;z:number;since:number;strength:number;guards:number;needed:number;
@@ -31,6 +34,17 @@ export function sanitizeIncentives(r:Record<string,unknown>,out:IncentiveFields)
   for(const p of r.parties){if(ps.length>=INCENTIVE_LIMITS.parties)break;if(!obj(p)||!int(p.id)||ids.has(p.id)||!int(p.hall)||(p.motive!=='land'&&p.motive!=='exile')||!Array.isArray(p.members)||!int(p.leader)||!fin(p.at)||!fin(p.expiresAt))continue;
    const members=[...new Set(p.members.filter(int))].slice(0,INCENTIVE_LIMITS.members);if(!members.length)continue;ids.add(p.id);
    const q:VolunteerParty={id:p.id,hall:p.hall,motive:p.motive,members,leader:members.includes(p.leader)?p.leader:members[0],reason:typeof p.reason==='string'?p.reason.slice(0,400):'',at:p.at,expiresAt:p.expiresAt,reportId:int(p.reportId)?p.reportId:0};
+   if(p.approved==='town'||p.approved==='colony'||p.approved==='daughter'){
+    q.approved=p.approved;
+    if(p.survey===true&&(p.motive==='land'||p.motive==='exile')&&q.approved==='town'){
+     q.survey=true;
+     if(int(p.scoutId)&&members.includes(p.scoutId))q.scoutId=p.scoutId;
+     if(int(p.attempts))q.attempts=Math.max(0,Math.min(8,p.attempts));
+    }
+    if(p.manualSite===true&&site(p.site))q.manualSite=true;
+    if(typeof p.waitingFor==='string')q.waitingFor=p.waitingFor.slice(0,240);
+    if(fin(p.retryAt))q.retryAt=p.retryAt;
+   }
    if(fin(p.share))q.share=Math.max(0,Math.min(1,p.share));const s=site(p.site);if(s)q.site=s;ps.push(q);}
   if(ps.length)out.parties=ps;}
  if(int(r.nextPartyId)&&r.nextPartyId>0)out.nextPartyId=r.nextPartyId;

@@ -3,29 +3,33 @@ import {riverSurfaceData,type RiverCaps} from '../game/riverSurface';
 import * as THREE from 'three';
 import {lakeContains,type LocalWaterBody} from '../game/localWater';
 import type {TerrainSurface} from './terrainSurface';
-import {painterWaterFragment,painterWaterUniforms,type PainterWaterKind} from './painterWater';
+import {painterWaterFragment,painterWaterUniforms,waterCoverage,type PainterWaterKind} from './painterWater';
 export const WATER_ART_RULES={shallowMetres:.35,deepMetres:5,foamMetres:.85,waveNormalStrength:.10,glintPower:96,fallSegments:10} as const;
 export type RenderWaterBody=LocalWaterBody;
 export type RenderWaterfall={x:number;z:number;upperY:number;lowerY:number;width:number;dx:number;dz:number};
-/** style 'painterly' is the 2026 map look (painterWater.ts); 'classic' is the archived shader below, unchanged. */
+/** style 'painterly' is the 2026 map look (painterWater.ts); 'classic' is the earlier palette below with the same coast coverage. */
 export function makeDepthWater(surface:TerrainSurface,time:{value:number},falling=false,style:'classic'|'painterly'='classic',kind:PainterWaterKind='sea'){
  const uniforms=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{
-  uTime:time,uLight:{value:1},uSunDirection:{value:new THREE.Vector3(.5,1,.3).normalize()},uColor:{value:new THREE.Color('#53b5b8')},uDeep:{value:new THREE.Color('#123d61')},
+  uTime:time,uSeaLine:{value:-10000},uLight:{value:1},uSunDirection:{value:new THREE.Vector3(.5,1,.3).normalize()},uColor:{value:new THREE.Color('#53b5b8')},uDeep:{value:new THREE.Color('#123d61')},
   uHeights:{value:surface.heights},uTerrainSize:{value:surface.size},uSegments:{value:surface.segments},uFalling:{value:falling?1:0},
  }]);
  // Keep the scene's single clock reference (UniformsUtils normally clones it).
  uniforms.uTime=time;uniforms.uHeights={value:surface.heights};
  if(style==='painterly')Object.assign(uniforms,painterWaterUniforms());
  if(surface.banks)Object.assign(uniforms,surface.banks.uniforms);if(surface.bankCuts)Object.assign(uniforms,surface.bankCuts.uniforms);
- return new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,side:THREE.DoubleSide,uniforms,
+ return new THREE.ShaderMaterial({transparent:true,depthWrite:false,forceSinglePass:true,fog:true,side:THREE.DoubleSide,uniforms,
  vertexShader:`varying vec3 vWPos;varying vec2 vWaterUv;
+  ${kind==='river'?'attribute float tributaryFade;varying float vJoin;':''}
   #include <fog_pars_vertex>
-  void main(){vec4 w=modelMatrix*vec4(position,1.);vWPos=w.xyz;vWaterUv=uv;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+  void main(){vec4 w=modelMatrix*vec4(position,1.);vWPos=w.xyz;vWaterUv=uv;
+  ${kind==='river'?'vJoin=tributaryFade;':''}
+  vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
   }`,
  fragmentShader:style==='painterly'?painterWaterFragment(surface,falling,falling?'fall':kind):`uniform float uTime;uniform float uLight;uniform vec3 uSunDirection;uniform vec3 uColor;uniform vec3 uDeep;uniform sampler2D uHeights;
-  uniform float uTerrainSize;uniform float uSegments;uniform float uFalling;
+  uniform float uTerrainSize;uniform float uSegments;uniform float uFalling;uniform float uSeaLine;
   varying vec3 vWPos;varying vec2 vWaterUv;
+  ${kind==='river'?'varying float vJoin;':''}
   ${surface.banks?.glsl??''}
   ${surface.bankCuts?.glsl??''}
   #include <fog_pars_fragment>
@@ -41,8 +45,7 @@ export function makeDepthWater(surface:TerrainSurface,time:{value:number},fallin
    return ${surface.banks?'refinedExcavationHeight(worldXZ,refinedBankHeight(worldXZ,base))':'base'};
   }
   void main(){
-   float depth=max(0.,vWPos.y-bedHeight(vWPos.xz));
-   if(uFalling<.5&&depth<.015)discard;
+   ${waterCoverage(falling,kind==='river')}
    float phaseX=vWPos.x*.52+vWPos.z*.13+uTime*1.3,phaseZ=vWPos.z*.43-vWPos.x*.17+uTime*.9;
    vec3 n=normalize(vec3(cos(phaseX)*${WATER_ART_RULES.waveNormalStrength.toFixed(3)},1.,sin(phaseZ)*${WATER_ART_RULES.waveNormalStrength.toFixed(3)}));
    vec3 viewDir=normalize(cameraPosition-vWPos);
@@ -53,8 +56,8 @@ export function makeDepthWater(surface:TerrainSurface,time:{value:number},fallin
    float glint=pow(max(0.,dot(reflect(-uSunDirection,n),viewDir)),${WATER_ART_RULES.glintPower.toFixed(1)});
    col+=vec3(1.,.91,.69)*glint*.85;
    float shore=1.-smoothstep(.06,${WATER_ART_RULES.foamMetres.toFixed(2)},depth);
-   float wash=.55+.45*sin(depth*12.-uTime*1.6+sin(vWPos.x*.8+vWPos.z*.6));
-   float foam=shore*smoothstep(.35,.9,wash)*.28;
+   float foam=0.;
+   if(shore>.0)foam=shore*smoothstep(.4,.85,flowNoise(vWPos.xz*1.4+vec2(.13,-.09)*uTime))*.3;
    float fallAlpha=1.;
    if(uFalling>.5){
     vec2 flow=vec2(vWaterUv.x*7.,vWaterUv.y*9.+uTime*1.7);
@@ -67,8 +70,8 @@ export function makeDepthWater(surface:TerrainSurface,time:{value:number},fallin
     foam=smoothstep(.65,1.,1.-vWaterUv.y)*(.2+smallFlow*.45);
    }
    col=mix(col,vec3(.88,.94,.89),foam);
-   float alpha=uFalling>.5?fallAlpha:mix(.77,.96,smoothstep(0.,5.,depth))+fres*.025;
-   gl_FragColor=vec4(col*uLight,clamp(alpha,0.,.98));
+   float alpha=uFalling>.5?fallAlpha:mix(.58,.96,smoothstep(0.,5.,max(layer,0.)))+fres*.025;
+   gl_FragColor=vec4(col*uLight,coverage*clamp(alpha,0.,.98));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    #include <fog_fragment>
@@ -145,6 +148,33 @@ export function smoothRiverPoints(points:{x:number;y:number;z:number;w?:number}[
   for(let i=0;i<pts.length;i++){if(i)run+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);const t=Math.min(1,run/taperLen),k=.5+.5*t*t*(3-2*t);pts[i].w*=k;}}
  return pts;
 }
+/** Only a tributary whose tip actually lands within another channel fades.
+ * The generator snaps its last point onto the receiving centreline. Preserve
+ * free ends, round springs and lakes. The byte follows the real strip UV,
+ * including any triangles cut during lake clipping. */
+function fadeTributary(geo:THREE.BufferGeometry,body:Extract<RenderWaterBody,{kind:'river'}>,bodies:RenderWaterBody[]){
+ const uv=geo.getAttribute('uv'),fade=new Uint8Array(uv.count);
+ geo.setAttribute('tributaryFade',new THREE.BufferAttribute(fade,1,true));
+ if(body.surfaceVersion!==2||body.endCap==='round')return;
+ const p=body.pts[body.pts.length-1];
+ for(const other of bodies){
+  if(other===body||other.kind!=='river')continue;
+  for(let i=1;i<other.pts.length;i++){
+   const a=other.pts[i-1],b=other.pts[i],dx=b.x-a.x,dz=b.z-a.z;
+   const t=((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1);
+   if(t<0||t>1||Math.abs(p.x-a.x-dx*t)>.01||Math.abs(p.z-a.z-dz*t)>.01||Math.abs(p.y-a.y-(b.y-a.y)*t)>.12)continue;
+   const width=(a.w??other.width)*(1-t)+(b.w??other.width)*t;
+   let arc=0;
+   for(let j=1;j<body.pts.length;j++)arc+=Math.hypot(body.pts[j].x-body.pts[j-1].x,body.pts[j].z-body.pts[j-1].z);
+   const blend=Math.min(arc*.35,width*.45);
+   if(blend>0)for(let j=0;j<uv.count;j++){
+    const dist=arc-uv.getY(j)*Math.max(1,body.width);
+    if(dist<blend)fade[j]=Math.round(255*(1-Math.max(0,dist)/blend));
+   }
+   return;
+  }
+ }
+}
 export function addLocalWaters(group:THREE.Group,bodies:RenderWaterBody[],falls:RenderWaterfall[],waterMaterial:THREE.Material,fallMaterial:THREE.Material,riverMaterial:THREE.Material=waterMaterial){drainSteps(addLocalWatersSteps(group,bodies,falls,waterMaterial,fallMaterial,riverMaterial));}
 /** addLocalWaters, one water body at a time: yields a 0..1 fraction after each. Same meshes. */
 export function* addLocalWatersSteps(group:THREE.Group,bodies:RenderWaterBody[],falls:RenderWaterfall[],waterMaterial:THREE.Material,fallMaterial:THREE.Material,riverMaterial:THREE.Material=waterMaterial):Steps<void>{
@@ -156,8 +186,13 @@ export function* addLocalWatersSteps(group:THREE.Group,bodies:RenderWaterBody[],
    let geo:THREE.BufferGeometry;
    if(body.shoreline?.length){const shape=new THREE.Shape();body.shoreline.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();geo=new THREE.ShapeGeometry(shape);geo.rotateX(-Math.PI/2);mesh=new THREE.Mesh(geo,waterMaterial);mesh.position.y=body.surfaceY;}
    else {geo=new THREE.CircleGeometry(body.rx,64);geo.rotateX(-Math.PI/2);geo.scale(1,1,body.rz/body.rx);mesh=new THREE.Mesh(geo,waterMaterial);mesh.position.set(body.x,body.surfaceY,body.z);}
-  }else{if(body.pts.length<2)continue;mesh=new THREE.Mesh(clippedRiverGeometry(body.surfaceVersion===2?body.pts:smoothRiverPoints(body.pts,body.width),body.width,lakes,body.surfaceVersion===2?body:undefined),riverMaterial);}
-  mesh.name=`water-${body.kind}-${body.id}`;mesh.renderOrder=1;mesh.raycast=()=>{};group.add(mesh);
+  }else{
+   if(body.pts.length<2)continue;
+   const geo=clippedRiverGeometry(body.surfaceVersion===2?body.pts:smoothRiverPoints(body.pts,body.width),body.width,lakes,body.surfaceVersion===2?body:undefined);
+   fadeTributary(geo,body,bodies);
+   mesh=new THREE.Mesh(geo,riverMaterial);
+  }
+  mesh.name=`water-${body.kind}-${body.id}`;mesh.renderOrder=body.kind==='lake'?1.1:1.2;mesh.raycast=()=>{};group.add(mesh);
  }
  for(const [index,fall] of falls.entries()){
   const pts=Array.from({length:WATER_ART_RULES.fallSegments+1},(_,i)=>{const t=i/WATER_ART_RULES.fallSegments;return {x:fall.x+fall.dx*t,z:fall.z+fall.dz*t,y:fall.upperY+(fall.lowerY-fall.upperY)*t};});

@@ -5,21 +5,19 @@ import {readFileSync} from 'node:fs';
 // Numbers come from the BT5 rect measurements; the model is conservative, a real browser pass is still owed (see the UI3 report).
 const rd=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const party=rd('../src/ui/settlements/settlements.css'),partyTsx=rd('../src/ui/settlements/SettlementsHud.tsx');
-const hud=rd('../src/ui/hearth/HudHearth.tsx'),dock=rd('../src/ui/hearth/HandleDock.tsx'),glance=rd('../src/ui/hearth/glance.css'),glanceTsx=rd('../src/ui/hearth/glance.tsx');
+const hud=rd('../src/ui/hearth/HudHearth.tsx'),glance=rd('../src/ui/hearth/glance.css'),glanceTsx=rd('../src/ui/hearth/glance.tsx');
 const css=rd('../src/ui/hearth/hearth.css'),sim=rd('../src/game/sim.ts');
 const rect=(x,y,w,h)=>({x,y,w,h}),hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const VIEWS=[[1024,768],[1366,768],[1920,1080],[390,844]];
 test('BT5-1: the party offer lives in the handle dock (no absolute/fixed element that can cover the tray, handles or speed bar)',()=>{
- // no floating rule is left for the banner or the chip
- for(const m of party.matchAll(/\.hw-party-(banner|chip)[^{]*\{([^}]*)\}/g))assert.doesNotMatch(m[2],/position\s*:\s*(absolute|fixed)|z-index/,m[0]);
- assert.doesNotMatch(party,/\.hw-party-chip/);
- // rendered as a DockSlot (a handle plus a panel in the dock's own flex column) and mounted inside <HandleDock>
- assert.match(partyTsx,/<DockSlot id="party" order=\{-1\}/);
- assert.match(hud,/<HandleDock[^>]*>(\{engine&&<TutorialCard engine=\{engine\} season=\{hud\.season\}\/>\})?\{engine&&<PartyOfferBanner engine=\{engine\}\/>\}/);
- assert.doesNotMatch(hud,/<PartyOfferBanner[^>]*\/>\}\n/);
- // closes on action: any ok answer and Later shut the panel through the dock context
- assert.match(dock,/export function useDockClose/);assert.match(partyTsx,/closeDock\?\.\('party'\)/);
- assert.match(partyTsx,/Later/);
+ // A fixed notice used to cover news and controls even with the Halls panel closed.
+ assert.doesNotMatch(party+css,/\.hw-party-(notice|chip|banner)/);
+ assert.doesNotMatch(hud+partyTsx,/PartyOfferBanner|hw-party-notice|<DockSlot id="party"/);
+ assert.match(hud,/<HandleDock[^>]*>[\s\S]*<SettlementsHud/);
+ assert.match(partyTsx,/<DockSlot id="halls".*badge=\{sb.pending\+sb.alarms\}/);
+ assert.match(partyTsx,/view\.parties\.map\(p=><PartyCard/);
+ assert.match(partyTsx,/spanLabel\(p\.expiresIn\)/);
+ assert.match(partyTsx,/kind:'settlement-decision',option:id/);
  // geometry: the dock column is laid out by the dock itself (handles then panel); a 9th handle only adds one row at 1024 (2 per row, 380 wide)
  for(const [w,h] of VIEWS){
   const phone=w<=720,left=phone?74:84,top=phone?190:164,dockW=Math.min(380,w-(phone?84:100));
@@ -28,8 +26,6 @@ test('BT5-1: the party offer lives in the handle dock (no absolute/fixed element
   const handlesRect=rect(left,top,dockW,rows*54);
   if(!phone)assert.equal(hit(handlesRect,tray),false,`${w}x${h}: handles (${bottom}) vs tray`);
  }
- // the handle pulses while a party waits; reduced motion already kills animation globally in hearth.css
- assert.match(party,/\.hw-dock-handle\[aria-label\^="A party asks"\]/);
 });
 test('BT5-3: the resource strip keeps People, Food, Logs and moves the rest into a More popover at 1500px and below',()=>{
  assert.match(glanceTsx,/const SEC=new Set<string>\(\['stone','water','copper','iron'\]\)/);
@@ -60,4 +56,13 @@ test('BT5-4: the ultimatum strip stops left of the speed bar at 1024 and the doc
 });
 test('BT5-5: Defeat wording uses the hearth when the village never had a Town Hall',()=>{
  assert.match(sim,/b\.type === "townhall" && b\.team === 0\) \? "The Town Hall has fallen\." : "The hearth has gone cold and the village is no more\."/);
+});
+
+test('site selection is an explicit named button, independent of camera and cursor placement',()=>{
+ const founding=rd('../src/ui/settlements/FoundingCard.tsx');
+ assert.doesNotMatch(partyTsx+founding,/map cent(re|er)|view cent(re|er)|ghostPos|setPlacing\('townhall'\)/i);
+ assert.match(partyTsx,/<SiteAlternatives engine=/);
+ assert.match(founding,/Choose \{site.name\}/);
+ assert.match(founding,/\{site.where\}/);assert.match(founding,/\{site.why\}/);assert.match(founding,/hallRequirements\(engine.game,site\).bill/);
+ assert.match(partyTsx,/x:site.x,z:site.z,partyId:p.id,choice/);
 });

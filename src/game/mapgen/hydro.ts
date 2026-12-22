@@ -70,7 +70,7 @@ export function buildHydrology(seed: number, t: Terrain, c: Climate, preset: Pre
     // valley lakes sit on mid-size rivers; tarns sit high on gentle ground with little drainage
     if (a > 0.012 && a < 0.2 && s < 0.035) sites.push({ i, kind: 'valley', score: Math.sqrt(a) * 2 + (0.04 - s) * 6 + rand() * 0.5 });
     else if (preset.id === 'highland' && h[i] > 28 && a < 0.01 && s < 0.05) sites.push({ i, kind: 'tarn', score: 0.4 + rand() * 0.6 });
-    else if (preset.id === 'steppe' && a > 0.003 && a < 0.06 && s < 0.02) sites.push({ i, kind: 'basin', score: 0.3 + rand() * 0.5 });
+    else if ((preset.id === 'steppe' || preset.id === 'desert') && a > 0.003 && a < 0.06 && s < 0.02) sites.push({ i, kind: 'basin', score: 0.3 + rand() * 0.5 });
   }
   sites.sort((a, b) => b.score - a.score);
   for (const s of sites) {
@@ -80,7 +80,7 @@ export function buildHydrology(seed: number, t: Terrain, c: Climate, preset: Pre
     dug.push({ x, z, kind: s.kind });
     const r = flow.rec[s.i], dirx = r >= 0 ? px(r) - x : 1, dirz = r >= 0 ? pz(r) - z : 0, len = Math.hypot(dirx, dirz) || 1, ca = dirx / len, sa = dirz / len;
     const scale = size / 1040;
-    const major = (s.kind === 'valley' ? R(38, 78) : s.kind === 'tarn' ? R(20, 40) : R(45, 85)) * scale * (preset.id === 'lakeland' ? 1.25 : 1);
+    const major = (s.kind === 'valley' ? R(38, 78) : s.kind === 'tarn' ? R(20, 40) : R(45, 85)) * scale * (preset.id === 'lakeland' ? 1.25 : preset.id === 'desert' ? 0.55 : 1);
     const minor = major * R(0.42, 0.8), depth = s.kind === 'tarn' ? R(2.6, 4.5) : R(3.2, 6.5), pad = Math.max(major, minor) * 1.9;
     for (let zz = Math.max(0, Math.floor((z + pad + half) / cell)); zz >= Math.max(0, Math.floor((z - pad + half) / cell)); zz--) {
       for (let xx = Math.max(0, Math.floor((x - pad + half) / cell)); xx <= Math.min(n - 1, Math.floor((x + pad + half) / cell)); xx++) {
@@ -111,10 +111,17 @@ export function buildHydrology(seed: number, t: Terrain, c: Climate, preset: Pre
     st.sz += pz(i);
     st.cells.push(i);
   }
+  // A closed hollow between two dunes does not make an oasis. Only the
+  // deepest, best supplied basins retain open water through the dry season.
+  const desert = preset.id === 'desert';
+  if (desert) {
+    const supply = (st: typeof stats[number]) => st.cells.reduce((peak, i) => Math.max(peak, acc[i]), 0) * st.max;
+    stats.sort((a, b) => supply(b) - supply(a));
+  }
   stats.forEach((st, k) => {
     if (!st.cells.length) return;
     const areaM2 = st.cells.length * area;
-    if (areaM2 >= 420 && st.max >= 0.7) {
+    if (areaM2 >= 420 && st.max >= 0.7 && (!desert || lakes.length < wanted)) {
       const id = `lake-${lakes.length}`;
       const kinds = dug.find(d => Math.hypot(d.x - st.sx / st.cells.length, d.z - st.sz / st.cells.length) < 120)?.kind ?? 'basin';
       lakes.push({ id, cells: st.cells, level: st.level, x: st.sx / st.cells.length, z: st.sz / st.cells.length, areaM2, depth: st.max, kind: kinds });
@@ -129,7 +136,7 @@ export function buildHydrology(seed: number, t: Terrain, c: Climate, preset: Pre
   const landCells: number[] = [];
   for (let i = 0; i < total; i++) if (!sea[i] && lakeMask[i] < 0 && t.signed[i] > cell * 0.8) landCells.push(i);
   const accSorted = landCells.map(i => acc[i]).sort((a, b) => a - b);
-  const density = clamp(0.03 * preset.riverDensity, 0.012, 0.07);
+  const density = clamp(0.03 * preset.riverDensity, desert ? 0.006 : 0.012, 0.07);
   const threshold = accSorted[Math.max(0, Math.floor(accSorted.length * (1 - density)))] ?? 1e12;
   const riverCells = new Uint8Array(total);
   // streams are born higher up in ranges and uplands (orographic rain, steep catchments), so mountain

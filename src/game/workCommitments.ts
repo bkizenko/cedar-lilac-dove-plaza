@@ -6,3 +6,15 @@ export function hasTaskCommitment(u:Unit,except?:CommittedTask){
  for(const key of COMMITTED_TASKS){if(key==='wildWorkId'&&u.wildWorkPaused)continue;if(key==='draftCartOrder'&&u.draftCartOrder?.paused)continue;if(key==='copperStudy'&&u.copperStudy?.paused)continue;if(key==='armorRepair'&&u.armorRepair?.phase==='paused')continue;if(key==='garmentRepair'&&u.garmentRepair?.phase==='paused')continue;if(key==='packPastureOrder'&&u.packPastureOrder?.phase==='queued')continue;if(key==='housingUse'&&u.housingUse?.paused)continue;if(key==='practicalHelper'&&u.practicalHelper?.phase==='paused')continue;if(key==='productionApprentice'&&u.productionApprentice&&['paused','waiting'].includes(u.productionApprentice.phase))continue;if(key!==except&&u[key])return true;}
  return false;
 }
+
+/** Secondary planners can redirect ordinary work. A manual move keeps its
+ * station flag on arrival until the player gives the person another order.
+ * An unmarked hold is also the ordinary starting state of a manual camp. */
+export function availableToPlanner(u:Unit, except?:CommittedTask){
+ return !u.jobLock && !u.stationOnArrival && u.buildOrder===undefined && !u.constructionQueue &&
+   !u.resting && !u.shelterId && !u.recalled && !u.emergency && !u.expedition && !u.scout &&
+   !u.envoy && !u.visit && !u.trade && !u.foundingJourney && !u.tributeJourney &&
+   u.escortId===undefined && u.drill==null && !u.carry && !u.huntOnly &&
+   (u.order==='idle'||u.order==='hold'||u.order==='gather') &&
+   !Object.values(u.itemCargo||{}).some(n=>n>0) && !hasTaskCommitment(u,except);
+}

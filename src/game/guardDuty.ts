@@ -42,7 +42,7 @@ export function towerGuardIssue(g:Game,u:Unit|undefined,buildingId:number){
 /** Man a watchtower: the guard walks to its foot and stays; crew raise its rate of fire and reach. */
 export function assignTowerGuard(g:Game,unitId:number,buildingId:number){
  const u=g.state.units.find(p=>p.id===unitId),issue=guardDutyIssue(g,u,'tower')||towerGuardIssue(g,u,buildingId);if(issue||!u)return {accepted:false,reason:issue||'No available person'};
- const b=towerOf(g,buildingId)!,spot=g.nearestWalk(u,b.x,b.z+b.d*.5+1)||{x:b.x,z:b.z+b.d*.5+1};
+ const b=towerOf(g,buildingId)!,spot=g.interactionSpot(u,b)||g.nearestWalk(u,b.x,b.z+b.d*.5+1);if(!spot)return {accepted:false,reason:'No reachable tower frontage'};
  const r=assignGuardDuty(g,unitId,'post',spot.x,spot.z);if(!r.accepted)return r;
  const d=duties(g).find(p=>p.unitId===unitId)!;d.kind='tower';d.buildingId=buildingId;u.workReason='Manning a watchtower';return {accepted:true,reason:''};
 }

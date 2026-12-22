@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {ClayOrderButton} from './ClayOrderButton';
 import type {Engine} from '../game/engine';
 import {fishWaterReach,waterReachReport,workReachClay,type WaterReach} from '../game/waterReach';
 
@@ -12,7 +13,7 @@ function Stock({name,amount,capacity}:{name:string;amount:number;capacity:number
 export function WaterReachPanel({engine,reach}:{engine:Engine;reach:WaterReach}){
  const game=engine.game,second=Math.floor(game.state.time);
  const [revision,setRevision]=useState(0);
- const report=useMemo(()=>waterReachReport(game,reach),[game,reach,second,revision]);
+ const report=useMemo(()=>waterReachReport(game,reach),[game,game.state,reach,second,revision]);
  const refresh=(action:()=>unknown)=>{action();setRevision(n=>n+1);engine.pushHud();};
  const button="min-h-10 rounded-md border border-bronze/40 px-2 disabled:opacity-50";
  return <div className="mt-2 space-y-3 text-xs">
@@ -28,9 +29,8 @@ export function WaterReachPanel({engine,reach}:{engine:Engine;reach:WaterReach})
    {report.clayCapacity>0?<Stock name="Clay" amount={report.clayCount} capacity={report.clayCapacity}/>:<p>Clay bank unsurveyed.</p>}
    <div className="flex flex-wrap gap-2">
     <button className={button} disabled={!report.surveyor} title={report.surveyIssue||undefined} onClick={()=>refresh(()=>workReachClay(game,reach,true))}>Survey bank</button>
-    {report.clayCapacity>0&&<button className={button} disabled={!report.digger} title={report.clayIssue||undefined} onClick={()=>refresh(()=>workReachClay(game,reach,false))}>Dig clay</button>}
    </div>
-   {(report.clayCapacity>0?report.clayIssue:report.surveyIssue)&&<p className="text-parchment-dim">{report.clayCapacity>0?report.clayIssue:report.surveyIssue}</p>}
+   {report.clayCapacity>0?<ClayOrderButton engine={engine} bank={report.clayPlan} refresh={()=>setRevision(n=>n+1)}/>:report.surveyIssue&&<p className="text-parchment-dim">{report.surveyIssue}</p>}
   </section>
  </div>;
 }

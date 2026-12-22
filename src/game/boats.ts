@@ -49,7 +49,7 @@ export function beginRiverboat(g:Game,dock:number,team=0,unitId?:number,hullClas
  const existing=new Set(g.state.units.filter(u=>u.haulageWork).map(u=>u.id));
  if(!beginHaulageWork(g,'canoe',team,dock,unitId))return false;
  const u=g.state.units.find(u=>u.team===team&&!existing.has(u.id)&&u.haulageWork)!;
- t.wood-=BOAT_COST.wood-HAULAGE.canoe.wood;t.stone-=BOAT_COST.stone-HAULAGE.canoe.stone;u.haulageWork!.vessel=true;u.haulageWork!.duration=BOAT_COST.seconds;
+ t.wood-=BOAT_COST.wood-HAULAGE.canoe.wood;t.stone-=BOAT_COST.stone-HAULAGE.canoe.stone;u.haulageWork!.vessel=true;u.haulageWork!.duration=BOAT_COST.seconds;const project=g.state.haulageProjects?.find(p=>p.id===u.haulageWork!.projectId);if(project){project.work.vessel=true;project.work.duration=BOAT_COST.seconds;}
  if(team===0)g.banner('Building a five-seat riverboat at the dock',4);return true;
 }
 export function riverboatWaterPoint(g:Game,x:number,z:number,radius=18){

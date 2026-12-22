@@ -1,3 +1,4 @@
+import {posture} from './fieldIntel';
 import {weaponDamage} from './weaponGrades';
 import {journeyPermit,spendRaidClaim} from './rulersRuntime';
 import {raidGate,militaryBonus} from './societyRuntime';
@@ -99,7 +100,7 @@ export function rivalOperationIntent(g:Game,team:number,reserve:number):'recover
  if(g.state.units.some(u=>u.hp>0&&!isSocietyPeaceMessengerFor(g,u,team)&&g.isFoe(team,u.team)&&distance(u,home)<55))return 'defend';
  if(reserve<OPERATION_RULES.minFoodSeconds)return 'trade';
  if(planRivalRaid(g,team,reserve))return 'raid';
- if(t.ally||g.state.time<(t.compactUntil||0))return 'trade';
+ if(posture(g,team)==='trader'||t.ally||g.state.time<(t.compactUntil||0))return 'trade';
  return reserve<450?'trade':'defend';
 }
 /** Commit only actual available adults. Guards and productive residents stay home. */

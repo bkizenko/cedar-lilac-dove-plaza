@@ -12,3 +12,52 @@ test('terrain revision revalidates physical eye and stationary paused view retur
 test('impossible same-angle cold pose explicitly rejects rather than inventing full clearance',()=>{const cache=new FixedOrbitCameraCollision(),ground={size:1040,height:(x,z)=>Math.hypot(x,z)<1?0:1000},result=cache.resolve(ground,{x:0,z:0,distance:58,yaw:Math.PI/2,pitch:.38});assert.equal(result.pose,null);assert.equal(result.blocked,true);assert.ok(result.heightQueries<=R.maximumHeightQueries);});
 
 test('actual WorldView native mountain pan and zoom preserve rendered pitch without terrain edits',async()=>{const{Game}=await import('../src/game/sim.ts');const g=new Game();g.reset(42,18,{size:1040,layout:'continents'});g.enterIsland();const before=g.world.heights.slice(),n=Math.round(Math.sqrt(before.length));let peak=-Infinity,index=0;for(let i=0;i<before.length;i++){const x=-g.world.size/2+(i%n)*g.world.size/(n-1),z=-g.world.size/2+Math.floor(i/n)*g.world.size/(n-1);if(Math.abs(x)>g.world.size/2-80||Math.abs(z)>g.world.size/2-80)continue;if(before[i]>peak){peak=before[i];index=i;}}const px=-g.world.size/2+(index%n)*g.world.size/(n-1),pz=-g.world.size/2+Math.floor(index/n)*g.world.size/(n-1),ground={size:g.world.size,height:(x,z)=>Math.max(g.height(x,z),g.waterAt(x,z))},v=view(ground,{x:px-35,z:pz,dist:58});update(v);for(let x=px-35;x<=px+35;x+=1){v.look.x=x;update(v);assert.equal(v.pitch,.38);assert.equal(v.yaw,Math.PI/2);}for(const dist of[14,230,58,14]){v.dist=dist;update(v);assert.equal(v.pitch,.38);}assert.ok(peak>30);assert.deepEqual(g.world.heights,before);});
+
+test('keyboard pan and drag stay exactly level over a valley despite terrain revisions and frame-rate changes',()=>{
+  const ground={size:2080,height:(x,z)=>8+4*Math.cos(.1*x)+2*Math.sin(.2*z)};
+  const v=view(ground,{x:-55,dist:58,yaw:1.12});
+  let revision=1;
+  v.cameraGroundRevision=()=>revision;
+  update(v);
+  const y=v.camera.position.y, start=v.look.x;
+  v.pan.z=-1;
+  for(let i=0;i<160;i++){
+    if(i===40)revision++;
+    update(v,i%2?1/30:1/60);
+    assert.equal(v.camera.position.y,y);
+  }
+  assert.ok(v.look.x>start+80);
+  v.pan.z=0;
+  for(let i=0;i<60;i++){
+    v.look.z+=1.3;
+    update(v);
+    assert.equal(v.camera.position.y,y);
+  }
+  v.yaw+=.5;
+  update(v);
+  assert.equal(v.camera.position.y,y);
+  v.dist=520;
+  update(v);
+  assert.equal(v.dist,520,'full map zoom remains available');
+  v.dist=58;
+  update(v);
+  assert.equal(v.camera.position.y,y);
+});
+
+test('focus commands jump across a blocking ridge and establish a new level plane',()=>{
+  const ground={size:2080,height:x=>x>120?18:Math.max(0,110*(1-Math.abs(x)/15))};
+  const v=update(view(ground,{x:-60,dist:28}));
+  const prior=v.camera.position.y;
+  v.look.set(210,18+.4,0); // Engine.focusMinimap
+  update(v);
+  assert.equal(v.look.x,210);
+  assert.ok(Math.abs(v.camera.position.y-prior-18)<1e-9);
+  const y=v.camera.position.y;
+  v.look.x=100;
+  update(v);
+  assert.equal(v.camera.position.y,y);
+  v.look.set(-60,.5,0); // Engine.focusHome
+  update(v);
+  assert.equal(v.look.x,-60);
+  assert.equal(v.camera.position.y,prior);
+});

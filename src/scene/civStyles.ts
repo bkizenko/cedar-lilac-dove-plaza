@@ -23,7 +23,7 @@ const wave=(y:number,amp=.06,n=3):Prim=>({k:'line',w:.06,pts:Array.from({length:
 const E=(id:string,prims:Prim[],ink:'accent'|'trim'='accent'):Emblem=>({id,prims,ink});
 export const CIVS:Record<CivId,CivStyle>={
  sandrill:{id:'sandrill',name:'Sandrill',inspiration:'rock-cut desert caravan city',biome:'canyon',climate:'arid',coastal:false,course:'rockcut',roof:'flatParapet',plan:'cliffFacade',civic:'tombTemple',poorHouse:'cave mouth with a hide curtain',granary:'cellar',culturalNote:'facades cut into red cliff; water cisterns carved beside them',
-  materials:{wall:S('#c98a6c',.95,'rockcut'),wall2:S('#a9694e',.95,'rockcut'),roof:S('#b9785a',.9,'rockcut'),trim:S('#e6c7a4',.85),accent:S('#7a3b2a',.8),cloth:S('#d9a05b',.9,'cloth'),ground:S('#c07c58',1)},
+  materials:{wall:S('#c98a6c',.95,'rockcut'),wall2:S('#a9694e',.95,'ashlar'),roof:S('#b9785a',.9,'earth'),trim:S('#e6c7a4',.85,'ashlar'),accent:S('#7a3b2a',.8,'beam'),cloth:S('#d9a05b',.9,'cloth'),ground:S('#c07c58',1)},
   emblem:E('urnSteps',[poly(.3,.2,.7,.2,.7,.35,.6,.35,.6,.5,.7,.6,.65,.85,.35,.85,.3,.6,.4,.5,.4,.35,.3,.35)]),dress:{cut:'robe',headwear:'wrap',body:'#c9803c',trim:'#5a2a1a',motif:'stepped'}},
  nilemark:{id:'nilemark',name:'Nilemark',inspiration:'river-valley whitewashed mudbrick kingdom',biome:'desert',climate:'arid',coastal:false,course:'smooth',roof:'flatPalm',plan:'block',civic:'pylonTemple',poorHouse:'reed hut with a mat roof',granary:'bins',culturalNote:'battered whitewashed walls, palm-rib shade roofs, bundled-reed columns',
   materials:{wall:S('#e6dcc4',.9,'smooth'),wall2:S('#cdbf9d',.9,'brick'),roof:S('#a58a55',.95,'thatch'),trim:S('#3f78a8',.7),accent:S('#c9a23c',.55),cloth:S('#f2ece0',.9,'cloth'),ground:S('#d8c28e',1)},

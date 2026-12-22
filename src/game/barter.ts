@@ -4,7 +4,7 @@ import {refreshSettlementSites} from './settlementKnowledge';
 import {BUILDINGS} from './constants';
 import type {Building} from './types';
 import {TRADE_PRICING,partialPayment} from "./tradePricing";
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {tradeCargoCapacity} from './tradeCargo';
 import {isRivalTeam} from "./factions";
 import type { Game } from "./sim";
@@ -61,7 +61,7 @@ export function eligibleTradeCarrier(g: Game, u: Unit, automatic = false) {
       !hasTaskCommitment(u) && u.drill == null &&
       u.carry === 0 &&
       !Object.values(u.itemCargo||{}).some(n=>(n||0)>0) && !((u.waterWork?.liters||0)>0) &&
-      (automatic ? u.enslavedFrom===undefined && !u.jobLock && ["idle", "gather"].includes(u.order) : ["idle", "hold", "gather"].includes(u.order))
+      (automatic ? u.enslavedFrom===undefined && availableToPlanner(u) && ["idle", "gather"].includes(u.order) : ["idle", "hold", "gather"].includes(u.order))
   );
 }
 export function tradeCarrier(g: Game, automatic = false) {

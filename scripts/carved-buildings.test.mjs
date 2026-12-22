@@ -1,5 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {BUILDINGS} from '../src/game/constants.ts';
+import {LADDER_E_BUILDINGS} from '../src/game/ladder/industry.ts';
+import {LADDER_F_BUILDINGS} from '../src/game/ladder/electric.ts';
+import {buildingGeos} from '../src/scene/meshes.ts';
 import {specBounds,floatingParts,partsAtLod,specTriangles,partBounds,lodForDistance,renderTierForDistance,fitToFootprint,seededRandom,structuralSignature} from '../src/scene/buildingParts.ts';
 import {BUILDING_FAMILIES,generateFamily,maxStoreys} from '../src/scene/buildingFamilies.ts';
 import {CARVED_TYPES,carvedBuildingSpec,carvedVariantFor,familyForType,traditionFor,VARIANTS_PER_FAMILY} from '../src/scene/buildingStyleMap.ts';
@@ -24,7 +27,13 @@ function* allSpecs(ids=8){
 test('every carved type maps to a known family and real building ID with its unchanged footprint',()=>{
  for(const type of CARVED_TYPES){assert.ok(BUILDINGS[type],type);const m=familyForType(type,2,'temperate');assert.ok(m&&BUILDING_FAMILIES[m.family],type);}
  assert.equal(familyForType('notABuilding',2,'temperate'),null);
- for(const t of Object.keys(BUILDINGS))assert.ok(CARVED_TYPES.includes(t),'unmapped building type '+t);
+ // Industrial and electrical sites have dedicated geometry in the live renderer.
+ const native=[...LADDER_E_BUILDINGS,...LADDER_F_BUILDINGS],kits=buildingGeos();
+ assert.deepEqual(Object.keys(BUILDINGS).filter(t=>!CARVED_TYPES.includes(t)).sort(),native.sort());
+ for(const type of native)for(const part of ['roof','timber']){
+  assert.ok(kits[type][part].getAttribute('position').count>0,type+' missing '+part);
+ }
+ for(const kit of Object.values(kits))for(const geo of [kit.roof,kit.timber,kit.extra])geo?.dispose();
  for(const f of Object.keys(BUILDING_FAMILIES))assert.ok(BUILDING_FAMILIES[f].reference.length>20,f+' needs a real-world reference');
  const spec=carvedBuildingSpec({worldSeed:1,type:'house',id:4,era:2,footprint:fp('house')});assert.deepEqual(spec.footprint,fp('house'));
 });

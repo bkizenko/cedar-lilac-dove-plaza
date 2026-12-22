@@ -79,5 +79,13 @@ export function buildClimate(seed: number, t: Terrain, preset: PresetSpec, rand:
   const pct = (v: number) => { let lo = 0, hi = land.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (land[mid] < v) lo = mid + 1; else hi = mid; } return land.length ? lo / land.length : 0.5; };
   const rain = new Float32Array(total), wet = R(preset.wet[0], preset.wet[1]);
   for (let i = 0; i < total; i++) rain[i] = sea[i] ? 1 : clamp(Math.pow(pct(rainRaw[i]), 0.8) * 0.9 + 0.1 + wet, 0, 1);
+  if (preset.id === 'desert') {
+    // Mountain headwaters capture incoming moisture. The plains receive little
+    // rain themselves, even where the river downstream keeps crops alive.
+    for (let i = 0; i < total; i++) if (!sea[i]) {
+      const upland = smoothstep(12, 48, h[i]);
+      rain[i] = rain[i] * (0.38 + 0.62 * upland) + 0.2 * upland;
+    }
+  }
   return { temp, rain, wind, pole, seaTemp, span };
 }

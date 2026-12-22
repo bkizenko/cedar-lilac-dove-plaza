@@ -15,7 +15,10 @@ function standDownStoresReached(g:Game,u:Unit){
 }
 /** A withdrawing raider remains a real resident, and can still fight if attacked. */
 export function withdrawingRaider(u: Unit) {
- return u.team===3 && u.seaRaid?.phase==='retreat' && u.order!=='attack' && u.order!=='attackmove';
+ // An empty-handed lookout carrying a report back to camp is leaving.
+ // End automatic village pursuit, while still allowing explicit interception.
+ const returningScout=!!u.campReport&&u.homeCamp===u.campReport.campId&&u.order==='move'&&!u.carry&&!u.prisoner;
+ return u.team===3 && (returningScout||u.seaRaid?.phase==='retreat') && u.order!=='attack' && u.order!=='attackmove';
 }
 function threatened(g:Game,u:Unit){
  return !!u.emergency||g.state.units.some(e=>e.hp>0&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);

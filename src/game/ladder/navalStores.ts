@@ -1,5 +1,5 @@
 /** Medieval Age naval stores (ladder B, P4). Pitch pine stands are burned in a kiln into pitch (tar) with a little charcoal left over;
- * hemp stands are retted and worked at a fibre workshop into heavy rope (cable) and sailcloth. Big hulls then pay for them: a sea cog or
+ * hemp stands are retted and worked at a clothing shelter into heavy rope (cable) and sailcloth. Big hulls then pay for them: a sea cog or
  * a great galley cannot be laid down without pitch for the seams, cable for the rig and canvas for the sail (new games only).
  * Nothing is minted: every output is paid for by delivered raw goods and a paid batch. Game units, not assays. */
 import {defineRecipe} from '../recipeDefine';

@@ -336,6 +336,18 @@ export function botanicalTree(speciesId:string,variant:number,lod:Lod=0,cardScal
 }
 export function clearBotanicalCache(){for(const t of cache.values())t.geometry.dispose();cache.clear();}
 
+/** Forest batches wrap the cached attributes in their own geometry to carry
+ * instance state. Drop only the matching source, leaving shared mid-tier
+ * crown measurements and any newer geometry for the same species intact. */
+export function releaseBotanicalDetail(wrapper:THREE.BufferGeometry){
+ for(const [key,tree] of cache){
+  if(tree.geometry.attributes.position!==wrapper.attributes.position)continue;
+  cache.delete(key);
+  tree.geometry.dispose();
+  return;
+ }
+}
+
 /** Felled-tree stump: unit radius, 0.55 tall, flared foot with root buttresses, rough bark and a pale cut face with growth rings. Instance scale sets size. */
 export function botanicalStump(){
  const a=new Acc(),rnd=rngFrom(777),sides=11,bark=barkFn(SPECIES_BY_ID.oak,.31),pts:V3[]=[[0,0,0],[0,.14,0],[0,.32,0],[0,.5,0]];

@@ -25,7 +25,7 @@ export const foodSeasons=(g:Game)=>reserveSeconds(g,0)/Math.max(1,seasonSecondsO
 /** 0..1: foes standing within reach of the scope's halls. */
 export function threatLevel(g:Game,scope:Scope):number{
  const halls=hallsOf(g,scope);if(!halls.length)return 0;let n=0;
- for(const u of g.state.units)if(u.hp>0&&u.team!==0&&!u.prisoner&&g.isFoe(0,u.team)&&halls.some(h=>Math.hypot(h.x-u.x,h.z-u.z)<=ORDER_RULES.threatRadius))n++;
+ for(const u of g.state.units)if(u.hp>0&&u.team!==0&&!u.prisoner&&g.isFoe(0,u.team)&&(u.militia||u.order==='attack'||u.order==='attackmove'||(u.type!=='worker'&&u.type!=='leader'))&&halls.some(h=>Math.hypot(h.x-u.x,h.z-u.z)<=ORDER_RULES.threatRadius))n++;
  return Math.min(1,n/ORDER_RULES.threatFullAt);
 }
 export function idleAdults(g:Game,scope:Scope):number{
@@ -97,7 +97,8 @@ export function performAction(g:Game,o:StandingOrder):OrderResult{
    const name=BUILDINGS[a.type]?.name??a.type;
    if(done){report('info',`${by} ${done} ${name} put in hand (standing order).`.trim());return {ok:true,reason:'done'};}
    if(issues.length){report('notice',`could not see to the ${name}: ${issues[0]}.`);return {ok:false,reason:issues[0]};}
-   return ask(`a new ${name} is wanted; stewards only repair and extend, so place it yourself.`);
+   if(buildingsIn(g,o.scope).some(b=>b.type===a.type))return {ok:true,reason:'No repair needed'};
+   return ask(`Place a ${name} to start this order.`);
   }
   case 'requestCaravan':return ask(`${a.amount} ${a.good} wanted${a.from==='nearestSurplus'?' from the nearest surplus':''}; send a caravan.`);
   case 'callLevy':return ask(`levy of ${Math.round(a.fraction*100)}% requested; call it up yourself.`);
@@ -136,7 +137,8 @@ export function removeStandingOrder(g:Game,id:number){const r=g.state.realm;if(!
 /** Ready-made orders the panel offers (one tap to add). */
 export const ORDER_PRESETS:{id:string;label:string;when:Condition;then:Action;cooldownSeconds:number}[]=[
  {id:'famine',label:'Warn me when food runs short',when:{k:'foodSeasonsBelow',n:1},then:{k:'alert',severity:'decision'},cooldownSeconds:300},
- {id:'danger',label:'War footing when danger nears',when:{k:'threatAbove',level:.3},then:{k:'setFocus',mode:'war'},cooldownSeconds:120},
+ {id:'danger',label:'Warn me when fighters approach',when:{k:'threatAbove',level:.3},then:{k:'alert',severity:'alarm'},cooldownSeconds:120},
+ {id:'war',label:'War footing when danger nears',when:{k:'threatAbove',level:.3},then:{k:'setFocus',mode:'war'},cooldownSeconds:180},
  {id:'hall',label:'Repair the hall when damaged',when:{k:'buildingDamaged'},then:{k:'build',type:'townhall',max:1},cooldownSeconds:120},
  {id:'wood',label:'Warn me when timber is low',when:{k:'stockBelow',good:'wood' as ResKind,amount:20},then:{k:'alert',severity:'notice'},cooldownSeconds:300},
 ];

@@ -1,7 +1,7 @@
 import {detailScale,getDetailLevel,DETAIL_RULES} from '../game/detailLevel';
 import * as THREE from 'three';
 import {BOTANICAL_SPECIES,DEFAULT_SITE,VARIANTS_PER_SPECIES,pickSpecies,pickVariant,stableUnit,type BaseForm,type BotanicalSpecies,type TreeSite} from './botanicalSpecies';
-import {botanicalTree,botanicalStump,type TreeGeometry} from './treeBotany';
+import {botanicalTree,botanicalStump,releaseBotanicalDetail,type TreeGeometry} from './treeBotany';
 import {makeBotanicalMaterial,makeBotanicalFarMaterial,makeFarFade,FAR_FADE_EYE,TIER_EYE,type FarFade} from './botanicalMaterial';
 import {FillerLayer} from './fillerLayer';
 import type {StandField} from '../game/forestEcology';
@@ -17,7 +17,19 @@ export type ForestContext={marked?:(id:number)=>boolean;quality:'low'|'med'|'hig
  /** draw-distance bands (src/game/drawDistance.ts): sim trees are culled beyond this (graphics Low scales it down as before); absent = the original 700/420 m */
  farMetres?:number;/** screen-door fade span ahead of the cut-offs (0/absent = hard edge) */fadeMetres?:number;/** conservative frustum test (x,z,radius) for far-tier trees; absent = draw all */inView?:(x:number,z:number,r:number)=>boolean;filler?:ForestFiller|null};
 export type ForestNode={id:number;x:number;y:number;z:number;amount:number;scale:number;regenT:number;planted?:boolean;/** cosmetic filler tree: never a resource, never picked */filler?:true};
-export type ForestOptions={seed:number;/** ecological stands (src/game/forestEcology.ts): species, age class and size come from the stand instead of a per-tree hash; absent = the original per-tree choice */ecology?:StandField;siteAt:(x:number,z:number)=>TreeSite;baseFormAt:(id:number,x:number,z:number)=>{base:BaseForm;kind:string};/** unit wind vector the trees lean along */wind?:[number,number];nearMetres:Record<'low'|'med'|'high',number>;farMetres:number;lowFarMetres:number;stumpHeightScale:number};
+export type ForestOptions={seed:number;desert?:boolean;/** ecological stands (src/game/forestEcology.ts): species, age class and size come from the stand instead of a per-tree hash; absent = the original per-tree choice */ecology?:StandField;siteAt:(x:number,z:number)=>TreeSite;baseFormAt:(id:number,x:number,z:number)=>{base:BaseForm;kind:string};/** unit wind vector the trees lean along */wind?:[number,number];nearMetres:Record<'low'|'med'|'high',number>;farMetres:number;lowFarMetres:number;stumpHeightScale:number};
+// The meadow here is a hot alluvial bank. Keep date palms and thirsty
+// broadleaf trees near groundwater, scrub on dry slopes, snags in thin soil.
+export function desertTree(base:BaseForm,site:TreeSite,u:number){
+ if(site.waterDist<50&&site.moisture>.28&&site.slope<.4){
+  if(base==='palm')return 'datePalm';
+  if(base==='willow')return site.moisture>.55?'willow':'poplar';
+  return u<.58?'tamarisk':'acacia';
+ }
+ if(base==='stunted'||site.slope>.5)return 'juniper';
+ if(site.soil<.22&&u<.09)return 'snag';
+ return base==='scrub'?'tamarisk':u<.16?'olive':'acacia';
+}
 const BARE_FAR=new THREE.Color('#5c5148');
 /** Near-tier radii as fractions of the graphics tier's treeNear (detailLevel.ts). Full-detail count is still capped nearest-first by DETAIL_RULES.maxFullTrees and hero trees by maxHeroTrees, so a wider radius never raises the triangle budget; trees past the cap fall to the mid tier and the filler cross-fade (fadeMetres) hides the hand-over. */
 export const FOREST_LOD={fullFraction:.5,midFraction:1.45} as const;
@@ -31,7 +43,10 @@ export function tierLevels(d:number,heroD:number,d0:number,d1:number){
  return {hero:heroD>0&&d<=heroD+wh,full:d>heroD-wh&&d<=d0+w0,mid:d>d0-w0&&d<=d1+w1,far:d>d1-w1};
 }
 type Rec={sp:number;v:number;/** stand-derived size scale (ecology on); absent = the node's own scale */size?:number;sx:number;sy:number;lean:[number,number];yaw:number;hue:[number,number,number];autumn:number;timing:number};
-type Batch={mesh:THREE.InstancedMesh;state:THREE.InstancedBufferAttribute;ids:number[];capacity:number;n:number;name:string};
+type Batch={mesh:THREE.InstancedMesh;state:THREE.InstancedBufferAttribute;ids:number[];capacity:number;n:number;name:string;idle:number};
+// Keep recent close-ups warm for reversals. Age on tree refreshes, never on
+// simulation time, so this also works while the village is paused.
+const DETAIL_IDLE_REFRESHES=32;
 const AUTUMN_CACHE=new Map<string,THREE.Color>();const autumnColor=(hex:string)=>{let c=AUTUMN_CACHE.get(hex);if(!c){c=new THREE.Color(hex);AUTUMN_CACHE.set(hex,c);}return c;};
 const smooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 export class BotanicalForest{
@@ -71,7 +86,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   let r=this.recs.get(node.id);if(r)return r;
   const seed=this.o.seed,{base,kind}=this.o.baseFormAt(node.id,node.x,node.z),site=this.o.siteAt(node.x,node.z)??DEFAULT_SITE;
   const plan=this.o.ecology?this.o.ecology.plan(node.id,node.x,node.z,{planted:node.planted,filler:node.filler}):null;
-  const id=plan?plan.species:pickSpecies(base,kind,site,stableUnit(node.id,seed,41)),idx=Math.max(0,BOTANICAL_SPECIES.findIndex(s=>s.id===id)),sp=BOTANICAL_SPECIES[idx];
+  const id=this.o.desert?desertTree(base,site,stableUnit(node.id,seed,41)):plan?plan.species:pickSpecies(base,kind,site,stableUnit(node.id,seed,41)),idx=Math.max(0,BOTANICAL_SPECIES.findIndex(s=>s.id===id)),sp=BOTANICAL_SPECIES[idx];
   const v=plan?plan.variant:pickVariant(node.scale*(node.planted?.6:1),site,stableUnit(node.id,seed,43)),u=(k:number)=>stableUnit(node.id,seed,k);
   // lean: with the wind, plus a drift off steep slopes; exposed species (mountain pine, palms, olive) lean harder
   const exposure=Math.min(1,site.slope*1.4+(kind==='alpine'?.55:0)+(kind==='warm-coast'?.3:0)+sp.lean*1.6),wl=(.012+exposure*.1)*(.7+.6*u(47)),la=Math.atan2(this.wind[1],this.wind[0])+(u(49)-.5)*.9;
@@ -82,7 +97,13 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  }
  /** Leaf-card scale of the species meshes: a change drops the batches (the next sync rebuilds them from the cached geometry for that scale). Cores, trunks and cheap far crowns are unaffected. */
  private cardScale=1;
- private setCardScale(k:number){if(Math.abs(k-this.cardScale)<1e-6)return;this.cardScale=k;for(const b of this.batches.values()){this.scene.remove(b.mesh);b.mesh.dispose();}this.batches.clear();}
+ private dropBatch(key:number,b:Batch){
+  this.scene.remove(b.mesh);
+  if(key%3!==1)releaseBotanicalDetail(b.mesh.geometry);
+  b.mesh.geometry.dispose();b.mesh.dispose();
+  this.batches.delete(key);
+ }
+ private setCardScale(k:number){if(Math.abs(k-this.cardScale)<1e-6)return;this.cardScale=k;for(const [key,b] of this.batches)this.dropBatch(key,b);}
  private geometryInfo(spIdx:number){let i=this.info.get(spIdx);if(!i){i=botanicalTree(BOTANICAL_SPECIES[spIdx].id,0,1);this.info.set(spIdx,i);}return i;}
  private batch(sp:number,v:number,tier:0|1|2,needed:number){
   const key=(sp*VARIANTS_PER_SPECIES+v)*3+tier;let b=this.batches.get(key);
@@ -95,7 +116,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
   const state=new THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2);state.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iState',state);
   const mesh=new THREE.InstancedMesh(geo,material,capacity);mesh.name=name;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
   if(from){mesh.instanceMatrix.array.set(from.mesh.instanceMatrix.array);(mesh.instanceColor.array as Float32Array).set(from.mesh.instanceColor!.array as Float32Array);state.array.set(from.state.array);}
-  this.scene.add(mesh);return {mesh,state,ids:from?from.ids:[],capacity,n:from?from.n:0,name};
+  this.scene.add(mesh);return {mesh,state,ids:from?from.ids:[],capacity,n:from?from.n:0,name,idle:0};
  }
  private stumpBatch(needed:number){
   if(!this.stumps)this.stumps=this.makeBatch(botanicalStump(),'resource-stumps',Math.max(8,needed));
@@ -135,10 +156,14 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
    if(!ctx.known(node.x,node.z))continue;
    if(node.amount<=0&&!node.planted&&ctx.inField?.(node.x,node.z))continue;
    const dx=node.x-ctx.camera.x,dz=node.z-ctx.camera.z,distance=Math.hypot(dx,dz);if(distance>reach)continue;
-   const rec=this.rec(node),sp=BOTANICAL_SPECIES[rec.sp],stump=node.amount<=0&&!node.planted,fall=this.fallProgress(node.id,(node as {felledAt?:number}).felledAt,stump,!!node.filler),growth=node.planted?.18+.6*Math.max(0,1-node.regenT/120):1,s=(rec.size??node.scale)*growth*(ctx.reveal?ctx.reveal(node.x,node.z):1),eyeDistance=lift?Math.hypot(distance,lift):distance;
+   const eyeDistance=lift?Math.hypot(distance,lift):distance;
    const tier:0|1|2=node.filler?2:eyeDistance<=d0?0:eyeDistance<=d1?1:2,heroTier:0|1|2=tier===0&&eyeDistance<=heroD&&!node.filler?2:tier; // cosmetic filler never uses the pickable individual tiers
    const lv=node.filler?{hero:false,full:false,mid:false,far:true}:tierLevels(eyeDistance,heroD,d0,d1);
+   // Keep felling animation time independent of visibility. Seeded species,
+   // colour and wind records are only needed for submitted trees.
+   const stump=node.amount<=0&&!node.planted,fall=this.fallProgress(node.id,(node as {felledAt?:number}).felledAt,stump,!!node.filler);
    if(!lv.hero&&!lv.full&&!lv.mid&&ctx.inView&&!ctx.inView(node.x,node.z,10))continue;
+   const rec=this.rec(node),sp=BOTANICAL_SPECIES[rec.sp],growth=node.planted?.18+.6*Math.max(0,1-node.regenT/120):1,s=(rec.size??node.scale)*growth*(ctx.reveal?ctx.reveal(node.x,node.z):1);
    if(node.filler)fillerCounts.trees++;
    if(stump){
     if(distance>d1)continue;
@@ -204,6 +229,13 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
    }
   }
   this.fill.finish();
+  // Retire at most one expensive, unused close tier per refresh. The mid
+  // tree is also the source of the far crown dimensions, so it stays warm.
+  let released=false;
+  for(const [key,b] of this.batches){
+   if(b.n){b.idle=0;continue;}
+   if(key%3!==1&&++b.idle>=DETAIL_IDLE_REFRESHES&&!released){this.dropBatch(key,b);released=true;}
+  }
   for(const b of [...this.batches.values(),...(this.stumps?[this.stumps]:[])]){const m=b.mesh;m.count=b.n;m.visible=b.n>0;m.castShadow=ctx.quality!=='low'&&b.n>0;m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges?.();if(m.instanceColor)m.instanceColor.needsUpdate=true;b.state.needsUpdate=true;}
   if(this.shadows){this.shadows.count=blobs;this.shadows.instanceMatrix.needsUpdate=true;}
   this.farTrunk.count=farTrunks;this.farTrunk.instanceMatrix.needsUpdate=true;
@@ -217,7 +249,7 @@ private stumps:Batch|null=null;private recs=new Map<number,Rec>();private info=n
  /** Species and age class chosen for a resource node (for tests and debug overlays). */
  describe(node:ForestNode){const r=this.rec(node);return {species:BOTANICAL_SPECIES[r.sp].id,variant:r.v,sx:r.sx,sy:r.sy,lean:r.lean};}
  dispose(){
-  for(const b of this.batches.values()){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.dispose();}this.batches.clear();
+  for(const [key,b] of this.batches)this.dropBatch(key,b);
   if(this.stumps){this.scene.remove(this.stumps.mesh);this.stumps.mesh.geometry.dispose();this.stumps.mesh.dispose();}
   for(const m of this.far){this.scene.remove(m);m.geometry.dispose();m.dispose();}this.scene.remove(this.farTrunk);this.farTrunk.geometry.dispose();this.farTrunk.dispose();
   if(this.shadows){this.scene.remove(this.shadows);this.shadows.dispose();}this.shadowMat.alphaMap?.dispose();this.shadowMat.dispose();this.fill.dispose();this.mat.dispose();for(const m of this.tierMat)m.dispose();this.farMat.dispose();

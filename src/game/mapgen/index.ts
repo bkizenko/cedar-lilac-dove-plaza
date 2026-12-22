@@ -63,17 +63,20 @@ export function* generateMapWorldSteps(seed: number, request: WorldRequest = {})
   const { preset: presetId, random } = resolvePreset(seed, request);
   const spec = PRESETS[presetId];
   const rejected: string[] = [];
-  // six measured candidates for the requested preset; a gentler preset is the deterministic last resort,
-  // so a hard seed can never leave the player without a world
+  // Historical presets switch to a gentler valley after six attempts. A
+  // desert keeps its climate and uses the remaining attempts for fresh basins.
   for (let attempt = 0; attempt < 9; attempt++) {
     const terrainSeed = attempt === 0 ? seed : (Math.imul(seed ^ 0x9e3779b1, attempt * 0x85ebca6b + 1) >>> 0);
     try {
-      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 ? spec : PRESETS['river-valley'], random, request);
+      const world = yield* buildOnceSteps(terrainSeed, seed, size, segs, n, half, attempt < 6 || spec.id === 'desert' ? spec : PRESETS['river-valley'], random, request);
       world.generation = { requestedSeed: seed, terrainSeed, attempt, rejectedReasons: rejected };
       return world;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (!/^V20 /.test(message)) throw error;
+      // A long delta or an oxbow added after tributary pruning can exceed
+      // the bank tile budget on a huge map. Retry instead of opening a partial world.
+      const oversizedDesert = spec.id === 'desert' && message.startsWith('V19 bank tile budget exceeded:');
+      if (!oversizedDesert && !/^V20 /.test(message)) throw error;
       rejected.push(message);
     }
   }
@@ -81,7 +84,7 @@ export function* generateMapWorldSteps(seed: number, request: WorldRequest = {})
 }
 function* buildOnceSteps(seed: number, requestedSeed: number, size: number, segs: number, n: number, half: number, spec: typeof PRESETS[MapPreset], random: boolean, request: WorldRequest): Steps<WorldData> {
   const rand = mulberry32(seed ^ 0x20a1c4e5);
-  const geology = request.geologyVersion === 1;
+  const geology = request.geologyVersion === 1 || spec.id === 'desert';
   yield 0;
   const terrain = yield* scaleSteps(buildTerrainSteps(seed, size, WORKING_CELLS + 1, spec, rand, { geology }), 0, 0.1);
   yield 0.1;
@@ -155,7 +158,7 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   }
   yield 0.8;
   // ---- biomes ---------------------------------------------------------------------------------------------
-  const ecology = buildBiomes({ seed, size, terrain, climate, hydro, lakes: hf.lakes, height: sample, water: level, waterY });
+  const ecology = buildBiomes({ seed, size, terrain, climate, desert: spec.id === 'desert', hydro, lakes: hf.lakes, height: sample, water: level, waterY });
   yield 0.88;
   // ---- features for the renderer and old survey code -------------------------------------------------------
   const features: LandFeature[] = [];
@@ -164,6 +167,9 @@ function* finishSteps(seed: number, requestedSeed: number, size: number, segs: n
   const main = hydro.chains.filter(c => c.mouth === 'sea').sort((a, b) => b.flow - a.flow)[0];
   if (main) { const m = main.pts[Math.floor(main.pts.length * 0.45)]; features.push({ kind: 'valley', x: m.x, z: m.z, radius: 90 }); }
   const arid = ecology.metrics.regions.find(r => r.kind === 'arid');
+  if (spec.id === 'desert' && (!main || !arid || arid.areaSquareMeters < 0.3 * ecology.metrics.landAreaSquareMeters || !geology?.counts.dune)) {
+    throw new Error('V20 missing desert river or dune field');
+  }
   if (arid && arid.largestConnectedAreaSquareMeters > 20000) features.push({ kind: 'dunes', x: arid.center.x, z: arid.center.z, radius: Math.sqrt(arid.largestConnectedAreaSquareMeters / Math.PI) * 0.8 });
   const wet = ecology.metrics.regions.find(r => r.kind === 'wetland');
   if (wet && wet.areaSquareMeters > 6000) features.push({ kind: 'wetland', x: wet.center.x, z: wet.center.z, radius: Math.sqrt(wet.areaSquareMeters / Math.PI) });

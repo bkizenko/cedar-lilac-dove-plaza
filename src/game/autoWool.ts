@@ -1,3 +1,4 @@
+import {matchesWorkplace} from './workplaceTypes';
 // WOOL1 (BT18 / COLD3: cold hit 40-70% of the village every winter): hides come ~1 per 100 s and only skin clothes exist in Auto, so warm cloth has to come from fibre.
 // The sheep chain existed in code (pen, bait taming, keeper, shearing, wash, felt, sew) but nothing in Auto ever started it. This runs a minimal version of it:
 //  1. a pen is laid out beside the hearths once wild sheep are known within reach (autoGrowth asks via woolBuildWanted; penSpot picks ground with real pasture);
@@ -17,7 +18,7 @@ import {domesticationReady} from './domestication';
 import {beginProduction,productionIssue} from './production';
 import {surveyFibre,beginFibreGather,fibreReport,FIBRE_RULES} from './fibre';
 import {supplyDrops,supplyApproach,atSupplyDrop} from './campAnchor';
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {herdMaturity} from './animalSpecies';
 import {woolRuntime,woolAutoOn} from './woolProtect';
 import {SHEEP_RULES} from './sheep';
@@ -49,7 +50,7 @@ export{woolRuntime};
 const R=WOOL_RULES;
 const active=woolAutoOn;
 const items_=(g:Game)=>(g.tribe(0).items||{}) as Record<string,number>;
-const mine=(g:Game,type:string)=>g.state.buildings.filter(b=>b.team===0&&b.type===type&&b.hp>0);
+const mine=(g:Game,type:string)=>g.state.buildings.filter(b=>b.team===0&&matchesWorkplace(b.type,type)&&b.hp>0);
 const done=(g:Game,type:string)=>mine(g,type).filter(b=>g.finished(b));
 const hearthFinished=(g:Game)=>done(g,'hearth').length>0;
 /** Wild sheep the village has seen the ground of, reachable on foot from the camp and not too far. Pure read. */
@@ -99,7 +100,7 @@ export type Clock={review:number;scouts:Map<number,{sheep:number;until:number}>;
 const clocks=new WeakMap<Game['state'],Clock>();
 export const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infinity,scouts:new Map(),cool:new Map(),walked:new Map()};clocks.set(g.state,c);}return c;};
 /** An adult who can be sent on a wool errand without pulling someone off a paid job; idle first, then food gatherers. */
-export const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.emergency&&!u.recalled&&!u.expedition&&!u.scout&&!u.visit&&!u.envoy&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.haulage&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&!u.productionProjectId&&!u.fibreWork&&!u.tamingWork&&!u.husbandryWork&&!hasTaskCommitment(u)&&['idle','hold','gather'].includes(u.order);
+export const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.haulage&&availableToPlanner(u);
 const rank=(u:Unit)=>u.order==='gather'?1:0;
 function tame(g:Game,c:Clock){
  const seeded=(p:Building)=>{const h=(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===p.id&&a.hp>0);return h.length>=R.seedPair&&h.some(a=>a.sex==='male')&&h.some(a=>a.sex==='female');};
@@ -110,8 +111,11 @@ function tame(g:Game,c:Clock){
  for(const [id,s] of [...c.scouts]){
   const u=g.state.units.find(x=>x.id===id&&x.hp>0),a=g.state.wildlife.find(w=>w.id===s.sheep&&w.hp>0);
   if(!u||!a||g.state.time>s.until||u.tamingWork){c.scouts.delete(id);if(u&&!u.tamingWork&&g.state.time>s.until)c.cool.set(id,g.state.time+R.scoutCooldown);continue;}
+  // Drop a stale search as soon as its scout receives another assignment.
+  if(u.jobLock||u.stationOnArrival||u.buildOrder!==undefined||u.constructionQueue||u.carry>0||u.emergency||u.recalled||hasTaskCommitment(u)||
+     (u.order!=='move'&&u.order!=='idle')||Object.values(u.itemCargo||{}).some(n=>n>0)){c.scouts.delete(id);continue;}
   if(g.visibleAt(a.x,a.z)&&Math.hypot(u.x-a.x,u.z-a.z)<=R.sightMetres*2){
-   u.order='hold';u.carry=0;
+   u.order='hold';
    if(beginHerdTaming(g,pen.id,u.id,'sheep',false,a.id)){c.scouts.delete(id);continue;}
    c.scouts.delete(id);c.cool.set(id,g.state.time+R.scoutCooldown);u.order='idle';continue;
   }
@@ -136,6 +140,7 @@ function tame(g:Game,c:Clock){
 /** The herd always has a keeper once it has sheep: the capture handler usually becomes it; this replaces one that died or was reassigned. */
 function keep(g:Game){
  for(const pen of woolPens(g)){
+  if(pen.keeperPaused||pen.penPolicy)continue;
   if(!penAnimals(g,pen.id).some(a=>a.species==='sheep'))continue;
   if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
   if(reserveSeconds(g,0)<R.minReserve/2)continue;
@@ -143,12 +148,8 @@ function keep(g:Game){
   if(have<R.keepersMax)assignWorker(g,pen.id,'care');
  }
 }
-/** assignHusbandry takes the first free body, spearmen included; those never reach the husbandry executor. Park them out of the pick for the call. */
 function assignWorker(g:Game,penId:number,action:'care'|'shear'){
- if(!WOOL2_RULES.shearer)return assignHusbandry(g,penId,action);
- const parked:Unit[]=[];
- for(const u of g.state.units)if(u.team===0&&u.hp>0&&(u.type!=='worker'||u.militia)&&!u.husbandryWork){u.husbandryWork={pen:-1,action:'care',phase:'pen',progress:0} as Unit['husbandryWork'];parked.push(u);}
- try{return assignHusbandry(g,penId,action);}finally{for(const u of parked)if(u.husbandryWork?.pen===-1)u.husbandryWork=undefined;}
+ return assignHusbandry(g,penId,action,undefined,u=>availableToPlanner(u,'husbandryWork'));
 }
 /** WOOL2: a hand sent to mine a little stone for the workshop and hearths. */
 function stoneSupply(g:Game,c:Clock){
@@ -164,6 +165,7 @@ function stoneSupply(g:Game,c:Clock){
 }
 function shear(g:Game){
  for(const pen of woolPens(g)){
+  if(pen.keeperPaused||pen.penPolicy==='keep')continue;
   if(WOOL2_RULES.shearer)for(const u of g.state.units)if(u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.type!=='worker'){u.husbandryWork=undefined;u.order='idle';}
   // WOOL3: a shear job whose unit was put back on a gather or idle order never runs (the executor needs 'hold') and, counted as working, kept every other shearer away: clear it and free the sheep
   if(WOOL3_RULES.speed)for(const u of g.state.units)if(u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='shear'&&u.husbandryWork.progress===0&&['gather','idle'].includes(u.order)){u.husbandryWork=undefined;u.order='idle';}

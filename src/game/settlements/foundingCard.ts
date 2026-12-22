@@ -1,3 +1,8 @@
+import {hasTaskCommitment} from '../workCommitments';
+import {orderConstruction,buildingCost,planStatus} from '../construction';
+import {buildingEraIssue} from '../methodGates';
+import {BUILDINGS} from '../constants';
+import {onGuardDuty} from '../guardDuty';
 /**
  * The founding card (DESIGN-languages-civs-settlements.md section 6.1) and the command that founds a hearth as a chosen charter.
  *
@@ -45,7 +50,7 @@ const free=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&!u.prisoner&&u.type==='worker'&&
 export function defaultParty(g:Game,fromHall?:number,adults:number=FOUNDING_RULES.partyAdults):number[]{
  const counts=residentCounts(g),hall=fromHall??[...counts].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0];
  const gov=new Set(activeGovernors(g,0).map(x=>x.unit));
- const pick=g.state.units.filter(u=>free(g,u)&&u.homeHall===hall&&!gov.has(u.id)).sort((a,b)=>b.ageT-a.ageT||a.id-b.id).slice(0,adults);
+ const pick=g.state.units.filter(u=>canBuildHall(g,u)&&u.homeHall===hall&&!gov.has(u.id)).sort((a,b)=>b.ageT-a.ageT||a.id-b.id).slice(0,adults);
  const ids=new Set(pick.map(u=>u.id));
  for(const u of g.state.units)if(u.team===0&&u.hp>0&&isDependent(g,u)&&u.parents?.some(p=>ids.has(p)))ids.add(u.id);
  return [...ids];
@@ -96,28 +101,64 @@ export function foundingCard(g:Game,spot:Spot,opts:{party?:number[]}={}):Foundin
 /** The projection the card shows for one charter. */
 export const cardProjection=(c:FoundingCard,charter:Charter)=>c.projections.find(p=>p.charter===charter)!;
 
+export const canBuildHall=(g:Game,u:Unit)=>free(g,u)&&!u.standingGuard&&!u.selected&&!u.stationOnArrival&&!u.militia&&!u.resting&&!u.recalled&&!u.jobLock&&!u.huntOnly&&
+ !u.buildOrder&&!u.constructionQueue?.sites.length&&u.drill==null&&!u.target&&!u.housingCargo&&!u.tradeCargoPending&&!u.tradeReservation&&
+ !onGuardDuty(g,u)&&!hasTaskCommitment(u)&&!Object.values(u.itemCargo??{}).some(Boolean)&&['idle','hold','gather','return'].includes(u.order);
+
+/** Show the real foundation bill before the choice. A shortfall makes a
+ * construction plan, never a free hall or a second resource reservation. */
+export function hallRequirements(g:Game,site?:Spot){
+ const cost=buildingCost('townhall',g,0),d=BUILDINGS.townhall;
+ const ground=site&&g.state.slopeModel==='graded'?g.siteAssessment('townhall',site.x,site.z,d.w,d.d):null;
+ const logs=(cost.wood??0)+(ground?.ok?ground.extraWood:0),stone=(cost.stone??0)+(ground?.ok?ground.extraStone:0);
+ const t=g.tribe(0),short=logs>t.wood||stone>t.stone;
+ const issue=buildingEraIssue(g,'townhall')??(g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0).length>=56?'The village has reached its hall limit.':null);
+ const bill=(site?'Hall':'Base hall')+' · '+logs+' logs'+(stone?' · '+stone+' stone':'');
+ return {issue,bill,logs,stone,short,line:bill+'. '+(issue??(!site?'Scouts need ground 220 m from every known hall. You can pick a closer site in Halls.':short?'The site will wait for supplies.':g.state.weather==='storm'?'The crew will wait for clear weather.':'One adult can start work.'))};
+}
 export type FoundResult={ok:boolean;reason:string;hall?:number;allegiance?:number;stage?:Stage};
 /** Found a hearth at a spot as a chosen charter, sending `party` (default: defaultParty). */
-export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId}={}):FoundResult{
+export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number}={}):FoundResult{
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  if(!isCharter(charter)||!(CHARTERS as readonly string[]).includes(charter))return{ok:false,reason:'Unknown charter'};
+ if(g.state.ended)return{ok:false,reason:'The game has ended.'};
+ if(g.state.founding)return{ok:false,reason:'Finish planting the first hall before founding another.'};
  if(!ensureCapital(g,st))return{ok:false,reason:'Raise your first hall before founding another'};
- const party=(opts.party??defaultParty(g)).filter(id=>g.state.units.some(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner));
+ const party=(opts.party??defaultParty(g)).filter(id=>g.state.units.some(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&(isDependent(g,u)||canBuildHall(g,u))));
  if(!party.length)return{ok:false,reason:'Nobody free to found the hearth'};
+ const builders=g.state.units.filter(u=>party.includes(u.id)&&canBuildHall(g,u)).sort((a,b)=>a.carry-b.carry);
+ if(!builders.length)return{ok:false,reason:'Waiting for one of the settlers to finish other work.'};
+ const gate=buildingEraIssue(g,'townhall');if(gate)return{ok:false,reason:gate};
  const card=foundingCard(g,spot,{party});
  // never pay for a hall nobody can walk to (across open water): the clearing could not even start
- {const near=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>dist(a,spot)-dist(b,spot)||a.id-b.id)[0];
+ {const halls=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+  const near=halls.find(h=>h.id===opts.originHall)??halls.sort((a,b)=>dist(a,spot)-dist(b,spot)||a.id-b.id)[0];
   if(near&&!siteConnected(g,near,spot))return{ok:false,reason:'No dry route reaches that ground: pick a site on the same shore'};}
  const issue=g.placementIssue('townhall',spot.x,spot.z,0);if(issue)return{ok:false,reason:issue};
- const before=new Set(g.state.buildings.map(b=>b.id));
- if(!g.placeBuilding('townhall',spot.x,spot.z,0))return{ok:false,reason:'The hall could not be placed (cost or ground)'};
+ const previous=g.state.banner,before=new Set(g.state.buildings.map(b=>b.id));
+ if(!g.placeBuilding('townhall',spot.x,spot.z,0,undefined,undefined,false,0,undefined,true))return{ok:false,reason:g.state.banner&&previous!==g.state.banner?g.state.banner:'The crew could not reserve this clearing. Try other explored ground.'};
  const hall=g.state.buildings.find(b=>!before.has(b.id)&&b.type==='townhall'&&b.team===0);if(!hall)return{ok:false,reason:'The hall could not be placed'};
  const r=setHallCharter(g,hall.id,charter);if(!r.ok)return{ok:false,reason:r.reason};
  const rec=st.halls.find(h=>h.hall===hall.id);
- if(rec){rec.motive=opts.motive??card.why[0]?.id??'land';rec.foundedAt=g.state.time;if(charter!=='daughter')rec.speciality=opts.speciality??card.speciality.id;}
- for(const id of party){const u=g.state.units.find(x=>x.id===id)!;
-  if(u.type==='worker'&&!isDependent(g,u)){g.interruptMission(u);u.order='build';u.node=hall;u.target=null;}else{u.order='move';}
-  u.tx=hall.x;u.tz=hall.z;u.homeHall=hall.id;u.workReason='Founding a new hearth';}
+ if(rec){rec.motive=opts.motive??card.why[0]?.id??'land';rec.foundedAt=g.state.time;if(charter!=='daughter'&&opts.speciality)rec.speciality=opts.speciality;}
+ dispatchFounders(g,hall,party,builders);
  const p=cardProjection(card,charter);
- return{ok:true,reason:`${party.length} set out to found a hearth as ${charter==='town'?'a chartered town':charter==='daughter'?'a daughter city':'a'+(charter==='outpost'?'n outpost':' colony')}`,hall:hall.id,allegiance:p.allegiance,stage:p.stage};
+ return{ok:true,reason:`${party.length} set out to found a hearth as ${charter==='town'?'a chartered town':charter==='daughter'?'a daughter city':'a'+(charter==='outpost'?'n outpost':' colony')} · ${planStatus(g,hall)}`,hall:hall.id,allegiance:p.allegiance,stage:p.stage};
+}
+
+/** A charter and a hand-placed site send the same people to the same physical workspots. */
+export function dispatchFounders(g:Game,hall:Building,party:number[],builders:Unit[]){
+ // One settler holds an unfunded plan. The others can gather its materials.
+ if(!g.finished(hall)&&builders.length)orderConstruction(g,hall,hall.plannedCost?builders.slice(0,1):builders);
+ for(const id of party){
+  const u=g.state.units.find(x=>x.id===id)!;
+  u.homeHall=hall.id;
+  if(u.buildOrder===hall.id||u.sitePreparationId===hall.id)continue;
+  if(u.carry>0||hasTaskCommitment(u)||(!isDependent(g,u)&&!builders.includes(u)))continue;
+  const target=g.interactionSpot(u,hall)??hall;
+  u.order='move';u.tx=target.x;u.tz=target.z;u.node=null;u.target=null;g.invalidateRoute(u);
+  u.workReason='Founding a new hearth';
+ }
+ g.workBoard.reset();
+ g.banner('Town Hall site marked · '+party.length+' settlers dispatched',7);
 }

@@ -1,6 +1,7 @@
 // Tutorial mode: a small, pure state machine over the real game state. Steps complete from state changes
 // (or manually with Next). It never blocks play, is skippable at any time, and absent state = off (old saves).
 // Content (titles, goals, text, highlight targets) lives in tutorialSteps.ts; the checks it names live here.
+import {isStoneCamp} from './stoneStages';
 import type {GameState} from './types';
 import {TUTORIAL_STEP_DATA,type TutorialCheckId,type TutorialStepData,type TutorialTarget} from './tutorialSteps';
 export type {TutorialTarget,TutorialCheckId,TutorialStepData} from './tutorialSteps';
@@ -47,7 +48,7 @@ export const TUTORIAL_CHECKS:Record<TutorialCheckId,Check>={
   cameraTurn:(_s,t,_season,ctx)=>{const c=cameraChange(t.cam,ctx?.camera);return c.turned>=CAMERA_TURN_RADIANS||c.zoomed>=CAMERA_ZOOM_METRES;},
   select:s=>people(s).some(u=>u.selected),
   gather:(s,t)=>people(s).some(u=>u.order==='gather'||u.carry>0)||(s.tribes[0]?.food??0)>t.base.food+2||(s.tribes[0]?.wood??0)>t.base.wood+2,
-  shelter:(s,t)=>count(s,SHELTER_TYPES,true)>t.base.shelter,
+  shelter:(s,t)=>!isStoneCamp(s)&&count(s,SHELTER_TYPES,true)>t.base.shelter,
   storage:(s,t)=>count(s,STORAGE_TYPES,true)>t.base.storage,
   field:(s,t)=>count(s,FARM_TYPES,false)>t.base.farm,
   seasonTurn:(_s,t,season)=>!!season&&!!t.stepSeason&&season!==t.stepSeason,
@@ -73,7 +74,15 @@ export function startTutorial(s:GameState):TutorialState{
     base:{shelter:count(s,SHELTER_TYPES,true),storage:count(s,STORAGE_TYPES,true),farm:count(s,FARM_TYPES,false),food:s.tribes[0]?.food??0,wood:s.tribes[0]?.wood??0}};
   s.tutorial=t;return t;
 }
-export const currentStep=(t:TutorialState|undefined):TutorialStep|null=>t&&t.active?TUTORIAL_STEPS[t.step]??null:null;
+/** Teach the camp within the existing shelter step. Saved tutorial indices stay stable. */
+export function currentStep(t:TutorialState|undefined,s?:GameState):TutorialStep|null{
+  const step=t?.active?TUTORIAL_STEPS[t.step]:null;
+  if(!step||!s||step.id!=='shelter'||!isStoneCamp(s))return step??null;
+  const roof=count(s,['hut'],true)>0;
+  return {...step,title:roof?'Build a cooking hearth':'Build a first shelter',goal:roof?'Finish a cooking hearth':'Finish a hut',
+   text:roof?'Open Build and choose Cooking hearth. Place it near the hut on dry ground. Finishing both opens the Mesolithic and unlocks storehouses.':'Open Build and choose Hut. Place it on dry ground near camp. Finish a hut and a cooking hearth to reach the Mesolithic.',
+   highlight:['.hw-dock-btn[aria-label="Build"]','.hw-tabs button[aria-label="Village"]',roof?'.hw-tile[aria-label="Cooking hearth"]':'.hw-tile[aria-label="Hut"]']};
+}
 /** Advance past every step already complete. Returns true if anything changed. Pure apart from mutating t. */
 /** `season` is the current season name (the HUD snapshot carries it; it is not stored in game state). */
 export function advanceTutorial(s:GameState,season='',ctx?:TutorialContext):boolean{

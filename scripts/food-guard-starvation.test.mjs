@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {reserveSeconds,foodDemand} from '../src/game/settlement.ts';
-import {foodGuardActive,foodGuardPullHands} from '../src/game/foodGuard.ts';const await_import={foodGuardPullHands,foodGuardActive};
+import {foodGuardActive,foodGuardPullHands,urgentFoodResponse,invalidateFoodGuard} from '../src/game/foodGuard.ts';const await_import={foodGuardPullHands,foodGuardActive};
 
 function fixture(count=6){
   const g=new Game();g.reset(42,10);g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.ecology=undefined;
@@ -59,4 +59,31 @@ test('workload meter reports blocked idle hands instead of hiding them behind a 
   assert.ok(r.idleBlocked.percentOfCapacity>50);
   assert.ok(r.blockedOrStuckPersonSeconds>=r.idleBlocked.capacityPersonSeconds);
   assert.ok(r.warnings.some(w=>/idle because their work is blocked/.test(w)));
+});
+
+test('Food first dispatches idle armed residents and works even with Auto off',()=>{
+ const {g,people}=fixture(3);
+ g.state.autoWorkEnabled=false;
+ g.state.forage=[{id:g.id(),kind:'forage',x:-6,z:42,y:4,amount:80,maxAmount:80},{id:g.id(),kind:'forage',x:6,z:42,y:4,amount:80,maxAmount:80}];
+ Object.assign(people[0],{type:'spearman',militia:true,order:'hold',job:null,jobLock:false});
+ setReserve(g,20);
+ g.setLaborPriority('food');
+ assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'),JSON.stringify(people.map(u=>[u.order,u.job,u.workReason])));
+ assert.equal(people[0].huntOnly,true);
+ assert.equal(g.state.autoWorkEnabled,false);
+});
+
+
+test('automatic starvation alarm waits for actual danger, can be switched off and ignores explorers',()=>{
+ const {g,people}=fixture(4);
+ setReserve(g,0);
+ assert.equal(urgentFoodResponse(g),false,'empty stores alone do not trigger an alarm');
+ people[0].hunger=50;people[0].expedition={food:0,returning:false,forage:0};
+ g.state.time+=4;
+ assert.equal(urgentFoodResponse(g),false,'explorer hunger does not mobilize the village');
+ people[1].hunger=46;g.state.time+=4;
+ assert.equal(urgentFoodResponse(g),true,'real hunger approaching health damage triggers mobilization');
+ g.state.starvationAlarm=false;invalidateFoodGuard(g);
+ assert.equal(urgentFoodResponse(g),false);
+ assert.equal(foodGuardActive(g),false);
 });

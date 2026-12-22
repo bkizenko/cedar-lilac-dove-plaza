@@ -1,3 +1,4 @@
+import {matchesWorkplace,workplaceBlueprint} from './workplaceTypes';
 import {methodRecordKnowledgeTopics,runMethodRecordAction} from './methodRecordKnowledge';
 import {ironKnowledgeTopic,runIronKnowledgeAction} from './ironKnowledge';
 import {lateKnowledgeTopics,runLateKnowledgeAction} from './lateKnowledge';
@@ -33,7 +34,7 @@ type PracticalProposal={reason:string|null;u?:Unit;site?:Building;resume?:boolea
 function available(g:Game,u:Unit,except?:CommittedTask,allowLocked=false){return u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.enslavedFrom===undefined&&!u.boat&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.foundingJourney&&!u.tributeJourney&&!u.buildOrder&&u.drill==null&&!u.resting&&!u.shelterId&&u.carry===0&&!hasTaskCommitment(u,except)&&(allowLocked||!u.jobLock)&&['idle','gather','hold'].includes(u.order);}
 const action=(id:string,label:string,blockedReason:string|null):KnowledgeAction=>({id,label,blockedReason});
 function actorAt(g:Game,sites:Building[],except?:CommittedTask,allowLocked=false){for(const u of g.state.units)if(available(g,u,except,allowLocked))for(const site of sites)if(g.interactionSpot(u,site))return {u,site};return undefined;}
-const buildings=(g:Game,type:BldType)=>g.state.buildings.filter(b=>b.team===0&&b.type===type&&g.finished(b));
+const buildings=(g:Game,type:BldType)=>g.state.buildings.filter(b=>b.team===0&&matchesWorkplace(b.type,type)&&g.finished(b));
 function cropProposal(g:Game,kind:CropKind):PracticalProposal{
  const t=g.tribe(0),workplace=cropTrialWorkplace(g,0);
  if(t.cultivated?.includes(kind))return {reason:`${CROP_NAMES[kind]} cultivation is already established`};
@@ -125,7 +126,7 @@ export function runKnowledgeAction(g:Game,id:string):KnowledgeActionResult{
  if(id.startsWith('fibre:'))return runFibreKnowledgeAction(g,id);
  if(id.startsWith('practice:'))return runProductionKnowledgeAction(g,id);
  {const ext=runExtensionKnowledgeAction(g,id);if(ext)return ext;}
- if(id.startsWith('place:')){const type=id.slice(6);if(['farm','warehouse','townhall','workshop','kiln','forge','fibreWorkshop'].includes(type))return {accepted:true,reason:type==='townhall'?'Click open ground beside a clump of berries, timber, stone or ore to found the first hall':'Choose a physical site; building still requires its materials and labor',placement:type as BldType};}
+ if(id.startsWith('place:')){const type=id.slice(6);if(['farm','warehouse','townhall','workshop','kiln','forge','fibreWorkshop','tailor'].includes(type))return {accepted:true,reason:type==='townhall'?'Click open ground beside a clump of berries, timber, stone or ore to found the first hall':'Choose a physical site; building still requires its materials and labor',placement:workplaceBlueprint(type as BldType)};}
  if(id==='samples'){const sent=seekCropSamples(g);return {accepted:sent>0,reason:sent?`${sent} residents gathering or searching; samples count only after delivery`:'Need an available adult and a known plant or provisions for exploration'};}
  if(id.startsWith('inherited-trial:')){const accepted=reserveSeconds(g)>=60&&beginInheritedCropTrial(g,Number(id.split(':')[1]));return{accepted,reason:accepted?'An adult is resuming the same paid trial at its original site':'Need an available adult, food reserve and a route to the original trial site'};}
  if(id.startsWith('trial:')){const kind=id.slice(6) as CropKind;if(!CROPS.includes(kind))return {accepted:false,reason:'Unknown crop trial'};const p=cropProposal(g,kind);if(p.reason||!p.u)return {accepted:false,reason:p.reason||'No experimenter available'};const accepted=beginCropTrial(g,kind,0,false,p.u.id);return {accepted,reason:accepted?'One resident assigned to a physical seed trial; resume play for travel and work':'The seed trial is no longer feasible'};}

@@ -64,6 +64,21 @@
 .hw-overlays .hw-btn{width:var(--hw-hit);height:var(--hw-hit);flex:1 1 var(--hw-hit);max-width:68px}
 .hw-overlays .hw-btn.is-on,.hw-overlays .hw-btn.is-on:hover:not(:disabled){background:var(--hw-gold);color:var(--hw-gold-ink);border-color:var(--hw-gold-2)}
 .hw-overlays .hw-btn svg{width:26px;height:26px}
+/* The key is a sibling of the canvas so all map pixels stay draggable. */
+.hw .hw-map-resource-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;container-type:inline-size}
+.hw .hw-map-resource-key button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:var(--hw-hit);padding:2px;border:1px solid var(--hw-line);border-radius:7px;background:var(--hw-wood-900);font-size:var(--hw-fs);line-height:1.2;font-weight:600;cursor:pointer}
+.hw-map-resource-key i{flex:none;width:8px;height:8px;box-shadow:0 0 0 1px #ffefd177}
+.hw-map-resource-key i[data-size="2"]{width:11px;height:11px}
+.hw .hw-map-resource-key button:hover{border-color:var(--hw-gold)}
+.hw .hw-map-resource-key button[aria-pressed=true]{border-color:var(--hw-gold);color:var(--hw-gold-2);background:var(--hw-wood-600);text-decoration:underline;text-underline-offset:3px}
+.hw .hw-map-resource-key button:focus-visible{outline:2px solid var(--hw-gold-2);outline-offset:0}
+.hw .hw-map:has(.hw-map-resource-key){max-height:max(150px,calc(100dvh - 184px));overscroll-behavior:contain}
+/* Leave room for the clock and news when the key and neighbours are both open. */
+@media(min-width:761px){
+ .hw .hw-mapdock .hw-map:has(.hw-map-resource-key){max-height:max(150px,calc(100dvh - 224px))}
+ .hw:has(.hw-mapdock .hw-map-resource-key) .hw-top-right .hw-notes{max-height:max(56px,calc(100dvh - 284px - var(--hw-mapdock-h)));padding-bottom:0}
+}
+@container (max-width:255px){.hw .hw-map-resource-key button{flex-direction:column;gap:3px}}
 
 /* Full screens: a tall body must scroll, never squash the header and tab row (seen on the Help tab). */
 .hw-screen .hw-screen-head,.hw-screen .hw-screen-tabs{flex:none}
@@ -146,7 +161,7 @@
 @media (max-width:1500px){
  .hw-res-more-li{display:list-item}
  .hw-res li.is-sec{display:none}
- .hw-res li:nth-child(5){order:-1}
+ .hw-res li[data-resource="people"]{order:-1}
  .hw-res.hw-res-pop{display:flex;position:absolute;left:0;top:calc(100% + 6px);z-index:45;flex-wrap:wrap;max-width:min(420px,calc(100vw - 24px))}
  .hw-res-pop li:nth-child(n){order:0}
 }
@@ -161,3 +176,5 @@
 /* UI4 / BT9-2: overflow marker when more chips are wrong than fit; the row never grows past two lines of chips. */
 .hw-chip-more{min-height:var(--hw-hit);min-width:var(--hw-hit);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--hw-dim,#dccfae)}
 .hw-chiprow{max-height:calc(2 * var(--hw-hit,48px) + 3 * var(--hw-s2,8px) + 4px);overflow:hidden}
+
+.hw-res li[data-resource="stability"] svg{color:#b9d3a0}

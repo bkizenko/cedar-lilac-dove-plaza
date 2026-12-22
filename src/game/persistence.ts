@@ -1,3 +1,6 @@
+import {isLodeKind} from './ladder/ladderA';
+import {lastWorldAge} from './ladder/industry';
+import {restoreFrontier} from './frontier';
 import {FAUNA_IDS} from './fauna';
 import {validAnimalBeh} from './animalBehaviour';
 import {validLadderCWorks,validLadderDWorks} from './ladder/adorn';
@@ -20,7 +23,7 @@ import {validArmorRepairs,tickArmorRepairs} from './armorRepair';
 import {validGarmentRepairs} from './garmentRepair';
 import {validFoodExperience} from './foodExperience';
 import {validPackPastureOrders} from './packPasture';
-import {herdRules,isDraftSpecies,herdGestation} from './animalSpecies';
+import {herdRules,isDraftSpecies,herdGestation,herdMaturity} from './animalSpecies';
 import {validPackAnimal,validPackHarness} from './packAnimalState';
 import {validWeaponCargoState,reconcileWeaponCargo} from './weaponCargo';
 import {restoreCargoRecoveryCommitments} from './stolenCargo';
@@ -55,6 +58,7 @@ import{validTradeIntelState}from'./tradeIntel';
 import{validFibreState}from'./fibre';
 import {validScoutProvisions} from './scoutProvisions';
 import {validProductionPractice} from './productionPractice';
+import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
@@ -64,6 +68,7 @@ import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';
 import {validObservedMethods} from './observedKnowledge';
 import {validCapturedKnowledgeState} from './capturedKnowledge';
+import {isPenPolicy} from './penPolicy';
 import {penHousingCapacity,penFeedCapacity} from './penGeometry';
 import{validClayState}from'./pottery';
 import {EXCAVATION_RULES,validExcavations,migratePaidTrenches} from './excavation';
@@ -76,6 +81,7 @@ import {validCombatDoctrine} from './combatDoctrine';
 import {validGuardDuties} from './guardDuty';
 import {validArmingCall} from './armingCall';
 import {validSquads} from './squads';
+import {validTownTrade} from './townExchange';
 import {validFocusMode} from './focusModes';
 import {validLighting} from './lighting';
 import {validRaidReports} from './raidReports';
@@ -111,6 +117,7 @@ import {validSurvivalState} from './survivalNeeds';
 import {validCisternState} from './cisterns';
 import {validSeasonReports} from './seasonReports';
 import {validTradePartyState} from './tradeParties';
+import {validPlayerSeaVoyages} from './playerSeaVoyages';
 import {validExplorationPartyState} from './explorationParties';
 import {validSimulationEvents} from './simulationEvents';
 import {syncHaulageProjects,validHaulageProjects} from './haulage';
@@ -120,8 +127,8 @@ import {fowCells} from './gridScale';
 import {MAP_PRESETS} from './mapgen/presets';
 import {syncRiverboats} from './boats';
 import {DIFFICULTIES} from './difficulty';
-import {normalizeYearLength,yearSecondsOf,LIFE_YEAR_SECONDS} from './calendarPacing';
-import {expandablePlot,validPlot} from './plots';
+import {normalizeYearLength,yearSecondsOf,yearScaleOf,LIFE_YEAR_SECONDS} from './calendarPacing';
+import {expandablePlot,validPlot,expansionCost} from './plots';
 import {validFieldShape} from './fieldShape';
 import {discountTownhallPlans} from "./construction";
 import {weatherWaterLevel} from "./hydrology";
@@ -259,6 +266,19 @@ export const REQUIRED_STATE_FIELDS=["seed", "time", "age", "tribes", "units", "b
 const halfOf=(s:any)=>(s.worldOptions?.size??1040)/2;
 /** SAVE5: pen pasture ledger (initialFeed+delivered-consumed=feed) and ranges, as a named validator so the write-side repair can probe and fix it. */
 export function validPastureState(s:any):boolean{
+  for(const b of s.buildings)if((b.penPolicy!==undefined&&(b.type!=='pen'||!isPenPolicy(b.penPolicy)))||
+    (b.keeperPaused!==undefined&&(b.type!=='pen'||b.keeperPaused!==true)))return false;
+  // Outdoor grazing is optional for pre-existing pens. Bound the saved route
+  // and member list before the renderer or keeper uses either.
+  for(const b of s.buildings)if(b.grazing!==undefined){
+    const r=b.grazing;
+    if(b.type!=='pen'||!obj(r)||!['home','outbound','grazing','returning'].includes(r.phase)||
+       !num(r.x)||!num(r.z)||Math.max(Math.abs(r.x),Math.abs(r.z))>1e6||
+       !num(r.condition)||r.condition<0||r.condition>1||!num(r.capacity)||r.capacity<=0||r.capacity>1e4||
+       ![r.departed,r.restUntil,r.checked].every(t=>num(t)&&t>=0)||
+       (r.keeper!==undefined&&!Number.isSafeInteger(r.keeper))||
+       !Array.isArray(r.animals)||r.animals.length>96||!r.animals.every(Number.isSafeInteger))return false;
+  }
   for(const b of s.buildings)if(b.pasture!==undefined){const p=b.pasture;
     if(p&&['initialFeed','feedDelivered','feedConsumed'].every(k=>p[k]!==undefined)&&Math.abs(p.initialFeed+p.feedDelivered-p.feedConsumed-p.feed)>1e-7*Math.max(1,p.initialFeed+p.feedDelivered))return false;
     for(const k of ['initialFeed','feedDelivered','feedConsumed','grazedFood'])if(p?.[k]!==undefined&&(!num(p[k])||p[k]<0||p[k]>1e12))return false;
@@ -374,10 +394,16 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (typeof v === "boolean" && typeof s[name] !== "boolean") fail("state."+name+" is not true/false");
     if (Array.isArray(v) && (!Array.isArray(s[name]) || s[name].length > MAX_STATE_ARRAY)) fail("state."+name+(Array.isArray(s[name])?" has "+s[name].length+" entries (limit "+MAX_STATE_ARRAY+")":" is not a list"));
   }
-  if(s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,7)||!WORLD_SIZES.includes(s.worldOptions.size)||!WORLD_LAYOUTS.includes(s.worldOptions.layout)))fail("s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…");
+  if(s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,7)||!WORLD_SIZES.includes(s.expandedFrom??s.worldOptions.size)||!WORLD_LAYOUTS.includes(s.worldOptions.layout)))fail("s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…");
+  if(s.frontierVarietyFrom!==undefined&&(!s.frontierSizes?.includes(s.frontierVarietyFrom)))fail("Invalid frontier variety marker");
+  if(s.expandedFrom!==undefined){
+    const base=s.expandedFrom,rings=s.frontierSizes??[2*base];
+    if(!WORLD_SIZES.includes(base)||!Array.isArray(rings)||!rings.length||rings.length>12||rings.some((v,i)=>v!==(i===0?2*base:rings[i-1]+base/2)||v>6240)||s.worldOptions?.size!==rings[rings.length-1]||s.worldOptions.chunkTerrainVersion||(s.frontierGeneratedSize!==undefined&&s.frontierGeneratedSize!==base&&!rings.includes(s.frontierGeneratedSize)))fail("Invalid expanded map");
+  }
   // Saves written by the October builds carry worldgenVersion>=7 but no worldOptions (the default request). decodeGame regenerates the default world and refuses it only if the saved trees/stones no longer sit on its terrain.
   if(s.worldOptions?.randomLayout!==undefined&&(!wgAtLeast(s.worldgenVersion,14)||s.worldOptions.randomLayout!==true))fail("s.worldOptions?.randomLayout!==undefined&&(!wgAtLeast(s.worldgenVersion,14)||s.w…");
   if(s.worldOptions?.openingSiteVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,14)||s.worldOptions.openingSiteVersion!==2))fail("s.worldOptions?.openingSiteVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,14…");
+  if(s.worldOptions?.preset==="desert"&&!wgAtLeast(s.worldgenVersion,21))fail("Desert worlds need generation 21");
   if(s.worldOptions?.preset!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||!(MAP_PRESETS as readonly string[]).includes(s.worldOptions.preset)))fail("s.worldOptions?.preset!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||!(MAP_PRE…");
   if(s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.worldOptions.mapgenVersion!==1))fail("s.worldOptions?.mapgenVersion!==undefined&&(!wgAtLeast(s.worldgenVersion,20)||s.…");
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
@@ -407,6 +433,12 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validPackJourneySupplies(s))fail("validPackJourneySupplies");
   if(!validDraftCarts(s))fail("validDraftCarts");
   if(s.cattleVersion!==undefined&&s.cattleVersion!==1)fail("s.cattleVersion!==undefined&&s.cattleVersion!==1");
+  if(!Array.isArray(s.buildings)||s.buildings.some((b:any)=>b?.townTrade!==undefined&&(b.type!=='townhall'||b.townTrade?.to===b.id||!validTownTrade(b.townTrade))))fail('Invalid town shipment');
+  if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
+  if(s.outfitVillage!==undefined&&s.outfitVillage!==true)fail("Invalid clothing order");
+  if(s.advisors!==undefined&&(!obj(s.advisors)||Object.entries(s.advisors).some(([k,v])=>!["food","military","economy","diplomacy"].includes(k)||!["off","advise","auto"].includes(v as string))))fail("Invalid advisors");
+  if(s.fullAutonomy!==undefined&&(s.fullAutonomy!==true||s.autoWorkEnabled!==true))fail("Invalid autonomous government");
+  if(s.stoneCampVersion!==undefined&&(s.stoneCampVersion!==1||!wgAtLeast(s.worldgenVersion,21)))fail("Invalid camp progression");
   if(s.autoWorkEnabled!==undefined&&typeof s.autoWorkEnabled!=='boolean')fail("s.autoWorkEnabled!==undefined&&typeof s.autoWorkEnabled!=='boolean'");
   if(!validCopperStudies(s))fail("validCopperStudies");
   if(!validTradedTeaching(s))fail("validTradedTeaching");
@@ -432,7 +464,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validCapturedKnowledgeState(s,key=>Object.hasOwn(PRODUCTION_RECIPES,key)))fail("validCapturedKnowledgeState");
   if(!validCampMoveState(s))fail("validCampMoveState");
   if(!validCultivationEvidence(s))fail("validCultivationEvidence");
-  if(!validSkillModel(s))fail("validSkillModel");
+  if(!validOrders(s.batchOrders,s.equipmentOrders)||!validSkillModel(s))fail("validSkillModel");
   if(!validObservedMethods(s))fail("validObservedMethods");
   if(!validStructureKnowledge(s))fail("validStructureKnowledge");
   if(!validObservedClaims(s))fail("validObservedClaims");
@@ -485,6 +517,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSimulationEvents(s.simulationEvents))fail("validSimulationEvents");
   if(!validSeasonReports(s.seasonReports,s.time,yearSecondsOf(s)))fail("validSeasonReports");
   if(!validTradePartyState(s))fail("validTradePartyState");
+  if(!validPlayerSeaVoyages(s))fail("validPlayerSeaVoyages");
   if(!validExplorationPartyState(s))fail("validExplorationPartyState");
   if(!validSurvivalState(s))fail("validSurvivalState");
   const validTeam=(team:number)=>Number.isInteger(team)&&team>=0&&!!s.tribes[team];
@@ -531,7 +564,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for(const [kind,amount] of Object.entries(value))
       if(!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max)fail("!CROPS.includes(kind as any)||!num(amount)||amount<0||amount>max");
   };
-  const maxAge = s.ladderF === 1 ? 7 : s.ladderE === 1 ? 6 : 5; // ladder E worlds reach the Industrial Age (6)
+  const maxAge = lastWorldAge(s); // ladder E worlds reach the Industrial Age (6)
   if (s.discoveries !== undefined) {
     if (!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length) fail("!Array.isArray(s.discoveries) || s.discoveries.length > DISCOVERIES.length");
     const seen = new Set();
@@ -600,6 +633,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       "blades",
       "fallenT",
     ]);
+    if(t.stoneStage!==undefined&&![0,1,2,3].includes(t.stoneStage))fail("Invalid Stone Age stage");
     if (!Number.isInteger(t.age) || t.age < 0 || t.age > maxAge) fail("!Number.isInteger(t.age) || t.age < 0 || t.age > 5");
     if(!validFoodExperience(t.foodExperience,s.time))fail("!validFoodExperience(t.foodExperience,s.time)");
     if(t.foodLots!==undefined){
@@ -645,7 +679,10 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   if (s.slopeModel !== undefined && s.slopeModel !== "graded") fail("s.slopeModel !== undefined && s.slopeModel !== graded");
   if (s.terrainModel !== undefined && ((s.terrainModel !== "v2" && s.terrainModel !== "v3") || s.slopeModel !== "graded")) fail("s.terrainModel !== undefined && ((s.terrainModel !== v2 && s.terrainModel !== …");
-  if (s.growthPolicy !== undefined && !["stable", "welcome", "eager"].includes(s.growthPolicy)) fail("s.growthPolicy !== undefined && ![stable, welcome, eager].includes(s.growt…");
+  if (s.growthPolicy !== undefined && !["stable", "welcome", "eager", "open"].includes(s.growthPolicy)) fail("s.growthPolicy !== undefined && ![stable, welcome, eager].includes(s.growt…");
+  for(const k of ['civilUnrestSince','lastCivilClashAt'] as const)if(s[k]!==undefined&&(!num(s[k])||s[k]<0||s[k]>s.time))fail("Invalid civil unrest date");
+  if(s.lastDomesticDepartureReview!==undefined&&(!Number.isSafeInteger(s.lastDomesticDepartureReview)||s.lastDomesticDepartureReview<0||s.lastDomesticDepartureReview>Math.floor(s.time/240)))fail('Invalid departure review');
+  if(s.starvationAlarm!==undefined&&typeof s.starvationAlarm!=='boolean')fail("Invalid starvation alarm setting");
   if (s.laborPolicy !== undefined && !["balanced", "food", "build", "wood", "stone", "hunt", "explore", "trade"].includes(s.laborPolicy)) fail("s.laborPolicy !== undefined && ![balanced, food, build, wood, stone, …");
   if (s.conflict !== undefined && !["quiet", "balanced", "dangerous"].includes(s.conflict)) fail("s.conflict !== undefined && ![quiet, balanced, dangerous].includes(s.confl…");
   for(const list of [s.trees,s.forage,s.fish,s.stones,s.copper,s.iron])for(const n of list)if(n.pressure!==undefined&&(!num(n.pressure)||n.pressure<0||n.pressure>1))fail("n.pressure!==undefined&&(!num(n.pressure)||n.pressure<0||n.pressure>1)");
@@ -692,6 +729,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.caravanArmed!==undefined&&(typeof u.caravanArmed!=="boolean"||(u.caravanArmed&&(!u.militia||!["spearman","archer","swordsman"].includes(u.type)))))fail("u.caravanArmed!==undefined&&(typeof u.caravanArmed!==boolean||(u.caravanArmed&…");
     if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)");
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
+    if(u.standingGuard!==undefined&&u.standingGuard!==true)delete u.standingGuard;
+    if(u.profession!==undefined&&!['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'].includes(u.profession))fail('Unknown profession');
     if (u.workCheckAt !== undefined && !num(u.workCheckAt)) fail("u.workCheckAt !== undefined && !num(u.workCheckAt)");
     if (u.retryWorkAt !== undefined && !num(u.retryWorkAt)) fail("u.retryWorkAt !== undefined && !num(u.retryWorkAt)");
     if (u.blockedTask !== undefined && !num(u.blockedTask)) fail("u.blockedTask !== undefined && !num(u.blockedTask)");
@@ -737,6 +776,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       ].includes(u.order)
     )
       fail("![ idle, move, gather, return, attack, attackmove, hold, trade, …");
+    if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");
@@ -752,8 +792,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.seedSamples!==undefined)cropAmounts(u.seedSamples,100);
     if(u.combatXP!==undefined&&(!num(u.combatXP)||u.combatXP<0||u.combatXP>150))fail("u.combatXP!==undefined&&(!num(u.combatXP)||u.combatXP<0||u.combatXP>150)");
     if(u.tributeJourney!==undefined){const m=u.tributeJourney;if(!obj(m)||!rivalTeam(u.team)||!['pickup','deliver','return'].includes(m.phase)||!num(m.amount)||m.amount<0||m.amount>20||(m.phase==='deliver'&&(u.carryType!=='wood'||u.carry<m.amount)))fail("!obj(m)||!rivalTeam(u.team)||!['pickup','deliver','return'].includes(m.phase)||!…");}
-    if(u.husbandryWork!==undefined){const w=u.husbandryWork;if(!obj(w)||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.stable>=s.nextId||w.action!=='pack'||s.buildings.some((b:any)=>b.id===w.stable&&b.type!=='stables')))||!Number.isSafeInteger(w.pen)||w.pen<1||!num(w.progress)||w.progress<0||w.progress>1e8||!["care","slaughter","pack","shear"].includes(w.action)||!["pen","fetch","feed","deliver","waterFetch","waterDeliver","waterReturn","beddingFetch","beddingDeliver","beddingLay","beddingReturn"].includes(w.phase)||(w.animal!==undefined&&(!Number.isSafeInteger(w.animal)||w.animal<1))||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.…");}
-    if(u.tamingWork!==undefined){const w=u.tamingWork;if(w?.penGateReached!==undefined&&(w.pen===undefined||typeof w.penGateReached!=='boolean'))fail("w?.penGateReached!==undefined&&(w.pen===undefined||typeof w.penGateReached!=='bo…");if(!obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.isSafeInteger(w.animal)||w.animal<1||!num(w.progress)||w.progress<0||w.progress>(w.pen!==undefined?herdRules(s.wildlife.find((a:any)=>a.id===w.animal)?.species??s.livestock?.find((a:any)=>a.id===w.animal)?.species??'cattle').tamingSeconds:60)||(w.paused!==undefined&&typeof w.paused!=='boolean')||u.haulage!==undefined&&(!u.expedition||!['sled','cart','pack'].includes(u.haulage)))fail("!obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.i…");}
+    if(u.husbandryWork!==undefined){const w=u.husbandryWork;if(!obj(w)||(w.harvest!==undefined&&(w.action!=='care'||!['shear','slaughter'].includes(w.harvest)||w.animal===undefined||!['pen','deliver'].includes(w.phase)))||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.stable>=s.nextId||w.action!=='pack'||s.buildings.some((b:any)=>b.id===w.stable&&b.type!=='stables')))||!Number.isSafeInteger(w.pen)||w.pen<1||!num(w.progress)||w.progress<0||w.progress>1e8||!["care","slaughter","pack","shear"].includes(w.action)||!["pen","fetch","feed","deliver","waterFetch","waterDeliver","waterReturn","beddingFetch","beddingDeliver","beddingLay","beddingReturn"].includes(w.phase)||(w.animal!==undefined&&(!Number.isSafeInteger(w.animal)||w.animal<1))||(w.paused!==undefined&&typeof w.paused!=="boolean"))fail("!obj(w)||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.…");}
+    if(u.tamingWork!==undefined){const w=u.tamingWork;if(w?.penGateReached!==undefined&&(w.pen===undefined||typeof w.penGateReached!=='boolean'))fail("w?.penGateReached!==undefined&&(w.pen===undefined||typeof w.penGateReached!=='bo…");if(!obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.isSafeInteger(w.animal)||w.animal<1||!num(w.progress)||w.progress<0||w.progress>(w.pen!==undefined?herdRules(w.trial?.species??s.wildlife.find((a:any)=>a.id===w.animal)?.species??s.livestock?.find((a:any)=>a.id===w.animal)?.species??'ox').tamingSeconds:60)||(w.paused!==undefined&&typeof w.paused!=='boolean')||u.haulage!==undefined&&!(w.pen!==undefined&&['sled','cart','pack'].includes(u.haulage)))fail("!obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.i…");}
     if(u.caravanRoute!==undefined&&(!Number.isSafeInteger(u.caravanRoute)||!s.routes.some((r:any)=>r.id===u.caravanRoute&&r.caravan)))fail("u.caravanRoute!==undefined&&(!Number.isSafeInteger(u.caravanRoute)||!s.routes.so…");
     if(u.boat!==undefined){
       const ride=u.boat,b=s.boats?.find((b:any)=>b.id===ride.id);
@@ -761,6 +801,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(!validHaulageUnit(u)||!validFarmToolUnit(u))fail("!validHaulageUnit(u)||!validFarmToolUnit(u)");
     if(!validWorkToolsUnit(u))fail("!validWorkToolsUnit(u)");
+    if(u.nextManualJob!==undefined&&!["food","wood","stone","copper","iron","hold","hunt","drill","rest","auto"].includes(u.nextManualJob))fail("Invalid queued manual order");
+    if(u.frontierArrival!==undefined){const a=u.frontierArrival;if(!obj(a)||u.team!==3||typeof a.sea!=='boolean'||!['approach','raid','depart','gone'].includes(a.phase)||!obj(a.origin)||!obj(a.landing)||![a.origin.x,a.origin.z,a.landing.x,a.landing.z].every(v=>num(v)&&Math.abs(v)<=HALF))fail("invalid frontier arrival");}
     if(u.seaRaid!==undefined){const r=u.seaRaid;if(!obj(r)||u.team!==3||!["raid","retreat"].includes(r.phase))fail("!obj(r)||u.team!==3||![raid,retreat].includes(r.phase)");numbers(r,["x","z","goalX","goalZ","thinkAt","departAt"]);if([r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0)fail("[r.x,r.z,r.goalX,r.goalZ].some(v=>Math.abs(v)>HALF)||r.thinkAt<0||r.departAt<0");}
     if(u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>36000))fail("u.craftingXP!==undefined&&(!num(u.craftingXP)||u.craftingXP<0||u.craftingXP>3600…");
     if(!validCraftingPractice(u.craftingPractice))fail("!validCraftingPractice(u.craftingPractice)");
@@ -819,6 +861,8 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   for (const b of s.buildings) {
     add(b, "building");
+    if(b.continuousMining!==undefined&&(b.type!=='quarry'||!Array.isArray(b.continuousMining)||b.continuousMining.length>16||b.continuousMining.some((k:string)=>!['stone','copper','iron'].includes(k)&&!isLodeKind(k))))fail("Invalid standing mine order");
+    if(b.dismantled!==undefined&&(b.dismantled!==true||b.hp>0))fail("Invalid dismantled building");
     if(b.tier!==undefined&&!validSizeTier(b.type,b.tier))fail("b.tier invalid for building type");
     if(b.turn!==undefined&&![0,1,2,3].includes(b.turn))fail("b.turn invalid");
     if(b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!validSiteRecord(b.site)))fail("b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…");
@@ -831,6 +875,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCare > 1)) fail("b.storeCare !== undefined && (!num(b.storeCare) || b.storeCare < 0 || b.storeCar…");
     if (b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertility > 1))
       fail("b.fertility !== undefined && (!num(b.fertility) || b.fertility < 0.5 || b.fertil…");
+    for(const field of ['citySince','lastFeastAt'] as const)if(b[field]!==undefined&&(b.type!=='townhall'||!Number.isFinite(b[field])||b[field]!<0))delete b[field];
+    if(b.settlerOrigin!==undefined&&(b.type!=='townhall'||!Number.isSafeInteger(b.settlerOrigin)||b.settlerOrigin<0||b.settlerOrigin===b.id))delete b.settlerOrigin;
     if(b.shape!==undefined&&(b.type!=="farm"||b.expansion!==undefined||!validFieldShape(b.shape,b)))fail("b.shape invalid");
     if (b.soilLoss !== undefined && (!s.terrainModel || b.type !== "farm" || !num(b.soilLoss) || b.soilLoss < 0 || b.soilLoss > 0.6)) fail("b.soilLoss !== undefined && (!s.terrainModel || b.type !== farm || !num(b.soil…");
     if (b.site?.terrace !== undefined && (!s.terrainModel || b.type !== "farm")) fail("b.site?.terrace !== undefined && (!s.terrainModel || b.type !== farm)");
@@ -872,7 +918,13 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(expandablePlot(b.type)&&!validPlot(b.type,b))fail("expandablePlot(b.type)&&!validPlot(b.type,b)");
     if (b.build < 0 || b.build > 1) fail("b.build < 0 || b.build > 1");
     if(b.expansion!==undefined){const e=b.expansion;if(!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||e.d<b.d||(e.w===b.w&&e.d===b.d)||!num(e.progress)||e.progress<0||e.progress>1||typeof e.paid!=="boolean"||(!e.paid&&e.progress!==0))fail("!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…");}
+    if(b.expansion?.reserved!==undefined){
+      const e=b.expansion,r=e.reserved,quote=expansionCost(b,{w:e.w,d:e.d});
+      if(e.paid||b.type==='farm'||!obj(r)||Object.keys(r).some(k=>k!=='wood'&&k!=='stone'))fail('Invalid extension reserve');
+      for(const key of ['wood','stone'] as const)if(!Number.isSafeInteger(r[key])||r[key]<0||r[key]>(quote[key]??0))fail('Extension reserve exceeds price');
+    }
     if(b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructionPriority)))fail("b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…");
+    if(b.hallPaidCost!==undefined&&(b.type!=='townhall'||!obj(b.hallPaidCost)||Object.entries(b.hallPaidCost).some(([k,n])=>!['wood','stone','food','copper','iron','seeds'].includes(k)||!num(n)||Number(n)<0||Number(n)>100000)))delete b.hallPaidCost;
     if(b.plannedCost!==undefined){
       if(!obj(b.plannedCost)||b.build!==0||b.queue.length)fail("!obj(b.plannedCost)||b.build!==0||b.queue.length");
       const allowed=["food","wood","stone","copper","iron","seeds"];
@@ -921,10 +973,10 @@ function validateGamePayload(raw: unknown, strict=false) {
       if(!validPackHarness(a.packHarness,s.time)||['foodConsumed','waterConsumedLiters'].some(k=>a[k]!==undefined&&(!num(a[k])||a[k]<0||a[k]>1e12)))fail("!validPackHarness(a.packHarness,s.time)||['foodConsumed','waterConsumedLiters'].…");
       const led=a.ledBy!==undefined;
       if(led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.ledBy&&u.hp>0&&!u.prisoner)||s.units.some((u:any)=>u.hp>0&&(u.tamingWork?.animal===a.id||u.husbandryWork?.animal===a.id))))fail("led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.l…");
-      if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox','pig'].includes(a.species)||!['female','male'].includes(a.sex)||a.born< -herdRules(a.species).maturity||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s))fail(`livestock ${a.id} ${String(a.species).slice(0,20)}: team, pen, species, sex, age, hp, scale, hunger, milk or pregnancy out of range`);
+      if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox','pig'].includes(a.species)||!['female','male'].includes(a.sex)||a.born< -Math.max(herdRules(a.species).maturity,herdMaturity(a.species,s))||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s))fail(`livestock ${a.id} ${String(a.species).slice(0,20)}: team, pen, species, sex, age, hp, scale, hunger, milk or pregnancy out of range`);
       {const issue=fleeceIssue(a,s.time)??(a.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(a.carcass,a.species,a.hp,s.time);if(issue)fail(`livestock ${a.id} ${a.species}: ${issue}`);}
       if(!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.anima…");
-      if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+901))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");
+      if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+Math.max(901,900*yearScaleOf(s)+1)))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");
       if(a.hp>0&&pen){perPen.set(a.pen,(perPen.get(a.pen)||0)+herdRules(a.species).places);if((perPen.get(a.pen)||0)>penHousingCapacity(pen))fail("(perPen.get(a.pen)||0)>penHousingCapacity(pen)");}
     }
   }
@@ -1070,7 +1122,7 @@ export function decodeGame(raw:unknown):Game {
   migrateCoastalSettlementEndpoints(s);
   // Missing opening hints belong to the original V14 campsite algorithm.
   // Keep the internal legacy request out of saved options.
-  const restoreOptions=s.worldgenVersion===14&&s.worldOptions?.openingSiteVersion===undefined?{...s.worldOptions,openingSiteVersion:1 as const}:s.worldOptions;
+  const restoreOptions=s.expandedFrom?{...s.worldOptions,size:s.expandedFrom}:s.worldgenVersion===14&&s.worldOptions?.openingSiteVersion===undefined?{...s.worldOptions,openingSiteVersion:1 as const}:s.worldOptions;
   const v14Hintless=s.worldgenVersion===14&&s.worldOptions&&s.worldOptions.randomLayout===undefined;
   const v14Evidence=v14Hintless?[...s.trees,...s.stones,...s.forage].filter((n:any)=>Number.isFinite(n.y)):[];
   const v14Points=v14Evidence.filter((_:unknown,i:number)=>i%Math.max(1,Math.floor(v14Evidence.length/64))===0).slice(0,64);
@@ -1122,6 +1174,7 @@ export function decodeGame(raw:unknown):Game {
     particles: [],
     floaters: [],
   } as GameState;
+  if(s.expandedFrom)restoreFrontier(g);
   if(g.state.yearLength===undefined)delete g.state.yearLength;
   ensureSkins(g.state); // old saves and damaged skin records are re-derived from the seed; a valid record is kept exactly
   if(s.worldOptions?.flowFieldVersion===1)g.world.options={...(g.world.options??s.worldOptions),flowFieldVersion:1};

@@ -27,3 +27,11 @@ export function watchFirstHarvest(g:Game,w:HarvestWatch,daysPerUnit:number|null)
  for(const id of [...w.carriers.keys()])if(!g.state.units.some(u=>u.id===id&&u.hp>0))w.carriers.delete(id);
  return null;
 }
+
+// A UI observation must never write to the simulation or affect save checksums.
+// The saved FIRST_GRAIN deed separately records threshing or milling.
+const deliveries=new WeakMap<Game['state'],{at:number;hit:FirstHarvest}>();
+export function rememberHarvest(g:Game,hit:FirstHarvest){
+ if(!deliveries.has(g.state))deliveries.set(g.state,{at:g.state.time,hit});
+}
+export function harvestNote(g:Game){return deliveries.get(g.state);}

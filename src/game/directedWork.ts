@@ -11,6 +11,7 @@ export function directedBlocker(g:Game,u:Unit|undefined,opts:{militia?:boolean}=
  if(!u||u.hp<=0)return'That person is gone';
  const x=u as Loose;
  if(u.prisoner)return'A prisoner cannot craft';
+ if(g.state.playerSeaVoyages?.some(p=>p.members.includes(u.id)))return'This person is preparing or sailing on a sea voyage';
  if(isDependent(g,u))return'Children cannot do this work';
  if(u.type==='leader')return'Leaders do not craft';
  if(u.type!=='worker'&&!(opts.militia&&u.militia))return'Only adult civilians do this work';

@@ -5,6 +5,7 @@
  * resolver, and a closed gate names the missing method. Otherwise (resolveGate returns undefined) the old age rule
  * and its exact wording apply, so games without state.methods behave byte for byte as before.
  */
+import {campBuildingIssue} from './stoneStages';
 import type {Game} from './sim';
 import type {BldType,UnitType} from './types';
 import {AGES,BUILDINGS,UNITS} from './constants';
@@ -16,6 +17,8 @@ import {ageName} from './ladder/industry';
 export function buildingEraIssue(g:Game,type:BldType,team=0):string|null{
  const d=BUILDINGS[type];if(!d)return null;
  const world=ladderEBuildingIssue(g,type);if(world)return world; // ironworks: ladder E worlds only
+ const camp=campBuildingIssue(g,type,team);if(camp)return camp;
+ if(type==='watchtower'&&g.tribe(team).age>=1)return null;
  const m=resolveGate(g,team,`building:${type}`);if(m!==undefined)return m;
  return g.tribe(team).age<d.age?"Requires "+(AGES[d.age]??(d.age>=6?ageName(d.age):undefined))+" Age":null;
 }

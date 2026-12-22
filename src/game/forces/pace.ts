@@ -54,7 +54,7 @@ export function surfaceAt(g:Game,x:number,z:number):Surface{
 
 /** Load and surface part of carryPace for a unit standing here (grade is applied per step by walkSlope.stepPace). */
 export function unitCarryPace(g:Game,u:Unit,carrier:Carrier,loadFraction:number){
- return carryPace(loadFraction,0,surfaceAt(g,u.x,u.z),wetness(g,u.x,u.z),carrier)*railGain(g,carrier,u.x,u.z);
+ return carryPace(loadFraction,0,g.onFinishedBridge(u.x,u.z)?'surfaced':surfaceAt(g,u.x,u.z),g.onFinishedBridge(u.x,u.z)?0:wetness(g,u.x,u.z),carrier)*railGain(g,carrier,u.x,u.z);
 }
 
 const TRIP_SAMPLES=8;

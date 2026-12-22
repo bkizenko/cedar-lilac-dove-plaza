@@ -1,3 +1,4 @@
+import {SCOPE_RADIUS} from './realm/hallGeometry';
 /** Governance: government types, policies and governors. Data-driven and pure (tables + derivations); the Game wiring is at the bottom.
  * Nothing here creates goods: effects are time multipliers on existing work, damage, legitimacy and tax-burden inputs that the
  * economy, combat and unrest code already read. Government types unlock from the Bronze Age by population (the Stone Age has only the band council).
@@ -45,7 +46,7 @@ export const POLICIES:readonly PolicyDef[]=[
  {id:'publicSchools',label:'Public schools',minAge:RENAISSANCE_AGE,minPop:180,needsGov:['constitutionalMonarchy','parliamentaryRepublic','merchantRepublic'],cost:{food:100,wood:60,stone:60},note:'Taught crafts: food and wood work 4% faster.',effects:{jobTime:{food:.96,wood:.96,stone:1}}},
  {id:'lawCode',label:'Law code',minAge:IRON_AGE,minPop:50,needsGov:['monarchy','oligarchy','republic'],cost:{food:60,stone:40},note:'Written rules: standing up, tax burden slightly down.',effects:{legitimacy:8,tax:-4}},
 ];
-export const GOVERNANCE_RULES={changeCooldownSeconds:540,governorAdultYears:18,governorMaxLocalBonus:.06,governorLegitimacy:3,governorTax:-6,governorRadius:90,practiceRate:.5,baseQuality:.4} as const;
+export const GOVERNANCE_RULES={changeCooldownSeconds:540,governorAdultYears:18,governorMaxLocalBonus:.06,governorLegitimacy:3,governorTax:-6,governorRadius:SCOPE_RADIUS,practiceRate:.5,baseQuality:.4} as const;
 export const govDef=(id:string):GovDef|undefined=>GOVERNMENTS.find(g=>g.id===id);
 export const policyDef=(id:string):PolicyDef|undefined=>POLICIES.find(p=>p.id===id);
 /** Government types a society of this age and population may adopt (band council always). Pure: reusable by AI civs. */

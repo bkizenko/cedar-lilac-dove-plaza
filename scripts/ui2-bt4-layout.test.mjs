@@ -14,9 +14,9 @@ test('BT4-12: the Previously card is keyed by seed and skips brand-new worlds',(
  assert.match(rd('../src/ui/hearth/HudHearth.tsx'),/<PreviouslyCard key=\{engine\.game\.state\.seed\}/);
  assert.match(rd('../src/ui/hearth/PreviouslyCard.tsx'),/st\.time<5/);
 });
-test('BT4-4 (superseded by UI3/BT5-1): the party offer is a dock handle with the card in the dock panel slot, not a floating banner',()=>{
+test('BT4-4 (superseded by UI3/BT5-1): the party offer stays in the Halls panel',()=>{
  assert.doesNotMatch(party,/\.hw-party-banner\{[^}]*position:(absolute|fixed)/);assert.doesNotMatch(party,/\.hw-party-chip/);
- assert.match(partyTsx,/<DockSlot id="party"/);assert.doesNotMatch(partyTsx,/className="hw-party-chip"/);
+ assert.match(partyTsx,/<DockSlot id="halls"/);assert.doesNotMatch(partyTsx,/className="hw-party-chip"/);
 });
 test('BT4-8: selection card and tray stop under the measured bottom of the handle rows',()=>{
  assert.match(css,/\.hw-sel\{max-height:max\(160px,calc\(100dvh - var\(--hw-hdock-bottom,260px\)/);

@@ -73,7 +73,9 @@ test('a new game with a chosen people: skin, naming and speech follow it for tea
 });
 test('the setup screen shows the people as one collapsed line inside the existing form, with no new button',()=>{
  const sp=rd('../src/ui/SkinPicker.tsx'),ws=rd('../src/ui/WorldSetup.tsx'),ss=rd('../src/ui/StartScreen.tsx');
- assert.match(sp,/<details className="skin-pick">\s*<summary><b>Your people<\/b>/);assert.doesNotMatch(sp,/<details className="skin-pick" open/);
+ assert.match(sp,/<details className="skin-pick"[^\n]*>\s*<summary><b>Your people<\/b>/);
+ assert.doesNotMatch(sp,/<details className="skin-pick"[^\n]*\sopen[ =>]/);
+ assert.match(sp,/onToggle=\{e=>\{if\(e\.currentTarget\.open\)reveal\(\)/);
  assert.match(ws,/<SkinPicker value=\{value\.skin\}/);assert.doesNotMatch(ss,/SkinPicker/);
  assert.equal([...ws.matchAll(/<button/g)].length,1,'WorldSetup gains no button');
 });

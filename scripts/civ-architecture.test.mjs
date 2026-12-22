@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {CIVS,CIV_IDS,materialTable,matId} from '../src/scene/civStyles.ts';
-import {generateCivBuilding,ROLE_LIST} from '../src/scene/civBuildings.ts';
+import {generateCivBuilding,ROLE_LIST,getGrammarSet,setGrammarSet,GRAMMAR_SETS} from '../src/scene/civBuildings.ts';
 import {specBounds,floatingParts,partsAtLod,partBounds,structuralSignature,partTriangles} from '../src/scene/buildingParts.ts';
 const ctx=(i,o={})=>({seed:100+i*17,era:[2,3,4,5][i%4],wealth:(i%5)/4,wear:(i%4)/4,footprint:[{w:10,d:9},{w:8,d:8},{w:12,d:10}][i%3],...o});
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const dist=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
@@ -31,10 +31,10 @@ test('same role, 14 civs: 14 different silhouettes (house, civic, granary, marke
 });
 test('each civ has recognisable signature geometry',()=>{
  const g=(c,r='civic',era=4)=>generateCivBuilding(c,r,{seed:21,era,wealth:.6,wear:.2,footprint:{w:12,d:11}}),has=(s,fn)=>s.parts.some(fn),n=(s,shape)=>s.parts.filter(p=>p.shape===shape).length;
- assert.ok(n(g('aureline'),'cylinder')>=8,'columns');assert.ok(has(g('rusvolt'),p=>p.shape==='sphere'),'onion domes');assert.ok(has(g('steppan'),p=>p.shape==='sphere')&&n(g('steppan'),'prism')===0,'felt dome, no gable');
- assert.ok(has(g('hanrei'),p=>p.shape==='hip'),'tiled hip roof');assert.ok(n(g('kaaltun'),'box')>=8,'stepped tiers');assert.ok(has(g('mekhari','house'),p=>(p.shape==='prism'||p.shape==='sphere'&&p.size[0]>p.size[1])&&p.pos[1]>1.2),'raised rounded saddle roof on stilts');
+ assert.ok(n(g('aureline'),'cylinder')>=8,'columns');assert.ok(n(g('rusvolt'),'pyramid')>=4,'tiered timber roof');assert.ok(g('steppan').parts.filter(p=>p.shape==='hip'&&p.inset>0).length>=3,'a central felt hip with two lower wings');
+ assert.ok(has(g('hanrei'),p=>p.shape==='hip'),'tiled hip roof');assert.ok(n(g('kaaltun'),'box')>=8,'stepped tiers');assert.ok(has(g('mekhari','house'),p=>p.shape==='prism'&&p.pos[1]>1.2&&p.mat===matId('mekhari','roof')),'raised ridge on stilts');
  assert.ok(has(g('brythen','house'),p=>p.shape==='cone'),'conical thatch');assert.ok(has(g('sahelan'),p=>p.shape==='cone'),'pinnacles');assert.ok(g('sandrill','house').parts.some(p=>p.size[1]>=4),'cliff mass');
- assert.ok(g('rusvolt','house').parts.filter(p=>p.shape==='cylinder'&&p.rot).length>=10,'log ends');assert.ok(has(g('tigrane'),p=>p.shape==='wedge'),'temple ramp');assert.ok(has(g('vedara'),p=>p.shape==='sphere')&&has(g('vedara'),p=>p.shape==='cylinder'&&p.sides>=14),'round lotus-dome hall on a drum');
+ assert.ok(g('rusvolt','house').parts.filter(p=>p.shape==='cylinder'&&p.rot).length>=10,'log ends');assert.ok(has(g('tigrane'),p=>p.shape==='wedge'),'temple ramp');assert.ok(has(g('vedara'),p=>p.shape==='cone'&&p.size[0]>2)&&has(g('vedara'),p=>p.shape==='cylinder'&&p.sides>=14),'tiered pavilion on a drum');
 });
 test('ages: era 0-1 is the poorest local dwelling, later eras differ and get bigger and richer',()=>{
  for(const c of CIV_IDS){const e0=generateCivBuilding(c,'house',ctx(1,{era:0})),e4=generateCivBuilding(c,'house',ctx(1,{era:4}));assert.ok(partsAtLod(e0,1).length<partsAtLod(e4,1).length+12||e0.parts.length<e4.parts.length,c+' poor dwelling is simpler (mid-tier massing; near-only hut detail does not count)');assert.notEqual(structuralSignature(e0),structuralSignature(e4));}
@@ -78,4 +78,22 @@ test('weathered banners add exactly one near-only torn patch per banner from hig
   assert.ok(tri(h,'near')<=1600&&tri(h,'mid')<=1000,c+' '+r+' budgets');
  }
  assert.ok(more>=20,'torn patches appear across civs, got '+more);
+});
+
+test('houses and civic halls have supported planar or conical roofs at every age, including legacy skins',()=>{
+ const previous=getGrammarSet();
+ try{
+  for(const grammar of GRAMMAR_SETS){
+   setGrammarSet(grammar);
+   for(const c of CIV_IDS)for(const role of ['house','civic'])for(const era of [0,1,2,4,6]){
+    const {parts}=generateCivBuilding(c,role,ctx(era,{era}));
+    for(const p of parts){
+     const label=grammar+' '+c+' '+role+' era '+era;
+     // Small ornamental finials are permitted, never a spherical wall or roof mass.
+     if(p.shape==='sphere')assert.ok(p.mat!==matId(c,'roof')&&p.mat!==matId(c,'wall')&&Math.max(...p.size)<1,label);
+     if(p.shape==='cone'&&p.lod===2&&era<2)assert.ok(Math.abs(p.size[0]-p.size[2])<.001,label+' stretched a radial frame');
+    }
+   }
+  }
+ }finally{setGrammarSet(previous)}
 });

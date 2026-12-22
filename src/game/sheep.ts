@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {Critter,Livestock} from './types';
 import {climateAt} from './ecology';
 /** Explicit gameplay coefficients, not historical kilograms or calendar years. */
-export const SHEEP_RULES={version:1,maximumFleece:4,startingFleece:2,regrowthSeconds:1200,shearSeconds:30,warmthCelsius:6,maximumWild:16,spawnAttempts:160,washSeconds:35,spinSeconds:40,weaveSeconds:70,feltSeconds:80,sewSeconds:60} as const;
+export const SHEEP_RULES={version:1,maximumFleece:4,startingFleece:2,regrowthSeconds:1200,shearSeconds:30,warmthCelsius:6,maximumWild:32,spawnAttempts:240,washSeconds:35,spinSeconds:40,weaveSeconds:70,feltSeconds:80,sewSeconds:60} as const;
 export type SheepFleece={version:1;units:number;grownUnits:number;shearedUnits:number;lastShearedAt?:number};
 export function newFleece(units=0):SheepFleece{return{version:1,units,grownUnits:units,shearedUnits:0};}
 /** Why a fleece record is not a reachable state, or null when it is valid. */
@@ -15,7 +15,7 @@ export function initializeSheep(g:Game){
  if(g.state.sheepVersion===1)return;
  g.state.sheepVersion=1;let seed=(g.state.seed^0x1357ace)>>>0;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const camps=g.world.camps.filter(c=>c.team!==3);let total=0;
- for(const camp of camps){for(let attempt=0,placed=0;attempt<SHEEP_RULES.spawnAttempts&&placed<4&&total<SHEEP_RULES.maximumWild;attempt++){
+ for(const camp of camps){for(let attempt=0,placed=0;attempt<SHEEP_RULES.spawnAttempts&&placed<8&&total<SHEEP_RULES.maximumWild;attempt++){
   const angle=random()*Math.PI*2,d=32+random()*90,x=camp.x+Math.sin(angle)*d,z=camp.z+Math.cos(angle)*d,y=g.height(x,z);
   if(Math.abs(x)>g.world.size/2-8||Math.abs(z)>g.world.size/2-8||y<=g.waterAt(x,z)+.4||!g.walkable(x,z)||!g.workBoard.connected(g,camp.x,camp.z,x,z)||g.state.wildlife.some(a=>Math.hypot(a.x-x,a.z-z)<2))continue;
   const climate=climateAt(g,x,z);if(climate.temperature>30&&climate.humidity<.25)continue;

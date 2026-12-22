@@ -39,9 +39,11 @@ export function PlayTools({ engine }: { engine: Engine | null }) {
         </p>
         <dl className="key-guide">
           <dt>WASD / arrows</dt>
-          <dd>Pan camera</dd>
-          <dt>Q / E · Page Up / Down</dt>
-          <dd>Rotate · zoom</dd>
+          <dd>Pan camera · hold Shift for double speed</dd>
+          <dt>Q / E</dt>
+          <dd>Rotate</dd>
+          <dt>9 / 0 · Page Up / Down</dt>
+          <dd>Zoom in or out · also pinch or scroll</dd>
           <dt>C / Shift+C · B / Shift+B</dt>
           <dd>Cycle people · buildings</dd>
           <dt>J · V · I · F</dt>
@@ -112,15 +114,23 @@ export function PlayTools({ engine }: { engine: Engine | null }) {
           />
         </label>
         <p className="text-sm">
-          Now: {engine.audio.score.title} · {engine.audio.score.status}
+          Now playing · {engine.audio.score.title} · {engine.audio.score.status}
         </p>
         <button onClick={()=>{engine.audio.score.skip();engine.pushHud();}}>Skip track</button>
         <button onClick={()=>{engine.audio.unlock();engine.game.muted=false;engine.audio.setMuted(false);if(engine.audio.score.volume===0)engine.audio.setMusicVolume(.2);engine.pushHud();}}>Enable music</button>
         <p className="text-sm">Music continues while you pause or plan. Switching away from the game silences it.</p>
         {engine.audio.score.error && <p role="status">{engine.audio.score.error}</p>}
         <p className="mt-3 text-xs text-parchment-dim">
-          Original score composed for this game, played on recorded acoustic instruments from the Versilian Community Sample Library and VSCO 2 Community Edition (both CC0).
-          Era, season, night and battle choose the piece. Calm soundtrack leaves out the lively ones.
+          Soundtrack · “Evening Fall (Harp)”, “At Rest”, “Meditation Impromptu 01”, “Atlantean Twilight”, “Folk Round”, “Celtic Impulse”, and “Five Armies” by{" "}
+          <a href="https://incompetech.com/" target="_blank" rel="noreferrer">
+            Kevin MacLeod (incompetech.com)
+          </a>
+          . Licensed under{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            Creative Commons: By Attribution 4.0
+          </a>
+          . Unedited recordings streamed individually, with a different rotation per people and world. Battle tracks enter at the next transition;
+          no commercial game soundtrack.
         </p>
         <button
           className="guide-close"

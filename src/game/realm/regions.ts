@@ -5,10 +5,10 @@
  */
 import type {Game} from '../sim';
 import type {Building} from '../types';
-import {GOVERNANCE_RULES} from '../governance';
+import {SCOPE_RADIUS,closestHall} from './hallGeometry';
 import {REALM_RULES,type Region,type Scope} from './schema';
 
-export const SCOPE_RADIUS=GOVERNANCE_RULES.governorRadius;
+export {SCOPE_RADIUS,closestHall};
 const playerHalls=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0);
 export function hallsOf(g:Game,scope:Scope):Building[]{
  const halls=playerHalls(g);
@@ -22,7 +22,11 @@ export function buildingsIn(g:Game,scope:Scope):Building[]{
  const own=g.state.buildings.filter(b=>b.team===0&&b.hp>0);
  if(scope.kind==='realm')return own;
  const halls=hallsOf(g,scope);
- return own.filter(b=>halls.some(h=>Math.hypot(h.x-b.x,h.z-b.z)<=SCOPE_RADIUS));
+ const all=playerHalls(g);
+ return own.filter(b=>{
+  const owner=closestHall(all,b);
+  return owner&&halls.includes(owner)&&Math.hypot(owner.x-b.x,owner.z-b.z)<=SCOPE_RADIUS;
+ });
 }
 export function scopeCentre(g:Game,scope:Scope):{x:number;z:number}{
  const h=hallsOf(g,scope)[0];if(h)return {x:h.x,z:h.z};

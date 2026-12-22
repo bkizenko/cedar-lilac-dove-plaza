@@ -1,3 +1,4 @@
+import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {towerPlatformSpec,validTowerPlatform} from './towerPlatforms';
 import {queueConstruction} from './constructionQueue';
@@ -10,6 +11,7 @@ import {reserveTreeWorker,releaseTreeWorker} from './workAllocation';
 import {buildingCost} from './construction';
 import {shapeContains,type FieldShape} from './fieldShape';
 import {siteReachable} from './settlements/siteReach';
+import {cancelManualHall} from './settlements/manualHall';
 import {reviewStuckSites} from './stuckSites';
 import {clearWildPlantStanding} from './ecology';
 export const SITE_PREPARATION_RULES={version:1,footprintMarginMetres:.25,maximumLooseStoneStock:240,maximumResources:2048,maximumWorkers:4} as const;
@@ -74,7 +76,13 @@ export function validSitePreparation(value:unknown,b:Building):value is SitePrep
   if(original.type==='watchtower')Object.assign(quote,towerPlatformSpec(original.towerPlatform).cost);
   // A graded-slope site adds its levelling goods to the same bill at placement.
   if(b.site){quote.wood=(quote.wood||0)+(b.site.wood||0);quote.stone=(quote.stone||0)+(b.site.stone||0);}
-  if(original.type==='townhall'){const wood=p.quote.wood||0;if(wood!==0&&(wood<40||wood>1120||wood%20!==0))return false;quote.wood=wood;}
+  if(original.type==='townhall'){
+   // Only the hall itself rises in 20-log steps. Levelling wood is a separate
+   // charge already included in the paid receipt, just like foundation stone.
+   const wood=p.quote.wood||0,base=wood-(b.site?.wood||0);
+   if(base<40||base>1120||base%20!==0)return false;
+   quote.wood=wood;
+  }
   if(keys.some(k=>(p.quote[k]||0)!==(quote[k]||0)))return false;
  }
  if(keys.some(k=>(p.paid[k]||0)>0)&&keys.some(k=>(p.paid[k]||0)!==(p.quote[k]||0)))return false;
@@ -125,7 +133,9 @@ export function releaseSitePreparationWorker(g:Game,u:PreparationWorker){release
  if(u.militia&&g.state.autoWorkEnabled===true&&g.state.worldOptions?.flowFieldVersion===1){u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}else u.order=g.state.autoWorkEnabled===false?'hold':'idle';}}
 
 export function pendingSitePreparation(b:Building){return !!b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined;}
-function canPrepare(g:Game,u:Unit,b:Building){return u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.jobLock&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.escortId===undefined&&!hasTaskCommitment(u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}
+function canPrepare(g:Game,u:Unit,b:Building){
+ if(b.settlerOrigin!==undefined&&u.homeHall!==b.id&&!u.constructionQueue?.sites.includes(b.id))return false;
+ return u.team===b.team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&!u.militia&&!u.emergency&&!u.recalled&&!u.resting&&!u.shelterId&&!u.jobLock&&!u.buildOrder&&(!u.constructionQueue||!u.constructionQueue.paused&&u.constructionQueue.sites.includes(b.id))&&!u.stationOnArrival&&!u.scout&&!u.expedition&&!u.envoy&&!u.visit&&!u.trade&&!u.foundingJourney&&!u.tributeJourney&&u.drill==null&&u.escortId===undefined&&!hasTaskCommitment(u)&&u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>n>0)&&['idle','hold','gather'].includes(u.order);}
 function leaveFootprint(g:Game,u:Unit,b:Building,dt:number){if(!insidePreparationFootprint({x:b.x,z:b.z,w:b.w+u.r*2,d:b.d+u.r*2},u))return false;const exits=Array.from({length:32},(_,i)=>{const a=i*Math.PI/16,sx=Math.sin(a),sz=Math.cos(a),r=Math.min((b.w/2+u.r+1.5)/(Math.abs(sx)||1e-6),(b.d/2+u.r+1.5)/(Math.abs(sz)||1e-6));return{x:b.x+sx*r,z:b.z+sz*r};}).filter(p=>g.walkable(p.x,p.z)&&g.workBoard.connected(g,u.x,u.z,p.x,p.z)).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z));const exit=exits[0];if(exit){u.tx=exit.x;u.tz=exit.z;g.steer(u,dt);}u.workReason=exit?'Leaving the cleared footprint before construction':'No clear exit from the prepared site';return true;}
 /** Explicit preparation owns no second resource executor or cargo inventory. */
 export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationId===undefined)return false;const b=g.state.buildings.find(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0);if(!b||!pendingSitePreparation(b)){releaseSitePreparationWorker(g,u);return false;}const status=sitePreparationStatus(g,b);if(u.carry>0||Object.values(u.itemCargo||{}).some(n=>n>0)){u.order='return';u.node=null;g.workerAI(u,dt);return true;}if(status.phase==='paused'||status.phase==='blocked'){u.order='hold';u.node=null;u.workReason=status.issue||'Site clearing blocked';return true;}if(status.phase==='waiting-for-exit'||status.phase==='ready'){if(leaveFootprint(g,u,b,dt))return true;u.order='hold';u.node=null;return true;}if(assignSitePreparation(g,u,b)){g.workerAI(u,dt);return true;}
@@ -192,14 +202,16 @@ export const FOUNDING_STALL_SECONDS=1500;
 function giveUpStalledFoundings(g:Game){
  const st=g.state.settlements;if(!st)return;
  for(const b of g.state.buildings){
+  // Manual Build sites keep their chosen position until the player cancels.
+  if(b.settlerOrigin!==undefined)continue;
   if(b.type!=='townhall'||b.team!==0||b.hp<=0||!pendingSitePreparation(b)||g.state.time-b.sitePreparation!.createdAt<FOUNDING_STALL_SECONDS)continue;
   const rec=st.halls.find(h=>h.hall===b.id);if(!rec||rec.foundedAt===undefined)continue;
   if(!cancelSitePreparation(g,b))continue;
   const home=st.capital>=0?st.capital:undefined;for(const u of g.state.units)if(u.team===0&&u.homeHall===b.id)u.homeHall=home;
-  g.banner('A new hearth could not be raised: its site stayed uncleared, and the cost was returned',6);
+  lifeEvent(g,0,'New hall cancelled · The clearing stalled. The families returned home and the building cost was refunded.',b.x,b.z);
  }
 }
-export function cancelSitePreparation(g:Game,b:Building){if(!pendingSitePreparation(b))return false;const p=b.sitePreparation!;for(const k of ['food','wood','stone','copper','iron','seeds'] as const)g.tribe(b.team)[k]=(g.tribe(b.team)[k]||0)+(p.paid[k]||0);p.paid={};p.cancelledAt=g.state.time;for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);b.hp=0;g.state.walkDirty=true;g.workBoard.reset();return true;}
+export function cancelSitePreparation(g:Game,b:Building){if(!pendingSitePreparation(b))return false;const p=b.sitePreparation!;for(const k of ['food','wood','stone','copper','iron','seeds'] as const)g.tribe(b.team)[k]=(g.tribe(b.team)[k]||0)+(p.paid[k]||0);p.paid={};p.cancelledAt=g.state.time;for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);cancelManualHall(g,b);b.hp=0;g.state.walkDirty=true;g.workBoard.reset();return true;}
 export function validSitePreparationState(s:import('./types').GameState){const nodes=new Map([...s.trees,...s.stones,...s.forage].map(n=>[n.id,n])),reserved=new Set<number>();for(const b of s.buildings){const p=b.sitePreparation;if(!p)continue;if(!validSitePreparation(p,b)||p.createdAt>s.time||p.completedAt!==undefined&&p.completedAt>s.time||p.cancelledAt!==undefined&&p.cancelledAt>s.time||p.cancelledAt!==undefined&&b.hp>0||p.completedAt===undefined&&b.build>0||p.completedAt===undefined&&((b.crop?.planted||0)>0||b.renovation?.paid))return false;for(const ref of p.resources){const n=nodes.get(ref.id);if(!n||n.kind!==ref.kind||n.x!==ref.x||n.z!==ref.z||n.maxAmt!==ref.maxAmt||ref.id>=s.nextId)return false;if(b.hp>0){if(reserved.has(ref.id)||p.completedAt!==undefined&&n.amount>0)return false;reserved.add(ref.id);}}}for(const u of s.units){if(u.sitePreparationId===undefined)continue;if(!Number.isSafeInteger(u.sitePreparationId)||!s.buildings.some(b=>b.id===u.sitePreparationId&&b.team===u.team&&b.hp>0&&pendingSitePreparation(b))||hasTaskCommitment(u,'sitePreparationId'))return false;}return true;}
 
 export function setSitePreparationPaused(g:Game,b:Building,paused:boolean){if(!pendingSitePreparation(b))return false;if(paused){b.sitePreparation!.paused=true;for(const u of g.state.units)if(u.sitePreparationId===b.id)releaseSitePreparationWorker(g,u);}else delete b.sitePreparation!.paused;preparationClocks.delete(g);return true;}

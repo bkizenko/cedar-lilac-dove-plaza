@@ -29,3 +29,12 @@ test('BUG-2: the lab defers and throttles its heavy sections',()=>{
  assert.match(src,/setInterval\(\(\)=>setTick/);
  assert.match(src,/memo\(function LandscapeSections/);
 });
+test('the selector respects each world’s saved era limit',()=>{
+ const g=fresh();
+ for(const limit of [5,6,7]){
+  if(limit===6)g.state.ladderE=1;
+  if(limit===7)g.state.ladderF=1;
+  testSetAge(g,99);assert.equal(g.state.age,limit);assert.equal(g.tribe(0).age,limit);
+ }
+ testSetAge(g,NaN);assert.equal(g.tribe(0).age,7);
+});

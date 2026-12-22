@@ -9,7 +9,7 @@ export const HELP_GROUPS:{id:string;title:string;icon:ReactNode;rows:Row[]}[]=[
  {id:'start',title:'First steps',icon:<Sparkles size={30}/>,rows:[
   {keys:['C'],does:'Pick a gatherer'},{keys:[']'],does:'Find resources'},{keys:['R'],does:'Give an order'},{keys:['1'],does:'Plan a hut'},{keys:['Enter'],does:'Place it'}]},
  {id:'view',title:'Look around',icon:<Compass size={30}/>,rows:[
-  {keys:['W','A','S','D'],does:'Pan'},{keys:['Q','E'],does:'Rotate'},{keys:['PgUp','PgDn'],does:'Zoom'},{keys:['F'],does:'Home'},{keys:['K'],does:'Centre on target'}]},
+  {keys:['Arrows','WASD'],does:'Pan · hold Shift for double speed'},{keys:['Q','E'],does:'Rotate'},{keys:['9','0'],does:'Zoom in or out · also PgUp / PgDn or pinch'},{keys:['F'],does:'Home'},{keys:['K'],does:'Centre on target'}]},
  {id:'walk',title:'Walk at eye level',icon:<Eye size={30}/>,rows:[
   {keys:['Y'],does:'Walk or return to the map'},{keys:['W','A','S','D'],does:'Move, strafe'},{keys:['Mouse'],does:'Look'},{keys:['Q','E'],does:'Turn'},{keys:['Shift'],does:'Run'},{keys:['Click'],does:'Select what you face'},{keys:['Right-click','R'],does:'Order'},{keys:['Esc'],does:'Return to the map'}]},
  {id:'people',title:'People and orders',icon:<Users size={30}/>,rows:[

@@ -1,5 +1,6 @@
-import {musicDuck,musicRestSeconds} from "../scene/audioMix";
 import {choosePiece,pieceFile,type ScoreContext,type ScorePiece} from "./scoreLibrary";
+import {DIRECTOR_RULES} from "../scene/audioState";
+import {musicDuck,musicRestSeconds} from "../scene/audioMix";
 export type MusicStage = "village" | "adventure" | "battle" | "folk" | "celtic" | "harp";
 export const TRACKS: Record<MusicStage, { title: string; file: string }> = {
   village: { title: "Meditation Impromptu 01", file: "/audio/meditation-impromptu-01.mp3" },
@@ -39,6 +40,7 @@ export class AcousticScore {
   private dwell = 0;
   private peacefulTime = 0;
   private requested: MusicStage = "village";
+  private interlude = false;
   private skipped: {context:MusicStage;stage:MusicStage}|null = null;
   private disposed = false;
   unlock() {
@@ -48,7 +50,11 @@ export class AcousticScore {
         const a = new Audio(TRACKS[stage].file);
         a.loop = false;
         a.addEventListener("ended", () => {
-          if(stage===this.stage)this.rests.set(stage, musicRestSeconds(Math.random()));
+          if(stage!==this.stage)return;
+          // Keep the long nature break in winter. During real contact an
+          // extended silent interval would suggest that the danger passed.
+          const rest = musicRestSeconds(Math.random());
+          this.rests.set(stage, stage==="battle" ? 1.5 : stage==="harp" ? rest : rest*.5);
         });
         a.preload = stage===this.stage?"auto":"metadata";
         a.volume = 0;
@@ -60,7 +66,7 @@ export class AcousticScore {
       document.addEventListener("visibilitychange", this.visibility);
     }
     this.error = "";
-    if(!document.hidden&&!this.silent){this.rests.delete(this.stage);this.playCurrent();}
+    if(!document.hidden&&!this.silent&&!this.rests.has(this.stage))this.playCurrent();
   }
   private playbackError = (error: unknown) => {
     // Opening a paused menu can intentionally cancel a pending play().
@@ -83,8 +89,9 @@ export class AcousticScore {
     // Planning menus pause the simulation, not the calm soundtrack.
     if (document.hidden || this.silent) return;
     if(this.skipped&&this.skipped.context!==requested)this.skipped=null;
+    if(this.requested!==requested)this.interlude=false;
     this.requested=requested;
-    requested=this.skipped?.stage??requested;
+    requested=this.skipped?.stage??(this.interlude?"harp":requested);
     this.dwell += dt;
     this.peacefulTime = requested === "battle" ? 0 : this.peacefulTime + dt;
     if (
@@ -102,17 +109,26 @@ export class AcousticScore {
       if (rest > dt) this.rests.set(this.stage, rest - dt);
       else {
         this.rests.delete(this.stage);
+        // A long spring/summer can last for several full tracks. Answer one
+        // complete piano piece with a harp piece, then return to the piano.
+        if(this.calm&&!this.skipped&&this.requested==="village"&&(this.stage==="village"||this.interlude)){
+          this.levels[this.stage]=0;
+          this.interlude=!this.interlude;
+          this.stage=this.interlude?"harp":"village";
+          this.dwell=0;
+        }
         const track = this.tracks.get(this.stage)!;
         track.currentTime = 0;
         this.levels[this.stage] = 0;
         this.playCurrent();
       }
     }
+    const fade = this.stage==="battle" ? DIRECTOR_RULES.fade.intoCombat : DIRECTOR_RULES.fade.other;
     for (const stage of Object.keys(TRACKS) as MusicStage[]) {
       const target = stage === this.stage ? 1 : 0;
       this.levels[stage] +=
         Math.sign(target - this.levels[stage]) *
-        Math.min(Math.abs(target - this.levels[stage]), dt / 6);
+        Math.min(Math.abs(target - this.levels[stage]), dt / fade);
       if(stage!==this.stage&&this.levels[stage]<=0)this.tracks.get(stage)?.pause();
     }
     this.seasonMul = seasonMul;
@@ -126,7 +142,7 @@ export class AcousticScore {
     const choices:MusicStage[]=this.requested==='battle'?['battle',...peaceful]:peaceful;
     const next=choices[(choices.indexOf(this.stage)+1)%choices.length];
     for(const [stage,track] of this.tracks){track.pause();this.levels[stage]=0;}
-    this.stage=next;this.skipped={context:this.requested,stage:next};this.dwell=0;
+    this.interlude=false;this.stage=next;this.skipped={context:this.requested,stage:next};this.dwell=0;
     this.rests.delete(next);this.error='';
     const track=this.tracks.get(next);if(track)track.currentTime=0;
     this.levels[next]=1;this.applyVolume();
@@ -190,6 +206,8 @@ export class OriginalScore {
   private fight:{seconds:number;quiet:number;people:number}|null=null;
   private people=0;private lastAge=-1;private started=false;private disposed=false;
   private rand:()=>number;
+  private worldKey="";
+  identity(seed:number,people:string){const key=seed+":"+people;if(key===this.worldKey)return;if(this.worldKey){if(this.deck)this.close(this.deck.a);this.deck=null;this.dropFading();this.recent=[];this.fight=null;this.lastAge=-1;this.rest=0;this.ctx={mood:"peace",age:0,season:"Spring",night:false};}this.worldKey=key;}
   constructor(rand:()=>number=Math.random){this.rand=rand;}
   get title(){return this.piece?.title??"No piece yet";}
   private get silent(){return this.muted||this.userPaused;}
@@ -214,6 +232,7 @@ export class OriginalScore {
   private dropFading(){for(const f of this.fading)this.close(f.a);this.fading=[];}
   /** Start a new piece; the old one fades out over `fade` seconds. */
   private begin(fade:number){
+    this.dropFading();
     const p=choosePiece(this.ctx,this.recent,this.calm,this.rand);
     if(this.ctx.moment)this.ctx.moment=undefined;
     this.recent.push(p.id);if(this.recent.length>SCORE_RULES.remember)this.recent.shift();
@@ -244,7 +263,7 @@ export class OriginalScore {
       }
     }
     this.people=world.people;
-    if(document.hidden||this.silent){if(cut&&this.deck){this.close(this.deck.a);this.deck=null;}return;}
+    if(document.hidden||this.silent){if(cut&&this.deck){this.close(this.deck.a);this.deck=null;this.dropFading();}return;}
     if(!this.deck||cut)this.begin(cut||1);
     else if(this.rest>0&&(this.rest-=dt)<=0)this.begin(1);
     if(this.deck)this.deck.level=Math.min(1,this.deck.level+dt/2);
@@ -271,6 +290,8 @@ export class OriginalScore {
   }
   dispose(){this.disposed=true;document.removeEventListener("visibilitychange",this.visibility);if(this.deck)this.close(this.deck.a);this.deck=null;this.dropFading();}
 }
+
+
 
 /** Soft chime phrase (Hz, seconds from start) that opens each season; spring bright, winter low and slow. */
 export const SEASON_CUES:Record<string,{notes:{f:number;at:number;dur:number}[];vol:number}>={

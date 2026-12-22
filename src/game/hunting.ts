@@ -1,3 +1,4 @@
+import {faunaHooks} from './faunaHooks';
 import {animalProcessingEnabled,harvestAnimalMaterials} from './production';
 import {butcheryLaborMultiplier} from './subsistenceBalance';
 import type { Game } from "./sim";
@@ -24,8 +25,9 @@ export const CARCASS_MEAT:Readonly<Record<CritterKind,number>> = { deer: 24, boa
 export const CARCASS_HIDES:Readonly<Record<CritterKind,number>> = { deer: 2, boar: 2, pig: 1, goat: 1, sheep: 1, horse: 3, donkey: 2, cattle: 4, ox: 5, bird: 0, wolf: 1, ...fauna('hides') };
 const FAUNA_BONES=fauna('bones');
 
-/** Most bones a carcass yields (husbandry and hunting both write 2, boar 3). */
-export const carcassBones=(species:CritterKind)=>species==='boar'?3:isFaunaId(species)?FAUNA_BONES[species]:2;
+/** Shared by hunting, pen slaughter and save validation. All legacy maxima remain valid. */
+const herdBones:Partial<Record<CritterKind,number>>={boar:3,pig:3,donkey:3,horse:4,cattle:5,ox:6};
+export const carcassBones=(species:CritterKind)=>isFaunaId(species)?FAUNA_BONES[species]:herdBones[species]??2;
 /** Raw ivory a kill yields (mammoth tusks); 0 for every other species. */
 export const carcassIvory=(species:CritterKind)=>faunaIvory(species);
 /** Why a carcass record is not a state play can produce, or null when it is valid. Old dead wildlife has no carcass field: loading cannot recreate eaten meat. */
@@ -91,8 +93,6 @@ export function wildlifeFleeSpeed(c: Critter) {
  * use loose stones, following the existing game's non-inventoried ammunition rule. */
 export const HUNTING_WEAPONS={stone:{range:5,period:1.1,damage:1,speed:16},bow:{range:8,period:.9,damage:1.5,speed:22},spear:{range:2.6,period:.9,damage:1.5,speed:0},blade:{range:1.8,period:.9,damage:1.5,speed:0}} as const;
 export function huntingWeapon(u:Unit):keyof typeof HUNTING_WEAPONS{return ['archer','arquebusier','rifleman','fieldGun','ranger'].includes(u.type)?'bow':u.type==='spearman'||u.type==='hoplite'||u.type==='pikeman'||u.type==='worker'&&u.militia?'spear':['swordsman','cavalry','warden'].includes(u.type)?'blade':'stone';}
-/** FAUNA1 seams (src/game/megafauna.ts fills them in when it loads): provoke answers a hit, brave decides whether a person dares start a hunt. Empty = the earlier game. */
-export const faunaHooks:{provoke?:(g:Game,c:Critter,attackerId?:number)=>void;brave?:(g:Game,u:Unit,c:Critter)=>boolean}={};
 /** A person's blow on a wild animal outside the hunting task (fighting back when it charges). */
 export function strikeAnimal(g:Game,c:Critter,damage:number,u:Unit){damagePrey(g,c as HuntableCritter,damage,u.team,u.id);}
 function damagePrey(g:Game,c:HuntableCritter,damage:number,team:number,attackerId?:number){

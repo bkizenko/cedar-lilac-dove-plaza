@@ -33,20 +33,20 @@ export function stageEffects(rec:HallRecord):string[]{
  switch(rec.stage as Stage){
   case 'loyal':return [];
   case 'restive':return [set>0?`Levy deliveries go one step lighter (${LEVY_NAMES[out]} instead of ${LEVY_NAMES[set]})`:'Levy deliveries would go one step lighter','Residents refuse a call-up away from home'];
-  case 'autonomous':return ['Runs itself under its own steward','New building orders from you here are refused',rec.resolution==='tributary'?'Pays a light levy as tribute':'The levy has stopped'];
+  case 'autonomous':return ['Runs itself under its own steward','You can still place buildings here',rec.resolution==='tributary'?'Pays a light levy as tribute':'The levy has stopped'];
   case 'breakaway':return ['Has broken away: answer the decision before it expires','The levy has stopped','New building orders from you here are refused'];
  }
  return [];
 }
 const finishedHall=(g:Game,id:number)=>g.state.buildings.find(b=>b.id===id&&b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
-/** Placement guard: a player building inside the reach of an autonomous or broken-away hall is refused with the reason. Cheap (a loop over records). */
+/** Placement guard: a player building inside the reach of a broken-away hall is refused with the reason. Cheap (a loop over records). */
 export function settlementsBuildRefusal(g:Game,x:number,z:number):string|null{
  const st=g.state.settlements;if(!st)return null;
  for(const r of st.halls){
-  if(r.stage!=='autonomous'&&r.stage!=='breakaway')continue;
+  if(r.stage!=='breakaway')continue;
   const h=finishedHall(g,r.hall);if(!h||Math.hypot(h.x-x,h.z-z)>EFFECT_RULES.reachMeters)continue;
   const name=g.state.communities?.find(c=>c.hall===r.hall)?.name??'This hall';
-  return r.stage==='autonomous'?`${name} acts on its own authority and refuses new building orders from the capital`:`${name} has broken away; it takes no orders until you answer it`;
+  return `${name} has broken away; it takes no orders until you answer it`;
  }
  return null;
 }

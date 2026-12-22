@@ -27,6 +27,6 @@ test('the app opens the start screen on that request, on the New game page, and 
  assert.match(app,/<StartScreen key=\{startVisit\} initialMode=\{startMode\}/);
  assert.match(start,/useState<null\|'new'\|'tutorial'>\(initialMode\)/);
  // the options form (people, map, size, difficulty, year length) is what that page shows, and Begin is the only way on
- assert.match(start,/\{mode&&<section className="hw-start-setup"[\s\S]*?<WorldOptionsForm value=\{opts\} onChange=\{setOpts\}[\s\S]*?onClick=\{\(\)=>onBegin\(mode,opts\)\}/);
+ assert.match(start,/\{mode&&<section className="hw-start-setup"[\s\S]*?<WorldOptionsForm value=\{opts\} onChange=\{setOptsFromForm\}[\s\S]*?onClick=\{\(\)=>onBegin\(mode,opts\)\}/);
  assert.equal([...app.matchAll(/beginNewGame\(/g)].length,1,'one path builds a new world: the start screen Begin button');
 });

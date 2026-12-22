@@ -1,9 +1,25 @@
+import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
+import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
+import {dispatchExploration,recallExploration,type ExplorationOrder} from './explorationParties';
+import {recallPlayerSeaVoyage} from './playerSeaVoyages';
+import {orderReclaim} from './settlements/reclaim';
+import {staffQuarry} from './mining';
+import {isLodeKind} from './ladder/ladderA';
+import {sendSettlers,recallSettlers} from './settlements/pioneers';
+import {buildHousehold,type HouseholdBuilding} from './householdBuild';
+import {clothingSeasonAt} from './clothingNeed';
+import {localAirTemperature} from './survivalNeeds';
+import {matchesWorkplace} from './workplaceTypes';
+import {exchangeOrder,townGood,type TownGood} from './townExchange';
+import {FOCUS_MODES,setFocusMode,type FocusMode} from './focusModes';
+import {mineInspectedNode,visitFind} from './explorationFinds';
 import {applySiegeCommand} from './siege/index';
 import {fillProductionSlots} from './slotFill';
 import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder';
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
 import {applyHuntAnimal,clearOrders,clearHuntOn} from './huntOrder';
+import {isPenPolicy} from './penPolicy';
 import {applyHusbandryCommand,HUSBANDRY_ACTIONS,type HusbandryCommand} from './husbandryCommands';
 import {pauseWildWork,resumeWildWork,WILD_RECIPES} from './wildCraft';
 import {applyWildCommand,type WildBeginCommand,type WildCollectCommand} from './wildCraftControl';
@@ -16,6 +32,18 @@ import {repatriateCaptive,releasePrisoner,assignPrisonerGuard} from './captivity
 import {sendCaptiveEscort} from './caravans';
 import {armorRepairIssue,beginArmorRepair,pauseArmorRepair,resumeArmorRepair,cancelArmorRepair} from './armorRepair';
 import {beginCopperStudy,copperStudyIssue} from './materialStudy';
+import {validEquipment,orderEquipment,type Equipment} from './equipmentOrders';
+import {landArrival,openSlots,strengths,type Strength} from './civs/landing';
+import {emptyCivsState,ARRIVAL_KINDS,RUMOUR_SIDES} from './civs/schema';
+import {setTownTax,callTownTroops,aidTown,callEmpireTroops,levyEmpireLabor,setEmpireTribute} from './settlements/hallOrders';
+import {answerSettlementOption} from './settlements/incentives';
+import {delegateTown,setPolicyPaused} from './realm/policy';
+import {answerParty,PARTY_CHOICES,type PartyChoice} from './settlements/volunteers';
+import {foundHearth} from './settlements/foundingCard';
+import {CHARTERS,type Charter} from './settlements/schema';
+import {setHallSpeciality,SPECIALITY_IDS,type SpecialityId} from './settlements/speciality';
+import {queueRaise} from './forces/buildings';
+import {type Plan,validPlan,stockForOrder,canWaitForBatch} from './batchOrders';
 import {orderGatherTargets} from './treeDesignation';
 import {beginTradedTeaching,cancelTradedTeaching,TRADED_TEACHING_RULES} from './tradedTeaching';
 import type {ResKind,PeaceTerm} from './types';
@@ -24,7 +52,7 @@ import {beginEraUpgrade,setHousingPaused} from './housing';
 import type {ExtensionSide} from './extensionFootprints';
 import {equipArmor,unequipArmor} from './armor';
 import {surveyFibre,beginFibreGather,returnFibreLoad,equipBasket} from './fibre';
-import {surveyClay,beginClayGather,equipWaterVessel} from './pottery';
+import {surveyClay,beginClayGather,equipWaterVessel,requestClay} from './pottery';
 import {GARMENT_KINDS,type GarmentKind} from './textiles';
 import type {Game} from './sim';
 import type {ProductionRecipe} from './production';
@@ -71,16 +99,21 @@ export type EngineDispatchCommand=
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
  |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
- |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4|8;resume?:boolean}
+ |{kind:'pause';paused:boolean}|{kind:'speed';speed:1|2|4|8|16;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
- |{kind:'begin-production';recipe:ProductionRecipe;workplaceId:number;unitId?:number}
+ |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean}
+ |{kind:'building-repair';buildingId:number;action:'queue'|'pause'|'priority';priority?:0|1|2}
+ |{kind:'barracks-drill';buildingId:number;count:number;field?:boolean}
+ |{kind:'dispatch-exploration';order:ExplorationOrder}|{kind:'recall-exploration';partyId:number;sea?:boolean}
+ |{kind:'begin-production';plan?:Plan|null;cancelQueued?:boolean;recipe:ProductionRecipe;workplaceId:number;unitId?:number}
  |{kind:'pause-production';projectId:number}|{kind:'resume-production';projectId:number;unitId?:number}
  |{kind:'survey-fibre';unitId:number}
  |{kind:'return-fibre';unitId:number}
  |{kind:'equip-basket';unitId:number}
+ |{kind:'request-clay';depositId:number}
  |{kind:'survey-clay';unitId:number}
  |{kind:'equip-water-vessel';unitId:number}
  |{kind:'swap-clothing';unitId:number}
@@ -91,9 +124,22 @@ export type EngineDispatchCommand=
  |{kind:'garment-repair';unitId:number;slot:GarmentSlot;workplaceId?:number}
  |{kind:'garment-repair-control';unitId:number;action:'pause'|'resume'|'cancel'}
  |{kind:'equip-clothing';unitId:number;item:GarmentKind}
- |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn'}|{kind:'recall'}
+ |{kind:'send-settlers'}|{kind:'recall-settlers';partyId?:number}
+ |{kind:'town-focus';mode:FocusMode}|{kind:'growth-policy';policy:'stable'|'welcome'|'eager'|'open'}
+ |{kind:'town-export';from:number;to:number|null;good:TownGood}
+ |{kind:'outfit-village';enabled:boolean;standing?:true}
+ |{kind:'build-household';building:HouseholdBuilding}
+ |{kind:'advisor-mode';advisor:Advisor;mode:AdvisorMode}
+ |{kind:'set-full-autonomy';enabled:boolean}
+ |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn';hall?:number}|{kind:'recall';hall?:number}
  |{kind:'production-control';projectId:number;action:'pause'|'resume'|'unload';unitId?:number}
  |{kind:'dairy-clean';projectId:number;unitId?:number}|{kind:'dairy-discard';projectId:number}
+ |{kind:'visit-find';id:string}
+ |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
+ |{kind:'mine-node';ore:'copper'|'iron';nodeId:number}
+ |{kind:'reclaim-site';buildingId:number}
+ |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
+ |{kind:'staff-quarry';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'answer-proposal';proposalId:number;accept:boolean}|{kind:'found-wonder';family:string;x?:number;z?:number;look?:WonderLook}|{kind:'pay-blood-price';team:number}|{kind:'governance';action:'adopt'|'policy-on'|'policy-off'|'appoint'|'dismiss';id?:string;hallId?:number;unitId?:number}|{kind:'marry-houses';team:number}|{kind:'foster-houses';team:number}|{kind:'exchange-hostages';team:number}|{kind:'take-in-refugees';team:number}|{kind:'turn-away-refugees';team:number}
  |{kind:'set-formation';formation:FormationKind}|{kind:'guard-duty';unitId:number;duty:GuardDutyKind}|{kind:'release-guard';unitId:number}|{kind:'tower-guard';unitId:number;buildingId:number}|{kind:'form-squads';size:number}|{kind:'disband-squads'}|{kind:'man-walls';unitIds:number[]}|{kind:'squad-order';squadId:number;order:'none'|'post'|'patrol';x:number;z:number;rotate?:boolean}
  |{kind:'accept-capitulation';frontId:number;outcome:CapitulationOutcome}|{kind:'refuse-capitulation';frontId:number}
@@ -102,6 +148,17 @@ export type EngineDispatchCommand=
  |{kind:'naval-order';action:'port-work'|'resume-port-work'|'resume-commission'|'commission'|'board'|'attack'|'resupply'|'caulk';dockId?:number;work?:PortWork;design?:string;builderId?:number;projectId?:number;boatId?:number;targetBoatId?:number;food?:number;missileLoads?:number}
  |{kind:'free-captives';team:number}|{kind:'repatriate-captive';unitId:number}|{kind:'escort-captive';unitId:number}
  |{kind:'boat-stop';boatId:number}
+ |{kind:'settlement-decision';option:string}
+ |{kind:'lab-civs';strength:Strength;count:number}
+ |{kind:'town-tax';hall:number;rate:number;good:'wood'|'stone'}
+ |{kind:'town-troops';hall:number;count:number}
+ |{kind:'town-aid';hall:number}|{kind:'empire-muster'}|{kind:'empire-labor'}|{kind:'empire-tribute';rate:number;good:'wood'|'stone'}
+ |{kind:'town-speciality';hall:number;speciality?:SpecialityId}
+ |{kind:'town-auto';hall:number;enabled:boolean}|{kind:'arm-town';hall:number;empire?:boolean}
+ |{kind:'answer-party';partyId:number;choice:PartyChoice;x?:number;z?:number}
+ |{kind:'found-town';x:number;z:number;charter:Charter;speciality?:SpecialityId}
+ |{kind:'raise-floor';buildingId:number}
+ |{kind:'clear-debris';buildingId:number;ruinId:number}
  |{kind:'construction-priority';buildingId:number;priority:0|1|2}
  |{kind:'site-preparation-pause';buildingId:number;paused:boolean}
  |{kind:'paused-plan';buildingId:number;paused:boolean}
@@ -160,23 +217,55 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'clear-orders':{if(command.animalId!==undefined)return clearHuntOn(g,command.animalId);const r=clearOrders(g,command.unitIds??selection.selectedUnitIds);return{accepted:r.accepted,reason:r.reason};}
    case 'hold-selected':{
     const people=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(people.some(u=>!u))return no('An original selected resident is unavailable');
-    for(const u of people){u!.order='hold';u!.pillage=-1;u!.target=null;u!.attackDestination=null;}return{accepted:true,reason:'Selected residents holding'};
+    const result=clearOrders(g,command.unitIds);return{accepted:result.accepted,reason:result.accepted?'Selected residents holding':result.reason};
    }
    case 'pause':if(typeof command.paused!=='boolean')return no('Invalid pause value');g.state.paused=command.paused;return{accepted:true,reason:'Pause applied'};
-   case 'speed':if(![1,2,4,8].includes(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
+   case 'speed':if(![1,2,4,8,16].includes(command.speed))return no('Invalid simulation speed');g.state.speed=command.speed;if(command.resume===true)g.state.paused=false;return{accepted:true,reason:'Speed applied'};
    case 'move':{
     if(!Array.isArray(command.unitIds)||!command.unitIds.length||command.unitIds.length>R.maximumActorsPerCommand||command.unitIds.some(id=>!integer(id))||new Set(command.unitIds).size!==command.unitIds.length)return no('Choose distinct existing residents');
     if(!Number.isFinite(command.x)||!Number.isFinite(command.z)||Math.abs(command.x)>g.world.size/2-1||Math.abs(command.z)>g.world.size/2-1||command.attackMove!==undefined&&typeof command.attackMove!=='boolean')return no('Invalid destination');
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.boat));if(units.some(u=>!u))return no('An original land resident is unavailable; this core does not implement hull orders');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);g.issueMove(command.x,command.z,command.attackMove===true);return{accepted:true,reason:'Move issued to original residents'};
    }
+   case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
+   case 'building-repair':{
+    const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.hp>0);if(!b)return no('Building unavailable');
+    if(command.action==='queue')return queueBuildingRepair(g,b.id);
+    if(command.action==='priority'){setBuildingRepairPriority(g,b,command.priority??1);return {accepted:true,reason:'Repair priority changed'};}
+    const u=g.state.units.find(u=>u.id===b.repair?.actorId);if(!u)return no('No active repairer');pauseBuildingRepair(g,u);return {accepted:true,reason:'Repair paused; paid materials kept'};
+   }
+   case 'barracks-drill':return g.orderBarracksDrill(command.buildingId,command.count,command.field);
+   case 'dispatch-exploration':return dispatchExploration(g,command.order);
+   case 'recall-exploration':{const accepted=command.sea?recallPlayerSeaVoyage(g,command.partyId):recallExploration(g,command.partyId);return {accepted,reason:accepted?'Recall ordered':'Party unavailable'};}
    case 'begin-production':{
     if(!integer(command.workplaceId)||(command.unitId!==undefined&&!integer(command.unitId))||typeof command.recipe!=='string'||!Object.hasOwn(PRODUCTION_RECIPES,command.recipe))return no('Invalid recipe or original actor/workplace ID');
     const b=g.state.buildings.find(b=>b.id===command.workplaceId&&b.team===0&&b.hp>0),u=command.unitId===undefined?undefined:g.state.units.find(u=>u.id===command.unitId&&u.team===0&&u.hp>0);if(!b||command.unitId!==undefined&&!u)return no('The original owned workplace or person is unavailable');
-    const issue=productionIssue(g,command.recipe,b.id,command.unitId);if(issue)return no(issue);
+    if(command.plan!==undefined){
+     const plan=command.plan,recipe=command.recipe;
+     if(!g.finished(b)||!matchesWorkplace(b.type,PRODUCTION_RECIPES[recipe].workplace)||plan!==null&&(!validPlan(plan)||plan.mode==='reserve'&&stockForOrder(g,recipe)===null))return no('Invalid production plan');
+     const q=g.state.batchOrders??=[],i=q.findIndex(o=>o.site===b.id&&o.recipe===recipe&&o.plan);
+     if(i>=0)q.splice(i,1);
+     if(plan){
+      if(q.length>=64)return no('Order list full');
+      q.push({recipe,site:b.id,plan:{...plan}});
+     }
+     return {accepted:true,reason:plan?'Production set':'Stopped'};
+    }
+    if(command.cancelQueued){
+     const q=g.state.batchOrders,i=q?.findIndex(o=>!o.plan&&o.site===b.id&&o.recipe===command.recipe)??-1;
+     if(!q||i<0)return no('Order already started');
+     q.splice(i,1);return {accepted:true,reason:'Order cancelled'};
+    }
+    const issue=productionIssue(g,command.recipe,b.id,command.unitId);
+    if(issue&&command.unitId===undefined&&canWaitForBatch(issue)){
+     const q=g.state.batchOrders??=[];
+     if(q.length>=64)return no('Order list full');
+     q.push({site:b.id,recipe:command.recipe});return {accepted:true,reason:'Queued'};
+    }
+    if(issue)return no(issue);
     const before=new Set(g.state.production?.projects.map(p=>p.id)||[]);
     if(!beginProduction(g,command.recipe,b.id,command.unitId))return no(g.state.banner||'Paid production admission failed');
-    const extra=fillProductionSlots(g,command.recipe,b.id);
+    const extra=command.unitId===undefined?0:fillProductionSlots(g,command.recipe,b.id);
     return{accepted:true,reason:extra?`Actual inputs paid; ${extra+1} workplace slots started automatically`:'Actual inputs paid once; original person begins work',projectId:g.state.production?.projects.find(p=>!before.has(p.id)&&p.workplace===b.id&&p.recipe===command.recipe)?.id};
    }
    case 'pause-production':case 'resume-production':{
@@ -186,12 +275,17 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'armor-repair':{const issue=armorRepairIssue(g,command.unitId,command.workplaceId);if(issue)return no(issue);const accepted=beginArmorRepair(g,command.unitId,command.workplaceId);return{accepted,reason:accepted?'Armor repair paid; same armor carried to tailor':g.state.banner||'Armor repair unavailable'};}
    case 'armor-repair-control':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');const accepted=command.action==='pause'?pauseArmorRepair(g,u):command.action==='resume'?resumeArmorRepair(g,u.id):cancelArmorRepair(g,u.id);return{accepted,reason:accepted?'Original armor repair updated':'Armor repair waits for its owner and tailor'};}
-   case 'garment-repair':{const issue=garmentRepairIssue(g,command.unitId,command.slot,command.workplaceId);if(issue)return no(issue);const accepted=beginGarmentRepair(g,command.unitId,command.slot,command.workplaceId);return{accepted,reason:accepted?'Repair paid; original garment carried to sewing shelter':g.state.banner||'Repair unavailable'};}
-   case 'garment-repair-control':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');const accepted=command.action==='pause'?pauseGarmentRepair(g,u):command.action==='resume'?resumeGarmentRepair(g,u.id):cancelGarmentRepair(g,u.id);return{accepted,reason:accepted?'Original garment repair updated':'Repair waits for an available owner and sewing shelter'};}
+   case 'garment-repair':{const issue=garmentRepairIssue(g,command.unitId,command.slot,command.workplaceId);if(issue)return no(issue);const accepted=beginGarmentRepair(g,command.unitId,command.slot,command.workplaceId);return{accepted,reason:accepted?'Repair paid; original garment carried to clothing shelter':g.state.banner||'Repair unavailable'};}
+   case 'garment-repair-control':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');const accepted=command.action==='pause'?pauseGarmentRepair(g,u):command.action==='resume'?resumeGarmentRepair(g,u.id):cancelGarmentRepair(g,u.id);return{accepted,reason:accepted?'Original garment repair updated':'Repair waits for an available owner and clothing shelter'};}
    case 'equip-armor':return equipArmor(g,command.unitId,command.armorId);
    case 'unequip-armor':return unequipArmor(g,command.unitId);
+   case 'request-clay':return requestClay(g,command.depositId);
    case 'survey-fibre':case 'return-fibre':case 'equip-basket':case 'survey-clay':case 'equip-water-vessel':case 'swap-clothing':case 'gather-fibre':case 'gather-clay':case 'equip-clothing':{
     const accepted=command.kind==='survey-fibre'?surveyFibre(g,command.unitId):command.kind==='return-fibre'?returnFibreLoad(g,command.unitId):command.kind==='equip-basket'?equipBasket(g,command.unitId):command.kind==='survey-clay'?surveyClay(g,command.unitId):command.kind==='equip-water-vessel'?equipWaterVessel(g,command.unitId):command.kind==='swap-clothing'?swapClothing(g,command.unitId):command.kind==='gather-fibre'?beginFibreGather(g,command.unitId,command.patchId):command.kind==='gather-clay'?beginClayGather(g,command.unitId,command.depositId):equipClothing(g,command.unitId,command.item);
+    if(accepted&&(command.kind==='swap-clothing'||command.kind==='equip-clothing')){
+     const u=g.state.units.find(u=>u.id===command.unitId);
+     if(u)u.manualDressWeather=clothingSeasonAt(localAirTemperature(g,u.x,u.z));
+    }
     return{accepted,reason:accepted?'Original resident and goods updated':g.state.banner||'Physical request refused'};
    }
    case 'set-route-switches':{
@@ -200,9 +294,27 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     if(command.raiders!==undefined)setRaidersTargetStops(g,command.raiders);
     return{accepted:true,reason:'Routes and waystations updated'};
    }
+   case 'send-settlers':return sendSettlers(g);
+   case 'recall-settlers':return recallSettlers(g,command.partyId);
+   case 'town-focus':return setFocusMode(g,command.mode)?{accepted:true,reason:'Town focus updated'}:no('This world does not support new towns');
+   case 'growth-policy':g.setGrowthPolicy(command.policy);return{accepted:true,reason:'Village growth updated'};
+   case 'town-export':return exchangeOrder(g,command.from,command.to,command.good);
+   case 'outfit-village':
+    if(g.state.ended)return no('The game has ended');
+    if(command.standing){
+     if(command.enabled)g.state.keepWardrobe=true;else delete g.state.keepWardrobe;
+     return {accepted:true,reason:command.enabled?'Keeping a warm and a light outfit for each resident':'Wardrobe target stopped'};
+    }
+    if(command.enabled)g.state.outfitVillage=true;else delete g.state.outfitVillage;
+    return {accepted:true,reason:command.enabled?'Warm clothing requested':'Clothing order stopped'};
+   case 'build-household':return buildHousehold(g,command.building);
+   case 'set-full-autonomy':
+    if(command.enabled&&(g.state.ended||!g.tribe(0)?.alive))return no('There is no living village to govern');
+    g.setFullAutonomy(command.enabled);return{accepted:true,reason:command.enabled?'Council in charge':'Manual control'};
+   case 'advisor-mode':(g.state.advisors??={})[command.advisor]=command.mode;return {accepted:true,reason:'Advisor updated'};
    case 'set-auto-work':g.setAutoWork(command.enabled);return{accepted:true,reason:'Auto work updated'};
-   case 'defense-horn':g.soundDefenseHorn();return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
-   case 'recall':g.soundRecall();return{accepted:true,reason:g.state.banner||'Recall issued'};
+   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
+   case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
    case 'production-control':{
     const project=g.state.production?.projects.find(p=>p.id===command.projectId&&p.team===0);if(!project)return no('Original paid project unavailable');
     const accepted=command.action==='unload'?unloadProductionProject(g,project.id):command.action==='pause'?pauseProductionProject(g,project.id):resumeProduction(g,project.id,command.unitId);
@@ -213,8 +325,23 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const accepted=command.kind==='dairy-clean'?queueDairyVesselCleaning(g,project.id,command.unitId):discardDairyProject(g,project.id);return{accepted,reason:accepted?'Original held vessel updated':g.state.banner||'Vessel request refused',projectId:project.id};
    }
    case 'found-wonder':{const r=foundWonder(g,0,command.family as never,{...(command.x!==undefined&&command.z!==undefined?{site:{x:command.x,z:command.z}}:{}),...(command.look?{look:command.look}:{})});return r.ok?{accepted:true,reason:`Work begins on a ${wonderLabel(command.family)}`}:no(r.reason);}
+   case 'assign-job':{if(!selection.selectedUnitIds.length)return no('Select an adult first');applyEngineSelection(g,selection);g.assignJob(command.job);const ids=new Set(selection.selectedUnitIds),job=command.job;const ok=g.state.units.some(u=>ids.has(u.id)&&(u.nextManualJob===job|| (job==='auto'||job==='rest'?!u.jobLock:job==='hold'?u.order==='hold':job==='drill'?u.drill!==undefined:u.jobLock&&u.job===(job==='hunt'?'food':job))));return{accepted:ok,reason:ok?'Order issued':g.state.banner||'No selected adult can take this order'};}
+   case 'mine-node':{const r=mineInspectedNode(g,command.ore,command.nodeId);g.banner(r.reason,4);return {accepted:r.ok,reason:r.reason};}
+   case 'reclaim-site':return orderReclaim(g,command.buildingId);
+   case 'toggle-continuous-mining':{
+    const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='quarry'&&g.finished(b));if(!b)return no('Choose a completed quarry');
+    const ore=command.ore??'stone',set=new Set(b.continuousMining??[]);if(set.has(ore))set.delete(ore);else set.add(ore);b.continuousMining=[...set];
+    if(set.has(ore))staffQuarry(g,b.id,ore,true);
+    return {accepted:true,reason:set.has(ore)?'Continuous mining enabled':'Continuous mining stopped'};
+   }
+   case 'staff-quarry':{applyEngineSelection(g,selection);const n=staffQuarry(g,command.buildingId,command.ore);return {accepted:n>0,reason:g.state.banner||'Mining order processed'};}
+   case 'visit-find':{const r=visitFind(g,command.id,selection.selectedUnitIds);return {accepted:r.ok,reason:r.reason};}
    case 'answer-proposal':return answerProposal(g,0,command.proposalId,command.accept);
-   case 'governance':{const r=command.action==='adopt'?adoptGovernment(g,0,command.id??''):command.action==='appoint'?appointGovernor(g,0,command.hallId??-1,command.unitId??-1):command.action==='dismiss'?dismissGovernor(g,0,command.hallId??-1):setPolicy(g,0,command.id??'',command.action==='policy-on');return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
+   case 'governance':{const r=command.action==='adopt'?adoptGovernment(g,0,command.id??''):command.action==='appoint'?appointGovernor(g,0,command.hallId??-1,command.unitId??-1):command.action==='dismiss'?dismissGovernor(g,0,command.hallId??-1):setPolicy(g,0,command.id??'',command.action==='policy-on');
+    if(r.ok&&command.action==='adopt'&&g.state.realm){
+     for(const b of g.state.buildings)if(b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b))delegateTown(g,b.id);
+    }
+    return r.ok?{accepted:true,reason:r.reason}:no(r.reason);}
    case 'marry-houses':{
     const other=g.tribe(command.team);if(!other||command.team===0||command.team===3)return no('That society is not known');
     const cold=kinDealRefusal(g,command.team);if(cold)return no(cold);const r=marryHouses(g,0,command.team);return r?{accepted:true,reason:`A marriage binds the houses (${r.why[0]})`}:no('No suitable match, or a house is too small to exchange spouses');
@@ -239,7 +366,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'man-walls':{const r=manWalls(g,command.unitIds,0);return r.accepted?{accepted:true,reason:r.reason}:no(r.reason);}
    case 'disband-squads':{const n=disbandSquads(g,0);return n?{accepted:true,reason:`${n} squads disbanded; people keep their weapons`}:no('There are no squads');}
    case 'squad-order':{const r=setSquadOrder(g,command.squadId,command.order,command.x,command.z,!!command.rotate);return r.accepted?{accepted:true,reason:r.reason}:no(r.reason);}
-   case 'release-guard':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');return releaseGuardDuty(g,u.id)?{accepted:true,reason:'Back to ordinary work'}:no('That person is not on duty');}
+   case 'release-guard':{const u=g.state.units.find(u=>u.id===command.unitId&&u.team===0);if(!u)return no('Original owned person unavailable');delete u.standingGuard;return releaseGuardDuty(g,u.id)?{accepted:true,reason:'Back to ordinary work'}:no('That person is not on duty');}
    case 'accept-capitulation':return acceptCapitulation(g,command.frontId,command.outcome,0);
    case 'accept-conquest':return acceptConquest(g,command.frontId,command.choice,command.people);
    case 'propose-peace':{const term=command.term??'whitePeace';return g.proposePeace(command.team,term)?{accepted:true,reason:'A messenger carries your offer of peace'}:no(peaceOfferIssue(g,command.team)??'Peace or a ceasefire can be offered to a known tribe you are at war with, at odds with, or have only just met');}
@@ -270,6 +397,60 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const captain=g.state.units.find(u=>u.id===boat.captain&&u.hp>0&&u.team===boat.team&&u.boat?.id===boat.id&&u.boat.phase==='aboard');if(!captain)return no('Original aboard captain unavailable');
     delete boat.exploration;captain.order='hold';g.invalidateRoute(captain);return{accepted:true,reason:'Actual boat stopped'};
    }
+   case 'lab-civs':{
+    if(!g.testMode)return no('Test Lab only');
+    const c=g.state.civs??=emptyCivsState(),names:string[]=[];
+    for(let i=0;i<command.count&&openSlots(g)>0;i++){
+     const id=c.nextId++,at=g.state.time;
+     const res=landArrival(g,{id,at,lands:at,side:RUMOUR_SIDES[id%4],kind:ARRIVAL_KINDS[id%ARRIVAL_KINDS.length]},command.strength);
+     if(res){c.arrivals++;names.push(res.name+' ('+res.people.length+')');}
+    }
+    const why=names.length<command.count?(openSlots(g)?'No suitable land':'All society slots occupied'):'';
+    if(!names.length)return no(why);
+    g.rebuildWalk();g.updateVision();
+    return {accepted:true,reason:[names.join(', '),why].filter(Boolean).join(' · ')};
+   }
+   case 'town-tax':return setTownTax(g,command.hall,command.rate,command.good);
+   case 'town-troops':return callTownTroops(g,command.hall,command.count);
+   case 'town-aid':return aidTown(g,command.hall);
+   case 'empire-muster':return callEmpireTroops(g);
+   case 'empire-labor':return levyEmpireLabor(g);
+   case 'empire-tribute':return setEmpireTribute(g,command.rate,command.good);
+   case 'town-speciality':{const r=setHallSpeciality(g,command.hall,command.speciality??null);return {accepted:r.ok,reason:r.reason};}
+   case 'arm-town':{
+    const hall=g.state.buildings.find(b=>b.id===command.hall&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return no('Choose a completed town hall');
+    const pool=g.state.units.filter(u=>u.team===0&&u.hp>0&&(command.empire||u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<70));
+    g.callToArms(0,Infinity,pool);return {accepted:true,reason:g.state.banner||'Arming ordered'};
+   }
+   case 'town-auto':{
+    const record=g.state.settlements?.halls.find(h=>h.hall===command.hall&&!h.intent&&h.stage!=='breakaway');
+    if(!record||record.hall===g.state.settlements?.capital)return no('Choose an outlying hall');
+    const r=setPolicyPaused(g,{kind:'village',hallId:record.hall},!command.enabled);
+    return {accepted:r.ok,reason:r.reason};
+   }
+   case 'settlement-decision':{
+    const r=answerSettlementOption(g,command.option);
+    if(!r)return no('That decision has closed');
+    g.banner(r.reason,5);return {accepted:r.ok,reason:r.reason};
+   }
+   case 'answer-party':case 'found-town':{
+    const {x,z}=command;
+    if((x===undefined)!==(z===undefined)||x!==undefined&&(!Number.isFinite(x)||!Number.isFinite(z)))return no('Choose a site on the map');
+    const result=command.kind==='answer-party'?answerParty(g,command.partyId,command.choice,x===undefined?undefined:{x,z:z!}):
+      foundHearth(g,{x:command.x,z:command.z},command.charter,{speciality:command.speciality});
+    g.banner(result.reason,6);
+    return {accepted:result.ok,reason:result.reason};
+   }
+   case 'raise-floor':return queueRaise(g,command.buildingId,undefined,0);
+   case 'clear-debris':{
+    const hall=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+    const sites=g.state.ruins?.sites;
+    const i=sites?.findIndex(s=>s.id===command.ruinId&&s.kind==='village'&&s.team===0)??-1;
+    if(!hall||!sites||i<0)return no('No debris here');
+    const src=sites[i].src;const original=src===undefined?undefined:g.state.buildings.find(b=>b.id===src&&b.hp<=0);if(original)original.dismantled=true;
+    sites.splice(i,1);g.state.walkDirty=true;g.workBoard.reset();
+    return {accepted:true,reason:'Debris cleared'};
+   }
    case 'construction-priority':case 'site-preparation-pause':case 'paused-plan':case 'queue-construction':case 'order-construction':case 'craft-site-control':{
     const b=g.state.buildings.find(b=>b.id===command.buildingId&&b.team===0&&b.hp>0);if(!b)return no('Original owned building unavailable');
     if((command.kind==='queue-construction'||command.kind==='order-construction')&&selectedOwnedPeople(g,selection).length!==selection.selectedUnitIds.length)return no('An explicitly selected original resident is unavailable');let accepted=false;
@@ -279,7 +460,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     else if(command.kind==='queue-construction'){const result=queueConstruction(g,b,selectedOwnedPeople(g,selection));accepted=result.accepted;g.banner(result.reason,3);}
     else if(command.kind==='order-construction')accepted=orderConstruction(g,b,selectedOwnedPeople(g,selection));
     else{const job=craftSiteReport(g,b)?.jobs.find(j=>j.kind===command.jobKind&&j.projectId===command.projectId&&j.actorId===command.actorId);if(!job)return no('Original workplace task unavailable');accepted=controlCraftSiteJob(g,b,job,command.action);}
-    return{accepted,reason:accepted?'Original building/task updated':g.state.banner||'Building request refused'};
+    return{accepted,reason:accepted?'Original building/task updated':(command.kind==='craft-site-control'&&command.jobKind==='production'?g.state.production?.projects.find(p=>p.id===command.projectId)?.blockedReason:undefined)||g.state.banner||'Waiting for an available worker and a clear route'};
    }
    case 'gather-targets':{const n=orderGatherTargets(g,command.stoneIds,command.animalIds);return{accepted:n>0,reason:n>0?'Gathering ordered':g.state.banner||'No stone or animal could be ordered'};}
    case 'mark-chop':{const n=g.markChop(command.treeIds,command.clear!==false);return{accepted:n>0,reason:n>0?'Trees marked for felling':g.state.banner||'No tree could be marked'};}
@@ -295,6 +476,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
 /** Explicit flat registry: no arbitrary Game method names or executable closures. */
 export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCommand{
  if(!object(value)||typeof value.kind!=='string')return false;
+ if(value.kind==='husbandry-order'&&(value.action==='policy'?!isPenPolicy(value.policy):value.policy!==undefined))return false;
  const bool=(v:unknown)=>typeof v==='boolean',id=(v:unknown)=>integer(v),optionalId=(v:unknown)=>v===undefined||id(v);
  const action=(v:unknown)=>v==='pause'||v==='resume'||v==='unload';
  const schema:Record<string,Record<string,(v:unknown)=>boolean>>={
@@ -311,11 +493,11 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'mint-coins':{copper:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=24},
   'strike-silver':{silver:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=8},
   'melt-coins':{coins:v=>Number.isSafeInteger(v)&&Number(v)>=6&&Number(v)<=144},
-  'husbandry-order':{penId:id,action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
+  'husbandry-order':{penId:id,policy:v=>v===undefined||isPenPolicy(v),action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
   'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
-  pause:{paused:bool},speed:{speed:v=>v===1||v===2||v===4||v===8,resume:v=>v===undefined||bool(v)},
+  pause:{paused:bool},speed:{speed:v=>v===1||v===2||v===4||v===8||v===16,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},
@@ -327,16 +509,35 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'begin-copper-study':{workplaceId:id,fuel:v=>v==='logs'||v==='charcoal'},
   'begin-traded-teaching':{learnerId:id,teacherId:id,siteId:id,methodId:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),good:v=>['food','wood','stone','copper','iron'].includes(v as string),qty:v=>Number.isSafeInteger(v)&&Number(v)>=1&&Number(v)<=TRADED_TEACHING_RULES.maximumPayment},
   'cancel-traded-teaching':{learnerId:id},
-  'begin-production':{recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
+  'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v)},
+  'building-repair':{buildingId:id,action:v=>['queue','pause','priority'].includes(v as string),priority:v=>v===undefined||[0,1,2].includes(v as number)},
+  'barracks-drill':{buildingId:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=20,field:v=>v===undefined||bool(v)},
+  'dispatch-exploration':{order:v=>!!v&&typeof v==='object'&&['land','sea'].includes((v as ExplorationOrder).mode)&&Array.isArray((v as ExplorationOrder).members)&&(v as ExplorationOrder).members.length<=6&&(v as ExplorationOrder).members.every(id)&&Number.isFinite((v as ExplorationOrder).provisions)&&((v as ExplorationOrder).weapon===undefined||['spears','bows','blades'].includes((v as ExplorationOrder).weapon!))},
+  'recall-exploration':{partyId:id,sea:v=>v===undefined||bool(v)},
+  'begin-production':{plan:v=>v==null||validPlan(v),cancelQueued:v=>v===undefined||bool(v),recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
   'wild-work-control':{projectId:id,paused:bool},
   'wild-begin':{recipe:v=>typeof v==='string'&&Object.hasOwn(WILD_RECIPES,v),unitId:optionalId,stationId:optionalId,critterId:optionalId,x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)},'wild-collect':{unitId:optionalId,projectId:optionalId},
   'pause-production':{projectId:id},'resume-production':{projectId:id,unitId:optionalId},
   'armor-repair':{unitId:id,workplaceId:optionalId},'armor-repair-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='cancel'},
   'garment-repair':{unitId:id,slot:v=>v==='worn'||v==='spare',workplaceId:optionalId},'garment-repair-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='cancel'},
   'equip-armor':{unitId:id,armorId:id},'unequip-armor':{unitId:id},
+  'request-clay':{depositId:id},
   'survey-fibre':{unitId:id},'return-fibre':{unitId:id},'equip-basket':{unitId:id},'survey-clay':{unitId:id},'equip-water-vessel':{unitId:id},'swap-clothing':{unitId:id},'gather-fibre':{unitId:id,patchId:id},'gather-clay':{unitId:id,depositId:id},'equip-clothing':{unitId:id,item:v=>GARMENT_KINDS.includes(v as GarmentKind)},
-  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{},recall:{},
+  'send-settlers':{},'recall-settlers':{partyId:optionalId},
+  'town-focus':{mode:v=>FOCUS_MODES.includes(v as FocusMode)},'growth-policy':{policy:v=>['stable','welcome','eager','open'].includes(v as string)},
+  'town-export':{from:id,to:v=>v===null||id(v),good:townGood},
+  'outfit-village':{enabled:bool,standing:v=>v===undefined||v===true},
+  'build-household':{building:v=>v==='pen'||v==='tailor'},
+  'advisor-mode':{advisor:v=>ADVISORS.includes(v as Advisor),mode:v=>['off','advise','auto'].includes(v as string)},
+  'set-full-autonomy':{enabled:bool},
+  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{hall:optionalId},recall:{hall:optionalId},
   'production-control':{projectId:id,action,unitId:optionalId},'dairy-clean':{projectId:id,unitId:optionalId},'dairy-discard':{projectId:id},
+  'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
+  'mine-node':{ore:v=>v==='copper'||v==='iron',nodeId:id},
+  'reclaim-site':{buildingId:id},
+  'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
+  'staff-quarry':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
+  'visit-find':{id:v=>typeof v==='string'&&v.length>0&&v.length<=128},
   'answer-proposal':{proposalId:id,accept:bool},'found-wonder':{family:v=>(WONDER_FAMILIES as readonly string[]).includes(v as string),x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),look:v=>validLook(v)},
   'set-formation':{formation:v=>validFormationKind(v)},'guard-duty':{unitId:id,duty:v=>v==='post'||v==='patrol'},'release-guard':{unitId:id},'tower-guard':{unitId:id,buildingId:id},'form-squads':{size:v=>(SQUAD_SIZES as readonly number[]).includes(v as number)},'disband-squads':{},'man-walls':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},'squad-order':{squadId:id,order:v=>v==='none'||v==='post'||v==='patrol',x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),rotate:v=>v===undefined||bool(v)},
   'accept-capitulation':{frontId:id,outcome:v=>['occupy','annex','tribute','puppet','autonomy','loot','captives','raze'].includes(v as string)},'refuse-capitulation':{frontId:id},'accept-conquest':{frontId:id,choice:v=>['annex','puppet','pillage'].includes(v as string),people:v=>['integrate','execute','spare'].includes(v as string)},'propose-peace':{team:id,term:v=>v===undefined||['whitePeace','tribute','forcedLabor','puppet','annexation'].includes(v as string)},'accept-peace':{team:id},'decline-peace':{team:id},'boat-stop':{boatId:id},'free-captives':{team:v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0},'repatriate-captive':{unitId:id},'escort-captive':{unitId:id},'marry-houses':{team:id},'governance':{action:v=>['adopt','policy-on','policy-off','appoint','dismiss'].includes(v as string),id:v=>v===undefined||typeof v==='string'&&v.length<=32,hallId:optionalId,unitId:optionalId},'foster-houses':{team:id},'exchange-hostages':{team:id},'pay-blood-price':{team:id},'take-in-refugees':{team:id},'turn-away-refugees':{team:id},'construction-priority':{buildingId:id,priority:v=>v===0||v===1||v===2},'naval-order':{action:v=>['port-work','resume-port-work','resume-commission','commission','board','attack','resupply','caulk'].includes(v as string),dockId:optionalId,work:v=>v===undefined||PORT_WORK_IDS.includes(v as PortWork),design:v=>v===undefined||DESIGN_IDS.includes(v as string),builderId:optionalId,projectId:optionalId,boatId:optionalId,targetBoatId:optionalId,food:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000,missileLoads:v=>v===undefined||typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100},'commander-order':{action:v=>['appoint','replace','assign','release','promote'].includes(v as string),unitId:optionalId,commanderId:optionalId,commandKind:v=>v===undefined||v==='army'||v==='fleet',ids:v=>v===undefined||Array.isArray(v)&&v.length<=32&&v.every(id)&&new Set(v).size===v.length,promotionId:v=>v===undefined||typeof v==='string'&&v.length<=32,replacesId:optionalId},
@@ -345,6 +546,16 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'gather-targets':{stoneIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer),animalIds:v=>Array.isArray(v)&&v.length<=512&&v.every(integer)},
   'mark-chop':{treeIds:v=>Array.isArray(v)&&v.length>=1&&v.length<=1024&&v.every(integer),clear:v=>v===undefined||bool(v)},
   'construction-queue-control':{unitId:id,action:v=>v==='pause'||v==='resume'||v==='up'||v==='down'||v==='remove',siteId:optionalId},
+  'settlement-decision':{option:v=>typeof v==='string'&&v.length<128&&/^settlements(-party)?:[0-9]+:[a-z-]+$/.test(v)},
+  'lab-civs':{strength:v=>strengths.some(s=>s===v),count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=8},
+  'town-tax':{hall:id,rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
+  'town-troops':{hall:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=3},
+  'town-aid':{hall:id},'empire-muster':{},'empire-labor':{},'empire-tribute':{rate:v=>Number.isInteger(v)&&Number(v)>=0&&Number(v)<=3,good:v=>v==='wood'||v==='stone'},
+  'town-speciality':{hall:id,speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v)},
+  'town-auto':{hall:id,enabled:bool},'arm-town':{hall:id,empire:v=>v===undefined||bool(v)},
+  'answer-party':{partyId:id,choice:v=>PARTY_CHOICES.some(c=>c===v),x:v=>v===undefined||Number.isFinite(v),z:v=>v===undefined||Number.isFinite(v)},
+  'found-town':{charter:v=>CHARTERS.some(c=>c===v),speciality:v=>v===undefined||SPECIALITY_IDS.some(s=>s===v),x:v=>Number.isFinite(v),z:v=>Number.isFinite(v)},
+  'raise-floor':{buildingId:id},'clear-debris':{buildingId:id,ruinId:id},
   'craft-site-control':{buildingId:id,jobKind:v=>['production','haulage','weapon','tool','copper','helper'].includes(v as string),projectId:optionalId,actorId:v=>v===null||id(v),action},
  };
  if(value.kind==='begin-era-upgrade'&&(value.mode==='extend'&&value.side===undefined||value.mode==='rebuild'&&value.side!==undefined))return false;

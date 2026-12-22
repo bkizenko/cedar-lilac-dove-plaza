@@ -6,10 +6,11 @@
  * Geometry is shared per variant (family x era bucket x material x climate x
  * variant index) so instancing stays possible: a village of 60 houses draws a
  * handful of distinct cottages, not 60 unique meshes. */
+import {campShelter} from './campShelter';
 import {withWealthTiers} from './wealthTiers';
 import {withNearDetail} from './nearDetail';
 import {dressWorks} from './worksDetail';
-import {capMidTier,hashSeed,type BuildingSpec} from './buildingParts';
+import {capMidTier,hashSeed,type BuildingSpec,type Part} from './buildingParts';
 import {getBuildingMute} from './buildingDetail';
 import {generateCivBuilding,type CivContext,type CivRole} from './civBuildings';
 import {heraldryKey,BANNER_ORDER,type Heraldry} from './villageIdentity';
@@ -20,7 +21,7 @@ import type {CivId} from './civStyles';
 import {generateFamily,getBuildingGrammar,type BuildMaterial,type Climate,type FamilyContext,type FamilyId,type Trade,type Tradition,type WallAxis} from './buildingFamilies';
 
 export type Habitat='plains'|'forest'|'hills'|'desert'|'tundra'|'wetland';
-export type CarvedBuildingInput={/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
+export type CarvedBuildingInput={communal?:boolean;storeys?:number;campShelter?:boolean;/** ERA-TRUE LOOK: the pigments and forms this building's society has earned (src/game/palette). Absent = unrestricted (galleries, previews, tests of the raw grammar). */earned?:PaletteAllowance;worldSeed:number;type:string;id:number;era:number;habitat?:Habitat;footprint:{w:number;d:number};
  waterSide?:'+x'|'-x'|'+z'|'-z';wallAxis?:WallAxis;
  /** Tiled cells (walls, gate, trench, moat, canal, aqueduct): which of the four neighbours the cell touches (JOIN bits in buildingHelpers). Wins over wallAxis. */join?:number;
  /** Gate leaves swung open (the gate is unlocked and nothing hostile is near). */gateOpen?:boolean;
@@ -132,23 +133,30 @@ export function prosperityTier(p:number|undefined){return p===undefined?-1:p<.34
 export function variantIndexFor(worldSeed:number,id:number,count:number){return hashSeed(worldSeed,'variant',id)%count;}
 
 /** Cache-key fragment for the skin-dependent inputs of a building (empty without a skin). */
-export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condition'|'type'|'heraldry'|'earned'>){
+export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condition'|'type'|'heraldry'|'earned'|'campShelter'>){
+ if(b.campShelter)return 'camp:'+(b.earned?.key??'');
  const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
  return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
-export type CarvedVariantKey={key:string;family:FamilyId;ctx:FamilyContext;
+export type CarvedVariantKey={storeys?:number;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
 /** Resolve a building to its shared variant key and generation context. */
 export function carvedVariantFor(input0:CarvedBuildingInput):CarvedVariantKey|null{
- const v=rawVariantFor(input0.earned&&input0.skin?{...input0,skin:earnSkin(input0.skin,input0.earned)}:input0);
+ let v=rawVariantFor(input0.earned&&input0.skin?{...input0,skin:earnSkin(input0.skin,input0.earned)}:input0);
+ if(v&&(input0.storeys??1)>1)v={...v,key:v.key+'|floors:'+input0.storeys,storeys:input0.storeys};
  return v&&input0.earned?{...v,key:v.key+'|e:'+input0.earned.key,earned:input0.earned,mark:input0.heraldry?input0.heraldry.trim+input0.heraldry.banner:input0.settlementSeed??0}:v;
 }
 function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
- const era=eraBucket(input.era),habitat=input.habitat??'plains',climate=climateFor(habitat),map=familyForType(input.type,era,climate,input.reviewWatermill?input.waterSide:undefined);
+ const era=eraBucket(input.era),habitat=input.habitat??'plains',climate=climateFor(habitat),map=input.communal?{family:'longhouse' as const,scale:'large' as const}:familyForType(input.type,era,climate,input.reviewWatermill?input.waterSide:undefined);
  if(!map)return null;
- const material=materialFor(era,habitat),skinned=!!(input.skin&&input.skin.grammar),roleHere=skinned?roleForType(input.type):null,
+ if(input.campShelter&&input.type==='hut'&&era===0){
+  const {footprint}=input,variant=variantIndexFor(input.worldSeed,input.id,4);
+  const key=['camp',climate,input.settlementSeed??0,variant,footprint.w,footprint.d].join('|');
+  return {key,campShelter:true,family:'roundhouse',ctx:{seed:hashSeed(input.worldSeed,key),era,climate,footprint,material:'wattle',wealth:0}};
+ }
+ const material=materialFor(era,habitat),skinned=!!(input.skin&&input.skin.grammar),roleHere=skinned&&!input.communal?roleForType(input.type):null,
   // A society's dwellings and granaries are each their own building: the variant is the building id, not a handful of shared meshes.
   count=roleHere==='house'||roleHere==='granary'?SKIN_DWELLING_VARIANTS:skinned&&map.family==='workshop'?SKIN_DWELLING_VARIANTS/2:VARIANTS_PER_FAMILY[map.family],index=variantIndexFor(input.worldSeed,input.id,count);
  // Wealth is a property of the variant (spread across the pool), so richer and
@@ -159,7 +167,7 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  const wealth=tier<0?spread:Math.min(1,tier*.4+spread*.2);
  const tradition=traditionFor(input.worldSeed,input.settlementSeed);
  const fw=Math.round(input.footprint.w*100)/100,fd=Math.round(input.footprint.d*100)/100;
- const skin=input.skin&&input.skin.grammar?input.skin:null,role=skin?roleForType(input.type):null,wearTier=input.condition===undefined||input.condition>=.7?0:input.condition>=.4?1:2,mourn=!!(skin&&input.mourning);
+ const skin=input.skin&&input.skin.grammar?input.skin:null,role=skin&&!input.communal?roleForType(input.type):null,wearTier=input.condition===undefined||input.condition>=.7?0:input.condition>=.4?1:2,mourn=!!(skin&&input.mourning);
  const key=[input.type,map.family,map.trade??'',map.scale??'',era,material,climate,index,input.reviewWatermill||input.type!=='grindingStone'?input.waterSide??'':'',input.wallAxis??'',input.join??'',input.gateOpen?'open':'',input.lit===false?'cold':'lit',fw,fd,input.settlementSeed??'',tier,getBuildingGrammar(),getBuildingMute()?'mute':'',...(skin?['skin',skinSignature(skin),role??'-',wearTier,mourn?'mourn':'',...(input.heraldry?[heraldryKey(input.heraldry)]:[])]:[])].join('|');
  const ctx:FamilyContext={seed:hashSeed(input.worldSeed,key),era,material,climate,wealth,tradition,footprint:{w:fw,d:fd},
   ...(map.trade?{trade:map.trade}:{}),...(map.scale?{scale:map.scale}:{}),...(input.waterSide&&(input.reviewWatermill||input.type!=='grindingStone')?{waterSide:input.waterSide}:{}),...(input.wallAxis?{wallAxis:input.wallAxis}:{}),...(input.join!==undefined?{join:input.join}:{}),...(input.gateOpen?{gateOpen:true}:{}),...(skin?{form:formsOf(skin)}:{}),...(input.lit===false?{lit:false}:{})};
@@ -170,11 +178,33 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  return skin?{key,family:map.family,ctx,tint:villageRetint(skin)}:{key,family:map.family,ctx};
 }
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
-export function variantSpec(v:CarvedVariantKey):BuildingSpec{return restrictSpec(rawVariantSpec(v),v.earned,v.mark);}
+export function variantSpec(v:CarvedVariantKey):BuildingSpec{return restrictSpec(addResidentialStoreys(rawVariantSpec(v),v.storeys??1),v.earned,v.mark);}
 function rawVariantSpec(v:CarvedVariantKey):BuildingSpec{
+ if(v.campShelter)return campShelter(v.ctx,v.key);
  if(v.civ){const c=v.civ.ctx;const sp=withNearDetail(generateCivBuilding(v.civ.grammar,v.civ.role,c,v.key) as BuildingSpec);return {...sp,parts:capMidTier(sp.parts),tex:{era:c.built?.era??c.era,wear:c.wear}};}
  const spec=generateFamily(v.family,v.ctx,v.key);const sp=withNearDetail(withWealthTiers(dressWorks(v.tint?{...spec,materials:v.tint}:spec,v.ctx.trade,.75-v.ctx.wealth*.6,v.ctx.wealth),v.ctx.wealth));return {...sp,parts:capMidTier(sp.parts),tex:{era:v.ctx.era,wear:Math.max(0,Math.min(1,.75-v.ctx.wealth*.6))}};
 }
 export function carvedBuildingSpec(input:CarvedBuildingInput):BuildingSpec|null{
  const v=carvedVariantFor(input);return v?variantSpec(v):null;
+}
+
+/** Insert real wall storeys below existing roof and preserve the ground-level
+ * entry, overhangs and cultural roof style. A band is only drawn for paid homes. */
+function addResidentialStoreys(spec:BuildingSpec,storeys:number):BuildingSpec{
+ if(storeys<=1)return spec;
+ const extra=(storeys-1)*2.15,cut=2.05,parts:Part[]=[];
+ for(const p of spec.parts){
+  const [x,y,z]=p.pos,[w,h,d]=p.size;
+  const vertical=!p.rot||Math.abs(p.rot[0])+Math.abs(p.rot[2])<.01;
+  const structural=vertical&&(p.shape==='box'||p.shape==='cylinder')&&y<cut&&y+h>cut+.06&&(Math.max(w,d)>.8||h>2.1)&&h>1.35;
+  if(structural){parts.push({...p,size:[w,h+extra,d]});
+   // Upper fenestration along the largest street-facing solid wall.
+   if(p.shape==='box'&&w>1.7&&d>1.1&&p.lod===2){
+    const windowMat=spec.materials&&Object.keys(spec.materials).find(k=>k.endsWith('.recess')||k.endsWith('.dark'))||'recess';
+    for(let floor=1;floor<storeys;floor++)for(const offset of [-.24,.24])parts.push({shape:'box',mat:windowMat as Part['mat'],size:[.48,.65,.045],pos:[x+w*offset,cut+(floor-1)*2.15+.7,z+d/2+.025],lod:1});
+   }
+  }else if(y>=cut)parts.push({...p,pos:[x,y+extra,z],...(p.ends?{ends:p.ends.map(a=>[a[0],a[1]+extra,a[2]]) as unknown as Part['ends']}:{})});
+  else parts.push(p);
+ }
+ return {...spec,parts};
 }

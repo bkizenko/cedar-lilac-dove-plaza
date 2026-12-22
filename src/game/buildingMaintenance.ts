@@ -207,13 +207,13 @@ export function pauseBuildingRepair(g: Game, u: Unit) {
   if (u.order === "build") u.order = "hold";
 }
 function selectActor(g: Game, b: Building, id?: number, manual = false) {
-  return g.state.units.find(
+  return (b.type==="bridge"&&id===undefined?g.state.units.filter(u=>u.team===b.team&&free(g,u)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)):g.state.units).find(
     (u) =>
       u.team === b.team &&
       (id === undefined || u.id === id) &&
       free(g, u) &&
       (manual || u.order !== "hold") &&
-      (id !== undefined ||
+      (id !== undefined || b.type==="bridge" ||
         !(
           u.constructionQueue &&
           !u.constructionQueue.paused &&
@@ -509,50 +509,52 @@ export function tickBuildingMaintenance(g: Game, dt: number) {
   if (g.state.buildingMaintenanceVersion === 1 && g.state.time >= audit.nextAuto) {
     audit.nextAuto = g.state.time + BUILDING_MAINTENANCE.autoReviewSeconds;
     for (const t of g.state.tribes) {
-      if (
-        !t.alive ||
-        t.id === 3 ||
-        (t.id === 0 && !g.state.autoWorkEnabled) ||
-        reserveSeconds(g, t.id) < BUILDING_MAINTENANCE.minimumFoodSeconds ||
-        g.state.buildings.some((b) => b.team === t.id && b.repair)
-      )
-        continue;
-      const target = g.state.buildings
-        .filter(
-          (b) =>
-            b.team === t.id &&
-            b.hp > 0 &&
-            g.finished(b) &&
-            !careExempt(g, b) &&
-            b.constructionPriority !== 0 &&
-            (b.hp < b.maxHp * 0.85 ||
-              (b.maintenance?.condition ?? 1) < BUILDING_MAINTENANCE.warningCondition),
-        )
-        .sort(
-          (a, b) =>
-            (b.constructionPriority ?? 1) - (a.constructionPriority ?? 1) ||
-            a.hp / a.maxHp - b.hp / b.maxHp ||
-            a.id - b.id,
-        )[0];
-      if (!target) continue;
-      const candidate = selectActor(g, target);
-      if (!candidate) continue;
-      const q = repairQuote(target);
-      if (
-        q &&
-        t.wood - (q.materials.wood || 0) >= BUILDING_MAINTENANCE.minimumTimberReserve &&
-        t.stone - (q.materials.stone || 0) >= BUILDING_MAINTENANCE.minimumStoneReserve
-      )
-        queueBuildingRepair(g, target.id, candidate.id);
+      if (!t.alive || t.id === 3) continue;
+      const own=g.state.buildings.filter(b=>b.team===t.id);
+      // Strategic crossings are essential infrastructure, even with ordinary
+      // Auto work off or while another building has a paid repair.
+      const activeBridges=own.filter(b=>b.hp>0&&b.type==='bridge'&&b.repair);
+      const bridgeLimit=Math.max(1,Math.min(4,Math.ceil(g.popNow(t.id)/30)));
+      for(const b of activeBridges)if(b.repair?.phase==='paused'&&b.hp<b.maxHp*.7)b.repair.phase='queued';
+      const targets=own.filter(b=>b.hp>0&&g.finished(b)&&!careExempt(g,b)&&!b.repair&&
+        b.constructionPriority!==0&&(b.type==='bridge'?b.hp<b.maxHp*.95:
+        (t.id!==0||g.state.autoWorkEnabled!==false)&&b.hp<b.maxHp*.85))
+        .sort((a,b)=>Number(b.type==='bridge')-Number(a.type==='bridge')||a.hp/a.maxHp-b.hp/b.maxHp||a.id-b.id);
+      let bridgeJobs=activeBridges.length;
+      const ordinaryBusy=own.some(b=>b.hp>0&&b.type!=='bridge'&&b.repair);
+      for(const target of targets){
+        const bridge=target.type==='bridge';
+        if(bridge?bridgeJobs>=bridgeLimit:ordinaryBusy||reserveSeconds(g,t.id)<BUILDING_MAINTENANCE.minimumFoodSeconds)continue;
+        const q=repairQuote(target);if(!q)continue;
+        if(t.wood-(q.materials.wood||0)<(bridge?0:BUILDING_MAINTENANCE.minimumTimberReserve)||
+           t.stone-(q.materials.stone||0)<(bridge?0:BUILDING_MAINTENANCE.minimumStoneReserve))continue;
+        const candidate=selectActor(g,target);
+        if(!candidate)continue;
+        if(queueBuildingRepair(g,target.id,candidate.id).accepted){if(bridge)bridgeJobs++;else break;}
+      }
+      // A collapsed crossing retains its surveyed span. Rebuild with the
+      // normal bill, terrain validation and construction labor, not magic HP.
+      if(!own.some(b=>b.type==='bridge'&&b.hp>0&&!g.finished(b))&&g.state.weather!=='storm'&&g.state.weather!=='flood'){
+        const ruins=own.filter(b=>b.type==='bridge'&&b.hp<=0&&b.bridge&&!b.dismantled)
+          .filter(b=>!own.some(n=>n!==b&&n.type==='bridge'&&n.hp>0&&Math.hypot(n.x-b.x,n.z-b.z)<4));
+        for(const ruin of ruins.slice(0,3)){
+          if(!g.canAfford(t.id,bridgeCost(ruin.bridge!)))continue;
+          if(g.placeBuilding('bridge',ruin.x,ruin.z,t.id,undefined,ruin.bridge)){
+            ruin.dismantled=true;
+            if(t.id===0)g.banner('Collapsed crossing scheduled for reconstruction',4);
+            break;
+          }
+        }
+      }
     }
   }
   const queued = g.state.buildings.filter(
     (b) => b.repair?.phase === "queued" && b.repair.actorId === null,
   );
   queued.sort(
-    (a, b) => (b.constructionPriority ?? 1) - (a.constructionPriority ?? 1) || a.id - b.id,
+    (a, b) => Number(b.type==="bridge")-Number(a.type==="bridge") || (b.constructionPriority ?? 1) - (a.constructionPriority ?? 1) || a.id - b.id,
   );
-  for (const b of queued) if (b.team !== 0 || g.state.autoWorkEnabled) assignBuildingRepair(g, b);
+  for (const b of queued) {if(b.team===0){if(!assignBuildingRepair(g,b,undefined,true))b.repair!.blockedReason="Waiting for an available builder and reachable repair cache";}else assignBuildingRepair(g,b);}
 }
 /** Ownership can split without making the conquest fail or moving a parcel.
  * Detached paid claims remain paused at their original physical locations. */

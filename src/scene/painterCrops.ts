@@ -36,34 +36,66 @@ export function blade(base:V3,yaw:number,len:number,w:number,bend:number,c0:V3,c
  for(let i=0;i<segs;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-function cone(x:number,y:number,z:number,r:number,h:number,tilt:number,dir:number,c:V3,tip=1.15){
- const g=new THREE.ConeGeometry(r,h,3,1,true);g.translate(0,h/2,0);g.rotateZ(-Math.sin(tilt)*Math.cos(dir));g.rotateX(Math.sin(tilt)*Math.sin(dir));g.translate(x,y,z);
- const p=g.attributes.position,col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=.85+(tip-.85)*Math.max(0,Math.min(1,(p.getY(i)-y)/h));col[i*3]=c[0]*k;col[i*3+1]=c[1]*k;col[i*3+2]=c[2]*k;}
- g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;
+/** Curved stems and leaves have the same six vertices. Branches attach to the actual
+ * joint, and the narrow base of a leaf opens into a broad blade before tapering. */
+function shoot(a:V3,b:V3,c:V3,yaw:number,width:number,base:V3,tip:V3,leaf=false){
+ const pos:number[]=[],colour:number[]=[],px=-Math.sin(yaw)*width*.5,pz=Math.cos(yaw)*width*.5;
+ for(const [i,[x,y,z]] of [a,b,c].entries()){
+  const w=leaf?[.12,1,.05][i]:[1,.76,.54][i];
+  pos.push(x-px*w,y,z-pz*w,x+px*w,y,z+pz*w);
+  for(let j=0;j<2;j++)for(let k=0;k<3;k++)colour.push(base[k]+(tip[k]-base[k])*i*.5);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colour,3));
+ g.setIndex([0,1,2,1,3,2,2,3,4,3,5,4]);g.computeVertexNormals();return g;
 }
-/** One crop instance is a short stretch of row: grain is ~22 fine stalks of unequal height and lean with ears and the odd flag leaf, pulses are
- * five low bushy plants with leaves and pods, tubers are a low ridge with rosettes. Colour is a light gradient only; the instance colour is the stage hue. */
+function reach([x,y,z]:V3,yaw:number,run:number,rise:number):V3{return [x+Math.cos(yaw)*run,y+rise,z+Math.sin(yaw)*run];}
+/** Six faces around a slightly bowed seed head. The first vertex is the tip of its stem. */
+function ear(root:V3,yaw:number,h:number,r:number,tilt:number,colour:V3){
+ const middle=reach(root,yaw,tilt*.38,h*.45),end=reach(root,yaw,tilt,h);
+ const pos=[...root],col:number[]=[],idx:number[]=[];
+ for(let i=0;i<3;i++){
+  pos.push(...reach(middle,yaw+i*Math.PI*2/3,r,0));
+  const u=i+1,v=(i+1)%3+1;idx.push(0,u,v,4,v,u);
+ }
+ pos.push(...end);
+ for(const k of [.72,1.08,.98,1.12,1.34])col.push(colour[0]*k,colour[1]*k,colour[2]*k);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+/** One instanced stretch of row, shaded from the base to sunlit tips. Interleave
+ * ear-bearing wheat with shorter tillers, bushy pulses or spreading tuber leaves. */
 export function painterCropGeometry(kind:PainterCrop){
  const rnd=rngFrom(kind.length*131+kind.charCodeAt(0)),parts:THREE.BufferGeometry[]=[],len=PAINTER_CROP_SEGMENT[kind];
- const tone=(k:number,t:number):V3=>[k*(1+t),k,k*(1-t)];
+ const tone=(k:number,t=0):V3=>[k*(1+t),k,k*(1-t)];
+ const leaf=(root:V3,yaw:number,run:number,rise:number,w:number,k:number)=>{
+  const mid=reach(root,yaw,run*.48,rise*.7+run*.25),tip=reach(root,yaw+.12,run,rise);
+  parts.push(shoot(root,mid,tip,yaw,w,tone(.65*k),tone(1.28*k,.045),true));
+ };
  if(kind==='grain'){
-  for(let i=0;i<22;i++){
-   const x=(rnd()-.5)*(len+.12),z=(rnd()+rnd()-1)*.14,h=.5+Math.pow(rnd(),.8)*.42,lean=.03+rnd()*.17,la=rnd()<.4?(rnd()-.5)*1.2:rnd()*6.283,k=.86+rnd()*.3,t=(rnd()-.5)*.12;
-   parts.push(blade([x,0,z],la,h,.021,lean/h*(h>.7?1.2:1)+.02,tone(.62*k,t),tone(1.02*k,t)));
-   const tx=x+Math.cos(la)*lean*h,tz=z+Math.sin(la)*lean*h;
-   parts.push(cone(tx,h*.97,tz,.021,.14+rnd()*.05,lean*2.2,la,tone(1.0*k,t+.1),1.3));
-   if(i%3===0)parts.push(blade([x,h*(.3+.3*rnd()),z],rnd()*6.283,.22+rnd()*.12,.034,1.6,tone(.7*k,t),tone(1.0*k,t),1));
+  for(let i=0;i<14;i++){
+   const root:V3=[((i+.1+.8*rnd())/14-.5)*len,0,(rnd()+rnd()-1)*.16],yaw=rnd()*Math.PI*2;
+   const bearing=i%4!==0,h=(bearing?.62:.39)+rnd()*.26,lean=.025+rnd()*.11,k=.87+rnd()*.28;
+   const joint=reach(root,yaw,.22*lean,.48*h),tip=reach(root,yaw,lean,h);
+   parts.push(shoot(root,joint,tip,yaw,.016,tone(.55*k),tone(1.13*k)));
+   leaf(joint,yaw+1.6+rnd()*2.8,.14+rnd()*.12,.035+rnd()*.16,.032+rnd()*.018,k);
+   if(bearing)parts.push(ear(tip,yaw,.12+rnd()*.065,.022+rnd()*.01,lean*.44,tone(1.17*k,.125)));
   }
  }else if(kind==='pulses'){
   for(let i=0;i<5;i++){
-   const cx=-len/2+.12+i*(len-.24)/4+(rnd()-.5)*.1,cz=(rnd()-.5)*.1;
-   for(let j=0;j<3;j++){const la=rnd()*6.283,h=.3+rnd()*.16,k=.88+rnd()*.24;parts.push(blade([cx+(rnd()-.5)*.05,0,cz+(rnd()-.5)*.05],la,h,.03,.28,tone(.6*k,0),tone(1.0*k,0)));
-    parts.push(blade([cx,h*.35,cz],la+1.2+rnd(),.2+rnd()*.07,.12,.55,tone(.65*k,0),tone(1.1*k,0),1));parts.push(blade([cx,h*.62,cz],la+2.9+rnd(),.18+rnd()*.06,.11,.55,tone(.7*k,0),tone(1.1*k,0),1));}
-   for(let j=0;j<2;j++)parts.push(cone(cx+(rnd()-.5)*.16,.18+rnd()*.12,cz+(rnd()-.5)*.16,.026,.13,.5,rnd()*6.28,[1,1.02,.78],1.2));
+   const root:V3=[-len/2+.1+i*(len-.2)/4+(rnd()-.5)*.08,0,(rnd()-.5)*.12];
+   for(let j=0;j<2;j++){
+    const yaw=rnd()*Math.PI+j*Math.PI,h=.25+rnd()*.15,k=.88+rnd()*.24;
+    const joint=reach(root,yaw,.045,h*.54),tip=reach(root,yaw,.11,h);
+    parts.push(shoot(root,joint,tip,yaw,.023,tone(.55*k),tone(k)));
+    leaf(joint,yaw+1.8,.18,.04+rnd()*.09,.119,k);
+    leaf(tip,yaw-1.2,.16,.014+rnd()*.08,.106,k);
+    if(j===0)parts.push(ear(tip,yaw,-.135,.028,.07,tone(1.18,.075)));
+   }
   }
  }else{
-  const ridge=new THREE.IcosahedronGeometry(1,0);ridge.scale(len*.48,.1,.2);ridge.translate(0,.03,0);const rp=ridge.attributes.position,rc=new Float32Array(rp.count*3);for(let i=0;i<rp.count;i++){const k=.45+.2*Math.max(0,rp.getY(i)/.13);rc[i*3]=k*1.05;rc[i*3+1]=k;rc[i*3+2]=k*.8;}ridge.setAttribute('color',new THREE.BufferAttribute(rc,3));ridge.computeVertexNormals();parts.push(ridge);
-  for(let i=0;i<4;i++){const cx=-len/2+.2+i*(len-.4)/3+(rnd()-.5)*.1;for(let j=0;j<7;j++){const a=j/7*6.283+rnd()*.5,k=.86+rnd()*.28;parts.push(blade([cx+Math.cos(a)*.03,.08,(rnd()-.5)*.06+Math.sin(a)*.03],a,.28+rnd()*.12,.15,.55,tone(.62*k,0),tone(1.05*k,0),1));}}
+  for(let i=0;i<4;i++){
+   const root:V3=[-len/2+.15+i*(len-.3)/3+(rnd()-.5)*.08,0,(rnd()-.5)*.08];
+   for(let j=0;j<6;j++)leaf(root,j*Math.PI/3+rnd()*.5,.17+rnd()*.14,.08+rnd()*.16,.12+rnd()*.064,.84+rnd()*.32);
+  }
  }
  return mergeParts(parts);
 }

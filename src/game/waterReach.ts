@@ -1,8 +1,9 @@
 import {fishingBank,fishRecoveryEstimateSeconds,fishHabitatCell,FISHERY_RULES} from './fishing';
 import {mulberry32} from './rng';
 import {lakeContains} from './localWater';
-import {beginClayGather,clayIssue,clayWorkerAvailable,POTTERY_RULES,surveyClay} from './pottery';
+import {planClay,requestClay,POTTERY_RULES,surveyClay} from './pottery';
 import type {Game} from './sim';
+import {isDependent} from './settlement';
 import {riverSectionAt,sectionCentrelinePoint,fishRecoveryPerMinute,type RiverSection} from './waterSections';
 
 type Point = {x:number;z:number};
@@ -91,16 +92,14 @@ export function waterReachReport(g:Game,reach:WaterReach){
   const person=workers.find(u=>!!fishingBank(g,u,node));
   return person?[{node,person}]:[];
  })[0];
- const clayWorkers=g.state.units.filter(u=>clayWorkerAvailable(g,u)&&(!u.jobLock||u.foodRole===true||!!u.clayWork))
-  .sort((a,b)=>Number(b.selected)-Number(a.selected)||distance(a,reach)-distance(b,reach));
- const digger=clay.flatMap(deposit=>{
-  const person=clayWorkers.find(u=>!clayIssue(g,u.id,deposit.id));
-  return person?[{deposit,person}]:[];
- })[0];
- const surveyor=clayWorkers.filter(u=>distance(u,reach)<=POTTERY_RULES.surveyRadius+8).sort((a,b)=>distance(a,reach)-distance(b,reach))[0];
+ const clayPlan=planClay(g,clay);
+ const digger=clayPlan.action&&clayPlan.person&&clayPlan.deposit?{deposit:clayPlan.deposit,person:clayPlan.person}:undefined;
+ // A survey takes no cargo or work ownership. A passing adult may observe the bank.
+ const surveyor=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&distance(u,reach)<=POTTERY_RULES.surveyRadius+8)
+  .sort((a,b)=>distance(a,reach)-distance(b,reach))[0];
  return {
-  clayIssue:digger?null:!clay.length?'Survey this bank first':clay.every(d=>d.remaining<POTTERY_RULES.clayBatch)?'Clay bank exhausted':!clayWorkers.length?'Needs an available empty-handed adult':clayIssue(g,clayWorkers[0].id,clay[0].id),
-  surveyIssue:surveyor?null:!clayWorkers.length?'Needs an available empty-handed adult':`Bring an adult within ${POTTERY_RULES.surveyRadius} m of this bank`,
+  clayPlan,clayIssue:clayPlan.issue,
+  surveyIssue:surveyor?null:`Bring an adult within ${POTTERY_RULES.surveyRadius} m of this bank`,
   fishCount:fish.reduce((sum,node)=>sum+node.amount,0),
   fishCapacity:fish.reduce((sum,node)=>sum+node.maxAmt,0),
   fishRecovery:fish.length&&!grounds.length?Math.min(...fish.map(node=>fishRecoveryEstimateSeconds(g,node))):0,
@@ -126,7 +125,7 @@ export function fishWaterReach(g:Game,reach:WaterReach){
 }
 
 export function workReachClay(g:Game,reach:WaterReach,survey:boolean){
- const {digger,surveyor}=waterReachReport(g,reach);
+ const {clayPlan,surveyor}=waterReachReport(g,reach);
  if(survey)return !!surveyor&&surveyClay(g,surveyor.id,point=>sameWater(g,reach,point));
- return !!digger&&beginClayGather(g,digger.person.id,digger.deposit.id);
+ return !!clayPlan.action&&!!clayPlan.deposit&&requestClay(g,clayPlan.deposit.id).accepted;
 }

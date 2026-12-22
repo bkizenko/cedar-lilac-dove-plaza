@@ -2,14 +2,13 @@ import {useEffect,useRef,useState} from 'react';
 import type {Engine} from '../game/engine';
 import {foodDays} from './hearth/glanceReads';
 import {readyFoodStock} from './FoodStoreReadout';
-import {hearthIsQuiet} from './hearthStories';
-import {newHarvestWatch,watchFirstHarvest,type FirstHarvest} from './firstHarvest';
+import {newHarvestWatch,watchFirstHarvest,rememberHarvest,type FirstHarvest} from './firstHarvest';
 const key=(seed:number)=>`hw-first-harvest:${seed}`;
 const already=(seed:number)=>{try{return typeof localStorage!=='undefined'&&localStorage.getItem(key(seed))==='1';}catch{return false;}};
 /** Real days of food one unit of stock buys at today's appetite, or null when nobody eats yet. */
 export function daysPerFoodUnit(food:number,days:number|null){return days!==null&&food>0&&Number.isFinite(days)?days/food:null;}
-/** Once per save: the first real harvest brings a short glance at the field, a soft cue and one line naming who brought it in. */
-export function FirstHarvestMoment({engine}:{engine:Engine|null}){
+/** Record the actual delivery in Journeys. Only Classic has a floating card, with an optional camera action. */
+export function FirstHarvestMoment({engine,classic=false}:{engine:Engine|null;classic?:boolean}){
  const [shown,setShown]=useState<FirstHarvest|null>(null),watch=useRef(newHarvestWatch());
  useEffect(()=>{
   if(!engine)return;watch.current=newHarvestWatch();
@@ -18,11 +17,12 @@ export function FirstHarvestMoment({engine}:{engine:Engine|null}){
    const t=g.tribe(0),food=readyFoodStock({food:t.food,foodLots:t.foodLots} as never);
    const hit=watchFirstHarvest(g,watch.current,daysPerFoodUnit(food,foodDays(g)));if(!hit)return;
    try{localStorage.setItem(key(g.state.seed),'1');}catch{/* private mode: once per session */}
-   g.onSfx?.('birth');if(hearthIsQuiet(g))engine.focusMinimap(hit.x,hit.z);setShown(hit);
+   rememberHarvest(g,hit);if(classic)setShown(hit);
   },1000);
   return()=>clearInterval(id);
- },[engine]);
+ },[engine,engine?.sessionEpoch,classic]);
  useEffect(()=>{if(!shown)return;const t=setTimeout(()=>setShown(null),8000);return()=>clearTimeout(t);},[shown]);
+ if(!classic)return null;
  return <HarvestCard harvest={shown} onLook={shown&&engine?()=>engine.focusMinimap(shown.x,shown.z):undefined}/>;
 }
 export function HarvestCard({harvest,onLook}:{harvest:FirstHarvest|null;onLook?:()=>void}){

@@ -1,56 +1,77 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {Engine} from '../../game/engine';
-import {foundHearth} from '../../game/settlements/foundingCard';
-import {suggestSite} from '../../game/settlements/volunteers';
+
+import {scoutedAlternatives,suggestSite,type ScoutedSite} from '../../game/settlements/volunteers';
+import {hallRequirements} from '../../game/settlements/foundingCard';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,type SpecialityId} from '../../game/settlements/speciality';
 import {foundingView,FOUNDING_VIEW_RULES,type FoundingView} from '../../game/settlements/view';
 import type {Charter} from '../../game/settlements/schema';
 
 type Pt={x:number;z:number};
-/** Where the card reads: the placement cursor while a hall is being placed, else the suggested site beside the capital. */
-function spotOf(engine:Engine):{spot:Pt|null;cursor:boolean}{
- const g=engine.game;
- if(g.state.placing==='townhall')return{spot:{x:engine.ghostPos.x,z:engine.ghostPos.z},cursor:true};
- const cap=g.state.buildings.find(b=>b.id===g.state.settlements?.capital)??g.state.buildings.find(b=>b.team===0&&b.type==='townhall');
- const s=cap?suggestSite(g,cap):undefined;return{spot:s?{x:s.x,z:s.z}:null,cursor:false};
+/** Opening a shortlist is the only action which surveys alternative sites.
+ * Looking at a clearing never selects it or changes a charter. */
+export function SiteAlternatives({engine,hall,current,manual,onChoose}:{engine:Engine;hall:number;current?:Pt;manual:boolean;onChoose:(site?:ScoutedSite)=>void}){
+ const [options,setOptions]=useState<ScoutedSite[]>();
+ const choose=(site?:ScoutedSite)=>{setOptions(undefined);onChoose(site);};
+ return <>
+  <div className="hw-hl-actions">
+   <button type="button" aria-expanded={!!options} onClick={()=>setOptions(options?undefined:scoutedAlternatives(engine.game,hall,current))}>{options?'Hide sites':'Other sites'}</button>
+   {manual&&<button type="button" onClick={()=>choose()}>Auto site</button>}
+  </div>
+  {options?.length===0&&<small>No other scouted site has a clear route. Explore farther out.</small>}
+  {options?.map(site=><div className="hw-hl-card" key={site.name}>
+   <b>{site.name} · {site.where}</b><small>{site.why}</small>
+   <small>{hallRequirements(engine.game,site).bill}</small>
+   <div className="hw-hl-actions">
+    <button type="button" onClick={()=>choose(site)}>Choose {site.name}</button>
+    {!engine.firstPerson?.active&&<button type="button" onClick={()=>{engine.focusMinimap(site.x,site.z);engine.pushHud();}}>Look there</button>}
+   </div>
+  </div>)}
+ </>;
 }
-/** The founding card: why here, what each charter will cost to hold, the party, a suggested speciality. Throttled: it measures every motive. */
 export function FoundingCard({engine,onDone}:{engine:Engine;onDone:()=>void}){
- const [view,setView]=useState<FoundingView|null>(null),[cursor,setCursor]=useState(false),[spec,setSpec]=useState<SpecialityId|''>(''),[msg,setMsg]=useState('');
- const last=useRef<Pt|null>(null);
+ const [view,setView]=useState<FoundingView|null>(null),[spec,setSpec]=useState<SpecialityId|''>(''),[msg,setMsg]=useState('');
+ const [chosen,setChosen]=useState<ScoutedSite>(),[site,setSite]=useState<ScoutedSite>();
+ const g=engine.game;
+ const cap=g.state.buildings.find(b=>b.id===g.state.settlements?.capital)??g.state.buildings.find(b=>b.team===0&&b.type==='townhall');
  useEffect(()=>{
+  let surveyAfter=0;
   const tick=()=>{
-   const {spot,cursor:c}=spotOf(engine);setCursor(c);if(!spot){setView(null);return;}
-   const l=last.current;if(l&&Math.hypot(l.x-spot.x,l.z-spot.z)<FOUNDING_VIEW_RULES.moveMeters)return;
-   last.current=spot;try{setView(foundingView(engine.game,spot,{origin:engine.view?.look}));}catch{setView(null);}
+   if(g.state.time<surveyAfter)return;
+   surveyAfter=g.state.time+30;
+   const spot=chosen??(cap?suggestSite(g,cap):undefined);
+   setSite(spot);setView(spot?foundingView(g,spot,{origin:cap}):null);
   };
   tick();const id=globalThis.setInterval(tick,FOUNDING_VIEW_RULES.refreshMs);return()=>globalThis.clearInterval(id);
- },[engine]);
- if(!view)return <section className="hw-hl-found" aria-label="Found a hearth"><small>No open ground is known yet. Explore further, or pick a spot yourself.</small>
-  <button type="button" onClick={()=>{engine.setPlacing('townhall');engine.pushHud();}}>Pick a spot</button><button type="button" onClick={onDone}>Close</button></section>;
- const found=(c:Charter)=>{
-  const r=foundHearth(engine.game,view.spot,c,c==='daughter'?{}:spec?{speciality:spec}:{});
-  setMsg(r.reason);if(r.ok){engine.setPlacing(null);last.current=null;engine.pushHud();onDone();}else engine.pushHud();
+ },[g,cap,chosen]);
+ const alternatives=cap&&<SiteAlternatives engine={engine} hall={cap.id} current={site} manual={!!chosen} onChoose={spot=>{setMsg('');setChosen(spot);}}/>;
+ if(!view||!site)return <section className="hw-hl-found" aria-label="Found a hearth"><small>No suitable site yet. Explore or send scouts.</small>
+  {alternatives}<button type="button" onClick={onDone}>Close</button></section>;
+ const found=async(c:Charter)=>{
+  const r=await engine.dispatch({kind:'found-town',x:view.spot.x,z:view.spot.z,charter:c,speciality:c==='daughter'?undefined:spec||undefined});
+  setMsg(r.reason);if(r.accepted){engine.pushHud();onDone();}else engine.pushHud();
  };
  return <section className="hw-hl-found" aria-label="Found a hearth">
-  <h4>Found a hearth {cursor?'at the cursor':'at the suggested site'}</h4>
-  <small>{view.where.text} from your view{view.routeLine?`. ${view.routeLine}`:''}</small>
-  <h5>Why here</h5>
-  {view.why.length?view.why.map(m=><p key={m.code} className="hw-hl-line"><b>{m.code} {m.name}</b> <span>{m.percent}%</span><small>{m.cause}</small></p>):<small>{view.none??'No pressing reason to settle here.'}</small>}
-  {view.frontier.map(t=><p key={t} className="hw-hl-line">{t}</p>)}
-  {view.stakes.length>0&&<ul className="hw-hl-list">{view.stakes.map(t=><li key={t}>{t}</li>)}</ul>}
-  <h5>What it will cost to hold</h5>
-  <div className="hw-hl-charters">{view.charters.map(c=><div key={c.charter} className={'hw-hl-charter'+(c.recommended?' is-rec':'')}>
-   <b>{c.label}{c.recommended&&<em> · steadiest</em>}</b>
-   <span className={'hw-hl-pill b-'+(c.band??'none')}>{c.allegiance===null?'No allegiance':`Allegiance ${c.allegiance}${c.stageLabel&&c.stage!=='loyal'?` (${c.stageLabel})`:''}`}</span>
-   <small>{c.control}</small><small>{c.summary}</small>{c.warn&&<small className="hw-hl-warn">{c.warn}</small>}
-   <button type="button" disabled={!!view.issue||view.party.people===0} title={view.issue??undefined} onClick={()=>found(c.charter)}>Found as {c.label.toLowerCase()}</button>
-  </div>)}</div>
-  <p className="hw-hl-line">{view.party.note}</p>
-  <label className="hw-hl-row">Speciality <select aria-label="Speciality for the new hall" value={spec||view.speciality.id} onChange={e=>setSpec(e.target.value as SpecialityId)}>
-   {SPECIALITY_IDS.map(id=><option key={id} value={id}>{SPECIALITY_LABELS[id]}{id===view.speciality.id?' (suggested)':''}</option>)}</select></label>
+  <h4>{site.name}</h4>
+  <small>{site.where} · {hallRequirements(g,site).bill}</small>
+  <div className="hw-hl-charters">{view.charters.map(c=><button key={c.charter} type="button"
+   className={c.recommended?'hw-primary':''} disabled={!!view.issue||view.party.people===0} title={c.warn??view.issue??c.control}
+   onClick={()=>found(c.charter)}>
+   {c.charter==='colony'?'Colony · direct rule':c.charter==='daughter'?'Daughter city · independent':c.charter==='outpost'?'Outpost · frontier':'Town · self-governed'}
+  </button>)}</div>
+  <details><summary>Site & charter details</summary>
+   <small>{site.why}</small>{view.routeLine&&<small>{view.routeLine}</small>}
+   {view.why.map(m=><p key={m.code} className="hw-hl-line">{m.name} · {m.percent}%<small>{m.cause}</small></p>)}
+   {view.frontier.map(t=><small key={t}>{t}</small>)}
+   {view.stakes.map(t=><small key={t}>{t}</small>)}
+   {view.charters.map(c=><p key={c.charter} className="hw-hl-line"><b>{c.label}</b> · {c.allegiance===null?'Independent':c.allegiance+' allegiance'}<small>{c.summary}</small>{c.warn&&<small className="hw-hl-warn">{c.warn}</small>}</p>)}
+   <small>{view.party.note}</small>
+   <label className="hw-hl-row">Speciality <select aria-label="Speciality for the new hall" value={spec} onChange={e=>setSpec(e.target.value as SpecialityId)}>
+   <option value="">General</option>{SPECIALITY_IDS.map(id=><option key={id} value={id}>{SPECIALITY_LABELS[id]}{id===view.speciality.id?' (suggested)':''}</option>)}</select></label>
+  </details>
+  {alternatives}
   {view.issue&&<small className="hw-hl-warn">{view.issue}</small>}
   {msg&&<small role="status">{msg}</small>}
-  <div className="hw-hl-row">{!cursor&&<button type="button" onClick={()=>{engine.setPlacing('townhall');engine.pushHud();}}>Choose another spot</button>}<button type="button" onClick={()=>{if(cursor)engine.setPlacing(null);onDone();}}>Close</button></div>
+  <button type="button" onClick={onDone}>Close</button>
  </section>;
 }
