@@ -81,3 +81,21 @@ test('activity ratios count missions separately from actors and keep unexecuted 
 test('witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives',()=>{
  const g=fixture();observe(g,1,95,0);assert.equal(dispatchPairRaid(g,1,600,2).accepted,true);const m=g.state.rivalMissions[0];drive(g,70,{until:()=>m.phase==='contact'});const actor=g.state.units.find(u=>u.id===m.actors[0].id),recipient=g.state.units.find(u=>u.team===2);recipient.x=actor.x+1;recipient.z=actor.z;const third=g.spawnUnit('spearman',actor.x+2,actor.z,0);declareSocietyHostility(g,0,2);third.target=recipient;third.pillage=2;third.order='attack';assert.equal(acceptSocietyPeace(g,actor,recipient),true);assert.equal(actor.target,null);assert.equal(actor.pillage,-1);assert.equal(third.target,recipient);assert.equal(societiesAreFoes(g,0,2),true);tickRivalActivity(g);assert.equal(m.phase,'returning');drive(g,90,{until:()=>m.phase==='completed'});assert.equal(m.phase,'completed');assert.equal(societiesAreFoes(g,1,2),false);assert.equal(g.state.rivalActivity.totals['1:2:raid:returned'],1);
 });
+
+test('known rivals can negotiate before a war, with a paid courier and no automatic agreement',async()=>{
+ const {reviewRivalSocietyActivity}=await import('../src/game/rivalActivity.ts');
+ const {nudgeSocietyRelation}=await import('../src/game/societyRelations.ts');
+ const g=fixture();observe(g,1,90,0);
+ const u=g.state.units.find(u=>u.team===1&&u.type==='worker'&&!u.jobLock);putAtOwnCache(g,u);
+ g.tribe(1).aggro=.3;
+ nudgeSocietyRelation(g,1,2,{grievance:.46});
+ assert.equal(societiesAreFoes(g,1,2),false);
+ const food=g.tribe(1).food;
+ assert.ok(reviewRivalSocietyActivity(g,1,700));
+ const m=g.state.rivalMissions[0];
+ assert.equal(m.kind,'peace');assert.equal(m.partner,2);assert.ok(g.tribe(1).food<food);
+ assert.equal(societyRelation(g,1,2).peaceUntil,0);
+ drive(g,160,{until:()=>m.phase==='completed'});
+ assert.ok(m.resolved);assert.ok(societyRelation(g,1,2).peaceUntil>g.state.time);
+ assert.equal(g.state.rivalMissions.length,1);
+});

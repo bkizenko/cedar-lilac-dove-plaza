@@ -277,15 +277,19 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
    const side=Math.round(b[axis]/base[axis]),other=axis==='w'?b.d/base.d:b.w/base.w;if(side>=R.fieldSide)continue;
    const size={w:b.w,d:b.d};size[axis]=b[axis]+base[axis];
    if(!validPlot('farm',size))continue;
-   stretchable=true;if(other>deficit+2||!g.canAfford(team,expansionCost(b,size)))continue; // a row may overshoot what is wanted by at most two plots: a full block beats a ragged one
+   if(other>deficit+2)continue;
+   const funded=g.canAfford(team,expansionCost(b,size)); // a row may overshoot what is wanted by at most two plots: a full block beats a ragged one
    // the new row may go on either side (the field's centre moves half a row) or be split between both, whichever ground is free
    for(const shift of [1,-1,0]){
     const x=b.x+(axis==='w'?shift*base.w/2:0),z=b.z+(axis==='d'?shift*base.d/2:0);
     if(g.placementIssue('farm',x,z,team,size,b.id)!==null||!clearOfRing(x,z,size.w,size.d))continue;
     // the largest standing field first (finish a block before growing another), and its shorter side (toward a square)
-    const rank=plotArea(b)*10-side;
+    // A blocked rectangle is not a reason to wait for seeds. Compare both
+    // edges and the split extension using the soil under the proposed field.
+    stretchable=true;
+    if(!funded)break;
+    const rank=plotArea(b)*10-side+blockFertility(g,x,z,size.w,size.d);
     if(!best||rank>best.rank)best={b,axis,gain:other,x,z,size,rank};
-    break;
    }
   }
  }
@@ -315,17 +319,26 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
    consider(Math.round(x*100)/100,Math.round(z*100)/100,.5);
   }
   // 3. a new block on the best fertile ground near the town
-  if(!cands.length){
+  // Exhaust reachable adjoining sites before looking farther away. An
+  // inaccessible neighbour must not prevent trying a new block.
+  const build=()=>{
+   cands.sort((a,b)=>b.v-a.v||a.x-b.x||a.z-b.z);
+   let tries=0;
+   for(const c of cands){
+    if(tries++>=8)break;
+    if((team!==0||g.state.worldOptions?.flowFieldVersion===1)&&!siteReachable(g,hall,c))continue;
+    const before=g.state.buildings.length;
+    if(g.placeBuilding('farm',c.x,c.z,team,size)&&g.state.buildings.length>before)return true;
+   }
+   return false;
+  };
+  if(build())return k*k;
+  cands.length=0;
+  {
    const reach=isRivalTeam(team)?68:auto&&g.popNow(0)>=30?80:52;
    for(let r=R.fieldStandoff+w/2;r<=reach;r+=4)for(let i=0;i<16;i++){const a=i*Math.PI/8+(r%8?Math.PI/16:0);consider(Math.round((hall.x+Math.cos(a)*r)/2)*2,Math.round((hall.z+Math.sin(a)*r)/2)*2,0);}
   }
-  cands.sort((a,b)=>b.v-a.v||a.x-b.x||a.z-b.z);
-  let tries=0;
-  for(const c of cands){
-   if(team===0&&g.state.worldOptions?.flowFieldVersion===1){if(tries++>=8)break;if(!siteReachable(g,hall,c))continue;}
-   const before=g.state.buildings.length;
-   if(g.placeBuilding('farm',c.x,c.z,team,size)&&g.state.buildings.length>before)return k*k;
-  }
+  if(build())return k*k;
  }
  return 0;
 }

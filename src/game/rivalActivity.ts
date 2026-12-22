@@ -294,9 +294,21 @@ export function reviewRivalSocietyActivity(g:Game,team:number,reserve:number){
  for(const message of g.state.diplomaticMessages||[])if(message.team===team&&dispatchSocietyMessage(g,message.id))return true;
  const partners=knownPartners(g,team),t=g.tribe(team);
  if(state(g).rivalMissions?.some(m=>m.team===team&&active(m)))return false;
- for(const other of partners.filter(other=>other!==0&&societiesAreFoes(g,team,other))){
-  const recent=state(g).rivalMissions?.some(m=>m.team===team&&m.partner===other&&m.kind==='peace'&&g.state.time-m.createdAt<RIVAL_ACTIVITY_RULES.peaceRetrySeconds);
-  if(!recent&&(t.aggro<.55||reserve<450||g.state.time<(t.recoveryUntil||0))&&dispatchSocietyPeace(g,team,other).accepted)return true;
+ // Actual wars come first. A society can also seek a cooling-off period
+ // before a grievance becomes a war. Use only its own memories and stocks.
+ const recovering=g.state.time<(t.recoveryUntil||0);
+ const talks=partners.filter(other=>other!==0&&g.tribe(other)?.alive).map(other=>({
+  other,war:societiesAreFoes(g,team,other),relation:societyRelation(g,team,other)
+ })).sort((a,b)=>Number(b.war)-Number(a.war)||b.relation.grievance-a.relation.grievance||a.other-b.other);
+ for(const {other,war,relation} of talks){
+  if(relation.peaceUntil>g.state.time)continue;
+  const cautious=t.aggro<.55||reserve<450||recovering;
+  if(!war&&(relation.grievance<.3||(!cautious&&relation.trust<.35)))continue;
+  if(war&&!cautious)continue;
+  const recent=state(g).rivalMissions?.some(m=>m.kind==='peace'&&(
+   m.team===team&&m.partner===other&&g.state.time-m.createdAt<RIVAL_ACTIVITY_RULES.peaceRetrySeconds||
+   m.team===other&&m.partner===team&&active(m)));
+  if(!recent&&dispatchSocietyPeace(g,team,other).accepted)return true;
  }
  if(g.state.time<(t.recoveryUntil||0))return false;
  {const c=activeCampaign(g,team);if(c&&c.phase!=='scouting'&&c.phase!=='demand')return false;} // an invasion host is being raised or is in the field (rivalInvasion.ts)

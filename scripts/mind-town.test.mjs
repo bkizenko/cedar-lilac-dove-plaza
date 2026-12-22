@@ -21,7 +21,7 @@ function town(team=0,mind=true){
  put('townhall',0,0);put('hearth',10,-8);for(const [dx,dz] of [[-12,-6],[-12,6],[12,6],[0,14],[0,-16]])put('hut',dx,dz);
  g.state.units=g.state.units.filter(u=>u.team!==team||Math.hypot(u.x-cx,u.z-cz)<60);
  for(let i=g.popNow(team);i<14;i++){const u=g.spawnUnit('worker',cx-5+i%5*2,cz+5+Math.floor(i/5)*2,team);u.ageT=40000;}
- const t=g.tribe(team);t.food=6000;t.wood=900;t.stone=100;t.seeds=80;if(!t.cultivated?.length)t.cultivated=['grain'];
+ const t=g.tribe(team);t.stoneStage=2;t.food=6000;t.wood=900;t.stone=100;t.seeds=80;if(!t.cultivated?.length)t.cultivated=['grain'];
  g.state.walkDirty=true;g.rebuildWalk();
  return{g,cx,cz,team};
 }
@@ -91,4 +91,16 @@ test('report: aim, projects with measured progress, one-line reasons; a hungry s
  g.tribe(0).food=5;for(const k of Object.keys(g.tribe(0).foodLots||{}))g.tribe(0).foodLots[k]=0;
  const agenda=reviewMind(g,0);assert.ok(!agenda.some(c=>c.id==='enclose'),'no wall while the people starve');
  assert.match(mindReport(g,0).aim,/^Survive/);
+});
+
+test('blocked field expansion still allows an adjacent plot with four seeds',()=>{
+ const {g}=town(0),hall=hallOf(g,0);
+ assert.equal(layFieldBlock(g,0,hall,1),1);
+ const first=fieldsOf(g,0)[0];first.build=1;g.tribe(0).seeds=4;
+ const check=g.placementIssue.bind(g);
+ g.placementIssue=(kind,x,z,team,size,ignore,...rest)=>kind==='farm'&&ignore===first.id?'blocked':check(kind,x,z,team,size,ignore,...rest);
+ assert.equal(layFieldBlock(g,0,hall,1),1);
+ assert.equal(g.tribe(0).seeds,0);
+ const second=fieldsOf(g,0)[1];
+ assert.ok(Math.abs(first.x-second.x)<=first.w+.1&&Math.abs(first.z-second.z)<=first.d+.1);
 });
