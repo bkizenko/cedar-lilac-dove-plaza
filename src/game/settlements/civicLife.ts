@@ -25,10 +25,10 @@ export function civicStanding(people:{fatigue?:number;hunger?:number}[],building
  const cohesion=limit01((meeting?.22:0)+(festivals?.26:0)+(stores?.12:0)+(market?.12:0)+brew*.1+(underThreat&&hunger<.2?.08:0));
  const contentment=Math.round(100*limit01(.57+cohesion*.35+(water?.08:0)-workload*.24-hunger*.45-crowding*.28));
  const reasons:string[]=[];
- if(hunger>.2)reasons.push('Hungry households');
- if(crowding>.1)reasons.push('Overcrowded homes');
+ if(hunger>.2)reasons.push('Hungry households — prioritize ready meals');
+ if(crowding>0)reasons.push('Overcrowded homes — add '+(count-housing)+' more '+(count-housing===1?'bed':'beds'));
  if(workload>.45)reasons.push('Tired workers');
- if(!water&&count>=18)reasons.push('Need public water');
+ if(!water&&count>=18)reasons.push('A well or cistern improves contentment');
  if(meeting)reasons.push('Shared gathering place');
  if(festivals)reasons.push('Seasonal feasts and stories');
  if(brew>.05)reasons.push('Brewed drinks available');
@@ -48,7 +48,11 @@ export function constructionAuthority(g:Game,team=0){
 }
 /** Civilization-wide pressure, sampled by the established political model.
  * Beer availability reflects actual consumable stock, never phantom goods. */
-const cache=new WeakMap<Game,Map<number,{at:number;pressure:number;why:string[]}>>();
+// Low stores cause concern. Full shortage penalties require widespread missed meals.
+export function foodUnrestShare(seconds:number,hungryShare:number){
+ return limit01(1-seconds/600)*(.2+.8*limit01(hungryShare));
+}
+const cache=new WeakMap<Game,Map<number,{at:number;pressure:number;why:string[];hungerShare:number}>>();
 export function civicPressure(g:Game,team:number){
  let m=cache.get(g);if(!m){m=new Map();cache.set(g,m);}
  const prev=m.get(team),now=g.state.time;if(prev&&now>=prev.at&&now-prev.at<12)return prev;
@@ -66,7 +70,7 @@ export function civicPressure(g:Game,team:number){
  const pressure=Math.round(Math.max(-8,Math.min(55,(55-civ.contentment)*.35+strain*9+desperation*38-order)));
 
  const why=civ.reasons.slice();if(strain>.2)why.push('Administration stretched thin');if(desperation>.2)why.push('Starving families demand relief');if(order>=3)why.push('Armed watch restrains unrest');
- const result={at:now,pressure,why};m.set(team,result);return result;
+ const result={at:now,pressure,why,hungerShare};m.set(team,result);return result;
 }
 
 /** Rest after shared meals, games and stories. No new assignment or interrupt

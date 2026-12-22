@@ -1,4 +1,4 @@
-import {civicPressure} from './settlements/civicLife';
+import {civicPressure,foodUnrestShare} from './settlements/civicLife';
 /** Runtime glue for the rulers lane. One call from Game.step. Off unless worldOptions.rulersVersion===1 (set for new games).
  * Old saves have no `rulers` field and no option: nothing happens. Pure state in/out lives in rulersState.ts. */
 import type {Game} from './sim';
@@ -470,10 +470,10 @@ export function unrestOf(g:Game,team:number):{value:number;stage:UnrestStage;why
  const others=g.state.tribes.map((_,i)=>i).filter(i=>i!==team&&i!==3&&!!g.tribe(i));
  const wars=others.filter(i=>societyRelation(g,team,i).hostile).length;
  const against=claimsOf(g,team).filter(c=>Number(c.target)===team).reduce((t,c)=>t+c.strength,0);
- const hunger=c01(1-reserveSeconds(g,team)/600),lg=Object.values(me.civ.polity.legitimacy),legit=Math.max(0,Math.min(100,30+100*Math.max(0,...lg)+wonderEffect(g.state,team,'concord')+governanceUnrest(g,team).legitimacy-cbDebtOf(g,team)-(regencyOf(me.dynasty)?REGENCY_LEGIT_PENALTY:0))); // source weights sum to ~1; the strongest pillar carries the house
+ const civic=civicPressure(g,team),hunger=foodUnrestShare(reserveSeconds(g,team),civic.hungerShare),lg=Object.values(me.civ.polity.legitimacy),legit=Math.max(0,Math.min(100,30+100*Math.max(0,...lg)+wonderEffect(g.state,team,'concord')+governanceUnrest(g,team).legitimacy-cbDebtOf(g,team)-(regencyOf(me.dynasty)?REGENCY_LEGIT_PENALTY:0))); // source weights sum to ~1; the strongest pillar carries the house
  const v=unrest({legitimacy:legit,warWeariness:Math.min(100,Math.max(wars*35,wearinessOf(g,team))+Math.min(30,against/3)),foodShortage:hunger*100,taxBurden:Math.max(0,Math.min(100,20+governanceUnrest(g,team).tax)),faithDivergence:0,coalitionLoss:breakawayLoss(g,team),rulerPopularity:60},me.civ.polity);
  const why:string[]=[];if(wars)why.push('at war');if(wearinessOf(g,team)>=50)why.push('the war has worn the people down');if(against>0)why.push('claims press on the house');if(cbDebtOf(g,team)>0)why.push('the house spent its standing on a cause');if(hunger>.5)why.push('food is short');
- const civic=civicPressure(g,team);if(civic.pressure>3)why.push(...civic.why.slice(0,3));const base=Math.max(0,Math.min(100,v+civic.pressure));const sv=shiftedUnrest(base,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<base)why.push('a faction left to found a hearth');else if(sv>base)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
+ if(civic.pressure>3)why.push(...civic.why.slice(0,3));const base=Math.max(0,Math.min(100,v+civic.pressure));const sv=shiftedUnrest(base,g.state.settlements?.unrestShifts,team,g.state.time);if(sv<base)why.push('a faction left to found a hearth');else if(sv>base)why.push('a party was refused leave to found a hearth');return {value:sv,stage:stageOf(sv),why}; // S3: exile and refusal shifts (settlements only)
 }
 
 /** Permit for the other three journeys the drivers steer. These reuse the real parties that already exist (scouts with provisions, barter
