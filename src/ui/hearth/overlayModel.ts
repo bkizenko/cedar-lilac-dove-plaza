@@ -10,7 +10,7 @@ export type ResourceKind='tree'|'forage'|'stone'|'copper'|'iron'|'fish';
 export type RGB=readonly [number,number,number];
 export const TERRITORY_NONE=-1,TERRITORY_CONTESTED=-2;
 export type OverlaySources={
- worldSize:number;pixels:number;
+ worldSize:number;pixels:number;viewport?:{x:number;z:number;span:number};
  explored:(x:number,z:number)=>boolean;
  /** Territory owner at a world point: a team id, TERRITORY_NONE, or TERRITORY_CONTESTED. */
  teamAt?:(x:number,z:number)=>number;
@@ -36,9 +36,9 @@ function blend(out:Uint8ClampedArray,i:number,r:number,g:number,b:number,a:numbe
 }
 /** Writes an RGBA overlay of `pixels` x `pixels` into `out` (cleared first). Returns true if anything was drawn. */
 export function paintOverlays(src:OverlaySources,active:ReadonlySet<OverlayKey>,out:Uint8ClampedArray):boolean{
- const N=src.pixels,S=src.worldSize;out.fill(0,0,N*N*4);
+ const N=src.pixels,S=src.viewport?.span??src.worldSize,cx=src.viewport?.x??0,cz=src.viewport?.z??0;out.fill(0,0,N*N*4);
  if(!active.size)return false;
- const wx=(px:number)=>((px+.5)/N-.5)*S,wz=(py:number)=>((py+.5)/N-.5)*S;
+ const wx=(px:number)=>cx+((px+.5)/N-.5)*S,wz=(py:number)=>cz+((py+.5)/N-.5)*S;
  let drew=false;
  const seen=new Uint8Array(N*N);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++)seen[y*N+x]=src.explored(wx(x),wz(y))?1:0;
@@ -81,7 +81,7 @@ export function paintOverlays(src:OverlaySources,active:ReadonlySet<OverlayKey>,
  if(active.has('resources')&&src.resources){
   for(const r of src.resources){
    if(!src.explored(r.x,r.z))continue;
-   const px=Math.floor((r.x/S+.5)*N),py=Math.floor((r.z/S+.5)*N);if(px<0||py<0||px>=N||py>=N)continue;
+   const px=Math.floor(((r.x-cx)/S+.5)*N),py=Math.floor(((r.z-cz)/S+.5)*N);if(px<0||py<0||px>=N||py>=N)continue;
    const c=RESOURCE_COLOR[r.kind],a=RESOURCE_ALPHA[r.kind],w=resourceMarkerSize(r.kind);
    for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++){const X=Math.min(N-1,px+dx),Y=Math.min(N-1,py+dy);if(!seen[Y*N+X])continue;blend(out,(Y*N+X)*4,c[0],c[1],c[2],a);}
    drew=true;

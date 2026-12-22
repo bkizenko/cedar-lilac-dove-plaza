@@ -205,14 +205,15 @@ export class OriginalScore {
   private rest=0;private duck=1;private sfxDuckMul=1;private seasonMul=1;
   private ctx: ScoreContext={mood:"peace",age:0,season:"Spring",night:false};
   private fight:{seconds:number;quiet:number;people:number}|null=null;
-  private people=0;private lastAge=-1;private started=false;private disposed=false;private retryIn=0;private playing:HTMLAudioElement|null=null;
+  private people=0;private lastAge=-1;private started=false;private disposed=false;private retryIn=0;private playing:HTMLAudioElement|null=null;private loadWatch=0;private fallback: (()=>void)|null=null;
   private rand:()=>number;
   private worldKey="";
   identity(seed:number,people:string){const key=seed+":"+people;if(key===this.worldKey)return;if(this.worldKey){if(this.deck)this.close(this.deck.a);this.deck=null;this.dropFading();this.recent=[];this.fight=null;this.lastAge=-1;this.rest=0;this.ctx={mood:"peace",age:0,season:"Spring",night:false};}this.worldKey=key;}
   constructor(rand:()=>number=Math.random){this.rand=rand;}
   get title(){return this.piece?.title??"No piece yet";}
+  diagnostic(){const a=this.deck?.a;return {title:this.title,status:this.status,paused:a?.paused,currentTime:a?.currentTime,duration:a&&Number.isFinite(a.duration)?a.duration:null,volume:a?.volume,ready:a?.readyState,network:a?.networkState,mediaError:a?.error?.code,muted:this.muted,userPaused:this.userPaused};}
   private get silent(){return this.muted||this.userPaused;}
-  get status(){return this.muted?"Muted":this.userPaused?"Paused":this.error?this.error:this.rest>0?"Quiet interval between pieces":!this.deck||this.deck.a.paused?"Ready — enable music":"Playing";}
+  get status(){return this.muted?"Muted":this.userPaused?"Paused":this.error?this.error:this.rest>0?"Quiet interval between pieces":!this.deck||this.deck.a.paused?"Ready — enable music":typeof this.deck.a.readyState==="number"&&this.deck.a.readyState<2?"Loading music":"Playing";}
   unlock(){
     if(this.disposed)return;
     if(!this.started){this.started=true;document.addEventListener("visibilitychange",this.visibility);}
@@ -242,7 +243,7 @@ export class OriginalScore {
     const a=new Audio(pieceFile(p));a.loop=false;a.preload="auto";a.volume=0;
     a.addEventListener("ended",()=>{if(this.deck?.a===a)this.rest=this.fight?.quiet===0?.01:SCORE_RULES.restMin+this.rand()*SCORE_RULES.restSpan;});
     let triedBlob=false;
-    a.addEventListener("error",()=>{
+    this.loadWatch=0;this.fallback=()=>{
       if(this.deck?.a!==a)return;
       if(!triedBlob&&typeof fetch==="function"&&typeof URL.createObjectURL==="function"){
         triedBlob=true;this.error=`Loading ${p.title}…`;
@@ -252,7 +253,7 @@ export class OriginalScore {
           if(!this.silent&&!document.hidden)this.play();
         }).catch(()=>{if(this.deck?.a===a){this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}});
       }else{this.error=`Cannot load ${p.title}`;this.rest=SCORE_RULES.restMin;}
-    });
+    };a.addEventListener("error",this.fallback);
     // Pieces carry their own quiet openings; battle music comes straight in.
     this.deck={a,level:this.ctx.mood==="peace"?.4:1};this.piece=p;this.rest=0;
     this.applyVolume();if(!this.silent&&!document.hidden)this.play();
@@ -280,7 +281,7 @@ export class OriginalScore {
     if(!this.deck||cut)this.begin(cut||1);
     else if(this.rest>0&&(this.rest-=dt)<=0)this.begin(1);
     else if(this.rest<=0&&this.deck.a.paused&&(this.retryIn-=dt)<=0){this.retryIn=5;this.play();}
-    if(this.deck)this.deck.level=Math.min(1,this.deck.level+dt/2);
+    if(this.deck){const a=this.deck.a;if(typeof a.readyState==="number"&&a.readyState<2&&this.rest<=0){this.loadWatch+=dt;if(this.loadWatch>=8&&this.fallback){const retry=this.fallback;this.fallback=null;retry();}}else this.loadWatch=0;this.deck.level=Math.min(1,this.deck.level+dt/2);}
     for(const f of this.fading)f.level-=dt*f.rate;
     for(const f of this.fading)if(f.level<=0)this.close(f.a);
     this.fading=this.fading.filter(f=>f.level>0);

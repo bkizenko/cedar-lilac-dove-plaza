@@ -236,7 +236,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const u=g.state.units.find(u=>u.id===b.repair?.actorId);if(!u)return no('No active repairer');pauseBuildingRepair(g,u);return {accepted:true,reason:'Repair paused; paid materials kept'};
    }
    case 'barracks-drill':return g.orderBarracksDrill(command.buildingId,command.count,command.field);
-   case 'dispatch-exploration':return dispatchExploration(g,command.order);
+   case 'dispatch-exploration':{applyEngineSelection(g,selection);return dispatchExploration(g,command.order);}
    case 'recall-exploration':{const accepted=command.sea?recallPlayerSeaVoyage(g,command.partyId):recallExploration(g,command.partyId);return {accepted,reason:accepted?'Recall ordered':'Party unavailable'};}
    case 'begin-production':{
     if(!integer(command.workplaceId)||(command.unitId!==undefined&&!integer(command.unitId))||typeof command.recipe!=='string'||!Object.hasOwn(PRODUCTION_RECIPES,command.recipe))return no('Invalid recipe or original actor/workplace ID');
@@ -512,7 +512,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v)},
   'building-repair':{buildingId:id,action:v=>['queue','pause','priority'].includes(v as string),priority:v=>v===undefined||[0,1,2].includes(v as number)},
   'barracks-drill':{buildingId:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=20,field:v=>v===undefined||bool(v)},
-  'dispatch-exploration':{order:v=>!!v&&typeof v==='object'&&['land','sea'].includes((v as ExplorationOrder).mode)&&Array.isArray((v as ExplorationOrder).members)&&(v as ExplorationOrder).members.length<=6&&(v as ExplorationOrder).members.every(id)&&Number.isFinite((v as ExplorationOrder).provisions)&&((v as ExplorationOrder).weapon===undefined||['spears','bows','blades'].includes((v as ExplorationOrder).weapon!))},
+  'dispatch-exploration':{order:v=>!!v&&typeof v==='object'&&['land','sea'].includes((v as ExplorationOrder).mode)&&Array.isArray((v as ExplorationOrder).members)&&(v as ExplorationOrder).members.length<=6&&(v as ExplorationOrder).members.every(id)&&Number.isFinite((v as ExplorationOrder).provisions)&&((v as ExplorationOrder).hallId===undefined||id((v as ExplorationOrder).hallId))&&((v as ExplorationOrder).crew===undefined||id((v as ExplorationOrder).crew)&&(v as ExplorationOrder).crew!<=6)&&((v as ExplorationOrder).weapon===undefined||['spears','bows','blades'].includes((v as ExplorationOrder).weapon!))},
   'recall-exploration':{partyId:id,sea:v=>v===undefined||bool(v)},
   'begin-production':{plan:v=>v==null||validPlan(v),cancelQueued:v=>v===undefined||bool(v),recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
   'wild-work-control':{projectId:id,paused:bool},

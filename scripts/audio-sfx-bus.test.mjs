@@ -162,3 +162,14 @@ test('a second engine retires the previous context and neither repeated unlock n
   b.dispose();b.dispose();assert.equal(live.size,0);
  }finally{if(win===undefined)delete globalThis.window;else globalThis.window=win;}
 });
+
+test('visible game score survives a stale desktop focus event but hidden tabs remain silent',()=>{
+ const oldW=globalThis.window,oldD=globalThis.document;const listeners={};
+ try{globalThis.window={addEventListener:(k,f)=>{listeners[k]=f;},removeEventListener(){}};
+  globalThis.document={hidden:false,hasFocus:()=>false,addEventListener:(k,f)=>{listeners[k]=f;},removeEventListener(){}};
+  const a=rig();a.setMuted(false);assert.equal(a.score.muted,false);
+  listeners.blur({type:'blur'});assert.equal(a.score.muted,false);assert.equal(a.master.gain.value,0);
+  globalThis.document.hidden=true;listeners.visibilitychange({type:'visibilitychange'});assert.equal(a.score.muted,true);
+  globalThis.document.hidden=false;listeners.visibilitychange({type:'visibilitychange'});assert.equal(a.score.muted,false);
+ }finally{globalThis.window=oldW;globalThis.document=oldD;}
+});

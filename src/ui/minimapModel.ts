@@ -4,6 +4,20 @@ import {provinceAt} from '../game/ecologicalProvinces';
 export const MINIMAP_RULES=Object.freeze({pixels:160,terrainRefreshMilliseconds:500,rayStepMeters:2,maximumRaySteps:384,rayBisections:12,maximumFootprintQueries:12000,horizonBisections:8});
 export type MapPoint={x:number;z:number};
 export type SurfacePoint=MapPoint&{y:number};
+export type MinimapViewport=MapPoint&{span:number;zoom:number};
+/** The map owns a bounded, north-up viewport, independent of the 3D camera. */
+export function minimapViewport(worldSize:number,zoom:number,center:MapPoint={x:0,z:0}):MinimapViewport{
+ const bounded=Math.max(1,Math.min(32,zoom)),span=worldSize/bounded,edge=(worldSize-span)/2;
+ const clamp=(n:number)=>Math.max(-edge,Math.min(edge,n));
+ return{x:clamp(center.x),z:clamp(center.z),span,zoom:bounded};
+}
+export function worldToMinimapViewport(x:number,z:number,v:MinimapViewport,pixels:number=MINIMAP_RULES.pixels){
+ return worldToMinimap(x-v.x,z-v.z,v.span,pixels);
+}
+export function minimapViewportToWorld(x:number,y:number,v:MinimapViewport,pixels:number=MINIMAP_RULES.pixels):MapPoint{
+ const p=minimapToWorld(x,y,v.span,pixels);return{x:p.x+v.x,z:p.z+v.z};
+}
+
 export type RGB=readonly[number,number,number];
 export function worldToMinimap(x:number,z:number,worldSize:number,pixels:number=MINIMAP_RULES.pixels){return{x:(x/worldSize+.5)*pixels,y:(z/worldSize+.5)*pixels};}
 export function minimapToWorld(x:number,y:number,worldSize:number,pixels:number=MINIMAP_RULES.pixels):MapPoint{
@@ -11,9 +25,9 @@ export function minimapToWorld(x:number,y:number,worldSize:number,pixels:number=
 }
 /** Quiet north-up view marker. This is an approximate zoom indicator, not a
  * terrain raycast or the exact rotated camera footprint. No terrain is revealed. */
-export function minimapViewRectangle(look:MapPoint,worldSize:number,distance:number,fovDegrees:number,aspect=1,pixels:number=MINIMAP_RULES.pixels){
- const center=worldToMinimap(look.x,look.z,worldSize,pixels),span=2*Math.max(0,distance)*Math.tan(fovDegrees*Math.PI/360)*Math.max(1,aspect);
- const side=Math.max(6,Math.min(pixels*.4,span/worldSize*pixels)),half=side/2;
+export function minimapViewRectangle(look:MapPoint,worldSize:number,distance:number,fovDegrees:number,aspect=1,pixels:number=MINIMAP_RULES.pixels,viewport=minimapViewport(worldSize,1)){
+ const center=worldToMinimapViewport(look.x,look.z,viewport,pixels),span=2*Math.max(0,distance)*Math.tan(fovDegrees*Math.PI/360)*Math.max(1,aspect);
+ const side=Math.max(6,Math.min(pixels*.4,span/viewport.span*pixels)),half=side/2;
  const left=Math.max(0,Math.min(pixels,center.x-half)),top=Math.max(0,Math.min(pixels,center.y-half));
  const right=Math.max(left,Math.min(pixels,center.x+half)),bottom=Math.max(top,Math.min(pixels,center.y+half));
  return{x:left,y:top,width:right-left,height:bottom-top};
@@ -29,34 +43,34 @@ function writeTerrainColor(target:{[index:number]:number},offset:number,height:n
 export function minimapTerrainColor(height:number,water:number,biome:string,relief=0):RGB{const color:[number,number,number]=[0,0,0];writeTerrainColor(color,0,height,water,biome,relief);return color;}
 export function fogMinimapColor(color:RGB,explored:boolean,visible:boolean):RGB{return!explored?[25,32,35]:visible?color:color.map(v=>v*.65) as unknown as RGB;}
 type TerrainSource=Pick<Game,'world'|'height'|'waterAt'|'navigationRevision'>;
-export type MinimapTerrain={size:number;resolution:number;heights:Float32Array;water:Float32Array;colors:Uint8ClampedArray;sampledAtMilliseconds:number};
+export type MinimapTerrain={size:number;viewport?:MinimapViewport;resolution:number;heights:Float32Array;water:Float32Array;colors:Uint8ClampedArray;sampledAtMilliseconds:number};
 type TerrainCache={world:Game['world'];banks:Game['world']['bankTerrain'];revision:number;heightSource:Game['world']['heights'];waterY:number;validatedAtMilliseconds:number;staticSource:StaticMinimapSource|null;data:MinimapTerrain};
 const terrainCaches=new WeakMap<object,TerrainCache>();
 /** Display/fog retain their 2 Hz cadence. Exact known terrain inputs are
  * revalidated at that cadence; unchanged terrain reuses its prepared pixels. */
-export function sampleMinimapTerrain(g:TerrainSource,nowMilliseconds:number,resolution:number=MINIMAP_RULES.pixels):MinimapTerrain{
+export function sampleMinimapTerrain(g:TerrainSource,nowMilliseconds:number,resolution:number=MINIMAP_RULES.pixels,viewport=minimapViewport(g.world.size,1)):MinimapTerrain{
  const old=terrainCaches.get(g),revision=g.navigationRevision(),canonical=canonicalMinimapSource(g);
- if(old&&old.world===g.world&&old.banks===g.world.bankTerrain&&old.heightSource===g.world.heights&&old.revision===revision&&old.waterY===g.world.waterY&&old.data.resolution===resolution&&
+ if(old&&old.world===g.world&&old.banks===g.world.bankTerrain&&old.heightSource===g.world.heights&&old.revision===revision&&old.waterY===g.world.waterY&&old.data.resolution===resolution&&old.data.viewport?.x===viewport.x&&old.data.viewport?.z===viewport.z&&old.data.viewport?.span===viewport.span&&
     (!old.staticSource||(canonical&&old.staticSource.state===g.state))&&nowMilliseconds>=old.validatedAtMilliseconds){
   if(nowMilliseconds-old.validatedAtMilliseconds<MINIMAP_RULES.terrainRefreshMilliseconds)return old.data;
   if(canonical&&old.staticSource&&sameMinimapSource(g,old.staticSource)){old.validatedAtMilliseconds=nowMilliseconds;return old.data;}
  }
  const size=g.world.size,heights=new Float32Array(resolution*resolution),water=new Float32Array(heights.length),colors=new Uint8ClampedArray(heights.length*3);
- for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){const wx=((x+.5)/resolution-.5)*size,wz=((z+.5)/resolution-.5)*size,i=z*resolution+x;heights[i]=g.height(wx,wz);water[i]=g.waterAt(wx,wz);}
+ for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){const wx=viewport.x+((x+.5)/resolution-.5)*viewport.span,wz=viewport.z+((z+.5)/resolution-.5)*viewport.span,i=z*resolution+x;heights[i]=g.height(wx,wz);water[i]=g.waterAt(wx,wz);}
  for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){
-  const wx=((x+.5)/resolution-.5)*size,wz=((z+.5)/resolution-.5)*size,i=z*resolution+x;
+  const wx=viewport.x+((x+.5)/resolution-.5)*viewport.span,wz=viewport.z+((z+.5)/resolution-.5)*viewport.span,i=z*resolution+x;
   let biome='plains';if(g.world.ecology)biome=provinceAt(g.world.ecology,wx,wz).kind;
   else{let nearest=Infinity;for(const b of g.world.biomes){const d=(b.x-wx)**2+(b.z-wz)**2;if(d<nearest){nearest=d;biome=b.kind;}}}
   const left=heights[z*resolution+Math.max(0,x-1)],right=heights[z*resolution+Math.min(resolution-1,x+1)],up=heights[Math.max(0,z-1)*resolution+x],down=heights[Math.min(resolution-1,z+1)*resolution+x];
-  writeTerrainColor(colors,i*3,heights[i],water[i],biome,((left-right)*.5+(down-up)*.35)/(size/resolution)*.18);
+  writeTerrainColor(colors,i*3,heights[i],water[i],biome,((left-right)*.5+(down-up)*.35)/(viewport.span/resolution)*.18);
  }
- const data={size,resolution,heights,water,colors,sampledAtMilliseconds:nowMilliseconds};terrainCaches.set(g,{world:g.world,banks:g.world.bankTerrain,revision,heightSource:g.world.heights,waterY:g.world.waterY,validatedAtMilliseconds:nowMilliseconds,staticSource:canonical?captureMinimapSource(g):null,data});return data;
+ const data={size,viewport,resolution,heights,water,colors,sampledAtMilliseconds:nowMilliseconds};terrainCaches.set(g,{world:g.world,banks:g.world.bankTerrain,revision,heightSource:g.world.heights,waterY:g.world.waterY,validatedAtMilliseconds:nowMilliseconds,staticSource:canonical?captureMinimapSource(g):null,data});return data;
 }
 /** Fill a reused canvas buffer without making coordinate/color arrays per pixel. */
 export function paintMinimapFog(g:Pick<Game,'exploredAt'|'visibleAt'>,terrain:MinimapTerrain,pixels:Uint8ClampedArray){
- const resolution=terrain.resolution,map=terrain.size;
+ const resolution=terrain.resolution,viewport=terrain.viewport??minimapViewport(terrain.size,1);
  for(let z=0;z<resolution;z++)for(let x=0;x<resolution;x++){
-  const wx=((x+.5)/resolution-.5)*map,wz=((z+.5)/resolution-.5)*map,n=z*resolution+x,seen=g.exploredAt(wx,wz),visible=seen&&g.visibleAt(wx,wz),i=n*4,shade=visible?1:.65;
+  const wx=viewport.x+((x+.5)/resolution-.5)*viewport.span,wz=viewport.z+((z+.5)/resolution-.5)*viewport.span,n=z*resolution+x,seen=g.exploredAt(wx,wz),visible=seen&&g.visibleAt(wx,wz),i=n*4,shade=visible?1:.65;
   pixels[i]=seen?terrain.colors[n*3]*shade:25;pixels[i+1]=seen?terrain.colors[n*3+1]*shade:32;pixels[i+2]=seen?terrain.colors[n*3+2]*shade:35;pixels[i+3]=255;
  }
 }

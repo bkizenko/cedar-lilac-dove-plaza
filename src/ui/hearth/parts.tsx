@@ -387,7 +387,7 @@ export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{
  const known=hud.tribes.filter(t=>t.id!==0&&hud.camps?.some(c=>c.team===t.id&&c.known));
  return <section className={cx('hw-map',phone&&'is-phone')} aria-label="Map">
   {phone&&<IconBtn label="Close map" onClick={onClose!} small className="hw-map-x"><X size={22}/></IconBtn>}
-  <WorldMinimap hud={hud} engine={engine} collapse={!phone&&onCollapse&&<MinimapCollapseButton onClick={onCollapse}/>} overlay={<OverlayCanvas hud={hud} engine={engine}/>}/>
+  <WorldMinimap hud={hud} engine={engine} collapse={!phone&&onCollapse&&<MinimapCollapseButton onClick={onCollapse}/>} overlay={viewport=><OverlayCanvas hud={hud} engine={engine} viewport={viewport}/>}/>
   <OverlayToggles engine={engine}/>
   {known.length>0&&<div className="hw-map-neigh" role="group" aria-label="Neighbours">{known.map(t=>{const w=!t.alive?'Fallen':t.hostile?'War':t.ally?'Pact':(t.tension||0)>.52?'Tense':'Peace';return <span key={t.id} className="hw-neigh" title={`${t.name}: ${w}${t.relationStale?' (last report)':''}`}><button type="button" aria-label={`${t.name}: ${w}. Open neighbours`} onClick={onNeighbours}><i style={{background:t.alive?t.color:'#6b6256'}}/><b>{t.name}</b><em className={cx(t.hostile&&'t-bad',t.ally&&'t-good')}>{w}</em></button>
    {t.hostile&&t.alive&&engine&&peaceOfferIssue(engine.game,t.id)===null&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}

@@ -21,7 +21,7 @@ import {OVERLAY_KEYS,paintOverlays,RESOURCE_COLOR,resourceMarkerSize,type Resour
 import {hasInfluenceGradient,overlaySourcesOf} from './overlayReads';
 import {simulationDaySeconds,yearSecondsOf} from '@/game/calendarPacing';
 import {storageFill,foodStoredBreakdown} from './storageFill';
-import {MINIMAP_RULES} from '../minimapModel';
+import {MINIMAP_RULES,type MinimapViewport} from '../minimapModel';
 
 /* ====================== top bar: supply meters ====================== */
 const TREND_ICON:Record<Trend,typeof ArrowUp>={up:ArrowUp,down:ArrowDown,flat:Minus};
@@ -325,15 +325,15 @@ export function OverlayToggles({engine}:{engine:Engine|null}){
  </div>}</>;
 }
 /** Transparent canvas laid over the minimap; repainted at the minimap's own cadence and whenever a layer is toggled. */
-export function OverlayCanvas({hud,engine}:{hud:HudSnapshot;engine:Engine|null}){
+export function OverlayCanvas({hud,engine,viewport}:{hud:HudSnapshot;engine:Engine|null;viewport?:MinimapViewport}){
  const active=useOverlays(),ref=useRef<HTMLCanvasElement>(null),latest=useRef(hud);latest.current=hud;
  const on=OVERLAY_KEYS.filter(k=>active.has(k)).join(),focus=resourceFocus;
  useEffect(()=>{
   const cv=ref.current;if(!engine||!cv||!on)return;const ctx=cv.getContext('2d');if(!ctx)return;
   const N=MINIMAP_RULES.pixels,img=ctx.createImageData(N,N),set=new Set(on.split(',')) as Set<OverlayKey>;
-  const draw=()=>{const src=overlaySourcesOf(engine.game,latest.current,set,focus);paintOverlays(src,set,img.data as unknown as Uint8ClampedArray);ctx.putImageData(img,0,0);};
+  const draw=()=>{const src=overlaySourcesOf(engine.game,latest.current,set,focus);paintOverlays({...src,viewport},set,img.data as unknown as Uint8ClampedArray);ctx.putImageData(img,0,0);};
   draw();const t=setInterval(draw,MINIMAP_RULES.terrainRefreshMilliseconds);return()=>clearInterval(t);
- },[engine,on,focus]);
+ },[engine,on,focus,viewport?.x,viewport?.z,viewport?.span]);
  if(!on)return null;
  return <canvas ref={ref} className="hw-map-overlay" width={MINIMAP_RULES.pixels} height={MINIMAP_RULES.pixels} aria-hidden="true"/>;
 }

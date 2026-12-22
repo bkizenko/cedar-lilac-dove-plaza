@@ -47,7 +47,7 @@ export class GameAudio {
   // Apply silence at the final output even if a source or delay was scheduled earlier.
   // Keep the user's sliders separate from temporary browser focus and visibility.
   private focusChanged = (event?:Event) => {
-    this.background = event?.type==='blur' || document.hidden || (typeof document.hasFocus==='function' && !document.hasFocus());
+    this.background = event?.type==='blur' || document.hidden;
     this.applySettings();
   };
   private settingsChanged = (e:StorageEvent) => {
@@ -94,7 +94,9 @@ export class GameAudio {
     const AC =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new AC({ latencyHint: "interactive" });
+    this.score.unlock();
+    if(!AC)return;
+    try{this.ctx = new AC({ latencyHint: "interactive" });}catch{return;}
     this.master = this.ctx.createGain();
     this.sfx = this.ctx.createGain();
     this.sfx.gain.value = 0.45;
@@ -104,7 +106,7 @@ export class GameAudio {
     this.noise = this.makeNoise(this.ctx);
     void this.ctx.resume();
     this.unlocked = true;
-    this.proc.attach(this.ctx, this.master, this.seed);
+    try{this.proc.attach(this.ctx, this.master, this.seed);}catch{/* Recorded music is independent of environmental audio. */}
     this.applySettings();
     this.score.unlock();
   }
@@ -118,7 +120,9 @@ export class GameAudio {
     this.score.setVolume(busGain(this.settings, 'music'));
     this.score.setAmbience(busGain(this.settings, 'ambience'));
     this.score.setUserPaused(this.settings.musicPaused);
-    this.score.setMuted(quiet || busOff(this.settings, 'music'));
+    // Visibility, not OS-window focus, controls score playback. Some desktop browsers report blur/hasFocus incorrectly while the game is visible.
+    const scoreQuiet=this.disposed||this.onTitle||this.muted||this.settings.master===0||(typeof document!=='undefined'&&document.hidden);
+    this.score.setMuted(scoreQuiet || busOff(this.settings, 'music'));
     this.proc.setSettings(quiet ? {...this.settings,muted:true} : this.settings);
     if (this.ctx) {
       const now=this.ctx.currentTime;
@@ -332,8 +336,8 @@ export class GameAudio {
     season = "Spring",
     night = false,
   ) {
-    if(this.disposed||this.onTitle||this.background)return;
-    if(!this.proc.active)this.seasonAndNature(season, dt);
+    if(this.disposed||this.onTitle||(typeof document!=='undefined'&&document.hidden))return;
+    if(!this.background&&!this.proc.active)this.seasonAndNature(season, dt);
     const duck = (season === "Winter" ? 0.5 : season === "Autumn" ? 0.62 : 0.7) * (population > 30 || age > 3 ? 0.9 : 1);
     this.score.update({mood,age,season,night,people:population}, dt, duck);
   }
@@ -395,6 +399,7 @@ export class GameAudio {
   }
   /** A direct player gesture also retries a browser-blocked or disabled soundtrack. */
   enableMusic() {
+    this.background=typeof document!=='undefined'&&document.hidden;
     this.settings={...this.settings,muted:false,musicOff:false,musicPaused:false,master:this.settings.master||.8,music:this.settings.music||.65};
     saveSettings(typeof localStorage==="undefined"?null:localStorage,this.settings);
     this.applySettings();
@@ -405,6 +410,7 @@ export class GameAudio {
     if (this.settings.musicPaused) this.setMusicPaused(false);
     this.score.skip();
   }
+  diagnostic(){return {unlocked:this.unlocked,context:this.ctx?.state??'none',background:this.background,titleOpen:this.onTitle,settings:this.settings,score:this.score.diagnostic()};}
   setMusicVolume(v: number) {
     this.setVolume("music", v);
   }

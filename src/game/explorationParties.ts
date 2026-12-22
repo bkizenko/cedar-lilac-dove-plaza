@@ -1,5 +1,8 @@
-import {requestPlayerSeaVoyage,reservedVoyager} from './playerSeaVoyages';
+import {requestPlayerSeaVoyage,reservedVoyager,needsJourneyPreparation} from './playerSeaVoyages';
 import {directedBlocker} from './directedWork';
+import {territoryHall} from './settlements/hearthCap';
+import {hasTaskCommitment} from './workCommitments';
+import {onGuardDuty} from './guardDuty';
 import {LIFE_YEAR_SECONDS} from './calendarPacing';
 import {takeRaftTimber,TRAIL_RAFT_RULES} from './trailRaft';
 import {mulberry32} from './rng';
@@ -83,21 +86,44 @@ const ownDock=(g:Game)=>g.state.buildings.find(b=>b.team===0&&b.type==='dock'&&b
 function waterNear(g:Game,at:{x:number;z:number}){for(let r=6;r<=40;r+=6)for(let a=0;a<12;a++){const x=at.x+Math.cos(a/12*Math.PI*2)*r,z=at.z+Math.sin(a/12*Math.PI*2)*r;if(g.withinWorld(x,z,8)&&isWater(g,x,z))return{x,z};}return null;}
 export const explorationPackLimit=(crew:number)=>crew*R.carryPerPerson;
 const weaponStock=(g:Game,kind:WeaponKind)=>Math.floor((g.tribe(0) as unknown as Record<string,number>)[kind]||0);
-/** Residents who can go: adults free of any other duty. Each has the reason it cannot, or null. */
-export function explorationCandidates(g:Game){
- return g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia).map(u=>({id:u.id,name:u.name||`Resident ${u.id}`,
-  issue:(reservedVoyager(g,u.id)?'Preparing a sea voyage':null)??explorationOrderIssue(g,u)??(u.expedition||u.scoutProvisions?'Already on a journey':u.carry>0?'Unload carried goods first':u.campMoveId!==undefined?'Busy moving camp':u.seaExplorationId!==undefined?'On a voyage':null)}));
+/** A journey can interrupt ordinary labour, not a paid batch, active defence or another journey. */
+export function explorationResidentIssue(g:Game,u:Unit):string|null {
+ const issue=explorationOrderIssue(g,u)??directedBlocker(g,u,{allowCargo:true});
+ if(issue)return issue;
+ if(u.standingGuard||onGuardDuty(g,u)||u.drill!=null||u.escortId!==undefined||u.order==='attack'||u.order==='attackmove'||u.demobilizing||u.hp<u.maxHp*.5)return 'On essential duty or recovering';
+ if(u.scoutProvisions||u.campMoveId!==undefined||u.seaExplorationId!==undefined||u.packAnimal||u.draftCart)return 'On a journey or caring for a working animal';
+ if(u.housingCargo||u.farmToolCargoId!==undefined||u.weaponCargo||u.armorCargoId!==undefined||Object.values(u.itemCargo||{}).some(n=>n>0))return 'Delivering a specialised load';
+ if(hasTaskCommitment({...u,waterWork:undefined,plantingWork:undefined}))return 'Finishing reserved work';
+ return null;
 }
-export type ExplorationOrder={mode:ExplorationMode;members:number[];provisions:number;weapon?:WeaponKind;weapons?:number;goal?:{x:number;z:number}};
+function inJourneyScope(g:Game,u:Unit,hallId?:number){
+ if(hallId===undefined)return true;
+ const halls=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='townhall');
+ return (halls.some(b=>b.id===u.homeHall)?u.homeHall:territoryHall(halls,u)?.id)===hallId;
+}
+export function explorationCandidates(g:Game,hallId?:number){
+ return g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&inJourneyScope(g,u,hallId)).map(u=>({id:u.id,name:u.name||`Resident ${u.id}`,
+ issue:explorationResidentIssue(g,u),rank:(u.selected?-100:0)+(u.haulage?40:0)+(u.carry>0||(u.waterWork?.liters||0)>0?15:0)+(u.order==='idle'?0:u.order==='hold'?1:u.jobLock?9:u.order==='gather'?3:5)})).sort((a,b)=>a.rank-b.rank||a.id-b.id);
+}
+export type ExplorationOrder={mode:ExplorationMode;members:number[];crew?:number;hallId?:number;provisions:number;weapon?:WeaponKind;weapons?:number;goal?:{x:number;z:number}};
+export function autoExplorationMembers(g:Game,o:Pick<ExplorationOrder,'mode'|'hallId'|'crew'>){
+ const eligible=explorationCandidates(g,o.hallId).filter(c=>!c.issue);
+ const home=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.prisoner&&inJourneyScope(g,u,o.hallId)&&!reservedVoyager(g,u.id)).length;
+ const n=Math.max(0,Math.min(o.mode==='sea'?5:R.maxCrew,Number.isSafeInteger(o.crew)?o.crew!:3,home-R.homeAdultsMin));
+ return eligible.slice(0,n).map(c=>c.id);
+}
+function resolvedOrder(g:Game,o:ExplorationOrder){return o.members.length?o:{...o,members:autoExplorationMembers(g,o)};}
 export function explorationIssue(g:Game,o:ExplorationOrder):string|null{
  if(o.mode!=='land'&&o.mode!=='sea')return'Choose land or water.';
  if(!Array.isArray(o.members)||!o.members.every(Number.isSafeInteger))return'Choose who goes.';
+ const automatic=!o.members.length;o=resolvedOrder(g,o);
  const ids=[...new Set(o.members)],crew=ids.length;
- if(crew<R.minCrew||crew>R.maxCrew)return`Send ${R.minCrew} to ${R.maxCrew} people.`;
- const cand=explorationCandidates(g);
+ if(crew<R.minCrew)return automatic?'Not enough available adults.':`Send at least ${R.minCrew} people.`;
+ if(crew>R.maxCrew)return`Send up to ${R.maxCrew} people.`;
+ const cand=explorationCandidates(g,o.hallId);
  for(const id of ids){const c=cand.find(c=>c.id===id);if(!c)return'Someone chosen cannot go.';if(c.issue)return`${c.name}: ${c.issue}.`;}
- const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.prisoner).length;
- if(adults<crew+R.homeAdultsMin)return`At least ${R.homeAdultsMin} adults must stay home.`;
+ const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.prisoner&&inJourneyScope(g,u,o.hallId)&&!reservedVoyager(g,u.id)).length;
+ if(adults<crew+R.homeAdultsMin)return`Keep ${R.homeAdultsMin} adults home.`;
  if(!Number.isFinite(o.provisions)||o.provisions<1)return'Pack some food.';
  if(o.provisions>explorationPackLimit(crew))return`The party can carry at most ${explorationPackLimit(crew)} food.`;
  if(g.tribe(0).food<o.provisions)return'Not enough food in stores.';
@@ -105,26 +131,26 @@ export function explorationIssue(g:Game,o:ExplorationOrder):string|null{
  if(o.goal&&(![o.goal.x,o.goal.z].every(Number.isFinite)||!g.withinWorld(o.goal.x,o.goal.z,8)))return'That first heading is off the map.';
  if(o.mode==='sea'){
   if(crew>5)return 'A riverboat seats five people.';
-  if(o.weapon)return 'Boat parties use their own equipment for now.';
-  if(ids.some(id=>{const u=g.state.units.find(u=>u.id===id)!;return directedBlocker(g,u)||u.haulage;}))return 'Choose empty-handed adults without personal transport.';
+  if(o.weapon)return 'Boat parties use their own equipment.';
  }
  return null;
 }
 export function dispatchExploration(g:Game,o:ExplorationOrder){
  const issue=explorationIssue(g,o);if(issue)return{accepted:false,reason:issue};
- if(o.mode==='sea')return requestPlayerSeaVoyage(g,o);
+ o=resolvedOrder(g,o);
+ if(o.mode==='sea'||g.state.units.some(u=>o.members.includes(u.id)&&needsJourneyPreparation(u)))return requestPlayerSeaVoyage(g,o);
  return dispatchAbstractExploration(g,o);
 }
-function dispatchAbstractExploration(g:Game,o:ExplorationOrder){
+export function dispatchAbstractExploration(g:Game,o:ExplorationOrder,paid=false){
  const ids=[...new Set(o.members)],members=ids.map(id=>g.state.units.find(u=>u.id===id)!);
- const camp=g.campOf(0),dock=o.mode==='sea'?ownDock(g):undefined,start=dock?waterNear(g,dock)!:{x:camp.x,z:camp.z};
- g.spend(0,{food:o.provisions});
+ const camp=g.state.buildings.find(b=>b.id===o.hallId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b))??g.campOf(0),dock=o.mode==='sea'?ownDock(g):undefined,start=dock?waterNear(g,dock)!:{x:camp.x,z:camp.z};
+ if(!paid)g.spend(0,{food:o.provisions});
  const arms=o.weapon&&o.weapons?{kind:o.weapon,n:o.weapons}:undefined;
- if(arms)(g.tribe(0) as unknown as Record<string,number>)[arms.kind]-=arms.n;
+ if(arms&&!paid)(g.tribe(0) as unknown as Record<string,number>)[arms.kind]-=arms.n;
  const cls=o.mode==='sea'?bestShipClass(g,0):undefined;
  const gone=new Set(ids);g.state.units=g.state.units.filter(u=>!gone.has(u.id));
  for(const u of members){g.interruptMission(u);g.invalidateRoute(u);}
- const p:ExplorationParty={version:2,id:g.id(),mode:o.mode,phase:'out',x:start.x,z:start.z,hx:start.x,hz:start.z,members:members.map(u=>({...u})),startCrew:ids.length,lost:0,
+ const p:ExplorationParty={version:2,id:g.id(),mode:o.mode,phase:'out',x:start.x,z:start.z,hx:start.x,hz:start.z,members:members.map(u=>({...u,recalled:undefined,stationOnArrival:undefined})),startCrew:ids.length,lost:0,
   provisions:o.provisions,water:ids.length*R.waterPerPerson,speed:o.mode==='sea'?TRADE_PARTY_RULES.seaSpeed*(cls?.speed??1):R.landSpeed,startedAt:g.state.time,campBuild:0,campsMade:0,
   forageT:0,forageMiss:0,foraged:{berries:0,game:0,fish:0,water:0},thirstT:0,revealed:0,coastCells:0,found:[],landmasses:[],journal:[],heading:0,blocked:[],legAt:g.state.time,legs:0,
   ...(o.goal?{goal:{x:o.goal.x,z:o.goal.z}}:{}),...(arms?{weapons:arms}:{}),...(cls?{ship:cls.id}:{})};

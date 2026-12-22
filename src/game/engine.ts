@@ -1874,7 +1874,7 @@ export class Engine {
         }
       }
       if(now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
-        this.liveReportAt=now+15000;sendLocalGameReport(this.game,this.fps);
+        this.liveReportAt=now+15000;sendLocalGameReport(this.game,this.fps,this.audio.diagnostic());
       }
       this.saveAcc += dt;
       if (this.saveAcc > 18) {

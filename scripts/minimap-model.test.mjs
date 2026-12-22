@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';
-import {worldToMinimap,minimapToWorld,minimapTerrainColor,fogMinimapColor,sampleMinimapTerrain,cameraSurfaceRay,cameraSurfaceFootprint,MINIMAP_RULES} from '../src/ui/minimapModel.ts';
+import {worldToMinimap,minimapToWorld,minimapViewport,worldToMinimapViewport,minimapViewportToWorld,minimapTerrainColor,fogMinimapColor,sampleMinimapTerrain,cameraSurfaceRay,cameraSurfaceFootprint,MINIMAP_RULES} from '../src/ui/minimapModel.ts';
 function camera(x=0,y=50,z=70,lookX=0,lookZ=0){const c=new THREE.PerspectiveCamera(38,16/9,.5,860);c.position.set(x,y,z);c.lookAt(lookX,0,lookZ);c.updateMatrixWorld(true);return c;}
 function source(size=1040){let revision=0;const g={world:{size,segs:256,heights:new Float32Array(257*257).fill(4),waterY:0,baseWaterY:0,biomes:[{kind:'plains',x:0,z:0}]},state:{excavations:[]},height:()=>4,waterAt:()=>0,navigationRevision:()=>revision,bump:()=>revision++};return g;}
 const area=p=>Math.abs(p.reduce((n,a,i)=>{const b=p[(i+1)%p.length];return n+a.x*b.z-a.z*b.x;},0)/2);
@@ -36,4 +36,14 @@ test('supported camera pitch and zoom extremes retain a valid bounded footprint 
   const c=new THREE.PerspectiveCamera(38,16/9,.5,860);c.position.set(Math.sin(1.12)*Math.cos(pitch)*dist,4.55+Math.sin(pitch)*dist,Math.cos(1.12)*Math.cos(pitch)*dist);c.lookAt(0,5.75,0);c.updateMatrixWorld(true);
   const f=cameraSurfaceFootprint(c,size,()=>4);assert.equal(f.truncated,false,`${size}/${pitch}/${dist}`);assert.ok(f.points.length>=3);assert.ok(f.queries<=MINIMAP_RULES.maximumFootprintQueries);
  }
+});
+
+test('minimap viewport zooms about camera without changing camera and keeps input/terrain aligned',()=>{
+ const size=1040,center={x:140,z:-160},v=minimapViewport(size,8,center);
+ assert.equal(v.span,130);assert.deepEqual(worldToMinimapViewport(140,-160,v),{x:80,y:80});
+ const point=worldToMinimapViewport(156,-178,v),hit=minimapViewportToWorld(point.x,point.y,v);
+ assert.ok(Math.abs(hit.x-156)<1e-8&&Math.abs(hit.z+178)<1e-8);
+ assert.deepEqual(minimapViewport(size,8,{x:999,z:-999}),{x:455,z:-455,span:130,zoom:8});
+ const g=source(size);g.height=x=>x;const whole=sampleMinimapTerrain(g,0,20),crop=sampleMinimapTerrain(g,1,20,v);
+ assert.notEqual(whole,crop);assert.equal(crop.heights[0],78.25);assert.equal(sampleMinimapTerrain(g,2,20,v),crop);
 });

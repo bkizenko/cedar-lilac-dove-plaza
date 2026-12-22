@@ -100,3 +100,11 @@ The [offline model room](Hearthwild-Model-Room.html) bundles the original H stud
 - Village horns and Arm empire use authoritative dispatch, with a cue in worker-hosted and native play. Reachable defenders rally to threatened halls, local residents react to visible land raiders, and protected distant expeditions are preserved.
 - Conquest-oriented frontier parties can capture a hall after 30 seconds unopposed with at least three surviving fighters. Local buildings transfer; other settlements and civilian ownership remain intact; the existing player occupation path can recapture them.
 - MP3 HTTP range streaming, score recovery/retry and short rests. The existing server process needs a restart for the adapter change (OS denied stop); the client fallback avoids depending on it.
+
+## Overnight continuation
+- Continue from the latest checked-in revision and roadmap, prioritizing current feedback before remaining features. Each run should implement a coherent batch, use focused tests, update this handoff/backlog, and publish only after the smoke check. Do not operate the player's screen or force reloads; protect saves.
+- Local heartbeat scheduling was attempted but the desktop scheduler returned an error. No unattended schedule is confirmed. A manually configured overnight recurring task must point to this checkout and stop when the Game Bible acceptance criteria are complete.
+- Audio follow-up separates score playback from transient desktop blur and failed effects initialization; loading watchdog and localhost playback diagnostics capture track state without storing save data or recording sound.
+- Minimap has an independent map zoom and coordinate conversion.
+- Expedition dispatch automatically recruits and reassigns eligible local adults, delivers carried goods, and hands off personal transport before departure. Bonded animal handlers remain unavailable; the order waits for safe preparation rather than deleting equipment.
+- Targeted regressions: 44 minimap, 2 crew, 22 effects/score; actual speaker playback not yet verified.
