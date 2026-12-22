@@ -1,5 +1,24 @@
 // Per-frame list helpers for world.ts. One pass, reused storage, same results as the
 // old `.filter(...)` chains they replace (order preserved).
+import type {InstancedBufferAttribute,InstancedMesh} from 'three';
+
+/** Each writer repacks every live slot from zero. Replacing the pending range is safe even if
+ * multiple syncs happen before the next render. Unused capacity is never read by the draw. */
+export function uploadLiveSlots(attribute:InstancedBufferAttribute,count:number){
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0,count*attribute.itemSize);
+  attribute.needsUpdate=true;
+}
+/** Three prepares visible instanced meshes, including their GPU buffers and shadow materials,
+ * before its draw call checks for zero instances. Keep counts and CPU matrices for raycasts. */
+export function publishInstances(mesh:InstancedMesh,count:number,draw=true){
+  mesh.count=count;
+  mesh.visible=draw&&count>0;
+  if(!mesh.visible)return;
+  uploadLiveSlots(mesh.instanceMatrix,count);
+  if(mesh.instanceColor)uploadLiveSlots(mesh.instanceColor,count);
+}
+
 export interface FrameUnit{hp:number;shelterId?:unknown;team:number;x:number;z:number;boat?:unknown;haulage?:string;packAnimal?:{species?:string;hp:number}|null;type:string;militia?:unknown;caravanArmed?:unknown}
 export interface VisibleScan<U>{units:U[];packHorses:number;packCattle:number;ards:number}
 export function newVisibleScan<U>():VisibleScan<U>{return{units:[],packHorses:0,packCattle:0,ards:0};}

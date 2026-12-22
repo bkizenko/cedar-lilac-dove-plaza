@@ -2,7 +2,7 @@ import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
 import {resourceOwner,resourceSourceIndex,syncResources} from './resourceInstances';
 import {bridgeDeckPose} from './bridgeDeckPose';
-import {newVisibleScan,scanVisibleUnits} from './frameLists';
+import {newVisibleScan,scanVisibleUnits,publishInstances,uploadLiveSlots} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
 import {hiddenIndoors,indexWorkplaces} from '@/game/workPose';
@@ -2258,7 +2258,13 @@ export class WorldView {
           write('roof',0,0,1,1,1,(floors-1)*lift);
         }
       }
-      for(const part of ['timber','roof','extra'] as const){const mesh=meshes[part];if(!mesh)continue;mesh.count=counts[part];mesh.instanceMatrix.needsUpdate=true;const art=mesh.geometry.getAttribute('buildingArt')as THREE.InstancedBufferAttribute|undefined;if(art)art.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+      for(const part of ['timber','roof','extra'] as const){
+        const mesh=meshes[part];if(!mesh)continue;
+        publishInstances(mesh,counts[part]);
+        if(!mesh.count)continue;
+        const art=mesh.geometry.getAttribute('buildingArt') as THREE.InstancedBufferAttribute|undefined;
+        if(art)uploadLiveSlots(art,mesh.count);
+      }
     }
     this.syncCarvedBuildings(carvedList);
     this.syncWonders(game);
@@ -2270,8 +2276,11 @@ export class WorldView {
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
     this.irrigationLayer?.sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
-    const contourRows=this.bldMeshes.get('farm')?.timber.geometry.getAttribute('fieldRows');if(contourRows)contourRows.needsUpdate=true;
-    for(const name of ['fieldEdges','fieldLook','fieldSoil','fieldMask']){const a=this.bldMeshes.get('farm')?.timber.geometry.getAttribute(name);if(a)a.needsUpdate=true;}
+    const fields=this.bldMeshes.get('farm')?.timber;
+    if(fields?.count)for(const name of ['fieldRows','fieldEdges','fieldLook','fieldSoil','fieldMask']){
+      const a=fields.geometry.getAttribute(name) as THREE.InstancedBufferAttribute|undefined;
+      if(a)uploadLiveSlots(a,fields.count);
+    }
     this.syncEraDetails(game);
     this.foundations?.sync(game,b=>this.residentBuilding(b));
     this.routeField?.update(game,performance.now(),game.state.weather,game.seasonMix().snow);
@@ -2398,8 +2407,7 @@ export class WorldView {
       if(era>=4)block(width*.24,top*.87,-depth*.12,.55,top*.42,.6);
       if(era>=5)block(width*.24,top*1.09,-depth*.12,.8,.18,.85);
     }
-    mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
-    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    publishInstances(mesh,count);
   }
 
   private syncCargo(game: Game) {
@@ -2502,12 +2510,12 @@ export class WorldView {
         mesh.setMatrixAt(i,_m);_c.set(CARGO_COLORS[kind]);mesh.setColorAt(i,_c);counts[kind]++;slot++;
       }
     }
-    for(const [kind,mesh] of this.cargoMeshes){mesh.count=counts[kind];mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
-    if(this.woodenArds){this.woodenArds.count=ards;this.woodenArds.instanceMatrix.needsUpdate=true;}
-    if(this.packCattle){this.packCattle.count=cattle;this.packCattle.instanceMatrix.needsUpdate=true;}
-    if(this.packHorses){this.packHorses.count=horses;this.packHorses.instanceMatrix.needsUpdate=true;}
-    if(this.canoePaddles){this.canoePaddles.count=paddles;this.canoePaddles.instanceMatrix.needsUpdate=true;}
-    for(const [kind,vehicle] of this.haulageMeshes){vehicle.count=vehicles[kind];vehicle.instanceMatrix.needsUpdate=true;}
+    for(const [kind,mesh] of this.cargoMeshes)publishInstances(mesh,counts[kind]);
+    if(this.woodenArds)publishInstances(this.woodenArds,ards);
+    if(this.packCattle)publishInstances(this.packCattle,cattle);
+    if(this.packHorses)publishInstances(this.packHorses,horses);
+    if(this.canoePaddles)publishInstances(this.canoePaddles,paddles);
+    for(const [kind,vehicle] of this.haulageMeshes)publishInstances(vehicle,vehicles[kind]);
   }
 
   private drawnBoats:Riverboat[]=[];
@@ -2625,9 +2633,11 @@ export class WorldView {
           this.farmToolMesh.setMatrixAt(tools,_m);
           _c.set(FARM_TOOL_COLORS[tool]);this.farmToolMesh.setColorAt(tools,_c);tools++;
         }
-        _c.set(st.unit);
-        _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
-        if (mesh.instanceColor) mesh.setColorAt(i, _c);
+        if(!rigPeople?.active&&mesh.instanceColor){
+          _c.set(st.unit);
+          _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
+          mesh.setColorAt(i, _c);
+        }
         if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
           _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
@@ -2640,9 +2650,8 @@ export class WorldView {
           ri++;
         }
       }
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      // Rigged bodies still use the legacy CPU matrices for picking, but never draw these proxies.
+      publishInstances(mesh,n,!rigPeople?.active);
     }
     rigPeople?.end(game);
     this.wornGarments?.endFrame();
@@ -2650,7 +2659,7 @@ export class WorldView {
     this.wornArmor?.endFrame();
     this.waterVessels?.endFrame();
     this.baskets?.endFrame();
-    if(this.farmToolMesh){this.farmToolMesh.count=tools;this.farmToolMesh.instanceMatrix.needsUpdate=true;if(this.farmToolMesh.instanceColor)this.farmToolMesh.instanceColor.needsUpdate=true;}
+    if(this.farmToolMesh)publishInstances(this.farmToolMesh,tools);
     // Building selection follows the physical plot. A fixed-width corner outline
     // avoids giant thick floating circles as a warehouse or field expands.
     const selectedBuilding=game.state.selBld;
@@ -2689,8 +2698,7 @@ export class WorldView {
       }
       positions.needsUpdate=true;this.resourceRing.position.set(marker.x,0,marker.z);
     }
-    this.rings.count = ri;
-    this.rings.instanceMatrix.needsUpdate = true;
+    publishInstances(this.rings,ri);
 
     let wi = 0;
     const wcap = instCap(this.workRings);
@@ -2725,8 +2733,7 @@ export class WorldView {
       this.workRings.setMatrixAt(wi, _m);
       wi++;
     }
-    this.workRings.count = wi;
-    this.workRings.instanceMatrix.needsUpdate = true;
+    publishInstances(this.workRings,wi);
   }
 
   /** F8: placement overlays (piers, flood line, wind arrow, soft-ground hatch). Nothing without state.forces. */

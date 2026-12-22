@@ -52,7 +52,22 @@ function entryValid(old:Cache,world:Game['world'],cuts:unknown[]|undefined,bridg
  * The level is rasterized with the world's sea fields set to it for the duration of one slice (restored in finally). Only the cache grows: the grid is inserted
  * only if the cache entry is still the one it started from and passes the full validity check, so the later rebuild gets exactly the grid it would have built.
  * Row count per call is fixed (no clock, no Math.random), so runs stay deterministic. */
-type Warm={entry:Cache;level:string;waterY:number;tide:number|undefined;grid:Uint8Array;row:number};
+type Bounds={higher?:Uint8Array;lower?:Uint8Array};
+// A local water surface is max(sea, inland). Only compare levels when BOTH
+// inputs move the same way. The closest comparable grids give tighter bounds.
+function tideBounds(entry:Cache,waterY:number,tide:number|undefined):Bounds{
+ const sea=waterY+(tide??0),bounds:Bounds={};
+ let higher=Infinity,lower=Infinity;
+ for(const [key,grid] of entry.levels??[[entry.level,entry.grid] as const]){
+  const [y,t]=key.split('|').map(Number),s=y+t;
+  if(y!==waterY&&!Number.isFinite(entry.baseWaterY))continue;
+  const distance=Math.abs(y-waterY)+Math.abs(s-sea);
+  if(y>=waterY&&s>=sea&&distance<higher){higher=distance;bounds.higher=grid;}
+  if(y<=waterY&&s<=sea&&distance<lower){lower=distance;bounds.lower=grid;}
+ }
+ return bounds;
+}
+type Warm={entry:Cache;level:string;waterY:number;tide:number|undefined;grid:Uint8Array;row:number;bounds:Bounds};
 const warming=new WeakMap<Game,Warm>();
 export const WARM_ROWS_DIVISOR=40;
 export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
@@ -60,10 +75,10 @@ export function warmWalkLevel(g:Game,waterY:number,tide:number|undefined){
  const w=g.world as Game['world'];const level=`${waterY}|${tide??0}`;
  if(level===entry.level||entry.levels?.has(level)){warming.delete(g);return;}
  if(g.height!==Object.getPrototypeOf(g).height||g.waterAt!==Object.getPrototypeOf(g).waterAt||g.travelHeight!==Object.getPrototypeOf(g).travelHeight)return;
- let job=warming.get(g);if(!job||job.entry!==entry||job.level!==level){const n=walkCells(w.size);job={entry,level,waterY,tide,grid:new Uint8Array(n*n),row:0};warming.set(g,job);}
+ let job=warming.get(g);if(!job||job.entry!==entry||job.level!==level){const n=walkCells(w.size);job={entry,level,waterY,tide,grid:new Uint8Array(n*n),row:0,bounds:tideBounds(entry,waterY,tide)};warming.set(g,job);}
  const n=walkCells(w.size),rows=Math.max(1,Math.ceil(n/WARM_ROWS_DIVISOR)),end=Math.min(n,job.row+rows);
  const saveY=w.waterY,saveT=w.seaTideY,had='seaTideY' in w;
- try{w.waterY=waterY;if(tide!==undefined||had)w.seaTideY=tide;g.rasterTerrainWalk(job.grid,job.row,end);}
+ try{w.waterY=waterY;if(tide!==undefined||had)w.seaTideY=tide;g.rasterTerrainWalk(job.grid,job.row,end,job.bounds);}
  finally{w.waterY=saveY;if(had)w.seaTideY=saveT;else delete w.seaTideY;}
  job.row=end;if(end<n)return;
  warming.delete(g);

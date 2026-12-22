@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {walkCells} from '../src/game/gridScale.ts';
 import {onBridge} from '../src/game/transport.ts';
+import {terrainWalkBase,warmWalkLevel,WARM_ROWS_DIVISOR} from '../src/game/terrainWalkCache.ts';
 
 // Frozen pre-optimization rule. Keep this independent of both the optimized
 // rasterizer and its cache: two rebuilds could otherwise agree by being wrong.
@@ -64,8 +65,46 @@ test('custom travelHeight keeps all calls in order, including repeated centre an
  g.travelHeight=(x,z)=>{calls.push(x,z);return calls.length%14===0?-1:2;};
  const n=walkCells(g.world.size),out=new Uint8Array(261*n),ref=out.slice();
  reference(g,ref,260,261);const expected=calls.splice(0);
- g.rasterTerrainWalk(out,260,261);
+ g.rasterTerrainWalk(out,260,261,{lower:new Uint8Array(out.length)});
  assert.deepEqual(calls,expected);assert.deepEqual(out,ref);
+});
+test('warming reuses only proven ground and matches a fresh grid through both tide directions',t=>{
+ const g=fixture(),n=walkCells(g.world.size),w=g.world;
+ g.state.buildings=g.bridges=[{type:'bridge',hp:10,build:1,bridge:{ax:-10,az:1,bx:10,bz:1}}];
+ const heights=w.heights;
+ let reads=0;
+ Object.defineProperty(w,'heights',{get(){reads++;return heights;}});
+ const fresh=()=>{const grid=new Uint8Array(n*n);g.rasterTerrainWalk(grid,0,n);return grid;};
+ w.seaTideY=.5;
+ let old=terrainWalkBase(g,fresh);
+ for(const [water,tide] of [[0,-.15],[0,.2],[.12,.1],[.2,-.4]]){
+  const saved=[w.waterY,w.seaTideY];
+  reads=0;
+  for(let i=0;i<WARM_ROWS_DIVISOR;i++)warmWalkLevel(g,water,tide);
+  const warmReads=reads;
+  assert.deepEqual([w.waterY,w.seaTideY],saved);
+  w.waterY=water;w.seaTideY=tide;
+  const cached=terrainWalkBase(g,()=>assert.fail('expected warm cache hit'));
+  reads=0;
+  const expected=fresh();
+  assert.deepEqual(cached,expected);
+  t.diagnostic(`water ${water} tide ${tide}: ${warmReads} warm vs ${reads} fresh height reads`);
+  if(water===0){
+   assert.ok(!old.every((v,i)=>v===cached[i]),'shoreline must move');
+   assert.ok(warmReads<reads/10,`warm ${warmReads} vs fresh ${reads} height reads`);
+   old=cached;
+  }
+  if(tide===-.4)assert.ok(warmReads>=reads,'opposing sea and inland changes require fresh samples');
+ }
+ // A newly excavated cell in an already-warmed row must invalidate the job.
+ warmWalkLevel(g,0,-.3);
+ const k=5*(n+1)+5,v=heights[k];
+ heights[k]=-4;
+ for(let i=1;i<WARM_ROWS_DIVISOR;i++)warmWalkLevel(g,0,-.3);
+ heights[k]=v;w.waterY=0;w.seaTideY=-.3;
+ let rebuilt=false;
+ terrainWalkBase(g,()=>{rebuilt=true;return fresh();});
+ assert.ok(rebuilt,'a job rejected at publication must never become a cache hit');
 });
 test('a row outside four decks reads each span once, even with an elevated water grid',()=>{
  const g=fixture(),n=walkCells(g.world.size),out=new Uint8Array(261*n),ref=out.slice();

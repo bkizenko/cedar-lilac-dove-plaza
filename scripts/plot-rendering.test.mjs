@@ -17,15 +17,26 @@ test('renderer maps every store bay and crop patch back to one actual building w
  const v=bareView(Object.create(WorldView.prototype));v.scene=new THREE.Scene();v.bldMeshes=new Map();v.buildingInstances=new Map();v.villageStyles=new Map();
  v.mats=new Proxy({}, {get(t,k){return t[k]??=new THREE.MeshStandardMaterial();}});v.buildBuildings();
  const store=building('warehouse',2,3),farm={...building('farm',3,2),id:2,crop:{planted:1,tended:1,ripened:true,remaining:100}};
- const game={state:{seed:345,buildings:[store,farm]},tribe:()=>({age:0}),exploredAt:()=>false,terrainRevision:()=>0,height:()=>4,world:{biomes:[]}};
+ const game={state:{seed:345,time:0,units:[],buildings:[store,farm]},finished:b=>b.build>=1&&b.hp>0,tribe:()=>({age:0}),exploredAt:()=>false,terrainRevision:()=>0,height:()=>4,world:{biomes:[]}};
  const before=JSON.stringify(game.state.buildings);v.syncBuildings(game);
  const sm=v.bldMeshes.get('warehouse'),fm=v.bldMeshes.get('farm');assert.equal(sm.timber.count,6);assert.equal(fm.timber.count,1);assert.equal(fm.roof.count,0);assert.equal(fm.extra.count,6);
+ for(const parts of v.bldMeshes.values())for(const mesh of Object.values(parts))if(mesh){
+  assert.equal(mesh.visible,mesh.count>0,'empty batches skip both colour and shadow passes');
+  if(mesh.count===0)assert.equal(mesh.instanceMatrix.version,0);
+  else assert.deepEqual(mesh.instanceMatrix.updateRanges,[{start:0,count:mesh.count*16}]);
+ }
  assert.ok(v.buildingInstances.get(sm.roof).every(b=>b===store));assert.ok(v.buildingInstances.get(fm.extra).every(b=>b===farm));
  assert.equal(JSON.stringify(game.state.buildings),before);
  const mat=new THREE.Matrix4(),scale=new THREE.Vector3();sm.timber.getMatrixAt(0,mat);scale.setFromMatrixScale(mat);assert.equal(scale.x,1);assert.equal(scale.z,1);
  fm.extra.getMatrixAt(0,mat);const matureHeight=new THREE.Vector3().setFromMatrixScale(mat).y;
  farm.crop={planted:0,tended:0,ripened:false,remaining:0};v.syncBuildings(game);fm.extra.getMatrixAt(0,mat);assert.ok(new THREE.Vector3().setFromMatrixScale(mat).y<matureHeight*.1);
+ const version=sm.timber.instanceMatrix.version;
  const hidden={...store,team:1,id:3};game.state.buildings=[hidden];v.syncBuildings(game);assert.equal(sm.timber.count,0);assert.equal(v.buildingInstances.get(sm.roof).length,0);
+ assert.equal(sm.timber.visible,false);assert.equal(sm.timber.instanceMatrix.version,version);
+ game.state.buildings=[store];v.syncBuildings(game);
+ assert.equal(sm.timber.visible,true);assert.equal(sm.timber.instanceMatrix.version,version+1);
+ assert.deepEqual(sm.timber.instanceMatrix.updateRanges,[{start:0,count:6*16}]);
+ assert.deepEqual(sm.timber.instanceColor.updateRanges,[{start:0,count:6*3}]);
  for(const m of v.bldMeshes.values())for(const mesh of [m.timber,m.roof,m.extra])if(mesh){mesh.geometry.dispose();mesh.material.dispose();}v.eraDetails.geometry.dispose();v.eraDetails.material.dispose();
 });
 
@@ -38,7 +49,7 @@ test('sloped planted fields use terrain displacement for crops and shadows witho
  v.fieldSurface=new FieldSurface(heights);
  v.mats=new Proxy({}, {get(t,k){return t[k]??=new THREE.MeshStandardMaterial();}});v.buildBuildings();
  const farm={...building('farm',3,2),crop:{planted:1,tended:1,ripened:true,remaining:100}};
- const game={state:{seed:345,buildings:[farm]},tribe:()=>({age:0}),exploredAt:()=>false,terrainRevision:()=>0,height:(x,z)=>4+x*.2+z*.1,world:{biomes:[]}};
+ const game={state:{seed:345,time:0,units:[],buildings:[farm]},finished:b=>b.build>=1&&b.hp>0,tribe:()=>({age:0}),exploredAt:()=>false,terrainRevision:()=>0,height:(x,z)=>4+x*.2+z*.1,world:{biomes:[]}};
  const before=JSON.stringify(farm);v.syncBuildings(game);
  const field=v.bldMeshes.get('farm'),m=new THREE.Matrix4();
  for(const mesh of [field.timber,field.extra]){
@@ -85,7 +96,7 @@ test('rigid buildings clear uphill terrain and receive full-depth footings witho
  const f=foundationProfile(g,b);assert.ok(f.level>4);assert.ok(f.bottom<4);
  assert.equal(JSON.stringify(b),before);assert.equal(foundationProfile(g,b),f,'cached support calculation');
  const v=bareView(Object.create(WorldView.prototype));v.scene=new THREE.Scene();v.bldMeshes=new Map();v.buildingInstances=new Map();v.villageStyles=new Map();v.mats=new Proxy({},{get(t,k){return t[k]??=new THREE.MeshStandardMaterial();}});v.buildBuildings();
- const game={...g,state:{seed:345,buildings:[b]},tribe:()=>({age:0}),finished:b=>b.build>=1&&b.hp>0,exploredAt:()=>true};v.syncBuildings(game);
+ const game={...g,state:{seed:345,time:0,units:[],buildings:[b]},tribe:()=>({age:0}),finished:b=>b.build>=1&&b.hp>0,exploredAt:()=>true};v.syncBuildings(game);
  const matrix=new THREE.Matrix4();v.bldMeshes.get('townhall').timber.getMatrixAt(0,matrix);assert.ok(Math.abs(matrix.elements[13]-f.level)<.00001);assert.ok(v.foundations.mesh.count>1,'wall bearings receive separate support strips');
  assert.equal(v.foundations.metrics.overflow,0);
 });
@@ -99,7 +110,7 @@ test('expanded grain bays render at human scale and select the same workshop',()
  view.mats=new Proxy({},{get(target,key){return target[key]??=new THREE.MeshStandardMaterial();}});
  view.buildBuildings();
  const grain=['threshingFloor','grindingStone','oven'].map((type,index)=>({...building(type,2,1),id:index+1}));
- const game={state:{seed:345,buildings:grain},tribe:()=>({age:0}),exploredAt:()=>true,height:()=>4,terrainRevision:()=>0,world:{biomes:[]}};
+ const game={state:{seed:345,time:0,units:[],buildings:grain},finished:b=>b.build>=1&&b.hp>0,tribe:()=>({age:0}),exploredAt:()=>true,height:()=>4,terrainRevision:()=>0,world:{biomes:[]}};
  view.syncBuildings(game);
  for(const workshop of grain){
   const {timber}=view.bldMeshes.get(workshop.type);

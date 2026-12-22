@@ -1296,7 +1296,7 @@ export class Game {
     for(let row=0;row<WALK;row+=rows){this.rasterTerrainWalk(grid,row,Math.min(WALK,row+rows));yield row/WALK;}
     terrainWalkBase(this,()=>grid);
   }
-  rasterTerrainWalk(out:Uint8Array,iz0:number,iz1:number){
+  rasterTerrainWalk(out:Uint8Array,iz0:number,iz1:number,bounds?:{higher?:Uint8Array;lower?:Uint8Array}){
     const WALK = walkCells(this.world.size), cell = ((this.world.size/2) * 2) / WALK;
     // Custom worlds can supply stateful samplers. Keep their full sequence of
     // height and water calls, including the original centre and failed edges.
@@ -1318,6 +1318,13 @@ export class Game {
       for (let ix = 0; ix < WALK; ix++) {
         const x = -(this.world.size/2) + (ix + 0.5) * cell;
         const ground=nativeSamplers&&(x<left||x>right);
+        // Fixed ground and slope: dry at higher water stays dry, blocked at
+        // lower water stays blocked. Always resample decks and their margins.
+        if(ground&&bounds){
+          const i=iz*WALK+ix;
+          if(bounds.higher?.[i]===1){out[i]=1;continue;}
+          if(bounds.lower?.[i]===0){out[i]=0;continue;}
+        }
         const h = ground?this.height(x,z):this.travelHeight(x,z);
         let ok = h >= this.waterAt(x,z) + WALK_CLEARANCE && this.withinWorld(x, z, 1.5);
         // A finished deck cell is judged by the deck alone: its cross-axis neighbour is river bed, not a cliff to step down.
