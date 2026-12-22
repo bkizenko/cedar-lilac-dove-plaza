@@ -45,9 +45,9 @@ export const AUTO_DEFENCE_RULES={reviewSeconds:10,starterAdults:4,/** share of t
  warShare:.6,/** the most of the adults a mere probe or a hostile neighbour calls up */wariness:.4,hostMargin:.9,minReserve:240,craftSeconds:20,craftWoodSlack:12,barracksAdults:8,towerAdults:14,towerStone:30,maxTowers:3,alarmMeters:140,alarmSeconds:8,
  peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** AUTO6: more sections, one at a time, while the practice builder is still short of the mastery timber frame asks for (a section is 6 logs and 12 s of building: the cheapest real practice there is) */practiceSections:7,/** AUTO6: practice sections wait for a village this big with this much ready food (ten sections at t1200 cost a pop-11 village its harvest hands) */practiceAdults:14,practiceReserve:480,/** AUTO6: and only with beds to spare and logs in hand (a cheap section placed first starved the hut of its logs) */practiceSpareBeds:3,practiceWood:60,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
-type Clock={intercepts:Map<Unit,Unit>;guardWant:{t:number;n:number}[];labour:Set<number>;review:number;craft:Map<number,number>;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
+type Clock={intercepts:Map<Unit,Unit>;guardWant:{t:number;n:number}[];review:number;craft:Map<number,number>;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
 const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={intercepts:new Map(),guardWant:[],labour:new Set(),review:-Infinity,craft:new Map(),alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={intercepts:new Map(),guardWant:[],review:-Infinity,craft:new Map(),alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
 
@@ -232,22 +232,21 @@ function pursueTimberFrame(g:Game,team:number,threat:DefenceThreat){
 /** CROP1 (BT8-4): 7-8 militia sat on hold for thousands of seconds while a third of the village had no job. Between threats (none at war) armed hands that are doing nothing hunt for
  * the village (the player's own Hunt order: huntOnly, food job); when a campaign is marching they are released back to their post. Remembered by id in the clock (not saved). */
 function labourMilitia(g:Game,team:number,threat:DefenceThreat,want:number){
- const c=clock(g);
  // AUTO6: an armed hand left on 'idle' (a stale order from before it was armed) is on no work list and on no post: put it back on hold so it can be sent to hunt or called to the wall (shared-routes worlds)
  if(g.state.worldOptions?.flowFieldVersion===1)for(const u of g.state.units){
   if(u.team!==team||u.hp<=0||!u.militia||u.prisoner||u.order!=='idle'||u.job||u.jobLock||u.node||u.target||u.huntOnly||u.drill!=null||u.demobilizing||u.emergency||u.recalled||u.expedition||u.envoy||u.visit||u.scout||u.carry>0||hasTaskCommitment(u)||isDependent(g,u))continue;
   u.order='hold';u.workReason='Armed civilian — ready to defend or raid';
  }
  if(threat.level>=2){
-  for(const id of c.labour){const u=g.state.units.find(p=>p.id===id);if(u&&u.hp>0&&u.militia&&u.huntOnly&&u.job==='food'&&!u.carry&&!u.stationOnArrival&&!u.emergency&&!hasTaskCommitment(u)&&(u.order==='idle'||u.order==='gather')){u.huntOnly=false;u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}}
-  c.labour.clear();return;
+  for(const u of g.state.units){if(u.team===team&&u.autoDefenseHunt&&u.hp>0&&u.militia&&u.huntOnly&&u.job==='food'&&!u.carry&&!u.stationOnArrival&&!u.emergency&&!hasTaskCommitment(u)&&(u.order==='idle'||u.order==='gather')){delete u.autoDefenseHunt;u.huntOnly=false;u.job=null;u.jobLock=false;u.node=null;u.target=null;u.order='hold';u.workReason='Armed civilian — ready to defend or raid';}}
+  return;
  }
  if(reserveSeconds(g,team)>=R.labourReserve)return;
  let sent=false,keepWatch=!!g.state.fullAutonomy&&want>0;
  for(const u of g.state.units){
   if(u.team!==team||u.hp<=0||!u.militia||u.standingGuard||u.prisoner||dutyOf(g,u)||u.order!=='hold'||u.stationOnArrival||u.job||u.jobLock||u.huntOnly||u.drill!=null||u.demobilizing||u.emergency||u.recalled||u.expedition||u.envoy||u.visit||u.scout||u.weaponWork||u.carry>0||hasTaskCommitment(u)||isDependent(g,u))continue;
   if(keepWatch){keepWatch=false;continue;}
-  u.job='food';u.jobLock=true;u.huntOnly=true;u.node=null;u.target=null;u.order='idle';u.workCheckAt=0;u.workReason='Armed civilian hunting for the village between threats';c.labour.add(u.id);sent=true;
+  u.job='food';u.jobLock=true;u.huntOnly=true;u.node=null;u.target=null;u.order='idle';u.workCheckAt=0;u.workReason='Armed civilian hunting for the village between threats';u.autoDefenseHunt=true;sent=true;
  }
  if(sent)g.workBoard.reset();
 }
@@ -278,8 +277,8 @@ export function tickAutoDefence(g:Game,team=0){
   for(const u of g.state.units){
    if(spare<=0)break;
    if(u.team!==team||!u.militia||u.hp<=0||u.prisoner||u.standingGuard||dutyOf(g,u)||u.selected||u.target||u.emergency||u.demobilizing)continue;
-   if(c.labour.has(u.id)&&u.huntOnly&&u.job==='food'&&!u.carry&&!u.node&&u.order==='idle'&&!hasTaskCommitment(u)){
-    u.jobLock=false;u.huntOnly=false;u.job=null;c.labour.delete(u.id);
+   if(u.autoDefenseHunt&&u.huntOnly&&u.job==='food'&&!u.carry&&!u.node&&u.order==='idle'&&!hasTaskCommitment(u)){
+    u.jobLock=false;u.huntOnly=false;u.job=null;delete u.autoDefenseHunt;
    }
    if(!freeDefender(u)||!availableToPlanner(u))continue;
    queueStandDown(g,u);spare--;
@@ -418,7 +417,7 @@ export function reviewStandingGuard(g:Game){
     for(const u of candidates.slice(0,want-all.length))recruit(u);
     if(ready>=R.labourReserve&&all.length<want){
      for(const u of local.filter(u=>u.militia&&u.type!=='worker'&&!u.standingGuard&&!dutyOf(g,u)&&nearby(u)&&u.huntOnly&&!u.carry&&!u.selected&&!u.target&&!u.emergency&&!hasTaskCommitment(u)&&!u.stationOnArrival).slice(0,want-all.length)){
-      u.huntOnly=false;u.job=null;u.jobLock=false;u.foodRole=undefined;u.node=null;u.order='hold';recruit(u);
+      delete u.autoDefenseHunt;u.huntOnly=false;u.job=null;u.jobLock=false;u.foodRole=undefined;u.node=null;u.order='hold';recruit(u);
      }
     }
     const gap=want-all.length;

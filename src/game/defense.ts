@@ -174,6 +174,14 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   u.emergency.defending??=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;
   if (foes.length) u.emergency.until = g.state.time + 10;
   if (g.state.time >= u.emergency.until) {
+    // The alarm can reach a hunter before the defense planner sees the raid.
+    // Release only its temporary lock. Keep player hunting and permanent posts.
+    if(u.autoDefenseHunt&&u.huntOnly&&u.emergency.job==='food'&&!u.standingGuard){
+      delete u.autoDefenseHunt;
+      u.huntOnly=false;
+      u.emergency.job=null;
+      u.emergency.jobLock=false;
+    }
     const returnToWork=u.team===0&&u.militia&&!u.standingGuard&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
     if (u.emergency.autoArmed&&!returnToWork&&u.team!==0) {
       returnArmedWeapon(g,u);

@@ -359,6 +359,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   constructionQueue?: {sites:number[];paused?:true};
   jobLock: boolean;
   huntOnly: boolean;
+  /** Temporary hunting assignment owned by auto defense, persisted through a raid. */
+  autoDefenseHunt?: boolean;
   huntTrail?:{animal:number;x:number;z:number;seenAt:number;expiresAt:number;searchStartedAt?:number};
   stuckT: number;
   pillage: number;

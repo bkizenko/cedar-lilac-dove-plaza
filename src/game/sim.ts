@@ -2262,6 +2262,7 @@ export class Game {
   }
 
   interruptMission(u:Unit) {
+    delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
     if(call?.ids.includes(u.id)){
