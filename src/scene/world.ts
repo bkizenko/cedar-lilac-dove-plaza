@@ -86,7 +86,6 @@ import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {HallBorders} from './hallBorders';
-import {VillageActivityLayer} from './villageActivityLayer';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
 /** Banners hang at half-mast this many sim seconds after a succession (two dynastic years). */
@@ -2270,7 +2269,6 @@ export class WorldView {
     this.syncWonders(game);
     this.syncRuins(game);
     if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
-    (this.villageActivity??=new VillageActivityLayer(this.scene)).sync(game,this.camera.position,this.quality,b=>this.residentBuilding(b));
     this.penFences?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
@@ -2308,7 +2306,6 @@ export class WorldView {
   }
 
   private borders?:HallBorders;
-  private villageActivity:VillageActivityLayer|null=null;
   private ruinLayer:RuinLayer|null=null;private ruinTick=0;
   /** Ruins and ancient sites (state.ruins) drawn as aged variants; decay follows game time. Nothing is built until a ruin has been explored. */
   private syncRuins(game:Game){
@@ -3575,7 +3572,6 @@ export class WorldView {
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;
     this.groundItems?.dispose();this.groundItems=null;
     this.workCues?.dispose();this.workCues=null;
-    this.villageActivity?.dispose();this.villageActivity=null;
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
