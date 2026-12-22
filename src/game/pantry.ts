@@ -136,12 +136,19 @@ export function foodSpoilage(g: Game, team = 0, food = g.tribe(team).food, phase
 export function emergencyNourishment(g:Game,team:number){return FAM6_RULES.ration&&team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true?FAM6_RAW_RATION:EMERGENCY_RATIONS.nourishment;}
 export const EMERGENCY_RATIONS = {nourishment: 0.1, illnessPerRawUnit: 0.025, illnessSeconds: 120,processingGrainBuffer:4};
 
+// Full council and explicit Food priority both authorize kitchen work.
+// The latter does not give the council permission to plan buildings.
+export function manageKitchens(g:Game){
+ const s=g.state;
+ return s.autoWorkEnabled===true&&(s.fullAutonomy===true||s.laborPolicy==='food'||s.advisors?.food==='auto');
+}
+
 // At an empty pantry, eating a whole catch raw can exhaust the next several
 // shifts' ingredients before the first cooks walk back. During Full Automation,
 // wait inside the existing hunger grace period only for a substantial, staffed
 // kitchen run. Never count those meals as eaten until they physically arrive.
 export function mealsDueSoon(g:Game,demand:number,dt:number){
- if(!g.state.fullAutonomy||!g.state.autoWorkEnabled||dt>=40||demand<=0)return false;
+ if(!manageKitchens(g)||dt>=40||demand<=0)return false;
  const projects=g.state.production?.projects;
  if(!projects?.length)return false;
  let output=0;

@@ -10,7 +10,7 @@ import type{Game}from'./sim';import type{Unit,Building}from'./types';
 import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
 import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
-import{foodInventory,FOOD_NOURISHMENT,receiveFood}from'./pantry';
+import{foodInventory,FOOD_NOURISHMENT,receiveFood,manageKitchens}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand,sowingStillPays}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
 import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
 import{supplyDrops,supplyApproach,supplyReached,atSupplyDrop}from'./campAnchor';import{buildingCost}from'./construction';
@@ -199,8 +199,8 @@ export function planPlayerCookingHearth(g:Game){
 // A full council should staff its kitchens before hunger accumulates. Only
 // move free workers and reserve real ingredients through the production API.
 const COUNCIL_MEALS={reserveSeconds:120,startsPerReview:3,refillSeconds:.25,retrySeconds:1} as const;
-function councilNeedsMeals(g:Game){
- if(!g.state.fullAutonomy||!g.state.autoWorkEnabled)return false;
+export function councilNeedsMeals(g:Game){
+ if(!manageKitchens(g))return false;
  const t=g.tribe(0);
  return !!t?.alive&&((t.foodLots?.fish??0)>=4||(t.items?.rawMeat??0)>=4||(t.items?.flour??0)>=4||(t.foodLots?.grain??0)>=4)
   &&reserveSeconds(g,0)<COUNCIL_MEALS.reserveSeconds;
@@ -426,9 +426,40 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  // keep a batch queued for them rather than burning extra fuel at a hearth.
  if(!workers.length)return false;
  const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>workers.some(u=>!!g.interactionSpot(u,b))||active.some(p=>p.workplace===b.id));
+ // The first hearth in building order may be hundreds of metres from a
+ // returning cook. Estimate the worker → nearest store → kitchen trip before
+ // spending a free person. Keep the recipe preference within a local cluster.
+ // Normal production still checks access, real stores, fuel and ownership.
+ const trips=new Map<Building,Map<Unit,number>>();
+ if(council){
+  const stores=supplyDrops(g,0);
+  const pickup=workers.map(u=>{
+   let nearest=Infinity,drop:{x:number;z:number}=u;
+   for(const d of stores){
+    const dist=(u.x-d.x)**2+(u.z-d.z)**2;
+    if(dist<nearest){nearest=dist;drop=d;}
+   }
+   return {u,drop,walk:drop===u?0:Math.sqrt(nearest)};
+  });
+  const zone=new Map<Building,number>();
+  for(const {site} of options){
+   if(zone.has(site))continue;
+   const costs=new Map<Unit,number>();let best=Infinity;
+   for(const {u,drop,walk} of pickup){
+    const d=walk+Math.hypot(drop.x-site.x,drop.z-site.z);
+    costs.set(u,d);best=Math.min(best,d);
+   }
+   trips.set(site,costs);zone.set(site,Math.floor(best/60));
+  }
+  options.sort((a,b)=>zone.get(a.site)!-zone.get(b.site)!);
+ }
  for (const {recipe, site} of options) {
   if(recipe==='bakeBread'&&ovenWorks)continue;
-  const rank=(u:Unit)=>Math.hypot(u.x-site.x,u.z-site.z)-(u.profession==='cooking'?80:0)-Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);
+  const trip=trips.get(site);
+  const rank=(u:Unit)=>{
+   const skill=(u.profession==='cooking'?80:0)+Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);
+   return trip?trip.get(u)!-Math.min(12,skill*.1):Math.hypot(u.x-site.x,u.z-site.z)-skill;
+  };
   const ordered=workers.slice().sort((a,b)=>rank(a)-rank(b));
   for (const worker of ordered) {
    if (!productionIssue(g, recipe, site.id, worker.id)){const ok=beginProduction(g,recipe,site.id,worker.id);if(ok&&!worker.profession)worker.profession='cooking';return ok;}

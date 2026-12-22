@@ -88,6 +88,10 @@ test('Full Automation recovers from 0 ready meals with 177 mouths consuming food
     u.hunger=h;
     delete g.state.fullAutonomy;
     assert.equal(mealsDueSoon(g,foodDemand(g,0),.25),false,'manual play keeps its emergency rations');
+    const prior=g.state.laborPolicy,alarm=g.state.starvationAlarm;
+    g.state.laborPolicy='food';g.state.starvationAlarm=false;
+    assert.equal(mealsDueSoon(g,foodDemand(g,0),.25),true,'Auto work on Food does not require the council or an alarm');
+    g.state.laborPolicy=prior;g.state.starvationAlarm=alarm;
     g.state.fullAutonomy=true;
     checked=true;
    }
@@ -99,4 +103,20 @@ test('Full Automation recovers from 0 ready meals with 177 mouths consuming food
   assert.equal(g.state.units.filter(u=>u.team===0&&u.hp>0).length,177);
   assert.ok(ready<delivered&&foodInventory(t).fish<1420&&t.items.flour<108);
  }finally{Math.random=before;}
+});
+
+test('Food priority picks the nearby kitchen first with global council off and no alarm',()=>{
+ const g=village(),s=g.state,t=g.tribe(0);
+ delete s.fullAutonomy;s.autoWorkEnabled=true;s.laborPolicy='food';s.starvationAlarm=false;
+ const [hall,local]=s.buildings;
+ const remote=g.makeBld('hearth',-139,30,0);remote.y=4;
+ s.buildings=[hall,remote,local];s.units=s.units.slice(0,3);g.rebuildWalk();
+ Object.assign(t,{food:32,foodLots:{fish:32},items:{}});
+ assert.equal(reviewAutomaticFoodProcessing(g,0),true);
+ const p=s.production.projects[0];
+ assert.equal(p.workplace,local.id);
+ assert.equal(p.recipe,'cookFishBulk');
+ assert.equal(s.fullAutonomy,undefined);
+ assert.equal(s.starvationAlarm,false);
+ assert.equal(s.buildings.length,3);
 });

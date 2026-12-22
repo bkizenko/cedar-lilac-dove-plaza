@@ -33,7 +33,7 @@ import {armorStoredUnits,armorDeliveryIssue,deliverProducedArmor} from './armor'
 import{inheritedCacheCapacity}from'./communityCaches';
 import{validHandoverProvenance}from'./communityHandoverValidation';
 import{carryingCapacity}from'./haulage';
-import{reviewAutomaticFoodProcessing}from'./cerealProcessing';
+import{reviewAutomaticFoodProcessing,councilNeedsMeals}from'./cerealProcessing';
 import{foodGuardHolds}from'./foodGuard';
 import{availableInput,takeBatchInputs,noteRecipe,bufferOutput,tickBuildingStores}from'./buildingStores';
 import{CEREAL_RULES,CEREAL_STORAGE_RULES,storedCerealKinds,compactGrainWorkplace,mixStoredCerealAge,cerealBatchScale,cerealLedger,cerealSeedCapacityIssue,cerealWeatherIssue,isCerealRecipe,finishCerealBatch,recordCerealDelivery,recordCerealCargoLoss}from'./cerealRules';
@@ -411,7 +411,7 @@ function finish(g:Game,p:ProductionProject,u:Unit,atFloor?:Building,delivered=fa
  notifyProductionPractice(g,{team:p.team,recipe:p.recipe,makerId:u.id,outputs:practiceOutputs,useful,success:useful>0,project:p});}}p.phase='complete';releaseProductionOwnership(g,p);p.actorId=null;p.finished=g.state.time;p.blockedReason='';s.metrics.completed++;releaseMaker(g,u,'Processed batch delivered; ready for village work');if(!productionRecovery(p))emitProductionDelivery(g,p,u.id,outputs,productionFoodOutputs(p));if(atFloor&&startFloorCereal(g,atFloor,u,true,true))return true;
 // A council cook who just reached the store can pick up another paid
 // meal here before the work board sends them out gathering again.
-if(isCerealRecipe(p.recipe)||r.outputs.flour||p.team===0&&g.state.fullAutonomy&&r.food>0)reviewAutomaticFoodProcessing(g,p.team,u.id);return true;}
+if(isCerealRecipe(p.recipe)||r.outputs.flour||p.team===0&&r.food>0&&councilNeedsMeals(g))reviewAutomaticFoodProcessing(g,p.team,u.id);return true;}
 export function productionAI(g:Game,u:Unit,dt:number){if(u.productionProjectId===undefined)return false;const p=g.state.production?.projects.find(p=>p.id===u.productionProjectId&&p.actorId===u.id&&live(p));if(!p||p.phase==='paused')return false;if(!claimProductionOwnership(g,p)){p.blockedReason=productionOwnershipReason(g,p);u.workReason=p.blockedReason;return true;}const b=g.state.buildings.find(b=>b.id===p.workplace&&g.finished(b)&&b.team===p.team);if(!b&&!['returning','unloading','collecting'].includes(p.phase)){p.blockedReason='Workplace unavailable; paid work is paused';pauseProduction(g,u);return true;}const r=PRODUCTION_RECIPES[p.recipe];u.order='hold';
  if(p.phase==='collecting'){
   const anchor=p.cacheAnchor;
