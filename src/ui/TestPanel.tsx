@@ -57,9 +57,9 @@ function Diagnostics({g}:{g:Game}){
 function FrameMeter({engine}:{engine:Engine}){
  const [,setTick]=useState(0);
  useEffect(()=>{const id=globalThis.setInterval(()=>setTick(n=>n+1),1000);return()=>globalThis.clearInterval(id);},[]);
- const f=engine.profile.frameMeter(),r=engine.view.renderReport(),fps=f.medianMs>0?1000/f.medianMs:0;
+ const f=engine.profile.presentation.report(240),r=engine.view.renderReport(),fps=f.fps;
  return <fieldset><legend>Frame meter</legend>
- <p>{f.samples?`Frame time: median ${f.medianMs.toFixed(1)} ms (${fps.toFixed(0)} fps) · 95% within ${f.p95Ms.toFixed(1)} ms · last ${f.samples} frames`:'Collecting frames…'}</p>
+ <p>{f.samples?`${fps.toFixed(1)} FPS · median ${f.medianMs.toFixed(1)} ms · p95 ${f.p95Ms.toFixed(1)} ms · p99 ${f.p99Ms.toFixed(1)} ms · ${f.samples} draws`:'Collecting frames…'}</p>
  <p>{r.calls} draw calls · {r.triangles.toLocaleString()} triangles</p>
  <p>Render scale {(r.renderScale*100).toFixed(0)}% · pixel ratio {r.pixelRatio.toFixed(2)}{r.groundTotal?` · ground drawn ${(100*r.groundDrawn/r.groundTotal).toFixed(0)}% (explored only)`:''}</p>
  <p>Smooth is a median near 16.7 ms on a 60 Hz screen. Render scale drops by itself when the median stays over 20 ms and returns when frames recover.</p>
@@ -111,7 +111,8 @@ function TestPanelBody({engine,close}:{engine:Engine;close:()=>void}){
  <Deferred><Diagnostics g={g}/></Deferred>
  <fieldset><legend>Village</legend><div className="test-actions">{([['supplies','Add supplies & seeds'],['weapons','Add weapons'],['heal','Heal & rest people'],['cultivation','Unlock crops'],['finish','Complete construction'],['raid','Land a sea raid'],['transport','Try canoe & pack goat'],['ferry','Try passenger ferry']] as [TestAction,string][]).map(([action,label])=><button key={action} onClick={()=>run(()=>{testAction(g,action);if(action==='ferry'&&g.state.selBld){engine.view.look.x=g.state.selBld.x;engine.view.look.z=g.state.selBld.z;}})}>{label}</button>)}</div></fieldset>
  <fieldset><legend>Relations</legend>{g.state.tribes.filter(t=>t.id!==0&&t.id!==3&&t.alive).map(t=><div className="test-relation" key={t.id}><span>{t.name}</span><button aria-pressed={t.hostile} onClick={()=>run(()=>{t.recoveryUntil=0;g.makeHostile(t.id);})}>War</button><button aria-pressed={!t.hostile} onClick={()=>run(()=>g.agreeTruce(t.id))}>Peace</button></div>)}</fieldset>
- <button className="test-primary" disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.endTestSession(),close)}>Return to my village</button>
+ <button className="test-primary" disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.promoteTestSession(),message=>{setSaveStatus(message);if(!engine.game.testMode)close();})}>Make this a campaign</button>
+ <button disabled={lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine.endTestSession(),close)}>Return to my village</button>
  </>}
  </dialog>;
 }

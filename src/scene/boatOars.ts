@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Game} from '../game/sim';
 import type {Riverboat} from '../game/boats';
+import type {SceneResidency} from './sceneResidency';
 import {boatClass} from '../game/boatClasses';
 import {shipDesign} from '../game/navalClasses';
 import {sailingWind} from '../game/boatSailing';
@@ -25,6 +26,18 @@ export function liveHullMatrix(g:Game,b:Riverboat,out:THREE.Matrix4,lift=-.12){c
 /** Hull envelope used to lay out oars: a commissioned design's length and beam, else the base class. */
 export function hullEnvelope(g:Game,b:Riverboat){const v=(g.state as {naval?:{vessels?:{boatId:number;design:string}[]}}).naval?.vessels?.find(x=>x.boatId===b.id),d=v&&shipDesign(v.design);if(d)return{length:d.length,beam:d.beam,pairs:HULL_OAR_PAIRS[d.id]};const c=boatClass(b);return{length:c.length*.85,beam:c.beam*.8,pairs:undefined as number|undefined};}
 
+/** All vessel layers consume the same sight check. A remembered inlet cannot
+ * reveal a live foreign crew through its hull, oars, sail or shadow. */
+export function visibleBoats(g:Game,out:Riverboat[]=[],view?:SceneResidency) {
+  out.length=0;
+  for(const b of g.state.boats??[]){
+    if(b.hp<=0||(b.team!==0&&!g.visibleAt(b.x,b.z)))continue;
+    if(view&&!view.effect(b.x,g.waterAt(b.x,b.z),b.z))continue;
+    out.push(b);
+  }
+  return out;
+}
+
 export class BoatOars{
  readonly oars:THREE.InstancedMesh;readonly rowers:THREE.InstancedMesh;private scene:THREE.Scene;private nOars=0;private nRowers=0;
  private last=new Map<number,{x:number;z:number;t:number;pace:number}>();
@@ -44,8 +57,8 @@ export class BoatOars{
  addRower(hull:THREE.Matrix4,x:number,y:number,z:number,lean:number,facingAft=true){if(this.nRowers>=BOAT_ANIM_ART.maximumRowers)return;_e.set(-lean,facingAft?Math.PI:0,0,'YXZ');_q.setFromEuler(_e);_p.set(x,y,z);_s.set(1,1,1);_l.compose(_p,_q,_s);_m.multiplyMatrices(hull,_l);this.rowers.setMatrixAt(this.nRowers++,_m);}
  /** Live boats: oars out and pulling while the hull moves without a drawing sail; shipped (blades up) when it lies still. */
  private hm=new THREE.Matrix4();
- syncLive(g:Game,matrixOf:(b:Riverboat)=>THREE.Matrix4|null=b=>liveHullMatrix(g,b,this.hm)){const t=g.state.time,seen=new Set<number>();
-  for(const b of g.state.boats??[]){if(b.hp<=0||b.team!==0&&!g.exploredAt(b.x,b.z))continue;const hull=matrixOf(b);if(!hull)continue;seen.add(b.id);
+ syncLive(g:Game,matrixOf:(b:Riverboat)=>THREE.Matrix4|null=b=>liveHullMatrix(g,b,this.hm),boats:readonly Riverboat[]=visibleBoats(g)){const t=g.state.time,seen=new Set<number>();
+  for(const b of boats){const hull=matrixOf(b);if(!hull)continue;seen.add(b.id);
    const prev=this.last.get(b.id),dt=prev?t-prev.t:0,speed=prev&&dt>1e-3?Math.hypot(b.x-prev.x,b.z-prev.z)/dt:prev?.pace??0,pace=Math.min(1,speed/3);
    if(!prev||dt>1e-3)this.last.set(b.id,{x:b.x,z:b.z,t,pace});
    const crewed=b.captain!==undefined,pose=liveBoatPose(g,b),moving=crewed&&pace>.05&&!pose.draws,env=hullEnvelope(g,b);

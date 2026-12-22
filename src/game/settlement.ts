@@ -705,7 +705,7 @@ export class WorkBoard {
     let rawBacklog:boolean|undefined;const cerealBacklog=()=>rawBacklog??=!!((g.tribe(u.team).items?.grainSheaves||0)>=8||(g.tribe(u.team).items?.roughGrain||0)>=6||g.state.units.some(p=>p.team===u.team&&p.hp>0&&(p.itemCargo?.grainSheaves||0)>=8));
     // COLD2: in the coldest weeks routine work stays within reach of a hearth (shared-routes Auto worlds, team 0, not a player-locked job); null otherwise
     const coldHs=u.team===0&&!u.jobLock&&deepCold(g)?hearthsOf(g):null,coldFuelLow=(g.tribe(0).wood||0)<40;
-    const urgent=u.team===0&&(urgentFoodResponse(g)||g.state.laborPolicy==='food'&&reserve()<240)&&!u.jobLock, fuel=urgent&&emergencyFuelWorker(g,u);
+    const urgent=u.team===0&&(urgentFoodResponse(g,u)||g.state.laborPolicy==='food'&&reserve()<240)&&!u.jobLock, fuel=urgent&&emergencyFuelWorker(g,u);
     const localFood=localFoodCrew(g,u);
     let emergencyKitchen:boolean|undefined;
     const stoneSupplyNeeded=u.team===0&&!urgent&&stoneShort(g);
@@ -847,7 +847,14 @@ export class WorkBoard {
       // PERF2: the tree tasks sit between the forage and stone tasks, so the scan keeps that position; only trees that can pass the range tests are turned into tasks.
       for (let k = 0; k < snap.at; k++) consider(list[k]);
       const nodes = snap.nodes;
-      for (const i of this.candidateTrees(g, u, snap, lumberSites, cornerstones)) {
+      // These rules disqualify every tree before scoring. Do not allocate a
+      // world-sized list for food crews or a society with enough timber.
+      // Preserve the first lazy guard check and the order of all other tasks.
+      const skipWood=(urgent&&!fuel)||
+        (u.team===0&&g.state.laborPolicy==='food'&&!fuel&&!(u.jobLock&&u.job==='wood'))||
+        (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood)||
+        (u.team===0&&guardTouched&&foodGuardFresh(g)&&!(u.jobLock&&u.job==='wood')&&foodGuardHolds(g,u));
+      if(!skipWood)for (const i of this.candidateTrees(g, u, snap, lumberSites, cornerstones)) {
         let task = snap.tasks[i];
         if (!task) { task = { node: nodes[i], kind: "wood", slots: 0, priority: 0 }; snap.tasks[i] = task; }
         task.slots = snap.slots[i]; task.priority = snap.prio[i];

@@ -7,10 +7,10 @@ import {catchFish,forageRoll} from './wildForage';
 import {lifeEvent} from './communities';
 import {receiveFood} from './pantry';
 import {resumeHaulageProject} from './haulage';
-import {dispatchAbstractExploration,explorationResidentIssue,exploredColonySite,answerExplorerColony,explorationParties,type ExplorationOrder} from './explorationParties';
+import {dispatchAbstractExploration,landExpeditionMuster,explorationResidentIssue,exploredColonySite,answerExplorerColony,explorationParties,type ExplorationOrder} from './explorationParties';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 
-export type PlayerSeaVoyage={id:number;members:number[];food:number;dock?:number;boat?:number;phase:'preparing'|'sailing'|'returning';status:string;review:number;fishAt:number;landfalls?:{x:number;z:number}[];landOrder?:ExplorationOrder;siteProposal?:{x:number;z:number;reason:string;shoreX:number;shoreZ:number};siteReview?:number;colonyApproved?:boolean};
+export type PlayerSeaVoyage={id:number;members:number[];food:number;dock?:number;boat?:number;phase:'preparing'|'sailing'|'returning';status:string;review:number;fishAt:number;landfalls?:{x:number;z:number}[];landOrder?:ExplorationOrder;landMuster?:{x:number;z:number};siteProposal?:{x:number;z:number;reason:string;shoreX:number;shoreZ:number};siteReview?:number;colonyApproved?:boolean};
 export const playerSeaVoyages=(g:Game)=>g.state.playerSeaVoyages??[];
 export const reservedVoyager=(g:Game,id:number)=>playerSeaVoyages(g).some(p=>p.members.includes(id));
 export const voyageFeeding=(g:Game,u:Unit)=>u.boat?.phase==='aboard'&&playerSeaVoyages(g).some(p=>p.boat===u.boat?.id&&p.members.includes(u.id));
@@ -52,7 +52,7 @@ export function recallPlayerSeaVoyage(g:Game,id:number){
  if(p.boat!==undefined)recallRiverboat(g,p.boat);return true;
 }
 export function answerSeaColony(g:Game,id:number,accept:boolean){
- const p=playerSeaVoyages(g).find(p=>p.id===id&&p.phase==='sailing'&&p.siteProposal);
+ const p=playerSeaVoyages(g).find(p=>p.id===id&&p.phase==='sailing'&&p.siteProposal&&!p.colonyApproved);
  if(!p?.siteProposal)return{accepted:false,reason:'Proposal unavailable'};
  if(!accept){delete p.siteProposal;p.siteReview=g.state.time+600;return{accepted:true,reason:'Keep exploring'};}
  const dest=p.siteProposal;
@@ -117,9 +117,17 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
   if(p.landOrder){
    if(ready.length<2){finish(g,p,ready,true);continue;}
    const o={...p.landOrder,members:ready.map(u=>u.id),provisions:p.food};
-   if(o.weapons&&o.weapons>ready.length){g.tribe(0)[o.weapon!]+=o.weapons-ready.length;o.weapons=ready.length;}
-   g.state.playerSeaVoyages=playerSeaVoyages(g).filter(v=>v!==p);
-   dispatchAbstractExploration(g,o,true);continue;
+   const muster=p.landMuster??landExpeditionMuster(g,o,ready);
+   if(!muster||!g.walkable(muster.x,muster.z)){delete p.landMuster;p.status='Needs reachable expedition assembly point';continue;}
+   p.landMuster=muster;
+   let assembled=true;
+   for(const u of ready)if(Math.hypot(u.x-muster.x,u.z-muster.z)>6){assembled=false;if(u.order!=='move'||Math.hypot(u.tx-muster.x,u.tz-muster.z)>2){u.order='move';u.stationOnArrival=true;u.tx=muster.x;u.tz=muster.z;u.node=null;u.target=null;g.invalidateRoute(u);}u.workReason=preparing;}
+   if(!assembled){p.status='Walking to expedition assembly point';continue;}
+   if(o.weapons&&o.weapons>ready.length){g.tribe(0)[o.weapon!]+=o.weapons-ready.length;o.weapons=ready.length;p.landOrder.weapons=ready.length;}
+   const result=dispatchAbstractExploration(g,o,true,muster,muster);
+   if(result.accepted)g.state.playerSeaVoyages=playerSeaVoyages(g).filter(v=>v!==p);
+   else {delete p.landMuster;p.status=result.reason;}
+   continue;
   }
   let dock=g.state.buildings.find(b=>b.id===p.dock&&b.team===0&&b.hp>0&&b.type==='dock');
   if(!dock){
@@ -149,5 +157,5 @@ export function tickPlayerSeaVoyages(g:Game,dt:number){
 }
 export function validPlayerSeaVoyages(s:GameState){
  const v=s.playerSeaVoyages;if(v===undefined)return true;
- return Array.isArray(v)&&v.length<=s.nextId&&v.every(p=>p&&Number.isSafeInteger(p.id)&&Array.isArray(p.members)&&p.members.length<=(p.landOrder?6:5)&&p.members.every(Number.isSafeInteger)&&Number.isFinite(p.food)&&p.food>=0&&p.food<=(p.landOrder?144:120)&&['preparing','sailing','returning'].includes(p.phase)&&(p.siteReview===undefined||Number.isFinite(p.siteReview))&&(p.colonyApproved===undefined||typeof p.colonyApproved==='boolean')&&(p.siteProposal===undefined||p.siteProposal&&[p.siteProposal.x,p.siteProposal.z,p.siteProposal.shoreX,p.siteProposal.shoreZ].every(Number.isFinite)&&typeof p.siteProposal.reason==='string'&&p.siteProposal.reason.length<150)&&typeof p.status==='string'&&p.status.length<250&&Number.isFinite(p.review)&&Number.isFinite(p.fishAt)&&(p.landfalls===undefined||Array.isArray(p.landfalls)&&p.landfalls.length<=16&&p.landfalls.every(l=>l&&Number.isFinite(l.x)&&Number.isFinite(l.z)))&&(p.landOrder===undefined||p.phase==='preparing'&&p.landOrder.mode==='land'&&Array.isArray(p.landOrder.members)&&p.landOrder.members.every(Number.isSafeInteger)&&Number.isFinite(p.landOrder.provisions)&&(p.landOrder.weapon===undefined||['spears','bows','blades'].includes(p.landOrder.weapon!)&&Number.isSafeInteger(p.landOrder.weapons)&&p.landOrder.weapons!>=1&&p.landOrder.weapons!<=6))&&(p.dock===undefined||Number.isSafeInteger(p.dock))&&(p.boat===undefined||Number.isSafeInteger(p.boat)));
+ return Array.isArray(v)&&v.length<=s.nextId&&v.every(p=>p&&Number.isSafeInteger(p.id)&&Array.isArray(p.members)&&p.members.length<=(p.landOrder?6:5)&&p.members.every(Number.isSafeInteger)&&Number.isFinite(p.food)&&p.food>=0&&p.food<=(p.landOrder?144:120)&&['preparing','sailing','returning'].includes(p.phase)&&(p.siteReview===undefined||Number.isFinite(p.siteReview))&&(p.colonyApproved===undefined||typeof p.colonyApproved==='boolean')&&(p.siteProposal===undefined||p.siteProposal&&[p.siteProposal.x,p.siteProposal.z,p.siteProposal.shoreX,p.siteProposal.shoreZ].every(Number.isFinite)&&typeof p.siteProposal.reason==='string'&&p.siteProposal.reason.length<150)&&typeof p.status==='string'&&p.status.length<250&&Number.isFinite(p.review)&&Number.isFinite(p.fishAt)&&(p.landfalls===undefined||Array.isArray(p.landfalls)&&p.landfalls.length<=16&&p.landfalls.every(l=>l&&Number.isFinite(l.x)&&Number.isFinite(l.z)))&&(p.landOrder===undefined||p.phase==='preparing'&&p.landOrder.mode==='land'&&Array.isArray(p.landOrder.members)&&p.landOrder.members.every(Number.isSafeInteger)&&Number.isFinite(p.landOrder.provisions)&&(p.landOrder.weapon===undefined||['spears','bows','blades'].includes(p.landOrder.weapon!)&&Number.isSafeInteger(p.landOrder.weapons)&&p.landOrder.weapons!>=1&&p.landOrder.weapons!<=6))&&(p.landMuster===undefined||p.landOrder!==undefined&&p.landMuster&&Number.isFinite(p.landMuster.x)&&Number.isFinite(p.landMuster.z))&&(p.dock===undefined||Number.isSafeInteger(p.dock))&&(p.boat===undefined||Number.isSafeInteger(p.boat)));
 }

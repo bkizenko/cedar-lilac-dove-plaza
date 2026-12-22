@@ -1,3 +1,4 @@
+import {equipmentQualityScore,EQUIPMENT_CRAFT_RULES} from '../game/equipmentCraft';
 import {carriedFoodLots} from '../game/tradeFood';
 import {FOOD_NAMES} from '../game/pantry';
 import {methodRecordTitle} from '../game/methodRecordRules';
@@ -57,6 +58,8 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
       if (resident.farmTool) {
         equipped.push(resident.farmTool==='woodenArd'?`Wooden ard · ${Math.round(resident.draftPracticeSeconds??0)}s draft practice`:resident.farmTool.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
       }
+      if(resident.farmToolQuality){const q=equipmentQualityScore(resident.farmToolQuality);equipped.push(`Crafted quality · +${Math.round(q*EQUIPMENT_CRAFT_RULES.farmEffectBonus*100)}% tool bonus · +${Math.round(q*EQUIPMENT_CRAFT_RULES.farmWearBonus*100)}% life`);}
+      const cartQuality=(resident.draftCart??resident.cartIdentity)?.quality;if(cartQuality)equipped.push(`Cart quality · +${Math.round(equipmentQualityScore(cartQuality)*EQUIPMENT_CRAFT_RULES.cartCapacityBonus*100)}% capacity`);
       if(resident.draftCart)equipped.push(`Animal-drawn cart #${resident.draftCart.id}`);
       if(resident.cartIdentity)equipped.push(`Handcart #${resident.cartIdentity.id}`);
       if (resident.basket) equipped.push('Woven basket');
@@ -94,6 +97,7 @@ export function ResidentInventory({ residents, game }: { residents: Unit[]; game
           <div>Strength {Math.round(traits.strength * 100)}% · Speed {Math.round(traits.speed * 100)}% · Combat {Math.round(traits.fighting * 100)}% · Trade {Math.round(traits.trading * 100)}%</div>
           <div>{amount(craftSeconds / 60)} min hands-on crafting · +{Math.round(Math.min(0.3, craftSeconds / 1200) * 100)}% work rate</div>
           {resident.craftingPractice?.toolmaking&&<div>Toolmaking · {amount(resident.craftingPractice.toolmaking.workSeconds/60)} min · {resident.craftingPractice.toolmaking.completedTools} tools · {resident.craftingPractice.toolmaking.completedRepairs} repairs · +{amount((toolmakingPracticeRate(resident)-1)*100)}% work rate</div>}
+          {!!resident.equipmentPractice?.cart&&<div>Handcarts · {resident.equipmentPractice.cart} completed</div>}
           {skills.map(([method, skill]) => <div key={method}>
             {PRODUCTION_RECIPES[method as keyof typeof PRODUCTION_RECIPES].name} · {skill.successfulBatches} made · {skill.taughtBatches} learned · +{Math.round((productionPracticeRate(resident, method) - 1) * 100)}% work rate
           </div>)}

@@ -71,10 +71,10 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  m({id:'fort.stoneWall',family:'fort',name:'Stone curtain wall',parents:['build.stoneDressing'],skill:'building',minMastery:.25,evidence:[ev('practice:dressStone',2)],trial:proto({stone:12,seconds:80}),effect:bld('stonewall'),eraHint:2}),
  m({id:'arms.phalanx',family:'arms',name:'Phalanx',parents:['arms.spearDrill'],skill:'fighting',minMastery:.25,evidence:[ev('units:spearman',4)],trial:proto({wood:6,seconds:60}),effect:unit('hoplite'),eraHint:2}),
  m({id:'hull.plankedHull',family:'hull',name:'Planked hull',parents:['rig.sail'],skill:'shipwright',minMastery:.2,trial:proto({wood:20,items:{cordage:4},seconds:90,site:'dock'}),effect:gate('shipClass:trader'),eraHint:2}),
+ m({id:'power.waterWheel',family:'power',name:'Water wheel',parents:['tool.grinding'],skill:'building',minMastery:.3,evidence:[ev('practice:grindGrainStation',6)],trial:proto({wood:20,stone:6,seconds:100}),effect:bld('watermill'),scarce:['flour'],eraHint:2}),
  // ---- Classical (eraHint 3) ----
  m({id:'build.colonnade',family:'build',name:'Columns and lintels',parents:['build.stoneDressing'],skill:'building',minMastery:.3,evidence:[ev('practice:dressStone',4)],trial:proto({stone:16,items:{dressedStone:4},seconds:100}),effect:bld('temple'),eraHint:3}),
  m({id:'record.marketplace',family:'record',name:'Marketplace and weights',parents:['record.coinStriking'],skill:'trading',minMastery:.2,evidence:[ev('stock:coins',12)],trial:proto({wood:12,stone:6,seconds:80}),effect:bld('market'),eraHint:3}),
- m({id:'power.waterWheel',family:'power',name:'Water wheel',parents:['tool.grinding'],skill:'building',minMastery:.3,evidence:[ev('practice:grindGrainStation',6)],trial:proto({wood:20,stone:6,seconds:100}),effect:bld('watermill'),scarce:['flour'],eraHint:3}),
  m({id:'arms.pikeBlock',family:'arms',name:'Pike block',parents:['arms.phalanx'],skill:'fighting',minMastery:.3,evidence:[ev('units:hoplite',4)],trial:proto({wood:8,seconds:60}),effect:unit('pikeman'),eraHint:3}),
  m({id:'hull.merchantHull',family:'hull',name:'Decked merchant hull',parents:['hull.plankedHull'],skill:'shipwright',minMastery:.3,trial:proto({wood:30,items:{cloth:4,cordage:6},seconds:120,site:'dock'}),effect:gate('shipClass:merchantman'),eraHint:3}),
  // ---- Medieval (eraHint 4) ----

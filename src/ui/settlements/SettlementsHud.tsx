@@ -124,6 +124,8 @@ function HallCard({h,engine,open,onToggle,refresh}:{h:HallRow;engine:Engine;open
   <button type='button' className='hw-hl-link' title='Go to this hall' onClick={()=>{requestSettlementScope(h.hall);engine.focusMinimap(h.where.x,h.where.z);engine.pushHud();}}><MapPin size={16}/> Visit</button>
   {open&&<div className="hw-hl-actions"><button title='Rally local defenders' aria-label='Defense horn' onClick={()=>void send({kind:'defense-horn',hall:h.hall})}><Bell size={16}/> Horn</button>{[false,true].map(empire=><button key={String(empire)} onClick={async()=>{const r=await engine.dispatch({kind:'arm-town',hall:h.hall,empire});setMsg(r.reason);refresh();}}>{empire?'Arm empire':'Arm locals'}</button>)}</div>}
   {h.allegiance!==null&&<div className={'hw-hl-bar b-'+h.band} role="meter" aria-label="Allegiance" aria-valuemin={0} aria-valuemax={100} aria-valuenow={h.allegiance}><i style={{width:`${h.allegiance}%`}}/><span>Allegiance {h.allegiance}</span></div>}
+  {h.charter==='town'&&h.stage!=='breakaway'&&<small>Self-governing · still part of your realm</small>}
+  {h.stage&&h.stage!=='loyal'&&h.terms.some(t=>t.value<0)&&(()=>{const t=h.terms.find(t=>t.value<0)!;return <small className="hw-hl-warn">{t.text} · {t.lever}</small>})()}
   {h.crowded&&<small className="hw-hl-warn">{h.crowdedLine}</small>}
   {open&&<div className="hw-hl-detail">
 

@@ -262,7 +262,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number;
+  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean;
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   tx: number;
@@ -285,6 +285,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   farmToolCargoId?:number;
   farmTool?: FarmToolKind;
   farmToolCondition?:number;
+  farmToolQuality?:import('./equipmentCraft').EquipmentQuality;
+  equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
   /** Crafted axe/pickaxe/fishing tool issued from stores, with remaining work seconds. */
   workTools?:import('./workTools').UnitWorkTools;
   /** Actual productive seconds guiding a horse-drawn ard; not an age grant. */
@@ -329,6 +331,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   customOffer?: boolean;
   procurement?: { minimum: number };
   homeHall?: number;
+  /** One physically carried raw material shipment between owned halls. */
+  townResourceDelivery?:import('./townResourceDelivery').TownResourceDelivery|null;
   parents?: number[];
   foundingJourney?: {x:number;z:number;leader:boolean;timber?:number;rations?:number;reclaimId?:number};
   /** hunger refugee of another society walking to the player's hall (src/game/refugees.ts); rides the foundingJourney slot */
@@ -342,7 +346,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   fatigue?: number;
   resting?: boolean;
   shelterId?: number;
-  visit?: {phase:"outbound"|"waiting"|"return";wait:number;team?:number;wanted?:ResKind};
+  /** A named, actual dwelling in the resident's current assigned hall. */
+  homeDwelling?:import('./settlements/householdHomes').HomeDwelling;
+  visit?: {phase:"outbound"|"waiting"|"return";wait:number;team?:number;wanted?:ResKind;/** Unpaid intent; goods stay in their own store until physical loading. */loading?:{offered:ResKind;amount:number;until:number}};
   housingWorkId?:number;
   housingCargo?:import('./housingTypes').HousingCargo;
   housingSkill?:import('./housingTypes').HousingSkill;
@@ -378,8 +384,11 @@ export type Building = {
   lastFeastAt?:number;
   /** Local craft practice stays with the town hall, independent of realm-wide tradition. */
   localPractice?:import('./settlements/schema').SettlementPractice;
+  equipmentPractice?:import('./equipmentCraft').EquipmentPractice;
   /** Bounded delivered-food history, not an independent inventory. */
   localFoodFlow?:import('./settlements/economy').HallFoodFlow;
+  /** Cumulative actual inter-town raw material receipts, never stock. */
+  townResourceFlow?:import('./townResourceDelivery').TownResourceFlow;
   /** Stone building hardened once with dressed stone and lime (masonry.ts); absent on old saves. */
   faced?:boolean;
   fabric?:import('./buildingFabric').BuildingFabric;
@@ -465,7 +474,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold";
   x: number;
   z: number;
   y: number;

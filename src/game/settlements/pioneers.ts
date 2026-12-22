@@ -1,10 +1,10 @@
 import type {Game} from '../sim';
 import {INCENTIVE_LIMITS,type VolunteerParty} from './incentivesState';
-import {canBuildHall,hallRequirements} from './foundingCard';
+import {canBuildHall,manualSettlerEligible,hallRequirements} from './foundingCard';
 import {closeParty,formSurvey,pioneerSite,sendVolunteers,volunteerSiteIssue} from './volunteers';
 import {surveyTarget} from './scoutRoute';
 import {expeditionAlert,recallExplorer} from '../journeys';
-import {orderExploration} from '../explorationOrders';
+import {orderExploration,startExploration,explorationOrderIssue} from '../explorationOrders';
 import {availableToPlanner} from '../workCommitments';
 import {isDependent,reserveSeconds} from '../settlement';
 import {personName} from '../people';
@@ -38,7 +38,7 @@ export function sendSettlers(g:Game){
  if(active>=Math.min(INCENTIVE_LIMITS.parties,Math.max(1,Math.floor(adults/8))))return no('All available founding crews are occupied.');
  const gate=hallRequirements(g).issue;if(gate)return no(gate);
  const party=formSurvey(g);
- if(!party)return no('A hall needs two adults to stay behind and at least two who can travel.');
+ if(!party)return no('No adult can travel.');
  advanceSurvey(g,party);
  return {accepted:true,reason:party.waitingFor??s.banner??'Survey started.'};
 }
@@ -51,15 +51,17 @@ export function advanceSurvey(g:Game,p:VolunteerParty){
  p.retryAt=s.time+12;
  const home=s.buildings.find(b=>b.id===p.hall&&b.team===0&&b.hp>0&&b.type==='townhall');
  const adults=s.units.filter(u=>p.members.includes(u.id)&&u.team===0&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!isDependent(g,u));
- if(!home||adults.length<2){finish(g,p,'Survey ended. The founding families can no longer travel.');return;}
+ const minimum=p.direct?1:2,eligible=p.direct?manualSettlerEligible:canBuildHall;
+ if(!home||adults.length<minimum){finish(g,p,'Survey ended. The founding families can no longer travel.');return;}
  const scout=scoutOf(g,p);
- if(scout?.expedition&&!scout.expedition.returning&&scout.order==='explore'&&expeditionAlert(g,scout))recallExplorer(g,scout);
+ if(scout?.expedition&&!scout.expedition.returning&&scout.order==='explore'){
+  const alert=expeditionAlert(g,scout);
+  if(alert&&alert!=='food would not get them home')recallExplorer(g,scout);
+ }
  if(scout?.expedition?.returning){p.waitingFor=personName(scout)+' is coming home to resupply.';return;}
  if(scout?.exploreAfterDelivery){p.waitingFor=personName(scout)+' is packing food.';return;}
  if(scout&&!scout.expedition)delete p.scoutId;
- if(reserveSeconds(g,0)<240&&!scout?.expedition){
-  p.waitingFor='Waiting for four minutes of food in reserve.';return;
- }
+ const shortFood=reserveSeconds(g,0)<240;
  if(p.site&&volunteerSiteIssue(g,p.hall,p.site))delete p.site;
  if(!p.site&&(!scout?.expedition||Math.hypot(scout.x-home.x,scout.z-home.z)>=180)){
   const choice=pioneerSite(g,home);
@@ -69,25 +71,26 @@ export function advanceSurvey(g:Game,p:VolunteerParty){
  }
  if(p.site){
   stopScout(g,p);
-  if(scout?.expedition||adults.filter(u=>canBuildHall(g,u)).length<2){
+  if(scout?.expedition||adults.filter(u=>eligible(g,u)).length<minimum){
    p.waitingFor=p.reason+' · Regrouping before departure.';return;
   }
-  const result=sendVolunteers(g,p,'town');
+  const result=sendVolunteers(g,p,p.approved??'town');
   if(result.found?.ok)g.banner('New town · '+p.reason,9);
   return;
  }
  if(scout?.expedition&&scout.order==='explore'){
-  p.waitingFor=personName(scout)+' · '+Math.round(Math.hypot(scout.x-home.x,scout.z-home.z))+' m from home · looking for water, food and timber.';return;
+  p.waitingFor=personName(scout)+' · '+Math.round(Math.hypot(scout.x-home.x,scout.z-home.z))+' m from home · looking for water, fertile ground, food and timber.'+(shortFood?' Low provisions: foraging on the trail.':'');return;
  }
  if((p.attempts??0)>=5){finish(g,p,'No suitable town site found. The families stay home.');return;}
- const next=adults.find(u=>!u.foodRole&&!u.haulage&&canBuildHall(g,u)&&availableToPlanner(u));
+ const next=adults.find(u=>!u.foodRole&&!u.haulage&&canBuildHall(g,u)&&availableToPlanner(u))??(p.direct?adults.find(u=>manualSettlerEligible(g,u)&&!explorationOrderIssue(g,u)):undefined);
  if(!next){p.waitingFor='Settlers are finishing their current work.';return;}
  p.scoutId=next.id;
  const target=surveyTarget(g,next);
  if(!target){finish(g,p,'No reachable frontier with room, food, timber and water. No hall was charged.');return;}
- const issue=orderExploration(g,next,target);
+ const issue=p.direct?(explorationOrderIssue(g,next)??startExploration(g,next,target)):orderExploration(g,next,target);
  if(issue){delete p.scoutId;p.waitingFor=issue;return;}
+ if(p.direct){next.jobLock=false;next.huntOnly=false;next.job=null;delete next.nextManualJob;}
  p.attempts=(p.attempts??0)+1;
- p.waitingFor=personName(next)+' is scouting beyond the settled land.';
+ p.waitingFor=personName(next)+' is scouting beyond the settled land.'+(shortFood?' Low provisions: higher risk; they will forage.':'');
  next.workReason=p.waitingFor;
 }

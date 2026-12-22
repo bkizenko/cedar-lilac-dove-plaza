@@ -1,3 +1,6 @@
+import {firstPersonGameWorld} from './firstPersonBridgeWorld';
+import {boxRaiderIds} from './raiderSelection';
+import {activeRaider} from './defense';
 import {scopeIdle,scopePeople} from '../ui/hearth/settlementScope';
 import {sendLocalGameReport} from './liveGameReport';
 import {expandCheckpoint,nextFrontierSize,shrinkLabCheckpoint} from './frontier';
@@ -59,6 +62,8 @@ import { cultivationIssue } from "./cultivation";
 import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
+import {isolatedProfile} from './saveStore';
+import {archiveWorld,openSavedWorld} from "./savedWorlds";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
 import { fireHoverText } from "./fireView";
@@ -214,7 +219,7 @@ export class Engine {
     const captured=selection??{selectedUnitIds:this.game.selectedUnits().map(u=>u.id),selectedBuildingId:this.game.state.selBld?.id,selectedBoatId:this.game.selectedBoat??undefined};
     const epoch=this.dispatchEpoch;
     if(!this.commandReady)throw new Error('No authoritative session is ready');
-    if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
+    if(this.workerHost){const result=await this.workerHost.dispatch(command,captured);this.readModelCache.clear();if(result.accepted&&(command.kind==='defense-horn'||command.kind==='arm-town'||command.kind==='repel-raider'||command.kind==='repel-raiders')&&epoch===this.dispatchEpoch){try{this.audio?.play('horn');}catch{/* optional cue */}}return{...result,epoch};}
     const sequence=++this.dispatchSequence;
     const outcome=applyEngineCommand(this.game,command,captured);
     this.readModelCache.clear();
@@ -320,6 +325,24 @@ export class Engine {
       await this.installVillageAsync(next,true,()=>this.currentLifecycle(t));this.originalGame=t.game;this.originalWorkerHost=t.host;this.lastLifecycle={operation:'enter-lab',mode:next.host?'worker':'main'};this.pushHud();return true;
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:String(error),5);return false;}finally{this.finishLifecycle(t);}
   }
+  /** On a release navigation restore the exact durable lab checkpoint while
+   * retaining the independently restored original village for Return. */
+  async restoreLabAfterReload(expected?:{seed:number;time:number}):Promise<boolean>{
+    if(this.originalGame||this.game.testMode||this.disposed)return false;
+    const t=this.beginLifecycle();let next:PreparedVillage|undefined;
+    try{
+      const raw=saveStorage.getItem(labSaveKey());if(!raw)throw new Error('No saved Test Lab run');
+      const snapshot=parseStoredSave(raw);validateGameSave(snapshot);
+      const saved=snapshot as {state:{seed:number;time:number};testLabRevealMap?:boolean};
+      if(expected&&(saved.state.seed!==expected.seed||saved.state.time!==expected.time))throw new Error('The saved Test Lab run does not match the update checkpoint');
+      await this.pauseLifecycleOwner(t);
+      next=await this.prepareVillage(snapshot,!!t.host,true,saved.testLabRevealMap===true);
+      if(!this.currentLifecycle(t)){next.host?.dispose();return false;}
+      await this.installVillageAsync(next,true,()=>this.currentLifecycle(t));
+      this.originalGame=t.game;this.originalWorkerHost=t.host;this.restoreFailure=null;this.lastLifecycle={operation:'restore-lab-update',mode:next.host?'worker':'main'};this.pushHud();return true;
+    }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:String(error),5);return false;}
+    finally{this.finishLifecycle(t);}
+  }
   async loadTestSession(automatic=false):Promise<string>{
     if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';const t=this.beginLifecycle();let next:PreparedVillage|undefined;
     try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
@@ -343,8 +366,8 @@ export class Engine {
   last = 0;
   hudAcc = 0;
   saveAcc = 0;
-  private fastDrawAt=0;
-  private lastDrawCamera:number[]|null=null;
+  private readonly observeInput=(e:Event)=>{this.profile.presentation.input(e.timeStamp);};
+
   private frontierCheckAt=0;
   private frontierRetryAt=0;
   private liveReportAt=0;
@@ -388,7 +411,7 @@ export class Engine {
   private nextHoverAt=0;
   /** Hover card for a building under the cursor (era, condition, repair) via the plain `title`; empty when none. */
   private hoverBuildingTitle(x:number,y:number){const hit=this.view.pickEntity(x,y,this.game);const b=hit?.kind==='building'?this.game.state.buildings.find(v=>v.id===hit.id):undefined;if(!b||b.hp<=0)return "";const t=buildingHoverText(b as never,BUILDINGS[b.type]?.name),fx=this.game.state.fires?fireHoverText(this.game,b):"";return fx?`${t} · ${fx}`:t;}
-  private updateDragPreview(){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
+  private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,{minx:x0,maxx:x1,miny:y0,maxy:y1},(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
   /** GW-08 / T8 (Grok): quarter-turn for the current placement; preview and commit both read it. */
@@ -505,6 +528,16 @@ export class Engine {
   restoreFailure:{reason:string;kept:number;unsafe:string[]}|null=null;
   /** Put the kept copies back into the active slots so the next boot can try again. */
   retryRestore():number{try{return restoreKeptSlots(saveStorage,SAVE_KEY);}catch{return 0;}}
+  private titleOpen=false;
+  private titlePreview:Game|null=null;
+  setTitleVisible(open:boolean,preview=false){
+    this.titleOpen=open;
+    if(preview)this.titlePreview=this.game;
+    if(!open)this.titlePreview=null;
+    this.profile?.presentation.interrupt();
+    this.keys?.clear();
+    this.last=performance.now();
+  }
   begin(opts:{skipRestore?:boolean}={}) {
     if (this.running && this.game.started && !this.game.awaitingStart) {
       this.pushHud();
@@ -596,18 +629,20 @@ export class Engine {
   }
   /** Freeze the authoritative owner, keep protected checkpoints intact, and
    * wait for IndexedDB. A successful enqueue alone cannot authorize a reload. */
-  async saveForUpdate(reload:()=>void):Promise<string>{
-    if(!this.commandReady||this.game.testMode||this.restoreFailure)return 'Village unavailable. Update postponed.';
-    const t=this.beginLifecycle(),paused=t.game.state.paused;let switching=false;
+  async saveForUpdate(reload:(savedTime?:number)=>void):Promise<string>{
+    if(!this.commandReady||this.restoreFailure)return 'Village unavailable. Update postponed.';
+    const t=this.beginLifecycle(),paused=t.game.state.paused,lab=t.game.testMode;let switching=false;
     try{
       await this.pauseLifecycleOwner(t);
-      const result=await this.checkpointService.save('village',false);
+      const result=await this.checkpointService.save(lab?'test-lab':'village',!!lab,true);
       if(result.status!=='committed'||!result.checkpoint)return result.reason;
       await saveStorage.flush();
       if(!this.currentLifecycle(t))return 'Village changed. Update postponed.';
-      if(saveStorage.status().pending||saveStorage.getItem(SAVE_KEY)!==result.checkpoint.serialized)
+      if(saveStorage.status().pending||!await saveStorage.verifyDurable(lab?labSaveKey():SAVE_KEY,result.checkpoint.serialized)||!this.currentLifecycle(t))
         return 'Save could not be confirmed. The village is still open.';
-      reload();switching=true;
+      await macrotask();
+      if(!this.currentLifecycle(t))return 'Village changed. Update postponed.';
+      reload(result.checkpoint.clock?.time??t.game.state.time);switching=true;
       // Suppress pagehide's second checkpoint while the page is departing.
       return '';
     }catch{return 'Could not save and reload. The village is still open.';}
@@ -624,6 +659,10 @@ export class Engine {
     const result=await this.checkpointService.save(lab?'test-lab':'village',true);
     if(this.disposed||this.dispatchEpoch!==epoch)return{saved:false,message:'Village changed before saving finished'};
     let saved=result.status==='committed',message=saved?(lab?'Test Lab run saved':'Village saved'):result.reason;
+    if(saved&&lab){
+      try{await saveStorage.flush();saved=!!result.checkpoint&&!saveStorage.status().pending&&saveStorage.getItem(labSaveKey())===result.checkpoint.serialized;}catch{saved=false;}
+      if(!saved)message='Test Lab save could not be verified. Keep the run open and export a village file.';
+    }
     if(saved&&!lab){const protectedCopy=await this.checkpointService.save('protected',true);if(this.disposed||this.dispatchEpoch!==epoch)return{saved:false,message:'Village changed before saving finished'};if(protectedCopy.status!=='committed')message+=' · extra copy unavailable';}
     if(!this.workerHost){this.game.banner(message,5);this.pushHud();}
     return{saved,message};
@@ -670,6 +709,49 @@ export class Engine {
     }
     return{saved:result.status==='committed',message:result.status==='committed'?'Village file prepared':result.reason,...(result.checkpoint?{serialized:result.checkpoint.serialized}:{})};
   }
+  async archiveCurrentWorld(name?:string):Promise<string>{
+    if(!this.commandReady||!this.game.started||this.game.awaitingStart)return 'No active village to save.';
+    const t=this.beginLifecycle();
+    try{
+      const result=await this.checkpointService.save('export',true);
+      if(!this.currentLifecycle(t)||result.status!=='committed'||!result.checkpoint)throw new Error('Could not capture the active village.');
+      const entry=await archiveWorld(result.checkpoint.serialized,t.game.testMode?'lab':'campaign',name);
+      return 'Saved: '+entry.name;
+    }catch(error){return error instanceof Error?error.message:'Could not archive world.';}finally{this.finishLifecycle(t);}
+  }
+  async loadArchivedWorld(id:string):Promise<VillageImportResult>{
+    if(this.originalGame)return {applied:false,saved:false,message:'Return to your campaign or make the Lab a campaign first.'};
+    try{
+      const owner=this.game,epoch=this.dispatchEpoch;
+      const raw=await openSavedWorld(id);
+      if(owner!==this.game||epoch!==this.dispatchEpoch||!this.commandReady)return {applied:false,saved:false,message:'The active village changed. Choose the world again.'};
+      return await this.importVillage(new File([JSON.stringify(raw)],'saved-world.json',{type:'application/json'}));
+    }catch(error){return {applied:false,saved:false,message:error instanceof Error?error.message:'Could not load saved world.'};}
+  }
+  /** Keep both worlds independently before replacing the primary campaign with the exact current Lab state. */
+  async promoteTestSession():Promise<string>{
+    if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';
+    const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;
+    loadProgress.start('save');this.sceneBuilding=true;
+    try{
+      await this.pauseLifecycleOwner(t);
+      const result=await this.checkpointService.save('test-lab',true,true);
+      if(!this.currentLifecycle(t)||result.status!=='committed'||!result.checkpoint)throw new Error('Could not capture the current Test Lab run.');
+      if(!await saveStorage.verifyDurable(labSaveKey(),result.checkpoint.serialized))throw new Error('Could not verify the Test Lab checkpoint.');
+      const original=saveStorage.getItem(SAVE_KEY);if(!original)throw new Error('The original campaign is missing; no world has been replaced.');
+      await archiveWorld(original,'campaign','Previous campaign');
+      await archiveWorld(result.checkpoint.serialized,'lab','Promoted Test Lab');
+      if(!this.currentLifecycle(t))throw new Error('World changed during promotion.');
+      next=await this.prepareVillage(parseStoredSave(result.checkpoint.serialized),!!t.host,false,false);
+      if(next.host)await next.host.dispatch({kind:'pause',paused:true});else next.game.state.paused=true;
+      await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;
+      const originalHost=this.originalWorkerHost;this.originalGame=null;this.originalWorkerHost=null;if(originalHost&&originalHost!==next.host)originalHost.dispose();
+      const saved=await this.checkpointService.save('village',true);
+      const durable=saved.status==='committed'&&!!saved.checkpoint&&await saveStorage.verifyDurable(SAVE_KEY,saved.checkpoint.serialized);
+      const message=durable?'Test Lab is now your campaign. Both worlds saved.':'Campaign opened; primary save failed. Both independent copies are safe.';
+      this.lastLifecycle={operation:'promote-lab',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,6);return message;
+    }catch(error){return error instanceof Error?error.message:'Could not promote Test Lab.';}finally{this.sceneBuilding=false;if(!applied){next?.host?.dispose();loadProgress.finish();}this.finishLifecycle(t);}
+  }
   async importVillage(file:File):Promise<VillageImportResult>{
     const cancelled=():VillageImportResult=>({applied:false,saved:false,message:'Import cancelled — the active village changed.'});
     if(this.disposed||this.closing)return cancelled();
@@ -679,9 +761,9 @@ export class Engine {
       loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
       await this.pauseLifecycleOwner(t);
-      if(t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed')throw new Error('Could not protect your current village. Download it before importing another save.');}
+      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
       // Keep the outgoing village's recoverable primary too; never encode a projection.
-      if(t.game.started&&!t.game.awaitingStart){await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))return cancelled();}
+      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))return cancelled();}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;const appliedEpoch=this.dispatchEpoch;
       const saved=await this.checkpointService.save('village',true);if(this.lifecycleSequence!==t.sequence||this.disposed||this.closing||this.game!==next.game||this.dispatchEpoch!==appliedEpoch)return{applied:true,saved:false,message:'Import completed; a newer village transition superseded saving'};const message=saved.status==='committed'?'Village imported; previous village kept as a protected checkpoint':'Village imported but local saving failed. Keep the original file.';
       this.lastLifecycle={operation:'import',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,5);return{applied:true,saved:saved.status==='committed',message};
@@ -701,7 +783,7 @@ export class Engine {
   async restart(request?:WorldRequest,generation:18|19|20|21=21,wildCraft=false,seed?:number):Promise<boolean>{
     const t=this.beginLifecycle();let applied=false;loadProgress.start('new');this.sceneBuilding=true; // the loading screen covers the view: park the frame loop so no frame is drawn behind it
     try{await this.pauseLifecycleOwner(t);
-      if(t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',!t.game.testMode);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed')throw new Error('Could not protect this village. Export it before starting another world.');}
+      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const saved=await this.checkpointService.save(t.game.testMode?'test-lab':'protected',true);if(!this.currentLifecycle(t))return false;if(saved.status!=='committed'||!saved.checkpoint)throw new Error('Could not protect this village. Export it before starting another world.');await archiveWorld(saved.checkpoint.serialized,t.game.testMode?'lab':'campaign');if(!this.currentLifecycle(t))return false;}
       loadProgress.reach('terrain');await yieldToPaint();if(!this.currentLifecycle(t))return false;
       const game=new Game();
       // World making runs in slices between frames (the loading screen shows its stages); same code and random draws as game.reset.
@@ -723,6 +805,7 @@ export class Engine {
     const c = this.canvas;
     c.style.touchAction = "none";
     window.addEventListener("resize", this.onResize);
+    for(const kind of ['pointerdown','keydown','wheel'])window.addEventListener(kind,this.observeInput,{capture:true,passive:true});
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
@@ -748,6 +831,7 @@ export class Engine {
   private backgroundTimer:ReturnType<typeof setInterval>|null=null;
   private backgroundCheckpoint:Promise<void>|null=null;
   private requestBackgroundCheckpoint(){
+    if(this.titleOpen)return;
     if(this.disposed||this.closing||this.lifecycleBusy||this.workerBridgeTransition)return;
     if(!this.workerHost){if(this.game.testMode)void this.checkpointService.save('test-lab',false);else saveGame(this.game);return;}
     if(this.backgroundCheckpoint)return;
@@ -756,6 +840,7 @@ export class Engine {
   }
   private onPageHide=()=>{this.requestBackgroundCheckpoint();};
   private onVis=()=>{
+    this.profile.presentation.interrupt();
     this.keys.clear();this.simAccumulator=0;this.last=0;
     if(this.backgroundTimer){clearInterval(this.backgroundTimer);this.backgroundTimer=null;}
     if(document.visibilityState==='hidden'){
@@ -771,6 +856,7 @@ export class Engine {
   };
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if(this.titleOpen)return;
     if(e.code==='Escape'&&this.waterDraft)this.cancelWaterEngineering();
     const target=e.target as HTMLElement|null;
     if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)this.undoViaKeyboard();return;}
@@ -873,7 +959,7 @@ export class Engine {
     if (this.drag) {
       this.drag.x = p.x;
       this.drag.y = p.y;
-      this.updateDragPreview();
+      this.updateDragPreview(e.altKey,e.shiftKey);
     }
     if(this.paintMode&&this.paintStroking){const g=this.view.groundAt(p.x,p.y);if(g)this.stampPaint(g);return;}
     this.updateGhost();
@@ -913,6 +999,15 @@ export class Engine {
       const dx = this.drag.x - this.drag.sx;
       const dy = this.drag.y - this.drag.sy;
       if (Math.hypot(dx, dy) > 8) {
+        const raidBox={minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)};
+        // A hostile group takes priority over overlapping friendly bodies on a
+        // normal box drag. Alt retains the existing animal capture gesture.
+        const raidIds=this.loggingMode||e.altKey?[]:boxRaiderIds(this.game,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
+        if(raidIds.length){
+          if(this.workerHost)this.workerHost.select({selectedUnitIds:raidIds});
+          else{this.game.clearSelect();for(const id of raidIds){const raider=this.game.state.units.find(u=>u.id===id);if(raider)this.game.selectEntity(raider,true);}}
+          this.drag=null;this.pushHud();return;
+        }
         if(this.captureInBox({minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)},e.altKey)){this.drag=null;this.pushHud();return;}
         if(this.workerHost){
           const ids=e.shiftKey?this.game.selectedUnits().map(u=>u.id):[];
@@ -1022,8 +1117,8 @@ export class Engine {
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);
       if(entity?.kind==='building'){this.workerHost.select({selectedUnitIds:[],selectedBuildingId:entity.id});return;}
-      if(entity&&entity.team===0){
-        const ids=additive?this.game.selectedUnits().map(u=>u.id):[];
+      if(entity&&entity.kind==='unit'){
+        const ids=additive?(entity.team===0?this.game.selectedUnits().map(u=>u.id):activeRaider(this.game,entity)?this.game.state.units.filter(u=>u.selected&&activeRaider(this.game,u)&&this.game.visibleAt(u.x,u.z)).map(u=>u.id):[]):[];
         this.workerHost.select({selectedUnitIds:ids.includes(entity.id)?ids.filter(id=>id!==entity.id):[...ids,entity.id]});return;
       }
       const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length){void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z}).catch(console.error);}
@@ -1700,7 +1795,7 @@ export class Engine {
       for(const list of [st.stones,st.copper,st.iron])for(const o of list||[])if(near(o))circles.push({x:o.x,z:o.z,r:.9});
       this.fpSolids={at:now,list:g.state.buildings.filter(b=>g.solidBuilding(b)).map(b=>({x:b.x,z:b.z,w:b.w,d:b.d})),circles};
     }
-    return{circles:this.fpSolids.circles,height:(x,z)=>g.travelHeight(x,z),water:(x,z)=>g.waterAt(x,z),solids:this.fpSolids.list,half:(g.world?.size??this.view.mapSize)/2};
+    return firstPersonGameWorld(g,this.fpSolids.list,this.fpSolids.circles);
   }
   enterFirstPerson(){
     if(this.firstPerson.active||!this.game.started||this.game.awaitingStart||this.view.lost)return false;
@@ -1808,7 +1903,10 @@ export class Engine {
 
   private frame = (t: number) => {
     if (this.disposed) return;
-    if (this.sceneBuilding) { this.last = t; return; }
+    // The opaque dawn illustration owns the screen. Draw the first frame
+    // for loading, then leave the hidden village and the save clock alone.
+    if(this.titleOpen&&!loadProgress.isLoading()){this.last=t;return;}
+    if (this.sceneBuilding) { this.profile.presentation.interrupt();this.last = t; return; }
     try {
       const frameGap=this.profile.frame(t);
       const workerWallDt=Number.isFinite(t)&&Number.isFinite(this.last)&&this.last>0?Math.max(0,(t-this.last)/1000):0;
@@ -1859,20 +1957,16 @@ export class Engine {
       this.updateGhost();
       const speed=this.game.state.speed;
       const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
-      // High speed reduces motion detail only while the camera is stationary.
-      // Camera movement should stay responsive even with 16× selected.
-      const camera=this.view.camera,pose=[camera.position.x,camera.position.y,camera.position.z,camera.quaternion.x,camera.quaternion.y,camera.quaternion.z,camera.quaternion.w,camera.zoom];
-      const cameraMoved=!this.lastDrawCamera||pose.some((v,i)=>Math.abs(v-this.lastDrawCamera![i])>1e-5);
-      if(!fast||cameraMoved||performance.now()>=this.fastDrawAt){
-        this.lastDrawCamera=pose;
-        this.fastDrawAt=performance.now()+(speed>=16?125:speed>=8?66:33);
+      // Present every visible frame. Camera motion has no authority over time.
+      if(!document.hidden){
         this.profile.measure('scene',()=>this.view.sync(this.game, dt));
         this.profile.measure('draw',()=>this.view.render(!fast));
+        this.profile.presentation.submitted(performance.now(),this.game.state.time,this.game.state.paused?0:speed);
         this.profile.recordRenderer(this.view.latestRenderMetrics);
       }
       if(loadProgress.isLoading())loadProgress.finish(); // first drawn frame ends the loading screen
 
-      {const n=this.gfx.observe(frameGap);if(n)this.presentationNotice(n.text,5);}
+      {const n=this.gfx.observe(frameGap,!document.hidden);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
       if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
@@ -1891,11 +1985,11 @@ export class Engine {
           void this.expandMap().then(async message=>{if(message.startsWith('Map expanded')){this.view.look.copy(look);await this.dispatch({kind:'speed',speed,resume:!wasPaused});this.presentationNotice('Explorers charted a wider frontier.',5);}else this.presentationNotice(message,4);}).catch(()=>{});
         }
       }
-      if(now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
+      if(!isolatedProfile&&now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
         this.liveReportAt=now+15000;
         try{
-          const {frames,stages,renderer,heap,scheduling}=this.profile.report();
-          sendLocalGameReport(this.game,this.fps,this.audio.diagnostic(),{frames,stages,renderer,heap,scheduling,worker:this.workerHost?.report??null},!!this.workerHost);
+          const {frames,drawn,stages,renderer,heap,scheduling}=this.profile.report();
+          sendLocalGameReport(this.game,drawn.fps,this.audio.diagnostic(),{frames,drawn,stages,renderer,heap,scheduling,worker:this.workerHost?.report??null},!!this.workerHost);
         }catch{/* Diagnostics must never change gameplay. */}
       }
       this.saveAcc += dt;
@@ -1960,6 +2054,7 @@ export class Engine {
     this.view.renderer.setAnimationLoop(null);
     this.ro?.disconnect();
     window.removeEventListener("resize", this.onResize);
+    for(const kind of ['pointerdown','keydown','wheel'])window.removeEventListener(kind,this.observeInput,true);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
@@ -1981,6 +2076,7 @@ export class Engine {
 
     this.disposal=(async()=>{
       try{
+        if(source===this.titlePreview)return;
         if(owner?.ready)await owner.dispatch({kind:'pause',paused:true});
         const saved=await this.checkpointService.save(source.testMode?'test-lab':'village',false);
         this.lastLifecycle={operation:'dispose',mode:owner?'worker':'main',save:saved.status};

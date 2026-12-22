@@ -1,10 +1,14 @@
-import type {Building,FoodKind} from './types';
+import type {Building,FoodKind,Unit} from './types';
 import type {Game} from './sim';
-import type {ItemKind,ItemStock} from './production';
+import type {ItemKind,ItemStock,ProductionProject} from './production';
 import {closestHall,SCOPE_RADIUS} from './realm/hallGeometry';
 import {siteConnected} from './settlements/siteReach';
+import {localFoodBalance} from './settlements/economy';
+import {workerAuto} from './settlements/localPolicy';
+import {reserveSeconds} from './settlement';
+import {isWarmExport} from './settlements/winterSupply';
 
-export const materialExports=['flour','pottery','skinClothes','woolCoat','leather','cloth','cordage','charcoal','flint','bronze','driedSkin','yarn','lightClothes','basket'] as const satisfies readonly ItemKind[];
+export const materialExports=['flour','pottery','skinClothes','leatherClothes','hideCoat','woolCoat','leather','cloth','cordage','charcoal','flint','bronze','driedSkin','yarn','lightClothes','basket'] as const satisfies readonly ItemKind[];
 // Only food with a real finished production parcel is listed here; fresh
 // foraged/fished goods still use the ordinary shared stock path.
 export const foodExports=['bread','driedFish','smokedFish','driedMeat','smokedMeat','beer','smallBeer'] as const satisfies readonly FoodKind[];
@@ -43,4 +47,46 @@ export function townDestination(g:Game,site:Building|undefined,outputs:ItemStock
  if(!(quantity>0))return;
  const dest=halls.find(h=>h.id===route.to&&h!==owner);
  return dest?{dest,route,quantity,food}:undefined;
+}
+
+/** A newly made parcel is assigned at most once; it is not withdrawn again
+ * from the shared pantry. The physical production carrier and existing
+ * delivery executor own the goods until arrival. Manual export orders win.
+ * This is a small domestic distribution policy, NOT private food inventories. */
+export type AutomaticTownDelivery=TownTrade&{from:number;wornBy?:number};
+export const AUTOMATIC_TOWN_FOOD={minReserve:180,sourceCoverage:1.3,destinationCoverage:.7,maxRange:650,minDemand:1,minParcel:2} as const;
+export function validAutomaticTownDelivery(v:unknown,p?:ProductionProject,outputs?:ItemStock){
+ if(v===undefined||v===null)return true;
+ const r=v as AutomaticTownDelivery;
+ if(!validTownTrade(r)||!Number.isSafeInteger(r.from)||r.from<=0||r.from===r.to)return false;
+ if(townFoodGood(r.good))return r.wornBy===undefined;
+ return isWarmExport(r.good)&&(!outputs||outputs[r.good]===1)&&
+  (r.delivered===0?r.wornBy===undefined:r.delivered===1&&(!p||p.phase==='complete')&&
+   (r.wornBy===undefined||Number.isSafeInteger(r.wornBy)&&r.wornBy>0));
+}
+export function automaticTownDestination(g:Game,site:Building,u:Unit,p:ProductionProject,foodOutputs:Partial<Record<FoodKind,number>>,foodInputs:Partial<Record<FoodKind,number>>={}){
+ if(!g.state.settlements||p.team!==0||site.team!==0||p.autoTownDelivery===null)return;
+ const good=foodExports.find(k=>k!=='beer'&&k!=='smallBeer'&&(foodOutputs[k]??0)-(foodInputs[k]??0)>=AUTOMATIC_TOWN_FOOD.minParcel);
+ if(!good)return;
+ const halls=exchangeHalls(g),owner=closestHall(halls,site);
+ if(!owner||Math.hypot(owner.x-site.x,owner.z-site.z)>SCOPE_RADIUS||owner.townTrade)return;
+ if(p.autoTownDelivery===undefined){
+  p.autoTownDelivery=null; // Persist even the no-op decision so no frame-rate route churn.
+  if(u.selected||!workerAuto(g,owner.id)||reserveSeconds(g,0)<AUTOMATIC_TOWN_FOOD.minReserve)return;
+  const supply=localFoodBalance(g,owner);
+  if(!supply.hasFoodHistory||supply.demandPerMinute<AUTOMATIC_TOWN_FOOD.minDemand||supply.localFood<supply.demandPerMinute*AUTOMATIC_TOWN_FOOD.sourceCoverage)return;
+  const active=g.state.production?.projects.filter(x=>x!==p&&x.phase!=='complete'&&x.phase!=='lost'&&x.autoTownDelivery&&x.autoTownDelivery.delivered===0)??[];
+  if(active.some(x=>x.autoTownDelivery?.from===owner.id))return;
+  const candidates=halls.filter(h=>h!==owner&&(h.id===g.state.settlements?.capital||workerAuto(g,h.id))&&Math.hypot(h.x-owner.x,h.z-owner.z)<=AUTOMATIC_TOWN_FOOD.maxRange&&!active.some(x=>x.autoTownDelivery?.to===h.id))
+   .map(h=>({h,flow:localFoodBalance(g,h)})).filter(({flow})=>flow.hasFoodHistory&&flow.demandPerMinute>=AUTOMATIC_TOWN_FOOD.minDemand&&flow.localFood<flow.demandPerMinute*AUTOMATIC_TOWN_FOOD.destinationCoverage)
+   .sort((a,b)=>(b.flow.demandPerMinute-b.flow.localFood)-(a.flow.demandPerMinute-a.flow.localFood)||Math.hypot(a.h.x-owner.x,a.h.z-owner.z)-Math.hypot(b.h.x-owner.x,b.h.z-owner.z)||a.h.id-b.h.id);
+  const target=candidates.find(({h})=>siteConnected(g,owner,h));
+  if(!target)return;
+  p.autoTownDelivery={from:owner.id,to:target.h.id,good,delivered:0};
+ }
+ const route=p.autoTownDelivery;if(!route||route.from!==owner.id||route.good!==good||route.delivered>0)return;
+ const dest=halls.find(h=>h.id===route.to&&h!==owner);
+ if(!dest)return;
+ const quantity=(foodOutputs[good]??0)-(foodInputs[good]??0);
+ return {dest,route,quantity,food:true};
 }

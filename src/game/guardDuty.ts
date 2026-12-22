@@ -3,13 +3,18 @@ import type {Unit} from './types';
 import {doctrineOf} from './combatDoctrine';
 import {mulberry32} from './rng';
 import {LIGHT_RULES} from './lighting';
+import {withdrawingRaider} from './demobilization';
+import {peacefulTraderFor} from './traderInteraction';
+import {contactYieldingTo} from './encounters';
+import {isSocietyPeaceMessengerFor} from './rivalActivity';
+import {defenseNeighbors} from './defenseNeighbors';
 /** Guards, patrols and escorts are not gatherers (CAT-106). A person on duty never occupies a gathering slot,
  * and a gatherer never has to give a slot up to a person standing watch beside the same tree, field or shore. */
 export type GuardDutyKind='post'|'patrol'|'escort'|'tower';
 export type GuardDuty={id:number;team:number;unitId:number;kind:GuardDutyKind;x:number;z:number;radius:number;leg:number;escortOf?:number;/** watchtower this person mans (kind 'tower') */buildingId?:number;/** explicit patrol loop (wall-walk); overrides the seeded loop */route?:{x:number;z:number}[];since:number};
 type DutyState={guardDuties?:GuardDuty[]};
 const st=(g:Game)=>g.state as Game['state']&DutyState;
-export const GUARD_DUTY_RULES={version:1,maximumDuties:96,postRadius:10,patrolRadius:14,leashFactor:2,arriveMeters:2.5,patrolWaypoints:4,towerCrew:3,towerRateGain:.3,towerRangeGainMeters:2,towerManMeters:6,maximumRoute:16} as const;
+export const GUARD_DUTY_RULES={version:1,maximumDuties:512,postRadius:10,patrolRadius:14,leashFactor:2,arriveMeters:2.5,patrolWaypoints:4,towerCrew:3,towerRateGain:.3,towerRangeGainMeters:2,towerManMeters:6,maximumRoute:16} as const;
 const duties=(g:Game)=>st(g).guardDuties??=[];
 const byUnit=new WeakMap<GuardDuty[],{n:number;map:Map<number,GuardDuty>}>();
 export function dutyOf(g:Game,u:Unit):GuardDuty|undefined{
@@ -42,7 +47,7 @@ export function towerGuardIssue(g:Game,u:Unit|undefined,buildingId:number){
 /** Man a watchtower: the guard walks to its foot and stays; crew raise its rate of fire and reach. */
 export function assignTowerGuard(g:Game,unitId:number,buildingId:number){
  const u=g.state.units.find(p=>p.id===unitId),issue=guardDutyIssue(g,u,'tower')||towerGuardIssue(g,u,buildingId);if(issue||!u)return {accepted:false,reason:issue||'No available person'};
- const b=towerOf(g,buildingId)!,spot=g.interactionSpot(u,b)||g.nearestWalk(u,b.x,b.z+b.d*.5+1);if(!spot)return {accepted:false,reason:'No reachable tower frontage'};
+ const b=towerOf(g,buildingId)!,spot=g.interactionSpot(u,b);if(!spot||!g.walkable(spot.x,spot.z)||!g.workBoard.connected(g,u.x,u.z,spot.x,spot.z))return {accepted:false,reason:'No reachable tower frontage'};
  const r=assignGuardDuty(g,unitId,'post',spot.x,spot.z);if(!r.accepted)return r;
  const d=duties(g).find(p=>p.unitId===unitId)!;d.kind='tower';d.buildingId=buildingId;u.workReason='Manning a watchtower';return {accepted:true,reason:''};
 }
@@ -77,20 +82,32 @@ export function patrolWaypoint(d:Pick<GuardDuty,'id'|'x'|'z'|'radius'>,leg:numbe
 }
 /** Distance from the post, or from the nearest point of an explicit patrol route. */
 const dutyDistance=(d:GuardDuty,u:Unit)=>d.route?.length?Math.min(...d.route.map(p=>Math.hypot(u.x-p.x,u.z-p.z))):Math.hypot(u.x-d.x,u.z-d.z);
+/** A passing peaceful envoy, captive or withdrawing scout is not an intruder. */
+export function guardThreat(g:Game,team:number,o:Unit){
+ return o.hp>0&&o.team!==team&&!o.prisoner&&!o.shelterId&&!o.hullRecovery&&o.boat?.phase!=='aboard'&&g.isFoe(team,o.team)&&(team!==0||g.visibleAt(o.x,o.z))&&
+  !withdrawingRaider(o)&&!peacefulTraderFor(g,o,team)&&!contactYieldingTo(g,o,team)&&!isSocietyPeaceMessengerFor(g,o,team)&&
+  !(o.team===3&&o.homeCamp!==undefined&&o.order!=='attack'&&o.order!=='attackmove');
+}
 /** Return false so the normal combat order machinery still drives movement and fighting. */
 export function guardDutyAI(g:Game,u:Unit,dt:number):boolean{
  const d=dutyOf(g,u);if(!d||!doctrineOf(g)?.guardDuty)return false;
  if(u.emergency||u.prisoner)return false;
  const R=GUARD_DUTY_RULES;
  // Engaged inside the leash: let combat finish; beyond it, break off and return.
- if(u.order==='attack'&&u.target&&u.target.hp>0&&dutyDistance(d,u)<=d.radius*R.leashFactor)return false;
+ if(u.order==='attack'){
+  if(u.target?.kind==='unit'&&guardThreat(g,u.team,u.target)&&dutyDistance(d,u)<=d.radius*R.leashFactor&&dutyDistance(d,u.target)<=d.radius*R.leashFactor)return false;
+  u.target=null;u.attackDestination=null;u.order='hold';g.invalidateRoute(u);
+ }
  u.node=null;u.job=null;
  // Anything hostile inside the post's reach is met, never chased past the leash (checked above).
- if(u.order!=='attack'){
+ if(dutyDistance(d,u)<=d.radius*R.leashFactor){
   const reach=Math.min(d.radius,GUARD_DUTY_RULES.postRadius)*(g.isNight()&&!g.nearTorch(u.x,u.z,u.team)?LIGHT_RULES.unlitSightFactor:1);let foe:Unit|undefined,best=reach*reach;
-  for(const o of g.state.units){
-   if(o.hp<=0||o.team===u.team||o.prisoner||o.shelterId||o.boat?.phase==='aboard'||!g.isFoe(u.team,o.team)||u.team===0&&!g.visibleAt(o.x,o.z))continue;
-   const q=(o.x-u.x)**2+(o.z-u.z)**2;if(q<best){best=q;foe=o;}
+  for(const o of defenseNeighbors(g,u,u.team)){
+   const q=(o.x-u.x)**2+(o.z-u.z)**2;
+   // Range and live membership are cheaper than repeated diplomacy/vision queries.
+   // Strict comparison preserves the original array-order tie break.
+   if(!(q<best)||dutyDistance(d,o)>d.radius*R.leashFactor||!guardThreat(g,u.team,o))continue;
+   best=q;foe=o;
   }
   if(foe){u.target=foe;u.order='attack';u.attackDestination=null;u.workReason='Meeting an intruder';return false;}
  }
@@ -98,7 +115,7 @@ export function guardDutyAI(g:Game,u:Unit,dt:number):boolean{
  if(d.kind==='patrol'){
   const legs=d.route?.length||R.patrolWaypoints,w=d.route?.length?d.route[d.leg%legs]:patrolWaypoint(d,d.leg);tx=w.x;tz=w.z;
   if(Math.hypot(u.x-tx,u.z-tz)<=R.arriveMeters)d.leg=(d.leg+1)%legs;
-  const spot=g.nearestWalk(u,tx,tz);if(spot){tx=spot.x;tz=spot.z;}
+  if(!d.route?.length){const spot=g.nearestWalk(u,tx,tz);if(spot){tx=spot.x;tz=spot.z;}}
   u.stationOnArrival=false;u.order='move';u.workReason='On patrol';
  }else if(Math.hypot(u.x-tx,u.z-tz)>R.arriveMeters){u.stationOnArrival=true;u.order='move';u.workReason=d.kind==='tower'?'Climbing to the watchtower':'Returning to the post';}
  else{u.order='hold';u.workReason=d.kind==='tower'?'Manning a watchtower':'Standing watch';}

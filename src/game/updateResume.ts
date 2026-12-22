@@ -3,16 +3,19 @@ import type {Engine} from './engine';
 /** One navigation in this tab. This is a view bookmark, never a village save. */
 const key='hearthwild:update-resume:v1';
 type MarkStore=Pick<Storage,'setItem'|'getItem'|'removeItem'>;
-export function markUpdate(engine:Engine,paused:boolean,storage:MarkStore=sessionStorage){
+export function markUpdate(engine:Engine,paused:boolean,storage:MarkStore=sessionStorage,savedTime=engine.game.state.time){
  const s=engine.game.state,v=engine.view;
- storage.setItem(key,JSON.stringify({at:Date.now(),seed:s.seed,time:s.time,paused,speed:s.speed,x:v.look.x,z:v.look.z,yaw:v.yaw,dist:v.dist}));
+ storage.setItem(key,JSON.stringify({at:Date.now(),seed:s.seed,time:savedTime,testMode:!!engine.game.testMode,paused,speed:s.speed,x:v.look.x,z:v.look.z,yaw:v.yaw,dist:v.dist}));
+}
+export function pendingLabUpdate(storage?:MarkStore):{seed:number;time:number}|null{
+ try{const m=JSON.parse((storage??sessionStorage).getItem(key)??'null');if(!m?.testMode||!Number.isFinite(m.seed)||!Number.isFinite(m.time)||!Number.isFinite(m.at)||Date.now()-m.at>300000||m.at>Date.now()+1000)return null;return{seed:m.seed,time:m.time};}catch{return null;}
 }
 export function resumeUpdate(engine:Engine,storage?:MarkStore){
  try{
   const store=storage??sessionStorage,raw=store.getItem(key);if(!raw)return false;
   store.removeItem(key);
   const m=JSON.parse(raw),s=engine.game.state;
-  if(engine.restoreFailure||engine.game.testMode||!m||m.seed!==s.seed||m.time!==s.time||
+  if(engine.restoreFailure||!m||!!engine.game.testMode!==!!m.testMode||m.seed!==s.seed||m.time!==s.time||
      !Number.isFinite(m.at)||Date.now()-m.at>300000||m.at>Date.now()+1000||
      typeof m.paused!=='boolean'||![1,2,4,8,16].includes(m.speed)||
      ![m.x,m.z,m.yaw,m.dist].every(Number.isFinite)||m.dist<=0||m.dist>5000||

@@ -20,6 +20,24 @@ type JourneyTab='explorers'|'expeditions'|'journal';
 export function MapDock({hud,engine,hallId=null,collapsed,setCollapsed,phoneMap,onPhoneMapClose,onNeighbours}:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;collapsed:boolean;setCollapsed:(v:boolean)=>void;phoneMap:boolean;onPhoneMapClose:()=>void;onNeighbours:()=>void}){
  const [tab,setTab]=useState<Tab>('map'),[jr,setJr]=useState<JourneyTab>('explorers');
  const openJourneys=useRef<HTMLButtonElement>(null);
+ const dock=useRef<HTMLDivElement>(null);
+ // The map can grow by a whole row when another hall is founded. Reserve
+ // its actual position for alerts, including scaled controls and map keys.
+ useEffect(()=>{
+  const el=dock.current,root=el?.closest<HTMLElement>('.hw');
+  const clock=root?.querySelector<HTMLElement>('.hw-top-right');
+  if(!el||!root||!clock||typeof ResizeObserver==='undefined')return;
+  let last=-1;
+  const measure=()=>{
+   const room=Math.max(0,Math.floor(el.getBoundingClientRect().top-clock.getBoundingClientRect().bottom));
+   if(room===last)return;
+   last=room;root.style.setProperty('--hw-alert-room',room+'px');
+  };
+  const observer=new ResizeObserver(measure);
+  observer.observe(el);observer.observe(clock);observer.observe(root);
+  window.addEventListener('resize',measure);measure();
+  return ()=>{observer.disconnect();window.removeEventListener('resize',measure);root.style.removeProperty('--hw-alert-room');};
+ },[]);
  const g=engine?.game,founding=!!hud.founding;
  const ex=g&&!founding?explorersSummary(g):{out:0,alert:null},tr=g&&!founding?expeditionsSummary(g):{available:false,out:0,offers:0};
  const trader=!!g&&!founding&&!!waitingTrader(g),jn=g&&!founding?journalSummary(engine):{on:false,leads:0,out:0};
@@ -36,7 +54,7 @@ export function MapDock({hud,engine,hallId=null,collapsed,setCollapsed,phoneMap,
  const count=ex.out+tr.out+tr.offers+jn.out,mapOn=tab==='map'&&!collapsed;
  const pickMap=()=>{if(tab!=='map'){setTab('map');setCollapsed(false);}else setCollapsed(!collapsed);};
  const journeysLabel=`Journeys${ex.out+tr.out?`, ${ex.out+tr.out} out`:''}${tr.offers?`, ${tr.offers} offer${tr.offers>1?'s':''}`:''}${ex.alert?`. ${ex.alert}`:''}`;
- return <div className={cx('hw-map-wrap hw-mapdock',collapsed&&tab==='map'&&'is-collapsed')} data-tab={tab}>
+ return <div ref={dock} className={cx('hw-map-wrap hw-mapdock',collapsed&&tab==='map'&&'is-collapsed')} data-tab={tab}>
   <div className="hw-mapdock-strip">
    <div role="tablist" aria-label="Map dock">
     <button type="button" role="tab" data-tab="map" className="hw-mapdock-tab" aria-selected={mapOn} aria-label={mapOn?'Hide map (Shift+M)':'Show map (Shift+M)'} title={mapOn?'Hide map (Shift+M)':'Show map (Shift+M)'} onClick={pickMap}><MapIcon size={24}/><span>Map</span></button>

@@ -2,7 +2,7 @@ import {macrotask} from './runSliced';
 import {SAVE_KEY} from './constants';
 import {saveStorage} from './saveStore';
 import {parseStoredSave,serializeStoredSave,SAVE_CODEC_RULES} from './storageCodec';
-import {validateGameSave,validateGameSnapshotForWriteRepairing} from './persistence';
+import {decodeGame,validateGameSave,validateGameSnapshotForWrite,validateGameSnapshotForWriteRepairing} from './persistence';
 import {labSaveKey,commitPreparedAutosave,currentSaveGeneration,invalidateAutosaveWrites,matchingSaveSlots,readSaveSlots,type SaveStorage} from './save';
 import type {AuthoritativeCheckpoint,CheckpointAuthority} from './simulationCheckpoint';
 
@@ -14,7 +14,7 @@ export type CheckpointSaveDestination='village'|'protected'|'test-lab'|'export';
 export class SimulationCheckpointSaver{
  private authority:CheckpointAuthority;private storage:SaveStorage;
  constructor(authority:CheckpointAuthority,storage:SaveStorage=saveStorage){this.authority=authority;this.storage=storage;}
- async save(destination:CheckpointSaveDestination='village',deliberate=true):Promise<CheckpointSaveResult>{
+ async save(destination:CheckpointSaveDestination='village',deliberate=true,verifyRestore=false):Promise<CheckpointSaveResult>{
   const no=(status:'superseded'|'failed',reason:string):CheckpointSaveResult=>({status,reason});
   if(!this.authority.allowed())return no('superseded','No active authoritative village');
   // Exports are read-only: retain session/staleness checks without cancelling
@@ -32,7 +32,7 @@ export class SimulationCheckpointSaver{
    const parsed=parseStoredSave(checkpoint.serialized);if(checkpoint.clock.paused)await macrotask();if(!current())return no('superseded','Village changed before checkpoint completed');
    // Same bounded last-resort repair as autosave (SAVE3): optional records a subsystem validator refuses are dropped from this parsed copy only; core corruption still throws.
    // A repaired snapshot must be re-serialized so the bytes written are the validated ones.
-   const repairs=validateGameSnapshotForWriteRepairing(parsed);
+   const repairs=verifyRestore?(validateGameSnapshotForWrite(parsed),[]):validateGameSnapshotForWriteRepairing(parsed);
    if(repairs.length)checkpoint={...checkpoint,serialized:serializeStoredSave(parsed)};
    const raw=parsed as {savedAt?:number;state:{time:number;seed:number}};
    const context=checkpoint.context;
@@ -41,6 +41,17 @@ export class SimulationCheckpointSaver{
    if(!context.testMode&&destination==='test-lab')return no('failed','Only Test Lab checkpoints use the lab slot');
    if(typeof raw.savedAt!=='number'||!Number.isFinite(raw.savedAt)||raw.savedAt<0)return no('failed','Owner checkpoint must include its save timestamp');
    if(raw.state.time!==checkpoint.clock.time)return no('failed','Checkpoint clock does not match authoritative state');
+   if(verifyRestore){
+    // Regenerate a separate game from the exact bytes that will be written.
+    // An update is not a recovery opportunity: refuse if an identity, clock,
+    // or named actor/site would be lost. The current owner stays untouched.
+    const copy=decodeGame(parseStoredSave(checkpoint.serialized));
+    const state=parsed as {state:{units:{id:number;team:number}[];buildings:{id:number;team:number}[]}};
+    const matches=(a:readonly {id:number;team:number}[],b:readonly {id:number;team:number}[])=>a.length===b.length&&a.every((u,i)=>u.id===b[i].id&&u.team===b[i].team);
+    if(copy.state.seed!==raw.state.seed||copy.state.time!==raw.state.time||
+      !matches(state.state.units,copy.state.units)||!matches(state.state.buildings,copy.state.buildings))return no('failed','Independent village restore did not match the checkpoint');
+    await macrotask();
+   }
    // Validation can be expensive; recheck after it before every durable write.
    if(!current()||destination!=='export'&&(!matchingSaveSlots(expected,readSaveSlots(this.storage))||this.storage.getItem(labSlot)!==labBefore))return no('superseded','A newer durable checkpoint exists');
    if(destination==='export')return{status:'committed',reason:'Authoritative export prepared',checkpoint};

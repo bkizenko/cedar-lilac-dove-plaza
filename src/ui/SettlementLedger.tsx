@@ -27,7 +27,8 @@ import { personName, predisposition } from "@/game/people";
 import { DISCOVERIES } from "@/game/discovery";
 import { AGES, AGE_CHOICES, BUILDINGS } from "@/game/constants";
 import { ageChoiceFor } from "@/game/ageBenefits";
-import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace,seekCropSamples,beginCropTrial,setFieldCrop,setFieldRest} from "@/game/cultivation";
+import {orderField} from './FieldOrders';
+import {CROPS,CROP_NAMES,CROP_TRIAL_RULES,trialSamples,cropTrialWorkplace,seekCropSamples,beginCropTrial} from "@/game/cultivation";
 import { foodSpoilage, winterOutlook, storehouses, foodInventory, FOOD_KINDS } from "@/game/pantry";
 import { habitatAt, soilQuality, climateAt } from "@/game/ecology";
 import { TradeProposal } from "./TradeProposal";
@@ -309,13 +310,12 @@ export function SettlementLedger({ engine, hud }: { engine: Engine | null;hud?:P
                 disabled={!canRest}
                 title={canRest?"Choose fallow before sowing; soil recovers next spring.":"Choose fallow next spring, before sowing begins."}
                 onClick={() => {
-                  setFieldRest(g,b.id,b.fallowYear!==cal.year);
-                  engine.pushHud();
+                  void orderField(engine,b.id,b.fallowYear===cal.year?'resume':'rest');
                 }}
               >
                 {b.fallowYear === cal.year ? "Plant this spring" : "Rest this year"}
               </button>
-              <label title="Changes after sowing apply next spring; standing crops stay unchanged."> {sown||cal.phase!==0?"Next spring":"Plant"} <select value={b.cropType||b.crop?.kind||"grain"} onChange={e=>{setFieldCrop(g,b.id,e.target.value as "grain"|"pulses"|"tubers");engine.pushHud();}}>{(t.cultivated?.length?t.cultivated:["grain"]).map(k=><option key={k} value={k}>{k}</option>)}</select></label>
+              <label title="Changes after sowing apply next spring; standing crops stay unchanged."> {sown||cal.phase!==0?"Next spring":"Plant"} <select value={b.cropType||b.crop?.kind||"grain"} onChange={e=>{void orderField(engine,b.id,e.target.value as "grain"|"pulses"|"tubers");}}>{(t.cultivated?.length?t.cultivated:["grain"]).map(k=><option key={k} value={k}>{k}</option>)}</select></label>
             </li>
           })}
         </ul>

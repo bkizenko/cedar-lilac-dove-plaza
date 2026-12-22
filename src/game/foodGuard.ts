@@ -9,7 +9,7 @@ import {fuelStarved,FUEL_STARVED_RULES} from './autoLabour';
 import {cookingWoodShort} from './foodPlan';
 import {hasTaskCommitment} from './workCommitments';
 import {onGuardDuty} from './guardDuty';
-import {workerAuto} from './settlements/localPolicy';
+import {workerAuto,localTownFoodEmergency} from './settlements/localPolicy';
 
 /** Starvation guard. Runtime-only: it is recomputed from live state every few
  * game seconds, so nothing here is saved or needs persistence validation. */
@@ -49,7 +49,7 @@ function compute(g:Game):Cache{
     const falling=popFalling(g),food=g.tribe(0).food;
     collapse=prior?.state===g.state&&prior.collapse?reserve<COLLAPSE_GUARD_RULES.releaseSeconds:food<COLLAPSE_GUARD_RULES.foodBelow&&falling&&endangered;
   }
-  const civ=g.state.units.filter(u=>civilian(g,u));
+  const civ=g.state.units.filter(u=>civilian(g,u)&&localTownFoodEmergency(g,u.homeHall)!==false);
   for(const u of civ){
     const r=u.workReason||'';
     if(/route blocked|cannot reach|no reachable|unreachable/i.test(r)&&(u.job==='food'||u.huntOnly||/hunt|food|catch|forag|fish|field/i.test(r)))blocked.push(r);
@@ -79,7 +79,7 @@ function cache(g:Game){
 /** PERF2: true while the cached verdict is still inside its window, i.e. a read now would not recompute it. */
 export const foodGuardFresh=(g:Game)=>{const c=caches.get(g);return !!c&&c.state===g.state&&g.state.time>=c.at&&g.state.time-c.at<FOOD_GUARD_RULES.recomputeSeconds;};
 export const collapseGuardActive=(g:Game)=>cache(g).collapse;
-export const urgentFoodResponse=(g:Game)=>cache(g).urgent;
+export const urgentFoodResponse=(g:Game,u?:Unit)=>u?(localTownFoodEmergency(g,u.homeHall)??cache(g).urgent):cache(g).urgent;
 export const emergencyFuelWorker=(g:Game,u:Unit)=>cache(g).fuel.has(u.id);
 export const invalidateFoodGuard=(g:Game)=>{caches.delete(g);pulls.delete(g);};
 export const foodGuardActive=(g:Game)=>cache(g).active;
@@ -102,8 +102,8 @@ export function foodGuardPullHands(g:Game){
   const c=cache(g);if(!c.active)return 0;
   let n=0;
   for(const u of g.state.units){
-    if(!civilian(g,u)||(!workerAuto(g,u.homeHall)&&g.state.laborPolicy!=='food'))continue;
-    if(c.urgent&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
+    if(!civilian(g,u)||localTownFoodEmergency(g,u.homeHall)===false||(!workerAuto(g,u.homeHall)&&g.state.laborPolicy!=='food'))continue;
+    if(urgentFoodResponse(g,u)&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
       const fuel=c.fuel.has(u.id)&&!u.militia;
       const nonFood=u.order==='hold'||u.order==='idle'&&u.workReason?.startsWith('Manual work')||u.order==='gather'&&(fuel?u.job!=='wood':u.job!=='food')||u.order==='build'||u.order==='explore'&&!!u.searchJob&&!['food','hunt'].includes(u.searchJob);
       if(nonFood){if(u.militia)u.huntOnly=true;if(u.order==='build')releaseConstructionWorker(g,u);else releaseTreeWorker(g,u);u.node=null;u.job=null;u.order='idle';u.gatherT=0;u.workCheckAt=0;u.searchJob=undefined;u.workReason=fuel?'Food emergency: fuel for cooking':'Food emergency: finding the quickest meal';n++;continue;}

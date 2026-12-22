@@ -3,12 +3,39 @@ import type {Building} from './types';
 const CELL=16,MAX_CELLS=128,EMPTY:readonly Building[]=[];
 type Index={list:Building[];length:number;revision:number;cells:Map<number,Map<number,Building[]>>;large:Building[];geometry:{body:Building;x:number;z:number;w:number;d:number}[]};
 const frames=new WeakSet<Game>(),indexes=new WeakMap<Game,Index>();
+type BuildingFamily='storage'|'ordinarySupply'|'hall';
+type Families={list:Building[];length:number;storage:Building[];ordinarySupply:Building[];hall:Building[]};
+const families=new WeakMap<Game,Families>();
+/** Candidate families share the explicitly synchronous actor scope. Only type
+ * determines membership; ownership, completion, damage and dimensions are
+ * never cached. The sole in-step type conversion (hut -> house) stays in the
+ * same storage family. Dirty terrain or changed list identity/size falls back
+ * to/rebuilds from the live list, and every new scope drops the families. */
+export function stepBuildingFamily(g:Game,family:BuildingFamily):readonly Building[]{
+ const list=g.state.buildings;
+ if(!frames.has(g)||g.state.walkDirty){families.delete(g);return list;}
+ let f=families.get(g);
+ if(!f||f.list!==list||f.length!==list.length){
+  f={list,length:list.length,storage:[],ordinarySupply:[],hall:[]};
+  for(const b of list){
+   switch(b.type){
+    case 'townhall':f.hall.push(b);f.ordinarySupply.push(b);f.storage.push(b);break;
+    case 'warehouse':f.ordinarySupply.push(b);f.storage.push(b);break;
+    case 'hut':case 'house':case 'forge':f.storage.push(b);break;
+    case 'cornerstone':f.ordinarySupply.push(b);break;
+   }
+  }
+  families.set(g,f);
+ }
+ return f[family];
+}
 function sameGeometry(g:Game,i:Index){return i.list===g.state.buildings&&i.length===g.state.buildings.length&&i.geometry.every((p,n)=>{const b=g.state.buildings[n];return b===p.body&&b.x===p.x&&b.z===p.z&&b.w===p.w&&b.d===p.d;});}
-/** Only actor updates use a shared broadphase. Outside that interval every
- * query reads the live original list, including direct UI/test edits. Geometry
- * is revalidated at each actor pass; gates/HP/build status stay live references. */
-export function beginBuildingQueries(g:Game){const old=indexes.get(g);if(old&&!sameGeometry(g,old))indexes.delete(g);frames.add(g);}
-export function endBuildingQueries(g:Game){frames.delete(g);}
+/** Actor updates and crowd separation use explicitly scoped broadphases.
+ * Outside those intervals every query reads the live original list, including
+ * direct UI/test edits. Geometry is revalidated at each new scope;
+ * gates/HP/build status stay live references. */
+export function beginBuildingQueries(g:Game){families.delete(g);const old=indexes.get(g);if(old&&!sameGeometry(g,old))indexes.delete(g);frames.add(g);}
+export function endBuildingQueries(g:Game){frames.delete(g);families.delete(g);}
 export function nearbyStepBuildings(g:Game,x:number,z:number,r:number,revision=0):readonly Building[]{
  if(!frames.has(g)||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(r)||r<0)return g.state.buildings;
  let index=indexes.get(g);

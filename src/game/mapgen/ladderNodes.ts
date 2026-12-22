@@ -2,7 +2,7 @@
  * Deterministic from the world seed alone (no Math.random), run after the ordinary resources exist so lodes keep clear of them.
  * Tin and silver-lead sit on high ground away from the player's start (D4: rare, biased away from the start). */
 import type {ResourceNode} from '../types';
-import {LADDER_A_RULES as R,ladderHash,type LodeKind,type LodeKindA,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from '../ladder/tinLode';
+import {LADDER_A_RULES as R,GOLD_RULES,ladderHash,type LodeKind,type LodeKindA,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE} from '../ladder/tinLode';
 import {LADDER_B_RULES as RB} from '../ladder/ladderB';
 import {LADDER_C_RULES as RC} from '../ladder/ladderC';
 import {LADDER_D_RULES as RD} from '../ladder/ladderD';
@@ -15,6 +15,7 @@ const stream=(seed:number,salt:number)=>{let s=ladderHash(seed,salt)||1;return()
 /** Number of lode sites wanted for a map of this side length (metres). */
 export function lodeSiteCount(kind:LodeKind,size:number){
  const km2=(size/1000)**2;
+ if(kind==='gold')return Math.min(GOLD_RULES.maxSites,Math.max(GOLD_RULES.minSites,Math.round(km2*GOLD_RULES.sitesPerKm2)));
  if(kind==='coal')return Math.min(RE.maxPerKind,Math.max(RE.min[kind],Math.round(km2*RE.perKm2[kind])));
  if(kind==='alum'||kind==='sand'||kind==='gall')return Math.min(RD.maxPerKind,Math.max(RD.min[kind],Math.round(km2*RD.perKm2[kind])));
  if(kind==='woad'||kind==='murex'||kind==='marble')return Math.min(RC.maxPerKind,Math.max(RC.min[kind],Math.round(km2*RC.perKm2[kind])));
@@ -205,4 +206,36 @@ export function placeLadderLodesE(ctx:LodeContext):LodePlacement{
   }
  }
  return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};
+}
+
+/** Native gold is generated last, so existing lode sites and IDs do not move. */
+export function placeGoldLodes(ctx:LodeContext):LodePlacement{
+ const {seed,size,waterY,height,camps}=ctx,R=GOLD_RULES,rand=stream(seed,0x60d1),half=size/2-40,nodes:ResourceNode[]=[],sites:LodePlacement['sites']=[];let id=ctx.firstId;
+ const dry=(x:number,z:number)=>height(x,z)>waterY+1.1&&Math.max(Math.abs(height(x+3,z)-height(x-3,z)),Math.abs(height(x,z+3)-height(x,z-3)))/6<=.55;
+ // Local index avoids scanning every standing tree at every candidate on large maps.
+ const cells=new Map<string,{x:number;z:number}[]>(),key=(x:number,z:number)=>x+','+z;
+ for(const p of ctx.taken){const k=key(Math.floor(p.x/16),Math.floor(p.z/16)),list=cells.get(k);if(list)list.push(p);else cells.set(k,[p]);}
+ const clear=(x:number,z:number,r:number)=>{
+  const ix=Math.floor(x/16),iz=Math.floor(z/16);
+  for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++)if(cells.get(key(i,j))?.some(p=>Math.hypot(p.x-x,p.z-z)<r))return false;
+  return !nodes.some(p=>Math.hypot(p.x-x,p.z-z)<r);
+ };
+ for(let site=0;site<lodeSiteCount('gold',size);site++){
+  let best:{x:number;z:number;s:number}|undefined;
+  for(let i=0;i<600;i++){
+   const x=(rand()-.5)*half*2,z=(rand()-.5)*half*2;
+   if(!dry(x,z)||!clear(x,z,12)||camps.some(c=>Math.hypot(c.x-x,c.z-z)<80)||sites.some(p=>Math.hypot(p.x-x,p.z-z)<Math.max(100,size*.13)))continue;
+   const h=height(x,z)-waterY,s=Math.min(1,h/18)*.3+rand()*.7;
+   if(!best||s>best.s)best={x,z,s};
+  }
+  if(!best)continue;
+  sites.push({kind:'gold',x:best.x,z:best.z});
+  for(let n=0,t=0;n<R.nodesPerSite&&t<100;t++){
+   const a=rand()*Math.PI*2,d=n===0?0:4+rand()*5,x=best.x+Math.cos(a)*d,z=best.z+Math.sin(a)*d;
+   if(!dry(x,z)||!clear(x,z,3.2))continue;
+   const amount=R.minAmount+Math.floor(rand()*(R.maxAmount-R.minAmount+1));
+   nodes.push({id:id++,kind:'gold',x,z,y:height(x,z),amount,maxAmt:amount,rich:1,scale:.72,regenT:0});n++;
+  }
+ }
+ return {nodes,nextId:id,sites};
 }

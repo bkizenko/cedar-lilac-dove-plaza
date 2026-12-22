@@ -103,14 +103,18 @@ export const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infi
 export const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.haulage&&availableToPlanner(u);
 const rank=(u:Unit)=>u.order==='gather'?1:0;
 function tame(g:Game,c:Clock){
- const seeded=(p:Building)=>{const h=(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===p.id&&a.hp>0);return h.length>=R.seedPair&&h.some(a=>a.sex==='male')&&h.some(a=>a.sex==='female');};
+ const stock=(p:Building)=>penAnimals(g,p.id).filter(a=>a.species==='sheep');
+ const seeded=(p:Building)=>{const h=stock(p);return h.some(a=>a.sex==='male')&&h.some(a=>a.sex==='female');};
+ const space=(p:Building)=>!p.keeperPaused&&!seeded(p)&&penPlacesOccupied(g,p.id)+penPlacesReserved(g,p.id)<surveyPenPasture(g,p).eligibleCapacity;
  // WOOL5: a further pen is seeded once the earlier ones breed by themselves
- const pen=WOOL5_RULES.herd?(woolPens(g).find(p=>!seeded(p))??woolPens(g)[0]):woolPens(g)[0];if(!pen)return;
+ const pens=woolPens(g),pen=WOOL5_RULES.herd?pens.find(space):(pens[0]&&space(pens[0])?pens[0]:undefined);if(!pen){c.scouts.clear();return;}
+ const herd=stock(pen),neededSex=herd.length?(herd[0].sex==='female'?'male':'female'):undefined;
+ const wanted=(a:Critter)=>!neededSex||(a.id%2?'female':'male')===neededSex;
  const calm=calendar(g).phase!==3;
  // a scout that now sees its sheep starts the paid capture
  for(const [id,s] of [...c.scouts]){
   const u=g.state.units.find(x=>x.id===id&&x.hp>0),a=g.state.wildlife.find(w=>w.id===s.sheep&&w.hp>0);
-  if(!u||!a||g.state.time>s.until||u.tamingWork){c.scouts.delete(id);if(u&&!u.tamingWork&&g.state.time>s.until)c.cool.set(id,g.state.time+R.scoutCooldown);continue;}
+  if(!u||!a||!wanted(a)||g.state.time>s.until||u.tamingWork){c.scouts.delete(id);if(u&&!u.tamingWork&&g.state.time>s.until)c.cool.set(id,g.state.time+R.scoutCooldown);continue;}
   // Drop a stale search as soon as its scout receives another assignment.
   if(u.jobLock||u.stationOnArrival||u.buildOrder!==undefined||u.constructionQueue||u.carry>0||u.emergency||u.recalled||hasTaskCommitment(u)||
      (u.order!=='move'&&u.order!=='idle')||Object.values(u.itemCargo||{}).some(n=>n>0)){c.scouts.delete(id);continue;}
@@ -122,13 +126,11 @@ function tame(g:Game,c:Clock){
   if(u.order!=='move'||Math.hypot(u.tx-a.x,u.tz-a.z)>R.sightMetres){u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;g.invalidateRoute(u);}
  }
  if(!calm||c.scouts.size||g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))return;
- const surveyCap=surveyPenPasture(g,pen).eligibleCapacity,want=Math.min(R.seedPair,surveyCap);
- if(sheepInPen(g,pen)+penPlacesReserved(g,pen.id)>=want||penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id)+1>surveyCap)return;
+ const surveyCap=surveyPenPasture(g,pen).eligibleCapacity;
+ if(penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id)+1>surveyCap)return;
  if(reserveSeconds(g,0)<R.minReserve||g.tribe(0).food<HERD.tamingFood*3||g.popNow(0)<R.minPop)return;
  // new lambs fill the pen once a pair lives there; capture only while the herd cannot breed by itself
- const herd=(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===pen.id&&a.hp>0);
- if(herd.length>=R.seedPair&&herd.some(a=>a.sex==='male')&&herd.some(a=>a.sex==='female'))return;
- const sheep=reachableSheep(g,pen).filter(a=>!g.state.units.some(u=>u.hp>0&&u.tamingWork?.animal===a.id)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z));
+ const sheep=reachableSheep(g,pen).filter(a=>wanted(a)&&!g.state.units.some(u=>u.hp>0&&u.tamingWork?.animal===a.id)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z));
  for(const a of sheep){
   const hands=g.state.units.filter(u=>freeHand(g,u)&&(c.cool.get(u.id)??-Infinity)<=g.state.time&&g.workBoard.connected(g,u.x,u.z,a.x,a.z)).sort((x,y)=>rank(x)-rank(y)||Math.hypot(x.x-a.x,x.z-a.z)-Math.hypot(y.x-a.x,y.z-a.z));
   const u=hands[0];if(!u)return;

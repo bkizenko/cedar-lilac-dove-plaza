@@ -1,3 +1,4 @@
+import {SavedWorldsPanel} from "./SavedWorldsPanel";
 import {parseStoredSave} from "../game/storageCodec";
 import { useEffect, useRef, useState } from "react";
 import type { Engine, VillageImportResult } from "../game/engine";
@@ -20,7 +21,7 @@ export function VillageFileTransfer({ engine }: { engine: Engine | null }) {
   const ready = !!engine && !engine.disposed && engine.commandReady,
     disabled = !ready || busy;
   return (
-    <details aria-busy={busy}>
+    <><SavedWorldsPanel engine={engine}/><details aria-busy={busy}>
       <summary className="px-2 py-2 cursor-pointer">Transfer village file</summary>
       <button type="button" className="px-2 py-2 disabled:opacity-50" disabled={disabled}
         onClick={async()=>{if(!engine||pending.current)return;
@@ -94,6 +95,6 @@ export function VillageFileTransfer({ engine }: { engine: Engine | null }) {
           {!ready ? "Preparing file transfer…" : busy ? "Preparing village file…" : result?.message}
         </p>
       )}
-    </details>
+    </details></>
   );
 }

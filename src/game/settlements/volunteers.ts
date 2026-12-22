@@ -21,9 +21,10 @@ import {activeGovernors} from '../governance';
 import {EXILE_RULES,exileOffered,exileRelief,type Stage as UnrestStage} from '../unrest';
 import {knownRivalHalls} from '../motives/measure';
 import {routeCorridors} from '../routeWear';
-import {hearthLedger,rehome,territoryHall,type HallHearth} from './hearthCap';
-import {canBuildHall,foundHearth,hallRequirements,type FoundResult} from './foundingCard';
+import {hearthLedger,rehome,territoryHall,householdMembers,readyToMoveHousehold,type HallHearth} from './hearthCap';
+import {canBuildHall,manualSettlerEligible,foundHearth,hallRequirements,type FoundResult} from './foundingCard';
 import {siteReachable} from './siteReach';
+import {settlementGround} from './siteQuality';
 import {soilQuality,cropWater} from '../ecology';
 import {FISHING_BANK_RADII} from '../shallowFishSites';
 import {INCENTIVE_LIMITS,type VolunteerParty} from './incentivesState';
@@ -113,7 +114,7 @@ function chartedBanks(g:Game,known:(p:Point)=>boolean){
   (b.type==='well'||(b.cisternLiters??0)>=2))for(let i=0;i<12;i++)add(around(b,6,i,12));
  return [...banks.values()];
 }
-function survey(g:Game,from:Point,pick?:{current?:Point},pioneer=false):ScoutedSite[]{
+function survey(g:Game,from:Point,pick?:{current?:Point},pioneer=false,exact?:Point):ScoutedSite[]{
  const R=VOLUNTEER_RULES,halls=knownHalls(g);
  const stores=[...halls,...g.state.buildings.filter(b=>b.team===0&&b.hp>0&&(b.type==='warehouse'||b.type==='cornerstone'))];
  const known=(p:Point)=>Math.max(Math.abs(p.x),Math.abs(p.z))<g.world.size/2-6&&g.exploredAt(p.x,p.z);
@@ -185,7 +186,7 @@ function survey(g:Game,from:Point,pick?:{current?:Point},pioneer=false):ScoutedS
  if(pick)for(const r of [180,130,85])for(let i=0;i<16;i++)candidates.push(around(from,r,i,16));
  const scored:{p:Point;why:string;name:string;score:number;plots:Point[];farmOnly:boolean}[]=[];
  const visited=new Set<string>();
- for(const p of candidates){
+ for(const p of exact?[exact]:candidates){
   if(!known(p)||!g.walkable(p.x,p.z)||(pick?.current&&dist(p,pick.current)<100)||pending.some(q=>dist(p,q)<100))continue;
   const cell=Math.floor(p.x/6)+','+Math.floor(p.z/6);
   if(visited.has(cell))continue;
@@ -217,18 +218,19 @@ function survey(g:Game,from:Point,pick?:{current?:Point},pioneer=false):ScoutedS
    plots.push(q);
    if(soil<.75)soil=Math.max(soil,soilQuality(g,q.x,q.z)*cropWater(g,q.x,q.z));
   }
+  const ground=settlementGround(g,p,(x,z)=>known({x,z}));
   const open=plots.length,seeded=canSow&&soil>=.6;
   const risk=danger.some(q=>dist(p,q)<105);
-  const viable=open>=2&&logs>=6&&(food>=4||seeded)&&(!g.state.survivalVersion||bank<Infinity)&&!risk;
+  const viable=open>=2&&ground.usable&&logs>=6&&(food>=4||seeded)&&(!g.state.survivalVersion||bank<Infinity)&&!risk;
   if(pioneer&&!viable)continue;
   const supply=Math.min(4,[...resources.values()].reduce((a,b)=>a+b,0));
   const gaps=[...resources.keys()].filter(k=>!home.has(k)&&!['timber','forage','fish'].includes(k));
   const remote=dist(from,p),fresh=Number.isFinite(bank);
   const score=(nearest<R.minTownMetres?-20:Math.min(1,(nearest-R.minTownMetres)/125))+
-    open*.16+soil+supply+(route?1.7:0)+Math.min(2,gaps.length*.9)+(fresh?2.7-bank/65:0)+
+    open*.16+soil+Math.min(8,ground.open)*.25+Math.min(6,ground.fertile)*.6+supply+(route?1.7:0)+Math.min(2,gaps.length*.9)+(fresh?2.7-bank/65:0)+
     (logs>=6?1.3:0)+(food>=4?1.8:seeded?.65:0)+(viable?4:0)-(risk?8:0)-Math.max(0,remote-450)/300;
   const notes=[fresh?'fresh water '+Math.round(bank)+' m away':'',route?'on a travelled corridor':'',
-    resources.size?'near '+[...new Set(['forage','fish','timber',...resources.keys()])].filter(k=>resources.has(k)).slice(0,5).join(', '):'',soil>=.67?'fertile ground':'',
+    resources.size?'near '+[...new Set(['forage','fish','timber',...resources.keys()])].filter(k=>resources.has(k)).slice(0,5).join(', '):'',ground.fertile>=2?'fertile field sites nearby':'',
     open>=2?'room for homes and fields':'',gaps.length?'new supply of '+gaps[0]:'',
     risk?'hostile camp nearby':'',nearest<R.minTownMetres?'nearby, may share resources':'',
     Math.round(nearest)+' m from the nearest hall'];
@@ -264,7 +266,7 @@ function fileParty(g:Game,p:VolunteerParty,at:{x:number;z:number}){
 }
 function newParty(g:Game,hall:Building,motive:'land'|'exile',members:number[],reason:string,share?:number,quiet=false):VolunteerParty{
  const st=g.state.settlements!,id=st.nextPartyId??1;st.nextPartyId=id+1;
- const site=suggestSite(g,hall);
+ const site=g.state.survivalVersion===1?pioneerSite(g,hall):suggestSite(g,hall);
  const p:VolunteerParty={id,hall:hall.id,motive,members,leader:members[0],reason:site?`${reason} They would settle ${site.name} · ${site.where} · ${site.why}.`:reason,
   at:g.state.time,expiresAt:g.state.time+VOLUNTEER_RULES.expirySeconds,reportId:0,...(share!==undefined?{share}:{}),...(site?{site:{x:site.x,z:site.z}}:{})};
  (st.parties??=[]).push(p);if(st.parties.length>INCENTIVE_LIMITS.parties)st.parties.shift();
@@ -382,7 +384,8 @@ export function volunteerSiteIssue(g:Game,hall:number,site:{x:number;z:number}){
 export function sendVolunteers(g:Game,p:VolunteerParty,charter:NonNullable<VolunteerParty['approved']>,site?:{x:number;z:number}):PartyResult{
  const st=g.state.settlements!;
  const living=g.state.units.filter(u=>p.members.includes(u.id)&&u.team===0&&u.hp>0&&!u.prisoner);
- const members=living.filter(u=>isDependent(g,u)||canBuildHall(g,u)).map(u=>u.id);
+ const eligible=p.direct?manualSettlerEligible:canBuildHall;
+ const members=living.filter(u=>isDependent(g,u)||eligible(g,u)).map(u=>u.id);
  if(!living.some(u=>u.type==='worker'&&!isDependent(g,u))){
   closeParty(g,p);return{ok:false,reason:'This party no longer has a founding adult. No goods were spent.'};
  }
@@ -396,14 +399,20 @@ export function sendVolunteers(g:Game,p:VolunteerParty,charter:NonNullable<Volun
  if(p.site&&!p.manualSite&&!distantTownSite(g,p.site))delete p.site;
  const gate=hallRequirements(g,p.site).issue;
  if(gate)return defer(gate);
- if(!living.some(u=>canBuildHall(g,u)))return defer('Waiting for one of the named settlers to finish work.');
- const at=p.site&&(manual||!volunteerSiteIssue(g,p.hall,p.site))?p.site:suggestSite(g,hallOrigin(g,p.hall));
- if(!at){delete p.site;delete p.manualSite;return defer('Explore connected ground at least 220 m from every known hall. The party will check again.');}
+ if(!living.some(u=>eligible(g,u)))return defer('Waiting for one of the named settlers to finish work.');
+ const originSite=hallOrigin(g,p.hall);
+ // A hand-picked location is an explicit choice; automated petitions may
+ // never fall back to a merely placeable (waterless or cramped) clearing.
+ const strict=g.state.survivalVersion===1&&!p.manualSite;
+ const approvedSite=p.site&&(manual||!volunteerSiteIssue(g,p.hall,p.site))?p.site:undefined;
+ const at=strict?(approvedSite&&survey(g,originSite,undefined,true,approvedSite)[0]||pioneerSite(g,originSite)):
+  approvedSite||suggestSite(g,originSite);
+ if(!at){delete p.site;delete p.manualSite;if(strict)p.survey=true;return defer('Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.');}
  p.site={x:at.x,z:at.z};
  const before=unrestOf(g,0)?.value??0;
  const origin=hearthLedger(g).find(h=>h.hall===p.hall);
  const share=members.filter(id=>living.some(u=>u.id===id&&!isDependent(g,u))).length/Math.max(1,g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!isDependent(g,u)).length);
- const f=foundHearth(g,at,charter,{party:members,motive:p.motive,originHall:p.hall});
+ const f=foundHearth(g,at,charter,{party:members,motive:p.motive,originHall:p.hall,direct:p.direct});
  if(!f.ok)return defer(f.reason);
  let change=0;
  if(p.motive==='exile'){change=-exileRelief(before,Math.min(p.share??share,share));if(change<0)addShift(g,change,EXILE_RULES.reliefFadeSeconds,'exiles left');
@@ -429,19 +438,19 @@ export function offerExpansionParty(g:Game,h:HallHearth):PartyResult|undefined{
 
 /** The same named families for Send settlers and a hand-picked site. Never
  * count a departing party among the two adults staying at its home hall. */
-export function settlerCrew(g:Game,site?:Building){
+export function settlerCrew(g:Game,site?:Building,recovery=false,direct=false){
  const governors=new Set(activeGovernors(g,0).map(a=>a.unit)),busy=busyIds(g);
  const homes=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)&&b!==site);
  const available=new Map<number,Unit[]>();
  for(const u of g.state.units){
-  if(!freeAdult(g,u)||u.enslavedFrom!==undefined||busy.has(u.id))continue;
+  if(!(direct?manualSettlerEligible(g,u):freeAdult(g,u))||u.enslavedFrom!==undefined||busy.has(u.id))continue;
   // The first hall's residents can still be awaiting the community census.
   const home=u.homeHall??territoryHall(homes,u)?.id;
   if(home===undefined||!homes.some(b=>b.id===home))continue;
   let adults=available.get(home);if(!adults)available.set(home,adults=[]);
   adults.push(u);
  }
- const origins=hearthLedger(g).filter(h=>homes.some(b=>b.id===h.hall));
+ const ledger=hearthLedger(g),origins=ledger.filter(h=>homes.some(b=>b.id===h.hall));
  // Crowding and surplus adults create a stronger motive than proximity alone.
  const originScore=(h:typeof origins[number])=>Math.min(30,(available.get(h.hall)?.length??0)*.6)+(h.capacity>0?Math.min(20,h.residents/h.capacity*12):0)+(100-h.civic.contentment)*.12-(site?dist(h,site)/100:0);
  origins.sort((a,b)=>originScore(b)-originScore(a)||a.hall-b.hall);
@@ -449,19 +458,42 @@ export function settlerCrew(g:Game,site?:Building){
  // Stable personal variation keeps this from always taking the same profession.
  const willingness=(u:Unit)=>(u.captivityUnrest??0)*.35+12/(1+Math.max(0,u.ageT)/1800)+((u.id*2654435761>>>0)%100)/10;
  for(const h of origins){
-  const adults=available.get(h.hall)??[];
-  if(adults.length<2+VOLUNTEER_RULES.minAdults)continue;
-  const ready=adults.filter(u=>!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&(!!site||!u.carry))
-   .sort((a,b)=>Number(a.carry>0)-Number(b.carry>0)||willingness(b)-willingness(a)||a.id-b.id);
+  // Count only adults actually established at this donor, not people still
+  // migrating or working overseas. Keep at least 60% and a viable local crew.
+  const adults=(available.get(h.hall)??[]).filter(u=>!recovery||dist(u,h)<=90);
+  const leave=recovery?Math.max(4,Math.ceil(adults.length*.6)):direct?0:2;
+  const limit=Math.min(VOLUNTEER_RULES.partyAdults,adults.length-leave,recovery?Math.max(2,Math.floor(adults.length/4)):Infinity);
+  const minimum=direct?1:VOLUNTEER_RULES.minAdults;
+  if(limit<minimum)continue;
+  const ready=adults.filter(u=>direct?manualSettlerEligible(g,u):!governors.has(u.id)&&!u.shelterId&&u.escortId===undefined&&canBuildHall(g,u)&&(recovery?readyToMoveHousehold(g,u):!!site||!u.carry))
+   .sort((a,b)=>(direct?Number(!canBuildHall(g,a)||governors.has(a.id))-Number(!canBuildHall(g,b)||governors.has(b.id)):0)||Number(a.carry>0)-Number(b.carry>0)||willingness(b)-willingness(a)||a.id-b.id);
+  if(recovery&&site){
+   const room=ledger.find(r=>r.hall===site.id)?.room??(g.finished(site)?0:8-(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&u.homeHall===site.id).length));
+   const readyIds=new Set(ready.map(u=>u.id)),party=new Map<number,Unit>();
+   for(const u of ready){
+    if(party.has(u.id))continue;
+    const group=householdMembers(g,[u.id],h.hall);
+    if(!group.length||group.some(v=>busy.has(v.id)||!readyToMoveHousehold(g,v)||dist(v,h)>90||(!isDependent(g,v)&&!readyIds.has(v.id))||!g.interactionSpot(v,site)))continue;
+    const next=new Map(party);for(const v of group)next.set(v.id,v);
+    const adults=[...next.values()].filter(v=>!isDependent(g,v)).length;
+    if(adults>limit||next.size>room)continue;
+    for(const v of group)party.set(v.id,v);
+    if(adults===limit)break;
+   }
+   const builders=[...party.values()].filter(v=>!isDependent(g,v));
+   if(builders.length>=VOLUNTEER_RULES.minAdults)return {hall:homes.find(b=>b.id===h.hall)!,name:h.name,builders,members:[...party.keys()]};
+   continue;
+  }
   const builders:Unit[]=[];
   for(const u of ready){
    if(site&&!g.interactionSpot(u,site))continue;
    builders.push(u);
-   if(builders.length>=Math.min(VOLUNTEER_RULES.partyAdults,adults.length-2))break;
+   if(builders.length>=limit)break;
   }
-  if(builders.length<VOLUNTEER_RULES.minAdults)continue;
+  if(builders.length<minimum)continue;
   const members=withKids(g,builders).filter(id=>!busy.has(id));
   return {hall:homes.find(b=>b.id===h.hall)!,name:h.name,builders,members};
+
  }
 }
 
@@ -473,12 +505,12 @@ export function formSurvey(g:Game){
  if(party?.motive==='land')consolidateLandRequests(g,party);
  if(!party){
   if((st.parties?.length??0)>=INCENTIVE_LIMITS.parties)return;
-  const crew=settlerCrew(g);
+  const crew=settlerCrew(g,undefined,false,true);
   if(crew)party=newParty(g,crew.hall,'land',crew.members,'Settlers from '+crew.name+' are seeking a new home.',undefined,true);
  }
  if(!party)return;
  if(party.reportId)dismissReport(g,party.reportId);
- party.reportId=0;party.approved='town';party.survey=true;party.retryAt=0;
+ party.reportId=0;party.approved='town';party.survey=true;party.direct=true;party.retryAt=0;
  delete party.site;delete party.manualSite;
  return party;
 }

@@ -1,5 +1,6 @@
 import {settleAtWorkface} from './workFace';
-import {draftCartCapacity,recordDraftCartDelivery,DRAFT_CART_RULES} from './draftCart';
+import {advanceEquipmentCraftProof,qualityForEquipment,recordEquipmentCompletion,equipmentQualityMultiplier,EQUIPMENT_CRAFT_RULES,validEquipmentCraftProof,type EquipmentCraftProof} from './equipmentCraft';
+import {draftCartCapacity,recordDraftCartDelivery,DRAFT_CART_RULES,identifyHandcart} from './draftCart';
 import {herdRules,isBovine} from './animalSpecies';
 import {packCapacityMultiplier} from './packAnimalState';
 import {SAILING_RULES,type SailRigOrder} from './sailingRules';
@@ -31,7 +32,7 @@ export const HAULAGE = {
 export const WHEEL_PRACTICE = 5;
 export type HaulageKind = keyof typeof HAULAGE;
 export type HaulageWork = {
-  kind: HaulageKind; progress: number; duration: number; workplace: number; paused?: boolean; vessel?:boolean; hullOrder?:HullOrder; sailRigOrder?:SailRigOrder; projectId?:number;
+  kind: HaulageKind; progress: number; duration: number; workplace: number; paused?: boolean; vessel?:boolean; hullOrder?:HullOrder; sailRigOrder?:SailRigOrder; projectId?:number;craftProof?:EquipmentCraftProof;
 };
 /** Paid materials and progress belong to the settlement project, independently
  * of a living assignee. Unit.haulageWork remains an executor compatibility view. */
@@ -296,13 +297,17 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
     return true;
   }
   settleAtWorkface(g,u,b,dt);
+  const before=job.progress;
   job.progress = Math.min(job.duration, job.progress + craftingEffort(u,dt,b) * predisposition(u).strength);
+  if(job.kind==='cart')advanceEquipmentCraftProof(job,u,b,job.progress-before);
   u.stride += Math.max(0, dt) * 5; u.facing = Math.atan2(b.x - u.x, b.z - u.z);
   u.workReason = `Making ${job.sailRigOrder?'sail rig':job.vessel?'riverboat':HAULAGE[job.kind].name.toLowerCase()} · ${Math.floor(100 * job.progress / job.duration)}%`;
   if (job.progress >= job.duration) {
     if(job.sailRigOrder){if(!finishSailRig(g,b,job.sailRigOrder)){u.workReason='Waiting for the same hull at its rigging dock';return true;}completeProject(g,u);u.haulageWork=undefined;u.order='idle';g.workBoard.reset();g.banner('Sail rig fitted to the same hull — board, raise sail and demonstrate a cargo return',5);return true;}
     if(job.vessel){if(!(job.hullOrder?.mode==='service'?completeHullService(g,b,job.hullOrder):launchRiverboat(g,b,job.hullOrder?.class))){u.workReason='Riverboat ready — waiting for clear launch water';return true;}completeProject(g,u);u.haulageWork=undefined;u.order='idle';g.workBoard.reset();if(u.team===0)g.banner('Riverboat launched. Select residents and board from this dock.',5);return true;}
-    completeProject(g,u);u.haulage = job.kind; u.haulageWork = undefined; u.order = 'idle';
+    completeProject(g,u);u.haulage = job.kind;
+    if(job.kind==='cart'){const quality=qualityForEquipment(g,u,b,'cart',job.craftProof);identifyHandcart(g,u,quality);recordEquipmentCompletion(g,u,b,'cart',job.craftProof);}
+    u.haulageWork = undefined; u.order = 'idle';
     u.workReason = `${HAULAGE[job.kind].name} ready — carrying capacity ×${HAULAGE[job.kind].capacity}`;
     g.workBoard.reset();
     if (u.team === 0) { g.banner(u.workReason, 4); g.onSfx('place'); }
@@ -313,7 +318,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
 /** Borrowing a caravan weapon does not leave the resident’s transport behind. (usesTransport now lives in forces/pace.ts.) */
 
 /** One real transport belongs to one civilian; no village-wide passive bonus. */
-function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return basketCapacityMultiplier(u,kind)*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity):1);}
+function loadCapacityMultiplier(u:HaulageUnit,kind:ResKind,maximum=false){return basketCapacityMultiplier(u,kind)*(u.boat?.phase==='aboard'?5:usesTransport(u)&&u.haulage?(u.haulage==='pack'?(draftCartCapacity(u,maximum)??(maximum?herdRules(u.packAnimal?.species??'goat').packMultiplier:packCapacityMultiplier(u))):HAULAGE[u.haulage].capacity*(u.haulage==='cart'?equipmentQualityMultiplier(u.cartIdentity?.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus):1)):1);}
 /** maximum is for validating already held loads, never for assigning new cargo. */
 export function carryingCapacity(u: HaulageUnit, kind: ResKind, maximum=false) {
   return GATHER[kind].carry*Math.max(0,loadCapacityMultiplier(u,kind,maximum)-equipmentLoadUnits(u)/CARRIED_LOAD_RULES.itemBatchUnits);
@@ -368,6 +373,7 @@ export function validHaulageUnit(v: unknown) {
     !Number.isSafeInteger(w.workplace) || Number(w.workplace) < 1 ||
     w.paused !== undefined && typeof w.paused !== 'boolean') return false;
   if(w.projectId!==undefined&&(!Number.isSafeInteger(w.projectId)||Number(w.projectId)<1))return false;
+  if(!validEquipmentCraftProof(w.craftProof,w.progress,w.duration)||w.kind!=='cart'&&w.craftProof!==undefined)return false;
   return w.kind === 'cart' ? v.haulage === 'sled'||w.projectId!==undefined&&v.haulage===undefined : v.haulage === undefined;
 }
 

@@ -26,11 +26,10 @@ export function findPath(
   const stamp = stampNow, cost = costBuf, from = fromBuf, seen = seenStamp, closed = closedStamp;
   let heapSize = 0;
   const gx = goal % width,
-    gz = Math.floor(goal / width);
-  const h = (id: number) => {
-    const x = Math.abs((id % width) - gx),
-      z = Math.abs(Math.floor(id / width) - gz);
-    return Math.max(x, z) + (Math.SQRT2 - 1) * Math.min(x, z);
+    gz = Math.floor(goal / width), height = grid.length / width;
+  const h = (x: number,z: number) => {
+    const dx = Math.abs(x - gx), dz = Math.abs(z - gz);
+    return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
   };
   const push = (id: number, f: number) => {
     if (heapSize === heapId.length) {
@@ -63,8 +62,20 @@ export function findPath(
     }
     return topId;
   };
+  // Relax in the original NW,N,NE,W,E,SW,S,SE order. Reuse the
+  // expanded cell's cardinal checks: every diagonal needs exactly those
+  // same two gates (walkable, not necessarily unclosed). Passing the known
+  // neighbour coordinates also avoids a modulus and division for every
+  // heuristic. Heap comparisons, cost arithmetic and budget are unchanged.
+  const relax=(id:number,n:number,x:number,z:number,diagonal:boolean,base:number)=>{
+    if(!grid[n]||closed[n]===stamp)return;
+    const g=base+(diagonal?Math.SQRT2:1)*(slope?WALK_SLOPE_COST[slope[n]]||1:1);
+    if(seen[n]!==stamp||g<cost[n]){
+      seen[n]=stamp;cost[n]=g;from[n]=id;push(n,g+h(x,z));
+    }
+  };
   seen[start] = stamp; cost[start] = 0; from[start] = -1;
-  push(start, h(start));
+  push(start, h(start % width,Math.floor(start / width)));
   while (heapSize && budget-- > 0) {
     const id = pop();
     if (closed[id] === stamp) continue;
@@ -74,29 +85,22 @@ export function findPath(
       for (let n = goal; n !== start; n = from[n]) path.push(n);
       return path.reverse();
     }
-    const x = id % width,
-      z = Math.floor(id / width);
-    for (let dz = -1; dz <= 1; dz++)
-      for (let dx = -1; dx <= 1; dx++) {
-        if (
-          (!dx && !dz) ||
-          x + dx < 0 ||
-          x + dx >= width ||
-          z + dz < 0 ||
-          z + dz >= grid.length / width
-        )
-          continue;
-        const n = id + dz * width + dx;
-        if (!grid[n] || closed[n] === stamp || (dx && dz && (!grid[id + dx] || !grid[id + dz * width])))
-          continue;
-        const g = cost[id] + (dx && dz ? Math.SQRT2 : 1) * (slope ? WALK_SLOPE_COST[slope[n]] || 1 : 1);
-        if (seen[n] !== stamp || g < cost[n]) {
-          seen[n] = stamp;
-          cost[n] = g;
-          from[n] = id;
-          push(n, g + h(n));
-        }
-      }
+    const x=id%width,z=Math.floor(id/width),base=cost[id];
+    const left=id-1,right=id+1,up=id-width,down=id+width;
+    const canLeft=x>0&&grid[left],canRight=x+1<width&&grid[right];
+    const canUp=z>0&&grid[up],canDown=z+1<height&&grid[down];
+    if(canUp){
+      if(canLeft)relax(id,up-1,x-1,z-1,true,base);
+      relax(id,up,x,z-1,false,base);
+      if(canRight)relax(id,up+1,x+1,z-1,true,base);
+    }
+    if(canLeft)relax(id,left,x-1,z,false,base);
+    if(canRight)relax(id,right,x+1,z,false,base);
+    if(canDown){
+      if(canLeft)relax(id,down-1,x-1,z+1,true,base);
+      relax(id,down,x,z+1,false,base);
+      if(canRight)relax(id,down+1,x+1,z+1,true,base);
+    }
   }
   return null;
 }
@@ -109,23 +113,36 @@ export function findPath(
 const SHARED_ROUTE_LIMIT=384,SHARED_ROUTE_CELL_LIMIT=48000;
 type SharedRoute={path:readonly number[]|null;cells:number};
 type SharedBucket={grid:Uint8Array;slope:Uint8Array|undefined;width:number;routes:Map<string,SharedRoute>};
-type SharedRoutes={revision:number;active:boolean;buckets:SharedBucket[];count:number;cells:number;hits:number;searches:number};
+type SharedRoutes={revision:number;active:boolean;buckets:SharedBucket[];order:Map<SharedRoute,{bucket:SharedBucket;key:string}>;count:number;cells:number;hits:number;searches:number};
 const sharedRoutes=new WeakMap<object,SharedRoutes>();
-export function beginSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=true;else sharedRoutes.set(owner,{revision:-1,active:true,buckets:[],count:0,cells:0,hits:0,searches:0});}
+export function beginSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=true;else sharedRoutes.set(owner,{revision:-1,active:true,buckets:[],order:new Map(),count:0,cells:0,hits:0,searches:0});}
 export function endSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=false;}
 export function resetSharedRoutes(owner:object){sharedRoutes.delete(owner);}
 export function sharedRouteStats(owner:object){const r=sharedRoutes.get(owner);return{hits:r?.hits??0,searches:r?.searches??0,entries:r?.count??0,cells:r?.cells??0};}
 export function findSharedPath(owner:object,revision:number,grid:Uint8Array,width:number,start:number,goal:number,budget=24000,slope?:Uint8Array):number[]|null{
  const r=sharedRoutes.get(owner);if(!r?.active)return findPath(grid,width,start,goal,budget,slope);
- if(r.revision!==revision){r.revision=revision;r.buckets=[];r.count=r.cells=0;}
+ if(r.revision!==revision){r.revision=revision;r.buckets=[];r.order.clear();r.count=r.cells=0;}
  let bucket=r.buckets.find(b=>b.grid===grid&&b.slope===slope&&b.width===width);
  if(!bucket){bucket={grid,slope,width,routes:new Map()};r.buckets.push(bucket);}
  const key=`${start}:${goal}:${budget}`,hit=bucket.routes.get(key);
- if(hit){r.hits++;return hit.path===null?null:hit.path.slice();}
+ if(hit){
+  r.hits++;
+  const recent=r.order.get(hit)!;r.order.delete(hit);r.order.set(hit,recent);
+  return hit.path===null?null:hit.path.slice();
+ }
  r.searches++;
  const path=findPath(grid,width,start,goal,budget,slope),cells=path?.length??0;
- if(cells>SHARED_ROUTE_CELL_LIMIT)return path;
- if(r.count>=SHARED_ROUTE_LIMIT||r.cells+cells>SHARED_ROUTE_CELL_LIMIT){r.buckets=[bucket];bucket.routes.clear();r.count=r.cells=0;}
- bucket.routes.set(key,{path:path?.slice()??null,cells});r.count++;r.cells+=cells;
+ if(cells>SHARED_ROUTE_CELL_LIMIT){if(!bucket.routes.size)r.buckets=r.buckets.filter(b=>b!==bucket);return path;}
+ // Keep hot supply/commute paths instead of flushing the whole cache when
+ // the 385th distinct request arrives. Evict only as much least-recently-used
+ // data as is necessary, for both the entry and total waypoint limits.
+ while(r.count>=SHARED_ROUTE_LIMIT||r.cells+cells>SHARED_ROUTE_CELL_LIMIT){
+  const oldest=r.order.entries().next().value;if(!oldest)break;
+  const [entry,location]=oldest;
+  r.order.delete(entry);location.bucket.routes.delete(location.key);
+  r.count--;r.cells-=entry.cells;
+  if(location.bucket!==bucket&&!location.bucket.routes.size)r.buckets=r.buckets.filter(b=>b!==location.bucket);
+ }
+ const entry={path:path?.slice()??null,cells};bucket.routes.set(key,entry);r.order.set(entry,{bucket,key});r.count++;r.cells+=cells;
  return path;
 }

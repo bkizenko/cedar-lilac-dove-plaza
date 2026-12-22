@@ -1,6 +1,6 @@
 import type {Game} from '@/game/sim';
 import type {Engine} from '@/game/engine';
-import type {Unit} from '@/game/types';
+import type {Unit,HudSnapshot} from '@/game/types';
 import {hearthLedger,territoryHall} from '@/game/settlements/hearthCap';
 import {isDependent} from '@/game/settlement';
 import {hasTaskCommitment} from '@/game/workCommitments';
@@ -28,12 +28,26 @@ export function scopeBuildings(g:Game,hallId:number|null){
   const h=territoryHall(halls,b);return h?.id===hallId&&Math.hypot(h.x-b.x,h.z-b.z)<=SCOPE_RADIUS;
  });
 }
+/** Only a live, completed, player-owned town hall changes the resource and command scope. */
+export function selectedTownHall(g:Game,selection:HudSnapshot['selection']){
+ return selection.kind==='building'&&selection.type==='townhall'&&selection.team===0&&selection.completed
+  ?scopeHalls(g).find(b=>b.id===selection.buildingId)?.id??null:null;
+}
+/** A direct hall click is already selected: do not clear it or issue another worker selection. */
+export function focusSelectedTown(engine:Engine,hallId:number){
+ const hall=scopeHalls(engine.game).find(b=>b.id===hallId);if(!hall)return false;
+ engine.activeSettlementHall=hallId;engine.focusMinimap(hall.x,hall.z);engine.pushHud();return true;
+}
 export function focusSettlement(engine:Engine,hallId:number|null){
- engine.activeSettlementHall=hallId;
+ if(hallId!==null){
+  const hall=scopeHalls(engine.game).find(b=>b.id===hallId);if(!hall)return;
+  if(engine.isWorkerSession)engine.setWorkerSelection({selectedUnitIds:[],selectedBuildingId:hall.id});
+  else engine.game.selectEntity(hall);
+  focusSelectedTown(engine,hall.id);return;
+ }
+ engine.activeSettlementHall=null;
  if(engine.isWorkerSession)engine.setWorkerSelection({selectedUnitIds:[]});else engine.clearSelection();
- if(hallId===null)engine.focusHome();
- else{const hall=scopeHalls(engine.game).find(b=>b.id===hallId);if(hall)engine.focusMinimap(hall.x,hall.z);}
- engine.pushHud();
+ engine.focusHome();engine.pushHud();
 }
 export function focusResident(engine:Engine,person:Unit){
  if(engine.isWorkerSession)engine.setWorkerSelection({selectedUnitIds:[person.id]});

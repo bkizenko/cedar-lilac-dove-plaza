@@ -14,6 +14,7 @@ import {validMethodRecordPickups} from './methodRecordPickup';
 import {validMethodRecordTrades} from './methodRecordTrade';
 import {validMethodRecords,reconcileMethodRecords} from './methodRecords';
 import {validDraftCarts} from './draftCart';
+import {validEquipmentCraftState} from './equipmentCraft';
 import {bindWildCraftLoad,bindCopperSmeltLoad,bindIronSmeltLoad} from './carriedLoad';
 import {validCraftingPractice} from "./crafting";
 import{validPenBeddingState,reconcilePenBedding,initializePenBeddingTracking}from'./penBedding';
@@ -26,7 +27,7 @@ import {validPackPastureOrders} from './packPasture';
 import {herdRules,isDraftSpecies,herdGestation,herdMaturity} from './animalSpecies';
 import {validPackAnimal,validPackHarness} from './packAnimalState';
 import {validWeaponCargoState,reconcileWeaponCargo} from './weaponCargo';
-import {restoreCargoRecoveryCommitments} from './stolenCargo';
+import {reconcileLoadedCargo,restoreCargoRecoveryCommitments} from './stolenCargo';
 import {validFarmToolCargo,reconcileFarmToolCargo} from './farmToolCargo';
 import {validHullLossRecovery} from './hullLossRecovery';
 import {validSailingState,reconcileSailRigProjects} from './boatSailing';
@@ -82,6 +83,9 @@ import {validGuardDuties} from './guardDuty';
 import {validArmingCall} from './armingCall';
 import {validSquads} from './squads';
 import {validTownTrade} from './townExchange';
+import {validHomeDwelling} from './settlements/householdHomes';
+import {validTownResourceDelivery,validTownResourceFlow} from './townResourceDelivery';
+
 import {validFocusMode} from './focusModes';
 import {validLighting} from './lighting';
 import {validRaidReports} from './raidReports';
@@ -291,6 +295,7 @@ const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
   ["validPackPastureOrders",s=>validPackPastureOrders(s)],
   ["validPackJourneySupplies",s=>validPackJourneySupplies(s)],
   ["validDraftCarts",s=>validDraftCarts(s)],
+  ["validEquipmentCraftState",s=>validEquipmentCraftState(s)],
   ["validCopperStudies",s=>validCopperStudies(s)],
   ["validTradedTeaching",s=>validTradedTeaching(s)],
   ["validArmorRepairs",s=>validArmorRepairs(s)],
@@ -433,6 +438,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validPackPastureOrders(s))fail("validPackPastureOrders");
   if(!validPackJourneySupplies(s))fail("validPackJourneySupplies");
   if(!validDraftCarts(s))fail("validDraftCarts");
+  if(!validEquipmentCraftState(s))fail("validEquipmentCraftState");
   if(s.cattleVersion!==undefined&&s.cattleVersion!==1)fail("s.cattleVersion!==undefined&&s.cattleVersion!==1");
   if(!Array.isArray(s.buildings)||s.buildings.some((b:any)=>b?.townTrade!==undefined&&(b.type!=='townhall'||b.townTrade?.to===b.id||!validTownTrade(b.townTrade))))fail('Invalid town shipment');
   if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
@@ -449,7 +455,10 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validSitePreparationState(s))fail("validSitePreparationState");
   if(!validBuildingMaintenance(s))fail("validBuildingMaintenance");
   if(!validTowerPlatformState(s))fail("validTowerPlatformState");
-  if(!strict)scrubTradeState(s);
+  if(!strict){
+    if(!reconcileLoadedCargo(s))fail("validDroppedCargoState");
+    scrubTradeState(s);
+  }
   if(!validCoastalTradeState(s))fail("validCoastalTradeState");
   if(!validCommunityHandovers(s))fail("validCommunityHandovers");
   if(!validHandoverAssets(s))fail("validHandoverAssets");
@@ -719,6 +728,7 @@ function validateGamePayload(raw: unknown, strict=false) {
         !num(u.emergency.until) ||
         typeof u.emergency.autoArmed !== "boolean" ||
         (u.emergency.defending !== undefined && typeof u.emergency.defending !== "boolean") ||
+        (u.emergency.rush !== undefined && typeof u.emergency.rush !== "boolean") ||
         (u.emergency.rallyHall!==undefined&&(!Number.isSafeInteger(u.emergency.rallyHall)||u.emergency.rallyHall<1)) ||
         typeof u.emergency.jobLock !== "boolean" ||
         ![null, "food", "wood", "stone", "copper", "iron"].includes(u.emergency.job)
@@ -780,6 +790,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       fail("![ idle, move, gather, return, attack, attackmove, hold, trade, …");
     if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
+    if(!validTownResourceDelivery(u.townResourceDelivery,s.time))fail("Invalid town material delivery");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");
     if(u.foundingJourney!==undefined){const m=u.foundingJourney;if(!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.leader!=="boolean"||(m.timber!==undefined&&(!Number.isSafeInteger(m.timber)||m.timber<20||m.timber>100000))||(m.rations!==undefined&&(!num(m.rations)||m.rations<0||m.rations>48)))fail("!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.…");}
@@ -788,6 +799,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.fatigue!==undefined&&(!num(u.fatigue)||u.fatigue<0||u.fatigue>1))fail("u.fatigue!==undefined&&(!num(u.fatigue)||u.fatigue<0||u.fatigue>1)");
     if(u.resting!==undefined&&typeof u.resting!=="boolean")fail("u.resting!==undefined&&typeof u.resting!==boolean");
     if(u.huntTrail!==undefined){const h=u.huntTrail;if(!obj(h)||!Number.isSafeInteger(h.animal)||h.animal<1||h.animal>=s.nextId||![h.x,h.z,h.seenAt,h.expiresAt].every(num)||Math.abs(h.x)>HALF+40||Math.abs(h.z)>HALF+40||h.seenAt<0||h.seenAt>s.time||h.expiresAt<h.seenAt||h.expiresAt>h.seenAt+HUNTING_TRACKING_RULES.memorySeconds+.001||(h.searchStartedAt!==undefined&&(!num(h.searchStartedAt)||h.searchStartedAt<h.seenAt||h.searchStartedAt>s.time)))fail("!obj(h)||!Number.isSafeInteger(h.animal)||h.animal<1||h.animal>=s.nextId||![h.x,…");}
+    if(!validHomeDwelling(u.homeDwelling))fail("Invalid home dwelling");
     if(u.shelterId!==undefined&&(!Number.isSafeInteger(u.shelterId)||u.shelterId<1))fail("u.shelterId!==undefined&&(!Number.isSafeInteger(u.shelterId)||u.shelterId<1)");
     if(!validCarriedFood(u))fail("!validCarriedFood(u)");
     if(u.carryFood!==undefined&&!FOOD_KINDS.includes(u.carryFood))fail("u.carryFood!==undefined&&!FOOD_KINDS.includes(u.carryFood)");
@@ -821,6 +833,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.visit!==undefined&&(!obj(u.visit)||!rivalTeam(u.team)||!["outbound","waiting","return"].includes(u.visit.phase)||!num(u.visit.wait)||u.visit.wait<0||u.visit.wait>121))fail("u.visit!==undefined&&(!obj(u.visit)||!rivalTeam(u.team)||![outbound,waiting,…");
     if(u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||!["food","wood","stone","copper","iron"].includes(u.visit.wanted)||u.visit.phase==="waiting"))fail("u.visit?.team!==undefined&&(!rivalTeam(u.visit.team)||u.visit.team===u.team||![…");
     if(u.visit?.wanted!==undefined&&u.visit.team===undefined)fail("u.visit?.wanted!==undefined&&u.visit.team===undefined");
+    if(u.visit?.loading!==undefined){const l=u.visit.loading;if(!obj(l)||Object.keys(l).some(k=>!['offered','amount','until'].includes(k))||u.visit.phase!=='outbound'||!['food','wood','stone','copper','iron'].includes(l.offered)||l.offered===u.visit.wanted||!Number.isInteger(l.amount)||l.amount<4||l.amount>512||!num(l.until)||l.until<0||l.until>s.time+180||u.carry!==0||u.carryType!==null||u.carryFoodLots!==undefined||u.settlementJourney?.owner!==(u.visit.team??0))fail("invalid unpaid rival visit loading intent");}
+
     if(!validTradeLoadingUnit(u))fail("!validTradeLoadingUnit(u)");
     if(u.foodRole!==undefined&&u.foodRole!==true)fail("u.foodRole!==undefined&&u.foodRole!==true");
     if(u.customOffer!==undefined&&typeof u.customOffer!=="boolean")fail("u.customOffer!==undefined&&typeof u.customOffer!==boolean");
@@ -905,6 +919,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       )
         fail("b.crop.planted < 0 || b.crop.planted > 1 || b.crop.tended < 0 || b.crop.tended >…");
     }
+    if(!validTownResourceFlow(b.townResourceFlow)||b.townResourceFlow!==undefined&&b.type!=='townhall')fail("Invalid town material receipt");
     if(b.type==="bridge"&&b.bridge===undefined)fail("b.type===bridge&&b.bridge===undefined");
     if(b.bridge!==undefined){
       const span=b.bridge;if(b.type!=="bridge"||!obj(span))fail("b.type!==bridge||!obj(span)");numbers(span,["ax","az","bx","bz"]);
@@ -915,7 +930,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       const maxLength=span.kind&&span.kind!=='beam'?BRIDGE_TECHNIQUES[span.kind as 'arch'].maxSpan:MAX_BRIDGE_SPAN;
       if(length<5||length>maxLength||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+span.bz)/2-b.z)>.01||[span.ax,span.az,span.bx,span.bz].some(v=>Math.abs(v)>HALF-4))fail("length<5||length>maxLength||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+sp…");
     }
-    if(b.excavation!==undefined){const e=b.excavation;if(!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remaining>1200||e.dug<0||e.dug>1200||e.quality<.65||e.quality>1.65||(e.prospected!==undefined&&(!Number.isInteger(e.prospected)||e.prospected<0||e.prospected>31)))fail("!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remai…");}
+    if(b.excavation!==undefined){const e=b.excavation;if(!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remaining>1200||e.dug<0||e.dug>1200||e.quality<.65||e.quality>1.65||(e.prospected!==undefined&&(!Number.isInteger(e.prospected)||e.prospected<0||e.prospected>63)))fail("!obj(e)||!num(e.remaining)||!num(e.dug)||!num(e.quality)||e.remaining<0||e.remai…");}
     if (!(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)) fail("!(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)");
     numbers(b, ["hp", "maxHp", "w", "d", "cd", "build"]);
     if(expandablePlot(b.type)&&!validPlot(b.type,b))fail("expandablePlot(b.type)&&!validPlot(b.type,b)");
@@ -946,7 +961,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal"].includes(n.kind))))fail("lodes invalid");
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
@@ -960,7 +975,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

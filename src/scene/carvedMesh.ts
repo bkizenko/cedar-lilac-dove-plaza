@@ -107,10 +107,8 @@ export function buildCarvedMesh(spec:BuildingSpec,tier:LodTier,opt:MeshSelect={}
  return {positions,normals,uvs,colors,grain,bm,triangles,bounds};
 }
 
-/** Far-distance impostor card: two crossed vertical quads sized to the
- * building silhouette, coloured by the dominant roof/wall swatches. Used
- * beyond the far LOD distance (tier 3) so a distant village costs 4
- * triangles per building in one instanced draw. */
+/** Far-distance solid proxy: scaled to the building silhouette. All proxies
+ * remain in one instanced draw, even when geometry-budget pressure demotes them. */
 export type ImpostorCard={width:number;depth:number;eave:number;height:number;wall:CarvedMaterialId;roof:CarvedMaterialId};
 export function impostorCard(spec:BuildingSpec):ImpostorCard{
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=0,eave=0;const area=new Map<CarvedMaterialId,number>();let roof:CarvedMaterialId='thatch';let roofArea=-1;
@@ -124,4 +122,4 @@ export function impostorCard(spec:BuildingSpec):ImpostorCard{
  const fw=spec.footprint.w,fd=spec.footprint.d;
  return {width:Math.min(fw,Math.max(.5,maxX-minX)),depth:Math.min(fd,Math.max(.5,maxZ-minZ)),eave:eave||maxY*.6,height:maxY,wall,roof};
 }
-export const IMPOSTOR_TRIANGLES=4;
+export const IMPOSTOR_TRIANGLES=14;

@@ -20,6 +20,7 @@ import {ensureRulers} from '../rulersRuntime';
 import type {HallRecord} from './schema';
 import {secedeHall} from './secession';
 import {setHallCharter} from './daughter';
+import {TERM_DEFS} from './terms';
 
 export const DECISION_RULES={expirySeconds:300,cause:'settlements:breakaway',noticeCause:'settlements:autonomous'} as const;
 export const HALL_CHOICES=['concede','tribute','coerce','recognise','wait','regrant'] as const;
@@ -28,6 +29,10 @@ export type DecisionResult={ok:boolean;reason:string;team?:number};
 const R=BREAKAWAY_RULES;
 export const optionId=(hall:number,c:HallChoice)=>`settlements:${hall}:${c}`;
 const hallName=(g:Game,hall:number)=>g.state.communities?.find(c=>c.hall===hall)?.name??'A hall';
+const grievance=(rec:HallRecord)=>{
+ const t=rec.terms.filter(t=>t.value<0).sort((a,b)=>a.value-b.value)[0];
+ return t?TERM_DEFS[t.id].label+' ('+t.value+'). '+TERM_DEFS[t.id].lever+'.':'Review its loyalty in Halls.';
+};
 const armed=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
 /** Armed adults of the player who could march (not prisoners, not dependents, not already on an errand). */
 export const readyFighters=(g:Game)=>g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&armed(u)&&!isDependent(g,u)&&!u.expedition&&!u.envoy&&!u.visit).length;
@@ -35,14 +40,14 @@ export function choiceLabels(g:Game,stage:'autonomous'|'breakaway'):{id:HallChoi
  const fight=readyFighters(g),t=g.tribe(0),pay=t.food>=R.concedeFood&&t.wood>=R.concedeWood;
  const concede={id:'concede' as const,label:`Concede: goods and a hearing (${R.concedeFood} food, ${R.concedeWood} wood)${pay?'':' - cannot pay now'}`};
  if(stage==='autonomous')return[concede,{id:'regrant',label:'Regrant as a chartered town (+10, levy at most light)'},{id:'wait',label:'Wait'}];
- return[{id:'recognise',label:'Recognise: it becomes a friendly society'},{id:'tribute',label:'Accept tribute: it governs itself and pays a light levy'},
-  {id:'coerce',label:`Coerce: march ${R.coerceFighters} fighters on it (a contest; failure makes it hostile)${fight>=R.coerceFighters?'':' - not enough ready fighters'}`},concede];
+ return[{id:'recognise',label:'Recognise independence'},{id:'tribute',label:'Accept tribute'},
+  {id:'coerce',label:`March ${R.coerceFighters} fighters${fight>=R.coerceFighters?'':' - not enough ready fighters'}`},concede];
 }
 /** Files the breakaway decision (once per breakaway). */
 export function fileBreakawayDecision(g:Game,rec:HallRecord,hall:Building){
  if(rec.decision||rec.conflictUntil!==undefined)return;
  const now=g.state.time,expiresAt=now+DECISION_RULES.expirySeconds,name=hallName(g,rec.hall);
- const text=`${name} has broken away. Answer before it leaves on its own: recognise it, accept tribute, coerce it or concede.`;
+ const text=`${name} claims independence. ${grievance(rec)}`;
  const row=fileReport(g,{scope:{kind:'village',hallId:rec.hall},severity:'decision',cause:DECISION_RULES.cause,text,jump:{x:hall.x,z:hall.z},
   options:choiceLabels(g,'breakaway').map(o=>({id:optionId(rec.hall,o.id),label:o.label})),expiresAt});
  if(!row){g.banner(text,6);remember(g,0,'breakaway',`${name} broke away and awaits an answer`);}
@@ -50,7 +55,7 @@ export function fileBreakawayDecision(g:Game,rec:HallRecord,hall:Building){
 }
 /** Files the autonomous notice (a report when the realm is on; a banner otherwise). */
 export function fileAutonomousNotice(g:Game,rec:HallRecord,hall:Building){
- const name=hallName(g,rec.hall),text=`${name} acts on its own authority: it manages local work and the levy has stopped.`;
+ const name=hallName(g,rec.hall),text=`${name} is still within your realm, but withholds tribute. ${grievance(rec)}`;
  const row=fileReport(g,{scope:{kind:'village',hallId:rec.hall},severity:'alarm',cause:DECISION_RULES.noticeCause,text,jump:{x:hall.x,z:hall.z},
   options:choiceLabels(g,'autonomous').map(o=>({id:optionId(rec.hall,o.id),label:o.label}))});
  if(!row){g.banner(text,5);remember(g,0,'breakaway',`${name} acts on its own authority`);}
@@ -60,7 +65,7 @@ function notice(g:Game,hall:number){
 }
 export function hallAnswerPending(g:Game,r:HallRecord){
  if(r.secede||r.conflictUntil!==undefined||r.intent==='daughter')return false;
- if(r.stage==='breakaway')return !!r.decision&&r.decision.expiresAt>g.state.time;
+ if(r.stage==='breakaway')return r.allegiance===0&&!!r.decision&&r.decision.expiresAt>g.state.time;
  return r.stage==='autonomous'&&r.resolution!=='tributary'&&(!g.state.realm||!!notice(g,r.hall));
 }
 function clearNotice(g:Game,hall:number){const row=notice(g,hall);if(row)dismissReport(g,row.id);}
@@ -72,6 +77,7 @@ export function answerHallDecision(g:Game,hall:number,choice:HallChoice):Decisio
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  const rec=st.halls.find(h=>h.hall===hall);if(!rec)return{ok:false,reason:'Not one of your tracked halls'};
  const name=hallName(g,hall),now=g.state.time;
+ if(rec.stage==='breakaway'&&rec.allegiance>0&&choice!=='regrant')return{ok:false,reason:'The town no longer claims independence'};
  if(rec.secede||(rec.decision&&now>=rec.decision.expiresAt))return{ok:false,reason:'This hall is no longer waiting for an answer'};
  if(rec.conflictUntil!==undefined&&choice!=='wait')return{ok:false,reason:'Fighters are already contesting this hall'};
  switch(choice){

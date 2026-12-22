@@ -1,11 +1,11 @@
 /**
  * Allegiance terms (DESIGN-languages-civs-settlements.md section 5.2). Pure: every term is a function of a plain HallView and a RealmContext,
  * with a declared range, a cause line and a lever the player can act on. Base 60; Allegiance = clamp(60 + sum of terms, 0, 100).
- * The stage machine is breakaways.ts unchanged: stageStep(current, 1 - allegiance/100).
+ * Player halls use distinct stages: unrest, loss of direct authority, then a disputed claim to independence at zero allegiance.
  * Extra term (Boris 21:57): 'frontier' (Frontier pressure) -6..+6. A claim next to a rival that is backed by guards holds the hall;
  * the same claim left bare drifts. Common threat (a hostile society within reach, +0..8) is a separate hold.
  */
-import {BREAKAWAY_RULES,stageStep,type Stage} from '../breakaways';
+import {BREAKAWAY_RULES,type Stage} from '../breakaways';
 import {clamp01} from '../rulerCore';
 import {CHARTER_DEFS,charterBonus,effectiveLevy,isTracked} from './charters';
 import {overstretchPull} from './capacity';
@@ -79,6 +79,7 @@ export function computeTerms(v:HallView,ctx:RealmContext):TermRow[]{
  const dist=routePressure(m)/20;
  const ratio=v.capitalResidents>0?v.residents/v.capitalResidents:0,size=clamp01((ratio-T.sizeFrom)/(T.sizeTo-T.sizeFrom));
  const feeds=v.residents>=R.minResidents?clamp01(v.selfSufficiency):0;
+ const selfGoverning=v.charter==='town';
  const neglectRaw=8*clamp01(v.hunger)+(v.raidedUnrelieved?5:0)+2*Math.max(0,v.expiredRequests);
  const stranger=T.strangerShare*clamp01(v.foreignShare)+T.strangerDialect*clamp01(v.dialectDistance);
  const amb=v.governor?clamp01((v.governor.ambition-T.ambitionFrom)/(100-T.ambitionFrom)):0;
@@ -91,10 +92,10 @@ export function computeTerms(v:HallView,ctx:RealmContext):TermRow[]{
  const close=frontierCloseness(v.frontier.rivalMeters),claim=clamp01(v.frontier.claimStrength),frontier=close*(12*claim-6);
  const over=overstretchPull(ctx.load,ctx.capacity,v.charter);
  const out:TermRow[]=[
-  row('distance',-20*dist,dist>0?`${Math.round(m)} m of road from the capital`:'close to the capital'),
+  row('distance',-(selfGoverning?10:20)*dist,dist>0?`${Math.round(m)} m of road from the capital`:'close to the capital'),
   row('overstretch',over,over<0?`the realm carries ${ctx.load} halls on capacity ${ctx.capacity}`:`within administrative capacity (${ctx.capacity})`),
-  row('size',-12*size,size>0?`${v.residents} residents against ${v.capitalResidents} at the capital`:'much smaller than the capital'),
-  row('feedsItself',-8*feeds,feeds>0?`it feeds itself (${pct(feeds)})`:'it still leans on the capital'),
+  row('size',selfGoverning?0:-12*size,selfGoverning?'a chartered town can grow without challenging the capital':size>0?`${v.residents} residents against ${v.capitalResidents} at the capital`:'much smaller than the capital'),
+  row('feedsItself',selfGoverning?0:-8*feeds,selfGoverning?'local production is part of its charter':feeds>0?`it feeds itself (${pct(feeds)})`:'it still leans on the capital'),
   row('levy',T.levyPull[lv],lv>0?`${['','light','normal','heavy'][lv]} levy`:'no levy'+(v.levy>lv?` (the ${v.charter} charter allows none higher)`:'')),
   row('neglect',-neglectRaw,neglectRaw>0?[v.hunger>0?'hunger here':'',v.raidedUnrelieved?'raided with no relief sent':'',v.expiredRequests>0?`${v.expiredRequests} request(s) left to expire`:''].filter(Boolean).join(', '):'nothing neglected'),
   row('strangers',-stranger,stranger>0?`${pct(clamp01(v.foreignShare))} of residents born elsewhere; dialect ${pct(clamp01(v.dialectDistance))} apart`:'residents are the capital\'s own'),
@@ -123,8 +124,29 @@ export const topTerms=(terms:readonly TermRow[],n=3):TermRow[]=>terms.filter(t=>
 export const allegianceOf=(sum:number):number=>Math.round(Math.max(0,Math.min(100,ALLEGIANCE_BASE+sum))*10)/10;
 /** Pressure fed to stageStep: 1 - allegiance/100. */
 export const pressureFromAllegiance=(a:number):number=>1-a/100;
-/** One warned stage per call, with the existing hysteresis (breakaways.ts stageStep, unchanged). */
-export const stageFor=(cur:Stage,allegiance:number):Stage=>stageStep(cur,pressureFromAllegiance(allegiance));
+/** Unrest is not secession. Only zero allegiance can advance to actual breakaway.
+ * Separate thresholds and hysteresis prevent ordinary fluctuations changing control. */
+export const PLAYER_STAGE_RULES={restive:45,autonomous:20,breakaway:0,recovery:10,zeroSeconds:300} as const;
+export function stageFor(cur:Stage,allegiance:number):Stage{
+ const R=PLAYER_STAGE_RULES;
+ switch(cur){
+  case 'loyal':return allegiance<=R.restive?'restive':'loyal';
+  case 'restive':return allegiance<=R.autonomous?'autonomous':allegiance>R.restive+R.recovery?'loyal':'restive';
+  case 'autonomous':return allegiance<=0?'breakaway':allegiance>R.autonomous+R.recovery?'restive':'autonomous';
+  case 'breakaway':return allegiance>0?'autonomous':'breakaway';
+ }
+}
+/** A mature, sustainable town with a real grievance or distinct regional interests
+ * can make an independence claim, but only after sustained zero allegiance. */
+export function independenceReady(v:HallView,age:number,zeroFor:number):boolean{
+ const grievance=v.raidedUnrelieved||v.expiredRequests>0||v.hunger>=.35||
+  v.coercedAge!==undefined&&v.coercedAge<900||v.foreignPost&&v.foreignInfluence>=.5;
+ const distinct=v.dialectDistance>=.25||v.foreignShare>=.35||
+  (v.governor?.ambition??0)>=70;
+ const detached=v.routeMetres>=400&&v.linkScore<.35&&(v.aidAge===undefined||v.aidAge>=900)&&!v.kinSeat;
+ return age>=600&&zeroFor>=PLAYER_STAGE_RULES.zeroSeconds&&v.residents>=BREAKAWAY_RULES.minResidents&&
+  v.selfSufficiency>=.5&&(grievance||detached&&distinct);
+}
 
 /** Full evaluation. An untracked hall (daughter city; outpost under 6 residents) has no politics: no terms, Allegiance 100, no pressure. */
 export function evaluateHall(v:HallView,ctx:RealmContext):HallEvaluation{

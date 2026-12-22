@@ -49,9 +49,15 @@ export function planBridge(g:Game,x:number,z:number,opts?:{maxSpan?:number;accep
 }
 
 export function onBridge(span:BridgeSpan,x:number,z:number,margin=0){
-  const dx=span.bx-span.ax,dz=span.bz-span.az,length=Math.hypot(dx,dz);
-  const along=((x-span.ax)*dx+(z-span.az)*dz)/length;
-  const across=Math.abs((x-span.ax)*dz-(z-span.az)*dx)/length;
+  const dx=span.bx-span.ax,dz=span.bz-span.az,px=x-span.ax,pz=z-span.az;
+  // Walk/raster queries are usually hundreds of metres from every bridge.
+  // Reject only outside a deliberately wider axis envelope than the deck
+  // (including custom margins); retain the identical projection at its edges.
+  const pad=BRIDGE_WIDTH+2*Math.abs(margin);
+  if(Math.abs(px)>Math.abs(dx)+pad||Math.abs(pz)>Math.abs(dz)+pad)return false;
+  const length=Math.hypot(dx,dz);
+  const along=(px*dx+pz*dz)/length;
+  const across=Math.abs(px*dz-pz*dx)/length;
   return along>=-margin&&along<=length+margin&&across<=BRIDGE_WIDTH/2-margin;
 }
 /** Freeboard of the deck over the highest water under it (renderer and sim share this). */

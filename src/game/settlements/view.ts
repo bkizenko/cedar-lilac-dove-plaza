@@ -37,13 +37,13 @@ const hallName=(g:Game,hall:number)=>g.state.communities?.find(c=>c.hall===hall)
 const rivalName=(g:Game,team:number)=>g.tribe(team)?.name??`society ${team}`;
 
 /** What each stage of strain means for the player, in the player's terms. */
-export const STAGE_LABEL:Record<Stage,string>={loyal:'Loyal',restive:'Restive',autonomous:'Autonomous',breakaway:'Breaking away'};
+export const STAGE_LABEL:Record<Stage,string>={loyal:'Loyal',restive:'Restive',autonomous:'Withholding levy',breakaway:'Breaking away'};
 export const STAGE_LINE:Record<Stage,string>={
- loyal:'It follows your orders.',restive:'People grumble. Orders are slower and it may refuse the levy.',
- autonomous:'It manages local work. You can still place buildings, concede or regrant its charter.',breakaway:'It is leaving. You must recognise it, take tribute, march on it or concede.'};
+ loyal:'Part of your realm; local work can govern itself.',restive:'People grumble. Orders are slower and it may refuse the levy.',
+ autonomous:'Still part of your realm. It withholds tribute until its grievances ease.',breakaway:'Claims independence. Your decision is needed.'};
 export type AllegianceBand='secure'|'wavering'|'strained'|'failing';
-/** The bar's colour band: breakaway steps are at pressure .35 / .55 / .75, that is allegiance 65 / 45 / 25. */
-export const allegianceBand=(a:number):AllegianceBand=>a>=65?'secure':a>=45?'wavering':a>=25?'strained':'failing';
+/** Match the actual unrest, autonomy and zero-allegiance thresholds. */
+export const allegianceBand=(a:number):AllegianceBand=>a>45?'secure':a>20?'wavering':a>0?'strained':'failing';
 export const LEVY_LABEL=['No levy','Light levy','Normal levy','Heavy levy'] as const;
 
 export type TermLine={id:TermId;label:string;kind:'pull'|'hold';value:number;text:string;lever:string;/** 0..1 of the term's own range */size:number};

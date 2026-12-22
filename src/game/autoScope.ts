@@ -1,3 +1,19 @@
+import type {GameState,Building} from './types';
+/** Owned satellite sites are handled by their own village work planner.
+ * Keep capital and unassigned/legacy sites in the imperial construction lane. */
+export function capitalWorksites(s:GameState,team:number):Building[]{
+ const own=s.buildings.filter(b=>b.team===team&&b.hp>0),st=s.settlements;if(team!==0||!st)return own;
+ const ids=new Set([st.capital,...st.halls.filter(r=>!r.intent).map(r=>r.hall)]);
+ const halls=own.filter(b=>b.type==='townhall'&&ids.has(b.id));
+ if(!halls.some(b=>b.id===st.capital))return own;
+ return own.filter(b=>{
+  let nearest:Building|undefined,dist=Infinity;
+  for(const h of halls){const d=(h.x-b.x)**2+(h.z-b.z)**2;if(d<dist||d===dist&&h.id<(nearest?.id??Infinity)){dist=d;nearest=h;}}
+  // Local planner's scope radius is bounded. A remote non-hall structure
+  // outside every town's scope still belongs to the imperial lane.
+  return !nearest||nearest.id===st.capital||dist>90**2;
+ });
+}
 /** Auto work maintains a shared-routes village. Full autonomy separately authorizes construction.
  *  Every auto planner that lays a new building for team 0 asks here first; rivals, civs and default/hash worlds are unchanged. Tests of the old growth planner set startsNewBuildings=true. */
 export const autoScope={startsNewBuildings:false};
@@ -6,7 +22,7 @@ export function autoMayStartBuilding(g:{state:import('./types').GameState},team:
  const s=g.state;
  if(!s.fullAutonomy)return autoScope.startsNewBuildings||s.worldOptions?.flowFieldVersion!==1;
  // Never spend another site's materials while the player is choosing a site or while a job is outstanding.
- return !!s.autoWorkEnabled&&!s.placing&&!s.founding&&!s.buildings.some(b=>b.team===0&&b.hp>0&&!b.planPaused&&
+ return !!s.autoWorkEnabled&&!s.placing&&!s.founding&&!capitalWorksites(s,team).some(b=>!b.planPaused&&!b.sitePreparation?.paused&&
   (b.build<1||b.plannedCost||b.expansion||b.renovation));
 }
 

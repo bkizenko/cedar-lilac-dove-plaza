@@ -2,6 +2,7 @@ import {useActionFeedback,FeedbackList} from './council/useActionFeedback';
 import type {Engine} from '../game/engine';
 import {useOwnerReadModels} from './useOwnerReadModels';
 import {GovernanceCard} from './council/GovernanceCard';
+import {AdvisorControls} from './hearth/AdvisorControls';
 import {CouncilPanelClassic} from './council/CouncilPanelClassic';
 import {PartiesCard,ElderCounselLine,HandoverCard,FameFeed,NeighbourNews,FactionsStrip,GloryBars,Card} from './council/CouncilParts';
 import {CapitulationTerms} from './council/CapitulationTerms';
@@ -23,12 +24,13 @@ export function CouncilPanel({engine}:{engine:Engine}){
  const [layout,setLayout]=useCouncilLayout();
  const read=useOwnerReadModels(engine,[QUERY,QELDER]),res=read(QUERY),c=res.model?.council,elder=read(QELDER).model?.elder;
  const fb=useActionFeedback(engine);
- if(layout==='classic')return <><LayoutToggle layout={layout} set={setLayout}/><CouncilPanelClassic engine={engine}/></>;
+ if(layout==='classic')return <><LayoutToggle layout={layout} set={setLayout}/><AdvisorControls engine={engine}/><CouncilPanelClassic engine={engine}/></>;
  if(!c)return <p className="text-xs text-parchment-dim">{res.issue}</p>;
- if(!c.enabled)return <><CapitulationTerms engine={engine}/><GovernanceCard engine={engine}/><MindCard engine={engine}/><StandingsCard engine={engine}/><p className="text-xs text-parchment-dim">This village predates ruling houses.</p></>;
+ if(!c.enabled)return <><AdvisorControls engine={engine}/><CapitulationTerms engine={engine}/><GovernanceCard engine={engine}/><MindCard engine={engine}/><StandingsCard engine={engine}/><p className="text-xs text-parchment-dim">This village predates ruling houses.</p></>;
  const marry=(team:number,kind:'marry-houses'|'foster-houses'|'exchange-hostages'='marry-houses')=>fb.send({kind,team});
  return <section aria-label="Council" className="mt-2 space-y-2 text-xs">
   <LayoutToggle layout={layout} set={setLayout}/>
+  <AdvisorControls engine={engine}/>
   <CapitulationTerms engine={engine}/>
   <GovernanceCard engine={engine}/>
   <MindCard engine={engine}/><StandingsCard engine={engine}/>

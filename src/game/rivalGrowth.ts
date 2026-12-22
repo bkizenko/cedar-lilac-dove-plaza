@@ -22,6 +22,8 @@ import {rivalDifficulty} from './difficulty';
 import {societyMaySpend} from './societyRuntime';
 import {buildingCost} from './construction';
 import type {Game} from './sim';
+import {foodInventory} from './pantry';
+import {productionFuelAvailable} from './mealFuel';
 
 export const RIVAL_GROWTH_RULES={baseForageReach:70,extraForageReach:110,headroomBase:1,headroomPerGrowth:2,headroomCap:7,
  sowingCrewShare:.5,sowingPush:260,threshFieldsNeeded:2,maxFloors:2,secondFloorSheaves:96,cerealWorkersPerAdults:4,cerealWorkersMax:4,threshReviewSeconds:30,firstBirthSeconds:60,retrySeconds:45,fullHouseFactor:2.2,tightHouseFactor:1.3} as const;
@@ -98,6 +100,17 @@ export function developRivalThreshing(g:Game,team:number):boolean{
  const hall=g.campOf(team),spot=g.findOpenSpot(hall.x,hall.z,'threshingFloor',team);
  return !!spot&&g.placeBuilding('threshingFloor',spot.x,spot.z,team);
 }
+/** A food deficit may actually be missing firewood, not missing harvests.
+ * Keep one essential fuel worker (two in a mature society) until genuine
+ * residue/log stock can pay a household meal. Never grant materials. */
+export function rivalMealFuelShort(g:Game,team:number){
+ if(!isRivalTeam(team)||!g.tribe(team)?.alive||reserveSeconds(g,team)>=360||productionFuelAvailable(g,team,'cookFish',1))return false;
+ const t=g.tribe(team),lots=foodInventory(t);
+ return g.state.buildings.some(b=>b.team===team&&b.hp>0&&g.finished(b)&&(
+  b.type==='hearth'&&((t.items?.rawMeat??0)>=4||lots.fish>=4||lots.grain>=4&&(t.survival?.waterLiters??0)>=2)||
+  b.type==='oven'&&(t.items?.flour??0)>=4));
+}
+
 /** Concurrent cereal processing jobs a rival society runs: 2 without a profile (unchanged), up to 4 with one as its adults grow. */
 export function rivalCerealJobLimit(g:Game,team:number,legacy:number):number{
  if(!rivalProfile(g,team))return legacy;

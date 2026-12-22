@@ -1,5 +1,6 @@
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
-import {preferredRivalHome} from './housing';
+import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
+import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
 import {buildingEraIssue} from './methodGates';
 import {siteReachable} from './settlements/siteReach';
 import {planFacilityScale} from './facilityScale';
@@ -11,7 +12,7 @@ import {societyMaySpend} from './societyRuntime';
 import{rawCerealField,CEREAL_RULES}from'./cerealRules';
 import {rivalTradeReserve} from './rivalTrade';
 import {knownRivalExportDemand} from './tradeIntel';
-import {hasTaskCommitment} from './workCommitments';
+import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {releaseTreeWorker} from './workAllocation';
 import {SURVIVAL_RULES,ambientTemperature} from './survivalNeeds';
 import {COASTAL_BOOTSTRAP_RULES,coastalMaterialTarget,knownCoastalLaunchSites,recordCoastalReview} from './coastalStrategy';
@@ -26,7 +27,7 @@ import {FARM_TOOLS,beginFarmToolWork,resumeFarmToolWork} from "./farmTools";
 import {buildingCost} from "./construction";
 import {isRivalTeam} from "./factions";
 import {rivalHousingLead} from './difficulty';
-import {rivalForageReach,rivalGrowthHeadroom} from './rivalGrowth';
+import {rivalForageReach,rivalGrowthHeadroom,rivalMealFuelShort} from './rivalGrowth';
 import {missingAgeBuildings,AGE_FOOD_BUFFER_SECONDS} from './advancement';
 import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
@@ -66,6 +67,8 @@ export function rivalWorkRange(g:Game,team:number,x:number,z:number,kind:ResKind
   // Small camps can subsist and rebuild before any resource institution exists.
   if(Math.hypot(x-home.x,z-home.z)<=70&&rivalKnows(g,team,x,z))return true;
   if(kind==='food'&&Math.hypot(x-home.x,z-home.z)<=rivalForageReach(g,team))return true;
+  // Competent societies know the subsistence ground of all their inhabited halls, not just the capital.
+  if(kind==='food'&&rivalForageReach(g,team)>70&&g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&g.finished(b)&&Math.hypot(x-b.x,z-b.z)<=rivalForageReach(g,team)&&g.state.units.some(u=>u.team===team&&u.hp>0&&!u.prisoner&&(u.homeHall===b.id||Math.hypot(u.x-b.x,u.z-b.z)<38))))return true;
   if(['wood','copper','iron'].includes(kind)&&Math.hypot(x-home.x,z-home.z)<=RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z))return true;
   return g.state.buildings.some(b=>b.team===team&&
     (['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
@@ -82,6 +85,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
   const sites=g.state.buildings.filter(b=>b.team===team&&
     ['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b));
   const knownCells=new Set(g.state.rivalKnowledge?.find(m=>m.team===team)?.cells||[]),foodReach=rivalForageReach(g,team);
+  const occupiedHalls=foodReach>70?sites.filter(b=>b.type==='townhall'&&residents.some(u=>!u.prisoner&&(u.homeHall===b.id||Math.hypot(u.x-b.x,u.z-b.z)<38))):[];
   const knows=(x:number,z:number)=>{
     if(residents.some(u=>Math.hypot(u.x-x,u.z-z)<26))return true;
     if(sites.some(b=>Math.hypot(b.x-x,b.z-z)<55))return true;
@@ -91,7 +95,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
   return (x:number,z:number,kind:ResKind)=>{
     const distance=Math.hypot(x-home.x,z-home.z);
     if(distance<=70&&knows(x,z))return true;
-    if(kind==='food'&&distance<=foodReach)return true; // a profiled rival's familiar foraging ground (rivalGrowth.ts); 70 without a profile
+    if(kind==='food'&&(distance<=foodReach||occupiedHalls.some(b=>Math.hypot(b.x-x,b.z-z)<=foodReach)))return true; // a profiled rival's familiar foraging ground (rivalGrowth.ts); 70 without a profile
     if(['wood','copper','iron'].includes(kind)&&distance<=RIVAL_RESOURCE_RANGE&&knows(x,z))return true;
     return sites.some(b=>
       ['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
@@ -195,7 +199,13 @@ export function rivalMaterialTargets(g:Game,team:number):RivalMaterialTargets{
 
 /** A bounded share of the workforce secures missing materials while others grow food. */
 export function rivalMaterialPriority(g:Game,u:Unit,kind:ResKind,targets?:RivalMaterialTargets){
-  if(!isRivalTeam(u.team)||kind==='food'||reserveSeconds(g,u.team)<360)return 0;
+  if(!isRivalTeam(u.team)||kind==='food')return 0;
+  if(reserveSeconds(g,u.team)<360){
+   if(kind!=='wood'||!rivalMealFuelShort(g,u.team))return 0;
+   const residents=g.state.units.filter(v=>v.team===u.team&&v.hp>0&&v.type==='worker'&&!v.militia&&!v.prisoner&&!isDependent(g,v));
+   const crew=residents.filter(v=>v!==u&&v.order==='gather'&&v.job==='wood').length;
+   return residents.length>=3&&crew<Math.min(2,Math.max(1,Math.floor(residents.length/8)))?500:0;
+  }
   const t=g.tribe(u.team),target=(targets||rivalMaterialTargets(g,u.team))[kind as RivalMaterialKind];
   const supplied=kind==='copper'&&copperOreEnabled(g,u.team)?copperIndustrySupply(g,u.team).effectiveMetal:t[kind];
   if(!target||supplied>=target||kind==='copper'&&t.age<1||kind==='iron'&&t.age<2)return 0;
@@ -272,7 +282,8 @@ const districtReviews=new WeakMap<Game,Map<number,number>>();
  * ancestral capital. Daughter settlements are budgeted as actual households
  * and acquire their own productive fields, roofs and basic institutions. */
 export function developRivalDistricts(g:Game,team:number){
- if(!isRivalTeam(team)||reserveSeconds(g,team)<450)return false;
+ if(!isRivalTeam(team)||!g.tribe(team)?.alive)return false;
+ const reserve=reserveSeconds(g,team),subsistenceOnly=reserve<450;
  const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&g.finished(b));
  if(halls.length<2)return false;
  let due=districtReviews.get(g);if(!due){due=new Map();districtReviews.set(g,due);}
@@ -284,28 +295,75 @@ export function developRivalDistricts(g:Game,team:number){
  for(const row of rows.filter(r=>r.residents>=4).sort((a,b)=>a.room/Math.max(1,a.residents)-b.room/Math.max(1,b.residents))){
   const hall=halls.find(h=>h.id===row.hall);if(!hall)continue;
   const members=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.homeHall===hall.id&&!u.prisoner);
-  if(!members.some(u=>u.type==='worker'&&!isDependent(g,u)&&!hasTaskCommitment(u)))continue;
+  const localBuilders=members.filter(u=>u.type==='worker'&&!u.militia&&!u.standingGuard&&!isDependent(g,u)&&!u.selected&&availableToPlanner(u));
+  // A real crew must be able to staff the new project while other adults keep working.
+  if(localBuilders.length<2)continue;
   const local=own.filter(b=>territoryHall(halls,b)===hall);
   const has=(type:BldType)=>local.some(b=>b.type===type);
   const need=members.length;
   const wants:BldType[]=[];
   if(row.room<=Math.ceil(need*.12))wants.push(preferredRivalHome(g,team));
-  if(!has('well')&&need>=6)wants.push('well');
+  if(!has('well')&&need>=6&&(!subsistenceOnly||(t.survival?.waterLiters??Infinity)<g.popNow(team)*2))wants.push('well');
   const annual=[0,1,2,3].reduce((n,p)=>n+foodDemandForResidents(g,members,team,p)*seasonSecondsOf(g.state),0);
   const yieldForecast=local.filter(b=>b.type==='farm').reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1,1),0);
-  if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&yieldForecast<annual*1.25)wants.push('farm');
+  if(t.cultivated?.length&&sowingStillPays(g)&&(t.seeds??0)>=4&&yieldForecast<annual*1.25&&(!subsistenceOnly||reserve>=120))wants.push('farm');
   if(!has('warehouse')&&need>=8)wants.push('warehouse');
   if((row.civic.contentment<60||need>=12)&&!has('temple'))wants.push('temple');
   if(need>=15&&!has('market'))wants.push('market');
   for(const type of wants){
+   if(subsistenceOnly&&type!=='farm'&&type!=='well')continue;
    if(buildingEraIssue(g,type,team)||!g.canAfford(team,buildingCost(type,g,team))||!societyMaySpend(g,team,type)||local.some(b=>b.type===type&&!g.finished(b)&&!b.planPaused))continue;
    // Local subsistence growth may spend a modest surplus, but preserve
    // upcoming age needs and do not bypass the military or council budget.
    const cost=buildingCost(type,g,team),plan=rivalDevelopmentPlan(g,team);
    if(plan.saving&&plan.next&&type!=='farm'&&type!=='hut'&&type!=='house'&&type!=='well'&&(['wood','stone','copper','iron'] as const).some(k=>t[k]-(cost[k]||0)<(plan.next?.[k]||0)))continue;
    const point=g.findOpenSpot(hall.x,hall.z,type,team);
-   if(!point||territoryHall(halls,point)!==hall||!siteReachable(g,hall,point))continue;
-   if(g.placeBuilding(type,point.x,point.z,team))return true;
+   if(!point||territoryHall(halls,point)!==hall||!siteReachable(g,hall,point)||!localBuilders.some(u=>g.workBoard.connected(g,u.x,u.z,point.x,point.z)))continue;
+   if(g.placeBuilding(type,point.x,point.z,team)){
+    const site=g.state.buildings.find(b=>b.team===team&&b.type===type&&b.x===point.x&&b.z===point.z&&b.hp>0);
+    if(site&&!g.finished(site)){
+     // Generic rival placement can select the first workers in the empire.
+     // Release only orders just assigned to this freshly paid project; do not
+     // drag capital workers across an ocean or steal existing work.
+     for(const u of g.state.units)if(u.team===team&&u.order==='build'&&u.node===site&&(!localBuilders.includes(u)||!g.interactionSpot(u,site))){u.order='idle';u.node=null;u.job=null;u.workCheckAt=0;g.invalidateRoute(u);}
+     if(!localBuilders.some(u=>u.order==='build'&&u.node===site)){const u=localBuilders.find(u=>availableToPlanner(u)&&!!g.interactionSpot(u,site));if(u){releaseTreeWorker(g,u);g.interruptMission(u);u.order='build';u.node=site;u.job=null;u.target=null;u.workReason='Building a local district project';g.invalidateRoute(u);}}
+     g.workBoard.reset();
+    }
+    return true;
+   }
+  }
+ }
+ return false;
+}
+
+/** Prefer actual paid upper floors in crowded rival districts, while preserving
+ * meals, maintenance and advancement reserves. The old roof remains usable
+ * until the physical housing job completes; no new places are minted here. */
+export function planRivalHomeFloor(g:Game,team:number){
+ const t=g.tribe(team),q=ERA_UPGRADE_RULES.rebuild;
+ if(!isRivalTeam(team)||!t?.alive||t.age<1||housingFundingIssue(g,team,q)||!societyMaySpend(g,team,'house'))return false;
+ const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
+ if(own.some(b=>b.renovation&&(b.type==='house'||b.type==='hut'))||own.filter(b=>!g.finished(b)&&!b.planPaused).length>=2)return false;
+ const plan=rivalDevelopmentPlan(g,team);
+ if(plan.saving&&plan.next&&(['wood','stone'] as const).some(k=>t[k]-q[k]<(plan.next?.[k]||0)))return false;
+ const halls=own.filter(b=>b.type==='townhall'&&g.finished(b));
+ const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!u.expedition&&!u.foundingJourney);
+ const rows=hearthLedger(g,team);
+ for(const row of rows.filter(r=>r.residents>=4&&r.room<=Math.ceil(r.residents*.12)).sort((a,b)=>a.room/Math.max(1,a.residents)-b.room/Math.max(1,b.residents))){
+  const hall=halls.find(h=>h.id===row.hall);if(!hall)continue;
+  const local=people.filter(u=>(u.homeHall===hall.id||u.homeHall===undefined&&territoryHall(halls,u)===hall)&&Math.hypot(u.x-hall.x,u.z-hall.z)<=90);
+  if(local.length<4)continue;
+  const builders=local.filter(u=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.selected&&!u.foodRole&&u.job!=='food'&&availableToPlanner(u));
+  if(!builders.length)continue;
+  const homes=own.filter(b=>b.type==='house'&&g.finished(b)&&territoryHall(halls,b)===hall&&homeStoreys(b)<maxHomeStoreys(t.age)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
+  for(const home of homes){
+   const builder=builders.find(u=>!!g.interactionSpot(u,home));
+   if(!builder||eraUpgradeIssue(g,home.id,'rebuild',undefined,team)||!beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)continue;
+   // The generic NPC allocation iterates the entire faction. Restrict this
+   // new job to local available builders before anyone collects its packet.
+   for(const u of people)if(u.order==='build'&&u.node===home&&!builders.includes(u)){u.order='idle';u.node=null;u.job=null;u.workCheckAt=0;g.invalidateRoute(u);}
+   if(!builders.some(u=>u.order==='build'&&u.node===home)){releaseTreeWorker(g,builder);g.interruptMission(builder);builder.order='build';builder.node=home;builder.job=null;builder.target=null;builder.workReason='Adding paid housing storeys in the district';g.invalidateRoute(builder);}
+   g.workBoard.reset();return true;
   }
  }
  return false;
@@ -313,7 +371,9 @@ export function developRivalDistricts(g:Game,team:number){
 
 /** Progression prerequisites consume real stock and builder time too. */
 export function developRivalInstitutions(g:Game,team:number){
-  if(!isRivalTeam(team)||reserveSeconds(g,team)<600)return false;
+  if(!isRivalTeam(team))return false;
+  if(planRivalHomeFloor(g,team))return true;
+  if(reserveSeconds(g,team)<600)return developRivalDistricts(g,team);
   const t=g.tribe(team),home=g.campOf(team);
   const type=missingAgeBuildings(g,team).find(type=>BUILDINGS[type].age<=t.age&&rivalCanInvest(g,team,type));
   if(!type)return developRivalDistricts(g,team);
@@ -335,7 +395,8 @@ export function rebalanceRivalLabor(g:Game,team:number){
   const foodEmergency=reserves<300&&foodWorkers.length<Math.ceil(adults.length*.65);
   const spare=reserves>=600?Math.max(0,Math.min(2,foodWorkers.length-Math.ceil(adults.length/2))):0;
   const t=g.tribe(team),targets=rivalMaterialTargets(g,team);
-  const surplusWorkers=adults.filter(u=>u.order==='gather'&&u.job&&u.job!=='food'&&(foodEmergency||t[u.job]>=targets[u.job]));
+  const fuelShort=rivalMealFuelShort(g,team);
+  const surplusWorkers=adults.filter(u=>u.order==='gather'&&u.job&&u.job!=='food'&&!(fuelShort&&u.job==='wood')&&(foodEmergency||t[u.job]>=targets[u.job]));
   const eligible=[...surplusWorkers,...(spare>0?foodWorkers:[])].filter(u=>!hasTaskCommitment(u)&&!u.militia&&!u.prisoner&&!u.resting&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&!u.jobLock&&!u.plantingWork&&!u.copperStudy&&!u.buildOrder&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&Object.values(u.itemCargo||{}).every(n=>!n)&&!u.emergency&&!u.envoy&&!u.scout&&!u.visit&&!u.expedition&&
     !u.foundingJourney&&!u.weaponWork&&!u.farmToolWork&&!u.haulageWork&&!u.studyCrop&&u.drill==null);
   let moved=0;

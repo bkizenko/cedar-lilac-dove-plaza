@@ -20,7 +20,7 @@ export function expeditionHome(g:Game,u:Unit){return supplyDrops(g,u.team).map(d
 export function expeditionProvisionNourishment(u:Unit){return u.expedition?packedFoodNourishment(view(u.expedition),EXPEDITION_FOOD_CATALOGUE):0;}
 /** All proposals are read-only. The caller can reserve part of the same physical
  * animal budget for road feed/water before committing both packets at this cache. */
-export function planExpeditionProvisions(g:Game,u:Unit,reservedUnits=0,availableStock?:Record<FoodKind,number>,maximumHumanUnits=Infinity){
+export function planExpeditionProvisions(g:Game,u:Unit,reservedUnits=0,availableStock?:Record<FoodKind,number>,maximumHumanUnits=Infinity,minimumNourishment:number=EXPEDITION_PROVISION_RULES.minimumNourishment){
  if(u.expedition||!Number.isFinite(reservedUnits)||reservedUnits<0)return null;
  const at=expeditionAtOwnCache(g,u);if(!at)return null;
  const t=g.tribe(u.team),stock=availableStock??foodInventory(t),ready={units:FOOD_KINDS.reduce((n,k)=>n+(EXPEDITION_FOOD_CATALOGUE.edible(k)?stock[k]:0),0),nourishment:FOOD_KINDS.reduce((n,k)=>n+(EXPEDITION_FOOD_CATALOGUE.edible(k)?stock[k]*(FOOD_NOURISHMENT[k]??1):0),0)},budget=Math.max(0,Math.min(maximumHumanUnits,expeditionProvisionCapacity(u)-reservedUnits)),available=Math.max(0,ready.nourishment-foodDemand(g,u.team)*EXPEDITION_PROVISION_RULES.villageReserveSeconds);
@@ -29,7 +29,7 @@ export function planExpeditionProvisions(g:Game,u:Unit,reservedUnits=0,available
  const share=units/readyUnits,origin={team:u.team,anchorKind:at.drop.kind==='camp'?'camp' as const:'building' as const,...(at.drop.kind==='camp'?{}:{buildingId:at.drop.id}),x:at.drop.x,z:at.drop.z,loadedAt:g.state.time};
  const custody:PackedFoodCustody={version:1,legacyUnits:0,lots:FOOD_KINDS.filter(kind=>EXPEDITION_FOOD_CATALOGUE.edible(kind)&&stock[kind]>0).map(kind=>({kind,units:stock[kind]*share,origin:{...origin}}))};
  const food=custody.lots.reduce((n,l)=>n+l.units,0),e={food,foodUsed:0,foodCustody:custody,returning:false,forage:0};
- return packedFoodNourishment(e,EXPEDITION_FOOD_CATALOGUE)>=EXPEDITION_PROVISION_RULES.minimumNourishment?e:null;
+ return packedFoodNourishment(e,EXPEDITION_FOOD_CATALOGUE)>=minimumNourishment?e:null;
 }
 /** Exact lot debits, once. No stock normalisation/read invents loaded provisions. */
 export function commitExpeditionProvisions(g:Game,u:Unit,plan:NonNullable<ReturnType<typeof planExpeditionProvisions>>){

@@ -1,4 +1,3 @@
-import {AdvisorControls} from './AdvisorControls';
 import {SendSettlers} from '../settlements/SendSettlers';
 import {useState} from 'react';
 import type {EngineDispatchCommand} from '@/game/engineDispatch';
@@ -48,7 +47,6 @@ export function GovernmentControl({engine}:{engine:Engine}){
     </select>
    </label>
   </div>
-  <AdvisorControls engine={engine}/>
   <SendSettlers engine={engine}/>
   {!survey&&mode==='expansion'&&<p className="hw-sub">At 80% capacity, families can found a self-governing town. They scout, gather and build. Keep four minutes of food in reserve.</p>}
   {progress?<p role="status"><strong>{progress.label}</strong> · {progress.detail}</p>:!survey&&mode==='expansion'&&<p role="status">{expansionHint(g)}</p>}

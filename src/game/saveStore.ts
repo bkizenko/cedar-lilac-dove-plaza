@@ -13,6 +13,7 @@
  * 'idb-write-failed' (value stays readable this session, localStorage keeps the previous durable value), 'idb-read-failed' and
  * 'idb-missing-value' (pointer present but data absent: getItem returns the pointer text, which no parser accepts, so hasSave() stays true
  * and the village is held for recovery rather than a fresh world replacing it), 'pointer-write-failed'. */
+import {SAVE_KEY} from './constants';
 import type {SaveStorage} from './save';
 export const OVERFLOW_CHARS = 2_000_000;
 export const POINTER_PREFIX = 'hwidb1:';
@@ -108,6 +109,19 @@ export class TieredSaveStorage implements SaveStorage {
   private enqueue(job: () => Promise<void>) { this.chain = this.chain.then(job, job); }
   /** Resolves when every queued IndexedDB write has settled (tests, page-hide flush). */
   flush(): Promise<void> { return this.chain; }
+  /** Check the actual persistent bytes, not the convenient in-memory mirror.
+   * A fresh page must be able to read the exact same pointer and value. */
+  async verifyDurable(key:string,expected:string):Promise<boolean>{
+    try{
+      await this.flush();
+      if(this.pending.size)return false;
+      const local=this.local(),before=local?.getItem(key);
+      if(before===expected)return true;
+      if(!before?.startsWith(POINTER_PREFIX)||!this.idb||before!==POINTER_PREFIX+expected.length)return false;
+      const stored=await this.idb.get(key);
+      return stored===expected&&local?.getItem(key)===before&&!this.pending.size;
+    }catch{return false;}
+  }
   /** Load every pointed-to value into the mirror. Safe to call again (storage events from other tabs). */
   async hydrate(keys?: readonly string[]): Promise<void> {
     const local = this.local();
@@ -120,10 +134,25 @@ export class TieredSaveStorage implements SaveStorage {
       try { const value = await this.idb.get(key); if (value === undefined) this.fail('idb-missing-value', key, 'IndexedDB has no value for this pointer'); else this.mirror.set(key, value); } catch (error) { this.fail('idb-read-failed', key, error); }
     }
   }
+  /** Archive bodies are immutable. Read only the chosen copy, without retaining
+   * every historical campaign for the entire lifetime of the page. */
+  async readArchive(key:string):Promise<string|null>{
+    if(!key.startsWith(SAVE_KEY+':world:'))throw Error('Expected a saved world.');
+    await this.flush();
+    const local=this.local(),raw=local?.getItem(key)??null;
+    if(raw===null||!raw.startsWith(POINTER_PREFIX))return raw;
+    const body=await this.idb?.get(key);
+    if(body===undefined||raw!==POINTER_PREFIX+body.length||local?.getItem(key)!==raw)
+      throw Error('This copy could not be read. Your current world is safe.');
+    return body;
+  }
+  releaseArchive(key:string){
+    if(key.startsWith(SAVE_KEY+':world:')&&!this.pending.has(key))this.mirror.delete(key);
+  }
   private pointerKeys(): string[] {
     const out: string[] = [], local = this.local() as (Backing & {length?: number; key?: (i: number) => string | null}) | null;
     if (!local || typeof local.length !== 'number' || !local.key) return out;
-    for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k && local.getItem(k)?.startsWith(POINTER_PREFIX)) out.push(k); }
+    for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k && !k.startsWith(SAVE_KEY+':world:') && local.getItem(k)?.startsWith(POINTER_PREFIX)) out.push(k); }
     return out;
   }
   status(): SaveStoreStatus {
@@ -134,6 +163,11 @@ export class TieredSaveStorage implements SaveStorage {
 
 const browserLocal = (): Backing | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
 /** The one save storage every save path uses. */
-export const saveStorage = new TieredSaveStorage(browserLocal, (() => { try { return createIndexedDbPort(); } catch { return null; } })());
+export const isolatedProfile=typeof location!=='undefined'&&location.hostname==='localhost'&&location.port==='8126'&&new URLSearchParams(location.search).get('benchmark')==='1';
+function disposableStorage(){
+ const data=new Map<string,string>();
+ return new TieredSaveStorage(()=>({getItem:k=>data.get(k)??null,setItem:(k,v)=>{data.set(k,v);},removeItem:k=>{data.delete(k);}}),null);
+}
+export const saveStorage = isolatedProfile ? disposableStorage() : new TieredSaveStorage(browserLocal, (() => { try { return createIndexedDbPort(); } catch { return null; } })());
 export const hydrateSaveStorage = () => saveStorage.hydrate();
 export const saveStorageStatus = () => saveStorage.status();

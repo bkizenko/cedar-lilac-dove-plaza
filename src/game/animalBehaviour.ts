@@ -17,6 +17,7 @@ export const BEH_STATES:readonly BehState[]=['graze','walk','rest','sleep','rumi
 export type AnimalBeh={v:1;st:BehState;until:number;gx:number;gz:number;hd:number;sp:number;n:number;grp:number;lead?:1;en:number;thirst:number;hunger:number;hab:number;acc:number;alarmUntil:number;ax:number;az:number;
  h0x:number;h0z:number;wx?:number;wz?:number;dam?:number;adult?:number;sentId?:number;sentUntil?:number;tgt?:number;blk:number;alt?:number;dust?:1};
 import {ANIMAL_TRAITS,ANIMAL_RULES,animalRand,activityLevel,type Traits,type Rhythm} from './animalTraits';
+import {AnimalPeopleQueries} from './animalPeopleQueries';
 export {ANIMAL_TRAITS,ANIMAL_RULES,animalRand,activityLevel};export type {Traits};
 const wrap=(a:number)=>{a%=Math.PI*2;return a>Math.PI?a-Math.PI*2:a<-Math.PI?a+Math.PI*2:a;};
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -64,8 +65,9 @@ export function spawnWolfPacks(g:Game,count:number){
  }
 }
 
+type PersonSnapshot={x:number;z:number;vx:number;vz:number;hunting:boolean};
 type Ctx={g:Game;ob:WildlifeObstacles;t:number;hour:number;sr:number;ss:number;phase:number;wet:boolean;cold:boolean;hot:boolean;night:boolean;
- groups:Map<number,Critter[]>;preds:Critter[];byId:Map<number,Critter>;people:{x:number;z:number;vx:number;vz:number;hunting:boolean}[];tg:Map<string,number>;pg:Map<string,number[]>;carcasses:Critter[]};
+ groups:Map<number,Critter[]>;preds:Critter[];byId:Map<number,Critter>;people:AnimalPeopleQueries<PersonSnapshot>;tg:Map<string,number>;carcasses:Critter[]};
 const cell=12;
 const MEAT_MAX:Record<string,number>={deer:24,goat:16,sheep:16,boar:32,horse:48,donkey:36,cattle:60,ox:68,bird:0,wolf:12,...Object.fromEntries(FAUNA_IDS.map(id=>[id,FAUNA[id].meat]))};
 const treeCache=new WeakMap<object,{at:number;grid:Map<string,number>}>();
@@ -111,9 +113,9 @@ function buildCtx(g:Game,active:Critter[],ob:WildlifeObstacles):Ctx{
  const hour=g.dayPhase()*24,sun=g.daylight(),w=g.state.weather,phase=calendar(g).phase,t=g.state.time;
  const groups=new Map<number,Critter[]>(),byId=new Map<number,Critter>(),preds:Critter[]=[],carcasses:Critter[]=[];
  for(const c of g.state.wildlife){byId.set(c.id,c);if(c.hp<=0){if(c.carcass&&c.carcass.meat>0)carcasses.push(c);continue;}if(!c.beh)continue;let l=groups.get(c.beh.grp);if(!l)groups.set(c.beh.grp,l=[]);l.push(c);if(ANIMAL_TRAITS[c.species].role==='predator')preds.push(c);}
- const people:Ctx['people']=[];const pg=new Map<string,number[]>();
+ const people:PersonSnapshot[]=[];
  for(const u of g.state.units){if(u.hp<=0||u.boat||u.shelterId)continue;people.push({x:u.x,z:u.z,vx:u.vx||0,vz:u.vz||0,hunting:u.order==='gather'&&!!u.node&&'species' in u.node||u.order==='hold'});}
- return{g,ob,t,hour,sr:sun.sunrise,ss:sun.sunset,phase,wet:w==='rain'||w==='storm',cold:w==='frost'||phase===3,hot:phase===1&&w!=='rain'&&w!=='storm',night:hour<sun.sunrise||hour>sun.sunset,groups,preds,byId,people,tg:treeGrid(g,t),pg,carcasses};
+ return{g,ob,t,hour,sr:sun.sunrise,ss:sun.sunset,phase,wet:w==='rain'||w==='storm',cold:w==='frost'||phase===3,hot:phase===1&&w!=='rain'&&w!=='storm',night:hour<sun.sunrise||hour>sun.sunset,groups,preds,byId,people:new AnimalPeopleQueries(people),tg:treeGrid(g,t),carcasses};
 }
 function leaderOf(ctx:Ctx,c:Critter){const m=ctx.groups.get(c.beh!.grp);if(!m||m.length<2)return null;let L=m.find(x=>x.beh!.lead&&x.id===c.beh!.grp)||m.find(x=>x.beh!.lead);
  if(!L){L=m.reduce((a,x)=>x.id<a.id?x:a);for(const x of m)delete x.beh!.lead;L.beh!.lead=1;for(const x of m)x.beh!.grp=L.id;}return L===c?null:L;}
@@ -136,7 +138,7 @@ function decide(ctx:Ctx,c:Critter,members:Critter[]|undefined){
  // predators
  if(T.role==='predator'){
   if(!lead||true){
-   const prey=b.hunger>.3&&f>.35&&!ctx.people.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<18)?choosePrey(ctx,c):null;
+   const prey=b.hunger>.3&&f>.35&&!ctx.people.around(c.x,c.z,18).some(p=>Math.hypot(p.x-c.x,p.z-c.z)<18)?choosePrey(ctx,c):null;
    if(prey&&(!lead||lead.beh!.st==='stalk'||lead.beh!.st==='chase')&&(!lead&&c.beh!.lead||lead)||prey&&!lead){b.tgt=prey.id;if(members)for(const m of members)m.beh!.tgt=prey.id;setState(g,c,'stalk',ANIMAL_RULES.chaseSeconds,prey);return;}
   }
   if(lead&&['walk','rest','sleep','feed'].includes(lead.beh!.st)&&lead.beh!.st!=='feed'){setState(g,c,lead.beh!.st==='walk'?'walk':'rest',4+r*6);return;}
@@ -197,7 +199,8 @@ function stepOne(ctx:Ctx,c:Critter,dt:number){
  const wasFlee=b.st==='flee';let threat:{x:number;z:number;d:number;pred?:boolean}|null=null;
  if(T.role!=='flier'||b.st==='perch'){
   let worst=1e9;
-  for(const p of ctx.people){const d=Math.hypot(p.x-c.x,p.z-c.z);if(d>T.fid*T.vigil*(b.st==='alert'?1.3:1)*2.2)continue;
+  const radius=T.fid*T.vigil*(b.st==='alert'?1.3:1)*2.2;
+  for(const p of ctx.people.around(c.x,c.z,radius)){const d=Math.hypot(p.x-c.x,p.z-c.z);if(d>radius)continue;
    const fid=flightDistance(c,size,p.hunting);if(c.species==='boar')continue;
    if(d<fid&&d<worst){worst=d;threat={x:p.x,z:p.z,d};}else if(d<fid*2.2&&!p.hunting&&T.role==='prey')b.hab=Math.min(1,b.hab+dt*.01);}
   if(T.role==='prey')for(const w of ctx.preds){const d=Math.hypot(w.x-c.x,w.z-c.z);if(d<flightDistance(c,size,false,true)&&['stalk','chase'].includes(w.beh!.st)&&d<worst){worst=d;threat={x:w.x,z:w.z,d,pred:true};}}
@@ -292,11 +295,11 @@ function locomote(ctx:Ctx,c:Critter,dt:number,aim:{x:number;z:number},target:num
 export function tickAnimals(g:Game,animals:Critter[],dt:number,ob:WildlifeObstacles){
  if(!animals.length)return;
  if(animals.some(c=>!c.beh))initAnimalGroups(g,animals.filter(c=>!c.beh));// wild herds added after world creation (sheep, horses, cattle) are grouped on first sight
- const players=g.state.units.filter(u=>u.team===0&&u.hp>0),camp=g.campOf(0);
+ const players=new AnimalPeopleQueries(g.state.units.filter(u=>u.team===0&&u.hp>0)),camp=g.campOf(0);
  const due:{c:Critter;lag:number}[]=[];
  for(const c of animals){
   const b=(c.beh??=newBeh(g,c));b.acc+=dt;if(b.hd>Math.PI||b.hd<-Math.PI)b.hd=wrap(b.hd);// keep saved headings inside the validator range (old saves and spawn facings may start outside it)
-  const dd=lodDistance(camp,c,players),iv=dd<ANIMAL_RULES.lodNear?ANIMAL_RULES.intervalNear:dd<ANIMAL_RULES.lodMid?ANIMAL_RULES.intervalMid:ANIMAL_RULES.intervalFar;
+  const iv=animalLodInterval(camp,c,players);
   if(b.acc>=iv)due.push({c,lag:b.acc-iv});
  }
  if(due.length>ANIMAL_RULES.maxStepsPerTick)due.sort((a,b)=>b.lag-a.lag||a.c.id-b.c.id).length=ANIMAL_RULES.maxStepsPerTick;
@@ -305,7 +308,19 @@ export function tickAnimals(g:Game,animals:Critter[],dt:number,ob:WildlifeObstac
  const ctx=buildCtx(g,animals,ob);
  for(const {c} of due){const step=Math.min(c.beh!.acc,ANIMAL_RULES.maxStep);c.beh!.acc=0;stepOne(ctx,c,step);}
 }
-function lodDistance(camp:{x:number;z:number},c:Critter,players:{x:number;z:number}[]){let d=Math.hypot(camp.x-c.x,camp.z-c.z)*.8,d2=d*d;for(const p of players){const dx=p.x-c.x,dz=p.z-c.z,e2=dx*dx+dz*dz;if(e2<d2){d2=e2;d=Math.sqrt(e2);}}return d;}
+/** Only the original LOD band matters, not the exact nearest distance.
+ * A camp already inside the near band cannot be made nearer in a way that
+ * changes the result; otherwise only people inside the next threshold matter. */
+export function animalLodInterval(camp:{x:number;z:number},c:{x:number;z:number},players:AnimalPeopleQueries<{x:number;z:number}>){
+ const R=ANIMAL_RULES;let d=Math.hypot(camp.x-c.x,camp.z-c.z)*.8,d2=d*d;
+ if(d<R.lodNear)return R.intervalNear;
+ const threshold=d<R.lodMid?R.lodNear:R.lodMid;
+ for(const p of players.around(c.x,c.z,threshold)){
+  const dx=p.x-c.x,dz=p.z-c.z,e2=dx*dx+dz*dz;
+  if(e2<d2){d2=e2;d=Math.sqrt(e2);}
+ }
+ return d<R.lodNear?R.intervalNear:d<R.lodMid?R.intervalMid:R.intervalFar;
+}
 
 /** Pen-interior life for domesticated stock: grazing, resting and wandering at walking pace without spinning; young stay by a dam. */
 export function penStep(g:Game,a:Critter&{born?:number;sex?:string},pen:{x:number;z:number;w:number;d:number},dt:number,inside:(x:number,z:number)=>boolean,mates:Critter[],handlerNear:boolean){

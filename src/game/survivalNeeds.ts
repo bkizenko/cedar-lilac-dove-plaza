@@ -197,7 +197,7 @@ function free(g:Game,u:Unit,automatic:boolean|'override'=false){
 type Source={sourceX:number;sourceZ:number;bankX:number;bankZ:number};
 /** Matches steer's physical destination collision test, including the actor's
  * radius. A coarse walk-grid cell can be free while the exact point is indoors. */
-function bankClear(g:Game,u:Unit,x:number,z:number){
+function bankClear(g:Game,u:Pick<Unit,'r'>,x:number,z:number){
  return g.walkable(x,z)&&!g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(x-b.x)<=b.w*.4+u.r&&Math.abs(z-b.z)<=b.d*.4+u.r);
 }
 function builtWaterWork(g:Game,x:number,z:number,team?:number){
@@ -239,7 +239,7 @@ function reachMemoFor(g:Game):ReachMemo{
  if(!m||m.key!==key||m.world!==g.world||m.bodies!==w.waterBodies||m.falls!==w.waterfalls||m.memo.size>20000){m={key,bodies:w.waterBodies,falls:w.waterfalls,world:g.world,memo:new Map()};reachMemos.set(g,m);}
  return m.memo;
 }
-function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo):Source|null{
+function sourceFor(g:Game,u:Pick<Unit,'x'|'z'|'team'|'r'>,avoid?:{x:number;z:number},reachMemo?:ReachMemo,survey?:{radius:number;known:(x:number,z:number)=>boolean}):Source|null{
  // PERF2: the answer is the nearest valid bank (earliest generated on an exact tie). Rather than build and sort every candidate, search the nearest sources first and skip any
  // source or bank that cannot beat the best one already found; the key (source index, radius, angle) is the old generation order, so ties resolve as they did.
  const sources:SourcePoint[]=staticSources(g).slice();
@@ -249,7 +249,7 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo
  const near:{p:SourcePoint;index:number;dist:number}[]=[];
  for(let index=0;index<sources.length;index++){
   const p=sources[index],dist=Math.hypot(p.x-u.x,p.z-u.z);
-  if(dist>SURVIVAL_RULES.sourceSearchMeters)continue;
+  if(dist>(survey?survey.radius+32:SURVIVAL_RULES.sourceSearchMeters)||survey&&!survey.known(p.x,p.z))continue;
   near.push({p,index,dist});
  }
  near.sort((a,b)=>a.dist-b.dist||a.index-b.index);
@@ -262,7 +262,7 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo
    const a=i*Math.PI/6,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
    const bankD=Math.hypot(x-u.x,z-u.z),key=index*100+ri*12+i;
    if(best&&(bankD>bestD||bankD===bestD&&key>bestKey))continue;
-   if(u.team===0&&!g.exploredAt(x,z))continue;
+   if(survey?(bankD>survey.radius||!survey.known(x,z)):(u.team===0&&!g.exploredAt(x,z)))continue;
    if(avoid&&Math.hypot(x-avoid.x,z-avoid.z)<4)continue;
    if(!g.workBoard.connected(g,u.x,u.z,x,z)||!bankClear(g,u,x,z))continue; // PERF3: the same two pure tests, the component compare first (nearly every candidate bank is across water; the clear test scans every building)
    // Collection is physically beside fresh water, rather than from a distant
@@ -277,6 +277,12 @@ function sourceFor(g:Game,u:Unit,avoid?:{x:number;z:number},reachMemo?:ReachMemo
   }}
  }
  return best;
+}
+/** Settlement planners use the exact water-carrier bank rules without
+ * creating a carrier, reserving a job or inspecting uncharted sources. */
+export function settlementWaterBank(g:Game,site:{x:number;z:number},team:number,radius:number,known:(x:number,z:number)=>boolean){
+ const bank=sourceFor(g,{...site,team,r:.5},undefined,reachMemoFor(g),{radius,known});
+ return bank?{...bank,distance:Math.hypot(bank.bankX-site.x,bank.bankZ-site.z)}:null;
 }
 type WaterProposal={reason:string|null;u?:Unit;source?:Source|null};
 function proposal(g:Game,team:number,automatic:boolean|'override'=false):WaterProposal{

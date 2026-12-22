@@ -8,7 +8,7 @@ import {productionWorkplaceGeos} from './productionWorkplaces';
 import {timberGateKit} from './gateKit';
 import {canoeGeo} from './canoeModel';
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDINGS } from "@/game/constants";
 import type { BldType, UnitType, ResKind } from "@/game/types";
 import type { HaulageKind } from "@/game/haulage";
@@ -810,6 +810,13 @@ export function cargoGeo(kind:ResKind){
   const lg=(x:number,y:number,r:number,len:number)=>{const g=new THREE.CylinderGeometry(r,r*.93,len,7);g.rotateX(Math.PI/2);g.translate(x,y,0);return g;};
   parts.push(lg(-.17,-.09,.15,1.08),lg(.17,-.09,.14,.98),lg(0,.14,.14,1.04));
   for(const z of [-.3,.3]){const g=new THREE.CylinderGeometry(.34,.34,.05,9);g.rotateX(Math.PI/2);g.translate(0,.02,z);parts.push(g);}
+  // Keep the cylinder indices and weld duplicate cap vertices. All facets
+  // and UV seams stay in place, including the two cord bindings.
+  const joined=mergeGeometries(parts,false);
+  for(const part of parts)part.dispose();
+  const indexed=mergeVertices(joined);
+  joined.dispose();
+  return indexed;
  }else if(kind==='food'){
   parts.push(box(.66,.43,.65,0,-.25,0),box(.45,.12,.48,0,.18,0),box(.18,.1,.2,0,.3,0));
  }else{

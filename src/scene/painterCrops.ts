@@ -63,7 +63,7 @@ function ear(root:V3,yaw:number,h:number,r:number,tilt:number,colour:V3){
 }
 /** One instanced stretch of row, shaded from the base to sunlit tips. Interleave
  * ear-bearing wheat with shorter tillers, bushy pulses or spreading tuber leaves. */
-export function painterCropGeometry(kind:PainterCrop){
+export function painterCropGeometry(kind:PainterCrop,detail:'full'|'low'='full'){
  const rnd=rngFrom(kind.length*131+kind.charCodeAt(0)),parts:THREE.BufferGeometry[]=[],len=PAINTER_CROP_SEGMENT[kind];
  const tone=(k:number,t=0):V3=>[k*(1+t),k,k*(1-t)];
  const leaf=(root:V3,yaw:number,run:number,rise:number,w:number,k:number)=>{
@@ -71,30 +71,33 @@ export function painterCropGeometry(kind:PainterCrop){
   parts.push(shoot(root,mid,tip,yaw,w,tone(.65*k),tone(1.28*k,.045),true));
  };
  if(kind==='grain'){
-  for(let i=0;i<14;i++){
-   const root:V3=[((i+.1+.8*rnd())/14-.5)*len,0,(rnd()+rnd()-1)*.16],yaw=rnd()*Math.PI*2;
+  const stems=detail==='low'?4:14;
+  for(let i=0;i<stems;i++){
+   const root:V3=[((i+.1+.8*rnd())/stems-.5)*len,0,(rnd()+rnd()-1)*.16],yaw=rnd()*Math.PI*2;
    const bearing=i%4!==0,h=(bearing?.62:.39)+rnd()*.26,lean=.025+rnd()*.11,k=.87+rnd()*.28;
    const joint=reach(root,yaw,.22*lean,.48*h),tip=reach(root,yaw,lean,h);
    parts.push(shoot(root,joint,tip,yaw,.016,tone(.55*k),tone(1.13*k)));
-   leaf(joint,yaw+1.6+rnd()*2.8,.14+rnd()*.12,.035+rnd()*.16,.032+rnd()*.018,k);
+   if(detail==='full'||bearing)leaf(joint,yaw+1.6+rnd()*2.8,.14+rnd()*.12,.035+rnd()*.16,.032+rnd()*.018,k);
    if(bearing)parts.push(ear(tip,yaw,.12+rnd()*.065,.022+rnd()*.01,lean*.44,tone(1.17*k,.125)));
   }
  }else if(kind==='pulses'){
-  for(let i=0;i<5;i++){
-   const root:V3=[-len/2+.1+i*(len-.2)/4+(rnd()-.5)*.08,0,(rnd()-.5)*.12];
-   for(let j=0;j<2;j++){
+  const stalks=detail==='low'?3:5;
+  for(let i=0;i<stalks;i++){
+   const root:V3=[-len/2+.1+i*(len-.2)/(stalks-1)+(rnd()-.5)*.08,0,(rnd()-.5)*.12];
+   for(let j=0;j<(detail==='low'?1:2);j++){
     const yaw=rnd()*Math.PI+j*Math.PI,h=.25+rnd()*.15,k=.88+rnd()*.24;
     const joint=reach(root,yaw,.045,h*.54),tip=reach(root,yaw,.11,h);
     parts.push(shoot(root,joint,tip,yaw,.023,tone(.55*k),tone(k)));
     leaf(joint,yaw+1.8,.18,.04+rnd()*.09,.119,k);
-    leaf(tip,yaw-1.2,.16,.014+rnd()*.08,.106,k);
+    if(detail==='full')leaf(tip,yaw-1.2,.16,.014+rnd()*.08,.106,k);
     if(j===0)parts.push(ear(tip,yaw,-.135,.028,.07,tone(1.18,.075)));
    }
   }
  }else{
-  for(let i=0;i<4;i++){
-   const root:V3=[-len/2+.15+i*(len-.3)/3+(rnd()-.5)*.08,0,(rnd()-.5)*.08];
-   for(let j=0;j<6;j++)leaf(root,j*Math.PI/3+rnd()*.5,.17+rnd()*.14,.08+rnd()*.16,.12+rnd()*.064,.84+rnd()*.32);
+  const roots=detail==='low'?3:4,leaves=detail==='low'?3:6;
+  for(let i=0;i<roots;i++){
+   const root:V3=[-len/2+.15+i*(len-.3)/(roots-1)+(rnd()-.5)*.08,0,(rnd()-.5)*.08];
+   for(let j=0;j<leaves;j++)leaf(root,j*Math.PI*2/leaves+rnd()*.5,.17+rnd()*.14,.08+rnd()*.16,.12+rnd()*.064,.84+rnd()*.32);
   }
  }
  return mergeParts(parts);

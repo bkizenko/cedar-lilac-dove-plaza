@@ -7,6 +7,7 @@
  * variant index) so instancing stays possible: a village of 60 houses draws a
  * handful of distinct cottages, not 60 unique meshes. */
 import {campShelter} from './campShelter';
+import {BUILDINGS} from '../game/constants';
 import {withWealthTiers} from './wealthTiers';
 import {withNearDetail} from './nearDetail';
 import {dressWorks} from './worksDetail';
@@ -138,13 +139,20 @@ export function skinKeyPart(b:Pick<CarvedBuildingInput,'skin'|'mourning'|'condit
  const k=b.skin&&b.skin.grammar?skinSignature(b.skin):'',e=b.earned?'~e:'+b.earned.key:'';
  return k?`${k}:${b.mourning?'m':''}:${b.condition===undefined||b.condition>=.7?0:b.condition>=.4?1:2}${heraldryKey(b.heraldry)}${e}`:e;
 }
-export type CarvedVariantKey={storeys?:number;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
+export type CarvedVariantKey={warehouseBays?:{w:number;d:number;nx:number;nz:number};storeys?:number;campShelter?:boolean;key:string;family:FamilyId;ctx:FamilyContext;
  /** Skin grammar variant: drawn by generateCivBuilding instead of the Village family. */civ?:{grammar:CivId;role:CivRole;ctx:CivContext};
  /** Skin repaint of the Village family's materials. */tint?:ReturnType<typeof villageRetint>;
  /** ERA-TRUE LOOK: what the society has earned, and its village mark for undyed banner bands. */earned?:PaletteAllowance;mark?:number};
 /** Resolve a building to its shared variant key and generation context. */
 export function carvedVariantFor(input0:CarvedBuildingInput):CarvedVariantKey|null{
- let v=rawVariantFor(input0.earned&&input0.skin?{...input0,skin:earnSkin(input0.skin,input0.earned)}:input0);
+ // A large storage compound has one architectural design and one LOD rank,
+ // not nine unrelated buildings which may each disappear at a different time.
+ // Individual doors and roofs keep their real bay size and the aisles remain.
+ const {w,d}=input0.footprint,base=BUILDINGS.warehouse;
+ const nx=input0.type==='warehouse'?Math.min(3,Math.max(1,Math.ceil(w/base.w-1e-6))):1,nz=input0.type==='warehouse'?Math.min(3,Math.max(1,Math.ceil(d/base.d-1e-6))):1;
+ const grouped=nx*nz>1,input=grouped?{...input0,footprint:{w:w/nx,d:d/nz}}:input0;
+ let v=rawVariantFor(input.earned&&input.skin?{...input,skin:earnSkin(input.skin,input.earned)}:input);
+ if(v&&grouped)v={...v,key:v.key+'|bays:'+w+'x'+d+':'+nx+'x'+nz,warehouseBays:{w,d,nx,nz}};
  if(v&&(input0.storeys??1)>1)v={...v,key:v.key+'|floors:'+input0.storeys,storeys:input0.storeys};
  return v&&input0.earned?{...v,key:v.key+'|e:'+input0.earned.key,earned:input0.earned,mark:input0.heraldry?input0.heraldry.trim+input0.heraldry.banner:input0.settlementSeed??0}:v;
 }
@@ -178,7 +186,21 @@ function rawVariantFor(input:CarvedBuildingInput):CarvedVariantKey|null{
  return skin?{key,family:map.family,ctx,tint:villageRetint(skin)}:{key,family:map.family,ctx};
 }
 /** The spec for a resolved variant: the skin's civ grammar, or the Village family (repainted from the skin when one is worn). */
-export function variantSpec(v:CarvedVariantKey):BuildingSpec{return restrictSpec(addResidentialStoreys(rawVariantSpec(v),v.storeys??1),v.earned,v.mark);}
+export function variantSpec(v:CarvedVariantKey):BuildingSpec{
+ const raw=rawVariantSpec(v),spec=v.warehouseBays?groupStorageBays(raw,v.warehouseBays):raw;
+ return restrictSpec(addResidentialStoreys(spec,v.storeys??1),v.earned,v.mark);
+}
+function groupStorageBays(spec:BuildingSpec,layout:NonNullable<CarvedVariantKey['warehouseBays']>):BuildingSpec{
+ const {w,d,nx,nz}=layout,mw=w/nx,md=d/nz,parts:Part[]=[];
+ let entry=spec.entry;
+ for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
+  const x=-w/2+mw*(ix+.5),z=-d/2+md*(iz+.5);
+  const translate=(p:readonly [number,number,number]):[number,number,number]=>[p[0]+x,p[1],p[2]+z];
+  for(const p of spec.parts)parts.push({...p,pos:translate(p.pos),...(p.ends?{ends:[translate(p.ends[0]),translate(p.ends[1])] as Part['ends']}:{}),...(p.anim?{anim:{...p.anim,pivot:translate(p.anim.pivot)}}:{})});
+  if(iz===nz-1&&ix===Math.floor(nx/2)&&spec.entry)entry={...spec.entry,x:spec.entry.x+x,z:spec.entry.z+z};
+ }
+ return {...spec,footprint:{w,d},parts,entry};
+}
 function rawVariantSpec(v:CarvedVariantKey):BuildingSpec{
  if(v.campShelter)return campShelter(v.ctx,v.key);
  if(v.civ){const c=v.civ.ctx;const sp=withNearDetail(generateCivBuilding(v.civ.grammar,v.civ.role,c,v.key) as BuildingSpec);return {...sp,parts:capMidTier(sp.parts),tex:{era:c.built?.era??c.era,wear:c.wear}};}

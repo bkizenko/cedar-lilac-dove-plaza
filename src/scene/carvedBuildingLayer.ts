@@ -10,7 +10,7 @@
  *    grain strength per vertex) for every carved building.
  *  - One InstancedMesh per resident (variant key x LOD tier); buildings using
  *    the same variant share geometry. Beyond the far LOD, one instanced
- *    crossed-quad impostor card draw serves every distant building.
+ *    solid low-poly impostor draw serves every distant building.
  *  - Nothing is created unless the caller selects the 'optionH' render style (src/game/graphics.ts);
  *    the classic renderer remains the default and the fallback. */
 import * as THREE from 'three';
@@ -19,7 +19,9 @@ import {partsAtLod,renderTierForDistance,type BuildingSpec,type LodTier,type Par
 import {getBuildingGrammar} from './buildingFamilies';
 import {getBuildingMute} from './buildingDetail';
 import {carvedVariantFor,prosperityTier,skinKeyPart,variantSpec,type CarvedBuildingInput} from './buildingStyleMap';
-import {buildCarvedMesh,impostorCard,type CarvedMeshData} from './carvedMesh';
+import {buildCarvedMesh,impostorCard,IMPOSTOR_TRIANGLES,type CarvedMeshData} from './carvedMesh';
+import {BUILDINGS} from '../game/constants';
+import {warehouseModules} from './carvedLines';
 import {CARVED_GRAIN,CARVED_LIGHT_RIG,getCarvedPalette,specSwatch,woodGrainPixels} from './carvedPalette';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {buildingWeather,generateMaterialSet,getBuildingTextureMode,patchBuildingShader,textureSizeFor,BUILDING_SHADER_KEY,LAYER_COUNT} from './buildingTextures';
@@ -103,13 +105,21 @@ export function createCarvedMaterial():THREE.MeshStandardMaterial{
  return m;
 }
 
-/** Unit crossed-quad impostor (two vertical 1x1 planes through the origin,
- * base at y=0), slightly darker at the top so roofs read against walls. */
+/** An above-ground fourteen-triangle roofed volume for distant/overflow structures.
+ * Opaque crossed planes used to look like giant square boards when an instance
+ * was demoted by distance or the city budget, even close to the camera. These
+ * walls and gable faces instead maintain a solid world-space silhouette. */
 export function impostorGeometry():THREE.BufferGeometry{
- const p:number[]=[],c:number[]=[],n:number[]=[];
- const quad=(ax:number,az:number,nx:number,nz:number)=>{const v=[[-ax,0,-az],[ax,0,az],[ax,1,az],[-ax,0,-az],[ax,1,az],[-ax,1,-az]];for(const q of v){p.push(q[0]*.5,q[1],q[2]*.5);const s=q[1]>0?.78:1;c.push(s,s,s);n.push(nx,0,nz);}};
- quad(1,0,0,1);quad(0,1,1,0);
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;
+ const p:number[]=[],c:number[]=[];
+ type V=[number,number,number];
+ const a:V=[-.5,0,-.5],b:V=[.5,0,-.5],d:V=[-.5,0,.5],e:V=[.5,0,.5];
+ const A:V=[-.5,.70,-.5],B:V=[.5,.70,-.5],D:V=[-.5,.70,.5],E:V=[.5,.70,.5],r0:V=[0,1,-.5],r1:V=[0,1,.5];
+ const tri=(x:V,y:V,z:V,t=1)=>{for(const v of [x,y,z]){p.push(...v);c.push(t,t,t);}};
+ const quad=(x:V,y:V,z:V,w:V,t=1)=>{tri(x,y,z,t);tri(x,z,w,t);};
+ quad(b,a,A,B);quad(d,e,E,D);quad(a,d,D,A,.9);quad(e,b,B,E,.9);
+ tri(B,A,r0);tri(D,E,r1);
+ quad(A,D,r1,r0,.72);quad(r0,r1,E,B,.72);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 
 /** One turning assembly (water wheel, sail cross) of a variant: its own instanced mesh built about its pivot, driven per frame. */
@@ -119,7 +129,7 @@ const SNOW_CARD=new THREE.Color(.94,.96,.99);
 export class CarvedBuildingLayer{
  private scene:THREE.Scene;
  private material=createCarvedMaterial();
- private cardMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:THREE.DoubleSide});
+ private cardMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:THREE.FrontSide});
  private specs=new Map<string,BuildingSpec>();
  private cardSpecs=new Map<string,ReturnType<typeof impostorCard>>();
  private liveRotors:Bucket[]=[];
@@ -171,9 +181,11 @@ export class CarvedBuildingLayer{
   refreshBuildingTextures(this.bump);
   this.frame++;for(const b of this.buckets.values()){b.count=0;b.owners.length=0;}this.card.count=0;this.card.owners.length=0;this.liveRotors.length=0;
   const focus=budget?.focus??camera;
-  const order=budget&&instances.length>budget.near?instances.map((inst,index)=>({inst,index,d:(inst.x-focus.x)**2+(inst.z-focus.z)**2})).sort((a,b)=>a.d-b.d||a.index-b.index).map(q=>q.inst):instances;
-  const seen=new Set<string>();
-  for(const [rank,inst] of order.entries()){
+  const order=budget?instances.map((inst,index)=>({inst,index,d:(inst.x-focus.x)**2+(inst.z-focus.z)**2})).sort((a,b)=>a.d-b.d||a.index-b.index).map(q=>q.inst):instances;
+  const seen=new Set<string>();let occupied=0;
+  for(const inst of order){
+   const rank=occupied,base=BUILDINGS.warehouse;
+   occupied+=inst.type==='warehouse'?Math.min(3,Math.max(1,Math.ceil(inst.footprint.w/base.w-1e-6)))*Math.min(3,Math.max(1,Math.ceil(inst.footprint.d/base.d-1e-6))):1;
    const key=this.keyFor(inst);if(!key)continue;seen.add(key);
    const distance=Math.hypot(inst.x-camera.x,inst.z-camera.z);
    const tier=budgetBuildingTier(tierFor(distance),rank,budget);
@@ -182,15 +194,31 @@ export class CarvedBuildingLayer{
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
-     const height=grow*(1+.45*Math.max(0,(owner?.storeys??base)-base));
+     const height=grow*(1+.45*Math.max(0,(inst.type==='house'?base:owner?.storeys??base)-base));
      this.s.set(1,height,1);this.m.compose(this.p,this.q,this.s);
      b.mesh.setMatrixAt(b.count,this.m);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}
-   const spec=this.specs.get(key);if(!spec)continue;let card=this.cardSpecs.get(key);if(!card){card=impostorCard(spec);this.cardSpecs.set(key,card);}
-   if(this.card.count>=this.card.mesh.instanceMatrix.count)this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);
-   this.orient(inst);this.p.set(inst.x,inst.y,inst.z);this.s.set(card.width,card.height*grow,card.depth);this.m.compose(this.p,this.q,this.s);
-   this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
+   const spec=this.specs.get(key);if(!spec)continue;
+   // The cheap far/overflow representation must keep the actual storage
+   // footprint split into individual bays. A single card for the whole
+   // compound turns the paths into one enormous artificial barn.
+   const modules=inst.type==='warehouse'?warehouseModules(inst.footprint,base):[{x:0,z:0,w:inst.footprint.w,d:inst.footprint.d}];
+   const compound=modules.length>1;
+   let card=this.cardSpecs.get(key);if(!card){
+    // Use the same authored bay variant (era, material, skin and size) as
+    // the full compound rather than taking its aggregate bounding box.
+    const bay=compound?carvedVariantFor({...inst,footprint:{w:modules[0].w,d:modules[0].d}}):null;
+    card=impostorCard(bay?variantSpec(bay):spec);this.cardSpecs.set(key,card);
+   }
+   this.orient(inst);
+   this.c.set(specSwatch(spec.materials,card.wall).hex);if(this.snow>0)this.c.lerp(SNOW_CARD,this.snow*.35);
+   for(const m of modules){
+    if(this.card.count>=this.card.mesh.instanceMatrix.count)this.card.mesh=ensureInstanceCapacity(this.scene,this.card.mesh,this.card.count+1);
+    this.p.set(m.x,0,m.z).applyQuaternion(this.q);this.p.x+=inst.x;this.p.y+=inst.y;this.p.z+=inst.z;
+    this.s.set(compound?Math.min(card.width,m.w*.94):card.width,card.height*grow,compound?Math.min(card.depth,m.d*.94):card.depth);this.m.compose(this.p,this.q,this.s);
+    this.card.mesh.setMatrixAt(this.card.count,this.m);this.card.mesh.setColorAt(this.card.count,this.c);this.card.count++;this.card.owners.push(inst);
+   }
   }
   for(const b of this.buckets.values()){
    b.mesh.count=b.count;b.mesh.visible=b.count>0;
@@ -232,7 +260,7 @@ export class CarvedBuildingLayer{
  sources(){const out=new Map<THREE.InstancedMesh,CarvedInstance[]>();for(const b of this.buckets.values())out.set(b.mesh,b.owners);out.set(this.card.mesh,this.card.owners);return out;}
  /** Picking: every drawn mesh including the turning rotors (a click on the wheel selects its building). */
  pickSources(){const out=this.sources();for(const b of this.buckets.values())for(const ro of b.rotors)out.set(ro.mesh,b.owners);return out;}
- stats(){let tris=0;for(const b of this.buckets.values())tris+=b.count*((b.mesh.geometry.getAttribute('position')?.count??0)/3);return {buckets:this.buckets.size,drawCalls:[...this.buckets.values()].filter(b=>b.count>0).length+(this.card.count?1:0),triangles:tris+this.card.count*4};}
+ stats(){let tris=0;for(const b of this.buckets.values())tris+=b.count*((b.mesh.geometry.getAttribute('position')?.count??0)/3);return {buckets:this.buckets.size,drawCalls:[...this.buckets.values()].filter(b=>b.count>0).length+(this.card.count?1:0),triangles:tris+this.card.count*IMPOSTOR_TRIANGLES};}
  dispose(){
   for(const b of this.buckets.values())this.disposeBucket(b);
   this.buckets.clear();this.card.mesh.parent?.remove(this.card.mesh);this.card.mesh.geometry.dispose();this.card.mesh.dispose();

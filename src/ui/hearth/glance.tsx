@@ -1,3 +1,4 @@
+import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
 import {unrestOf} from '@/game/rulersRuntime';
@@ -77,7 +78,7 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
     const meter=c.k==='people'||c.k==='stability',sf=meter?null:storageFill(c.k==='food'?hud.food:c.stock,c.cap),fillPct=sf?Math.round(sf.fill*100):meter?Math.round((c.fill??0)*100):0,hasBar=meter?c.fill!==null:!!sf;
     const label=`${RES_NAME[c.k]} ${c.value}${c.days!==null?`, ${daysText(c.days)} days`:''}${trend?`, ${TREND_WORD[trend]}`:''}${sf?`, storage ${sf.full?'full':sf.percent+'% full'}`:''}`;
     return <li key={(sec?'p-':'')+c.k} data-resource={c.k} className={cx(SEC.has(c.k)&&!sec&&'is-sec')}><GameTooltip title={RES_NAME[c.k]} description={tip}><button type="button" className={cx('hw-res-cell hw-supply-cell',`s-${c.level}`,c.warn&&'is-warn',T&&'has-trend')} aria-label={c.k==='people'&&halls.length?label+'. '+tip:label} onClick={()=>{if(c.k==='food'||c.k==='wood'||c.k==='stone'||c.k==='copper'||c.k==='iron'||c.k==='water'){const k=c.k;setFunnel(v=>v===k?null:k);}else onOpen(c.k==='stability'?'council':'work');}}>
-     <span className="hw-supply-row"><I size={34}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
+     <span className="hw-supply-row"><SupplyIcon kind={c.k} size={30}/><b>{c.value}</b>{T&&<i className={cx('hw-trend','tr-'+trend)} aria-hidden="true"><T size={24}/></i>}</span>
      <span className={cx('hw-meter-s',!hasBar&&'is-none',sf&&'st-'+sf.tone,sf?.full&&'is-full')} role={hasBar?'meter':undefined} aria-label={hasBar?`${RES_NAME[c.k]} ${c.k==='people'?(halls.length?'hall capacity':'housing'):c.k==='stability'?'cohesion':'storage'}`:undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hasBar?fillPct:undefined} title={sf?.full?'Full':undefined}><i style={{width:`${fillPct}%`}}/>{sf?.full&&<em className="hw-meter-full">Full</em>}</span>
      {localText&&<small className="hw-scope-receipts">{localText}</small>}
     </button></GameTooltip></li>;};
@@ -233,6 +234,14 @@ const pinInset=(w:number)=>w<760?{left:76,top:176,right:64,bottom:120}:{left:132
 export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Alert[]}){
  // Non-critical pins are hidden by CSS (glance.css): world pins are for real emergencies only.
  const pins=useMemo(()=>pinSet(alerts),[alerts]);
+ // Keep confirmation beside the threat even when the news stack is full.
+ // Only our own active defense orders count, including during a pause.
+ let mobilized=0;
+ if(engine&&pins.some(p=>p.kind==='raiders'))for(const u of engine.game.state.units){
+  if(u.team===0&&u.hp>0&&!u.prisoner&&u.emergency?.defending)mobilized++;
+ }
+ const defenseLabel=mobilized?' · '+mobilized+' mobilized':'';
+ const label=(a:Alert)=>a.kind==='raiders'?(a.count===1?'1 raider':a.count+' raiders')+defenseLabel:ALERT_LABEL[a.kind];
  const box=useRef<HTMLDivElement>(null),els=useRef(new Map<AlertKind,HTMLButtonElement>()),arrows=useRef(new Map<AlertKind,HTMLElement>());
  useEffect(()=>{
   if(!engine||!pins.length)return;let raf=0,nextMeasure=0,lastWidth=0,lastHeight=0;let controls:PinRect[]=[];const sizes=new Map<AlertKind,{width:number;height:number}>();
@@ -268,9 +277,9 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
  },[engine,pins]);
  if(!pins.length)return null;
  return <div ref={box} className="hw-pins" aria-hidden={false}>
-  {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}. Go there`} title={a.tip} onClick={()=>alertAction(a,engine)}>
+  {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel:''}. Go there`} title={a.tip} onClick={()=>alertAction(a,engine)}>
    <span className="hw-pin-ring" aria-hidden="true"/>
-   <span className="hw-pin-chip">{ALERT_ICON[a.kind]({size:26})}<span className="hw-pin-label">{ALERT_LABEL[a.kind]}</span><b>{a.count}</b></span>
+   <span className="hw-pin-chip">{ALERT_ICON[a.kind]({size:26})}<span className="hw-pin-label">{label(a)}</span>{a.kind!=='raiders'&&<b>{a.count}</b>}</span>
    <i className="hw-pin-arrow" aria-hidden="true" ref={el=>{if(el)arrows.current.set(a.kind,el);else arrows.current.delete(a.kind);}}><ArrowRight size={26}/></i>
   </button>)}
  </div>;
@@ -282,7 +291,7 @@ const overlayListeners=new Set<()=>void>();
 let overlayActive:Set<OverlayKey>|null=null;
 // The dock and the phone map share a temporary filter. Only layer visibility is remembered.
 let resourceFocus:ResourceKind|null=null;
-const RESOURCE_KEY:Record<ResourceKind,string>={tree:'Trees',forage:'Forage',fish:'Fish',stone:'Stone',copper:'Copper',iron:'Iron'};
+const RESOURCE_KEY:Record<ResourceKind,string>={tree:'Trees',forage:'Forage',fish:'Fish',stone:'Stone',copper:'Copper',iron:'Iron',gold:'Gold'};
 function focusResource(kind:ResourceKind){
  resourceFocus=resourceFocus===kind?null:kind;
  overlayListeners.forEach(f=>f());

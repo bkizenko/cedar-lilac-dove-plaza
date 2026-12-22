@@ -9,7 +9,7 @@ import type {Charter} from './schema';
 /** Households that asked leave to found a hearth: land hunger (M3, a crowded hall) or exile (M4, unrest at agitation or worse). */
 export type VolunteerParty={id:number;hall:number;motive:'land'|'exile';members:number[];leader:number;reason:string;at:number;expiresAt:number;reportId:number;
  /** A chosen charter waiting for a reachable site or the original settlers. */
- survey?:true;scoutId?:number;attempts?:number;
+ survey?:true;direct?:true;scoutId?:number;attempts?:number;
  approved?:'town'|'colony'|'daughter';manualSite?:boolean;waitingFor?:string;retryAt?:number;
  /** exile: the faction's share of the adults when it asked */share?:number;/** a suggested site for the new hearth */site?:{x:number;z:number}};
 /** A player hall or post that stands on a rival frontier (frontiers.ts thresholds). `first`: ours was raised before the rival's. */
@@ -37,7 +37,7 @@ export function sanitizeIncentives(r:Record<string,unknown>,out:IncentiveFields)
    if(p.approved==='town'||p.approved==='colony'||p.approved==='daughter'){
     q.approved=p.approved;
     if(p.survey===true&&(p.motive==='land'||p.motive==='exile')&&q.approved==='town'){
-     q.survey=true;
+     q.survey=true;if(p.direct===true)q.direct=true;
      if(int(p.scoutId)&&members.includes(p.scoutId))q.scoutId=p.scoutId;
      if(int(p.attempts))q.attempts=Math.max(0,Math.min(8,p.attempts));
     }

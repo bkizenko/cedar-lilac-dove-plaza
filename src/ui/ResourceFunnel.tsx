@@ -1,3 +1,5 @@
+import {fieldTransit,priorityHarvest} from '../game/fieldTransit';
+import {FieldOrders} from './FieldOrders';
 import type {Engine} from '../game/engine';
 import type {BldType,Building} from '../game/types';
 import {BUILDINGS} from '../game/constants';
@@ -20,11 +22,13 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  },[onClose]);
  const g=engine.game,t=g.tribe(0),items=t.items??{},buildings=scopeBuildings(g,hallId).filter(b=>g.finished(b));
  const people=scopePeople(g,hallId),buildingIds=new Set(buildings.map(b=>b.id));
+ const fields=resource==='food'?fieldTransit(g,buildings):null;
+ const harvest=fields&&priorityHarvest(fields);
  const active=(g.state.production?.projects??[]).filter(p=>p.team===0&&buildingIds.has(p.workplace)&&!['complete','lost'].includes(p.phase));
  const sum=(key:keyof typeof items)=> (hallId===null?(items[key]??0):0)+ (g.state.buildingStores?.stores.reduce((n,s)=>n+(buildingIds.has(s.id)?s.outputs[key]??0:0),0)??0);
  const amount=(v:number)=>Math.floor(v).toLocaleString();
  const stages:{label:string;value:number;types:BldType[];match:(r:string)=>boolean}[]=resource==='food'?[
-  {label:'Harvest',value:buildings.filter(b=>b.type==='farm').reduce((n,b)=>n+(b.crop?.remaining??0),0),types:['farm'],match:()=>false},
+  {label:'Ripe fields',value:fields?Array.from(fields.values()).filter(row=>row.ripe>0).length:0,types:['farm'],match:()=>false},
   {label:'Sheaves · thresh',value:sum('grainSheaves'),types:['threshingFloor','hearth'],match:r=>r.startsWith('threshCereal')},
   {label:'Grain · winnow',value:sum('roughGrain'),types:['threshingFloor','hearth'],match:r=>r.startsWith('winnowCereal')},
   {label:hallId===null?'Grain · mill':'Grain · mill (shared)',value:t.foodLots?.grain??0,types:['grindingStone','watermill','windmill','hearth'],match:r=>r.toLowerCase().includes('grind')},
@@ -34,14 +38,18 @@ export function ResourceFunnel({engine,resource,hallId=null,onClose}:{engine:Eng
  ]:[{label:'Known supply',value:resource==='water'?t.survival?.waterLiters??0:(resource==='wood'?g.state.trees:resource==='stone'?g.state.stones:g.state[resource]).filter(n=>g.exploredAt(n.x,n.z)&&inScopePoint(g,hallId,n)).reduce((n,node)=>n+node.amount,0),types:resource==='wood'?['lumber']:resource==='water'?['well','cistern']:['quarry'],match:()=>false},
  {label:'Carried home',value:people.filter(u=>u.carryType===resource).reduce((n,u)=>n+u.carry,0),types:[],match:()=>false},
  {label:hallId===null?'Stored':'Stored (shared)',value:resource==='water'?t.survival?.waterLiters??0:t[resource],types:['warehouse'],match:()=>false}];
- const focus=(b:Building)=>{engine.view.look.set(b.x,b.y+.5,b.z);engine.game.selectEntity(b);engine.pushHud();onClose();};
+ const focus=(b:Building)=>{if(engine.isWorkerSession)engine.setWorkerSelection({selectedUnitIds:[],selectedBuildingId:b.id});else g.selectEntity(b);engine.focusMinimap(b.x,b.z);engine.pushHud();onClose();};
  const root=document.querySelector('.hw')??document.body;
  return createPortal(<section ref={panel} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()} className="hw-card hw-resource-funnel" aria-label={resource+' production funnel'}>
  <div className="flex justify-between items-center"><b style={{textTransform:'capitalize'}}>{resource} production{hallId!==null?' · local':''}</b><button aria-label="Close production funnel" onClick={onClose}><X size={20}/></button></div>
  {hallId!==null&&<p className="hw-sub">Worksites and deliveries in this village. Pantry and materials are shared.</p>}
- {stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];const staffed=sites.filter(b=>jobs.some(p=>p.workplace===b.id)||people.some(u=>u.node?.id===b.id));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
+ {harvest&&<div className="space-y-2 py-2">
+  <button type="button" className="hw-btn-wide" onClick={()=>focus(harvest.field)}>Find field · {harvest.field.id}</button>
+  <FieldOrders key={harvest.field.id} engine={engine} row={harvest} onLocate={onClose}/>
+ </div>}
+ {stages.map(s=>{const sites=buildings.filter(b=>s.types.includes(b.type)),jobs=active.filter(p=>s.match(p.recipe)),blocked=jobs.filter(p=>p.blockedReason&&sites.some(b=>b.id===p.workplace)).map(p=>p.blockedReason)[0];if((s.label==='Sheaves · thresh'||s.label==='Grain · winnow')&&!s.value&&!jobs.length)return null;const staffed=new Set(sites.filter(b=>b.type==='farm'?!!fields?.get(b.id)?.assigned:jobs.some(p=>p.workplace===b.id)||people.some(u=>u.node?.id===b.id)));return <div key={s.label} style={{borderTop:'1px solid #ffffff20',padding:'8px 0'}}>
  <div className="flex justify-between gap-2"><span>{s.label}</span><b>{amount(s.value)}</b></div>
- {sites.length>0?<details><summary style={{fontSize:12,color:'#e2bf86'}}>{staffed.length}/{sites.length} active{jobs.length?' · '+jobs.length+' batches':''}</summary>{sites.map(b=><button key={b.id} className="block w-full text-left text-xs py-1" onClick={()=>focus(b)}>{BUILDINGS[b.type].name} · {staffed.includes(b)?'Working':'Idle'}{jobs.some(p=>p.workplace===b.id)?' · '+jobs.filter(p=>p.workplace===b.id).length+' batches':''}</button>)}</details>:s.types.length>0&&s.value>0?<small style={{color:'#efb080'}}>Build workplace</small>:null}
+ {sites.length>0?<details><summary style={{fontSize:12,color:'#e2bf86'}}>{staffed.size}/{sites.length} active{jobs.length?' · '+jobs.length+' batches':''}</summary>{sites.map(b=><button key={b.id} className="block w-full text-left text-xs py-1" onClick={()=>focus(b)}>{BUILDINGS[b.type].name}{fields?.has(b.id)?' '+b.id+' · '+amount(fields.get(b.id)?.ripe||0)+' ripe':''} · {staffed.has(b)?'Working':'Idle'}{jobs.some(p=>p.workplace===b.id)?' · '+jobs.filter(p=>p.workplace===b.id).length+' batches':''}</button>)}</details>:s.types.length>0&&s.value>0?<small style={{color:'#efb080'}}>Build workplace</small>:null}
  {blocked&&<small style={{color:'#efb080'}}>{blocked}</small>}
  </div>})}
  </section>,root);

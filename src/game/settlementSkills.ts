@@ -28,10 +28,10 @@ function owner(site:Building,halls:Building[]){
 /** Resident aptitudes and local workplaces change learning, never grant free
  * skill. Average over all residents so repeated recruitment cannot stack. */
 function localAptitudes(g:Game,hall:Building,halls:Building[]){
- const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&
+ const people=g.state.units.filter(u=>u.team===hall.team&&u.hp>0&&!u.prisoner&&
    (u.homeHall!==undefined?u.homeHall===hall.id:near(hall,u)&&closestHall(halls,u)===hall));
  const sites=new Set<string>();
- for(const b of g.state.buildings)if(b.team===0&&b.hp>0&&near(hall,b)&&g.finished(b)&&closestHall(halls,b)===hall)sites.add(workplaceBlueprint(b.type));
+ for(const b of g.state.buildings)if(b.team===hall.team&&b.hp>0&&near(hall,b)&&g.finished(b)&&closestHall(halls,b)===hall)sites.add(workplaceBlueprint(b.type));
  const seed=skillGenome(g.state.seed,hall.id);
  return SETTLEMENT_CRAFTS.map(id=>{
   const resident=people.reduce((n,u)=>n+(u.skills?skillAptitude(u.skills,id):innateAptitude(skillGenome(g.state.seed,u.id),id)),0);
@@ -58,11 +58,12 @@ export function settlementSkillCard(g:Game,hallId:number){
 /** Called only inside production's first successful delivery guard. The
  * originating workplace gets credit, never the carrier or receiving store. */
 export function recordSettlementBatch(g:Game,team:number,workplace:number,recipe:string,seconds:number){
- if(team!==0||!Number.isFinite(seconds)||seconds<=0)return;
+ if(!g.state.tribes.some(t=>t.id===team)||!Number.isFinite(seconds)||seconds<=0)return;
  const id=craftFor(recipe);if(!id)return;
  const site=g.state.buildings.find(b=>b.id===workplace&&b.team===team&&b.hp>0&&g.finished(b));
  if(!site)return;
- const halls=hallsOf(g,{kind:'realm'}),hall=owner(site,halls);
+ const halls=team===0?hallsOf(g,{kind:'realm'}):g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0);
+ const hall=owner(site,halls);
  if(!hall||!g.finished(hall))return;
  const apt=localAptitudes(g,hall,halls).find(a=>a.id===id)!.aptitude;
  const row=(hall.localPractice??={})[id]??={xp:0,batches:0};

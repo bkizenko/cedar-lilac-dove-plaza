@@ -63,7 +63,7 @@ export function knownRivalHalls(g:Game,team:number){
 const hostileTo=(g:Game,team:number,other:number)=>{const r=societyRelation(g,team,other);return r.hostile||r.grievance>.35;};
 
 // ---------------- M1 metal and located goods
-const NODE_WEIGHT:Record<string,number>={stone:.6,copper:.9,iron:.9,tin:1,brine:1,silverLead:1};
+const NODE_WEIGHT:Record<string,number>={stone:.6,copper:.9,iron:.9,tin:1,brine:1,silverLead:1,gold:1.2};
 function metal(g:Game,team:number,site?:MotiveSite):MotiveReading{
  const R=MOTIVE_RULES,stores=storesOf(g,team);
  if(!stores.length)return make('metal',0,'no store yet to measure a carry from');

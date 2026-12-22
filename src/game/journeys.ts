@@ -1,3 +1,5 @@
+import {buildingHousingPlaces} from './buildingFabric';
+import {currentDwelling} from './settlements/householdHomes';
 import {surveyFor} from './settlements/scoutRoute';
 import {takeRaftTimber,TRAIL_RAFT_RULES} from './trailRaft';
 import {quotePackJourneyCare,commitPackJourneyCare,returnPackJourneyCare,packJourneyReturnBudgetLow} from './packJourneyCare';
@@ -16,7 +18,11 @@ import { predisposition } from "./people";
 export function beginExpedition(g: Game, u: Unit) {
   if (u.expedition) return true;
   const care=quotePackJourneyCare(g,u,expeditionProvisionCapacity(u));if(!care)return false;
-  const plan=planExpeditionProvisions(g,u,care.reservedUnits,care.stockAfterCare,care.maximumHumanUnits);
+  const riskySurvey=!!surveyFor(g,u);
+  const plan=planExpeditionProvisions(g,u,care.reservedUnits,care.stockAfterCare,care.maximumHumanUnits,riskySurvey?0:undefined);
+  // A deliberate settler survey may set out empty and live off the land.
+  // Do not invent provisions or bypass the pack animal care requirement.
+  if(!plan&&riskySurvey&&!u.packAnimal&&care.reservedUnits===0){u.expedition={food:0,returning:false,forage:0};return true;}
   if(!plan||!commitPackJourneyCare(g,u,care))return false;
   return commitExpeditionProvisions(g,u,plan);
 }
@@ -167,8 +173,13 @@ export function routineRest(g: Game, u: Unit, dt: number) {
     !g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&["hut","house","townhall","keep"].includes(b.type)&&Math.hypot(b.x-u.x,b.z-u.z)<18);
   if(distantWork){u.fatigue=Math.max(0,(u.fatigue||0)-dt/30);u.workReason="Night camp — resting by the gathering grounds";return true;}
   // Count residents once, rather than scanning every resident for every hut.
-  const occupancy=new Map<number,number>();
-  for(const p of g.state.units)if(p.hp>0&&p.shelterId!==undefined)occupancy.set(p.shelterId,(occupancy.get(p.shelterId)||0)+1);
+  const occupancy=new Map<number,number>(),reservations=new Map<number,number>(),atHome=new Map<number,number>();
+  const ordinary=g.state.weather!=='storm'&&!!g.state.settlements,home=ordinary?currentDwelling(u):undefined;
+  for(const p of g.state.units)if(p.hp>0){
+    if(p.shelterId!==undefined)occupancy.set(p.shelterId,(occupancy.get(p.shelterId)||0)+1);
+    const d=ordinary&&p.team===u.team&&!p.prisoner?currentDwelling(p):undefined;
+    if(d!==undefined){reservations.set(d,(reservations.get(d)||0)+1);if(p.shelterId===d)atHome.set(d,(atHome.get(d)||0)+1);}
+  }
   const rejected=new Set<number>();
   let shelter:typeof g.state.buildings[number]|undefined;
   let entrance:ReturnType<Game['interactionSpot']>=null;
@@ -177,8 +188,8 @@ export function routineRest(g: Game, u: Unit, dt: number) {
     let nearest=Infinity;shelter=undefined;
     for(const b of g.state.buildings){
       if(rejected.has(b.id)||b.team!==u.team||!g.finished(b)||!["hut","house","townhall","keep"].includes(b.type)||
-        (occupancy.get(b.id)||0)>=(b.type==="hut"?5:b.type==="house"?7:b.type==="keep"?12:8))continue;
-      const distance=(b.x-u.x)**2+(b.z-u.z)**2;
+        (occupancy.get(b.id)||0)+(reservations.get(b.id)||0)-(atHome.get(b.id)||0)-Number(home===b.id)>=Math.max(b.type==="keep"?12:0,buildingHousingPlaces(b)))continue;
+      const squared=(b.x-u.x)**2+(b.z-u.z)**2,distance=b.id===home&&squared<=90**2?-1:squared;
       if(distance<nearest){nearest=distance;shelter=b;}
     }
     if(!shelter){u.workReason=rejected.size?"Shelter unreachable: its door is boxed in. Clear space at its entrance":"No shelter room — build more huts";return false;}

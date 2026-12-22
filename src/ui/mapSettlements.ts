@@ -1,20 +1,22 @@
 import {placeNames} from '../game/settlements/placeNames';
 import type {Game} from '../game/sim';
 import type {MapPoint} from './minimapModel';
+import {hallLife,type HallLife} from '../scene/villageActivity';
 
-export type MapHall=MapPoint&{id:number;capital:boolean;built:boolean;name:string;kind:string};
+export type MapHall=MapPoint&{id:number;capital:boolean;built:boolean;name:string;kind:string;life:HallLife;local:number;assigned:number};
 const kinds={colony:'Colony',outpost:'Outpost',daughter:'Daughter',town:'Town'};
 /** An owned construction order is known even under fog. Never read foreign sites or alter vision. */
 export function mapHalls(g:Game):MapHall[]{
  const s=g.state,capital=s.settlements?.capital;
- const halls=s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0);
+ const life=hallLife(g),lifeById=new Map(life.map(r=>[r.hall.id,r])),halls=life.map(r=>r.hall);
  if(!halls.length)return [];
  const names=placeNames(g,halls);
  const charters=new Map(s.settlements?.halls.map(h=>[h.hall,h.charter]));
  return halls.sort((a,b)=>Number(b.id===capital)-Number(a.id===capital)||a.id-b.id).map(b=>{
   const built=g.finished(b),charter=charters.get(b.id);
   const kind=!built?'Building':b.id===capital?'Capital':charter?kinds[charter]:'Hall';
-  return {id:b.id,x:b.x,z:b.z,capital:b.id===capital,built,kind,name:names.get(b.id)??(built?'Town hall':'New town hall')};
+  const {life,local,assigned}=lifeById.get(b.id)!;
+  return {id:b.id,x:b.x,z:b.z,capital:b.id===capital,built,kind,life,local,assigned,name:names.get(b.id)??(built?'Town hall':'New town hall')};
  });
 }
 export function nearestHall(halls:readonly MapHall[],look:MapPoint){

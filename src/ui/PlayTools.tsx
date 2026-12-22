@@ -132,6 +132,7 @@ export function PlayTools({ engine }: { engine: Engine | null }) {
           . Unedited recordings streamed individually, with a different rotation per people and world. Battle tracks enter at the next transition;
           no commercial game soundtrack.
         </p>
+        <p className="text-sm text-parchment-dim">Icons based on work by Lorc, Delapouite and contributors, <a href="https://game-icons.net/" target="_blank" rel="noreferrer">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Carved and recolored for Hearthwild.</p>
         <button
           className="guide-close"
           onClick={() => {

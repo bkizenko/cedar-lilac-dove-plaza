@@ -1,6 +1,7 @@
 /** Dugout / plank-built canoe hull: a real shell (outer skin, inner skin, rim) with an upswept pointed bow and stern, rocker, a raised gunwale,
  * ribs, two thwarts and a bow post. Replaces the box hull; same footprint (about 1.1 m beam, 2.9 m length, bow towards +Z), one merged geometry. */
 import * as THREE from 'three';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const CANOE={length:2.9,beam:1.1,depth:.34,wall:.06} as const;
 type V3=[number,number,number];
@@ -37,5 +38,9 @@ export function canoeGeo():THREE.BufferGeometry{
  for(let i=-4;i<=4;i++)box(0,.18-Dp+.06,i*.28,CANOE.beam*.42,.03,.05);
  for(const s of [-1,1])box(0,.5+.12,s*(Lh-.04),.06,.26,.1);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
- g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+ // The timber material is flat-shaded. Index identical position/UV pairs
+ // before deriving normals, retaining the thin inner shell and every rib.
+ const indexed=mergeVertices(g,1e-7);
+ g.dispose();
+ indexed.computeVertexNormals();indexed.computeBoundingBox();indexed.computeBoundingSphere();return indexed;
 }

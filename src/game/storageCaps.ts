@@ -3,6 +3,7 @@
  * delivered, so the pile can overshoot by at most what the carriers hold. Food keeps its own rules (stockCap). */
 import type {Game} from './sim';
 import {plotArea} from './plots';
+import {stepBuildingFamily} from './buildingQueries';
 export type CappedResource='wood'|'stone'|'copper'|'iron';
 export const CAPPED_RESOURCES:readonly CappedResource[]=['wood','stone','copper','iron'];
 export const RESOURCE_CAP_RULES={
@@ -18,7 +19,7 @@ export function isCappedResource(k:unknown):k is CappedResource{return k==='wood
 /** Capacity for one raw resource across all finished storage of the team. */
 export function resourceCap(g:Game,team:number,kind:CappedResource):number{
  const R=RESOURCE_CAP_RULES;let cap:number=R.base[kind];
- for(const b of g.state.buildings){
+ for(const b of stepBuildingFamily(g,'storage')){
   if(b.team!==team||b.hp<=0||!g.finished(b))continue;
   if(b.type==='warehouse')cap+=Math.floor(R.warehouse[kind]*plotArea(b));
   else if(b.type==='townhall')cap+=R.townhall[kind];
@@ -32,5 +33,8 @@ export function resourceCaps(g:Game,team=0):Record<CappedResource,number>{
 }
 /** True when the stockpile has no room for another haul of this kind. */
 export function resourceFull(g:Game,team:number,kind:CappedResource):boolean{
- return Math.floor(Number(g.tribe(team)[kind])||0)>=resourceCap(g,team,kind);
+ const amount=Math.floor(Number(g.tribe(team)[kind])||0);
+ // All physical storage adds non-negative capacity. Most gatherers in a
+ // resource-poor village can answer without touching a single building.
+ return amount>=RESOURCE_CAP_RULES.base[kind]&&amount>=resourceCap(g,team,kind);
 }

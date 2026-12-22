@@ -1,4 +1,5 @@
 import {settleAtWorkface} from './workFace';
+import {advanceEquipmentCraftProof,qualityForEquipment,recordEquipmentCompletion,equipmentQualityMultiplier,EQUIPMENT_CRAFT_RULES,validEquipmentQuality,validEquipmentCraftProof,type EquipmentCraftProof} from './equipmentCraft';
 import {herdRules,isDraftSpecies} from './animalSpecies';
 import {packCapacityMultiplier} from './packAnimalState';
 import{claimFarmToolOwnership,releaseFarmToolOwnership}from'./farmToolOwnership';
@@ -20,11 +21,11 @@ export const FARM_TOOLS = {
 export type FarmToolKind = keyof typeof FARM_TOOLS;
 export const FARM_TOOL_MAINTENANCE={version:1,repairBelowCondition:.75,lifeWorkSeconds:{woodenArd:3600,stoneHoe:2700,copperTools:9000,ironTools:13500},repair:{woodenArd:{wood:3,stone:1,copper:0,iron:0,seconds:30},stoneHoe:{wood:1,stone:1,copper:0,iron:0,seconds:12},copperTools:{wood:1,stone:0,copper:1,iron:0,seconds:18},ironTools:{wood:1,stone:0,copper:0,iron:1,seconds:24}}}as const;
 export function farmToolCondition(u:Pick<Unit,'farmTool'|'farmToolCondition'>){return u.farmTool?u.farmToolCondition??1:0;}
-export function wearFarmTool(u:Unit,seconds:number){const before=farmToolCondition(u);if(!u.farmTool||u.type!=='worker'||u.militia||u.farmToolWork?.mode==='repair'||!(seconds>0)||!Number.isFinite(seconds))return false;u.farmToolCondition=Math.max(0,before-seconds/FARM_TOOL_MAINTENANCE.lifeWorkSeconds[u.farmTool]);return before>0&&u.farmToolCondition===0;}
+export function wearFarmTool(u:Unit,seconds:number){const before=farmToolCondition(u);if(!u.farmTool||u.type!=='worker'||u.militia||u.farmToolWork?.mode==='repair'||!(seconds>0)||!Number.isFinite(seconds))return false;u.farmToolCondition=Math.max(0,before-seconds/(FARM_TOOL_MAINTENANCE.lifeWorkSeconds[u.farmTool]*equipmentQualityMultiplier(u.farmToolQuality,EQUIPMENT_CRAFT_RULES.farmWearBonus)));return before>0&&u.farmToolCondition===0;}
 
 export type FarmToolWork = {
   mode?:'repair';repairVersion?:1;conditionAtStart?:number;paid?:{wood:number;stone:number;copper:number;iron:number};
-  kind: FarmToolKind; progress: number; duration: number; workplace: number; paused?: boolean;
+  kind: FarmToolKind; progress: number; duration: number; workplace: number; paused?: boolean;craftProof?:EquipmentCraftProof;
 };
 export type FarmToolUnit = Unit & {
   farmTool?: FarmToolKind;
@@ -150,10 +151,13 @@ export function farmToolWorkAI(g: Game, u: FarmToolUnit, dt: number) {
   }
   if (!craftBenchReady(g,u,b)) return true;
   settleAtWorkface(g,u,b,dt);
+  const before=job.progress;
   job.progress = Math.min(job.duration, job.progress + toolmakingEffort(u,dt,b,job.duration-job.progress,predisposition(u).strength));
+  if(job.mode!=='repair')advanceEquipmentCraftProof(job,u,b,job.progress-before);
   u.stride += Math.max(0, dt) * 5; u.facing = Math.atan2(b.x - u.x, b.z - u.z);
   u.workReason = `${job.mode==='repair'?'Repairing':'Making'} ${FARM_TOOLS[job.kind].name.toLowerCase()} · ${Math.floor(100 * job.progress / job.duration)}%`;
   if (job.progress >= job.duration) {
+    if(job.mode!=='repair'){const quality=qualityForEquipment(g,u,b,'farmTool',job.craftProof);if(quality)u.farmToolQuality=quality;else delete u.farmToolQuality;recordEquipmentCompletion(g,u,b,'farmTool',job.craftProof);}
     u.farmTool = job.kind;u.farmToolCondition=1;recordToolmakingCompletion(u,job.mode==="repair");releaseFarmToolOwnership(g,u,true); u.farmToolWork = undefined; u.order = 'idle';
     u.workReason = job.kind==='woodenArd'?'Wooden ard ready — spring preparation with a trained draft animal; hand tending and harvest':`${FARM_TOOLS[job.kind].name} ready — faster sowing, tending and harvest work`;
     g.workBoard.reset();
@@ -178,9 +182,9 @@ export function farmToolRate(u: FarmToolUnit, phase: number) {
    const practice=Number.isFinite(u.draftPracticeSeconds)?Math.max(0,Math.min(1,(u.draftPracticeSeconds??0)/DRAFT_TRACTION_RULES.practiceSeconds)):0;
    const full=DRAFT_TRACTION_RULES.startingMultiplier+(DRAFT_TRACTION_RULES.maximumMultiplier-DRAFT_TRACTION_RULES.startingMultiplier)*practice;
    const welfare=Math.max(0,Math.min(1,(packCapacityMultiplier(u)-1.25)/(herdRules(u.packAnimal?.species).packMultiplier-1.25)));
-   return 1+(full-1)*farmToolCondition(u)*welfare;
+   return 1+(full-1)*farmToolCondition(u)*welfare*equipmentQualityMultiplier(u.farmToolQuality,EQUIPMENT_CRAFT_RULES.farmEffectBonus);
   }
-  const full=phase === 0 || phase === 1 ? FARM_TOOLS[u.farmTool].cultivation : phase === 2 ? FARM_TOOLS[u.farmTool].harvest : 1;return 1+(full-1)*farmToolCondition(u);
+  const full=phase === 0 || phase === 1 ? FARM_TOOLS[u.farmTool].cultivation : phase === 2 ? FARM_TOOLS[u.farmTool].harvest : 1;return 1+(full-1)*farmToolCondition(u)*equipmentQualityMultiplier(u.farmToolQuality,EQUIPMENT_CRAFT_RULES.farmEffectBonus);
 }
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -188,9 +192,12 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const kind = (v: unknown): v is FarmToolKind => v === 'woodenArd' || v === 'stoneHoe' || v === 'copperTools' || v === 'ironTools';
 export function validFarmToolUnit(v: unknown) {
  if(!record(v)||v.farmTool!==undefined&&!kind(v.farmTool)||v.farmToolCondition!==undefined&&(!kind(v.farmTool)||!finite(v.farmToolCondition)||v.farmToolCondition<0||v.farmToolCondition>1))return false;
+ if(!validEquipmentQuality(v.farmToolQuality,'farmTool')||v.farmToolQuality!==undefined&&!kind(v.farmTool))return false;
  if(v.farmToolWork===undefined)return true;const w=v.farmToolWork;if(!record(w)||!kind(w.kind)||w.mode!==undefined&&w.mode!=='repair')return false;
+ if(!validEquipmentCraftProof(w.craftProof)||w.mode==='repair'&&w.craftProof!==undefined)return false;
  const repair=w.mode==='repair',spec=FARM_TOOL_MAINTENANCE.repair[w.kind],base=repair?spec.seconds:FARM_TOOLS[w.kind].seconds,durations=w.kind==='stoneHoe'?[base,base*2]:[base];
  if(!finite(w.duration)||!durations.includes(w.duration)||!finite(w.progress)||w.progress<0||w.progress>w.duration||!Number.isSafeInteger(w.workplace)||Number(w.workplace)<1||w.paused!==undefined&&typeof w.paused!=='boolean')return false;
+ if(!validEquipmentCraftProof(w.craftProof,w.progress,w.duration))return false;
  if(repair)return w.repairVersion===1&&v.farmTool===w.kind&&finite(w.conditionAtStart)&&w.conditionAtStart>=0&&w.conditionAtStart<.9&&v.farmToolCondition===w.conditionAtStart&&record(w.paid)&&['wood','stone','copper','iron'].every(key=>(w.paid as Record<string,unknown>)[key]===spec[key as keyof typeof spec]);
  return w.repairVersion===undefined&&w.conditionAtStart===undefined&&w.paid===undefined&&(v.farmTool===undefined||v.farmToolCondition===0||FARM_TOOLS[w.kind].cultivation>FARM_TOOLS[v.farmTool as FarmToolKind].cultivation);
 }

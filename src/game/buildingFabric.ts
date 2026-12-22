@@ -17,7 +17,8 @@ export const supportsEraUpgrade=(type:BldType)=>(ERA_UPGRADE_TYPES as readonly B
 const LARGE_MODULAR_TYPES=new Set<BldType>(['townhall','barracks','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','smokehouse','market','stables','temple','university']);
 export function fabricUpgradeLimit(type:BldType){return type==='house'?9:LARGE_MODULAR_TYPES.has(type)?6:ERA_UPGRADE_RULES.maximumCompletions;}
 export function fabricatedWings(b:Pick<Building,'fabric'>){return b.fabric?.upgrades.filter(u=>u.mode==='extend').length??0;}
-export function maxHomeStoreys(era:number){return Math.min(6,Math.max(1,Math.floor(era)+1));}
+/** Dense classical urban housing can support six floors; earlier towns use smaller stacked dwellings. */
+export function maxHomeStoreys(era:number){return era>=3?6:Math.max(1,Math.floor(era)+1);}
 
 export function newBuildingFabric(era:number,maxHp:number,legacy=false):BuildingFabric{return{version:1,built:{era,wealth:0,...(legacy?{legacy:true as const}:{})},baseMaxHp:maxHp,upgrades:[]};}
 export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(g.tribe(b.team)?.age??g.state.age,b.maxHp,true));}

@@ -1,4 +1,5 @@
 import type {Game} from './sim';
+import {validEquipmentQuality,type EquipmentQuality} from './equipmentCraft';
 import {releaseFarmToolOwnership} from './farmToolOwnership';
 import {isDependent} from './settlement';
 import type {GameState,Unit} from './types';
@@ -8,7 +9,7 @@ import {connectedForUnit} from './waterTravel';
 
 export const FARM_TOOL_CARGO_RULES={version:1,maximumRecords:512,transferMetres:1.8} as const;
 export type FarmToolHolder={kind:'carrier';unitId:number;x:number;z:number}|{kind:'cache';team:number;buildingId?:number;x:number;z:number}|{kind:'ground';x:number;z:number};
-export type FarmToolCargo={id:number;kind:FarmToolKind;condition:number;team:number;originalOwnerTeam:number;holder:FarmToolHolder};
+export type FarmToolCargo={id:number;kind:FarmToolKind;condition:number;team:number;originalOwnerTeam:number;quality?:EquipmentQuality;holder:FarmToolHolder};
 export type FarmToolCargoState={version:1;tools:FarmToolCargo[]};
 const R=FARM_TOOL_CARGO_RULES;
 const tools=(g:Game)=>g.state.farmToolCargo?.tools||[];
@@ -38,8 +39,8 @@ export function takeFarmTool(g:Game,sourceId:number,carrierId:number){
  if(carrier.farmToolCargoId!==undefined||held(g,carrier))return no('This carrier already holds a tool');
  if(tools(g).length>=R.maximumRecords)return no('Tool record capacity full; original equipment retained');
  if(!clearCargoApproach(g,carrier,source))return no('Walk the carrier to the actual tool holder');
- const t:FarmToolCargo={id:g.id(),kind:source.farmTool,condition:farmToolCondition(source),team:carrier.team,originalOwnerTeam:source.team,holder:{kind:'carrier',unitId:carrier.id,x:carrier.x,z:carrier.z}};
- root(g).tools.push(t);delete source.farmTool;delete source.farmToolCondition;carried(t,carrier);
+ const t:FarmToolCargo={id:g.id(),kind:source.farmTool,condition:farmToolCondition(source),...(source.farmToolQuality?{quality:source.farmToolQuality}:{}),team:carrier.team,originalOwnerTeam:source.team,holder:{kind:'carrier',unitId:carrier.id,x:carrier.x,z:carrier.z}};
+ root(g).tools.push(t);delete source.farmTool;delete source.farmToolCondition;delete source.farmToolQuality;carried(t,carrier);
  return{accepted:true as const,toolId:t.id,reason:'Existing farming tool moved into the carrier’s custody'};
 }
 export function pickupFarmTool(g:Game,carrierId:number,toolId:number){
@@ -56,8 +57,8 @@ export function robFarmTool(g:Game,victim:Unit,robber:Unit){
  if(carriedTool){carried(carriedTool,robber);delete victim.farmToolCargoId;return{accepted:true as const,toolId:carriedTool.id,reason:'Their carried tool taken'};}
  if(!victim.farmTool||victim.farmToolWork)return no('No tool to take');
  if(tools(g).length>=R.maximumRecords)return no('Tool record capacity full; the tool stays with its holder');
- const t:FarmToolCargo={id:g.id(),kind:victim.farmTool,condition:farmToolCondition(victim),team:robber.team,originalOwnerTeam:victim.team,holder:{kind:'carrier',unitId:robber.id,x:robber.x,z:robber.z}};
- root(g).tools.push(t);delete victim.farmTool;delete victim.farmToolCondition;carried(t,robber);
+ const t:FarmToolCargo={id:g.id(),kind:victim.farmTool,condition:farmToolCondition(victim),...(victim.farmToolQuality?{quality:victim.farmToolQuality}:{}),team:robber.team,originalOwnerTeam:victim.team,holder:{kind:'carrier',unitId:robber.id,x:robber.x,z:robber.z}};
+ root(g).tools.push(t);delete victim.farmTool;delete victim.farmToolCondition;delete victim.farmToolQuality;carried(t,robber);
  return{accepted:true as const,toolId:t.id,reason:'Their tool taken'};
 }
 export function depositFarmTool(g:Game,carrierId:number,targetTeam?:number){
@@ -72,7 +73,7 @@ export function equipCarriedFarmTool(g:Game,carrierId:number,receiverId:number){
  if(!u||!receiver||!t||u.farmToolCargoId!==t.id)return no('Need an actual carried tool and living receiver');
  if(receiver.type!=='worker'||receiver.militia||isDependent(g,receiver)||receiver.farmTool||receiver.farmToolWork||receiver.copperStudy)return no('Receiver must be a farmer with no tool or paid tool project');
  if(!clearCargoApproach(g,u,receiver))return no('Walk the actual tool to the receiver');
- receiver.farmTool=t.kind;receiver.farmToolCondition=t.condition;delete u.farmToolCargoId;remove(g,t);
+ receiver.farmTool=t.kind;receiver.farmToolCondition=t.condition;if(t.quality)receiver.farmToolQuality=t.quality;else delete receiver.farmToolQuality;delete u.farmToolCargoId;remove(g,t);
  return{accepted:true as const,reason:'Existing tool equipped without repairing or crafting it'};
 }
 /** Full cap leaves exact equipment on the dead body; cleanup MUST retain that
@@ -89,7 +90,7 @@ export function reconcileFarmToolCargo(g:Game){
   if(u.hp>0||!u.farmTool||tools(g).length>=R.maximumRecords)continue;
   // Death ends the paid project without refund or completion; only the
   // original worn equipment reaches the ground, never the promised new output.
-  root(g).tools.push({id:g.id(),kind:u.farmTool,condition:farmToolCondition(u),team:u.team,originalOwnerTeam:u.team,holder:{kind:'ground',x:u.x,z:u.z}});if(u.farmToolWork){releaseFarmToolOwnership(g,u);delete u.farmToolWork;}delete u.farmTool;delete u.farmToolCondition;
+  root(g).tools.push({id:g.id(),kind:u.farmTool,condition:farmToolCondition(u),...(u.farmToolQuality?{quality:u.farmToolQuality}:{}),team:u.team,originalOwnerTeam:u.team,holder:{kind:'ground',x:u.x,z:u.z}});if(u.farmToolWork){releaseFarmToolOwnership(g,u);delete u.farmToolWork;}delete u.farmTool;delete u.farmToolCondition;delete u.farmToolQuality;
  }
 }
 /** Optional absent state is legacy-compatible. Reject duplicate/phantom carrier
@@ -99,7 +100,7 @@ export function validFarmToolCargo(s:GameState){
  if(!c||c.version!==1||!Array.isArray(c.tools)||c.tools.length>R.maximumRecords)return false;
  const finite=(v:unknown)=>typeof v==='number'&&Number.isFinite(v),id=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<s.nextId,team=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>=0&&Number(v)<s.tribes.length;
  const ids=new Set<number>(),carriers=new Set<number>(),half=(s.worldOptions?.size??1040)/2;
- for(const t of c.tools){if(!t||!id(t.id)||ids.has(t.id)||s.units.some(u=>u.id===t.id)||s.buildings.some(b=>b.id===t.id)||!['woodenArd','stoneHoe','copperTools','ironTools'].includes(t.kind)||!finite(t.condition)||t.condition<0||t.condition>1||!team(t.team)||!team(t.originalOwnerTeam))return false;ids.add(t.id);
+ for(const t of c.tools){if(!t||!id(t.id)||ids.has(t.id)||s.units.some(u=>u.id===t.id)||s.buildings.some(b=>b.id===t.id)||!['woodenArd','stoneHoe','copperTools','ironTools'].includes(t.kind)||!finite(t.condition)||t.condition<0||t.condition>1||!validEquipmentQuality(t.quality,'farmTool',s)||!team(t.team)||!team(t.originalOwnerTeam))return false;ids.add(t.id);
   const h=t.holder;if(!h||!finite(h.x)||!finite(h.z)||Math.abs(h.x)>half||Math.abs(h.z)>half)return false;
   if(h.kind==='carrier'){const u=units.find(u=>u.id===h.unitId);if(!id(h.unitId)||carriers.has(h.unitId)||!u||u.farmToolCargoId!==t.id)return false;carriers.add(h.unitId);}
   else if(h.kind==='cache'){if(!team(h.team)||h.team!==t.team||h.buildingId!==undefined&&(!id(h.buildingId)||!s.buildings.some(b=>b.id===h.buildingId&&b.team===h.team&&b.hp>0&&b.build>=1&&(['townhall','warehouse','cornerstone'].includes(b.type)||b.team===3&&b.raiderCamp)&&Math.hypot(b.x-h.x,b.z-h.z)<.01)))return false;}

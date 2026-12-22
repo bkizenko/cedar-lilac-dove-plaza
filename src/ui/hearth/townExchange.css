@@ -1,5 +1,9 @@
 .hw-exchange{padding:.7rem 0;border-block:1px solid var(--hw-line)}
 .hw-exchange summary{cursor:pointer;color:var(--hw-gold);font-weight:600}
-.hw-exchange>div{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-block:.65rem}
+.hw-exchange details>div,.hw-exchange>div{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-block:.65rem}
 .hw-exchange select{padding:.45rem .6rem;max-width:100%;border-radius:.5rem;color:inherit;background:#302418;border:1px solid var(--hw-line)}
 .hw-exchange p{font-size:var(--hw-fs-s);color:var(--hw-dim);margin:.35rem 0}
+.hw-exchange summary{padding-block:.35rem}
+.hw-exchange .hw-town-load{justify-content:space-between}
+.hw-exchange .hw-town-load span{min-width:0;overflow-wrap:anywhere}
+.hw-exchange .hw-town-load small{display:block;color:var(--hw-dim)}

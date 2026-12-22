@@ -19,5 +19,7 @@
 @media(pointer:coarse){.world-minimap .map-camera-zoom button{min-width:44px;min-height:44px}}
 .map-town-dot{position:absolute;z-index:1;width:6px;height:6px;box-sizing:border-box;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;background:#ffdf96;border:1px solid #39260f}
 .map-town-dot.is-building{background:#362819;color:#efd79b;border-color:currentColor}
+.map-town-dot.is-empty{background:#a8a59a;border-radius:1px;border-color:#443e34}
+.map-town-dot.is-settling{background:#6c4d2d;border:1px dashed #ffdb94;width:8px;height:8px}
 
 .world-minimap .map-camera-zoom button:disabled{opacity:.45;cursor:default}

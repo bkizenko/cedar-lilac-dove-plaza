@@ -63,7 +63,7 @@ export const SETTINGS_RULES={
  /** with an explicit graphics tier and trees on Auto, trees follow the tier (Low is cheaper than before, Medium is the Balanced middle tier (step 3, the same as Auto) so it sits between a sparse Low and a High that an 8 GB M1 cannot hold, High is as before; step 4 'Rich' stays selectable) */
  treesForGraphics:{low:2,med:3,high:5} as Record<GraphicsQuality,TreeStep>,
  /** Auto eases only when the mean frame time stays over `budgetMs` for `overSeconds`. 40 ms = 25 fps: slower than that for six seconds is not a hiccup. */
- budgetMs:40,overSeconds:6,hitchMs:250,
+ budgetMs:40,overSeconds:6,hitchMs:250,consecutiveHitches:3,
  /** after load, a rebuild or any change, frames are not judged for this long (shader compiles, chunk generation, a hidden tab coming back) */
  settleSeconds:10,
 } as const;
@@ -123,7 +123,7 @@ const GQ:readonly GraphicsQuality[]=['low','med','high'];
 export type Apply=(effective:Effective,changed:readonly Knob[])=>void;
 export class GraphicsSettings{
  choices:Choices;effective:Effective;notice:EaseNotice|null=null;
- private storage:StorageLike|null;private apply:Apply;private over=0;private sum=0;private count=0;private settle:number=SETTINGS_RULES.settleSeconds;
+ private storage:StorageLike|null;private apply:Apply;private over=0;private sum=0;private count=0;private longFrames=0;private settle:number=SETTINGS_RULES.settleSeconds;
  constructor(apply:Apply,storage:StorageLike|null=defaultStorage(),choices?:Choices){
   this.apply=apply;this.storage=storage;this.choices=choices??loadChoices(storage);this.effective=resolveChoices(this.choices);
  }
@@ -142,14 +142,20 @@ export class GraphicsSettings{
  restore(){this.commit(resolveChoices(this.choices));}
  private commit(next:Effective){
   const changed=(['graphics','draw','trees'] as Knob[]).filter(k=>next[k]!==this.effective[k]);
-  this.effective=next;this.notice=null;this.over=this.sum=this.count=0;this.settle=SETTINGS_RULES.settleSeconds;
+  this.effective=next;this.notice=null;this.over=this.sum=this.count=this.longFrames=0;this.settle=SETTINGS_RULES.settleSeconds;
   this.apply(this.effective,changed);
  }
  /** Frames are about to stall for a known reason (world rebuild, load): do not judge them. */
- hold(seconds:number=SETTINGS_RULES.settleSeconds){this.settle=Math.max(this.settle,seconds);this.over=this.sum=this.count=0;}
+ hold(seconds:number=SETTINGS_RULES.settleSeconds){this.settle=Math.max(this.settle,seconds);this.over=this.sum=this.count=this.longFrames=0;}
  /** Feed one frame gap (ms). Returns the notice when this frame eased something. Never touches an explicit knob. */
- observe(frameMs:number):EaseNotice|null{
-  if(!Number.isFinite(frameMs)||frameMs<=0||frameMs>SETTINGS_RULES.hitchMs)return null;
+ observe(frameMs:number,foreground=true):EaseNotice|null{
+  if(!foreground||!Number.isFinite(frameMs)||frameMs<=0){this.longFrames=0;return null;}
+  // One hitch is ignored, but repeated foreground frames slower than 4 FPS
+  // are genuine overload. Do not let one huge gap dominate the mean.
+  if(frameMs>SETTINGS_RULES.hitchMs){
+   if(++this.longFrames<SETTINGS_RULES.consecutiveHitches)return null;
+   frameMs=SETTINGS_RULES.hitchMs;
+  }else this.longFrames=0;
   const dt=frameMs/1000;
   if(this.settle>0){this.settle=Math.max(0,this.settle-dt);return null;}
   if(!this.adaptive)return null;
@@ -172,7 +178,7 @@ export class GraphicsSettings{
   return null;
  }
  private ease(knob:Knob,to:Effective,reason:string,kind:'auto'|'safety'){
-  const from=this.effective[knob],now=to[knob];this.effective=to;this.over=this.sum=this.count=0;this.settle=SETTINGS_RULES.settleSeconds;
+  const from=this.effective[knob],now=to[knob];this.effective=to;this.over=this.sum=this.count=this.longFrames=0;this.settle=SETTINGS_RULES.settleSeconds;
   const text=`${kind==='auto'?'Eased by Auto':'Lowered for safety'}: ${KNOB_NAMES[knob]} ${labelOf(knob,from)} to ${labelOf(knob,now)} (${reason}).`;
   this.notice={kind,knob,from:String(from),to:String(now),reason,text};this.apply(this.effective,[knob]);return this.notice;
  }

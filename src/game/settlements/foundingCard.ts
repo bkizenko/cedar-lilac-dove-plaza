@@ -3,6 +3,8 @@ import {orderConstruction,buildingCost,planStatus} from '../construction';
 import {buildingEraIssue} from '../methodGates';
 import {BUILDINGS} from '../constants';
 import {onGuardDuty} from '../guardDuty';
+import {productionOwnershipIssue} from '../productionOwnership';
+import {fibreOrderIssue} from '../fibre';
 /**
  * The founding card (DESIGN-languages-civs-settlements.md section 6.1) and the command that founds a hearth as a chosen charter.
  *
@@ -101,6 +103,14 @@ export function foundingCard(g:Game,spot:Spot,opts:{party?:number[]}={}):Foundin
 /** The projection the card shows for one charter. */
 export const cardProjection=(c:FoundingCard,charter:Charter)=>c.projections.find(p=>p.charter===charter)!;
 
+// Explicit Send settlers supersedes ordinary local work, not custody, active
+// defenses, physically owned batches or other ongoing long-distance journeys.
+export const manualSettlerEligible=(g:Game,u:Unit)=>free(g,u)&&!u.boat&&!u.militia&&!u.standingGuard&&!u.shelterId&&u.escortId===undefined&&u.enslavedFrom===undefined&&
+ !onGuardDuty(g,u)&&u.conflictIntent!=='occupy'&&u.conflictIntent!=='capture'&&!u.housingCargo&&!u.tradeCargoPending&&!u.tradeReservation&&!productionOwnershipIssue(g,u)&&!fibreOrderIssue(u);
+export function releaseSettlerWork(g:Game,u:Unit){
+ g.interruptMission(u);u.jobLock=false;u.huntOnly=false;u.job=null;delete u.nextManualJob;
+ u.target=null;u.node=null;u.order=u.carry>0?'return':'hold';
+}
 export const canBuildHall=(g:Game,u:Unit)=>free(g,u)&&!u.standingGuard&&!u.selected&&!u.stationOnArrival&&!u.militia&&!u.resting&&!u.recalled&&!u.jobLock&&!u.huntOnly&&
  !u.buildOrder&&!u.constructionQueue?.sites.length&&u.drill==null&&!u.target&&!u.housingCargo&&!u.tradeCargoPending&&!u.tradeReservation&&
  !onGuardDuty(g,u)&&!hasTaskCommitment(u)&&!Object.values(u.itemCargo??{}).some(Boolean)&&['idle','hold','gather','return'].includes(u.order);
@@ -118,15 +128,16 @@ export function hallRequirements(g:Game,site?:Spot){
 }
 export type FoundResult={ok:boolean;reason:string;hall?:number;allegiance?:number;stage?:Stage};
 /** Found a hearth at a spot as a chosen charter, sending `party` (default: defaultParty). */
-export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number;expeditionOrigin?:Spot}={}):FoundResult{
+export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number[];motive?:MotiveId;speciality?:SpecialityId;originHall?:number;expeditionOrigin?:Spot;direct?:true}={}):FoundResult{
  const st=g.state.settlements;if(!st)return{ok:false,reason:'Settlement records are off in this game'};
  if(!isCharter(charter)||!(CHARTERS as readonly string[]).includes(charter))return{ok:false,reason:'Unknown charter'};
  if(g.state.ended)return{ok:false,reason:'The game has ended.'};
  if(g.state.founding)return{ok:false,reason:'Finish planting the first hall before founding another.'};
  if(!ensureCapital(g,st))return{ok:false,reason:'Raise your first hall before founding another'};
- const party=(opts.party??defaultParty(g)).filter(id=>g.state.units.some(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&(isDependent(g,u)||canBuildHall(g,u))));
+ const eligible=opts.direct?manualSettlerEligible:canBuildHall;
+ const party=(opts.party??defaultParty(g)).filter(id=>g.state.units.some(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&(isDependent(g,u)||eligible(g,u))));
  if(!party.length)return{ok:false,reason:'Nobody free to found the hearth'};
- const builders=g.state.units.filter(u=>party.includes(u.id)&&canBuildHall(g,u)).sort((a,b)=>a.carry-b.carry);
+ const builders=g.state.units.filter(u=>party.includes(u.id)&&eligible(g,u)).sort((a,b)=>a.carry-b.carry);
  if(!builders.length)return{ok:false,reason:'Waiting for one of the settlers to finish other work.'};
  const gate=buildingEraIssue(g,'townhall');if(gate)return{ok:false,reason:gate};
  const card=foundingCard(g,spot,{party});
@@ -141,20 +152,21 @@ export function foundHearth(g:Game,spot:Spot,charter:Charter,opts:{party?:number
  const r=setHallCharter(g,hall.id,charter);if(!r.ok)return{ok:false,reason:r.reason};
  const rec=st.halls.find(h=>h.hall===hall.id);
  if(rec){rec.motive=opts.motive??card.why[0]?.id??'land';rec.foundedAt=g.state.time;if(charter!=='daughter'&&opts.speciality)rec.speciality=opts.speciality;}
- dispatchFounders(g,hall,party,builders);
+ dispatchFounders(g,hall,party,builders,!!opts.direct);
  const p=cardProjection(card,charter);
  return{ok:true,reason:`${party.length} set out to found a hearth as ${charter==='town'?'a chartered town':charter==='daughter'?'a daughter city':'a'+(charter==='outpost'?'n outpost':' colony')} · ${planStatus(g,hall)}`,hall:hall.id,allegiance:p.allegiance,stage:p.stage};
 }
 
 /** A charter and a hand-placed site send the same people to the same physical workspots. */
-export function dispatchFounders(g:Game,hall:Building,party:number[],builders:Unit[]){
+export function dispatchFounders(g:Game,hall:Building,party:number[],builders:Unit[],direct=false){
+ if(direct)for(const u of builders)releaseSettlerWork(g,u);
  // One settler holds an unfunded plan. The others can gather its materials.
  if(!g.finished(hall)&&builders.length)orderConstruction(g,hall,hall.plannedCost?builders.slice(0,1):builders);
  for(const id of party){
   const u=g.state.units.find(x=>x.id===id)!;
   u.homeHall=hall.id;
   if(u.buildOrder===hall.id||u.sitePreparationId===hall.id)continue;
-  if(u.carry>0||hasTaskCommitment(u)||(!isDependent(g,u)&&!builders.includes(u)))continue;
+  if((!direct&&(u.carry>0||hasTaskCommitment(u)))||(!isDependent(g,u)&&!builders.includes(u)))continue;
   const target=g.interactionSpot(u,hall)??hall;
   u.order='move';u.tx=target.x;u.tz=target.z;u.node=null;u.target=null;g.invalidateRoute(u);
   u.workReason='Founding a new hearth';

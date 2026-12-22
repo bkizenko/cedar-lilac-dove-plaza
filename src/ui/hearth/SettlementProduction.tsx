@@ -159,6 +159,6 @@ export function SettlementProduction({engine,onChooseSite,children,initialHallId
    </details>}
    {district&&<TownSkills engine={engine} hallId={district.id}/>}
   </section>
-  {district?<TownExchange key={district.id} engine={engine} hallId={district.id}/>:hallId===null&&children}
+  {district?<TownExchange key={district.id} engine={engine} hallId={district.id} onLocate={onChooseSite}/>:hallId===null&&children}
  </>;
 }

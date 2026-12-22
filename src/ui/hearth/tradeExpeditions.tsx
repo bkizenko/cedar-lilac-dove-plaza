@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {RoadStops} from './roadsCard';
 import {WindReadout} from '../WindReadout';
 import {modeWords} from '../../game/wind';
 import type {Engine} from '@/game/engine';
@@ -19,7 +20,7 @@ export function ExpeditionsPanel({engine}:{engine:Engine}){
  const g=engine.game,[team,setTeam]=useState(0),[mode,setMode]=useState<'land'|'sea'>('land'),[give,setGive]=useState<ResKind>('wood'),[amount,setAmount]=useState(10),[msg,setMsg]=useState('');
  const known=g.state.tribes.filter(t=>isRivalTeam(t.id)&&t.alive&&knownSettlement(g,t.id)),mine=tradeParties(g).filter(p=>p.kind==='expedition');
  const offers=openTradeOffers(g);
- if(!known.length&&!mine.length&&!offers.length)return <p className="hw-jr-dim" role="tabpanel" aria-label="Expeditions">No village is known yet. Send explorers out, or meet a visiting trader, and trade expeditions open here.</p>;
+ if(!known.length&&!mine.length&&!offers.length)return <div className="hw-jr-form" role="tabpanel" aria-label="Expeditions"><p className="hw-jr-dim">No village is known yet. Send explorers out, or meet a visiting trader, and trade expeditions open here.</p><RoadStops engine={engine}/></div>;
  const target=known.find(t=>t.id===team)?.id??known[0]?.id??0,plan=target?planExpedition(g,target,mode,give,Math.max(1,amount)):null,issue=plan?plan.issue:'No known village',seaPlan=mode==='sea'?plan:target?planExpedition(g,target,'sea',give,1):null,seaOk=!!seaPlan&&!!seaPlan.route;
  const prices=target?marketPrices(g,target):null;
  return <div className="hw-jr-form" role="tabpanel" aria-label="Expeditions">
@@ -49,5 +50,6 @@ export function ExpeditionsPanel({engine}:{engine:Engine}){
   </details>}
   {!known.length&&msg&&<p role="status">{msg}</p>}
   {mine.map(p=><p key={p.id}>{tradePartyStatus(g,p)}</p>)}
+  <RoadStops engine={engine}/>
  </div>;
 }

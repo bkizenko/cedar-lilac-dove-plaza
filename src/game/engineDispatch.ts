@@ -1,10 +1,13 @@
-import {armTownDefense,rallyEmpireDefense} from './defense';
+import {performContactAction} from './encounters';
+import {armTownDefense,rallyEmpireDefense,repelRaider,repelRaiders} from './defense';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
 import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
 import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
 import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
 import {staffQuarry} from './mining';
+import {staffField,directFieldCrew} from './fieldWork';
+import {setFieldCrop,setFieldRest} from './cultivation';
 import {isLodeKind} from './ladder/ladderA';
 import {sendSettlers,recallSettlers} from './settlements/pioneers';
 import {buildHousehold,type HouseholdBuilding} from './householdBuild';
@@ -132,14 +135,15 @@ export type EngineDispatchCommand=
  |{kind:'build-household';building:HouseholdBuilding}
  |{kind:'advisor-mode';advisor:Advisor;mode:AdvisorMode}
  |{kind:'set-full-autonomy';enabled:boolean}
- |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn';hall?:number;empire?:boolean}|{kind:'recall';hall?:number}
+ |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn';hall?:number;empire?:boolean}|{kind:'repel-raider';targetId:number}|{kind:'repel-raiders';targetIds:number[]}|{kind:'foreign-person-order';targetId:number;action:'attack'|'capture'|'rob'|'interrogate'|'ransom'|'release-prisoner';personId?:number}|{kind:'recall';hall?:number}
  |{kind:'production-control';projectId:number;action:'pause'|'resume'|'unload';unitId?:number}
  |{kind:'dairy-clean';projectId:number;unitId?:number}|{kind:'dairy-discard';projectId:number}
  |{kind:'visit-find';id:string}
  |{kind:'assign-job';job:Parameters<Game['assignJob']>[0]}
- |{kind:'mine-node';ore:'copper'|'iron';nodeId:number}
+ |{kind:'mine-node';ore:'copper'|'iron'|'gold';nodeId:number}
  |{kind:'reclaim-site';buildingId:number}
  |{kind:'toggle-continuous-mining';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
+ |{kind:'field-order';buildingId:number;action:'staff'|'deliver'|'release'|'rest'|'resume'|'grain'|'pulses'|'tubers'}
  |{kind:'staff-quarry';buildingId:number;ore:Parameters<typeof staffQuarry>[2]}
  |{kind:'answer-proposal';proposalId:number;accept:boolean}|{kind:'found-wonder';family:string;x?:number;z?:number;look?:WonderLook}|{kind:'pay-blood-price';team:number}|{kind:'governance';action:'adopt'|'policy-on'|'policy-off'|'appoint'|'dismiss';id?:string;hallId?:number;unitId?:number}|{kind:'marry-houses';team:number}|{kind:'foster-houses';team:number}|{kind:'exchange-hostages';team:number}|{kind:'take-in-refugees';team:number}|{kind:'turn-away-refugees';team:number}
  |{kind:'set-formation';formation:FormationKind}|{kind:'guard-duty';unitId:number;duty:GuardDutyKind}|{kind:'release-guard';unitId:number}|{kind:'tower-guard';unitId:number;buildingId:number}|{kind:'form-squads';size:number}|{kind:'disband-squads'}|{kind:'man-walls';unitIds:number[]}|{kind:'squad-order';squadId:number;order:'none'|'post'|'patrol';x:number;z:number;rotate?:boolean}
@@ -315,8 +319,11 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.setFullAutonomy(command.enabled);return{accepted:true,reason:command.enabled?'Council in charge':'Manual control'};
    case 'advisor-mode':(g.state.advisors??={})[command.advisor]=command.mode;return {accepted:true,reason:'Advisor updated'};
    case 'set-auto-work':g.setAutoWork(command.enabled);return{accepted:true,reason:'Auto work updated'};
-   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');if(!command.empire||!rallyEmpireDefense(g))g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
-   case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
+   case 'repel-raiders':{const r=repelRaiders(g,command.targetIds);return r?{accepted:true,reason:g.state.banner||'Defenders rallied'}:no('Select at least one visible hostile raider on land');}
+   case 'foreign-person-order':return performContactAction(g,command.action,command.targetId,command.personId);
+   case 'repel-raider':{const r=repelRaider(g,command.targetId);return r?{accepted:true,reason:g.state.banner||'Defenders rallied'}:no('Select a visible hostile raider on land');}
+   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');if(!command.empire||!rallyEmpireDefense(g))g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
+   case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&['townhall','barracks'].includes(b.type)&&g.finished(b)))return no('Choose a completed hall or barracks');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
    case 'production-control':{
     const project=g.state.production?.projects.find(p=>p.id===command.projectId&&p.team===0);if(!project)return no('Original paid project unavailable');
     const accepted=command.action==='unload'?unloadProductionProject(g,project.id):command.action==='pause'?pauseProductionProject(g,project.id):resumeProduction(g,project.id,command.unitId);
@@ -335,6 +342,19 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const ore=command.ore??'stone',set=new Set(b.continuousMining??[]);if(set.has(ore))set.delete(ore);else set.add(ore);b.continuousMining=[...set];
     if(set.has(ore))staffQuarry(g,b.id,ore,true);
     return {accepted:true,reason:set.has(ore)?'Continuous mining enabled':'Continuous mining stopped'};
+   }
+   case 'field-order':{
+    const b=g.state.buildings.find(site=>site.id===command.buildingId&&site.type==='farm'&&site.team===0&&site.hp>0&&g.finished(site));
+    if(!b||g.state.ended)return no('Choose a finished field in your village');
+    const action=command.action;
+    if(action==='staff')return {accepted:staffField(g,b)>0,reason:g.state.banner};
+    if(action==='deliver'||action==='release')return directFieldCrew(g,b,action==='release');
+    if(action==='rest'||action==='resume'){
+     if(!setFieldRest(g,b.id,action==='rest'))return no('Rest a field in spring before sowing');
+     return {accepted:true,reason:action==='rest'?'Field resting this year':'Ready for sowing'};
+    }
+    if(!setFieldCrop(g,b.id,action))return no('Try growing this crop at a hearth first');
+    return {accepted:true,reason:'Planting plan updated · '+action};
    }
    case 'staff-quarry':{applyEngineSelection(g,selection);const n=staffQuarry(g,command.buildingId,command.ore);return {accepted:n>0,reason:g.state.banner||'Mining order processed'};}
    case 'visit-find':{const r=visitFind(g,command.id,selection.selectedUnitIds);return {accepted:r.ok,reason:r.reason};}
@@ -531,12 +551,13 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'build-household':{building:v=>v==='pen'||v==='tailor'},
   'advisor-mode':{advisor:v=>ADVISORS.includes(v as Advisor),mode:v=>['off','advise','auto'].includes(v as string)},
   'set-full-autonomy':{enabled:bool},
-  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{hall:optionalId,empire:v=>v===undefined||bool(v)},recall:{hall:optionalId},
+  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{hall:optionalId,empire:v=>v===undefined||bool(v)},'repel-raider':{targetId:id},'repel-raiders':{targetIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&v.every(id)&&new Set(v).size===v.length},'foreign-person-order':{targetId:id,action:v=>['attack','capture','rob','interrogate','ransom','release-prisoner'].includes(v as string),personId:optionalId},recall:{hall:optionalId},
   'production-control':{projectId:id,action,unitId:optionalId},'dairy-clean':{projectId:id,unitId:optionalId},'dairy-discard':{projectId:id},
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
-  'mine-node':{ore:v=>v==='copper'||v==='iron',nodeId:id},
+  'mine-node':{ore:v=>v==='copper'||v==='iron'||v==='gold',nodeId:id},
   'reclaim-site':{buildingId:id},
   'toggle-continuous-mining':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
+  'field-order':{buildingId:id,action:v=>typeof v==='string'&&['staff','deliver','release','rest','resume','grain','pulses','tubers'].includes(v)},
   'staff-quarry':{buildingId:id,ore:v=>v==='stone'||v==='copper'||v==='iron'||isLodeKind(v)},
   'visit-find':{id:v=>typeof v==='string'&&v.length>0&&v.length<=128},
   'answer-proposal':{proposalId:id,accept:bool},'found-wonder':{family:v=>(WONDER_FAMILIES as readonly string[]).includes(v as string),x:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),z:v=>v===undefined||typeof v==='number'&&Number.isFinite(v),look:v=>validLook(v)},
@@ -573,7 +594,7 @@ export function isEngineSelection(value:unknown):value is EngineSelection{
 export function applyEngineSelection(g:Game,selection:EngineSelection){
  if(!isEngineSelection(selection))throw new Error('Invalid selection digest');
  g.clearSelect();
- for(const id of selection.selectedUnitIds){const u=g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0);if(u)g.selectEntity(u,true);}
+ for(const id of selection.selectedUnitIds){const u=g.state.units.find(u=>u.id===id&&u.hp>0);if(u)g.selectEntity(u,true);}
  const b=g.state.buildings.find(b=>b.id===selection.selectedBuildingId&&b.hp>0);if(b)g.selectEntity(b,true);
  if(selection.selectedBoatId!==undefined)g.selectBoat(selection.selectedBoatId);
 }

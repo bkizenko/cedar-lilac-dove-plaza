@@ -21,6 +21,7 @@ import {WorkBoard} from '../settlement';
 import {nudgeSocietyRelation,declareSocietyHostility} from '../societyRelations';
 import {addDaughter} from '../languages/drift';
 import {lifeEvent} from '../communities';
+import {fileReport} from '../realm/reports';
 import {MAX_DEPARTED,type Parting} from './schema';
 
 export const SECESSION_RULES={tradeRoute:{give:'wood',giveAmt:10,get:'food',getAmt:10,interval:90,firstDeparture:60}} as const;
@@ -54,6 +55,7 @@ function settleParting(g:Game,hall:number,team:number,how:Parting){
  st.journeys=st.journeys?.filter(j=>j.hall!==hall);if(st.journeys&&!st.journeys.length)delete st.journeys;
  const text=how==='coerceFailed'?`${t.name} has broken away in anger and is now hostile`:how==='expired'?`${t.name} went its own way, wary of the capital`:how==='daughter'?`${t.name} is founded as a daughter city: it shares your speech and trades with you`:`${t.name} is recognised as a society of its own and stays friendly`;
  lifeEvent(g,0,text,hb?.x,hb?.z);g.banner(text,6);
+ if(hb&&(how==='expired'||how==='coerceFailed'))fileReport(g,{scope:{kind:'realm'},severity:'alarm',cause:'settlements:lost:'+hall,text,jump:{x:hb.x,z:hb.z},announce:false});
 }
 /** Turns a player hall into its own society. Refuses (and changes nothing) when the hall is the capital or the only hall, when settlement
  * records are off, when any paid work or custody would be split, or when the result would not pass save validation. */

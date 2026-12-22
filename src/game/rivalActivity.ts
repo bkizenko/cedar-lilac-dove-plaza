@@ -279,6 +279,8 @@ export function validRivalActivityState(value:unknown,tribeCount:number){
 /** Ordinary target selection honors a messenger's declared parley toward its
  * recipient only. Explicit attacks and unrelated societies receive no immunity. */
 export function isSocietyPeaceMessengerFor(g:Game,u:Unit,recipient:number){const m=actorMission(g,u);return !!m&&m.kind!=='raid'&&m.partner===recipient&&m.team===u.team&&(m.phase==='outbound'||m.phase==='contact'||m.phase==='returning');}
+/** An actual hostile party aimed at this society, not a passing enemy civilian or returning expedition. */
+export function isSocietyRaidActorFor(g:Game,u:Unit,recipient:number){const m=actorMission(g,u);return !!m&&m.kind==='raid'&&m.partner===recipient&&m.team===u.team&&(m.phase==='outbound'||m.phase==='contact')&&m.actors.some(a=>a.id===u.id&&!a.lost&&!a.returned);}
 export function rivalPairActivityStatus(g:Game,team:number,partner:number,kind:RivalActivityKind){
  const totals=state(g).rivalActivity?.totals||{},value=(stage:RivalActivityStage)=>totals[`${team}:${partner}:${kind}:${stage}`]||0;
  const departures=value('departed');return {reviews:value('reviewed'),blocked:value('blocked'),departures,contacts:value('contact'),resolved:value('resolved'),returned:value('returned'),actorsReturned:value('actors_returned'),actorsLost:value('actors_lost'),meters:value('meters'),goodsDelivered:value('goods_delivered'),contactRate:departures?value('contact')/departures:null,returnRate:departures?value('returned')/departures:null};

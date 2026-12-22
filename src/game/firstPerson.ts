@@ -2,6 +2,7 @@
  * A bodiless witness walks the same height field the people walk. It owns nothing and changes nothing; acting goes through the
  * existing select/order paths at the crosshair. Axis convention matches the strategic camera and the controls skill:
  * yaw 0 faces world -Z, +yaw turns LEFT; forward=(-sin,-cos), right=(cos,-sin). So A strafes left, D right, mouse right lowers yaw. */
+import {MAX_DECK_STEP,type BridgeSpan} from './transport';
 import {easeDrawDistance,DRAW_DISTANCE_LEVELS,type DrawDistance} from './drawDistance';
 
 export const FIRST_PERSON_RULES={
@@ -25,6 +26,8 @@ export type Circle={x:number;z:number;r:number};
 export type SolidRect={x:number;z:number;w:number;d:number};
 /** Everything the movement step reads from the world. height/water are metres; solids are axis-aligned footprints (the sim's own solidBuilding test uses 0.4 of w/d). */
 export type FirstPersonWorld={
+ /** A real completed deck crossing this exact point (not unfinished plans). */
+ bridgeAt?:(x:number,z:number)=>BridgeSpan|undefined;
  height:(x:number,z:number)=>number;
  water:(x:number,z:number)=>number;
  solids:readonly SolidRect[];
@@ -62,7 +65,18 @@ export function canStand(world:FirstPersonWorld,fx:number,fz:number,x:number,z:n
  if(!Number.isFinite(h)||h<world.water(x,z)+r.shoreClearance)return false;
  if(insideSolid(x,z,world.solids,r.radius,world.circles))return false;
  const run=Math.hypot(x-fx,z-fz);
- if(run>1e-6){const grade=(h-world.height(fx,fz))/run;if(grade>r.maxGrade)return false;}
+ if(run>1e-6){
+  const rise=h-world.height(fx,fz),before=world.bridgeAt?.(fx,fz),after=world.bridgeAt?.(x,z);
+  if(before!==after&&(before||after)){
+   // A plank deck has a deliberate step at its dry bank, not a terrain
+   // cliff. Respect the bridge planner's maximum ledge and admit only at
+   // a span end, never through a side rail out in the channel.
+   const s=after??before!,px=after?x:fx,pz=after?z:fz;
+   const dx=s.bx-s.ax,dz=s.bz-s.az,len=Math.hypot(dx,dz);
+   const along=((px-s.ax)*dx+(pz-s.az)*dz)/Math.max(1e-9,len);
+   if(Math.min(along,len-along)>run+r.radius||Math.abs(rise)>MAX_DECK_STEP+r.maxGrade*run)return false;
+  }else if(rise/run>r.maxGrade)return false;
+ }
  return true;
 }
 

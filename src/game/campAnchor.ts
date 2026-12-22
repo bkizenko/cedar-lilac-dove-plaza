@@ -2,6 +2,7 @@ import{inheritedCommunityCaches,primaryCommunityHome}from'./communityCaches';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {connectedForUnit} from './waterTravel';
+import {nearbyStepBuildings,stepBuildingFamily} from './buildingQueries';
 /** Camp identity survives loss of architecture. Stores are the society's existing
  * finite inventory, not a second stockpile or a virtual completed building. */
 export const CAMP_RULES={version:1,unbuiltGeneration:10,deliveryRadiusMeters:3,peopleSupported:5} as const;
@@ -13,7 +14,7 @@ export function campAnchor(g:Game,team:number):CampAnchor|null {
  return {kind:'camp',team,x:c.x,z:c.z,y:g.height(c.x,c.z),radius:CAMP_RULES.deliveryRadiusMeters};
 }
 export function supplyDrops(g:Game,team:number):SupplyDrop[]{
- const buildings=g.state.buildings.filter(b=>b.team===team&&g.finished(b)&&(['townhall','warehouse','cornerstone'].includes(b.type)||team===3&&b.raiderCamp===true));
+ const buildings=(team===3?g.state.buildings:stepBuildingFamily(g,'ordinarySupply')).filter(b=>b.team===team&&g.finished(b)&&(['townhall','warehouse','cornerstone'].includes(b.type)||team===3&&b.raiderCamp===true));
  // A functioning hall supersedes the original camp's communal cache.
  const camp=primaryCommunityHome(g,team)?.kind==='camp'?campAnchor(g,team):buildings.some(b=>b.type==='townhall')?null:campAnchor(g,team);
  const inherited=inheritedCommunityCaches(g,team).filter(p=>p.kind==='camp').map(p=>({kind:'camp' as const,team,x:p.x,y:p.y,z:p.z,radius:CAMP_RULES.deliveryRadiusMeters}));
@@ -25,7 +26,7 @@ export function supplyApproach(g:Game,u:Unit,drop:SupplyDrop){
  for(const radius of [0,drop.radius])for(let i=0;i<(radius?16:1);i++){
   const a=i*Math.PI/8,x=drop.x+Math.cos(a)*radius,z=drop.z+Math.sin(a)*radius;
   if(!g.walkable(x,z)||!connectedForUnit(g,u,x,z))continue;
-  if(g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(x-b.x)<b.w*.4+u.r&&Math.abs(z-b.z)<b.d*.4+u.r))continue;
+  if(nearbyStepBuildings(g,x,z,u.r,g.navigationRevision()).some(b=>Math.abs(x-b.x)<b.w*.4+u.r&&Math.abs(z-b.z)<b.d*.4+u.r&&g.solidBuilding(b)))continue;
   const d=Math.hypot(x-u.x,z-u.z);if(d<dist){best={x,z};dist=d;}
  }
  return best;

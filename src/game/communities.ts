@@ -1,5 +1,6 @@
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
+import {reconcileHouseholdHomes} from './settlements/householdHomes';
 import {isStoneCamp} from './stoneStages';
 import {settleManualHall,startManualHall} from './settlements/manualHall';
 import {buildingCost} from './construction';
@@ -9,6 +10,8 @@ import type { Unit } from "./types";
 import { isDependent, reserveSeconds } from "./settlement";
 import { receiveFood, takeFoodLot } from "./pantry";
 import { soilQuality } from "./ecology";
+import { settlementGround,settlementWater } from "./settlements/siteQuality";
+import { rivalKnowsFn } from "./rivalDevelopment";
 import { expansionParty, partyRisk } from './rulersRuntime';
 import { noteSettlement } from './societyRuntime';
 import { hasTaskCommitment } from './workCommitments';
@@ -39,6 +42,7 @@ export function communityResidency(g:Game,team:number){
   return {rows,unassigned};
 }
 function settlementSite(g: Game, u: Unit, expanding: boolean) {
+  const known = rivalKnowsFn(g,u.team);
   let best: { x: number; z: number } | null = null,
     score = -Infinity;
   for (let ring = 1; ring <= 4; ring++)
@@ -49,6 +53,7 @@ function settlementSite(g: Game, u: Unit, expanding: boolean) {
         z = u.z + Math.cos(angle) * r;
       const spot = g.findOpenSpot(x, z, "townhall", u.team);
       if (!spot || g.height(spot.x, spot.z) < g.waterAt(spot.x,spot.z) + 0.6) continue;
+      if (expanding && !known(spot.x,spot.z)) continue;
       if (!g.workBoard.connected(g, u.x, u.z, spot.x, spot.z)) continue;
       if (claimBlocksSettlement(g.state, u.team, spot.x, spot.z)) continue; // S3: a held player claim keeps rivals off its ground
       if (
@@ -58,13 +63,23 @@ function settlementSite(g: Game, u: Unit, expanding: boolean) {
       )
         continue;
       const food = g.state.forage.filter(
-        (n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 40,
+        (n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 40 &&
+          (!expanding||known(n.x,n.z)&&g.workBoard.connected(g,spot.x,spot.z,n.x,n.z)),
       ).length;
       const wood = g.state.trees.filter(
-        (n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 40,
+        (n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 40 &&
+          (!expanding||known(n.x,n.z)&&g.workBoard.connected(g,spot.x,spot.z,n.x,n.z)),
       ).length;
       if (!food || wood < 2) continue;
-      const value = food * 2 + wood + soilQuality(g, spot.x, spot.z) * 8 - ring;
+      // Rebuilding refugees can fall back to local survival ground; planned
+      // expansion waits for a surveyed, inhabitable catchment.
+      const ground=settlementGround(g,spot,expanding?known:()=>true);
+      if(expanding&&!ground.usable)continue;
+      const fresh=settlementWater(g,spot,u.team,expanding?known:()=>true);
+      if(expanding&&g.state.survivalVersion===1&&!fresh)continue;
+      const value = Math.min(6,food)*2 + Math.min(8,wood) + soilQuality(g,spot.x,spot.z)*3
+        + Math.min(8,ground.open)*.7 + Math.min(6,ground.fertile)*1.3
+        + (fresh?8-fresh.distance/15:0) - ring;
       if (value > score) {
         score = value;
         best = spot;
@@ -77,6 +92,7 @@ export function tickCommunities(g: Game, dt: number) {
   if (g.state.communityTimer > 0) return;
   g.state.communityTimer = 30;
   reconcileResidence(g);
+  reconcileHouseholdHomes(g);
   const records = (g.state.communities ??= []);
   for (const hall of g.state.buildings.filter((b) => b.type === "townhall" && b.team !== 3)) {
     if(hall.team===0&&hall.hp>0&&!g.finished(hall)&&!hall.planPaused&&!hall.sitePreparation?.paused){

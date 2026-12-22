@@ -1,3 +1,4 @@
+import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
 import {plotArea} from './plots';
 import {workplaceBlueprint} from './workplaceTypes';
@@ -9,7 +10,7 @@ import {availableToPlanner} from './workCommitments';
 // sites are already open, so building does not pull hands off food work. Every society is addressed by team id; today only team 0 has an
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
-import {autoMayStartBuilding} from './autoScope';
+import {autoMayStartBuilding,capitalWorksites} from './autoScope';
 import {councilBuildings} from './councilControl';
 import {isStoneCamp} from './stoneStages';
 import type {BldType} from './types';
@@ -17,7 +18,8 @@ import {BUILDINGS} from './constants';
 import {buildingCost} from './construction';
 import {reserveSeconds,nearestOutcrop,stoneShortage,STONE_SUPPLY_RULES} from './settlement';
 import {orderExploration} from './explorationOrders';
-import {preferredRivalHome} from './housing';
+import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
+import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
 import {yearSecondsOf,yearScaleOf} from './calendarPacing';
@@ -97,7 +99,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  // STAB1 (BT4-2): a real new game has no building at all; Auto work lays the first hearth and hut itself around the band's camp (team 0 only).
  if(!hall&&team!==0)return out;
  const has=(type:BldType,all=true)=>g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&(all||g.finished(b)));
- const open=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='farm').length;if(open>=R.maxOpenSites)return out;
+ const open=capitalWorksites(g.state,team).filter(b=>!g.finished(b)&&b.type!=='farm'&&!b.planPaused&&!b.sitePreparation?.paused).length;if(open>=R.maxOpenSites)return out;
  if(isStoneCamp(g.state,team))return (['hearth','hut'] as const).filter(type=>!has(type));
  // AUTO5 / BT9-4: a workplace Auto work pulled down because its entrance was sealed is laid out again first (shared-routes worlds only; empty otherwise).
  out.push(...rebuildWants(g));
@@ -139,7 +141,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  const reserve=reserveSeconds(g,team);if(reserve<R.homeMinReserve)return out;
  const pop=g.popNow(team),cap=g.popCap(team);
  const homeType=team===0?(preferredRivalHome(g,team) as BldType):'hut' as BldType;
- if(cap-pop<=spareBedsFor(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type==='hut'||b.type==='house')))out.push(homeType);
+ if(cap-pop<=spareBedsFor(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&(b.type==='hut'||b.type==='house')&&(!g.finished(b)||b.renovation&&b.renovation.phase!=="paused")))out.push(homeType);
  // CLOTH2: a tailor is 8 logs and holds one batch: more of them as the bare headcount grows, at the housing gate (240 s), not the 480 s one (that never opened in winter).
  if(team===0&&autoClothingWanted(g))out.push('tailor');
  // COLD1: once everyone is clothed and hides are left over, the curing yards (butcher, dry rack, tanner) so they become lined coats instead of rotting.
@@ -210,6 +212,16 @@ export function planStoneScout(g:Game):boolean{
  scoutedAt.set(g.state,g.state.time+300);
  g.banner('No outcrop with stone is left in reach: one person was sent to explore for stone.',6);return true;
 }
+/** Prefer paid upper floors to more sprawl when the planner actually needs beds.
+ * Do not reserve new projects while an existing home is still being renovated. */
+export function planHomeFloor(g:Game,team:number){
+ const age=g.tribe(team).age,q=ERA_UPGRADE_RULES.rebuild;
+ if(age<1||housingFundingIssue(g,team,q)||(g.tribe(team).wood||0)<q.wood+R.woodSlack)return false;
+ if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.renovation&&(b.type==='house'||b.type==='hut')))return false;
+ const homes=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='house'&&g.finished(b)&&homeStoreys(b)<maxHomeStoreys(age)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
+ for(const home of homes)if(!eraUpgradeIssue(g,home.id,'rebuild',undefined,team)&&beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)return true;
+ return false;
+}
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
 export function planAutoGrowth(g:Game,team=0){
  if(!autoMayStartBuilding(g,team))return false;
@@ -227,6 +239,18 @@ export function planAutoGrowth(g:Game,team=0){
  const ordinary=autoGrowthWants(g,team);
  for(const type of council?councilBuildings(g,ordinary):ordinary){
   if(type==='palisade'&&mindOn(g)){if(stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
+  if((type==='hut'||type==='house')&&planHomeFloor(g,team))return true;
+  if(type==='grindingStone'&&g.tribe(team).age>=BUILDINGS.watermill.age){
+   const cost=buildingCost('watermill',g,team),stock=g.tribe(team);
+   if(g.canAfford(team,cost)&&stock.wood>=(cost.wood||0)+R.woodSlack){
+    const mill=poweredWatermillSpot(g,team,hall,p=>{
+     if(team!==0||g.state.slopeModel!=='graded')return true;
+     const d=BUILDINGS.watermill,a=g.siteAssessment('watermill',p.x,p.z,d.w,d.d);
+     return stock.wood>=(cost.wood||0)+(a.extraWood||0)+(a.aisle?.wood||0)+R.woodSlack&&stock.stone>=(cost.stone||0)+(a.extraStone||0);
+    });
+    if(mill&&g.placeBuilding('watermill',mill.x,mill.z,team)){if(team===0)rebuildPlaced(g,type);return true;}
+   }
+  }
   if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   const margin=council&&(type==='hearth'||type==='hut')?0:R.woodSlack;

@@ -57,7 +57,7 @@ export function indexWorkplaces(g:Game){
  for(const b of g.state.buildings)if(b.hp>0&&!buildings.has(b.id))buildings.set(b.id,b);
  return{projects,buildings};
 }
-type WorkplaceIndex=ReturnType<typeof indexWorkplaces>;
+export type WorkplaceIndex=ReturnType<typeof indexWorkplaces>;
 /** The building where this person is actually in a working production batch, if any. */
 export function activeWorkplace(g:Game,u:Unit,index?:WorkplaceIndex):Building|undefined{
  const workplace=index?index.projects.get(u.id):g.state.production?.projects.find(p=>p.actorId===u.id&&p.phase==='working'&&!p.blockedReason)?.workplace;

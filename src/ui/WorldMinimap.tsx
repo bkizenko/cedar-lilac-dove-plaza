@@ -23,7 +23,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
  const zoomMapRef=useRef(zoomMap);zoomMapRef.current=zoomMap;
  const near=engine?nearestHall(halls,engine.view.look):-1;
  const hovered=halls.findIndex(h=>h.id===hover),index=hovered>=0?hovered:near,current=halls[index];
- const legend='Dots mark towns. An open dot means building. The house marks the focused town.';
+ const legend='Gold: occupied. Grey: empty. Amber dashed: residents away or settling. Open circle: building. The house marks the focused town.';
  const focus=(hall?:MapHall)=>{
   if(!engine||!hall)return;
   if(engine.firstPerson?.active)engine.exitFirstPerson();
@@ -110,11 +110,11 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    const p=worldToMinimapViewport(h.x,h.z,viewport,100);
    if(p.x<0||p.x>100||p.y<0||p.y>100)return null;
    const focused=i===hovered||(hovered<0&&i===near&&Math.hypot(h.x-engine.view.look.x,h.z-engine.view.look.z)<24);
-   if(!focused)return <span key={h.id} className={'map-town-dot'+(h.built?'':' is-building')} aria-hidden="true"
+   if(!focused)return <span key={h.id} className={'map-town-dot is-'+h.life} aria-hidden="true"
      style={{left:'clamp(3px, '+p.x+'%, 100% - 3px)',top:'clamp(3px, '+p.y+'%, 100% - 3px)'}}/>;
    return <svg key={h.id} viewBox="0 0 16 16" className={'map-hall-marker'+(i===near?' is-near':'')} aria-hidden="true"
     style={{left:`clamp(7px, ${p.x}%, 100% - 7px)`,top:`clamp(7px, ${p.y}%, 100% - 7px)`}}>
-    <path d="M1 7 8 1l7 6-2 1v6H3V8Z" fill={h.built?'#ffe493':'#332117'} stroke="#28190b" strokeLinejoin="round" strokeWidth="2"/>
+    <path d="M1 7 8 1l7 6-2 1v6H3V8Z" fill={h.life==='occupied'?'#ffe493':h.life==='settling'?'#9b7440':h.life==='empty'?'#a4a198':'#332117'} stroke="#28190b" strokeLinejoin="round" strokeWidth="2"/>
     {h.built?<path d="M6 14V9h4v5" fill="#443018"/>:<path d="M2 7 8 2l6 5M4 8v5h8V8" stroke="#ffefd0" strokeWidth="1.7" fill="none"/>}
    </svg>;
   })}
@@ -123,7 +123,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
   {overlay?<div className="hw-map-frame">{!current&&collapse}{map}{overlay(viewport)}</div>:map}
   {current&&<div className="map-hall-switch" role="group" aria-label={'Your settlements. '+legend}>
    {halls.length>1&&<button type="button" aria-label="Previous settlement" title="Previous settlement · [ on map" onClick={()=>cycle(-1)}><ChevronLeft size={21}/></button>}
-   <button type="button" className="map-hall-label" aria-live="polite" title={current.name+'. '+legend} aria-label={`Centre on ${current.name}, ${current.kind} ${index+1} of ${halls.length}`} onClick={()=>cycle(0)}>
+   <button type="button" className="map-hall-label" aria-live="polite" title={current.name+'. '+legend} aria-label={`Centre on ${current.name}, ${current.kind}, ${current.life}, ${current.local} local residents, ${index+1} of ${halls.length}`} onClick={()=>cycle(0)}>
     <b>{current.kind} {index+1}/{halls.length}</b><small>{current.name}</small>
    </button>
    {halls.length>1&&<button type="button" aria-label="Next settlement" title="Next settlement · ] on map" onClick={()=>cycle(1)}><ChevronRight size={21}/></button>}

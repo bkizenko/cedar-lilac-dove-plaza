@@ -1,16 +1,17 @@
 import {rivalDifficulty,difficulty} from './difficulty';
 import {journeyPermit} from './rulersRuntime';
-import {SCOUT_PROVISION_RULES,loadScoutProvisions,tickScoutProvisions,scoutReturnBudgetLow} from './scoutProvisions';
+import {SCOUT_PROVISION_RULES,loadScoutProvisions,tickScoutProvisions,scoutReturnBudgetLow,scoutHomeApproach,scoutPackedSeconds,scoutTravelSeconds,returnScoutPackAtCache} from './scoutProvisions';
 import {hasTaskCommitment} from './workCommitments';
 import {recordCoastalReview} from './coastalStrategy';
-import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
+import {supplyReached} from './campAnchor';
 import {connectedForUnit,requestWaterNavigation} from "./waterTravel";
 import {isRivalTeam} from "./factions";
 import type { Game } from "./sim";
-import type { Unit } from "./types";
+import type { Unit,ResourceNode } from "./types";
+import {gathererOccupants} from './guardDuty';
 import { isDependent, reserveSeconds } from "./settlement";
 import {recordSocietyContact,SOCIETY_RELATION_RULES} from "./societyRelations";
-export const SCOUTING_RULES={gridWidth:32,paidCanoeFrontierBonusMetres:180,paidCanoeFrontierRadiusMetres:320} as const;
+export const SCOUTING_RULES={gridWidth:32,paidCanoeFrontierBonusMetres:180,paidCanoeFrontierRadiusMetres:320,sampleRangeMetres:18,foodSampleUnits:8,sampleWorkSeconds:70} as const;
 const GRID = SCOUTING_RULES.gridWidth;
 export function scoutKnowledge(g: Game, u: Unit) {
   // Player vision already follows actual owned bodies; inherited return packs
@@ -31,32 +32,60 @@ export function scoutKnowledge(g: Game, u: Unit) {
         memory.cells.push(z * GRID + x);
   return memory;
 }
-function nextTarget(g: Game, u: Unit) {
-  const memory = scoutKnowledge(g, u);
-  const HALF=g.world.size/2,CELL=g.world.size/GRID;
-  let best: { x: number; z: number } | null = null,
-    score = Infinity;
-  /** Hard and above: rival scouts lean toward the nearest neighbouring camp, so their own eyes find targets and trade partners sooner. */
-  const neighbour = rivalDifficulty(g, u.team).aggression >= 1.3
-    ? g.world.camps.filter((c) => c.team !== u.team && c.team !== 3).sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0]
-    : undefined;
-  for (let i = 0; i < GRID * GRID; i++) {
-    if (memory.cells.includes(i)) continue;
-    const x = ((i % GRID) + 0.5) * CELL - HALF,
-      z = (Math.floor(i / GRID) + 0.5) * CELL - HALF;
-    if (g.height(x, z) <= g.waterAt(x,z) + 0.3 || !connectedForUnit(g,u,x,z)) continue;
-    const distance=Math.hypot(x-u.x,z-u.z);
-    // A real paid canoe surveys a nearby water-separated frontier before
-    // duplicating another pedestrian's local circuit; no partner/resource coordinates are consulted.
-    const lean=neighbour?2*Math.hypot(x-neighbour.x,z-neighbour.z):0;
-    const d=lean+distance-(u.haulage==='canoe'&&distance<=SCOUTING_RULES.paidCanoeFrontierRadiusMetres&&!g.workBoard.connected(g,u.x,u.z,x,z)?SCOUTING_RULES.paidCanoeFrontierBonusMetres:0);
-    if (d < score) {
-      score = d;
-      best = { x, z };
-    }
-  }
-  return best;
+/** Choose the lowest-cost unknown cell whose outward leg plus return to a
+ * real connected cache fits the remaining finite pack. Rank inexpensive
+ * distances before terrain/component checks; bounded scouts no longer scan
+ * all 1024 component labels on every leg in a large empire. */
+export function nextScoutTarget(g: Game, u: Unit) {
+ const memory = new Set(scoutKnowledge(g,u).cells),home=scoutHomeApproach(g,u);
+ if(!home)return null;
+ const HALF=g.world.size/2,CELL=g.world.size/GRID,budget=scoutPackedSeconds(g,u)-SCOUT_PROVISION_RULES.returnReserveSeconds;
+ const neighbour = rivalDifficulty(g,u.team).aggression>=1.3
+   ?g.world.camps.filter(c=>c.team!==u.team&&c.team!==3).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:undefined;
+ const options:{x:number;z:number;d:number;score:number}[]=[];
+ for(let i=0;i<GRID*GRID;i++){
+  if(memory.has(i))continue;
+  const x=((i%GRID)+.5)*CELL-HALF,z=(Math.floor(i/GRID)+.5)*CELL-HALF,d=Math.hypot(x-u.x,z-u.z);
+  if(scoutTravelSeconds(u,d+Math.hypot(x-home.spot.x,z-home.spot.z))>budget)continue;
+  const lean=neighbour?2*Math.hypot(x-neighbour.x,z-neighbour.z):0;
+  options.push({x,z,d,score:lean+d});
+ }
+ const canoe=u.haulage==='canoe';
+ const possibleBonus=(p:{d:number})=>canoe&&p.d<=SCOUTING_RULES.paidCanoeFrontierRadiusMetres?SCOUTING_RULES.paidCanoeFrontierBonusMetres:0;
+ options.sort((a,b)=>a.score-possibleBonus(a)-(b.score-possibleBonus(b)));
+ let best:{x:number;z:number}|null=null,score=Infinity;
+ for(const p of options){
+  if(p.score-possibleBonus(p)>=score)break;
+  if(g.height(p.x,p.z)<=g.waterAt(p.x,p.z)+.3||!connectedForUnit(g,u,p.x,p.z))continue;
+  const value=p.score-(possibleBonus(p)&&!g.workBoard.connected(g,u.x,u.z,p.x,p.z)?possibleBonus(p):0);
+  if(value<score){score=value;best={x:p.x,z:p.z};}
+ }
+ return best;
 }
+/** A completed exploration leg can investigate a genuinely nearby wild crop
+ * or badly needed loose stone. No unseen distant resource scan: only nodes
+ * inside the scout's physical sampling radius are eligible. Actual work and
+ * cargo use the ordinary worker gather executor, including seeds and depletion. */
+function chooseScoutSample(g:Game,u:Unit):ResourceNode|undefined{
+ if(!isRivalTeam(u.team)||!u.scoutProvisions||u.carry||scoutReturnBudgetLow(g,u))return undefined;
+ const home=scoutHomeApproach(g,u);if(!home)return undefined;
+ const t=g.tribe(u.team),R=SCOUTING_RULES,budget=scoutPackedSeconds(g,u)-SCOUT_PROVISION_RULES.returnReserveSeconds-R.sampleWorkSeconds;
+ if(budget<=0||g.state.units.some(e=>e.hp>0&&e.team!==u.team&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25))return undefined;
+ let best:ResourceNode|undefined,score=-Infinity;
+ const consider=(n:ResourceNode,priority:number)=>{
+  const d=Math.hypot(n.x-u.x,n.z-u.z);
+  if(d>R.sampleRangeMetres||n.amount<4||n.planted||scoutTravelSeconds(u,d+Math.hypot(n.x-home.spot.x,n.z-home.spot.z))>budget||gathererOccupants(g,n)||!g.walkable(n.x,n.z)||!connectedForUnit(g,u,n.x,n.z))return;
+  if(priority-d>score){best=n;score=priority-d;}
+ };
+ for(const n of g.state.forage){
+  const crop=n.cropCandidate;
+  if(crop&&!t.cultivated?.includes(crop)&&(t.cropSamples?.[crop]||0)<4)consider(n,100);
+  else if(!crop&&reserveSeconds(g,u.team)<600)consider(n,30);
+ }
+ if(t.stone<25)for(const n of g.state.stones)consider(n,40);
+ return best;
+}
+
 export function tickScouts(g: Game, dt: number) {
   tickScoutProvisions(g,dt);
   g.state.scoutTimer = (g.state.scoutTimer ?? 120) - dt;
@@ -89,7 +118,7 @@ export function tickScouts(g: Game, dt: number) {
     // from surveying a reachable frontier. Do not expose unknown resources.
     let u:Unit|undefined,target:{x:number;z:number}|null=null;
     for(const candidate of candidates.slice(0,8)){
-      target=nextTarget(g,candidate);
+      target=nextScoutTarget(g,candidate);
       if(target){u=candidate;break;}
     }
     if (!u||!target) continue;
@@ -108,16 +137,26 @@ export function scoutAI(g: Game, u: Unit, dt: number) {
   scoutKnowledge(g, u);
   const m = u.scout;
   if(m.preparing){
-    const homes=supplyDrops(g,u.team).map(d=>({d,p:supplyApproach(g,u,d)})).filter(row=>row.p).sort((a,b)=>Math.hypot(u.x-a.p!.x,u.z-a.p!.z)-Math.hypot(u.x-b.p!.x,u.z-b.p!.z));const home=homes[0];
+    const home=scoutHomeApproach(g,u);
     if(!home){u.scout=undefined;u.order='idle';return true;}
-    u.order='move';u.workReason='Walking home to load finite scouting food and water';u.tx=home.p!.x;u.tz=home.p!.z;
-    if(!supplyReached(g,u,home.d,home.p!)){g.steer(u,dt);return true;}
+    u.order='move';u.workReason='Walking home to load finite scouting food and water';u.tx=home.spot.x;u.tz=home.spot.z;
+    if(!supplyReached(g,u,home.drop,home.spot)){g.steer(u,dt);return true;}
     if(!loadScoutProvisions(g,u)){u.scout=undefined;u.order='idle';return true;}
-    const target=nextTarget(g,u);if(!target){u.scout=undefined;u.order='idle';return true;}
+    const target=nextScoutTarget(g,u);if(!target){returnScoutPackAtCache(g,u);u.scout=undefined;u.order='idle';return true;}
     if(u.haulage==='canoe')recordCoastalReview(g,u.team,'paid-canoe-scout-departed');
     m.preparing=undefined;u.tx=target.x;u.tz=target.z;return true;
   }
   if(scoutReturnBudgetLow(g,u))m.returning=true;
+  // The scout retains ownership while the real gather worker runs below.
+  // A saved gather order and node preserve progress without another receipt
+  // or a new ad-hoc harvest ledger. Leave before the finite return budget.
+  if(u.order==='gather'){
+    const sample=u.node&&'kind' in u.node&&(u.node.kind==='forage'||u.node.kind==='stone')?u.node as ResourceNode:null;
+    if(!m.returning&&sample&&sample.amount>0&&u.carry<SCOUTING_RULES.foodSampleUnits&&u.stuckT<8){
+      u.workReason='Investigating a discovered resource — gathering real samples';return false;
+    }
+    m.returning=true;u.order='move';u.node=null;u.job=null;g.invalidateRoute(u);
+  }else if(u.order==='return'||u.order==='idle'){m.returning=true;u.order='move';u.node=null;u.job=null;}
   if (u.stuckT > 16 && m.returning) {
     u.scout = undefined;
     u.order = "return";u.recalled=true;u.stationOnArrival=false;
@@ -126,20 +165,20 @@ export function scoutAI(g: Game, u: Unit, dt: number) {
   }
   if (u.stuckT > 8 || m.legs >= (journeyPermit(g,u.team,'explore')?.legs ?? 5) || reserveSeconds(g,u.team)<(journeyPermit(g,u.team,'explore')?.recall??180)) m.returning = true;
   if (m.returning) {
-    const homes=supplyDrops(g,u.team).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z));
-    const destination=homes.map(h=>({h,spot:supplyApproach(g,u,h)})).find(p=>p.spot);
+    const destination=scoutHomeApproach(g,u);
     if(!destination){
       u.scout=undefined;u.recalled=true;u.stationOnArrival=false;u.order='return';
       u.workReason='Scouting return needs a reachable camp or store';return true;
     }
-    u.tx = destination.spot!.x;
-    u.tz = destination.spot!.z;
+    u.tx = destination.spot.x;
+    u.tz = destination.spot.z;
     u.workReason = "Bringing scouting knowledge home";
-    if (supplyReached(g,u,destination.h,destination.spot!)) {
-      u.scout = undefined;
+    if (supplyReached(g,u,destination.drop,destination.spot)) {
+      returnScoutPackAtCache(g,u);u.scout = undefined;
       // Any retained cargo stays on its existing return executor; scouting
       // never credits supplies or duplicates the communal cache itself.
       u.order = u.carry>0?"return":"idle";u.node=null;u.stuckT=0;
+      if(u.carry>0){u.recalled=true;u.stationOnArrival=false;} // existing priority receipt before a new job/visit intercepts the scout
       u.workReason='Home from scouting — joining village work';
       return true;
     }
@@ -156,7 +195,11 @@ export function scoutAI(g: Game, u: Unit, dt: number) {
   }
   if (g.steer(u, dt) && !m.returning) {
     m.legs++;
-    const next = nextTarget(g, u);
+    const sample=chooseScoutSample(g,u);
+    if(sample){
+      u.node=sample;u.job=sample.kind==='stone'?'stone':'food';u.order='gather';u.gatherT=0;u.workReason='Investigating a discovered resource — gathering real samples';g.invalidateRoute(u);return true;
+    }
+    const next = nextScoutTarget(g, u);
     if (next) {
       u.tx = next.x;
       u.tz = next.z;

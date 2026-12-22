@@ -3,6 +3,7 @@ import type {Game} from './sim';
 import {noteRaidDefenseRecovery} from './warPrestige';
 import type {FoodKind,GameState,ResKind,Unit} from './types';
 import type {ItemKind} from './production';
+import {WORK_TOOL_IDS} from './workTools';
 import {GATHER} from './constants';
 import {FOOD_KINDS} from './foodKinds';
 import {isDependent} from './settlement';
@@ -29,7 +30,7 @@ export const STOLEN_CARGO_REASONS=['parcel-cap','mark-cap','no-owner-adult','too
  'pursuit-time','pursuit-distance','pursuit-hurt','pursuit-ended','claimant-lost'] as const;
 export type StolenCargoReason=typeof STOLEN_CARGO_REASONS[number];
 /** Bulk trade goods carried in a trade carrier's itemCargo also become parcels on that carrier's death. */
-export const PARCEL_ITEMS:ItemKind[]=['cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','copperOre','copperMetal','ironOre','ironBloom','ironMetal','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','steamEngine','rifle','copperWire','dynamo','arcLamp','telegraphSet','flint'];
+export const PARCEL_ITEMS:ItemKind[]=['cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','copperOre','copperMetal','ironOre','ironBloom','ironMetal','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','steamEngine','rifle','copperWire','dynamo','arcLamp','telegraphSet','flint',...WORK_TOOL_IDS];
 export type ParcelKind=ResKind|ItemKind;
 const isItem=(k:ParcelKind):k is ItemKind=>(PARCEL_ITEMS as string[]).includes(k);
 const heldItems=(u:Unit)=>PARCEL_ITEMS.filter(k=>(u.itemCargo?.[k]||0)>0);
@@ -164,12 +165,21 @@ export function claimParcel(g:Game,u:Unit,parcelId:number){
 // ---- Dispatch (bounded scan on a fixed cadence).
 function dispatch(g:Game){
  const s=root(g);
+ // One ordered roll call per dispatch. Claims and chases only take people
+ // off duty during this pass. Rebuild next time so arrivals and releases count.
+ let free:Set<Unit>|undefined;
+ const available=()=>free??=new Set(g.state.units.filter(u=>u.hp>0&&candidate(g,u)));
+ const drops=new Map<number,ReturnType<typeof supplyDrops>>();
+ const sites=(team:number)=>{
+  let list=drops.get(team);
+  if(!list){list=supplyDrops(g,team);drops.set(team,list);}
+  return list;
+ };
  for(const p of [...s.parcels].sort((a,b)=>a.id-b.id)){
   if(p.claimedBy!==undefined)continue;
-  const owner=g.tribe(p.originalOwnerTeam),home=owner?.alive?supplyDrops(g,p.originalOwnerTeam)[0]:undefined;
+  const owner=g.tribe(p.originalOwnerTeam),home=owner?.alive?sites(p.originalOwnerTeam)[0]:undefined;
   let best:Unit|undefined,bestD=Infinity,sawOwner=false;
-  for(const u of g.state.units){
-   if(u.hp<=0||!candidate(g,u))continue;
+  for(const u of available()){
    const d=distance(u,p);
    if(u.team===p.originalOwnerTeam){
     sawOwner=true;
@@ -177,23 +187,30 @@ function dispatch(g:Game){
     if(home&&distance(home,p)>R.ownerHomeMeters)continue;
    }else{
     if(g.state.time-p.droppedAt<R.finderGraceSeconds||d>R.finderMeters)continue;
-    if(!supplyDrops(g,u.team).length)continue;
+    if(!sites(u.team).length)continue;
    }
    // The owner is always preferred over a finder at similar distance.
    const rank=d+(u.team===p.originalOwnerTeam?0:40);
    if(rank<bestD){best=u;bestD=rank;}
   }
   if(!best){if(!sawOwner)note(g,'no-owner-adult',p);else note(g,'too-far',p);continue;}
-  claimParcel(g,best,p.id);
+  if(claimParcel(g,best,p.id))available().delete(best);
  }
  // Bounded pursuit: owner adults near a living carrier of their goods.
  for(const m of s.marks){
   const raider=unitOf(g,m.unitId);if(!raider||raider.hp<=0||!holds(raider))continue;
   const chasers=s.trips.filter(t=>t.phase==='chase'&&t.raiderId===raider.id).length;
   if(chasers>=R.chaseMaximumPerRaider)continue;
-  const near=g.state.units.filter(u=>u.team===m.owner&&u.hp>0&&candidate(g,u)&&distance(u,raider)<=R.chaseDispatchMeters).sort((a,b)=>distance(a,raider)-distance(b,raider)||a.id-b.id)[0];
+  let near:Unit|undefined,nearest:number=R.chaseDispatchMeters;
+  for(const u of available()){
+   if(u.team!==m.owner)continue;
+   const d=distance(u,raider);
+   if(d<nearest||d===nearest&&(!near||u.id<near.id)){near=u;nearest=d;}
+  }
   if(!near)continue;
-  if(begin(g,near,{phase:'chase',deadline:g.state.time+R.chaseSeconds,raiderId:raider.id,owner:m.owner,finder:false}))near.workReason='Chasing a raider who took our goods';
+  if(begin(g,near,{phase:'chase',deadline:g.state.time+R.chaseSeconds,raiderId:raider.id,owner:m.owner,finder:false})){
+   available().delete(near);near.workReason='Chasing a raider who took our goods';
+  }
  }
 }
 
@@ -311,6 +328,25 @@ export function tickStolenCargo(g:Game,dt:number){
 }
 
 // ---- Persistence validation (runs inside validCoastalTradeState's existing path).
+/** Only on the private load copy. A lost worker releases a claim, never the
+ * goods. Generic trade repair tests trips before parcels and can otherwise
+ * discard both sides of a valid claim when one record is damaged. */
+export function reconcileLoadedCargo(s:GameState){
+ const r=s.droppedCargo;
+ if(r===undefined)return true;
+ if(!r||!Array.isArray(r.parcels)||!Array.isArray(r.trips)||!Array.isArray(r.marks)||!Array.isArray(r.rest)||
+   r.parcels.length>R.maximumParcels||r.trips.length>R.maximumTrips||r.marks.length>R.maximumMarks||r.rest.length>R.maximumRest||
+   r.trips.some(t=>!t))return false;
+ if(validDroppedCargoState(s))return true;
+ const people=new Set(s.units.map(u=>u.id));
+ // Only an ID actually issued in this world can represent a departed actor.
+ const missing=(id:number)=>Number.isSafeInteger(id)&&id>0&&id<s.nextId&&!people.has(id);
+ r.trips=r.trips.filter(t=>!missing(t.unitId)&&!(t.phase==='chase'&&t.raiderId!==undefined&&missing(t.raiderId)));
+ r.marks=r.marks.filter(m=>!m||!missing(m.unitId));
+ for(const p of r.parcels)if(p?.claimedBy!==undefined&&missing(p.claimedBy))delete p.claimedBy;
+ for(const u of s.units)if(u.cargoRecoveryId===u.id&&!r.trips.some(t=>t.unitId===u.id))delete u.cargoRecoveryId;
+ return validDroppedCargoState(s);
+}
 export function validDroppedCargoState(s:GameState){
  const root=s.droppedCargo;
  for(const u of s.units){if(u.cargoRecoveryId!==undefined&&(u.cargoRecoveryId!==u.id||!root?.trips?.some(t=>t.unitId===u.id)))return false;if(u.tradeCargoPending!==undefined&&(u.tradeCargoPending!==true||u.hp>0||!heldItems(u).length))return false;}

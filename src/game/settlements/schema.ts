@@ -32,6 +32,7 @@ export type HallRecord={hall:number;charter:Charter;foundedAt:number;motive:Moti
  decision?:{reportId:number;expiresAt:number};
  /** S2 runtime fields, all optional (absent on S1 records and old saves). */
  reviewedAt?:number;levyAt?:number;aidGoods?:number;
+ /** Start of a continuous period at zero allegiance, saved across reloads. */zeroSince?:number;
  taxGood?:'wood'|'stone';musterAt?:number;musterCount?:number;
  /** 'tributary': the hall governs itself and pays a light levy (accepted tribute) */resolution?:'tributary';
  /** the coercion contest resolves at the first review after this time */conflictUntil?:number;
@@ -44,6 +45,7 @@ export type Parting=typeof PARTINGS[number];
 export type HallJourney={id:number;kind:'levy'|'aid';hall:number;unitId:number;good:'wood'|'stone';amount:number;to:number;at:number;nodeId?:number};
 export type DepartedHall={hall:number;team:number;how:Parting;at:number};
 export type SettlementsState={version:1;capital:number;halls:HallRecord[];nextReviewIndex:number;
+ /** Bounded unsolicited household recovery; old saves may omit this. */nextRepopulationAt?:number;
  /** S2: carriers on the road (at most MAX_JOURNEYS) */journeys?:HallJourney[];
  /** S2: halls that left and the society each became (last MAX_DEPARTED) */departed?:DepartedHall[]}&IncentiveFields;
 export const MAX_JOURNEYS=32,MAX_DEPARTED=32;
@@ -72,7 +74,7 @@ export function sanitizeHallRecord(raw:unknown):HallRecord|null{
  if(int(r.kinSeat)&&r.kinSeat>=0)out.kinSeat=r.kinSeat;
  if(typeof r.speciality==='string'&&r.speciality.length>0&&r.speciality.length<=32)out.speciality=r.speciality;
  const d=r.decision as Record<string,unknown>|undefined;if(d&&typeof d==='object'&&int(d.reportId)&&fin(d.expiresAt))out.decision={reportId:d.reportId,expiresAt:d.expiresAt};
- for(const k of ['reviewedAt','levyAt','conflictUntil'] as const)if(fin(r[k]))out[k]=r[k] as number;
+ for(const k of ['reviewedAt','levyAt','conflictUntil','zeroSince'] as const)if(fin(r[k]))out[k]=r[k] as number;
  if(r.taxGood==='wood'||r.taxGood==='stone')out.taxGood=r.taxGood;
  if(fin(r.musterAt)&&r.musterAt>=0&&int(r.musterCount)&&r.musterCount>=1&&r.musterCount<=3){out.musterAt=r.musterAt;out.musterCount=r.musterCount;}
  if(fin(r.aidGoods)&&r.aidGoods>0)out.aidGoods=Math.min(1000,r.aidGoods);
@@ -107,6 +109,7 @@ export function sanitizeSettlementsState(s:GameState){
  const capital=int(r.capital)&&r.capital>=0?r.capital:-1;
  const next=int(r.nextReviewIndex)&&r.nextReviewIndex>=0&&r.nextReviewIndex<Math.max(1,halls.length)?r.nextReviewIndex:0;
  const out:SettlementsState={version:1,capital,halls,nextReviewIndex:next};
+ if(fin(r.nextRepopulationAt)&&r.nextRepopulationAt>=0)out.nextRepopulationAt=Math.min(s.time+60,r.nextRepopulationAt);
  if(Array.isArray(r.journeys)){const js:HallJourney[]=[],ids=new Set<number>();for(const j of r.journeys){const x=j as Record<string,unknown>;
   if(js.length>=MAX_JOURNEYS)break;if(!x||typeof x!=='object'||!int(x.id)||ids.has(x.id)||(x.kind!=='levy'&&x.kind!=='aid')||!int(x.hall)||!int(x.unitId)||(x.good!=='wood'&&x.good!=='stone')||!fin(x.amount)||x.amount<0||!int(x.to)||!fin(x.at))continue;
   ids.add(x.id);js.push({id:x.id,kind:x.kind,hall:x.hall,unitId:x.unitId,good:x.good,amount:x.amount,to:x.to,at:x.at,...(x.kind==='levy'&&int(x.nodeId)&&x.nodeId>0?{nodeId:x.nodeId}:{})});}

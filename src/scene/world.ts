@@ -1,6 +1,7 @@
 import {isEquine,isBovine} from '@/game/animalSpecies';
 import {SceneResidency} from './sceneResidency';
-import {bridgeDeckTop} from '@/game/transport';
+import {resourceOwner,resourceSourceIndex,syncResources} from './resourceInstances';
+import {bridgeDeckPose} from './bridgeDeckPose';
 import {newVisibleScan,scanVisibleUnits} from './frameLists';
 import {MethodRecordLayer} from './methodRecordLayer';
 import {GroundItemLayer} from './groundItemLayer';
@@ -22,15 +23,16 @@ import {fishMarkerHeight} from './resourceSurface';
 import {BankTerrainLayer} from './bankTerrainLayer';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
-import{BoatOars,liveHullMatrix}from'./boatOars';
+import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
+import type {Riverboat} from '../game/boats';
 import {bindSnowCap,carvedSnowUniform} from './roofSnow';
 import {hasBuildingCraftsmanship,buildingCraftsmanship,makeCraftsmanshipAttribute,bindCraftsmanship} from './buildingCraftsmanship';
 import {disposeBuildingSurfaceTextures} from './buildingSurfaces';
 import type {CameraGround} from './cameraClearance';
 import {FixedOrbitCameraCollision, FIXED_ORBIT_RULES} from './fixedOrbitCollision';
 import {panMetresPerSecond} from '@/game/cameraInput';
-import {survivalFireActive} from '@/game/survivalNeeds';
-import {buildingCharacter,workingHearths} from './buildingCharacter';
+import {buildingCharacter} from './buildingCharacter';
+import {villageFireSources,applyVillagePointLightBudget} from './villageFireRender';
 import {wildlifeInstanceAnimals,growWildlifeMesh} from './wildlifeInstances';
 import {AnimalAdapter,FishAdapter,readAnimalSet,type AnimalRow} from './animalAdapter';
 import {seasonSecondsOf} from '@/game/calendarPacing';
@@ -42,6 +44,7 @@ import {WornGarmentLayer} from './wornGarments';
 import {WornArmorLayer} from './wornArmor';
 import {PeopleAdapter} from './peopleAdapter';
 import {unitFeedbackVisible,pointerNearPerson,MAX_SELECTION_RINGS} from '../game/unitFeedback';
+import {activeRaider} from '../game/defense';
 import {admitVisibleUnits} from './unitRenderAdmission';
 import {ensureInstanceCapacity} from './instanceCapacity';
 import {ExcavationLayer} from './excavationLayer';
@@ -83,6 +86,7 @@ import {earnedHex,type PaletteAllowance} from '@/game/palette/rules';
 import {earnSkin} from './eraPalette';
 import {WonderLayer} from './wonderLayer';
 import {HallBorders} from './hallBorders';
+import {VillageActivityLayer} from './villageActivityLayer';
 import {RuinLayer} from './ruinLayer';
 import {ruinViews} from '../game/ruinsWorld';
 /** Banners hang at half-mast this many sim seconds after a succession (two dynastic years). */
@@ -117,7 +121,7 @@ import {seaSurfaceY} from '../game/localWater';
 import {CampVisual} from './campVisual';
 import {landscapeSample,LANDSCAPE_ART_RULES,ATMOSPHERE_RULES,atmosphericDensity} from './landscapeArt';
 import {foundationProfile,terrainLaidWorkplace,setGroundPlanProvider,type DrawnGroundPlan} from './foundations';
-import {groundPlanOf,type GroundPlan} from './groundPlan';
+import {groundPlanOf} from './groundPlan';
 import {FieldSurface} from "./fieldSurface";
 import {daylightArt} from './daylightArt';
 import {shorelineAt} from './shoreline';
@@ -244,6 +248,7 @@ const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _e = new THREE.Euler();
+const _bridgeEuler = new THREE.Euler(0,0,0,'YXZ');
 const _c = new THREE.Color();
 const _trailColor = new THREE.Color(), _trailColorB = new THREE.Color(), _trailColorC = new THREE.Color();
 const _ray = new THREE.Raycaster();
@@ -252,7 +257,6 @@ const _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _hit = new THREE.Vector3();
 const _haulMatrix = new THREE.Matrix4();
 const _haulEuler = new THREE.Euler(0, 0, 0, "YXZ");
-const _lodeColor=new THREE.Color();
 const CARGO_COLORS = {food:"#c5ad71",wood:"#73502f",stone:"#a2a3a2",copper:"#bc7a4c",iron:"#666e78"};
 const FARM_TOOL_COLORS = {stoneHoe:"#bcb6a6",copperTools:"#d38a55",ironTools:"#afbdc7"};
 
@@ -480,9 +484,8 @@ export class WorldView {
   private animalSet=readAnimalSet();private animals:AnimalAdapter|null=null;private fishAdapter:FishAdapter|null=null;
   private tmpCam = new THREE.Vector3();
   private disposed = false;
-  private treeCount = 0;
-  private rockCount = 0;
-  private bushCount = 0;
+  private dockPosts: THREE.InstancedMesh | null = null;
+  private megaliths: THREE.InstancedMesh | null = null;
   composer: EffectComposer | null = null;
   bloom: UnrealBloomPass | null = null;
   timeU = { value: 0 };
@@ -1135,10 +1138,10 @@ export class WorldView {
 
   private buildNature(game: Game) {
     const ecology=(game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology;
-    if(ecology){this.biomeScene=new BiomeSceneLayer(this.scene,game,ecology,this.mapStyle==='painterly'?'painterly':'classic');this.biomeScene.sync(game,this.camera.position,this.quality,1,this.treeView(true));this.treeCount=game.state.trees.length;}
+    if(ecology){this.biomeScene=new BiomeSceneLayer(this.scene,game,ecology,this.mapStyle==='painterly'?'painterly':'classic');this.biomeScene.sync(game,this.camera.position,this.quality,1,this.treeView(true));}
     else {
     const pine = pineGeo();
-    const nTree = game.state.trees.length;
+    const nTree = Math.min(32,game.state.trees.length);
     this.treesTrunk = new THREE.InstancedMesh(pine.trunk, this.mats.bark, Math.max(nTree, 1));
     this.treesLeaf = new THREE.InstancedMesh(
       pine.canopy,
@@ -1156,41 +1159,19 @@ export class WorldView {
     this.treesLeaf.castShadow = this.quality !== "low";
     this.treesTrunk.receiveShadow = true;
     this.treesLeaf.receiveShadow = true;
-    this.treeCount = nTree;
-    game.state.trees.forEach((t, i) => {
-      _p.set(t.x, t.y, t.z);
-      _e.set(0, i * 0.7, 0);
-      _q.setFromEuler(_e);
-      _s.set(t.scale, t.scale, t.scale);
-      _m.compose(_p, _q, _s);
-      this.treesTrunk.setMatrixAt(i, _m);
-      this.treesLeaf.setMatrixAt(i, _m);
-      _c.setHSL(0.31, 0.52, 0.42 + (i % 6) * 0.03);
-      this.treesLeaf.setColorAt(i, _c);
-    });
-    this.treesTrunk.count = nTree;
-    this.treesLeaf.count = nTree;
+    this.treesTrunk.count = this.treesLeaf.count = 0;
     this.scene.add(this.treesTrunk, this.treesLeaf);
     }
 
-    const nRock = game.state.stones.length;
+    const nRock = Math.min(32,game.state.stones.length);
     const painterRocks=this.mapStyle==='painterly',painterRockMat=painterRocks?new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,metalness:0}):null;
     this.rocks = new THREE.InstancedMesh(painterRocks?painterNodeRock('stone'):rockGeo(), painterRockMat??this.mats.rock, Math.max(nRock, 1));
     this.rocks.castShadow = true;
     this.rocks.receiveShadow = true;
-    game.state.stones.forEach((s, i) => {
-      _p.set(s.x, s.y, s.z);
-      _e.set(0, i * 1.1, 0);
-      _q.setFromEuler(_e);
-      _s.set(s.scale, s.scale * 0.85, s.scale);
-      _m.compose(_p, _q, _s);
-      this.rocks.setMatrixAt(i, _m);
-    });
-    this.rocks.count = nRock;
-    this.rockCount = nRock;
+    this.rocks.count = 0;
     this.scene.add(this.rocks);
 
-    const nCu = game.state.copper.length;
+    const nCu = Math.min(32,game.state.copper.length);
     const cuMat = this.mats.rock.clone();
     cuMat.color.set("#b87333");
     cuMat.emissive.set("#6a3a10");
@@ -1198,18 +1179,10 @@ export class WorldView {
     if(painterRocks){cuMat.color.set('#ffffff');cuMat.vertexColors=true;cuMat.emissiveIntensity=.1;}
     this.copper = new THREE.InstancedMesh(painterRocks?painterNodeRock('copper',3):rockGeo(), cuMat, Math.max(nCu, 1));
     this.copper.castShadow = true;
-    game.state.copper.forEach((s, i) => {
-      _p.set(s.x, s.y, s.z);
-      _e.set(0.1, i * 0.9, 0);
-      _q.setFromEuler(_e);
-      _s.set(s.scale * 0.85, s.scale * 0.55, s.scale * 0.85);
-      _m.compose(_p, _q, _s);
-      this.copper.setMatrixAt(i, _m);
-    });
-    this.copper.count = nCu;
+    this.copper.count = 0;
     this.scene.add(this.copper);
 
-    const nFe = game.state.iron.length;
+    const nFe = Math.min(32,game.state.iron.length);
     const feMat = this.mats.rock.clone();
     feMat.color.set("#4a4a52");
     feMat.metalness = 0.55;
@@ -1217,50 +1190,25 @@ export class WorldView {
     if(painterRocks){feMat.color.set('#ffffff');feMat.vertexColors=true;feMat.metalness=.25;feMat.roughness=.62;}
     this.iron = new THREE.InstancedMesh(painterRocks?painterNodeRock('iron',5):rockGeo(), feMat, Math.max(nFe, 1));
     this.iron.castShadow = true;
-    game.state.iron.forEach((s, i) => {
-      _p.set(s.x, s.y, s.z);
-      _e.set(0.15, i * 1.3, 0.05);
-      _q.setFromEuler(_e);
-      _s.set(s.scale * 0.9, s.scale * 0.5, s.scale * 0.8);
-      _m.compose(_p, _q, _s);
-      this.iron.setMatrixAt(i, _m);
-    });
-    this.iron.count = nFe;
+    this.iron.count = 0;
     this.scene.add(this.iron);
     {const lodeMat=this.mats.rock.clone();lodeMat.color.set('#ffffff');lodeMat.emissive.set('#303038');lodeMat.emissiveIntensity=.18;lodeMat.metalness=.35;lodeMat.roughness=.5;
-      this.lodes=new THREE.InstancedMesh(rockGeo(),lodeMat,Math.max(64,(game.state.lodes?.length||0)+16));this.lodes.castShadow=true;this.lodes.frustumCulled=false;this.lodes.count=0;this.scene.add(this.lodes);}
+      this.lodes=new THREE.InstancedMesh(rockGeo(),lodeMat,16);this.lodes.castShadow=true;this.lodes.frustumCulled=false;this.lodes.count=0;this.scene.add(this.lodes);}
 
-    const nBush = game.state.forage.length;
+    const nBush = Math.min(32,game.state.forage.length);
     this.bushes = new THREE.InstancedMesh(bushGeo(), this.mats.berry, Math.max(nBush, 1));
     this.bushes.castShadow = true;
-    game.state.forage.forEach((b, i) => {
-      _p.set(b.x, b.y, b.z);
-      _e.set(0, i, 0);
-      _q.setFromEuler(_e);
-      _s.set(b.scale, b.scale, b.scale);
-      _m.compose(_p, _q, _s);
-      this.bushes.setMatrixAt(i, _m);
-    });
-    this.bushes.count = nBush;
-    this.bushCount = nBush;
+    this.bushes.count = 0;
     this.scene.add(this.bushes);
 
-    const nFish = game.state.fish.length;
+    const nFish = Math.min(32,game.state.fish.length);
     const fishMat = this.mats.metal.clone();
     fishMat.color.set("#8ec8c4");
     fishMat.roughness = 0.35;
     fishMat.metalness = 0.45;
     this.fish = new THREE.InstancedMesh(fishGeo(), fishMat, Math.max(nFish, 1));
     this.fish.castShadow = false;
-    game.state.fish.forEach((f, i) => {
-      _p.set(f.x, game.world.localWaterVersion===17?fishMarkerHeight(game,f):game.world.waterY+.12, f.z);
-      _e.set(0, i * 0.9, 0.15);
-      _q.setFromEuler(_e);
-      _s.set(f.scale, f.scale, f.scale);
-      _m.compose(_p, _q, _s);
-      this.fish!.setMatrixAt(i, _m);
-    });
-    this.fish.count = nFish;
+    this.fish.count = 0;
     this.scene.add(this.fish);
     this.fishAdapter?.dispose();this.fishAdapter=null;
     if(this.animalSet==='rig'){try{this.fishAdapter=new FishAdapter(this.scene);this.fish.visible=false;}catch(e){console.error('fish rig disabled:',e);this.fishAdapter=null;}}
@@ -1273,16 +1221,9 @@ export class WorldView {
       postMat.emissiveIntensity = 0.35;
       const posts = new THREE.InstancedMesh(dockPostGeo(), postMat, sites.length);
       posts.castShadow = true;
-      sites.forEach((s, i) => {
-        const y = game.height(s.x, s.z);
-        _p.set(s.x, y, s.z);
-        _e.set(0, i * 1.1, 0);
-        _q.setFromEuler(_e);
-        _s.set(1.15, 1.15, 1.15);
-        _m.compose(_p, _q, _s);
-        posts.setMatrixAt(i, _m);
-      });
-      posts.count = sites.length;
+      this.dockPosts=posts;
+      posts.count=0;
+      posts.frustumCulled=false;
       this.scene.add(posts);
     }
 
@@ -1291,16 +1232,9 @@ export class WorldView {
       const stones = new THREE.InstancedMesh(rockGeo(), this.mats.rock, megs.length);
       stones.castShadow = true;
       stones.receiveShadow = true;
-      megs.forEach((m, i) => {
-        const y = game.height(m.x, m.z);
-        _p.set(m.x, y + 0.6, m.z);
-        _e.set(0.08, m.ry, 0.04);
-        _q.setFromEuler(_e);
-        _s.set(1.15, 2.6, 0.95);
-        _m.compose(_p, _q, _s);
-        stones.setMatrixAt(i, _m);
-      });
-      stones.count = megs.length;
+      this.megaliths=stones;
+      stones.count=0;
+      stones.frustumCulled=false;
       this.scene.add(stones);
     }
 
@@ -1681,13 +1615,14 @@ export class WorldView {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
     _ray.setFromCamera(_ndc,this.camera);mesh.computeBoundingSphere();
-    const boats=(game.state.boats||[]).filter(b=>!this.hullFleet?.recipeOf(game,b)&&b.hp>0&&(b.team===0||game.exploredAt(b.x,b.z))).slice(0,instCap(mesh));
+    const boats=this.riverboatOwners;
     const groundHit=this.terrain?_ray.intersectObjects(this.excavationLayer?[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[]),this.excavationLayer.mesh]:[this.terrain,...(this.bankLayer?[this.bankLayer.mesh]:[])],false)[0]:undefined;
     const extra=new Map<THREE.InstancedMesh,import("../game/boats").Riverboat[]>([...(this.hullFleet?.pickingSources()??[]),...(this.sailRigs?.pickingSources()??[])]);for(const m of extra.keys())m.computeBoundingSphere();
     for(const hit of _ray.intersectObjects([mesh,...extra.keys()],false)) {
       if(groundHit&&groundHit.distance+.02<hit.distance)continue;
-      const boat=hit.instanceId===undefined?null:hit.object===mesh?boats[hit.instanceId]:extra.get(hit.object as THREE.InstancedMesh)?.[hit.instanceId];
-      if(boat&&(boat.team===0||game.visibleAt(boat.x,boat.z)))return boat;
+      const owner=hit.instanceId===undefined?null:hit.object===mesh?boats[hit.instanceId]:extra.get(hit.object as THREE.InstancedMesh)?.[hit.instanceId];
+      const boat=owner&&game.state.boats?.find(b=>b.id===owner.id);
+      if(boat&&boat.hp>0&&(boat.team===0||game.visibleAt(boat.x,boat.z)))return boat;
     }
     return null;
   }
@@ -1713,21 +1648,21 @@ export class WorldView {
     const el=this.renderer.domElement;
     _ndc.set(cx/(el.clientWidth||1)*2-1,-cy/(el.clientHeight||1)*2+1);
     _ray.setFromCamera(_ndc,this.camera);
-    const sources=new Map<THREE.Object3D,(import("@/game/types").ResourceNode|undefined)[]>();
+    const sources=new Map<THREE.Object3D,(index:number)=>import("@/game/types").ResourceNode|undefined>();
     for(const [mesh,nodes] of [[this.treesTrunk,game.state.trees],[this.treesLeaf,game.state.trees],
       [this.rocks,game.state.stones],[this.bushes,game.state.forage],
       [this.copper,game.state.copper],[this.iron,game.state.iron],...(this.lodes?[[this.lodes,game.state.lodes||[]] as const]:[])] as const) {
-      if(mesh&&(!this.wildPlantLayer||mesh!==this.bushes)&&(!this.biomeScene||mesh!==this.treesTrunk&&mesh!==this.treesLeaf)){mesh.computeBoundingSphere();sources.set(mesh,nodes);}
+      if(mesh&&mesh.count&&(!this.wildPlantLayer||mesh!==this.bushes)&&(!this.biomeScene||mesh!==this.treesTrunk&&mesh!==this.treesLeaf)){mesh.computeBoundingSphere();sources.set(mesh,i=>resourceOwner(mesh,i,nodes));}
     }
     if(this.biomeScene){const treesById=new Map(game.state.trees.map(node=>[node.id,node]));
-      for(const source of this.biomeScene.pickingSources()){source.mesh.computeBoundingSphere();sources.set(source.mesh,source.resourceIds.map(id=>treesById.get(id)));}
+      for(const source of this.biomeScene.pickingSources()){source.mesh.computeBoundingSphere();sources.set(source.mesh,i=>treesById.get(source.resourceIds[i]));}
     }
     if(this.wildPlantLayer){const forageById=new Map(game.state.forage.map(node=>[node.id,node]));
-      for(const source of this.wildPlantLayer.pickingSources()){source.mesh.computeBoundingSphere();sources.set(source.mesh,source.resourceIds.map(id=>forageById.get(id)));}
+      for(const source of this.wildPlantLayer.pickingSources()){source.mesh.computeBoundingSphere();sources.set(source.mesh,i=>forageById.get(source.resourceIds[i]));}
     }
     for(const hit of _ray.intersectObjects([...sources.keys()],false)) {
       if(hit.instanceId===undefined)continue;
-      const node=sources.get(hit.object)?.[hit.instanceId];
+      const node=sources.get(hit.object)?.(hit.instanceId);
       if(node&&node.amount>0&&game.exploredAt(node.x,node.z))return node;
     }
     return null;
@@ -1778,7 +1713,7 @@ export class WorldView {
     this.updateDay(game, dt);
     this.biomeScene?.sync(game,this.vegetationFocus(),this.quality,dt,this.treeView(false));this.biomeScene?.setTime(game.state.time);this.biomeScene?.setWind?.(game.state.weather==='storm'?.8:game.state.weather==='rain'||game.state.weather==='flood'?.25:.04);
     this.wildPlantLayer?.sync(game);
-    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
+    if(game.state.fires){this.fireLayer??=new FireLayer(this.scene);this.fireLayer.sync(game,performance.now()/1000,this.camera,this.quality);}else if(this.fireLayer){this.fireLayer.dispose();this.fireLayer=null;}
     this.syncNature(game);
     this.syncWildlife(game);
     this.buildingSyncIn-=dt;
@@ -2076,126 +2011,122 @@ export class WorldView {
     if(this.trailHalo){this.trailHalo.count=i;this.trailHalo.instanceMatrix.needsUpdate=true;if(this.trailHalo.instanceColor)this.trailHalo.instanceColor.needsUpdate=true;}
   }
 
-  /** Trees of the legacy look, rocks, ore, lodes and forage bushes: none of them moves, so their instance buffers are rewritten four times a second (and at once
-   * for a new world) instead of every frame. Instance order is unchanged, so picking by instance id is unaffected. */
+  /** Static resources are compacted before matrix composition or shadow submission.
+   * No owner references survive a worker snapshot. */
   private syncStaticNature(game: Game) {
-    if (!this.biomeScene&&this.treesTrunk) {
-    const treeCap = instCap(this.treesTrunk);
-    const nTree = Math.min(game.state.trees.length, treeCap);
-    this.treeCount = nTree;
-    for (let i = 0; i < nTree; i++) {
-      const t = game.state.trees[i];
-      const stump = t.amount <= 0&&!t.planted;
-      const seen = game.exploredAt(t.x, t.z);
-      const sc = !seen ? 0.001 : t.planted ? t.scale*(.18+.6*Math.max(0,1-t.regenT/120)) : stump ? t.scale * 0.22 : t.scale;
-      _p.set(t.x, t.y, t.z);
-      _e.set(0, i * 0.7, 0);
-      _q.setFromEuler(_e);
-      _s.set(sc, sc, sc);
-      _m.compose(_p, _q, _s);
-      this.treesTrunk.setMatrixAt(i, _m);
-      _s.set(stump || !seen ? 0.001 : sc, stump || !seen ? 0.001 : sc, stump || !seen ? 0.001 : sc);
-      _m.compose(_p, _q, _s);
-      this.treesLeaf.setMatrixAt(i, _m);
+    const state=game.state,scene=this.scene,view=this.residency;
+    if(!this.biomeScene&&this.treesTrunk){
+      this.treesTrunk=syncResources(scene,this.treesTrunk,state.trees,'trunk',game,view);
+      this.treesLeaf=syncResources(scene,this.treesLeaf,state.trees,'leaf',game,view);
     }
-    this.treesTrunk.count = nTree;
-    this.treesLeaf.count = nTree;
-    this.treesTrunk.instanceMatrix.needsUpdate = true;
-    this.treesLeaf.instanceMatrix.needsUpdate = true;
-    }
-    if (this.rocks) {
-      const rockCap = instCap(this.rocks);
-      this.rockCount = Math.min(game.state.stones.length, rockCap);
-      for (let i = 0; i < this.rockCount; i++) {
-        const s = game.state.stones[i];
-        const gone = s.amount <= 0 || !game.exploredAt(s.x, s.z);
-        _p.set(s.x, s.y, s.z);
-        _e.set(0, i, 0);
-        _q.setFromEuler(_e);
-        _s.setScalar(gone ? 0.001 : s.scale);
-        _m.compose(_p, _q, _s);
-        this.rocks.setMatrixAt(i, _m);
+    if(this.rocks)this.rocks=syncResources(scene,this.rocks,state.stones,'rock',game,view);
+    if(this.copper)this.copper=syncResources(scene,this.copper,state.copper,'ore',game,view);
+    if(this.iron)this.iron=syncResources(scene,this.iron,state.iron,'ore',game,view);
+    if(this.lodes)this.lodes=syncResources(scene,this.lodes,state.lodes??[],'lode',game,view);
+    if(this.bushes)this.bushes=syncResources(scene,this.bushes,wildPlantsEnabled(game)?[]:state.forage,'bush',game,view);
+    for(const mesh of [this.dockPosts,this.megaliths]){
+      if(!mesh)continue;
+      const sites=mesh===this.dockPosts?game.world.dockSites:game.world.megaliths;
+      let count=0;
+      for(let i=0;i<(sites?.length??0);i++){
+        const site=sites![i];
+        if(!game.exploredAt(site.x,site.z))continue;
+        const y=game.height(site.x,site.z);
+        if(view&&!view.resource(site.x,y,site.z,6))continue;
+        if('ry' in site&&typeof site.ry==='number'){
+          _p.set(site.x,y+.6,site.z);_e.set(.08,site.ry,.04);_s.set(1.15,2.6,.95);
+        }else{
+          _p.set(site.x,y,site.z);_e.set(0,i*1.1,0);_s.setScalar(1.15);
+        }
+        mesh.setMatrixAt(count++,_m.compose(_p,_q.setFromEuler(_e),_s));
       }
-      this.rocks.count = this.rockCount;
-      this.rocks.instanceMatrix.needsUpdate = true;
+      mesh.count=count;
+      if(count)mesh.instanceMatrix.needsUpdate=true;
     }
-    const hideNodes = (
-      mesh: THREE.InstancedMesh | undefined,
-      list: { x: number; z: number; y: number; amount: number; scale: number }[],
-    ) => {
-      if (!mesh) return;
-      const n = Math.min(list.length, instCap(mesh));
-      for (let i = 0; i < n; i++) {
-        const s = list[i];
-        _p.set(s.x, s.y, s.z);
-        _e.set(0, i, 0);
-        _q.setFromEuler(_e);
-        _s.setScalar(s.amount <= 0 || !game.exploredAt(s.x, s.z) ? 0.001 : s.scale);
-        _m.compose(_p, _q, _s);
-        mesh.setMatrixAt(i, _m);
+    // Repaint leaves with the original tree's season and chop mark after every slot change.
+    if (!this.biomeScene&&this.treesLeaf?.instanceColor&&this.treesLeaf.count) {
+      const sn=game.seasonMix(),c=_c;
+      const nTree = this.treesLeaf.count;
+      for (let i = 0; i < nTree; i++) {
+        const hue = 0.33 * sn.spring + 0.3 * sn.summer + 0.075 * sn.autumn + 0.2 * sn.winter;
+        const sat = 0.62 * sn.spring + 0.55 * sn.summer + 0.72 * sn.autumn + 0.16 * sn.winter;
+        const lit =
+          0.34 * sn.spring +
+          0.32 * sn.summer +
+          0.42 * sn.autumn +
+          0.48 * sn.winter +
+          (resourceSourceIndex(this.treesLeaf,i) % 6) * 0.02;
+        c.setHSL(hue, sat, lit);
+        if (sn.autumn > 0.4) {
+          c.r = c.r + (0.62 - c.r) * sn.autumn * 0.55;
+          c.g = c.g + (0.32 - c.g) * sn.autumn * 0.4;
+        }
+        if (sn.spring > 0.45) {
+          c.g = Math.min(1, c.g + 0.08 * sn.spring);
+          c.r = Math.min(1, c.r + 0.04 * sn.spring);
+        }
+        if (sn.snow > 0.35) {
+          const k = Math.min(1, sn.snow * 0.85);
+          c.r = c.r + (0.9 - c.r) * k;
+          c.g = c.g + (0.93 - c.g) * k;
+          c.b = c.b + (0.95 - c.b) * k;
+        }
+        const tree = game.state.trees[resourceSourceIndex(this.treesLeaf,i)];
+        if (tree) {
+          const tr = game.regionAt(tree.x, tree.z);
+          if (tr) {
+            if (tr.cluster === 0) {
+              c.r = Math.min(1, c.r + 0.08);
+              c.g = c.g * 0.88;
+            } else if (tr.cluster === 1) {
+              c.g = Math.min(1, c.g + 0.07);
+            } else if (tr.res === "copper") {
+              c.r = Math.min(1, c.r + 0.1);
+              c.g = c.g * 0.9;
+            } else {
+              c.r = c.r * 0.9;
+              c.g = c.g * 0.92;
+              c.b = c.b * 0.85;
+            }
+          }
+        }
+        if (tree && game.chopMarks.has(tree.id)) c.set("#efb34b");
+        this.treesLeaf.setColorAt(i, c);
       }
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-    };
-    // Excavation can expose additional veins after scene construction.
-    for(const kind of ['copper','iron'] as const){
-      const old=this[kind],needed=game.state[kind].length;
-      if(old&&needed>instCap(old)){
-        const grown=new THREE.InstancedMesh(old.geometry,old.material,Math.max(needed,instCap(old)*2));
-        grown.castShadow=old.castShadow;grown.receiveShadow=old.receiveShadow;grown.frustumCulled=false;
-        this.scene.remove(old);old.dispose();this[kind]=grown;this.scene.add(grown);
-      }
+      this.treesLeaf.instanceColor.needsUpdate = true;
     }
-    hideNodes(this.copper, game.state.copper);
-    hideNodes(this.iron, game.state.iron);
-    if(this.lodes){
-      const list=game.state.lodes||[];
-      if(list.length>instCap(this.lodes)){const old=this.lodes,grown=new THREE.InstancedMesh(old.geometry,old.material,Math.max(list.length+16,instCap(old)*2));grown.castShadow=true;grown.frustumCulled=false;this.scene.remove(old);old.dispose();this.lodes=grown;this.scene.add(grown);}
-      const LODE_COL:Record<string,string>={tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',resinPine:'#7a5a2e',hemp:'#8fae4a',sulphur:'#e6d83a',woad:'#3f5fa8',murex:'#8a3a8c',marble:'#f4f1ea',alum:'#cfc27a',sand:'#e8d8a6',gall:'#5b3b22',coal:'#26221f'};
-      hideNodes(this.lodes,list);
-      list.forEach((s,i)=>{if(i<instCap(this.lodes!))this.lodes!.setColorAt(i,_lodeColor.set(LODE_COL[s.kind]||'#cccccc'));});
-      if(this.lodes.instanceColor)this.lodes.instanceColor.needsUpdate=true;
-    }
-    if (!this.bushes) return;
-    const bushCap = instCap(this.bushes);
-    const nBush = wildPlantsEnabled(game)?0:Math.min(game.state.forage.length, bushCap);
-    this.bushCount = nBush;
-    for (let i = 0; i < nBush; i++) {
-      const b = game.state.forage[i];
-      const gone = b.amount <= 0 || !game.exploredAt(b.x, b.z);
-      _p.set(b.x, b.y, b.z);
-      _e.set(0, i, 0);
-      _q.setFromEuler(_e);
-      _s.setScalar(gone ? 0.001 : b.scale);
-      _m.compose(_p, _q, _s);
-      this.bushes.setMatrixAt(i, _m);
-    }
-    this.bushes.count = nBush;
-    this.bushes.instanceMatrix.needsUpdate = true;
 
   }
 
   private syncNature(game: Game) {
     const now=performance.now();
-    if(now>=this.natureIn){this.natureIn=now+250;this.syncStaticNature(game);}
-    if (this.fish) {
-      const nFish = Math.min(game.state.fish.length, instCap(this.fish));
-      const t = game.state.time;
-      for (let i = 0; i < (this.fishAdapter ? 0 : nFish); i++) { // the rig adapter draws fish itself; skip the legacy marker matrices
-        const f = game.state.fish[i];
-        const gone = f.amount <= 0 || !game.exploredAt(f.x, f.z);
-        const bob = Math.sin(t * 1.6 + i) * 0.08;
-        _p.set(f.x, fishMarkerHeight(game,f) + bob, f.z);
-        _e.set(0, t * 0.4 + i, 0.12);
-        _q.setFromEuler(_e);
-        _s.setScalar(gone ? 0.001 : f.scale);
-        _m.compose(_p, _q, _s);
-        this.fish.setMatrixAt(i, _m);
-      }
-      this.fish.count = nFish;
-      this.fish.instanceMatrix.needsUpdate = true;
-      if(this.fishAdapter){this.fish.visible=false;this.fishAdapter.frame(game.state.fish,{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,game.state.time,(x,z)=>game.exploredAt(x,z),this.quality==='high'?Infinity:3,nFish);}
+    if(now>=this.natureIn||this.residency?.cameraChanged()){
+      this.natureIn=now+250;
+      this.syncStaticNature(game);
     }
+    if(!this.fish)return;
+    const fish=game.state.fish,t=game.state.time;
+    if(this.fishAdapter){
+      this.fish.visible=false;
+      this.fish.count=0;
+      this.fishAdapter.frame(fish,{waterAt:(x,z)=>game.waterAt(x,z)},this.camera.position,t,
+        (x,z)=>game.exploredAt(x,z),this.quality==='high'?Infinity:3);
+      return;
+    }
+    let count=0;
+    for(let i=0;i<fish.length;i++){
+      const f=fish[i];
+      if(f.amount<=0||!game.exploredAt(f.x,f.z))continue;
+      const height=fishMarkerHeight(game,f);
+      if(this.residency&&!this.residency.effect(f.x,height,f.z))continue;
+      if(count>=instCap(this.fish))this.fish=ensureInstanceCapacity(this.scene,this.fish,count+1);
+      _p.set(f.x,height+Math.sin(t*1.6+i)*.08,f.z);
+      _e.set(0,t*.4+i,.12);
+      this.fish.setMatrixAt(count++,_m.compose(_p,_q.setFromEuler(_e),_s.setScalar(f.scale)));
+    }
+    this.fish.frustumCulled=false;
+    this.fish.count=count;
+    if(count)this.fish.instanceMatrix.needsUpdate=true;
   }
 
   private villageStyle(game:Game,team:number,point:{x:number;z:number}) {
@@ -2260,9 +2191,7 @@ export class WorldView {
         if(this.renderStyle==='carved'&&!b.bridge&&(CARVED_TYPES as readonly string[]).includes(type)&&!CARVED_KEEP_CURRENT.has(type)&&(!modular||type==='warehouse')&&(fort||type==='warehouse'||['dock','aqueduct','quarry','cornerstone','cairn','grove'].includes(type))){
           const lineSkin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,lineEra=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
           if(type==='warehouse'){
-            const level=foundationProfile(game,b).level,earned=this.earnedOf(game,b.team),heraldry=lineSkin?villageHeraldry(game.state.seed,b.team):undefined;
-            for(const [index,m] of plotModules(b).entries())carvedList.push({worldSeed:game.state.seed,type,id:b.id*4096+index,era:lineEra,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,
-              x:b.x+m.x,y:level,z:b.z+m.z,earned,...(lineSkin?{skin:lineSkin,heraldry}:{}),yaw:0,progress:ys,b});
+            carvedList.push({...this.carvedInputFor(game,b,type,ys),yaw:0,b});
             continue;
           }
           const inLine=!!LINE_OF_TYPE[type],join=inLine?joinMaskFor(lineIdx,b):0,gYaw=type==='gate'&&!join?gateOrientation(b.gateFacing).yawRadians:0;
@@ -2291,13 +2220,13 @@ export class WorldView {
           _s.set(scalable?sx:fort||type==='pen'?1:st.sx,ys*(scalable||fort||type==='pen'?1:st.sy),scalable?sz:fort||type==='pen'?1:st.sz);
           if(!scalable&&!fort&&type!=='pen'){const turn=buildingQuarterTurns(b)%2;_s.x*=(turn?b.d:b.w)/BUILDINGS[type].w;_s.z*=(turn?b.w:b.d)/BUILDINGS[type].d;if(b.tier)_s.y*=SIZE_TIERS[b.tier].footprint;}
           if(pg!==1){_s.x*=pg;_s.y*=pg;_s.z*=pg;}
-          if(b.bridge){const span=b.bridge,len=Math.hypot(span.bx-span.ax,span.bz-span.az);_p.y=Math.max((game.height(span.ax,span.az)+game.height(span.bx,span.bz))/2+.18,bridgeDeckTop(game,span));_e.set(-Math.atan2(game.height(span.bx,span.bz)-game.height(span.ax,span.az),len),Math.atan2(span.bx-span.ax,span.bz-span.az),0);_s.set(1,ys,len/12);}
+          if(b.bridge){const pose=bridgeDeckPose(game,b.bridge);_p.y=pose.y;_bridgeEuler.set(pose.pitch,pose.yaw,0);_s.set(1,ys,pose.scaleZ);}
           if(part!=="timber"){
             if(b.build<.55||(type==="gate"&&b.gateOpen))_s.set(.001,.001,.001);
             else if(type!=="farm"&&type!=="pen"&&!["market","temple","university","house"].includes(type))_s.y*=identity.roofHeight*(fort?1:character.roofHeight);
           }
           if(type==="farm"&&part==="extra"){const c=b.crop;const growth=c?.ripened?(c.remaining>0?1:.04):.04+.75*(c?.planted||0)+.2*(c?.tended||0);_s.y*=growth;}
-          _q.setFromEuler(_e);_m.compose(_p,_q,_s);
+          _q.setFromEuler(b.bridge?_bridgeEuler:_e);_m.compose(_p,_q,_s);
           // Shader-grounded surfaces have different bounds; preserve those and
           // off-camera shadow casters. Rigid parts outside the view need no instance.
           const rigid=type!=='farm'&&type!=='pen'&&!terrainLaidWorkplace(type)&&type!=='trench'&&type!=='moat';
@@ -2335,11 +2264,12 @@ export class WorldView {
     this.syncWonders(game);
     this.syncRuins(game);
     if(game.state.settlements||this.borders)(this.borders??=new HallBorders(this.scene)).update(game);
+    (this.villageActivity??=new VillageActivityLayer(this.scene)).sync(game,this.camera.position,this.quality,b=>this.residentBuilding(b));
     this.penFences?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
     this.irrigationLayer?.sync(game);
-    this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality});
+    this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const contourRows=this.bldMeshes.get('farm')?.timber.geometry.getAttribute('fieldRows');if(contourRows)contourRows.needsUpdate=true;
     for(const name of ['fieldEdges','fieldLook','fieldSoil','fieldMask']){const a=this.bldMeshes.get('farm')?.timber.geometry.getAttribute(name);if(a)a.needsUpdate=true;}
     this.syncEraDetails(game);
@@ -2369,6 +2299,7 @@ export class WorldView {
   }
 
   private borders?:HallBorders;
+  private villageActivity:VillageActivityLayer|null=null;
   private ruinLayer:RuinLayer|null=null;private ruinTick=0;
   /** Ruins and ancient sites (state.ruins) drawn as aged variants; decay follows game time. Nothing is built until a ruin has been explored. */
   private syncRuins(game:Game){
@@ -2408,20 +2339,8 @@ export class WorldView {
     const noPlan=this.renderStyle!=='carved'||b.bridge||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type)||terrainLaidWorkplace(type)||['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','canal','farm','pen','bridge','lumber'].includes(type)||type==='watchtower'&&!!b.towerPlatform||type!=='warehouse'&&expandedGrainWorkplace(b);
     if(!noPlan){
       const keep=(key:string,make:()=>DrawnGroundPlan)=>{let p=this.planByKey.get(key);if(!p){if(this.planByKey.size>600)this.planByKey.clear();p=make();this.planByKey.set(key,p);}return p;};
-      if(type==='warehouse'){
-        const skin=this.skinsOn&&this.styleId==='village'?skinOfTeam(game.state,b.team):null,era=fabricContext(b)?.built.era??(game.tribe(b.team)?.age||0);
-        const inputs=plotModules(b).map((m,index)=>({m,input:{worldSeed:game.state.seed,type,id:b.id*4096+index,era,footprint:{w:BUILDINGS.warehouse.w*m.sx,d:BUILDINGS.warehouse.d*m.sz},settlementSeed:b.team,earned:this.earnedOf(game,b.team),...(skin?{skin,heraldry:villageHeraldry(game.state.seed,b.team)}:{})}}));
-        const variants=inputs.map(({m,input})=>({m,v:carvedVariantFor(input)}));
-        if(variants.every(q=>q.v)){
-          plan=keep(variants.map(q=>q.v!.key+'@'+q.m.x+','+q.m.z).join('|'),()=>{
-            const polys:GroundPlan['polys'][number][]=[],lifts:number[]=[],piers:GroundPlan['piers'][number][]=[];let entry:GroundPlan['entry'],round=false,raised=false;
-            for(const {m,v} of variants){const gp=groundPlanOf(variantSpec(v!));gp.polys.forEach((q,qi)=>{polys.push(q.map(pt=>({x:pt.x+m.x,z:pt.z+m.z})));lifts.push(gp.lifts[qi]??0);});for(const pr of gp.piers)piers.push({x:pr.x+m.x,z:pr.z+m.z,r:pr.r});entry??=gp.entry&&{x:gp.entry.x+m.x,z:gp.entry.z+m.z,width:gp.entry.width};round=round||gp.round;raised=raised||gp.raised;}
-            return {polys,lifts,piers,...(entry?{entry}:{}),round,raised,yaw:0};});
-        }
-      }else{
-        const input=this.carvedInputBase(game,b,type,1),v=carvedVariantFor(input);
-        if(v)plan=keep(v.key+'|'+input.yaw,()=>({...groundPlanOf(variantSpec(v)),yaw:input.yaw}));
-      }
+      const input=this.carvedInputBase(game,b,type,1),v=carvedVariantFor(input),yaw=type==='warehouse'?0:input.yaw;
+      if(v)plan=keep(v.key+'|'+yaw,()=>({...groundPlanOf(variantSpec(v)),yaw}));
     }
     this.planCache.set(b,{t:game.state.time,plan});return plan;
   }
@@ -2591,16 +2510,21 @@ export class WorldView {
     for(const [kind,vehicle] of this.haulageMeshes){vehicle.count=vehicles[kind];vehicle.instanceMatrix.needsUpdate=true;}
   }
 
+  private drawnBoats:Riverboat[]=[];
+  private riverboatOwners:Riverboat[]=[];
   private syncRiverboatMeshes(game:Game){
-    this.hullFleet?.sync(game,this.shadowsEnabled);
-    this.sailRigs?.sync(game,this.shadowsEnabled);
-    const mesh=this.riverboats;if(!mesh)return;let count=0;
-    for(const b of game.state.boats||[]){
-      if(this.hullFleet?.recipeOf(game,b)||b.hp<=0||count>=instCap(mesh)||b.team!==0&&!game.exploredAt(b.x,b.z))continue;
-      liveHullMatrix(game,b,_m);mesh.setMatrixAt(count++,_m);
+    const boats=visibleBoats(game,this.drawnBoats??=[],this.residency);
+    this.hullFleet?.sync(game,this.shadowsEnabled,boats);
+    this.sailRigs?.sync(game,this.shadowsEnabled,boats);
+    const mesh=this.riverboats;if(!mesh)return;
+    const owners=this.riverboatOwners??=[];owners.length=0;
+    for(const b of boats){
+      if(owners.length>=instCap(mesh))break;
+      if(this.hullFleet?.recipeOf(game,b))continue;
+      liveHullMatrix(game,b,_m);mesh.setMatrixAt(owners.length,_m);owners.push(b);
     }
-    mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
-    if(this.boatOars){this.boatOars.begin();this.boatOars.syncLive(game);this.boatOars.end(this.shadowsEnabled&&this.quality!=='low');}
+    mesh.count=owners.length;mesh.instanceMatrix.needsUpdate=true;
+    if(this.boatOars){this.boatOars.begin();this.boatOars.syncLive(game,undefined,boats);this.boatOars.end(this.shadowsEnabled&&this.quality!=='low');}
   }
 
   private syncUnits(game: Game) {
@@ -2638,7 +2562,8 @@ export class WorldView {
       }
     }
     let feedback=0,toolCount=0;
-    for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
+    const raidRings=new Set<number>();
+    for(const list of grouped.values())for(const u of list)if(!u.shelterId){if(u.team!==0&&u.team!==3&&(u.selected||this.previewUnitIds?.has(u.id))&&activeRaider(game,u))raidRings.add(u.id);if(feedback<MAX_SELECTION_RINGS&&unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)))feedback++;if(u.type==='worker'&&!u.militia&&(u as FarmToolUnit).farmTool&&(u as FarmToolUnit).farmTool!=='woodenArd')toolCount++;}
     const selectedBoat=game.state.boats?.find(b=>b.id===game.selectedBoat&&b.hp>0&&b.team===0);
     this.rings=ensureInstanceCapacity(this.scene,this.rings,feedback+(selectedBoat?1:0)+Math.max(game.selectedCritter?1:0,game.selectedCritters.length));
     if(this.farmToolMesh)this.farmToolMesh=ensureInstanceCapacity(this.scene,this.farmToolMesh,toolCount);
@@ -2703,9 +2628,9 @@ export class WorldView {
         _c.set(st.unit);
         _c.offsetHSL(((u.tint || 0) - 0.5) * 0.12, 0.04, ((u.stature || 1) - 1) * 0.12);
         if (mesh.instanceColor) mesh.setColorAt(i, _c);
-        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds) && ri < instCap(this.rings)) {
+        if (ri < MAX_SELECTION_RINGS && unitFeedbackVisible(u,this.hoveredUnitId,true,this.previewUnitIds,raidRings.has(u.id)) && ri < instCap(this.rings)) {
           const bright=u.id===this.hoveredUnitId||!!this.previewUnitIds?.has(u.id),pulse=1+.05*Math.sin(game.state.time*5+u.id);
-          _c.set(bright?'#fff6d0':'#e8c878');this.rings.setColorAt(ri,_c);
+          _c.set(u.team===3||raidRings.has(u.id)?(bright?'#ffb1a0':'#ee665d'):(bright?'#fff6d0':'#e8c878'));this.rings.setColorAt(ri,_c);
           _p.set(u.x, u.y + 0.05, u.z);
           _e.set(-Math.PI / 2, 0, 0);
           _q.setFromEuler(_e);
@@ -2859,7 +2784,7 @@ export class WorldView {
     const carved=this.carvedGhostInput(type,x,z,quarterTurn,size,bridge,towerPlatform,turns,tier);
     this.ghost.position.set(x, carved?carved.y:y, z);
     this.ghost.rotation.set(0,carved?carved.yaw:type==='gate'?gateOrientation(gateFacing).yawRadians:turns*Math.PI/2,0);{const k=!carved&&tier?SIZE_TIERS[tier].footprint:1;this.ghost.scale.set(k,k,k);}
-    if(bridge){const len=Math.hypot(bridge.bx-bridge.ax,bridge.bz-bridge.az),gg=this.ghostGame;this.ghost.position.set((bridge.ax+bridge.bx)/2,gg?Math.max((gg.height(bridge.ax,bridge.az)+gg.height(bridge.bx,bridge.bz))/2+.18,bridgeDeckTop(gg,bridge)):y,(bridge.az+bridge.bz)/2);this.ghost.rotation.y=Math.atan2(bridge.bx-bridge.ax,bridge.bz-bridge.az);this.ghost.scale.z=len/12;}
+    if(bridge){const gg=this.ghostGame;if(gg){const pose=bridgeDeckPose(gg,bridge);this.ghost.position.set(pose.x,pose.y,pose.z);this.ghost.quaternion.setFromEuler(_bridgeEuler.set(pose.pitch,pose.yaw,0));this.ghost.scale.z=pose.scaleZ;}else{this.ghost.position.set((bridge.ax+bridge.bx)/2,y,(bridge.az+bridge.bz)/2);this.ghost.rotation.y=Math.atan2(bridge.bx-bridge.ax,bridge.bz-bridge.az);this.ghost.scale.z=Math.hypot(bridge.bx-bridge.ax,bridge.bz-bridge.az)/12;}}
     const qualityStep = quality === undefined ? null : Math.round(quality*10)/10;
     const carvedVariant=carved?carvedVariantFor(carved.input):null;
     const key = type + (ok ? "-ok" : "-bad") + qualityStep+JSON.stringify(size)+(type==='watchtower'&&towerPlatform?towerPlatformGeometryKey(towerPlatform):'')+(carvedVariant?`|${carvedVariant.key}|${Math.round(carved!.y*20)}|${Math.round(x*2)},${Math.round(z*2)}|${carved!.fake.site?.foundation??''}`:'');
@@ -2942,13 +2867,13 @@ export class WorldView {
     }
   }
 
-  /** Same builder as the finished building (carvedInputFor), or null when this type keeps the classic ghost (fort lines, plots, bridges, towers on platforms, modular stores). */
+  /** Same builder as the finished building, or null for types that keep the classic ghost. Storage compounds share their full-size geometry with placement. */
   private ghostIdentity=new GhostIdentity();
   private carvedGhostInput(type:BldType,x:number,z:number,quarterTurn:boolean,size?:{w:number;d:number},bridge?:unknown,tower?:unknown,turns=0,tier?:SizeTierId){
     const game=this.ghostGame;
-    if(!game||this.renderStyle!=='carved'||size||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
-    if(['palisade','gate','stonewall','trench','moat','warehouse','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
-    const t=tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
+    if(!game||this.renderStyle!=='carved'||size&&type!=='warehouse'||bridge||tower||!(CARVED_TYPES as readonly string[]).includes(type)||CARVED_KEEP_CURRENT.has(type))return null;
+    if(['palisade','gate','stonewall','trench','moat','dock','aqueduct','quarry','cornerstone','cairn','grove','watchtower','canal'].includes(type))return null;
+    const t=type==='warehouse'&&size?size:tier?placementFootprint(type,{tier,quarterTurn}):quarterTurn?turnedFootprint(type):BUILDINGS[type];
     const fake={id:this.ghostIdentity.idFor(type,game.state.nextId),kind:'building',type,team:0,x,y:game.height(x,z),z,w:t.w,d:t.d,hp:1,maxHp:1,build:1,...(turns>0?{turn:turns}:{})} as unknown as import("@/game/types").Building;
     const sa=game.state.slopeModel==='graded'?game.siteAssessment(type,x,z,t.w,t.d):null,rec=sa&&sa.ok?siteRecord(sa):undefined;if(rec)fake.site=rec;
     const input=this.carvedInputFor(game,fake,type,1);
@@ -3005,14 +2930,14 @@ export class WorldView {
 
   private syncSmoke(game: Game, dt: number) {
     try{(this.workCues??=new WorkCueLayer(this.scene)).sync(game,dt,this.camera.position,this.quality);}catch(e){console.error('work cues disabled:',e);this.workCues?.dispose();this.workCues=null;}
-    const litHearths=workingHearths(game);
-    const bakingOvens=new Set((game.state.production?.projects||[])
-      .filter(p=>(p.recipe==='bakeBreadOven'||p.recipe==='bakeBreadDouble'||p.recipe==='bakeBreadBulk')&&p.phase==='working'&&!p.blockedReason).map(p=>p.workplace));
-    const heatedTeams=new Set<number>(),localBuildings:typeof game.state.buildings=[];
-    for(const b of game.state.buildings){if(litHearths.has(b.id))heatedTeams.add(b.team);if(b.hp>0&&this.residentBuilding(b)&&(b.team===0||game.visibleAt(b.x,b.z)))localBuildings.push(b);}
-    const halls=localBuildings.filter(b=>b.type==='townhall'&&game.finished(b)&&survivalFireActive(game,b.team)&&!heatedTeams.has(b.team));
-    const sources=localBuildings.filter(b=>(litHearths.has(b.id)||bakingOvens.has(b.id))&&game.finished(b));
-    const count=Math.min(this.smokePos.length/3,sources.length*8);
+    const night=game.isNight(),{halls,hearths,sources,torches,budget}=villageFireSources(game,b=>this.residentBuilding(b)&&(b.team===0||game.visibleAt(b.x,b.z)),this.camera.position,this.quality,night);
+    const upload=(mesh:THREE.InstancedMesh,count:number)=>{
+      mesh.count=count;if(!count)return;mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,count*16);mesh.instanceMatrix.needsUpdate=true;
+    };
+    // Point-light count controls the Three shader loop. Keep it stable for a
+    // graphics tier even when individual flames turn on/off.
+    applyVillagePointLightBudget(this.quality,this.hearth,this.torchLights);
+    const count=Math.min(this.smokePos.length/3,sources.length*budget.puffs);
     this.smokeGeo.setDrawRange(0,count);
     for(let i=0;i<count;i++){
       const source=sources[i%sources.length];
@@ -3022,34 +2947,21 @@ export class WorldView {
       this.smokePos[i*3+1]=source.y+(source.type==='oven'?1.6:.3)+height*4.3;
       this.smokePos[i*3+2]=source.z+Math.cos(t*.7)*(.1+height*.35);
     }
-    this.smokeGeo.attributes.position.needsUpdate = true;
+    if(count){const attr=this.smokeGeo.attributes.position as THREE.BufferAttribute;attr.clearUpdateRanges();attr.addUpdateRange(0,count*3);attr.needsUpdate=true;}
     if (this.flames) {
-      const night = game.isNight();
       let fi = 0;
-      const torchBlds = localBuildings.filter(
-        (b) =>
-          b.hp > 0 &&
-          game.finished(b) &&
-          (halls.includes(b) ||
-            b.type === "hut" ||
-            b.type === "watchtower" ||
-            b.type === "keep" ||
-            b.type === "lumber" ||
-            b.type === "barracks"),
-      );
-      for (const h of torchBlds) {
-        if (fi >= 40) break;
-        const flicker = 0.85 + Math.sin(game.state.time * 11 + fi) * 0.18;
-        _p.set(h.x + 1.2, h.y + (night ? 1.35 : 0.28), h.z + (h.type === "townhall" ? 4.2 : 1.4));
-        _e.set(0, fi, 0);
-        _q.setFromEuler(_e);
-        if(!night&&h.type!=="townhall")continue;
-        _s.set(.55,flicker,.55);
-        _m.compose(_p, _q, _s);
-        this.flames.setMatrixAt(fi++, _m);
-      }
-      for(const b of localBuildings){if(fi>=instCap(this.flames))break;if(!litHearths.has(b.id))continue;
+      const torchBlds=[...halls,...torches];
+      // Genuine heated/cooking sites get their flame before any decorative
+      // building or person torch, including in busy late-game towns.
+      for(const b of hearths){if(fi>=instCap(this.flames))break;
         _p.set(b.x,foundationProfile(game,b).level+.18,b.z);_q.identity();_s.set(.42,.55+Math.sin(game.state.time*8+b.id)*.06,.42);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
+      }
+      for (const h of torchBlds) {
+        if (fi >= instCap(this.flames)) break;
+        if(!night&&h.type!=='townhall')continue;
+        const flicker=.85+Math.sin(game.state.time*11+fi)*.18;
+        _p.set(h.x+1.2,h.y+(night?1.35:.28),h.z+(h.type==='townhall'?4.2:1.4));
+        _e.set(0,fi,0);_q.setFromEuler(_e);_s.set(.55,flicker,.55);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
       }
       let pi=0;
       for(const h of halls){if(pi>=instCap(this.pits))break;_p.set(h.x+1.6,h.y,h.z+4.2);_q.set(0,0,0,1);_s.setScalar(1);_m.compose(_p,_q,_s);this.pits.setMatrixAt(pi++,_m);}
@@ -3059,11 +2971,11 @@ export class WorldView {
         _p.set(u.x+.9,u.y,u.z+.8);_q.set(0,0,0,1);_s.setScalar(.5);_m.compose(_p,_q,_s);this.pits.setMatrixAt(pi++,_m);
         _p.y+=.25;_s.set(.3,.5,.3);_m.compose(_p,_q,_s);this.flames.setMatrixAt(fi++,_m);
       }
-      this.pits.count=pi;this.pits.instanceMatrix.needsUpdate=true;
+      upload(this.pits,pi);
       if (night) {
         let torches = 0;
         for (const u of game.state.units) {
-          if (fi >= instCap(this.flames) || torches >= 12) break;
+          if (fi >= instCap(this.flames) || torches >= budget.personTorches) break;
           if (u.hp <= 0 || u.shelterId || u.team!==0&&!game.visibleAt(u.x,u.z)||this.residency&&!this.residency.effect(u.x,u.y,u.z)) continue;
           const flicker = 0.7 + Math.sin(game.state.time * 14 + u.id) * 0.2;
           _p.set(u.x + Math.sin(u.facing) * 0.35, u.y + 1.15, u.z + Math.cos(u.facing) * 0.35);
@@ -3081,34 +2993,30 @@ export class WorldView {
         const base = night ? 1 : .22;
         let gi = 0;
         const put = (x: number, y: number, z: number, r: number) => {
-          if (gi >= 48) return;
+          if (gi >= budget.glows) return;
           const k = r * (base + fl * (night ? .5 : .15));
           _p.set(x, y + .32, z); _q.identity(); _s.set(k, 1, k); _m.compose(_p, _q, _s);
           this.lawnGlow!.setMatrixAt(gi++, _m);
         };
-        for (const b of localBuildings) {
-          if (!litHearths.has(b.id)) continue;
-          put(b.x, foundationProfile(game, b).level, b.z, 8);
-        }
+        for (const b of hearths) put(b.x, foundationProfile(game, b).level, b.z, 8);
         for (const h of halls) put(h.x + 1.6, h.y, h.z + 4.2, 9);
-        this.lawnGlow.count = gi;
-        this.lawnGlow.instanceMatrix.needsUpdate = true;
+        upload(this.lawnGlow,gi);
       }
-      this.flames.count = fi;
-      this.flames.instanceMatrix.needsUpdate = true;
+      upload(this.flames,fi);
       const spots: { x: number; y: number; z: number }[] = [];
       for (const h of torchBlds) {
+        if(spots.length>=budget.pointTorches)break;
         if (
           h.type === "townhall" ||
           h.type === "watchtower" ||
           h.type === "keep" ||
-          (night && h.type === "hut")
+          (night && (h.type === "hut"||h.type==='house'))
         ) {
           spots.push({ x: h.x, y: h.y + 2.2, z: h.z });
         }
       }
       this.torchLights.forEach((L, i) => {
-        const s = spots[i];
+        const s = L.visible?spots[i]:undefined;
         if (!s) {
           L.intensity = 0;
           return;
@@ -3122,9 +3030,9 @@ export class WorldView {
         L.distance = night ? 24 : 14;
       });
     }
-    const fire=sources.find(b=>b.team===0&&litHearths.has(b.id));
+    const fire=hearths.find(b=>b.team===0);
     const home=halls.find(b=>b.team===0);
-    if(fire||home){
+    if(budget.pointHearth&&(fire||home)){
       const site=(fire||home)!;
       this.hearth.position.set(site.x+(fire?0:1.6),site.y+.85,site.z+(fire?0:4.2));
       // living fire: three incommensurate flicker bands plus a rare gust, hotter/yellower on a surge, deeper orange as it sinks; lit fires only (light follows actual heating), no free light
@@ -3141,7 +3049,7 @@ export class WorldView {
     this.latestRenderMetrics=undefined;
     if (this.lost || this.disposed) return;
     // no automatic draw-distance easing here: the settings controller (src/game/graphicsSettings.ts) is the only thing that may ease, and only knobs on Auto
-    {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap)!==null)this.applyRenderScale();}
+    {const now=performance.now(),gap=this.lastFrameAt?now-this.lastFrameAt:0;this.lastFrameAt=now;if(observeFrameGap&&this.renderScale&&this.renderScale.observe(gap,!document.hidden)!==null)this.applyRenderScale();}
     this.updateGroundViews();
     beginRendererFrame(this.renderer.info);
     try {
@@ -3589,57 +3497,6 @@ export class WorldView {
     }
     colAttr.needsUpdate = true;if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;if(this.painterGround)this.bankLayer?.repaint();
 
-    if (!this.biomeScene&&this.treesLeaf?.instanceColor) {
-      const nTree = this.treesLeaf.count;
-      for (let i = 0; i < nTree; i++) {
-        const hue = 0.33 * sn.spring + 0.3 * sn.summer + 0.075 * sn.autumn + 0.2 * sn.winter;
-        const sat = 0.62 * sn.spring + 0.55 * sn.summer + 0.72 * sn.autumn + 0.16 * sn.winter;
-        const lit =
-          0.34 * sn.spring +
-          0.32 * sn.summer +
-          0.42 * sn.autumn +
-          0.48 * sn.winter +
-          (i % 6) * 0.02;
-        c.setHSL(hue, sat, lit);
-        if (sn.autumn > 0.4) {
-          c.r = c.r + (0.62 - c.r) * sn.autumn * 0.55;
-          c.g = c.g + (0.32 - c.g) * sn.autumn * 0.4;
-        }
-        if (sn.spring > 0.45) {
-          c.g = Math.min(1, c.g + 0.08 * sn.spring);
-          c.r = Math.min(1, c.r + 0.04 * sn.spring);
-        }
-        if (sn.snow > 0.35) {
-          const k = Math.min(1, sn.snow * 0.85);
-          c.r = c.r + (0.9 - c.r) * k;
-          c.g = c.g + (0.93 - c.g) * k;
-          c.b = c.b + (0.95 - c.b) * k;
-        }
-        const tree = game.state.trees[i];
-        if (tree) {
-          const tr = game.regionAt(tree.x, tree.z);
-          if (tr) {
-            if (tr.cluster === 0) {
-              c.r = Math.min(1, c.r + 0.08);
-              c.g = c.g * 0.88;
-            } else if (tr.cluster === 1) {
-              c.g = Math.min(1, c.g + 0.07);
-            } else if (tr.res === "copper") {
-              c.r = Math.min(1, c.r + 0.1);
-              c.g = c.g * 0.9;
-            } else {
-              c.r = c.r * 0.9;
-              c.g = c.g * 0.92;
-              c.b = c.b * 0.85;
-            }
-          }
-        }
-        if (tree && game.chopMarks.has(tree.id)) c.set("#efb34b");
-        this.treesLeaf.setColorAt(i, c);
-      }
-      this.treesLeaf.instanceColor.needsUpdate = true;
-    }
-
     if (this.grass?.instanceColor) {
       const n = this.grass.count;
       this.grass.visible = this.quality !== "low" && sn.snow < 0.72;
@@ -3711,6 +3568,7 @@ export class WorldView {
     this.methodRecordMarkers?.dispose();this.methodRecordMarkers=null;
     this.groundItems?.dispose();this.groundItems=null;
     this.workCues?.dispose();this.workCues=null;
+    this.villageActivity?.dispose();this.villageActivity=null;
     this.waterVessels?.dispose();this.waterVessels=null;
     this.baskets?.dispose();this.baskets=null;
     this.fibreWork?.dispose();this.fibreWork=null;
@@ -3724,6 +3582,8 @@ export class WorldView {
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
     this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;
+    this.dockPosts=this.megaliths=null;
+    this.drawnBoats.length=this.riverboatOwners.length=0;
     this.wildlifeOwners.clear();this.packHorseOwners=[];this.domesticHorseOwners=[];this.packCattleOwners=[];this.domesticCattleOwners=[];this.woodenArdOwners=[];
     if(!this.lost)this.woodenArds?.dispose();
     if(!this.lost){for(const mesh of [this.wildHorses,this.domesticHorses,this.packHorses])mesh?.dispose();if(this.wildHorses)(this.wildHorses.material as THREE.Material).dispose();}

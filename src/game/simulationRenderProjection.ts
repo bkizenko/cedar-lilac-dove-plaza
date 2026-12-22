@@ -28,6 +28,18 @@ export const RENDER_QUERY_ALLOWLIST=[
  'visibleAt','exploredAt','regionAt','selectedUnits','isFoe','isAlly','musicMood',
 ] as const;
 const queries=new Set<string>(RENDER_QUERY_ALLOWLIST);
+// Exact native scalar/read methods audited to perform no gameplay mutations.
+// Raw owned packet reads avoid nested Proxy traps for each terrain/fog sample.
+// Check function identity too: a replaced/monkey-patched implementation must
+// still receive the guarded game. Cut terrain uses the existing guarded cache
+// so the scene and height sampler continue to share their refinement.
+const RAW_PACKET_READS=new Map<PropertyKey,Function>([
+ ['height',Game.prototype.height],['visibleAt',Game.prototype.visibleAt],['exploredAt',Game.prototype.exploredAt],
+ ['tribe',Game.prototype.tribe],['popNow',Game.prototype.popNow],
+ ['terrainRevision',Game.prototype.terrainRevision],['dayPhase',Game.prototype.dayPhase],['daylight',Game.prototype.daylight],
+ ['seasonMix',Game.prototype.seasonMix],
+ ['finished',Game.prototype.finished],['solidBuilding',Game.prototype.solidBuilding],
+]);
 const deniedArrayMethods=new Set(['copyWithin','fill','pop','push','reverse','shift','sort','splice','unshift','set']);
 function readOnlyGraph(){
  const cache=new WeakMap<object,object>();
@@ -38,6 +50,12 @@ function readOnlyGraph(){
    set(){throw new Error('Worker projection is read-only; dispatch an authoritative command');},
    deleteProperty(){throw new Error('Worker projection is read-only');},defineProperty(){throw new Error('Worker projection is read-only');},setPrototypeOf(){throw new Error('Worker projection is read-only');},
    get(target,key,receiver){
+    // The hot scene scans need readonly entity values, not one Proxy
+    // get('length') and get(index) per element from ArrayIterator.next.
+    // Array identity and mutator behavior remain unchanged.
+    if(Array.isArray(target)&&key===Symbol.iterator&&Reflect.get(target,key,target)===Array.prototype[Symbol.iterator]){
+     return function*(this:unknown){if(this!==receiver){yield* Reflect.apply(Array.prototype[Symbol.iterator],this,[]);return;}for(const item of target)yield wrap(item);};
+    }
     if(target instanceof Set||target instanceof Map){
      if(['add','set','clear','delete'].includes(String(key)))return()=>{throw new Error('Worker projection collections are read-only');};
      if(key==='size')return target.size;
@@ -85,7 +103,7 @@ export class SimulationRenderProjection{
     if(typeof value==='function'){
      if(!queries.has(String(key)))return()=>{throw new Error(`Game.${String(key)} is unavailable on the worker read-only projection`);};
      let entry=this.methodWrappers.get(key);
-     if(!entry||entry.source!==value){entry={source:value,call:(...args:unknown[])=>this.wrap(Reflect.apply(value,this.game,args))};this.methodWrappers.set(key,entry);}
+     if(!entry||entry.source!==value){entry={source:value,call:(...args:unknown[])=>{const raw=RAW_PACKET_READS.get(key)===value&&(key!=='height'||!this.raw.state?.excavations?.length);return this.wrap(Reflect.apply(value,raw?this.raw:this.game,args));}};this.methodWrappers.set(key,entry);}
      return entry.call;
     }
     return this.wrap(value);

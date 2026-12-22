@@ -60,7 +60,7 @@ export function overlaySourcesOf(g:Game,hud:{tribes:readonly {id:number;color:st
  if(active.has('resources')){
   const list:{x:number;z:number;kind:ResourceKind}[]=[];
   const take=(nodes:readonly {x:number;z:number;amount:number}[],kind:ResourceKind)=>{if(focus&&kind!==focus)return;for(const n of nodes)if(n.amount>0)list.push({x:n.x,z:n.z,kind});};
-  take(g.state.trees,'tree');take(g.state.forage,'forage');take(g.state.stones,'stone');take(g.state.copper,'copper');take(g.state.iron,'iron');take(g.state.fish,'fish');
+  take(g.state.trees,'tree');take(g.state.forage,'forage');take(g.state.stones,'stone');take(g.state.copper,'copper');take(g.state.iron,'iron');take(g.state.fish,'fish');take((g.state.lodes??[]).filter(n=>n.kind==='gold'),'gold');
   out.resources=list;
  }
  return out;

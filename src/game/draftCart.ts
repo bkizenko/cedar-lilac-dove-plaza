@@ -1,4 +1,5 @@
 import {releaseTreeWorker} from './workAllocation';
+import {equipmentQualityMultiplier,EQUIPMENT_CRAFT_RULES,validEquipmentQuality,type EquipmentQuality} from './equipmentCraft';
 import type {Game} from './sim';
 import type {GameState,Unit,Building} from './types';
 import {isDraftSpecies,herdRules} from './animalSpecies';
@@ -9,7 +10,7 @@ import {workRuntime} from './workRuntime';
 /** Adjustable game units, not historical cart weights or measured draft power. */
 export const DRAFT_CART_RULES={version:1,wood:4,cordage:2,fittingSeconds:30,detachSeconds:10,transferMetres:2.4,contactMetres:36,maximumAssets:512,capacity:6,minimumCapacity:1.25,loadedSpeed:.9}as const;
 /** Identifies one existing handcart at first hitch; never creates another cart. */
-export type CartIdentity={version:1;id:number;identifiedAt:number;originalHolderId:number;originalTeam:number};
+export type CartIdentity={version:1;id:number;identifiedAt:number;originalHolderId:number;originalTeam:number;quality?:EquipmentQuality};
 export type LooseDraftCart={cart:CartIdentity;team:number;x:number;z:number;droppedAt:number};
 export type DraftCartOrder={version:1;mode:'hitch'|'detach'|'recover';started:number;partnerId?:number;workplace?:number;meeting?:{x:number;z:number};cartId:number;progress:number;paidAt?:number;wood:number;cordage:number;paused?:boolean;reason?:string};
 export type DraftCartLedger={version:1;woodUsed:number;cordageUsed:number;fittingWorkSeconds:number;hitches:number;detachments:number;recoveries:number;goodsDelivered:number;loadedMetres:number};
@@ -21,6 +22,10 @@ function touch(g:Game,u:Unit,p:{x:number;z:number}){const d=Math.hypot(u.x-p.x,u
 const trained=(u:Unit)=>u.haulage==='pack'&&u.packAnimal&&u.packAnimal.hp>0&&isDraftSpecies(u.packAnimal.species);
 function ledger(g:Game){return g.state.draftCartLedger??={version:1,woodUsed:0,cordageUsed:0,fittingWorkSeconds:0,hitches:0,detachments:0,recoveries:0,goodsDelivered:0,loadedMetres:0};}
 function assetCount(g:Game){return(g.state.looseDraftCarts?.length||0)+g.state.units.reduce((n,u)=>n+Number(!!u.draftCart)+Number(!!u.cartIdentity),0);}
+export function identifyHandcart(g:Game,u:Unit,quality?:EquipmentQuality){
+ if(u.haulage!=='cart'||u.cartIdentity||assetCount(g)>=R.maximumAssets)return u.cartIdentity;
+ return u.cartIdentity={version:1,id:g.id(),identifiedAt:g.state.time,originalHolderId:u.id,originalTeam:u.team,...(quality?{quality}:{})};
+}
 export function looseDraftCartOwner(s:GameState,p:LooseDraftCart){let owner=p.team;for(const h of s.communityHandovers||[])if(h.scope==='society'&&h.timeSeconds>=p.droppedAt&&h.fromTeam===owner)owner=h.toTeam;return owner;}
 function own(g:Game,u:Unit){const w=u.draftCartOrder!;const ids=[u.id,...(w.partnerId===undefined?[]:[w.partnerId])],jobs=workRuntime(g),id=key(u);if(ids.every(actor=>jobs.activeJob(actor)?.id===id))return true;if(ids.some(actor=>jobs.activeJob(actor)&&jobs.activeJob(actor)!.id!==id))return false;const old=jobs.job(id);if(old&&['completed','canceled'].includes(old.phase))jobs.forget(id);if(!jobs.job(id))jobs.propose({id,kind:'draft-cart',owner:u.team,actors:ids,target:w.workplace??w.cartId});return jobs.job(id)?.phase==='suspended'?jobs.resume(id,ids):!!jobs.reserve(id);}
 export function cancelDraftCartOrder(g:Game,u:Unit){const owner=u.draftCartOrder?u:g.state.units.find(p=>p.id===u.draftCartPartner);if(!owner?.draftCartOrder)return false;const w=owner.draftCartOrder,other=g.state.units.find(p=>p.id===w.partnerId),jobs=workRuntime(g);jobs.finish(key(owner),true);jobs.forget(key(owner));delete owner.draftCartOrder;if(other?.draftCartPartner===owner.id){delete other.draftCartPartner;if(other.order==='hold')other.order='idle';}if(owner.order==='hold')owner.order='idle';g.workBoard.reset();return true;}
@@ -38,7 +43,7 @@ function proposal(g:Game,unitId:number,mode:'hitch'|'detach'){
 export function draftCartChoices(g:Game,unitId:number){const u=g.state.units.find(u=>u.id===unitId&&u.team===0);const nearby=u?(g.state.looseDraftCarts||[]).filter(p=>looseDraftCartOwner(g.state,p)===u.team&&g.visibleAt(p.x,p.z)&&Math.hypot(p.x-u.x,p.z-u.z)<=R.contactMetres).map(p=>({id:p.cart.id,issue:!free(g,u)||u.haulage?'Choose an available resident without transport':!g.workBoard.connected(g,u.x,u.z,p.x,p.z)?'No dry route to this cart':null})):[];return{hitch:proposal(g,unitId,'hitch').issue,detach:proposal(g,unitId,'detach').issue,loose:nearby,work:u?.draftCartOrder};}
 export function beginDraftCartOrder(g:Game,unitId:number,mode:'hitch'|'detach'){
  const p=proposal(g,unitId,mode);if(p.issue||!p.u||!p.v||!p.b)return{accepted:false,reason:p.issue||'Cart fitting unavailable'};const{u,v,b,meeting}=p;g.interruptMission(u);g.interruptMission(v);
- if(mode==='hitch'&&!v.cartIdentity)v.cartIdentity={version:1,id:g.id(),identifiedAt:g.state.time,originalHolderId:v.id,originalTeam:v.team};
+ if(mode==='hitch'&&!v.cartIdentity)identifyHandcart(g,v);
  u.draftCartOrder={version:1,mode,started:g.state.time,partnerId:v.id,workplace:b.id,meeting,cartId:(mode==='hitch'?v.cartIdentity:u.draftCart)!.id,progress:0,wood:0,cordage:0};v.draftCartPartner=u.id;
  if(!own(g,u)){delete u.draftCartOrder;delete v.draftCartPartner;return{accepted:false,reason:'These people already own reserved work'};}u.order=v.order='hold';u.node=v.node=null;g.invalidateRoute(u);g.invalidateRoute(v);g.workBoard.reset();return{accepted:true,reason:'Both people must meet physically at the shelter; the existing cart remains with its owner until fitting completes'};
 }
@@ -65,12 +70,12 @@ export function setDraftCartPaused(g:Game,unitId:number,paused:boolean){const u=
 
 /** Called before normal corpse removal; the cart no longer depends on its body. */
 export function releaseDraftCart(g:Game,u:Unit){if(u.hp>0)return;cancelDraftCartOrder(g,u);const cart=u.draftCart??u.cartIdentity;if(!cart)return;(g.state.looseDraftCarts??=[]).push({cart,team:u.team,x:u.x,z:u.z,droppedAt:g.state.time});delete u.draftCart;delete u.cartIdentity;if(u.haulage==='cart')delete u.haulage;}
-export function draftCartCapacity(u:Unit,maximum=false){if(!u.draftCart)return undefined;if(maximum)return R.capacity;if(!trained(u))return R.minimumCapacity;const rules=herdRules(u.packAnimal!.species),welfare=Math.max(0,Math.min(1,(packCapacityMultiplier(u)-1.25)/(rules.packMultiplier-1.25)));return R.minimumCapacity+(R.capacity-R.minimumCapacity)*welfare;}
+export function draftCartCapacity(u:Unit,maximum=false){if(!u.draftCart)return undefined;const capacity=R.capacity*equipmentQualityMultiplier(u.draftCart.quality,EQUIPMENT_CRAFT_RULES.cartCapacityBonus);if(maximum)return capacity;if(!trained(u))return R.minimumCapacity;const rules=herdRules(u.packAnimal!.species),welfare=Math.max(0,Math.min(1,(packCapacityMultiplier(u)-1.25)/(rules.packMultiplier-1.25)));return R.minimumCapacity+(capacity-R.minimumCapacity)*welfare;}
 export function recordDraftCartDelivery(g:Game,u:Unit){if(u.draftCart&&u.carry>0)ledger(g).goodsDelivered+=u.carry;}
 export function recordDraftCartStep(g:Game,u:Unit,x:number,z:number){if(u.draftCart&&loaded(u))ledger(g).loadedMetres+=Math.hypot(x-u.x,z-u.z);}
 export function validDraftCarts(s:GameState){
  const num=(n:unknown,max=1e12)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max,id=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>0&&Number(n)<s.nextId,ids=new Set<number>();let total=0;
- const asset=(a:CartIdentity)=>{if(!a||a.version!==1||!id(a.id)||ids.has(a.id)||!num(a.identifiedAt,s.time)||!id(a.originalHolderId)||!s.tribes.some(t=>t.id===a.originalTeam)||s.units.some(u=>u.id===a.id)||s.buildings.some(b=>b.id===a.id)||s.wildlife.some(u=>u.id===a.id)||s.livestock?.some(u=>u.id===a.id))return false;ids.add(a.id);return ++total<=R.maximumAssets;};
+ const asset=(a:CartIdentity)=>{if(!a||a.version!==1||!id(a.id)||ids.has(a.id)||!num(a.identifiedAt,s.time)||!validEquipmentQuality(a.quality,'cart',s)||a.quality&&(a.quality.makerId!==a.originalHolderId||a.quality.team!==a.originalTeam||a.quality.craftedAt!==a.identifiedAt)||!id(a.originalHolderId)||!s.tribes.some(t=>t.id===a.originalTeam)||s.units.some(u=>u.id===a.id)||s.buildings.some(b=>b.id===a.id)||s.wildlife.some(u=>u.id===a.id)||s.livestock?.some(u=>u.id===a.id))return false;ids.add(a.id);return ++total<=R.maximumAssets;};
  if(s.looseDraftCarts!==undefined&&(!Array.isArray(s.looseDraftCarts)||s.looseDraftCarts.length>R.maximumAssets))return false;
  for(const p of s.looseDraftCarts||[])if(!p||!asset(p.cart)||!s.tribes.some(t=>t.id===p.team)||!num(p.droppedAt,s.time)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  const partners=new Set<number>();for(const u of s.units){if(u.cartIdentity&&(!asset(u.cartIdentity)||u.haulage!=='cart'||u.draftCart))return false;if(u.draftCart&&(!asset(u.draftCart)||u.haulage!=='pack'||!u.packAnimal||!isDraftSpecies(u.packAnimal.species)))return false;

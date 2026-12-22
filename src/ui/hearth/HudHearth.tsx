@@ -1,4 +1,5 @@
 import {MomentCard} from './MomentCard';
+import {CriticalNotice} from './CriticalNotice';
 import {SizeTierButtons} from './SizeTierButtons';
 import {FirstPersonOverlay} from './FirstPersonOverlay';
 import {useCallback,useEffect,useMemo,useState} from 'react';
@@ -34,7 +35,6 @@ import {AlertPins,useGlanceAlerts} from './glance';
 import {DisputeChip} from './DisputeChip';
 import {WarPopup} from './WarPopup';
 import {HelpScreen} from './helpScreen';
-import {RoadsCard} from './roadsCard';
 import {RealmCard} from '../realm/RealmCard';
 import {QuestCard} from '../quests/QuestCard';
 import {AchievementsCard} from '../achievements/AchievementsCard';
@@ -56,7 +56,7 @@ import {useTestLabButton} from './useTestLabButton';
 import {FlaskConical} from 'lucide-react';
 import {CouncilScreen,VillageScreen,AgesScreen,MenuScreen,Screen} from './screens';
 import {WondersScreen} from './wondersScreen';
-import {focusSettlement,scopePeople,scopeIdle,settlementOptions,SETTLEMENT_SCOPE_EVENT} from './settlementScope';
+import {focusSettlement,focusSelectedTown,selectedTownHall,scopePeople,scopeIdle,settlementOptions,SETTLEMENT_SCOPE_EVENT} from './settlementScope';
 import './hearth.css';
 import './glance.css';
 import './palette.css';
@@ -76,9 +76,14 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  useEffect(()=>{setScope(null);if(engine)engine.activeSettlementHall=null;},[engine,epoch,world?.state.seed]);
  useEffect(()=>{if(scope!==null&&!selectedHall){setScope(null);if(engine)engine.activeSettlementHall=null;}},[engine,scope,selectedHall]);
  useEffect(()=>{const onScope=(event:Event)=>chooseScope((event as CustomEvent<number|null>).detail);window.addEventListener(SETTLEMENT_SCOPE_EVENT,onScope);return()=>window.removeEventListener(SETTLEMENT_SCOPE_EVENT,onScope);},[chooseScope]);
+ // Selection snapshots arrive from both the worker and inline simulation; a hall click
+ // switches the scope without deselecting the hall, and other selections keep that scope.
+ const clickedHall=world?selectedTownHall(world,globalHud.selection):null;
+ useEffect(()=>{if(engine&&clickedHall!==null&&engine.activeSettlementHall!==clickedHall&&focusSelectedTown(engine,clickedHall))setScope(clickedHall);},[engine,epoch,clickedHall]);
  const lifecycle=useLifecycleAction(engine);
  const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help';tab?:string}>(null);
  const [trayRequest,setTray]=useState<boolean|FirstBuild>(false),tray=!!trayRequest;
+ const [criticalVisible,setCriticalVisible]=useState(false),[warVisible,setWarVisible]=useState(false);
  const [tab,setTab]=useState('Village'),[map,setMap]=useState(false),[test,setTest]=useState(false),[hidden,setHidden]=useState(false),[trade,setTrade]=useState<number|null>(null);
  const [mapCollapsed,setMapCollapsed]=useMinimapCollapsed();
  const [showTestLab,setShowTestLab]=useTestLabButton();
@@ -125,14 +130,14 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<div hidden={!!screen}><LoadedSaveCard engine={engine}/></div>}
   {!founding&&engine&&<div hidden={!!screen}><YearEndReview engine={engine}/></div>}
   {!founding&&!screen&&engine&&<DisputeChip engine={engine} onOpen={tab=>setScreen({k:'council',tab})}/>}
-  {!founding&&!screen&&engine&&<WarPopup engine={engine} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
+  {!founding&&engine&&<CriticalNotice key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine} alerts={alerts} blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVillage={tab=>setScreen({k:'village',tab})} onVisible={setCriticalVisible}/>}
+  {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, Test lab (only when switched on in the menu), menu, with Alerts and News attached under it. */}
   <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'?{k:'council'}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
    tools={!founding&&showTestLab&&<IconBtn label="Test lab" tip="Open the Test lab" className="hw-testlab-btn" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.startTestSession(),(o:unknown)=>{if(o)setTest(true);})}><FlaskConical size={24}/></IconBtn>}
    below={<NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>}/></header>
   {engine?.firstPerson.active&&<FirstPersonOverlay engine={engine}/>}
   {!founding&&<Rail hud={hud} engine={engine} hallId={hallId} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
-  {!founding&&!screen&&<RoadsCard engine={engine}/>}
   {/* Left column under the stores dock: the tutorial card, then the one open Realm panel. Its handles are the Realm menu above the main bar. */}
   {!founding&&!screen&&<HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock>}
 
@@ -146,12 +151,12 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
       {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}<PlacementForces engine={engine} type={hud.placing}/></>}/>
      :tray&&<BuildTray hud={hud} engine={engine} tab={tab} focusBuild={typeof trayRequest==='string'?trayRequest:undefined} setTab={t=>{setTray(true);setTab(t);}} onPick={()=>setTray(false)} onClose={()=>setTray(false)}/>}
     {engine&&<MomentCard key={engine.sessionEpoch+'-'+engine.game.state.seed} engine={engine}
-      blocked={!!(screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
+      blocked={!!(criticalVisible||warVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}
       openPanel={id=>requestPanel({id})} craft={()=>setScreen({k:'village',tab:'craft'})}/>}
     {!hud.placing&&!tray&&<div ref={setRealmHost} className="hw-realm-host"/>}
     {/* The reserved status line above the bar: the undo chip, and one line (first-run tip, else the idle village line). Nothing else sits here. */}
     <div className="hw-status">{!screen&&<PlacementUndoChip engine={engine} docked/>}{!screen&&<StartupHint onOpenMenu={()=>setScreen({k:'menu'})} onOpenHelp={()=>setScreen({k:'help'})}/>}{!screen&&<HearthIdleStory engine={engine} season={hud.season} docked/>}</div>
-    <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)}/>
+    <SelectionCard hud={hud} engine={engine} hallId={hallId} onOffer={t=>setTrade(t)} onTownStores={id=>{chooseScope(id);setScreen({k:'village',tab:'stores'});}}/>
     <Dock active={screen?.k==='village'?'village':screen?.k==='ages'?'ages':screen?.k==='council'?'council':screen?.k==='wonders'?'wonders':tray?'build':map?'map':null} onPick={open} hasMap alerts={{}}
      realm={{...realm,menu:realmMenu,onToggle:()=>{setTray(false);setMap(false);setRealmMenu(v=>!v);}}}
      small={<><TipsToggle/>{engine&&<TutorialChip engine={engine}/>}</>}/>

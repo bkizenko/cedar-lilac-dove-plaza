@@ -6,7 +6,7 @@ import {gradientAt,type InfluenceGradientModel} from '@/game/terrainInfluenceVie
  */
 export type OverlayKey='territory'|'influence'|'resources'|'water'|'towns';
 export const OVERLAY_KEYS:readonly OverlayKey[]=['territory','towns','influence','resources','water'];
-export type ResourceKind='tree'|'forage'|'stone'|'copper'|'iron'|'fish';
+export type ResourceKind='tree'|'forage'|'stone'|'copper'|'iron'|'fish'|'gold';
 export type RGB=readonly [number,number,number];
 export const TERRITORY_NONE=-1,TERRITORY_CONTESTED=-2;
 export type OverlaySources={
@@ -22,10 +22,10 @@ export type OverlaySources={
  water?:(x:number,z:number)=>boolean;
  resources?:readonly {x:number;z:number;kind:ResourceKind}[];
 };
-export const RESOURCE_COLOR:Record<ResourceKind,RGB>={tree:[38,92,44],forage:[250,214,92],stone:[236,236,230],copper:[236,124,52],iron:[132,150,255],fish:[110,226,236]};
-export const RESOURCE_ALPHA:Record<ResourceKind,number>={tree:120,forage:255,stone:255,copper:255,iron:255,fish:230};
+export const RESOURCE_COLOR:Record<ResourceKind,RGB>={tree:[38,92,44],forage:[250,214,92],stone:[236,236,230],copper:[236,124,52],iron:[132,150,255],gold:[255,192,35],fish:[110,226,236]};
+export const RESOURCE_ALPHA:Record<ResourceKind,number>={tree:120,forage:255,stone:255,copper:255,iron:255,gold:255,fish:230};
 /** Bigger deposits read as 2x2 so ore does not vanish at 160 px. */
-const BIG:ReadonlySet<ResourceKind>=new Set(['stone','copper','iron']);
+const BIG:ReadonlySet<ResourceKind>=new Set(['stone','copper','iron','gold']);
 export const resourceMarkerSize=(kind:ResourceKind)=>BIG.has(kind)?2:1;
 const WATER_RGBA=[112,214,240,120] as const;
 const FILL_ALPHA=52,EDGE_ALPHA=235,INFLUENCE_MAX_ALPHA=190;

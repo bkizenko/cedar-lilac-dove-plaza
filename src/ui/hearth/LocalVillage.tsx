@@ -8,6 +8,7 @@ import {clothedPeople} from '@/game/clothingDemand';
 import {usableSet} from '@/game/wardrobeTarget';
 import {focusResident,scopePeople,scopeIdle,scopeBuildings} from './settlementScope';
 import {LocateFixed} from 'lucide-react';
+import {GameDisclosure} from '../GameDisclosure';
 import {SPECIALITY_IDS,SPECIALITY_LABELS,specialityFamily} from '@/game/settlements/speciality';
 
 const fmt=(n:number)=>Number.isFinite(n)?Math.round(n).toLocaleString():'—';
@@ -20,12 +21,12 @@ export function LocalVillage({engine,hallId,page,onClose}:{engine:Engine;hallId:
  const buildings=useMemo(()=>scopeBuildings(g,hallId),[g,hallId,frame]);
  const items=Object.entries(town.localMaterials).filter(([,v])=>(v??0)>0);
  if(page==='stores')return <>
-  <section className="hw-card"><h3>Local supplies</h3><p className="hw-sub">In transit and staged at workplaces</p>
+  <section className="hw-card"><h3>Local supplies</h3><p className="hw-sub">Carried by residents and stored at local workplaces</p>
    <dl className="hw-local-stats">{Object.entries(town.localCarried).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}{items.map(([k,v])=><div key={k}><dt>{ITEM_NAMES[k as keyof typeof ITEM_NAMES]??k}</dt><dd>{fmt(v??0)}</dd></div>)}</dl>
   </section>
-  <section className="hw-card"><h3>Shared empire stores</h3><p className="hw-sub">These supplies are available to every town; they are not separate town inventories.</p>
+  <section className="hw-card"><GameDisclosure label="Shared empire stores"><p className="hw-sub">These supplies are shared, not separate town inventories.</p>
    <dl className="hw-local-stats">{Object.entries(town.communal).map(([k,v])=><div key={k}><dt>{k==='wood'?'Logs':k}</dt><dd>{fmt(v)}</dd></div>)}</dl>
-  </section>
+  </GameDisclosure></section>
  </>;
  if(page==='food')return <section className="hw-card">
   <h3>Food production</h3>

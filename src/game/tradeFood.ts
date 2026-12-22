@@ -1,5 +1,5 @@
 import type {Game} from './sim';
-import type {Unit,FoodKind} from './types';
+import type {Unit,FoodKind,ResKind} from './types';
 import {FOOD_KINDS,foodInventory,takeFoodLot,receiveFood} from './pantry';
 /** Refines the existing carry facade, exactly like pantry foodLots. Never extra goods. */
 export type CarriedFoodLots=Partial<Record<FoodKind,number>>;
@@ -42,4 +42,22 @@ export function withdrawCarriedFood(u:Unit,amount:number,kind?:FoodKind):Carried
 export function receiveCarriedFood(g:Game,team:number,u:Unit){
  for(const [kind,amount] of Object.entries(carriedFoodLots(u)))if(amount)receiveFood(g,team,amount,kind as FoodKind,'receipt',team===u.team&&!u.trade&&!u.tributeJourney&&!u.expedition&&!u.caravanRoute&&!u.coastalVoyageId?u:undefined);
  delete u.carryFoodLots;
+}
+
+/** Trade cargo uses physical lots rather than the scalar construction spend facade. */
+export function planTradeResource(g:Game,team:number,kind:ResKind,amount:number):CarriedFoodLots|null{
+ if(!Number.isFinite(amount)||amount<=0||g.tribe(team)[kind]<amount)return null;
+ return kind==='food'?planFoodWithdrawal(g,team,amount):{};
+}
+export function commitTradeResource(g:Game,team:number,kind:ResKind,amount:number,lots:CarriedFoodLots){
+ if(kind==='food')return commitFoodWithdrawal(g,team,lots);
+ if(g.tribe(team)[kind]<amount)return false;g.spend(team,{[kind]:amount});return true;
+}
+export function withdrawTradeResource(g:Game,team:number,kind:ResKind,amount:number):CarriedFoodLots|null{
+ const lots=planTradeResource(g,team,kind,amount);
+ return lots&&commitTradeResource(g,team,kind,amount,lots)?lots:null;
+}
+export function setTradeResource(u:Unit,kind:ResKind,amount:number,lots:CarriedFoodLots){
+ delete u.carryFoodLots;delete u.carryFood;
+ if(kind==='food')setCarriedFood(u,lots);else{u.carryType=kind;u.carry=amount;}
 }

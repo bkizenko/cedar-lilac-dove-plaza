@@ -18,11 +18,11 @@ export function expansionHint(g:Game){
  const halls=hearthLedger(g);
  if(!halls.length)return 'Raise the first town hall to expand.';
  const gate=hallRequirements(g).issue;if(gate)return gate;
- if(reserveSeconds(g,0)<foodBuffer)return 'Waiting for 4 minutes of food in reserve.';
+ const short=reserveSeconds(g,0)<foodBuffer;
  const h=halls.filter(h=>enabled(g,h.hall)).sort((a,b)=>b.residents/Math.max(1,b.capacity)-a.residents/Math.max(1,a.capacity))[0];
  if(!h)return 'Town work is paused.';
  const target=Math.max(8,Math.ceil(.8*h.capacity));
- return h.name+' · '+h.residents+' residents · '+(h.residents<target?'expand at '+target:'seeking volunteers and open ground');
+ return h.name+' · '+h.residents+' residents · '+(h.residents<target?'expand at '+target:'seeking volunteers and open ground')+(short?' · Low provisions, risky travel':'');
 }
 
 /** A manual approval keeps its choice even after a focus change. Only expansion can
@@ -42,7 +42,7 @@ export function tickExpansion(g:Game,focus:boolean){
  if(surveys.length)return;
  const pending=st.parties?.find(p=>p.approved);
  if(pending){
-  if(pending.site||!enabled(g,pending.hall)||hallRequirements(g).issue||reserveSeconds(g,0)<foodBuffer)return;
+  if(pending.site||!enabled(g,pending.hall)||hallRequirements(g).issue)return;
   // Only one scout, never a named settler, carrier, guard or player-directed hand.
   if(s.units.some(u=>u.team===0&&u.hp>0&&(u.order==='explore'||u.expedition||u.scout)))return;
   const scout=s.units.find(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!u.militia&&!u.selected&&!u.foodRole&&
@@ -51,7 +51,7 @@ export function tickExpansion(g:Game,focus:boolean){
   if(scout&&target&&!orderExploration(g,scout,target))scout.workReason='Scouting ground for a new town';
   return;
  }
- if(!focus||reserveSeconds(g,0)<foodBuffer||hallRequirements(g).issue)return;
+ if(!focus||hallRequirements(g).issue)return;
  const waiting=st.parties?.find(p=>p.motive==='land'&&p.expiresAt>s.time&&enabled(g,p.hall));
  if(waiting){answerParty(g,waiting.id,'found-town');return;}
  const halls=hearthLedger(g).filter(h=>h.residents>=8&&h.capacity>0&&enabled(g,h.hall));

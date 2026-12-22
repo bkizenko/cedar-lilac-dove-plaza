@@ -12,8 +12,11 @@ import {placeNames} from './placeNames';
  * there stops; when every hall is crowded growth stops altogether, and households volunteer to found a new hearth (volunteers.ts).
  */
 import type {Game} from '../sim';
-import type {BldType,Building} from '../types';
+import type {BldType,Building,Unit} from '../types';
+import {availableToPlanner} from '../workCommitments';
+import {onGuardDuty} from '../guardDuty';
 import {BUILDINGS} from '../constants';
+import {isDependent} from '../settlement';
 import {CAMP_RULES} from '../campAnchor';
 import {governanceOf,govDef} from '../governance';
 import {registerCrowdingProvider} from './crowdingHook';
@@ -59,15 +62,35 @@ export const hearthOf=(g:Game,hall:number,team=0)=>hearthLedger(g,team).find(h=>
 /** "Crowded: 27 of 24", or "" when there is room. */
 export const crowdedLabel=(h:HallHearth)=>h.crowded?`Crowded: ${h.residents} of ${h.capacity}`:'';
 /**
- * Hook for births and arrivals. undefined: the feature is off or not the player (callers keep today's choice). A hall: put the newcomer
- * there (the most room; ties to the capital, then the lower id). null: every hall is crowded, so growth stops.
+ * A birth must match the actual caregivers at one hall, not just two free
+ * beds or two assigned pioneers still crossing the map. Undefined preserves
+ * legacy hall-less starts; null means no suitable occupied household.
  */
-export function birthHall(g:Game,team:number):Building|null|undefined{
+export function birthHousehold(g:Game,team:number):{hall:Building;parents:Unit[]}|null|undefined{
  if(!g.state.settlements||team===3||team<0)return undefined;
  const rows=hearthLedger(g,team);if(!rows.length)return undefined;
- let best:HallHearth|undefined;for(const r of rows)if(r.room>0&&(!best||r.room>best.room||(r.room===best.room&&(r.capital&&!best.capital))))best=r;
- if(!best)return null;
- return g.state.buildings.find(b=>b.id===best!.hall)??null;
+ const homes=rows.map(r=>({...r,id:r.hall})),byHall=new Map<number,Unit[]>();
+ for(const u of g.state.units){
+  if(u.team!==team||u.hp<=0||u.prisoner||isDependent(g,u)||u.type!=='worker'||u.expedition||u.scout||u.envoy||u.visit||u.trade||u.foundingJourney||u.tributeJourney||u.boat)continue;
+  const row=u.homeHall===undefined?territoryHall(homes,u):rows.find(r=>r.hall===u.homeHall);
+  if(!row||dist(row,u)>90)continue;
+  const people=byHall.get(row.hall)??[];people.push(u);byHall.set(row.hall,people);
+ }
+ const eligible=rows.filter(r=>r.room>0&&(byHall.get(r.hall)?.length??0)>=2)
+  .sort((a,b)=>b.room-a.room||Number(b.capital)-Number(a.capital)||a.hall-b.hall);
+ if(!eligible.length)return null;
+ const row=eligible[0],hall=g.state.buildings.find(b=>b.id===row.hall)!;
+ const parents=byHall.get(row.hall)!.slice().sort((a,b)=>Number(b.pregnantUntil!==undefined)-Number(a.pregnantUntil!==undefined)||a.id-b.id).slice(0,2);
+ return {hall,parents};
+}
+/** Arrivals may settle a vacant hall; births require a physically present
+ * household. Both reserve actual finished housing. */
+export function birthHall(g:Game,team:number,birth=false):Building|null|undefined{
+ if(birth){const household=birthHousehold(g,team);return household===null?null:household?.hall;}
+ if(!g.state.settlements||team===3||team<0)return undefined;
+ const rows=hearthLedger(g,team);if(!rows.length)return undefined;
+ const row=rows.filter(r=>r.room>0).sort((a,b)=>b.room-a.room||Number(b.capital)-Number(a.capital)||a.hall-b.hall)[0];
+ return row?g.state.buildings.find(b=>b.id===row.hall)??null:null;
 }
 /** RP1: how crowded a rival's halls are, 0 (room everywhere) to 1 (every hall at its ceiling); 0 when settlements are off. Feeds the rival expansion push. */
 export function hearthCrowding(g:Game,team:number):number{
@@ -75,14 +98,54 @@ export function hearthCrowding(g:Game,team:number):number{
  return rows.reduce((n,r)=>n+(r.crowded?1:Math.max(0,Math.min(1,(r.residents/Math.max(1,r.capacity)-.7)/.3))),0)/rows.length;
 }
 registerCrowdingProvider((g,team)=>hearthCrowding(g as Game,team));
-/** House people elsewhere: each moves its homeHall to the hall with the most room (never the one it leaves). Refused when room is short. */
+/**
+ * Expand a household to include its dependent children and their living
+ * co-parents at the same hearth. A connected family is admitted as a unit;
+ * disjoint families can still form separate parties.
+ */
+export function householdMembers(g:Game,unitIds:readonly number[],home?:number):Unit[]{
+ const living=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&(home===undefined||u.homeHall===home));
+ const ids=new Set(unitIds),byId=new Map(living.map(u=>[u.id,u]));
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const u of living){
+   if(!isDependent(g,u)||!u.parents?.length)continue;
+   if(!ids.has(u.id)&&!u.parents.some(id=>ids.has(id)))continue;
+   if(!ids.has(u.id)){ids.add(u.id);changed=true;}
+   for(const id of u.parents){const p=byId.get(id);if(p&&!ids.has(id)&&!isDependent(g,p)){ids.add(id);changed=true;}}
+  }
+ }
+ return living.filter(u=>ids.has(u.id));
+}
+export function readyToMoveHousehold(g:Game,u:Unit){
+ return !u.selected&&!u.militia&&!u.standingGuard&&!u.target&&!u.tradeCargoPending&&!u.tradeReservation&&!onGuardDuty(g,u)&&availableToPlanner(u);
+}
+/** House the entire party at one reachable hearth. Beds are reserved immediately,
+ * but its named residents (including children) travel rather than teleporting. */
 export function rehome(g:Game,unitIds:readonly number[],from?:number):{ok:boolean;reason:string;moved:number[]}{
- if(!g.state.settlements)return{ok:false,reason:'Settlement records are off in this game',moved:[]};
- const rows=hearthLedger(g,0).filter(r=>r.hall!==from),people=unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter(u=>!!u);
- const room=rows.reduce((n,r)=>n+r.room,0);if(room<people.length)return{ok:false,reason:`Only ${room} places free in your other halls for ${people.length} people`,moved:[]};
- const moved:number[]=[];
- for(const u of people){rows.sort((a,b)=>(b.room*.8+b.civic.contentment*.3)-(a.room*.8+a.civic.contentment*.3)||a.hall-b.hall);const r=rows[0];if(!r||r.room<=0)break;
-  u.homeHall=r.hall;r.room--;r.residents++;moved.push(u.id);
-  if(!u.job&&['idle','hold'].includes(u.order)){u.order='move';u.tx=r.x+4;u.tz=r.z+4;u.workReason='Moving to a hall with room';}}
- return{ok:true,reason:`${moved.length} housed in other halls`,moved};
+ const refuse=(reason:string)=>({ok:false,reason,moved:[] as number[]});
+ if(!g.state.settlements)return refuse('Settlement records are off in this game');
+ const selected=[...new Set(unitIds)].map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner)).filter((u):u is Unit=>!!u);
+ if(!selected.length)return refuse('No living household members remain');
+ const people=[...new Map(selected.flatMap(u=>householdMembers(g,[u.id],u.homeHall)).map(u=>[u.id,u])).values()];
+ const rows=hearthLedger(g,0).filter(r=>r.hall!==from&&!people.some(u=>u.homeHall===r.hall));
+ const room=rows.reduce((n,r)=>n+r.room,0);
+ if(room<people.length)return refuse(`Only ${room} places free in your other halls for ${people.length} people`);
+ if(people.some(u=>!readyToMoveHousehold(g,u)))return refuse('Households are finishing other orders');
+ rows.sort((a,b)=>(b.room*.8+b.civic.contentment*.3)-(a.room*.8+a.civic.contentment*.3)||a.hall-b.hall);
+ for(const r of rows){
+  if(r.room<people.length)continue;
+  const hall=g.state.buildings.find(b=>b.id===r.hall)!;
+  const approaches=people.map(u=>g.interactionSpot(u,hall));
+  if(approaches.some(p=>!p))continue;
+  for(let i=0;i<people.length;i++){
+   const u=people[i],p=approaches[i]!;
+   g.interruptMission(u);u.homeHall=r.hall;u.order='move';u.tx=p.x;u.tz=p.z;u.node=null;u.target=null;u.job=null;u.stationOnArrival=false;
+   u.workReason='Founding a new hearth';g.invalidateRoute(u);
+  }
+  g.workBoard.reset();
+  return{ok:true,reason:`${people.length} travelling to ${r.name}`,moved:people.map(u=>u.id)};
+ }
+ return refuse('No reachable hall has enough places free for the whole household');
 }

@@ -29,7 +29,7 @@ import {lifeEvent} from '../communities';
 import {ensurePolicy} from '../realm/policy';
 import type {VillageLedger} from '../realm/schema';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
-import {evaluateHall,stageFor,toTermValues,type HallEvaluation,type HallView,type RealmContext} from './terms';
+import {evaluateHall,stageFor,independenceReady,toTermValues,type HallEvaluation,type HallView,type RealmContext} from './terms';
 import {PROJECT_RULES} from './project';
 import type {HallRecord,SettlementsState} from './schema';
 import {hallRouteMetres,linkScore,routeRevision} from './routes';
@@ -61,7 +61,7 @@ export function ensureCapital(g:Game,st:SettlementsState):Building|undefined{
 export function adoptHalls(g:Game,st:SettlementsState){
  for(const b of g.state.buildings){
   if(b.type!=='townhall'||b.team!==0||b.hp<=0||!g.finished(b)||b.id===st.capital||st.halls.some(h=>h.hall===b.id))continue;
-  const founded=g.state.communities?.find(c=>c.hall===b.id)?.founded;st.halls.push(newHallRecord(b.id,'colony',founded??g.state.time));
+  const founded=g.state.communities?.find(c=>c.hall===b.id)?.founded;st.halls.push(newHallRecord(b.id,'town',founded??g.state.time));
  }
 }
 function onHallFounded(g:Game,hallId:number){
@@ -70,7 +70,7 @@ function onHallFounded(g:Game,hallId:number){
  if(!cap){st.capital=hallId;st.halls=st.halls.filter(h=>h.hall!==hallId);return;}
  if(hallId===st.capital)return;
  let rec=st.halls.find(h=>h.hall===hallId);
- if(!rec){rec=newHallRecord(hallId,'colony',g.state.time);st.halls.push(rec);}else rec.foundedAt=g.state.time;
+ if(!rec){rec=newHallRecord(hallId,'town',g.state.time);st.halls.push(rec);}else rec.foundedAt=g.state.time;
  const hb=finishedHall(g,hallId);if(hb&&!rec.intent)hallRouteMetres(g,rec,hb,cap);
  if(rec.charter==='town'&&g.state.realm)ensurePolicy(g.state.realm,{kind:'village',hallId});
  if(hb&&!rec.intent){
@@ -142,10 +142,18 @@ export function reviewHall(g:Game,rec:HallRecord,counts=residentCounts(g)):Revie
  const ev=evaluateHall(view,realmContext(g,st,counts));
  rec.terms=toTermValues(ev.terms);rec.allegiance=ev.allegiance;
  const sv:SettlementView={hall:rec.hall,parent:0,distance:view.routeMetres,ageSeconds:Math.max(0,now-rec.foundedAt),residents:view.residents,selfSufficiency:view.selfSufficiency,localGrievance:0};
+ // A legacy warning at positive allegiance or a recovered town must never expire into a split.
+ // Preserve a consciously chosen recognition/coercion already under way.
+ if(ev.allegiance===0){if(rec.zeroSince===undefined||rec.zeroSince>now)rec.zeroSince=now;}else delete rec.zeroSince;
+ const ready=ev.tracked&&ev.allegiance===0&&independenceReady(view,sv.ageSeconds,now-(rec.zeroSince??now));
+ if(!ready&&rec.stage==='breakaway'&&!rec.secede&&rec.conflictUntil===undefined){
+  clearDecision(g,rec);rec.stage='autonomous';
+ }
  const pending=resolvePending(g,rec,sv);
  if(pending==='left')return{hall:rec.hall,evaluation:ev,left:true};
  if(pending==='resolved'||pending==='stays')return{hall:rec.hall,evaluation:ev};
- const from=rec.stage,to=ev.tracked?stageFor(from,ev.allegiance):stageFor(from,100); // an untracked hall (small outpost) calms down
+ const from=rec.stage;let to=ev.tracked?stageFor(from,ev.allegiance):stageFor(from,100);
+ if(!ready&&to==='breakaway')to='autonomous';
  rec.stage=to;
  if(to!==from){
   const up=['loyal','restive','autonomous','breakaway'].indexOf(to)>['loyal','restive','autonomous','breakaway'].indexOf(from),name=g.state.communities?.find(c=>c.hall===rec.hall)?.name??'A hall';

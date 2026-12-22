@@ -1,13 +1,12 @@
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {lifeEvent} from './communities';
-import {knownSettlementSite,localSettlementHall,beginSettlementJourney,settlementJourneySite} from './barter';
+import {knownSettlementSite,localSettlementHall,settlementJourneySite} from './barter';
 import{carryVisitorRefusal,visitorOfferOnCooldown,VISITOR_REFUSAL_RULES}from'./visitorRefusals';
 import{observePartnerTrade,deliverTradeIntel}from'./tradeIntel';
-import {equipCaravan} from "./caravans";
 import {isRivalTeam} from "./factions";
 import {recordSocietyContact,societyRelation} from './societyRelations';
-import {settleRivalBarter,reportRivalRefusal} from "./rivalTrade";
-import {receiveFood} from "./pantry";
+import {settleRivalBarter,reportRivalRefusal,beginRivalVisit,rivalVisitCache,rivalVisitLoadingAI,rankRivalVisitWorkers} from "./rivalTrade";
+import {receiveCarriedFood,setTradeResource,planTradeResource,commitTradeResource,validCarriedFood} from './tradeFood';
 import type { Game } from './sim';
 import {notifySocietyEvent} from './extensions';
 import type { Unit, ResKind } from './types';
@@ -23,7 +22,8 @@ export function tickVisitors(g:Game,dt:number) {
     const home=knownSettlementSite(g,0,t.id);if(!home)continue;
     // A scout's witnessed settlement is enough for a first diplomatic visit.
     if(reserveSeconds(g,t.id)<240||g.popNow(t.id)<5||g.state.units.some(u=>u.team===t.id&&u.hp>0&&u.visit))continue;
-    const u=g.state.units.find(u=>u.team===t.id&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.emergency&&u.carry===0&&!u.visit&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&!u.recalled&&!u.envoy&&u.drill==null&&!u.buildOrder&&!u.jobLock&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&['idle','gather'].includes(u.order)&&!!g.interactionSpot(u,home));
+    const candidates=g.state.units.filter(u=>u.team===t.id&&u.type==='worker'&&u.hp>0&&!isDependent(g,u)&&!u.emergency&&u.carry===0&&!u.visit&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.studyCrop&&!u.recalled&&!u.envoy&&u.drill==null&&!u.buildOrder&&!u.jobLock&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&['idle','gather'].includes(u.order));
+    const u=rankRivalVisitWorkers(g,t.id,candidates).find(u=>!!rivalVisitCache(g,u)&&!!g.interactionSpot(u,home));
     if(!u)continue;
     const available=(['food','wood','stone','copper','iron'] as ResKind[]).filter(good=>!(good==='copper'&&t.age<1)&&!(good==='iron'&&t.age<2))
       .map(good=>({good,spare:t[good]-(good==='food'?foodDemand(g,t.id)*240:good==='wood'?20:10)}))
@@ -31,10 +31,7 @@ export function tickVisitors(g:Game,dt:number) {
     if(!available.length)continue;
     const chosen=available.find(({good,spare})=>{const amount=Math.min(24,Math.floor(spare));return !visitorOfferOnCooldown(g,t.id,good,amount,visitorQuoteTerms(g,t.id,good,amount));});if(!chosen)continue;
     const {good,spare}=chosen,amount=Math.min(24,Math.floor(spare));
-    equipCaravan(g,u);
-    g.spend(t.id,{[good]:amount});u.carry=amount;u.carryType=good;u.carryFood=good==='food'?'provisions':undefined;
-    beginSettlementJourney(g,u,home);u.visit={phase:'outbound',wait:0};u.order='move';u.node=null;u.target=null;u.tx=home.x;u.tz=home.z;
-    u.job=null;u.jobLock=false;u.stuckT=0;u.workReason='Carrying goods to meet another community';g.state.visitorTimer=360;break;
+    if(beginRivalVisit(g,u,home,good,amount)){g.state.visitorTimer=360;break;}
   }
 }
 /** A first visit is complete once a waiting trader at the player's village has been
@@ -49,8 +46,17 @@ function cancelVisit(u:Unit){
 }
 export function visitorAI(g:Game,u:Unit,dt:number) {
   const m=u.visit;if(!m)return false;
-  const partner=m.team??0,local=m.phase!=='return'?localSettlementHall(g,u,partner):undefined;
-  const home=m.phase==='return'?g.state.buildings.find(b=>b.team===u.team&&b.type==='townhall'&&g.finished(b)):(local||settlementJourneySite(g,u,partner));
+  if(rivalVisitLoadingAI(g,u,dt))return true;
+  if(m.phase==='return'){
+    const home=rivalVisitCache(g,u);if(!home||u.stuckT>8){cancelVisit(u);return true;}
+    u.tx=home.spot.x;u.tz=home.spot.z;
+    if(!supplyReached(g,u,home.drop,home.spot)){g.steer(u,dt);return true;}
+    reportRivalRefusal(g,u);deliverTradeIntel(g,u);
+    if(u.carryType&&u.carry>0){if(u.carryType==='food')receiveCarriedFood(g,u.team,u);else g.tribe(u.team)[u.carryType]+=u.carry;}
+    u.carry=0;u.carryType=null;u.carryFood=undefined;u.visit=undefined;u.order='idle';u.node=null;return true;
+  }
+  const partner=m.team??0,local=localSettlementHall(g,u,partner);
+  const home=local||settlementJourneySite(g,u,partner);
   if(!home||g.isFoe(u.team,m.team??0)){cancelVisit(u);return true;}
   if(u.stuckT>8){cancelVisit(u);return true;}
   if(m.phase==='waiting') {
@@ -67,12 +73,7 @@ export function visitorAI(g:Game,u:Unit,dt:number) {
     if(!exchanged)u.workReason='Offer declined — carrying the goods home';return true;
   }
   if(m.phase==='outbound') {if(local)recordSocietyContact(g,u,local);m.phase='waiting';u.order='hold';u.workReason='Visiting trader — awaiting your offer';g.banner(g.tribe(u.team).name+' has sent a trader to your village',5);}
-  else {
-    reportRivalRefusal(g,u);
-    deliverTradeIntel(g,u);
-    if(u.carryType&&u.carry>0){if(u.carryType==='food')receiveFood(g,u.team,u.carry,u.carryFood);else g.tribe(u.team)[u.carryType]+=u.carry;}
-    u.carry=0;u.carryType=null;u.carryFood=undefined;u.visit=undefined;u.order='idle';u.node=null;
-  }
+
   return true;
 }
 function visitorQuote(g:Game,team:number,offered:ResKind,amount:number,payment:ResKind){
@@ -117,11 +118,13 @@ export function visitorTradeIssue(g:Game,u:Unit|undefined,give:ResKind):string|n
 export function acceptVisitorTrade(g:Game,id:number,give:ResKind){
  const u=g.state.units.find(u=>u.id===id&&u.hp>0),issue=visitorTradeIssue(g,u,give);
  if(issue||!u)return {accepted:false,reason:issue||'This trader is no longer here.'};
- const price=visitorPrice(g,u,give)!,purchase={kind:u.carryType!,amount:u.carry,food:u.carryFood};
+ const price=visitorPrice(g,u,give)!,purchase={kind:u.carryType!,amount:u.carry};
+ if(!validCarriedFood(u))return {accepted:false,reason:'The visiting trader has invalid cargo.'};
+ const lot=planTradeResource(g,0,give,price);if(!lot)return {accepted:false,reason:'The selected payment is no longer available.'};
  observePartnerTrade(g,u,0,{give:purchase.kind,get:give,offered:purchase.amount,receivable:price,accepted:true,reason:'accepted'});
- g.spend(0,{[give]:price});
- if(purchase.kind==='food')receiveFood(g,0,purchase.amount,purchase.food);else g.tribe(0)[purchase.kind]+=purchase.amount;
- u.carry=price;u.carryType=give;u.carryFood=give==='food'?'provisions':undefined;
+ if(!commitTradeResource(g,0,give,price,lot))return {accepted:false,reason:'The selected payment is no longer available.'};
+ if(purchase.kind==='food')receiveCarriedFood(g,0,u);else g.tribe(0)[purchase.kind]+=purchase.amount;
+ setTradeResource(u,give,price,lot);
  completeVisitorVisit(g,u); u.visit!.phase='return';u.order='move';g.tribe(u.team).trust=Math.min(1,(g.tribe(u.team).trust||0)+0.1);
  const label=(kind:ResKind)=>kind==='wood'?'logs':kind;
  const reason=`Paid ${price} ${label(give)}; received ${purchase.amount} ${label(purchase.kind)} in village stores. The trader carries your payment home.`;

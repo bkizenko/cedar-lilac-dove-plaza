@@ -19,7 +19,7 @@ import {methodNextStep} from './methods/path';
 import {methodDef} from './methods/defs';
 import {readCounter} from './methods/insight';
 
-const actions={stones:'Search stones',forage:'Gather seeds',copper:'Collect copper',iron:'Send miner',fish:'Send fisher'} as const;
+const actions={stones:'Search stones',forage:'Gather seeds',copper:'Collect copper',iron:'Send miner',gold:'Mine gold',fish:'Send fisher'} as const;
 export type ExplorationFind={
   id:string;time:number;x:number;z:number;title:string;text:string;
   kind:keyof typeof actions;scout:string;site:number;
@@ -98,12 +98,12 @@ export function recordExplorationFind(g:Game){
     const known=g.tribe(0).cultivated?.includes(n.cropCandidate);
     consider('forage',n.id,n,known?10:65,'Wild '+n.cropCandidate,known?'Gather this patch to replenish seed stores.':'Bring samples home for a cultivation trial in Knowledge.');
   }
-  for(const kind of ['copper','iron','fish'] as const){
-    for(const n of g.state[kind]){
+  for(const kind of ['copper','iron','fish','gold'] as const){
+    for(const n of kind==='gold'?(g.state.lodes??[]).filter(n=>n.kind==='gold'):g.state[kind]){
       if(n.amount<1)continue;
-      const title=kind==='fish'?'Fishing ground':kind==='iron'?'Dark iron seam':'Copper outcrop';
-      const hint=kind==='fish'?'Fish from a reachable bank.':kind==='iron'?'':'Bring ore home for a tool trial.';
-      consider(kind,n.id,n,kind==='fish'?25:45,title,Math.floor(n.amount)+' seen.'+(hint?' '+hint:''));
+      const title=kind==='fish'?'Fishing ground':kind==='iron'?'Dark iron seam':kind==='gold'?'Native gold deposit':'Copper outcrop';
+      const hint=kind==='fish'?'Fish from a reachable bank.':kind==='iron'?'':kind==='gold'?'Mine nuggets to trade after hauling them to stores.':'Bring ore home for a tool trial.';
+      consider(kind,n.id,n,kind==='fish'?25:kind==='gold'?80:45,title,Math.floor(n.amount)+' seen.'+(hint?' '+hint:''));
     }
   }
   if(!best)return;
@@ -169,7 +169,7 @@ function readSite(g:Game,f:ExplorationFind):Site|string{
     if(!m||!same(m))return 'The stones are no longer here.';
     if(g.looted.has(f.site))return 'These stones have already been searched.';
   }else{
-    node=g.state[f.kind].find(n=>n.id===f.site&&n.kind===f.kind&&same(n));
+    node=(f.kind==='gold'?g.state.lodes??[]:g.state[f.kind]).find(n=>n.id===f.site&&n.kind===f.kind&&same(n));
     if(!node||!Number.isFinite(node.amount)||node.amount<1)return 'No harvest remains at this site.';
     if(node.kind==='forage'&&(!node.cropCandidate||node.planted))return 'This is no longer a wild seed patch.';
     if(node.kind==='iron'){
@@ -259,12 +259,12 @@ function sendToSite(g:Game,f:ExplorationFind,selectedUnitIds:readonly number[]){
 }
 
 /** Direct inspection orders use the same saved queue as discovery notes. */
-export function mineInspectedNode(g:Game,kind:'copper'|'iron',id:number){
- const node=g.state[kind].find(n=>n.id===id&&n.amount>0&&g.exploredAt(n.x,n.z));
+export function mineInspectedNode(g:Game,kind:'copper'|'iron'|'gold',id:number){
+ const node=(kind==='gold'?g.state.lodes??[]:g.state[kind]).find(n=>n.kind===kind&&n.id===id&&n.amount>0&&g.exploredAt(n.x,n.z));
  if(!node)return refuse('Choose an explored ore deposit with material remaining.');
  const existing=explorationFinds(g).find(f=>f.kind===kind&&f.site===id);
  if(existing)return visitFind(g,existing.id,[]);
- const f:ExplorationFind={id:key(g.state.seed,kind,id),kind,site:id,time:g.state.time,x:node.x,z:node.z,title:kind==='copper'?'Copper deposit':'Iron seam',scout:'Village survey',text:'Mine and haul this deposit.'};
+ const f:ExplorationFind={id:key(g.state.seed,kind,id),kind,site:id,time:g.state.time,x:node.x,z:node.z,title:kind==='copper'?'Copper deposit':kind==='gold'?'Native gold deposit':'Iron seam',scout:'Village survey',text:'Mine and haul this deposit.'};
  const history=[...explorationFinds(g)];if(history.length>=FIELD_NOTES.limit){const oldest=history.findIndex(h=>h.queuedAt===undefined);if(oldest<0)return refuse('Too many queued sites. Let workers finish earlier orders first.');history.splice(oldest,1);}g.state.explorationFinds=[...history,f];
  return visitFind(g,f.id,[]);
 }

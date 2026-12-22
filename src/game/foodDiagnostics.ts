@@ -1,5 +1,6 @@
 import type {Game} from './sim';
 import {calendar,foodDemand,farmHarvestEstimate,reserveSeconds} from './settlement';
+import {fieldTransit,priorityHarvest} from './fieldTransit';
 import {foodLimit} from './foodLimit';
 import {readyNourishment,foodSpoilage} from './pantry';
 import {seasonSecondsOf,yearSecondsOf} from './calendarPacing';
@@ -21,6 +22,13 @@ export function foodDiagnosis(g:Game):string {
  const metrics=first&&last&&last.at-first.at>=20?{received:last.received-first.received,consumed:last.consumed-first.consumed,spoiled:last.spoiled-first.spoiled,loss:first.ready-last.ready}:null;
  const flow=metrics?(' Recent: '+Math.round(metrics.received)+' gathered/received, '+Math.round(metrics.consumed)+' eaten, '+Math.round(metrics.spoiled)+' spoiled.'):'';
  if(reserve<240&&limit.kind!=='wild')return limit.text+flow;
+ if(reserve<240&&farms.length){
+  const row=priorityHarvest(fieldTransit(g,farms));
+  if(row?.blocked)return row.blocker==='storage'?'Harvest held at a full store. Make room or build a storehouse.':'Harvest stranded. Open Food to find the carrier and clear the route to a storehouse.';
+  if(row?.loading)return 'Harvest waiting on field '+row.field.id+'. Open Food and choose Deliver now.';
+  if(row?.ripe&&!row.assigned)return 'Ripe field '+row.field.id+' needs farmers. Open Food and choose Harvest field.';
+  if(row?.moving)return 'Harvest on the way from field '+row.field.id+'. Open Food to follow the carrier.';
+ }
  if(metrics&&metrics.loss>0&&metrics.spoiled>Math.max(10,metrics.consumed*.55))return 'Spoilage is a major contributor to the falling food reserve. Add protected storage and preserve surplus.'+flow;
  if(dry&&c.phase<3)return dry+' fields are water-stressed. Irrigate them before harvest.'+flow;
  if(poor)return poor+' fields have worn-out soil. Rotate pulses or leave fields fallow; sow fresh plots.'+flow;

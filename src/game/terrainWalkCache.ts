@@ -6,7 +6,27 @@ type Cache={world:Game['world'];banks:Game['world']['bankTerrain'];size:number;w
 const LEVELS=8;
 const levelOf=(w:Game['world'])=>`${w.waterY}|${w.seaTideY??0}`;
 const entries=new WeakMap<Game,Cache>();
-export function sameTypedValues(a:Float32Array|Uint8Array|undefined,b:Float32Array|Uint8Array|undefined){if(!a||!b)return a===b;if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+/** Compare snapshots exactly, without hashing or trusting array identity. Separate
+ * float and byte loops keep the hot float load monomorphic; aligned byte grids
+ * can be checked four bytes at once without copying. */
+export function sameTypedValues(a:Float32Array|Uint8Array|undefined,b:Float32Array|Uint8Array|undefined){
+ if(!a||!b)return a===b;
+ if(a.length!==b.length)return false;
+ if(a instanceof Float32Array&&b instanceof Float32Array)return sameFloatValues(a,b);
+ let i=0;
+ if(a instanceof Uint8Array&&b instanceof Uint8Array&&a.length>=4&&((a.byteOffset|b.byteOffset)&3)===0){
+  const words=Math.floor(a.length/4),aa=new Uint32Array(a.buffer,a.byteOffset,words),bb=new Uint32Array(b.buffer,b.byteOffset,words);
+  for(let j=0;j<words;j++)if(aa[j]!==bb[j])return false;
+  i=words*4;
+ }
+ for(;i<a.length;i++)if(a[i]!==b[i])return false;
+ return true;
+}
+function sameFloatValues(a:Float32Array,b:Float32Array){
+ // Keep numeric equality: opposite signed zero is equal; NaN is never equal.
+ for(let i=0,n=a.length;i<n;i++)if(a[i]!==b[i])return false;
+ return true;
+}
 /** Only static terrain is cached. Buildings are always rasterized afterward.
  * Exact snapshots detect in-place terrain/water edits; no lossy hash is used. */
 export function terrainWalkBase(g:Game,build:()=>Uint8Array){

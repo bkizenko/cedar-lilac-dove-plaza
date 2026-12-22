@@ -13,28 +13,35 @@ export const RENDER_SCALE_RULES={
  steps:[1,.85,.72,.6] as readonly number[],
  /** seconds of in-budget frames before a step back up is tried; doubled after a failed try, up to the cap */
  holdSeconds:20,holdCapSeconds:240,
- /** frame gaps longer than this are hitches or a hidden tab, not sustained load */
- hitchMs:250,
+ /** Isolated long gaps are hitches; a run of long foreground gaps is sustained load.
+  * Clamp individual samples so an enormous gap does not bias the rolling window. */
+ hitchMs:250,consecutiveHitches:3,windowSeconds:3,minimumWindowFrames:12,
  /** frames are not judged for this long after start or a rebuild (shader compiles, chunk generation) */
  settleSeconds:6,
 } as const;
 export class RenderScaleGovernor{
  private step=0;private gaps:number[]=[];private sorted:number[]=[];
+ private longFrames=0;
  private settle:number=RENDER_SCALE_RULES.settleSeconds;private good=0;private hold:number=RENDER_SCALE_RULES.holdSeconds;private probing=false;
  get scale(){return RENDER_SCALE_RULES.steps[this.step];}
  /** median of the current window (0 until it has frames): the number the meter shows */
  median(){if(!this.gaps.length)return 0;this.sorted.length=0;for(const g of this.gaps)this.sorted.push(g);this.sorted.sort((a,b)=>a-b);return this.sorted[this.sorted.length>>1];}
  /** Start judging afresh (new world, quality change): keeps the current scale. */
- rest(seconds:number=RENDER_SCALE_RULES.settleSeconds){this.gaps.length=0;this.settle=seconds;this.good=0;}
+ rest(seconds:number=RENDER_SCALE_RULES.settleSeconds){this.gaps.length=0;this.longFrames=0;this.settle=seconds;this.good=0;}
  /** Feed one frame gap (ms). Returns the new scale when this frame changed it, otherwise null. */
- observe(frameMs:number):number|null{
+ observe(frameMs:number,foreground=true):number|null{
   const R=RENDER_SCALE_RULES;
-  if(!Number.isFinite(frameMs)||frameMs<=0||frameMs>R.hitchMs)return null;
+  if(!foreground||!Number.isFinite(frameMs)||frameMs<=0){this.longFrames=0;return null;}
+  if(frameMs>R.hitchMs){
+   if(++this.longFrames<R.consecutiveHitches)return null;
+   frameMs=R.hitchMs;
+  }else this.longFrames=0;
   if(this.settle>0){this.settle-=frameMs/1000;return null;}
   this.gaps.push(frameMs);if(this.gaps.length>R.windowFrames)this.gaps.shift();
-  if(this.gaps.length<R.windowFrames)return null;
+  const seconds=this.gaps.reduce((a,b)=>a+b,0)/1000;
+  if(this.gaps.length<R.windowFrames&&(this.gaps.length<R.minimumWindowFrames||seconds<R.windowSeconds))return null;
   // judged once per full window: sorting 90 numbers every 90 frames is nothing
-  const median=this.median(),seconds=this.gaps.reduce((a,b)=>a+b,0)/1000;this.gaps.length=0;
+  const median=this.median();this.gaps.length=0;
   if(median>R.budgetMs){
    this.good=0;
    if(this.probing){this.probing=false;this.hold=Math.min(R.holdCapSeconds,this.hold*2);}

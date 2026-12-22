@@ -1,0 +1,11 @@
+.hw-advisor-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:4px 0 16px}
+.hw-advisor-seat{--seat:#766b45;display:flex;flex-direction:column;position:relative;gap:10px;padding:14px;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seat) 25%,var(--hw-panel)) 0,transparent 65%),var(--hw-panel);border:1px solid var(--hw-line);border-top:3px solid var(--seat);border-radius:var(--hw-r-l,12px);min-width:0}
+.hw-advisor-seat.advisor-food{--seat:#8c9851}.hw-advisor-seat.advisor-military{--seat:#ba6654}.hw-advisor-seat.advisor-economy{--seat:#c3a060}.hw-advisor-seat.advisor-diplomacy{--seat:#7c9dba}
+.hw-advisor-seat[data-mode=off]{opacity:.65}.hw-advisor-face{display:grid;grid-template-columns:1fr 20px;align-items:center;gap:6px;text-align:center;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+.hw-advisor-emblem{grid-column:1/-1;justify-self:center;width:88px;height:88px;display:grid;place-items:center;color:var(--seat);border:2px solid var(--seat);border-radius:50%;background:radial-gradient(circle,#ffffff10,transparent 75%);box-shadow:0 0 0 4px #ffffff08}
+.hw-advisor-name{font-size:20px;letter-spacing:.025em;font-weight:750;text-transform:capitalize;padding-left:20px}.hw-advisor-face .is-open{transform:rotate(180deg)}
+.hw-advisor-state{font-size:var(--hw-fs-s,14px);line-height:1.25;text-align:center;margin:0;min-height:2.5em;display:grid;place-items:center}
+.hw-advisor-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:auto;border:1px solid var(--hw-line);padding:3px;border-radius:8px}
+.hw-advisor-modes button{display:flex;gap:4px;align-items:center;justify-content:center;min-height:38px;color:inherit;border:0;background:none;border-radius:5px;cursor:pointer;font-size:12px;white-space:nowrap}
+.hw-advisor-modes button[aria-pressed=true]{background:var(--seat);color:#17140e;font-weight:800}.hw-advisor-modes button:focus-visible,.hw-advisor-face:focus-visible{outline:2px solid var(--hw-gold-2,#dfbb75)}
+.hw-advisor-detail{padding-top:8px;border-top:1px solid var(--hw-line);color:var(--hw-dim);line-height:1.45}.hw-advisor-error{grid-column:1/-1;color:#fca5a5}

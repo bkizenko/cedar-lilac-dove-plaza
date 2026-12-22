@@ -15,7 +15,7 @@ import {capLeft} from '../realm/intents';
 import type {StewardPolicy} from '../realm/schema';
 import {seasonSecondsOf,yearSecondsOf,yearScaleOf} from '../calendarPacing';
 import {buildingsIn,closestHall,hallsOf} from '../realm/regions';
-import {hearthOf} from './hearthCap';
+import {hearthOf,householdMembers,readyToMoveHousehold} from './hearthCap';
 import {settlerCrew} from './volunteers';
 import {dispatchFounders} from './foundingCard';
 import {specialityFamily} from './speciality';
@@ -23,12 +23,12 @@ import {siteReachable} from './siteReach';
 import {fileReport} from '../realm/reports';
 import {beginProduction,productionIssue,PRODUCTION_RECIPES,productionSlots,occupiedProductionSlots,type ProductionRecipe} from '../production';
 import {breadCapacity} from '../foodCapacity';
+import {poweredWatermillSpot} from '../autoWatermill';
 import {FOOD_NOURISHMENT,foodInventory} from '../pantry';
 import {housingAdoptionIssue,knowsHousing} from '../housing';
-import {localAuto} from './localPolicy';
+import {localAuto,localTownFoodEmergency} from './localPolicy';
 import {localFoodBalance} from './economy';
 import {habitatAt,soilQuality} from '../ecology';
-import {urgentFoodResponse} from '../foodGuard';
 export {localAuto};
 
 type Point={x:number;z:number};
@@ -63,16 +63,17 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  const meat=(t.items?.rawMeat??0)+(foodInventory(t).fish??0);
  const balance=localFoodBalance(g,h);
  const localShort=balance.hasFoodHistory&&balance.localFood<balance.demandPerMinute*.8;
- const cold=phase===3,short=reserveSeconds(g)<180||localShort,ceiling=row.housing>=row.ceiling&&row.room<=1;
+ const emergency=localTownFoodEmergency(g,h.id)===true;
+ const cold=phase===3,short=emergency||localShort,ceiling=row.housing>=row.ceiling&&row.room<=1;
  const needs:Need[]=[];
  const want=(type:BldType,score:number,why:string,anchors?:Point[],max=1)=>{
-  if(count(type)>=max||buildingEraIssue(g,type)||reserveSeconds(g)<180&&score<78)return;
+  if(count(type)>=max||buildingEraIssue(g,type)||emergency&&score<78)return;
   needs.push({type,score,why,anchors});
  };
- if(row.housing<=n+Math.floor(n/8)){
+ if(row.housing<=n+Math.max(1,Math.floor(n/8))){
   const advanced=n>=8&&!housingAdoptionIssue(g)&&s.units.some(u=>u.homeHall===h.id&&knowsHousing(u));
-  if(advanced)want('house',row.housing<n?128:73,'Build a larger family home',undefined,count('house')+1);
-  want('hut',row.housing<n?125:65,'Shelter for growing households',undefined,count('hut')+1);
+  if(advanced)want('house',row.room<=1?128:73,'Build a larger family home',undefined,count('house')+1);
+  want('hut',row.room<=1?125:65,'Shelter for growing households',undefined,count('hut')+1);
  }
  const foodFirst=!family||family==='fields'||family==='wilds'||family==='hearth';
  const fields=local.filter(b=>b.type==='farm'&&b.hp>0);
@@ -140,15 +141,38 @@ function chargeBudget(g:Game,policy:StewardPolicy|undefined,cost:Cost){
  const res=policy.spent.res;
  for(const k of materials)if(cost[k])res[k]=(res[k]??0)+(cost[k]??0);
 }
-function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy,emergency=false){
+// A hungry settlement needs later meals as well as immediate cooking. Keep
+// emergency projects to physical food/water infrastructure; normal placement,
+// seed, resource and budget checks are still required.
+function subsistenceSite(g:Game,type:BldType){
+ const t=g.tribe(0),lots=foodInventory(t);
+ return ['farm','well','dock'].includes(type)||type==='hearth'&&(lots.fish>=4||lots.grain>=4||(t.items?.rawMeat??0)>=4)||
+  type==='oven'&&(t.items?.flour??0)>=4||type==='grindingStone'&&lots.grain>=4;
+}
+function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy,emergency=false,housingOnly=false){
  if(g.state.weather==='storm')return;
  const halls=hallsOf(g,{kind:'realm'});
  for(const {type,anchors,why} of townNeeds(g,h,local,policy)){
-  if(emergency){
-   const t=g.tribe(0),lots=foodInventory(t);
-   if(!(type==='hearth'&&(lots.fish>=4||lots.grain>=4||(t.items?.rawMeat??0)>=4)||
-       type==='oven'&&(t.items?.flour??0)>=4||
-       type==='grindingStone'&&lots.grain>=4))continue;
+  if(housingOnly&&type!=='hut'&&type!=='house')continue;
+  if(emergency&&!subsistenceSite(g,type))continue;
+  // A local grain mill need may use its own actual river power. An
+  // expensive mill must fit this town's steward budget, and an urgent
+  // survival shortage still takes the smaller hand-stone route.
+  if(type==='grindingStone'&&!emergency&&!buildingEraIssue(g,'watermill',0)){
+   const d=BUILDINGS.watermill,base=buildingCost('watermill',g,0);
+   base.wood=(base.wood??0)+(aisleQuote(g,'watermill',d.w,d.d,0)?.wood??0);
+   if(affordable(g,base,policy)){
+    const billAt=(p:Point)=>{
+     const grade=g.state.slopeModel==='graded'?g.siteAssessment('watermill',p.x,p.z,d.w,d.d):null;
+     return{...base,wood:(base.wood??0)+(grade?.extraWood??0),stone:(base.stone??0)+(grade?.extraStone??0)};
+    };
+    const mill=poweredWatermillSpot(g,0,h,p=>closestHall(halls,p)===h&&affordable(g,billAt(p),policy));
+    if(mill){const bill=billAt(mill);
+     if(g.placeBuilding('watermill',mill.x,mill.z,0,undefined,undefined,false,0,undefined,true)){
+      chargeBudget(g,policy,bill);return{site:g.state.buildings.at(-1),why:'Mill local grain with river power'};
+     }
+    }
+   }
   }
   const d=BUILDINGS[type],cost=buildingCost(type,g,0);
   cost.wood=(cost.wood??0)+(aisleQuote(g,type,d.w,d.d,0)?.wood??0);
@@ -174,23 +198,65 @@ function nextSite(g:Game,h:Building,local:Building[],policy?:StewardPolicy,emerg
  }
 }
 
+/** Assigned households in older saves often never moved away from the capital.
+ * Send a small reachable, empty-handed automatic crew to its real home before
+ * starting more distant jobs. Explicit orders and active cargo still win. */
+export function recoverAssignedResidents(g:Game,h:Building,adults:Unit[]){
+ const travelling=(u:Unit)=>u.order==='move'&&['Moving to the assigned town','Founding a new hearth'].includes(u.workReason??'');
+ const local=adults.filter(u=>distance(u,h)<=90).length;
+ const enRoute=adults.filter(u=>distance(u,h)>90&&travelling(u)).length;
+ let remainingCrew=Math.max(0,2-enRoute),slots=Math.min(remainingCrew,Math.max(0,Math.ceil(adults.length*.6)-local-enRoute)),sent=0;
+ const away=adults.filter(u=>distance(u,h)>120&&readyToMoveHousehold(g,u))
+  .sort((a,b)=>distance(a,h)-distance(b,h)||a.id-b.id);
+ const send=(u:Unit,spot:Point)=>{
+  g.interruptMission(u);u.node=null;u.target=null;u.order='move';u.stationOnArrival=false;u.tx=spot.x;u.tz=spot.z;u.stuckT=0;u.workReason='Moving to the assigned town';g.invalidateRoute(u);sent++;
+ };
+ for(const u of away){
+  if(slots<=0)break;if(travelling(u))continue;
+  // Already assigned children and co-parents travel with the recovering
+  // adults; those who are physically home or already travelling remain so.
+  const party=householdMembers(g,[u.id],h.id).filter(v=>distance(v,h)>90&&!travelling(v));
+  const grown=party.filter(v=>!isDependent(g,v)).length;
+  if(!grown||grown>remainingCrew||party.some(v=>!readyToMoveHousehold(g,v)))continue;
+  const spots=party.map(v=>g.interactionSpot(v,h));if(spots.some(p=>!p))continue;
+  party.forEach((v,i)=>send(v,spots[i]!));slots-=grown;remainingCrew-=grown;
+ }
+ // A child may already have a caregiver at the assigned hearth (or now on
+ // the way there); finish the old broken migration without stealing orders.
+ let children=0;
+ for(const u of g.state.units){
+  if(children>=3)break;
+  if(u.team!==0||u.hp<=0||u.prisoner||u.homeHall!==h.id||!isDependent(g,u)||distance(u,h)<=90||travelling(u)||!readyToMoveHousehold(g,u))continue;
+  if(!adults.some(a=>u.parents?.includes(a.id)&&(distance(a,h)<=90||travelling(a))))continue;
+  const spot=g.interactionSpot(u,h);if(spot){send(u,spot);children++;}
+ }
+
+ if(sent)g.workBoard.reset();
+ return sent;
+}
+
 export function reviewTowns(g:Game){
- const emergency=urgentFoodResponse(g);
- for(const r of g.state.settlements?.halls??[]){
+ const st=g.state.settlements;if(!st)return;
+ for(const r of st.halls){
   if(!localAuto(g,r.hall))continue;
+  const emergency=localTownFoodEmergency(g,r.hall)===true;
   const scope={kind:'village' as const,hallId:r.hall},policy=policyFor(g.state.realm,scope);
   const h=hallsOf(g,scope)[0];if(!h)continue;
   const residents=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===h.id);
-  // Recover underpopulated chartered towns after famine or failed founding.
-  // One real family group, no spawned residents or duplicated resources.
-  if(!r.intent&&r.charter==='town'&&g.finished(h)&&residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.expedition&&!u.scout).length<2&&g.popNow(0)>=20&&reserveSeconds(g)>300){
-   const crew=settlerCrew(g,h);if(crew){dispatchFounders(g,h,crew.members,crew.builders);continue;}
+  // An empty hall cannot create its own workers. Refill towns and colonies
+  // (including old adopted halls) with real volunteers from a viable source.
+  // A realm-wide long food surplus is not required to move existing mouths.
+  const adults=residents.filter(u=>u.type==='worker'&&!u.prisoner&&!isDependent(g,u));
+  if(g.state.time>=(st.nextRepopulationAt??0)&&(r.charter==='town'||r.charter==='colony')&&!h.planPaused&&!h.sitePreparation?.paused&&adults.length<2&&!emergency){
+   const crew=settlerCrew(g,h,true);if(crew){dispatchFounders(g,h,crew.members,crew.builders);st.nextRepopulationAt=g.state.time+60;continue;}
   }
-  const free=residents.filter(u=>ready(g,u)),hands=free.filter(u=>u.order!=='gather');
+  if(g.finished(h))recoverAssignedResidents(g,h,adults);
+  const present=residents.filter(u=>distance(u,h)<=120),presentAdults=adults.filter(u=>distance(u,h)<=120);
+  const free=present.filter(u=>ready(g,u)),hands=free.filter(u=>u.order!=='gather');
   // A gatherer already at the town needs no forced crew reassignment; keep
   // manual commitments and loaded shipments intact. Do not wait for an
   // idle person forever when all automatic workers are doing routine work.
-  const spare=residents.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.prisoner&&availableToPlanner(u)&&!onGuardDuty(g,u)&&!u.target&&u.carry===0&&!Object.values(u.itemCargo||{}).some(Boolean)&&u.order==='gather'&&u.job!=='food');
+  const spare=present.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.prisoner&&availableToPlanner(u)&&!onGuardDuty(g,u)&&!u.target&&u.carry===0&&!Object.values(u.itemCargo||{}).some(Boolean)&&u.order==='gather'&&u.job!=='food');
   for(const u of spare)if(!hands.includes(u)&&hands.length<Math.max(1,Math.floor(residents.length/5)))hands.push(u);
   // Never strip a town of all its gatherers to start another project.
   if(!hands.length&&(free.length>1||free.length===1&&residents.length>=4&&reserveSeconds(g)>300))hands.push(free[0]);
@@ -202,9 +268,17 @@ export function reviewTowns(g:Game){
    const t=g.tribe(0),lots=foodInventory(t);
    if((lots.grain>=4||lots.fish>=4||(t.items?.flour??0)>=4||(t.items?.rawMeat??0)>=4)&&
       (local.some(b=>['hearth','oven','grindingStone','smokehouse','watermill','windmill'].includes(b.type))||residents.length>=4)){
-    hands.push(...residents.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.standingGuard&&!u.target&&availableToPlanner(u)&&!onGuardDuty(g,u))
+    hands.push(...present.filter(u=>u.type==='worker'&&!isDependent(g,u)&&!u.selected&&!u.militia&&!u.standingGuard&&!u.target&&availableToPlanner(u)&&!onGuardDuty(g,u))
      .sort((a,b)=>Number(b.profession==='cooking')-Number(a.profession==='cooking')).slice(0,Math.max(1,Math.floor(residents.length/6))));
    }
+  }
+  // Two-person villages used to assign everyone to food forever. Keep one
+  // adult harvesting while the other finishes the hall or essential works.
+  // Only redirect automatic, empty-handed workers; never steal a delivery.
+  if(!hands.length&&presentAdults.length>=2){
+   const candidate=presentAdults.filter(u=>(u.hunger??0)<60&&!u.standingGuard&&!u.selected&&!u.militia&&!u.target&&!u.tradeCargoPending&&!u.tradeReservation&&availableToPlanner(u)&&!onGuardDuty(g,u))
+    .sort((a,b)=>Number(!!a.foodRole)-Number(!!b.foodRole)||Number(a.job==='food')-Number(b.job==='food')||a.id-b.id)[0];
+   if(candidate)hands.push(candidate);
   }
   if(!hands.length)continue;
   // During famine, keep local kitchens open instead of turning off the
@@ -215,17 +289,23 @@ export function reviewTowns(g:Game){
   // unreachable old foundation must not freeze all future development.
   const buildingCrew=residents.some(u=>u.buildOrder!==undefined||u.sitePreparationId!==undefined);
   if(site&&g.finished(h)&&!buildingCrew&&!hands.some(u=>!!g.interactionSpot(u,site!)))site=undefined;
-  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!buildingCrew&&(!emergency||residents.length>=4)){
+  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!buildingCrew&&(!emergency||presentAdults.length>=2)){
    const project=nextSite(g,h,local,policy,emergency);site=project?.site;why=project?.why??'';
    if(site){const name=hearthOf(g,h.id)?.name??'A town';fileReport(g,{scope,severity:'info',cause:'settlements:project',text:name+' began '+BUILDINGS[site.type].name.toLowerCase()+' · '+why,jump:site,announce:false});}
   }
-  const starvationSite=!!site&&['hearth','oven','grindingStone'].includes(site.type)&&
-    ((foodInventory(g.tribe(0)).grain??0)>=4||(foodInventory(g.tribe(0)).fish??0)>=4||(g.tribe(0).items?.rawMeat??0)>=4||(g.tribe(0).items?.flour??0)>=4);
-  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&(!emergency||starvationSite)){
+  // One farm clearance can take an entire season. With an established
+  // crew and a spare adult, don't trap a crowded settlement behind it.
+  if(!emergency&&g.finished(h)&&policy?.allow.build!==false&&site?.type==='farm'&&buildingCrew&&presentAdults.length>=8&&hands.length&&
+     !local.some(b=>b!==site&&hasConstructionWork(b))&&(hearthOf(g,h.id)?.room??Infinity)<=1){
+   const project=nextSite(g,h,local,policy,false,true);
+   if(project){site=project.site;why=project.why;}
+  }
+  const starvationSite=!!site&&subsistenceSite(g,site.type);
+  if(site&&hasConstructionWork(site)&&policy?.allow.build!==false&&(!emergency||starvationSite||site===h&&!h.plannedCost)){
    const target=site,staffed=residents.filter(u=>u.buildOrder===target.id||u.node===target||u.sitePreparationId===target.id).length;
    // Keep somebody gathering in a small town.
    const limit=target.type==='townhall'?Math.min(4,Math.max(1,residents.length-1)):target.plannedCost?(residents.length>1?1:0):Math.min(4,Math.max(1,Math.floor(residents.length/4)));
-   const builders=hands.filter(u=>!!g.interactionSpot(u,target)).sort((a,b)=>distance(a,target)-distance(b,target)).slice(0,Math.max(0,limit-staffed));
+   const builders=hands.filter(u=>(!emergency||(u.hunger??0)<60)&&!!g.interactionSpot(u,target)).sort((a,b)=>distance(a,target)-distance(b,target)).slice(0,Math.max(0,limit-staffed));
    for(const u of builders)hands.splice(hands.indexOf(u),1);
    if(builders.length&&orderConstruction(g,site,builders)&&why)for(const u of builders)u.workReason=why;
   }
@@ -233,9 +313,9 @@ export function reviewTowns(g:Game){
   // A marked field is instantly ready on clear ground. A real local farmer
   // must still walk to it, sow, tend and deliver the harvest.
   for(const field of local.concat(site?.type==='farm'&&!local.includes(site)?[site]:[])){
-   if(emergency&&calendar(g).phase!==2||!hands.length||field.type!=='farm'||!g.finished(field)||!farmAvailable(g,field)||g.state.units.some(u=>u.hp>0&&u.node===field))continue;
+   if(!hands.length||field.type!=='farm'||!g.finished(field)||!farmAvailable(g,field)||g.state.units.some(u=>u.hp>0&&u.node===field))continue;
    const rank=(u:Unit)=>distance(u,field)-(u.profession==='farming'?35:0);
-   const u=hands.slice().sort((a,b)=>rank(a)-rank(b)).find(u=>!!g.interactionSpot(u,field));if(!u)continue;
+   const u=hands.slice().sort((a,b)=>rank(a)-rank(b)).find(u=>(!emergency||(u.hunger??0)<60||calendar(g).phase===2)&&!!g.interactionSpot(u,field));if(!u)continue;
    hands.splice(hands.indexOf(u),1);if(!u.profession)u.profession='farming';g.interruptMission(u);
    u.node=field;u.order='gather';u.job='food';u.tx=field.x;u.tz=field.z;u.workReason='Working the town fields';g.invalidateRoute(u);g.workBoard.reset();
   }
@@ -265,7 +345,7 @@ export function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[]
  }
  if((stock.roughGrain??0)>=4)wants.push('winnowCerealFloorBulk','winnowCerealFloorDouble','winnowCerealFloor','winnowCerealHand');
  if((stock.grainSheaves??0)>=4)wants.push('threshCerealFloorBulk','threshCerealFloorDouble','threshCerealFloor','threshCerealHand');
- if(!emergency&&reserveSeconds(g)>=180){
+ if(!emergency){
   if(warm<Math.ceil(pop/8))wants.push('sewWoolCoat','sewFeltCoat','sewHideCoat','sewSkinClothes','sewHideClothes','sewLeatherClothes','feltWool','weaveWool','spinWool','washWool','twistCordage','twistCordageHand');
   if((stock.lightClothes??0)<Math.ceil(pop/8))wants.push('sewLightClothes','sewFibreClothes');
   if((stock.pottery??0)<Math.ceil(pop/3)+4)wants.push('fireClay','dryClayCovered','formClay');
