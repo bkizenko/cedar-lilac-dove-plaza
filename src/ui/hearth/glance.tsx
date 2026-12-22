@@ -127,7 +127,7 @@ const RAID_PING_GRACE=45;
 export function raiderPing(alerts:readonly Alert[]){return alerts.find(a=>a.kind==='raiders')??null;}
 export function alertAction(a:Alert,engine:Engine|null){
  if(!engine)return;
- if(a.kind==='raiders'&&!a.at){engine.game.soundDefenseHorn();engine.pushHud();return;}
+ if(a.kind==='raiders'&&!a.at){void engine.dispatch({kind:'defense-horn',empire:true});return;}
  if(a.at){engine.focusMinimap(a.at.x,a.at.z);engine.pushHud();}
 }
 type InfoNote={id:string;sticky:boolean;ttl?:number;icon:ReactNode;title:string;chips?:ReactNode;action?:{label:string;onClick:()=>void};dismiss?:()=>void;tone?:'good'|'bad'|'loss';fade?:number};
@@ -164,7 +164,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
  useEffect(()=>{if(!raiderAlert&&gone.includes('raiders'))setGone(g=>g.filter(x=>x!=='raiders'));},[raiderAlert,gone]);
  const info:InfoNote[]=[];
  /** Raiders ping once as a timed card with a Horn button, not a sticky emergency that sits on screen the whole fight. */
- if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}},dismiss:()=>setGone(g=>[...g,'raiders'])});
+ if(raiderAlert)info.push({id:'raiders',sticky:false,ttl:INFO_RULES.resultTtlSeconds/2,tone:'bad',icon:<Swords size={26}/>,title:`Raiders near · ${raiderAlert.count}`,action:{label:'Horn',onClick:()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}},dismiss:()=>setGone(g=>[...g,'raiders'])});
  if(hud.canAge&&hud.nextAge)info.push({id:'age',sticky:false,tone:'good',icon:<BookOpen size={26}/>,title:`${hud.nextAge} ready`,action:{label:'Open',onClick:()=>onOpen('ages')}});
  // A loss banner is held for its full stay even when routine news replaces the banner line, so it is never buried.
  const heldLoss=useRef(new Map<string,number>());
@@ -189,7 +189,7 @@ export function PriorityStack({hud,engine,alerts,onOpen,hidden,extra}:{hud:HudSn
     <span className="hw-medal hw-medal-s">{ALERT_ICON[critical.kind]({size:30})}</span>
     <div className="hw-note-main"><b>{critical.title??CRIT_TITLE[critical.kind]??critical.tip}</b></div>
     <span className="hw-chip t-bad" title={critical.tip}>{critical.count}</span>
-    <button type="button" className="hw-note-act" onClick={()=>critical.kind==='raiders'?(engine?.game.soundDefenseHorn(),engine?.pushHud()):alertAction(critical,engine)}>{critical.kind==='raiders'?'Horn':'Find'}</button>
+    <button type="button" className="hw-note-act" onClick={()=>critical.kind==='raiders'?(engine&&void engine.dispatch({kind:'defense-horn',empire:true})):alertAction(critical,engine)}>{critical.kind==='raiders'?'Horn':'Find'}</button>
    </article>}
    <FirstNeedsStrip engine={engine}/>
    {(chips.length>0||idle)&&<div className="hw-chiprow" role="group" aria-label="Needs attention">

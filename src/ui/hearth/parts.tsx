@@ -98,7 +98,7 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
   <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
   <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
   <IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>
-  <IconBtn label="Defense horn" tip="Call nearby adults to arms" onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{})});}}><Shield size={24}/></IconBtn>
+  <IconBtn label="Defense horn" tip={hallId===null?'Rally empire defenders':'Rally local defenders'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
   <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
   <IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
  </nav>;

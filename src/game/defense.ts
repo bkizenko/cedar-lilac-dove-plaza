@@ -11,7 +11,7 @@ import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAn
 import {isDependent} from './settlement';
 import {queueStandDown,withdrawingRaider} from './demobilization';
 
-export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
+export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
 
 /** Existing paid loot stays on its carrier. This only admits a short visible
  * land pursuit; it neither grants recovery nor extends the village's leash. */
@@ -71,7 +71,7 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
 function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),kind=t.blades>0?'swordsman':t.spears>0?'spearman':'archer';if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.dmg=weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;defenseMobilizationStatus(g).weaponsTaken++;return true;}
-function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
+function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */
 function mobilize(g:Game,u:Unit){
@@ -116,7 +116,7 @@ export function onOffensiveOrder(u:Unit){return u.hp>0&&u.team===0&&u.pillage>=0
 /** An armed adult with a foe in melee-ish reach keeps fighting however hurt; only the player's order withdraws them. */
 export function engagedFighter(u:Unit,foes:readonly Unit[]){return (u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
 export function explicitArmedOrder(g:Game,u:Unit){return onOffensiveOrder(u)||u.hp>0&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||!['worker','leader'].includes(u.type))&&(((u.order==='move'||u.order==='hold')&&u.stationOnArrival)||(u.order==='attack'&&!!u.target)||u.order==='attackmove');}
-function villageAlarmTarget(g:Game,u:Unit,e:Unit){return !!u.emergency?.defending&&u.target===e&&villageCenters(g,u.team).some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres&&Math.hypot(e.x-c.x,e.z-c.z)<DEFENSE_RULES.intrusionMetres);}
+function villageAlarmTarget(g:Game,u:Unit,e:Unit){if(!u.emergency?.defending||u.target!==e)return false;const rally=u.emergency.rallyHall;if(rally!==undefined&&g.state.buildings.some(b=>b.id===rally&&b.team===u.team&&b.hp>0&&g.finished(b)&&Math.hypot(e.x-b.x,e.z-b.z)<=DEFENSE_RULES.localMobilizationMetres))return true;return villageCenters(g,u.team).some(c=>Math.hypot(u.x-c.x,u.z-c.z)<=DEFENSE_RULES.localMobilizationMetres&&Math.hypot(e.x-c.x,e.z-c.z)<DEFENSE_RULES.intrusionMetres);}
 
 /** Automatic response is local; commanded expeditions are not recalled across the map. */
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
@@ -129,24 +129,32 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   // A visible attack on a nearby workplace raises the village alarm as well as
   // personal danger. Already armed civilians must answer it even while holding.
   let defendedSites:Building[]|null=null;
-  const nearby=defenseNeighbors(g,u,u.team),assigned=u.emergency&&u.target?.kind==='unit'?u.target:null;
+  const nearby=defenseNeighbors(g,u,u.team);
+  // A worker may have visited a cache, or another reinforcement may have
+  // defeated the first foe. Keep the assigned hall as the rally objective.
+  if(u.emergency?.rallyHall!==undefined&&(!u.target||u.target.hp<=0||u.target.kind!=='unit')){
+    const hall=g.state.buildings.find(b=>b.id===u.emergency?.rallyHall&&b.hp>0&&b.team===u.team&&g.finished(b));
+    if(hall){const next=hallThreats(g,hall).filter(e=>g.workBoard.connected(g,u.x,u.z,e.x,e.z)).sort((a,b)=>Math.hypot(u.x-a.x,u.z-a.z)-Math.hypot(u.x-b.x,u.z-b.z))[0];if(next)u.target=next;else delete u.emergency.rallyHall;}
+    else delete u.emergency.rallyHall;
+  }
+  const assigned=u.emergency&&u.target?.kind==='unit'?u.target:null;
   const candidates=assigned&&!nearby.includes(assigned)?[...nearby,assigned]:nearby;
   const foes = candidates.filter(e=>{
     // isFoe(a, a) is always false; own residents need no distance calculation.
-    if(!(e.hp>0)||e.shelterId||e.hullRecovery||e.team===u.team||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
+    if(!(e.hp>0)||e.prisoner||e.boat||e.shelterId||e.hullRecovery||e.team===u.team||withdrawingRaider(e)&&!localLootPursuit(g,u,e))return false;
     const distance=Math.hypot(e.x-u.x,e.z-u.z);
     // Ordinary reactions stay local. A horn-assigned target may be farther
     // away only while both bodies remain inside the village alarm bounds.
     const villageThreat=villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
     if(distance>=65&&!villageThreat||!g.isFoe(u.team,e.team)||
       (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
-    if(villageThreat||distance<17||(u.emergency&&u.target===e&&distance<65))return true;
+    if(villageThreat||distance<(e.team===3&&!e.boat?DEFENSE_RULES.raiderSightMetres:17)||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;
     defendedSites??=g.state.buildings.filter(b=>b.team===u.team&&
       Math.hypot(b.x-u.x,b.z-u.z)<40&&g.finished(b));
     return defendedSites.some(b=>Math.hypot(b.x-e.x,b.z-e.z)<20);
   });
-  if (foes.length && (u.type === "worker" || u.militia) && !u.emergency) {
+  if (foes.length && (u.team===0 || u.type === "worker" || u.militia) && !u.emergency) {
     mobilize(g,u);
   }
 
@@ -154,7 +162,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   u.emergency.defending??=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;
   if (foes.length) u.emergency.until = g.state.time + 10;
   if (g.state.time >= u.emergency.until) {
-    const returnToWork=u.team===0&&u.militia&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
+    const returnToWork=u.team===0&&u.militia&&!u.standingGuard&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
     if (u.emergency.autoArmed&&!returnToWork&&u.team!==0) {
       const t = g.tribe(u.team);
       if (u.type === "archer") t.bows++;
@@ -220,7 +228,7 @@ function villageCenters(g:Game,team:number){const halls=g.state.buildings.filter
 function protectedDefenseDuty(u:Unit){return !!u.contactDemand||u.contactAttackTargetId!==undefined||u.massRaidTarget!==undefined||u.pillage>=0&&!!u.attackDestination||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||!!(u.expedition||u.scout||u.visit||u.trade||u.envoy||u.foundingJourney||u.tributeJourney||u.boat);}
 /** One bounded local call. It never interrupts a distant expedition or turns
  * a prisoner into labor; the existing emergency owns temporary defense only. */
-export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0){const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||Math.hypot(u.x-center.x,u.z-center.z)>DEFENSE_RULES.localMobilizationMetres)continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target)u.target=target;ready++;}else vulnerable++;if(!wasEmergency){newlyAlerted++;metrics.residentsAlerted++;if(!u.emergency!.defending)metrics.shelterOrders++;else if(!u.militia&&!weaponAvailable(g,team))metrics.toolDefenders++;}u.workReason=u.emergency!.defending?'Defense horn — arm at the cache or defend with work tools':'Defense horn — children and injured residents seek shelter';}if(!manual&&newlyAlerted)metrics.automaticAlarms++;metrics.protectedDuties+=protectedCount;if(manual)g.banner(`${ready} nearby adults answering defense; ${vulnerable} seeking shelter${protectedCount?`; ${protectedCount} ongoing duties protected`:''}. Existing weapons and supplies are kept.`,5);return {ready,vulnerable,protected:protectedCount};}
+export function callVillageDefense(g:Game,center:{x:number;z:number},intruders:Unit[]=[],manual=true,team=0){const metrics=defenseMobilizationStatus(g);if(manual)metrics.hornCalls++;let ready=0,vulnerable=0,protectedCount=0,newlyAlerted=0;for(const u of g.state.units){if(u.team!==team||u.hp<=0||u.prisoner||u.boat||Math.hypot(u.x-center.x,u.z-center.z)>DEFENSE_RULES.localMobilizationMetres)continue;if(!manual&&(u.envoy?.kind==='peace'||g.state.rivalMissions?.some(m=>m.id===u.societyMissionId&&m.kind!=='raid'&&m.phase!=='completed'&&m.phase!=='lost'))){protectedCount++;continue;}if(!manual&&!u.emergency&&explicitArmedOrder(g,u))continue;const nearbyIntruder=intruders.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<35);if(protectedDefenseDuty(u)&&!nearbyIntruder){protectedCount++;continue;}const wasEmergency=!!u.emergency;mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+(manual?DEFENSE_RULES.manualAlarmSeconds:10));if(u.emergency!.defending){const target=intruders.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||localLootPursuit(g,u,e))&&g.isFoe(team,e.team)&&(team!==0||g.visibleAt(e.x,e.z))&&!contactYieldingTo(g,e,team)&&!isSocietyPeaceMessengerFor(g,e,team)).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(target&&(manual||u.emergency!.rallyHall===undefined))u.target=target;ready++;}else vulnerable++;if(!wasEmergency){newlyAlerted++;metrics.residentsAlerted++;if(!u.emergency!.defending)metrics.shelterOrders++;else if(!u.militia&&!weaponAvailable(g,team))metrics.toolDefenders++;}u.workReason=u.emergency!.defending?'Defense horn — arm at the cache or defend with work tools':'Defense horn — children and injured residents seek shelter';}if(!manual&&newlyAlerted)metrics.automaticAlarms++;metrics.protectedDuties+=protectedCount;if(manual)g.banner(`${ready} defenders · ${vulnerable} sheltering`,5);return {ready,vulnerable,protected:protectedCount};}
 const villageCallTimes=new WeakMap<Game,Map<string,number>>();
 function automaticVillageCall(g:Game,center:{x:number;z:number},intruders:Unit[],team:number){let calls=villageCallTimes.get(g);if(!calls){calls=new Map();villageCallTimes.set(g,calls);}const key=team+':'+center.x+':'+center.z,due=calls.get(key)||0;if(g.state.time<due&&due-g.state.time<=DEFENSE_RULES.reviewSeconds)return;calls.set(key,g.state.time+DEFENSE_RULES.reviewSeconds);callVillageDefense(g,center,intruders,false,team);}
 const defenseReview=new WeakMap<Game,number>();
@@ -240,6 +248,47 @@ export function tickVillageDefense(g:Game){
   if(intruders.length)automaticVillageCall(g,center,intruders,0);
  }
 }
-export function soundDefenseHorn(g:Game,hallId?:number){const selected=hallId===undefined?g.state.selBld:g.state.buildings.find(b=>b.id===hallId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b)),center=selected&&selected.team===0&&selected.type==='townhall'&&g.finished(selected)?selected:g.campOf(0);const intruders=g.state.units.filter(e=>e.hp>0&&!e.shelterId&&(!withdrawingRaider(e)||hasLocalLootPursuer(g,e))&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z)&&Math.hypot(e.x-center.x,e.z-center.z)<DEFENSE_RULES.intrusionMetres);return callVillageDefense(g,center,intruders);}
+/** Visible hostile actors actually threatening a hall. Naval passers-by are not
+ * reachable land targets, but a boat with disembarked attackers is. */
+function hallThreats(g:Game,center:{x:number;z:number}){
+ return g.state.units.filter(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.boat&&!e.hullRecovery&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z)&&Math.hypot(e.x-center.x,e.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&(!withdrawingRaider(e)||hasLocalLootPursuer(g,e))&&!contactYieldingTo(g,e,0)&&!isSocietyPeaceMessengerFor(g,e,0)&&!peacefulTraderFor(g,e,0));
+}
+export function soundDefenseHorn(g:Game,hallId?:number){
+ const selected=hallId===undefined?g.state.selBld:g.state.buildings.find(b=>b.id===hallId&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+ const center=selected&&selected.team===0&&selected.type==='townhall'&&g.finished(selected)?selected:g.campOf(0);
+ g.onSfx('horn');
+ return callVillageDefense(g,center,hallThreats(g,center));
+}
+/** An express empire order sends available adults to the nearest threatened
+ * reachable hall, not to a distant supply point merely to wait there.
+ * Keep the actual target and hall in the save while they walk. */
+export function rallyEmpireDefense(g:Game){
+ const halls=g.state.buildings.filter(b=>b.type==='townhall'&&b.team===0&&b.hp>0&&g.finished(b));
+ const active=halls.map(hall=>({hall,foes:hallThreats(g,hall)})).filter(c=>c.foes.length);
+ if(!active.length)return null;
+ let ready=0,vulnerable=0,blocked=0;
+ const metrics=defenseMobilizationStatus(g);metrics.hornCalls++;
+ const threats=active.flatMap(c=>c.foes.map(e=>({hall:c.hall,e})));
+ for(const u of g.state.units){
+  if(u.team!==0||u.hp<=0||u.prisoner||u.boat||protectedDefenseDuty(u))continue;
+  const nearby=active.find(c=>Math.hypot(u.x-c.hall.x,u.z-c.hall.z)<=DEFENSE_RULES.localMobilizationMetres);
+  const healthy=!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction;
+  if(!healthy){if(nearby){mobilize(g,u);u.emergency!.until=Math.max(u.emergency!.until,g.state.time+10);vulnerable++;}continue;}
+  const choices=threats.slice().sort((a,b)=>Math.hypot(u.x-a.e.x,u.z-a.e.z)-Math.hypot(u.x-b.e.x,u.z-b.e.z));
+  const destination=choices.find(({e})=>g.attackDistance(u,e)<=u.range+e.r+.35||g.workBoard.connected(g,u.x,u.z,e.x,e.z));
+  if(!destination){blocked++;continue;}
+  mobilize(g,u);u.emergency!.rallyHall=destination.hall.id;u.emergency!.until=g.state.time+DEFENSE_RULES.manualAlarmSeconds;
+  u.target=destination.e;u.order='attack';u.workReason='Empire defense — marching to the threatened hall';g.invalidateRoute(u);
+  ready++;
+ }
+ g.onSfx('horn');g.banner(`${ready} heading to battle · ${vulnerable} sheltering${blocked?` · ${blocked} unreachable`:''}`,5);
+ return {ready,vulnerable,protected:blocked};
+}
+export function armTownDefense(g:Game,hall:Building,empire=false){
+ if(empire){const rally=rallyEmpireDefense(g);if(rally)return rally;}
+ else if(hallThreats(g,hall).length)return soundDefenseHorn(g,hall.id);
+ const pool=g.state.units.filter(u=>u.team===0&&u.hp>0&&(empire||u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<70));
+ g.callToArms(0,Infinity,pool);g.onSfx('horn');return null;
+}
 
 export function resetDefenseMobilization(g:Game){defenseReview.delete(g);defenseMetrics.delete(g);villageCallTimes.delete(g);}

@@ -2,7 +2,7 @@ import {compressedStaticFile,containedRegularFile,readRetainedText,retainedEncod
 // A production snapshot: no file watcher or hot reload can interrupt a village.
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
-import {readFileSync,statSync,existsSync,realpathSync} from 'node:fs';
+import {readFileSync,statSync,existsSync,realpathSync,createReadStream} from 'node:fs';
 import {resolve,sep,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 export function staticPath(root,url){
@@ -19,8 +19,25 @@ export function createPlayServer(root,app){
       const file=staticPath(resolve(root,'static'),url.href);
       if(file&&existsSync(file)&&containedRegularFile(resolve(root,'static'),file)){
         if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
+        const type=mime[extname(file)]||'application/octet-stream',cache=url.pathname.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache';
+        if(type.startsWith('audio/')){
+          const size=statSync(file).size,range=req.headers.range;
+          let start=0,end=size-1,status=200;
+          if(range){
+            const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+            if(m&&(m[1]||m[2])){
+              start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+              end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+            }else start=size;
+            if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start){res.writeHead(416,{'content-range':`bytes */${size}`,'accept-ranges':'bytes'});res.end();return;}
+            status=206;
+          }
+          res.writeHead(status,{'content-type':type,'cache-control':cache,'accept-ranges':'bytes','content-length':Math.max(0,end-start+1),...(status===206?{'content-range':`bytes ${start}-${end}/${size}`}:{})});
+          if(req.method!=='HEAD'&&size>0){const stream=createReadStream(file,{start,end});try{for await(const chunk of stream){if(res.destroyed)break;res.write(chunk);}}finally{stream.destroy();}}
+          res.end();return;
+        }
         let body,available=true;try{if(req.method!=='HEAD')body=readFileSync(file);}catch(error){if(error.code==='ENOENT')available=false;else throw error;}
-        if(available){res.writeHead(200,{'content-type':mime[extname(file)]||'application/octet-stream','cache-control':url.pathname.startsWith('/assets/')?'public, max-age=31536000, immutable':'no-cache'});res.end(body);return;}
+        if(available){res.writeHead(200,{'content-type':type,'cache-control':cache});res.end(body);return;}
       }
       const compressed=file&&compressedStaticFile(root,file);
       if(compressed){

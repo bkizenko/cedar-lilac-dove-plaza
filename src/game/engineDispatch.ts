@@ -1,3 +1,4 @@
+import {armTownDefense,rallyEmpireDefense} from './defense';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
 import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
 import {dispatchExploration,recallExploration,type ExplorationOrder} from './explorationParties';
@@ -131,7 +132,7 @@ export type EngineDispatchCommand=
  |{kind:'build-household';building:HouseholdBuilding}
  |{kind:'advisor-mode';advisor:Advisor;mode:AdvisorMode}
  |{kind:'set-full-autonomy';enabled:boolean}
- |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn';hall?:number}|{kind:'recall';hall?:number}
+ |{kind:'set-auto-work';enabled:boolean}|{kind:'set-route-switches';routes?:boolean;waystations?:boolean;raiders?:boolean}|{kind:'defense-horn';hall?:number;empire?:boolean}|{kind:'recall';hall?:number}
  |{kind:'production-control';projectId:number;action:'pause'|'resume'|'unload';unitId?:number}
  |{kind:'dairy-clean';projectId:number;unitId?:number}|{kind:'dairy-discard';projectId:number}
  |{kind:'visit-find';id:string}
@@ -313,7 +314,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.setFullAutonomy(command.enabled);return{accepted:true,reason:command.enabled?'Council in charge':'Manual control'};
    case 'advisor-mode':(g.state.advisors??={})[command.advisor]=command.mode;return {accepted:true,reason:'Advisor updated'};
    case 'set-auto-work':g.setAutoWork(command.enabled);return{accepted:true,reason:'Auto work updated'};
-   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
+   case 'defense-horn':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');if(!command.empire||!rallyEmpireDefense(g))g.soundDefenseHorn(command.hall);return{accepted:true,reason:g.state.banner||'Defense horn sounded'};
    case 'recall':if(command.hall!==undefined&&!g.state.buildings.some(b=>b.id===command.hall&&b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b)))return no('Choose a completed hall');g.soundRecall(command.hall);return{accepted:true,reason:g.state.banner||'Recall issued'};
    case 'production-control':{
     const project=g.state.production?.projects.find(p=>p.id===command.projectId&&p.team===0);if(!project)return no('Original paid project unavailable');
@@ -419,8 +420,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'town-speciality':{const r=setHallSpeciality(g,command.hall,command.speciality??null);return {accepted:r.ok,reason:r.reason};}
    case 'arm-town':{
     const hall=g.state.buildings.find(b=>b.id===command.hall&&b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!hall)return no('Choose a completed town hall');
-    const pool=g.state.units.filter(u=>u.team===0&&u.hp>0&&(command.empire||u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<70));
-    g.callToArms(0,Infinity,pool);return {accepted:true,reason:g.state.banner||'Arming ordered'};
+    armTownDefense(g,hall,command.empire);return {accepted:true,reason:g.state.banner||'Arming ordered'};
    }
    case 'town-auto':{
     const record=g.state.settlements?.halls.find(h=>h.hall===command.hall&&!h.intent&&h.stage!=='breakaway');
@@ -530,7 +530,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'build-household':{building:v=>v==='pen'||v==='tailor'},
   'advisor-mode':{advisor:v=>ADVISORS.includes(v as Advisor),mode:v=>['off','advise','auto'].includes(v as string)},
   'set-full-autonomy':{enabled:bool},
-  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{hall:optionalId},recall:{hall:optionalId},
+  'set-auto-work':{enabled:bool},'set-route-switches':{routes:v=>v===undefined||bool(v),waystations:v=>v===undefined||bool(v),raiders:v=>v===undefined||bool(v)},'defense-horn':{hall:optionalId,empire:v=>v===undefined||bool(v)},recall:{hall:optionalId},
   'production-control':{projectId:id,action,unitId:optionalId},'dairy-clean':{projectId:id,unitId:optionalId},'dairy-discard':{projectId:id},
   'assign-job':{job:v=>['food','wood','stone','copper','iron','hold','hunt','drill','rest','auto'].includes(v as string)},
   'mine-node':{ore:v=>v==='copper'||v==='iron',nodeId:id},

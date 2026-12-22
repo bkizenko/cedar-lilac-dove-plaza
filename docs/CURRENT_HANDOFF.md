@@ -95,3 +95,8 @@ The [offline model room](Hearthwild-Model-Room.html) bundles the original H stud
 - Performance: avoid rebuilding vegetation on every worker snapshot; index work sites, cull offscreen cargo, reduce hover raycasts and expensive high-speed refresh, and allow worker-hosted adaptive graphics.
 - 24 focused economy/hall/score checks passed; 16/17 rendering/pose checks passed, with one pre-existing pen recipe pose gap. Live frame rate not measured.
 - Preserve saves and do not force a refresh. Keep the visual handoff on GitHub, and use Git history descended from the December 20 branch and upstream music.
+
+## Raid and score follow-up
+- Village horns and Arm empire use authoritative dispatch, with a cue in worker-hosted and native play. Reachable defenders rally to threatened halls, local residents react to visible land raiders, and protected distant expeditions are preserved.
+- Conquest-oriented frontier parties can capture a hall after 30 seconds unopposed with at least three surviving fighters. Local buildings transfer; other settlements and civilian ownership remain intact; the existing player occupation path can recapture them.
+- MP3 HTTP range streaming, score recovery/retry and short rests. The existing server process needs a restart for the adapter change (OS denied stop); the client fallback avoids depending on it.

@@ -292,7 +292,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           <GameTooltip title="Workload" description="See planned work, capacity and blocked tasks."><button aria-label="Workload" aria-pressed={statusPane==='work'} onClick={()=>setStatusPane(v=>v==='work'?null:'work')}><ClipboardList/></button></GameTooltip>
           <GameTooltip title="Mark trees" description="Drag over trees to mark them for felling (N)."><button aria-label="Mark trees" aria-pressed={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><TreePine/></button></GameTooltip>
           <GameTooltip title="Home" description="Return the camera to your settlement (F)."><button aria-label="Home" onClick={()=>engine?.focusHome()}><Home/></button></GameTooltip>
-          <GameTooltip title="Defense horn" description="Call nearby adults to take up their available weapons."><button aria-label="Defense horn" onClick={()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}}><Shield/></button></GameTooltip>
+          <GameTooltip title="Defense horn" description="Call nearby adults to take up their available weapons."><button aria-label="Defense horn" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}><Shield/></button></GameTooltip>
           <GameTooltip title="Recall" description="Call people home (V)."><button aria-label="Recall" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}><Compass/></button></GameTooltip>
           <GameTooltip title="Knowledge" description={hud.objective}><button aria-label="Knowledge" onClick={()=>setTechOpen(v=>!v)}><BookOpen/></button></GameTooltip>
         </div>}
@@ -353,7 +353,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
           {engine&&<details className="hud-water-engineering"><summary className="px-2 py-2 cursor-pointer">Water engineering</summary><WaterEngineeringControls engine={engine}/></details>}
           {engine?.game.world.options&&<details><summary className="px-2 py-2 cursor-pointer">World systems</summary><label className="block px-2 py-2"><input type="checkbox" checked={engine.game.world.options.flowFieldVersion===1} onChange={e=>engine.setWorldFeature('flow',e.target.checked)}/> Shared routes</label><label className="block px-2 py-2"><input type="checkbox" checked={engine.game.world.options.tideVersion===2} onChange={e=>engine.setWorldFeature('tides',e.target.checked)}/> Sea tides</label></details>}
           {engine&&<details className="hud-world-setup"><summary className="px-2 py-2 cursor-pointer">New world</summary><WorldSetup engine={engine}/></details>}
-          <button className="px-2 py-2" onClick={()=>{engine?.game.soundDefenseHorn();engine?.pushHud();}}>Defense horn · arm the village</button>
+          <button className="px-2 py-2" onClick={()=>{if(engine)void engine.dispatch({kind:'defense-horn',empire:true});}}>Defense horn · arm the village</button>
           <button className="px-2 py-2" onClick={()=>{engine?.game.soundRecall();engine?.pushHud();}}>Recall horn · V</button>
           <button className="px-2 py-2" title="Plan a bridge on explored banks for recalled or loaded residents cut off by water. Requires materials and builders." onClick={()=>{engine?.game.planReturnCrossing();engine?.pushHud();}}>Plan return crossing</button>
           <button className="px-2 py-2" disabled={!engine||lifecycle.busy} onClick={() => void lifecycle.run(()=>engine!.resumeSaved())}>
