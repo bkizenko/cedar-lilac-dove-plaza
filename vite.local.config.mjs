@@ -9,7 +9,8 @@ export default defineConfig({
   resolve:{tsconfigPaths:true},
   define:{
     __HW_BUILD_COMMIT__:JSON.stringify(execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()),
-    __HW_BUILD_TIME__:JSON.stringify(new Date().toISOString())
+    __HW_BUILD_TIME__:JSON.stringify(new Date().toISOString()),
+    __HW_LOCAL_RELEASE__:JSON.stringify(process.env.HW_LOCAL_RELEASE||'')
   },
   build:{
     outDir:process.env.HW_LOCAL_STATIC || '.play/client-build',

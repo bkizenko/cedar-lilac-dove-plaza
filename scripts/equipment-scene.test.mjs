@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import * as THREE from 'three';
+import {newVisibleScan} from '../src/scene/frameLists.ts';
+import {CANOE} from '../src/scene/canoeModel.ts';
 import {cargoGeo, canoePaddleGeo, haulageGeo, farmToolHeadGeo, unitGeo, deerGeo} from '../src/scene/meshes.ts';
 
 // Import the scene without constructing a renderer or accessing any browser.
@@ -24,11 +26,17 @@ function fixture(){
   view.unitMeshes=new Map([['worker',mesh(unitGeo('worker'))]]);
   view.unitInstanceOwners=new Map();
   view.wildlifeOwners=new Map();
+  // Exercise the same camera, visibility scan and selection inputs as WorldView.
+  view.visibleScan=newVisibleScan();view.viewProj=new THREE.Matrix4();view.viewSphere=new THREE.Sphere();view.viewFrustum=new THREE.Frustum();
+  view.camera=new THREE.PerspectiveCamera(60,16/9,.1,3000);
+  view.camera.position.set(350,800,20);view.camera.lookAt(350,4,15);view.camera.updateMatrixWorld();
+  view.viewFrustum.setFromProjectionMatrix(view.viewProj.multiplyMatrices(view.camera.projectionMatrix,view.camera.matrixWorldInverse));
+  view.dist=800;view.drawBandsNow={peopleFar:3000};view.buildingSelection={visible:false};
   view.rings=mesh(new THREE.PlaneGeometry(),40);view.workRings=mesh(new THREE.PlaneGeometry(),40);
   view.resourceRing=new THREE.Mesh(new THREE.RingGeometry(1,1.2),new THREE.MeshBasicMaterial());
   view.ghost=new THREE.Group();view.ghost.visible=false;
   const person=(id,extra={})=>({id,type:'worker',team:0,hp:40,x:id*5,y:4,z:15,facing:0,carry:0,carryType:null,stride:0,vx:0,vz:0,stature:1,tint:.5,r:.4,order:'gather',militia:false,...extra});
-  const game={state:{units:[],buildings:[],selBld:null,placing:null,time:20,weather:'clear',wildlife:[]},world:{biomes:[],rivers:[],waterY:0},height:()=>4,waterAt:()=>0,visibleAt:(x)=>x<100,exploredAt:(x)=>x<150,travelHeight:()=>4};
+  const game={selectedCritters:[],state:{units:[],buildings:[],selBld:null,placing:null,time:20,weather:'clear',wildlife:[]},world:{biomes:[],rivers:[],waterY:0},height:()=>4,waterAt:()=>0,visibleAt:(x)=>x<100,exploredAt:(x)=>x<150,travelHeight:()=>4};
   return {view,game,person};
 }
 const matrix=(mesh,index=0)=>{const m=new THREE.Matrix4();mesh.getMatrixAt(index,m);return m;};
@@ -115,10 +123,15 @@ test('farm-tool heads use their owner’s body transform and distinct materials,
 test('body and equipment grow for an actual carrier beyond the initial pool',()=>{
   const {view,game,person}=fixture();
   game.state.units=Array.from({length:140},(_,i)=>person(i));
-  game.state.units.push(person(999,{haulage:'cart',carry:20,carryType:'wood'}));
+  game.state.units.push(person(999,{x:700,haulage:'cart',carry:20,carryType:'wood'}));
   view.syncUnits(game);view.syncCargo(game);
   assert.equal(view.unitMeshes.get('worker').count,141);assert.equal(view.unitMeshes.get('worker').instanceMatrix.count,256);
   assert.equal(view.haulageMeshes.get('cart').count,1);assert.equal([...view.cargoMeshes.values()].reduce((n,m)=>n+m.count,0),1);
+  game.state.units.at(-1).x=4995;
+  view.syncUnits(game);view.syncCargo(game);
+  assert.equal(view.unitMeshes.get('worker').count,140,'the distant carrier leaves the frustum');
+  assert.equal(view.haulageMeshes.get('cart').count,0);
+  assert.equal(view.cargoMeshes.get('wood').count,0);
 });
 
 test('finite fresh carcasses lie on their side and exhausted, spoiled or unseen carcasses disappear',()=>{
@@ -143,10 +156,10 @@ test('newly exposed ore grows its render capacity without losing fog or depletio
  const {view,game}=fixture();view.scene=new THREE.Scene();view.treesTrunk=mesh(new THREE.BoxGeometry(),1);view.treesLeaf=mesh(new THREE.BoxGeometry(),1);
  view.copper=mesh(new THREE.BoxGeometry(),1);view.iron=mesh(new THREE.BoxGeometry(),1);view.scene.add(view.copper,view.iron);
  game.state.trees=[];game.state.stones=[];game.state.copper=[{x:0,y:4,z:0,amount:20,scale:1},{x:10,y:4,z:10,amount:40,scale:1},{x:200,y:4,z:10,amount:40,scale:1}];game.state.iron=[];
- const old=view.copper,geometry=old.geometry;let disposed=false;old.addEventListener('dispose',()=>disposed=true);view.syncNature(game);
- assert.equal(view.copper.count,3);assert.equal(view.copper.geometry,geometry);assert.equal(disposed,true);assert.equal(view.scene.children.includes(old),false);
+ const old=view.copper,geometry=old.geometry;let disposed=false;old.addEventListener('dispose',()=>disposed=true);view.syncStaticNature(game);
+ assert.equal(view.copper.count,2,'unexplored new veins take no draw slot');assert.equal(view.copper.geometry,geometry);assert.equal(disposed,true);assert.equal(view.scene.children.includes(old),false);
  const p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();matrix(view.copper,1).decompose(p,q,s);assert.equal(p.x,10);assert.ok(s.x>.9);
- matrix(view.copper,2).decompose(p,q,s);assert.ok(s.x<.01,'unexplored new veins remain hidden');game.state.copper[1].amount=0;view.syncNature(game);matrix(view.copper,1).decompose(p,q,s);assert.ok(s.x<.01,'exhausted veins disappear');
+ game.state.copper[1].amount=0;view.syncStaticNature(game);assert.equal(view.copper.count,1,'exhausted veins disappear');
 });
 
 
@@ -155,6 +168,11 @@ test('distinct cargo silhouettes remain finite and small without per-carrier mes
  for(const kind of ['food','wood','stone','copper','iron']){
   const geo=cargoGeo(kind);geo.computeBoundingBox();
   assert.ok(geo.getAttribute('position').count<=180);
+  if(kind==='wood'){
+    assert.equal(geo.index.count,468,'three logs and two cords retain every facet');
+    assert.equal(geo.getAttribute('uv').count,geo.getAttribute('position').count);
+    assert.ok([...geo.index.array].every(i=>i<geo.getAttribute('position').count));
+  }
   assert.ok([...geo.getAttribute('position').array].every(Number.isFinite));
   shapes.push([...geo.getAttribute('position').array].join(','));geo.dispose();
  }
@@ -163,14 +181,28 @@ test('distinct cargo silhouettes remain finite and small without per-carrier mes
 
 
 test('canoes float with their carrier, portage on land, and pack animals carry cargo without duplicates',()=>{
- const {view,game,person}=fixture();const sailor=person(1,{haulage:'canoe',carry:12,carryType:'wood',y:.16}),handler=person(2,{haulage:'pack',carry:8,carryType:'stone'});
+ const {view,game,person}=fixture();const sailor=person(1,{haulage:'canoe',carry:12,carryType:'wood',y:.16}),handler=person(2,{haulage:'pack',packAnimal:{id:880,species:'goat',hp:30,maxHp:30,scale:1},carry:8,carryType:'stone'});
  game.height=(x)=>x===sailor.x?-2:4;game.state.units=[sailor,handler];view.syncCargo(game);
  assert.equal(view.haulageMeshes.get('canoe').count,1);assert.equal(view.haulageMeshes.get('pack').count,1);
  assert.ok(Math.abs(matrix(view.haulageMeshes.get('canoe')).elements[13]+.12)<.001);assert.equal(matrix(view.haulageMeshes.get('canoe')).elements[12],sailor.x);
  assert.equal([...view.cargoMeshes.values()].reduce((n,m)=>n+m.count,0),2);
  game.height=()=>4;sailor.y=4;view.syncCargo(game);assert.ok(matrix(view.haulageMeshes.get('canoe')).elements[13]>5);
  sailor.hp=0;handler.shelterId=1;view.syncCargo(game);assert.equal(view.haulageMeshes.get('canoe').count,0);assert.equal(view.haulageMeshes.get('pack').count,0);
- for(const kind of ['canoe','pack']){const geo=haulageGeo(kind);assert.ok(geo.getAttribute('position').count<600);assert.ok([...geo.getAttribute('position').array].every(Number.isFinite));geo.dispose();}
+ for(const kind of ['canoe','pack']){
+  const geo=haulageGeo(kind),vertices=geo.getAttribute('position');
+  if(kind==='canoe'){
+   // The dugout replaced the box hull. Two 25 x 11 skins, 2 seats, 9 ribs,
+   // 2 posts. Shared indices keep the full curved silhouette in one draw.
+   assert.ok(vertices.count<=2*25*11+13*8);
+   assert.equal(geo.index.count,3*(24*22*2+13*12));
+   assert.ok([...geo.index.array].every(i=>i<vertices.count));
+   const size=geo.boundingBox.getSize(new THREE.Vector3());
+   assert.ok(Math.abs(size.x-CANOE.beam)<.001);
+   assert.ok(Math.abs(size.z-CANOE.length)<.03);
+  }else assert.ok(vertices.count<600);
+  assert.ok([...vertices.array].every(Number.isFinite));
+  geo.dispose();
+ }
 });
 
 test('ruin cargo reuses bounded shared batches and reveals only currently visible remaining supplies',()=>{
@@ -185,10 +217,14 @@ test('ruin cargo reuses bounded shared batches and reveals only currently visibl
 
 test('armed traders keep visible pack animals and loads in the existing shared batches',()=>{
  const {view,game,person}=fixture();
- game.state.units=[person(1,{type:'spearman',militia:true,caravanArmed:true,haulage:'pack',carry:12,carryType:'wood'})];
+ game.state.units=[person(1,{type:'spearman',militia:true,caravanArmed:true,haulage:'pack',packAnimal:{id:880,species:'goat',hp:30,maxHp:30,scale:1},carry:12,carryType:'wood'})];
  view.syncCargo(game);
  assert.equal(view.haulageMeshes.get('pack').count,1);
  assert.equal(view.cargoMeshes.get('wood').count,1);
+ game.state.units[0].packAnimal.hp=0;view.syncCargo(game);
+ assert.equal(view.haulageMeshes.get('pack').count,0,'a lost pack animal must disappear');
+ game.state.units[0].packAnimal.hp=30;view.syncCargo(game);
+ assert.equal(view.haulageMeshes.get('pack').count,1);
  game.state.units[0].hp=0;view.syncCargo(game);
  assert.equal(view.haulageMeshes.get('pack').count,0);
  assert.equal(view.cargoMeshes.get('wood').count,0);
@@ -207,7 +243,7 @@ test('shared canoe paddles animate only on moving visible boats and disappear wi
 
 
 test('pack animal gait carries its load with it and stops when the handler stops',()=>{
- const {view,game,person}=fixture();const u=person(1,{haulage:'pack',carry:10,carryType:'wood',vx:1});game.state.units=[u];
+ const {view,game,person}=fixture();const u=person(1,{haulage:'pack',packAnimal:{id:880,species:'goat',hp:30,maxHp:30,scale:1},carry:10,carryType:'wood',vx:1});game.state.units=[u];
  view.syncCargo(game);const first=matrix(view.haulageMeshes.get('pack')).toArray(),load=matrix(view.cargoMeshes.get('wood')).toArray();
  u.stride+=.4;view.syncCargo(game);
  assert.notDeepEqual(matrix(view.haulageMeshes.get('pack')).toArray(),first);

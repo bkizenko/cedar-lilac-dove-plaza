@@ -4,7 +4,7 @@ import {cpSync,mkdirSync,openSync,closeSync,writeFileSync,readFileSync,existsSyn
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),folder=resolve(root,'.play');
-const action=process.argv[2]||'start',port=Number(process.env.PLAY_PORT||8086),url=`http://127.0.0.1:${port}/__hearthwild_health`;
+const action=process.argv[2]||'start',port=Number(process.env.PLAY_PORT||8126),url=`http://127.0.0.1:${port}/__hearthwild_health`;
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid play port');
 mkdirSync(folder,{recursive:true});
 if(action==='publish'){

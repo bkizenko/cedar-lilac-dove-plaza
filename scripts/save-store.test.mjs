@@ -12,3 +12,25 @@ test('idb-write-failed: value readable this session, localStorage keeps previous
 test('idb-unavailable: quota error is rethrown, never swallowed',()=>{const l=fakeLocal(50),s=new TieredSaveStorage(()=>l,null,1e9);assert.throws(()=>s.setItem('k','y'.repeat(200)),{name:'QuotaExceededError'});assert.equal(s.status().failures[0].kind,'idb-unavailable');});
 test('idb-read-failed on hydrate is named and the pointer is kept',async()=>{const l=fakeLocal(),i=fakeIdb(),a=new TieredSaveStorage(()=>l,i,1000);a.setItem('k',big);await a.flush();const b=new TieredSaveStorage(()=>l,fakeIdb({failGet:true}),1000);await b.hydrate();assert.equal(b.status().failures[0].kind,'idb-read-failed');assert.ok(b.getItem('k').startsWith(POINTER_PREFIX));});
 test('shrinking back to a small value returns the key to localStorage and clears IndexedDB',async()=>{const l=fakeLocal(),i=fakeIdb(),s=new TieredSaveStorage(()=>l,i,1000);s.setItem('k',big);await s.flush();s.setItem('k','tiny');await s.flush();assert.equal(l.m.get('k'),'tiny');assert.equal(i.m.has('k'),false);assert.equal(s.getItem('k'),'tiny');});
+test('update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes',async()=>{
+ const l=fakeLocal(),i=fakeIdb(),s=new TieredSaveStorage(()=>l,i,1000);
+ s.setItem('k',big);await s.flush();assert.equal(await s.verifyDurable('k',big),true);
+ i.m.set('k','z'.repeat(big.length));assert.equal(s.getItem('k'),big);assert.equal(await s.verifyDurable('k',big),false);
+ i.m.delete('k');assert.equal(await s.verifyDurable('k',big),false);
+ s.setItem('k','small');await s.flush();assert.equal(await s.verifyDurable('k','small'),true);assert.equal(await s.verifyDurable('k','other'),false);
+});
+
+test('boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen',async()=>{
+ const l=fakeLocal(),i=fakeIdb(),key='dawn-of-empire-v17',first=key+':world:first';
+ const a=new TieredSaveStorage(()=>l,i,20);
+ for(let j=0;j<64;j++)a.setItem(key+':world:'+j,big);
+ a.setItem(key,big);a.setItem(first,big+'a');a.setItem(key+':worlds','x'.repeat(55));
+ await a.flush();
+ const b=new TieredSaveStorage(()=>l,i,20);
+ let reads=0;const get=i.get;i.get=k=>{reads++;return get(k);};
+ await b.hydrate();assert.equal(reads,2);assert.equal(b.getItem(key),big);
+ assert.equal(await b.readArchive(first),big+'a');assert.equal(reads,3);
+ assert.equal(b.status().idbKeys.length,2);assert.equal(b.status().failures.length,0);
+ i.m.delete(first);await assert.rejects(b.readArchive(first),/current world is safe/);
+ assert.equal(b.getItem(key),big);
+});

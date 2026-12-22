@@ -20,6 +20,7 @@ test('rolling fields fit close beside other plots without flattening or overlap'
  const g=fixture(),d=BUILDINGS.farm;
  g.height=(x,z)=>15+2*Math.sin((x-30)/3)+.08*(z-40);
  assert.equal(g.placeBuilding('farm',30,40),true);
+ assert.equal(g.placementIssue('farm',30+d.w-1e-9,40),null,'exact adjoining edges tolerate floating point noise');
  assert.match(g.placementIssue('farm',30+d.w-.25,40),/another building/);
  assert.equal(g.placeBuilding('farm',30+d.w+.5,40),true);
 });

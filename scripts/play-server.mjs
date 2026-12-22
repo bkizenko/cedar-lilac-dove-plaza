@@ -50,7 +50,7 @@ export function createPlayServer(root,app){
       if(url.pathname.startsWith('/assets/')){res.writeHead(404);res.end('Asset unavailable');return;}
       const method=req.method||'GET',headers=new Headers();
       for(const [k,v] of Object.entries(req.headers))if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(','):v);
-      const request=new Request('http://127.0.0.1:'+ (process.env.PLAY_PORT||8086)+req.url,{method,headers,...(!['GET','HEAD'].includes(method)?{body:Readable.toWeb(req),duplex:'half'}:{})});
+      const request=new Request('http://127.0.0.1:'+ (process.env.PLAY_PORT||8126)+req.url,{method,headers,...(!['GET','HEAD'].includes(method)?{body:Readable.toWeb(req),duplex:'half'}:{})});
       const response=await app.fetch(request);
       res.writeHead(response.status,Object.fromEntries(response.headers));
       if(req.method==='HEAD'||!response.body){res.end();return;}
@@ -60,7 +60,7 @@ export function createPlayServer(root,app){
   });
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const link=resolve(process.argv[2]||'.play/current'),port=Number(process.env.PLAY_PORT||8086);
+ const link=resolve(process.argv[2]||'.play/current'),port=Number(process.env.PLAY_PORT||8126);
  if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid play port');
  // Hot release switch: when .play/current is repointed at a new complete release, new requests use it within seconds.
  // No restart and no manual step; open villages keep working because hashed assets of older releases are retained.

@@ -17,7 +17,7 @@ function run(args,env={}){
  const r=spawnSync(process.execPath,args,{cwd:root,stdio:'inherit',env:{...process.env,...env}});
  if(r.status!==0)throw Error('Command failed: '+args.join(' '));
 }
-run(['scripts/with-app-env.mjs',join(root,'node_modules/.bin/vite'),'build','--config','vite.local.config.mjs'],{HW_LOCAL_STATIC:staticDir});
+run(['scripts/with-app-env.mjs',join(root,'node_modules/.bin/vite'),'build','--config','vite.local.config.mjs'],{HW_LOCAL_STATIC:staticDir,HW_LOCAL_RELEASE:stamp});
 const html=readFileSync(join(staticDir,'local-play.html'),'utf8');
 if(!/<script\b[^>]*type="module"[^>]*src="\/assets\//.test(html))throw Error('Missing built client entry');
 renameSync(join(staticDir,'local-play.html'),join(staticDir,'index.html'));

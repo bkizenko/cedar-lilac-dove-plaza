@@ -1,4 +1,7 @@
 import test from'node:test';import assert from'node:assert/strict';import * as THREE from'three';
+// Match the live entry point. Loading the fleet before the game traverses a
+// coastal trade cycle before its shared commissioning constants are initialized.
+import '../src/game/sim.ts';
 import{SHIP_DESIGNS,DESIGN_IDS}from'../src/game/navalClasses.ts';
 import{HULL_RECIPES,SHIP_HULL_BUDGET}from'../src/scene/shipHulls.ts';
 import{HullFleet,hullClassGeometry,HULL_ART}from'../src/scene/hullFleet.ts';

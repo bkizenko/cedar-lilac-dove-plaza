@@ -55,7 +55,7 @@ export function refreshBefore(this:WorkBoard,g:Game) {
           continue;
         }
         if (b.type === "farm" && farmAvailable(g, b))
-          add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : reserve<90 ? 100 : 210);
+          add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : reserve<90 ? 100 : phase===0&&b.crop?.planted===0?430:300);
         if (b.type === "dock" && fishingGrounds(g,b).length) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);

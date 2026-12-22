@@ -63,3 +63,55 @@ test('a plane drawn everywhere (the mist sheet) is chunked by its flat position'
  assert.equal(layer.stats.drawn,layer.stats.total,'everything is drawn although nothing is explored');
  const kids=plane.children.filter(c=>c.isMesh);assert.ok(kids.length>=16);assert.equal(kids.reduce((s,k)=>s+k.geometry.drawRange.count/3,0),layer.stats.total);
 });
+
+test('wide and moving cameras keep every potentially visible mist triangle without uploading new indices',()=>{
+ const size=2080,g=new THREE.PlaneGeometry(size,size,64,64),pos=g.attributes.position,source=g.index;
+ for(let i=0;i<pos.count;i++)pos.setZ(i,10+16*Math.cos(pos.getY(i)/80)*Math.sin(pos.getX(i)/79));
+ const plane=new THREE.Mesh(g,new THREE.MeshBasicMaterial({transparent:true}));
+ plane.rotation.x=-Math.PI/2;plane.position.y=.45;
+ const layer=new ExploredDraw(plane,size,false,{plane:true,all:true}),vision=new Uint8Array(16*16);
+ layer.sync(vision,16);
+ const packed=g.index,version=packed.version,cam=new THREE.PerspectiveCamera(38,1280/720,.5,1900);
+ const key=(index,i)=>[index.getX(i),index.getX(i+1),index.getX(i+2)].join(',');
+ const originals=new Set();
+ for(let i=0;i<source.count;i+=3)originals.add(key(source,i));
+ function check(x,z,d,pitch,yaw){
+  cam.position.set(x+Math.sin(yaw)*Math.cos(pitch)*d,11.2+Math.sin(pitch)*d,z+Math.cos(yaw)*Math.cos(pitch)*d);
+  cam.lookAt(x,11.2,z);cam.updateMatrixWorld();
+  const f=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  layer.sync(vision,16);layer.updateView(f);
+  assert.equal(g.index,packed);assert.equal(packed.version,version);
+  const submitted=new Set(),active=[plane,...plane.children].filter(m=>m.visible&&m.geometry.drawRange.count);
+  assert.ok(active.length<=EXPLORED_DRAW_RULES.chunks);
+  for(const m of active){
+   assert.equal(m.geometry.index,packed);assert.equal(m.geometry.attributes.position,pos);
+   const {start,count}=m.geometry.drawRange;
+   for(let i=start;i<start+count;i+=3){
+    const tri=key(packed,i);
+    assert.ok(originals.has(tri)&&!submitted.has(tri),'submit original triangles at most once');
+    submitted.add(tri);
+   }
+  }
+  plane.updateMatrixWorld(true);
+  const points=Array.from({length:pos.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(plane.matrixWorld));
+  const bounds=new THREE.Box3();
+  for(let i=0;i<source.count;i+=3){
+   bounds.makeEmpty();
+   for(let j=0;j<3;j++)bounds.expandByPoint(points[source.getX(i+j)]);
+   if(f.intersectsBox(bounds))assert.ok(submitted.has(key(source,i)),'a culled mist triangle would leave a hole');
+  }
+  return submitted.size;
+ }
+ const wide=check(0,0,520,.38,1.12);
+ assert.ok(wide>0&&wide<originals.size*.6,'wide zoom avoids the old full sheet fallback');
+ assert.ok(check(-760,740,58,.7,3.2)>0);
+ plane.position.x=5000;
+ assert.equal(check(0,0,520,.38,1.12),0,'recompute bounds if the mesh moves');
+ plane.position.x=0;
+ assert.equal(check(0,0,520,.38,1.12),wide);
+ cam.far=8000;cam.updateProjectionMatrix();
+ assert.equal(check(0,0,4300,Math.PI/2,0),originals.size);
+ assert.equal(g.drawRange.count,source.count,'one draw when the whole sheet is visible');
+ assert.equal(check(0,0,520,.38,1.12),wide);
+ layer.release();assert.equal(g.index,source);assert.equal(plane.children.length,0);
+});

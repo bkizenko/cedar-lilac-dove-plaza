@@ -1,4 +1,11 @@
 import { Game } from "../../src/game/sim.ts";
+import {mulberry32} from "../../src/game/rng.ts";
+import assert from 'node:assert/strict';
+// The synthetic workload is a simulation probe. Frame timings come from
+// the rendered local trial, with the population and viewport in its output.
+const matrix=process.argv.includes('--matrix');
+const samples=Number(process.env.HW_SAMPLES??300),warmup=Number(process.env.HW_WARMUP??90);
+assert.ok(Number.isSafeInteger(samples)&&samples>0&&Number.isSafeInteger(warmup)&&warmup>=0);
 const methods = [
   "workerAI",
   "combatAI",
@@ -12,7 +19,8 @@ const methods = [
   "tickRegions",
   "defendHome",
 ];
-for (const population of [50, 150, 300]) {
+for (const population of matrix?[50,175,500,1000]:[50,150,300]) for(const speed of matrix?[1,4,8]:[1]){
+  Math.random=mulberry32(123456);
   const g = new Game();
   g.reset(123456);
   g.enterIsland();
@@ -26,9 +34,12 @@ for (const population of [50, 150, 300]) {
       home.z + Math.floor(i / 15) * 2 + 15,
       0,
     );
-  for (let i = 0; i < 90; i++) g.step(1 / 30);
+  g.state.speed=speed;g.state.paused=false;
+  assert.equal(g.popNow(0),population);
+  for (let i = 0; i < warmup; i++) g.step(1 / 30);
+  const start=g.state.time;
   const costs = {};
-  for (const key of methods) {
+  for (const key of matrix?[]:methods) {
     const original = g[key].bind(g);
     costs[key] = 0;
     g[key] = (...args) => {
@@ -41,20 +52,24 @@ for (const population of [50, 150, 300]) {
     };
   }
   const frames = [];
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < samples; i++) {
     const t = performance.now();
     g.step(1 / 30);
     frames.push(performance.now() - t);
   }
+  assert.deepEqual(g.simulationErrors,[]);
+  assert.ok(g.state.time>start);
   frames.sort((a, b) => a - b);
+  const pct=q=>frames[Math.ceil(samples*q)-1];
   console.log(
     JSON.stringify({
-      population,
+      scope:'synthetic headless',population,speed,warmup,samples,finalPopulation:g.popNow(0),
+      simSeconds:g.state.time-start,overBudget:frames.filter(n=>n>1000/30).length,
       totalUnits: g.state.units.filter((u) => u.hp > 0).length,
-      p50: frames[150],
-      p95: frames[285],
-      p99: frames[297],
-      max: frames[299],
+      p50: pct(.5),
+      p95: pct(.95),
+      p99: pct(.99),
+      max: frames.at(-1),
       average: frames.reduce((a, b) => a + b, 0) / frames.length,
       methodMsPerStep: Object.fromEntries(
         Object.entries(costs).map(([k, v]) => [k, +(v / frames.length).toFixed(3)]),

@@ -35,3 +35,11 @@ test('manned tower shoots sooner than an unmanned one against the same foe',()=>
   t.cd=0;for(let i=0;i<150;i++){g.state.time+=.1;g.updateTowers(.1);}return shots;};
  assert.ok(run(true)>run(false),'crew raise fire rate');
 });
+
+test('a distant raider costs no diplomacy checks and a nearby surrender is respected',()=>{
+ const g=world(),t=tower(g);t.cd=0;
+ const far=g.spawnUnit('spearman',450,450,3),yielded=g.spawnUnit('spearman',20,2,3),near=g.spawnUnit('spearman',20,8,3);
+ yielded.contactSurrender={team:0,until:g.state.time+10};
+ let checks=0,hit;g.isFoe=()=>{checks++;return true;};g.fireArrow=(_,u)=>{hit=u;};
+ g.updateTowers(.1);assert.equal(hit,near);assert.equal(checks,1);assert.ok(far.hp>0);
+});

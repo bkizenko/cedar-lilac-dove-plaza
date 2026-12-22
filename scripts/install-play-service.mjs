@@ -14,7 +14,7 @@ writeFileSync(plist,`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUB
 <key>Label</key><string>${label}</string>
 <key>ProgramArguments</key><array><string>${escape(process.execPath)}</string><string>${escape(resolve(root,'scripts/play-server.mjs'))}</string><string>${escape(resolve(root,'.play/current'))}</string></array>
 <key>WorkingDirectory</key><string>${escape(root)}</string>
-<key>EnvironmentVariables</key><dict><key>PLAY_PORT</key><string>8086</string></dict>
+<key>EnvironmentVariables</key><dict><key>PLAY_PORT</key><string>8126</string></dict>
 <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>5</integer>
 <key>StandardOutPath</key><string>${escape(resolve(root,'.play/server.log'))}</string>
 <key>StandardErrorPath</key><string>${escape(resolve(root,'.play/server.log'))}</string>
@@ -23,4 +23,4 @@ const domain='gui/'+process.getuid();
 try{execFileSync('/bin/launchctl',['bootout',domain+'/'+label],{stdio:'ignore'});}catch{}
 execFileSync('/bin/launchctl',['bootstrap',domain,plist],{stdio:'inherit'});
 execFileSync('/bin/launchctl',['kickstart',domain+'/'+label],{stdio:'inherit'});
-console.log('Stable game service installed on port 8086; it restarts after crashes and at login.');
+console.log('Stable game service installed on port 8126; it restarts after crashes and at login.');

@@ -36,6 +36,7 @@ function fixture() {
     game: decodeGame(original),
     originalGame: null,
     disposed: false,
+    firstPerson:{active:false},
     importSequence: 0,
     autosave: { invalidate() {}, dispose() {} },
     keyboard: { groups: new Map() },
@@ -262,3 +263,48 @@ test("renderer preparation failure preserves the original village and never clai
     assert.equal(e.game.state.seed, 17);
     assert.equal(parseStoredSave(values.get(SAVE_KEY)).state.seed, 17);
   }));
+
+test("named worlds preserve independent exact copies and load without touching primary",()=>storage(async ({values})=>{
+ const {archiveWorld,openSavedWorld,savedWorlds}=await import('../src/game/savedWorlds.ts');
+ const a=await archiveWorld(JSON.stringify(original),'campaign','Old village');
+ const b=await archiveWorld(JSON.stringify(incoming),'lab','Lab world');
+ assert.notEqual(a.id,b.id);
+ assert.equal(savedWorlds().length,2);
+ assert.deepEqual(await openSavedWorld(a.id),JSON.parse(JSON.stringify(original)));
+ assert.deepEqual(await openSavedWorld(b.id),JSON.parse(JSON.stringify(incoming)));
+ assert.equal(values.has(SAVE_KEY),false);
+}));
+test("current Test Lab becomes a normal campaign and preserves both worlds",()=>storage(async ({values})=>{
+ const {savedWorlds,openSavedWorld}=await import('../src/game/savedWorlds.ts');
+ const e=fixture();
+ assert.equal(await e.startTestSession(),true);
+ e.game.state.time+=100;
+ const exact=e.game.state.time;
+ const result=await e.promoteTestSession();
+ assert.match(result,/now your campaign/);
+ assert.equal(e.game.testMode,false);
+ assert.equal(e.originalGame,null);
+ assert.equal(e.game.state.time,exact);
+ assert.equal(parseStoredSave(values.get(SAVE_KEY)).state.time,exact);
+ const worlds=savedWorlds();assert.equal(worlds.length,2);
+ assert.equal((await openSavedWorld(worlds.find(w=>w.source==='lab').id)).state.time,exact);
+ assert.equal((await openSavedWorld(worlds.find(w=>w.source==='campaign').id)).state.time,original.state.time);
+}));
+
+test('dawn screen never saves its unplayed backdrop and a subsequent real switch protects the outgoing village',async()=>storage(async({values,writes})=>{
+ const e=fixture();
+ e.setTitleVisible(true,true);
+ e.requestBackgroundCheckpoint();
+ assert.equal(writes.length,0);
+ const result=await e.importVillage({text:async()=>JSON.stringify(incoming)});
+ assert.equal(result.applied,true);
+ const {savedWorlds,openSavedWorld}=await import('../src/game/savedWorlds.ts');
+ assert.deepEqual(savedWorlds(),[]);
+ e.setTitleVisible(false);
+ e.setTitleVisible(true);
+ const next=await e.importVillage({text:async()=>JSON.stringify(original)});
+ assert.equal(next.applied,true);
+ assert.equal(savedWorlds().length,1);
+ assert.equal((await openSavedWorld(savedWorlds()[0].id)).state.seed,incoming.state.seed);
+ assert.equal(parseStoredSave(values.get(SAVE_KEY)).state.seed,original.state.seed);
+}));

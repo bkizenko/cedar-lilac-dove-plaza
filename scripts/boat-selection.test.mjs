@@ -43,7 +43,8 @@ test('world hull picking follows the rendered instance order and hides unknown f
  const p=v.waterAt(400,300,4);assert.ok(Math.abs(p.y-4)<.001);
  v.terrain=new THREE.Mesh(new THREE.PlaneGeometry(50,50).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial());v.terrain.position.y=3;v.terrain.updateMatrixWorld();
  assert.equal(v.pickBoat(400,300,g),null,'a hill in front of the hull blocks selection');
- g.waterAt=()=>10;v.syncRiverboatMeshes(g);const elevated=new THREE.Matrix4();v.riverboats.getMatrixAt(0,elevated);assert.ok(Math.abs(elevated.elements[13]-9.88)<1e-5,'hull floats at its actual lake elevation');
+ const initial=new THREE.Matrix4();v.riverboats.getMatrixAt(0,initial);
+ g.waterAt=()=>10;v.syncRiverboatMeshes(g);const elevated=new THREE.Matrix4();v.riverboats.getMatrixAt(0,elevated);assert.ok(Math.abs(elevated.elements[13]-initial.elements[13]-(10-.42))<1e-5,'hull floats at its actual lake elevation');
  v.riverboats.geometry.dispose();v.riverboats.material.dispose();v.terrain.geometry.dispose();v.terrain.material.dispose();
 });
 test('left click selects and deselects the hull; sailing clicks use the water surface, not the seabed',()=>{
@@ -105,7 +106,7 @@ test('clicking a green threshing floor ghost places a real unfinished floor',()=
  Object.assign(g.tribe(0),{wood:30,stone:20});
  g.state.placing='threshingFloor';
  let green=false;
- e.game=g;e.pointer={x:20,y:30};e.ghostPos={x:0,z:0};e.pushHud=()=>{};
+ e.game=g;e.placementHistory=[];e.pointer={x:20,y:30};e.ghostPos={x:0,z:0};e.pushHud=()=>{};
  e.view={setLinePreview:()=>{},setFieldSnap:()=>{},groundAt:()=>({x:25.28,z:-20.48}),
   setGhost:(_type,_x,_z,_y,ok)=>{green=ok;}};
  e.updateGhost();assert.equal(green,true);

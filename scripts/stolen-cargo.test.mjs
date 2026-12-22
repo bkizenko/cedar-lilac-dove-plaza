@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {SEGS} from '../src/game/constants.ts';
 import {initializeSurvival} from '../src/game/survivalNeeds.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {markStolenLoad,claimParcel,cargoOwner,droppedParcels,STOLEN_CARGO_RULES} from '../src/game/stolenCargo.ts';
 
 // Controlled fixture: flat dry world, team 0 (the owner) with a finished hall and
@@ -56,12 +56,19 @@ test('the owner’s nearest free adult walks there, picks up, returns to the rea
 
 test('a parcel larger than one carry capacity takes several real trips and conserves every unit',()=>{
  const {g,people,raider}=fixture({adults:1});const before=total(g,'stone'),cap=24;
- // Two carriers fall in the same spot: parcels merge into one 40-unit parcel (cap is 24).
- g.tribe(0).stone-=0;const a=g.spawnUnit('worker',30,-30,0);a.carry=20;a.carryType='stone';a.jobLock=true;a.order='hold';const b=g.spawnUnit('worker',30.5,-30,0);b.carry=20;b.carryType='stone';b.jobLock=true;b.order='hold';
+ // Two carriers fall in the same spot. The unrelated living raider from the
+ // pursuit fixture would sound the defense horn on every approach to the load.
+ g.state.units=g.state.units.filter(u=>u!==raider);
+ const a=g.spawnUnit('worker',30,-30,0);a.carry=20;a.carryType='stone';a.jobLock=true;a.order='hold';const b=g.spawnUnit('worker',30.5,-30,0);b.carry=20;b.carryType='stone';b.jobLock=true;b.order='hold';
  a.hp=0;b.hp=0;g.step(.1);const p=droppedParcels(g)[0];assert.equal(droppedParcels(g).length,1);assert.equal(p.amount,40);
- const runner=people[0];let trips=0,last=0;
- for(let i=0;i<4000&&droppedParcels(g).length+g.state.droppedCargo.trips.length>0;i++){g.state.paused=false;g.step(.1);if(runner.carry>0&&runner.carry!==last){trips++;assert.ok(runner.carry<=cap);}last=runner.carry;}
- assert.equal(droppedParcels(g).length,0);assert.ok(trips>=2,`trips ${trips}`);
+ const runner=people[0],loads=[];let last=0;
+ for(let i=0;i<4000&&droppedParcels(g).length+g.state.droppedCargo.trips.length>0;i++){
+  g.state.paused=false;g.step(.1);
+  if(runner.carry>0&&runner.carry!==last){loads.push(runner.carry);assert.ok(runner.carry<=cap);}
+  last=runner.carry;
+  assert.equal(droppedParcels(g).reduce((n,p)=>n+p.amount,0)+runner.carry+total(g,'stone')-before,40);
+ }
+ assert.equal(droppedParcels(g).length,0);assert.deepEqual(loads,[cap,40-cap]);assert.equal(g.state.droppedCargo.trips.length,0);
  assert.equal(total(g,'stone'),before+40,'all 40 units deposited, none duplicated or lost');assert.equal(g.state.droppedCargo.ledger.deposited,40);assert.deepEqual(g.simulationErrors,[]);
 });
 
@@ -89,15 +96,31 @@ test('save and reload in the middle of retrieval: claim, walk, carry and deposit
 });
 
 test('old saves load: no field means no parcels; malformed state is rejected',()=>{
- const {g,raider}=fixture();assert.equal(g.state.droppedCargo,undefined);const old=JSON.parse(JSON.stringify(encodeGame(g)));assert.ok(!('droppedCargo' in (old.state??old))||true);
- assert.doesNotThrow(()=>decodeGame(old));
- steal(g,raider);raider.hp=0;g.step(.1);const bad=()=>{const d=JSON.parse(JSON.stringify(encodeGame(g)));return d;};
- const find=d=>d.droppedCargo??d.state?.droppedCargo??d.game?.droppedCargo;
- let d=bad();let root=find(d);assert.ok(root,'save carries the optional field when parcels exist');
- root.parcels[0].amount=-3;assert.throws(()=>decodeGame(d));
- d=bad();find(d).parcels[0].kind='gold';assert.throws(()=>decodeGame(d));
- d=bad();find(d).parcels[0].claimedBy=999999;assert.throws(()=>decodeGame(d));
- d=bad();find(d).trips=[{unitId:999999,team:0,phase:'return',startedAt:0,deadline:5,originX:0,originZ:0,owner:0,finder:false}];assert.throws(()=>decodeGame(d));
+ const {g,raider}=fixture();assert.equal(g.state.droppedCargo,undefined);const old=JSON.parse(JSON.stringify(encodeGame(g)));
+ assert.ok(!('droppedCargo' in old.state));assert.deepEqual(droppedParcels(decodeGame(old)),[]);
+ steal(g,raider);raider.x=45;raider.hp=0;g.step(.1);
+ assert.equal(g.state.droppedCargo.trips.length,1);
+ const saved=JSON.stringify(encodeGame(g)),copy=()=>JSON.parse(saved);
+ const corrupt=edit=>{
+  const d=copy();edit(d.state.droppedCargo);
+  assert.throws(()=>validateGameSnapshotForWrite(d),/validCoastalTradeState/);
+  assert.throws(()=>decodeGame(d),/validDroppedCargoState/);
+ };
+ corrupt(r=>r.parcels[0].amount=-3);
+ corrupt(r=>r.parcels[0].kind='unknownMetal');
+ corrupt(r=>r.parcels[0].claimedBy=999999);
+ corrupt(r=>r.trips[0].unitId=999999);
+ // Gold is a legitimate bulk trade item. Reject an unknown kind above and
+ // require an actual gold record to survive loading with its amount intact.
+ const gold=copy();gold.state.droppedCargo.parcels[0].kind='gold';
+ const [metal]=droppedParcels(decodeGame(gold));assert.equal(metal.kind,'gold');assert.equal(metal.amount,20);
+ // A dead actor's previously issued id is stale. Release its claim while
+ // keeping all the goods available, without mutating the original save.
+ const stale=copy(),r=stale.state.droppedCargo;
+ r.parcels[0].claimedBy=r.trips[0].unitId=raider.id;
+ const recovered=decodeGame(stale);assert.equal(recovered.state.droppedCargo.trips.length,0);
+ assert.equal(droppedParcels(recovered)[0].claimedBy,undefined);assert.equal(droppedParcels(recovered)[0].amount,20);
+ assert.equal(r.parcels[0].claimedBy,raider.id);validateGameSnapshotForWrite(encodeGame(recovered));
 });
 
 test('two units claiming one parcel never duplicate goods; unreachable and ineligible claims record reasons',()=>{
@@ -124,4 +147,15 @@ test('end to end: owners chase a nearby thief, kill it, and bring the stolen loa
  drive(g,300,()=>g.state.droppedCargo.ledger.deposited>=20);
  assert.equal(g.state.units.some(u=>u.id===raider.id),false,'thief died');assert.equal(g.state.droppedCargo.ledger.deposited,20);assert.equal(total(g,'wood'),before,'every stolen unit returned, none duplicated');
  assert.equal(droppedParcels(g).length,0);assert.equal(g.state.droppedCargo.trips.length,0);
+});
+
+test('simultaneous parcels reserve distinct adults in stable order and respect unavailable hands',()=>{
+ const {g,raider,people}=fixture({adults:3});
+ const other=g.spawnUnit('spearman',raider.x,raider.z,3);
+ people[0].jobLock=true;
+ for(const u of [raider,other]){u.x=14;u.z=-52;steal(g,u,u===raider?"wood":"stone");u.hp=0;}
+ g.step(.1);
+ const parcels=droppedParcels(g).slice().sort((a,b)=>a.id-b.id);
+ assert.deepEqual(parcels.map(p=>p.claimedBy),[people[1].id,people[2].id]);
+ assert.equal(new Set(g.state.droppedCargo.trips.map(t=>t.unitId)).size,2);
 });
