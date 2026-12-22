@@ -8,10 +8,11 @@ import {WALK_SLOPE_COST} from './slopeTiers';
  * discarded whenever the navigation revision changes (any walk-grid rebuild). */
 // A field costs about as much as 5–8 A* calls, so it is built only once a goal has drawn enough
 // requests in one navigation revision to pay for itself (measured: 120 routes 316 ms A* vs 24 ms field).
-export const FLOW_FIELD_RULES={version:1,hotRequests:8,maxFields:8,maxExpansions:140000} as const;
+export const FLOW_FIELD_RULES={version:1,hotRequests:8,maxFields:8,maxExpansions:140000,memoBytes:32*1024*1024,memoEntries:24} as const;
 type Field={goal:number;dist:Float32Array;used:number};
-type OwnerState={revision:number;grids:Map<Uint8Array,{counts:Map<number,number>;fields:Map<number,Field>}>;tick:number;stats:FlowFieldStats};
-export type FlowFieldStats={built:number;hits:number;misses:number;evicted:number;buildMs:number};
+type FieldMemo={grid:Uint8Array;width:number;goal:number;walk:Uint8Array;slope?:Uint8Array;dist:Float32Array;bytes:number};
+type OwnerState={memo:FieldMemo[];memoBytes:number;revision:number;grids:Map<Uint8Array,{counts:Map<number,number>;fields:Map<number,Field>}>;tick:number;stats:FlowFieldStats};
+export type FlowFieldStats={built:number;hits:number;misses:number;evicted:number;buildMs:number;reused:number};
 const owners=new WeakMap<object,OwnerState>();
 /** Integration switch (completion plan: new behaviour behind a switch). Off by default:
  * `flowPath` then always returns null and routing is exactly the historic A*. Codex
@@ -20,7 +21,7 @@ const enabled=new WeakMap<object,boolean>();
 export function setFlowFieldsEnabled(owner:object,on:boolean){enabled.set(owner,on);if(!on)owners.delete(owner);}
 export function flowFieldsEnabled(owner:object){return enabled.get(owner)===true;}
 
-export function flowFieldStats(owner:object):FlowFieldStats{return owners.get(owner)?.stats??{built:0,hits:0,misses:0,evicted:0,buildMs:0};}
+export function flowFieldStats(owner:object):FlowFieldStats{return owners.get(owner)?.stats??{built:0,hits:0,misses:0,evicted:0,buildMs:0,reused:0};}
 export function resetFlowFields(owner:object){owners.delete(owner);}
 
 /** A path in `findPath`'s form (cells after `start`, ending at `goal`), or null so the
@@ -29,17 +30,40 @@ export function flowPath(owner:object,grid:Uint8Array,width:number,start:number,
  if(!flowFieldsEnabled(owner))return null;
  if(start<0||goal<0||start>=grid.length||goal>=grid.length||!grid[goal])return null;
  if(start===goal)return [];
- let st=owners.get(owner);if(!st){st={revision,grids:new Map(),tick:0,stats:{built:0,hits:0,misses:0,evicted:0,buildMs:0}};owners.set(owner,st);}
- if(st.revision!==revision){st.revision=revision;st.grids.clear();}
+ let st=owners.get(owner);if(!st){st={revision,memo:[],memoBytes:0,grids:new Map(),tick:0,stats:{built:0,hits:0,misses:0,evicted:0,buildMs:0,reused:0}};owners.set(owner,st);}
+ if(st.revision!==revision){st.revision=revision;st.grids.clear();st.memo=[];st.memoBytes=0;}
  let g=st.grids.get(grid);if(!g){g={counts:new Map(),fields:new Map()};st.grids.set(grid,g);}
  let field=g.fields.get(goal);
  if(!field){const c=(g.counts.get(goal)??0)+1;g.counts.set(goal,c);if(c<FLOW_FIELD_RULES.hotRequests){st.stats.misses++;return null;}
-  const t=performance.now();field={goal,dist:buildField(grid,width,goal,slope),used:0};st.stats.buildMs+=performance.now()-t;st.stats.built++;
+  const t=performance.now();field={goal,dist:memoField(st,grid,width,goal,slope),used:0};st.stats.buildMs+=performance.now()-t;st.stats.built++;
   let total=0;for(const f of st.grids.values())total+=f.fields.size;
   if(total>=FLOW_FIELD_RULES.maxFields){let oldG:typeof g|null=null,oldK=-1,oldU=Infinity;for(const f of st.grids.values())for(const [k,v] of f.fields)if(v.used<oldU){oldU=v.used;oldK=k;oldG=f;}if(oldG){oldG.fields.delete(oldK);st.stats.evicted++;}}
   g.fields.set(goal,field);}
  field.used=++st.tick;
  const path=extract(grid,width,field.dist,start,goal,slope);if(path)st.stats.hits++;else st.stats.misses++;return path;
+}
+
+// Preserve the eight-live-field LRU and hot-request thresholds exactly. On a
+// logical rebuild, a small second-tier cache may reuse the *pure distance array*
+// of an evicted field. The actual grid and slope bytes must agree with the
+// original build, even for callers that accidentally mutate a grid in place.
+// No extra resident paths, infinite cache, cross-save data or revision staleness.
+function sameBytes(a:Uint8Array,b:Uint8Array){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+function memoField(st:OwnerState,grid:Uint8Array,width:number,goal:number,slope?:Uint8Array){
+ const at=st.memo.findIndex(m=>m.grid===grid&&m.width===width&&m.goal===goal);
+ if(at!==-1){
+  const m=st.memo[at];
+  if((slope===undefined)===(m.slope===undefined)&&sameBytes(grid,m.walk)&&(!slope||sameBytes(slope,m.slope!))){
+   st.memo.splice(at,1);st.memo.push(m);st.stats.reused++;return m.dist;
+  }
+  st.memo.splice(at,1);st.memoBytes-=m.bytes;
+ }
+ const dist=buildField(grid,width,goal,slope),bytes=dist.byteLength+grid.byteLength+(slope?.byteLength??0);
+ if(bytes<=FLOW_FIELD_RULES.memoBytes){
+  while(st.memo.length&&(st.memo.length>=FLOW_FIELD_RULES.memoEntries||st.memoBytes+bytes>FLOW_FIELD_RULES.memoBytes)){st.memoBytes-=st.memo.shift()!.bytes;}
+  st.memo.push({grid,width,goal,walk:grid.slice(),slope:slope?.slice(),dist,bytes});st.memoBytes+=bytes;
+ }
+ return dist;
 }
 
 function buildField(grid:Uint8Array,width:number,goal:number,slope?:Uint8Array){
