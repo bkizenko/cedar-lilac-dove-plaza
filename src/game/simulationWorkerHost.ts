@@ -4,7 +4,14 @@ import {SimulationRenderProjection} from './simulationRenderProjection';
 import {SIMULATION_WORKER_RULES as R,type SimulationClock,type SimulationSessionContext} from './simulationWorkerProtocol';
 import type {EngineDispatchCommand,EngineDispatchResult,EngineSelection} from './engineDispatch';
 
-export const SIMULATION_HOST_RULES={maximumQueuedOperations:128,presentationIntervalSeconds:.2} as const;
+export const SIMULATION_HOST_RULES={maximumQueuedOperations:128,presentationIntervalSeconds:.2,largePresentationIntervalSeconds:.5,maximumPresentationIntervalSeconds:.8} as const;
+/** Full graph copies are for membership, stock and UI; pose buffers still arrive on
+ * every advance. Larger graphs need fewer copies, not fewer simulation ticks. */
+export function presentationIntervalSeconds(units:number,buildings:number,worldSize:number,speed:number){
+ const weight=units+buildings;
+ return weight>=1200||worldSize>2000||speed>=16?SIMULATION_HOST_RULES.maximumPresentationIntervalSeconds:
+  weight>=400||worldSize>1200||speed>=4?SIMULATION_HOST_RULES.largePresentationIntervalSeconds:SIMULATION_HOST_RULES.presentationIntervalSeconds;
+}
 type Options={client?:SimulationWorkerClient;onPresentation?:()=>void;onFault?:(error:Error)=>void};
 /** Experimental owner bridge. No main Game exists or steps here. Not a public option. */
 export class SimulationWorkerHost{
@@ -47,7 +54,7 @@ export class SimulationWorkerHost{
    // Refresh membership/goods only after the native handler has acknowledged the actual mutation.
    try{
     const presentation=await this.client.presentation(false,this.selection);this.clock=presentation.clock;
-    this.recordPresentation(presentation);this.projection.apply(presentation.presentation,presentation.clock);this.onPresentation();
+    this.recordPresentation(presentation);this.projection.apply(presentation.presentation,presentation.clock);this.presentationDebt=0;this.onPresentation();
    }catch(error){this.handleError(error);/* Native acknowledgement is already known; never misreport paid admission as unexecuted. */}
    return{accepted:result.outcome.accepted,reason:result.outcome.reason,projectId:result.outcome.projectId,sequence:result.outcome.sequence,stateRevision:result.clock.stateRevision,epoch};
   });
@@ -56,9 +63,11 @@ export class SimulationWorkerHost{
  advanceWallTime(seconds:number){
   if(!this.ready)return;
   if(!Number.isFinite(seconds)||seconds<0)throw new RangeError('Invalid host frame interval');
-  if(!this.clock?.paused)this.debt+=seconds;
-  this.presentationDebt+=seconds;this.pump();
-  if(this.presentationDebt>=SIMULATION_HOST_RULES.presentationIntervalSeconds)this.requestPresentation();
+  if(!this.clock?.paused){this.debt+=seconds;this.presentationDebt+=seconds;}
+  this.pump();
+  // Commands and selection refresh independently, so a stationary paused village
+  // need not clone its entire state five times a second.
+  if(!this.clock?.paused&&this.presentationDebt>=presentationIntervalSeconds(this.game.state.units.length,this.game.state.buildings.length,this.game.world.size,this.clock?.speed??1))this.requestPresentation();
  }
  readModel(query:EngineReadQuery):Promise<EngineReadReply>{
   const epoch=this.epoch,captured=structuredClone(query);

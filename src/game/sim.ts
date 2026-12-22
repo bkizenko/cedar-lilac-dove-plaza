@@ -289,7 +289,7 @@ import {
   foodDemand,
   isDependent,
 } from "./settlement";
-import { findPath } from "./navigation";
+import { beginSharedRoutes,endSharedRoutes,resetSharedRoutes,findSharedPath } from "./navigation";
 import {walkSlopeGrid,stepPace,climbTire,carrierSlopeGrid} from './walkSlope';
 import {
   AGE_CHOICES,
@@ -571,7 +571,7 @@ export class Game {
 
   /** Apply once per world/reset/load. WeakMap route caches never survive a village replacement. */
   configureFlowFields(){
-    resetFlowFields(this);
+    resetFlowFields(this);resetSharedRoutes(this);
     setFlowFieldsEnabled(this,(this.world.options??this.state?.worldOptions)?.flowFieldVersion===1);
   }
 
@@ -4845,7 +4845,7 @@ export class Game {
         // Claude request 3 (Grok): busy goals share one flow field when switched on (setFlowFieldsEnabled); equal-cost paths, null falls back to A*.
         const slopeCost=this.state.forces&&u.haulage!=="canoe"?carrierSlopeGrid(this,u,WALK):grid===this.walk?walkSlopeGrid(this,WALK):undefined,wheelCost=!!this.state.forces&&!!slopeCost&&slopeCost!==walkSlopeGrid(this,WALK); // F4: carts weight steep cells heavily; flow fields are shared per walk grid, so wheels use A*
         const apart = grid === this.walk && this.workBoard.provablyApart(this, index(u.x, u.z), end); // PERF2: different walkable regions: both A* searches would only exhaust their budget and return null
-        let path = (wheelCost?null:flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost)) ?? (apart?null:findPath(grid, WALK, index(u.x, u.z), end, undefined, slopeCost)) ?? (slopeCost&&!apart?findPath(grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
+        let path = (wheelCost?null:flowPath(this, grid, WALK, index(u.x, u.z), end, this.navRevision, slopeCost)) ?? (apart?null:findSharedPath(this,this.navRevision,grid, WALK, index(u.x, u.z), end, undefined, slopeCost)) ?? (slopeCost&&!apart?findSharedPath(this,this.navRevision,grid, WALK, index(u.x, u.z), end):null), nearest = false; // the slope-weighted search may exhaust its budget on hilly ground: fall back to the plain search rather than leave people standing
         // Coarse cells can close a real body-sized passage in a dense camp.
         // Spend shared navigation budget once; ordinary route following still
         // collision-checks every actual movement with this actor's radius.
@@ -4871,7 +4871,7 @@ export class Game {
           // Charge added ground searches against this step's shared budget;
           // a pending search is not an unreachable job or a stuck resident.
           if(!longJourney){if(this.navBudget<2)return false;this.navBudget-=2;}
-          path=findPath(grid,WALK,index(u.x,u.z),end,u.tradeNeedsId!==undefined?192000:96000,slopeCost);
+          path=findSharedPath(this,this.navRevision,grid,WALK,index(u.x,u.z),end,u.tradeNeedsId!==undefined?192000:96000,slopeCost);
         }
         // A direct ground move remains a valid order when the requested point
         // is across a barrier. Complete it at the closest connected ground.
@@ -4885,7 +4885,7 @@ export class Game {
             if (this.navBudget < 1) return false;
             this.navBudget--;
             end = fallback;
-            path = findPath(grid,WALK,index(u.x,u.z),end,96000,slopeCost);
+            path = findSharedPath(this,this.navRevision,grid,WALK,index(u.x,u.z),end,96000,slopeCost);
             if (path) nearest = true;
           }
         }
@@ -6666,7 +6666,7 @@ export class Game {
           if (tr.tradeCd > 0) tr.tradeCd = Math.max(0, tr.tradeCd - sdt);
         }
         phases?.mark('people');
-        beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);
+        beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
         for (const u of this.state.units) {
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
@@ -6745,7 +6745,7 @@ export class Game {
             updateDefenseNeighbors(this,u);
           }
         }
-        endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);
+        endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         phases?.mark('combat');
         tickRivalActivity(this);
         tickOccupation(this,sdt);
@@ -6856,7 +6856,7 @@ export class Game {
         finishCommandFrame(this,sdt);
         this.checkVictory();
       } catch (err) {
-        endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);
+        endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         this.reportSimulationError("world",err);
       }
     }

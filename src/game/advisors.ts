@@ -1,17 +1,15 @@
 import {towerCrew} from './guardDuty';
 import type {Game} from './sim';
 import type {BldType} from './types';
-import {calendar,foodDemand,reserveSeconds,isDependent,farmAvailable} from './settlement';
-import {foodInventory} from './pantry';
+import {calendar,reserveSeconds,isDependent,farmAvailable} from './settlement';
 import {foodDiagnosis} from './foodDiagnostics';
 import {defenceThreat,wantedArmed,tickAutoDefence,standingGuardTarget} from './autoDefence';
 import {availableToPlanner} from './workCommitments';
 import {buildingCost,assignPlacedConstruction} from './construction';
 import {automaticTradeReady} from './barter';
-import {productionSlots} from './production';
+import {breadExpansionNeed,breadCapacity} from './foodCapacity';
 import {buildingEraIssue} from './methodGates';
 import {seasonSecondsOf} from './calendarPacing';
-import {matchesWorkplace} from './workplaceTypes';
 export const ADVISORS=['food','military','economy','diplomacy'] as const;
 export type Advisor=typeof ADVISORS[number];
 export type AdvisorMode='off'|'advise'|'auto';
@@ -19,13 +17,12 @@ export const advisorMode=(g:Game,id:Advisor):AdvisorMode=>g.state.advisors?.[id]
 const own=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.hp>0);
 export function advisorReport(g:Game){
  const sites=own(g),t=g.tribe(0),p=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner),f=sites.filter(b=>b.type==='farm'&&g.finished(b)),unplanted=f.filter(b=>(b.crop?.planted??0)<.5).length;
- const lots=foodInventory(t),sheaves=t.items?.grainSheaves??0,rough=t.items?.roughGrain??0,flour=t.items?.flour??0,ready=reserveSeconds(g),standing=f.reduce((n,b)=>n+(b.crop?.remaining??0),0);
- const slots=(type:BldType)=>sites.filter(b=>matchesWorkplace(b.type,type)&&g.finished(b)).reduce((n,b)=>n+productionSlots(b),0);
- const thresh=slots('threshingFloor'),ovens=slots('oven'),mills=slots('grindingStone')+slots('watermill')+slots('windmill');
+ const ready=reserveSeconds(g),standing=f.reduce((n,b)=>n+(b.crop?.remaining??0),0);
+ const capacity=breadCapacity(g,0,sites);
  const threat=defenceThreat(g),armed=p.filter(u=>u.militia||u.type!=='worker'&&u.type!=='leader').length;
  const neighbours=g.state.tribes.filter(t=>t.id!==0&&t.id!==3&&t.alive);
- const foodTarget: BldType|null=sheaves+rough>Math.max(32,thresh*100)?'threshingFloor':lots.grain>Math.max(32,mills*100)?'grindingStone':flour>Math.max(16,ovens*60)||lots.grain>100&&!ovens?'oven':null;
- return {food:{line:foodDiagnosis(g)||'Food supply steady',detail:Math.round(ready/60)+' min ready · '+unplanted+'/'+f.length+' unsown · '+Math.floor(standing)+' standing harvest',target:foodTarget},
+ const foodTarget: BldType|null=breadExpansionNeed(g,0,sites);
+ return {food:{line:foodDiagnosis(g)||(foodTarget==='grindingStone'?'Milling capacity is low':foodTarget==='oven'?'Baking capacity is low':'Food supply steady'),detail:Math.round(ready/60)+' min ready · '+unplanted+'/'+f.length+' unsown · '+Math.floor(standing)+' standing harvest · '+Math.round(capacity.milling*60)+' mill / '+Math.round(capacity.baking*60)+' bake / min (est.)',target:foodTarget},
  military:{line:threat.level>=2?'Raid threat · defend now':armed<wantedArmed(g,0,threat)?'Increase trained defenders':'Defence steady',detail:p.filter(u=>u.standingGuard).length+'/'+standingGuardTarget(g)+' guard · '+sites.filter(b=>b.type==='watchtower'&&g.finished(b)&&towerCrew(g,b)>0).length+'/'+sites.filter(b=>b.type==='watchtower'&&g.finished(b)).length+' towers · '+p.filter(u=>u.drill!=null).length+' training'},
  economy:{line:t.stone<20?'Stone reserves low':t.wood<30?'Timber reserves low':sites.some(b=>b.plannedCost)?'Finish funded projects':'Materials steady',detail:sites.filter(b=>b.build<1).length+' builds pending'},
  diplomacy:{line:!neighbours.length?'No living neighbours':g.state.routeOffer?'Trade offer available':'Develop trade contacts',detail:neighbours.length+' living societies'}};

@@ -3,8 +3,36 @@ import {ownedWaterIndexValue,prepareOwnedWaterWorld} from './indexedLocalWater';
 export type LocalWaterBody={kind:'lake';id:string;x:number;z:number;rx:number;rz:number;surfaceY:number;shoreline?:{x:number;z:number}[]}|{kind:'river';id:string;pts:{x:number;z:number;y:number;w?:number}[];width:number;surfaceVersion?:2;startCap?:'round'|'butt';endCap?:'round'|'butt'};
 export type Waterfall={x:number;z:number;upperY:number;lowerY:number;width:number;dx:number;dz:number};
 export type LakeBody=Extract<LocalWaterBody,{kind:'lake'}>;
+/** Frozen V17 shorelines never change. A small strip index returns only edges
+ * intersecting the query's horizontal band. Ray casting retains the original
+ * exact crossing test; arbitrary mutable/test polygons retain the old scan. */
+const LAKE_BANDS=32;
+type LakeEdge={ax:number;az:number;dx:number;dz:number;bz:number};
+type LakeBands={minZ:number;maxZ:number;minX:number;maxX:number;bands:LakeEdge[][]};
+const lakeBands=new WeakMap<LakeBody,LakeBands>();
+function frozenLakeBands(body:LakeBody,path:NonNullable<LakeBody['shoreline']>){
+ let index=lakeBands.get(body);if(index)return index;
+ let minZ=Infinity,maxZ=-Infinity,minX=Infinity,maxX=-Infinity;
+ for(const p of path){minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);}
+ const bands:LakeEdge[][]=Array.from({length:LAKE_BANDS},()=>[]);
+ if(maxZ>minZ)for(let i=0,j=path.length-1;i<path.length;j=i++){
+  const a=path[i],b=path[j];if(a.z===b.z)continue;
+  const edge={ax:a.x,az:a.z,dx:b.x-a.x,dz:b.z-a.z,bz:b.z};
+  const band=(z:number)=>Math.max(0,Math.min(LAKE_BANDS-1,Math.floor((z-minZ)/(maxZ-minZ)*LAKE_BANDS)));
+  for(let k=band(Math.min(a.z,b.z));k<=band(Math.max(a.z,b.z));k++)bands[k].push(edge);
+ }
+ index={minZ,maxZ,minX,maxX,bands};lakeBands.set(body,index);return index;
+}
 export function lakeContains(body:LakeBody,x:number,z:number){
  const path=body.shoreline;if(!path)return ((x-body.x)/body.rx)**2+((z-body.z)/body.rz)**2<=1;
+ if(path.length>=16&&Object.isFrozen(body)&&Object.isFrozen(path)&&Number.isFinite(x)&&Number.isFinite(z)){
+  const existing=lakeBands.get(body);
+  // Only deeply immutable coordinates permit a persistent derived index.
+  if(existing||path.every(Object.isFrozen)){const index=existing??frozenLakeBands(body,path);if(z<index.minZ||z>=index.maxZ||x<index.minX-1e-9||x>index.maxX+1e-9)return false;
+  const band=Math.max(0,Math.min(LAKE_BANDS-1,Math.floor((z-index.minZ)/(index.maxZ-index.minZ)*LAKE_BANDS)));
+  let inside=false;for(const e of index.bands[band])if((e.az>z)!==(e.bz>z)&&x<e.dx*(z-e.az)/e.dz+e.ax)inside=!inside;
+  return inside;}
+ }
  let inside=false;for(let i=0,j=path.length-1;i<path.length;j=i++){
   const a=path[i],b=path[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
  }return inside;

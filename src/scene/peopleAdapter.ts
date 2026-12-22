@@ -30,7 +30,7 @@ import {societyPaletteCached} from '../game/palette/society';
 import {earnedHex} from '../game/palette/rules';
 import {earnSkin,earnLook} from './eraPalette';
 import {lookForSkin,roleOf,LOOKS} from './peopleLook';
-import {CharacterRigLayer,type PeopleSet,type PeopleWorld} from './characterRigLayer';
+import {CharacterRigLayer,type PeopleIdentity,type PeopleSet,type PeopleWorld} from './characterRigLayer';
 import type {ProjectLike,UnitLike} from './characterAnim';
 import {bodyClassFor,type RigGear} from './characterRig';
 
@@ -60,9 +60,9 @@ export class PeopleAdapter{
   if(!c){c=skin?cultureForSkin(skin,seed):cultureForCiv(civForTeam(game.state.seed,team),seed);this.cultures.set(key,c);}return c;
  }
  private build(game:Game):PeopleWorld{
-  const g=game;
+  const g=game,identities=new Map<number,PeopleIdentity>();
   return {time:g.state.time,timeScale:g.state.paused?1:Math.max(1,g.state.speed||1),season:SEASONS[calendar(g).phase]??'summer',era:g.state.age||1,
-   identity:team=>{const earned=societyPaletteCached(g,team);return {culture:this.culture(g,team),teamColor:earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:armorAffiliationColor(g,team),...(this.v1?{}:{look:earnLook(lookOf(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};},
+   identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team);id={culture:this.culture(g,team),teamColor:earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:armorAffiliationColor(g,team),...(this.v1?{}:{look:earnLook(lookOf(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
    gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:unit.garment.condition};const a=wornArmor(g,unit);if(a)gear.armor={kind:a.kind,condition:a.condition};return gear;},
@@ -78,13 +78,22 @@ export class PeopleAdapter{
    aliveIds:()=>this.alive,visible:(x,z)=>g.visibleAt(x,z)};
  }
  /** Start a frame. `living` is every unit with hp>0 (drawn or not), used to tell a death from a unit that just left view. */
- begin(game:Game,camera:THREE.Vector3,quality:'low'|'med'|'high',shadows:boolean,living:readonly Unit[]){
+ begin(game:Game,camera:THREE.Vector3,quality:'low'|'med'|'high',shadows:boolean,living:readonly Unit[],drawn:readonly Unit[]=living){
   if(!this.active)return;
   try{
    this.game=game;this.projects.clear();this.alive.clear();for(const u of living)this.alive.add(u.id);
    for(const p of game.state.production?.projects||[])if(p.actorId!==null&&p.phase!=='lost'&&p.phase!=='complete')this.projects.set(p.actorId,{phase:p.phase,recipe:p.recipe,progress:p.progress,blockedReason:p.blockedReason});
-   {const cap=DETAIL_RULES.maxNearPeople[getDetailLevel()],r0=personLodDistances()[0],ds:number[]=[];for(const u of living){const q=Math.hypot(u.x-camera.x,(u.y??0)-camera.y,u.z-camera.z);if(q<r0)ds.push(q);}
-    if(ds.length>cap){ds.sort((a,b)=>a-b);this.layer!.nearLimit=ds[cap-1]+1e-3;}else this.layer!.nearLimit=Infinity;}
+   {const base=DETAIL_RULES.maxNearPeople[getDetailLevel()],factor=quality==='low'?.5:quality==='med'?.75:1,speed=game.state.paused?1:game.state.speed||1;
+    const cap=Math.max(16,Math.round(base*factor/(speed>=8?2:speed>=4?1.4:1)));
+    // Budget two animated tiers, not only full detail: over-budget mid-distance people
+    // still have genuine pickable silhouettes instead of disappearing.
+    const midCap=cap*2,r0=personLodDistances()[0],r1=personLodDistances()[1],ds:number[]=[];
+    for(const u of drawn){const q=Math.hypot(u.x-camera.x,(u.y??0)-camera.y,u.z-camera.z);if(q<r1)ds.push(q);}
+    ds.sort((a,b)=>a-b);
+    const radius=(n:number,r:number)=>ds.length>n&&ds[n]<r?Math.max(0,ds[n]):Infinity;
+    this.layer!.nearLimit=radius(cap,r0);
+    this.layer!.midLimit=radius(midCap,r1);
+   }
    this.world=this.build(game);this.layer!.beginFrame(this.world,camera,quality,shadows);
   }catch(e){this.fail(e);}
  }

@@ -28,7 +28,8 @@ import {woolBuildWanted,penPlan} from './autoWool';
 import {flintBuildWanted} from './autoFlint';
 import {bronzeBuildWanted} from './autoBronze';
 import {autoHearthCap} from './cerealRules';
-import {holdExtraHearths} from './cerealProcessing';
+import {holdExtraHearths,hearthBacklog} from './cerealProcessing';
+import {breadExpansionNeed} from './foodCapacity';
 import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 import {mindOn,stepRing,towerSpot} from './mind/runtime';
@@ -107,12 +108,12 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(has('warehouse',false)&&!has('smokehouse')&&(t.food||0)>=R.smokehouseFood&&g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&g.finished(b)))out.push('smokehouse');
  // FOOD1: one hearth cooks 4 fish per 16 s, far less than a village eats; seed -1640543864 piled up 470 raw fish beside a 150 s ready reserve and starved in winter.
  // A backlog of raw fish or grain with a thin ready reserve earns another hearth (cooking slots), a few per village, before anything optional.
- {const lots=t.foodLots||{},raw=(lots.fish||0)+(lots.grain||0)+(lots.pulses||0)+(lots.tubers||0),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
+ {const raw=hearthBacklog(g,team),hearths=g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0);
   if(team===0&&raw>=R.rawBacklog&&reserveSeconds(g,team)<R.minReserve+150&&hearths.length<(g.state.worldOptions?.flowFieldVersion===1?(FAM6_RULES.cookSlots?Math.min(4+Math.floor(raw/100),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/100),autoHearthCap(g.popNow(team),raw,true)):Math.min(4+Math.floor(raw/300),1+Math.floor(g.popNow(team)/6)+Math.floor(raw/200),autoHearthCap(g.popNow(team),raw))):Math.min(4,1+Math.floor(g.popNow(team)/6)))&&hearths.every(b=>g.finished(b))&&!holdExtraHearths(g,hearths.length,g.popNow(team)))out.push('hearth');}
  // COOK2: shared-routes Auto villages with raw grain piling up (300+) get a grinding stone, then an oven (milling is 24 s per 4 against 60 by hand and batches are larger), and with raw fish piling up (200+ per smokehouse) more smokehouses so the catch is kept rather than rotting.
  if(team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true){
   const lots=t.foodLots||{},grainRaw=lots.grain||0,fishRaw=lots.fish||0,count=(ty:BldType)=>g.state.buildings.filter(b=>b.team===team&&b.type===ty&&b.hp>0).length;
-  if(grainRaw>=COOK_AUTO.grainForMill&&has('hearth',false)){if(!count('grindingStone'))out.push('grindingStone');else if(has('grindingStone',false)&&!count('oven'))out.push('oven');}
+  if(grainRaw>=COOK_AUTO.grainForMill||(t.items?.flour??0)>=16){const need=breadExpansionNeed(g,team);if(need)out.unshift(need);}
   if(has('smokehouse',false)&&count('smokehouse')<Math.min(COOK_AUTO.maxSmokehouses,1+Math.floor(fishRaw/COOK_AUTO.fishPerSmokehouse))&&(t.wood||0)>=COOK_AUTO.smokeWood)out.push('smokehouse');
  }
  // STAB2 / BT8-5: cooking capacity follows the raw backlog, not only the head-count (pop frozen at 28 with 679 raw waiting stayed capped at four hearths).

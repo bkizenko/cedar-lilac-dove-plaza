@@ -31,3 +31,6 @@ Each group ships as small working releases. First person is deferred behind the 
 - Character and architectural meshes are freed when unused. Fast local publishing runs one client build plus bundle-load smoke checks, preserving the existing save origin. Full regional population abstraction remains separate work.
 
 **Full-era coverage:** [Building and technology gap ledger](ERA_CAPABILITY_COVERAGE.md). Prioritize real functionality, historical methods and original regional visuals; Claude visual task is recorded in `claude/VISUAL-ERA-HANDOFF-2026-12-21.md`.
+
+## Scalability batch · 21 December
+Implemented conservative render residency, crowd LOD and cheaper full-presentation cadence without removing any simulated entities. Shared exact route results and indexed frozen lake shorelines reduce repeated simulation queries. Capacity-driven grain processing and autonomous town workshops continue the food-chain roadmap. Next acceptance: verify real late-game FPS and simulation cadence in target Mac, then implement regional/layered economic simulation without duplicating stock or losing individual identities.

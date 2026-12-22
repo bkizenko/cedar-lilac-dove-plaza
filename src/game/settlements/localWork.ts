@@ -20,7 +20,9 @@ import {dispatchFounders} from './foundingCard';
 import {specialityFamily} from './speciality';
 import {siteReachable} from './siteReach';
 import {fileReport} from '../realm/reports';
-import {beginProduction,productionIssue,PRODUCTION_RECIPES,type ProductionRecipe} from '../production';
+import {beginProduction,productionIssue,PRODUCTION_RECIPES,productionSlots,occupiedProductionSlots,type ProductionRecipe} from '../production';
+import {breadCapacity} from '../foodCapacity';
+import {FOOD_NOURISHMENT,foodInventory} from '../pantry';
 import {housingAdoptionIssue,knowsHousing} from '../housing';
 import {localAuto} from './localPolicy';
 import {localFoodBalance} from './economy';
@@ -47,7 +49,7 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  const rock=s.stones.filter(n=>n.amount>0&&nearby(n)).slice(0,8);
  const fish=s.fish.filter(n=>n.amount>0&&nearby(n)).slice(0,8);
  const clay=!!s.clay?.deposits.some(d=>d.remaining>0&&d.surveyedBy.includes(0)&&nearby(d));
- const meat=(t.foodLots?.meat??0)+(t.foodLots?.fish??0);
+ const meat=(t.items?.rawMeat??0)+(foodInventory(t).fish??0);
  const balance=localFoodBalance(g,h);
  const localShort=balance.hasFoodHistory&&balance.localFood<balance.demandPerMinute*.8;
  const cold=phase===3,short=reserveSeconds(g)<180||localShort,ceiling=row.housing>=row.ceiling&&row.room<=1;
@@ -74,10 +76,23 @@ export function townNeeds(g:Game,h:Building,local:Building[],policy?:StewardPoli
  if(n>=3||cold||meat>0)want('hearth',cold||meat>0||family==='hearth'?112:81,'Cook meals and warm the town');
  if(n>=4)want('warehouse',ceiling?118:family==='roads'||phase===2?106:66,'Keep the harvest close and sheltered');
  if(meat>=4||fish.length&&count('dock'))want('smokehouse',family==='wilds'||phase===2?99:75,'Preserve meat and fish');
- if(count('farm')&&t.cultivated?.includes('grain')){
-  if(!count('threshingFloor'))want('threshingFloor',short?122:family==='fields'||phase===2?98:73,'Thresh the local harvest');
-  else if(!count('grindingStone')&&!count('watermill')&&!count('windmill'))want('grindingStone',short?116:76,'Mill harvested grain');
-  else if(count('well')&&n>=6)want('oven',short?113:70,'Bake bread from local grain');
+ const grainFields=fields.filter(b=>(b.crop?.kind??b.cropType??'grain')==='grain');
+ if(grainFields.length&&t.cultivated?.includes('grain')){
+  // Grain is now cleaned when delivered; we need mills and ovens, not a
+  // dedicated unused threshing floor. Legacy physical-chain tests can still
+  // opt into their original processing rules.
+  const legacy=(globalThis as any).__legacyCereal===true;
+  const mills=count('grindingStone')+count('watermill')+count('windmill'),ovens=count('oven');
+  const capacity=breadCapacity(g,0,local),grainPotential=grainFields.reduce((sum,b)=>sum+farmHarvestEstimate(g,b,1,1,1),0);
+  const desired=Math.min(annual,grainPotential*(FOOD_NOURISHMENT.bread??1))/yearSecondsOf(s)/(FOOD_NOURISHMENT.bread??1);
+  const limit=Math.max(1,Math.ceil(n/6));
+  if(legacy&&!count('threshingFloor'))want('threshingFloor',short?122:family==='fields'||phase===2?98:73,'Thresh the local harvest');
+  else if(!mills)want('grindingStone',short?116:90,'Mill harvested grain');
+  else if(!ovens)want('oven',short?113:87,'Bake bread from local grain');
+  else if(desired>0){
+   if(capacity.milling<desired&&mills<limit)want('grindingStone',short?110:86,'Expand local milling',undefined,count('grindingStone')+1);
+   if(capacity.baking<desired&&ovens<limit)want('oven',short?111:85,'Expand local bread baking',undefined,ovens+1);
+  }
  }
  if(clay||(t.items?.clay??0)>=4){
   if(!count('potter'))want('potter',family==='crafts'?114:63,'Shape clay from a known supply');
@@ -150,10 +165,12 @@ export function reviewTowns(g:Game){
   // Never strip a town of all its gatherers to start another project.
   if(!hands.length&&(free.length>1||free.length===1&&residents.length>=4&&reserveSeconds(g)>300))hands.push(free[0]);
   if(!hands.length)continue;
-  if(emergency)continue;
   const local=buildingsIn(g,scope);
+  // During famine, keep local kitchens open instead of turning off the
+  // entire autonomous town planner. Do not pull workers off food to build.
+  if(emergency){if(g.finished(h))reviewLocalCraft(g,h,local,hands,policy,true);continue;}
   let site=!g.finished(h)&&!h.planPaused&&!h.sitePreparation?.paused&&!h.renovation?h:local.find(b=>hasConstructionWork(b)&&!b.planPaused&&!b.sitePreparation?.paused&&!b.renovation),why='';
-  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!local.some(b=>!g.finished(b))){
+  if(g.finished(h)&&policy?.allow.build!==false&&!site&&!local.some(b=>!g.finished(b)||b.expansion||!!b.renovation)){
    const project=nextSite(g,h,local,policy);site=project?.site;why=project?.why??'';
    if(site){const name=hearthOf(g,h.id)?.name??'A town';fileReport(g,{scope,severity:'info',cause:'settlements:project',text:name+' began '+BUILDINGS[site.type].name.toLowerCase()+' · '+why,jump:site,announce:false});}
   }
@@ -180,35 +197,47 @@ export function reviewTowns(g:Game){
 
 /** Use local workshops instead of asking the ruler to click every production step.
  * Never claim other hall's workers or produce goods without a paid batch. */
-function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[],policy?:StewardPolicy){
- const t=g.tribe(0),n=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===h.id&&!u.prisoner).length;
+export function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[],policy?:StewardPolicy,emergency=false){
+ const t=g.tribe(0),lots=foodInventory(t),n=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===h.id&&!u.prisoner).length;
  const projects=g.state.production?.projects??[],stock=t.items??{},pop=Math.max(1,g.popNow(0));
  const warm=(stock.skinClothes??0)+(stock.leatherClothes??0)+(stock.woolCoat??0)+(stock.hideCoat??0);
  const wants:ProductionRecipe[]=[];
  // Finish edible food before starting more intermediate stock. Prefer higher
  // throughput local infrastructure; productionIssue checks real inputs/skills.
- if((stock.flour??0)>=4)wants.push('bakeBreadBulk','bakeBreadDouble','bakeBreadOven','bakeBread');
- if((t.foodLots?.fish??0)>=4)wants.push('cookFishBulk','cookFish','smokeFish');
+ const hasOven=local.some(b=>b.type==='oven'&&g.finished(b)),hasMill=local.some(b=>['grindingStone','windmill','watermill'].includes(b.type)&&g.finished(b));
+ if((stock.flour??0)>=4)wants.push('bakeBreadBulk','bakeBreadDouble','bakeBreadOven',...(!hasOven?['bakeBread'] as const:[]));
+ if(lots.fish>=4)wants.push('cookFishBulk','cookFish','smokeFish');
  if((stock.rawMeat??0)>=4)wants.push('cookMeatBulk','cookMeat','smokeMeat');
- if((t.foodLots?.grain??0)>=4)wants.push('grindGrainWindmill','grindGrainWatermill','grindGrainBulk','grindGrainDouble','grindGrainStation','grindGrain');
+ const futureFlour=(stock.flour??0)+projects.filter(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost').reduce((sum,p)=>sum+(PRODUCTION_RECIPES[p.recipe].outputs.flour??0),0);
+ const flourTarget=Math.max(4,g.state.buildings.filter(b=>b.team===0&&b.type==='oven'&&g.finished(b)).reduce((sum,b)=>sum+productionSlots(b)*8,0),pop);
+ if(lots.grain>=4){
+   if(emergency||!hasMill&&!hasOven)wants.push('cookPorridge');
+   if(futureFlour<flourTarget)wants.push('grindGrainWindmill','grindGrainWatermill','grindGrainBulk','grindGrainDouble','grindGrainStation',...(!hasMill?['grindGrain'] as const:[]));
+ }
  if((stock.roughGrain??0)>=4)wants.push('winnowCerealFloorBulk','winnowCerealFloorDouble','winnowCerealFloor','winnowCerealHand');
  if((stock.grainSheaves??0)>=4)wants.push('threshCerealFloorBulk','threshCerealFloorDouble','threshCerealFloor','threshCerealHand');
- if(reserveSeconds(g)>=180){
+ if(!emergency&&reserveSeconds(g)>=180){
   if(warm<Math.ceil(pop/8))wants.push('sewWoolCoat','sewFeltCoat','sewHideCoat','sewSkinClothes','sewHideClothes','sewLeatherClothes','feltWool','weaveWool','spinWool','washWool','twistCordage','twistCordageHand');
   if((stock.lightClothes??0)<Math.ceil(pop/8))wants.push('sewLightClothes','sewFibreClothes');
   if((stock.pottery??0)<Math.ceil(pop/3)+4)wants.push('fireClay','dryClayCovered','formClay');
  }
  // Large towns can keep several distinct benches active, small ones one.
  const busy=projects.filter(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost'&&local.some(b=>b.id===p.workplace));
- if(busy.length>=Math.max(1,Math.floor(n/6)))return;
+ let remaining=Math.min(4,Math.max(1,Math.floor(n/(emergency?3:6)))-busy.length,hands.length);
+ if(remaining<=0)return;
  for(const recipe of wants){
-  const r=PRODUCTION_RECIPES[recipe];if(!affordable(g,{wood:r.wood,stone:r.stone,copper:r.copper},policy))continue;
-  const sites=local.filter(b=>g.finished(b)&&matchesWorkplace(b.type,r.workplace)&&!busy.some(p=>p.workplace===b.id));
+  const r=PRODUCTION_RECIPES[recipe],cost={wood:r.wood,stone:r.stone,copper:r.copper};
+  // The local queue adds at most four new batches per visit. Enlarged
+  // workshops can use each free physical bench; existing paid work stays.
+  const sites=local.filter(b=>g.finished(b)&&matchesWorkplace(b.type,r.workplace));
   for(const b of sites){
-   const u=hands.slice(0,4).find(u=>!productionIssue(g,recipe,b.id,u.id));
-   if(!u||!beginProduction(g,recipe,b.id,u.id))continue;
-   chargeBudget(g,policy,{wood:r.wood,stone:r.stone,copper:r.copper});
-   hands.splice(hands.indexOf(u),1);return;
+   while(remaining>0&&affordable(g,cost,policy)&&occupiedProductionSlots(g,b)<productionSlots(b)){
+    const rank=(u:Unit)=>distance(u,b)-(u.profession==='cooking'?80:0)-Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);
+    const u=hands.slice().sort((a,c)=>rank(a)-rank(c)).slice(0,4).find(u=>!productionIssue(g,recipe,b.id,u.id));
+    if(!u||!beginProduction(g,recipe,b.id,u.id))break;
+    chargeBudget(g,policy,cost);hands.splice(hands.indexOf(u),1);remaining--;
+   }
+   if(remaining<=0)return;
   }
  }
 }

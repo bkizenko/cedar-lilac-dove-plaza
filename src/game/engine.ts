@@ -344,6 +344,7 @@ export class Engine {
   hudAcc = 0;
   saveAcc = 0;
   private fastDrawAt=0;
+  private lastDrawCamera:number[]|null=null;
   private frontierCheckAt=0;
   private frontierRetryAt=0;
   private liveReportAt=0;
@@ -1531,6 +1532,21 @@ export class Engine {
   }
 
   private audioProbeAt = 0;
+  private scoreContextAt=0;
+  private scoreContextGame:Game|null=null;
+  private scoreContext:{mood:ReturnType<Game['musicMood']>;age:number;people:number;season:string;night:boolean}|null=null;
+  /** The deck crossfades every frame; expensive threat/population/season sensing
+   * runs five times per second. A game replacement always invalidates the cache. */
+  private updateScore(dt:number){
+    const now=performance.now(),g=this.game;
+    if(!this.scoreContext||this.scoreContextGame!==g||now>=this.scoreContextAt){
+      this.scoreContextGame=g;this.scoreContextAt=now+200;
+      identifyScore(this.audio,g);
+      this.scoreContext={mood:g.musicMood(),age:g.tribe(0).age,people:g.popNow(),season:g.seasonMix().name,night:g.isNight()};
+    }
+    const c=this.scoreContext;
+    this.audio.setMood(c.mood,c.age,c.people,dt,g.state.paused,c.season,c.night);
+  }
   private audioWorld: ReturnType<typeof probeWorld> | null = null;
   /** Procedural score and environment: probe real state at ~2 Hz, feed the mixer every frame. Fails silent. */
   private updateProceduralAudio(dt: number) {
@@ -1545,7 +1561,7 @@ export class Engine {
       const paused = !!this.game.state.paused;
       if (!this.audioWorld || now - this.audioProbeAt > 500) {
         this.audioProbeAt = now;
-        this.audioWorld = probeWorld(this.game, { x: this.view.look.x, z: this.view.look.z, yaw: this.view.yaw, dist: this.view.dist }, this.game.state.seed, paused, this.game.musicMood(), false);
+        this.audioWorld = probeWorld(this.game, { x: this.view.look.x, z: this.view.look.z, yaw: this.view.yaw, dist: this.view.dist }, this.game.state.seed, paused, this.scoreContext?.mood??'peace', false);
       }
       this.audio.updateWorld(dt, { ...this.audioWorld, paused, listener:{x:this.view.look.x,z:this.view.look.z,yaw:this.view.yaw,dist:this.view.dist} });
     } catch {
@@ -1823,16 +1839,7 @@ export class Engine {
         this.simAccumulator=scheduling.pendingSeconds;
         this.profile.recordScheduling(scheduling);
       }
-      identifyScore(this.audio,this.game);
-      this.audio.setMood(
-        this.game.musicMood(),
-        this.game.tribe(0).age,
-        this.game.popNow(),
-        dt,
-        this.game.state.paused,
-        this.game.seasonMix().name,
-        this.game.isNight(),
-      );
+      this.updateScore(dt);
       this.updateProceduralAudio(dt);
       if(this.firstPerson.active||document.hidden){
         this.view.pan.x=0;this.view.pan.z=0;
@@ -1847,17 +1854,23 @@ export class Engine {
       this.updateGhost();
       const speed=this.game.state.speed;
       const fast=speed>=4&&!this.game.state.paused&&!this.firstPerson.active;
-      if(!fast||performance.now()>=this.fastDrawAt){
+      // High speed reduces motion detail only while the camera is stationary.
+      // Camera movement should stay responsive even with 16× selected.
+      const camera=this.view.camera,pose=[camera.position.x,camera.position.y,camera.position.z,camera.quaternion.x,camera.quaternion.y,camera.quaternion.z,camera.quaternion.w,camera.zoom];
+      const cameraMoved=!this.lastDrawCamera||pose.some((v,i)=>Math.abs(v-this.lastDrawCamera![i])>1e-5);
+      if(!fast||cameraMoved||performance.now()>=this.fastDrawAt){
+        this.lastDrawCamera=pose;
         this.fastDrawAt=performance.now()+(speed>=16?125:speed>=8?66:33);
         this.profile.measure('scene',()=>this.view.sync(this.game, dt));
-        this.profile.measure('draw',()=>this.view.render());
+        this.profile.measure('draw',()=>this.view.render(!fast));
+        this.profile.recordRenderer(this.view.latestRenderMetrics);
       }
       if(loadProgress.isLoading())loadProgress.finish(); // first drawn frame ends the loading screen
-      this.profile.recordRenderer(this.view.latestRenderMetrics);
+
       {const n=this.gfx.observe(frameGap);if(n)this.presentationNotice(n.text,5);}
 
       this.hudAcc += dt;
-      if (this.hudAcc > (fast?0.35:0.18)) {
+      if (this.hudAcc > (fast||this.game.state.units.length+this.game.state.buildings.length>=400?0.35:0.18)) {
         this.hudAcc = 0;
         this.profile.measure('interface',()=>this.pushHud());
       }
@@ -1874,7 +1887,11 @@ export class Engine {
         }
       }
       if(now>=this.liveReportAt&&this.game.started&&!this.game.testMode){
-        this.liveReportAt=now+15000;sendLocalGameReport(this.game,this.fps,this.audio.diagnostic());
+        this.liveReportAt=now+15000;
+        try{
+          const {frames,stages,renderer,heap,scheduling}=this.profile.report();
+          sendLocalGameReport(this.game,this.fps,this.audio.diagnostic(),{frames,stages,renderer,heap,scheduling,worker:this.workerHost?.report??null},!!this.workerHost);
+        }catch{/* Diagnostics must never change gameplay. */}
       }
       this.saveAcc += dt;
       if (this.saveAcc > 18) {

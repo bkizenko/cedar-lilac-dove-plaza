@@ -108,3 +108,11 @@ The [offline model room](Hearthwild-Model-Room.html) bundles the original H stud
 - Minimap has an independent map zoom and coordinate conversion.
 - Expedition dispatch automatically recruits and reassigns eligible local adults, delivers carried goods, and hands off personal transport before departure. Bonded animal handlers remain unavailable; the order waits for safe preparation rather than deleting equipment.
 - Targeted regressions: 44 minimap, 2 crew, 22 effects/score; actual speaker playback not yet verified.
+
+## Late-game scalability and independent town food · 21 December
+- Render residency now skips off-screen building geometry and wildlife animation while preserving nearby shadow casters. Crowd LOD budgets scale with quality and high speeds; identity and model work are shared, and off-screen culling cannot create false corpses.
+- Complete presentation packets slow from 5 Hz to 2 Hz in large villages and 1.25 Hz in very large worlds/16×; pose updates and authoritative commands remain separate. Paused sessions avoid periodic full graph copies. Audio context is sampled at 5 Hz while fades remain continuous. High-speed camera movement redraws immediately and intentionally capped frames no longer falsely downscale resolution.
+- Authoritative path searches share bounded exact revision-keyed results, immutable lake shoreline containment uses an exact strip index, and untasked production actors skip irrelevant queries. No saved data or population rules changed.
+- Mills and ovens expand according to actual estimated processing throughput and grain/flour stock. Autonomous local workshops fill multiple benches and favor dedicated tools; emergencies retain food work. Storage is still shared and full independent local inventories are pending.
+- Local performance digest now includes measured draw calls, frame timings, simulation/interface stage timings and optional JS heap estimate. Rendering gains must still be confirmed in the player browser; these are not GPU memory measurements.
+- Next: use the stage timings to choose additional navigation and actor optimizations; establish regional simulation with conserved goods and commandable named people, then independent village inventories and real shipments. Do not claim full regional abstraction or full Game Bible completion yet.

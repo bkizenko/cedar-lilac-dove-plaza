@@ -43,6 +43,7 @@ const hash=(s:string)=>(hashSeed(s)>>>0).toString(36);
 const heldItemGeometry=(item:ItemId,o:RigOutfit,era:number,tier:LodTier,condition?:number)=>{const m=heldItemMesh(item,{skin:o.look?.id,era,lod:tier===0?0:2,shieldKind:o.rendered.shield,condition});if(!m)return null;const g=meshGeometry(m);if(g.boundingSphere)g.boundingSphere.radius=Math.max(g.boundingSphere.radius,1.5);return g;};
 /** A stable signature of one bone's parts and the colours they use, so identical bones of different outfits share one draw. */
 const SIGS=new WeakMap<RigOutfit,Map<string,string>>();
+const FAR_SIGS=new WeakMap<RigOutfit,string>();
 function boneSignature(parts:readonly RigPart[],colors:Record<RigSlot,string>,tier:LodTier){
  const live=parts.filter(p=>p.lod>=tier&&(p.onlyFrom??0)<=tier);return hash(live.map(p=>[p.shape,p.size.join(','),p.pos.join(','),(p.rot??[]).join(','),p.sides??'',p.slot,p.col??colors[p.slot]].join(':')).join('|'));
 }
@@ -59,6 +60,7 @@ export class CharacterRigLayer{
  }
  /** people nearer than this (3-D metres) may use the near tier; the adapter lowers it when more than DETAIL_RULES.maxNearPeople are inside the near radius */
  nearLimit=Infinity;
+ midLimit=Infinity;
  beginFrame(world:PeopleWorld,camera:THREE.Vector3,quality:'low'|'med'|'high',shadows:boolean){
   this.world=world;this.camera.copy(camera);this.shadows=shadows&&quality!=='low';this.frame++;
   for(const v of this.variants.values()){v.count=0;}
@@ -130,7 +132,7 @@ export class CharacterRigLayer{
  write(u:UnitLike,scale:readonly [number,number,number],bob:number,brightness:number,tintHue:number,override?:{pose:Pose;sink:number;outfit?:RigOutfit;cls?:BodyClass;/** held items to show with a review pose (render sheets) */items?:{itemR?:ItemId;itemL?:ItemId};/** a carried load to show with a review pose */carry?:CarryChoice}){
   const w=this.world;if(this.disposed||!w)return false;
   const cls=override?.cls??bodyClassFor(u,w.time);
-  const dx=u.x-this.camera.x,dz=u.z-this.camera.z,dy=u.y-this.camera.y,dist3=Math.hypot(dx,dy,dz),raw=dist3<this.nearLimit?personTierAt(dist3):Math.max(1,personTierAt(dist3)),tier=(override&&raw>1?1:raw) as LodTier;
+  const dx=u.x-this.camera.x,dz=u.z-this.camera.z,dy=u.y-this.camera.y,dist3=Math.hypot(dx,dy,dz),raw=dist3>=this.midLimit?2:dist3<this.nearLimit?personTierAt(dist3):Math.max(1,personTierAt(dist3)),tier=(override&&raw>1?1:raw) as LodTier;
   const outfit=override?.outfit??this.outfitFor(u,cls,w,tier);
   if(!override)this.stats.tiers[tier]++;
   let pose:Pose,itemR=outfit.itemR,itemL=outfit.itemL,carry:CarryChoice|null=null;
@@ -151,11 +153,12 @@ export class CharacterRigLayer{
   if(outfit.look){const ind=override?.outfit?outfit.ind:this.inds.get(u.id)?.ind,hk=outfit.look.body.height;fh=hk*(ind?.height??1);fb=(ind?.build??1)*hk**.35;dirt=ind?.dirt??0;}
   composeEuler(_u,[u.x,y,u.z],[0,u.facing,0],[scale[0]*fb,scale[1]*fh,scale[2]*fb]);
   this.tint.setScalar(brightness*(1-dirt)).offsetHSL((tintHue-.5)*.02,0,0);
-  boneMatrices(pose,cls,this.matrices);
+  if(tier!==2||carry)boneMatrices(pose,cls,this.matrices);
   const col=this.tint;
   if(tier===2){
    // merged silhouette: neutral pose, drawn through the hips matrix of the neutral rig
-   const key=`far|${outfit.key}`,v=this.variant(key,()=>toGeometry(farParts(outfit,w.identity(u.team).culture),[0,0,0],outfit.colors,2));
+   let sig=FAR_SIGS.get(outfit);if(sig===undefined){sig=boneSignature(farParts(outfit,w.identity(u.team).culture),outfit.colors,2);FAR_SIGS.set(outfit,sig);}
+   const key=`far|${sig}`,v=this.variant(key,()=>toGeometry(farParts(outfit,w.identity(u.team).culture),[0,0,0],outfit.colors,2));
    if(!v)return false;this.push(v,_u,col);if(carry)this.drawLoad(carry,2,outfit,col);this.stats.people++;return true;
   }
   for(const b of RIG_BONES){
@@ -184,7 +187,7 @@ export class CharacterRigLayer{
   let draws=0,tris=0;
   for(const [key,v] of this.variants){
    const m=v.mesh;m.count=v.count;m.visible=v.count>0;m.castShadow=this.shadows&&!key.startsWith('far');
-   if(v.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;draws++;tris+=v.count*((m.geometry.attributes.position?.count??0)/3);}
+   if(v.count){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,v.count*16);m.instanceMatrix.needsUpdate=true;if(m.instanceColor){m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,v.count*3);m.instanceColor.needsUpdate=true;}draws++;tris+=v.count*((m.geometry.attributes.position?.count??0)/3);}
   }
   // Release one stale outfit mesh per frame once it is no longer visible.
   // The deterministic outfit generator recreates the same model on demand.

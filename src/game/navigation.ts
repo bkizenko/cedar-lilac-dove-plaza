@@ -100,3 +100,32 @@ export function findPath(
   }
   return null;
 }
+
+/** Share identical A* requests (including exhausted budgets) between residents.
+ * The authoritative walk/vehicle grids are revisioned; each distinct terrain,
+ * carrier slope grid and search budget keeps its exact original answer. Only
+ * Game's actor pass opts in; direct callers may edit arrays without a revision.
+ * Derived memory is capped and discarded with its owner/world. */
+const SHARED_ROUTE_LIMIT=384,SHARED_ROUTE_CELL_LIMIT=48000;
+type SharedRoute={path:readonly number[]|null;cells:number};
+type SharedBucket={grid:Uint8Array;slope:Uint8Array|undefined;width:number;routes:Map<string,SharedRoute>};
+type SharedRoutes={revision:number;active:boolean;buckets:SharedBucket[];count:number;cells:number;hits:number;searches:number};
+const sharedRoutes=new WeakMap<object,SharedRoutes>();
+export function beginSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=true;else sharedRoutes.set(owner,{revision:-1,active:true,buckets:[],count:0,cells:0,hits:0,searches:0});}
+export function endSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=false;}
+export function resetSharedRoutes(owner:object){sharedRoutes.delete(owner);}
+export function sharedRouteStats(owner:object){const r=sharedRoutes.get(owner);return{hits:r?.hits??0,searches:r?.searches??0,entries:r?.count??0,cells:r?.cells??0};}
+export function findSharedPath(owner:object,revision:number,grid:Uint8Array,width:number,start:number,goal:number,budget=24000,slope?:Uint8Array):number[]|null{
+ const r=sharedRoutes.get(owner);if(!r?.active)return findPath(grid,width,start,goal,budget,slope);
+ if(r.revision!==revision){r.revision=revision;r.buckets=[];r.count=r.cells=0;}
+ let bucket=r.buckets.find(b=>b.grid===grid&&b.slope===slope&&b.width===width);
+ if(!bucket){bucket={grid,slope,width,routes:new Map()};r.buckets.push(bucket);}
+ const key=`${start}:${goal}:${budget}`,hit=bucket.routes.get(key);
+ if(hit){r.hits++;return hit.path===null?null:hit.path.slice();}
+ r.searches++;
+ const path=findPath(grid,width,start,goal,budget,slope),cells=path?.length??0;
+ if(cells>SHARED_ROUTE_CELL_LIMIT)return path;
+ if(r.count>=SHARED_ROUTE_LIMIT||r.cells+cells>SHARED_ROUTE_CELL_LIMIT){r.buckets=[bucket];bucket.routes.clear();r.count=r.cells=0;}
+ bucket.routes.set(key,{path:path?.slice()??null,cells});r.count++;r.cells+=cells;
+ return path;
+}

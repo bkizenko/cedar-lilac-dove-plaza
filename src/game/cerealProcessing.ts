@@ -149,6 +149,15 @@ export const grindingRecipes: ProductionRecipe[] = ['grindGrainWatermill','grind
 export const AUTO_HEARTH_RULES={rawFoodUnits:8,reviewSeconds:20,peoplePerHearth:5,maximumHearths:3,backlogPerHearth:24} as const;
 const hearthReviews=new WeakMap<Game['state'],number>();
 export function uncookedFoodUnits(g:Game,team=0){const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);return (lots.fish||0)+(lots.grain||0)+(t.items?.rawMeat||0)+(t.items?.roughGrain||0)+(t.items?.grainSheaves||0);}
+/** A grain backlog is a mill/oven problem once a real bread chain exists;
+ * only fish and meat then request more hearths. Pulses and roots are edible
+ * directly and never require a new kitchen. */
+export function hearthBacklog(g:Game,team=0){
+ const t=g.tribe(team);if(!t)return 0;const lots=foodInventory(t);
+ const sites=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
+ const breadChain=sites.some(b=>b.type==='oven')&&sites.some(b=>['grindingStone','windmill','watermill'].includes(b.type));
+ return lots.fish+(t.items?.rawMeat??0)+(breadChain?0:lots.grain+(t.items?.roughGrain??0)+(t.items?.grainSheaves??0));
+}
 /** FAM9: true when an extra hearth (count at or past the floor) should wait: urgent reserve and a finished hearth with a free cook slot. */
 export function holdExtraHearths(g:Game,count:number,pop:number){
  if(!FAM9_RULES.holdHearthsWhenUrgent||g.state.worldOptions?.flowFieldVersion!==1||g.state.autoWorkEnabled!==true)return false;
@@ -164,13 +173,13 @@ export function planPlayerCookingHearth(g:Game){
  const R=AUTO_HEARTH_RULES,mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),hearths=mine.filter(b=>b.type==='hearth');
  // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.
  if(hearths.some(b=>!g.finished(b)||b.plannedCost))return false;
- const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=uncookedFoodUnits(g,0),want=flow?Math.min(4+Math.floor(raw0/(FAM6_RULES.cookSlots?100:300)),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/(FAM6_RULES.cookSlots?100:200)))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
+ const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length,raw0=hearthBacklog(g,0),want=flow?Math.min(4+Math.floor(raw0/(FAM6_RULES.cookSlots?100:300)),Math.max(Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth))),1+Math.floor(people/6)+Math.floor(raw0/(FAM6_RULES.cookSlots?100:200)))):Math.min(R.maximumHearths,Math.max(1,Math.ceil(people/R.peoplePerHearth)));
  // HOUSE2 (BT13-2): the raw-food term (4 + raw/300 and raw/200) had no ceiling: 50 people with a big raw stock got 12 hearths and packed the ring so no hut site was left. A cook can only keep one hearth, so a shared-routes village keeps at most 1+people/10 hearths (BT15-6: the old minimum of 2 put a second hearth at pop 5-6).
  if(flow&&hearths.length>=(g.state.autoWorkEnabled===true?autoHearthCap(people,raw0,FAM6_RULES.cookSlots):1+Math.floor(people/10)))return false;
  if(hearths.length>=want)return false;
  if(flow&&holdExtraHearths(g,hearths.length,people))return false;
  const hall=mine.find(b=>b.type==='townhall'&&g.finished(b))??(flow?g.campOf(0):undefined);if(!hall)return false;
- if(uncookedFoodUnits(g,0)<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
+ if(raw0<(hearths.length?R.backlogPerHearth*hearths.length:R.rawFoodUnits))return false;
  let point:{x:number;z:number}|null=null;
  // COOK2: with a big raw backlog (Auto, shared routes) the new hearth stands beside the finished storehouse farthest from the existing hearths, so cooks' carrying trips are short.
  if(flow&&g.state.autoWorkEnabled===true&&raw0>=COOK_RULES.nearStoreRaw){

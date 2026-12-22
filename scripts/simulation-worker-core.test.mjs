@@ -1,6 +1,6 @@
 import {shareLocalTransport} from '../src/game/haulage.ts';
 import {applyEngineSelection} from '../src/game/engineDispatch.ts';
-import {SimulationWorkerHost} from '../src/game/simulationWorkerHost.ts';
+import {SimulationWorkerHost,presentationIntervalSeconds} from '../src/game/simulationWorkerHost.ts';
 import {SimulationRenderProjection} from '../src/game/simulationRenderProjection.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -128,6 +128,7 @@ test('actual Worker publishes owned membership/fog/paid goods and owner HUD; mai
   assert.ok(initial.presentation.world);assert.ok(initial.presentation.vision instanceof Uint8Array);assert.ok(initial.presentation.hud);
   projection.apply(initial.presentation,initial.clock);
   assert.equal(projection.game.state.units.length,f.save.state.units.length);
+  assert.equal(projection.game.musicMood(),initial.presentation.musicMood,'combat classification is computed by the authoritative game');
   assert.equal(projection.game.vision.length,initial.presentation.vision.length);
   assert.equal(projection.game.exploredAt(f.save.state.units[0].x,f.save.state.units[0].z),true);
   assert.throws(()=>projection.game.step(1/30),/unavailable/);
@@ -240,4 +241,12 @@ test('actual Worker checkpoints stamp owner time and preserve paid state and iso
   assert.equal(JSON.stringify(f.save),sourceBytes,'original native source village remains byte-identical');
   sessionEpoch++;await assert.rejects(client.initialize(sparseSave,{...context,testMode:false}),errors('invalid-save'));
  }finally{client.dispose();}
+});
+
+test('full presentation cadence scales with village and map size, not fixed simulation ticks',()=>{
+ assert.equal(presentationIntervalSeconds(20,30,1040,1),.2);
+ assert.equal(presentationIntervalSeconds(160,500,1040,1),.5);
+ assert.equal(presentationIntervalSeconds(1000,500,1040,1),.8);
+ assert.equal(presentationIntervalSeconds(20,30,2200,1),.8);
+ assert.equal(presentationIntervalSeconds(20,30,1040,16),.8);
 });
