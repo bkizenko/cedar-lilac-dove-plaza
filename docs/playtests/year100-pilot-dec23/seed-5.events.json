@@ -1,0 +1,80 @@
+[
+  {
+    "kind": "death",
+    "at": 482.6666666666772,
+    "team": 0,
+    "id": 2385,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "explore",
+    "reason": "Mauled by a woolly rhinoceros"
+  },
+  {
+    "kind": "death",
+    "at": 621.8666666666724,
+    "team": 2,
+    "id": 2399,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 145.2021370224157,
+    "job": "food",
+    "order": "move",
+    "reason": "Seeking shelter from invaders"
+  },
+  {
+    "kind": "death",
+    "at": 728.533333333333,
+    "team": 0,
+    "id": 2383,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "attack",
+    "reason": "Militia defending the settlement"
+  },
+  {
+    "kind": "death",
+    "at": 732.2666666666661,
+    "team": 3,
+    "id": 2471,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 1.5113734979098679,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 903.9999999999897,
+    "team": 1,
+    "id": 2390,
+    "cause": "other",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "return",
+    "reason": "Mauled by a wild boar"
+  },
+  {
+    "kind": "death",
+    "at": 949.8666666666537,
+    "team": 3,
+    "id": 2472,
+    "cause": "other",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "move",
+    "reason": "Mauled by a brown bear"
+  }
+]

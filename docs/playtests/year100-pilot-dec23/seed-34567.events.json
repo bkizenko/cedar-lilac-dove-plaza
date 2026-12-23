@@ -1,0 +1,111 @@
+[
+  {
+    "kind": "death",
+    "at": 9.066666666666666,
+    "team": 3,
+    "id": 2396,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 12.266666666666666,
+    "team": 3,
+    "id": 2393,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 14.933333333333332,
+    "team": 1,
+    "id": 2303,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Militia defending the settlement"
+  },
+  {
+    "kind": "death",
+    "at": 15.466666666666665,
+    "team": 3,
+    "id": 2394,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 19.200000000000006,
+    "team": 3,
+    "id": 2395,
+    "cause": "combat",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": null,
+    "order": "attack",
+    "reason": "Repelling an actual attacker"
+  },
+  {
+    "kind": "death",
+    "at": 140.26666666666634,
+    "team": 0,
+    "id": 2300,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "explore",
+    "reason": "Mauled by a wild boar"
+  },
+  {
+    "kind": "death",
+    "at": 598.400000000007,
+    "team": 2,
+    "id": 2312,
+    "cause": "other",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 104.50048993958374,
+    "job": "food",
+    "order": "move",
+    "reason": "Mauled by a wild boar"
+  },
+  {
+    "kind": "war-start",
+    "at": 922.133333333322,
+    "pair": "1:2"
+  },
+  {
+    "kind": "death",
+    "at": 1046.3999999999817,
+    "team": 0,
+    "id": 2298,
+    "cause": "see native player loss journal",
+    "hunger": 0,
+    "thirst": 0,
+    "cold": 0,
+    "job": "food",
+    "order": "explore",
+    "reason": "Mauled by a brown bear"
+  }
+]
