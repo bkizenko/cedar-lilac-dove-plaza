@@ -60,7 +60,15 @@ export function protectedStandingService(g:Game,u:Unit){
 export function canReturnAfterDefense(g:Game,u:Unit){
  return u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
-  (!u.huntOnly||!!u.emergency?.autoArmed||!!u.autoDefenseHunt);
+  (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt);
+}
+// The weapon changes a civilian's unit type until the physical handoff.
+// Only an active return or an actual emergency loan grants work controls.
+export function hasCivilianReturn(g:Game,u:Unit){
+ return !!(u.demobilizing||u.emergency?.autoArmed)&&canReturnAfterDefense(g,u);
+}
+export function civilianWorkEligible(g:Game,u:Unit){
+ return u.type==='worker' ? !u.militia||!protectedStandingService(g,u) : hasCivilianReturn(g,u);
 }
 function finish(g:Game,u:Unit){
  if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||!standDownStoresReached(g,u)||threatened(g,u))return false;

@@ -38,3 +38,25 @@ test('manual stand-down does not strip a standing guard or an already trained ea
  assert.equal(protectedStandingService(g,guard),true);assert.equal(protectedStandingService(g,trained),true);
  standDownMilitia(g);assert.equal(guard.militia,true);assert.equal(trained.militia,true);assert.equal(g.tribe(0).spears,1);assert.equal(guard.demobilizing,undefined);assert.equal(trained.demobilizing,undefined);
 });
+
+test('a new job selected during a return survives a strict save and reload without a second spear',t=>{
+ const g=native(t),home=g.campOf(0);
+ const u=g.state.units.find(a=>a.team===0&&a.type==='worker');
+ g.clearSelect();g.selectEntity(u);g.assignJob('wood');
+ g.soundDefenseHorn();
+ assert.ok(drive(g,30,()=>g.state.units.some(a=>a.emergency?.autoArmed)));
+ const defender=g.state.units.find(a=>a.emergency?.autoArmed);
+ const p=reachable(g,defender,home),foe=g.spawnUnit('worker',p.x,p.z,3);
+ foe.hp=12;foe.order='hold';g.updateVision();
+ g.state.raidCampaign={active:true,adults:5,buildings:0,loss:0,people:g.state.units.filter(v=>v.team===0).map(v=>v.id),sites:[]};
+ g.soundDefenseHorn();
+ assert.ok(drive(g,70,()=>foe.hp<=0&&defender.demobilizing===true),describe(g,defender));
+ g.clearSelect();g.selectEntity(defender);g.assignJob('food');
+ assert.equal(defender.job,'food');assert.equal(defender.demobilizing,true);
+ const loaded=decodeGame(encodeGame(g)),saved=loaded.state.units.find(v=>v.id===defender.id);
+ assert.equal(saved.foodRole,true);assert.equal(saved.job,'food');assert.equal(saved.jobLock,true);
+ assert.equal(loaded.tribe(0).spears,0);loaded.state.paused=false;
+ assert.ok(drive(loaded,100,()=>!saved.militia&&!saved.demobilizing),describe(loaded,saved));
+ assert.equal(saved.job,'food');assert.equal(saved.jobLock,true);assert.equal(saved.foodRole,true);
+ assert.equal(loaded.tribe(0).spears,1);
+});

@@ -209,7 +209,7 @@ import {reconcileTreeWorkers,treeHasRoom} from "./workAllocation";
 import {hasTradeReservation,releaseTradeReservation,reconcileTradeReservations} from "./tradeReservations";
 import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
-import {standDownMilitia,demobilizationAI,approachFallbackBarracks} from './demobilization';
+import {standDownMilitia,demobilizationAI,approachFallbackBarracks,hasCivilianReturn,civilianWorkEligible} from './demobilization';
 import {tickSquads} from './squads';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
@@ -3236,7 +3236,10 @@ export class Game {
   }
 
   assignJob(job: ResKind | "hold" | "hunt" | "drill" | "rest" | "auto") {
-    let units = this.selectedUnits().filter((u) => u.type === "worker" || (job==="hunt"&&u.militia));
+    const civilianOrder=job!=="hold"&&job!=="rest"&&job!=="drill";
+    let units = this.selectedUnits().filter(u=>civilianOrder
+      ? civilianWorkEligible(this,u)||(job==="hunt"&&u.militia)
+      : u.type==="worker");
     if (!units.length) {
       this.banner("Select gatherers first", 1.4);
       return;
@@ -3255,8 +3258,31 @@ export class Game {
       return acceptWorkerCommand(this,u,`assign:${job}`);
     });
     if (!units.length) return;
-    if(job === "rest" || job === "auto") {
+    if(job==="iron"){
+      const gate=resolveGate(this,0,'mine:iron');
+      if(gate!=null){this.banner(gate,3);return;}
+      if(gate===undefined&&(this.tribe(0)?.age??0)<2){this.banner("Iron waits on the Iron Age",1.7);return;}
+    }
+    // Update the saved job without cancelling the alarm, movement or weapon loan.
+    if(civilianOrder){
+      const next=job==="auto"?null:job==="hunt"?"food":job;
+      units=units.filter(u=>{
+        if(!hasCivilianReturn(this,u))return true;
+        u.job=next;
+        u.jobLock=next!==null;
+        u.foodRole=job==="food"||undefined;
+        u.huntOnly=job==="hunt";
+        delete u.autoDefenseHunt;
+        if(u.emergency){
+          u.emergency.job=next;
+          u.emergency.jobLock=u.jobLock;
+        }
+        return false;
+      });
       if(job==="auto"&&this.state.autoWorkEnabled===false)this.setAutoWork(true);
+      if(!units.length){this.banner("Work order saved for after stand-down",2);return;}
+    }
+    if(job === "rest" || job === "auto") {
       this.workBoard.reset();
       for(const u of units){
         this.interruptMission(u);
@@ -3312,14 +3338,6 @@ export class Game {
       return;
     }
 
-    if (job === "iron" && (resolveGate(this,0,'mine:iron')??null)!==null) {
-      this.banner(resolveGate(this,0,'mine:iron')!,3);return;
-    }
-    if (job === "iron" && resolveGate(this,0,'mine:iron')===undefined && (this.tribe(0)?.age ?? 0) < 2) {
-      this.banner("Iron waits on the Iron Age", 1.7);
-      this.onSfx("invalid");
-      return;
-    }
     const priorOwners=new Map(units.map(u=>[u.id,commandOwnerBefore(this,u)]));
     this.workBoard.reset();
     const huntOnly = job === "hunt";
@@ -7090,6 +7108,7 @@ export class Game {
     };
     const ck = this.clockState();
     const units = this.selectedUnits();
+    const workers=units.filter(u=>civilianWorkEligible(this,u));
     let selection: HudSnapshot["selection"] = {
       name: "No selection",
       info: "C: people · B: buildings · H: controls",
@@ -7109,15 +7128,15 @@ export class Game {
         job:
           units.some((u) => u.drill != null)
             ? "drill"
-            : units.find((u) => u.type === "worker")?.order === "hold"
+            : workers[0]?.type === "worker" && workers[0].order === "hold"
               ? "hold"
-              : (units.find((u) => u.type === "worker")?.job ?? null),
+              : (workers[0]?.job ?? null),
       };
     } else if (units.length === 1) {
       const u = units[0];
       const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
         ? u.workReason || "Traveling"
-        : u.emergency
+        : u.emergency||u.demobilizing
         ? u.workReason || "Responding to danger"
         : u.order === "idle" && u.type === "worker"
           ? u.workReason || "Looking for useful work"
@@ -7370,18 +7389,18 @@ export class Game {
       cornerstoneCount: this.state.buildings.filter(b => b.team === 0 && b.hp > 0 && b.type === "cornerstone").length,
       muted: this.muted,
       quality: this.quality,
-      workerSelected: units.filter((u) => u.type === "worker").length,
+      workerSelected: workers.length,
       villageSkills: villageSkillCard(this,0),
       militiaSelected: units.filter(u=>u.militia).length,
       militarySelected: units.filter((u) => u.type !== "worker" && u.type !== "leader").length,
       job:
-        units.some((u) => u.type === "worker" && u.drill != null)
+        workers.some(u=>u.drill!=null)
           ? "drill"
-          : units.find((u) => u.type === "worker")?.order === "hold"
+          : workers[0]?.type === "worker" && workers[0].order === "hold"
             ? "hold"
-            : units.find((u) => u.type === "worker" && u.huntOnly)
+            : workers.find(u=>u.huntOnly)
               ? "hunt"
-              : (units.find((u) => u.type === "worker")?.job ?? null),
+              : (workers[0]?.job ?? null),
       canRaid: this.state.units.some(
         (u) => u.team === 0 && u.type !== "worker" && u.type !== "leader" && u.hp > 0,
       ),
