@@ -1,5 +1,13 @@
 # Continue Hearthwild here
 
+## Latest owner quality loop and rankings · 23 December
+
+Boris directs a recursive observe–orient–decide–act cycle: after each implemented fix, identify at least two concrete adjacent failure/recovery use cases or improvements against design principles and frozen roadmap, deduplicate, prioritize, implement/test the highest-value independent item, publish results safely. Use specialists on separate source areas; builds/tests remain sequential. Do not mistake a longer checklist for progress. Keep trade and strategic civilization intelligence with Claude.
+
+New owner request: settlement standings within each realm and international civilization standings. Reuse Settlement Ledger and its Prestige section; local hall action-first detail stays. Rank by actual occupied residents (registered vs physically nearby), comparable completed-year births/deaths/migration, real output and per-person rates, food/water security, local receipts, construction and defense capacity. Never count shared pantry or assigned people as independent local wealth. An empty hall is empty; show denominators for tiny towns, lack of a full year's census, or unknown results. Local food receipts and wood/stone shipments are attributable; crop potential is not output; production.metrics are global, not per-team/town. Do not parse truncated life-event strings to invent birth/death attribution. Add bounded dated hall/owner event data at actual birth/death/production seams after coordinating Claude ownership. Existing Prestige gives own exact score and foreign observed lower bounds: rank only comparable observations, mark unknowns and dates, or explicitly use public census/postgame data. No hidden omniscience, arbitrary AI prestige target, new top-level action or visual overhaul. See issue #4.
+
+**Physical cavalry recruitment:** [actual costs and raw native tests](playtests/cavalry-dec23/README.md). Queue rider even if no one is mounted; eligible adult physically collects a real penned horse, harnesses and trains it, then becomes the same cavalry resident, paying real costs. Missing route/adults/horse, injury, cancellation, stable loss, death and strict reload handled. 10/10 recruitment and 5/5 adjacent horse checks, tsc pass; no Mac/browser proof or frozen gate closure.
+
 
 ## December 23 — Codex independent gameplay lane
 

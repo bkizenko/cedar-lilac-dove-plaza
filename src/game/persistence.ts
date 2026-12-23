@@ -970,7 +970,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for (const q of b.queue) {
       if (!obj(q) || !(q.unit in UNITS)) fail("!obj(q) || !(q.unit in UNITS)");
       numbers(q, ["t", "max"]);
-      if(q.recruit!==undefined&&(!obj(q.recruit)||q.unit==="worker"||q.unit==="leader"||q.t<0||q.max<=0||q.max>3600||q.t>q.max||q.recruit.adultId!==null&&(!Number.isSafeInteger(q.recruit.adultId)||q.recruit.adultId<1||q.recruit.adultId>=s.nextId)))fail("Invalid unpaid recruitment order");
+      if(q.recruit!==undefined&&(!obj(q.recruit)||q.unit==="worker"||q.unit==="leader"||q.t<0||q.max<=0||q.max>3600||q.t>q.max||q.recruit.adultId!==null&&(!Number.isSafeInteger(q.recruit.adultId)||q.recruit.adultId<1||q.recruit.adultId>=s.nextId)||q.recruit.horseId!==undefined&&(q.unit!=="cavalry"||q.recruit.adultId===null||!Number.isSafeInteger(q.recruit.horseId)||q.recruit.horseId<1||q.recruit.horseId>=s.nextId)))fail("Invalid unpaid recruitment order");
     }
     if (b.rally !== null) {
       if (!obj(b.rally)) fail("!obj(b.rally)");
@@ -1040,7 +1040,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
   if(!validPastureState(s))fail("validPastureState");
   for(const u of s.units){
-    if(u.husbandryWork?.animal!==undefined){const w=u.husbandryWork,a=s.livestock?.find((a:any)=>a.id===w.animal);if(a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.species)||isDraftSpecies(a.species)&&!a.packHarness&&w.stable===undefined||(!isDraftSpecies(a.species)||!!a.packHarness)&&w.stable!==undefined)||w.action==='shear'&&a.species!=='sheep'))fail("a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.spec…");}
+    if(u.husbandryWork?.animal!==undefined){const w=u.husbandryWork,a=s.livestock?.find((a:any)=>a.id===w.animal);if(a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.species)||isDraftSpecies(a.species)&&!a.packHarness&&w.stable===undefined||(!isDraftSpecies(a.species)||!!a.packHarness&&!s.buildings.some((b:any)=>b.id===w.stable&&(b.id===u.recruitingAt||w.paused===true)&&b.queue[0]?.unit==='cavalry'&&b.queue[0]?.recruit?.adultId===u.id&&b.queue[0]?.recruit?.horseId===a.id))&&w.stable!==undefined)||w.action==='shear'&&a.species!=='sheep'))fail("a&&(w.action==='pack'&&(!['goat','horse','cattle','donkey','ox'].includes(a.spec…");}
     for(const w of [u.husbandryWork,u.tamingWork?.pen!==undefined?u.tamingWork:undefined])if(w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(w===u.husbandryWork&&w.phase==='waterReturn'&&(w.waterLiters??0)>0&&w.releaseAfterWater===true)&&!(w===u.husbandryWork&&w.phase==='beddingReturn'&&(w.beddingUnits??0)>0&&w.releaseAfterBedding===true))fail("w&&!s.buildings.some((b:any)=>b.id===w.pen&&b.type==='pen'&&b.team===u.team)&&!(…");
   }
   for (const r of s.routes) {

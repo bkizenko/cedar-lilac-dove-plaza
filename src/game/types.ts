@@ -380,7 +380,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   escortId?: number;
 };
 
-export type QueueItem = { unit: UnitType; t: number; max: number; recruit?:{adultId:number|null} };
+export type QueueItem = { unit: UnitType; t: number; max: number; recruit?:{adultId:number|null;horseId?:number} };
 
 export type Building = {
   continuousMining?: import("./mining").MineKind[];
