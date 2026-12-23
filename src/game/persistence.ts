@@ -1,3 +1,4 @@
+import {restoreReportedDeaths} from './deathCause';
 import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
@@ -1238,5 +1239,6 @@ export function decodeGame(raw:unknown):Game {
   for(const p of g.state.wildCraft?.projects||[])if(p.actorId>0){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindWildCraftLoad(u,p);}
   for(const p of g.state.production?.projects||[])if(p.recipe==='smeltCopper'&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindCopperSmeltLoad(u,p);}
   for(const p of g.state.production?.projects||[])if((p.recipe==='smeltIron'||p.recipe==='consolidateIron')&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindIronSmeltLoad(u,p);}
+  restoreReportedDeaths(g.state.units);
   return g;
 }

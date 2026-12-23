@@ -8,6 +8,11 @@ import {SURVIVAL_RULES} from './survivalNeeds';
 export const DEATH_RULES={hungerGraceSeconds:60,hungerFatalSeconds:160} as const;
 export type DeathCause='thirst'|'cold'|'hunger'|'illness'|'other';
 const noted=new WeakSet<Unit>();
+/** A snapshot retains bodies after death. A new object identity must not create a second loss. */
+export function restoreReportedDeaths(units:Unit[],previous?:Unit[]){
+ const known=previous&&new Set(previous.filter(u=>noted.has(u)).map(u=>u.id));
+ for(const u of units)if(u.hp<=0&&u.team===0&&(!known||known.has(u.id)))noted.add(u);
+}
 export function deathCauseOf(u:Unit):DeathCause{
  const R=SURVIVAL_RULES;
  const score:Record<Exclude<DeathCause,'other'>,number>={

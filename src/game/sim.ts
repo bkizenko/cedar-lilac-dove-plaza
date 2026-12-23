@@ -1,3 +1,4 @@
+import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
@@ -2261,6 +2262,7 @@ export class Game {
 
   /** Commit a fully validated command draft without regenerating the world. */
   commitCommunityState(next:GameState){
+    restoreReportedDeaths(next.units,this.state.units);
     this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.approachHistory=new WeakMap();this.workBoard=new WorkBoard();
     this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
