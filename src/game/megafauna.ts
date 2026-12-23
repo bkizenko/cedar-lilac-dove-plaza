@@ -26,7 +26,7 @@ import {predisposition} from './people';
 import {isRivalTeam} from './factions';
 
 export const MEGAFAUNA_RULES=Object.freeze({
- version:1,acquireSeconds:.5,calmSeconds:20,maxCharges:48,maxHits:48,hitRecentSeconds:8,
+ version:1,acquireSeconds:.5,calmSeconds:20,/** a herd that has driven someone off leaves people alone this long */satisfiedSeconds:90,maxCharges:48,maxHits:48,hitRecentSeconds:8,
  /** metres from any camp: nothing aggressive is placed nearer, so a plain start is safe */campClearAggressive:120,campClear:85,
  spawnAttempts:420,herdSpread:6,/** herds scale with world size over this reference */sizeRef:1560,
  /** isolated landmass: at least this many walk cells, and no camp on it */islandMinCells:60,
@@ -177,7 +177,10 @@ export function tickFaunaCharge(g:Game,c:Critter,dt:number,obstacles:import('./w
    const dmg=Math.round(spec.damage*(.85+animalRand(g.state.seed,c.id,Math.floor(g.state.time*2))*.3));u.hp=Math.max(0,u.hp-dmg);markFatal(u,'wildlife');ch.next=g.state.time+spec.cooldown;
    noteHit(g,st,u,spec.id);u.workReason=`Mauled by a ${spec.label.toLowerCase()}`;g.addFloater(u.x,u.y+2,u.z,`-${dmg}`,'#e98265');if(u.team===0)g.onSfx('hit');
    // an animal defending itself drives the person off and goes; it does not stay to kill, as a hunter would
-   if((spec.temper==='defensive'||spec.id==='boar')&&u.hp<u.maxHp*.7)return end();
+   if((spec.temper==='defensive'||spec.id==='boar')&&u.hp<u.maxHp*.7){
+    for(const m of g.state.wildlife)if(m.species===c.species&&m.hp>0&&Math.hypot(m.x-c.x,m.z-c.z)<=R.herdMetres){delete st.charges[m.id];st.calm[m.id]=g.state.time+R.satisfiedSeconds;}
+    c.vx=0;c.vz=0;return false;
+   }
   }
  }else{
   const dx=u.x-c.x,dz=u.z-c.z,dd=Math.hypot(dx,dz)||1,sp=spec.charge*(.6+.4*clamp(c.hp/c.maxHp));
