@@ -76,7 +76,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'arm':{const room=men(q)*1.6-q.arms,m=q.smith?Math.min(q.metal,work*.6,room):0;q.metal-=m;q.arms+=m+Math.min(room-m,work*.1);return EFFORT*.8;}
   case 'tools':{const per=.35*L,m=Math.min(q.metal,work*.6,(1-q.tools)*per);q.metal-=m;q.tools=Math.min(1,q.tools+m/Math.max(1,per));return EFFORT*.6;}
   case 'wall':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.walls=Math.min(1.5,q.walls+(work*.5+m)/(10+.5*q.pop));return EFFORT;}
-  case 'build':{const m=Math.min(q.wares,work);q.wares-=m;q.renown+=m/20;return EFFORT;}
+  case 'build':{const m=Math.min(q.wares,work);q.wares-=m;q.renown+=m/20/(1+q.renown);return EFFORT;}
   case 'settle':q.land+=6;q.wild+=6;q.beds+=6;q.food-=.3*q.pop;q.towns++;return EFFORT;
   case 'master':q.wares-=4;q.metal-=1.4;if(rng()<.7)q.smith=true;return EFFORT*.6; // the first metal is spent finding out how
   case 'gift':{const f=spareFood(q);if(q.wares>=3){const n=Math.min(6,q.wares*.5);q.wares-=n;o!.wares+=n;}else if(f>=4){q.food-=4;o!.food+=4;}else{q.metal-=2;o!.metal+=2;}
@@ -91,7 +91,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'raid':case 'take':{
    if(q.pact[a.to]){q.pact[a.to]=o!.pact[i]=false;q.broken++;for(let k=0;k<w.p.length;k++)if(k!==i)warm(w.p[k],i,-.35,.1);}
    // force against a people who gave no cause is remembered by everyone who hears of it
-   else if(q.grudge[a.to]<.25){q.broken+=.5;for(let k=0;k<w.p.length;k++)if(k!==i&&k!==a.to)warm(w.p[k],i,-.2,.08);}
+   else if(q.grudge[a.to]<.25){const all=a.v==='take';q.broken+=all?1:.5;for(let k=0;k<w.p.length;k++)if(k!==i&&k!==a.to)warm(w.p[k],i,all?-.35:-.2,all?.15:.08);}
    warm(o!,i,-.5,.45);const won=rng()<oddsOf(w,i,a.to,craft.war)*(a.v==='raid'?1.1:1),hard=a.v==='take'?1:.4;
    q.pop*=1-(won?.05:.14)*hard;q.arms*=1-(won?.15:.45)*hard;
    if(!won){o!.pop*=1-.05*hard;o!.arms*=1-.15*hard;return EFFORT*hard;}
@@ -203,7 +203,7 @@ export function thinker(start:Sketch,me:number,heart:Heart,mind:Mindset,craft:Cr
  let second:Generator<void,void,void>|undefined,done=false;
  return{get left(){return done?0:left+1;},think(n:number){for(;n>0&&!done;n--){if(left>0){one();left--;if(--due<=0||left===0)settle();}else done=!!(second??=reconsider()).next().done;}return done?0:left+1;},
   plan():Plan{
-   const f=first??node0,firsts=[...f.kids.values()].sort((x,y)=>y.node.n-x.node.n),lead=settled[0]?f.kids.get(keyOf(settled[0])):firsts[0],alt=firsts.filter(x=>x!==lead&&x.node.n>4).sort((x,y)=>y.node.sum/y.node.n-x.node.sum/x.node.n)[0];
+   const f=first??node0,firsts=[...f.kids.values()].sort((x,y)=>y.node.n-x.node.n),lead=settled[0]?f.kids.get(keyOf(settled[0])):firsts[0],alt=firsts.filter(x=>x!==lead&&x.node.n>4).slice(0,4).sort((x,y)=>y.node.sum/y.node.n-x.node.sum/x.node.n)[0];
    return{steps:settled.slice(),value:lead?lead.node.sum/lead.node.n:0,expect:forecastOf(start,me,settled,craft,mind,seed^0x5bd1,40).mean,futures:f.n,...(alt?{other:{a:alt.a,value:alt.node.sum/alt.node.n}}:{})};
   }};
 }

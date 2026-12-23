@@ -11,10 +11,12 @@ const line=p=>p.steps.map(a=>a.v+(a.to>=0?a.to:'')).join(' ');
 const hearts=[heart({might:1.8,honour:.1,safe:.3}),heart({plenty:1.8}),heart({renown:1.8}),heart({people:1.8}),heart({safe:1.8,honour:1.2})];
 const metalUse=['arm','tools','master','buyFood','gift'];
 
-test('nobody tells a ruler what copper is for: it digs it because of what it then does with it',()=>{
- let dug=0,used=0;const uses=new Set();
- for(let s=1;s<=3;s++)for(const h of hearts){const p=plan(world({ore:50,smith:true},{bold:.6,arms:5}),h,GREAT,s),i=p.steps.findIndex(a=>a.v==='dig');if(i<0)continue;dug++;const u=p.steps.slice(i+1).find(a=>metalUse.includes(a.v));if(u){used++;uses.add(u.v);}}
- assert.ok(dug>=6,`copper dug in ${dug} of 15 plans`);assert.ok(used>=dug*.8,`used in ${used} of ${dug}`);assert.ok(uses.size>=2,[...uses].join());
+test('nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours',()=>{
+ const threat={bold:.6,arms:5},calm={bold:.05,arms:0,trust:[.7,0]},found={};
+ for(const [k,them] of [['threat',threat],['calm',calm]]){const c=found[k]={dug:0,used:0,arm:0,tools:0};
+  for(let s=1;s<=3;s++)for(const h of hearts){const p=plan(world({ore:50,smith:true},them),h,GREAT,s),i=p.steps.findIndex(a=>a.v==='dig');if(i<0)continue;c.dug++;const u=p.steps.slice(i+1).map(a=>a.v).filter(v=>metalUse.includes(v));if(u.length)c.used++;if(u.includes('arm'))c.arm++;if(u.includes('tools'))c.tools++;}
+  assert.ok(c.dug>=6&&c.used>=c.dug*.7,`${k}: ${JSON.stringify(c)}`);}
+ assert.ok(found.threat.arm/found.threat.dug>found.calm.arm/found.calm.dug&&found.calm.tools/found.calm.dug>found.threat.tools/found.threat.dug,JSON.stringify(found));
 });
 test('the reason given for a step is what is lost without it',()=>{
  const w=world({ore:50,smith:true},{bold:.6,arms:5}),steps=[{v:'dig',to:-1},{v:'tools',to:-1}],h=heart({plenty:1.8});

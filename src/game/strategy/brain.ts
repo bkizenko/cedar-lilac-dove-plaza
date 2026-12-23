@@ -16,6 +16,7 @@ import {societyPower} from '../rivalConquest';
 import {activeCampaign,assessInvasion} from '../rivalInvasion';
 import {observedPartnerStock} from '../tradeNeeds';
 import {dominations} from '../domination';
+import {knownSettlementSite} from '../barter';
 import {yearSecondsOf} from '../calendarPacing';
 import {clamp01,hash32} from '../rulerCore';
 import {registerInvasionModifier} from '../invasionModifiers';
@@ -57,7 +58,7 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Lo
  const me:People={id:team,pop:f.pop,food:f.foodSeconds/(year/2)*f.pop,land:landOf(f,factor),wild:BRAIN.wild,beds:f.beds,ore:ore(),metal:held(g,team,metal)/BRAIN.metalUnit,wares:((tr.wood||0)+(tr.stone||0))/BRAIN.wareUnit,arms:guard(f.pop,societyPower(g,team,false)),
   tools:clamp01(adults.filter(u=>u.farmTool==='copperTools'||u.farmTool==='ironTools').length/Math.max(1,adults.length*.6)),walls:1.2*f.ringClosed,renown:1.5*(f.own.civicWorks??0),towns:f.halls,smith:farmToolRequirement(g,f.age>=2?'ironTools':'copperTools',team)===null,over:over(team),alive:true,bold:rulerOf(g,team)?.ruler?rulerOf(g,team)!.ruler!.traits.boldness/100:.5,broken:0,far:0,
   trust:row(j=>j?societyRelation(g,team,ids[j]).trust:0),grudge:row(j=>j?societyRelation(g,team,ids[j]).grievance:0),pact:row(j=>j>0&&allied(team,ids[j])),met:row(()=>true),
-  seat:row(j=>j>0&&!war.considered.some(x=>x.target===ids[j]&&/not known|ceasefire|peace/.test(x.why??''))),quiet:early?Math.ceil((Number(early[2])-Number(early[1]))/(year/2)):0};
+  seat:row(j=>j>0&&!!knownSettlementSite(g,ids[j],team)&&!war.considered.some(x=>x.target===ids[j]&&/not known|ceasefire|peace/.test(x.why??''))),quiet:early?Math.ceil((Number(early[2])-Number(early[1]))/(year/2)):0};
  // what failed lately is not counted on again until some time has gone by
  const shut:Record<string,number>={};for(const [k,v] of Object.entries(t?.setback??{}))if(v.until>now){const m=/^([a-zA-Z]+)(\d*)$/.exec(k)!,to=m[2]?ids.indexOf(Number(m[2])):-1;if(!m[2]||to>0)shut[keyOf({v:m[1] as Verb,to})]=Math.ceil((v.until-now)/(year/2));}
  const w:Sketch={shut,p:[me,...known.map((r,i)=>{
@@ -195,6 +196,7 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
 }
 export const courseToward=(g:Game,team:number,other:number):Course|undefined=>strategyOf(g.state,team)?.course[other];
 /** War is for those a ruler has resolved to subdue. */
-registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);return !c?0:c==='take'?.9:c==='squeeze'?.6:-Infinity;});
+registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);if(!c&&strategyOf(g.state,from)&&isRivalTeam(from))return -Infinity; // a people the ruler has not even considered is not marched on
+ return !c?0:c==='take'?.9:c==='squeeze'?.6:-Infinity;});
 export {outcome,might};
 export type {Plan};
