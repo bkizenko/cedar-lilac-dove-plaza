@@ -110,6 +110,7 @@ export type EngineDispatchCommand=
  |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
  |{kind:'pause';paused:boolean}|{kind:'speed';speed:SimulationSpeed;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
+ |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
@@ -245,6 +246,14 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     if(!Number.isFinite(command.x)||!Number.isFinite(command.z)||Math.abs(command.x)>g.world.size/2-1||Math.abs(command.z)>g.world.size/2-1||command.attackMove!==undefined&&typeof command.attackMove!=='boolean')return no('Invalid destination');
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.boat));if(units.some(u=>!u))return no('An original land resident is unavailable; this core does not implement hull orders');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);g.issueMove(command.x,command.z,command.attackMove===true);return{accepted:true,reason:'Move issued to original residents'};
+   }
+   case 'attack':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'));
+    if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    const target=(command.targetKind==='unit'?g.state.units:g.state.buildings).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
+    if(!target||!g.visibleAt(target.x,target.z))return no('The original enemy is no longer visible');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);
+    g.issueAttack(target);return{accepted:true,reason:'Attack issued to original residents'};
    }
    case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
    case 'building-repair':{
@@ -564,6 +573,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
+  attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},
   'method-record-purchase':{recordId:id,unitId:optionalId},

@@ -2,6 +2,10 @@
 
 **21 December 2026.** Read [GAME_BIBLE.md](GAME_BIBLE.md), [FEATURE_LEDGER.md](FEATURE_LEDGER.md) and [PLAYTEST_FINDINGS.md](PLAYTEST_FINDINGS.md). The approved direction is long campaigns across mortal reigns, physical work, accessible controls, different starts and societies, and historical cause and effect before speculative eras. User prefers concise updates with screenshots. The published game is a first increment.
 
+## Player combat ownership · 23 December
+
+The owner supersedes the previous work order: stay on main; Claude owns visuals/animation and `src/game/strategy/*`, `societyRuntime.ts`, `rival*.ts`, `rulersRuntime.ts`, `victory.ts`, `irrigation.ts`, `megafauna.ts`. Do not edit those simulation files. First finish player-only combat interaction (see [Dec 22 open record](HEARTHWILD_OPEN_DEC22.md#player-combat-controls--23-december)), then five natural Auto seeds to Year 100 with yearly per-civ CSV and collapse causes; then Bronze only, after the owner provides EVERY-ERA-2026-12-22.md. Preserve all existing saves, art, Dawn Valley sun title and removal of ground markers. No full-gate credit from focused tests.
+
 ## Latest integration handoff · 22 December
 
 Use [HEARTHWILD_OPEN_DEC22.md](HEARTHWILD_OPEN_DEC22.md) for the newest shipping record, documented Mac release identity, matched raid results, seasonal field recovery and ordered acceptance checks. The historical Dec 21 release table below is not the current server identity. Current priority is strict campaign restore, natural water/meal/harvest recovery through repeated raids and winters, then measured mature frame rate and simulation advancement. Do not edit the player's save or trigger a reload; verify port 8126 only on the available Mac. Claude retains visual/animation ownership, and the 37/98 accepted baseline has not changed.

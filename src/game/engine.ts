@@ -1,6 +1,7 @@
 import {simulationSpeed} from './simulationSpeed';
 import {firstPersonGameWorld} from './firstPersonBridgeWorld';
 import {boxRaiderIds} from './raiderSelection';
+import {boxPlayerCombatants,playerCombatant,sameKindOnScreen} from './playerCombatSelection';
 import {activeRaider} from './defense';
 import {scopeIdle,scopePeople} from '../ui/hearth/settlementScope';
 import {sendLocalGameReport} from './liveGameReport';
@@ -250,7 +251,7 @@ export class Engine {
     else this.game.banner(message,seconds);this.pushHud();
   }
   cancelPresentationInteraction(){
-    this.moveMode=false;this.loggingMode=false;this.firebreakMode=false;this.plotStart=null;this.plotPointerStart=null;
+    this.attackMoveArmed=false;this.lastPlayerClick=null;this.moveMode=false;this.loggingMode=false;this.firebreakMode=false;this.plotStart=null;this.plotPointerStart=null;
     this.view.setGhost(null,0,0,0,false);this.view.setLinePreview([]);
     if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
     void this.dispatch({kind:'cancel-interaction'}).catch(error=>this.presentationNotice(error instanceof Error?error.message:String(error),4));
@@ -275,7 +276,7 @@ export class Engine {
   private waterDraft:{state:Game['state'];kind:WaterEngineeringKind;source:WaterEngineeringPoint|null;target:WaterEngineeringPoint|null;plan:ReturnType<typeof previewWaterEngineering>|null}|null=null;
   /** Grok World T3: canal/aqueduct tool. Two world clicks; preview and commit share one planner. */
   beginWaterEngineering(kind:WaterEngineeringKind){
-    this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;this.firebreakMode=false;
+    this.attackMoveArmed=false;this.lastPlayerClick=null;this.game.state.placing=null;this.loggingMode=false;this.moveMode=false;this.firebreakMode=false;
     this.waterDraft={state:this.game.state,kind,source:null,target:null,plan:null};this.updateGhost();this.pushHud();
   }
   cancelWaterEngineering(){this.waterDraft=null;this.pushHud();}
@@ -400,6 +401,8 @@ export class Engine {
   private fpLevelEased=false;
   private simAccumulator = 0;
   moveMode = false;
+  attackMoveArmed = false;
+  private lastPlayerClick:{id:number;at:number;x:number;y:number}|null=null;
   loggingMode = false;
   /** FIRE2: order a water chain to one of the player's burning buildings (a click on it, or the selection panel / Forces card button). Selected workers go first. No-op unless it is burning in a world with fire strategy. */
   fightFire(id:number,crew?:readonly number[]){const f=this.game.state.fires;if(f?.strategy!==1||!f.burning.some(x=>x.bid===id))return null;const r=orderWaterChain(this.game,0,id,crew&&crew.length?crew:undefined);this.game.banner(r.reason,4);this.pushHud();return r;}
@@ -412,7 +415,40 @@ export class Engine {
   private nextHoverAt=0;
   /** Hover card for a building under the cursor (era, condition, repair) via the plain `title`; empty when none. */
   private hoverBuildingTitle(x:number,y:number){const hit=this.view.pickEntity(x,y,this.game);const b=hit?.kind==='building'?this.game.state.buildings.find(v=>v.id===hit.id):undefined;if(!b||b.hp<=0)return "";const t=buildingHoverText(b as never,BUILDINGS[b.type]?.name),fx=this.game.state.fires?fireHoverText(this.game,b):"";return fx?`${t} · ${fx}`:t;}
-  private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,{minx:x0,maxx:x1,miny:y0,maxy:y1},(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
+  private selectPlayerGroup(ids:number[]){
+    if(this.workerHost){if(ids.length>128){this.presentationNotice('This experimental session can select up to 128 fighters at once. Draw a smaller box.',4);return;}this.workerHost.select({selectedUnitIds:ids});}
+    else{this.game.clearSelect();const wanted=new Set(ids);for(const u of this.game.state.units)if(wanted.has(u.id))this.game.selectEntity(u,true);}
+    this.pushHud();
+  }
+  toggleAttackMove(){
+    if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
+    if(!this.game.selectedUnits().some(playerCombatant)||this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft)return;
+    this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
+    this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
+  }
+  private attackMoveClick(cx:number,cy:number){
+    if(!this.attackMoveArmed)return false;
+    this.attackMoveArmed=false;
+    const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
+    const point=this.view.groundAt(cx,cy);
+    if(!ids.length||!point){this.presentationNotice('Select fighters and choose a reachable destination.',3);return true;}
+    if(!this.workerHost&&(ids.length>128||this.game.selectedUnits().length>128)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}
+    else void this.dispatch({kind:'move',unitIds:ids,x:point.x,z:point.z,attackMove:true}).catch(error=>this.presentationNotice(String(error),4));
+    this.pushHud();return true;
+  }
+  private groupDoubleClick(cx:number,cy:number,additive:boolean){
+    if(additive||this.attackMoveArmed||this.moveMode||this.loggingMode||this.firebreakMode||this.waterDraft||this.game.state.placing){this.lastPlayerClick=null;return false;}
+    const hit=this.view.pickEntity(cx,cy,this.game);
+    if(hit?.kind!=='unit'||hit.team!==0){this.lastPlayerClick=null;return false;}
+    const at=performance.now(),previous=this.lastPlayerClick;
+    this.lastPlayerClick={id:hit.id,at,x:cx,y:cy};
+    if(!previous||previous.id!==hit.id||at-previous.at>350||Math.hypot(cx-previous.x,cy-previous.y)>8)return false;
+    this.lastPlayerClick=null;
+    const ids=sameKindOnScreen(this.game.state.units,hit,{minx:0,miny:0,maxx:this.canvas.clientWidth,maxy:this.canvas.clientHeight},(x,y,z)=>this.view.project(x,y,z));
+    if(!ids.length)return false;
+    this.selectPlayerGroup(ids);return true;
+  }
+  private updateDragPreview(alt=false,additive=false){const d=this.drag;if(!d||Math.hypot(d.x-d.sx,d.y-d.sy)<=8){this.view.previewUnitIds=null;return;}const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y),ids=new Set<number>();const bounds={minx:x0,maxx:x1,miny:y0,maxy:y1};const combatIds=this.loggingMode||alt?null:boxPlayerCombatants(this.game.state.units,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(combatIds){this.view.previewUnitIds=new Set(combatIds);return;}const raidIds=this.loggingMode||alt?[]:boxRaiderIds(this.game,bounds,(x,y,z)=>this.view.project(x,y,z),additive);if(raidIds.length){this.view.previewUnitIds=new Set(raidIds);return;}for(const u of this.game.state.units){if(u.team!==0||u.hp<=0||u.shelterId)continue;const q=this.view.project(u.x,u.y+.6,u.z);if(!q.behind&&q.x>=x0&&q.x<=x1&&q.y>=y0&&q.y<=y1)ids.add(u.id);}this.view.previewUnitIds=ids;}
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
   /** GW-08 / T8 (Grok): quarter-turn for the current placement; preview and commit both read it. */
@@ -1008,8 +1044,11 @@ export class Engine {
       const dy = this.drag.y - this.drag.sy;
       if (Math.hypot(dx, dy) > 8) {
         const raidBox={minx:Math.min(this.drag.sx,this.drag.x),maxx:Math.max(this.drag.sx,this.drag.x),miny:Math.min(this.drag.sy,this.drag.y),maxy:Math.max(this.drag.sy,this.drag.y)};
-        // A hostile group takes priority over overlapping friendly bodies on a
-        // normal box drag. Alt retains the existing animal capture gesture.
+        this.lastPlayerClick=null;this.attackMoveArmed=false;
+        // Own fighters win a plain combat box, then hostile inspection retains
+        // priority over civilians. Alt retains the existing animal gesture.
+        const combatIds=this.loggingMode||e.altKey?null:boxPlayerCombatants(this.game.state.units,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
+        if(combatIds){this.selectPlayerGroup(combatIds);this.drag=null;return;}
         const raidIds=this.loggingMode||e.altKey?[]:boxRaiderIds(this.game,raidBox,(x,y,z)=>this.view.project(x,y,z),e.shiftKey);
         if(raidIds.length){
           if(this.workerHost)this.workerHost.select({selectedUnitIds:raidIds});
@@ -1061,7 +1100,7 @@ export class Engine {
           else if(this.loggingMode)this.game.banner("No trees in the box — drag across the trunks or crowns",3);
         }
       } else {
-        this.leftClick(p.x, p.y, e.shiftKey);
+        if(!this.groupDoubleClick(p.x,p.y,e.shiftKey||e.altKey))this.leftClick(p.x,p.y,e.shiftKey);
       }
       this.drag = null;
       this.pushHud();
@@ -1122,6 +1161,8 @@ export class Engine {
   }
 
   leftClick(cx: number, cy: number, additive: boolean) {
+    if(this.attackMoveArmed&&(this.game.state.placing||this.loggingMode||this.firebreakMode||this.waterDraft||this.moveMode))this.attackMoveArmed=false;
+    if(this.attackMoveClick(cx,cy))return;
     if(this.workerHost){
       const entity=this.view.pickEntity(cx,cy,this.game);
       if(entity?.kind==='building'){this.workerHost.select({selectedUnitIds:[],selectedBuildingId:entity.id});return;}
@@ -1200,7 +1241,15 @@ export class Engine {
   }
 
   rightClick(cx: number, cy: number,queue=false) {
-    if(this.workerHost){const point=this.view.groundAt(cx,cy);if(point&&this.game.selectedUnits().length)void this.dispatch({kind:'move',unitIds:this.game.selectedUnits().map(u=>u.id),x:point.x,z:point.z}).catch(console.error);return;}
+    this.attackMoveArmed=false;this.lastPlayerClick=null;
+    if(this.workerHost){
+      const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
+      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){
+        if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
+        return;
+      }
+      const point=this.view.groundAt(cx,cy);if(point&&selected.length)void this.dispatch({kind:'move',unitIds:selected.map(u=>u.id),x:point.x,z:point.z}).catch(console.error);return;
+    }
     const g = this.game.selectedBoat!==null ? this.view.waterAt(cx,cy,seaSurfaceY(this.game.world)) : this.view.groundAt(cx, cy);
     if (!g) return;
     if (this.game.state.placing) {
@@ -1226,8 +1275,15 @@ export class Engine {
       if(!actor){this.presentationNotice('Select a nearby resident to recover this cart',3);return;}
       const original=this.game;void this.dispatch({kind:'recover-draft-cart',unitId:actor.id,cartId:looseCart.cart.id}).then(result=>{if(this.game===original)this.presentationNotice(result.reason,result.accepted?2:4);}).catch(error=>this.presentationNotice(error instanceof Error?error.message:String(error),4));return;
     }
+    const selected=this.game.selectedUnits();
+    if(selected.length&&selected.every(playerCombatant)){
+      const target=this.view.pickEntity(cx,cy,this.game);
+      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z))this.game.issueAttack(target);
+      else this.game.issueMove(g.x,g.z);
+      this.pushHud();return;
+    }
     const ent = this.view.pickEntity(cx, cy, this.game) || this.game.entityAt(g.x, g.z);
-    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) this.game.issueAttack(ent);
+    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) {if(selected.length)this.game.issueAttack(ent);}
     else if(ent?.kind==="building"&&ent.team===0&&(!this.game.finished(ent)||ent.expansion)){if(queue)this.game.queueConstruction(ent);else this.game.orderConstruction(ent);}
     else if(ent?.kind==="building"&&this.game.selectedUnits().length&&isWorkplaceTarget(this.game,ent)){orderWorkAtBuilding(this.game,ent,this.game.selectedUnits());this.pushHud();}
     else {
@@ -1376,6 +1432,7 @@ export class Engine {
   }
 
   toggleLogging() {
+    this.attackMoveArmed=false;this.lastPlayerClick=null;
     this.loggingMode = !this.loggingMode;
     this.game.state.placing = null;
     this.moveMode = false;
@@ -1475,6 +1532,7 @@ export class Engine {
   }
 
   clearSelection() {
+    this.attackMoveArmed=false;this.lastPlayerClick=null;
     this.game.clearSelect();
     this.moveMode=false;
     if(this.workerHost)this.workerHost.select({selectedUnitIds:[]});
@@ -1485,6 +1543,7 @@ export class Engine {
   /** Escape once deselects (the keyboard does that); Escape twice within 0.7 s also clears the orders of the people (or the hunt on the animal) that were just deselected.
    *  Returns true when this press was the second one and has been handled completely (selection is already empty). */
   escapeSelection():boolean{
+    if(this.attackMoveArmed){this.attackMoveArmed=false;this.lastPlayerClick=null;this.pushHud();return true;}
     const now=performance.now(),prev=this.lastEscape,g=this.game;
     if(prev&&now-prev.at<700&&(prev.ids.length||prev.animal!==undefined)){
       this.lastEscape=null;this.moveMode=false;g.clearSelect();

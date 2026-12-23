@@ -1,3 +1,4 @@
+import {playerCombatant} from '@/game/playerCombatSelection';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
@@ -240,7 +241,9 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner);
  const duty=(id:number)=>c?.duties.find(d=>d.unitId===id)?.kind;
  return <div className="hw-mil">
-  <div className="hw-row"><MatchupChip engine={engine} hud={hud}/>
+  <div className="hw-row">
+   {engine.game.selectedUnits().some(playerCombatant)&&<button type="button" className={cx("hw-btn-wide",engine.attackMoveArmed&&"is-on")} aria-pressed={engine.attackMoveArmed} title="Click a destination; fighters engage enemies on the way. Esc cancels." onClick={()=>engine.toggleAttackMove()}><Swords size={26}/>{engine.attackMoveArmed?"Choose destination":"Attack-Move"}</button>}
+   <MatchupChip engine={engine} hud={hud}/>
    <IconBtn label={hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'} tip="Move or stop to withdraw" onClick={()=>engine.raidRival()}><Swords size={26}/></IconBtn>
    <IconBtn label="Halt" onClick={()=>engine.halt()}><Hand size={26}/></IconBtn>
    <IconBtn label="Arm adults" tip={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}><Sword size={26}/></IconBtn></div>
