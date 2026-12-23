@@ -1,6 +1,6 @@
 # Continue Hearthwild here
 
-**C00 · Dec 23 return orders.** [Evidence](playtests/return-orders-dec23/README.md). Temporary defenders retain the Work tab for their post-defense assignment. The newer food order delivered berries and survived strict reload. Repeat combat recovered the one spear and delivered timber. 66 gameplay and 37 startup/save checks passed. Next verify repeated attacks in mature towns. Acceptance remains 37/98.
+**C00 · Dec 23 return orders.** [Evidence](playtests/return-orders-dec23/README.md). Temporary defenders retain the Work tab for their post-defense assignment. The newer food order delivered berries and survived strict reload. Repeat combat recovered the one spear and delivered timber. 66 gameplay and 37 startup/save checks passed. Two additional controlled two-town tests verify 12 spears recovered and fresh food delivered in both towns after both attacks. Isolated 1280×720 Chrome verified Work → Food while returning. Next verify paid construction and naturally grown towns. Acceptance remains 37/98.
 
 **C00 · Dec 23 Mac follow-up.** [Evidence and next steps](playtests/post-defense-stores-dec23/README.md). Lost local hall and store with a disconnected second town now allow an unladen temporary defender to walk to a friendly barracks and resume the locked civilian job. Capture, blocked timber, rebuilt storage and exact weapon custody covered. 41 defense and 37 startup/save cases passed. 37/98 unchanged. C00 stays open for renewed attacks and mature play.
 

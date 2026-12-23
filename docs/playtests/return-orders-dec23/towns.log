@@ -1,0 +1,30 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-towns.test.mjs
+TAP version 13
+# {"auto":false,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":false,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# {"auto":true,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":true,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# (node:3740) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 1 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 2215.626375
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 2 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 1858.941875
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5346.547875
+exit 0
