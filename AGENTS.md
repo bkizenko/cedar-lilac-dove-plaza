@@ -1,3 +1,5 @@
+> **Claude: read `docs/NOW.md` first.** It is the one current list: goal, state, next step, and how each session runs.
+
 # App Builder Workspace
 
 ## READ FIRST: design principles (owner's standing rules)

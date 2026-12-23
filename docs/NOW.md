@@ -1,0 +1,120 @@
+# NOW: the one Hearthwild list
+
+**BLUF:** Read this first, every session. It holds the goal, what is live, what is next and everything still owed to Boris. If another doc disagrees, this one wins. Boris never has to remind anyone: anything he asks for is added here the moment he says it, and leaves only when he has seen it in the running game.
+
+Last updated 2026-12-23, afternoon. Working copy: `docs/NOW.md` on `claude/grand-strategy`. The copy in the Claude project is refreshed whenever this one changes.
+
+## The goal
+
+A serious game that starts as survival and grows into city, war, empire, diplomacy and exploration. Leave the world running for centuries and its history should be worth reading. Rivals think for themselves, want to win, and differ every game.
+
+## The rule behind every feature
+
+Everything must close this loop, or it is decoration:
+
+**need → notice → decide → get → make → use → wear out or run short → need again**
+
+Before building anything, answer: Who needs it? How do they notice? What do they give up for it? What changes when they have it? What happens when it runs out? Does every civ do it, not just the player? Model it on real life.
+
+## Where things are
+
+| Place | What | State |
+|---|---|---|
+| `main` | The game Boris plays. Codex works here | None of the new ruler work is in it |
+| `claude/grand-strategy` at `d9260fee` | Ruler brains | Works in tests. Not ready |
+| `claude/models-ages` at `66664571` | Art and models | Concepts only |
+| `claude/fix-freezes` at `a487b1d4` | Speed fix | Never merged |
+
+**Nothing goes into `main` from Claude without Boris's yes.**
+
+## Working now, on the branch
+
+- Rulers imagine futures, compare plans, learn from failure, and start from instincts trained by self-play.
+- Each ruler picks a way to win and holds it about 6 years: rule everyone, be everyone's friend and market, be the biggest and best fed, or build what nobody forgets.
+- No war or raid starts unless a ruler chose it, in every case found so far.
+- Rival people after 6 years, four worlds added up: 154, against 110 in the original.
+
+## Known broken, measured
+
+- Metal tools are in the fields 13 to 18% of the time and barely wear.
+- 57 kinds of made goods cannot be traded. In the last two worlds checked, no trade was completed.
+- New towns are only considered within about 150 m, and fish, ore, clay and trade routes are ignored.
+- Rulers were trained believing metal tools grow more food. They only speed the work. Retrain.
+- Nobody has been seen making bronze yet. The missing tin smelting step was added but not seen working.
+- In one world a late-arriving people reached zero again. Last cause unknown.
+- Only 6 years checked. Collapse around year 35 is not solved.
+
+## Next, in order
+
+Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
+
+**These steps fix the world, not the choices.** Never script what a ruler does. Give it true facts and real consequences, and let it decide.
+
+1. **Land worth moving for.** Scouts report what a place offers. Rulers compare it with home and send settlers any distance they can feed. *Done when* civs in test worlds found towns on fish, ore or good soil far from home, and the reason is in the ruler's log.
+2. **Tools that matter.** The person doing the work holds the tool. It wears, breaks and gets replaced. *Done when* metal tools are in use most of the working day and replacements get made.
+3. **Trade from real shortage.** Places differ in what they have. Every useful good can be traded. *Done when* every test world completes trades in several kinds of goods, each filling a real shortage.
+4. **Bronze needs tin, start to finish.** *Done when* a rival is seen getting tin, smelting it, casting bronze and using it.
+5. **Retrain and pressure-test.** Famine, no copper, strong neighbour, lost town, dead ruler. *Done when* the choices make sense to Boris reading the log.
+6. **Towns that run themselves.** Second and third towns, and the player's own on Auto, use the same brain. *Done when* a third town grows with nobody touching it.
+7. **Long life.** *Done when* test worlds pass year 100 with civs alive, and rising and falling for reasons in the log.
+8. **Merge.** Bring in the latest `main`, compare tests with the original, measure speed on Boris's Mac, then ask Boris.
+
+## Owed after that
+
+**Rule and people**
+- Stability that is clear and has consequences: who is unhappy, why, what happens next
+- Family and dynasty that change the game: an heir, a marriage or a feud you cannot ignore
+- Real reasons for public works: loyalty, glory, food security, faster armies and goods, future wealth
+- Rulers settling disputes between houses, people and towns
+- How much to control other towns: Claude owes Boris a recommendation
+- Great inventors and great people, the unicorns (Boris: save for later)
+
+**War and peace**
+- Combat controls like Age of Empires and Halo Wars (offered to Codex)
+- Surrender against negotiated peace, with land and tribute
+- Forced labour of the conquered, reclaiming empty settlements
+- Ways to win for everyone, not just the player: domination, and something beyond a self-sustaining colony on another planet. Boris is unsure about a science win
+
+**Land, goods and life**
+- Biomes that play differently: clay and mudbrick in deserts, local building materials
+- People inventing uses for what is around them
+- More cash crops, luxury goods, farm colonies
+- Clear cause for every hardship. No unexplained starvation
+- Animal pens and herding, which Boris calls completely broken
+- Longer hunter-gatherer era, and a move from it that feels natural
+
+**Cities and ages**
+- Cities that change with time: more floors, districts, ports, walls, renovation
+- Later eras that add things to do, from `claude/EVERY-ERA-2026-12-22.md`
+- A document per era and per government with its gains and troubles
+- Missing real-world institutions: Claude owes Boris the list
+- Empire at larger scales, up to other planets
+
+**Look and feel**
+- Leader screens that are not flat or cliche
+- Fewer words, from `claude/BUILD-THIS-2026-12-22.md`
+- Graphs of people, resources and events (Codex)
+- First person, ruler at a desk (saved for later)
+
+Older requests: `claude/MASTER-LEDGER-2026-12-05.md`. It predates much of the current code, so check a row before working on it.
+
+## Who does what
+
+- **Claude:** thinking systems, rules of the world, design, art. Files: `src/game/strategy/*`, `societyRuntime.ts`, `rival*.ts`, `rulersRuntime.ts`, `victory.ts`, `irrigation.ts`, `megafauna.ts`, and settlement choice in `communities.ts`.
+- **Codex:** combat controls, long playtests, graphs, small fixes on `main`, then one later era at a time.
+
+## How every work session runs
+
+1. Read this file. Take the first unfinished item under Next.
+2. Measure how it behaves in the running game now, and write the number down.
+3. Fix the cause, not the symptom.
+4. Measure again on worlds 5, 42, 777 and 123456. Report a number that got worse as plainly as one that got better.
+5. Compare tests with the original. Never weaken one.
+6. Commit and push to the branch.
+7. Update this file: what changed, the new numbers, what is next. Then take the next item.
+
+Stop and ask Boris only for: anything going into `main`, deleting anything on his Mac, spending money, or a choice about what the game should be that this file does not answer. Put the question under Waiting on Boris and carry on with the next item that does not need it.
+
+## Waiting on Boris
+
+- "Animal pens get bu..." was cut off. What happens to them?
