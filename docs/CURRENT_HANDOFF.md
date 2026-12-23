@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Floor/wing construction recovery:** [native strict reload and material evidence](playtests/fabric-dec23/README.md). Unstaffed paid/unpaid upgrade plans now retry free reachable builders even with Auto off; explicit pause/last queue removal retains actual packet and never reassigns until resumed. Existing occupancy blocker preserved. 12/12 era, 6/6 queue and corrected deterministic native geometry 2/2. Original random geometry failure reproduced identically on baseline. Existing controls, no art changes. Mac/live game not verified.
+
 ## Latest owner quality loop and rankings · 23 December
 
 Boris directs a recursive observe–orient–decide–act cycle: after each implemented fix, identify at least two concrete adjacent failure/recovery use cases or improvements against design principles and frozen roadmap, deduplicate, prioritize, implement/test the highest-value independent item, publish results safely. Use specialists on separate source areas; builds/tests remain sequential. Do not mistake a longer checklist for progress. Keep trade and strategic civilization intelligence with Claude.

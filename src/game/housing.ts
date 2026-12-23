@@ -16,7 +16,7 @@ import {
 import { workRuntime } from "./workRuntime";
 import { isDependent, reserveSeconds } from "./settlement";
 import { predisposition } from "./people";
-import { hasTaskCommitment } from "./workCommitments";
+import { availableToPlanner, hasTaskCommitment } from "./workCommitments";
 import { supplyDrops, supplyApproach, supplyReached } from "./campAnchor";
 import {
   releaseConstructionWorker,
@@ -135,8 +135,8 @@ export function beginEraUpgrade(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  const issue=eraUpgradeIssue(g,id,mode,side,team);if(issue)return{accepted:false,reason:issue};
  const b=g.state.buildings.find(b=>b.id===id&&b.team===team)!;ensureBuildingFabric(g,b);
  const q=ERA_UPGRADE_RULES[mode];b.renovation={...newProject(g,b,'upgrade'),mode,eraChange:planEraChange(g,b,mode,side),duration:q.workSeconds,quote:{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre}};
- g.workBoard.reset();if(team===0)queueConstruction(g,b);else g.assignBuilders(b);
- return{accepted:true,reason:`Paid ${mode} planned; original building and current health remain unchanged`};
+ g.workBoard.reset();if(team===0)assignWaitingFabric(g,b,g.selectedUnits());else g.assignBuilders(b);
+ return{accepted:true,reason:`${mode==='extend'?'Extension':'Rebuild'} planned; ${b.renovation.blockedReason??'builder will collect real materials'}; original building stays open`};
 }
 /** Menu placement is a real saved construction site; knowledge grants no materials. */
 export function planAdvancedHome(g: Game, x: number, z: number, team = 0) {
@@ -188,6 +188,38 @@ function assignWaitingHome(g: Game, b: Building) {
   p.blockedReason = g.state.units.some((u) => u.team === b.team && adult(g, u) && knowsHousing(u))
     ? "Waiting for a resident who learned the home method to finish their current task"
     : "No living resident knows the home method; demonstrate a home first";
+  return false;
+}
+/** Player fabric plans retain their intent independently of builder availability.
+ * Retry even in manual mode, but never steal a committed adult or override a
+ * paused construction queue. Payment and completion remain in housingAI. */
+function assignWaitingFabric(g: Game, b: Building, preferred: Unit[] = []) {
+  const p = b.renovation;
+  if (!p || (p.mode !== "rebuild" && p.mode !== "extend") || b.team !== 0 || b.hp <= 0 ||
+      b.planPaused || p.phase === "paused" || p.actorId !== null || !housingOwnerCanContinue(p, b.team)) return false;
+  if (g.state.units.some(u => u.team === b.team && adult(g, u) &&
+      (u.buildOrder === b.id || u.constructionQueue?.sites.includes(b.id)))) return false;
+  const missing = p.paid ? null : housingMaterialIssue(g, b.team, p.quote);
+  if (missing) { p.blockedReason = missing; return false; }
+  const selected = new Set(preferred.map(u => u.id));
+  const wing = p.mode === "extend" ? p.eraChange?.target : undefined;
+  // Don't silently move an occupant of the proposed wing when a suitable
+  // builder already stands outside it.
+  const insideWing = (u:Unit) => !!wing && Math.abs(u.x-wing.x)<wing.w/2+u.r &&
+    Math.abs(u.z-wing.z)<wing.d/2+u.r;
+  const free = g.state.units
+    .filter(u => u.team === b.team && adult(g, u) && !u.standingGuard && availableToPlanner(u))
+    .sort((a,c) => Number(selected.has(c.id)) - Number(selected.has(a.id)) ||
+      Number(insideWing(a))-Number(insideWing(c)) || Math.hypot(a.x-b.x,a.z-b.z) - Math.hypot(c.x-b.x,c.z-b.z) || a.id-c.id);
+  const builder = free.find(u => !!housingApproach(g,u,b) &&
+    (p.paid || !!reachableHousingSupply(g,u,b.team)));
+  if (builder && queueConstruction(g,b,[builder]).accepted) {
+    p.blockedReason = undefined;
+    return true;
+  }
+  p.blockedReason = free.length
+    ? "No available builder can reach the construction frontage and material cache"
+    : "Waiting for a free adult builder";
   return false;
 }
 export function housingStatus(g: Game, b: Building) {
@@ -740,7 +772,10 @@ export function tickHousing(g: Game, dt: number) {
     npc: old?.state === g.state ? old.npc : 0,
   };
   clocks.set(g, now);
-  for (const b of g.state.buildings) if (b.type === "house" && b.renovation) assignWaitingHome(g, b);
+  for (const b of g.state.buildings) if (b.renovation) {
+    if (b.renovation.mode === "rebuild" || b.renovation.mode === "extend") assignWaitingFabric(g,b);
+    else if (b.type === "house") assignWaitingHome(g,b);
+  }
   if (g.state.time < now.npc) return;
   now.npc = g.state.time + HOUSING_RULES.npcReviewSeconds;
   for (const t of g.state.tribes) {
@@ -914,8 +949,10 @@ export function setHousingPaused(g: Game, id: number, paused: boolean, team = 0)
     delete b.planPaused;
     b.renovation!.phase = "planned";
     b.renovation!.blockedReason = undefined;
-    if (team === 0) queueConstruction(g, b);
-    else g.assignBuilders(b);
+    if (team === 0) {
+      if (b.renovation!.mode === "rebuild" || b.renovation!.mode === "extend") assignWaitingFabric(g,b,g.selectedUnits());
+      else queueConstruction(g,b);
+    } else g.assignBuilders(b);
   }
   g.workBoard.reset();
   return true;

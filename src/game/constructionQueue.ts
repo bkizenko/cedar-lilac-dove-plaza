@@ -1,6 +1,6 @@
 import {releaseSitePreparationWorker,pendingSitePreparation} from './sitePreparation';
 import{hasConstructionWork}from'./constructionTargets';
-import{pauseHousingWorker,housingMaterialIssue,knowsHousing,housingOwnerCanContinue}from'./housing';
+import{pauseHousingWorker,housingMaterialIssue,knowsHousing,housingOwnerCanContinue,housingApproach,setHousingPaused}from'./housing';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {isDependent} from './settlement';
@@ -33,7 +33,17 @@ export function pauseConstructionQueue(g:Game,u:Builder){if(!u.constructionQueue
 export function resumeConstructionQueue(g:Game,u:Builder){if(!u.constructionQueue)return false;delete u.constructionQueue.paused;wake(g);return true;}
 export function editConstructionQueue(g:Game,u:Builder,id:number,direction:'remove'|'up'|'down'){
  const q=u.constructionQueue;if(!q)return false;const at=q.sites.indexOf(id);if(at<0)return false;
- if(direction==='remove'){q.sites.splice(at,1);if(u.buildOrder===id){releaseConstructionWorker(g,u);u.buildOrder=undefined;if(u.order==='build'){u.node=null;u.order=u.carry>0?'return':'idle';}}}else{const next=at+(direction==='up'?-1:1);if(next<0||next>=q.sites.length)return false;[q.sites[at],q.sites[next]]=[q.sites[next],q.sites[at]];}
+ if(direction==='remove'){
+  q.sites.splice(at,1);
+  if(u.buildOrder===id){releaseConstructionWorker(g,u);u.buildOrder=undefined;if(u.order==='build'){u.node=null;u.order=u.carry>0?'return':'idle';}}
+  // Removing the last fabric builder is an explicit stop, not a request for
+  // the periodic planner to immediately put the same site back on the queue.
+  const b=g.state.buildings.find(b=>b.id===id&&b.team===u.team&&b.hp>0);
+  if(b?.renovation&&(b.renovation.mode==='rebuild'||b.renovation.mode==='extend')&&
+    !g.state.units.some(other=>adult(g,other)&&(other.buildOrder===id||other.constructionQueue?.sites.includes(id)))){
+    setHousingPaused(g,id,true,u.team);
+  }
+ }else{const next=at+(direction==='up'?-1:1);if(next<0||next>=q.sites.length)return false;[q.sites[at],q.sites[next]]=[q.sites[next],q.sites[at]];}
  if(!q.sites.length)u.constructionQueue=undefined;wake(g);return true;
 }
 function focusMatch(g:Game,b:Building){const focus=g.state.laborPolicy;return focus==='food'&&['farm','dock'].includes(b.type)||focus==='wood'&&b.type==='lumber'||focus==='stone'&&b.type==='quarry'?1:0;}
@@ -47,7 +57,7 @@ export function updateConstructionQueues(g:Game){
  for(const worker of g.state.units){const u=worker as Builder,q=u.constructionQueue;if(!q)continue;q.sites=q.sites.filter(id=>{const b=buildings.get(id);return!!b&&live(g,b);});if(!q.sites.length){u.constructionQueue=undefined;continue;}
   if(q.paused||!adult(g,u)||u.emergency||u.militia||u.recalled||u.envoy||u.scout||u.expedition||u.foundingJourney||u.visit||u.escortId!==undefined||hasTaskCommitment(u)||!['idle','hold','gather','return','build'].includes(u.order))continue;
   const active=u.buildOrder!==undefined?buildings.get(u.buildOrder):undefined;if(active&&live(g,active)&&!active.planPaused)continue;
-  const ready=q.sites.map((id,index)=>({b:buildings.get(id)! as Site,index})).filter(({b})=>!b.planPaused&&!(pendingSitePreparation(b)&&b.sitePreparation?.paused)&&(!b.renovation||(housingOwnerCanContinue(b.renovation,b.team)&&!g.state.units.some(other=>other!==u&&other.hp>0&&other.buildOrder===b.id)&&(b.renovation.mode!=='new'||knowsHousing(u))&&(b.renovation.paid||!housingMaterialIssue(g,b.team,b.renovation.quote))))&&(!b.plannedCost||g.state.weather!=='storm'&&g.canAfford(0,b.plannedCost))&&(b.type==='bridge'?!!bridgeApproach(g,u,b):g.workBoard.connected(g,u.x,u.z,b.x,b.z))).sort((a,b)=>constructionPriority(b.b)-constructionPriority(a.b)||focusMatch(g,b.b)-focusMatch(g,a.b)||a.index-b.index);
+  const ready=q.sites.map((id,index)=>({b:buildings.get(id)! as Site,index})).filter(({b})=>!b.planPaused&&!(pendingSitePreparation(b)&&b.sitePreparation?.paused)&&(!b.renovation||(housingOwnerCanContinue(b.renovation,b.team)&&!g.state.units.some(other=>other!==u&&other.hp>0&&other.buildOrder===b.id)&&(b.renovation.mode!=='new'||knowsHousing(u))&&(b.renovation.paid||!housingMaterialIssue(g,b.team,b.renovation.quote))))&&(!b.plannedCost||g.state.weather!=='storm'&&g.canAfford(0,b.plannedCost))&&(b.type==='bridge'?!!bridgeApproach(g,u,b):b.renovation?!!housingApproach(g,u,b):g.workBoard.connected(g,u.x,u.z,b.x,b.z))).sort((a,b)=>constructionPriority(b.b)-constructionPriority(a.b)||focusMatch(g,b.b)-focusMatch(g,a.b)||a.index-b.index);
   for(const {b} of ready)if(assignQueuedConstruction(g,b,u)){assigned=true;break;}
  }
  // Successful handoffs may pause the old job via interruptMission. Preserve this

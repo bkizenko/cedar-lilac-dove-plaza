@@ -1,10 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
+import {mulberry32} from '../src/game/rng.ts';
 import {reliefAllowance} from '../src/game/siteSlope.ts';
 import {extensionOptions,extensionTerrainCheck,extensionFootprint,EXTENSION_RULES} from '../src/game/extensionFootprints.ts';
 
-function settled(){const g=new Game();g.reset(7,18,{size:1040,layout:'continents'});g.enterIsland();g.testMode=true;g.revealMap=true;Object.assign(g.state,{raidT:1e6});
-  for(let t=0;t<900;t+=1){g.state.paused=false;g.step(1);}g.updateVision(0);return g;}
+function settled(){const random=Math.random;Math.random=mulberry32(2);try{const g=new Game();g.reset(7,18,{size:1040,layout:'continents'});g.enterIsland();g.testMode=true;g.revealMap=true;Object.assign(g.state,{raidT:1e6});
+  for(let t=0;t<900;t+=1){g.state.paused=false;g.step(1);}g.updateVision(0);return g;}finally{Math.random=random;}}
 const g=settled();
 const overlap=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.z-b.z)<(a.d+b.d)/2;
 
@@ -24,7 +25,9 @@ test('native settled villages: passing extensions keep the building reachable, o
 });
 
 test('refusals: a neighbouring building, resources, a pending expansion and an oversize wing each block the side they affect',()=>{
-  const b=g.state.buildings.find(b=>b.hp>0&&g.finished(b)&&b.type==='warehouse');assert.ok(b);
+  // Choose a real available warehouse frontage, not arbitrary array order.
+  const warehouses=g.state.buildings.filter(b=>b.hp>0&&g.finished(b)&&b.type==='warehouse');assert.ok(warehouses.length);
+  const b=warehouses.find(b=>extensionOptions(g,b).some(r=>!r.issues.length));assert.ok(b,'a real warehouse with a free side');
   const side=extensionOptions(g,b).find(r=>!r.issues.length);assert.ok(side,'a free side');
   const {added}=extensionFootprint(b,side.side,side.growMetres);
   const blocker=g.makeBld('hut',added.x,added.z,b.team);g.state.buildings.push(blocker);

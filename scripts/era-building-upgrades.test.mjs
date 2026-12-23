@@ -8,6 +8,7 @@ import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {beginEraUpgrade,beginHousingUpgrade} from '../src/game/housing.ts';
 import {ERA_UPGRADE_RULES,fabricContext,eraUpgradeIssue,reservedBuildingFootprint,validFabricState,commitEraUpgrade,homeStoreys,buildingHousingPlaces} from '../src/game/buildingFabric.ts';
 import {planHomeFloor} from '../src/game/autoGrowth.ts';
+import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 // Controlled finite flat, dry authoring fixture; this is not native-terrain evidence.
 // Terrain/resources/positions are authored before the clock starts; no route overrides.
 function fixture(){
@@ -135,4 +136,81 @@ test('A paid rebuild above an existing framed second floor adds a third floor an
  assert.equal(storeysOf(home),3);assert.equal(buildingHousingPlaces(home),3*beds);
  g.state.forces={};assert.match(eraUpgradeIssue(g,home.id,'rebuild'),/stone/i);
  home.faced=true;assert.equal(eraUpgradeIssue(g,home.id,'rebuild'),null);
+});
+
+// Controlled small economy on native seed terrain. Buildings/initial adult are
+// authored before the clock starts, but every foundation and path is surveyed,
+// and the strict reload regenerates the same terrain without any override.
+function nativeFloorFixture(){
+ const g=new Game();g.reset(345,14);g.enterIsland();
+ for(const k of ['units','buildings','trees','stones','forage','copper','iron','fish','wildlife'])g.state[k]=[];
+ Object.assign(g.state,{campSites:[],autoWorkEnabled:false,nightWork:true,conflict:'quiet',weather:'clear',weatherT:10000,raidT:10000,visitorTimer:1000,birthT:10000});
+ g.calamityT=10000;for(const t of g.state.tribes)t.thinkT=10000;
+ Object.assign(g.tribe(0),{age:3,wood:240,stone:100,food:1000,foodLots:{provisions:1000},items:{}});g.tribe(0).survival.waterLiters=1000;
+ const camp=g.world.camps.find(c=>c.team===0);assert.ok(camp);
+ const hallSpot=g.findDryFoundation('townhall',camp.x,camp.z);assert.ok(hallSpot);
+ const hall=g.makeBld('townhall',hallSpot.x,hallSpot.z,0);g.state.buildings.push(hall);
+ const spot=g.findDryFoundation('house',hall.x+16,hall.z,40);assert.ok(spot);
+ const home=g.makeBld('house',spot.x,spot.z,0);g.state.buildings.push(home);
+ g.vision.fill(2);g.territory.fill(255);g.rebuildWalk();g.state.paused=false;
+ let u;
+ for(let i=0;i<32&&!u;i++){
+  const a=i*Math.PI/16,x=hall.x+9*Math.cos(a),z=hall.z+9*Math.sin(a);
+  if(!g.walkable(x,z))continue;
+  const candidate=g.spawnUnit('worker',x,z,0);candidate.order='hold';
+  if(g.interactionSpot(candidate,hall)&&g.interactionSpot(candidate,home))u=candidate;
+  else g.state.units.pop();
+ }
+ assert.ok(u,'native ground connects a real adult to the home and its communal supply');
+ assert.equal(eraUpgradeIssue(g,home.id,'rebuild'),null);
+ return {g,home,u};
+}
+test('manual upper floor waits for a free builder, stays paused on request, and recovers after strict reload',()=>{
+ const {g,home,u}=nativeFloorFixture();
+ const beds=buildingHousingPlaces(home),shape={x:home.x,z:home.z,w:home.w,d:home.d},wood=g.tribe(0).wood;
+ u.jobLock=true;const start=applyEngineCommand(g,{kind:'begin-era-upgrade',buildingId:home.id,mode:'rebuild'});
+ assert.equal(start.accepted,true);assert.match(start.reason,/Waiting for a free adult builder/);
+ assert.equal(home.renovation.actorId,null);assert.equal(u.constructionQueue,undefined);assert.equal(g.tribe(0).wood,wood);
+ assert.equal(applyEngineCommand(g,{kind:'era-upgrade-pause',buildingId:home.id,paused:true}).accepted,true);
+ // Reload an actually paused, never-funded project, not an artificially paid shell.
+ const loaded=decodeGame(encodeGame(g)),saved=loaded.state.buildings.find(x=>x.id===home.id),worker=loaded.state.units.find(x=>x.id===u.id);
+ assert.ok(loaded.interactionSpot(worker,saved),'the same native frontage remains reachable after reload');
+ loaded.state.paused=false;worker.jobLock=false;
+ const idleUntil=loaded.state.time+3;drive(loaded,4,()=>loaded.state.time>=idleUntil);
+ assert.equal(saved.planPaused,true);assert.equal(saved.renovation.actorId,null);assert.equal(worker.constructionQueue,undefined);
+ assert.equal(saved.renovation.paid,false);assert.equal(buildingHousingPlaces(saved),beds);
+ worker.jobLock=true;
+ assert.equal(applyEngineCommand(loaded,{kind:'era-upgrade-pause',buildingId:saved.id,paused:false}).accepted,true);
+ assert.match(saved.renovation.blockedReason,/Waiting for a free adult builder/);
+ worker.jobLock=false;
+ drive(loaded,240,()=>!saved.renovation);
+ assert.equal(saved.fabric.upgrades.length,1);assert.equal(saved.fabric.upgrades[0].makerId,worker.id);
+ assert.deepEqual(saved.fabric.upgrades[0].materials,{wood:24,stone:8,plantFibre:0});
+ assert.equal(buildingHousingPlaces(saved),beds*2);assert.equal(homeStoreys(saved),2);
+ assert.deepEqual({x:saved.x,z:saved.z,w:saved.w,d:saved.d},shape);
+ const finished=decodeGame(encodeGame(loaded)).state.buildings.find(x=>x.id===saved.id);
+ assert.equal(buildingHousingPlaces(finished),beds*2);assert.deepEqual(finished.fabric,saved.fabric);
+});
+
+test('removing the sole extension queue stops automatic reassignment and preserves a paid physical packet for resume',()=>{
+ const {g,b,u}=fixture();
+ assert.equal(applyEngineCommand(g,{kind:'begin-era-upgrade',buildingId:b.id,mode:'extend',side:'north'}).accepted,true);
+ const target=structuredClone(b.renovation.eraChange.target);
+ drive(g,120,()=>!!u.housingCargo);
+ const packet=structuredClone(u.housingCargo.materials),wood=g.tribe(0).wood,stone=g.tribe(0).stone;
+ const position={x:u.x,z:u.z};
+ assert.equal(applyEngineCommand(g,{kind:'construction-queue-control',unitId:u.id,action:'remove',siteId:b.id}).accepted,true);
+ assert.equal(b.planPaused,true);assert.equal(b.renovation.actorId,null);assert.equal(u.housingCargo,undefined);
+ assert.deepEqual(b.renovation.packet,packet);assert.deepEqual(b.renovation.parcel,{kind:'ground',...position});
+ assert.equal(b.renovation.paid,true);
+ const idleUntil=g.state.time+3;drive(g,4,()=>g.state.time>=idleUntil);
+ assert.equal(u.constructionQueue,undefined);assert.equal(b.renovation.actorId,null);assert.deepEqual(b.renovation.packet,packet);
+ assert.equal(g.tribe(0).wood,wood);assert.equal(g.tribe(0).stone,stone);
+ assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+ assert.equal(applyEngineCommand(g,{kind:'era-upgrade-pause',buildingId:b.id,paused:false}).accepted,true);
+ drive(g,300,()=>!b.renovation);
+ assert.deepEqual({x:b.x,z:b.z,w:b.w,d:b.d},target);assert.equal(b.fabric.upgrades.length,1);
+ assert.deepEqual(b.fabric.upgrades[0].materials,{wood:48,stone:16,plantFibre:0});
+ assert.equal(g.tribe(0).wood,wood);assert.equal(g.tribe(0).stone,stone);
+ assert.equal(validFabricState(g.state),true);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
 });
