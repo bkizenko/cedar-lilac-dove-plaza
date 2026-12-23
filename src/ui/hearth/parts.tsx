@@ -1,4 +1,5 @@
 import {playerCombatant} from '@/game/playerCombatSelection';
+import {visibleMatchupTarget} from '@/game/combatView';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
@@ -207,13 +208,15 @@ const JOBS:{id:string;label:string;icon:ReactNode;need?:(h:HudSnapshot)=>boolean
 ];
 const JOB_TIP:Record<string,string>={food:'Gather berries, fish and hunt game',wood:'Cut logs',stone:'Quarry stone',copper:'Gather discovered copper',iron:'Gather iron',hunt:'Hunt deer, boar and goats',drill:'Practise at a barracks: better fighting, less work',rest:'Recover, then resume work',auto:'Release the job lock; follow village priorities'};
 function MatchupChip({engine,hud}:{engine:Engine;hud:HudSnapshot}){
- const g=engine.game,mine=g.selectedUnits().find(u=>u.team===0&&u.hp>0&&u.militia);
- const foe=mine?g.state.units.filter(u=>u.team!==0&&u.hp>0&&g.isFoe(0,u.team)).map(u=>({u,d:Math.hypot(u.x-mine.x,u.z-mine.z)})).sort((a,b)=>a.d-b.d)[0]:undefined;
+ const g=engine.game,mine=g.selectedUnits().find(playerCombatant);
+ const focused=mine?.target?.kind==='unit'&&visibleMatchupTarget(g,mine.target)?mine.target:undefined;
+ let foe=mine&&focused?{u:focused,d:Math.hypot(focused.x-mine.x,focused.z-mine.z)}:undefined;
+ if(mine&&!focused)for(const u of g.state.units)if(visibleMatchupTarget(g,u)){const d=Math.hypot(u.x-mine.x,u.z-mine.z);if(!foe||d<foe.d)foe={u,d};}
  const q=useMemo(()=>mine&&foe&&foe.d<80?{kind:'combat-matchup' as const,attackerId:mine.id,targetId:foe.u.id}:null,[mine?.id,foe?.u.id,foe&&foe.d<80]);
  const read=useOwnerReadModels(engine,q?[q]:[]),mm=q?read(q).model:undefined,m=mm&&mm.kind==="combat-matchup"?mm:undefined;
  if(!q||!m)return null;
  const tone=m.multiplier>1.02?'t-good':m.multiplier<.98?'t-bad':'';
- return <GameTooltip title={`Against nearest foe ×${m.multiplier.toFixed(2)}`} description={m.reasons.length?m.reasons.join(' · '):'No edge either way'}><span className={cx('hw-chip',tone)} tabIndex={0} aria-label={`Matchup ×${m.multiplier.toFixed(2)}. ${m.reasons.join('. ')}`}><Swords size={18}/>×{m.multiplier.toFixed(2)}</span></GameTooltip>;
+ return <GameTooltip title={`Against visible foe ×${m.multiplier.toFixed(2)}`} description={m.reasons.length?m.reasons.join(' · '):'No edge either way'}><span className={cx('hw-chip',tone)} tabIndex={0} aria-label={`Matchup ×${m.multiplier.toFixed(2)}. ${m.reasons.join('. ')}`}><Swords size={18}/>×{m.multiplier.toFixed(2)}</span></GameTooltip>;
 }
 /** One chip per player formation: size, how tightly it holds together (cohesion) and nerve (morale), in words first, numbers in the tip. */
 export function GroupChips({groups}:{groups:{id:number;kind:string;members:number;cohesion:number;morale:number;casualties:number;commander:boolean}[]}){
