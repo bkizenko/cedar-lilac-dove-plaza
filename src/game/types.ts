@@ -265,6 +265,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean;
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
+  playerTactical?:import("./playerTactical").PlayerTacticalOrder;
   tx: number;
   tz: number;
   job: ResKind | null;

@@ -1,3 +1,5 @@
+import {playerCombatant} from './playerCombatSelection';
+import {PLAYER_TACTICS,beyondPursuit,finishTacticalContact,newAdvanceTactic,newFocusTactic,tacticalApproach} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
@@ -2268,6 +2270,7 @@ export class Game {
   }
 
   interruptMission(u:Unit) {
+    delete u.playerTactical;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -2358,11 +2361,32 @@ export class Game {
       u.workReason = attackMove ? "Advancing toward the ordered destination" : "Moving to your destination, then waiting for orders";
       u.order = attackMove ? "attackmove" : "move";
       u.attackDestination = attackMove ? { x: u.tx, z: u.tz } : null;
+      if(attackMove&&playerCombatant(u)){
+        const tactic=newAdvanceTactic(this,{x:u.tx,z:u.tz},{x:ox,z:oz},i);
+        u.playerTactical=tactic;u.attackDestination={...tactic.rally};u.tx=tactic.rally.x;u.tz=tactic.rally.z;u.stationOnArrival=true;
+      }
       u.target = null;
       u.node = null;
       if(!attackMove)commandIssued(this,u,'move',undefined,priorOwner,{x:u.tx,z:u.tz});
     });
     this.onSfx("move");
+  }
+
+  /** A direct player attack is not the separate Raid/Pillage campaign command. */
+  issuePlayerAttack(target:Unit|Building){
+    if(target.team===0||target.hp<=0||!this.visibleAt(target.x,target.z))return false;
+    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u));
+    if(!units.length)return false;
+    if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
+    const slots=this.slotOffsets(units,target.x,target.z),ranks={melee:0,ranged:0};
+    units.forEach((u,i)=>{
+      delete u.standingGuard;releaseGuardDuty(this,u.id);this.interruptMission(u);
+      const t=newFocusTactic(this,u,target,{x:slots[i].ox,z:slots[i].oz},ranks[u.range>=8?'ranged':'melee']++);
+      u.playerTactical=t;u.pillage=-1;u.attackDestination=null;u.stationOnArrival=true;u.target=target;u.node=null;
+      u.order='attack';const p=tacticalApproach(this,u,target,t);u.tx=p.x;u.tz=p.z;
+      u.workReason='Attacking the selected target';
+    });
+    this.onSfx('move');return true;
   }
 
   issueAttack(target: Unit | Building) {
@@ -5582,13 +5606,13 @@ export class Game {
     this.onSfx("place");
   }
 
-  acquireTarget(u: Unit, radius: number) {
+  acquireTarget(u: Unit, radius: number, ignoredTarget?:number) {
     let best: Unit | Building | null = null;
     let bd = radius * radius;
     for (const o of this.state.units) {
       // Cheap range/liveness rejects first: nearly every unit is out of range, and the predicates below are pure.
       const d = (o.x - u.x) ** 2 + (o.z - u.z) ** 2;
-      if (!(d < bd) || o.hp <= 0 || o.team === u.team) continue;
+      if (!(d < bd) || o.hp <= 0 || o.team === u.team || o.id===ignoredTarget) continue;
       if (
         (o.envoy?.kind === "peace" && o.envoy.team === u.team) || contactYieldingTo(this,o,u.team) || isSocietyPeaceMessengerFor(this,o,u.team) || !missionMayTargetCivilian(this,u,o) || peacefulTraderFor(this,o,u.team) ||
         o.shelterId ||
@@ -5604,7 +5628,7 @@ export class Game {
     if (!best && (u.team !== 0 || u.order === "attack" || u.order === "attackmove")) {
       for (const b of this.state.buildings) {
         const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
-        if (!(d < bd)) continue;
+        if (!(d < bd)||b.id===ignoredTarget) continue;
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
           b.team === u.team || raidWarAblaze(this,b) ||
@@ -5774,11 +5798,18 @@ export class Game {
 
   combatAI(u: Unit, dt: number) {
     if(u.prisoner)return;
+    const tactic=u.team===0&&(u.order==='attack'||u.order==='attackmove'||u.order==='move')?u.playerTactical:undefined;
+    if(!tactic&&u.playerTactical)delete u.playerTactical;
+    if(tactic&&u.order==='attack'&&u.target&&beyondPursuit(tactic,u.target)){finishTacticalContact(this,u,tactic,u.target.id);return;}
+    if(tactic&&u.order==='attack'&&u.target&&(u.target.hp<=0||u.target.team===u.team||!this.visibleAt(u.target.x,u.target.z)||u.target.kind==='unit'&&contactYieldingTo(this,u.target,u.team)||!(u.target.kind==='building'?missionMayTargetBuilding(this,u,u.target):missionMayTargetCivilian(this,u,u.target)))){
+      finishTacticalContact(this,u,tactic,u.target.id);return;
+    }
     if(u.target?.kind==='unit'&&contactYieldingTo(this,u.target,u.team)){u.target=null;u.order='hold';return;}
     if(u.target&&!(u.target.kind==='building'?missionMayTargetBuilding(this,u,u.target):missionMayTargetCivilian(this,u,u.target))){u.target=null;u.order=u.conflictIntent==='occupy'||u.conflictIntent==='capture'?'hold':'idle';}
     if(u.order==="attack"&&u.target&&u.target.team!==u.team&&!this.isFoe(u.team,u.target.team)) {
-      if(Math.hypot(u.x-u.target.x,u.z-u.target.z)>Math.max(8,u.range+2)) {
-        u.tx=u.target.x;u.tz=u.target.z;this.steer(u,dt);return;
+      if((tactic?this.attackDistance(u,u.target):Math.hypot(u.x-u.target.x,u.z-u.target.z))>Math.max(8,u.range+2)) {
+        const p=tactic?tacticalApproach(this,u,u.target,tactic):u.target;
+        u.tx=p.x;u.tz=p.z;this.steer(u,dt);return;
       }
       if(u.team===0||u.target.team===0)this.makeHostile(u.team===0?u.target.team:u.team);else declareSocietyHostility(this,u.team,u.target.team);
     }
@@ -5813,21 +5844,24 @@ export class Game {
       if (this.steer(u, dt) || this.crowdedArrival(u)) {
         u.order = u.stationOnArrival ? "hold" : "idle";
         if(u.stationOnArrival)u.workReason="At your destination — waiting for orders";
+        if(tactic)delete u.playerTactical;
       }
       return;
     }
     if (u.order === "attackmove") {
       const t =
-        this.acquireTarget(u, 16) ||
+        this.acquireTarget(u, PLAYER_TACTICS.acquireMeters,tactic?.ignoredTarget) ||
         (u.target && u.target.hp > 0 && (u.team !== 0 || this.visibleAt(u.target.x, u.target.z))
           ? u.target
           : null);
       if (t) {
         u.target = t;
         u.order = "attack";
-      } else if (this.steer(u, dt)) {
+        if(tactic){tactic.anchor={x:t.x,z:t.z};this.invalidateRoute(u);}
+      } else if (this.steer(u, dt)||tactic&&this.crowdedArrival(u)) {
         u.attackDestination = null;
-        u.order = "idle";
+        u.order = tactic?"hold":"idle";
+        if(tactic){delete u.playerTactical;u.stationOnArrival=true;u.workReason="At attack-move destination — holding";}
       }
     }
     if (u.order === "idle") {
@@ -5839,7 +5873,7 @@ export class Game {
       return;
     }
     if (u.order === "attack") {
-      if(u.target?.kind==="building"){
+      if(!tactic&&u.target?.kind==="building"){
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
       }
@@ -5850,6 +5884,7 @@ export class Game {
         !this.isFoe(u.team, t.team) ||
         (u.team === 0 && !this.visibleAt(t.x, t.z))
       ) {
+        if(tactic){finishTacticalContact(this,u,tactic,u.target?.id);return;}
         u.target = null;
         if (u.pillage >= 0) {
           const next = this.nextPillage(u);
@@ -5872,13 +5907,15 @@ export class Game {
         } else u.order = "idle";
         return;
       }
-      u.tx = t.x;
-      u.tz = t.z;
-      const d = this.attackDistance(u,t);
+      let d = this.attackDistance(u,t);
       if(u.fullWeaponKit)readyWeapon(this,u,d);
+      const p=tactic?tacticalApproach(this,u,t,tactic):t;
+      u.tx = p.x;u.tz = p.z;
       const reach = u.range + (t.kind === "building" ? 0.5 : t.r + 0.35);
-      if (d > reach) this.steer(u, dt);
-      else {
+      if(d>reach||tactic&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
+        this.steer(u,dt);if(!tactic)return;d=this.attackDistance(u,t);
+      }
+      if(d<=reach) {
         u.facing = Math.atan2(t.x - u.x, t.z - u.z);
         u.stride += dt * 10;
         if (u.cd <= 0) {
@@ -6850,7 +6887,7 @@ export class Game {
             if (u.team !== 0 && u.type === "worker") this.workerAI(u, sdt);
             else if (u.team !== 0) this.barbarianAI(u, sdt);
             else if (u.type === "worker" || (u.militia&&u.huntOnly&&["idle","gather","explore","return"].includes(u.order))) {
-              if (u.order === "attack" || u.order === "attackmove") this.combatAI(u, sdt);
+              if (u.order === "attack" || u.order === "attackmove" || u.playerTactical&&u.order==="move") this.combatAI(u, sdt);
               else this.workerAI(u, sdt);
             } else if(u.weaponWork&&u.order==='hold'&&weaponWorkAI(this,u,sdt)){/* armed citizen at the bench */}
             else this.combatAI(u, sdt);

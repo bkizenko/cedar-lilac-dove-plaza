@@ -1278,12 +1278,12 @@ export class Engine {
     const selected=this.game.selectedUnits();
     if(selected.length&&selected.every(playerCombatant)){
       const target=this.view.pickEntity(cx,cy,this.game);
-      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z))this.game.issueAttack(target);
+      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z))this.game.issuePlayerAttack(target);
       else this.game.issueMove(g.x,g.z);
       this.pushHud();return;
     }
     const ent = this.view.pickEntity(cx, cy, this.game) || this.game.entityAt(g.x, g.z);
-    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) {if(selected.length)this.game.issueAttack(ent);}
+    if (ent && ent.team !== 0 && this.game.visibleAt(ent.x, ent.z)) {if(selected.length)this.game.issuePlayerAttack(ent);}
     else if(ent?.kind==="building"&&ent.team===0&&(!this.game.finished(ent)||ent.expansion)){if(queue)this.game.queueConstruction(ent);else this.game.orderConstruction(ent);}
     else if(ent?.kind==="building"&&this.game.selectedUnits().length&&isWorkplaceTarget(this.game,ent)){orderWorkAtBuilding(this.game,ent,this.game.selectedUnits());this.pushHud();}
     else {

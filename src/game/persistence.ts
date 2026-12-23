@@ -1,3 +1,4 @@
+import {validPlayerTactical} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
 import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
@@ -883,6 +884,7 @@ function validateGamePayload(raw: unknown, strict=false) {
       if (!obj(r) || !["move", "hold", "explore", "trade"].includes(r.order) ||
           !num(r.tx) || !num(r.tz) || typeof r.station !== "boolean") fail("!obj(r) || ![move, hold, explore, trade].includes(r.order) || !num(r.tx)…");
     }
+    if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");
       numbers(u.attackDestination, ["x", "z"]);

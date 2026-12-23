@@ -253,7 +253,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const target=(command.targetKind==='unit'?g.state.units:g.state.buildings).find(t=>t.id===command.targetId&&t.team!==0&&t.hp>0);
     if(!target||!g.visibleAt(target.x,target.z))return no('The original enemy is no longer visible');
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);
-    g.issueAttack(target);return{accepted:true,reason:'Attack issued to original residents'};
+    return g.issuePlayerAttack(target)?{accepted:true,reason:'Attack issued to original residents'}:no('No original available adults can attack');
    }
    case 'equipment-order':return orderEquipment(g,command.workplaceId,command.item,command.cancel);
    case 'building-repair':{
