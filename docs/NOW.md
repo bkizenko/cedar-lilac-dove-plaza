@@ -41,7 +41,9 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 - Metal tools are in the fields 13 to 18% of the time and barely wear.
 - Rivals had children at the same slow rate whatever their size, and could go to war by one route no ruler had chosen (found by Codex). Both fixed on the branch, not yet proven over long games.
 - The game runs at about 25x on one computer core, whatever the speed button says. No single slow part explains it.
-- 57 kinds of made goods cannot be traded. In the last two worlds checked, no trade was completed.
+- 57 kinds of made goods cannot be traded. Rivals could not make anything but food and bronze, so they had nothing to sell. Now they make rope, cloth, clothes, tools, nets, felt and pots by one rule (`strategy/making.ts`). In worlds 5 and 777 over 5 years, trades went from none to 4. Amounts are still tiny: about 30 rope per hundred people a year.
+- In world 777 one people's food ran out in year 5. Check whether making things took hands from the harvest.
+- Woolly rhinos, bears and boar kill many people in small villages. Most deaths are still logged as "other".
 - Rulers now hear what places up to 760 m away offer, but in two 8-year worlds none chose to found a town there. When a test forced one, the party left and the town stood (one world, people 7% ahead 2.5 years later, which could be luck).
 - World 42 got worse in the latest version: one people fell from 27 to 7 by year 8, with wars. Cause unknown.
 - One world's save was rejected around year 5 in an earlier run (`validObservedSettlements`). Not seen since. Cause unknown.
@@ -107,6 +109,8 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 - Cities that change with time: more floors, districts, ports, walls, renovation
 - Later eras that add things to do, from `claude/EVERY-ERA-2026-12-22.md`
 - A document per era and per government with its gains and troubles
+- Big cities: more made per person as they grow, but crowding, sickness, fire, hunger when the grain road is cut, and unrest. They need newcomers to keep growing
+- Trade and war both grow in weight with time: more kinds of goods, longer routes, whole peoples living off trade. Armies get bigger, but a smaller share of the people fights
 - Settlements ranked inside each realm by output, people, births and growth, and societies ranked internationally (Codex, asked 2026-12-23)
 - Missing real-world institutions: Claude owes Boris the list
 - Up to an age between planets. Settling a new moon, world or a ship should feel like the first day again. Core first, then eras, then this

@@ -124,6 +124,7 @@ import {beginBuildingQueries,endBuildingQueries,nearbyStepBuildings} from './bui
 import {WildlifeObstacles,moveGroundWildlife,wildlifeBodyRadius} from './wildlifeMovement';
 import {tickAnimals,initAnimalGroups,spawnWolfPacks,animalRand} from './animalBehaviour';
 import{tickTradeIntel}from'./tradeIntel';
+import {reviewMaking} from './strategy/making';
 import{fibreAI,tickFibre,pauseFibreWork,reconcileFibreDeaths}from'./fibre';
 import {scoutIndependentNeeds,tickScoutProvisions} from './scoutProvisions';
 import {tickObservedMethods} from './observedKnowledge';
@@ -6272,6 +6273,7 @@ export class Game {
     if(isStoneCamp(this.state,team)){
       developRivalCamp(this,team);
       reviewRivalFoodProcessing(this,team);
+      reviewMaking(this,team);
       rebalanceRivalLabor(this,team);
       return;
     }
@@ -6281,6 +6283,7 @@ export class Game {
 
     reviewRivalGovernment(this,team);
     reviewRivalFoodProcessing(this,team);
+    reviewMaking(this,team);
     reviewRivalToolUpkeep(this,team);
     reviewRivalSocietyActivity(this,team,reserveSeconds(this,team));
     dispatchRivalBarter(this,team);
