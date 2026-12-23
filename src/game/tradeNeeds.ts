@@ -248,6 +248,29 @@ function qualifies(g:Game,o:TradeOffer){const t=g.tribe(o.to);
   if(tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';}
  else if(tradeStock(g,0,o.get.kind)<o.get.amount)return'no-surplus';
  return'';}
+/** Haggling. A partner who cannot take the swap as asked says what it is short of and what it can spare, and the two look for a bargain among those.
+ * Each side states only its own needs and surplus. The offer keeps its messenger, date and terms of exchange; only the goods change. NPC pairs only:
+ * the player's own offers are answered as made. */
+export function counterOffer(g:Game,o:TradeOffer):boolean{
+ if(o.from===0||o.to===0||o.phase!=='proposed'||g.isFoe(o.from,o.to))return false;
+ const kinds=tradeKindsFor(g,TRADE_SELECTABLE_KINDS),spread=o.spread;
+ const gives=kinds.filter(k=>tradeNeed(g,o.to,k,o.from)>0&&(!isWorkToolId(k)||workToolUsable(g,o.to,k))&&tradeSurplus(g,o.from,k)-(k===o.give.kind?0:promisedStock(g,o.from,k))>=TRADE_GOODS[k].lot);
+ const gets=kinds.filter(k=>tradeNeed(g,o.from,k,o.to)>0&&(!isWorkToolId(k)||workToolUsable(g,o.from,k))&&tradeSurplus(g,o.to,k)>=TRADE_GOODS[k].lot);
+ let best:{give:GoodKind;get:GoodKind;giveAmt:number;getAmt:number;score:number}|undefined;
+ for(const give of gives)for(const get of gets){if(give===get)continue;
+  const wg=tradeWorth(g,o.from,give),wt=tradeWorth(g,o.to,get);
+  const room=Math.min(TRADE_GOODS[give].maxLot,Math.floor(tradeSurplus(g,o.from,give)),Math.ceil(tradeNeed(g,o.to,give,o.from)*1.25));
+  const most=Math.min(TRADE_GOODS[get].maxLot,Math.floor(tradeSurplus(g,o.to,get)),Math.ceil(tradeNeed(g,o.from,get,o.to)));
+  const giveAmt=Math.min(room,Math.ceil(most*wt/wg/(1-spread))),getAmt=Math.min(most,Math.floor(giveAmt*wg/wt*(1-spread)+1e-9));
+  if(giveAmt<TRADE_GOODS[give].lot||getAmt<TRADE_GOODS[get].lot)continue;
+  // the bargain both want most: how far it closes each side's shortage
+  const score=getAmt/Math.max(1,tradeNeed(g,o.from,get,o.to))+giveAmt/Math.max(1,tradeNeed(g,o.to,give,o.from));
+  if(!best||score>best.score)best={give,get,giveAmt,getAmt,score};}
+ if(!best)return false;
+ const wg=tradeWorth(g,o.from,best.give),wt=tradeWorth(g,o.to,best.get);
+ o.give={kind:best.give,amount:best.giveAmt};o.get={kind:best.get,amount:best.getAmt};o.fairGet=best.giveAmt*wg/wt;o.quoted={giveAmount:best.giveAmt,getAmount:best.getAmt};
+ o.needAmount=Math.max(1,Math.ceil(tradeNeed(g,o.from,best.get,o.to)));o.reason='Agreed after haggling over what each side is short of';return true;
+}
 /** Both sides' goods move into escrow only if both still hold them, the proposer has living carriers, and animals have pen room. */
 type CommitReady={blocker:'';home:{x:number;z:number};pool:Unit[];carriers:Unit[];pg?:number;pt?:number};
 type CommitPlan={blocker:string}|CommitReady;
@@ -287,7 +310,8 @@ export function answerTradeOffer(g:Game,id:number,accept:boolean,asPlayer=true){
  const q=qualifies(g,o);if(q){decline(g,o,q);return true;}
  const c=commit(g,o);if(c){decline(g,o,c);return true;}return true;}
 function evaluate(g:Game,o:TradeOffer){if(o.to===0){if(g.state.time>=o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds)decline(g,o,'expired');return;}
- const q=qualifies(g,o);if(q){decline(g,o,q);return;}const c=commit(g,o);if(c)decline(g,o,c);}
+ let q=qualifies(g,o);if(q&&q!=='foe'){if(counterOffer(g,o)){q=qualifies(g,o);note(g,o.from,'haggled');}}
+ if(q){decline(g,o,q);return;}const c=commit(g,o);if(c)decline(g,o,c);}
 
 // ---- Physical lifecycle.
 const unitOf=(g:Game,id:number)=>g.state.units.find(u=>u.id===id);

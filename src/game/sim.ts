@@ -6262,6 +6262,9 @@ export class Game {
     if (tr.thinkT > 0) return;
     tr.thinkT = (1.6 + Math.random())*difficulty(this).decisionInterval;
 
+    // An interrupted seed trial is picked up again. It used to lie half finished for ever, and that people never farmed.
+    const trial=tr.cropTrial;
+    if(trial&&reserveSeconds(this,team)>60&&this.state.weather!=='storm'&&!this.state.units.some(u=>u.team===team&&u.hp>0&&u.studyCrop===trial.kind))beginCropTrial(this,trial.kind,team,true);
     // A camp has no hall or fields yet. Use local hands and stock before planning civic expansion.
     if(isStoneCamp(this.state,team)){
       developRivalCamp(this,team);

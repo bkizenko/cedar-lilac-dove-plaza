@@ -10,7 +10,8 @@ import type { Game } from "./sim";
 import type { Unit,ResourceNode } from "./types";
 import {gathererOccupants} from './guardDuty';
 import { isDependent, reserveSeconds } from "./settlement";
-import {recordSocietyContact,SOCIETY_RELATION_RULES} from "./societyRelations";
+import {strategyOf} from './strategy/state';
+import {recordSocietyContact,societyRelation,SOCIETY_RELATION_RULES} from "./societyRelations";
 export const SCOUTING_RULES={gridWidth:32,paidCanoeFrontierBonusMetres:180,paidCanoeFrontierRadiusMetres:320,sampleRangeMetres:18,foodSampleUnits:8,sampleWorkSeconds:70} as const;
 const GRID = SCOUTING_RULES.gridWidth;
 export function scoutKnowledge(g: Game, u: Unit) {
@@ -40,14 +41,17 @@ export function nextScoutTarget(g: Game, u: Unit) {
  const memory = new Set(scoutKnowledge(g,u).cells),home=scoutHomeApproach(g,u);
  if(!home)return null;
  const HALF=g.world.size/2,CELL=g.world.size/GRID,budget=scoutPackedSeconds(g,u)-SCOUT_PROVISION_RULES.returnReserveSeconds;
- const neighbour = rivalDifficulty(g,u.team).aggression>=1.3
+ // A ruler who knows fewer than two other peoples sends scouts after smoke and rumour of them, not merely to the nearest blank ground.
+ const met=(team:number)=>societyRelation(g,u.team,team).known,unmet=strategyOf(g.state,u.team)?g.state.tribes.filter(t=>t&&t.id!==u.team&&t.id!==3&&t.alive&&!met(t.id)).map(t=>t.id):[];
+ const seeking=unmet.length>0&&g.state.tribes.filter(t=>t&&t.id!==u.team&&t.id!==3&&met(t.id)).length<2;
+ const neighbour = seeking?unmet.map(id=>({...g.campOf(id),team:id})).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:rivalDifficulty(g,u.team).aggression>=1.3
    ?g.world.camps.filter(c=>c.team!==u.team&&c.team!==3).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:undefined;
  const options:{x:number;z:number;d:number;score:number}[]=[];
  for(let i=0;i<GRID*GRID;i++){
   if(memory.has(i))continue;
   const x=((i%GRID)+.5)*CELL-HALF,z=(Math.floor(i/GRID)+.5)*CELL-HALF,d=Math.hypot(x-u.x,z-u.z);
   if(scoutTravelSeconds(u,d+Math.hypot(x-home.spot.x,z-home.spot.z))>budget)continue;
-  const lean=neighbour?2*Math.hypot(x-neighbour.x,z-neighbour.z):0;
+  const lean=neighbour?(seeking?1.2:2)*Math.hypot(x-neighbour.x,z-neighbour.z):0;
   options.push({x,z,d,score:lean+d});
  }
  const canoe=u.haulage==='canoe';

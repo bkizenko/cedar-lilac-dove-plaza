@@ -385,7 +385,6 @@ export function assess(g:Game,team:number):Assessment{
 /** Why the next wall section waits, or null when it may be raised now. */
 export function wallsCanWait(f:MindFacts):string|null{
  if(f.threat>=.6)return null;
- if(f.pop<18&&f.threat<.3)return 'too few hands to raise and hold a wall';
  if(f.beds-f.pop<2)return 'homes come first';
  if(f.foodSeconds<450)return 'food comes first';
  return null;

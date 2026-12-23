@@ -45,7 +45,7 @@ export function reviewStrategy(g:Game,team:number,mind:MindFacts){
   t.rulerId=l.id;t.yearAt=now;t.yieldAtYear=yieldOf(t.road,f);t.low=f.foodSeconds;
  }
  reviewNeighbours(g,team,l,f,t);
- const step=currentStep(stepsFor(t.road,f,l));
+ const step=currentStep(stepsFor(t.road,f,l),t.step);
  if(step.id!==t.step){t.step=step.id;t.stepTitle=step.title;note(t,now,step.title);}
  // a capable leader keeps the society on the step; a poor one lets the day's worries drown it
  const grip=.5+.6*l.ability;t.bias=Object.fromEntries(Object.entries(step.serves).map(([k,v])=>[k,Math.round(v!*grip)]));

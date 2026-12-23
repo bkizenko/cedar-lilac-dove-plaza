@@ -44,7 +44,7 @@ export function chooseRoad(scores:readonly RoadScore[],cur:{road:Road;years:numb
  const R=STRATEGY_RULES,now=scores.find(s=>s.road===cur.road)!.score;
  if(cur.trust<=R.giveUp)return{road:scores.find(s=>s.road!==cur.road)!.road,change:'gave up'};
  if(best===cur.road)return{road:best,change:'keep'};
- if(!cur.sameRuler&&scores[0].score>now)return{road:best,change:'new ruler'};
+ if(!cur.sameRuler&&cur.years>=1&&scores[0].score>now+.05)return{road:best,change:'new ruler'};
  if(cur.years>=R.holdYears&&scores[0].score>now+R.incumbent+R.switchMargin)return{road:best,change:'better road'};
  return{road:cur.road,change:'keep'};
 }
@@ -63,7 +63,10 @@ export function stepsFor(road:Road,f:StrategyFacts,l:Leader):Step[]{
  if(road==='renown')return[...base,more(24),{id:'works',title:'Raise works seen from afar',have:f.works*100,need:80,serves:{grow:8,stockpile:6,ally:8}}];
  return[...base,more(24),{id:'daughters',title:'Send families to found daughter towns',have:f.halls,need:4,serves:{settle:30,grow:14}},more(60)];
 }
-export const currentStep=(s:readonly Step[]):Step=>s.find(x=>x.have<x.need)??s[s.length-1];
+/** The first unmet step. A step already passed is only returned to when it has slipped well below its mark, so a people does not dither between two. */
+export function currentStep(s:readonly Step[],on?:string):Step{
+ const at=s.findIndex(x=>x.id===on);return s.find((x,i)=>x.have<(i<at?x.need*.6:x.need))??s[s.length-1];
+}
 
 /** People to have fields, beds and stores ready for: today's plus the growth foreseen, never more than a third again beyond what a year has shown possible. */
 export function peopleToPrepareFor(pop:number,l:Leader,road:Road):number{
