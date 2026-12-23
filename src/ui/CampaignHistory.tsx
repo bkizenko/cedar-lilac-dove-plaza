@@ -1,3 +1,4 @@
+import {AGES} from '../game/constants';
 import {useState} from 'react';
 import type {GameState} from '../game/types';
 import {stride,metrics,type AnnualRecord} from '../game/campaignHistory';
@@ -48,6 +49,7 @@ export function CampaignHistory({state}:{state:GameState}){
  const found=rows.findIndex(r=>r.year===year),idx=found<0?rows.length-1:found,r=rows[idx];
  const select=(i:number)=>{choose(rows[i].year);setTick(null);};
  const values=series(r,metric),slot=Math.min(tick??values.length-1,values.length-1);
+ const work=r.work?.[slot];
  const prev=idx?end(rows[idx-1],0):r.data[1],loss=end(r,0)-prev;
  const dead=Object.entries(r.deaths).map(([k,n])=>lossLabels[k as FatalCause]+' '+n);
  const decline=largestDrop(rows);
@@ -73,6 +75,13 @@ export function CampaignHistory({state}:{state:GameState}){
   <input type="range" aria-label="Reading within year" min="0" max={values.length-1} value={slot} onChange={e=>setTick(+e.target.value)}/>
   <div className="ch-caption"><span>Reading {slot+1} of {values.length}</span><span>Raw food includes unmilled crops</span></div>
   {shelter&&r.data[slot*stride+9]>0&&<div>Emergency shelter · {shelter[0]} children · {shelter[1]} adults below half health · {shelter[2]} other adults<br/>Rest or weather cover · {shelter[3]}</div>}
+  {work&&<div>Food assignments {work[0]} · Gathering orders {work[1]} · Returning with food {work[2]}<br/>Idle {work[3]} · On alarm {work[4]} · Livestock {work[5]}</div>}
+  {!!r.rivals?.length&&<details><summary>Known rivals · last reading of year {r.year}</summary>
+   {r.rivals.map(v=>{
+    const prior=rows[idx-1]?.rivals?.find(p=>p.id===v.id&&p.name===v.name);
+    const change=prior?v.people-prior.people:0;
+    return <div key={v.id} className="ch-caption"><b>{v.name}</b><span>{v.people} residents {change?'('+(change>0?'+':'')+change+')':''} · {AGES[v.age]??'Age '+v.age}</span></div>;
+   })}</details>}
   <strong>Deaths · {dead.join(' · ')||'None recorded'}</strong>
   {changes.length>0&&<ul>{changes.map((e,i)=><li key={i}>{e}</li>)}</ul>}
   <small>Realm totals sampled twice a month. Recording begins in year {rows[0].year}. Up to 512 years retained.</small>

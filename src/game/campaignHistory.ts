@@ -1,3 +1,4 @@
+import {isRivalTeam} from './factions';
 import type {Game} from './sim';
 import type {GameState} from './types';
 import {yearSecondsOf} from './calendarPacing';
@@ -13,6 +14,9 @@ export const stride=metrics.length+1;
 export type AnnualRecord={
  year:number; data:number[]; deaths:Partial<Record<FatalCause,number>>;
  // Sparse, indexed by sample slot. Older saves have totals only.
+ // Food assignment, gathering orders, returning loads, idle, emergency, live penned animals.
+ work?:Array<[number,number,number,number,number,number]|null>;
+ rivals?:Array<{id:number;name:string;people:number;age:number}>;
  shelterBreakdown?:Array<[number,number,number,number]|null>;
  stories?:string[]; events:string[]; wave:number; age:number; halls:number; wars:number;
 };
@@ -29,9 +33,19 @@ export function recordCampaign(g:Game){
  if(!fresh&&!s.ended&&s.raidWave===prev.wave&&s.tribes[0].age===prev.age&&
     Math.floor(f*slices)===Math.floor(prev.data[prev.data.length-stride]*slices))return;
  const t=g.tribe(0),stock=foodInventory(t);
+ let foodJobs=0,gather=0,returning=0,idle=0,alarm=0;
  let pop=0,shelter=0,children=0,injured=0,otherAlarm=0;
  for(const u of s.units)if(u.team===0&&u.hp>0&&u.type!=='leader'){
   pop++;
+  if(u.emergency)alarm++;
+  else if(u.order==='idle'&&u.shelterId==null)idle++;
+  if(u.job==='food'){
+   foodJobs++;
+   if(!u.emergency&&u.shelterId==null){
+    if(u.order==='gather')gather++;
+    if(u.order==='return'&&u.carry>0&&u.carryType==='food')returning++;
+   }
+  }
   if(u.shelterId==null)continue;
   shelter++;
   if(!u.emergency)continue;
@@ -77,6 +91,13 @@ export function recordCampaign(g:Game){
  // Replace a repeated same-slot observation only for an event or the ending.
  if(!fresh&&Math.floor(prev.data[last]*slices)===Math.floor(f*slices))r.data.length-=stride;
  const index=r.data.length/stride;
+ const work=r.work??=Array(index).fill(null);
+ work[index]=[foodJobs,gather,returning,idle,alarm,(s.livestock??[]).filter(a=>a.team===0&&a.hp>0&&a.ledBy===undefined).length];
+ // Record the latest reading per year. No undiscovered nations appear during play.
+ const counts=new Map<number,number>();
+ for(const u of s.units)if(u.hp>0&&u.type!=='leader'&&isRivalTeam(u.team))counts.set(u.team,(counts.get(u.team)??0)+1);
+ r.rivals=s.tribes.filter(v=>isRivalTeam(v.id)&&(s.ended||s.contacts?.includes(v.id))).slice(0,64)
+  .map(v=>({id:v.id,name:v.name.slice(0,80),age:v.age,people:counts.get(v.id)??0}));
  if(shelter||r.shelterBreakdown){
   const details=r.shelterBreakdown??=Array(index).fill(null);
   details[index]=[children,injured,otherAlarm,routine];
@@ -97,6 +118,8 @@ export function validCampaign(a:unknown):a is AnnualRecord[]{
   (r.stories===undefined||Array.isArray(r.stories)&&r.stories.length<=8&&r.stories.every((v:unknown)=>typeof v==='string'&&v.length<=156))&&
   r.deaths&&typeof r.deaths==='object'&&!Array.isArray(r.deaths)&&Object.keys(r.deaths).every(k=>Object.hasOwn(lossLabels,k)&&nat(r.deaths[k]))&&
   Array.isArray(r.data)&&r.data.length>=stride&&r.data.length<=stride*slices&&r.data.length%stride===0&&
+  (r.work===undefined||Array.isArray(r.work)&&r.work.length===r.data.length/stride&&r.work.every((a:number[]|null)=>a===null||Array.isArray(a)&&a.length===6&&a.every(nat)))&&
+  (r.rivals===undefined||Array.isArray(r.rivals)&&r.rivals.length<=64&&r.rivals.every((v:NonNullable<AnnualRecord['rivals']>[number])=>v&&nat(v.id)&&isRivalTeam(v.id)&&typeof v.name==='string'&&v.name.length<=80&&nat(v.people)&&nat(v.age)))&&
   (r.shelterBreakdown===undefined||Array.isArray(r.shelterBreakdown)&&r.shelterBreakdown.length===r.data.length/stride&&
    r.shelterBreakdown.every((a:number[]|null,i:number)=>a===null||Array.isArray(a)&&a.length===4&&a.every(nat)&&a.reduce((x,y)=>x+y,0)===r.data[i*stride+9]))&&
   r.data.every((v:number,j:number)=>j%stride===0?Number.isFinite(v)&&v>=0&&v<1&&(!j||v>r.data[j-stride]):nat(v)||(j%stride===4&&v===-1)));

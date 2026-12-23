@@ -65,3 +65,21 @@ test('history separates emergency shelter from weather, sleep and older totals',
  s.time=30;recordCampaign(g);
  assert.equal(r.shelterBreakdown[0],null);assert.ok(validCampaign([r]));
 });
+
+test('History separates orders from returning food and reports only contacted rivals during play',()=>{
+ const g=fixture(),s=g.state;
+ s.tribes.push({id:1,name:'North',age:1,alive:true},{id:2,name:'Unseen',age:2,alive:true});
+ s.contacts=[1];s.units=[
+  {team:0,hp:5,job:'food',order:'gather'},
+  {team:0,hp:5,job:'food',order:'return',carry:2,carryType:'food'},
+  {team:0,hp:5,job:'food',order:'gather',emergency:{}},
+  {team:0,hp:5,order:'idle'},{team:1,hp:2},{team:1,hp:0},{team:2,hp:2}];
+ s.livestock=[{hp:1,team:0},{hp:0,team:0}];
+ recordCampaign(g);
+ const r=s.campaignHistory[0];
+ assert.deepEqual(r.work[0],[3,1,1,1,1,1]);assert.equal(validCampaign([r]),true);
+ assert.deepEqual(r.rivals,[{id:1,name:'North',age:1,people:1}]);
+ const html=renderToStaticMarkup(createElement(CampaignHistory,{state:s}));
+ assert.match(html,/North/);assert.doesNotMatch(html,/Unseen/);
+ r.work[0][0]=-1;assert.equal(validCampaign([r]),false);
+});
