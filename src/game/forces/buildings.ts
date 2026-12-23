@@ -1,3 +1,4 @@
+import {homeStoreys,receiptFloors,houseWallLimits} from '../homeFloors';
 /**
  * F3 forces layer for buildings (claude/DESIGN-forces-layer.md 3.1, 3.3, 3.4): roof span, storeys, wind load on tall exposed
  * structures, the four-state margin, collapse to a ruin with part of the materials recovered, the "reinforce" repair, and loss
@@ -37,7 +38,7 @@ export type StressCause='span'|'foundation'|'height'|'wind';
 export type BuildingStress={v:1;state:Exclude<StructureState,'sound'>;cause:string;since:number;ev:number;rep?:number;tag?:'build'|'fort'};
 
 export const STRUCTURE_RULES=Object.freeze({
- /** Max storeys by wall material (design 3.3). */maxStoreys:Object.freeze({wattle:1,timberFrame:3,rubbleStone:4,dressedStone:6} as Record<WallMaterial,number>),
+ /** Max storeys by wall material (design 3.3). */maxStoreys:Object.freeze({wattle:1,...houseWallLimits,rubbleStone:4} as Record<WallMaterial,number>),
  /** Storeys a type stands at when never raised. */baseStoreys:Object.freeze({watchtower:3,keep:3,windmill:3} as Record<string,number>),
  /** Types that can be raised a storey at a time. */raiseTypes:Object.freeze(['house','watchtower','keep','warehouse'] as const),
  /** Goods and labour per added storey, by wall material (wattle cannot be raised). */
@@ -67,7 +68,7 @@ export function wallMaterial(b:Pick<Building,'type'>&{faced?:boolean}):WallMater
  if(b.faced)return 'dressedStone';const c=defCost(b.type);if((c.stone||0)>(c.wood||0))return 'rubbleStone';
  return weightClassOf(b.type)==='light'?'wattle':'timberFrame';
 }
-export const storeysOf=(b:Pick<Building,'type'>&{storeys?:number})=>b.storeys??STRUCTURE_RULES.baseStoreys[b.type]??1;
+export const storeysOf=(b:Pick<Building,'type'|'fabric'|'storeys'>)=>b.type==='house'?homeStoreys(b):b.storeys??STRUCTURE_RULES.baseStoreys[b.type]??1;
 export const maxStoreysFor=(m:WallMaterial)=>STRUCTURE_RULES.maxStoreys[m];
 /** One state step at most per event when worsening; improvement applies at once. */
 export function nextStructureState(cur:StructureState,target:StructureState,event:boolean):StructureState{
@@ -157,7 +158,8 @@ export function assessStructure(g:Game,b:Building):StructureAssessment{
  if(CLEAR_SPAN_TYPES.has(b.type)){const full=clearSpan(b),span=b.aisled&&aisledOn(g)?r1(full/(b.aisled+1)):full,cap=spanCapacity(g,b.team),metres=cap.metres*(braced?R.braceSpan:1),m=ratio(metres,span);
   if(m<FORCES.structure.sound)take(m,'span',`Clear span ${span} m: the ${ROOF_METHOD_NAMES[cap.method]} roof${braced?' (braced)':''} carries ${r1(metres)} m · to improve: ${spanRemedy(span)} or reinforce`);}
  const f=foundationStress(b,groundSaturated(g));if(f)take(f.saturated?FORCES.mud.saturatedFoundationMargin:R.foundationMargin,'foundation',`${f.cause} · to improve: retrofit the footing`);
- const max=maxStoreysFor(material);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${material==='timberFrame'?'timber frame':material} walls (limit ${max})`);
+ // Preserve previously accepted rebuilds while preventing new unsupported floors.
+ const max=Math.max(maxStoreysFor(material),b.type==='house'?receiptFloors(b):0);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${material==='timberFrame'?'timber frame':material} walls (limit ${max})`);
  if(storeys>=R.windMinStoreys){const e=exposure(g,b.x,b.z);if(e>=R.windMinExposure){const s=structureWind(g,b.x,b.z),m=windMargin(material,storeys,e,s,braced);
   if(m<FORCES.structure.sound)take(m,'wind',`Gale on an exposed ${storeys*R.storeyHeightMetres} m ${material==='timberFrame'||material==='wattle'?'timber':'stone'} structure · to improve: reinforce, build in stone, or site it in shelter`);}}
  return best;

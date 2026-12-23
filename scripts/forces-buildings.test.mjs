@@ -157,7 +157,7 @@ test('forces-buildings upkeep: old bare beam bridges are exempt in a forces game
  care(s);care(p);tickBuildingMaintenance(g,500);assert.ok(Math.abs(s.maintenance.lastRate/p.maintenance.lastRate-2)<1e-9);
 });
 
-test('forces-buildings routing: a cart is not given work across a bridge closed to it (carrierCutter)',()=>{
+test('forces-buildings routing: a loaded draft cart is not given work across a bridge closed to it (carrierCutter)',()=>{
  const len=s=>Math.hypot(s.bx-s.ax,s.bz-s.az);let g,span;
  for(const seed of [1234,77,5,9,31]){g=fresh(seed,{forcesVersion:1});const home=g.campOf(0);
   for(let x=home.x-260;x<home.x+260&&!span;x+=5)for(let z=home.z-260;z<home.z+260&&!span;z+=5){const s=planBridge(g,x,z);if(s&&len(s)>14)span=s;}
@@ -166,6 +166,8 @@ test('forces-buildings routing: a cart is not given work across a bridge closed 
  const L=len(span),ux=(span.bx-span.ax)/L,uz=(span.bz-span.az)/L;
  const cart=g.spawnUnit('worker',span.ax-ux*3,span.az-uz*3,0);cart.haulage='cart';const walker=g.spawnUnit('worker',span.ax-ux*3,span.az-uz*3,0);
  assert.equal(carrierCutter(g,walker),null);assert.equal(carrierCutter(fresh(1234),cart),null);
+ assert.equal(carrierCutter(g,cart),null,'an ordinary handcart can cross');
+ cart.draftCart={id:1};cart.carry=2;
  const cut=carrierCutter(g,cart);assert.ok(cut);
  const far={x:span.bx+ux*4,z:span.bz+uz*4};
  assert.equal(cut(cart.x,cart.z),false,'own bank reachable');
