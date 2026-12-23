@@ -1,3 +1,4 @@
+import {strategyOf,stepOf} from './strategy/state';
 import {posture} from './fieldIntel';
 import {rivalDifficulty,difficulty} from './difficulty';
 import {activeCampaign} from './rivalInvasion';
@@ -312,7 +313,9 @@ export function reviewRivalSocietyActivity(g:Game,team:number,reserve:number){
  }
  if(g.state.time<(t.recoveryUntil||0))return false;
  {const c=activeCampaign(g,team);if(c&&c.phase!=='scouting'&&c.phase!=='demand')return false;} // an invasion host is being raised or is in the field (rivalInvasion.ts)
- const assessment=assessRivalPairRaid(g,team,reserve);if(!assessment.plan)return false;const partner=assessment.plan.target.team;
+ // where a ruler thinks for its people, raiders go only where it has resolved to send them
+ const thinks=strategyOf(g.state,team),step=stepOf(g.state,team);if(thinks&&(step?.v!=='raid'&&step?.v!=='demand'||step.to===undefined))return false;
+ const assessment=assessRivalPairRaid(g,team,reserve,thinks?step!.to:undefined);if(!assessment.plan)return false;const partner=assessment.plan.target.team;
  if(state(g).rivalMissions?.some(m=>m.team===team&&m.partner===partner&&m.kind==='raid'&&g.state.time-m.createdAt<RIVAL_ACTIVITY_RULES.raidRecoverySeconds))return false;
  return dispatchPairRaid(g,team,reserve,partner).accepted;
 }
