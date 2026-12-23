@@ -47,10 +47,16 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  if(issue||g.state.weather==='storm'){u.workReason=issue||'Extension waits for the storm';return true;}
  if(!e.paid)fundExpansion(g,b);
  const target={...b,w:e.w,d:e.d};
- const approach=g.interactionSpot(u,target);
+ // interactionSpot normally samples the 0.4× collision rectangle, while a
+ // warehouse commit clears the full half-footprint. At 3× width that placed
+ // the only builder inside their own future store and pinned progress at 100%.
+ // Survey the real outer frontage; the physical target and cost stay unchanged.
+ const warehouse=b.type==='warehouse';
+ const frontage=warehouse?{...target,w:target.w*1.25,d:target.d*1.25}:target;
+ const approach=g.interactionSpot(u,frontage);
  if(!approach){u.workReason='Extension needs a clear approach';u.node=null;u.order='idle';return true;}
  const grainSite=compactGrainWorkplace(b.type);
- if(Math.hypot(u.x-approach.x,u.z-approach.z)>(grainSite ? .55 : 1.2)) {u.tx=approach.x;u.tz=approach.z;g.steer(u,dt);return true;}
+ if(Math.hypot(u.x-approach.x,u.z-approach.z)>((grainSite||warehouse) ? .55 : 1.2)) {u.tx=approach.x;u.tz=approach.z;g.steer(u,dt);return true;}
  if(!e.paid){
   const due=expansionBalance(b);
   if(due.wood||due.stone||!g.canAfford(b.team,due)){u.workReason=expansionStatus(g,b);u.node=null;u.order='idle';return true;}

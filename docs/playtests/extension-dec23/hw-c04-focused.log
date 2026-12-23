@@ -1,0 +1,73 @@
+✔ eager starts, explicit arrival policy persists independently of focus (4123.193665ms)
+✖ expansion charters a single real site before a full hall, protects ordered workers and old growth choice (5034.743689ms)
+✖ an outstanding land request is answered without a camera target, low food delays new requests (1336.889458ms)
+[hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Invalid extension reserve
+[hearthwild save] rejected: Invalid extension reserve
+[hearthwild save] rejected: Invalid extension reserve
+✔ a finished store keeps its capacity until a real builder funds and finishes the extension (939.004013ms)
+✔ paid expansion survives a save without double payment (1447.031868ms)
+✔ missing supplies never disable the old store or grant free area (542.374492ms)
+✔ field enlargement preserves planted area and an existing harvest, with correct workload forecasts (489.83912ms)
+✔ extensions reserve their footprint against another plan and reject obstructed or malformed sizes (486.089408ms)
+✔ legacy direct-builder pause flags load without changing the finished store (1011.373487ms)
+✔ grain workshops require demonstrated practice and retain base slots until a paid extension finishes (4910.901934ms)
+✔ an extended oven accepts three concurrent funded batches and validates them after save (984.192775ms)
+✔ a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once (1579.204565ms)
+✔ cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances (503.923775ms)
+✔ third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once (959.881701ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29500.846704
+
+✖ failing tests:
+
+test at scripts/expansion-focus.test.mjs:18:1
+✖ expansion charters a single real site before a full hall, protects ordered workers and old growth choice (5034.743689ms)
+  AssertionError [ERR_ASSERTION]: [{"id":1,"hall":4043,"motive":"land","members":[4048,4054,4049],"leader":4048,"reason":"Old Hearth: 11 residents. Crowded homes. Mararoik, Ahikhumou and Piseahoele (3 people) ask leave to found a hearth.","at":900,"expiresAt":2100,"reportId":0,"survey":true,"approved":"town","waitingFor":"Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.","retryAt":960}]
+  
+  2 !== 3
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/expansion-focus.test.mjs:27:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/expansion-focus.test.mjs:33:1
+✖ an outstanding land request is answered without a camera target, low food delays new requests (1336.889458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/expansion-focus.test.mjs:40:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

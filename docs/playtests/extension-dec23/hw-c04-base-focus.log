@@ -1,0 +1,55 @@
+✔ eager starts, explicit arrival policy persists independently of focus (3819.535478ms)
+✖ expansion charters a single real site before a full hall, protects ordered workers and old growth choice (4129.974247ms)
+✖ an outstanding land request is answered without a camera target, low food delays new requests (1224.598987ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11094.602258
+
+✖ failing tests:
+
+test at scripts/expansion-focus.test.mjs:18:1
+✖ expansion charters a single real site before a full hall, protects ordered workers and old growth choice (4129.974247ms)
+  AssertionError [ERR_ASSERTION]: [{"id":1,"hall":4043,"motive":"land","members":[4052,4048,4056],"leader":4052,"reason":"Old Hearth: 11 residents. Crowded homes. Lokkaloua, Mararoik and Kokoii (3 people) ask leave to found a hearth.","at":900,"expiresAt":2100,"reportId":0,"survey":true,"approved":"town","waitingFor":"Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.","retryAt":960}]
+  
+  2 !== 3
+  
+      at TestContext.<anonymous> (file:///tmp/hw-c04-verify.VRb6QW/scripts/expansion-focus.test.mjs:27:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/expansion-focus.test.mjs:33:1
+✖ an outstanding land request is answered without a camera target, low food delays new requests (1224.598987ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///tmp/hw-c04-verify.VRb6QW/scripts/expansion-focus.test.mjs:40:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,37 @@
+✖ third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once (1179.286474ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2967.438098
+
+✖ failing tests:
+
+test at scripts/plot-expansion.test.mjs:169:1
+✖ third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once (1179.286474ms)
+  AssertionError [ERR_ASSERTION]: {"expansion":{"w":19.799999999999997,"d":6,"progress":1,"paid":true},"worker":{"x":20.73,"z":40,"reason":"Clear people from the new store footprint"}}
+  + actual - expected
+  
+  + {
+  +   d: 6,
+  +   paid: true,
+  +   progress: 1,
+  +   w: 19.799999999999997
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (file:///tmp/hw-c04-verify.VRb6QW/scripts/plot-expansion.test.mjs:182:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { w: 19.799999999999997, d: 6, progress: 1, paid: true },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

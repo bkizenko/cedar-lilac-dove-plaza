@@ -1,0 +1,28 @@
+[hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Extension reserve exceeds price
+[hearthwild save] rejected: Invalid extension reserve
+[hearthwild save] rejected: Invalid extension reserve
+[hearthwild save] rejected: Invalid extension reserve
+depth expansion {"paid":120,"capacity":820,"depth":18,"builder":706,"other":707}
+✔ a finished store keeps its capacity until a real builder funds and finishes the extension (897.257698ms)
+✔ paid expansion survives a save without double payment (1200.824201ms)
+✔ missing supplies never disable the old store or grant free area (768.350545ms)
+✔ field enlargement preserves planted area and an existing harvest, with correct workload forecasts (522.993998ms)
+✔ extensions reserve their footprint against another plan and reject obstructed or malformed sizes (482.992284ms)
+✔ legacy direct-builder pause flags load without changing the finished store (873.769733ms)
+✔ grain workshops require demonstrated practice and retain base slots until a paid extension finishes (4272.102919ms)
+✔ an extended oven accepts three concurrent funded batches and validates them after save (931.004949ms)
+✔ a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once (1451.746984ms)
+✔ cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances (544.039587ms)
+✔ third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once (879.857555ms)
+✔ a paid depth extension waits for another resident and resumes after strict reload without charging twice (1062.591751ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15685.866232
