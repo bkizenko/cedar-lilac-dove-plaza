@@ -24,7 +24,7 @@ const fronts=(g:Game)=>(g.state as Game['state']&{capitulation?:CapitulationStat
 const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
 export function chooseWarGoal(g:Game,attacker:number,defender?:number):WarGoal{
  if(reserveSeconds(g,attacker)<R.hungrySeconds)return'loot';
- const meant=defender===undefined?undefined:strategyOf(g.state,attacker)?.regard?.[defender]?.course; // the ruler set out to rule them, or to be paid by them
+ const meant=defender===undefined?undefined:strategyOf(g.state,attacker)?.course[defender]; // the ruler set out to rule them, or to be paid by them
  if(meant==='take')return'hold';if(meant==='squeeze')return'tribute';
  const crowded=g.popCap(attacker)-g.popNow(attacker)<=R.crowdingRoom;
  return villagePersonality(g,attacker).boldness>=R.holdBoldness||crowded?'hold':'tribute';

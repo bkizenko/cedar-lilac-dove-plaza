@@ -29,7 +29,7 @@ import {MIND_RULES,mindTemperament,standing,goalStates,scoreProjects,reviewAgend
 import {ringCells,offsetHull,insideHull,pickGates,RING_CELL,type P} from './ring';
 import {ensureMindState,type MindTeam,type RingPlan} from './state';
 import {strategyOf} from '../strategy/state';
-import {reviewStrategy} from '../strategy/runtime';
+import {reviewStrategy} from '../strategy/brain';
 
 export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,woodSlack:12,
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,

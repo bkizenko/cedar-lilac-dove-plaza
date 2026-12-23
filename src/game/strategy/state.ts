@@ -1,50 +1,56 @@
-/** Saved grand strategy, one record per society. Optional field: made by the society mind the first time it reviews. Leaf module, so any planner may read it. */
-import {ROADS,STRATEGY_RULES,type Road} from './core';
-import {KINDS,type Kind} from '../societyDecisions';
-import {COURSES,type Course} from './regard';
-import {GOODS,PURSUIT_RULES,WAYS,type Good,type Tried,type Way} from './pursuit';
+/** Saved mind of each society's ruler. Optional field, made the first time a ruler thinks. Leaf module, so any planner may read it. */
+import {VERBS,PLAIN_CRAFT,type Craft,type Verb} from './imagine';
+import type {Kind} from '../societyDecisions';
+export const GOODS=['copper','iron','stone','food'] as const;
+export type Good=typeof GOODS[number];
+export const WAYS=['dig','bridge','search','poach','trade','court','take'] as const;
+export type Way=typeof WAYS[number];
+export const COURSES=['take','squeeze','court','trade','brace','leave'] as const;
+export type Course=typeof COURSES[number];
 export type StrategyLog={t:number;text:string};
-/** What we make of one neighbour, and what we believed when we decided it. */
-export type Regard={course:Course;since:number;at:number;why:string[];odds:number|null;strength:number;wealth:number;strengthTrend:number;wealthTrend:number;trust:number;hostile:boolean;ourPop:number;ourPower:number};
-/** The one thing this society is after, and how. `got` counts what came in since `since`; `mark` is the last sign of progress and `by` the date the next one is due. */
-export type Pursuit={good:Good;amount:number;use:string;since:number;way:Way;target?:number;site?:{x:number;z:number};wayAt:number;got:number;stock:number;/** what the sign of progress stood at when this way was chosen */base:number;mark:number;markAt:number;by:number;blocker:string};
-export type StrategyTeam={pursuit?:Pursuit;tried?:Tried[];/** what trying each way has taught, -1..1 */wayLessons?:Partial<Record<Way,number>>;/** goods given up on, until when */without?:Partial<Record<Good,number>>;pursuitAt?:number;/** the story of what this society went after, newest last */deeds?:StrategyLog[];regard?:Record<string,Regard>;/** what trying each course has taught this people, -1..1 */lessons?:Partial<Record<Course,number>>;powerTrend?:number;powerSeen?:number;powerAt?:number;road:Road;since:number;rulerId:string;yearAt:number;yieldAtYear:number;/** lowest food reserve seen this year, seconds */low:number;margin:number;learned:Partial<Record<Road,number>>;
- step:string;stepTitle:string;bias:Partial<Record<Kind,number>>;/** people to prepare fields and beds for */prepare:number;log:StrategyLog[]};
-export type StrategyState={version:1;teams:Record<string,StrategyTeam>};
+/** One step: what, toward whom (a real society id), and why, as found by imagining the plan without it. */
+export type Step={v:Verb;to?:number;why:string};
+/** Goods being fetched for the step in hand. */
+export type Pursuit={good:Good;amount:number;use:string;way:Way;target?:number;site?:{x:number;z:number};wayAt:number;got:number;stock:number;by:number;blocker:string};
+export const SEEN=['land','arms','metal','trust','towns','beds','tools','walls','renown','wares'] as const;
+export type Seen=Record<typeof SEEN[number],number>;
+export type StrategyTeam={
+ /** what was tried and came to nothing: how often, and until when the ruler will not count on it */setback:Record<string,{n:number;until:number}>;
+ /** the line of steps settled on, the step in hand, when it began, and when it must have shown something */steps:Step[];at:number;stepAt:number;stepBy:number;blocker:string;/** since when nothing could be done about it */blockAt?:number;
+ /** how good the ruler expected things to be, and what it measured when the step began */hope:number;seen:Seen;
+ /** what this people has learned of its own hands */craft:Craft;/** learned temper of others, 0 peaceful .. 1 warlike */temper:Record<string,number>;
+ /** signature of the known situation; a change is news, and news is thought about */news:string;thoughtAt:number;rulerId:string;
+ course:Record<string,Course>;pursuit?:Pursuit;/** people to prepare fields and beds for */prepare:number;/** learned extra harvest kept against a bad year */margin:number;low:number;yearAt:number;
+ /** the story of what this ruler decided, newest last */deeds:StrategyLog[]};
+export type StrategyState={version:2;teams:Record<string,StrategyTeam>};
 type S={strategy?:StrategyState};
-export const DEEDS_MAX=40;
+export const DEEDS_MAX=60,MARGIN_MAX=.6;
 export const strategyOf=(s:object,team:number):StrategyTeam|undefined=>(s as S).strategy?.teams[String(team)];
-export function ensureStrategy(s:object):StrategyState{return (s as S).strategy??={version:1,teams:{}};}
+export function ensureStrategy(s:object):StrategyState{return (s as S).strategy??={version:2,teams:{}};}
+export const stepOf=(s:object,team:number):Step|undefined=>{const t=strategyOf(s,team);return t?.steps[t.at];};
+/** The good a society is after now, and how much it means to have; 0 when it is not after that good. */
+export function pursuedAmount(s:object,team:number,good:string):number{const p=strategyOf(s,team)?.pursuit;return p?.good===good?p.amount:0;}
+/** Which everyday plan of the council serves the step in hand. */
+export const STEP_KIND:Partial<Record<Verb,Kind>>={till:'stockpile',house:'grow',craft:'grow',wall:'fortify',arm:'fortify',settle:'settle',gift:'ally',pact:'ally',buyMetal:'trade',buyFood:'trade',demand:'raid',raid:'raid',take:'raid'};
 const fin=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
 const lim=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
-/** Repairs or drops a decoded record in place; never rejects a save. A dropped society simply chooses again. */
+/** Repairs or drops a decoded record in place; never rejects a save. A society whose record is dropped simply thinks again. */
 export function sanitizeStrategy(s:object){
  const raw=(s as {strategy?:unknown}).strategy;if(raw===undefined)return;
- const src=(raw as StrategyState|null)?.version===1?(raw as StrategyState).teams:undefined;
+ const src=(raw as StrategyState|null)?.version===2?(raw as StrategyState).teams:undefined;
  if(!src||typeof src!=='object'||Array.isArray(src)){delete (s as S).strategy;return;}
- const teams:Record<string,StrategyTeam>={};
+ const teams:Record<string,StrategyTeam>={},str=(v:unknown,n:number)=>String(v??'').slice(0,n);
  for(const [k,x] of Object.entries(src).slice(0,64)){
-  if(!/^\d{1,4}$/.test(k)||!x||typeof x!=='object'||!ROADS.includes(x.road)||![x.since,x.yearAt,x.yieldAtYear,x.low,x.margin,x.prepare].every(fin))continue;
-  const learned:StrategyTeam['learned']={},bias:StrategyTeam['bias']={};
-  for(const r of ROADS)if(fin(x.learned?.[r]))learned[r]=lim(x.learned[r]!,-1,1);
-  for(const q of KINDS)if(fin(x.bias?.[q]))bias[q]=lim(x.bias[q]!,-40,40);
-  const regard:Record<string,Regard>={},lessons:StrategyTeam['lessons']={};
-  for(const c of COURSES)if(fin(x.lessons?.[c]))lessons[c]=lim(x.lessons![c]!,-1,1);
-  if(x.regard&&typeof x.regard==='object')for(const [o,r] of Object.entries(x.regard).slice(0,16)){
-   if(!/^\d{1,4}$/.test(o)||!r||!COURSES.includes(r.course)||![r.since,r.at,r.strength,r.wealth,r.strengthTrend,r.wealthTrend,r.trust,r.ourPop,r.ourPower].every(fin))continue;
-   regard[o]={course:r.course,since:r.since,at:r.at,why:(Array.isArray(r.why)?r.why:[]).filter(w=>typeof w==='string').slice(0,3).map(w=>w.slice(0,100)),odds:fin(r.odds)?lim(r.odds,0,1):null,strength:r.strength,wealth:r.wealth,strengthTrend:r.strengthTrend,wealthTrend:r.wealthTrend,trust:r.trust,hostile:r.hostile===true,ourPop:r.ourPop,ourPower:r.ourPower};
-  }
-  const logOf=(v:unknown,n:number)=>(Array.isArray(v)?v as StrategyLog[]:[]).filter(e=>e&&fin(e.t)&&typeof e.text==='string').slice(-n).map(e=>({t:e.t,text:e.text.slice(0,200)}));
-  const extra:Partial<StrategyTeam>={deeds:logOf(x.deeds,DEEDS_MAX)},p=x.pursuit;
-  if(p&&GOODS.includes(p.good)&&WAYS.includes(p.way)&&[p.amount,p.since,p.wayAt,p.got,p.stock,p.base,p.mark,p.markAt,p.by].every(fin))extra.pursuit={good:p.good,amount:p.amount,use:String(p.use??'').slice(0,80),since:p.since,way:p.way,...(Number.isInteger(p.target)?{target:p.target}:{}),...(p.site&&fin(p.site.x)&&fin(p.site.z)?{site:{x:p.site.x,z:p.site.z}}:{}),wayAt:p.wayAt,got:p.got,stock:p.stock,base:p.base,mark:p.mark,markAt:p.markAt,by:p.by,blocker:String(p.blocker??'').slice(0,120)};
-  if(Array.isArray(x.tried))extra.tried=x.tried.filter(t=>t&&GOODS.includes(t.good)&&WAYS.includes(t.way)&&fin(t.at)).slice(-PURSUIT_RULES.triedMax).map(t=>({good:t.good,way:t.way,...(Number.isInteger(t.target)?{target:t.target}:{}),at:t.at,why:String(t.why??'').slice(0,120)}));
-  const wl:StrategyTeam['wayLessons']={},wo:StrategyTeam['without']={};for(const w of WAYS)if(fin(x.wayLessons?.[w]))wl[w]=lim(x.wayLessons![w]!,-1,1);for(const q of GOODS)if(fin(x.without?.[q]))wo[q]=x.without![q]!;
-  Object.assign(extra,{wayLessons:wl,without:wo},fin(x.pursuitAt)?{pursuitAt:x.pursuitAt}:{});
-  teams[k]={...extra,regard,lessons,...(fin(x.powerTrend)?{powerTrend:x.powerTrend}:{}),...(fin(x.powerSeen)?{powerSeen:x.powerSeen}:{}),...(fin(x.powerAt)?{powerAt:x.powerAt}:{}),road:x.road,since:x.since,rulerId:String(x.rulerId??'').slice(0,64),yearAt:x.yearAt,yieldAtYear:x.yieldAtYear,low:x.low,margin:lim(x.margin,0,STRATEGY_RULES.leanMax),learned,bias,prepare:lim(x.prepare,0,1e5),
-   step:String(x.step??'').slice(0,32),stepTitle:String(x.stepTitle??'').slice(0,96),log:(Array.isArray(x.log)?x.log:[]).filter(e=>e&&fin(e.t)&&typeof e.text==='string').slice(-8).map(e=>({t:e.t,text:e.text.slice(0,160)}))};
+  if(!/^\d{1,4}$/.test(k)||!x||typeof x!=='object'||!Array.isArray(x.steps)||![x.at,x.stepAt,x.stepBy,x.hope,x.thoughtAt,x.prepare,x.margin,x.low,x.yearAt].every(fin)||!x.seen||!SEEN.every(q=>fin(x.seen[q])))continue;
+  const craft={...PLAIN_CRAFT};for(const c of Object.keys(craft) as (keyof Craft)[])if(fin(x.craft?.[c]))craft[c]=lim(x.craft[c],.25,1.8);
+  const temper:Record<string,number>={},course:Record<string,Course>={};
+  for(const [o,v] of Object.entries(x.temper??{}).slice(0,32))if(/^\d{1,4}$/.test(o)&&fin(v))temper[o]=lim(v,0,1);
+  for(const [o,v] of Object.entries(x.course??{}).slice(0,32))if(/^\d{1,4}$/.test(o)&&COURSES.includes(v))course[o]=v;
+  const setback:StrategyTeam['setback']={};for(const [o,v] of Object.entries(x.setback??{}).slice(0,64))if(/^[a-zA-Z]{2,12}\d{0,4}$/.test(o)&&v&&fin(v.n)&&fin(v.until))setback[o]={n:lim(Math.floor(v.n),1,6),until:v.until};
+  const p=x.pursuit,pursuit=p&&GOODS.includes(p.good)&&WAYS.includes(p.way)&&[p.amount,p.wayAt,p.got,p.stock,p.by].every(fin)?{good:p.good,amount:p.amount,use:str(p.use,120),way:p.way,...(Number.isInteger(p.target)?{target:p.target}:{}),...(p.site&&fin(p.site.x)&&fin(p.site.z)?{site:{x:p.site.x,z:p.site.z}}:{}),wayAt:p.wayAt,got:p.got,stock:p.stock,by:p.by,blocker:str(p.blocker,120)}:undefined;
+  teams[k]={steps:x.steps.filter(q=>q&&VERBS.includes(q.v)&&(q.to===undefined||Number.isInteger(q.to))).slice(0,8).map(q=>({v:q.v,...(q.to!==undefined?{to:q.to}:{}),why:str(q.why,200)})),at:Math.max(0,Math.floor(x.at)),stepAt:x.stepAt,stepBy:x.stepBy,blocker:str(x.blocker,120),...(fin(x.blockAt)?{blockAt:x.blockAt}:{}),hope:x.hope,
+   seen:Object.fromEntries(SEEN.map(q=>[q,x.seen[q]])) as Seen,setback,craft,temper,news:str(x.news,200),thoughtAt:x.thoughtAt,rulerId:str(x.rulerId,64),course,...(pursuit?{pursuit}:{}),prepare:lim(x.prepare,0,1e5),margin:lim(x.margin,0,MARGIN_MAX),low:x.low,yearAt:x.yearAt,
+   deeds:(Array.isArray(x.deeds)?x.deeds:[]).filter(e=>e&&fin(e.t)&&typeof e.text==='string').slice(-DEEDS_MAX).map(e=>({t:e.t,text:e.text.slice(0,600)}))};
  }
- (s as S).strategy={version:1,teams};
+ (s as S).strategy={version:2,teams};
 }
-
-/** The good a society is digging, fetching or bargaining for now, and how much it means to have; 0 when it is not after that good. */
-export function pursuedAmount(s:object,team:number,good:string):number{const p=strategyOf(s,team)?.pursuit;return p&&p.good===good&&p.way!=='forgo'?p.amount:0;}

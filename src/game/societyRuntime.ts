@@ -13,8 +13,7 @@ import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {rivalCanInvest} from './rivalDevelopment';
 import {clamp01} from './rulerCore';
-import {strategyOf} from './strategy/state';
-import {COURSE_WORDS} from './strategy/regard';
+import {STEP_KIND,stepOf} from './strategy/state';
 import {DECISION_RULES,enumerate,decide,planFrom,maySpend,type Needs,type Plan,type TargetView,type Decision} from './societyDecisions';
 import {direct,type Director} from './strategicDirector';
 import {recordFromSightings,targetView,exposure,type IntelRecord,type Sighting} from './societyIntel';
@@ -74,7 +73,7 @@ export function growthBias(g:Game,team:number):number{
 /** Extra armed residents a fortify plan or a defend posture asks for (count, added to the military target). 0 when the layer is off. */
 export function militaryBonus(g:Game,team:number):number{
  const p=planOf(g,team);if(!p)return 0;const pop=g.popNow(team);
- const arming=Object.values(strategyOf(g.state,team)?.regard??{}).some(r=>['ripen','lull','take','brace'].includes(r.course))?Math.ceil(pop*.08):0;
+ const arming=['arm','take','raid','demand'].includes(stepOf(g.state,team)?.v??'')?Math.ceil(pop*.12):0;
  return arming+(p.kind==='fortify'?Math.ceil(pop*.1)+1:0)+(directorOf(g,team)?.posture==='defend'?1:0);
 }
 /** Explorers and traders keep working under any plan; a trade plan reviews barter twice as often. */
@@ -145,18 +144,11 @@ function completed(g:Game,p:Plan,n:Needs,team:number):boolean{
 }
 const summary=(dec:Decision,time:number):LastDecision=>({t:time,kind:dec.choice.kind,change:dec.change,why:dec.why.slice(0,5),
  alternatives:dec.alternatives.map(a=>({kind:a.kind,score:a.score,feasible:a.feasible,...(a.blocked?{blocked:a.blocked}:{}),reasons:a.reasons,...(a.target!==undefined?{target:a.target}:{})}))});
-/** The ruler's long plan (strategy/) leans on today's choice: plans that serve the current step score higher, and say so. Needs still decide emergencies. */
+/** The council carries out the ruler's plan (strategy/brain.ts): the everyday plan that serves the step in hand is the one adopted. Only hunger overrules it. */
 function withAim(g:Game,team:number,n:Needs,alts:ReturnType<typeof enumerate>){
- const s=strategyOf(g.state,team);if(!s)return alts;
- const book=Object.entries(s.regard??{}),find=(...c:string[])=>book.filter(([,r])=>c.includes(r.course)).sort((x,y)=>(y[1].odds??0)-(x[1].odds??0))[0];
- // whom to strike, whom to befriend, whom to trade with, whom to arm against: chosen by how the ruler regards each neighbour, not by a fixed test
- const aim={raid:find('take','squeeze'),ally:find('court','lull'),trade:find('trade'),fortify:find('brace','ripen')} as Partial<Record<Plan['kind'],typeof book[number]>>;
- return alts.map(a=>{
-  if(!a.feasible)return a;const hit=aim[a.kind];let b=s.bias[a.kind]??0,target=a.target;const reasons=b?[`serves the ruler's aim: ${s.stepTitle.toLowerCase()} +${b}`]:[];
-  if(hit){const v=a.kind==='raid'?26:14;b+=v;if(a.kind!=='fortify'&&n.targets.some(t=>t.id===Number(hit[0])))target=Number(hit[0]);reasons.unshift(`${COURSE_WORDS[hit[1].course]} ${g.tribe(Number(hit[0]))?.name??'a neighbour'}${hit[1].why[0]?`: ${hit[1].why[0]}`:''}`);}
-  else if(a.kind==='raid'&&book.length)b-=30;
-  return b||target!==a.target?{...a,target,score:Math.max(0,Math.min(100,a.score+b)),reasons:[...reasons,...a.reasons].slice(0,4)}:a;
- });
+ const step=stepOf(g.state,team);if(!step||n.foodSeconds<150)return alts;
+ const kind=STEP_KIND[step.v];
+ return alts.map(a=>a.kind===kind&&a.feasible?{...a,score:96,...(step.to!==undefined&&n.targets.some(t=>t.id===step.to)?{target:step.to}:{}),reasons:[`the ruler resolved on it, ${step.why}`,...a.reasons].slice(0,4)}:a.kind==='raid'||a.kind==='ally'||a.kind==='settle'?{...a,score:Math.min(a.score,20)}:{...a,score:Math.min(a.score,70)});
 }
 /** Called by the sim for each rival every tick; acts once per review interval. Returns the decision when one was made. */
 export function reviewSociety(g:Game,team:number):Decision|null{

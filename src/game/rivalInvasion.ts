@@ -151,7 +151,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   const early=grievance>=R.grievanceEarly&&g.state.time>=R.graceSeconds;
   if(g.state.time<T.first&&!early){considered.push({target,why:`Too early (${Math.round(g.state.time)} s < ${T.first} s)`});continue;}
   const style=posture(g,team);
-  if(style==='trader'&&grievance<.52&&!g.isFoe(team,target)&&strategyOf(g.state,team)?.regard?.[target]?.course!=='take')continue; // a trading people still fights for what it cannot get otherwise
+  if(style==='trader'&&grievance<.52&&!g.isFoe(team,target)&&strategyOf(g.state,team)?.course[target]!=='take')continue; // a trading people still fights for what it cannot get otherwise
   // Last delivered estimate guides reconnaissance. Never read the remote army.
   const old=(st(g).rivalInvasion?.campaigns??[]).filter(c=>c.team===team&&c.hallId===hall.id&&c.delivered&&c.survey).at(-1)?.survey;
   const report=knownStructures(g,team,target).find(p=>p.site.id===hall.id);
