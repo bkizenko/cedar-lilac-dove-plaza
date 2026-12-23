@@ -1004,6 +1004,12 @@ function validateGamePayload(raw: unknown, strict=false) {
       const led=a.ledBy!==undefined;
       if(led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.ledBy&&u.hp>0&&!u.prisoner)||s.units.some((u:any)=>u.hp>0&&(u.tamingWork?.animal===a.id||u.husbandryWork?.animal===a.id))))fail("led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.l…");
       if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox','pig'].includes(a.species)||!['female','male'].includes(a.sex)||a.born< -Math.max(herdRules(a.species).maturity,herdMaturity(a.species,s))||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s))fail(`livestock ${a.id} ${String(a.species).slice(0,20)}: team, pen, species, sex, age, hp, scale, hunger, milk or pregnancy out of range`);
+      // Older wild births lacked fleece, and taming copied that animal's
+      // fields into livestock. Only recover this known legacy capture shape
+      // (domestic births have born===tamedAt and always initialized fleece).
+      // Never invent wool, repair an existing invalid ledger, or pass a
+      // missing ledger through strict write validation.
+      if(!strict&&a.species==='sheep'&&a.fleece===undefined&&s.sheepVersion===1&&s.fauna?.version===1&&a.born<a.tamedAt)a.fleece=newFleece();
       {const issue=fleeceIssue(a,s.time)??(a.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(a.carcass,a.species,a.hp,s.time);if(issue)fail(`livestock ${a.id} ${a.species}: ${issue}`);}
       if(!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.anima…");
       if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+Math.max(901,900*yearScaleOf(s)+1)))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");
@@ -1019,7 +1025,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "pig", "bird", "wolf", ...FAUNA_IDS].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
     // Older population births created wild lambs without a fleece ledger.
     // Restore zero wool only for this missing field. Invalid existing ledgers still fail.
-    if(c.species==='sheep'&&(s.fauna||c.hp===0&&c.carcass)&&c.fleece===undefined&&s.sheepVersion===1)c.fleece=newFleece();
+    if(!strict&&c.species==='sheep'&&(s.fauna||c.hp===0&&c.carcass)&&c.fleece===undefined&&s.sheepVersion===1)c.fleece=newFleece();
     {const issue=fleeceIssue(c,s.time)??(c.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(c.carcass,c.species,c.hp,s.time);if(issue)fail(`wildlife ${c.id} ${c.species}: ${issue}`);}
   }
   if(!validCisternState(s))fail("validCisternState");
