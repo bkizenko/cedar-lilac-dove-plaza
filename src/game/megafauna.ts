@@ -176,6 +176,8 @@ export function tickFaunaCharge(g:Game,c:Critter,dt:number,obstacles:import('./w
   if(g.state.time>=ch.next){
    const dmg=Math.round(spec.damage*(.85+animalRand(g.state.seed,c.id,Math.floor(g.state.time*2))*.3));u.hp=Math.max(0,u.hp-dmg);markFatal(u,'wildlife');ch.next=g.state.time+spec.cooldown;
    noteHit(g,st,u,spec.id);u.workReason=`Mauled by a ${spec.label.toLowerCase()}`;g.addFloater(u.x,u.y+2,u.z,`-${dmg}`,'#e98265');if(u.team===0)g.onSfx('hit');
+   // an animal defending itself drives the person off and goes; it does not stay to kill, as a hunter would
+   if((spec.temper==='defensive'||spec.id==='boar')&&u.hp<u.maxHp*.7)return end();
   }
  }else{
   const dx=u.x-c.x,dz=u.z-c.z,dd=Math.hypot(dx,dz)||1,sp=spec.charge*(.6+.4*clamp(c.hp/c.maxHp));

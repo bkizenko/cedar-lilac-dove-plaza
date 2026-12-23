@@ -72,7 +72,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'craft':q.wares+=work*.8;return EFFORT;
   case 'search':if(rng()<.4*craft.search)q.ore+=30;{const k=q.seat.findIndex((s,j)=>!s&&j!==i&&w.p[j].alive);if(k>=0&&rng()<.35)q.seat[k]=true;}return .15;
   case 'dig':{const m=Math.min(q.ore,work*.6*craft.dig);q.ore-=m;q.metal+=m;return EFFORT;}
-  case 'trespass':{const m=Math.min(o!.ore,work*.5*craft.dig);o!.ore-=m;q.metal+=m;warm(o!,i,-.2,.25);return EFFORT;}
+  case 'trespass':{const m=Math.min(o!.ore,work*.5*craft.dig);o!.ore-=m;q.metal+=m;q.broken+=.1;warm(o!,i,-.2,.25);return EFFORT;}
   case 'arm':{const room=men(q)*1.6-q.arms,m=q.smith?Math.min(q.metal,work*.6,room):0;q.metal-=m;q.arms+=m+Math.min(room-m,work*.1);return EFFORT*.8;}
   case 'tools':{const per=.35*L,m=Math.min(q.metal,work*.6,(1-q.tools)*per);q.metal-=m;q.tools=Math.min(1,q.tools+m/Math.max(1,per));return EFFORT*.6;}
   case 'wall':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.walls=Math.min(1.5,q.walls+(work*.5+m)/(10+.5*q.pop));return EFFORT;}
@@ -91,7 +91,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'raid':case 'take':{
    if(q.pact[a.to]){q.pact[a.to]=o!.pact[i]=false;q.broken++;for(let k=0;k<w.p.length;k++)if(k!==i)warm(w.p[k],i,-.35,.1);}
    // force against a people who gave no cause is remembered by everyone who hears of it
-   else if(q.grudge[a.to]<.25&&o!.grudge[i]<.25){q.broken+=.5;for(let k=0;k<w.p.length;k++)if(k!==i&&k!==a.to)warm(w.p[k],i,-.2,.08);}
+   else if(q.grudge[a.to]<.25){q.broken+=.5;for(let k=0;k<w.p.length;k++)if(k!==i&&k!==a.to)warm(w.p[k],i,-.2,.08);}
    warm(o!,i,-.5,.45);const won=rng()<oddsOf(w,i,a.to,craft.war)*(a.v==='raid'?1.1:1),hard=a.v==='take'?1:.4;
    q.pop*=1-(won?.05:.14)*hard;q.arms*=1-(won?.15:.45)*hard;
    if(!won){o!.pop*=1-.05*hard;o!.arms*=1-.15*hard;return EFFORT*hard;}

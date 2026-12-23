@@ -73,7 +73,7 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Lo
 export function phrase(g:Game,s:{v:Verb;to?:number},metal:string):string{
  const o=nameOf(g,s.to);
  return({till:'break new fields',house:'raise homes',craft:'lay in timber and stone',search:`search the hills for ${metal}`,dig:`dig ${metal}`,trespass:`dig ${metal} on ${o} ground without asking`,arm:'arm our people',tools:'make metal tools',wall:'wall ourselves in',buyMetal:`buy ${metal} from ${o}`,buyFood:`buy food from ${o}`,
-  gift:`send gifts to ${o}`,pact:`make a pact with ${o}`,demand:`make ${o} pay tribute`,raid:`raid ${o}`,take:`take ${o}`,settle:'send families to found a new town',build:'raise a great work',master:'learn to work metal',rest:'let our people rest and tend what we have'} as Record<Verb,string>)[s.v];
+  gift:`send gifts to ${o}`,pact:`make a pact with ${o}`,demand:`make ${o} pay tribute`,raid:`raid ${o}`,take:`take ${o}`,settle:'send families to found a new town',build:'raise a great work',master:'learn to work metal',rest:'look to our own fields and stores'} as Record<Verb,string>)[s.v];
 }
 /** Put a measured purpose into words. The words name what was lost when the step was imagined away; nothing here is tied to a kind of step. */
 function because(g:Game,L:Look,steps:readonly Act[],p:Purpose,metal:string):string{
@@ -184,8 +184,8 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
   if(!done.ok){t.steps=[];t.at=0;think(`could not ${what}${why?`: ${why}`:''}; `);t.news=newsOf(L,f);return;}
   const rest=t.steps.slice(t.at),acts=rest.map((q):Act=>({v:q.v,to:q.to===undefined?-1:L.ids.indexOf(q.to)})),lost=!rest.length||acts.some((q,i)=>rest[i].to!==undefined&&q.to<1)||!can(L.w,0,acts[0]);
   const mind=mindsetOf(g,team),promise=lost?0:liking(forecastOf(L.w,0,acts,t.craft,mind,hash32('hope',g.state.seed,team,Math.floor(now)),50).mean,heartOf(g,team));
-  if(lost||promise<t.hope-BRAIN.doubt){think(rest.length?`managed to ${what}, but things have changed; `:`managed to ${what}; `);t.steps=[];t.at=0;}
-  else{t.hope=promise;start(g,team,t,L);tell(g,team,t,`managed to ${what}; now to ${phrase(g,t.steps[t.at],L.metal)}, ${t.steps[t.at].why}`,t.steps[t.at].to);}
+  if(lost||promise<t.hope-BRAIN.doubt){think(rest.length?step.v==='rest'?'':`managed to ${what}, but things have changed; `:step.v==='rest'?'':`managed to ${what}; `);t.steps=[];t.at=0;}
+  else{t.hope=promise;start(g,team,t,L);if(step.v!=='rest'||t.steps[t.at].v!=='rest')tell(g,team,t,`${step.v==='rest'?'':`managed to ${what}; `}now to ${phrase(g,t.steps[t.at],L.metal)}, ${t.steps[t.at].why}`,t.steps[t.at].to);}
   t.news=newsOf(L,f);return;
  }
  const news=newsOf(L,f);if(news!==t.news&&now-t.thoughtAt>year*BRAIN.restYears&&!activeCampaign(g,team)){t.news=news;think('saw things change and ',true);}
