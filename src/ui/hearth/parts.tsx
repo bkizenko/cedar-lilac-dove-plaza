@@ -1,4 +1,5 @@
 import {playerCombatant} from '@/game/playerCombatSelection';
+import {armedForGuardDuty} from '@/game/guardDuty';
 import {visibleMatchupTarget} from '@/game/combatView';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
@@ -241,7 +242,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const;
  const read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
- const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner);
+ const units=engine.game.selectedUnits().filter(u=>u.team===0&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner);
  const duty=(id:number)=>c?.duties.find(d=>d.unitId===id)?.kind;
  return <div className="hw-mil">
   <div className="hw-row">

@@ -1,0 +1,53 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+/workspace/scratch/2c4b5a1ff1cb/hearthwild/src/game/guardDuty.ts
+  95:43  warning  'dt' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/workspace/scratch/2c4b5a1ff1cb/hearthwild/src/ui/Hud.tsx
+    92:9   warning  'FARM_TOOLS' is defined but never used. Allowed unused vars must match /^_/u                                                    @typescript-eslint/no-unused-vars
+    92:20  warning  'farmToolRequirement' is defined but never used. Allowed unused vars must match /^_/u                                           @typescript-eslint/no-unused-vars
+    92:40  warning  'farmToolWorkplace' is defined but never used. Allowed unused vars must match /^_/u                                             @typescript-eslint/no-unused-vars
+    93:9   warning  'HAULAGE' is defined but never used. Allowed unused vars must match /^_/u                                                       @typescript-eslint/no-unused-vars
+    93:17  warning  'haulageRequirement' is defined but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+    95:10  warning  'WEAPONS' is defined but never used. Allowed unused vars must match /^_/u                                                       @typescript-eslint/no-unused-vars
+   127:3   warning  'Hand' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   155:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   189:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   249:9   warning  'hpPct' is assigned a value but never used. Allowed unused vars must match /^_/u                                                @typescript-eslint/no-unused-vars
+   253:9   warning  'showJobs' is assigned a value but never used. Allowed unused vars must match /^_/u                                             @typescript-eslint/no-unused-vars
+   254:9   warning  'showFight' is assigned a value but never used. Allowed unused vars must match /^_/u                                            @typescript-eslint/no-unused-vars
+   271:9   warning  'bank' is assigned a value but never used. Allowed unused vars must match /^_/u                                                 @typescript-eslint/no-unused-vars
+   644:39  warning  'i' is defined but never used. Allowed unused args must match /^_/u                                                             @typescript-eslint/no-unused-vars
+  1239:10  warning  'BankBtn' is defined but never used. Allowed unused vars must match /^_/u                                                       @typescript-eslint/no-unused-vars
+  1296:10  warning  'ResRow' is defined but never used. Allowed unused vars must match /^_/u                                                        @typescript-eslint/no-unused-vars
+  1352:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/workspace/scratch/2c4b5a1ff1cb/hearthwild/src/ui/hearth/parts.tsx
+   15:102  warning  'Crown' is defined but never used. Allowed unused vars must match /^_/u                                                                 @typescript-eslint/no-unused-vars
+   15:119  warning  'Heart' is defined but never used. Allowed unused vars must match /^_/u                                                                 @typescript-eslint/no-unused-vars
+   15:211  warning  'Check' is defined but never used. Allowed unused vars must match /^_/u                                                                 @typescript-eslint/no-unused-vars
+   15:280  warning  'MapIcon' is defined but never used. Allowed unused vars must match /^_/u                                                               @typescript-eslint/no-unused-vars
+   27:9    warning  'readyFoodStock' is defined but never used. Allowed unused vars must match /^_/u                                                        @typescript-eslint/no-unused-vars
+   32:9    warning  'SocietyFlag' is defined but never used. Allowed unused vars must match /^_/u                                                           @typescript-eslint/no-unused-vars
+   41:36   warning  'resWord' is defined but never used. Allowed unused vars must match /^_/u                                                               @typescript-eslint/no-unused-vars
+   44:35   warning  'PLAN_ICON' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   44:45   warning  'PLAN_NAME' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   44:55   warning  'POSTURE_ICON' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   44:68   warning  'POSTURE_NAME' is defined but never used. Allowed unused vars must match /^_/u                                                          @typescript-eslint/no-unused-vars
+   44:96   warning  'ago' is defined but never used. Allowed unused vars must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+   44:100  warning  'freshness' is defined but never used. Allowed unused vars must match /^_/u                                                             @typescript-eslint/no-unused-vars
+   56:9    warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+   96:23   warning  'hud' is defined but never used. Allowed unused args must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+  103:110  warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'win'. Either exclude them or remove the dependency array             react-hooks/exhaustive-deps
+  211:30   warning  'hud' is defined but never used. Allowed unused args must match /^_/u                                                                   @typescript-eslint/no-unused-vars
+  216:117  warning  React Hook useMemo has missing dependencies: 'foe' and 'mine'. Either include them or remove the dependency array                       react-hooks/exhaustive-deps
+  216:137  warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  235:194  warning  'i' is defined but never used. Allowed unused args must match /^_/u                                                                     @typescript-eslint/no-unused-vars
+  272:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  301:123  warning  React Hook useEffect has missing dependencies: 'sel.completed' and 'sel.team'. Either include them or remove the dependency array       react-hooks/exhaustive-deps
+  367:17   warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components          react-refresh/only-export-components
+  369:84   warning  React Hook useMemo has unnecessary dependencies: 'game.state' and 'win'. Either exclude them or remove the dependency array             react-hooks/exhaustive-deps
+  423:8    warning  'Q' is assigned a value but never used. Allowed unused vars must match /^_/u                                                            @typescript-eslint/no-unused-vars
+
+✖ 43 problems (0 errors, 43 warnings)
+

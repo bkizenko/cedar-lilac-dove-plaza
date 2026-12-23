@@ -1,6 +1,6 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {assignGuardDuty,assignTowerGuard,dutyOf,GUARD_DUTY_RULES} from './guardDuty';
+import {assignGuardDuty,assignTowerGuard,dutyOf,GUARD_DUTY_RULES,armedForGuardDuty} from './guardDuty';
 import {doctrineOf} from './combatDoctrine';
 /** Wall-walk: finished walls, gates and towers give posts and a patrol loop. Posts stand just inside the wall line.
  * Nothing is built here; the layout is derived from what exists, so it follows the player's walls. */
@@ -26,7 +26,7 @@ export function wallLayout(g:Game,team=0):WallLayout|null{
 export function manWalls(g:Game,unitIds:readonly number[],team=0){
  if(!doctrineOf(g)?.guardDuty)return {accepted:false,reason:'Guard duty rules are not enabled for this save',posts:0,patrols:0};
  const lay=wallLayout(g,team);if(!lay)return {accepted:false,reason:`Finish at least ${WALL_WALK_RULES.minimumWalls} wall sections first`,posts:0,patrols:0};
- const units=unitIds.map(id=>g.state.units.find(u=>u.id===id)).filter((u):u is Unit=>!!u&&u.team===team&&u.hp>0&&u.militia&&!u.prisoner);
+ const units=unitIds.map(id=>g.state.units.find(u=>u.id===id)).filter((u):u is Unit=>!!u&&u.team===team&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner);
  if(!units.length)return {accepted:false,reason:'No armed adults selected',posts:0,patrols:0};
  let posts=0,patrols=0,i=0;const queue=[...units];
  for(const p of lay.posts){const u=queue.shift();if(!u)break;const r=p.kind==='tower'?assignTowerGuard(g,u.id,p.buildingId):assignGuardDuty(g,u.id,'post',p.x,p.z);if(r.accepted)posts++;else queue.unshift(u);}

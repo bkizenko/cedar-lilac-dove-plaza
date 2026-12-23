@@ -1,6 +1,6 @@
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {assignGuardDuty,releaseGuardDuty,dutyOf} from './guardDuty';
+import {assignGuardDuty,releaseGuardDuty,dutyOf,armedForGuardDuty} from './guardDuty';
 import {commanderByUnit} from './commanders';
 /** Standing squads of 5, 10, 25, 50 or 100 armed adults with a leader, an optional post or patrol, and a watch/drill rotation.
  * Squads only organise people who already carry weapons; they never create weapons or people. */
@@ -17,7 +17,7 @@ const lastReview=new WeakMap<Game,number>();
 export const squadsOf=(g:Game,team=0)=>(st(g).squads?.list??[]).filter(s=>s.team===team);
 export const squadOfUnit=(g:Game,unitId:number)=>st(g).squads?.list.find(s=>s.memberIds.includes(unitId));
 const xp=(u:Unit)=>u.combatXP||0;
-const eligible=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&u.militia&&!u.prisoner&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.boat&&u.escortId===undefined&&u.carry===0&&!squadOfUnit(g,u.id);
+const eligible=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&armedForGuardDuty(u)&&!u.prisoner&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.boat&&u.escortId===undefined&&u.carry===0&&!squadOfUnit(g,u.id);
 function leaderOf(g:Game,members:Unit[]){return members.find(u=>commanderByUnit(g,u.id))??[...members].sort((a,b)=>xp(b)-xp(a)||a.id-b.id)[0];}
 /** Split every armed adult who is not yet in a squad into squads of `size` (the last squad may be smaller). */
 export function formSquads(g:Game,size:SquadSize,team=0){
@@ -42,6 +42,9 @@ export function disbandSquads(g:Game,team=0){
 function applyShift(g:Game,q:Squad){
  const members=q.memberIds.map(id=>g.state.units.find(u=>u.id===id)).filter((u):u is Unit=>!!u&&u.hp>0);
  for(const u of members){
+  // Watch rotation is routine scheduling, not a new army order. Retain squad
+  // membership, but never pull a dispatched soldier back into watch/drill.
+  if(u.prisoner||u.massRaidTarget!==undefined||u.pillage>=0||u.playerTactical||u.recalled||u.demobilizing)continue;
   if(q.shift==='watch'||!q.rotate){
    if(q.order!=='none'&&!dutyOf(g,u)){u.drill=undefined;u.jobLock=false;}
    if(q.order!=='none'&&!dutyOf(g,u))assignGuardDuty(g,u.id,q.order,q.x,q.z);
@@ -66,7 +69,7 @@ export function setSquadOrder(g:Game,squadId:number,order:SquadOrder,x:number,z:
 export function tickSquads(g:Game){
  const s=st(g).squads;if(!s?.list.length)return;
  if(g.state.time<(lastReview.get(g)??0))return;lastReview.set(g,g.state.time+SQUAD_RULES.reviewSeconds);
- const live=new Set(g.state.units.filter(u=>u.hp>0&&u.militia&&!u.prisoner).map(u=>u.id));
+ const live=new Set(g.state.units.filter(u=>u.hp>0&&armedForGuardDuty(u)&&!u.prisoner).map(u=>u.id));
  for(const q of s.list){
   q.memberIds=q.memberIds.filter(id=>live.has(id));
   if(q.leaderId!==undefined&&!q.memberIds.includes(q.leaderId))q.leaderId=undefined;
