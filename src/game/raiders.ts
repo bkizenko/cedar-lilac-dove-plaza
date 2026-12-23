@@ -17,7 +17,7 @@ import { receiveFood } from "./pantry";
 import { applyForagePressure,harvestWildPlant,wildPlantsEnabled } from "./ecology";
 import { mulberry32 } from "./rng";
 import { findPath } from "./navigation";
-import {queueStandDown,withdrawingRaider} from './demobilization';
+import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 import {MIN_RAID_PARTY,raidPartyViable} from './raidParty';
 import {raidWarAblaze} from './raidWar';
 
@@ -62,7 +62,7 @@ export function finishSeaRaid(g:Game){
  campaign.loss=Math.min(1,Math.max(0,(campaign.adults-survivors)/Math.max(1,campaign.adults),(campaign.buildings-standing)/Math.max(1,campaign.buildings)));
  campaign.active=false;
  for(const u of g.state.units){
-  if(u.team!==0||u.hp<=0||!u.militia||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.pillage>=0||u.massRaidTarget!==undefined||u.visit||u.trade||u.envoy||u.scout||u.expedition||u.foundingJourney||u.escortId!==undefined||u.huntOnly)continue;
+  if(u.team!==0||!canReturnAfterDefense(g,u)||u.demobilizing)continue;
   // A newer healthy player command remains authoritative after the band ends.
   // Actual alarm-controlled defenders still return their borrowed equipment.
   if(!u.emergency&&explicitArmedOrder(g,u))continue;

@@ -4,6 +4,7 @@ import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAncho
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {UNITS} from './constants';
+import {onGuardDuty} from './guardDuty';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -23,13 +24,27 @@ export function withdrawingRaider(u: Unit) {
  return u.team===3 && (returningScout||u.seaRaid?.phase==='retreat') && u.order!=='attack' && u.order!=='attackmove';
 }
 function threatened(g:Game,u:Unit){
- return !!u.emergency||g.state.units.some(e=>e.hp>0&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);
+ return !!u.emergency||g.state.units.some(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);
+}
+/** In early ages a paid spear recruit retains the worker type, unlike a
+ * civilian temporarily armed from stock. Neither paid troops nor explicit
+ * watch/patrol/escort assignments are surplus civilian labour. */
+export function protectedStandingService(g:Game,u:Unit){
+ return !!u.standingGuard||onGuardDuty(g,u)||u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range;
+}
+/** Shared by alarm expiry and campaign completion; keep the player's actual
+ * ongoing missions and an already-armed manual hunter, but return a borrowed
+ * weapon taken by an ordinary hunter during an emergency. */
+export function canReturnAfterDefense(g:Game,u:Unit){
+ return u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
+  !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
+  (!u.huntOnly||!!u.emergency?.autoArmed||!!u.autoDefenseHunt);
 }
 function finish(g:Game,u:Unit){
  if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||!standDownStoresReached(g,u)||threatened(g,u))return false;
  returnArmedWeapon(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
- Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',huntOnly:false,target:null,node:null,pillage:-1});
+ Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;
  u.workCheckAt=0;u.workReason=loaded?'Stood down — keeping carried materials for delivery':'Stood down — returning to village work';g.workBoard.reset();
  return true;
@@ -38,16 +53,23 @@ export function standDownMilitia(g:Game,team=0){
  let ready=0,returning=0,guarding=0;
  for(const u of g.state.units){
   if(u.team!==team||!u.militia||u.hp<=0)continue;
-  if(u.prisoner||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.escortId!==undefined){guarding++;continue;}
+  if(u.prisoner||protectedStandingService(g,u)||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||u.escortId!==undefined){guarding++;continue;}
   // Cancel explicit missions once, retaining carried cargo and paid projects.
   queueStandDown(g,u);
   if(finish(g,u))ready++;else returning++;
  }
- if(team===0)g.banner(ready+returning?`${ready} back at work; ${returning} returning to stand down. Weapons and carried supplies are kept.`:guarding?'Armed residents are guarding prisoners or securing a village; withdraw those duties first.':'No armed civilian militia to stand down.',5);
+ if(team===0)g.banner(ready+returning?`${ready} back at work; ${returning} returning to stand down. Weapons and carried supplies are kept.`:guarding?'Standing troops, guards and committed escorts keep their duty.':'No armed civilian militia to stand down.',5);
 }
 export function queueStandDown(g:Game,u:Unit,preserveWork=false){
+ // A campaign can end before the alarm timer expires. Capture the original
+ // civilian assignment before interruptMission clears the emergency and food role.
+ const temporaryHunt=!!u.autoDefenseHunt;
+ const job=preserveWork&&!temporaryHunt?(u.emergency?u.emergency.job:u.job):null;
+ const lock=preserveWork&&!temporaryHunt?(u.emergency?u.emergency.jobLock:u.jobLock):false;
+ const hunt=preserveWork&&!temporaryHunt&&job==='food'&&u.huntOnly;
+ const food=preserveWork&&!temporaryHunt&&job==='food'&&!hunt&&u.foodRole;
  g.interruptMission(u);u.demobilizing=!!u.militia;u.recalled=true;u.stationOnArrival=!u.militia;
- u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;if(!preserveWork){u.job=null;u.jobLock=false;}u.huntOnly=false;u.order='move';
+ u.target=null;u.node=null;u.pillage=-1;u.attackDestination=null;u.job=job;u.jobLock=lock;u.huntOnly=hunt;u.foodRole=food||undefined;u.order='move';
  u.workReason='Combat finished — returning with supplies to resume work';
 }
 /** Runs after emergency defense: retain weapons until immediate danger passes. */
@@ -59,6 +81,7 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
  }
  if(u.returnAfterCombat&&!u.emergency&&(u.pillage<0||!g.nextPillage(u)))queueStandDown(g,u);
  if(!u.demobilizing)return false;
+ if(protectedStandingService(g,u)){u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.order='idle';return false;}
  if(!u.militia){u.demobilizing=undefined;u.stationOnArrival=false;return false;}
  if(finish(g,u))return false;
  u.recalled=true;u.stationOnArrival=false;g.workerAI(u,dt);

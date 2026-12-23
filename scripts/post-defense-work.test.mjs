@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';
+import {soundDefenseHorn} from '../src/game/defense.ts';
+import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
+import {assignGuardDuty,dutyOf} from '../src/game/guardDuty.ts';
+import {applyEngineCommand} from '../src/game/engineDispatch.ts';
+
+function scenario(name,fn){test(name,()=>{const old=Math.random;let seed=74451;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{fn();}finally{Math.random=old;}});}
+function fixture(auto=false){
+ const g=new Game();g.reset(123456,2);g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.ecology=undefined;
+ g.state.units=[];g.state.campSites=[{team:0,x:0,z:30}];g.state.buildings=[g.makeBld('townhall',0,30,0)];const hall=g.state.buildings[0];
+ for(const k of ['trees','forage','stones','copper','iron','fish','wildlife'])g.state[k]=[];
+ Object.assign(g.state,{autoWorkEnabled:auto,fullAutonomy:false,weather:'clear',weatherT:10000,visitorTimer:900,raidT:10000,birthT:10000,calamityT:10000,conflict:'quiet',paused:false,contacts:[],encounter:undefined});
+ for(const t of g.state.tribes)t.thinkT=10000;
+ Object.assign(g.tribe(0),{food:1000,foodLots:{provisions:1000},wood:0,stone:0,spears:1,bows:0,blades:0});if(g.tribe(0).survival)g.tribe(0).survival.waterLiters=100;
+ g.vision.fill(2);g.dayPhase=()=>.5;g.rebuildWalk();
+ const tree={id:g.id(),kind:'tree',x:15,z:38,y:4,amount:500,maxAmt:500,regenT:0,rich:1,scale:1};g.state.trees=[tree];
+ const u=g.spawnUnit('worker',0,36,0);u.y=4;u.homeHall=hall.id;u.order='hold';g.clearSelect();g.selectEntity(u);
+ return {g,u,hall,tree};
+}
+function step(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
+function info(g,u){return JSON.stringify({t:g.state.time,type:u.type,militia:u.militia,hunt:u.huntOnly,job:u.job,lock:u.jobLock,order:u.order,emergency:u.emergency,demob:u.demobilizing,x:u.x,z:u.z,hp:u.hp,carry:u.carry,wood:g.tribe(0).wood,spears:g.tribe(0).spears,reason:u.workReason});}
+function raider(g,x=10,z=36){const e=g.spawnUnit('spearman',x,z,3);e.y=4;e.hp=12;e.order='hold';g.updateVision();return e;}
+
+scenario('quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber',()=>{
+ const {g,u,hall,tree}=fixture();g.assignJob('wood');assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ assert.equal(applyEngineCommand(g,{kind:'arm-town',hall:hall.id,empire:false}).accepted,true);
+ assert.ok(step(g,25,()=>u.militia),info(g,u));assert.equal(g.tribe(0).spears,0);const before=tree.amount;
+ assert.ok(step(g,125,()=>!u.militia&&!u.emergency&&(u.carry>0||g.tribe(0).wood>0)),info(g,u));
+ assert.ok(step(g,125,()=>g.tribe(0).wood>0),info(g,u));
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);assert.equal(g.tribe(0).spears,1);assert.ok(tree.amount<before);
+ console.log('quiet local',info(g,u));
+});
+scenario('temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms',()=>{
+ const {g,u,hall}=fixture();g.assignJob('hunt');assert.equal(u.huntOnly,true);assert.equal(u.jobLock,true);
+ for(let wave=0;wave<2;wave++){
+  const e=raider(g);if(wave===1)g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]};soundDefenseHorn(g,hall.id);assert.ok(step(g,30,()=>e.hp<=0),info(g,u));
+  assert.ok(step(g,95,()=>!u.militia&&!u.emergency&&!u.demobilizing),info(g,u));assert.equal(g.tribe(0).spears,1);
+  assert.equal(u.job,'food');assert.equal(u.jobLock,true);assert.equal(u.huntOnly,true);console.log('hunter wave',wave+1,info(g,u));
+ }
+});
+scenario('designated patrol remains armed after actual sea campaign ends',()=>{
+ const {g,u,hall}=fixture();enableCombatDoctrine(g);g.callToArms();assert.equal(u.militia,true);
+ assert.equal(assignGuardDuty(g,u.id,'patrol',u.x,u.z).accepted,true);const e=raider(g);
+ g.state.raidCampaign={active:true,adults:1,buildings:1,loss:0,people:[u.id],sites:[hall.id]};soundDefenseHorn(g,hall.id);
+ assert.ok(step(g,40,()=>e.hp<=0),info(g,u));assert.ok(step(g,90,()=>!g.state.raidCampaign.active&&!u.emergency),info(g,u));
+ step(g,15);assert.equal(u.militia,true,info(g,u));assert.equal(dutyOf(g,u)?.kind,'patrol');assert.equal(g.tribe(0).spears,0);
+});
+
+scenario('quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto',()=>{
+ const {g,u,hall}=fixture(true),second=g.makeBld('townhall',160,30,0);g.state.buildings.push(second);g.rebuildWalk();
+ const v=g.spawnUnit('worker',160,36,0);v.homeHall=second.id;v.y=4;v.order='hold';g.tribe(0).spears=2;
+ assert.equal(applyEngineCommand(g,{kind:'arm-town',hall:hall.id,empire:true}).accepted,true);
+ assert.ok(step(g,30,()=>u.militia&&v.militia),JSON.stringify([info(g,u),info(g,v)]));assert.equal(g.tribe(0).spears,0);
+ assert.ok(step(g,100,()=>!u.militia&&!u.emergency&&!v.militia&&!v.emergency),JSON.stringify([info(g,u),info(g,v)]));
+ assert.equal(g.tribe(0).spears,2);assert.equal(u.type,'worker');assert.equal(v.type,'worker');
+ console.log('two hall quiet muster',info(g,u),info(g,v));
+});

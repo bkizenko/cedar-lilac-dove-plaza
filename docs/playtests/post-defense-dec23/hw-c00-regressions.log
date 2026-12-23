@@ -1,0 +1,128 @@
+✔ arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save (2150.501708ms)
+✔ local horn answers only its own village and a passing worker reacts to raiders outside the halls (962.722329ms)
+✔ native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown (4709.746049ms)
+✔ new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews (2015.135982ms)
+✔ actual sea-raid completion must not cancel a newer healthy armed Move order (3062.312385ms)
+✔ armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter (2927.089516ms)
+✔ actual native raid responders with no new direct order still physically stand down and return the finite weapon once (2077.066772ms)
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1857.288663ms)
+✔ the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage (1770.397604ms)
+✔ nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia (1581.67806ms)
+✔ town hall mass raid sends armed adults without selection and leaves unarmed workers alone (839.561796ms)
+✔ loaded militia unload real cargo before marching, including across a save (1088.344383ms)
+✔ armed traders keep their borrowed weapon when explicitly dispatched in a mass raid (490.655881ms)
+✔ completed offensive raid returns militia and weapons without a stand-down click (674.798134ms)
+✔ pre-armed defenders automatically return to work when the local alarm ends (527.939514ms)
+✔ a finished sea raid stands down unused local reserves but preserves an offensive raid (588.446489ms)
+✔ peace cancels pending loaded mass raids and explicit new orders cancel automatic return (529.775554ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+hunter wave 2 {"t":22.40000000000005,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (1784.182731ms)
+✔ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (730.408664ms)
+✔ designated patrol remains armed after actual sea campaign ends (847.146668ms)
+✖ priority switches release all old reservations before reassigning and work continues unselected (701.945323ms)
+✖ paused crafting and recalled residents rejoin priorities without losing paid work or cargo (867.795005ms)
+✔ idle armed civilians answer visible sea attacks on nearby buildings and actually fight (936.788031ms)
+✔ loaded civilians defend before delivery then return cargo and emergency equipment exactly once (682.427419ms)
+✖ alarm does not reveal unseen invaders or recall a distant armed expedition (494.254287ms)
+✔ raiders remain combat targets even when a legacy faction hostile flag is false (499.213371ms)
+✔ new villages have five spears and two bows; cheaper recipes still spend real materials (890.077295ms)
+✔ first sight of hostile raiders warns without pausing combat or opening a trade greeting (447.017876ms)
+✔ new village civilians repel a finite camp raid in the real simulation on two landscapes (18574.496828ms)
+✔ timber focus reaches known distant forests without crowding or revealing hidden trees (2295.796527ms)
+✔ a distant finite camp dispatch sends no banner or horn (380.717356ms)
+[hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+[hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+✔ raid waves increase gradually and plateau, with strict population and defense caps (1.930289ms)
+✔ children, wounds and distant missions cannot inflate usable raid defenses (813.972404ms)
+✔ retreating bands block overlapping raids and losses grant a saved recovery interval (931.386634ms)
+✔ remote militia physically return cargo, disarm once and resume actual food production after loading (2194.709772ms)
+✔ standing down keeps weapons during immediate danger, then resumes after the alarm (632.556248ms)
+✔ new orders cancel queued stand-down, and invalid saved campaign state is rejected (522.20446ms)
+✔ new settlers cannot hide raid casualties from the recovery policy (867.182223ms)
+✔ prosperous established populations face larger finite bands while early scouts remain small (0.345087ms)
+✔ sea raiders fight a nearby armed defender instead of repeatedly selecting buildings (422.265644ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 36
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75972.840558
+
+✖ failing tests:
+
+test at scripts/demobilization-full-cache.test.mjs:3:1
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1857.288663ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/demobilization-full-cache.test.mjs:3:214)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/priority-defense.test.mjs:31:1
+✖ priority switches release all old reservations before reassigning and work continues unselected (701.945323ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+  
+      at file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:34:36
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/priority-defense.test.mjs:45:1
+✖ paused crafting and recalled residents rejoin priorities without losing paid work or cargo (867.795005ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'progress')
+      at file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:50:137
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at scripts/priority-defense.test.mjs:71:1
+✖ alarm does not reveal unseen invaders or recall a distant armed expedition (494.254287ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:73:9
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-current/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';
+import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {createHash} from 'node:crypto';
+import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
+import {protectedStandingService,standDownMilitia} from '../src/game/demobilization.ts';
+import {UNITS} from '../src/game/constants.ts';
+
+const digest=g=>createHash('sha256').update(Buffer.from(g.world.heights.buffer)).digest('hex');
+function drive(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
+const describe=(g,u)=>JSON.stringify({time:g.state.time,type:u.type,militia:u.militia,job:u.job,lock:u.jobLock,demob:u.demobilizing,emergency:u.emergency,order:u.order,reason:u.workReason,x:u.x,z:u.z,hp:u.hp,weapon:g.tribe(0).spears});
+function native(t){const old=Math.random;let seed=70711;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};t.after(()=>{Math.random=old;});const g=new Game();g.reset(1,14,{size:1040,layout:'pangaea'});g.enterIsland();
+ g.state.autoWorkEnabled=false;g.state.conflict='quiet';g.state.weather='clear';g.state.weatherT=10000;g.state.visitorTimer=900;g.state.raidT=10000;g.state.birthT=10000;g.state.calamityT=10000;for(const tr of g.state.tribes)tr.thinkT=10000;
+ Object.assign(g.tribe(0),{food:1000,foodLots:{provisions:1000},spears:1,bows:0,blades:0});g.tribe(0).survival.waterLiters=100;
+ g.state.contacts=[1,2,3];g.state.encounter=undefined;for(const u of g.state.units.filter(u=>u.team===0))u.order='hold';g.soundRecall();assert.ok(drive(g,40,()=>g.state.units.filter(a=>a.team===0).every(a=>!a.recalled)));return g;
+}
+function reachable(g,u,home){for(let r=12;r<=20;r+=2)for(let a=0;a<48;a++){const x=home.x+Math.cos(a*Math.PI/24)*r,z=home.z+Math.sin(a*Math.PI/24)*r;if(g.visibleAt(x,z)&&g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)&&!g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(b.x-x)<b.w/2+2&&Math.abs(b.z-z)<b.d/2+2))return{x,z};}throw Error('no native reachable raid objective');}
+
+test('on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled',t=>{
+ let g=native(t);const home={...g.campOf(0)},terrain=digest(g);const adults=g.state.units.filter(v=>v.team===0&&v.type==='worker');
+ g.clearSelect();for(const a of adults)a.selected=true;g.assignJob('wood');assert.ok(adults.every(a=>a.job==='wood'&&a.jobLock));
+ // A quiet horn first allows actual cache collection, then a real intruder arrives.
+ g.soundDefenseHorn();assert.ok(drive(g,35,()=>adults.some(a=>a.militia)),JSON.stringify(adults.map(a=>describe(g,a))));
+ const u=adults.find(a=>a.militia),id=u.id;assert.equal(u.emergency?.autoArmed,true);
+ const p=reachable(g,u,home);const e=g.spawnUnit('worker',p.x,p.z,3);e.hp=12;e.order='hold';g.updateVision();g.state.raidCampaign={active:true,adults:5,buildings:0,loss:0,people:g.state.units.filter(v=>v.team===0).map(v=>v.id),sites:[]};g.soundDefenseHorn();
+ assert.ok(drive(g,70,()=>e.hp<=0&&u.demobilizing===true),describe(g,u));assert.equal(u.militia,true);assert.equal(u.job,'wood');assert.equal(g.tribe(0).spears,0);
+ const raw=encodeGame(g);g=decodeGame(raw);assert.equal(digest(g),terrain);const saved=g.state.units.find(v=>v.id===id);assert.equal(saved.demobilizing,true);assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,0);
+ g.state.paused=false;g.setAutoWork(true);g.clearSelect();
+ assert.ok(drive(g,100,()=>!saved.militia&&!saved.demobilizing&&!saved.emergency),describe(g,saved));assert.equal(saved.type,'worker');assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,1);assert.equal(digest(g),terrain);
+ console.log('strict replay',describe(g,saved));
+});
+
+test('manual stand-down does not strip a standing guard or an already trained early-age spear',t=>{
+ const g=native(t);enableCombatDoctrine(g);const home=g.campOf(0);
+ const guard=g.spawnUnit('spearman',home.x,home.z+6,0);guard.militia=true;guard.standingGuard=true;
+ const trained=g.spawnUnit('worker',home.x+7,home.z,0);trained.militia=true;trained.range=UNITS.spearman.range;
+ assert.equal(protectedStandingService(g,guard),true);assert.equal(protectedStandingService(g,trained),true);
+ standDownMilitia(g);assert.equal(guard.militia,true);assert.equal(trained.militia,true);assert.equal(g.tribe(0).spears,1);assert.equal(guard.demobilizing,undefined);assert.equal(trained.demobilizing,undefined);
+});

@@ -1,6 +1,6 @@
 import {weaponDamage,materialBladeDamage} from './weaponGrades';
 import {buildingHousingPlaces} from './buildingFabric';
-import {completeWeaponKit,weaponStockTotal,returnArmedWeapon} from './armingCall';
+import {completeWeaponKit,weaponStockTotal} from './armingCall';
 import {defenseNeighbors} from './defenseNeighbors';
 import {contactYieldingTo} from './encounters';
 import {isSocietyPeaceMessengerFor,isSocietyRaidActorFor} from './rivalActivity';
@@ -11,7 +11,7 @@ import type {Unit,Building} from './types';
 import {UNITS,AGE_STAT,BUILDINGS} from './constants';
 import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {isDependent,reserveSeconds} from './settlement';
-import {queueStandDown,withdrawingRaider} from './demobilization';
+import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 
 import {assignFormation,formationOf} from './combatDoctrine';
 
@@ -239,16 +239,10 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       u.emergency.job=null;
       u.emergency.jobLock=false;
     }
-    const returnToWork=u.team===0&&u.militia&&!u.standingGuard&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&!u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&u.escortId===undefined&&!u.huntOnly;
-    if (u.emergency.autoArmed&&!returnToWork&&u.team!==0) {
-      returnArmedWeapon(g,u);
-      const d = UNITS.worker;
-      u.type = "worker";
-      u.militia = false;
-      u.range = d.range;
-      u.dmg = d.dmg;
-      u.rof = d.rof;
-    }
+    // A local temporary defender must physically return borrowed weapons.
+    // Enemy societies only return workers armed by this emergency, not their
+    // existing army. Designated guards keep their posts on both paths.
+    const returnToWork=(u.team===0||u.emergency.autoArmed)&&canReturnAfterDefense(g,u);
     const resume = u.emergency.resume;
     u.job = u.emergency.job;
     u.jobLock = u.emergency.jobLock;
@@ -417,10 +411,13 @@ export function rallyEmpireDefense(g:Game){
  return {ready,vulnerable,protected:blocked};
 }
 export function armTownDefense(g:Game,hall:Building,empire=false){
- if(empire){const rally=rallyEmpireDefense(g);if(rally)return rally;}
- else if(hallThreats(g,hall).length)return soundDefenseHorn(g,hall.id);
- const pool=g.state.units.filter(u=>u.team===0&&u.hp>0&&(empire||u.homeHall===hall.id||u.homeHall===undefined&&Math.hypot(u.x-hall.x,u.z-hall.z)<70));
- g.callToArms(0,Infinity,pool);g.onSfx('horn');return null;
+ if(!empire)return soundDefenseHorn(g,hall.id);
+ const rally=rallyEmpireDefense(g);if(rally)return rally;
+ // Quiet musters are temporary defense, too. The old callToArms fallback
+ // stripped civilian jobs and left armed people holding indefinitely unless
+ // an attacker subsequently triggered an emergency. The separate Arm adults
+ // command remains available for deliberate, persistent military orders.
+ const result=callVillageDefense(g,hall,[],true,0,villageCenters(g,0));g.onSfx('horn');return result;
 }
 
 export function resetDefenseMobilization(g:Game){defenseReview.delete(g);defenseMetrics.delete(g);villageCallTimes.delete(g);}
