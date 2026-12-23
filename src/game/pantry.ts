@@ -30,7 +30,7 @@ export const AUTO_BIRTH_HORIZON_SECONDS=420;
 export function autoBirthHorizon(g:Game){return g.state.worldOptions?.flowFieldVersion===1?AUTO_BIRTH_HORIZON_SECONDS:Infinity;}
 /** POP1: the ready reserve (seconds of eating) a birth needs. 480 s everywhere; in shared-routes worlds a larder holding at least twice what a family must keep in store (growthFoodNeed) opens it from 300 s, because
  * the seasonal swing of the reserve (880 s in autumn, 110 s before the harvest) kept a stocked village of 43 under the 480 s line for minutes at a time. Housing, the family food floor and the child ratio still gate every birth. */
-export const BIRTH_EXTRA_ROUNDS_MAX=3,BIRTH_EXTRA_ROUND_PEOPLE=20;
+export const BIRTH_EXTRA_ROUND_PEOPLE=20;
 export const BIRTH_RESERVE_SECONDS=480,BIRTH_RESERVE_RICH_SECONDS=300,BIRTH_RICH_FOOD_FACTOR=2;
 export function birthReserveOpen(g:Game,team:number,reserve:number,food:number,need:()=>number):boolean{
   if(reserve>=BIRTH_RESERVE_SECONDS)return true;

@@ -14,7 +14,7 @@ export type People={id:number;/** persons */pop:number;/** stores, in half-years
  /** 0..1 how willingly the people follow: it is what sets hands to work and what a ruler falls without */hold:number;/** times a ruler was thrown down */fallen:number;
  /** 0..1 safe storage against spoilage and bad years */store:number;/** 0..1 watered fields */water:number;/** 0..1 roads between its places */road:number;/** land under a crop grown to sell */cash:number;
  /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered */prized:number;river:boolean;tin:number;tinOre:number;/** the country its next settlers would go to, as its scouts describe it */site?:{land:number;wild:number;ore:number;tin:number;far:number};/** things these people have no means to do */cannot?:readonly Verb[]};
-export type Sketch={p:People[];/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
+export type Sketch={p:People[];/** good places nobody holds yet. Whoever settles first has one, and the rest do not */open?:number;/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
 /** What this people has learned about its own hands: 1 is as expected. */
 export type Craft={till:number;dig:number;search:number;war:number;trade:number};
 export const PLAIN_CRAFT:Craft={till:1,dig:1,search:1,war:1,trade:1};
@@ -44,7 +44,7 @@ export function defence(w:Sketch,i:number,against:number){
 /** distance wears an army down; roads carry it and its bread */
 const reachOf=(w:Sketch,i:number,j:number)=>1-.35*(1-.5*w.p[i].road)*Math.max(w.p[i].far,w.p[j].far);
 export const oddsOf=(w:Sketch,i:number,j:number,craft=1)=>{const a=might(w.p[i])*reachOf(w,i,j)*craft,d=Math.max(.4,defence(w,j,i));return 1/(1+Math.pow(d/Math.max(.1,a),3));};
-export const cloneSketch=(w:Sketch):Sketch=>({t:w.t??0,...(w.shut?{shut:w.shut}:{}),p:w.p.map(q=>({...q,trust:q.trust.slice(),grudge:q.grudge.slice(),pact:q.pact.slice(),met:q.met.slice(),seat:q.seat.slice()}))});
+export const cloneSketch=(w:Sketch):Sketch=>({t:w.t??0,...(w.open!==undefined?{open:w.open}:{}),...(w.shut?{shut:w.shut}:{}),p:w.p.map(q=>({...q,trust:q.trust.slice(),grudge:q.grudge.slice(),pact:q.pact.slice(),met:q.met.slice(),seat:q.seat.slice()}))});
 const warm=(q:People,k:number,trust:number,grudge:number)=>{q.trust[k]=Math.max(-1,Math.min(1,q.trust[k]+trust));q.grudge[k]=Math.max(0,Math.min(1,q.grudge[k]+grudge));};
 const spareFood=(q:People)=>Math.max(0,q.food-.8*q.pop);
 
@@ -58,7 +58,7 @@ export function can(w:Sketch,i:number,a:Act):boolean{
  switch(a.v){
   case 'dig':return q.ore>=1;case 'tools':return q.smith&&q.metal>=1&&q.tools<.95;case 'search':return true;
   case 'house':return q.beds<q.pop*1.8;case 'till':return q.land<q.room-.5&&q.land+q.wild<q.pop*2.2;case 'wall':return q.walls<1.5;case 'build':return q.wares>=6;
-  case 'settle':return q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
+  case 'settle':return (w.open??1)>=1&&q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
   case 'store':return q.store<.95;case 'water':return q.river&&q.water<.95;case 'road':return (q.towns>1||w.p.length>1)&&q.road<.95;
   case 'cash':return q.prized>0&&q.cash<.5*q.land;case 'feast':return q.food>.6*q.pop&&q.hold<.95;case 'digTin':return q.tinOre>=.5;case 'buyTin':return !!o&&o.tin>=.3&&o.trust[i]>-.25&&(q.wares>=3||spareFood(q)>=3);
   case 'trespass':return !!o&&o.ore>=1&&!q.pact[a.to];
@@ -89,7 +89,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'tools':{const per=.35*L,m=Math.min(q.metal,work*.6,(1-q.tools)*per),b=Math.min(m,q.tin*8);q.metal-=m;q.tin-=b/8;q.tools=Math.min(1,q.tools+(m+.4*b)/Math.max(1,per));return EFFORT*.6;}
   case 'wall':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.walls=Math.min(1.5,q.walls+(work*.5+m)/(10+.5*q.pop));return EFFORT;}
   case 'build':{const m=Math.min(q.wares,work);q.wares-=m;q.renown+=m/20/((1+q.renown)*(1+q.renown));q.hold=Math.min(1,q.hold+.05);return EFFORT;} // a great work shows a house that can feed and order many hands, and its people take pride in it
-  case 'settle':{const s=q.site??{land:5,wild:4,ore:0,tin:0,far:.25};q.food-=(.15+.25*s.far)*q.pop;q.wares-=4;
+  case 'settle':{const s=q.site??{land:5,wild:4,ore:0,tin:0,far:.25};if(w.open!==undefined)w.open--;q.hold=Math.min(1,q.hold+.04);/* the restless leave to be their own masters */q.food-=(.15+.25*s.far)*q.pop;q.wares-=4;
    if(rng()<.3*s.far)return EFFORT; // a long road does not always end where it was meant to
    // new ground is broken over years; the wild food, the ore and the room are there from the first day
    q.land+=.25*s.land;q.room+=s.land;q.wild+=s.wild;q.beds+=5;q.ore+=s.ore;q.tinOre+=s.tin;q.towns++;delete q.site;return EFFORT;}
@@ -133,8 +133,10 @@ export function live(w:Sketch,i:number,busy:number,rng:()=>number){
  q.food+=Math.min(fields,Math.max(0,L*(1-busy)-.3*q.cash)*GRAIN)*bad-q.pop;q.food-=Math.max(0,q.food)*.08*(1-.8*q.store);
  q.land=Math.max(q.land,Math.min(q.room,q.land+.03*L));q.beds+=.02*L;q.wares+=.03*L+q.cash*q.prized*.45*(1+.4*q.road)*bad;q.water*=.985;q.road*=.985;q.store*=.99;
  // how the people feel about being ruled: fed, housed, proud and near their ruler, or hungry, overworked, crowded and far
- const ease=.42+.22*clamp01(q.food/(1.2*q.pop))+.18*q.renown/(q.renown+1.5)+.1*clamp01(q.wares/q.pop)-(busy>.3?.06:0)-(q.food<=0?.3:0)-(q.over>=0?.1:0)-.05*Math.max(0,q.towns-1)*(1-.8*q.road);q.hold+=(clamp01(ease)-q.hold)*.25;
+ const ease=.42+.22*clamp01(q.food/(1.2*q.pop))+.18*q.renown/(q.renown+1.5)+.1*clamp01(q.wares/q.pop)-(busy>.3?.06:0)-(q.food<=0?.3:0)-(q.over>=0?.1:0);q.hold+=(clamp01(ease)-q.hold)*.25;
  if(q.hold<.3&&rng()<(.3-q.hold)*1.6){q.fallen++;q.hold=.5;q.wares*=.7;q.food*=.75;q.arms*=.8;if(q.towns>1){q.towns--;q.pop*=.8;q.land*=.8;q.room*=.75;q.beds*=.85;}} // thrown down; the outlying places go their own way
+ // the people at home do not mind a new town; it is the far town that may go its own way, once there are more than one house can govern
+ if(q.towns>2&&rng()<.03*(q.towns-2)*(1-.8*q.road)*(1.4-q.hold)){const k=.7/q.towns;q.towns--;q.pop*=1-k;q.land*=1-k;q.room*=1-k;q.wild*=1-k;q.beds*=1-k;}
  if(q.over>=0){const o=w.p[q.over];if(!o.alive)q.over=-1;else{for(const k of ['food','metal','wares'] as const){const n=Math.max(0,q[k])*.12;q[k]-=n;o[k]+=n;}warm(q,q.over,-.03,.05);if(might(q)*1.2>might(o))q.over=-1;}}
  if(q.food<0){q.pop-=Math.min(.35*q.pop,-q.food*.5);q.food=0;}
  else if(q.pop<q.beds&&q.food>.25*q.pop)q.pop=Math.min(q.beds,q.pop*(1.03+.1*clamp01(q.food/(1.5*q.pop)))); // well-fed homes fill faster
@@ -151,6 +153,7 @@ export function expectOf(w:Sketch,i:number,rng:()=>number):Act{
  const r=rng();
  if(prey>=0&&can(w,i,n('raid',prey))&&r<q.bold*best*.55)return n(rng()<.45?'raid':oddsOf(w,i,prey)>.65?'take':'demand',prey);
  if(fear>=0&&rng()<dread*.7){const friend=q.trust.findIndex((t,j)=>j!==i&&j!==fear&&w.p[j].alive&&t>.2&&!q.pact[j]);if(friend>=0&&rng()<.3)return n('pact',friend);return rng()<.6&&can(w,i,n('arm'))?n('arm'):can(w,i,n('wall'))?n('wall'):n('rest');}
+ if(can(w,i,n('settle'))&&rng()<.08+.2*q.bold)return n('settle'); // others want the empty valley too
  const list=acts(w,i).filter(a=>!['raid','take','demand','trespass'].includes(a.v));return list[Math.floor(rng()*list.length)]??n('rest');
 }
 /** The luck of one imagined future: the same future deals the same luck to the same people in the same season whatever the ruler chooses, so that two choices are compared like for like. */
@@ -166,7 +169,7 @@ export type Outcome=Omit<Heart,'star'>;
 export function nearness(w:Sketch,i:number,star:Star):number{
  const q=w.p[i];if(!q.alive||q.over>=0)return 0;
  switch(star){
-  case 'dominion':{let all=0,mine=q.pop;for(const o of w.p)if(o.alive){all+=o.pop;if(o!==q&&o.over===i)mine+=o.pop*.8;}const fair=1/w.p.length;return clamp01((mine/Math.max(1,all)-fair)/(1-fair))*.85+.15*q.pop/(q.pop+60);}
+  case 'dominion':{let all=0,mine=q.pop;for(const o of w.p)if(o.alive){all+=o.pop;if(o!==q&&o.over===i)mine+=o.pop*.8;}const fair=1/w.p.length;return clamp01((.6*mine/Math.max(1,all)+.4*realmShare(w,i)-fair)/(1-fair))*.85+.15*q.pop/(q.pop+60);}
   case 'crossroads':{let n=0,f=0,rich=0,all=0;for(let j=0;j<w.p.length;j++){const o=w.p[j];if(!o.alive)continue;all+=o.wares+3*o.metal;if(j===i){rich=o.wares+3*o.metal;continue;}n++;f+=(o.pact[i]?.7:0)+.3*clamp01(o.trust[i]);}return n?(.55*f/n+.45*clamp01((rich/Math.max(1,all)-1/(n+1))*(n+1)/n))*(n/(n+1))*(.25+.75*q.pop/(q.pop+30)):0;}
   case 'plenty':return q.pop/(q.pop+60)*(.5+.3*clamp01(q.food/(1.6*q.pop))+.2*q.hold);
   default:return q.renown/(q.renown+2.5)*(.3+.7*q.pop/(q.pop+30));
@@ -174,13 +177,16 @@ export function nearness(w:Sketch,i:number,star:Star):number{
 }
 /** The road each people seems to be on: whichever it is furthest along. */
 const lead=(w:Sketch,i:number)=>{let b=0;for(const s of STARS)b=Math.max(b,nearness(w,i,s));return b;};
+/** The ground a people calls its own, and its share of all that is held: rulers measure themselves against each other, never against what would be enough. */
+const ground=(q:People)=>q.room+q.wild+6*q.towns;
+export const realmShare=(w:Sketch,i:number)=>{let all=0;for(const o of w.p)if(o.alive)all+=ground(o);let mine=ground(w.p[i]);for(const o of w.p)if(o.alive&&o.over===i)mine+=.7*ground(o);return mine/Math.max(1,all);};
 const race=(w:Sketch,me:number,star:Star)=>{let rival=0;for(let j=0;j<w.p.length;j++)if(j!==me&&w.p[j].alive&&w.p[j].over!==me)rival=Math.max(rival,lead(w,j));const n=nearness(w,me,star);return clamp01(.75*n+.25*(.5+n-rival));};
 /** What a future looks like from the inside, each 0..1. */
 export function outcome(w:Sketch,me:number,star:Star='plenty'):Outcome{
  const q=w.p[me];if(!q.alive)return{free:0,safe:0,people:0,might:0,plenty:0,renown:0,honour:0,rule:0,win:0};
  let people=0,power=0,dread=0,subjects=0;
  for(let j=0;j<w.p.length;j++){const o=w.p[j];if(!o.alive)continue;people+=o.pop;power+=might(o);if(j===me)continue;if(o.over===me)subjects++;dread=Math.max(dread,oddsOf(w,j,me)*(1-.8*clamp01(o.trust[me]))*(o.pact[me]?.25:1)*(.4+.6*o.bold));}
- return{free:q.over<0?1:.25,safe:1-dread,people:.5*q.pop/(q.pop+30)+.5*q.pop/Math.max(1,people),might:clamp01(.8*might(q)/Math.max(.1,power)+.2*subjects),
+ return{free:q.over<0?1:.25,safe:1-dread,people:.5*q.pop/(q.pop+30)+.5*q.pop/Math.max(1,people),might:clamp01(.45*might(q)/Math.max(.1,power)+.4*realmShare(w,me)+.2*subjects),
   plenty:clamp01(.35*q.food/(1.5*q.pop)+.35*q.tools+.3*(q.wares+3*q.metal)/(q.wares+3*q.metal+q.pop)),renown:q.renown/(q.renown+1.5),honour:1/(1+q.broken),rule:q.hold/(1+q.fallen),win:race(w,me,star)};
 }
 export const liking=(o:Outcome,h:Heart):number=>{let v=0,n=0;for(const k of KEYS){v+=o[k]*h[k];n+=h[k];}return v/n;};

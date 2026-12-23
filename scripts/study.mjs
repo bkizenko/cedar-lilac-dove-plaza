@@ -1,0 +1,41 @@
+/** One world, watched without pictures. Every year one line for every people, and a line for everything that happened. Observation only.
+ *  args: seed years arm(think|random|idle) out.jsonl [wallMinutes] [yearSeconds]
+ *  arm: how rivals choose. "random" and "idle" are the controls: if thinking does not beat them in the same world, it is not thinking. */
+import {appendFileSync,writeFileSync} from 'node:fs';
+import {Game} from '../src/game/sim.ts';
+import {enableWildCraft} from '../src/game/wildCraft.ts';
+import {applyEngineCommand} from '../src/game/engineDispatch.ts';
+import {coreStartOptions,defaultStartOptions,newWorldArgs} from '../src/game/startOptions.ts';
+import {mulberry32} from '../src/game/rng.ts';
+import {reserveSeconds} from '../src/game/settlement.ts';
+import {deathCauseOf} from '../src/game/deathCause.ts';
+import {STUDY} from '../src/game/strategy/brain.ts';
+import {acts} from '../src/game/strategy/imagine.ts';
+import {unrestOf,rulerOf} from '../src/game/rulersRuntime.ts';
+import {societyRelation} from '../src/game/societyRelations.ts';
+const [a0,a1,arm='think',out='/dev/stdout',a4='600',a5='600']=process.argv.slice(2),seed=+a0,years=+a1,wall=+a4*6e4,Y=+a5;
+const own=mulberry32(seed^0x5bd1e995);if(arm==='random')STUDY.choose=w=>{const l=acts(w,0);return Array.from({length:4},()=>l[Math.floor(own()*l.length)]);};if(arm==='idle')STUDY.choose=()=>[{v:'rest',to:-1}];
+Math.random=mulberry32(seed);const g=new Game();
+g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),difficulty:'normal',yearLength:Y})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1});
+g.enterIsland();enableWildCraft(g);applyEngineCommand(g,{kind:'set-full-autonomy',enabled:true});g.checkVictory=()=>{};Object.assign(g.state,{speed:512,paused:false});
+if(out!=='/dev/stdout')writeFileSync(out,'');let buf='';const put=o=>{buf+=JSON.stringify({seed,arm,...o})+'\n';},flush=()=>{if(buf)appendFileSync(out,buf);buf='';},at=()=>+(g.state.time/Y).toFixed(2),nm=t=>g.tribe(t)?.name??String(t),t0=performance.now();
+const trim=o=>JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)),sawAt=new Map(),rulers=new Map(),C=new Map(),of=t=>{let c=C.get(t);if(!c)C.set(t,c={came:0,died:{},trades:0,ok:0,failed:0});return c;},halls=new Map(),deeds=new Map(),alive=new Set(),wars=new Set(),done=new Set(),tools=new Map();let next=Y,ended='years';
+// lessons from the real game: the world as each ruler saw it every half year, and each choice with what it hoped for. scripts/train-instinct can learn from these.
+STUDY.watch=(t,w)=>{const h=Math.floor(g.state.time/(Y/2));if(sawAt.get(t)!==h){sawAt.set(t,h);put({e:'saw',h,t,w:trim(w)});}};STUDY.chose=(t,w,heart,acts,hope)=>put({e:'chose',y:at(),t,heart:trim(heart),acts,hope:+hope.toFixed(3),w:trim(w)});
+try{while(g.state.time<years*Y){
+ if(performance.now()-t0>wall){ended='wall';break;}
+ if(g.state.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});g.state.paused=false;const before=new Map(g.state.units.map(u=>[u.id,u]));g.step(1/30);const s=g.state,now=new Set();
+ for(const u of s.units){now.add(u.id);if(!before.has(u.id)&&u.team!==3)of(u.team).came++;}
+ for(const [id,u] of before)if(!now.has(id)&&u.team!==3&&u.type!=='leader'){let c='gone';if(u.hp<=0)try{c=deathCauseOf(u);}catch{}const d=of(u.team).died;d[c]=(d[c]??0)+1;}
+ for(const b of s.buildings)if(b.type==='townhall'&&b.hp>0&&b.team!==3){const was=halls.get(b.id);if(was===undefined){halls.set(b.id,b.team);const n=s.buildings.filter(x=>x.type==='townhall'&&x.hp>0&&x.team===b.team).length;if(n>1)put({e:'founded',y:at(),t:b.team,who:nm(b.team),why:s.strategy?.teams?.[b.team]?.place?.why});}else if(was!==b.team){halls.set(b.id,b.team);put({e:'captured',y:at(),t:b.team,who:nm(b.team),from:nm(was)});}}
+ for(const [id,t] of halls)if(!s.buildings.some(b=>b.id===id&&b.hp>0)){halls.delete(id);put({e:'hall lost',y:at(),t,who:nm(t)});}
+ for(const q of s.tradeNeeds?.offers??[])if(!done.has(q.id)&&['returned','completed','complete','done','settled'].includes(q.phase)){done.add(q.id);of(q.from).trades++;put({e:'trade',y:at(),t:q.from,who:nm(q.from),to:nm(q.to),give:q.give?.kind,get:q.get?.kind});}
+ for(const [k,x] of Object.entries(s.strategy?.teams??{})){const seen=deeds.get(k)??-1;for(const d of x.deeds)if(d.t>seen){if(/could not/.test(d.text))of(+k).failed++;if(/managed to/.test(d.text))of(+k).ok++;put({e:'decided',y:+(d.t/Y).toFixed(2),t:+k,who:nm(+k),text:d.text});}if(x.deeds.length)deeds.set(k,x.deeds.at(-1).t);}
+ for(const t of s.tribes){if(!t||t.id===3)continue;if(t.alive)alive.add(t.id);else if(alive.delete(t.id))put({e:'ended',y:at(),t:t.id,who:nm(t.id),died:of(t.id).died});}
+ for(const t of s.tribes)if(t&&t.alive&&t.id!==3){const r=rulerOf(g,t.id)?.ruler;if(r&&rulers.get(t.id)!==r.id){rulers.set(t.id,r.id);put({e:'ruler',y:at(),t:t.id,who:nm(t.id),name:r.name,traits:r.traits,ambitions:r.ambitions,comp:r.comp});}
+  for(const o of s.tribes)if(o&&o.id>t.id&&o.id!==3&&o.alive){const k=t.id+'-'+o.id,war=!!(societyRelation(g,t.id,o.id).hostile||societyRelation(g,o.id,t.id).hostile);if(war!==wars.has(k)){war?wars.add(k):wars.delete(k);put({e:war?'war':'peace',y:at(),t:t.id,who:nm(t.id),other:nm(o.id),steps:[t.id,o.id].map(i=>s.strategy?.teams?.[i]?.steps?.[s.strategy.teams[i].at]).map(q=>q&&{v:q.v,to:q.to})});}}}
+ if(s.time>=next){next+=Y;for(const t of s.tribes){if(!t||t.id===3||!t.alive)continue;const T=t.id,c=of(T),m=s.strategy?.teams?.[T],us=s.units.filter(u=>u.team===T&&u.hp>0),bs=s.buildings.filter(b=>b.team===T&&b.hp>0),kinds={};for(const b of bs)kinds[b.type]=(kinds[b.type]??0)+1;
+   put({e:'year',y:Math.round(s.time/Y),t:T,who:t.name,pop:g.popNow(T),beds:g.popCap(T),halls:kinds.townhall??0,farms:kinds.farm??0,built:bs.length,kinds,food:Math.round(reserveSeconds(g,T)),age:t.age,unrest:Math.round(unrestOf(g,T)?.value??-1),metalHands:us.filter(u=>u.farmTool==='copperTools'||u.farmTool==='ironTools').length,goods:trim({wood:t.wood||0,stone:t.stone||0,copper:t.copper||0,iron:t.iron||0,food:t.food||0,...Object.fromEntries(Object.entries(t.items??{}).filter(([,n])=>typeof n==='number'&&n))}),came:c.came,died:c.died,trades:c.trades,ok:c.ok,failed:c.failed,aim:m?.star,near:m?.near,doing:m?.steps?.[m.at]?.v,beside:m?.side?.v,x:Math.round((performance.now()-t0)/1000)});C.set(T,{came:0,died:{},trades:0,ok:0,failed:0});}
+  flush();}
+}}catch(err){ended='error';put({e:'error',y:at(),text:String(err?.stack??err).slice(0,900)});}
+put({e:'end',y:at(),why:ended,wallSeconds:Math.round((performance.now()-t0)/1000)});flush();

@@ -22,7 +22,7 @@ import {rivalDifficulty} from './difficulty';
 import {societyMaySpend} from './societyRuntime';
 import {buildingCost} from './construction';
 import type {Game} from './sim';
-import {foodInventory} from './pantry';
+import {foodInventory,BIRTH_EXTRA_ROUND_PEOPLE} from './pantry';
 import {productionFuelAvailable} from './mealFuel';
 
 export const RIVAL_GROWTH_RULES={baseForageReach:70,extraForageReach:110,headroomBase:1,headroomPerGrowth:2,headroomCap:7,
@@ -126,7 +126,9 @@ export function rivalBirthInterval(g:Game,team:number,reserve:number,growth:numb
  const base=reserve>1800?70+r*35:reserve>1100?120+r*40:200+r*55;
  const spare=g.popCap(team)-g.popNow(team),R=RIVAL_GROWTH_RULES;
  const housing=spare>=3?1:spare>=1?R.tightHouseFactor:R.fullHouseFactor;
- return base*housing/Math.max(.25,growth);
+ // Children come from families: a town of forty has more of them than a camp of ten. Same measure as the player's village (one more round for each twenty people).
+ const families=1+g.popNow(team)/BIRTH_EXTRA_ROUND_PEOPLE;
+ return base*housing/(Math.max(.25,growth)*families);
 }
 /** Run every profiled rival's own birth clock once. `attempt` is the Game's shared birth gate; it returns true when a child was born. */
 export function tickRivalBirths(g:Game,attempt:(team:number)=>boolean){

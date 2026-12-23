@@ -39,6 +39,8 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 ## Known broken, measured
 
 - Metal tools are in the fields 13 to 18% of the time and barely wear.
+- Rivals had children at the same slow rate whatever their size, and could go to war by one route no ruler had chosen (found by Codex). Both fixed on the branch, not yet proven over long games.
+- The game runs at about 25x on one computer core, whatever the speed button says. No single slow part explains it.
 - 57 kinds of made goods cannot be traded. In the last two worlds checked, no trade was completed.
 - Rulers now hear what places up to 760 m away offer, but in two 8-year worlds none chose to found a town there. When a test forced one, the party left and the town stood (one world, people 7% ahead 2.5 years later, which could be luck).
 - World 42 got worse in the latest version: one people fell from 27 to 7 by year 8, with wars. Cause unknown.
@@ -47,9 +49,24 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 - In one world a late-arriving people reached zero again. Last cause unknown.
 - Only 6 years checked. Collapse around year 35 is not solved.
 
+## How we know whether it works
+
+`scripts/study.mjs` runs a world without pictures and records everything: people, goods, towns, trades, wars, deaths, what each ruler saw, chose, hoped for and got. `scripts/study-report.mjs` turns that into answers. A push to `claude/study` runs about 80 worlds at once on GitHub and puts results in `claude/study-results`.
+
+1. **Thinking beats chance.** Same world, thinking rulers against rulers who choose at random. If thinking does not win clearly, the brain is not good enough.
+2. **What they expect comes true.** Compare what a ruler saw coming with what happened, and correct its picture of the world.
+3. **They want more.** Even well fed, they found towns, build, trade and fight to stand above others.
+4. **No two worlds alike.** Different land and rulers lead to different ways of living and winning.
+5. **History moves.** Leaders rise and fall for reasons in the log.
+6. **Boris reads a log and says it makes sense.**
+
+Then train rulers on those records, not only on imagined worlds.
+
 ## Next, in order
 
 Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
+
+**Everyone wants to grow, not only the hungry.** Rulers want to be bigger, stronger and above their neighbours. Enough is never the goal. Ministers are voices inside the one brain, not extra screens.
 
 **These steps fix the world, not the choices.** Never script what a ruler does. Give it true facts and real consequences, and let it decide.
 
@@ -92,13 +109,16 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 - A document per era and per government with its gains and troubles
 - Settlements ranked inside each realm by output, people, births and growth, and societies ranked internationally (Codex, asked 2026-12-23)
 - Missing real-world institutions: Claude owes Boris the list
-- Empire at larger scales, up to other planets
+- Up to an age between planets. Settling a new moon, world or a ship should feel like the first day again. Core first, then eras, then this
+- Political life as deep as Game of Thrones: houses, marriages, betrayals, succession, long memories
 
 **Look and feel**
+- The L panel: Boris uses only focus and work through the night. Cut the rest or make it matter (2026-12-23)
+- New sample screens: rich, detailed boxes and panels of different kinds, not flat. Concepts first (2026-12-23)
 - Leader screens that are not flat or cliche
 - Fewer words, from `claude/BUILD-THIS-2026-12-22.md`
 - Graphs of people, resources and events (Codex)
-- First person, ruler at a desk (saved for later)
+- First person, ruler at a desk. Last of all, after the core and later eras
 
 Older requests: `claude/MASTER-LEDGER-2026-12-05.md`. It predates much of the current code, so check a row before working on it.
 
@@ -117,6 +137,8 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md`. It predates much of the cu
 5. Compare tests with the original. Never weaken one.
 6. Commit and push to the branch.
 7. Update this file: what changed, the new numbers, what is next. Then take the next item.
+
+Tell Boris something at least every 15 minutes. End each turn with what was done and what is next.
 
 Stop and ask Boris only for: anything going into `main`, deleting anything on his Mac, spending money, or a choice about what the game should be that this file does not answer. Put the question under Waiting on Boris and carry on with the next item that does not need it.
 

@@ -1,0 +1,61 @@
+name: study
+# Many worlds at once, without pictures. Push a commit to claude/study to run it; the
+# size is set in study.json there. Results go to the branch claude/study-results.
+on:
+  push:
+    branches: [claude/study]
+permissions:
+  contents: write
+concurrency:
+  group: study
+  cancel-in-progress: true
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run worlds
+        run: |
+          mkdir -p out
+          node -e '
+            const c=require("./study.json"),l=[];for(let i=0;i<c.worlds;i++)for(const a of c.arms)l.push([c.first+i,a]);
+            console.log(l.filter((_,i)=>i%20===Number(process.argv[1])).map(([s,a])=>`${s} ${c.years} ${a} out/${s}-${a}.jsonl ${c.wallMinutes} ${c.yearSeconds}`).join("\n"))' ${{ matrix.part }} > jobs.txt
+          cat jobs.txt
+          xargs -P 4 -L 1 node --experimental-strip-types --no-warnings --import ./scripts/game-loader.mjs scripts/study.mjs < jobs.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worlds-${{ matrix.part }}
+          path: out
+          retention-days: 14
+  report:
+    needs: worlds
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: |
+          node scripts/study-report.mjs out > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          D="study-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::8}"
+          mkdir -p "/tmp/r/$D"; cp report.md study.json "/tmp/r/$D/"; cat out/*.jsonl | gzip -9 > "/tmp/r/$D/worlds.jsonl.gz"
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git fetch origin claude/study-results && git checkout -f -B claude/study-results origin/claude/study-results || { git checkout --orphan claude/study-results && git rm -rfq .; }
+          cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push origin HEAD:claude/study-results

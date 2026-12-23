@@ -44,7 +44,7 @@ const CARES:Record<Ambition,Partial<Omit<Heart,'star'>>>={conquest:{might:1},glo
 /** What this ruler would like the world to become. Everyone wants to stand high; they differ in what standing high means. */
 export function heartOf(g:Game,team:number,star:Star|undefined=strategyOf(g.state,team)?.star):Heart{
  const r=rulerOf(g,team)?.ruler,x=(k:'boldness'|'honor'|'pride'|'generosity',d=.5)=>r?clamp01(r.traits[k]/100):d;
- const h:Heart={free:.7+.5*x('pride'),safe:.35+.8*(1-x('boldness')),people:.35,might:.15+.25*x('pride'),plenty:.35,renown:.1+.2*x('pride'),honour:1.1*x('honor'),rule:.6+.4*x('pride'),win:1.5+.8*x('pride')};if(star)h.star=star;
+ const h:Heart={free:.7+.5*x('pride'),safe:.35+.8*(1-x('boldness')),people:.45,might:.5+.4*x('pride'),plenty:.35,renown:.1+.2*x('pride'),honour:1.1*x('honor'),rule:.6+.4*x('pride'),win:1.5+.8*x('pride')};if(star)h.star=star;
  (r?.ambitions??['dynasty','security']).forEach((a,i)=>{for(const [k,v] of Object.entries(CARES[a]??{}))h[k as Exclude<keyof Heart,'star'>]+=v!*(i===0?1.2:.6);});
  return h;
 }
@@ -75,7 +75,7 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Lo
   seat:row(j=>j>0&&!!knownSettlementSite(g,ids[j],team)&&!war.considered.some(x=>x.target===ids[j]&&/not known|ceasefire|peace|far|already invading|puppet|allied|recovering|no land route/i.test(x.why??''))),quiet:Math.max(0,Math.ceil((warBegins(g,team)-now)/(year/2)))};
  // what failed lately is not counted on again until some time has gone by
  const shut:Record<string,number>={};for(const [k,v] of Object.entries(t?.setback??{}))if(v.until>now){const m=/^([a-zA-Z]+)(\d*)$/.exec(k)!,to=m[2]?ids.indexOf(Number(m[2])):-1;if(!m[2]||to>0)shut[keyOf({v:m[1] as Verb,to})]=Math.ceil((v.until-now)/(year/2));}
- const w:Sketch={shut,p:[me,...known.map((r,i)=>{
+ const w:Sketch={shut,open:views.offers.length,p:[me,...known.map((r,i)=>{
   const id=r.subject,conf=r.observedAt>0?confidenceAt(r,now):0,rel=societyRelation(g,team,id),stock=observedPartnerStock(g,team,id)?.stock,pop=Math.max(4,3+1.2*r.structures);
   // an army nobody has seen is guessed from the size of the place, never taken for nothing
   const power=Math.max(r.defensePower,1+.3*r.structures)*(1+.3*(1-conf));
@@ -128,8 +128,10 @@ export function tickThoughts(g:Game){
  const m=thoughts.get(g.state);if(!m?.size)return;
  for(const [team,x] of m){const t=strategyOf(g.state,team);if(!t||!g.tribe(team)?.alive){m.delete(team);continue;}if(x.t.think(BRAIN.slice)>0)continue;m.delete(team);resolve(g,team,t,x);}
 }
+/** For studies only (scripts/study.mjs): replaces a ruler's choice, so that thinking can be compared with chance in the same world. Never set in the game. */
+export const STUDY:{choose?:(w:Sketch,team:number)=>Act[]|undefined;/** what a ruler sees, each time it looks */watch?:(team:number,w:Sketch)=>void;/** what it saw, wanted and chose */chose?:(team:number,w:Sketch,heart:Heart,acts:readonly Act[],hope:number)=>void}={};
 function resolve(g:Game,team:number,t:StrategyTeam,x:Thought){
- const plan=x.t.plan(),{L,heart,mind,seed}=x;let acts=plan.steps;if(!acts.length)acts=[{v:'rest',to:-1}];
+ const plan=x.t.plan(),{L,heart,mind,seed}=x;let acts=STUDY.choose?.(L.w,team)??plan.steps;if(!acts.length)acts=[{v:'rest',to:-1}];
  const why=purposes(L.w,0,{...plan,steps:acts},heart,t.craft,mind,seed^0x33);
  while(acts.length>1&&acts.at(-1)!.v==='rest')acts=acts.slice(0,-1);
  const hope=liking(forecastOf(L.w,0,acts,t.craft,mind,seed^0x77,120,heart.star).mean,heart);
@@ -137,7 +139,7 @@ function resolve(g:Game,team:number,t:StrategyTeam,x:Thought){
  if(x.news&&t.steps[t.at]){const now=t.steps.slice(t.at).map((q):Act=>({v:q.v,to:q.to===undefined?-1:L.ids.indexOf(q.to)}));
   if(now.every((q,i)=>t.steps[t.at+i].to===undefined||q.to>0)&&can(L.w,0,now[0])&&hope<=liking(forecastOf(L.w,0,now,t.craft,mind,seed^0x77,120,heart.star).mean,heart)+BRAIN.better){t.thoughtAt=g.state.time;return;}}
  t.steps=acts.map((a,i):Step=>({v:a.v,...(a.to>=0?{to:L.ids[a.to]}:{}),why:because(g,L,acts,why[i],L.metal)}));t.at=0;t.thoughtAt=g.state.time;
- t.hope=hope;
+ t.hope=hope;STUDY.chose?.(team,L.w,heart,acts,hope);
  const s=t.steps,spot=t.place&&acts.some(a=>a.v==='settle')?`. The new town is for ${t.place.why}`:'',rest=s.slice(1).map(q=>phrase(g,q,L.metal)).filter((q,i,l)=>q!==l[i-1]&&!(i===0&&q===phrase(g,s[0],L.metal))).slice(0,3),alt=plan.other&&phrase(g,{v:plan.other.a.v,...(plan.other.a.to>=0?{to:L.ids[plan.other.a.to]}:{})},L.metal);
  tell(g,team,t,`${x.why}resolved to ${phrase(g,s[0],L.metal)}, ${s[0].why}${rest.length?`; then ${rest.join(', then ')}`:''}${alt?`. The other thought was to ${alt}`:''}${spot}`,s[0].to);
  start(g,team,t,L);
@@ -214,7 +216,7 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
  const step=t.steps[t.at];t.prepare=Math.ceil(f.pop*(step?.v==='till'?1.5:step?.v==='house'?1.4:step?.v==='settle'?1.35:1.15+.15*a))+1;
  if(!isRivalTeam(team)||isStoneCamp(g.state,team))return;
  const L=look(g,team,f,t);if(!L||L.scene.adults.length<3)return;
- learnTempers(g,team,t,.05);
+ STUDY.watch?.(team,L.w);learnTempers(g,team,t,.05);
  if(t.star){t.near=Math.round(nearness(L.w,0,t.star)*1000)/1000;const mark=t.near>=.8?2:t.near>=.6?1:0;
   // the player hears of a rival closing in on victory only if the two have met
   if(mark>(t.told??0)){t.told=mark;if(societyRelation(g,0,team).known)g.banner(`${nameOf(g,team)} ${mark===2?'is close to its aim':'is well on its way'}: to ${aimWords(t.star)}.`,8);}}

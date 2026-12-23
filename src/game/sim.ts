@@ -266,7 +266,7 @@ import {seaRaiderReturnAI,finishRaidEscortAtCamp} from "./seaRaiderReturn";
 import { establishRaiderCamps, dispatchExistingCampRaid, campRaidAI, seaRaidAI, seaRaidStrength, seaRaidArrivalChance, canScheduleSeaRaid, findRaiderLanding, raidReadiness, finishSeaRaid } from "./raiders";
 import { recordDiscoveries, hasTradition } from "./discovery";
 import { FAM6_RULES, FAM6_BIRTH_RESERVE, FAM6_BIRTH_FLOOR } from "./foodSafeguards";
-import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, birthFoodCoverage, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUNDS_MAX, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
+import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, birthFoodCoverage, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
 import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
 import {tickIdleRescue} from "./idleRescue";
@@ -4243,8 +4243,8 @@ export class Game {
         const rg = rivalDifficulty(this, tr.id).growth;
         const rounds = ownsBirthClock(this, tr.id) ? 0 : rg === 1 ? 1 : rg > 1 ? Math.floor(rg) + (Math.random() < rg - Math.floor(rg) ? 1 : 0) : Math.random() < rg ? 1 : 0;
         // POP1: one birth round per 200-255 s clock tick capped a stocked village of 40-90 at about one child a minute and a half, however much food it held. In shared-routes worlds the player's village
-        // gets one more round per 20 residents (at most 3): each round still has to pass housing, the ready reserve, the family food floor and the child ratio.
-        const extra = tr.id === 0 && this.state.worldOptions?.flowFieldVersion === 1 ? Math.min(BIRTH_EXTRA_ROUNDS_MAX, Math.floor(this.popNow(0) / BIRTH_EXTRA_ROUND_PEOPLE)) : 0;
+        // gets one more round per 20 residents, and rivals the same (rivalBirthInterval): each round still has to pass housing, the ready reserve, the family food floor and the child ratio.
+        const extra = tr.id === 0 && this.state.worldOptions?.flowFieldVersion === 1 ? Math.floor(this.popNow(0) / BIRTH_EXTRA_ROUND_PEOPLE) : 0;
         for (let round = 0; round < rounds + extra; round++) this.attemptBirth(tr);
         // Hard and above: settled rivals also draw in migrant families (same physical welcomeSoul path), so ages' population gates are reachable.
         const migrantGrowth = difficulty(this).rivalGrowth; // difficulty alone draws migrants; a rival's own competence only speeds its births, it never conjures newcomers
