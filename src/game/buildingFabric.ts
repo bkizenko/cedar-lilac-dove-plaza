@@ -1,3 +1,5 @@
+import {homeStoreys,houseWallLimits} from './homeFloors';
+export {homeStoreys} from './homeFloors';
 import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
 import type {HousingMaterials,HousingRenovation} from './housingTypes';
@@ -40,6 +42,7 @@ export function eraUpgradeIssue(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  if(b.renovation||b.expansion||b.repair||g.state.retainedBuildingRepairs?.some(p=>p.buildingId===b.id)||b.plannedCost||b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined)return 'Finish the existing building work first';
  if((b.fabric?.upgrades.length??0)>=fabricUpgradeLimit(b.type))return fabricUpgradeLimit(b.type)===2?'Two paid fabric upgrades already completed':'Building has reached its upgrade limit';
  const currentEra=fabricContext(b)?.built.era??Math.min(5,g.tribe(team).age); // fabric eras stop at the Renaissance (later ages reuse it)
+ if(mode==='rebuild'&&b.type==='house'&&g.state.forces&&!b.faced&&homeStoreys(b)>=houseWallLimits.timberFrame)return 'Face this house in stone before adding a fourth floor';
  if(mode==='rebuild'&&b.type==='house'&&g.tribe(team).age>=1&&homeStoreys(b)>=maxHomeStoreys(g.tribe(team).age))return 'More floors need newer building techniques';
  if(mode==='rebuild'&&!(b.type==='house'&&g.tribe(team).age>=1)&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
  if(mode==='extend'&&!sideValid(side))return 'Choose a real side for the extension';
@@ -76,8 +79,10 @@ export function commitEraUpgrade(g:Game,b:Building,p:HousingRenovation,makerId:n
  if(b.renovation!==p||p.actorId!==makerId||!maker||!validEraRenovation(p,g.state))return 'The actual paid project and its living builder must own completion';
  const issue=eraUpgradeCommitIssue(g,b,p);if(issue)return issue;
  if(!['rebuild','extend'].includes(p.mode)||!p.paid||p.progress+1e-8<p.duration||!p.eraChange||!['wood','stone','plantFibre'].every(k=>Math.abs(p.delivered[k as keyof HousingMaterials]-p.quote[k as keyof HousingMaterials])<1e-7))return 'Actual paid materials and labour must finish first';
- const f=ensureBuildingFabric(g,b),c=p.eraChange;
+ const f=ensureBuildingFabric(g,b),c=p.eraChange,previousFloors=homeStoreys(b);
  f.upgrades.push({...c,mode:p.mode as EraUpgradeMode,paidBy:p.paidBy,materials:{...p.quote},workSeconds:p.duration,completedAt:g.state.time,makerId});
+ // Once a frame raise has been paid for, the next rebuild must add one actual floor.
+ if(b.type==='house'&&b.storeys!==undefined&&p.mode==='rebuild'&&c.targetEra>=1)b.storeys=Math.min(6,previousFloors+1);
  b.x=c.target.x;b.z=c.target.z;b.w=c.target.w;b.d=c.target.d;b.maxHp=fabricMaximumHp(f);delete b.renovation; // Current damage is retained, not healed.
  g.state.walkDirty=true;g.rebuildWalk();g.workBoard.reset();return null;
 }
@@ -128,9 +133,6 @@ export function validEraRenovation(p:HousingRenovation,s:GameState){
 
 /** A paid multi-storey home adds beds without consuming more land.
  * Each completed horizontal extension also adds places. No pending work counts. */
-export function homeStoreys(b:Pick<Building,'type'|'fabric'|'storeys'>){
- return b.type==='house'?Math.min(6,Math.max(b.storeys??1,1+(b.fabric?.upgrades.filter(u=>u.mode==='rebuild'&&u.targetEra>=1).length??0))):1;
-}
 export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'|'storeys'>){
  const base=(BUILDINGS[b.type]?.pop||0)*(b.type==='hut'?(b.tier==='large'?3:b.tier==='medium'?2:1):1);
  if(b.type!=='house'&&b.type!=='hut')return base;

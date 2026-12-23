@@ -1,3 +1,4 @@
+import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
@@ -177,6 +178,7 @@ import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {acceptWorkerCommand,resetCommandDiagnostics} from './commandGateway';
 import {commandRiverboat,riverboatAI,syncRiverboats,riverboatLoadSpeed,recallRiverboat} from './boats';
 import {copperStudyAI,developRivalCopper,pauseCopperStudy,tickCopperStudies} from './materialStudy';
+import {recordCampaign} from './campaignHistory';
 import {reportDeaths} from './deathCause';
 import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
@@ -2260,6 +2262,7 @@ export class Game {
 
   /** Commit a fully validated command draft without regenerating the world. */
   commitCommunityState(next:GameState){
+    restoreReportedDeaths(next.units,this.state.units);
     this.state=next;this.paths.clear();this.approachCache=new WeakMap();this.approachHistory=new WeakMap();this.workBoard=new WorkBoard();
     this.selectedResource=null;this.selectedWaterReach=null;this.selectedCritter=null;this.selectedCritters=[];this.selectedBoat=null;this.rebuildWalk();workRuntime(this);
   }
@@ -6970,11 +6973,13 @@ export class Game {
         reconcileMethodRecords(this);
         reconcileMethodRecordTrades(this);
         reconcileWeaponCargo(this);
+        recordCampaign(this);
         {const why=reportDeaths(this);if(why)this.banner(why,6);}
         this.state.units = this.state.units.filter((u) => u.hp > 0||wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo);
         tickRaidDefense(this);
         finishCommandFrame(this,sdt);
         this.checkVictory();
+        if(this.state.ended)recordCampaign(this);
       } catch (err) {
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         this.reportSimulationError("world",err);

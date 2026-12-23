@@ -1,3 +1,5 @@
+import {restoreReportedDeaths} from './deathCause';
+import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
 import {lastWorldAge} from './ladder/industry';
@@ -33,7 +35,7 @@ import {validFarmToolCargo,reconcileFarmToolCargo} from './farmToolCargo';
 import {validTownEquipmentRuns,reconcileTownEquipment} from './townEquipment';
 import {validHullLossRecovery} from './hullLossRecovery';
 import {validSailingState,reconcileSailRigProjects} from './boatSailing';
-import {fleeceIssue} from './sheep';
+import {fleeceIssue,newFleece} from './sheep';
 import {validSiegeRamState,reconcileSiegeRams} from './siegeRam';
 import {validSitePreparationState,reconcileSitePreparationWorkers} from './sitePreparation';
 import {releaseConstructionWorker} from './constructionOwnership';
@@ -389,6 +391,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   // Fields that every v17 save has always carried: absent = genuinely damaged. Any blank() field NOT listed in
   // REQUIRED_STATE_FIELDS (added later) is a new field: an older save gets the blank default instead of being rejected.
   // Optional tutorial state: a malformed record is dropped (tutorial off), never a reason to refuse the save.
+  if(s.campaignHistory!==undefined&&!validCampaign(s.campaignHistory))delete s.campaignHistory;
   if(s.tutorial!==undefined&&!validTutorial(s.tutorial))delete s.tutorial;
   for (const [name, v] of Object.entries(Game.prototype.blank(0))) {
     if (!(name in s)||s[name]===undefined) {
@@ -1001,6 +1004,12 @@ function validateGamePayload(raw: unknown, strict=false) {
       const led=a.ledBy!==undefined;
       if(led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.ledBy&&u.hp>0&&!u.prisoner)||s.units.some((u:any)=>u.hp>0&&(u.tamingWork?.animal===a.id||u.husbandryWork?.animal===a.id))))fail("led&&(!Number.isSafeInteger(a.ledBy)||a.hp<=0||!s.units.some((u:any)=>u.id===a.l…");
       if(!s.tribes.some((t:any)=>t.id===a.team)||!Number.isSafeInteger(a.pen)||a.pen<=0||!pen&&!led||!['goat','sheep','horse','cattle','donkey','ox','pig'].includes(a.species)||!['female','male'].includes(a.sex)||a.born< -Math.max(herdRules(a.species).maturity,herdMaturity(a.species,s))||a.born>s.time||a.tamedAt<0||a.tamedAt>s.time||a.hp<0||a.hp>a.maxHp||a.maxHp<=0||a.maxHp>1000||a.scale<.3||a.scale>3||a.hunger<0||a.hunger>100||a.milk<0||a.milk>herdRules(a.species).milkCapacity||a.pregnancy<0||a.pregnancy>herdGestation(a.species,s))fail(`livestock ${a.id} ${String(a.species).slice(0,20)}: team, pen, species, sex, age, hp, scale, hunger, milk or pregnancy out of range`);
+      // Older wild births lacked fleece, and taming copied that animal's
+      // fields into livestock. Only recover this known legacy capture shape
+      // (domestic births have born===tamedAt and always initialized fleece).
+      // Never invent wool, repair an existing invalid ledger, or pass a
+      // missing ledger through strict write validation.
+      if(!strict&&a.species==='sheep'&&a.fleece===undefined&&s.sheepVersion===1&&s.fauna?.version===1&&a.born<a.tamedAt)a.fleece=newFleece();
       {const issue=fleeceIssue(a,s.time)??(a.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(a.carcass,a.species,a.hp,s.time);if(issue)fail(`livestock ${a.id} ${a.species}: ${issue}`);}
       if(!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(a.beh,s.time,Math.max(1000,HALF+40))||a.beh!==undefined&&s.anima…");
       if(a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lactatingUntil>s.time+Math.max(901,900*yearScaleOf(s)+1)))fail("a.lactatingUntil!==undefined&&(!num(a.lactatingUntil)||a.lactatingUntil<0||a.lac…");
@@ -1014,6 +1023,9 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.anima…");
     if(c.huntDefense!==undefined){const h=c.huntDefense;if(c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunterId<1||h.hunterId>=s.nextId||![h.expiresAt,h.nextAttackAt,h.lastX,h.lastZ].every(num)||h.expiresAt<0||h.expiresAt>s.time+HUNTING_HAZARD_RULES.alertSeconds+.001||h.nextAttackAt<0||h.nextAttackAt>s.time+HUNTING_HAZARD_RULES.attackCooldownSeconds+.001||Math.abs(h.lastX)>HALF+40||Math.abs(h.lastZ)>HALF+40)fail("c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunte…");}
     if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "pig", "bird", "wolf", ...FAUNA_IDS].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
+    // Older population births created wild lambs without a fleece ledger.
+    // Restore zero wool only for this missing field. Invalid existing ledgers still fail.
+    if(!strict&&c.species==='sheep'&&(s.fauna||c.hp===0&&c.carcass)&&c.fleece===undefined&&s.sheepVersion===1)c.fleece=newFleece();
     {const issue=fleeceIssue(c,s.time)??(c.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(c.carcass,c.species,c.hp,s.time);if(issue)fail(`wildlife ${c.id} ${c.species}: ${issue}`);}
   }
   if(!validCisternState(s))fail("validCisternState");
@@ -1233,5 +1245,6 @@ export function decodeGame(raw:unknown):Game {
   for(const p of g.state.wildCraft?.projects||[])if(p.actorId>0){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindWildCraftLoad(u,p);}
   for(const p of g.state.production?.projects||[])if(p.recipe==='smeltCopper'&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindCopperSmeltLoad(u,p);}
   for(const p of g.state.production?.projects||[])if((p.recipe==='smeltIron'||p.recipe==='consolidateIron')&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindIronSmeltLoad(u,p);}
+  restoreReportedDeaths(g.state.units);
   return g;
 }

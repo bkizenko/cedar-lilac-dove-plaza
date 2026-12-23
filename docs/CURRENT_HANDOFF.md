@@ -2,6 +2,10 @@
 
 **21 December 2026.** Read [GAME_BIBLE.md](GAME_BIBLE.md), [FEATURE_LEDGER.md](FEATURE_LEDGER.md) and [PLAYTEST_FINDINGS.md](PLAYTEST_FINDINGS.md). The approved direction is long campaigns across mortal reigns, physical work, accessible controls, different starts and societies, and historical cause and effect before speculative eras. User prefers concise updates with screenshots. The published game is a first increment.
 
+## Latest integration handoff · 22 December
+
+Use [HEARTHWILD_OPEN_DEC22.md](HEARTHWILD_OPEN_DEC22.md) for the newest shipping record, documented Mac release identity, matched raid results, seasonal field recovery and ordered acceptance checks. The historical Dec 21 release table below is not the current server identity. Current priority is strict campaign restore, natural water/meal/harvest recovery through repeated raids and winters, then measured mature frame rate and simulation advancement. Do not edit the player's save or trigger a reload; verify port 8126 only on the available Mac. Claude retains visual/animation ownership, and the 37/98 accepted baseline has not changed.
+
 ## Last runnable state
 
 | Local revision | Work |

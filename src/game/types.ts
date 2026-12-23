@@ -832,6 +832,7 @@ export type GameState = {
   paused: boolean;
   speed: number;
   ended: null | "win" | "lose";
+  campaignHistory?:import("./campaignHistory").AnnualRecord[];
   villageLosses?:import('./losses').VillageLoss[];
   endReason: string;
   banner: string;

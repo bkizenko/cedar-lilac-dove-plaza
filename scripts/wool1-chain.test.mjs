@@ -62,3 +62,28 @@ test('WOOL1: team 0 hunters leave wild sheep alone in a big shared-routes Auto v
  g.state.autoWorkEnabled=false;assert.equal(huntable(g,a,0),true,'Auto off: huntable');g.state.autoWorkEnabled=true;
  for(let i=0;i<8;i++)g.state.livestock.push({id:g.id(),species:'sheep',hp:10,pen:1,team:0});assert.equal(huntable(g,a,0),true,'herd of eight: huntable again');
 });
+
+test('Auto seeds a missing sire even when two same-sex sheep already occupy the pen',()=>{
+ const {g,fin}=fixture(),pen=fin('pen',30,30);pen.w=18;pen.d=18;g.rebuildWalk();g.state.time=100;
+ for(let i=0;i<2;i++)g.state.livestock.push({id:g.id(),species:'sheep',team:0,pen:pen.id,sex:'female',x:pen.x,z:pen.z,y:4,hp:24,maxHp:24,scale:1,facing:0,vx:0,vz:0,wanderT:10,fly:0,born:-900,tamedAt:0,hunger:0,milk:0,pregnancy:0});
+ let id=g.id();if(!(id%2))id=g.id();const wrong=wildSheep(g,40,30,id);
+ id=g.id();if(id%2)id=g.id();const sire=wildSheep(g,46,30,id);
+ const food=g.tribe(0).food;tickAutoWool(g);
+ assert.ok(g.state.units.some(u=>u.tamingWork?.animal===sire.id),'missing sex targeted rather than nearer same sex');
+ assert.ok(!g.state.units.some(u=>u.tamingWork?.animal===wrong.id));assert.ok(g.tribe(0).food<food,'ordinary paid taming');
+});
+
+test('A village without sheep pays for and brings home a breeding pair of dairy goats',()=>{
+ const {g,fin}=fixture();
+ for(const x of [65,68]){const a=wildSheep(g,x,30);a.species='goat';delete a.fleece;}
+ assert.equal(woolBuildWanted(g),'pen');
+ const pen=fin('pen',30,30);pen.w=pen.d=18;pen.penPolicy='surplus';g.rebuildWalk();g.vision.fill(1);
+ g.state.time=100;pen.keeperPaused=true;tickAutoWool(g);
+ assert.ok(!g.state.units.some(u=>u.tamingWork));
+ pen.keeperPaused=false;
+ const goats=()=>g.state.livestock.filter(a=>a.pen===pen.id&&a.species==='goat'&&a.hp>0&&a.ledBy===undefined&&Math.abs(a.x-pen.x)<9&&Math.abs(a.z-pen.z)<9);
+ const start=g.tribe(0).food;
+ drive(g,600,()=>goats().length>=2);
+ assert.deepEqual(new Set(goats().map(a=>a.sex)),new Set(['male','female']));
+ assert.ok(g.tribe(0).food<start);
+});

@@ -1,3 +1,4 @@
+import {CampaignHistory} from './CampaignHistory';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {isStoneCamp} from '@/game/stoneStages';
 import {SizeTierButtons} from './hearth/SizeTierButtons';
@@ -848,6 +849,7 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             {hud.ended === "win" ? "Victory" : "Defeat"}
           </h2>
           <p className="text-parchment max-w-md text-center px-6">{hud.endReason}</p>
+          {engine&&<div style={{maxHeight:'48vh',width:'min(640px,94vw)',overflowY:'auto'}}><CampaignHistory state={engine.game.state}/></div>}
           <p className="text-parchment text-center">Year {Math.floor(hud.time/yearSecondsOf(hud))+1} · {hud.season} · {hud.ages[hud.age]}</p>
           <p className="text-parchment text-center">{hud.pop} residents · {hud.food} food · {hud.wood} wood · {hud.stone} stone</p>
           <button

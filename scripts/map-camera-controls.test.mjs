@@ -59,7 +59,7 @@ test('zoom works on a short key tap or hold. Fields, groups, +/- speed and first
  e.game.selectedUnits=()=>[];e.game.banner=()=>{};
  down('Digit9',{ctrlKey:true});assert.deepEqual(e.keyboard.groups.get(9),[]);
  e.setSpeed=s=>{e.game.state.speed=s;};
- down('Equal');assert.equal(e.game.state.speed,2);down('Minus');assert.equal(e.game.state.speed,1);
+ down('Equal');assert.equal(e.game.state.speed,4);down('Minus');assert.equal(e.game.state.speed,1);
  e.firstPerson.active=true;down('PageUp');e.zoomMap(.8);view.updateCamera(0);near(view.dist,58);
 });
 
@@ -69,20 +69,28 @@ test('Ctrl-wheel and Safari pinch use cumulative scale, stop on release, and lea
  const send=(type,scale=1)=>surface.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{scale}));
  send('gesturechange',2);view.updateCamera(0);near(view.dist,58);
  assert.equal(send('gesturestart'),false);send('gesturechange',1.25);send('gesturechange',2);
- send('gestureend');send('gesturechange',3);view.updateCamera(0);near(view.dist,29);
- off();send('gesturestart');send('gesturechange',2);view.updateCamera(0);near(view.dist,29);
- for(let i=0;i<10;i++)e.zoomMap(wheelZoomFactor({ctrlKey:true,deltaY:Math.log(2)*10}));
+ send('gestureend');send('gesturechange',3);view.updateCamera(0);near(view.dist,58*2**(-.78));
+ off();send('gesturestart');send('gesturechange',2);view.updateCamera(0);near(view.dist,58*2**(-.78));
+ for(let i=0;i<10;i++)e.zoomMap(wheelZoomFactor({ctrlKey:true,deltaY:Math.log(2)*.78*160/10}));
  view.updateCamera(0);near(view.dist,58);
- near(wheelZoomFactor({deltaY:100}),Math.exp(.08));
+ near(wheelZoomFactor({deltaY:100}),Math.exp(.065));
  e.zoomMap(.8);e.zoomMap(1.25);view.updateCamera(0);near(view.dist,58);
 });
 
-test('at a ridge the lens finishes a blocked zoom without crossing terrain, changing pitch, or storing travel debt',()=>{
+test('at a ridge the lens limits a blocked zoom without crossing terrain, changing pitch, or storing travel debt',()=>{
  const {e,view}=map({height:x=>Math.max(0,75*(1-Math.abs(x-30)/7)),distance:14});
  e.zoomMap(3);view.updateCamera(0);
  assert.ok(view.camera.position.x<30);
  assert.ok(view.dist<30&&view.camera.zoom<1);
- near(view.dist/view.camera.zoom,42);
+ assert.ok(view.camera.getEffectiveFOV()<42);
+ const angle=view.camera.getEffectiveFOV();
+ for(let i=0;i<20;i++){e.zoomMap(1.3);view.updateCamera(0);}
+ near(view.camera.getEffectiveFOV(),angle);
+ near(view.pitch,.38);near(view.yaw,Math.PI/2);
+ const oldScale=view.dist/view.camera.zoom;
+ e.zoomMap(.97);view.updateCamera(0);
+ assert.ok(view.dist/view.camera.zoom<oldScale,'first reverse tick zooms in');
+ e.zoomMap(3);view.updateCamera(0);
  const stopped=view.camera.position.clone();
  for(let i=0;i<10;i++)view.updateCamera(.2);
  assert.deepEqual(view.camera.position,stopped);

@@ -1,3 +1,4 @@
+import {markFatal} from './losses';
 /**
  * FAUNA1: placement, temper and danger of the fauna in src/game/fauna.ts.
  *
@@ -173,7 +174,7 @@ export function tickFaunaCharge(g:Game,c:Critter,dt:number,obstacles:import('./w
  if(d<=reach){
   c.vx=0;c.vz=0;c.facing=Math.atan2(u.x-c.x,u.z-c.z);
   if(g.state.time>=ch.next){
-   const dmg=Math.round(spec.damage*(.85+animalRand(g.state.seed,c.id,Math.floor(g.state.time*2))*.3));u.hp=Math.max(0,u.hp-dmg);ch.next=g.state.time+spec.cooldown;
+   const dmg=Math.round(spec.damage*(.85+animalRand(g.state.seed,c.id,Math.floor(g.state.time*2))*.3));u.hp=Math.max(0,u.hp-dmg);markFatal(u,'wildlife');ch.next=g.state.time+spec.cooldown;
    noteHit(g,st,u,spec.id);u.workReason=`Mauled by a ${spec.label.toLowerCase()}`;g.addFloater(u.x,u.y+2,u.z,`-${dmg}`,'#e98265');if(u.team===0)g.onSfx('hit');
   }
  }else{

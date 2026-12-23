@@ -1,3 +1,4 @@
+import {CampaignHistory} from '../CampaignHistory';
 import {crisisAlerts} from './criticalNoticeModel';
 import {yearSecondsOf} from '@/game/calendarPacing';
 import {MomentCard} from './MomentCard';
@@ -190,6 +191,6 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
     <dt>Residents left</dt><dd>{hud.pop}</dd>
     <dt>Food remaining</dt><dd>{hud.food}</dd>
     <dt>Wood and stone</dt><dd>{hud.wood} · {hud.stone}</dd>
-   </dl><button type="button" className="hw-primary" data-new-game onClick={()=>openNewGameScreen()}>New game</button></div></div></div>}
+   </dl>{engine&&<CampaignHistory state={engine.game.state}/>}<button type="button" className="hw-primary" data-new-game onClick={()=>openNewGameScreen()}>New game</button></div></div></div>}
  </div>;
 }

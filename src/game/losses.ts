@@ -1,5 +1,7 @@
+import {yearSecondsOf} from './calendarPacing';
 import type {GameState,Unit} from './types';
-const labels={thirst:'Thirst',cold:'Cold',hunger:'Starvation',combat:'Combat',unrest:'Civil clashes',age:'Old age',illness:'Illness',other:'Unconfirmed'};
+export const lossLabels={thirst:'Thirst',cold:'Cold',hunger:'Starvation',combat:'Combat',unrest:'Civil clashes',age:'Old age',wildlife:'Wild animals',illness:'Illness',other:'Unconfirmed'};
+const labels=lossLabels;
 export type FatalCause=keyof typeof labels;
 export type VillageLoss={at:number;cause:FatalCause;count:number};
 const fatal=new WeakMap<Unit,FatalCause>();
@@ -25,4 +27,17 @@ export function collapseSummary(s:GameState){
 }
 export function validLosses(v:unknown){
  return v===undefined||Array.isArray(v)&&v.length<=128&&v.every(r=>r&&Number.isFinite(r.at)&&r.at>=0&&Number.isSafeInteger(r.count)&&r.count>0&&typeof r.cause==='string'&&Object.hasOwn(labels,r.cause));
+}
+
+/** Realm-wide fatalities only. Births, departures and transfers are not deaths.
+ * Keep the period rolling across the New Year so winter losses remain visible. */
+export function populationLossTip(s:Pick<GameState,'time'|'yearLength'|'villageLosses'>){
+ const year=yearSecondsOf(s),rows=s.villageLosses;
+ if(!rows?.length)return '';
+ const counts=new Map<FatalCause,number>();
+ for(const r of rows)if(r.at>s.time-year&&r.at<=s.time)counts.set(r.cause,(counts.get(r.cause)??0)+r.count);
+ if(!counts.size)return '';
+ const limited=rows.length>=128&&rows[0].at>s.time-year;
+ const breakdown=[...counts].sort((a,b)=>b[1]-a[1]).map(([cause,n])=>labels[cause]+' '+n).join(' · ');
+ return ' Realm deaths over the past year'+(limited?' (recent records only)':'')+' — '+breakdown+'.';
 }

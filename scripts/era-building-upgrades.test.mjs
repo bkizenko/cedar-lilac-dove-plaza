@@ -1,3 +1,4 @@
+import {routineRest} from '../src/game/journeys.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
@@ -5,7 +6,8 @@ import {acceptPrisonerSurrender} from '../src/game/captivity.ts';
 import {answerEncounter} from '../src/game/encounters.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 import {beginEraUpgrade,beginHousingUpgrade} from '../src/game/housing.ts';
-import {ERA_UPGRADE_RULES,fabricContext,eraUpgradeIssue,reservedBuildingFootprint,validFabricState,commitEraUpgrade} from '../src/game/buildingFabric.ts';
+import {ERA_UPGRADE_RULES,fabricContext,eraUpgradeIssue,reservedBuildingFootprint,validFabricState,commitEraUpgrade,homeStoreys,buildingHousingPlaces} from '../src/game/buildingFabric.ts';
+import {planHomeFloor} from '../src/game/autoGrowth.ts';
 // Controlled finite flat, dry authoring fixture; this is not native-terrain evidence.
 // Terrain/resources/positions are authored before the clock starts; no route overrides.
 function fixture(){
@@ -89,4 +91,48 @@ test('capturing a paid carrier cannot transfer remote inputs or complete the ori
  // A legitimate replacement may claim the project on the next frame. Custody
  // must remain with the original owner, never with the captured builder.
  g.step(.1);assert.notEqual(b.renovation.actorId,u.id);assert.equal(b.renovation.paidBy,0);assert.equal(b.maxHp,max);assert.equal(b.fabric.upgrades.length,0);assert.doesNotThrow(()=>decodeGame(encodeGame(g)));
+});
+
+test('Auto growth spends real work on vertical homes, with beds only after completion',()=>{
+ const {g,b}=fixture();g.tribe(0).age=3;
+ const home=g.makeBld('house',b.x,b.z,0);g.state.buildings.splice(g.state.buildings.indexOf(b),1,home);g.rebuildWalk();
+ const beds=buildingHousingPlaces(home),shape={x:home.x,z:home.z,w:home.w,d:home.d};
+ assert.equal(planHomeFloor(g,0),true);assert.equal(home.renovation.mode,'rebuild');assert.equal(homeStoreys(home),1);assert.equal(buildingHousingPlaces(home),beds);
+ assert.equal(planHomeFloor(g,0),false,'no competing floor project');
+ drive(g,240,()=>!home.renovation);assert.equal(homeStoreys(home),2);assert.equal(buildingHousingPlaces(home),beds*2);
+ assert.deepEqual({x:home.x,z:home.z,w:home.w,d:home.d},shape);assert.equal(validFabricState(g.state),true);
+});
+
+test('completed paid upper floor shelters twice as many actual sleepers at its reachable door',()=>{
+ const {g,b,u}=fixture();g.tribe(0).age=3;
+ const home=g.makeBld('house',b.x,b.z,0);
+ g.state.buildings.splice(g.state.buildings.indexOf(b),1,home);g.rebuildWalk();
+ const beds=buildingHousingPlaces(home);assert.equal(planHomeFloor(g,0),true);assert.equal(buildingHousingPlaces(home),beds);
+ drive(g,240,()=>!home.renovation);
+ assert.equal(buildingHousingPlaces(home),2*beds);assert.equal(homeStoreys(home),2);
+ // Only the paid house is offered as shelter. The authored camp already
+ // completed payment and labour before the occupants are introduced.
+ g.state.buildings=[home];g.state.weather='storm';g.rebuildWalk();
+ const residents=[u,...Array.from({length:beds*2},()=>g.spawnUnit('worker',home.x+11,home.z,0))];
+ for(const actor of residents){actor.order='hold';actor.pillage=-1;actor.jobLock=true;actor.x=home.x+11;actor.z=home.z;actor.shelterId=undefined;}
+ for(const actor of residents.slice(0,beds*2)){
+  for(let i=0;i<600&&!actor.shelterId;i++){g.navBudget=8;routineRest(g,actor,.1);}
+  assert.equal(actor.shelterId,home.id,'resident reached the real upper-floor home');
+ }
+ const extra=residents.at(-1);assert.equal(routineRest(g,extra,.1),false);assert.equal(extra.shelterId,undefined);
+ assert.match(extra.workReason,/No shelter room/);
+ const loaded=decodeGame(encodeGame(g));assert.equal(loaded.state.units.filter(p=>p.shelterId===home.id).length,beds*2);
+});
+
+test('A paid rebuild above an existing framed second floor adds a third floor and real beds',async()=>{
+ const {storeysOf}=await import('../src/game/forces/buildings.ts');
+ const {g,b}=fixture();g.tribe(0).age=3;
+ const home=g.makeBld('house',b.x,b.z,0);home.storeys=2;
+ g.state.buildings.splice(g.state.buildings.indexOf(b),1,home);g.rebuildWalk();
+ const beds=buildingHousingPlaces(home)/2;
+ assert.equal(planHomeFloor(g,0),true);assert.equal(storeysOf(home),2);
+ drive(g,240,()=>!home.renovation);
+ assert.equal(storeysOf(home),3);assert.equal(buildingHousingPlaces(home),3*beds);
+ g.state.forces={};assert.match(eraUpgradeIssue(g,home.id,'rebuild'),/stone/i);
+ home.faced=true;assert.equal(eraUpgradeIssue(g,home.id,'rebuild'),null);
 });

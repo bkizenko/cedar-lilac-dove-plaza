@@ -1,3 +1,4 @@
+import {populationLossTip} from '@/game/losses';
 import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
@@ -49,7 +50,7 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
   {k:'wood',value:hud.wood,stock:hud.wood,days:null,fill:null,cap:hud.resourceCaps?.wood,level:'unknown',trackTrend:true,tip:'Logs in stores.'},
   {k:'stone',value:hud.stone,stock:hud.stone,days:null,fill:null,cap:hud.resourceCaps?.stone,level:'unknown',trackTrend:true,tip:'Stone in stores.'},
   {k:'water',value:water,stock:water,days:wd,fill:supplyFill(wd),level:wd===null?(water<10?'critical':'unknown'):supplyLevel(wd),trackTrend:true,tip:`${water} litres of drinking water. Click to send carriers.${wd!==null?` About ${daysText(wd)} in-game days at today's use.`:''}`},
-  {k:'people',value:people.value,stock:hud.pop,days:null,fill:people.fill,level:people.full?'low':'ok',trackTrend:false,warn:people.full,tip:people.tip},
+  {k:'people',value:people.value,stock:hud.pop,days:null,fill:people.fill,level:people.full?'low':'ok',trackTrend:false,warn:people.full,tip:people.tip+(game?populationLossTip(game.state):'')},
   {k:'stability',value:stability+'%',stock:stability,days:null,fill:stability/100,level:stability<35?'critical':stability<65?'low':'ok',trackTrend:false,tip:local?'Local contentment · '+(local.civic.reasons.join(' · ')||'No immediate pressures'):unrest?'Realm unrest '+Math.round(unrest.value)+'%. '+(unrest.why.join(' · ')||'')+(unrest.value>=70?' Sustained unrest can cause clashes after 2 minutes.':''):'Average settlement contentment'},
   ...(hud.age>=1||hud.copper>0?[{k:'copper' as const,value:hud.copper,stock:hud.copper,days:null,fill:null,cap:hud.resourceCaps?.copper,level:'unknown' as const,trackTrend:true,tip:'Copper in stores.'}]:[]),
   ...(hud.age>=2||hud.iron>0?[{k:'iron' as const,value:hud.iron,stock:hud.iron,days:null,fill:null,cap:hud.resourceCaps?.iron,level:'unknown' as const,trackTrend:true,tip:'Iron in stores.'}]:[]),

@@ -32,3 +32,35 @@ export async function openSavedWorld(id:string,store=saveStorage):Promise<unknow
  if(!raw)throw new Error('Saved world is missing. The active world was kept.');
  const snapshot=parseStoredSave(raw);validateGameSave(snapshot);return snapshot;
 }
+
+type ArchiveStore=Store&Pick<typeof saveStorage,'readArchive'|'removeItem'|'flush'>;
+export type ArchiveRanking='people'|'bytes'|'recent';
+export async function reviewArchives(by:ArchiveRanking,store:ArchiveStore=saveStorage){
+ const before=store.getItem(index),list=savedWorlds(store);
+ if(new Set(list.map(w=>w.id)).size!==list.length)throw Error('Duplicate world IDs. No changes made.');
+ const rows=[];
+ for(const w of list){
+  const raw=await store.readArchive(slot(w.id));
+  if(!raw)throw Error('Missing world '+w.name+'. No changes made.');
+  const data=parseStoredSave(raw) as {state:{units:{team:number;hp:number;type:string}[];seed:number}};
+  if(data.state.seed!==w.seed||!Array.isArray(data.state.units))throw Error('Cannot identify '+w.name+'. No changes made.');
+  const people=data.state.units.filter(u=>u.team===0&&u.hp>0&&u.type!=='leader').length;
+  rows.push({...w,people,bytes:new Blob([raw]).size});
+ }
+ if(before!==store.getItem(index))throw Error('Saved worlds changed. Review again.');
+ rows.sort((a,b)=>(by==='people'?b.people-a.people:by==='bytes'?b.bytes-a.bytes:0)||b.savedAt-a.savedAt);
+ return {before,rows,by};
+}
+export async function keepThree(review:Awaited<ReturnType<typeof reviewArchives>>,store:ArchiveStore=saveStorage){
+ const current=await reviewArchives(review.by,store);
+ if(!current.before||current.rows.length<=3||JSON.stringify(review)!==JSON.stringify(current)||store.getItem(index)!==current.before)
+  throw Error('Selection changed. Review again.');
+ const keep=new Set(current.rows.slice(0,3).map(w=>w.id));
+ const catalogue=JSON.stringify(savedWorlds(store).filter(w=>keep.has(w.id)));
+ store.setItem(index,catalogue);
+ if(!await store.verifyDurable(index,catalogue)||store.getItem(index)!==catalogue)throw Error('Could not verify catalogue. No world files removed.');
+ for(const w of current.rows.slice(3))store.removeItem(slot(w.id));
+ await store.flush();
+ for(const w of current.rows.slice(3))if(await store.readArchive(slot(w.id))!==null)throw Error('A removed archive is still present.');
+ return current.rows.length-3;
+}

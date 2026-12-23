@@ -3,7 +3,7 @@
 // read of "will the stores last until spring", shared by the First Needs strip, the Auto-work board and the Auto field planner.
 // Read-only except planPlayerFoodField, which only runs with Auto work on (Auto work stays default OFF).
 import type {Game} from './sim';
-import {autoMayStartBuilding,STEADY_STATE_FOOD_FLOOR} from './autoScope';
+import {capitalWorksites,autoMayStartBuilding,STEADY_STATE_FOOD_FLOOR} from './autoScope';
 import {calendar,reserveSeconds,isDependent,sowingStillPays,foodDemand,farmHarvestEstimate} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
@@ -120,10 +120,19 @@ function fieldYieldDeficitPlots(g:Game,team=0):number{
 const reviews=new WeakMap<Game['state'],number>();
 /** Auto work lays out a field near the hall once a crop is cultivated and seed is in store, while the outlook is short.
  * Real seed is paid (4 per field); sowing, tending and harvest stay ordinary field work. Auto work off: never. */
+export function canStartReliefField(g:Game){
+ const s=g.state;
+ if(!s.autoWorkEnabled||!s.fullAutonomy||s.placing||s.founding||s.worldOptions?.flowFieldVersion!==1)return false;
+ // Permit a single paid food site alongside unrelated projects. Do not
+ // queue over unfinished fields or resume a field manually paused by the player.
+ if(capitalWorksites(s,0).some(b=>b.type==='farm'&&(b.build<1||b.plannedCost||b.expansion||b.renovation)))return false;
+ return reserveSeconds(g,0)<STEADY_STATE_FOOD_FLOOR&&(!liveFields(g,0).length||fieldYieldShort(g));
+}
 export function planPlayerFoodField(g:Game){
  if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
- if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy||reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
+
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
+ if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
  if(cultivationIssue(g,0))return false;
  const o=foodOutlook(g,0);if(o.seeds<4)return false;
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
@@ -135,7 +144,7 @@ export function planPlayerFoodField(g:Game){
  const existing=liveFields(g,0);if(existing.length>=want&&existing.filter(b=>(b.crop?.planted??0)<.5).length>Math.max(2,existing.length/3))return false;
  // AUTO7: a grown village also lays another field while what its fields should yield falls short of a year's eating, however many it already has (up to the cap).
  // Society mind (state.mind): fields are counted in plots of area, not in number, and laid as contiguous blocks (mind/runtime.ts layFieldBlock); the when (season, seed, need) is unchanged.
- const mind=mindOn(g),live=mind?Math.round(liveFields(g,0).reduce((n,b)=>n+plotArea(b),0)):liveFields(g,0).length,short=grown&&live<FOOD_PLAN_RULES.hardFieldCap&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
+ const mind=mindOn(g),live=mind?Math.round(liveFields(g,0).reduce((n,b)=>n+plotArea(b),0)):liveFields(g,0).length,short=grown&&live<(mind?Math.max(FOOD_PLAN_RULES.hardFieldCap,people):FOOD_PLAN_RULES.hardFieldCap)&&fieldYieldShort(g); // FAM3: the yield test, not the headcount cap, decides: pop 36 needed ~18 fields (2/3 of a year's eating from 8) while the 1-per-3 cap allowed 12
  // Keep planning while the year's outlook is short; a village with enough fields needs no more from Auto work.
  if(!short&&(live>=want||(live>0&&o.secured&&live>=Math.ceil(people/FOOD_PLAN_RULES.securedPeoplePerField))))return false;
  const hall=g.state.buildings.find(b=>b.team===0&&b.type==='townhall'&&g.finished(b))??g.state.buildings.find(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b))??g.campOf(0);if(!hall)return false;

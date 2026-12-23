@@ -1,10 +1,9 @@
 import {towerCrew} from './guardDuty';
 import type {Game} from './sim';
 import type {BldType} from './types';
-import {calendar,reserveSeconds,isDependent,farmAvailable} from './settlement';
+import {reserveSeconds} from './settlement';
 import {foodDiagnosis} from './foodDiagnostics';
 import {defenceThreat,wantedArmed,tickAutoDefence,standingGuardTarget} from './autoDefence';
-import {availableToPlanner} from './workCommitments';
 import {buildingCost,assignPlacedConstruction} from './construction';
 import {automaticTradeReady} from './barter';
 import {breadExpansionNeed,breadCapacity} from './foodCapacity';
@@ -36,15 +35,9 @@ export function tickAdvisors(g:Game){
  const modes=ADVISORS.filter(a=>advisorMode(g,a)==='auto');if(!modes.length)return;
  const info=advisorReport(g),sites=own(g),ready=reserveSeconds(g),t=g.tribe(0);
  if(modes.includes('food')){
-  const phase=calendar(g).phase;
-  if(phase<3){
-   const fields=sites.filter(b=>b.type==='farm'&&g.finished(b)&&farmAvailable(g,b)&&!s.units.some(u=>u.hp>0&&u.node===b)).sort((a,b)=>(b.crop?.remaining??0)-(a.crop?.remaining??0)||(a.crop?.planted??0)-(b.crop?.planted??0));
-   const pool=s.units.filter(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.selected&&!u.militia&&!u.prisoner&&!isDependent(g,u)&&availableToPlanner(u)&&(!u.foodRole||u.order!=='gather')&&!(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'));
-   for(const f of fields.slice(0,Math.min(3,Math.floor(pool.length/3)))){
-    const i=pool.sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z)).findIndex(u=>!!g.interactionSpot(u,f));if(i<0)continue;
-    const [u]=pool.splice(i,1);g.interruptMission(u);u.order='gather';u.job='food';u.node=f;u.tx=f.x;u.tz=f.z;u.workReason='Food advisor · field work';g.invalidateRoute(u);g.workBoard.reset();
-   }
-  }
+  // The shared seasonal crew review runs before this advisor. It owns
+  // field dispatch for both Auto and Food advisor modes, including local
+  // district budgets, manual orders, physical row capacity and cooldowns.
   const kind=info.food.target;
   if(kind&&!s.placing&&!s.founding&&!buildingEraIssue(g,kind)&&!sites.some(b=>b.type===kind&&!g.finished(b))&&g.canAfford(0,buildingCost(kind,g,0))){
    const hall=sites.find(b=>b.type==='townhall'&&g.finished(b));if(hall){const p=g.findOpenSpot(hall.x,hall.z,kind,0);if(p)g.placeBuilding(kind,p.x,p.z,0);}

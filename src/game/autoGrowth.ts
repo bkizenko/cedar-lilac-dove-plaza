@@ -265,8 +265,8 @@ export function planAutoGrowth(g:Game,team=0){
   const spot=plan?plan:(type==='watchtower'&&mindOn(g)?towerSpot(g,team):null)??payableSpot(g,type,team,hall,c);if(!spot)continue; // society mind: the tower stands inside the wall by a gate
   const before=g.state.buildings.length;
   if(!(plan?(g.placeBuilding(type,spot.x,spot.z,team,{w:plan.w,d:plan.d})||g.placeBuilding(type,spot.x,spot.z,team)):g.placeBuilding(type,spot.x,spot.z,team))||g.state.buildings.length===before)continue;
-  // A wool pen laid out by the village requests renewable produce only.
-  if(type==='pen'&&g.state.buildings[before]?.type==='pen')g.state.buildings[before].penPolicy='harvest';
+  // Auto pens keep breeding pairs and harvest surplus adults at capacity.
+  if(type==='pen'&&g.state.buildings[before]?.type==='pen')g.state.buildings[before].penPolicy='surplus';
   if(team===0)rebuildPlaced(g,type);
   if(team===0&&!council)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;

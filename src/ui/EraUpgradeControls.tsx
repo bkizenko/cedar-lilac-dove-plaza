@@ -20,7 +20,9 @@ export function EraUpgradeControls({engine,buildingId}:{engine:Engine;buildingId
  if(!query)return null;
  const home=b?.type==='house',slots=b?Math.max(productionSlots(b),craftingBenches(b)):0,wings=b?fabricatedWings(b):0;
  const living=b&&(b.type==='house'||b.type==='hut'||b.type==='townhall')&&engine.game.state.settlements?dwellingOccupancy(engine.game.state.units,b):null;
- const growthLine=b&&(home||slots>0||wings>0||living)?<p className="text-parchment-dim">{home?`${homeStoreys(b)} / ${maxHomeStoreys(engine.game.tribe(b.team).age)} floors · ${buildingHousingPlaces(b)} beds`:slots>0?`${slots} work slots`:''}{living?`${home?' · ':''}${living.assigned}/${living.capacity} assigned · ${living.inside} inside now`:''}{wings>0?` · ${wings} wings`:''}</p>:null;
+ const techLimit=b?maxHomeStoreys(engine.game.tribe(b.team).age):1;
+ const floorLimit=b&&engine.game.state.forces&&!b.faced?Math.min(3,techLimit):techLimit;
+ const growthLine=b&&(home||slots>0||wings>0||living)?<p className="text-parchment-dim">{home?`${homeStoreys(b)} / ${Math.max(homeStoreys(b),floorLimit)} floors · ${buildingHousingPlaces(b)} beds${homeStoreys(b)<floorLimit?' · +'+buildingHousingPlaces(b)/homeStoreys(b)+' beds per floor':floorLimit<techLimit?' · Face in stone to build higher':''}`:slots>0?`${slots} work slots`:''}{living?`${home?' · ':''}${living.assigned}/${living.capacity} assigned · ${living.inside} inside now`:''}{wings>0?` · ${wings} wings`:''}</p>:null;
  const run=async(command:EngineDispatchCommand)=>{
   const epoch=engine.dispatchEpoch,serial=++request.current;setBusy(true);setFeedback('');
   const current=()=>mounted.current&&request.current===serial&&engine.dispatchEpoch===epoch&&!engine.disposed;

@@ -1,3 +1,4 @@
+import {markFatal} from './losses';
 import {faunaHooks} from './faunaHooks';
 import {animalProcessingEnabled,harvestAnimalMaterials} from './production';
 import {butcheryLaborMultiplier} from './subsistenceBalance';
@@ -152,7 +153,7 @@ export function tickHuntingHazard(g:Game,c:Critter,dt:number,obstacles:WildlifeO
  const seen=huntingSightClear(g,{x:c.x,y:c.y+.6,z:c.z},{x:u.x,y:u.y+.8,z:u.z},obstacles);
  if(seen){h.lastX=u.x;h.lastZ=u.z;}
  const d=Math.hypot(h.lastX-c.x,h.lastZ-c.z);c.vx=d>.1?(h.lastX-c.x)/d*r.chargeSpeed:0;c.vz=d>.1?(h.lastZ-c.z)/d*r.chargeSpeed:0;
- if(seen&&distance<=r.contactMeters){c.vx=0;c.vz=0;if(g.state.time>=h.nextAttackAt){u.hp=Math.max(0,u.hp-r.damage);h.nextAttackAt=g.state.time+r.attackCooldownSeconds;u.workReason='Wounded boar is charging — injury risk';g.addFloater(u.x,u.y+2,u.z,`−${r.damage}`,'#e98265');if(u.team===0)g.onSfx('hit');}}
+ if(seen&&distance<=r.contactMeters){c.vx=0;c.vz=0;if(g.state.time>=h.nextAttackAt){u.hp=Math.max(0,u.hp-r.damage);markFatal(u,'wildlife');h.nextAttackAt=g.state.time+r.attackCooldownSeconds;u.workReason='Wounded boar is charging — injury risk';g.addFloater(u.x,u.y+2,u.z,`−${r.damage}`,'#e98265');if(u.team===0)g.onSfx('hit');}}
  else moveGroundWildlife(g,c,dt,obstacles);c.facing=Math.atan2(h.lastX-c.x,h.lastZ-c.z);return true;
 }
 

@@ -2,8 +2,6 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {chooseRoad,scoreRoads,learnMargin,learnRoad,peopleToPrepareFor,stepsFor,currentStep,STRATEGY_RULES} from '../src/game/strategy/core.ts';
 import {forecast,chooseCourse,danger} from '../src/game/strategy/regard.ts';
 import {sanitizeStrategy} from '../src/game/strategy/state.ts';
-import {birthsWithoutCarcass} from '../src/game/populationBirths.ts';
-import {fleeceIssue} from '../src/game/sheep.ts';
 import {mulberry32} from '../src/game/rng.ts';
 const facts={pop:14,adults:11,foodSeconds:700,age:0,armed:3,halls:1,subjects:0,workplaces:5,methods:.3,trade:.1,works:.1,partners:2,prize:.3,threat:0,openLand:.6,stone:60};
 const ruler=(ambitions,x={})=>({id:'r',ability:.9,boldness:.5,patience:.5,cunning:.5,ambitions,...x});
@@ -41,8 +39,4 @@ test('damaged strategy records are repaired, never fatal',()=>{
  const s={strategy:{version:1,teams:{1:{road:'arms',since:0,rulerId:'a',yearAt:0,yieldAtYear:1,low:1,margin:9,prepare:5,learned:{arms:4},bias:{raid:999},log:[{t:1,text:'x'},3],step:'arms',stepTitle:'t',regard:{2:{course:'nonsense'}}},2:{road:'nope'}}}};
  sanitizeStrategy(s);assert.deepEqual(Object.keys(s.strategy.teams),['1']);assert.equal(s.strategy.teams[1].margin,STRATEGY_RULES.leanMax);assert.equal(s.strategy.teams[1].learned.arms,1);assert.deepEqual(s.strategy.teams[1].regard,{});
  const bad={strategy:7};sanitizeStrategy(bad);assert.equal(bad.strategy,undefined);
-});
-test('a lamb without a fleece record is healed so the world can be saved',()=>{
- const lamb={id:1,species:'sheep',hp:1};birthsWithoutCarcass({state:{fauna:{growth:{}},wildlife:[lamb],time:5,seed:1}},{clearAt:()=>true});
- assert.equal(fleeceIssue(lamb,5),null);
 });
