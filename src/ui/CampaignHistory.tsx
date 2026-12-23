@@ -51,6 +51,7 @@ export function CampaignHistory({state}:{state:GameState}){
  const prev=idx?end(rows[idx-1],0):r.data[1],loss=end(r,0)-prev;
  const dead=Object.entries(r.deaths).map(([k,n])=>lossLabels[k as FatalCause]+' '+n);
  const decline=largestDrop(rows);
+ const shelter=r.shelterBreakdown?.[slot];
  const changes=[...r.events,...(r.stories??[])];
  const cursor=r.data[slot*stride],season=seasons[Math.floor(cursor*4)];
  return <section className="ch-panel" aria-label="Campaign history">
@@ -71,6 +72,7 @@ export function CampaignHistory({state}:{state:GameState}){
   <Plot values={values} color={colors[metric]} mark={slot} onPick={setTick} label={metrics[metric]+' within year '+r.year}/>
   <input type="range" aria-label="Reading within year" min="0" max={values.length-1} value={slot} onChange={e=>setTick(+e.target.value)}/>
   <div className="ch-caption"><span>Reading {slot+1} of {values.length}</span><span>Raw food includes unmilled crops</span></div>
+  {shelter&&r.data[slot*stride+9]>0&&<div>Emergency shelter · {shelter[0]} children · {shelter[1]} adults below half health · {shelter[2]} other adults<br/>Rest or weather cover · {shelter[3]}</div>}
   <strong>Deaths · {dead.join(' · ')||'None recorded'}</strong>
   {changes.length>0&&<ul>{changes.map((e,i)=><li key={i}>{e}</li>)}</ul>}
   <small>Realm totals sampled twice a month. Recording begins in year {rows[0].year}. Up to 512 years retained.</small>

@@ -26,7 +26,8 @@ test('180 Rapid years, full graphs, labelled losses, bounded archive and no inve
  const r=s.campaignHistory[34];
  assert.equal(r.data.length,stride*slices);assert.equal(r.data[2],40);assert.equal(r.data[3],70);
  assert.equal(r.data[stride+2],0);assert.equal(r.data[stride+9],1);assert.equal(r.deaths.hunger,1);
- assert.match(r.events.join(' '),/Raid 1.*1 of 1 sheltering/);
+ assert.match(r.events.join(' '),/Raid 1.*0 in emergency shelter · 1 resting/);
+ assert.deepEqual(r.shelterBreakdown[1],[0,0,0,1]);
  const html=renderToStaticMarkup(createElement(CampaignHistory,{state:s}));
  assert.match(html,/Years 1–180/);assert.match(html,/Year 35 · −1 residents/);assert.equal(html.match(/<svg/g).length,2);
  for(let y=180;y<=limit;y++){s.time=y*600;recordCampaign(g);}
@@ -49,4 +50,18 @@ test('live simulation captures final losses, records survive save and reload, ma
  const last=g.state.campaignHistory.at(-1);
  assert.equal(last.data.at(1-stride),0);assert.ok(last.deaths.hunger>0);assert.ok(validCampaign(g.state.campaignHistory));
  assert.match(renderToStaticMarkup(createElement(CampaignHistory,{state:g.state})),/Starvation/);
+});
+
+test('history separates emergency shelter from weather, sleep and older totals',()=>{
+ const g=fixture(),s=g.state;
+ s.units=[{maturesAt:50,emergency:{}},{hp:30,emergency:{}},{emergency:{}},{}].map(u=>({team:0,type:'worker',shelterId:3,maxHp:100,hp:100,...u}));
+ recordCampaign(g);
+ const r=s.campaignHistory[0];
+ assert.deepEqual(r.shelterBreakdown,[[1,1,1,1]]);
+ assert.match(renderToStaticMarkup(createElement(CampaignHistory,{state:s})),/Rest or weather cover/);
+ assert.ok(validCampaign([r]));
+ delete r.shelterBreakdown;
+ assert.ok(validCampaign([r]));
+ s.time=30;recordCampaign(g);
+ assert.equal(r.shelterBreakdown[0],null);assert.ok(validCampaign([r]));
 });
