@@ -8,6 +8,7 @@ import {isRivalTeam} from '../factions';
 import {isStoneCamp} from '../stoneStages';
 import {isDependent} from '../settlement';
 import {rulerOf,rulersEnabled} from '../rulersRuntime';
+import {regencyOf,type Dynasty} from '../dynasty';
 import {rivalProfile,overallOf} from '../rivalCompetence';
 import {agreementsOf,intelOf} from '../societyRuntime';
 import {confidenceAt} from '../societyIntel';
@@ -18,7 +19,7 @@ import {observedPartnerStock} from '../tradeNeeds';
 import {dominations} from '../domination';
 import {knownSettlementSite} from '../barter';
 import {yearSecondsOf} from '../calendarPacing';
-import {clamp01,hash32} from '../rulerCore';
+import {clamp01,hash32,makeRng} from '../rulerCore';
 import {registerInvasionModifier} from '../invasionModifiers';
 import type {Ambition} from '../rulerGenome';
 import type {MindFacts} from '../mind/core';
@@ -45,6 +46,9 @@ const CARES:Record<Ambition,Partial<Omit<Heart,'star'>>>={conquest:{might:1},glo
 export function heartOf(g:Game,team:number,star:Star|undefined=strategyOf(g.state,team)?.star):Heart{
  const r=rulerOf(g,team)?.ruler,x=(k:'boldness'|'honor'|'pride'|'generosity',d=.5)=>r?clamp01(r.traits[k]/100):d;
  const h:Heart={free:.7+.5*x('pride'),safe:.35+.8*(1-x('boldness')),people:.45,might:.8+.4*x('pride'),plenty:.35,renown:.1+.2*x('pride'),honour:1.1*x('honor'),rule:.6+.4*x('pride'),win:1.5+.8*x('pride')};if(star)h.star=star;
+
+ // one whose right to rule is still doubted looks for something to show for it, and fears less what it might cost
+ const doubt=strategyOf(g.state,team)?.unproven??0;if(doubt){h.renown+=.9*doubt;h.might+=.6*doubt;h.rule+=.5*doubt;h.safe*=1-.35*doubt;}
  (r?.ambitions??['dynasty','security']).forEach((a,i)=>{for(const [k,v] of Object.entries(CARES[a]??{}))h[k as Exclude<keyof Heart,'star'>]+=v!*(i===0?1.2:.6);});
  return h;
 }
@@ -116,8 +120,12 @@ const busyMinds=(g:Game)=>{let m=thoughts.get(g.state);if(!m)thoughts.set(g.stat
 function begin(g:Game,team:number,L:Look,t:StrategyTeam,why:string,news=false){
  const mind=mindsetOf(g,team),held=yearSecondsOf(g.state)*BRAIN.aimYears;
  // an aim is held for years: only a new ruler, a long trial without progress, or ruin makes a people look for another
- const stale=!t.star||t.starBy!==t.rulerId||g.state.time-(t.starAt??0)>held&&(t.near??0)<=(t.starFrom??0)+.05||(t.near??0)<(t.starFrom??0)*.5;
- if(stale){const pick=chooseStar(L.w,0,heartOf(g,team),t.craft,mind,hash32('star',g.state.seed,team,Math.floor(g.state.time)),t.starBy===t.rulerId?undefined:t.star);t.starAt=g.state.time;t.starBy=t.rulerId;t.starFrom=pick.near;
+ // An heir raised on the old ruler's purpose often keeps it: the more a house honours its past, the surer. Some purposes are sworn for as long as the people lasts.
+ const r=rulerOf(g,team)?.ruler,past=r?clamp01(r.traits.tradition/100):.5,heir=!!t.star&&t.starBy!==t.rulerId;
+ if(heir){const keeps=t.vow==='sworn'?.96:t.vow==='house'?.45+.5*past:.1+.3*past;if(makeRng(hash32('heir',g.state.seed,team,t.rulerId))()<keeps){t.starBy=t.rulerId;t.starAt=g.state.time;t.starFrom=t.near??0;tell(g,team,t,`took up the purpose of those before: to ${aimWords(t.star)}`);}}
+ const hold=t.vow==='sworn'?Infinity:t.vow==='house'?held*4:held,ruin=t.vow==='sworn'?.12:t.vow==='house'?.3:.5;
+ const stale=!t.star||t.starBy!==t.rulerId||g.state.time-(t.starAt??0)>hold&&(t.near??0)<=(t.starFrom??0)+.05||(t.near??0)<(t.starFrom??0)*ruin;
+ if(stale){const will=makeRng(hash32('vow',g.state.seed,team,t.rulerId,Math.floor(g.state.time)))(),deep=r?clamp01(.45*r.traits.ambition/100+.35*past+.2*r.traits.pride/100):.5;t.vow=will<.35*deep?'sworn':will<.35*deep+.7*deep?'house':'own';const pick=chooseStar(L.w,0,heartOf(g,team),t.craft,mind,hash32('star',g.state.seed,team,Math.floor(g.state.time)),t.starBy===t.rulerId?undefined:t.star);t.starAt=g.state.time;t.starBy=t.rulerId;t.starFrom=pick.near;
  if(pick.star!==t.star){tell(g,team,t,`${t.star?`gave up trying to ${aimWords(t.star)} and now means`:'means'} to ${aimWords(pick.star)}`);t.star=pick.star;t.told=0;}}
  choosePlace(g,team,L,t);
  const heart=heartOf(g,team,t.star),seed=hash32('think',g.state.seed,team,Math.floor(g.state.time));
@@ -204,6 +212,14 @@ function learnTempers(g:Game,team:number,t:StrategyTeam,share:number){
  for(const r of intelOf(g,team)){const id=r.subject,war=activeCampaign(g,id),rel=societyRelation(g,team,id),was=t.temper[id]??.4,seen=war&&(war.target===team||societyRelation(g,team,war.target).known)||rel.hostile?1:.25;t.temper[id]=Math.round((was+(seen-was)*share*(seen>was?1:.35))*1000)/1000;}
 }
 const newsOf=(L:Look,f:MindFacts)=>[L.ids.join(','),L.w.p[0].pact.map(Number).join('')+L.w.p.map(q=>q.over).join(''),L.lodes.filter(l=>l.reach).length,f.halls,f.foodSeconds<120?'hungry':'fed',Math.floor(f.threat*2)].join('/');
+/** What a success is worth to a ruler whose right is doubted. A loss tells against them. */
+const PROOF:Partial<Record<Verb,number>>={take:.6,raid:.35,demand:.35,build:.3,settle:.3,pact:.15,feast:.12,master:.15};
+/** How far a people doubts its new ruler. Most successions are quiet: a grown heir with a good claim simply rules. Doubt needs a reason: a child on the seat, a weak or irregular claim, or a people that has just thrown the last one down. */
+function doubtOf(g:Game,team:number):number{
+ const d=(g.state as {rulers?:{societies:Record<string,{dynasty:Dynasty}>}}).rulers?.societies[String(team)]?.dynasty,p=d?.people[d.rulerId];if(!d||!p)return 0;
+ const weak=clamp01((38-p.claimStrength)/38),odd=p.legit?0:.35,child=regencyOf(d)?.4:0,liked=p.ruler?clamp01((p.ruler.traits.charisma+p.ruler.comp.statecraft)/200):.5,why=Math.max(weak*.7,odd,child);
+ return why<.12?0:clamp01(why*(1.4-.7*liked));
+}
 /** Called with each review of the society's mind (every 20 s for every people). */
 export function reviewStrategy(g:Game,team:number,f:MindFacts){
  const all=ensureStrategy(g.state),key=String(team),now=g.state.time,year=yearSecondsOf(g.state),id=rulerOf(g,team)?.ruler?.id??'';let t=all.teams[key];
@@ -212,7 +228,7 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
  // hungry years teach every people, clever or not, to plant more than it needs; fat ones let it forget slowly
  const a=abilityOf(g,team);t.low=Math.min(t.low,f.foodSeconds);
  if(now-t.yearAt>=year){if(t.low<300)t.margin=Math.min(MARGIN_MAX,t.margin+.18*(.5+.5*a));else if(t.low>900)t.margin=Math.max(0,t.margin-.05);t.low=f.foodSeconds;t.yearAt=now;}
- t.goodwill=Math.max(0,(t.goodwill??0)-14*20/year);if(doing(g.state,team,'arm')||doing(g.state,team,'tools')||(g.tribe(team).items?.tinOre||0)>=6)workTin(g,team);
+ t.goodwill=Math.max(0,(t.goodwill??0)-14*20/year);if(t.unproven)t.unproven=Math.max(0,Math.round((t.unproven-.07*20/year)*1e4)/1e4);if(doing(g.state,team,'arm')||doing(g.state,team,'tools')||(g.tribe(team).items?.tinOre||0)>=6)workTin(g,team);
  const step=t.steps[t.at];t.prepare=Math.ceil(f.pop*(step?.v==='till'?1.5:step?.v==='house'?1.4:step?.v==='settle'?1.35:1.15+.15*a))+1;
  if(!isRivalTeam(team)||isStoneCamp(g.state,team))return;
  const L=look(g,team,f,t);if(!L||L.scene.adults.length<3)return;
@@ -223,13 +239,14 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
  const p=t.pursuit;if(p){const s=held(g,team,p.good);if(s>p.stock)p.got+=s-p.stock;p.stock=s;}
  const thinking=busyMinds(g).has(team);
  const think=(why:string,news=false)=>{if(!thinking)begin(g,team,L,t!,why,news);};
- if(id!==t.rulerId){t.rulerId=id;busyMinds(g).delete(team);begin(g,team,L,t,'a new ruler looked at things afresh and ');t.news=newsOf(L,f);return;}
+ if(id!==t.rulerId){t.unproven=t.rulerId?doubtOf(g,team):0;t.rulerId=id;busyMinds(g).delete(team);begin(g,team,L,t,'a new ruler looked at things afresh and ');t.news=newsOf(L,f);return;}
  if(!step){if(!thinking){think('');t.news=newsOf(L,f);}return;}
  const done=judge(g,team,t,L);
  if(done){
   const k=LESSON[step.v];if(k){const got=Math.max(.25,Math.min(1.8,done.share||.25));t.craft[k]=Math.round(Math.max(.25,Math.min(1.8,t.craft[k]+.35*(.5+.5*a)*(got-t.craft[k])))*100)/100;}
   if(step.to!==undefined&&!done.ok&&['buyMetal','buyFood','gift','pact'].includes(step.v))t.temper[step.to]=clamp01((t.temper[step.to]??.4)+.05);
   const what=phrase(g,step,L.metal),why=t.blocker;t.at++;
+  if(t.unproven){const shown=PROOF[step.v]??0;if(shown){const was=t.unproven;t.unproven=clamp01(was+(done.ok?-shown:.35*shown));if(done.ok&&was>=.3&&t.unproven<.15)tell(g,team,t,`has shown the people who rules: none doubt it now`);}}
   const mark=step.v+(step.to??'');if(done.ok&&(step.v==='build'||t.side?.v==='build'&&L.w.p[0].renown>t.seen.renown+.02))t.goodwill=Math.min(30,(t.goodwill??0)+6);if(done.ok)delete t.setback[mark];else{const n=Math.min(4,(t.setback[mark]?.n??0)+1);t.setback[mark]={n,until:now+year*.5*2**(n-1)};L.w.shut![keyOf({v:step.v,to:step.to===undefined?-1:L.ids.indexOf(step.to)})]=2**(n-1);}
   if(!done.ok){t.steps=[];t.at=0;think(`could not ${what}${why?`: ${why}`:''}; `);t.news=newsOf(L,f);return;}
   const rest=t.steps.slice(t.at),acts=rest.map((q):Act=>({v:q.v,to:q.to===undefined?-1:L.ids.indexOf(q.to)})),lost=!rest.length||acts.some((q,i)=>rest[i].to!==undefined&&q.to<1)||!can(L.w,0,acts[0]);

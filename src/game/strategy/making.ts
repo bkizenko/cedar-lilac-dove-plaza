@@ -18,20 +18,38 @@ import {buildingEraIssue} from '../methodGates';
 import {matchesWorkplace} from '../workplaceTypes';
 import {hasTaskCommitment} from '../workCommitments';
 import {atSupplyDrop} from '../campAnchor';
+import {WORK_TOOLS,WORK_TOOL_IDS,isWorkToolId,type WorkToolId,type WorkToolClass} from '../workTools';
 import {yearSecondsOf} from '../calendarPacing';
 
 export const MAKING={/** seconds between looks */every:12,/** food in store below which nobody is spared */larder:240,/** adults to one pair of crafting hands */adultsPerMaker:5,/** what a neighbour asked for counts this long, in years */asked:1.5,/** a thing for sale must still be carried and bargained over */sale:.7,/** work in fetching one unit of raw stuff */fibre:11,clay:9,/** how deep a chain is thought through */deep:6,/** things a new workshop is expected to make */life:16,reach:150} as const;
 /** Food has its own planner, metal its own (bronze.ts, orders.ts). */
-const RECIPES=(Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[]).filter(r=>{const q=PRODUCTION_RECIPES[r];return !q.food&&!q.grain&&!Object.keys(q.foodInputs??{}).length&&Object.keys(q.outputs).length>0&&!q.outputs.flour&&!q.outputs.chaff&&!q.outputs.roughGrain&&!q.outputs.greenMalt;});
-const makers=new Map<string,ProductionRecipe[]>();for(const r of RECIPES)for(const k of Object.keys(PRODUCTION_RECIPES[r].outputs)){const l=makers.get(k);if(l)l.push(r);else makers.set(k,[r]);}
+const craftable=(r:ProductionRecipe)=>{const q=PRODUCTION_RECIPES[r];return !q.food&&!q.grain&&!Object.keys(q.foodInputs??{}).length&&Object.keys(q.outputs).length>0&&!q.outputs.flour&&!q.outputs.chaff&&!q.outputs.roughGrain&&!q.outputs.greenMalt;};
+/** Read on first use: the recipe book may still be loading when this file is. */
+let book:Map<string,ProductionRecipe[]>|undefined;
+const makers=()=>{if(book)return book;book=new Map();for(const r of Object.keys(PRODUCTION_RECIPES) as ProductionRecipe[])if(craftable(r))for(const k of Object.keys(PRODUCTION_RECIPES[r].outputs)){const l=book.get(k);if(l)l.push(r);else book.set(k,[r]);}return book;};
 const GARMENTS=['woolCoat','hideCoat','leatherClothes','skinClothes','lightClothes'] as const;
 const bareOf=(u:Unit)=>!u.garment||u.garment.condition<=.08;
 export type Want={good:ItemKind;units:number;worth:number;why:'ours'|'asked'};
+/** What an hour of a person's work is worth, in the same measure as goods. */
+const HOUR=.06;
+const JOB:Record<WorkToolClass,string>={axe:'wood',pickaxe:'stone',fishing:'food'};
+/** A tool is worth the work it will save its holder before it breaks, against what that hand holds now. Nobody is told to like metal. */
+function toolWants(g:Game,team:number):Want[]{
+ const out:Want[]=[],stock=g.tribe(team).items??{},hands=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)),fishers=(g.state.fish??[]).some(f=>f.amount>0&&Math.hypot(f.x-g.campOf(team).x,f.z-g.campOf(team).z)<120);
+ for(const cls of ['axe','pickaxe','fishing'] as const){if(cls==='fishing'&&!fishers)continue;
+  // how many work at it in a usual day, and what they hold
+  const doing=hands.filter(u=>u.job===JOB[cls]).length*(cls==='fishing'?.35:1),users=Math.max(cls==='pickaxe'?1:Math.ceil(hands.length/6),Math.round(doing)),held=hands.map(u=>{const h=u.workTools?.[cls];return h&&h.left>60?WORK_TOOLS[h.id as WorkToolId].speed:0;}).filter(Boolean).sort((a,b)=>b-a).slice(0,users);while(held.length<users)held.push(1);
+  for(const id of WORK_TOOL_IDS)if(WORK_TOOLS[id].cls===cls){const t=WORK_TOOLS[id],ready=WORK_TOOL_IDS.filter(x=>WORK_TOOLS[x].cls===cls&&WORK_TOOLS[x].speed>=t.speed).reduce((n,x)=>n+(stock[x as ItemKind]??0),0),poor=held.filter(s=>t.speed>s*1.25),units=poor.length-ready;
+   if(units>0)out.push({good:id as ItemKind,units,worth:t.lifeSeconds*(t.speed/(poor.reduce((a,b)=>a+b,0)/poor.length)-1)*HOUR*.5,why:'ours'});}}
+ return out;
+}
 export function wantsOf(g:Game,team:number):Want[]{
  const out:Want[]=[],since=g.state.time-MAKING.asked*yearSecondsOf(g.state),stock=g.tribe(team).items??{};
  const people=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner),bare=people.filter(bareOf).length-GARMENTS.reduce((n,k)=>n+(stock[k]??0),0);
- for(const k of makers.keys()){const good=TRADE_GOODS[k as GoodKind];
+ for(const w of toolWants(g,team))out.push(w);
+ for(const k of makers().keys()){const good=TRADE_GOODS[k as GoodKind];
   if((GARMENTS as readonly string[]).includes(k)){if(bare>0)out.push({good:k as ItemKind,units:bare,worth:(good?.worth??2.5)*1.5,why:'ours'});}
+  else if(isWorkToolId(k)){}
   else if(good){const n=tradeNeed(g,team,k as GoodKind);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth,why:'ours'});}
   if(good){let n=0;for(const o of g.state.tradeNeeds?.offers??[])if(o.to===team&&o.get.kind===k&&o.createdAt>since&&o.phase!=='complete'&&!g.isFoe(o.from,team))n=Math.max(n,o.get.amount);n-=Math.max(0,(stock[k as ItemKind]??0)-Math.ceil(people.length/6)-1);if(n>0)out.push({good:k as ItemKind,units:n,worth:good.worth*MAKING.sale,why:'asked'});}
  }
@@ -44,7 +62,7 @@ export function wayTo(g:Game,team:number,good:string,deep:number=MAKING.deep,see
  if(memo.has(good))return memo.get(good)!;if(deep<=0||seen.includes(good))return null;
  const t=g.tribe(team),stock=t.items??{};let best:Way|null=null;
  if(good==='plantFibre')best={work:MAKING.fibre,first:{do:'fetch',raw:'plantFibre'}};else if(good==='clay')best=clayGroundFrozen(g)?null:{work:MAKING.clay,first:{do:'fetch',raw:'clay'}};
- for(const r of makers.get(good)??[]){
+ for(const r of makers().get(good)??[]){
   const q=PRODUCTION_RECIPES[r],out=(q.outputs as Record<string,number>)[good];let work=(q.workSeconds+(q.exposureSeconds??0)*.1+(q.wood+q.water)*2)/out,first:Step={do:'make',recipe:r},ok=true;
   for(const [k,n] of Object.entries(q.inputs)){const lack=n-(stock[k as ItemKind]??0);if(lack<=0)continue;const w=wayTo(g,team,k,deep-1,[...seen,good],memo);if(!w){ok=false;break;}work+=w.work*lack/out;if(first.do==='make'&&first.recipe===r)first=w.first;}
   if(!ok||(q.stone??0)>(t.stone||0)||(q.copper??0)>(t.copper||0))continue;
@@ -79,7 +97,7 @@ const due=new WeakMap<object,Map<number,number>>();
 export function reviewMaking(g:Game,team:number):boolean{
  const t=g.tribe(team);if(!isRivalTeam(team)||!t?.alive)return false;let m=due.get(g.state);if(!m)due.set(g.state,m=new Map());const now=g.state.time;if((m.get(team)??0)>now)return false;m.set(team,now+MAKING.every);
  putToUse(g,team);if(reserveSeconds(g,team)<MAKING.larder)return false;
- const mine=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)),busy=mine.filter(u=>u.fibreWork||u.clayWork).length+(g.state.production?.projects??[]).filter(p=>p.team===team&&RECIPES.includes(p.recipe)&&!['complete','lost','stored'].includes(p.phase)).length;
+ const mine=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)),busy=mine.filter(u=>u.fibreWork||u.clayWork).length+(g.state.production?.projects??[]).filter(p=>p.team===team&&craftable(p.recipe)&&!['complete','lost','stored'].includes(p.phase)).length;
  if(busy>=Math.max(1,Math.floor(mine.length/MAKING.adultsPerMaker)))return false;
  const hands=mine.filter(u=>free(g,u));if(!hands.length)return false;
  const memo=new Map<string,Way|null>(),list=wantsOf(g,team).map(w=>({w,way:wayTo(g,team,w.good,MAKING.deep,[],memo)})).filter((x):x is {w:Want;way:Way}=>!!x.way).map(x=>({...x,score:x.w.worth*Math.min(1,.4+.15*x.w.units)/x.way.work})).sort((a,b)=>b.score-a.score);

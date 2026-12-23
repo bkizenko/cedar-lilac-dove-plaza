@@ -33,7 +33,7 @@ export type Mindset={/** futures imagined */futures:number;/** half-years looked
 const KEYS=['free','safe','people','might','plenty','renown','honour','rule','win'] as const;
 const GRAIN=3.4,EFFORT=.35;
 /** People who believe in their ruler work; sullen ones do the least they can. */
-export const hands=(q:People)=>.6*q.pop*(1+.35*q.tools)*(.7+.5*q.hold);
+export const hands=(q:People)=>.6*q.pop*(1+.55*q.tools)*(.7+.5*q.hold);
 const men=(q:People)=>.35*.6*q.pop;
 export const might=(q:People)=>(men(q)*.55+Math.min(q.arms,men(q)*1.6))*(.75+.4*q.hold);
 export function defence(w:Sketch,i:number,against:number){

@@ -14,7 +14,7 @@ import {ensureRecord} from './phase';
 import {ARRIVAL_RULES} from './arrivals';
 import {calendar,foodDemand} from '../settlement';
 import {secondsToSpring} from '../foodPlan';
-import {yearScaleOf} from '../calendarPacing';
+import {yearScaleOf,seasonSecondsOf} from '../calendarPacing';
 import {hash32,makeRng,pick} from '../rulerCore';
 import {generateCiv} from '../civGenerator';
 import {foundDynasty} from '../dynasty';
@@ -138,7 +138,7 @@ function freshTribe(g:Game,id:number,name:string,seed:number,kind:ArrivalKind,pr
  const spec=pick(r,specs),lead=pick(r,CITY_LEADERS[spec]||CITY_LEADERS.wood),age=Math.max(0,(g.tribe(0)?.age??0)-1);
  const t:Tribe={id,name,short:name,color:COLORS[hash32(seed,'civs:color')%COLORS.length],food:0,wood:0,stone:0,copper:0,iron:0,age,
   aggro:b.aggro,expand:.6+r()*.5,tech:.45+r()*.35,lastRaid:g.state.time,thinkT:2+id*.4,alive:true,hostile:b.hostile,ally:false,spec,tradeCd:0,
-  leader:lead.name,leaderTitle:lead.title,csType:lead.csType,tension:b.hostile?.6:0,tensionBand:0,spears:Math.min(4,b.fighters),bows:kind==='seaRaiders'?2:0,blades:0,fallenT:0,
+  leader:lead.name,leaderTitle:lead.title,csType:lead.csType,tension:b.hostile?.6:0,tensionBand:0,spears:Math.min(4,b.fighters)*(kind==='seaRaiders'?1:2),bows:kind==='seaRaiders'?2:0,blades:0,fallenT:0,
   trust:b.trust,recoveryUntil:0,compactUntil:0,lastSettlement:g.state.time,seeds:0,animalProcessingVersion:1};
  // world-level version flags the other rivals carry (none of their stores or knowledge)
  const like=prior??g.state.tribes.find(x=>x.id!==0&&x.id!==3);
@@ -198,7 +198,9 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
  t.food=b.stores.food;t.foodLots={provisions:b.stores.food};t.wood=b.stores.wood;t.stone=b.stores.stone;t.copper=b.stores.copper;
  if(t.survival)t.survival.waterLiters=(b.workers+b.fighters)*SURVIVAL_RULES.waterLitersPerPersonSecond*SURVIVAL_RULES.startingWaterSeconds;
  // Established frontier farmers bring seed and inherited cultivation knowledge, not harvested crops.
- if(peerSize>0){t.seeds=Math.max(24,Math.ceil(peerSize*3));t.cultivated=['grain'];}
+ // Everyone who comes to stay brings seed and knows how to sow it; only raiders come for what others grew.
+ const settlers=kind!=='seaRaiders',band=b.workers+b.fighters;
+ if(peerSize>0||settlers){t.seeds=Math.max(24,Math.ceil(Math.max(peerSize,band)*3));t.cultivated=['grain'];}
  if(g.state.rivalCompetence){const profile=generateRivalProfiles(seed,[team])[String(team)];
   if(peerSize>0)for(const axis of COMPETENCE_AXES)profile[axis]=Math.max(profile[axis],rank>=3?.7:.6);
   g.state.rivalCompetence.profiles[String(team)]=profile;
@@ -229,19 +231,25 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
    if(spot){g.state.buildings.push(g.makeBld(type,spot.x,spot.z,team));t.wood-=cost.wood;t.stone-=cost.stone;}
   }
  }
+ // A small band lays out its first plots and a fire before anything else. Plots are bare ground: they still need sowing, weeding and a season.
+ else if(settlers)for(const [i,type] of [...Array.from({length:Math.max(2,Math.ceil(band/3))},()=>'farm' as const),'hearth' as const].entries()){
+  const a=i*2.39996,spot=g.findDryFoundation(type,site.x+Math.cos(a)*24,site.z+Math.sin(a)*24,60,(x,z)=>g.placementValid(type,x,z,team));if(spot)g.state.buildings.push(g.makeBld(type,spot.x,spot.z,team));
+ }
  g.state.walkDirty=true;
  const byFoot=f.pangaea,people:number[]=[];
  const from=byFoot?{x:site.x+d.x*LANDING_RULES.walkInMetres,z:site.z+d.z*LANDING_RULES.walkInMetres}:site;
  const start=byFoot&&g.walkable(from.x,from.z)?from:site;
  for(let i=0;i<b.workers+b.fighters;i++){
   const a=i*2.399,r=peerSize?7+Math.sqrt(i)*2:3+i*.6,x=start.x+Math.cos(a)*r,z=start.z+Math.sin(a)*r;
-  const valid=g.walkable(x,z),u=g.spawnUnit(i<b.workers?'worker':'spearman',valid?x:start.x,valid?z:start.z,team);
+  const valid=g.walkable(x,z),u=g.spawnUnit(i<b.workers||settlers?'worker':'spearman',valid?x:start.x,valid?z:start.z,team);
   u.homeHall=hall.id;if(g.state.clothingVersion===1)u.garment={item:'skinClothes',condition:.35+((u.id*37)%41)/100};if(start!==site){u.order='move';u.tx=site.x+Math.cos(a)*5;u.tz=site.z+Math.sin(a)*5;u.workReason='Walking in from beyond the edge';}else u.order='idle';
   people.push(u.id);
  }
  // FOOD2: a party that lands in autumn or winter has sailed with provisions for the winter (the all-societies rule: a landing in winter starved in seed 1,
  // 90 food for six people with no forage until spring). Never in spring or summer, when land and fields are theirs to work; never less than the base stores.
- {const ph=calendar(g).phase;if(ph>=2){const need=Math.ceil(foodDemand(g,team,3)*secondsToSpring(g)*1.3);if(need>t.food){t.food=need;t.foodLots={provisions:need};}}}
+ // And nobody who means to stay sets out without food to reach a first harvest: of 160 small peoples that landed with less in long test worlds, 132 starved.
+ {const c=calendar(g),S=seasonSecondsOf(g.state),harvest=c.phase===0?c.remaining+S:c.phase===1?c.remaining+4*S:c.phase===2?c.remaining+3*S:c.remaining+2*S; // sown in spring, reaped as autumn begins; summer is too late to sow
+  const until=settlers?harvest*.85:c.phase>=2?secondsToSpring(g)*1.3:0,need=Math.ceil(foodDemand(g,team,3)*until);if(need>t.food){t.food=need;t.foodLots={provisions:need};}}
  // rulers: a society record of their own, from their generated civ (never a copy of a dead people's)
  if(rulersEnabled(g)){const R=ensureRulers(g);if(R){R.societies[String(team)]={civ,dynasty:foundDynasty(civ.ruler.seed,String(team)),ledger:emptyLedger(),greatEmerged:0};}}
  // language: an outland stock, far from every map language

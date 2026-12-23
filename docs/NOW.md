@@ -42,14 +42,14 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 - Rivals had children at the same slow rate whatever their size, and could go to war by one route no ruler had chosen (found by Codex). Both fixed on the branch, not yet proven over long games.
 - The game runs at about 25x on one computer core, whatever the speed button says. No single slow part explains it.
 - 57 kinds of made goods cannot be traded. Rivals could not make anything but food and bronze, so they had nothing to sell. Now they make rope, cloth, clothes, tools, nets, felt and pots by one rule (`strategy/making.ts`). In worlds 5 and 777 over 5 years, trades went from none to 4. Amounts are still tiny: about 30 rope per hundred people a year.
-- In world 777 one people's food ran out in year 5. Check whether making things took hands from the harvest.
 - Woolly rhinos, bears and boar kill many people in small villages. Most deaths are still logged as "other".
-- Rulers now hear what places up to 760 m away offer, but in two 8-year worlds none chose to found a town there. When a test forced one, the party left and the town stood (one world, people 7% ahead 2.5 years later, which could be luck).
+- Rulers now found towns by choice, for a reason: in worlds 2000 and 2001 by year 9, for copper and good soil 517 m away and for good soil and game 304 m away. Being checked on 32 worlds.
+- In 32 long worlds of the version from 16:37 on 2026-12-23, thinking rulers did no better than chance (79 rival people a world at year 20 against 98). 115 of 151 peoples that ended starved, and 132 of 160 that arrived late died out. Causes found and changed since: grain left unthreshed while raw meat lay about, no seed or stores on landing, a seventh of all people idle as spearmen.
 - World 42 got worse in the latest version: one people fell from 27 to 7 by year 8, with wars. Cause unknown.
 - One world's save was rejected around year 5 in an earlier run (`validObservedSettlements`). Not seen since. Cause unknown.
 - Nobody has been seen making bronze yet. The missing tin smelting step was added but not seen working.
 - In one world a late-arriving people reached zero again. Last cause unknown.
-- Only 6 years checked. Collapse around year 35 is not solved.
+- Boris has seen worlds reach year 169 in the game he plays. The longest recorded with the new brain is year 48, stopped by the clock, not by collapse. What matters now is what happens in those years.
 
 ## How we know whether it works
 
@@ -83,7 +83,7 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 
 ## Owed after that
 
-**Rule and people**
+**Rule and people** (after the core; dynasties are not a priority now)
 - Stability that is clear and has consequences: who is unhappy, why, what happens next
 - Family and dynasty that change the game: an heir, a marriage or a feud you cannot ignore
 - Real reasons for public works: loyalty, glory, food security, faster armies and goods, future wealth
@@ -115,6 +115,8 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 - Missing real-world institutions: Claude owes Boris the list
 - Up to an age between planets. Settling a new moon, world or a ship should feel like the first day again. Core first, then eras, then this
 - Political life as deep as Game of Thrones: houses, marriages, betrayals, succession, long memories
+- (Low priority, Boris 2026-12-23) Weak kings and strong lords, as in 10th-century France. Some realms are run from the centre, in others each town is nearly its own nation. Local lords hold land, men and their own aims. It must move with the age, the ruler and the size of the realm: in some games and times it hardly matters, in others it is the whole game. Most new rulers simply rule; only a contested claim, a child on the seat or a takeover brings doubt
+- Every age as deep as the first ones. Same brain and same loop from hunter-gatherers to life between planets; only the goods, dangers and gains change
 
 **Look and feel**
 - The L panel: Boris uses only focus and work through the night. Cut the rest or make it matter (2026-12-23)
@@ -142,7 +144,7 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md`. It predates much of the cu
 6. Commit and push to the branch.
 7. Update this file: what changed, the new numbers, what is next. Then take the next item.
 
-Tell Boris something at least every 15 minutes. End each turn with what was done and what is next.
+Tell Boris something at least every 5 minutes: what was done, what is running, what is next, and what is left of the whole plan. End each turn with what was done and what is next.
 
 Stop and ask Boris only for: anything going into `main`, deleting anything on his Mac, spending money, or a choice about what the game should be that this file does not answer. Put the question under Waiting on Boris and carry on with the next item that does not need it.
 

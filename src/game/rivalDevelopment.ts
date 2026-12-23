@@ -36,6 +36,9 @@ import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { yearScaleOf, seasonSecondsOf } from './calendarPacing';
 import { rivalAgePopulation } from './rivalAges';
+import {activeCampaign} from './rivalInvasion';
+import {returnArmedWeapon} from './armingCall';
+import {UNITS} from './constants';
 
 export const RIVAL_RESOURCE_RANGE=320;
 /** Keep a full harvest cycle plus losses; half-year storage silently capped growth. */
@@ -387,15 +390,28 @@ export function developRivalInstitutions(g:Game,team:number){
 const laborReviews=new WeakMap<Game,Map<number,number>>();
 /** Surplus food must release some labor for growth; persistent food orders
  * otherwise occupy the whole workforce even when a material shortage blocks it. */
+/** In a small people the warrior is also the hunter. Fighters nobody needs at arms put the spear in the store and work; the horn arms them again.
+ * In long test worlds a seventh of all rivals' people were spearmen, and they spent nine tenths of their lives walking about while bands starved. */
+function standDownIdleFighters(g:Game,team:number,workers:number,reserve:number):boolean{
+  const mine=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&['spearman','archer','swordsman'].includes(u.type));if(!mine.length)return false;
+  if(activeCampaign(g,team)||mine.some(u=>u.emergency||u.target))return false;
+  const home=g.campOf(team);if(g.state.units.some(u=>u.hp>0&&g.isFoe(team,u.team)&&u.type!=='worker'&&Math.hypot(u.x-home.x,u.z-home.z)<130))return false;
+  const keep=reserve<200?0:Math.floor((workers+mine.length)/(reserve<500?8:5)),free=mine.filter(u=>!u.standingGuard&&!u.societyMissionId&&!u.tradeNeedsId&&!u.foundingJourney&&!u.tributeJourney&&!u.expedition&&!u.envoy&&!u.visit&&!u.scout&&!u.trade&&!u.boat&&u.escortId===undefined&&!u.conflictIntent&&!u.carry&&u.drill==null&&Math.hypot(u.x-home.x,u.z-home.z)<130);
+  let n=mine.length-keep;for(const u of free){if(n--<=0)break;
+    g.interruptMission(u);returnArmedWeapon(g,u);const d=UNITS.worker;u.type='worker';u.militia=false;u.range=d.range;u.dmg=d.dmg;u.rof=d.rof;u.order='idle';u.job=null;u.jobLock=false;u.node=null;u.target=null;u.workCheckAt=0;g.invalidateRoute(u);}
+  g.workBoard.reset();return false;
+}
 export function rebalanceRivalLabor(g:Game,team:number){
   if(!isRivalTeam(team))return;
   let reviews=laborReviews.get(g);if(!reviews){reviews=new Map();laborReviews.set(g,reviews);}
   const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+RIVAL_MATERIAL_RULES.reviewSeconds)return;
   reviews.set(team,g.state.time+RIVAL_MATERIAL_RULES.reviewSeconds);
   const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u));
-  const foodWorkers=adults.filter(u=>['gather','idle'].includes(u.order)&&u.job==='food');
   const reserves=reserveSeconds(g,team);
-  const foodEmergency=reserves<300&&foodWorkers.length<Math.ceil(adults.length*.65);
+  if(standDownIdleFighters(g,team,adults.length,reserves))return;
+  const foodWorkers=adults.filter(u=>['gather','idle'].includes(u.order)&&u.job==='food');
+  // the hungrier, the more hands go out; a starving band does nothing else
+  const foodEmergency=reserves<300&&foodWorkers.length<Math.ceil(adults.length*(reserves<120?.9:.65));
   const spare=reserves>=600?Math.max(0,Math.min(2,foodWorkers.length-Math.ceil(adults.length/2))):0;
   const t=g.tribe(team),targets=rivalMaterialTargets(g,team);
   const fuelShort=rivalMealFuelShort(g,team);

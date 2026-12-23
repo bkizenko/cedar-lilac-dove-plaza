@@ -5,7 +5,7 @@ import {PRODUCTION_RECIPES as recipes, ITEM_NAMES,GARMENT_WARMTH} from '../src/g
 import {WORK_TOOL_IDS,workToolRecipeId,WORK_TOOLS} from '../src/game/workTools.ts';
 test('all tools use actual simulated base work rates',()=>{
  for(const id of WORK_TOOL_IDS)assert.ok(craftBenefit(recipes[workToolRecipeId(id)].outputs).startsWith('+'+Math.round((WORK_TOOLS[id].speed-1)*100)+'%'));
- assert.equal(craftBenefit(recipes.makeStoneAxe.outputs),'+35% woodcutting speed');
+ assert.equal(craftBenefit(recipes.makeStoneAxe.outputs),'+50% woodcutting speed');
  assert.match(equipmentBenefit('stoneHoe'),/25% cultivation.*10% harvest/);
  assert.equal(craftBenefit(recipes.sewHideClothes.outputs),'+'+GARMENT_WARMTH.skinClothes+'°C warmth');
 });

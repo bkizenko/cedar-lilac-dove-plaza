@@ -13,7 +13,12 @@ export function recoverGroundedActor(g:Game,u:Unit){
  if(!elevated&&u.stuckT<5)return;
  const solid=(x:number,z:number)=>nearbyStepBuildings(g,x,z,u.r,g.navigationRevision()).find(b=>g.solidBuilding(b)&&Math.abs(x-b.x)<b.w*.4+u.r&&Math.abs(z-b.z)<b.d*.4+u.r);
  const b=solid(u.x,u.z);
- if(!b){if(elevated){u.y=ground;g.invalidateRoute(u);}return;}
+ if(!b){
+  if(elevated){u.y=ground;g.invalidateRoute(u);}
+  // Standing on ground nobody can walk, though no wall holds them (the lip of a footprint, a cut bank): one step to the nearest good ground. People used to stand there for half a year with their load.
+  else if(!g.walkable(u.x,u.z)){let best:{x:number;z:number;d:number}|undefined;for(const r of [.6,1.2,2,3,4.5]){for(let i=0;i<16;i++){const a=i*Math.PI/8,x=u.x+Math.cos(a)*r,z=u.z+Math.sin(a)*r;if(!g.walkable(x,z)||solid(x,z))continue;const d=Math.hypot(u.tx-x,u.tz-z);if(!best||d<best.d)best={x,z,d};}if(best)break;}
+   if(best){u.x=best.x;u.z=best.z;u.y=g.travelHeight(best.x,best.z);u.vx=u.vz=0;u.stuckT=0;g.invalidateRoute(u);}}
+  return;}
  if(!elevated&&activeWorkplace(g,u)===b)return;
  // Find the nearest physically dry, unoccupied doorway. This is a correction
  // of an invalid position, not general pathfinding through occupied walls.

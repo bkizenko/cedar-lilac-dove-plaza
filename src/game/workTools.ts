@@ -13,12 +13,14 @@ export type WorkToolSpec={name:string;cls:WorkToolClass;tier:WorkToolTier;speed:
   /** crafting recipe */workplace:BldType;inputs:ItemStock;wood:number;stone:number;copper:number;workSeconds:number;hint:string};
 const T=(name:string,cls:WorkToolClass,tier:WorkToolTier,speed:number,lifeSeconds:number,workplace:BldType,recipe:{inputs?:ItemStock;wood?:number;stone?:number;copper?:number;workSeconds:number},hint:string,extraCatch=0):WorkToolSpec=>
   ({name,cls,tier,speed,extraCatch,lifeSeconds,workplace,inputs:recipe.inputs??{},wood:recipe.wood??0,stone:recipe.stone??0,copper:recipe.copper??0,workSeconds:recipe.workSeconds,hint});
+/* Axe speeds follow felling trials: bronze fells as well as steel, and stone takes several times as long (Mathieu & Meyer 1997, J. Field Archaeology 24:333). So bronze is the great leap,
+ * worth sending far for tin; iron's gift is ore in every hill, not a better edge. Copper is soft: quick, but soon blunt. */
 export const WORK_TOOLS={
-  stoneAxe:T('Stone axe','axe','stone',1.35,420,'workshop',{wood:2,stone:1,workSeconds:40},'Hafted stone head: fells and cuts up trees about a third faster than bare hands.'),
-  flintAxe:T('Flint axe','axe','flint',1.55,520,'workshop',{wood:2,inputs:{flint:2},workSeconds:45},'Knapped flint head: fells and cuts up trees more than half again faster than bare hands, and wears slower than plain stone.'),
-  copperAxe:T('Copper axe','axe','copper',1.7,640,'forge',{wood:2,copper:2,workSeconds:50},'Copper head: about 70% faster woodcutting; wears slower than stone.'),
-  bronzeAxe:T('Bronze axe','axe','bronze',2.0,900,'forge',{wood:2,inputs:{bronze:1},workSeconds:55},'Bronze head: twice the woodcutting speed.'),
-  ironAxe:T('Iron axe','axe','iron',2.5,1300,'forge',{wood:2,inputs:{ironMetal:1},workSeconds:60},'Iron head: two and a half times the woodcutting speed and the longest edge.'),
+  stoneAxe:T('Stone axe','axe','stone',1.5,420,'workshop',{wood:2,stone:1,workSeconds:40},'Hafted stone head: fells and cuts up trees half again faster than bare hands.'),
+  flintAxe:T('Flint axe','axe','flint',1.8,520,'workshop',{wood:2,inputs:{flint:2},workSeconds:45},'Knapped flint head: fells and cuts up trees nearly twice as fast as bare hands, and wears slower than plain stone.'),
+  copperAxe:T('Copper axe','axe','copper',2.6,480,'forge',{wood:2,copper:2,workSeconds:50},'Copper head: fast but soft, and soon blunt.'),
+  bronzeAxe:T('Bronze axe','axe','bronze',4,1000,'forge',{wood:2,inputs:{bronze:1},workSeconds:55},'Bronze head: four times the woodcutting speed.'),
+  ironAxe:T('Iron axe','axe','iron',4.1,1200,'forge',{wood:2,inputs:{ironMetal:1},workSeconds:60},'Iron head: cuts as well as bronze, from ore found almost anywhere.'),
   antlerPick:T('Antler pick','pickaxe','bone',1.6,300,'workshop',{wood:1,inputs:{bone:2},workSeconds:35},'Antler or bone pick: breaks surface stone 60% faster than bare hands.'),
   stonePick:T('Stone pickaxe','pickaxe','stone',2.1,420,'workshop',{wood:2,stone:2,workSeconds:45},'Hafted hard-stone pick: more than twice as fast as bare hands.'),
   flintPick:T('Flint pickaxe','pickaxe','flint',2.4,520,'workshop',{wood:2,inputs:{flint:3},workSeconds:50},'Knapped flint pick: breaks stone more than twice as fast as bare hands and outlasts the plain stone pick.'),
@@ -56,13 +58,13 @@ export function toolClassFor(t:string,node:{kind?:string;type?:string}|null|unde
 /** Issue the best stocked tool of a class to this worker when they hold none (or a worse one that is nearly gone). Returns what they hold. */
 export function equipWorkTool(g:Game,u:WorkToolsUnit,cls:WorkToolClass):CarriedWorkTool|undefined{
   if(u.type!=='worker')return undefined;
-  const held=u.workTools?.[cls];if(held&&held.left>0)return held;
-  const stock=g.tribe(u.team)?.items;if(!stock)return undefined;
+  const held=u.workTools?.[cls],stock=g.tribe(u.team)?.items,now=held&&held.left>0?WORK_TOOLS[held.id].speed:0;if(!stock)return now?held:undefined;
   for(const id of bestFirst(cls)){
+    if(WORK_TOOLS[id].speed<now*1.25)return held; // nobody lays down a good tool for one hardly better
     if((stock[id as ItemKind]||0)>=1){stock[id as ItemKind]=(stock[id as ItemKind]||0)-1;(u.workTools??={})[cls]={id,left:WORK_TOOLS[id].lifeSeconds};
       if(u.team===0)g.addFloater(u.x,u.y+2.2,u.z,WORK_TOOLS[id].name,'#d8c690');return u.workTools![cls];}
   }
-  if(held)delete u.workTools![cls];
+  if(now)return held;if(held)delete u.workTools![cls];
   return undefined;
 }
 export function workToolSpeed(g:Game,u:WorkToolsUnit,cls:WorkToolClass):number{
