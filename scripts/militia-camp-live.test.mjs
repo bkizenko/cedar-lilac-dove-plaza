@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
+import {itemCapacity,storedItemUnits} from '../src/game/production.ts';
 import {finishSeaRaid} from '../src/game/raiders.ts';
 
 // Controlled, ordinary unbuilt-camp topology. Runtime actions receive no gifts.
@@ -54,7 +55,9 @@ test('militia physically stand down when a living raider withdraws nearby',()=>{
 test('a full manufactured cache retains cargo without preventing physical weapon return, then delivery resumes once space opens',()=>{
  const {g,u}=fixture();
  assert.equal(g.callToArms(),1);
- g.tribe(0).items={bone:100};
+ g.tribe(0).seeds=0;
+ g.tribe(0).items={bone:100,cleanHide:70};
+ assert.equal(storedItemUnits(g,0),itemCapacity(g,0));
  u.itemCargo={cloth:4};
  g.standDown();
  drive(g,1);
@@ -62,7 +65,7 @@ test('a full manufactured cache retains cargo without preventing physical weapon
  assert.match(u.workReason,/Material cache full/);
  assert.equal(u.itemCargo.cloth,4);
  assert.equal(g.tribe(0).spears,1);
- g.tribe(0).items.bone=96;
+ g.tribe(0).items.bone=94; // Six bones free 18 L for 16 L of cloth.
  drive(g,3,()=>!u.itemCargo);
  assert.equal(u.type,'worker');
  assert.equal(u.itemCargo,undefined);

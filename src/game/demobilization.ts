@@ -2,7 +2,7 @@ import {peacefulFrontierVisitor} from './frontierRaids';
 import {returnArmedWeapon} from './armingCall';
 import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
-import type {Unit} from './types';
+import type {Building,Unit} from './types';
 import {UNITS} from './constants';
 import {onGuardDuty} from './guardDuty';
 
@@ -11,10 +11,32 @@ export function militiaStoresReached(g:Game,u:Unit){
  const approach=camp?supplyApproach(g,u,camp):null;
  return !!camp&&!!approach&&supplyReached(g,u,camp,approach)||g.state.buildings.some(b=>b.team===u.team&&g.finished(b)&&['townhall','warehouse','barracks'].includes(b.type)&&Math.hypot(u.x-b.x,u.z-b.z)<20);
 }
+function weaponStore(g:Game,u:Unit,b:Building){
+ return b.team===u.team&&b.type==='barracks'&&g.finished(b);
+}
 /** Returning borrowed weapons needs the same physical cache frontage as cargo,
  * rather than the wider neighborhood used to answer an arming call. */
 function standDownStoresReached(g:Game,u:Unit){
- return atSupplyDrop(g,u,u.team)||g.state.buildings.some(b=>b.team===u.team&&b.type==='barracks'&&g.finished(b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
+ return atSupplyDrop(g,u,u.team)||g.state.buildings.some(b=>weaponStore(g,u,b)&&!!g.interactionSpot(u,b)&&g.buildingWorkReached(u,b));
+}
+// A barracks takes weapons only. Ordinary recall and cargo still require a
+// supply drop. Recheck ownership and the route in case another site falls.
+const barracksReturnReason='Standing down — returning weapons to the barracks';
+export function approachFallbackBarracks(g:Game,u:Unit,dt:number){
+ if(!u.demobilizing||!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||threatened(g,u))return false;
+ let best:{x:number;z:number}|null=null,distance=Infinity;
+ for(const b of g.state.buildings){
+  if(!weaponStore(g,u,b))continue;
+  const spot=g.interactionSpot(u,b);
+  if(!spot)continue;
+  const d=Math.hypot(spot.x-u.x,spot.z-u.z);
+  if(d<distance){best=spot;distance=d;}
+ }
+ if(!best)return false;
+ u.tx=best.x;u.tz=best.z;
+ u.workReason=barracksReturnReason;
+ g.steer(u,dt);
+ return true;
 }
 /** A withdrawing raider remains a real resident, and can still fight if attacked. */
 export function withdrawingRaider(u: Unit) {
@@ -86,6 +108,6 @@ export function demobilizationAI(g:Game,u:Unit,dt:number){
  if(finish(g,u))return false;
  u.recalled=true;u.stationOnArrival=false;g.workerAI(u,dt);
  if(finish(g,u))return true;
- if(!u.workReason?.includes('no reachable')&&!u.workReason?.includes('cache full'))u.workReason='Standing down — bringing supplies and weapons home';
+ if(u.workReason!==barracksReturnReason&&!u.workReason?.includes('no reachable')&&!u.workReason?.includes('cache full'))u.workReason='Standing down — bringing supplies and weapons home';
  return true;
 }

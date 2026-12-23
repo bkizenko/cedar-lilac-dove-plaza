@@ -57,3 +57,66 @@ scenario('quiet Arm empire temporarily musters two inhabited halls without stayi
  assert.equal(g.tribe(0).spears,2);assert.equal(u.type,'worker');assert.equal(v.type,'worker');
  console.log('two hall quiet muster',info(g,u),info(g,v));
 });
+
+function strandedDefender(){
+ const {g,u,hall}=fixture();
+ g.assignJob('wood');
+ assert.equal(applyEngineCommand(g,{kind:'arm-town',hall:hall.id,empire:false}).accepted,true);
+ assert.ok(step(g,25,()=>u.militia),info(g,u));
+ const barracks=g.makeBld('barracks',28,36,0);
+ const store=g.makeBld('warehouse',0,12,0);
+ g.state.buildings.push(store,g.makeBld('townhall',-70,30,0),g.makeBld('barracks',12,30,1),barracks);
+ // Split the two towns with a flooded channel and lose the near hall and store.
+ g.height=x=>x < -20 && x > -42 ? -6 : 4;
+ hall.hp=0;store.hp=0;g.rebuildWalk();
+ assert.ok(!g.workBoard.connected(g,u.x,u.z,-70,42));
+ assert.ok(g.interactionSpot(u,barracks));
+ assert.ok(step(g,90,()=>u.demobilizing),info(g,u));
+ assert.equal(g.tribe(0).spears,0);
+ return {g,u,barracks};
+}
+
+scenario('after the local store falls, a stranded defender walks to a friendly barracks to return the spear',()=>{
+ const {g,u,barracks}=strandedDefender();
+ assert.ok(step(g,40,()=>!u.militia),info(g,u));
+ assert.ok(g.buildingWorkReached(u,barracks),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+ const rebuilt=g.makeBld('warehouse',0,12,0);
+ g.state.buildings.push(rebuilt);g.rebuildWalk();
+ assert.ok(step(g,145,()=>g.tribe(0).wood>0),info(g,u));
+ assert.equal(g.tribe(0).spears,1);
+ console.log('barracks return and timber delivery',info(g,u));
+});
+
+scenario('the barracks cannot receive timber and a blocked carrier recovers when a new store opens',()=>{
+ const {g,u}=strandedDefender();
+ u.carry=7;u.carryType='wood';
+ step(g,12);
+ assert.equal(u.carry,7);assert.equal(g.tribe(0).wood,0);
+ assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);
+ assert.match(u.workReason,/no reachable/);
+ const store=g.makeBld('warehouse',0,12,0);
+ g.state.buildings.push(store);g.rebuildWalk();
+ assert.ok(step(g,45,()=>!u.militia),info(g,u));
+ assert.ok(g.buildingWorkReached(u,store));
+ assert.equal(u.carry,0);assert.equal(g.tribe(0).wood,7);
+ assert.equal(g.tribe(0).spears,1);assert.equal(u.job,'wood');assert.equal(u.jobLock,true);
+});
+
+scenario('a barracks captured on the walk back never receives the spear',()=>{
+ const {g,u,barracks}=strandedDefender();
+ assert.ok(step(g,8,()=>u.x>3),info(g,u));
+ assert.equal(u.militia,true);
+ const foreignStock=g.tribe(1).spears;
+ barracks.team=1;
+ step(g,10);
+ assert.match(u.workReason,/no reachable/);
+ assert.equal(g.tribe(1).spears,foreignStock);assert.equal(g.tribe(0).spears,0);
+ assert.equal(u.militia,true);
+ const replacement=g.makeBld('barracks',0,15,0);
+ g.state.buildings.push(replacement);g.rebuildWalk();
+ assert.ok(step(g,45,()=>!u.militia),info(g,u));
+ assert.ok(g.buildingWorkReached(u,replacement));
+ assert.equal(g.tribe(0).spears,1);assert.equal(g.tribe(1).spears,foreignStock);
+});

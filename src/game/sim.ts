@@ -209,7 +209,7 @@ import {reconcileTreeWorkers,treeHasRoom} from "./workAllocation";
 import {hasTradeReservation,releaseTradeReservation,reconcileTradeReservations} from "./tradeReservations";
 import {fieldProductionSummary} from "./productionReport";
 import {explicitArmedOrder,raiseAttackAlarm,tickVillageDefense,soundDefenseHorn,resetDefenseMobilization,activeRaider} from "./defense";
-import {standDownMilitia,demobilizationAI,militiaStoresReached} from './demobilization';
+import {standDownMilitia,demobilizationAI,approachFallbackBarracks} from './demobilization';
 import {tickSquads} from './squads';
 import {tickFocusMode} from './focusModes';
 import {tickLighting,isLit} from './lighting';
@@ -5183,6 +5183,7 @@ export class Game {
       let home:SupplyDrop|undefined,spot:{x:number;z:number}|null=null;
       for(const h of homes){const p=supplyApproach(this,u,h);if(p){home=h;spot=p;break;}}
       if(!home||!spot){
+        if(u.demobilizing&&approachFallbackBarracks(this,u,dt))return;
         // Connectivity cannot find an entrance while the resident occupies a
         // newly blocked coarse cell. Let steering physically leave that cell;
         // otherwise the recall branch prevents its own navigation recovery.

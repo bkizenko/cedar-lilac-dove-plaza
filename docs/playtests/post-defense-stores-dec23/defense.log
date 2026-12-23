@@ -1,0 +1,58 @@
+node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-work.test.mjs scripts/post-defense-reload.test.mjs scripts/demobilization-full-cache.test.mjs scripts/militia-camp-live.test.mjs scripts/defense-native-orders.test.mjs scripts/conflict-stand-down.test.mjs scripts/defense-horn.test.mjs scripts/defense-empire-rally.test.mjs
+✔ integrating a held village releases its garrison: militia stand down instead of holding forever (1365.214542ms)
+✔ a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard (1344.161583ms)
+✔ orphaned occupation or garrison marks are swept so soldiers return to useful work (1186.978334ms)
+✔ arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save (1451.884459ms)
+✔ local horn answers only its own village and a passing worker reacts to raiders outside the halls (694.421084ms)
+{ alive: 18, armed: 4, defending: 18, raiders: 0, retreat: 0 }
+✔ dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter (960.446792ms)
+✔ visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown (872.238458ms)
+✔ horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village (677.681042ms)
+✔ a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics (1879.976625ms)
+✔ temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order (613.833416ms)
+✔ manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog (597.163667ms)
+✔ automatic alarm sends the far side of the village to intercept without recalling distant workers (754.452708ms)
+✔ incoming raiders advance and exchange blows with automatically mobilized residents (680.329584ms)
+✔ a 24-person band closes with the village at 32x and both sides fight without player input (759.308709ms)
+✔ 18 healthy adults against five spearmen at a flat camp (693.445875ms)
+✔ armed adults on local posts join a raid without a horn (595.746917ms)
+✔ native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown (2754.193375ms)
+✔ new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews (1125.949917ms)
+✔ actual sea-raid completion must not cancel a newer healthy armed Move order (2043.558292ms)
+✔ armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter (1930.082792ms)
+✔ actual native raid responders with no new direct order still physically stand down and return the finite weapon once (1155.660792ms)
+✔ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1177.755417ms)
+✔ the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage (1196.187083ms)
+✔ nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia (1181.151208ms)
+✔ manual militia return cancels a stale raid, physically reaches an unbuilt camp, delivers cargo and returns its finite weapon once (887.987292ms)
+✔ automatic local defense stands down at an unbuilt camp after the actual wounded attacker is defeated (821.84425ms)
+✔ sea attack completion preserves a newer commanded camp station; explicit standdown and guard duties remain (700.887375ms)
+✔ Hunt with weapons cancels a raid and completes real hunting, butchery and finite meat delivery to the camp (705.247833ms)
+✔ music waits for actual weapon contact, distinguishes defense at home, and ends after a completed return (706.522042ms)
+✔ explicit armed hunting keeps a previously borrowed caravan weapon instead of being recalled every frame (661.101125ms)
+✔ militia physically stand down when a living raider withdraws nearby (598.678958ms)
+✔ a full manufactured cache retains cargo without preventing physical weapon return, then delivery resumes once space opens (608.87725ms)
+strict replay {"time":3.800000000000002,"type":"worker","militia":false,"job":"wood","lock":true,"order":"idle","reason":"Stood down — returning to village work","x":-41.37962910598548,"z":220.6691422675109,"hp":48,"weapon":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (2775.603417ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (1134.625417ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+hunter wave 2 {"t":12.499999999999972,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"No known reachable work — explore for resources or build an outpost"}
+barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (1012.8245ms)
+✔ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (446.725583ms)
+✔ designated patrol remains armed after actual sea campaign ends (426.910833ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (444.420709ms)
+✔ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (851.069583ms)
+✔ the barracks cannot receive timber and a blocked carrier recovers when a new store opens (515.139417ms)
+✔ a barracks captured on the walk back never receives the spear (556.623459ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48312.022542
+exit 0

@@ -1,0 +1,30 @@
+node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=stranded scripts/post-defense-work.test.mjs
+✖ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (818.462625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1619.3965
+
+✖ failing tests:
+
+test at scripts/post-defense-work.test.mjs:9:28
+✖ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (818.462625ms)
+  AssertionError [ERR_ASSERTION]: {"t":80.09999999999972,"type":"spearman","militia":true,"hunt":false,"job":"wood","lock":true,"order":"move","demob":true,"x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":0,"reason":"Recall: no reachable hearth or store — a crossing or clear route is needed"}
+      at scripts/post-defense-work.test.mjs:76:9
+      at TestContext.<anonymous> (scripts/post-defense-work.test.mjs:9:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit 1
