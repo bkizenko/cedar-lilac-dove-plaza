@@ -803,6 +803,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
     if(!validTownResourceDelivery(u.townResourceDelivery,s.time))fail("Invalid town material delivery");
+    if(u.armorRequested!==undefined&&u.armorRequested!==true||u.armorCollectId!==undefined&&(!u.armorRequested||!Number.isSafeInteger(u.armorCollectId)||u.armorCollectId<1||u.armorCollectId>=s.nextId))fail("Invalid armor request");
     if(u.recruitingAt!==undefined&&(!Number.isSafeInteger(u.recruitingAt)||u.recruitingAt<1||u.recruitingAt>=s.nextId))fail("Invalid recruitment site");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");

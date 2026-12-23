@@ -1,3 +1,4 @@
+import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
 import {playerCombatant} from './playerCombatSelection';
 import {PLAYER_TACTICS,beyondPursuit,finishTacticalContact,newAdvanceTactic,newFocusTactic,tacticalApproach} from './playerTactical';
@@ -2271,6 +2272,7 @@ export class Game {
   }
 
   interruptMission(u:Unit) {
+    releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;
     delete u.autoDefenseHunt;
@@ -6753,6 +6755,7 @@ export class Game {
         tickArmorRepairs(this);
         tickGarmentRepairs(this);
         if(Math.floor(this.state.time/5)!==Math.floor((this.state.time-sdt)/5))updateStoneStages(this);
+        reviewArmorRequests(this);
         serveBatchOrders(this);
         tickProduction(this,sdt);
         tickWildCraft(this,sdt);
@@ -6870,6 +6873,7 @@ export class Game {
             if(u.order==='explore'){this.workerAI(u,sdt);continue;}
             if(routineRest(this,u,sdt))continue;
             if(playerRecruitAI(this,u,sdt))continue;
+            if(armorRequestAI(this,u,sdt))continue;
             if(townEquipmentAI(this,u,sdt))continue;
             if(sitePreparationAI(this,u,sdt))continue;
             if(u.drill!=null&&(u.team===0||u.standingGuard)){this.drillAI(u,sdt);continue;}

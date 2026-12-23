@@ -192,6 +192,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   productionApprentice?:import('./productionPractice').ProductionApprentice;
   weaponCargo?:import('./weaponCargo').WeaponCargo;
   armorCargoId?:number;
+  /** Unpaid armor requisition; only collection reserves the resident. */
+  armorRequested?:true;
+  armorCollectId?:number;
   itemCargo?:import('./production').ItemStock;
   rawHuntMeat?:true;
   armorRepair?:import('./armorRepair').ArmorRepair;

@@ -15,14 +15,14 @@ import {isDependent} from './settlement';
 import {autoUnloadCarriers} from './cerealProcessing';
 
 export type Plan={mode:'batches'|'reserve'|'continuous';amount:number;priority:number};
-export type BatchOrder={site:number;recipe:ProductionRecipe;plan?:Plan};
+export type BatchOrder={site:number;recipe:ProductionRecipe;plan?:Plan;armorFor?:number};
 export const validPlan=(p:any):p is Plan=>!!p&&['batches','reserve','continuous'].includes(p.mode)&&Number.isSafeInteger(p.amount)&&p.amount>0&&p.amount<=9999&&[0,1,2].includes(p.priority);
 export function stockForOrder(g:Game,recipe:ProductionRecipe){
  const r=PRODUCTION_RECIPES[recipe],t=g.tribe(0);
  const food=Object.keys(r.foodOutputs).find(k=>(r.foodOutputs as Record<string,number>)[k]>0) as keyof typeof r.foodOutputs|undefined;
  const item=Object.keys(r.outputs)[0] as ItemKind;
  if(!food&&!item)return null;
- let n=food?(foodInventory(t)[food]??0):item==='copperMetal'?t.copper:item==='ironMetal'?t.iron:t.items?.[item]??0;
+ let n=food?(foodInventory(t)[food]??0):item==='copperMetal'?t.copper:item==='ironMetal'?t.iron:item==='paddedArmor'?(g.state.armor?.assets??[]).filter(a=>a.team===0&&a.condition>0&&['cache','ground'].includes(a.holder.kind)).length:t.items?.[item]??0;
  // Goods awaiting collection or staged as inputs have already left the central
  // inventory. Count them once, before paying for another reserve batch.
  if(!food&&item)for(const store of g.state.buildingStores?.stores??[]){
@@ -38,7 +38,7 @@ export function stockForOrder(g:Game,recipe:ProductionRecipe){
 export const canWaitForBatch=(issue?:string|null)=>!!issue&&/^(Carriers are loaded|Need an available empty-handed|Need [0-9]|All workplace slots|Wet weather|Below freezing|Material storage is full|Too many unfinished)/.test(issue);
 export function validOrders(q:unknown,eq?:unknown){
  if(eq!==undefined&&(!Array.isArray(eq)||eq.length>64||!eq.every(o=>o&&Number.isSafeInteger(o.site)&&validEquipment(o.kind)&&(o.reason===undefined||typeof o.reason==='string'&&o.reason.length<256))))return false;
- return q===undefined||Array.isArray(q)&&q.length<=64&&q.every(o=>o&&Number.isSafeInteger(o.site)&&(o.plan===undefined||validPlan(o.plan))&&typeof o.recipe==='string'&&Object.hasOwn(PRODUCTION_RECIPES,o.recipe));
+ return q===undefined||Array.isArray(q)&&q.length<=64&&q.every(o=>o&&Number.isSafeInteger(o.site)&&(o.plan===undefined||validPlan(o.plan))&&typeof o.recipe==='string'&&Object.hasOwn(PRODUCTION_RECIPES,o.recipe)&&(o.armorFor===undefined||o.recipe==='sewPaddedArmor'&&o.plan===undefined&&Number.isSafeInteger(o.armorFor)&&o.armorFor>0));
 }
 const upkeep=new WeakMap<Game['state'],number>();
 function reviewUpkeep(g:Game){
@@ -97,7 +97,7 @@ function hideHand(g:Game,b:Building){
 }
 const precursors:Partial<Record<ItemKind,ProductionRecipe[]>>={
  cleanHide:['fleshHide'],tannin:['extractTannin'],driedSkin:['drySkin'],leather:['tanHide'],
- cloth:['weaveCloth'],yarn:['spinYarn','spinYarnHand'],
+ cloth:['weaveCloth'],yarn:['spinYarn','spinYarnHand'],cordage:['twistCordage','twistCordageHand'],
  flint:['knapFlint'],greenware:['formClay','formClayHand'],dryWare:['dryClayCovered','dryClay'],
  charcoal:['makeCharcoal'],ironBloom:['smeltIron'],pottery:['fireClay','fireClayHand']
 };
