@@ -2,14 +2,15 @@
  * planners that already build, plant, trade and fight (mind/runtime fieldNeed, societyRuntime reviewSociety, difficulty rivalHousingLead).
  * Runs for every society the mind runs for. Other peoples are judged only through dated reports (societyRuntime measureNeeds). */
 import type {Game} from '../sim';
-import {rulerOf} from '../rulersRuntime';
+import {rulerOf,rulersEnabled} from '../rulersRuntime';
 import {rivalProfile,overallOf} from '../rivalCompetence';
 import {measureNeeds,remember} from '../societyRuntime';
 import {yearSecondsOf} from '../calendarPacing';
 import {clamp01} from '../rulerCore';
 import type {MindFacts} from '../mind/core';
 import {ROAD_AIM,STRATEGY_RULES,chooseRoad,currentStep,learnMargin,learnRoad,peopleToPrepareFor,scoreRoads,stepsFor,yieldOf,type Leader,type StrategyFacts} from './core';
-import {reviewNeighbours} from './neighbours';
+import {reviewNeighbours,pursuitSelf} from './neighbours';
+import {reviewPursuit} from './pursuits';
 import {ensureStrategy,type StrategyTeam} from './state';
 
 export function leaderOf(g:Game,team:number):Leader{
@@ -27,6 +28,7 @@ const note=(t:StrategyTeam,at:number,text:string)=>{t.log.push({t:at,text});if(t
 export function reviewStrategy(g:Game,team:number,mind:MindFacts){
  const s=ensureStrategy(g.state),key=String(team),now=g.state.time,year=yearSecondsOf(g.state),l=leaderOf(g,team),f=strategyFacts(g,team,mind);
  let t=s.teams[key];
+ if(!t&&!l.id&&rulersEnabled(g))return; // no ruler yet: a people without a will sets out for nothing
  const pick=()=>scoreRoads(l,f,t?.learned??{},g.state.seed,team,Math.floor(now/year));
  if(!t){
   const road=chooseRoad(pick(),undefined).road;
@@ -44,6 +46,7 @@ export function reviewStrategy(g:Game,team:number,mind:MindFacts){
    t.road=c.road;t.since=now;note(t,now,`turned to ${ROAD_AIM[c.road]}: ${why}`);remember(g,team,'plan',`turned to ${ROAD_AIM[c.road]}: ${why}`);}
   t.rulerId=l.id;t.yearAt=now;t.yieldAtYear=yieldOf(t.road,f);t.low=f.foodSeconds;
  }
+ reviewPursuit(g,team,l,f,t,pursuitSelf(g,team,l,f,t));
  reviewNeighbours(g,team,l,f,t);
  const step=currentStep(stepsFor(t.road,f,l),t.step);
  if(step.id!==t.step){t.step=step.id;t.stepTitle=step.title;note(t,now,step.title);}

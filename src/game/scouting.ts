@@ -43,7 +43,8 @@ export function nextScoutTarget(g: Game, u: Unit) {
  const HALF=g.world.size/2,CELL=g.world.size/GRID,budget=scoutPackedSeconds(g,u)-SCOUT_PROVISION_RULES.returnReserveSeconds;
  // A ruler who knows fewer than two other peoples sends scouts after smoke and rumour of them, not merely to the nearest blank ground.
  const met=(team:number)=>societyRelation(g,u.team,team).known,unmet=strategyOf(g.state,u.team)?g.state.tribes.filter(t=>t&&t.id!==u.team&&t.id!==3&&t.alive&&!met(t.id)).map(t=>t.id):[];
- const seeking=unmet.length>0&&g.state.tribes.filter(t=>t&&t.id!==u.team&&t.id!==3&&met(t.id)).length<2;
+ const hunt=strategyOf(g.state,u.team)?.pursuit,lead=hunt?.way==='search'?hunt.site:undefined; // looking for something: make for the likely ground
+ const seeking=!lead&&unmet.length>0&&g.state.tribes.filter(t=>t&&t.id!==u.team&&t.id!==3&&met(t.id)).length<2;
  const neighbour = seeking?unmet.map(id=>({...g.campOf(id),team:id})).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:rivalDifficulty(g,u.team).aggression>=1.3
    ?g.world.camps.filter(c=>c.team!==u.team&&c.team!==3).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]:undefined;
  const options:{x:number;z:number;d:number;score:number}[]=[];
@@ -51,7 +52,7 @@ export function nextScoutTarget(g: Game, u: Unit) {
   if(memory.has(i))continue;
   const x=((i%GRID)+.5)*CELL-HALF,z=(Math.floor(i/GRID)+.5)*CELL-HALF,d=Math.hypot(x-u.x,z-u.z);
   if(scoutTravelSeconds(u,d+Math.hypot(x-home.spot.x,z-home.spot.z))>budget)continue;
-  const lean=neighbour?(seeking?1.2:2)*Math.hypot(x-neighbour.x,z-neighbour.z):0;
+  const lean=lead?1.5*Math.hypot(x-lead.x,z-lead.z):neighbour?(seeking?1.2:2)*Math.hypot(x-neighbour.x,z-neighbour.z):0;
   options.push({x,z,d,score:lean+d});
  }
  const canoe=u.haulage==='canoe';
@@ -95,11 +96,15 @@ export function tickScouts(g: Game, dt: number) {
   g.state.scoutTimer = (g.state.scoutTimer ?? 120) - dt;
   if (g.state.scoutTimer > 0) return;
   g.state.scoutTimer = 90/Math.max(1,difficulty(g).rivalAggression);
-  for (const t of g.state.tribes) {
+  for (const t of g.state.tribes) dispatchTeamScout(g,t.id);
+}
+/** Send one scout for this society if it can spare one. `least` lowers the food it must hold, for a people that has something to find. */
+export function dispatchTeamScout(g:Game,team:number,least?:number):boolean{
+  for (const t of [g.tribe(team)]) {
     if (
-      !isRivalTeam(t.id) ||
+      !t || !isRivalTeam(t.id) ||
       !t.alive ||
-      reserveSeconds(g,t.id)<(journeyPermit(g,t.id,'explore')?.reserve??450)/Math.max(1,rivalDifficulty(g,t.id).aggression) || g.popNow(t.id)<5 ||
+      reserveSeconds(g,t.id)<Number(least??journeyPermit(g,t.id,'explore')?.reserve??450)/Math.max(1,rivalDifficulty(g,t.id).aggression) || g.popNow(t.id)<5 ||
       g.state.units.filter((u) => u.team === t.id && u.hp > 0 && u.scout).length>=Math.min(4,Math.max(1,Math.floor(g.popNow(t.id)/25)))
     )
       continue;
@@ -117,7 +122,7 @@ export function tickScouts(g: Game, dt: number) {
         ["idle", "hold", "gather"].includes(u.order),
     );
     candidates.sort((a,b)=>Number(b.haulage==='canoe')-Number(a.haulage==='canoe')||a.id-b.id);
-    if(candidates[0]?.haulage==='canoe'&&requestWaterNavigation(g,false).status==='pending'){g.state.scoutTimer=Math.min(g.state.scoutTimer,1);recordCoastalReview(g,t.id,'scout-water-preparing','Preparing the current amphibious route');continue;}
+    if(candidates[0]?.haulage==='canoe'&&requestWaterNavigation(g,false).status==='pending'){g.state.scoutTimer=Math.min(g.state.scoutTimer??1,1);recordCoastalReview(g,t.id,'scout-water-preparing','Preparing the current amphibious route');continue;}
     // A blocked pedestrian must not prevent a canoe owner or another resident
     // from surveying a reachable frontier. Do not expose unknown resources.
     let u:Unit|undefined,target:{x:number;z:number}|null=null;
@@ -134,7 +139,9 @@ export function tickScouts(g: Game, dt: number) {
     u.tx = target.x;
     u.tz = target.z;
     u.stuckT = 0;
+    return true;
   }
+  return false;
 }
 export function scoutAI(g: Game, u: Unit, dt: number) {
   if (!u.scout) return false;

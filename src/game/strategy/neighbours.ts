@@ -39,6 +39,12 @@ export function selfView(g:Game,team:number,l:Leader,f:StrategyFacts,t:StrategyT
  return{power,powerTrend:t.powerTrend??0,wealth:clamp01(g.tribeFortune(team)/4),fed:clamp01(f.foodSeconds/600),weary:clamp01(wearinessOf(g,team)/100),thirdParty:0,lust:clamp01(lean.arms*1.2),greed:clamp01(.25+lean.trade+.2*lean.renown),
   pride:clamp01((r?.traits.pride??50)/100),honour:clamp01((r?.traits.honor??50)/100),boldness:l.boldness,cunning:l.cunning,ability:l.ability,years:foresightYears(l)};
 }
+export const pursuitSelf=selfView;
+/** What a pursuit in hand asks of us toward one neighbour; it outranks general opinion because it comes from a need. */
+function needed(t:StrategyTeam,other:number):{course:Course;why:string}|undefined{
+ const p=t.pursuit;if(!p||p.target!==other)return undefined;
+ return p.way==='take'?{course:'take',why:`they hold the ${p.good} we need for ${p.use}`}:p.way==='trade'?{course:'trade',why:`we need their ${p.good}`}:p.way==='court'?{course:'court',why:`they could let us dig ${p.good}`}:undefined;
+}
 /** One review of every neighbour this society knows of. */
 export function reviewNeighbours(g:Game,team:number,l:Leader,f:StrategyFacts,t:StrategyTeam){
  const now=g.state.time,year=yearSecondsOf(g.state),self=selfView(g,team,l,f,t),book=t.regard??={};
@@ -46,8 +52,8 @@ export function reviewNeighbours(g:Game,team:number,l:Leader,f:StrategyFacts,t:S
  const beliefs=intelOf(g,team).slice(0,R.maximum).map(r=>beliefAbout(g,team,r.subject,f,book[r.subject])).filter((b):b is Belief=>!!b);
  for(const key of Object.keys(book))if(!beliefs.some(b=>String(b.id)===key))delete book[key];
  for(const b of beliefs){
-  const old=book[b.id];
-  if(old){const shock=Math.abs(b.strength-old.strength)/Math.max(1,old.strength)>R.shock||b.hostile!==old.hostile;if(now-old.at<year*R.reviewShare&&!shock||now-old.at<30)continue;}
+  const old=book[b.id],need=needed(t,b.id);
+  if(old&&!(need&&need.course!==old.course)){const shock=Math.abs(b.strength-old.strength)/Math.max(1,old.strength)>R.shock||b.hostile!==old.hostile;if(now-old.at<year*R.reviewShare&&!shock||now-old.at<30)continue;}
   let belief=b;
   if(old){
    const years=Math.max(.1,(now-old.at)/year),mix=.5; // trends are learned by comparing what was believed then with what is believed now
@@ -58,7 +64,7 @@ export function reviewNeighbours(g:Game,team:number,l:Leader,f:StrategyFacts,t:S
    }
   }
   const third=Math.max(0,...beliefs.filter(o=>o.id!==b.id).map(o=>o.strength*(1-.6*o.distance)*(1-clamp01(o.trust))*(o.allied?.1:1)));
-  const rng=makeRng(hash32('regard',g.state.seed,team,b.id,Math.floor(now))),pick=chooseCourse(forecast(belief,{...self,thirdParty:third}),self,rng,old?.course,t.lessons);
+  const rng=makeRng(hash32('regard',g.state.seed,team,b.id,Math.floor(now))),free=forecast(belief,{...self,thirdParty:third}),forced=need&&free.find(r=>r.course===need.course),pick=need?{course:need.course,why:[need.why],odds:forced?.odds}:chooseCourse(free,self,rng,old?.course,t.lessons);
   const changed=old?.course!==pick.course;
   book[b.id]={course:pick.course,since:changed?now:old!.since,at:now,why:pick.why,odds:pick.odds??null,strength:b.strength,wealth:b.wealth,strengthTrend:belief.strengthTrend,wealthTrend:belief.wealthTrend,trust:b.trust,hostile:b.hostile,ourPop:f.pop,ourPower:self.power};
   if(changed){const text=`${COURSE_WORDS[pick.course]} ${g.tribe(b.id).name}`+(pick.why[0]?`: ${pick.why.join('; ')}`:'');t.log.push({t:now,text});if(t.log.length>8)t.log.shift();if(old||pick.course!=='leave')remember(g,team,'plan',text,b.id);}

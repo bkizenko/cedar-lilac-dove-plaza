@@ -1,3 +1,4 @@
+import {pursuedAmount} from './strategy/state';
 import {settleAtWorkface} from './workFace';
 import {COPPER_METALLURGY_RULES as SMELT,copperOreEnabled,adoptCopperMetallurgy} from './copperMetallurgy';
 import {copperIndustrySupply} from './copperIndustrySupply';
@@ -67,6 +68,8 @@ export function validCopperStudies(s:GameState){const n=(v:unknown,max=1e12)=>ty
 }
 
 export const RIVAL_COPPER_CHAIN_RULES={reviewSeconds:5,foodReserveSeconds:600,maximumReviews:1000000,resourceMeters:160} as const;
+/** A people set on having copper walks farther for it than one that merely has a use for some. */
+const PURSUED_METRES=420;
 type IndustryReview={at:number;reviews:number;reason:string;handled:boolean};
 const industryReviews=new WeakMap<Game,{state:GameState;owners:Map<number,IndustryReview>}>();
 function industryContext(g:Game){let c=industryReviews.get(g);if(!c||c.state!==g.state){c={state:g.state,owners:new Map()};industryReviews.set(g,c);}return c;}
@@ -98,7 +101,7 @@ function reviewRivalCopperIndustry(g:Game,team:number){
  const atCache=(u:Unit)=>{const p=cacheFor(g,u);return !!p?.spot&&supplyReached(g,u,p.drop,p.spot);};
  const pay=(recipe:'makeCharcoal'|'smeltCopper',site:NonNullable<typeof kiln>)=>{const maker=candidates.find(atCache);if(!maker){if(!emptyReturn){const maker=candidates[0],home=cacheFor(g,maker);if(home?.spot){g.interruptMission(maker);maker.order='return';maker.node=null;maker.target=null;maker.tx=home.spot.x;maker.tz=home.spot.z;maker.workReason='Returning to load copper industry inputs';maker.workCheckAt=g.state.time+R.reviewSeconds*3;g.invalidateRoute(maker);return note('returning-to-load',true,true);}}return note('waiting-for-loader');}const issue=productionIssue(g,recipe,site.id,maker.id);if(issue)return note('production-admission-blocked');return note('paid-'+recipe,true,beginProduction(g,recipe,site.id,maker.id));};
  const gather=(kind:'wood'|'copper')=>{if(g.state.units.some(u=>u.team===team&&u.hp>0&&u.job===kind&&u.order==='gather'||u.team===team&&u.hp>0&&u.order==='return'&&(kind==='copper'?(u.itemCargo?.copperOre||0)>0:u.carryType==='wood'&&u.carry>0)))return note(kind+'-in-transit');const maker=candidates[0],list=kind==='wood'?g.state.trees:g.state.copper;
-  const n=list.filter(n=>n.amount>0&&Math.hypot(n.x-shop.x,n.z-shop.z)<R.resourceMeters&&rivalKnows(g,team,n.x,n.z)&&g.workBoard.connected(g,maker.x,maker.z,n.x,n.z)).sort((a,b)=>Math.hypot(a.x-maker.x,a.z-maker.z)-Math.hypot(b.x-maker.x,b.z-maker.z))[0];if(!n)return note('no-known-'+kind);
+  const n=list.filter(n=>n.amount>0&&Math.hypot(n.x-shop.x,n.z-shop.z)<(pursuedAmount(g.state,team,'copper')?PURSUED_METRES:R.resourceMeters)&&rivalKnows(g,team,n.x,n.z)&&g.workBoard.connected(g,maker.x,maker.z,n.x,n.z)).sort((a,b)=>Math.hypot(a.x-maker.x,a.z-maker.z)-Math.hypot(b.x-maker.x,b.z-maker.z))[0];if(!n)return note('no-known-'+kind);
   g.interruptMission(maker);maker.node=n;maker.job=kind;maker.jobLock=false;maker.order='gather';maker.tx=n.x;maker.tz=n.z;maker.workReason=kind==='wood'?'Collecting finite timber for charcoal smelting':'Collecting finite ore for measured metal demand';g.workBoard.reset();return note('gathering-'+kind,true,true);};
  if(prototypeReady){if(t.wood<COPPER_STUDY_RULES.woodLogs)return gather('wood');return note('prototype-metal-ready',false);}
  if(supply.oreAtCache>=SMELT.orePerBatch){if((t.items?.charcoal||0)>=SMELT.charcoalPerBatch)return pay('smeltCopper',kiln);if(t.wood>=CHARCOAL_RULES.woodLogs)return pay('makeCharcoal',hearth);return gather('wood');}
@@ -116,7 +119,7 @@ export function developRivalCopper(g:Game,team:number){
  if(beginCopperStudy(g,b.id,team))return true;
  if(g.tribe(team).copper>=8||g.state.units.some(u=>u.team===team&&u.hp>0&&(u.copperStudy||u.job==='copper'&&u.order==='gather')))return false;
  const u=g.state.units.find(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.jobLock&&!u.buildOrder&&!u.plantingWork&&!u.tamingWork&&!u.husbandryWork&&!u.weaponWork&&!u.farmToolWork&&!u.haulageWork&&!u.studyCrop&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.recalled&&!u.emergency&&!u.foundingJourney&&!u.tributeJourney&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.drill==null&&u.carry===0&&['idle','gather'].includes(u.order));if(!u)return false;
- const n=g.state.copper.filter(n=>n.amount>0&&Math.hypot(n.x-b.x,n.z-b.z)<160&&rivalKnows(g,team,n.x,n.z)&&g.workBoard.connected(g,u.x,u.z,n.x,n.z)).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
+ const n=g.state.copper.filter(n=>n.amount>0&&Math.hypot(n.x-b.x,n.z-b.z)<(pursuedAmount(g.state,team,'copper')?PURSUED_METRES:160)&&rivalKnows(g,team,n.x,n.z)&&g.workBoard.connected(g,u.x,u.z,n.x,n.z)).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
  if(!n)return false;
  g.interruptMission(u);u.node=n;u.job='copper';u.order='gather';u.tx=n.x;u.tz=n.z;u.workReason='Collecting known copper for workshop trials';g.workBoard.reset();return true;
 }

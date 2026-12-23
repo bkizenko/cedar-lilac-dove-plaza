@@ -13,7 +13,7 @@ const g=new Game();
 g.reset(seed,21,{...newWorldArgs(coreStartOptions({...defaultStartOptions(),difficulty:diff,yearLength:year})).request,geologyVersion:1,forestEcologyVersion:1,mountainVersion:1});
 g.enterIsland();enableWildCraft(g);g.checkVictory=()=>{};
 applyEngineCommand(g,{kind:'set-full-autonomy',enabled:true});
-const s=g.state;Object.assign(s,{speed:512,paused:false});
+let s=g.state;Object.assign(s,{speed:512,paused:false});
 const kinds={},last={};let next=0,frames=0;const t0=performance.now();
 const kindsOf=t=>[...new Set(s.buildings.filter(b=>b.team===t&&b.hp>0&&g.finished(b)).map(b=>b.type))];
 function row(){
@@ -24,7 +24,7 @@ function row(){
 }
 while(s.time<until&&!s.ended&&frames<2e6){
  if(s.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});
- g.step(1/30);frames++;
+ g.step(1/30);s=g.state;frames++;
  for(const t of s.tribes){if(!t||t.id===3||!t.alive||t.id===0)continue;const k=planOf(g,t.id)?.kind??'none';(kinds[t.id]??={})[k]=((kinds[t.id]??={})[k]||0)+1;}
  if(s.time>=next){next+=year;if(process.argv.includes('--rows'))console.log(JSON.stringify({t:Math.round(s.time),real:Math.round((performance.now()-t0)/1000),r:row()}));}
 }

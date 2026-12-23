@@ -1,3 +1,4 @@
+import {pursuedAmount} from './strategy/state';
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
 import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
@@ -184,6 +185,8 @@ export function rivalMaterialReserves(g:Game,team:number):RivalMaterialTargets{
  for(const k of ['wood','stone','copper','iron'] as const){if(k==='copper'&&t.age<1||k==='iron'&&t.age<2){targets[k]=0;continue;}
   targets[k]=Math.ceil(Math.max(working[k],next?.[k]||0)+planned[k]+(k==='wood'?fuel:0));
  }
+ // what the ruler is after is a working need like any other: gatherers, smelters and traders all read it here
+ for(const k of ['stone','copper','iron'] as const)targets[k]=Math.max(targets[k],pursuedAmount(g.state,team,k));
  return targets;
 }
 

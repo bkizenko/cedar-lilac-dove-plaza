@@ -10,6 +10,8 @@ import {rivalKnows} from './rivalDevelopment';
 import {LADDER_A_RULES,LODE_NAME,LODE_SHORT,LODE_KINDS,lodeAgeIssue,isLodeKind,type LodeKind} from './ladder/ladderA';
 import {GOLD_RULES} from './ladder/tinLode';
 import {LADDER_B_RULES} from './ladder/ladderB';
+/** Within this of a surface showing a hillside quarry may well strike the same metal; beyond it, seldom (percent). */
+export const ORE_COUNTRY_METRES=170,BARREN_CHANCE=8;
 export type MineKind='stone'|'copper'|'iron'|LodeKind;
 export const QUARRY_RULES=Object.freeze({seamWorkerCapacity:2,surfaceWorkersPerOutcrop:2,assignmentBatchSize:2,
   workRadiusMetres:QUARRY_R,mountainMinimumElevationMetres:10,minimumSurfaceOutcrops:3,minimumSurfaceStone:32});
@@ -69,7 +71,9 @@ export function prospectQuarry(g:Game,b:Building){
   for(const [kind,depth,bit,chance] of [['copper',80,1,65],['iron',200,2,45],['tin',P.tin.depth,P.tin.bit,P.tin.chance],['silverLead',P.silverLead.depth,P.silverLead.bit,P.silverLead.chance],...(g.state.ladderB===1?[['sulphur',PB.sulphur.depth,PB.sulphur.bit,PB.sulphur.chance] as const]:[]),['gold',GOLD_RULES.prospect.depth,GOLD_RULES.prospect.bit,GOLD_RULES.prospect.chance]] as const){
     if(d.dug<depth||((d.prospected||0)&bit))continue;
     const roll=((hash^(kind==='iron'?0x9e3779b9:kind==='tin'?0x27d4eb2f:kind==='silverLead'?0x165667b1:kind==='sulphur'?0x7feb352d:kind==='gold'?0xb5297a4d:0x85ebca6b))>>>0)%100;
-    if(roll>=chance){d.prospected=(d.prospected||0)|bit;continue;}
+    // Metal follows country, not quarries: away from hills where ore shows at the surface a vein is a rarity, so some peoples have it and some must get it from them.
+    const barren=(kind==='copper'||kind==='iron')&&!!g.state.mind&&!g.state[kind].some(n=>Math.hypot(n.x-b.x,n.z-b.z)<ORE_COUNTRY_METRES);
+    if(roll>=(barren?BARREN_CHANCE:chance)){d.prospected=(d.prospected||0)|bit;continue;}
     const list=isLodeKind(kind)?(g.state.lodes??=[]):g.state[kind];
     // Rebuilding on an exhausted vein does not replenish it.
     if(list.some(n=>(kind!=='gold'||n.kind==='gold')&&Math.hypot(n.x-b.x,n.z-b.z)<12)){d.prospected=(d.prospected||0)|bit;continue;}

@@ -36,7 +36,7 @@ export type RoadScore={road:Road;score:number};
 /** A poor judge misreads the openings (seeded per year); a good one sees them as they are. */
 export function scoreRoads(l:Leader,f:StrategyFacts,learned:Partial<Record<Road,number>>,seed:number,team:number,year:number):RoadScore[]{
  const want=leaning(l),open=openings(f),r=makeRng(hash32('strategy',seed,team,year));
- return ROADS.map(road=>({road,score:.45*want[road]+.4*open[road]+.3*(learned[road]??0)+(r()-.5)*.4*(1-l.ability)})).sort((a,b)=>b.score-a.score||ROADS.indexOf(a.road)-ROADS.indexOf(b.road));
+ return ROADS.map(road=>({road,score:.6*want[road]+.3*open[road]+.3*(learned[road]??0)+(r()-.5)*.4*(1-l.ability)})).sort((a,b)=>b.score-a.score||ROADS.indexOf(a.road)-ROADS.indexOf(b.road));
 }
 export type Choice={road:Road;change:'start'|'keep'|'new ruler'|'gave up'|'better road'};
 export function chooseRoad(scores:readonly RoadScore[],cur:{road:Road;years:number;sameRuler:boolean;trust:number}|undefined):Choice{
