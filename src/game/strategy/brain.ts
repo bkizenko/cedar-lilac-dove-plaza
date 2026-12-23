@@ -44,7 +44,7 @@ const CARES:Record<Ambition,Partial<Omit<Heart,'star'>>>={conquest:{might:1},glo
 /** What this ruler would like the world to become. Everyone wants to stand high; they differ in what standing high means. */
 export function heartOf(g:Game,team:number,star:Star|undefined=strategyOf(g.state,team)?.star):Heart{
  const r=rulerOf(g,team)?.ruler,x=(k:'boldness'|'honor'|'pride'|'generosity',d=.5)=>r?clamp01(r.traits[k]/100):d;
- const h:Heart={free:.7+.5*x('pride'),safe:.35+.8*(1-x('boldness')),people:.45,might:.5+.4*x('pride'),plenty:.35,renown:.1+.2*x('pride'),honour:1.1*x('honor'),rule:.6+.4*x('pride'),win:1.5+.8*x('pride')};if(star)h.star=star;
+ const h:Heart={free:.7+.5*x('pride'),safe:.35+.8*(1-x('boldness')),people:.45,might:.8+.4*x('pride'),plenty:.35,renown:.1+.2*x('pride'),honour:1.1*x('honor'),rule:.6+.4*x('pride'),win:1.5+.8*x('pride')};if(star)h.star=star;
  (r?.ambitions??['dynasty','security']).forEach((a,i)=>{for(const [k,v] of Object.entries(CARES[a]??{}))h[k as Exclude<keyof Heart,'star'>]+=v!*(i===0?1.2:.6);});
  return h;
 }

@@ -180,13 +180,15 @@ const lead=(w:Sketch,i:number)=>{let b=0;for(const s of STARS)b=Math.max(b,nearn
 /** The ground a people calls its own, and its share of all that is held: rulers measure themselves against each other, never against what would be enough. */
 const ground=(q:People)=>q.room+q.wild+6*q.towns;
 export const realmShare=(w:Sketch,i:number)=>{let all=0;for(const o of w.p)if(o.alive)all+=ground(o);let mine=ground(w.p[i]);for(const o of w.p)if(o.alive&&o.over===i)mine+=.7*ground(o);return mine/Math.max(1,all);};
+/** What a people can still become, beyond the years a ruler sees ahead: the grandchildren live on the ground taken now, and ground a neighbour has taken is lost to them. */
+const roomToGrow=(w:Sketch,i:number)=>{const q=w.p[i],g=ground(q);let most=0;for(let j=0;j<w.p.length;j++)if(j!==i&&w.p[j].alive)most=Math.max(most,ground(w.p[j]));return .5*g/(g+90)+.5*g/(g+most+1);};
 const race=(w:Sketch,me:number,star:Star)=>{let rival=0;for(let j=0;j<w.p.length;j++)if(j!==me&&w.p[j].alive&&w.p[j].over!==me)rival=Math.max(rival,lead(w,j));const n=nearness(w,me,star);return clamp01(.75*n+.25*(.5+n-rival));};
 /** What a future looks like from the inside, each 0..1. */
 export function outcome(w:Sketch,me:number,star:Star='plenty'):Outcome{
  const q=w.p[me];if(!q.alive)return{free:0,safe:0,people:0,might:0,plenty:0,renown:0,honour:0,rule:0,win:0};
  let people=0,power=0,dread=0,subjects=0;
  for(let j=0;j<w.p.length;j++){const o=w.p[j];if(!o.alive)continue;people+=o.pop;power+=might(o);if(j===me)continue;if(o.over===me)subjects++;dread=Math.max(dread,oddsOf(w,j,me)*(1-.8*clamp01(o.trust[me]))*(o.pact[me]?.25:1)*(.4+.6*o.bold));}
- return{free:q.over<0?1:.25,safe:1-dread,people:.5*q.pop/(q.pop+30)+.5*q.pop/Math.max(1,people),might:clamp01(.45*might(q)/Math.max(.1,power)+.4*realmShare(w,me)+.2*subjects),
+ return{free:q.over<0?1:.25,safe:1-dread,people:.3*q.pop/(q.pop+30)+.35*q.pop/Math.max(1,people)+.35*roomToGrow(w,me),might:clamp01(.4*might(q)/Math.max(.1,power)+.55*realmShare(w,me)+.2*subjects),
   plenty:clamp01(.35*q.food/(1.5*q.pop)+.35*q.tools+.3*(q.wares+3*q.metal)/(q.wares+3*q.metal+q.pop)),renown:q.renown/(q.renown+1.5),honour:1/(1+q.broken),rule:q.hold/(1+q.fallen),win:race(w,me,star)};
 }
 export const liking=(o:Outcome,h:Heart):number=>{let v=0,n=0;for(const k of KEYS){v+=o[k]*h[k];n+=h[k];}return v/n;};
