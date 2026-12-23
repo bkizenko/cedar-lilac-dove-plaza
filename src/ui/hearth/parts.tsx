@@ -180,7 +180,7 @@ export function BuildTray({hud,engine,tab,focusBuild,setTab,onPick,onClose}:{hud
       {lock&&<span className="hw-tile-lock t-bad" data-build-lock>{lock}</span>}
      </button></GameTooltip>;})}
    {camp&&visibleTab==='Village'&&<span className="hw-sub">{camp.next}. Then you can build a storehouse.</span>}
-   {visibleTab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Equip an adult. Needs spare food; one fewer gatherer."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Equip adult as ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
+   {visibleTab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Queue a real adult to walk to the training building. Supplies are spent only on completion."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Recruit ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
   </div>
  </section>;
 }

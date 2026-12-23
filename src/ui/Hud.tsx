@@ -959,14 +959,17 @@ export function SelectionDetails({ hud, engine, selMin, onOffer, hideJobs, hideC
                       className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs disabled:opacity-40"
                       disabled={(option.lock !== undefined ? !!option.lock : hud.age < option.age) || !!hud.ended}
                       title={option.lock || undefined}
-                      onClick={() => engine?.train(option.type)}
+                      onClick={() => engine?.train(option.type,sel.buildingId)}
                     >
-                      Equip adult as {option.name} · {option.cost.food || 0} food
-                      {option.cost.wood ? ` · ${option.cost.wood} logs` : ""}
+                      Recruit {option.name} · {UNITS[option.type].food} food
+                      {UNITS[option.type].wood ? ` · ${UNITS[option.type].wood} logs` : ""}
+                      {UNITS[option.type].copper ? ` · ${UNITS[option.type].copper} copper` : ""}
+                      {UNITS[option.type].iron ? ` · ${UNITS[option.type].iron} iron` : ""}
                       {option.lock !== undefined ? (option.lock ? ` · ${option.lock}` : "") : hud.age < option.age ? " · later age required" : ""}
                     </button>
                   ))}
                 {sel.queue && <p className="text-xs">Queue: {sel.queue}</p>}
+                {sel.completed&&engine&&sel.buildingId&&engine.game.state.buildings.find(b=>b.id===sel.buildingId&&b.team===0)?.queue.some(q=>q.recruit)&&<button type="button" className="rounded-md border border-bronze/40 px-2 py-2 text-left text-xs" onClick={()=>void engine.dispatch({kind:'cancel-recruit',buildingId:sel.buildingId!}).then(()=>engine.pushHud())}>Cancel next unpaid recruit</button>}
 
               </div>
             )}

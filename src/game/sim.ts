@@ -1,3 +1,4 @@
+import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
 import {playerCombatant} from './playerCombatSelection';
 import {PLAYER_TACTICS,beyondPursuit,finishTacticalContact,newAdvanceTactic,newFocusTactic,tacticalApproach} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
@@ -1192,7 +1193,7 @@ export class Game {
   queued(team = 0) {
     let n = 0;
     for (const b of this.state.buildings) {
-      if (b.team === team && this.finished(b)) n += b.queue.length;
+      if (b.team === team && this.finished(b)) for(const q of b.queue)if(!q.recruit)n++;
     }
     return n;
   }
@@ -2270,6 +2271,7 @@ export class Game {
   }
 
   interruptMission(u:Unit) {
+    if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
@@ -4450,22 +4452,8 @@ export class Game {
     return true;
   }
 
-  trainSelected(unitType: UnitType) {
-    const prefer = UNITS[unitType].from;
-    let bld =
-      this.state.selBld && this.state.selBld.type === prefer && this.finished(this.state.selBld)
-        ? this.state.selBld
-        : this.state.buildings.find((b) => b.type === prefer && b.team === 0 && this.finished(b));
-    if (!bld) {
-      this.banner(
-        unitType === "worker"
-          ? "Need a standing Town Hall"
-          : "Raise a Barracks first, then train soldiers",
-        1.6,
-      );
-      return;
-    }
-    this.enqueueTrain(bld, unitType);
+  trainSelected(unitType: UnitType, buildingId?:number) {
+    return queuePlayerRecruit(this,unitType,buildingId);
   }
 
   ageUpIssue(team = 0): string | null {
@@ -6034,8 +6022,10 @@ export class Game {
 
   updateTraining(dt: number) {
     for (const b of this.state.buildings) {
-      if (b.hp <= 0 || b.build < 1 || !b.queue.length) continue;
+      if (!b.queue.length) continue;
       const q = b.queue[0];
+      if(q.recruit){reviewPlayerRecruit(this,b,q);continue;}
+      if (b.hp <= 0 || b.build < 1) continue;
       q.t += dt;
       if (q.t < q.max) continue;
       b.queue.shift();
@@ -6054,7 +6044,7 @@ export class Game {
         continue;
       }
       const adult = this.state.units.find(
-        (u) => u.team === b.team && u.hp > 0 && !u.prisoner && u.type === "worker" && !(q.unit === "spearman" && tr.age < 3 && u.militia) && !u.studyCrop && u.drill == null && !isDependent(this, u) && !u.expedition && !u.scout && !u.visit && !u.foundingJourney && !u.envoy && !u.emergency && !u.recalled && !u.haulageWork && !u.farmToolWork && !u.weaponWork && !u.waterWork && u.carry===0 && ["idle","gather","hold"].includes(u.order),
+        (u) => u.team === b.team && u.hp > 0 && !u.prisoner && u.recruitingAt===undefined && u.type === "worker" && !(q.unit === "spearman" && tr.age < 3 && u.militia) && !u.studyCrop && u.drill == null && !isDependent(this, u) && !u.expedition && !u.scout && !u.visit && !u.foundingJourney && !u.envoy && !u.emergency && !u.recalled && !u.haulageWork && !u.farmToolWork && !u.weaponWork && !u.waterWork && u.carry===0 && ["idle","gather","hold"].includes(u.order),
       );
       if (!adult || this.popNow(b.team) > this.popCap(b.team)) {
         refund();
@@ -6879,6 +6869,7 @@ export class Game {
             if(expeditionAI(this,u,sdt))continue;
             if(u.order==='explore'){this.workerAI(u,sdt);continue;}
             if(routineRest(this,u,sdt))continue;
+            if(playerRecruitAI(this,u,sdt))continue;
             if(townEquipmentAI(this,u,sdt))continue;
             if(sitePreparationAI(this,u,sdt))continue;
             if(u.drill!=null&&(u.team===0||u.standingGuard)){this.drillAI(u,sdt);continue;}
@@ -7178,7 +7169,7 @@ export class Game {
         team: b.team,
         buildingId: b.id,
         completed: this.finished(b),
-        queue: b.queue.map((q) => UNITS[q.unit].name).join(", "),
+        queue: b.queue.map((q,i) => i===0&&q.recruit?recruitQueueStatus(this,b)??UNITS[q.unit].name:UNITS[q.unit].name).join(", "),
         canRecycle: b.team === 0 && (b.type !== "townhall" || !this.finished(b)),
         planned: !!b.plannedCost,
       };

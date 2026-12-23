@@ -1,3 +1,5 @@
+import {UNITS} from './constants';
+import {cancelPlayerRecruit} from './playerRecruitment';
 import {testAction,testSetAge,type TestAction} from './testing';
 import {lastWorldAge} from './ladder/industry';
 import {beginWaterCollections} from './survivalNeeds';
@@ -55,7 +57,7 @@ import {queueRaise} from './forces/buildings';
 import {type Plan,validPlan,stockForOrder,canWaitForBatch} from './batchOrders';
 import {orderGatherTargets} from './treeDesignation';
 import {beginTradedTeaching,cancelTradedTeaching,TRADED_TEACHING_RULES} from './tradedTeaching';
-import type {ResKind,PeaceTerm,CropKind} from './types';
+import type {ResKind,PeaceTerm,CropKind,UnitType} from './types';
 import {beginGarmentRepair,garmentRepairIssue,pauseGarmentRepair,resumeGarmentRepair,cancelGarmentRepair,type GarmentSlot} from './garmentRepair';
 import {beginEraUpgrade,setHousingPaused} from './housing';
 import type {ExtensionSide} from './extensionFootprints';
@@ -116,6 +118,8 @@ export type EngineDispatchCommand=
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
  |{kind:'equipment-order';workplaceId:number;item:Equipment;cancel?:boolean}
  |{kind:'building-repair';buildingId:number;action:'queue'|'pause'|'priority';priority?:0|1|2}
+ |{kind:'train-unit';unitType:UnitType;buildingId?:number}
+ |{kind:'cancel-recruit';buildingId:number}
  |{kind:'barracks-drill';buildingId:number;count:number;field?:boolean}
  |{kind:'dispatch-exploration';order:ExplorationOrder}|{kind:'recall-exploration';partyId:number;sea?:boolean}|{kind:'explorer-colony';partyId:number;accept:boolean;sea?:boolean}
  |{kind:'begin-production';plan?:Plan|null;cancelQueued?:boolean;recipe:ProductionRecipe;workplaceId:number;unitId?:number}
@@ -262,6 +266,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     if(command.action==='priority'){setBuildingRepairPriority(g,b,command.priority??1);return {accepted:true,reason:'Repair priority changed'};}
     const u=g.state.units.find(u=>u.id===b.repair?.actorId);if(!u)return no('No active repairer');pauseBuildingRepair(g,u);return {accepted:true,reason:'Repair paused; paid materials kept'};
    }
+   case 'train-unit':return g.trainSelected(command.unitType,command.buildingId);
+   case 'cancel-recruit':return cancelPlayerRecruit(g,command.buildingId);
    case 'barracks-drill':return g.orderBarracksDrill(command.buildingId,command.count,command.field);
    case 'dispatch-exploration':{applyEngineSelection(g,selection);return dispatchExploration(g,command.order);}
    case 'explorer-colony':return command.sea?answerSeaColony(g,command.partyId,command.accept):answerExplorerColony(g,command.partyId,command.accept);
@@ -586,6 +592,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'cancel-traded-teaching':{learnerId:id},
   'equipment-order':{workplaceId:id,item:validEquipment,cancel:v=>v===undefined||bool(v)},
   'building-repair':{buildingId:id,action:v=>['queue','pause','priority'].includes(v as string),priority:v=>v===undefined||[0,1,2].includes(v as number)},
+  'train-unit':{unitType:v=>typeof v==='string'&&Object.hasOwn(UNITS,v),buildingId:optionalId},
+  'cancel-recruit':{buildingId:id},
   'barracks-drill':{buildingId:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=20,field:v=>v===undefined||bool(v)},
   'dispatch-exploration':{order:v=>!!v&&typeof v==='object'&&['land','sea'].includes((v as ExplorationOrder).mode)&&Array.isArray((v as ExplorationOrder).members)&&(v as ExplorationOrder).members.length<=6&&(v as ExplorationOrder).members.every(id)&&Number.isFinite((v as ExplorationOrder).provisions)&&((v as ExplorationOrder).hallId===undefined||id((v as ExplorationOrder).hallId))&&((v as ExplorationOrder).crew===undefined||id((v as ExplorationOrder).crew)&&(v as ExplorationOrder).crew!<=6)&&((v as ExplorationOrder).weapon===undefined||['spears','bows','blades'].includes((v as ExplorationOrder).weapon!))},
   'recall-exploration':{partyId:id,sea:v=>v===undefined||bool(v)},

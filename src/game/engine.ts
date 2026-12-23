@@ -1526,9 +1526,11 @@ export class Engine {
     this.pushHud();
   }
 
-  train(type: Parameters<Game["trainSelected"]>[0]) {
-    this.game.trainSelected(type);
-    this.pushHud();
+  train(type: Parameters<Game["trainSelected"]>[0],buildingId?:number) {
+    void this.dispatch({kind:'train-unit',unitType:type,buildingId}).then(result=>{
+      if(result.accepted)this.presentationNotice(result.reason,3);
+      this.pushHud();
+    });
   }
 
   clearSelection() {

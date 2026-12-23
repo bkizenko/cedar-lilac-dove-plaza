@@ -160,6 +160,8 @@ export type Livestock = Critter & {
 };
 
 export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
+  /** Owned, unpaid recruitment; released on interruption. */
+  recruitingAt?:number;
   nextManualJob?: ResKind|"hold"|"hunt"|"drill"|"rest"|"auto";
   domesticationPractice?:import("./domestication").DomesticationPractice;
   waterCargoEvidence?:import('./boatPractice').WaterCargoEvidence;
@@ -375,7 +377,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   escortId?: number;
 };
 
-export type QueueItem = { unit: UnitType; t: number; max: number };
+export type QueueItem = { unit: UnitType; t: number; max: number; recruit?:{adultId:number|null} };
 
 export type Building = {
   continuousMining?: import("./mining").MineKind[];

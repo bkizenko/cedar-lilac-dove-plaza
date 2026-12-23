@@ -803,6 +803,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.manualDressWeather!==undefined&&!["cold","mild","hot"].includes(u.manualDressWeather))fail("Invalid clothing preference");
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
     if(!validTownResourceDelivery(u.townResourceDelivery,s.time))fail("Invalid town material delivery");
+    if(u.recruitingAt!==undefined&&(!Number.isSafeInteger(u.recruitingAt)||u.recruitingAt<1||u.recruitingAt>=s.nextId))fail("Invalid recruitment site");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");
     if(u.foundingJourney!==undefined){const m=u.foundingJourney;if(!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.leader!=="boolean"||(m.timber!==undefined&&(!Number.isSafeInteger(m.timber)||m.timber<20||m.timber>100000))||(m.rations!==undefined&&(!num(m.rations)||m.rations<0||m.rations>48)))fail("!obj(m)||!num(m.x)||!num(m.z)||Math.abs(m.x)>HALF||Math.abs(m.z)>HALF||typeof m.…");}
@@ -968,6 +969,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for (const q of b.queue) {
       if (!obj(q) || !(q.unit in UNITS)) fail("!obj(q) || !(q.unit in UNITS)");
       numbers(q, ["t", "max"]);
+      if(q.recruit!==undefined&&(!obj(q.recruit)||q.unit==="worker"||q.unit==="leader"||q.t<0||q.max<=0||q.max>3600||q.t>q.max||q.recruit.adultId!==null&&(!Number.isSafeInteger(q.recruit.adultId)||q.recruit.adultId<1||q.recruit.adultId>=s.nextId)))fail("Invalid unpaid recruitment order");
     }
     if (b.rally !== null) {
       if (!obj(b.rally)) fail("!obj(b.rally)");
