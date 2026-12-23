@@ -9,7 +9,7 @@ import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
 import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
-import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
+import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood,manageKitchens}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand,sowingStillPays}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
 import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
@@ -266,13 +266,20 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
  const projects=g.state.production?.projects;if(!projects?.length)return false;
  let review=recoveryReviews.get(g);if(!review||review.state!==g.state){review={state:g.state,teams:new Map()};recoveryReviews.set(g,review);}
  const due=review.teams.get(team)??-Infinity;if(eventActorId===undefined&&due>g.state.time&&due<=g.state.time+CEREAL_RULES.reviewSeconds)return false;
- review.teams.set(team,g.state.time+CEREAL_RULES.reviewSeconds);
+ // After a raid many already-paid kitchens can lose their makers together.
+ // Use the existing emergency admission budget rather than serializing those
+ // batches behind a five-second timer. Failed attempts also retry sooner
+ // while survivors are leaving shelter; no stock, progress or route is granted.
+ const urgent=reserveSeconds(g,team)<COUNCIL_MEALS.reserveSeconds&&
+  (team!==0||g.state.autoWorkEnabled===true||g.state.laborPolicy==='food'||g.state.advisors?.food==='auto');
+ const limit=urgent&&eventActorId===undefined?COUNCIL_MEALS.startsPerReview:1;
+ let resumed=0,waiting=false;
  for(const p of projects){
   if(p.team!==team||!['paused','stored'].includes(p.phase)||p.pauseCause==='manual'||!allowKitchen&&!isCerealRecipe(p.recipe)&&!['grindingStone','oven'].includes(PRODUCTION_RECIPES[p.recipe].workplace))continue;
   const spec=PRODUCTION_RECIPES[p.recipe];
   if(!isCerealRecipe(p.recipe)&&!spec.grain&&!productionFoodOutput(p)&&!spec.outputs.flour)continue;
-  if(p.pauseCause!=='interrupted'&&!/^(Direct order paused paid work|Maker lost;|Pickup paused; paid inputs|Pickup adult lost;|Pickup route blocked;|No route to the workshop;)/.test(p.blockedReason))continue;
-  p.pauseCause='interrupted';
+  if(!interruptedProduction(p))continue;
+  waiting=true;p.pauseCause='interrupted';
   if(p.actorId===null)for(const maker of p.practiceWorkers||[]){
    const u=g.state.units.find(u=>u.id===maker.id&&u.team===team);
    // Older releases removed the project link but left the maker locked. Only
@@ -281,12 +288,24 @@ function reviewInterruptedFoodProcessing(g:Game,team:number,eventActorId?:number
    u.jobLock=false;if(!free(g,u)){u.jobLock=true;continue;}
    u.workReason='Available again after an interrupted paid food batch';
   }
-  if(p.resumePhase==='curing'){if(resumeProduction(g,p.id))return true;continue;}
+  if(p.resumePhase==='curing'){
+   if(resumeProduction(g,p.id)&&++resumed>=limit)break;
+   continue;
+  }
+  // Keep the same player kitchen workforce limit during emergency refills;
+  // a retained carrier already owns their paid load, not another worker slot.
+  if(urgent&&team===0&&p.actorId===null&&!isCerealRecipe(p.recipe)&&
+     !['grindingStone','oven'].includes(spec.workplace)&&activeFoodWorkers(g)>=mealWorkerLimit(g))continue;
   const workers=g.state.units.filter(u=>u.team===team&&(eventActorId===undefined||u.id===eventActorId)&&
    (p.actorId===null||p.actorId===u.id)&&free(g,u,p.id));
-  for(const u of workers)if(resumeProduction(g,p.id,u.id))return true;
+  for(const u of workers)if(resumeProduction(g,p.id,u.id)){resumed++;break;}
+  if(resumed>=limit)break;
  }
- return false;
+ // A carrier arriving at a cache gets one opportunity. Its event must not
+ // continually postpone or consume the ordinary emergency recovery review.
+ if(!urgent||eventActorId===undefined)review.teams.set(team,g.state.time+(urgent&&waiting?
+  (resumed?COUNCIL_MEALS.refillSeconds:COUNCIL_MEALS.retrySeconds):CEREAL_RULES.reviewSeconds));
+ return resumed>0;
 }
 
 const harvestReviews = new WeakMap<Game, {state: Game['state']; next: number}>();
