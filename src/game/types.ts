@@ -162,6 +162,8 @@ export type Livestock = Critter & {
 export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   /** Owned, unpaid recruitment; released on interruption. */
   recruitingAt?:number;
+  /** Saved once-only death observation for retained corpses. */
+  demographyDeathRecorded?:true;
   nextManualJob?: ResKind|"hold"|"hunt"|"drill"|"rest"|"auto";
   domesticationPractice?:import("./domestication").DomesticationPractice;
   waterCargoEvidence?:import('./boatPractice').WaterCargoEvidence;
@@ -725,6 +727,7 @@ export type GameState = {
   encounter?:{team:number;person:number;stranger:number;resume:boolean};
   cultivationVersion?: number;
   lifeHistory?: {team:number;text:string;time:number}[];
+  settlementDemographics?:import('./settlementDemographics').SettlementDemographicsState;
   communities?: {hall:number;team:number;name:string;founded:number;emptySince:number|null;status:"growing"|"thriving"|"struggling"|"abandoned"}[];
   communityTimer?: number;
   trails?: {cell:number;wear:number;last:number;angle:number;x?:number;z?:number}[];

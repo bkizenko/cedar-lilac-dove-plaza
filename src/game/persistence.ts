@@ -1,5 +1,6 @@
 import {validPlayerTactical} from './playerTactical';
 import {restoreReportedDeaths} from './deathCause';
+import {validSettlementDemographics} from './settlementDemographics';
 import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
@@ -303,6 +304,7 @@ const STATE_VALIDATORS=new Map<string,(s:any)=>boolean>([
   ["validPackJourneySupplies",s=>validPackJourneySupplies(s)],
   ["validDraftCarts",s=>validDraftCarts(s)],
   ["validEquipmentCraftState",s=>validEquipmentCraftState(s)],
+  ["validSettlementDemographics",s=>validSettlementDemographics(s)],
   ["validCopperStudies",s=>validCopperStudies(s)],
   ["validTradedTeaching",s=>validTradedTeaching(s)],
   ["validArmorRepairs",s=>validArmorRepairs(s)],
@@ -449,6 +451,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(!validPackJourneySupplies(s))fail("validPackJourneySupplies");
   if(!validDraftCarts(s))fail("validDraftCarts");
   if(!validEquipmentCraftState(s))fail("validEquipmentCraftState");
+  if(!validSettlementDemographics(s)){if(strict)fail("validSettlementDemographics");console.warn("[hearthwild save] discarded invalid settlement-demographics telemetry only; observation will restart");delete s.settlementDemographics;}
   if(s.cattleVersion!==undefined&&s.cattleVersion!==1)fail("s.cattleVersion!==undefined&&s.cattleVersion!==1");
   if(!Array.isArray(s.buildings)||s.buildings.some((b:any)=>b?.townTrade!==undefined&&(b.type!=='townhall'||b.townTrade?.to===b.id||!validTownTrade(b.townTrade))))fail('Invalid town shipment');
   if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
@@ -804,6 +807,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     for (const f of ["node", "target"]) if (u[f] !== null && typeof u[f] !== "string") fail("u[f] !== null && typeof u[f] !== string");
     if(!validTownResourceDelivery(u.townResourceDelivery,s.time))fail("Invalid town material delivery");
     if(u.armorRequested!==undefined&&u.armorRequested!==true||u.armorCollectId!==undefined&&(!u.armorRequested||!Number.isSafeInteger(u.armorCollectId)||u.armorCollectId<1||u.armorCollectId>=s.nextId))fail("Invalid armor request");
+    if(u.demographyDeathRecorded!==undefined&&u.demographyDeathRecorded!==true){if(strict)fail("Invalid demographic death witness");delete u.demographyDeathRecorded;}
     if(u.recruitingAt!==undefined&&(!Number.isSafeInteger(u.recruitingAt)||u.recruitingAt<1||u.recruitingAt>=s.nextId))fail("Invalid recruitment site");
     if(u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1))fail("u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)");
     if(u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u.parents).size!==u.parents.length||u.parents.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1||id===u.id)))fail("u.parents!==undefined&&(!Array.isArray(u.parents)||u.parents.length>2||new Set(u…");

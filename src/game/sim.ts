@@ -354,6 +354,7 @@ import {raidWarStrike,raidWarAblaze} from "./raidWar";
 import { aisleQuote, ensureForcesState, ensureFireState, raidTorch, bridgeStepRefused, carrierWalkGrid, withBearing, carrierOf } from "./forces/index";
 import "./siege/index";import {ensureAchievementsState} from "./achievements";import {ensureFaunaState,faunaAllowsBirth,faunaBirthSpent} from "./population";import {birthsWithoutCarcass} from "./populationBirths";import {liveSelectedAnimals} from "./animalSelection";import { ensureSiegeState } from "./siege/state";import { ridingPace } from "./siege/riding";import { ensureQuestsState } from "./quests/index";import { ensureVictoryState } from "./victory";import { ensureFarmDepthState } from "./farmDepth";import { ensureMindState, mindReserved, mindOn } from "./mind/index";import { ensureNeighboursState } from "./neighbours/index";import { ensureInjuriesState } from "./injuries";import { ensureLanguagesState, applyPlayerStock } from "./languages/index";import { ensureCivsState } from "./civs/index";import { ensureSettlementsState, settlementsBuildRefusal } from "./settlements/index";import { reconcilePeopleSpeech } from "./peopleSpeech";
 import { birthHall,birthHousehold,hearthOf } from "./settlements/hearthCap";
+import {beginSettlementDemographics,observeSettlementDemographics,recordSettlementBirth,recordSettlementDeath} from "./settlementDemographics";
 import {localAuto} from "./settlements/localPolicy";
 import {townResourceDestination,receiveTownResource,clearInvalidTownResourceDelivery} from './townResourceDelivery';
 
@@ -4242,6 +4243,7 @@ export class Game {
         u.maturesAt = this.state.time + 360;
         u.homeHall=hall.id;{const local=household?.parents??family.filter(p=>!isDependent(this,p)&&(p.homeHall===undefined||p.homeHall===hall.id)&&Math.hypot(p.x-hall.x,p.z-hall.z)<=90);const mother=local.find(p=>p.pregnantUntil!==undefined);if(mother)mother.pregnantUntil=undefined;u.parents=local.filter(p=>p.id!==mother?.id).slice(0,mother?1:2).map(p=>p.id);if(mother)u.parents.unshift(mother.id);}
         {const heir=family.find(p=>p.originTribe?.gen===0&&u.parents?.includes(p.id));if(heir)u.originTribe={name:heir.originTribe!.name,gen:1};}
+        recordSettlementBirth(this,u);
         lifeEvent(this,tr.id,personName(u)+" was born",hall.x,hall.z);
         u.stature = 0.6;
         u.workReason = "Growing up — supported by the village";
@@ -6741,6 +6743,7 @@ export class Game {
     if (sdt > 0) {
       this.navBudget = 4;
       try {
+        beginSettlementDemographics(this);
         this.state.time += sdt;
         advanceRulers(this); // Claude rulers lane: no-op unless worldOptions.rulersVersion===1
         advanceGovernance(this, sdt);
@@ -6979,7 +6982,7 @@ export class Game {
         phases?.mark('reconciliation');
         reconcileTradeReservations(this);
         reconcileHaulageProjects(this);
-        for (const u of this.state.units) if (u.hp <= 0) {finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}
+        for (const u of this.state.units) if (u.hp <= 0) {recordSettlementDeath(this,u);finishCampTrip(this,u);finishRaidPlan(this,u,'lost');recordPrisonerDeath(this,u);cancelMethodRecordPickup(this,u);releaseDraftCart(this,u);releasePackAnimal(this,u);this.paths.delete(u.id);}
         tickRivalActivity(this);
         tickCoastalTrade(this,0);
         tickScoutProvisions(this,0);
@@ -7004,7 +7007,14 @@ export class Game {
         reconcileWeaponCargo(this);
         recordCampaign(this);
         {const why=reportDeaths(this);if(why)this.banner(why,6);}
-        this.state.units = this.state.units.filter((u) => u.hp > 0||wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo);
+        this.state.units = this.state.units.filter((u) => {
+          if(u.hp>0)return true;
+          // Reconciliation itself may have killed someone since the earlier
+          // pass; the saved once-only witness also protects retained bodies.
+          recordSettlementDeath(this,u);
+          return wildBodyMustRemain(u)||cargoBodyMustRemain(u)||farmToolBodyMustRemain(u)||!!u.weaponCargo;
+        });
+        observeSettlementDemographics(this,this.state.time-sdt);
         tickRaidDefense(this);
         finishCommandFrame(this,sdt);
         this.checkVictory();
