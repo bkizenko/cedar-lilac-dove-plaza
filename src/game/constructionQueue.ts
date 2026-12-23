@@ -26,6 +26,19 @@ export function queueConstruction(g:Game,b:Building,workers:Unit[]=g.selectedUni
  let count=0;for(const u of chosen){const prior=u.constructionQueue,active=u.buildOrder??(u.order==='build'&&u.node&&'type'in u.node?u.node.id:undefined),sites=[...new Set(prior?.sites??[])];if(active&&!sites.includes(active)&&sites.length<CONSTRUCTION_QUEUE_RULES.maximumSites)sites.unshift(active);if(!sites.includes(b.id)){if(sites.length>=CONSTRUCTION_QUEUE_RULES.maximumSites)continue;sites.push(b.id);}u.constructionQueue={sites,...(prior?.paused?{paused:true as const}:{})};count++;}
  wake(g);return{accepted:count>0,reason:count?`Added to ${count} builder ${count===1?'queue':'queues'}`:'Builder queue is full'};
 }
+// A borrowed weapon temporarily changes a builder's unit type. Release the
+// workspot at pickup and keep only the ordered sites. The ordinary queue
+// checks ownership, funding and access again once the worker is back.
+export function deferConstructionForDefense(g:Game,u:Unit){
+ if(u.team!==0||u.buildOrder===undefined)return;
+ const id=u.buildOrder;
+ const q=u.constructionQueue;
+ if(!q)u.constructionQueue={sites:[id]};
+ else if(!q.sites.includes(id)&&q.sites.length<CONSTRUCTION_QUEUE_RULES.maximumSites)q.sites.unshift(id);
+ releaseConstructionWorker(g,u);
+ u.buildOrder=undefined;
+ wake(g);
+}
 /** An explicit Build now command keeps existing pending sites, but puts this
  * site first. Legacy residents without a queue retain their existing behavior. */
 export function recordImmediateConstruction(g:Game,u:Builder,b:Building){if(!u.constructionQueue)return;const active=u.buildOrder;const existing=u.constructionQueue.sites,ordered=[...new Set([b.id,...(active?[active]:[]),...existing])];u.constructionQueue={sites:ordered.length<=CONSTRUCTION_QUEUE_RULES.maximumSites?ordered:existing};wake(g);}

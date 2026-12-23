@@ -13,6 +13,7 @@ import {supplyDrops,supplyApproach,supplyReached,type SupplyDrop} from './campAn
 import {isDependent,reserveSeconds} from './settlement';
 import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobilization';
 
+import {deferConstructionForDefense} from './constructionQueue';
 import {assignFormation,formationOf} from './combatDoctrine';
 
 export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
@@ -74,7 +75,27 @@ function armingTarget(g:Game,u:Unit){let cached=armTargets.get(u);if(cached&&g.s
   }
  }
  cached={until:g.state.time+DEFENSE_RULES.reviewSeconds,drop,spot};armTargets.set(u,cached);return cached;}return null;}
-function takeLocalDefenseWeapon(g:Game,u:Unit){if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;const local=armingTarget(g,u);if(!local||!supplyReached(g,u,local.drop,local.spot))return false;const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;if(!kind)return false;if(material)t.items![material]!--;else if(kind==='swordsman')t.blades--;else if(kind==='spearman')t.spears--;else t.bows--;const d=UNITS[kind];u.type=kind;u.militia=true;u.range=d.range;u.bladeMaterial=material;u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);u.rof=d.rof;u.emergency.autoArmed=true;completeWeaponKit(g,u);defenseMobilizationStatus(g).weaponsTaken++;return true;}
+function takeLocalDefenseWeapon(g:Game,u:Unit){
+ if(!u.emergency?.defending||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||u.type!=='worker'||u.militia||!weaponAvailable(g,u.team))return false;
+ const local=armingTarget(g,u);
+ if(!local||!supplyReached(g,u,local.drop,local.spot))return false;
+ const t=g.tribe(u.team),material=(t.items?.steelBlade||0)>0&&t.age>=4?'steelBlade':(t.items?.ironBlade||0)>0?'ironBlade':(t.items?.bronzeBlade||0)>0?'bronzeBlade':undefined;
+ const kind=material||t.blades>0?'swordsman':t.spears>0?'spearman':t.bows>0?'archer':null;
+ if(!kind)return false;
+ if(material)t.items![material]!--; else if(kind==='swordsman')t.blades--; else if(kind==='spearman')t.spears--; else t.bows--;
+ const d=UNITS[kind];
+ deferConstructionForDefense(g,u);
+ u.type=kind;
+ u.militia=true;
+ u.range=d.range;
+ u.bladeMaterial=material;
+ u.dmg=material?materialBladeDamage(t.age,material):weaponDamage(kind,t.age);
+ u.rof=d.rof;
+ u.emergency.autoArmed=true;
+ completeWeaponKit(g,u);
+ defenseMobilizationStatus(g).weaponsTaken++;
+ return true;
+}
 function armForLocalDefense(g:Game,u:Unit,foes:Unit[],dt:number){if(u.type!=='worker'||isDependent(g,u)||u.hp<u.maxHp*DEFENSE_RULES.healthyFraction||!u.emergency?.defending||!weaponAvailable(g,u.team))return false;if(takeLocalDefenseWeapon(g,u))return false;if(u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture'||foes.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.armingDangerMetres))return false;const target=armingTarget(g,u);if(!target)return false;if(!u.emergency.rush&&u.emergency.rallyHall===undefined)u.target=null;u.order='move';u.tx=target.spot.x;u.tz=target.spot.z;u.workReason='Defense horn — walking to the cache to take an available weapon';g.steer(u,dt);return true;}
 
 /** Mobilize once without movement or damage, so impact notifications cannot recurse. */

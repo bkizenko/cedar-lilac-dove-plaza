@@ -1,0 +1,402 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/post-defense-construction.test.mjs scripts/stab3-builders.test.mjs scripts/construction-{auto-dispatch,ownership,plans,queue-audit,queue,queue-ui}.test.mjs scripts/directed-construction.test.mjs scripts/capture-construction-intent.test.mjs scripts/handover-construction-intent.test.mjs
+TAP version 13
+# (node:4793) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real surrender clears former player construction intent and strict save works before/after release
+ok 1 - real surrender clears former player construction intent and strict save works before/after release
+  ---
+  duration_ms: 9989.23675
+  type: 'test'
+  ...
+# Subtest: rejected distant surrender retains the exact owner construction intent and physical goods
+ok 2 - rejected distant surrender retains the exact owner construction intent and physical goods
+  ---
+  duration_ms: 6002.474333
+  type: 'test'
+  ...
+# (node:4825) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Build now finds a farther available adult before the nearest-two limit, preserving both nearer paid makers
+ok 3 - Build now finds a farther available adult before the nearest-two limit, preserving both nearer paid makers
+  ---
+  duration_ms: 615.37725
+  type: 'test'
+  ...
+# Subtest: automatic Build now keeps loaded materials and direct exploration intact and explains when no adult is free
+ok 4 - automatic Build now keeps loaded materials and direct exploration intact and explains when no adult is free
+  ---
+  duration_ms: 451.724959
+  type: 'test'
+  ...
+# Subtest: an explicitly selected paid maker remains protected rather than silently replacing the selection with a free adult
+ok 5 - an explicitly selected paid maker remains protected rather than silently replacing the selection with a free adult
+  ---
+  duration_ms: 360.938208
+  type: 'test'
+  ...
+# Subtest: Build now reuses an unpaid queue owner for the same site and preserves other queued projects
+ok 6 - Build now reuses an unpaid queue owner for the same site and preserves other queued projects
+  ---
+  duration_ms: 737.885875
+  type: 'test'
+  ...
+# (node:4826) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+ok 7 - direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+  ---
+  duration_ms: 590.827208
+  type: 'test'
+  ...
+# Subtest: audit runs once per second, reconstructs real orders, and changes no serialized state
+ok 8 - audit runs once per second, reconstructs real orders, and changes no serialized state
+  ---
+  duration_ms: 449.170208
+  type: 'test'
+  ...
+# Subtest: pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+ok 9 - pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+  ---
+  duration_ms: 365.5885
+  type: 'test'
+  ...
+# Subtest: completion releases every actual builder with no invented building slot limit
+ok 10 - completion releases every actual builder with no invented building slot limit
+  ---
+  duration_ms: 351.576833
+  type: 'test'
+  ...
+# Subtest: save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+ok 11 - save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+  ---
+  duration_ms: 692.399333
+  type: 'test'
+  ...
+# Subtest: existing other shared work retains ownership and prevents a second executor
+ok 12 - existing other shared work retains ownership and prevents a second executor
+  ---
+  duration_ms: 405.571834
+  type: 'test'
+  ...
+# Subtest: actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+ok 13 - actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+  ---
+  duration_ms: 1232.225292
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# [hearthwild save] rejected: !num(n)||n<0||n>100000
+# (node:4829) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unpaid plans reserve layout but give no collision, vision, capacity, territory or salvage
+ok 14 - unpaid plans reserve layout but give no collision, vision, capacity, territory or salvage
+  ---
+  duration_ms: 600.527833
+  type: 'test'
+  ...
+# Subtest: saved plans charge once when supplied and finish through actual worker construction
+ok 15 - saved plans charge once when supplied and finish through actual worker construction
+  ---
+  duration_ms: 893.896916
+  type: 'test'
+  ...
+# Subtest: plans respect terrain and knowledge; storms permit layout but delay funding
+ok 16 - plans respect terrain and knowledge; storms permit layout but delay funding
+  ---
+  duration_ms: 393.596541
+  type: 'test'
+  ...
+# Subtest: pause survives save; smaller affordable plans can start without double spending
+ok 17 - pause survives save; smaller affordable plans can start without double spending
+  ---
+  duration_ms: 669.135084
+  type: 'test'
+  ...
+# Subtest: a plan waits for a clear footprint and never creates an obstacle around a resident
+ok 18 - a plan waits for a clear footprint and never creates an obstacle around a resident
+  ---
+  duration_ms: 348.335542
+  type: 'test'
+  ...
+# Subtest: malformed plan payments are rejected; old paid construction loads without another bill
+ok 19 - malformed plan payments are rejected; old paid construction loads without another bill
+  ---
+  duration_ms: 675.572209
+  type: 'test'
+  ...
+# Subtest: balanced workers gather timber for a plan and complete it without repeated orders
+not ok 20 - balanced workers gather timber for a plan and complete it without repeated orders
+  ---
+  duration_ms: 1400.41325
+  type: 'test'
+  location: 'scripts/construction-plans.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    [{"order":"gather","reason":"Cutting up the fallen tree","carry":18},{"order":"idle","reason":"Growing up — supported by the village","carry":0},{"order":"gather","reason":"Cutting up the fallen tree","carry":26},{"order":"gather","reason":"Cutting up the fallen tree","carry":12}]
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (scripts/construction-plans.test.mjs:56:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: metal costs are paid too, and a deferred food-cost building preserves meal reserves
+ok 21 - metal costs are paid too, and a deferred food-cost building preserves meal reserves
+  ---
+  duration_ms: 372.716666
+  type: 'test'
+  ...
+# (node:4831) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unavailable clearing site retains three queues without self-waking over 90 ticks
+ok 22 - an unavailable clearing site retains three queues without self-waking over 90 ticks
+  ---
+  duration_ms: 2.159333
+  type: 'test'
+  ...
+# Subtest: the shared-route food reserve can deny a whole crew without interrupting productive workers
+ok 23 - the shared-route food reserve can deny a whole crew without interrupting productive workers
+  ---
+  duration_ms: 0.941708
+  type: 'test'
+  ...
+# Subtest: blocked higher-priority clearing yields to the next site without reordering, then retries when reachable
+ok 24 - blocked higher-priority clearing yields to the next site without reordering, then retries when reachable
+  ---
+  duration_ms: 1.793208
+  type: 'test'
+  ...
+# Subtest: full clearing workspots keep the prior job intact and a priority edit wakes the queue immediately
+ok 25 - full clearing workspots keep the prior job intact and a priority edit wakes the queue immediately
+  ---
+  duration_ms: 0.322791
+  type: 'test'
+  ...
+# Subtest: direct Build now still promotes its site, interrupts once, and reports the order
+ok 26 - direct Build now still promotes its site, interrupts once, and reports the order
+  ---
+  duration_ms: 0.506584
+  type: 'test'
+  ...
+# (node:4832) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual site control renders High/Normal/Low, selected priority, queue action and modifier instructions without mutation
+ok 27 - actual site control renders High/Normal/Low, selected priority, queue action and modifier instructions without mutation
+  ---
+  duration_ms: 581.931375
+  type: 'test'
+  ...
+# Subtest: actual builder panel shows current, queued, paused and material-waiting states with real edit actions
+ok 28 - actual builder panel shows current, queued, paused and material-waiting states with real edit actions
+  ---
+  duration_ms: 392.076333
+  type: 'test'
+  ...
+# Subtest: empty builder selections and foreign or completed sites are hidden; a real pending extension remains actionable
+ok 29 - empty builder selections and foreign or completed sites are hidden; a real pending extension remains actionable
+  ---
+  duration_ms: 347.1315
+  type: 'test'
+  ...
+# [PLUGIN_TIMINGS] Your build spent 95% of 4.1s inside plugin hooks (3.9s).
+# Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+#   - construction-ui-contract transform (94%, 3.8s, 740 calls)
+# See https://rolldown.rs/reference/InputOptions.checks\#plugintimings for more details.
+# Subtest: actual React construction controls await native stable-ID commands, preserve paid queues and reject stale session results
+ok 30 - actual React construction controls await native stable-ID commands, preserve paid queues and reject stale session results
+  ---
+  duration_ms: 6760.2385
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…
+# (node:4849) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: multiple pending sites reserve no actors until selected, then only one instantaneous job
+ok 31 - multiple pending sites reserve no actors until selected, then only one instantaneous job
+  ---
+  duration_ms: 608.949083
+  type: 'test'
+  ...
+# Subtest: paused or unfundable queue entries stay pending while ready work proceeds without free payment
+ok 32 - paused or unfundable queue entries stay pending while ready work proceeds without free payment
+  ---
+  duration_ms: 417.145666
+  type: 'test'
+  ...
+# Subtest: player priority then village focus then explicit list order select the next site
+ok 33 - player priority then village focus then explicit list order select the next site
+  ---
+  duration_ms: 728.132333
+  type: 'test'
+  ...
+# Subtest: pause, resume, reorder and removal preserve paid projects and pending intent
+ok 34 - pause, resume, reorder and removal preserve paid projects and pending intent
+  ---
+  duration_ms: 362.661084
+  type: 'test'
+  ...
+# Subtest: two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+ok 35 - two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+  ---
+  duration_ms: 1592.140875
+  type: 'test'
+  ...
+# Subtest: explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+ok 36 - explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+  ---
+  duration_ms: 459.324083
+  type: 'test'
+  ...
+# (node:4863) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct construction overrides a locked food job and finishes a physically reachable storehouse
+ok 37 - direct construction overrides a locked food job and finishes a physically reachable storehouse
+  ---
+  duration_ms: 590.492625
+  type: 'test'
+  ...
+# Subtest: a loaded builder delivers first, retains the instruction in a save, then funds and builds once
+ok 38 - a loaded builder delivers first, retains the instruction in a save, then funds and builds once
+  ---
+  duration_ms: 811.561292
+  type: 'test'
+  ...
+# Subtest: the chosen builder walks out of an unpaid footprint before it becomes solid
+ok 39 - the chosen builder walks out of an unpaid footprint before it becomes solid
+  ---
+  duration_ms: 397.765375
+  type: 'test'
+  ...
+# Subtest: missing materials remain explicit and direct orders never provide free buildings
+ok 40 - missing materials remain explicit and direct orders never provide free buildings
+  ---
+  duration_ms: 349.031333
+  type: 'test'
+  ...
+# Subtest: food preservation keeps the next age timber reserve rather than silently burning it
+ok 41 - food preservation keeps the next age timber reserve rather than silently burning it
+  ---
+  duration_ms: 335.987292
+  type: 'test'
+  ...
+# (node:4868) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: player-to-NPC handover discards only unpaid queue intent after preserving paid batch and guarded third-party custody
+ok 42 - player-to-NPC handover discards only unpaid queue intent after preserving paid batch and guarded third-party custody
+  ---
+  duration_ms: 2693.749208
+  type: 'test'
+  ...
+# paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":55.50000000000052,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[4472]},"buildOrder":4472,"progress":1,"militia":false,"spears":1,"wood":117}
+# paid hut completed {"time":54.1000000000005,"order":"idle","job":null,"reason":"Assigned to this construction","queue":{"sites":[704]},"buildOrder":704,"progress":1,"militia":false,"spears":1,"wood":117}
+# (node:4877) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid direct hut resumes after stand-down on shared routes
+ok 43 - paid direct hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 4305.340125
+  type: 'test'
+  ...
+# Subtest: paid queued hut resumes after stand-down on shared routes
+ok 44 - paid queued hut resumes after stand-down on shared routes
+  ---
+  duration_ms: 1683.7335
+  type: 'test'
+  ...
+# Subtest: paid direct hut resumes after stand-down on legacy routes
+ok 45 - paid direct hut resumes after stand-down on legacy routes
+  ---
+  duration_ms: 1288.267958
+  type: 'test'
+  ...
+# Subtest: saving during a weapon loan preserves the site without reserving a builder or charging twice
+ok 46 - saving during a weapon loan preserves the site without reserving a builder or charging twice
+  ---
+  duration_ms: 4787.9855
+  type: 'test'
+  ...
+# Subtest: pause during an alarm prevents automatic reassignment to the hut
+ok 47 - pause during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 1689.135041
+  type: 'test'
+  ...
+# Subtest: remove during an alarm prevents automatic reassignment to the hut
+ok 48 - remove during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 1666.239708
+  type: 'test'
+  ...
+# Subtest: food during an alarm prevents automatic reassignment to the hut
+ok 49 - food during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 1665.67775
+  type: 'test'
+  ...
+# Subtest: lost site during an alarm prevents automatic reassignment to the hut
+ok 50 - lost site during an alarm prevents automatic reassignment to the hut
+  ---
+  duration_ms: 1685.676166
+  type: 'test'
+  ...
+# Subtest: an actual raider interrupts construction through combat and the entire walk back
+ok 51 - an actual raider interrupts construction through combat and the entire walk back
+  ---
+  duration_ms: 1233.768916
+  type: 'test'
+  ...
+# (node:4894) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+ok 52 - STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+  ---
+  duration_ms: 690.28825
+  type: 'test'
+  ...
+# Subtest: STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+ok 53 - STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+  ---
+  duration_ms: 573.166083
+  type: 'test'
+  ...
+# Subtest: STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+ok 54 - STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+  ---
+  duration_ms: 0.116042
+  type: 'test'
+  ...
+# Subtest: STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+ok 55 - STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+  ---
+  duration_ms: 380.613209
+  type: 'test'
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 54
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80546.768209
+exit 1

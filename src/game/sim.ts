@@ -3268,6 +3268,7 @@ export class Game {
       const next=job==="auto"?null:job==="hunt"?"food":job;
       units=units.filter(u=>{
         if(!hasCivilianReturn(this,u))return true;
+        pauseConstructionQueue(this,u);
         u.job=next;
         u.jobLock=next!==null;
         u.foodRole=job==="food"||undefined;
