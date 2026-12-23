@@ -2,7 +2,13 @@
 
 **Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use an isolated campaign in the main game. World tools affect the active save. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub c84ee027 · Mac 6a33213e · [Play](http://127.0.0.1:8126/) · release 2026-12-23T00-30-13-794Z. Five chunks passed bundle smoke. Server logged the release switch.
+**Playable checkpoint** · GitHub 2458afcd · Mac f9e0c141 · [Play](http://127.0.0.1:8126/) · release 2026-12-23T00-57-47-114Z. Five chunks passed bundle smoke. Server logged the release switch.
+
+## Raid recovery · matched replay
+
+- [x] 2458afcd · Moderate casualties can work outside immediate danger during food crises. Healthy food and water workers can stay on task away from the fight when two armed responders are already engaging each attacker. A local group of four can fill gaps with moderately injured adults against one reachable attacker. Children and adults at or below quarter health are excluded from that relief group. History separates alarm shelter from routine rest or weather cover on new samples.
+- [x] Normal Rapid, seed 123456, 512×, no grants or injected raiders. To isolate defense, both runs used the earlier water module from bf056212 and preceded kitchen recovery integration. The first four raid waves matched. At 5141 seconds both had 22 people and 18 adults below half health in shelter. At 5363 the original had 18 sheltered and zero food, versus 11 sheltered and 88 food. Original lost at 5532.5. Patched sample at 5538 had 21 people, two food and no sea raiders. At 5743 it had 20 people and 247 food. No single change within the defense patch has been isolated. 23 checks across shelter, horn, history and paid kitchen recovery passed with integrated code. Typecheck and local publish passed.
+- [ ] Replay multiple seeds on the integrated release. Check risk to people sent back to work, winter recovery and repeat raids. The older build’s year 10 starvation is reproduced. The owner's year 35 downturn remains unexplained.
 
 ## Population decline · investigate with Claude
 
