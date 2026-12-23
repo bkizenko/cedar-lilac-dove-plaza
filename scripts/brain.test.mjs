@@ -5,7 +5,7 @@ import '../src/game/strategy/instinct.ts';
 import {mulberry32} from '../src/game/rng.ts';
 const heart=x=>({free:1,safe:.7,people:.6,might:.5,plenty:.7,renown:.4,honour:.5,rule:.6,win:1.4,star:'plenty',...x});
 const GREAT={futures:2200,ahead:9,blur:.12},ABLE={futures:900,ahead:7,blur:.35},DULL={futures:250,ahead:4,blur:.65};
-const person=(id,n,x={})=>({id,pop:16,food:14,land:16,wild:9,beds:20,ore:0,metal:0,wares:8,arms:2,tools:0,walls:0,renown:0,towns:1,smith:false,over:-1,alive:true,bold:.4,broken:0,far:id?.3:0,quiet:0,trust:Array(n).fill(0),grudge:Array(n).fill(0),pact:Array(n).fill(false),met:Array(n).fill(true),seat:Array(n).fill(true),hold:.6,fallen:0,store:0,water:0,road:0,cash:0,prized:0,river:false,tin:0,tinOre:0,...x});
+const person=(id,n,x={})=>({id,pop:16,food:14,land:16,room:30,wild:9,beds:20,ore:0,metal:0,wares:8,arms:2,tools:0,walls:0,renown:0,towns:1,smith:false,over:-1,alive:true,bold:.4,broken:0,far:id?.3:0,quiet:0,trust:Array(n).fill(0),grudge:Array(n).fill(0),pact:Array(n).fill(false),met:Array(n).fill(true),seat:Array(n).fill(true),hold:.6,fallen:0,store:0,water:0,road:0,cash:0,prized:0,river:false,tin:0,tinOre:0,...x});
 const world=(...xs)=>({p:xs.map((x,i)=>person(i,xs.length,x))});
 const plan=(w,h,m=GREAT,seed=1,slice=1e9)=>{const t=thinker(w,0,h,m,PLAIN_CRAFT,seed);while(t.think(slice)>0);return t.plan();};
 const line=p=>p.steps.map(a=>a.v+(a.to>=0?a.to:'')).join(' ');

@@ -25,12 +25,13 @@ import type {MindFacts} from '../mind/core';
 import './instinct';
 import {chooseStar,nearness,type Star,PLAIN_CRAFT,can,keyOf,forecastOf,liking,might,oddsOf,outcome,purposes,thinker,type Act,type Craft,type Heart,type Mindset,type People,type Plan,type Purpose,type Sketch,type Verb} from './imagine';
 import {farmToolRequirement} from '../farmTools';
-import {unrestOf} from '../rulersRuntime';
+import {unrestOf,expansionParty} from '../rulersRuntime';
 import {rivalStorageTarget} from '../rivalDevelopment';
 import {fieldWater,planDitch} from '../irrigation';
 import {roadSurfaced} from '../routeWear';
 import {roadIssue} from '../forces/roads';
 import {holdsTinLode} from '../bronze';
+import {survey,type Offer} from './land';
 import {carryOut,orderWork,workTin,fieldsToWater,waysOf,held,knownLodes,likelyGround,tell,type Lode,type Scene} from './orders';
 import {MARGIN_MAX,SEEN,doing,ensureStrategy,strategyOf,type Course,type Good,type Pursuit,type Step,type StrategyTeam} from './state';
 
@@ -53,7 +54,7 @@ export const witOf=(g:Game,team:number)=>.5+.5*abilityOf(g,team);
 /** A lesser ruler imagines a few futures, close by, peopled with strangers it misjudges; a great one many, far ahead, and knows its neighbours. */
 export function mindsetOf(g:Game,team:number):Mindset{const a=witOf(g,team),r=rulerOf(g,team)?.ruler,patient=r?clamp01(r.traits.prudence/100):.5;return{futures:Math.round(250+2200*a*a),ahead:Math.round(4+8*(.55*a+.45*patient)),blur:Math.round((.65-.55*a)*100)/100};}
 
-type Look={w:Sketch;ids:number[];lodes:Lode[];metal:Good;scene:Scene};
+type Look={offers:Offer[];w:Sketch;ids:number[];lodes:Lode[];metal:Good;scene:Scene};
 const landOf=(f:MindFacts,factor:number)=>f.pop*factor*f.fieldArea/Math.max(.5,f.fieldNeed);
 /** The world as this ruler believes it to be, itself first. */
 export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Look|null{
@@ -64,11 +65,12 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Lo
  const over=(id:number)=>{const x=dominations(g).find(q=>q.phase==='active'&&q.subject===id);return x?ids.indexOf(x.overlord):-1;},pacts=agreementsOf(g).filter(a=>a.kind==='pact'&&a.status==='standing');
  const allied=(a:number,b:number)=>pacts.some(p=>p.a===a&&p.b===b||p.a===b&&p.b===a),ore=(holder?:number)=>Math.min(BRAIN.oreCap,lodes.filter(l=>l.reach&&(holder===undefined?l.holder===undefined||l.leave:l.holder===holder&&!l.leave)).reduce((s,l)=>s+l.amount,0)/BRAIN.metalUnit);
  const guard=(pop:number,power:number)=>Math.max(0,power-.35*.6*pop*.55),year=yearSecondsOf(g.state);
+ const views=survey(g,team,home,walkers,metal as 'copper'|'iron');
  const watered=fieldsToWater(g,team),ways=waysOf(g,team);
- const me:People={id:team,pop:f.pop,food:f.foodSeconds/(year/2)*f.pop,land:landOf(f,factor),wild:BRAIN.wild,beds:f.beds,ore:ore(),metal:held(g,team,metal)/BRAIN.metalUnit,wares:((tr.wood||0)+(tr.stone||0))/BRAIN.wareUnit,arms:guard(f.pop,societyPower(g,team,false)),
+ const me:People={id:team,pop:f.pop,food:f.foodSeconds/(year/2)*f.pop,land:landOf(f,factor),room:landOf(f,factor)+views.home.land,wild:Math.max(3,views.home.wild),beds:f.beds,ore:ore(),metal:held(g,team,metal)/BRAIN.metalUnit,wares:((tr.wood||0)+(tr.stone||0))/BRAIN.wareUnit,arms:guard(f.pop,societyPower(g,team,false)),
   tools:clamp01(adults.filter(u=>u.farmTool==='copperTools'||u.farmTool==='ironTools').length/Math.max(1,adults.length*.6)),walls:1.2*f.ringClosed,hold:1-clamp01((unrestOf(g,team)?.value??40)/100),fallen:0,store:clamp01(g.stockCap(team)/Math.max(1,rivalStorageTarget(g,team))),
   water:watered.length?watered.filter(b=>fieldWater(g,b).kind!=='dry').length/watered.length:0,road:clamp01(ways.filter(roadSurfaced).length/Math.max(1,Math.min(3,ways.length))),cash:0,prized:0,river:watered.some(b=>fieldWater(g,b).kind==='dry'&&planDitch(g,team,b).ok),tin:held(g,team,'tin')/BRAIN.tinUnit,tinOre:0,
-  cannot:['cash','digTin',...((t?.goodwill??0)>=10?['feast' as const]:[]),...(ways.some(k=>!k.surface&&roadIssue(g,team,k.id)===null)?[]:['road' as const]),...(f.age>=1?[]:['buyTin' as const])],renown:1.5*(f.own.civicWorks??0),towns:f.halls,smith:farmToolRequirement(g,f.age>=2?'ironTools':'copperTools',team)===null,over:over(team),alive:true,bold:rulerOf(g,team)?.ruler?rulerOf(g,team)!.ruler!.traits.boldness/100:.5,broken:0,far:0,
+  cannot:['cash','digTin',...(now-(tr.lastSettlement||0)<(expansionParty(g,team,true)?.cooldown??1800)&&tr.lastSettlement||f.halls>=5?['settle' as const]:[]),...((t?.goodwill??0)>=10?['feast' as const]:[]),...(ways.some(k=>!k.surface&&roadIssue(g,team,k.id)===null)?[]:['road' as const]),...(f.age>=1?[]:['buyTin' as const])],renown:1.5*(f.own.civicWorks??0),towns:f.halls,smith:farmToolRequirement(g,f.age>=2?'ironTools':'copperTools',team)===null,over:over(team),alive:true,bold:rulerOf(g,team)?.ruler?rulerOf(g,team)!.ruler!.traits.boldness/100:.5,broken:0,far:0,
   trust:row(j=>j?societyRelation(g,team,ids[j]).trust:0),grudge:row(j=>j?societyRelation(g,team,ids[j]).grievance:0),pact:row(j=>j>0&&allied(team,ids[j])),met:row(()=>true),
   seat:row(j=>j>0&&!!knownSettlementSite(g,ids[j],team)&&!war.considered.some(x=>x.target===ids[j]&&/not known|ceasefire|peace|far|already invading|puppet|allied|recovering|no land route/i.test(x.why??''))),quiet:Math.max(0,Math.ceil((warBegins(g,team)-now)/(year/2)))};
  // what failed lately is not counted on again until some time has gone by
@@ -77,11 +79,11 @@ export function look(g:Game,team:number,f:MindFacts,t:StrategyTeam|undefined):Lo
   const id=r.subject,conf=r.observedAt>0?confidenceAt(r,now):0,rel=societyRelation(g,team,id),stock=observedPartnerStock(g,team,id)?.stock,pop=Math.max(4,3+1.2*r.structures);
   // an army nobody has seen is guessed from the size of the place, never taken for nothing
   const power=Math.max(r.defensePower,1+.3*r.structures)*(1+.3*(1-conf));
-  return{id,pop,food:stock?(stock.food??pop)/6:pop*.7,land:Math.max(pop*.4,r.fields*7),wild:BRAIN.wild,beds:pop*1.2,ore:ore(id),metal:(stock?.[metal as 'copper']??0)/BRAIN.metalUnit,wares:stock?((stock.wood??0)+(stock.stone??0))/BRAIN.wareUnit:pop*.3,arms:guard(pop,power),
+  return{id,pop,food:stock?(stock.food??pop)/6:pop*.7,land:Math.max(pop*.4,r.fields*7),room:Math.max(pop*.4,r.fields*7)+10,wild:BRAIN.wild,beds:pop*1.2,ore:ore(id),metal:(stock?.[metal as 'copper']??0)/BRAIN.metalUnit,wares:stock?((stock.wood??0)+(stock.stone??0))/BRAIN.wareUnit:pop*.3,arms:guard(pop,power),
    tools:0,walls:clamp01(r.defensePower/12)*.4,hold:.6,fallen:0,store:.5,water:0,road:0,cash:0,prized:0,river:false,tin:((stock as {tinOre?:number}|undefined)?.tinOre??(holdsTinLode(g,id)&&conf>0&&(g.tribe(id)?.age??0)>=1?6:0))/2/BRAIN.tinUnit,tinOre:0,renown:0,towns:Math.max(1,r.halls),smith:(g.tribe(id)?.age??0)>=1&&conf>0,over:over(id),alive:true,bold:t?.temper[id]??.4,broken:0,far:clamp01((r.observedAt>0?Math.hypot(r.x-home.x,r.z-home.z):700)/BRAIN.farMetres),
    // how they feel about us is read from how things stand between us; what they feel about each other, from pacts and wars we have heard of
    trust:row(j=>j===0?rel.trust:0),grudge:row(j=>j===0?rel.grievance:0),pact:row(j=>j!==i+1&&allied(id,ids[j])),met:row(()=>true),seat:row(()=>true),quiet:0} satisfies People;})]};
- return{w,ids,lodes,metal,scene:{g,team,f,t:t!,home,walkers,adults,year}};
+ return{offers:views.offers,w,ids,lodes,metal,scene:{g,team,f,t:t!,home,walkers,adults,year}};
 }
 export function phrase(g:Game,s:{v:Verb;to?:number},metal:string):string{
  const o=nameOf(g,s.to);
@@ -100,6 +102,13 @@ function because(g:Game,L:Look,steps:readonly Act[],p:Purpose,metal:string):stri
 
 /** Said as the ruler would say it. */
 export const aimWords=(s:Star|undefined)=>({dominion:'rule every people',crossroads:'be friend and market to every people',plenty:'be the greatest and best fed people',legacy:'raise works no one will forget'})[s??'plenty'];
+/** Which of the places our scouts have seen would serve us best? Each is lived in for some years in the imagination. Whether to go at all is weighed afterwards, against everything else. */
+function choosePlace(g:Game,team:number,L:Look,t:StrategyTeam){
+ const me=L.w.p[0];delete t.place;delete me.site;if(!L.offers.length){me.cannot=[...(me.cannot??[]),'settle'];return;}
+ const mind=mindsetOf(g,team),heart=heartOf(g,team,t.star),seed=hash32('place',g.state.seed,team,Math.floor(g.state.time)),years=Array(6).fill({v:'rest',to:-1}) as Act[];let top=-1;
+ for(const o of L.offers){const site={land:o.land,wild:o.wild,ore:Math.min(BRAIN.oreCap,o.ore/BRAIN.metalUnit),tin:Math.min(12,o.tin/BRAIN.tinUnit/2),far:clamp01(o.away/BRAIN.farMetres)},w:Sketch={...L.w,p:[{...me,site},...L.w.p.slice(1)]};
+  const v=liking(forecastOf(w,0,[{v:'settle',to:-1},...years],t.craft,{...mind,ahead:7},seed,40,t.star).mean,heart);if(v>top){top=v;me.site=site;t.place={x:o.x,z:o.z,why:`${o.best}, ${Math.round(o.away)} m away`};}}
+}
 type Thought={for:string;t:ReturnType<typeof thinker>;L:Look;heart:Heart;mind:Mindset;seed:number;why:string;news:boolean};
 /** Thoughts in progress are not saved: a ruler interrupted by a reload begins the thought again. */
 const thoughts=new WeakMap<object,Map<number,Thought>>();
@@ -110,6 +119,7 @@ function begin(g:Game,team:number,L:Look,t:StrategyTeam,why:string,news=false){
  const stale=!t.star||t.starBy!==t.rulerId||g.state.time-(t.starAt??0)>held&&(t.near??0)<=(t.starFrom??0)+.05||(t.near??0)<(t.starFrom??0)*.5;
  if(stale){const pick=chooseStar(L.w,0,heartOf(g,team),t.craft,mind,hash32('star',g.state.seed,team,Math.floor(g.state.time)),t.starBy===t.rulerId?undefined:t.star);t.starAt=g.state.time;t.starBy=t.rulerId;t.starFrom=pick.near;
  if(pick.star!==t.star){tell(g,team,t,`${t.star?`gave up trying to ${aimWords(t.star)} and now means`:'means'} to ${aimWords(pick.star)}`);t.star=pick.star;t.told=0;}}
+ choosePlace(g,team,L,t);
  const heart=heartOf(g,team,t.star),seed=hash32('think',g.state.seed,team,Math.floor(g.state.time));
  busyMinds(g).set(team,{for:t.rulerId,t:thinker(L.w,0,heart,mind,t.craft,seed),L,heart,mind,seed,why,news});
 }
@@ -128,8 +138,8 @@ function resolve(g:Game,team:number,t:StrategyTeam,x:Thought){
   if(now.every((q,i)=>t.steps[t.at+i].to===undefined||q.to>0)&&can(L.w,0,now[0])&&hope<=liking(forecastOf(L.w,0,now,t.craft,mind,seed^0x77,120,heart.star).mean,heart)+BRAIN.better){t.thoughtAt=g.state.time;return;}}
  t.steps=acts.map((a,i):Step=>({v:a.v,...(a.to>=0?{to:L.ids[a.to]}:{}),why:because(g,L,acts,why[i],L.metal)}));t.at=0;t.thoughtAt=g.state.time;
  t.hope=hope;
- const s=t.steps,rest=s.slice(1).map(q=>phrase(g,q,L.metal)).filter((q,i,l)=>q!==l[i-1]&&!(i===0&&q===phrase(g,s[0],L.metal))).slice(0,3),alt=plan.other&&phrase(g,{v:plan.other.a.v,...(plan.other.a.to>=0?{to:L.ids[plan.other.a.to]}:{})},L.metal);
- tell(g,team,t,`${x.why}resolved to ${phrase(g,s[0],L.metal)}, ${s[0].why}${rest.length?`; then ${rest.join(', then ')}`:''}${alt?`. The other thought was to ${alt}`:''}`,s[0].to);
+ const s=t.steps,spot=t.place&&acts.some(a=>a.v==='settle')?`. The new town is for ${t.place.why}`:'',rest=s.slice(1).map(q=>phrase(g,q,L.metal)).filter((q,i,l)=>q!==l[i-1]&&!(i===0&&q===phrase(g,s[0],L.metal))).slice(0,3),alt=plan.other&&phrase(g,{v:plan.other.a.v,...(plan.other.a.to>=0?{to:L.ids[plan.other.a.to]}:{})},L.metal);
+ tell(g,team,t,`${x.why}resolved to ${phrase(g,s[0],L.metal)}, ${s[0].why}${rest.length?`; then ${rest.join(', then ')}`:''}${alt?`. The other thought was to ${alt}`:''}${spot}`,s[0].to);
  start(g,team,t,L);
 }
 function measure(L:Look,t:StrategyTeam):StrategyTeam['seen']{const q=L.w.p[0],to=t.steps[t.at]?.to,j=to===undefined?-1:L.ids.indexOf(to);return{land:t.steps[t.at]?.v==='search'?L.lodes.filter(l=>l.reach).length:q.land,arms:q.arms,metal:q.metal,trust:j>0?q.trust[j]:0,towns:q.towns,beds:q.beds,tools:q.tools,walls:q.walls,renown:q.renown,wares:q.wares,hold:q.hold,store:q.store,water:q.water,road:q.road,tin:q.tin};}

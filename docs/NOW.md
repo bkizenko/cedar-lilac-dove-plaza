@@ -10,6 +10,8 @@ A serious game that starts as survival and grows into city, war, empire, diploma
 
 ## The rule behind every feature
 
+Boris's examples are symptoms, not feature requests. For anything new, think through every society, every biome, every system it touches, and what happens when it runs out. Do that without being asked. The design behind it is `docs/WORLD-DESIGN.md`.
+
 Everything must close this loop, or it is decoration:
 
 **need → notice → decide → get → make → use → wear out or run short → need again**
@@ -21,7 +23,7 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 | Place | What | State |
 |---|---|---|
 | `main` | The game Boris plays. Codex works here | None of the new ruler work is in it |
-| `claude/grand-strategy` at `d9260fee` | Ruler brains | Works in tests. Not ready |
+| `claude/grand-strategy`, latest | Ruler brains, scouts who judge land | Codex can test it. Not ready to merge |
 | `claude/models-ages` at `66664571` | Art and models | Concepts only |
 | `claude/fix-freezes` at `a487b1d4` | Speed fix | Never merged |
 
@@ -38,8 +40,9 @@ Before building anything, answer: Who needs it? How do they notice? What do they
 
 - Metal tools are in the fields 13 to 18% of the time and barely wear.
 - 57 kinds of made goods cannot be traded. In the last two worlds checked, no trade was completed.
-- New towns are only considered within about 150 m, and fish, ore, clay and trade routes are ignored.
-- Rulers were trained believing metal tools grow more food. They only speed the work. Retrain.
+- Rulers now hear what places up to 760 m away offer, but in two 8-year worlds none chose to found a town there. When a test forced one, the party left and the town stood (one world, people 7% ahead 2.5 years later, which could be luck).
+- World 42 got worse in the latest version: one people fell from 27 to 7 by year 8, with wars. Cause unknown.
+- One world's save was rejected around year 5 in an earlier run (`validObservedSettlements`). Not seen since. Cause unknown.
 - Nobody has been seen making bronze yet. The missing tin smelting step was added but not seen working.
 - In one world a late-arriving people reached zero again. Last cause unknown.
 - Only 6 years checked. Collapse around year 35 is not solved.
@@ -50,9 +53,9 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 
 **These steps fix the world, not the choices.** Never script what a ruler does. Give it true facts and real consequences, and let it decide.
 
-1. **Land worth moving for.** Scouts report what a place offers. Rulers compare it with home and send settlers any distance they can feed. *Done when* civs in test worlds found towns on fish, ore or good soil far from home, and the reason is in the ruler's log.
-2. **Tools that matter.** The person doing the work holds the tool. It wears, breaks and gets replaced. *Done when* metal tools are in use most of the working day and replacements get made.
-3. **Trade from real shortage.** Places differ in what they have. Every useful good can be traded. *Done when* every test world completes trades in several kinds of goods, each filling a real shortage.
+1. **Land worth moving for.** *Under way: scouting, comparing and travelling are in. Rulers still do not choose it.* Scouts report what a place offers. Rulers compare it with home and send settlers any distance they can feed. *Done when* civs in test worlds found towns on fish, ore or good soil far from home, and the reason is in the ruler's log.
+2. **Tools that matter.** Each tool's worth comes from how much faster the real one was, never from telling rulers to use it. The person doing the work holds the tool. It wears, breaks and gets replaced. *Done when* metal tools are in use most of the working day and replacements get made.
+3. **Trade from real shortage.** Peoples come to depend on each other, as in the Bronze Age, so losing a partner hurts and several shocks at once can bring down many. Some luck in who holds what. Places differ in what they have. Every useful good can be traded. *Done when* every test world completes trades in several kinds of goods, each filling a real shortage.
 4. **Bronze needs tin, start to finish.** *Done when* a rival is seen getting tin, smelting it, casting bronze and using it.
 5. **Retrain and pressure-test.** Famine, no copper, strong neighbour, lost town, dead ruler. *Done when* the choices make sense to Boris reading the log.
 6. **Towns that run themselves.** Second and third towns, and the player's own on Auto, use the same brain. *Done when* a third town grows with nobody touching it.
@@ -76,7 +79,7 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 - Ways to win for everyone, not just the player: domination, and something beyond a self-sustaining colony on another planet. Boris is unsure about a science win
 
 **Land, goods and life**
-- Biomes that play differently: clay and mudbrick in deserts, local building materials
+- Every biome plays differently, so a strategy that won last game may fail in the next. Clay and mudbrick in deserts, local building materials
 - People inventing uses for what is around them
 - More cash crops, luxury goods, farm colonies
 - Clear cause for every hardship. No unexplained starvation
@@ -87,6 +90,7 @@ Boris agreed to this order on 2026-12-23. Do one. Finish it. Then the next.
 - Cities that change with time: more floors, districts, ports, walls, renovation
 - Later eras that add things to do, from `claude/EVERY-ERA-2026-12-22.md`
 - A document per era and per government with its gains and troubles
+- Settlements ranked inside each realm by output, people, births and growth, and societies ranked internationally (Codex, asked 2026-12-23)
 - Missing real-world institutions: Claude owes Boris the list
 - Empire at larger scales, up to other planets
 
@@ -100,8 +104,9 @@ Older requests: `claude/MASTER-LEDGER-2026-12-05.md`. It predates much of the cu
 
 ## Who does what
 
-- **Claude:** thinking systems, rules of the world, design, art. Files: `src/game/strategy/*`, `societyRuntime.ts`, `rival*.ts`, `rulersRuntime.ts`, `victory.ts`, `irrigation.ts`, `megafauna.ts`, and settlement choice in `communities.ts`.
-- **Codex:** combat controls, long playtests, graphs, small fixes on `main`, then one later era at a time.
+- **Claude:** thinking systems, rules of the world, design, art. Files: `src/game/strategy/*`, `societyRuntime.ts`, `rival*.ts`, `rulersRuntime.ts`, `victory.ts`, `irrigation.ts`, `megafauna.ts`, settlement choice in `communities.ts`, all trade (Codex handed it over 2026-12-23), and why and when rulers fight or give in.
+- **Codex:** how fights are commanded and fought, long playtests, testing Claude's branch, rankings and graphs, small fixes on `main`. Later eras wait.
+- **Between them:** GitHub issue #4 is the shared inbox. Claude leads.
 
 ## How every work session runs
 
@@ -117,4 +122,6 @@ Stop and ask Boris only for: anything going into `main`, deleting anything on hi
 
 ## Waiting on Boris
 
+- The code and the Claude/Codex inbox on GitHub are public. Keep them public?
+- Should Claude run on its own on a schedule? It uses his plan's allowance.
 - "Animal pens get bu..." was cut off. What happens to them?

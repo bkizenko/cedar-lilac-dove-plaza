@@ -8,12 +8,12 @@
  * No Game import, no Math.random, no clock. */
 import {clamp01,makeRng} from '../rulerCore';
 
-export type People={id:number;/** persons */pop:number;/** stores, in half-years of one person's food */food:number;/** persons the fields can feed */land:number;/** persons the wild can feed */wild:number;beds:number;
+export type People={id:number;/** persons */pop:number;/** stores, in half-years of one person's food */food:number;/** persons the fields can feed */land:number;/** persons the good ground within reach of home could ever feed: when it is full, more hands grow nothing */room:number;/** persons the wild can feed */wild:number;beds:number;
  /** metal in the ground they can dig */ore:number;metal:number;/** timber, stone and made wares */wares:number;arms:number;/** 0..1 of hands with metal tools */tools:number;walls:number;renown:number;towns:number;/** knows how to work metal into arms */smith:boolean;
  /** index of the people that rules them, or -1 */over:number;alive:boolean;/** 0..1 how ready to use force */bold:number;broken:number;/** 0 near .. 1 far, from the thinker */far:number;trust:number[];grudge:number[];pact:boolean[];met:boolean[];/** whose hall we could march on: seen, and no truce in the way */seat:boolean[];/** half-years before any host may be raised */quiet:number;
  /** 0..1 how willingly the people follow: it is what sets hands to work and what a ruler falls without */hold:number;/** times a ruler was thrown down */fallen:number;
  /** 0..1 safe storage against spoilage and bad years */store:number;/** 0..1 watered fields */water:number;/** 0..1 roads between its places */road:number;/** land under a crop grown to sell */cash:number;
- /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered */prized:number;river:boolean;tin:number;tinOre:number;/** things these people have no means to do */cannot?:readonly Verb[]};
+ /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered */prized:number;river:boolean;tin:number;tinOre:number;/** the country its next settlers would go to, as its scouts describe it */site?:{land:number;wild:number;ore:number;tin:number;far:number};/** things these people have no means to do */cannot?:readonly Verb[]};
 export type Sketch={p:People[];/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
 /** What this people has learned about its own hands: 1 is as expected. */
 export type Craft={till:number;dig:number;search:number;war:number;trade:number};
@@ -57,8 +57,8 @@ export function can(w:Sketch,i:number,a:Act):boolean{
  if(o&&(!o.alive||a.to===i||!q.met[a.to]))return false;
  switch(a.v){
   case 'dig':return q.ore>=1;case 'tools':return q.smith&&q.metal>=1&&q.tools<.95;case 'search':return true;
-  case 'house':return q.beds<q.pop*1.8;case 'till':return q.land+q.wild<q.pop*2.2;case 'wall':return q.walls<1.5;case 'build':return q.wares>=6;
-  case 'settle':return q.pop>=18&&q.food>.5*q.pop&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
+  case 'house':return q.beds<q.pop*1.8;case 'till':return q.land<q.room-.5&&q.land+q.wild<q.pop*2.2;case 'wall':return q.walls<1.5;case 'build':return q.wares>=6;
+  case 'settle':return q.pop>=12&&q.food>.5*q.pop&&q.wares>=6&&q.towns<6;case 'arm':return q.arms<men(q)*1.6;case 'master':return !q.smith&&q.metal>=1.5&&q.wares>=4&&q.food>.35*q.pop;
   case 'store':return q.store<.95;case 'water':return q.river&&q.water<.95;case 'road':return (q.towns>1||w.p.length>1)&&q.road<.95;
   case 'cash':return q.prized>0&&q.cash<.5*q.land;case 'feast':return q.food>.6*q.pop&&q.hold<.95;case 'digTin':return q.tinOre>=.5;case 'buyTin':return !!o&&o.tin>=.3&&o.trust[i]>-.25&&(q.wares>=3||spareFood(q)>=3);
   case 'trespass':return !!o&&o.ore>=1&&!q.pact[a.to];
@@ -79,7 +79,7 @@ export function acts(w:Sketch,i:number):Act[]{
 export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):number{
  const q=w.p[i],L=hands(q),work=EFFORT*L*(1+.15*q.road),o=a.to>=0?w.p[a.to]:undefined;
  switch(a.v){
-  case 'till':q.land+=work*.9*craft.till;return EFFORT;
+  case 'till':q.land=Math.max(q.land,Math.min(q.room,q.land+work*.9*craft.till));return EFFORT;
   case 'house':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.beds+=work*.7+m;return EFFORT;}
   case 'craft':q.wares+=work*.8;return EFFORT;
   case 'search':if(rng()<.4*craft.search)q.ore+=30;{const k=q.seat.findIndex((s,j)=>!s&&j!==i&&w.p[j].alive);if(k>=0&&rng()<.35)q.seat[k]=true;}return .15;
@@ -89,7 +89,10 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'tools':{const per=.35*L,m=Math.min(q.metal,work*.6,(1-q.tools)*per),b=Math.min(m,q.tin*8);q.metal-=m;q.tin-=b/8;q.tools=Math.min(1,q.tools+(m+.4*b)/Math.max(1,per));return EFFORT*.6;}
   case 'wall':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.walls=Math.min(1.5,q.walls+(work*.5+m)/(10+.5*q.pop));return EFFORT;}
   case 'build':{const m=Math.min(q.wares,work);q.wares-=m;q.renown+=m/20/((1+q.renown)*(1+q.renown));q.hold=Math.min(1,q.hold+.05);return EFFORT;} // a great work shows a house that can feed and order many hands, and its people take pride in it
-  case 'settle':q.land+=6;q.wild+=6;q.beds+=6;q.food-=.3*q.pop;q.towns++;q.hold=Math.min(1,q.hold+.03);return EFFORT;
+  case 'settle':{const s=q.site??{land:5,wild:4,ore:0,tin:0,far:.25};q.food-=(.15+.25*s.far)*q.pop;q.wares-=4;
+   if(rng()<.3*s.far)return EFFORT; // a long road does not always end where it was meant to
+   // new ground is broken over years; the wild food, the ore and the room are there from the first day
+   q.land+=.25*s.land;q.room+=s.land;q.wild+=s.wild;q.beds+=5;q.ore+=s.ore;q.tinOre+=s.tin;q.towns++;delete q.site;return EFFORT;}
   case 'store':{const m=Math.min(q.wares,work*.5);q.wares-=m;q.store=Math.min(1,q.store+(work*.5+m)/(5+.4*q.pop));return EFFORT;}
   case 'water':q.water=Math.min(1,q.water+work/(7+.45*q.pop));return EFFORT;
   case 'road':{const m=Math.min(q.wares,work*.3);q.wares-=m;q.road=Math.min(1,q.road+(work*.7+m)/(8+4*q.towns));return EFFORT;}
@@ -115,7 +118,7 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
    q.pop*=1-(won?.05:.14)*hard;q.hold=clamp01(q.hold+(won?.06:-.14)*hard);q.arms*=1-(won?.15:.45)*hard;
    if(!won){o!.pop*=1-.05*hard;o!.arms*=1-.15*hard;return EFFORT*hard;}
    if(a.v==='raid'){for(const k of ['food','metal','wares'] as const){const n=o![k]*.35;o![k]-=n;q[k]+=n;}o!.pop*=.95;o!.arms*=.85;return EFFORT*hard;}
-   q.pop+=o!.pop*.35;q.land+=o!.land*.6;q.wild+=o!.wild*.5;q.beds+=o!.beds*.6;if(o!.smith)q.smith=true;q.ore+=o!.ore;q.metal+=o!.metal*.6;q.food+=o!.food*.5;q.wares+=o!.wares*.5;q.towns+=o!.towns;q.tin+=o!.tin*.6;q.tinOre+=o!.tinOre;q.cash+=o!.cash*.6;q.prized=Math.max(q.prized,o!.prized);
+   q.pop+=o!.pop*.35;q.land+=o!.land*.6;q.room+=o!.room;q.wild+=o!.wild*.5;q.beds+=o!.beds*.6;if(o!.smith)q.smith=true;q.ore+=o!.ore;q.metal+=o!.metal*.6;q.food+=o!.food*.5;q.wares+=o!.wares*.5;q.towns+=o!.towns;q.tin+=o!.tin*.6;q.tinOre+=o!.tinOre;q.cash+=o!.cash*.6;q.prized=Math.max(q.prized,o!.prized);
    // the conquered do not love their new master; roads and settlers bind them, a far garrison does not
    q.hold=clamp01(q.hold-.35*(1-.5*q.road)*o!.pop/Math.max(1,q.pop));o!.alive=false;o!.pop=0;
    for(let k=0;k<w.p.length;k++)if(k!==i&&w.p[k].alive){warm(w.p[k],i,-.15,.12);if(w.p[k].over===a.to)w.p[k].over=i;}
@@ -126,12 +129,12 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
 /** Half a year passes for one people: it eats what it grew, and grows or starves. */
 export function live(w:Sketch,i:number,busy:number,rng:()=>number){
  const q=w.p[i];if(!q.alive)return;q.quiet--;const L=hands(q),bad=rng()<.1?.6+.25*q.water:.9+.2*rng();
- const fields=(q.land-q.cash)*(1+.12*q.water)*(1+.25*q.tools)+q.wild; // the game's own yields: a ditch 12%, metal tools 25%
+ const fields=(q.land-q.cash)*(1+.12*q.water)+q.wild; // a ditch adds an eighth to a harvest; metal tools save hands, they do not make corn
  q.food+=Math.min(fields,Math.max(0,L*(1-busy)-.3*q.cash)*GRAIN)*bad-q.pop;q.food-=Math.max(0,q.food)*.08*(1-.8*q.store);
- q.land+=.03*L;q.beds+=.02*L;q.wares+=.03*L+q.cash*q.prized*.45*(1+.4*q.road)*bad;q.water*=.985;q.road*=.985;q.store*=.99;
+ q.land=Math.max(q.land,Math.min(q.room,q.land+.03*L));q.beds+=.02*L;q.wares+=.03*L+q.cash*q.prized*.45*(1+.4*q.road)*bad;q.water*=.985;q.road*=.985;q.store*=.99;
  // how the people feel about being ruled: fed, housed, proud and near their ruler, or hungry, overworked, crowded and far
  const ease=.42+.22*clamp01(q.food/(1.2*q.pop))+.18*q.renown/(q.renown+1.5)+.1*clamp01(q.wares/q.pop)-(busy>.3?.06:0)-(q.food<=0?.3:0)-(q.over>=0?.1:0)-.05*Math.max(0,q.towns-1)*(1-.8*q.road);q.hold+=(clamp01(ease)-q.hold)*.25;
- if(q.hold<.3&&rng()<(.3-q.hold)*1.6){q.fallen++;q.hold=.5;q.wares*=.7;q.food*=.75;q.arms*=.8;if(q.towns>1){q.towns--;q.pop*=.8;q.land*=.8;q.beds*=.85;}} // thrown down; the outlying places go their own way
+ if(q.hold<.3&&rng()<(.3-q.hold)*1.6){q.fallen++;q.hold=.5;q.wares*=.7;q.food*=.75;q.arms*=.8;if(q.towns>1){q.towns--;q.pop*=.8;q.land*=.8;q.room*=.75;q.beds*=.85;}} // thrown down; the outlying places go their own way
  if(q.over>=0){const o=w.p[q.over];if(!o.alive)q.over=-1;else{for(const k of ['food','metal','wares'] as const){const n=Math.max(0,q[k])*.12;q[k]-=n;o[k]+=n;}warm(q,q.over,-.03,.05);if(might(q)*1.2>might(o))q.over=-1;}}
  if(q.food<0){q.pop-=Math.min(.35*q.pop,-q.food*.5);q.food=0;}
  else if(q.pop<q.beds&&q.food>.25*q.pop)q.pop=Math.min(q.beds,q.pop*(1.03+.1*clamp01(q.food/(1.5*q.pop)))); // well-fed homes fill faster
@@ -188,12 +191,12 @@ function guess(w:Sketch,me:number,blur:number,rng:()=>number):Sketch{
  return c;
 }
 /** Instinct: a small network trained by self-play (scripts/train-instinct). It says what a seasoned ruler with this heart would probably do next; the search then thinks for itself. */
-export const FEATURES={self:30,goal:12,aim:9};
+export const FEATURES={self:35,goal:12,aim:9};
 const lg=(x:number)=>Math.log1p(Math.max(0,x));
 export function senses(w:Sketch,me:number,h:Heart):number[]{
  const q=w.p[me],m=men(q);let n=0,dread=0,prey=0,subj=0,best=0;for(let j=0;j<w.p.length;j++){const o=w.p[j];if(j===me||!o.alive)continue;n++;if(o.over===me)subj++;const d=oddsOf(w,j,me)*(1-clamp01(o.trust[me]))*(o.pact[me]?.2:1);if(d>dread)dread=d;const a=oddsOf(w,me,j);if(a>prey)prey=a;best=Math.max(best,o.pop);}
  let t=0;for(const k of KEYS)t+=h[k];
- return [lg(q.pop)/4,q.food/(q.pop+1),(q.land+q.wild)/(q.pop+1),q.beds/(q.pop+1),lg(q.ore)/4,lg(q.metal)/3,q.wares/(q.pop+1),q.arms/(m+1),q.tools,q.walls,q.renown/(q.renown+1.5),lg(q.towns),+q.smith,+(q.over>=0),q.broken/(1+q.broken),Math.max(0,q.quiet)/4,q.hold,q.store,q.water,q.road,q.cash/(q.land+1),q.prized,+q.river,lg(q.tin),lg(q.tinOre),n/4,dread,prey,subj/3,q.pop/(q.pop+best+1),
+ return [lg(q.pop)/4,q.food/(q.pop+1),(q.land+q.wild)/(q.pop+1),q.beds/(q.pop+1),lg(q.ore)/4,lg(q.metal)/3,q.wares/(q.pop+1),q.arms/(m+1),q.tools,q.walls,q.renown/(q.renown+1.5),lg(q.towns),+q.smith,+(q.over>=0),q.broken/(1+q.broken),Math.max(0,q.quiet)/4,q.hold,q.store,q.water,q.road,q.land/(q.room+1),q.prized,+q.river,lg(q.tin),lg(q.tinOre),n/4,dread,prey,subj/3,q.pop/(q.pop+best+1),+!!q.site,(q.site?.land??0)/10,(q.site?.wild??0)/10,lg(q.site?.ore??0)/4,q.site?.far??0,
   ...KEYS.map(k=>4*h[k]/t),...STARS.map(s=>+(h.star===s))].slice(0,FEATURES.self+KEYS.length+STARS.length);
 }
 export function regards(w:Sketch,me:number,a:Act):number[]{

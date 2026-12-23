@@ -13,6 +13,7 @@ import { soilQuality } from "./ecology";
 import { settlementGround,settlementWater } from "./settlements/siteQuality";
 import { rivalKnowsFn } from "./rivalDevelopment";
 import { expansionParty, partyRisk } from './rulersRuntime';
+import { strategyOf } from './strategy/state';
 import { noteSettlement } from './societyRuntime';
 import { hasTaskCommitment } from './workCommitments';
 import { refugeeAI } from './refugees';
@@ -42,15 +43,20 @@ export function communityResidency(g:Game,team:number){
   return {rows,unassigned};
 }
 function settlementSite(g: Game, u: Unit, expanding: boolean) {
+  const place = expanding ? strategyOf(g.state, u.team)?.place : undefined; // the country the ruler has in mind
+  if (place) { const found = siteAround(g, u, place, 0, true); if (found) return found; }
+  return siteAround(g, u, u, expanding ? 90 : 25, expanding);
+}
+function siteAround(g: Game, u: Unit, about: { x: number; z: number }, inner: number, expanding: boolean) {
   const known = rivalKnowsFn(g,u.team);
   let best: { x: number; z: number } | null = null,
     score = -Infinity;
   for (let ring = 1; ring <= 4; ring++)
     for (let i = 0; i < 16; i++) {
       const angle = (i * Math.PI) / 8 + u.id,
-        r = (expanding ? 90 : 25) + ring * 16,
-        x = u.x + Math.sin(angle) * r,
-        z = u.z + Math.cos(angle) * r;
+        r = inner + ring * 16,
+        x = about.x + Math.sin(angle) * r,
+        z = about.z + Math.cos(angle) * r;
       const spot = g.findOpenSpot(x, z, "townhall", u.team);
       if (!spot || g.height(spot.x, spot.z) < g.waterAt(spot.x,spot.z) + 0.6) continue;
       if (expanding && !known(spot.x,spot.z)) continue;
@@ -70,14 +76,15 @@ function settlementSite(g: Game, u: Unit, expanding: boolean) {
         (n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 40 &&
           (!expanding||known(n.x,n.z)&&g.workBoard.connected(g,spot.x,spot.z,n.x,n.z)),
       ).length;
-      if (!food || wood < 2) continue;
+      const fish = expanding ? g.state.fish.filter((n) => n.amount > 0 && Math.hypot(n.x - spot.x, n.z - spot.z) < 60 && known(n.x, n.z)).length : 0;
+      if (!food && !fish || wood < 2) continue;
       // Rebuilding refugees can fall back to local survival ground; planned
       // expansion waits for a surveyed, inhabitable catchment.
       const ground=settlementGround(g,spot,expanding?known:()=>true);
       if(expanding&&!ground.usable)continue;
       const fresh=settlementWater(g,spot,u.team,expanding?known:()=>true);
       if(expanding&&g.state.survivalVersion===1&&!fresh)continue;
-      const value = Math.min(6,food)*2 + Math.min(8,wood) + soilQuality(g,spot.x,spot.z)*3
+      const value = Math.min(6,food+2*fish)*2 + Math.min(8,wood) + soilQuality(g,spot.x,spot.z)*3
         + Math.min(8,ground.open)*.7 + Math.min(6,ground.fertile)*1.3
         + (fresh?8-fresh.distance/15:0) - ring;
       if (value > score) {

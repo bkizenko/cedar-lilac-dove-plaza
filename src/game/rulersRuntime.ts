@@ -1,7 +1,7 @@
 import {civicPressure,foodUnrestShare} from './settlements/civicLife';
 /** Runtime glue for the rulers lane. One call from Game.step. Off unless worldOptions.rulersVersion===1 (set for new games).
  * Old saves have no `rulers` field and no option: nothing happens. Pure state in/out lives in rulersState.ts. */
-import {goodwillOf} from './strategy/state';
+import {goodwillOf,doing} from './strategy/state';
 import type {Game} from './sim';
 import {initRulers,stepRulersYear,rulersOf,type RulersState,type Ward,type WardReturn,type Gathering} from './rulersState';
 import {familyStage,familyFeatures,kinshipEffectScale} from './familyScale';
@@ -299,9 +299,10 @@ export function expansionParty(g:Game,team:number,raw=false):PartyPlan|null{
  const sends=d.mode==='settle'||d.mode==='migrate',tier=st(g).rulers?.societies[String(team)]?.civ.polity.tier??'band',gate=ERA_REACH[tier];
  const crew=Math.max(2,Math.min(gate.crew,2+Math.round((d.drive-.8)*2))),cooldown=Math.round(Math.max(900,Math.min(3600,gate.slow*1800/Math.max(.5,d.drive))));
  const council=raw?null:settleGate(g,team); // society decision layer: a founding party leaves only under a settle plan
- const allow=sends&&(council?council.allow:true);
+ // a ruler who has resolved to send families needs no further push
+ const resolved=doing(g.state,team,'settle'),allow=(sends||resolved)&&(council?council.allow:true);
  // Standing provisioning exists only where the polity is organised: the leader carries 3 provisions per head, taken from the home pantry, never conjured.
- return {allow,mode:d.mode,crew,cooldown,rations:gate.organised?crew*3:0,
+ return {allow,mode:d.mode,crew,cooldown,rations:gate.organised||resolved?crew*3:0,
   minReserve:d.mode==='migrate'?300:600,why:allow?[...d.why,...(gate.crew<4?[gate.note]:[])]:sends&&council?[council.why,...d.why]:['the society stays at home',...d.why]};
 }
 
