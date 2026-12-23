@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {Game} from '../src/game/sim.ts';
 import {mulberry32} from '../src/game/rng.ts';
-import {seededRandom,csvRow,CSV_FIELDS,makeWitness,runSeed} from './year100-witness.mjs';
+import {seededRandom,csvRow,CSV_FIELDS,makeWitness,runSeed,checkpoint} from './year100-witness.mjs';
 test('checkpoint RNG matches native sequence and can resume exactly',()=>{
  const native=mulberry32(123456),rng=seededRandom(123456);
  for(let i=0;i<100;i++)assert.equal(rng.next(),native());
@@ -40,4 +41,41 @@ test('real Full Auto bounded witness writes reloadable checkpoint and a separate
   assert.equal(readFileSync(join(first,'seed-5.checkpoint.json'),'utf8'),before);
   assert.ok(readFileSync(join(second,'seed-5.csv'),'utf8').includes('"resume"'));
  }finally{rmSync(first,{recursive:true,force:true});rmSync(second,{recursive:true,force:true});}
+});
+
+test('witness keeps real ruler resolutions, not rejected alternatives, and links a later invasion across reloads',()=>{
+ const tribes=[{id:0,name:'A',alive:true,food:100,age:0},{id:1,name:'B',alive:true,food:20,age:1}];
+ const mind={steps:[{v:'rest'}],at:0,stepAt:1,deeds:[]};
+ const g={state:{time:0,yearLength:600,tribes,units:[],buildings:[],strategy:{teams:{1:mind}}},isFoe:()=>false,finished:()=>true,attemptBirth:()=>false,applyCombatDamage:()=>{},stepSlice(){this.state.time++;}};
+ let w=makeWitness(g);
+ mind.deeds.push({t:1,text:'resolved to rest, because it is winter. The other thought was to raid A'});g.stepSlice();
+ assert.equal(w.events.filter(e=>e.kind==='ruler-conflict-resolution').length,0);
+ mind.steps=[{v:'raid',to:0}];mind.stepAt=2;mind.deeds.push({t:2,text:'resolved to raid A, to take supplies'});g.stepSlice();
+ assert.equal(w.events.filter(e=>e.kind==='ruler-conflict-resolution').length,1);
+ // A restored mind's rotating log need not still contain that earlier deed.
+ mind.steps=[{v:'rest'}];mind.deeds=[];const savedEvidence=w.events;const loaded={...g,stepSlice(){this.state.time++;}};
+ w=makeWitness(loaded,savedEvidence);
+ loaded.state.rivalInvasion={campaigns:[{id:4,team:1,target:0,phase:'marching',createdAt:2}]};loaded.stepSlice();
+ assert.equal(w.events.find(e=>e.kind==='invasion-marches').priorResolutions[0].at,2);
+});
+test('strict checkpoint rejects malformed optional telemetry before lenient load and retains rejected raw evidence',()=>{
+ const out=mkdtempSync(join(tmpdir(),'hw-rejected-witness-'));
+ try{
+  const g=new Game();g.reset(5,21);g.enterIsland();
+  const rng=seededRandom(5),path=join(out,'sample.json'),healthy=join(out,'healthy.json');
+  g.state.settlementDemographics={version:1,observedFrom:0,observedThrough:-1,active:[],annual:[]};
+  const {result}=checkpoint(g,rng,path,healthy,true);
+  assert.equal(result.ok,false);assert.equal(result.stage,'strict write');assert.match(result.error,/validSettlementDemographics/);
+  assert.equal(existsSync(path),false);
+  const rejected=JSON.parse(readFileSync(result.rejected,'utf8'));assert.equal(rejected.save.state.settlementDemographics.observedThrough,-1);
+ }finally{rmSync(out,{recursive:true,force:true});}
+});
+test('yearly witness really restores checkpoint and advances a new native game',()=>{
+ const out=mkdtempSync(join(tmpdir(),'hw-reload-yearly-'));
+ try{
+  const r=runSeed(5,1,out,12,undefined,true);
+  assert.equal(r.reloadCount,r.checkpointCount);assert.ok(r.reloadCount>=1);
+  assert.ok(r.simSeconds>0);assert.equal(r.saveFailures.length,0);assert.deepEqual(r.simulationErrors,[]);
+  assert.ok(r.simulationSecondsPerStepWallSecond>0);
+ }finally{rmSync(out,{recursive:true,force:true});}
 });
