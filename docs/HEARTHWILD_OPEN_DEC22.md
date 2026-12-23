@@ -2,7 +2,14 @@
 
 **Next campaign test.** Reproduce thirst beside a stream, then follow the same settlement through a raid and the next harvest. Keep the player's tab untouched. Use an isolated campaign in the main game. World tools affect the active save. No replay identifies the cause of the owner's last loss.
 
-**Playable checkpoint** · GitHub 69226485 · Mac 1057897a · [Play](http://127.0.0.1:8126/) · release 2026-12-22T23-21-51-911Z. Five chunks passed bundle smoke. Server logged the release switch.
+**Playable checkpoint** · GitHub c84ee027 · Mac 6a33213e · [Play](http://127.0.0.1:8126/) · release 2026-12-23T00-30-13-794Z. Five chunks passed bundle smoke. Server logged the release switch.
+
+## Population decline · investigate with Claude
+
+- [x] Menu → History, realm-wide village history and end screen. Select a year, inspect a metric or jump to the biggest within-year population drop. Annual points show the last reading. Up to 24 readings per year for 512 years, including ready and raw food, water, materials, shelter use, deaths and selected events. Earlier saves begin recording when resumed. Test data spans 180 Rapid years. Actual save round trip, corrupt optional history and final losses tested separately.
+- [x] Mountain zoom now limits the lens adjustment at a ridge. Existing physical collision checks still apply. The key speed and pinch tests now expect the current 4× first step and current gesture sensitivity.
+- [ ] Owner reported a Rapid game lasting 180 years, with declines around year 35. Exact cause unknown. A separate unattended Normal Rapid run on the old local build before short-stream integration (Node 22, scripts/first-raid-autonomy.mjs 123456 24600 --natural normal) lost in year 10. At 5090 s it had 22 people, 299 food and six sea raiders. At 5336 s the sample showed 21 people, 18 sheltered, one sea raider, zero food and 126 L. At 5533 s there were zero people, 107 L and 20 fatal hunger records since 5000 s. Inspect dependent share, wounded adults, actual active threat, accessible routes, time to stand down, food stocks and service interruptions. Food job assignments do not establish that anyone worked. Compare on the new release. Do not assume a single raider caused every death.
+- [ ] For vertical cities, compare the scarce protected plot with a cheaper exposed one. Count raid losses, real gates and breaches, family rivalry, prestige, construction and congestion. A household might add a defensible floor, spend on a courtyard, move outside or fund a wall extension. Let falling risk or better access shift growth outward. Avoid an automatic height increase at a population or era threshold. Claude owns the choice logic.
 
 ## December 22 delivery checklist
 
