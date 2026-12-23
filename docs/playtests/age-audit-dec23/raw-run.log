@@ -1,0 +1,8 @@
+{"age":0,"seed":42,"time":614.4000000000061,"wallSeconds":29.344940502999997,"stop":"target","strictSave":"pass","player":7,"deliveries":8,"actualAges":[[0,0],[1,0],[2,0],[3,0]],"saveError":null}
+{"age":1,"seed":42,"time":614.4000000000061,"wallSeconds":28.686495831,"stop":"target","strictSave":"pass","player":8,"deliveries":5,"actualAges":[[0,1],[1,1],[2,1],[3,0]],"saveError":null}
+{"age":2,"seed":42,"time":614.4000000000061,"wallSeconds":25.991890843999993,"stop":"target","strictSave":"pass","player":8,"deliveries":5,"actualAges":[[0,2],[1,2],[2,2],[3,0]],"saveError":null}
+{"age":3,"seed":42,"time":614.4000000000061,"wallSeconds":24.77496489799999,"stop":"target","strictSave":"pass","player":8,"deliveries":6,"actualAges":[[0,3],[1,3],[2,3],[3,0]],"saveError":null}
+{"age":4,"seed":42,"time":614.4000000000061,"wallSeconds":24.998148243000003,"stop":"target","strictSave":"pass","player":8,"deliveries":4,"actualAges":[[0,4],[1,4],[2,4],[3,0]],"saveError":null}
+{"age":5,"seed":42,"time":614.4000000000061,"wallSeconds":25.016261112000006,"stop":"target","strictSave":"pass","player":9,"deliveries":1,"actualAges":[[0,5],[1,5],[2,5],[3,0]],"saveError":null}
+{"age":6,"seed":42,"time":614.4000000000061,"wallSeconds":24.652649353999994,"stop":"target","strictSave":"pass","player":9,"deliveries":1,"actualAges":[[0,6],[1,6],[2,6],[3,0]],"saveError":null}
+{"age":7,"seed":42,"time":614.4000000000061,"wallSeconds":24.85972051799999,"stop":"target","strictSave":"pass","player":9,"deliveries":26,"actualAges":[[0,7],[1,7],[2,7],[3,0]],"saveError":null}

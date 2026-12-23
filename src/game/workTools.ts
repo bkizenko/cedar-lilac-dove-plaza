@@ -47,10 +47,14 @@ export type UnitWorkTools=Partial<Record<WorkToolClass,CarriedWorkTool>>;
 export type WorkToolsUnit=Unit&{workTools?:UnitWorkTools};
 const bestFirst=(cls:WorkToolClass)=>WORK_TOOL_IDS.filter(id=>WORK_TOOLS[id].cls===cls).sort((a,b)=>WORK_TOOLS[b].speed-WORK_TOOLS[a].speed);
 /** Which tool class a gather step uses (null = none). `t` is the resource kind. */
+// Actual hard mineral nodes use a pick; brine, sand and plant/shell
+// collections do not. Retain the existing bare-hand ore pace, not the extra
+// surface-stone penalty, and apply the same finite issued tool to every team.
+const HARD_MINERAL_NODES=new Set(['stone','copper','iron','gold','tin','silverLead','coal','marble']);
 export function toolClassFor(t:string,node:{kind?:string;type?:string}|null|undefined):WorkToolClass|null{
   if(node&&(node.type==='dock'||node.kind==='fish'))return 'fishing';
   if(t==='wood'&&node?.kind==='tree')return 'axe';
-  if(node&&(node.type==='quarry'||node.kind==='stone'))return 'pickaxe';
+  if(node&&(node.type==='quarry'||HARD_MINERAL_NODES.has(node.kind??'')))return 'pickaxe';
   return null;
 }
 /** Issue the best stocked tool of a class to this worker when they hold none (or a worse one that is nearly gone). Returns what they hold. */
