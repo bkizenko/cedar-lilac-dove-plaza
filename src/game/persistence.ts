@@ -34,7 +34,7 @@ import {validFarmToolCargo,reconcileFarmToolCargo} from './farmToolCargo';
 import {validTownEquipmentRuns,reconcileTownEquipment} from './townEquipment';
 import {validHullLossRecovery} from './hullLossRecovery';
 import {validSailingState,reconcileSailRigProjects} from './boatSailing';
-import {fleeceIssue} from './sheep';
+import {fleeceIssue,newFleece} from './sheep';
 import {validSiegeRamState,reconcileSiegeRams} from './siegeRam';
 import {validSitePreparationState,reconcileSitePreparationWorkers} from './sitePreparation';
 import {releaseConstructionWorker} from './constructionOwnership';
@@ -1016,6 +1016,9 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.animalBehaviourVersion!==1)fail("!validAnimalBeh(c.beh,s.time,Math.max(1000,HALF+40))||c.beh!==undefined&&s.anima…");
     if(c.huntDefense!==undefined){const h=c.huntDefense;if(c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunterId<1||h.hunterId>=s.nextId||![h.expiresAt,h.nextAttackAt,h.lastX,h.lastZ].every(num)||h.expiresAt<0||h.expiresAt>s.time+HUNTING_HAZARD_RULES.alertSeconds+.001||h.nextAttackAt<0||h.nextAttackAt>s.time+HUNTING_HAZARD_RULES.attackCooldownSeconds+.001||Math.abs(h.lastX)>HALF+40||Math.abs(h.lastZ)>HALF+40)fail("c.species!=='boar'||c.hp<=0||!obj(h)||!Number.isSafeInteger(h.hunterId)||h.hunte…");}
     if (!["deer", "boar", "goat", "sheep", "horse", "cattle", "donkey", "ox", "pig", "bird", "wolf", ...FAUNA_IDS].includes(c.species)) fail(`wildlife ${c.id}: unknown species ${String(c.species).slice(0,20)}`);
+    // Older population births created wild lambs without a fleece ledger.
+    // Restore zero wool only for this missing field. Invalid existing ledgers still fail.
+    if(c.species==='sheep'&&(s.fauna||c.hp===0&&c.carcass)&&c.fleece===undefined&&s.sheepVersion===1)c.fleece=newFleece();
     {const issue=fleeceIssue(c,s.time)??(c.species==='sheep'&&s.sheepVersion!==1?'sheep without sheepVersion 1':null)??carcassStateIssue(c.carcass,c.species,c.hp,s.time);if(issue)fail(`wildlife ${c.id} ${c.species}: ${issue}`);}
   }
   if(!validCisternState(s))fail("validCisternState");
