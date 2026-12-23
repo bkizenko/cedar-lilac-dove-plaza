@@ -1,3 +1,4 @@
+import {simplifyCerealStock} from './cerealProcessing';
 import {BUILDINGS} from './constants';
 import {foodInventory} from './pantry';
 import {breadExpansionNeed} from './foodCapacity';
@@ -96,7 +97,9 @@ const FOOD_JOBS:readonly ProductionRecipe[]=['cookMeat','cookMeatBulk','cookFish
  * Large societies keep multiple existing kitchens active while small camps
  * continue to use a single ordinary hearth. */
 export function reviewRivalFoodProcessing(g:Game,team:number){
- const t=g.tribe(team);if(!isRivalTeam(team)||!t?.alive||t.animalProcessingVersion!==1)return false;
+ const t=g.tribe(team);if(!isRivalTeam(team)||!t?.alive)return false;
+ // One grain chain for every people. Threshing was folded into the harvest for the player's village alone; rivals went on needing it with four hands at most, and towns of a hundred starved beside thousands of sheaves.
+ simplifyCerealStock(g,team);if(t.animalProcessingVersion!==1)return false;
  let c=reviews.get(g);if(!c||c.state!==g.state){c={state:g.state,teams:new Map()};reviews.set(g,c);}const due=c.teams.get(team)??-Infinity;if(due>g.state.time&&due<=g.state.time+RIVAL_FOOD_PROCESSING_RULES.reviewSeconds)return false;c.teams.set(team,g.state.time+RIVAL_FOOD_PROCESSING_RULES.reviewSeconds);
  const jobs=g.state.production?.projects.filter(p=>p.team===team&&FOOD_JOBS.includes(p.recipe)&&!['complete','lost'].includes(p.phase))||[];
  const workers=g.state.units.filter(u=>u.team===team&&eligible(g,u));
