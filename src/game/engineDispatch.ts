@@ -9,6 +9,7 @@ import {performContactAction} from './encounters';
 import {armTownDefense,rallyEmpireDefense,repelRaider,repelRaiders} from './defense';
 import {ADVISORS,type Advisor,type AdvisorMode} from './advisors';
 import {queueBuildingRepair,pauseBuildingRepair,setBuildingRepairPriority} from './buildingMaintenance';
+import {recallExplorer} from './journeys';
 import {dispatchExploration,recallExploration,answerExplorerColony,type ExplorationOrder} from './explorationParties';
 import {recallPlayerSeaVoyage,answerSeaColony} from './playerSeaVoyages';
 import {orderReclaim} from './settlements/reclaim';
@@ -122,6 +123,7 @@ export type EngineDispatchCommand=
  |{kind:'train-unit';unitType:UnitType;buildingId?:number}
  |{kind:'cancel-recruit';buildingId:number}
  |{kind:'barracks-drill';buildingId:number;count:number;field?:boolean}
+ |{kind:'recall-explorer';unitId:number}
  |{kind:'dispatch-exploration';order:ExplorationOrder}|{kind:'recall-exploration';partyId:number;sea?:boolean}|{kind:'explorer-colony';partyId:number;accept:boolean;sea?:boolean}
  |{kind:'begin-production';plan?:Plan|null;cancelQueued?:boolean;recipe:ProductionRecipe;workplaceId:number;unitId?:number}
  |{kind:'pause-production';projectId:number}|{kind:'resume-production';projectId:number;unitId?:number}
@@ -273,6 +275,11 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    case 'barracks-drill':return g.orderBarracksDrill(command.buildingId,command.count,command.field);
    case 'dispatch-exploration':{applyEngineSelection(g,selection);return dispatchExploration(g,command.order);}
    case 'explorer-colony':return command.sea?answerSeaColony(g,command.partyId,command.accept):answerExplorerColony(g,command.partyId,command.accept);
+   case 'recall-explorer':{
+     const u=g.state.units.find(a=>a.id===command.unitId);
+     if(!u?.expedition||u.expedition.returning||u.order!=='explore'||u.prisoner||u.emergency)return no('Explorer unavailable');
+     return recallExplorer(g,u)?{accepted:true,reason:'Recall ordered'}:no('No reachable home for this explorer');
+   }
    case 'recall-exploration':{const accepted=command.sea?recallPlayerSeaVoyage(g,command.partyId):recallExploration(g,command.partyId);return {accepted,reason:accepted?'Recall ordered':'Party unavailable'};}
    case 'begin-production':{
     if(!integer(command.workplaceId)||(command.unitId!==undefined&&!integer(command.unitId))||typeof command.recipe!=='string'||!Object.hasOwn(PRODUCTION_RECIPES,command.recipe))return no('Invalid recipe or original actor/workplace ID');
@@ -600,6 +607,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'cancel-recruit':{buildingId:id},
   'barracks-drill':{buildingId:id,count:v=>Number.isInteger(v)&&Number(v)>=1&&Number(v)<=20,field:v=>v===undefined||bool(v)},
   'dispatch-exploration':{order:v=>!!v&&typeof v==='object'&&['land','sea'].includes((v as ExplorationOrder).mode)&&Array.isArray((v as ExplorationOrder).members)&&(v as ExplorationOrder).members.length<=6&&(v as ExplorationOrder).members.every(id)&&Number.isFinite((v as ExplorationOrder).provisions)&&((v as ExplorationOrder).hallId===undefined||id((v as ExplorationOrder).hallId))&&((v as ExplorationOrder).crew===undefined||id((v as ExplorationOrder).crew)&&(v as ExplorationOrder).crew!<=6)&&((v as ExplorationOrder).weapon===undefined||['spears','bows','blades'].includes((v as ExplorationOrder).weapon!))},
+  'recall-explorer':{unitId:id},
   'recall-exploration':{partyId:id,sea:v=>v===undefined||bool(v)},
   'begin-production':{plan:v=>v==null||validPlan(v),cancelQueued:v=>v===undefined||bool(v),recipe:v=>typeof v==='string'&&Object.hasOwn(PRODUCTION_RECIPES,v),workplaceId:id,unitId:optionalId},
   'wild-work-control':{projectId:id,paused:bool},

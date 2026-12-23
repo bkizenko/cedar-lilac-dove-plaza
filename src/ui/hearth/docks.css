@@ -34,16 +34,35 @@
 .hw .hw-ctl-badge.t-bad{background:var(--hw-bad)}
 .hw .hw-truncate{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+.hw-clock-row{display:contents}
 /* ---------- clock dock (top right): time, speed, sound, Test lab, menu; Paused beside it; Alerts and News attached under it ---------- */
 .hw .hw-speed{gap:var(--hw-dock-pad);padding:var(--hw-dock-pad);border-radius:var(--hw-r-m)}
 .hw .hw-speed-set{gap:var(--hw-dock-pad)}
 @media (min-width:761px){
  .hw .hw-top-right{position:relative}
  .hw .hw-top-right .hw-notes{position:absolute;right:0;top:calc(100% + var(--hw-u));max-height:max(96px,calc(100dvh - 152px - var(--hw-edge) - var(--hw-mapdock-h) - var(--hw-u)))}
- .hw .hw-top-right .hw-paused{position:absolute;left:auto;top:auto;right:calc(100% + var(--hw-u));bottom:var(--hw-dock-pad);transform:none;min-height:var(--hw-ctl);padding:0 var(--hw-s4);border-radius:var(--hw-ctl-r);white-space:nowrap}
+ /* Only the clock shares a row with stores. The controls below it keep
+    their own width and height, even with World tools or sound folded. */
+ .hw-top-right:has(.hw-time) .hw-clock-row{display:flex;justify-content:flex-end;align-items:center;gap:var(--hw-u);container-type:inline-size;width:100%}
+ .hw-clock-row>.hw-speed{flex:none}
+ .hw .hw-top-right .hw-paused{position:static;order:-1;transform:none;min-height:var(--hw-ctl);padding:0 var(--hw-s4);border-radius:var(--hw-ctl-r);white-space:nowrap}
+ .hw-top-right:not(:has(.hw-time)) .hw-paused{display:none}
+}
+@media (min-width:761px) and (max-width:1350px){
+ .hw .hw-clock-row .hw-paused{display:none}
+ .hw .hw-time-pause{display:block;position:absolute;right:-6px;bottom:-6px;padding:2px;border-radius:50%;background:var(--hw-gold);color:var(--hw-gold-ink)}
+}
+@media (min-width:761px) and (max-width:1150px){
+ .hw .hw-speed,.hw .hw-speed-set,.hw .hw-music{gap:2px}
+ .hw .hw-speed .hw-btn,.hw .hw-speed .hw-fold-min{width:var(--hw-ctl-s);min-width:var(--hw-ctl-s);height:var(--hw-ctl-s);min-height:var(--hw-ctl-s)}
+ .hw .hw-goals{top:164px}
 }
 @media (max-width:760px){
  .hw .hw-top-right .hw-notes{left:66px;right:0;top:124px}
+ .hw .hw-rail{top:154px}
+ .hw .hw-goals{left:80px;top:154px;max-width:calc(100% - 88px)}
+ .hw .hw-speed{max-width:calc(100vw - 144px);overflow-x:auto;scrollbar-width:thin}
+ .hw .hw-speed-set{flex:none}
 }
 
 /* ---------- stores dock (top left): the rail hangs under the resource bar ---------- */

@@ -68,6 +68,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <GameTooltip title={hud.ages[hud.age]+' Age'} description={hud.canAge&&hud.nextAge?`Ready for ${hud.nextAge}`:undefined}><button type="button" className={cx('hw-era',hud.canAge&&'is-ready')} aria-label={`${hud.ages[hud.age]} Age. Open ages`} onClick={onAges}><BookOpen size={20}/><span>{hud.ages[hud.age]}</span></button></GameTooltip>
   </div>}
   {/* The bar always exists: the clock and speed buttons fold into a "Clock" handle, the sound chip folds on its own, and Menu never hides. */}
+  <div className="hw-clock-row">
   <div className="hw-speed" role="group" aria-label="Game speed">
    {f.showPanel&&<span className={cx('hw-speed-set',f.cls)} role="group" aria-label="Speed">
     <IconBtn label={hud.paused?'Resume':'Pause'} tip="Space" active={hud.paused} onClick={()=>engine?.setPaused(!hud.paused)}><Pause size={24}/></IconBtn>
@@ -88,6 +89,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}
+  </div>
   {below}
  </div>;
 }

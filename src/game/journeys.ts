@@ -117,7 +117,7 @@ export function expeditionAI(g: Game, u: Unit, dt: number) {
    if(u.stuckT>5&&g.walkable(u.x,u.z)&&[0,1,2,3,4,5,6,7].some(i=>{const x=u.x+Math.cos(i*Math.PI/4)*12,z=u.z+Math.sin(i*Math.PI/4)*12;return g.withinWorld(x,z,8)&&g.height(x,z)<g.waterAt(x,z)-.1;})&&takeRaftTimber(g,u)){e.raftWork=0;return true;}
   }
   const alert=e.returning?null:expeditionAlert(g,u);
-  if(alert){if(lastAlert.get(u)!==alert&&u.team===0)g.banner(`${u.name||'An explorer'}: ${alert} — Recall from the Explorers panel`,6);lastAlert.set(u,alert);}else lastAlert.delete(u);
+  if(alert){if(lastAlert.get(u)!==alert&&u.team===0)g.banner(`${u.name||'An explorer'}: ${alert} — Open Journeys to recall`,6);lastAlert.set(u,alert);}else lastAlert.delete(u);
   const offShift = !workdayAt(g.state.time,g.dayPhase()*24,yearSecondsOf(g.state)).working;
   if (offShift && !g.state.nightWork && !threat && !e.returning && expeditionProvisionNourishment(u)>2 && distance > 18) {
     u.fatigue = Math.max(0, (u.fatigue || 0) - dt / 15);
