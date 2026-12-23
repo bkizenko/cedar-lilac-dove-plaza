@@ -54,11 +54,14 @@ const mine=(g:Game,type:string)=>g.state.buildings.filter(b=>b.team===0&&matches
 const done=(g:Game,type:string)=>mine(g,type).filter(b=>g.finished(b));
 const hearthFinished=(g:Game)=>done(g,'hearth').length>0;
 /** Wild sheep the village has seen the ground of, reachable on foot from the camp and not too far. Pure read. */
-export function reachableSheep(g:Game,from?:{x:number;z:number}):Critter[]{
+export const reachableSheep=(g:Game,from?:{x:number;z:number})=>reachableStock(g,'sheep',from);
+type SmallStock='sheep'|'goat';
+function reachableStock(g:Game,species:SmallStock,from?:{x:number;z:number}):Critter[]{
  const camp=from??g.campOf(0);if(!camp)return[];
- return g.state.wildlife.filter(a=>a.species==='sheep'&&a.hp>0&&domesticationReady(g,a)&&(g.exploredAt(a.x,a.z)||Math.hypot(a.x-camp.x,a.z-camp.z)<=R.nearRange)&&Math.hypot(a.x-camp.x,a.z-camp.z)<=R.range&&g.workBoard.connected(g,camp.x,camp.z,a.x,a.z));
+ return g.state.wildlife.filter(a=>a.species===species&&a.hp>0&&domesticationReady(g,a)&&(g.exploredAt(a.x,a.z)||Math.hypot(a.x-camp.x,a.z-camp.z)<=R.nearRange)&&Math.hypot(a.x-camp.x,a.z-camp.z)<=R.range&&g.workBoard.connected(g,camp.x,camp.z,a.x,a.z));
 }
 export const sheepInPen=(g:Game,pen:Building)=>(g.state.livestock||[]).filter(a=>a.species==='sheep'&&a.pen===pen.id&&a.hp>0).length;
+const wildPair=(animals:Critter[])=>animals.some(a=>a.id%2===0)&&animals.some(a=>a.id%2===1);
 const woolPens=(g:Game)=>done(g,'pen');
 /** Auto growth asks for a pen when wild sheep are in reach and none stands, and for a fibre workshop once a pen holds sheep (or fleece is waiting). Pure read. */
 export function woolBuildWanted(g:Game):BldType|null{
@@ -74,7 +77,10 @@ export function woolBuildWanted(g:Game):BldType|null{
  }
  const rich=reserveSeconds(g,0)>=R.minReserve2&&g.popCap(0)-g.popNow(0)>=R.spareBeds;
  const pens=mine(g,'pen');
- if(!pens.length){if(!rich)return null;return reachableSheep(g).length&&reserveSeconds(g,0)>=R.minReserve?'pen':null;}
+ if(!pens.length){if(!rich)return null;return reachableSheep(g).length||wildPair(reachableStock(g,'goat'))?'pen':null;}
+ // Once wool production is established, a second pasture can supply milk even when felt is plentiful.
+ if(WOOL5_RULES.herd&&rich&&pens.length===1&&g.finished(pens[0])&&done(g,'fibreWorkshop').length&&
+    sheepInPen(g,pens[0])>=R.seedPair&&wildPair(reachableStock(g,'goat')))return 'pen';
  if(WOOL5_RULES.herd&&pens.length>0&&pens.length<WOOL5_RULES.maxPens&&rich&&pens.every(p=>g.finished(p)&&sheepInPen(g,p)+WOOL5_RULES.fullSlack>=surveyPenPasture(g,p).eligibleCapacity)&&done(g,'fibreWorkshop').length>0&&(items_(g).felt||0)<WOOL5_RULES.feltBelow&&reachableSheep(g).length>=WOOL5_RULES.minWild)return 'pen';
  if(WOOL4_RULES.shops&&WOOL3_RULES.speed){const n=mine(g,'fibreWorkshop').length;
   if(n>=1&&n<WOOL4_RULES.maxShops&&done(g,'fibreWorkshop').length===n&&((items_(g).rawWool||0)+(items_(g).cleanWool||0))>=(WOOL4_RULES.stock[n-1]??1e9)&&reserveSeconds(g,0)>=R.minReserve2)return 'fibreWorkshop';
@@ -103,13 +109,24 @@ export const clockOf=(g:Game)=>{let c=clocks.get(g.state);if(!c){c={review:-Infi
 export const freeHand=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&!u.haulage&&availableToPlanner(u);
 const rank=(u:Unit)=>u.order==='gather'?1:0;
 function tame(g:Game,c:Clock){
- const stock=(p:Building)=>penAnimals(g,p.id).filter(a=>a.species==='sheep');
- const seeded=(p:Building)=>{const h=stock(p);return h.some(a=>a.sex==='male')&&h.some(a=>a.sex==='female');};
- const space=(p:Building)=>!p.keeperPaused&&!seeded(p)&&penPlacesOccupied(g,p.id)+penPlacesReserved(g,p.id)<surveyPenPasture(g,p).eligibleCapacity;
- // WOOL5: a further pen is seeded once the earlier ones breed by themselves
- const pens=woolPens(g),pen=WOOL5_RULES.herd?pens.find(space):(pens[0]&&space(pens[0])?pens[0]:undefined);if(!pen){c.scouts.clear();return;}
- const herd=stock(pen),neededSex=herd.length?(herd[0].sex==='female'?'male':'female'):undefined;
- const wanted=(a:Critter)=>!neededSex||(a.id%2?'female':'male')===neededSex;
+ // Finish one breeding pair per pasture. Never fill a horse pen or override a manual search.
+ const pens=woolPens(g);
+ const hasSheep=pens.some(p=>sheepInPen(g,p)>=2);
+ const hasGoats=pens.some(p=>penAnimals(g,p.id).some(a=>a.species==='goat'));
+ let pen:Building|undefined,species:SmallStock='sheep',neededSex:string|undefined;
+ for(const p of WOOL5_RULES.herd?pens:pens.slice(0,1)){
+  if(p.keeperPaused||p.goatSearch||p.penPolicy==='keep'||penPlacesReserved(g,p.id))continue;
+  const herd=penAnimals(g,p.id),kind=herd[0]?.species;
+  if(kind&&kind!=='goat'&&kind!=='sheep'||herd.some(a=>a.species!==kind))continue;
+  if(penPlacesOccupied(g,p.id)+(kind?1:2)>surveyPenPasture(g,p).eligibleCapacity)continue;
+  if(herd.some(a=>a.sex!==herd[0].sex))continue;
+  neededSex=kind?(herd[0].sex==='female'?'male':'female'):undefined;
+  species=kind??((hasSheep&&!hasGoats||!wildPair(reachableSheep(g,p)))&&wildPair(reachableStock(g,'goat',p))?'goat':'sheep');
+  if(!reachableStock(g,species,p).some(a=>!neededSex||(a.id%2?'female':'male')===neededSex))continue;
+  pen=p;break;
+ }
+ if(!pen){c.scouts.clear();return;}
+ const wanted=(a:Critter)=>a.species===species&&(!neededSex||(a.id%2?'female':'male')===neededSex);
  const calm=calendar(g).phase!==3;
  // a scout that now sees its sheep starts the paid capture
  for(const [id,s] of [...c.scouts]){
@@ -120,7 +137,7 @@ function tame(g:Game,c:Clock){
      (u.order!=='move'&&u.order!=='idle')||Object.values(u.itemCargo||{}).some(n=>n>0)){c.scouts.delete(id);continue;}
   if(g.visibleAt(a.x,a.z)&&Math.hypot(u.x-a.x,u.z-a.z)<=R.sightMetres*2){
    u.order='hold';
-   if(beginHerdTaming(g,pen.id,u.id,'sheep',false,a.id)){c.scouts.delete(id);continue;}
+   if(beginHerdTaming(g,pen.id,u.id,species,false,a.id)){c.scouts.delete(id);continue;}
    c.scouts.delete(id);c.cool.set(id,g.state.time+R.scoutCooldown);u.order='idle';continue;
   }
   if(u.order!=='move'||Math.hypot(u.tx-a.x,u.tz-a.z)>R.sightMetres){u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;g.invalidateRoute(u);}
@@ -130,12 +147,12 @@ function tame(g:Game,c:Clock){
  if(penPlacesOccupied(g,pen.id)+penPlacesReserved(g,pen.id)+1>surveyCap)return;
  if(reserveSeconds(g,0)<R.minReserve||g.tribe(0).food<HERD.tamingFood*3||g.popNow(0)<R.minPop)return;
  // new lambs fill the pen once a pair lives there; capture only while the herd cannot breed by itself
- const sheep=reachableSheep(g,pen).filter(a=>wanted(a)&&!g.state.units.some(u=>u.hp>0&&u.tamingWork?.animal===a.id)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z));
+ const sheep=reachableStock(g,species,pen).filter(a=>wanted(a)&&!g.state.units.some(u=>u.hp>0&&u.tamingWork?.animal===a.id)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z));
  for(const a of sheep){
   const hands=g.state.units.filter(u=>freeHand(g,u)&&(c.cool.get(u.id)??-Infinity)<=g.state.time&&g.workBoard.connected(g,u.x,u.z,a.x,a.z)).sort((x,y)=>rank(x)-rank(y)||Math.hypot(x.x-a.x,x.z-a.z)-Math.hypot(y.x-a.x,y.z-a.z));
   const u=hands[0];if(!u)return;
-  if(g.visibleAt(a.x,a.z)){u.order='hold';if(beginHerdTaming(g,pen.id,u.id,'sheep',false,a.id))return;u.order='idle';continue;}
-  g.interruptMission(u);u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;u.workReason='Walking toward wild sheep to bring them home';g.invalidateRoute(u);
+  if(g.visibleAt(a.x,a.z)){u.order='hold';if(beginHerdTaming(g,pen.id,u.id,species,false,a.id))return;u.order='idle';continue;}
+  g.interruptMission(u);u.order='move';u.tx=a.x;u.tz=a.z;u.target=null;u.node=null;u.workReason='Walking toward wild '+species+' to bring them home';g.invalidateRoute(u);
   c.scouts.set(u.id,{sheep:a.id,until:g.state.time+R.scoutSeconds});return;
  }
 }
@@ -143,7 +160,7 @@ function tame(g:Game,c:Clock){
 function keep(g:Game){
  for(const pen of woolPens(g)){
   if(pen.keeperPaused||pen.penPolicy)continue;
-  if(!penAnimals(g,pen.id).some(a=>a.species==='sheep'))continue;
+  if(!penAnimals(g,pen.id).some(a=>a.species==='sheep'||a.species==='goat'))continue;
   if(g.state.units.some(u=>u.hp>0&&u.tamingWork?.pen===pen.id))continue;
   if(reserveSeconds(g,0)<R.minReserve/2)continue;
   const have=g.state.units.filter(u=>u.hp>0&&u.team===0&&u.husbandryWork?.pen===pen.id&&u.husbandryWork.action==='care').length;
