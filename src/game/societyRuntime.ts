@@ -13,7 +13,7 @@ import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {rivalCanInvest} from './rivalDevelopment';
 import {clamp01} from './rulerCore';
-import {STEP_KIND,stepOf} from './strategy/state';
+import {strategyOf,STEP_KIND,stepOf} from './strategy/state';
 import {DECISION_RULES,enumerate,decide,planFrom,maySpend,type Needs,type Plan,type TargetView,type Decision} from './societyDecisions';
 import {direct,type Director} from './strategicDirector';
 import {recordFromSightings,targetView,exposure,type IntelRecord,type Sighting} from './societyIntel';
@@ -146,8 +146,10 @@ const summary=(dec:Decision,time:number):LastDecision=>({t:time,kind:dec.choice.
  alternatives:dec.alternatives.map(a=>({kind:a.kind,score:a.score,feasible:a.feasible,...(a.blocked?{blocked:a.blocked}:{}),reasons:a.reasons,...(a.target!==undefined?{target:a.target}:{})}))});
 /** The council carries out the ruler's plan (strategy/brain.ts): the everyday plan that serves the step in hand is the one adopted. Only hunger overrules it. */
 function withAim(g:Game,team:number,n:Needs,alts:ReturnType<typeof enumerate>){
- const step=stepOf(g.state,team);if(!step||n.foodSeconds<150)return alts;
- const kind=STEP_KIND[step.v];
+ const step=stepOf(g.state,team),kind=step&&STEP_KIND[step.v];
+ // raiders leave only when the ruler has resolved on it; a council does not start a war by itself
+ if(strategyOf(g.state,team)&&kind!=='raid')alts=alts.map(a=>a.kind==='raid'?{...a,feasible:false,blocked:'the ruler has not resolved on it'}:a);
+ if(!step||n.foodSeconds<150)return alts;
  return alts.map(a=>a.kind===kind&&a.feasible?{...a,score:96,...(step.to!==undefined&&n.targets.some(t=>t.id===step.to)?{target:step.to}:{}),reasons:[`the ruler resolved on it, ${step.why}`,...a.reasons].slice(0,4)}:a.kind==='raid'||a.kind==='ally'||a.kind==='settle'?{...a,score:Math.min(a.score,20)}:{...a,score:Math.min(a.score,70)});
 }
 /** Called by the sim for each rival every tick; acts once per review interval. Returns the decision when one was made. */
