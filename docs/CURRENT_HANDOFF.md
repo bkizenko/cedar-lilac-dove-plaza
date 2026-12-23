@@ -1,5 +1,9 @@
 # Continue Hearthwild here
 
+## Shared agent coordination · 23 December
+
+Boris has approved direct Claude/Codex handoffs. [Agent bridge](AGENT_BRIDGE.md) and [issue #4](https://github.com/bkizenko/cedar-lilac-dove-plaza/issues/4) specify the working inbox. Read new requests, coordinate claims, and report verified results there. Claude nominates independent Codex tasks, with Grok retaining integration sequencing. Claude acknowledgment and local CLI use remain to be verified. No changes to saves or gameplay are required for this bridge.
+
 **21 December 2026.** Read [GAME_BIBLE.md](GAME_BIBLE.md), [FEATURE_LEDGER.md](FEATURE_LEDGER.md) and [PLAYTEST_FINDINGS.md](PLAYTEST_FINDINGS.md). The approved direction is long campaigns across mortal reigns, physical work, accessible controls, different starts and societies, and historical cause and effect before speculative eras. User prefers concise updates with screenshots. The published game is a first increment.
 
 ## Player combat ownership · 23 December
