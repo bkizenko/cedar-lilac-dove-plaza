@@ -103,3 +103,21 @@ test('one raider cannot pin eighteen wounded adults at the hall while stores emp
  second.hp=0;enemy.hp=0;g.state.time+=12;
  for(const v of adults){assert.equal(emergencyResponse(g,v,.1),false);assert.equal(v.shelterId,undefined);}
 });
+
+test('Full Auto in a famine can meet three remaining raiders with four reachable adults each',async()=>{
+ const {g,u,enemy}=fixture();
+ const {tickVillageDefense}=await import('../src/game/defense.ts');
+ g.state.fullAutonomy=true;g.state.campSites=[{team:0,x:0,z:38}];
+ const hall=g.makeBld('townhall',-9,38,0);hall.build=1;hall.hp=hall.maxHp;
+ g.state.buildings.push(hall);g.rebuildWalk();g.workBoard.reset();
+ g.tribe(0).food=0;g.tribe(0).foodLots={};
+ const foes=[enemy,g.spawnUnit('spearman',16,38,3),g.spawnUnit('spearman',17,39,3)];
+ for(const f of foes)f.order='attack';
+ const adults=Array.from({length:18},(_,i)=>g.spawnUnit('worker',6+i%3,35+i%6,0));
+ const child=g.spawnUnit('worker',7,37,0);child.maturesAt=500;
+ for(const v of adults)v.hp=v.maxHp*.42;
+ tickVillageDefense(g);
+ for(const v of [...adults,child,u])emergencyResponse(g,v,.1);
+ for(const f of foes)assert.equal(adults.filter(v=>v.order==='attack'&&v.target===f).length,4);
+ assert.notEqual(child.order,'attack');assert.notEqual(u.order,'attack');
+});

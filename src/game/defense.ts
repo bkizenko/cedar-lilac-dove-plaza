@@ -130,13 +130,15 @@ export function activeRaider(g:Game,e:Unit,team=0){
 /** Reconnaissance alone warns the player but does not provoke an unarmed civilian charge. Explicit repel or actual aggression still triggers defense. */
 function passiveRaidScout(e:Unit){return e.team===3&&e.seaRaid?.plan?.intent==='scout'&&e.order!=='attack'&&e.order!=='attackmove';}
 // Recompute this small relief party on each defence review. Never pull a
-// lone casualty out of cover. An explicit order or a second threat wins.
+// lone casualty out of cover. Full Auto can split a locally superior force against a small raiding party.
 const relief=new WeakMap<Unit,Unit>();
-function coverAgainstLastRaider(g:Game,center:{x:number;z:number},intruders:Unit[]){
- if(intruders.length!==1)return;
- const enemy=intruders[0];
- if(!activeRaider(g,enemy)||passiveRaidScout(enemy)||reserveSeconds(g,0)>=120)return;
- const nearby=g.state.units.filter(u=>u.team===0&&u.hp>u.maxHp*.25&&!u.prisoner&&!u.recalled&&
+function coverAgainstRaid(g:Game,center:{x:number;z:number},intruders:Unit[]){
+ if(!intruders.length||intruders.length>4||reserveSeconds(g,0)>=120)return;
+ if(intruders.length>1&&(!g.state.fullAutonomy||intruders.some(e=>e.team!==3)))return;
+ if(intruders.some(e=>!activeRaider(g,e)||passiveRaidScout(e)))return;
+ const assigned=new Map<Unit,Unit>();
+ for(const enemy of intruders){
+ const nearby=g.state.units.filter(u=>!assigned.has(u)&&!relief.has(u)&&u.team===0&&u.hp>u.maxHp*.25&&!u.prisoner&&!u.recalled&&
   !u.boat&&!u.demobilizing&&!isDependent(g,u)&&!protectedDefenseDuty(u)&&
   !!u.emergency&&u.emergency.rallyHall===undefined&&Math.hypot(u.x-center.x,u.z-center.z)<=DEFENSE_RULES.localMobilizationMetres&&
   Math.hypot(u.x-enemy.x,u.z-enemy.z)<=32&&g.workBoard.connected(g,u.x,u.z,enemy.x,enemy.z));
@@ -144,6 +146,11 @@ function coverAgainstLastRaider(g:Game,center:{x:number;z:number},intruders:Unit
  const score=(u:Unit)=>Number(u.hp>=u.maxHp*.5)*100+Number(u.militia||u.type!=='worker')*40+
    u.hp/u.maxHp*20-Math.hypot(u.x-enemy.x,u.z-enemy.z);
  for(const u of nearby.sort((a,b)=>score(b)-score(a)||a.id-b.id).slice(0,4)){
+  assigned.set(u,enemy);
+ }
+ }
+ // Commit only when every attacker has four reachable adults.
+ for(const [u,enemy] of assigned){
   if(u.hp>=u.maxHp*.5)continue;
   relief.set(u,enemy);
   u.target=enemy;
@@ -210,7 +217,10 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       Math.hypot(b.x-u.x,b.z-u.z)<40&&g.finished(b));
     return defendedSites.some(b=>Math.hypot(b.x-e.x,b.z-e.z)<20);
   });
-  const support=foes.length===1&&relief.get(u)===foes[0]&&u.hp>u.maxHp*.25&&!isDependent(g,u);
+  const reliefTarget=relief.get(u);
+  const support=!!reliefTarget&&foes.includes(reliefTarget)&&u.hp>u.maxHp*.25&&!isDependent(g,u)&&
+    (foes.length===1||g.state.fullAutonomy&&foes.length<=4&&foes.every(e=>e.team===3&&activeRaider(g,e)&&!passiveRaidScout(e)));
+  if(support&&reliefTarget)foes.splice(0,foes.length,reliefTarget);
   if(!support&&canKeepWorking(g,u,foes))foes.length=0;
   if (foes.length && !u.emergency) {
     mobilize(g,u);
@@ -324,7 +334,7 @@ export function tickVillageDefense(g:Game){
    const d=Math.hypot(e.x-center.x,e.z-center.z);
    return d<DEFENSE_RULES.intrusionMetres||e.team===3&&!e.boat&&!e.seaRaidReturn&&e.homeCamp===undefined&&g.walkable(e.x,e.z)&&e.seaRaid?.phase!=='retreat'&&d<=DEFENSE_RULES.localMobilizationMetres||retreatingLootCarrier(e)&&d<=DEFENSE_RULES.localMobilizationMetres;
   });
-  if(intruders.length){automaticVillageCall(g,center,intruders,0);coverAgainstLastRaider(g,center,intruders);}
+  if(intruders.length){automaticVillageCall(g,center,intruders,0);coverAgainstRaid(g,center,intruders);}
  }
 }
 /** Visible hostile actors actually threatening a hall. Naval passers-by are not
