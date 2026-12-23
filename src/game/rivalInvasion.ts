@@ -126,6 +126,8 @@ function targetHall(g:Game,team:number,target:number):Building|undefined{
 export type InvasionChoice={target:number;hall:Building;score:number;ratio:number;need:number;grievance:number;weak:number;distance:number;reason:string};
 export type InvasionAssessment={choice?:InvasionChoice;blocked?:string;considered:{target:number;why:string;score?:number;ratio?:number}[]};
 /** Pure read (apart from refreshing the rival's memory of the player's hall): the best target, or why none. */
+/** The earliest any host of this people may be raised: the world's first war years, and rest after its last campaign. */
+export function warBegins(g:Game,team:number):number{return Math.max(invasionTuning(g).first,g.tribe(team).recoveryUntil||0);}
 export function assessInvasion(g:Game,team:number):InvasionAssessment{
  const T=invasionTuning(g),considered:InvasionAssessment['considered']=[];
  const blocked=(why:string):InvasionAssessment=>({blocked:why,considered});

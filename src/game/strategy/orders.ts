@@ -19,13 +19,21 @@ import {beginCopperStudy,copperStudyIssue} from '../materialStudy';
 import {CIVIC_PRESTIGE_RULES} from '../civicPrestige';
 import {buildingEraIssue} from '../methodGates';
 import {buildingCost} from '../construction';
+import {enableIrrigation,digDitch,fieldWater} from '../irrigation';
+import {routeCorridors,corridorOwner,roadSurfaced} from '../routeWear';
+import {queueRoadSurfacing} from '../forces/roads';
+import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
+import {FOOD_PER_PERSON_SECOND} from '../settlement';
+import {rivalCastBronze} from '../rivalOperations';
+import {beginProduction,productionIssue} from '../production';
+import {BRONZE_RULES} from '../bronze';
 import type {Verb} from './imagine';
 import {DEEDS_MAX,type Good,type Pursuit,type StrategyTeam} from './state';
 
 export const GROUND_METRES=110,DIG_RANGE=420,POST_METRES=150,LODE_METRES=45;
 type P={x:number;z:number};
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
-const nodesOf=(g:Game,good:Good):ResourceNode[]=>good==='copper'?g.state.copper:good==='iron'?g.state.iron:g.state.stones;
+const nodesOf=(g:Game,good:Good):ResourceNode[]=>good==='tin'?[]:good==='copper'?g.state.copper:good==='iron'?g.state.iron:g.state.stones;
 const nameOf=(g:Game,t:number)=>g.tribe(t)?.name??'another people';
 const others=(g:Game,team:number)=>g.state.tribes.filter(t=>t&&t.id!==team&&t.id!==3&&t.alive);
 export function tell(g:Game,team:number,t:StrategyTeam,text:string,other?:number){(t.deeds??=[]).push({t:g.state.time,text});if(t.deeds.length>DEEDS_MAX)t.deeds.shift();remember(g,team,'plan',text,other);}
@@ -56,7 +64,7 @@ export function likelyGround(g:Game,team:number,good:Good,home:P):P|undefined{
   const score=d-(good==='stone'?0:4*Math.min(35,Math.max(0,h-6)));if(score<low){low=score;best={x,z};}}
  return best;
 }
-export const held=(g:Game,team:number,good:Good)=>{const t=g.tribe(team);return (t[good]||0)+(good==='copper'?Math.floor((t.items?.copperOre||0)/3):0);};
+export const held=(g:Game,team:number,good:Good)=>{const t=g.tribe(team);if(good==='tin')return (t.items?.tin||0)+Math.floor((t.items?.tinOre||0)/2);return (t[good]||0)+(good==='copper'?Math.floor((t.items?.copperOre||0)/3):0);};
 export type Scene={g:Game;team:number;f:{foodSeconds:number};t:StrategyTeam;home:P;walkers:Unit[];adults:Unit[];year:number};
 const who=(g:Game,o:{target?:number})=>o.target===undefined?'':nameOf(g,o.target);
 const SPENT='the ground there is worked out';
@@ -75,7 +83,7 @@ function dig(c:Scene,p:Pursuit):string{
  const hands=c.adults.filter(u=>!hauling(u)&&u.type==='worker'&&free(g,u)&&(c.f.foodSeconds>420||u.job!=='food')).sort((a,b)=>Number(a.job==='food')-Number(b.job==='food')||dist(a,site)-dist(b,site));
  let sent=0,cut=0;
  for(const u of hands){if(crew.length+sent>=want||sent>=2)break;const n=nodes.filter(n=>g.workBoard.connected(g,u.x,u.z,n.x,n.z)).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!n){cut++;continue;}
-  g.interruptMission(u);u.node=n;u.job=p.good;u.jobLock=false;u.order='gather';u.gatherT=0;u.tx=n.x;u.tz=n.z;u.workReason=p.way==='poach'?`Digging ${p.good} on ${who(g,p)} ground, unasked`:`Sent to dig ${p.good}: it is needed for ${p.use}`;sent++;}
+  g.interruptMission(u);u.node=n;u.job=p.good as Exclude<Good,'tin'>;u.jobLock=false;u.order='gather';u.gatherT=0;u.tx=n.x;u.tz=n.z;u.workReason=p.way==='poach'?`Digging ${p.good} on ${who(g,p)} ground, unasked`:`Sent to dig ${p.good}: it is needed for ${p.use}`;sent++;}
  if(sent)g.workBoard.reset();
  return crew.length+sent?'':cut?'nobody can reach it on foot':'every hand is needed elsewhere';
 }
@@ -91,7 +99,7 @@ function trespass(c:Scene,p:Pursuit){
 }
 const REFUSED:Record<string,string>={'no-surplus':'they have none to spare','no-need':'they want nothing we have','low-value':'our goods are worth too little to them','no-land-route':'no road leads there','foe':'they are enemies now','cooldown':'they have just refused','already-trading':'','no-carriers':'nobody was free to carry it','home-short':'too few would be left at home','partner-unknown':'we do not know the way to their hall'};
 function bargain(c:Scene,p:Pursuit):string{
- const {g,team}=c,to=p.target!,good=p.good as GoodKind,mine=(g.state.tradeNeeds?.offers??[]).filter(o=>o.from===team&&o.to===to&&o.createdAt>=p.wayAt);
+ const {g,team}=c,to=p.target!,good=(p.good==='tin'?'tinOre':p.good) as GoodKind,mine=(g.state.tradeNeeds?.offers??[]).filter(o=>o.from===team&&o.to===to&&o.createdAt>=p.wayAt);
  if(mine.some(o=>['proposed','loading','outbound','returning'].includes(o.phase)))return '';
  const no=mine.filter(o=>o.phase==='declined'&&o.get.kind===good),last=no.at(-1);
  if(no.filter(o=>o.reason==='no-surplus').length>=2)p.by=Math.min(p.by,g.state.time); // told twice that there is none: stop asking
@@ -134,6 +142,41 @@ function learnSmithing(c:Scene):string{
  if(g.state.units.some(u=>u.team===team&&u.hp>0&&u.copperStudy&&!u.copperStudy.paused))return '';
  return beginCopperStudy(g,b.id,team)?'':(copperStudyIssue(g,b.id,team)??'nobody was free to try').toLowerCase();
 }
+/** Safe storage: one storehouse at a time, near home. */
+function storeUp(c:Scene):string{
+ const {g,team}=c;if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='warehouse'&&!g.finished(b)))return '';
+ if(!g.canAfford(team,buildingCost('warehouse',g,team)))return 'not enough timber for a storehouse';const s=g.findOpenSpot(c.home.x,c.home.z,'warehouse',team);return s&&g.placeBuilding('warehouse',s.x,s.z,team)?'':'there is no room for it';
+}
+export const fieldsToWater=(g:Game,team:number)=>{enableIrrigation(g);return g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b));};
+function waterFields(c:Scene):string{
+ const {g,team}=c,open=fieldsToWater(g,team).filter(b=>fieldWater(g,b).kind==='dry');if(open.some(b=>fieldWater(g,b).digging!==undefined))return '';
+ let why='every field in reach has water';for(const b of open){const r=digDitch(g,team,b.id);if(r.ok)return '';why=r.reason;}return why[0].toLowerCase()+why.slice(1);
+}
+/** The worn ways our own carriers use most: these are what a road is worth laying on. */
+export const waysOf=(g:Game,team:number)=>routeCorridors(g).filter(k=>corridorOwner(k)===team).sort((a,b)=>(b.byTeam[team]||0)-(a.byTeam[team]||0));
+function layRoad(c:Scene):string{
+ const {g,team}=c,w=waysOf(g,team);if(w.some(k=>k.surface&&k.surface.team===team&&!roadSurfaced(k)))return '';
+ let why='no way is worn enough yet';for(const k of w.slice(0,6)){const r=queueRoadSurfacing(g,team,k.id);if(r.accepted)return '';if(!/beaten|already/.test(r.reason))why=r.reason;}return why[0].toLowerCase()+why.slice(1);
+}
+/** Real food leaves the stores and is shared out. People remember who fed them. */
+function feast(c:Scene):string{
+ const {g,team,t,f}=c;if((t.goodwill??0)>=12)return '';
+ const lots=planFoodWithdrawal(g,team,Math.ceil(.35*g.popNow(team)*(c.year/2)*FOOD_PER_PERSON_SECOND));if(!lots||f.foodSeconds<300)return 'there is not enough put by to share';
+ if(!commitFoodWithdrawal(g,team,lots))return 'the stores could not be opened';t.goodwill=Math.min(30,(t.goodwill??0)+14);return '';
+}
+/** Tin ore is no use until a kiln has turned it to metal; then it goes into the copper. */
+export function workTin(g:Game,team:number):boolean{
+ const t=g.tribe(team);if(t.age<1)return false;if(rivalCastBronze(g,team))return true;
+ if((t.items?.tinOre||0)<BRONZE_RULES.smeltOre)return false;
+ if((t.items?.charcoal||0)<BRONZE_RULES.smeltCharcoal){ // no fire hot enough without charcoal
+  if(g.state.production?.projects.some(p=>p.team===team&&p.recipe==='makeCharcoal'&&!['complete','lost'].includes(p.phase)))return false;
+  for(const h of g.state.buildings.filter(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b)))for(const u of g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&Math.hypot(u.x-h.x,u.z-h.z)<60&&free(g,u)&&u.carry===0).slice(0,4))if(!productionIssue(g,'makeCharcoal',h.id,u.id)&&beginProduction(g,'makeCharcoal',h.id,u.id))return true;
+  return false;}
+ if(g.state.production?.projects.some(p=>p.team===team&&p.recipe==='smeltTin'&&!['complete','lost'].includes(p.phase)))return false;
+ if(!g.state.buildings.some(b=>b.team===team&&b.type==='kiln'&&b.hp>0)){const h=g.campOf(team);if(g.canAfford(team,buildingCost('kiln',g,team))&&!buildingEraIssue(g,'kiln',team)){const s=g.findOpenSpot(h.x,h.z,'kiln',team);return !!s&&!!g.placeBuilding('kiln',s.x,s.z,team);}return false;}
+ for(const k of g.state.buildings.filter(b=>b.team===team&&b.type==='kiln'&&b.hp>0&&g.finished(b)))for(const u of g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&Math.hypot(u.x-k.x,u.z-k.z)<60&&free(g,u)&&u.carry===0).slice(0,4))if(!productionIssue(g,'smeltTin',k.id,u.id)&&beginProduction(g,'smeltTin',k.id,u.id))return true;
+ return false;
+}
 export function carryOut(c:Scene,p:Pursuit):string{
  const {g,team}=c;
  switch(p.way){
@@ -150,4 +193,4 @@ export function carryOut(c:Scene,p:Pursuit):string{
  }
 }
 /** Steps that need no goods fetched but do need somebody told to begin. */
-export function orderWork(c:Scene,v:Verb):string{return v==='tools'?toolUp(c):v==='build'?greatWork(c):v==='master'?learnSmithing(c):'';}
+export function orderWork(c:Scene,v:Verb):string{return v==='tools'?toolUp(c):v==='build'?greatWork(c):v==='master'?learnSmithing(c):v==='store'?storeUp(c):v==='water'?waterFields(c):v==='road'?layRoad(c):v==='feast'?feast(c):'';}
