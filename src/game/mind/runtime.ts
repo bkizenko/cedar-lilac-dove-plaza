@@ -15,6 +15,7 @@ import {habitatAt,soilQuality} from '../ecology';
 import {siteReachable} from '../settlements/siteReach';
 import {abandonedFieldSpots,autoFieldRules,FIELD_SITE_RULES} from '../sitePreparation';
 import {isRivalTeam} from '../factions';
+import {isStoneCamp} from '../stoneStages';
 import {rivalCanInvest} from '../rivalDevelopment';
 import {buildingEraIssue} from '../methodGates';
 import {campaignsAgainst} from '../rivalInvasion';
@@ -27,6 +28,8 @@ import {clamp01} from '../rulerCore';
 import {MIND_RULES,mindTemperament,standing,goalStates,scoreProjects,reviewAgenda,buildReport,satisfaction,type MindFacts,type Project,type Rival,type MindReport,type Scored,type Standing,type GoalState,type Commitment} from './core';
 import {ringCells,offsetHull,insideHull,pickGates,RING_CELL,type P} from './ring';
 import {ensureMindState,type MindTeam,type RingPlan} from './state';
+import {strategyOf} from '../strategy/state';
+import {reviewStrategy} from '../strategy/runtime';
 
 export const MIND_RUNTIME={/** buildings this near the hall are the town core the wall goes round */coreMetres:34,/** room left between the outermost footprint and the wall, so the town can still add a row of homes inside it */ringMargin:9,/** a wall is planned round a settled town, not round a camp: this many core buildings and people */minCoreBuildings:5,minPeople:10,woodSlack:12,
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,
@@ -51,11 +54,13 @@ const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'
 /* ---------- fields: measured area and need ---------- */
 export const fieldsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0);
 export const fieldArea=(g:Game,team:number,list=fieldsOf(g,team))=>list.reduce((n,b)=>n+plotArea(b),0);
+/** How many more mouths than today's the grand strategy wants fed, times its learned margin against a bad year. 1 before the first strategy review. */
+export function harvestFactor(g:Game,team:number):number{const s=strategyOf(g.state,team);return s?Math.max(1,s.prepare/Math.max(1,g.popNow(team)))*(1+s.margin):1;}
 /** Plots of field a year's eating asks for, at what this society's own fields yield per plot, capped by the hands it has. */
 export function fieldNeed(g:Game,team:number):{need:number;food:number;hands:number;perPlot:number}{
  const fields=fieldsOf(g,team),area=fieldArea(g,team,fields),Y=yearSecondsOf(g.state);
  const perPlot=area>0?Math.max(40,fields.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1,1),0)/area):R.defaultPlotYield*Y/1800;
- const food=Math.ceil(foodDemand(g,team,0)*Y/perPlot),hands=Math.max(1,Math.floor(adultsOf(g,team).length*R.plotsPerAdult));
+ const food=Math.ceil(foodDemand(g,team,0)*harvestFactor(g,team)*Y/perPlot),hands=Math.max(1,Math.floor(adultsOf(g,team).length*R.plotsPerAdult));
  return{need:Math.max(1,Math.min(food,hands)),food,hands,perPlot};
 }
 
@@ -377,22 +382,35 @@ export function assess(g:Game,team:number):Assessment{
  const facts=measure(g,team),rivals=knownRivals(g,team),s=standing(ownView(g,team),rivals),goals=goalStates(facts,mindTemperament(g.state.seed,team),s);
  return{facts,standing:s,goals,rivals,scored:scoreProjects(proposeProjects(g,team,facts,rivals),goals,g.state.seed,team,g.state.time)};
 }
+/** Why the next wall section waits, or null when it may be raised now. */
+export function wallsCanWait(f:MindFacts):string|null{
+ if(f.threat>=.6)return null;
+ if(f.pop<18&&f.threat<.3)return 'too few hands to raise and hold a wall';
+ if(f.beds-f.pop<2)return 'homes come first';
+ if(f.foodSeconds<450)return 'food comes first';
+ return null;
+}
+/** A rival may break new ground whenever its measured area is short, unless a field is still being laid. The older count of farm buildings read one stretched field as one farm. */
+const fieldAllowed=(g:Game,team:number)=>rivalCanInvest(g,team,'farm')||!isStoneCamp(g.state,team)&&g.canAfford(team,buildingCost('farm',g,team))&&!fieldsOf(g,team).some(b=>!g.finished(b)||b.expansion);
 /** One society's review: re-plan the ring until it is begun, update the committed agenda, then carry out the works the mind owns. */
 export function reviewMind(g:Game,team:number):Commitment[]{
  const state=ensureMindState(g.state),ts=state.teams[String(team)]??(state.teams[String(team)]={agenda:[],reviewAt:0});
  const hall=hallOf(g,team);
  if(hall&&!ts.ring?.started){const plan=g.popNow(team)>=R.minPeople?planRing(g,team,hall):null;if(plan)ts.ring=plan;else delete ts.ring;}
  const a=assess(g,team),{agenda}=reviewAgenda(ts.agenda,a.scored,g.state.time);ts.agenda=agenda;
- if(!mindActs(g,team)||!hall)return agenda;
+ if(!mindActs(g,team))return agenda;
+ reviewStrategy(g,team,a.facts);
+ if(!hall)return agenda;
  const on=(id:string)=>agenda.some(c=>c.id===id);
  if(ts.ring){
   const rs=ringStatus(g,team,ts.ring);
   if(rs.closed>=1){if(ts.ring.closedAt===undefined){ts.ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}}
-  else if(on('enclose')&&!stepRing(g,team)&&rs.sites===0)rerouteRing(g,team,hall,ts);
+  // Timber and hands go to beds and bread first. A wall is raised by a people with room and food to spare, or by one that is truly threatened.
+  else if(on('enclose')&&wallsCanWait(a.facts)===null&&!stepRing(g,team)&&rs.sites===0)rerouteRing(g,team,hall,ts);
  }
  // Rival fields: the same need the report shows, laid as blocks. The player's field timing stays with planPlayerFoodField (seed, season), which lays blocks through layFieldBlock.
  // Feeding is not left to the agenda's competition: like the roll it replaces (farms < foodFields), a rival lays field whenever its fields fall short of its need.
- if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&rivalCanInvest(g,team,'farm'))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
+ if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
  return agenda;
 }
 /** Every society, each on its own 20 s review (staggered by team so they do not all think in one step). */

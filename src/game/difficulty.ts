@@ -1,3 +1,4 @@
+import {strategyOf} from './strategy/state';
 import { isRivalTeam } from "./factions";
 import { rivalMultipliers } from "./rivalCompetence";
 import type { Game } from "./sim";
@@ -164,7 +165,8 @@ export function foodUseScale(g: Game, team: number) {
 }
 /** Rooms of spare housing a rival keeps ahead of its people: 3 at Normal and below, more when its growth multiplier is above 1 (Hard 5, Apocalypse 9). */
 export function rivalHousingLead(g: Game, team: number) {
-  return 3 + Math.round(6 * Math.max(0, rivalDifficulty(g, team).growth - 1));
+  const lead = 3 + Math.round(6 * Math.max(0, rivalDifficulty(g, team).growth - 1)), plan = strategyOf(g.state, team);
+  return plan ? Math.max(lead, Math.min(12, plan.prepare - g.popNow(team) + 2)) : lead; // beds for the growth the ruler is planning for
 }
 export function difficultyGrievance(g: Game, change: number) {
   return change > 0 ? change * difficulty(g).conflictPressure : change;

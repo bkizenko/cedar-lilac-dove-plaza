@@ -1,3 +1,4 @@
+import {strategyOf} from './strategy/state';
 import {yearScaleOf} from './calendarPacing';
 /** Rival conquest: a competent, strong rival can press a clearly weaker neighbouring rival until it is annexed.
  *
@@ -47,6 +48,7 @@ export function conquestTarget(g:Game,team:number):ConquestTarget|undefined{
  for(const t of g.state.tribes){
   if(!isRivalTeam(t.id)||t.id===team||!t.alive)continue;
   const site=knownSettlementSite(g,t.id,team);if(!site||Math.hypot(site.x-home.x,site.z-home.z)>reach)continue;
+  const course=strategyOf(g.state,team)?.regard?.[t.id]?.course;if(course&&course!=='take'&&course!=='squeeze')continue; // pressure falls on those the ruler means to subdue
   const rel=societyRelation(g,team,t.id),back=societyRelation(g,t.id,team);
   if(rel.peaceUntil>g.state.time&&back.peaceUntil>g.state.time||rel.trust>R.maxTrust&&!rel.hostile)continue;
   const ratio=mine/Math.max(.5,societyPower(g,t.id,true));

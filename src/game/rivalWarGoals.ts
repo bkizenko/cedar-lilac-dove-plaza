@@ -1,3 +1,4 @@
+import {strategyOf} from './strategy/state';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {isRivalTeam} from './factions';
@@ -21,8 +22,10 @@ const R=WAR_GOAL_RULES;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const fronts=(g:Game)=>(g.state as Game['state']&{capitulation?:CapitulationState}).capitulation?.fronts||[];
 const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
-export function chooseWarGoal(g:Game,attacker:number):WarGoal{
+export function chooseWarGoal(g:Game,attacker:number,defender?:number):WarGoal{
  if(reserveSeconds(g,attacker)<R.hungrySeconds)return'loot';
+ const meant=defender===undefined?undefined:strategyOf(g.state,attacker)?.regard?.[defender]?.course; // the ruler set out to rule them, or to be paid by them
+ if(meant==='take')return'hold';if(meant==='squeeze')return'tribute';
  const crowded=g.popCap(attacker)-g.popNow(attacker)<=R.crowdingRoom;
  return villagePersonality(g,attacker).boldness>=R.holdBoldness||crowded?'hold':'tribute';
 }
@@ -36,7 +39,7 @@ export function tickRivalWarGoals(g:Game){
   const hall=g.state.buildings.find(b=>b.id===f.hallId&&b.hp>0&&b.team===f.defenderTeam);if(!hall)continue;
   const party=g.state.units.filter(u=>u.team===f.attackerTeam&&u.hp>0&&armed(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&!u.boat&&dist(u,hall)<=55);
   if(party.length<R.minimumParty||f.ratio<R.minimumRatio)continue;
-  f.goal=chooseWarGoal(g,f.attackerTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
+  f.goal=chooseWarGoal(g,f.attackerTeam,f.defenderTeam);recordConflict(g,'context_order',f.attackerTeam,1,{targetId:hall.id,reason:'war-goal-'+f.goal});
   if(f.goal==='hold')beginHold(g,f,hall,party);
  }
 }

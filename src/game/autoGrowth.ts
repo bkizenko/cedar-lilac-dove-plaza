@@ -245,7 +245,7 @@ export function planAutoGrowth(g:Game,team=0){
  const council=team===0&&g.state.fullAutonomy;
  const ordinary=autoGrowthWants(g,team);
  for(const type of council?councilBuildings(g,ordinary):ordinary){
-  if(type==='palisade'&&mindOn(g)){if(stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
+  if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
   if((type==='hut'||type==='house')&&planHomeFloor(g,team))return true;
   if(type==='grindingStone'&&g.tribe(team).age>=BUILDINGS.watermill.age){
    const cost=buildingCost('watermill',g,team),stock=g.tribe(team);

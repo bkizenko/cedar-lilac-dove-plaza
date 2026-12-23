@@ -13,6 +13,8 @@ import {lifeEvent} from './communities';
 import {BUILDINGS} from './constants';
 import {rivalCanInvest} from './rivalDevelopment';
 import {clamp01} from './rulerCore';
+import {strategyOf} from './strategy/state';
+import {COURSE_WORDS} from './strategy/regard';
 import {DECISION_RULES,enumerate,decide,planFrom,maySpend,type Needs,type Plan,type TargetView,type Decision} from './societyDecisions';
 import {direct,type Director} from './strategicDirector';
 import {recordFromSightings,targetView,exposure,type IntelRecord,type Sighting} from './societyIntel';
@@ -72,7 +74,8 @@ export function growthBias(g:Game,team:number):number{
 /** Extra armed residents a fortify plan or a defend posture asks for (count, added to the military target). 0 when the layer is off. */
 export function militaryBonus(g:Game,team:number):number{
  const p=planOf(g,team);if(!p)return 0;const pop=g.popNow(team);
- return (p.kind==='fortify'?Math.ceil(pop*.1)+1:0)+(directorOf(g,team)?.posture==='defend'?1:0);
+ const arming=Object.values(strategyOf(g.state,team)?.regard??{}).some(r=>['ripen','lull','take','brace'].includes(r.course))?Math.ceil(pop*.08):0;
+ return arming+(p.kind==='fortify'?Math.ceil(pop*.1)+1:0)+(directorOf(g,team)?.posture==='defend'?1:0);
 }
 /** Explorers and traders keep working under any plan; a trade plan reviews barter twice as often. */
 export const tradeCadenceBias=(g:Game,team:number)=>planOf(g,team)?.kind==='trade'?.5:1;
@@ -142,6 +145,19 @@ function completed(g:Game,p:Plan,n:Needs,team:number):boolean{
 }
 const summary=(dec:Decision,time:number):LastDecision=>({t:time,kind:dec.choice.kind,change:dec.change,why:dec.why.slice(0,5),
  alternatives:dec.alternatives.map(a=>({kind:a.kind,score:a.score,feasible:a.feasible,...(a.blocked?{blocked:a.blocked}:{}),reasons:a.reasons,...(a.target!==undefined?{target:a.target}:{})}))});
+/** The ruler's long plan (strategy/) leans on today's choice: plans that serve the current step score higher, and say so. Needs still decide emergencies. */
+function withAim(g:Game,team:number,n:Needs,alts:ReturnType<typeof enumerate>){
+ const s=strategyOf(g.state,team);if(!s)return alts;
+ const book=Object.entries(s.regard??{}),find=(...c:string[])=>book.filter(([,r])=>c.includes(r.course)).sort((x,y)=>(y[1].odds??0)-(x[1].odds??0))[0];
+ // whom to strike, whom to befriend, whom to trade with, whom to arm against: chosen by how the ruler regards each neighbour, not by a fixed test
+ const aim={raid:find('take','squeeze'),ally:find('court','lull'),trade:find('trade'),fortify:find('brace','ripen')} as Partial<Record<Plan['kind'],typeof book[number]>>;
+ return alts.map(a=>{
+  if(!a.feasible)return a;const hit=aim[a.kind];let b=s.bias[a.kind]??0,target=a.target;const reasons=b?[`serves the ruler's aim: ${s.stepTitle.toLowerCase()} +${b}`]:[];
+  if(hit){const v=a.kind==='raid'?26:14;b+=v;if(a.kind!=='fortify'&&n.targets.some(t=>t.id===Number(hit[0])))target=Number(hit[0]);reasons.unshift(`${COURSE_WORDS[hit[1].course]} ${g.tribe(Number(hit[0]))?.name??'a neighbour'}${hit[1].why[0]?`: ${hit[1].why[0]}`:''}`);}
+  else if(a.kind==='raid'&&book.length)b-=30;
+  return b||target!==a.target?{...a,target,score:Math.max(0,Math.min(100,a.score+b)),reasons:[...reasons,...a.reasons].slice(0,4)}:a;
+ });
+}
 /** Called by the sim for each rival every tick; acts once per review interval. Returns the decision when one was made. */
 export function reviewSociety(g:Game,team:number):Decision|null{
  const d=ensureDecisions(g);if(!d||team===0||team===3||!g.tribe(team)?.alive)return null;
@@ -155,7 +171,7 @@ export function reviewSociety(g:Game,team:number):Decision|null{
  const dir=direct(n,seed,team,d.director[key]);
  if(d.director[key]?.posture!==dir.posture)remember(g,team,'plan',`set a ${dir.posture} posture: ${dir.reasons[0]??''}`);
  d.director[key]=dir;
- const dec=decide(enumerate(n,dir.posture),n,inc,seed,team);
+ const dec=decide(withAim(g,team,n,enumerate(n,dir.posture)),n,inc,seed,team);
  d.last[key]=summary(dec,time);
  if(dec.change==='start'||dec.change==='switch'||dec.change==='interrupt'||dec.change==='expire'||dec.change==='drop'){
   if(dec.dropped){if(dec.change==='interrupt')o.interrupted++;else if(dec.change==='switch')o.switched++;else if(dec.change!=='expire')o.abandoned++;else o.expired++;}
