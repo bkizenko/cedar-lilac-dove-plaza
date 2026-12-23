@@ -1,3 +1,4 @@
+import {campaignDeaths} from './campaignHistory';
 import {recordLoss,type FatalCause} from './losses';
 /** DEATH1: say why a villager died. Needs (hunger, thirst, cold, illness) kill quietly; the player only saw "Hunger takes a villager" or nothing.
  *  Pure read at the moment hp reaches 0, once per body, team 0 only. Picks the need furthest past its grace period. */
@@ -28,8 +29,8 @@ export function reportDeaths(g:Game):string|null{
  const dead=g.state.units.filter(u=>u.hp<=0&&u.team===0&&u.type!=='leader'&&!noted.has(u));
  if(!dead.length)return null;
  const by=new Map<FatalCause,number>();
- for(const u of dead){noted.add(u);const c=recordLoss(g.state,u);if(u.type!=='worker')continue;by.set(c,(by.get(c)||0)+1);}
+ for(const u of dead){noted.add(u);const c=recordLoss(g.state,u);campaignDeaths(g.state,c);if(u.type!=='worker')continue;by.set(c,(by.get(c)||0)+1);}
  let text:string|null=null;
- for(const [c,n] of by){if(c==='other'||c==='age'||c==='combat'||c==='unrest')continue;text=`${n===1?'A villager died':`${n} villagers died`}: ${FIX[c]}`;break;}
+ for(const [c,n] of by){if(c==='other'||c==='age'||c==='combat'||c==='unrest'||c==='wildlife')continue;text=`${n===1?'A villager died':`${n} villagers died`}: ${FIX[c]}`;break;}
  return text;
 }

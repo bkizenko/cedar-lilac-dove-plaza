@@ -1519,11 +1519,11 @@ export class WorldView {
         this.look.z + Math.cos(this.yaw) * Math.cos(this.pitch) * this.dist,
       );
     }
-    // If a ridge stops the camera or a simultaneous pan hits a wall, finish
-    // the requested change with the lens. Never pass through the mountain,
-    // change the plane, or leave a pending movement for later frames.
+    // At a ridge allow only a little lens travel. A 0.5 zoom turned a
+    // 38 degree view into a 69 degree wide angle that persisted after panning.
+    // Consume blocked wheel travel here so reversing direction responds now.
     if(target!=null){
-      const zoom=THREE.MathUtils.clamp(this.dist/target,.5,2.5);
+      const zoom=THREE.MathUtils.clamp(this.dist/target,.92,1.08);
       if(zoom!==this.camera.zoom){this.camera.zoom=zoom;this.camera.updateProjectionMatrix();}
     }
     this.camera.position.copy(this.tmpCam);

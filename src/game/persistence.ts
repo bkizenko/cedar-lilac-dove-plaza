@@ -1,3 +1,4 @@
+import {validCampaign} from './campaignHistory';
 import {validLosses} from './losses';
 import {isLodeKind} from './ladder/ladderA';
 import {lastWorldAge} from './ladder/industry';
@@ -389,6 +390,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   // Fields that every v17 save has always carried: absent = genuinely damaged. Any blank() field NOT listed in
   // REQUIRED_STATE_FIELDS (added later) is a new field: an older save gets the blank default instead of being rejected.
   // Optional tutorial state: a malformed record is dropped (tutorial off), never a reason to refuse the save.
+  if(s.campaignHistory!==undefined&&!validCampaign(s.campaignHistory))delete s.campaignHistory;
   if(s.tutorial!==undefined&&!validTutorial(s.tutorial))delete s.tutorial;
   for (const [name, v] of Object.entries(Game.prototype.blank(0))) {
     if (!(name in s)||s[name]===undefined) {

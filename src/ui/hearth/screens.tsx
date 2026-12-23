@@ -1,3 +1,4 @@
+import {CampaignHistory} from '../CampaignHistory';
 import {VillageCare} from './VillageCare';
 import {Shirt,PawPrint} from 'lucide-react';
 import {isStoneCamp,stoneProgress,stonePeriods} from '../../game/stoneStages';
@@ -208,6 +209,7 @@ export function VillageScreen({hud,engine,hallId=null,hallName,onClose,initial,o
    {tab==='camp'&&hallId===null&&<><NomadicCampControl engine={engine}/><SocietyIdentityEditor engine={engine}/><PrestigeReadout view={hud.prestigeBreakdown} rivals={hud.prestigeRivals} yearSeconds={yearSecondsOf(hud)}/></>}
    {tab==='trade'&&hallId!==null&&<TownExchange key={hallId} engine={engine} hallId={hallId} onLocate={onClose}/>}
    {tab==='trade'&&hallId===null&&<><RouteInvitation offer={hud.routeOffer} engine={engine}/><NeedsTradeControls engine={engine} inboxOnly/><TradeBlock hud={hud} engine={engine} onOffer={onOffer}/></>}
+   {tab==='history'&&<CampaignHistory state={engine.game.state}/>}
    {tab==='history'&&(history.length===0?<p className="hw-empty">Nothing recorded yet.</p>:<ol className="hw-chron" aria-label="Village chronicle">{history.map((e,i)=><li key={i} data-source={e.source}><b>Y{Math.floor(e.time/yearSecondsOf(engine.game.state))+1}</b> {e.source==='house'?'♛ ':''}{e.text}</li>)}</ol>)}
   </div>
  </Screen>;
@@ -264,8 +266,9 @@ export function MenuScreen({hud,engine,onClose,lifecycle,onTest,onHide,onTrade,s
  const d=engine?.game.state.difficulty??'normal';
  const [tab,setTab]=useState('play');
  const [saveMessage,setSaveMessage]=useState(''),[saveRevision,setSaveRevision]=useState(0);
- const tabs=[{id:'play',label:'Game',icon:<Settings size={20}/>},{id:'world',label:'World',icon:<Route size={20}/>},{id:'tools',label:'Tools',icon:<Hammer size={20}/>},{id:'help',label:'Help',icon:<CircleHelp size={20}/>}];
+ const tabs=[{id:'play',label:'Game',icon:<Settings size={20}/>},{id:'graphs',label:'History',icon:<Route size={20}/>},{id:'world',label:'World',icon:<Route size={20}/>},{id:'tools',label:'Tools',icon:<Hammer size={20}/>},{id:'help',label:'Help',icon:<CircleHelp size={20}/>}];
  return <Screen title="Menu" icon={<Settings size={32}/>} onClose={onClose} tabs={tabs} tab={tab} setTab={setTab}>
+  {tab==='graphs'&&engine&&<CampaignHistory state={engine.game.state}/>}
   {tab==='play'&&<div className="hw-stack">
    <section className="hw-card"><h3>Save</h3><div className="hw-legacy hw-row"><VillageSaveButton engine={engine} onResult={message=>{setSaveMessage(message);setSaveRevision(n=>n+1);}}/><button type="button" disabled={!engine||lifecycle.busy} onClick={()=>void lifecycle.run(()=>engine!.game.testMode?engine!.loadTestSession():engine!.resumeSaved(),message=>{if(typeof message==='string')setSaveMessage(message);setSaveRevision(n=>n+1);})}>{engine?.game.testMode?'Load saved test run':'Load'}</button><button type="button" disabled={!engine||lifecycle.busy||engine.game.testMode} title="Go back to the last safe copy" onClick={()=>void lifecycle.run(()=>engine!.resumeSaved(true))}>Restore checkpoint</button></div><div className="hw-legacy"><VillageFileTransfer engine={engine}/></div>{lifecycle.error&&<p role="status" className="t-bad">{lifecycle.error}</p>}{saveMessage&&<p role="status">{saveMessage}</p>}<SaveStatus engine={engine} refresh={saveRevision}/><div className="hw-row"><button type="button" className="hw-btn-wide" data-new-game title="Opens the New game screen: people, map, size, difficulty and year length. Nothing is abandoned until you press Begin there." onClick={()=>{onClose();openNewGameScreen();}}>New game</button></div></section>
    <section className="hw-card" aria-label="Start"><h3>Start</h3><div className="hw-row"><button type="button" className="hw-btn-wide" onClick={()=>{onClose();window.dispatchEvent(new Event('hw-open-start'));}}>Start screen · new game, tutorial</button>{engine?.game.state.tutorial&&!engine.game.state.tutorial.active&&engine.game.state.tutorial.step<TUTORIAL_STEPS.length&&<button type="button" className="hw-btn-wide" onClick={()=>{resumeTutorial(engine.game.state);engine.pushHud();onClose();}}>Resume tutorial</button>}{engine&&!engine.game.state.tutorial?.active&&<button type="button" className="hw-btn-wide" title="Tutorial hints on this village, from the first step" onClick={()=>{startTutorial(engine.game.state);engine.pushHud();onClose();}}>Tutorial hints here</button>}</div></section>
