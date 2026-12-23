@@ -6,6 +6,8 @@
 
 ## December 22 delivery checklist
 
+- [x] [Building and city audit](BUILDING_AND_CITY_AUDIT_DEC22.md) · All 55 catalogue keys reviewed. Separate construction from use and natural uptake. Claude owns strategic decisions.
+- [ ] Unify residential and structural heights before adding mixed uses. Reproduce the cart bridge exclusion failure. Compare a named bakery household on a river street with a dispersed settlement using the same budget.
 - [x] 69226485 · Rival invasions muster during scouting and march on refusal or expiry. Cancel if unreachable before spending weapons. Trained troops take formation slots and disband at peace. Eleven invasion checks passed before formation changes, then three focused checks passed including truce cleanup. The campaign fixture sent 11 attackers and then 6 to the hall.
 - [x] Automatic work retries funded, unstaffed bridges. Five bridge checks passed. Existing supplied rival combat ships can close and board. Fourteen naval and formation checks passed.
 - [ ] Verify natural Hard campaigns produce trained armies and pitched battles. Check rival-to-rival declarations separately. Test AI planning a new crossing across disconnected banks.
