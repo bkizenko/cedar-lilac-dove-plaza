@@ -99,13 +99,16 @@ const precursors:Partial<Record<ItemKind,ProductionRecipe[]>>={
  cleanHide:['fleshHide'],tannin:['extractTannin'],driedSkin:['drySkin'],leather:['tanHide'],
  cloth:['weaveCloth'],yarn:['spinYarn','spinYarnHand'],cordage:['twistCordage','twistCordageHand'],
  flint:['knapFlint'],greenware:['formClay','formClayHand'],dryWare:['dryClayCovered','dryClay'],
- charcoal:['makeCharcoal'],ironBloom:['smeltIron'],pottery:['fireClay','fireClayHand']
+ charcoal:['makeCharcoal'],ironBloom:['smeltIron'],pottery:['fireClay','fireClayHand'],
+ copperMetal:['smeltCopper'],tin:['smeltTin'],bronze:['castBronze']
 };
 function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionRecipe[]):boolean{
  if(path.includes(recipe)||path.length>6)return false;
  const r=PRODUCTION_RECIPES[recipe];
- for(const kind of Object.keys(r.inputs) as ItemKind[]){
-  if(availableInput(g,b,kind)>=(r.inputs[kind]??0))continue;
+ // Some older recipes still quote copper separately from their item inputs.
+ const requirements=r.copper?{...r.inputs,copperMetal:(r.inputs.copperMetal??0)+r.copper}:r.inputs;
+ for(const kind of Object.keys(requirements) as ItemKind[]){
+  if(availableInput(g,b,kind)>=(requirements[kind]??0))continue;
   // Output waiting for a carrier is already paid for.
   if(g.state.buildingStores?.stores.some(s=>(s.outputs[kind]??0)>0))return false;
   if(g.state.production?.projects.some(p=>p.team===0&&!['complete','lost'].includes(p.phase)&&(PRODUCTION_RECIPES[p.recipe].outputs[kind]??0)>0))return false;
@@ -135,8 +138,14 @@ function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionR
   }
   for(const step of precursors[kind]??[]){
    const sites=g.state.buildings.filter(p=>p.team===0&&p.hp>0&&matchesWorkplace(p.type,PRODUCTION_RECIPES[step].workplace)&&g.finished(p));
-   for(const site of sites)if(!productionIssue(g,step,site.id)&&beginProduction(g,step,site.id))return true;
-   for(const site of sites)if(supplyRecipe(g,step,site,[...path,recipe]))return true;
+   const waiting:Building[]=[];
+   for(const site of sites){
+    const issue=productionIssue(g,step,site.id);
+    if(!issue&&beginProduction(g,step,site.id))return true;
+    // Do not prepare supplies for a prerequisite the society cannot yet make.
+    if(canWaitForBatch(issue))waiting.push(site);
+   }
+   for(const site of waiting)if(supplyRecipe(g,step,site,[...path,recipe]))return true;
   }
  }
  return gatherForOrder(g,r.wood,r.stone??0);
