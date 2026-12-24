@@ -94,6 +94,7 @@ import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyar
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
+import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -686,6 +687,7 @@ export class Game {
     this.state.ageBenefits = worldgenVersion >= 21 ? rollAgeBenefits(s) : undefined; // new worlds deal the age benefits to the ages in their own seeded order; older generations and saves keep the fixed order
     this.state.worldgenVersion=worldgenVersion;
     if(request?.stoneCampVersion===1&&worldgenVersion>=21)this.state.stoneCampVersion=1;
+    if(request?.foragersVersion===1&&this.state.stoneCampVersion===1)ensureForagersState(this.state); // every people lives from the land first (src/game/foragers); absent = the earlier stone stages
     this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true; // new villages start with Auto work OFF (Boris 11-30 evening); the HUD toggle turns it on; saves keep their own saved value
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
     if(request?.musicVersion===1&&this.state.worldOptions)this.state.worldOptions={...this.state.worldOptions,musicVersion:1}; // audio-only marker for gathering music; no sim code reads it
@@ -2391,6 +2393,7 @@ export class Game {
     pauseFibreWork(this,u);
     if(u.clayWork)u.clayWork.paused=true;
     delete u.herdWork;
+    if(u.seasonCampId!==undefined)leaveCamp(this,u);
     u.exploreAfterDelivery=undefined;
     interruptCampRelocation(this,u);
     u.contactDemand=undefined;u.contactAttackTargetId=undefined;u.contactSurrender=undefined;u.stationOnArrival=undefined;
@@ -5537,6 +5540,7 @@ export class Game {
           if("kind" in node&&node.kind==="forage"){
             if(node.cropCandidate)u.carryFood=node.cropCandidate;
             collectSamples(u,node,gained);
+            if(this.state.foragers){notePicked(this,u.team,gained,!!node.cropCandidate);tendWhilePicking(this,u.team,node as ResourceNode,gained);}
           }
           if (u.team === 0) {
             if (gained > 1) this.addFloater(u.x, u.y + 1.8, u.z, "+" + gained, "#efe4b0");
@@ -6526,7 +6530,7 @@ export class Game {
     developRivalCopper(this,team);
     reviewRivalMethodRecords(this,team);
     const pop = this.popNow(team);
-    if(reserveSeconds(this,team)>120&&tr.wood>30&&!tr.cropTrial)
+    if(reserveSeconds(this,team)>120&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
       for(const kind of CROPS)if((tr.cropSamples?.[kind]||0)>=4&&!tr.cultivated?.includes(kind)){beginCropTrial(this,kind,team,true);break;}
     const cap = this.popCap(team);
     const stage =
@@ -6705,6 +6709,7 @@ export class Game {
     );
     const season = calendar(this);
     if (!this.tribe(0).cultivated?.length) {
+      if (foragersOn(this)&&!this.tribe(0).cropTrial&&!reasonToSow(this,0)) return wayNext(this,0,this.tribe(0).stoneStage??0);
       if (this.tribe(0).cropTrial) return "A resident is testing wild seeds — review the trial in Village (L)";
       if (Object.values(this.tribe(0).cropSamples||{}).some(n=>n>=trialSamples(this,0))) return "Seeds are home — an available resident will test cultivation automatically";
       return "Forage wild plants and bring seeds home before establishing fields";
@@ -7062,6 +7067,7 @@ export class Game {
             // Keep the paid parcel with its maker until the weapon is physically returned.
             if(!u.demobilizing&&productionAI(this,u,sdt))continue;
             if(campRelocationAI(this,u,sdt))continue;
+            if(seasonCampAI(this,u,sdt))continue;
             if(societyMissionAI(this,u,sdt))continue;
             if(captureIntentAI(this,u,sdt))continue;
             if(occupationActorAI(this,u,sdt))continue;
@@ -7326,7 +7332,7 @@ export class Game {
       };
     } else if (units.length === 1) {
       const u = units[0];
-      const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
+      const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.seasonCampId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
         ? u.workReason || "Traveling"
         : u.emergency||u.demobilizing
         ? u.workReason || "Responding to danger"

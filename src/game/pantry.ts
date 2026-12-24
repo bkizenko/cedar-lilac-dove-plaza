@@ -1,3 +1,4 @@
+import {noteBroughtIn} from './foragers/state';
 import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';
 import {productionFoodOutput,PRODUCTION_RECIPES} from './production';
 import {productionFuelAvailable} from './mealFuel';
@@ -102,6 +103,7 @@ export function takeFoodLot(g:Game,team:number,kind:FoodKind,amount:number){
  lots[kind]=Math.max(0,lots[kind]-amount);t.food=Math.max(0,t.food-amount);t.foodLots=lots;return true;
 }
 export function receiveFood(g:Game,team:number,amount:number,kind:FoodKind="provisions",source:'receipt'|'production'='receipt',point?:{x:number;z:number}) {
+  if(g.state.foragers&&(point||source==='production'))noteBroughtIn(g,team,kind,amount,source==='production');
   if(point)recordLocalFood(g,team,point,amount,kind,FOOD_NOURISHMENT[kind]??1);
   recordSimulationEvent(g,'food_received',team,'food',amount);
   if(kind!=='grain'&&kind!=='fish'){
