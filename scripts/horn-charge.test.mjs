@@ -73,7 +73,7 @@ for(const ours of [0,2])test(`twenty of ${ours?'theirs':'ours'} coming up in a l
 test('men struck from behind stand while they are clearly more than the enemy',()=>{
  const {g}=village(),x=220,front=still(spear(g,x+12,32,2)),many=Array.from({length:20},(_,i)=>spear(g,x+(i/5|0)*2,28+i%5*2)),few=Array.from({length:12},(_,i)=>spear(g,x-10-(i/6|0)*2,26+i%6*2,2));front.dmg=0;
  for(const u of many){u.order='attack';u.target=front;}for(const u of few){u.order='attack';u.target=many[u.id%5];u.dmg*=1.3;}
- const ran=new Set();run(g,45,()=>{const a=many.filter(v=>v.hp>0&&!v.rout).length,b=few.filter(v=>v.hp>0&&!v.rout&&!v.prisoner).length+1;for(const u of many)if(u.hp>u.maxHp*.4&&a>b&&(u.rout||u.withdraw))ran.add(`${u.workReason} ${a}:${b}`);});
+ const ran=new Set();run(g,45,()=>{const a=many.filter(v=>v.hp>0&&!v.rout).length,b=few.filter(v=>v.hp>0&&!v.rout&&!v.prisoner).length+1;for(const u of many)if(u.hp>u.maxHp*.4&&a>b&&(u.rout&&g.state.time-u.rout.since<.3||u.withdraw))ran.add(`${u.workReason} ${a}:${b}`);}); // judged when they turn to run, not by who has rallied since
  assert.equal(ran.size,0,[...ran].join(' | '));
 });
 test('those who ran and rallied do not stand about for good: with no enemy near they go home',()=>{

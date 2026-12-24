@@ -5,7 +5,7 @@
  * Storage per person is one compact record; see SkillRecord. Absent record = no practice yet = multiplier exactly 1.
  */
 import {LIFE_YEAR_SECONDS} from './calendarPacing';
-export const SKILL_IDS=['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'] as const;
+export const SKILL_IDS=['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding','bow','spear','blade','shield'] as const;
 export type SkillId=typeof SKILL_IDS[number];
 export type SkillSpec={label:string;/** work-seconds to reach 63% of the ceiling */tau:number;/** 0 shallow .. 1 deep: deep skills are forgotten more slowly and keep a higher floor */depth:number;/** largest speed gain at full performance */bonus:number;/** 0 cognitive .. 1 bodily: how much age and injury bite */physical:number;job?:string};
 export const SKILL_SPECS:Record<SkillId,SkillSpec>={
@@ -33,6 +33,11 @@ export const SKILL_SPECS:Record<SkillId,SkillSpec>={
  shipwright:{label:'Shipwright',tau:3600,depth:.8,bonus:.3,physical:.6},
  /** SIEGE1: riding a horse, learned only by riding (siege/riding.ts). No job binding. */
  riding:{label:'Riding',tau:2000,depth:.7,bonus:.3,physical:.6},
+ /** Arms, learned only by using them (armsSkill.ts). No job binding; optional per person. */
+ bow:{label:'Bow',tau:1800,depth:.6,bonus:.3,physical:.6},
+ spear:{label:'Spear',tau:1200,depth:.5,bonus:.3,physical:.9},
+ blade:{label:'Blade',tau:1600,depth:.6,bonus:.3,physical:.9},
+ shield:{label:'Shield',tau:1200,depth:.5,bonus:.3,physical:.9},
 };
 export const SKILL_RULES={version:1,xpCapTaus:3.2,graceDays:4,staleDays:3,dayWindow:64,heritability:.35,teachBoost:1,teachRadius:30,teacherGap:.12,teacherMastery:.35,masterMastery:.5,rustyRatio:.85,rustyBoost:2,maxTeachers:8,injuryHealDays:12,maxScar:.3} as const;
 /** One practised skill: xp, last practised sim day, peak xp, lore (0..100: share learned from a teacher), pending work-seconds not yet banked. */

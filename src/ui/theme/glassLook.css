@@ -119,6 +119,7 @@
  :is(.hw-card,.hw-tile,.hw-job,.hw-order,.hw-form,.hw-term,.hw-kin-p,.hw-chron li,.hw-fame li,.hw-save-slots li,.hw-captive-list>li){border-color:transparent;box-shadow:none}
  :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab,.hw-term){background:none;border-radius:8px}
  :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab,.hw-term):hover:not(:disabled){background:rgba(var(--hw-tint),.14)}
+ .hw-order:is(.is-attack,.is-sure),.hw-order.is-attack:is(:hover,.is-on):not(:disabled){background:#7a3324;color:#ffe3c9}
  .hw-tile.is-short{border-style:solid;opacity:.82}
  .hw-tile-lock{font-size:14px;color:var(--hw-dim)}
  :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab).is-on{background:rgba(var(--hw-tint),.12);color:var(--hw-gold-2);box-shadow:inset 0 0 0 1.5px var(--metal)}
