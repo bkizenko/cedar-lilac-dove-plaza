@@ -1,0 +1,193 @@
+typecheck	ok
+eras-iron.test.mjs	ok	# pass 11
+powder-industrial.test.mjs	ok	# pass 22
+powder-village.test.mjs	ok	# pass 4
+powder-renaissance.test.mjs	ok	# pass 27
+eras-writing.test.mjs	ok	# pass 14
+eras-steam.test.mjs	ok	# pass 8
+rival-tool-upkeep.test.mjs	FAILED
+rival-tool-upkeep.test.mjs	not ok 3 - ordinary native Game.step review walks, pays once, saves paused repair, resumes and returns to finite ordinary labor
+rival-tool-upkeep.test.mjs	  ---
+rival-tool-upkeep.test.mjs	  duration_ms: 7173.616019
+rival-tool-upkeep.test.mjs	  type: 'test'
+rival-tool-upkeep.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-tool-upkeep.test.mjs:34:1'
+rival-tool-upkeep.test.mjs	  failureType: 'testCodeFailure'
+rival-tool-upkeep.test.mjs	  error: |-
+rival-tool-upkeep.test.mjs	    Expected values to be strictly equal:
+rival-tool-upkeep.test.mjs	    
+rival-tool-upkeep.test.mjs	    429 !== 431
+rival-tool-upkeep.test.mjs	    
+rival-tool-upkeep.test.mjs	  code: 'ERR_ASSERTION'
+rival-tool-upkeep.test.mjs	  name: 'AssertionError'
+rival-tool-upkeep.test.mjs	  expected: 431
+rival-tool-upkeep.test.mjs	  actual: 429
+age-classical-buildings.test.mjs	ok	# pass 12
+age-iron-buildings.test.mjs	ok	# pass 10
+age-medieval-buildings.test.mjs	ok	# pass 12
+rival-farming.test.mjs	ok	# pass 3
+rival-development.test.mjs	FAILED
+rival-development.test.mjs	not ok 22 - trained working militia physically defend with their own spear, then resume civilian jobs
+rival-development.test.mjs	  ---
+rival-development.test.mjs	  duration_ms: 563.896952
+rival-development.test.mjs	  type: 'test'
+rival-development.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-development.test.mjs:258:1'
+rival-development.test.mjs	  failureType: 'testCodeFailure'
+rival-development.test.mjs	  error: |-
+rival-development.test.mjs	    Expected values to be strictly equal:
+rival-development.test.mjs	    
+rival-development.test.mjs	    false !== true
+rival-development.test.mjs	    
+rival-development.test.mjs	  code: 'ERR_ASSERTION'
+rival-development.test.mjs	  name: 'AssertionError'
+rival-development.test.mjs	  expected: true
+rival-development.test.mjs	  actual: false
+rival-food-processing.test.mjs	ok	# pass 5
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	not ok 8 - a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-growth.test.mjs	  ---
+rival-growth.test.mjs	  duration_ms: 1885.21816
+rival-growth.test.mjs	  type: 'test'
+rival-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-growth.test.mjs:125:1'
+rival-growth.test.mjs	  failureType: 'testCodeFailure'
+rival-growth.test.mjs	  error: |-
+rival-growth.test.mjs	    half the adults are on it
+rival-growth.test.mjs	    
+rival-growth.test.mjs	    true !== false
+rival-growth.test.mjs	    
+rival-growth.test.mjs	  code: 'ERR_ASSERTION'
+rival-growth.test.mjs	  name: 'AssertionError'
+rival-growth.test.mjs	  expected: false
+rival-growth.test.mjs	  actual: true
+trade-items.test.mjs	FAILED
+trade-items.test.mjs	not ok 1 - bulk goods travel in the carrier's own itemCargo, are paid physically and conserved through save/reload
+trade-items.test.mjs	  ---
+trade-items.test.mjs	  duration_ms: 3194.740657
+trade-items.test.mjs	  type: 'test'
+trade-items.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-items.test.mjs:34:1'
+trade-items.test.mjs	  failureType: 'testCodeFailure'
+trade-items.test.mjs	  error: |-
+trade-items.test.mjs	    Expected values to be strictly equal:
+trade-items.test.mjs	    
+trade-items.test.mjs	    280 !== 320
+trade-items.test.mjs	    
+trade-items.test.mjs	  code: 'ERR_ASSERTION'
+trade-items.test.mjs	  name: 'AssertionError'
+trade-items.test.mjs	  expected: 320
+trade-items.test.mjs	  actual: 280
+production-ownership.test.mjs	FAILED
+production-ownership.test.mjs	not ok 2 - shared production actor rejects competing tree/build claims, then physically unloads without refund and frees actor/slot
+production-ownership.test.mjs	  ---
+production-ownership.test.mjs	  duration_ms: 3623.128676
+production-ownership.test.mjs	  type: 'test'
+production-ownership.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-ownership.test.mjs:10:1'
+production-ownership.test.mjs	  failureType: 'testCodeFailure'
+production-ownership.test.mjs	  error: |-
+production-ownership.test.mjs	    Expected values to be strictly equal:
+production-ownership.test.mjs	    
+production-ownership.test.mjs	    null !== 4862
+production-ownership.test.mjs	    
+production-ownership.test.mjs	  code: 'ERR_ASSERTION'
+production-ownership.test.mjs	  name: 'AssertionError'
+production-ownership.test.mjs	  expected: 4862
+production-ownership.test.mjs	  actual: ~
+production-ownership.test.mjs	--
+production-ownership.test.mjs	not ok 5 - Explore automatically parks the real carried paid batch before beginning a provisioned expedition
+production-ownership.test.mjs	  ---
+production-ownership.test.mjs	  duration_ms: 2463.729716
+production-ownership.test.mjs	  type: 'test'
+production-ownership.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-ownership.test.mjs:13:1'
+production-ownership.test.mjs	  failureType: 'testCodeFailure'
+production-ownership.test.mjs	  error: |-
+production-ownership.test.mjs	    Expected values to be strictly equal:
+production-ownership.test.mjs	    + actual - expected
+production-ownership.test.mjs	    
+production-ownership.test.mjs	    + undefined
+production-ownership.test.mjs	    - true
+production-ownership.test.mjs	    
+production-ownership.test.mjs	  code: 'ERR_ASSERTION'
+production-ownership.test.mjs	  name: 'AssertionError'
+production-return-spoilage.test.mjs	ok	# pass 4
+society-civic.test.mjs	ok	# pass 9
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2588.839767
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 833.884725
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2120.744348
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.34602
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+health-risk.test.mjs	ok	# pass 5
+wealth.test.mjs	ok	# pass 21
+late2-industry.test.mjs	FAILED
+late2-industry.test.mjs	not ok 1 - default worlds: brickworks, colliery and bricks do not exist; default digest is unchanged; SAVE_VERSION stays 17
+late2-industry.test.mjs	  ---
+late2-industry.test.mjs	  duration_ms: 1797.888698
+late2-industry.test.mjs	  type: 'test'
+late2-industry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/late2-industry.test.mjs:36:1'
+late2-industry.test.mjs	  failureType: 'testCodeFailure'
+late2-industry.test.mjs	  error: |-
+late2-industry.test.mjs	    default world bit-identical to origin/main
+late2-industry.test.mjs	    + actual - expected
+late2-industry.test.mjs	    
+late2-industry.test.mjs	    + '3b99c1544049c5fb'
+late2-industry.test.mjs	    - '824abd608d1931e7'
+late2-industry.test.mjs	    
+late2-industry.test.mjs	  code: 'ERR_ASSERTION'
+late2-industry.test.mjs	  name: 'AssertionError'
+salt-uses.test.mjs	ok	# pass 14
