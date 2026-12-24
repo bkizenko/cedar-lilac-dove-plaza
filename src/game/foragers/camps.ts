@@ -6,7 +6,7 @@ import type {FoodKind,ResourceNode,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
 import {foragersOn,notePicked,peopleWay} from './state';
 import {yearNeed} from './ways';
-import {GROUNDS,keeperOf,rememberGround,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
+import {GROUNDS,beastNear,keeperOf,rememberGround,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
 import {tendWhilePicking} from './tending';
 import {calendar,isDependent,reserveSeconds} from '../settlement';
 import {seasonSecondsOf} from '../calendarPacing';
@@ -26,7 +26,7 @@ import {lifeEvent} from '../communities';
 import {noteWildlifeLoss} from '../population';
 
 export const CAMP_RULES={/** people a camp takes */party:{run:[2,5],stand:[2,4],drive:[3,7]},/** grown people who stay at home */home:2,
- /** seconds for one unit in hand: many hands at a weir, bending for plants, cutting up a kill */take:{run:.45,stand:.9,drive:.5},armful:20,/** people work faster on ground they have kept for years: the weir stands, the paths are known */known:1.25,
+ /** seconds for one unit in hand: many hands at a weir, bending for plants, cutting up a kill */take:{run:.45,stand:.9,drive:.5},armful:20,/** metres of room people give a dangerous beast */shy:24,/** people work faster on ground they have kept for years: the weir stands, the paths are known */known:1.25,
  /** units one person hangs up in a second of good drying weather */dry:.55,/** kept units from ten fresh */keeps:8,/** share of the fresh pile that spoils in a second */spoil:.0015,wet:.004,
  /** hunters this near the herd close the ring */ring:27,review:9,/** hides one person carries besides food */hides:4,/** logs taken along, and burnt in a second of cold */wood:10,burn:.006,/** drying over smoke when the sky is wet: how fast, and logs for each unit */smoke:.6,smokeWood:.08,/** seconds of cold before people give up and go home */cold:90} as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -123,6 +123,8 @@ export function tickCamps(g:Game,dt:number){
 /** One person of a camp, for one step. Returns true while the camp has them. */
 export function seasonCampAI(g:Game,u:Unit,dt:number):boolean{
  if(u.seasonCampId===undefined)return false;const c=campOfUnit(g,u);if(!c||u.prisoner){leaveCamp(g,u);return false;}
+ // people out in the wild give a dangerous beast room, and go round it
+ {const b=beastNear(g,u,CAMP_RULES.shy);if(b){const away=Math.atan2(u.z-b.z,u.x-b.x),goal=Math.atan2(c.cz-u.z,c.cx-u.x),turn=Math.sin(goal-away)>=0?.7:-.7,p=[away+turn,away,away-turn].map(a=>g.nearestWalk(u,u.x+Math.cos(a)*12,u.z+Math.sin(a)*12)).find(p=>p&&dist(p,b)>dist(u,b));if(p){u.order='move';u.node=null;u.target=null;u.tx=p.x;u.tz=p.z;u.workReason='Keeping clear of a '+(faunaSpec(b.species)?.label.toLowerCase()??b.species);g.steer(u,dt,1.25);return true;}}}
  // a load already in hand goes home first; the ordinary delivery does that
  if(c.phase==='going'&&(u.carry>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0))){u.order='return';return false;}
  u.node=null;u.target=null;const camp={x:c.cx,z:c.cz};

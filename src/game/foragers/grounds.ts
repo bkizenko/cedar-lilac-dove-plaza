@@ -13,7 +13,7 @@ import {CARCASS_MEAT} from '../hunting';
 import {rivalKnows} from '../rivalDevelopment';
 import {societyRelation} from '../societyRelations';
 
-export const GROUNDS={/** nearer than this is a day's work from home */near:46,/** as far as a camp goes */far:230,/** size of one ground */spread:26,/** least food worth walking for */least:24,herd:3,/** as near another people's home as this, the ground is theirs */theirs:85,
+export const GROUNDS={/** nobody camps this near a dangerous beast */beasts:38,/** nearer than this is a day's work from home */near:46,/** as far as a camp goes */far:230,/** size of one ground */spread:26,/** least food worth walking for */least:24,herd:3,/** as near another people's home as this, the ground is theirs */theirs:85,
  /** years of coming back before others call a place theirs, and years away before it is anybody's */own:3,lost:2,/** trust that makes a guest */guest:.35,run:{/** a stretch of fresh water */water:20,/** one stretch in this many has a run */oneIn:2,/** run against the fish that live there all year */size:1.6,/** a run never dies out altogether */least:.12}} as const;
 type P={x:number;z:number};
 const dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -32,6 +32,10 @@ export function expectedRun(g:Game,n:ResourceNode){if(calendar(g).phase===2)retu
  const old=g.state.foragers?.runs[n.id];return (n.maxAmt||8)*GROUNDS.run.size*(old?Math.max(GROUNDS.run.least,Math.min(1,old.strength*(.35+(old.size>0?old.left/old.size:1)))):1);}
 export function takeRun(g:Game,n:ResourceNode,want:number){const r=runAt(g,n);if(!r)return 0;const got=Math.min(Math.max(0,want),r.left);r.left-=got;return got;}
 
+/** A bear, a rhinoceros, lions: beasts that go for people who come near. */
+export const fierce=(species:string)=>faunaSpec(species)?.temper==='aggressive';
+/** The nearest of them, if it is close enough to matter here. */
+export function beastNear(g:Game,p:P,metres:number){let best:Game['state']['wildlife'][number]|undefined,bd=metres;for(const c of g.state.wildlife)if(c.hp>0&&fierce(c.species)){const d=dist(c,p);if(d<bd){bd=d;best=c;}}return best;}
 export type Ground={kind:CampKind;x:number;z:number;food:number;distance:number;species?:string;herd?:number[];/** peoples already camped there */with:number[];/** another people whose ground this is */owner?:number};
 const knows=(g:Game,team:number,p:P)=>team===0?g.exploredAt(p.x,p.z):rivalKnows(g,team,p.x,p.z);
 /** Food of the ground a camp may take without emptying it. */
@@ -59,7 +63,7 @@ export function groundsFor(g:Game,team:number,limit=3):Ground[]{
  if(phase<3)clusters('stand',g.state.forage,n=>plantsThere(n));
  if(phase===1||phase===2){const left=phase===2?(1-(g.state.time%yearSecondsOf(g.state))/yearSecondsOf(g.state)-.25)*yearSecondsOf(g.state):1e9;clusters('run',g.state.fish,n=>dist(n,home)/2+25<left&&expectedRun(g,n)>0?expectedRun(g,n)+Math.max(0,n.amount-(n.maxAmt||8)*.4):0);}
  const seen=new Set<number>(),game=g.state.wildlife.filter(c=>c.hp>0&&c.species!=='bird'&&c.species!=='wolf');
- for(const c of game){if(seen.has(c.id)||!reach(c)||(faunaSpec(c.species)?.temper==='aggressive'))continue;
+ for(const c of game){if(seen.has(c.id)||!reach(c)||fierce(c.species)||c.species==='boar'/* a hurt boar turns on its hunters: work for a few, not for a drive */)continue;
   const herd=game.filter(o=>o.species===c.species&&!seen.has(o.id)&&dist(o,c)<=GROUNDS.spread);if(herd.length<GROUNDS.herd)continue;for(const o of herd)seen.add(o.id);
   // a herd that is few in the land is left to grow
   if(g.state.fauna&&!['thriving','unknown'].includes(faunaStatus(g,c.species)))continue;
@@ -72,7 +76,7 @@ export function groundsFor(g:Game,team:number,limit=3):Ground[]{
   const door=ownerOf(g,team,q),k=door??keeperOf(g,q,q.kind);
   // somebody else's: a friend may come as a guest, the hungry come anyway, and a player is told whose it is
   if(k!==undefined&&k!==team&&societyRelation(g,k,team).trust<(door===undefined?GROUNDS.guest:.5)){if(door!==undefined&&team!==0||team!==0&&reserveSeconds(g,team)>90)continue;q.owner=k;}
-  if(!campSpot(g,q,home))continue;best.push(q);}
+  if(beastNear(g,q,GROUNDS.beasts)||!campSpot(g,q,home))continue;best.push(q);}
  return best;
 }
 /** Dry, open ground beside the food where a fire and racks can stand, reachable on foot from home. */

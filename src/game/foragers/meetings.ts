@@ -15,7 +15,7 @@ import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
 import {isRivalTeam} from '../factions';
 import {lifeEvent} from '../communities';
 
-export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and dried food at which two camps feast together, and the part of the food it takes */feast:{trust:.3,food:40,share:.2,gain:.1}} as const;
+export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and dried food at which two camps feast together, and the part of the food it takes */feast:{trust:.2,food:30,share:.2,gain:.1}} as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const people=(g:Game,c:SeasonCamp)=>g.state.units.filter(u=>u.hp>0&&u.seasonCampId===c.id);
 const most=(b:CampStore,not?:FoodKind)=>(Object.entries(b) as [FoodKind,number][]).filter(([k,n])=>k!==not&&n>=2).sort((a,b)=>b[1]-a[1])[0];

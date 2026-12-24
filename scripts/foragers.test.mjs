@@ -7,7 +7,7 @@ import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {emptyForagersState,notePicked,noteBroughtIn,peopleWay,careOf,sanitizeForagers} from '../src/game/foragers/state.ts';
 import {wayOf,yearNeed} from '../src/game/foragers/ways.ts';
 import {GROUNDS,groundsFor,keeperOf,nodesOf,rememberGround,runAt,takeRun} from '../src/game/foragers/grounds.ts';
-import {CAMP_RULES,campsOf,driveHerd,partyFor,planCamp,sendCamp} from '../src/game/foragers/camps.ts';
+import {CAMP_RULES,campsOf,driveHerd,seasonCampAI,partyFor,planCamp,sendCamp} from '../src/game/foragers/camps.ts';
 import {meet,news,tickMeetings} from '../src/game/foragers/meetings.ts';
 import {exchangeGifts,giftBound} from '../src/game/foragers/gifts.ts';
 import {tickFamineAid} from '../src/game/famineAid.ts';
@@ -102,7 +102,7 @@ function neighbours(g,food){
 test('two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off',()=>{
  for(const [p,q] of [[0,1],[1,2]]){
   const g=world(),[a,b]=neighbours(g,[[p,{driedFish:20}],[q,{driedMeat:20}]]);g.tribe(p).hostile=g.tribe(q).hostile=false;for(const t of [p,q]){g.tribe(t).food=900;g.tribe(t).foodLots=undefined;for(let i=0;i<4;i++)home(g,t);}
-  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]]){nudgeSocietyRelation(g,x,y,{trust:-1});nudgeSocietyRelation(g,x,y,{trust:.2,grievance:-1});}const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
+  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]]){nudgeSocietyRelation(g,x,y,{trust:-1});nudgeSocietyRelation(g,x,y,{trust:.15,grievance:-1});}const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
   assert.equal(meet(g,a,b),'friends');assert.ok(a.dried.driedMeat>0&&b.dried.driedFish>0);assert.equal(a.dried.driedFish+b.dried.driedFish,20);assert.ok(societyRelation(g,p,q).trust>trust);assert.ok(societyRelation(g,p,q).known);
   const after=men();assert.equal(after[0]+after[1],before[0]+before[1]);assert.notDeepEqual(after,before,'somebody married in');assert.equal(meet(g,a,b),null,'once a year');
   g.state.time+=Y;nudgeSocietyRelation(g,p,q,{grievance:1});assert.equal(meet(g,a,b),'quarrel');assert.equal(g.state.foragers.camps.length,1);
@@ -148,4 +148,10 @@ test('gifts travel on, bind two peoples for some years, and bring help before th
  const T=g.tribe(0);let n=400;do{T.food=n;T.foodLots=undefined;n-=2;}while(reserveSeconds(g,0)>85);assert.ok(reserveSeconds(g,0)>50);
  const bound=g.state.foragers.peoples;const kept=structuredClone(bound);for(const p of Object.values(bound))delete p.gifts;const went=()=>g.state.units.filter(u=>u.visit).length;tickFamineAid(g);assert.equal(went(),0);
  Object.assign(bound,kept);g.state.time+=30;assert.equal(tickFamineAid(g),1);assert.equal(went(),1);g.state.time+=Y*6;assert.equal(giftBound(g,0,1),false);
+});
+test('people on their way keep clear of a dangerous beast, and nobody plans a camp beside one',()=>{
+ for(const team of [0,1]){const g=world(),q=groundsFor(g,team)[0];g.state.wildlife=g.state.wildlife.filter(a=>a.species!=='bear');assert.equal(sendCamp(g,team,q.x,q.z).accepted,true);
+  const c=campsOf(g,team)[0],u=g.state.units.find(u=>u.id===c.members[0]);u.carry=0;u.itemCargo=undefined;const bear={...g.state.wildlife[0],id:g.id(),species:'bear',x:u.x+12,z:u.z,hp:16,maxHp:16,beh:undefined,carcass:undefined};g.state.wildlife.push(bear);
+  const gap=()=>Math.hypot(u.x-bear.x,u.z-bear.z),near=gap();for(let i=0;i<40;i++){g.navBudget=50;seasonCampAI(g,u,.1);}assert.ok(gap()>near+2,`${near} ${gap()}`);assert.match(u.workReason,/clear of a brown bear/);
+  c.x=q.x;for(const m of c.members)g.interruptMission(g.state.units.find(v=>v.id===m));bear.x=q.x;bear.z=q.z;assert.ok(!groundsFor(g,team,20).some(o=>Math.hypot(o.x-q.x,o.z-q.z)<GROUNDS.beasts));}
 });
