@@ -36,7 +36,7 @@ import{carryingCapacity}from'./haulage';
 import{reviewAutomaticFoodProcessing,councilNeedsMeals}from'./cerealProcessing';
 import{foodGuardHolds}from'./foodGuard';
 import{availableInput,takeBatchInputs,noteRecipe,bufferOutput,tickBuildingStores}from'./buildingStores';
-import{CEREAL_RULES,CEREAL_STORAGE_RULES,storedCerealKinds,compactGrainWorkplace,mixStoredCerealAge,cerealBatchScale,cerealLedger,cerealSeedCapacityIssue,cerealWeatherIssue,isCerealRecipe,finishCerealBatch,recordCerealDelivery,recordCerealCargoLoss}from'./cerealRules';
+import{GRAIN_BATCH,CEREAL_RULES,CEREAL_STORAGE_RULES,storedCerealKinds,compactGrainWorkplace,mixStoredCerealAge,cerealBatchScale,cerealLedger,cerealSeedCapacityIssue,cerealWeatherIssue,isCerealRecipe,finishCerealBatch,recordCerealDelivery,recordCerealCargoLoss}from'./cerealRules';
 import{TEXTILE_RULES,GARMENT_KINDS,textileRecipeIssue,type GarmentKind}from'./textiles';
 import{basketOrigin,recordBasketDelivery,recordFibreDelivery}from'./fibre';
 import{wonderEffect}from'./wonderEffects';
@@ -101,10 +101,10 @@ export const PRODUCTION_RECIPES={
  winnowCerealHand:recipe({name:'Hand-winnow threshed grain',workplace:'hearth',inputs:{roughGrain:CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:CEREAL_RULES.handWinnowSeconds,outputs:{chaff:CEREAL_RULES.chaffPerBatch},food:CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
  threshCerealFloor:recipe({name:'Thresh cereal on a prepared floor',workplace:'threshingFloor',inputs:{grainSheaves:CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:CEREAL_RULES.roughBatch,straw:CEREAL_RULES.strawPerBatch},food:0}),
  winnowCerealFloor:recipe({name:'Winnow grain on a prepared floor',workplace:'threshingFloor',inputs:{roughGrain:CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:CEREAL_RULES.floorWinnowSeconds,outputs:{chaff:CEREAL_RULES.chaffPerBatch},food:CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
- threshCerealFloorDouble:recipe({name:'Thresh a double batch',workplace:'threshingFloor',inputs:{grainSheaves:2*CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:1.5*CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:2*CEREAL_RULES.roughBatch,straw:2*CEREAL_RULES.strawPerBatch},food:0}),
- threshCerealFloorBulk:recipe({name:'Thresh a four-load batch',workplace:'threshingFloor',inputs:{grainSheaves:4*CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:2*CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:4*CEREAL_RULES.roughBatch,straw:4*CEREAL_RULES.strawPerBatch},food:0}),
- winnowCerealFloorDouble:recipe({name:'Winnow a double batch',workplace:'threshingFloor',inputs:{roughGrain:2*CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:1.5*CEREAL_RULES.floorWinnowSeconds,outputs:{chaff:2*CEREAL_RULES.chaffPerBatch},food:2*CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
- winnowCerealFloorBulk:recipe({name:'Winnow a four-load batch',workplace:'threshingFloor',inputs:{roughGrain:4*CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:2*CEREAL_RULES.floorWinnowSeconds,outputs:{chaff:4*CEREAL_RULES.chaffPerBatch},food:4*CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
+ threshCerealFloorDouble:recipe({name:'Thresh a large batch',workplace:'threshingFloor',inputs:{grainSheaves:GRAIN_BATCH.double*CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:1.5*CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:GRAIN_BATCH.double*CEREAL_RULES.roughBatch,straw:GRAIN_BATCH.double*CEREAL_RULES.strawPerBatch},food:0}),
+ threshCerealFloorBulk:recipe({name:'Thresh a great batch',workplace:'threshingFloor',inputs:{grainSheaves:GRAIN_BATCH.great*CEREAL_RULES.rawBatch},wood:0,water:0,workSeconds:3*CEREAL_RULES.floorThreshSeconds,outputs:{roughGrain:GRAIN_BATCH.great*CEREAL_RULES.roughBatch,straw:GRAIN_BATCH.great*CEREAL_RULES.strawPerBatch},food:0}),
+ winnowCerealFloorDouble:recipe({name:'Winnow a large batch',workplace:'threshingFloor',inputs:{roughGrain:GRAIN_BATCH.double*CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:1.5*CEREAL_RULES.floorWinnowSeconds,outputs:{chaff:GRAIN_BATCH.double*CEREAL_RULES.chaffPerBatch},food:GRAIN_BATCH.double*CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
+ winnowCerealFloorBulk:recipe({name:'Winnow a great batch',workplace:'threshingFloor',inputs:{roughGrain:GRAIN_BATCH.great*CEREAL_RULES.roughBatch},wood:0,water:0,workSeconds:3*CEREAL_RULES.floorWinnowSeconds,outputs:{chaff:GRAIN_BATCH.great*CEREAL_RULES.chaffPerBatch},food:GRAIN_BATCH.great*CEREAL_RULES.cleanGrainPerBatch*(1-CEREAL_RULES.seedFraction),foodKind:'grain'}),
  washWool:recipe({name:'Wash raw fleece',workplace:'fibreWorkshop',inputs:{rawWool:4},wood:0,water:2,workSeconds:SHEEP_RULES.washSeconds,outputs:{cleanWool:3},food:0}),
  spinWool:recipe({name:'Spin wool yarn',workplace:'fibreWorkshop',inputs:{cleanWool:3},wood:0,water:0,workSeconds:SHEEP_RULES.spinSeconds,outputs:{woolYarn:3},food:0}),
  weaveWool:recipe({name:'Weave wool cloth',workplace:'fibreWorkshop',inputs:{woolYarn:4},wood:0,water:0,workSeconds:SHEEP_RULES.weaveSeconds,outputs:{woolCloth:2},food:0}),
@@ -126,8 +126,8 @@ export const PRODUCTION_RECIPES={
  fireClayHand:recipe({name:'Fire pots at the hearth',workplace:'hearth',inputs:{dryWare:4},wood:4,water:0,workSeconds:90,outputs:{pottery:4},food:0}),
  fireClay:recipe({name:'Fire pots in a kiln',workplace:'kiln',inputs:{dryWare:4},wood:2,water:0,workSeconds:45,outputs:{pottery:4},food:0}),
  cookFish:recipe({name:'Cook fish',workplace:'hearth',inputs:{},foodInputs:{fish:4},wood:1,water:0,workSeconds:16,outputs:{},food:4,foodKind:'cookedFish'}),
- cookFishBulk:recipe({name:'Cook a large fish batch',workplace:'hearth',inputs:{},foodInputs:{fish:12},wood:2,water:0,workSeconds:30,outputs:{},food:12,foodKind:'cookedFish'}),
- cookMeatBulk:recipe({name:'Cook a large meat batch',workplace:'hearth',inputs:{rawMeat:12},wood:2,water:0,workSeconds:36,outputs:{},food:12}),
+ cookFishBulk:recipe({name:'Cook a large fish batch',workplace:'hearth',inputs:{},foodInputs:{fish:36},wood:3,water:0,workSeconds:42,outputs:{},food:36,foodKind:'cookedFish'}),
+ cookMeatBulk:recipe({name:'Cook a large meat batch',workplace:'hearth',inputs:{rawMeat:36},wood:3,water:0,workSeconds:48,outputs:{},food:36}),
  cookMeat:recipe({name:'Cook meat',workplace:'hearth',inputs:{rawMeat:4},wood:1,water:0,workSeconds:20,outputs:{},food:4}),
  fleshHide:recipe({name:'Flesh and clean a hide',workplace:'butcher',inputs:{rawHide:1},wood:0,water:0,workSeconds:20,outputs:{cleanHide:1},food:0}),
  extractTannin:recipe({name:'Extract bark tannin',workplace:'butcher',inputs:{},wood:1,water:2,workSeconds:20,outputs:{tannin:2},food:0}),
@@ -140,16 +140,16 @@ export const PRODUCTION_RECIPES={
  sewHideCoat:recipe({name:'Sew a lined hide coat',workplace:'tailor',inputs:{driedSkin:2,leather:1},wood:0,water:0,workSeconds:TEXTILE_RULES.hideCoatSewSeconds,outputs:{hideCoat:1},food:0}),
  grindGrain:recipe({name:'Hand-grind grain',workplace:'hearth',inputs:{},grain:4,wood:0,water:0,workSeconds:60,outputs:{flour:4},food:0}),
  grindGrainStation:recipe({name:'Grind grain at a stone',workplace:'grindingStone',inputs:{},grain:4,wood:0,water:0,workSeconds:24,outputs:{flour:4},food:0}),
- grindGrainDouble:recipe({name:'Grind a double batch',workplace:'grindingStone',inputs:{},grain:8,wood:0,water:0,workSeconds:36,outputs:{flour:8},food:0}),
- grindGrainBulk:recipe({name:'Grind a four-load batch',workplace:'grindingStone',inputs:{},grain:16,wood:0,water:0,workSeconds:48,outputs:{flour:16},food:0}),
+ grindGrainDouble:recipe({name:'Grind a large batch',workplace:'grindingStone',inputs:{},grain:24,wood:0,water:0,workSeconds:48,outputs:{flour:24},food:0}),
+ grindGrainBulk:recipe({name:'Grind a great batch',workplace:'grindingStone',inputs:{},grain:64,wood:0,water:0,workSeconds:72,outputs:{flour:64},food:0}),
  // Grok T4: powered mills; the miller's work runs at millWorkRate (real kW / reference), see millPower.ts
- grindGrainWatermill:recipe({name:'Mill grain at the watermill',workplace:'watermill',inputs:{},grain:16,wood:0,water:0,workSeconds:24,outputs:{flour:16},food:0}),
- grindGrainWindmill:recipe({name:'Mill grain at the windmill',workplace:'windmill',inputs:{},grain:16,wood:0,water:0,workSeconds:16,outputs:{flour:16},food:0}),
+ grindGrainWatermill:recipe({name:'Mill grain at the watermill',workplace:'watermill',inputs:{},grain:64,wood:0,water:0,workSeconds:24,outputs:{flour:64},food:0}),
+ grindGrainWindmill:recipe({name:'Mill grain at the windmill',workplace:'windmill',inputs:{},grain:64,wood:0,water:0,workSeconds:16,outputs:{flour:64},food:0}),
  cookPorridge:recipe({name:'Cook grain porridge',workplace:'hearth',inputs:{},grain:4,wood:1,water:2,workSeconds:18,outputs:{},food:4,foodKind:'porridge'}),
  bakeBread:recipe({name:'Bake hearth bread',workplace:'hearth',inputs:{flour:4},wood:1,water:0.5,workSeconds:45,outputs:{},food:4,foodKind:'bread'}),
  bakeBreadOven:recipe({name:'Bake oven bread',workplace:'oven',inputs:{flour:4},wood:1,water:0.5,workSeconds:24,outputs:{},food:4,foodKind:'bread'}),
- bakeBreadDouble:recipe({name:'Bake a double oven batch',workplace:'oven',inputs:{flour:8},wood:1,water:1,workSeconds:36,outputs:{},food:8,foodKind:'bread'}),
- bakeBreadBulk:recipe({name:'Bake a four-load oven batch',workplace:'oven',inputs:{flour:16},wood:2,water:2,workSeconds:48,outputs:{},food:16,foodKind:'bread'}),
+ bakeBreadDouble:recipe({name:'Bake a full oven',workplace:'oven',inputs:{flour:24},wood:2,water:3,workSeconds:48,outputs:{},food:24,foodKind:'bread'}),
+ bakeBreadBulk:recipe({name:'Bake a great oven full',workplace:'oven',inputs:{flour:64},wood:4,water:8,workSeconds:72,outputs:{},food:64,foodKind:'bread'}),
  airDryMeat:recipe({name:'Air-dry meat',workplace:'dryrack',inputs:{rawMeat:4},wood:0,water:0,workSeconds:10,outputs:{},food:4,foodKind:'driedMeat',preservation:'air',exposureSeconds:60}),
  airDryFish:recipe({name:'Air-dry fish',workplace:'dryrack',inputs:{},foodInputs:{fish:4},wood:0,water:0,workSeconds:10,outputs:{},food:4,foodKind:'driedFish',preservation:'air',exposureSeconds:60}),
  manualSmokeMeat:recipe({name:'Smoke meat at the hearth',workplace:'hearth',inputs:{rawMeat:4},wood:2,water:0,workSeconds:60,outputs:{},food:4,foodKind:'smokedMeat',preservation:'smoke'}),
@@ -289,7 +289,7 @@ export function grainBatchIssue(g:Game,team:number,recipe:ProductionRecipe,workp
  const bulk=bulkGrainPrerequisites[recipe];
  const prerequisite=bulk||doubleGrainPrerequisites[recipe];
  if(!prerequisite)return null;
- if(bulk&&workplace&&!expandedGrainWorkplace(workplace))return 'Complete a workplace extension for four-load batches';
+ if(bulk&&workplace&&!expandedGrainWorkplace(workplace))return 'Enlarge the workplace for great batches';
  const completed=g.tribe(team).productionPractice?.[prerequisite]?.batches??0;
  const required=DOUBLE_GRAIN_BATCH_RULES.minimumDemonstrations;
  return completed<required?`Deliver ${required} successful batches of ${PRODUCTION_RECIPES[prerequisite].name.toLowerCase()} first (${completed}/${required})`:null;

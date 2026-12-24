@@ -112,6 +112,7 @@ import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowt
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
 import {rotateFields} from './farmDepth';
+import {tickFamineAid} from './famineAid';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -4278,7 +4279,7 @@ export class Game {
         const cap = this.popCap(tr.id);
         // A full town does not stop having children: families double up, less and less gladly, until about a quarter more live there than it was built for.
         // Crowding then does what it always did: sickness, quarrels, and people leaving for new land.
-        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2)||over>=0&&Math.random()<over/CROWDING)return false;}
+        {const over=(pop+this.queued(tr.id)-cap)/Math.max(8,cap);if(over>=CROWDING||over>=0&&!canFeedMore(this,tr.id,2,.25)||over>=0&&Math.random()<over/CROWDING)return false;}
         // POP1: 480 s ready reserve (300 s in a shared-routes world whose larder holds twice the family food floor, see birthReserveOpen).
         let needMemo=-1;const need=()=>needMemo>=0?needMemo:(needMemo=growthFoodNeed(this,tr.id));
         if (!birthReserveOpen(this,tr.id,reserveSeconds(this, tr.id),tr.food,need)) return false;
@@ -7063,7 +7064,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);
+        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);tickFamineAid(this);
         if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);

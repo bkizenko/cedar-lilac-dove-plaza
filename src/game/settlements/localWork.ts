@@ -357,19 +357,23 @@ export function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[]
  }
  // Large towns can keep several distinct benches active, small ones one.
  const busy=projects.filter(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost'&&local.some(b=>b.id===p.workplace));
- let remaining=Math.min(4,Math.max(1,Math.floor(n/(emergency?3:6)))-busy.length,hands.length);
+ let remaining=Math.min(4,Math.max(1,Math.floor(n/6))-busy.length,hands.length);
+ // Kitchens and mills may hold one in eight, one in six when hungry: 97 of 316 people once stood in them, loading four fish each, while the fields lay bare.
+ const kitchen=(r:ProductionRecipe)=>{const q=PRODUCTION_RECIPES[r];return q.food>0||!!q.outputs.flour||/^(thresh|winnow)Cereal/.test(r);};
+ let cooks=Math.max(1,Math.ceil(n/(emergency?6:8)))-busy.filter(p=>kitchen(p.recipe)).length;
  if(remaining<=0)return;
  for(const recipe of wants){
+  if(kitchen(recipe)&&cooks<=0)continue;
   const r=PRODUCTION_RECIPES[recipe],cost={wood:r.wood,stone:r.stone,copper:r.copper};
   // The local queue adds at most four new batches per visit. Enlarged
   // workshops can use each free physical bench; existing paid work stays.
   const sites=local.filter(b=>g.finished(b)&&matchesWorkplace(b.type,r.workplace));
   for(const b of sites){
-   while(remaining>0&&affordable(g,cost,policy)&&occupiedProductionSlots(g,b)<productionSlots(b)){
+   while(remaining>0&&(!kitchen(recipe)||cooks>0)&&affordable(g,cost,policy)&&occupiedProductionSlots(g,b)<productionSlots(b)){
     const rank=(u:Unit)=>distance(u,b)-(u.profession==='cooking'?80:0)-Math.min(100,(u.productionSkills?.[recipe]?.successfulBatches??0)*5);
     const u=hands.slice().sort((a,c)=>rank(a)-rank(c)).slice(0,4).find(u=>!productionIssue(g,recipe,b.id,u.id));
     if(!u||!beginProduction(g,recipe,b.id,u.id))break;
-    chargeBudget(g,policy,cost);hands.splice(hands.indexOf(u),1);remaining--;
+    chargeBudget(g,policy,cost);hands.splice(hands.indexOf(u),1);remaining--;if(kitchen(recipe))cooks--;
    }
    if(remaining<=0)return;
   }

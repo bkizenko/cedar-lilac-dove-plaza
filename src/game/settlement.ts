@@ -131,9 +131,9 @@ export function reserveSeconds(g: Game, team = 0) {
   return readyNourishment(g.tribe(team), team) / Math.max(0.055, foodDemand(g, team));
 }
 /** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
-export function canFeedMore(g:Game,team:number,more:number):boolean{
+export function canFeedMore(g:Game,team:number,more:number,share=.4):boolean{
   let mouths=0,young=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){mouths++;if(isDependent(g,u))young++;}
-  return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=Math.max(600,yearSecondsOf(g.state)/3);
+  return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=yearSecondsOf(g.state)*share;
 }
 /** Shared by real ripening and read-only production forecasts. */
 export function farmHarvestEstimate(g:Game,b:Building,planted=1,tended=1,water=b.crop?.water??1){
@@ -219,6 +219,8 @@ export function farmAvailable(g: Game, b: Building) {
         ? c.remaining > 0
         : false;
 }
+/** Seconds of one person's work to sow and to tend a plot. At 180 and 220 a village of 300 could sow a sixth of its fields in a spring and every people of the 32 test worlds slid into hunger as it grew. */
+export const FIELD_LABOUR={sow:115,tend:140} as const;
 export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   const c = crop(g, b),
     p = calendar(g).phase;
@@ -232,14 +234,14 @@ export function farmWork(g: Game, u: Unit, b: Building, dt: number) {
   u.workReason =
     sowing ? "Sowing the crop" : p === 1 ? "Tending the crop" : "Harvesting before winter";
   const open = GATHER_WORK_RATE * (b.team === 0 && ageHas(g.state,3,'econ') ? 1.4 : 1)*farmToolRate(u,p);
-  const toolSeconds=sowing?Math.min(dt,(1-c.planted)*180*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*220*plotArea(b)/open):dt;
+  const toolSeconds=sowing?Math.min(dt,(1-c.planted)*FIELD_LABOUR.sow*plotArea(b)/open):p===1?Math.min(dt,(1-c.tended)*FIELD_LABOUR.tend*plotArea(b)/open):dt;
   recordDraftTractionWork(u,p,toolSeconds);
   const usesTool=u.farmTool!=='woodenArd'||sowing&&draftTractionReady(u)&&farmToolRate(u,p)>1;
   if(usesTool&&wearFarmTool(u,toolSeconds)&&u.team===0)g.banner('A farming tool broke — hand work continues; repair it at a toolmaking workplace',4);
   if (sowing && c.sownAt === undefined) c.sownAt = g.state.time;
   notifyFarmWork(g,u,b,p,dt,sowing); // FARM1 seam: no-op unless state.farmDepth exists
-  if (sowing) c.planted = Math.min(1, c.planted + (dt / (180*plotArea(b))) * open);
-  else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (220*plotArea(b))) * open);
+  if (sowing) c.planted = Math.min(1, c.planted + (dt / (FIELD_LABOUR.sow*plotArea(b))) * open);
+  else if (p === 1) c.tended = Math.min(1, c.tended + (dt / (FIELD_LABOUR.tend*plotArea(b))) * open);
   else {
     u.gatherT += dt;
     const pace = 0.8 / open;
