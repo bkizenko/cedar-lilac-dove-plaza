@@ -177,7 +177,7 @@ const canPay=(g:Game,team:number,type:BldType,/** the line this is for: a wall h
 const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(3,Math.floor(A/8)));};
 function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
  const before=g.state.buildings.length;
- if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team)||g.state.buildings.length===before)return null;
+ if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team,undefined,undefined,false,0,undefined,team===0&&townsOf(g,team).length>1)||g.state.buildings.length===before)return null; // with several towns the caller sends hands of this one (manSite)
  return g.state.buildings[g.state.buildings.length-1];
 }
 /** Lay the next piece of the ring: every gate first (so no wall is ever raised across the people's way), then wall sections one after
@@ -282,7 +282,7 @@ function stepFort(g:Game,team:number,hall:P,plan:RingPlan):boolean{
  if(works.length){for(const b of works)if(!b.plannedCost&&!b.planPaused)manSite(g,team,b,hall);return true;}
  const hands=handsOf(g,team,hall).length;if(hands<R.townHands)return false;
  const towers=own(g,team).filter(b=>(b.type==='watchtower'||b.type==='keep')&&insideLoop(plan.cells,b.x,b.z)).length;
- for(const p of fortPieces(g,team,plan.cells)){if(p.type==='watchtower'&&towers>=Math.floor(hands/6)||p.why!=='gate tower'&&hands<12||!canPay(g,team,p.type,p.why==='keep'?undefined:plan))continue;if(layFortPiece(g,team,p))return true;}
+ for(const p of fortPieces(g,team,plan.cells)){if(p.type==='watchtower'&&towers>=Math.floor(hands/6)||p.why!=='gate tower'&&hands<12||!canPay(g,team,p.type,p.why==='keep'?undefined:plan))continue;if(layFortPiece(g,team,p,true))return true;} // manned at the next look, five seconds on
  return false;
 }
 /** A closed timber ring is faced anew in stone, one section at a time, by a people that has the craft and stone beyond what its next age asks. Never with an enemy near. */
