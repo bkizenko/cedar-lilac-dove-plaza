@@ -3,6 +3,8 @@ import type {Building} from './types';
 import {buildingHousingPlaces,ERA_UPGRADE_RULES,homeStoreys} from './buildingFabric';
 import {housingShelterBonus,rebuiltTimes} from './homeFloors';
 import {buildingFoodRoom} from './storeRoom';
+import {tierSlots} from './buildingTraits';
+import {productionSlots} from './production';
 import {STRUCTURE_RULES,storeysOf} from './forces/buildings';
 export type Upgrade='rebuild'|'extend'|'raise'|'face';
 const once=(b:Building,mode:Upgrade):Building=>{
@@ -17,6 +19,7 @@ const once=(b:Building,mode:Upgrade):Building=>{
 export function upgradeWorth(b:Building,mode:Upgrade,scale=1):string{
  const n=once(b,mode),out:string[]=[],beds=buildingHousingPlaces(n)-buildingHousingPlaces(b),food=Math.floor((buildingFoodRoom(n)-buildingFoodRoom(b))*scale);
  if(beds>0)out.push(`+${beds} beds`);
+ const work=tierSlots(n)-tierSlots(b);if(work>0&&productionSlots(b)>0)out.push(`+${work} work place${work>1?'s':''}`,mode==='extend'?'quicker work':'more stairs');
  if(food>0)out.push(`room for ${food} more food`,'more room for goods');
  if(housingShelterBonus(n)>housingShelterBonus(b))out.push('warmer');
  if(mode==='face')out.push('will not burn');else if(mode==='rebuild'&&!rebuiltTimes(b)&&!b.faced)out.push('slower to burn');

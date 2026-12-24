@@ -27,6 +27,7 @@ import {supplyDrops} from '../campAnchor';
 import {plotArea} from '../plots';
 import {groundSaturated} from './ground';
 import {foundationStress,queueFootingRetrofit,retrofitIssue} from './foundations';
+import {TALL,TALL_TYPES} from '../tallBuildings';
 import {windHere,exposure,windLoad} from './wind';
 import {weatherFactors} from './weather';
 import {margin as ratio,stateOf,STRUCTURE_STATES} from './structure';
@@ -39,11 +40,11 @@ export type StressCause='span'|'foundation'|'height'|'wind';
 export type BuildingStress={v:1;state:Exclude<StructureState,'sound'>;cause:string;since:number;ev:number;rep?:number;tag?:'build'|'fort'};
 
 export const STRUCTURE_RULES=Object.freeze({
- /** Max storeys by wall material (design 3.3). */maxStoreys:Object.freeze({wattle:1,...houseWallLimits,rubbleStone:4} as Record<WallMaterial,number>),
+ /** Max storeys by wall material (design 3.3). */maxStoreys:Object.freeze({wattle:2,...houseWallLimits,rubbleStone:4} as Record<WallMaterial,number>),
  /** Storeys a type stands at when never raised. */baseStoreys:Object.freeze({watchtower:3,keep:3,windmill:3} as Record<string,number>),
- /** Types that can be raised a storey at a time. */raiseTypes:Object.freeze(['house','watchtower','keep','warehouse'] as const),
+ /** Types that can be raised a storey at a time. */raiseTypes:TALL_TYPES,
  /** Goods and labour per added storey, by wall material (wattle cannot be raised). */
- raiseCost:Object.freeze({timberFrame:{wood:20,stone:2,work:80},rubbleStone:{wood:6,stone:24,work:120},dressedStone:{wood:6,stone:30,work:150}} as Record<Exclude<WallMaterial,'wattle'>,{wood:number;stone:number;work:number}>),
+ raiseCost:Object.freeze({wattle:{wood:16,stone:0,work:60},timberFrame:{wood:20,stone:2,work:80},rubbleStone:{wood:6,stone:24,work:120},dressedStone:{wood:6,stone:30,work:150}} as Record<WallMaterial,{wood:number;stone:number;work:number}>),
  /** A loft that bears grain and goods needs heavier joists and a ladder: per plot of the store. */storeRaise:Object.freeze({wood:45,stone:6,work:70}),
  storeyHeightMetres:3,
  /** Wind only bears on buildings this many storeys or taller, on sites at least this exposed (0..1). */windMinStoreys:3,windMinExposure:.35,
@@ -256,9 +257,17 @@ function queueJob(g:Game,b:Building,q:Job,kind:'raise'|'brace',actorId?:number){
  b.frameJob=kind;assignBuildingRepair(g,b,actorId,true);
 }
 export function raiseQuote(b:Building):Job|null{
- const m=wallMaterial(b);if(m==='wattle')return null;const c=STRUCTURE_RULES.raiseCost[m];
+ const m=wallMaterial(b),c=STRUCTURE_RULES.raiseCost[m];
  if(b.type==='warehouse'){const s=STRUCTURE_RULES.storeRaise,n=plotArea(b);return jobQuote(b,s.wood*n,(b.faced?c.stone:s.stone)*n,s.work*n);}
- return jobQuote(b,c.wood,c.stone,c.work);
+ if(b.type==='house'||b.type==='watchtower'||b.type==='keep')return jobQuote(b,c.wood,c.stone+Math.max(0,storeysOf(b)+1-TALL.houseFloors)*TALL.towerStone,c.work);
+ const k=Math.max(1,b.w*b.d/36);return jobQuote(b,c.wood*k,c.stone*k,c.work*k); // a wide floor takes more than a cottage's
+}
+/** Why no tower house may rise here, or null. They stood where land inside the walls was short and somebody could pay for the stone. */
+export function towerIssue(g:Game,b:Building):string|null{
+ const own=g.state.buildings.filter(o=>o.team===b.team&&o.hp>0&&g.finished(o)),homes=own.filter(o=>o.type==='house');
+ if(own.filter(o=>o.type==='stonewall'||o.type==='palisade'||o.type==='gate').length<TALL.towerWalls||homes.length<TALL.towerHomes)return 'Only a crowded town behind walls builds higher';
+ if(homes.filter(o=>o.id!==b.id&&homeStoreys(o)>TALL.houseFloors).length>=Math.floor(homes.length/TALL.homesPerTower))return 'This town has tower houses enough';
+ return null;
 }
 /** Would one more floor stand through a storm on this site? Planners never raise what the wind would shake down. */
 export function floorSafe(g:Game,b:Building):boolean{
@@ -274,7 +283,8 @@ export function raiseIssue(g:Game,id:number,team?:number):string|null{
 export function raiseBlocked(g:Game,id:number,team?:number):string|null{
  const b=g.state.buildings.find(b=>b.id===id),w=workIssue(g,b,team);if(w)return w;
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b!.type))return 'This building cannot be raised';
- const m=wallMaterial(b!),max=maxStoreysFor(m),now=storeysOf(b!);
+ const m=wallMaterial(b!),now=storeysOf(b!);let max=maxStoreysFor(m);
+ if(b!.type==='house'&&b!.faced&&now>=TALL.houseFloors){const no=towerIssue(g,b!);if(no)return no;max=TALL.towerFloors;}
  if(now+1>max)return `${m==='wattle'?'Wattle and thatch':m==='timberFrame'?'Timber frame':m==='rubbleStone'?'Rubble stone':'Dressed stone'} walls stand at most ${max} storey${max===1?'':'s'}${m==='timberFrame'||m==='wattle'?': face it in stone to go higher':''}`;
  return null;
 }
@@ -351,7 +361,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
    else o.stress={v:1,state:st.state as BuildingStress['state'],cause:String(st.cause).slice(0,240),since:st.since as number,ev:typeof st.ev==='number'&&Number.isFinite(st.ev)?st.ev>>>0:0,
     ...(typeof st.rep==='number'&&Number.isFinite(st.rep)&&st.rep>=0?{rep:Math.floor(st.rep)}:{}),...(st.tag==='build'||st.tag==='fort'?{tag:st.tag}:{})};
   }
-  if(o.storeys!==undefined){const n=o.storeys;if(typeof n!=='number'||!Number.isFinite(n))delete o.storeys;else o.storeys=Math.max(1,Math.min(6,Math.round(n)));}
+  if(o.storeys!==undefined){const n=o.storeys;if(typeof n!=='number'||!Number.isFinite(n))delete o.storeys;else o.storeys=Math.max(1,Math.min(TALL.towerFloors,Math.round(n)));}
   if(o.braced!==undefined&&o.braced!==true)delete o.braced;
   {const e=o.expansion as {posts?:unknown}|undefined;if(e&&e.posts!==undefined&&(typeof e.posts!=='number'||!Number.isFinite(e.posts)||e.posts<0||e.posts>2000))delete e.posts;}
   if(o.aisled!==undefined){const n=o.aisled;if(typeof n!=='number'||!Number.isFinite(n)||n<1||!CLEAR_SPAN_TYPES.has(o.type as never))delete o.aisled;else o.aisled=Math.min(8,Math.round(n));}

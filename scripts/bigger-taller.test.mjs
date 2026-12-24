@@ -2,7 +2,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {growOption,orderGrowth,growKinds,dropGrowth} from '../src/game/biggerTaller.ts';
-import {BUILDINGS} from '../src/game/constants.ts';import {homeStoreys} from '../src/game/buildingFabric.ts';import {storeysOf} from '../src/game/forces/buildings.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
+import {BUILDINGS} from '../src/game/constants.ts';import {watchWorkplaces,growBusyWorkplace,workplaceLoad} from '../src/game/facilityScale.ts';import {planHomeFloor} from '../src/game/autoGrowth.ts';import {TALL_TYPES,TALL} from '../src/game/tallBuildings.ts';import {buildingHousingPlaces} from '../src/game/buildingFabric.ts';import {tierEfficiency} from '../src/game/buildingTraits.ts';import {queueRaise,raiseBlocked,raiseQuote} from '../src/game/forces/buildings.ts';
+import {homeStoreys} from '../src/game/buildingFabric.ts';import {storeysOf} from '../src/game/forces/buildings.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
 import {productionSlots} from '../src/game/production.ts';import {enlargeStore} from '../src/game/storePlanning.ts';
 function town(team=0,age=2){const f=ageFixture(team,age,12),{g}=f;ensureForcesState(g.state);const put=(type,x,z)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();return b;};return{...f,put};}
 const area=b=>b.w*b.d;
@@ -32,4 +33,27 @@ test('a home goes up a floor; a walled-in one says why; an order can be dropped'
 for(const team of [0,1])test(`${team?'a rival':'Auto'} enlarges its store by the same door when room is short`,{timeout:200000},()=>{
  const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const b=put('warehouse',0,70);put('farm',-(b.w/2+BUILDINGS.farm.w/2+.3),70);Object.assign(t,{wood:900,stone:600});const was=area(b);
  assert.ok(enlargeStore(g,team));run(g,400,()=>area(b)>was||storeysOf(b)>1);assert.ok(area(b)>was||storeysOf(b)>1);
+});
+const rich=t=>Object.assign(t,{wood:900,stone:600,items:{...t.items,dressedStone:99,lime:99}});
+const keepBusy=(g,b)=>{const n=productionSlots(b);g.state.production??={version:1,projects:[],metrics:{}};for(let i=0;i<60;i++){g.state.time+=5;g.state.production.projects=Array.from({length:n},(_,k)=>({id:1e6+k,workplace:b.id,team:b.team,phase:'processing'}));watchWorkplaces(g);}g.state.production=undefined;};
+for(const team of [0,1])for(const walled of [false,true])test(`${team?'a rival':'Auto'} makes a workshop that is always full ${walled?'taller behind its wall':'bigger'}, and it really stands`,{timeout:200000},()=>{
+ const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const b=put('tailor',0,70),quiet=put('potter',30,70);if(walled)for(let i=0;i<14;i++)put('palisade',-60+i*4,130);rich(t);
+ assert.equal(growBusyWorkplace(g,team),false,'nothing is full');keepBusy(g,b);assert.ok(workplaceLoad(b)>.8&&workplaceLoad(quiet)<.1);const was=[area(b),storeysOf(b),productionSlots(b)];
+ assert.ok(growBusyWorkplace(g,team));run(g,500,()=>area(b)>was[0]||storeysOf(b)>was[1]);assert.equal(walled?storeysOf(b)>was[1]:area(b)>was[0],true);assert.ok(productionSlots(b)>was[2]);assert.equal(area(quiet),quiet.w*quiet.d);
+});
+for(const team of [0,1])test(`${team?'a rival':'Auto'} adds a wing to a home whose walls bear no more floors`,{timeout:200000},()=>{
+ const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const b=put('house',0,70);b.storeys=3;rich(t);const was=area(b),beds=buildingHousingPlaces(b);
+ assert.ok(planHomeFloor(g,team));run(g,400,()=>area(b)>was);assert.ok(area(b)>was);assert.ok(buildingHousingPlaces(b)>beds);
+});
+test('height comes from the walls: timber three, dressed stone six, a tower house only in a crowded walled town, and few of them',()=>{
+ const {g,t,put}=town(0,4),b=put('house',0,70);rich(t);assert.ok(TALL_TYPES.includes('inn')&&!TALL_TYPES.includes('kiln')&&!TALL_TYPES.includes('forge')&&!TALL_TYPES.includes('pen')&&!TALL_TYPES.includes('farm'));
+ b.storeys=3;assert.match(growOption(g,b,'taller').why,/stone/);b.faced=true;assert.equal(growOption(g,b,'taller').why,null);b.storeys=6;assert.match(growOption(g,b,'taller').why,/crowded town behind walls/);
+ for(let i=0;i<14;i++)put('stonewall',-60+i*4,140);const more=[];for(let i=0;i<8;i++)more.push(put('house',-50+i*12,100));
+ const o=growOption(g,b,'taller');assert.equal(o.why,null);assert.ok(o.cost.stone>=60,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
+ more[0].faced=true;more[0].storeys=6;assert.match(growOption(g,more[0],'taller').why,/enough/);b.storeys=TALL.towerFloors;assert.match(growOption(g,b,'taller').why,/at most/);
+ const kiln=put('kiln',40,70);assert.deepEqual(growKinds(g,kiln),['wider','deeper']);
+ const shop=put('tailor',-40,70),one=tierEfficiency(shop);shop.storeys=3;assert.equal(productionSlots(shop),4);assert.ok(tierEfficiency(shop)<one,'stairs');assert.deepEqual(saved(g).state.buildings.find(x=>x.id===b.id).storeys,TALL.towerFloors);
+});
+test('a building of a later age grows as well: an inn goes up, a great barn holds more',{timeout:200000},()=>{
+ const {g,t,put}=town(0,4),inn=put('inn',0,70);rich(t);assert.deepEqual(growKinds(g,inn),['wider','deeper','taller']);assert.ok(orderGrowth(g,inn.id,'taller').accepted);run(g,600,()=>storeysOf(inn)>1);assert.equal(storeysOf(inn),2);assert.equal(productionSlots(inn),2);
 });

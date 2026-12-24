@@ -6,7 +6,8 @@ import type {Building,ResourceNode,Unit} from './types';
 import {BUILDINGS} from './constants';
 import {expandablePlot,expansionBalance,expansionCost,maximumPlotAxisMultiple,reservedPlot,validPlot} from './plots';
 import {grainExpansionPracticeIssue,planExpansion} from './plotExpansion';
-import {ERA_UPGRADE_RULES,eraUpgradeIssue,fabricUpgradeLimit,supportsEraUpgrade} from './buildingFabric';
+import {TALL} from './tallBuildings';
+import {ERA_UPGRADE_RULES,homeStoreys,eraUpgradeIssue,fabricUpgradeLimit,supportsEraUpgrade} from './buildingFabric';
 import {extensionFootprint,type ExtensionSide} from './extensionFootprints';
 import {beginEraUpgrade} from './housing';
 import {enlargementSpanIssue,queueRaise,raiseBlocked,raiseQuote,STRUCTURE_RULES} from './forces/buildings';
@@ -66,7 +67,7 @@ function outward(g:Game,b:Building,kind:'wider'|'deeper',team:number):GrowOption
 }
 function upward(g:Game,b:Building,team:number):GrowOption{
  const none=(why:string):GrowOption=>({kind:'taller',why,blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null}),scale=yearScaleOf(g.state);
- if(b.type==='house'){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=ERA_UPGRADE_RULES.rebuild;
+ if(b.type==='house'&&homeStoreys(b)<TALL.houseFloors){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=ERA_UPGRADE_RULES.rebuild;
   return issue?none(issue):{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.wood,stone:q.stone},gain:upgradeWorth(b,'rebuild',scale),run:()=>beginEraUpgrade(g,b.id,'rebuild',undefined,team).accepted};}
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b.type))return none('This kind of building stays low');
  const issue=raiseBlocked(g,b.id,team);if(issue)return none(issue);const q=raiseQuote(b);if(!q)return none('These walls bear no more');

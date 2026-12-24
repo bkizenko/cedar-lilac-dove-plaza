@@ -1,4 +1,5 @@
 import type {Building} from './types';
+import {TALL} from './tallBuildings';
 import {HOUSING_RULES} from './housingRules';
 export const houseWallLimits={timberFrame:3,dressedStone:6} as const;
 export function receiptFloors(b:Pick<Building,'fabric'>){
@@ -6,7 +7,7 @@ export function receiptFloors(b:Pick<Building,'fabric'>){
 }
 /** Older saves can record the same floor through both construction routes. */
 export function homeStoreys(b:Pick<Building,'type'|'fabric'|'storeys'>){
- return b.type==='house'?Math.min(6,Math.max(b.storeys??1,receiptFloors(b))):1;
+ return b.type==='house'?Math.min(TALL.towerFloors,Math.max(b.storeys??1,receiptFloors(b))):1;
 }
 /** Paid rebuilds of any building: each puts the walls on stone and renews the frame. */
 export const rebuiltTimes=(b:Pick<Building,'fabric'>)=>b.fabric?.upgrades.filter(u=>u.mode==='rebuild').length??0;

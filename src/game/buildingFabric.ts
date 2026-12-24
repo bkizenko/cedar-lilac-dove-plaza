@@ -3,6 +3,8 @@ export {homeStoreys} from './homeFloors';
 import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
 import type {HousingMaterials,HousingRenovation} from './housingTypes';
+import {isAgeBuilding} from './ages/table';
+import {TALL} from './tallBuildings';
 import {BUILDINGS} from './constants';
 import {reservedPlot} from './plots';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
@@ -14,15 +16,19 @@ export type FabricRect={x:number;z:number;w:number;d:number};
 export type EraChange={version:1;type:BldType;targetEra:number;original:FabricRect;target:FabricRect;side?:ExtensionSide;growMetres?:number};
 export type FabricCompletion=EraChange&{mode:EraUpgradeMode;paidBy:number;materials:HousingMaterials;workSeconds:number;completedAt:number;makerId:number};
 export type BuildingFabric={version:1;built:{era:number;wealth:number;legacy?:true;camp?:true};baseMaxHp:number;upgrades:FabricCompletion[]};
-export const supportsEraUpgrade=(type:BldType)=>(ERA_UPGRADE_TYPES as readonly BldType[]).includes(type);
+export const supportsEraUpgrade=(type:BldType)=>(ERA_UPGRADE_TYPES as readonly BldType[]).includes(type)||isAgeBuilding(type)&&!FIXED.has(type);
+/** Buildings of the later ages that are all tower or all basin: nothing to add a wing to. */
+const FIXED=new Set<string>(['lighthouse','bellTower','fountainHouse','theatre']);
 /** Existing receipts remain valid. Taller homes can add five upper floors and
  * four wings; major workshops and halls can add four wings and a refresh. */
 const LARGE_MODULAR_TYPES=new Set<BldType>(['townhall','barracks','workshop','forge','kiln','potter','fibreWorkshop','tailor','tanner','butcher','smokehouse','market','stables','temple','university']);
-export function fabricUpgradeLimit(type:BldType){return type==='house'?9:LARGE_MODULAR_TYPES.has(type)?6:ERA_UPGRADE_RULES.maximumCompletions;}
+export function fabricUpgradeLimit(type:BldType){return type==='house'?9:LARGE_MODULAR_TYPES.has(type)||isAgeBuilding(type)?6:ERA_UPGRADE_RULES.maximumCompletions;}
 export function fabricatedWings(b:Pick<Building,'fabric'>){return b.fabric?.upgrades.filter(u=>u.mode==='extend').length??0;}
 /** Dense classical urban housing can support six floors; earlier towns use smaller stacked dwellings. */
 export function maxHomeStoreys(era:number){return era>=3?6:Math.max(1,Math.floor(era)+1);}
 
+/** How many floors this home can be given: by its walls where loads count, by the age in older worlds. */
+export function homeFloorLimit(g:Pick<Game,'state'>,b:Pick<Building,'team'|'faced'>){const age=g.state.tribes[b.team]?.age??0;return g.state.forces?age<1?1:b.faced?houseWallLimits.dressedStone:houseWallLimits.timberFrame:maxHomeStoreys(age);}
 export function newBuildingFabric(era:number,maxHp:number,legacy=false):BuildingFabric{return{version:1,built:{era,wealth:0,...(legacy?{legacy:true as const}:{})},baseMaxHp:maxHp,upgrades:[]};}
 export function ensureBuildingFabric(g:Game,b:Building){return b.fabric??=(newBuildingFabric(Math.min(5,g.tribe(b.team)?.age??g.state.age),b.faced?b.maxHp/FACED_HP:b.maxHp,true));}
 /** Dressed stone facing makes a building a quarter stronger, whenever it was laid. */
@@ -48,7 +54,7 @@ export function eraUpgradeIssue(g:Game,id:number,mode:EraUpgradeMode,side?:Exten
  if((b.fabric?.upgrades.length??0)>=fabricUpgradeLimit(b.type))return fabricUpgradeLimit(b.type)===2?'Two paid fabric upgrades already completed':'Building has reached its upgrade limit';
  const currentEra=fabricContext(b)?.built.era??Math.min(5,g.tribe(team).age); // fabric eras stop at the Renaissance (later ages reuse it)
  if(mode==='rebuild'&&b.type==='house'&&g.state.forces&&!b.faced&&homeStoreys(b)>=houseWallLimits.timberFrame)return 'Face this house in stone before adding a fourth floor';
- if(mode==='rebuild'&&b.type==='house'&&g.tribe(team).age>=1&&homeStoreys(b)>=maxHomeStoreys(g.tribe(team).age))return 'More floors need newer building techniques';
+ if(mode==='rebuild'&&b.type==='house'&&g.tribe(team).age>=1&&homeStoreys(b)>=homeFloorLimit(g,b))return 'More floors need newer building techniques';
  if(mode==='rebuild'&&!(b.type==='house'&&g.tribe(team).age>=1)&&Math.min(5,g.tribe(team).age)<=currentEra)return 'A rebuild needs newer local building techniques';
  if(mode==='extend'&&!sideValid(side))return 'Choose a real side for the extension';
  if(!g.dryFoundation(b.type,b.x,b.z,0,b))return 'The original building foundation must remain dry';
@@ -142,5 +148,5 @@ export function buildingHousingPlaces(b:Pick<Building,'type'|'fabric'|'tier'|'st
  const base=(BUILDINGS[b.type]?.pop||0)*(b.type==='hut'?(b.tier==='large'?3:b.tier==='medium'?2:1):1);
  if(b.type!=='house'&&b.type!=='hut')return base;
  // a hut rebuilt with a proper frame has a sleeping loft
- return (base+Math.floor(base/2)*(fabricatedWings(b)+(b.type==='hut'?rebuiltTimes(b):0)))*homeStoreys(b);
+ return Math.floor((base+Math.floor(base/2)*(fabricatedWings(b)+(b.type==='hut'?rebuiltTimes(b):0)))*(Math.min(TALL.houseFloors,homeStoreys(b))+TALL.towerBeds*Math.max(0,homeStoreys(b)-TALL.houseFloors)));
 }

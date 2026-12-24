@@ -206,6 +206,7 @@ import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
 import {fieldWorkStep} from './fieldWork';
 import {tickGrowth} from './biggerTaller';
+import {watchWorkplaces} from './facilityScale';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
 import {plotArea,reservedPlot,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
 import {ancientSiteYield} from './discovery';
@@ -7026,7 +7027,7 @@ export class Game {
         }
         reconcileTreeWorkers(this);
         shareLocalTransport(this);
-        fundConstructionPlans(this);tickGrowth(this);
+        fundConstructionPlans(this);tickGrowth(this);watchWorkplaces(this);
         reviewSitePreparations(this);
         tickGates(this);
         if(this.state.walkDirty)this.rebuildWalk();
