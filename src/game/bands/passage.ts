@@ -2,7 +2,7 @@
  * Nothing appears in the middle of the map. One search per raid. */
 import type {Game} from '../sim';
 import type {Building,Unit} from '../types';
-import {waysTo,APPROACH_RULES} from '../approach';
+import {waysTo,APPROACH_RULES,WALL_TYPES} from '../approach';
 import {UNITS} from '../constants';
 
 export type Point={x:number;z:number};
@@ -14,11 +14,17 @@ const wet=(g:Game,x:number,z:number)=>g.withinWorld(x,z,1)&&g.height(x,z)<g.wate
 
 /** Distance over open water from the edge of the map to every square of sea, with their own side counted nearer. */
 export type Sea={cell:number;n:number;cost:Float64Array;from:Int32Array;at:(p:Point)=>number;centre:(i:number)=>Point};
+const waters=new WeakMap<Game['world'],{key:string;water:Uint8Array}>();
+function wetSquares(g:Game,n:number,cell:number,centre:(i:number)=>Point):Uint8Array{
+ const key=`${n}:${g.world.size}:${g.world.waterY}`,old=waters.get(g.world);if(old?.key===key)return old.water;const water=new Uint8Array(n*n),q=cell*.3;
+ for(let i=0;i<n*n;i++){const c=centre(i);water[i]=wet(g,c.x,c.z)&&wet(g,c.x+q,c.z+q)&&wet(g,c.x-q,c.z-q)&&wet(g,c.x+q,c.z-q)&&wet(g,c.x-q,c.z+q)?1:0;}
+ waters.set(g.world,{key,water});return water;
+}
 const seas=new WeakMap<Game['world'],{key:string;sea:Sea}>();
 export function openSea(g:Game,bearing:number):Sea{
- const size=g.world.size,n=Math.min(192,Math.max(48,Math.round(size/8))),cell=size/n,key=`${size}:${g.world.waterY}:${Math.round(bearing*8)}`,old=seas.get(g.world);if(old?.key===key)return old.sea;
- const water=new Uint8Array(n*n),centre=(i:number)=>({x:-size/2+(i%n+.5)*cell,z:-size/2+(Math.floor(i/n)+.5)*cell});
- for(let i=0;i<n*n;i++){const c=centre(i),q=cell*.3;water[i]=wet(g,c.x,c.z)&&wet(g,c.x+q,c.z+q)&&wet(g,c.x-q,c.z-q)&&wet(g,c.x+q,c.z-q)&&wet(g,c.x-q,c.z+q)?1:0;}
+ const size=g.world.size,n=Math.min(144,Math.max(48,Math.round(size/9))),cell=size/n,key=`${size}:${g.world.waterY}:${Math.round(bearing*8)}`,old=seas.get(g.world);if(old?.key===key)return old.sea;
+ const centre=(i:number)=>({x:-size/2+(i%n+.5)*cell,z:-size/2+(Math.floor(i/n)+.5)*cell});
+ const water=wetSquares(g,n,cell,centre);
  const cost=new Float64Array(n*n).fill(Infinity),from=new Int32Array(n*n).fill(-1),home={x:Math.sin(bearing)*size*.5,z:Math.cos(bearing)*size*.5},heap:number[]=[];
  const push=(i:number)=>{heap.push(i);let k=heap.length-1;while(k){const p=(k-1)>>1;if(cost[heap[p]]<=cost[heap[k]])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p;}},pop=()=>{const top=heap[0],last=heap.pop()!;if(heap.length){heap[0]=last;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<heap.length&&cost[heap[a]]<cost[heap[m]])m=a;if(b<heap.length&&cost[heap[b]]<cost[heap[m]])m=b;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m;}}return top;};
  for(let k=0;k<n;k++)for(const i of [k,(n-1)*n+k,k*n,k*n+n-1])if(water[i]&&cost[i]===Infinity){cost[i]=dist(centre(i),home)*P.side;push(i);}
@@ -48,8 +54,9 @@ export function byWater(g:Game,hall:Point,team:number,bearing:number,count:numbe
   const i=seaBeside(g,sea,p);if(i<0)continue;const c=r*P.sailPerWalk+sea.cost[i]*.25;if(c<low){low=c;best={p,i};}
  }
  // Seamen look at a town before they beach: where walls bar the way from the open shore they row on to any water that leads past them.
- const ways=waysTo(g,hall,3,seamen(count),Math.max(120,best?dist(hall,best.p)+30:0)),usual=best&&ways(best.p);
- if(!usual||usual.wall||usual.gate){
+ const walled=g.state.buildings.some(b=>b.team===team&&b.hp>0&&!b.plannedCost&&WALL_TYPES.has(b.type)&&dist(b,hall)<110);
+ const ways=!walled?()=>null:waysTo(g,hall,3,seamen(count),Math.max(120,best?dist(hall,best.p)+30:0)),usual=best&&ways(best.p);
+ if(walled&&(!usual||usual.wall||usual.gate)){
   let seconds=(usual?.seconds??1e6)-40;
   for(let r=8;r<=90;r+=3)for(let k=0;k<64;k++){
    const a=k*Math.PI/32,p={x:hall.x+Math.cos(a)*r,z:hall.z+Math.sin(a)*r};if(!g.withinWorld(p.x,p.z,12)||!g.walkable(p.x,p.z)||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-p.x)<b.w/2+1.5&&Math.abs(b.z-p.z)<b.d/2+1.5))continue;
