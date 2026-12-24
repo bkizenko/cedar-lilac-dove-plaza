@@ -1,0 +1,47 @@
+TAP version 13
+# field 6 85514 distinct people 8
+# field 10 85514 distinct people 8
+# field 11 85514 distinct people 8
+# field 12 85514 distinct people 8
+# field 13 85514 distinct people 8
+# field 14 85514 distinct people 8
+# field 15 85514 distinct people 8
+# field 15 83951 distinct people 1
+# field 16 85514 distinct people 8
+# field 17 85514 distinct people 8
+# field 18 85514 distinct people 8
+# field 18 97663 distinct people 1
+# field 18 83951 distinct people 1
+# 1 destination(s): A* 7638 ms, 76/120 arrived (mean 60.4 m); flow 4661 ms, 75/120 arrived (mean 69.6 m), {"built":13,"hits":693,"misses":173,"evicted":0,"buildMs":212.3969599999964,"reused":0}
+# (node:35361) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+not ok 1 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 16849.97425
+  type: 'test'
+  location: '<repo>/scripts/flow-fields.test.mjs:78:1'
+  failureType: 'testCodeFailure'
+  error: 'fields are shared, not rebuilt per resident'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/flow-fields.test.mjs:83:68)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18438.492125
+exit 1

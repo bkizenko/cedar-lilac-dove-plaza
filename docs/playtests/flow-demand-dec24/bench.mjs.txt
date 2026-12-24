@@ -1,0 +1,27 @@
+import {decodeGame,encodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/nav265/active.json','utf8')));
+const count=g.popNow();assert.equal(count,265);g.state.paused=false;g.state.speed=16;
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const a=process.argv[2];
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+advance(35);
+const runs=[];
+for(let i=0;i<5;i++){
+ const t=performance.now();advance(41);runs.push(performance.now()-t);
+}
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));
+const restored=decodeGame(JSON.parse(raw));
+assert.equal(restored.state.time,g.state.time);
+assert.equal(restored.popNow(),g.popNow());
+validateGameSnapshotForWrite(JSON.parse(raw));
+const ref='.play/flowtrace/'+a.slice(0,-1)+'1.json';
+if(a.endsWith('1'))writeFileSync(ref,raw);
+assert.equal(readFileSync(ref,'utf8')===raw,true);
+console.log(JSON.stringify({a,ms:runs.reduce((a,b)=>a+b),end:g.state.time,rng:rng.state,people:g.popNow(),bytes:Buffer.byteLength(raw),food:g.tribe(0).food,flow:flowFieldStats(g),routes:sharedRouteStats(g)}));
