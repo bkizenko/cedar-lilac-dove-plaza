@@ -13,7 +13,7 @@ import {useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from '
 import {SkillStrip} from './skillsCard';
 import {PeaceActions,ConquestActions,type WarCommand} from './warActions';
 import {nerveOf} from '../../game/battle';
-import {Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
+import {FlaskConical,Minimize2,Landmark,Anchor,Flag,X,Pause,Play,Sun,Moon,Menu as MenuIcon,Hammer,Repeat,BookOpen,Crown,Home,Users,Heart,Swords,Package,Droplets,Snowflake,ClipboardList,Compass,Hand,Sword,Skull,Flame,Shield,Check,Info,Wheat,Axe,Pickaxe,Recycle,ChevronLeft,ChevronRight,Map as MapIcon,Bell,TriangleAlert,Footprints,Clock,Wrench,LayoutGrid,UserRound,Eye} from 'lucide-react';
 import type {Engine} from '@/game/engine';
 import {MusicChip} from './MusicControls';
 import {FoldHandle,FoldMin,useFold} from './fold';
@@ -59,7 +59,7 @@ export {cx,IconBtn,Stat};
 /* ---------- top bar ---------- */
 export function ResourceBar(props:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){return <SupplyBar {...props}/>;}
 /** The clock dock (top right). `tools` are extra small controls in the bar (Test lab when switched on); `below` is attached under the dock (Alerts and News). */
-export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:ReactNode;below?:ReactNode}){
+export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot;engine:Engine|null;onAges:()=>void;onMenu:()=>void;tools?:{busy:boolean;open:()=>void};below?:ReactNode}){
  const bits=hud.weather.split(' · '),temp=bits[1]||'',speed=hud.speed;
  const f=useFold('time');
  return <div className="hw-top-right">
@@ -86,7 +86,7 @@ export function TimeCard({hud,engine,onAges,onMenu,tools,below}:{hud:HudSnapshot
    </span>}
    <FoldHandle f={f} icon={hud.paused?<Pause size={24}/>:<Clock size={24}/>} badge={undefined}/>
    <MusicChip engine={engine}/>
-   {tools}
+   {tools&&<IconBtn label="World tools" tip="Open the World tools" className="hw-testlab-btn" disabled={!engine||tools.busy} onClick={tools.open}><FlaskConical size={24}/></IconBtn>}
    <IconBtn label="Menu" onClick={onMenu}><MenuIcon size={24}/></IconBtn>
   </div>
   {hud.paused&&!hud.ended&&<div className="hw-paused" role="status"><Pause size={24}/>Paused</div>}

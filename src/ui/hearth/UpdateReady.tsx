@@ -42,7 +42,7 @@ export function readyToSwitch(engine:Engine){
   engine.commandReady&&!engine.disposed&&!engine.restoreFailure&&game.started&&
   !game.awaitingStart&&!s.ended&&!s.placing&&!s.founding&&!engine.firstPersonActive;
 }
-export function UpdateReady({engine}:{engine:Engine}){
+export function UpdateReady({engine,corner=false}:{engine:Engine;corner?:boolean}){
  const [busy,setBusy]=useState(false),[issue,setIssue]=useState('');
  const [available,setAvailable]=useState('');
  const pending=useRef(false),base=useRef<string|null>(localRelease()||null);
@@ -54,7 +54,8 @@ export function UpdateReady({engine}:{engine:Engine}){
   const check=async()=>{
    if(!live||running||pending.current||document.hidden)return;
    running=true;const release=await currentRelease();running=false;
-   if(!live||!release||pending.current)return;
+   if(!live||pending.current)return;
+   if(!release){setAvailable('');return;}
    base.current??=release;
    setAvailable(release===base.current?'':release);
    if(release===base.current)setIssue('');
@@ -88,6 +89,11 @@ export function UpdateReady({engine}:{engine:Engine}){
    if(active.current===engine)setBusy(false);
   }
  };
+ if(corner)return <div className="hw-update-corner" role="status">
+  <button type="button" className="hw-primary" title="Save this village and reload the update"
+   disabled={busy} onClick={()=>void apply()}>{busy?'Saving…':issue?'Retry update':'Update ready'}</button>
+  {issue&&<span className="hw-sub">{issue}</span>}
+ </div>;
  return <div className="hw-row" role="status">
   <span className="hw-sub">{busy?'Saving before reload…':issue||'Update available. Reload when you’re ready.'}</span>
   <button type="button" className="hw-btn-wide" disabled={busy} onClick={()=>void apply()}>{issue?'Retry update':'Save & update'}</button>
