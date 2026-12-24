@@ -535,7 +535,7 @@ export class Engine {
     a.edit=next;
   }
   resetAround(){this.around=null;this.aroundDrag=null;this.updateGhost(true);this.pushHud();}
-  buildAround(){const plan=this.aroundPlan();if(plan)this.commitWall(plan);this.around=null;this.updateGhost(true);this.pushHud();}
+  buildAround(){const plan=this.aroundPlan();if(plan&&!plan.issue){this.setPlacing(null);this.commitWall(plan);}this.pushHud();}
   private commitWall(plan:DrawnWall){
     const group:PlacementUndo[]=[];let stock=stockSnapshot(this.game);
     const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
