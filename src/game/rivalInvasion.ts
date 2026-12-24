@@ -43,11 +43,13 @@ import {receiveFood,readyFoodStock} from './pantry';
 import {queueStandDown} from './demobilization';
 import {prepareOwnedHandover} from './communityHandover';
 import {CONFLICT_RULES,type OccupationControl} from './conflictIntent';
+import {leadHost,leaveHost,meetHost,ofHost,type HostStage} from './campaign/host';
 import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
 export type InvasionCampaign={id:number;team:number;target:number;hallId:number;x:number;z:number;phase:InvasionPhase;since:number;createdAt:number;
  reason:string;survey?:{at:number;power:number;armed:number};delivered?:boolean;scoutId?:number;seen?:boolean;demand?:{food:number;wood:number;expires:number};prepareUntil?:number;armyIds:number[];initialArmy:number;
+ /** where the host stands in its march (campaign/host.ts) */stage?:HostStage;stageAt?:number;leg?:number;camp?:{x:number;z:number};stormAt?:number;badSince?:number;/** when the town last went out to meet it */sallied?:number;/** scouts sent so far */scouts?:number;
  arrivedAt?:number;absentSeconds?:number;endedAt?:number;outcome?:string;warned?:number};
 export type InvasionState={version:1;campaigns:InvasionCampaign[];nextReview?:Record<string,number>;cooldown?:Record<string,number>};
 
@@ -65,7 +67,7 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,minFoodSeconds:300,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
  /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
- arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.6,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.5,absentLimit:120,/** scouts sent before the plan is dropped */scouts:3,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -183,11 +185,11 @@ function freeAdult(g:Game,u:Unit,team:number){return u.team===team&&u.hp>=u.maxH
 function startCampaign(g:Game,team:number,c:InvasionChoice){
  const s=root(g);while(s.campaigns.length>=R.maxCampaigns){const i=s.campaigns.findIndex(x=>!LIVE.includes(x.phase));if(i<0)return undefined;s.campaigns.splice(i,1);}
  const camp:InvasionCampaign={id:g.id(),team,target:c.target,hallId:c.hall.id,x:c.hall.x,z:c.hall.z,phase:'scouting',since:g.state.time,createdAt:g.state.time,reason:c.reason,armyIds:[],initialArmy:0};
- const home=g.campOf(team),scout=g.state.units.filter(u=>freeAdult(g,u,team)&&u.type==='worker'&&!u.militia&&u.carry===0&&!u.jobLock&&!hasTaskCommitment(u)).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id)[0];
- if(!scout)return;
+ const scout=pickScout(g,team);if(!scout)return;
  if(scout){camp.scoutId=scout.id;sendScout(g,scout,camp);}
  s.campaigns.push(camp);return camp;
 }
+function pickScout(g:Game,team:number,not?:number){const home=g.campOf(team);return g.state.units.filter(u=>u.id!==not&&freeAdult(g,u,team)&&u.type==='worker'&&!u.militia&&u.carry===0&&!u.jobLock&&!hasTaskCommitment(u)).sort((a,b)=>dist(a,home)-dist(b,home)||a.id-b.id)[0];}
 function sendScout(g:Game,u:Unit,c:InvasionCampaign){
  g.interruptMission(u);const a=Math.atan2(u.z-c.z,u.x-c.x);
  let spot=g.interactionSpot(u,g.state.buildings.find(b=>b.id===c.hallId)!);
@@ -261,11 +263,11 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
  if(c.scoutId!==undefined)releaseScout(g,c);
  for(const id of c.armyIds){
   const u=g.state.units.find(p=>p.id===id&&p.team===c.team);
-  if(!u)continue;
+  if(!u)continue;const marched=u.host===c.id;if(marched)leaveHost(u);
   // A truce can clear pillage orders before the campaign sees the peace.
   const group=formationOf(g,u);
   if(group&&group.memberIds.every(member=>c.armyIds.includes(member)))disbandFormation(g,group.id);
-  if(u.hp>0&&(u.massRaidTarget===c.hallId||u.returnAfterCombat&&u.pillage===c.target)){
+  if(u.hp>0&&(marched&&!isLeaving(u)&&!u.conflictIntent||u.massRaidTarget===c.hallId||u.returnAfterCombat&&u.pillage===c.target)){
    u.massRaidTarget=undefined;queueStandDown(g,u);
   }
  }
@@ -354,6 +356,8 @@ export function tickRivalInvasion(g:Game){
   const a=assessInvasion(g,t.id);if(a.choice)startCampaign(g,t.id,a.choice);
  }
  if(!s)return;
+ // nobody stays under the orders of a war that is over
+ for(const u of g.state.units)if(u.host!==undefined&&!s.campaigns.some(c=>c.id===u.host&&LIVE.includes(c.phase)))leaveHost(u);
  for(const c of [...s.campaigns]){
   if(!LIVE.includes(c.phase))continue;
   const hall=g.state.buildings.find(b=>b.id===c.hallId);
@@ -369,7 +373,10 @@ export function tickRivalInvasion(g:Game){
    const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);
    if(u&&!c.seen&&dist(u,hall)<R.scoutStandMeters+15&&(c.target!==0||g.visibleAt(u.x,u.z))){c.seen=true;if(c.target===0)g.banner(`Strangers from ${name(g,c.team)} were seen watching the village from the treeline.`,7);}
    if(!u||u.prisoner||g.state.time-c.since>Math.max(600,T.scout*4)){
-    end(g,c,'withdrawn','Scout failed to return');continue;
+    // one man lost on the road does not end a ruler's plan: another goes, twice at most
+    c.scouts=(c.scouts??1)+1;if(u)releaseScout(g,c);const other=c.scouts<=R.scouts?pickScout(g,c.team,u?.id):undefined;
+    if(!other){end(g,c,'withdrawn','Scout failed to return');continue;}
+    c.scoutId=other.id;c.since=g.state.time;c.seen=undefined;c.survey=undefined;sendScout(g,other,c);continue;
    }
    if(!c.survey){
     if(dist(u,hall)>26){if(u.order!=='move'&&!u.target)sendScout(g,u,c);continue;}
@@ -418,11 +425,15 @@ export function tickRivalInvasion(g:Game){
    if(!march(g,c,hall))end(g,c,'withdrawn','Could not raise a host');
    continue;
   }
-  const army=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner&&!isLeaving(u));
-  if(army.length<Math.max(1,Math.ceil(c.initialArmy*R.routedShare))){end(g,c,'withdrawn','The host was beaten back');if(c.target===0)g.banner(`${name(g,c.team)}'s host is broken and falls back.`,7);continue;}
-  const near=army.filter(u=>dist(u,hall)<=R.arriveMeters).length;
+  // those who ran for a moment may turn again: only the fallen, the taken and a host broken as a whole count as beaten
+  const all=ofHost(g,c),army=all.filter(u=>!isLeaving(u));
+  const beaten=all.length<Math.max(1,Math.ceil(c.initialArmy*R.routedShare))||army.length<Math.max(1,Math.ceil(c.initialArmy*.3));
+  const news=beaten?'broken' as const:leadHost(g,c,hall,{goal:goalAgainst(g,c.team,c.target)});if(!beaten)meetHost(g,c,hall);
+  if(news==='tooStrong'){end(g,c,'withdrawn','The town was stronger than reported');if(c.target===0)g.banner(`${name(g,c.team)}'s host looks at your defences and turns back.`,7);continue;}
+  if(news==='broken'){end(g,c,'withdrawn','The host was beaten back');if(c.target===0)g.banner(`${name(g,c.team)}'s host is broken and falls back.`,7);continue;}
+  const near=army.filter(u=>dist(u,c.camp??hall)<=R.arriveMeters||dist(u,hall)<=R.arriveMeters).length;
   if(c.phase==='marching'){
-   if(near>=Math.ceil(army.length/2)){c.phase='siege';c.since=g.state.time;c.arrivedAt=g.state.time;if(c.target===0)g.banner(`${name(g,c.team)}'s host has reached your hall.`,7);}
+   if(c.stage==='halt'||c.stage==='storm'){c.phase='siege';c.since=g.state.time;c.arrivedAt=g.state.time;if(c.target===0)g.banner(`${name(g,c.team)}'s host has reached your hall.`,7);}
    else if(g.state.time-c.since>T.siegeMax*1.5)end(g,c,'withdrawn','The march failed to arrive');
    continue;
   }
@@ -450,6 +461,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
   if(c.delivered!==undefined&&(typeof c.delivered!=='boolean'||!c.survey))return false;
   if(c.survey!==undefined&&(!c.survey||!fin(c.survey.at)||c.survey.at<0||!fin(c.survey.power)||c.survey.power<0||!Number.isSafeInteger(c.survey.armed)||c.survey.armed<0))return false;
   if(c.outcome!==undefined&&(typeof c.outcome!=='string'||c.outcome.length>120)||c.seen!==undefined&&typeof c.seen!=='boolean')return false;
+  if(c.stage!==undefined&&!['gather','march','halt','storm'].includes(c.stage)||c.camp!==undefined&&(!c.camp||!fin(c.camp.x)||!fin(c.camp.z))||[c.stageAt,c.leg,c.stormAt,c.badSince,c.sallied,c.scouts].some(v=>v!==undefined&&!fin(v)))return false;
   if(c.demand!==undefined&&(!c.demand||!fin(c.demand.food)||!fin(c.demand.wood)||!fin(c.demand.expires)||c.demand.food<0||c.demand.wood<0))return false;
  }
  for(const k of ['nextReview','cooldown'] as const){const m=s[k];if(m===undefined)continue;if(!m||typeof m!=='object'||Array.isArray(m)||Object.keys(m).length>tribeCount*tribeCount)return false;for(const v of Object.values(m))if(!fin(v))return false;}

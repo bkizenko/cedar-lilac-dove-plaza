@@ -258,6 +258,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   demobilizing?: boolean;
   returnAfterCombat?: boolean;
   massRaidTarget?: number;
+  /** Marches in the host of this campaign (campaign/host.ts): under its commander's orders until the campaign ends. */
+  host?: number;
   enslavedFrom?: number;
   /** A person from a conquered society: the tribe's name shows after theirs for one more generation (gen 0 = the captured, 1 = their children). `rebel` marks people spared after conquest who may rise later. */
   originTribe?: { name: string; gen: 0 | 1; rebel?: boolean };

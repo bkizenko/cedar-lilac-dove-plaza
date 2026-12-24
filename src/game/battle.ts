@@ -284,7 +284,7 @@ export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:
 }
 function judgeBands(g:Game){
  const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>(),own=new Set(warUnderWay(g.state,0)?.armyIds);
- for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
+ for(const u of g.state.units){if(u.team===0&&!own.has(u.id)||u.host!==undefined/* a host is judged whole, by whoever leads it (campaign/host.ts) */||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
  for(const [k,members] of now){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}

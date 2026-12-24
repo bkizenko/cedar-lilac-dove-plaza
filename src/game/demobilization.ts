@@ -69,7 +69,7 @@ export function protectedStandingService(g:Game,u:Unit){
  * ongoing missions and an already-armed manual hunter, but return a borrowed
  * weapon taken by an ordinary hunter during an emergency. */
 export function canReturnAfterDefense(g:Game,u:Unit){
- return u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
+ return u.host===undefined&&u.hp>0&&u.militia&&!u.prisoner&&!protectedStandingService(g,u)&&!u.conflictIntent&&u.pillage<0&&u.massRaidTarget===undefined&&
   !u.visit&&!u.trade&&!u.envoy&&!u.scout&&!u.expedition&&!u.foundingJourney&&!u.tributeJourney&&!u.boat&&u.escortId===undefined&&
   (!u.huntOnly||!!u.demobilizing||!!u.emergency?.autoArmed||!!u.autoDefenseHunt);
 }
@@ -79,7 +79,7 @@ export function hasCivilianReturn(g:Game,u:Unit){
  return !!(u.demobilizing||u.emergency?.autoArmed)&&canReturnAfterDefense(g,u);
 }
 export function civilianWorkEligible(g:Game,u:Unit){
- return u.type==='worker' ? !u.militia||!protectedStandingService(g,u) : hasCivilianReturn(g,u);
+ return u.host===undefined&&(u.type==='worker' ? !u.militia||!protectedStandingService(g,u) : hasCivilianReturn(g,u));
 }
 /** What a soldier carries goes back to the stores: a weapon, or the metal of a kit the stores do not keep whole; a rider's horse is led off. */
 function returnKit(g:Game,u:Unit){
