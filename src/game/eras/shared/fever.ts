@@ -1,6 +1,7 @@
 /** SICKNESS THAT TRAVELS. It passes from person to person wherever they gather, whoever they belong to, and walks home with traders and soldiers.
  *  Foul water breeds the flux; a crowded town breeds fevers; a big crowded town with full barns can breed plague. Those who live through one are safe from it for years.
- *  Drains and pipes end the flux, baths help against it but spread fevers, nursing saves half, and gates can be shut, which costs trade. */
+ *  Drains and pipes end the flux. Warm shared baths, whatever else they are good for, pass everything on.
+ *  Nursing saves half. Gates can be shut, which costs trade. */
 import type {Game} from '../../sim';
 import type {Building,Unit} from '../../types';
 import {registerStateSanitizer} from '../../extensions';
@@ -14,7 +15,7 @@ import {capital,draw,near,onItsOwn,registerEraPart,tell,townName} from './core';
 export type Ill={k:Illness;at:number;until:number;/** it began in another people's town */from?:number};
 export type Illness='flux'|'fever'|'plague';
 /** spread: how many a sick person passes it to in a full, crowded town. dies: share of those who fall ill, tended or not. */
-export const FEVER={reach:46,/** seconds in a Classic year */lasts:150,hidden:.35,few:24,full:70,spread:{flux:4,fever:2.2,plague:3},dies:{flux:.03,fever:.07,plague:.3},safeYears:{flux:1,fever:8,plague:12},
+export const FEVER={reach:46,/** seconds in a Classic year */lasts:150,hidden:.35,few:24,full:70,spread:{flux:2.4,fever:2.2,plague:3},dies:{flux:.03,fever:.07,plague:.3},safeYears:{flux:1,fever:8,plague:12},
  nursed:.5,alms:.8,starved:2,shut:.12,/** a people this small is spared the worst */least:9,names:{flux:'The flux',fever:'Fever',plague:'Plague'},
  born:{fluxPeople:30,fluxFoul:.25,flux:.8,feverPeople:45,feverCrowd:.15,fever:.6,plaguePeople:75,plagueCrowd:.25,plagueFood:600,plague:.15}} as const;
 type Body=Unit&{ill?:Ill;safe?:Partial<Record<Illness,number>>};
@@ -52,7 +53,7 @@ export function spreadIn(g:Game,hall:Building,seconds:number){
  if(start){const u=own[Math.floor(draw(now,hall.id,31)*n)];if(u)infect(g,u,start);}
  for(const k of kinds){
   let sick=0,stranger:Body|undefined;for(const u of here)if(u.ill?.k===k){const out=u.team!==team;sick+=out?(shut?F.shut:fair?2:1):1;if(out||u.ill.from!==undefined)stranger??=u;}if(!sick)continue;
-  const pass=F.spread[k]*(k==='flux'?Math.min(1,foul*2)*(baths?.5:1):packed*(baths?1.2:1)),chance=1-Math.exp(-pass*sick/Math.max(n,F.few)*seconds/(F.lasts*yearScaleOf(g.state)));
+  const pass=F.spread[k]*(k==='flux'?Math.min(1,foul*2):packed)*(baths?1.2:1),chance=1-Math.exp(-pass*sick/Math.max(n,F.few)*seconds/(F.lasts*yearScaleOf(g.state)));
   let first=!own.some(u=>u.ill?.k===k),caught=0;
   for(const u of here){if(u.ill||draw(u.id,now,k.length*7+k.charCodeAt(1))>=chance*(u.team!==team&&shut?F.shut:1))continue;if(infect(g,u,k,u.team!==team?team:first&&stranger?stranger.ill?.from??stranger.team:undefined)&&u.team===team)caught++;}
   if(caught&&first&&n>=8){const by=stranger&&stranger.team!==team?` with people of ${g.tribe(stranger.team)?.name??'another town'}`:stranger?` with travellers back from ${g.tribe(stranger.ill?.from??0)?.name??'abroad'}`:'';const r=record(g,team);r.news=`${F.names[k]} came to ${townName(g,hall)}${by}.`;r.at=now;tell(g,team,r.news,hall);first=false;}

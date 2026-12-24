@@ -2,7 +2,7 @@
  *  so trade, combat and health may read it. Nothing here opens by age: a part exists only once its people have really begun it. */
 import type {Game} from '../../sim';
 export type CoinRecord={/** share of the face of a coin that is good metal, 0..1 */fine:number;/** what its own people, and strangers, still take it for */home:number;abroad:number;
- /** coins paid out and now in people's hands, outside the store */hands:number;/** coins owed to soldiers */owed:number;/** soldiers serve for wages (true) or as a duty */pay?:boolean;/** the player chose, so Auto leaves it alone */payChosen?:boolean;
+ /** coins paid out and now in people's hands, outside the store */hands:number;/** coins owed to soldiers */owed:number;/** soldiers serve for wages (true) or as a duty */pay?:boolean;/** they hold land for it instead: no coin, but a season away from home is all they owe */land?:boolean;/** the player chose, so Auto leaves it alone */payChosen?:boolean;
  mint?:'good'|'thin';/** coins put aside at the mill, in flour */flour:number};
 export type BreadRight={on?:boolean;chosen?:boolean;/** 0..1: how much people take it for their due */right:number;/** nothing was handed out at the last count */missed?:boolean;given:number};
 export type FeverRecord={/** strangers wait outside */shut?:boolean;chosen?:boolean;/** last word about it, for the card */news?:string;at?:number;dead:number};
@@ -61,7 +61,7 @@ export function sanitizeWays(s:object){
  const teams:WaysState['teams']={};
  for(const [k,r] of Object.entries(w.teams).slice(0,64)){
   if(!/^\d{1,4}$/.test(k)||!r||typeof r!=='object')continue;const t:TeamWays={},is=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
-  if(is(r.coin)){const c=r.coin;t.coin=clean({fine:num(c.fine,.05,1)??1,home:num(c.home,.05,1)??1,abroad:num(c.abroad,.05,1)??1,hands:num(c.hands)??0,owed:num(c.owed)??0,flour:num(c.flour)??0,pay:flag(c.pay),payChosen:flag(c.payChosen),mint:one(c.mint,['good','thin'])});}
+  if(is(r.coin)){const c=r.coin;t.coin=clean({fine:num(c.fine,.05,1)??1,home:num(c.home,.05,1)??1,abroad:num(c.abroad,.05,1)??1,hands:num(c.hands)??0,owed:num(c.owed)??0,flour:num(c.flour)??0,pay:flag(c.pay),land:flag(c.land),payChosen:flag(c.payChosen),mint:one(c.mint,['good','thin'])});}
   if(is(r.bread))t.bread=clean({on:flag(r.bread.on),chosen:flag(r.bread.chosen),right:num(r.bread.right,0,1)??0,missed:flag(r.bread.missed),given:num(r.bread.given)??0});
   if(is(r.fever))t.fever=clean({shut:flag(r.fever.shut),chosen:flag(r.fever.chosen),news:typeof r.fever.news==='string'?r.fever.news.slice(0,200):undefined,at:num(r.fever.at),dead:num(r.fever.dead)??0});
   if(is(r.offices)){t.offices={};for(const [h,o] of Object.entries(r.offices).slice(0,64))if(/^\d+$/.test(h)&&is(o)&&num(o.unit)!==undefined)t.offices[h]=clean({unit:num(o.unit)!,since:num(o.since)??0,food:num(o.food)??0,auditor:num(o.auditor),auditAt:num(o.auditAt),checked:num(o.checked),bought:num(o.bought)});}

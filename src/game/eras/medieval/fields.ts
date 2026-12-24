@@ -3,7 +3,7 @@
 import type {Game} from '../../sim';
 import type {Building} from '../../types';
 import {registerCropYearHook,registerFarmYieldModifier} from '../../extensions';
-import {isDraftSpecies} from '../../animalSpecies';
+import {herdRules,isDraftSpecies} from '../../animalSpecies';
 import {calendar,crop,reserveSeconds} from '../../settlement';
 import {ensureWays,waysOf} from '../shared/state';
 import {has,onItsOwn,registerEraPart} from '../shared/core';
@@ -11,7 +11,7 @@ export const PLOUGH={/** fields one plough and one pair of beasts can turn in a 
 /** 0 light and dry .. 1 heavy valley ground. */
 export function heavyGround(g:Game,b:{x:number;z:number}):number{const up=g.height(b.x,b.z)-g.waterAt(b.x,b.z);return Math.max(0,Math.min(1,(PLOUGH.dry-up)/(PLOUGH.dry-PLOUGH.wet)));}
 /** Grown beasts that can pull. Other peoples keep theirs in the stable. */
-export const beasts=(g:Game,team:number)=>(g.state.livestock??[]).reduce((n,a)=>n+(a.team===team&&a.hp>0&&isDraftSpecies(a.species)&&(a.maturesAt===undefined||a.maturesAt<=g.state.time)?1:0),0)+(team>0?g.state.buildings.filter(b=>b.team===team&&b.type==='stables'&&b.hp>0&&g.finished(b)).length*4:0);
+export const beasts=(g:Game,team:number)=>(g.state.livestock??[]).reduce((n,a)=>n+(a.team===team&&a.hp>0&&isDraftSpecies(a.species)&&g.state.time-(a.born??-1e9)>=herdRules(a.species).maturity?1:0),0)+(team>0?g.state.buildings.filter(b=>b.team===team&&b.type==='stables'&&b.hp>0&&g.finished(b)).length*4:0);
 const fieldsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b));
 const memo=new WeakMap<object,Map<number,{at:number;set:Set<number>}>>();
 /** The fields that get the heavy plough this year: heaviest ground first, as far as ploughs and beasts go. */

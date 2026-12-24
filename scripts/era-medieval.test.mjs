@@ -34,7 +34,7 @@ test('a rival king with soldiers takes the toll at his mill',()=>{
  reviewMill(g,1,.01);assert.equal(waysOf(g,1).mill.rule,'ruler');grind(f,b,26);assert.equal(waysOf(g,1).coin.flour,2);
 });
 test('after a great dying those left ask for more: paid from the store, or bound and slipping away to a people that pays',()=>{
- const f=ageFixture(0,4,40),{g,t}=f;reviewHands(g,0,.01);for(const u of f.people.slice(0,16))u.hp=0;g.state.units=g.state.units.filter(u=>u.hp>0);
+ const f=ageFixture(0,4,40),{g,t}=f;g.state.governance={0:{gov:'chiefdom',since:0,changed:-1e9,policies:[],governors:{}}};reviewHands(g,0,.01);for(const u of f.people.slice(0,16))u.hp=0;g.state.units=g.state.units.filter(u=>u.hp>0);
  reviewHands(g,0,.01);const h=waysOf(g,0).hands;assert.ok(h.short>.5);assert.ok(eraMood(g,0).why.includes('Scarce hands ask for more'));
  t.items.coins=60;assert.ok(eraChoice(g,0,f.hall.id,'hands:pay').accepted);reviewHands(g,0,.25);assert.ok(t.items.coins<60);assert.ok(Math.abs(waysOf(g,0).coin.hands+t.items.coins-60)<1e-6);assert.ok(eraMood(g,0).why.includes('Labour is well paid'));
  // a neighbour close by with room
@@ -68,6 +68,17 @@ for(const team of [0,1])test(`an autumn fair brings traders, dues and credit, an
  fairDues(g,other,team,55);assert.equal(t.items.coins,5);
  if(team===0){const r=eraChoice(g,0,b.id,'fair:borrow');assert.ok(r.accepted,r.reason);}else{t.items.coins=0;const c=coinOf(g,1);c.pay=true;c.owed=90;reviewFair(g,1,.0001);}
  const w=waysOf(g,team).fair;assert.equal(w.loan.n,FAIR.loan);const lent=w.loan.from;t.items.coins=0;g.state.time+=year(f)*2.1;reviewFair(g,team,2.1);assert.equal(w.loan,undefined);assert.ok(w.burnt.includes(lent),'never again from them');
+});
+for(const team of [0,1])test(`land for service costs no coin, and a season away is all they owe (${team?'a rival':'the player'})`,()=>{
+ const f=ageFixture(team,4,20),{g,t}=f,b=f.add('barracks');for(let i=0;i<3;i++)g.state.buildings.push(g.makeBld('farm',-60-i*22,40,team));g.state.governance={[team]:{gov:'feudalKingdom',since:0,changed:0,policies:[],governors:{}}};
+ const men=f.people.slice(-4);for(const u of men){u.type='spearman';u.militia=true;u.order='hold';}t.items.coins=1;
+ if(team===0)assert.ok(eraChoice(g,0,b.id,'coin:land').accepted);payArmy(g,team,.1);const c=waysOf(g,team).coin;assert.equal(c.land,true);assert.equal(c.owed,0);assert.equal(t.items.coins,1);
+ const away=men[0];away.x+=260;payArmy(g,team,.001);assert.ok(!away.recalled);g.state.time+=year(f)*.26;payArmy(g,team,.001);assert.equal(away.recalled,true,'he goes home');assert.ok(!men[1].recalled);
+});
+test('a ready Medieval town on Auto, and its neighbour, take these up in the running game',()=>{
+ const f=ageFixture(0,4,36),{g,t}=f;g.state.autoWorkEnabled=true;for(const x of ['market','windmill','barracks','guildHall','warehouse'])f.add(x);g.state.governance={0:{gov:'monarchy',since:0,changed:0,policies:[],governors:{}},1:{gov:'chiefdom',since:0,changed:0,policies:[],governors:{}}};
+ for(const u of f.people.slice(-5)){u.type='spearman';u.militia=true;u.order='hold';}t.items.coins=30;t.food=9000;t.foodLots={provisions:9000};
+ const end=g.state.time+70;run(g,120,()=>g.state.time>=end);const w=waysOf(g,0);assert.equal(w.mill.rule,'ruler');assert.ok(w.hands.peak>=36);assert.ok(w.guild);assert.ok(w.fair);assert.equal(g.popNow(0)>=36,true);
 });
 test('when a monastery burns its books burn with it; a save keeps all of this',()=>{
  const f=ageFixture(0,4,20),{g,t}=f,b=f.add('monastery');t.items.book=4;reviewEras(g,0,20);g.state.buildings=g.state.buildings.filter(x=>x!==b);reviewEras(g,0,20);assert.equal(t.items.book,0);

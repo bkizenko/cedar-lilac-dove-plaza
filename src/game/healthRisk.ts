@@ -61,9 +61,9 @@ export const isPregnant=(g:Game,u:Unit)=>(u.pregnantUntil??0)>g.state.time;
 const sickSlow=(g:Game,u:Unit&{ill?:unknown})=>u.ill!==undefined&&(u.sickUntil??0)>g.state.time;
 /** Last stretch before birth: slower on foot, much slower when hauling a load, and slower at the bench. */
 export const isLateTerm=(g:Game,u:Unit)=>isPregnant(g,u)&&(u.pregnantUntil??0)-g.state.time<=HEALTH_RULES.lateTermSeconds;
-export function pregnancySpeed(g:Game,u:Unit){if(sickSlow(g,u))return .7;if(!isPregnant(g,u))return 1;if(!isLateTerm(g,u))return HEALTH_RULES.pregnantSpeed;const loaded=(u.carry||0)>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0);return HEALTH_RULES.lateTermSpeed*(loaded?HEALTH_RULES.lateTermLoadFactor:1);}
+export function pregnancySpeed(g:Game,u:Unit&{ill?:{k?:string}}){if(sickSlow(g,u))return u.ill?.k==='flux'?.9:.7;if(!isPregnant(g,u))return 1;if(!isLateTerm(g,u))return HEALTH_RULES.pregnantSpeed;const loaded=(u.carry||0)>0||Object.values(u.itemCargo||{}).some(n=>(n||0)>0);return HEALTH_RULES.lateTermSpeed*(loaded?HEALTH_RULES.lateTermLoadFactor:1);}
 /** Gathering (foraging, felling, quarrying, fishing) slows with pregnancy: a little at first, more in the last stretch. */
-export function pregnancyGatherRate(g:Game,u:Unit){return sickSlow(g,u)?.5:!isPregnant(g,u)?1:isLateTerm(g,u)?HEALTH_RULES.lateTermGatherRate:HEALTH_RULES.pregnantGatherRate;}
+export function pregnancyGatherRate(g:Game,u:Unit&{ill?:{k?:string}}){return sickSlow(g,u)?(u.ill?.k==='flux'?.8:.5):!isPregnant(g,u)?1:isLateTerm(g,u)?HEALTH_RULES.lateTermGatherRate:HEALTH_RULES.pregnantGatherRate;}
 let pregnancyNow=0;
 /** Sim clock for craftingEffort, which has no Game handle; refreshed every tick by tickIllness. */
 export function pregnancyWorkRate(u:Pick<Unit,'pregnantUntil'>){const left=(u.pregnantUntil??0)-pregnancyNow;return left>0&&left<=HEALTH_RULES.lateTermSeconds?HEALTH_RULES.lateTermWorkRate:1;}

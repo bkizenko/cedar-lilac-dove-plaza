@@ -17,7 +17,7 @@ const year=f=>yearSecondsOf(f.g.state);
 for(const team of [0,1])test(`thin coin pays twice, once (${team?'a rival':'the player'})`,()=>{
  const f=ageFixture(team,3,16),{g,t}=f,mint=f.add('mint');f.add('barracks');soldiers(f,5);Object.assign(t.items,{silver:3,charcoal:4});t.copper=6;
  if(team===0){assert.ok(eraChoice(g,0,mint.id,'coin:thin').accepted);batch(f,'strikeThin');}
- else{t.items.coins=4;payArmy(g,1,.01);waysOf(g,1).coin.pay=true;waysOf(g,1).coin.owed=20;run(g,200,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.recipe==='strikeThin'&&p.phase==='complete');});}
+ else{t.items.coins=4;payArmy(g,1,.01);waysOf(g,1).coin.pay=true;waysOf(g,1).coin.owed=20;t.food=420;t.foodLots={provisions:420};run(g,200,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.recipe==='strikeThin'&&p.phase==='complete');});}
  const c=waysOf(g,team).coin;assert.ok(c.fine<.6,`fineness ${c.fine}`);
  const face=tradeWorth(g,1-team,'coins');assert.equal(tradeWorth(g,team,'coins')>=face*.99,true,'nobody has weighed it yet');
  const other=1-team;(g.tribe(other).items??={}).coins=60;coinPassed(g,team,other,60);assert.ok(coinFaith(g,team)<.6,'whoever handled it knows');assert.ok(tradeWorth(g,team,'coins')<face*.62);
@@ -47,7 +47,7 @@ test('a rival starts to give bread in a full town, and stops when its store is l
 test('a sick trader brings fever into a town; shut gates keep it out; those who had it are safe',()=>{
  const caught=shut=>{const f=ageFixture(0,3,50),{g,hall}=f;for(let i=0;i<4;i++){const s=g.spawnUnit('worker',hall.x+i,hall.z+4,1);infect(g,s,'plague');}
   if(shut)eraChoice(g,0,hall.id,'fever:shut');(g.state.ways??={v:1,teams:{}}).teams[0]??={};if(shut)g.state.ways.teams[0].fever={dead:0,shut:true};
-  for(let i=0;i<4;i++){spreadIn(g,hall,20);g.state.time+=20;}return{f,n:f.people.filter(u=>illOf(u)).length};};
+  for(let i=0;i<6;i++){spreadIn(g,hall,20);g.state.time+=20;}return{f,n:f.people.filter(u=>illOf(u)).length};};
  const open=caught(false),shut=caught(true);assert.ok(open.n>=4,`${open.n} caught it`);assert.ok(shut.n<open.n/2,`${shut.n} behind shut gates`);
  assert.match(waysOf(open.f.g,0).fever.news,/Plague came to/);
  const {g}=open.f;g.state.time+=5000;runCourse(g);const well=open.f.people.find(u=>u.hp>0&&u.safe?.plague);assert.ok(well);assert.equal(infect(g,well,'plague'),false,'safe for years');
@@ -55,7 +55,7 @@ test('a sick trader brings fever into a town; shut gates keep it out; those who 
 });
 test('a small village never breeds plague or fever by itself',()=>{const f=ageFixture(0,3,14),{g}=f;for(let i=0;i<400;i++){g.state.time+=20;reviewFever(g,0,20/year(f));}assert.ok(f.people.every(u=>!illOf(u)||illOf(u).k==='flux'));assert.ok(f.people.every(u=>u.hp>0));});
 for(const team of [0,1])test(`a far official keeps part of the harvest back until someone walks there and counts (${team?'a rival':'the player'})`,()=>{
- const f=ageFixture(team,3,24),{g,t}=f;if(team===0)(g.state.settlements??={}).capital??=f.hall.id;
+ const f=ageFixture(team,3,24),{g,t}=f;
  const far=g.makeBld('townhall',f.hall.x+300,f.hall.z,team);g.state.buildings.push(far);g.rebuildWalk();g.state.governance={[team]:{gov:'monarchy',since:0,changed:-1e9,policies:[],governors:{}}};
  const man=g.spawnUnit('worker',far.x+3,far.z+6,team);man.homeHall=far.id;man.ageT=1800*30;assert.ok(appointGovernor(g,team,far.id,man.id).ok);assert.ok(unseen(g,far,f.hall)>.5);
  t.food=20000;t.foodLots={provisions:20000};

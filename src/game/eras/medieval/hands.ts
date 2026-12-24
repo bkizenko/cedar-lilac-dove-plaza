@@ -12,7 +12,8 @@ import {draw,halls,onItsOwn,people,registerEraPart,tell} from '../shared/core';
 export const HANDS={/** how fast a people forgets how many it was */forget:.06,/** share gone before it is felt, and the further share at which nobody can be had */from:.12,full:.3,least:14,/** coins a year for a grown worker at the worst */pay:5,leave:.5,reach:420,leaves:10} as const;
 const LORDS=['monarchy','feudalKingdom','aristocracy','theocracy'];
 export function reviewHands(g:Game,team:number,years:number){
- const pop=g.popNow(team);let h=waysOf(g,team)?.hands;if(!h){if(pop<HANDS.least)return;h=ensureWays(g,team).hands={peak:pop,short:0,lost:0,wage:0};}
+ const pop=g.popNow(team);let h=waysOf(g,team)?.hands;if(!h){if(pop<HANDS.least||governanceOf(g,team).gov==='bandCouncil')return; // where all is shared there is nobody to ask
+  h=ensureWays(g,team).hands={peak:pop,short:0,lost:0,wage:0};}
  h.peak=Math.max(pop,h.peak*(1-HANDS.forget*years));const was=h.short;h.short=h.peak>=HANDS.least?Math.max(0,Math.min(1,((h.peak-pop)/h.peak-HANDS.from)/HANDS.full)):0;
  if(h.short<=.02){if(h.answer){delete h.answer;delete h.chosen;tell(g,team,'There are hands enough again.');}h.wage=Math.max(h.wage*(1-.2*years),0);return;}
  if(was<=.02)tell(g,team,'So many are gone that fields lie waiting. Those who are left ask for more.');
