@@ -86,6 +86,8 @@ export function saveFor(g:Game,team:number,type:BldType|null,slack=0){
  let m=aims.get(g.state);if(!m)aims.set(g.state,m=new Map());if(!type){m.delete(team);return;}
  const c=buildingCost(type,g,team);m.set(team,{type,wood:(c.wood||0)+slack,stone:c.stone||0,until:g.state.time+45});
 }
+/** The same, for goods named outright: what the first work of the plan still lacks (mind/ahead.ts). */
+export function putBy(g:Game,team:number,type:BldType,wood:number,stone:number){let m=aims.get(g.state);if(!m)aims.set(g.state,m=new Map());m.set(team,{type,wood,stone,until:g.state.time+45});}
 /** The two questions as every planner asks them. In older worlds only the fixed store counts, as before. */
 export const mayLeave=(g:Game,team:number,store:number,hands=1,seconds=60)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&spares(g,team,hands,seconds);
 export const seasonSafe=(g:Game,team:number,store:number)=>reserveSeconds(g,team)>=store||sharedAuto(g,team)&&settled(g,team,store);

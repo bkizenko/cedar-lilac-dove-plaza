@@ -1,3 +1,4 @@
+import {placeInPlan} from './mind/ahead';
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
 import {sharedAuto} from './autoScope';
 import {peacefulFrontierVisitor} from './frontierRaids';
@@ -28,7 +29,7 @@ import {campaignsAgainst,invasionTuning} from './rivalInvasion';
 import {peaceOfferIssue,ceasefireEligible} from './peace';
 import {knownSettlement,knownSettlementSite,tradeCarrier} from './barter';
 import {seenNow} from './autoKnown';
-import {seasonSafe} from './autoWorth';
+import {seasonSafe,mayLeave} from './autoWorth';
 import {raidPressure} from './mind/danger';
 import {isRivalTeam} from './factions';
 import {yearSecondsOf} from './calendarPacing';
@@ -275,6 +276,8 @@ export function tickAutoDefence(g:Game,team=0){
  // Between raids a village that is fed lays in spears and bows, so that whoever is home when the horn sounds has something better than a hoe to take up.
  const pressure=raidPressure(g),A=adultsOf(g,team).length;
  if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.75,.35*pressure))),false);
+ // Looking ahead, spears may be the best use of the next hands even before anybody has come (mind/ahead.ts).
+ if(A>=4&&placeInPlan(g,team,'arms')>=0&&mayLeave(g,team,240,1,40))craftWeapons(g,team,have+weaponStockTotal(g,team)+2,false);
  // Another people's standing force, its peace and its wars are its ruler's (rivalOperations.ts, strategy). What every village does alike: arm against a host that is coming,
  // meet raiders, sound the alarm, and let its best hand learn to build.
  if(team!==0){

@@ -1,4 +1,5 @@
-import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor} from './autoWorth';
+import {foresightOf,layingBy,byForesight,whyNow,KIND_OF} from './mind/ahead';
+import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor,putBy} from './autoWorth';
 import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
@@ -14,7 +15,7 @@ import {availableToPlanner} from './workCommitments';
 // sites are already open, so building does not pull hands off food work. Every society is addressed by team id; today only team 0 has an
 // Auto work switch, so only team 0 is run. Optional state: none (reads buildings and stores; placements are ordinary buildings).
 import type {Game} from './sim';
-import {autoMayStartBuilding,capitalWorksites,wallSite,sharedAuto,buildsAlike,perPeople} from './autoScope';
+import {autoMayStartBuilding,capitalWorksites,wallSite,sharedAuto,buildsAlike,perPeople,tellPlayer} from './autoScope';
 import {knownTo} from './autoKnown';
 import {societyMaySpend} from './societyRuntime';
 import {councilBuildings} from './councilControl';
@@ -265,9 +266,13 @@ export function planAutoGrowth(g:Game,team=0){
  const ordinary=autoGrowthWants(g,team);
  const wants=council?councilBuildings(g,ordinary):ordinary;
  // In want, the stock is put by for what pays back most: a storehouse of sixty logs never came while every pen, stake and hearth took the first twenty.
- const thin=sharedAuto(g,team)&&!settled(g,team),best=thin?byReturn(g,team,wants)[0]:undefined,value=best?worthOf(g,team,best):0;
+ const seen=foresightOf(g,team),lay=layingBy(g,team),stock0=g.tribe(team);
+ const thin=!seen&&sharedAuto(g,team)&&!settled(g,team),best=thin?byReturn(g,team,wants)[0]:undefined,value=best?worthOf(g,team,best):0;
  const aim=best&&value>=1&&!g.canAfford(team,buildingCost(best,g,team))?best:null,bar=value*.6;saveFor(g,team,aim,R.woodSlack);
- for(const type of sharedAuto(g,team)?byReturn(g,team,wants):wants){
+ // Where the people looks ahead (mind/ahead.ts) its first work names what is laid by, and nothing that serves it less takes the goods that work still lacks.
+ if(lay&&((stock0.wood||0)<lay.wood+R.woodSlack||(stock0.stone||0)<lay.stone))putBy(g,team,(lay.kind==='wall'?'palisade':lay.as) as BldType,lay.wood+R.woodSlack,lay.stone);
+ for(const type of seen?byForesight(g,team,wants):sharedAuto(g,team)?byReturn(g,team,wants):wants){
+  if(lay&&KIND_OF[type]!==lay.kind){const c=buildingCost(type,g,team),t=g.tribe(team);if((c.wood||0)>0&&(t.wood||0)-(c.wood||0)<lay.wood||(c.stone||0)>0&&(t.stone||0)-(c.stone||0)<lay.stone)continue;}
   if(team!==0&&!ESSENTIAL.has(type)&&!societyMaySpend(g,team,type))continue; // what the ruler has set aside for a plan is not spent on extras
   if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
   if((type==='hut'||type==='house')&&planHomeFloor(g,team))return true;
@@ -292,7 +297,8 @@ export function planAutoGrowth(g:Game,team=0){
   // Auto pens keep breeding pairs and harvest surplus adults at capacity.
   if(type==='pen'&&g.state.buildings[before]?.type==='pen')g.state.buildings[before].penPolicy='surplus';
   rebuildPlaced(g,type,team);
-  if(team===0&&!council)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
+  const why=whyNow(g,team,type);if(why)tellPlayer(g,team,why,6);
+  else if(team===0&&!council)g.banner(type==='warehouse'?'Auto work laid out a storehouse: the larder is nearly full':type==='smokehouse'?'Auto work laid out a smokehouse to keep the food':type==='hut'||type==='house'?'Auto work laid out new housing: the village is out of spare beds':'Auto work laid out a building the village needs',4);
   return true;
  }
  if((council||team!==0)&&isStoneCamp(g.state,team))return false;
