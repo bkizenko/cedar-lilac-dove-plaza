@@ -18,6 +18,15 @@ export const AGE_BUILDINGS={
  mootHall:D('Moot hall',{wood:70,stone:20},420,2,26,'barracks','Village',1,'civic','People gather here by the fire and settle quarrels. Calms unrest.'),
  weavingHall:D('Weaving hall',{wood:54,stone:6},280,2,22,'workshop','Industry',2,'workshop','Standing looms weave four times the cloth in one go. Takes plant or wool yarn.'),
  dyeHouse:D('Dye house',{wood:40,stone:16},260,2,20,'fibreWorkshop','Industry',1,'workshop','Dyes cloth blue with berries or woad. Dyed cloth sells for half as much again.'),
+ // Classical
+ bathhouse:D('Public baths',{wood:60,stone:140},560,3,34,'temple','Village',1,'civic','Warm baths keep people clean and well: a third less illness. Takes much water and wood.'),
+ theatre:D('Theatre',{wood:90,stone:120},560,3,34,'university','Village',1,'civic','Plays rest tired people and lift the mood of the whole town. Costumes take cloth.'),
+ fountainHouse:D('Fountain house',{wood:20,stone:90},420,3,28,'greatCistern','Village',1,'storage','Closed clay pipes bring clean water. Helps put out fires close by.'),
+ mint:D('Mint',{wood:50,stone:70},380,3,26,'forge','Industry',1,'workshop','Strikes coins from copper or silver. With coins in store, less is lost in every trade.'),
+ schoolhouse:D('Schoolhouse',{wood:80,stone:50},360,3,26,'barracks','Village',1,'civic','Lessons on wax and clay. While they last, everyone learns their craft a quarter faster.'),
+ hospital:D('Hospital',{wood:80,stone:80},460,3,30,'barracks','Village',1,'civic','Nurses the sick back to work. Wounds heal much faster while it is staffed.'),
+ lighthouse:D('Harbour light',{wood:40,stone:110},520,3,30,'watchtower','Village',1,'workshop','A fire on a tower by your dock. Your boats near it take half the harm from storms.'),
+ masonYard:D("Mason's yard",{wood:60,stone:40},320,3,24,'workshop','Industry',2,'workshop','Cuts dressed stone, burns lime and saws marble in large lots. Stone walls start here.'),
 } as const satisfies Record<string,AgeBuildingDef>;
 export type AgeBldType=keyof typeof AGE_BUILDINGS;
 export const AGE_TYPES=Object.keys(AGE_BUILDINGS) as AgeBldType[];
@@ -37,7 +46,14 @@ export const AGE_SERVICES={
  shoeCarts:{type:'wheelwright',seconds:600,gives:'loaded carts and sleds go 25% faster'},
  turnGrain:{type:'raisedGranary',seconds:300,gives:'grain and pulses here rot 70% slower'},
  holdMoot:{type:'mootHall',seconds:300,gives:'quarrels are settled, so there is less unrest'},
+ fillBaths:{type:'bathhouse',seconds:300,gives:'a third less illness, and people are more content'},
+ stagePlays:{type:'theatre',seconds:300,gives:'people are rested and more content'},
+ mendPipes:{type:'fountainHouse',seconds:600,gives:'clean water in closed pipes'},
+ holdLessons:{type:'schoolhouse',seconds:300,gives:'everyone learns their craft 25% faster'},
+ nurseSick:{type:'hospital',seconds:300,gives:'the sick get up again and wounds heal faster'},
+ burnLight:{type:'lighthouse',seconds:240,gives:'your boats near the light take half the storm damage'},
 } as const satisfies Record<string,AgeService>;
 export type AgeServiceId=keyof typeof AGE_SERVICES;
 export const isAgeService=(r:string):r is AgeServiceId=>Object.hasOwn(AGE_SERVICES,r);
-export const AGE_RULES={nailsPerBuilding:8,nailPace:1.25,cartPace:1.25,granaryRoom:400,granaryLoss:.3,mootCalm:5} as const;
+export const AGE_RULES={nailsPerBuilding:8,nailPace:1.25,cartPace:1.25,granaryRoom:400,granaryLoss:.3,mootCalm:5,
+ bathIllness:.67,bathCalm:3,playCalm:4,playRest:.2,playReach:90,pipedFouling:.3,lessonRate:1.25,hospitalCare:1.8,nursed:4,lightReach:320,lightShelter:.5,mintCoins:24,mintSpread:.04} as const;

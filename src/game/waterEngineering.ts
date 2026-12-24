@@ -1,3 +1,4 @@
+import {buildingEraIssue} from './methodGates';
 import {queueConstruction} from './constructionQueue';
 import type {Game} from './sim';
 import {planAqueductWorks,planCanalWorks,executeAqueductWorks,executeCanalWorks,continueAqueductWorks,continueCanalWorks,type AqueductWorksPlan} from './waterLineWorks';
@@ -11,6 +12,7 @@ function queueDigs(g:Game,ids:number[]){for(const id of ids){const b=g.state.bui
 export function previewWaterEngineering(g:Game,kind:WaterEngineeringKind,source:WaterEngineeringPoint,target:WaterEngineeringPoint){return kind==='canal'?planCanalWorks(g,source,target):planAqueductWorks(g,source,target);}
 /** Commissions ordinary paid-labour digs; this does not construct masonry arcades. */
 export function commissionWaterEngineering(g:Game,kind:WaterEngineeringKind,source:WaterEngineeringPoint,target:WaterEngineeringPoint){
+ const era=buildingEraIssue(g,kind);if(era)return{ok:false,reason:era};
  const plan=previewWaterEngineering(g,kind,source,target);
  if(plan.issues.length)return{ok:false,reason:plan.issues[0]};
  if(plan.kind==='canal'){const result=executeCanalWorks(g,plan);if(result.ok)queueDigs(g,result.buildingIds);return result;}

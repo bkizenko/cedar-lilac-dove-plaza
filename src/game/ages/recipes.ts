@@ -19,6 +19,17 @@ export const AGE_RECIPE_SPECS={
  loomWool:defineRecipe({name:'Weave wool on standing looms',workplace:'weavingHall',inputs:{woolYarn:16},wood:0,water:0,workSeconds:120,outputs:{woolCloth:8},food:0}),
  dyeBerryCloth:defineRecipe({name:'Dye cloth with berries',workplace:'dyeHouse',inputs:{cloth:3},foodInputs:{berries:6},wood:1,water:6,workSeconds:60,outputs:{blueCloth:3},food:0}),
  dyeWoadCloth:defineRecipe({name:'Dye cloth in a woad vat',workplace:'dyeHouse',inputs:{cloth:6,woad:8},wood:1,water:8,workSeconds:80,outputs:{blueCloth:6},food:0}),
+ fillBaths:defineRecipe({name:'Heat and fill the baths',workplace:'bathhouse',inputs:{},wood:6,water:60,workSeconds:45,outputs:{},food:0}),
+ stagePlays:defineRecipe({name:'Stage a play',workplace:'theatre',inputs:{cloth:1},wood:2,water:0,workSeconds:50,outputs:{},food:0}),
+ mendPipes:defineRecipe({name:'Lay and clean the pipes',workplace:'fountainHouse',inputs:{pottery:2},stone:2,wood:0,water:0,workSeconds:45,outputs:{},food:0}),
+ strikeCopper:defineRecipe({name:'Strike copper coins',workplace:'mint',inputs:{charcoal:1},copper:6,wood:0,water:0,workSeconds:50,outputs:{coins:36},food:0}),
+ strikeSilver:defineRecipe({name:'Strike silver coins',workplace:'mint',inputs:{silver:2,charcoal:1},wood:0,water:0,workSeconds:50,outputs:{coins:56},food:0}),
+ holdLessons:defineRecipe({name:'Hold lessons',workplace:'schoolhouse',inputs:{clay:2},wood:1,water:0,workSeconds:45,outputs:{},food:0}),
+ nurseSick:defineRecipe({name:'Nurse the sick and hurt',workplace:'hospital',inputs:{cloth:1},wood:1,water:12,workSeconds:45,outputs:{},food:0}),
+ burnLight:defineRecipe({name:'Keep the harbour fire',workplace:'lighthouse',inputs:{},wood:8,water:0,workSeconds:40,outputs:{},food:0}),
+ dressStoneYard:defineRecipe({name:'Cut a load of dressed stone',workplace:'masonYard',inputs:{},stone:24,wood:0,water:0,workSeconds:170,outputs:{dressedStone:19},food:0}),
+ burnLimeYard:defineRecipe({name:'Burn a kiln of lime',workplace:'masonYard',inputs:{},stone:18,wood:8,water:0,workSeconds:130,outputs:{lime:10},food:0}),
+ sawMarble:defineRecipe({name:'Saw marble slabs',workplace:'masonYard',inputs:{marble:12},wood:0,water:4,workSeconds:140,outputs:{marbleSlab:9},food:0}),
 } as const;
 export type AgeRecipe=keyof typeof AGE_RECIPE_SPECS;
 export const isAgeRecipe=(r:string):r is AgeRecipe=>Object.hasOwn(AGE_RECIPE_SPECS,r);

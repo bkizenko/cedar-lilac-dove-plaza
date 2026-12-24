@@ -3,6 +3,7 @@
  * Old saves have no field and keep the old behaviour exactly. Practice is recorded per step as a cheap counter; xp, forgetting, teaching, injuries and
  * village tradition are all settled in ONE batch per sim day (advanceSkillDay). Effects are time multipliers only: no goods are created or destroyed here.
  */
+import {lessonRate} from './ages/serving';
 import type {Game} from './sim';
 import type {Unit,GameState} from './types';
 import {simulationDaySeconds} from './calendarPacing';
@@ -22,7 +23,7 @@ export const unitRecord=(u:Unit)=>u.skills as SkillRecord|undefined;
 export function ensureRecord(g:Game,u:Unit){if(!u.skills){const seed=g.state.seed|0;u.skills=newRecord(skillGenome(seed,u.id),u.parents?.map(p=>skillGenome(seed,p)));}return u.skills as SkillRecord;}
 /** Cheap per-step counter: seconds of real work in a skill since the last daily batch. */
 export function recordPractice(g:Game,u:Unit,skill:SkillId,seconds:number){
- if(!skillsEnabled(g)||!(seconds>0)||u.hp<=0)return;const r=ensureRecord(g,u),e=r.x[skill]??(r.x[skill]=[0,dayIndex(g),0,0,0]);e[4]+=seconds;
+ if(!skillsEnabled(g)||!(seconds>0)||u.hp<=0)return;const r=ensureRecord(g,u),e=r.x[skill]??(r.x[skill]=[0,dayIndex(g),0,0,0]);e[4]+=seconds*lessonRate(g,u.team);
 }
 const townOf=(g:Game,team:number)=>st(g).skillModel?.towns[team];
 export const townBonus=(g:Game,team:number,skill:SkillId)=>1+TOWN_RULES.maxBonus*(townOf(g,team)?.trad[skill]??0)*(townOf(g,team)?.lapsed.includes(skill)?.5:1);

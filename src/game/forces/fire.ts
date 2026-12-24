@@ -45,7 +45,7 @@ export const FIRE_RULES=Object.freeze({
  /** hp is cut to maxHp*(1-hpLoss*progress) while burning */hpLoss:.9,
  /** salvage multiplier on top of STRUCTURE_RULES.salvageFraction: fire leaves less than a collapse */salvageScale:.5,
  /** water stores slow a burn by this fraction each, within waterReachMetres, combined (never above maxSuppression) */
- water:{well:.3,cistern:.45,greatCistern:.55} as Record<string,number>,waterReachMetres:16,maxSuppression:.8,
+ water:{well:.3,cistern:.45,greatCistern:.55,fountainHouse:.45} as Record<string,number>,waterReachMetres:16,maxSuppression:.8,
  /** firebreak: wood cost, clear radius, seconds until the cleared ground works, cap */breakWood:4,breakRadius:3.5,breakWorkSeconds:25,maximumBreaks:24,
  /** drought dries wells to this share */droughtWells:.5,
  maximumBurning:64,maximumLog:32,

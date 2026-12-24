@@ -36,7 +36,9 @@ export function openAtAge(types,age){
 }
 /** A rival with the need lays the building out, its own people raise it, and they begin its work. */
 export function rivalBuilds(type,age,need){
- const f=ageFixture(1,age),{g}=f;need(f);assert.equal(planAgeBuilding(g,1),type,`a rival wants a ${type}`);
+ const f=ageFixture(1,age),{g}=f;need(f);let got=planAgeBuilding(g,1);
+ for(let i=0;i<6&&got&&got!==type;i++){const b=g.state.buildings.at(-1);b.build=1;b.hp=b.maxHp;g.rebuildWalk();Object.assign(f.t,{wood:900,stone:600});got=planAgeBuilding(g,1);} // earlier wants are already met
+ assert.equal(got,type,`a rival wants a ${type}`);
  const b=g.state.buildings.find(b=>b.team===1&&b.type===type);assert.ok(b&&b.build<1);
  for(const u of f.people.slice(0,4)){u.order='build';u.node=b;}
  run(g,240,()=>g.finished(b));
