@@ -5414,7 +5414,9 @@ export class Game {
       this.exploreAI(u, dt);
       return;
     }
-    if (u.stuckT > 4 && u.node) {
+    // Field work retries alternate rows before dropping the plot. The generic
+    // timeout still handles crop carriers on their way back to a store.
+    if (u.stuckT > 4 && u.node && !(u.order === "gather" && "type" in u.node && u.node.type === "farm")) {
       this.onRouteBlocked?.(u);
       u.blockedTask = u.node.id;
       u.retryWorkAt = this.state.time + 30;
