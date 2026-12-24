@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 at 1,000 residents](docs/playtests/kilo24-dec24/README.md) cut route replay time 26.3% with identical traces and saves. 43/43 passed. Chrome reached 3.33× at 16× requested. V04 stays open. Next fix the clipped well notice and dim speed selection at 1280×720, then repeat the profile without advancing the calendar.
+
 [Dec 24 · Battle sandbox](docs/playtests/battle-sandbox-dec24/README.md) is in source at `/?sandbox=battle`. Both sides, nine weapons, four formations, play, pause, speed and reset. 39/39 and disposable Chrome passed. Next profile 1,000 residents, then HUD faults at 1280×720.
 
 [Dec 24 · V04 assignment scans](docs/playtests/assign323-dec24/README.md) cut population calls 64.6% and hostility checks 83.6% on the generated 323-person replay. Same traces and saves, 44/44 passed. Chrome reached 6.21× at 16× requested. Next isolate repeated labour counts during exploration. Check selected speed contrast in the HUD pass.

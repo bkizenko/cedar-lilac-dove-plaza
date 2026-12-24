@@ -1,31 +1,43 @@
+import {WALK_BASE_CELLS} from './gridScale';
 import {WALK_SLOPE_COST} from './slopeTiers';
 /** Bounded A*, 1=walkable, eight directions with no corner cutting. */
 // PERF2: the search used to allocate three grid-sized arrays and an object per heap entry on every call. The scratch arrays below are reused (a cell's cost/parent/closed state is
 // valid only when its stamp is this call's), and the heap keeps the same sift order on parallel arrays, so the expanded cells and the returned path are exactly as before.
-let scratchSize = 0, stampNow = 0;
-let costBuf = new Float64Array(0), fromBuf = new Int32Array(0), seenStamp = new Int32Array(0);
-let heapId = new Int32Array(1024), heapF = new Float64Array(1024);
+function scratch(size=0){
+  return {cost:new Float64Array(size),from:new Int32Array(size),seen:new Int32Array(size),
+    ids:new Int32Array(1024),scores:new Float64Array(1024),stamp:0,remaining:0};
+}
+type Scratch=ReturnType<typeof scratch>;
+const primary=scratch(),plainRetry=scratch();
+// Identity cannot repeat on a grid resize, stamp wrap or interleaved game.
+let frontierToken:object|undefined;
+
+/** Optional slope classes 1..4 use WALK_SLOPE_COST. A direct call always
+ * starts afresh, including when a caller edits either array in place. */
 export function findPath(
-  grid: Uint8Array,
-  width: number,
-  start: number,
-  goal: number,
-  budget = 24000,
-  /** Optional per-cell walk-cost class (1..4, see WALK_SLOPE_COST), same size as grid. Absent: every cell costs 1 (historic behaviour). */
-  slope?: Uint8Array,
-): number[] | null {
+  grid:Uint8Array,width:number,start:number,goal:number,budget=24000,slope?:Uint8Array,
+):number[]|null{
+  return search(primary,grid,width,start,goal,budget,slope,false);
+}
+
+function search(
+  work:Scratch,grid:Uint8Array,width:number,start:number,goal:number,budget:number,
+  slope:Uint8Array|undefined,resume:boolean,
+):number[]|null{
+  if(work===primary)frontierToken=undefined;
+  let heapSize=resume?work.remaining:0;
+  work.remaining=0;
   if (start < 0 || goal < 0 || start >= grid.length || goal >= grid.length || !grid[goal])
     return null;
   if (start === goal) return [];
-  if (scratchSize !== grid.length) {
-    scratchSize = grid.length;
-    costBuf = new Float64Array(scratchSize); fromBuf = new Int32Array(scratchSize);
-    seenStamp = new Int32Array(scratchSize); stampNow = 0;
+  if(work.cost.length!==grid.length){
+    Object.assign(work,scratch(grid.length));
+    resume=false;heapSize=0;
   }
   // A positive stamp marks the frontier, its negative marks settled cells.
-  if (++stampNow >= 0x7fffffff) { seenStamp.fill(0); stampNow = 1; }
-  const stamp = stampNow, cost = costBuf, from = fromBuf, seen = seenStamp, closed = -stamp;
-  let heapSize = 0;
+  if(!resume&&++work.stamp>=0x7fffffff){work.seen.fill(0);work.stamp=1;}
+  const {stamp,cost,from,seen}=work,closed=-stamp;
+  let heapId=work.ids,heapF=work.scores;
   const gx = goal % width,
     gz = Math.floor(goal / width), height = grid.length / width;
   const h = (x: number,z: number) => {
@@ -35,7 +47,7 @@ export function findPath(
   const push = (id: number, f: number) => {
     if (heapSize === heapId.length) {
       const ids = new Int32Array(heapSize * 2), fs = new Float64Array(heapSize * 2);
-      ids.set(heapId); fs.set(heapF); heapId = ids; heapF = fs;
+      ids.set(heapId); fs.set(heapF); heapId = work.ids = ids; heapF = work.scores = fs;
     }
     let i = heapSize++;
     while (i) {
@@ -80,8 +92,10 @@ export function findPath(
       seen[n]=stamp;cost[n]=g;from[n]=id;push(n,g+h(x,z));
     }
   };
-  seen[start] = stamp; cost[start] = 0; from[start] = -1;
-  push(start, h(start % width,Math.floor(start / width)));
+  if(!resume){
+    seen[start] = stamp; cost[start] = 0; from[start] = -1;
+    push(start, h(start % width,Math.floor(start / width)));
+  }
   while (heapSize && budget-- > 0) {
     const id = pop();
     if (seen[id] === closed) continue;
@@ -108,6 +122,7 @@ export function findPath(
       if(canRight&&grid[down+1])relax(id,down+1,x+1,z+1,true,base);
     }
   }
+  work.remaining=heapSize;
   return null;
 }
 
@@ -119,15 +134,20 @@ export function findPath(
 const SHARED_ROUTE_LIMIT=384,SHARED_ROUTE_CELL_LIMIT=48000;
 type SharedRoute={path:readonly number[]|null;cells:number};
 type SharedBucket={grid:Uint8Array;slope:Uint8Array|undefined;width:number;routes:Map<string,SharedRoute>};
-type SharedRoutes={revision:number;active:boolean;buckets:SharedBucket[];order:Map<SharedRoute,{bucket:SharedBucket;key:string}>;count:number;cells:number;hits:number;searches:number};
+// A weighted search often runs out, then steering tries the same trip
+// without slope costs before authorising a larger weighted search. Keep
+// only the last frontier and charge every previously popped entry again
+// against the new limit. The plain retry has separate, bounded scratch.
+type Frontier={bucket:SharedBucket;start:number;goal:number;budget:number;token:object};
+type SharedRoutes={pending?:Frontier;resumes:number;revision:number;active:boolean;buckets:SharedBucket[];order:Map<SharedRoute,{bucket:SharedBucket;key:string}>;count:number;cells:number;hits:number;searches:number};
 const sharedRoutes=new WeakMap<object,SharedRoutes>();
-export function beginSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=true;else sharedRoutes.set(owner,{revision:-1,active:true,buckets:[],order:new Map(),count:0,cells:0,hits:0,searches:0});}
-export function endSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=false;}
+export function beginSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old)old.active=true;else sharedRoutes.set(owner,{resumes:0,revision:-1,active:true,buckets:[],order:new Map(),count:0,cells:0,hits:0,searches:0});}
+export function endSharedRoutes(owner:object){const old=sharedRoutes.get(owner);if(old){old.active=false;old.pending=undefined;}}
 export function resetSharedRoutes(owner:object){sharedRoutes.delete(owner);}
-export function sharedRouteStats(owner:object){const r=sharedRoutes.get(owner);return{hits:r?.hits??0,searches:r?.searches??0,entries:r?.count??0,cells:r?.cells??0};}
+export function sharedRouteStats(owner:object){const r=sharedRoutes.get(owner);return{hits:r?.hits??0,resumes:r?.resumes??0,searches:r?.searches??0,entries:r?.count??0,cells:r?.cells??0};}
 export function findSharedPath(owner:object,revision:number,grid:Uint8Array,width:number,start:number,goal:number,budget=24000,slope?:Uint8Array):number[]|null{
  const r=sharedRoutes.get(owner);if(!r?.active)return findPath(grid,width,start,goal,budget,slope);
- if(r.revision!==revision){r.revision=revision;r.buckets=[];r.order.clear();r.count=r.cells=0;}
+ if(r.revision!==revision){r.revision=revision;r.pending=undefined;r.buckets=[];r.order.clear();r.count=r.cells=0;}
  let bucket=r.buckets.find(b=>b.grid===grid&&b.slope===slope&&b.width===width);
  if(!bucket){bucket={grid,slope,width,routes:new Map()};r.buckets.push(bucket);}
  const key=`${start}:${goal}:${budget}`,hit=bucket.routes.get(key);
@@ -137,7 +157,23 @@ export function findSharedPath(owner:object,revision:number,grid:Uint8Array,widt
   return hit.path===null?null:hit.path.slice();
  }
  r.searches++;
- const path=findPath(grid,width,start,goal,budget,slope),cells=path?.length??0;
+ const previous=r.pending;
+ const sameTrip=previous&&previous.bucket.grid===grid&&previous.bucket.width===width&&
+   previous.start===start&&previous.goal===goal&&previous.token===frontierToken&&primary.remaining>0;
+ const plain=!!sameTrip&&!slope;
+ const resume=sameTrip&&previous.bucket===bucket&&budget>previous.budget;
+ if(resume)r.resumes++;
+ const work=plain?plainRetry:primary;
+ const path=search(work,grid,width,start,goal,resume?budget-previous.budget:budget,slope,!!resume);
+ if(!plain){
+  r.pending=undefined;
+  // Never double the full-size search buffers on bigger maps.
+  if(slope&&work.remaining&&Number.isSafeInteger(budget)&&budget>0&&grid.length<=WALK_BASE_CELLS**2){
+   frontierToken={};
+   r.pending={bucket,start,goal,budget,token:frontierToken};
+  }
+ }
+ const cells=path?.length??0;
  if(cells>SHARED_ROUTE_CELL_LIMIT){if(!bucket.routes.size)r.buckets=r.buckets.filter(b=>b!==bucket);return path;}
  // Keep hot supply/commute paths instead of flushing the whole cache when
  // the 385th distinct request arrives. Evict only as much least-recently-used

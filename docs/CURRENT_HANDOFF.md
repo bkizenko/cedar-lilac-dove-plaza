@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Long detours in source.** [1,000-person results](playtests/kilo24-dec24/README.md). Same paths, budgets and saves. 43/43 passed. Route replay improved 26.3%, overall speed inconclusive. Disposable Chrome reached 3.33× at 16×. Next fix the clipped notice above Journeys and selected speed contrast, then profile with a settled clock. Port 8126 remains on c2aa763.
+
 **Dec 24 · Combat sandbox in source.** [Screens, tests and isolation checks](playtests/battle-sandbox-dec24/README.md). `/?sandbox=battle` runs combat alone. 39/39 passed. Chrome confirmed no campaign save access. Port 8126 stays on c2aa763 until the next named release. Overnight queue 2 now calls for performance at 1,000 people, then HUD faults including selected speed contrast.
 
 **Dec 24 · Workshop debris custody.** [Reproduction, regressions and next witnesses](playtests/workshop-debris-dec24/README.md). Clear debris now asks for physical salvage before a recoverable workshop is cleared. C00 remains open. The organic two-town probe needs Expansion focus and occupied local work before it can witness actual post-raid recovery. This batch has no Mac or browser verification.
