@@ -6,6 +6,7 @@ import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
+import {barred} from './breakIn';
 import {isDependent} from './settlement';
 import {campWorkDone,tickCampClearing} from './raiderCampAttack';
 import {drillGroundAI,tickSelfDrill} from './soldierLife';
@@ -257,7 +258,7 @@ function assaultAI(g:Game,u:Unit){
 }
 
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;metAt?:number;barredAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
@@ -279,8 +280,10 @@ function judgeBands(g:Game){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
+  const seen=oddsInSight(g,here,x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped,barredAt:prior?.barredAt};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
+  // Nobody beats spears against a stone wall for an hour: they see it is no use and go.
+  if(here.filter(u=>u.target?.kind==='building').length*2>here.length&&here.some(u=>barred(g,u))){band.barredAt??=g.state.time;if(g.state.time-band.barredAt>R.barredSeconds){fallBack(g,band,'No way through these walls — turning back');continue;}}else if(!here.some(u=>u.target?.kind==='building'))band.barredAt=undefined;
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
    const to=head.attackDestination??(head.seaRaid?{x:head.seaRaid.goalX,z:head.seaRaid.goalZ}:null),away=to?dist(head,to):0;
@@ -312,12 +315,12 @@ function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
  let x=0,z=0;for(const u of mine){x+=u.attackDestination?.x??u.tx;z+=u.attackDestination?.z??u.tz;}x/=mine.length;z/=mine.length;
  mine.forEach((u,i)=>{const p={x:x+slots[i].ox,z:z+slots[i].oz};if(goal)u.attackDestination=p;if(!u.target){u.tx=p.x;u.tz=p.z;}g.invalidateRoute(u);});
 }
-function fallBack(g:Game,band:Band){
- const lead=band.members[0],why='The odds are bad — falling back';
+function fallBack(g:Game,band:Band,why='The odds are bad — falling back'){
+ const lead=band.members[0];
  if(lead.seaRaid){for(const u of band.members)if(u.seaRaid){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the odds are bad';u.target=null;u.order='move';u.tx=u.seaRaid.x;u.tz=u.seaRaid.z;u.attackDestination=null;u.workReason=why;g.invalidateRoute(u);}}
  else if(lead.societyMissionId&&withdrawSocietyRaid(g,lead,why)){/* the mission brings its own people home */}
  else withdrawFighters(g,band.members,'judged');
- if(g.visibleAt(band.x,band.z))tell(g,`${g.tribe(band.team)?.name??'The enemy'} judges the odds bad and falls back.`);
+ if(g.visibleAt(band.x,band.z))tell(g,`${g.tribe(band.team)?.name??'The enemy'} ${why.startsWith('No way')?'finds no way through the walls and turns back':'judges the odds bad and falls back'}.`);
 }
 
 // -- hooks --------------------------------------------------------------------------------------------------------------

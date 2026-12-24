@@ -52,3 +52,12 @@ test('told to guard, some take the tower and stand inside the gates, and the res
  for(const b of gates){const at=d.filter(q=>q.kind==='post'&&Math.hypot(q.x-b.x,q.z-b.z)<7);assert.equal(at.length,2,'two at each gate');for(const q of at){assert.ok(Math.abs(q.x)<36&&Math.abs(q.z)<36,'inside');assert.ok(!inPassage(g,q.x,q.z),'not in the way');}}
  assert.ok(d.filter(q=>q.kind==='post'&&gates.every(b=>Math.hypot(q.x-b.x,q.z-b.z)>7)).length>=6,'the rest stay');
 });
+test('spears before a closed stone wall see it is no use and go home; before stakes they stay at it',()=>{
+ const run=type=>{const {g,hall}=town(),s=g.state;if(type==='palisade'){s.buildings=s.buildings.map(b=>b.type==='stonewall'?Object.assign(g.makeBld('palisade',b.x,b.z,0),{build:1}):b);for(const b of s.buildings)b.hp=b.maxHp;}
+  const home=g.makeBld('townhall',95,60,2);home.build=1;home.hp=home.maxHp;s.buildings.push(home);g.rebuildWalk();g.tribe(2).alive=true;g.tribe(2).hostile=true;g.makeHostile(2);
+  const band=Array.from({length:8},(_,i)=>{const u=g.spawnUnit('spearman',44+i%4*2,-3+Math.floor(i/4)*3,2);u.militia=true;u.y=4;u.pillage=0;u.target=hall;u.order='attack';u.attackDestination={x:0,z:0};delete u.maturesAt;return u;});
+  let atWall=0,left=0;for(let k=0;k<900&&!left;k++){step(g,k);if(band.some(u=>u.target?.type===type))atWall=k;if(band.filter(u=>u.withdraw).length>=6)left=k;}
+  return{atWall,left,why:band[0].workReason,broke:s.buildings.some(b=>b.type===type&&b.hp<=0)};};
+ const stone=run('stonewall');assert.ok(stone.atWall>0&&stone.left>0,JSON.stringify(stone));
+ const wood=run('palisade');assert.ok(wood.atWall>0&&!wood.left||wood.broke,JSON.stringify(wood));
+});
