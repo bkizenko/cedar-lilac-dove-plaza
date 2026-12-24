@@ -29,7 +29,7 @@ const roll=(g:Game,from:Unit|Building,n:number)=>hash32(g.state.seed|0,from.id*3
 export function strayPoint(g:Game,from:Unit|Building,to:Unit|Building):{x:number;z:number}|undefined{
  const d=Math.hypot(to.x-from.x,to.z-from.z),n=shots=(shots+1)%997;
  if(roll(g,from,n)<hitChance(from,to,d))return undefined;
- const off=to.r!==undefined&&to.kind==='unit'?to.r+.5:.8,a=roll(g,from,n+1000)*Math.PI*2,r=off+R.spread*d*(.4+roll(g,from,n+2000));
+ const off=(to.kind==='unit'?to.r:.3)+.5,a=roll(g,from,n+1000)*Math.PI*2,r=off+R.spread*d*(.4+roll(g,from,n+2000));
  return {x:to.x+Math.cos(a)*r,z:to.z+Math.sin(a)*r};
 }
 /** Whoever of the other side stands where a stray arrow comes down. */

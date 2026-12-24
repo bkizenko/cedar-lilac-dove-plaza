@@ -10,7 +10,7 @@ export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun";
 
 export type BldType =
-  | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
+  | "trainingGround" | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
   | "townhall"
   | "cornerstone"
   | "hut"
@@ -299,6 +299,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   called?:import("./calledUp").CalledUp;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
+  /** 0..1: how well this person keeps rank and answers an order, won by drill and slowly lost */discipline?:number;
   /** What this fighter was sent at a town to do. */
   townGoal?:import("./townGoal").TownGoal;
   /** Falling back in good order. */

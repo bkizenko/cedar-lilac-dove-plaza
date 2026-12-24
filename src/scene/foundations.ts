@@ -10,7 +10,7 @@ let planProvider:((g:Game,b:Building)=>DrawnGroundPlan|null)|null=null;
 export function setGroundPlanProvider(fn:((g:Game,b:Building)=>DrawnGroundPlan|null)|null){planProvider=fn;}
 export function groundPlanFor(g:Game,b:Building):DrawnGroundPlan|null{return planProvider?planProvider(g,b):null;}
 /** Ground-laid work areas follow the actual earth instead of becoming raised rooms. */
-export function terrainLaidWorkplace(type:BldType){return type==='hearth'||type==='threshingFloor';}
+export function terrainLaidWorkplace(type:BldType){return type==='hearth'||type==='threshingFloor'||type==='trainingGround';}
 import {TEAM_STYLE} from '../game/constants';
 const groundWork=new Set(['farm','pen','dock','bridge','lumber','quarry','grove','cairn','cornerstone','palisade','gate','stonewall','trench','moat']);
 const cache=new WeakMap<Building,{plan:DrawnGroundPlan|null;world:Game['world'];banks:Game['world']['bankTerrain'];height:Game['height'];contacts:readonly GroundContact[]|undefined;terrainRevision:number;team:number;heights:Float32Array;w:number;d:number;x:number;z:number;axisAligned:boolean;foundation?:string;profile:{level:number;bottom:number}}>();

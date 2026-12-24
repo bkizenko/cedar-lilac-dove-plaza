@@ -39,7 +39,7 @@ export const MIND_RUNTIME={/** buildings this near the hall are the town core th
  /** a new field block keeps this far from the hall so the town has room inside its wall */fieldStandoff:20,/** largest single field: this many base plots per side (fieldArea.ts lays 3x3 fields) */fieldSide:3,
  /** plots of field one adult can keep (fieldCrewSlots puts three row places on a plot; a season's work is shared) */plotsPerAdult:1,defaultPlotYield:180} as const;
 const R=MIND_RUNTIME;
-const OPEN_TYPES=new Set<string>(['farm','pen','quarry','lumber','grove','dock','bridge','trench','moat','cairn','cornerstone','snare','vineyard','aqueduct','canal','threshingFloor']);
+const OPEN_TYPES=new Set<string>(['farm','pen','quarry','lumber','grove','dock','bridge','trench','moat','cairn','cornerstone','snare','vineyard','aqueduct','canal','threshingFloor','trainingGround']);
 const HOME_TYPES=new Set<string>(['hut','house']);
 export const mindOn=(g:Game)=>g.state.mind?.version===1;
 /** Does the mind carry out works for this society? Every society except raiders; the player's only while Auto work is on. */

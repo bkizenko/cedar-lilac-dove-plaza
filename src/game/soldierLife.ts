@@ -1,6 +1,6 @@
 import type {Game} from './sim';
-import type {Unit} from './types';
-import {AGE_STAT,UNITS} from './constants';
+import type {Building,Unit} from './types';
+import {AGE_STAT,TEAM_STYLE,UNITS} from './constants';
 import {formationSlots,rotateSlot,FORMATION_RULES,type FormationKind} from './formations';
 import {fighter,isLeaving} from './battle';
 import {eachNear} from './strike';
@@ -8,16 +8,24 @@ import {isDependent,reserveSeconds} from './settlement';
 import {releaseGuardDuty} from './guardDuty';
 import {finishStandDown,queueStandDown} from './demobilization';
 import {warUnderWay,governsItself} from './warLead';
+import {buildingQuarterTurns} from './footprints';
+import {armsLevel,armsSkillOf,learnArms} from './armsSkill';
+import {SHIELD_BEARERS} from './combatCounters';
+import {buildingCost} from './construction';
 
 /** A soldier's life between battles, the same for every people: drill, home with the weapon on the wall, or out of the army for good. */
 export const SOLDIER_RULES={/** after the player sends soldiers home, Auto arms nobody for this long unless there is danger */restSeconds:900,
  drillMinimum:2,phaseSeconds:14,marchMetres:12,marchXp:.1,sparXp:.2,/** practice alone makes no veteran */drillCap:60,foodPerSecond:.03,foodReserve:120,
- selfReview:30,selfSeconds:150,selfFood:420,selfMinimum:4,near:45} as const;
+ /** practice at arms a second of sparring or shooting is worth, and how far practice alone carries: the rest is learned in earnest */armsPerSecond:2.4,armsCap:.5,
+ /** on a proper training ground everything is learned this much faster */ground:2,groundMeters:140,
+ /** seconds of close drill to most of what drill can teach, and how slowly it is lost */disciplineSeconds:700,forgetSeconds:7200,
+ /** soldiers a people keeps before it lays out a training ground of its own, and the food that must be in hand */groundSoldiers:6,groundFood:480,
+ selfReview:30,selfSeconds:420,selfFood:420,selfMinimum:4,near:45} as const;
 const R=SOLDIER_RULES;
 type Kit=Pick<Unit,'type'|'militia'|'range'|'dmg'|'rof'|'speed'|'r'|'maxHp'>&{bladeMaterial?:Unit['bladeMaterial'];fullWeaponKit?:Unit['fullWeaponKit']};
 /** Arms kept at home: who this person is as a soldier. */
 export type Reserve=Kit;
-export type Drilling={x:number;z:number;facing:number;slot:number;of:number;since:number;until?:number};
+export type Drilling={x:number;z:number;facing:number;slot:number;of:number;since:number;until?:number;/** the training ground they use */ground?:number};
 const soldier=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.boat&&u.type!=='leader'&&(u.militia||u.type!=='worker');
 type S={squads?:{list:{memberIds:number[];leaderId?:number}[]};armyRestUntil?:number};
 function leaveDuties(g:Game,u:Unit){
@@ -55,65 +63,95 @@ export function disbandSoldiers(g:Game,units:readonly Unit[]){
 
 // -- drill ------------------------------------------------------------------------------------------------------------------
 const PHASES:readonly ('line'|'march'|'back'|'spar'|FormationKind)[]=['line','march','wedge','spar','shieldWall','back','loose','spar'];
-/** Take a group to open ground and practise: form up, march, change formation, spar in pairs. */
+/** Take a group to the nearest training ground, or to open ground, and practise by day until told to stop. */
 export function startDrill(g:Game,units:readonly Unit[],seconds?:number):{started:number;reason:string}{
  const list=units.filter(u=>soldier(u)&&!isDependent(g,u)&&!isLeaving(u)&&!u.emergency&&u.carry===0).slice(0,FORMATION_RULES.maximumMembers);
  if(list.length<R.drillMinimum)return{started:0,reason:'Drill needs at least two soldiers'};
  const team=list[0].team;if(reserveSeconds(g,team)<R.foodReserve)return{started:0,reason:'Too little food to spare for drill'};
  let x=0,z=0;for(const u of list){x+=u.x;z+=u.z;}x/=list.length;z/=list.length;
- // Beside the barracks when one is near, otherwise on the nearest open ground.
- const yard=g.state.buildings.filter(b=>b.team===team&&b.type==='barracks'&&b.hp>0&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<90).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0],from=yard??{x,z};
- let best={x,z,facing:0},room=-1;
- for(const r of [0,12,18,26])for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,cx=from.x+Math.cos(a)*r,cz=from.z+Math.sin(a)*r;
-  for(const facing of [0,Math.PI/2]){let free=0;for(const [f,s] of [[0,0],[R.marchMetres,0],[R.marchMetres/2,0],[0,6],[0,-6],[R.marchMetres,6],[R.marchMetres,-6]]){const px=cx+Math.sin(facing)*f+Math.cos(facing)*s,pz=cz+Math.cos(facing)*f-Math.sin(facing)*s;if(g.walkable(px,pz)&&g.workBoard.connected(g,list[0].x,list[0].z,px,pz))free++;}
-   if(free-r*.02>room){room=free-r*.02;best={x:cx,z:cz,facing};}}}
+ const mine=new Set(list.map(u=>u.id)),busy=new Map<string,{x:number;z:number}>();
+ for(const u of g.state.units)if(u.drilling&&u.hp>0&&!mine.has(u.id))busy.set(u.drilling.x+','+u.drilling.z,u.drilling);
+ const crowded=(px:number,pz:number)=>[...busy.values()].some(o=>Math.hypot(o.x-px,o.z-pz)<15);
+ const near=(type:'trainingGround'|'barracks',reach:number)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&!b.plannedCost&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<reach).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
+ let best:{x:number;z:number;facing:number;ground?:number}={x,z,facing:0},room=-1;
+ // A training ground of our own, its butts at the far end. One group on it at a time.
+ for(const b of near('trainingGround',R.groundMeters)){const facing=Math.PI+(TEAM_STYLE[b.team]?.yaw??0)+buildingQuarterTurns(b)*Math.PI/2,sx=b.x-Math.sin(facing)*R.marchMetres/3,sz=b.z-Math.cos(facing)*R.marchMetres/3;
+  if(crowded(sx,sz)||!g.workBoard.connected(g,list[0].x,list[0].z,b.x,b.z))continue;best={x:sx,z:sz,facing,ground:b.id};room=1;break;}
+ if(best.ground===undefined){const from=near('trainingGround',R.groundMeters)[0]??near('barracks',90)[0]??{x,z};
+  for(const r of [0,12,18,26])for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,cx=from.x+Math.cos(a)*r,cz=from.z+Math.sin(a)*r;if(crowded(cx,cz))continue;
+   for(const facing of [0,Math.PI/2]){let free=0;for(const [f,s] of [[0,0],[R.marchMetres,0],[R.marchMetres/2,0],[0,6],[0,-6],[R.marchMetres,6],[R.marchMetres,-6]]){const px=cx+Math.sin(facing)*f+Math.cos(facing)*s,pz=cz+Math.cos(facing)*f-Math.sin(facing)*s;if(g.walkable(px,pz)&&g.workBoard.connected(g,list[0].x,list[0].z,px,pz))free++;}
+    if(free-r*.02>room){room=free-r*.02;best={x:cx,z:cz,facing};}}}}
  list.sort((a,b)=>Number(a.range>=8)-Number(b.range>=8)||a.id-b.id).forEach((u,i)=>{delete u.standingGuard;releaseGuardDuty(g,u.id);g.interruptMission(u);
   u.drilling={...best,slot:i,of:list.length,since:g.state.time,...(seconds?{until:g.state.time+seconds}:{})};u.order='hold';u.job=null;u.node=null;u.target=null;u.jobLock=false;u.workReason='Walking to drill';});
- return{started:list.length,reason:`${list.length} drilling`};
+ return{started:list.length,reason:best.ground===undefined?`${list.length} drilling in the open. A training ground teaches twice as fast.`:`${list.length} drilling until you stop them`};
 }
+export function stopDrill(units:readonly Unit[]){let n=0;for(const u of units)if(u.drilling){delete u.drilling;n++;if(u.order==='hold'){u.stationOnArrival=u.team===0?true:undefined;u.workReason='Drill finished';}}return n;}
+export const disciplineWord=(v:number)=>v>=.75?'like one body':v>=.45?'well drilled':v>=.15?'some drill':'none yet';
 export const drillPhase=(d:Drilling,time:number)=>PHASES[Math.floor(Math.max(0,time-d.since)/R.phaseSeconds)%PHASES.length];
-/** True while this person drills. An alarm, an enemy in sight or hunger ends it. */
+/** True while this person drills. A fight, hunger or night only breaks it off for a while; an order from the player, or its own end, ends it. */
 export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
  const d=u.drilling;if(!d)return false;
- const stop=(why:string)=>{delete u.drilling;u.workReason=why;u.order=u.team===0?'hold':'idle';if(u.team===0)u.stationOnArrival=true;return false;};
- if(u.order!=='hold'||u.emergency){delete u.drilling;return false;}
- let foe=false;eachNear(g,u.x,u.z,26,o=>{if(!foe&&o.team!==u.team&&fighter(o)&&g.isFoe(u.team,o.team))foe=true;});if(foe)return stop('Drill broken off: enemy in sight');
- if(d.until!==undefined&&g.state.time>=d.until)return stop('Drill finished');
- if(reserveSeconds(g,u.team)<R.foodReserve*.5)return stop('Drill stopped: too little food');
- if(g.isNight()){u.workReason='Resting until morning drill';return false;}
+ const wait=(why:string)=>{if(u.order==='hold')u.workReason=why;return false;};
+ if(d.until!==undefined&&g.state.time>=d.until){stopDrill([u]);if(u.team!==0)u.order='idle';return false;}
+ if(u.emergency||u.rout||u.withdraw||u.target&&u.target.hp>0||!['hold','idle'].includes(u.order))return false;
+ let foe=false;eachNear(g,u.x,u.z,26,o=>{if(!foe&&o.team!==u.team&&fighter(o)&&g.isFoe(u.team,o.team))foe=true;});if(foe)return wait('Drill broken off: enemy in sight');
+ u.order='hold';
+ if(reserveSeconds(g,u.team)<R.foodReserve*(u.workReason==='Drill waits: too little food'?1:.5))return wait('Drill waits: too little food');
+ if(g.isNight())return wait('Resting until morning drill');
  const phase=drillPhase(d,g.state.time),into=(Math.max(0,g.state.time-d.since)%R.phaseSeconds)/R.phaseSeconds,kind:FormationKind=phase==='march'||phase==='back'||phase==='spar'?'line':phase,full=Math.floor(Math.max(0,g.state.time-d.since)/R.phaseSeconds)%PHASES.length;
  // The ground they stand on moves out with one march and home with the other.
- const ahead=(full===1?into:full>1&&full<5?1:full===5?1-into:0)*R.marchMetres,cx=d.x+Math.sin(d.facing)*ahead,cz=d.z+Math.cos(d.facing)*ahead;
- let px:number,pz:number,face=d.facing;
- if(phase==='spar'){const pair=Math.floor(d.slot/2),side=d.slot%2?1:-1,cols=Math.ceil(Math.sqrt(Math.ceil(d.of/2))),a=((pair%cols)-(cols-1)/2)*3.4,b=Math.floor(pair/cols)*3.6;
-  const lx=a+side*.95,lz=-b;px=cx+Math.sin(d.facing)*lz+Math.cos(d.facing)*lx;pz=cz+Math.cos(d.facing)*lz-Math.sin(d.facing)*lx;face=d.facing-side*Math.PI/2;}
+ const ahead=(full===1?into:full>1&&full<5?1:full===5?1-into:0)*R.marchMetres,bow=u.range>=8,ground=d.ground===undefined?undefined:g.state.buildings.find(b=>b.id===d.ground&&b.hp>0);
+ const fx=Math.sin(d.facing),fz=Math.cos(d.facing);
+ let px:number,pz:number,face=d.facing,cx=d.x+fx*ahead,cz=d.z+fz*ahead;
+ if(phase==='spar'&&bow){ // shooters stand in a row and loose down the ground
+  const col=(d.slot%8-3.5)*1.4,back=2+Math.floor(d.slot/8)*1.5;cx=d.x-fx*back;cz=d.z-fz*back;px=cx+fz*col;pz=cz-fx*col;
+ }else if(phase==='spar'){const pair=Math.floor(d.slot/2),side=d.slot%2?1:-1,cols=Math.ceil(Math.sqrt(Math.ceil(d.of/2))),a=((pair%cols)-(cols-1)/2)*3.4,b=Math.floor(pair/cols)*3.6;
+  const lx=a+side*.95,lz=-b;px=cx+fx*lz+fz*lx;pz=cz+fz*lz-fx*lx;face=d.facing-side*Math.PI/2;}
  else{const w=rotateSlot(formationSlots(kind,d.of,7)[Math.min(d.slot,FORMATION_RULES.maximumMembers-1)],d.facing);px=cx+w.ox;pz=cz+w.oz;}
  const off=Math.hypot(u.x-px,u.z-pz);if(off>.7){u.tx=px;u.tz=pz;g.steer(u,dt);}
  if(off<4){
   if(off<=.9){u.facing=face;}
-  const spar=phase==='spar'&&off<1.2;if(spar){u.stride+=dt*8;u.cd=u.cd<=0?u.rof:Math.max(0,u.cd-dt);}
-  u.combatXP=Math.min(150,Math.max(u.combatXP||0,Math.min(R.drillCap,(u.combatXP||0)+(spar?R.sparXp:R.marchXp)*dt)));
+  const pace=ground?R.ground:1,spar=phase==='spar'&&off<1.2;
+  if(spar){u.stride+=dt*8;const due=u.cd<=0;u.cd=due?u.rof*(bow?2:1):Math.max(0,u.cd-dt);if(due&&bow&&u.type==='archer')practiceArrow(g,u,d,ground);}
+  u.combatXP=Math.min(150,Math.max(u.combatXP||0,Math.min(R.drillCap,(u.combatXP||0)+(spar?R.sparXp:R.marchXp)*pace*dt)));
+  const arm=spar?armsSkillOf(u):phase==='shieldWall'&&SHIELD_BEARERS.has(u.type)?'shield':undefined;
+  if(arm&&armsLevel(u,arm)<R.armsCap)learnArms(g,u,arm,R.armsPerSecond*pace*dt);
+  if(!spar)u.discipline=Math.min(1,(u.discipline??0)+(1-(u.discipline??0))*pace*dt/R.disciplineSeconds);
   const t=g.tribe(u.team);t.food=Math.max(0,t.food-R.foodPerSecond*dt);
-  u.workReason=spar?'Sparring':phase==='march'||phase==='back'?'Marching in step':'Forming up';
+  u.workReason=spar?bow?'Shooting at the butts':'Sparring':phase==='march'||phase==='back'?'Marching in step':'Forming up';
  }else u.workReason='Walking to drill';
  return true;
+}
+/** An arrow at a straw mark: seen in the air, hurting nobody. */
+function practiceArrow(g:Game,u:Unit,d:Drilling,ground?:Building){
+ if(g.state.projectiles.length>200)return;const fx=Math.sin(d.facing),fz=Math.cos(d.facing),from=ground??d,far=ground?5.7:16,col=((u.id*7)%3-1)*(ground?3.2:1.5),x=from.x+fx*far+fz*col,z=from.z+fz*far-fx*col;
+ g.state.projectiles.push({x:u.x,y:u.y+1.4,z:u.z,tx:x,ty:g.height(x,z)+1,tz:z,target:null,stray:true,attackerId:u.id,speed:26,life:2,dmg:0,team:u.team});
+}
+/** Peoples that lead themselves lay out a ground once they keep real soldiers and have food and hands to spare. */
+function layOutGround(g:Game,team:number,soldiers:number){
+ if(soldiers<R.groundSoldiers||reserveSeconds(g,team)<R.groundFood||g.state.buildings.some(b=>b.team===team&&b.hp>0&&(b.type==='trainingGround'||!g.finished(b))))return false;
+ if(!g.canAfford(team,buildingCost('trainingGround',g,team))||g.tribe(team).wood<60)return false;
+ const c=g.campOf(team),spot=c&&g.findOpenSpot(c.x,c.z,'trainingGround',team);return !!spot&&g.placeBuilding('trainingGround',spot.x,spot.z,team);
 }
 const reviewed=new WeakMap<Game,number>();
 /** Peoples that lead themselves drill their idle fighters while times are quiet and food allows. */
 export function tickSelfDrill(g:Game){
  if(g.state.time<(reviewed.get(g)??0))return;reviewed.set(g,g.state.time+R.selfReview);if(g.isNight())return;
+ // What is never practised fades.
+ for(const u of g.state.units)if(u.discipline&&!u.drilling){u.discipline*=1-R.selfReview/R.forgetSeconds;if(u.discipline<.01)delete u.discipline;}
  for(const t of g.state.tribes){
   if(!t?.alive||t.id===3||!governsItself(g.state,t.id)||warUnderWay(g.state,t.id))continue;
-  const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u));if(mine.length<R.selfMinimum||mine.some(u=>u.drilling)||reserveSeconds(g,t.id)<R.selfFood)continue;
+  const mine=g.state.units.filter(u=>u.team===t.id&&soldier(u));layOutGround(g,t.id,mine.length);if(mine.length<R.selfMinimum||mine.some(u=>u.drilling)||reserveSeconds(g,t.id)<R.selfFood)continue;
   const c=g.campOf(t.id);if(!c)continue;
-  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&(u.combatXP||0)<R.drillCap*.95&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
+  const free=mine.filter(u=>['idle','hold','move'].includes(u.order)&&u.pillage<0&&!u.target&&!u.societyMissionId&&!u.standingGuard&&!u.jobLock&&!u.job&&!u.stationOnArrival&&!u.selected&&!u.conflictIntent&&!u.escortId&&!u.demobilizing&&!u.recalled&&!u.seaRaid&&u.massRaidTarget===undefined&&((u.combatXP||0)<R.drillCap*.95||(u.discipline??0)<.7)&&Math.hypot(u.x-c.x,u.z-c.z)<R.near).slice(0,Math.ceil(mine.length*.6));
   if(free.length>=R.selfMinimum)startDrill(g,free,R.selfSeconds);
  }
 }
-export function validSoldierLife(u:Pick<Unit,'reserve'|'drilling'|'onCall'>,half:number):boolean{
+export function validSoldierLife(u:Pick<Unit,'reserve'|'drilling'|'onCall'|'discipline'>,half:number):boolean{
  const fin=(...v:unknown[])=>v.every(n=>typeof n==='number'&&Number.isFinite(n)),r=u.reserve,d=u.drilling;
  if(r!==undefined&&(!r||typeof r!=='object'||!Object.hasOwn(UNITS,r.type)||!fin(r.range,r.dmg,r.rof,r.speed,r.r,r.maxHp)||r.range<=0||r.maxHp<=0||r.rof<=0||r.speed<=0||r.dmg<0||typeof r.militia!=='boolean'))return false;
- if(d!==undefined&&(!d||typeof d!=='object'||!fin(d.x,d.z,d.facing,d.since)||Math.abs(d.x)>half||Math.abs(d.z)>half||!Number.isInteger(d.slot)||d.slot<0||!Number.isInteger(d.of)||d.of<1||d.of>FORMATION_RULES.maximumMembers||d.until!==undefined&&!fin(d.until)))return false;
+ if(d!==undefined&&(!d||typeof d!=='object'||!fin(d.x,d.z,d.facing,d.since)||Math.abs(d.x)>half||Math.abs(d.z)>half||!Number.isInteger(d.slot)||d.slot<0||!Number.isInteger(d.of)||d.of<1||d.of>FORMATION_RULES.maximumMembers||d.until!==undefined&&!fin(d.until)||d.ground!==undefined&&(!Number.isSafeInteger(d.ground)||d.ground<1)))return false;
+ if(u.discipline!==undefined&&(!fin(u.discipline)||u.discipline<0||u.discipline>1))return false;
  return u.onCall===undefined||u.onCall===true;
 }
 export const workerMaxHp=(age:number)=>Math.round(UNITS.worker.hp*AGE_STAT[age]);

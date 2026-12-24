@@ -120,7 +120,7 @@ function reviewNerve(g:Game,dt:number){
   }else heart+=R.calm*dt;
   if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
-  fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.25*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
   if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
@@ -189,7 +189,7 @@ function routAI(g:Game,u:Unit,dt:number){
  if(close.length)r.feltAt=g.state.time;
  // Enough friends still standing around them, or quiet, and they turn again.
  let friends=0;eachNear(g,u.x,u.z,R.rallyMeters,o=>{if(o!==u&&o.team===u.team&&fighter(o)&&!isLeaving(o))friends+=strength(o);});
- const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet||friends>foes*2&&g.state.time-r.since>6;
+ const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet*(1-.5*(u.discipline??0))||friends>foes*2&&g.state.time-r.since>6;
  // Someone badly hurt does not come back into this fight, whoever stands by them.
  const spent=u.hp<u.maxHp*R.spentHp&&g.state.time-r.feltAt<R.rallyQuiet*2;
  if(quiet&&!spent){setNerve(u,Math.min(1,nerveOf(u)+(commanderAuraFor(g,u)?.12:.07)*dt));if(nerveOf(u)>=R.rallyNerve||g.state.time-r.since>R.rallySeconds){endRout(g,u);return;}}
@@ -361,7 +361,7 @@ export function breakingAway(g:Game,u:Unit):number{
   if(o.team===u.team)cover||=o!==u&&o.order==='attack'&&fighter(o)&&!isLeaving(o);
   else foe||=o.order==='attack'&&fighter(o)&&!isLeaving(o)&&g.isFoe(u.team,o.team)&&dist(o,u)<=o.range+u.r+1.2;
  });
- return !foe?1:cover||(formationOf(g,u)?.cohesion??0)>.75?R.breakCovered:R.breakPace;
+ return !foe?1:cover||(formationOf(g,u)?.cohesion??0)>.75?R.breakCovered:R.breakPace+(R.breakCovered-R.breakPace)*(u.discipline??0); // the drilled step back together when told
 }
 /** Fighters sent somewhere deal with whom they meet on the way. Those already trading blows are being pulled out, and simply go. */
 export function goReady(g:Game,units:readonly Unit[]):boolean{
