@@ -1,0 +1,57 @@
+typecheck	ok
+archery-drill.test.mjs	ok	# pass 5
+ways-in.test.mjs	ok	# pass 6
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 5532.69283
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '54 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+soldier-orders.test.mjs	ok	# pass 8
+battle.test.mjs	ok	# pass 12
+minimal-ui.test.mjs	ok	# pass 6
+horn-charge.test.mjs	ok	# pass 13
+combat-duties-reports.test.mjs	FAILED
+combat-duties-reports.test.mjs	not ok 5 - a raid report counts actual casualties, loot carried off, retreat and residents back at work
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 698.817444
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:85:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    false !== true
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+combat-duties-reports.test.mjs	  expected: true
+combat-duties-reports.test.mjs	  actual: false
+combat-duties-reports.test.mjs	--
+combat-duties-reports.test.mjs	not ok 6 - a repelled raid is reported as such, and reports are off without the switch
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 509.756468
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:117:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    + actual - expected
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    + 'standoff'
+combat-duties-reports.test.mjs	    - 'destroyed'
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+raid-fight.test.mjs	ok	# pass 7
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
