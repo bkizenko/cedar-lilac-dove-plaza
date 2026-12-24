@@ -1,0 +1,104 @@
+typecheck	ok
+age-iron-buildings.test.mjs	ok	# pass 10
+powder-village.test.mjs	ok	# pass 4
+powder-renaissance.test.mjs	ok	# pass 27
+age-medieval-buildings.test.mjs	ok	# pass 12
+powder-industrial.test.mjs	FAILED
+powder-industrial.test.mjs	not ok 21 - a rival builds and works a drainWorks when its need is there
+powder-industrial.test.mjs	  ---
+powder-industrial.test.mjs	  duration_ms: 29773.769683
+powder-industrial.test.mjs	  type: 'test'
+powder-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/powder-industrial.test.mjs:78:37'
+powder-industrial.test.mjs	  failureType: 'testCodeFailure'
+powder-industrial.test.mjs	  error: 'finished in time'
+powder-industrial.test.mjs	  code: 'ERR_ASSERTION'
+powder-industrial.test.mjs	  name: 'AssertionError'
+powder-industrial.test.mjs	  expected: true
+powder-industrial.test.mjs	  actual: false
+powder-industrial.test.mjs	  operator: '=='
+powder-industrial.test.mjs	  stack: |-
+powder-industrial.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+powder-industrial.test.mjs	    rivalBuilds (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:49:2)
+age-classical-buildings.test.mjs	ok	# pass 12
+industrial-chain.test.mjs	FAILED
+eras-steam.test.mjs	ok	# pass 8
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3229.35193
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 920.739817
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2164.317642
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+future-electric.test.mjs	FAILED
+future-electric.test.mjs	not ok 1 - the player: pumps, sewers, radio and cold store live on one wire, and stop with it
+future-electric.test.mjs	  ---
+future-electric.test.mjs	  duration_ms: 12074.131472
+future-electric.test.mjs	  type: 'test'
+future-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:25:1'
+future-electric.test.mjs	  failureType: 'testCodeFailure'
+future-electric.test.mjs	  error: |-
+future-electric.test.mjs	    Expected values to be strictly equal:
+future-electric.test.mjs	    
+future-electric.test.mjs	    1 !== 1.24
+future-electric.test.mjs	    
+future-electric.test.mjs	  code: 'ERR_ASSERTION'
+future-electric.test.mjs	  name: 'AssertionError'
+future-electric.test.mjs	  expected: 1.24
+future-electric.test.mjs	  actual: 1
+future-electric.test.mjs	--
+future-electric.test.mjs	not ok 8 - a rival: pumps, sewers, radio and cold store live on one wire, and stop with it
+future-electric.test.mjs	  ---
+future-electric.test.mjs	  duration_ms: 2421.765153
+future-electric.test.mjs	  type: 'test'
+future-electric.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/future-electric.test.mjs:25:1'
+future-electric.test.mjs	  failureType: 'testCodeFailure'
+future-electric.test.mjs	  error: |-
+future-electric.test.mjs	    Expected values to be strictly equal:
+future-electric.test.mjs	    
+future-electric.test.mjs	    1 !== 1.24
+future-electric.test.mjs	    
+future-electric.test.mjs	  code: 'ERR_ASSERTION'
+future-electric.test.mjs	  name: 'AssertionError'
+future-electric.test.mjs	  expected: 1.24
+future-electric.test.mjs	  actual: 1
