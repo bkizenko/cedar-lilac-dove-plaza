@@ -37,6 +37,10 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 6a. `main` A new world always starts, or says why and offers the file
 6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse; with thousands of food it must cut wood, quarry, arm and fortify by itself (team-brain)
 6c. `now` Winter is not always snow; a farming sandbox he can play with (Codex cloud)
+6d. `now` Speed on larger maps with few people; nothing unexplored is drawn or worked out (team-speed)
+6e. `now` More than two miners at one place, by how much rock face there is (team-build)
+6f. `now` Walls that hug the buildings, round the fields, in one stroke (team-build)
+6g. `now` Trades of any size, really carried; beasts and carts carry more; roads between peoples warm relations (Codex)
 7. `live` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
 8. `live` No limit on peoples landed by hand; revealing the map introduces everyone
 
@@ -57,7 +61,8 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 20. `live` Road tool: stone roads you choose to lay (team-build)
 21. `next` Achievements with a pop-up, and 100% completion
 22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
-23. `later` New pieces for defence and night
+23. `now` Music: no shrill high parts, the sound of real instruments as in the raiders' piece; new pieces for defence and night; better fight sounds (team-sound)
+23b. `now` Flint found by rivers and in chalk (team-forager)
 
 ### D. After that
 24. `later` Speed at 1,000 people
