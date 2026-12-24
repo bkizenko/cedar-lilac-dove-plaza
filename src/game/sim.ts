@@ -283,6 +283,7 @@ import { FAM6_RULES, FAM6_BIRTH_RESERVE, FAM6_BIRTH_FLOOR } from "./foodSafeguar
 import { receiveFood, consumeAndSpoilFood, preserveFood, growthFoodNeed, birthFoodCoverage, foodInventory, birthReserveOpen, BIRTH_EXTRA_ROUND_PEOPLE } from "./pantry";
 import {trialSamples,defaultFieldCrop,warnFieldSpread,plantingAI,cancelPlanting,tickManagedWoodland,initializeCultivation,collectSamples,deliverSamples,cultivationIssue,cropStudyAI,beginCropTrial,tickAutomaticCultivation,CROPS,CROP_NAMES} from "./cultivation";
 import {planPlayerFoodField} from "./foodPlan";
+import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
@@ -7057,6 +7058,7 @@ export class Game {
             planAutoGrowth(this,0);
             planPlayerFoodField(this);
           }else{planPlayerFoodField(this);planAutoGrowth(this,0);}
+          planFieldKit(this);
           tickAutoDefence(this,0);if(!urgentFoodResponse(this)){tickAutoClothing(this);tickAutoWool(this);tickAutoFlint(this);tickAutoBronze(this);planPlayerQuarry(this);}tickIdleRescue(this);}
         this.tickHarvest();
         this.tickRegions();

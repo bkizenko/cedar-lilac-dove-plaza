@@ -169,7 +169,7 @@ export function crop(g: Game, b: Building) {
           1,
           (b.fertility ?? 1) +
             (b.crop.planted > 0
-              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.07 : 0.12) * b.crop.planted
+              ? -(b.crop.kind==="pulses"?.03:b.team === 0 && ageHas(g.state,3,'econ') ? 0.05 : 0.07) * b.crop.planted
               : b.team === 0 && ageHas(g.state,3,'econ')
                 ? 0.3
                 : 0.24),

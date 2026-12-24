@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
 import {sowingMargin,learnFromTheYear,LESSON} from '../src/game/foodPlan.ts';
+import {planFieldKit} from '../src/game/fieldKit.ts';
 import {tickHallPlans,HALL_PLANS} from '../src/game/hallPlans.ts';
 import {yearSecondsOf} from '../src/game/calendarPacing.ts';
 import {reviewSitePreparations} from '../src/game/sitePreparation.ts';
@@ -33,4 +34,13 @@ test('settlers finish their own far hall with Auto off, even after carrying logs
  assert.ok(g.placeBuilding('townhall',site.x,site.z,0));const hall=g.state.buildings.at(-1),crew=g.state.units.filter(u=>u.homeHall===hall.id);assert.ok(crew.length>=2);
  let i=0;for(;i<9000&&!g.finished(hall);i++){g.state.time+=.2;g.navBudget=30;tickHallPlans(g);if(i%5===0)reviewSitePreparations(g);for(const u of crew)g.workerAI(u,.2);}
  console.log('finished after',Math.round(i*.2),'s');assert.ok(g.finished(hall),JSON.stringify(crew.map(u=>[u.order,u.workReason,u.buildOrder,Math.round(Math.hypot(u.x-hall.x,u.z-hall.z))])));
+});
+test('a town that has sown grain sets up threshing, then grinding, then an oven, one at a time',()=>{
+ const g=world(),home=g.campOf(0),hall=g.makeBld('townhall',home.x,home.z,0);hall.build=1;g.state.buildings.push(hall);g.state.founding=false;g.state.fullAutonomy=true;g.vision.fill(2);
+ Object.assign(g.tribe(0),{wood:900,stone:900});receiveFood(g,0,3000,'provisions','production');g.rebuildWalk();
+ assert.equal(planFieldKit(g),false,'nothing sown, nothing needed');
+ const f=g.makeBld('farm',home.x+40,home.z,0);f.build=1;f.cerealProcessingVersion=1;f.cropType='grain';f.crop={year:0,planted:1,tended:0,remaining:0,ripened:false,water:1,kind:'grain'};g.state.buildings.push(f);
+ for(const type of ['threshingFloor','grindingStone','oven']){g.state.time+=16;const ok=planFieldKit(g);const b=g.state.buildings.at(-1);assert.ok(ok&&b.type===type,`${type}: got ${ok} ${b.type} ${g.state.banner}`);
+  g.state.time+=16;assert.equal(planFieldKit(g),false,'waits for it');b.build=1;delete b.sitePreparation;delete b.plannedCost;g.rebuildWalk();}
+ g.state.time+=16;assert.equal(planFieldKit(g),false);
 });

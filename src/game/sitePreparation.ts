@@ -104,10 +104,12 @@ export type PreparationWorker=Unit&{sitePreparationId?:number};
  * the village starved to defeat by t~900. Shared-routes worlds only: how many people one clearing may hold at once. Never more than 40% of the adults (at least one), one while the ready
  * food is under 240 s, nobody while it is under 90 s (the site waits; the board sends those hands to food). Default worlds keep the fixed maximum. */
 export const PREPARATION_CREW_RULES={share:.4,thinReserveSeconds:240,emptyReserveSeconds:90} as const;
-export function preparationCrewCap(g:Game,team:number):number{
+export function preparationCrewCap(g:Game,team:number,type?:BldType):number{
  if(g.state.worldOptions?.flowFieldVersion!==1)return SITE_PREPARATION_RULES.maximumWorkers;
- const reserve=reserveSeconds(g,team);if(reserve<PREPARATION_CREW_RULES.emptyReserveSeconds)return 0;if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds)return 1;
- let adults=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u))adults++;
+ const reserve=reserveSeconds(g,team);let adults=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u))adults++;
+ // A new field is the way out of hunger, not a luxury: a fifth of the grown people of a village of five or more keep clearing it, whatever is in store.
+ const field=type==='farm'&&adults>=5?Math.min(3,Math.max(1,Math.floor(adults*.2))):0;
+ if(reserve<PREPARATION_CREW_RULES.emptyReserveSeconds)return field;if(reserve<PREPARATION_CREW_RULES.thinReserveSeconds)return Math.max(1,field);
  return Math.min(SITE_PREPARATION_RULES.maximumWorkers,Math.max(1,Math.floor(adults*PREPARATION_CREW_RULES.share)));
 }
 /** Temporary saved actor intent uses the ordinary finite resource executor. */
@@ -118,7 +120,7 @@ export function assignSitePreparation(g:Game,u:PreparationWorker,b:PreparedSite)
  const status=sitePreparationStatus(g,b);if(status.phase!=='clearing')return false;
  if(u.sitePreparationId===b.id&&u.order==='gather'&&u.node&&status.remaining.some(n=>n===u.node))return true;
  const owners=g.state.units.filter(other=>other.hp>0&&(other as PreparationWorker).sitePreparationId===b.id);
- if(!owners.includes(u)&&owners.length>=preparationCrewCap(g,b.team))return false;
+ if(!owners.includes(u)&&owners.length>=preparationCrewCap(g,b.team,b.type))return false;
  for(const n of [...status.remaining].sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))){
   const peers=g.state.units.filter(other=>other!==u&&other.hp>0&&other.order==='gather'&&other.node===n).length;
   if(peers>=2)continue;
@@ -146,7 +148,7 @@ export function sitePreparationAI(g:Game,u:Unit,dt:number){if(u.sitePreparationI
 function trimPreparationCrews(g:Game){
  const by=new Map<number,PreparationWorker[]>();
  for(const u of g.state.units){const id=(u as PreparationWorker).sitePreparationId;if(id===undefined||u.hp<=0)continue;const l=by.get(id)||[];l.push(u);by.set(id,l);}
- for(const [id,list] of by){const b=g.state.buildings.find(x=>x.id===id);if(!b||b.hp<=0)continue;const cap=preparationCrewCap(g,b.team);if(list.length<=cap)continue;
+ for(const [id,list] of by){const b=g.state.buildings.find(x=>x.id===id);if(!b||b.hp<=0)continue;const cap=preparationCrewCap(g,b.team,b.type);if(list.length<=cap)continue;
   const movable=list.filter(u=>u.carry===0&&!Object.values(u.itemCargo||{}).some(n=>(n||0)>0)).sort((a,c)=>Math.hypot(c.x-b.x,c.z-b.z)-Math.hypot(a.x-b.x,a.z-b.z));
   for(const u of movable.slice(0,list.length-cap)){releaseSitePreparationWorker(g,u);g.workBoard.reset();}}
 }
@@ -171,7 +173,7 @@ function reviewClearingStall(g:Game,b:Building,remaining:ResourceNode[]):boolean
   if(!reachable){clearWildPlantStanding(g,n);cleared++;}
  }
  if(cleared){m.delete(b.id);for(const u of g.state.units)if(u.sitePreparationId===b.id&&u.node&&'amount' in u.node&&u.node.amount<=0)u.node=null;g.workBoard.reset();return false;}
- if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
+ if(idle>=CLEARING_STALL_RULES.cancelSeconds&&b.team===0&&b.type!=='townhall'&&b.type!=='farm'&&cancelSitePreparation(g,b)){m.delete(b.id);g.banner('A building site could not be cleared and its cost was returned',6);return true;}
  return false;
 }
 /** BT13-1: in a real new game (seed 178642132, Auto on) three Auto-laid fields stood at build 0 for 2000+ s, 35-38 m from the hearth as the crow flies but behind water or a ridge: the clearing crews
