@@ -6,7 +6,7 @@ import type {FoodKind,ResourceNode,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
 import {foragersOn,notePicked,peopleWay} from './state';
 import {yearNeed} from './ways';
-import {GROUNDS,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
+import {GROUNDS,keeperOf,rememberGround,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
 import {tendWhilePicking} from './tending';
 import {calendar,isDependent,reserveSeconds} from '../settlement';
 import {seasonSecondsOf} from '../calendarPacing';
@@ -26,7 +26,7 @@ import {lifeEvent} from '../communities';
 import {noteWildlifeLoss} from '../population';
 
 export const CAMP_RULES={/** people a camp takes */party:{run:[2,5],stand:[2,4],drive:[3,7]},/** grown people who stay at home */home:2,
- /** seconds for one unit in hand: many hands at a weir, bending for plants, cutting up a kill */take:{run:.45,stand:.9,drive:.5},armful:20,
+ /** seconds for one unit in hand: many hands at a weir, bending for plants, cutting up a kill */take:{run:.45,stand:.9,drive:.5},armful:20,/** people work faster on ground they have kept for years: the weir stands, the paths are known */known:1.25,
  /** units one person hangs up in a second of good drying weather */dry:.55,/** kept units from ten fresh */keeps:8,/** share of the fresh pile that spoils in a second */spoil:.0015,wet:.004,
  /** hunters this near the herd close the ring */ring:27,review:9,/** hides one person carries besides food */hides:4,/** logs taken along, and burnt in a second of cold */wood:10,burn:.006,/** drying over smoke when the sky is wet: how fast, and logs for each unit */smoke:.6,smokeWood:.08,/** seconds of cold before people give up and go home */cold:90} as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -77,6 +77,7 @@ export function breakCamp(g:Game,c:SeasonCamp){
   if(room>0&&c.hides>=1){const n=Math.min(CAMP_RULES.hides,Math.ceil(c.hides/people.length)),pack={hides:n};harvestAnimalMaterials(g,u,pack,n);c.hides-=n-pack.hides;room-=n-pack.hides;}
   for(const bag of [c.dried,c.fresh])for(const k of Object.keys(bag) as FoodKind[]){const n=Math.min(room,Math.floor(bag[k]||0));if(n<1)continue;bag[k]!-=n;room-=n;lots[k]=(lots[k]||0)+n;}
   const n=total(lots);if(n>0){setCarriedFood(u,lots);for(const k of ['grain','pulses','tubers'] as const)if(lots[k])(u.seedSamples??={})[k]=lots[k]!*.5;}brought+=n;u.order=n>0||Object.values(u.itemCargo||{}).some(v=>(v||0)>0)?'return':'move';const home=g.campOf(c.team);u.tx=home.x;u.tz=home.z;u.workReason=n>0?'Carrying food home from '+NAME[c.kind]:'Walking home';g.invalidateRoute(u);}
+ if(c.taken>=10){const k=rememberGround(g,c);if(k&&k.years===GROUNDS.own&&!k.told){k.told=1;lifeEvent(g,c.team,`People now call ${NAME[c.kind]} our place: we have come back ${k.years} years running.`,c.x,c.z);}}
  close(g,c);g.workBoard.reset();
  if(brought>0)lifeEvent(g,c.team,`${people.length} people come home from ${NAME[c.kind]} with ${brought} food.`,c.cx,c.cz);
  return brought;
@@ -154,7 +155,7 @@ export function seasonCampAI(g:Game,u:Unit,dt:number):boolean{
  const kind:FoodKind=c.kind==='run'?'fish':node.cropCandidate??'berries';if(h.load>0&&h.kind!==kind){put();return true;}
  h.node=node.id;const spot=c.kind==='run'?fishingBank(g,u,node):g.nearestWalk(u,node.x,node.z);if(!spot){h.node=undefined;h.t+=dt;if(h.t>6)leaveCamp(g,u);return true;}
  if(!walk(spot,2.4,c.kind==='run'?'Going to the weir':'Going to the ripe plants'))return true;
- u.order='hold';u.facing=Math.atan2(node.x-u.x,node.z-u.z);u.stride+=dt*8;u.workReason=c.kind==='run'?'Taking fish at the weir':'Gathering from the ripe stand';h.kind=kind;h.t+=dt/CAMP_RULES.take[c.kind];
+ u.order='hold';u.facing=Math.atan2(node.x-u.x,node.z-u.z);u.stride+=dt*8;u.workReason=c.kind==='run'?'Taking fish at the weir':'Gathering from the ripe stand';h.kind=kind;h.t+=dt/CAMP_RULES.take[c.kind]*(keeperOf(g,c,c.kind)===c.team?CAMP_RULES.known:1);
  const n=Math.floor(h.t);if(n<1)return true;h.t-=n;
  if(c.kind==='run'){const run=takeRun(g,node,n);h.load+=run+(run<n?consumeFishStock(node,Math.min(n-run,Math.max(0,node.amount-(node.maxAmt||8)*.4))):0);}
  else{const got=harvestWildPlant(g,node,Math.min(n,plantsThere(node)));h.load+=got;tendWhilePicking(g,c.team,node,got);notePicked(g,c.team,got,!!node.cropCandidate);}

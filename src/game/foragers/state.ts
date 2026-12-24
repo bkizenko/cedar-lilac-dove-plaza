@@ -12,7 +12,9 @@ export type SeasonCamp={id:number;team:number;kind:CampKind;/** the food ground 
 export type FishRun={year:number;strength:number;size:number;left:number};
 /** What one people's care has done for a wild stand. */
 export type TendedStand={team:number;year:number;care:number;took:number;/** last year it was stripped */bare?:number};
-export type ForagersState={v:1;peoples:Record<string,PeopleWay>;camps:SeasonCamp[];runs:Record<string,FishRun>;stands:Record<string,TendedStand>};
+/** A ground one people has come back to year after year. */
+export type KeptGround={team:number;kind:CampKind;x:number;z:number;years:number;last:number;/** the news of it has gone round */told?:1};
+export type ForagersState={v:1;kept?:KeptGround[];peoples:Record<string,PeopleWay>;camps:SeasonCamp[];runs:Record<string,FishRun>;stands:Record<string,TendedStand>};
 
 export const emptyForagersState=():ForagersState=>({v:1,peoples:{},camps:[],runs:{},stands:{}});
 type Holder={state:GameState};
@@ -64,5 +66,6 @@ export function sanitizeForagers(s:GameState){
  }
  for(const [k,r] of Object.entries(obj(raw.runs)?raw.runs:{}))if(num(+k)&&obj(r)&&num(r.year)&&num(r.strength,2)&&num(r.size,1e5)&&num(r.left,r.size as number))out.runs[k]={year:r.year,strength:r.strength,size:r.size,left:r.left};
  for(const [k,r] of Object.entries(obj(raw.stands)?raw.stands:{}))if(num(+k)&&obj(r)&&team(r.team)&&num(r.year)&&num(r.care,1)&&num(r.took))out.stands[k]={team:r.team as number,year:r.year,care:r.care,took:r.took,...(num(r.bare)?{bare:r.bare}:{})};
+ if(Array.isArray(raw.kept)){const kept=raw.kept.slice(-256).filter((k):k is KeptGround=>obj(k)&&team(k.team)&&['run','stand'].includes(k.kind as string)&&[k.x,k.z].every(v=>typeof v==='number'&&Number.isFinite(v))&&num(k.years,1e6)&&num(k.last));if(kept.length)out.kept=kept.map(k=>({team:k.team,kind:k.kind,x:k.x,z:k.z,years:k.years,last:k.last,...(k.told===1?{told:1 as const}:{})}));}
  s.foragers=out;free(busy);
 }

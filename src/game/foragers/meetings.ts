@@ -5,7 +5,7 @@ import type {FoodKind,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
 import {peopleWay,yearOf} from './state';
 import {breakCamp} from './camps';
-import {nodesOf,fishThere,plantsThere,ownerOf} from './grounds';
+import {GROUNDS,keeperOf,nodesOf,fishThere,plantsThere,ownerOf} from './grounds';
 import {isDependent,reserveSeconds} from '../settlement';
 import {nudgeSocietyRelation,recordSocietyContact,societyRelation} from '../societyRelations';
 import {notifySocietyEvent} from '../extensions';
@@ -14,7 +14,7 @@ import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
 import {isRivalTeam} from '../factions';
 import {lifeEvent} from '../communities';
 
-export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4} as const;
+export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and dried food at which two camps feast together, and the part of the food it takes */feast:{trust:.3,food:40,share:.2,gain:.1}} as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const people=(g:Game,c:SeasonCamp)=>g.state.units.filter(u=>u.hp>0&&u.seasonCampId===c.id);
 const most=(b:CampStore,not?:FoodKind)=>(Object.entries(b) as [FoodKind,number][]).filter(([k,n])=>k!==not&&n>=2).sort((a,b)=>b[1]-a[1])[0];
@@ -52,8 +52,16 @@ export function meet(g:Game,a:SeasonCamp,b:SeasonCamp):'friends'|'quarrel'|null{
   say(weak,`Not enough for two peoples: ${g.tribe(strong.team).name} held the ground and we left.`);say(strong,`${g.tribe(weak.team).name} wanted the same ground and gave way.`);if(weak.team===0||strong.team===0)g.banner(`Quarrel over a food ground: ${nameA} and ${nameB}.`,6);breakCamp(g,weak);return 'quarrel';}
  const got=swap(a,b);for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:MEETING.trust,grievance:-MEETING.trust/2});
  news(g,a.team,b);news(g,b.team,a);
+ // hands watch hands: each sees a little of how the other works, and hears its speech
+ if(b.team===0)notifySocietyEvent(g,{kind:'meeting',team:0,other:a.team,action:'camp',unitId:ub.id});else notifySocietyEvent(g,{kind:'meeting',team:a.team,other:b.team,action:'camp',unitId:ua.id});
  say(a,`We camped beside ${nameB}${got?` and traded ${got}`:''}.`);say(b,`We camped beside ${nameA}${got?` and traded ${got}`:''}.`);if(a.team===0||b.team===0)g.banner(`Camped beside ${a.team===0?nameB:nameA}${got?`, traded ${got}`:''}.`,6);
+ if(feast(g,a,b)){say(a,`We feasted with ${nameB}.`);say(b,`We feasted with ${nameA}.`);if(a.team===0||b.team===0)g.banner(`A feast with ${a.team===0?nameB:nameA}.`,6);}
  match(g,a,b);return 'friends';
+}
+/** Full racks and good will: both sides give of their food, eat together and part closer. It costs winter food. */
+function feast(g:Game,a:SeasonCamp,b:SeasonCamp){
+ const F=MEETING.feast,sum=(c:SeasonCamp)=>Object.values(c.dried).reduce((n,v)=>n+(v||0),0);if(Math.min(societyRelation(g,a.team,b.team).trust,societyRelation(g,b.team,a.team).trust)<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
+ for(const c of [a,b])for(const k of Object.keys(c.dried) as FoodKind[])c.dried[k]!*=1-F.share;for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:F.gain,grievance:-F.gain*2});return true;
 }
 /** They say where they live: the ground around their home is known from now on. */
 function news(g:Game,team:number,other:SeasonCamp){
@@ -67,7 +75,7 @@ export function tickMeetings(g:Game){
  const at=f.camps.filter(c=>c.phase==='working');
  for(let i=0;i<at.length;i++)for(let j=i+1;j<at.length;j++)if(at[i].team!==at[j].team&&dist({x:at[i].cx,z:at[i].cz},{x:at[j].cx,z:at[j].cz})<MEETING.near&&f.camps.includes(at[i])&&f.camps.includes(at[j]))meet(g,at[i],at[j]);
  // camped at somebody's door
- for(const c of at){if(!f.camps.includes(c))continue;const o=ownerOf(g,c.team,{x:c.cx,z:c.cz});if(o===undefined||c.with?.includes(o))continue;(c.with??=[]).push(o);if(societyRelation(g,o,c.team).trust>=.5)continue;
+ for(const c of at){if(!f.camps.includes(c))continue;const o=ownerOf(g,c.team,{x:c.cx,z:c.cz})??keeperOf(g,c,c.kind);if(o===undefined||o===c.team||c.with?.includes(o))continue;(c.with??=[]).push(o);if(societyRelation(g,o,c.team).trust>=GROUNDS.guest)continue;
   nudgeSocietyRelation(g,o,c.team,{grievance:MEETING.quarrel,trust:-MEETING.quarrel/2});if(o===0)g.banner(`${g.tribe(c.team).name} are camping on your ground.`,6);}
 }
 

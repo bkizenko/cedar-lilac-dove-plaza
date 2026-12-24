@@ -6,9 +6,9 @@ import {isStoneCamp,stoneProgress,updateStoneStages} from '../src/game/stoneStag
 import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {emptyForagersState,notePicked,noteBroughtIn,peopleWay,careOf,sanitizeForagers} from '../src/game/foragers/state.ts';
 import {wayOf,yearNeed} from '../src/game/foragers/ways.ts';
-import {groundsFor,nodesOf,runAt,takeRun} from '../src/game/foragers/grounds.ts';
+import {GROUNDS,groundsFor,keeperOf,nodesOf,rememberGround,runAt,takeRun} from '../src/game/foragers/grounds.ts';
 import {CAMP_RULES,campsOf,driveHerd,partyFor,planCamp,sendCamp} from '../src/game/foragers/camps.ts';
-import {meet} from '../src/game/foragers/meetings.ts';
+import {meet,tickMeetings} from '../src/game/foragers/meetings.ts';
 import {reasonToSow,tendWhilePicking,trialEase,wildSupply} from '../src/game/foragers/tending.ts';
 import {harvestWildPlant,wildPlantCapacity} from '../src/game/ecology.ts';
 import {beginCropTrial} from '../src/game/cultivation.ts';
@@ -118,4 +118,13 @@ test('the player sends, picks who goes and calls home by command',()=>{
  assert.ok('people' in partyFor(g,0,q));const r=applyEngineCommand(g,command,{selectedUnitIds:[]});assert.equal(r.accepted,true,r.reason);const c=campsOf(g,0)[0];assert.ok(c.members.includes(command.unitIds[0]));
  const u=g.state.units.find(u=>u.id===c.members[0]);g.interruptMission(u);assert.equal(u.seasonCampId,undefined);assert.ok(!c.members.includes(u.id));
  assert.equal(applyEngineCommand(g,{kind:'end-season-camp',campId:c.id},{selectedUnitIds:[]}).accepted,true);assert.equal(campsOf(g,0).length,0);assert.ok(g.state.units.every(u=>u.seasonCampId===undefined));
+});
+test('ground a people comes back to becomes theirs; strangers there are resented, friends are guests, and it lapses',()=>{
+ const g=world(),q=groundsFor(g,1,6).find(q=>q.kind!=='drive'),c={...q,team:1,cx:q.x,cz:q.z};
+ for(let i=0;i<GROUNDS.own;i++){assert.equal(keeperOf(g,q,q.kind),undefined);rememberGround(g,c);rememberGround(g,c);g.state.time+=Y;}
+ assert.equal(keeperOf(g,q,q.kind),1);const u=g.state.units.find(u=>u.team===2&&u.hp>0),camp={id:g.id(),team:2,kind:q.kind,x:q.x,z:q.z,cx:q.x,cz:q.z,members:[u.id],phase:'working',since:g.state.time,fresh:{},dried:{},hides:0,taken:0,wood:0};u.seasonCampId=camp.id;g.state.foragers.camps.push(camp);
+ g.tribe(2).food=900;assert.ok(!groundsFor(g,2,20).some(o=>o.kind===q.kind&&Math.hypot(o.x-q.x,o.z-q.z)<GROUNDS.spread),'a fed people keeps off');
+ const was=societyRelation(g,1,2).grievance;tickMeetings(g);const now=societyRelation(g,1,2).grievance;assert.ok(now>was);
+ camp.with=[];nudgeSocietyRelation(g,1,2,{trust:.9});g.state.time+=10;tickMeetings(g);assert.equal(societyRelation(g,1,2).grievance,now,'a friend is a guest');
+ g.state.time+=Y*4;assert.equal(keeperOf(g,q,q.kind),undefined);const s=(d=>d.state??d)(decodeGame(encodeGame(g)));assert.ok(s.foragers.kept.some(k=>k.team===1&&k.years===GROUNDS.own));
 });
