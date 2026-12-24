@@ -1,0 +1,17 @@
+typecheck	ok
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 5039.393283
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'spearman cavalry {"win":1,"lostA":0,"lostB":0.04166666666666666,"seconds":7.874999999994827} ## pikeman cavalry {"win":1,"lostA":0,"lostB":0.125,"seconds":11.750000000042746} ## cavalry archer {"win":0.375,"lostA":0.04166666666666666,"lostB":0.14285714285714288,"seconds":40.125000000145974} ## cavalry arquebusier {"win":1,"lostA":0,"lostB":0.125,"seconds":15.00000000005457} ## swordsman spearman {"win":1,"lostA":0,"lostB":0.11666666666666667,"seconds":17.1249999997508} ## swordsman archer {"win":0.75,"lostA":0.05555555555555558,"lostB":0.07142857142857145,"seconds":20.499999999701686} ## hoplite archer {"win":1,"lostA":0.0625,"lostB":0.10714285714285712,"seconds":30.74999999955253} ## fieldGun spearman {"win":0.5,"lostA":0,"lostB":0.033333333333333326,"seconds":17.999999999738066} ## fieldGun pikeman {"win":0.5,"lostA":0.0625,"lostB":0.125,"seconds":24.374999999645297}'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
