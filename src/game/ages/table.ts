@@ -1,13 +1,8 @@
 /** Buildings of the Iron, Classical and Medieval ages: one table for cost, look, card and use. Every one works through the ordinary batch system
  *  (goods in, one worker, then goods out or a timed service), so the player, Auto and every rival use them by the same rules.
  *  This file imports nothing at runtime: constants.ts, the drawing code and the menus all read it. */
-export type AgeCategory='Village'|'Food'|'Industry'|'Defense';
-export type AgeBuildingDef={name:string;w:number;d:number;food:number;wood:number;stone:number;copper?:number;iron?:number;pop:number;hp:number;age:number;/** at most two short lines */hint:string;
- build:number;/** an existing building whose drawing it borrows */look:string;category:AgeCategory;slots:number;/** wheels, walls and heat: which slope class it stands like */slope:'workshop'|'storage'|'civic'};
-/** Footprints of the buildings whose drawings are borrowed (kept equal, so a borrowed drawing always fits). */
-const SIZE:Record<string,readonly [number,number]>={forge:[6.4,6],smokehouse:[4,4],workshop:[5.4,4.8],warehouse:[6.6,6],barracks:[8.8,8.2],fibreWorkshop:[4,4],market:[7.4,7],temple:[8.4,8],university:[10,8.6],watchtower:[4.6,4.6],stables:[8.4,8],greatCistern:[7,7],kiln:[4,4]};
-const D=(name:string,cost:{food?:number;wood:number;stone:number;copper?:number;iron?:number},hp:number,age:number,build:number,look:string,category:AgeCategory,slots:number,slope:AgeBuildingDef['slope'],hint:string):AgeBuildingDef=>
- ({name,w:SIZE[look][0],d:SIZE[look][1],food:0,...cost,pop:0,hp,age,hint,build,look,category,slots,slope});
+import {define as D,type AgeBuildingDef,type AgeCategory} from './define';
+export type {AgeBuildingDef,AgeCategory} from './define';
 export const AGE_BUILDINGS={
  // No age of its own: opened by written lists (methods/defs-eras.ts)
  tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
