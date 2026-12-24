@@ -4,6 +4,8 @@ import {Game} from '../src/game/sim.ts';
 import {beginWaterCollection,initializeSurvival,SURVIVAL_RULES,waterCollectionAI} from '../src/game/survivalNeeds.ts';
 import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {supplyApproach} from '../src/game/campAnchor.ts';
+import {raiseAttackAlarm,emergencyResponse} from '../src/game/defense.ts';
+import {demobilizationAI} from '../src/game/demobilization.ts';
 
 function setup(){
  const g=new Game();
@@ -86,4 +88,87 @@ test('the same recovery applies to rival workers and keeps cargo if every drop i
  assert.equal(actor.waterWork.liters,24);
  assert.equal(stock.waterLiters,before);
  assert.match(actor.workReason,/waiting for a reachable/);
+});
+
+function alarmAtStore(g,u){
+ const drop=g.nearestDrop(u.x,u.z,u.team);
+ const spot=supplyApproach(g,u,drop);
+ assert.ok(spot);
+ Object.assign(u,{x:spot.x,z:spot.z});
+ Object.assign(g.tribe(u.team),{spears:1,bows:0,blades:0});
+ raiseAttackAlarm(g,u,3);
+ assert.equal(u.emergency?.autoArmed,true);
+ assert.equal(g.tribe(u.team).spears,0);
+ g.state.time+=11;
+ assert.equal(emergencyResponse(g,u,.1),false);
+ assert.equal(u.demobilizing,true);
+}
+
+test('a borrowed spear returns before the same unfinished water trip resumes after reload',()=>{
+ const {g,u}=setup(),w=u.waterWork;
+ u.x=w.bankX;u.z=w.bankZ;
+ waterCollectionAI(g,u,1);
+ assert.equal(w.progressSeconds,1);
+ alarmAtStore(g,u);
+ const raw=JSON.parse(JSON.stringify(encodeGame(g)));
+ validateGameSnapshotForWrite(structuredClone(raw));
+ const game=decodeGame(raw),v=game.state.units.find(p=>p.id===u.id);
+ assert.equal(v.demobilizing,true);
+ assert.equal(game.tribe(0).spears,0);
+ demobilizationAI(game,v,.1);
+ assert.equal(v.militia,false);
+ assert.equal(game.tribe(0).spears,1);
+ assert.equal(v.order,'idle');
+ game.workerAI(v,.1);
+ assert.equal(v.order,'hold',v.workReason);
+ assert.equal(v.waterWork.bankX,w.bankX);
+ assert.equal(v.waterWork.bankZ,w.bankZ);
+ assert.equal(v.waterWork.progressSeconds,1);
+ const stock=game.tribe(0).survival,before=stock.waterDeliveredLiters;
+ for(let i=0;i<3000&&v.waterWork;i++){game.state.time+=.1;game.navBudget=20;game.workerAI(v,.1);}
+ assert.equal(v.waterWork,undefined,v.workReason);
+ assert.equal(stock.waterDeliveredLiters,before+SURVIVAL_RULES.waterTripLiters);
+ assert.equal(game.tribe(0).spears,1);
+});
+
+test('returning a borrowed spear leaves a previously paused trip paused',()=>{
+ const {g,u}=setup();
+ g.interruptMission(u);
+ assert.equal(u.waterWork.paused,true);
+ alarmAtStore(g,u);
+ demobilizationAI(g,u,.1);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(u.waterWork.paused,true);
+ assert.equal(waterCollectionAI(g,u,.1),false);
+});
+
+test('a filled vessel unloads once during automatic weapon return',()=>{
+ const {g,u}=setup(),w=u.waterWork,stock=g.tribe(0).survival;
+ u.x=w.bankX;u.z=w.bankZ;
+ waterCollectionAI(g,u,SURVIVAL_RULES.collectSeconds);
+ assert.equal(w.phase,'returning');
+ assert.ok(w.liters>0);
+ const delivered=stock.waterDeliveredLiters;
+ alarmAtStore(g,u);
+ assert.equal(stock.waterDeliveredLiters,delivered);
+ demobilizationAI(g,u,.1);
+ assert.equal(u.waterWork,undefined);
+ assert.equal(u.militia,false);
+ assert.equal(g.tribe(0).spears,1);
+ assert.equal(stock.waterDeliveredLiters,delivered+w.liters);
+ g.workerAI(u,.1);
+ assert.equal(stock.waterDeliveredLiters,delivered+w.liters);
+});
+
+test('a fresh player assignment after defense still supersedes unfinished water work',()=>{
+ const {g,u}=setup();
+ alarmAtStore(g,u);
+ demobilizationAI(g,u,.1);
+ assert.equal(u.militia,false);
+ assert.ok(!u.waterWork.paused);
+ g.clearSelect();
+ g.selectEntity(u);
+ g.issueGather(g.state.trees.find(n=>n.amount>0));
+ assert.equal(u.waterWork.paused,true);
+ assert.equal(waterCollectionAI(g,u,.1),false);
 });

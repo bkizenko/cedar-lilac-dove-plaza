@@ -2395,7 +2395,8 @@ export class Game {
     cancelSocietyMission(this,u);
     releaseConflictAssignment(this,u);
     releaseTreeWorker(this,u);
-    pauseWaterCollection(u);
+    // Returning a borrowed weapon leaves the original trip active or paused as it was.
+    if(reason!=='defense-return')pauseWaterCollection(u);
     cancelPlanting(this,u);
     if(u.copperStudy)pauseCopperStudy(this,u);
     u.repatriating=undefined;

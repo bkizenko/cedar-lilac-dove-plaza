@@ -1,0 +1,149 @@
+start {
+  auto: true,
+  time: 4802.216666667021,
+  speed: 16,
+  paused: false,
+  pop: 50,
+  walls: 38,
+  clearing: 0,
+  errors: []
+} [
+  [
+    2176,
+    'hold',
+    'collecting',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    2689,
+    'hold',
+    'returning',
+    24,
+    false,
+    false,
+    false,
+    'Returning 24 L of drinking water'
+  ],
+  [
+    2691,
+    'hold',
+    'collecting',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    2807,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    2861,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    2867,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    2924,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    3045,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ],
+  [
+    3098,
+    'hold',
+    'outbound',
+    0,
+    false,
+    false,
+    false,
+    'Walking to a freshwater bank'
+  ]
+]
+end {
+  auto: true,
+  time: 5025.683333333865,
+  speed: 16,
+  paused: true,
+  pop: 50,
+  walls: 38,
+  clearing: 0,
+  errors: []
+} [
+  [
+    2176,
+    'gather',
+    null,
+    0,
+    false,
+    false,
+    false,
+    'Walking to the next field row'
+  ],
+  [ 2689, 'gather', null, 0, false, false, false, 'Tending the crop' ],
+  [ 2691, 'gather', null, 0, false, false, false, 'Sowing the crop' ],
+  [
+    2807,
+    'hold',
+    null,
+    0,
+    false,
+    false,
+    false,
+    'Cook a large fish batch · 90%'
+  ],
+  [
+    2861,
+    'gather',
+    null,
+    0,
+    false,
+    false,
+    false,
+    'Walking to the next field row'
+  ],
+  [ 2867, 'gather', null, 0, false, false, false, 'Tending the crop' ],
+  [ 2924, 'gather', null, 0, false, false, false, 'Tending the crop' ],
+  [ 3045, 'gather', null, 0, false, false, false, 'Tending the crop' ],
+  [ 3098, 'gather', null, 0, false, false, false, 'Sowing the crop' ]
+] []
+exit 0

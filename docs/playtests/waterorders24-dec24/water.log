@@ -1,0 +1,55 @@
+TAP version 13
+# (node:76345) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+ok 1 - idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+  ---
+  duration_ms: 2269.083042
+  type: 'test'
+  ...
+# Subtest: idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+ok 2 - idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+  ---
+  duration_ms: 1089.609
+  type: 'test'
+  ...
+# Subtest: the same recovery applies to rival workers and keeps cargo if every drop is blocked
+ok 3 - the same recovery applies to rival workers and keeps cargo if every drop is blocked
+  ---
+  duration_ms: 928.989583
+  type: 'test'
+  ...
+# Subtest: a borrowed spear returns before the same unfinished water trip resumes after reload
+ok 4 - a borrowed spear returns before the same unfinished water trip resumes after reload
+  ---
+  duration_ms: 1752.958334
+  type: 'test'
+  ...
+# Subtest: returning a borrowed spear leaves a previously paused trip paused
+ok 5 - returning a borrowed spear leaves a previously paused trip paused
+  ---
+  duration_ms: 801.745834
+  type: 'test'
+  ...
+# Subtest: a filled vessel unloads once during automatic weapon return
+ok 6 - a filled vessel unloads once during automatic weapon return
+  ---
+  duration_ms: 821.323875
+  type: 'test'
+  ...
+# Subtest: a fresh player assignment after defense still supersedes unfinished water work
+ok 7 - a fresh player assignment after defense still supersedes unfinished water work
+  ---
+  duration_ms: 814.322459
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10231.5325
+exit 0
