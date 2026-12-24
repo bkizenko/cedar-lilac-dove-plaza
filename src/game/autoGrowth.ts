@@ -1,6 +1,6 @@
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
-import {plotArea} from './plots';
+import {storeRoomWanted,storeStep,storesAllowed} from './storePlanning';
 import {workplaceBlueprint} from './workplaceTypes';
 import {availableToPlanner} from './workCommitments';
 // BF4: Auto work grows the village. BF3's soak showed passive Auto work plateauing at 10-13 people with one field and no new housing, because
@@ -22,7 +22,7 @@ import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing'
 import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
-import {yearSecondsOf,yearScaleOf} from './calendarPacing';
+import {yearSecondsOf} from './calendarPacing';
 import {CROPS,seekCropSamples,trialSamples} from './cultivation';
 import {FAM6_RULES,GRAIN_FIELD_SHARE,GRAIN_FIELD_SHARE_MILLED} from './foodSafeguards';
 import {autoClothingWanted,curingWorkplaceWanted} from './autoClothing';
@@ -36,14 +36,13 @@ import {satelliteAnchor,COLD_ROUTINE_RULES} from './coldRoutine';
 import {rebuildWants,rebuildPlaced,reviewSealedWorkplaces} from './entrances';
 import {mindOn,stepRing,towerSpot} from './mind/runtime';
 
-export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,warehouseFill:.75,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** FOOD1 (BT5-2): storehouses stand at most this many plus one per this many people (a village of five built five and nothing else) */peoplePerStore:4,/** AUTO7: shared-routes Auto villages cap the fill-driven storehouses at one per this many people plus one (one per 4 built eleven at pop 40: 60 logs and slope stone each) */peoplePerStoreAuto:6,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** AUTO4: storehouses allowed for overflow, beyond the food rule */overflowStores:2,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
+export const AUTO_GROWTH_RULES={reviewSeconds:20,spareBeds:3,minReserve:450,maxOpenSites:2,woodSlack:12,peoplePerSecuredField:6,firstStoreFood:120,smokehouseFood:250,/** raw fish, grain, pulses and tubers in store that asks for another hearth (AUTO4: tubers and pulses were not counted) */rawBacklog:60,/** AUTO4 (BT7-3): a raw stockpile this full of its cap asks for a storehouse whatever the larder holds */overflowFill:.9,/** FOOD2: ready reserve (seconds) at which Auto work will still add housing */homeMinReserve:240} as const;
 const reviews=new WeakMap<Game['state'],number>();
 const R=AUTO_GROWTH_RULES;
 export const COOK_AUTO={grainForMill:300,fishPerSmokehouse:200,maxSmokehouses:3,smokeWood:60} as const;
 /** POP1: spare beds kept ahead of the people. Three everywhere; the player's shared-routes village keeps one per ten residents once it passes thirty (with births every minute a hut's five beds were gone before the next was framed). */
 export const spareBedsFor=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFieldVersion===1?Math.max(R.spareBeds,Math.ceil(g.popNow(team)/10)):R.spareBeds;
 
-const warehouseCount=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0).length;
 /** True when logs or stone fill (nearly) all the room there is for them. Pure read. */
 export function overflowing(g:Game,team:number):boolean{
  const t=g.tribe(team);return !!t&&(['wood','stone'] as const).some(k=>(t[k]||0)>=resourceCap(g,team,k)*R.overflowFill);
@@ -123,7 +122,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
 
  // AUTO4 (BT7-3): a raw stockpile at its cap stops the haul and parks the gatherers ("Stores full of wood - build a storehouse"); the food rule below only fires on a full larder,
  // so 3500 logs in a 1466 cap never got one. Allowed whatever the larder holds (a storehouse is wood, which is what is overflowing).
- if(team===0&&overflowing(g,team)&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStore)+R.overflowStores&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.push('warehouse');
+ if(team===0&&overflowing(g,team)&&storeRoomWanted(g,team)&&storeStep(g,team)?.kind==='new')out.push('warehouse');
  // AUTO3: the barracks (40 logs) and, with stone, a watchtower come before optional growth and the famine gate below: a starving village is the one a rival picks.
  // AUTO6: with the beds all taken the next home comes before the barracks: both cost the same 40 logs and the barracks, listed first, took every 52 logs the village ever had for 600 s (seed
  // 178642132 at 15 of 15 beds right after timber frame unlocked it). Shared-routes worlds only.
@@ -137,8 +136,8 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  }else out.push(...defence);
  // FOOD2: housing is not held to the full 450 s reserve: the tour seed sat at 15 of 15 beds for 2400 s (wood 300, stone 300, 800 food, mostly raw) with no hut
  // because the ready reserve never reached 450. A hut is cheap and births need a bed; it only waits for a 240 s ready reserve.
- const planned=g.stockCap(team)+g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)).reduce((n,b)=>n+Math.floor(200*plotArea(b))*yearScaleOf(g.state),0);
- if((t.food||0)>=planned*R.warehouseFill&&warehouseCount(g,team)<1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)&&!g.state.buildings.some(b=>b.team===team&&b.type==='warehouse'&&b.hp>0&&!g.finished(b)))out.unshift('warehouse');
+ // More room only as the larder fills, up to a year's food and a reserve; planFacilityScale enlarges a standing store first, so this asks for a new one only when the homes call for it.
+ if(has('warehouse')&&storeRoomWanted(g,team)&&storeStep(g,team)?.kind==='new')out.unshift('warehouse');
  // An expansion must not displace the only kitchen after a sealed site
  // was removed. Never transfer the player's rebuild queue to a rival.
  if(rebuild.includes('hearth')&&!has('hearth')){
@@ -275,9 +274,9 @@ export function planAutoGrowth(g:Game,team=0){
  return (team===0&&planSatelliteHearth(g))||planSatelliteStore(g,team);
 }
 /** FAM15 satelliteStore: fields spread to 25-45 m from the nearest store as the village grows (FAM13: farmers spent 45-53% of worker time walking). A shared-routes Auto village (any society running this planner) lays a storehouse
- * beside a cluster of SAT_MIN_FIELDS+ finished fields whose centre is over SAT_DIST m from every finished storehouse, hearth and hall, when the ready reserve is SAT_RESERVE s and the bill is paid with the usual wood margin; at most SAT_MAX per village, one open at a time.
+ * beside a cluster of SAT_MIN_FIELDS+ finished fields whose centre is over SAT_DIST m from every finished storehouse, hearth and hall, when the ready reserve is SAT_RESERVE s and the bill is paid with the usual wood margin; at most one more store than the homes call for, one open at a time.
  * Harvest hauls already go to the nearest drop (nearestDrop). */
-export const FAM15_RULES={satelliteStore:true};export const SAT_DIST=35,SAT_RESERVE=300,SAT_MIN_FIELDS=3,SAT_MAX=3,SAT_RADIUS=25;
+export const FAM15_RULES={satelliteStore:true};export const SAT_DIST=35,SAT_RESERVE=300,SAT_MIN_FIELDS=3,SAT_RADIUS=25;
 export function satelliteStoreAnchor(g:Game,team:number):{x:number;z:number}|null{
  const B=g.state.buildings.filter(b=>b.team===team&&b.hp>0);
  const fin=B.filter(b=>g.finished(b)),farms=fin.filter(b=>b.type==='farm');if(farms.length<SAT_MIN_FIELDS)return null;
@@ -294,7 +293,7 @@ export function satelliteStoreAnchor(g:Game,team:number):{x:number;z:number}|nul
 export function planSatelliteStore(g:Game,team:number):boolean{
  if(!FAM15_RULES.satelliteStore||g.state.worldOptions?.flowFieldVersion!==1||(team===0&&g.state.autoWorkEnabled!==true))return false;
  const ws=g.state.buildings.filter(b=>b.team===team&&b.type==='warehouse'&&b.hp>0);
- if(ws.some(b=>!g.finished(b))||ws.length>=SAT_MAX+1+Math.ceil(g.popNow(team)/R.peoplePerStoreAuto)||reserveSeconds(g,team)<SAT_RESERVE)return false;
+ if(ws.some(b=>!g.finished(b))||ws.length>=storesAllowed(g,team)+1||reserveSeconds(g,team)<SAT_RESERVE)return false;
  const a=!autoMayStartBuilding(g,team)?null:satelliteStoreAnchor(g,team);if(!a)return false;
  const c=buildingCost('warehouse',g,team);if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+R.woodSlack))return false;
  const spot=fam16On(g,team,'payableStore')?payableSpot(g,'warehouse',team,a,c):g.findOpenSpot(a.x,a.z,'warehouse',team);if(!spot||Math.hypot(spot.x-a.x,spot.z-a.z)>25)return false;

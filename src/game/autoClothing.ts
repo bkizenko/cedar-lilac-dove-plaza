@@ -18,8 +18,10 @@ import {availableToPlanner} from './workCommitments';
 // goods, nothing invented), and a resident at the stores in the cold months is upgraded to a garment at least UPGRADE_GAIN warmer than the one worn.
 // Team 0 only: rival societies have no garments, no tailor work and no equip command today, and giving them any would change their worlds. Shared-routes worlds with Auto work on only.
 import type {Game} from './sim';
-import type {Unit,BldType} from './types';
-import {PRODUCTION_RECIPES,type ItemKind,beginProduction,productionIssue,equipClothing,swapClothing,type ProductionRecipe} from './production';
+import type {Unit,BldType,Building} from './types';
+import {benchesNeeded} from './benchNeed';
+import {yearSecondsOf} from './calendarPacing';
+import {PRODUCTION_RECIPES,productionSlots,type ItemKind,beginProduction,productionIssue,equipClothing,swapClothing,type ProductionRecipe} from './production';
 import {clothingSeasonAt} from './clothingNeed';
 import {ambientTemperature} from './survivalNeeds';
 import {isDependent,reserveSeconds,calendar} from './settlement';
@@ -29,7 +31,7 @@ import {WARM_KINDS,WEAR_BELOW,garmentCondition as condition,clothingBare as bare
 
 export const AUTO_CLOTHING_RULES={reviewSeconds:5,hidesPerSet:2,/** a sewing batch holds one pair of hands for about two minutes: only while the larder is not in danger */minReserve:150,/** below this a batch is not started at all (a starving village feeds first) unless half the village is bare in the cold */hardReserve:60,minUnclothed:2,maxEquipPerReview:8,candidates:10,
  /** sewing aims higher than the wear line (clothingDemand.WEAR_BELOW) so a new one is ready before it is needed */sewBelow:.4,sewBelowCold:.6,
- /** one tailor per this many bare or worn-out people, up to maxTailors */peoplePerTailor:8,maxTailors:3,
+ /** never more sewing shelters than this; a further one only when the queue cannot be sewn in half a year (benchNeed.ts) */maxTailors:3,
  /** walking a bare hand to the stores: how far, how many per review, and how long before the same hand is sent again */fetchRange:260,maxFetchPerReview:3,fetchCooldown:90,
  /** garments kept in stock beyond the need, per head, so a worn-out coat is replaced at once and spare hides are not left to rot */stockShare:.25} as const;
 const R=AUTO_CLOTHING_RULES;
@@ -66,22 +68,32 @@ export function garmentsToSew(g:Game):number{
  return Math.max(0,needy+up+Math.ceil(all.length*R.stockShare)-readyGarments(g)-sewing);
 }
 const tailors=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&isClothingShelter(b.type)&&b.hp>0);
-/** Auto growth asks for a tailor when at least two residents are bare and the stores hold hides for one set, and for more of them as the bare headcount grows. Pure read. */
+const slotsFree=(g:Game,b:Building)=>productionSlots(b)-(g.state.production?.projects||[]).filter(p=>p.team===0&&p.workplace===b.id&&!['complete','lost'].includes(p.phase)).length;
+/** Garments the stores hold the makings of, all kinds together (each stack counted once, warmest use first). Pure read. */
+export function setsInStore(g:Game):number{
+ const left:Record<string,number>={...(g.tribe(0).items as Record<string,number>|undefined)};let n=0;
+ for(const t of SEW_TIERS){const k=Math.max(0,Math.floor(Math.min(...Object.entries(t.needs).map(([item,q])=>(left[item]||0)/q))));n+=k;for(const [item,q] of Object.entries(t.needs))left[item]=(left[item]||0)-k*q;}
+ return n;
+}
+/** Auto growth asks for a first tailor when at least two residents are bare and the stores hold hides for one set. A further one only when the clothes that can really be
+ * sewn (people without, and makings in store) are more than the standing shelters finish in half a year. Pure read. */
 export function autoClothingWanted(g:Game):boolean{
  if(!on(g)||unclothed(g)<R.minUnclothed||!sewableTiers(g).length)return false;
  const have=tailors(g);if(have.some(b=>!g.finished(b)))return false;
- return have.length<Math.min(R.maxTailors,Math.max(1,Math.ceil(unclothed(g)/R.peoplePerTailor)));
+ if(!have.length)return true;
+ const queue=Math.min(unclothed(g),setsInStore(g)),work=PRODUCTION_RECIPES[sewableTiers(g)[0].recipe].workSeconds;
+ return have.length<Math.min(R.maxTailors,benchesNeeded(queue,work,productionSlots(have[0]),yearSecondsOf(g.state)/2));
 }
 const LIGHT_RECIPES:readonly ProductionRecipe[]=['sewLightClothes','sewFibreClothes'];
 const lightTiers=(g:Game)=>LIGHT_RECIPES.filter(r=>!textileRecipeIssue(g,0,r)&&tailors(g).some(b=>g.finished(b)&&
  Object.entries(PRODUCTION_RECIPES[r].inputs).every(([k,n])=>availableInput(g,b,k as ItemKind)>=(n??0))));
 const orderHands=(g:Game,u:Unit)=>!g.state.keepWardrobe||u.order==='idle'||u.order==='hold'||u.order==='gather'&&!u.foodRole&&u.job!=='food';
-const busyTailors=(g:Game)=>new Set((g.state.production?.projects||[]).filter(p=>p.team===0&&(SEW_RECIPES.includes(p.recipe)||LIGHT_RECIPES.includes(p.recipe))&&!['complete','lost'].includes(p.phase)).map(p=>p.workplace));
 function sew(g:Game,c:{fetched:Map<number,number>},target?:number,light=false){
  const tiers=()=>light?lightTiers(g):sewableTiers(g).map(t=>t.recipe);
  let todo=target??(g.state.outfitVillage?outfitShortfall(g):garmentsToSew(g));if(todo<=0||!tiers().length)return;
  const bareShare=unclothed(g)/Math.max(1,people(g).length),floor=bareShare>=.5&&coldSeason(g)?R.hardReserve:R.minReserve;if(reserveSeconds(g,0)<floor)return;
- const busy=busyTailors(g),free=tailors(g).filter(b=>g.finished(b)&&!busy.has(b.id));if(!free.length)return;
+ // every work place in a shelter is used before anyone thinks of building another
+ const free=tailors(g).filter(b=>g.finished(b)).flatMap(b=>Array.from({length:Math.max(0,slotsFree(g,b))},()=>b));if(!free.length)return;
  const hands=g.state.units.filter(u=>!u.selected&&u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&availableToPlanner(u)&&orderHands(g,u));
  const here=hands.filter(u=>atStores(g,u));
  for(const b of free){

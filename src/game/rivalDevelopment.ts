@@ -34,7 +34,8 @@ import type { Game } from './sim';
 import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
-import { yearScaleOf, seasonSecondsOf } from './calendarPacing';
+import { seasonSecondsOf } from './calendarPacing';
+import {plannedFoodRoom,storageTarget,storeStep} from './storePlanning';
 import { rivalAgePopulation } from './rivalAges';
 import {activeCampaign} from './rivalInvasion';
 import {returnArmedWeapon} from './armingCall';
@@ -43,7 +44,7 @@ import {UNITS} from './constants';
 export const RIVAL_RESOURCE_RANGE=320;
 /** Keep a full harvest cycle plus losses; half-year storage silently capped growth. */
 export function rivalStorageTarget(g:Game,team:number){
-  return Math.ceil([0,1,2,3].reduce((sum,phase)=>sum+foodDemand(g,team,phase)*seasonSecondsOf(g.state),0)*1.3+100);
+  return storageTarget(g,team);
 }
 
 /** PERF-SEA: rivalKnows with the per-team unit, building and cell lists gathered once, for callers that test many points against one unchanged state. Same answers. */
@@ -156,9 +157,9 @@ export function rivalCanInvest(g:Game,team:number,type:BldType){
   if(type==='hut'||type==='house')return g.popCap(team)<p.pop+rivalHousingLead(g,team);
   if(type==='farm'&&(p.fields<p.foodFields||reserveSeconds(g,team)<300&&p.fields<Math.ceil(p.pop/2)))return true;
   if(type==='warehouse'){
-    const capacity=g.stockCap(team)+pending.filter(b=>b.type==='warehouse').length*200*yearScaleOf(g.state);
+    const capacity=plannedFoodRoom(g,team);
     const essential=Math.max(p.next?.food||0,foodDemand(g,team)*AGE_FOOD_BUFFER_SECONDS)+40;
-    if(p.stores<2||capacity<essential)return true;
+    if(p.stores<1||capacity<essential)return true;
     // Annual storage is a useful target, not an emergency that may consume
     // every timber delivery forever as new families arrive. Once the community
     // has the people and safe food buffer for its next age, save that timber.
@@ -526,6 +527,7 @@ export function developRivalPlots(g:Game,team:number){
  // when the annual field plan is short, unless seed is the bottleneck.
  const type=p.fields<p.foodFields&&(t.seeds||0)>4?'farm':g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':null;
  if(!type||!rivalCanInvest(g,team,type))return false;
+ if(type==='warehouse'){const s=storeStep(g,team);return s?.kind==='enlarge'&&planExpansion(g,s.b,s.axis,team);}
  const plots=g.state.buildings.filter(b=>b.team===team&&b.type===type&&g.finished(b)).sort((a,b)=>plotArea(a)-plotArea(b));
  for(const b of plots)for(const axis of (b.w/BUILDINGS[type].w<=b.d/BUILDINGS[type].d?['w','d'] as const:['d','w'] as const)){
   const size={w:b.w,d:b.d};size[axis]+=BUILDINGS[type][axis];

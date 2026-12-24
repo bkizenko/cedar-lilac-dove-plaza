@@ -224,7 +224,7 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
   // The landing includes a small, proportional starter settlement. Construction
   // is paid from the actual founding kit; empty plots still need seed and labour.
   const types=[...Array.from({length:Math.max(3,Math.ceil(peerSize/3))},()=>'farm' as const),
-   ...Array.from({length:Math.max(1,Math.ceil(peerSize/5))},()=>'warehouse' as const),'hearth','workshop',...Array.from({length:Math.max(1,Math.ceil(peerSize/24))},()=>'grindingStone' as const),...Array.from({length:Math.max(1,Math.ceil(peerSize/24))},()=>'oven' as const),'well'] as const;
+   ...Array.from({length:Math.max(1,Math.ceil(peerSize/25))},()=>'warehouse' as const),'hearth','workshop',...Array.from({length:Math.max(1,Math.ceil(peerSize/24))},()=>'grindingStone' as const),...Array.from({length:Math.max(1,Math.ceil(peerSize/24))},()=>'oven' as const),'well'] as const;
   for(const [i,type] of types.entries()){
    const cost=BUILDINGS[type];if(t.wood<cost.wood||t.stone<cost.stone)continue;
    const a=i*2.39996,spot=g.findDryFoundation(type,site.x+Math.cos(a)*32,site.z+Math.sin(a)*32,65,(x,z)=>g.placementValid(type,x,z,team));

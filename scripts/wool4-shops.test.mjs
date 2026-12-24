@@ -13,7 +13,7 @@ const sheep=(g,pen)=>{g.state.livestock.push({id:g.id(),species:'sheep',x:40,y:4
 test('WOOL4: piled wool asks for a second workshop even beside one open site; little wool does not',()=>{
  const{g,fin,pen}=fixture();sheep(g,pen);g.state.time=1000;
  setWool(g,3,2);assert.notEqual(woolBuildWanted(g),'fibreWorkshop','little wool');
- setWool(g,8,6);assert.equal(woolBuildWanted(g),'fibreWorkshop','piled wool, no open site');
+ setWool(g,30,15);assert.equal(woolBuildWanted(g),'fibreWorkshop','piled wool, no open site');
  fin('house',-40,10,0,false);assert.equal(woolBuildWanted(g),'fibreWorkshop','one open site');
  fin('house',-40,20,0,false);fin('house',-40,30,0,false);assert.equal(woolBuildWanted(g),null,'three open sites');
 });

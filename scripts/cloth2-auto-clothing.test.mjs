@@ -8,7 +8,7 @@ function person(g,store,n,atStore=true){const out=[];for(let i=0;i<n;i++){const 
 const sewing=g=>(g.state.production?.projects||[]).filter(p=>p.recipe==='sewHideClothes'&&!['complete','lost'].includes(p.phase));
 test('CLOTH2: a pair of hides is sewn at once in spring (not only in the cold months) by a hand standing at the stores, however far it is from the tailor',()=>{
  const{g,store}=fixture();const ps=person(g,store,4);g.tribe(0).items={rawHide:4};assert.equal(calendar(g).phase,0);
- assert.ok(garmentsToSew(g)>=4,'four bare people');tickAutoClothing(g);assert.equal(sewing(g).length,1,'one tailor, one batch');assert.ok(ps.some(u=>u.productionProjectId));
+ assert.ok(garmentsToSew(g)>=4,'four bare people');tickAutoClothing(g);assert.equal(sewing(g).length,2,'one shelter, both work places used');assert.ok(ps.some(u=>u.productionProjectId));
 });
 test('CLOTH2: a bare person at the stores is dressed from stock, up to the per-review cap; worn-out garments count as bare',()=>{
  const{g,store}=fixture();const ps=person(g,store,10);g.tribe(0).items={skinClothes:20};
@@ -18,7 +18,8 @@ test('CLOTH2: a bare person at the stores is dressed from stock, up to the per-r
 });
 test('CLOTH2: more tailors are asked for as the bare headcount grows, never more than the cap, and not while a site is open',()=>{
  const{g,store,tailor}=fixture();person(g,store,20);g.tribe(0).items={rawHide:6};
- assert.equal(autoClothingWanted(g),true,'20 bare, one tailor');
+ assert.equal(autoClothingWanted(g),false,'hides for three sets: one shelter sews them in time');
+ g.tribe(0).items={rawHide:40};assert.equal(autoClothingWanted(g),true,'twenty sets to sew are more than one shelter makes in half a year');
  for(let i=0;i<AUTO_CLOTHING_RULES.maxTailors-1;i++){const b=g.makeBld('tailor',0,-30-i*6,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}
  assert.equal(autoClothingWanted(g),false,'at the cap');g.state.buildings.pop();const open=g.makeBld('tailor',0,-60,0);open.build=.2;g.state.buildings.push(open);assert.equal(autoClothingWanted(g),false,'one site at a time');
  g.state.buildings.pop();g.tribe(0).items={rawHide:1};assert.equal(autoClothingWanted(g),false,'no hides for a set');
