@@ -1,7 +1,7 @@
 // "Around my buildings": one press proposes a wall that hugs the town, leaves its fields outside, keeps a lane, and can be pulled by hand before it is laid. A line, box or circle goes round a field.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture} from './helpers/age-buildings.mjs';
-import {aroundCells,brushCells,newAround,townBuildings} from '../src/game/wallAround.ts';import {planDrawnWall,layDrawnWall} from '../src/game/drawnWall.ts';import {insideLoop,naturalBarrier} from '../src/game/wallRing.ts';import {ringContiguity} from '../src/game/mind/ring.ts';
+import {aroundCells,lineBrush,newAround,townBuildings} from '../src/game/wallAround.ts';import {planDrawnWall,layDrawnWall} from '../src/game/drawnWall.ts';import {insideLoop,naturalBarrier} from '../src/game/wallRing.ts';import {ringContiguity} from '../src/game/mind/ring.ts';
 function town(extra=[]){const f=ageFixture(0,2,6),{g,t}=f;t.wood=5000;t.stone=5000;for(const [type,x,z] of [['house',-24,30],['house',-20,50],['house',20,24],['house',26,44],['house',4,62],['warehouse',-4,20],...extra]){const b=g.makeBld(type,x,z,0);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}g.rebuildWalk();
  const free=(x,z)=>g.placementIssue('palisade',x,z,0)===null||naturalBarrier(g,x,z);return{...f,free,cells:(e)=>aroundCells(g,{x:0,z:40},e,0,free)};}
 const area=c=>Math.abs(c.reduce((v,p,i)=>{const q=c[(i+1)%c.length];return v+p.x*q.z-q.x*p.z;},0)/2),hits=(c,b)=>c.some(p=>Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2);
@@ -13,8 +13,8 @@ test('it closes round every house, leaves the fields outside and a lane along th
  const plan=planDrawnWall(g,'palisade','around',{x:0,z:0},{x:0,z:0},4,0,new Map(),{cells:c});assert.equal(plan.issue,null);assert.equal(plan.gates,4);assert.equal(plan.gaps,0);assert.equal(layDrawnWall(g,plan,0).laid.length,plan.sections+plan.gates);
 });
 test('the line is pulled out and pushed in by hand, never through a house; gates go where they are put',()=>{
- const {g,cells}=town(),c=cells(),out=newAround(),far={x:46,z:44};for(let x=34;x<=46;x+=4)for(const k of brushCells({x,z:44}))out.add.add(k);const wide=cells(out);assert.ok(!insideLoop(c,far.x,far.z)&&insideLoop(wide,far.x,far.z));assert.equal(ringContiguity(wide),1);
- const cut=newAround();for(let x=34;x>=20;x-=4)for(const k of brushCells({x,z:44}))cut.cut.add(k);const near=cells(cut);assert.ok(near.length);for(const b of townBuildings(g,{x:0,z:40}))assert.ok(insideLoop(near,b.x,b.z)&&!hits(near,b));
+ const {g,cells}=town(),c=cells(),out=newAround(),far={x:46,z:44};for(let x=34;x<=46;x+=4)for(const k of lineBrush({x,z:44}))out.add.add(k);const wide=cells(out);assert.ok(!insideLoop(c,far.x,far.z)&&insideLoop(wide,far.x,far.z));assert.equal(ringContiguity(wide),1);
+ const cut=newAround();for(let x=34;x>=20;x-=4)for(const k of lineBrush({x,z:44}))cut.cut.add(k);const near=cells(cut);assert.ok(near.length);for(const b of townBuildings(g,{x:0,z:40}))assert.ok(insideLoop(near,b.x,b.z)&&!hits(near,b));
  const wish={x:c[Math.floor(c.length/3)].x+2,z:c[Math.floor(c.length/3)].z},plan=planDrawnWall(g,'palisade','around',wish,wish,1,0,new Map(),{cells:c,gates:[wish]}),gate=plan.cells.find(q=>q.k==='g');assert.ok(Math.hypot(gate.x-wish.x,gate.z-wish.z)<9);
 });
 test('water beside the town serves as wall; without a town there is nothing to go round',()=>{

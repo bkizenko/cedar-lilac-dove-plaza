@@ -12,7 +12,7 @@ const C=RING_CELL,key=(i:number,j:number)=>i*4096+j,at=(k:number)=>({i:Math.roun
 export type AroundEdit={/** ground taken in or given up by hand, as wall cells */add:Set<number>;cut:Set<number>;gates:P[]};
 export const newAround=():AroundEdit=>({add:new Set(),cut:new Set(),gates:[]});
 /** Ground cells under the pointer, for pulling the line. */
-export function brushCells(p:P):number[]{const out:number[]=[],r=AROUND.brush,n=Math.ceil(r/C),ci=Math.round(p.x/C),cj=Math.round(p.z/C);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)if(Math.hypot(i,j)*C<=r)out.push(key(ci+i,cj+j));return out;}
+export function lineBrush(p:P):number[]{const out:number[]=[],r=AROUND.brush,n=Math.ceil(r/C),ci=Math.round(p.x/C),cj=Math.round(p.z/C);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)if(Math.hypot(i,j)*C<=r)out.push(key(ci+i,cj+j));return out;}
 /** The buildings of the town nearest to a place. */
 export function townBuildings(g:Game,near:P,team=0):Building[]{
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!WALL_TYPES.has(b.type)&&!OUTSIDE.has(b.type));if(!own.length)return[];

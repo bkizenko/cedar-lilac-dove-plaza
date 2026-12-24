@@ -1,7 +1,7 @@
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
 import {reservedPlot} from './plots';
 import {wallPieces} from './wallCurve';
-import {aroundCells,brushCells,newAround,type AroundEdit} from './wallAround';
+import {aroundCells,lineBrush,newAround,type AroundEdit} from './wallAround';
 import {WALL_TYPES,insideLoop,naturalBarrier} from './wallRing';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
@@ -531,7 +531,7 @@ export class Engine {
     const m=this.aroundDrag,a=this.around;if(!m||!a)return;
     if(m.gate>=0){a.edit.gates=m.edit.gates.map((q,i)=>i===m.gate?{x:p.x,z:p.z}:q);return;}
     const out=!insideLoop(m.loop,p.x,p.z),next:AroundEdit={add:new Set(m.edit.add),cut:new Set(m.edit.cut),gates:a.edit.gates},n=Math.max(1,Math.ceil(Math.hypot(p.x-m.from.x,p.z-m.from.z)/4));
-    for(let i=0;i<=n;i++)for(const k of brushCells({x:m.from.x+(p.x-m.from.x)*i/n,z:m.from.z+(p.z-m.from.z)*i/n}))if(out){next.add.add(k);next.cut.delete(k);}else{next.cut.add(k);next.add.delete(k);}
+    for(let i=0;i<=n;i++)for(const k of lineBrush({x:m.from.x+(p.x-m.from.x)*i/n,z:m.from.z+(p.z-m.from.z)*i/n}))if(out){next.add.add(k);next.cut.delete(k);}else{next.cut.add(k);next.add.delete(k);}
     a.edit=next;
   }
   resetAround(){this.around=null;this.aroundDrag=null;this.updateGhost(true);this.pushHud();}
