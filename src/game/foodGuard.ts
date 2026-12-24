@@ -69,8 +69,8 @@ function compute(g:Game,team:number):Cache{
   }
   if((active||collapse)&&civ.length){
     const emergency=urgent;
-    // Even in want a few keep at the work that ends it (a store, a kitchen, a warm roof), unless many are already starving.
-    const wayOut=sharedAuto(g,team)&&!widespread&&civ.length>=6?1-1/8:1;
+    // Even in want a few keep at the work that ends it (a store, a kitchen, a warm roof), unless many are already starving or the last bowl is empty.
+    const wayOut=sharedAuto(g,team)&&!widespread&&reserve>=5&&civ.length>=6?1-1/8:1;
     // Plenty in the house, but raw: hold the cooks, not a crowd of gatherers who can bring nothing sooner.
     const kitchen=sharedAuto(g,team)&&cookingOnly(g,team)?Math.ceil(larderOf(g,team).cooks*1.25):Infinity;
     const need=kitchen<Infinity?Math.min(civ.length,kitchen):collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare*wayOut:FOOD_GUARD_RULES.workerShare));

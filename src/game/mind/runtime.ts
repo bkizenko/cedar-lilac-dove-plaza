@@ -4,7 +4,7 @@
  * from real stock, judged by placementIssue like any hand-placed building. No goods, people, sight or knowledge are created here.
  * Slice 1 acts on two projects (the town wall ring, contiguous field blocks); the others are measured, ranked and explained while the
  * planners that already own them (autoGrowth, autoDefence, rivalTick, societyRuntime) keep carrying them out. */
-import {savingFor} from '../autoWorth';
+import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
@@ -483,7 +483,8 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
   const ring=town.ring;if(!ring)return;
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
-  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(facts,!!ring.started)===null;
+  const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
+  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(fed,!!ring.started)===null;
   wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
   if(go)wallWork(g,team,at,town,danger);
  };
