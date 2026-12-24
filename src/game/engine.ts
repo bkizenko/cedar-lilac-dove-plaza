@@ -31,7 +31,7 @@ import {placementFootprint,validSizeTier,tiersOf,type SizeTierId} from "./buildi
 import {planFieldArea,fieldRefusalSummary,placeFieldArea,type FieldAreaPlan} from './fieldArea';
 import {snapFieldRect,snapFieldPoint,type SnapResult} from './fieldSnap';
 import {fertilityPreview} from './fertilityPreview';
-import {planPaintedFields,placePaintedFields,paintStroke,brushCells,clampBrush,paintRefusalSummary,FIELD_PAINT_RULES,type PaintCache} from './fieldPaint';
+import {planPaintedFields,placePaintedFields,paintStroke,brushCells,clampBrush,paintRefusalSummary,FIELD_PAINT_RULES,type PaintCache,rectCells,plantedCells,type PaintPlan} from './fieldPaint';
 import {FIELD_SHAPE_RULES} from './fieldShape';
 import {advanceTide} from './tides';
 import {weatherWaterLevel} from './hydrology';
@@ -64,7 +64,6 @@ import {millSnap} from './autoWatermill';
 import {millWorkRate,MILL_RULES} from './millPower';
 import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
-import { soilQuality } from "./ecology";
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
 import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
@@ -116,6 +115,8 @@ function identifyScore(audio:GameAudio,game:Game){
  const skins=game.state?.skins;
  audio.setScoreIdentity?.(game.state?.seed??0,skins?.people?.id??skins?.slots?.[0]?.id??'hearth');
 }
+/** What the cut-away part of a field is, in a word or two. */
+const groundWord=(why:string)=>/water|shore/i.test(why)?'wet ground':/steep|cliff|slope/i.test(why)?'steep ground':/Explore/i.test(why)?'unexplored ground':/building/i.test(why)?'built ground':/stone|rock/i.test(why)?'rock':'some ground';
 export class Engine {
   private productionDeliveries=new ProductionDeliveryChannel();
   /** Native authoritative owner only while the experimental Worker remains parked. */
@@ -510,6 +511,8 @@ export class Engine {
   quarterTurn=false;turnCount=0;
   /** GW-02 / T9 (Grok): a farm drag wider than one field becomes several fields with headlands. */
   fieldArea:FieldAreaPlan|null=null;
+  /** A dragged field with ground in it that cannot be farmed: the same rectangle cut to what will be planted, on the field grid. */
+  fieldTrim:PaintPlan|null=null;private fieldTrimCells:PaintCache=new Map();private fieldNote='';
   fieldSnap:SnapResult|null=null;
   private fertilityKey='';private fertilityCellsKey='';
   /** Toggle the quarter turn for a turnable building (R key or the Rotate button). */
@@ -554,10 +557,11 @@ export class Engine {
     const key=`${cells.size}|${this.paintBrush}|${this.paintStroking?1:0}|${[...cells].slice(-3).join(';')}`;
     if(!force&&key===this.paintKey)return;this.paintKey=key;
     const plan=planPaintedFields(this.game,cells,0,this.paintCache),C=FIELD_SHAPE_RULES.cellMetres;
-    this.view.setLinePreview(plan.cells.slice(-1024).map(c=>({x:c.x,z:c.z,y:this.game.height(c.x,c.z),ok:!c.issue,w:C,d:C,green:c.fertility??undefined,reason:c.issue??undefined})));
+    const good=plantedCells(plan);
+    this.view.setFieldSheet?.(good.length?good:plan.cells.map(c=>({x:c.x,z:c.z,w:C,d:C})),good.length>0);
     const area=plan.fields.reduce((a,f)=>a+f.area,0),short=plan.dropped.length?` · ${plan.dropped.reduce((a,d)=>a+d.cells,0)} cells too small`:'';
     this.game.state.placeIssue=null;
-    this.game.banner(plan.cells.length?`${plan.fields.length} field${plan.fields.length===1?'':'s'} · ${area.toFixed(1)} plots · ${plan.seeds} seeds${plan.blocked?` · red: ${paintRefusalSummary(plan)}`:''}${short} · brush ${this.paintBrush}`:`Paint field · brush ${this.paintBrush} · [ ] size`,3);
+    this.game.banner(plan.cells.length?`${plan.fields.length} field${plan.fields.length===1?'':'s'} · ${area.toFixed(1)} plots · ${plan.seeds} seeds${plan.blocked?` · left out: ${paintRefusalSummary(plan)}`:''}${short} · brush ${this.paintBrush}`:`Paint field · brush ${this.paintBrush} · [ ] size`,3);
   }
   private commitPaint(){
     this.paintStroking=false;this.paintLast=null;
@@ -1011,7 +1015,7 @@ export class Engine {
       if(this.waterDraft){this.drag=null;return;}
       if(this.paintMode&&this.game.state.placing==='farm'){const g=this.view.groundAt(p.x,p.y);this.paintStroking=true;this.paintLast=null;if(g)this.stampPaint(g);this.drag=null;return;}
       if (this.game.state.placing) {
-        this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();
+        this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();this.fieldTrimCells=new Map();
         this.plotStart=(scalablePlot(this.game.state.placing)||this.game.state.placing==="bridge"||linearStructure(this.game.state.placing))?this.view.groundAt(p.x,p.y):null;
         this.drag = null;
         return;
@@ -1250,6 +1254,11 @@ export class Engine {
         placeConstructionLine(this.game,this.game.state.placing,this.plotStart,g);
         this.pushHud();return;
       }
+      if(this.game.state.placing==='farm'&&this.fieldTrim&&this.plotStart){
+        const plan=this.fieldTrim,placed=placePaintedFields(this.game,plan,0);this.fieldTrim=null;
+        this.game.banner(placed.length?`${placed.length} field${placed.length>1?'s':''} laid out · ${paintRefusalSummary(plan)?'the rest cannot be farmed':''}${placed.length<plan.fields.length?' · ran short of seeds':''}`:'No field could be laid out there',3);
+        this.updateGhost();this.pushHud();return;
+      }
       if(this.game.state.placing==='farm'&&this.fieldArea&&this.plotStart){
         const plan=planFieldArea(this.game,this.fieldStart()??this.plotStart,g,0,{merge:true}),placed=placeFieldArea(this.game,plan,0);
         this.fieldArea=null;this.view.setLinePreview([]);
@@ -1392,14 +1401,26 @@ export class Engine {
     if(dragStart&&scalablePlot(type)&&plotDragIntent(this.plotPointerStart,this.pointer,dragStart,g)){
       const plot=dragPlot(type,dragStart,g);x=plot.x;z=plot.z;this.plotSize={w:plot.w,d:plot.d};
     }
-    this.fieldArea=null;
+    let sheet:{x:number;z:number;w:number;d:number;green?:number}[]=[],sheetOk=true;
+    this.fieldArea=null;this.fieldTrim=null;this.fieldNote='';
+    if(type==='farm'&&dragStart&&plotDragIntent(this.plotPointerStart,this.pointer,dragStart,g)&&this.dragNeedsTrim(dragStart,g)){
+      const cells=rectCells(dragStart,g);
+      if(cells.length<=FIELD_PAINT_RULES.maximumPaintedCells){
+        const plan=planPaintedFields(this.game,cells,0,this.fieldTrimCells??=new Map());
+        if(plan.fields.length){
+          const seeds=this.game.tribe(0).seeds||0,why=paintRefusalSummary(plan).replace(/^\d+ blocked cells?: /,'');
+          this.fieldTrim=plan;this.fieldNote=`${plan.seeds} seeds${seeds<plan.seeds?` · only ${Math.floor(seeds)} in store`:''}${why?` · ${groundWord(why)} left out`:''}`;
+          this.view.setGhost(null,0,0,0,false);this.view.setFieldSheet?.(plantedCells(plan),true);this.game.state.placeIssue=null;this.ghostPos.x=x;this.ghostPos.z=z;return;
+        }
+      }
+    }
     if(type==='farm'&&this.plotStart&&plotDragIntent(this.plotPointerStart,this.pointer,this.plotStart,g)&&(Math.abs(g.x-this.plotStart.x)>BUILDINGS.farm.w*3||Math.abs(g.z-this.plotStart.z)>BUILDINGS.farm.d*3||this.dragNeedsTrim(dragStart!,g))){
       const plan=planFieldArea(this.game,dragStart!,g,0,{merge:true});
       if(plan.tiles.length>1){
-        this.fieldArea=plan;this.fertilityCellsKey='';this.view.setLinePreview(plan.tiles.map(t=>({x:t.x,z:t.z,y:this.game.height(t.x,t.z),ok:!t.issue,w:t.w,d:t.d,green:t.fertility??undefined,reason:t.issue??undefined})));
+        this.fieldArea=plan;this.fertilityCellsKey='';const open=plan.tiles.filter(t=>!t.issue);sheet=(open.length?open:plan.tiles).map(t=>({x:t.x,z:t.z,w:t.w,d:t.d,green:t.fertility??undefined}));sheetOk=open.length>0;
         const fert=fertilityPreview(this.game,{x:(this.plotStart.x+g.x)/2,z:(this.plotStart.z+g.z)/2,w:Math.abs(g.x-this.plotStart.x),d:Math.abs(g.z-this.plotStart.z)});
         const key=`area${plan.valid}/${plan.tiles.length}/${plan.seeds}/${fieldRefusalSummary(plan)}`;
-        if(key!==this.plotPreviewKey){this.plotPreviewKey=key;this.game.banner(`${plan.valid}/${plan.tiles.length} fields · ${plan.seeds} seeds${plan.trimmed?' · blocked ground trimmed':''}${fert.summary?` · ${fertilityText(fert)}`:''}${plan.valid<plan.tiles.length?` · red plots: ${fieldRefusalSummary(plan)}`:''}`,4);}
+        if(key!==this.plotPreviewKey){this.plotPreviewKey=key;this.game.banner(`${plan.valid}/${plan.tiles.length} fields · ${plan.seeds} seeds${plan.trimmed?' · blocked ground trimmed':''}${fert.summary?` · ${fertilityText(fert)}`:''}${plan.valid<plan.tiles.length?` · left out: ${fieldRefusalSummary(plan)}`:''}`,4);}
       }
     }
     this.fieldSnap=null;
@@ -1459,18 +1480,15 @@ export class Engine {
       if(note!==this.slopeNoteKey){this.slopeNoteKey=note;if(sa&&(sa.tier!=='level'||!sa.ok||(v2&&(sa.tags?.length||sa.terrace?.k&&sa.terrace.k!=='none'))))this.game.banner(note,3);}
     }
     if(type==='farm'&&!this.fieldArea){
-      // fertility gradient: each 2 m cell of the plot is greener the more fertile it is; the whole plot goes red only when it is refused (the banner says why)
-      const size=this.plotSize??{w:BUILDINGS.farm.w,d:BUILDINGS.farm.d},key=`${x.toFixed(1)}|${z.toFixed(1)}|${size.w}|${size.d}|${issue?1:0}|${this.game.state.paused?1:0}`;
-      if(key!==this.fertilityCellsKey){
-       this.fertilityCellsKey=key;const fp=fertilityPreview(this.game,{x,z,w:size.w,d:size.d}),cw=size.w/fp.columns,cd=size.d/fp.rows,pts:{x:number;z:number;y:number;ok:boolean;w:number;d:number;green?:number;reason?:string}[]=[];
-       fp.cells.forEach((c,k)=>{if(!c)return;const px=x+(((k%fp.columns)+.5)/fp.columns-.5)*size.w,pz=z+((Math.floor(k/fp.columns)+.5)/fp.rows-.5)*size.d;pts.push({x:px,z:pz,y:this.game.height(px,pz),ok:!issue,w:cw,d:cd,green:c.greenness,reason:issue??undefined});});
-       this.view.setLinePreview(pts);
-      }
+      // one sheet over the plot, a little greener where the soil is richer; red only when the plot as a whole is refused (the card says why)
+      const size=this.plotSize??{w:BUILDINGS.farm.w,d:BUILDINGS.farm.d},fp=fertilityPreview(this.game,{x,z,w:size.w,d:size.d}),cw=size.w/fp.columns,cd=size.d/fp.rows;
+      sheet=fp.cells.map((c,k)=>({x:x+(((k%fp.columns)+.5)/fp.columns-.5)*size.w,z:z+((Math.floor(k/fp.columns)+.5)/fp.rows-.5)*size.d,w:cw,d:cd,green:c?.greenness}));sheetOk=!issue;
     }
     this.ghostPos.x = x;
     this.ghostPos.z = z;
+    if(type==='farm'){if(this.fieldArea&&sheetOk)this.game.state.placeIssue=null;this.view.setGhost(null,0,0,0,false);this.view.setFieldSheet?.(sheet,sheetOk);return;} // the field is its own preview: one sheet on the land
     const bridge=type==="bridge"?(this.bridgeSpan??planTeamBridge(this.game,0,x,z)):null;
-    this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, type === "farm" ? soilQuality(this.game,x,z) : undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns(),this.placementTier());
+    this.view.setGhost(type, x, z, bridge?bridgeHeight(this.game,bridge,x,z):type==='fibreWorkshop'?fibreWorkshopPlacementLevel(this.game,x,z):this.game.height(x, z), !issue, undefined,bridge,this.plotSize,type==='gate'?this.gateFacing:undefined,type==='watchtower'?towerBuildConfiguration(this.game,0):undefined,this.placementTurn(),this.placementTurns(),this.placementTier());
     if(this.game.state.forces!==undefined){const dm=this.forcesPlacementDims(type);this.view.setForcesGhost(this.game,{type,x,z,w:dm.w,d:dm.d,bridge});} // F8 ghost overlays
   }
   /** F8: the footprint the ghost is drawn at (plot size, size tier, quarter turn). */
@@ -2165,7 +2183,7 @@ export class Engine {
       const sections=type&&linearStructure(type)&&this.plotStart?joinedConstructionLine(this.game.state.buildings,type,this.plotStart,this.ghostPos).length:1;
       const materials=cost?Object.entries(cost).filter(([,amount])=>amount>0).map(([kind,amount])=>`${amount*sections} ${kind==='wood'?'logs':kind}`).join(' · '):'';
       const capacity=type==='pen'?penPlacementSummary(this.game,this.ghostPos,this.forcesPlacementDims('pen'))+' · ':'';
-      const summary=this.drawnWall&&!this.drawnWall.issue?drawnWallText(this.drawnWall)+(this.drawnWall.note?` · ${this.drawnWall.note}`:''):type?`${capacity}${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
+      const summary=this.fieldNote&&type==='farm'?this.fieldNote:this.drawnWall&&!this.drawnWall.issue?drawnWallText(this.drawnWall)+(this.drawnWall.note?` · ${this.drawnWall.note}`:''):type?`${capacity}${sections>1?sections+' sections · ':''}${materials||'Labor only'}`:undefined;
       this.hud({...this.game.snapshot(),muted:this.audio?.settings?.muted??this.game.muted,plotSummary:summary});
     } catch (err) {
       console.error(err);

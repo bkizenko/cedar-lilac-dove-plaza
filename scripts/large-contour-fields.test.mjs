@@ -41,7 +41,7 @@ test('one field can employ more than12 actual farmers without creating workers o
 });
 test('seed preview matches the real action; throttled dragging still refreshes the exact final click',()=>{
  const g=fixture();g.state.placing='farm';g.tribe(0).seeds=0;let ground={x:0,z:0},green=null,calls=0;const original=g.placementIssue.bind(g);g.placementIssue=(...a)=>{calls++;return original(...a);};
- const e=Object.create(Engine.prototype);Object.assign(e,{game:g,placementHistory:[],pointer:{x:0,y:0},plotStart:null,plotPointerStart:null,plotWidth:2,plotDepth:1,ghostPos:{x:0,z:0},view:{groundAt:()=>ground,setLinePreview(){},setFieldSnap(){},setGhost(...a){green=a[4];}},pushHud(){}});
+ const e=Object.create(Engine.prototype);Object.assign(e,{game:g,placementHistory:[],pointer:{x:0,y:0},plotStart:null,plotPointerStart:null,plotWidth:2,plotDepth:1,ghostPos:{x:0,z:0},view:{groundAt:()=>ground,setLinePreview(){},setFieldSnap(){},setGhost(){},setFieldSheet(p,ok){if(p.length)green=ok;}},pushHud(){}});
  e.updateGhost(true);assert.equal(green,false);assert.equal(g.state.placeIssue,fieldSeedIssue(0,8));assert.equal(g.placeBuilding('farm',0,0,0,e.plotSize),false);
  const before=calls;for(let i=0;i<40;i++)e.updateGhost();assert.equal(calls,before,'no repeated full-area survey within preview interval');
  g.tribe(0).seeds=100;ground={x:20,z:20};e.leftClick(0,0,false);const b=g.state.buildings.at(-1);assert.ok(b);assert.ok(Math.abs(b.x-20)<.5&&Math.abs(b.z-20)<.5,'final click places the field (edge snapping may nudge it, 93bbf13b)');assert.equal(g.tribe(0).seeds,92);assert.equal(green,true);
