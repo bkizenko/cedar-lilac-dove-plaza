@@ -1,0 +1,10 @@
+scripts/eras-iron.test.mjs
+scripts/eras-writing.test.mjs
+scripts/eras-steam.test.mjs
+scripts/wealth.test.mjs
+scripts/deals.test.mjs
+scripts/civs-save.test.mjs
+scripts/save-roundtrip-defaults.test.mjs
+scripts/hearth-contrast.test.mjs
+scripts/colourblind-status.test.mjs
+scripts/start-options.test.mjs
