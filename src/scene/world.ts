@@ -2768,7 +2768,7 @@ export class WorldView {
   setGrowHint(way:readonly DrapePiece[],to:DrapePiece|null){
     const g=this.ghostGame;if(!g||!way.length){if(this.growHint){this.growHint.way.set([],true,()=>0);this.growHint.to.set([],true,()=>0);}return;}
     const h=this.growHint??={way:new FieldDrape(this.scene),to:new FieldDrape(this.scene)},y=(x:number,z:number)=>g.height(x,z);
-    h.way.set(way,false,y);h.to.set(to?[to]:[],true,y);this.growHintUntil=performance.now()+6000;
+    h.way.set(way,false,y);h.to.set(to?[to]:[],true,y);this.growHintUntil=performance.now()+9000;
   }
   private roadLayer:RoadLayer|null=null;
   /** The road being drawn, laid on the land. Null clears. */

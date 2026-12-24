@@ -26,7 +26,7 @@ export type GrowOption={kind:GrowKind;/** null: it can be done, or will be once 
 type Wishing=Building&{growWish?:GrowWish};type Hand=Unit&{fetchFor?:number};
 const over=(a:GrowRect,b:GrowRect,m:number)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+m-1e-6&&Math.abs(a.z-b.z)<(a.d+b.d)/2+m-1e-6;
 const a=(name:string)=>/^[aeiou]/i.test(name)?`An ${name}`:`A ${name}`;
-function nodesIn(g:Game,b:Building,to:GrowRect){const near=(n:ResourceNode)=>n.amount>0&&Math.abs(n.x-to.x)<to.w/2+.6&&Math.abs(n.z-to.z)<to.d/2+.6;return b.type==='farm'?[]:[...g.state.trees.filter(near),...g.state.stones.filter(near),...g.state.forage.filter(near)];}
+function nodesIn(g:Game,b:Building,to:GrowRect){const r=Math.max(to.w,to.d)*.38+1.1,near=(n:ResourceNode)=>n.amount>0&&(Math.abs(n.x-to.x)<to.w/2+.6&&Math.abs(n.z-to.z)<to.d/2+.6||Math.hypot(n.x-to.x,n.z-to.z)<r);return b.type==='farm'?[]:[...g.state.trees.filter(near),...g.state.stones.filter(near),...g.state.forage.filter(near)];}
 /** Ask a placement question as if these trees and stones were already gone. */
 function without<T>(nodes:ResourceNode[],ask:()=>T):T{const had=nodes.map(n=>n.amount);for(const n of nodes)n.amount=0;try{return ask();}finally{nodes.forEach((n,i)=>{n.amount=had[i];});}}
 /** The buildings that stand on or hard against the ground asked for, and a short name for the first. */
