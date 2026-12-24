@@ -1,0 +1,52 @@
+{
+  "seed": 2012,
+  "yearSeconds": 600,
+  "start": {
+    "time": 0,
+    "population": 5
+  },
+  "end": {
+    "time": 1586,
+    "population": 16,
+    "readyFood": 400.3,
+    "totalFood": 475.1,
+    "reserveSeconds": 736.4,
+    "waterLiters": 102.6,
+    "villageMouths": 16,
+    "villageExposed": 0,
+    "villageMaxHunger": 0,
+    "awayMaxHunger": 0,
+    "defenders": 0,
+    "foodJobs": 1,
+    "produced": 396,
+    "consumed": 512.2,
+    "spoiled": 55.8
+  },
+  "sampleCount": 90,
+  "finalStrictReloadObserved": false,
+  "lowestReadyFood": {
+    "time": 819.2,
+    "population": 8,
+    "readyFood": 25.6,
+    "totalFood": 148.4,
+    "reserveSeconds": 84.8,
+    "waterLiters": 48.8,
+    "villageMouths": 8,
+    "villageExposed": 0,
+    "villageMaxHunger": 0,
+    "awayMaxHunger": 0,
+    "defenders": 0,
+    "foodJobs": 5,
+    "produced": 108,
+    "consumed": 217.9,
+    "spoiled": 31.2
+  },
+  "firstRisingVillageAdults": null,
+  "windows": {
+    "emptyReadyFood": [],
+    "villageHunger": [],
+    "awayHunger": []
+  },
+  "recordedFatalEvents": [],
+  "inferredDeaths": {}
+}
