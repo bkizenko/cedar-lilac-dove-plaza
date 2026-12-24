@@ -1,0 +1,23 @@
+typecheck	ok
+ladder-methods.test.mjs	ok	# pass 4
+deals.test.mjs	ok	# pass 12
+wild-craft-control.test.mjs	FAILED
+wild-craft-control.test.mjs	not ok 4 - a loaded rack is collected by a typed command and the dry batch comes home
+wild-craft-control.test.mjs	  ---
+wild-craft-control.test.mjs	  duration_ms: 13061.444605
+wild-craft-control.test.mjs	  type: 'test'
+wild-craft-control.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft-control.test.mjs:40:1'
+wild-craft-control.test.mjs	  failureType: 'testCodeFailure'
+wild-craft-control.test.mjs	  error: |-
+wild-craft-control.test.mjs	    The expression evaluated to a falsy value:
+wild-craft-control.test.mjs	    
+wild-craft-control.test.mjs	      assert.ok((foodInventory(g.tribe(0)).driedBerries||0)>=2.99)
+wild-craft-control.test.mjs	    
+wild-craft-control.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft-control.test.mjs	  name: 'AssertionError'
+wild-craft-control.test.mjs	  expected: true
+wild-craft-control.test.mjs	  actual: false
+hide-preparation.test.mjs	ok	# pass 3
+rival-food-processing.test.mjs	ok	# pass 5
+age-iron-buildings.test.mjs	ok	# pass 10
+salt-uses.test.mjs	ok	# pass 14
