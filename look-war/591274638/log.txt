@@ -1,0 +1,59 @@
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console ground spot {"x":134,"z":150}
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console drill {"accepted":true,"reason":"16 drilling until you stop them","sequence":1,"stateRevision":1,"epoch":2}
+console Failed to load resource: the server responded with a status of 404 ()
+console Sparring/Sparring/Shooting at the butts/Sparring/Sparring/Sparring/Shooting at the butts/Sparring/Sparring/Sparring/Shooting at the butts/Sparring/Sparring/Sparring/Shooting at the butts/Sparring 4
+console Failed to load resource: the server responded with a status of 404 ()
+console canvas absolute inset-0 size-full tou 1440 -1 | pointer-events-none absolute i 1440 991 |  160 25600 shots 4
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step/Marching in step 0
+console Failed to load resource: the server responded with a status of 404 ()
+console canvas absolute inset-0 size-full tou 1440 -1 | pointer-events-none absolute i 1440 991 |  160 25600 shots 0
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up 0
+console Failed to load resource: the server responded with a status of 404 ()
+console canvas absolute inset-0 size-full tou 1440 -1 | pointer-events-none absolute i 1440 0 |  160 25600 shots 0
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up/Forming up 0
+console Failed to load resource: the server responded with a status of 404 ()
+console canvas absolute inset-0 size-full tou 1440 -1 | pointer-events-none absolute i 1440 0 |  160 25600 shots 0
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console guard {"accepted":true,"reason":"16 standing guard here","sequence":2,"stateRevision":2,"epoch":2}
+console Standing watch 3,9 / Standing watch 4,10 / Standing watch 6,12 / Watching the gate -23,3 / Standing watch 1,10 / Watching the gate 2,22 / Standing watch 4,9 / Standing watch 6,10 / Watching the gate -2,23 / Standing watch 1,9 / Standing watch 3,10 / Standing watch 4,12 / Standing watch 6,9 / Watchin
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console gates true,true
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
+console Failed to load resource: the server responded with a status of 404 ()
