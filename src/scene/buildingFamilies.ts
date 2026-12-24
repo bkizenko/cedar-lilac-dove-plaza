@@ -84,7 +84,7 @@ const longhouse:Generator=(ctx,r)=>{
  * on mushroom stones against damp and rodents, ladder, thatch or shingle. */
 const granary:Generator=(ctx,r)=>{
  const parts:Part[]=[],{w,d}=ctx.footprint,round=ctx.era<=1&&chance(r,.4),nx=pick(r,[2,3]),nz=pick(r,[2,3]);
- const BW=w*range(r,.5,.66),BD=d*range(r,.46,.62),lift=range(r,.55,.75),bodyH=range(r,1.3,1.9);
+ const BW=w*range(r,.5,.66),BD=d*range(r,.46,.62),lift=range(r,.38,.5),bodyH=range(r,1.3,1.9);
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=-BW/2+.2+i*(BW-.4)/(nx-1),z=-BD/2+.2+j*(BD-.4)/(nz-1);
   parts.push(part('cylinder','stone',[.42,lift-.1,.2],[x,0,z],2,undefined,6),part('cylinder','stone',[.58,.1,.58],[x,lift-.1,z],1,undefined,8));}
  parts.push(part('box','woodDark',[BW+.15,.14,BD+.15],[0,lift,0],2));

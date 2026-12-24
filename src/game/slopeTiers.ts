@@ -23,26 +23,24 @@ export const SLOPE_TIERS:readonly SlopeTier[]=['level','moderate','steep','sever
 export const SLOPE_FOUNDATIONS:readonly FoundationKind[]=['none','pad','terrace','stilts','dugout','outcrop','strips'];
 
 /** Per class: mean-slope ceilings (degrees) of level / moderate / steep; fall scale k; largest footprint (m2) allowed on a steep
- *  tier; whether a post platform is acceptable (never for fire/kiln work); severe-tier exception. */
-type Profile={level:number;moderate:number;steep:number;fallK:number;steepMaxArea:number;stilts:boolean;severe?:'light'|'dugout'|'outcrop'};
+ *  tier; severe-tier exception. */
+type Profile={level:number;moderate:number;steep:number;fallK:number;steepMaxArea:number;severe?:'light'|'dugout'|'outcrop'};
 export const CLASS_PROFILES:Record<Exclude<SlopeClass,'exempt'>,Profile>={
- dwelling:{level:5,moderate:15,steep:25,fallK:1,steepMaxArea:70,stilts:true,severe:'dugout'},
- shelter:{level:5,moderate:14,steep:22,fallK:1,steepMaxArea:40,stilts:true},
- light:{level:6,moderate:16,steep:28,fallK:1.2,steepMaxArea:24,stilts:true,severe:'light'},
- workshop:{level:4,moderate:15,steep:26,fallK:1.4,steepMaxArea:160,stilts:false},
- storage:{level:3,moderate:14,steep:23,fallK:1.3,steepMaxArea:400,stilts:false},
- civic:{level:3,moderate:12,steep:20,fallK:1.1,steepMaxArea:320,stilts:false},
- wonder:{level:2,moderate:10,steep:17,fallK:1,steepMaxArea:1600,stilts:false},
- tower:{level:5,moderate:14,steep:25,fallK:1,steepMaxArea:36,stilts:false,severe:'outcrop'},
- field:{level:5,moderate:14,steep:40,fallK:3,steepMaxArea:400,stilts:false},
- dock:{level:4,moderate:10,steep:18,fallK:.6,steepMaxArea:60,stilts:true},
+ dwelling:{level:5,moderate:15,steep:25,fallK:1,steepMaxArea:70,severe:'dugout'},
+ shelter:{level:5,moderate:14,steep:22,fallK:1,steepMaxArea:40},
+ light:{level:6,moderate:16,steep:28,fallK:1.2,steepMaxArea:24,severe:'light'},
+ workshop:{level:4,moderate:15,steep:26,fallK:1.4,steepMaxArea:160},
+ storage:{level:3,moderate:14,steep:23,fallK:1.3,steepMaxArea:400},
+ civic:{level:3,moderate:12,steep:20,fallK:1.1,steepMaxArea:320},
+ wonder:{level:2,moderate:10,steep:17,fallK:1,steepMaxArea:1600},
+ tower:{level:5,moderate:14,steep:25,fallK:1,steepMaxArea:36,severe:'outcrop'},
+ field:{level:5,moderate:14,steep:40,fallK:3,steepMaxArea:400},
+ dock:{level:4,moderate:10,steep:18,fallK:.6,steepMaxArea:60},
 };
 /** Fall across the footprint (metres, scaled by the class k and by footprint size beyond a 5.4 m hut): level / moderate / steep ceilings. */
 export const FALL_LIMITS=[.5,1.8,3.5] as const;
 /** A ledge steeper than this between neighbouring samples is a cliff face: severe whatever the mean says. */
 export const SEVERE_FROM_STEP_DEGREES=50;
-/** Mean slope from which a post platform is offered beside the terrace (and then wins when cheaper). */
-export const STILTS_FROM_DEGREES=18;
 
 const CLASS_OF:Partial<Record<BldType,SlopeClass>>={
  hut:'dwelling',house:'dwelling',
@@ -135,14 +133,14 @@ export function tierFor(cls:Exclude<SlopeClass,'exempt'>,s:SiteSurvey,kind:Groun
  return SLOPE_TIERS[Math.max(bySlope,byFall,s.maxStepDeg>SEVERE_FROM_STEP_DEGREES?3:0)];
 }
 const TIER_WORD:Record<SlopeTier,string>={level:'Level site',moderate:'Needs levelling',steep:'Terrace and wall',severe:'Too steep'};
-const KIND_WORD:Record<FoundationKind,string>={none:'Level site',pad:'Needs levelling',terrace:'Terrace and wall',stilts:'Posts on steep ground',dugout:'Cut into the slope',outcrop:'Footing on the outcrop',strips:'Terraced strips'};
+const KIND_WORD:Record<FoundationKind,string>={none:'Level site',pad:'Needs levelling',terrace:'Terrace and wall',stilts:'Low posts',dugout:'Cut into the slope',outcrop:'Footing on the outcrop',strips:'Terraced strips'};
 /** Is the footprint on a marsh or a low bank beside water (pile-dwelling country)? `wetland` is the ecological province; otherwise any ground within 3 m of the footprint that lies less than 0.6 m above the water. */
 export function floodSite(height:(x:number,z:number)=>number,water:(x:number,z:number)=>number,x:number,z:number,w:number,d:number,wetland=false){
  if(wetland)return true;const r=Math.max(w,d)/2+3;
  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(height(px,pz)-water(px,pz)<.6)return true;}
  return false;
 }
-const FOUNDATION_TEXT:Record<FoundationKind,string>={none:'bare ground',pad:'levelled pad with a kerb',terrace:'stepped terrace and drystone retaining wall',stilts:'post platform',dugout:'dugout cut into the slope',outcrop:'footing keyed into the rock',strips:'terraced field strips'};
+const FOUNDATION_TEXT:Record<FoundationKind,string>={none:'bare ground',pad:'levelled pad with a kerb',terrace:'stepped terrace and drystone retaining wall',stilts:'low posts, knee high',dugout:'dugout cut into the slope',outcrop:'footing keyed into the rock',strips:'terraced field strips'};
 export const foundationText=(k:FoundationKind)=>FOUNDATION_TEXT[k];
 /** Classes that historically stand on piles where the ground floods: dwellings and light shelters, never fire or kiln work, never civic stone. */
 export const pileDwellingClass=(cls:string,type:string)=>(cls==='dwelling'||cls==='light'||cls==='shelter')&&!FIRE.has(type);
@@ -155,16 +153,15 @@ function candidates(cls:Exclude<SlopeClass,'exempt'>,tier:SlopeTier,type:string,
  if(cls==='dock')return['stilts'];
  if(tier==='moderate')return['pad'];
  if(tier==='steep'){
-  if(cls==='light')return['stilts'];
+  if(cls==='light')return['terrace'];
   const out:FoundationKind[]=['terrace'];
-  // timber pole platforms are for small, light buildings on really steep ground; below 18 degrees a terrace is the sounder job
-  if(p.stilts&&!FIRE.has(type)&&s.meanSlopeDeg>=STILTS_FROM_DEGREES)out.push('stilts');
+  // dry hillsides are always cut and walled: nobody lives or stores food on tall poles
   if(cls==='dwelling'&&isDiggableRock(g)&&s.meanSlopeDeg>=10)out.push('dugout');
   if(cls==='tower'&&isOutcrop(g))out.push('outcrop');
   return out;
  }
  // severe: only the three exceptions
- if(p.severe==='light')return s.meanSlopeDeg<=35&&s.maxStepDeg<=60?['stilts']:[];
+ if(p.severe==='light')return s.meanSlopeDeg<=35&&s.maxStepDeg<=60?['terrace']:[];
  if(p.severe==='dugout')return isDiggableRock(g)&&s.meanSlopeDeg<=50?['dugout']:[];
  if(p.severe==='outcrop')return isOutcrop(g)&&s.meanSlopeDeg<=55?['outcrop']:[];
  return[];

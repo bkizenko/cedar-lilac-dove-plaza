@@ -46,14 +46,14 @@ test('civic and storage buildings: a big hall on a steep hillside is refused, a 
 });
 test('foundations: pad, terrace, stilts, dugout, outcrop each chosen where they belong',()=>{
   assert.equal(hut(10).foundation,'pad');assert.equal(hut(2).foundation,'none');
-  assert.equal(hut(15).foundation,'terrace');assert.equal(hut(22).foundation,'stilts');
+  assert.equal(hut(15).foundation,'terrace');assert.equal(hut(22).foundation,'terrace','a steep dry hillside is cut and walled, never built on poles');
   for(const fire of['kiln','oven','forge','smokehouse','hearth','potter'])for(const d of[12,16])assert.ok(at(fire,d,4,4).foundation!=='stilts',fire);
   assert.equal(at('kiln',15,4,4).foundation,'terrace');
   const d=hut(35,{ground:SAND});assert.ok(d.ok&&d.foundation==='dugout'&&d.tier==='severe');assert.match(d.label,/Cut into the slope/);
   assert.ok(!hut(35,{ground:GRANITE}).ok,'granite cannot be dug with antler and stone');assert.ok(!hut(35,{ground:SHALE}).ok);
   assert.equal(hut(22,{ground:SAND}).foundation==='dugout'||['terrace','stilts'].includes(hut(22,{ground:SAND}).foundation),true);
   const tower=at('watchtower',40,4,4,{ground:GRANITE});assert.ok(tower.ok&&tower.foundation==='outcrop');assert.ok(!at('watchtower',40,4,4).ok,'no outcrop no tower');
-  const lean=at('dryrack',30,4,3);assert.ok(lean.ok&&lean.foundation==='stilts','a lean-to rack can stand on a severe slope');assert.ok(!at('dryrack',42,4,3).ok);
+  const lean=at('dryrack',30,4,3);assert.ok(lean.ok&&lean.foundation==='terrace','a lean-to rack can stand on a severe slope');assert.ok(!at('dryrack',42,4,3).ok);
   assert.ok(!at('dryrack',30,8,8).ok,'only light small structures');assert.ok(!at('townhall',30,10,10,{ground:SAND}).ok);
   assert.ok(!hut(35,{ground:SAND}).issue,'dugout is not a refusal');
 });
@@ -95,7 +95,8 @@ test('foundation geometry: every box reaches the terrain beneath it; no floating
       assert.ok(bottom<=ground+1e-6,`${kind}/${b.kind} floats: bottom ${bottom.toFixed(2)} above ground ${ground.toFixed(2)}`);assert.ok(b.height>0&&b.length>0&&b.width>0);
       if(b.kind!=='portal')assert.ok(top<=level+1e-6,`${kind}/${b.kind} pokes through the floor`);}
   }
-  assert.ok(foundationBoxes('stilts',{x:0,z:0,w:W,d:D},{height:H,level,downhill:down}).some(b=>b.kind==='post'),'stilts have posts');
+  const steep=foundationBoxes('stilts',{x:0,z:0,w:W,d:D},{height:H,level,downhill:down});assert.ok(steep.some(b=>b.kind==='wall')&&!steep.some(b=>b.kind==='post'),'older saves on a steep slope get a closed footing, not tall posts');
+  const gentle=tilt(4);assert.ok(foundationBoxes('stilts',{x:0,z:0,w:W,d:D},{height:gentle,level:gentle(0,0)+.5,downhill:down}).some(b=>b.kind==='post'),'low posts on gentle wet ground');
   assert.ok(foundationBoxes('terrace',{x:0,z:0,w:W,d:D},{height:H,level,downhill:down,fall:2.2}).some(b=>b.kind==='apron'),'terraces step down');
   assert.deepEqual(foundationBoxes('none',{x:0,z:0,w:W,d:D},{height:H,level,downhill:down}),[]);
   const flat=foundationBoxes('pad',{x:0,z:0,w:W,d:D},{height:()=>10,level:10.03,downhill:down});assert.equal(flat.length,0,'level ground gets no podium');
@@ -200,7 +201,7 @@ test('post platforms are never chosen below 18 degrees on dry ground, for any cl
     const a=at(type,deg,5.4,5.2);assert.notEqual(a.foundation,'stilts',`${type} at ${deg} degrees must not be on posts on dry ground`);
   }
   for(const deg of[0,3,6,10,14])assert.ok(['none','pad'].includes(hut(deg).foundation),`hut ${deg}: ${hut(deg).foundation}`);
-  assert.equal(hut(22).foundation,'stilts','the steep tier still offers a platform for a hut');
+  assert.equal(hut(22).foundation,'terrace','the steep tier is terraced too');
 });
 test('pile dwellings: posts on marsh or a low bank for dwellings and shelters only, whatever the tilt; never for kilns, stores, halls',()=>{
   for(const deg of[0,3,8]){const a=at('hut',deg,5.4,5.2,{flood:true});assert.equal(a.foundation,'stilts',`hut ${deg}`);assert.match(a.label,/Pile dwelling/);assert.ok(a.ok&&a.extraWood>0);}
@@ -219,8 +220,8 @@ test('floor level: cut and fill takes the mean ground on level/pad sites, an uph
   assert.equal(F('pad',12,10,undefined,undefined),12.03,'no mean known (classic kit): highest, as before');
   assert.equal(F('pad',12,10,11.9,11),11.9-FOUNDATION_RULES.doorBuryMetres+.03,'an uphill door lifts the floor to meet it');
   assert.equal(F('pad',12,10,10.2,11),11.03,'a downhill door keeps the mean (steps down)');
-  assert.equal(F('terrace',12,10,undefined,11),11.03,'a terrace is a cut bench: half the fall');assert.equal(F('terrace',12,10),12.03);assert.equal(F('stilts',12,10,undefined,11),12.03);assert.equal(F('outcrop',12,10,undefined,11),12.03);
-  assert.equal(F('stilts',12,10,undefined,11,.9),12.93,'pile dwellings stand clear of the flood line');
+  assert.equal(F('terrace',12,10,undefined,11),11.03,'a terrace is a cut bench: half the fall');assert.equal(F('terrace',12,10),12.03);assert.equal(F('stilts',12,10,undefined,11),11.03);assert.equal(F('outcrop',12,10,undefined,11),12.03);
+  assert.ok(Math.abs(F('stilts',10.4,10,undefined,10.2,.5)-10.73)<1e-9,'pile dwellings stand knee high over the ground');
 });
 const planOf=(type,civ,era=1,w=5.4,d=5.2)=>groundPlanOf(variantSpec(carvedVariantFor({worldSeed:4,type,id:5,era,footprint:{w,d},settlementSeed:0,...(civ?{skin:presetSkin(civ)}:{})})));
 test('ground plan: read from the real generated spec - walls for huts and houses, legs for the staddle granary, no empty plan',()=>{
@@ -239,7 +240,7 @@ test('footings follow the real wall outline and stand clear of the posts: a ring
   for(const b of boxes){assert.ok(b.y-b.height/2<=H(b.x,b.z)+1e-6,'sunk into the ground');assert.ok(b.y+b.height/2<=level+.02-.02+1e-6,'below the floor');assert.ok(b.width<=FOUNDATION_RULES.footingThickness+1e-9,'small');}
   assert.equal(foundationBoxes('none',{x:0,z:0,w:5.4,d:5.2},{height:()=>10,level:10.03,downhill:{x:0,z:1},plan:hut}).length,0,'flat ground: no footing at all');
   // stilts: squared posts on stone pads, thick enough to read as timber
-  const st=foundationBoxes('stilts',{x:0,z:0,w:5.4,d:5.2},{height:tilt(22),level:11.5,downhill:{x:-1,z:0},plan:hut}),posts=st.filter(b=>b.kind==='post'),pads=st.filter(b=>b.kind==='footing');
+  const st=foundationBoxes('stilts',{x:0,z:0,w:5.4,d:5.2},{height:tilt(4),level:tilt(4)(0,0)+.5,downhill:{x:-1,z:0},plan:hut}),posts=st.filter(b=>b.kind==='post'),pads=st.filter(b=>b.kind==='footing');
   assert.ok(posts.length>=4&&pads.length===posts.length,'every post stands on a stone pad');assert.ok(posts.every(b=>b.width>=.3),'posts are not spindly');assert.ok(st.some(b=>b.kind==='beam'));
 });
 
