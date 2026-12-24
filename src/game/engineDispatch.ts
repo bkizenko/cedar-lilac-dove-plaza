@@ -3,7 +3,7 @@ import {introduceEveryone} from './societyRelations';
 import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
-import {formationOf} from './combatDoctrine';
+import {formUp} from './formUp';
 import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
 import {answerDefeat} from './capitulation';
 import {requestArmor} from './armorRequests';
@@ -301,10 +301,7 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'form-up':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);
-    if(!setPreferredFormation(g,command.formation))return no('Formations are not available in this save');
-    const still=units.filter(u=>['hold','idle'].includes(u.order)&&!u.drilling);
-    if(still.length>=4){let x=0,z=0,sx=0,sz=0;for(const u of still){x+=u.x;z+=u.z;sx+=Math.sin(u.facing);sz+=Math.cos(u.facing);}x/=still.length;z/=still.length;const l=Math.hypot(sx,sz)||1;g.clearSelect();for(const u of still)g.selectEntity(u,true);g.issueMove(x+sx/l*2,z+sz/l*2);g.clearSelect();for(const u of units)g.selectEntity(u,true);}
-    else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=command.formation;}
+    if(!formUp(g,units,command.formation))return no('Formations are not available in this save');
     return{accepted:true,reason:'Formation set'};
    }
    case 'attack-town':{
