@@ -1,0 +1,8 @@
+scripts/battle-sandbox.test.mjs
+scripts/battle.test.mjs
+scripts/raid-fight.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/save-roundtrip-defaults.test.mjs
+scripts/save-roundtrip-legacy.test.mjs
+scripts/wonder-founding.test.mjs
+scripts/wonder-kit.test.mjs
