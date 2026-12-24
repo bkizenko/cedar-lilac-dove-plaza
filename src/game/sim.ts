@@ -1,3 +1,4 @@
+import {callAway,tickCalledUp,workOf} from './calledUp';
 import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
 import {playerCombatant} from './playerCombatSelection';
@@ -6,7 +7,7 @@ import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
-import {reviewStandingGuard} from './autoDefence';
+import {autoGuardWanted,reviewStandingGuard} from './autoDefence';
 import {releaseGuardDuty} from './guardDuty';
 import {tickAdvisors} from './advisors';
 import {productionOwnershipIssue} from './productionOwnership';
@@ -1865,10 +1866,11 @@ export class Game {
     const selected = team===0&&!candidates ? this.selectedUnits() : [];
     const pool = candidates ?? (selected.length ? selected : this.state.units);
     // Those who keep arms at home come first.
-    n+=callUp(this,(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit));
+    const ready=(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit),left0=new Map(ready.map(u=>[u,workOf(u)]));
+    n+=callUp(this,ready);if(!candidates)for(const u of ready)if(!u.reserve)callAway(this,u,left0.get(u)!);
     if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
-    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; this.interruptMission(u); if (!armFromStock(this,u,team)) break; n++; }
+    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; const work=workOf(u);this.interruptMission(u); if (!armFromStock(this,u,team)) break; if(!candidates)callAway(this,u,work);n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
     const left = Math.min(weaponStockTotal(this,team), limit - n);
     if (left > 0) {
@@ -1877,7 +1879,7 @@ export class Game {
         const stores=this.state.buildings.filter(b=>b.team===team&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
         const camp=this.campOf(team);
         far.forEach((u,i)=>{
-          this.interruptMission(u);
+          const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work);
           const spot=stores.length?stores.reduce((a,b)=>Math.hypot(u.x-b.x,u.z-b.z)<Math.hypot(u.x-a.x,u.z-a.z)?b:a):camp;
           const a=i*2.4,r=4+1.4*Math.floor(i/6);
           u.tx=spot.x+Math.cos(a)*r;u.tz=spot.z+Math.sin(a)*r;u.pillage=-1;u.stationOnArrival=true;
@@ -2360,7 +2362,7 @@ export class Game {
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
+    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -7176,7 +7178,7 @@ export class Game {
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
         tickFormations(this,sdt);tickBattle(this,sdt);
         tickGuardDuties(this);
-        tickArmingCall(this);
+        tickArmingCall(this);tickCalledUp(this,autoGuardWanted);
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);

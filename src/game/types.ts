@@ -293,6 +293,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   reserve?:import("./soldierLife").Reserve;
   /** Took the kept arms up for an alarm; puts them away after it. */
   onCall?:true;
+  /** Called to arms with no order yet, and the work to go back to. */
+  called?:import("./calledUp").CalledUp;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
   /** What this fighter was sent at a town to do. */

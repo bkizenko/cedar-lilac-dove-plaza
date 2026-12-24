@@ -122,7 +122,7 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
   <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
   <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
   <IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>
-  <IconBtn label="Defense horn" tip={hallId===null?'Sound horn to repel raiders across the empire':'Sound horn to repel nearby raiders'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
+  <IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
   <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
   <IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
  </nav>;
@@ -283,7 +283,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
     <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
-    <button type="button" className="hw-btn-wide" title={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Arm adults</button></div>
+    <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
    <SquadRow engine={engine} send={send}/>
    {c?.enabled&&<GroupChips groups={c.groups}/>}

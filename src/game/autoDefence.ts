@@ -135,6 +135,8 @@ export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
  if(threat.level<2){if(reserveSeconds(g,team)<R.minReserve)return domestic;return threat.level===1?Math.max(domestic,base,Math.min(Math.ceil(A*R.wariness),Math.ceil(threat.host*.6))):Math.max(domestic,base);}
  return Math.max(base,Math.min(Math.ceil(A*R.warShare),Math.ceil(threat.host*R.hostMargin)));
 }
+/** How many Auto keeps under arms just now. */
+export const autoGuardWanted=(g:Game)=>Math.max(wantedArmed(g,0),standingGuardTarget(g,0));
 const armedNow=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&armed(u)&&u.type!=='leader'&&!isDependent(g,u)).length;
 const count=(g:Game,team:number,type:BldType,finishedOnly=false)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&(!finishedOnly||g.finished(b))).length;
 

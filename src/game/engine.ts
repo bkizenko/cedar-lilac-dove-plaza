@@ -1690,8 +1690,11 @@ export class Engine {
     this.pushHud();
   }
 
+  /** Gather an army: they arm, meet at one spot and stand selected, ready for an order. Without one they go back to work. */
   callToArms() {
+    const picked=this.game.selectedUnits().length>0;
     this.game.callToArms(0);
+    if(!picked&&!this.workerHost){const army=this.game.state.units.filter(u=>u.team===0&&u.hp>0&&u.militia&&u.called);if(army.length){this.game.clearSelect();for(const u of army)this.game.selectEntity(u,true);}}
     this.pushHud();
   }
 
