@@ -7,6 +7,11 @@ import {wonderDef} from './wonderDefs';
 import type {WonderRecord} from './wonderRecords';
 import {CIV_IDS} from '../scene/civStyles';
 import {notifyRuinFind} from './extensions';
+import {bufferable,buildingStore} from './buildingStores';
+import type {ItemKind,ItemStock} from './production';
+import {hasTaskCommitment} from './workCommitments';
+import {isDependent} from './settlement';
+import {supplyApproach,supplyDrops} from './campAnchor';
 
 /** Ruins in the world (pure queries plus a small state): what an abandoned village, a fallen wonder or an older people's site leaves behind.
  *
@@ -61,13 +66,58 @@ export const RUIN_STAGE_WORDS:Record<RuinStage,string>={weathered:'Weathered: ro
 export function ruinClimate(g:Game,x:number,z:number):'arid'|'temperate'|'cold'|'wet'{
  const c=climateAt(g,x,z);return c.temperature<4?'cold':c.humidity>.65?'wet':c.humidity<.3&&c.temperature>14?'arid':'temperate';
 }
-export type RuinView={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;decay:number;stage:RuinStage;climate:'arid'|'temperate'|'cold'|'wet';style:string;was:string;team:number;open:number;left:number;lore:boolean;label:string;words:string};
+export type RuinView={id:number;kind:RuinKind;x:number;z:number;w:number;d:number;yaw:number;seed:number;decay:number;stage:RuinStage;climate:'arid'|'temperate'|'cold'|'wet';style:string;was:string;team:number;open:number;left:number;salvageUnits?:number;lore:boolean;label:string;words:string};
 /** Read model: what the player may see. Own ruins and any ruin on explored ground; finds are counted, not spoiled. */
+function coveredVillageRuin(g:Game,site:RuinSite){
+ return ruinDecay(site,g.state.time)>=1||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-site.x)<b.w/2&&Math.abs(b.z-site.z)<b.d/2);
+}
+function salvageStocks(g:Game,site:RuinSite){
+ if(site.kind!=='village'||site.team!==0||!Number.isSafeInteger(site.src))return [];
+ const store=buildingStore(g,site.src!);
+ if(!store)return [];
+ const source=g.state.buildings.find(b=>b.id===site.src);
+ if(!source||source.hp>0||source.dismantled||source.team!==site.team||source.type!==site.was||
+    source.x!==site.x||source.z!==site.z||coveredVillageRuin(g,site))return [];
+ return [store.outputs,store.inputs];
+}
+const WORKSHOP_SALVAGE_UNITS_PER_TRIP=8;
+function salvageWorkshopStock(g:Game,u:Unit,site:RuinSite){
+ const stocks=salvageStocks(g,site);
+ if(!stocks.length||u.militia||u.emergency||u.demobilizing||u.prisoner||u.escortId!==undefined||
+    u.buildOrder!==undefined||u.constructionQueue||u.drill!=null||u.recalled||isDependent(g,u)||hasTaskCommitment(u))return false;
+ if(!stocks.some(bag=>Object.entries(bag).some(([kind,n])=>bufferable(kind)&&(n??0)>0)))return false;
+ if(!supplyDrops(g,u.team).some(drop=>supplyApproach(g,u,drop)))return false;
+ const cargo:ItemStock={};
+ let remaining=WORKSHOP_SALVAGE_UNITS_PER_TRIP;
+ for(const stock of stocks)for(const kind of Object.keys(stock) as ItemKind[]){
+  if(!bufferable(kind))continue;
+  const amount=Math.min(remaining,stock[kind]??0);
+  if(amount<=0)continue;
+  stock[kind]=(stock[kind]??0)-amount;
+  if(stock[kind]===0)delete stock[kind];
+  cargo[kind]=(cargo[kind]??0)+amount;
+  remaining-=amount;
+ }
+ u.itemCargo=cargo;
+ u.recalled=true;
+ u.stationOnArrival=false;
+ u.node=null;
+ u.target=null;
+ u.order='return';
+ site.dugAt=g.state.time;
+ g.invalidateRoute(u);
+ u.workReason=`Recovered ${WORKSHOP_SALVAGE_UNITS_PER_TRIP-remaining} workshop goods — carrying them home`;
+ g.banner(u.workReason,6);
+ g.onSfx('drop');
+ return true;
+}
 export function ruinViews(g:Game):RuinView[]{
- return ruinsOf(g).filter(s=>g.exploredAt(s.x,s.z)&&!(s.kind==='village'&&(ruinDecay(s,g.state.time)>=1||g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-s.x)<b.w/2&&Math.abs(b.z-s.z)<b.d/2)))).map(s=>{
+ return ruinsOf(g).filter(s=>g.exploredAt(s.x,s.z)&&!(s.kind==='village'&&coveredVillageRuin(g,s))).map(s=>{
   const decay=ruinDecay(s,g.state.time),stage=ruinStage(decay),left=s.loot.filter(l=>!l.taken).length,open=s.loot.filter(l=>!l.taken&&SLOT_RULES[l.slot].open<=decay).length;
   const label=s.kind==='ancient'?'Ancient site':s.kind==='wonder'?`Fallen ${wonderDef(s.was)?.label??'wonder'}`:`Ruined ${s.was}`;
-  return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage]};
+  const salvageUnits=salvageStocks(g,s).reduce((total,stock)=>total+Object.entries(stock)
+   .reduce((n,[kind,amount])=>bufferable(kind)?n+(amount??0):n,0),0);
+  return{id:s.id,kind:s.kind,x:s.x,z:s.z,w:s.w,d:s.d,yaw:s.yaw,seed:s.seed,decay,stage,climate:ruinClimate(g,s.x,s.z),style:s.style,was:s.was,team:s.team,open,left,salvageUnits,lore:s.loot.some(l=>!l.taken&&l.kind==='lore'),label,words:RUIN_STAGE_WORDS[stage]};
  });
 }
 const styleOfTeam=(g:Game,team:number,seed:number)=>skinOfTeam(g.state,team)?.grammar??CIV_IDS[seed%CIV_IDS.length];
@@ -120,10 +170,12 @@ export function tickRuins(g:Game,dt:number){
 export type DigResult={ok:true;kind:LootKind;amount:number;site:number;slot:SlotName}|{ok:false};
 /** A free player worker standing at a ruin takes the next find whose slot has opened. Finite: a find is taken once. */
 export function lootRuins(g:Game,u:Unit):boolean{
- const R=st(g).ruins;if(!R?.enabled||u.team!==0||u.type!=='worker'||u.hp<=0||u.carry>0)return false;
+ const R=st(g).ruins;if(!R?.enabled||u.team!==0||u.type!=='worker'||u.hp<=0||u.carry>0||
+    Object.values(u.itemCargo??{}).some(n=>(n??0)>0))return false;
  for(const site of R.sites){
   if(Math.hypot(u.x-site.x,u.z-site.z)>Math.max(site.w,site.d)/2+RUIN_RULES.lootReach)continue;
   if(site.dugAt!==undefined&&g.state.time-site.dugAt<RUIN_RULES.digCooldown)continue;
+  if(salvageWorkshopStock(g,u,site))return true;
   const decay=ruinDecay(site,g.state.time),find=site.loot.find(l=>!l.taken&&SLOT_RULES[l.slot].open<=decay);
   if(!find)continue;
   find.taken=true;site.dugAt=g.state.time;
