@@ -786,6 +786,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       )
         fail("!obj(u.emergency) || !num(u.emergency.until) || typeof u.emergency.autoArmed !==…");
     }
+    if (u.lame !== undefined && u.lame !== 'leg' && u.lame !== 'hand') delete u.lame;
     if (u.sickUntil !== undefined && !num(u.sickUntil)) fail("u.sickUntil !== undefined && !num(u.sickUntil)");
     if (u.pregnantUntil !== undefined && !num(u.pregnantUntil)) fail("u.pregnantUntil !== undefined && !num(u.pregnantUntil)");
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");

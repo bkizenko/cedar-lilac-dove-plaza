@@ -473,15 +473,17 @@ function atCacheNow(g:Game,u:Unit|undefined,team:number){if(!u)return false;for(
 /** Interruption seam (via pauseCoastalTrade ← interruptMission): a direct order or emergency releases this
  * person from the offer without overwriting the new command. A carried resource load stays physically on the
  * body (it already belongs to the carrier's own society before and after payment); escrow is reconciled by
- * the normal lifecycle (unpaid partner escrow refunded, offer fails if no carrier remains). */
+ * the normal lifecycle. A land shipment must arrive whole before the partner pays. */
 export function pauseTradeNeeds(g:Game,u:Unit){
  const id=u.tradeNeedsId;if(id===undefined)return false;u.tradeNeedsId=undefined;
  const o=g.state.tradeNeeds?.offers.find(o=>o.id===id);if(!o)return true;
  for(const l of o.lines.filter(l=>l.unitId===u.id)){if(TRADE_GOODS[l.kind].cat==='resource'&&u.carryType===l.kind&&u.carry>=l.amount||TRADE_BULK_ITEMS.includes(l.kind)&&(u.itemCargo?.[l.kind as ItemKind]||0)>=l.amount)receipt(g,o,'refunded',u.team,l.kind,l.amount,u.id);else{o.lostAmount+=l.amount;receipt(g,o,'lost',o.from,l.kind,l.amount,u.id);}}
  o.lines=o.lines.filter(l=>l.unitId!==u.id);
- if(o.carriers.includes(u.id)){o.carriers=o.carriers.filter(x=>x!==u.id);o.carriersLost++;}
+ const carrierInterrupted=o.carriers.includes(u.id);
+ if(carrierInterrupted){o.carriers=o.carriers.filter(x=>x!==u.id);o.carriersLost++;}
  o.escorts=o.escorts.filter(x=>x!==u.id);o.ready=o.ready.filter(x=>x!==u.id);note(g,o.from,'interrupted');
- if(!o.carriers.length&&ACTIVE.includes(o.phase)){if(o.phase==='loading'){abort(g,o,'carrier-interrupted');}else{if(!o.paid&&o.get.amount>0)refundEscrow(g,o,'get');finishOffer(g,o,'failed','carrier-interrupted');}}
+ if(carrierInterrupted&&!o.water&&!o.paid&&(o.phase==='loading'||o.phase==='outbound'))abort(g,o,'carrier-interrupted');
+ else if(!o.carriers.length&&ACTIVE.includes(o.phase)){if(o.phase==='loading'){abort(g,o,'carrier-interrupted');}else{if(!o.paid&&o.get.amount>0)refundEscrow(g,o,'get');finishOffer(g,o,'failed','carrier-interrupted');}}
  else if(o.water&&!o.paid&&ACTIVE.includes(o.phase))abort(g,o,'carrier-interrupted');
  return true;}
 export function tradeNeedsDiagnostics(g:Game){const s=g.state.tradeNeeds;return{rules:TRADE_NEEDS_RULES,teams:s?.teams??[],open:(s?.offers||[]).filter(o=>OPEN.includes(o.phase)).length,offers:s?.offers.length??0,receipts:s?.receipts.length??0};}
