@@ -11,7 +11,7 @@ import {fighter,nerveOf,strength} from './battle';
 export const COMMAND_RULES={sight:62,/** fewer than this just fight */least:8,/** share of foot sent round with the riders, and how many foot a host needs for it */wingShare:.22,wingFoot:24,wingOdds:.85,wingOut:15,wingSeconds:22,
  /** the front waits this far off for the wing, beyond a bowshot */pin:19,/** the longest shooting match, by boldness: careful to bold */shoot:[26,16,7],better:1.15,
  /** some stand back, this far behind */reserveShare:.14,reserveFoot:36,reserveBack:12,reserveSeconds:8,shaken:.78,/** the front is closed with at this distance */close:9,
- /** a beaten host gathers and comes again while this much of it stands */again:.4,restSeconds:7} as const;
+ /** a beaten host gathers and comes again while this much of it stands */again:.4,/** and only when plainly beaten: an even fight goes on */lost:.6} as const;
 const R=COMMAND_RULES;
 type Point={x:number;z:number};
 type Task={kind:'round'|'back'|'wait';x:number;z:number};

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeftRight,ChevronDown,ChevronUp,Copy,Plus,RotateCcw,SlidersHorizontal,Swords} from 'lucide-react';
+import {ArrowLeftRight,Eye,ChevronDown,ChevronUp,Copy,Plus,RotateCcw,SlidersHorizontal,Swords} from 'lucide-react';
 import type {Engine} from '../game/engine';
 import type {HudSnapshot} from '../game/types';
 import {AGES,UNITS} from '../game/constants';
@@ -8,6 +8,7 @@ import {fieldStoreSafe} from '../game/fieldStore';
 import {applyTune,armySize,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,kindsAt,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally,TUNES,type Army,type FieldKind,type FieldSettings,type Place,type Result,type Tally} from '../game/battleField';
 import {battleColours} from '../scene/peopleAdapter';
 import {FightOverlay,PickedKinds} from './FightOverlay';
+import {FirstPersonOverlay} from './hearth/FirstPersonOverlay';
 import {MapDock} from './hearth/mapDock';
 import {SelectionCard,TimeCard} from './hearth/parts';
 import {useMinimapCollapsed} from './hearth/minimapToggle';
@@ -80,8 +81,9 @@ export default function BattleSandbox(){
  }
  function fight(){if(!engine)return;engine.audio.unlock();beginFight(engine.game,live.current);engine.audio.play('horn');setPhase('fight');setAdding(null);setOpen(false);setTuning(false);engine.canvas.focus();engine.pushHud();}
  async function copy(){const text=fieldText(set);try{await navigator.clipboard.writeText(text);setCopied('Copied');}catch{setCopied(text);}}
+ const eye=!!engine?.firstPerson.active;
  const total=count?count[0].power+count[1].power:0,share=total?100*count![0].power/total:50,raiders=enemyTeam(set.place)===FIELD.raiders;
- return <div id="game-root" className={'hw-field '+(phase==='ready'?'is-ready':'is-fight')}>
+ return <div id="game-root" className={'hw-field '+(phase==='ready'?'is-ready':'is-fight')+(eye?' is-eye':'')}>
   <canvas ref={canvas} tabIndex={0} aria-label="Battle field" className="hw-field-view" style={{cursor:adding?'copy':'default'}}/>
   <FightOverlay engine={engine}/>
   {drag&&<div className="hw-field-box" style={{left:Math.min(drag.sx,drag.x),top:Math.min(drag.sy,drag.y),width:Math.abs(drag.x-drag.sx),height:Math.abs(drag.y-drag.sy)}}/>}
@@ -90,7 +92,8 @@ export default function BattleSandbox(){
    {hud&&engine&&<header className="hw-top hw-field-top"><TimeCard hud={hud} engine={engine} onAges={()=>{}} onMenu={()=>{window.location.href='/';}}/></header>}
    {count&&<section className="hw-field-score" aria-label="How it stands"><b className="own">{count[0].up}</b><i><u style={{width:share+'%'}}/></i><b className="foe">{count[1].up}</b></section>}
    {(error||!engine||hud?.banner)&&<p className="hw-field-say" role="status">{error||(!engine?'Preparing the field…':hud?.banner)}</p>}
-   <aside className="hw-field-set" aria-label="Armies">
+   {engine&&eye&&<FirstPersonOverlay engine={engine}/>}
+   <aside className="hw-field-set" aria-label="Armies" hidden={eye}>
     <header><h1>Battle</h1><button type="button" aria-expanded={open} aria-label={open?'Hide the armies':'Show the armies'} onClick={()=>setOpen(!open)}>{open?<ChevronUp size={20}/>:<ChevronDown size={20}/>}</button></header>
     <div className="hw-field-go">
      {phase==='ready'?<button type="button" className="hw-primary" disabled={!engine||!armySize(set.armies[0])||!armySize(set.armies[1])} onClick={fight}><Swords size={20}/>Fight</button>:<button type="button" className="hw-primary" disabled={!engine} onClick={()=>lay(live.current)}><RotateCcw size={20}/>Again</button>}
@@ -103,6 +106,7 @@ export default function BattleSandbox(){
      <Troops name={raiders?'Raiders':'Theirs'} side="foe" army={set.armies[1]} age={set.age} change={a=>army(1,a)}/>
      <label>Enemy leader<select value={set.bold} onChange={e=>change({bold:Number(e.target.value) as 0|1|2})}>{BOLD.map((b,i)=><option key={b} value={i}>{b}</option>)}</select></label>
     </>}
+    <button type="button" className="hw-btn-wide" title="Fight as one of them, eye to eye (Y)" disabled={!engine} onClick={()=>engine?.toggleFirstPerson()}><Eye size={18}/>Fight as one of them</button>
     <button type="button" className="hw-btn-wide" aria-pressed={!!adding} disabled={!engine} onClick={()=>setAdding(adding?null:{side:0,type:'spearman',n:10})}><Plus size={18}/>Add troops</button>
     {adding&&<div className="hw-field-add">
      <div role="group" aria-label="Whose">{(['Yours',raiders?'Raiders':'Theirs'] as const).map((n,i)=><button key={n} type="button" aria-pressed={adding.side===i} className={i?'foe':'own'} onClick={()=>setAdding({...adding,side:i as 0|1})}>{n}</button>)}</div>
@@ -118,14 +122,14 @@ export default function BattleSandbox(){
     <button type="button" className="hw-btn-wide" onClick={()=>void copy()}><Copy size={18}/>{copied==='Copied'?'Copied':'Copy'}</button>
     {copied&&copied!=='Copied'&&<textarea readOnly aria-label="Settings" value={copied} onFocus={e=>e.target.select()}/>}
    </aside>
-   {result&&phase==='over'&&<section className="hw-field-end" role="dialog" aria-label="Result">
+   {result&&phase==='over'&&!eye&&<section className="hw-field-end" role="dialog" aria-label="Result">
     <h2>{result.won===null?'Nobody is left standing':result.won?'You won':'You lost'}</h2>
     <table><thead><tr><td/><th>Yours</th><th>{raiders?'Raiders':'Theirs'}</th></tr></thead><tbody>
      {([['Stood','up'],['Ran','ran'],['Fell','fell']] as const).map(([n,k])=><tr key={k}><th>{n}</th><td>{result.mine[k]}</td><td>{result.theirs[k]}</td></tr>)}</tbody></table>
     {result.why&&<p>{result.won?'Told for you':'Told for them'}: {result.why.toLowerCase()}</p>}
     <div><button type="button" className="hw-primary" onClick={()=>lay(live.current)}><RotateCcw size={18}/>Again</button><button type="button" className="hw-btn-wide" onClick={()=>setResult(null)}>Look around</button></div>
    </section>}
-   <div className="hw-bottom">{hud&&engine&&<SelectionCard hud={hud} engine={engine} onOffer={()=>{}}/>}</div>
+   <div className="hw-bottom">{hud&&engine&&!eye&&<SelectionCard hud={hud} engine={engine} onOffer={()=>{}}/>}</div>
    {hud&&engine&&<MapDock hud={{...hud,founding:true}} engine={engine} collapsed={collapsed} setCollapsed={setCollapsed} phoneMap={false} onPhoneMapClose={()=>{}} onNeighbours={()=>{}}/>}
   </div>
  </div>;

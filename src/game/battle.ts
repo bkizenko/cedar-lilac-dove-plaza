@@ -18,6 +18,7 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {withdrawSocietyRaid} from './rivalActivity';
+import {byHand,handAI} from './fighterHands';
 import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
@@ -140,7 +141,7 @@ function reviewNerve(g:Game,dt:number){
   fear/=tuningOf(g,u.team).nerve;
   const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
+  if(!u.rout&&!byHand(g,u)&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
@@ -328,7 +329,7 @@ function judgeBands(g:Game){
   const host=hosts.get(head);
   if(host&&!head.seaRaid){
    const up=[...ours];
-   if(up.length<host.raised*COMMAND_RULES.again&&seen.odds<1){host.broken=true;fallBack(g,band);continue;}
+   if(up.length<host.raised*COMMAND_RULES.again&&seen.odds<COMMAND_RULES.lost){host.broken=true;fallBack(g,band);continue;}
    if(seen.odds>=turn){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
   }
   if(seen.odds>=turn)continue;
@@ -373,6 +374,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  const m=moments.get(u);
  if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
  else if(roleOfType(u.type)==='mounted')moment(u);
+ if(handAI(g,u,dt))return true;
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
