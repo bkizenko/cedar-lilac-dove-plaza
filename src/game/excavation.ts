@@ -5,7 +5,7 @@ import {canalBreachPermit,breachPredecessorCuts,canalBreachCommitAllowed} from '
 export const EXCAVATION_RULES={version:1,depths:[.5,1,1.5,2] as readonly number[],defaultDepth:1,maximumBankGrade:.30,subdivisions:16,coarseCellsPerTile:2,maximumTiles:512,maximumCuts:512,workSecondsPerCubicMeter:6,minimumWorkSeconds:18,waterClearanceMeters:.35,maximumNaturalGrade:.24} as const;
 export type TerrainCut={version:1;id:number;buildingId:number;team:number;x:number;z:number;w:number;d:number;depth:number;volumeCubicMeters:number;workSeconds:number;legacyPaid?:boolean};
 type ExcavationState={excavations?:TerrainCut[];excavationDepth?:number};
-type ExcavationBuilding=Building&{excavationDepth?:number;excavationVolume?:number;excavationWorkSeconds?:number};
+export type ExcavationBuilding=Building&{excavationDepth?:number;excavationVolume?:number;excavationWorkSeconds?:number};
 const state=(g:Game)=>g.state as Game['state']&ExcavationState;
 export const excavationCuts=(g:Game)=>state(g).excavations||[];
 export function excavationDepth(g:Game){const n=state(g).excavationDepth;return EXCAVATION_RULES.depths.includes(n!)?n!:EXCAVATION_RULES.defaultDepth;}
