@@ -2,7 +2,7 @@
 // and in winter 15 of 37 were cold. The work board scores timber at 95 - 0.35 x stock and stone at 65 - 0.4 x stock against forage at 80+, so a village with a hundred logs and a few
 // stone never sends anyone. Here the player society's Auto work names a stock floor for each (a few logs per head, more as the cold season nears; a little stone) and, while the stock is
 // under its floor and food is safe, lends a bounded crew a priority bonus above routine food work. Shared-routes worlds with Auto work on only (default/hash worlds are untouched).
-import {spares} from './autoWorth';
+import {spares,savingFor} from './autoWorth';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
@@ -45,7 +45,8 @@ export const SITE_LABOUR_RULES={/** food reserve (seconds) below which even a wa
 // A blocked plan counts its full bill towards both stock targets. Only
 // materials it cannot currently pay for should widen their gathering crew.
 function plannedMaterials(g:Game,team:number){
- const needs={wood:0,stone:0},waits={wood:false,stone:false},t=g.tribe(team);
+ const needs={wood:0,stone:0},waits={wood:false,stone:false},t=g.tribe(team),aim=sharedAuto(g,team)?savingFor(g,team):null;
+ if(aim&&t){needs.wood=aim.wood;needs.stone=aim.stone;waits.wood=aim.wood>(t.wood||0);waits.stone=aim.stone>(t.stone||0);}
  if(t)for(const b of g.state.buildings){
   if(b.team!==team||b.hp<=0||b.planPaused||!b.plannedCost)continue;
   const wood=b.plannedCost.wood||0,stone=b.plannedCost.stone||0;

@@ -20,6 +20,9 @@ import {FARM_METHOD_DEFS} from './defs-farming';
 import {SIEGE_METHOD_DEFS} from './defs-siege';
 import {INDUSTRY_METHOD_DEFS} from './defs-industrial';
 import {ELECTRIC_METHOD_DEFS} from './defs-electric';
+import {MODERN_METHOD_DEFS} from './defs-modern';
+import {ERAS_METHOD_DEFS} from './defs-eras';
+import {FUTURE_METHOD_DEFS} from './defs-future';
 
 const ALL:IncentiveId[]=['scarcity','loss','rivalry','market','patronage','problem','slack'];
 const root=(id:string,family:MethodFamily,name:string,skill:SkillId):MethodDef=>({id,family,name,parents:[],skill,minMastery:0,evidence:[],needs:{},incentives:[],trial:{prototype:{seconds:0}},effect:{kind:'openGate',gates:[]},eraHint:0});
@@ -93,12 +96,15 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  m({id:'arms.powder',family:'arms',name:'Gunpowder',parents:['kiln.charcoalClamp'],skill:'smithing',minMastery:.45,evidence:[ev('practice:makeCharcoal',10)],needs:{items:['charcoal','straw','bone'],site:'kiln'},trial:recipe('grindGunpowder'),effect:rec('grindGunpowder'),eraHint:5}),
  m({id:'arms.firearmsDrill',family:'arms',name:'Firearms drill',parents:['arms.powder','arms.mixPowder'],skill:'fighting',minMastery:.45,evidence:[ev('practice:grindGunpowder',2)],trial:proto({items:{gunpowder:2},seconds:80}),effect:unit('arquebusier'),eraHint:5}),
  m({id:'hull.galleon',family:'hull',name:'Galleon hull',parents:['hull.cog'],skill:'shipwright',minMastery:.5,trial:proto({wood:60,items:{cloth:10,cordage:10},seconds:180,site:'dock'}),effect:gate('shipClass:galleon'),eraHint:5}),
+ ...MODERN_METHOD_DEFS, // printing, steam mills, blown steel, drains (defs-modern.ts)
+ ...ERAS_METHOD_DEFS, // writing, cut woods, early steam (defs-eras.ts): crafts that belong to no age
  ...LADDER_METHOD_DEFS, // ladder A/B recipes (defs-ladder.ts)
  ...BRIDGE_METHOD_DEFS, // F1 bridge ladder (defs-bridges.ts); gates read only with the forces layer
  ...SIEGE_METHOD_DEFS, // SIEGE1 riding and siege gates (defs-siege.ts); read only with state.siege
  ...FARM_METHOD_DEFS, // FARM1 farming practices (defs-farming.ts); read only with state.farmDepth
  ...SHIP_METHOD_DEFS, // SHP1 sectional ship sections (defs-ships.ts); read only with state.ships
  ...ELECTRIC_METHOD_DEFS, // ELEC1 Electric Age rows (defs-electric.ts); adjacent, counted and learned only with state.ladderF
+ ...FUTURE_METHOD_DEFS, // the ages after steam (defs-future.ts); adjacent, counted and learned only with state.ladderG
  ...INDUSTRY_METHOD_DEFS, // LATE1 Industrial Age rows (defs-industrial.ts); adjacent, counted and learned only with state.ladderE
 ];
 export const METHOD_BY_ID:ReadonlyMap<string,MethodDef>=new Map(METHOD_DEFS.map(d=>[d.id,d]));

@@ -4,6 +4,7 @@ import {mayLeave} from './autoWorth';
 import type {Game} from './sim';
 import {perPeople,sharedAuto} from './autoScope';
 import {knownTo} from './autoKnown';
+import {mindReserved} from './mind/runtime';
 import type {Building} from './types';
 import {HAULAGE,beginHaulageWork,haulageRequirement} from './haulage';
 import {autoQuarryCrew,isDependent,placeAutoQuarry,reserveSeconds,STONE_SUPPLY_RULES} from './settlement';
@@ -50,7 +51,7 @@ function moreQuarries(g:Game,team=0):boolean{
  for(const n of sites){const p=g.findOpenSpot(n.x,n.z,'quarry',team);if(p&&Math.hypot(p.x-n.x,p.z-n.z)<QUARRY_R&&placeAutoQuarry(g,p.x,p.z,crew,team))return true;}
  // no loose rock left in reach: cut into a hillside
  const d=BUILDINGS.quarry;for(const h of halls)for(let r=40;r<=AUTO_WORKS.quarryReach;r+=22)for(let i=0;i<10;i++){const x=h.x+Math.cos(i*.628)*r,z=h.z+Math.sin(i*.628)*r;
-  if(!known(x,z)||all.some(b=>Math.hypot(b.x-x,b.z-z)<AUTO_WORKS.quarryGap)||g.placementIssue('quarry',x,z,team)||!quarryAvailable(g,{...g.makeBld('quarry',x,z,team),w:d.w,d:d.d})||!g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+d.w/2+1,z))continue;
+  if(!known(x,z)||all.some(b=>Math.hypot(b.x-x,b.z-z)<AUTO_WORKS.quarryGap)||g.placementIssue('quarry',x,z,team)||g.state.mind&&mindReserved(g,team,x,z,'quarry')||!quarryAvailable(g,{...g.makeBld('quarry',x,z,team),w:d.w,d:d.d})||!g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+d.w/2+1,z))continue;
   if(placeAutoQuarry(g,x,z,crew,team))return true;}
  return false;
 }

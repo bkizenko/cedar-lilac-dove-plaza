@@ -1,4 +1,5 @@
 import {campModel,type CampModel} from './raiderCampAttack';
+import {customModel} from './wealth/view';
 import {townWarModel,type TownWarModel} from './townWar';
 import {armorRequestStatus} from './armorRequests';
 import {matchesWorkplace} from './workplaceTypes';
@@ -16,7 +17,7 @@ import {hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
 import type {ResKind} from './types';
 import {garmentRepairIssue} from './garmentRepair';
-import {fabricContext,eraUpgradeBenefits,eraUpgradeIssue,planEraChange,supportsEraUpgrade,ERA_UPGRADE_RULES,type FabricRect,type EraUpgradeMode} from './buildingFabric';
+import {fabricContext,eraUpgradeBenefits,eraUpgradeIssue,planEraChange,supportsEraUpgrade,eraQuote,type FabricRect,type EraUpgradeMode} from './buildingFabric';
 import type {ExtensionSide} from './extensionFootprints';
 import type {HousingMaterials} from './housingTypes';
 import {planStatus} from './construction';
@@ -85,7 +86,7 @@ export type EngineReadModel=
  |{kind:'garment-repair-issues';unitId:number;worn:string|null;spare:string|null}
  |{kind:'armor-repair-issue';unitId:number;issue:string|null}
  |{kind:'armor-choice';unitId:number;wornArmorId?:number;availableArmorId?:number;issue:string|null;request?:string|null}
- |{kind:'governance';governance:import('./governance').GovernanceModel}
+ |{kind:'governance';governance:import('./governance').GovernanceModel&{stores?:import('./wealth/view').CustomModel}}
  |{kind:'rulers-council';council:import('./rulersView').CouncilModel}
  |{kind:'elder-counsel';elder:import('./elderCounsel').ElderCounsel|null}
  |{kind:'society-decisions';societies:SocietyDecisionsModel}
@@ -148,7 +149,7 @@ export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadMod
  }
  if(query.kind==='naval-controls')return{kind:query.kind,...navalOwnerControls(g,query)};
  if(query.kind==='commander-controls')return{kind:query.kind,...commanderControlsModel(g,query.unitIds,query.boatIds)};
- if(query.kind==='governance')return{kind:query.kind,governance:governanceModel(g)};
+ if(query.kind==='governance')return{kind:query.kind,governance:{...governanceModel(g),stores:customModel(g)??undefined}};
  if(query.kind==='rulers-council')return{kind:query.kind,council:councilModel(g)};
  if(query.kind==='elder-counsel')return{kind:query.kind,elder:elderCounsel(g)};
  if(query.kind==='combat-doctrine')return{kind:query.kind,combat:combatModel(g)};
@@ -165,7 +166,7 @@ export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadMod
   const b=g.state.buildings.find(b=>b.id===query.buildingId&&b.team===0&&b.hp>0);if(!b)throw new Error('Original owned building is unavailable');
   // One open building, exactly five choices; no population/source cross product.
   const intents:Pick<FabricUpgradeChoice,'mode'|'side'>[]=[{mode:'rebuild'},...(['north','south','east','west'] as const).map(side=>({mode:'extend' as const,side}))];
-  const choices=intents.map(({mode,side})=>{const q=ERA_UPGRADE_RULES[mode],issue=eraUpgradeIssue(g,b.id,mode,side);return{mode,...(side?{side}:{}),issue,quote:{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre},workSeconds:q.workSeconds,...(!issue&&supportsEraUpgrade(b.type)?{target:planEraChange(g,b,mode,side).target}:{})};});
+  const choices=intents.map(({mode,side})=>{const q=eraQuote(b,mode,g.tribe(b.team).age),issue=eraUpgradeIssue(g,b.id,mode,side);return{mode,...(side?{side}:{}),issue,quote:{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre},workSeconds:q.workSeconds,...(!issue&&supportsEraUpgrade(b.type)?{target:planEraChange(g,b,mode,side).target}:{})};});
   const p=b.renovation,work=p&&(p.mode==='rebuild'||p.mode==='extend')?{mode:p.mode,phase:p.phase,progress:p.progress,duration:p.duration,paid:p.paid,paused:b.planPaused===true,...(p.blockedReason?{blockedReason:p.blockedReason}:{})}:undefined;
   return{kind:query.kind,buildingId:b.id,context:fabricContext(b),benefits:eraUpgradeBenefits(b),...(work?{work}:{}),choices};
  }

@@ -12,6 +12,7 @@ import {probeWonderSites,findWonderSite,siteIssuesAt} from './wonderSiteSearch';
 import {rivalChoice} from './wonderSuggest';
 import {fellWonder,tickRuins} from './ruinsWorld';
 import {wonderEffectRows} from './wonderEffects';
+import {raisesStones} from './foragers/state';
 
 export {WONDER_RULES,wondersOf,wonderFoundingEnabled,setWonderFoundingEnabled,wonderCost,wonderFoundingIssue,goodsMissing,findWonderSite,wonderLabel,type WonderFoundingState};
 
@@ -56,6 +57,8 @@ export function famePulse(g:Game,r:WonderRecord,kind:'raise'|'done'):string|null
 function plan(g:Game){
  const tick=Math.floor(g.state.time/WONDER_RULES.planEvery);
  for(let team=1;team<g.state.tribes.length;team++){
+  // before the age of great works a people that feasts with others may still raise standing stones
+  if(team!==3&&tribeOk(g,team)&&g.tribe(team).age<2&&raisesStones(g,team)){if(hash32('wonder-when',g.state.seed,team,tick)%6===0&&!wonderFoundingIssue(g,team,'stoneCircle'))foundWonder(g,team,'stoneCircle');continue;}
   if(team===3||!tribeOk(g,team)||wonderFoundingIssue(g,team))continue;
   // stagger: a ready society starts on a hashed tick so rivals do not all found at once
   if(hash32('wonder-when',g.state.seed,team,tick)%6!==0)continue;

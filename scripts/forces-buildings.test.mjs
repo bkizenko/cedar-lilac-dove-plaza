@@ -141,7 +141,7 @@ test('forces-buildings save: stress, storeys and bracing round trip; games witho
  assert.deepEqual(bb.stress,b.stress);assert.equal(bb.storeys,2);assert.equal(bb.braced,true);
  const bad=JSON.parse(JSON.stringify(encodeGame(g)));const raw=(bad.state??bad).buildings?.find?.(x=>x.id===b.id);
  if(raw){raw.stress={state:'wobbly'};raw.storeys=99;raw.braced='yes';const r=decodeGame(bad).state.buildings.find(x=>x.id===b.id);
-  assert.equal(r.stress,undefined);assert.equal(r.storeys,6);assert.equal(r.braced,undefined);}
+  assert.equal(r.stress,undefined);assert.equal(r.storeys,10);assert.equal(r.braced,undefined);}
  const o=fresh(91),ob=standing(o,'house',14,14);const ob2=decodeGame(JSON.parse(JSON.stringify(encodeGame(o)))).state.buildings.find(x=>x.id===ob.id);
  assert.equal(ob2.stress,undefined);assert.equal(ob2.storeys,undefined);assert.equal(ob2.forces,undefined);
 });

@@ -8,6 +8,7 @@ import {buildingEraIssue} from './methodGates';
 import {BUILDINGS} from './constants';
 import {aisleQuote} from './forces/buildings';
 import {isDependent,reserveSeconds} from './settlement';
+import {mindReserved} from './mind/runtime';
 import {availableToPlanner} from './workCommitments';
 import {buildingHousingPlaces} from './buildingFabric';
 import {planHomeFloor} from './autoGrowth';
@@ -62,7 +63,7 @@ function homeSpot(g:Game,h:Building,type:BldType,team:number,spareWood:number,sp
   return a.ok&&a.extraWood<=spareWood&&a.extraStone<=spareStone;
  };
  for(const r of HOMES.reach)for(let i=0;i<12;i++){const a=(i+(r%3)/3)*Math.PI/6,x=h.x+Math.cos(a)*r,z=h.z+Math.sin(a)*r;
-  if(team===0&&!g.exploredAt(x,z)||g.placementIssue(type,x,z,team)||!payable(x,z))continue;
+  if(team===0&&!g.exploredAt(x,z)||g.placementIssue(type,x,z,team)||g.state.mind&&mindReserved(g,team,x,z,type)||!payable(x,z))continue;
   if(g.workBoard.connected(g,h.x+h.w/2+2,h.z,x+4,z)||g.workBoard.connected(g,h.x,h.z+h.d/2+2,x,z+4))return{x,z};}
  const spot=g.findOpenSpot(h.x,h.z,type,team);
  return spot&&payable(spot.x,spot.z)?spot:null;

@@ -37,6 +37,10 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 6a. `main` A new world always starts, or says why and offers the file
 6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse; with thousands of food it must cut wood, quarry, arm and fortify by itself (team-brain)
 6c. `now` Winter is not always snow; a farming sandbox he can play with (Codex cloud)
+6d. `now` Speed on larger maps with few people; nothing unexplored is drawn or worked out (team-speed)
+6e. `now` More than two miners at one place, by how much rock face there is (team-build)
+6f. `now` Walls that hug the buildings, round the fields, in one stroke (team-build)
+6g. `now` Trades of any size, really carried; beasts and carts carry more; roads between peoples warm relations (Codex)
 7. `live` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
 8. `live` No limit on peoples landed by hand; revealing the map introduces everyone
 
@@ -57,7 +61,20 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 20. `live` Road tool: stone roads you choose to lay (team-build)
 21. `next` Achievements with a pop-up, and 100% completion
 22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
-23. `later` New pieces for defence and night
+23. `now` Music: no shrill high parts, the sound of real instruments as in the raiders' piece; new pieces for defence and night; better fight sounds (team-sound)
+23b. `now` Flint found by rivers and in chalk (team-forager)
+23c. `now` Walls: four gates by default (one a side, one each 90 degrees on a circle), gates turned across the wall, smooth curves, a ring around the buildings only (team-build)
+23d. `next` Gates open in peace and shut for enemies; in guard mode, guards stand at gates and towers. Breaking a wall depends on the weapon: sticks and spears barely mark it, fire is slow on stone and brick (team-war)
+23e. `next` Raiders think: with a boat and open water into the village they sail in, and they look for the gap before the wall (team-war)
+23f. `next` Roads join places people really travel between, look better, and pay: realistic speed on foot, much more for carts and pack animals, trade and closeness between towns. No racing-game boost (team-build, then Codex)
+23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
+23i. `now` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
+23j. `now` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
+23k. `now` **Priority:** the battle sandbox is the real game with only troops: the same controls, camera, formations and enemy, to fight and enjoy, not a film of a fight
+23l. `next` Fighting skills in detail: bow, blade, spear, shield; hunters start as better archers and spearmen, not one to one. Archers reach further
+23m. `next` Training grounds, and drilling that goes on until told to stop, with a clear gain
+23n. `now` The answer to raiders fits the threat: about two to one by strength and skill, the rest keep working (claude/fix-horn)
+23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that
 24. `later` Speed at 1,000 people

@@ -1,6 +1,7 @@
+import {stepAside} from './plotExpansion';
 import {mayLeave} from './autoWorth';
 import {campBuildingIssue} from './stoneStages';
-import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricStrength,supportsEraUpgrade,ERA_UPGRADE_RULES,type EraUpgradeMode} from './buildingFabric';
+import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricStrength,supportsEraUpgrade,eraQuote,type EraUpgradeMode} from './buildingFabric';
 import type {ExtensionSide} from './extensionFootprints';
 import {sitePreparationSurvey,reserveSitePreparation} from './sitePreparation';
 import type { Game } from "./sim";
@@ -135,7 +136,7 @@ export function beginHousingUpgrade(g: Game, id: number, team = 0) {
 export function beginEraUpgrade(g:Game,id:number,mode:EraUpgradeMode,side?:ExtensionSide,team=0){
  const issue=eraUpgradeIssue(g,id,mode,side,team);if(issue)return{accepted:false,reason:issue};
  const b=g.state.buildings.find(b=>b.id===id&&b.team===team)!;ensureBuildingFabric(g,b);
- const q=ERA_UPGRADE_RULES[mode];b.renovation={...newProject(g,b,'upgrade'),mode,eraChange:planEraChange(g,b,mode,side),duration:q.workSeconds,quote:{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre}};
+ const q=eraQuote(b,mode,g.tribe(team).age);b.renovation={...newProject(g,b,'upgrade'),mode,eraChange:planEraChange(g,b,mode,side),duration:q.workSeconds,quote:{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre}};
  g.workBoard.reset();if(team===0)assignWaitingFabric(g,b,g.selectedUnits());else g.assignBuilders(b);
  return{accepted:true,reason:`${mode==='extend'?'Extension':'Rebuild'} planned; ${b.renovation.blockedReason??'builder will collect real materials'}; original building stays open`};
 }
@@ -361,7 +362,7 @@ function finishEraWork(g:Game,u:Unit,b:Building,p:HousingRenovation,dt:number){
   }
   return true;
  }
- const issue=commitEraUpgrade(g,b,p,u.id);if(issue){p.blockedReason=issue;return true;}
+ const issue=commitEraUpgrade(g,b,p,u.id);if(issue){p.blockedReason=issue;if(p.eraChange&&/^Clear living people/.test(issue))stepAside(g,p.eraChange.target,u.id);return true;}
  delete b.renovation;delete b.planPaused;delete u.housingWorkId;u.buildOrder=undefined;u.node=null;u.order='idle';
  completeConstructionTarget(g,b);if(u.team===0)g.banner(p.mode==='extend'?'Extension finished':'Rebuild finished',4);return true;
 }

@@ -4,6 +4,7 @@
  * from real stock, judged by placementIssue like any hand-placed building. No goods, people, sight or knowledge are created here.
  * Slice 1 acts on two projects (the town wall ring, contiguous field blocks); the others are measured, ranked and explained while the
  * planners that already own them (autoGrowth, autoDefence, rivalTick, societyRuntime) keep carrying them out. */
+import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
@@ -167,7 +168,9 @@ function wallType(g:Game,team:number):BldType{
 }
 /** Payable from real stock with a little timber left over, the same for every society. A people in danger does not lay its wall timber by for the next age (rivals did, and so
  * never raised a section); a council's committed reserve is still respected until the danger is at hand. */
-const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team);
+const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team),aim=savingFor(g,team);
+ // a village in want that is saving for a store or a roof builds its wall from what is left over, unless raiders have been at the door or a host is coming
+ if(aim&&dangerOf(g,team,hallOf(g,team),teamState(g,team)).level<DANGER_RULES.urgent&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
  return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+R.woodSlack&&(team===0||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
 /** Sections worked on at once: more hands on the wall when the danger is near, never so many that the fields stand empty. */
 const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(2,Math.floor(A/12)));};
@@ -329,6 +332,8 @@ export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|u
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
   for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0],[6,10],[6,-10],[5,13],[5,-13],[13,5],[13,-5]]){
    const x=Math.round((gate.x+ux*along-uz*side)/2)*2,z=Math.round((gate.z+uz*along+ux*side)/2)*2;
+   // a tower must not stand on, or lean against, a section that is still to be built: the line would have to bend round it
+   const d=BUILDINGS.watchtower;if(plan.cells.some(c=>c.k!=='n'&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(c.x,c.z))&&Math.abs(c.x-x)<d.w/2+RING_CELL/2+.6&&Math.abs(c.z-z)<d.d/2+RING_CELL/2+.6))continue;
    if(g.placementValid('watchtower',x,z,team))return{x,z};
   }
  }
@@ -480,7 +485,8 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
   const ring=town.ring;if(!ring)return;
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
-  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(facts,!!ring.started)===null;
+  const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
+  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(fed,!!ring.started)===null;
   wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
   if(go)wallWork(g,team,at,town,danger);
  };

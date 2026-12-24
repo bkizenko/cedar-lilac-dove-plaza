@@ -10,9 +10,12 @@ import {reserveSeconds,stoneShortage} from './settlement';
 import {WORK_TOOLS,WORK_TOOL_IDS,toolClassFor} from './workTools';
 import {beginProduction,productionIssue} from './production';
 import {AGE6_RULES,age6On} from './ladder/age6';
+import {fetchFlint,flintWorld,nearestFlint} from './flint';
 import {freeHand,atStores,walkToStores,busyAt,clockOf} from './autoWool';
 
 const R=AGE6_RULES;
+/** Where flint is picked up instead of cut from quarried stone it is a stone age people's first good tool, so a small band looks for it with a modest larder. */
+const need_=(g:Game)=>flintWorld(g)?{minPop:7,buildReserve:300,minReserve:200}:R;
 export const age6AutoOn=(g:Game,team=0)=>R.auto&&age6On(g)&&sharedAuto(g,team)&&g.state.survivalVersion===1&&!g.state.ended&&!!g.tribe(team)?.alive;
 const items_=(g:Game,team=0)=>(g.tribe(team).items||{}) as Record<string,number>;
 const mine=(g:Game,type:string,team=0)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0);
@@ -38,12 +41,12 @@ export function betterToolsStocked(g:Game,cls:Cls,team=0):number{
 export const flintToolWant=(g:Game,cls:Cls,team=0)=>Math.max(0,Math.min(cls==='axe'?R.axeStock:R.pickStock,toolsLacking(g,cls,team)-betterToolsStocked(g,cls,team)));
 /** Auto growth asks for a crafting shelter when the larder is rich and woodcutters or miners lack a flint-or-better tool. Pure read. */
 export function flintBuildWanted(g:Game,team=0):BldType|null{
- if(!age6AutoOn(g,team)||g.popNow(team)<R.minPop||mine(g,'workshop',team).length)return null;
+ if(!age6AutoOn(g,team)||g.popNow(team)<need_(g).minPop||mine(g,'workshop',team).length)return null;
  if(!mine(g,'hearth',team).some(b=>g.finished(b)))return null;
  // the shelter is 18 logs and 2 stone: it may start beside a few other open sites (the village is almost always building something); no spare-bed condition, the housing want is tried first anyway
  if(g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type!=='farm'&&!g.finished(b)).length>R.openSites)return null;
- if(!seasonSafe(g,team,R.buildReserve)||(g.tribe(team).stone||0)<R.minStone)return null;
- if(!flintToolWant(g,'axe',team)&&!flintToolWant(g,'pickaxe',team))return null;
+ if(!seasonSafe(g,team,need_(g).buildReserve)||(g.tribe(team).stone||0)<R.minStone)return null;
+ if(!flintToolWant(g,'axe',team)&&!flintToolWant(g,'pickaxe',team)||flintWorld(g)&&!(items_(g,team).flint>0)&&!nearestFlint(g,team))return null;
  return 'workshop';
 }
 /** The next flint recipe the stock calls for, or null. Pure read. Tools are made only for hands that lack a better one; knapping needs stone no unpaid plan wants. */
@@ -52,6 +55,7 @@ export function flintStep(g:Game,team=0):'makeFlintAxe'|'makeFlintPick'|'knapFli
  if(wantAxe&&flint>=R.axeFlint)return 'makeFlintAxe';
  if(wantPick&&flint>=R.pickFlint)return 'makeFlintPick';
  const need=wantAxe*R.axeFlint+wantPick*R.pickFlint;
+ if(flintWorld(g))return null; // it is fetched, not cut from any stone
  if(need>flint&&flint<R.flintCap&&stone>=R.minStone+R.knapStone&&!stoneShortage(g,team))return 'knapFlint';
  return null;
 }
@@ -59,7 +63,8 @@ const next=perPeople();
 /** Once per second from the main step; reviews every 5 s. */
 export function tickAutoFlint(g:Game,team=0){
  if(!age6AutoOn(g,team)||!next.due(g.state,team,5))return false;
- const recipe=flintStep(g,team);if(!recipe||!mayLeave(g,team,R.minReserve,1,60))return true;
+ if(flintWorld(g)&&mayLeave(g,team,need_(g).minReserve,1,60)){const need=flintToolWant(g,'axe',team)*R.axeFlint+flintToolWant(g,'pickaxe',team)*R.pickFlint;if(need>(items_(g,team).flint||0)&&mine(g,'workshop',team).some(b=>g.finished(b)))fetchFlint(g,team);}
+ const recipe=flintStep(g,team);if(!recipe||!mayLeave(g,team,need_(g).minReserve,1,60))return true;
  const b=mine(g,'workshop',team).find(b=>g.finished(b)&&!busyAt(g,b,team));if(!b)return true;
  const c=clockOf(g,team);
  const hands=g.state.units.filter(u=>freeHand(g,u,team)&&u.order!=='gather'&&!u.productionProjectId);

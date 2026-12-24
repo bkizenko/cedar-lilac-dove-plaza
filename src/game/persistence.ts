@@ -1,3 +1,4 @@
+import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
@@ -74,7 +75,9 @@ import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
-import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
+import {mendState,mendLine,watched,type Mend} from './saveMend';
+import {sanitizeGrowth} from './biggerTaller';
+import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population';import './foragers/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validHenState} from './hens';
 import {validVineState} from './vineyards';
@@ -412,11 +415,11 @@ function validExpansionPosts(b:Building,e:NonNullable<Building['expansion']>){
   });
 }
 
-function validateGamePayload(raw: unknown, strict=false) {
+function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[][]) {
   if (!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)) fail("!obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)");
   if(raw.cargoVersion!==undefined&&raw.cargoVersion!==1)fail("raw.cargoVersion!==undefined&&raw.cargoVersion!==1");
   const d = JSON.parse(JSON.stringify(raw)),
-    s = d.state;
+    s = trail?watched(d.state,trail):d.state;
   // Fields that every v17 save has always carried: absent = genuinely damaged. Any blank() field NOT listed in
   // REQUIRED_STATE_FIELDS (added later) is a new field: an older save gets the blank default instead of being rejected.
   // Optional tutorial state: a malformed record is dropped (tutorial off), never a reason to refuse the save.
@@ -453,6 +456,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
@@ -775,6 +779,7 @@ function validateGamePayload(raw: unknown, strict=false) {
         (u.emergency.defending !== undefined && typeof u.emergency.defending !== "boolean") ||
         (u.emergency.rush !== undefined && typeof u.emergency.rush !== "boolean") ||
         (u.emergency.rallyHall!==undefined&&(!Number.isSafeInteger(u.emergency.rallyHall)||u.emergency.rallyHall<1)) ||
+        (u.emergency.horn!==undefined&&(!obj(u.emergency.horn)||!num(u.emergency.horn.x)||!num(u.emergency.horn.z)||Math.abs(u.emergency.horn.x)>HALF||Math.abs(u.emergency.horn.z)>HALF||u.emergency.horn.fetch!==undefined&&u.emergency.horn.fetch!==true)) ||
         typeof u.emergency.jobLock !== "boolean" ||
         ![null, "food", "wood", "stone", "copper", "iron"].includes(u.emergency.job)
       )
@@ -785,6 +790,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");
     if(u.caravanArmed!==undefined&&(typeof u.caravanArmed!=="boolean"||(u.caravanArmed&&(!u.militia||!["spearman","archer","swordsman"].includes(u.type)))))fail("u.caravanArmed!==undefined&&(typeof u.caravanArmed!==boolean||(u.caravanArmed&…");
     if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)");
+    if(u.constructionQueue!==undefined&&u.team!==0)delete u.constructionQueue; // someone who changed sides leaves the player's building list behind; it refused whole villages
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
     if(u.standingGuard!==undefined&&u.standingGuard!==true)delete u.standingGuard;
     if(u.profession!==undefined&&!['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'].includes(u.profession))fail('Unknown profession');
@@ -889,6 +895,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(!validTradeLoadingUnit(u))fail("!validTradeLoadingUnit(u)");
     if(u.foodRole!==undefined&&u.foodRole!==true)fail("u.foodRole!==undefined&&u.foodRole!==true");
     if(u.customOffer!==undefined&&typeof u.customOffer!=="boolean")fail("u.customOffer!==undefined&&typeof u.customOffer!==boolean");
+    if(u.procurement!==undefined&&u.team!==0)delete u.procurement;
     if(u.procurement!==undefined&&(!obj(u.procurement)||!Number.isSafeInteger(u.procurement.minimum)||u.procurement.minimum<1||u.procurement.minimum>200||u.team!==0))fail("u.procurement!==undefined&&(!obj(u.procurement)||!Number.isSafeInteger(u.procure…");
     if(u.tradeReservation!==undefined){
       const r=u.tradeReservation;if(r?.foodLots!==undefined&&(r.kind!=="food"||!validFoodLots(r.foodLots,r.amount)))fail("r?.foodLots!==undefined&&(r.kind!==food||!validFoodLots(r.foodLots,r.amount))");
@@ -929,6 +936,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
+    if(!validCalledUp(u))fail("invalid call to arms");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
@@ -997,12 +1005,14 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(expandablePlot(b.type)&&!validPlot(b.type,b))fail("expandablePlot(b.type)&&!validPlot(b.type,b)");
     if (b.build < 0 || b.build > 1) fail("b.build < 0 || b.build > 1");
     if(b.expansion!==undefined){const e=b.expansion;if(!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||e.d<b.d||(e.w===b.w&&e.d===b.d)||!num(e.progress)||e.progress<0||e.progress>1||typeof e.paid!=="boolean"||(!e.paid&&e.progress!==0))fail("!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…");}
+    if(b.expansion&&(b.expansion.x!==undefined||b.expansion.z!==undefined)){const e=b.expansion;if(!num(e.x)||!num(e.z)||Math.abs(e.x!-b.x)>(e.w-b.w)/2+1e-6||Math.abs(e.z!-b.z)>(e.d-b.d)/2+1e-6)fail('Extension lies away from its building');}
     if(b.expansion&&(!validExpansionPosts(b,b.expansion)||(b.expansion.posts&&s.forces?.aisled!==1)))fail('Invalid extension posts');
     if(b.expansion?.reserved!==undefined){
       const e=b.expansion,r=e.reserved,quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts});
       if(e.paid||b.type==='farm'||!obj(r)||Object.keys(r).some(k=>k!=='wood'&&k!=='stone'))fail('Invalid extension reserve');
       for(const key of ['wood','stone'] as const)if(!Number.isSafeInteger(r[key])||r[key]<0||r[key]>(quote[key]??0))fail('Extension reserve exceeds price');
     }
+    if(b.constructionPriority!==undefined&&b.team!==0)delete b.constructionPriority; // a building that changed hands
     if(b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructionPriority)))fail("b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…");
     if(b.hallPaidCost!==undefined&&(b.type!=='townhall'||!obj(b.hallPaidCost)||Object.entries(b.hallPaidCost).some(([k,n])=>!['wood','stone','food','copper','iron','seeds'].includes(k)||!num(n)||Number(n)<0||Number(n)>100000)))delete b.hallPaidCost;
     if(b.plannedCost!==undefined){
@@ -1024,7 +1034,8 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold"].includes(n.kind))))fail("lodes invalid");
+  if(s.flint!==undefined&&s.flint!==1)delete s.flint;
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium","flint"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
@@ -1032,13 +1043,14 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
   if(s.ladderE!==undefined&&s.ladderE!==1)fail("ladderE invalid");
   if(s.ladderF!==undefined&&(s.ladderF!==1||s.ladderE!==1))fail("ladderF invalid");
+  if(s.ladderG!==undefined&&(s.ladderG!==1||s.ladderF!==1))fail("ladderG invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold", "oil", "uranium", "flint"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }
@@ -1084,6 +1096,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   for(const b of s.buildings)if(!validHenState(b.hen,b.type))fail("!validHenState(b.hen,b.type)");
   for(const b of s.buildings)if(!validSnareState(b.snare,s.time,b.type))fail("!validSnareState(b.snare,s.time,b.type)");
   for(const b of s.buildings)if(!validVineState(b.vine,b.type))fail("!validVineState(b.vine,b.type,year)");
+  for(const b of s.buildings)if(b.goatSearch!==undefined&&b.team!==0)delete b.goatSearch;
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
   if(!validPastureState(s))fail("validPastureState");
   for(const u of s.units){
@@ -1177,7 +1190,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if (d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length > 20000 ||
     d.chopMarks.some((id: unknown) => !Number.isSafeInteger(id)))) fail("d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length …");
   // Optional extension records (state.methods, state.realm, boat planId, ...): repaired or dropped, never a reason to refuse the save.
-  runStateSanitizers(s);
+  runStateSanitizers(s);sanitizeGrowth(s);
   return {d,s};
 }
 /** Full serialized-schema/reference validation without regenerating terrain or
@@ -1195,19 +1208,43 @@ export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEnt
     try{validateGamePayload(raw,true);return made;}
     catch(e){
       const fn=e instanceof SaveRejection?STATE_VALIDATORS.get(e.reason):undefined,st=(raw as any)?.state;
-      if(!fn||attempt>=12||!st)throw e;
+      if(attempt>=12||!st)throw e;
       let entry:SaveRepairEntry|null=null;
       // SAVE5: an accounting-identity rejection is first answered by rebooking the difference (no record lost); the drop repair below is the fallback.
-      try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
-      if(!entry){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
+      if(fn)try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
+      if(!entry&&fn){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
+      if(!entry){ // no named validator: leave out the one record the check stumbled on, in the snapshot only
+        const r=raw as {state:any},t0=Date.now(),m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},true,trail);});
+        if(m){r.state=m.state;entry={validator:(e as SaveRejection).reason??String(e),time:Number(m.state.time)||0,targets:m.mends.map(x=>({kind:'root' as const,field:x.what,dropped:1,sample:x.reason})),calls:m.mends.length,ms:Date.now()-t0,ok:true};}
+      }
       if(!entry)throw e;
       made.push(entry);recordSaveRepair(entry);
       try{console.warn(describeSaveRepair(entry));}catch{/* diagnostics only */}
     }
   }
 }
-export function decodeGame(raw:unknown):Game {
-  const {d,s}=validateGamePayload(raw),g=new Game();
+/** What opening a save had to leave out, newest first. */
+export const lastMends:{list:Mend[]}={list:[]};
+/** The full check; when it refuses, only the offending record is left out (saveMend.ts). The stored save stays as it is. */
+function readPayload(raw:unknown){
+  lastMends.list=[];
+  try{return validateGamePayload(raw);}catch(e){
+    const r=raw as {version?:unknown;state?:any};
+    if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
+    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
+    if(!m)throw e;
+    lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
+    return validateGamePayload({...r,state:m.state});
+  }
+}
+/** Throws only when the player's village cannot be opened at all. */
+export function checkOpenable(raw:unknown):void{readPayload(raw);}
+/** Strict: refuses anything the check refuses. */
+export function decodeGame(raw:unknown):Game{return restore(validateGamePayload(raw));}
+/** For the player's own villages: an odd record is left out, the village opens. */
+export function openGame(raw:unknown):Game{const g=restore(readPayload(raw)),line=mendLine(lastMends.list);if(line)g.banner(line,12);return g;}
+function restore({d,s}:ReturnType<typeof validateGamePayload>):Game {
+  const g=new Game();
   // SAVE1: an old or hand-edited file whose non-player unit carries a build order no renovation explains still loads; the order is simply dropped.
   s.units=s.units.map((u:any)=>scrubStaleBuildOrder(s.buildings,u));
   migrateCoastalSettlementEndpoints(s);
@@ -1298,5 +1335,5 @@ export function decodeGame(raw:unknown):Game {
   for(const p of g.state.production?.projects||[])if(p.recipe==='smeltCopper'&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindCopperSmeltLoad(u,p);}
   for(const p of g.state.production?.projects||[])if((p.recipe==='smeltIron'||p.recipe==='consolidateIron')&&p.actorId!==null){const u=g.state.units.find(u=>u.id===p.actorId);if(u)bindIronSmeltLoad(u,p);}
   restoreReportedDeaths(g.state.units);
-  return g;
+    return g;
 }

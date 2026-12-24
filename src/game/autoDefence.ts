@@ -138,6 +138,8 @@ export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
  if(threat.level<2){if(reserveSeconds(g,team)<R.minReserve)return domestic;return threat.level===1?Math.max(domestic,base,Math.min(Math.ceil(A*R.wariness),Math.ceil(threat.host*.6))):Math.max(domestic,base);}
  return Math.max(base,Math.min(Math.ceil(A*R.warShare),Math.ceil(threat.host*R.hostMargin)));
 }
+/** How many Auto keeps under arms just now. */
+export const autoGuardWanted=(g:Game)=>Math.max(wantedArmed(g,0),standingGuardTarget(g,0));
 const armedNow=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&armed(u)&&u.type!=='leader'&&!isDependent(g,u)).length;
 const count=(g:Game,team:number,type:BldType,finishedOnly=false)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&(!finishedOnly||g.finished(b))).length;
 
@@ -272,7 +274,7 @@ export function tickAutoDefence(g:Game,team=0){
  const threat=defenceThreat(g,team,contacts),want=Math.max(wantedArmed(g,team,threat),standingGuardTarget(g,team)),have=armedNow(g,team);
  // Between raids a village that is fed lays in spears and bows, so that whoever is home when the horn sounds has something better than a hoe to take up.
  const pressure=raidPressure(g),A=adultsOf(g,team).length;
- if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.6,.25*pressure))),false);
+ if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.75,.35*pressure))),false);
  // Another people's standing force, its peace and its wars are its ruler's (rivalOperations.ts, strategy). What every village does alike: arm against a host that is coming,
  // meet raiders, sound the alarm, and let its best hand learn to build.
  if(team!==0){

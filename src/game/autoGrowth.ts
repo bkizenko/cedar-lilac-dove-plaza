@@ -1,4 +1,4 @@
-import {mayLeave,seasonSafe,byReturn} from './autoWorth';
+import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor} from './autoWorth';
 import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
@@ -26,7 +26,8 @@ import {buildingCost} from './construction';
 import {reserveSeconds,nearestOutcrop,stoneShortage,STONE_SUPPLY_RULES} from './settlement';
 import {orderExploration} from './explorationOrders';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
-import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
+import {growOption,orderGrowth} from './biggerTaller';
+import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,homeFloorLimit} from './buildingFabric';
 import {autoDefenceBuildWants} from './autoDefence';
 import {resourceCap} from './storageCaps';
 import {yearSecondsOf} from './calendarPacing';
@@ -241,8 +242,11 @@ export function planHomeFloor(g:Game,team:number,hall?:Building):boolean{
  const halls=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
  // several towns: the fullest one builds up first; a town's own planner names its hall
  const crowd=new Map(halls.length>1&&!hall?hearthLedger(g,team).map(r=>[r.hall,r.room/Math.max(1,r.residents)]):[]),tight=(b:Building)=>crowd.size?crowd.get(territoryHall(halls,b)?.id??-1)??1:0;
- const homes=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&(!hall||territoryHall(halls,b)?.id===hall.id)&&(b.type==='hut'||b.type==='house'&&homeStoreys(b)<maxHomeStoreys(age)&&floorSafe(g,b))).sort((a,b)=>tight(a)-tight(b)||homeStoreys(a)-homeStoreys(b)||(a.type==='house'?0:1)-(b.type==='house'?0:1)||a.id-b.id);
+ const homes=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)&&(!hall||territoryHall(halls,b)?.id===hall.id)&&(b.type==='hut'||b.type==='house'&&homeStoreys(b)<homeFloorLimit(g,b)&&floorSafe(g,b))).sort((a,b)=>tight(a)-tight(b)||homeStoreys(a)-homeStoreys(b)||(a.type==='house'?0:1)-(b.type==='house'?0:1)||a.id-b.id);
  for(const home of homes)if(!eraUpgradeIssue(g,home.id,'rebuild',undefined,team)&&beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)return true;
+ // as high as its walls bear: a wing shares walls, roof and hearth, and is cheaper than another house
+ for(const home of g.state.buildings)if(home.team===team&&home.type==='house'&&home.hp>0&&g.finished(home)&&homeStoreys(home)>=homeFloorLimit(g,home)&&(!hall||territoryHall(halls,home)?.id===hall.id))
+  for(const kind of ['wider','deeper'] as const){const o=growOption(g,home,kind,team);if(o.why===null&&!o.clear.length&&g.canAfford(team,o.cost)&&(g.tribe(team).wood||0)>=o.cost.wood+R.woodSlack&&orderGrowth(g,home.id,kind,team).accepted)return true;}
  return false;
 }
 /** Once per review: place the one building Auto work wants, if the stores cover it with a margin. */
@@ -260,6 +264,9 @@ export function planAutoGrowth(g:Game,team=0){
  const council=team===0&&g.state.fullAutonomy;
  const ordinary=autoGrowthWants(g,team);
  const wants=council?councilBuildings(g,ordinary):ordinary;
+ // In want, the stock is put by for what pays back most: a storehouse of sixty logs never came while every pen, stake and hearth took the first twenty.
+ const thin=sharedAuto(g,team)&&!settled(g,team),best=thin?byReturn(g,team,wants)[0]:undefined,value=best?worthOf(g,team,best):0;
+ const aim=best&&value>=1&&!g.canAfford(team,buildingCost(best,g,team))?best:null,bar=value*.6;saveFor(g,team,aim,R.woodSlack);
  for(const type of sharedAuto(g,team)?byReturn(g,team,wants):wants){
   if(team!==0&&!ESSENTIAL.has(type)&&!societyMaySpend(g,team,type))continue; // what the ruler has set aside for a plan is not spent on extras
   if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
@@ -275,7 +282,7 @@ export function planAutoGrowth(g:Game,team=0){
     if(mill&&g.placeBuilding('watermill',mill.x,mill.z,team)){rebuildPlaced(g,type,team);return true;}
    }
   }
-  if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
+  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   const margin=(council||team!==0)&&(type==='hearth'||type==='hut')?0:R.woodSlack;
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+margin)&&!unpaidTowerOk(g,type,team,c))continue;

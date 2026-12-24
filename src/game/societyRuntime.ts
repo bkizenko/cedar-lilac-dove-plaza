@@ -3,6 +3,7 @@
  * and apply it through the parties that already exist (permits, reserves, military target). Nothing is spawned, handed out or teleported; the only
  * writes to the world are placing a watchtower the society can pay for, a recovery pause, and relation/unrest nudges through the existing ledgers.
  * Old saves (no option, no field) skip every entry point and behave exactly as before. */
+import {wealthTeam} from './wealth/state';
 import type {Game} from './sim';
 import {ensureRulers,livingPeople,expansionOf,expansionInputs,expansionParty,RULERS_YEAR_SECONDS,unrestOf,wearinessOf} from './rulersRuntime';
 import {societyRelation,nudgeSocietyRelation,agreeSocietyTruce} from './societyRelations';
@@ -21,6 +22,7 @@ import {emptyDecisions,emptyOutcome,DECISION_LIMITS,HALL_EVENT_CAP,type Decision
 import {STAGES,BREAKAWAY_RULES,pressureOf,stageStep,options as breakawayOptions,pickOption,coerceSucceeds,type Breakaway,type SettlementView} from './breakaways';
 import {foundSocietyFromBreakaway} from './societyBreakaway';
 import {rivalTrustFactor} from './languages/rivalTrust';
+import {writtenDeal} from './eras/writing/index';
 import {rivalPressure} from './settlements/rivals';
 import {noteDepartures,civicLegitimacy,politicsLoss,outpostGrievance,civicEffects} from './societyCivicRuntime';
 import {inherit,inheritGrievance,addHistory,boundTo,kinCloseness,type Agreement,type AgreementKind,type HistoryKind} from './succession';
@@ -90,6 +92,7 @@ export function observeSociety(g:Game,team:number){
   const at=d.intel.findIndex(r=>r.observer===team&&r.subject===j),prior=at>=0?d.intel[at]:undefined;
   const rec=recordFromSightings(team,j,sightings,rel.lastContactSeconds,prior);
   if(!rec)continue;
+  {const met=rec.contactAt>(prior?.contactAt??-1),seen=met?wealthTeam(g.state,j)?.show:prior?.finery;if(seen)rec.finery=seen;} // people meet people: what they wear is remembered until the next meeting
   if(at>=0)d.intel[at]=rec;else if(d.intel.length<DECISION_LIMITS.intel)d.intel.push(rec);
  }
 }
@@ -294,7 +297,7 @@ export function yearlySocieties(g:Game){
   let carried=0,lapsed=0,strained=0;const notes:string[]=[];
   d.agreements=d.agreements.map(ag=>{
    if((ag.a!==team&&ag.b!==team)||ag.status==='lapsed')return ag;
-   const personal=ag.bound==='person'&&ag.signer.split('|').includes(prev);
+   const personal=ag.bound==='person'&&ag.signer.split('|').includes(prev)&&!writtenDeal(g,ag.a,ag.b);
    const res=inherit(personal?ag:{...ag,bound:'house'},{kin,legitimacy:legit,contested},r.seed,r.year);
    if(res.agreement.status==='lapsed'){lapsed++;notes.push(res.why);}else if(res.agreement.status==='strained'){strained++;carried++;}else carried++;
    return {...ag,status:res.agreement.status,note:res.agreement.status==='lapsed'?res.why:ag.note};

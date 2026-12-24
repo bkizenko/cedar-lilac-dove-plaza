@@ -1,0 +1,58 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/return-frontage.test.mjs
+
+✖ a loaded carrier at its own dry narrow frontage delivers once for team 0 (2488.962043ms)
+✖ a loaded carrier at its own dry narrow frontage delivers once for team 1 (2196.230161ms)
+✔ the local frontage exception cannot cross a wall or use a foreign cache (2145.518769ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12081.392088
+
+✖ failing tests:
+
+test at scripts/return-frontage.test.mjs:44:3
+✖ a loaded carrier at its own dry narrow frontage delivers once for team 0 (2488.962043ms)
+  AssertionError [ERR_ASSERTION]: Finding a way off blocked ground with supplies
+
+  8 !== 0
+
+      at TestContext.<anonymous> (file://scripts/return-frontage.test.mjs:57:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/return-frontage.test.mjs:44:3
+✖ a loaded carrier at its own dry narrow frontage delivers once for team 1 (2196.230161ms)
+  AssertionError [ERR_ASSERTION]: Finding a way off blocked ground with supplies
+
+  8 !== 0
+
+      at TestContext.<anonymous> (file://scripts/return-frontage.test.mjs:57:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

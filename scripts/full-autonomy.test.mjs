@@ -7,6 +7,7 @@ import {applyEngineCommand,isEngineDispatchCommand} from '../src/game/engineDisp
 import {autoMayStartBuilding} from '../src/game/autoScope.ts';
 import {planAutoGrowth} from '../src/game/autoGrowth.ts';
 import {tickCouncil} from '../src/game/councilControl.ts';
+import {isStoneCamp} from '../src/game/stoneStages.ts';
 import {enableWildCraft} from '../src/game/wildCraft.ts';
 import {encodeGame,decodeGame,validateGameSave} from '../src/game/persistence.ts';
 
@@ -26,9 +27,9 @@ test('a fresh desert council builds on its own, preserves an explicit order, and
  assert.equal(planAutoGrowth(g),false,'the player is choosing a site');
  g.state.placing=null;
  const logs=g.tribe(0).wood;
- for(let i=0;i<700&&!(g.tribe(0).stoneStage>=1);i++)g.step(.1);
+ for(let i=0;i<700&&isStoneCamp(g.state);i++)g.step(.1);
  for(const type of ['hearth','hut'])assert.ok(mine().some(b=>b.type===type&&g.finished(b)),type);
- assert.ok(g.tribe(0).stoneStage>=1);
+ assert.equal(isStoneCamp(g.state),false,'a home camp stands');
  assert.ok(g.tribe(0).wood<logs||mine().length>=2);
  const raw=JSON.parse(JSON.stringify(encodeGame(g)));
  const back=decodeGame(raw);

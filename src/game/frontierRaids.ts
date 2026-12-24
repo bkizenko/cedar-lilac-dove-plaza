@@ -5,6 +5,8 @@ import {raidReadiness,seaRaidStrength} from './raiders';
 import {lifeEvent} from './communities';
 import {isDependent,FOOD_PER_PERSON_SECOND,foodDemand} from './settlement';
 import {createRaidPlan,finishRaidPlan} from './raidIntent';
+import {waysTo,APPROACH_RULES} from './approach';
+import {UNITS} from './constants';
 import {planFoodWithdrawal,commitFoodWithdrawal,setCarriedFood} from './tradeFood';
 
 type Point={x:number;z:number};
@@ -16,6 +18,7 @@ export const RAIDER_CLANS=[
  {name:'Iron Tide',style:'conquest',duration:600,courage:1.8},
  {name:'Reed Sails',style:'trade',duration:720,courage:.3},
 ] as const;
+const RAIDER_XP:Record<string,number>={plunder:54,war:54,conquest:96,scouting:24};
 export function frontierClan(u:Unit){return RAIDER_CLANS[u.frontierArrival?.clan??1]??RAIDER_CLANS[1];}
 export function peacefulFrontierVisitor(u:Unit){return !!u.frontierArrival&&frontierClan(u).style==='trade'&&!u.prisoner;}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -26,6 +29,24 @@ export const SMALL_VILLAGE=30;
 export function raidingClan(seed:number,wave:number,adults:number){
  const clan=((seed+wave)>>>0)%RAIDER_CLANS.length,style=RAIDER_CLANS[clan].style;
  return adults<SMALL_VILLAGE&&(style==='war'||style==='conquest')&&wave%3!==0?0:clan;
+}
+/** Seamen look at a town before they beach. Where walls bar the way from the open shore, they row on to any water that leads past them. */
+const seamen=(count:number)=>Array.from({length:Math.min(APPROACH_RULES.hands,count)},()=>({type:'spearman',range:UNITS.spearman.range,dmg:UNITS.spearman.dmg,rof:UNITS.spearman.rof}) as Unit);
+function landInside(g:Game,goal:Point,shore:Point|null,count:number):{landing:Point;origin:Point}|null{
+ const ways=waysTo(g,goal,3,seamen(count),Math.max(120,shore?dist(goal,shore)+30:0)),usual=shore&&ways(shore);
+ if(usual&&!usual.wall&&!usual.gate)return null;
+ let best:{landing:Point;origin:Point}|null=null,low=(usual?.seconds??1e6)-40; // not worth the closer spears for less
+ for(let r=8;r<=90;r+=3)for(let k=0;k<64;k++){
+  const a=k*Math.PI/32,x=goal.x+Math.cos(a)*r,z=goal.z+Math.sin(a)*r;if(!g.withinWorld(x,z,12)||!g.walkable(x,z))continue;
+  if(g.state.buildings.some(b=>b.hp>0&&Math.abs(b.x-x)<b.w/2+1.5&&Math.abs(b.z-z)<b.d/2+1.5))continue;
+  const way=ways({x,z});if(!way||way.seconds>=low)continue;
+  // Clear water all the way out, close enough to step ashore from.
+  for(let j=0;j<16;j++){const v=j*Math.PI/8,ray=Array.from({length:8},(_,n)=>({x:x+Math.cos(v)*(8+n*7),z:z+Math.sin(v)*(8+n*7)}));
+   if(!ray.every(p=>g.withinWorld(p.x,p.z,6)&&g.height(p.x,p.z)<g.waterAt(p.x,p.z)-.05))continue;
+   const guards=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.militia&&Math.hypot(u.x-x,u.z-z)<18).length,total=way.seconds+guards*APPROACH_RULES.guardSeconds;
+   if(total<low){low=total;best={landing:{x,z},origin:ray[ray.length-1]};}break;}
+ }
+ return best;
 }
 export function launchFrontierRaid(g:Game){
  const s=g.state,home=g.campOf(0),ready=raidReadiness(g);
@@ -76,9 +97,18 @@ export function launchFrontierRaid(g:Game){
     if(origin)break;
    }
   }
-  if(!origin){s.raidWave--;return false;}landing=origin;
+  // A town shut in on every side is still looked at from without: by water past the wall, or up to its weakest place.
+  if(!origin&&!mounted)for(const site of homes){const found=landInside(g,site,null,strength.count);if(found){landing=found.landing;origin=found.origin;objective=site;sea=true;break;}}
+  if(!origin&&profile.style!=='trade')for(const site of homes){
+   const ways=waysTo(g,site,3,seamen(strength.count),200);
+   for(const d of [180,150,120,95,75])for(let k=0;k<32&&!origin;k++){const a=(k/32+s.raidWave*.381966)*Math.PI*2,x=site.x+Math.cos(a)*d,z=site.z+Math.sin(a)*d;
+    if(g.withinWorld(x,z,12)&&g.walkable(x,z)&&!g.visibleAt(x,z)&&!s.buildings.some(b=>b.hp>0&&b.team===0&&dist(b,{x,z})<30)&&ways({x,z})){origin={x,z};objective=site;}}
+   if(origin)break;
+  }
+  if(!origin){s.raidWave--;return false;}if(!sea)landing=origin;
  }
  if(!landing){s.raidWave--;return false;}
+ if(sea&&profile.style!=='trade'&&dist(landing,objective)>45){const better=landInside(g,objective,landing,strength.count);if(better){landing=better.landing;origin=better.origin;}}
  const count=profile.style==='trade'?3:profile.style==='scouting'?Math.min(3,strength.count):profile.style==='war'?Math.min(30,Math.round(strength.count*1.3)):strength.count; // who comes to burn comes in force
  if(profile.style!=='trade')s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
  // Imported provisions cover the visiting band for one outward/return trip.
@@ -89,6 +119,7 @@ export function launchFrontierRaid(g:Game){
   const u=g.spawnUnit(profile.style==='trade'?'worker':mounted&&!sea&&i%3===1?'cavalry':i%5===4?'archer':'spearman',offset.x,offset.z,3);
   const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
   if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
+  if(profile.style!=='trade')u.combatXP=RAIDER_XP[profile.style]??24; // this is what they do for a living
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
   if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&(i%3!==2||ready.adults<SMALL_VILLAGE)?'loot':'destructive';u.seaRaid.plan=plan;}

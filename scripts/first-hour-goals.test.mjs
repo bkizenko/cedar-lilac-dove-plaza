@@ -84,3 +84,7 @@ test('Pine Strait offers two native guide buttons, each matching one enabled cam
  assert.equal(g.tribe(0).wood,hud.wood);
  assert.equal(g.state.placing,null);
 });
+test('a home camp is shown the way to far food until it has sent somebody',()=>{
+ const s={...base(),stoneCampVersion:1,foragers:{peoples:{0:{home:1}}},buildings:['hut','hearth','warehouse'].map(type=>({type,team:0,hp:10,build:1}))},open=()=>firstHourGoals(s,fin,()=>true);
+ assert.deepEqual(open(),['Send a camp to far food — Village › Camp']);s.foragers.peoples[0].camped=1;assert.deepEqual(open(),[]);
+});

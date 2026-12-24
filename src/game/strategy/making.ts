@@ -26,6 +26,7 @@ import {hasTaskCommitment} from '../workCommitments';
 import {atSupplyDrop} from '../campAnchor';
 import {WORK_TOOLS,WORK_TOOL_IDS,isWorkToolId,type WorkToolId,type WorkToolClass} from '../workTools';
 import {yearSecondsOf} from '../calendarPacing';
+import {fetchFlint,flintWorld,nearestFlint} from '../flint';
 
 export const MAKING={/** seconds between looks */every:12,/** food in store below which nobody is spared */larder:240,/** adults to one pair of crafting hands */adultsPerMaker:5,/** what a neighbour asked for counts this long, in years */asked:1.5,/** a thing for sale must still be carried and bargained over */sale:.7,/** work in fetching one unit of raw stuff */fibre:11,clay:9,/** how deep a chain is thought through */deep:6,/** what a bargain costs over the worth of the goods */haggle:1.4,/** work in carrying a unit home */haul:6,/** years that news of a neighbour's stores stays good */news:2,/** things made ahead for buyers, before one has been sold */ahead:4,/** things a new workshop is expected to make */life:16,reach:150} as const;
 /** Food has its own planner, metal its own (bronze.ts, orders.ts). */
@@ -71,7 +72,7 @@ export function wantsOf(g:Game,team:number):Want[]{
  for(const o of g.state.tradeNeeds?.offers??[])if(o.to===team&&o.createdAt>since&&o.phase==='declined'&&!g.isFoe(o.from,team)&&!makers().has(o.get.kind)&&TRADE_GOODS[o.get.kind].cat!=='resource'&&!isWorkToolId(o.get.kind)&&(stock[o.get.kind as ItemKind]??0)<o.get.amount&&!out.some(w=>w.good===o.get.kind))out.push({good:o.get.kind as ItemKind,units:o.get.amount,worth:TRADE_GOODS[o.get.kind].worth,why:'asked'});
  return out;
 }
-type Step={do:'make';recipe:ProductionRecipe}|{do:'fetch';raw:'plantFibre'|'clay'}|{do:'place';type:BldType}|{do:'buy';good:GoodKind;amount:number;from:number[]};
+type Step={do:'make';recipe:ProductionRecipe}|{do:'fetch';raw:'plantFibre'|'clay'|'flint'}|{do:'place';type:BldType}|{do:'buy';good:GoodKind;amount:number;from:number[]};
 type Way={work:number;first:Step;/** everything the chain eats, so that it is kept and looked for */uses:Sought;/** nobody known has some of it: worth asking after, not worth starting */dream?:true};
 const RAW=['wood','stone','copper'] as const;
 /** Metals lie in the open store under another name than the recipes use. */
@@ -92,7 +93,9 @@ export function wayTo(g:Game,team:number,good:string,deep:number=MAKING.deep,see
  if(memo.has(good))return memo.get(good)!;if(deep<=0||seen.includes(good))return null;
  const t=g.tribe(team);let best:Way|null=buying(g,team,good,amount);
  if(good==='plantFibre')best={work:MAKING.fibre,first:{do:'fetch',raw:'plantFibre'},uses:{}};else if(good==='clay')best=clayGroundFrozen(g)?null:{work:MAKING.clay,first:{do:'fetch',raw:'clay'},uses:{}};
+ else if(good==='flint'&&nearestFlint(g,team))best={work:MAKING.clay,first:{do:'fetch',raw:'flint'},uses:{}};
  for(const r of makers().get(good)??[]){
+  if(r==='knapFlint'&&flintWorld(g))continue;
   const q=PRODUCTION_RECIPES[r],out=(q.outputs as Record<string,number>)[good];let work=(q.workSeconds+(q.exposureSeconds??0)*.1+(q.wood+q.water)*2)/out,first:Step={do:'make',recipe:r},ok=true,dream=false;const uses:Sought={};
   for(const [k,n] of Object.entries(q.inputs)){uses[METAL[k]??k]=(uses[METAL[k]??k]??0)+n;const lack=n-onHand(t,k);if(lack<=0)continue;const w=wayTo(g,team,k,deep-1,[...seen,good],memo,lack);if(!w){ok=false;break;}work+=w.work*lack/out;dream||=!!w.dream;for(const [x,m] of Object.entries(w.uses))uses[x]=Math.max(uses[x]??0,m);if(first.do==='make'&&first.recipe===r)first=w.first;}
   // stuff that lies in the open store, not on the shelf: have it, or know somebody who sells it
@@ -120,6 +123,7 @@ function begin(g:Game,team:number,s:Step,hands:Unit[]):boolean{
  if(s.do==='make'){for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,PRODUCTION_RECIPES[s.recipe].workplace)&&g.finished(b))for(const u of by(b))if(!productionIssue(g,s.recipe,b.id,u.id)&&beginProduction(g,s.recipe,b.id,u.id))return true;return false;}
  if(s.do==='place'){if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type!=='hut'&&b.type!=='house'&&b.type!=='farm'))return false;const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,s.type,team);return !!p&&!!g.placeBuilding(s.type,p.x,p.z,team);}
  const knows=rivalKnowsFn(g,team),home=g.campOf(team),near=(p:{x:number;z:number})=>Math.hypot(p.x-home.x,p.z-home.z)<=MAKING.reach;
+ if(s.raw==='flint')return fetchFlint(g,team,hands);
  if(s.raw==='plantFibre'){const look=()=>(g.state.fibre?.patches??[]).filter(p=>p.knownTeams.includes(team)&&p.remaining>=FIBRE_RULES.batch&&near(p)).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).slice(0,5);
   if(!look().length)for(const u of hands.slice(0,3))surveyFibre(g,u.id,true,team,knows);
   for(const p of look())for(const u of by(p).slice(0,3))if(!fibreGatherIssue(g,u.id,p.id,team)&&beginFibreGather(g,u.id,p.id,team))return true;return false;}

@@ -25,6 +25,8 @@ export function setGateMode(g: Game, b: Building, mode: "auto" | "open" | "close
   b.gateMode = mode;
   tickGates(g);
 }
+/** Raiders run the last stretch: the leaves must swing before they are there. */
+const GATE_SEES = 26;
 const GATE_SHUT_SECONDS = 15, seenFoe = new WeakMap<Building, number>();
 const menaces = (u: Game["state"]["units"][number]) => !u.prisoner && !u.envoy && !u.trade && !u.visit && (u.type !== "worker" || !!u.militia || u.team === 3 || u.order === "attack" || u.order === "attackmove");
 /** Closing never traps a body inside the gate. An open gate admits either side. */
@@ -40,7 +42,7 @@ export function tickGates(g: Game) {
     const occupied = alive.some((u) => (b.gateOpen && within(u, -0.05)) || (!atTheGate && !g.isFoe(b.team, u.team) && within(u, 0.3)));
     // Messengers, traders and unarmed neighbours are no reason to shut the town. A gate shut against a real enemy stays shut for a while: every change makes all people find their way
     // anew, and one stranger pacing at the edge of sight once kept whole peoples standing still for years.
-    if (alive.some((u) => Math.hypot(u.x - b.x, u.z - b.z) < 16 && g.isFoe(b.team, u.team) && menaces(u))) seenFoe.set(b, g.state.time);
+    if (alive.some((u) => Math.hypot(u.x - b.x, u.z - b.z) < GATE_SEES && g.isFoe(b.team, u.team) && menaces(u))) seenFoe.set(b, g.state.time);
     const seen = seenFoe.get(b), threat = seen !== undefined && seen <= g.state.time && g.state.time - seen < GATE_SHUT_SECONDS;
     const open = occupied || b.gateMode === "open" || (b.gateMode !== "closed" && !threat);
     if (!!b.gateOpen !== open) {

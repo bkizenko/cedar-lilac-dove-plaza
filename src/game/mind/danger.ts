@@ -33,6 +33,6 @@ export function dangerOf(g:Game,team:number,hall:P|null,ts:TownWall|undefined,pe
  }
  if(people>=D.richPeople&&(g.tribe(team).wood||0)>=D.richWood&&reserveSeconds(g,team)>=year*.5)out.push({level:.3,why:'our stores are worth stealing'});
  // Those who are fed and housed do not wait for the first raid in a land of raiders.
- if(people>=D.richPeople*.75&&raidPressure(g)>=1.3&&seasonSafe(g,team,year*.5))out.push({level:.35,why:'raids are hard in this land and our stores are full'});
+ if(people>=D.richPeople*.75&&raidPressure(g)>=1.3&&seasonSafe(g,team,year*.5))out.push({level:.4,why:'raids are hard in this land and our stores are full'});
  return out.sort((a,b)=>b.level-a.level)[0];
 }

@@ -156,6 +156,8 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(!g)cut={torso:'bare',hem:.3,sleeve:'none',lower:'kilt',mantle:'none',belt:'cord'};
  const pal=paletteFor(look,ind,bodyClass,fibre,look.dyes.cloth[0]||dress.body,dress.trim||look.dyes.trim,role);
  if(!g){pal.cloth=mix(input.teamColor,pal.skin,.3);pal.cloth2=pal.cloth;}
+ if(gear.fine){pal.cloth=gear.fine;pal.trim=mix(gear.fine,'#e8d8a8',.55);if(g)pal.sleeve=mix(gear.fine,pal.under,.25);} // a real bolt of dyed cloth, bought by the family
+ if(input.uniform){pal.cloth=input.uniform;pal.cloth2=mix(input.uniform,'#000000',.25);pal.trim=mix(input.uniform,'#ffffff',.35);}
  const bones=emptyBones();
  const c:KitCtx={look,ind,cls:bodyClass,role,item,fibre,cond:g?.condition??1,season,rich,cut,pal,bones,v:ind.variant,cold};
  bodyParts(c);
@@ -172,7 +174,7 @@ export function peopleOutfit(input:PeopleInput):RigOutfit{
  if(bodyClass!=='child'){jewelParts(c,ind.jewel);if(ind.mark)markParts(c,ind.mark);}
  // insignia from the owned garment's cloth, cut to the new trunk: soldier shoulder cloth, a chest patch, a leader's collar badge
  if(g&&type!=='worker'){const F=frameOf(look.body),side=ind.variant%2?1:-1;const ins:RigPart[]=[];
-  if(type==='spearman'||type==='hoplite'||type==='pikeman'||type==='archer'||type==='arquebusier'||type==='rifleman'||type==='fieldGun'||type==='ranger'){ins.push(Q(pal.trim,'box',[.17,.04,.2],[-side*.2,.835,0],0));if(rich>=2)ins.push(Q(pal.trim,'box',[.17,.015,.21],[-side*.2,.875,0],0));}
+  if(type==='spearman'||type==='hoplite'||type==='pikeman'||type==='archer'||type==='arquebusier'||type==='rifleman'||type==='fieldGun'||type==='tank'||type==='ranger'){ins.push(Q(pal.trim,'box',[.17,.04,.2],[-side*.2,.835,0],0));if(rich>=2)ins.push(Q(pal.trim,'box',[.17,.015,.21],[-side*.2,.875,0],0));}
   else if(type==='swordsman'||type==='warden')ins.push(Q(pal.trim,'box',[.14,.14,.02],[0,.6,frontZ(F,.67)+.02],0));
   else if(type==='leader')ins.push(Q(pal.trim,'box',[.15,.15,.02],[0,.6,frontZ(F,.67)+.02],0));
   if(ins.length){rendered.insignia=type;for(const q of ins)bones.spine.push(q);}}

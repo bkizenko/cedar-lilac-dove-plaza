@@ -33,8 +33,8 @@ export const ROUTE_RULES={
  wearScale:6,
  faint:.1,worn:.4,beaten:.75,
  paceGain:.2,
- /** What laying a proper road is worth over a trodden path: dry, firm and level in all weathers, so a day's march nearly doubles. Rails carry far more. */
- roadGain:.55,railGain:1.6,
+ /** What laying a proper road is worth over a trodden path: firm in all weathers. On foot that is a little; carts gain most (forces/rules.ts). Rails carry far more. */
+ roadGain:.2,railGain:1.6,
  coarseMetres:4,
  loadedPaceFactor:.8,
  /** A day's walk is the sim's own: gatherer speed, loaded factor, and one simulation calendar day. */
@@ -158,6 +158,9 @@ function commit(g:Game,j:Journey,ex:number,ez:number){
   best.trips=best.trips+1+rutTrips(g);best.last=g.state.time; // F5: ruts while wet
   best.byTeam[j.team]=(best.byTeam[j.team]||0)+1;
  }else{
+  // a walk made along a road is traffic on that road, not a new path beside it
+  const by=s.corridors.filter(roadSurfaced);if(by.length){const use=by.map(()=>0);let on=0;for(let i=0;i<raw.length;i+=2){let d=4,k=-1;by.forEach((c,m)=>{const e=corridorGap(c,raw[i],raw[i+1]);if(e<d){d=e;k=m;}});if(k>=0){on++;use[k]++;}}
+   if(on/n>.6){by.forEach((c,m)=>{if(use[m]>=3){c.trips+=1;c.last=g.state.time;c.byTeam[j.team]=(c.byTeam[j.team]||0)+1;}});bump(g);return;}}
   const pts=raw.map(round1);
   s.corridors.push({id:s.nextId++,ax:pts[0],az:pts[1],bx:pts[pts.length-2],bz:pts[pts.length-1],pts,len:round1(j.len),trips:1,count:1,last:g.state.time,byTeam:{[j.team]:1}});
   if(s.corridors.length>R.maxCorridors){
