@@ -3,7 +3,7 @@
 import type {Game} from './sim';
 import type {Building,Livestock,Unit} from './types';
 import {herdGestation,herdMaturity,herdRules} from './animalSpecies';
-import {insidePen,PEN_RULES} from './penGeometry';
+import {insidePen,PEN_RULES,herdsFull} from './penGeometry';
 import {penPastureReport,surveyPenPasture} from './penPasture';
 import {availableToPlanner} from './workCommitments';
 import {isDependent,reserveSeconds} from './settlement';
@@ -14,8 +14,14 @@ import {onGuardDuty} from './guardDuty';
 export const PEN_POLICIES=['keep','harvest','surplus'] as const;
 export type PenPolicy=typeof PEN_POLICIES[number];
 export const isPenPolicy=(p:unknown):p is PenPolicy=>PEN_POLICIES.some(v=>p===v);
-/** 0 = enough to eat .. 1 = the stores are bare. Hungry people eat into the herd, and the hungrier they are the deeper, down to one breeding pair. */
-export function herdHunger(g:Game,team:number):number{return Math.max(0,Math.min(1,1-reserveSeconds(g,team)/(yearSecondsOf(g.state)*.15)));}
+/** 0 = enough to eat .. 1 = the stores are bare. A thin larder takes the surplus; only people who really starve eat the animals that give milk and young, down to one breeding pair.
+ *  Until 2026-12-24 a larder of a few minutes was enough to eat a herd down to its last pair, which is why pens stayed at two or three animals for years. */
+export function herdHunger(g:Game,team:number):number{
+ const thin=Math.max(0,Math.min(1,1-reserveSeconds(g,team)/(yearSecondsOf(g.state)*.15)));if(thin<=THIN)return thin;
+ let people=0,starving=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){people++;if((u.hunger??0)>=60)starving++;}
+ return starving*10>=people&&starving>0?thin:THIN;
+}
+const THIN=.35;
 /** Does this pen give up animals now? By its own order, or because a village on Auto is hungry; never one the player told to keep every animal. */
 export const cullsNow=(g:Game,b:Building)=>b.penPolicy==='surplus'||b.penPolicy!=='keep'&&!!g.state.autoWorkEnabled&&herdHunger(g,b.team)>.25;
 export const harvestEnabled=(b:Building)=>b.penPolicy==='harvest'||b.penPolicy==='surplus';
@@ -48,7 +54,7 @@ export function cullPlan(g:Game,b:Building,keeper?:Unit){
  if(excess<0||!target&&!hunger)return;
  const spare=spareAdults(g,b,herd,keeper,hunger);
  if(excess>0&&spare.length)return {animal:spare[0],count:Math.min(excess,spare.length),replacement:false};
- if((g.state.livestock?.length??0)>=PEN_RULES.maximumAnimalsTotal)return;
+ if(herdsFull(g,b.team))return;
  // A full enclosure never spends a life on a forecast. The final exchange
  // runs inside the existing fed, hydrated, successful birth step.
  const animal=spare.find(a=>herd.some(m=>m.sex==='female'&&m.species===a.species&&atHome(m,b)&&

@@ -14,11 +14,11 @@ export class GrazingLayer {
   const visible=pens.filter(b=>b.grazing&&Math.hypot(b.grazing.x-camera.x,b.grazing.z-camera.z)<108&&
     (b.team===0||g.visibleAt(b.grazing.x,b.grazing.z)));
   if(!visible.length){if(this.grass)this.grass.visible=false;this.signature='';return;}
-  const key=g.terrainRevision()+':'+g.state.weather+':'+g.world.waterY+':'+visible.map(({grazing:r,id})=>[id,r!.x,r!.z,Math.floor(20*r!.condition)].join(',')).join(';');
+  const key=g.terrainRevision()+':'+g.state.weather+':'+g.world.waterY+':'+visible.map(({grazing:r,id})=>[id,r!.x,r!.z,r!.radius??0,Math.floor(20*r!.condition)].join(',')).join(';');
   if(this.signature===key&&this.world===g.world)return;
   this.world=g.world;this.signature=key;
   if(!this.grass){
-   this.grass=new THREE.InstancedMesh(painterDressing('grass'),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),512);
+   this.grass=new THREE.InstancedMesh(painterDressing('grass'),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),1024);
    this.grass.name='Grazing pasture';this.grass.frustumCulled=false;this.grass.receiveShadow=true;
    scene.add(this.grass);
   }
@@ -26,9 +26,9 @@ export class GrazingLayer {
   const dry=g.state.weather==='drought'||(g.state.worldOptions?.region??g.state.worldOptions?.preset)==='desert';
   mesh.count=0;mesh.visible=true;
   for(const b of visible){
-   const r=b.grazing!,random=rngFrom(b.id+g.state.seed);
-   for(let i=0;i<64&&mesh.count<512;i++){
-    const angle=random()*Math.PI*2,spread=Math.sqrt(random())*RANGE_RADIUS;
+   const r=b.grazing!,random=rngFrom(b.id+g.state.seed),radius=r.radius??RANGE_RADIUS,tufts=Math.min(180,Math.round(64*(radius/RANGE_RADIUS)**1.4));
+   for(let i=0;i<tufts&&mesh.count<1024;i++){
+    const angle=random()*Math.PI*2,spread=Math.sqrt(random())*radius;
     const x=r.x+Math.sin(angle)*spread,z=r.z+Math.cos(angle)*spread,y=g.height(x,z);
     const width=.65+random()*.4,height=(.38+random()*.25)*(.12+.88*r.condition);
     if(y<g.waterAt(x,z)+.25)continue;

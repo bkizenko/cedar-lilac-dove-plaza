@@ -282,7 +282,7 @@ export function planAutoGrowth(g:Game,team=0){
     if(mill&&g.placeBuilding('watermill',mill.x,mill.z,team)){rebuildPlaced(g,type,team);return true;}
    }
   }
-  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
+  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'?penPlan(g,hall,team):null;if(type==='pen'&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   const margin=(council||team!==0)&&(type==='hearth'||type==='hut')?0:R.woodSlack;
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+margin)&&!unpaidTowerOk(g,type,team,c))continue;

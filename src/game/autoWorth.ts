@@ -10,7 +10,8 @@
 import type {Game} from './sim';
 import type {BldType} from './types';
 import {reserveSeconds,foodDemand,calendar,isDependent} from './settlement';
-import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
+import {penGain} from './herds/auto';
+import {yearSecondsOf,seasonSecondsOf,DEFAULT_YEAR_SECONDS} from './calendarPacing';
 import {foodSpoilage,foodInventory} from './pantry';
 import {clothedPeople,clothingBare,readyGarments} from './clothingDemand';
 import {exposureHarm} from './difficulty';
@@ -71,6 +72,8 @@ export function worthOf(g:Game,team:number,type:BldType):number{
   // somebody without a bed rests badly, freezes in winter and raises no children
   case 'hut':case 'house':{const short=g.popNow(team)-g.popCap(team);gain=Math.max(0,short)*Y*.12*harm*cold+(short>-2?(BUILDINGS[type].pop||5)*Y*.06:0);break;}
   case 'tailor':gain=Math.max(0,clothedPeople(g,team).filter(clothingBare).length-readyGarments(g,team))*Y*.08*harm*cold;break;
+  // what the animals bring in a year, less the keeper who stays with them
+  case 'pen':gain=Math.max(0,hours(penGain(g,team)*Y/DEFAULT_YEAR_SECONDS)-Y*.6);break;
   default:gain=L.hands*Y*.01;
  }
  return gain/Math.max(1,work);

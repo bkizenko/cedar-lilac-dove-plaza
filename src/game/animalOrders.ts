@@ -9,7 +9,7 @@ import { isDependent } from './settlement';
 import { explorationLoad,orderExploration } from './explorationOrders';
 import { beginHerdTaming, HERD, penPlacesOccupied, penPlacesReserved } from './husbandry';
 import {surveyPenPasture} from './penPasture';
-import {insidePen,PEN_RULES} from './penGeometry';
+import {insidePen,PEN_RULES,herdsFull} from './penGeometry';
 import {habitatKindAt} from './ecology';
 import {connectedForUnit} from './waterTravel';
 
@@ -290,10 +290,10 @@ function tickGoatSearchOrder(g:Game,pen:Building){
  q.state='waiting';delete q.reason;
  const reserved=penPlacesReserved(g,pen.id);
  const free=surveyPenPasture(g,pen).eligibleCapacity-penPlacesOccupied(g,pen.id)-reserved;
- if((g.state.livestock?.length??0)>=PEN_RULES.maximumAnimalsTotal||rules.places>free){
+ if(herdsFull(g,pen.team)||rules.places>free){
   // A large animal must not hold up a queued small animal that does fit.
   const next=q.pending?.find(s=>herdRules(s).places<=free);
-  if(next&&(g.state.livestock?.length??0)<PEN_RULES.maximumAnimalsTotal){
+  if(next&&!herdsFull(g,pen.team)){
    pen.goatSearch=newOrder(g,next,[...(q.pending??[]).filter(s=>s!==next),kind]);
   }else q.reason='space';
   return;

@@ -1,5 +1,5 @@
 import {cullPlan,cullsNow,harvestEnabled,staffPen} from './penPolicy';
-import {grassEater,grazeOutside,hydratedAtGrass,shepherdAI,startGrazing,tickGrazing} from './grazing';
+import {RANGE_RULES,grassEater,grazeOutside,hydratedAtGrass,shepherdAI,startGrazing,tickGrazing} from './grazing';
 import {penStep,noteAttack} from './animalBehaviour';
 import {penFireExodus} from './raidWar';
 import {snapshotPenAnimals,reportPenLosses,announcePenWarnings,clearPenGround} from './penWelfare';
@@ -12,10 +12,12 @@ import {herdSalted} from './ladder/saltUses';
 import {packAnimalFrom,PACK_HARNESS_RULES} from './packAnimalState';
 import {SHEEP_RULES,growFleece,newFleece} from './sheep';
 import{penWaterWorkAI,penNeedsWater,reconcilePenWater,drinkPenWater,releaseHusbandryKeeper,PEN_WATER_RULES}from'./penWater';
-import {PEN_RULES,insidePen,penFeedCapacity,penCareDemand} from './penGeometry';
+import {PEN_RULES,insidePen,penFeedCapacity,penCareDemand,herdsFull} from './penGeometry';
 import {surveyPenPasture,penPastureState,penPastureReport} from './penPasture';
 import {supplyApproach,supplyReached,type SupplyDrop} from './campAnchor';
 import {herdMembers} from './huntParty';
+import {seenNow} from './autoKnown';
+import {tellPlayer} from './autoScope';
 import type {Game} from './sim';
 import type {Building,Livestock,Unit} from './types';
 import {hasTaskCommitment} from './workCommitments';
@@ -46,27 +48,36 @@ export function finishLivestockEscort(g:Game,animalId:number,leaderId:number,pen
  if(!a||!u||!pen||!insidePen(pen,a.x,a.z,.25)||Math.hypot(a.x-u.x,a.z-u.z)>4||penPlacesOccupied(g,pen.id,a.id)+penPlacesReserved(g,pen.id)+herdRules(a.species).places>surveyPenPasture(g,pen).eligibleCapacity)return false;
  a.team=u.team;a.pen=pen.id;delete a.ledBy;return true;
 }
-function available(g:Game,u:Unit,except?:'husbandryWork'|'tamingWork',searchPen?:number) {
+function available(g:Game,u:Unit,except?:'husbandryWork'|'tamingWork',searchPen?:number,team=0) {
  const searching=searchPen!==undefined&&u.goatSearchPen===searchPen&&u.order==='explore';
  const ownTamingPack=except==='tamingWork'&&!!u.tamingWork&&!!u.expedition;
- return u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&
+ return u.team===team&&u.hp>0&&!u.prisoner&&u.type==='worker'&&!u.militia&&!isDependent(g,u)&&u.enslavedFrom===undefined&&
   !u.standingGuard&&!u.emergency&&!u.recalled&&(!u.expedition||searching||ownTamingPack)&&!u.scout&&!u.visit&&!u.envoy&&!u.foundingJourney&&!u.tributeJourney&&
   !u.buildOrder&&u.drill==null&&(!u.haulage||['sled','cart','pack'].includes(u.haulage))&&u.carry===0&&
   (except!=='tamingWork'||!Object.values(u.itemCargo||{}).some(n=>n>0)&&(!u.jobLock||u.foodRole===true))&&!hasTaskCommitment(u,except)&&(searching||['idle','hold','gather','return'].includes(u.order));
 }
+function keeperWanted(g:Game,pen:Building,u:Unit){
+ if(Math.floor(g.state.time)%4!==u.id%4)return true;
+ const herd=(g.state.livestock??[]).filter(a=>a.pen===pen.id&&(a.hp>0||carcassAvailable(g,a)));
+ if(!herd.length)return g.state.units.some(p=>p.hp>0&&p.tamingWork?.pen===pen.id&&!p.tamingWork.paused);
+ if(pen.grazing?.keeper===u.id)return true;
+ const need=Math.max(1,Math.ceil(penCareDemand(herd.filter(a=>a.hp>0))/PEN_RULES.animalsPerKeeper-.25));
+ return g.state.units.filter(p=>p.hp>0&&p.id<u.id&&p.husbandryWork?.pen===pen.id&&p.husbandryWork.action==='care'&&!p.husbandryWork.paused).length<need;
+}
 function keeper(g:Game,pen:number){return g.state.units.find(u=>u.hp>0&&u.husbandryWork?.pen===pen&&u.husbandryWork.action==='care'&&!u.husbandryWork.paused);}
+const teamOfPen=(g:Game,id:number)=>g.state.buildings.find(b=>b.id===id)?.team??0;
 export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat'|'sheep'|'horse'|'cattle'|'donkey'|'ox'|'boar'='goat',group=false,targetId?:number,search=false) {
- const pen=penAt(g,penId);if(!pen)return false;
- if(species==='boar'&&!g.state.fauna){g.banner('A wild boar cannot be penned in this world — select hunters, then click it to hunt',4);return false;}
+ const team=teamOfPen(g,penId),pen=penAt(g,penId,team);if(!pen)return false;
+ if(species==='boar'&&!g.state.fauna){tellPlayer(g,team,'A wild boar cannot be penned in this world — select hunters, then click it to hunt',4);return false;}
  const speciesOf=(id:number)=>g.state.wildlife.find(a=>a.id===id)?.species||wildKind(g.state.livestock?.find(a=>a.id===id)?.species);
- const paused=g.state.units.find(u=>(unitId===undefined||u.id===unitId)&&u.tamingWork?.pen===penId&&speciesOf(u.tamingWork.animal)===species&&u.tamingWork.paused&&available(g,u,'tamingWork'));
+ const paused=g.state.units.find(u=>(unitId===undefined||u.id===unitId)&&u.tamingWork?.pen===penId&&speciesOf(u.tamingWork.animal)===species&&u.tamingWork.paused&&available(g,u,'tamingWork',undefined,team));
  const returningOwned=paused&&(g.state.livestock||[]).some(a=>a.id===paused.tamingWork!.animal&&a.hp>0);
- if(!returningOwned&&(g.state.livestock?.length||0)>=PEN_RULES.maximumAnimalsTotal){g.banner('Care for the existing herds before capturing more animals',4);return false;}
+ if(!returningOwned&&herdsFull(g,team)){tellPlayer(g,team,'Care for the existing herds before capturing more animals',4);return false;}
  if(paused){paused.tamingWork!.paused=false;paused.order='hold';return true;}
  const q=search&&pen.goatSearch&&(pen.goatSearch.species??'goat')===species?pen.goatSearch:undefined;
- if(q&&!['complete','exhausted'].includes(q.state)&&(q.paidTrials||0)>=DOMESTICATION_RULES.maximumSearchTrials){if(!search)g.banner('Taming attempts used — start a new search to try again',4);return false;}
+ if(q&&!['complete','exhausted'].includes(q.state)&&(q.paidTrials||0)>=DOMESTICATION_RULES.maximumSearchTrials){if(!search)tellPlayer(g,team,'Taming attempts used — start a new search to try again',4);return false;}
  const reserved=penPlacesReserved(g,penId);
- if(penPlacesOccupied(g,penId)+reserved+herdRules(species).places>surveyPenPasture(g,pen).eligibleCapacity){if(!search)g.banner('This enclosure has no unreserved usable places — enlarge it or restore dry pasture',4);return false;}
+ if(penPlacesOccupied(g,penId)+reserved+herdRules(species).places>surveyPenPasture(g,pen).eligibleCapacity){if(!search)tellPlayer(g,team,'This enclosure has no unreserved usable places — enlarge it or restore dry pasture',4);return false;}
  let assigned=0;const herdIds=new Set<number>();
  const present=penAnimals(g,penId).filter(a=>a.species===penKind(species));
  const preferredSex=present.length&&present.every(a=>a.sex===present[0].sex)?(present[0].sex==='female'?'male':'female'):undefined;
@@ -74,21 +85,21 @@ export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat
  for(const u of [...g.state.units].sort((a,b)=>Number(b.selected)-Number(a.selected)||Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z))){
   if(group&&!u.selected)continue;
   if(assigned>0&&penPlacesOccupied(g,penId)+penPlacesReserved(g,penId)+herdRules(species).places>surveyPenPasture(g,pen).eligibleCapacity)break;
-  if(unitId!==undefined&&u.id!==unitId||!available(g,u,'tamingWork',penId))continue;
+  if(unitId!==undefined&&u.id!==unitId||!available(g,u,'tamingWork',penId,team))continue;
   if(u.tamingWork?.pen===penId&&speciesOf(u.tamingWork.animal)===species&&u.tamingWork.paused){u.tamingWork.paused=false;u.order='hold';return true;}
   if(u.tamingWork)continue;
-  const animal=g.state.wildlife.filter(a=>a.hp>0&&a.species===species&&domesticationReady(g,a)&&g.visibleAt(a.x,a.z)&&(!u.goatSearchPen||u.goatSearchPen!==penId||Math.hypot(a.x-u.x,a.z-u.z)<22)&&
+  const animal=g.state.wildlife.filter(a=>a.hp>0&&a.species===species&&domesticationReady(g,a,team)&&seenNow(g,team,a.x,a.z)&&(!u.goatSearchPen||u.goatSearchPen!==penId||Math.hypot(a.x-u.x,a.z-u.z)<22)&&
    (targetId===undefined?Math.hypot(a.x-pen.x,a.z-pen.z)<(search?HERD.trackingRadiusMeters:HERD.searchRadiusMeters):assigned===0?a.id===targetId:herdIds.has(a.id))&&!g.state.units.some(p=>p.hp>0&&p.tamingWork?.animal===a.id)&&
    g.workBoard.connected(g,u.x,u.z,a.x,a.z)&&g.workBoard.connected(g,a.x,a.z,pen.x,pen.z))
    .sort((a,b)=>(Number(herdIds.has(b.id))-Number(herdIds.has(a.id)))||pairRank(b)-pairRank(a)||Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
   if(!animal)continue;
   if(group&&assigned===0)for(const m of herdMembers(g,[animal.id],(x,z)=>g.visibleAt(x,z),24))herdIds.add(m.id);
-  const crew=group?Math.max(1,g.state.units.filter(p=>p.selected&&available(g,p,'tamingWork',penId)).length):1;
+  const crew=group?Math.max(1,g.state.units.filter(p=>p.selected&&available(g,p,'tamingWork',penId,team)).length):1;
   const rules=herdRules(species);
   const searchPack=u.goatSearchPen===penId&&u.expedition?u.expedition:undefined;
-  if((searchPack?searchPack.food:g.tribe(0).food)<rules.tamingFood){if(assigned>0)break;if(!search)g.banner(`Bring ${rules.tamingFood} food for taming`,4);return false;}
+  if((searchPack?searchPack.food:g.tribe(team).food)<rules.tamingFood){if(assigned>0)break;if(!search)tellPlayer(g,team,`Bring ${rules.tamingFood} food for taming`,4);return false;}
   if(searchPack){if(!withdrawExpeditionFood(u,rules.tamingFood)){if(assigned>0)break;return false;}}
-  else{const stock=foodInventory(g.tribe(0));let need=rules.tamingFood;for(const kind of FOOD_KINDS){const n=Math.min(stock[kind],need);if(n>0){takeFoodLot(g,0,kind,n);need-=n;}if(need<1e-8)break;}}
+  else{const stock=foodInventory(g.tribe(team));let need=rules.tamingFood;for(const kind of FOOD_KINDS){const n=Math.min(stock[kind],need);if(n>0){takeFoodLot(g,team,kind,n);need-=n;}if(need<1e-8)break;}}
   g.interruptMission(u);
   u.tamingWork={animal:animal.id,pen:penId,progress:0,trial:beginDomesticationTrial(g,u,animal,'pen',crew)};
   if(q&&!['complete','exhausted'].includes(q.state)){
@@ -97,23 +108,23 @@ export function beginHerdTaming(g:Game,penId:number,unitId?:number,species:'goat
   u.order='hold';u.node=null;u.target=null;g.workBoard.reset();
   assigned++;if(!group)break;
  }
- if(assigned>0){g.banner(assigned>1?`${assigned} handlers are approaching wild ${species} from the same herd, then will lead them to the pen`:`A handler is approaching a wild ${species}, then will lead it to the pen`,4);return true;}
- if(!search)g.banner(`Find a living wild ${species} and a free adult with a clear route to this pen`,5);return false;
+ if(assigned>0){tellPlayer(g,team,assigned>1?`${assigned} handlers are approaching wild ${species} from the same herd, then will lead them to the pen`:`A handler is approaching a wild ${species}, then will lead it to the pen`,4);return true;}
+ if(!search)tellPlayer(g,team,`Find a living wild ${species} and a free adult with a clear route to this pen`,5);return false;
 }
 export function assignHusbandry(g:Game,penId:number,action:'care'|'slaughter'|'pack'|'shear'='care',species?:'goat'|'horse'|'cattle'|'donkey'|'ox'|'pig'|'sheep',only?:(u:Unit)=>boolean,exactPack?:{animalId:number;stableId:number}) {
- const pen=penAt(g,penId);if(!pen)return false;
- const paused=g.state.units.find(u=>(!only||only(u))&&u.husbandryWork?.pen===penId&&u.husbandryWork.action===action&&(!exactPack||u.husbandryWork.animal===exactPack.animalId&&u.husbandryWork.stable===exactPack.stableId)&&(!species||g.state.livestock?.some(a=>a.id===u.husbandryWork!.animal&&a.species===species))&&u.husbandryWork.paused&&available(g,u,'husbandryWork'));if(paused){paused.husbandryWork!.paused=false;paused.order='hold';return true;}
- if(action==='care'){const r=penPastureReport(g,pen);if(r.keepers>=r.keepersNeeded){g.banner('This herd already has enough keepers assigned',3);return false;}}
+ const team=teamOfPen(g,penId),pen=penAt(g,penId,team);if(!pen)return false;
+ const paused=g.state.units.find(u=>(!only||only(u))&&u.husbandryWork?.pen===penId&&u.husbandryWork.action===action&&(!exactPack||u.husbandryWork.animal===exactPack.animalId&&u.husbandryWork.stable===exactPack.stableId)&&(!species||g.state.livestock?.some(a=>a.id===u.husbandryWork!.animal&&a.species===species))&&u.husbandryWork.paused&&available(g,u,'husbandryWork',undefined,team));if(paused){paused.husbandryWork!.paused=false;paused.order='hold';return true;}
+ if(action==='care'){const r=penPastureReport(g,pen);if(r.keepers>=r.keepersNeeded){tellPlayer(g,team,'This herd already has enough keepers assigned',3);return false;}}
  const animal=action==='care'?undefined:penAnimals(g,penId).filter(a=>(!exactPack||a.id===exactPack.animalId&&a.team===pen.team)&&(action!=='pack'||['goat','horse','cattle','donkey','ox'].includes(a.species)&&(!species||a.species===species))&&(action!=='shear'||a.species==='sheep'&&(a.fleece?.units||0)>=1)&&
   (action!=='slaughter'||!species||a.species===species)&&(insidePen(pen,a.x,a.z)||action==='slaughter'&&pen.grazing?.animals.includes(a.id))&&g.state.time-a.born>=herdMaturity(a.species,g.state)&&
   !g.state.units.some(u=>u.hp>0&&u.husbandryWork?.animal===a.id)).sort((a,b)=>Number(a.sex==='female')-Number(b.sex==='female'))[0];
- if(action!=='care'&&!animal){g.banner(action==='shear'?'No unreserved adult sheep with fleece in this pen':'No unreserved eligible adult in this pen',4);return false;}
+ if(action!=='care'&&!animal){tellPlayer(g,team,action==='shear'?'No unreserved adult sheep with fleece in this pen':'No unreserved eligible adult in this pen',4);return false;}
  const stable=isDraftSpecies(animal?.species)&&(!animal?.packHarness||exactPack)&&action==='pack'?g.state.buildings.filter(b=>(!exactPack||b.id===exactPack.stableId)&&b.hp>0&&b.team===pen.team&&b.type==='stables'&&g.finished(b)&&g.workBoard.connected(g,pen.x,pen.z,b.x,b.z)).sort((a,b)=>Math.hypot(a.x-pen.x,a.z-pen.z)-Math.hypot(b.x-pen.x,b.z-pen.z))[0]:undefined;
- if(isDraftSpecies(animal?.species)&&(!animal?.packHarness||exactPack)&&action==='pack'&&!stable){g.banner('Build a reachable stable to train this draft animal',4);return false;}
- const u=[...g.state.units].sort((a,b)=>Number(b.selected)-Number(a.selected)).find(u=>(!only||only(u))&&available(g,u,'husbandryWork')&&
+ if(isDraftSpecies(animal?.species)&&(!animal?.packHarness||exactPack)&&action==='pack'&&!stable){tellPlayer(g,team,'Build a reachable stable to train this draft animal',4);return false;}
+ const u=[...g.state.units].sort((a,b)=>Number(b.selected)-Number(a.selected)).find(u=>(!only||only(u))&&available(g,u,'husbandryWork',undefined,team)&&
   (!u.husbandryWork||u.husbandryWork.paused&&!(u.husbandryWork.waterLiters??0)&&!(u.husbandryWork.beddingUnits??0))&&
   (!['slaughter','shear'].includes(action)||!Object.values(u.itemCargo||{}).some(n=>n>0))&&g.workBoard.connected(g,u.x,u.z,pen.x,pen.z));
- if(!u){g.banner('Choose a free empty-handed adult for this pen',4);return false;}
+ if(!u){tellPlayer(g,team,'Choose a free empty-handed adult for this pen',4);return false;}
  g.interruptMission(u);u.husbandryWork={pen:penId,action,animal:animal?.id,phase:'pen',progress:0,...(stable?{stable:stable.id}:{})};u.order='hold';u.node=null;u.target=null;g.workBoard.reset();return true;
 }
 function atBuilding(g:Game,u:Unit,b:SupplyDrop,dt:number) {
@@ -186,7 +197,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
     const q=pen.goatSearch;if(q?.animal===wild.id&&(q.species??'goat')===wild.species){delete q.animal;q.returningHandlerId=u.id;q.state=(q.paidTrials||0)>=DOMESTICATION_RULES.maximumSearchTrials?'exhausted':'waiting';q.reason='refused';q.nextAttemptAt=g.state.time+5;q.retryAfter=wild.domestication!.cooldownUntil;q.retryTarget={x:wild.x,z:wild.z};}
     finish(g,u);delete u.goatSearchPen;u.recalled=true;u.order='return';
     u.workReason=`The ${wild.species} refused handling — bait spent; returning with remaining supplies`;
-    g.banner(u.workReason,5);return true;
+    tellPlayer(g,u.team,u.workReason,5);return true;
    }
    finishDomesticationTrial(g,u,'success');
    a={...wild,species:penKind(wild.species) as Livestock['species'],adultScale:wild.scale,team:u.team,pen:pen.id,sex:wild.id%2?'female':'male',born:g.state.time-herdMaturity(wild.species,g.state),tamedAt:g.state.time,hunger:5,milk:0,pregnancy:0};
@@ -209,7 +220,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
    const q=pen.goatSearch;
    if(q?.animal===a.id&&q.state==='capturing'){q.state='complete';delete q.reason;}
    noteDomesticationArrival(g,u);finish(g,u);if(!u.expedition&&!keeper(g,pen.id)){u.husbandryWork={pen:pen.id,action:'care',phase:'pen',progress:0};u.order='hold';}
-   g.banner(a.species==='pig'?'Pig brought home. Keepers bring grain, roots or berries. A fed and watered pair raises piglets quickly.':a.species==='donkey'?'Donkey brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='ox'?'Ox brought home. Keep pasture, feed and water available; train draft work at a stable.':a.species==='cattle'?'Cattle brought home. Mothers need birth, feed, water and keeper care for milk; train draft work at a stable.':a.species==='horse'?'Horse brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='sheep'?'Sheep brought home. Keep it fed, watered and tended to grow fleece.':'Goat brought home. A fed breeding pair can raise kids; mothers provide milk.',5);
+   tellPlayer(g,u.team,a.species==='pig'?'Pig brought home. Keepers bring grain, roots or berries. A fed and watered pair raises piglets quickly.':a.species==='donkey'?'Donkey brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='ox'?'Ox brought home. Keep pasture, feed and water available; train draft work at a stable.':a.species==='cattle'?'Cattle brought home. Mothers need birth, feed, water and keeper care for milk; train draft work at a stable.':a.species==='horse'?'Horse brought home. Keep pasture, feed and water available; train packs at a stable.':a.species==='sheep'?'Sheep brought home. Keep it fed, watered and tended to grow fleece.':'Goat brought home. A fed breeding pair can raise kids; mothers provide milk.',5);
   }
   return true;
  }
@@ -217,6 +228,8 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
  const pen=penAt(g,w.pen,u.team);if(!pen){finish(g,u);return true;}
  const pasture=penPastureState(pen);
  const action=w.harvest??w.action;
+ // Nobody keeps an empty pen, and nobody more than the herd needs.
+ if(w.action==='care'&&w.phase==='pen'&&!w.harvest&&u.carry===0&&!keeperWanted(g,pen,u)){finish(g,u);u.workReason='The herd needs no more hands here';return true;}
  if(action==='care'&&shepherdAI(g,pen,u,dt))return true;
  const stray=action==='care'&&w.phase==='pen'&&penAnimals(g,pen.id).find(a=>!pen.grazing?.animals.includes(a.id)&&!insidePen(pen,a.x,a.z)&&!g.state.units.some(p=>p.hp>0&&(p.tamingWork?.animal===a.id&&!p.tamingWork.paused||p.husbandryWork?.animal===a.id&&!p.husbandryWork.paused)));
  if(stray&&u.carry===0&&u.haulage!=='canoe'){u.tamingWork={animal:stray.id,pen:pen.id,progress:herdRules(stray.species).tamingSeconds};u.husbandryWork=undefined;return true;}
@@ -255,7 +268,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
   w.progress=Math.min(seconds,w.progress+dt);u.workReason=`Training ${a.species} for work · ${Math.floor(w.progress/seconds*100)}%`;
   if(w.progress<seconds)return true;
   if(g.tribe(u.team).wood<wood){u.workReason=`Harness needs ${wood} logs`;return true;}
-  g.tribe(u.team).wood-=wood;u.packAnimal={...packAnimalFrom(a),packHarness:a.packHarness?{...a.packHarness}:{version:1,preparedAt:g.state.time,wood,workSeconds:seconds}};u.haulage='pack';g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';g.banner(`${a.species==='cattle'?'Draft cattle':a.species==='ox'?'Draft ox':a.species==='donkey'?'Pack donkey':'Pack horse'} trained at the stable`,4);return true;
+  g.tribe(u.team).wood-=wood;u.packAnimal={...packAnimalFrom(a),packHarness:a.packHarness?{...a.packHarness}:{version:1,preparedAt:g.state.time,wood,workSeconds:seconds}};u.haulage='pack';g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';tellPlayer(g,u.team,`${a.species==='cattle'?'Draft cattle':a.species==='ox'?'Draft ox':a.species==='donkey'?'Pack donkey':'Pack horse'} trained at the stable`,4);return true;
  }
  // A shearer walking inside a large pen must not be pulled back to the
  // outside entrance every frame. Each harvest starts at the actual animal.
@@ -280,7 +293,7 @@ export function husbandryAI(g:Game,u:Unit,dt:number) {
    if(a.species!=='goat'&&!a.packHarness){finish(g,u);return true;}
    if(!a.packHarness&&g.tribe(u.team).wood<2){u.workReason='Harness needs two logs';return true;}
    if(!a.packHarness)g.tribe(u.team).wood-=2;u.packAnimal={...packAnimalFrom(a),packHarness:a.packHarness?{...a.packHarness}:{version:1,preparedAt:g.state.time,wood:2,workSeconds:30}};u.haulage='pack';
-   g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';g.banner('The animal is carrying packs for its handler',4);
+   g.state.livestock=g.state.livestock!.filter(c=>c.id!==a.id);finish(g,u);u.order='return';tellPlayer(g,u.team,'The animal is carrying packs for its handler',4);
   }else{
    if(a.hp>0){
     if(w.harvest){
@@ -388,7 +401,8 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
    p.grazedFood!+=grazed;
    const stored=arrived?Math.min(Math.max(0,need-grazed),p.feed):0;p.feed-=stored;p.feedConsumed!+=stored;
    const fedFraction=Math.min(1,(grazed+stored)/Math.max(1e-12,need)),fed=fedFraction>=1-1e-8;
-   const hydrated=drinkPenWater(g,pen,a,dt)||(atGrass>0&&hydratedAtGrass(a));
+   const dry=a.thirstSeconds??0,hydrated=drinkPenWater(g,pen,a,dt)||(atGrass>0&&hydratedAtGrass(a));
+   if(atGrass>0&&(a.thirstSeconds??0)>dry)a.thirstSeconds=dry+dt*RANGE_RULES.greenThirst;
    a.hunger=Math.max(0,Math.min(100,a.hunger+dt*(fed?-.3:.055*(1-fedFraction))));
    const freezing=!!cold&&!(sheltered&&arrived)&&freezeAnimal(a,cold.degrees,dt);
    if(freezing&&a.hp<=0)frozen.add(a.id);
@@ -418,7 +432,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
     const full=pen.penPolicy==='surplus'&&occupied===r.eligibleCapacity&&reserved===0&&['goat','sheep','pig'].includes(a.species);
     const term=herdGestation(a.species,g.state);
     if(a.pregnancy>0||male)a.pregnancy=Math.min(term,a.pregnancy+dt*salted);
-    if(full&&arrived&&a.pregnancy>=term&&livestock.length<PEN_RULES.maximumAnimalsTotal){
+    if(full&&arrived&&a.pregnancy>=term&&!herdsFull(g,pen.team)){
      const keeper=g.state.units.find(u=>u.team===pen.team&&u.hp>0&&!u.prisoner&&!u.emergency&&u.order==='hold'&&
       u.husbandryWork?.pen===pen.id&&u.husbandryWork.harvest==='slaughter'&&!u.husbandryWork.paused&&
       u.husbandryWork.phase==='pen'&&u.husbandryWork.progress>=30);
@@ -428,7 +442,7 @@ function tickHusbandryInner(g:Game,dt:number,escaped:Set<number>,frozen:Set<numb
       slaughter(g,target);culled.add(target.id);occupied--;
      }
     }
-    if(arrived&&a.pregnancy>=herdGestation(a.species,g.state)&&occupied+reserved+herdRules(a.species).places<=r.eligibleCapacity&&livestock.length<PEN_RULES.maximumAnimalsTotal){
+    if(arrived&&a.pregnancy>=herdGestation(a.species,g.state)&&occupied+reserved+herdRules(a.species).places<=r.eligibleCapacity&&!herdsFull(g,pen.team)){
      a.pregnancy=0;a.lactatingUntil=g.state.time+HERD.lactation*yearScaleOf(g.state);
      // Birth inherits biology, not the dam's paid equipment, consumption or task state.
      const id=g.id();livestock.push({id,species:a.species,team:a.team,pen:pen.id,
