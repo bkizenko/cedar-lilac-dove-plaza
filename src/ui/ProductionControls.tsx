@@ -53,6 +53,7 @@ export function ProductionControls({engine}:{engine:Engine}){
   const wood=r.wood+(sled?.wood??0),stone=r.stone+(sled?.stone??0);
   const cost=[wood&&wood+' logs',stone&&stone+' stone',r.copper&&r.copper+' copper',r.iron&&(r.ironInputs?'Forge from '+r.ironInputs:r.iron+' iron')].filter(Boolean).join(' · ');
   return <CraftRow key={r.kind} benefit={equipmentBenefit(r.kind)} name={r.name} cost={cost} seconds={r.seconds+(sled?.seconds??0)} help={r.kind==='cart'?'Automatically makes or upgrades a sled and arranges practice deliveries.':r.issue||r.name} locked={!!r.issue&&r.kind!=='cart'} count={q.length} status={q[0]?.reason}
+   many={n=>{void (async()=>{for(let i=0;i<Math.min(n,40);i++)await run({kind:'equipment-order',item:r.kind,workplaceId:b!.id});})();}}
    order={cancel=>run({kind:'equipment-order',item:r.kind,workplaceId:b!.id,cancel})}/>;
  })}
  {recipes.map(r=>{
@@ -68,7 +69,7 @@ export function ProductionControls({engine}:{engine:Engine}){
  const cost=inputs.map(v=>batches&&v.includes('flint nodules')?batches*(PRODUCTION_RECIPES.knapFlint.stone||0)+' stone':v).join(' · ');
  const amount=firing?'Up to 4':outputs.length===1?parseFloat(outputs[0]):1;
  return <CraftRow key={r.id} benefit={craftBenefit(r.outputs)} name={shortName+(amount&&amount!==1?' ×'+amount:'')} cost={cost} seconds={(brewing?.preparationSeconds??r.seconds)+(brewing?.exposureSeconds??r.exposureSeconds??0)+batches*PRODUCTION_RECIPES.knapFlint.workSeconds}
-  help={help} continuous={plan?.mode==='continuous'} toggleContinuous={()=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan:plan?.mode==='continuous'?null:{mode:'continuous',amount:1,priority:1}})} controls={<PlanControl key={b!.id+'-'+r.id} plan={plan} reserve={stockForOrder(g,r.id)!==null} save={plan=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan})}/>} locked={locked} count={queued} order={cancelQueued=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,cancelQueued})}/>;
+  help={help} continuous={plan?.mode==='continuous'} toggleContinuous={()=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan:plan?.mode==='continuous'?null:{mode:'continuous',amount:1,priority:1}})} controls={<PlanControl key={b!.id+'-'+r.id} plan={plan} reserve={stockForOrder(g,r.id)!==null} save={plan=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan})}/>} locked={locked} count={queued} many={n=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,plan:{mode:'batches',amount:Math.max(1,Math.ceil(n/(typeof amount==='number'&&amount>0?amount:firing?4:1))),priority:1}})} order={cancelQueued=>run({kind:'begin-production',recipe:r.id,workplaceId:b!.id,cancelQueued})}/>;
  })}</div></>}
 
  {!!people.length&&<GameDisclosure label="Fibre"><FibrePersonControls engine={engine} people={people} run={run} button={button}/></GameDisclosure>}
@@ -127,19 +128,21 @@ function ArmorRepairPersonControls({engine,people,run,button}:PersonControlsProp
 
 function PlanControl({plan,reserve,save}:{plan?:Plan;reserve:boolean;save:(p:Plan|null)=>void}){
  const [mode,setMode]=useState<Plan['mode']>(plan?.mode??'batches'),[amount,setAmount]=useState(String(plan?.amount??10)),[priority,setPriority]=useState(plan?.priority??1);
- return <details className="hw-plan"><summary>{!plan?'Set quantity or repeat':(plan.mode==='reserve'?'Keep '+plan.amount:plan.mode==='continuous'?'Continuous':plan.amount+' batches left')+' · '+['Low','Normal','High'][plan.priority]}</summary>
+ return <details className="hw-plan"><summary>{!plan?'Repeat or keep in stock':(plan.mode==='reserve'?'Keep '+plan.amount:plan.mode==='continuous'?'Continuous':plan.amount+' batches left')+' · '+['Low','Normal','High'][plan.priority]}</summary>
  <select aria-label="Production mode" value={mode} onChange={e=>setMode(e.target.value as Plan['mode'])}><option value="batches">Make batches</option>{reserve&&<option value="reserve">Keep in stock</option>}<option value="continuous">Continuous</option></select>
  {mode!=='continuous'&&<input type="number" aria-label={mode==='reserve'?'Minimum stock':'Batch count'} min={1} max={9999} value={amount} onChange={e=>setAmount(e.target.value)}/>}
  <select aria-label="Priority" value={priority} onChange={e=>setPriority(Number(e.target.value))}><option value="2">High</option><option value="1">Normal</option><option value="0">Low</option></select>
  <button type="button" disabled={mode!=='continuous'&&(!Number.isInteger(+amount)||+amount<1||+amount>9999)} onClick={()=>save({mode,amount:mode==='continuous'?1:+amount,priority})}>Set</button>
  {plan&&<button type="button" onClick={()=>save(null)}>Stop</button>}</details>;
 }
-function CraftRow({name,cost,benefit,seconds,help,locked,count,status,order,controls,continuous,toggleContinuous}:{continuous?:boolean;toggleContinuous?:()=>void;benefit:string;controls?:React.ReactNode;name:string;cost:string;seconds:number;help:string;locked:boolean;count:number;status?:string;order:(cancel:boolean)=>void}){
+function CraftRow({name,cost,benefit,seconds,help,locked,count,status,order,many,controls,continuous,toggleContinuous}:{/** make this many */many?:(n:number)=>void;continuous?:boolean;toggleContinuous?:()=>void;benefit:string;controls?:React.ReactNode;name:string;cost:string;seconds:number;help:string;locked:boolean;count:number;status?:string;order:(cancel:boolean)=>void}){
+ const [n,setN]=useState(1),set=(v:number)=>setN(Math.max(1,Math.min(999,Math.floor(v)||1)));
  return <article className="hw-recipe" style={continuous?{outline:"2px solid #e3af57",borderRadius:10}:undefined} onContextMenu={toggleContinuous?e=>{e.preventDefault();toggleContinuous();}:undefined}>
   <GameTooltip title={name} description={help}><span tabIndex={locked?0:undefined}>
-   <button type="button" disabled={locked} onClick={()=>order(false)} aria-label={'Make '+name+(benefit?' · '+benefit:'')}>
+   <button type="button" disabled={locked} onClick={()=>{if(many&&n>1)many(n);else order(false);setN(1);}} aria-label={'Make '+(n>1?n+' ':'')+name+(benefit?' · '+benefit:'')}>
     <strong>{name}{continuous?" ↻":""}</strong><span>{Math.ceil(seconds)}s</span>{benefit&&<small className="hw-benefit">{benefit}</small>}<small>{cost}</small>
    </button></span></GameTooltip>
+  {many&&!locked&&<div className="hw-many"><button type="button" aria-label={'Fewer '+name} disabled={n<=1} onClick={()=>set(n-1)}>−</button><input type="number" aria-label={'How many '+name} min={1} max={999} value={n} onChange={e=>set(Number(e.target.value))}/><button type="button" aria-label={'More '+name} onClick={()=>set(n+1)}>+</button><button type="button" className="hw-make" onClick={()=>{if(n>1)many(n);else order(false);setN(1);}}>Make {n}</button></div>}
   {controls}
   {count>0&&<button type="button" className="hw-cancel-order" onClick={()=>order(true)} aria-label={'Cancel one '+name+' order'}>{status||'Queued'} ×{count} · Cancel</button>}
  </article>;

@@ -8,7 +8,7 @@ import {beginFarmToolRepair,farmToolCondition,farmToolRepairIssue} from './farmT
 import {foodInventory} from './pantry';
 import {resumeProduction,beginProduction, productionIssue, PRODUCTION_RECIPES, type ProductionRecipe, type ItemKind} from './production';
 import {availableInput,ownsLiveBufferSite} from './buildingStores';
-import {beginClayGather,planClay} from './pottery';
+import {beginClayGather,clayIssue,planClay} from './pottery';
 import {beginFibreGather,fibreGatherIssue,FIBRE_RULES,surveyFibre} from './fibre';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
 import {isDependent} from './settlement';
@@ -83,7 +83,9 @@ export function serveBatchOrders(g:Game){
    return;
   }
   if(supplied||!canWaitForBatch(issue))continue;
-  supplied=supplyRecipe(g,recipe,b,[]);
+  // enough is fetched for the whole order, by several people, not one armful for each batch
+  hauls=Math.min(6,plan?.mode==='batches'?plan.amount:1);
+  try{supplied=supplyRecipe(g,recipe,b,[]);}finally{hauls=1;}
  }
 }
 // An order to process hides never sends anyone hunting or takes a food
@@ -102,6 +104,7 @@ const precursors:Partial<Record<ItemKind,ProductionRecipe[]>>={
  charcoal:['makeCharcoal'],ironBloom:['smeltIron'],ironMetal:['consolidateIron'],pottery:['fireClay','fireClayHand'],
  copperMetal:['smeltCopper'],tin:['smeltTin'],bronze:['castBronze']
 };
+let hauls=1;
 function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionRecipe[]):boolean{
  if(path.includes(recipe)||path.length>6)return false;
  const r=PRODUCTION_RECIPES[recipe];
@@ -114,7 +117,7 @@ function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionR
   if(g.state.production?.projects.some(p=>p.team===0&&!['complete','lost'].includes(p.phase)&&(PRODUCTION_RECIPES[p.recipe].outputs[kind]??0)>0))return false;
   if(kind==='plantFibre'){
    // Use a surveyed, surviving source. Never redirect an assigned resident.
-   if(g.state.units.some(u=>u.team===0&&u.fibreWork))return false;
+   if(g.state.units.filter(u=>u.team===0&&u.fibreWork).length>=hauls)return false;
    const worker=g.state.units.find(u=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.jobLock&&!u.prisoner&&!u.militia&&!u.emergency&&!u.carry&&!u.buildOrder&&!isDependent(g,u)&&!hasTaskCommitment(u)&&availableToPlanner(u)&&!foodGuardHolds(g,u));
    if(!worker)return false;
    if(!(g.state.fibre?.patches??[]).some(p=>p.knownTeams.includes(0)&&p.remaining>=FIBRE_RULES.batch))surveyFibre(g,worker.id,true);
@@ -123,6 +126,12 @@ function supplyRecipe(g:Game,recipe:ProductionRecipe,b:Building,path:ProductionR
    for(const p of patches)if(!fibreGatherIssue(g,worker.id,p.id)&&beginFibreGather(g,worker.id,p.id))return true;
   }
   if(kind==='clay'){
+   if(hauls>1&&g.state.units.filter(u=>u.team===0&&u.clayWork).length<hauls){
+    const banks=(g.state.clay?.deposits??[]).filter(d=>d.surveyedBy.includes(0)&&d.remaining>0);
+    for(const u of g.state.units){if(u.team!==0||u.type!=='worker'||u.hp<=0||u.prisoner||u.militia||u.carry||u.clayWork||isDependent(g,u)||!availableToPlanner(u)||foodGuardHolds(g,u))continue;
+     const bank=banks.filter(d=>!clayIssue(g,u.id,d.id)).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
+     if(bank&&beginClayGather(g,u.id,bank.id))return true;}
+   }
    const {person,deposit,action}=planClay(g,undefined,true);
    if(action&&person&&deposit&&!person.clayWork&&beginClayGather(g,person.id,deposit.id))return true;
   }
