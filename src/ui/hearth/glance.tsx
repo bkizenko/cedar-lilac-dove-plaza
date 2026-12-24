@@ -3,7 +3,9 @@ import {SupplyIcon} from './carved';
 import {ResourceFunnel} from '../ResourceFunnel';
 import {useEffect,useMemo,useReducer,useRef,useState,type ReactNode} from 'react';
 import {unrestOf} from '@/game/rulersRuntime';
-import {settlementEconomy} from '@/game/settlements/economy';
+import type {Game} from '@/game/sim';
+import {settlementSkillCard} from '@/game/settlementSkills';
+import {localFoodBalance,settlementEconomy} from '@/game/settlements/economy';
 import {hearthLedger,type HallHearth} from '@/game/settlements/hearthCap';
 import {populationReadout} from './populationReadout';
 import {ArrowUp,ArrowDown,ArrowRight,Minus,Swords,Droplets,Wheat,Snowflake,Package,ClipboardList,Users,Flame,Home,BookOpen,Bell,X,Flag,Radar,Gem,Footprints,Hammer,Coins,TriangleAlert,Newspaper,Ellipsis} from 'lucide-react';
@@ -33,6 +35,16 @@ const TREND_WORD:Record<Trend,string>={up:'rising',down:'falling',flat:'steady'}
 type Cell={k:keyof typeof RES_ICON;value:string|number;stock:number;days:number|null;fill:number|null;cap?:number|null;level:SupplyLevel;tip:string;trackTrend:boolean;warn?:boolean};
 /** Days of supply for food and water, stock and trend for materials, people against housing. Sentences live only in tooltips. */
 const WINTER_CHIP:boolean=false; // the "food / to thaw" chip is off
+/** What this town is and how it is doing, in plain words: who lives here, whether it feeds itself, what it is known for, and what troubles it. */
+function TownGlance({game,local,stability,why,time}:{game:Game;local:HallHearth|null;stability:number;why:readonly string[];time:number}){
+ const facts=useMemo(()=>{if(!local)return null;const hall=game.state.buildings.find(b=>b.id===local.hall);if(!hall)return null;const f=localFoodBalance(game,hall),best=settlementSkillCard(game,local.hall).rows.slice().sort((a,b)=>b.pct-a.pct)[0];return{f,best};},[game,local?.hall,Math.floor(time/10)]);
+ return <div className="hw-town-glance" role="status">
+  {local&&<div><b>{local.residents}</b> people · <b>{local.capacity}</b> beds{local.residents>local.capacity?' · crowded':''}</div>}
+  {facts&&<div>{facts.f.hasFoodHistory?<>Grows <b>{Math.round(facts.f.localFood)}</b>, eats <b>{Math.round(facts.f.demandPerMinute)}</b> food a minute</>:<>Eats <b>{Math.round(facts.f.demandPerMinute)}</b> food a minute</>}</div>}
+  {facts?.best&&facts.best.pct>0&&<div>Best at {facts.best.label.toLowerCase()}</div>}
+  {(stability<50||why.length>0)&&<div className={stability<35?'is-bad':undefined}>{local?'Mood':'Stability'} {stability}%: {why.length?why.slice(0,3).join(', '):'no single cause stands out'}</div>}
+ </div>;
+}
 export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpen}:{hud:HudSnapshot;engine:Engine|null;hallId?:number|null;halls?:HallHearth[];onScope?:(id:number|null)=>void;onOpen:(s:'council'|'stores'|'work')=>void}){
  const trackers=useRef(new Map<string,TrendTracker>());
  const game=engine?.game;
@@ -66,8 +78,11 @@ export function SupplyBar({hud,engine,hallId=null,halls:givenHalls,onScope,onOpe
   {engine&&onScope&&allHalls.length>0?<div className="hw-scope">
    <label><SocietyFlag game={engine.game} team={0}/><select aria-label="Settlement view" title="Switch between villages and the whole empire" value={hallId??'empire'} onChange={e=>{setFunnel(null);setMore(false);onScope(e.target.value==='empire'?null:Number(e.target.value));}}>
     <option value="empire">Entire empire</option>{allHalls.map(h=><option key={h.hall} value={h.hall}>{h.name}</option>)}
-   </select></label>{local&&<small>Shared resource stores</small>}
+   </select></label>
+   {allHalls.length>1&&(()=>{const order=[null,...allHalls.map(h=>h.hall)] as (number|null)[],i=Math.max(0,order.indexOf(hallId)),go=(d:number)=>{setFunnel(null);setMore(false);onScope(order[(i+d+order.length)%order.length]);};
+    return <span className="hw-scope-step"><button type="button" aria-label="Previous town" onClick={()=>go(-1)}>‹</button><small>{hallId===null?`${allHalls.length} towns`:`${i} of ${allHalls.length}`}</small><button type="button" aria-label="Next town" onClick={()=>go(1)}>›</button></span>;})()}
   </div>:engine&&<button type="button" className="hw-flag" aria-label={`Council of ${engine.game.tribe(0).name}`} onClick={()=>onOpen('council')}><SocietyFlag game={engine.game} team={0}/><span>{engine.game.tribe(0).name}</span></button>}
+  {(local||stability<50)&&game&&<TownGlance game={game} local={local??null} stability={stability} why={local?local.civic.reasons:unrest?.why??[]} time={hud.time}/>}
   {WINTER_CHIP&&winter&&<GameTooltip title="Winter food" description={`Food lasts about ${daysText(winter.foodDays)} in-game days at today's appetite; the thaw is ${daysText(winter.thawDays)} days away${winter.phase==='autumn'?`, and winter starts in ${daysText(winter.winterStartDays)}`:''}. Short by about ${daysText(winter.shortfallDays)} days: gather, hunt or ration.`}><button type="button" className={cx('hw-winter',`s-${winter.level}`)} aria-label={`Winter: food for ${daysText(winter.foodDays)} days, thaw in ${daysText(winter.thawDays)} days`} onClick={()=>onOpen('stores')}><Snowflake size={22}/><b>{daysText(winter.foodDays)}d</b><span>food</span><i aria-hidden="true">/</i><b>{daysText(winter.thawDays)}d</b><span>to thaw</span></button></GameTooltip>}
   {(()=>{
    // Use the same visible resource list for the strip and its More menu.
