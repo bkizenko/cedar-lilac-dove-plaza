@@ -275,7 +275,11 @@ function taskProfession(task:Task):SkillId{
  if('species' in n)return 'hunting';
  return 'kind' in n&&n.kind==='fish'?'fishing':'foraging';
 }
-type TreeSnap = { nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; tasks: (Task | undefined)[]; at: number };
+type TreeDistricts = {
+  halls: { id: number; x: number; z: number }[];
+  owners: (number | undefined)[];
+};
+type TreeSnap = { districts?: TreeDistricts; nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; tasks: (Task | undefined)[]; at: number };
 const NAVIGATION_NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Assignments themselves reserve slots, so reservations survive save/load. */
 /** Finished sites where a player village turns fresh fish into food it can eat (pantry: raw fish is emergency-only). */
@@ -464,6 +468,33 @@ export class WorkBoard {
     const nodes = live.slice() as Node[];
     this.treeSnapshot = { source: live, len: live.length, nodes };
     return nodes;
+  }
+  // Tree positions are fixed for the lifetime of treeNodes. Recheck the
+  // live set of finished halls for each worker, even within one board tick.
+  private treeDistricts(snap: TreeSnap, halls: Building[]): TreeDistricts {
+    const old = snap.districts;
+    if (old && old.halls.length === halls.length && halls.every((h, i) => {
+      const prev = old.halls[i];
+      return prev.id === h.id && prev.x === h.x && prev.z === h.z;
+    })) return old;
+    return snap.districts = {
+      halls: halls.map(({id, x, z}) => ({id, x, z})),
+      owners: new Array<number | undefined>(snap.nodes.length),
+    };
+  }
+  private treeTown(districts: TreeDistricts, nodes: readonly Node[], i: number): number {
+    const known = districts.owners[i];
+    if (known !== undefined) return known;
+    const tree = nodes[i];
+    let best = Infinity, owner = Infinity;
+    for (const hall of districts.halls) {
+      const d = (hall.x - tree.x) ** 2 + (hall.z - tree.z) ** 2;
+      if (d < best || (d === best && hall.id < owner)) {
+        best = d;
+        owner = hall.id;
+      }
+    }
+    return districts.owners[i] = owner;
   }
   private treeIndexById(nodes: readonly Node[]) {
     const c = this.treeIndex;
@@ -805,8 +836,8 @@ export class WorkBoard {
       const record=u.skills,weight=(u.profession===skill?100:0)+(record?Math.round(entryMastery(record,skill)*55+(skillAptitude(record,skill)-.7)*20):0);professionWeights.set(skill,weight);return weight;
     };
     const foodRange=urgent?200:100;
-    const consider = (task: Task): void => {
-      if(home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
+    const consider = (task: Task, districtChecked = false): void => {
+      if(!districtChecked&&home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
         for(const h of halls)if(h!==home){
           const other=(h.x-task.node.x)**2+(h.z-task.node.z)**2;
@@ -948,11 +979,15 @@ export class WorkBoard {
         (u.team===0&&g.state.laborPolicy==='food'&&!fuel&&!(u.jobLock&&u.job==='wood'))||
         (materialTargets&&!u.jobLock&&materialStocks.wood>=materialTargets.wood)||
         (u.team===0&&guardTouched&&foodGuardFresh(g)&&!(u.jobLock&&u.job==='wood')&&foodGuardHolds(g,u));
+      // Reject other towns' trees before materialising tasks. A live mark
+      // overrides the boundary, and urgent or directed crews have no limit.
+      const districts = !skipWood && home && !urgent ? this.treeDistricts(snap, halls) : undefined;
       if(!skipWood)for (const i of this.candidateTrees(g, u, snap, lumberSites, cornerstones)) {
+        if (districts && this.treeTown(districts, nodes, i) !== home!.id && !g.chopMarks.has(nodes[i].id)) continue;
         let task = snap.tasks[i];
         if (!task) { task = { node: nodes[i], kind: "wood", slots: 0, priority: 0 }; snap.tasks[i] = task; }
         task.slots = snap.slots[i]; task.priority = snap.prio[i];
-        consider(task);
+        consider(task, true);
       }
       scan(snap.at,list.length);
     }

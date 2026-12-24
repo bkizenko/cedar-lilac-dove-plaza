@@ -1,0 +1,13 @@
+{
+  calls: 1306378,
+  scans: 1288548,
+  kept: 526055,
+  ignored: 780323,
+  miss: 21423,
+  runs: 217,
+  snapshots: 24,
+  lists: 24
+}
+(node:47698) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Town work at 1,000 residents](docs/playtests/steady24-dec24/README.md) removed repeated tree district checks. Identical decisions, traces and saves. 47/49 checks passed, both failures confirmed on the original board. Chrome reached 3.01× at 16×. Next fit the long illness remedy, then profile failed exploration searches. V04 remains open.
+
 [Dec 24 · Laptop HUD](docs/playtests/laptop24-dec24/README.md) fixed the clipped completion notice, dim selected clock control and small town labels in source. 83/83 checks passed plus Chrome at four sizes. Next profile 1,000 residents with Auto and no calendar jump. V04 stays open.
 
 [Dec 24 · V04 at 1,000 residents](docs/playtests/kilo24-dec24/README.md) cut route replay time 26.3% with identical traces and saves. 43/43 passed. Chrome reached 3.33× at 16× requested. V04 stays open. Next fix the clipped well notice and dim speed selection at 1280×720, then repeat the profile without advancing the calendar.
