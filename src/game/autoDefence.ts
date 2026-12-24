@@ -275,7 +275,7 @@ export function tickAutoDefence(g:Game,team=0){
  const threat=defenceThreat(g,team,contacts),want=Math.max(wantedArmed(g,team,threat),standingGuardTarget(g,team)),have=armedNow(g,team);
  // Between raids a village that is fed lays in spears and bows, so that whoever is home when the horn sounds has something better than a hoe to take up.
  const pressure=raidPressure(g),A=adultsOf(g,team).length;
- if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.75,.35*pressure))),false);
+ if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.75,.35*pressure))),pressure>=1.3); // where raids are hard two sit at the bench, and the last logs go to spears
  // Looking ahead, spears may be the best use of the next hands even before anybody has come (mind/ahead.ts).
  if(A>=4&&placeInPlan(g,team,'arms')>=0&&mayLeave(g,team,240,1,40))craftWeapons(g,team,have+weaponStockTotal(g,team)+2,false);
  // Another people's standing force, its peace and its wars are its ruler's (rivalOperations.ts, strategy). What every village does alike: arm against a host that is coming,
