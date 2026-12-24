@@ -1,0 +1,129 @@
+[
+  {
+    from: 0,
+    to: 1,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  },
+  {
+    from: 1,
+    to: 0,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  },
+  {
+    from: 1,
+    to: 2,
+    reply: 'yes',
+    local: true,
+    returned: true,
+    received: 6,
+    food: 122,
+    report: [ 'We traded 32 food for 6 wood.' ]
+  }
+]
+TAP version 13
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# (node:5363) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a ruler compares two futures without changing play or reading private terms from a distant hall
+ok 1 - a ruler compares two futures without changing play or reading private terms from a distant hall
+  ---
+  duration_ms: 630.7365
+  type: 'test'
+  ...
+# Subtest: a named counter is affordable and improves the very same forecast
+ok 2 - a named counter is affordable and improves the very same forecast
+  ---
+  duration_ms: 488.82125
+  type: 'test'
+  ...
+# Subtest: unsupported clauses and incomplete or invalid amounts cannot launch a visit
+ok 3 - unsupported clauses and incomplete or invalid amounts cannot launch a visit
+  ---
+  duration_ms: 415.056583
+  type: 'test'
+  ...
+# Subtest: paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+ok 4 - paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 1921.349
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+ok 5 - paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 1771.037083
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+ok 6 - paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 1770.531458
+  type: 'test'
+  ...
+# Subtest: unknown halls and personal orders are respected and no unavailable cargo is taken
+ok 7 - unknown halls and personal orders are respected and no unavailable cargo is taken
+  ---
+  duration_ms: 356.983541
+  type: 'test'
+  ...
+# Subtest: a shortfall at the far hall brings back the exact load and a dated refusal
+ok 8 - a shortfall at the far hall brings back the exact load and a dated refusal
+  ---
+  duration_ms: 386.065625
+  type: 'test'
+  ...
+# Subtest: counter comes home on the same trader with the original payment unspent
+ok 9 - counter comes home on the same trader with the original payment unspent
+  ---
+  duration_ms: 765.428333
+  type: 'test'
+  ...
+# Subtest: a partial load cannot fulfil an offer or strand the next save
+ok 10 - a partial load cannot fulfil an offer or strand the next save
+  ---
+  duration_ms: 694.490708
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 0 from a real returned report only
+ok 11 - a ruler can initiate a visit to 0 from a real returned report only
+  ---
+  duration_ms: 392.319708
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 2 from a real returned report only
+ok 12 - a ruler can initiate a visit to 2 from a real returned report only
+  ---
+  duration_ms: 396.229416
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11423.44475
+exit 0
