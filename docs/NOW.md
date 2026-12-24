@@ -63,6 +63,12 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
 23. `now` Music: no shrill high parts, the sound of real instruments as in the raiders' piece; new pieces for defence and night; better fight sounds (team-sound)
 23b. `now` Flint found by rivers and in chalk (team-forager)
+23c. `now` Walls: four gates by default (one a side, one each 90 degrees on a circle), gates turned across the wall, smooth curves, a ring around the buildings only (team-build)
+23d. `next` Gates open in peace and shut for enemies; in guard mode, guards stand at gates and towers. Breaking a wall depends on the weapon: sticks and spears barely mark it, fire is slow on stone and brick (team-war)
+23e. `next` Raiders think: with a boat and open water into the village they sail in, and they look for the gap before the wall (team-war)
+23f. `next` Roads join places people really travel between, look better, and pay: realistic speed on foot, much more for carts and pack animals, trade and closeness between towns. No racing-game boost (team-build, then Codex)
+23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
+23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that
 24. `later` Speed at 1,000 people
