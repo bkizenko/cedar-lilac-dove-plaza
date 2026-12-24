@@ -5001,17 +5001,29 @@ export class Game {
       route.revision !== this.navRevision ||
       (route.failed && route.retry < this.state.time)
     ) {
-      // People under battle orders may take a clear straight line without
-      // queuing for the shared route search; anything longer still waits its turn.
-      // Whoever has waited longest goes first; before, the same early names in the list were served every time.
+      // Whoever has waited longest goes first in the shared route search.
       const waited=this.navWaiting.get(u.id),late=waited!==undefined&&this.state.time-waited>=NAV_PATIENCE;
       const straightOnly=this.navBudget<=0||!late&&this.navBudget<=this.navHeld;
+      let checkedCartSegment=false;
       if(straightOnly){
         const wait=()=>{if(waited===undefined)this.navWaiting.set(u.id,this.state.time);return false;};
-        const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
-        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||distance>(war?120:36))return wait();
-        this.directBudget--;
-        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+        if(this.directBudget<=0||route?.stalled||u.boat)return wait();
+        if(u.haulage){
+          const carrier=carrierOf(u);
+          if((carrier!=="handcart"&&carrier!=="draftCart")||distance>ROUTE_PROGRESS_RULES.preciseDirectMetres)return wait();
+          // Charge for quarter-metre checks before probing. A blocked cart
+          // still queues for ordinary routing, including grade and deck rules.
+          const budget=Math.ceil(distance/8);
+          if(this.directBudget<budget)return wait();
+          this.directBudget-=budget;
+          checkedCartSegment=preciseSegmentClear(this,u,tx,tz);
+          if(!checkedCartSegment)return wait();
+        }else{
+          const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
+          if(distance>(war?120:36))return wait();
+          this.directBudget--;
+          for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+        }
       }else{this.navBudget--;if(late&&this.navHeld>0)this.navHeld--;}
       if(waited!==undefined)this.navWaiting.delete(u.id);
       // A stalled route to the same destination escalates: never retry the
@@ -5020,11 +5032,11 @@ export class Game {
       const fineGround=u.haulage!=="canoe"&&!u.boat;
       const attempt=(route?.detour??0)+1;
       const detour=escalate&&fineGround?stalledDetour(this,u,tx,tz,attempt):undefined;
-      let direct = !escalate, precise=false;
+      let direct = !escalate, precise=checkedCartSegment;
       // Short straight moves that pass the same chained fine-spacing body test
       // as movement are precise, so they can be followed through coarse-blocked
       // cells. Otherwise keep the established one-metre straight-line check.
-      if(direct&&fineGround&&distance<=ROUTE_PROGRESS_RULES.preciseDirectMetres)precise=preciseSegmentClear(this,u,tx,tz);
+      if(direct&&!precise&&fineGround&&distance<=ROUTE_PROGRESS_RULES.preciseDirectMetres)precise=preciseSegmentClear(this,u,tx,tz);
       if(direct&&!precise){
         const samples = Math.ceil(distance);
         for (let i = 1; i <= samples; i++)

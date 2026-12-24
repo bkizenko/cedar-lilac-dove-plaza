@@ -1,0 +1,33 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/traffic-bottlenecks.test.mjs
+
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.05,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.58,0],[0,-6.51,0],[0.16,7.88,0],[-0.11,-7.86,0],[-0.46,9.6,0],[-0.43,-9.59,0]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":18.85,"lateCartStarts":0,"lastCartStart":0.35,"stalledAfterStarting":0,"end":[[0,6.53,0],[-0.08,-6.69,0]]}}
+{"population":60,"slope":false,"arrived":54,"total":60,"stalled":14,"seconds":35,"lateCartStarts":4,"lastCartStart":5.4,"stalledAfterStarting":11,"hostSeconds":0.3344911489999995}
+{"population":60,"slope":true,"arrived":60,"total":60,"stalled":0,"seconds":22.1,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"hostSeconds":0.1448029380000007}
+{"population":300,"slope":false,"arrived":252,"total":300,"stalled":95,"seconds":35,"lateCartStarts":42,"lastCartStart":6.3,"stalledAfterStarting":56,"hostSeconds":1.7669343169999994}
+{"population":300,"slope":true,"arrived":300,"total":300,"stalled":0,"seconds":23.3,"lateCartStarts":0,"lastCartStart":1.8,"stalledAfterStarting":0,"hostSeconds":0.4240377679999983}
+{"population":1000,"slope":false,"arrived":848,"total":1000,"stalled":394,"seconds":35,"lateCartStarts":160,"lastCartStart":7.8,"stalledAfterStarting":238,"hostSeconds":6.450834746000001}
+{"population":1000,"slope":true,"arrived":1000,"total":1000,"stalled":0,"seconds":25.05,"lateCartStarts":0,"lastCartStart":4.25,"stalledAfterStarting":0,"hostSeconds":2.6890654219999996}
+✔ opposing carriers clear a narrow gap between warehouses (3744.266696ms)
+✔ opposing carriers clear a one-cart-width hillside pass (2295.898718ms)
+✔ the unloaded walker gives way while a cart keeps its line (711.531836ms)
+✔ temporary defenders do not use civilian right of way (704.782434ms)
+✔ a loaded ground cart can take the same checked short route with full search reserved (1163.780015ms)
+✔ the budgeted cart route still refuses an obstructed segment or exhausted direct budget (1198.518129ms)
+✔ measure 60 between buildings (883.300581ms)
+✔ measure 60 on hills (857.959226ms)
+✔ measure 300 between buildings (2474.528646ms)
+✔ measure 300 on hills (1034.320799ms)
+✔ measure 1000 between buildings (7121.856042ms)
+✔ measure 1000 on hills (3608.359808ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31675.246385
