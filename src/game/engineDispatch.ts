@@ -1,5 +1,8 @@
+import {attackCamp} from './raiderCampAttack';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
 import {formationOf} from './combatDoctrine';
+import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
+import {answerDefeat} from './capitulation';
 import {requestArmor} from './armorRequests';
 import {UNITS} from './constants';
 import {cancelPlayerRecruit} from './playerRecruitment';
@@ -120,9 +123,12 @@ export type EngineDispatchCommand=
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean}
  |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
  |{kind:'fall-back';unitIds:number[]}
+ |{kind:'clear-camp';campId:number;count:number}
  |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
  |{kind:'form-up';unitIds:number[];formation:FormationKind}
+ |{kind:'attack-town';unitIds:number[];hallId:number;goal:TownGoal}
+ |{kind:'answer-defeat';frontId:number;answer:'yield'|'pay'|'fight'}
  |{kind:'begin-traded-teaching';learnerId:number;teacherId:number;siteId:number;methodId:ProductionRecipe;good:ResKind;qty:number}
  |{kind:'cancel-traded-teaching';learnerId:number}
  |{kind:'begin-copper-study';workplaceId:number;fuel:'logs'|'charcoal'}
@@ -296,6 +302,12 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=command.formation;}
     return{accepted:true,reason:'Formation set'};
    }
+   case 'attack-town':{
+    const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));if(units.some(u=>!u))return no('An original owned fighter is unavailable');
+    g.clearSelect();for(const u of units)g.selectEntity(u!,true);return sendAtTown(g,command.hallId,command.goal);
+   }
+   case 'answer-defeat':return answerDefeat(g,command.frontId,command.answer);
+   case 'clear-camp':applyEngineSelection(g,selection);return attackCamp(g,0,command.campId,command.count);
    case 'fall-back':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));
     if(units.some(u=>!u))return no('An original owned fighter is unavailable');
@@ -633,6 +645,8 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v)},
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
   'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
+  'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
+  'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},
   'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
   'siege-order':{action:v=>typeof v==='string'&&['mount','dismount','saddle','build','deploy','recall'].includes(v),unitId:optionalId,deviceKind:v=>v===undefined||typeof v==='string'&&v.length<16,workplaceId:optionalId,deviceId:optionalId,targetId:optionalId},

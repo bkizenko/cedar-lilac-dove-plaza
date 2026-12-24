@@ -94,6 +94,18 @@ export function launchFrontierRaid(g:Game){
  g.banner(profile.name+' · '+(profile.style==='conquest'&&strength.count>=6?'Conquest force approaching':profile.style==='scouting'?'Scouts sighted':profile.style==='plunder'?'Plundering band approaching':sea?'Raid fleet approaching':'Warband approaching'),12);
  return true;
 }
+/** Nobody disappears before the player's eyes: a band on its way out keeps going until it is out of sight or at the edge of the world. */
+function leaveSight(g:Game,u:Unit,a:FrontierArrival){
+ if(!g.visibleAt(u.x,u.z))return false;
+ const from=a.sea?a.landing:g.campOf(0),out=Math.atan2(u.x-from.x,u.z-from.z);
+ for(const turn of [0,.4,-.4,.8,-.8,1.3,-1.3]){
+  const x=a.origin.x+Math.sin(out+turn)*18,z=a.origin.z+Math.cos(out+turn)*18;
+  if(!g.withinWorld(x,z,6)||dist({x,z},from)<=dist(a.origin,from)+4)continue;
+  if(a.sea?g.height(x,z)>=g.waterAt(x,z)-.05:!g.walkable(x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
+  a.origin={x,z};return true;
+ }
+ return false;
+}
 export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  const a=u.frontierArrival,r=u.seaRaid;if(!a||!r||u.prisoner)return false;
  if(a.phase==='raid'&&r.phase==='retreat'&&dist(u,a.landing)<5){a.phase='depart';if(a.sea)u.haulage='canoe';}
@@ -120,7 +132,7 @@ export function frontierArrivalAI(g:Game,u:Unit,dt:number){
  u.order='move';u.target=null;u.tx=target.x;u.tz=target.z;
  if(dist(u,target)<=3){
   if(a.phase==='approach'){u.x=target.x;u.z=target.z;u.y=g.height(u.x,u.z);delete u.haulage;delete u.hullRecovery;g.invalidateRoute(u);a.phase='raid';u.order=peacefulFrontierVisitor(u)||r.plan?.intent==='scout'||r.plan?.intent==='loot'?'move':'attackmove';r.thinkAt=g.state.time;r.departAt=g.state.time+Math.max(frontierClan(u).duration,dist(u,{x:r.goalX,z:r.goalZ})/.9+180);u.tx=r.goalX;u.tz=r.goalZ;u.workReason=frontierClan(u).name+(peacefulFrontierVisitor(u)?' · visiting the hall':' · advancing inland');}
-  else {finishRaidPlan(g,u,'returned');a.phase='gone';}
+  else if(!leaveSight(g,u,a)){finishRaidPlan(g,u,'returned');a.phase='gone';}
   return true;
  }
  // Coastal transit is a small boat flotilla, moving on the water surface.

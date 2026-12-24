@@ -1,0 +1,19 @@
+.hw-townwar-back{position:fixed;inset:0;z-index:47;display:grid;place-items:center;padding:16px;pointer-events:auto;background:#100805a6}
+.hw-townwar{position:relative;display:grid;justify-items:center;gap:10px;width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:28px 28px 26px;text-align:center;color:var(--hw-text,#f4ead5);background:#2a1d13;border:2px solid #b98a52;border-radius:12px;box-shadow:0 18px 60px #000a}
+.hw-townwar-icon{color:#e7b46f}
+.hw-townwar h1{margin:0;font:700 clamp(28px,4vw,42px)/1.1 Georgia,serif}
+.hw-townwar p{margin:0;font-size:17px;line-height:1.4}
+.hw-townwar-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;margin-top:12px}
+.hw-townwar-choices.n3{grid-template-columns:repeat(3,1fr)}
+.hw-townwar-choices button{display:grid;justify-items:center;align-content:start;gap:8px;min-height:148px;padding:16px 10px;color:inherit;font:inherit;background:#3b2a1b;border:1px solid #8d6a42;border-radius:9px;cursor:pointer}
+.hw-townwar-choices button:hover,.hw-townwar-choices button:focus-visible{background:#4d3722;border-color:#f0c98c;outline:none}
+.hw-townwar-choices b{font-size:18px;line-height:1.2}.hw-townwar-choices small{font-size:14px;line-height:1.35;color:#dccbb0}
+.hw-townwar-choices .is-harsh{border-color:#b4553d}.hw-townwar-choices .is-harsh svg{color:#ef8a62}
+.hw-townwar-ok{min-width:180px;min-height:48px;margin-top:10px;font:700 17px/1 inherit;color:#241609;background:#e7b46f;border:0;border-radius:8px;cursor:pointer}
+.hw-townwar-x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:42px;height:42px;color:inherit;background:none;border:0;border-radius:6px;cursor:pointer}
+.hw-townwar .hw-townwar-note{color:#f3b19a}
+.hw-siege-sign{position:fixed;left:0;top:0;z-index:12;display:grid;gap:1px;max-width:260px;padding:6px 12px;text-align:center;font-size:14px;line-height:1.25;color:#f4ead5;background:#2a1d13e6;border:1px solid #b98a52;border-radius:7px;pointer-events:none;visibility:hidden}
+.hw-siege-sign.is-ours{border-color:#c75a41}
+@media(max-width:760px){.hw-townwar-choices,.hw-townwar-choices.n3{grid-template-columns:repeat(2,1fr)}.hw-townwar-choices button{min-height:120px}}
+.hw-townwar-choices.n5{grid-template-columns:repeat(5,1fr)}.hw-townwar:has(.n5){width:min(960px,100%)}
+@media(max-width:760px){.hw-townwar-choices.n5{grid-template-columns:repeat(2,1fr)}}

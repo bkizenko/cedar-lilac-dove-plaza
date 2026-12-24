@@ -17,6 +17,9 @@ import {queueStandDown,withdrawingRaider,canReturnAfterDefense} from './demobili
 import {deferConstructionForDefense} from './constructionQueue';
 import {assignFormation,formationOf} from './combatDoctrine';
 import {isLeaving} from './battleState';
+import {standsAndFights} from './fightOrFlight';
+import {toolArm} from './toolWeapons';
+import {equipWorkTool} from './workTools';
 
 export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
 
@@ -142,7 +145,7 @@ export function raiseAttackAlarm(g:Game,victim:Unit|Building,attackerTeam:number
  * Manual horn calls can replace it; periodic automatic alarms cannot. */
 /** Someone ordered to attack or raid a foreign place keeps fighting there even when wounded: the village alarm's
  * "seek shelter" is for people defending home, not for a party that marched out on the player's command. */
-export function onOffensiveOrder(u:Unit){return !!u.assault&&u.hp>0||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
+export function onOffensiveOrder(u:Unit){return u.hp>0&&(!!u.assault||!!u.townGoal&&u.pillage>=0)||u.hp>0&&u.team===0&&u.pillage>=0&&(u.order==='attack'||u.order==='attackmove')&&(u.militia||!['worker','leader'].includes(u.type));}
 /** An armed adult with a foe in melee-ish reach keeps fighting however hurt; only the player's order withdraws them. */
 export function engagedFighter(u:Unit,foes:readonly Unit[]){return (u.militia||!['worker','leader'].includes(u.type))&&foes.some(e=>e.hp>0&&Math.hypot(e.x-u.x,e.z-u.z)<20);}
 export function explicitArmedOrder(g:Game,u:Unit){return onOffensiveOrder(u)||u.hp>0&&!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||!['worker','leader'].includes(u.type))&&(((u.order==='move'||u.order==='hold')&&u.stationOnArrival)||(u.order==='attack'&&!!u.target)||u.order==='attackmove');}
@@ -253,7 +256,9 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
 
   if (!u.emergency) return false;
   // Re-evaluate recovery and coming of age even outside the hall radius.
-  u.emergency.defending=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction);
+  // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered.
+  u.emergency.defending=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
+  if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'&&!weaponAvailable(g,u.team))void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
   if (foes.length) u.emergency.until = g.state.time + 10;
   if (g.state.time >= u.emergency.until) {
     // The alarm can reach a hunter before the defense planner sees the raid.

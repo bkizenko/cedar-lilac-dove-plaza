@@ -274,7 +274,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
   <div className="hw-row"><NerveChip engine={engine}/><MatchupChip engine={engine} hud={hud}/></div>
   <details className="hw-mil-more"><summary>Squads and more</summary>
    <div className="hw-row">
-    <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Raid ${hud.raidName}`:'Raid a camp'}</button>
+    <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
     <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
     <button type="button" className="hw-btn-wide" title={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Arm adults</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
@@ -284,6 +284,14 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  </div>;
 }
 type GuardDutyKindName='post'|'patrol';
+/** A raider camp: how many our people have counted, and how many to send. */
+function RaiderCampOrders({engine,campId}:{engine:Engine;campId:number}){
+ const Q={kind:'raider-camp',campId} as const,c=useOwnerReadModels(engine,[Q])(Q).model?.camp,[n,setN]=useState<number|null>(null);if(!c)return null;
+ const count=Math.max(1,Math.min(c.ready||1,n??c.suggest)),ago=c.ago??0;
+ return <div className="hw-camp"><p>{c.seen===undefined?'Nobody has counted them yet.':`${c.seen===0?'Nobody':`About ${c.seen} raiders`} ${ago<20?'there now':`there ${ago<90?'a minute':`${Math.round(ago/60)} minutes`} ago`}.`} {c.ready?`${c.ready} of yours can go.`:'None of yours are free under arms.'}</p>
+  <div className="hw-camp-row"><button type="button" aria-label="Fewer" disabled={count<=1} onClick={()=>setN(count-1)}>−</button><b>{count}</b><button type="button" aria-label="More" disabled={count>=c.ready} onClick={()=>setN(count+1)}>+</button>
+   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div></div>;
+}
 /** One selection card for every kind (person, crowd, building, tree/fish, boat): medal + name + hp bar, up to four icon stats,
  * context rows (work, military, command, hull), one action row. Details are one tap away; the legacy sheet is behind the last button. */
 const JOB_ICON:Record<string,ReactNode>={food:<Wheat size={22}/>,wood:<RES_ICON.wood size={22}/>,stone:<RES_ICON.stone size={22}/>,copper:<RES_ICON.copper size={22}/>,iron:<RES_ICON.iron size={22}/>,hunt:<Footprints size={22}/>,drill:<Sword size={22}/>,hold:<Hand size={22}/>};
@@ -360,6 +368,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}
   {ctx==='fight'&&engine&&mil&&<MilitaryPanel hud={hud} engine={engine}/>}
   {ctx==='command'&&engine&&cmdOk&&<>{sel.kind==='boat'&&<BoatStrip engine={engine}/>}<CommanderStrip engine={engine}/></>}
+  {engine&&sel.kind==='building'&&sel.buildingId!==undefined&&engine.game.state.selBld?.raiderCamp&&<RaiderCampOrders key={sel.buildingId} engine={engine} campId={sel.buildingId}/>}
   <div className="hw-actions">
    {selectedTown!==null&&onTownStores&&<button type="button" className="hw-primary" onClick={()=>onTownStores(selectedTown)}><Package size={26}/>Stores</button>}
    {sel.kind==='building'&&own&&sel.completed&&engine&&sel.buildingId&&['townhall','barracks'].includes(sel.type||'')&&<button type="button" className="hw-primary" onClick={()=>void engine.dispatch({kind:'defense-horn',hall:sel.buildingId!}).then(()=>engine.pushHud())}><Bell size={26}/>Sound defense horn</button>}

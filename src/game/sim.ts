@@ -94,7 +94,7 @@ import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './st
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
-import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace} from './combatDoctrine';
+import {enableCombatDoctrine,assignFormation,combatMatchup,noteMatchup,tickFormations,formationPace,formingPoint} from './combatDoctrine';
 import {gamePrestigeView,gamePrestigeRivals,tickPrestigeEvidence} from './prestigeGame';
 import type {WaterReach} from './waterReach';
 import { tickGoatSearchOrders, searchSpecies, goatSearchTarget, captureGoatFromSearch, finishGoatSearch, goatSearchPen, visibleGoatsForPen } from './animalOrders';
@@ -292,8 +292,10 @@ import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
 import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
+import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
 import {armyResting,callUp} from "./soldierLife";
+import {townBlow,leaveToFire,burnOrder} from "./townWar";
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
@@ -2302,7 +2304,7 @@ export class Game {
   interruptMission(u:Unit,reason?:'defense-return') {
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
+    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -2530,8 +2532,8 @@ export class Game {
     let best: Building | null = null;
     let bd = 1e12;
     for (const b of this.state.buildings) {
-      if (!missionMayTargetBuilding(this,u,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
-      const d = (b.x - u.x) ** 2 + (b.z - u.z) ** 2;
+      if (!missionMayTargetBuilding(this,u,b) || leaveToFire(this,u,b) || b.plannedCost || earthwork(b) || (b.hp<=0 && !(u.townGoal!=='burn'&&u.townGoal!=='prisoners'&&b.lootTeam===u.team&&b.raidLoot&&Object.values(b.raidLoot).some(n=>(n||0)>0))) || b.team !== u.pillage || (u.team === 0 && !this.exploredAt(b.x, b.z))) continue;
+      const d = u.townGoal==='burn'?(Math.hypot(b.x-u.x,b.z-u.z)+burnOrder(b))**2:(b.x - u.x) ** 2 + (b.z - u.z) ** 2;
       if (d < bd) {
         bd = d;
         best = b;
@@ -4869,6 +4871,7 @@ export class Game {
     // Walk out through a physically clear segment before asking A* to route.
     let tx = u.tx,
       tz = u.tz;
+    const ranks=formingPoint(this,u);if(ranks){if(Math.hypot(ranks.x-u.x,ranks.z-u.z)<.6)return false;tx=ranks.x;tz=ranks.z;}
     const nearTarget=nearbyStepBuildings(this,tx,tz,u.r,this.navRevision);
     const targetOverlaps=nearTarget.some(b=>Math.abs(tx-b.x)<=b.w*.4+u.r&&Math.abs(tz-b.z)<=b.d*.4+u.r&&this.solidBuilding(b));
     for (const b of targetOverlaps?this.state.buildings:[]) {
@@ -5708,7 +5711,7 @@ export class Game {
         if (!(d < bd)||b.id===ignoredTarget) continue;
         if (
           b.hp <= 0 || b.plannedCost || earthwork(b) || !missionMayTargetBuilding(this,u,b) ||
-          b.team === u.team || raidWarAblaze(this,b) ||
+          b.team === u.team || raidWarAblaze(this,b) || leaveToFire(this,u,b) ||
           !this.isFoe(u.team, b.team) ||
           (u.team === 0 && !this.visibleAt(b.x, b.z))
         )
@@ -5739,7 +5742,8 @@ export class Game {
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
-    const torch=attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
+    const sent=attacker.kind==='unit'&&target.kind==='building'?townBlow(this,attacker,target):undefined; // what the party was sent to do decides about torches
+    const torch=sent!==undefined?sent:attacker.kind==='unit'&&target.kind==='building'&&this.state.raidWar===1?raidWarStrike(this,attacker,target):1; // RAIDWAR: a torch lights what it strikes; the blow only chips
     this.applyCombatDamage(attacker.team,target,dmg*tool*matchup.multiplier*torch,attacker.id,attacker.kind==='unit'?attacker.conflictIntent:undefined);
   }
 
@@ -5749,6 +5753,8 @@ export class Game {
     const intent=source?.conflictIntent||sourceIntent;
     if(target.kind==='building'&&(intent==='capture'||(intent==='occupy'||intent==='loot')&&!['palisade','stonewall','gate','watchtower','keep'].includes(target.type)))return;
     if(source&&target.kind==='unit'&&!missionMayTargetCivilian(this,source,target))return;
+    // Sent for prisoners: unarmed people are seized, never cut down.
+    if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
     if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=BATTLE_RULES.fightPace;
@@ -5781,6 +5787,7 @@ export class Game {
       if(target.kind==='unit')recordPrisonerDeath(this,target);
       if(attackerTeam===0&&isRivalTeam(target.team))this.state.conquestAt=this.state.time;
       this.addBurst(target.x, target.y + 1, target.z, target.team === 0 ? "#888" : "#e07030", 12);
+      if(target.kind==='building'&&target.raiderCamp&&attackerTeam!==3)campFallen(this,target,attackerTeam);
       if (target.kind === "building" && attackerTeam !== target.team)
         this.lootBuilding(attackerTeam, target);
       this.addFloater(
@@ -5966,7 +5973,7 @@ export class Game {
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
         if(nearby?.kind==="unit")u.target=nearby;
       }
-      const t = raidWarAblaze(this,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
+      const t = raidWarAblaze(this,u.target)||leaveToFire(this,u,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
       if (
         !t ||
         t.hp <= 0 ||
@@ -6009,7 +6016,8 @@ export class Game {
       // A friend stands in the straight way: step round to a free side of the foe.
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
-      const reach = u.range + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
+      const seize=u.townGoal==='prisoners'&&t.kind==='unit'&&t.type==='worker'&&!t.militia;
+      const reach = (seize?Math.min(u.range,1.6):u.range) + toolReach(u) + (t.kind === "building" ? 0.5 : t.r + 0.35);
       if(t.kind==='unit'&&d<=reach&&skirmishStep(this,u,t,d,dt))return;
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&

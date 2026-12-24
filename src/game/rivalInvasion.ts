@@ -1,3 +1,4 @@
+import {goalAgainst} from './townWar';
 import {isLeaving} from './battleState';
 import {governsItself} from './warLead';
 import {armFromStock} from './armingCall';
@@ -242,7 +243,7 @@ function declare(g:Game,c:InvasionCampaign,why:string){
  if(c.team===0){g.makeHostile(c.target);g.banner(`Your host of ${c.initialArmy} marches on ${name(g,c.target)}.`,10);g.onSfx?.('horn');}
  if(c.target===0){
   g.makeHostile(c.team);
-  g.banner(name(g,c.team)+' declares war ('+why+'). '+c.initialArmy+' fighters are marching on your village.',10);
+  g.banner(name(g,c.team)+' declares war ('+why+'). '+c.initialArmy+' fighters are marching '+(({raid:'to empty your stores',prisoners:'to take prisoners',conquer:'to take your town',burn:'to burn your town'} as Record<string,string>)[g.state.units.find(u=>c.armyIds.includes(u.id)&&u.townGoal)?.townGoal??'']??'on your village')+'.',10);
  }
 }
 /** Player answer to an ultimatum. Paying hands over the stated goods (the player's real stock) and buys a signed peace. */
@@ -297,7 +298,8 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  const regulars=army.filter(u=>u.type!=='worker'||(u.combatXP||0)>=10);
  const ranged=regulars.filter(u=>u.range>5).length;
  const slots=assignFormation(g,regulars,hall.x,hall.z,false,ranged*3>=regulars.length?'line':'shieldWall');
- for(const u of army){g.interruptMission(u);u.huntOnly=false;u.jobLock=false;u.massRaidTarget=hall.id;u.returnAfterCombat=true;u.order='attackmove';u.pillage=hall.team;u.target=null;u.node=null;u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.workReason='Marching on '+name(g,c.target);
+ const goal=goalAgainst(g,c.team,c.target);
+ for(const u of army){g.interruptMission(u);u.townGoal=goal;u.huntOnly=false;u.jobLock=false;u.massRaidTarget=hall.id;u.returnAfterCombat=true;u.order='attackmove';u.pillage=hall.team;u.target=null;u.node=null;u.tx=hall.x;u.tz=hall.z;u.attackDestination={x:hall.x,z:hall.z};u.workReason='Marching on '+name(g,c.target);
   const slot=slots?.[regulars.indexOf(u)];
   if(slot){
    u.massRaidTarget=undefined;
@@ -311,8 +313,8 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  return true;
 }
 /** Some of the host stay in the taken town, so that it is held and not only visited. */
-function garrison(g:Game,campaignId:number,hallId:number){
- const c=st(g).rivalInvasion?.campaigns.find(x=>x.id===campaignId),hall=g.state.buildings.find(b=>b.id===hallId&&b.hp>0);if(!c||!hall)return 0;
+export function keepGarrison(g:Game,c:{team:number;armyIds:number[];initialArmy:number},hallId:number){
+ const hall=g.state.buildings.find(b=>b.id===hallId&&b.hp>0);if(!hall)return 0;
  const here=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner&&!isLeaving(u)&&armed(u)&&dist(u,hall)<R.siegeMeters).sort((a,b)=>Number(a.type==='worker')-Number(b.type==='worker')||b.dmg-a.dmg||a.id-b.id);
  const stay=here.slice(0,Math.min(here.length,Math.max(R.garrisonMin,Math.ceil(c.initialArmy*R.garrisonShare)))),ids=new Set(stay.map(u=>u.id));
  stay.forEach((u,i)=>{
@@ -334,7 +336,7 @@ function capture(g:Game,c:InvasionCampaign,hall:Building,occupationId:number){
   if(!plan.accepted)return false;
   g.commitCommunityState(plan.state);
  }
- const stay=garrison(g,c.id,c.hallId),camp=st(g).rivalInvasion?.campaigns.find(x=>x.id===c.id);if(camp)end(g,camp,'won','The hall was captured');
+ const now=st(g).rivalInvasion?.campaigns.find(x=>x.id===c.id),stay=now?keepGarrison(g,now,c.hallId):0,camp=st(g).rivalInvasion?.campaigns.find(x=>x.id===c.id);if(camp)end(g,camp,'won','The hall was captured');
  if(loser===0)g.banner(`${name(g,c.team)} has captured your hall and the buildings around it. Your people scatter; found a new hall or win it back.`,12);
  else if(c.team===0)g.banner(`Your host has taken ${name(g,loser)}'s town. ${kept?`${kept} of its people now live under you. `:''}${stay} fighters stay as its garrison.`,12);
  else if(societyRelation(g,0,c.team).known||societyRelation(g,0,loser).known)g.banner(`${name(g,c.team)} has taken a town of ${name(g,loser)}.`,8);

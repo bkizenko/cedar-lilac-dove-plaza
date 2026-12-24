@@ -94,6 +94,8 @@ export function refoundSociety(g:Game,team:number,reason:string){
  g.banner(`${t.name} rises again: ${reason}`,6);return true;
 }
 export function tickDomination(g:Game){
+ // A puppet's ruler fights whom the overlord fights.
+ for(const d of dominations(g))if(d.phase==='active'&&d.terms==='puppet')for(const t of g.state.tribes)if(t?.alive&&t.id!==3&&t.id!==d.overlord&&t.id!==d.subject&&g.isFoe(d.overlord,t.id)&&!g.isFoe(d.subject,t.id))declareSocietyHostility(g,d.subject,t.id);
  const list=st(g).dominations?.list;if(!list?.length)return;
  for(const d of list){
   if(d.phase!=='active')continue;

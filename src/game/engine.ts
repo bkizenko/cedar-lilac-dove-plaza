@@ -1,3 +1,4 @@
+import {hallOfTown} from './townWar';
 import {simulationSpeed} from './simulationSpeed';
 import {firstPersonGameWorld} from './firstPersonBridgeWorld';
 import {boxRaiderIds} from './raiderSelection';
@@ -444,6 +445,14 @@ export class Engine {
     void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
   }
   formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
+  /** Warriors sent at a town: the player is asked once what they are to do there. */
+  townAttack:{hallId:number;town:string;unitIds:number[]}|null=null;
+  closeTownAttack(){this.townAttack=null;this.pushHud();}
+  private askTownGoal(target:{kind:string;team?:number}|null|undefined,ids:number[]):boolean{
+    if(!target||target.kind!=='building'||!target.team||target.team===3||!ids.length)return false;
+    const hall=hallOfTown(this.game,target as import('./types').Building);if(!hall)return false;
+    this.townAttack={hallId:hall.id,town:this.game.tribe(hall.team)?.name??'the town',unitIds:ids.slice(0,128)};this.pushHud();return true;
+  }
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
@@ -458,6 +467,7 @@ export class Engine {
     this.attackMoveArmed=false;
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
     const named=this.view.pickEntity?.(cx,cy,this.game);
+    if(this.askTownGoal(named&&named.kind==='building'&&this.game.visibleAt(named.x,named.z)?named:null,ids))return true;
     if(ids.length&&named&&(named.kind==='unit'||named.kind==='building')&&named.team!==0&&this.game.visibleAt(named.x,named.z)){
       void this.dispatch({kind:'assault',unitIds:ids.slice(0,128),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
     }
@@ -1277,6 +1287,7 @@ export class Engine {
     if(this.workerHost){
       const selected=this.game.selectedUnits(),target=this.view.pickEntity(cx,cy,this.game);
       if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){
+        if(this.askTownGoal(target,selected.filter(playerCombatant).map(u=>u.id)))return;
         if(selected.length)void this.dispatch({kind:'attack',unitIds:selected.map(u=>u.id),targetId:target.id,targetKind:target.kind}).catch(console.error);
         return;
       }
@@ -1310,7 +1321,7 @@ export class Engine {
     const selected=this.game.selectedUnits();
     if(selected.length&&selected.every(playerCombatant)){
       const target=this.view.pickEntity(cx,cy,this.game);
-      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z))this.game.issuePlayerAttack(target);
+      if(target&&target.team!==0&&this.game.visibleAt(target.x,target.z)){if(!this.askTownGoal(target,selected.map(u=>u.id)))this.game.issuePlayerAttack(target);}
       else this.game.issueMove(g.x,g.z);
       this.pushHud();return;
     }
@@ -1632,6 +1643,8 @@ export class Engine {
   }
 
   raidRival() {
+    const rival=this.game.pickRaidRival(),hall=rival&&this.game.state.buildings.find(b=>b.team===rival.id&&b.type==='townhall'&&b.hp>0);
+    if(hall&&this.askTownGoal(hall,this.game.commandedMilitary().filter(playerCombatant).map(u=>u.id)))return;
     this.game.raidRival();
     this.pushHud();
   }
