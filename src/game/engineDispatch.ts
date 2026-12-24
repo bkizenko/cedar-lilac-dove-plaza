@@ -47,6 +47,8 @@ import {fillProductionSlots} from './slotFill';
 import {applySendExpedition,type SendExpeditionCommand} from './expeditionOrder';
 import {faceBuilding} from './masonry';
 import {applyPlayerTradeCommand,playerTradeGood,type PlayerTradeCommand} from './playerTrade';
+import {sendCamp,breakCamp} from './foragers/camps';
+import {peopleWay} from './foragers/state';
 import {applyHuntAnimal,clearOrders,clearHuntOn} from './huntOrder';
 import {isPenPolicy} from './penPolicy';
 import {applyHusbandryCommand,HUSBANDRY_ACTIONS,type HusbandryCommand} from './husbandryCommands';
@@ -131,6 +133,7 @@ export type EngineDispatchCommand=
  |{kind:'begin-era-upgrade';buildingId:number;mode:'extend';side:ExtensionSide}
  |{kind:'era-upgrade-pause';buildingId:number;paused:boolean}
  |{kind:'cancel-interaction'}|{kind:'hold-selected';unitIds:number[]}
+ |{kind:'season-camp';x:number;z:number;unitIds?:number[]}|{kind:'end-season-camp';campId:number}|{kind:'camp-marriages';open:boolean}
  |{kind:'hunt-animal';animalId:number}|{kind:'clear-orders';unitIds?:number[];animalId?:number}
  |{kind:'pause';paused:boolean}|{kind:'speed';speed:SimulationSpeed;resume?:boolean}
  |{kind:'move';unitIds:number[];x:number;z:number;attackMove?:boolean;/** a plain click: soldiers deal with whom they meet, unless they are being pulled out of a fight */sent?:boolean}
@@ -275,6 +278,9 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     const accepted=setHousingPaused(g,b.id,command.paused);return{accepted,reason:accepted?'Paid fabric work updated; physical inputs retained':'Fabric work cannot make that transition'};
    }
    case 'cancel-interaction':g.state.placing=null;g.state.pendingAge=false;g.clearSelect();return{accepted:true,reason:'Interaction cancelled'};
+   case 'season-camp':return sendCamp(g,0,command.x,command.z,command.unitIds??[]);
+   case 'end-season-camp':{const c=g.state.foragers?.camps.find(c=>c.id===command.campId&&c.team===0);if(!c)return no('That camp is over');breakCamp(g,c);return{accepted:true,reason:'They are coming home'};}
+   case 'camp-marriages':{const w=peopleWay(g,0);if(!w)return no('Not in this world');if(command.open)delete w.keepsOwn;else w.keepsOwn=1;return{accepted:true,reason:command.open?'Families may match at camp':'Our people marry at home'};}
    case 'hunt-animal':return applyHuntAnimal(g,command.animalId,selection.selectedUnitIds);
    case 'clear-orders':{if(command.animalId!==undefined)return clearHuntOn(g,command.animalId);const r=clearOrders(g,command.unitIds??selection.selectedUnitIds);return{accepted:r.accepted,reason:r.reason};}
    case 'hold-selected':{
@@ -662,6 +668,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   'husbandry-order':{penId:id,policy:v=>v===undefined||isPenPolicy(v),action:v=>typeof v==='string'&&(HUSBANDRY_ACTIONS as readonly string[]).includes(v),species:v=>v===undefined||['goat','sheep','horse','cattle','donkey','ox','boar'].includes(v as string),unitId:optionalId,group:v=>v===undefined||typeof v==='boolean',animalId:optionalId},
   'begin-era-upgrade':{buildingId:id,mode:v=>v==='rebuild'||v==='extend',side:v=>v===undefined||['north','south','east','west'].includes(v as string)},
   'era-upgrade-pause':{buildingId:id,paused:bool},
+  'season-camp':{x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)},'end-season-camp':{campId:id},'camp-marriages':{open:bool},
   'cancel-interaction':{},'hunt-animal':{animalId:id},'clear-orders':{unitIds:v=>v===undefined||Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,animalId:optionalId},'hold-selected':{unitIds:v=>Array.isArray(v)&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   pause:{paused:bool},speed:{speed:validSimulationSpeed,resume:v=>v===undefined||bool(v)},
   move:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,x:v=>typeof v==='number'&&Number.isFinite(v),z:v=>typeof v==='number'&&Number.isFinite(v),attackMove:v=>v===undefined||bool(v),sent:v=>v===undefined||v===true},

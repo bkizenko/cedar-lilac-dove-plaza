@@ -8,7 +8,7 @@ type Part='trunk'|'leaf'|'rock'|'ore'|'lode'|'bush';
 const lodeColors:Partial<Record<ResourceNode['kind'],string>>={
   tin:'#d5d8dd',brine:'#f1ece0',silverLead:'#8996a8',gold:'#e5b741',resinPine:'#7a5a2e',
   hemp:'#8fae4a',sulphur:'#e6d83a',woad:'#3f5fa8',murex:'#8a3a8c',marble:'#f4f1ea',
-  alum:'#cfc27a',sand:'#e8d8a6',gall:'#5b3b22',coal:'#26221f',oil:'#15130f',uranium:'#9aa84a',
+  alum:'#cfc27a',sand:'#e8d8a6',gall:'#5b3b22',coal:'#26221f',oil:'#15130f',uranium:'#9aa84a',flint:'#565c63',
 };
 const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();
 const matrix=new THREE.Matrix4(),color=new THREE.Color();

@@ -192,6 +192,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   clayWork?:import('./pottery').ClayWork;
   /** out with a herd on the open grass (commons.ts) */
   herdWork?:{x:number;z:number};
+  /** away at a season camp (foragers/camps.ts) */
+  seasonCampId?:number;
   waterVessel?:import('./pottery').WaterVessel;
   sitePreparationId?:number;
   productionProjectId?:number;
@@ -526,7 +528,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium" | "flint";
   x: number;
   z: number;
   y: number;
@@ -840,6 +842,10 @@ export type GameState = {
   achievements?: import("./achievements").AchievementsState;
   /** Per-species wild stock, regrowth and extinctions (src/game/population.ts); new-game option populationVersion 1; absent = the earlier free respawn. Sanitized on load, never rejects a save. */
   fauna?: import("./population").FaunaState;
+  /** What each people lives on, season camps, fish runs and tended stands (src/game/foragers); new-game option foragersVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  /** Flint lies where chalk and rivers put it (src/game/flint.ts); new-game option flintVersion 1; absent = knapped from quarried stone */
+  flint?:1;
+  foragers?: import("./foragers/state").ForagersState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */
   neighbours?: import("./neighbours/schema").NeighboursState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */

@@ -96,6 +96,7 @@ import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
+import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -705,6 +706,7 @@ export class Game {
     this.state.ageBenefits = worldgenVersion >= 21 ? rollAgeBenefits(s) : undefined; // new worlds deal the age benefits to the ages in their own seeded order; older generations and saves keep the fixed order
     this.state.worldgenVersion=worldgenVersion;
     if(request?.stoneCampVersion===1&&worldgenVersion>=21)this.state.stoneCampVersion=1;
+    if(request?.foragersVersion===1&&this.state.stoneCampVersion===1)ensureForagersState(this.state); // every people lives from the land first (src/game/foragers); absent = the earlier stone stages
     this.state.autoWorkEnabled=worldgenVersion>=CAMP_RULES.unbuiltGeneration?false:true; // new villages start with Auto work OFF (Boris 11-30 evening); the HUD toggle turns it on; saves keep their own saved value
     if(this.world.options)this.state.worldOptions=request?.rulersVersion===0?this.world.options:{...this.world.options,rulersVersion:request?.rulersVersion===1?1:2}; // new games carry the rulers lane; 2 adds the society decision layer
     if(request?.musicVersion===1&&this.state.worldOptions)this.state.worldOptions={...this.state.worldOptions,musicVersion:1}; // audio-only marker for gathering music; no sim code reads it
@@ -785,6 +787,9 @@ export class Game {
         taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
       this.state.lodes=[...(this.state.lodes??[]),...gold.nodes];this.state.nextId=gold.nextId;
       if(request?.ladderGVersion===1&&this.state.ladderF===1)openFuture(this); // last, so every earlier site stays where it was
+      if(request?.flintVersion===1){const flint=placeFlint({seed:s,world:this.world,height:(x,z)=>this.height(x,z),waterAt:(x,z)=>this.waterAt(x,z),camps:this.world.camps,
+        taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...this.state.lodes],firstId:this.state.nextId});
+        this.state.lodes=[...this.state.lodes,...flint.nodes];this.state.nextId=flint.nextId;this.state.flint=1;}else delete this.state.flint;
     }
     yield 0.35;
     this.tradeTeam = 1;
@@ -2414,6 +2419,7 @@ export class Game {
     pauseFibreWork(this,u);
     if(u.clayWork)u.clayWork.paused=true;
     delete u.herdWork;
+    if(u.seasonCampId!==undefined)leaveCamp(this,u);
     u.exploreAfterDelivery=undefined;
     interruptCampRelocation(this,u);
     u.contactDemand=undefined;u.contactAttackTargetId=undefined;u.contactSurrender=undefined;u.stationOnArrival=undefined;
@@ -3511,7 +3517,7 @@ export class Game {
     for (const n of this.state.stones) if (n.amount > 0) consider(n, n.x, n.z, 4.4);
     for (const n of this.state.copper) if (n.amount > 0) consider(n, n.x, n.z, 4);
     for (const n of this.state.iron) if (n.amount > 0) consider(n, n.x, n.z, 4);
-    for(const n of this.state.lodes??[])if(n.kind==="gold"&&n.amount>0)consider(n,n.x,n.z,4);
+    for(const n of this.state.lodes??[])if((n.kind==="gold"||n.kind==="flint")&&n.amount>=1)consider(n,n.x,n.z,4);
     for (const b of this.state.buildings) {
       if (b.hp > 0 && b.team === 0 && b.type === "farm" && this.finished(b))
         consider(b, b.x, b.z, Math.max(b.w, b.d) * 0.55);
@@ -3522,6 +3528,7 @@ export class Game {
   issueGather(node: ResourceNode | Building | Critter) {
     const animal="species" in node;
     if (animal ? !huntable(this,node,0)||(node.hp>0?!this.visibleAt(node.x,node.z):!this.exploredAt(node.x,node.z)) : !this.exploredAt(node.x,node.z)) {this.banner(animal?"Choose an actual visible animal or an explored usable carcass":"Explore this resource first",3);return;}
+    if("kind" in node&&node.kind==="flint"&&!flintOpen(this,0,node as ResourceNode)){this.banner("This flint must be dug: build a quarry beside it",4);this.onSfx("invalid");return;}
     const fish="kind" in node&&node.kind==="fish";
     if(fish&&node.amount<1){
       this.banner(`Fishing ground depleted · first catch in about ${Math.max(1,Math.ceil(fishRecoveryEstimateSeconds(this,node)/60))} min`,4);
@@ -4752,7 +4759,7 @@ export class Game {
       return node.type==="quarry"?"stone":node.type === "farm" || node.type === "dock" || node.type === "warehouse" || node.type === "snare" || node.type === "henhouse" || node.type === "vineyard" ? "food" : null;
     if (node.kind === "tree") return "wood";
     if (node.kind === "stone") return "stone";
-    if (node.kind === "copper"||node.kind==="gold") return "copper";
+    if (node.kind === "copper"||node.kind==="gold"||node.kind==="flint") return "copper";
     if (node.kind === "iron") return "iron";
     if (node.kind === "forage" || node.kind === "farm" || node.kind === "fish") return "food";
     return null;
@@ -5609,6 +5616,7 @@ export class Game {
           if("kind" in node&&node.kind==="forage"){
             if(node.cropCandidate)u.carryFood=node.cropCandidate;
             collectSamples(u,node,gained);
+            if(this.state.foragers){notePicked(this,u.team,gained,!!node.cropCandidate);tendWhilePicking(this,u.team,node as ResourceNode,gained);}
           }
           if (u.team === 0) {
             if (gained > 1) this.addFloater(u.x, u.y + 1.8, u.z, "+" + gained, "#efe4b0");
@@ -5683,7 +5691,7 @@ export class Game {
       if(shipment?!supplyReached(this,u,drop,spot):!frontage&&Math.hypot(u.x-spot.x,u.z-spot.z)>1){this.steer(u,dt);return;}
       const reviewFood=isCerealPickup(u)||(u.itemCargo?.grainSheaves||0)>0||u.team===0&&(!!u.rawHuntMeat||['grain','fish','berries'].includes(u.carryFood||'')||(!u.carry&&!u.itemCargo));
       if(u.packJourneySupplies&&!returnPackJourneyCare(this,u)){this.steer(u,dt);u.workReason='Bringing animal supplies to the actual cache frontage';return;}
-      const goldSource=u.node&&"kind" in u.node&&u.node.kind==="gold"?u.node as ResourceNode:undefined;
+      const goldSource=u.node&&"kind" in u.node&&(u.node.kind==="gold"||u.node.kind==="flint")?u.node as ResourceNode:undefined;
       if(!deliverProductionCargo(this,u))return;
       let resourceHome:Building|undefined;
       if (u.carry > 0 && u.carryType) {
@@ -5709,7 +5717,7 @@ export class Game {
       if(previousField&&u.job==='food'&&u.profession==='farming'&&this.finished(previousField)&&previousField.hp>0&&farmAvailable(this,previousField)&&calendar(this).phase===2&&!urgentFoodResponse(this)&&this.interactionSpot(u,previousField)){
         u.node=previousField;u.order='gather';u.job='food';u.workReason='Returning to the same harvest field';this.invalidateRoute(u);return;
       }
-      if(goldSource){u.jobLock=false;u.job=null;u.workReason="Gold delivered to stores";return;}
+      if(goldSource){u.jobLock=false;u.job=null;u.workReason=goldSource.kind==="gold"?"Gold delivered to stores":"Flint delivered to stores";return;}
       if(reviewFood&&reviewAutomaticFoodProcessing(this,u.team,u.id))return;
       if(u.type==="worker"||u.militia&&u.huntOnly)this.workBoard.assign(this, u);
       else {u.order="hold";u.target=null;u.pillage=-1;u.workReason="Loot delivered — awaiting orders";}
@@ -6608,7 +6616,7 @@ export class Game {
     developRivalCopper(this,team);
     reviewRivalMethodRecords(this,team);
     const pop = this.popNow(team);
-    if(reserveSeconds(this,team)>120&&tr.wood>30&&!tr.cropTrial)
+    if(reserveSeconds(this,team)>120&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
       for(const kind of CROPS)if((tr.cropSamples?.[kind]||0)>=4&&!tr.cultivated?.includes(kind)){beginCropTrial(this,kind,team,true);break;}
     const cap = this.popCap(team);
     const stage =
@@ -6787,6 +6795,7 @@ export class Game {
     );
     const season = calendar(this);
     if (!this.tribe(0).cultivated?.length) {
+      if (foragersOn(this)&&!this.tribe(0).cropTrial&&!reasonToSow(this,0)) return wayNext(this,0,this.tribe(0).stoneStage??0);
       if (this.tribe(0).cropTrial) return "A resident is testing wild seeds — review the trial in Village (L)";
       if (Object.values(this.tribe(0).cropSamples||{}).some(n=>n>=trialSamples(this,0))) return "Seeds are home — an available resident will test cultivation automatically";
       return "Forage wild plants and bring seeds home before establishing fields";
@@ -7056,7 +7065,7 @@ export class Game {
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
-        tickSnares(this);tickHens(this);
+        tickSnares(this);tickHens(this);tickFlint(this);
         tickWillingMigrants(this);
         tickVineyards(this);
         tickRivalCoinage(this);
@@ -7144,6 +7153,7 @@ export class Game {
             // Keep the paid parcel with its maker until the weapon is physically returned.
             if(!u.demobilizing&&productionAI(this,u,sdt))continue;
             if(campRelocationAI(this,u,sdt))continue;
+            if(seasonCampAI(this,u,sdt))continue;
             if(societyMissionAI(this,u,sdt))continue;
             if(captureIntentAI(this,u,sdt))continue;
             if(occupationActorAI(this,u,sdt))continue;
@@ -7408,7 +7418,7 @@ export class Game {
       };
     } else if (units.length === 1) {
       const u = units[0];
-      const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
+      const info = u.coastalCommissionId || u.coastalVoyageId || u.societyMissionId || u.productionProjectId || u.exploreAfterDelivery || u.campMoveId || u.seasonCampId || u.contactDemand || u.contactAttackTargetId!==undefined || u.farmToolWork || u.haulageWork || u.weaponWork || u.studyCrop || u.expedition || u.scout || u.foundingJourney || /^(Sleeping|Sheltering|Seeking shelter)/.test(u.workReason || "")
         ? u.workReason || "Traveling"
         : u.emergency||u.demobilizing
         ? u.workReason || "Responding to danger"
@@ -7523,10 +7533,10 @@ export class Game {
       const count=fish?Math.floor(n.amount):Math.ceil(n.amount);
       const recovery=fish?fishRecoveryEstimateSeconds(this,n):0;
       selection={
-        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
+        name:fish?"Fishing ground":n.kind==="gold"?"Native gold deposit":n.kind==="flint"?FLINT_WORDS[flintGround(n)].name:n.cropCandidate?CROP_NAMES[n.cropCandidate]:n.kind==="tree"?"Tree":n.kind,
         info:fish?(recovery?`Resting · about ${recovery} game seconds to the next fish at current conditions`:
           "Select a resident and right-click the ground to fish from a reachable bank"):
-          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":""}${n.cropCandidate?" · gather to bring samples home":""}${isRockFace(n)?` · ${faceCrew(this,n)} of ${facePlaces(this,n,0)} places taken`:""}`,
+          `Selected · ${count} remaining${n.kind==="gold"?" · Mine gold to haul nuggets to stores for trade":n.kind==="flint"?" · "+FLINT_WORDS[flintGround(n)].info:""}${n.cropCandidate?" · gather to bring samples home":""}${isRockFace(n)?` · ${faceCrew(this,n)} of ${facePlaces(this,n,0)} places taken`:""}`,
         hp:fish?count:n.amount,maxHp:Math.max(1,n.maxAmt),kind:"resource",
         type:n.kind
       };

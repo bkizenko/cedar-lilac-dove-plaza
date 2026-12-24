@@ -77,7 +77,7 @@ import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
 import {mendState,mendLine,watched,type Mend} from './saveMend';
 import {sanitizeGrowth} from './biggerTaller';
-import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
+import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './eras/index';import './mind/index';import './achievements';import './neighbours/index';import './wealth/index';import './injuries';import './megafauna';import './siege/index';import './population';import './foragers/index'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validHenState} from './hens';
 import {validVineState} from './vineyards';
@@ -1030,7 +1030,8 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium"].includes(n.kind))))fail("lodes invalid");
+  if(s.flint!==undefined&&s.flint!==1)delete s.flint;
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium","flint"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
@@ -1045,7 +1046,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold", "oil", "uranium"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold", "oil", "uranium", "flint"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

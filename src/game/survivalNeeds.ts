@@ -15,6 +15,7 @@ import {CLOTHING_RULES} from './clothingNeed';
 import {wearGarment} from './healthRisk';
 import {clothingWarmth,PRODUCTION_RECIPES} from './production';
 import {campMoveIndependentNeeds} from './nomadicCamp';
+import {atCampFire} from './foragers/camps';
 import {societyMissionIndependentNeeds} from './rivalActivity';
 import {prisonerIndependentNeeds} from './captivity';
 import {tickCisterns,cisternTotals,cisternsOf,cisternAt,cisternStored,drawFromCistern} from './cisterns';
@@ -453,6 +454,7 @@ export function tickSurvival(g:Game,dt:number){
    }
    let fire=Math.hypot(u.x-home.x,u.z-home.z)<=rules.fireRadiusMeters?fireFraction:0;
    for(const hearth of fires)if(Math.hypot(u.x-hearth.x,u.z-hearth.z)<=8)fire=Math.max(fire,cooking.has(hearth.id)?1:fireFraction);
+   if(fire<1&&atCampFire(g,u))fire=1;
    const localTemp=localAirTemperature(g,u.x,u.z,temp);
    if(u.garment||u.spareGarment||u.garmentRepair){
     const weather={raining:['rain','storm','flood'].includes(g.state.weather),immersed:u.boat?.phase!=='aboard'&&g.waterAt(u.x,u.z)>u.y+GARMENT_WEATHER_RULES.immersionDepthMetres,covered:['rain','storm','flood'].includes(g.state.weather)&&garmentRoofCovered(g,u,housing),fireFraction:fire};
