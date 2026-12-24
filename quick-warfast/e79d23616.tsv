@@ -1,0 +1,7 @@
+typecheck	FAILED
+typecheck	src/ui/sandboxSound.ts(10,208): error TS2554: Expected 1 arguments, but got 0.
+battle.test.mjs	ok	# pass 12
+player-combat-controls.test.mjs	ok	# pass 5
+player-tactical-fighting.test.mjs	ok	# pass 6
+battle-sandbox.test.mjs	ok	# pass 10
+soldier-orders.test.mjs	ok	# pass 8
