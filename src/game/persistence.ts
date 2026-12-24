@@ -786,6 +786,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");
     if(u.caravanArmed!==undefined&&(typeof u.caravanArmed!=="boolean"||(u.caravanArmed&&(!u.militia||!["spearman","archer","swordsman"].includes(u.type)))))fail("u.caravanArmed!==undefined&&(typeof u.caravanArmed!==boolean||(u.caravanArmed&…");
     if(u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1))fail("u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)");
+    if(u.constructionQueue!==undefined&&u.team!==0)delete u.constructionQueue; // someone who changed sides leaves the player's building list behind; it refused whole villages
     if(u.constructionQueue!==undefined){const q=u.constructionQueue;if(!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>64||new Set(q.sites).size!==q.sites.length||q.sites.some((id:unknown)=>!Number.isSafeInteger(id)||Number(id)<1)||q.paused!==undefined&&q.paused!==true||Object.keys(q).some(k=>!['sites','paused'].includes(k)))fail("!obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…");}
     if(u.standingGuard!==undefined&&u.standingGuard!==true)delete u.standingGuard;
     if(u.profession!==undefined&&!['farming','herding','hunting','fishing','foraging','woodcutting','mining','building','hauling','pottery','weaving','smithing','tanning','toolmaking','cooking','healing','sailing','trading','leading','fighting','shipwright','riding'].includes(u.profession))fail('Unknown profession');
@@ -890,6 +891,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
     if(!validTradeLoadingUnit(u))fail("!validTradeLoadingUnit(u)");
     if(u.foodRole!==undefined&&u.foodRole!==true)fail("u.foodRole!==undefined&&u.foodRole!==true");
     if(u.customOffer!==undefined&&typeof u.customOffer!=="boolean")fail("u.customOffer!==undefined&&typeof u.customOffer!==boolean");
+    if(u.procurement!==undefined&&u.team!==0)delete u.procurement;
     if(u.procurement!==undefined&&(!obj(u.procurement)||!Number.isSafeInteger(u.procurement.minimum)||u.procurement.minimum<1||u.procurement.minimum>200||u.team!==0))fail("u.procurement!==undefined&&(!obj(u.procurement)||!Number.isSafeInteger(u.procure…");
     if(u.tradeReservation!==undefined){
       const r=u.tradeReservation;if(r?.foodLots!==undefined&&(r.kind!=="food"||!validFoodLots(r.foodLots,r.amount)))fail("r?.foodLots!==undefined&&(r.kind!==food||!validFoodLots(r.foodLots,r.amount))");
@@ -1004,6 +1006,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       if(e.paid||b.type==='farm'||!obj(r)||Object.keys(r).some(k=>k!=='wood'&&k!=='stone'))fail('Invalid extension reserve');
       for(const key of ['wood','stone'] as const)if(!Number.isSafeInteger(r[key])||r[key]<0||r[key]>(quote[key]??0))fail('Extension reserve exceeds price');
     }
+    if(b.constructionPriority!==undefined&&b.team!==0)delete b.constructionPriority; // a building that changed hands
     if(b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructionPriority)))fail("b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…");
     if(b.hallPaidCost!==undefined&&(b.type!=='townhall'||!obj(b.hallPaidCost)||Object.entries(b.hallPaidCost).some(([k,n])=>!['wood','stone','food','copper','iron','seeds'].includes(k)||!num(n)||Number(n)<0||Number(n)>100000)))delete b.hallPaidCost;
     if(b.plannedCost!==undefined){
@@ -1085,6 +1088,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
   for(const b of s.buildings)if(!validHenState(b.hen,b.type))fail("!validHenState(b.hen,b.type)");
   for(const b of s.buildings)if(!validSnareState(b.snare,s.time,b.type))fail("!validSnareState(b.snare,s.time,b.type)");
   for(const b of s.buildings)if(!validVineState(b.vine,b.type))fail("!validVineState(b.vine,b.type,year)");
+  for(const b of s.buildings)if(b.goatSearch!==undefined&&b.team!==0)delete b.goatSearch;
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
   if(!validPastureState(s))fail("validPastureState");
   for(const u of s.units){

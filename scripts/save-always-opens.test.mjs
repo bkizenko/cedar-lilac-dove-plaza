@@ -25,3 +25,6 @@ for(const [name,spoil] of Object.entries(cases))test(`${name}: refused by the st
 });
 test('autosave leaves the odd record out instead of never saving again',()=>{const bad=copy(raw);cases['a bridge without its span'](bad.state);assert.ok(validateGameSnapshotForWriteRepairing(bad).length);validateGameSave(copy(bad));});
 test('something that is no village is still refused',()=>{assert.throws(()=>openGame({version:1}));assert.throws(()=>openGame({...copy(raw),state:{}}));});
+test('someone or something that changed sides never blocks saving or opening',()=>{const s=copy(raw),st=s.state;
+ const u=st.units.find(u=>u.team===0);u.team=1;u.constructionQueue={sites:[st.buildings[0]?.id??1]};const b=copy(st.buildings[0]);Object.assign(b,{id:st.nextId++,type:'hut',team:1,constructionPriority:2});
+ validateGameSave(copy(s));assert.equal(openGame(copy(s)).state.units.find(v=>v.id===u.id).constructionQueue,undefined);assert.equal(lastMends.list.length,0);});
