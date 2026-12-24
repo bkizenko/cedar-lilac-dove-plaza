@@ -13,7 +13,7 @@ import {hasTaskCommitment} from '../workCommitments';
 import type {MethodDef} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,methodPeople} from './state';
-import {readCounter,evidenceNeed,evidenceOf,methodForRecipe} from './insight';
+import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
 import {beginMethodTrial,methodTrialIssue,trialCost} from './trial';
 import {bestHand,circleFactor,contactsOf,craftMastery,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -35,7 +35,7 @@ export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
  const c=pullContext(g,team),out:Topic[]=[];
- for(const d of LEARNED_METHODS){const m=methodRecord(g,team,d.id);if(m&&stageWorks(m.stage)||!methodAdjacent(g,team,d.id))continue;out.push({d,pull:pullOf(g,team,d,c)});}
+ for(const d of LEARNED_METHODS){const m=methodRecord(g,team,d.id);if(m&&stageWorks(m.stage)||!methodAdjacent(g,team,d.id)||!paysHere(g,team,d))continue;out.push({d,pull:pullOf(g,team,d,c)});}
  // What the player asked for comes first; then what is nearly learnt is finished before something new is begun.
  const rank=(t:Topic)=>(isAsked(g,team,t.d.id)?100-g.state.methods!.problems.indexOf(t.d.id):0)+t.pull.value+.6*(methodRecord(g,team,t.d.id)?.insight??0);
  return out.sort((a,b)=>rank(b)-rank(a)||a.d.id.localeCompare(b.d.id));

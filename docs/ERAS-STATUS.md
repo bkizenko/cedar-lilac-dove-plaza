@@ -36,7 +36,7 @@ Cross-cutting:
 | Writing: letters, tablets, few signs | Two to three more towns can be held; bargains outlive rulers when both sides write; a craft on a tablet outlives its last master; small news from far towns is no longer late | When the few readers die the script dies, letters stop and the realm is overstretched at once. A script of few signs, borrowed from a neighbour, spreads to many | same |
 | Steam before its age | A pump dries flooded pits and opens the ore below the water | Low pits fill with water once more than half dug (digging takes half as long again). The pump burns the coal seam beside it, and its smoke brings illness and anger. The spinning ball alone only amuses visitors | `eras/steam/index.ts` |
 
-How rare is the pump? It needs a flooded low pit with coal within 120 m, nobody idle, 20 iron in store, and somebody skilled who already knows the steam ball. On six random maps, 0, 1, 2, 1, 0 and 5 ore places had coal that near. Nobody has yet been seen to reach it in a natural game.
+How rare is the pump? It needs a flooded low pit with coal within 120 m, nobody idle, 20 iron in store from their own smiths, and somebody skilled who already knows the steam ball. On six random maps, 0, 1, 2, 1, 0 and 5 ore places had coal that near. Nobody has yet been seen to reach it in a natural game.
 
 ## Shared seams for every age
 

@@ -18,16 +18,16 @@ test(`${who}: a low pit fills with water as it is dug out, and a high or fresh o
  const h=g.height.bind(g);g.height=(x,z)=>h(x,z)+40;assert.equal(flooded(g,wet),false,'a hill pit drains itself');
 });
 test(`${who}: the pump pays only where all four things meet; without one of them it stays a toy`,()=>{
- const all=(o={})=>{const f=ageFixture(team,3),{g,t}=f;knows(f,'metal.alloying','metal.bronzeCasting','power.steamToy','build.limeBurning','build.stoneDressing');t.iron=o.iron??30;if(!o.dry)ore(g,30);if(!o.coalless)coal(g);if(!o.idle)busy(f);else for(const u of f.people)u.order='idle';return evidenceMissing(g,team,methodDef('power.steamPump'));};
+ const all=(o={})=>{const f=ageFixture(team,3),{g,t}=f;knows(f,'metal.alloying','metal.bronzeCasting','power.steamToy','build.limeBurning','build.stoneDressing');t.iron=o.iron??30;t.productionPractice={consolidateIron:{batches:6,failedBatches:0,usefulOutputs:24,firstAt:0,lastAt:0,makers:[]}};if(!o.dry)ore(g,30);if(!o.coalless)coal(g);if(!o.idle)busy(f);else for(const u of f.people)u.order='idle';return evidenceMissing(g,team,methodDef('power.steamPump'));};
  assert.deepEqual(all(),[]);assert.ok(all({dry:true}).length);assert.ok(all({coalless:true}).some(x=>/coal/.test(x)));assert.ok(all({idle:true}).some(x=>/hands/.test(x)));assert.ok(all({iron:4}).some(x=>/iron/.test(x)));
  const f=ageFixture(team,2);knows(f,'metal.alloying');assert.equal(methodAdjacent(f.g,team,'power.steamPump'),false,'nobody jumps from a bronze pot to a pump');
  assert.ok(methodTrialIssue(f.g,team,'power.steamPump'));
 });
 test(`${who}: the pump dries the pits, opens deeper ore, burns the seam and fills the street with smoke`,()=>{
  const f=ageFixture(team,3),{g}=f;knows(f);assert.match(buildingEraIssue(g,'pumpHouse',team),/steam pump/);knows(f,'power.steamToy','power.steamPump');assert.equal(buildingEraIssue(g,'pumpHouse',team),null);
- const b=f.add('pumpHouse');assert.match(productionIssue(g,'pumpMine',b.id),/flooded pit/);const pit=ore(g,300,b.x+12,b.z+30);pit.maxAmt=1000;assert.match(productionIssue(g,'pumpMine',b.id),/coal seam/);const seam=coal(g,60,b.x+20,b.z+30);
+ const b=f.add('pumpHouse');assert.match(productionIssue(g,'pumpMine',b.id),/flooded pit/);const pit=ore(g,300,b.x+12,b.z+30);pit.maxAmt=1000;const old=ore(g,0,b.x+16,b.z+34);assert.match(productionIssue(g,'pumpMine',b.id),/coal seam/);const seam=coal(g,60,b.x+20,b.z+30);
  const calm=agePeace(g,team).calm,ill=eraIllness(g,team);work(f,'pumpMine');
- assert.equal(pitPace(g,pit),STEAM.dry);assert.ok(pit.amount>300,'ore below the water is opened');assert.equal(seam.amount,54);assert.equal(sooty(g,team),true);assert.equal(agePeace(g,team).calm,calm-STEAM.soot);assert.ok(eraIllness(g,team)>ill);assert.match(serviceLine(g,b),/^Pumping/);
+ assert.equal(pitPace(g,pit),STEAM.dry);assert.ok(old.amount>=1,'a pit given up gives ore again from below the water');assert.equal(seam.amount,54);assert.equal(sooty(g,team),true);assert.equal(agePeace(g,team).calm,calm-STEAM.soot);assert.ok(eraIllness(g,team)>ill);assert.match(serviceLine(g,b),/^Pumping/);
  const back=saved(g);assert.equal(pitPace(back,back.state.iron[0]),STEAM.dry,'a save keeps it running');
  g.state.time+=STEAM.term*10;assert.equal(pitPace(g,pit),STEAM.wet,'nobody stokes it, and the water comes back');seam.amount=0;assert.match(productionIssue(g,'pumpMine',b.id),/coal seam/);
 });
