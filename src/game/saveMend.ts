@@ -7,7 +7,7 @@ type Path=(string|number)[];
 const ENTITY=new Set(['units','buildings']);
 const CORE_ROOT=new Set(['seed','time','age','tribes','units','buildings','nextId','trees','stones','forage','fish','copper','iron','worldOptions','worldgenVersion']);
 const CORE_FIELD=new Set(['id','kind','type','team','x','z','w','d','hp','maxHp','order','name']);
-const LIMITS={mends:80,trail:220,tries:60,people:.1,ms:90000};
+const LIMITS={mends:80,trail:220,tries:60,people:.1,ms:45000};
 
 /** Remembers what was read last, so a refusal can be traced to its record. Same object, same wrapper: comparisons inside the check still hold. */
 export function watched(root:Any,trail:Path[]):Any{
@@ -44,7 +44,10 @@ function edits(s:Any,trail:Path[],blank:Any):Edit[]{
   }
   if(!CORE_ROOT.has(root))add(large,root,noun(root,null),x=>{if(blank[root]!==undefined)x[root]=structuredClone(blank[root]);else delete x[root];});
  }
- return[...small.slice(0,24),...middle.slice(0,14),...large.slice(0,14)];
+ // Several spoilt records of one kind at once: taking out a single one shows no progress.
+ const kinds=new Set<string>();for(const [root,k] of trail.slice(-120))if(root==='buildings'&&k!==undefined){const t=s.buildings[k]?.type;if(t&&t!=='townhall')kinds.add(t);}
+ for(const t of kinds){const n=s.buildings.filter((b:Any)=>b.type===t).length;if(n>1&&n<=5)large.push({key:'kind/'+t,what:`${n} × ${t}`,apply:x=>{x.buildings=x.buildings.filter((b:Any)=>b.type!==t);}});}
+ return[...small.slice(0,24),...middle.slice(0,14),...large.slice(0,20)];
 }
 /** check(state, trail?) throws when it refuses. Gives back the mended state and what was left out, or null when it cannot be saved. */
 export function mendState(state:Any,blank:Any,check:(state:Any,trail?:Path[])=>void):{state:Any;mends:Mend[]}|null{
