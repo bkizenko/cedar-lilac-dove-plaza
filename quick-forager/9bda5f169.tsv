@@ -1,0 +1,22 @@
+typecheck	ok
+plan-ahead.test.mjs	ok	# pass 5
+village-care.test.mjs	ok	# pass 3
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 8 - two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 892.520418
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:98:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    Expected values to be strictly equal:
+foragers.test.mjs	    
+foragers.test.mjs	    16 !== 20
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected: 20
+foragers.test.mjs	  actual: 16
+mind-town.test.mjs	ok	# pass 6
+town-walls.test.mjs	ok	# pass 11
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
