@@ -1,0 +1,5 @@
+typecheck	ok
+siege2.test.mjs	ok	# pass 6
+campaign-host.test.mjs	ok	# pass 5
+siege-means.test.mjs	ok	# pass 9
+rival-invasion.test.mjs	ok	# pass 13
