@@ -1,0 +1,10 @@
+import sys,json
+for name in sys.argv[1:]:
+ for line in open('.play/dispatch24/'+name+'.log'):
+  if line.startswith('seed '):seed=line.split()[1]
+  if line.startswith('at '):
+   t=round(float(line.split()[1]))
+   s=json.loads(line[line.index('{'):])
+  if line.startswith('trips '):
+   trips=json.loads(line[6:])
+   print(name,seed,t,'pop',s['pop'],'deaths',sum(r['count'] for r in s['losses'] if r['cause']=='hunger'),'delivered',s['deliveredFood'],'produced',s['produced'],'consumed',s['consumed'],'remote',trips['remote'],'meters',trips['meters'])

@@ -135,3 +135,29 @@ test('a full grain delivery also needs water for porridge',()=>{
  assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
  assert.equal(g.tribe(0).survival.waterLiters,2);
 });
+
+test('the meal workforce counts returning militia on the next delivery, even in the same step',()=>{
+ const {g,cook,near,far}=towns();
+ const t=g.tribe(0);
+ Object.assign(t,{food:8,foodLots:{fish:8}});
+ const crew=Array.from({length:3},()=>{
+  const u=g.spawnUnit('worker',0,36,0);
+  Object.assign(u,{order:'hold',militia:true,jobLock:false,y:4,hunger:0});
+  return u;
+ });
+ const now=g.state.time;
+ assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id));
+ const projects=g.state.production.projects;
+ assert.equal(projects.length,1);
+ assert.equal(projects[0].workplace,near.id);
+ crew[0].militia=false;
+ assert.equal(reviewAutomaticFoodProcessing(g,0,crew[0].id),false);
+ assert.equal(foodInventory(t).fish,4);
+ for(const u of crew)u.militia=false;
+ assert.ok(reviewAutomaticFoodProcessing(g,0,crew[0].id));
+ assert.equal(projects.length,2);
+ assert.equal(projects[1].workplace,far.id);
+ assert.equal(projects[1].actorId,crew[0].id);
+ assert.equal(t.wood,8);
+ assert.equal(g.state.time,now);
+});

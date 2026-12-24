@@ -9,7 +9,9 @@ function fixture(species = "deer") {
   const g = new Game(); g.reset(123456); g.enterIsland();
   g.world.heights.fill(4); g.state.units = []; g.state.buildings = [];
   g.state.trees = []; g.state.forage = []; g.state.fish = []; g.state.stones = [];
-  g.state.weather = "clear"; g.clockState = () => ({ period: "Day" });
+  g.state.weather = "clear";
+  const clock = g.clockState.bind(g);
+  g.clockState = () => ({ ...clock(), period: "Day" });
   g.vision.fill(2);
   g.state.buildings = [g.makeBld("townhall", 0, 60, 0)];
   const u = g.spawnUnit("worker", 0, 38, 0);
@@ -152,5 +154,5 @@ test('equipped civilian hunters accept a Hunt order and deliver meat through the
  for(let i=0;i<1200&&!(g.tribe(0).items?.rawMeat>0);i++)g.step(.1);
  assert.equal(prey.hp,0);assert.ok(g.tribe(0).items?.rawMeat>0,'armed civilian delivers raw meat rather than freezing in combat AI');assert.equal(g.state.simulationEvents?.totals['food_received:0:food']||0,0,'no uncooked edible credit');assert.deepEqual(g.simulationErrors,[]);
  u.carry=0;u.carryType=null;u.x=hall.x;u.z=hall.z-8;g.standDown();for(let i=0;i<600&&u.type!=='worker';i++)g.step(.1); // stand-down is physical: the hunter walks to the stores to hand back the bow
- assert.equal(u.type,'worker',u.workReason);assert.equal(g.tribe(0).bows,1);assert.equal(u.huntOnly,false);assert.equal(u.jobLock,false);
+ assert.equal(u.type,'worker',u.workReason);assert.equal(g.tribe(0).bows,1);assert.equal(u.huntOnly,false);assert.equal(u.jobLock,false);assert.deepEqual(g.simulationErrors,[]);
 });

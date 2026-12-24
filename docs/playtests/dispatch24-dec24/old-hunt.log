@@ -1,0 +1,50 @@
+TAP version 13
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:65582) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: equipped civilian hunters accept a Hunt order and deliver meat through the full simulation
+not ok 1 - equipped civilian hunters accept a Hunt order and deliver meat through the full simulation
+  ---
+  duration_ms: 1681.523916
+  type: 'test'
+  location: '<repo>/scripts/hunting.test.mjs:146:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   {
+    +     count: 5,
+    +     message: "Cannot read properties of undefined (reading 'match')",
+    +     scope: 'world'
+    +   }
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      scope: 'world'
+      message: "Cannot read properties of undefined (reading 'match')"
+      count: 5
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/hunting.test.mjs:153:245)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4385.274916
+exit 1

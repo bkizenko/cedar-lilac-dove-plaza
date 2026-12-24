@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Staffing in source.** [Three maps, two longer trials and armed hunter check](playtests/dispatch24-dec24/README.md). The same-step delivery on 7 was a hunter with hides and bones. Rejected the new preference after a hunger loss on -1173128550. Kept the workforce optimisation. At 192.53 s on 42, the previous fish and grain change reduced hunger losses from 14 to 9. Next profile worker and recipe checks in the second 96 s. Medieval stays live on 8126.
+
 **Dec 24 · V04 nearby hearths in source.** [First bookings, tests and three maps](playtests/arrival24-dec24/README.md). Ordinary Auto leaves the last place open for a closer incoming batch. No paid order moves. 28 tests passed. Hunger losses 5 → 4, but 42 consumed less. Trace project 3903 versus actor 2967 at 29.33 s on 7, then extend 42. The Medieval build remains live on 8126.
 
 **Dec 24 · Medieval live on 8126.** [Release checks and four tabs](playtests/medieval24-dec24/README.md). Release 2026-12-24T10-37-01-885Z from 8a1fbd5, same gameplay as d69869f. All 91 predecessor scripts and styles retained. Owner campaign and Lab untouched. Next trace V04 first hearth occupancy. C00 two-town and production cases remain open.

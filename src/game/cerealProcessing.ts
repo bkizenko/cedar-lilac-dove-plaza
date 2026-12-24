@@ -230,16 +230,20 @@ export function reviewAutomaticFoodProcessing(g: Game, team: number, eventActorI
   let dispatched=false;
   const prior=mealReviews.get(g);
   const due=eventActorId!==undefined||prior?.state!==g.state||prior.next<=g.state.time;
-  const limit=due?Math.min(mealWorkerLimit(g),council?(eventActorId===undefined?COUNCIL_MEALS.startsPerReview:1):6):0;
+  // Starting a batch changes the occupied places, not the number of adults.
+  // Share only the workforce ceiling within this review. Every new delivery
+  // counts again, including changes to militia or residents in the same step.
+  const workerLimit=mealWorkerLimit(g);
+  const limit=due?Math.min(workerLimit,council?(eventActorId===undefined?COUNCIL_MEALS.startsPerReview:1):6):0;
   for(let i=0;i<limit;i++){
-   if(!reviewPlayerMeals(g,i===0?eventActorId:undefined,i>0))break;
+   if(!reviewPlayerMeals(g,i===0?eventActorId:undefined,i>0,workerLimit))break;
    dispatched=true;
   }
   if((priority||council)&&due&&eventActorId===undefined){
    mealReviews.set(g,{state:g.state,next:g.state.time+(dispatched?COUNCIL_MEALS.refillSeconds:COUNCIL_MEALS.retrySeconds)});
   }
   if(dispatched)return true;
-  if(reviewInterruptedFoodProcessing(g,team,eventActorId,activeFoodWorkers(g)<mealWorkerLimit(g)))return true;
+  if(reviewInterruptedFoodProcessing(g,team,eventActorId,activeFoodWorkers(g)<workerLimit))return true;
   // A full kitchen must not freeze separate threshing floors. Keep their
   // independent workforce bound, and reserve hearths for the waiting meals.
   if(reviewCerealProcessing(g,team,eventActorId,true))return true;
@@ -408,7 +412,7 @@ function incomingCooks(g:Game,halls:Building[],worker:Unit){
  return incoming;
 }
 
-function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false) {
+function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false, workerLimit?:number) {
  const tribe = g.tribe(0);
  if (!tribe?.alive) return false;
  const raw = tribe.items?.rawMeat ?? 0;
@@ -432,7 +436,8 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const starvingWithRaw=flow1&&g.state.autoWorkEnabled===true&&reserveSeconds(g,0)<COOK_RULES.starvingReserve&&uncookedFoodUnits(g,0)>=COOK_RULES.starvingRaw;
  const emergency=council||urgentFoodResponse(g)||emptyFoodPriority(g);
  const quickMeals=emergency&&urgentReadyMealInputs(g);
- const kitchenOpen=!urgent||activeFoodWorkers(g)<mealWorkerLimit(g);
+ const grainLimit=workerLimit??mealWorkerLimit(g);
+ const kitchenOpen=!urgent||activeFoodWorkers(g)<grainLimit;
  const recipes: ProductionRecipe[] = [];
  if (kitchenOpen && raw >= 4 && (urgent || raw >= 48 || !active.some(p => meatRecipes.includes(p.recipe) || p.recipe === 'manualSmokeMeat' || p.recipe === 'airDryMeat'))) {
   recipes.push(...(urgent ? meatRecipes : ['smokeMeat', 'cookMeatBulk', 'cookMeat'] as const));
@@ -446,7 +451,6 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const cleanGrain=grain>=4&&foodInventory(tribe).grain>=4;
  const canGrind=grinding.some(r=>sites.some(b=>b.type===PRODUCTION_RECIPES[r].workplace));
  const grainJobs=active.filter(p=>breadRecipes.includes(p.recipe)||grindingRecipes.includes(p.recipe)||p.recipe==='cookPorridge');
- const grainLimit=mealWorkerLimit(g);
  const assignedGrainJobs=grainJobs.filter(p=>p.actorId!==null&&p.phase!=='paused'&&PRODUCTION_RECIPES[p.recipe].workplace==='hearth').length;
  const dedicatedOvens=sites.filter(b=>b.type==='oven');
  // Flour is a short working buffer, not the whole grain harvest. Count paid

@@ -1,0 +1,120 @@
+diff --git a/scripts/local-auto-kitchen.test.mjs b/scripts/local-auto-kitchen.test.mjs
+index 88968e4..a12cab7 100644
+--- a/scripts/local-auto-kitchen.test.mjs
++++ b/scripts/local-auto-kitchen.test.mjs
+@@ -135,3 +135,65 @@ test('a full grain delivery also needs water for porridge',()=>{
+  assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
+  assert.equal(g.tribe(0).survival.waterLiters,2);
+ });
++
++function hunterAtStore(){
++ const {g,far,cook,incoming}=delivery();
++ const entrance=g.interactionSpot(incoming,g.state.buildings[0]);
++ assert.ok(entrance);
++ Object.assign(incoming,{x:entrance.x,z:entrance.z,carry:9,carryFood:'meat',rawHuntMeat:true,
++  itemCargo:{rawHide:1,bone:2}});
++ return {g,far,cook,incoming};
++}
++
++test('a hunter at stores can deliver a mixed catch and cook beside home in the same step',()=>{
++ const {g,far,cook,incoming}=hunterAtStore();
++ const t=g.tribe(0);
++ assert.equal(reviewAutomaticFoodProcessing(g,0,cook.id),false);
++ assert.deepEqual(t.items,{});
++ assert.equal(t.wood,10);
++ assert.equal(incoming.carry,9);
++ assert.deepEqual(incoming.itemCargo,{rawHide:1,bone:2});
++ g.workerAI(incoming,.2);
++ assert.equal(incoming.carry,0);
++ assert.equal(incoming.itemCargo,undefined);
++ assert.equal(t.items.rawHide,1);
++ assert.equal(t.items.bone,2);
++ const [batch]=g.state.production.projects;
++ assert.equal(batch.actorId,incoming.id);
++ assert.equal(batch.workplace,far.id);
++ assert.equal(t.wood,9);
++ assert.ok(['cookMeat','cookFish'].includes(batch.recipe));
++ assert.equal(t.items.rawMeat+(batch.recipe==='cookMeat'?4:0),9);
++ assert.equal((foodInventory(t).fish??0)+(batch.recipe==='cookFish'?4:0),4);
++ for(let i=0;i<400&&batch.phase!=='complete';i++){
++  g.state.time+=.2;g.navBudget=4;productionAI(g,incoming,.2);
++ }
++ assert.equal(batch.phase,'complete');
++ assert.equal(g.state.production.metrics.edibleFoodProduced,4);
++ assert.equal(t.items.bone,2);
++ assert.equal(t.items.rawHide,1);
++});
++
++test('a hunter still travelling, under orders or short of a raw batch leaves the remote fire available',()=>{
++ for(const change of [{z:60},{huntOnly:true},{jobLock:true},{rawHuntMeat:false},{carry:3}]){
++  const {g,far,cook,incoming}=hunterAtStore();
++  Object.assign(incoming,change);
++  assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id),JSON.stringify(change));
++  const [batch]=g.state.production.projects;
++  assert.equal(batch.actorId,cook.id);
++  assert.equal(batch.workplace,far.id);
++  assert.deepEqual(incoming.itemCargo,{rawHide:1,bone:2});
++ }
++});
++
++test('a hunter does not hold the last place when the full load needs overflow storage',()=>{
++ const {g,far,cook,incoming}=hunterAtStore();
++ const t=g.tribe(0);
++ t.items.bone=10000;
++ assert.ok(reviewAutomaticFoodProcessing(g,0,cook.id));
++ assert.equal(g.state.production.projects[0].workplace,far.id);
++ assert.equal(g.state.production.projects[0].actorId,cook.id);
++ assert.equal(t.items.bone,10000);
++ assert.equal(incoming.carry,9);
++ assert.deepEqual(incoming.itemCargo,{rawHide:1,bone:2});
++});
+diff --git a/src/game/cerealProcessing.ts b/src/game/cerealProcessing.ts
+index 7cda7a9..9c8daec 100644
+--- a/src/game/cerealProcessing.ts
++++ b/src/game/cerealProcessing.ts
+@@ -11,7 +11,7 @@ import {millIssue} from './millPower';
+ import type{Game}from'./sim';import type{Unit,Building}from'./types';
+ import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
+ import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
+-import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionSlotSnapshot,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
++import{storeHasSpaceFor,capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionSlotSnapshot,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
+ import{foodInventory,FOOD_NOURISHMENT,receiveFood,manageKitchens}from'./pantry';
+ import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
+ import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
+@@ -392,14 +392,21 @@ export function reviewSeasonalFields(g:Game){
+ function incomingCooks(g:Game,halls:Building[],worker:Unit){
+  const incoming=new Map<Building,Unit[]>();
+  const fish=PRODUCTION_RECIPES.cookFish.foodInputs.fish!;
++ const meat=PRODUCTION_RECIPES.cookMeat.inputs.rawMeat!;
+  const porridge=PRODUCTION_RECIPES.cookPorridge;
+  const water=g.tribe(0).survival?.waterLiters??0;
+  for(const u of g.state.units){
+   if(u.team!==0||u.order!=='return'||u.carryType!=='food'||u.jobLock||u.selected||u.huntOnly||
+      u.stuckT>CEREAL_RULES.reviewSeconds)continue;
+-  if(!(u.carryFood==='fish'&&u.carry>=fish||
++  const catchReady=u.rawHuntMeat&&u.carryFood==='meat'&&u.carry>=meat;
++  if(!(catchReady||u.carryFood==='fish'&&u.carry>=fish||
+        u.carryFood==='grain'&&u.carry>=porridge.grain&&water>=porridge.water))continue;
+-  if(!workerAuto(g,u.homeHall)||!availableCook(g,u))continue;
++  if(!workerAuto(g,u.homeHall))continue;
++  // A hunter unloads meat, hides and bones together. Only count a catch
++  // at stores with room for the entire load. Nothing is deposited here.
++  if(catchReady){
++   if(!availableCook(g,{...u,itemCargo:undefined})||!atCache(g,u)||!storeHasSpaceFor(g,u))continue;
++  }else if(!availableCook(g,u))continue;
+   const hall=territoryHall(halls,u);
+   if(!hall||!workerAuto(g,hall.id)||Math.hypot(u.x-hall.x,u.z-hall.z)>=Math.hypot(worker.x-hall.x,worker.z-hall.z))continue;
+   const crew=incoming.get(hall);
+diff --git a/src/game/production.ts b/src/game/production.ts
+index e5f8b70..d3b2213 100644
+--- a/src/game/production.ts
++++ b/src/game/production.ts
+@@ -196,7 +196,7 @@ const live=(p:ProductionProject)=>!['complete','lost'].includes(p.phase);
+ function loadedOnly(u:Unit){return u.carry>0||sum(u.itemCargo||{})>0;}
+ function freeIfUnloaded(g:Game,u:Unit,project?:number){return loadedOnly(u)&&free(g,{...u,carry:0,carryType:null,carryFood:undefined,itemCargo:undefined,rawHuntMeat:undefined} as Unit,project);}
+ /** Real storage space for this carrier's load (same test deliverProductionCargo applies at the frontage). */
+-function storeHasSpaceFor(g:Game,u:Unit){const incoming=sum(u.itemCargo||{})+(u.rawHuntMeat?u.carry:0);if(incoming<=0)return true;return storedItemUnits(g,u.team)+packedItemStorageUnits(u.itemCargo||{})+(u.rawHuntMeat?itemPackedLiters('rawMeat',u.carry)/INVENTORY_VOLUME_RULES.litersPerStorageUnit:0)+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)<=itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits;}
++export function storeHasSpaceFor(g:Game,u:Unit){const incoming=sum(u.itemCargo||{})+(u.rawHuntMeat?u.carry:0);if(incoming<=0)return true;return storedItemUnits(g,u.team)+packedItemStorageUnits(u.itemCargo||{})+(u.rawHuntMeat?itemPackedLiters('rawMeat',u.carry)/INVENTORY_VOLUME_RULES.litersPerStorageUnit:0)+cachedProductionUnits(g,u.team)+cerealReservedMaterials(g,u.team)<=itemCapacity(g,u.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits;}
+ function nearStore(g:Game,u:Unit){return supplyDrops(g,u.team).some(d=>Math.hypot(d.x-u.x,d.z-u.z)<=PRODUCTION_RULES.autoUnloadRadiusMeters&&!!supplyApproach(g,u,d));}
+ /** Idle adults who are only blocked from craft work by what they carry. */
+ export function idleLoadedCarrier(g:Game,u:Unit){return u.hp>0&&u.type==='worker'&&u.order==='idle'&&!u.productionProjectId&&!u.packJourneySupplies&&freeIfUnloaded(g,u)&&nearStore(g,u);}
