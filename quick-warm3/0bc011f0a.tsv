@@ -1,0 +1,17 @@
+typecheck	ok
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 3637.372645
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'cavalry archer 4 {"win":0.5,"lostA":0.04,"lostB":0.13,"seconds":43} ## cavalry archer 12 {"win":0.6666666666666666,"lostA":0,"lostB":0.08,"seconds":26} ## cavalry arquebusier 4 {"win":1,"lostA":0,"lostB":0.03,"seconds":14} ## cavalry arquebusier 12 {"win":1,"lostA":0,"lostB":0.04,"seconds":13} ## swordsman archer 4 {"win":0.875,"lostA":0,"lostB":0.18,"seconds":23} ## swordsman archer 12 {"win":0.875,"lostA":0.01,"lostB":0.08,"seconds":24} ## hoplite archer 4 {"win":0.625,"lostA":0.03,"lostB":0.07,"seconds":23} ## hoplite archer 12 {"win":0.8333333333333334,"lostA":0.03,"lostB":0.1,"seconds":23}'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
