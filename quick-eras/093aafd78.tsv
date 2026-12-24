@@ -1,0 +1,130 @@
+typecheck	ok
+eras-writing.test.mjs	FAILED
+eras-writing.test.mjs	not ok 7 - a rival: scribes keep true counts for a while; it gives room to build and is resented
+eras-writing.test.mjs	  ---
+eras-writing.test.mjs	  duration_ms: 552.18412
+eras-writing.test.mjs	  type: 'test'
+eras-writing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-writing.test.mjs:25:1'
+eras-writing.test.mjs	  failureType: 'testCodeFailure'
+eras-writing.test.mjs	  error: 'keepAccounts: Need an available empty-handed adult at a reachable camp or store to carry the batch inputs'
+eras-writing.test.mjs	  code: 'ERR_ASSERTION'
+eras-writing.test.mjs	  name: 'AssertionError'
+eras-writing.test.mjs	  operator: 'fail'
+eras-writing.test.mjs	  stack: |-
+eras-writing.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:14:9)
+eras-writing.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-writing.test.mjs:29:2)
+eras-writing.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-writing.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+eras-writing.test.mjs	--
+eras-writing.test.mjs	not ok 8 - a rival: letters let more far towns be held, and stop when nobody can read
+eras-writing.test.mjs	  ---
+eras-writing.test.mjs	  duration_ms: 521.87154
+eras-writing.test.mjs	  type: 'test'
+eras-writing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-writing.test.mjs:33:1'
+eras-writing.test.mjs	  failureType: 'testCodeFailure'
+eras-writing.test.mjs	  error: 'writeLetters: Need an available empty-handed adult at a reachable camp or store to carry the batch inputs'
+eras-writing.test.mjs	  code: 'ERR_ASSERTION'
+eras-writing.test.mjs	  name: 'AssertionError'
+eras-writing.test.mjs	  operator: 'fail'
+eras-writing.test.mjs	  stack: |-
+eras-writing.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:14:9)
+eras-writing.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-writing.test.mjs:35:2)
+eras-writing.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-writing.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+settlements-overstretch.test.mjs	ok	# pass 6
+eras-iron.test.mjs	FAILED
+eras-iron.test.mjs	not ok 3 - the player: three irons make six spears, and an armed people is not awed by guards
+eras-iron.test.mjs	  ---
+eras-iron.test.mjs	  duration_ms: 6587.965844
+eras-iron.test.mjs	  type: 'test'
+eras-iron.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:40:1'
+eras-iron.test.mjs	  failureType: 'testCodeFailure'
+eras-iron.test.mjs	  error: 'finished in time'
+eras-iron.test.mjs	  code: 'ERR_ASSERTION'
+eras-iron.test.mjs	  name: 'AssertionError'
+eras-iron.test.mjs	  expected: true
+eras-iron.test.mjs	  actual: false
+eras-iron.test.mjs	  operator: '=='
+eras-iron.test.mjs	  stack: |-
+eras-iron.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+eras-iron.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:13:197)
+eras-iron.test.mjs	--
+eras-iron.test.mjs	not ok 6 - a rival: three irons make six spears, and an armed people is not awed by guards
+eras-iron.test.mjs	  ---
+eras-iron.test.mjs	  duration_ms: 559.426845
+eras-iron.test.mjs	  type: 'test'
+eras-iron.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:40:1'
+eras-iron.test.mjs	  failureType: 'testCodeFailure'
+eras-iron.test.mjs	  error: 'forgeSpearheads: Need an available empty-handed adult at a reachable camp or store to carry the batch inputs'
+eras-iron.test.mjs	  code: 'ERR_ASSERTION'
+eras-iron.test.mjs	  name: 'AssertionError'
+eras-iron.test.mjs	  operator: 'fail'
+eras-iron.test.mjs	  stack: |-
+eras-iron.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:14:9)
+eras-iron.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:44:2)
+eras-iron.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-iron.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+eras-iron.test.mjs	--
+eras-iron.test.mjs	not ok 8 - a rival hires a neighbour's young people for coin; unpaid they take food, then go home
+eras-iron.test.mjs	  ---
+eras-iron.test.mjs	  duration_ms: 791.783714
+eras-iron.test.mjs	  type: 'test'
+eras-iron.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:57:26'
+eras-iron.test.mjs	  failureType: 'testCodeFailure'
+eras-iron.test.mjs	  error: 'hireFighters: Need an available empty-handed adult at a reachable camp or store to carry the batch inputs'
+eras-iron.test.mjs	  code: 'ERR_ASSERTION'
+eras-iron.test.mjs	  name: 'AssertionError'
+eras-iron.test.mjs	  operator: 'fail'
+eras-iron.test.mjs	  stack: |-
+eras-iron.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:14:9)
+eras-iron.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:60:28)
+eras-iron.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+eras-iron.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+eras-iron.test.mjs	--
+eras-iron.test.mjs	not ok 10 - a smithy arms a threatened rival by itself, and an old save without any of this opens
+eras-iron.test.mjs	  ---
+eras-iron.test.mjs	  duration_ms: 4086.329965
+eras-iron.test.mjs	  type: 'test'
+eras-iron.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/eras-iron.test.mjs:71:1'
+eras-iron.test.mjs	  failureType: 'testCodeFailure'
+eras-iron.test.mjs	  error: 'finished in time'
+eras-iron.test.mjs	  code: 'ERR_ASSERTION'
+eras-iron.test.mjs	  name: 'AssertionError'
+eras-iron.test.mjs	  expected: true
+eras-iron.test.mjs	  actual: false
+eras-iron.test.mjs	  operator: '=='
+age-classical-buildings.test.mjs	ok	# pass 12
+age-iron-buildings.test.mjs	ok	# pass 10
+methods-gates-wired.test.mjs	FAILED
+methods-gates-wired.test.mjs	not ok 5 - absent state.methods: every age rule and its wording unchanged
+methods-gates-wired.test.mjs	  ---
+methods-gates-wired.test.mjs	  duration_ms: 2311.837032
+methods-gates-wired.test.mjs	  type: 'test'
+methods-gates-wired.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-gates-wired.test.mjs:67:1'
+methods-gates-wired.test.mjs	  failureType: 'testCodeFailure'
+methods-gates-wired.test.mjs	  error: |-
+methods-gates-wired.test.mjs	    inkhouse
+methods-gates-wired.test.mjs	    + actual - expected
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	    + 'This world has no oak gall sources'
+methods-gates-wired.test.mjs	    - 'Requires Renaissance Age'
+methods-gates-wired.test.mjs	    
+methods-gates-wired.test.mjs	  code: 'ERR_ASSERTION'
+methods-gates-wired.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 8.843603
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+organic-methods.test.mjs	ok	# pass 9
