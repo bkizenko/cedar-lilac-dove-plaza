@@ -86,6 +86,7 @@ import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
+import {tickHens,henTripAI,henLoad,collectHens,henReport} from './hens';
 import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
 import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
@@ -4688,7 +4689,7 @@ export class Game {
     if (!node) return null;
     if ("species" in node) return node.species === "bird" ? null : "food";
     if (node.kind === "building")
-      return node.type==="quarry"?"stone":node.type === "farm" || node.type === "dock" || node.type === "warehouse" || node.type === "snare" || node.type === "vineyard" ? "food" : null;
+      return node.type==="quarry"?"stone":node.type === "farm" || node.type === "dock" || node.type === "warehouse" || node.type === "snare" || node.type === "henhouse" || node.type === "vineyard" ? "food" : null;
     if (node.kind === "tree") return "wood";
     if (node.kind === "stone") return "stone";
     if (node.kind === "copper"||node.kind==="gold") return "copper";
@@ -4717,6 +4718,7 @@ export class Game {
           consider(b, b.x, b.z, -40);
         if (this.finished(b) && b.team === u.team && b.type === "dock" && fishingGrounds(this,b).length) consider(b, b.x, b.z, -20);
         if (b.team === u.team && snareReady(this,b) && snareMeat(this,b)>0) consider(b, b.x, b.z, -60);
+        if (b.team === u.team && b.type === "henhouse" && henLoad(this,b) && !this.state.units.some(v=>v!==u&&v.node===b&&v.hp>0)) consider(b, b.x, b.z, -60);
         if (b.team === u.team && vineyardGrapes(this,b)>0) consider(b, b.x, b.z, -50);
       }
       for (const n of this.state.forage) if (n.amount > 0) consider(n, n.x, n.z);
@@ -5418,7 +5420,7 @@ export class Game {
         return;
       }
       if((u.itemCargo?.grainSheaves||0)>0&&!("type" in node&&rawCerealField(node as Building))){u.order="return";return;}
-      const foodKind="species" in node?"meat":"type" in node?(node.type==="farm"?node.crop?.kind||node.cropType||"grain":node.type==="snare"?"meat":node.type==="vineyard"?"berries":"fish"):node.kind==="fish"?"fish":node.cropCandidate||"berries";
+      const foodKind="species" in node?"meat":"type" in node?(node.type==="farm"?node.crop?.kind||node.cropType||"grain":node.type==="snare"?"meat":node.type==="henhouse"?henLoad(this,node as Building)?.kind??"eggs":node.type==="vineyard"?"berries":"fish"):node.kind==="fish"?"fish":node.cropCandidate||"berries";
       if(u.carry>0&&u.carryType==="food"&&u.carryFood&&foodKind!==u.carryFood){u.order="return";return;}
       if (u.team === 0 && "species" in node && !this.visibleAt(node.x, node.z)) {
         u.order = "idle"; u.node = null; u.workReason = "Lost sight of the herd — explore to find it again"; return;
@@ -5470,6 +5472,7 @@ export class Game {
       if (u.gatherT >= period) {
         u.gatherT -= period;
         if("type" in node&&node.type==="dock"){catchDockFish(this,u,node);return;}
+        if("type" in node&&node.type==="henhouse"){collectHens(this,u,node as Building);return;}
         if("type" in node&&node.type==="snare"){collectSnare(this,u,node as Building);return;}
         if("type" in node&&node.type==="vineyard"){pickVineyard(this,u,node as Building);return;}
         if("type" in node&&node.type==="quarry"){digStone(this,u,node);return;}
@@ -6942,7 +6945,7 @@ export class Game {
         tickSocietyMissionNeeds(this,sdt);
         tickCoastalTrade(this,sdt);
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
-        tickSnares(this);
+        tickSnares(this);tickHens(this);
         tickWillingMigrants(this);
         tickVineyards(this);
         tickRivalCoinage(this);
@@ -7044,6 +7047,7 @@ export class Game {
             if(campLootAI(this,u,sdt))continue;
             if(u.societyMissionId&&(u.order==='attack'||u.order==='attackmove')){this.combatAI(u,sdt);continue;}
             if(u.team!==3 && u.order==="return" && u.carry>0){this.workerAI(u,sdt);continue;}
+            if(henTripAI(this,u,sdt))continue;
             if(expeditionAI(this,u,sdt))continue;
             if(u.order==='explore'){this.workerAI(u,sdt);continue;}
             if(routineRest(this,u,sdt))continue;
@@ -7334,6 +7338,7 @@ export class Game {
       const b = this.state.selBld;
       let info = b.raiderCamp ? "Raiders live here and rob the paths nearby. Clear the camp and the raids from here stop." : BUILDINGS[b.type]?.hint || "";
       if(b.type==="farm"&&this.finished(b))info="Seasonal field";
+      if(b.type==="henhouse"&&this.finished(b))info=henReport(this,b);
       if(b.type==="warehouse"&&this.finished(b))info="Protected storage and deliveries";
       if(b.expansion)info+=" · "+expansionStatus(this,b);
       if(b.type==="dock"&&this.finished(b))info+=" · "+fishingReport(this,b);

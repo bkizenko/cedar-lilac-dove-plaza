@@ -1,3 +1,4 @@
+import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
 import {floorSafe} from './forces/buildings';
@@ -161,6 +162,7 @@ export function autoGrowthWants(g:Game,team:number):BldType[]{
  if(team===0){const f=flintBuildWanted(g);if(f)out.push(f);}
  // AGE6C: once the human has taken the age-up, a kiln and then a forge for the copper chain (never at age 0).
  if(team===0){const b=bronzeBuildWanted(g);if(b)out.push(b);}
+ if(team===0&&henhouseWanted(g,team))out.push('henhouse');
  if(reserve<R.minReserve)return [...new Set(out)];
  // CLOTH1: bare residents and hides in the stores earn a sewing shelter (shared-routes worlds, Auto work on, ready reserve at the birth gate).
 
