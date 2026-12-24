@@ -1,0 +1,106 @@
+typecheck	ok
+ways-in.test.mjs	ok	# pass 4
+coastal-trade.test.mjs	FAILED
+coastal-trade.test.mjs	not ok 1 - paid NPC hull and same captain physically barter across disconnected shores, save at sea and bring finite goods home
+coastal-trade.test.mjs	  ---
+coastal-trade.test.mjs	  duration_ms: 4821.926209
+coastal-trade.test.mjs	  type: 'test'
+coastal-trade.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/coastal-trade.test.mjs:17:1'
+coastal-trade.test.mjs	  failureType: 'testCodeFailure'
+coastal-trade.test.mjs	  error: |-
+coastal-trade.test.mjs	    Expected values to be strictly equal:
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	    80 !== 120
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	  code: 'ERR_ASSERTION'
+coastal-trade.test.mjs	  name: 'AssertionError'
+coastal-trade.test.mjs	  expected: 120
+coastal-trade.test.mjs	  actual: 80
+coastal-trade.test.mjs	--
+coastal-trade.test.mjs	not ok 2 - ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+coastal-trade.test.mjs	  ---
+coastal-trade.test.mjs	  duration_ms: 4673.501102
+coastal-trade.test.mjs	  type: 'test'
+coastal-trade.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/coastal-trade.test.mjs:27:1'
+coastal-trade.test.mjs	  failureType: 'testCodeFailure'
+coastal-trade.test.mjs	  error: |-
+coastal-trade.test.mjs	    Expected values to be strictly equal:
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	    100 !== 180
+coastal-trade.test.mjs	    
+coastal-trade.test.mjs	  code: 'ERR_ASSERTION'
+coastal-trade.test.mjs	  name: 'AssertionError'
+coastal-trade.test.mjs	  expected: 180
+coastal-trade.test.mjs	  actual: 100
+raid-stay-and-outcome.test.mjs	ok	# pass 4
+raid-intent.test.mjs	ok	# pass 17
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2633.719789
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 999.001455
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2462.138213
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+raider-occupation.test.mjs	ok	# pass 2
+raid-balance.test.mjs	ok	# pass 11
+sea-raider-return.test.mjs	ok	# pass 4
+finite-raid-dispatch.test.mjs	ok	# pass 7
+raid-war.test.mjs	ok	# pass 6
+raid-fight.test.mjs	ok	# pass 7
+ladder-b.test.mjs	FAILED
+ladder-b.test.mjs	not ok 1 - pitch pine, hemp and sulphur lodes exist on fresh worlds; sulphur is rare and far, ids unique, deterministic
+ladder-b.test.mjs	  ---
+ladder-b.test.mjs	  duration_ms: 845.14836
+ladder-b.test.mjs	  type: 'test'
+ladder-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-b.test.mjs:24:1'
+ladder-b.test.mjs	  failureType: 'testCodeFailure'
+ladder-b.test.mjs	  error: |-
+ladder-b.test.mjs	    The expression evaluated to a falsy value:
+ladder-b.test.mjs	    
+ladder-b.test.mjs	      assert.ok(Math.hypot(n.x-home.x,n.z-home.z)>=60&&n.amount>=10&&n.amount<=16)
+ladder-b.test.mjs	    
+ladder-b.test.mjs	  code: 'ERR_ASSERTION'
+ladder-b.test.mjs	  name: 'AssertionError'
+ladder-b.test.mjs	  expected: true
+ladder-b.test.mjs	  actual: false
