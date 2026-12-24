@@ -1,0 +1,5 @@
+scripts/battle-sandbox.test.mjs
+scripts/player-combat-controls.test.mjs
+scripts/player-tactical-fighting.test.mjs
+scripts/battle.test.mjs
+scripts/soldier-orders.test.mjs
