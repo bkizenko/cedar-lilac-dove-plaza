@@ -1,0 +1,7 @@
+console {"t":309,"fps":0,"o":{"0:attackmove":34,"0:attack":14,"1:attackmove":48},"err":[]}
+console {"t":312,"fps":2,"o":{"0:attack":48,"1:attackmove":6,"1:attack":42},"err":[]}
+console {"t":315,"fps":0,"o":{"0:attack":47,"1:rout":2,"1:attack":45},"err":[]}
+console {"t":321,"fps":0,"o":{"0:attack":39,"0:rout":7,"1:rout":7,"1:attack":40},"err":[]}
+console {"t":329,"fps":0,"o":{"0:attack":32,"0:rout":8,"0:back":2,"0:hold":2,"1:move":3,"1:rout":18,"1:attack":22,"1:back":4},"err":[]}
+console {"t":341,"fps":0,"o":{"0:attack":30,"0:hold":13,"0:rout":1,"1:move":21,"1:attack":17,"1:back":1,"1:rout":7},"err":[]}
+console {"t":411,"fps":0,"o":{"0:hold":27,"0:attack":9,"0:attackmove":3,"1:back":3,"1:rout":21,"1:attack":1,"1:move":1},"err":[]}
