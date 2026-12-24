@@ -19,6 +19,7 @@ import {surveyFor,surveyTarget} from './settlements/scoutRoute';
 import {recallExplorer as returnSurveyor} from './journeys';
 import {scanNodesIn} from "./resourceGrid";
 import {spacingClear,placementKeepsEntrances} from "./entrances";
+import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
 import {dispatchHarvest,returnHallCarrier} from "./settlements/levy";
@@ -396,6 +397,7 @@ import {waterLevelY,lakeContains,type LocalWaterBody,type Waterfall} from './loc
 // Navigation and physical steps must agree about dry ground. Different margins
 // made usable fords disappear from the work graph while people could cross them.
 const WALK_CLEARANCE = 0.12;
+const MAX_STEP_HEIGHT = 2.55;
 // Day length is constant for every year length (a longer year holds more days), so the clock rate is independent of state.yearLength.
 const DAY_RATE = 86400 / simulationDaySeconds;
 
@@ -1483,7 +1485,7 @@ export class Game {
     if(this.state.forces&&this.bridges.length&&bridgeStepRefused(this,u,x,z))return false; // F1: closed or under-rated bridge deck
     const h = u.hullRecovery?recoverySurfaceHeight(this,x,z):canoeHeight(this,u,x,z);
     if(u.boat?.phase==='aboard'&&this.height(x,z)>=this.waterAt(x,z)+.3)return false;
-    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + WALK_CLEARANCE) || Math.abs(h - u.y) > 2.55) return false;
+    if ((!u.hullRecovery&&u.haulage!=="canoe"&&h < this.waterAt(x,z) + WALK_CLEARANCE) || Math.abs(h - u.y) > MAX_STEP_HEIGHT) return false;
     for (const b of nearbyStepBuildings(this,x,z,u.r,this.navRevision)) {
       const w = b.w * 0.4 + u.r,
         d = b.d * 0.4 + u.r;
@@ -5427,7 +5429,9 @@ export class Game {
       if("type" in node&&node.type==="farm"){fieldWorkStep(this,u,node as Building,dt*gatherSkillStep(this,u,"food",node,dt));return;}
       const atSurface=()=>"w" in node?this.buildingWorkReached(u,node):"kind" in node&&node.kind==="fish"?(u.haulage==="canoe"||this.height(u.x,u.z)>this.waterAt(u.x,u.z)+.12)&&Math.hypot(u.x-node.x,u.z-node.z)<=(u.haulage==="canoe"?2:7):Math.hypot(u.x-node.x,u.z-node.z)<=("species" in node?5:"kind" in node&&["tree","stone","copper","iron"].includes(node.kind)?3.2:1.22);
       if (!atSurface()) {
-        const spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):"kind" in node&&["stone","copper","iron"].includes(node.kind)&&this.walkable(node.x,node.z)?{x:node.x,z:node.z}/* on a hillside a level spot metres short of the ore is no workplace: climb to it */:this.nearestWalk(u,node.x,node.z);
+        const spot="w" in node&&this.solidBuilding(node)?this.interactionSpot(u,node):"kind" in node&&node.kind==="fish"?fishingBank(this,u,node):
+          "kind" in node&&node.kind==="tree"?treeApproach(this,u,node,MAX_STEP_HEIGHT):
+          "kind" in node&&["stone","copper","iron"].includes(node.kind)&&this.walkable(node.x,node.z)?{x:node.x,z:node.z}/* a level spot metres short of the ore is no workplace: climb to it */:this.nearestWalk(u,node.x,node.z);
         if(!spot){u.blockedTask=node.id;u.retryWorkAt=this.state.time+60;u.node=null;u.order=u.carry>0?"return":"idle";u.workReason="Workplace unreachable — finding another task";return;}
         u.tx = spot.x;
         u.tz = spot.z;

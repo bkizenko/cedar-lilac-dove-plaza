@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 tree approaches](docs/playtests/gather24-dec24/README.md) fixed shifting destinations. 39/39 replays collected wood, 331 → 68 searches. In the full run searches rose, with one hunger loss. Next compare accessible local timber against 200-cell detours. Check survival and delivery at equal times.
+
 [Dec 24 · V04 gathering routes](docs/playtests/trails24-dec24/README.md) traced 94% of search time to gathering. Open ground now checks all neighbours together. 35/35 tests passed. Overall speed unproven at 2.89× in Chrome with 16× requested. Next measure detours and arrivals by gathering site.
 
 [Dec 24 · Illness warning](docs/playtests/ill24-dec24/README.md) names the raw rations eaten and fits the next cooking step above Journeys. All four kitchen states passed in Chrome. 47/48 tests passed, one existing porridge project failure. Next profile failed exploration searches with 1,000 residents. V04 stays open.

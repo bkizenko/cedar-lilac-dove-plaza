@@ -1,0 +1,23 @@
+{
+  jobs: 39,
+  skipped: 0,
+  calls: 331,
+  failed: 117,
+  changes: 137,
+  arrivals: 39,
+  seconds: 2793
+}
+(node:50509) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  jobs: 39,
+  skipped: 0,
+  calls: 68,
+  failed: 30,
+  changes: 0,
+  arrivals: 39,
+  seconds: 2839
+}
+(node:50512) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
