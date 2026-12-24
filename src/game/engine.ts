@@ -56,7 +56,7 @@ import {buildingCost} from './construction';
 import {penPlacementSummary} from './penPasture';
 import {dragPlot,plotDragIntent,scalablePlot,maximumPlotAxisMultiple,fieldSeedIssue,type PlotSize} from './plots';
 import {bridgeHeight,type BridgeSpan} from './transport';
-import {bridgeQuote,planTeamBridge} from './bridgeSpans';
+import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { soilQuality } from "./ecology";
 import { calendar } from "./settlement";
@@ -1377,8 +1377,8 @@ export class Engine {
     }
     this.bridgeSpan=undefined;
     if(type==='bridge'&&this.plotStart&&Math.hypot(g.x-this.plotStart.x,g.z-this.plotStart.z)>2){
-      this.bridgeSpan={ax:this.plotStart.x,az:this.plotStart.z,bx:g.x,bz:g.z};
-      x=(this.plotStart.x+g.x)/2;z=(this.plotStart.z+g.z)/2;
+      this.bridgeSpan=settleDrawnBridge(this.game,0,{ax:this.plotStart.x,az:this.plotStart.z,bx:g.x,bz:g.z});
+      x=(this.bridgeSpan.ax+this.bridgeSpan.bx)/2;z=(this.bridgeSpan.az+this.bridgeSpan.bz)/2;
       this.game.banner(bridgeQuote(this.game,0,this.bridgeSpan),2); // span type, length, piers, cost, and why a longer span is refused
     }
     if(type==='gate'){

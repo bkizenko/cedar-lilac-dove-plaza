@@ -249,8 +249,8 @@ import {tickIrrigation,effectiveDroughtWater} from "./irrigation";
 import {millSummary} from "./millPower";
 import {planAqueductWorks,executeAqueductWorks,planCanalWorks,executeCanalWorks} from "./waterLineWorks";
 import {waterWorksPlacementIssue,waterWorksLabour,isWaterWorksType} from "./waterWorksBuildings";
-import {onBridge,bridgeHeight,bridgeApproach,BRIDGE_WIDTH,MAX_BRIDGE_SPAN,type BridgeSpan} from './transport';
-import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,maxBridgeSpanFor,bridgeHpMultiplier,payBridgeItems,bridgeWorkSeconds} from './bridgeSpans';
+import {onBridge,bridgeHeight,bridgeApproach,BRIDGE_WIDTH,type BridgeSpan} from './transport';
+import {attachBridgeTechnique,planTeamBridge,bridgeSpanIssue,bridgeRefusal,bridgeHpMultiplier,payBridgeItems,bridgeWorkSeconds} from './bridgeSpans';
 import {resourceCaps,isCappedResource,resourceFull,RESOURCE_CAP_RULES} from "./storageCaps";
 import {quarryAvailable,quarryReport,quarryPlacementIssue,digStone,reviewStandingQuarries} from "./mining";
 import {tickDockStaffing,fishingGrounds,fishingBank,fishingReport,catchDockFish,renewFish,fishRecoveryEstimateSeconds,consumeFishStock} from "./fishing";
@@ -1582,7 +1582,7 @@ export class Game {
     if(type==='canal')return waterWorksPlacementIssue(this,type,x,z,_team);
     if(type==="bridge"){
       const span=drawnSpan??planTeamBridge(this,_team,x,z);
-      if(!span)return maxBridgeSpanFor(this,_team)>MAX_BRIDGE_SPAN?"Aim at a shallow river with two gentle, clear banks":"Aim at a narrow shallow river with two gentle, clear banks";
+      if(!span)return bridgeRefusal(this,_team,x,z);
       const spanIssue=bridgeSpanIssue(this,_team,span,!!drawnSpan);if(spanIssue)return spanIssue;
       if(_team===0&&(!this.exploredAt(span.ax,span.az)||!this.exploredAt(span.bx,span.bz)))return "Explore both banks before planning a crossing";
       if(!this.withinWorld(span.ax,span.az,4)||!this.withinWorld(span.bx,span.bz,4))return "A bridge needs safe banks inside the map";

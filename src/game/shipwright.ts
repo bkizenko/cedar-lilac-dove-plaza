@@ -115,7 +115,7 @@ export function reviewShips(g:Game){
  let due=reviews.get(g.state);if(!due)reviews.set(g.state,due=new Map());let news=shipNews.get(g.state);if(!news)shipNews.set(g.state,news=new Map());
  for(const t of g.state.tribes){if(t.id===3||!t.alive||t.id===0&&g.state.autoWorkEnabled!==true||g.state.time<(due.get(t.id)??90+t.id*7))continue;due.set(t.id,g.state.time+R.reviewSeconds);
   if(reserveSeconds(g,t.id)<R.homeMealSeconds)continue;
-  if(t.id!==0&&!hulls(g,t.id).length&&g.state.coastalCommissions?.some(c=>c.team===t.id&&c.phase!=='paused'))continue; // its first boat is already in hand (coastalCommission.ts)
+  if(t.id!==0&&!hulls(g,t.id).length)continue; // its first boat is coastalCommission.ts's business, which asks shipUse too
   if(t.id===0&&!g.state.buildings.some(b=>b.team===0&&b.type==='dock'&&b.hp>0)&&!autoMayStartBuilding(g,0))continue; // Auto raises new buildings only with full charge of the village
   const use=shipUse(g,t.id);if(!use){tendHulls(g,t.id);continue;}
   news.set(t.id,{...askForShip(g,t.id,undefined,use.over),why:use.why});}
