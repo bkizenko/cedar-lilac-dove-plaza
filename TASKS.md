@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 overnight release](docs/playtests/overnight52-dec24/README.md) verified c2aa763 on 8126, 71 checks, 300 and 323 resident strict reloads and a click-only update preserving the exact map. V04 remains open at 10.73 FPS and 5.72×. Next isolate exploration and movement at 323 residents, then review 1280×720 HUD overlap.
+
 [Dec 24 practice builders](docs/playtests/builder-dec24/README.md) combined training and supply crew scans. 51,200 worker decisions matched, with 25.8% less time in the isolated selection benchmark. No reliable full-game speedup. Next profile work board refresh against current task order and priorities. V04 remains open.
 
 [Dec 24 labour priorities and craft startup](docs/playtests/labour-dec24/README.md) reduced repeated plan queries. All 30,800 decisions and 77,612 unit observations matched. The methods registration guard now passes. Browser FPS averaged 12.31 versus 12.72. V04 remains open. Next profile practice builder selection across worker assignments, preserving live eligibility. Keep the old sowing discrepancy separate.
