@@ -1,0 +1,7 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(url.endsWith('/src/game/sim.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./retry.ts',import.meta.url),'utf8')};
+ for(const n of ['navigation'])if(url.endsWith('/src/game/'+n+'.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('../paths24/new.ts',import.meta.url),'utf8')};
+ return next(url,context);
+}});

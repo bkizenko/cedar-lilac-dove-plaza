@@ -1,0 +1,8 @@
+states 1600 decisions 51200 distinct trainees 22
+(node:39142) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+states 1600 decisions 51200 distinct trainees 22
+(node:39147) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+all matched
+exit 0

@@ -1,0 +1,49 @@
+TAP version 13
+# (node:69848) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: neighbours sharing a food list still use exact reach, live amounts and source order
+ok 1 - neighbours sharing a food list still use exact reach, live amounts and source order
+  ---
+  duration_ms: 883.362291
+  type: 'test'
+  ...
+# Subtest: urgent range and a new task list both take effect for the same worker
+ok 2 - urgent range and a new task list both take effect for the same worker
+  ---
+  duration_ms: 884.848958
+  type: 'test'
+  ...
+# Subtest: a completed cornerstone extends access immediately, and moving prey remains live
+ok 3 - a completed cornerstone extends access immediately, and moving prey remains live
+  ---
+  duration_ms: 879.721791
+  type: 'test'
+  ...
+# Subtest: a herd entering and leaving reach between resident turns keeps source order and current visibility
+ok 4 - a herd entering and leaving reach between resident turns keeps source order and current visibility
+  ---
+  duration_ms: 692.485
+  type: 'test'
+  ...
+# Subtest: live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+ok 5 - live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+  ---
+  duration_ms: 681.03875
+  type: 'test'
+  ...
+# Subtest: simulation releases the shared search before wildlife move
+ok 6 - simulation releases the shared search before wildlife move
+  ---
+  duration_ms: 701.089708
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6053.895875
+exit 0

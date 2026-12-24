@@ -1,0 +1,11 @@
+node scripts/with-app-env.mjs ./node_modules/.bin/vite build --config vite.local.config.mjs && node scripts/stores-dock-browser.mjs http://127.0.0.1:8159/local-play.html\?quick
+1280 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":488}
+1024 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":244,"needed":244,"speed":376}
+1366 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":574}
+1440 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":648}
+1920 {"names":["food","wood","stone","water","people","stability"],"missed":[],"overlaps":[],"room":629,"needed":629,"speed":1128}
+1101 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":284,"needed":284,"speed":453}
+820 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":244,"needed":244,"speed":172}
+1501 {"names":["food","wood","stone","water","people","stability"],"missed":[],"overlaps":[],"room":629,"needed":629,"speed":709}
+390 {"names":["food","wood","people","more"],"missed":[],"overlaps":[],"room":312,"needed":312,"speed":136}
+exit 0

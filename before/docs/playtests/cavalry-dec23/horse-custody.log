@@ -1,0 +1,15 @@
+[hearthwild save] rejected: !obj(w)||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.…
+[hearthwild save] rejected: !obj(w)||(w.stable!==undefined&&(!Number.isSafeInteger(w.stable)||w.stable<1||w.…
+✔ native V18 horse is captured for 120 seconds, physically led to its pen and stable, and trained into the same pack individual (43251.488674ms)
+✔ horse pack welfare reduces usable capacity without deleting already owned cargo (0.40061ms)
+✔ horse births need three unreserved pen places and inherit the maternal adult scale (1.952202ms)
+✔ horses use three care, keeper and finite winter feed shares while goat and sheep stay at one (752.054074ms)
+✔ horse water demand consumes only its actual delivered stock and cannot drink remotely (0.7618ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47620.759067

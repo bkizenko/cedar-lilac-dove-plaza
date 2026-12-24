@@ -1,0 +1,21 @@
+TAP version 13
+# 1 destination(s): A* 13741 ms, 75/120 arrived (mean 57.2 m); flow 6683 ms, 76/120 arrived (mean 70.5 m), {"built":12,"hits":601,"misses":196,"evicted":0,"buildMs":343.4314600000107,"reused":0}
+# 3 destination(s): A* 10054 ms, 61/120 arrived (mean 69.8 m); flow 6484 ms, 61/120 arrived (mean 90.0 m), {"built":31,"hits":646,"misses":316,"evicted":0,"buildMs":617.3656980000378,"reused":0}
+# (node:29432) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+ok 1 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 53105.221292
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55591.082042
+exit 0

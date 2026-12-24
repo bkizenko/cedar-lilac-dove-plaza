@@ -1,0 +1,177 @@
+{
+ "era": 1,
+ "per": 40,
+ "type": "hut",
+ "tier": 1,
+ "meanScore": 0.262,
+ "rows": [
+  {
+   "civ": "sandrill",
+   "score": 0.299,
+   "minPair": 0.006,
+   "tris": [
+    216,
+    676
+   ],
+   "hexes": 6,
+   "shapes": 7,
+   "minPartY": 0
+  },
+  {
+   "civ": "nilemark",
+   "score": 0.244,
+   "minPair": 0,
+   "tris": [
+    204,
+    988
+   ],
+   "hexes": 6,
+   "shapes": 7,
+   "minPartY": 0
+  },
+  {
+   "civ": "tigrane",
+   "score": 0.339,
+   "minPair": 0,
+   "tris": [
+    200,
+    864
+   ],
+   "hexes": 5,
+   "shapes": 9,
+   "minPartY": 0
+  },
+  {
+   "civ": "hanrei",
+   "score": 0.284,
+   "minPair": 0.053,
+   "tris": [
+    260,
+    792
+   ],
+   "hexes": 5,
+   "shapes": 7,
+   "minPartY": 0
+  },
+  {
+   "civ": "vedara",
+   "score": 0.27,
+   "minPair": 0,
+   "tris": [
+    356,
+    800
+   ],
+   "hexes": 6,
+   "shapes": 8,
+   "minPartY": 0
+  },
+  {
+   "civ": "aureline",
+   "score": 0.242,
+   "minPair": 0,
+   "tris": [
+    328,
+    988
+   ],
+   "hexes": 5,
+   "shapes": 7,
+   "minPartY": 0
+  },
+  {
+   "civ": "sahelan",
+   "score": 0.249,
+   "minPair": 0,
+   "tris": [
+    228,
+    896
+   ],
+   "hexes": 7,
+   "shapes": 8,
+   "minPartY": 0
+  },
+  {
+   "civ": "quillan",
+   "score": 0.258,
+   "minPair": 0,
+   "tris": [
+    260,
+    988
+   ],
+   "hexes": 6,
+   "shapes": 6,
+   "minPartY": 0
+  },
+  {
+   "civ": "kaaltun",
+   "score": 0.263,
+   "minPair": 0,
+   "tris": [
+    364,
+    684
+   ],
+   "hexes": 5,
+   "shapes": 8,
+   "minPartY": 0
+  },
+  {
+   "civ": "mekhari",
+   "score": 0.263,
+   "minPair": 0,
+   "tris": [
+    244,
+    988
+   ],
+   "hexes": 6,
+   "shapes": 8,
+   "minPartY": 0
+  },
+  {
+   "civ": "brythen",
+   "score": 0.262,
+   "minPair": 0,
+   "tris": [
+    340,
+    728
+   ],
+   "hexes": 5,
+   "shapes": 7,
+   "minPartY": 0
+  },
+  {
+   "civ": "rusvolt",
+   "score": 0.216,
+   "minPair": 0,
+   "tris": [
+    272,
+    932
+   ],
+   "hexes": 7,
+   "shapes": 6,
+   "minPartY": 0
+  },
+  {
+   "civ": "steppan",
+   "score": 0.222,
+   "minPair": 0,
+   "tris": [
+    520,
+    884
+   ],
+   "hexes": 6,
+   "shapes": 8,
+   "minPartY": 0
+  },
+  {
+   "civ": "skoldar",
+   "score": 0.25,
+   "minPair": 0,
+   "tris": [
+    268,
+    988
+   ],
+   "hexes": 6,
+   "shapes": 8,
+   "minPartY": 0
+  }
+ ]
+}

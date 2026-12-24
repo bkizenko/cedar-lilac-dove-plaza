@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {deserialize} from 'node:v8';
+import * as old from './base.ts';
+const changed=await import(process.argv[2]||'../../src/game/navigation.ts');
+const q=deserialize(readFileSync('.play/trails24/corpus.bin'));
+const runs=[[],[]];
+for(let i=-1;i<4;i++)for(const k of i%2?[1,0]:[0,1]){
+ const api=k?changed:old;
+ const start=performance.now();
+ for(const [g,w,s,t,b,c,p] of q){
+  const path=api.findPath(g,w,s,t,b,c);
+  if(i<0)assert.deepEqual(path,p);
+ }
+ if(i>=0)runs[k].push(Math.round(performance.now()-start));
+}
+for(const [i,a] of runs.entries()){
+ const sorted=a.slice().sort((x,y)=>x-y);
+ console.log(i?'changed':'original',a,'median',(sorted[1]+sorted[2])/2);
+}

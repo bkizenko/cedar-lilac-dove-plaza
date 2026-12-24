@@ -1,0 +1,13 @@
+old1 {"points":627732,"first":188.68187500000022,"report":{"entries":14554,"columns":11147,"hits":118794,"misses":325850,"invalidations":0,"capacityResets":19,"bypasses":0,"maximumEntriesPerWorld":16384},"ms":[190.3546669999996,186.36324999999943,187.64679200000046,189.05783299999985,197.22629200000029]}
+(node:44037) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+new1 {"points":627732,"first":175.09412499999962,"report":{"entries":4096,"columns":192,"hits":0,"misses":36864,"invalidations":0,"capacityResets":2,"bypasses":0,"maximumEntriesPerWorld":16384},"ms":[175.87966700000015,176.77287500000057,175.25004099999933,163.96500000000015,163.03991599999972]}
+(node:44038) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+new2 {"points":627732,"first":191.26170900000034,"report":{"entries":4096,"columns":192,"hits":0,"misses":36864,"invalidations":0,"capacityResets":2,"bypasses":0,"maximumEntriesPerWorld":16384},"ms":[193.14029200000004,199.4928749999999,191.15245799999957,183.1587500000005,194.52966600000036]}
+(node:44041) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+old2 {"points":627732,"first":199.8852909999996,"report":{"entries":14554,"columns":11147,"hits":118794,"misses":325850,"invalidations":0,"capacityResets":19,"bypasses":0,"maximumEntriesPerWorld":16384},"ms":[196.10029199999917,206.64495799999986,192.32150000000001,260.71658300000036,206.4359169999998]}
+(node:44042) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

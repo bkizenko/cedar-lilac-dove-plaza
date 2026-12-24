@@ -1,0 +1,33 @@
+npm run typecheck && node_modules/.bin/eslint src/game/sim.ts src/game/demobilization.ts scripts/post-defense-production.test.mjs scripts/defense-grow.mjs scripts/defense-browser.mjs scripts/defense-neighbors.test.mjs
+
+> typecheck
+> tsc --noEmit
+
+
+src/game/sim.ts
+   107:8    warning  'createRaidPlan' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+   179:9    warning  'beginHerdTaming' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   190:9    warning  'fieldTerrain' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   200:23   warning  'tryCivilianSurrender' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   211:9    warning  'fieldProductionSummary' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   250:9    warning  'quarryAvailable' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   254:9    warning  'beginExpedition' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   271:81   warning  'seaRaidStrength' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   271:140  warning  'findRaiderLanding' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   271:159  warning  'raidReadiness' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   274:10   warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   287:69   warning  'soilQuality' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   288:69   warning  'beginSettlementJourney' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   306:3    warning  'AGE_CHOICES' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   339:3    warning  'RouteOffer' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   365:71   warning  'isFertile' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   365:82   warning  'sampleHeight' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  3493:11   warning  'n' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  3855:11   warning  'hall' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  4318:13   warning  'pop' is assigned a value but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  6585:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  6615:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+
+✖ 22 problems (0 errors, 22 warnings)
+
+exit 0

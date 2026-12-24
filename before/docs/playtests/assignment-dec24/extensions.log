@@ -1,0 +1,140 @@
+TAP version 13
+# (node:32099) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an enlarged store gets its posts, for every society, and stays sound
+ok 1 - an enlarged store gets its posts, for every society, and stays sound
+  ---
+  duration_ms: 4263.266666
+  type: 'test'
+  ...
+# Subtest: stores enlarged in older saves are propped instead of failing
+ok 2 - stores enlarged in older saves are propped instead of failing
+  ---
+  duration_ms: 1041.852083
+  type: 'test'
+  ...
+# Subtest: a world without posts refuses an enlargement its roofs cannot carry, and bad saved posts are dropped
+ok 3 - a world without posts refuses an enlargement its roofs cannot carry, and bad saved posts are dropped
+  ---
+  duration_ms: 4448.154291
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Invalid extension posts
+# [hearthwild save] rejected: Extension reserve exceeds price
+# (node:32142) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: team 0 can save and resume a store with post timber reserved
+ok 4 - team 0 can save and resume a store with post timber reserved
+  ---
+  duration_ms: 12896.143
+  type: 'test'
+  ...
+# Subtest: team 1 can save and resume a store with post timber reserved
+ok 5 - team 1 can save and resume a store with post timber reserved
+  ---
+  duration_ms: 3522.868125
+  type: 'test'
+  ...
+# Subtest: legacy plans keep their quote and malformed posts cannot inflate the refund
+ok 6 - legacy plans keep their quote and malformed posts cannot inflate the refund
+  ---
+  duration_ms: 1948.240792
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# depth expansion {"paid":120,"capacity":2060,"depth":18,"builder":706,"other":707}
+# (node:32213) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a finished store keeps its capacity until a real builder funds and finishes the extension
+ok 7 - a finished store keeps its capacity until a real builder funds and finishes the extension
+  ---
+  duration_ms: 1321.396792
+  type: 'test'
+  ...
+# Subtest: paid expansion survives a save without double payment
+ok 8 - paid expansion survives a save without double payment
+  ---
+  duration_ms: 1369.415083
+  type: 'test'
+  ...
+# Subtest: missing supplies never disable the old store or grant free area
+ok 9 - missing supplies never disable the old store or grant free area
+  ---
+  duration_ms: 693.5835
+  type: 'test'
+  ...
+# Subtest: field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+ok 10 - field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+  ---
+  duration_ms: 566.528333
+  type: 'test'
+  ...
+# Subtest: extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+ok 11 - extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+  ---
+  duration_ms: 523.152666
+  type: 'test'
+  ...
+# Subtest: legacy direct-builder pause flags load without changing the finished store
+ok 12 - legacy direct-builder pause flags load without changing the finished store
+  ---
+  duration_ms: 997.113667
+  type: 'test'
+  ...
+# Subtest: grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+ok 13 - grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+  ---
+  duration_ms: 5414.366875
+  type: 'test'
+  ...
+# Subtest: an extended oven accepts three concurrent funded batches and validates them after save
+ok 14 - an extended oven accepts three concurrent funded batches and validates them after save
+  ---
+  duration_ms: 1335.550459
+  type: 'test'
+  ...
+# Subtest: a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+ok 15 - a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+  ---
+  duration_ms: 2083.267083
+  type: 'test'
+  ...
+# Subtest: cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+ok 16 - cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+  ---
+  duration_ms: 691.158916
+  type: 'test'
+  ...
+# Subtest: third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+ok 17 - third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+  ---
+  duration_ms: 1165.546083
+  type: 'test'
+  ...
+# Subtest: a paid depth extension waits for another resident and resumes after strict reload without charging twice
+ok 18 - a paid depth extension waits for another resident and resumes after strict reload without charging twice
+  ---
+  duration_ms: 1474.530458
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52566.515375
+exit 0

@@ -1,0 +1,7 @@
+bank calls 3652286 122149 reduction % 96.66
+bank entries 385015762 10484091 reduction % 97.28
+other calls 1547648 1547648 reduction % 0.00
+other entries 127241958 127241958 reduction % 0.00
+Assignments 255413
+All three assignment histories, stock checks, losses, strict saves, random states and reloads match.
+exit 0

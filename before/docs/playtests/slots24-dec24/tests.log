@@ -1,0 +1,211 @@
+TAP version 13
+# [hearthwild save] rejected: validArmorRepairs
+# [hearthwild save] rejected: validArmorRepairs
+# [hearthwild save] rejected: validArmorRepairs
+# [hearthwild save] rejected: validArmorRepairs
+# (node:59503) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native paid armor repair preserves the same crafted asset through walking, pause, reload and completion
+ok 1 - native paid armor repair preserves the same crafted asset through walking, pause, reload and completion
+  ---
+  duration_ms: 12929.898791
+  type: 'test'
+  ...
+# Subtest: cancelling retains the actual carried armor; dead owner drops that same asset without restoration
+ok 2 - cancelling retains the actual carried armor; dead owner drops that same asset without restoration
+  ---
+  duration_ms: 3036.097667
+  type: 'test'
+  ...
+# Subtest: strict repair saves reject free patches, duplicate ownership, excess progress and fabricated completions
+ok 3 - strict repair saves reject free patches, duplicate ownership, excess progress and fabricated completions
+  ---
+  duration_ms: 3179.712667
+  type: 'test'
+  ...
+# Subtest: immediate save after owner death or removal settles repair custody exactly once
+ok 4 - immediate save after owner death or removal settles repair custody exactly once
+  ---
+  duration_ms: 6153.604167
+  type: 'test'
+  ...
+# {
+#   kitchens: 28,
+#   ovens: 2,
+#   nominalFishPerSecond: 18.666666666666664,
+#   demand: 6.386989885024522
+# }
+# { elapsed: 38.75, deliveredFish: 24, bread: 8, ready: 32 }
+# {
+#   delivered: 1096,
+#   ready: 576.2152240642499,
+#   fish: 0.7986398420980891,
+#   flour: 36
+# }
+# (node:59529) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+ok 5 - Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+  ---
+  duration_ms: 1318.957958
+  type: 'test'
+  ...
+# Subtest: cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+ok 6 - cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+  ---
+  duration_ms: 2565.586625
+  type: 'test'
+  ...
+# Subtest: Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+ok 7 - Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+  ---
+  duration_ms: 4533.67125
+  type: 'test'
+  ...
+# Subtest: Food priority picks the nearby kitchen first with global council off and no alarm
+ok 8 - Food priority picks the nearby kitchen first with global council off and no alarm
+  ---
+  duration_ms: 1181.275708
+  type: 'test'
+  ...
+# Subtest: empty pantry uses free hearths for flour when dedicated oven slots fill
+ok 9 - empty pantry uses free hearths for flour when dedicated oven slots fill
+  ---
+  duration_ms: 2175.822125
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# [hearthwild save] rejected: validGarmentRepairs
+# (node:59546) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native owner walks with the same paid garment, shares the tailoring slot, resumes after strict reload and returns no extra garment
+ok 10 - native owner walks with the same paid garment, shares the tailoring slot, resumes after strict reload and returns no extra garment
+  ---
+  duration_ms: 11006.432209
+  type: 'test'
+  ...
+# Subtest: paused repair frees real tailoring capacity; production wins the slot until finished, cancellation returns the original worn state without refund
+ok 11 - paused repair frees real tailoring capacity; production wins the slot until finished, cancellation returns the original worn state without refund
+  ---
+  duration_ms: 6477.346709
+  type: 'test'
+  ...
+# Subtest: death loses escrow once; ownership change returns the existing garment without a free repair or patch refund
+ok 12 - death loses escrow once; ownership change returns the existing garment without a free repair or patch refund
+  ---
+  duration_ms: 10348.044709
+  type: 'test'
+  ...
+# Subtest: admission and owner read models are conservative; strict saves reject duplicate or fabricated repaired garments and wetness
+ok 13 - admission and owner read models are conservative; strict saves reject duplicate or fabricated repaired garments and wetness
+  ---
+  duration_ms: 4520.8995
+  type: 'test'
+  ...
+# Subtest: actual native winter cold is greater in a soaked garment; no fuel means no invented drying fire
+ok 14 - actual native winter cold is greater in a soaked garment; no fuel means no invented drying fire
+  ---
+  duration_ms: 9448.976292
+  type: 'test'
+  ...
+# (node:59555) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+ok 15 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 1281.991834
+  type: 'test'
+  ...
+# Subtest: a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+ok 16 - a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+  ---
+  duration_ms: 1264.322458
+  type: 'test'
+  ...
+# (node:59557) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kitchens and workshops count paid jobs and live repairs across societies
+ok 17 - kitchens and workshops count paid jobs and live repairs across societies
+  ---
+  duration_ms: 0.648291
+  type: 'test'
+  ...
+# Subtest: one review scans residents once and new work is visible within the same step
+ok 18 - one review scans residents once and new work is visible within the same step
+  ---
+  duration_ms: 0.668666
+  type: 'test'
+  ...
+# (node:59559) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a two-slot workplace starts a batch in every free slot automatically, never more than its slots
+ok 19 - a two-slot workplace starts a batch in every free slot automatically, never more than its slots
+  ---
+  duration_ms: 575.670041
+  type: 'test'
+  ...
+# (node:59566) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+ok 20 - urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+  ---
+  duration_ms: 2997.9025
+  type: 'test'
+  ...
+# Subtest: urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+ok 21 - urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+  ---
+  duration_ms: 1606.0075
+  type: 'test'
+  ...
+# Subtest: urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+ok 22 - urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+  ---
+  duration_ms: 1091.591
+  type: 'test'
+  ...
+# Subtest: healthy reserves retain the single-batch preservation preference
+ok 23 - healthy reserves retain the single-batch preservation preference
+  ---
+  duration_ms: 1089.027791
+  type: 'test'
+  ...
+# Subtest: actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+ok 24 - actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+  ---
+  duration_ms: 1341.105167
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 64 sheaves
+ok 25 - a full urgent kitchen still permits independent threshing floors with 64 sheaves
+  ---
+  duration_ms: 1211.69125
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+ok 26 - a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+  ---
+  duration_ms: 1203.224084
+  type: 'test'
+  ...
+# Subtest: Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+ok 27 - Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+  ---
+  duration_ms: 2422.714666
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103702.61175
+exit 0

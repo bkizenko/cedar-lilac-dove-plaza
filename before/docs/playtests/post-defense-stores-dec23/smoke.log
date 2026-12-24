@@ -1,0 +1,8 @@
+node scripts/bundle-smoke.mjs .play/review
+bundle-smoke: .play/review
+  entries: local-play-DYWmx3Qr.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Biy-nnhb.js: ok
+  worker autosave.worker-DTj1g0m0.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+exit 0

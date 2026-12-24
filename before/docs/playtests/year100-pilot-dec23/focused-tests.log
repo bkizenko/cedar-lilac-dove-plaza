@@ -1,0 +1,15 @@
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":34.133,"people":5,"food":97.788,"water":"46.882","deaths":0}
+{"seed":5,"year":0,"sample":"resume","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":204.8,"people":7,"food":112.668,"water":"39.906","deaths":0}
+✔ checkpoint RNG matches native sequence and can resume exactly (1.01278ms)
+✔ witness counts native births, observed departures and deaths separately, with no duplicate loss rows (1.470823ms)
+✔ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (16512.540366ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18166.441474

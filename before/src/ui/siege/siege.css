@@ -1,0 +1,13 @@
+/* Riding and siege card (src/ui/siege/SiegeCard.tsx). Own file so parallel panels do not collide. Text 14px+, hit target 44px+. */
+.hw-siege{display:grid;gap:var(--hw-s2)}
+.hw-siege h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
+.hw-siege button,.hw-siege select{font:inherit;color:var(--hw-text);cursor:pointer}
+.hw-siege-row{display:grid;gap:4px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22)}
+.hw-siege-row b{font-size:var(--hw-fs-s)}.hw-siege-row p{margin:0}.hw-siege-row small{color:var(--hw-dim)}
+.hw-siege-row.is-warn{border-color:var(--hw-gold-2)}
+.hw-siege-row button,.hw-siege select{min-height:44px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.3);padding:0 8px}
+.hw-siege-row button:disabled{opacity:.55;cursor:not-allowed}
+.hw-siege-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hw-siege-why{color:var(--hw-dim);font-size:var(--hw-fs-s)}
+.hw-siege-state{font-weight:600}.hw-siege-state.is-strained{color:var(--hw-gold-2)}.hw-siege-state.is-failing,.hw-siege-state.is-collapsed{color:#e0846f}
+.hw-siege-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.hw-siege-bar>i{display:block;height:100%;background:var(--hw-gold-2)}

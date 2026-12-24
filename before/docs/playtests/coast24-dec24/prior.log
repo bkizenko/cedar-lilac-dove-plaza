@@ -1,0 +1,188 @@
+TAP version 13
+# (node:55430) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: priority switches release all old reservations before reassigning and work continues unselected
+not ok 1 - priority switches release all old reservations before reassigning and work continues unselected
+  ---
+  duration_ms: 1057.412083
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:34:36
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+not ok 2 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+  ---
+  duration_ms: 1210.13975
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'progress')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:50:137
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+not ok 3 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+  ---
+  duration_ms: 1017.243542
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: '{"enemyHP":6.2133245611995696,"unitHP":18.514816651695185,"order":"idle","x":33.75307934034358,"z":50.00859759861805,"enemyX":49.10420090803953,"enemyZ":50.64359153655747,"reason":"Militia defending the settlement","emergency":{"until":45.00000000000023,"job":null,"jobLock":false,"autoArmed":false,"defending":false,"resume":{"order":"hold","tx":10,"tz":48,"station":false},"rush":true},"paused":false,"ended":null}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:60:19
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+not ok 4 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+  ---
+  duration_ms: 617.413292
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(enemy.hp<=0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:67:48
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: alarm does not reveal unseen invaders or recall a distant armed expedition
+not ok 5 - alarm does not reveal unseen invaders or recall a distant armed expedition
+  ---
+  duration_ms: 616.417333
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:73:9
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: raiders remain combat targets even when a legacy faction hostile flag is false
+ok 6 - raiders remain combat targets even when a legacy faction hostile flag is false
+  ---
+  duration_ms: 728.017541
+  type: 'test'
+  ...
+# Subtest: new villages have five spears and two bows; cheaper recipes still spend real materials
+ok 7 - new villages have five spears and two bows; cheaper recipes still spend real materials
+  ---
+  duration_ms: 1096.088209
+  type: 'test'
+  ...
+# Subtest: first sight of hostile raiders warns without pausing combat or opening a trade greeting
+ok 8 - first sight of hostile raiders warns without pausing combat or opening a trade greeting
+  ---
+  duration_ms: 522.447
+  type: 'test'
+  ...
+# Subtest: new village civilians repel a finite camp raid in the real simulation on two landscapes
+not ok 9 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+  ---
+  duration_ms: 15993.126041
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:94:1'
+  failureType: 'testCodeFailure'
+  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":79.03094521358193,"z":187.04568511348788,"hp":55.241142809162575,"order":"hold","carry":0,"stuck":0},{"x":67.90514012907916,"z":187,"hp":17.58771259700621,"order":"gather","carry":0,"stuck":0},{"x":77.54808706213585,"z":213.11363431827309,"hp":6.432632424299191,"order":"gather","carry":0,"stuck":0}]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:107:10
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: timber focus reaches known distant forests without crowding or revealing hidden trees
+ok 10 - timber focus reaches known distant forests without crowding or revealing hidden trees
+  ---
+  duration_ms: 2063.230666
+  type: 'test'
+  ...
+# Subtest: a distant finite camp dispatch sends no banner or horn
+ok 11 - a distant finite camp dispatch sends no banner or horn
+  ---
+  duration_ms: 460.95075
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 5
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27567.160584
+exit 1

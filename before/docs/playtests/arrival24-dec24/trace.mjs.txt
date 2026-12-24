@@ -1,0 +1,72 @@
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+import {territoryHall} from '../../src/game/settlements/hearthCap.ts';
+const round=x=>Math.round(x*100)/100;
+const halls=()=>g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+const town=p=>territoryHall(halls(),p)?.id;
+const nearby=u=>g.state.buildings.filter(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&town(u)===town(b));
+const busy=b=>g.state.production?.projects.find(p=>p.workplace===b.id&&!['returning','unloading','complete','lost','stored'].includes(p.phase));
+import {foodInventory} from '../../src/game/pantry.ts';
+import {PRODUCTION_RECIPES} from '../../src/game/production.ts';
+const capital=g.state.settlements.capital;
+console.log("capital",capital);
+const records=[],time=()=>round(g.state.time);
+const meters=(u,b)=>round(Math.hypot(u.x-b.x,u.z-b.z));
+globalThis.check=(_,id,recipes,free)=>{
+ if(id===undefined)return;
+ const t=g.tribe(0),lots=foodInventory(t);
+ const canCook=recipes.filter(r=>{
+  const spec=PRODUCTION_RECIPES[r];
+  return r.startsWith('cook')&&lots.grain>=spec.grain&&Object.entries(spec.foodInputs).every(([k,n])=>lots[k]>=n)&&Object.entries(spec.inputs).every(([k,n])=>(t.items?.[k]??0)>=n);
+ });
+ if(!canCook.length)return;
+ const u=g.state.units.find(u=>u.id===id);if(!u||!free(g,u))return;
+ const local=nearby(u);if(!local.length||!local.every(busy))return;
+ for(const b of local){
+  const p=busy(b),row=records.find(r=>r.project===p.id);
+  if(!row||row.work!==undefined||p.phase!=='carrying')continue;
+  row.waits++;row.first??={at:time(),id,meters:meters(u,b),canCook};
+ }
+};
+globalThis.cook=(_,id,u,b,recipe,options)=>{
+ if(!recipe.startsWith('cook'))return;
+ const p=busy(b),dist=meters(u,b);
+ const candidates=options.filter(o=>o.recipe===recipe).map(o=>meters(u,o.site));
+ records.push({at:time(),recipe,project:p.id,actor:u.id,site:b.id,from:town(u),to:town(b),event:id!==undefined,dist,nearest:Math.min(...candidates),waits:0});
+};
+for(let i=0;i<180;i++){
+ next(1);
+ for(const row of records){
+  const p=g.state.production.projects.find(p=>p.id===row.project);
+  if(!p)continue;
+  if(p.phase==='working')row.work??=time();
+  if(p.phase==='returning')row.back??=time();
+  if(p.phase==='complete')row.done??=time();
+  row.phase=p.phase;
+  const u=g.state.units.find(u=>u.id===row.actor),b=g.state.buildings.find(b=>b.id===row.site);
+  if(u&&b&&!row.work)row.remaining=meters(u,b);
+ }
+}
+for(const row of records)console.log('batch',JSON.stringify(row));
+reportStocks();
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));

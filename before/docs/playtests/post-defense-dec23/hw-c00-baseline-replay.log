@@ -1,0 +1,145 @@
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1861.314708ms)
+✖ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (1623.807554ms)
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1164.844307ms)
+✖ designated patrol remains armed after actual sea campaign ends (714.532183ms)
+✖ priority switches release all old reservations before reassigning and work continues unselected (900.545751ms)
+✖ paused crafting and recalled residents rejoin priorities without losing paid work or cargo (1034.435341ms)
+✖ alarm does not reveal unseen invaders or recall a distant armed expedition (708.250921ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12909.948251
+
+✖ failing tests:
+
+test at scripts/demobilization-full-cache.test.mjs:3:1
+✖ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (1861.314708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/demobilization-full-cache.test.mjs:3:214)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:13:28
+✖ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (1623.807554ms)
+  AssertionError [ERR_ASSERTION]: {"t":125.09999999999717,"type":"spearman","militia":true,"hunt":false,"job":null,"lock":true,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":0,"reason":"Armed civilian — ready to defend or raid"}
+      at file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:34:9
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:13:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:13:28
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1164.844307ms)
+  AssertionError [ERR_ASSERTION]: {"t":96.2999999999988,"type":"spearman","militia":true,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.630469424405972,"z":36,"hp":35.867763191360886,"carry":0,"wood":0,"spears":0,"reason":"No available work for the assigned job"}
+      at file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:43:10
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:13:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:13:28
+✖ designated patrol remains armed after actual sea campaign ends (714.532183ms)
+  AssertionError [ERR_ASSERTION]: {"t":16.29999999999996,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"hold","x":6.092985179964305,"z":35.727158843289715,"hp":35.454699187613215,"carry":0,"wood":0,"spears":1,"reason":"Manual work — select this resident and give an order"}
+  
+  false !== true
+  
+      at file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:52:20
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/post-defense-work.test.mjs:13:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/priority-defense.test.mjs:31:1
+✖ priority switches release all old reservations before reassigning and work continues unselected (900.545751ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+  
+      at file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:34:36
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/priority-defense.test.mjs:45:1
+✖ paused crafting and recalled residents rejoin priorities without losing paid work or cargo (1034.435341ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'progress')
+      at file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:50:137
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at scripts/priority-defense.test.mjs:71:1
+✖ alarm does not reveal unseen invaders or recall a distant armed expedition (708.250921ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:73:9
+      at TestContext.<anonymous> (file:///tmp/hw-c00-base.dpshhH/scripts/priority-defense.test.mjs:14:19)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

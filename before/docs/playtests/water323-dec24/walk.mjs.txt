@@ -1,0 +1,20 @@
+import {decodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {exactWaterMemoReport} from '../../src/game/exactWaterMemo.ts';
+import assert from 'node:assert/strict';
+Math.random=seededRandom(1729).next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+const input=readFileSync('.play/water323/steps.bin');
+const coords=new Float64Array(input.buffer,input.byteOffset,input.byteLength/8);
+const levels=new Float64Array(coords.length/2);
+function run(){
+ const start=performance.now();
+ for(let i=0;i<coords.length;i+=2)levels[i/2]=g.waterAt(coords[i],coords[i+1]);
+ return performance.now()-start;
+}
+const first=run();
+const name=process.argv[2];
+if(name==='old1')writeFileSync('.play/water323/levels.bin',levels);
+else assert.ok(Buffer.from(levels.buffer).equals(readFileSync('.play/water323/levels.bin')));
+console.log(name,JSON.stringify({points:levels.length,first,report:exactWaterMemoReport(g.world),ms:Array.from({length:5},run)}));

@@ -1,0 +1,11 @@
+✔ empty ready stock and hunger away from the village are independent observations (3.500939ms)
+✔ links rising hunger only across the same locally fed adult and keeps unfinished exposure open (2.010116ms)
+✔ keeps fatal events separate from inferred deaths and rejects mixed or incomplete-shaped input (4.111056ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 359.547085

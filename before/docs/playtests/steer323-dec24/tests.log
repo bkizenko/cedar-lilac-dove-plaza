@@ -1,0 +1,327 @@
+TAP version 13
+# (node:42316) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one traveller retrying from changing positions cannot trigger a shared search
+ok 1 - one traveller retrying from changing positions cannot trigger a shared search
+  ---
+  duration_ms: 4.844209
+  type: 'test'
+  ...
+# Subtest: shared destinations count distinct actors per owner, grid, cell and revision
+ok 2 - shared destinations count distinct actors per owner, grid, cell and revision
+  ---
+  duration_ms: 3.010125
+  type: 'test'
+  ...
+# Subtest: an evicted busy goal stays eligible without retaining a growing list of travellers
+ok 3 - an evicted busy goal stays eligible without retaining a growing list of travellers
+  ---
+  duration_ms: 8.407084
+  type: 'test'
+  ...
+# (node:42317) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 4 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 23.239125
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 5 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 13.675042
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 6 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 3.706875
+  type: 'test'
+  ...
+# (node:42318) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 7 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 58.66275
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 8 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 40.103792
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 9 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 1.593625
+  type: 'test'
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:42319) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open gate: a unit inside the ring walks out through the gate with no teleport
+ok 10 - open gate: a unit inside the ring walks out through the gate with no teleport
+  ---
+  duration_ms: 4045.002958
+  type: 'test'
+  ...
+# Subtest: closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+ok 11 - closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+  ---
+  duration_ms: 3576.388584
+  type: 'test'
+  ...
+# (node:42320) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fine actor-sized path finds a real1.2m corridor and validates every whole segment
+ok 12 - fine actor-sized path finds a real1.2m corridor and validates every whole segment
+  ---
+  duration_ms: 1368.275959
+  type: 'test'
+  ...
+# Subtest: a too-narrow passage and a larger body never inherit a smaller actor path
+ok 13 - a too-narrow passage and a larger body never inherit a smaller actor path
+  ---
+  duration_ms: 1.205666
+  type: 'test'
+  ...
+# Subtest: search budgets and distance bound work; cache expires and navigation changes invalidate it
+ok 14 - search budgets and distance bound work; cache expires and navigation changes invalidate it
+  ---
+  duration_ms: 1.381333
+  type: 'test'
+  ...
+# Subtest: integrated actual steering enters the coarse-blocked corridor and reaches the exact physical destination
+ok 15 - integrated actual steering enters the coarse-blocked corridor and reaches the exact physical destination
+  ---
+  duration_ms: 60.970291
+  type: 'test'
+  ...
+# Subtest: arbitrary offset corridor edges remain physically passable without lattice alignment
+ok 16 - arbitrary offset corridor edges remain physically passable without lattice alignment
+  ---
+  duration_ms: 4.212333
+  type: 'test'
+  ...
+# Subtest: multiple dense-camp actors share the existing per-step navigation budget
+ok 17 - multiple dense-camp actors share the existing per-step navigation budget
+  ---
+  duration_ms: 7.462041
+  type: 'test'
+  ...
+# (node:42340) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exact full native-order component labels open520
+ok 18 - exact full native-order component labels open520
+  ---
+  duration_ms: 178.032167
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels closed520
+ok 19 - exact full native-order component labels closed520
+  ---
+  duration_ms: 31.896875
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels diagonal-no-corner-connect
+ok 20 - exact full native-order component labels diagonal-no-corner-connect
+  ---
+  duration_ms: 0.373583
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels separated-rooms
+ok 21 - exact full native-order component labels separated-rooms
+  ---
+  duration_ms: 7.534667
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels deterministic-irregular
+ok 22 - exact full native-order component labels deterministic-irregular
+  ---
+  duration_ms: 12.794125
+  type: 'test'
+  ...
+# (node:42343) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+ok 23 - a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+  ---
+  duration_ms: 97.1855
+  type: 'test'
+  ...
+# Subtest: route retries preserve slope detours, tie order and exhausted budgets
+ok 24 - route retries preserve slope detours, tie order and exhausted budgets
+  ---
+  duration_ms: 2.5705
+  type: 'test'
+  ...
+# Subtest: sifting an uneven frontier preserves tied routes and the last allowed expansion
+ok 25 - sifting an uneven frontier preserves tied routes and the last allowed expansion
+  ---
+  duration_ms: 0.583834
+  type: 'test'
+  ...
+# Subtest: precise travel chains heights on one private body and stops at the first obstruction
+ok 26 - precise travel chains heights on one private body and stops at the first obstruction
+  ---
+  duration_ms: 1.425209
+  type: 'test'
+  ...
+# (node:42344) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+ok 27 - shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+  ---
+  duration_ms: 22.656709
+  type: 'test'
+  ...
+# Subtest: immutable irregular shoreline strip index matches the original exact raycast including edge queries
+ok 28 - immutable irregular shoreline strip index matches the original exact raycast including edge queries
+  ---
+  duration_ms: 78.568958
+  type: 'test'
+  ...
+# (node:42345) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: geometry-first target scan retains original sequential redirects and skips remote solidity queries
+not ok 29 - geometry-first target scan retains original sequential redirects and skips remote solidity queries
+  ---
+  duration_ms: 3.866125
+  type: 'test'
+  location: '<repo>/scripts/steer-target-bounds.test.mjs:5:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'get')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Game.steer (file://<repo>/src/game/sim.ts:4957:36)
+    TestContext.<anonymous> (file://<repo>/scripts/steer-target-bounds.test.mjs:5:389)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: inclusive footprint boundary, nil entrances and current HP/gate/plan changes match original selection
+not ok 30 - inclusive footprint boundary, nil entrances and current HP/gate/plan changes match original selection
+  ---
+  duration_ms: 0.990458
+  type: 'test'
+  location: '<repo>/scripts/steer-target-bounds.test.mjs:6:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'get')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Game.steer (file://<repo>/src/game/sim.ts:4957:36)
+    TestContext.<anonymous> (file://<repo>/scripts/steer-target-bounds.test.mjs:6:493)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: cached route never hides a changed live solidity predicate
+not ok 31 - cached route never hides a changed live solidity predicate
+  ---
+  duration_ms: 0.859917
+  type: 'test'
+  location: '<repo>/scripts/steer-target-bounds.test.mjs:7:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'get')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Game.steer (file://<repo>/src/game/sim.ts:4957:36)
+    TestContext.<anonymous> (file://<repo>/scripts/steer-target-bounds.test.mjs:7:131)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:42347) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (3 m approach)
+ok 32 - a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (3 m approach)
+  ---
+  duration_ms: 1676.158083
+  type: 'test'
+  ...
+# Subtest: a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (10 m approach)
+ok 33 - a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (10 m approach)
+  ---
+  duration_ms: 49.872625
+  type: 'test'
+  ...
+# Subtest: a too-narrow gap never shrinks collision: the larger body detours around
+ok 34 - a too-narrow gap never shrinks collision: the larger body detours around
+  ---
+  duration_ms: 4.622625
+  type: 'test'
+  ...
+# Subtest: a long move whose coarse line is clear but enters blocked cells stalls, escalates and still arrives
+ok 35 - a long move whose coarse line is clear but enters blocked cells stalls, escalates and still arrives
+  ---
+  duration_ms: 11.514125
+  type: 'test'
+  ...
+# Subtest: stall watchdog: motion without progress accumulates; replans of the same target keep the clock
+ok 36 - stall watchdog: motion without progress accumulates; replans of the same target keep the clock
+  ---
+  duration_ms: 0.326291
+  type: 'test'
+  ...
+# Subtest: normal open-ground travel never reports a stall
+ok 37 - normal open-ground travel never reports a stall
+  ---
+  duration_ms: 2.794292
+  type: 'test'
+  ...
+# (node:42348) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transport retry leaves a blocked maker free and retains paid progress through strict reload
+ok 38 - transport retry leaves a blocked maker free and retains paid progress through strict reload
+  ---
+  duration_ms: 1961.003208
+  type: 'test'
+  ...
+# Subtest: transport retry after a direct order clears stale routing only when a maker can resume
+ok 39 - transport retry after a direct order clears stale routing only when a maker can resume
+  ---
+  duration_ms: 755.842791
+  type: 'test'
+  ...
+# Subtest: transport retry automatically skips stuck, stationed and locked people for a free replacement
+ok 40 - transport retry automatically skips stuck, stationed and locked people for a free replacement
+  ---
+  duration_ms: 606.805542
+  type: 'test'
+  ...
+# Subtest: transport retry at the craft site accepts a manual Resume and finishes once
+ok 41 - transport retry at the craft site accepts a manual Resume and finishes once
+  ---
+  duration_ms: 784.465834
+  type: 'test'
+  ...
+# Subtest: transport retry for a ship bypasses a stalled maker without a second purchase
+ok 42 - transport retry for a ship bypasses a stalled maker without a second purchase
+  ---
+  duration_ms: 1258.87675
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 39
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20982.308125
+exit 1

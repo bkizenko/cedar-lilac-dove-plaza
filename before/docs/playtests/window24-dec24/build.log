@@ -1,0 +1,42 @@
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3044 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/window24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/window24/static/assets/autosave.worker-DfMRTlku.js    3,612.28 kB
+.play/window24/static/assets/simulation.worker-p_Tt2yTu.js  3,952.32 kB
+.play/window24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/window24/static/assets/local-play-21v56q5q.css          274.76 kB │ gzip:    52.69 kB
+.play/window24/static/assets/saveStore-CgwCyJCg.js              5.37 kB │ gzip:     2.09 kB
+.play/window24/static/assets/BattleSandbox-CQemrIpO.js          9.53 kB │ gzip:     4.34 kB
+.play/window24/static/assets/constants-BaLSeISb.js             23.01 kB │ gzip:     8.98 kB
+.play/window24/static/assets/engine-Dha-_xfR.js             1,064.51 kB │ gzip:   357.63 kB
+.play/window24/static/assets/local-play-1HSq-u6b.js         2,706.60 kB │ gzip:   822.35 kB
+.play/window24/static/assets/encounters-B3tqJus3.js         3,959.33 kB │ gzip: 1,312.08 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.32s
+bundle-smoke: <repo>/.play/window24
+  entries: local-play-1HSq-u6b.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-p_Tt2yTu.js: ok
+  worker autosave.worker-DfMRTlku.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+1280 {"card":[468,196,408,178],"others":{"sel":[88,92,368,616],"notes":[888,161,380,164],"speed":[488,87,780,66],"rail":[12,92,66,472],"dock":[505,642,455,66],"mapdock":[1008,334,260,374],"status":[468,486,528,44]},"hit":[],"overflow":0,"vertical":0}
+1366 {"card":[554,212,408,178],"others":{"sel":[88,92,454,664],"notes":[974,161,380,170],"speed":[574,87,780,66],"rail":[12,92,66,472],"dock":[591,690,455,66],"mapdock":[1094,340,260,416],"status":[554,518,528,44]},"hit":[],"overflow":0,"vertical":0}
+1440 {"card":[580,256,456,178],"others":{"sel":[88,92,480,796],"notes":[1048,161,380,262],"speed":[648,87,780,66],"rail":[12,92,66,472],"dock":[621,822,455,66],"mapdock":[1128,432,300,456],"status":[580,606,536,44]},"hit":[],"overflow":0,"vertical":0}
+1200 {"card":[460,201,336,196],"others":{"sel":[88,92,360,696],"notes":[808,161,380,162],"speed":[408,87,780,66],"rail":[12,92,66,472],"dock":[460,674,416,114],"mapdock":[888,332,300,456],"status":[460,513,416,44]},"hit":[],"overflow":0,"vertical":0}
+1101 {"card":[460,168,237,214],"others":{"sel":[88,92,360,616],"notes":[709,153,380,172],"speed":[453,87,636,58],"rail":[12,92,66,472],"dock":[460,594,357,114],"mapdock":[829,334,260,374],"status":[460,466,357,44]},"hit":[],"overflow":0,"vertical":78}
+1600 {"card":[608,253,560,186],"others":{"sel":[88,92,480,796],"notes":[1208,161,380,262],"speed":[808,87,780,66],"rail":[12,92,66,472],"dock":[701,822,455,66],"mapdock":[1288,432,300,456],"status":[580,609,696,44]},"hit":[],"overflow":0,"vertical":0}
+1920 {"card":[768,313,560,186],"others":{"sel":[88,92,480,976],"notes":[1528,161,380,442],"speed":[1128,87,780,66],"rail":[12,92,66,472],"dock":[753,1002,671,66],"mapdock":[1608,612,300,456],"status":[580,729,1016,44]},"hit":[],"overflow":0,"vertical":0}
+dismissed true errors [] collisions or overflow []
+exit 0

@@ -1,0 +1,52 @@
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (4060.527473ms)
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3200.214393ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11237.075344
+
+✖ failing tests:
+
+test at scripts/post-defense-towns.test.mjs:42:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (4060.527473ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  15 !== 12
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:78:11)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 12,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-towns.test.mjs:42:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3200.214393ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  15 !== 12
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:78:11)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 12,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

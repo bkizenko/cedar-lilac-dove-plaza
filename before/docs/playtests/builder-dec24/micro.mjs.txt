@@ -1,0 +1,31 @@
+import {readFileSync} from 'node:fs';
+import {decodeGame} from '../../src/game/persistence.ts';
+import {labourPriorities} from '../../src/game/autoLabour.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+Math.random=seededRandom(179).next;
+const g=decodeGame(JSON.parse(readFileSync('.play/pick265/before1.json','utf8')));
+const people=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.jobLock);
+const t=g.tribe(0);t.wood=0;t.stone=0;
+const reserve=()=>600;
+function run(){
+ let sum=0,training=0;
+ for(let i=0;i<40;i++){
+  const p=people[i];p.emergency=true;
+  for(const u of people){
+   const a=labourPriorities(g,u,reserve);
+   sum+=a.boost.wood+a.boost.stone;
+   if(a.boost.build)training+=u.id;
+  }
+  p.emergency=undefined;
+ }
+ return {sum,training};
+}
+const result=run(),times=[];
+assert.ok(result.training>0);
+for(let rep=0;rep<6;rep++){
+ const t0=performance.now(),sample=run();
+ times.push(performance.now()-t0);
+ assert.deepEqual(sample,result);
+}
+console.log(JSON.stringify({arm:process.argv[2],people:people.length,calls:people.length*40*6,result,ms:times.reduce((a,b)=>a+b),times}));

@@ -1,0 +1,46 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3013 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/fast265/static/local-play.html                           1.47 kB │ gzip:     0.79 kB
+.play/fast265/static/assets/autosave.worker-B55ky-70.js    3,493.89 kB
+.play/fast265/static/assets/simulation.worker-CtoDUCPW.js  3,830.62 kB
+.play/fast265/static/assets/local-play-szYTRv3D.css          266.46 kB │ gzip:    51.11 kB
+.play/fast265/static/assets/engine-CuOKN7QC.js             1,051.53 kB │ gzip:   353.62 kB
+.play/fast265/static/assets/local-play-CYuK0zSg.js         6,554.56 kB │ gzip: 2,089.28 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.64s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 76% of 5.6s inside plugin hooks (4.3s).
+Not measurable — 4 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (39 calls)
+  - @tailwindcss/vite:generate:build transform (39 calls)
+  - vite:css-post renderChunk (2 calls)
+  … and 1 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/fast265
+  entries: local-play-CYuK0zSg.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CtoDUCPW.js: ok
+  worker autosave.worker-B55ky-70.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+
+<repo>/src/game/settlement.ts
+   6:9   warning  'sharedRoutes' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  19:44  warning  'CEREAL_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  29:9   warning  'difficulty' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)
+
+exit 0

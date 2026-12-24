@@ -1,0 +1,35 @@
+✔ output buffer fills to capacity, rest goes to village; drain by carrier conserves goods (11269.938714ms)
+✔ perishables are never buffered (3248.829171ms)
+✔ input staging takes from village store and production reads the buffer first (3372.550383ms)
+✔ staging moves goods village -> buffer and reports starved when missing (3757.909017ms)
+✔ report shows stock; save round trip keeps buffers; old save loads with empty buffers (9887.373297ms)
+✔ captured workshop stock stays at the site through reload until the new owner can haul it (7504.683823ms)
+✔ deliberately recycling a standing workplace returns only its stock once through reload (4675.648689ms)
+✔ destruction and subsequent debris clearance do not refund trapped workshop stock (7509.721635ms)
+✔ legacy buffered stock with a missing site stays recorded without crediting a society (7853.866743ms)
+✔ default games: no state, hooks inert, option off, digest identical to a world without the package (24296.111053ms)
+✔ language gates exist for each request kind (2.827408ms)
+✔ a hungry neighbour asks for food; answering moves real food and trust (6344.165294ms)
+✔ not enough goods blocks the answer with the cause; refusing costs trust (1779.109949ms)
+✔ raider request is accepted by promise and completes when the camp falls (1541.071871ms)
+✔ unanswered requests lapse with a trust cost; broken promises cost more (913.711805ms)
+✔ language gates lock answers with a stated cause and open at the tier; off means nothing locked (6148.777104ms)
+✔ tribute, passage, trade and marriage offers resolve with real goods and relations (1136.35384ms)
+✔ at most two open, one offer per gap, none during the tutorial or before the first offer time (1105.224582ms)
+✔ woodland groups are placed from the seed, seen only when explored, and can be befriended, traded with, joined or driven off (2837.621505ms)
+✔ hostile woodland folk will not talk until given a gift (1652.192015ms)
+✔ ruins: surveying notes the site, lore copies a method hint, decay opens more to revisit (4974.661871ms)
+✔ a fallen society teaches what it really held (1516.894761ms)
+✔ determinism: two runs of the same seed give the same requests and woodland (5689.568733ms)
+✔ save round trip keeps requests, woodland and ruin notes; sanitizer repairs bad records and never throws (11640.115665ms)
+✔ view carries options with causes; nothing renders without state (8766.151096ms)
+✔ a worker walks to a known workshop wreck and delivers its stock once after reload (9379.3128ms)
+✔ a matching ruin reports goods but a loaded worker, cleared site or orphan cannot move them (6488.493968ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 175155.195678

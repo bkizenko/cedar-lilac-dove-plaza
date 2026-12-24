@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ for(const n of ['sim','localWater','exactWaterMemo','indexedLocalWater'])if(url.endsWith('/src/game/'+n+'.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./'+(n==='sim'?'sample':n)+'.ts',import.meta.url),'utf8')};
+ return next(url,context);
+}});

@@ -1,0 +1,31 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+import {applyEngineCommand} from '../../src/game/engineDispatch.ts';
+import {DEFENSE_RULES} from '../../src/game/defense.ts';
+const record=JSON.parse(readFileSync('.play/hunger2007/generated/2007-600-4.json','utf8'));
+const g=decodeGame(record.raw),s=g.state;
+Math.random=mulberry32(2007+Math.imul(record.draws,0x6d2b79f5));
+const ids=[2124,2627,2826,2924],describe=()=>s.units.filter(u=>ids.includes(u.id)).map(u=>[u.id,u.type,u.order,!!u.emergency,Math.round(u.x),Math.round(u.z),u.workReason]);
+console.log('start',s.time,DEFENSE_RULES.raiderSightMetres,describe());
+const seen=new Set(),combat=g.combatAI.bind(g);
+g.combatAI=(u,dt)=>{
+ const t=u.target;
+ if(!ids.includes(u.id)||!t)return combat(u,dt);
+ const d=Math.hypot(u.x-t.x,u.z-t.z);
+ const before=[u.id,u.order,!!u.emergency,t.id,t.team,t.type,t.order,t.target?.id,+d.toFixed(1),g.visibleAt(t.x,t.z),g.isFoe(u.team,t.team),t.hp];
+ combat(u,dt);
+ const key=[u.id,t.id,u.order,before[9]].join('/');
+ if(!seen.has(key)){console.log('combat',s.time,JSON.stringify(before),u.order,u.target?.id,t.workReason);seen.add(key);}
+};
+const start=s.time;
+g.checkVictory=()=>{};
+while(s.time<start+Number(process.argv[2]||60)){
+ if(s.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});
+ s.paused=false;s.speed=16;g.step(1/30);
+ assert.deepEqual(g.simulationErrors,[]);
+}
+console.log('end',s.time,describe());
+const raw=JSON.parse(JSON.stringify(encodeGame(g)));validateGameSnapshotForWrite(structuredClone(raw));assert.equal(decodeGame(raw).popNow(),g.popNow());
+console.log('validated',s.time,g.popNow());

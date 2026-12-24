@@ -1,0 +1,51 @@
+seed 42 starting count 1000
+at 96.53333333333315 wall ms 23963 {"pop":995,"food":0,"wood":4659,"deliveredWood":5762,"deliveredFood":717.56,"readyReceived":118.56,"produced":0,"consumed":958.53,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":73.06666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":1,"at":87.46666666666651},{"cause":"hunger","count":1,"at":93.33333333333316}]}
+retargets 61
+results {"sha":"b7c43d9ea19c7ff74037b482bff3eff2a33fb8789e4c616b1d9ccbb14691f438","requests":4606,"shared":{"hits":148,"resumes":362,"searches":4623,"entries":175,"cells":11890},"flow":{"built":62,"hits":731,"misses":3764,"evicted":5,"buildMs":249.65746099998705,"reused":2}}
+gather/tree {"pairs":41,"attempts":95,"large":94,"success":94,"repeated":30,"changedStart":30,"changedGoal":0,"pickedUp":0}
+gather/fish {"pairs":20,"attempts":91,"large":89,"success":89,"repeated":19,"changedStart":19,"changedGoal":2,"pickedUp":0}
+hold/undefined {"pairs":6,"attempts":61,"large":61,"success":61,"repeated":6,"changedStart":6,"changedGoal":3,"pickedUp":0}
+attack/undefined {"pairs":17,"attempts":31,"large":0,"success":0,"repeated":9,"changedStart":6,"changedGoal":9,"pickedUp":0}
+explore/undefined {"pairs":99,"attempts":179,"large":0,"success":0,"repeated":34,"changedStart":26,"changedGoal":11,"pickedUp":2}
+gather/undefined {"pairs":19,"attempts":102,"large":100,"success":100,"repeated":19,"changedStart":19,"changedGoal":13,"pickedUp":0}
+move/undefined {"pairs":5,"attempts":21,"large":0,"success":0,"repeated":5,"changedStart":0,"changedGoal":0,"pickedUp":0}
+return/fish {"pairs":1,"attempts":1,"large":1,"success":1,"repeated":0,"changedStart":0,"changedGoal":0,"pickedUp":0}
+gather/forage {"pairs":6,"attempts":18,"large":16,"success":16,"repeated":4,"changedStart":4,"changedGoal":0,"pickedUp":0}
+Exploration 0/food/false/false {"workers":102,"tries":182,"sameGoal":66,"newRevisionSameGoal":63,"movedLessThan5m":33,"stillExploring":47,"carrying":0,"endOrders":{"gather":23,"explore":47,"build":11,"idle":1,"hold":19,"move":1}}
+Top repeats [{"key":"2557/undefined","order":"hold","id":2557,"seq":33508,"time":43.2,"attempts":15,"large":15,"success":15,"starts":15,"goals":1},{"key":"2594/2348","order":"gather","id":2594,"seq":45561,"time":60.79999999999994,"attempts":15,"large":15,"success":15,"starts":15,"goals":4},{"key":"2700/undefined","order":"hold","id":2700,"seq":30797,"time":39.46666666666668,"attempts":13,"large":13,"success":13,"starts":13,"goals":3},{"key":"2535/2324","order":"gather","id":2535,"seq":27056,"time":34.6666666666667,"attempts":12,"large":12,"success":12,"starts":12,"goals":8}]
+reload 995 96.53333333333315 815208836
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":73.06666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":1,"at":87.46666666666651},{"cause":"hunger","count":1,"at":93.33333333333316}]
+(node:57076) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed -1173128550 starting count 1000
+at 96.53333333333315 wall ms 20783 {"pop":999,"food":0,"wood":6723,"deliveredWood":8117,"deliveredFood":896.91,"readyReceived":62.91,"produced":0,"consumed":1200.86,"losses":[{"cause":"wildlife","count":1,"at":77.33333333333321}]}
+retargets 12
+results {"sha":"f9757ecbf4ee0ddc1aa8fa8e0fc5f814dbc31ca482d5b9d665f6638f1ee6bb6f","requests":3833,"shared":{"hits":154,"resumes":142,"searches":3904,"entries":254,"cells":18701},"flow":{"built":70,"hits":619,"misses":3674,"evicted":10,"buildMs":99.55994799998916,"reused":4}}
+gather/tree {"pairs":17,"attempts":73,"large":68,"success":68,"repeated":17,"changedStart":17,"changedGoal":0,"pickedUp":0}
+gather/fish {"pairs":18,"attempts":57,"large":55,"success":55,"repeated":14,"changedStart":14,"changedGoal":1,"pickedUp":0}
+explore/undefined {"pairs":18,"attempts":23,"large":0,"success":0,"repeated":5,"changedStart":5,"changedGoal":0,"pickedUp":0}
+attack/undefined {"pairs":1,"attempts":1,"large":0,"success":0,"repeated":0,"changedStart":0,"changedGoal":0,"pickedUp":0}
+move/undefined {"pairs":1,"attempts":7,"large":0,"success":0,"repeated":1,"changedStart":0,"changedGoal":0,"pickedUp":0}
+Exploration 0/food/false/false {"workers":18,"tries":23,"sameGoal":5,"newRevisionSameGoal":5,"movedLessThan5m":1,"stillExploring":4,"carrying":0,"endOrders":{"hold":4,"gather":8,"explore":4,"build":2}}
+Top repeats [{"key":"3594/2661","order":"gather","kind":"fish","id":3594,"seq":27807,"time":52.79999999999997,"attempts":8,"large":8,"success":8,"starts":8,"goals":1},{"key":"3519/2728","order":"gather","kind":"fish","id":3519,"seq":30900,"time":57.59999999999995,"attempts":8,"large":7,"success":7,"starts":7,"goals":1},{"key":"3610/1031","order":"gather","kind":"tree","id":3610,"seq":3955,"time":10.666666666666666,"attempts":7,"large":6,"success":6,"starts":7,"goals":1},{"key":"3627/1046","order":"gather","kind":"tree","id":3627,"seq":4380,"time":11.2,"attempts":7,"large":7,"success":7,"starts":7,"goals":1}]
+reload 999 96.53333333333315 3831406345
+losses [{"cause":"wildlife","count":1,"at":77.33333333333321}]
+(node:57115) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+at 96.53333333333315 wall ms 30168 {"pop":991,"food":0,"wood":6662,"deliveredWood":7282,"deliveredFood":769.42,"readyReceived":44.42,"produced":16,"consumed":1110.38,"losses":[{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"wildlife","count":1,"at":73.5999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"wildlife","count":1,"at":89.59999999999984}]}
+retargets 0
+results {"sha":"9c6dfdb541de6225cf740d4dbfa0a957e9251ec70e2160d711c51821c695c9df","requests":5170,"shared":{"hits":222,"resumes":32,"searches":5124,"entries":384,"cells":27587},"flow":{"built":77,"hits":593,"misses":4612,"evicted":10,"buildMs":170.9935000000287,"reused":1}}
+gather/fish {"pairs":15,"attempts":51,"large":47,"success":19,"repeated":14,"changedStart":2,"changedGoal":1,"pickedUp":0}
+gather/undefined {"pairs":20,"attempts":59,"large":55,"success":8,"repeated":20,"changedStart":4,"changedGoal":8,"pickedUp":0}
+gather/tree {"pairs":40,"attempts":84,"large":77,"success":0,"repeated":35,"changedStart":0,"changedGoal":0,"pickedUp":0}
+explore/undefined {"pairs":17,"attempts":42,"large":0,"success":0,"repeated":10,"changedStart":0,"changedGoal":1,"pickedUp":0}
+gather/forage {"pairs":2,"attempts":6,"large":6,"success":6,"repeated":2,"changedStart":2,"changedGoal":0,"pickedUp":0}
+move/undefined {"pairs":1,"attempts":1,"large":0,"success":0,"repeated":0,"changedStart":0,"changedGoal":0,"pickedUp":0}
+Exploration 0/food/false/false {"workers":17,"tries":42,"sameGoal":24,"newRevisionSameGoal":16,"movedLessThan5m":15,"stillExploring":8,"carrying":0,"endOrders":{"idle":8,"explore":8,"build":1}}
+Top repeats [{"key":"3051/2395","order":"gather","kind":"fish","id":3051,"seq":39838,"time":52.79999999999997,"attempts":11,"large":9,"success":9,"starts":7,"goals":1},{"key":"3052/2372","order":"gather","kind":"fish","id":3052,"seq":39839,"time":52.79999999999997,"attempts":10,"large":9,"success":9,"starts":9,"goals":2},{"key":"3685/2682","order":"gather","id":3685,"seq":1618,"time":8.533333333333333,"attempts":5,"large":5,"success":0,"starts":1,"goals":2},{"key":"3686/2680","order":"gather","id":3686,"seq":2206,"time":9.066666666666666,"attempts":5,"large":5,"success":0,"starts":1,"goals":1}]
+reload 991 96.53333333333315 1602024034
+losses [{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"wildlife","count":1,"at":73.5999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"wildlife","count":1,"at":89.59999999999984}]
+(node:57150) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

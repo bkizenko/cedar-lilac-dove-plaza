@@ -1,0 +1,6 @@
+# Physical rider recruitment — Dec 23
+Base 512ad0e37fb574ce56e11d45b24a98ffe2a38261. Previously cavalry orders required an already-mounted adult. Now an eligible adult leads an actual healthy owned penned horse to a reachable stable, prepares the real harness, then practices riding, preserving both IDs. A paid harness is reused, never refunded or duplicated. Ordinary cancellation or stable destruction sends the horse home physically; emergency/manual override takes priority and a keeper can recover the stray. Horse death cannot create a rider.
+
+Native terrain, actual actor slices, strict reload and stock accounting: 10/10 recruitment (3 new), 5/5 existing horse custody/welfare/save regressions; TypeScript exit 0. The first new test initially starved its direct slice driver of navigation budget; restored the same reset as the full game loop. No existing test weakened. Raw logs included. No live village, browser, FPS or Mac release verified. No strategic civ logic, visual assets or top-level control changed.
+
+Adjacent next: (1) physical shield and mounted/dismounted equipment custody incl. death/transport and real formation/counter outcomes; (2) idle keeper recovery, retraining after manual override and mature-world rider counts/herd sustainability. Preserve prepaid queues and old saves.

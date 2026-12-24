@@ -1,0 +1,259 @@
+[hearthwild save] rejected: validCerealState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validProductionState
+[hearthwild save] rejected: validCerealState
+[hearthwild save] rejected: validCerealState
+✔ new marked farm grain travels as finite inedible sheaves; paid threshing/winnowing delivers grain and diverts real seeds once (7218.371327ms)
+✔ legacy fields, carried/stored grain, wild sample delivery and non-cereal crops keep their old contract across saves (5697.518317ms)
+✔ pending cereal output reserves cache capacity through paid pauses, parked inputs and replacement; interleaved harvest cannot steal it (7378.136514ms)
+✔ rain pauses the same paid winnowing work and strict save; loss releases its reservation without edible or seed refunds (3888.724262ms)
+✔ hand food processing continues with player Auto work off while a rival uses the same paid cereal commands (8663.78313ms)
+✔ parked paid cereal inputs occupy cache space once, survive replacement pickup and release future output space on real loss (5954.01809ms)
+✖ owned basket/sled/cart cereal loads remain strictly saveable at their actual capacity; other material limits are unchanged (12129.321756ms)
+✔ automatic cereal work preserves a final free adult during low edible reserves and never unlocks directly assigned farmers (2126.821618ms)
+✔ cereal workload includes raw backlog and future winnowing of paid batches without double-counting project work or delivery (1861.343498ms)
+✔ raw-carrier death loses finite sheaves once even without a completed hearth, and optional cereal save state is strict (2075.033742ms)
+✔ prepared floors keep finite independent two-person batch slots (4765.498362ms)
+✖ Auto work takes a delivered raw catch through paid cooking or smoking, depending on meal reserves (7432.824206ms)
+✖ Auto work delivers harvested grain through threshing, winnowing, grinding and baking, with collected water and fuel (4826.275572ms)
+✔ automatic processing preserves clean grain when water for baking is unavailable (1916.345871ms)
+✔ a green threshing floor preview places a paid plan without prior hand-threshing (1827.017795ms)
+✔ grain workplaces fit beside expanded plots, while their physical footprints stay clear (1594.992583ms)
+✔ a village with a full storehouse unloads real harvest and can turn the exposed backlog into edible grain (3587.243367ms)
+✔ cooking raw meat can free material space even while exposed cereal remains (1873.243938ms)
+✖ with Auto work off a ripe field sends grain directly to a floor and then makes bread (2353.826992ms)
+✔ fresh fish is cooked at the hearth with Auto work off and credits only delivered fish (3312.780023ms)
+✔ emergency grain, fish and meat provide a tenth of their normal value and risky rations can cause illness (1534.058972ms)
+✔ stored cereal spoils measurably after its own grace period and reload preserves the age (3126.409883ms)
+✔ the urgent harvest alert points to the current bottleneck and clears with the backlog (1638.997401ms)
+✔ the urgent harvest alert prioritizes stored flour over wet grain or a missing threshing floor (1551.853811ms)
+✔ a village with Auto work off cooks clean grain at a hearth before it has a mill or oven (4325.482338ms)
+✔ wet weather holds winnowing while workers can still thresh delivered sheaves (2377.396362ms)
+✔ an off-site grain worker loads a real batch after arriving, including across a save (4307.204648ms)
+✖ an unrelated returning carrier cannot block dispatch to bake existing flour (1646.823858ms)
+✖ two oven slots and a separate mill process grain in parallel with Auto work off (1635.855899ms)
+✖ delivered mill and oven practice unlocks larger physical batches with paid inputs (6535.203307ms)
+✖ a practiced threshing floor processes double loads and preserves the exact grain and seed yield through a save (8305.082962ms)
+✖ four-load grain processing needs expanded sites and delivered practice, then makes real bread (2013.333701ms)
+✖ grain workload uses unlocked batch sizes and prices the remainder at the standard rate (1865.066906ms)
+✔ workload shows clean grain and flour separately and excludes inputs committed to paid work (1788.875995ms)
+✔ changing village focus preserves the same paid threshing worker and inputs through delivery (4105.903649ms)
+✔ secure food dispatch redirects empty unlocked non-food gathering to stored harvest while respecting direct locks (2521.964727ms)
+✔ a harvest beyond covered capacity still passes through threshing, winnowing, grinding and bread with Auto work off (4572.43361ms)
+✔ milled flour is made even at a full store, ordinary goods are untouched and wet flour spoils (4071.544163ms)
+✔ outside loose deliveries preserve old paid parcels without admitting another over-capacity parked batch (3933.134048ms)
+✔ native cook pays real chaff once, keeps paid progress across pause/reload, and physically delivers a meal (18315.065866ms)
+✔ native automatic grain meals use residue fuel even with Auto work off and no delivered logs (7426.799658ms)
+✔ residue eligibility protects industrial feedstock, smoking fuel and the existing animal reserve, with mixed fuel paid accurately (2794.879874ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 32
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 190241.4931
+
+✖ failing tests:
+
+test at scripts/cereal-processing.test.mjs:45:1
+✖ owned basket/sled/cart cereal loads remain strictly saveable at their actual capacity; other material limits are unchanged (12129.321756ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  160 !== 120
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:45:538)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 160,
+    expected: 120,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:53:1
+✖ Auto work takes a delivered raw catch through paid cooking or smoking, depending on meal reserves (7432.824206ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  39 !== 99
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:75:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 39,
+    expected: 99,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:86:1
+✖ Auto work delivers harvested grain through threshing, winnowing, grinding and baking, with collected water and fuel (4826.275572ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  22 !== 100
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:116:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 22,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:194:1
+✖ with Auto work off a ripe field sends grain directly to a floor and then makes bread (2353.826992ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'workplace')
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:209:21)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at scripts/cereal-processing.test.mjs:373:1
+✖ an unrelated returning carrier cannot block dispatch to bake existing flour (1646.823858ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'hold' !== 'return'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:382:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'hold',
+    expected: 'return',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:397:1
+✖ two oven slots and a separate mill process grain in parallel with Auto work off (1635.855899ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== 3
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:415:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:428:1
+✖ delivered mill and oven practice unlocks larger physical batches with paid inputs (6535.203307ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(doubled('grindGrainDouble'))
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:439:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:457:1
+✖ a practiced threshing floor processes double loads and preserves the exact grain and seed yield through a save (8305.082962ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(job)
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:471:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:488:1
+✖ four-load grain processing needs expanded sites and delivered practice, then makes real bread (2013.333701ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /workplace extension/. Input:
+  
+  'Enlarge the workplace for great batches'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:501:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Enlarge the workplace for great batches',
+    expected: /workplace extension/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/cereal-processing.test.mjs:527:1
+✖ grain workload uses unlocked batch sizes and prices the remainder at the standard rate (1865.066906ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  100 !== 80
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/cereal-processing.test.mjs:536:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 80,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

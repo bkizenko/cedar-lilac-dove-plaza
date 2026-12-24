@@ -1,0 +1,66 @@
+start 0 4800.083333333686 [
+  2176, 2689, 2691,
+  2807, 2861, 2867,
+  2924, 3045, 3098
+]
+transition [4860.4,2176,"hold","returning",24,false,true,false,0,"Returning 24 L of drinking water"] move armForLocalDefense emergencyResponse Game.stepSlice Game.step
+transition [4876.4,2176,"attack","returning",24,false,true,false,0,"Defending the tribe with work tools"] move raiseAttackAlarm Game.applyCombatDamage Game.dealDamage Game.combatAI
+transition [4886,2176,"hold","returning",24,false,true,false,0,"Sheltering inside from invaders"] move raiseAttackAlarm Game.applyCombatDamage Game.dealDamage Game.combatAI
+transition [4888.6,2176,"hold","returning",24,false,false,false,0,"Sheltering inside from invaders"] idle emergencyResponse Game.stepSlice Game.step probe.mjs:30:51
+counts []
+end [5160.1,2176,"move",null,null,false,false,false,0,"Going to catch wild fowl"]
+end [5160.1,2689,"gather",null,null,false,false,false,0,"Walking to the harvest row"]
+end [5160.1,2691,"hold",null,null,false,false,false,0,"No reachable cache for the finished goods"]
+end [5160.1,2807,"return",null,null,false,false,false,0,"Carrying harvested sheaves directly to the threshing floor"]
+end [5160.1,2861,"hold",null,null,false,false,false,0,"Carrying batch inputs to clothing shelter"]
+end [5160.1,2867,"hold",null,null,false,false,false,0,"Thresh cereal on a prepared floor · 6%"]
+end [5160.1,2924,"move",null,null,false,false,false,0,"Passing water"]
+end [5160.1,3045,"idle",null,null,false,false,false,0,"Seeking shelter for rest"]
+end [5160.1,3098,"gather",null,null,false,false,false,0,"Walking to the harvest row"]
+validated 5160.083333333972 51
+(node:76055) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+start 1 4800.083333333686 [
+  2176, 2689, 2691,
+  2807, 2861, 2867,
+  2924, 3045, 3098
+]
+transition [4859.8,2176,"hold","returning",24,false,true,false,0,"Returning 24 L of drinking water"] move armForLocalDefense emergencyResponse Game.stepSlice Game.step
+transition [4876.4,2176,"attack","returning",24,false,true,false,0,"Alarm — defending the tribe"] move raiseAttackAlarm Game.applyCombatDamage Game.dealDamage Game.combatAI
+transition [4887.6,2176,"hold","returning",24,false,false,false,0,"Sheltering inside from invaders"] idle emergencyResponse Game.stepSlice Game.step probe.mjs:30:51
+counts []
+end [5160.1,2176,"hold",null,null,false,false,false,0,"No reachable cache for the finished goods"]
+end [5160.1,2689,"gather",null,null,false,false,false,0,"Harvesting unthreshed cereal — grain still needs threshing and winnowing"]
+end [5160.1,2691,"gather",null,null,false,false,false,20,null]
+end [5160.1,2807,"move",null,null,false,false,false,0,"Bringing the delegation's news home"]
+end [5160.1,2861,"return",null,null,false,false,false,40,"Carrying the harvest home"]
+end [5160.1,2867,"hold",null,null,false,false,false,0,"Sew a hide tunic · 20%"]
+end [5160.1,2924,"return",null,null,false,false,false,29,"Carrying the hunting catch home"]
+end [5160.1,3045,"hold",null,null,false,false,false,0,"No reachable cache for the finished goods"]
+end [5160.1,3098,"hold",null,null,false,false,false,0,"Thresh cereal on a prepared floor · 61%"]
+validated 5160.083333333972 51
+(node:76120) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+start 2 4800.083333333686 [
+  2176, 2689, 2691,
+  2807, 2861, 2867,
+  2924, 3045, 3098
+]
+transition [4860.4,2176,"hold","returning",24,false,true,false,0,"Returning 24 L of drinking water"] move armForLocalDefense emergencyResponse Game.stepSlice Game.step
+transition [4873.7,2176,"attack","returning",24,false,true,false,0,"Alarm — defending the tribe"] move raiseAttackAlarm Game.applyCombatDamage Game.updateProjectiles Game.stepSlice
+transition [4884.9,2176,"hold","returning",24,false,true,false,0,"Sheltering inside from invaders"] move raiseAttackAlarm Game.applyCombatDamage Game.dealDamage Game.combatAI
+transition [4887.6,2176,"hold","returning",24,false,false,false,0,"Sheltering inside from invaders"] idle emergencyResponse Game.stepSlice Game.step probe.mjs:30:51
+counts []
+end [5160.1,2176,"return",null,null,false,false,false,40,"Carrying the harvest home"]
+end [5160.1,2689,"hold",null,null,false,false,false,0,"Winnow grain on a prepared floor · 42%"]
+end [5160.1,2691,"gather",null,null,false,false,false,0,"Walking to the harvest row"]
+end [5160.1,2807,"gather",null,null,false,false,false,28,"Walking to the harvest row"]
+end [5160.1,2861,"gather",null,null,false,false,false,9,"Cutting up the fallen tree"]
+end [5160.1,2867,"gather",null,null,false,false,false,0,"Seeking shelter for rest"]
+end [5160.1,2924,"hold",null,null,false,false,false,0,"Carrying cook a large fish batch home"]
+end [5160.1,3045,"hold",null,null,false,false,false,0,"Carrying batch inputs to cooking hearth"]
+end [5160.1,3098,"hold",null,null,false,false,false,0,"Clipping sheep fleece"]
+validated 5160.083333333972 51
+(node:76161) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

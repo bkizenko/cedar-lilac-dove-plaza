@@ -1,0 +1,15 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+for(const seed of [-1173128550,7,42]){
+  const get=(version,phase)=>JSON.parse(readFileSync('.play/fish24/'+version+seed+'-'+phase+'.json','utf8'))
+    .map(({ms,...job})=>job).sort((a,b)=>a.worker-b.worker||a.id-b.id);
+  for(const phase of ['first','all']){
+    const baseline=get('baseline',phase),result=get('same',phase);
+    assert.deepEqual(result,baseline);
+    console.log(seed,phase,'identical pairs',result.length);
+  }
+}
+const lines=label=>readFileSync('.play/fish24/'+label+'.log','utf8').split('\n').filter(l=>/^(at |time |reload |losses )/.test(l)).map(l=>l.replace(/wall ms \d+/,''));
+assert.equal(lines('same').length,18);
+assert.deepEqual(lines('same'),lines('baseline'));
+console.log('Stocks, deliveries, consumption, production, searches, losses, reload population, time and random state match.');

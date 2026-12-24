@@ -1,0 +1,61 @@
+import {chromium} from 'playwright';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve,basename} from 'node:path';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+
+const dir='.play/pace323',input=readFileSync('.play/trade-dec24/late52.json','utf8');
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const label of process.argv.slice(2)){
+  const root=resolve(dir);
+  const html=readFileSync(root+'/static/index.html','utf8');
+  const server=createPlayServer(root,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  try{
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180));});
+   assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(root));
+   await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+   await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;
+    sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },input);
+   const button=name=>page.getByRole('button',{name,exact:true});
+   const read=()=>page.evaluate(()=>{
+    const g=window.__engine.game,s=g.state;
+    return {auto:s.autoWorkEnabled,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),walls:s.buildings.filter(b=>b.team===0&&['gate','palisade','stonewall'].includes(b.type)).length,clearing:s.units.filter(u=>u.sitePreparationId!==undefined).length,errors:g.simulationErrors};
+   });
+   page.setDefaultTimeout(60000);
+   await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-start=continue]').click();
+   await page.locator('.hw-start').waitFor({state:'detached'});
+   if(!(await read()).paused)await button('Pause').click();
+   const start=await read();
+   console.log(label,'initial',JSON.stringify(start));
+   assert.equal(start.pop,323);
+   await page.evaluate(()=>window.__engine.game.setAutoWork(true));
+   await button('Sixteen times speed').click();
+   if((await read()).paused)await button('Resume').click();
+   await page.waitForTimeout(6000);
+   const warm=await read();assert.equal(warm.speed,16);assert.equal(warm.auto,true);
+   await page.evaluate(()=>window.__engine.profile.reset());
+   await page.waitForTimeout(15000);
+   const {drawn,stages,scheduling}=await page.evaluate(()=>window.__engine.profile.report());
+   const end=await read();
+   console.log(label,JSON.stringify({warm,end,drawn,simulation:stages.simulation,scene:stages.scene,draw:stages.draw,errors}));
+   writeFileSync(dir+'/'+label+'-stages.json',JSON.stringify({warm,end,drawn,stages,scheduling},null,2));
+   await page.screenshot({path:dir+"/"+label+".jpg",quality:86});
+   assert.ok(drawn.simRate>0&&end.time>warm.time);
+   assert.deepEqual(end.errors,[]);assert.deepEqual(errors,[]);
+  }finally{
+   await page.close();
+   server.closeAllConnections();server.close();
+  }
+ }
+}finally{await browser.close();}

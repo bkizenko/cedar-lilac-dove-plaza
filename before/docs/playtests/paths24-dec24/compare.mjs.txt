@@ -1,0 +1,21 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const read=name=>readFileSync('.play/paths24/'+name,'utf8');
+const lines=name=>read(name+'.log').split('\n').filter(line=>/^(seed |at |results |reload |losses )/.test(line)).map(line=>line.replace(/wall ms \d+ /,'').replace(/"buildMs":[^,}]+/,'"buildMs":0'));
+const base=lines('base'),changed=lines('changed');
+assert.equal(base.length,15);
+assert.deepEqual(changed,base);
+for(const seed of [-1173128550,7,42]){
+ const rows=label=>JSON.parse(read(label+seed+'.json')).map(({ms,...r})=>r);
+ const a=rows('base'),b=rows('changed');
+ assert.ok(a.length>0);
+ assert.deepEqual(b,a);
+ const hits=a.filter(v=>v.hit).length,searches=a.length-hits;
+ const fails=a.filter(v=>!v.hit&&v.len<0).length;
+ console.log(seed,{requests:a.length,hits,searches,fails,revisions:new Set(a.map(v=>v.rev)).size});
+}
+console.log('All traced requests, path digests, shared search counts, stock events, losses, reload counts and final random states match. Timings omitted.');
+const samples=JSON.parse(read('speed.log').split('\n').find(l=>l.startsWith('updated ')).split('matched ')[1]);
+const [a,b]=samples;
+console.log('Alternating pairs faster',a.filter((n,i)=>b[i]<n).length,'of',a.length);
+for(const sample of samples)console.log('mean ms',sample.reduce((x,y)=>x+y)/sample.length);

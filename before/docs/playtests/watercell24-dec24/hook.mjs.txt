@@ -1,0 +1,9 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!/\/(indexedLocalWater|fishing)\.ts$/.test(url))return next(url,context);
+ const raw=readFileSync(new URL(url),'utf8');
+ const source=raw.replace(' let surface:number|null=null;', ' globalThis.probes?.(entries,x,z);let surface:number|null=null;')
+ .replace('export function fishingBank(g:Game,u:Unit,n:ResourceNode){','export function fishingBank(g:Game,u:Unit,n:ResourceNode){globalThis.bankDepth++;try{return measuredBank(g,u,n);}finally{globalThis.bankDepth--;}} function measuredBank(g:Game,u:Unit,n:ResourceNode){');
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

@@ -1,0 +1,52 @@
+seed 42 starting count 1000
+sites [["hearth",3529,220,-150],["hearth",3530,-25,-89],["hearth",3531,154,-281],["hearth",3533,263,-43],["hearth",3534,-7,-258],["hearth",3535,-112,-148],["hearth",3536,168,-325],["hearth",3537,8,22]]
+assigned {"at":12.27,"cook":[2727,-21,-92],"site":[3530,-25,-89],"meters":5,"closest":5}
+assigned {"at":38.93,"cook":[2700,214,-154],"site":[3529,220,-150],"meters":8,"closest":8}
+assigned {"at":39.47,"cook":[2543,119,-147],"site":[3531,154,-281],"meters":139,"closest":101}
+assigned {"at":40,"cook":[2556,113,-141],"site":[3534,-7,-258],"meters":168,"closest":108}
+assigned {"at":40,"cook":[2557,115,-141],"site":[3533,263,-43],"meters":178,"closest":106}
+assigned {"at":42.67,"cook":[2555,125,-151],"site":[3536,168,-325],"meters":179,"closest":95}
+assigned {"at":42.67,"cook":[2590,113,-131],"site":[3537,8,22],"meters":186,"closest":109}
+assigned {"at":44.27,"cook":[2558,117,-129],"site":[3535,-112,-148],"meters":230,"closest":105}
+assigned {"at":58.13,"cook":[2883,133,-267],"site":[3529,220,-150],"meters":146,"closest":25}
+assigned {"at":69.33,"cook":[2531,113,-15],"site":[3530,-25,-89],"meters":157,"closest":111}
+end {"time":96.53,"wood":4831,"fish":0,"fires":[[3529,1,false],[3530,1,false],[3531,1,false],[3533,1,false],[3534,1,false],[3535,1,false],[3536,1,false],[3537,1,false]],"projects":[[3564,"cookFish","carrying",2555,0],[3565,"cookFish","carrying",2590,0],[3566,"cookFish","carrying",2558,0],[3584,"cookMeat","carrying",2883,0],[3665,"cookFish","carrying",2531,0]]}
+received {"receipt/berries":50.0504905871788,"receipt/tubers":82.34511835967936,"receipt/fish":624,"receipt/grain":30,"production/cookedFish":8} reviews {"events":142,"ticks":180,"fish4":93,"fish24":4,"fish4WithHearth":93,"peak":29} meals {"required":3466.723326858272,"eaten":467.2802361847873,"raw":933.9645330662047,"risky":903.9647480565718}
+at 96.53333333333315 wall ms 24421 {"pop":998,"food":0,"wood":4831,"deliveredWood":5805,"deliveredFood":786.4,"readyReceived":140.4,"produced":8,"consumed":1074.36,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":82.66666666666653}]}
+reload 998 96.53333333333315 3058159359
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":82.66666666666653}]
+(node:57934) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed -1173128550 starting count 1000
+sites [["hearth",4271,-97,282],["hearth",4272,23,257],["hearth",4273,-322,199]]
+assigned {"at":10.67,"cook":[3374,31,147],"site":[4272,23,257],"meters":110,"closest":110}
+assigned {"at":10.67,"cook":[3566,-131,45],"site":[4273,-322,199],"meters":246,"closest":240}
+assigned {"at":48,"cook":[3285,-123,149],"site":[4271,-97,282],"meters":136,"closest":136}
+end {"time":96.53,"wood":6787,"fish":0,"fires":[[4271,1,false],[4272,1,false],[4273,1,false]],"projects":[[4278,"cookFish","carrying",3374,0],[4279,"cookFish","carrying",3566,0],[4311,"cookFish","working",3285,5.88]]}
+received {"receipt/fish":835,"receipt/berries":19.636221230044494,"receipt/tubers":43.17869364027206} reviews {"events":151,"ticks":180,"fish4":118,"fish24":10,"fish4WithHearth":118,"peak":32} meals {"required":3482.861601070815,"eaten":461.44500074341374,"raw":1138.946968955362,"risky":1138.946968955362}
+at 96.53333333333315 wall ms 21404 {"pop":999,"food":0,"wood":6787,"deliveredWood":8181,"deliveredFood":897.81,"readyReceived":62.81,"produced":0,"consumed":1201.76,"losses":[{"cause":"wildlife","count":1,"at":77.33333333333321}]}
+reload 999 96.53333333333315 784093610
+losses [{"cause":"wildlife","count":1,"at":77.33333333333321}]
+(node:57988) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+sites [["hearth",3869,243,-33],["hearth",3870,-17,37],["hearth",3871,118,-138],["hearth",3872,123,122],["hearth",3873,251,105],["hearth",3874,-32,-102],["hearth",3875,-148,8],["hearth",3876,175,-170],["hearth",3877,-36,148]]
+assigned {"at":31.47,"cook":[3375,229,110],"site":[3873,251,105],"meters":23,"closest":23}
+assigned {"at":32,"cook":[2895,84,-4],"site":[3870,-17,37],"meters":109,"closest":109}
+assigned {"at":33.07,"cook":[3142,-13,19],"site":[3875,-148,8],"meters":135,"closest":18}
+assigned {"at":33.07,"cook":[3720,177,-166],"site":[3876,175,-170],"meters":4,"closest":4}
+assigned {"at":33.6,"cook":[2887,79,-39],"site":[3871,118,-138],"meters":107,"closest":107}
+assigned {"at":35.2,"cook":[3212,96,-120],"site":[3869,243,-33],"meters":171,"closest":28}
+assigned {"at":36.27,"cook":[2897,73,-23],"site":[3872,123,122],"meters":153,"closest":108}
+assigned {"at":49.07,"cook":[2927,73,-25],"site":[3877,-36,148],"meters":205,"closest":109}
+assigned {"at":54.93,"cook":[3380,246,109],"site":[3873,251,105],"meters":7,"closest":7}
+assigned {"at":57.6,"cook":[2971,214,-32],"site":[3876,175,-170],"meters":143,"closest":29}
+assigned {"at":79.47,"cook":[3383,246,109],"site":[3873,251,105],"meters":7,"closest":7}
+end {"time":96.53,"wood":6508,"fish":0,"fires":[[3869,1,false],[3870,1,false],[3871,1,false],[3872,1,false],[3873,1,false],[3874,0,false],[3875,1,false],[3876,1,false],[3877,1,false]],"projects":[[3907,"cookFish","carrying",2897,0],[3989,"cookFish","carrying",2927,0],[3993,"cookFish","complete",null,16],[3995,"cookMeat","carrying",2971,0],[4005,"cookMeat","working",3383,15.6]]}
+received {"receipt/tubers":28.415717817290243,"receipt/fish":706,"production/cookedFish":12} reviews {"events":136,"ticks":180,"fish4":94,"fish24":2,"fish4WithHearth":94,"peak":25} meals {"required":3476.116698485353,"eaten":412.10235209948434,"raw":1061.9643110888517,"risky":1061.9643110888517}
+at 96.53333333333315 wall ms 29909 {"pop":992,"food":0,"wood":6508,"deliveredWood":7271,"deliveredFood":734.42,"readyReceived":40.42,"produced":12,"consumed":1102.38,"losses":[{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":1,"at":86.93333333333318},{"cause":"wildlife","count":1,"at":92.79999999999983}]}
+reload 992 96.53333333333315 2488659259
+losses [{"cause":"wildlife","count":1,"at":16.53333333333333},{"cause":"wildlife","count":1,"at":45.33333333333333},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":49.59999999999998},{"cause":"wildlife","count":1,"at":59.73333333333328},{"cause":"hunger","count":1,"at":82.1333333333332},{"cause":"hunger","count":1,"at":86.93333333333318},{"cause":"wildlife","count":1,"at":92.79999999999983}]
+(node:58014) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

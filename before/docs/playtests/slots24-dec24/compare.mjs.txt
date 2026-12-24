@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const rows=name=>readFileSync('.play/slots24/'+name+'.log','utf8').split('\n').filter(s=>/^(seed |scans |starts |busy |at |reload |losses )/.test(s)).map(s=>s.replace(/wall ms \d+ /,''));
+const a=rows('base'),b=rows('after');
+const outcomes=r=>r.filter(l=>!l.startsWith('scans '));
+assert.deepEqual(outcomes(a),outcomes(b));
+assert.equal(b.filter(l=>l.startsWith('reload ')).length,3);
+for(let i=0;i<b.length;i+=7){
+ const from=JSON.parse(a[i+1].slice(6)),to=JSON.parse(b[i+1].slice(6));
+ assert.equal(from.reviews,to.reviews);assert.equal(from.deliveries,to.deliveries);
+ const all=JSON.parse(b[i+2].slice(7)),cross=all.filter(x=>x.from!==x.to);
+ const noLocal=cross.filter(x=>x.local===0),busy=cross.filter(x=>x.local>0&&x.local===x.occupied);
+ console.log(b[i],JSON.stringify({starts:all.length,cross:cross.length,noLocal:noLocal.length,localBusy:busy.length,
+  crossCompleted:cross.filter(x=>x.end==='complete').length,allCompleted:all.filter(x=>x.end==='complete').length,
+  deliveryReviews:to.deliveries,localFullReviews:Number(b[i+3].split(' ')[1]),visitsBefore:from.people*2,visitsAfter:to.people}));
+}
+console.log('All starts, sampled busy events, stock changes, losses, reload counts and random states match.');

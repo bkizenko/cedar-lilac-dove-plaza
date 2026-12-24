@@ -1,0 +1,15 @@
+requested 16 Auto true population 1000
+{ popNow: 4398, isFoe: 258221, assign: 6433 } { hits: 54, searches: 1020, entries: 79, cells: 5075 }
+original 8263.738416000002 ms 4064901399
+strict write and reload 1000 91834.00000000041
+(node:46336) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 1000
+{ popNow: 4398, isFoe: 258221, assign: 6433 } { hits: 54, resumes: 110, searches: 1020, entries: 79, cells: 5075 }
+changed 8157.163875 ms 4064901399
+strict write and reload 1000 91834.00000000041
+(node:46340) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+b9e9325df27805f0b089ce82cfc90450c16b4913748d700f07b8dade7154fdf2
+ 2502000 original.json
+identical traces and saves

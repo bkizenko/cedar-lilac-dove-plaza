@@ -1,0 +1,9 @@
+/* Deeds panel (src/ui/achievements/AchievementsCard.tsx). Hearth tokens only. Text 14px+. */
+.hw-deeds{display:grid;gap:var(--hw-s2)}
+.hw-deeds h4{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
+.hw-deeds section{display:grid;gap:4px}
+.hw-deed{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22);opacity:.7}
+.hw-deed b{font-size:var(--hw-fs-s)}.hw-deed p{grid-column:1 / -1;margin:0;color:var(--hw-dim)}
+.hw-deed-state{color:var(--hw-dim)}
+.hw-deed.is-done{opacity:1}.hw-deed.is-done b{color:var(--hw-gold-2)}
+.hw-deed.is-shame.is-done b{color:var(--hw-text)}

@@ -1,0 +1,29 @@
+import {decodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/steady24/early.json','utf8')));
+g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const records=[],snapshots=[],lists=[],boards=new Map(),trees=new Map();
+let calls=0,kept=0,miss=0,scans=0,prev=null;
+globalThis.miss=()=>miss++;
+globalThis.keep=()=>kept++;
+globalThis.watch=(districts,home,snap,i,game)=>{
+ calls++;
+ if(!districts)return;
+ scans++;
+ if(!trees.has(snap.nodes))trees.set(snap.nodes,lists.push(snap.nodes.map(({x,z,id})=>({x,z,id})))-1);
+ if(!boards.has(districts))boards.set(districts,snapshots.push({halls:districts.halls,tree:trees.get(snap.nodes)})-1);
+ const index=boards.get(districts);
+ if(!prev||prev.index!==index||prev.home!==home.id){
+  prev={index,home:home.id,indices:[],marks:[...game.chopMarks]};
+  records.push(prev);
+ }
+ prev.indices.push(i);
+};
+for(let i=0;i<60;i++)g.step(1/30);
+console.log({calls,scans,kept,ignored:calls-kept,miss,runs:records.length,snapshots:snapshots.length,lists:lists.length});
+assert.deepEqual(g.simulationErrors,[]);
+assert.equal(calls-kept,780323);
+writeFileSync('.play/steady24/queries.json',JSON.stringify({records,snapshots,lists}));

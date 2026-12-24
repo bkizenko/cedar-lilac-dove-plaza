@@ -1,0 +1,35 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3062 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/peace24/bundle/static/local-play.html                           1.95 kB │ gzip:     0.91 kB
+.play/peace24/bundle/static/assets/autosave.worker-dUh-YA3y.js    3,667.32 kB
+.play/peace24/bundle/static/assets/simulation.worker-Cefg5q9h.js  4,007.97 kB
+.play/peace24/bundle/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/peace24/bundle/static/assets/HudSandbox-2MyqML07.css            8.25 kB │ gzip:     2.34 kB
+.play/peace24/bundle/static/assets/local-play-wIaPwoKJ.css          275.40 kB │ gzip:    52.84 kB
+.play/peace24/bundle/static/assets/saveStore-BybVHV4j.js              5.20 kB │ gzip:     2.00 kB
+.play/peace24/bundle/static/assets/table-cf5LvNTJ.js                  6.50 kB │ gzip:     2.74 kB
+.play/peace24/bundle/static/assets/createLucideIcon-BzGT1qpS.js       9.19 kB │ gzip:     3.61 kB
+.play/peace24/bundle/static/assets/BattleSandbox-D4P9gyuX.js          9.57 kB │ gzip:     4.35 kB
+.play/peace24/bundle/static/assets/HudSandbox-BOrd7qMN.js            14.35 kB │ gzip:     5.80 kB
+.play/peace24/bundle/static/assets/constants-J4JLq4aq.js             18.56 kB │ gzip:     7.16 kB
+.play/peace24/bundle/static/assets/civGenerator-DQ1WqrGu.js         158.54 kB │ gzip:    54.02 kB
+.play/peace24/bundle/static/assets/engine-BqkbJiET.js             1,070.32 kB │ gzip:   359.48 kB
+.play/peace24/bundle/static/assets/local-play-CJ1HbQ8B.js         2,707.03 kB │ gzip:   822.84 kB
+.play/peace24/bundle/static/assets/encounters-DX89Rz_s.js         3,850.23 kB │ gzip: 1,277.29 kB
+
+✓ built in 7.69s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: ./.play/peace24/bundle
+  entries: local-play-CJ1HbQ8B.js
+  main realm: 5 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Cefg5q9h.js: ok
+  worker autosave.worker-dUh-YA3y.js: ok
+bundle-smoke OK: 7 chunk(s) evaluated without a load-time exception.
+exit 0

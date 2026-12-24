@@ -1,0 +1,18 @@
+.ch-panel{display:grid;gap:10px;text-align:left;color:#f6e7cd;font-size:14px;line-height:1.4;padding:16px;border:1px solid #eccc852e;background:#211911da;border-radius:14px;min-width:0}
+.ch-panel .ch-row,.ch-panel .ch-caption{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.ch-panel .ch-caption{justify-content:space-between;color:#dacbb6;font-size:13px}
+.ch-panel .ch-row strong{font-size:21px;color:#ffe0a1;margin-right:auto}
+.ch-panel .ch-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px}
+.ch-panel button,.ch-panel select{background:#3a3028;border:1px solid #ddc38d42;padding:6px 9px;color:inherit;border-radius:7px;cursor:pointer;height:auto;min-width:0}
+.ch-panel button:disabled{opacity:.45}
+.ch-panel button[aria-pressed=true],.ch-panel button:hover{background:#53412b;border-color:#eac383}
+.ch-panel .ch-keys button{display:grid;text-align:left;font-size:12px;line-height:1.4}
+.ch-panel .ch-keys b{font-size:18px;font-variant-numeric:tabular-nums}
+.ch-panel .ch-plot{position:relative;margin:0 6px 0 46px;height:92px}
+.ch-plot>div{display:flex;flex-direction:column;justify-content:space-between;position:absolute;right:102%;height:100%;font-size:11px;color:#dbcaae}
+.ch-panel .ch-plot svg{display:block;width:100%;height:100%;cursor:crosshair}
+.ch-plot i{position:absolute;width:9px;height:9px;border:1px solid #fff2d9;border-radius:100%;transform:translate(-50%,-50%);pointer-events:none}
+.ch-panel input[type=range]{width:calc(100% - 38px);margin:0 0 0 38px;accent-color:#f2c172;cursor:pointer}
+.ch-panel small{color:#d0bfa8}
+.ch-panel ul{margin:0;padding:0 0 0 18px;list-style:disc}
+.ch-panel li{margin:3px 0}

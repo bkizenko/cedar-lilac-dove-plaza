@@ -1,0 +1,48 @@
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (5803.466442ms)
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3879.079451ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13118.39362
+
+✖ failing tests:
+
+test at scripts/post-defense-towns.test.mjs:37:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (5803.466442ms)
+  AssertionError [ERR_ASSERTION]: [[2820,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",177,52,5],[2821,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",176,52,5],[2823,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",180,48,4],[2824,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",169,53,11],[2825,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",169,51,8],[2827,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",161,52,11],[2829,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",180,46,5]]
+      at until (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:49:11)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:65:4)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-towns.test.mjs:37:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3879.079451ms)
+  AssertionError [ERR_ASSERTION]: [[2820,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",177,52,5],[2821,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",176,52,5],[2823,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",180,48,4],[2824,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",169,53,11],[2825,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",169,51,8],[2827,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",161,52,11],[2829,2792,"worker","food","move","Defense horn — walking to the cache to take an available weapon",180,46,5]]
+      at until (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:49:11)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-towns.test.mjs:65:4)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

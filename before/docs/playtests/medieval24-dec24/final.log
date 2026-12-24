@@ -1,0 +1,36 @@
+Industry ["Lumber Camp","Crafting shelter","Quarry","Bloomery yard","Smithy","Wheelwright","Weaving hall","Dye house","Mint","Mason's yard","Guild hall","Fulling mill","Blast forge","Food and skin drying rack","Tanning yard","Clothing shelter","Pottery shelter","Pottery kiln"] {"count":18,"bad":[]}
+tile Guild hall {"text":"Guild hall\n110\n110","inside":true}
+tile Fulling mill {"text":"Fulling mill\n80\n50","inside":true}
+tile Blast forge {"text":"Blast forge\n80\n140\n6","inside":true}
+overlap []
+tray [ 240, 249, 0, 0, 0 ]
+Village ["Hut","Timber home","Frontier outpost","Town Hall","Storehouse","Timber bridge","Moot hall","Public baths","Theatre","Fountain house","Schoolhouse","Hospital","Harbour light","Monastery","Inn","Stone Cairn","Well","Cistern","Aqueduct","Canal"] {"count":20,"bad":[]}
+tile Monastery {"text":"Monastery\n90\n160","inside":true}
+tile Inn {"text":"Inn\n100\n60","inside":true}
+overlap []
+tray [ 240, 249, 0, 0, 0 ]
+Food ["Plant field","Animal pen","Fishing Dock","Saltworks","Raised granary","Great barn","Cooking hearth","Threshing floor","Grinding stone","Stone bread oven","Smokehouse","Butcher and skin yard","Snare","Hen house","Sacred grove","Watermill","Windmill"] {"count":17,"bad":[]}
+tile Great barn {"text":"Great barn\n130\n60","inside":true}
+overlap []
+tray [ 240, 249, 0, 0, 0 ]
+Defense ["Barracks","Palisade","Timber gate","Defensive trench","Watchtower","Bell tower","Armoury"] {"count":7,"bad":[]}
+tile Bell tower {"text":"Bell tower\n50\n110","inside":true}
+tile Armoury {"text":"Armoury\n80\n90\n4","inside":true}
+overlap []
+tray [ 240, 249, 0, 0, 0 ]
+henhouse "Hen house\n\n6 hens, 8 eggs to fetch. No fence: a fox may come.\n\n137\nContact & orders\nCondition 100%\nMaintenance\nRecycle building\n137 idle · cycle to them (I)\nExplore (X)"
+workshop "Crafting shelter\n\nThree shared benches instead of one at a hall, 25% faster hands-on work, and shorter simple-equipment recipes. Practical copper trials also need this shelter.\n\n137\nContact & orders\nWorkshop inventory\n\n0 / 3 benches · 0 / 3 batch slots · +25% equipment work\n\nLoca"
+workshop {"count":14,"bad":[]} {"count":16,"bad":[]}
+hearth "Cooking hearth\n\nCook raw meat and fish with firewood. When lit, nearby villagers can warm up.\n\n137\nContact & orders\nWorkshop inventory\n\n0 / 1 benches · 0 / 1 batch slots\n\nLocal store · inputs 0/3 · output 0/3\n\nMake\n27 recipes\nStone hoe\n48s\n+25% cultivation · +10% harvest speed\n3 "
+hearth {"count":25,"bad":[]} {"count":27,"bad":[]}
+smithy "Smithy\n\nForges nails and iron tools. Nails make building work a quarter faster.\n\n137\nContact & orders\nWorkshop inventory\n\n0 / 1 batch slots\n\nLocal store · inputs 0/0 · output 0/2\n\nMake\n3 recipes\nForge iron nails ×24\n45s\n2 usable iron · 1 charcoal\n−\n+\nMake 1\nRepeat or keep in stoc"
+smithy {"count":3,"bad":[]} {"count":3,"bad":[]}
+order [
+  {
+    recipe: 'forgeNails',
+    site: 3588,
+    plan: { mode: 'batches', amount: 1, priority: 1 }
+  }
+]
+errors []
+exit 0

@@ -1,0 +1,197 @@
+/* Hearth glanceable-state layer (docs/UIUX_PROPOSAL.md phases 2 and 3): supply meters, priority stack, world pins, map overlays, Help.
+   Separate from hearth.css so parallel panels do not collide. Same size floor: text 16px+, control icons 24px+, hit targets 48px. */
+
+/* ---------- top bar: supply meters ---------- */
+.hw-supply-cell{position:relative;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;height:64px;padding:0 var(--hw-s3)}
+.hw-supply-row{display:flex;align-items:center;gap:var(--hw-s2)}
+.hw-supply-row b{font-size:var(--hw-fs-l)}
+.hw-trend{display:inline-grid;place-items:center;flex:none;line-height:0;color:var(--hw-dim)}
+.hw .hw-supply-cell .hw-trend svg{width:24px;height:24px;stroke-width:3}
+.hw-trend.tr-up{color:var(--hw-good)}.hw-trend.tr-down{color:var(--hw-warn)}.hw-trend.tr-flat{opacity:.7}
+.hw-meter-s{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,236,190,.14);overflow:hidden}
+.hw-meter-s i{display:block;height:100%;border-radius:4px;background:var(--hw-good)}
+.hw-meter-s.is-none{background:transparent;box-shadow:none}
+.hw-supply-cell.s-low .hw-meter-s i,.hw-supply-cell.is-warn .hw-meter-s i{background:var(--hw-warn)}
+.hw-supply-cell.s-critical .hw-meter-s i{background:var(--hw-bad)}
+.hw-supply-cell.s-critical b{color:var(--hw-bad)}
+.hw-supply-cell.s-critical .hw-meter-s{box-shadow:inset 0 0 0 1px rgba(244,162,135,.6)}
+
+/* ---------- priority stack ---------- */
+.hw-prio{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 176px - 330px);align-content:start}
+.hw-note.hw-crit{background:#f7dccd;border-left:10px solid #c8563a;border-color:#c8563a;box-shadow:0 2px 0 rgba(0,0,0,.35),0 10px 26px rgba(0,0,0,.45)}
+.hw-note.hw-crit .hw-medal{background:#c8563a;color:#fff7ea;border-color:#8c3a24}
+.hw-note.hw-crit .hw-note-main b{font-size:var(--hw-fs-m);white-space:nowrap;-webkit-line-clamp:1}
+.hw-note.hw-crit .hw-chip{background:#c8563a;color:#fff7ea;border-color:#8c3a24;font-weight:800;font-size:var(--hw-fs-m)}
+@media (prefers-reduced-motion:no-preference){.hw-note.hw-crit .hw-medal{animation:hw-pulse 1.6s ease-in-out infinite}}
+@keyframes hw-pulse{50%{transform:scale(1.08)}}
+.hw-chiprow{justify-self:end;max-width:100%;pointer-events:auto;display:flex;flex-wrap:wrap;gap:var(--hw-s2);padding:var(--hw-s2);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow)}
+.hw-chip-btn{min-height:var(--hw-hit);min-width:var(--hw-hit);justify-content:center;cursor:pointer;color:var(--hw-text);font-weight:750}
+.hw-chip-btn:hover{background:rgba(255,236,190,.18)}
+.hw-chip-btn.t-bad{color:var(--hw-bad)}.hw-chip-btn.t-warn{color:var(--hw-warn)}
+/* Colour-blind safe: severity also reads from shape. Bad chips get a heavy double edge, warnings a dashed one; bad/good news cards a triangle or tick mark. */
+.hw-chip-btn.t-bad{border-style:double;border-width:3px}.hw-chip-btn.t-warn{border-style:dashed}
+.hw-note.n-bad .hw-note-main b::before{content:'\25B2\00a0';font-size:.8em}
+.hw-note.n-good .hw-note-main b::before{content:'\2713\00a0'}
+.hw-info{transition:opacity 1s linear}
+.hw-info.is-fading{opacity:0}
+/* Loss reads as loss: muted, desaturated, a grey edge with a cross mark, and a slow fade (no burst, no gold). */
+.hw-note.n-loss{border-left-color:#8d8f96;background:linear-gradient(0deg,rgba(28,28,34,.55),rgba(28,28,34,.55)),var(--hw-panel,#2a241c);filter:saturate(.55)}
+.hw-note.n-loss .hw-note-main b{font-weight:600;letter-spacing:.01em}
+.hw-note.n-loss .hw-medal{opacity:.75}
+.hw-note.n-loss .hw-note-main b::before{content:'\271D\00a0';opacity:.8}
+.hw-info.n-loss{transition:opacity 4s ease-out}
+
+/* ---------- world pins and edge arrows ---------- */
+.hw-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hw-pin{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:none;will-change:transform}
+.hw-pin-ring{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:3px dashed var(--hw-warn);background:rgba(242,199,107,.12);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.hw-pin.is-crit .hw-pin-ring{border-color:var(--hw-bad);background:rgba(244,162,135,.14)}
+.hw-pin-chip{visibility:var(--pin-chip-visible,visible);position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 38px - var(--lift,0px))) translate(var(--avoid-x,0px),var(--avoid-y,0px));display:inline-flex;align-items:center;gap:6px;min-height:var(--hw-hit);padding:0 12px;border-radius:999px;pointer-events:auto;cursor:pointer;background:var(--hw-wood-800);color:var(--hw-text);border:3px solid var(--hw-warn);box-shadow:0 2px 0 rgba(0,0,0,.4),0 8px 18px rgba(0,0,0,.45);font-size:var(--hw-fs-m);font-weight:800;white-space:nowrap}
+.hw-pin.is-crit .hw-pin-chip{border-color:var(--hw-bad)}
+.hw-pin-chip svg{width:26px;height:26px}
+.hw-pin:focus-visible .hw-pin-chip{outline:3px solid var(--hw-gold-2);outline-offset:2px}
+/* The arrow replaces the icon in its slot, keeping the measured label width. */
+.hw-pin-arrow{display:none;flex:none;width:26px;height:26px;transform:rotate(var(--pin-angle,0rad));line-height:0;color:var(--hw-text);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+.hw-pin.is-crit .hw-pin-arrow{color:var(--hw-bad)}.hw-pin:not(.is-crit) .hw-pin-arrow{color:var(--hw-warn)}
+.hw-pin-arrow svg{width:26px;height:26px;stroke-width:3.5}
+.hw-pin.is-edge .hw-pin-ring,.hw-pin.is-edge .hw-pin-chip>svg{display:none}
+.hw-pin.is-edge .hw-pin-chip{transform:translate(-50%,-50%) translate(var(--avoid-x,0px),var(--avoid-y,0px))}
+.hw-pin.is-edge .hw-pin-arrow{display:block}
+
+/* ---------- minimap layers ---------- */
+.hw-map-frame{position:relative}
+.hw-map-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.hw-overlays{display:flex;gap:var(--hw-s2);justify-content:space-between}
+.hw-overlays .hw-btn{width:var(--hw-hit);height:var(--hw-hit);flex:1 1 var(--hw-hit);max-width:68px}
+.hw-overlays .hw-btn.is-on,.hw-overlays .hw-btn.is-on:hover:not(:disabled){background:var(--hw-gold);color:var(--hw-gold-ink);border-color:var(--hw-gold-2)}
+.hw-overlays .hw-btn svg{width:26px;height:26px}
+/* The key is a sibling of the canvas so all map pixels stay draggable. */
+.hw .hw-map-resource-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;container-type:inline-size}
+.hw .hw-map-resource-key button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:var(--hw-hit);padding:2px;border:1px solid var(--hw-line);border-radius:7px;background:var(--hw-wood-900);font-size:var(--hw-fs);line-height:1.2;font-weight:600;cursor:pointer}
+.hw-map-resource-key i{flex:none;width:8px;height:8px;box-shadow:0 0 0 1px #ffefd177}
+.hw-map-resource-key i[data-size="2"]{width:11px;height:11px}
+.hw .hw-map-resource-key button:hover{border-color:var(--hw-gold)}
+.hw .hw-map-resource-key button[aria-pressed=true]{border-color:var(--hw-gold);color:var(--hw-gold-2);background:var(--hw-wood-600);text-decoration:underline;text-underline-offset:3px}
+.hw .hw-map-resource-key button:focus-visible{outline:2px solid var(--hw-gold-2);outline-offset:0}
+.hw .hw-map:has(.hw-map-resource-key){max-height:max(150px,calc(100dvh - 184px));overscroll-behavior:contain}
+/* Leave room for the clock and news when the key and neighbours are both open. */
+@media(min-width:761px){
+ .hw .hw-mapdock .hw-map:has(.hw-map-resource-key){max-height:max(150px,calc(100dvh - 224px))}
+ .hw:has(.hw-mapdock .hw-map-resource-key) .hw-top-right .hw-notes{max-height:max(56px,calc(100dvh - 284px - var(--hw-mapdock-h)));padding-bottom:0}
+}
+@container (max-width:255px){.hw .hw-map-resource-key button{flex-direction:column;gap:3px}}
+
+/* Full screens: a tall body must scroll, never squash the header and tab row (seen on the Help tab). */
+.hw-screen .hw-screen-head,.hw-screen .hw-screen-tabs{flex:none}
+.hw-screen .hw-screen-body{min-height:0}
+
+/* ---------- Help ---------- */
+.hw-help{display:grid;gap:var(--hw-s4)}
+.hw-help-note{display:flex;align-items:center;gap:var(--hw-s3);font-size:var(--hw-fs-m);color:var(--hw-dim)}
+.hw-help-card h3{display:flex;align-items:center;gap:var(--hw-s3);font-size:var(--hw-fs-l);margin-bottom:var(--hw-s3)}
+.hw-help-card dl{display:grid;gap:var(--hw-s2);margin:0}
+.hw-help-card dl>div{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:var(--hw-s3);align-items:center}
+.hw-help-card dt{display:flex;flex-wrap:wrap;gap:6px}
+.hw-help-card dd{margin:0;font-size:var(--hw-fs)}
+.hw-help kbd{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:36px;padding:0 10px;border-radius:8px;background:var(--hw-parch);color:var(--hw-ink);border:1px solid rgba(43,32,22,.4);border-bottom-width:3px;font:750 var(--hw-fs)/1 var(--font-sans)}
+
+/* ---------- paused cue ---------- */
+.hw-time-icon{position:relative}
+.hw-time-pause{display:none}
+.hw .hw-time-icon .hw-time-pause{width:24px;height:24px}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+ .hw-supply-cell{height:60px;padding:0 4px;gap:2px}
+ .hw-supply-row{gap:3px}
+ .hw .hw-supply-cell .hw-supply-row>svg{width:26px;height:26px}
+ .hw-supply-row b{font-size:var(--hw-fs-m)}
+ .hw-supply-cell .hw-trend{position:absolute;right:2px;bottom:3px}
+ .hw-supply-cell.has-trend .hw-meter-s{margin-right:28px}
+ .hw .hw-supply-cell .hw-trend svg{width:24px;height:24px}
+ .hw-res li{flex:1 0 auto}
+ .hw-supply-cell{width:100%}
+ .hw-prio{left:64px;right:8px;width:auto}
+ .hw-note.hw-crit .hw-note-main b{white-space:normal;-webkit-line-clamp:2}
+ .hw-help-card dl>div{grid-template-columns:max-content 1fr;gap:var(--hw-s2)}
+ .hw-help-card dt{min-width:0}
+ .hw-overlays .hw-btn{max-width:none}
+
+ /* Build tray: four tiles to a row, snap to whole rows so nothing is cut in half, and every category tab stays reachable. */
+ .hw-tray .hw-tabs{overflow:visible}
+ .hw-tray .hw-tabs button{flex:0 0 auto;padding:0 12px;justify-content:center}
+ .hw-tray .hw-tabs button:not([aria-selected=true]) span{display:none}
+ .hw-tray .hw-tabs button[aria-selected=true]{flex:1 1 auto}
+ .hw-tiles>.game-tooltip-anchor{width:calc((100% - 24px)/4);min-width:76px;scroll-snap-align:start}
+ .hw-tiles .hw-tile{width:100%;padding:var(--hw-s2) 4px}
+ .hw-tiles{gap:var(--hw-s2) 8px;max-height:46dvh;scroll-snap-type:y proximity;scroll-padding-top:4px;padding-bottom:var(--hw-s3)}
+ .hw .hw-tile-icon{width:48px;height:48px}.hw .hw-tile-icon svg{width:30px;height:30px}
+ /* The pause button is already gold; the pill used to sit on the speed row. A small badge on the clock says it instead. */
+ .hw-paused{display:none}
+ .hw-time-pause{display:block;position:absolute;right:-6px;bottom:-6px;padding:2px;border-radius:50%;background:var(--hw-gold);color:var(--hw-gold-ink)}
+}
+.hw-pin-label{font-size:16px;font-weight:650;white-space:nowrap}
+
+/* Winter countdown chip: only while food will not last to the thaw. Icon + numbers + words, never colour alone. */
+.hw-winter{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border-radius:10px;border:2px solid var(--hw-line,#6b7a8a);background:rgba(20,28,38,.82);color:#e8f0f8;font:inherit;cursor:pointer}
+.hw-winter b{font-size:1.05em}.hw-winter span{font-size:.8em;opacity:.85}.hw-winter i{opacity:.5;font-style:normal}
+.hw-winter.s-low{border-color:#d9a441}.hw-winter.s-critical{border-color:#e0584b;box-shadow:0 0 0 2px rgba(224,88,75,.35)}
+
+/* First needs strip */
+.hw-firstneeds{align-items:center}.hw-fn-label{font-size:var(--hw-fs-s);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--hw-ink-dim,inherit);padding:0 var(--hw-s2)}
+
+/* no dashed ring around the pinned person; the chip alone marks a critical alert */
+.hw-pin-ring{display:none}
+.hw-pin:not(.is-crit){display:none}
+/* storage fullness meter: green under 60%, amber 60-90%, red from 90%, solid with a Full tag at 100% */
+.hw-meter-s{position:relative}
+.hw-supply-cell .hw-meter-s.st-green i{background:var(--hw-good)}
+.hw-supply-cell .hw-meter-s.st-amber i{background:var(--hw-warn)}
+.hw-supply-cell .hw-meter-s.st-red i{background:var(--hw-bad)}
+.hw-meter-s.is-full{box-shadow:inset 0 0 0 1px var(--hw-bad)}
+/* 'Full' on an 8px bar cannot meet the 16px text floor: the red rim, bar colour and tooltip show it; the word stays for screen readers. */
+.hw-meter-full{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-style:normal;pointer-events:none}
+@media (min-width:1101px) and (max-width:1500px){.hw-fn-label{display:none}}
+/* UI3 (BT5-3): the resource strip is capped by .hw-top-left (210 px of a 409 px scroll width at 1024, 459 of 596 at 1366) and clipped People,
+   Water and Stone. At 1500 px and below the strip keeps People, Food and Logs (People first); Stone, Water, Stability, Copper and Iron live in a "More"
+   popover under the strip. Wide screens show every cell and never show the More button. */
+.hw-res-more-li{display:none}
+.hw-top-left{position:relative}
+.hw-res.hw-res-pop{display:none}
+.hw-res-more{justify-content:center;padding:0 8px;min-width:44px}
+@media (max-width:1500px){
+ .hw-res-more-li{display:list-item}
+ .hw-res li.is-sec{display:none}
+ .hw-res li[data-resource="people"]{order:-1}
+ .hw-res.hw-res-pop{display:flex;position:absolute;left:0;top:calc(100% + 6px);z-index:45;flex-wrap:wrap;max-width:min(420px,calc(100vw - 24px))}
+ .hw-res-pop li:nth-child(n){order:0}
+}
+@media (min-width:761px) and (max-width:1100px){
+ /* the minimise chip and the flag name give way: the strip needs ~250 px for three cells and More */
+ .hw-top-left>.hw-fold-min{display:none}
+ .hw .hw-res .hw-supply-cell{padding:0 4px;gap:2px}
+ .hw .hw-res .hw-supply-cell .hw-supply-row>svg{width:22px;height:22px}
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-s)}
+ .hw .hw-res .hw-res-more{padding:0 6px;min-width:36px}
+}
+/* UI4 / BT9-2: overflow marker when more chips are wrong than fit; the row never grows past two lines of chips. */
+.hw-chip-more{min-height:var(--hw-hit);min-width:var(--hw-hit);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--hw-dim,#dccfae)}
+.hw-chiprow{max-height:calc(2 * var(--hw-hit,48px) + 3 * var(--hw-s2,8px) + 4px);overflow:hidden}
+
+.hw-res li[data-resource="stability"] svg{color:#b9d3a0}
+
+/* Keep the three primary values readable with four-digit stores and trends. */
+@media (min-width:761px) and (max-width:1500px){
+ .hw .hw-res .hw-supply-row{gap:4px}
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-m)}
+ .hw .hw-res .hw-supply-cell{padding:0 6px}
+ .hw .hw-res .hw-res-more{min-width:var(--hw-ctl-s)}
+ .hw .hw-res-pop{left:var(--hw-panel-left,88px)}
+}
+@media (min-width:761px) and (max-width:1100px){
+ .hw .hw-res .hw-supply-row b{font-size:var(--hw-fs-s)}
+ .hw .hw-res .hw-supply-cell{padding:0 4px}
+ .hw .hw-time{padding-inline:6px;gap:6px}
+ .hw .hw-time-text span{font-size:16px}
+ .hw .hw-era{padding-inline:6px;font-size:16px}
+}

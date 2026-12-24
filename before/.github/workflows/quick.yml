@@ -1,0 +1,37 @@
+name: quick
+# The type check and a short list of test files, for one lane. Put file names (scripts/x.test.mjs, one a line) in quick.txt,
+# commit, and push to claude/quick-<lane>. The answer lands on claude/check-results in quick-<lane>/<commit>.tsv.
+on:
+  push:
+    branches: ['claude/quick-*']
+permissions:
+  contents: write
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Type check and tests
+        run: |
+          mkdir -p out; : > out/r.tsv
+          npx tsc --noEmit > out/tsc.txt 2>&1 && echo "typecheck	ok" >> out/r.tsv || { echo "typecheck	FAILED" >> out/r.tsv; head -40 out/tsc.txt | sed 's/^/typecheck	/' >> out/r.tsv; }
+          cat > one.sh <<'S'
+          f="$1"; r=$(timeout 900 node --experimental-strip-types --no-warnings --import ./scripts/game-loader.mjs --test "$f" 2>&1); c=$?; n=$(basename "$f")
+          if [ $c -eq 0 ]; then echo "$n	ok	$(echo "$r" | grep -E '^# pass')"; elif [ $c -eq 124 ]; then echo "$n	TIMEOUT"; else echo "$n	FAILED"; echo "$r" | grep -A14 -E '^not ok' | head -60 | sed "s/^/$n	/"; fi
+          S
+          grep -vE '^\s*(#|$)' quick.txt | xargs -P 4 -I{} bash one.sh {} >> out/r.tsv || true
+          cat out/r.tsv
+      - name: Publish
+        run: |
+          D="quick-${GITHUB_REF_NAME#claude/quick-}"; mkdir -p "/tmp/r/$D"; cp out/r.tsv "/tmp/r/$D/${GITHUB_SHA::9}.tsv"
+          git config user.name Claude; git config user.email noreply@anthropic.com; git clean -fdq; git checkout -q -f .
+          for i in 1 2 3 4 5; do git fetch -q origin claude/check-results; git checkout -q -f -B claude/check-results origin/claude/check-results; cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D ${GITHUB_SHA::9}"; git push -q origin HEAD:claude/check-results && exit 0; sleep $((i*3)); done; exit 1

@@ -1,0 +1,13 @@
+{ team: 0, workers: 8, required: 2, ready: false }
+{ team: 0, workers: 50, required: 5, ready: false }
+{ team: 0, workers: 100, required: 10, ready: false }
+{ team: 0, workers: 300, required: 15, ready: false }
+{ team: 0, workers: 1000, required: 23, ready: false }
+{ team: 1, workers: 8, required: 2, ready: false }
+{ team: 1, workers: 50, required: 5, ready: false }
+{ team: 1, workers: 100, required: 10, ready: false }
+{ team: 1, workers: 300, required: 15, ready: false }
+{ team: 1, workers: 1000, required: 23, ready: false }
+(node:63659) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

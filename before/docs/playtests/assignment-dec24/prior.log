@@ -1,0 +1,29 @@
+.play/assignment2/1798084523870
+release { service: 'hearthwild-play', release: 'prior' }
+prior {
+  seed: -1173128550,
+  time: 61202.33333333333,
+  speed: 1,
+  paused: true,
+  pop: 265,
+  x: -128,
+  z: 152,
+  yaw: 1.12,
+  world: 1040,
+  errors: []
+}
+result {"drawn":{"samples":320,"meanMs":46.8625,"medianMs":44.20000000298023,"p95Ms":73.80000000074506,"p99Ms":91.79999999701977,"maxMs":101.19999999925494,"fps":21.33902373966391,"stalls":1,"speed":16,"measuredSeconds":14.996,"simSeconds":170.66666666651145,"simRate":11.380812661143734,"input":{"samples":0,"meanMs":0,"medianMs":0,"p95Ms":0,"p99Ms":0,"maxMs":0}},"simulation":{"samples":240,"meanMs":32.373750000152114,"p99Ms":64.90000000223517,"p95Ms":50.69999999925494,"maxMs":80.5},"scene":{"samples":240,"meanMs":7.4650000001148635,"p99Ms":40.80000000074506,"p95Ms":19.700000002980232,"maxMs":41.69999999925494},"draw":{"samples":240,"meanMs":3.0570833332215748,"p99Ms":3.899999998509884,"p95Ms":3.600000001490116,"maxMs":10.700000002980232}}
+{
+  seed: -1173128550,
+  time: 61440.19999999978,
+  speed: 16,
+  paused: true,
+  pop: 265,
+  x: -128,
+  z: 152,
+  yaw: 1.12,
+  world: 1040,
+  errors: []
+}
+prior errors []
+exit 0

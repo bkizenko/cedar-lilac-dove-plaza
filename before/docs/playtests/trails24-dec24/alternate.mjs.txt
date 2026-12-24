@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {deserialize} from 'node:v8';
+import * as changed from '../../src/game/navigation.ts';
+const queries=deserialize(readFileSync('.play/trails24/corpus.bin'));
+import * as old from './base.ts';
+function run(api,check){
+ const owner={};api.beginSharedRoutes(owner);
+ let grid,rev=0;
+ const start=performance.now();let cells=0,noPath=0;
+ for(const [g,w,s,t,b,c,p] of queries){
+  if(g!==grid){grid=g;rev++;}
+  const path=api.findSharedPath(owner,rev,g,w,s,t,b,c);
+  if(check)assert.deepEqual(path,p);
+  if(path)cells+=path.length;else noPath++;
+ }
+ return {ms:performance.now()-start,cells,noPath,stats:api.sharedRouteStats(owner)};
+}
+const rounds=[[],[]];
+for(const fn of [old,changed]){
+ console.log(fn===old?'original':'changed',queries.length,run(fn,true));
+}
+for(let i=0;i<6;i++){
+ const order=i%2?[1,0]:[0,1];
+ for(const k of order)rounds[k].push(Math.round(run([old,changed][k],false).ms));
+}
+for(const [i,a] of rounds.entries()){
+ const sorted=a.slice().sort((x,y)=>x-y);
+ console.log(i?'changed':'original',a,'median',(sorted[2]+sorted[3])/2,'mean',a.reduce((v,x)=>v+x)/a.length);
+}

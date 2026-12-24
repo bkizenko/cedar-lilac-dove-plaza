@@ -1,0 +1,174 @@
+diff --git a/scripts/local-auto-kitchen.test.mjs b/scripts/local-auto-kitchen.test.mjs
+index 30d7c58..f83b7cd 100644
+--- a/scripts/local-auto-kitchen.test.mjs
++++ b/scripts/local-auto-kitchen.test.mjs
+@@ -1,9 +1,9 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {Game} from '../src/game/sim.ts';
+-import {reviewAutomaticFoodProcessing} from '../src/game/cerealProcessing.ts';
++import {planPlayerCookingHearth,reviewAutomaticFoodProcessing} from '../src/game/cerealProcessing.ts';
+ import {foodInventory,readyFoodStock} from '../src/game/pantry.ts';
+-import {productionAI} from '../src/game/production.ts';
++import {beginProduction,productionAI} from '../src/game/production.ts';
+
+ function towns(){
+  const g=new Game();g.reset(42,10);g.enterIsland();
+@@ -50,3 +50,87 @@ test('a locked delivery worker cannot volunteer another cook, and an unfinished
+  assert.equal(batch.actorId,cook.id);
+  assert.equal(batch.workplace,far.id);
+ });
++
++function capitalWithoutFire(){
++ const {g,near,cook,far}=towns();
++ const [other,capital]=g.state.buildings;
++ g.state.settlements={capital:capital.id,halls:[{hall:other.id,charter:'town'}]};
++ g.state.buildings=g.state.buildings.filter(b=>b!==near);
++ const second=g.makeBld('hearth',-120,44,0);
++ second.y=4;g.state.buildings.push(second);
++ g.rebuildWalk();g.vision.fill(2);
++ Object.assign(g.tribe(0),{wood:40,stone:40,food:8,foodLots:{fish:8}});
++ const helper=g.spawnUnit('worker',1,36,0);
++ for(const u of [cook,helper]){
++  Object.assign(u,{homeHall:capital.id,order:'hold',jobLock:false,y:4,hunger:0});
++ }
++ for(let i=0;i<24;i++)g.spawnUnit('worker',-118,37+i*.1,0).homeHall=other.id;
++ assert.ok(beginProduction(g,'cookFish',far.id,cook.id));
++ assert.ok(beginProduction(g,'cookFish',second.id,helper.id));
++ assert.equal(foodInventory(g.tribe(0)).fish??0,0);
++ assert.ok(g.state.production.projects.every(p=>p.phase==='carrying'));
++ return {g,capital,near};
++}
++
++test('two paid trips from a hungry capital justify its first local hearth',()=>{
++ const {g,capital}=capitalWithoutFire();
++ const wood=g.tribe(0).wood,stone=g.tribe(0).stone;
++ const before=structuredClone(g.state.production.projects);
++ g.tribe(0).wood=0;
++ assert.equal(planPlayerCookingHearth(g),false);
++ g.tribe(0).wood=wood;
++ g.state.time+=1; // A real delivery can pay long before the ordinary backlog review.
++ assert.ok(planPlayerCookingHearth(g));
++ const fire=g.state.buildings.at(-1);
++ assert.equal(fire.type,'hearth');
++ assert.ok(Math.hypot(fire.x-capital.x,fire.z-capital.z)<=40.01);
++ assert.ok(fire.build<1);
++ assert.ok(g.tribe(0).wood<wood&&g.tribe(0).stone<stone);
++ assert.deepEqual(g.state.production.projects,before);
++ assert.equal(fire.plannedCost,undefined);
++ for(const p of before)assert.equal(g.state.units.find(u=>u.id===p.actorId).productionProjectId,p.id);
++ assert.equal(readyFoodStock(g.tribe(0)).units,0);
++ g.state.time+=30;
++ assert.equal(planPlayerCookingHearth(g),false);
++});
++
++test('distant batches respect manual control, existing local plans and actual supplies',()=>{
++ const {g,near}=capitalWithoutFire();
++ const skip=()=>{g.state.time+=30;assert.equal(planPlayerCookingHearth(g),false);};
++ g.state.autoWorkEnabled=false;skip();
++ g.state.autoWorkEnabled=true;g.state.placing='hut';skip();
++ g.state.placing=null;g.tribe(0).stone=0;skip();
++ g.tribe(0).stone=40;near.build=.2;near.planPaused=true;g.state.buildings.push(near);skip();
++ g.state.buildings.pop();g.state.production.projects[0].phase='returning';skip();
++});
++
++test('a first local hearth needs real territory, funding, current assignments and building authority',()=>{
++ const {g,capital}=capitalWithoutFire();
++ const s=g.state,t=g.tribe(0);
++ const skip=()=>{s.time+=30;assert.equal(planPlayerCookingHearth(g),false);};
++ s.founding=true;skip();s.founding=false;
++ s.weather='storm';skip();s.weather='clear';
++ s.fullAutonomy=true;
++ const hut=g.makeBld('hut',24,30,0);hut.build=.5;s.buildings.push(hut);
++ skip();s.buildings.pop();s.fullAutonomy=false;
++ const cooks=s.units.filter(u=>u.homeHall===capital.id);
++ const old=cooks[0].productionProjectId;
++ cooks[0].productionProjectId=undefined;skip();cooks[0].productionProjectId=old;
++ cooks[0].homeHall=s.settlements.halls[0].hall;skip();cooks[0].homeHall=capital.id;
++ t.food=1e5;t.foodLots={provisions:t.food};skip();t.food=0;t.foodLots={};
++ g.vision.fill(0);skip();g.vision.fill(2);
++ const assess=g.siteAssessment.bind(g);
++ s.slopeModel='graded';
++ g.siteAssessment=(...args)=>({...assess(...args),ok:true,issue:null,tier:'moderate',extraWood:3,extraStone:5});
++ t.stone=8;skip();t.stone=9;t.wood=6;skip();
++ t.wood=7;s.time+=6;
++ assert.ok(planPlayerCookingHearth(g));
++ assert.equal(t.wood,0);assert.equal(t.stone,0);
++ assert.equal(s.buildings.at(-1).plannedCost,undefined);
++});
++
++test('outlying hearths still count against the shared population ceiling',()=>{
++ const {g,capital}=capitalWithoutFire();
++ g.state.units=g.state.units.filter(u=>u.homeHall===capital.id);
++ assert.equal(planPlayerCookingHearth(g),false);
++});
+diff --git a/src/game/cerealProcessing.ts b/src/game/cerealProcessing.ts
+index 9fad874..51d4a05 100644
+--- a/src/game/cerealProcessing.ts
++++ b/src/game/cerealProcessing.ts
+@@ -7,6 +7,9 @@ import {urgentFoodResponse} from './foodGuard';
+ import{rivalCerealJobLimit}from'./rivalGrowth';
+ import {productionFuelAvailable} from './mealFuel';
+ import {autoMayStartBuilding,STEADY_STATE_FOOD_FLOOR} from './autoScope';
++import {BUILDINGS} from './constants';
++import {aisleQuote} from './forces/buildings';
++import {siteReachable} from './settlements/siteReach';
+ import {millIssue} from './millPower';
+ import type{Game}from'./sim';import type{Unit,Building}from'./types';
+ import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
+@@ -171,11 +174,55 @@ export function holdExtraHearths(g:Game,count:number,pop:number){
+  if(count<Math.max(2,1+Math.floor(pop/10))||reserveSeconds(g,0)>=FAM9_HOLD_RESERVE)return false;
+  return g.state.buildings.some(b=>b.team===0&&b.type==='hearth'&&b.hp>0&&g.finished(b)&&occupiedProductionSlots(g,b)<productionSlots(b));
+ }
++// A town can have no raw stock precisely because its cooks are carrying
++// paid batches elsewhere. Check on the meal cadence while supplies last.
++const capitalReviews=new WeakMap<Game['state'],number>();
++function planFirstCapitalHearth(g:Game){
++ const s=g.state,capital=s.settlements?.capital,t=g.tribe(0),d=BUILDINGS.hearth;
++ if(capital===undefined||!s.settlements?.halls.length||s.placing||s.founding||s.weather==='storm'||
++    !s.production?.projects.length||t.wood<d.wood||t.stone<d.stone||(capitalReviews.get(s)??-Infinity)>s.time)return false;
++ capitalReviews.set(s,s.time+CEREAL_RULES.reviewSeconds);
++ const halls=s.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='townhall'&&g.finished(b));
++ const hall=halls.find(b=>b.id===capital);
++ if(!hall||halls.length<2)return false;
++ const fires=s.buildings.filter(b=>b.team===0&&b.hp>0&&b.type==='hearth');
++ if(!fires.length||fires.some(b=>territoryHall(halls,b)===hall))return false;
++ const remote=new Set(fires.filter(b=>g.finished(b)&&!b.plannedCost).map(b=>b.id));
++ const paid=new Map<number,number>();
++ for(const p of s.production.projects){
++  if(p.team===0&&p.phase==='carrying'&&remote.has(p.workplace)&&p.actorId!==null&&productionFoodOutput(p)>0)
++   paid.set(p.actorId,p.id);
++ }
++ if(paid.size<2)return false;
++ let people=0,cooks=0;
++ for(const u of s.units)if(u.team===0&&u.hp>0&&!u.prisoner){
++  people++;
++  if(u.homeHall===capital&&u.productionProjectId!==undefined&&paid.get(u.id)===u.productionProjectId)cooks++;
++ }
++ if(cooks<2||fires.length>=autoHearthCap(people,hearthBacklog(g),FAM6_RULES.cookSlots)||
++    reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR)return false;
++ const posts=aisleQuote(g,'hearth',d.w,d.d,0)?.wood??0;
++ for(let r=7;r<=40;r+=3)for(let k=0;k<16;k++){
++  const a=k/16*Math.PI*2,x=hall.x+Math.cos(a)*r,z=hall.z+Math.sin(a)*r;
++  if(!g.exploredAt(x,z)||territoryHall(halls,{x,z})!==hall||g.placementIssue('hearth',x,z,0))continue;
++  const grade=s.slopeModel==='graded'?g.siteAssessment('hearth',x,z,d.w,d.d):null;
++  if(t.wood<d.wood+posts+(grade?.extraWood??0)||t.stone<d.stone+(grade?.extraStone??0)||
++     !siteReachable(g,hall,{x,z}))continue;
++  if(!g.placeBuilding('hearth',x,z,0))return false;
++  g.banner('Cooks are carrying meals to other towns. A hearth is planned by the capital.',4);
++  return true;
++ }
++ return false;
++}
+ export function planPlayerCookingHearth(g:Game){
+  if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy||reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
+  // MAN2 / BT9-6: with Auto off, shared-routes worlds still plan the cooking hearth: a manual village sat at 19-20 people for 1400 s beside 1000+ raw fish on three hearths.
+  const flow=g.state.worldOptions?.flowFieldVersion===1;
+  if(g.state.autoWorkEnabled===false&&!flow||g.state.ended||!g.tribe(0)?.alive)return false;
++ if(flow&&g.state.autoWorkEnabled===true&&planFirstCapitalHearth(g)){
++  hearthReviews.set(g.state,g.state.time+AUTO_HEARTH_RULES.reviewSeconds);
++  return true;
++ }
+  if((hearthReviews.get(g.state)??-Infinity)>g.state.time)return false;hearthReviews.set(g.state,g.state.time+AUTO_HEARTH_RULES.reviewSeconds);
+  const R=AUTO_HEARTH_RULES,mine=g.state.buildings.filter(b=>b.team===0&&b.hp>0),hearths=mine.filter(b=>b.type==='hearth');
+  // One cook per hearth slot: a growing village with a backlog of uncooked food gets another hearth, one at a time, up to a few.

@@ -1,0 +1,93 @@
+# Graphics, terrain and animation
+
+Research snapshot of 21 December 2026 · 8 requested repositories and 2 additional candidates
+
+**Keep Three.js and the existing simulation-driven animation.** First investigate visible detail changes during zoom and whether terrain picking stalls the pointer. Batch rigid building details only if the full frame shows a draw-call bottleneck. Worker scheduling and distant terrain simplification have higher correctness costs. Asset conversion has little benefit until there are imported assets.
+
+Each entry links a license, sampled upstream commit, test file and issue. The commit dates show activity in the repository, and the sampled revisions can differ from installed releases. Tests were read, not executed. Issue status records a report at review time. An open report alone cannot establish a defect in this game. Approximate weekly counts are cached npm listing snapshots observed during review. They include automated downloads and do not measure players or unique developers. No upstream code or art was imported. Review notices and asset rights separately before redistribution.
+
+## 1. mrdoob/three.js — retain the current renderer
+
+[MIT](https://github.com/mrdoob/three.js/blob/4ce9a10145779c844d6c25c65c9c02a2e5fb81ea/LICENSE) · [4ce9a101](https://github.com/mrdoob/three.js/commit/4ce9a10145779c844d6c25c65c9c02a2e5fb81ea) 2026-12-21 · [Tests](https://github.com/mrdoob/three.js/blob/4ce9a10145779c844d6c25c65c9c02a2e5fb81ea/test/unit/src/objects/BatchedMesh.tests.js) · [Issue 35087](https://github.com/mrdoob/three.js/issues/35087) (open)
+
+[BatchedMesh](https://github.com/mrdoob/three.js/blob/4ce9a10145779c844d6c25c65c9c02a2e5fb81ea/src/objects/BatchedMesh.js) packs different geometries into shared buffers. It validates matching attribute sizes and normalization and reserves vertex, index and instance capacity. Camera-based culling happens during rendering. Explicitly hiding an instance can also remove its shadow, the scenario in the issue above. The tests exercise capacity changes and reuse of freed IDs. [three on npm](https://www.npmjs.com/package/three) showed about 38 million weekly downloads.
+
+Hearthwild locks Three.js 0.185.1 in [package-lock.json](../../package-lock.json). [world.ts](../../src/scene/world.ts) already tracks instance owners and [instanceCapacity.ts](../../src/scene/instanceCapacity.ts) handles growth. If measured submission cost is high, batch only rigid props with compatible materials and layouts from [carvedBuildingLayer.ts](../../src/scene/carvedBuildingLayer.ts). Keep the existing character path. Delete and replace a house, pick each prop and pan past a long shadow. Verify that recycled slots select the new owner and that offscreen casters can still shade visible ground. Keep undiscovered content out of both passes.
+
+## 2. gkjohnson/three-mesh-bvh — conditional picking experiment
+
+[MIT](https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/LICENSE) · [37ea8d77](https://github.com/gkjohnson/three-mesh-bvh/commit/37ea8d772c9260e73df9f9731a4935d6b015836d) 2026-12-16 · [Tests](https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/test/MeshBVH.test.js) · [Issue 879](https://github.com/gkjohnson/three-mesh-bvh/issues/879) (open)
+
+[ExtensionUtilities](https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/utils/ExtensionUtilities.js) dispatches raycasts to a geometry's bounds tree or the regular implementation. [MeshBVH](https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/core/MeshBVH.js) supports indirect storage, nearest-hit queries and refitting bounds. The tests cover groups, bounds and raycasts, including unsupported interleaved indices. The index-update issue makes topology changes a separate case from moved vertices. [three-mesh-bvh](https://www.npmjs.com/package/three-mesh-bvh) showed about 7.1 million weekly downloads.
+
+Time the ordered pick paths in [world.ts](../../src/scene/world.ts) first. Restrict an experiment to a static ground mesh with a local raycast override. Use nearest-hit only when the consumer accepts the first triangle. A tree over CPU positions cannot see shader displacement. Preserve bank, excavation and bridge handling, and leave units on their existing path. Refit fixed connectivity, rebuild after index edits and dispose on terrain replacement. Replay identical rays at a ridge, bridge and fresh cut. Reject any wrong target even if p95 time improves. Record build time and retained bytes as well.
+
+## 3. zeux/meshoptimizer — reserve for offline geometry
+
+[MIT](https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/LICENSE.md) · [67a14bf4](https://github.com/zeux/meshoptimizer/commit/67a14bf4845963b35b67f857234ab3baf62260d9) 2026-12-13 · [Tests](https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/demo/tests.cpp) · [Issue 1100](https://github.com/zeux/meshoptimizer/issues/1100) (closed)
+
+The [simplification API](https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/src/meshoptimizer.h) supports attribute weights and locked borders. Relative error depends on mesh scale, and simplification can stop before the requested triangle count. The C++ tests include stuck cases. The closed cluster issue discusses narrow strips at UV seams. The related [gltfpack CLI](https://www.npmjs.com/package/gltfpack) showed about 135,000 weekly downloads. The integration in section 4 is direct evidence of downstream use.
+
+The lockfile already contains meshoptimizer 1.1.1 as a transitive development dependency of the Three types. That gives no reason to ship runtime simplification. If authored vessel or garment meshes arrive, generate distant variants offline. Compare achieved counts, silhouettes, painted UV borders and hand contact at play scale. Protect shared edges. Keep gameplay ground, shorelines and collision geometry unchanged.
+
+## 4. donmccurdy/glTF-Transform — defer the asset pipeline
+
+[MIT](https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/LICENSE.md) · [c5cfdeb0](https://github.com/donmccurdy/glTF-Transform/commit/c5cfdeb0d57162b4d920104d2e8c203331f2810b) 2026-12-10 · [Tests](https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/packages/functions/test/meshopt.test.ts) · [Issue 1773](https://github.com/donmccurdy/glTF-Transform/issues/1773) (open)
+
+The [meshopt transform](https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/packages/functions/src/meshopt.ts) requires an encoder, reorders data for size and quantizes attributes differently by quality level. It marks EXT_meshopt_compression as required for compressed output. Tests cover a torus and an empty document. The separate KHR extension request is open. [@gltf-transform/core](https://www.npmjs.com/package/@gltf-transform/core) showed about 1.8 million weekly downloads.
+
+The source scan found no GLTFLoader or setMeshoptDecoder path. Current meshes and [work clips](../../src/scene/animationClips.ts) are procedural. A future first imported asset should have a baseline and a converted variant. Require a working local decoder, test offline loading, measure transfer size plus decoding latency and compare joint poses, surface normals and material colors. Retain the original source asset for reproducible exports.
+
+## 5. pmndrs/maath — adapt damping selectively
+
+[MIT](https://github.com/pmndrs/math/blob/4fdbb02a96ecf60915ede9b055e48dca462339f0/LICENSE) · [4fdbb02a](https://github.com/pmndrs/math/commit/4fdbb02a96ecf60915ede9b055e48dca462339f0) 2026-12-16 · [Tests](https://github.com/pmndrs/math/blob/4fdbb02a96ecf60915ede9b055e48dca462339f0/tst/unit/time/spring.test.ts) · [Issue 94](https://github.com/pmndrs/math/issues/94) (open)
+
+The requested repository now resolves to pmndrs/math. The [older maath easing implementation](https://github.com/pmndrs/math/blob/626d198fbae28ba82f2f1b184db7fcafd4d23846/packages/maath/src/easing.ts) stores velocity per property, caps speed and handles quaternions. The [current manifest](https://github.com/pmndrs/math/blob/4fdbb02a96ecf60915ede9b055e48dca462339f0/package.json) identifies math 0.1.0. Its [spring functions](https://github.com/pmndrs/math/blob/4fdbb02a96ecf60915ede9b055e48dca462339f0/src/time/spring.ts) solve damped motion and use shortest-angle differences. Tests distinguish critical and underdamped overshoot. The migration issue flags differences in speed limits, settling and rotations. About 6 million weekly downloads on [maath](https://www.npmjs.com/package/maath) apply to the historical package only.
+
+Use the idea for camera follow if abrupt turns are visible. Reset velocity on a map jump or notification focus. Apply [camera clearance](../../src/scene/cameraClearance.ts) after interpolation. Check identical endpoints at 30 and 120 Hz and a long frame after tab resume. Preserve real work progress and distance as animation clocks so a paused potter stays still and a rower cannot drift out of sync.
+
+## 6. pmndrs/detect-gpu — retain local quality control
+
+[MIT](https://github.com/pmndrs/detect-gpu/blob/880b69188f4f155ff090ffe8b5d911a1294f8d58/LICENSE) · [880b6918](https://github.com/pmndrs/detect-gpu/commit/880b69188f4f155ff090ffe8b5d911a1294f8d58) 2026-12-20 · [Tests](https://github.com/pmndrs/detect-gpu/blob/880b69188f4f155ff090ffe8b5d911a1294f8d58/test/index.test.ts) · [Issue 98](https://github.com/pmndrs/detect-gpu/issues/98) (open)
+
+The [tier lookup](https://github.com/pmndrs/detect-gpu/blob/880b69188f4f155ff090ffe8b5d911a1294f8d58/src/index.ts) normally fetches versioned benchmark data from unpkg, matches the renderer and picks a resolution sample before assigning an FPS tier. Fixtures cover Safari, Apple silicon, SwiftShader and failed benchmark loads. The historical Safari 15.6 report illustrates why device identification needs a fallback. The [scoped package](https://www.npmjs.com/package/@pmndrs/detect-gpu) listing showed five dependents. Older unscoped counts would overstate evidence for this version.
+
+Keep [drawDistance.ts](../../src/game/drawDistance.ts) and the player's choice. A graphics tier cannot detect an expensive simulation tick. Avoid a new startup network request. Compare a paused and running village with the same camera, low and high pixel density, offline startup and context restoration. Reduce optional detail only when render work is the limiting factor. Preserve visible interaction targets.
+
+## 7. Azgaar/Fantasy-Map-Generator — adapt route presentation
+
+[MIT](https://github.com/Azgaar/Fantasy-Map-Generator/blob/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b/LICENSE) · [33f5d9d4](https://github.com/Azgaar/Fantasy-Map-Generator/commit/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b) 2026-12-21 · [Tests](https://github.com/Azgaar/Fantasy-Map-Generator/blob/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b/src/model/economy/routes-generator.test.ts) · [Issue 2024](https://github.com/Azgaar/Fantasy-Map-Generator/issues/2024) (closed)
+
+The [generation pipeline](https://github.com/Azgaar/Fantasy-Map-Generator/blob/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b/src/model/generation-pipeline.ts) establishes rivers before cultures and routes. The [route generator](https://github.com/Azgaar/Fantasy-Map-Generator/blob/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b/src/model/economy/routes-generator.ts) prunes candidate links by removing long Delaunay edges and prices paths using elevation, habitability and existing connections. Ports and river crossings constrain travel. [Culture expansion](https://github.com/Azgaar/Fantasy-Map-Generator/blob/33f5d9d4e8d2d1a4626d555ff8903e16c08da64b/src/model/society/cultures-generator.ts) also prices terrain. Route tests cover disconnected paths and rivers. The closed issue describes stale route cell references after loading a map. No reliable player count was verified.
+
+Use this to clarify real exchanges on the strategic map. Draw a stronger trail where known traffic repeatedly reaches a pass, and show a sea connection only after [observed passage](../../src/game/observedWaterRoute.ts). Keep [influence](../../src/game/terrainInfluenceRuntime.ts) and [hall borders](../../src/scene/hallBorders.ts) independent of trade line width. A merchant crossing a boundary must never imply conquest. Expand a map, reload and validate cell references before drawing. Confirm that isolated settlements and undiscovered destinations gain no invented roads.
+
+## 8. MovingBlocks/Terasology — adapt scheduling on measured stalls
+
+[Apache-2.0](https://github.com/MovingBlocks/Terasology/blob/75fbe9e5c283686e29913332e8b1c88186e69f5a/LICENSE) · [75fbe9e5](https://github.com/MovingBlocks/Terasology/commit/75fbe9e5c283686e29913332e8b1c88186e69f5a) 2026-12-20 · [Tests](https://github.com/MovingBlocks/Terasology/blob/75fbe9e5c283686e29913332e8b1c88186e69f5a/engine-tests/src/test/java/org/terasology/engine/rendering/world/ChunkMeshWorkerTest.java) · [Issue 5368](https://github.com/MovingBlocks/Terasology/issues/5368) (open)
+
+[ChunkMeshWorker](https://github.com/MovingBlocks/Terasology/blob/75fbe9e5c283686e29913332e8b1c88186e69f5a/engine/src/main/java/org/terasology/engine/rendering/world/ChunkMeshWorker.java) deduplicates work by chunk position and separates parallel geometry preparation from graphics-thread updates. [ChunkTessellator](https://github.com/MovingBlocks/Terasology/blob/75fbe9e5c283686e29913332e8b1c88186e69f5a/engine/src/main/java/org/terasology/engine/rendering/primitives/ChunkTessellator.java) records generation time and adjusts ocean border geometry to avoid overlap. Worker tests cover repeated dirty marks, removal, priority and shutdown. The world-distance issue discusses the costs of both generation and rendering. Adoption numbers remain unverified.
+
+If panning causes rebuild spikes, queue dirty [terrain chunks](../../src/game/terrainChunks.ts) by visibility and age. Attach world and edit revisions to each request. Drop stale work before upload and cap uploads per frame. Keep [surface textures](../../src/scene/terrainSurface.ts), cuts and banks coherent. Test rapid camera reversal, two edits to the same bank and a different save loaded during work. No geometry from the previous world may reappear.
+
+## 9. mapbox/martini — additional candidate for far terrain
+
+[ISC](https://github.com/mapbox/martini/blob/f9a7a96b583affff6f9196b9f816a7ee980c5751/LICENSE) · [f9a7a96b](https://github.com/mapbox/martini/commit/f9a7a96b583affff6f9196b9f816a7ee980c5751) 2025-07-15 · [Tests](https://github.com/mapbox/martini/blob/f9a7a96b583affff6f9196b9f816a7ee980c5751/test/test.js) · [Issue 14](https://github.com/mapbox/martini/issues/14) (open)
+
+[Martini](https://github.com/mapbox/martini/blob/f9a7a96b583affff6f9196b9f816a7ee980c5751/index.js) requires square height grids of 2ⁿ + 1 samples per side. It precomputes binary triangle coordinates, propagates midpoint error up the tree and emits typed arrays at a requested error threshold. Updating only raises stored maxima. A flattened ridge can therefore retain excess detail unless errors are reset or the tile recreated. Tests compare generated buffers against a Fuji heightmap fixture. The non-square issue discusses padding. This sample has older activity and thin adoption evidence.
+
+Only test on distant relief if triangle cost dominates. Build a derived tile from the canonical heights. Match neighboring edge splits and measure cracks while changing detail across a shoreline. Recreate edited tiles when relief decreases. Keep near terrain, camera clearance and pick geometry native. Abandon the experiment if edge stitching erases the triangle savings.
+
+## 10. agargaro/instanced-mesh — additional candidate for zoom stability
+
+[MIT](https://github.com/agargaro/instanced-mesh/blob/56786de4651bf5d45d218d720bb09e95d765db93/LICENSE) · [56786de4](https://github.com/agargaro/instanced-mesh/commit/56786de4651bf5d45d218d720bb09e95d765db93) 2026-10-06 · [Tests](https://github.com/agargaro/instanced-mesh/blob/56786de4651bf5d45d218d720bb09e95d765db93/tests/browser/lod.test.ts) · [Issue 145](https://github.com/agargaro/instanced-mesh/issues/145) (closed)
+
+[InstancedMesh2](https://github.com/agargaro/instanced-mesh/blob/56786de4651bf5d45d218d720bb09e95d765db93/src/core/InstancedMesh2.ts) separates instance management from [level-of-detail selection](https://github.com/agargaro/instanced-mesh/blob/56786de4651bf5d45d218d720bb09e95d765db93/src/core/feature/LOD.ts). The latter uses distance or screen size, maintains hysteresis near thresholds and can select separate shadow detail. Browser tests cover bounds straddling thresholds, unsupported cameras and disposal. The closed issue concerns first-person culling. [@three.ez/instanced-mesh](https://www.npmjs.com/package/@three.ez/instanced-mesh) showed about 10,000 weekly downloads. The [0.3.16 manifest](https://github.com/agargaro/instanced-mesh/blob/56786de4651bf5d45d218d720bb09e95d765db93/package.json) requires Three.js ≥0.186.0, above Hearthwild's lock.
+
+Adapt hysteresis in the existing render path if zooms flicker. Use separate entry and exit thresholds keyed by unit identity, clear them on unload and preserve a selected worker's readable pose. Count detail switches while the camera moves slightly back and forth across one boundary. Verify the same person stays clickable, the tool remains in hand and returning to near detail resumes the current work phase without replaying particles.
+
+## Comparison protocol
+
+Start with a disposable seeded village and, when available, a copy of the 132-person save. Leave original saves untouched. Fix camera path, pixel ratio, weather, speed and visibility. Warm shaders before timing. Repeat a close craft scene, a crowded market pan, a river crossing and a map zoom three times per configuration. Change one variable at a time.
+
+Use [renderMetrics.ts](../../src/scene/renderMetrics.ts) for whole-frame calls, triangles and resource counts. Record median and p95 frame and pick times separately, along with rebuild spikes and the optional browser heap estimate. GPU memory requires separate instrumentation. Capture matched frames at tool contact, a tile boundary and a fog edge. Require repeatable improvement on the measured bottleneck, unchanged pick ownership, pause behavior and exploration visibility, and no growth in retained resources over repeated reloads before enabling a change. These are proposed checks. No comparative performance measurements were made for this review.

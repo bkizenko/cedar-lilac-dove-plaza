@@ -1,0 +1,216 @@
+{
+  "base": "c07a446eef357613b5a430d446462b819005508a",
+  "node": "v24.24.0",
+  "seeds": [
+    5,
+    42,
+    777,
+    123456,
+    34567
+  ],
+  "years": 100,
+  "wallSeconds": 38,
+  "mode": "Normal Rapid 512x native Full Auto; no grants",
+  "results": [
+    {
+      "seed": 5,
+      "stop": "wall-limit",
+      "yearsCompleted": 1,
+      "simSeconds": 955.73333333332,
+      "wallSeconds": 38.441218229,
+      "people": 10,
+      "annual": [
+        {
+          "year": 1,
+          "people": 7,
+          "food": 118.795
+        }
+      ],
+      "extinctions": [],
+      "lastCheckpoint": {
+        "ok": true,
+        "time": 614.4000000000061,
+        "people": 7
+      },
+      "saveFailures": [],
+      "simulationErrors": [],
+      "endReason": "",
+      "year35": "not reached",
+      "replay": "not run",
+      "nativePlayerLosses": [
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 482.6666666666772
+        },
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 728.533333333333
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "stop": "wall-limit",
+      "yearsCompleted": 1,
+      "simSeconds": 1023.9999999999828,
+      "wallSeconds": 38.131661887,
+      "people": 7,
+      "annual": [
+        {
+          "year": 1,
+          "people": 7,
+          "food": 68.921
+        }
+      ],
+      "extinctions": [],
+      "lastCheckpoint": {
+        "ok": true,
+        "time": 614.4000000000061,
+        "people": 7
+      },
+      "saveFailures": [],
+      "simulationErrors": [],
+      "endReason": "",
+      "year35": "not reached",
+      "replay": "not run",
+      "nativePlayerLosses": [
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 649.0666666666708
+        },
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 706.6666666666675
+        },
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 711.4666666666673
+        },
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 715.7333333333337
+        },
+        {
+          "cause": "combat",
+          "count": 1,
+          "at": 722.1333333333333
+        }
+      ]
+    },
+    {
+      "seed": 777,
+      "stop": "wall-limit",
+      "yearsCompleted": 1,
+      "simSeconds": 1143.4666666666428,
+      "wallSeconds": 38.274401476,
+      "people": 8,
+      "annual": [
+        {
+          "year": 1,
+          "people": 4,
+          "food": 55.534
+        }
+      ],
+      "extinctions": [],
+      "lastCheckpoint": {
+        "ok": true,
+        "time": 614.4000000000061,
+        "people": 4
+      },
+      "saveFailures": [],
+      "simulationErrors": [],
+      "endReason": "",
+      "year35": "not reached",
+      "replay": "not run",
+      "nativePlayerLosses": [
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 297.06666666666797
+        },
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 348.2666666666705
+        }
+      ]
+    },
+    {
+      "seed": 123456,
+      "stop": "wall-limit",
+      "yearsCompleted": 1,
+      "simSeconds": 1198.1499999999726,
+      "wallSeconds": 38.17733231100001,
+      "people": 16,
+      "annual": [
+        {
+          "year": 1,
+          "people": 7,
+          "food": 220.572
+        }
+      ],
+      "extinctions": [],
+      "lastCheckpoint": {
+        "ok": true,
+        "time": 614.4000000000061,
+        "people": 7
+      },
+      "saveFailures": [],
+      "simulationErrors": [],
+      "endReason": "",
+      "year35": "not reached",
+      "replay": "not run",
+      "nativePlayerLosses": [
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 236.79999999999933
+        }
+      ]
+    },
+    {
+      "seed": 34567,
+      "stop": "wall-limit",
+      "yearsCompleted": 1,
+      "simSeconds": 1109.3333333333114,
+      "wallSeconds": 38.477731591000015,
+      "people": 8,
+      "annual": [
+        {
+          "year": 1,
+          "people": 7,
+          "food": 69.581
+        }
+      ],
+      "extinctions": [],
+      "lastCheckpoint": {
+        "ok": true,
+        "time": 614.4000000000061,
+        "people": 7
+      },
+      "saveFailures": [],
+      "simulationErrors": [],
+      "endReason": "",
+      "year35": "not reached",
+      "replay": "not run",
+      "nativePlayerLosses": [
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 140.26666666666634
+        },
+        {
+          "cause": "wildlife",
+          "count": 1,
+          "at": 1046.3999999999817
+        }
+      ]
+    }
+  ]
+}

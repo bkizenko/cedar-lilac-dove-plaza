@@ -1,0 +1,49 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {WorkBoard} from '../../src/game/settlement.ts';
+const {records,snapshots,lists}=JSON.parse(readFileSync('.play/steady24/queries.json','utf8'));
+const scans=records.map(({index,home,indices,marks})=>{
+ const {halls,tree}=snapshots[index];
+ return {halls,tree,home:halls.find(h=>h.id===home),indices,marks:new Set(marks)};
+});
+const count=scans.reduce((sum,s)=>sum+s.indices.length,0);
+const expected=new Uint8Array(count),actual=new Uint8Array(count);
+function original(){
+ let pos=0;
+ for(const {halls,tree,home,indices,marks} of scans){
+  const nodes=lists[tree];
+  for(const i of indices){
+   const n=nodes[i];
+   let valid=true;
+   if(!marks.has(n.id)){
+    const d=(home.x-n.x)**2+(home.z-n.z)**2;
+    for(const h of halls)if(h!==home){
+     const other=(h.x-n.x)**2+(h.z-n.z)**2;
+     if(other<d||other===d&&h.id<home.id){valid=false;break;}
+    }
+   }
+   expected[pos++]=Number(valid);
+  }
+ }
+}
+function changed(){
+ let pos=0;
+ const board=new WorkBoard(),snaps=lists.map(nodes=>({nodes}));
+ for(const {halls,tree,home,indices,marks} of scans){
+  const snap=snaps[tree],districts=board.treeDistricts(snap,halls);
+  for(const i of indices){
+   actual[pos++]=Number(board.treeTown(districts,snap.nodes,i)===home.id||marks.has(snap.nodes[i].id));
+  }
+ }
+}
+const time=f=>{const start=performance.now();f();return performance.now()-start;};
+const a=[],b=[];
+for(let k=-2;k<8;k++){
+ const times=k%2?[time(changed),time(original)].reverse():[time(original),time(changed)];
+ assert.deepEqual(actual,expected);
+ if(k>=0){a.push(times[0]);b.push(times[1]);}
+}
+console.log({count,groups:scans.length,original:a,changed:b});
+const median=t=>{t.sort((x,y)=>x-y);return (t[3]+t[4])/2;};
+const before=median(a),after=median(b);
+console.log({before,after,percentLess:100*(1-after/before)});

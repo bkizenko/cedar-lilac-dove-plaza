@@ -1,0 +1,53 @@
+TAP version 13
+# player closed after 588 s {"total":58,"natural":0,"built":58,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1}
+# rival closed after 212 s {"total":64,"natural":0,"built":64,"sites":0,"open":0,"gates":2,"gatesBuilt":2,"closed":1,"contiguous":1}
+# player towers 2 stone 71 huts outside 14 of them walled in 0 -> 14
+# rival towers 2 stone 77 huts outside 14 of them walled in 0 -> 14
+# (node:35571) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 1 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 49862.333375
+  type: 'test'
+  ...
+# Subtest: rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 2 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 11939.982833
+  type: 'test'
+  ...
+# Subtest: no wall while food is short, none without a reason, and an open wall site never holds up homes
+ok 3 - no wall while food is short, none without a reason, and an open wall site never holds up homes
+  ---
+  duration_ms: 833.197042
+  type: 'test'
+  ...
+# Subtest: two neighbouring sections never claim the same tree, so the game can always be saved and opened
+ok 4 - two neighbouring sections never claim the same tree, so the game can always be saved and opened
+  ---
+  duration_ms: 1511.393375
+  type: 'test'
+  ...
+# Subtest: later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 5 - later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 1454.483208
+  type: 'test'
+  ...
+# Subtest: later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 6 - later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 1236.892041
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68993.338
+exit 0

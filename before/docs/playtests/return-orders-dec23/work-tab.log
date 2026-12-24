@@ -1,0 +1,41 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test .play/return-ui.mjs
+TAP version 13
+# (node:3874) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# before {
+#   time: 2.7333333333333343,
+#   paused: false,
+#   order: 'move',
+#   job: 'wood',
+#   demob: true,
+#   militia: true,
+#   spears: 0,
+#   worker: false
+# }
+# ordered {
+#   time: 3.3666666666666654,
+#   paused: false,
+#   order: 'move',
+#   job: 'food',
+#   demob: true,
+#   militia: true,
+#   spears: 0,
+#   worker: false
+# } true
+# [["Work",101,211,324.5625,376.5625],["Fight",217,327,324.5625,376.5625],["Command",333,450.984375,324.5625,376.5625],["Food",101,182,384.5625,462.5625],["Logs",188,269,384.5625,462.5625],["Stone",275,356,384.5625,462.5625],["Auto",362,443,384.5625,462.5625]]
+# Subtest: .play/return-ui.mjs
+ok 1 - .play/return-ui.mjs
+  ---
+  duration_ms: 10717.552542
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10722.697459
+exit 0

@@ -1,0 +1,4 @@
+2026-12-24T15-14-58-672Z local-play-BafNlCA4.js health, HTML, entry OK
+2026-12-24T15-45-26-631Z local-play-DcO9yGll.js health, HTML, entry OK
+retained 132 predecessor files, rollback intact
+exit 0

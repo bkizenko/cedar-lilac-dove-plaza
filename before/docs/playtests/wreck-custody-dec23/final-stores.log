@@ -1,0 +1,17 @@
+✔ output buffer fills to capacity, rest goes to village; drain by carrier conserves goods (8459.657753ms)
+✔ perishables are never buffered (2383.908799ms)
+✔ input staging takes from village store and production reads the buffer first (2156.849332ms)
+✔ staging moves goods village -> buffer and reports starved when missing (2226.784772ms)
+✔ report shows stock; save round trip keeps buffers; old save loads with empty buffers (6625.487756ms)
+✔ captured workshop stock stays at the site through reload until the new owner can haul it (6681.802392ms)
+✔ deliberately recycling a standing workplace returns only its stock once through reload (4579.400339ms)
+✔ destruction and subsequent debris clearance do not refund trapped workshop stock (6973.295918ms)
+✔ legacy buffered stock with a missing site stays recorded without crediting a society (6861.50058ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49279.466735

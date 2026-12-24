@@ -1,0 +1,85 @@
+TAP version 13
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:77182) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 1 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 1.318791
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 2 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 1327.263584
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 3 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 1733.343417
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+not ok 4 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 7729.820833
+  type: 'test'
+  location: '<repo>/scripts/raid-balance.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: 'the stood-down adult gathers and delivers real food'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-balance.test.mjs:60:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 5 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 1389.474792
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 6 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 1054.550458
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 7 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 1930.17475
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 8 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 0.275792
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 9 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 1002.008792
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19650.602584
+exit 1

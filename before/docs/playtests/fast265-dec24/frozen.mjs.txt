@@ -1,0 +1,6 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(url.endsWith('/src/game/settlement.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./base.ts',import.meta.url),'utf8')};
+ return next(url,context);
+}});

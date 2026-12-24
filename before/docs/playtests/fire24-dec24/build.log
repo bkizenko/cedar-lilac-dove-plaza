@@ -1,0 +1,46 @@
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3044 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/fire24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/fire24/static/assets/autosave.worker-DfMRTlku.js    3,612.28 kB
+.play/fire24/static/assets/simulation.worker-p_Tt2yTu.js  3,952.32 kB
+.play/fire24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/fire24/static/assets/local-play-CnSE3HPB.css          274.33 kB │ gzip:    52.59 kB
+.play/fire24/static/assets/saveStore-CgwCyJCg.js              5.37 kB │ gzip:     2.09 kB
+.play/fire24/static/assets/BattleSandbox-CiI6oi6S.js          9.53 kB │ gzip:     4.34 kB
+.play/fire24/static/assets/constants-BaLSeISb.js             23.01 kB │ gzip:     8.98 kB
+.play/fire24/static/assets/engine-BAfcqlfR.js             1,064.51 kB │ gzip:   357.63 kB
+.play/fire24/static/assets/local-play-CfVOuMWN.js         2,706.60 kB │ gzip:   822.34 kB
+.play/fire24/static/assets/encounters-B3tqJus3.js         3,959.33 kB │ gzip: 1,312.08 kB
+
+✓ built in 3.20s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[33m[PLUGIN_TIMINGS] [0mYour build spent 81% of 3.2s inside plugin hooks (2.6s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (37%, 1.2s, 42 calls)
+Those rows are 37% of the build; the rest of the 81% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/fire24
+  entries: local-play-CfVOuMWN.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-p_Tt2yTu.js: ok
+  worker autosave.worker-DfMRTlku.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+after initial {"auto":false,"time":0.7666666666666666,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+after {"warm":{"auto":true,"time":34.3666666666667,"speed":16,"paused":false,"pop":1000,"walls":0,"clearing":0,"errors":[]},"end":{"auto":true,"time":94.09999999999982,"speed":16,"paused":false,"pop":998,"walls":0,"clearing":0,"errors":[]},"drawn":{"samples":109,"meanMs":138.67155963298651,"medianMs":131,"p95Ms":252.5,"p99Ms":289.30000000447035,"maxMs":291,"fps":7.211284005506525,"stalls":88,"speed":16,"measuredSeconds":15.11519999999553,"simSeconds":58.13333333333313,"simRate":3.8460181362701333,"input":{"samples":0,"meanMs":0,"medianMs":0,"p95Ms":0,"p99Ms":0,"maxMs":0}},"simulation":{"samples":110,"meanMs":114.06727272753011,"p99Ms":266.20000000298023,"p95Ms":203.09999999403954,"maxMs":279.79999999701977},"scene":{"samples":110,"meanMs":10.66090909059752,"p99Ms":30.700000002980232,"p95Ms":24.5,"maxMs":44.20000000298023},"draw":{"samples":110,"meanMs":3.4599999998780815,"p99Ms":11.5,"p95Ms":3.7999999970197678,"maxMs":48.099999994039536},"errors":[]}
+exit 0

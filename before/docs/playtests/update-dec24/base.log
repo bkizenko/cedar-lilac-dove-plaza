@@ -1,0 +1,167 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/update-safety.test.mjs scripts/boot-restore.test.mjs scripts/local-update-guard.test.mjs scripts/sim-speed.test.mjs
+TAP version 13
+# (node:15637) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+ok 1 - decision: restore only when present, clean, small and loadable; every other case lands on a fresh start
+  ---
+  duration_ms: 0.906791
+  type: 'test'
+  ...
+# Subtest: boot marker: a start that never cleared it is reported once, then a clean start is clean
+ok 2 - boot marker: a start that never cleared it is reported once, then a clean start is clean
+  ---
+  duration_ms: 0.125125
+  type: 'test'
+  ...
+# Subtest: quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+ok 3 - quarantine copies, verifies, then clears; never deletes; repeats add nothing; Try again puts the newest back
+  ---
+  duration_ms: 0.358166
+  type: 'test'
+  ...
+# Subtest: quarantine never clears a slot whose copy cannot be verified
+ok 4 - quarantine never clears a slot whose copy cannot be verified
+  ---
+  duration_ms: 0.164792
+  type: 'test'
+  ...
+# (node:15638) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 5 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.492458
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 6 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 49.945625
+  type: 'test'
+  ...
+# 128x requested, 93.0 simulated seconds per wall second, headless
+# 256x requested, 111.1 simulated seconds per wall second, headless
+# 512x requested, 117.3 simulated seconds per wall second, headless
+# (node:15639) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a new game starts running at 1x
+ok 7 - a new game starts running at 1x
+  ---
+  duration_ms: 539.94525
+  type: 'test'
+  ...
+# Subtest: 1x, 2x and 4x scale simulated seconds exactly per wall second
+ok 8 - 1x, 2x and 4x scale simulated seconds exactly per wall second
+  ---
+  duration_ms: 2132.244334
+  type: 'test'
+  ...
+# Subtest: pause freezes simulation time and resuming continues at the chosen speed
+ok 9 - pause freezes simulation time and resuming continues at the chosen speed
+  ---
+  duration_ms: 424.949625
+  type: 'test'
+  ...
+# Subtest: simulated time does not depend on how wall time is sliced into steps
+ok 10 - simulated time does not depend on how wall time is sliced into steps
+  ---
+  duration_ms: 909.30125
+  type: 'test'
+  ...
+# Subtest: a single oversized step is clamped so a stall cannot skip world events
+ok 11 - a single oversized step is clamped so a stall cannot skip world events
+  ---
+  duration_ms: 324.743208
+  type: 'test'
+  ...
+# Subtest: default pacing: 1x runs one sim day in under a minute and a year in half an hour
+ok 12 - default pacing: 1x runs one sim day in under a minute and a year in half an hour
+  ---
+  duration_ms: 0.085458
+  type: 'test'
+  ...
+# Subtest: 32x advances in two bounded ticks and respects pause
+ok 13 - 32x advances in two bounded ticks and respects pause
+  ---
+  duration_ms: 418.873792
+  type: 'test'
+  ...
+# Subtest: fast forward uses bounded steps, resumes at the same speed and stops on pause
+ok 14 - fast forward uses bounded steps, resumes at the same speed and stops on pause
+  ---
+  duration_ms: 1465.240458
+  type: 'test'
+  ...
+# Subtest: 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+ok 15 - 128x, 256x and 512x preserve the same seeded food, water and population after 192 simulation slices
+  ---
+  duration_ms: 6023.412209
+  type: 'test'
+  ...
+# (node:15643) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the release switch waits for a real save, pauses during it and leaves a failed save open
+not ok 16 - the release switch waits for a real save, pauses during it and leaves a failed save open
+  ---
+  duration_ms: 0.905875
+  type: 'test'
+  location: 'scripts/update-safety.test.mjs:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    test-lab
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/update-safety.test.mjs:11:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: one automatic update restores the same world, clock, pause, 8x and camera only once
+not ok 17 - one automatic update restores the same world, clock, pause, 8x and camera only once
+  ---
+  duration_ms: 0.627292
+  type: 'test'
+  location: 'scripts/update-safety.test.mjs:21:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/update-safety.test.mjs:35:56)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+ok 18 - the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+  ---
+  duration_ms: 11.172292
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 16
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15795.490125
+exit 1

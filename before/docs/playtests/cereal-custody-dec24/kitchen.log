@@ -1,0 +1,72 @@
+✔ ordinary simulation runs fish kitchens and dedicated grain/bread stages together with Auto work false (8902.766582ms)
+✔ ordinary simulation runs fish kitchens and dedicated grain/bread stages together with Auto work true (7129.003344ms)
+✔ stored flour and paid milling outputs bound new grinding without blocking cooks or consuming extra grain (1843.972442ms)
+✖ sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling (2215.282625ms)
+✔ independent stages preserve a manually paused paid mill batch and its grain custody (3688.406395ms)
+✔ ordinary urgent food review recalls an empty unlocked distant berry gatherer for existing fish/grain stations (5720.6877ms)
+✔ distant berry work remains intact when no usable cooking or grain infrastructure exists (2055.389537ms)
+✔ urgent processing cannot recall directly locked berry gatherers even when every station is idle (1931.211582ms)
+{"afterClear":4.099999999996271,"recovered":8,"initialPaid":216,"paused":1}
+{"survivors":28,"firstMealAfterClear":36.79999999996653,"allOriginalMealsAfterClear":48.19999999995616,"produced":192,"rawRemaining":958.5051192349276,"ready":178.49414105596315}
+✔ winter raid aftermath resumes paid kitchens in parallel, preserves manual pauses and reloads with real food receipts (8874.747898ms)
+✖ shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill (4997.266714ms)
+✔ urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch (6761.408732ms)
+✔ urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing (4451.676975ms)
+✔ urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies (2911.548014ms)
+✔ healthy reserves retain the single-batch preservation preference (2377.909552ms)
+✔ actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock (3850.115684ms)
+✔ a full urgent kitchen still permits independent threshing floors with 64 sheaves (2022.535835ms)
+✔ a full urgent kitchen still permits independent threshing floors with 8382 sheaves (2983.680912ms)
+✔ Auto work off still cooks actual raw meat in parallel and saves paid kitchen work (5562.75836ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 16
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90577.047425
+
+✖ failing tests:
+
+test at scripts/parallel-grain-kitchens.test.mjs:17:1
+✖ sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling (2215.282625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  13 !== 20
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/parallel-grain-kitchens.test.mjs:20:138)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 13,
+    expected: 20,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/raid-kitchen-recovery.test.mjs:94:1
+✖ shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill (4997.266714ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  72 !== 36
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-cereal-checks/scripts/raid-kitchen-recovery.test.mjs:117:116)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 72,
+    expected: 36,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,45 @@
+before [ 'Nimila', 'Akila' ] [ [ false, false, false ], [ false, true, false ] ] Nimila
+Tense
+Offer ceasefire
+Declare war
+Akila
+Pact
+Declare war
+{
+  width: 242,
+  content: 242,
+  height: 72,
+  rows: 110,
+  buttons: [
+    [ 'Nimila\nTense', 1023, 627, 230, 36 ],
+    [ 'Offer ceasefire', 1023, 671, 125, 28 ],
+    [ 'Declare war', 1023, 707, 105, 28 ],
+    [ 'Akila\nPact', 1023, 665, 230, 36 ],
+    [ 'Declare war', 1023, 709, 105, 28 ]
+  ],
+  fits: true,
+  clear: false
+}
+UI failed The expression evaluated to a falsy value:
+
+  assert.ok(results.fits&&results.clear&&results.content<=results.width+1)
+
+node:internal/modules/run_main:122
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(results.fits&&results.clear&&results.content<=results.width+1)
+
+    at inspect (file://<repo>/.play/declare24/ui.mjs:72:12)
+    at async file://<repo>/.play/declare24/ui.mjs:74:4 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '=='
+}
+
+Node.js v22.15.0
+exit 1

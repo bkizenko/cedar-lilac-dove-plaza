@@ -1,0 +1,3 @@
+before initial {"auto":false,"time":0.7333333333333333,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+before first {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":108,"width":240,"height":186},"anchor":{"x":276.1000061035156,"y":337.70001220703125,"width":0,"height":0},"chip":{"x":158.47500610351562,"y":247.70001220703125,"width":235.25,"height":52},"overlaps":["hw-goals hw-camp-guide"],"blocked":["",""]}
+exit 0

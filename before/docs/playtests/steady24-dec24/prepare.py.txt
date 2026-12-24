@@ -1,0 +1,14 @@
+from pathlib import Path
+from subprocess import check_output
+d=Path('.play/steady24')
+d.mkdir(parents=True,exist_ok=True)
+for f in Path('docs/playtests/steady24-dec24').glob('*.mjs.txt'):
+    (d/f.stem).write_bytes(f.read_bytes())
+base=check_output(['git','show','7d6f6a0c69c5e45e261c073f3753a6161f1e0b8c:src/game/settlement.ts'],text=True)
+(d/'settlement.ts').write_text(base)
+s=base.replace('const foodRange=urgent?', 'globalThis.track?.(home,urgent);const foodRange=urgent?').replace('const d=(home.x-task.node.x)', 'globalThis.look?.(home,halls,task);const d=(home.x-task.node.x)').replace('let task = snap.tasks[i];','globalThis.watch?.();let task = snap.tasks[i];')
+(d/'capture.ts').write_text(s)
+s=Path('src/game/settlement.ts').read_text()
+s=s.replace('const tree = nodes[i];','globalThis.miss?.();const tree = nodes[i];').replace('if (districts && this.treeTown','globalThis.watch?.(districts,home,snap,i,g);if (districts && this.treeTown').replace('let task = snap.tasks[i];','globalThis.keep?.();let task = snap.tasks[i];')
+(d/'sample.ts').write_text(s)
+(d/'sample.mjs').write_text((d/'inspect.mjs').read_text().replace('capture.ts','sample.ts'))

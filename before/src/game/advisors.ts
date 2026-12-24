@@ -1,0 +1,49 @@
+import {towerCrew} from './guardDuty';
+import type {Game} from './sim';
+import type {BldType} from './types';
+import {reserveSeconds} from './settlement';
+import {foodDiagnosis} from './foodDiagnostics';
+import {defenceThreat,wantedArmed,tickAutoDefence,standingGuardTarget} from './autoDefence';
+import {buildingCost,assignPlacedConstruction} from './construction';
+import {automaticTradeReady} from './barter';
+import {breadExpansionNeed,breadCapacity} from './foodCapacity';
+import {buildingEraIssue} from './methodGates';
+import {seasonSecondsOf} from './calendarPacing';
+export const ADVISORS=['food','military','economy','diplomacy'] as const;
+export type Advisor=typeof ADVISORS[number];
+export type AdvisorMode='off'|'advise'|'auto';
+export const advisorMode=(g:Game,id:Advisor):AdvisorMode=>g.state.advisors?.[id]??'advise';
+const own=(g:Game)=>g.state.buildings.filter(b=>b.team===0&&b.hp>0);
+export function advisorReport(g:Game){
+ const sites=own(g),t=g.tribe(0),p=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner),f=sites.filter(b=>b.type==='farm'&&g.finished(b)),unplanted=f.filter(b=>(b.crop?.planted??0)<.5).length;
+ const ready=reserveSeconds(g),standing=f.reduce((n,b)=>n+(b.crop?.remaining??0),0);
+ const capacity=breadCapacity(g,0,sites);
+ const threat=defenceThreat(g),armed=p.filter(u=>u.militia||u.type!=='worker'&&u.type!=='leader').length;
+ const neighbours=g.state.tribes.filter(t=>t.id!==0&&t.id!==3&&t.alive);
+ const foodTarget: BldType|null=breadExpansionNeed(g,0,sites);
+ return {food:{line:foodDiagnosis(g)||(foodTarget==='grindingStone'?'Milling capacity is low':foodTarget==='oven'?'Baking capacity is low':'Food supply steady'),detail:Math.round(ready/60)+' min ready · '+unplanted+'/'+f.length+' unsown · '+Math.floor(standing)+' standing harvest · '+Math.round(capacity.milling*60)+' mill / '+Math.round(capacity.baking*60)+' bake / min (est.)',target:foodTarget},
+ military:{line:threat.level>=2?'Raid threat · defend now':armed<wantedArmed(g,0,threat)?'Increase trained defenders':'Defence steady',detail:p.filter(u=>u.standingGuard).length+'/'+standingGuardTarget(g)+' guard · '+sites.filter(b=>b.type==='watchtower'&&g.finished(b)&&towerCrew(g,b)>0).length+'/'+sites.filter(b=>b.type==='watchtower'&&g.finished(b)).length+' towers · '+p.filter(u=>u.drill!=null).length+' training'},
+ economy:{line:t.stone<20?'Stone reserves low':t.wood<30?'Timber reserves low':sites.some(b=>b.plannedCost)?'Finish funded projects':'Materials steady',detail:sites.filter(b=>b.build<1).length+' builds pending'},
+ diplomacy:{line:!neighbours.length?'No living neighbours':g.state.routeOffer?'Trade offer available':'Develop trade contacts',detail:neighbours.length+' living societies'}};
+}
+const clock=new WeakMap<Game['state'],number>();
+/** Bounded, local utility agents: review goals, act through ordinary paid
+ * game orders, then reassess. No model/network dependency or free resources. */
+export function tickAdvisors(g:Game){
+ const s=g.state;if(!s.advisors||s.ended||!g.tribe(0)?.alive)return;
+ if((clock.get(s)??-Infinity)>s.time)return;clock.set(s,s.time+30);
+ const modes=ADVISORS.filter(a=>advisorMode(g,a)==='auto');if(!modes.length)return;
+ const info=advisorReport(g),sites=own(g),ready=reserveSeconds(g),t=g.tribe(0);
+ if(modes.includes('food')){
+  // The shared seasonal crew review runs before this advisor. It owns
+  // field dispatch for both Auto and Food advisor modes, including local
+  // district budgets, manual orders, physical row capacity and cooldowns.
+  const kind=info.food.target;
+  if(kind&&!s.placing&&!s.founding&&!buildingEraIssue(g,kind)&&!sites.some(b=>b.type===kind&&!g.finished(b))&&g.canAfford(0,buildingCost(kind,g,0))){
+   const hall=sites.find(b=>b.type==='townhall'&&g.finished(b));if(hall){const p=g.findOpenSpot(hall.x,hall.z,kind,0);if(p)g.placeBuilding(kind,p.x,p.z,0);}
+  }
+ }
+ if(modes.includes('military')&&ready>=180){tickAutoDefence(g,0);}
+ if(modes.includes('economy')&&ready>=120){const b=sites.find(b=>b.build<1&&!b.planPaused&&!b.sitePreparation?.paused&&!s.units.some(u=>u.hp>0&&(u.buildOrder===b.id||u.sitePreparationId===b.id)));if(b&&b.type!=='townhall')assignPlacedConstruction(g,b);}
+ if(modes.includes('diplomacy')&&s.routeOffer){const o=s.routeOffer,other=g.tribe(o.team);if(other?.alive&&!other.hostile&&automaticTradeReady(g,o.give==='food'?o.giveAmt:0)&&(t[o.give]??0)>=o.giveAmt+(o.give==='wood'?44:0)&&(o.get==='food'?ready<seasonSecondsOf(s)*2:(t[o.get]??0)<o.getAmt*3))g.acceptRoute();}
+}

@@ -1,0 +1,38 @@
+/** Pictures of the war screens at 1280x720 from a staged field. Start the local page first:
+ *   npx vite --config vite.local.config.mjs --port 8171 --host 127.0.0.1
+ *   node scripts/war-ui-shot.mjs <out dir> [panel|sure|choose|surrender|beaten|taken|sign]... */
+import {chromium} from 'playwright';
+import {mkdirSync} from 'node:fs';
+const [dir='.play/war-ui',...want]=process.argv.slice(2),names=want.length?want:['panel','sure','choose','surrender','beaten','taken','sign'];mkdirSync(dir,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+const page=await browser.newPage({viewport:{width:1280,height:720}});page.on('pageerror',e=>console.log('page error:',e.message.slice(0,300)));
+await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+await page.goto('http://127.0.0.1:8159/?quick',{waitUntil:'domcontentloaded',timeout:120000});
+await page.waitForFunction(()=>window.__engine?.game?.started,null,{timeout:240000});
+for(const name of names){
+ await page.evaluate(name=>{
+  const e=window.__engine,g=e.game,v=e.view;g.reset(42,10,{size:1040,layout:'pangaea'});g.enterIsland();g.state.paused=true;g.state.autoWorkEnabled=false;g.state.encounter=undefined;
+  g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.state.units=[];g.state.buildings=[];for(const k of ['trees','stones','copper','iron','forage','fish','wildlife'])g.state[k]=[];
+  const town=(t,x)=>{for(const [k,dx,dz] of [['townhall',0,0],['house',14,6],['house',-13,8],['warehouse',10,-14]]){const b=g.makeBld(k,x+dx,30+dz,t);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}};town(0,name==='beaten'?40:-60);town(2,name==='beaten'?-60:40);
+  g.state.time=700;g.tribe(2).alive=true;g.revealMap=true;g.rebuildWalk();g.vision.fill(2);
+  const army=(t,n,x)=>Array.from({length:n},(_,i)=>{const u=g.spawnUnit(['spearman','archer','swordsman','spearman'][i%4],x+Math.floor(i/6)*2,24+(i%6)*2.2,t);u.militia=true;u.order='hold';u.y=4;u.facing=Math.PI/2;return u;});
+  const ours=name==='beaten'?army(0,2,34):army(0,22,14),theirs=name==='beaten'?army(2,14,12):army(2,3,34);g.makeHostile(2);
+  const front=(att,def,x,extra)=>{const hall=g.state.buildings.find(b=>b.team===def&&b.type==='townhall');(g.state.capitulation??={version:1,fronts:[]}).fronts.push({id:g.id(),hallId:hall.id,defenderTeam:def,attackerTeam:att,phase:'pressed',openedAt:600,lastMeasuredAt:g.state.time,residentIds:[],armedAtOpen:8,buildingIds:[hall.id],hallHpAtOpen:hall.hp,casualties:4,captured:0,lostArmed:6,buildingLoss:0,occupiedSeconds:0,starvingSeconds:0,unrelievedSeconds:60,absentSeconds:0,ratio:4,score:.7,threshold:.5,refusals:0,yieldedIds:[],reason:'',...extra});return hall;};
+  if(name==='surrender')front(0,2,40,{phase:'capitulated',capitulatedAt:g.state.time,expiresAt:g.state.time+170});
+  if(name==='beaten')front(2,0,40,{beaten:true});
+  if(name==='sign')front(0,2,40,{});
+  g.clearSelect();if(['panel','sure','choose'].includes(name))for(const u of ours)g.selectEntity(u,true);
+  if(name==='choose'){const hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall');e.townAttack={hallId:hall.id,town:g.tribe(2).name,unitIds:ours.map(u=>u.id)};}
+  if(name==='outpost'){
+   const b=g.makeBld('cornerstone',45,18,0);
+   b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);
+   g.tribe(0).wood=500;g.tribe(0).stone=500;g.selectEntity(b,true);
+  }
+  void theirs;v.rebuild(g);v.look.set(28,4,30);v.dist=70;v.pitch=.8;v.yaw=0;v.updateCamera(0);e.pushHud();
+ },name);
+ await page.waitForTimeout(2500);
+ if(name==='taken'){await page.evaluate(()=>{const g=window.__engine.game;g.state.paused=false;});await page.waitForTimeout(2500);await page.evaluate(()=>{const g=window.__engine.game;for(const b of g.state.buildings)if(b.team===2)b.team=0;});await page.waitForTimeout(4000);}
+ if(name==='sure')await page.getByRole('button',{name:'Disband',exact:true}).click({timeout:15000});
+ await page.waitForTimeout(900);await page.screenshot({path:`${dir}/${name}.png`});console.log(name,await page.locator('body').innerText().then(t=>t.slice(-550)));
+}
+await browser.close();

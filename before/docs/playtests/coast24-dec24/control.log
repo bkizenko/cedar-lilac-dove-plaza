@@ -1,0 +1,69 @@
+TAP version 13
+# bank { x: 93.73778098768827, z: -227.67291950952747 } source { x: 99.74299794901162, z: -230.16036181990057, water: 0.42 } home { x: -66, z: -164, team: 0 } position { x: 93.61512726659537, y: 2.004675494395575, z: -232.72183358339277 }
+# 100.1 move/Recall horn — returning to the village//false/false {"pos":[93.45448958286174,2.042665236789751,-232.73892032690503],"target":[-63.22836140246614,-165.14805029709527],"stuck":0,"recalled":true,"nav":5,"path":168,"next":{"x":91,"z":-233},"steers":1,"carry":3}
+# 110 move/Recall horn — returning to the village//false/false {"pos":[72.77087717724893,3.877878071878933,-232.99999998268885],"target":[-63.22836140246614,-165.14805029709527],"stuck":0,"recalled":true,"nav":5,"path":158,"next":{"x":71,"z":-233},"steers":100,"carry":3}
+# 120 move/Recall horn — returning to the village//false/false {"pos":[48.32352989160715,2.9498959196543155,-232.99999999999997],"target":[-63.22836140246614,-165.14805029709527],"stuck":0,"recalled":true,"nav":5,"path":146,"next":{"x":47,"z":-233},"steers":200,"carry":3}
+# 130 move/Recall horn — returning to the village//false/false {"pos":[29.490260048842604,5.95952336516416,-234.6116583249358],"target":[-63.878679656440355,-166.12132034355963],"stuck":0,"recalled":true,"nav":5,"path":137,"next":{"x":29,"z":-235},"steers":300,"carry":3}
+# 140 move/Recall horn — returning to the village//false/false {"pos":[13.509650363762265,3.844706422689095,-248.50774665445087],"target":[-63.878679656440355,-166.12132034355963],"stuck":0,"recalled":true,"nav":5,"path":129,"next":{"x":13,"z":-249},"steers":400,"carry":3}
+# 150 move/Recall horn — returning to the village//false/false {"pos":[1.8316457343265458,8.12998543891537,-256.33826481790356],"target":[-63.878679656440355,-166.12132034355963],"stuck":0,"recalled":true,"nav":5,"path":123,"next":{"x":1,"z":-257},"steers":500,"carry":3}
+# 160 move/Recall horn — returning to the village//false/false {"pos":[-11.352463239127404,11.470433621665181,-269.35246427985373],"target":[-64.85194970290473,-166.77163859753387],"stuck":0,"recalled":true,"nav":6,"path":116,"next":{"x":-13,"z":-271},"steers":600,"carry":3}
+# 170 move/Recall horn — returning to the village//false/false {"pos":[-26.997536822872622,13.294407569902306,-284.997536822873],"target":[-64.85194970290473,-166.77163859753387],"stuck":0,"recalled":true,"nav":6,"path":108,"next":{"x":-29,"z":-287},"steers":700,"carry":3}
+# 180 move/Recall horn — returning to the village//false/false {"pos":[-45.06384972853403,10.998431750556955,-301.0720521898174],"target":[-66,-167],"stuck":0,"recalled":true,"nav":6,"path":98,"next":{"x":-47,"z":-303},"steers":800,"carry":3}
+# 190 move/Recall horn — returning to the village//false/false {"pos":[-67.3178348923786,7.332745752766531,-303.24152163554237],"target":[-66,-167],"stuck":0,"recalled":true,"nav":6,"path":87,"next":{"x":-69,"z":-303},"steers":900,"carry":3}
+# 200 move/Recall horn — returning to the village//false/false {"pos":[-86.4524563419369,7.113068293446559,-291.52830131556175],"target":[-66,-167],"stuck":0,"recalled":true,"nav":6,"path":78,"next":{"x":-87,"z":-291},"steers":1000,"carry":3}
+# 210 move/Recall horn — returning to the village//false/false {"pos":[-94.94169226783832,8.715405585179962,-273.46598599370753],"target":[-67.14805029709527,-166.77163859753387],"stuck":0,"recalled":true,"nav":6,"path":69,"next":{"x":-95,"z":-273},"steers":1100,"carry":3}
+# 220 move/Recall horn — returning to the village//false/false {"pos":[-100.9999685005612,6.904161421415596,-240.98748049651152],"target":[-67.14805029709527,-166.77163859753387],"stuck":0,"recalled":true,"nav":7,"path":51,"next":{"x":-101,"z":-239},"steers":1200,"carry":3}
+# 230 move/Recall horn — returning to the village//false/false {"pos":[-100.99999999999802,10.945348402041441,-219.97079814235778],"target":[-67.14805029709527,-166.77163859753387],"stuck":0,"recalled":true,"nav":7,"path":41,"next":{"x":-101,"z":-219},"steers":1300,"carry":3}
+# 240 move/Recall horn — returning to the village//false/false {"pos":[-102.99999912127241,10.900278305084294,-197.00264452027298],"target":[-68.12132034355965,-166.12132034355963],"stuck":0,"recalled":true,"nav":8,"path":28,"next":{"x":-103,"z":-195},"steers":1400,"carry":3}
+# 246.5 hold/Defending from dry ground — waiting for the enemy to come within reach//false/false {"pos":[-102.99999999999902,10.750718501182263,-181.45935233023425],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":21,"next":{"x":-103,"z":-181},"steers":1464,"carry":3}
+# alarm {"em":{"until":256.4999999999903,"job":"food","jobLock":false,"autoArmed":false,"defending":true,"resume":{"order":"move","tx":-68.77163859753387,"tz":-165.14805029709527,"station":true},"rush":true},"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-112.76510517250466,-176.9921550147276,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,10.73839517273258]]}
+# 250 hold/Defending from dry ground — waiting for the enemy to come within reach//false/false {"pos":[-102.99999999999902,10.750718501182263,-181.45935233023425],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":21,"next":{"x":-103,"z":-181},"steers":1464,"carry":3}
+# alarm {"em":{"until":259.4999999999901,"job":"food","jobLock":false,"autoArmed":false,"defending":true,"resume":{"order":"move","tx":-68.77163859753387,"tz":-165.14805029709527,"station":true},"rush":true},"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-101.3119343078995,-176.99999973135562,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,4.7681643618869805]]}
+# 260 hold/Defending from dry ground — waiting for the enemy to come within reach//false/false {"pos":[-102.99999999999902,10.750718501182263,-181.45935233023425],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":21,"next":{"x":-103,"z":-181},"steers":1464,"carry":3}
+# alarm {"em":{"until":260.69999999999004,"job":"food","jobLock":false,"autoArmed":false,"defending":true,"resume":{"order":"move","tx":-68.77163859753387,"tz":-165.14805029709527,"station":true},"rush":true},"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-99.08060973116513,-172.54586522262025,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,9.737138824985031]]}
+# 260.7 return/Returning to village work//false/false {"pos":[-102.84885092825027,10.755443556386364,-181.27348791932513],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":20,"next":{"x":-101,"z":-179},"steers":1465,"carry":3}
+# alarm {"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-99.08060973116513,-172.54586522262025,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,9.506368373645529]]}
+# 261.1 hold/Defending from dry ground — waiting for the enemy to come within reach//false/false {"pos":[-102.40109560156705,10.775508608629412,-180.72289386629825],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":20,"next":{"x":-101,"z":-179},"steers":1468,"carry":3}
+# alarm {"em":{"until":271.09999999999087,"job":"food","jobLock":false,"autoArmed":false,"defending":true,"rush":true},"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-99.08060973116513,-172.54586522262025,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,8.825498504621102]]}
+# 270 hold/Defending from dry ground — waiting for the enemy to come within reach//false/false {"pos":[-102.40109560156705,10.775508608629412,-180.72289386629825],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":20,"next":{"x":-101,"z":-179},"steers":1468,"carry":3}
+# alarm {"em":{"until":279.0999999999927,"job":"food","jobLock":false,"autoArmed":false,"defending":true,"rush":true},"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-116.48777870264928,-176.99999914658954,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,14.57033238757272]]}
+# 279.1 return/Returning to village work//false/false {"pos":[-102.24834358500343,10.784429395177348,-180.5350583523563],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":20,"next":{"x":-101,"z":-179},"steers":1469,"carry":3}
+# alarm {"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-136.90954218950452,-159.28272187626754,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,40.65784665219692]]}
+# 280 return/Returning to village work//false/false {"pos":[-100.7916184796721,10.646950211517598,-178.84678122843638],"target":[-68.77163859753387,-165.14805029709527],"stuck":0,"recalled":true,"nav":8,"path":19,"next":{"x":-99,"z":-177},"steers":1478,"carry":3}
+# alarm {"ty":"worker","team":0,"range":1.6,"hp":48,"foes":[[3094,3,"worker",-139.6425398607653,-159.0412503666175,1.6,null,"hold",{"version":1,"actorId":3094,"campId":3092,"started":225.79999999999146,"damage":12,"range":2.6,"rof":1.05},null,null,null,null,null,null,true,43.607948184687]]}
+# (node:55344) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual V16 coastal bank catch is carried, saved and physically returned before food credit
+not ok 1 - actual V16 coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 36183.417625
+  type: 'test'
+  location: '<repo>/.play/coast24/alarm.mjs:4:35'
+  failureType: 'testCodeFailure'
+  error: |-
+    Returning to village work
+
+    3 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/.play/coast24/alarm.mjs:26:8)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38725.405958
+exit 1

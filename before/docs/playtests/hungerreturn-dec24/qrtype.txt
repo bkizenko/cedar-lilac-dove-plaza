@@ -1,0 +1,12 @@
+> typecheck
+> tsc --noEmit
+
+
+<repo>/src/game/settlement.ts
+   7:9   warning  'sharedRoutes' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  20:44  warning  'CEREAL_RULES' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  30:9   warning  'difficulty' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)
+
+exit 0

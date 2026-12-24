@@ -1,0 +1,47 @@
+[
+  {
+    "seed": 2012,
+    "seconds": 600,
+    "start": 1225.3499999999697,
+    "end": 1807.8999999999317,
+    "reason": "wall-limit",
+    "residentsBefore": 11,
+    "residents": 17,
+    "readyFood": 249.76501247209376,
+    "losses": [
+      {
+        "cause": "wildlife",
+        "count": 1,
+        "at": 1735.3666666666024
+      }
+    ],
+    "drawsBefore": 156749,
+    "draws": 327823,
+    "output": "segment1.json"
+  },
+  {
+    "seed": 2012,
+    "seconds": 600,
+    "start": 1807.8999999999317,
+    "end": 2319.899999999903,
+    "reason": "wall-limit",
+    "residentsBefore": 17,
+    "residents": 18,
+    "readyFood": 419.25615075315534,
+    "losses": [
+      {
+        "cause": "wildlife",
+        "count": 1,
+        "at": 1735.3666666666024
+      },
+      {
+        "cause": "wildlife",
+        "count": 1,
+        "at": 1873.499999999928
+      }
+    ],
+    "drawsBefore": 327823,
+    "draws": 516049,
+    "output": "segment2.json"
+  }
+]

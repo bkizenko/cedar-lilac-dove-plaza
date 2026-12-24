@@ -1,0 +1,48 @@
+.play/update-dec24/1798081504081
+{
+  original: {
+    seed: -1085133097,
+    time: 0.2333333333333333,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{ navigations: 1, polls: 4, errors: [] }
+Blocked bookmark kept original open. Retrying.
+{
+  saved: {
+    seed: -1085133097,
+    time: 0.2333333333333333,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{
+  beforeLab: {
+    seed: -1085133097,
+    time: 0.2333333333333333,
+    speed: 8,
+    paused: true,
+    lab: true
+  },
+  resumedLab: {
+    seed: -1085133097,
+    time: 0.2333333333333333,
+    speed: 8,
+    paused: true,
+    lab: true
+  }
+}
+{
+  warning: 'Update stopped. The saved map for seed -1085133096 could not be verified.',
+  navigations: 4,
+  errors: []
+}
+{
+  labWarning: 'Test Lab could not resume the same map at seed -1085133096.',
+  navigations: 5,
+  errors: []
+}
+exit 0

@@ -1,0 +1,44 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3032 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/arena24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/arena24/static/assets/autosave.worker-D0rk7KBP.js    3,556.17 kB
+.play/arena24/static/assets/simulation.worker-CL6w1X0N.js  3,901.93 kB
+.play/arena24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/arena24/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/arena24/static/assets/saveStore-xYnzNANx.js              5.37 kB │ gzip:     2.09 kB
+.play/arena24/static/assets/BattleSandbox-VOHxQUU7.js          9.53 kB │ gzip:     4.33 kB
+.play/arena24/static/assets/constants-D6_FNeG5.js             17.88 kB │ gzip:     6.87 kB
+.play/arena24/static/assets/engine-4ZW_7mm6.js             1,060.67 kB │ gzip:   356.52 kB
+.play/arena24/static/assets/local-play-DqsTNHvf.js         2,703.57 kB │ gzip:   821.31 kB
+.play/arena24/static/assets/encounters-CKeYQG0G.js         3,914.28 kB │ gzip: 1,296.67 kB
+
+✓ built in 4.23s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 77% of 4.2s inside plugin hooks (3.3s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (26%, 1.1s, 42 calls)
+  - vite:prepare-out-dir renderStart (24%, 1.0s, 1 call)
+Those rows are 50% of the build; the rest of the 77% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/arena24
+  entries: local-play-DqsTNHvf.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CL6w1X0N.js: ok
+  worker autosave.worker-D0rk7KBP.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

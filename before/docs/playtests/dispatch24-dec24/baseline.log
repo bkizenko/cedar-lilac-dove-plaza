@@ -1,0 +1,123 @@
+seed 7 starting count 1000
+capital 2858
+review 29.33 2881 [{"id":2881,"order":"idle","job":"food","reason":"Working: food","carry":0,"type":null,"lock":false,"stuck":0,"town":2858,"x":97.53,"z":-2.31},{"id":2967,"order":"return","job":"food","reason":"Carrying the hunting catch home","carry":9,"kind":"meat","type":"food","meat":true,"items":{"rawHide":1,"bone":2},"lock":false,"stuck":0,"town":2965,"x":232.77,"z":-39.07},{"id":2969,"order":"return","job":"food","reason":"Carrying the hunting catch home","carry":9,"kind":"meat","type":"food","meat":true,"items":{"rawHide":1,"bone":2},"lock":false,"stuck":0,"town":2965,"x":232.22,"z":-38.12}]
+review 29.33 2967 [{"id":2881,"order":"hold","job":"food","reason":"Working: food","carry":0,"type":null,"lock":true,"stuck":0,"project":3903,"town":2858,"x":97.53,"z":-2.31},{"id":2967,"order":"idle","job":"food","reason":"Carrying the hunting catch home","carry":0,"type":null,"lock":false,"stuck":0,"town":2965,"x":232.77,"z":-39.07},{"id":2969,"order":"return","job":"food","reason":"Carrying the hunting catch home","carry":9,"kind":"meat","type":"food","meat":true,"items":{"rawHide":1,"bone":2},"lock":false,"stuck":0,"town":2965,"x":232.22,"z":-38.12}]
+review 29.33 2969 [{"id":2881,"order":"hold","job":"food","reason":"Working: food","carry":0,"type":null,"lock":true,"stuck":0,"project":3903,"town":2858,"x":97.53,"z":-2.31},{"id":2967,"order":"hold","job":"food","reason":"Carrying the hunting catch home","carry":0,"type":null,"lock":true,"stuck":0,"project":3904,"town":2965,"x":232.77,"z":-39.07},{"id":2969,"order":"idle","job":"food","reason":"Carrying the hunting catch home","carry":0,"type":null,"lock":false,"stuck":0,"town":2965,"x":232.22,"z":-38.12}]
+at 48.53333333333332 wall ms 11478 {"pop":998,"food":0,"wood":865,"deliveredWood":1383,"deliveredFood":411.41,"readyReceived":28.41,"produced":0,"consumed":532.39,"losses":[{"cause":"wildlife","count":1,"at":17.066666666666666},{"cause":"wildlife","count":1,"at":46.39999999999999}]}
+trips {"starts":8,"remote":5,"meters":1107.74,"hungry":0}
+at 96.53333333333315 wall ms 29308 {"pop":992,"food":0,"wood":4999,"deliveredWood":7250,"deliveredFood":777.99,"readyReceived":75.99,"produced":32,"consumed":1111.95,"losses":[{"cause":"wildlife","count":1,"at":17.066666666666666},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"wildlife","count":1,"at":78.39999999999988},{"cause":"hunger","count":1,"at":82.66666666666653},{"cause":"wildlife","count":1,"at":87.99999999999984},{"cause":"hunger","count":1,"at":92.2666666666665},{"cause":"wildlife","count":1,"at":93.86666666666649}]}
+trips {"starts":17,"remote":6,"meters":1270.56,"hungry":992}
+batch {"at":29.33,"recipe":"cookFish","project":3903,"actor":2881,"site":3869,"from":2858,"to":2965,"dist":148.67}
+batch {"at":29.33,"recipe":"cookMeat","project":3904,"actor":2967,"site":3872,"from":2965,"to":3268,"dist":194.92}
+batch {"at":29.33,"recipe":"cookMeat","project":3905,"actor":2969,"site":3875,"from":2965,"to":3569,"dist":383}
+batch {"at":29.33,"recipe":"cookMeat","project":3906,"actor":3142,"site":3870,"from":3066,"to":3066,"dist":11.92}
+batch {"at":30.4,"recipe":"cookFish","project":3908,"actor":3374,"site":3873,"from":3369,"to":3369,"dist":14.09}
+batch {"at":32,"recipe":"cookFish","project":3912,"actor":2887,"site":3876,"from":2858,"to":3669,"dist":179.85}
+batch {"at":33.6,"recipe":"cookFish","project":3913,"actor":2876,"site":3877,"from":2858,"to":3769,"dist":201.3}
+batch {"at":35.2,"recipe":"cookMeat","project":3914,"actor":3212,"site":3871,"from":3167,"to":3167,"dist":12.14}
+batch {"at":51.2,"recipe":"cookFish","project":3947,"actor":2893,"site":3874,"from":2858,"to":3469,"dist":162.82}
+batch {"at":51.2,"recipe":"cookFish","project":3948,"actor":3388,"site":3873,"from":3369,"to":3369,"dist":22.35}
+batch {"at":51.73,"recipe":"cookFish","project":3951,"actor":3129,"site":3870,"from":3066,"to":3066,"dist":12.15}
+batch {"at":72,"recipe":"cookFish","project":3963,"actor":3172,"site":3871,"from":3167,"to":3167,"dist":12.26}
+batch {"at":72,"recipe":"cookFish","project":3964,"actor":3072,"site":3870,"from":3066,"to":3066,"dist":8.43}
+batch {"at":82.67,"recipe":"cookFish","project":3974,"actor":3371,"site":3873,"from":3369,"to":3369,"dist":12.05}
+batch {"at":90.67,"recipe":"cookMeat","project":3981,"actor":3183,"site":3871,"from":3167,"to":3167,"dist":22.09}
+batch {"at":90.67,"recipe":"cookMeat","project":3982,"actor":3058,"site":3869,"from":2965,"to":2965,"dist":8.87}
+batch {"at":92.8,"recipe":"cookFish","project":3984,"actor":3131,"site":3870,"from":3066,"to":3066,"dist":10.69}
+reload 992 96.53333333333315 2626483517
+losses [{"cause":"wildlife","count":1,"at":17.066666666666666},{"cause":"wildlife","count":1,"at":46.39999999999999},{"cause":"wildlife","count":1,"at":74.66666666666656},{"cause":"wildlife","count":1,"at":78.39999999999988},{"cause":"hunger","count":1,"at":82.66666666666653},{"cause":"wildlife","count":1,"at":87.99999999999984},{"cause":"hunger","count":1,"at":92.2666666666665},{"cause":"wildlife","count":1,"at":93.86666666666649}]
+(node:65158) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 42 starting count 1000
+capital 2518
+at 48.53333333333332 wall ms 11977 {"pop":999,"food":0,"wood":270,"deliveredWood":324,"deliveredFood":395.5,"readyReceived":112.5,"produced":4,"consumed":397.49,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333}]}
+trips {"starts":9,"remote":4,"meters":620.08,"hungry":0}
+at 96.53333333333315 wall ms 28976 {"pop":997,"food":0,"wood":1730,"deliveredWood":4841,"deliveredFood":826.22,"readyReceived":192.22,"produced":56,"consumed":1115.18,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":87.99999999999984}]}
+trips {"starts":16,"remote":5,"meters":754.68,"hungry":997}
+at 144.533333333333 wall ms 49758 {"pop":995,"food":0,"wood":4092,"deliveredWood":7488,"deliveredFood":1153.16,"readyReceived":270.16,"produced":88,"consumed":1567.1,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":87.99999999999984},{"cause":"wildlife","count":1,"at":112.53333333333309},{"cause":"wildlife","count":1,"at":142.39999999999966}]}
+trips {"starts":25,"remote":6,"meters":945.16,"hungry":995}
+at 192.53333333333282 wall ms 73686 {"pop":983,"food":0,"wood":5181,"deliveredWood":8898,"deliveredFood":1591.68,"readyReceived":366.68,"produced":124,"consumed":2190.86,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":87.99999999999984},{"cause":"wildlife","count":1,"at":112.53333333333309},{"cause":"wildlife","count":1,"at":142.39999999999966},{"cause":"wildlife","count":1,"at":145.06666666666632},{"cause":"wildlife","count":1,"at":149.8666666666663},{"cause":"hunger","count":1,"at":159.9999999999996},{"cause":"hunger","count":1,"at":161.06666666666626},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":169.59999999999957},{"cause":"wildlife","count":2,"at":173.86666666666622},{"cause":"hunger","count":1,"at":175.4666666666662},{"cause":"hunger","count":1,"at":181.8666666666662},{"cause":"hunger","count":1,"at":187.73333333333284},{"cause":"hunger","count":1,"at":189.86666666666616}]}
+trips {"starts":34,"remote":7,"meters":1129.32,"hungry":983}
+batch {"at":12.27,"recipe":"cookFish","project":3544,"actor":2727,"site":3530,"from":2726,"to":2726,"dist":16.02}
+batch {"at":38.4,"recipe":"cookFish","project":3556,"actor":2556,"site":3531,"from":2518,"to":2827,"dist":144.8}
+batch {"at":38.4,"recipe":"cookFish","project":3557,"actor":2700,"site":3529,"from":2625,"to":2625,"dist":15.83}
+batch {"at":38.4,"recipe":"cookFish","project":3558,"actor":3088,"site":3533,"from":3029,"to":3029,"dist":11.49}
+batch {"at":38.93,"recipe":"cookFish","project":3559,"actor":2543,"site":3534,"from":2518,"to":3129,"dist":170}
+batch {"at":39.47,"recipe":"cookFish","project":3560,"actor":3254,"site":3535,"from":3229,"to":3229,"dist":11.64}
+batch {"at":40.53,"recipe":"cookFish","project":3561,"actor":2590,"site":3536,"from":2518,"to":3329,"dist":188.44}
+batch {"at":42.13,"recipe":"cookFishBulk","project":3565,"actor":3471,"site":3537,"from":3429,"to":3429,"dist":22.63}
+batch {"at":42.13,"recipe":"cookFish","project":3566,"actor":3473,"site":3530,"from":3429,"to":2726,"dist":116.84}
+batch {"at":58.13,"recipe":"cookFish","project":3582,"actor":3094,"site":3533,"from":3029,"to":3029,"dist":22.2}
+batch {"at":58.13,"recipe":"cookFish","project":3583,"actor":2638,"site":3529,"from":2625,"to":2625,"dist":18.66}
+batch {"at":59.2,"recipe":"cookFish","project":3604,"actor":3267,"site":3535,"from":3229,"to":3229,"dist":11.83}
+batch {"at":78.4,"recipe":"cookFish","project":3646,"actor":2723,"site":3529,"from":2625,"to":2625,"dist":20.02}
+batch {"at":78.4,"recipe":"cookFish","project":3647,"actor":3266,"site":3535,"from":3229,"to":3229,"dist":7.46}
+batch {"at":88.53,"recipe":"cookFish","project":3659,"actor":3039,"site":3533,"from":3029,"to":3029,"dist":21.78}
+batch {"at":93.33,"recipe":"cookMeat","project":3662,"actor":2541,"site":3531,"from":2518,"to":2827,"dist":134.6}
+batch {"at":107.2,"recipe":"cookFish","project":3666,"actor":2730,"site":3537,"from":3429,"to":3429,"dist":22.01}
+batch {"at":107.2,"recipe":"cookFish","project":3667,"actor":2638,"site":3529,"from":2625,"to":2625,"dist":7}
+batch {"at":116.27,"recipe":"cookFish","project":3673,"actor":2536,"site":3533,"from":3029,"to":3029,"dist":12.17}
+batch {"at":116.27,"recipe":"cookFish","project":3674,"actor":3266,"site":3535,"from":3229,"to":3229,"dist":10.76}
+batch {"at":120.53,"recipe":"cookMeat","project":3676,"actor":2532,"site":3536,"from":2518,"to":3329,"dist":190.48}
+batch {"at":127.47,"recipe":"cookFish","project":3679,"actor":2603,"site":3529,"from":2625,"to":2625,"dist":15.87}
+batch {"at":134.93,"recipe":"cookFish","project":3681,"actor":2673,"site":3533,"from":3029,"to":3029,"dist":21.93}
+batch {"at":134.93,"recipe":"cookFish","project":3682,"actor":3267,"site":3535,"from":3229,"to":3229,"dist":13.04}
+batch {"at":134.93,"recipe":"cookFish","project":3683,"actor":3436,"site":3537,"from":3429,"to":3429,"dist":5.62}
+batch {"at":147.2,"recipe":"cookFish","project":3687,"actor":2646,"site":3529,"from":2625,"to":2625,"dist":15.58}
+batch {"at":157.87,"recipe":"cookMeat","project":3689,"actor":3273,"site":3535,"from":3229,"to":3229,"dist":21.38}
+batch {"at":157.87,"recipe":"cookFish","project":3690,"actor":3106,"site":3533,"from":3029,"to":3029,"dist":11.81}
+batch {"at":157.87,"recipe":"cookFish","project":3691,"actor":3457,"site":3537,"from":3429,"to":3429,"dist":4.68}
+batch {"at":158.4,"recipe":"cookMeat","project":3692,"actor":3193,"site":3531,"from":3129,"to":2827,"dist":184.16}
+batch {"at":166.4,"recipe":"cookFish","project":3696,"actor":2688,"site":3529,"from":2625,"to":2625,"dist":15.99}
+batch {"at":179.73,"recipe":"cookMeat","project":3705,"actor":2778,"site":3537,"from":3429,"to":3429,"dist":21.73}
+batch {"at":179.73,"recipe":"cookMeat","project":3706,"actor":3106,"site":3533,"from":3029,"to":3029,"dist":10.4}
+batch {"at":192.53,"recipe":"cookMeat","project":3710,"actor":2787,"site":3535,"from":3229,"to":3229,"dist":11.76}
+reload 983 192.53333333333282 623783444
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":87.99999999999984},{"cause":"wildlife","count":1,"at":112.53333333333309},{"cause":"wildlife","count":1,"at":142.39999999999966},{"cause":"wildlife","count":1,"at":145.06666666666632},{"cause":"wildlife","count":1,"at":149.8666666666663},{"cause":"hunger","count":1,"at":159.9999999999996},{"cause":"hunger","count":1,"at":161.06666666666626},{"cause":"hunger","count":1,"at":169.59999999999957},{"cause":"wildlife","count":1,"at":169.59999999999957},{"cause":"wildlife","count":2,"at":173.86666666666622},{"cause":"hunger","count":1,"at":175.4666666666662},{"cause":"hunger","count":1,"at":181.8666666666662},{"cause":"hunger","count":1,"at":187.73333333333284},{"cause":"hunger","count":1,"at":189.86666666666616}]
+(node:65213) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed -1173128550 starting count 1000
+capital 3256
+at 48.53333333333332 wall ms 13639 {"pop":999,"food":0,"wood":1257,"deliveredWood":1862,"deliveredFood":446.04,"readyReceived":35.04,"produced":0,"consumed":482.01,"losses":[{"cause":"wildlife","count":1,"at":42.13333333333334}]}
+trips {"starts":4,"remote":3,"meters":583.45,"hungry":0}
+at 96.53333333333315 wall ms 39159 {"pop":999,"food":0,"wood":4641,"deliveredWood":7811,"deliveredFood":906.52,"readyReceived":81.52,"produced":4,"consumed":1126.47,"losses":[{"cause":"wildlife","count":1,"at":42.13333333333334}]}
+trips {"starts":5,"remote":3,"meters":583.45,"hungry":999}
+batch {"at":10.67,"recipe":"cookFish","project":4278,"actor":3374,"site":4272,"from":3363,"to":3767,"dist":124.83}
+batch {"at":10.67,"recipe":"cookFish","project":4279,"actor":3566,"site":4273,"from":3565,"to":4067,"dist":270.98}
+batch {"at":36.8,"recipe":"cookFish","project":4294,"actor":4176,"site":4293,"from":4167,"to":4167,"dist":13.29}
+batch {"at":48.53,"recipe":"cookFish","project":4314,"actor":3450,"site":4271,"from":3363,"to":3666,"dist":187.64}
+batch {"at":57.6,"recipe":"cookFishBulk","project":4351,"actor":4206,"site":4293,"from":4167,"to":4167,"dist":12.3}
+reload 999 96.53333333333315 1256461257
+losses [{"cause":"wildlife","count":1,"at":42.13333333333334}]
+(node:65369) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 42 starting count 1000
+capital 2518
+at 48.53333333333332 wall ms 20699 {"pop":999,"food":0,"wood":270,"deliveredWood":324,"deliveredFood":395.5,"readyReceived":112.5,"produced":4,"consumed":397.49,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333}]}
+trips {"starts":9,"remote":5,"meters":717.61,"hungry":0}
+at 96.53333333333315 wall ms 49023 {"pop":997,"food":0,"wood":2067,"deliveredWood":4975,"deliveredFood":857.77,"readyReceived":186.77,"produced":40,"consumed":1180.72,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":89.59999999999984}]}
+trips {"starts":13,"remote":9,"meters":1710.91,"hungry":997}
+at 144.533333333333 wall ms 81092 {"pop":996,"food":0,"wood":4564,"deliveredWood":7851,"deliveredFood":1101.97,"readyReceived":234.97,"produced":44,"consumed":1582.9,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":89.59999999999984},{"cause":"wildlife","count":1,"at":115.73333333333308}]}
+trips {"starts":14,"remote":10,"meters":2007.66,"hungry":996}
+at 192.53333333333282 wall ms 110939 {"pop":981,"food":0,"wood":5176,"deliveredWood":8718,"deliveredFood":1557.69,"readyReceived":326.69,"produced":48,"consumed":2186.59,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":89.59999999999984},{"cause":"wildlife","count":1,"at":115.73333333333308},{"cause":"wildlife","count":1,"at":147.19999999999965},{"cause":"hunger","count":1,"at":160.53333333333293},{"cause":"hunger","count":1,"at":165.33333333333292},{"cause":"hunger","count":1,"at":171.19999999999956},{"cause":"hunger","count":1,"at":173.86666666666622},{"cause":"wildlife","count":2,"at":175.4666666666662},{"cause":"hunger","count":1,"at":177.59999999999954},{"cause":"hunger","count":2,"at":180.79999999999953},{"cause":"hunger","count":1,"at":183.46666666666619},{"cause":"hunger","count":1,"at":187.1999999999995},{"cause":"hunger","count":1,"at":188.26666666666617},{"cause":"hunger","count":1,"at":188.7999999999995},{"cause":"hunger","count":1,"at":191.9999999999995}]}
+trips {"starts":15,"remote":11,"meters":2262.43,"hungry":981}
+batch {"at":12.27,"recipe":"cookFish","project":3544,"actor":2727,"site":3530,"from":2726,"to":2726,"dist":16.02}
+batch {"at":38.4,"recipe":"cookFish","project":3556,"actor":2556,"site":3529,"from":2518,"to":2625,"dist":108.52}
+batch {"at":38.4,"recipe":"cookFish","project":3557,"actor":2700,"site":3531,"from":2625,"to":2827,"dist":133.81}
+batch {"at":38.4,"recipe":"cookFish","project":3558,"actor":3088,"site":3533,"from":3029,"to":3029,"dist":11.49}
+batch {"at":38.93,"recipe":"cookFish","project":3559,"actor":2543,"site":3534,"from":2518,"to":3129,"dist":170}
+batch {"at":39.47,"recipe":"cookFish","project":3560,"actor":3254,"site":3535,"from":3229,"to":3229,"dist":11.64}
+batch {"at":40.53,"recipe":"cookFish","project":3561,"actor":2590,"site":3536,"from":2518,"to":3329,"dist":188.44}
+batch {"at":42.13,"recipe":"cookFishBulk","project":3565,"actor":3471,"site":3537,"from":3429,"to":3429,"dist":22.63}
+batch {"at":42.13,"recipe":"cookFish","project":3566,"actor":3473,"site":3530,"from":3429,"to":2726,"dist":116.84}
+batch {"at":57.07,"recipe":"cookMeat","project":3582,"actor":2883,"site":3533,"from":2827,"to":3029,"dist":267.2}
+batch {"at":58.13,"recipe":"cookFish","project":3583,"actor":3094,"site":3535,"from":3029,"to":3229,"dist":370.37}
+batch {"at":84.8,"recipe":"cookMeat","project":3646,"actor":3024,"site":3529,"from":2928,"to":2625,"dist":160.13}
+batch {"at":90.13,"recipe":"cookFish","project":3648,"actor":2621,"site":3537,"from":2518,"to":3429,"dist":195.6}
+batch {"at":115.73,"recipe":"cookFish","project":3660,"actor":2620,"site":3536,"from":3029,"to":3329,"dist":296.75}
+batch {"at":156.27,"recipe":"cookFish","project":3673,"actor":2820,"site":3531,"from":2726,"to":2827,"dist":254.77}
+reload 981 192.53333333333282 3046060853
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":83.73333333333319},{"cause":"hunger","count":1,"at":89.59999999999984},{"cause":"wildlife","count":1,"at":115.73333333333308},{"cause":"wildlife","count":1,"at":147.19999999999965},{"cause":"hunger","count":1,"at":160.53333333333293},{"cause":"hunger","count":1,"at":165.33333333333292},{"cause":"hunger","count":1,"at":171.19999999999956},{"cause":"hunger","count":1,"at":173.86666666666622},{"cause":"wildlife","count":2,"at":175.4666666666662},{"cause":"hunger","count":1,"at":177.59999999999954},{"cause":"hunger","count":2,"at":180.79999999999953},{"cause":"hunger","count":1,"at":183.46666666666619},{"cause":"hunger","count":1,"at":187.1999999999995},{"cause":"hunger","count":1,"at":188.26666666666617},{"cause":"hunger","count":1,"at":188.7999999999995},{"cause":"hunger","count":1,"at":191.9999999999995}]
+(node:65472) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

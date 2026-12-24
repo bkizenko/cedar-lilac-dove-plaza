@@ -1,0 +1,63 @@
+TAP version 13
+# (node:21873) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 1 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 24.058875
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 2 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 16.030125
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 3 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 4.571584
+  type: 'test'
+  ...
+# (node:21874) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 4 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 44.77125
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 5 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 42.237292
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 6 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 1.740833
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 424.949084
+parity 18600 14940 paths 9840 reused
+[{"width":39,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":43,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":47,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":51,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":55,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":59,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":63,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":67,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":71,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":75,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":79,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":83,"kind":"graded","n":900,"goalCount":10,"matched":900,"built":830,"hits":830,"misses":70,"evicted":822,"reused":820},{"width":520,"kind":"plain","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":864,"misses":436,"evicted":0,"reused":0},{"width":735,"kind":"plain","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":809,"misses":491,"evicted":0,"reused":0},{"width":1040,"kind":"plain","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":775,"misses":525,"evicted":0,"reused":0},{"width":520,"kind":"graded","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":920,"misses":380,"evicted":0,"reused":0},{"width":735,"kind":"graded","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":803,"misses":497,"evicted":0,"reused":0},{"width":1040,"kind":"graded","n":1300,"goalCount":3,"matched":1300,"built":3,"hits":809,"misses":491,"evicted":0,"reused":0}]
+pair 1 54.198 7.591 53.114 6.739
+pair 2 36.537 7.255 35.746 6.427
+pair 3 47.063 7.916 46.259 7.136
+pair 4 33.425 6.475 32.644 5.749
+pair 5 35.429 6.806 34.684 6.017
+pair 6 34.822 6.646 34.061 5.808
+pair 7 36.270 6.433 35.465 5.667
+pair 8 31.979 6.447 31.293 5.701
+(node:21875) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

@@ -1,0 +1,14 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/settlement.ts'))return next(url,context);
+ const path=process.argv[2]==='base'?'.play/range24/base.ts':new URL(url);
+ const source=readFileSync(path,'utf8')
+ .replace('    const scan=(start:number,end:number)=>{','    globalThis.begin?.(u.team,foodRange,list.length);const scan=(start:number,end:number)=>{')
+ .replace('        const task=list[i],n=task.node;','        const task=list[i],n=task.node; globalThis.visited?.(u.team,task);')
+ .replace('  band.cells.set(key,indices);','  globalThis.fill?.(band.end-band.start);band.cells.set(key,indices);')
+ .replace('          const task=list[i],n=task.node;', '          const task=list[i],n=task.node;globalThis.visited?.(u.team,task);')
+ .replace('<=foodRange)consider(task);','<=foodRange){globalThis.kept?.(u,task);consider(task);}')
+ .replace('        consider(task);','        globalThis.kept?.(u,task);consider(task);');
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

@@ -1,0 +1,16 @@
+✔ a native delivery counts only near the actor’s own hall (2.79449ms)
+✔ an empty hall, old receipts and repeated loads do not inflate active town work (2.926064ms)
+✔ partial checkpoint keeps the campaign and journal cursor but needs fresh receipts (23092.866647ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (13724.605318ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2339.505575ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (12662.079222ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59051.047228

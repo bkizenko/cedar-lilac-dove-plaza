@@ -1,0 +1,81 @@
+# NOW: the one Hearthwild list
+
+**BLUF:** Starvation is better but not solved: in the newest study, 7 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
+
+Last updated 2026-12-24, 07:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
+
+## What the night showed
+
+| Measured in 32 worlds, player village on Auto | Start of night | Study finished 07:04 |
+|---|---|---|
+| Violent deaths per 1,000 people a year | 121 | 15 |
+| People at year 15 | 35 | 57 |
+| People at year 20 | 31 | 80 (only 4 worlds got that far) |
+| Reached Bronze by year 15 | 35% | 42% |
+| Hunger deaths per 1,000 a year | 12 | 15 (22 in the study before) |
+
+Faults found and fixed overnight. The study above includes all three:
+
+1. **People stood on guard for years.** A hostile village close by, even its farmers, kept half the people "defending". Fixed 04:48.
+2. **The whole world lost its way.** One stranger near a gate made it open and shut on every step, and each change threw away everybody's route. Fixed 06:10. In one saved world, village 2009 was at 30 people with no food in year 6; replayed from year 5 with the fix it had 41 people and every field but the newest sown in year 8.
+3. **Miners stopped about 6 m short of ore on slopes**, so iron was never dug. Fixed 02:50.
+
+Auto reached the Iron Age by itself for the first time, in one test town that started in Bronze. It took about 10 game years. Never yet seen: Classical or later reached in a natural game.
+
+## Still open, in order
+
+Every ask from Boris since 2026-12-24 morning, ordered by how much it changes the game. New asks are added here, not chased. Marks: `live` he can see it on 8126, `main` waiting for a release, `now` being built, `next`, `later`.
+
+### A. The world plays well
+1. `now` One brain for every people; today about fifteen Auto modules serve only his village (team-brain)
+2. `now` Villages do not starve for stupid reasons (study of 09:53 to read; Codex cloud on two seeds)
+3. `now` People do not get stuck: gaps between buildings, mountain paths (Codex cloud; right of way is on main)
+4. `now` Combat like Age of Empires and Halo Wars, with a playable battle sandbox he can adjust (team-war)
+5. `now` Expansion of buildings works; every building can be bigger and taller, with real gains (team-build)
+6. (dropped by Boris 11:32 as a separate system; the shared brain weighs surplus like anything else)
+4b. `now` People run: to a fight, in flight, in a hurry, with stamina; raiders come in as a roaring mob, not single file; people under attack fight back by default with the tool in hand or a weapon from the store; fighting sounds redone (team-war)
+6a. `main` A new world always starts, or says why and offers the file
+6b. `now` The mind on hard settings: it must build, quarry and house its way out of hunger, and outlast year 10 on Apocalypse; with thousands of food it must cut wood, quarry, arm and fortify by itself (team-brain)
+6c. `now` Winter is not always snow; a farming sandbox he can play with (Codex cloud)
+7. `live` Clothes by default on Auto; newcomers dressed for the season; cold hurts more with difficulty
+8. `live` No limit on peoples landed by hand; revealing the map introduces everyone
+
+### B. The world has depth
+9. `now` The hunter-gatherer age long and full (team-forager)
+10. `now` All ages at once, in full: Iron, writing, early steam (team-eras); Classical, Medieval (team-middle); Renaissance, Industrial (team-powder); Electric to Solar (team-future)
+11. `now` Who owns what: richer families, inheritance, dyes and fine clothes, showing wealth and becoming a target, towns that specialise, private economy or commune by size and government (team-wealth)
+12. `main` Salt matters (team-salt)
+13. `now` Travelling deals (Codex; goods work on a test page)
+14. `next` Quick deals: one screen with every good deal
+15. `next` Civs shaped by their land; random civs mix real styles
+
+### C. It looks and feels right
+16. `now` Home screen in the new style (Claude)
+17. `next` The new HUD in the real game, dark and pale by people (look approved; test page live)
+18. `next` Leaders on the trade screen who move and react
+19. `main` Town and people names in each language; your own name, colours, emblem (team-names)
+20. `live` Road tool: stone roads you choose to lay (team-build)
+21. `next` Achievements with a pop-up, and 100% completion
+22. `live` Hold the Wall and Night Watch out of the music; The Long River less often
+23. `later` New pieces for defence and night
+
+### D. After that
+24. `later` Speed at 1,000 people
+25. `later` First-person page
+26. `later` Huge wonders
+27. `later` 3D revamp: standard and rare building types of the world
+
+## Saved for later, by Boris
+
+- When the HUD changes, keep today's HUD: players may choose between this indie style and the realistic one. The start screen stays as it is for now; a glass version waits on claude/home-glass.
+- Talking to a ruler needs a messenger or a journey, and the meeting shows the real place (DESIGN-ERAS-AND-PEOPLES 7a).
+- As the realm grows, the player hands over towns and thinks about bigger things; new continents and worlds bring back the first-day feeling.
+- When things stay calm too long: trouble with a real cause, such as plague from crowding. He likes peace, he does not want boredom.
+- Huge, rewarding wonders, like Stonehenge in Dawn of Man.
+- Lords and centralisation. First person last.
+
+## Rules that stand
+
+Design: `docs/WORLD-DESIGN.md`. Every system applies to every people. No scripts or points for rulers. Few words on screen. Never weaken a test. Never touch his game tab or saves. Plans carry no durations. GitHub issue #4 is the shared inbox; Claude leads and handles releases.
+
+Older requests: `claude/MASTER-LEDGER-2026-12-05.md` and the dated request files.

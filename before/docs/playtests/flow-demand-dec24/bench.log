@@ -1,0 +1,13 @@
+{"a":"before1","ms":9789.741666,"end":61329.99999999988,"rng":530339103,"people":264,"bytes":1641761,"food":1128.6398931203514,"flow":{"built":36,"hits":235,"misses":1547,"evicted":0,"buildMs":54.94079299999703,"reused":0},"routes":{"hits":73,"searches":1592,"entries":167,"cells":7162}}
+(node:35388) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"after1","ms":10155.470165999996,"end":61329.99999999988,"rng":530339103,"people":264,"bytes":1641761,"food":1128.6398931203514,"flow":{"built":36,"hits":235,"misses":1547,"evicted":0,"buildMs":54.194164999998975,"reused":0},"routes":{"hits":73,"searches":1592,"entries":167,"cells":7162}}
+(node:35418) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"after2","ms":10918.579292000002,"end":61329.99999999988,"rng":530339103,"people":264,"bytes":1641761,"food":1128.6398931203514,"flow":{"built":36,"hits":235,"misses":1547,"evicted":0,"buildMs":55.016084999995655,"reused":0},"routes":{"hits":73,"searches":1592,"entries":167,"cells":7162}}
+(node:35431) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"a":"before2","ms":11690.881708,"end":61329.99999999988,"rng":530339103,"people":264,"bytes":1641761,"food":1128.6398931203514,"flow":{"built":36,"hits":235,"misses":1547,"evicted":0,"buildMs":59.408037000008335,"reused":0},"routes":{"hits":73,"searches":1592,"entries":167,"cells":7162}}
+(node:35456) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
