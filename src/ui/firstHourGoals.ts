@@ -10,8 +10,8 @@ export type FirstSteps={gathered:boolean;child:boolean};
 export const FIRST_GOALS_SHOWN=3;
 // Keep the destination with its check. Wording and the order of visible goals can change independently.
 export type FirstBuild='hut'|'hearth'|'warehouse';
-export type FirstGoal={action:'work'|'explore'|'family'|FirstBuild;label:string;classic:string};
-export function firstHourGuide(s:{time:number;difficulty?:string;buildings:readonly B[];stoneCampVersion?:1;tribes:readonly {id:number;age?:number;stoneStage?:number}[];tutorial?:{active?:boolean}},finished:(b:B)=>boolean,met:(team:number)=>boolean,steps?:FirstSteps):FirstGoal[]{
+export type FirstGoal={action:'work'|'explore'|'family'|'camp'|FirstBuild;label:string;classic:string};
+export function firstHourGuide(s:{time:number;difficulty?:string;buildings:readonly B[];stoneCampVersion?:1;tribes:readonly {id:number;age?:number;stoneStage?:number}[];foragers?:{peoples:Record<string,{home?:1;camped?:1}>};tutorial?:{active?:boolean}},finished:(b:B)=>boolean,met:(team:number)=>boolean,steps?:FirstSteps):FirstGoal[]{
  if(s.time>FIRST_HOUR_SECONDS||EXPERT.has(s.difficulty??'normal')||s.tutorial?.active)return [];
  const has=(types:string[])=>s.buildings.some(b=>b.team===0&&b.hp>0&&types.includes(b.type)&&finished(b));
  const out:FirstGoal[]=[];
@@ -23,6 +23,7 @@ export function firstHourGuide(s:{time:number;difficulty?:string;buildings:reado
   if(!has(['hut','house']))out.push({action:'hut',label:'Build a shelter',classic:'Build a first shelter — Build › Village'});
   if(!has(['warehouse']))out.push({action:'warehouse',label:'Build a storehouse',classic:'Build a storehouse so food keeps — Build › Village'});
  }
+ const mine=s.foragers?.peoples[0];if(mine?.home&&!mine.camped)out.push({action:'camp',label:'Camp by far food',classic:'Send a camp to far food — Village › Camp'});
  if(!s.tribes.some(t=>t.id!==0&&met(t.id)))out.push({action:'explore',label:'Send a scout · X',classic:'Find a neighbour — explore or send a scout'});
  if(steps&&!steps.child)out.push({action:'family',label:'Make room for a family',classic:'Raise a first child — a sheltered, fed couple at the hearth'});
  return out.slice(0,FIRST_GOALS_SHOWN);

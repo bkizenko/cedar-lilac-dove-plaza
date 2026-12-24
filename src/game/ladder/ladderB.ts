@@ -1,5 +1,6 @@
 /** Ladder B (P4) rules shared by placement, production, trade and rivals: pitch pine, hemp, sulphur, saltpetre and powder.
  * Pure data plus small Game helpers; types only from sim so contentExtensions can import the item files without a cycle. */
+import {DUNG,dungFor,takeDung} from '../eras/renaissance/dung';
 import {knowsStockWork,noteStockWork} from '../methods/stockWork';
 import type {Game} from '../sim';
 import type {Building} from '../types';
@@ -60,8 +61,8 @@ export function tickLadderBGoods(g:Game){
   }
   if(t.age>=NITRE_RULES.minimumAge||knowsStockWork(g,t.id,'leachNitreBed',false)){
    if(holdsLodeB(g,t.id,'sulphur'))cut('sulphur','',2,6,8,'sulphur');
-   if((g.state.livestock||[]).filter(a=>a.hp>0&&a.team===t.id).length>=NITRE_RULES.minAnimals)cut('saltpetre','leachNitreBed',NITRE_RULES.saltpetreOut,12,8);
-   if((it.saltpetre||0)>=NITRE_RULES.powderSaltpetre&&(it.sulphur||0)>=NITRE_RULES.powderSulphur&&(it.gunpowder||0)<16&&knowsStockWork(g,t.id,'mixGunpowder',t.age>=NITRE_RULES.minimumAge)){
+   if((g.state.livestock||[]).filter(a=>a.hp>0&&a.team===t.id).length>=NITRE_RULES.minAnimals&&dungFor(g,t.id,DUNG.pen)&&cut('saltpetre','leachNitreBed',NITRE_RULES.saltpetreOut,12,8))takeDung(g,t.id,DUNG.pen); // out of the fields' heap
+   if((it.saltpetre||0)>=NITRE_RULES.powderSaltpetre&&(it.sulphur||0)>=NITRE_RULES.powderSulphur&&(it.gunpowder||0)<16&&/* whoever has a mill mills it there */!g.state.buildings.some(b=>b.team===t.id&&b.type==='powderMill'&&b.hp>0)&&knowsStockWork(g,t.id,'mixGunpowder',t.age>=NITRE_RULES.minimumAge)){
     it.saltpetre!-=NITRE_RULES.powderSaltpetre;it.sulphur!-=NITRE_RULES.powderSulphur;it.gunpowder=(it.gunpowder||0)+NITRE_RULES.powderOut;noteStockWork(g,t.id,'mixGunpowder');
    }
   }

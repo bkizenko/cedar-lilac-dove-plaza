@@ -68,8 +68,8 @@ export function ForcesCard({engine}:{engine:Engine|null}){
   {m.roads.length>0&&<><h4>Roads</h4>{m.roads.map(r=><div key={r.id} className={'hw-forces-row r-'+r.status}>
    <div className="hw-forces-head"><b>{r.status==='surfaced'?'Road':r.status==='surfacing'?'Road being built':'Beaten track'}</b><span>{r.metres} m<small> · {Math.round(r.trips)} trips</small></span></div>
    {r.status==='surfacing'&&r.progress!==null&&<span className="hw-forces-bar" aria-label={`Surfacing ${Math.round(r.progress*100)} percent`}><i style={{width:`${Math.round(r.progress*100)}%`}}/></span>}
-   {r.status==='surfaced'&&<small>People and carts go faster here in any weather.</small>}
-   {(r.status==='open'||r.status==='locked')&&<small>{r.cost}, {r.work}s of work. People and carts go faster on it, in any weather.</small>}
+   {r.status==='surfaced'&&<small>Loaded carts go much faster here in any weather; walkers a little.</small>}
+   {(r.status==='open'||r.status==='locked')&&<small>{r.cost}, {r.work}s of work. Loaded carts go much faster on it in any weather; walkers a little.</small>}
    {r.rail&&<>
     {r.rail.status==='laid'&&<small>Rail is laid: wagons run faster here than on any road.</small>}
     {r.rail.status==='laying'&&r.rail.progress!==null&&<span className="hw-forces-bar" aria-label={`Laying rail ${Math.round(r.rail.progress*100)} percent`}><i style={{width:`${Math.round(r.rail.progress*100)}%`}}/></span>}

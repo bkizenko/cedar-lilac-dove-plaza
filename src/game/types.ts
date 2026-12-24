@@ -7,7 +7,7 @@ import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
 
 export type BldType =
   | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
@@ -192,6 +192,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   clayWork?:import('./pottery').ClayWork;
   /** out with a herd on the open grass (commons.ts) */
   herdWork?:{x:number;z:number};
+  /** away at a season camp (foragers/camps.ts) */
+  seasonCampId?:number;
   waterVessel?:import('./pottery').WaterVessel;
   sitePreparationId?:number;
   productionProjectId?:number;
@@ -279,7 +281,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   workCheckAt?: number;
   blockedTask?: number;
   retryWorkAt?: number;
-  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean;
+  emergency?: { until: number; job: ResKind | null; jobLock: boolean; autoArmed: boolean; defending?: boolean; rallyHall?: number; rush?: boolean; /** answering the horn: where the enemy was last seen, or where to keep watch */horn?:{x:number;z:number;fetch?:true};
     resume?: { order: "move" | "hold" | "explore" | "trade"; tx: number; tz: number; station: boolean } };
   attackDestination?: { x: number; z: number } | null;
   playerTactical?:import("./playerTactical").PlayerTacticalOrder;
@@ -526,7 +528,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium" | "flint";
   x: number;
   z: number;
   y: number;
@@ -834,12 +836,18 @@ export type GameState = {
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** Iron, writing, steam and later ages (src/game/eras): iron-sown fields, hired bands, served terms. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */
   eras?: import("./eras/state").ErasState;
+  /** Renaissance and Industrial ages (src/game/eras/modern.ts): new teachings, debts, outbreaks, pit water, strikes. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */
+  modern?: import("./eras/modern").ModernState;
   /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
   mind?: import("./mind/state").MindState;
   /** Achievements ledger per society (src/game/achievements.ts); new-game option achievementsVersion 1; absent = derived live for the player only. Sanitized on load, never rejects a save. */
   achievements?: import("./achievements").AchievementsState;
   /** Per-species wild stock, regrowth and extinctions (src/game/population.ts); new-game option populationVersion 1; absent = the earlier free respawn. Sanitized on load, never rejects a save. */
   fauna?: import("./population").FaunaState;
+  /** What each people lives on, season camps, fish runs and tended stands (src/game/foragers); new-game option foragersVersion 1; absent = off. Sanitized on load, never rejects a save. */
+  /** Flint lies where chalk and rivers put it (src/game/flint.ts); new-game option flintVersion 1; absent = knapped from quarried stone */
+  flint?:1;
+  foragers?: import("./foragers/state").ForagersState;
   /** NB1 neighbour requests, woodland residents and ruin notes (src/game/neighbours); new-game option neighboursVersion 1; absent = off. Sanitized on load, never rejects a save. */
   neighbours?: import("./neighbours/schema").NeighboursState;
   /** H1 wounds and healers (src/game/injuries.ts); new-game option injuriesVersion 1; absent = off. Sanitized on load, never rejects a save. */
@@ -890,6 +898,12 @@ export type GameState = {
   ladderE?: 1;
   /** 1 = this world also has the ladder F Electric Age (ELEC1; implies ladderE): dynamos, power stations on a kW flow, wire, arc lamps, telegraph, age 7 (opt-in world option ladderFVersion). Absent = none. */
   ladderF?: 1;
+  /** 1 = the ages go on past Electric: Atomic, Information and Solar (8 to 10), with oil and uranium in the ground (src/game/eras). Needs ladderF. Absent = the world stops at Electric. */
+  ladderG?: 1;
+  /** What the ages after steam leave behind (src/game/eras/future.ts). */
+  future?: import('./eras/future').FutureState;
+  /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
+  away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

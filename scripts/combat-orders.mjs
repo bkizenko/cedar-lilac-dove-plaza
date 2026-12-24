@@ -8,7 +8,7 @@ import {mulberry32} from '../src/game/rng.ts';
 let shift=0;
 export function field(){const g=arenaField();for(let i=0;i<shift;i++)g.id();g.makeHostile(2);g.state.paused=false;g.state.buildings.find(b=>b.team===0).x=-70;g.state.buildings.find(b=>b.team===0).z=0;g.rebuildWalk();return g;}
 export function men(g,team,type,n,x,z,dir,kind='line',age=2){const us=Array.from({length:n},(_,i)=>{const u=g.spawnUnit(type,x,z+(i-(n-1)/2)*2,team),d=UNITS[type];u.hp=u.maxHp=Math.round(d.hp*AGE_STAT[age]);u.dmg=d.dmg*AGE_STAT[age];u.range=d.range;u.militia=true;u.facing=dir*Math.PI/2;return u;});
- const s=n>=4?assignFormation(g,us,x+dir*40,z,false,kind,true):null;us.forEach((u,i)=>{if(s){u.x=x+s[i].ox;u.z=z+s[i].oz;}u.order='hold';});return us;}
+ const s=n>=4?assignFormation(g,us,x+dir*40,z,false,kind,true):null;us.forEach((u,i)=>{if(s){u.x=x+s[i].ox;u.z=z+s[i].oz;}u.order='hold';if(team===0)u.stationOnArrival=true;});return us;}
 export function step(g,k){g.state.time+=STEP;g.navBudget=4;g.directBudget=48;const us=g.state.units;for(const u of k%2?[...us].reverse():us){if(u.hp<=0)continue;u.vx=u.vz=0;if(!battleAI(g,u,STEP))g.combatAI(u,STEP);}g.separate(STEP);tickFormations(g,STEP);tickBattle(g,STEP);g.updateProjectiles(STEP);}
 export const run=(g,sec,each)=>{for(let k=0;k<sec/STEP;k++){step(g,k);if(each?.(k*STEP+STEP))return k*STEP+STEP;}return sec;};
 export const pick=(g,us)=>{g.clearSelect();for(const u of us)u.selected=true;};

@@ -8,6 +8,7 @@ import type {CropKind,Unit,ResourceNode,Building,GameState} from "./types";
 import {HABITATS,habitatAt,habitatKindAt,soilQuality} from "./ecology";
 import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
+import {reasonToSow,trialEase} from './foragers/tending';
 import {lifeEvent} from "./communities";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
@@ -192,7 +193,7 @@ export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitI
   if(!t.cropTrial){
     const need=trialSamples(g,team);if((t.cropSamples?.[kind]||0)<need)return false;
     t.cropSamples![kind]=(t.cropSamples![kind]||0)-need;
-    t.cropTrial={kind,progress:0,duration:30+Math.round((1-soilQuality(g,workplace.x,workplace.z))*15),anchor:{kind:workplace.kind==='camp'?'camp':'building',...(workplace.kind==='camp'?{}:{id:workplace.id}),x:workplace.x,y:workplace.y,z:workplace.z}};
+    t.cropTrial={kind,progress:0,duration:(30+Math.round((1-soilQuality(g,workplace.x,workplace.z))*15))*trialEase(g,team,kind),anchor:{kind:workplace.kind==='camp'?'camp':'building',...(workplace.kind==='camp'?{}:{id:workplace.id}),x:workplace.x,y:workplace.y,z:workplace.z}};
   }
   g.interruptMission(u);for(const q of t.inheritedCropTrials||[])q.actorIds=q.actorIds.filter(id=>id!==u.id);u.studyCrop=kind;u.node=null;u.target=null;u.order="hold";u.workReason=`Testing cultivation of ${kind}`;return true;
 }
@@ -290,7 +291,7 @@ function reseatManualTrial(g:Game){
 export function tickAutomaticCultivation(g:Game){
  if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
- if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm')return;
+ if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
  const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));

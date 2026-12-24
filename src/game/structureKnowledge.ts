@@ -158,6 +158,24 @@ export function tickStructureKnowledge(g: Game, force = false) {
     if(cargo.length){const reports=(g.state.structureReports??=[]),pending:StructureReport[]=[];const home=tradeIntelHomeReached(g,u);for(const fact of cargo){if(informationOwner(fact,fact.observer)===u.team&&(home||u.team===0&&fact.holderTeam===undefined))remember(reports,{...fact,receivedAt:g.state.time,site:{...fact.site}},STRUCTURE_KNOWLEDGE_RULES.maximumShared);else pending.push(fact);}u.structureReportCargo=pending.length?pending:undefined;}
   }
 }
+/** What was seen from the air: buildings within r of a place, told at home by those who flew. The same dated reports as a scout's. */
+export function recordStructureSightings(g: Game, team: number, x: number, z: number, r: number) {
+  const witness = g.state.units.find((u) => u.team === team && u.hp > 0 && !u.prisoner && !isDependent(g, u));
+  if (!witness || team === 3) return 0;
+  const reports = (g.state.structureReports ??= []);
+  let n = 0;
+  for (const b of g.state.buildings) {
+    if (b.team === team || b.team === 3 || b.hp <= 0 || !g.finished(b) || Math.hypot(b.x - x, b.z - z) > r) continue;
+    const guards = g.state.units.filter((p) => p.team === b.team && p.hp > 0 && !p.prisoner && !isDependent(g, p) && distance(p, b) < 55);
+    remember(reports, {
+      version: 1, observer: team, witnessId: witness.id, observedAt: g.state.time, receivedAt: g.state.time, active: true,
+      site: { id: b.id, type: b.type, team: b.team, x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, hp: b.hp, maxHp: b.maxHp },
+      defenders: guards.length, defensePower: guards.reduce((s, p) => s + defenderWorth(p), 0),
+    }, STRUCTURE_KNOWLEDGE_RULES.maximumShared);
+    n++;
+  }
+  return n;
+}
 export function knownStructures(g: Game, observer: number, owner?: number) {
   tickStructureKnowledge(g);
   return (g.state.structureReports || []).filter(

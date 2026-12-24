@@ -1,3 +1,4 @@
+import {facePlaces} from './rockFace';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
@@ -653,6 +654,9 @@ export class WorkBoard {
       const cookSites=cooksFirst(g,t.id)?buildings.filter(b=>FISH_COOKING_SITES.includes(b.type)&&g.finished(b)).length:0;
       const fishCookable=!cooksFirst(g,t.id)||cookSites>0&&(t.foodLots?.fish??0)<FISH_BACKLOG_PER_SITE*cookSites&&!(t.id===0&&g.state.autoWorkEnabled===false&&reserve<240&&(t.foodLots?.fish??0)>=FISH_BACKLOG_THIN_PER_SITE*cookSites);
       const needed=new Set((["wood","stone","copper","iron"] as ResKind[]).filter(k=>constructionDemand(g,t.id,k)));
+      // Two a rock while it is only one job among many; as many as the face has room for when the rock is really wanted, or when people were told to mine it.
+      const told=new Set(g.state.units.filter(u=>u.team===t.id&&u.hp>0&&u.jobLock&&u.job).map(u=>u.job)),stoneWanted=t.id===0&&(g.state.laborPolicy==="stone"||stoneShort(g));
+      const rockSlots=(n:ResourceNode|Building,kind:ResKind)=>needed.has(kind)||told.has(kind)||kind==="stone"&&stoneWanted?Math.max(1,facePlaces(g,n,t.id)):2;
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
       const claimants=t.id===0?g.state.tribes.filter(r=>r.id!==0&&r.id!==3&&r.alive&&!r.ally):[];
@@ -688,7 +692,7 @@ export class WorkBoard {
         if (b.type === "farm" && farmAvailable(g, b))
           add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
         if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
-        if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
+        if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",rockSlots(b,"stone"),Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
       const foodStart=list.length;
@@ -735,24 +739,24 @@ export class WorkBoard {
             Math.hypot(n.x - camp.x, n.z - camp.z) < 28) &&
           directEnough(g,n,t.id) // PLAY1: shared-routes Auto: no outcrop behind a long detour
         ){
-          add(n, "stone", 2, stonePriority);workedStone=true;}
+          add(n, "stone", rockSlots(n,"stone"), stonePriority);workedStone=true;}
       // BT3-10: a site blocked on stone with no worked outcrop sat 1000+ s. With Auto work on, the nearest explored outcrop in
       // reach takes two miners until a quarry stands (planPlayerQuarry lays one out); the rest of the village keeps working.
       const needStone=(t.id===0||sharedAuto(g,t.id))&&(needed.has("stone")||stoneShort(g,t.id));
       if((needStone||t.id===0&&(g.state.laborPolicy==="stone"||g.state.units.some(u=>u.team===0&&u.hp>0&&u.jobLock&&u.job==='stone')))&&(reserve>=WOOD_ANCHOR_MIN_RESERVE||sharedAuto(g,t.id)&&spares(g,t.id))){
         const far=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true,t.id);
-        if(far)add(far.node,"stone",2,stonePriority);
+        if(far)add(far.node,"stone",rockSlots(far.node,"stone"),stonePriority);
         // PLAY1 (BT10-1): one anchor outcrop is two miners at most, and when its path is blocked (retry timer) nobody mines at all: with a site waiting, the next nearest outcrops take
         // two miners each too (shared-routes worlds, Auto work on; the legacy single anchor is untouched elsewhere).
         if(far&&(needStone||!workedStone)){
           const taken=new Set<number>([far.node.id]);
-          for(let k=0;k<2;k++){const more=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true,t.id);if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
+          for(let k=0;k<2;k++){const more=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true,t.id);if(!more)break;taken.add(more.node.id);add(more.node,"stone",rockSlots(more.node,"stone"),stonePriority);}
         }
       }
       if (t.age >= 1 || t.id===0)
-        for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", 2, 45 - t.copper * 0.25);
+        for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", rockSlots(n,"copper"), 45 - t.copper * 0.25);
       if (t.age >= 2)
-        for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", 2, 40 - t.iron * 0.25);
+        for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", rockSlots(n,"iron"), 40 - t.iron * 0.25);
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       const hideBoost=reserve>=240?hideHuntBoost(g,t.id):0;
       const protection=new Map<Critter['species'],boolean>();
@@ -767,7 +771,7 @@ export class WorkBoard {
     // The cargo-return branch must not replace a committed animal's pen journey.
     if(u.packPastureOrder&&u.packPastureOrder.phase!=='queued')return;
     if(u.housingWorkId!==undefined||u.housingUse&&!u.housingUse.paused)return;
-    if(u.coastalCommissionId||u.coastalVoyageId||u.productionProjectId||u.campMoveId||u.contactDemand||u.contactAttackTargetId!==undefined||u.societyMissionId||u.coastalVoyageId||u.coastalCommissionId||u.prisoner||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture')return;
+    if(u.coastalCommissionId||u.coastalVoyageId||u.productionProjectId||u.campMoveId||u.seasonCampId||u.contactDemand||u.contactAttackTargetId!==undefined||u.societyMissionId||u.coastalVoyageId||u.coastalCommissionId||u.prisoner||u.escortId!==undefined||u.conflictIntent==='occupy'||u.conflictIntent==='capture')return;
     if(Object.values(u.itemCargo||{}).some(n=>(n||0)>0)){u.order='return';u.node=null;u.workReason='Delivering carried materials before another assignment';return;}
     if(u.team===0&&!u.jobLock&&!workerAuto(g,u.homeHall)&&g.state.laborPolicy!=='food'){u.order=u.carry>0?'return':'hold';u.node=null;u.workReason=u.carry>0?'Delivering supplies before waiting for your order':'Manual work — select this resident and give an order';return;}
     if(u.prisoner){u.order='hold';u.node=null;u.target=null;u.workReason='Custody and release need their own orders; no automatic labor';return;}

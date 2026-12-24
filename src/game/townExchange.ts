@@ -1,3 +1,4 @@
+import {roadJoins} from './routeWear';
 import type {Building,FoodKind,Unit} from './types';
 import type {Game} from './sim';
 import type {ItemKind,ItemStock,ProductionProject} from './production';
@@ -54,7 +55,7 @@ export function townDestination(g:Game,site:Building|undefined,outputs:ItemStock
  * delivery executor own the goods until arrival. Manual export orders win.
  * This is a small domestic distribution policy, NOT private food inventories. */
 export type AutomaticTownDelivery=TownTrade&{from:number;wornBy?:number};
-export const AUTOMATIC_TOWN_FOOD={minReserve:180,sourceCoverage:1.3,destinationCoverage:.7,maxRange:650,minDemand:1,minParcel:2} as const;
+export const AUTOMATIC_TOWN_FOOD={minReserve:180,sourceCoverage:1.3,destinationCoverage:.7,maxRange:650,/** a finished road between two towns: goods go further, sooner, and to a town that is only a little short */roadRange:1100,roadSourceCoverage:1.1,roadDestinationCoverage:.9,minDemand:1,minParcel:2} as const;
 export function validAutomaticTownDelivery(v:unknown,p?:ProductionProject,outputs?:ItemStock){
  if(v===undefined||v===null)return true;
  const r=v as AutomaticTownDelivery;
@@ -74,11 +75,12 @@ export function automaticTownDestination(g:Game,site:Building,u:Unit,p:Productio
   p.autoTownDelivery=null; // Persist even the no-op decision so no frame-rate route churn.
   if(u.selected||!workerAuto(g,owner.id)||reserveSeconds(g,0)<AUTOMATIC_TOWN_FOOD.minReserve)return;
   const supply=localFoodBalance(g,owner);
-  if(!supply.hasFoodHistory||supply.demandPerMinute<AUTOMATIC_TOWN_FOOD.minDemand||supply.localFood<supply.demandPerMinute*AUTOMATIC_TOWN_FOOD.sourceCoverage)return;
+  if(!supply.hasFoodHistory||supply.demandPerMinute<AUTOMATIC_TOWN_FOOD.minDemand||supply.localFood<supply.demandPerMinute*AUTOMATIC_TOWN_FOOD.roadSourceCoverage)return;
+  const plenty=supply.localFood>=supply.demandPerMinute*AUTOMATIC_TOWN_FOOD.sourceCoverage,byRoad=new Set(halls.filter(h=>h!==owner&&roadJoins(g,owner,h)).map(h=>h.id));
   const active=g.state.production?.projects.filter(x=>x!==p&&x.phase!=='complete'&&x.phase!=='lost'&&x.autoTownDelivery&&x.autoTownDelivery.delivered===0)??[];
   if(active.some(x=>x.autoTownDelivery?.from===owner.id))return;
-  const candidates=halls.filter(h=>h!==owner&&(h.id===g.state.settlements?.capital||workerAuto(g,h.id))&&Math.hypot(h.x-owner.x,h.z-owner.z)<=AUTOMATIC_TOWN_FOOD.maxRange&&!active.some(x=>x.autoTownDelivery?.to===h.id))
-   .map(h=>({h,flow:localFoodBalance(g,h)})).filter(({flow})=>flow.hasFoodHistory&&flow.demandPerMinute>=AUTOMATIC_TOWN_FOOD.minDemand&&flow.localFood<flow.demandPerMinute*AUTOMATIC_TOWN_FOOD.destinationCoverage)
+  const candidates=halls.filter(h=>h!==owner&&(h.id===g.state.settlements?.capital||workerAuto(g,h.id))&&(byRoad.has(h.id)||plenty)&&Math.hypot(h.x-owner.x,h.z-owner.z)<=(byRoad.has(h.id)?AUTOMATIC_TOWN_FOOD.roadRange:AUTOMATIC_TOWN_FOOD.maxRange)&&!active.some(x=>x.autoTownDelivery?.to===h.id))
+   .map(h=>({h,flow:localFoodBalance(g,h)})).filter(({h,flow})=>flow.hasFoodHistory&&flow.demandPerMinute>=AUTOMATIC_TOWN_FOOD.minDemand&&flow.localFood<flow.demandPerMinute*(byRoad.has(h.id)?AUTOMATIC_TOWN_FOOD.roadDestinationCoverage:AUTOMATIC_TOWN_FOOD.destinationCoverage))
    .sort((a,b)=>(b.flow.demandPerMinute-b.flow.localFood)-(a.flow.demandPerMinute-a.flow.localFood)||Math.hypot(a.h.x-owner.x,a.h.z-owner.z)-Math.hypot(b.h.x-owner.x,b.h.z-owner.z)||a.h.id-b.h.id);
   const target=candidates.find(({h})=>siteConnected(g,owner,h));
   if(!target)return;

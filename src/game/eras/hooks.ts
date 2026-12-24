@@ -15,3 +15,8 @@ export const registerIllness=(id:string,fn:Factor)=>{illness.set(id,fn);};
 export const eraPeace=(g:Game,team:number)=>[...peace.values()].flatMap(fn=>{const r=fn(g,team);return r&&r.calm?[r]:[];});
 export const eraNotes=(g:Game,b:Building)=>[...notes.values()].flatMap(fn=>fn(g,b)??[]).join(' · ')||null;
 export const eraIllness=(g:Game,team:number)=>{let f=1;for(const fn of illness.values())f*=Math.max(0,fn(g,team));return f;};
+/** What makes others look up to a people: fine places kept open, kin on other worlds. */
+type Fame=(g:Game,team:number)=>{id:string;points:number}|null;
+const fame=new Map<string,Fame>();
+export const registerFame=(id:string,fn:Fame)=>{fame.set(id,fn);};
+export const eraFame=(g:Game,team:number)=>[...fame.values()].flatMap(fn=>{const r=fn(g,team);return r&&r.points?[r]:[];});

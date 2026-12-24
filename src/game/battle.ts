@@ -15,6 +15,7 @@ import {frontierClan} from './frontierRaids';
 import {isLeaving,isRouted} from './battleState';
 import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
+import {noticeMeters} from './ranks';
 import {withdrawSocietyRaid} from './rivalActivity';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
@@ -53,7 +54,7 @@ export function shouldLookAgain(g:Game,u:Unit){
 export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
  if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
  const d=dist(u,t);
- return d>R.pursuitOfRouted*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
+ return d>(unitCombatRole(u)==='mounted'?R.rideDownMeters:R.pursuitOfRouted)*Math.max(1,tuningOf(g,u.team).chase)||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds)*tuningOf(g,u.team).chase;
 }
 /** A free place beside the foe when a friend already stands in the straight way. */
 export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
@@ -70,8 +71,11 @@ export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
 /** A posted fighter who is struck answers the blow, then goes back to the post. */
 export function answerFromPost(g:Game,u:Unit):boolean{
  if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
- const m=moments.get(u);if(!m||m.hurtBy===undefined||g.state.time-m.hurtAt>1.5)return false;
- const foe=g.state.units.find(e=>e.id===m.hurtBy);
+ const m=moments.get(u);let foe:Unit|undefined;
+ if(m?.hurtBy!==undefined&&g.state.time-m.hurtAt<=1.5)foe=g.state.units.find(e=>e.id===m.hurtBy);
+ else if(u.range<8&&g.state.time-(hot.get(g)??-1e9)<1.5){ // the fight has reached the comrades beside us
+  let near:number=R.stepUpMeters;eachNear(g,u.x,u.z,near,(e,d)=>{if(d<near&&e.team!==u.team&&e.order==='attack'&&fighter(e)&&!isLeaving(e)&&g.isFoe(u.team,e.team)){near=d;foe=e;}});
+ }
  if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>Math.max(R.holdAnswerMeters,u.range))return false;
  const t=newAdvanceTactic(g,{x:u.x,z:u.z},{x:0,z:0},u.id%16);t.anchor={x:foe.x,z:foe.z};
  u.playerTactical=t;u.attackDestination={...t.rally};u.target=foe;u.order='attack';u.workReason='Answering an attack, then back to the post';g.invalidateRoute(u);return true;
@@ -90,29 +94,41 @@ function ownHomes(g:Game,team:number):Point[]{
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
 const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+/** What wore a fighter's nerve down, so that the reason given is the real one. */
+type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number};
+const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran'};
+const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
+/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, those who saw a good third of their own struck down, or those hopelessly outmatched in arms. */
+function holdsTheField(g:Game,u:Unit,c:Cause){
+ if(u.hp<u.maxHp*R.spentHp||c.fell>=R.heavyLosses)return false;let n=1,m=0,us=strength(u),them=0;
+ eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=strength(o);}});
+ return n>m&&them<us*R.hopelessArms;
+}
 /** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
 function reviewNerve(g:Game,dt:number){
  const all=g.state.units.filter(fighter),lost=(fallen.get(g)??[]).map(u=>({x:u.x,z:u.z,team:u.prisoner?.originTeam??u.team,s:strength({...u,hp:u.maxHp})+.15,lead:u.type==='leader'||u.type==='warden'||commanderOnce(g,u.id)}));fallen.delete(g);
  const homes=new Map<number,Point[]>();
  for(const u of all){
-  let friends=0,foes=0,running=0,mates=0,contact=false;
+  let friends=0,foes=0,running=0,mates=0,contact=false,beside=0;const front=formationOf(g,u)?.facing,fx=front===undefined?0:Math.sin(front),fz=front===undefined?0:Math.cos(front);
   eachNear(g,u.x,u.z,R.senseMeters,(o,d)=>{
    if(o===u||!fighter(o)&&o.order!=='attack')return;
    if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
-   else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;}
+   else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;
+    if(front!==undefined&&d<R.flankMeters&&((o.x-u.x)*fx+(o.z-u.z)*fz)/(d||1)<-.05)beside++;}
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
-  let fear=0,heart=0;
+  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
   for(const f of lost){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
-   if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;}
+   if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;was('fell');}
    else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
   if(foes>0){
-   if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt*(contact?1:.35);else if(ratio<.8)heart+=R.strong*dt;
-   if(mates)fear+=R.panic*running/mates*dt;
-   if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;
+   if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt*(contact?1:.35);else if(ratio<.8)heart+=R.strong*dt;was('odds');
+   if(mates)fear+=R.panic*running/mates*dt;was('ran');
+   if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt;was('behind'); // the enemy stands beside or behind our front
+   if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;was('hurt');
   }else heart+=R.calm*dt;
-  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;}
+  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
@@ -120,9 +136,9 @@ function reviewNerve(g:Game,dt:number){
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
   fear/=tuningOf(g,u.team).nerve;
-  const next=clamp(old+heart-fear,0,1);setNerve(u,next);
+  const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900)breakAndRun(g,u,foes>friends*2?'Outnumbered and beaten':'The line has broken');
+  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u,cause))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
@@ -169,7 +185,7 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.societyMissionId){const mates=g.state.units.filter(o=>o.hp>0&&o.team===u.team&&o.societyMissionId===u.societyMissionId);if(mates.filter(o=>o.rout).length*5>=mates.length*2)withdrawSocietyRaid(g,u,'The band has broken — going home');u.order='move';}
  g.invalidateRoute(u);
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
-  if(near===3)tell(g,u.team===0?'Your fighters have broken and are running. Pull the rest back, or win them time to rally.':`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
+  if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
 function endRout(g:Game,u:Unit){
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
@@ -242,7 +258,7 @@ function assaultAI(g:Game,u:Unit){
  const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
  if(u.order==='attack'&&u.target&&u.target.hp>0)return;
  const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
- const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,45);u.order=keep;
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,dist(u,a)>14&&keep==='attackmove'?noticeMeters(g,u,45):45);u.order=keep; // in ranks they come on together, and look about only once there
  const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
  if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
  if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}

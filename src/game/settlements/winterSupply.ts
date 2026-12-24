@@ -2,6 +2,7 @@ import type {Game} from '../sim';
 import type {Unit,Building} from '../types';
 import type {ProductionProject,ItemStock} from '../production';
 import type {AutomaticTownDelivery} from '../townExchange';
+import {roadJoins} from '../routeWear';
 import {closestHall,SCOPE_RADIUS} from '../realm/hallGeometry';
 import {supplyApproach} from '../campAnchor';
 import {reserveSeconds} from '../settlement';
@@ -53,7 +54,7 @@ export function winterDelivery(g:Game,site:Building,u:Unit,p:ProductionProject,o
    const row=need.get(h.id);
    if(!row||promised.has(h.id)||(!automatic(g,h)&&h.id!==s.settlements?.capital))return [];
    const metres=distance(owner,h);
-   return metres<=maxRange?[{h,metres,...row}]:[];
+   return metres<=maxRange*(roadJoins(g,owner,h)?1.5:1)?[{h,metres,...row}]:[];
   }).sort((a,b)=>b.exposure-a.exposure||b.count-a.count||a.metres-b.metres||a.h.id-b.h.id);
   // Unclaimed clothing in the shared supply already covers this need.
   // A recipient who has stepped away must not trigger repeated journeys.
