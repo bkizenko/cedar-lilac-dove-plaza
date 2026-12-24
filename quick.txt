@@ -1,0 +1,12 @@
+scripts/hud-docks-layout.test.mjs
+scripts/hud-layout-lay1.test.mjs
+scripts/hud-minimise.test.mjs
+scripts/breakaway-ownership-safety.test.mjs
+scripts/settlements-choices.test.mjs
+scripts/settlements-daughter.test.mjs
+scripts/society-decisions.test.mjs
+scripts/rival-material-needs.test.mjs
+scripts/farm-calibration.test.mjs
+scripts/storage-capacity.test.mjs
+scripts/trade-needs.test.mjs
+scripts/methods-gates-wired.test.mjs
