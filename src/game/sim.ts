@@ -144,6 +144,7 @@ import {WildlifeObstacles,moveGroundWildlife,wildlifeBodyRadius} from './wildlif
 import {tickAnimals,initAnimalGroups,spawnWolfPacks,animalRand} from './animalBehaviour';
 import{tickTradeIntel}from'./tradeIntel';
 import {reviewMaking} from './strategy/making';
+import {ensureWealth,wealthTeam} from './wealth/state';
 import{fibreAI,tickFibre,pauseFibreWork,reconcileFibreDeaths}from'./fibre';
 import {scoutIndependentNeeds,tickScoutProvisions} from './scoutProvisions';
 import {tickObservedMethods} from './observedKnowledge';
@@ -301,8 +302,9 @@ import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
 import {cartPace,nailPace,spendNails} from "./ages/runtime";
 import {fieldFed} from "./ladder/saltUses";
 import {unitCombatRole} from './combatDoctrine';
+import {runningPace} from './combatTuning';
 import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
-import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {breakingAway,strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
@@ -681,6 +683,7 @@ export class Game {
     if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.coloursVersion===1)(this.state as {colours?:1}).colours=1;else delete (this.state as {colours?:1}).colours; // rule 5: colours a society shows feed prestige (src/game/palette); absent = no prestige row
+    if(request?.wealthVersion===1)ensureWealth(this.state); // households hold what they make (src/game/wealth); absent = nobody is counted
     if(request?.neighboursVersion===1)ensureNeighboursState(this.state); // opt-in NB1 neighbour requests, woodland residents, ruin exploration; absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
     if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state);if(request?.questsVersion===1)ensureQuestsState(this.state); // opt-in L/C/S records; absent = off
@@ -1823,7 +1826,7 @@ export class Game {
     ).length;
     const cover = 10 + armed * 7;
     const ageP = 0.035 + t.age * 0.09;
-    return Math.max(0.025, Math.min(0.78, ageP * (wealth / cover) + foodAttention(this,team)*.24));
+    return Math.max(0.025, Math.min(0.78, ageP * (wealth / cover) + foodAttention(this,team)*.24 + Math.min(.1,(wealthTeam(this.state,team)?.show??0)*.005))); // dyed clothes are seen from the road
   }
 
   tribeFortune(team: number) {
@@ -2491,9 +2494,11 @@ export class Game {
   /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
   issueAssault(target?:Unit|Building|{x:number;z:number}){
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
-    const at=target??nearestEnemy(this,units);if(!at)return 0;
+    let at=target??nearestEnemy(this,units);if(!at)return 0;
     const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
     for(const u of units)releaseGuardDuty(this,u.id);
+    // Against a band they come on in their ranks; at one man or a wall they go straight.
+    if(!target&&'kind' in at&&inBand(this,at as Unit|Building))at={x:at.x,z:at.z};
     const n=orderAssault(this,units,at);if(n)this.onSfx("move");return n;
   }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
@@ -4919,7 +4924,7 @@ export class Game {
   }
 
   travelSpeed(u: Unit) {
-    return cartPace(this,u)*battlePace(u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
+    return cartPace(this,u)*battlePace(u)*breakingAway(this,u)*runningPace(this,u)*ridingPace(this,u)*siegeRamMovementMultiplier(this,u)*armorMovementMultiplier(this,u)*formationPace(this,u)*repairPacketSpeed(this,u)*(u.haulage==="canoe"?(this.height(u.x,u.z)<this.waterAt(u.x,u.z)+.3?u.speed*(u.boat?.phase==='aboard'?BOAT_STRIDE:1.65):u.speed*.8):u.speed) * earthworkPace(this,u.x,u.z) * (u.boat?.phase==='aboard'?riverboatLoadSpeed(this,u.boat.id):this.state.forces?forcesHaulPace(this,u):loadedHaulSpeed(u)) * predisposition(u).speed * pregnancySpeed(this,u) * (this.state.forces&&carrierOf(u)?1:pathPace(this,u.x,u.z)) * (1-(u.fatigue||0)*0.12) * (u.visit || u.order === "trade" || (u.order === "return" && u.tradeTeam !== 0) ? 0.75 : 1) * Math.max(0.75,1-(u.hunger||0)/440) *
         (u.team === 0 && hasTradition(this, "pathfinders") ? (u.order === "explore" ? 1.25 : u.order === "trade" || (u.order === "return" && u.carry > 0) ? 1.15 : 1) : 1) *
         (u.team === 0 &&
         ageHas(this.state,4,'econ') &&

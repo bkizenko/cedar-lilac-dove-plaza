@@ -161,7 +161,7 @@ const RECIPE_CLIP:[RegExp,ClipId][]=[[/^thresh/,'thresh'],[/^winnow/,'winnow'],[
 export function clipForActivity(a:Activity):{clip:ClipId;load:number;reason:string}{
  const load=Math.max(0,Math.min(1,Number.isFinite(a.load)?a.load!:0));
  if(a.rowing)return {clip:'row',load:0,reason:'aboard a moving boat'};
- if(a.order==='attack'||a.order==='attackmove')return a.inRange?{clip:a.weapon==='spear'?'thrust':a.weapon==='bow'?'shoot':a.weapon==='blade'?'slash':'fight',load:0,reason:'target in reach'}:{clip:'walk',load:0,reason:'closing on target'};
+ if(a.order==='attack'||a.order==='attackmove')return a.inRange?{clip:a.weapon==='spear'?'thrust':a.weapon==='bow'?'shoot':a.weapon==='blade'?'slash':'fight',load:0,reason:'target in reach'}:a.moving===false?{clip:'idle',load:0,reason:'waiting for room'}:{clip:'walk',load:0,reason:'closing on target'};
  const ph=a.productionPhase;
  if(ph==='working'&&a.recipe){const hit=RECIPE_CLIP.find(([re])=>re.test(a.recipe!));return {clip:hit?hit[1]:a.workClip&&CLIPS[a.workClip]?a.workClip:'craft',load:0,reason:'working '+a.recipe};}
  if(ph==='curing'||ph==='paused')return {clip:'idle',load:0,reason:ph==='paused'?'work paused':'waiting while the batch cures'};

@@ -5,6 +5,7 @@ import {adornPrestige,adornDPrestige} from './ladder/adorn';
 import {industryPrestige} from './ladder/ladderE';
 import {electricPrestige} from './ladder/ladderF';
 import {coloursPrestige} from './palette/society';
+import {wealthTeam} from './wealth/state';
 
 export const CIVIC_PRESTIGE_RULES = {
   duplicateMultiplier: .55,
@@ -46,5 +47,6 @@ export function civicPrestige(g:Game,team=0){
   }));
   const wonders=wonderPrestige(g.state,team),daughters=daughterPrestige(g,team),adornedC=g.state.ladderC===1?adornPrestige(g,team):null,adornedD=g.state.ladderD===1?adornDPrestige(g,team):null,industry0=industryPrestige(g,team),electric=electricPrestige(g,team),industry=industry0||electric?{total:(industry0?.total??0)+(electric?.total??0),rows:[...(industry0?.rows??[]),...(electric?.rows??[])]}:null,adorned=adornedC||adornedD||industry?{total:(adornedC?.total??0)+(adornedD?.total??0)+(industry?.total??0),rows:[...(adornedC?.rows??[]),...(adornedD?.rows??[]),...(industry?.rows??[])]}:null;
   const colours=coloursPrestige(g,team); // rule 5: rare colour is visible status; null unless the game has the colours option
-  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total+(adorned?.total??0)+(colours?.total??0),landmarks,wonders:wonders.rows,daughters:daughters.rows,...(adorned?{adorned:adorned.rows}:{}),...(colours?{colours:colours.rows}:{})};
+  const show=wealthTeam(g.state,team)?.show??0,finery=show>=1?{name:'Fine clothes and herds',total:Math.round(Math.min(24,show))}:null; // what families wear and lead past the gate
+  return {total:Math.round(landmarks.reduce((sum,row)=>sum+row.points,0)+daughters.points)+wonders.total+(adorned?.total??0)+(colours?.total??0)+(finery?.total??0),landmarks,wonders:wonders.rows,daughters:daughters.rows,...(adorned?{adorned:adorned.rows}:{}),...(colours?{colours:colours.rows}:{}),...(finery?{finery:[finery]}:{})};
 }

@@ -114,7 +114,7 @@ export function rigMeshData(parts:readonly RigPart[],pivot:readonly number[],col
 }
 
 // ---- Outfit: the per-person set of parts, split per bone.
-export type RigInput={type:UnitKind;bodyClass:BodyClass;seed:number;gear:RigGear;culture:Culture;season:Season;era?:number;/** people v2: the society's PeopleLook, this person's Individual and role. Absent = the first rig's culture-colour look (kept as ?people=rig1). */look?:PeopleLook;individual?:Individual;role?:Role;unitId?:number;/** TEAM_STYLE[team].unit: the readable team marker on bare bodies */teamColor:string;/** armorAffiliationColor(g,team) for the armor stitching */affiliation?:string};
+export type RigInput={/** one colour for the whole dress */uniform?:string;type:UnitKind;bodyClass:BodyClass;seed:number;gear:RigGear;culture:Culture;season:Season;era?:number;/** people v2: the society's PeopleLook, this person's Individual and role. Absent = the first rig's culture-colour look (kept as ?people=rig1). */look?:PeopleLook;individual?:Individual;role?:Role;unitId?:number;/** TEAM_STYLE[team].unit: the readable team marker on bare bodies */teamColor:string;/** armorAffiliationColor(g,team) for the armor stitching */affiliation?:string};
 export type RigOutfit={key:string;bones:Record<RigBone,RigPart[]>;colors:Record<RigSlot,string>;itemR?:ItemId;itemL?:ItemId;bodyClass:BodyClass;
  /** people v2 only */look?:PeopleLook;role?:Role;ind?:Individual;frame?:{height:number;build:number;dirt:number};
  rendered:{garment?:GarmentId;cut?:Dress['cut'];headwear?:Dress['headwear'];insignia?:UnitKind;armor?:'paddedTorso';helmet?:string;shield?:string;shieldCondition?:number;weapon?:'spear'|'bow'|'blade';standard?:boolean};ignored:string[];fit:BodyClass};
