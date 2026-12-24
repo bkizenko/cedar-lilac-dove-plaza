@@ -1662,17 +1662,19 @@ export class Game {
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
+    // a tree or rock on the join of two wall sections is cleared once, by the section that claimed it, and stops neither
+    const walling=type==="palisade"||type==="stonewall"||type==="gate",goes=(n:{id:number})=>!!prep&&(prep.clearable.some(c=>c.id===n.id)||walling&&prep.claimed.has(n.id));
     if (type !== "quarry") {
       {const r=Math.max(d.w, d.d) * 0.38 + 1.1;
-      if(scanNodesIn(this.state.stones,x-r,x+r,z-r,z+r,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to a stone outcrop";}
+      if(scanNodesIn(this.state.stones,x-r,x+r,z-r,z+r,n=>n.amount>0&&!goes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to a stone outcrop";}
     }
     if(type==="moat"&&![4,8,12,14].some(r=>Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return this.height(x+Math.cos(a)*r,z+Math.sin(a)*r)<this.waterAt(x+Math.cos(a)*r,z+Math.sin(a)*r);}).some(Boolean)))return "A flooded moat needs a river or shore within 14m";
     if (type !== "quarry" && type !== "lumber") {
       {const r=Math.max(d.w, d.d) * 0.28 + 1.15;
-      if(scanNodesIn(this.state.trees,x-r,x+r,z-r,z+r,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to the trees — clear a plot first";}
+      if(scanNodesIn(this.state.trees,x-r,x+r,z-r,z+r,n=>n.amount>0&&!goes(n)&&Math.hypot(n.x - x, n.z - z) < r))return "Too close to the trees — clear a plot first";}
     }
     if (type !== "quarry") {
-      if(scanNodesIn(this.state.forage,x-1.85,x+1.85,z-1.85,z+1.85,n=>n.amount>0&&!prep?.clearable.includes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85))return "That's a berry thicket";
+      if(scanNodesIn(this.state.forage,x-1.85,x+1.85,z-1.85,z+1.85,n=>n.amount>0&&!goes(n)&&Math.hypot(n.x - x, n.z - z) < 1.85))return "That's a berry thicket";
     }
     for (const b of this.state.buildings) {
       // Physical footprints exist for every society, independently of player fog.

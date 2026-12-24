@@ -1,0 +1,14 @@
+✔ bounded strict segments preserve source saves and continue with the original draw sequence (30056.144202ms)
+✔ empty ready stock and hunger away from the village are independent observations (2.758958ms)
+✔ links rising hunger only across the same locally fed adult and keeps unfinished exposure open (0.718777ms)
+✔ keeps fatal events separate from inferred deaths and rejects mixed or incomplete-shaped input (2.714592ms)
+✔ a world where another people joined a war against the player saves and opens (5372.572472ms)
+✔ a broken journal is still refused (0.268345ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56755.494474

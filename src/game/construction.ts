@@ -107,12 +107,10 @@ export function fundConstructionPlans(g:Game,preferred?:Building){
   }
 }
 
-/** Placement itself orders construction. Only free residents may take it. */
-export function assignPlacedConstruction(g: Game, b: Building) {
+export function freeConstructionHands(g:Game){
   // An unassigned site can borrow an ordinary gatherer after the idle hands.
   // Only an explicit order to named workers can supersede their standing job.
-  const idle = (u:Unit) => (u.order==='idle'||u.order==='hold') && !u.carry;
-  const available = g.state.units.filter(u =>
+  return g.state.units.filter(u =>
     u.team===0 && u.type==='worker' && u.hp>0 && !isDependent(g,u) &&
     ['idle','hold','gather','return'].includes(u.order) &&
     !u.jobLock && !u.huntOnly && !u.stationOnArrival && !u.resting && u.buildOrder===undefined &&
@@ -120,6 +118,11 @@ export function assignPlacedConstruction(g: Game, b: Building) {
     !u.recalled && !u.tributeJourney && !u.trade && !u.envoy && !u.scout && !u.expedition &&
     !u.foundingJourney && !u.visit && u.drill==null && u.escortId===undefined && !hasTaskCommitment(u)
   );
+}
+
+/** Placement itself orders construction. Only free residents may take it. */
+export function assignPlacedConstruction(g: Game, b: Building, available=freeConstructionHands(g)) {
+  const idle = (u:Unit) => (u.order==='idle'||u.order==='hold') && !u.carry;
   // Idle hands first, but not from the other end of the realm: a neighbour at the woodpile beats an idler in the next town.
   const cost = (u:Unit) => Math.hypot(u.x-b.x,u.z-b.z)+(idle(u)?0:70);
   available.sort((a,c) => cost(a)-cost(c) || a.id-c.id);

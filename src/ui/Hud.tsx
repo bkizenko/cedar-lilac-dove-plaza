@@ -1,3 +1,4 @@
+import {WallShapeControls,wallHint} from './WallShapeControls';
 import {ageCategory,buildingLook} from '../game/ages/table';
 import {MASONRY_RULES} from "../game/masonry";
 import {upgradeWorth} from "../game/buildingWorth";
@@ -502,13 +503,15 @@ export function Hud({ hud, engine }: { hud: HudSnapshot; engine: Engine | null }
             <div>
               <strong>{BUILDINGS[hud.placing].name}</strong>
               {hud.placing==='farm'&&engine&&<PaintFieldButton engine={engine} active={engine.paintMode}/>}
+              {engine&&<WallShapeControls engine={engine}/>}
               {hud.placing==='trench'&&engine&&<ExcavationControls engine={engine}/>}
               {hud.placing==='watchtower'&&engine&&<TowerPlatformControls engine={engine}/>}
               {hud.placing==='gate'&&engine&&<><GateRotationControl facing={engine.gateFacing} onChange={facing=>engine.setGateFacing(facing)}/><span className="text-xs text-parchment-dim">R rotates · Shift+R reverses</span></>}
               {engine?.canRotateAnyPlacement()&&<RotateButtons engine={engine} gate={hud.placing==='gate'}/>}{engine&&<SizeTierButtons engine={engine}/>}
               <div>{founding ? "Choose open ground near food and timber."
                 : hud.placing === "bridge" ? "Drag bank to bank · 5–28 m · Esc cancels"
-                : ["palisade","stonewall","trench","moat"].includes(hud.placing) ? "Drag a joined line · leave space for a gate"
+                : hud.placing==="palisade"||hud.placing==="stonewall" ? wallHint(engine)
+                : ["trench","moat"].includes(hud.placing) ? "Drag a joined line · leave space for a gate"
                 : hud.placing==="farm"&&engine?.paintMode ? "Drag to paint the field · [ ] brush size · release lays it out"
                 : ["farm","warehouse","pen"].includes(hud.placing) ? "Drag to size · [ ] width · Shift+[ ] depth"
                 : "Click to build or plan · Esc cancels"}</div>

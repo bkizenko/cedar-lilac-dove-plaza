@@ -1,3 +1,4 @@
+import {wallHint} from '../WallShapeControls';
 import {ageCategory} from '../../game/ages/table';
 import {playerCombatant} from '@/game/playerCombatSelection';
 import {armedForGuardDuty} from '@/game/guardDuty';
@@ -196,7 +197,7 @@ export function BuildTray({hud,engine,tab,focusBuild,setTab,onPick,onClose}:{hud
 /* ---------- placement ---------- */
 export function PlacementCard({hud,engine,extra}:{hud:HudSnapshot;engine:Engine|null;extra?:ReactNode}){
  const p=hud.placing!;
- const hint=hud.founding?'Pick open ground by food and timber':p==='bridge'?'Drag bank to bank · 5–28 m':['palisade','stonewall','trench','moat'].includes(p)?'Drag a line · leave a gap for a gate':['farm','warehouse','pen'].includes(p)?'Drag to size · [ ] width':'Click to place';
+ const hint=hud.founding?'Pick open ground by food and timber':p==='bridge'?'Drag bank to bank · 5–28 m':p==='palisade'||p==='stonewall'?wallHint(engine):['trench','moat'].includes(p)?'Drag a line · leave a gap for a gate':['farm','warehouse','pen'].includes(p)?'Drag to size · [ ] width':'Click to place';
  return <section className="hw-place" role="status" aria-label="Placing">
   <span className="hw-tile-icon">{bldIcon(p,32)}</span>
   <div className="hw-place-main"><b>{BUILDINGS[p].name}</b><span>{hint}</span>

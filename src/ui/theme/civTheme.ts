@@ -1,0 +1,28 @@
+/** From a people's look (CivSkin) to the look of their interface. One rule for every people, preset or generated. */
+import type {CivSkin} from '@/scene/civSkin';
+import type {Motif} from '@/scene/cultureGrammar';
+import {PATTERN,type FrameDress,type FrameOutline,type FrameStuff} from './civFrame';
+export type CivTheme={dress:FrameDress;text:string;quiet:string;title:string;accent:string};
+const STUFF:Record<string,FrameStuff>={log:'wood',plank:'wood',beam:'wood',timberPaper:'wood',timberFrame:'wood',bamboo:'wood',shingle:'wood',ashlar:'stone',rockcut:'stone',rubble:'stone',drystone:'stone',cyclopean:'stone',brick:'stone',tile:'stone',stone:'stone',cloth:'cloth',felt:'cloth',hide:'cloth',turf:'cloth',thatch:'cloth',reed:'cloth',wattle:'cloth',earth:'plaster',smooth:'plaster',plaster:'plaster',mud:'plaster',stucco:'plaster',rammed:'plaster',laterite:'stone',polygonal:'stone',weave:'cloth'};
+const OUTLINE:Record<FrameStuff,FrameOutline>={wood:'log',stone:'step',cloth:'rect',plaster:'round'};
+const rgb=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const hex=(c:number[])=>'#'+c.map(v=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,'0')).join('');
+function hsl([r,g,b]:number[]){const a=Math.max(r,g,b),z=Math.min(r,g,b),l=(a+z)/2,d=a-z;if(!d)return[0,0,l];const s=d/(1-Math.abs(2*l-1)),h=a===r?((g-b)/d+6)%6:a===g?(b-r)/d+2:(r-g)/d+4;return[h/6,s,l];}
+function from(h:number,s:number,l:number){const f=(n:number)=>{const k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));};return hex([f(0),f(8),f(4)]);}
+/** Dyes and stones, not screens: colour kept inside what earth pigment and wool can hold. */
+const dye=(c:string,l0:number,l1:number,sMax=.62)=>{const [h,s,l]=hsl(rgb(c));return from(h,Math.min(sMax,s),Math.min(l1,Math.max(l0,l)));};
+const at=(c:string,l:number,sMax=.6)=>{const [h,s]=hsl(rgb(c));return from(h,Math.min(sMax,s),l);};
+const lum=(c:string)=>{const [r,g,b]=rgb(c).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+export const contrast=(a:string,b:string)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+/** Lighter, step by step, until it reads against the other. */
+const until=(c:string,against:string,want:number)=>{let l=hsl(rgb(c))[2],o=c;while(contrast(o,against)<want&&l<.92)o=at(c,l+=.03,.62);return o;};
+const PLAIN:CivTheme={dress:{stuff:'wood',motif:'chevron',outline:'log',base:'#6b4a2c',raised:'#b98a4e',ground:'#38240f',field:'#2a1c12',metal:'#c98f3a',painted:false,relief:3.6,fringe:false},text:'#fbf3df',quiet:'#d9cba6',title:'#f3cf83',accent:'#e0a94a'};
+export function themeOf(skin:CivSkin|null|undefined):CivTheme{
+ const p=skin?.palette;if(!skin||!p)return PLAIN;
+ const course=(p.wall as {course?:string}).course??'',stuff=STUFF[course]??({stone:'stone',mudbrick:'plaster',timber:'wood',wattle:'cloth'} as const)[skin.garb.material],motif=(skin.garb.motif in PATTERN?skin.garb.motif:'zigzag') as Motif;
+ const base=stuff==='cloth'?dye(p.cloth.hex,.22,.42):stuff==='wood'?dye(p.wall.hex,.22,.42,.5):dye(p.wall.hex,.42,.78,.42),painted=stuff!=='wood';
+ // The pattern must read on its ground: the better of trim and accent against a dark dye of their cloth.
+ const ground=at(stuff==='wood'?p.wall2.hex:p.cloth.hex,.19,.6),pick=[p.trim.hex,p.accent.hex,p.wall2.hex].map(c=>dye(c,.52,.84,.7)).sort((a,b)=>contrast(b,ground)-contrast(a,ground))[0];
+ const field=at(stuff==='stone'||stuff==='plaster'?p.accent.hex:stuff==='wood'?p.wall2.hex:p.cloth.hex,.13,.45),title=at(p.trim.hex,.80,.75),metal=dye(contrast(p.accent.hex,base)>1.7?p.accent.hex:p.trim.hex,.44,.66,.62);
+ return{dress:{stuff,motif,outline:OUTLINE[stuff],base,raised:stuff==='wood'?until(dye(p.wall2.hex,.42,.62,.5),base,1.6):until(pick,ground,3),ground,field,metal,painted,relief:stuff==='wood'?4.2:stuff==='stone'?3.4:2.4,fringe:stuff==='cloth'},text:at(p.trim.hex,.95,.5),quiet:at(p.trim.hex,.78,.35),title,accent:metal};
+}
