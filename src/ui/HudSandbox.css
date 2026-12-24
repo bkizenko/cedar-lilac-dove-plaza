@@ -1,14 +1,44 @@
-.hs{position:fixed;inset:0;background:#20251a url(/sandbox/village.jpg) center/cover;font:500 17px/1.3 var(--font-sans);overflow:hidden}
-.hs .civ-panel{position:absolute}
-.hs-top{left:50%;top:10px;transform:translateX(-50%);height:66px;width:min(880px,calc(100vw - 20px));display:flex;align-items:center;gap:12px;padding:0 24px 13px}
-.hs-top img{height:38px;border-radius:3px}.hs-top strong{font:700 25px/1 var(--font-display);color:var(--civ-title)}.hs-n{font-size:15px;color:var(--civ-quiet)}
-.hs-top ul{display:flex;gap:22px;margin:0 auto;padding:0;list-style:none}.hs-top li{display:flex;align-items:center;gap:5px;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums}
-.hs-time{text-align:right;font-weight:600;line-height:1.1;white-space:nowrap}.hs-time small{display:block;font-size:14px;font-weight:500;color:var(--civ-quiet)}
-.hs-dock{left:50%;bottom:14px;transform:translateX(-50%);height:78px;display:flex;align-items:center;gap:8px;padding:0 20px}
-.hs-dock button{width:58px;height:58px;display:grid;place-items:center;background:none;border:0;border-radius:8px;cursor:pointer}.hs-dock button:hover{background:rgba(255,255,255,.09)}.hs button:focus-visible,.hs select:focus-visible{outline:2px solid var(--civ-title);outline-offset:2px}
-.hs-map{right:16px;bottom:14px;width:210px;height:210px;padding:14px}.hs-map img{width:100%;height:100%;object-fit:cover;border-radius:2px;display:block}
-.hs-card{left:16px;bottom:14px;width:310px;min-height:92px;display:flex;align-items:center;gap:12px;padding:16px 20px}.hs-card h2{margin:0;font:700 22px/1.1 var(--font-display);color:var(--civ-title)}.hs-card p{margin:3px 0 0;font-size:16px}
-.hs-try{right:16px;top:92px;display:flex;flex-direction:column;gap:10px;padding:18px 20px;width:210px}.hs-try label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--civ-quiet)}
-.hs-try select,.hs-try button{height:44px;border-radius:6px;border:1px solid var(--civ-accent);background:var(--civ-field);color:var(--civ-text);font:600 16px var(--font-sans);padding:0 10px;cursor:pointer}.hs-try button{display:flex;align-items:center;justify-content:center;gap:8px}
-@media (max-width:760px){.hs-n,.hs-time{display:none}.hs-top{gap:8px;padding:0 14px 12px}.hs-top ul{gap:10px}.hs-top li{font-size:16px}.hs-card{bottom:102px;width:calc(100vw - 32px)}.hs-map{display:none}.hs-dock{gap:0;padding:0 12px}.hs-dock button{width:52px}}
-.hs .hw-relief{display:inline-block;flex:none;background:url('/hearth/dec22/icons-atlas.png') no-repeat;background-size:800% 800%;filter:brightness(1.6) contrast(.95) drop-shadow(0 1px 1px rgba(0,0,0,.55));pointer-events:none}
+.hs{position:fixed;inset:0;background:#20251a url(/sandbox/village.jpg) center/cover;font:500 17px/1.3 var(--font-sans);overflow:hidden;color:var(--civ-text)}
+.hs .glass{position:absolute}
+.hs-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(8,7,5,.78),rgba(8,7,5,.42) 60px,transparent 128px),linear-gradient(to top,rgba(8,7,5,.6),transparent 150px)}
+.hs h1,.hs h2{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;text-transform:uppercase;letter-spacing:.13em;line-height:1.05;color:var(--metal-hi)}.hs .glass h2{color:var(--panel-title)}
+.hs p{margin:0}
+.hs-us{position:absolute;left:18px;top:14px;display:flex;align-items:center;gap:16px;text-shadow:0 1px 4px #000}
+.hs-us h1{font-size:31px}.hs-us p{font-size:16px;margin-top:3px}
+.hs-us .glass-medal>img:first-child{width:86px;height:86px;border-radius:50%}
+.hs-flag{position:absolute;right:-7px;bottom:-5px;height:34px;border-radius:3px;z-index:2;box-shadow:0 0 0 1.5px var(--metal),0 2px 6px rgba(0,0,0,.6)}
+.hs-goods{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
+.hs-goods ul{display:flex;gap:26px;margin:0;padding:0;list-style:none}.hs-goods li{display:flex;align-items:center;gap:7px;font-weight:600;font-size:19px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+.hs-time{position:absolute;right:24px;top:18px;text-align:right;text-shadow:0 1px 4px #000}.hs-time b{display:block;font:600 24px/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:.05em;color:var(--metal-hi)}.hs-time span{font-size:15px}
+.hs-card{left:20px;bottom:20px;min-width:330px;display:flex;align-items:center;gap:16px;padding:22px 26px 20px 20px}.hs-card h2{font-size:25px}.hs-card p{font-size:16px}.hs-card .glass-rule{margin:3px 0 4px -14px}
+.hs-dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:16px}
+.hs-dock button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;background:none;border:0;color:inherit;font:600 14px/1 var(--font-sans);text-shadow:0 1px 4px #000,0 0 8px #000;cursor:pointer;border-radius:12px}
+.hs-dock button:hover .glass-medal,.hs-dock button[aria-pressed=true] .glass-medal{filter:brightness(1.35)}
+.hs button:focus-visible,.hs select:focus-visible{outline:2px solid var(--metal-hi);outline-offset:3px}
+.hs-map{right:20px;bottom:20px;width:226px;height:206px;padding:12px}.hs-map img{width:100%;height:100%;object-fit:cover;display:block;border-radius:6px}
+.hs-try{right:20px;top:96px;width:206px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:10px;text-align:center}.hs-try h2{font-size:18px}
+.hs-try select,.hs-try button{height:42px;border-radius:4px;border:1px solid var(--metal-lo);background:color-mix(in srgb,var(--panel-text) 9%,transparent);color:var(--panel-text);font:600 16px var(--font-sans);padding:0 10px;cursor:pointer}.hs-try option{background:var(--glass-deep);color:var(--panel-text)}.hs-try button{display:flex;align-items:center;justify-content:center;gap:8px}
+.hs .hw-relief{display:inline-block;flex:none;background:url('/hearth/dec22/icons-atlas.png') no-repeat;background-size:800% 800%;filter:brightness(1.35) drop-shadow(0 1px 1px rgba(0,0,0,.6));pointer-events:none}
+/* Ink on hide: light skins, dark ink, nothing shining. */
+.hs[data-look=hide]{--ink:#2c1b10;--skin:#cfb68c}
+.hs[data-look=hide] .glass{color:var(--ink)}
+.hs[data-look=hide] .glass>svg:first-child{filter:url(#hs-torn) drop-shadow(0 4px 7px rgba(0,0,0,.5))}
+.hs[data-look=hide] .g-fill{fill:var(--skin);stroke:#8d6b41;stroke-width:3}.hs[data-look=hide] .g-line{stroke:var(--ink);stroke-width:1.6;opacity:.75}.hs[data-look=hide] .g-gap{stroke:var(--skin);stroke-width:9}.hs[data-look=hide] .g-sign{stroke:#8c2f1c;stroke-width:2}
+.hs[data-look=hide] .glass h2{color:var(--ink)}.hs[data-look=hide] .glass .glass-rule path{stroke:#8c2f1c}
+.hs[data-look=hide] .glass-medal{background:radial-gradient(circle at 40% 30%,#dcc69f,#c4a777 75%,#a98855);box-shadow:0 3px 8px rgba(0,0,0,.5)}.hs[data-look=hide] .glass-medal::after{background:var(--ink);padding:2.5px;opacity:.85}.hs[data-look=hide] .glass-medal::before{border-color:#8c2f1c;opacity:.6}
+.hs[data-look=hide] .glass-medal .hw-relief{filter:brightness(.2) sepia(1)}
+.hs[data-look=hide] .hs-try select,.hs[data-look=hide] .hs-try button{color:var(--ink);background:rgba(255,246,220,.35);border-color:#7b5a34}.hs[data-look=hide] option{background:#dcc69f}
+/* Bare: no boxes at all, only what you need, on the land itself. */
+.hs[data-look=bare] .g-fill,.hs[data-look=bare] .g-line,.hs[data-look=bare] .g-gap,.hs[data-look=bare] .g-sign{display:none}
+.hs[data-look=bare] .hs-shade{background:linear-gradient(to bottom,rgba(8,7,5,.72),transparent 120px),radial-gradient(ellipse 560px 240px at 0 100%,rgba(8,7,5,.85),transparent),radial-gradient(ellipse 480px 330px at 100% 100%,rgba(8,7,5,.7),transparent),linear-gradient(to top,rgba(8,7,5,.65),transparent 130px)}
+.hs[data-look=bare] .glass{text-shadow:0 1px 4px #000}.hs[data-look=bare] .hs-card{padding-left:0;left:24px;bottom:14px}
+.hs[data-look=bare] .glass-medal{background:none;box-shadow:none}.hs[data-look=bare] .glass-medal::after,.hs[data-look=bare] .glass-medal::before{display:none}.hs[data-look=bare] .hs-dock .hw-relief{transform:scale(1.25);filter:brightness(1.4) drop-shadow(0 2px 3px #000)}
+.hs[data-look=bare] .hs-dock{gap:10px;bottom:12px}.hs[data-look=bare] .hs-map{padding:0;width:190px;height:190px}.hs[data-look=bare] .hs-map img{border-radius:50%;-webkit-mask:radial-gradient(circle,#000 62%,transparent 71%);mask:radial-gradient(circle,#000 62%,transparent 71%)}
+/* Season dial: the year hangs in the middle, everything turns round it. */
+.hs-dial{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:radial-gradient(circle,var(--glass) 40%,var(--glass-deep) 66%,transparent 70%);filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.hs[data-look=dial] .hs-time{left:50%;right:auto;top:54px;transform:translateX(-50%);text-align:center;width:92px}.hs[data-look=dial] .hs-time b{font-size:19px}
+.hs[data-look=dial] .hs-goods{top:26px}.hs[data-look=dial] .hs-goods ul{gap:24px}.hs[data-look=dial] .hs-goods li:nth-child(3){margin-left:172px}.hs[data-look=dial] .hs-goods .glass-rule{display:none}
+.hs[data-look=dial] .hs-dock{left:22px;top:50%;bottom:auto;transform:translateY(-54%);flex-direction:column;gap:12px}.hs[data-look=dial] .hs-dock button{flex-direction:row;gap:10px}
+.hs[data-look=dial] .hs-map{width:214px;height:214px;padding:7px}.hs[data-look=dial] .hs-map>svg{display:none}.hs[data-look=dial] .hs-map img{border-radius:50%}
+.hs[data-look=dial] .hs-map::after{content:'';position:absolute;inset:0;border-radius:50%;padding:7px;background:conic-gradient(from 210deg,var(--metal-lo),var(--metal) 12%,var(--metal-hi) 27%,var(--metal) 42%,var(--metal-lo) 62%,var(--metal) 82%,var(--metal-lo));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.hs.pale-medals .glass-medal .hw-relief{filter:brightness(.22) sepia(.5)}

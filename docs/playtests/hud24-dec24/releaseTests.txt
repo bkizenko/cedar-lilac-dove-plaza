@@ -1,0 +1,954 @@
+TAP version 13
+# (node:6109) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eight Classical buildings open with the Classical Age; the aqueduct and the long canal wait for it too
+ok 1 - eight Classical buildings open with the Classical Age; the aqueduct and the long canal wait for it too
+  ---
+  duration_ms: 9439.117458
+  type: 'test'
+  ...
+# Subtest: public baths: a third less illness and calmer people, paid for in wood and much water
+ok 2 - public baths: a third less illness and calmer people, paid for in wood and much water
+  ---
+  duration_ms: 1964.345792
+  type: 'test'
+  ...
+# Subtest: theatre: a play rests tired people and lifts the mood
+ok 3 - theatre: a play rests tired people and lifts the mood
+  ---
+  duration_ms: 1840.632125
+  type: 'test'
+  ...
+# Subtest: fountain house: far cleaner water, and it helps against fire close by
+ok 4 - fountain house: far cleaner water, and it helps against fire close by
+  ---
+  duration_ms: 2066.617792
+  type: 'test'
+  ...
+# Subtest: mint: coins cost their metal, and coin in store narrows the loss in trade
+ok 5 - mint: coins cost their metal, and coin in store narrows the loss in trade
+  ---
+  duration_ms: 2591.700834
+  type: 'test'
+  ...
+# Subtest: schoolhouse: the same work teaches a quarter more while lessons last
+ok 6 - schoolhouse: the same work teaches a quarter more while lessons last
+  ---
+  duration_ms: 1101.33325
+  type: 'test'
+  ...
+# Subtest: hospital: the sick get up and wounds close faster
+ok 7 - hospital: the sick get up and wounds close faster
+  ---
+  duration_ms: 3999.856334
+  type: 'test'
+  ...
+# Subtest: harbour light: own boats near it take half the storm damage
+ok 8 - harbour light: own boats near it take half the storm damage
+  ---
+  duration_ms: 1743.358958
+  type: 'test'
+  ...
+# Subtest: mason's yard: stone in large lots for facing walls
+ok 9 - mason's yard: stone in large lots for facing walls
+  ---
+  duration_ms: 9494.099417
+  type: 'test'
+  ...
+# Subtest: a rival builds each one for its own need and works it
+ok 10 - a rival builds each one for its own need and works it
+  ---
+  duration_ms: 46814.293292
+  type: 'test'
+  ...
+# Subtest: Auto builds from the same planner when the need is there, and not before
+ok 11 - Auto builds from the same planner when the need is there, and not before
+  ---
+  duration_ms: 488.781542
+  type: 'test'
+  ...
+# Subtest: a save keeps the buildings and what they are giving
+ok 12 - a save keeps the buildings and what they are giving
+  ---
+  duration_ms: 9201.334459
+  type: 'test'
+  ...
+# (node:6110) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eight Iron Age buildings: two-line cards, closed in the Bronze Age, open in the Iron Age
+ok 13 - eight Iron Age buildings: two-line cards, closed in the Bronze Age, open in the Iron Age
+  ---
+  duration_ms: 8919.318375
+  type: 'test'
+  ...
+# Subtest: bloomery: bulk smelting saves charcoal and time against the forge, and ends as iron in the stores
+ok 14 - bloomery: bulk smelting saves charcoal and time against the forge, and ends as iron in the stores
+  ---
+  duration_ms: 5617.892834
+  type: 'test'
+  ...
+# Subtest: smithy: nails speed a building site by a quarter and stay in the finished building; tools come in threes
+ok 15 - smithy: nails speed a building site by a quarter and stay in the finished building; tools come in threes
+  ---
+  duration_ms: 3961.31175
+  type: 'test'
+  ...
+# Subtest: saltworks: earth and wood give salt, and salt keeps fish through any weather
+ok 16 - saltworks: earth and wood give salt, and salt keeps fish through any weather
+  ---
+  duration_ms: 2839.504542
+  type: 'test'
+  ...
+# Subtest: wheelwright: loaded carts go a quarter faster while the tyres last, others do not
+ok 17 - wheelwright: loaded carts go a quarter faster while the tyres last, others do not
+  ---
+  duration_ms: 1908.834208
+  type: 'test'
+  ...
+# Subtest: raised granary: more food room, and turned grain hardly rots
+ok 18 - raised granary: more food room, and turned grain hardly rots
+  ---
+  duration_ms: 1935.175833
+  type: 'test'
+  ...
+# Subtest: moot hall: a moot settles quarrels and lowers unrest for a while
+ok 19 - moot hall: a moot settles quarrels and lowers unrest for a while
+  ---
+  duration_ms: 1996.453916
+  type: 'test'
+  ...
+# Subtest: weaving hall and dye house: yarn to cloth in bulk, cloth to blue cloth
+ok 20 - weaving hall and dye house: yarn to cloth in bulk, cloth to blue cloth
+  ---
+  duration_ms: 5313.44475
+  type: 'test'
+  ...
+# Subtest: a rival builds each one for its own need and works it; Auto uses the same planner; nobody builds without need
+ok 21 - a rival builds each one for its own need and works it; Auto uses the same planner; nobody builds without need
+  ---
+  duration_ms: 38962.151416
+  type: 'test'
+  ...
+# Subtest: a save keeps the buildings, their goods and what they are giving; an old save without them opens
+ok 22 - a save keeps the buildings, their goods and what they are giving; an old save without them opens
+  ---
+  duration_ms: 22175.68375
+  type: 'test'
+  ...
+# (node:6111) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eight Medieval buildings open with the Medieval Age
+ok 23 - eight Medieval buildings open with the Medieval Age
+  ---
+  duration_ms: 8688.6675
+  type: 'test'
+  ...
+# Subtest: guild hall: every workshop of its people works a tenth faster while the masters meet
+ok 24 - guild hall: every workshop of its people works a tenth faster while the masters meet
+  ---
+  duration_ms: 1969.694042
+  type: 'test'
+  ...
+# Subtest: fulling mill: felt by the load, broadcloth fixed with alum
+ok 25 - fulling mill: felt by the load, broadcloth fixed with alum
+  ---
+  duration_ms: 3833.278416
+  type: 'test'
+  ...
+# Subtest: monastery: the hungriest eat, people are calmer, and copied books speed every craft
+ok 26 - monastery: the hungriest eat, people are calmer, and copied books speed every craft
+  ---
+  duration_ms: 3471.010166
+  type: 'test'
+  ...
+# Subtest: inn: trade offers come round a third more often, and partners deal in larger lots
+ok 27 - inn: trade offers come round a third more often, and partners deal in larger lots
+  ---
+  duration_ms: 975.796334
+  type: 'test'
+  ...
+# Subtest: bell tower: a real fire near a watched tower burns far slower, further off it does not
+ok 28 - bell tower: a real fire near a watched tower burns far slower, further off it does not
+  ---
+  duration_ms: 2041.151875
+  type: 'test'
+  ...
+# Subtest: great barn: room for 1200 food, which keeps longer when it is stacked
+ok 29 - great barn: room for 1200 food, which keeps longer when it is stacked
+  ---
+  duration_ms: 2068.515125
+  type: 'test'
+  ...
+# Subtest: blast forge and armoury: a great load of ore to iron, iron to steel, steel and iron to swords
+ok 30 - blast forge and armoury: a great load of ore to iron, iron to steel, steel and iron to swords
+  ---
+  duration_ms: 24051.998083
+  type: 'test'
+  ...
+# Subtest: a rival builds and works: guildHall, fullingMill, monastery, inn
+ok 31 - a rival builds and works: guildHall, fullingMill, monastery, inn
+  ---
+  duration_ms: 26615.74725
+  type: 'test'
+  ...
+# Subtest: a rival builds and works: bellTower, titheBarn, blastForge, armoury
+ok 32 - a rival builds and works: bellTower, titheBarn, blastForge, armoury
+  ---
+  duration_ms: 13298.9985
+  type: 'test'
+  ...
+# Subtest: Auto builds from the same planner when the need is there, and not before
+ok 33 - Auto builds from the same planner when the need is there, and not before
+  ---
+  duration_ms: 452.986375
+  type: 'test'
+  ...
+# Subtest: a save keeps the buildings and what they are giving
+ok 34 - a save keeps the buildings and what they are giving
+  ---
+  duration_ms: 9018.406708
+  type: 'test'
+  ...
+# (node:6321) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Auto work keeps a standing guard in proportion to the village once an invasion is possible, and none before
+ok 35 - Auto work keeps a standing guard in proportion to the village once an invasion is possible, and none before
+  ---
+  duration_ms: 13817.12725
+  type: 'test'
+  ...
+# Subtest: a declared war raises the wanted guard to the host, crafts weapons, arms adults and sends a peace messenger
+ok 36 - a declared war raises the wanted guard to the host, crafts weapons, arms adults and sends a peace messenger
+  ---
+  duration_ms: 15980.526916
+  type: 'test'
+  ...
+# Subtest: with Auto work off nothing is armed, crafted or sent
+ok 37 - with Auto work off nothing is armed, crafted or sent
+  ---
+  duration_ms: 7244.27375
+  type: 'test'
+  ...
+# Subtest: a routine first meeting is answered by Auto work without pausing; strained meetings are observed without pausing
+ok 38 - a routine first meeting is answered by Auto work without pausing; strained meetings are observed without pausing
+  ---
+  duration_ms: 19326.638667
+  type: 'test'
+  ...
+# (node:6340) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+ok 39 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 1667.644791
+  type: 'test'
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+ok 40 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 1242.672209
+  type: 'test'
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+ok 41 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 1156.212334
+  type: 'test'
+  ...
+# {"counts":{"smeltTin":1,"smeltCopper":2,"castBronze":2,"castBronzeBlades":1},"time":479.9999999999813,"blades":2}
+# (node:6344) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target
+ok 42 - a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target
+  ---
+  duration_ms: 42050.51675
+  type: 'test'
+  ...
+# Subtest: a copper prerequisite respects adoption and leaves the order and unused materials intact
+ok 43 - a copper prerequisite respects adoption and leaves the order and unused materials intact
+  ---
+  duration_ms: 12708.083584
+  type: 'test'
+  ...
+# (node:6346) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: text can be read on every people's panels
+ok 44 - text can be read on every people's panels
+  ---
+  duration_ms: 38.296417
+  type: 'test'
+  ...
+# Subtest: the pattern stands out from its ground
+ok 45 - the pattern stands out from its ground
+  ---
+  duration_ms: 28.20825
+  type: 'test'
+  ...
+# Subtest: peoples do not share one interface
+ok 46 - peoples do not share one interface
+  ---
+  duration_ms: 33.516125
+  type: 'test'
+  ...
+# Subtest: every pattern is a real pattern: neither empty nor solid
+ok 47 - every pattern is a real pattern: neither empty nor solid
+  ---
+  duration_ms: 20.095875
+  type: 'test'
+  ...
+# Subtest: the same people always gets the same panel, quickly enough
+ok 48 - the same people always gets the same panel, quickly enough
+  ---
+  duration_ms: 208.49925
+  type: 'test'
+  ...
+# (node:6356) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrating a held village releases its garrison: militia stand down instead of holding forever
+ok 49 - integrating a held village releases its garrison: militia stand down instead of holding forever
+  ---
+  duration_ms: 3981.42025
+  type: 'test'
+  ...
+# Subtest: a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+ok 50 - a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+  ---
+  duration_ms: 3534.304916
+  type: 'test'
+  ...
+# Subtest: orphaned occupation or garrison marks are swept so soldiers return to useful work
+ok 51 - orphaned occupation or garrison marks are swept so soldiers return to useful work
+  ---
+  duration_ms: 3810.321709
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# (node:6390) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a ruler compares two futures without changing play or reading private terms from a distant hall
+ok 52 - a ruler compares two futures without changing play or reading private terms from a distant hall
+  ---
+  duration_ms: 2063.541125
+  type: 'test'
+  ...
+# Subtest: a named counter is affordable and improves the very same forecast
+ok 53 - a named counter is affordable and improves the very same forecast
+  ---
+  duration_ms: 2214.954208
+  type: 'test'
+  ...
+# Subtest: unsupported clauses and incomplete or invalid amounts cannot launch a visit
+ok 54 - unsupported clauses and incomplete or invalid amounts cannot launch a visit
+  ---
+  duration_ms: 1191.560083
+  type: 'test'
+  ...
+# Subtest: paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+ok 55 - paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 4763.79125
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+ok 56 - paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 4514.018084
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+ok 57 - paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 4584.214292
+  type: 'test'
+  ...
+# Subtest: unknown halls and personal orders are respected and no unavailable cargo is taken
+ok 58 - unknown halls and personal orders are respected and no unavailable cargo is taken
+  ---
+  duration_ms: 754.662875
+  type: 'test'
+  ...
+# Subtest: a shortfall at the far hall brings back the exact load and a dated refusal
+ok 59 - a shortfall at the far hall brings back the exact load and a dated refusal
+  ---
+  duration_ms: 852.253542
+  type: 'test'
+  ...
+# Subtest: counter comes home on the same trader with the original payment unspent
+ok 60 - counter comes home on the same trader with the original payment unspent
+  ---
+  duration_ms: 2062.272167
+  type: 'test'
+  ...
+# Subtest: a partial load cannot fulfil an offer or strand the next save
+ok 61 - a partial load cannot fulfil an offer or strand the next save
+  ---
+  duration_ms: 2004.25775
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 0 from a real returned report only
+ok 62 - a ruler can initiate a visit to 0 from a real returned report only
+  ---
+  duration_ms: 982.183666
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 2 from a real returned report only
+ok 63 - a ruler can initiate a visit to 2 from a real returned report only
+  ---
+  duration_ms: 908.829416
+  type: 'test'
+  ...
+# (node:6471) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 64 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+  ---
+  duration_ms: 16245.819791
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 18, raiders: 4, retreat: 4 }
+# (node:6477) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 65 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 3200.414041
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 66 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 2504.915375
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 67 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 1806.50525
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 68 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 5451.836791
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 69 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 1980.62875
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 70 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 1898.688708
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 71 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 1605.619334
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 72 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 1858.199208
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 73 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 2010.813625
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 74 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 2023.730625
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 75 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 1606.215667
+  type: 'test'
+  ...
+# (node:6478) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 76 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 3215.110917
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 77 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 3415.898334
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 78 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 3532.360792
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 79 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 3139.559041
+  type: 'test'
+  ...
+# (node:6491) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: box: one drag lays a closed ring with a gate, at the price shown
+ok 80 - box: one drag lays a closed ring with a gate, at the price shown
+  ---
+  duration_ms: 16969.069167
+  type: 'test'
+  ...
+# Subtest: circle: one drag lays a closed ring with a gate, at the price shown
+ok 81 - circle: one drag lays a closed ring with a gate, at the price shown
+  ---
+  duration_ms: 7250.324
+  type: 'test'
+  ...
+# Subtest: more gates are spread round the ring and look toward the fields; a ring never has none
+ok 82 - more gates are spread round the ring and look toward the fields; a ring never has none
+  ---
+  duration_ms: 383.03375
+  type: 'test'
+  ...
+# Subtest: the ring goes round a house on its line and keeps it inside
+ok 83 - the ring goes round a house on its line and keeps it inside
+  ---
+  duration_ms: 357.440583
+  type: 'test'
+  ...
+# Subtest: water closes its own part of the ring, and the line says so
+ok 84 - water closes its own part of the ring, and the line says so
+  ---
+  duration_ms: 431.677916
+  type: 'test'
+  ...
+# Subtest: it joins walls that stand already, and does not pay for them twice
+ok 85 - it joins walls that stand already, and does not pay for them twice
+  ---
+  duration_ms: 398.368208
+  type: 'test'
+  ...
+# Subtest: without goods every foundation waits as a plan; undo takes up the whole ring and gives back what was spent
+ok 86 - without goods every foundation waits as a plan; undo takes up the whole ring and gives back what was spent
+  ---
+  duration_ms: 1247.47075
+  type: 'test'
+  ...
+# Subtest: one gang is called to the wall, not the whole village, and it really builds it
+ok 87 - one gang is called to the wall, not the whole village, and it really builds it
+  ---
+  duration_ms: 2197.288709
+  type: 'test'
+  ...
+# Subtest: too small a drag, or one with nowhere to stand, is refused with one reason
+ok 88 - too small a drag, or one with nowhere to stand, is refused with one reason
+  ---
+  duration_ms: 639.202042
+  type: 'test'
+  ...
+# Subtest: a tree or rock on the join of two sections leaves no hole
+ok 89 - a tree or rock on the join of two sections leaves no hole
+  ---
+  duration_ms: 25768.414333
+  type: 'test'
+  ...
+# (node:6493) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a wide farm drag previews the same multi-field plan it commits, with seeds and fertility in the banner
+ok 90 - a wide farm drag previews the same multi-field plan it commits, with seeds and fertility in the banner
+  ---
+  duration_ms: 1452.201292
+  type: 'test'
+  ...
+# Subtest: a drag within one field keeps the single scaled-field path
+ok 91 - a drag within one field keeps the single scaled-field path
+  ---
+  duration_ms: 1079.695417
+  type: 'test'
+  ...
+# (node:6511) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every corner of the sheet lies just above the ground, on rolling land and across plots
+ok 92 - every corner of the sheet lies just above the ground, on rolling land and across plots
+  ---
+  duration_ms: 8.605208
+  type: 'test'
+  ...
+# Subtest: one outline round the whole, none between its plots; strips cover exactly the same ground
+ok 93 - one outline round the whole, none between its plots; strips cover exactly the same ground
+  ---
+  duration_ms: 1.674708
+  type: 'test'
+  ...
+# Subtest: a field dragged over a river bank keeps the dry ground right up to the water, and is planted as shown
+ok 94 - a field dragged over a river bank keeps the dry ground right up to the water, and is planted as shown
+  ---
+  duration_ms: 7990.389625
+  type: 'test'
+  ...
+# Subtest: a trimmed field with a tree and a loose stone in it is laid, cleared first, and survives a save
+ok 95 - a trimmed field with a tree and a loose stone in it is laid, cleared first, and survives a save
+  ---
+  duration_ms: 7792.091708
+  type: 'test'
+  ...
+# (node:6512) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a worker blocked from one dry harvest row reaches another row and delivers the finite crop
+ok 96 - a worker blocked from one dry harvest row reaches another row and delivers the finite crop
+  ---
+  duration_ms: 2924.12175
+  type: 'test'
+  ...
+# Subtest: a wholly blocked field releases its worker and returns a carried partial harvest once
+ok 97 - a wholly blocked field releases its worker and returns a carried partial harvest once
+  ---
+  duration_ms: 2949.211541
+  type: 'test'
+  ...
+# (node:6520) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the player: someone goes to the wood, catches fowl and founds the flock
+ok 98 - the player: someone goes to the wood, catches fowl and founds the flock
+  ---
+  duration_ms: 7292.970042
+  type: 'test'
+  ...
+# Subtest: a rival: someone goes to the wood, catches fowl and founds the flock
+ok 99 - a rival: someone goes to the wood, catches fowl and founds the flock
+  ---
+  duration_ms: 6849.439166
+  type: 'test'
+  ...
+# Subtest: no wood near: the flock comes by trade, for food, from someone who keeps hens
+ok 100 - no wood near: the flock comes by trade, for food, from someone who keeps hens
+  ---
+  duration_ms: 1029.639417
+  type: 'test'
+  ...
+# Subtest: laying follows the season and the feed; the flock grows slowly, and shrinks when it gets nothing
+ok 101 - laying follows the season and the feed; the flock grows slowly, and shrinks when it gets nothing
+  ---
+  duration_ms: 814.97225
+  type: 'test'
+  ...
+# Subtest: grain goes to hens only when there is plenty
+ok 102 - grain goes to hens only when there is plenty
+  ---
+  duration_ms: 1546.162625
+  type: 'test'
+  ...
+# Subtest: the player: a keeper fetches the eggs into the pantry
+ok 103 - the player: a keeper fetches the eggs into the pantry
+  ---
+  duration_ms: 1455.250708
+  type: 'test'
+  ...
+# Subtest: a rival: a keeper fetches the eggs into the pantry
+ok 104 - a rival: a keeper fetches the eggs into the pantry
+  ---
+  duration_ms: 1705.014083
+  type: 'test'
+  ...
+# Subtest: in hunger the flock goes to the pot, but a pair is kept
+ok 105 - in hunger the flock goes to the pot, but a pair is kept
+  ---
+  duration_ms: 1029.723792
+  type: 'test'
+  ...
+# Subtest: foxes come at night unless there is a fence; fire and raiders take birds
+ok 106 - foxes come at night unless there is a fence; fire and raiders take birds
+  ---
+  duration_ms: 3151.918334
+  type: 'test'
+  ...
+# Subtest: built from about 25 people, one more for each 60; Auto lists it and rivals lay one out
+ok 107 - built from about 25 people, one more for each 60; Auto lists it and rivals lay one out
+  ---
+  duration_ms: 1527.885709
+  type: 'test'
+  ...
+# Subtest: the flock is kept across save and load; old saves have none; damaged ones are refused; the card is short
+ok 108 - the flock is kept across save and load; old saves have none; damaged ones are refused; the card is short
+  ---
+  duration_ms: 2418.440625
+  type: 'test'
+  ...
+# {"time":415.39999999998497,"swords":2,"remainingIron":2,"projects":["smeltIron","consolidateIron","smeltIron","consolidateIron","forgeIronSwords"]}
+# (node:6532) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+ok 109 - an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+  ---
+  duration_ms: 19115.489584
+  type: 'test'
+  ...
+# Subtest: without adoption the reserve waits and can still spend previously owned usable iron
+ok 110 - without adoption the reserve waits and can still spend previously owned usable iron
+  ---
+  duration_ms: 3422.841
+  type: 'test'
+  ...
+# Subtest: a sword reserve can make fuel when buffered charcoal belongs to a captured hearth
+ok 111 - a sword reserve can make fuel when buffered charcoal belongs to a captured hearth
+  ---
+  duration_ms: 6058.745125
+  type: 'test'
+  ...
+# Subtest: a sword reserve waits for its own buffered charcoal and then uses that fuel
+ok 112 - a sword reserve waits for its own buffered charcoal and then uses that fuel
+  ---
+  duration_ms: 5553.0595
+  type: 'test'
+  ...
+# {"largeFieldSurvey":{"samples":4489,"milliseconds":4.032332999999198}}
+# (node:6540) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: farm-only dimensions allow one 256-area field; other structures keep their old limits
+ok 113 - farm-only dimensions allow one 256-area field; other structures keep their old limits
+  ---
+  duration_ms: 2.399875
+  type: 'test'
+  ...
+# Subtest: large fields conserve seeds, area-scaled yield/labor and save dimensions
+ok 114 - large fields conserve seeds, area-scaled yield/labor and save dimensions
+  ---
+  duration_ms: 1842.495666
+  type: 'test'
+  ...
+# Subtest: keyboard sizing and paid expansion use the same farm-only larger limit
+ok 115 - keyboard sizing and paid expansion use the same farm-only larger limit
+  ---
+  duration_ms: 1.552125
+  type: 'test'
+  ...
+# Subtest: full large footprint detects off-centre water/cliffs while retaining a rolling usable slope
+ok 116 - full large footprint detects off-centre water/cliffs while retaining a rolling usable slope
+  ---
+  duration_ms: 16.569209
+  type: 'test'
+  ...
+# Subtest: bounded crop samples cover all four quarters and full extents at different contour angles
+ok 117 - bounded crop samples cover all four quarters and full extents at different contour angles
+  ---
+  duration_ms: 5.352166
+  type: 'test'
+  ...
+# Subtest: one field can employ more than12 actual farmers without creating workers or losing physical row assignments
+ok 118 - one field can employ more than12 actual farmers without creating workers or losing physical row assignments
+  ---
+  duration_ms: 45.391375
+  type: 'test'
+  ...
+# Subtest: seed preview matches the real action; throttled dragging still refreshes the exact final click
+ok 119 - seed preview matches the real action; throttled dragging still refreshes the exact final click
+  ---
+  duration_ms: 7.000792
+  type: 'test'
+  ...
+# Subtest: scalable field ground has no merged rigid posts that stretch with its footprint
+ok 120 - scalable field ground has no merged rigid posts that stretch with its footprint
+  ---
+  duration_ms: 120.360042
+  type: 'test'
+  ...
+# (node:6541) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 121 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.778083
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 122 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 96.108333
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 123 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 606.568834
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 124 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.598875
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 125 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 12.688625
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 126 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 4.931917
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+# (node:6548) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 127 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 9876.201125
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 128 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 2327.576917
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 129 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 9037.689041
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 130 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 6535.676375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:6550) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 131 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 1.197042
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 132 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 1027.076834
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 133 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 1337.564167
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+ok 134 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 2922.042291
+  type: 'test'
+  ...
+# Subtest: a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+ok 135 - a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+  ---
+  duration_ms: 798.474208
+  type: 'test'
+  ...
+# Subtest: Auto waits through a meal shortage while a direct quarry order still works
+ok 136 - Auto waits through a meal shortage while a direct quarry order still works
+  ---
+  duration_ms: 651.734959
+  type: 'test'
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 137 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 688.326208
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 138 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 648.317167
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 139 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 1305.490875
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 140 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 2.479542
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 141 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 678.807
+  type: 'test'
+  ...
+# Subtest: retained nested graphics, music and license files share immutable release bytes without copying saves
+ok 142 - retained nested graphics, music and license files share immutable release bytes without copying saves
+  ---
+  duration_ms: 8.456458
+  type: 'test'
+  ...
+# Subtest: fresh files with the same name are preserved and a first release needs no predecessor
+ok 143 - fresh files with the same name are preserved and a first release needs no predecessor
+  ---
+  duration_ms: 2.521208
+  type: 'test'
+  ...
+# Subtest: actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+ok 144 - actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+  ---
+  duration_ms: 615.0175
+  type: 'test'
+  ...
+# (node:6557) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a world where another people joined a war against the player saves and opens
+ok 145 - a world where another people joined a war against the player saves and opens
+  ---
+  duration_ms: 2096.635292
+  type: 'test'
+  ...
+# Subtest: a broken journal is still refused
+ok 146 - a broken journal is still refused
+  ---
+  duration_ms: 0.3215
+  type: 'test'
+  ...
+1..146
+# tests 146
+# suites 0
+# pass 146
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 262985.506208
+exit 0

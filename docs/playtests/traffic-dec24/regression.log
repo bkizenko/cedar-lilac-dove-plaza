@@ -1,0 +1,210 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/traffic-bottlenecks.test.mjs scripts/local-corridor.test.mjs scripts/move-occupied-spot.test.mjs scripts/production-travel.test.mjs scripts/post-defense-work.test.mjs scripts/post-defense-reload.test.mjs scripts/war-on-player-save.test.mjs
+
+✔ fine actor-sized path finds a real1.2m corridor and validates every whole segment (1165.153839ms)
+✔ a too-narrow passage and a larger body never inherit a smaller actor path (2.197792ms)
+✔ search budgets and distance bound work; cache expires and navigation changes invalidate it (1.248806ms)
+✔ integrated actual steering enters the coarse-blocked corridor and reaches the exact physical destination (63.300708ms)
+✔ arbitrary offset corridor edges remain physically passable without lattice alignment (18.56711ms)
+✔ multiple dense-camp actors share the existing per-step navigation budget (32.95643ms)
+✔ a second person sent onto an occupied spot stops beside the one standing there (1148.648547ms)
+✔ a free spot is still reached exactly (798.872371ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (15220.905541ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2494.73842ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (18882.606486ms)
+✔ an unarmed hostile neighbour cannot pin a post-raid weapon return after reload (13278.036124ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"There is food for a year and more — free for other work"}
+barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (4536.066399ms)
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1626.601372ms)
+✔ designated patrol remains armed after actual sea campaign ends (1060.040487ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (1159.391358ms)
+✔ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (2984.328792ms)
+✔ the barracks cannot receive timber and a blocked carrier recovers when a new store opens (1796.417715ms)
+✔ a barracks captured on the walk back never receives the spear (1482.032396ms)
+✖ a second attack during weapon return keeps one spear in use and the original timber job in Auto (1727.679398ms)
+✖ changing work on the way home keeps the spear until arrival, then actually delivers food (1614.700503ms)
+✖ during an alarm the newest civilian job survives a renewed attack and a rejected iron order (1072.393481ms)
+✖ mixed Auto order releases only civilian locks and does not divert standing patrols (1168.8971ms)
+✖ changing a temporary hunter to logging keeps the Work tab through a second alarm (1732.905784ms)
+✖ paid mill-input carrier uses a real native detour despite its reserved hold order (7480.905313ms)
+✔ only owned travelling paid batches yield in a tight physical passage; stationary holds stay put (2664.849246ms)
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.15,"end":[[0,6.53,0],[0,-6.55,0],[0.17,7.83,0],[-0.13,-7.82,0],[0.45,9.67,0],[0.43,-9.59,0]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+✔ opposing carriers clear a narrow gap between warehouses (3434.788561ms)
+✔ opposing carriers clear a one-cart-width hillside pass (2621.816205ms)
+✔ the unloaded walker gives way while a cart keeps its line (798.035292ms)
+✔ temporary defenders do not use civilian right of way (1130.28517ms)
+✔ a world where another people joined a war against the player saves and opens (2083.228277ms)
+✔ a broken journal is still refused (1.328383ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 25
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123653.05443
+
+✖ failing tests:
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1626.601372ms)
+  AssertionError [ERR_ASSERTION]: {"t":30.000000000000156,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":5.800092390920498,"z":35.53714987565161,"hp":23.73552638272178,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+      at file://scripts/post-defense-work.test.mjs:39:161
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ a second attack during weapon return keeps one spear in use and the original timber job in Auto (1727.679398ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"hold","emergency":{"until":70.00000000000058,"job":"wood","jobLock":true,"autoArmed":false,"defending":false},"x":5.943690898686095,"z":35.47819397768845,"hp":23.73552638272178,"carry":2,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at returningWoodcutter (file://scripts/post-defense-work.test.mjs:130:9)
+      at file://scripts/post-defense-work.test.mjs:136:14
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ changing work on the way home keeps the spear until arrival, then actually delivers food (1614.700503ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"hold","emergency":{"until":70.00000000000058,"job":"wood","jobLock":true,"autoArmed":false,"defending":false},"x":5.943690898686095,"z":35.47819397768845,"hp":23.73552638272178,"carry":2,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at returningWoodcutter (file://scripts/post-defense-work.test.mjs:130:9)
+      at file://scripts/post-defense-work.test.mjs:148:19
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ during an alarm the newest civilian job survives a renewed attack and a rejected iron order (1072.393481ms)
+  AssertionError [ERR_ASSERTION]: {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"hold","emergency":{"until":50.0000000000003,"job":"food","jobLock":true,"autoArmed":false,"defending":false},"x":5.800092390920498,"z":35.53714987565161,"hp":23.73552638272178,"carry":0,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at file://scripts/post-defense-work.test.mjs:177:9
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ mixed Auto order releases only civilian locks and does not divert standing patrols (1168.8971ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"hold","emergency":{"until":70.00000000000058,"job":"wood","jobLock":true,"autoArmed":false,"defending":false},"x":5.943690898686095,"z":35.47819397768845,"hp":23.73552638272178,"carry":2,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at returningWoodcutter (file://scripts/post-defense-work.test.mjs:130:9)
+      at file://scripts/post-defense-work.test.mjs:183:14
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ changing a temporary hunter to logging keeps the Work tab through a second alarm (1732.905784ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"hold","emergency":{"until":70.00000000000058,"job":"wood","jobLock":true,"autoArmed":false,"defending":false},"x":5.943690898686095,"z":35.47819397768845,"hp":23.73552638272178,"carry":2,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at returningWoodcutter (file://scripts/post-defense-work.test.mjs:130:9)
+      at file://scripts/post-defense-work.test.mjs:203:14
+      at TestContext.<anonymous> (file://scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/production-travel.test.mjs:16:1
+✖ paid mill-input carrier uses a real native detour despite its reserved hold order (7480.905313ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + {
+  +   detour: undefined,
+  +   failed: false,
+  +   nearest: false,
+  +   points: [
+  +     {
+  +       x: -151.22836140246613,
+  +       z: -363.14805029709527
+  +     }
+  +   ],
+  +   precise: true,
+  +   retry: 3,
+  +   revision: 6,
+  +   stalled: false,
+  +   tx: -151.22836140246613,
+  +   tz: -363.14805029709527
+  + }
+  - undefined
+
+      at TestContext.<anonymous> (file://scripts/production-travel.test.mjs:22:37)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { tx: -151.22836140246613, tz: -363.14805029709527, revision: 6, points: [ [Object] ], failed: false, precise: true, retry: 3, stalled: false, nearest: false, detour: undefined },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
