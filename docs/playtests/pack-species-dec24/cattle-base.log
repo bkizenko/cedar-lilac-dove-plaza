@@ -1,0 +1,33 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-name-pattern=native cattle retain identity scripts/cattle-husbandry.test.mjs
+
+[hearthwild save] rejected: !obj(w)||(w.pen!==undefined&&(!Number.isSafeInteger(w.pen)||w.pen<1))||!Number.i…
+✖ native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training (45249.694023ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50607.689448
+
+✖ failing tests:
+
+test at scripts/cattle-husbandry.test.mjs:26:1
+✖ native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training (45249.694023ms)
+  AssertionError [ERR_ASSERTION]: {"time":599.9999999999994,"reason":"Home after the recall horn — awaiting orders","position":[156.36976584579108,-220.12779870188268]}
+      at TestContext.<anonymous> (file://scripts/cattle-husbandry.test.mjs:51:76)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
