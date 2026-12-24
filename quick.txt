@@ -1,0 +1,3 @@
+scripts/diagw-a21.test.mjs
+scripts/diagw-a77.test.mjs
+scripts/diagw-a345.test.mjs
