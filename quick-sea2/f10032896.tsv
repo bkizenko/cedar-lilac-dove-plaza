@@ -1,0 +1,37 @@
+typecheck	ok
+frontier-raids.test.mjs	FAILED
+sea-raider-return.test.mjs	ok	# pass 4
+ways-in.test.mjs	ok	# pass 4
+raid-intent.test.mjs	ok	# pass 17
+sea-raiders.test.mjs	FAILED
+sea-raiders.test.mjs	not ok 1 - sea-raid: they set out from the edge of the map, unseen and unannounced, and land together
+sea-raiders.test.mjs	  ---
+sea-raiders.test.mjs	  duration_ms: 19503.375709
+sea-raiders.test.mjs	  type: 'test'
+sea-raiders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:20:1'
+sea-raiders.test.mjs	  failureType: 'testCodeFailure'
+sea-raiders.test.mjs	  error: 'seen when in sight'
+sea-raiders.test.mjs	  code: 'ERR_ASSERTION'
+sea-raiders.test.mjs	  name: 'AssertionError'
+sea-raiders.test.mjs	  expected: true
+sea-raiders.test.mjs	  actual: false
+sea-raiders.test.mjs	  operator: '=='
+sea-raiders.test.mjs	  stack: |-
+sea-raiders.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:25:9)
+sea-raiders.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-raiders.test.mjs	--
+sea-raiders.test.mjs	not ok 2 - sea-raid-home: those who withdraw board the same ships and are gone over the horizon with them
+sea-raiders.test.mjs	  ---
+sea-raiders.test.mjs	  duration_ms: 5463.158669
+sea-raiders.test.mjs	  type: 'test'
+sea-raiders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:29:1'
+sea-raiders.test.mjs	  failureType: 'testCodeFailure'
+sea-raiders.test.mjs	  error: 'aboard again'
+sea-raiders.test.mjs	  code: 'ERR_ASSERTION'
+sea-raiders.test.mjs	  name: 'AssertionError'
+sea-raiders.test.mjs	  expected: true
+sea-raiders.test.mjs	  actual: false
+sea-raiders.test.mjs	  operator: '=='
+sea-raiders.test.mjs	  stack: |-
+sea-raiders.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:32:9)
+sea-raiders.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
