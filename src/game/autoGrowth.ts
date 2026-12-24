@@ -1,4 +1,4 @@
-import {mayLeave,seasonSafe,byReturn} from './autoWorth';
+import {mayLeave,seasonSafe,byReturn,settled,worthOf,saveFor} from './autoWorth';
 import {henhouseWanted} from './hens';
 import {poweredWatermillSpot} from './autoWatermill';
 import {planFacilityScale} from './facilityScale';
@@ -260,6 +260,9 @@ export function planAutoGrowth(g:Game,team=0){
  const council=team===0&&g.state.fullAutonomy;
  const ordinary=autoGrowthWants(g,team);
  const wants=council?councilBuildings(g,ordinary):ordinary;
+ // In want, the stock is put by for what pays back most: a storehouse of sixty logs never came while every pen, stake and hearth took the first twenty.
+ const thin=sharedAuto(g,team)&&!settled(g,team),best=thin?byReturn(g,team,wants)[0]:undefined,value=best?worthOf(g,team,best):0;
+ const aim=best&&value>=1&&!g.canAfford(team,buildingCost(best,g,team))?best:null,bar=value*.6;saveFor(g,team,aim,R.woodSlack);
  for(const type of sharedAuto(g,team)?byReturn(g,team,wants):wants){
   if(team!==0&&!ESSENTIAL.has(type)&&!societyMaySpend(g,team,type))continue; // what the ruler has set aside for a plan is not spent on extras
   if(type==='palisade'&&mindOn(g)){if(g.popCap(team)-g.popNow(team)>=2&&stepRing(g,team))return true;continue;} // society mind: a practice section is the next section of the town wall ring, never a stray one
@@ -275,7 +278,7 @@ export function planAutoGrowth(g:Game,team=0){
     if(mill&&g.placeBuilding('watermill',mill.x,mill.z,team)){rebuildPlaced(g,type,team);return true;}
    }
   }
-  if(!BUILDINGS[type])continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
+  if(!BUILDINGS[type])continue;if(aim&&type!==aim&&worthOf(g,team,type)<bar)continue;const plan=type==='pen'&&team===0?penPlan(g,hall):null;if(type==='pen'&&team===0&&!plan)continue;
   const c=buildingCost(type,g,team,plan?{w:plan.w,d:plan.d}:undefined);
   const margin=(council||team!==0)&&(type==='hearth'||type==='hut')?0:R.woodSlack;
   if(!(g.canAfford(team,c)&&(g.tribe(team).wood||0)>=(c.wood||0)+margin)&&!unpaidTowerOk(g,type,team,c))continue;

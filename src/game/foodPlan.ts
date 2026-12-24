@@ -5,6 +5,7 @@
 import type {Game} from './sim';
 import {capitalWorksites,autoMayStartBuilding,autoOn,sharedAuto,STEADY_STATE_FOOD_FLOOR} from './autoScope';
 import {strategyOf} from './strategy/state';
+import {mayLeave} from './autoWorth';
 import {calendar,reserveSeconds,isDependent,sowingStillPays,foodDemand,farmHarvestEstimate} from './settlement';
 import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {cultivationIssue,cultivationStep,secondCropHint} from './cultivation';
@@ -139,8 +140,11 @@ export function canStartReliefField(g:Game){
  // Permit a single paid food site alongside unrelated projects. Do not
  // queue over unfinished fields or resume a field manually paused by the player.
  const waiting=capitalWorksites(s,0).filter(b=>b.type==='farm'&&(b.build<1||b.plannedCost||b.expansion||b.renovation));
- if(waiting.length>2||waiting.some(b=>!b.sitePreparation||s.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds))return false; // one old uncleared field must not stop every new one
- return reserveSeconds(g,0)<STEADY_STATE_FOOD_FLOOR&&(!liveFields(g,0).length||fieldYieldShort(g));
+ const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)).length,young=waiting.filter(b=>!b.sitePreparation||s.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds).length; // one old uncleared field must not stop every new one
+ // Fields are what a hungry people is short of. One waiting plot used to hold up every other, for as long as a third of a year or more: on the hardest setting villages of twenty lived off five fields
+ // with four hundred seeds in store. Now as many are laid out together as there are hands to clear them, one for each five grown people.
+ if(waiting.some(b=>b.planPaused||b.sitePreparation?.paused)||waiting.length>Math.max(2,Math.floor(grown/4))||young>=Math.max(1,Math.floor(grown/5)))return false;
+ return !liveFields(g,0).length||fieldYieldShort(g);
 }
 export const planPlayerFoodField=(g:Game)=>planFoodField(g,0);
 /** The same field planner for every people: it counts mouths, beds and last year's lean days, and lays what is missing while it can still ripen. */
@@ -154,7 +158,9 @@ export function planFoodField(g:Game,team:number){
  const o=foodOutlook(g,team);if(o.seeds<4)return false;
  // Only while a field laid out now can still be sown and ripen this year (spring, or summer early enough); otherwise wait for
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
- if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
+ // FOOD1: spring, or summer while a late harvest is still possible. In winter the ground is cleared for spring, when the seed for the standing fields is safe: a season of 150 s is too short to clear and sow in.
+ const ahead=calendar(g).phase===3&&sharedAuto(g,team)&&fieldYieldShort(g,team)&&o.seeds>=4+4*liveFields(g,team).reduce((n,b)=>n+plotArea(b),0)&&mayLeave(g,team,300,2,60);
+ if(!sowingStillPays(g)&&!ahead)return false;
  // sow for the people the village means to have: every free bed will be filled by somebody hungry
  const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner).length*(1+sowingMargin(g,team)),Math.min(g.popCap(team),g.popNow(team)*1.5),team===0?0:Math.min(strategyOf(g.state,team)?.prepare??0,g.popNow(team)*1.5)));
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;

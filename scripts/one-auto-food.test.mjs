@@ -20,11 +20,11 @@ bothPeoples(test,'widespread hunger is an emergency for everybody',team=>{
  const v=village(team),{g,crew}=v;v.food(0);for(const u of crew)u.hunger=70;assert.equal(urgentFoodResponse(g,crew[0]),true);
  assert.equal(crew.every(u=>foodGuardHolds(g,u)),true);
 });
-bothPeoples(test,'fields are laid in spring for the mouths there are, and none in winter',team=>{
+bothPeoples(test,'fields are laid in spring for the mouths there are, and none in autumn',team=>{
  const v=village(team,{people:12}),{g}=v;seconds(v,300);assert.equal(calendar(g).phase,0);
  const farms=()=>g.state.buildings.filter(b=>b.team===team&&b.type==='farm').length;
  assert.equal(planFoodField(g,team),true);assert.ok(farms()>=1);assert.ok(g.tribe(team).seeds<100,'real seed is paid');
- const w=village(team,{people:12});w.g.state.time=yearSeconds(w.g)*.85;assert.equal(planFoodField(w.g,team),false);
+ const w=village(team,{people:12});w.g.state.time=yearSeconds(w.g)*.6;assert.equal(planFoodField(w.g,team),false,'the harvest comes first');
 });
 bothPeoples(test,'stores that will not last until spring raise the call for food from summer on',team=>{
  const v=village(team),{g}=v;g.state.time=yearSeconds(g)*.6;seconds(v,200);assert.ok(outlookFoodUrgency(g,team)>0);
@@ -41,3 +41,10 @@ test('Auto off leaves the player alone and never stops another people',()=>{
  const r=village(1);assert.equal(r.g.state.autoWorkEnabled,false);assert.equal(planFoodField(r.g,1),true);
 });
 test('the coldest weeks count for every people with hearths',()=>{for(const team of [0,1]){const v=village(team);v.g.state.time=yearSeconds(v.g)*.88;const cold=v.g.clockState().weather;assert.equal(deepCold(v.g,team),Number(cold.match(/(-?\d+)°C/)?.[1]??10)<=2,cold);}});
+bothPeoples(test,'in winter ground is cleared ahead for spring, only with seed beyond what the standing fields need',team=>{
+ const v=village(team,{people:12}),{g}=v;g.state.time=yearSeconds(g)*.85;seconds(v,900);v.put('farm',-30,60);v.tribe.seeds=5;assert.equal(planFoodField(g,team),false);
+ v.tribe.seeds=100;g.state.time+=21;assert.equal(planFoodField(g,team),true);
+});
+test('one plot still being cleared does not hold up the others a village on Auto is short of',()=>{
+ const v=village(0,{people:20}),{g}=v;seconds(v,900);let n=0;for(let i=0;i<4;i++){if(planFoodField(g,0))n++;g.state.time+=21;}assert.ok(n>=2,String(n));
+});
