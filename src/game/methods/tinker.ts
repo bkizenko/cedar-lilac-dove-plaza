@@ -13,7 +13,7 @@ import {hasTaskCommitment} from '../workCommitments';
 import type {MethodDef} from './schema';
 import {LEARNED_METHODS,methodDef} from './defs';
 import {methodAdjacent,methodRecord,methodWorking,grantMethodInsight,stageWorks,methodPeople} from './state';
-import {readCounter,evidenceNeed,evidenceOf,methodForRecipe} from './insight';
+import {readCounter,evidenceNeed,evidenceOf,methodForRecipe,paysHere} from './insight';
 import {beginMethodTrial,methodTrialIssue,trialCost} from './trial';
 import {bestHand,circleFactor,contactsOf,craftMastery,spareHands,teachersOf} from './minds';
 import {pullContext,pullOf,isAsked,methodGoods,held,lodeHeld,type Pull} from './pull';
@@ -35,7 +35,7 @@ export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
  const c=pullContext(g,team),out:Topic[]=[];
- for(const d of LEARNED_METHODS){const m=methodRecord(g,team,d.id);if(m&&stageWorks(m.stage)||!methodAdjacent(g,team,d.id))continue;out.push({d,pull:pullOf(g,team,d,c)});}
+ for(const d of LEARNED_METHODS){const m=methodRecord(g,team,d.id);if(m&&stageWorks(m.stage)||!methodAdjacent(g,team,d.id)||!paysHere(g,team,d))continue;out.push({d,pull:pullOf(g,team,d,c)});}
  // What the player asked for comes first; then what is nearly learnt is finished before something new is begun.
  const rank=(t:Topic)=>(isAsked(g,team,t.d.id)?100-g.state.methods!.problems.indexOf(t.d.id):0)+t.pull.value+.6*(methodRecord(g,team,t.d.id)?.insight??0);
  return out.sort((a,b)=>rank(b)-rank(a)||a.d.id.localeCompare(b.d.id));
@@ -75,7 +75,8 @@ function place(g:Game,team:number,type:BldType):boolean{
 }
 const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team===team&&b.hp>0&&matchesWorkplace(b.type,type)&&g.finished(b));
 const near=(g:Game,team:number,p:{x:number;z:number})=>{const h=g.campOf(team);return Math.hypot(p.x-h.x,p.z-h.z);};
-function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
+/** Send somebody for clay or fibre, if this people knows of any near enough. */
+export function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
  const hands=methodPeople(g,team).filter(u=>!u.jobLock&&!u.carry&&['idle','gather'].includes(u.order)).slice(0,6);if(!hands.length)return false;const knows=rivalKnowsFn(g,team);
  if(raw==='clay'){if(g.state.units.filter(u=>u.team===team&&u.clayWork).length>=lanesOf(g,team))return true;const look=()=>(g.state.clay?.deposits??[]).filter(d=>d.surveyedBy.includes(team)&&d.remaining>=POTTERY_RULES.clayBatch&&near(g,team,d)<=TINKER.reach).sort((a,b)=>near(g,team,a)-near(g,team,b)).slice(0,3);
   if(!look().length)for(const u of hands.slice(0,2))surveyClayForTeam(g,team,u.id,p=>team===0?g.exploredAt(p.x,p.z):knows(p.x,p.z));

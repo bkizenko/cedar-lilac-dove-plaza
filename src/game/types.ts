@@ -182,6 +182,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   portWorkId?:number;
   /** SHP1: the sectional hull build (state.ships.builds) this person works on. */
   shipSectionId?:number;
+  /** bringing goods or clearing ground for this building to grow (biggerTaller.ts) */
+  fetchFor?:number;
   /** laying the road on this worn way (routeWear corridor id) */
   roadWorkId?:number;
   tradeCargoPending?:true;
@@ -293,6 +295,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   reserve?:import("./soldierLife").Reserve;
   /** Took the kept arms up for an alarm; puts them away after it. */
   onCall?:true;
+  /** Called to arms with no order yet, and the work to go back to. */
+  called?:import("./calledUp").CalledUp;
   /** Practising on open ground with others. */
   drilling?:import("./soldierLife").Drilling;
   /** What this fighter was sent at a town to do. */
@@ -473,7 +477,8 @@ export type Building = {
   cd: number;
   build: number;
   reclaimed: boolean;
-  expansion?: {w:number;d:number;progress:number;paid:boolean;/** logs for interior posts under a wider roof */posts?:number;
+  growWish?:import('./biggerTaller').GrowWish;
+  expansion?: {w:number;d:number;/** its own middle when it grows to one side */x?:number;z?:number;progress:number;paid:boolean;/** logs for interior posts under a wider roof */posts?:number;
     /** Whole goods moved out of stores, refundable until work starts. Absent on old plans. */
     reserved?: {wood:number;stone:number}};
   townTrade?:import('./townExchange').TownTrade;
@@ -653,6 +658,8 @@ export type Particle = {
 };
 
 export type GameState = {
+  /** Coin, bread, sickness, officials, mills, wages and fairs of each people (eras/shared/state.ts); absent = none begun. */
+  ways?:import('./eras/shared/state').WaysState;
   /** Test Lab crop: regenerate original terrain before restoring the smaller central map. */
   labCropFrom?: number;
   expandedFrom?: number;
@@ -825,6 +832,8 @@ export type GameState = {
   victory?: import("./victory").VictoryState;
   /** FARM1 farming depth (src/game/farmDepth.ts); new-game option farmDepthVersion 1; absent = off. Sanitized on load, never rejects a save. */
   farmDepth?: import("./farmDepth").FarmDepthState;
+  /** Iron, writing, steam and later ages (src/game/eras): iron-sown fields, hired bands, served terms. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */
+  eras?: import("./eras/state").ErasState;
   /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
   mind?: import("./mind/state").MindState;
   /** Achievements ledger per society (src/game/achievements.ts); new-game option achievementsVersion 1; absent = derived live for the player only. Sanitized on load, never rejects a save. */

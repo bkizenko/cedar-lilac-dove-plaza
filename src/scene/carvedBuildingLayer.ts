@@ -45,7 +45,8 @@ export type CarvedInstance=CarvedBuildingInput&{x:number;y:number;z:number;yaw:n
  /** Angular speed (rad/s, signed) of this building's rotors (water wheel, sails) from the live simulation: 0 stands still. */
  spin?:number;
  /** F8 forces layer: slight tilt (radians) of a Strained or Failing building, from forcesVisuals.buildingLean. Absent = upright. */
- lean?:{pitch:number;roll:number}};
+ lean?:{pitch:number;roll:number};
+ /** Length against the drawn one: a wall piece laid along its own line (game/wallCurve.ts). */stretch?:number};
 
 const srgbToLinear=(c:number)=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
 
@@ -194,8 +195,8 @@ export class CarvedBuildingLayer{
      if(b.count>=b.mesh.instanceMatrix.count)b.mesh=ensureInstanceCapacity(this.scene,b.mesh,b.count+1);
      this.orient(inst);this.p.set(inst.x,inst.y,inst.z);const owner=(inst as CarvedInstance&{b?:{storeys?:number}}).b;
      const base=inst.type==='watchtower'||inst.type==='keep'?3:1;
-     const height=grow*(1+.45*Math.max(0,(inst.type==='house'||inst.type==='warehouse'?base:owner?.storeys??base)-base));
-     this.s.set(1,height,1);this.m.compose(this.p,this.q,this.s);
+     const height=grow*(1+.45*Math.max(0,(inst.type==='watchtower'||inst.type==='keep'?owner?.storeys??base:base)-base));
+     this.s.set(inst.stretch??1,height,1);this.m.compose(this.p,this.q,this.s);
      b.mesh.setMatrixAt(b.count,this.m);
      for(const ro of b.rotors){if(b.count>=ro.mesh.instanceMatrix.count)ro.mesh=ensureInstanceCapacity(this.scene,ro.mesh,b.count+1);if((b.count+1)*16>ro.bases.length){const g=new Float32Array(Math.max(ro.bases.length*2,(b.count+1)*16));g.set(ro.bases);ro.bases=g;}this.m.toArray(ro.bases,b.count*16);}
      b.count++;b.owners.push(inst);continue;}}

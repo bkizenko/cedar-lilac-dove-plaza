@@ -1,6 +1,7 @@
 /** Leaf module: which timed services a people keeps going now, and what they are worth to the systems that read them. Type imports only, so any system may read it. */
 import type {Game} from '../sim';
 import type {Building} from '../types';
+import {guildTeaching,guildWork} from '../eras/shared/state';
 import {AGE_RULES as R,AGE_SERVICES,type AgeServiceId} from './table';
 const serving=(g:Game,b:Building)=>b.hp>0&&(b.service?.until??0)>g.state.time&&g.finished(b);
 /** Every working building of this service's kind that a people keeps going now. */
@@ -17,7 +18,7 @@ export const bathHealth=(g:Game,team:number)=>serviceOn(g,team,'fillBaths')?R.ba
 /** Share of fouled water left where a fountain house brings it in closed pipes. */
 export const pipedWater=(g:Game,team:number)=>serviceOn(g,team,'mendPipes')?R.pipedFouling:1;
 /** Lessons: what people practise sticks better. */
-export const lessonRate=(g:Game,team:number)=>serviceOn(g,team,'holdLessons')?R.lessonRate:1;
+export const lessonRate=(g:Game,team:number)=>(serviceOn(g,team,'holdLessons')?R.lessonRate:1)*(serviceOn(g,team,'holdGuild')?guildTeaching(g,team):1);
 /** Wounds close faster under a hospital's care. */
 export const hospitalCare=(g:Game,team:number)=>serviceOn(g,team,'nurseSick')?R.hospitalCare:1;
 /** Share of storm damage a boat takes within sight of its own people's harbour light. */
@@ -25,7 +26,7 @@ export const harbourLight=(g:Game,b:{team:number;x:number;z:number})=>serviceOn(
 /** Stamped coin of known weight: less is lost in haggling. */
 export const mintedTrade=(g:Game,team:number)=>(g.tribe(team)?.items?.coins??0)>=R.mintCoins&&standing(g,team,'mint')?R.mintSpread:0;
 /** Masters keep the workshops to a good pace. */
-export const guildPace=(g:Game,team:number)=>serviceOn(g,team,'holdGuild')?R.guildPace:1;
+export const guildPace=(g:Game,team:number)=>serviceOn(g,team,'holdGuild')?guildWork(g,team,R.guildPace):1;
 /** An inn brings traders by more often, and lets partners deal in larger lots. */
 export const innOften=(g:Game,team:number)=>serviceOn(g,team,'hostTraders')?R.innOften:1;
 export const innVolume=(g:Game,team:number)=>serviceOn(g,team,'hostTraders')?R.innVolume:0;

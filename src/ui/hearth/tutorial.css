@@ -5,7 +5,7 @@
 .hw-tut h3{margin:6px 0 4px;font-size:var(--hw-fs-m)}
 .hw-tut p{margin:0 0 8px;line-height:1.4}
 .hw-tut footer{display:flex;gap:8px;justify-content:space-between}
-.hw-tut button,.hw-tut-chip{min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:8px;border:1px solid var(--hw-line);background:rgba(255,236,190,.1);color:inherit;cursor:pointer}
+.hw-tut button,.hw-tut-chip{min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:8px;border:1px solid var(--hw-line);background:rgba(var(--hw-tint,255,236,190),.1);color:inherit;cursor:pointer}
 .hw-tut .hw-tut-x{min-width:44px;justify-content:center}
 .hw-tut .hw-tut-next{background:rgba(205,160,90,.3);font-weight:700}
 .hw-tut-chip{pointer-events:auto;position:absolute;left:var(--hw-s3,12px);bottom:calc(var(--hw-dock-h,88px) + var(--hw-s3,12px));z-index:6;background:rgba(40,28,16,.9)}

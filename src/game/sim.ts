@@ -1,3 +1,4 @@
+import {callAway,tickCalledUp,workOf} from './calledUp';
 import {reviewArmorRequests,armorRequestAI,releaseArmorCollection} from './armorRequests';
 import {queuePlayerRecruit,reviewPlayerRecruit,playerRecruitAI,recruitQueueStatus} from './playerRecruitment';
 import {playerCombatant} from './playerCombatSelection';
@@ -6,7 +7,7 @@ import {restoreReportedDeaths} from './deathCause';
 import {markFatal,collapseSummary} from './losses';
 import {simulationSpeed} from './simulationSpeed';
 import {residentHall} from './settlements/economy';
-import {reviewStandingGuard} from './autoDefence';
+import {autoGuardWanted,reviewStandingGuard} from './autoDefence';
 import {releaseGuardDuty} from './guardDuty';
 import {tickAdvisors} from './advisors';
 import {productionOwnershipIssue} from './productionOwnership';
@@ -91,6 +92,7 @@ import {tickHens,henTripAI,henLoad,collectHens,henReport} from './hens';
 import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
 import {tickWillingMigrants} from './willingMigrants';
 import {tickVineyards,pickVineyard,vineyardGrapes,vineyardIssue} from './vineyards';
+import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
@@ -115,6 +117,7 @@ import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowt
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
 import {rotateFields} from './farmDepth';
+import {pitPace} from './eras/steam/index';
 import {tickFamineAid} from './famineAid';
 import {tickAutoFarmTools} from './autoFarmTools';
 import {tickHomes} from './homesForAll';
@@ -206,8 +209,10 @@ import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
 import {fieldWorkStep} from './fieldWork';
+import {tickGrowth} from './biggerTaller';
+import {watchWorkplaces} from './facilityScale';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
-import {plotArea,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
+import {plotArea,reservedPlot,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
 import {ancientSiteYield} from './discovery';
 import {developRivalPlots,developRivalForestry} from './rivalDevelopment';
 import {localEscapeStep} from './localEscape';
@@ -1296,7 +1301,7 @@ export class Game {
   }
 
   dmgMul(team: number, x?: number, z?: number) {
-    let m = (this.hasBld(team, "forge") ? 1.12 : 1) * governanceDmgMul(this, team);
+    let m = (this.hasBld(team, "forge") ? 1.12 : 1) * governanceDmgMul(this, team) * soldierHeart(this, team);
     if (team === 0) {
       for (const p of this.state.agePicks) if (p === "army") m *= 1.08;
     }
@@ -1663,7 +1668,7 @@ export class Game {
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
-      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;return Math.abs(b.x-x)<((b.expansion?.w??b.w)+d.w)/2+gap&&Math.abs(b.z-z)<((b.expansion?.d??b.d)+d.d)/2+gap;}))return "Too close to another building";
+      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
@@ -1684,8 +1689,8 @@ export class Game {
     for (const b of this.state.buildings) {
       // Physical footprints exist for every society, independently of player fog.
       if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
-      const factor=b.expansion?.5:.42,apron=b.expansion?1:0;
-      if (Math.abs(b.x - x) < ((b.expansion?.w??b.w) + d.w) * factor+apron && Math.abs(b.z - z) < ((b.expansion?.d??b.d) + d.d) * factor+apron) {
+      const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
+      if (Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron) {
         if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
         return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
@@ -1739,7 +1744,7 @@ export class Game {
     for (const b of this.state.buildings) {
       if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
       if (fence.includes(type) && fence.includes(b.type)) continue;
-      const gx = Math.abs(b.x - x) - ((b.expansion?.w ?? b.w) + d.w) * 0.4, gz = Math.abs(b.z - z) - ((b.expansion?.d ?? b.d) + d.d) * 0.4;
+      const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
       if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     }
     return null;
@@ -1865,10 +1870,11 @@ export class Game {
     const selected = team===0&&!candidates ? this.selectedUnits() : [];
     const pool = candidates ?? (selected.length ? selected : this.state.units);
     // Those who keep arms at home come first.
-    n+=callUp(this,(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit));
+    const ready=(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit),left0=new Map(ready.map(u=>[u,workOf(u)]));
+    n+=callUp(this,ready);if(!candidates)for(const u of ready)if(!u.reserve)callAway(this,u,left0.get(u)!);
     if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
-    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; this.interruptMission(u); if (!armFromStock(this,u,team)) break; n++; }
+    for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; const work=workOf(u);this.interruptMission(u); if (!armFromStock(this,u,team)) break; if(!candidates)callAway(this,u,work);n++; }
     // Adults who are not at the stores yet walk there and arm themselves on arrival (no second press needed).
     const left = Math.min(weaponStockTotal(this,team), limit - n);
     if (left > 0) {
@@ -1877,7 +1883,7 @@ export class Game {
         const stores=this.state.buildings.filter(b=>b.team===team&&this.finished(b)&&['townhall','warehouse','barracks'].includes(b.type));
         const camp=this.campOf(team);
         far.forEach((u,i)=>{
-          this.interruptMission(u);
+          const work=workOf(u);this.interruptMission(u);if(!candidates)callAway(this,u,work);
           const spot=stores.length?stores.reduce((a,b)=>Math.hypot(u.x-b.x,u.z-b.z)<Math.hypot(u.x-a.x,u.z-a.z)?b:a):camp;
           const a=i*2.4,r=4+1.4*Math.floor(i/6);
           u.tx=spot.x+Math.cos(a)*r;u.tz=spot.z+Math.sin(a)*r;u.pillage=-1;u.stationOnArrival=true;
@@ -2360,7 +2366,7 @@ export class Game {
     cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
+    delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;if(reason!=='defense-return')delete u.called;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -5548,7 +5554,7 @@ export class Game {
       const urgency = t === "food" && reserveSeconds(this, u.team) < 240 ? 1.25 : 1;
       const dockFishing = "type" in node && node.type === "dock" ? 0.8 : 1; // fishers on a dock work about a quarter faster
       const shoreFishing = "kind" in node && node.kind === "fish" ? 1.35 : 1; // a dock is worth building: fishing from the bank is slower
-      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) * miningTimeFactor(t,node as never) / (GATHER_WORK_RATE * urgency * gatherToolStep(this,u,t,node as never,dt) * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
+      const period = g.period * this.campBonus(u, t) * winterForage * winterFishing * shoreFishing * dockFishing * subsistenceLaborMultiplier(this,t,u.x,u.z) * miningTimeFactor(t,node as never) * (t==="iron"||t==="copper"?pitPace(this,node as ResourceNode):1) / (GATHER_WORK_RATE * urgency * gatherToolStep(this,u,t,node as never,dt) * pregnancyGatherRate(this,u) * gatherSkillStep(this,u,t,node as never,dt));
       u.gatherT += dt;
       commandUsefulWork(this,u,dt);
       u.stride += dt * 9;
@@ -7058,7 +7064,7 @@ export class Game {
         }
         reconcileTreeWorkers(this);
         shareLocalTransport(this);
-        fundConstructionPlans(this);
+        fundConstructionPlans(this);tickGrowth(this);watchWorkplaces(this);
         reviewSitePreparations(this);
         tickGates(this);
         if(this.state.walkDirty)this.rebuildWalk();
@@ -7176,7 +7182,7 @@ export class Game {
         try {this.separate(sdt);} finally {endBuildingQueries(this);}
         tickFormations(this,sdt);tickBattle(this,sdt);
         tickGuardDuties(this);
-        tickArmingCall(this);
+        tickArmingCall(this);tickCalledUp(this,autoGuardWanted);
         tickSquads(this);
         tickFocusMode(this);
         tickLighting(this,sdt);

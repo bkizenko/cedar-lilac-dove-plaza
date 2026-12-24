@@ -1,6 +1,7 @@
 import {BUILDINGS} from './constants';
 import {compactGrainWorkplace} from './cerealRules';
 import type {BldType,Building} from './types';
+import {floorSlots,stairFactor} from './tallBuildings';
 
 /** Building traits: behaviours every building gets from ONE shared place instead of per-building special cases.
  *  A new trait is a table plus a resolver here; callers ask the resolver, never `type==='kiln'`. See ARCHITECTURE.md, "Building traits".
@@ -53,13 +54,13 @@ export function tierFootprint(type:BldType,tier:SizeTierId){const d=BUILDINGS[ty
 export function placementFootprint(type:BldType,opts:{tier?:SizeTierId;quarterTurn?:boolean}={}){
  const f=tierFootprint(type,opts.tier&&validSizeTier(type,opts.tier)?opts.tier:'small');return opts.quarterTurn?{w:f.d,d:f.w}:f;
 }
-type CapacityBuilding=Pick<Building,'type'|'w'|'d'|'fabric'>&{tier?:string};
+type CapacityBuilding=Pick<Building,'type'|'w'|'d'|'fabric'|'storeys'>&{tier?:string};
 /** Each paid wing provides a new staffed bench. A planned or incomplete wing
  * never expands capacity, and the placement tier is counted separately. */
 export function wingSlots(b:Pick<Building,'fabric'>){return b.fabric?.upgrades.filter(u=>u.mode==='extend').length??0;}
-export const tierSlots=(b:CapacityBuilding)=>SIZE_TIERS[tierOf(b)].slots+wingSlots(b);
+export const tierSlots=(b:CapacityBuilding)=>SIZE_TIERS[tierOf(b)].slots+wingSlots(b)+floorSlots(b);
 /** Work-per-worker-second multiplier: bigger is more efficient. Read by craftingWorkplaceRate, so every crafting and production path gets it. */
-export const tierEfficiency=(b?:CapacityBuilding&{stress?:{state:string};aisled?:number})=>b?SIZE_TIERS[tierOf(b)].efficiency*(1+.06*wingSlots(b))*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1)*(b.aisled?aisleFloorFactor(b.aisled):1):1;
+export const tierEfficiency=(b?:CapacityBuilding&{stress?:{state:string};aisled?:number})=>b?SIZE_TIERS[tierOf(b)].efficiency*(1+.06*wingSlots(b))*stairFactor(b)*(b.stress&&(b.stress.state==='strained'||b.stress.state==='failing')?STRAINED_EFFICIENCY:1)*(b.aisled?aisleFloorFactor(b.aisled):1):1;
 export function tierCost<T extends Record<string,number|undefined>>(cost:T,tier:SizeTierId):T{
  if(tier==='small')return cost;const k=SIZE_TIERS[tier].cost,out={...cost};for(const key of Object.keys(out) as (keyof T)[]){const v=out[key];if(typeof v==='number'&&key!=='seeds')out[key]=Math.ceil(v*k) as T[keyof T];}return out;
 }

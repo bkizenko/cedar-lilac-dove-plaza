@@ -13,6 +13,7 @@ import type {GameState} from '../types';
 import type {Game} from '../sim';
 import {registerStateSanitizer,registerTickHook} from '../extensions';
 import {sanitizeRealmState,emptyRealmState} from './schema';
+import {deliverNews} from './reports';
 import {tickOrders} from './orders';
 import {tickStewards} from './steward';
 import {tickAutopilot} from './autopilot';
@@ -34,6 +35,7 @@ export function ensureRealmState(s:GameState){s.realm??=emptyRealmState();return
 /** Per-step realm work: standing orders (every ORDER_RULES.checkSeconds), then at most one steward review. Returns at once when off. */
 export function tickRealm(g:Game){
  if(!g.state.realm)return;
+ deliverNews(g);
  tickAutopilot(g);
  tickOrders(g);
  tickStewards(g);
