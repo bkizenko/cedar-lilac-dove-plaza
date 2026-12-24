@@ -45,7 +45,7 @@ export function launch(g:Game,team:number,foe:number):Flight|null{
  if(team===0)lifeEvent(g,0,`We fired at ${nameOf(g,foe)}. Nobody can call it back`);if(watched(g,foe))warn(g,foe,team,now+way,r.id);return r;
 }
 export function rocketLands(g:Game,f:Flight){
- const year=yearSecondsOf(g.state),done=burst(g,f.tx,f.tz,ROCKETS.reach,ROCKETS.power,'a warhead fell here');poison(g,f.tx,f.tz,ROCKETS.fallout,ROCKETS.falloutYears*year);struck(g,f.team,f.foe,1);
+ const year=yearSecondsOf(g.state),done=burst(g,f.tx,f.tz,ROCKETS.reach,ROCKETS.power,'a warhead fell here',1.2);poison(g,f.tx,f.tz,ROCKETS.fallout,ROCKETS.falloutYears*year);struck(g,f.team,f.foe,1);
  for(const t of peoples(g))if(t.id!==f.team&&t.id!==f.foe)nudgeSocietyRelation(g,t.id,f.team,{grievance:ROCKETS.horror,trust:-.5});
  // rockets stand in the open: a base caught by the blow loses them, unless they were dug in and scattered
  if(!standing(g,f.foe,'rocketBase').length){const keep=f.foe===0&&ageHas(g.state,7,'army')?.5:0,it=itemsOf(g,f.foe);it.rocket=Math.floor((it.rocket??0)*keep);}

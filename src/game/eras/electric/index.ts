@@ -18,7 +18,7 @@ import {lifeEvent} from '../../communities';
 import {UNITS} from '../../constants';
 import {drawGround} from '../../ladder/ground';
 import {FUTURE_SEAMS,SEAM_METRES} from '../ages';
-import {registerCardNote,registerIllness,registerPeace} from '../hooks';
+import {registerCardNote,registerFame,registerIllness,registerPeace} from '../hooks';
 import {registerChoices} from '../choices';
 import {FUTURE_CAPS,futureState,itemsOf,nameOf,peoples,pay,standing,stock} from '../future';
 import {lit,running} from '../grid';
@@ -111,3 +111,6 @@ registerTickHook('electric:taps',g=>{
 });
 registerChoices('tap',{list:(g,b)=>!['oilWell','refinery','uraniumMine','enrichmentWorks','chipWorks'].includes(b.type)?[]:peoples(g).filter(t=>t.id!==0&&societyRelation(g,0,t.id).known).slice(0,6).map(t=>({answer:`${isShut(g,0,t.id)?'open':'shut'}-${t.id}`,label:isShut(g,0,t.id)?`Sell oil, uranium and chips to ${t.name} again`:`Sell no oil, uranium or chips to ${t.name}`})),
  run:(g,_b,a)=>{const[what,id]=a.split('-'),ok=shutTap(g,0,Number(id),what==='shut');return{ok,reason:ok?(what==='shut'?`Nothing of that kind goes to ${nameOf(g,Number(id))} now`:`${nameOf(g,Number(id))} may buy again`):'Nothing changed'};}});
+registerFame('electric:civic',(g,team)=>{
+ if(g.state.ladderG!==1)return null;const p=(serviceOn(g,team,'keepGreens')?14:0)+(serviceOn(g,team,'lendBooks')?12:0)+(serviceOn(g,team,'watchSky')?12:0);return p?{id:'later:civic',points:p}:null;
+});

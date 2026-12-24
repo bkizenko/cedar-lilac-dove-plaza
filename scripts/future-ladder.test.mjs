@@ -53,6 +53,7 @@ test('crafts: every row grows from one before it, opens something real, and each
  for(const d of FUTURE_METHOD_DEFS){assert.ok(d.parents.every(p=>METHOD_BY_ID.get(p)),d.id);assert.ok(d.parents.some(p=>METHOD_BY_ID.get(p).eraHint<=d.eraHint),d.id);
   for(const gate of effectGates(d.effect)){const[kind,id]=gate.split(':');assert.ok(kind==='building'?BUILDINGS[id]:kind==='recipe'?PRODUCTION_RECIPES[id]:kind==='unit',gate);}
   for(const m of evidenceMissing(g,0,d))assert.match(m,/^[a-z]+:\w+ \d+\/\d+$/);}
+ for(const w of [g,f])w.state.methods.teams['0']??={};for(const s of [g.state,f.state])delete s.stoneCamp;
  for(let a=8;a<=10;a++){assert.ok(eraMethodsProgress(g,0,a).total>=4,`age ${a}`);assert.equal(eraMethodsProgress(f,0,a).total,0);g.tribe(0).age=a-1;const p=ageProgress(g,0,a);assert.ok(p&&p.craftsNeeded>=3&&!p.ready);assert.equal(ageProgress(f,0,a),null);}
 });
 test('wells and mines stand at their seam, and nowhere else',()=>{

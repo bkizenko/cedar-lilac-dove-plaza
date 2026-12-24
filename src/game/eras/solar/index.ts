@@ -4,12 +4,13 @@
  * Sources and what is a guess: docs/eras/solar.md. All amounts are game units. */
 import type {Game} from '../../sim';
 import {registerTickHook} from '../../extensions';
-import {registerCardNote} from '../hooks';
+import {registerCardNote,registerFame} from '../hooks';
 import {registerChoices,type Choice} from '../choices';
 import {peoples,stock} from '../future';
 import {daylightNow,running} from '../grid';
-import {WORLDS,answerFreedom,coloniesOf,people,runsOut,settle,settleIssue,supply,supplyIssue,COLONY,type World} from './colony';
+import {WORLDS,answerFreedom,coloniesOf,people,runsOut,settle,settleIssue,supply,supplyIssue,worldsPrestige,COLONY,type World} from './colony';
 
+registerFame('solar:kin',(g,team)=>{const points=worldsPrestige(g,team);return points?{id:'later:worlds',points}:null;});
 const pct=(n:number)=>Math.round(n*100);
 registerCardNote('solar:port',(g,b)=>{
  if(b.type!=='spaceport')return null;const out=coloniesOf(g,b.team).slice(0,4).map(c=>{const r=runsOut(c);return `${c.name} on ${WORLDS[c.world].name}: ${people(c)} people, air ${pct(c.loops.air)}%, water ${pct(c.loops.water)}%, soil ${pct(c.loops.soil)}% kept going round${c.free==='kin'?', free and kin':c.free==='broke'?', free of us':r.what&&r.looks<40?`, short of ${r.what} soon`:''}`;});

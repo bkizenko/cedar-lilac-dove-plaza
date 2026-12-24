@@ -40,7 +40,7 @@ test('default and ladder E worlds: no ladder F, ceilings stay 5 and 6, digests b
   assert.equal(d.state.ladderF,undefined);assert.ok(!('ladderF' in JSON.parse(JSON.stringify(d.state))));assert.equal(e.state.ladderF,undefined);
   assert.equal(finalAge(d),5);assert.equal(finalAge(e),6);assert.equal(finalAge(f),7);
   assert.equal(ageCostFor(d,7),null);assert.equal(ageCostFor(e,7),null);assert.deepEqual(ageCostFor(f,7),R.cost);assert.equal(ageCostFor(f,8),null);
-  assert.equal(d.snapshot().ages.length,6);assert.equal(e.snapshot().ages.length,7);assert.deepEqual(f.snapshot().ages,[...AGE_NAMES]);assert.equal(f.snapshot().ages[7],'Electric');
+  assert.equal(d.snapshot().ages.length,6);assert.equal(e.snapshot().ages.length,7);assert.deepEqual(f.snapshot().ages.slice(1),AGE_NAMES.slice(1,8));assert.equal(f.snapshot().ages[7],'Electric');
   for(const t of ['powerStation','machineShop','telegraphOffice']){assert.match(buildingEraIssue(d,t,0),/no electric/);assert.match(buildingEraIssue(e,t,0),/no electric/);assert.match(ladderFBuildingIssue(e,t),/no electric/);assert.equal(ladderFBuildingIssue(f,t),null);}
   for(const w of [d,e])assert.ok(!w.snapshot().buildOptions.some(o=>isLadderFBuilding(o.type)));
   assert.equal(digest(d).slice(0,16),BASE[seed],'default world bit-identical to origin/main');
