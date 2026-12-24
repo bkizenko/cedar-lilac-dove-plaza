@@ -1,0 +1,5 @@
+scripts/wealth.test.mjs
+scripts/governance-dispatch.test.mjs
+scripts/deals.test.mjs
+scripts/civs-save.test.mjs
+scripts/start-options.test.mjs
