@@ -13,7 +13,7 @@ import {toolArm} from '../src/game/toolWeapons.ts';
 
 const seeded=(seed,run)=>{let r=seed;const o=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};try{return run();}finally{Math.random=o;}};
 function raided(clan,seed=11){
- const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='normal';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);
+ const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='balanced';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);
  const home=g.campOf(0);for(let i=0;i<14;i++)g.spawnUnit('worker',home.x+4+i%5,home.z+4+Math.floor(i/5),0);g.tribe(0).food+=400;
  s.raidWave=4;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==clan)s.raidWave++;
  assert.ok(launchFrontierRaid(g));return {g,band:s.units.filter(u=>u.frontierArrival)};
@@ -69,7 +69,7 @@ test('someone with an axe in hand stands against a boar; with empty hands they r
  }
 });
 test('a war band inside the village splits up: torches on roofs, riders through and out, and others fight',()=>seeded(11,()=>{
- const g=new Game();g.reset(11,2);g.enterIsland();const s=g.state;s.conflict='normal';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);ensureFireState(s);s.raidWar=1;g.tribe(0).age=1;
+ const g=new Game();g.reset(11,2);g.enterIsland();const s=g.state;s.conflict='balanced';s.time=1000;s.raidT=1e9;s.units=s.units.filter(u=>u.team!==3);ensureFireState(s);s.raidWar=1;g.tribe(0).age=1;
  const home=g.campOf(0);for(let i=0;i<14;i++)g.spawnUnit('worker',home.x+4+i%8,home.z+4+Math.floor(i/8),0);
  s.raidWave=5;while(((s.seed+s.raidWave+1)>>>0)%RAIDER_CLANS.length!==1||s.raidWave%2===0)s.raidWave++;
  assert.ok(launchFrontierRaid(g));const band=s.units.filter(u=>u.frontierArrival),fires=new Set(),seen=new Set();

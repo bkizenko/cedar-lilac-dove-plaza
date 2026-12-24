@@ -7,7 +7,7 @@ const [seeds='11,42',clans='0,1,2,3',limit='1500',extra='14',age='1']=process.ar
 for(const seed of seeds.split(',').map(Number))for(const clan of clans.split(',').map(Number)){
  let r=seed;const original=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};
  try{
-  const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='normal';ensureFireState(s);s.raidWar=1;g.tribe(0).age=Number(age);s.time=1000;s.raidT=1e9;
+  const g=new Game();g.reset(seed,2);g.enterIsland();const s=g.state;s.conflict='balanced';ensureFireState(s);s.raidWar=1;g.tribe(0).age=Number(age);s.time=1000;s.raidT=1e9;
   const home=g.campOf(0);
   for(let i=0;i<Number(extra);i++)g.spawnUnit('worker',home.x+4+i%8,home.z+4+Math.floor(i/8),0);
   g.tribe(0).food+=400;

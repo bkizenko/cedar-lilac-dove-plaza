@@ -38,7 +38,7 @@ test('equal cost: the right soldier wins, and nobody fights to the last man',()=
 
 test('a beaten group breaks, runs for home and rallies there',()=>{
  const f=fight({left:'spearman',right:'spearman',leftCount:16,rightCount:10,seed:3,age:2});
- assert.equal(f.win,1);const ran=f.B.filter(u=>u.hp>0&&u.rout);assert.ok(ran.length>=3,`${ran.length} ran`);
+ assert.equal(f.win,1);const ran=f.B.filter(u=>u.hp>0&&u.rout&&!u.prisoner);assert.ok(ran.length>=3,`${ran.length} ran`);
  const {g}=f,home=g.state.buildings.find(b=>b.type==='townhall'&&b.team===f.B[0].team),far=ran.map(u=>Math.hypot(u.x-home.x,u.z-home.z));
  for(const u of f.A)u.hp=0;
  run(g,ran,6);ran.forEach((u,i)=>assert.ok(Math.hypot(u.x-home.x,u.z-home.z)<far[i]-10||!u.rout,'runs towards home'));

@@ -2,7 +2,7 @@ import {keepGarrison} from './rivalInvasion';
 import {withdrawFighters} from './battle';
 import type {Game} from './sim';
 import type {Unit} from './types';
-import {acceptCapitulation,measureFront,CAPITULATION_RULES,type CapitulationFront,type CapitulationOutcome} from './capitulation';
+import {acceptCapitulation,annexed,measureFront,CAPITULATION_RULES,type CapitulationFront,type CapitulationOutcome} from './capitulation';
 import {isDependent} from './settlement';
 import {personName} from './people';
 import {mulberry32} from './rng';
@@ -56,6 +56,7 @@ export function acceptConquest(g:Game,frontId:number,choice:ConquestChoice,peopl
  const hallId=f.hallId,host=g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&armedAdult(g,u)&&g.state.buildings.some(b=>b.id===hallId&&Math.hypot(u.x-b.x,u.z-b.z)<=CAPITULATION_RULES.communityRadiusMeters)).map(u=>u.id);
  const r=acceptCapitulation(g,frontId,OUTCOME[choice],0);
  if(!r.accepted||choice!=='annex')return r;
+ if('taking' in r&&r.taking){const open=fronts(g).find(x=>x.id===frontId);if(open?.taking)open.taking.people=people;return r;}
  // Some of the host stay to hold what was won; the rest go home.
  const kept={team:0,armyIds:host,initialArmy:host.length};keepGarrison(g,kept,hallId);withdrawFighters(g,g.state.units.filter(u=>kept.armyIds.includes(u.id)&&u.hp>0),'judged');
  const joined=g.state.units.filter(u=>ids.has(u.id)&&u.team===0&&u.hp>0&&!(u as PrisonerUnit).prisoner);
@@ -73,6 +74,7 @@ export function acceptConquest(g:Game,frontId:number,choice:ConquestChoice,peopl
 }
 /** Spared adults can rebel together: a deterministic roll per second, then every rebel from the same tribe takes up arms against us. */
 export function tickConquestRebellion(g:Game){
+ annexed.finish??=(game,id,people)=>acceptConquest(game,id,'annex',people);
  const rebels=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.originTribe?.rebel);
  if(rebels.length<1)return 0;
  const roll=mulberry32((Math.floor(g.state.time)*2654435761)>>>0)();

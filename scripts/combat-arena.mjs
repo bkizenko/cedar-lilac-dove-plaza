@@ -13,7 +13,7 @@ const battle=await import('../src/game/battle.ts').catch(()=>null); // absent in
 export const TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun'];
 /** One plain cost: food and wood count one, metal counts for the digging and smelting behind it. */
 export const costOf=t=>{const d=UNITS[t];return d.food+d.wood+d.stone+3*(d.copper||0)+5*(d.iron||0);};
-const countFor=(t,budget)=>Math.max(2,Math.round(budget/costOf(t)));
+export const countFor=(t,budget)=>Math.max(2,Math.round(budget/costOf(t)));
 let shared;
 export function field(){
  // One flat world is made once and reused: making a world costs more than a fight.
@@ -26,7 +26,9 @@ export function field(){
  g.rebuildWalk();enableCombatDoctrine(g);declareSocietyHostility(g,1,2);return g;
 }
 const alive=us=>us.filter(u=>u.hp>0&&!u.prisoner).length;
-const standing=us=>us.filter(u=>u.hp>0&&!u.prisoner&&!u.rout).length;
+/** Who still holds the field: not down, taken or running, and not driven off it earlier (they live, and rally far away). */
+const drivenOff=new WeakSet();
+const standing=us=>{for(const u of us)if(u.rout)drivenOff.add(u);return us.filter(u=>u.hp>0&&!u.prisoner&&!drivenOff.has(u)).length;};
 export function stepField(g,units,dt=.1,flip=false){
  g.state.time+=dt;g.navBudget=4;if('directBudget' in g)g.directBudget=48;
  const list=flip?[...units].reverse():units;
@@ -41,10 +43,12 @@ export function fight({left,right,leftCount,rightCount,seed=1,age=4,gap=26,limit
   const A=make(left,leftCount,swap?2:1,-gap/2,-1),B=make(right,rightCount,swap?1:2,gap/2,1);
   const march=(us,x)=>{assignFormation(g,us,x,0,false,kind);for(const u of us){u.order='attackmove';u.tx=x;u.tz=u.z;u.attackDestination={x,z:u.z};}};
   march(A,gap/2);march(B,-gap/2);setup?.(g,A,B);
-  const t0=g.state.time;let end=limit,blows=0,ready=0;const all=A.concat(B);
+  const t0=g.state.time;let end=limit,blows=0,ready=0,still=0;const all=A.concat(B);
   for(let i=0;i<limit*10;i++){
    stepField(g,all,.1,i%2===1);
    if(i%5===0)for(const u of all)if(u.hp>0&&!u.rout&&UNITS[u.type].range<8){ready++;if(u.target&&u.target.hp>0&&g.attackDistance(u,u.target)<=u.range+(u.target.r||.5)+.35)blows++;}
+   // Both sides have drawn apart and stopped: that fight is over, and nobody won it.
+   still=all.some(u=>u.hp>0&&!u.prisoner&&!u.rout&&(u.order==='attack'||u.order==='attackmove'))?0:still+.1;if(still>5){end=g.state.time-t0;break;}
    if(!standing(A)||!standing(B)){end=g.state.time-t0;break;}
   }
   const a=standing(A),b=standing(B);

@@ -65,7 +65,7 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,minFoodSeconds:300,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
  /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
- arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,routedShare:.3,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
+ arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,/** a host that has lost this much of itself goes home */routedShare:.6,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
 const LIVE:InvasionPhase[]=['scouting','demand','declared','marching','siege'];
@@ -388,7 +388,7 @@ export function tickRivalInvasion(g:Game){
    const style=posture(g,c.team),military=rivalProfile(g,c.team)?.military??.4;
    const grievance=societyRelation(g,c.team,c.target).grievance;
    const need=Math.max(.8,T.need-.25*military-(c.survey.armed<=2?T.weakBonus:0)-.3*grievance+(style==='conqueror'?-.15:style==='raider'?.2:0));
-   if(societyPower(g,c.team,false)<Math.max(.5,c.survey.power*1.15)*need){
+   if(societyPower(g,c.team,false)*R.hostShare<Math.max(.5,c.survey.power)*need){
     end(g,c,'withdrawn','Scout reported strong defenses');continue;
    }
    if(g.state.time-c.since>=T.scout){

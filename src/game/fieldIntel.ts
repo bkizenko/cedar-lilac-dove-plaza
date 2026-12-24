@@ -19,6 +19,9 @@ export function fieldWorks(g:Game,observer:Point,site:Building,visible:Building[
  const uphill=Math.max(0,g.height(site.x,site.z)-g.height(observer.x,observer.z));
  return strongpoints+Math.min(5,barriers)+Math.min(2,uphill*.25);
 }
+/** What one defender counts for. People fight for their homes: a farmer with a hoe is worth about a third of a spearman there, and a mark is judged with all of them, not only its guards. */
+export const defenderWorth=(p:Unit)=>Math.max(.2,p.dmg/10)*Math.min(1,p.hp/Math.max(1,p.maxHp))*(p.militia||!['worker','leader'].includes(p.type)?1:HOME_FOLK);
+export const HOME_FOLK=.9;
 export function observeDefence(g:Game,u:Unit,b:Building,radius:number){
  const visible=g.state.buildings.filter(p=>range(p,u)<=radius);
  let power=fieldWorks(g,u,b,visible),armed=0;
@@ -26,7 +29,7 @@ export function observeDefence(g:Game,u:Unit,b:Building,radius:number){
   if(p.team!==b.team||p.hp<=0||p.prisoner||isDependent(g,p)||range(p,u)>radius||range(p,b)>55)continue;
   const soldier=p.militia||!['worker','leader'].includes(p.type);
   if(soldier)armed++;
-  power+=Math.max(.2,p.dmg/10)*Math.min(1,p.hp/Math.max(1,p.maxHp))*(soldier?1:.3);
+  power+=defenderWorth(p);
  }
  return {power,armed,at:g.state.time};
 }

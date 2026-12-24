@@ -151,7 +151,7 @@ export function townWarModel(g:Game):TownWarModel{
   if(!sieges.some(x=>x.hallId===hall.id))sieges.push({hallId:hall.id,x:hall.x,y:hall.y+7,z:hall.z,town:g.tribe(hall.team)?.name??'Town',ours,text});
  }
  const beat=fronts.find(f=>f.defenderTeam===0&&f.phase==='pressed'&&f.beaten===true);
- return{offers:capitulationOffers(g,0).map(o=>{const f=fronts.find(x=>x.id===o.id)!;return{frontId:o.id,town:g.tribe(o.defenderTeam)?.name??'The town',expiresIn:Math.ceil(o.expiresIn),why:broken(measureFront(g,f),f)};}),
+ return{offers:capitulationOffers(g,0).filter(o=>!fronts.find(x=>x.id===o.id)?.taking).map(o=>{const f=fronts.find(x=>x.id===o.id)!;return{frontId:o.id,town:g.tribe(o.defenderTeam)?.name??'The town',expiresIn:Math.ceil(o.expiresIn),why:broken(measureFront(g,f),f)};}),
   ...(beat?{beaten:{frontId:beat.id,by:g.tribe(beat.attackerTeam)?.name??'The enemy',why:beat.ratio>=9?'Nobody is left to hold the hall':`They are ${Math.max(1.5,Math.round(beat.ratio*2)/2)} times as strong here`,fighters:g.state.units.filter(u=>u.team===beat.attackerTeam&&armed(u)&&g.state.buildings.some(b=>b.id===beat.hallId&&dist(u,b)<=CAPITULATION_RULES.communityRadiusMeters)).length}}:{}),
   sieges,news:townNews(g).filter(n=>g.state.time-n.at<120)};
 }

@@ -48,11 +48,11 @@ test('a beaten town offers the player its surrender, and each answer does what i
   const w=siege(0,2,'conquer',{host:20,guard:2,folk:6}),{g,hall}=w;assert.ok(w.run(260,()=>townWarModel(g).offers.length>0),townNeeds(g,hall,0));
   const o=townWarModel(g).offers[0];assert.ok(o.town&&o.why.length>8);
   const r=applyEngineCommand(g,answer==='annex'?{kind:'accept-conquest',frontId:o.frontId,choice:'annex',people:'integrate'}:{kind:'accept-capitulation',frontId:o.frontId,outcome:answer});assert.equal(r.accepted,true,`${answer}: ${r.reason}`);
-  if(answer==='annex'){assert.equal(g.state.buildings.find(b=>b.id===hall.id).team,0);tickTownNews(g);assert.equal(townNews(g).at(-1)?.kind,'taken');}
+  if(answer==='annex'){/* nobody may stand at the hall yet: the nearest walk there and then it is taken */assert.ok(w.run(90,()=>g.state.buildings.find(b=>b.id===hall.id).team===0),'the fighters go and take it');assert.equal(g.state.buildings.find(b=>b.id===hall.id).team,0);tickTownNews(g);assert.equal(townNews(g).at(-1)?.kind,'taken');}
   if(answer==='raze')assert.ok(w.run(90,()=>w.stat.fires.size>0),'the torches come out');
   if(answer==='captives')assert.ok(w.run(120,()=>g.state.units.some(u=>u.prisoner?.captorTeam===0)),'people are taken');
   if(answer==='puppet'){const d=g.state.dominations.list.at(-1);assert.equal(d.terms,'puppet');assert.ok(d.garrisonIds.length>=2&&d.garrisonIds.length<12);assert.ok(w.run(60,()=>near(g,0,hall).length<=d.garrisonIds.length+1),'the rest go home');}
-  if(answer==='annex')assert.ok(near(g,0,hall).filter(u=>u.workReason==='Garrison of the taken town').length>=2,'a garrison stays');
+  if(answer==='annex')assert.ok(near(g,0,hall).filter(u=>u.standingGuard).length>=2,'a garrison stays');
   if(answer==='loot')assert.ok(g.state.units.some(u=>u.team===0&&u.carry>0));
  });
 });
