@@ -1,0 +1,7 @@
+{"tag":"before","rng":1277356760,"stats":{"built":3,"hits":4,"misses":604,"evicted":0,"buildMs":79.63595899999927,"reused":0},"seconds":98.0000000000015,"pop":125,"bytes":1137930,"max":602.6079170000003,"p99":84.38662499999919,"ms":15854.358754999997}
+(node:22003) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"tag":"after","rng":1277356760,"stats":{"built":3,"hits":4,"misses":604,"evicted":0,"buildMs":47.21241700000246,"reused":0},"seconds":98.0000000000015,"pop":125,"bytes":1137930,"max":726.9809159999995,"p99":88.39220899999964,"ms":17717.698585999944}
+(node:22019) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
