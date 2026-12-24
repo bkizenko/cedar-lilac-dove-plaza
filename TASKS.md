@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 fishing banks](docs/playtests/watercell24-dec24/README.md) in source. Reusing exact levels cut triangle checks during bank searches by 97.28% on map 42. All three assignment traces and saves match. No overall speed gain yet. Next coordinate on the seven hunger replays in docs/NOW.md. V04 needs a later Chrome sample.
+
 [Dec 24 · V04 exploration retries](docs/playtests/search24-dec24/README.md) in source. Combining danger and search party counts reduced population entries visited in those loops by 46.71% while preserving all 255,413 decisions and exact saves across three maps. No FPS gain. Next measure repeated water queries during fishing and pathfinding.
 
 [Dec 24 · Declare war](docs/playtests/declare24-dec24/README.md) is live on 8126 at e0ade2a. Scroll the map's Neighbours list, choose Declare war and confirm within four seconds. Checked both rows at 1280×720, strict saves, update and rollback. Next, finish the separate exploration measurements.

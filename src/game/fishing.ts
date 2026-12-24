@@ -1,3 +1,4 @@
+import {waterSurfaceAt} from './localWater';
 import {FISHING_BANK_RADII,SHALLOW_FISH_SITE_RULES} from './shallowFishSites';
 import {onGuardDuty} from './guardDuty';
 import {subsistenceLaborMultiplier} from './subsistenceBalance';
@@ -140,12 +141,15 @@ export function fishingBank(g:Game,u:Unit,n:ResourceNode){
   if(gathering&&previous?.world===g.world&&previous.node===n&&previous.revision===revision&&previous.water===water&&u.stuckT<2)
     return previous.spot;
   let best:WaterPoint|null=null,score=Infinity;
+  // These exact coordinates recur for many workers. Reuse the shared raw
+  // surface cache here only. Tide, weather and terrain stay live on each call.
+  const world=g.world,indexed=world.localWaterVersion===17;
   for(const offset of bankOffsets){
     const x=n.x+offset.x,z=n.z+offset.z;
     const dx=x-u.x,dz=z-u.z;
     if(Math.abs(dx)>=score||Math.abs(dz)>=score)continue;
     const distance=Math.hypot(dx,dz);
-    if(distance>=score||g.height(x,z)<=g.waterAt(x,z)+SHALLOW_FISH_SITE_RULES.dryClearanceMetres||
+    if(distance>=score||g.height(x,z)<=(indexed?waterSurfaceAt(world,x,z):g.waterAt(x,z))+SHALLOW_FISH_SITE_RULES.dryClearanceMetres||
       !g.walkable(x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
     if(!g.canStep({...u,y:g.travelHeight(x,z)},x,z))continue;
     score=distance;best={x,z};

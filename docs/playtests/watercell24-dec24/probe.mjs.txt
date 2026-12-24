@@ -1,0 +1,61 @@
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const trail=createHash('sha256');
+const assign=g.workBoard.assign;
+let calls=0;
+g.workBoard.assign=function(game,u){
+ calls++;
+ const result=assign.call(this,game,u);
+ trail.update(JSON.stringify([game.state.time,u.id,u.team,u.job,u.order,u.node?.id,u.target?.id,u.workReason,u.searchJob,u.tx,u.tz,u.workCheckAt]));
+ return result;
+};
+const initial={...g.state.simulationEvents?.totals};
+globalThis.bankDepth=0;
+let rows={},samples={},cells=new WeakMap();
+globalThis.probes=(entries,x,z)=>{
+ const kind=globalThis.bankDepth?'bank':'other';
+ const r=rows[kind]??={calls:0,same:0,lastFour:0,last16:0,last128:0,entries:0,lakes:0,triangles:0,segments:0};
+ if(++r.calls%4001===0){
+ const stack=new Error().stack.split('\n').slice(3,9).map(line=>line.trim().split(' ')[1]).filter(n=>n&&!n.includes('/')).join('/');
+ samples[stack]=(samples[stack]||0)+1;
+ }
+ let cell=cells.get(entries);
+ if(!cell){
+  cell={xs:new Float64Array(128),zs:new Float64Array(128),i:0,lakes:0,triangles:0,segments:0};
+  for(const e of entries)cell[e.kind==='lake'?'lakes':e.kind==='triangle'?'triangles':'segments']++;
+  cells.set(entries,cell);
+ }
+ r.entries+=entries.length;r.lakes+=cell.lakes;r.triangles+=cell.triangles;r.segments+=cell.segments;
+ for(let j=1;j<=Math.min(128,cell.i);j++){
+  const k=(cell.i-j)&127;
+  if(cell.xs[k]===x&&cell.zs[k]===z){r.last128++;if(j<=16)r.last16++;if(j<=4)r.lastFour++;if(j===1)r.same++;break;}
+ }
+ cell.xs[cell.i&127]=x;cell.zs[cell.i&127]=z;cell.i++;
+};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+for(let i=0;i<Number(process.argv[4]);i++){
+ next(1);
+ if((i+1)%90===0){
+  reportStocks();console.log('water',JSON.stringify(rows),JSON.stringify(Object.entries(samples).sort((a,b)=>b[1]-a[1]).slice(0,8)));rows={};samples={};
+  console.log('assignCount',calls);
+ }
+}
+console.log('assignments',trail.digest('hex'));
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));
+console.log('bytes',Buffer.byteLength(raw),createHash('sha256').update(raw).digest('hex'));
