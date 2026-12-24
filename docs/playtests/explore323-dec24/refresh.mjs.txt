@@ -1,0 +1,41 @@
+import {decodeGame} from '../../src/game/persistence.ts';
+import {WorkBoard} from '../../src/game/settlement.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+Math.random=seededRandom(1729).next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+g.setAutoWork(true);
+g.state.paused=false;
+g.state.speed=16;
+for(let i=0;i<35;i++)g.step(1/30);
+const u=g.state.units.find(p=>p.team===0&&p.type==='worker');
+const boards = [new WorkBoard(),new WorkBoard()];
+function bench(i,n){
+ const b=boards[i];
+ const start=performance.now();
+ for(let j=0;j<n;j++){
+  if(i===0)b.reset();else b.waterWorkChanged();
+  b.refresh(g);
+  b.connected(g,u.x,u.z,u.tx,u.tz);
+ }
+ return performance.now()-start;
+}
+function tasks(b){
+ return [...b.tasks].map(([id,list])=>{
+  const s=b.activeSnaps.get(id);
+  return [id,list.map(t=>[t.node.id,t.kind,t.slots,t.priority]),s.at,s.incl,s.prio,s.slots];
+ });
+}
+for(const i of [0,1])bench(i,20);
+const values=[[],[]];
+for(let r=0;r<8;r++){
+ for(const i of [r%2,1-r%2])values[i].push(bench(i,50));
+ assert.deepEqual(tasks(boards[0]),tasks(boards[1]));
+ assert.deepEqual(boards[0].labels,boards[1].labels);
+}
+console.log('fixed world',g.popNow(),'residents',g.state.trees.length,'trees, same tasks, timber and labels');
+for(const [i,a] of values.entries()){
+ const sorted=a.slice().sort((x,y)=>x-y);
+ console.log(i?'water change':'reset',a,'ms per 50, median ms per refresh',(sorted[3]+sorted[4])/100);
+}

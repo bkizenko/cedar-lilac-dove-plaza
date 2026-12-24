@@ -5313,7 +5313,7 @@ export class Game {
       if(!drop||!spot){u.workReason='Water cargo waiting for a reachable store';return;}
       u.tx=spot.x;u.tz=spot.z;
       if(!supplyReached(this,u,drop,spot)){this.steer(u,dt);u.workReason='Delivering carried water before the new assignment';return;}
-      deliverWaterCargo(this,u);u.order='idle';this.workBoard.reset();return;
+      deliverWaterCargo(this,u);u.order='idle';this.workBoard.waterWorkChanged();return;
     }
     if(tributeJourneyAI(this,u,dt))return;
     if(directedConstruction(this,u,dt))return;

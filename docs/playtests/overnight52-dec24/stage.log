@@ -1,0 +1,37 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3028 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T05-28-05-742Z/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/autosave.worker-BUgUMdZr.js    3,555.34 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/simulation.worker-QF09uY1i.js  3,900.94 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/engine-kGPa7bCD.js             1,060.54 kB │ gzip:   356.55 kB
+.play/releases/2026-12-24T05-28-05-742Z/static/assets/local-play-DFy_WEcd.js         6,605.63 kB │ gzip: 2,106.30 kB
+
+✓ built in 6.44s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 70% of 6.4s inside plugin hooks (4.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (26%, 1.7s, 41 calls)
+Those rows are 26% of the build; the rest of the 70% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - vite:css-post renderChunk (3 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/releases/2026-12-24T05-28-05-742Z
+  entries: local-play-DFy_WEcd.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-QF09uY1i.js: ok
+  worker autosave.worker-BUgUMdZr.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T05-28-05-742Z in 9.1 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

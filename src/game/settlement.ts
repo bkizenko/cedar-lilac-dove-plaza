@@ -541,6 +541,12 @@ export class WorkBoard {
     this.activeSnaps.clear();
     this.nodeComponents=new WeakMap();
   }
+  /** A carrier changes jobs and stock, never terrain or tree locations.
+   * Keep the old full reset's fresh claim checks for prey that can move. */
+  waterWorkChanged() {
+    this.invalidateTasks();
+    this.trespassMemo = null;
+  }
   reset() {
     this.obstructionWorld = null;
     this.obstructionState = null;

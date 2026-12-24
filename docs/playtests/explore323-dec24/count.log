@@ -1,0 +1,19 @@
+requested 16 Auto true population 323
+{
+  steer: { n: 47268, ms: 2103.21549700006 },
+  reset: { n: 136, ms: 0.3170810000065103 },
+  rebuild: { n: 274, ms: 768.5115100000157 },
+  'idle false due false': { n: 921, ms: 813.9128759999985 },
+  'idle false cooldown false': { n: 419, ms: 0.4716679999983171 },
+  'explore true cooldown false': { n: 9388, ms: 10.660794999920654 },
+  findExploreTarget: { n: 912, ms: 146.05375800002366 },
+  exploreAI: { n: 16926, ms: 2334.2028279998585 },
+  reuse: { n: 8210, ms: 1.9807340000324984 },
+  'explore true due false': { n: 7538, ms: 1386.1127379999843 },
+  'idle true due false': { n: 25, ms: 12.250291999999718 },
+  'idle true cooldown false': { n: 4, ms: 0.020000000001346052 },
+  invalidateTasks: { n: 196, ms: 0.3350330000030226 }
+}
+(node:41236) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

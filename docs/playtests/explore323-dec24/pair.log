@@ -1,0 +1,30 @@
+requested 16 Auto true population 323
+{
+  steer: { n: 47268, ms: 2550.250259000082 },
+  invalidateTasks: { n: 282, ms: 0.5345000000143045 },
+  rebuild: { n: 274, ms: 950.5271250000051 },
+  'idle false due false': { n: 921, ms: 982.6884549999768 },
+  'idle false cooldown false': { n: 419, ms: 0.5349200000046039 },
+  'explore true cooldown false': { n: 9388, ms: 12.868549999907373 },
+  findExploreTarget: { n: 912, ms: 173.26063000002887 },
+  exploreAI: { n: 16926, ms: 2826.7240669999946 },
+  reuse: { n: 8210, ms: 2.3382010001150775 },
+  'explore true due false': { n: 7538, ms: 1660.7935890000153 },
+  'idle true due false': { n: 25, ms: 16.335165000005873 },
+  reset: { n: 50, ms: 0.18170700000337092 },
+  'idle true cooldown false': { n: 4, ms: 0.02312500000152795 }
+}
+(node:41432) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 323
+after2 14304.630792 ms 683367285
+strict write and reload 323 91930.00000000163
+(node:41437) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 323
+before2 14970.594540999999 ms 683367285
+strict write and reload 323 91930.00000000163
+(node:41467) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+identical traces and saves
+exit 0
