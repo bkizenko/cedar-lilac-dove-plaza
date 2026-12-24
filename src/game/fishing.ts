@@ -135,7 +135,7 @@ const bankApproaches=new WeakMap<Unit,{
 type Shore={world:Game['world'];revision:number;water:number;tide:number|undefined;ground:number;bodies:unknown;falls:unknown;height:Game['height'];walkable:Game['walkable'];spots:WaterPoint[]};
 const shores=new WeakMap<ResourceNode,Shore>();
 function shoreSpots(g:Game,n:ResourceNode,revision:number):WaterPoint[]{
-  const world=g.world,old=shores.get(n),known=g.bridgesStand(),tide=world.seaTideY,ground=g.terrainRevision();
+  const world=g.world,old=shores.get(n),known=g.bridgesStand?.()===true,tide=world.seaTideY,ground=g.terrainRevision?.()??0;
   if(known&&old&&old.world===world&&old.revision===revision&&old.water===world.waterY&&old.tide===tide&&old.ground===ground&&old.bodies===world.waterBodies&&old.falls===world.waterfalls&&old.height===g.height&&old.walkable===g.walkable)return old.spots;
   // These exact coordinates recur for many workers: use the shared raw surface cache.
   const indexed=world.localWaterVersion===17,spots:WaterPoint[]=[];
