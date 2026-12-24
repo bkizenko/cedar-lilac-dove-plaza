@@ -14,7 +14,7 @@ function rig(){
   assert.ok(area,'open area near camp');
   const e=Object.create(Engine.prototype),banners=[],lines=[];let ground=area.b;
   Object.assign(e,{game:g,waterDraft:null,quarterTurn:false,fieldArea:null,fertilityKey:'',gateFacing:'north',gateFacingExplicit:false,plotWidth:1,plotDepth:1,plotSize:undefined,plotStart:null,plotPointerStart:null,bridgeSpan:undefined,ghostPos:{x:0,z:0},pointer:{x:400,y:300},nextFieldPreviewAt:0,plotPreviewKey:'',loggingMode:false,moveMode:false,audio:{play(){}},keyboard:{mode:false}});
-  e.view={groundAt:()=>({...ground}),setLinePreview:p=>lines.push(p),setFieldSnap(){},setGhost(){}};e.pushHud=()=>{};const banner=g.banner.bind(g);g.banner=(t,d)=>{banners.push(t);return banner(t,d);};
+  e.view={groundAt:()=>({...ground}),setLinePreview(){},setFieldSheet:(p,ok)=>{if(p.length)lines.push(p.map(q=>({...q,ok})));},setFieldSnap(){},setGhost(){}};e.pushHud=()=>{};const banner=g.banner.bind(g);g.banner=(t,d)=>{banners.push(t);return banner(t,d);};
   return{g,e,area,banners,lines,setGround:p=>{ground=p;}};
 }
 test('a wide farm drag previews the same multi-field plan it commits, with seeds and fertility in the banner',()=>{

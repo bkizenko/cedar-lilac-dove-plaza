@@ -30,7 +30,7 @@ export function sitePreparationSurvey(g:Game,b:Building){
  // a tree on the line between two plots belongs to the site that claimed it first: claimed twice, the saved game could not be opened again
  const claimed=new Set<number>();if(nodes.length)for(const o of g.state.buildings){const p=o.sitePreparation;if(p&&o!==b&&o.id!==b.id&&o.hp>0&&p.completedAt===undefined&&p.cancelledAt===undefined)for(const r of p.resources)claimed.add(r.id);}
  const clearable=nodes.filter(n=>!unknown.includes(n)&&!hard.includes(n)&&!claimed.has(n.id));
- return{clearable,hard,unknown,issue:unknown.length?'Explore the whole site first':hard.length?'A substantial stone outcrop needs a different site or deliberate excavation':nodes.length>SITE_PREPARATION_RULES.maximumResources?'This clearing exceeds the bounded site plan':null};
+ return{clearable,hard,unknown,claimed,issue:unknown.length?'Explore the whole site first':hard.length?'A substantial stone outcrop needs a different site or deliberate excavation':nodes.length>SITE_PREPARATION_RULES.maximumResources?'This clearing exceeds the bounded site plan':null};
 }
 /** Fresh-site receipt. Geometry remains the placement caller’s responsibility;
  * original dimensions, quote and finite source identities survive later upgrades.
@@ -39,7 +39,7 @@ export function reserveSitePreparation(g:Game,b:PreparedSite,mode:'fresh'|'paid'
  if(b.sitePreparation)return validSitePreparation(b.sitePreparation,b);
  if(g.state.ended||b.team!==0||b.hp<=0||g.state.buildings.includes(b)||(mode==='fresh'&&b.plannedCost)||b.expansion||(b.renovation&&b.renovation.mode!=='new')||(b.crop?.planted||0)>0)return false;
  const survey=sitePreparationSurvey(g,b);if(survey.issue||!survey.clearable.length)return false;
- const cost=paidCost??(mode==='unpaid'?{}:buildingCost(b.type,g,b.team,{w:b.w,d:b.d}));if(mode==='fresh'&&!g.canAfford(b.team,cost))return false;
+ const cost=paidCost??(mode==='unpaid'?{}:buildingCost(b.type,g,b.team,{w:b.w,d:b.d,...(b.shape?{shape:b.shape}:{})}));if(mode==='fresh'&&!g.canAfford(b.team,cost))return false;
  const resources=survey.clearable.map(n=>({id:n.id,kind:n.kind as PreparationKind,x:n.x,z:n.z,maxAmt:n.maxAmt}));
  const receipt:SitePreparation={version:1,createdAt:g.state.time,resources,site:{type:b.type,x:b.x,z:b.z,w:b.w,d:b.d,...(b.towerPlatform?{towerPlatform:{...b.towerPlatform}}:{})},quote:{...cost},paid:{...cost}};if(!validSitePreparation(receipt,b))return false;
  if(mode==='fresh')g.spend(b.team,cost);b.sitePreparation=receipt;b.build=0;b.hp=Math.max(16,Math.floor(b.maxHp*.14));return true;
@@ -74,7 +74,7 @@ export function validSitePreparation(value:unknown,b:Building):value is SitePrep
  const keys=['food','wood','stone','copper','iron','seeds'] as const;
  if(p.cancelledAt!==undefined&&keys.some(k=>(p.paid[k]||0)>0))return false;
  if(keys.some(k=>(p.quote[k]||0)>0)){
-  const quote=buildingCost(original.type,undefined,b.team,{w:original.w,d:original.d});
+  const quote=buildingCost(original.type,undefined,b.team,{w:original.w,d:original.d,...(original.shape?{shape:original.shape}:{})});
   if(original.type==='watchtower')Object.assign(quote,towerPlatformSpec(original.towerPlatform).cost);
   // A graded-slope site adds its levelling goods to the same bill at placement.
   if(b.site){quote.wood=(quote.wood||0)+(b.site.wood||0);quote.stone=(quote.stone||0)+(b.site.stone||0);}

@@ -97,6 +97,7 @@ import {watermillSite} from '@/game/waterWorks';
 import {setCarvedPalette} from './carvedPalette';
 import {ContourFields} from './contourFields';
 import {FieldSnapMarks} from './fieldSnapMarks';
+import {FieldDrape,stripsOf,type DrapePiece} from './fieldDrape';
 import {fieldWater} from '../game/irrigation';
 import {IrrigationLayer} from './irrigationLayer';
 import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from './biomeSceneLayer';
@@ -2752,6 +2753,12 @@ export class WorldView {
     this.ghostGame=_game; /* ghost visibility is owned by Engine.updateGhost / setGhost */
   }
 
+  private fieldDrape:FieldDrape|null=null;
+  /** The field being placed: the ground it will take, as one sheet on the land. Empty clears; `ok` false = nothing can be laid here at all. */
+  setFieldSheet(pieces:readonly DrapePiece[],ok:boolean){
+    const g=this.ghostGame;if(!g||!pieces.length){this.fieldDrape?.set([],true,()=>0);return;}
+    (this.fieldDrape??=new FieldDrape(this.scene)).set(pieces.length>40?stripsOf(pieces):pieces,ok,(x,z)=>g.height(x,z));
+  }
   private fieldSnapMarks:FieldSnapMarks|null=null;private fieldWaterMode=false;private irrigationLayer:IrrigationLayer|null=null;private ditchPreview:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null=null;
   /** Planned ditch line (amber when affordable, red when not). Null clears. */
   setDitchPreview(p:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null){this.ditchPreview=p;this.irrigationLayer?.setPreview(p);}
@@ -2765,7 +2772,7 @@ export class WorldView {
   }
 
   /** `green` (0..1 fertility) tints valid cells from pale dry yellow-green to deep green; red is for `ok:false` only. `w`/`d` size the marker to its tile/cell. */
-  setLinePreview(points:{x:number;z:number;y:number;ok:boolean;w?:number;d?:number;green?:number;reason?:string}[]){
+  setLinePreview(points:{x:number;z:number;y:number;ok:boolean;w?:number;d?:number;green?:number;reason?:string;/** a section of a drawn wall */wall?:'wall'|'gate'|'old'}[]){
     if(!points.length){if(this.linePreview)this.linePreview.visible=false;return;}
     const cap=1024;
     if(!this.linePreview){
@@ -2775,8 +2782,8 @@ export class WorldView {
     this.linePreview.visible=true;this.linePreview.count=Math.min(cap,points.length);
     const matrix=new THREE.Matrix4(),color=new THREE.Color(),scale=new THREE.Vector3(),quat=new THREE.Quaternion(),pos=new THREE.Vector3(),dry=new THREE.Color('#d6cf72'),lush=new THREE.Color('#1f9d4f');
     for(let i=0;i<this.linePreview.count;i++){
-      const p=points[i];pos.set(p.x,p.y+.2,p.z);scale.set(p.w!==undefined?Math.max(.5,p.w-.15):3.8,1,p.d!==undefined?Math.max(.5,p.d-.15):3.8);matrix.compose(pos,quat,scale);this.linePreview.setMatrixAt(i,matrix);
-      if(!p.ok)color.set('#f06958');else if(p.green!==undefined)color.copy(dry).lerp(lush,Math.max(0,Math.min(1,p.green)));else color.set('#75db9a');
+      const p=points[i],tall=p.wall==='gate'?2.6:p.wall==='wall'?1.3:p.wall==='old'?.5:.25;pos.set(p.x,p.y+.075+tall/2,p.z);scale.set(p.w!==undefined?Math.max(.5,p.w-.15):p.wall?3.6:3.8,tall/.25,p.d!==undefined?Math.max(.5,p.d-.15):p.wall?3.6:3.8);matrix.compose(pos,quat,scale);this.linePreview.setMatrixAt(i,matrix);
+      if(!p.ok)color.set('#f06958');else if(p.wall==='gate')color.set('#ffcf5a');else if(p.wall==='old')color.set('#d8cfb8');else if(p.green!==undefined)color.copy(dry).lerp(lush,Math.max(0,Math.min(1,p.green)));else color.set('#75db9a');
       this.linePreview.setColorAt(i,color);
     }
     this.linePreview.instanceMatrix.needsUpdate=true;
@@ -2784,6 +2791,7 @@ export class WorldView {
   }
 
   setGhost(type: BldType | null, x: number, z: number, y: number, ok: boolean, quality?: number, bridge?: import("@/game/transport").BridgeSpan|null, size?:{w:number;d:number}, gateFacing?:GateFacing, towerPlatform?:TowerPlatform, quarterTurn=false, turns=0, tier?:SizeTierId) {
+    this.fieldDrape?.set([],true,()=>0);
     if (!type) {
       this.ghostIdentity.release();
       this.clearGhost();
@@ -3597,7 +3605,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;

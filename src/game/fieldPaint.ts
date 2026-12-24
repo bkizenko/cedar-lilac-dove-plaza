@@ -163,3 +163,15 @@ export function paintRefusalSummary(plan:PaintPlan):string{
  if(!counts.size)return'';const [top,n]=[...counts.entries()].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1))[0];
  return`${n} blocked cell${n>1?'s':''}: ${top.length>48?top.slice(0,47)+'…':top}${counts.size>1?` +${counts.size-1} other`:''}`;
 }
+
+/** Cells of the field grid whose middle lies in the rectangle a→b. */
+export function rectCells(a:{x:number;z:number},b:{x:number;z:number}):string[]{
+ const out:string[]=[],x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),z0=Math.min(a.z,b.z),z1=Math.max(a.z,b.z);
+ for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++)for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++){const c=cellCentre(i,j);if(c.x>=x0&&c.x<=x1&&c.z>=z0&&c.z<=z1)out.push(paintKey(i,j));}
+ return out;
+}
+/** The cells that will really be planted: those of the fields laid out, without the blocked ones and the scraps too small to farm. */
+export function plantedCells(plan:PaintPlan):{x:number;z:number;w:number;d:number;green?:number}[]{
+ const by=new Map(plan.cells.map(c=>[paintKey(c.i,c.j),c]));
+ return plan.fields.flatMap(f=>{const out=[];for(let r=0;r<f.shape.rows;r++)for(let c=0;c<f.shape.cols;c++)if(shapeHas(f.shape,c,r)){const p=shapeCellCentre(f,f.shape,c,r),green=by.get(paintKey(Math.floor(p.x/CELL),Math.floor(p.z/CELL)))?.fertility;out.push({...p,w:CELL,d:CELL,...(green!=null?{green}:{})});}return out;});
+}

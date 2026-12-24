@@ -12,7 +12,7 @@ float fNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(f
 vec3 fLin(vec3 c){return pow(c,vec3(2.2));}
 `;
 /** Painted-field mask atlas: SLOT×SLOT texel slots (a field is at most 64 cells across, plus a zero border) in one ATLAS×ATLAS texture. */
-export const FIELD_MASK_ATLAS={slot:66,atlas:512,slots:49} as const;
+export const FIELD_MASK_ATLAS={slot:66,atlas:1024,slots:225} as const;
 const FIELD_GLSL_COLOUR_SRC=`
           float fStage=vFieldLook.x,fGrade=vFieldLook.w;
           vec2 fRowN=vFieldRows.xy,fRowT=vec2(-fRowN.y,fRowN.x);
