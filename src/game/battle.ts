@@ -2,7 +2,7 @@ import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
 import {BATTLE_RULES,eachNear,fallen,hot,inReach,moment,moments} from './strike';
-import {formationOf,unitCombatRole} from './combatDoctrine';
+import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {isDependent} from './settlement';
@@ -239,7 +239,7 @@ function assaultAI(g:Game,u:Unit){
 }
 
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
-type Band={formed?:boolean;metAt?:number;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
@@ -261,7 +261,7 @@ function judgeBands(g:Game){
   // The head of the band: the fighter with most friends about them.
   let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
   const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
-  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt};next.set(k,band);
+  const seen=oddsInSight(g,here,x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
@@ -270,6 +270,7 @@ function judgeBands(g:Game){
     else{band.waitUntil||=g.state.time+R.musterSeconds;if(g.state.time<band.waitUntil)band.gather=true;else{band.formed=true;band.waitUntil=0;}}}
    continue;
   }
+  if(!band.shaped&&seen.foes&&seen.nearest>12){band.shaped=true;takeShape(g,here,head,seen);}
   const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
   const missing=members.length-here.length;
   if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){
@@ -283,6 +284,15 @@ function judgeBands(g:Game){
   fallBack(g,band);
  }
  bands.set(g,next);
+}
+/** On sight of the enemy a host that marches in ranks changes to the ranks that suit this enemy. */
+function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
+ const now=formationOf(g,head);if(!now)return;const mine=here.filter(u=>formationOf(g,u)?.id===now.id),foes:Unit[]=[];if(mine.length<4)return;
+ eachNear(g,head.x,head.z,R.sightMeters,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==head.team&&g.isFoe(head.team,o.team))foes.push(o);});
+ const kind=suitedFormation(mine,foes,seen.odds);if(kind===now.kind)return;
+ const to=head.attackDestination??{x:head.tx,z:head.tz},goal=mine.some(u=>u.attackDestination),slots=assignFormation(g,[...mine],to.x,to.z,false,kind,true);if(!slots)return;
+ let x=0,z=0;for(const u of mine){x+=u.attackDestination?.x??u.tx;z+=u.attackDestination?.z??u.tz;}x/=mine.length;z/=mine.length;
+ mine.forEach((u,i)=>{const p={x:x+slots[i].ox,z:z+slots[i].oz};if(goal)u.attackDestination=p;if(!u.target){u.tx=p.x;u.tz=p.z;}g.invalidateRoute(u);});
 }
 function fallBack(g:Game,band:Band){
  const lead=band.members[0],why='The odds are bad — falling back';

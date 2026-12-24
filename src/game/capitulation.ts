@@ -54,6 +54,11 @@ export function capitulationYielded(g:Game,u:Unit){
  const fronts=st(g).capitulation?.fronts;if(!fronts?.length)return false;
  return fronts.some(f=>(f.phase==='capitulated'||f.phase==='accepted')&&f.defenderTeam===u.team&&f.yieldedIds.includes(u.id));
 }
+/** Yielded to this very people, and lately: a later war starts afresh. */
+export function laidDownArmsTo(g:Game,u:Unit,team:number){
+ const fronts=st(g).capitulation?.fronts;if(!fronts?.length)return false;
+ return fronts.some(f=>f.attackerTeam===team&&f.defenderTeam===u.team&&(f.phase==='capitulated'||f.phase==='accepted'&&g.state.time-(f.resolvedAt??0)<600)&&f.yieldedIds.includes(u.id));
+}
 /** Present, armed, hostile attackers of one team inside the community — the leverage that must still exist. */
 function presentAttackers(g:Game,hall:Building,attacker:number,defender:number){
  return g.state.units.filter(u=>u.team===attacker&&free(u)&&armed(u)&&!isDependent(g,u)&&dist(u,hall)<=R.communityRadiusMeters&&g.isFoe(attacker,defender));
@@ -141,7 +146,8 @@ export function tickCapitulation(g:Game){
   const pressedFor=g.state.time-f.openedAt;
   f.reason=pressedFor<R.minimumPressureSeconds?'Fighting has only begun':f.ratio<R.minimumRatio?'Local defenders still hold their own':f.score<f.threshold?'Losses not yet decisive':'Ready to yield';
   // A town with nobody left under arms and the enemy at its hall does not wait to be counted beaten.
-  const helpless=!m.armedNow&&f.ratio>=2&&m.attackers.length>=2&&m.attackers.some(u=>dist(u,m.hall!)<=R.ringMeters);
+  // Standing walls count: while they still need an engine to get in, the town is not helpless.
+  const helpless=!m.armedNow&&!m.siege&&f.ratio>=2&&m.attackers.length>=2&&m.attackers.some(u=>dist(u,m.hall!)<=R.ringMeters);
   if(pressedFor>=R.minimumPressureSeconds&&f.ratio>=R.minimumRatio&&(f.score>=f.threshold||helpless))capitulate(g,f,m.defenders);
  }
 }

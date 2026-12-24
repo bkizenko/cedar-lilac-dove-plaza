@@ -6,6 +6,8 @@ import {secureVillage,dominateOccupiedVillage,occupationStatus,withdrawOccupatio
 import {dominations,dominationStatus,releaseDomination,DOMINATION_RULES} from '../src/game/domination.ts';
 import {acceptPrisonerSurrender,releasePrisoner} from '../src/game/captivity.ts';
 import {PRODUCTION_RECIPES} from '../src/game/production.ts';
+import {peekCivic} from '../src/game/societyCivicRuntime.ts';
+import {upkeepOf} from '../src/game/societyCivic.ts';
 import {droppedParcels} from '../src/game/stolenCargo.ts';
 function fixture(){const base=nativeDairyVillage(),g=decodeGame(structuredClone(base.save)),home=g.campOf(0);
  // Authored finite pre-existing village outpost and professional party. Native
@@ -25,10 +27,15 @@ function fixture(){const base=nativeDairyVillage(),g=decodeGame(structuredClone(
  return{g,ours:ours.id,hall:hall.id,guards,residents,buildingIds:g.state.buildings.map(b=>b.id)};
 }
 const harvested=new WeakMap();
-function reload(g){const result=decodeGame(structuredClone(encodeGame(g)));harvested.set(result,harvested.get(g)||0);return result;}
-function drive(g,seconds,done){const end=g.state.time+seconds;while(g.state.time<end&&!done()){const before=new Map(g.state.units.filter(u=>u.team<=1).map(u=>[u.id,{wood:u.carryType==='wood'?u.carry:0,tree:u.node?.kind==='tree'}]));g.state.paused=false;g.step(.2);for(const u of g.state.units.filter(u=>u.team<=1)){const p=before.get(u.id);if(p&&(p.tree||u.node?.kind==='tree')){const gained=(u.carryType==='wood'?u.carry:0)-p.wood;if(gained>0)harvested.set(g,(harvested.get(g)||0)+gained);}}assert.deepEqual(g.simulationErrors,[]);}assert.ok(done(),JSON.stringify({time:g.state.time,occupations:g.state.occupations,dominations:g.state.dominations,units:g.state.units.filter(u=>u.conflictIntent||u.prisoner||u.team===1&&u.carry>0).map(u=>({id:u.id,x:u.x,z:u.z,order:u.order,reason:u.workReason,carry:u.carry}))}).slice(0,4500));}
+// Institutions pay yearly upkeep in wood out of the same stores. It is real spending, so the ledger counts it.
+const upkeepPaid=new WeakMap();
+const institutionsOf=g=>peekCivic(g)?.institutions??{};
+const paidYears=g=>new Map([0,1].flatMap(t=>(institutionsOf(g)[t]||[]).map(i=>[t+i.kind,i.paidUntil])));
+function countUpkeep(g,before){for(const t of [0,1])for(const i of institutionsOf(g)[t]||[])if(!i.lapsed&&i.paidUntil!==before.get(t+i.kind))upkeepPaid.set(g,(upkeepPaid.get(g)||0)+upkeepOf(i).wood);}
+function reload(g){const result=decodeGame(structuredClone(encodeGame(g)));harvested.set(result,harvested.get(g)||0);upkeepPaid.set(result,upkeepPaid.get(g)||0);return result;}
+function drive(g,seconds,done){const end=g.state.time+seconds;while(g.state.time<end&&!done()){const before=new Map(g.state.units.filter(u=>u.team<=1).map(u=>[u.id,{wood:u.carryType==='wood'?u.carry:0,tree:u.node?.kind==='tree'}]));const paid=paidYears(g);g.state.paused=false;g.step(.2);countUpkeep(g,paid);for(const u of g.state.units.filter(u=>u.team<=1)){const p=before.get(u.id);if(p&&(p.tree||u.node?.kind==='tree')){const gained=(u.carryType==='wood'?u.carry:0)-p.wood;if(gained>0)harvested.set(g,(harvested.get(g)||0)+gained);}}assert.deepEqual(g.simulationErrors,[]);}assert.ok(done(),JSON.stringify({time:g.state.time,occupations:g.state.occupations,dominations:g.state.dominations,units:g.state.units.filter(u=>u.conflictIntent||u.prisoner||u.team===1&&u.carry>0).map(u=>({id:u.id,x:u.x,z:u.z,order:u.order,reason:u.workReason,carry:u.carry}))}).slice(0,4500));}
 const storedAndSpent=(g,team)=>g.tribe(team).wood+(g.tribe(team).survival?.fuelBurnedWood||0)+(g.state.production?.projects||[]).filter(p=>(p.originTeam??p.team)===team).reduce((n,p)=>n+PRODUCTION_RECIPES[p.recipe].wood,0);
-const balance=g=>g.state.tribes.filter(t=>t.id===0||t.id===1).reduce((n,t)=>n+(t.wood||0)+(t.survival?.fuelBurnedWood||0),0)+(g.state.production?.projects||[]).filter(p=>(p.originTeam??p.team)<=1).reduce((n,p)=>n+PRODUCTION_RECIPES[p.recipe].wood,0)+g.state.units.reduce((n,u)=>n+(u.hp>0&&u.team<=1&&u.carryType==='wood'?u.carry:0),0)+droppedParcels(g).filter(p=>p.kind==='wood'&&p.originalOwnerTeam<=1).reduce((n,p)=>n+p.amount,0)-(harvested.get(g)||0);
+const balance=g=>g.state.tribes.filter(t=>t.id===0||t.id===1).reduce((n,t)=>n+(t.wood||0)+(t.survival?.fuelBurnedWood||0),0)+(g.state.production?.projects||[]).filter(p=>(p.originTeam??p.team)<=1).reduce((n,p)=>n+PRODUCTION_RECIPES[p.recipe].wood,0)+g.state.units.reduce((n,u)=>n+(u.hp>0&&u.team<=1&&u.carryType==='wood'?u.carry:0),0)+droppedParcels(g).filter(p=>p.kind==='wood'&&p.originalOwnerTeam<=1).reduce((n,p)=>n+p.amount,0)-(harvested.get(g)||0)+(upkeepPaid.get(g)||0);
 for(const terms of ['tribute','puppet','autonomy'])test(`native ordinary simulation holds ${terms} locally and physically delivers recurring obligations through a saved journey`,()=>{
  let f=fixture(),g=f.g,r=secureVillage(g,f.hall);assert.equal(r.accepted,true,r.reason);const control=r.occupationId;
  drive(g,180,()=>g.state.occupations.find(c=>c.id===control)?.phase==='held');assert.equal(occupationStatus(g,control).guards,2);

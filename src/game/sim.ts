@@ -401,6 +401,8 @@ const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
 /** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
 const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
+/** The building a fighter was striking when someone came at them. */
+const struckAt=new WeakMap<Unit,{b:Building;at:number}>();
 export class Game {
   testMode = false;
   revealMap = false;
@@ -5983,7 +5985,11 @@ export class Game {
     if (u.order === "attack") {
       if(!tactic&&u.target?.kind==="building"){
         const nearby=this.acquireTarget(u,Math.max(6,u.range+3));
-        if(nearby?.kind==="unit")u.target=nearby;
+        // Sent at a building, they turn aside for someone who fights, not for a farmer running by.
+        if(nearby?.kind==="unit"&&(fighter(nearby)||nearby.order==='attack')){struckAt.set(u,{b:u.target,at:this.state.time});u.target=nearby;}
+      }else if(!tactic&&u.target?.kind==='unit'){
+        const was=struckAt.get(u),mark=was&&this.state.time-was.at<1.5&&was.b.hp>0?was.b:undefined;if(was)was.at=mark?this.state.time:-1e9;
+        if(mark&&this.attackDistance(u,mark)>12&&this.attackDistance(u,u.target)>u.range+1&&this.isFoe(u.team,mark.team)&&!raidWarAblaze(this,mark)&&!leaveToFire(this,u,mark)&&missionMayTargetBuilding(this,u,mark)){u.target=mark;struckAt.delete(u);this.invalidateRoute(u);} // drawn far enough away: back to the work in hand
       }
       const t = raidWarAblaze(this,u.target)||leaveToFire(this,u,u.target) ? null : u.target; // RAIDWAR: leave a burning building to the fire
       if (
@@ -7305,7 +7311,7 @@ export class Game {
       };
     } else if (this.state.selBld && this.state.selBld.hp > 0) {
       const b = this.state.selBld;
-      let info = b.raiderCamp ? "Local raider camp. Its finite band patrols nearby paths and steals supplies; destroy the camp to scatter survivors." : BUILDINGS[b.type]?.hint || "";
+      let info = b.raiderCamp ? "Raiders live here and rob the paths nearby. Clear the camp and the raids from here stop." : BUILDINGS[b.type]?.hint || "";
       if(b.type==="farm"&&this.finished(b))info="Seasonal field";
       if(b.type==="warehouse"&&this.finished(b))info="Protected storage and deliveries";
       if(b.expansion)info+=" · "+expansionStatus(this,b);

@@ -42,7 +42,7 @@ function SiegeSigns({engine,sieges}:{engine:Engine;sieges:TownWarModel['sieges']
  const refs=useRef(new Map<number,HTMLDivElement>());
  useEffect(()=>{let frame=0;const place=()=>{for(const s of sieges){const el=refs.current.get(s.hallId);if(!el)continue;const p=engine.view.project(s.x,s.y,s.z);
    const w=innerWidth,h=innerHeight,on=!p.behind&&p.x>-60&&p.x<w+60&&p.y>-40&&p.y<h+40;el.style.visibility=on?'visible':'hidden';
-   if(on)el.style.transform=`translate(${Math.max(130,Math.min(w-130,p.x))}px,${Math.max(110,Math.min(h-190,p.y))}px) translate(-50%,-100%)`;}
+   if(on)el.style.transform=`translate(${Math.max(130,Math.min(w-130,p.x))}px,${Math.max(200,Math.min(h-190,p.y))}px) translate(-50%,calc(-100% - 40px))`;}
   frame=requestAnimationFrame(place);};frame=requestAnimationFrame(place);return()=>cancelAnimationFrame(frame);},[engine,sieges]);
  return <>{sieges.map(s=><div key={s.hallId} ref={el=>{if(el)refs.current.set(s.hallId,el);else refs.current.delete(s.hallId);}} className={'hw-siege-sign'+(s.ours?' is-ours':'')} role="status"><b>{s.ours?'Your town':s.town}</b><span>{s.text}</span></div>)}</>;
 }

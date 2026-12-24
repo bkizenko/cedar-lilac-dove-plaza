@@ -251,6 +251,8 @@ function SquadRow({engine,send}:{engine:Engine;send:(c:Parameters<Engine['dispat
  </div>;
 }
 const FORMATION_TIP:Record<string,string>={line:'Wide front. Good all round.',wedge:'Hits hardest. Open to blows in return.',shieldWall:'Slow and tight. Turns arrows.',loose:'Spread out. Quick, safe from cannon.'};
+/** Kept outside the panel: made inside it, every refresh would replace the button and swallow a click under way. */
+const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
 /** Plain orders for whoever is selected and armed: seven labelled buttons, four formations, the rest folded away. */
 function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  const Q={kind:'combat-doctrine'} as const,read=useOwnerReadModels(engine,[Q]),c=read(Q).model?.combat;
@@ -258,7 +260,6 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
  useEffect(()=>{setSure(false);},[key]);
  const send=(command:Parameters<Engine['dispatch']>[0])=>{void engine.dispatch(command).then(()=>engine.pushHud());};
  const all=(k:GuardDutyKindName)=>units.length>0&&units.every(u=>c?.duties.find(d=>d.unitId===u.id)?.kind===k);
- const Order=({label,tip,icon,on,onClick,className}:{label:string;tip:string;icon:ReactNode;on?:boolean;onClick:()=>void;className?:string})=><button type="button" className={cx('hw-order',on&&'is-on',className)} aria-pressed={!!on} title={tip} onClick={onClick}>{icon}<span>{label}</span></button>;
  return <div className="hw-mil">
   <div className="hw-orders" role="group" aria-label="Soldier orders">
    <Order label="Attack" className="is-attack" tip="Attack the nearest enemy, or click the one you want" icon={<Swords size={26}/>} on={engine.attackMoveArmed||units.length>0&&units.every(u=>u.assault)} onClick={()=>engine.attack()}/>
@@ -267,7 +268,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <Order label="Drill" tip="March, change formation and spar. Makes better fighters." icon={<Sword size={26}/>} on={units.length>0&&units.every(u=>u.drilling)} onClick={()=>engine.soldierOrder('drill')}/>
    <Order label="Fall back" tip="Break off and go home together" icon={<Flag size={26}/>} on={units.length>0&&units.every(u=>u.withdraw)} onClick={()=>engine.fallBack()}/>
    <Order label="Stand down" tip="Keep arms at home, work until called" icon={<Home size={26}/>} onClick={()=>engine.soldierOrder('stand-down')}/>
-   <Order label={sure?`Sure? ${units.length} leave`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
+   <Order label={sure?`Sure? ${units.length}`:'Disband'} className={sure?'is-sure':undefined} tip="Hand weapons in at the stores and become villagers again" icon={<X size={26}/>} onClick={()=>{if(!sure){setSure(true);return;}setSure(false);engine.soldierOrder('disband');}}/>
   </div>
   {c?.enabled&&c.flags.formations&&<div className="hw-forms" role="radiogroup" aria-label="Formation">
    {c.formations.map(f=>{const I=FORMATION_ICON[f.kind];return <button key={f.kind} type="button" role="radio" aria-checked={c.preferred===f.kind} className={cx('hw-form',c.preferred===f.kind&&'is-on')} title={FORMATION_TIP[f.kind]} onClick={()=>engine.formUp(f.kind)}>{I({size:20})}<span>{f.name}</span></button>;})}</div>}

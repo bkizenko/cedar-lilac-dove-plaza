@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {field,fight,matchup,orderDelay,stepField} from './combat-arena.mjs';
 import {COUNTER_RULES,counterMatchup} from '../src/game/combatCounters.ts';
-import {combatMatchup} from '../src/game/combatDoctrine.ts';
+import {assignFormation,formationOf,suitedFormation,combatMatchup} from '../src/game/combatDoctrine.ts';
 import {BATTLE_RULES,breakAndRun,nerveOf,oddsInSight,strikeSide,withdrawFighters} from '../src/game/battle.ts';
 import {validBattleState} from '../src/game/battleState.ts';
 import {acceptPrisonerSurrender} from '../src/game/captivity.ts';
@@ -120,5 +120,15 @@ test('a mixed company marches in its formation and arrives in it',()=>{
   assert.equal(applyEngineCommand(g,{kind:'move',unitIds:us.map(u=>u.id),x:60,z:-80}).accepted,true);const goal=us.map(u=>[u.tx-60,u.tz+80]);let off=0,n=0;
   for(let i=0;i<30;i++){run(g,us,1);const x=us.reduce((a,u)=>a+u.x,0)/12,z=us.reduce((a,u)=>a+u.z,0)/12,gx=goal.reduce((a,p)=>a+p[0],0)/12,gz=goal.reduce((a,p)=>a+p[1],0)/12;if(i>=8&&i<20){us.forEach((u,k)=>{off+=Math.hypot(u.x-x-(goal[k][0]-gx),u.z-z-(goal[k][1]-gz));n++;});}}
   assert.ok(off/n<2.2,`${kind}: ${(off/n).toFixed(2)} m from place on the march`);
+ }
+});
+test('a rival host changes to the ranks that suit the enemy it meets',()=>{
+ for(const [foe,want] of [['archer','shieldWall'],['cavalry','shieldWall'],['arquebusier','loose']]){
+  const g=field(),mine=group(g,'swordsman',12,2,0,0,Math.PI/2),foes=group(g,foe,8,1,34,0,-Math.PI/2);
+  g.state.combatDoctrine={...(g.state.combatDoctrine??{}),version:1,formations:true,preferred:'line'};
+  assert.ok(assignFormation(g,mine,60,0,false,'line',true));for(const u of mine){u.order='attackmove';u.pillage=1;u.attackDestination={x:60+u.x*.1,z:u.z};u.tx=60;u.tz=u.z;}for(const u of foes)u.order='hold';
+  assert.equal(suitedFormation(mine,[{...foes[0],type:'fieldGun'}]),'loose','cannon');
+  const units=[...mine,...foes];for(let i=0;i<25;i++)stepField(g,units,.1,i%2===1);
+  assert.equal(formationOf(g,mine[0])?.kind,want,foe);
  }
 });

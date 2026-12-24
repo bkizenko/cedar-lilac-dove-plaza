@@ -32,9 +32,13 @@ export function launchFrontierRaid(g:Game){
  const halls=s.buildings.filter(b=>b.team===0&&b.type==='townhall'&&g.finished(b));
  const homes=(halls.length?halls:[home]).map(h=>g.state.units.find(u=>u.team===0&&u.hp>0&&g.walkable(u.x,u.z)&&dist(u,h)<45)??h);
  let landing:Point|null=null,origin:Point|null=null,sea=false,objective:Point=home;
+ s.raidWave++;
+ const clan=((s.seed+s.raidWave)>>>0)%RAIDER_CLANS.length,profile=RAIDER_CLANS[clan];
+ // Once people ride, every other warband comes overland, some of it on horseback.
+ const mounted=g.tribe(0).age>=1&&(profile.style==='war'||profile.style==='plunder')&&s.raidWave%2===0;
  // Sample actual coastal terrain around each settlement. A raid must have a
  // connected approach and a stretch of water for its incoming boats.
- for(const site of homes){
+ if(!mounted)for(const site of homes){
   for(const d of [90,130,180,240,320,420,540,700]){
    if(origin)break;
    for(let k=0;k<24&&!origin;k++){
@@ -54,7 +58,7 @@ export function launchFrontierRaid(g:Game){
   for(const site of homes){
    for(const d of [180,240,320,420,540,700,110,75])for(let k=0;k<32&&!origin;k++){
     const a=(k/32+s.raidWave*.381966)*Math.PI*2,x=site.x+Math.cos(a)*d,z=site.z+Math.sin(a)*d;
-    if(g.withinWorld(x,z,12)&&g.walkable(x,z)&&g.workBoard.connected(g,site.x,site.z,x,z)&&!s.buildings.some(b=>b.hp>0&&b.team===0&&dist(b,{x,z})<30)){origin={x,z};objective=site;}
+    if(g.withinWorld(x,z,12)&&g.walkable(x,z)&&g.workBoard.connected(g,site.x,site.z,x,z)&&!s.buildings.some(b=>b.hp>0&&b.team===0&&dist(b,{x,z})<30)&&!g.visibleAt(x,z)){origin={x,z};objective=site;}
    }
    if(origin)break;
   }
@@ -66,11 +70,9 @@ export function launchFrontierRaid(g:Game){
     if(origin)break;
    }
   }
-  if(!origin)return false;landing=origin;
+  if(!origin){s.raidWave--;return false;}landing=origin;
  }
- if(!landing)return false;
- s.raidWave++;
- const clan=((s.seed+s.raidWave)>>>0)%RAIDER_CLANS.length,profile=RAIDER_CLANS[clan];
+ if(!landing){s.raidWave--;return false;}
  const count=profile.style==='trade'?3:profile.style==='scouting'?Math.min(3,strength.count):strength.count;
  if(profile.style!=='trade')s.raidCampaign={active:true,adults:ready.adults,buildings:ready.buildings,loss:0,people:s.units.filter(u=>u.team===0&&u.hp>0&&!isDependent(g,u)).map(u=>u.id),sites:s.buildings.filter(b=>b.team===0&&g.finished(b)).map(b=>b.id)};
  // Imported provisions cover the visiting band for one outward/return trip.
@@ -78,12 +80,12 @@ export function launchFrontierRaid(g:Game){
  const band=g.id();
  for(let i=0;i<count;i++){
   const a=i*2.399963,offset={x:landing.x+Math.cos(a)*Math.sqrt(i),z:landing.z+Math.sin(a)*Math.sqrt(i)};
-  const u=g.spawnUnit(profile.style==='trade'?'worker':i%5===4?'archer':'spearman',offset.x,offset.z,3);
+  const u=g.spawnUnit(profile.style==='trade'?'worker':mounted&&!sea&&i%3===1?'cavalry':i%5===4?'archer':'spearman',offset.x,offset.z,3);
   const shore=g.walkable(u.x,u.z)&&g.workBoard.connected(g,objective.x,objective.z,u.x,u.z)?{x:u.x,z:u.z}:{...landing};
   if(profile.style==='conquest'&&strength.count>=6)u.conflictIntent='occupy';
   u.frontierArrival={origin:{...origin},landing:shore,sea,phase:sea?'approach':'raid',clan};
   u.seaRaid={x:shore.x,z:shore.z,goalX:objective.x,goalZ:objective.z,phase:'raid',thinkAt:s.time,departAt:s.time+Math.max(profile.duration,dist(shore,objective)/.9+180)};
-  if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'?'loot':'destructive';u.seaRaid.plan=plan;}
+  if(profile.style==='scouting'||profile.style==='plunder'||profile.style==='war'){const plan=createRaidPlan(g,band,count,s.raidWave,u.id);plan.selectedIntent=plan.intent=profile.style==='scouting'?'scout':profile.style==='plunder'&&u.type!=='cavalry'&&i%3!==2?'loot':'destructive';u.seaRaid.plan=plan;}
   if(profile.style==='trade'){u.carry=4;u.carryType='wood';}
   if(sea){u.x=origin.x+Math.cos(a)*1.5;u.z=origin.z+Math.sin(a)*1.5;u.y=g.waterAt(u.x,u.z)+.16;u.haulage='canoe';}
   if(!sea){u.x=shore.x;u.z=shore.z;u.y=g.height(u.x,u.z);}

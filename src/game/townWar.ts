@@ -115,21 +115,22 @@ export function townNeeds(g:Game,hall:Building,team:number):string{
 
 // -- news -----------------------------------------------------------------------------------------------------------------
 export type TownNews={id:number;at:number;kind:'taken'|'lost'|'burned'|'lostBurned';town:string;by:string;x:number;z:number};
-const seen=new WeakMap<Game,Map<number,{team:number;x:number;z:number;town:string;fire:boolean}>>(),news=new WeakMap<Game,TownNews[]>();
-export const townNews=(g:Game)=>news.get(g)??[];
+/** Kept by world, not by game: a new or loaded world starts with no old news. */
+const seen=new WeakMap<Game['state'],Map<number,{team:number;x:number;z:number;town:string;fire:boolean}>>(),news=new WeakMap<Game['state'],TownNews[]>();
+export const townNews=(g:Game)=>news.get(g.state)??[];
 /** Once a second: did a hall change hands or fall? Every road to it, siege, surrender, fire or treaty of defeat, ends here. */
 export function tickTownNews(g:Game){
- const old=seen.get(g),now=new Map<number,{team:number;x:number;z:number;town:string;fire:boolean}>();
+ const old=seen.get(g.state),now=new Map<number,{team:number;x:number;z:number;town:string;fire:boolean}>();
  for(const b of g.state.buildings)if(b.type==='townhall'&&b.hp>0&&!b.plannedCost&&b.build>=1&&b.team!==3)now.set(b.id,{team:b.team,x:b.x,z:b.z,town:g.tribe(b.team)?.name??'A town',fire:isBurning(g,b.id)});
- seen.set(g,now);if(!old)return;
+ seen.set(g.state,now);if(!old)return;
  for(const [id,was] of old){
   const is=now.get(id);if(is?.team===was.team)continue;
   // Only war counts: someone hostile must stand there.
   const near=(t:number)=>g.state.units.some(u=>u.team===t&&armed(u)&&Math.hypot(u.x-was.x,u.z-was.z)<=R.party);
   const by=is?is.team:was.team===0?g.state.tribes.find(t=>t.id!==0&&g.isFoe(0,t.id)&&near(t.id))?.id:near(0)&&g.isFoe(0,was.team)?0:undefined;
   if(by===undefined||was.team!==0&&by!==0)continue;
-  const kind:TownNews['kind']=was.team===0?is?'lost':'lostBurned':is?'taken':'burned',list=news.get(g)??[];
-  list.push({id,at:g.state.time,kind,town:was.town,by:g.tribe(by)?.name??'Raiders',x:was.x,z:was.z});while(list.length>R.newsKept)list.shift();news.set(g,list);
+  const kind:TownNews['kind']=was.team===0?is?'lost':'lostBurned':is?'taken':'burned',list=news.get(g.state)??[];
+  list.push({id,at:g.state.time,kind,town:was.town,by:g.tribe(by)?.name??'Raiders',x:was.x,z:was.z});while(list.length>R.newsKept)list.shift();news.set(g.state,list);
  }
 }
 
