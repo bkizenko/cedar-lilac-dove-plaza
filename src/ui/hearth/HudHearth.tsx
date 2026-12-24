@@ -62,6 +62,7 @@ import {useEscapeClose} from './escapeStack';
 import {useTestLabButton} from './useTestLabButton';
 import {CouncilScreen,VillageScreen,AgesScreen,MenuScreen,Screen} from './screens';
 import {WondersScreen} from './wondersScreen';
+import {TroubleScreen} from '../troubles/TroubleScreen';
 import {focusSettlement,focusSelectedTown,selectedTownHall,scopePeople,scopeIdle,settlementOptions,SETTLEMENT_SCOPE_EVENT} from './settlementScope';
 import './hearth.css';
 import './glance.css';
@@ -87,7 +88,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  const clickedHall=world?selectedTownHall(world,globalHud.selection):null;
  useEffect(()=>{if(engine&&clickedHall!==null&&(engine.activeSettlementHall===clickedHall||focusSelectedTown(engine,clickedHall)))setScope(clickedHall);},[engine,epoch,clickedHall]);
  const lifecycle=useLifecycleAction(engine);
- const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help';tab?:string}>(null);
+ const [screen,setScreen]=useState<null|{k:'village'|'council'|'ages'|'wonders'|'menu'|'trade'|'help'|'troubles';tab?:string}>(null);
  const [trayRequest,setTray]=useState<boolean|FirstBuild>(false),tray=!!trayRequest;
  const [criticalVisible,setCriticalVisible]=useState(false),[warVisible,setWarVisible]=useState(false);
  const [tab,setTab]=useState('Village'),[map,setMap]=useState(false),[test,setTest]=useState(false),[hidden,setHidden]=useState(false),[trade,setTrade]=useState<number|null>(null);
@@ -139,7 +140,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<TownWarCard key={'town'+engine.sessionEpoch} engine={engine} blocked={!!(screen||test||trade!==null||hud.placing||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)}/>}
   {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, World tools (only when switched on in the menu), menu, with Alerts and News attached under it. */}
-  <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'?{k:'council'}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
+  <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'||k==='troubles'?{k}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
    tools={!founding&&showTestLab?{busy:lifecycle.busy,open:()=>setTest(true)}:undefined}
    below={<NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>}/></header>
   {engine?.firstPerson.active&&<FirstPersonOverlay engine={engine}/>}
@@ -180,6 +181,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {screen?.k==='council'&&engine&&<CouncilScreen engine={engine} initial={screen.tab} onClose={close}/>}
   {screen?.k==='wonders'&&engine&&<WondersScreen engine={engine} initial={screen.tab} onClose={close}/>}
   {screen?.k==='ages'&&<AgesScreen hud={hud} engine={engine} onClose={close}/>}
+  {screen?.k==='troubles'&&engine&&<TroubleScreen engine={engine} time={hud.time} onClose={close} onGo={goal=>{if(goal.k==='build'){setScreen(null);setTab('Village');setTray('hut');}else if(goal.k!=='person')setScreen(goal);}}/>}
   {screen?.k==='help'&&<HelpScreen onClose={close}/>}
   {screen?.k==='menu'&&<MenuScreen hud={hud} engine={engine} lifecycle={lifecycle as never} onClose={close} onTest={()=>setTest(true)} showTestLab={showTestLab} onShowTestLab={setShowTestLab} onHide={()=>setHidden(true)}/>}
   {trade!==null&&engine&&<Screen wide title={`Trade · ${engine.game.tribe(trade)?.name??''}`} icon={<Handshake size={32}/>} onClose={()=>setTrade(null)}><div>{knownSettlement(engine.game,trade)?<TradeProposal key={trade} engine={engine} team={trade} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div></Screen>}
