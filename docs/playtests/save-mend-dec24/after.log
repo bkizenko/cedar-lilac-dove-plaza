@@ -1,0 +1,125 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=healthy bridge scripts/save-always-opens.test.mjs
+
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+[hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save repair] b.type===bridge&&b.bridge===undefined: first offending root field "a bridge" id ? b.type===bridge&&b.bridge===undefined (2 target(s), 2 probes, 4472 ms)
+✔ opening a save leaves healthy bridges in place when several spans are damaged (13209.26661ms)
+✔ autosave repair retains healthy bridge and stock across strict reopen (6718.528029ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35318.146299

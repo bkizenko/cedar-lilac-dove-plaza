@@ -3,7 +3,7 @@ import { SAVE_KEY } from "./constants";
 import { saveStorage } from "./saveStore";
 import type { Game } from "./sim";
 import type {SaveSlots} from "./autosaveProtocol";
-import { encodeGame, openGame, validateGameSave } from "./persistence";
+import { encodeGame, openGame, validateGameSave, validateGameSnapshotForWriteRepairing } from "./persistence";
 let autosaveGeneration=0;
 export const currentSaveGeneration=()=>autosaveGeneration;
 /** Explicit synchronous checkpoints supersede every older in-flight job. */
@@ -80,8 +80,10 @@ export function loadTestLabGame(storage: SaveStorage = saveStorage) {
   return game;
 }
 
-export function saveGame(g: Game, deliberate=false) {return saveGameAttempt(g,deliberate,true);}
-function saveGameAttempt(g:Game,deliberate:boolean,allowCompaction:boolean):boolean {
+export function saveGame(g: Game, deliberate=false, onInvalid?:(reason:string)=>void) {
+  return saveGameAttempt(g,deliberate,true,onInvalid);
+}
+function saveGameAttempt(g:Game,deliberate:boolean,allowCompaction:boolean,onInvalid?:(reason:string)=>void):boolean {
   invalidateAutosaveWrites();
   if (g.testMode || !g.started || g.awaitingStart) return false;
   let expected:SaveSlots|undefined;const generation=currentSaveGeneration();
@@ -90,13 +92,19 @@ function saveGameAttempt(g:Game,deliberate:boolean,allowCompaction:boolean):bool
     const old=expected.primary,previous=valid(old,false);
     // A stale tab/engine must not roll the active village backwards on autosave.
     if(!deliberate&&previous?.state.seed===g.state.seed&&previous.state.time>g.state.time)return true;
-    const data=serializeStoredSave({...encodeGame(g),savedAt:Date.now()});
+    const snapshot={...encodeGame(g),savedAt:Date.now()};
+    try {validateGameSnapshotForWriteRepairing(snapshot);}
+    catch(error) {
+      onInvalid?.(error instanceof Error ? error.message : String(error));
+      return false;
+    }
+    const data=serializeStoredSave(snapshot);
     // Primary is the essential write. Optional copies cannot block it at quota.
     saveStorage.setItem(SAVE_KEY,data);
     try {if(previous)saveStorage.setItem(SAVE_KEY+":bak",old!);} catch {/* primary is durable */}
     try {if(!saveStorage.getItem(SAVE_KEY+":protected"))saveStorage.setItem(SAVE_KEY+":protected",previous?old!:data);} catch {/* primary is durable */}
     return true;
-  } catch(error) {if(allowCompaction&&expected&&quotaExceeded(error)){const result=compactLegacySaveSlots(saveStorage,expected,generation);if(result.changed&&result.status!=='superseded')return saveGameAttempt(g,deliberate,false);}return false;}
+  } catch(error) {if(allowCompaction&&expected&&quotaExceeded(error)){const result=compactLegacySaveSlots(saveStorage,expected,generation);if(result.changed&&result.status!=='superseded')return saveGameAttempt(g,deliberate,false,onInvalid);}return false;}
 }
 type VillageSnapshot=ReturnType<typeof encodeGame>&{savedAt?:number};
 function chooseVillage(why?:string[]){
