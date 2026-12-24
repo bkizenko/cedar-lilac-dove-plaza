@@ -1,0 +1,158 @@
+typecheck	ok
+drawn-road.test.mjs	ok	# pass 7
+road-and-shipwright.test.mjs	ok	# pass 10
+forces-pace.test.mjs	ok	# pass 8
+forces-core.test.mjs	FAILED
+forces-core.test.mjs	not ok 6 - forces-budget: no per-step hook; reads are cheap
+forces-core.test.mjs	  ---
+forces-core.test.mjs	  duration_ms: 1.67323
+forces-core.test.mjs	  type: 'test'
+forces-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-core.test.mjs:104:1'
+forces-core.test.mjs	  failureType: 'testCodeFailure'
+forces-core.test.mjs	  error: |-
+forces-core.test.mjs	    only the F1 bridge review, F2 retrofit, F3 structure and F4 road-surfacing and F5 mud and D1 fire ticks, all return at once without state.forces
+forces-core.test.mjs	    + actual - expected
+forces-core.test.mjs	    ... Skipped lines
+forces-core.test.mjs	    
+forces-core.test.mjs	      [
+forces-core.test.mjs	        'forces:bridges',
+forces-core.test.mjs	        'forces:foundations',
+forces-core.test.mjs	        'forces:buildings',
+route-surface-cells.test.mjs	ok	# pass 2
+late2-rail.test.mjs	ok	# pass 3
+settlements-terms.test.mjs	ok	# pass 8
+forces-ui.test.mjs	ok	# pass 8
+settlements-route-gap.test.mjs	ok	# pass 3
+settlements-warned.test.mjs	FAILED
+settlements-warned.test.mjs	not ok 1 - one warned stage per review, a decision at breakaway, and the hall leaves only when the decision expires
+settlements-warned.test.mjs	  ---
+settlements-warned.test.mjs	  duration_ms: 6228.573152
+settlements-warned.test.mjs	  type: 'test'
+settlements-warned.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-warned.test.mjs:10:1'
+settlements-warned.test.mjs	  failureType: 'testCodeFailure'
+settlements-warned.test.mjs	  error: |-
+settlements-warned.test.mjs	    Expected values to be strictly deep-equal:
+settlements-warned.test.mjs	    + actual - expected
+settlements-warned.test.mjs	    
+settlements-warned.test.mjs	      [
+settlements-warned.test.mjs	        'loyal',
+settlements-warned.test.mjs	        'restive',
+settlements-warned.test.mjs	        'autonomous',
+settlements-warned.test.mjs	    +   'autonomous'
+settlements-stages.test.mjs	FAILED
+settlements-stages.test.mjs	not ok 1 - stageFor is exactly stageStep on pressure 1 - allegiance/100
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 1.662864
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:7:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    loyal 47.5
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-stages.test.mjs	--
+settlements-stages.test.mjs	not ok 4 - hysteresis: Allegiance must recover past the stage threshold plus the down margin to step back
+settlements-stages.test.mjs	  ---
+settlements-stages.test.mjs	  duration_ms: 0.383108
+settlements-stages.test.mjs	  type: 'test'
+settlements-stages.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-stages.test.mjs:25:1'
+settlements-stages.test.mjs	  failureType: 'testCodeFailure'
+settlements-stages.test.mjs	  error: |-
+settlements-stages.test.mjs	    Expected values to be strictly equal:
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	    'loyal' !== 'restive'
+settlements-stages.test.mjs	    
+settlements-stages.test.mjs	  code: 'ERR_ASSERTION'
+settlements-stages.test.mjs	  name: 'AssertionError'
+settlements-stages.test.mjs	  expected: 'restive'
+settlements-stages.test.mjs	  actual: 'loyal'
+settlements-determinism.test.mjs	FAILED
+settlements-determinism.test.mjs	not ok 1 - same seed, same records (through stages, decision, expiry and secession)
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 7733.293885
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:14:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    The input did not match the regular expression /"departed"/. Input:
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":1053615034,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+settlements-determinism.test.mjs	  expected:
+settlements-determinism.test.mjs	  actual: '{"s":{"version":1,"capital":4043,"halls":[{"hall":4044,"charter":"colony","foundedAt":0,"motive":"land","levy":3,"allegiance":11.3,"stage":"autonomous","terms":[{"id":"distance","value":-16.7},{"id":"overstretch","value":0},{"id":"size","value":-12},{"id":"feedsItself","value":-8},{"id":"levy","value":-18},{"id":"neglect","value":0},{"id":"strangers","value":0},{"id":"ambitiousGovernor","value":0},{"id":"courted","value":0},{"id":"oldQuarrel","value":0},{"id":"governor","value":0},{"id":"garrison","value":0},{"id":"link","value":0},{"id":"kinSeat","value":0},{"id":"aid","value":0},{"id":"leaderCame","value":0},{"id":"sharedWorks","value":0},{"id":"commonThreat","value":0},{"id":"legitimacy","value":6},{"id":"charter","value":0},{"id":"frontier","value":0}],"routeMetres":520,"routeRev":1053615034,"reviewedAt":1000,"levyAt":1000}],"nextReviewIndex":0},"tribes":4,"teams":[[4043,0],[4044,0],[4045,0]]}'
+settlements-determinism.test.mjs	--
+settlements-determinism.test.mjs	not ok 2 - a review uses neither Math.random nor the wall clock
+settlements-determinism.test.mjs	  ---
+settlements-determinism.test.mjs	  duration_ms: 1663.174042
+settlements-determinism.test.mjs	  type: 'test'
+settlements-determinism.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-determinism.test.mjs:15:1'
+settlements-determinism.test.mjs	  failureType: 'testCodeFailure'
+settlements-determinism.test.mjs	  error: |-
+settlements-determinism.test.mjs	    Expected values to be strictly equal:
+settlements-determinism.test.mjs	    + actual - expected
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	    + 'autonomous'
+settlements-determinism.test.mjs	    - 'breakaway'
+settlements-determinism.test.mjs	    
+settlements-determinism.test.mjs	  code: 'ERR_ASSERTION'
+settlements-determinism.test.mjs	  name: 'AssertionError'
+forces-mud-sail.test.mjs	ok	# pass 8
+town-exchange-delivery.test.mjs	ok	# pass 3
+society-decisions.test.mjs	ok	# pass 15
+trade-needs-native-route.test.mjs	FAILED
+trade-needs-native-route.test.mjs	not ok 1 - needs caravan physically completes a long native land round trip without a route-budget deadlock
+trade-needs-native-route.test.mjs	  ---
+trade-needs-native-route.test.mjs	  duration_ms: 46700.650138
+trade-needs-native-route.test.mjs	  type: 'test'
+trade-needs-native-route.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs-native-route.test.mjs:5:1'
+trade-needs-native-route.test.mjs	  failureType: 'testCodeFailure'
+trade-needs-native-route.test.mjs	  error: |-
+trade-needs-native-route.test.mjs	    Carrying the partner’s payment home
+trade-needs-native-route.test.mjs	    + actual - expected
+trade-needs-native-route.test.mjs	    
+trade-needs-native-route.test.mjs	    + 'returning'
+trade-needs-native-route.test.mjs	    - 'complete'
+trade-needs-native-route.test.mjs	    
+trade-needs-native-route.test.mjs	  code: 'ERR_ASSERTION'
+trade-needs-native-route.test.mjs	  name: 'AssertionError'
+haulage.test.mjs	FAILED
+haulage.test.mjs	not ok 4 - wheels require practiced sled deliveries and sheltered crafting, not age or instant purchases
+haulage.test.mjs	  ---
+haulage.test.mjs	  duration_ms: 803.158324
+haulage.test.mjs	  type: 'test'
+haulage.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/haulage.test.mjs:87:1'
+haulage.test.mjs	  failureType: 'testCodeFailure'
+haulage.test.mjs	  error: |-
+haulage.test.mjs	    Expected values to be strictly equal:
+haulage.test.mjs	    
+haulage.test.mjs	    96 !== 72
+haulage.test.mjs	    
+haulage.test.mjs	  code: 'ERR_ASSERTION'
+haulage.test.mjs	  name: 'AssertionError'
+haulage.test.mjs	  expected: 72
+haulage.test.mjs	  actual: 96
+routes-waystations.test.mjs	ok	# pass 17
+brain.test.mjs	FAILED
+brain.test.mjs	not ok 1 - nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours
+brain.test.mjs	  ---
+brain.test.mjs	  duration_ms: 9688.462388
+brain.test.mjs	  type: 'test'
+brain.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/brain.test.mjs:15:1'
+brain.test.mjs	  failureType: 'testCodeFailure'
+brain.test.mjs	  error: 'calm: {"dug":13,"used":7,"arm":0,"tools":7}'
+brain.test.mjs	  code: 'ERR_ASSERTION'
+brain.test.mjs	  name: 'AssertionError'
+brain.test.mjs	  expected: true
+brain.test.mjs	  actual: false
+brain.test.mjs	  operator: '=='
+brain.test.mjs	  stack: |-
+brain.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/brain.test.mjs:19:10)
+brain.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+draft-cart.test.mjs	ok	# pass 4
