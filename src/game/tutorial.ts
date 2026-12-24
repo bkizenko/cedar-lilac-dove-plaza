@@ -80,7 +80,7 @@ export function currentStep(t:TutorialState|undefined,s?:GameState):TutorialStep
   if(!step||!s||step.id!=='shelter'||!isStoneCamp(s))return step??null;
   const roof=count(s,['hut'],true)>0;
   return {...step,title:roof?'Build a cooking hearth':'Build a first shelter',goal:roof?'Finish a cooking hearth':'Finish a hut',
-   text:roof?'Open Build and choose Cooking hearth. Place it near the hut on dry ground. Finishing both opens the Mesolithic and unlocks storehouses.':'Open Build and choose Hut. Place it on dry ground near camp. Finish a hut and a cooking hearth to reach the Mesolithic.',
+   text:roof?'Open Build and choose Cooking hearth. Place it near the hut on dry ground. Finishing both gives you a home camp and unlocks storehouses.':'Open Build and choose Hut. Place it on dry ground near camp. Finish a hut and a cooking hearth to have a home camp.',
    highlight:['.hw-dock-btn[aria-label="Build"]','.hw-tabs button[aria-label="Village"]',roof?'.hw-tile[aria-label="Cooking hearth"]':'.hw-tile[aria-label="Hut"]']};
 }
 /** Advance past every step already complete. Returns true if anything changed. Pure apart from mutating t. */

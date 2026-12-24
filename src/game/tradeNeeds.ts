@@ -1,4 +1,5 @@
 import {innOften,mintedTrade} from './ages/serving';
+import {coinFaith,coinPassed,fairDues,fairNow,gatesShut} from './eras/shared/state';
 import {wealthTeam} from './wealth/state';
 import {pursuedAmount} from './strategy/state';
 import {soughtAmount} from './strategy/sought';
@@ -26,11 +27,14 @@ import {penHousingCapacity} from './penGeometry';
 import type {ItemKind} from './production';
 import {villagePersonality} from './villagePersonality';
 import {holdsTinLode} from './bronze';
+import {tinFall} from './eras/iron/index';
 import {holdsLode} from './ladder/ladderA';
 import {saltHeld,saltNeed,spendSalt} from './ladder/saltUses';
 import {GOLD_RULES} from './ladder/tinLode';
 import {INDUSTRY_RULES} from './ladder/industry';
 import {ELECTRIC_RULES} from './ladder/electric';
+import {FUTURE_GOODS,FUTURE_GOOD_KINDS,futureGoodUsable,futureReserve,isFutureGood,type FutureGood} from './eras/goods';
+import {shutOff} from './eras/electric/tap';
 
 import {chooseWay,closeWaterTrade,crewFor,joinedByLand,readyTrip,tickWaterTrade,validWaterTrip,waterTradeAI,type WaterTrip} from './tradeByWater';
 import {holdOf} from './shipHold';
@@ -43,7 +47,7 @@ import {holdOf} from './shipHold';
  * Receipts record load / payment / delivery / loss. Declined offers cool down and change.
  */
 export type GoodCategory='resource'|'weapon'|'armor'|'tool'|'artifact'|'clothing'|'animal'|'currency';
-export type GoodKind=ResKind|WorkToolId|'spears'|'bows'|'blades'|'paddedArmor'|'cordage'|'basket'|'pottery'|'cloth'|'leather'|'skinClothes'|'hideCoat'|'woolCloth'|'woolCoat'|'coins'|'oliveOil'|'wine'|'goat'|'tinOre'|'tin'|'bronze'|'saltLoaf'|'lead'|'silver'|'gold'|'pitch'|'heavyRope'|'sailcloth'|'saltpetre'|'sulphur'|'blueCloth'|'purpleCloth'|'marbleSlab'|'broadcloth'|'glassPane'|'ink'|'coal'|'coke'|'pigIron'|'copperWire'|'dynamo'|'arcLamp'|'telegraphSet'|'flint';
+export type GoodKind=ResKind|WorkToolId|'mercury'|'cotton'|'guano'|'spears'|'bows'|'blades'|'paddedArmor'|'cordage'|'basket'|'pottery'|'cloth'|'leather'|'skinClothes'|'hideCoat'|'woolCloth'|'woolCoat'|'coins'|'oliveOil'|'wine'|'goat'|'tinOre'|'tin'|'bronze'|'saltLoaf'|'lead'|'silver'|'gold'|'pitch'|'heavyRope'|'sailcloth'|'saltpetre'|'sulphur'|'blueCloth'|'purpleCloth'|'marbleSlab'|'broadcloth'|'glassPane'|'ink'|'coal'|'coke'|'pigIron'|'copperWire'|'dynamo'|'arcLamp'|'telegraphSet'|'flint'|FutureGood;
 type Good={cat:GoodCategory;worth:number;lot:number;maxLot:number;perCarrier:number};
 const WORK_TOOL_TRADE=Object.fromEntries(WORK_TOOL_IDS.map(id=>{const spec=WORK_TOOLS[id];const worth=id==='fishingNet'?12:({bone:3,stone:5,flint:6,copper:10,bronze:12,iron:14}[spec.tier]);return [id,{cat:'tool',worth,lot:1,maxLot:6,perCarrier:4}];})) as Record<WorkToolId,Good>;
 export const TRADE_GOODS:Record<GoodKind,Good>={
@@ -60,11 +64,13 @@ export const TRADE_GOODS:Record<GoodKind,Good>={
  coal:{cat:'artifact',worth:2.2,lot:4,maxLot:16,perCarrier:16},coke:{cat:'artifact',worth:3.8,lot:2,maxLot:12,perCarrier:12},pigIron:{cat:'artifact',worth:6,lot:2,maxLot:10,perCarrier:10},
  copperWire:{cat:'artifact',worth:2.4,lot:4,maxLot:24,perCarrier:24},dynamo:{cat:'artifact',worth:30,lot:1,maxLot:2,perCarrier:2},arcLamp:{cat:'artifact',worth:9,lot:1,maxLot:6,perCarrier:6},telegraphSet:{cat:'artifact',worth:14,lot:1,maxLot:3,perCarrier:3},
  flint:{cat:'artifact',worth:1.6,lot:4,maxLot:16,perCarrier:16},
+ mercury:{cat:'artifact',worth:14,lot:1,maxLot:6,perCarrier:6},cotton:{cat:'artifact',worth:2.2,lot:4,maxLot:24,perCarrier:24},guano:{cat:'artifact',worth:2.4,lot:4,maxLot:24,perCarrier:24},
  ...WORK_TOOL_TRADE,
+ ...Object.fromEntries(FUTURE_GOOD_KINDS.map(k=>[k,{cat:'artifact',worth:FUTURE_GOODS[k].worth,lot:FUTURE_GOODS[k].lot,maxLot:FUTURE_GOODS[k].maxLot,perCarrier:FUTURE_GOODS[k].maxLot}])) as Record<FutureGood,Good>,
 };
 export const TRADE_KINDS=Object.keys(TRADE_GOODS) as GoodKind[];
 /** Bulk goods with an existing body holder: the carrier's own itemCargo (the same holder production uses). */
-export const TRADE_BULK_ITEMS:GoodKind[]=['cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...WORK_TOOL_IDS];
+export const TRADE_BULK_ITEMS:GoodKind[]=['mercury','cotton','guano','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...FUTURE_GOOD_KINDS,...WORK_TOOL_IDS];
 /** Goods that currently have a physical holder for the whole journey (carried resource loads, dropped as
  * parcels on death) and bulk items carried in the body's itemCargo (dropped as item parcels on death).
  * Armor assets, weapons, farm tools and animals stay in saves/observations but are not offered until
@@ -74,11 +80,11 @@ export const TRADE_SELECTABLE_KINDS=TRADE_KINDS.filter(k=>TRADE_GOODS[k].cat==='
 export const LADDER_C_GOODS:readonly GoodKind[]=['blueCloth','purpleCloth','marbleSlab'];
 export const LADDER_D_GOODS:readonly GoodKind[]=['broadcloth','glassPane','ink'];
 /** Ladder E (LATE1) goods: only in worlds with state.ladderE. */
-export const LADDER_E_GOODS:readonly GoodKind[]=['coal','coke','pigIron'];
+export const LADDER_E_GOODS:readonly GoodKind[]=['mercury','cotton','guano','coal','coke','pigIron'];
 /** Ladder F (ELEC1) goods: only in worlds with state.ladderF. */
 export const LADDER_F_GOODS:readonly GoodKind[]=['copperWire','dynamo','arcLamp','telegraphSet'];
-export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>(g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)))).filter(k=>(k!=='flint'&&(!isWorkToolId(k)||WORK_TOOLS[k].tier!=='flint'))||age6TradeOn(g));
-const WEAPONS=['spears','bows','blades'],ITEMS=['coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint','paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat',...WORK_TOOL_IDS];
+export const tradeKindsFor=(g:Game,kinds:readonly GoodKind[]=TRADE_KINDS):GoodKind[]=>(g.state.ladderC===1&&g.state.ladderD===1&&g.state.ladderE===1&&g.state.ladderF===1&&g.state.ladderG===1?[...kinds]:kinds.filter(k=>g.state.ladderF===1||!LADDER_F_GOODS.includes(k)).filter(k=>g.state.ladderG===1||!isFutureGood(k)).filter(k=>(g.state.ladderC===1||!LADDER_C_GOODS.includes(k))&&(g.state.ladderD===1||!LADDER_D_GOODS.includes(k))&&(g.state.ladderE===1||!LADDER_E_GOODS.includes(k)))).filter(k=>(k!=='flint'&&(!isWorkToolId(k)||WORK_TOOLS[k].tier!=='flint'))||age6TradeOn(g));
+const WEAPONS=['spears','bows','blades'],ITEMS=['mercury','cotton','guano','coins','oliveOil','wine','tinOre','tin','bronze','saltLoaf','lead','silver','gold','pitch','heavyRope','sailcloth','saltpetre','sulphur','blueCloth','purpleCloth','marbleSlab','broadcloth','glassPane','ink','coal','coke','pigIron','copperWire','dynamo','arcLamp','telegraphSet','flint',...FUTURE_GOOD_KINDS,'paddedArmor','cordage','basket','pottery','cloth','leather','skinClothes','hideCoat','woolCloth','woolCoat',...WORK_TOOL_IDS];
 export const TRADE_NEEDS_RULES={version:1,reviewSeconds:240,firstReviewSeconds:60,maximumMarketsCounted:3,marketFrequencyGain:.6,baseSpread:.3,spreadPerMarket:.07,minimumSpread:.04,answerDelayBase:15,answerDelayPerMeter:.04,playerAnswerSeconds:600,cooldownSeconds:600,maximumCooldownSeconds:3600,declineScale:.6,loadingSeconds:240,journeySeconds:900,hallMeters:26,maximumOffers:96,maximumObservations:64,maximumCooldowns:128,maximumReceipts:256,minimumHomeAdults:3,maximumCarriers:3,maximumEscorts:3,penHallMeters:40} as const;
 
 export type TradeOfferPhase='proposed'|'loading'|'outbound'|'returning'|'aborting'|'complete'|'declined'|'failed';
@@ -136,14 +142,14 @@ function ownReserve(g:Game,team:number,k:GoodKind):number{
 
  if(TRADE_GOODS[k].cat==='resource')return team===0?0:rivalTradeReserve(g,team,k as ResKind);
  const a=adults(g,team);if(k==='spears'||k==='bows')return Math.max(1,Math.floor(a/4));if(k==='blades')return Math.max(0,Math.floor(a/6));if(k==='paddedArmor')return Math.max(0,Math.floor(a/6));
- if(k==='goat')return 2;if(k==='gold')return team===0?0:2;if(k==='coins')return coinPurse(g,team);if(k==='tinOre'||k==='tin'||k==='bronze')return team!==0&&holdsTinLode(g,team)&&k==='tinOre'?6:0;if(k==='saltLoaf')return team===0?0:saltNeed(g,team);if(k==='lead'||k==='silver')return team!==0&&holdsLode(g,team,'silverLead')?(k==='silver'?2:6):0;if(k==='pitch'||k==='heavyRope'||k==='sailcloth'||k==='saltpetre'||k==='sulphur')return team!==0&&holdsLode(g,team,k==='pitch'?'resinPine':k==='heavyRope'||k==='sailcloth'?'hemp':'sulphur')?(k==='sulphur'?2:5):0;if(k==='blueCloth'||k==='purpleCloth'||k==='marbleSlab')return wanted(g,team,k)+(team!==0&&holdsLode(g,team,k==='blueCloth'?'woad':k==='purpleCloth'?'murex':'marble')?(k==='purpleCloth'?2:4):0);if(k==='broadcloth'||k==='glassPane'||k==='ink')return wanted(g,team,k)+(team!==0&&holdsLode(g,team,k==='broadcloth'?'alum':k==='glassPane'?'sand':'gall')?(k==='ink'?2:4):0);if(k==='coal'||k==='coke'||k==='pigIron')return industrialReserve(g,team,k);if(k==='copperWire'||k==='dynamo')return electricReserve(g,team,k);if(k==='arcLamp'||k==='telegraphSet')return 0;if(k==='flint')return team===0?0:2;return Math.ceil(pop(g,team)/6)+1;}
+ {const own=modernAppetite(g,team,k);if(own>0)return own;}if(k==='mercury'||k==='cotton'||k==='guano')return 0;if(k==='goat')return 2;if(k==='gold')return team===0?0:2;if(k==='coins')return coinPurse(g,team);if(k==='tinOre'||k==='tin'||k==='bronze')return team!==0&&holdsTinLode(g,team)&&k==='tinOre'?6:0;if(k==='saltLoaf')return team===0?0:saltNeed(g,team);if(k==='lead'||k==='silver')return team!==0&&holdsLode(g,team,'silverLead')?(k==='silver'?2:6):0;if(k==='pitch'||k==='heavyRope'||k==='sailcloth'||k==='saltpetre'||k==='sulphur')return team!==0&&holdsLode(g,team,k==='pitch'?'resinPine':k==='heavyRope'||k==='sailcloth'?'hemp':'sulphur')?(k==='sulphur'?2:5):0;if(k==='blueCloth'||k==='purpleCloth'||k==='marbleSlab')return wanted(g,team,k)+(team!==0&&holdsLode(g,team,k==='blueCloth'?'woad':k==='purpleCloth'?'murex':'marble')?(k==='purpleCloth'?2:4):0);if(k==='broadcloth'||k==='glassPane'||k==='ink')return wanted(g,team,k)+(team!==0&&holdsLode(g,team,k==='broadcloth'?'alum':k==='glassPane'?'sand':'gall')?(k==='ink'?2:4):0);if(k==='coal'||k==='coke'||k==='pigIron')return industrialReserve(g,team,k);if(k==='copperWire'||k==='dynamo')return electricReserve(g,team,k);if(k==='arcLamp'||k==='telegraphSet')return 0;if(isFutureGood(k))return futureReserve(g,team,k);if(k==='flint')return team===0?0:2;return Math.ceil(pop(g,team)/6)+1;}
 const workToolUsable=(g:Game,team:number,k:WorkToolId)=>{const tier=WORK_TOOLS[k].tier;return tier==='flint'?age6TradeOn(g):tier==='iron'?g.tribe(team).age>=2:tier==='copper'||tier==='bronze'?g.tribe(team).age>=1:true;};
-const usable=(g:Game,team:number,k:GoodKind)=>isWorkToolId(k)?workToolUsable(g,team,k):k==='flint'?age6TradeOn(g):k==='tinOre'||k==='tin'||k==='bronze'?g.tribe(team).age>=1:k==='saltLoaf'?g.tribe(team).age>=1:k==='lead'||k==='silver'?g.tribe(team).age>=3:k==='pitch'||k==='heavyRope'||k==='sailcloth'?g.tribe(team).age>=4:k==='saltpetre'||k==='sulphur'?g.tribe(team).age>=5:k==='blueCloth'?g.tribe(team).age>=2:k==='purpleCloth'||k==='marbleSlab'?g.tribe(team).age>=3:k==='broadcloth'||k==='glassPane'?g.tribe(team).age>=4:k==='ink'?g.tribe(team).age>=5:k==='coal'||k==='coke'||k==='pigIron'?g.tribe(team).age>=INDUSTRY_RULES.cokeAge&&g.state.ladderE===1:k==='copperWire'||k==='dynamo'||k==='arcLamp'||k==='telegraphSet'?g.tribe(team).age>=ELECTRIC_RULES.powerAge&&g.state.ladderF===1:k==='copper'?g.tribe(team).age>=1||pursuedAmount(g.state,team,'copper')>0:k==='iron'||k==='blades'?g.tribe(team).age>=2:true;
+const usable=(g:Game,team:number,k:GoodKind)=>isWorkToolId(k)?workToolUsable(g,team,k):isFutureGood(k)?futureGoodUsable(g,team,k):k==='flint'?age6TradeOn(g):k==='mercury'||k==='cotton'||k==='guano'?g.state.ladderE===1&&g.tribe(team).age>=5:k==='tinOre'||k==='tin'||k==='bronze'?g.tribe(team).age>=1:k==='saltLoaf'?g.tribe(team).age>=1:k==='lead'||k==='silver'?g.tribe(team).age>=3:k==='pitch'||k==='heavyRope'||k==='sailcloth'?g.tribe(team).age>=4:k==='saltpetre'||k==='sulphur'?g.tribe(team).age>=5:k==='blueCloth'?g.tribe(team).age>=2:k==='purpleCloth'||k==='marbleSlab'?g.tribe(team).age>=3:k==='broadcloth'||k==='glassPane'?g.tribe(team).age>=4:k==='ink'?g.tribe(team).age>=5:k==='coal'||k==='coke'||k==='pigIron'?g.tribe(team).age>=INDUSTRY_RULES.cokeAge&&g.state.ladderE===1:k==='copperWire'||k==='dynamo'||k==='arcLamp'||k==='telegraphSet'?g.tribe(team).age>=ELECTRIC_RULES.powerAge&&g.state.ladderF===1:k==='copper'?g.tribe(team).age>=1||pursuedAmount(g.state,team,'copper')>0:k==='iron'||k==='blades'?g.tribe(team).age>=2:true;
 /** A reputed maker can attract a small extra order from an actual buyer,
  * never unlimited demand or goods a civilisation cannot use. */
 export function tradeTarget(g:Game,buyer:number,k:GoodKind,seller?:number){const base=tradeReserve(g,buyer,k);return base>0&&seller!==undefined?base+Math.ceil(base*mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k)):base;}
 export function tradeNeed(g:Game,team:number,k:GoodKind,seller?:number){if(!usable(g,team,k))return 0;if(k==='goat'&&!penRoom(g,team))return 0;return Math.max(0,tradeTarget(g,team,k,seller)-tradeStock(g,team,k));}
-export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
+export function tradeWorth(g:Game,seller:number,k:GoodKind){return (k==='coins'?coinFaith(g,seller):1)*TRADE_GOODS[k].worth*tinFall(g,k)*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
 export function tradeSurplus(g:Game,team:number,k:GoodKind){return Math.max(0,tradeStock(g,team,k)-tradeReserve(g,team,k));}
 function penRoom(g:Game,team:number,hall?:{x:number;z:number},exclude:number[]=[]){
  for(const b of g.state.buildings){if(b.team!==team||b.type!=='pen'||!g.finished(b)||b.hp<=0)continue;if(hall&&dist(b,hall)>TRADE_NEEDS_RULES.penHallMeters)continue;
@@ -166,8 +172,8 @@ function removeStock(g:Game,team:number,k:GoodKind,n:number):{ok:boolean;animals
 
 // ---- Markets (read from building state; no economy file is edited).
 export function marketCount(g:Game,team:number){return Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,g.state.buildings.filter(b=>b.team===team&&b.type==='market'&&b.hp>0&&g.finished(b)).length);}
-export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team);}
-export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b));}
+export function tradeReviewSeconds(g:Game,team:number){return TRADE_NEEDS_RULES.reviewSeconds/(1+TRADE_NEEDS_RULES.marketFrequencyGain*marketCount(g,team))/villagePersonality(g,team).sociability/innOften(g,team)/(fairNow(g,team)?2:1)*(gatesShut(g,team)?1.6:1);}
+export function tradeSpread(g:Game,a:number,b:number){return Math.max(TRADE_NEEDS_RULES.minimumSpread,TRADE_NEEDS_RULES.baseSpread-(roadJoins(g,g.campOf(a),g.campOf(b))?.12:0)-TRADE_NEEDS_RULES.spreadPerMarket*Math.min(TRADE_NEEDS_RULES.maximumMarketsCounted,marketCount(g,a)+marketCount(g,b))-mintedTrade(g,a)-mintedTrade(g,b)-(fairNow(g,a)||fairNow(g,b)?.06:0)+(gatesShut(g,a)||gatesShut(g,b)?.08:0));}
 
 // ---- Observed trust and risk.
 function pairHistory(g:Game,a:number,b:number){const offers=(g.state.tradeNeeds?.offers||[]).filter(o=>(o.from===a&&o.to===b)||(o.from===b&&o.to===a));return{done:offers.filter(o=>o.phase==='complete').length,lost:offers.filter(o=>o.carriersLost+o.escortsLost>0).reduce((n,o)=>n+o.carriersLost+o.escortsLost,0)};}
@@ -196,6 +202,7 @@ export function proposeTradeOffer(g:Game,from:number,to:number,give:GoodKind,get
  const player=from===0&&playerGiveAmount!==undefined;
  if(from===0&&!player||from===3||!g.tribe(from)?.alive||!g.tribe(to)?.alive||from===to||to===3||give===get)return no('invalid');
  if(!TRADE_GOODS[give]||!TRADE_GOODS[get]||g.isFoe(from,to))return no('foe');
+ if(shutOff(g,from,to,give)||shutOff(g,to,from,get))return no('embargo');
  if(isWorkToolId(give)&&!workToolUsable(g,to,give)||isWorkToolId(get)&&!workToolUsable(g,from,get))return no('unusable');
  if(!TRADE_SELECTABLE_KINDS.includes(give)||!TRADE_SELECTABLE_KINDS.includes(get)||!tradeKindsFor(g,[give,get]).length||tradeKindsFor(g,[give,get]).length<2)return no('no-physical-holder');
  const site=knownSettlementSite(g,to,from);if(!site)return no('partner-unknown');
@@ -365,7 +372,7 @@ function abort(g:Game,o:TradeOffer,reason:string){
  if(!o.paid&&o.get.amount>0)refundEscrow(g,o,'get');
  if(o.phase==='loading'||!o.lines.length){if(o.phase==='loading'&&o.give.amount>0)refundEscrow(g,o,'give');finishOffer(g,o,'failed',reason);return;}
  o.phase='aborting';}
-function unload(g:Game,o:TradeOffer,u:Unit){for(const l of o.lines.filter(l=>l.unitId===u.id)){addStock(g,o.from,l.kind,l.amount,l.animals,o.get.penId,l.foodLots);receipt(g,o,l.kind===o.get.kind&&o.paid?'delivered':'refunded',o.from,l.kind,l.amount,u.id,l.kind===o.get.kind&&o.paid?o.fairGet:undefined);if(o.paid)o.getDelivered=(o.getDelivered||0)+l.amount;}
+function unload(g:Game,o:TradeOffer,u:Unit){for(const l of o.lines.filter(l=>l.unitId===u.id)){addStock(g,o.from,l.kind,l.amount,l.animals,o.get.penId,l.foodLots);if(l.kind==='coins'&&l.kind===o.get.kind&&o.paid)coinPassed(g,o.to,o.from,l.amount);receipt(g,o,l.kind===o.get.kind&&o.paid?'delivered':'refunded',o.from,l.kind,l.amount,u.id,l.kind===o.get.kind&&o.paid?o.fairGet:undefined);if(o.paid)o.getDelivered=(o.getDelivered||0)+l.amount;}
  o.lines=o.lines.filter(l=>l.unitId!==u.id);setCarry(u,o.lines);}
 function reconcile(g:Game,o:TradeOffer){
  const before=o.carriersLost;
@@ -397,8 +404,8 @@ export function tickTradeNeeds(g:Game,_dt:number){
     observePartnerStock(g,o.from,o.to,us[0]);
     const paymentLines=allocateSide(g,o.carriers,o.get);if(!paymentLines){abort(g,o,'return-capacity-changed');continue;}
     // Meeting: partner receives the offered goods and pays from its reserved escrow.
-    for(const l of o.lines){addStock(g,o.to,l.kind,l.amount,l.animals,o.give.penId,l.foodLots);receipt(g,o,'paid',o.to,l.kind,l.amount,l.unitId);o.giveDelivered=(o.giveDelivered||0)+l.amount;}
-    o.lines=paymentLines;for(const l of paymentLines)receipt(g,o,'loaded',o.to,o.get.kind,l.amount,l.unitId,o.fairGet);
+    for(const l of o.lines){addStock(g,o.to,l.kind,l.amount,l.animals,o.give.penId,l.foodLots);if(l.kind==='coins')coinPassed(g,o.from,o.to,l.amount);receipt(g,o,'paid',o.to,l.kind,l.amount,l.unitId);o.giveDelivered=(o.giveDelivered||0)+l.amount;}
+    fairDues(g,o.from,o.to,(o.giveDelivered||0)*TRADE_GOODS[o.give.kind].worth);o.lines=paymentLines;for(const l of paymentLines)receipt(g,o,'loaded',o.to,o.get.kind,l.amount,l.unitId,o.fairGet);
     o.get.amount=0;o.get.animals=undefined;delete o.get.foodLots;o.paid=true;for(const u of us)setCarry(u,o.lines);o.phase='returning';o.ready=[];o.reason='Carrying the partner’s payment home';o.startedAt=g.state.time;}
    continue;}
   if(o.phase==='returning'||o.phase==='aborting'){
@@ -534,6 +541,12 @@ export function validTradeNeedsState(s:GameState){
  for(const u of refs){const o=t.offers.find(o=>o.id===u.tradeNeedsId&&ACTIVE.includes(o.phase));if(!o||(!o.carriers.includes(u.id)&&!o.escorts.includes(u.id)))return false;}
  return true;}
 
+/** Goods of the Renaissance and Industrial ages: a people asks for what its own works and fields use. */
+const WORKS_EAT:Partial<Record<GoodKind,readonly [works:string,amount:number][]>>={mercury:[['silverYard',3]],cotton:[['cottonMill',24]],guano:[['saltpetreWorks',12]],saltpetre:[['powderMill',12]],sulphur:[['powderMill',4],['mercuryWorks',4]],ink:[['printShop',3]],coal:[['cottonMill',12],['steelworks',12]]};
+function modernAppetite(g:Game,team:number,k:GoodKind){
+ const eat=WORKS_EAT[k];if(!eat||team===0||g.state.ladderE!==1||g.tribe(team).age<5)return 0;let n=0;
+ for(const[type,amount]of eat)if(g.state.buildings.some(b=>b.team===team&&b.type===type&&b.hp>0&&g.finished(b)))n+=amount;return n;
+}
 /** LATE1: a rival keeps (and so asks for) the coke and pig iron the step into the Industrial Age needs, holders of a coal seam keep some coal;
  * once industrial they keep a working stock. The player sets no reserve (they choose what to trade). */
 function industrialReserve(g:Game,team:number,k:'coal'|'coke'|'pigIron'){

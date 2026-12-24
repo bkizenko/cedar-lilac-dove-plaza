@@ -21,12 +21,15 @@ export const AGE_MARKS:Record<number,{words:string;marks:Mark[]}>={
  5:{words:'paper, powder or great ships are in use',marks:[{id:'record.papermaking',use:['practice:pressPaper',2]},{id:'arms.powder',use:['practice:grindGunpowder',2]},{id:'arms.mixPowder',use:['practice:mixGunpowder',2]},{id:'hull.galleon'}]},
  6:{words:'steam does the heavy work',marks:[{id:'power.steamEngine',use:['practice:castSteamEngine',1]}]},
  7:{words:'electric power is made and used',marks:[{id:'build.powerStation',use:['built:powerStation',1]}]},
+ 8:{words:'a reactor gives the current',marks:[{id:'power.reactor',use:['practice:tendReactor',1]}]},
+ 9:{words:'computers plan the work',marks:[{id:'record.computing',use:['practice:runMachines',2]}]},
+ 10:{words:'a ship has left the world, or daylight carries the current',marks:[{id:'hull.colonyShip',use:['worlds:sent',1]},{id:'power.solarCell',use:['power:sun',8]}]},
 };
 export const AGE_BY_DOING={crafts:3,/** part of the age's crafts that makes up for not having its chief work */wide:.4,/** share of grown people who must know some of it */share:.1,minKnowers:2,/** days before the age sets its own course when the player has not chosen one */settleDays:6} as const;
 export type AgeProgress={age:number;words:string;mark:boolean;crafts:number;craftsNeeded:number;wide:number;knowers:number;knowersNeeded:number;ready:boolean};
 export function ageProgress(g:Game,team:number,age=(g.tribe(team)?.age??0)+1):AgeProgress|null{
  const row=AGE_MARKS[age];if(!row||!methodsOn(g)||!teamTracked(g,team)||age>finalAge(g))return null;
- const defs=METHOD_DEFS.filter(d=>d.eraHint===age&&d.parents.length>0&&methodInWorld(g,d.id)),have=defs.filter(d=>methodWorking(g,team,d.id));
+ const defs=METHOD_DEFS.filter(d=>d.eraHint===age&&!d.anyAge&&d.parents.length>0&&methodInWorld(g,d.id)),have=defs.filter(d=>methodWorking(g,team,d.id));
  const mark=row.marks.some(m=>methodWorking(g,team,m.id)&&(!m.use||readCounter(g,team,m.use[0])>=m.use[1]));
  const people=new Set<number>();for(const d of have)for(const h of methodRecord(g,team,d.id)?.holders??[])people.add(h);
  const craftsNeeded=Math.min(AGE_BY_DOING.crafts,defs.length),wide=Math.max(craftsNeeded+1,Math.ceil(defs.length*AGE_BY_DOING.wide)),folk=methodPeople(g,team).length,/* a big people needs masters in its workshops, not one in ten of every farmer and herder */knowersNeeded=Math.max(AGE_BY_DOING.minKnowers,Math.ceil(Math.min(folk*AGE_BY_DOING.share,4+.6*Math.sqrt(folk))));

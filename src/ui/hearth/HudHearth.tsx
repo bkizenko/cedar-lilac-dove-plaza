@@ -1,3 +1,4 @@
+import {skinOfTeam} from '@/game/skinState';
 import {WallShapeControls} from '../WallShapeControls';
 import {RoadCard} from '../RoadControls';
 import {TownWarCard} from './TownWarCard';
@@ -24,7 +25,7 @@ import {TowerPlatformControls} from '../TowerPlatformControls';
 import {GateRotationControl} from '../GateRotationControl';
 import {RotateButtons} from './RotateButtons';
 
-import {UiThemeBoot} from '../uiTheme';
+import {UiThemeBoot,GlassLook} from '../uiTheme';
 import {openNewGameScreen} from '../openStart';
 import {StartupHint,TipsToggle} from './StartupHint';
 import {PreviouslyCard} from './PreviouslyCard';
@@ -118,13 +119,13 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
  };
  const sel=hud.selection.kind!=='none';
  return <div className="hw" data-hw="hearth">
-  <UiThemeBoot/>
+  <UiThemeBoot/><GlassLook skin={engine?skinOfTeam(engine.game.state,0):null}/>
   {!founding&&!screen&&<AlertPins engine={engine} alerts={alerts}/>}
   {!founding&&!screen&&engine&&<OldSaveNoteCard engine={engine}/>}
   {!founding&&!screen&&!sel&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
    setMap(false);setRealmMenu(false);
-   if(action==='work'){setTray(false);setScreen({k:'village',tab:'work'});return;}
+   if(action==='work'||action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
    setTab('Village');setTray(action==='family'?true:action);
   }}/>}
   {!founding&&<SavedCue/>}

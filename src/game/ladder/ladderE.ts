@@ -8,8 +8,10 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround} from './ground';
 import {ladderHash,type LodeKindE} from './tinLode';
 import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE,isLadderEBuilding} from './industry';
+import {erasPlaceIssue} from '../eras/seams';
 import {ageHas} from '../ageBenefits';
 import {ELECTRIC_RULES,isLadderFBuilding} from './electric';
+import {FUTURE,FUTURE_COST,FUTURE_SEAMS,SEAM_METRES,isFutureBuilding} from '../eras/ages';
 
 export const LADDER_E_RULES={version:1,
  perKm2:{coal:1.0} as Record<LodeKindE,number>,
@@ -23,11 +25,12 @@ export const LADDER_E_RULES={version:1,
 export const ladderEActive=(g:Pick<Game,'state'>)=>g.state.ladderE===1;
 export const ladderEState=(s:Pick<GameState,'ladderE'>)=>s.ladderE===1;
 /** Highest age index this world allows: 6 (Industrial) with ladder E, else 5 (Renaissance) exactly as before. */
-export const finalAge=(g:Pick<Game,'state'>)=>g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.electricAge:ladderEActive(g)?R.industrialAge:5;
+export const finalAge=(g:Pick<Game,'state'>)=>g.state.ladderG===1?FUTURE.last:g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.electricAge:ladderEActive(g)?R.industrialAge:5;
 /** Readiness row for entering `age`: AGE_COST, plus the Industrial row in ladder E worlds. null = no such age here. */
 export function ageCostFor(g:Pick<Game,'state'>,age:number):Cost|null{
  if(age===R.industrialAge)return ladderEActive(g)?R.cost:null;
  if(age===ELECTRIC_RULES.electricAge)return g.state.ladderF===1&&ladderEActive(g)?ELECTRIC_RULES.cost:null;
+ if(age>ELECTRIC_RULES.electricAge)return g.state.ladderG===1?FUTURE_COST[age]??null:null;
  return AGE_COST[age]??null;
 }
 /** Age multiplier on hit points and damage; frozen at the Renaissance value for the Industrial Age (D3 b). */
@@ -52,13 +55,14 @@ export function industrialAdvanceIssue(g:Game,team:number,nextAge:number):string
  return null;
 }
 /** The ironworks and the rifleman exist only in ladder E worlds. */
-export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':isLadderFBuilding(type)&&g.state.ladderF!==1?'This world has no electric power':null;}
+export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':isLadderFBuilding(type)&&g.state.ladderF!==1?'This world has no electric power':isFutureBuilding(type)&&g.state.ladderG!==1?'This world stops at the Electric Age':null;}
 /** A colliery stands beside a coal seam site (worked or run dry: the shaft goes down under it). Null elsewhere or for other building types. */
-export function collieryPlacementIssue(g:Pick<Game,'state'>,type:string,x:number,z:number):string|null{
- if(type!=='colliery')return null;
+export function collieryPlacementIssue(g:Pick<Game,'state'|'world'|'height'|'waterAt'|'withinWorld'>,type:string,x:number,z:number):string|null{
+ const seam=FUTURE_SEAMS[type];if(seam)return(g.state.lodes??[]).some(n=>n.kind===seam&&Math.hypot(n.x-x,n.z-z)<=SEAM_METRES)?null:`Build it within ${SEAM_METRES} m of ${seam==='oil'?'an oil seep':'a uranium vein'}`;
+ if(type!=='colliery')return erasPlaceIssue(g,type,x,z);
  return(g.state.lodes??[]).some(n=>n.kind==='coal'&&Math.hypot(n.x-x,n.z-z)<=R.collierySeamMetres)?null:`A colliery must stand within ${R.collierySeamMetres} m of a coal seam`;
 }
-export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return(type==='rifleman'||type==='fieldGun')&&!ladderEActive(g)?'This world has no coal or rifled arms':null;}
+export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return(type==='rifleman'||type==='fieldGun')&&!ladderEActive(g)?'This world has no coal or rifled arms':type==='tank'&&g.state.ladderG!==1?'This world stops at the Electric Age':null;}
 /** Steam packet: needs a held steam engine and coal for the voyage. null when it may sail (or this is not a steam hull). */
 export function steamerShortfall(g:Game,team:number,shipId:string):string|null{
  if(shipId!=='steamer')return null;if(!ladderEActive(g))return 'This world has no steam';

@@ -2,7 +2,7 @@
 .hw-roads{position:absolute;left:84px;top:92px;width:min(300px,calc(100vw - 100px));display:grid;gap:var(--hw-s2);padding:var(--hw-s3);border-radius:var(--hw-r-m);pointer-events:auto;background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow)}
 .hw-roads h3{margin:0;font-size:var(--hw-fs-s);letter-spacing:.06em;text-transform:uppercase;color:var(--hw-dim)}
 .hw-road{display:flex;align-items:center;gap:var(--hw-s3);min-height:var(--hw-hit);padding:var(--hw-s2) var(--hw-s3);border-radius:var(--hw-r-s);border:1px solid var(--hw-line);background:rgba(0,0,0,.22);color:var(--hw-text);text-align:left;cursor:pointer;font:inherit}
-.hw-road:hover{background:rgba(255,236,190,.14)}
+.hw-road:hover{background:rgba(var(--hw-tint,255,236,190),.14)}
 .hw-road.is-raided{border-color:rgba(244,162,135,.55)}
 .hw-road-ico{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:rgba(227,173,79,.2);color:var(--hw-gold-2)}
 .hw-road-main{display:grid;gap:2px;min-width:0}

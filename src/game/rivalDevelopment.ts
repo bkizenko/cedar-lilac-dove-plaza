@@ -2,7 +2,7 @@ import {freshWaterNearby} from './waterNearby';
 import {pursuedAmount} from './strategy/state';
 import {hearthLedger,territoryHall} from './settlements/hearthCap';
 import {preferredRivalHome,beginEraUpgrade,housingFundingIssue} from './housing';
-import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,maxHomeStoreys} from './buildingFabric';
+import {eraUpgradeIssue,ERA_UPGRADE_RULES,homeStoreys,homeFloorLimit} from './buildingFabric';
 import {buildingEraIssue} from './methodGates';
 import {siteReachable} from './settlements/siteReach';
 import {planFacilityScale} from './facilityScale';
@@ -37,7 +37,8 @@ import type { BldType, ResKind, Unit, Building } from './types';
 import { BUILDINGS, GATHER, LUMBER_R, QUARRY_R } from './constants';
 import { isDependent, reserveSeconds, foodDemand, farmHarvestEstimate, foodDemandForResidents, sowingStillPays } from './settlement';
 import { seasonSecondsOf } from './calendarPacing';
-import {wallSite} from './autoScope';
+import {wallSite,sharedAuto} from './autoScope';
+import {labourFloors} from './autoLabour';
 import {plannedFoodRoom,storageTarget,enlargeStore} from './storePlanning';
 import { rivalAgePopulation } from './rivalAges';
 import {activeCampaign} from './rivalInvasion';
@@ -77,7 +78,7 @@ export function rivalWorkRange(g:Game,team:number,x:number,z:number,kind:ResKind
   if(kind==='food'&&Math.hypot(x-home.x,z-home.z)<=rivalForageReach(g,team))return true;
   // Competent societies know the subsistence ground of all their inhabited halls, not just the capital.
   if(kind==='food'&&rivalForageReach(g,team)>70&&g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&g.finished(b)&&Math.hypot(x-b.x,z-b.z)<=rivalForageReach(g,team)&&g.state.units.some(u=>u.team===team&&u.hp>0&&!u.prisoner&&(u.homeHall===b.id||Math.hypot(u.x-b.x,u.z-b.z)<38))))return true;
-  if(['wood','copper','iron'].includes(kind)&&Math.hypot(x-home.x,z-home.z)<=RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z))return true;
+  if((['wood','copper','iron'].includes(kind)||kind==='stone'&&sharedAuto(g,team))&&Math.hypot(x-home.x,z-home.z)<=RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z))return true;
   return g.state.buildings.some(b=>b.team===team&&
     (['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
       kind==='wood'&&b.type==='lumber'&&Math.hypot(b.x-x,b.z-z)<=LUMBER_R||
@@ -88,7 +89,7 @@ export function rivalWorkRange(g:Game,team:number,x:number,z:number,kind:ResKind
  * knowledge are rebuilt for the next resident, so diplomacy, completed sites,
  * deaths and discoveries never wait for a cross-frame cache to expire. */
 export function rivalWorkRangeContext(g:Game,team:number){
-  const home=g.campOf(team),half=g.world.size/2;
+  const home=g.campOf(team),half=g.world.size/2,stoneToo=sharedAuto(g,team);
   const residents=g.state.units.filter(u=>u.team===team&&u.hp>0);
   const sites=g.state.buildings.filter(b=>b.team===team&&
     ['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b));
@@ -104,7 +105,7 @@ export function rivalWorkRangeContext(g:Game,team:number){
     const distance=Math.hypot(x-home.x,z-home.z);
     if(distance<=70&&knows(x,z))return true;
     if(kind==='food'&&(distance<=foodReach||occupiedHalls.some(b=>Math.hypot(b.x-x,b.z-z)<=foodReach)))return true; // a profiled rival's familiar foraging ground (rivalGrowth.ts); 70 without a profile
-    if(['wood','copper','iron'].includes(kind)&&distance<=RIVAL_RESOURCE_RANGE&&knows(x,z))return true;
+    if((kind==='wood'||kind==='copper'||kind==='iron'||kind==='stone'&&stoneToo)&&distance<=RIVAL_RESOURCE_RANGE&&knows(x,z))return true;
     return sites.some(b=>
       ['townhall','cornerstone'].includes(b.type)&&Math.hypot(b.x-x,b.z-z)<70||
       kind==='wood'&&b.type==='lumber'&&Math.hypot(b.x-x,b.z-z)<=LUMBER_R||
@@ -247,7 +248,7 @@ export function developRivalResources(g:Game,team:number){
   const known=(x:number,z:number)=>Math.hypot(x-home.x,z-home.z)<RIVAL_RESOURCE_RANGE&&rivalKnows(g,team,x,z)&&surveyors.some(u=>connectedForUnit(g,u,x,z));
   const timberCamps=g.state.buildings.filter(b=>b.team===team&&b.type==='lumber'&&g.finished(b));
   const localWood=g.state.trees.filter(n=>n.amount>0&&(Math.hypot(n.x-home.x,n.z-home.z)<70||timberCamps.some(b=>Math.hypot(b.x-n.x,b.z-n.z)<=LUMBER_R))).reduce((n,p)=>n+p.amount,0);
-  const types:('lumber'|'quarry')[]=localWood<Math.max(100,(next?.wood||150)-t.wood)?['lumber','quarry']:['quarry','lumber'];
+  const types:('lumber'|'quarry')[]=sharedAuto(g,team)?['lumber']:localWood<Math.max(100,(next?.wood||150)-t.wood)?['lumber','quarry']:['quarry','lumber'];
   for(const type of types){
     if(!rivalCanInvest(g,team,type))continue;
     if(type==='lumber'&&(t.wood>=Math.max(100,next?.wood||0)+50||localWood>=Math.max(100,(next?.wood||150)-t.wood)))continue;
@@ -365,7 +366,7 @@ export function planRivalHomeFloor(g:Game,team:number){
   if(local.length<4)continue;
   const builders=local.filter(u=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.selected&&!u.foodRole&&u.job!=='food'&&availableToPlanner(u));
   if(!builders.length)continue;
-  const homes=own.filter(b=>b.type==='house'&&g.finished(b)&&territoryHall(halls,b)===hall&&homeStoreys(b)<maxHomeStoreys(t.age)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
+  const homes=own.filter(b=>b.type==='house'&&g.finished(b)&&territoryHall(halls,b)===hall&&homeStoreys(b)<homeFloorLimit(g,b)).sort((a,b)=>homeStoreys(a)-homeStoreys(b)||a.id-b.id);
   for(const home of homes){
    const builder=builders.find(u=>!!g.interactionSpot(u,home));
    if(!builder||eraUpgradeIssue(g,home.id,'rebuild',undefined,team)||!beginEraUpgrade(g,home.id,'rebuild',undefined,team).accepted)continue;
@@ -415,9 +416,12 @@ export function rebalanceRivalLabor(g:Game,team:number){
   if(standDownIdleFighters(g,team,adults.length,reserves))return;
   const foodWorkers=adults.filter(u=>['gather','idle'].includes(u.order)&&u.job==='food');
   // the hungrier, the more hands go out; a starving band does nothing else
-  const foodEmergency=reserves<300&&foodWorkers.length<Math.ceil(adults.length*(reserves<120?.9:.65));
+  // Where the shared Auto runs, foodGuard.ts holds hands to food and autoLabour.ts sets the stock of logs and stone; this only lets go of finished work.
+  const shared=sharedAuto(g,team);
+  const foodEmergency=!shared&&reserves<300&&foodWorkers.length<Math.ceil(adults.length*(reserves<120?.9:.65));
   const spare=reserves>=600?Math.max(0,Math.min(2,foodWorkers.length-Math.ceil(adults.length/2))):0;
   const t=g.tribe(team),targets=rivalMaterialTargets(g,team);
+  if(shared){const floor=labourFloors(g,g.popNow(team),team);targets.wood=Math.max(targets.wood,Math.ceil(floor.wood));targets.stone=Math.max(targets.stone,Math.ceil(floor.stone));}
   const fuelShort=rivalMealFuelShort(g,team);
   const surplusWorkers=adults.filter(u=>u.order==='gather'&&u.job&&u.job!=='food'&&!(fuelShort&&u.job==='wood')&&(foodEmergency||t[u.job]>=targets[u.job]));
   const eligible=[...surplusWorkers,...(spare>0?foodWorkers:[])].filter(u=>!hasTaskCommitment(u)&&!u.militia&&!u.prisoner&&!u.resting&&!u.societyMissionId&&!u.coastalVoyageId&&!u.coastalCommissionId&&!u.jobLock&&!u.plantingWork&&!u.copperStudy&&!u.buildOrder&&!u.tamingWork&&!u.husbandryWork&&!u.tributeJourney&&Object.values(u.itemCargo||{}).every(n=>!n)&&!u.emergency&&!u.envoy&&!u.scout&&!u.visit&&!u.expedition&&
@@ -427,7 +431,7 @@ export function rebalanceRivalLabor(g:Game,team:number){
     if(moved>=RIVAL_MATERIAL_RULES.maximumReassignmentsPerReview)break;
     if(!surplusWorkers.includes(u)&&moved>=spare)continue;
     if(u.carry>0){if(surplusWorkers.includes(u)){releaseTreeWorker(g,u);u.node=null;u.order='return';u.workReason='Working stock ready — delivering the real carried surplus';moved++;}continue;}
-    const materials=(['wood','stone','copper','iron'] as ResKind[]).some(k=>rivalMaterialPriority(g,u,k,targets)>0);
+    const materials=(['wood','stone','copper','iron'] as ResKind[]).some(k=>shared&&(k==='wood'||k==='stone')?t[k]<targets[k]:rivalMaterialPriority(g,u,k,targets)>0);
     const unfinished=g.state.buildings.some(b=>b.team===team&&b.hp>0&&(!g.finished(b)||b.expansion||b.renovation)&&!b.plannedCost);
     if(!materials&&!unfinished&&!surplusWorkers.includes(u))continue;
     releaseTreeWorker(g,u);u.node=null;u.job=null;u.gatherT=0;u.jobLock=false;u.order='idle';u.workCheckAt=0;
@@ -458,7 +462,8 @@ export function developRivalEquipment(g:Game,team:number){
   t[k]-(cost[k]||0)>=(plan.saving?(plan.next?.[k]||0):k==='wood'?40:k==='stone'?6:0));
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&g.finished(b)).length;
  const toolTarget=Math.min(fields,Math.max(1,Math.floor(adults.length/3)));
- for(const kind of ['ironTools','copperTools','stoneHoe'] as const){
+ const shared=sharedAuto(g,team); // hoes, sleds and carts: autoFarmTools.ts and autoWorks.ts
+ if(!shared)for(const kind of ['ironTools','copperTools','stoneHoe'] as const){
   const spec=FARM_TOOLS[kind];if(t.age<spec.age||!affordable(spec))continue;
   if(adults.filter(u=>u.farmTool&&FARM_TOOLS[u.farmTool].cultivation>=spec.cultivation).length>=toolTarget)continue;
   const farmers=[...eligible].sort((a,b)=>Number(b.job==='food')-Number(a.job==='food'));
@@ -471,7 +476,7 @@ export function developRivalEquipment(g:Game,team:number){
   const hearth=g.state.buildings.find(b=>b.team===team&&g.finished(b)&&['townhall','workshop'].includes(b.type));
   if(hearth)for(const u of eligible)if(beginPackTaming(g,hearth.id,team,u.id))return true;
  }
- for(const kind of ['canoe','cart','sled'] as const){
+ for(const kind of shared?['canoe'] as const:['canoe','cart','sled'] as const){
   const funded=kind==='canoe'?t.wood>=HAULAGE.canoe.wood+16&&t.stone>=HAULAGE.canoe.stone:affordable(HAULAGE[kind]);
   if(!funded||adults.filter(u=>kind==='canoe'?u.haulage==='canoe':kind==='cart'?u.haulage==='cart':!!u.haulage).length>=(kind==='canoe'?1:transportTarget))continue;
   const haulers=[...eligible].sort((a,b)=>Number(b.job==='wood'||b.job==='stone')-Number(a.job==='wood'||a.job==='stone'));
@@ -520,7 +525,7 @@ const plotReviews=new WeakMap<Game,Map<number,number>>();
 /** Prefer extending an existing productive plot when there is safe clear ground.
  * It uses the same pending footprint, materials and builder labor as player work. */
 export function developRivalPlots(g:Game,team:number){
- if(!isRivalTeam(team)||reserveSeconds(g,team)<600||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.expansion))return false;
+ if(!isRivalTeam(team)||sharedAuto(g,team)||reserveSeconds(g,team)<600||g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.expansion))return false; // autoGrowth.ts enlarges and betters what stands
  let reviews=plotReviews.get(g);if(!reviews){reviews=new Map();plotReviews.set(g,reviews);}
  const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+30)return false;
  reviews.set(team,g.state.time+30);
@@ -528,7 +533,7 @@ export function developRivalPlots(g:Game,team:number){
  const p=rivalDevelopmentPlan(g,team),t=g.tribe(team);
  // A storehouse is not a food source. Put actual crop throughput first
  // when the annual field plan is short, unless seed is the bottleneck.
- const type=p.fields<p.foodFields&&(t.seeds||0)>4?'farm':g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':null;
+ const type=!sharedAuto(g,team)&&p.fields<p.foodFields&&(t.seeds||0)>4?'farm':g.stockCap(team)<rivalStorageTarget(g,team)?'warehouse':null;
  if(!type)return societyMaySpend(g,team,'house')&&!(p.saving&&p.next&&(['wood','stone'] as const).some(k=>t[k]-ERA_UPGRADE_RULES.rebuild[k]<(p.next?.[k]||0)))&&planBetterWalls(g,team);
  if(!rivalCanInvest(g,team,type))return false;
  if(type==='warehouse')return enlargeStore(g,team);

@@ -12,7 +12,7 @@ import type {Game} from '../sim';
 import type {MethodDef} from './schema';
 import {METHOD_CHILDREN,methodDef} from './defs';
 import {methodRecord,methodWorking,methodInWorld,stageWorks} from './state';
-import {methodRecipes} from './insight';
+import {methodRecipes,troubleOf} from './insight';
 import {contactsOf} from './minds';
 import {incentiveValues} from './incentives';
 import {PRODUCTION_RECIPES,type ProductionRecipe} from '../production';
@@ -23,7 +23,7 @@ import {matchesWorkplace} from '../workplaceTypes';
 import {holdsLode,LODE_ITEM,type LodeKind} from '../ladder/ladderA';
 import {holdsTinLode} from '../bronze';
 
-export const PULL={base:.35,lack:1.2,have:.4,see:.8,harm:.6,hunger:.7,asked:2.5,/** kept of a wish at each step back through the recipes */step:.85,/** kept of a wish for what a method leads to */lead:.7,/** worth of goods that counts as a full wish */full:30,/** nothing to try it with */bare:.3,/** ore this near is at hand; this far it is a journey */oreNear:170,oreFar:450,/** arms and walls while nobody threatens */calm:.4} as const;
+export const PULL={base:.35,lack:1.2,have:.4,see:.8,harm:.6,hunger:.7,asked:2.5,/** its own trouble is here (writing, cut woods, pumps) */trouble:.9,/** kept of a wish at each step back through the recipes */step:.85,/** kept of a wish for what a method leads to */lead:.7,/** worth of goods that counts as a full wish */full:30,/** nothing to try it with */bare:.3,/** ore this near is at hand; this far it is a journey */oreNear:170,oreFar:450,/** arms and walls while nobody threatens */calm:.4} as const;
 export type Pull={value:number;why:string};
 type Wish=Map<string,{score:number;good:string}>;
 const METAL:Record<string,string>={copper:'copperMetal',iron:'ironMetal'},WORDS:Record<string,string>={copperMetal:'copper',ironMetal:'iron',ironOre:'iron ore',copperOre:'copper ore'};
@@ -78,6 +78,7 @@ export function pullOf(g:Game,team:number,d:MethodDef,c:PullContext):Pull{
  if(got.length)parts.push({v:PULL.have*share,why:`there was ${goodWords(got[0])} at hand`});
  let see=0,from=-1,best=0;for(const x of contactsOf(g,team)){const m=methodRecord(g,x.team,d.id);if(!m||!stageWorks(m.stage))continue;see+=x.weight;if(x.weight>best){best=x.weight;from=x.team;}}
  if(from>=0)parts.push({v:PULL.see*Math.min(1,see),why:`${g.tribe(from).name} already did it`});
+ {const why=troubleOf(g,team,d);if(why)parts.push({v:PULL.trouble,why});}
  const armed=d.family==='arms'||d.family==='fort';
  if(armed&&c.war)parts.push({v:PULL.harm,why:`we were at war with ${c.war}`});
  if(inc.loss)parts.push({v:PULL.harm*inc.loss,why:'our buildings had been damaged'});

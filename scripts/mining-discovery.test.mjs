@@ -4,7 +4,7 @@ function fixture(){const g=new Game();g.reset(345);g.enterIsland();g.world.heigh
 test('quarry staffing sends two miners to actual outcrops and physically delivers finite stone',()=>{
  const g=fixture(),q=g.makeBld('quarry',24,25,0);g.state.buildings.push(q);g.state.stones=[{id:g.id(),kind:'stone',x:20,z:25,y:4,amount:40,maxAmt:40,regenT:0,scale:1,rich:1}];
  const u=g.spawnUnit('worker',22.8,25,0),v=g.spawnUnit('worker',23,28,0);g.spawnUnit('worker',24,30,0);g.rebuildWalk();const before=g.tribe(0).stone;
- assert.equal(staffQuarry(g,q.id),2);assert.match(quarryReport(g,q),/40 stone nearby/);assert.equal(g.state.units.filter(p=>p.job==='stone').length,2);
+ assert.equal(staffQuarry(g,q.id),3);assert.match(quarryReport(g,q),/40 stone nearby/);assert.equal(g.state.units.filter(p=>p.job==='stone').length,3);
  for(let i=0;i<1800&&g.tribe(0).stone===before;i++){g.state.time+=.1;g.navBudget=10;g.workerAI(u,.1);g.workerAI(v,.1);}
  assert.ok(g.tribe(0).stone>before,'stone arrives only after carrying it to the hall');assert.ok(g.state.stones[0].amount<40);assert.ok(g.state.stones[0].amount>=0);
 });

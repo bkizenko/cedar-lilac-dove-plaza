@@ -8,7 +8,7 @@
 .hw-trend{display:inline-grid;place-items:center;flex:none;line-height:0;color:var(--hw-dim)}
 .hw .hw-supply-cell .hw-trend svg{width:24px;height:24px;stroke-width:3}
 .hw-trend.tr-up{color:var(--hw-good)}.hw-trend.tr-down{color:var(--hw-warn)}.hw-trend.tr-flat{opacity:.7}
-.hw-meter-s{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,236,190,.14);overflow:hidden}
+.hw-meter-s{display:block;height:8px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(var(--hw-tint,255,236,190),.14);overflow:hidden}
 .hw-meter-s i{display:block;height:100%;border-radius:4px;background:var(--hw-good)}
 .hw-meter-s.is-none{background:transparent;box-shadow:none}
 .hw-supply-cell.s-low .hw-meter-s i,.hw-supply-cell.is-warn .hw-meter-s i{background:var(--hw-warn)}
@@ -26,7 +26,7 @@
 @keyframes hw-pulse{50%{transform:scale(1.08)}}
 .hw-chiprow{justify-self:end;max-width:100%;pointer-events:auto;display:flex;flex-wrap:wrap;gap:var(--hw-s2);padding:var(--hw-s2);border-radius:var(--hw-r-m);background:var(--hw-panel);border:1px solid var(--hw-line);box-shadow:var(--hw-shadow)}
 .hw-chip-btn{min-height:var(--hw-hit);min-width:var(--hw-hit);justify-content:center;cursor:pointer;color:var(--hw-text);font-weight:750}
-.hw-chip-btn:hover{background:rgba(255,236,190,.18)}
+.hw-chip-btn:hover{background:rgba(var(--hw-tint,255,236,190),.18)}
 .hw-chip-btn.t-bad{color:var(--hw-bad)}.hw-chip-btn.t-warn{color:var(--hw-warn)}
 /* Colour-blind safe: severity also reads from shape. Bad chips get a heavy double edge, warnings a dashed one; bad/good news cards a triangle or tick mark. */
 .hw-chip-btn.t-bad{border-style:double;border-width:3px}.hw-chip-btn.t-warn{border-style:dashed}

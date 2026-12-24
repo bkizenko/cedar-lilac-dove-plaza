@@ -2,6 +2,7 @@ import {wallHint} from '../WallShapeControls';
 import {Route} from 'lucide-react';
 import {roadsPossible} from '../../game/drawnRoad';
 import {ageCategory} from '../../game/ages/table';
+import {eraNotes} from '../../game/eras/hooks';
 import {playerCombatant} from '@/game/playerCombatSelection';
 import {armedForGuardDuty} from '@/game/guardDuty';
 import {visibleMatchupTarget} from '@/game/combatView';
@@ -122,7 +123,7 @@ export function Rail({hud,engine,hallId=null,workOpen,onWork}:{hud:HudSnapshot;e
   <IconBtn label={load===null?"Workload":`Workload ${load}%`} tip={load===null?"Planned work, capacity, blocked tasks":`Work planned is ${load}% of what residents can do. Over 100% means a backlog.`} active={workOpen} onClick={onWork}><span className={cx('hw-rail-load',load!==null&&load>100?'t-bad':load!==null&&load>80?'t-warn':'')}><ClipboardList size={24}/>{load!==null&&<b>{load}%</b>}</span></IconBtn>
   <IconBtn label="Mark trees" tip="Drag over trees to mark them for felling (N)" active={!!engine?.loggingMode} onClick={()=>engine?.toggleLogging()}><Axe size={24}/></IconBtn>
   <IconBtn label={hallId===null?"Empire recall":"Recall settlement"} tip="Call residents home" onClick={()=>{if(engine)void engine.dispatch({kind:"recall",...(hallId!==null?{hall:hallId}:{})});}}><Home size={24}/></IconBtn>
-  <IconBtn label="Defense horn" tip={hallId===null?'Sound horn to repel raiders across the empire':'Sound horn to repel nearby raiders'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
+  <IconBtn label="Defense horn" tip={hallId===null?'Defend every village: all fight, then go back to work':'Defend the village: all fight, then go back to work'} onClick={()=>{if(engine)void engine.dispatch({kind:"defense-horn",...(hallId!==null?{hall:hallId}:{empire:true})});}}><Bell size={24}/></IconBtn>
   <IconBtn label="Walk" tip="Walk the village at eye level (Y). Esc returns." active={!!engine?.firstPerson.active} onClick={()=>engine?.toggleFirstPerson()}><Eye size={24}/></IconBtn>
   <IconBtn label="Explore" tip="Press X to send up to two idle scouts, or select your own. See finds in Journeys → Journal." onClick={()=>engine?.explore()}><Compass size={24}/></IconBtn>
  </nav>;
@@ -191,7 +192,7 @@ export function BuildTray({hud,engine,tab,focusBuild,setTab,onPick,onClose}:{hud
       <CostChips cost={b.cost as Record<string,number|undefined>} have={have} extra={{fibre:b.type==='house'?HOUSING_RULES.plantFibre:0}}/>
       {lock&&<span className="hw-tile-lock t-bad" data-build-lock>{lock}</span>}
      </button></GameTooltip>;})}
-   {visibleTab==='Defense'&&engine&&roadsPossible(engine.game)&&<GameTooltip title="Road" description="Draw a stone road from place to place. People lay it. Carts and walkers go faster on it in any weather."><button type="button" className={cx('hw-tile',engine.roadMode&&'is-on')} disabled={!!hud.ended} aria-label="Road" onClick={()=>{engine.setRoadMode(true);onPick();}}><span className="hw-tile-icon"><Route size={32}/></span><span className="hw-tile-name">Road</span><span className="hw-cost">Cost by length</span></button></GameTooltip>}
+   {visibleTab==='Defense'&&engine&&roadsPossible(engine.game)&&<GameTooltip title="Road" description="Draw a stone road from place to place. People lay it. Loaded carts go much faster on it, walkers a little, in any weather. Towns joined by road hold together better and share food further."><button type="button" className={cx('hw-tile',engine.roadMode&&'is-on')} disabled={!!hud.ended} aria-label="Road" onClick={()=>{engine.setRoadMode(true);onPick();}}><span className="hw-tile-icon"><Route size={32}/></span><span className="hw-tile-name">Road</span><span className="hw-cost">Cost by length</span></button></GameTooltip>}
    {camp&&visibleTab==='Village'&&<span className="hw-sub">{camp.next}. Then you can build a storehouse.</span>}
    {visibleTab==='Defense'&&hud.trainOptions.filter(u=>u.type!=='worker'&&(u.lock!==undefined?!u.lock:hud.age>=u.age)).map(u=><GameTooltip key={u.type} title={u.name} description="Queue a real adult to walk to the training building. Supplies are spent only on completion."><button type="button" className="hw-tile" disabled={!!hud.ended} aria-label={`Recruit ${u.name}`} onClick={()=>engine?.train(u.type)}><span className="hw-tile-icon"><Sword size={32}/></span><span className="hw-tile-name">{u.name}</span><CostChips cost={u.cost as Record<string,number|undefined>} have={have}/></button></GameTooltip>)}
   </div>
@@ -283,7 +284,7 @@ function MilitaryPanel({hud,engine}:{hud:HudSnapshot;engine:Engine}){
    <div className="hw-row">
     <button type="button" className="hw-btn-wide" onClick={()=>engine.raidRival()}>{hud.raidName?`Attack ${hud.raidName}`:'Raid a camp'}</button>
     <button type="button" className="hw-btn-wide" onClick={()=>engine.halt()}>Halt</button>
-    <button type="button" className="hw-btn-wide" title={`${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Arm adults</button></div>
+    <button type="button" className="hw-btn-wide" title={`They arm, meet and wait for your order · ${hud.spears+hud.bows+hud.blades} weapons ready`} onClick={()=>engine.callToArms()}>Gather army</button></div>
    {units.length>0&&<span className="hw-chip" title="Fighting practice grows with use and drill: up to +25% damage dealt and 15% less taken">Best: {combatRank(units.reduce((b,u)=>(u.combatXP||0)>(b.combatXP||0)?u:b,units[0]))}</span>}
    <SquadRow engine={engine} send={send}/>
    {c?.enabled&&<GroupChips groups={c.groups}/>}
@@ -370,6 +371,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
   {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}

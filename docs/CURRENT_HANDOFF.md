@@ -1,5 +1,13 @@
 # Continue Hearthwild here
 
+**Dec 24 · Worker fallback preserves the last good campaign.** [Generated campaign and storage checks](playtests/sync-checkpoint-dec24/README.md) reproduce corrupt live health overwriting the primary and backup when worker startup is blocked. The synchronous writer now validates before a write and reports a rejected fallback. Next audit the separate protected-checkpoint writer and measure synchronous blocking with a large campaign. C00 and V01 remain open.
+
+**Dec 24 · Autosave keeps the last good checkpoint when core data is corrupt.** [Worker and storage evidence](playtests/checkpoint-write-dec24/README.md) reproduces a write that dropped a resident with invalid health. The worker now refuses the write and the optional-field retry preserves every resident and the protected checkpoint. Next test the synchronous fallback and copied Mac save. V01 and C00 remain open.
+
+**Dec 24 · Save recovery preserves working crossings.** [Generated replay and raw results](playtests/save-mend-dec24/README.md) reproduce healthy bridges being removed with damaged records. Targeted recovery now keeps the healthy bridge and stock on open and strict reload. The incompatible-save fix still needs a copied Mac save and release check. V01 and C00 remain open.
+
+**Dec 24 · Donkeys and oxen keep their species at the stable.** [Physical training, cargo and strict reload evidence](playtests/pack-species-dec24/README.md) covers paid harness work, live animal custody and real feed and water debits. A donkey carries 84 and an ox 100.8 wood units in the controlled native fixture, versus 28 on foot. Bulk dispatch, unhitched equine pace and C00 remain open.
+
 **Dec 24 · Narrow store frontage in source.** [Native regression and custody checks](playtests/return-frontage-dec24/README.md) reproduce loaded workers already within reach of a dry store whose entrance grid was closed. Player and rival carriers now deliver their saved berries once. Post-raid defense and the wider hunger study remain open.
 
 **Dec 24 · Roads, construction sandbox and blocked site recovery live.** [Checks](playtests/road-release-dec24/README.md) on 8126, 3f1ca84. All 120 release checks passed. Try /?sandbox=build separately. Included combat, short cart routes and the peace envoy engine. The new negotiation screen is pending. Next for Mac, quick trade offers and then achievements.

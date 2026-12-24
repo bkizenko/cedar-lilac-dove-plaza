@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import type {Game} from '../game/sim';
 import {routeCorridors,corridorLine,type Corridor} from '../game/routeWear';
 import {roadFromFarEnd} from '../game/forces/roadCrews';
-/** Roads as they look on the land: flat stones on a bed, laid as far as the people have come; two pale lines mark the part still to do.
+/** Roads as they look on the land: a trodden gravel way that sinks into the ground at its edges, with two worn tracks where the wheels run,
+ *  laid as far as the people have come; two pale lines mark the part still to do. The edge fades, so no slab ends in the air.
  *  Also the preview of a road being drawn. Render only. */
-export const ROAD_LOOK={half:1.5,row:1.25,bedLift:.07,stoneLift:.1,previewLift:.2} as const;
-const L=ROAD_LOOK,STONES=['#a59d8c','#948d7f','#b1a996','#8b8578','#9f9684'].map(c=>new THREE.Color(c)),BED=new THREE.Color('#6d6048'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
+export const ROAD_LOOK={half:1.5,row:1.25,bedLift:.07,/** how far the edge fades out into the grass */verge:.75,previewLift:.2} as const;
+const L=ROAD_LOOK,GRAVEL=new THREE.Color('#a8946f'),CROWN=new THREE.Color('#b7a47e'),RUT=new THREE.Color('#7d6a4b'),VERGE=new THREE.Color('#7f7458'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
 const noise=(a:number,b:number)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
 type Row={x:number;z:number;nx:number;nz:number};
 /** Evenly spaced places along a line, each with the direction across it. */
@@ -17,7 +18,7 @@ export function roadRows(line:readonly number[],spacing:number=L.row):Row[]{
 }
 type Height=(x:number,z:number)=>number;
 export class RoadLayer{
- private readonly roads=new Map<number,{mesh:THREE.Mesh;key:string}>();private readonly preview:THREE.Mesh;private readonly stone=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});private previewKey='';
+ private readonly roads=new Map<number,{mesh:THREE.Mesh;key:string}>();private readonly preview:THREE.Mesh;private readonly stone=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});private previewKey='';
  private readonly scene:THREE.Scene;
  constructor(scene:THREE.Scene){
   this.scene=scene;this.preview=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
@@ -43,14 +44,17 @@ export class RoadLayer{
   for(const [id,r] of this.roads)if(!seen.has(id)){this.scene.remove(r.mesh);r.mesh.geometry.dispose();this.roads.delete(id);}
  }
  private draw(g:Game,c:Corridor,mesh:THREE.Mesh,part:number){
-  const rows=roadRows(corridorLine(c,g.state.seed,1.5,false));if(roadFromFarEnd(g,c))rows.reverse();
-  const done=Math.round((rows.length-1)*part),mine=c.surface!.team===0,H=L.half,height:Height=(x,z)=>g.height(x,z);
-  this.build(mesh,quad=>{for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(!g.exploredAt(b.x,b.z)||g.height(b.x,b.z)<g.waterAt(b.x,b.z)+.15)continue;
-   if(i>done){if(mine)for(const e of [-H,H-.16])quad(a,b,e,e+.16,L.bedLift,STRING);continue;}
-   quad(a,b,-H-.15,H+.15,L.bedLift,BED);
-   // three or four stones across, no two rows alike
-   const n=3+Math.floor(noise(c.id,i)*2);let from=-H;for(let k=0;k<n;k++){const to=k===n-1?H:-H+2*H*(k+1)/n+(noise(i,k)-.5)*.35,near={...a,x:a.x+(b.x-a.x)*.07,z:a.z+(b.z-a.z)*.07},far={...b,x:b.x-(b.x-a.x)*.07,z:b.z-(b.z-a.z)*.07};quad(near,far,from+.05,to-.05,L.stoneLift,STONES[Math.floor(noise(i*3+k,c.id)*STONES.length)]);from=to;}
-  }},height);
+  const rows=roadRows(corridorLine(c,g.state.seed,1.5,false));if(roadFromFarEnd(g,c)){rows.reverse();for(const r of rows){r.nx=-r.nx;r.nz=-r.nz;}} // keep the upper side up, or the light falls on its back
+  const done=Math.round((rows.length-1)*part),mine=c.surface!.team===0,H=L.half,P:number[]=[],C:number[]=[],N:number[]=[],col=new THREE.Color();
+  // across the road: grass edge, verge, wheel track, crown, wheel track, verge, grass edge. Every point lies on the ground under it.
+  const across:[number,THREE.Color,number][]=[[-H-L.verge,VERGE,0],[-H+.1,GRAVEL,.9],[-H*.52,RUT,.96],[0,CROWN,.94],[H*.52,RUT,.96],[H-.1,GRAVEL,.9],[H+L.verge,VERGE,0]],n=across.length;
+  const point=(i:number,k:number)=>{const r=rows[i],[at,base,alpha]=across[k],edge=k===0||k===n-1,s=at+(edge?(noise(i*1.7+k,c.id)-.5)*.7:(noise(i+k*9,c.id)-.5)*.16),x=r.x+r.nx*s,z=r.z+r.nz*s,tone=.9+.2*noise(i*2.3+k*5,c.id),end=Math.min(1,(Math.min(i,rows.length-1-i)+.35)/1.6);
+   col.copy(base).multiplyScalar(tone);P.push(x,g.height(x,z)+L.bedLift,z);C.push(col.r,col.g,col.b,alpha*end);N.push(0,1,0);};
+  const string=(a:Row,b:Row,s:number)=>{for(const [r,t] of [[a,s],[a,s+.16],[b,s+.16],[a,s],[b,s+.16],[b,s]] as [Row,number][]){const x=r.x+r.nx*t,z=r.z+r.nz*t;P.push(x,g.height(x,z)+L.bedLift,z);C.push(STRING.r,STRING.g,STRING.b,.85);N.push(0,1,0);}};
+  for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(!g.exploredAt(b.x,b.z)||g.height(b.x,b.z)<g.waterAt(b.x,b.z)+.15)continue;
+   if(i>done){if(mine){string(a,b,-H);string(a,b,H-.16);}continue;}
+   for(let k=1;k<n;k++){point(i-1,k-1);point(i-1,k);point(i,k);point(i-1,k-1);point(i,k);point(i,k-1);}}
+  mesh.geometry.dispose();const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('color',new THREE.Float32BufferAttribute(C,4));q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));q.computeBoundingSphere();mesh.geometry=q;mesh.visible=P.length>0;
  }
  dispose(){for(const r of this.roads.values()){this.scene.remove(r.mesh);r.mesh.geometry.dispose();}this.roads.clear();this.scene.remove(this.preview);this.preview.geometry.dispose();(this.preview.material as THREE.Material).dispose();this.stone.dispose();}
 }

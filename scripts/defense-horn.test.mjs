@@ -73,7 +73,8 @@ test('18 healthy adults against five spearmen at a flat camp',()=>{
  }
  const alive=adults.filter(u=>u.hp>0).length;
  console.log({alive,armed,defending,raiders:band.filter(u=>u.hp>0).length,retreat:band.filter(u=>u.seaRaid?.phase==='retreat').length});
- assert.deepEqual(g.simulationErrors,[]);assert.equal(defending,18);assert.ok(armed>0);assert.ok(alive>0);assert.ok(band.every(r=>r.hp<=0||r.seaRaid?.phase==='retreat'));
+ // Owner, 24 December 13:16: five raiders do not empty the village; about two to one answer, more if it goes badly. (Was: all 18.)
+ assert.deepEqual(g.simulationErrors,[]);assert.ok(defending>=8&&defending<=18,'answered '+defending);assert.ok(armed>0);assert.ok(alive>0);assert.ok(band.every(r=>r.hp<=0||r.seaRaid?.phase==='retreat'));
 });
 test('armed adults on local posts join a raid without a horn',()=>{
  const g=fixture();g.state.autoWorkEnabled=true;

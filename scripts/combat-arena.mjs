@@ -10,7 +10,7 @@ import {declareSocietyHostility} from '../src/game/societyRelations.ts';
 import {enableCombatDoctrine,assignFormation,tickFormations} from '../src/game/combatDoctrine.ts';
 import {mulberry32} from '../src/game/rng.ts';
 const battle=await import('../src/game/battle.ts').catch(()=>null); // absent in old versions, so before/after use one script
-export const TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun'];
+export const TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun','tank'];
 /** One plain cost: food and wood count one, metal counts for the digging and smelting behind it. */
 export const costOf=t=>{const d=UNITS[t];return d.food+d.wood+d.stone+3*(d.copper||0)+5*(d.iron||0);};
 export const countFor=(t,budget)=>Math.max(2,Math.round(budget/costOf(t)));

@@ -1,9 +1,13 @@
 import type {UnitType} from './types';
 import {goReady} from './battle';
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
+import {reservedPlot} from './plots';
+import {wallPieces} from './wallCurve';
+import {aroundCells,lineBrush,newAround,type AroundEdit} from './wallAround';
+import {WALL_TYPES,insideLoop,naturalBarrier} from './wallRing';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
-import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
+import {DRAWN_WALL,placeGateInWall,wallGateSpot,wallPreview,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
@@ -71,11 +75,12 @@ import {bridgeQuote,planTeamBridge,settleDrawnBridge} from './bridgeSpans';
 import {footingSkip,setFootingSkip} from './forces/foundations';
 import { calendar } from "./settlement";
 import { cultivationIssue } from "./cultivation";
-import { encodeGame, decodeGame,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
+import { encodeGame, openGame,checkOpenable,gameSnapshot,validateGameSave,validateGameSnapshotForWriteRepairing } from "./persistence";
 import { KeyboardCommands } from "./keyboard";
 import { saveStorage } from "./saveStore";
 import {isolatedProfile} from './saveStore';
-import {archiveWorld,openSavedWorld} from "./savedWorlds";
+import {archiveWorld,openSavedWorld,savedWorlds} from "./savedWorlds";
+import {land,report,resume as resumeTown,takeReport,worldRequest,worldSeed} from "./eras/solar/world";
 import { BUILD_ORDER, BUILDINGS, TILE, SAVE_KEY } from "./constants";
 import { buildingHoverText } from "./buildingHoverText";
 import { fireHoverText } from "./fireView";
@@ -150,7 +155,7 @@ export class Engine {
   private createLifecycleWorker(){const host=new SimulationWorkerHost({onPresentation:()=>{if(this.workerHost===host)this.pushHud();},onFault:error=>console.error(error)});return host;}
   private async prepareVillage(snapshot:unknown,worker:boolean,testMode=false,revealMap=false):Promise<PreparedVillage>{
     if(worker){const host=this.createLifecycleWorker();try{await host.initialize(snapshot,{started:true,awaitingStart:false,testMode,revealMap});host.projection.setDisplaySettings(this.game.quality,this.fps);return{game:host.game,host};}catch(error){host.dispose();throw error;}}
-    const game=decodeGame(snapshot);game.testMode=testMode;game.revealMap=testMode&&revealMap;game.state.paused=testMode;if(testMode)game.updateVision();return{game,host:null};
+    const game=openGame(snapshot);game.testMode=testMode;game.revealMap=testMode&&revealMap;game.state.paused=testMode;if(testMode)game.updateVision();return{game,host:null};
   }
   private installVillage(next:PreparedVillage,retainPrevious=false){
     const previous={game:this.game,host:this.workerHost??null},quality=this.game.quality,muted=this.game.muted;
@@ -350,7 +355,7 @@ export class Engine {
     const t=this.beginLifecycle();let next:PreparedVillage|undefined;
     try{
       const raw=saveStorage.getItem(labSaveKey());if(!raw)throw new Error('No saved Test Lab run');
-      const snapshot=parseStoredSave(raw);validateGameSave(snapshot);
+      const snapshot=parseStoredSave(raw);checkOpenable(snapshot);
       const saved=snapshot as {state:{seed:number;time:number};testLabRevealMap?:boolean};
       if(expected&&(saved.state.seed!==expected.seed||saved.state.time!==expected.time))throw new Error('The saved Test Lab run does not match the update checkpoint');
       await this.pauseLifecycleOwner(t);
@@ -366,7 +371,7 @@ export class Engine {
   }
   async loadTestSession(automatic=false):Promise<string>{
     if(!this.originalGame||!this.game.testMode)return 'Open the Test Lab first.';const t=this.beginLifecycle();let next:PreparedVillage|undefined;
-    try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);validateGameSave(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
+    try{const raw=saveStorage.getItem(labSaveKey(automatic));if(!raw)throw new Error('There is no saved Test Lab run');const snapshot=parseStoredSave(raw);checkOpenable(snapshot);const reveal=(snapshot as {testLabRevealMap?:boolean}).testLabRevealMap===true;
       await this.pauseLifecycleOwner(t);next=await this.prepareVillage(snapshot,!!t.host,true,reveal);if(!this.currentLifecycle(t)){next.host?.dispose();return 'Test Lab load cancelled: village changed';}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));this.lastLifecycle={operation:'load-lab',mode:next.host?'worker':'main'};this.pushHud();return 'Test Lab run loaded.';
     }catch(error){return error instanceof Error?error.message:'Could not load the Test Lab run.';}finally{this.finishLifecycle(t);}
@@ -510,12 +515,44 @@ export class Engine {
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
   /** How a palisade or stone wall is drawn, and the gates it gets. A line may do without one; a closed ring always has at least one. */
-  wallShape:WallShape='line';wallGates={line:0,ring:1};
+  wallShape:WallShape='line';wallGates={line:1,ring:4};
   /** The wall being drawn now: preview and commit read the same plan. */
   drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
-  wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??0:this.wallGates?.ring??1;}
-  setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
+  wallGateCount(){return (this.wallShape??'line')==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
+  /** "Around my buildings": the line proposed, and what was pulled, pushed or moved by hand before it is laid. */
+  private around:{edit:AroundEdit;near:{x:number;z:number};key:string;plan:DrawnWall|null}|null=null;
+  private aroundDrag:{gate:number;from:{x:number;z:number};loop:{x:number;z:number}[];edit:AroundEdit}|null=null;
+  private aroundPlan():DrawnWall|null{
+    const type=this.game.state.placing;if(!isDrawnWall(type))return null;
+    const a=this.around??={edit:newAround(),near:{x:this.view.look.x,z:this.view.look.z},key:'',plan:null},g=this.game,key=[type,this.wallGateCount(),a.edit.add.size,a.edit.cut.size,[...a.edit.add].reduce((v,k)=>v+k,0),[...a.edit.cut].reduce((v,k)=>v+k,0),JSON.stringify(a.edit.gates),g.state.buildings.length,g.state.buildings.filter(b=>b.hp>0).length].join();
+    if(a.key===key)return a.plan;a.key=key;const seen=this.wallVerdicts??=new Map(),free=(x:number,z:number)=>{const k=`${type}:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=g.placementIssue(type,x,z,0));return v===null||g.state.buildings.some(b=>b.team===0&&b.hp>0&&WALL_TYPES.has(b.type)&&Math.abs(b.x-x)<2&&Math.abs(b.z-z)<2)||naturalBarrier(g,x,z);};
+    const cells=aroundCells(g,a.near,a.edit,0,free);return a.plan=planDrawnWall(g,type,'around',a.near,a.near,this.wallGateCount(),0,seen,{cells,gates:a.edit.gates});
+  }
+  private aroundPress(p:{x:number;z:number}){
+    const plan=this.aroundPlan();this.aroundDrag=null;if(!plan||!this.around)return;const e=this.around.edit;let gate=-1,d=6,line=8;const gates=plan.cells.filter(c=>c.k==='g');
+    gates.forEach((c,i)=>{const v=Math.hypot(c.x-p.x,c.z-p.z);if(v<d){d=v;gate=i;}});for(const c of plan.cells)line=Math.min(line,Math.hypot(c.x-p.x,c.z-p.z));
+    if(gate>=0)e.gates=gates.map(c=>({x:c.x,z:c.z}));else if(line>=8)return;
+    this.aroundDrag={gate,from:p,loop:plan.cells.map(c=>({x:c.x,z:c.z})),edit:{add:new Set(e.add),cut:new Set(e.cut),gates:e.gates.map(q=>({...q}))}};
+  }
+  private aroundMove(p:{x:number;z:number}){
+    const m=this.aroundDrag,a=this.around;if(!m||!a)return;
+    if(m.gate>=0){a.edit.gates=m.edit.gates.map((q,i)=>i===m.gate?{x:p.x,z:p.z}:q);return;}
+    const out=!insideLoop(m.loop,p.x,p.z),next:AroundEdit={add:new Set(m.edit.add),cut:new Set(m.edit.cut),gates:a.edit.gates},n=Math.max(1,Math.ceil(Math.hypot(p.x-m.from.x,p.z-m.from.z)/4));
+    for(let i=0;i<=n;i++)for(const k of lineBrush({x:m.from.x+(p.x-m.from.x)*i/n,z:m.from.z+(p.z-m.from.z)*i/n}))if(out){next.add.add(k);next.cut.delete(k);}else{next.cut.add(k);next.add.delete(k);}
+    a.edit=next;
+  }
+  resetAround(){this.around=null;this.aroundDrag=null;this.updateGhost(true);this.pushHud();}
+  buildAround(){const plan=this.aroundPlan();if(plan&&!plan.issue){this.setPlacing(null);this.commitWall(plan);}this.pushHud();}
+  private commitWall(plan:DrawnWall){
+    const group:PlacementUndo[]=[];let stock=stockSnapshot(this.game);
+    const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
+    if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
+    this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);
+  }
+  setWallShape(shape:WallShape){this.around=null;this.aroundDrag=null;this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
+  /** Show on the ground what keeps a building from growing: the ground it wants, and what stands on it. */
+  showGrowth(blockers:readonly {x:number;z:number;w:number;d:number}[],to:{x:number;z:number;w:number;d:number}|null){this.view.setGrowHint?.(blockers.length?blockers:[],to);}
   /** Road tool: drag from place to place, or click several places and lay it. Preview and order read one plan. */
   roadMode=false;/** the next click takes a road up instead */roadRemoving=false;roadStops:{x:number;z:number}[]=[];drawnRoad:DrawnRoad|null=null;private roadPress:{x:number;z:number;px:number;py:number}|null=null;private nextRoadAt=0;
   setRoadMode(on:boolean){
@@ -912,16 +949,44 @@ export class Engine {
       this.lastLifecycle={operation:'promote-lab',mode:next.host?'worker':'main',save:saved.status};this.presentationNotice(message,6);return message;
     }catch(error){return error instanceof Error?error.message:'Could not promote Test Lab.';}finally{this.sceneBuilding=false;if(!applied){next?.host?.dispose();loadProgress.finish();}this.finishLifecycle(t);}
   }
-  async importVillage(file:File):Promise<VillageImportResult>{
+  /** Go and live in a town of ours on another world. The old world is kept whole on the shelf of saved worlds and stands still meanwhile. */
+  async goToWorld(colonyId:number):Promise<string>{
+    if(this.originalGame||this.game.testMode||!this.commandReady)return 'Leave the test first.';
+    const t=this.beginLifecycle();let raw:unknown,name='';
+    try{
+      const town=t.game.state.future?.colonies.find(c=>c.id===colonyId&&c.team===0);if(!town||town.people<1)return 'Nobody is there.';name=town.name;
+      const saved=await this.checkpointService.save('export',true);if(!this.currentLifecycle(t)||saved.status!=='committed'||!saved.checkpoint)return 'The old world could not be kept safe first.';
+      const home=JSON.parse(JSON.stringify(parseStoredSave(saved.checkpoint.serialized))) as {state:Game['state']},kept=home.state.future?.colonies.find(c=>c.id===colonyId);if(!kept)return 'Nobody is there.';
+      const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',`Old world, left for ${name}`,undefined,true);
+      let game:Game;const known=kept.map&&savedWorlds().some(w=>w.id===kept.map)?await openSavedWorld(kept.map):null;
+      if(known){game=openGame(known);if(!resumeTown(game,kept))return 'That world could not be opened.';game.state.away!.home={id:shelf.id,name:game.state.away!.home.name,time:home.state.time};}
+      else{game=new Game();const made=await runSliced(game.resetSteps(worldSeed(home.state.seed,kept.world,kept.id),21,worldRequest(home.state)),{onProgress:f=>loadProgress.advance(f),cancelled:()=>!this.currentLifecycle(t)});if(made===undefined&&!this.currentLifecycle(t))return 'The voyage was broken off.';land(game,home.state,kept,shelf.id);}
+      raw=encodeGame(game);
+    }catch(error){return error instanceof Error?error.message:'The voyage was broken off.';}finally{this.finishLifecycle(t);}
+    const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?`You are at ${name}. The old world waits.`:done.message;
+  }
+  /** Back to the old world, with word of what has become of the town. The town's own map is kept for the next visit. */
+  async returnHome():Promise<string>{
+    if(!this.commandReady||!this.game.state.away)return 'This is home.';
+    const t=this.beginLifecycle();let raw:unknown;
+    try{
+      const saved=await this.checkpointService.save('export',true);if(!this.currentLifecycle(t)||saved.status!=='committed'||!saved.checkpoint)return 'This world could not be kept safe first.';
+      const town=report(t.game),from=t.game.state.away;if(!town||!from)return 'This is home.';const shelf=await archiveWorld(saved.checkpoint.serialized,'campaign',town.name,undefined,true);
+      const home=JSON.parse(JSON.stringify(await openSavedWorld(from.home.id))) as {state:Game['state']};if(!takeReport(home.state,town,shelf.id))return 'The old world does not know this town.';raw=home;
+    }catch(error){return error instanceof Error?error.message:'The way home was lost.';}finally{this.finishLifecycle(t);}
+    const done=await this.importVillage(new File([JSON.stringify(raw)],'world.json',{type:'application/json'}),true);return done.applied?'You are home. No time has passed here.':done.message;
+  }
+  /** `kept`: the outgoing world is already on the shelf. */
+  async importVillage(file:File,kept=false):Promise<VillageImportResult>{
     const cancelled=():VillageImportResult=>({applied:false,saved:false,message:'Import cancelled — the active village changed.'});
     if(this.disposed||this.closing)return cancelled();
     if(this.originalGame){const message='Leave test mode before importing a village';this.presentationNotice(message,4);return{applied:false,saved:false,message};}
     const t=this.beginLifecycle();let next:PreparedVillage|undefined,applied=false;loadProgress.start('save');this.sceneBuilding=true;
     try{
-      loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);validateGameSave(raw);
+      loadProgress.reach('save');const text=await file.text();if(!this.currentLifecycle(t))return cancelled();const raw=JSON.parse(text);checkOpenable(raw);
       next=await this.prepareVillage(raw,!!t.host);if(!this.currentLifecycle(t)){next.host?.dispose();return cancelled();}
       await this.pauseLifecycleOwner(t);
-      if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
+      if(!kept&&t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){const protectedCopy=await this.checkpointService.save('protected',true);if(!this.currentLifecycle(t))return cancelled();if(protectedCopy.status!=='committed'||!protectedCopy.checkpoint)throw new Error('Could not protect your current village. Download it before importing another save.');await archiveWorld(protectedCopy.checkpoint.serialized,'campaign');if(!this.currentLifecycle(t))return cancelled();}
       // Keep the outgoing village's recoverable primary too; never encode a projection.
       if(t.game!==this.titlePreview&&t.game.started&&!t.game.awaitingStart){await this.checkpointService.save('village',true);if(!this.currentLifecycle(t))return cancelled();}
       await this.installVillageAsync(next,false,()=>this.currentLifecycle(t));applied=true;const appliedEpoch=this.dispatchEpoch;
@@ -1094,6 +1159,7 @@ export class Engine {
       if (this.game.state.placing) {
         this.plotPointerStart={x:p.x,y:p.y};this.wallVerdicts=new Map();this.fieldTrimCells=new Map();
         this.plotStart=(scalablePlot(this.game.state.placing)||this.game.state.placing==="bridge"||linearStructure(this.game.state.placing))?this.view.groundAt(p.x,p.y):null;
+        if(isDrawnWall(this.game.state.placing)&&this.wallShape==='around'){const at=this.plotStart;this.plotStart=null;if(at)this.aroundPress({x:at.x,z:at.z});}
         this.drag = null;
         return;
       }
@@ -1322,12 +1388,9 @@ export class Engine {
     }
     if (this.game.state.placing) {
       this.updateGhost(true);
+      if(isDrawnWall(this.game.state.placing)&&this.wallShape==='around'){this.aroundMove(g);this.aroundDrag=null;this.updateGhost(true);this.pushHud();return;}
       if(isDrawnWall(this.game.state.placing)&&this.plotStart){
-        const plan=planDrawnWall(this.game,this.game.state.placing,this.wallShape??'line',this.plotStart,g,this.wallGateCount()),group:PlacementUndo[]=[];
-        let stock=stockSnapshot(this.game);
-        const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
-        if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
-        this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);this.pushHud();return;
+        this.commitWall(planDrawnWall(this.game,this.game.state.placing,this.wallShape??'line',this.plotStart,g,this.wallGateCount()));this.pushHud();return;
       }
       if(linearStructure(this.game.state.placing)&&this.plotStart){
         placeConstructionLine(this.game,this.game.state.placing,this.plotStart,g);
@@ -1344,7 +1407,7 @@ export class Engine {
         this.game.banner(placed.length?`${placed.length} field${placed.length>1?'s':''} laid out${placed.length<plan.valid?' · ran short of seeds':''}`:'No field could be laid out there',3);
         this.updateGhost();this.pushHud();return;
       }
-      if(this.game.state.placing==='gate')placeFacingGate(this.game,this.ghostPos,this.gateFacing);
+      if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
       else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
@@ -1461,7 +1524,7 @@ export class Engine {
     const type = this.game.state.placing;
     if (!type) {
       const b=this.game.state.selBld;
-      if(b?.expansion){this.view.setGhost(b.type,b.x,b.z,b.y,true,undefined,null,b.expansion);return;}
+      if(b?.expansion){const o=reservedPlot(b);this.view.setGhost(b.type,o.x,o.z,b.y,true,undefined,null,b.expansion);return;}
       this.view.setGhost(null, 0, 0, 0, false);
       return;
     }
@@ -1524,9 +1587,13 @@ export class Engine {
       if(key!==this.plotPreviewKey){this.plotPreviewKey=key;const cost=buildingCost(type,this.game,0,this.plotSize);this.game.banner(type==="farm"?`Field · ${cost.seeds} seeds · drag to size`:`${type==='pen'?'Pen':'Store'} · ${cost.wood} logs · drag to size`,4);}
     }
     this.drawnWall=null;
+    if(isDrawnWall(type)&&this.wallShape==='around'){
+      if(this.aroundDrag)this.aroundMove(g);const plan=this.drawnWall=this.aroundPlan();
+      this.view.setLinePreview(plan?wallPreview(this.game,plan):[]);this.game.state.placeIssue=plan?.issue??null;this.view.setGhost(null,0,0,0,false);return;
+    }
     if(isDrawnWall(type)&&this.plotStart){
       const plan=this.drawnWall=planDrawnWall(this.game,type,this.wallShape??'line',this.plotStart,g,this.wallGateCount(),0,this.wallVerdicts??=new Map());
-      this.view.setLinePreview(plan.cells.filter(c=>c.k!=='n').map(c=>({x:c.x,z:c.z,y:this.game.height(c.x,c.z),ok:c.k!=='gap',wall:c.k==='g'?'gate' as const:c.k==='have'?'old' as const:'wall' as const})));
+      this.view.setLinePreview(wallPreview(this.game,plan));
       this.game.state.placeIssue=plan.issue;this.ghostPos.x=x;this.ghostPos.z=z;
       if(this.wallShape!=='line'&&this.wallShape){this.view.setGhost(null,0,0,0,false);return;}
       const end=plan.cells.at(-1);if(!end)return;x=end.x;z=end.z;
@@ -1544,6 +1611,12 @@ export class Engine {
       this.bridgeSpan=settleDrawnBridge(this.game,0,{ax:this.plotStart.x,az:this.plotStart.z,bx:g.x,bz:g.z});
       x=(this.bridgeSpan.ax+this.bridgeSpan.bx)/2;z=(this.bridgeSpan.az+this.bridgeSpan.bz)/2;
       this.game.banner(bridgeQuote(this.game,0,this.bridgeSpan),2); // span type, length, piers, cost, and why a longer span is refused
+    }
+    if(type==='gate'){
+      // over a standing wall the gate takes the place of the section under the pointer and looks across the wall
+      const spot=wallGateSpot(this.game,g.x,g.z);
+      if(spot){const b=spot.section;this.ghostPos.x=b.x;this.ghostPos.z=b.z;this.gateFacing=spot.facing;this.game.state.placeIssue=null;const own=this.game.state.buildings.filter(o=>o.team===0&&o.hp>0&&['palisade','stonewall','gate'].includes(o.type)),at=wallPieces(own).get(b.id)?.[0];
+        this.view.setGhost('gate',at?.x??b.x,at?.z??b.z,this.game.height(b.x,b.z)+.05,true,undefined,null,undefined,spot.facing);this.view.turnGhost?.(at?.yaw);return;}
     }
     if(type==='gate'){
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
@@ -1624,6 +1697,7 @@ export class Engine {
     this.nextFieldPreviewAt=0;this.waterDraft=null;
     this.bridgeSpan=undefined;this.plotStart=null;this.plotPointerStart=null;this.plotSize=undefined;this.plotWidth=1;this.plotDepth=1;
     if(type==='gate')this.gateFacingExplicit=false;
+    if(!isDrawnWall(type)){this.around=null;this.aroundDrag=null;}else this.around=null;
     if(type!==this.game.state.placing){this.quarterTurn=false;this.turnCount=0;this.sizeTier='small';}
     this.loggingMode = false;
     if (type && this.game.state.ended) return;
@@ -1691,8 +1765,11 @@ export class Engine {
     this.pushHud();
   }
 
+  /** Gather an army: they arm, meet at one spot and stand selected, ready for an order. Without one they go back to work. */
   callToArms() {
+    const picked=this.game.selectedUnits().length>0;
     this.game.callToArms(0);
+    if(!picked&&!this.workerHost){const army=this.game.state.units.filter(u=>u.team===0&&u.hp>0&&u.militia&&u.called);if(army.length){this.game.clearSelect();for(const u of army)this.game.selectEntity(u,true);}}
     this.pushHud();
   }
 

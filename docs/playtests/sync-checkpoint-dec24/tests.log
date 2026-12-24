@@ -1,0 +1,120 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/autosave-worker-recovery.test.mjs scripts/autosave-worker-payload.test.mjs scripts/autosave-worker-controller.test.mjs scripts/storage-migration.test.mjs scripts/storage-capacity.test.mjs scripts/recovery-and-fishing.test.mjs scripts/autosave-latency.test.mjs
+
+[hearthwild save] rejected: non-finite state.speed
+✔ repeated autosaves validate complete saved references without reconstructing terrain; restore still reconstructs (10429.789445ms)
+[hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: unknown validation error
+✔ one immutable active clone and one latest pending marker bound the queue and preserve actual snapshot values (3.035214ms)
+✔ manual generation, restart state, replacement game, seed/time reversal and disabled/test states supersede in-flight jobs (3.547897ms)
+✔ any changed storage slot rejects the stale result and leaves those exact bytes untouched (0.803322ms)
+✔ valid primary is backed up exactly, protected bytes stay unchanged and corrupt primary never replaces a valid backup (0.575697ms)
+✔ primary quota failure keeps all older copies, optional copy failures do not invalidate durable primary (1.902598ms)
+✔ strict invalid Worker snapshots keep prior storage and never weaken validation by synchronously saving them (1.902117ms)
+✔ SAVE1: a refused snapshot is loud (console error, recorded reason, onFailed) and keeps the previous save (0.539833ms)
+✔ unavailable Worker and cloning failures preserve synchronous fallback without repeated Worker creation (2.368162ms)
+✔ timeout falls back to latest current state once; late Worker replies cannot overwrite it (22.832976ms)
+✔ dispose cancels pending work, TestLab never encodes/saves and measurement reset does not cancel durability (1.825845ms)
+✔ cross-tab storage events invalidate pending commits and listener cleanup removes the owned callback (0.970948ms)
+✔ a malformed Worker response falls back safely rather than accepting unaudited bytes (0.2103ms)
+✔ Worker stale-primary preflight occurs before any live encode normalization (0.147868ms)
+✔ generation or storage changes before preflight completion prevent all live snapshot encoding (0.86366ms)
+✔ the later serialization clock is guarded and duplicate preflight acknowledgments do not disrupt it (0.328393ms)
+✔ a serialization-phase DataCloneError falls back after preflight without losing the latest state (0.71463ms)
+✔ a pending request preflights the latest dispatch clock rather than an older request already covered by the active snapshot (0.266432ms)
+✔ asynchronous worker replies separate snapshot, clone and durable commit intervals (0.553444ms)
+✔ diagnostic observer failure cannot trigger save fallback or alter committed bytes (0.508007ms)
+✔ throwing clone and synchronous recovery retain independent elapsed segments (0.88464ms)
+✔ measurement reset suppresses late timing events without cancelling save durability (0.147768ms)
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save] rejected: missing state field raidT
+[hearthwild save] rejected: missing state field raidT
+[hearthwild save] rejected: refs.has(k)
+[hearthwild save] rejected: refs.has(k)
+[hearthwild save] rejected: refs.has(k)
+[hearthwild save] rejected: non-finite number field pillage
+[hearthwild save] rejected: non-finite number field stuckT
+[hearthwild save] rejected: non-finite number field tradeTeam
+[hearthwild save] rejected: non-finite number field stride
+[hearthwild save] rejected: non-finite number field aggroT
+[hearthwild save] rejected: non-finite number field wanderT
+[hearthwild save] rejected: non-finite number field gatherT
+[hearthwild save] rejected: refs.has(k)
+[hearthwild save] rejected: non-finite number field pillage
+[hearthwild save] rejected: non-finite number field stuckT
+✔ strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness (1093.929077ms)
+✔ newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint (468.083944ms)
+✔ strict invalid current snapshots never produce bytes to commit (1510.66657ms)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+✔ actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws (3589.613485ms)
+✔ all invalid previous candidates remain unusable while the current valid snapshot is independently validated (232.430253ms)
+✔ preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws (51.526581ms)
+[hearthwild save] rejected: non-finite number field hp
+[hearthwild save] rejected: non-finite number field hp
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save repair] u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1): first offending root field "Fyrnidira: homeHall" id ? u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1) (1 target(s), 1 probes, 140 ms)
+✔ a corrupt resident cannot replace any durable slot, and optional-field repair can still commit (2907.543706ms)
+✔ persistent blocking is rate-bounded, progresses to300s probes, and later recovers without reload (9.107202ms)
+✔ a recovered but superseded worker result does not reset the failure streak (0.913783ms)
+✔ dispose during cooldown prevents replacement creation and all later writes (0.266081ms)
+[hearthwild save] rejected: non-finite number field hp
+[hearthwild save] rejected: non-finite number field hp
+[hearthwild] Autosave refused this village snapshot; the previous save is kept. Reason: Save is damaged or incompatible (non-finite number field hp). The current village was not changed.
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save repair] u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1): first offending root field "Fyrnidira: homeHall" id ? u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1) (1 target(s), 1 probes, 503 ms)
+✔ native strict codec: timeout→current fallback→later worker replacement preserves newest village and rejects old replies (19080.909444ms)
+✔ worker startup failure keeps every durable slot when live resident health is corrupt (9901.985273ms)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+✔ legacy load recovers the newest copy of the active village, not another village (5030.452447ms)
+✔ stale autosave cannot roll back progress, but a deliberate restore can (2013.493915ms)
+✔ a deliberate save beats older undated legacy copies even after rewinding (2359.427233ms)
+✔ optional-copy quota failure cannot stop the essential primary save (2616.948325ms)
+✔ recall cancels every overriding mission; soldiers and dependents physically return with cargo (1230.22058ms)
+✔ recall across an impassable river does not pretend cargo was delivered (1431.434979ms)
+✔ without a hearth workers prioritize edible berries before raw fish (1358.846829ms)
+✔ with a hearth food focus staffs a known dock before nearby berries, with only two fisher slots (1157.185672ms)
+✔ river health and finite fish stock recover gradually; no food is granted by renewal (2695.389256ms)
+✔ new policies survive saves; exploration reserves meals and leaves workers at home (2475.282598ms)
+✔ well-fed rested villages attract more settlers than starving exhausted ones (1638.015507ms)
+✔ new arrivals start on reachable dry land and walk to the hearth as a group (1007.189469ms)
+✔ recall physically escapes a blocked navigation cell before resolving the home entrance (1196.196696ms)
+✔ boot keeps a valid primary through newer damaged and unrelated copies without writing (2035.492512ms)
+✔ damaged primary can fall back to a newer valid protected copy of the backup village (2496.297302ms)
+Save storage idb-unavailable (dawn-of-empire-v17): Quota exceeded
+Save storage idb-unavailable (dawn-of-empire-v17): Quota exceeded
+Save storage idb-unavailable (dawn-of-empire-v17:protected): Quota exceeded
+✔ native V16 1040 saves/protects/rotates all three full checkpoints at genuine5/10MiB limits without evicting keys (8801.149193ms)
+✔ native V16 1560 saves/protects/rotates all three full checkpoints at genuine5/10MiB limits without evicting keys (16315.043625ms)
+✔ native V16 2080 saves/protects/rotates all three full checkpoints at genuine5/10MiB limits without evicting keys (37858.897051ms)
+﹣ the exact own-QA fresh1560 export that failed protection now preserves all checkpoints under both limits (1.111755ms) # SKIP
+✔ raw legacy reads, compressed stale preflight and exact raw-slot CAS all retain their existing meaning (8274.573409ms)
+✔ recognized damaged or future compressed checkpoints never trigger fresh-world fallback or overwrite existing storage (26.261191ms)
+Save storage idb-unavailable (dawn-of-empire-v17): Quota exceeded
+Save storage idb-unavailable (dawn-of-empire-v17): Quota exceeded
+Save storage idb-unavailable (dawn-of-empire-v17:protected): Quota exceeded
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+Save storage idb-unavailable (dawn-of-empire-v17): forced quota
+Save storage idb-unavailable (dawn-of-empire-v17:protected): forced quota
+Save storage idb-unavailable (dawn-of-empire-v17): forced quota
+✔ a genuine near-full5MiB legacy raw protected checkpoint migrates encoding only and manual save retries without losing its exact JSON (4542.343373ms)
+✔ a genuine near-full5MiB legacy raw bak checkpoint migrates encoding only and manual save retries without losing its exact JSON (3400.093358ms)
+✔ worker quota compaction supersedes its old raw snapshot/generation and only a fresh job may commit (2756.040179ms)
+✔ explicit protection also retries after encoding-only conversion of an old near-full backup, preserving that backup (2540.64644ms)
+✔ unknown/corrupt managed checkpoints and unrelated values remain byte-identical during attempted compaction (4.00469ms)
+✔ every replacement rechecks the entire raw snapshot and generation after preparing compression (1709.499978ms)
+✔ partial write failure retains every old state exactly; a stale prepared response is never retargeted (2673.108174ms)
+✔ after one own conversion, a changed foreign slot cancels the remaining conversions without replacing newer data (1539.614221ms)
+✔ denied first conversion reports a real failure, invalidates its old job, and only fresh jobs recover after writes resume (5640.568786ms)
+ℹ tests 64
+ℹ suites 0
+ℹ pass 63
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 225785.001932

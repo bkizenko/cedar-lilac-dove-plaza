@@ -5,7 +5,7 @@
  *  Never while food is short, an enemy is near, or another such work is open. */
 import type {Game} from './sim';
 import type {Building} from './types';
-import {ERA_UPGRADE_RULES,eraUpgradeIssue,homeStoreys,maxHomeStoreys} from './buildingFabric';
+import {ERA_UPGRADE_RULES,eraUpgradeIssue,homeStoreys} from './buildingFabric';
 import {houseWallLimits} from './homeFloors';
 import {beginEraUpgrade} from './housing';
 import {MASONRY_RULES,faceBuilding,masonryAgeIssue} from './masonry';
@@ -16,7 +16,7 @@ const R=BETTER_WALLS,FIRST=['townhall','barracks','forge','workshop','smokehouse
 /** What dressed stone is wanted for next, or null. */
 export function wantsFacing(g:Game,team:number):Building|null{
  if(!g.state.forces||masonryAgeIssue(g,team,'dressStone'))return null;
- const age=g.tribe(team).age,rank=(b:Building)=>b.type==='house'?maxHomeStoreys(age)>houseWallLimits.timberFrame&&homeStoreys(b)>=houseWallLimits.timberFrame?0:9:b.type==='warehouse'?1:b.type==='townhall'?2:9;
+ const rank=(b:Building)=>b.type==='house'?homeStoreys(b)>=houseWallLimits.timberFrame?0:9:b.type==='warehouse'?1:b.type==='townhall'?2:9;
  return g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.faced&&!b.renovation&&!b.repair&&g.finished(b)&&rank(b)<9).sort((a,b)=>rank(a)-rank(b)||a.id-b.id)[0]??null;
 }
 export function planBetterWalls(g:Game,team:number):boolean{

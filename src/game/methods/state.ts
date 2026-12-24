@@ -10,9 +10,11 @@ import {METHOD_RULES} from './schema';
 import {methodDef,isRootMethod} from './defs';
 import {LADDER_E_METHOD_IDS} from './defs-industrial';
 import {LADDER_F_METHOD_IDS} from './defs-electric';
+import {LADDER_G_METHOD_IDS} from './defs-future';
 import {skillsEnabled,unitRecord} from '../skillRuntime';
 import {entryMastery,type SkillId} from '../skills';
 import {isDependent} from '../settlement';
+import {serviceOn} from '../ages/serving';
 import {registerMethodTransferModifier,unregisterMethodTransferModifier,transferModifiers} from './transferRegistry';
 
 /** Insight channels and the highest insight each can give (DESIGN 2.5). Captives and adopted communities add holders directly. */
@@ -44,7 +46,7 @@ export const stageWorks=(s:MethodStage)=>s==='working'||s==='refined';
 export const methodWorking=(g:Game,team:number,id:string)=>stageWorks(methodStage(g,team,id));
 /** At least one parent is working: the method is adjacent to what this society already does. */
 /** Ladder E rows exist only in ladder E worlds: elsewhere they are never adjacent, so nobody gains insight in them, is offered them or counts them. */
-export const methodInWorld=(g:Pick<Game,'state'>,id:string)=>(g.state.ladderE===1||!LADDER_E_METHOD_IDS.has(id))&&(g.state.ladderF===1||!LADDER_F_METHOD_IDS.has(id));
+export const methodInWorld=(g:Pick<Game,'state'>,id:string)=>(g.state.ladderE===1||!LADDER_E_METHOD_IDS.has(id))&&(g.state.ladderF===1||!LADDER_F_METHOD_IDS.has(id))&&(g.state.ladderG===1||!LADDER_G_METHOD_IDS.has(id));
 export function methodAdjacent(g:Game,team:number,id:string){const d=methodDef(id);return !!d&&methodInWorld(g,id)&&d.parents.some(p=>methodWorking(g,team,p))&&methodGround(g,team,d);}
 /** A later craft leans on the tools and habits of the time just before it, not on its one parent alone: nobody goes from a charcoal
  * heap to gunpowder. It asks for a few known crafts of the era before it or later (none for the first). */
@@ -79,6 +81,7 @@ export function methodTransferFactor(g:Game,ctx:MethodTransferContext):number{
 export function grantMethodInsight(g:Game,team:number,id:string,amount:number,channel:MethodChannel,prov?:Omit<KnowledgeProvenance,'kind'>):number{
  if(!methodsOn(g)||!(amount>0))return 0;const m=ensureMethodRecord(g,team,id);if(!m||stageWorks(m.stage))return 0;
  const from=prov?.sourceTeam;if(from!==undefined&&from!==team){amount*=methodTransferFactor(g,{fromTeam:from,toTeam:team,methodId:id,channel});if(!(amount>0))return 0;}
+ if(channel==='practice'&&serviceOn(g,team,'lendBooks'))amount*=1.25; // anyone may read what others found out
  const cap=METHOD_CHANNELS[channel],before=m.insight;if(before>=cap)return 0;
  m.insight=Math.min(cap,before+amount);m.ceiling=Math.max(m.ceiling,cap);
  if(m.stage==='unknown')m.stage='rumour';

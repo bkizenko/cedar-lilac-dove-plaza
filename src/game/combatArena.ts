@@ -3,6 +3,7 @@ import {AGE_STAT,UNITS} from './constants';
 import {declareSocietyHostility} from './societyRelations';
 import {enableCombatDoctrine,assignFormation,blowWatch,tickFormations} from './combatDoctrine';
 import {formUp} from './formUp';
+import {tickFightCues} from './fightCues';
 import {FORMATION_RULES,type FormationKind} from './formations';
 import type {ArmorState} from './armor';
 import {battleAI,goReady,nearestEnemy,nerveOf,tickBattle} from './battle';
@@ -11,7 +12,7 @@ import type {Dials} from './arenaSettings';
 import {tuneCombat} from './combatTuning';
 import {mulberry32} from './rng';
 
-export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun'] as const;
+export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun','tank'] as const;
 export type Side={type:typeof ARENA_TYPES[number];count:number;formation:FormationKind;armour?:boolean;/** 0 green to 5 hardened */skill?:number;/** a second company standing behind the first */back?:{type:typeof ARENA_TYPES[number];count:number}};
 export const GROUNDS=['flat','hill','wood','ford','wall'] as const;
 export type Ground=typeof GROUNDS[number];
@@ -152,7 +153,7 @@ export function advanceMatch(m:Match,dt=STEP){
   u.vx=u.vz=0;
   if(!battleAI(g,u,dt))g.combatAI(u,dt);
  }
- g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);g.updateProjectiles(dt);
+ g.separate(dt);tickFormations(g,dt);tickBattle(g,dt);tickFightCues(g);g.updateProjectiles(dt);
  const before=Math.floor(m.steps/10+1e-6);m.ticks++;m.steps=dt===STEP?m.steps+1:m.steps+dt/STEP;
  if(Math.floor(m.steps/10+1e-6)>before)review(m);
  const west=standing(a),east=standing(b);

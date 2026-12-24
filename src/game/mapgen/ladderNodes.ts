@@ -7,6 +7,7 @@ import {LADDER_B_RULES as RB} from '../ladder/ladderB';
 import {LADDER_C_RULES as RC} from '../ladder/ladderC';
 import {LADDER_D_RULES as RD} from '../ladder/ladderD';
 import {LADDER_E_RULES as RE} from '../ladder/ladderE';
+import {FUTURE_GROUND as FG} from '../eras/ages';
 
 export type LodeContext={seed:number;size:number;waterY:number;height:(x:number,z:number)=>number;camps:{x:number;z:number;team:number}[];taken:{x:number;z:number}[];firstId:number;/** Standing trees (optional): pitch pine stands prefer to sit in woodland. */trees?:{x:number;z:number}[]};
 export type LodePlacement={nodes:ResourceNode[];nextId:number;sites:{kind:LodeKind;x:number;z:number}[]};
@@ -16,6 +17,7 @@ const stream=(seed:number,salt:number)=>{let s=ladderHash(seed,salt)||1;return()
 export function lodeSiteCount(kind:LodeKind,size:number){
  const km2=(size/1000)**2;
  if(kind==='gold')return Math.min(GOLD_RULES.maxSites,Math.max(GOLD_RULES.minSites,Math.round(km2*GOLD_RULES.sitesPerKm2)));
+ if(kind==='oil'||kind==='uranium')return Math.min(FG.max,Math.max(FG.min[kind],Math.round(km2*FG.perKm2[kind])));
  if(kind==='coal')return Math.min(RE.maxPerKind,Math.max(RE.min[kind],Math.round(km2*RE.perKm2[kind])));
  if(kind==='alum'||kind==='sand'||kind==='gall')return Math.min(RD.maxPerKind,Math.max(RD.min[kind],Math.round(km2*RD.perKm2[kind])));
  if(kind==='woad'||kind==='murex'||kind==='marble')return Math.min(RC.maxPerKind,Math.max(RC.min[kind],Math.round(km2*RC.perKm2[kind])));
@@ -203,6 +205,31 @@ export function placeLadderLodesE(ctx:LodeContext):LodePlacement{
     }
    }
    if(sites.length>=want)break;
+  }
+ }
+ return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};
+}
+
+/** The ages after Electric: oil seeps in low country, uranium veins in high country, both well apart, so they fall to few. Own seeded streams; called after everything else. */
+export function placeSeams(ctx:LodeContext):LodePlacement{
+ const {seed,size,waterY,height,camps}=ctx,half=size/2-40,nodes:ResourceNode[]=[],sites:LodePlacement['sites']=[];let id=ctx.firstId;
+ const player=camps.find(c=>c.team===0)||camps[0]||{x:0,z:0,team:0},avoid=Math.max(60,size*FG.avoid),spacing=size*.24;
+ const clearOf=(x:number,z:number,r:number)=>!ctx.taken.some(p=>Math.hypot(p.x-x,p.z-z)<r)&&!nodes.some(p=>Math.hypot(p.x-x,p.z-z)<r);
+ const grade=(x:number,z:number)=>Math.max(Math.abs(height(x+3,z)-height(x-3,z)),Math.abs(height(x,z+3)-height(x,z-3)))/6;
+ for(const [ki,kind] of (['oil','uranium'] as const).entries()){
+  const rand=stream(seed,0x0117+ki*31),want=lodeSiteCount(kind,size);
+  for(let site=0;site<want;site++){
+   let best:{x:number;z:number;s:number}|null=null;
+   for(const loose of [false,true]){for(let tries=0;tries<500;tries++){
+    const x=(rand()-.5)*2*half,z=(rand()-.5)*2*half,h=height(x,z)-waterY;if(h<(loose?1:1.5)||grade(x,z)>(loose?.6:.4)||!clearOf(x,z,12))continue;
+    if(Math.hypot(x-player.x,z-player.z)<(loose?60:avoid)||sites.some(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<(loose?90:spacing)))continue;
+    const high=Math.min(1,h/30),s=(kind==='oil'?1-high:high)*.6+rand()*.5;if(!best||s>best.s)best={x,z,s};
+   }if(best)break;}
+   if(!best)break;sites.push({kind,x:best.x,z:best.z});const [lo,hi]=FG.amount[kind];
+   for(let k=0,t=0;k<FG.nodes[kind]&&t<80;t++){
+    const a=rand()*Math.PI*2,d=3+Math.sqrt(rand())*6,x=best.x+Math.cos(a)*d,z=best.z+Math.sin(a)*d;if(height(x,z)-waterY<.8||!clearOf(x,z,3.2))continue;
+    const amount=lo+Math.floor(rand()*(hi-lo+1));nodes.push({id:id++,kind,x,z,y:height(x,z),amount,maxAmt:amount,regenT:0,rich:.9+rand()*.3,scale:.8+rand()*.3});k++;
+   }
   }
  }
  return{nodes,nextId:nodes.reduce((m,n)=>Math.max(m,n.id+1),ctx.firstId),sites};

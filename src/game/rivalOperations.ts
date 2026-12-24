@@ -131,14 +131,14 @@ export function dispatchRivalOperation(g:Game,team:number,reserve:number){
 function riflemanEquip(g:Game,team:number,u:Unit):boolean{
  const t=g.tribe(team);if(g.state.ladderE!==1)return false;
  const mine=g.state.units.filter(x=>x.team===team&&x.hp>0),guns=mine.filter(x=>x.type==='fieldGun').length,riflemen=mine.filter(x=>x.type==='rifleman').length;
- const kinds:('fieldGun'|'rifleman')[]=guns*4<riflemen+1?['fieldGun','rifleman']:['rifleman','fieldGun'];
+ const kinds:('tank'|'fieldGun'|'rifleman')[]=[...(g.state.ladderG===1?['tank' as const]:[]),...(guns*4<riflemen+1?['fieldGun','rifleman'] as const:['rifleman','fieldGun'] as const)];
  for(const kind of kinds){
   if(unitEraIssue(g,kind,team))continue;
   const d=UNITS[kind];if(t.iron<(d.iron??0)+4||t.wood<d.wood+20||unitItemShortfall(g,team,kind))continue;
   const lots=planFoodWithdrawal(g,team,d.food);if(!lots||!commitFoodWithdrawal(g,team,lots))continue;
   t.iron-=d.iron??0;t.wood-=d.wood;spendUnitItems(g,team,kind);
-  u.type=kind;u.militia=true;u.range=d.range;u.dmg=d.dmg*AGE_STAT[Math.min(AGE_STAT.length-1,t.age)];u.rof=d.rof;
-  u.workReason=kind==='fieldGun'?'Crews a field gun from a real gun, powder and iron — ready to defend':'Trained as a rifleman from real rifles, powder and iron — ready to defend';return true;
+  u.type=kind;u.militia=true;if(kind==='tank'){u.maxHp=d.hp;u.hp=d.hp;u.speed=d.speed;u.r=d.r;}u.range=d.range;u.dmg=d.dmg*AGE_STAT[Math.min(AGE_STAT.length-1,t.age)];u.rof=d.rof;
+  u.workReason=kind==='tank'?'Drives a tank: ready to defend while there is fuel':kind==='fieldGun'?'Crews a field gun from a real gun, powder and iron — ready to defend':'Trained as a rifleman from real rifles, powder and iron — ready to defend';return true;
  }
  return false;
 }

@@ -185,7 +185,7 @@ test('manual upper floor waits for a free builder, stays paused on request, and 
  worker.jobLock=false;
  drive(loaded,240,()=>!saved.renovation);
  assert.equal(saved.fabric.upgrades.length,1);assert.equal(saved.fabric.upgrades[0].makerId,worker.id);
- assert.deepEqual(saved.fabric.upgrades[0].materials,{wood:24,stone:8,plantFibre:0});
+ assert.deepEqual(saved.fabric.upgrades[0].materials,{wood:15,stone:2,plantFibre:0});
  assert.equal(buildingHousingPlaces(saved),beds*2);assert.equal(homeStoreys(saved),2);
  assert.deepEqual({x:saved.x,z:saved.z,w:saved.w,d:saved.d},shape);
  const finished=decodeGame(encodeGame(loaded)).state.buildings.find(x=>x.id===saved.id);

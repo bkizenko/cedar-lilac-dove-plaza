@@ -1,0 +1,17 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/pack-species-custody.test.mjs
+
+{"species":"donkey","capacity":84,"baseCapacity":28,"delivered":60,"harnessWood":4,"feedPaid":0.24,"waterPaid":0.08}
+{"species":"ox","capacity":100.8,"baseCapacity":28,"delivered":60,"harnessWood":8,"feedPaid":0.48,"waterPaid":0.16}
+✔ paid stable training preserves donkey identity, carrying, care and strict saves (12050.206911ms)
+✔ paid stable training preserves ox identity, carrying, care and strict saves (10322.146336ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28119.817334

@@ -52,7 +52,7 @@ const bestFirst=(cls:WorkToolClass)=>WORK_TOOL_IDS.filter(id=>WORK_TOOLS[id].cls
 // Actual hard mineral nodes use a pick; brine, sand and plant/shell
 // collections do not. Retain the existing bare-hand ore pace, not the extra
 // surface-stone penalty, and apply the same finite issued tool to every team.
-const HARD_MINERAL_NODES=new Set(['stone','copper','iron','gold','tin','silverLead','coal','marble']);
+const HARD_MINERAL_NODES=new Set(['stone','copper','iron','gold','tin','silverLead','coal','marble','uranium']);
 export function toolClassFor(t:string,node:{kind?:string;type?:string}|null|undefined):WorkToolClass|null{
   if(node&&(node.type==='dock'||node.kind==='fish'))return 'fishing';
   if(t==='wood'&&node?.kind==='tree')return 'axe';

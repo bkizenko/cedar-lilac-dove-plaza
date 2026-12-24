@@ -1,19 +1,25 @@
 /** Buildings of the Iron, Classical and Medieval ages: one table for cost, look, card and use. Every one works through the ordinary batch system
  *  (goods in, one worker, then goods out or a timed service), so the player, Auto and every rival use them by the same rules.
  *  This file imports nothing at runtime: constants.ts, the drawing code and the menus all read it. */
-export type AgeCategory='Village'|'Food'|'Industry'|'Defense';
-export type AgeBuildingDef={name:string;w:number;d:number;food:number;wood:number;stone:number;copper?:number;iron?:number;pop:number;hp:number;age:number;/** at most two short lines */hint:string;
- build:number;/** an existing building whose drawing it borrows */look:string;category:AgeCategory;slots:number;/** wheels, walls and heat: which slope class it stands like */slope:'workshop'|'storage'|'civic'};
-/** Footprints of the buildings whose drawings are borrowed (kept equal, so a borrowed drawing always fits). */
-const SIZE:Record<string,readonly [number,number]>={forge:[6.4,6],smokehouse:[4,4],workshop:[5.4,4.8],warehouse:[6.6,6],barracks:[8.8,8.2],fibreWorkshop:[4,4],market:[7.4,7],temple:[8.4,8],university:[10,8.6],watchtower:[4.6,4.6],stables:[8.4,8],greatCistern:[7,7],kiln:[4,4]};
-const D=(name:string,cost:{food?:number;wood:number;stone:number;copper?:number;iron?:number},hp:number,age:number,build:number,look:string,category:AgeCategory,slots:number,slope:AgeBuildingDef['slope'],hint:string):AgeBuildingDef=>
- ({name,w:SIZE[look][0],d:SIZE[look][1],food:0,...cost,pop:0,hp,age,hint,build,look,category,slots,slope});
+import {define as D,type AgeBuildingDef,type AgeCategory} from './define';
+export type {AgeBuildingDef,AgeCategory} from './define';
+import {FUTURE_BUILDINGS} from '../eras/ages';
+import {ELECTRIC_ERA_SERVICES} from '../eras/electric/table';
+import {ATOMIC_SERVICES} from '../eras/atomic/table';
+import {INFORMATION_SERVICES} from '../eras/information/table';
+import {SOLAR_SERVICES} from '../eras/solar/table';
+import {RENAISSANCE_BUILDINGS,RENAISSANCE_SERVICES} from '../eras/renaissance/table';
+import {INDUSTRIAL_BUILDINGS,INDUSTRIAL_SERVICES} from '../eras/industrial/table';
 export const AGE_BUILDINGS={
+ // No age of its own: opened by written lists (methods/defs-eras.ts)
+ tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
+ // No age of its own: opened by a pump that pays (eras/steam)
+ pumpHouse:D('Pump house',{wood:50,stone:60,iron:12},420,1,30,'forge','Industry',1,'workshop','A steam pump beside a flooded pit. It burns the coal seam next to it and smokes.'),
  // Iron
  bloomery:D('Bloomery yard',{wood:40,stone:50},340,2,26,'forge','Industry',2,'workshop','Smelts three loads of iron ore in one fire. Takes less charcoal and time than the forge.'),
  smithy:D('Smithy',{wood:50,stone:30},340,2,24,'workshop','Industry',1,'workshop','Forges nails and iron tools. Nails make building work a quarter faster.'),
  saltworks:D('Saltworks',{wood:36,stone:14},260,2,20,'smokehouse','Food',2,'workshop','Boils salt, then salts fish and meat. Salted food keeps, whatever the weather.'),
- wheelwright:D('Wheelwright',{wood:50,stone:8},280,2,22,'workshop','Industry',1,'workshop','Fits iron tyres to carts and sleds. Loaded ones go a quarter faster.'),
+ wheelwright:D('Wheelwright',{wood:50,stone:8},280,2,22,'workshop','Industry',1,'workshop','Fits iron tyres, so loaded carts go a quarter faster. Later builds heavy ploughs for wet ground.'),
  raisedGranary:D('Raised granary',{wood:56,stone:8},260,2,20,'warehouse','Food',1,'storage','Room for 400 food off the damp ground. Grain that is turned here hardly rots.'),
  mootHall:D('Moot hall',{wood:70,stone:20},420,2,26,'barracks','Village',1,'civic','People gather here by the fire and settle quarrels. Calms unrest.'),
  weavingHall:D('Weaving hall',{wood:54,stone:6},280,2,22,'workshop','Industry',2,'workshop','Standing looms weave four times the cloth in one go. Takes plant or wool yarn.'),
@@ -36,6 +42,10 @@ export const AGE_BUILDINGS={
  titheBarn:D('Great barn',{wood:130,stone:60},480,4,32,'warehouse','Food',1,'storage','Room for 1200 food under one roof. Well stacked, everything in it keeps longer.'),
  blastForge:D('Blast forge',{wood:80,stone:140,iron:6},460,4,34,'forge','Industry',2,'workshop','Great bellows melt a huge load of ore straight to iron. Also turns iron into steel.'),
  armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
+ // Electric to Solar, one folder to an age (src/game/eras)
+ ...FUTURE_BUILDINGS,
+ ...RENAISSANCE_BUILDINGS,
+ ...INDUSTRIAL_BUILDINGS,
 } as const satisfies Record<string,AgeBuildingDef>;
 export type AgeBldType=keyof typeof AGE_BUILDINGS;
 export const AGE_TYPES=Object.keys(AGE_BUILDINGS) as AgeBldType[];
@@ -66,6 +76,9 @@ export const AGE_SERVICES={
  hostTraders:{type:'inn',seconds:300,gives:'trade offers come a third more often, and partners trade more'},
  keepWatch:{type:'bellTower',seconds:300,gives:'fires within 70 m burn far slower'},
  stackBarn:{type:'titheBarn',seconds:600,gives:'food kept here rots 40% slower'},
+ ...ELECTRIC_ERA_SERVICES,...ATOMIC_SERVICES,...INFORMATION_SERVICES,...SOLAR_SERVICES,
+ ...RENAISSANCE_SERVICES,
+ ...INDUSTRIAL_SERVICES,
 } as const satisfies Record<string,AgeService>;
 export type AgeServiceId=keyof typeof AGE_SERVICES;
 export const isAgeService=(r:string):r is AgeServiceId=>Object.hasOwn(AGE_SERVICES,r);
