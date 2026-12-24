@@ -1,0 +1,37 @@
+typecheck	ok
+saved-worlds.test.mjs	FAILED
+save-checkpoint.test.mjs	FAILED
+new-world-never-stuck.test.mjs	ok	# pass 2
+save-roundtrip-legacy.test.mjs	ok	# pass 8
+save-always-opens.test.mjs	FAILED
+save-always-opens.test.mjs	not ok 3 - three such bridges: refused by the strict check, opened for the player
+save-always-opens.test.mjs	  ---
+save-always-opens.test.mjs	  duration_ms: 90287.194729
+save-always-opens.test.mjs	  type: 'test'
+save-always-opens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:18:49'
+save-always-opens.test.mjs	  failureType: 'testCodeFailure'
+save-always-opens.test.mjs	  error: 'Save is damaged or incompatible (validHousingState). The current village was not changed.'
+save-always-opens.test.mjs	  code: 'ERR_TEST_FAILURE'
+save-always-opens.test.mjs	  name: 'SaveRejection'
+save-always-opens.test.mjs	  stack: |-
+save-always-opens.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:269:9)
+save-always-opens.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:496:28)
+save-always-opens.test.mjs	    readPayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1219:14)
+save-always-opens.test.mjs	    openGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1233:60)
+save-always-opens.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-always-opens.test.mjs:21:10)
+tmp-saves.test.mjs	FAILED
+tmp-saves.test.mjs	not ok 1 - villages saved by the older version open and save again
+tmp-saves.test.mjs	  ---
+tmp-saves.test.mjs	  duration_ms: 175297.945257
+tmp-saves.test.mjs	  type: 'test'
+tmp-saves.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tmp-saves.test.mjs:3:1'
+tmp-saves.test.mjs	  failureType: 'testCodeFailure'
+tmp-saves.test.mjs	  error: |-
+tmp-saves.test.mjs	    Expected values to be strictly deep-equal:
+tmp-saves.test.mjs	    + actual - expected
+tmp-saves.test.mjs	    
+tmp-saves.test.mjs	    + {
+tmp-saves.test.mjs	    +   'strict !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…': 1
+tmp-saves.test.mjs	    + }
+tmp-saves.test.mjs	    - {}
+tmp-saves.test.mjs	    
