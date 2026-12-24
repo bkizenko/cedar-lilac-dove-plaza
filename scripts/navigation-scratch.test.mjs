@@ -47,6 +47,24 @@ test('route retries preserve slope detours, tie order and exhausted budgets',()=
  }
 });
 
+test('sifting an uneven frontier preserves tied routes and the last allowed expansion',()=>{
+ // Two offset fences give equal-cost alternatives. These exact paths and
+ // minimum budgets come from the original bounds-checked binary heap.
+ const grid=new Uint8Array(49).fill(1),slope=new Uint8Array(49).fill(1);
+ for(const id of [9,16,23,25,32,39])grid[id]=0;
+ for(const id of [3,4,5,31,38,45])slope[id]=4;
+ for(const [start,goal,grades,budget,path] of [
+  [21,27,undefined,20,[29,30,31,24,17,18,19,27]],
+  [0,48,slope,40,[1,2,3,11,19,26,33,40,48]],
+  [0,48,undefined,16,[8,15,22,29,37,45,46,47,48]],
+  [24,47,slope,8,[17,18,19,26,33,40,47]],
+  [3,45,slope,44,[11,19,26,33,40,47,46,45]],
+ ]){
+  assert.equal(findPath(grid,7,start,goal,budget-1,grades),null);
+  assert.deepEqual(findPath(grid,7,start,goal,budget,grades),path);
+ }
+});
+
 test('precise travel chains heights on one private body and stops at the first obstruction',()=>{
  const actor=Object.freeze({x:0,y:2,z:0,r:.9,haulage:'cart',team:2});
  for(const blocked of [1,3,4,5]){
