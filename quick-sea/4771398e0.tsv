@@ -1,0 +1,14 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+boat-selection.test.mjs	ok	# pass 9
+sea-war.test.mjs	ok	# pass 6
+sea-harbour.test.mjs	ok	# pass 4
+naval-fleet.test.mjs	ok	# pass 11
+riverboats.test.mjs	ok	# pass 7
+ways-in.test.mjs	ok	# pass 4
+road-and-shipwright.test.mjs	ok	# pass 10
+water-highway.test.mjs	ok	# pass 5
+age6-inert.test.mjs	ok	# pass 4
+age-iron-buildings.test.mjs	ok	# pass 10
+ships-sections.test.mjs	ok	# pass 6
