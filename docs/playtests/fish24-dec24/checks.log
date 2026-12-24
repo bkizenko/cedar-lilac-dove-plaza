@@ -1,0 +1,243 @@
+TAP version 13
+# (node:53372) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 2.835041
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1147.894542
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1221.658417
+  type: 'test'
+  ...
+# (node:53373) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hungry people aboard an idle boat fish over the side and eat the catch
+ok 4 - hungry people aboard an idle boat fish over the side and eat the catch
+  ---
+  duration_ms: 870.086042
+  type: 'test'
+  ...
+# Subtest: a surveyed fish ground near the boat is a finite stock charged first; surplus is carried home as fish
+ok 5 - a surveyed fish ground near the boat is a finite stock charged first; surplus is carried home as fish
+  ---
+  duration_ms: 651.063792
+  type: 'test'
+  ...
+# Subtest: the helm does not fish while the boat is under way, and a fed moving crew does not stop to fish
+ok 6 - the helm does not fish while the boat is under way, and a fed moving crew does not stop to fish
+  ---
+  duration_ms: 548.606334
+  type: 'test'
+  ...
+# Subtest: no fishing on dry land or with nobody aboard
+ok 7 - no fishing on dry land or with nobody aboard
+  ---
+  duration_ms: 509.705042
+  type: 'test'
+  ...
+# Subtest: a sea exploration party fishes from its boat at sea
+not ok 8 - a sea exploration party fishes from its boat at sea
+  ---
+  duration_ms: 637.008167
+  type: 'test'
+  location: '<repo>/scripts/boat-fishing.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'foraged')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/boat-fishing.test.mjs:33:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:53394) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bank selection matches exhaustive dry ground, connectivity, clearance and distance checks
+ok 9 - bank selection matches exhaustive dry ground, connectivity, clearance and distance checks
+  ---
+  duration_ms: 58.285375
+  type: 'test'
+  ...
+# Subtest: a stationary bank stays selected until the water level or navigation changes
+ok 10 - a stationary bank stays selected until the water level or navigation changes
+  ---
+  duration_ms: 0.300625
+  type: 'test'
+  ...
+# (node:53395) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual dock catches then ordinary bank fishing exhaust one finite stock with one pressure-based rest timer
+ok 11 - actual dock catches then ordinary bank fishing exhaust one finite stock with one pressure-based rest timer
+  ---
+  duration_ms: 1430.798458
+  type: 'test'
+  ...
+# Subtest: dock survey reuses a depleted same-water habitat cell even around a bend beyond the old ten-metre proximity test
+ok 12 - dock survey reuses a depleted same-water habitat cell even around a bend beyond the old ten-metre proximity test
+  ---
+  duration_ms: 560.036291
+  type: 'test'
+  ...
+# Subtest: separate ponds occupying one map cell retain independent finite ownership
+ok 13 - separate ponds occupying one map cell retain independent finite ownership
+  ---
+  duration_ms: 518.849
+  type: 'test'
+  ...
+# (node:53407) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fully exhausted stressed fish stock recovers through two real seasonal years of rest without crediting village food
+ok 14 - a fully exhausted stressed fish stock recovers through two real seasonal years of rest without crediting village food
+  ---
+  duration_ms: 1413.21925
+  type: 'test'
+  ...
+# Subtest: winter drought resting estimate is slower and remains a conservative finite first-catch bound
+ok 15 - winter drought resting estimate is slower and remains a conservative finite first-catch bound
+  ---
+  duration_ms: 0.568834
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":16,"size":1040,"source":{"x":-0.4775490946583858,"z":-83.4718915494547,"water":0.6681509399875005},"bank":{"x":-6.482766055981748,"z":-85.95933385982778},"actorId":2980,"initialStock":40,"stockAtSave":37.307644444444435,"payload":3,"delivered":3,"walkedMeters":528.5095729398628,"elapsed":211.59999999999226,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:53410) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+ok 16 - actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 23127.9995
+  type: 'test'
+  ...
+# Subtest: actual V16 coastal bank catch is carried, saved and physically returned before food credit
+not ok 17 - actual V16 coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 24444.5935
+  type: 'test'
+  location: '<repo>/scripts/integrated-bank-fishing.test.mjs:3:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    Returning to village work
+
+    3 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/integrated-bank-fishing.test.mjs:12:65)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# (node:53411) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a nearby bend is fine, a long walk around a barrier costs more, and query order does not matter
+ok 18 - a nearby bend is fine, a long walk around a barrier costs more, and query order does not matter
+  ---
+  duration_ms: 5.643542
+  type: 'test'
+  ...
+# Subtest: both societies prefer a nearby walk, retain the only tree, and reconsider a new crossing
+ok 19 - both societies prefer a nearby walk, retain the only tree, and reconsider a new crossing
+  ---
+  duration_ms: 3956.255875
+  type: 'test'
+  ...
+# Subtest: local walk estimates agree with an independent flood, including corners and map edges
+ok 20 - local walk estimates agree with an independent flood, including corners and map edges
+  ---
+  duration_ms: 43.828084
+  type: 'test'
+  ...
+# (node:53419) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+ok 21 - a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+  ---
+  duration_ms: 3986.304083
+  type: 'test'
+  ...
+# Subtest: legacy, transport, unsafe and disconnected trees retain the ordinary approach
+ok 22 - legacy, transport, unsafe and disconnected trees retain the ordinary approach
+  ---
+  duration_ms: 0.249125
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-123.18679379718836,"z":199.66006883861078,"water":10.17396710190653},"bank":{"x":-117.18157683586499,"z":202.14751114898388},"actorId":3061,"initialStock":41,"stockAtSave":38.31543155555556,"payload":3,"delivered":3,"walkedMeters":730.7167759948152,"elapsed":221.79999999999168,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"coastal","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-64.74188967235386,"z":107.87828685995191,"water":0.42},"bank":{"x":-60.1456955946413,"z":112.47448093766447},"actorId":3061,"initialStock":43,"stockAtSave":40.331005777777776,"payload":3,"delivered":3,"walkedMeters":870.9020126685485,"elapsed":255.89999999998975,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":42,"generation":19,"size":1560,"layout":"continents","source":{"x":-298.2077989578131,"z":378.32711634724683,"water":3.2549997670546227},"bank":{"x":-300.6952412681862,"z":384.3323333085702},"actorId":12937,"initialStock":39,"stockAtSave":36.274153955555555,"payload":3,"delivered":3,"walkedMeters":105.1839940703684,"elapsed":37.50000000000026,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":1,"generation":19,"size":1040,"layout":"pangaea","source":{"x":-133.00044616427306,"z":131.0008134875328,"water":10.42},"bank":{"x":-135.48788847464613,"z":124.99559652620944},"actorId":4330,"initialStock":38,"stockAtSave":35.22522613333334,"payload":3,"delivered":3,"walkedMeters":97.82098255749627,"elapsed":25.900000000000098,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:53435) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+ok 23 - integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 14071.591416
+  type: 'test'
+  ...
+# Subtest: integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+ok 24 - integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 14448.779791
+  type: 'test'
+  ...
+# Subtest: integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+ok 25 - integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 17385.616417
+  type: 'test'
+  ...
+# Subtest: integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+ok 26 - integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 5804.720166
+  type: 'test'
+  ...
+# Subtest: a fishing approach stays fixed while walking and refreshes after navigation changes
+ok 27 - a fishing approach stays fixed while walking and refreshes after navigation changes
+  ---
+  duration_ms: 0.34375
+  type: 'test'
+  ...
+# (node:53565) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached tree districts match the live distance rule, including ties and changed halls
+ok 28 - cached tree districts match the live distance rule, including ties and changed halls
+  ---
+  duration_ms: 4.943792
+  type: 'test'
+  ...
+# Subtest: automatic lumber work follows live marks and halls between board refreshes
+ok 29 - automatic lumber work follows live marks and halls between board refreshes
+  ---
+  duration_ms: 3834.06625
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 27
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 74201.626625
+exit 1

@@ -43,7 +43,20 @@ export function timberDetour(g:Game,u:Unit){
   return (x:number,z:number,direct:number)=>{
     const end=index(x,z);
     if(!grid[start]||!grid[end]||direct>LOCAL_TIMBER_RANGE)return false;
-    const target=centre+end%w-originX+(Math.floor(end/w)-originZ)*span;
+    const dx=end%w-originX,dz=Math.floor(end/w)-originZ;
+    const target=centre+dx+dz*span;
+    // A clear staircase between these cells already proves a short walk.
+    // Take only cardinal steps so a diagonal cannot slip past a blocked corner.
+    if(!steps[target]){
+      const nx=Math.abs(dx),nz=Math.abs(dz),sx=Math.sign(dx),sz=Math.sign(dz)*w;
+      let at=start,ix=0,iz=0;
+      while(at!==end){
+        if((2*ix+1)*nz<(2*iz+1)*nx){at+=sx;ix++;}
+        else {at+=sz;iz++;}
+        if(!grid[at])break;
+      }
+      if(at===end)return false;
+    }
     const limit=Math.max(direct*ROUTE_RULES.ratio,direct+ROUTE_RULES.slackMetres);
     const depth=Math.ceil(limit*Math.SQRT2/cell)+2;
     while(!steps[target]&&head<tail&&steps[queue[head]]<=depth){
