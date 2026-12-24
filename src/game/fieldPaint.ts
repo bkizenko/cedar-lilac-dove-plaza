@@ -1,3 +1,4 @@
+import {reservedPlot} from './plots';
 import type {Game} from './sim.ts';
 import type {Building} from './types.ts';
 import {fieldTopographyIssue} from './plotTopography.ts';
@@ -42,7 +43,7 @@ export function paintStroke(painted:Set<string>,from:{x:number;z:number}|null,to
 type Ctx={buildings:Building[];hard:{x:number;z:number}[]};
 function context(g:Game,i0:number,j0:number,i1:number,j1:number,ignoreId?:number):Ctx{
  const x0=i0*CELL-1,x1=(i1+1)*CELL+1,z0=j0*CELL-1,z1=(j1+1)*CELL+1,m=SITE_PREPARATION_RULES.footprintMarginMetres;
- const buildings=g.state.buildings.filter(b=>{if(b.hp<=0||b.id===ignoreId)return false;const w=b.expansion?.w??b.w,d=b.expansion?.d??b.d;return b.x+w/2+1>x0&&b.x-w/2-1<x1&&b.z+d/2+1>z0&&b.z-d/2-1<z1;});
+ const buildings=g.state.buildings.filter(b=>{if(b.hp<=0||b.id===ignoreId)return false;const {x,z,w,d}=reservedPlot(b);return x+w/2+1>x0&&x-w/2-1<x1&&z+d/2+1>z0&&z-d/2-1<z1;});
  const hard=g.state.stones.filter(n=>n.amount>0&&n.maxAmt>SITE_PREPARATION_RULES.maximumLooseStoneStock&&n.x>x0-m&&n.x<x1+m&&n.z>z0-m&&n.z<z1+m);
  return{buildings,hard};
 }
@@ -65,8 +66,8 @@ function cellIssue(g:Game,x:number,z:number,team:number,ctx:Ctx):string|null{
    }
    continue;
   }
-  const w=b.expansion?.w??b.w,d=b.expansion?.d??b.d;
-  if(Math.abs(b.x-x)<(w+CELL)/2+gap&&Math.abs(b.z-z)<(d+CELL)/2+gap)return 'Too close to another building';
+  const o=reservedPlot(b),{w,d}=o;
+  if(Math.abs(o.x-x)<(w+CELL)/2+gap&&Math.abs(o.z-z)<(d+CELL)/2+gap)return 'Too close to another building';
  }
  for(const n of ctx.hard)if(Math.abs(n.x-x)<h+SITE_PREPARATION_RULES.footprintMarginMetres&&Math.abs(n.z-z)<h+SITE_PREPARATION_RULES.footprintMarginMetres)return 'A substantial stone outcrop needs a different site or deliberate excavation';
  return fieldTopographyIssue(g,{x,z,w:CELL,d:CELL},terrainV2(g)&&(!terrainV3(g)||team===0)?TERRACE_CLIFF_GRADE:undefined);

@@ -1,4 +1,5 @@
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
+import {reservedPlot} from './plots';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
 import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
@@ -510,6 +511,8 @@ export class Engine {
   wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??0:this.wallGates?.ring??1;}
   setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
+  /** Show on the ground what keeps a building from growing: the ground it wants, and what stands on it. */
+  showGrowth(blockers:readonly {x:number;z:number;w:number;d:number}[],to:{x:number;z:number;w:number;d:number}|null){this.view.setGrowHint?.(blockers.length?blockers:[],to);}
   /** Road tool: drag from place to place, or click several places and lay it. Preview and order read one plan. */
   roadMode=false;/** the next click takes a road up instead */roadRemoving=false;roadStops:{x:number;z:number}[]=[];drawnRoad:DrawnRoad|null=null;private roadPress:{x:number;z:number;px:number;py:number}|null=null;private nextRoadAt=0;
   setRoadMode(on:boolean){
@@ -1436,7 +1439,7 @@ export class Engine {
     const type = this.game.state.placing;
     if (!type) {
       const b=this.game.state.selBld;
-      if(b?.expansion){this.view.setGhost(b.type,b.x,b.z,b.y,true,undefined,null,b.expansion);return;}
+      if(b?.expansion){const o=reservedPlot(b);this.view.setGhost(b.type,o.x,o.z,b.y,true,undefined,null,b.expansion);return;}
       this.view.setGhost(null, 0, 0, 0, false);
       return;
     }

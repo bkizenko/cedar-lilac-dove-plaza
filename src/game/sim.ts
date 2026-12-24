@@ -205,8 +205,9 @@ import {difficulty} from './difficulty';
 import {manageRivalFields,findRivalFarmSpot} from './rivalFarming';
 import {fieldTerrain} from './fieldTerrain';
 import {fieldWorkStep} from './fieldWork';
+import {tickGrowth} from './biggerTaller';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
-import {plotArea,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
+import {plotArea,reservedPlot,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
 import {ancientSiteYield} from './discovery';
 import {developRivalPlots,developRivalForestry} from './rivalDevelopment';
 import {localEscapeStep} from './localEscape';
@@ -1656,7 +1657,7 @@ export class Game {
       {const hw=d.w/2+clearance,hd=d.d/2+clearance; // PERF1: no spread array per probe
       const blocks=(list:readonly {amount:number;x:number;z:number}[])=>scanNodesIn(list,x-hw,x+hw,z-hd,z+hd,n=>n.amount>0&&Math.abs(n.x-x)<hw&&Math.abs(n.z-z)<hd&&!prep?.clearable.includes(n as never));
       if(blocks(this.state.trees)||blocks(this.state.stones)||blocks(this.state.forage))return "Clear resources from the plot first";}
-      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;return Math.abs(b.x-x)<((b.expansion?.w??b.w)+d.w)/2+gap&&Math.abs(b.z-z)<((b.expansion?.d??b.d)+d.d)/2+gap;}))return "Too close to another building";
+      if(this.state.buildings.some(b=>{if(b.id===ignoreId||b.hp<=0)return false;const gap=type==='farm'&&b.team===_team?(b.type==='farm'?-1e-6:0):clearance;const o=reservedPlot(b);return Math.abs(o.x-x)<(o.w+d.w)/2+gap&&Math.abs(o.z-z)<(o.d+d.d)/2+gap;}))return "Too close to another building";
       if(type==="farm")return fieldTopographyIssue(this,{x,z,w:d.w,d:d.d},terrainV2(this)&&(!terrainV3(this)||_team===0)?TERRACE_CLIFF_GRADE:undefined);
       if(compactGrainSite)return null;
     }
@@ -1677,8 +1678,8 @@ export class Game {
     for (const b of this.state.buildings) {
       // Physical footprints exist for every society, independently of player fog.
       if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
-      const factor=b.expansion?.5:.42,apron=b.expansion?1:0;
-      if (Math.abs(b.x - x) < ((b.expansion?.w??b.w) + d.w) * factor+apron && Math.abs(b.z - z) < ((b.expansion?.d??b.d) + d.d) * factor+apron) {
+      const factor=b.expansion?.5:.42,apron=b.expansion?1:0,o=reservedPlot(b);
+      if (Math.abs(o.x - x) < (o.w + d.w) * factor+apron && Math.abs(o.z - z) < (o.d + d.d) * factor+apron) {
         if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
         return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
@@ -1732,7 +1733,7 @@ export class Game {
     for (const b of this.state.buildings) {
       if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
       if (fence.includes(type) && fence.includes(b.type)) continue;
-      const gx = Math.abs(b.x - x) - ((b.expansion?.w ?? b.w) + d.w) * 0.4, gz = Math.abs(b.z - z) - ((b.expansion?.d ?? b.d) + d.d) * 0.4;
+      const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
       if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     }
     return null;
@@ -7025,7 +7026,7 @@ export class Game {
         }
         reconcileTreeWorkers(this);
         shareLocalTransport(this);
-        fundConstructionPlans(this);
+        fundConstructionPlans(this);tickGrowth(this);
         reviewSitePreparations(this);
         tickGates(this);
         if(this.state.walkDirty)this.rebuildWalk();

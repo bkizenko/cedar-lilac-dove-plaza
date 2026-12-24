@@ -4,6 +4,7 @@ import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
 import type {HousingMaterials,HousingRenovation} from './housingTypes';
 import {BUILDINGS} from './constants';
+import {reservedPlot} from './plots';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
 export const ERA_UPGRADE_RULES={version:1,maximumCompletions:2,durabilityFraction:.15,rebuild:{wood:24,stone:8,plantFibre:0,workSeconds:48},extend:{wood:48,stone:16,plantFibre:0,workSeconds:96},clearanceMetres:.5} as const;
 /** Plots, ports, defences and landscape works keep their own upgrade contracts. */
@@ -32,7 +33,7 @@ export function fabricMaximumHp(f:BuildingFabric){return f.baseMaxHp*(1+f.upgrad
 /** Plain presentation data only; no runtime scene dependency, mutation or migration. */
 export function fabricContext(b:Building){const f=b.fabric;if(!f)return undefined;let built={era:f.built.era,wealth:f.built.wealth};let extensions:{era:number}[]=[];for(const u of f.upgrades){if(u.mode==='rebuild'){built={era:u.targetEra,wealth:built.wealth};extensions=[];}else extensions.push({era:u.targetEra});}return{eraMode:'fixed' as const,built,extensions};}
 export function eraUpgradeBenefits(b:Building){return{completed:b.fabric?.upgrades.length??0,repairableMaximumHp:b.maxHp,currentHp:b.hp,durabilityFraction:(b.fabric?.upgrades.length??0)*ERA_UPGRADE_RULES.durabilityFraction};}
-export function reservedBuildingFootprint(b:Building):FabricRect{return b.renovation?.mode==='extend'&&b.renovation.eraChange?b.renovation.eraChange.target:{x:b.x,z:b.z,w:b.expansion?.w??b.w,d:b.expansion?.d??b.d};}
+export function reservedBuildingFootprint(b:Building):FabricRect{return b.renovation?.mode==='extend'&&b.renovation.eraChange?b.renovation.eraChange.target:reservedPlot(b);}
 export function rectanglesOverlap(a:FabricRect,b:FabricRect,clearance=0){return Math.abs(a.x-b.x)<(a.w+b.w)/2+clearance&&Math.abs(a.z-b.z)<(a.d+b.d)/2+clearance;}
 const rect=(b:Building):FabricRect=>({x:b.x,z:b.z,w:b.w,d:b.d});
 const sameRect=(a:FabricRect,b:FabricRect)=>['x','z','w','d'].every(k=>Math.abs(a[k as keyof FabricRect]-b[k as keyof FabricRect])<1e-7);

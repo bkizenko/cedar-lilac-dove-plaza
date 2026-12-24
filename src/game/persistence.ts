@@ -74,6 +74,7 @@ import {validOrders} from './batchOrders';
 import {validSkillModel} from './skillRuntime';
 import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
+import {sanitizeGrowth} from './biggerTaller';
 import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
 import {validHenState} from './hens';
@@ -992,6 +993,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     if(expandablePlot(b.type)&&!validPlot(b.type,b))fail("expandablePlot(b.type)&&!validPlot(b.type,b)");
     if (b.build < 0 || b.build > 1) fail("b.build < 0 || b.build > 1");
     if(b.expansion!==undefined){const e=b.expansion;if(!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||e.d<b.d||(e.w===b.w&&e.d===b.d)||!num(e.progress)||e.progress<0||e.progress>1||typeof e.paid!=="boolean"||(!e.paid&&e.progress!==0))fail("!obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…");}
+    if(b.expansion&&(b.expansion.x!==undefined||b.expansion.z!==undefined)){const e=b.expansion;if(!num(e.x)||!num(e.z)||Math.abs(e.x!-b.x)>(e.w-b.w)/2+1e-6||Math.abs(e.z!-b.z)>(e.d-b.d)/2+1e-6)fail('Extension lies away from its building');}
     if(b.expansion&&(!validExpansionPosts(b,b.expansion)||(b.expansion.posts&&s.forces?.aisled!==1)))fail('Invalid extension posts');
     if(b.expansion?.reserved!==undefined){
       const e=b.expansion,r=e.reserved,quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts});
@@ -1172,7 +1174,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if (d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length > 20000 ||
     d.chopMarks.some((id: unknown) => !Number.isSafeInteger(id)))) fail("d.chopMarks !== undefined && (!Array.isArray(d.chopMarks) || d.chopMarks.length …");
   // Optional extension records (state.methods, state.realm, boat planId, ...): repaired or dropped, never a reason to refuse the save.
-  runStateSanitizers(s);
+  runStateSanitizers(s);sanitizeGrowth(s);
   return {d,s};
 }
 /** Full serialized-schema/reference validation without regenerating terrain or

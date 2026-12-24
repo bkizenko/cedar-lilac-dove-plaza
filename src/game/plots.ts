@@ -28,6 +28,8 @@ export function plotArea(b:Pick<Building,'type'|'w'|'d'>&{shape?:FieldShape}){
  const base=BUILDINGS[b.type];
  return expandablePlot(b.type)?Math.max(1,Math.round(b.w*b.d/(base.w*base.d)*1e6)/1e6):1;
 }
+/** The ground a building holds, with an extension that is on its way. An extension may grow to one side: its middle is then its own. */
+export function reservedPlot(b:Pick<Building,'x'|'z'|'w'|'d'|'expansion'>){const e=b.expansion;return e?{x:e.x??b.x,z:e.z??b.z,w:e.w,d:e.d}:{x:b.x,z:b.z,w:b.w,d:b.d};}
 export const PLOT_DRAG_RULES={minimumPointerPixels:8,minimumWorldMeters:2} as const;
 export function plotDragIntent(start:{x:number;y:number}|null,pointer:{x:number;y:number},a:{x:number;z:number},b:{x:number;z:number}){
  return !!start&&Math.hypot(pointer.x-start.x,pointer.y-start.y)>=PLOT_DRAG_RULES.minimumPointerPixels&&Math.hypot(b.x-a.x,b.z-a.z)>PLOT_DRAG_RULES.minimumWorldMeters;

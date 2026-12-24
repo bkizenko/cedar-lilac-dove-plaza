@@ -2282,6 +2282,7 @@ export class WorldView {
     this.fibreWork?.sync(game,this.camera.position,this.shadowsEnabled&&this.quality!=='low');
     if(!this.irrigationLayer&&(game.state as {irrigation?:unknown}).irrigation){this.irrigationLayer=new IrrigationLayer(this.scene,(x,z)=>game.height(x,z));this.irrigationLayer.setPreview(this.ditchPreview);}
     this.irrigationLayer?.sync(game);
+    if(this.growHintUntil&&performance.now()>this.growHintUntil){this.growHintUntil=0;this.setGrowHint([],null);}
     if(game.state.forces&&(this.roadLayer||routeCorridors(game).some(c=>c.surface)))(this.roadLayer??=new RoadLayer(this.scene)).sync(game);
     this.contourFields?.sync(game,this.camera.position,b=>{const st=this.villageStyle(game,b.team,b);return{era:st.era,variant:st.variant};},{quality:this.quality,admit:b=>!this.residency||this.residency.structure({...b,y:game.height(b.x,b.z)})});
     const fields=this.bldMeshes.get('farm')?.timber;
@@ -2762,6 +2763,13 @@ export class WorldView {
     (this.fieldDrape??=new FieldDrape(this.scene)).set(pieces.length>40?stripsOf(pieces):pieces,ok,(x,z)=>g.height(x,z));
   }
   private fieldSnapMarks:FieldSnapMarks|null=null;private fieldWaterMode=false;private irrigationLayer:IrrigationLayer|null=null;private ditchPreview:{x0:number;z0:number;x1:number;z1:number;ok:boolean}|null=null;
+  private growHint:{way:FieldDrape;to:FieldDrape}|null=null;private growHintUntil=0;
+  /** Red on what stands in the way of a larger building, pale on the ground it would take; fades after a few seconds. */
+  setGrowHint(way:readonly DrapePiece[],to:DrapePiece|null){
+    const g=this.ghostGame;if(!g||!way.length){if(this.growHint){this.growHint.way.set([],true,()=>0);this.growHint.to.set([],true,()=>0);}return;}
+    const h=this.growHint??={way:new FieldDrape(this.scene),to:new FieldDrape(this.scene)},y=(x:number,z:number)=>g.height(x,z);
+    h.way.set(way,false,y);h.to.set(to?[to]:[],true,y);this.growHintUntil=performance.now()+6000;
+  }
   private roadLayer:RoadLayer|null=null;
   /** The road being drawn, laid on the land. Null clears. */
   setRoadPreview(line:readonly number[]|null,ok:boolean){const g=this.ghostGame;if(!g||!line&&!this.roadLayer)return;(this.roadLayer??=new RoadLayer(this.scene)).setPreview(line,ok,(x,z)=>g.height(x,z));}
@@ -3610,7 +3618,7 @@ export class WorldView {
     this.sailRigs?.dispose();this.sailRigs=null;
     this.boatOars?.dispose();this.boatOars=null;
     this.towerPlatforms?.dispose();this.towerPlatforms=null;
-    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
+    this.contourFields?.dispose();this.contourFields=null;this.fieldSnapMarks?.dispose();this.fieldSnapMarks=null;this.fieldDrape?.dispose();this.fieldDrape=null;this.growHint?.way.dispose();this.growHint?.to.dispose();this.growHint=null;this.irrigationLayer?.dispose();this.irrigationLayer=null;this.roadLayer?.dispose();this.roadLayer=null;
     this.biomeScene?.dispose();this.biomeScene=null;
     this.dockPosts=this.megaliths=null;
     this.drawnBoats.length=this.riverboatOwners.length=0;

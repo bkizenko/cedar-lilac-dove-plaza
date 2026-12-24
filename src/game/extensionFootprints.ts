@@ -1,6 +1,7 @@
 import type {Game} from './sim';
 import type {Building} from './types';
 import {BUILDINGS} from './constants';
+import {reservedPlot} from './plots';
 import {reliefAllowance} from './siteSlope';
 import {excavationConstructionIssue,EXCAVATION_RULES} from './excavation';
 
@@ -40,7 +41,7 @@ export function extensionTerrainCheck(g:Game,b:Building,side:ExtensionSide,optio
  // territory: the wing may not reach into another community's land
  const n=Math.round(Math.sqrt(g.territory.length)),cell=g.world.size/n,owner=(x:number,z:number)=>g.territory[Math.min(n-1,Math.max(0,Math.floor((z+g.world.size/2)/cell)))*n+Math.min(n-1,Math.max(0,Math.floor((x+g.world.size/2)/cell)))];
  if(pts.some(p=>{const o=owner(p.x,p.z);return o!==255&&o!==254&&o!==b.team;}))issues.push("The extension would reach into another community's land");
- for(const o of g.state.buildings){if(o.id===b.id||o.hp<=0)continue;const r={x:o.x,z:o.z,w:o.expansion?.w??o.w,d:o.expansion?.d??o.d};if(overlaps(added,r,R.clearanceMetres)){issues.push(`Too close to the ${BUILDINGS[o.type]?.name??o.type}`);break;}}
+ for(const o of g.state.buildings){if(o.id===b.id||o.hp<=0)continue;const r=reservedPlot(o);if(overlaps(added,r,R.clearanceMetres)){issues.push(`Too close to the ${BUILDINGS[o.type]?.name??o.type}`);break;}}
  const bank=excavationConstructionIssue(g,b.type,added.x,added.z,added.w,added.d);if(bank)issues.push(bank);
  for(const list of [g.state.trees,g.state.stones,g.state.forage,g.state.copper,g.state.iron])if(list.some(nd=>nd.amount>0&&overlaps(added,{x:nd.x,z:nd.z,w:0,d:0},R.clearanceMetres))){issues.push('Clear resources from the extension ground first');break;}
  // foundation: the wing shares the building's floor (b.y); measure the step and the levelling it would take

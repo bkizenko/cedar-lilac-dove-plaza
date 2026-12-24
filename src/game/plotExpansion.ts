@@ -1,7 +1,8 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {BUILDINGS,BUILD_TIME} from './constants';
-import {expandablePlot,expansionCost,expansionBalance,expansionStatus,fundExpansion,plotArea,validPlot,maximumPlotAxisMultiple} from './plots';
+import {expandablePlot,expansionCost,expansionBalance,expansionStatus,fundExpansion,reservedPlot,plotArea,validPlot,maximumPlotAxisMultiple} from './plots';
+import {assignPlacedConstruction} from './construction';
 import {compactGrainWorkplace} from './cerealRules';
 import {DOUBLE_GRAIN_BATCH_RULES} from './production';
 import {enlargedAisle,enlargementSpanIssue} from './forces/buildings';
@@ -24,13 +25,14 @@ export function cancelExpansion(g:Game,b:Building){
  g.workBoard.reset();
  return true;
 }
-export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0){
+export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0,/** ground already chosen (biggerTaller.ts): it may lie to one side */to?:{x:number;z:number;w:number;d:number}){
  if(g.state.ended||b.team!==team||!g.finished(b)||!expandablePlot(b.type)||b.expansion||b.shape)return false; // a painted field is re-painted, not stretched
  const practiceIssue=grainExpansionPracticeIssue(g,b);
  if(practiceIssue){if(team===0)g.banner(practiceIssue,4);return false;}
  const size={w:b.w,d:b.d};size[axis]=Math.min(BUILDINGS[b.type][axis]*maximumPlotAxisMultiple(b.type),size[axis]+BUILDINGS[b.type][axis]);
+ if(to&&b.type!=='farm'){size.w=to.w;size.d=to.d;}const at=to&&b.type!=='farm'?{x:to.x,z:to.z}:{x:b.x,z:b.z};
  if(size[axis]<=b[axis]+1e-6||!validPlot(b.type,size))return false;
- const issue=g.placementIssue(b.type,b.x,b.z,b.team,size,b.id);if(issue){if(team===0)g.banner(issue,4);return false;}
+ const issue=g.placementIssue(b.type,at.x,at.z,b.team,size,b.id);if(issue){if(team===0)g.banner(issue,4);return false;}
  if(b.type==='farm'){
   const cost=expansionCost(b,size);
   if(!g.canAfford(b.team,cost)){if(team===0)g.banner(`Need ${Math.max(0,(cost.seeds||0)-(g.tribe(b.team).seeds||0))} more seeds to mark the extension`,4);return false;}
@@ -41,16 +43,18 @@ export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0){
  }
  const span=enlargementSpanIssue(g,b,size);if(span){if(team===0)g.banner(span,4);return false;}
  const rows=enlargedAisle(g,b,size),posts=Math.max(0,aislePosts(size.w,size.d,rows)-aislePosts(b.w,b.d,b.aisled??0))*AISLE_RULES.woodPerPost;
- b.expansion={...size,progress:0,paid:false,...(posts?{posts}:{})};g.workBoard.reset();g.assignBuilders(b);
+ b.expansion={...size,...(at.x!==b.x||at.z!==b.z?at:{}),progress:0,paid:false,...(posts?{posts}:{})};g.workBoard.reset();
+ // With Auto off people wait under `hold`, and a plain call for idle hands finds nobody: ask the way a newly placed building does.
+ if(team===0)assignPlacedConstruction(g,b);else g.assignBuilders(b);
  if(team===0)g.banner('Extension planned — original area stays open',3);return true;
 }
 export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  const e=b.expansion;if(!e)return false;
  if(b.hp<=0||u.team!==b.team){u.node=null;u.order='idle';return true;}
- const issue=g.placementIssue(b.type,b.x,b.z,b.team,e,b.id);
+ const to=reservedPlot(b),issue=g.placementIssue(b.type,to.x,to.z,b.team,e,b.id);
  if(issue||g.state.weather==='storm'){u.workReason=issue||'Extension waits for the storm';return true;}
  if(!e.paid)fundExpansion(g,b);
- const target={...b,w:e.w,d:e.d};
+ const target={...b,...to};
  // interactionSpot normally samples the 0.4× collision rectangle, while a
  // warehouse commit clears the full half-footprint. At 3× width that placed
  // the only builder inside their own future store and pinned progress at 100%.
@@ -73,15 +77,15 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  const oldArea=plotArea(b),newArea=plotArea(target);
  e.progress=Math.min(1,e.progress+dt/((BUILD_TIME[b.type]||16)*(newArea-oldArea)*.8));
  if(e.progress<1)return true;
- if(b.type==='warehouse'&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-b.x)<e.w/2+p.r&&Math.abs(p.z-b.z)<e.d/2+p.r)){
+ if(b.type==='warehouse'&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-to.x)<e.w/2+p.r&&Math.abs(p.z-to.z)<e.d/2+p.r)){
    u.workReason='Clear people from the new store footprint';return true;
  }
- if(grainSite&&g.solidBuilding(b)&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-b.x)<e.w*.4+p.r+.15&&Math.abs(p.z-b.z)<e.d*.4+p.r+.15)){
+ if(grainSite&&g.solidBuilding(b)&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-to.x)<e.w*.4+p.r+.15&&Math.abs(p.z-to.z)<e.d*.4+p.r+.15)){
    u.workReason='Clear people from the workshop extension';return true;
  }
  // New ground is unsown. Preserve absolute planted area and any existing harvest.
  if(b.crop)b.crop.planted*=oldArea/newArea;
  const rows=enlargedAisle(g,b,e);if(rows)b.aisled=rows; // the wider roof rests on posts from the first day, exactly like a hall built this wide
- b.w=e.w;b.d=e.d;b.expansion=undefined;g.state.walkDirty=true;g.workBoard.reset();
+ b.x=to.x;b.z=to.z;b.w=e.w;b.d=e.d;b.expansion=undefined;g.state.walkDirty=true;g.workBoard.reset();
  u.node=null;u.order='idle';u.buildOrder=undefined;if(b.team===0)g.banner(`${BUILDINGS[b.type].name} expanded`,3);return true;
 }
