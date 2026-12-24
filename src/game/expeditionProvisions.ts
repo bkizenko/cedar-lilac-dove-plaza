@@ -3,6 +3,8 @@ import type {Game} from './sim';
 import type {FoodKind,Unit,ResourceNode} from './types';
 import {FOOD_KINDS,FOOD_NOURISHMENT,foodInventory,takeFoodLot} from './pantry';
 import {foodDemand} from './settlement';
+import {KEEPING_FOOD} from './foodKinds';
+import {SALT_USE} from './ladder/saltUses';
 import {packCapacityMultiplier} from './packAnimalState';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {PACKED_FOOD_RULES,packedFoodNourishment,consumePackedFood,withdrawPackedFood,validPackedFoodCustody} from './packedFoodCustody';
@@ -24,10 +26,12 @@ export function planExpeditionProvisions(g:Game,u:Unit,reservedUnits=0,available
  if(u.expedition||!Number.isFinite(reservedUnits)||reservedUnits<0)return null;
  const at=expeditionAtOwnCache(g,u);if(!at)return null;
  const t=g.tribe(u.team),stock=availableStock??foodInventory(t),ready={units:FOOD_KINDS.reduce((n,k)=>n+(EXPEDITION_FOOD_CATALOGUE.edible(k)?stock[k]:0),0),nourishment:FOOD_KINDS.reduce((n,k)=>n+(EXPEDITION_FOOD_CATALOGUE.edible(k)?stock[k]*(FOOD_NOURISHMENT[k]??1):0),0)},budget=Math.max(0,Math.min(maximumHumanUnits,expeditionProvisionCapacity(u)-reservedUnits)),available=Math.max(0,ready.nourishment-foodDemand(g,u.team)*EXPEDITION_PROVISION_RULES.villageReserveSeconds);
- const readyUnits=ready.units,units=Math.min(budget,readyUnits,ready.nourishment>0?readyUnits*available/ready.nourishment:0);
+ // Salted, dried and smoked food is light and is packed first: a quarter more of it goes in the same pack.
+ const keeps=(k:FoodKind)=>KEEPING_FOOD.includes(k)&&EXPEDITION_FOOD_CATALOGUE.edible(k),kept=FOOD_KINDS.reduce((n,k)=>n+(keeps(k)?stock[k]:0),0),light=Math.min(budget*SALT_USE.pack,kept),room=Math.min(EXPEDITION_PROVISION_RULES.maximumUnits,light+Math.max(0,budget-light/SALT_USE.pack));
+ const readyUnits=ready.units,units=Math.min(room,readyUnits,ready.nourishment>0?readyUnits*available/ready.nourishment:0);
  if(units<=0||readyUnits<=0)return null;
- const share=units/readyUnits,origin={team:u.team,anchorKind:at.drop.kind==='camp'?'camp' as const:'building' as const,...(at.drop.kind==='camp'?{}:{buildingId:at.drop.id}),x:at.drop.x,z:at.drop.z,loadedAt:g.state.time};
- const custody:PackedFoodCustody={version:1,legacyUnits:0,lots:FOOD_KINDS.filter(kind=>EXPEDITION_FOOD_CATALOGUE.edible(kind)&&stock[kind]>0).map(kind=>({kind,units:stock[kind]*share,origin:{...origin}}))};
+ const fromKept=Math.min(units,light),shareOf=(k:FoodKind)=>keeps(k)?fromKept/kept:(units-fromKept)/Math.max(1e-9,readyUnits-kept),origin={team:u.team,anchorKind:at.drop.kind==='camp'?'camp' as const:'building' as const,...(at.drop.kind==='camp'?{}:{buildingId:at.drop.id}),x:at.drop.x,z:at.drop.z,loadedAt:g.state.time};
+ const custody:PackedFoodCustody={version:1,legacyUnits:0,lots:FOOD_KINDS.filter(kind=>EXPEDITION_FOOD_CATALOGUE.edible(kind)&&stock[kind]>0&&shareOf(kind)>0).map(kind=>({kind,units:stock[kind]*shareOf(kind),origin:{...origin}}))};
  const food=custody.lots.reduce((n,l)=>n+l.units,0),e={food,foodUsed:0,foodCustody:custody,returning:false,forage:0};
  return packedFoodNourishment(e,EXPEDITION_FOOD_CATALOGUE)>=minimumNourishment?e:null;
 }
