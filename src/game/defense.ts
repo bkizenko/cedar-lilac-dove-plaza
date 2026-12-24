@@ -112,7 +112,7 @@ function mobilize(g:Game,u:Unit){
     resume: u.team === 0 && (u.order === "explore" || (u.order === "move" && u.stationOnArrival) || u.order === "hold" || u.order === "trade")
       ? { order: u.order, tx: u.order==='hold'&&u.stationOnArrival?u.x:u.tx, tz: u.order==='hold'&&u.stationOnArrival?u.z:u.tz, station: !!u.stationOnArrival } : undefined };
   if(u.reserve&&u.emergency.defending){takeUpArms(u);u.onCall=true;}
-  if(u.called){delete u.called;if(u.militia)u.onCall=true;} // called to arms and still without an order: the horn is that order, and home comes after it
+  delete u.called; // called to arms and still without an order: the horn is that order; after it they hand the weapon in and go home like the rest
   takeLocalDefenseWeapon(g,u);
   u.node = null;
   u.target = null;
