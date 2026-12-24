@@ -3,7 +3,7 @@ import {paintFrame,type FrameShape} from './civFrame';
 import type {CivTheme} from './civTheme';
 /** Painted panels are kept: the same people, size and place never paint twice. */
 const kept=new Map<string,ImageData>();
-export const themeVars=(t:CivTheme)=>({'--civ-text':t.text,'--civ-quiet':t.quiet,'--civ-title':t.title,'--civ-accent':t.accent,'--civ-field':t.dress.field,color:t.text}) as CSSProperties;
+export const themeVars=(t:CivTheme)=>({'--civ-text':t.text,'--civ-quiet':t.quiet,'--civ-title':t.title,'--civ-accent':t.accent,'--civ-field':t.dress.field,'--metal':t.metal,'--metal-hi':t.metalHi,'--metal-lo':t.metalLo,'--glass':t.glass[0],'--glass-deep':t.glass[1],color:t.text}) as CSSProperties;
 export function CivPanel({theme,band=0,sides='none',calm=.8,seed=1,className='',style,children,as:Tag='div'}:{theme:CivTheme;band?:number;sides?:FrameShape['sides'];calm?:number;seed?:number;className?:string;style?:CSSProperties;children?:ReactNode;as?:'div'|'section'|'header'|'nav'}){
  const box=useRef<HTMLElement|null>(null),canvas=useRef<HTMLCanvasElement>(null);
  useLayoutEffect(()=>{
