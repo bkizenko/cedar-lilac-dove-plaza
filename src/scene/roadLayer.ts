@@ -6,7 +6,7 @@ import {roadFromFarEnd} from '../game/forces/roadCrews';
  *  laid as far as the people have come; two pale lines mark the part still to do. The edge fades, so no slab ends in the air.
  *  Also the preview of a road being drawn. Render only. */
 export const ROAD_LOOK={half:1.5,row:1.25,bedLift:.07,/** how far the edge fades out into the grass */verge:.75,previewLift:.2} as const;
-const L=ROAD_LOOK,GRAVEL=new THREE.Color('#9c9079'),CROWN=new THREE.Color('#aca188'),RUT=new THREE.Color('#756a55'),VERGE=new THREE.Color('#7f7458'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
+const L=ROAD_LOOK,GRAVEL=new THREE.Color('#a8946f'),CROWN=new THREE.Color('#b7a47e'),RUT=new THREE.Color('#7d6a4b'),VERGE=new THREE.Color('#7f7458'),STRING=new THREE.Color('#e9dfbd'),OK=new THREE.Color('#e8d9a0'),NO=new THREE.Color('#d9705c');
 const noise=(a:number,b:number)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};
 type Row={x:number;z:number;nx:number;nz:number};
 /** Evenly spaced places along a line, each with the direction across it. */
@@ -44,7 +44,7 @@ export class RoadLayer{
   for(const [id,r] of this.roads)if(!seen.has(id)){this.scene.remove(r.mesh);r.mesh.geometry.dispose();this.roads.delete(id);}
  }
  private draw(g:Game,c:Corridor,mesh:THREE.Mesh,part:number){
-  const rows=roadRows(corridorLine(c,g.state.seed,1.5,false));if(roadFromFarEnd(g,c))rows.reverse();
+  const rows=roadRows(corridorLine(c,g.state.seed,1.5,false));if(roadFromFarEnd(g,c)){rows.reverse();for(const r of rows){r.nx=-r.nx;r.nz=-r.nz;}} // keep the upper side up, or the light falls on its back
   const done=Math.round((rows.length-1)*part),mine=c.surface!.team===0,H=L.half,P:number[]=[],C:number[]=[],N:number[]=[],col=new THREE.Color();
   // across the road: grass edge, verge, wheel track, crown, wheel track, verge, grass edge. Every point lies on the ground under it.
   const across:[number,THREE.Color,number][]=[[-H-L.verge,VERGE,0],[-H+.1,GRAVEL,.9],[-H*.52,RUT,.96],[0,CROWN,.94],[H*.52,RUT,.96],[H-.1,GRAVEL,.9],[H+L.verge,VERGE,0]],n=across.length;
