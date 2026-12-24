@@ -1,5 +1,6 @@
 // Owner: "never once have I seen AI build proper walls with gates and fortifications". On the real ground of a new world (trees, rock, water), a threatened town of any
 // people finishes a closed ring with working gates; its own people get out and back; raiders cannot walk in and have to break something; a hungry or safe town builds none.
+import {clearWildPlantStanding} from '../src/game/ecology.ts'; // the shortcut below clears plants as the game does, with the loss booked
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';import {FULL_HEARTHWILD_FLAGS} from '../src/game/startOptions.ts';import {BUILDINGS} from '../src/game/constants.ts';
 import {ringStatus,reviewMind,hallOf,assess} from '../src/game/mind/index.ts';import {wallsCanWait} from '../src/game/mind/runtime.ts';import {dangerOf} from '../src/game/mind/danger.ts';
@@ -27,7 +28,7 @@ function outside(g,team,hall,home){
 /** a ring without waiting for the builders: the choices are the town's, only the building time is skipped */
 function hurry(g,team,done){
  for(let i=0;i<90&&!done();i++){stock(g,team,900);g.state.time+=21;reviewMind(g,team);
-  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.amount=0;}delete b.sitePreparation;}}
+  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.kind==='forage'?clearWildPlantStanding(g,n):n.amount=0;}delete b.sitePreparation;}}
   const m=g.state.mind.teams[team];for(const r of [m,...Object.values(m?.towns??{})])for(const c of r?.ring?.cells??[])for(const n of g.state.trees)if(Math.hypot(n.x-c.x,n.z-c.z)<2.4)n.amount=0;
   g.state.walkDirty=true;}
 }
@@ -81,7 +82,7 @@ for(const which of ['player','rival'])test(`later: ${which} adds towers by the g
  const {g,team,hall}=realTown(345,which,{people:40,age:2}),t=g.tribe(team);threaten(g,team);
  // the choices are the town's own; only the building time is skipped here
  const turn=n=>{for(let i=0;i<n;i++){stock(g,team,900);t.stone=Math.max(t.stone,900);t.copper=400;t.iron=400;g.state.time+=21;reviewMind(g,team);
-  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.amount=0;}delete b.sitePreparation;}}
+  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&b.build<1){b.build=1;b.hp=b.maxHp;delete b.plannedCost;if(b.sitePreparation){for(const r of b.sitePreparation.resources){const n=[...g.state.trees,...g.state.stones,...g.state.forage].find(n=>n.id===r.id);if(n)n.kind==='forage'?clearWildPlantStanding(g,n):n.amount=0;}delete b.sitePreparation;}}
   for(const c of ringOf(g,team)?.cells??[])for(const n of g.state.trees)if(Math.hypot(n.x-c.x,n.z-c.z)<2.4)n.amount=0; // felled
   g.state.walkDirty=true;}};
  for(let i=0;i<60&&!closed(g,team);i++)turn(1);assert.ok(closed(g,team),JSON.stringify(ringStatus(g,team,ringOf(g,team))));
