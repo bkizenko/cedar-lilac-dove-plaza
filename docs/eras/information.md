@@ -12,6 +12,7 @@ Alarms nobody can check, peoples who know little of each other, worn fields, smo
 |---|---|---|
 | Chip works | Chips for computers, robots, panels, ships | Glass sand (also windows), clean water, perfectly steady current. The first batches mostly fail; whoever has made most fails least, so latecomers buy |
 | Computer hall | Every shop 15% faster | A chip, water and 3 kW all the time |
+| Archive of everything (great work) | People learn and work faster | Much stone, copper and iron |
 | Cable house | You read your neighbours' crafts, they read yours | Nobody can keep a craft to himself, and lies arrive at full speed. You may cut it |
 | Robots | Up to half as much work again from every shop | Anger. Share the gains (food), hold them back (half stand still), or live with it. They wear out chips |
 | Newsroom | Lies about you fade three times as fast, and their teller is found out | Paper and current. It can also tell lies, and being caught costs trust |

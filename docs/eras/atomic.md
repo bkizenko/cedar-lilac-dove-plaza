@@ -12,6 +12,7 @@ Coal and oil that run out or can be shut off, wars that reach every home, neighb
 |---|---|---|
 | Uranium mine, enrichment works | Fuel rods; with far more ore, a bomb core | Miners fall ill; the works draws more current than a town |
 | Reactor | 20 kW from one rod | Needs water, whole walls and a sound wire. If they fail it needs an engine set with fuel, or it bursts and poisons the ground for years |
+| Great dam (great work) | 16 kW and nothing burnt | A river with a real drop, much stone and labour; 6 kW in a drought |
 | Waste vault | Spent fuel under rock and lead | Stone and lead, for ever. If its people die out, it leaks |
 | Warhead and rocket | Nobody marches on you | Everybody who distrusts you wants one; whoever fires is hated by all |
 | Radar | Time to decide | False alarms, many more when its current flickers |

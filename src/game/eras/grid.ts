@@ -11,9 +11,10 @@ import {ageHas} from '../ageBenefits';
 import {windNow} from '../wind';
 import {serviceOn} from '../ages/serving';
 import {futureState,itemsOf,openFuture,peoples,standing,stock} from './future';
+import {standingWonders} from '../wonderEffects';
 import {FUTURE_KW} from './ages';
 
-export const GRID={reactorKw:20,reactorGain:1.25,windKw:5,panelKw:1.2,panelsPerField:4,cloud:.35,/** kW-seconds a battery keeps, and the kW it can give */batteryHolds:600,batteryGives:1.2,batteriesPerHouse:8,
+export const GRID={reactorKw:20,/** a great dam, and what is left of it in a drought */damKw:16,dryKw:6,reactorGain:1.25,windKw:5,panelKw:1.2,panelsPerField:4,cloud:.35,/** kW-seconds a battery keeps, and the kW it can give */batteryHolds:600,batteryGives:1.2,batteriesPerHouse:8,
  /** seconds one load of motor fuel keeps an engine set going */ownFuel:60,/** what keeps running first when each has only its own engine */vital:['reactor','waterworks','coldStore','radarStation','hotline','sewageWorks','radioStation','rocketBase'] as readonly string[],
  /** a service needs at least this share of its current to count */enough:.4,look:5} as const;
 /** How strong the daylight is now, 0 to 1: nothing at night, little under cloud. */
@@ -24,13 +25,14 @@ export function daylightNow(g:Game):number{
 /** Wind the turbines feel: none when still, full in a fresh breeze, stopped for safety in a gale. */
 export const windShare=(g:Game)=>{const w=windNow(g.state);return w.gale?.2:w.strength<.3?0:Math.min(1,w.strength/1.05);};
 registerMoreGrid((g,team,stations)=>{
- const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)),of=(t:string)=>own.filter(b=>b.type===t).sort((a,b)=>a.id-b.id),sources:{id:number;kw:number;mode:'atom'|'wind'|'sun'}[]=[],f=g.state.future;
+ const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b)),of=(t:string)=>own.filter(b=>b.type===t).sort((a,b)=>a.id-b.id),sources:{id:number;kw:number;mode:'atom'|'wind'|'sun'|'water'}[]=[],f=g.state.future;
  const gain=team===0&&ageHas(g.state,7,'econ')?GRID.reactorGain:1;
  for(const b of of('reactor'))if((b.service?.until??0)>g.state.time&&(f?.cores[b.id]??0)<1)sources.push({id:b.id,kw:GRID.reactorKw*gain,mode:'atom'});
  const wind=of('windFarm');if(wind.length){const kw=+(GRID.windKw*windShare(g)).toFixed(2);if(kw>0)for(const b of wind)sources.push({id:b.id,kw,mode:'wind'});}
  const fields=of('solarField');if(fields.length){const sun=daylightNow(g);let panels=Math.floor(stock(g,team,'solarPanel'));for(const b of fields){const n=Math.min(GRID.panelsPerField,panels);panels-=n;if(n>0)sources.push({id:b.id,kw:+(n*GRID.panelKw*sun).toFixed(2),mode:'sun'});}}
+ const dams=standingWonders(g.state,team).filter(w=>w.family==='greatDam');for(const w of dams)sources.push({id:w.id,kw:g.state.weather==='drought'?GRID.dryKw:GRID.damKw,mode:'water'});
  // a wire starts at a source and goes on from every switch house it reaches; one that falls takes all behind it with it
- const live:{x:number;z:number}[]=[...stations,...own.filter(b=>sources.some(s=>s.id===b.id))],rest=of('substation');let hubLines=0,wire=Math.floor(stock(g,team,'copperWire')/E.wirePerLine);
+ const live:{x:number;z:number}[]=[...stations,...own.filter(b=>sources.some(s=>s.id===b.id)),...dams],rest=of('substation');let hubLines=0,wire=Math.floor(stock(g,team,'copperWire')/E.wirePerLine);
  for(let grew=true;grew&&rest.length&&live.length;){grew=false;for(let i=0;i<rest.length;i++)if(wire>0&&live.some(h=>Math.hypot(h.x-rest[i].x,h.z-rest[i].z)<=E.gridMetres)){live.push(rest[i]);rest.splice(i--,1);hubLines++;wire--;grew=true;}}
  const cells=Math.min(Math.floor(stock(g,team,'battery')),of('batteryHouse').length*GRID.batteriesPerHouse),sets=Math.floor(stock(g,team,'engineSet')),fuel=stock(g,team,'motorFuel');
  return{hubs:live,hubLines,sources,draw:t=>FUTURE_KW[t]??0,oil:fuel>=1,key:'',

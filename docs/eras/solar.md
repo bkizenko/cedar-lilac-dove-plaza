@@ -13,6 +13,7 @@ Heat, worn land, tired seams, one world for everyone, and machines without a pur
 | Solar field | Current with nothing to burn | None at night, little under cloud; open ground that could grow bread; panels need glass and chips |
 | Battery house | The day kept for the night | Lead, wire |
 | Closed garden | People learn how a sealed place fails, before it is their only air | A nitrogen tank each time |
+| Long clock (great work) | People trust a house that thinks far ahead | The dearest thing in the game to build |
 | Colony ship | A town on the Moon or Mars | 4 rockets, 8 chips, 16 steel, 4 panels, 8 people, food and tanks |
 | Supplies | They live through a bad stretch | A rocket each; to Mars most of half a year |
 | Asking metal of them | Silver and uranium come home | Their goodwill |
