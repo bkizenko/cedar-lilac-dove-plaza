@@ -1,0 +1,48 @@
+{
+  original: {
+    heights: '6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87',
+    water: '208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153',
+    landforms: '7e15502d4d3e92b42334d35eebb4786cd56c8496c84750b2ef0a390644ba0687',
+    seed: -1173128550,
+    time: 91802.56666666678,
+    pop: 323,
+    paused: true,
+    lab: false,
+    errors: []
+  }
+}
+switch {
+  old: '2026-12-24T15-14-58-672Z',
+  next: '2026-12-24T15-45-26-631Z',
+  nav: 1,
+  polls: 5,
+  count: 132,
+  errors: []
+}
+{
+  restored: {
+    heights: '6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87',
+    water: '208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153',
+    landforms: '7e15502d4d3e92b42334d35eebb4786cd56c8496c84750b2ef0a390644ba0687',
+    seed: -1173128550,
+    time: 91802.56666666678,
+    pop: 323,
+    paused: true,
+    lab: false,
+    errors: []
+  },
+  nav: 2,
+  errors: []
+}
+ran {
+  heights: '6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87',
+  water: '208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153',
+  landforms: '7e15502d4d3e92b42334d35eebb4786cd56c8496c84750b2ef0a390644ba0687',
+  seed: -1173128550,
+  time: 91803.70000000035,
+  pop: 323,
+  paused: false,
+  lab: false,
+  errors: []
+} []
+exit 0
