@@ -186,6 +186,8 @@ function capitulate(g:Game,f:CapitulationFront,defenders:Unit[]){
 export function npcCapitulationOutcome(g:Game,f:CapitulationFront):CapitulationOutcome{
  const field=warGoalOutcome(f);if(field)return field;
  const hall=g.state.buildings.find(b=>b.id===f.hallId),present=hall?presentAttackers(g,hall,f.attackerTeam,f.defenderTeam):[];
+ // A town may yield before its attackers have paused to think: a host sent to conquer still takes the town, and does not turn slaver at the gate.
+ if(hall&&partyGoal(g,f.attackerTeam,hall)==='conquer')return'occupy';
  const p=villagePersonality(g,f.attackerTeam),hungry=reserveSeconds(g,f.attackerTeam)<200,room=g.popCap(f.attackerTeam)-g.popNow(f.attackerTeam);
  if(hungry)return'loot';
  if(present.length>=3&&p.boldness>=1)return'tribute';

@@ -25,7 +25,7 @@ test('Attack: at the nearest enemy, then on to the next; a new order ends it',()
  const g=field();g.tribe(3).hostile=true;const mk=(t,n,x,team)=>Array.from({length:n},(_,i)=>{const u=g.spawnUnit(t,x+(i%4)*2,-80+Math.floor(i/4)*2,team);u.militia=true;u.order='hold';return u;});
  const mine=mk('swordsman',10,0,0),near=mk('spearman',2,30,3),far=mk('spearman',2,62,3),all=[...mine,...near,...far],ids=mine.map(u=>u.id);
  const r=applyEngineCommand(g,{kind:'assault',unitIds:ids});assert.equal(r.accepted,true,r.reason);assert.ok(mine.every(u=>u.assault&&near.includes(u.target)));
- for(let i=0;i<450;i++)stepField(g,all,.1,i%2===1);assert.ok([...near,...far].every(u=>u.hp<=0||u.rout||u.prisoner||u.withdraw||Math.hypot(u.x-45,u.z+80)>40),[...near,...far].map(u=>`${u.hp|0} ${u.order} ${u.x|0}`).join());
+ for(let i=0;i<450;i++)stepField(g,all,.1,i%2===1);assert.ok([...near,...far].every(u=>u.hp<1/* fallen or struck down */||u.rout||u.prisoner||u.withdraw||Math.hypot(u.x-45,u.z+80)>40),[...near,...far].map(u=>`${u.hp|0} ${u.order} ${u.x|0}`).join());
  assert.equal(applyEngineCommand(g,{kind:'assault',unitIds:[ids[0]],targetId:99999,targetKind:'unit'}).accepted,false);
  applyEngineCommand(g,{kind:'move',unitIds:[ids[0]],x:0,z:-80});assert.equal(mine[0].assault,undefined);
 });

@@ -234,7 +234,7 @@ import {tickLighting,isLit} from './lighting';
 import {completeWeaponKit,readyWeapon,nearStores,armEligible,armFromStock,weaponStockTotal,rememberArmingCall,armingCallStatus,tickArmingCall} from './armingCall';
 import {massRaidAI} from './massRaid';
 import {applyLaborPriority} from "./labor";
-import {buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
+import {noWayIn,reportNoWay,buildingCost,planStatus,siteBlockedWords,fundConstructionPlans,orderConstruction,directedConstruction,assignPlacedConstruction} from "./construction";
 import {ageInfrastructureIssue,ageReserveIssue,ageFoodReserve} from './advancement';
 import {rivalKnows,developRivalCamp,rivalCanInvest,rivalDevelopmentPlan,rivalStorageTarget,developRivalResources,developRivalInstitutions,developRivalEquipment,developRivalCoast,rebalanceRivalLabor} from "./rivalDevelopment";
 import {wildCraftAI,tickWildCraft,pauseWildWork,wildBodyMustRemain} from './wildCraft';
@@ -299,6 +299,8 @@ import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth,planHomeFloor} from "./autoGrowth";
 import {cartPace,nailPace,spendNails} from "./ages/runtime";
+import {unitCombatRole} from './combatDoctrine';
+import {inBand,noticeMeters,strikesPast,waitsBehind,RANK_RULES} from './ranks';
 import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
@@ -2027,7 +2029,7 @@ export class Game {
   queueConstruction(b:Building){const result=queueConstruction(this,b);this.banner(result.reason,3);return result.accepted;}
 
   assignBuilders(b: Building) {
-    if(b.plannedCost)return;
+    if(b.plannedCost||noWayIn(this,b))return;
     if(b.renovation&&!b.renovation.paid&&housingFundingIssue(this,b.team,b.renovation.quote))return;
     let n = 0;
     for (const u of this.state.units) {
@@ -2053,7 +2055,7 @@ export class Game {
     let best: Building | null = null;
     let bd = 1e9;
     for (const b of this.state.buildings) {
-      if (b.team !== u.team || b.hp <= 0 || !hasConstructionWork(b) || b.plannedCost) continue;
+      if (b.team !== u.team || b.hp <= 0 || !hasConstructionWork(b) || b.plannedCost || noWayIn(this,b)) continue;
       if(b.renovation&&!b.renovation.paid&&housingFundingIssue(this,u.team,b.renovation.quote))continue;
       const d = Math.hypot(b.x - u.x, b.z - u.z);
       if (d < bd) {
@@ -2080,7 +2082,7 @@ export class Game {
     u.node = b;
     if (!this.buildingWorkReached(u,b)) {
       const approach=b.type==="bridge"?bridgeApproach(this,u,b):this.interactionSpot(u,b);
-      if(!approach){releaseConstructionWorker(this,u);u.node=null;u.order="idle";u.blockedTask=b.id;u.retryWorkAt=this.state.time+30;u.workReason="No reachable construction approach — clear a route to the site";return;}
+      if(!approach){releaseConstructionWorker(this,u);reportNoWay(this,b);u.buildOrder=undefined;if(u.constructionQueue){u.constructionQueue.sites=u.constructionQueue.sites.filter(id=>id!==b.id);if(!u.constructionQueue.sites.length)delete u.constructionQueue;}u.workCheckAt=0;u.node=null;u.order="idle";u.blockedTask=b.id;u.retryWorkAt=this.state.time+30;u.workReason="No reachable construction approach — clear a route to the site";return;}
       u.tx = approach.x;
       u.tz = approach.z;
       this.steer(u, dt);
@@ -2470,8 +2472,12 @@ export class Game {
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&!isDependent(this,u)&&!isRouted(u));
     if(!units.length)return false;
     if(target.kind==='unit'){target.contactSurrender=undefined;if(target.repatriating)target.repatriating=undefined;}
-    const slots=this.slotOffsets(units,target.x,target.z),ranks={melee:0,ranged:0};
-    units.forEach((u,i)=>{
+    // Pointed at one man of a fighting band, foot and horse go for the band; bows keep the mark. A whole company never crowds round one man.
+    const band=inBand(this,target)?units.filter(u=>u.range<8&&fighter(u)):[];
+    if(band.length>=4){for(const u of band)releaseGuardDuty(this,u.id);orderAssault(this,band,{x:target.x,z:target.z});}
+    const closing=new Set(band.length>=4?band:[]),rest=units.filter(u=>!closing.has(u));
+    const slots=this.slotOffsets(rest,target.x,target.z),ranks={melee:0,ranged:0};
+    rest.forEach((u,i)=>{
       delete u.standingGuard;releaseGuardDuty(this,u.id);this.interruptMission(u);
       const t=newFocusTactic(this,u,target,{x:slots[i].ox,z:slots[i].oz},ranks[u.range>=8?'ranged':'melee']++);
       u.playerTactical=t;u.pillage=-1;u.attackDestination=null;u.stationOnArrival=true;u.target=target;u.node=null;
@@ -4997,17 +5003,29 @@ export class Game {
       route.revision !== this.navRevision ||
       (route.failed && route.retry < this.state.time)
     ) {
-      // People under battle orders may take a clear straight line without
-      // queuing for the shared route search; anything longer still waits its turn.
-      // Whoever has waited longest goes first; before, the same early names in the list were served every time.
+      // Whoever has waited longest goes first in the shared route search.
       const waited=this.navWaiting.get(u.id),late=waited!==undefined&&this.state.time-waited>=NAV_PATIENCE;
       const straightOnly=this.navBudget<=0||!late&&this.navBudget<=this.navHeld;
+      let checkedCartSegment=false;
       if(straightOnly){
         const wait=()=>{if(waited===undefined)this.navWaiting.set(u.id,this.state.time);return false;};
-        const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
-        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||distance>(war?120:36))return wait();
-        this.directBudget--;
-        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+        if(this.directBudget<=0||route?.stalled||u.boat)return wait();
+        if(u.haulage){
+          const carrier=carrierOf(u);
+          if((carrier!=="handcart"&&carrier!=="draftCart")||distance>ROUTE_PROGRESS_RULES.preciseDirectMetres)return wait();
+          // Charge for quarter-metre checks before probing. A blocked cart
+          // still queues for ordinary routing, including grade and deck rules.
+          const budget=Math.ceil(distance/8);
+          if(this.directBudget<budget)return wait();
+          this.directBudget-=budget;
+          checkedCartSegment=preciseSegmentClear(this,u,tx,tz);
+          if(!checkedCartSegment)return wait();
+        }else{
+          const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
+          if(distance>(war?120:36))return wait();
+          this.directBudget--;
+          for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+        }
       }else{this.navBudget--;if(late&&this.navHeld>0)this.navHeld--;}
       if(waited!==undefined)this.navWaiting.delete(u.id);
       // A stalled route to the same destination escalates: never retry the
@@ -5016,11 +5034,11 @@ export class Game {
       const fineGround=u.haulage!=="canoe"&&!u.boat;
       const attempt=(route?.detour??0)+1;
       const detour=escalate&&fineGround?stalledDetour(this,u,tx,tz,attempt):undefined;
-      let direct = !escalate, precise=false;
+      let direct = !escalate, precise=checkedCartSegment;
       // Short straight moves that pass the same chained fine-spacing body test
       // as movement are precise, so they can be followed through coarse-blocked
       // cells. Otherwise keep the established one-metre straight-line check.
-      if(direct&&fineGround&&distance<=ROUTE_PROGRESS_RULES.preciseDirectMetres)precise=preciseSegmentClear(this,u,tx,tz);
+      if(direct&&!precise&&fineGround&&distance<=ROUTE_PROGRESS_RULES.preciseDirectMetres)precise=preciseSegmentClear(this,u,tx,tz);
       if(direct&&!precise){
         const samples = Math.ceil(distance);
         for (let i = 1; i <= samples; i++)
@@ -5793,7 +5811,7 @@ export class Game {
         (u.team === 0 && !this.visibleAt(o.x, o.z))
       )
         continue;
-      if(tooFarToChase(u,o))continue;
+      if(tooFarToChase(this,u,o))continue;
       if(pick)found.push({unit:o,d:Math.sqrt(d)});
       else { bd = d; best = o; }
     }
@@ -5831,7 +5849,7 @@ export class Game {
     // Without a weapon, the tool in the hand decides the blow, and pays for it.
     const tool=attacker.kind==='unit'&&attacker.type==='worker'?toolBlow(this,attacker):1;if(tool!==1)wearToolArm(this,attacker as Unit,wearFarmTool);
     if(attacker.kind==="unit")attacker.combatXP=Math.min(150,(attacker.combatXP||0)+.2);
-    const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup);
+    const matchup=combatMatchup(this,attacker,target);noteMatchup(this,matchup,attacker.kind==='unit'?attacker.team:undefined);
     // A cannon ball does not stop at one man.
     if(attacker.kind==='unit'&&target.kind==='unit')for(const by of cannonSplash(this,attacker,target))
       this.applyCombatDamage(attacker.team,by,dmg*matchup.multiplier*BATTLE_RULES.splashShare,attacker.id,attacker.conflictIntent);
@@ -5850,7 +5868,7 @@ export class Game {
     if(source?.townGoal==='prisoners'&&target.kind==='unit'&&target.type==='worker'&&!target.militia){acceptPrisonerSurrender(this,target,attackerTeam,true);return;}
     if(target.team===0&&attackerTeam!==0)dmg*=difficulty(this).damage;
     if(this.state.wonders?.length)dmg*=wonderDefenceFactor(this.state,target.team,target.x,target.z);
-    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=BATTLE_RULES.fightPace;
+    if(target.kind==='unit'&&source&&this.state.combatDoctrine?.counters)dmg*=source.range>=8&&['gun','artillery'].includes(unitCombatRole(source))?BATTLE_RULES.shotPace:BATTLE_RULES.fightPace;
     if(target.kind==='unit')dmg=armorCombatDamage(this,target,dmg);
     if(target.kind==='unit'&&target.team!==3){dmg/=combatDefence(target);}
     if(target.kind==='unit'&&attackerTeam===0&&isRivalTeam(target.team)&&source?.contactAttackTargetId!==target.id&&dmg>=target.hp&&acceptPrisonerSurrender(this,target,attackerTeam).accepted)return;
@@ -5917,7 +5935,7 @@ export class Game {
     if(from.kind==='unit'&&!(to.kind==='building'?missionMayTargetBuilding(this,from,to):missionMayTargetCivilian(this,from,to)))return;
     const releaseY=(from.kind==='building'?towerProjectileBase(this,from):from.y)+(from.kind==='building'?towerProjectileHeight(from):1.4);
     const flightSeconds=Math.hypot(to.x-from.x,to.z-from.z,to.y+1-releaseY)/22;
-    const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup);
+    const arrowMatchup=combatMatchup(this,from,to);noteMatchup(this,arrowMatchup,from.kind==='unit'?from.team:undefined);
     const p: Projectile = {
       x: from.x,
       y: releaseY,
@@ -6043,7 +6061,7 @@ export class Game {
     }
     if (u.order === "attackmove") {
       const t =
-        this.acquireTarget(u, Math.max(PLAYER_TACTICS.acquireMeters,u.range+1),tactic?.ignoredTarget) ||
+        this.acquireTarget(u, noticeMeters(this,u,Math.max(PLAYER_TACTICS.acquireMeters,u.range+1)),tactic?.ignoredTarget) ||
         (u.target && u.target.hp > 0 && (u.team !== 0 || this.visibleAt(u.target.x, u.target.z))
           ? u.target
           : null);
@@ -6106,15 +6124,20 @@ export class Game {
         return;
       }
       let d = this.attackDistance(u,t);
-      if(t.kind==='unit'&&tooFarToChase(u,t)){u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;}
+      if(t.kind==='unit'&&tooFarToChase(this,u,t)){u.target=null;if(u.attackDestination){u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.order='attackmove';}else u.order='idle';return;}
       // A clicked foe stays the mark; otherwise take a better one close at hand instead of pushing through the press.
       if(t.kind==='unit'&&tactic?.mode!=='focus'&&u.contactAttackTargetId===undefined&&fighter(u)&&d>u.range+t.r+.35&&shouldLookAgain(this,u)){
         const other=this.acquireTarget(u,Math.min(PLAYER_TACTICS.acquireMeters,Math.max(u.range+3,Math.min(d,9))),tactic?.ignoredTarget);
-        if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-1){u.target=other;this.invalidateRoute(u);return;}
+        if(other?.kind==='unit'&&other!==t&&this.attackDistance(u,other)<d-RANK_RULES.betterBy){u.target=other;this.invalidateRoute(u);return;}
       }
       if(u.fullWeaponKit)readyWeapon(this,u,d);
       const p=tactic?tacticalApproach(this,u,t,tactic):t;
       u.tx = p.x;u.tz = p.z;
+      if(t.kind==='unit'&&tactic?.mode!=='focus'&&d>u.range+t.r+.35&&waitsBehind(this,u,t,d)){
+        u.facing=Math.atan2(t.x-u.x,t.z-u.z);
+        if(u.cd<=0&&strikesPast(this,u,t,d)){u.cd=strikeRecovery(this,u,t);this.dealDamage(u,t);noteSwing(this,u);}
+        return;
+      }
       // A friend stands in the straight way: step round to a free side of the foe.
       const side=t.kind==='unit'&&!(tactic?.mode==='focus')?openPlace(this,u,t):null;
       if(side){u.tx=side.x;u.tz=side.z;}
@@ -6124,6 +6147,8 @@ export class Game {
       // Don't circle through a rider or run past bow range to reach a far-side slot.
       const keepRange=t.kind==='unit'&&this.state.combatDoctrine?.counters&&
         (u.type==='archer'||u.type==='ranger'||bracedFront(this,u,t));
+      // Between blows nobody shuffles after a foe who is only just out of reach.
+      if(t.kind==='unit'&&d>reach&&d<=reach+RANK_RULES.settle&&u.cd>.2&&u.range<8){u.facing=Math.atan2(t.x-u.x,t.z-u.z);return;}
       if(d>reach||tactic&&!keepRange&&Math.hypot(u.tx-u.x,u.tz-u.z)>PLAYER_TACTICS.slotTolerance){
         const approach=t.kind==='unit'?mountedApproach(this,u,t,d):1;
         this.steer(u,dt,approach);if(!tactic)return;d=this.attackDistance(u,t);

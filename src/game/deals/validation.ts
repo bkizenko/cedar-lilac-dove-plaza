@@ -1,3 +1,4 @@
+import {isRivalTeam} from '../factions';
 import type {ResKind,TradeDeal,Unit} from '../types';
 const GOODS:readonly ResKind[]=['food','wood','stone','copper','iron'];
 export const resource=(k:unknown):k is ResKind=>GOODS.includes(k as ResKind);
@@ -25,4 +26,17 @@ export function validQuotedJourney(u:Unit){
  if(!m||!q||!validQuote(q)||m.gift!==undefined||m.wanted!==undefined||u.team===(m.team??0))return false;
  if(m.loading)return m.loading.offered===q.give&&m.loading.amount===q.giveAmt;
  return matchesLoad(u,q);
+}
+
+export const TALK_SECONDS=20,WAIT_SECONDS=120;
+export function validTreatyJourney(u:Unit){
+ const m=u.envoy;
+ if(!m||u.type!=='worker'||u.visit||u.trade||u.tributeJourney||u.carry>0||m.kind!=='peace'||(m.treaty!=='peace'&&m.treaty!=='truce')||
+    m.team===u.team||(m.team!==0&&!isRivalTeam(m.team))||(u.team!==0&&!isRivalTeam(u.team))||
+    !Number.isFinite(m.talk)||m.talk<0||m.talk>WAIT_SECONDS||
+    Object.keys(m).some(k=>!['team','kind','treaty','phase','talk','reply','reason'].includes(k)))return false;
+ if(m.phase==='outbound')return u.settlementJourney?.owner===m.team&&m.reply===undefined&&m.reason===undefined&&m.talk<WAIT_SECONDS&&(m.team===0||m.talk<TALK_SECONDS);
+ return m.phase==='return'&&!!m.reply&&['accepted','refused','counter','expired','missed'].includes(m.reply)&&
+  (m.reply!=='counter'||m.treaty==='peace'&&m.team!==0)&&(m.reply==='missed'||m.talk>=TALK_SECONDS)&&(m.reply==='expired'?m.team===0&&m.talk===WAIT_SECONDS:m.talk<WAIT_SECONDS)&&
+  typeof m.reason==='string'&&m.reason.length>0&&m.reason.length<=180;
 }

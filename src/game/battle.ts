@@ -47,8 +47,13 @@ export function bestTarget(g:Game,u:Unit,found:readonly {unit:Unit;d:number}[]):
 export function shouldLookAgain(g:Game,u:Unit){
  const m=moment(u);if(g.state.time<m.retargetAt)return false;m.retargetAt=g.state.time+R.retarget+(u.id%5)*.05;return true;
 }
-/** Nobody chases runners across the country: peoples that lead themselves let them go. */
-export const tooFarToChase=(u:Unit,t:Unit|Building)=>u.team!==0&&t.kind==='unit'&&isRouted(t)&&dist(u,t)>R.pursuitOfRouted;
+/** Nobody chases runners across the country: bands that lead themselves let them go, and so does a company told to attack. Riders keep on longer.
+ * A man clicked by the player is still followed. Those who stop to breathe near a company are taken. */
+export function tooFarToChase(g:Game,u:Unit,t:Unit|Building):boolean{
+ if(t.kind!=='unit'||!isRouted(t)||u.team===0&&(!u.assault||t.order!=='move'))return false;
+ const d=dist(u,t);
+ return d>R.pursuitOfRouted||d>u.range+1.5&&g.state.time-(t.rout?.since??g.state.time)>(unitCombatRole(u)==='mounted'?R.rideDownSeconds:R.chaseSeconds);
+}
 /** A free place beside the foe when a friend already stands in the straight way. */
 export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
  if(u.range>=8)return null;const d=dist(u,t);if(d>9||inReach(u,t))return null;
@@ -168,6 +173,7 @@ function endRout(g:Game,u:Unit){
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
  u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';
  if(u.withdraw){u.order='move';u.tx=u.withdraw.x;u.tz=u.withdraw.z;u.withdraw.since=g.state.time;u.workReason='Falling back';}
+ else if(u.hp<u.maxHp*.2&&!u.seaRaid&&!u.societyMissionId){u.workReason=withdrawFighters(g,[u],'judged')?'Badly hurt — going home':'Badly hurt — resting';return;}
  if(u.team===0)tell(g,'Your fighters have rallied.');
 }
 function routAI(g:Game,u:Unit,dt:number){
