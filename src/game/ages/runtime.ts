@@ -24,6 +24,8 @@ import {wantsFacing} from '../betterWalls';
 import {eraNotes,eraPeace} from '../eras/hooks';
 import {MORE_ROWS} from './rows';
 import {isFutureBuilding,type FutureBld} from '../eras/ages';
+import {fetch as fetchRaw} from '../methods/tinker';
+import {seamBy,wetPits} from '../eras/steam/index';
 import {termLeft} from '../eras/state';
 import {barestWoods,IRON} from '../eras/iron/index';
 import {hiredBands} from '../eras/iron/hired';
@@ -93,7 +95,8 @@ const look=(g:Game,team:number):Look=>{const own=g.state.buildings.filter(b=>b.t
 const haulers=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&(u.haulage==='cart'||u.haulage==='sled')).length;
 /** Is the building worth having, going by what lies in the stores and who lives here? */
 export const AGE_NEEDS:Record<Exclude<AgeBldType,FutureBld>,Need>={
- tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7&&(c.it.clay??0)>=1,
+ tabletHouse:c=>canRead(c.g,c.team)&&memoryLoad(c.g,c.team)>=WRITING.tallies*.7,
+ pumpHouse:c=>{const w=wetPits(c.g,c.team)[0];return !!w&&!!seamBy(c.g,w);},
  bloomery:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=16,
  smithy:c=>c.iron>=12&&c.pop>=10,
  saltworks:c=>c.lots.fish+(c.it.rawMeat??0)>=24,
@@ -147,7 +150,7 @@ export function planAgeBuilding(g:Game,team:number):AgeBldType|null{
  const c=look(g,team);if(c.pop<AGE_PLAN.minPop)return null;
  const next=team===0?undefined:ageCostFor(g,t.age+1),camp=g.campOf(team);
  for(const type of AGE_TYPES){
-  const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
+  const home=type==='lighthouse'?own.find(b=>b.type==='dock')??camp:type==='bloomery'?woodedPlace(g,team,camp):type==='pumpHouse'?wetPits(g,team)[0]??camp:isFutureBuilding(type)?MORE_ROWS.home?.(g,team,type,camp):camp;
   if(c.has(type)>=allowed(c.pop)||buildingEraIssue(g,type,team)||!needOf(type)?.(c))continue;
   if(!home)continue;const cost=buildingCost(type,g,team);
   if(!g.canAfford(team,cost)||(t.wood||0)-(cost.wood||0)<AGE_PLAN.woodLeft||!societyMaySpend(g,team,type))continue;
@@ -168,6 +171,7 @@ const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<Exclude<AgeBldType,FutureBld>,Batch[]>={
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
+ pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],
  bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
@@ -216,6 +220,8 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
   if(jobs.some(p=>p.workplace===b.id&&p.recipe===recipe)||!want(c))continue;
   if(start(g,recipe,b))return recipe;
  }
+ // scribes with nothing to write on: somebody fetches clay
+ if(sites.some(b=>b.type==='tabletHouse')&&(c.it.clay??0)<3)fetchRaw(g,team,'clay');
  // a bloomery with ore and no fuel: burn a clamp of charcoal first
  if(sites.some(b=>b.type==='bloomery'||b.type==='blastForge')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<14&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
   for(const h of g.state.buildings)if(h.team===team&&h.type==='hearth'&&h.hp>0&&g.finished(h)&&start(g,'makeCharcoal',h))return 'makeCharcoal';

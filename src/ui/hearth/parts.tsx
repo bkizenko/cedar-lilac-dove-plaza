@@ -2,6 +2,7 @@ import {wallHint} from '../WallShapeControls';
 import {Route} from 'lucide-react';
 import {roadsPossible} from '../../game/drawnRoad';
 import {ageCategory} from '../../game/ages/table';
+import {eraNotes} from '../../game/eras/hooks';
 import {playerCombatant} from '@/game/playerCombatSelection';
 import {armedForGuardDuty} from '@/game/guardDuty';
 import {visibleMatchupTarget} from '@/game/combatView';
@@ -369,6 +370,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
   {sel.kind==='unit'&&sel.skills&&<SkillStrip card={sel.skills}/>}
   {own&&sel.kind==='building'&&sel.type==='farm'&&sel.completed&&engine&&fireB&&!fire&&<SelectedFieldOrders key={fireB.id} engine={engine} field={fireB}/>}
   {info&&selectedTown===null&&!(own&&(sel.type==='pen'||sel.type==='farm')&&sel.completed)&&<p className="hw-info">{sel.info}</p>}
+  {!direct&&!more&&own&&sel.kind==='building'&&sel.completed&&engine?.game.state.selBld&&(n=>n&&<p className="hw-info" role="status">{n}</p>)(eraNotes(engine.game,engine.game.state.selBld))}
   {tabs.length>1&&<div className="hw-ctx" role="tablist" aria-label="Orders">{tabs.map(t=><GameTooltip key={t.id} title={t.label}><button type="button" role="tab" aria-selected={ctx===t.id} aria-label={t.label} className={cx('hw-ctx-tab',ctx===t.id&&'is-on')} onClick={()=>setTab(t.id)}>{t.icon}<span>{t.label}</span></button></GameTooltip>)}</div>}
   {ctx==='work'&&engine&&engine.game.selectedUnits().some(u=>u.reserve)&&<button type="button" className="hw-btn-wide" title="Take up the arms they keep at home" onClick={()=>engine.soldierOrder('call-up')}><Swords size={24}/>Call up</button>}
   {ctx==='work'&&showJobs&&<div className="hw-jobs" role="group" aria-label="Assign work">{JOBS.filter(j=>!j.need||j.need(hud)).map(j=><GameTooltip key={j.id} title={j.label} description={JOB_TIP[j.id]}><button type="button" className={cx('hw-job',hud.job===j.id&&'is-on')} aria-pressed={hud.job===j.id} aria-label={j.label} onClick={()=>engine?.assignJob(j.id as never)}>{j.icon}<span>{j.label}</span></button></GameTooltip>)}</div>}

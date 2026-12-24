@@ -25,6 +25,7 @@ import {penHousingCapacity} from './penGeometry';
 import type {ItemKind} from './production';
 import {villagePersonality} from './villagePersonality';
 import {holdsTinLode} from './bronze';
+import {tinFall} from './eras/iron/index';
 import {holdsLode} from './ladder/ladderA';
 import {GOLD_RULES} from './ladder/tinLode';
 import {INDUSTRY_RULES} from './ladder/industry';
@@ -142,7 +143,7 @@ const usable=(g:Game,team:number,k:GoodKind)=>isWorkToolId(k)?workToolUsable(g,t
  * never unlimited demand or goods a civilisation cannot use. */
 export function tradeTarget(g:Game,buyer:number,k:GoodKind,seller?:number){const base=tradeReserve(g,buyer,k);return base>0&&seller!==undefined?base+Math.ceil(base*mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k)):base;}
 export function tradeNeed(g:Game,team:number,k:GoodKind,seller?:number){if(!usable(g,team,k))return 0;if(k==='goat'&&!penRoom(g,team))return 0;return Math.max(0,tradeTarget(g,team,k,seller)-tradeStock(g,team,k));}
-export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
+export function tradeWorth(g:Game,seller:number,k:GoodKind){return TRADE_GOODS[k].worth*tinFall(g,k)*(1+mastersEdge(g.tribe(seller)?.age??0)*craftReputation(g,seller,k));}
 export function tradeSurplus(g:Game,team:number,k:GoodKind){return Math.max(0,tradeStock(g,team,k)-tradeReserve(g,team,k));}
 function penRoom(g:Game,team:number,hall?:{x:number;z:number},exclude:number[]=[]){
  for(const b of g.state.buildings){if(b.team!==team||b.type!=='pen'||!g.finished(b)||b.hp<=0)continue;if(hall&&dist(b,hall)>TRADE_NEEDS_RULES.penHallMeters)continue;
