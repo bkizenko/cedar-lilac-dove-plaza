@@ -1,0 +1,11 @@
+scripts/wall-gang.test.mjs
+scripts/drawn-wall.test.mjs
+scripts/wall-around.test.mjs
+scripts/town-walls.test.mjs
+scripts/society-mind.test.mjs
+scripts/mind-ring.test.mjs
+scripts/mind-runtime.test.mjs
+scripts/entrances.test.mjs
+scripts/walkways.test.mjs
+scripts/building-spacing.test.mjs
+scripts/construction-queue.test.mjs
