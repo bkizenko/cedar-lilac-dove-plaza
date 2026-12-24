@@ -1,0 +1,34 @@
+typecheck	ok
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 4401.602174
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: |-
+campaign-host.test.mjs	    The expression evaluated to a falsy value:
+campaign-host.test.mjs	    
+campaign-host.test.mjs	      assert.ok(seen.includes('siege/halt'))
+campaign-host.test.mjs	    
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+siege-means.test.mjs	FAILED
+siege-means.test.mjs	not ok 5 - brands burn wood and not iron; an engine left among the enemy is theirs
+siege-means.test.mjs	  ---
+siege-means.test.mjs	  duration_ms: 16848.781055
+siege-means.test.mjs	  type: 'test'
+siege-means.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:41:1'
+siege-means.test.mjs	  failureType: 'testCodeFailure'
+siege-means.test.mjs	  error: 'someone threw a brand that took'
+siege-means.test.mjs	  code: 'ERR_ASSERTION'
+siege-means.test.mjs	  name: 'AssertionError'
+siege-means.test.mjs	  expected: true
+siege-means.test.mjs	  actual: false
+siege-means.test.mjs	  operator: '=='
+siege-means.test.mjs	  stack: |-
+siege-means.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:42:248)
+siege-means.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-invasion.test.mjs	ok	# pass 13
