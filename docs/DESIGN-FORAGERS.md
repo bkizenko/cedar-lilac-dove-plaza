@@ -35,12 +35,12 @@ The way out of a full land is not only farming: go further, share, marry, take, 
 | It happened | In play |
 |---|---|
 | At Head-Smashed-In people funnelled bison between [more than 500 stone cairns that began about 10 km away](https://www.parks.canada.ca/culture/spm-whs/sites-canada/sec02e) and cut them up in [a camp below the cliff](https://whc.unesco.org/en/list/158) | A drive needs many people round a herd, and most of the work is the cutting up afterwards. **Built**, without cairns or cliffs |
-| On the Northwest Coast families [left the winter village for outlying sites as each food came in, and dried fish for the whole year](https://thecanadianencyclopedia.ca/article/aboriginal-people-northwest-coast). The best places had owners | Season camps and the autumn run. **Built.** Owned places: next |
+| On the Northwest Coast families [left the winter village for outlying sites as each food came in, and dried fish for the whole year](https://thecanadianencyclopedia.ca/article/aboriginal-people-northwest-coast). The best places had owners | Season camps and the autumn run. **Built.** So is owning: after three years of coming back a ground is yours, a friend may come as a guest, a stranger is resented |
 | Salmon bones from Burrard Inlet suggest people [let many females pass their weirs](https://pmc.ncbi.nlm.nih.gov/articles/PMC8581006), and runs stayed rich for centuries. The authors do not claim to know the purpose | What gets past this year is next year's run. **Built** |
 | In late winter foragers in cold lands could be left with [lean meat only, which does not feed a person well](https://deepblue.lib.umich.edu/items/cb0421e2-f3e0-4093-bd93-9c5b873c753e) | Fat and plant food as a winter need of their own. Next |
 | Martu women who burned as they hunted lizards did better: [656 against 478 kcal an hour, and fewer empty days](https://pmc.ncbi.nlm.nih.gov/articles/PMC2567447) | Tended stands bear more. **Built** as care while picking. Burning the land itself: next |
 | In Lesotho most of the beads studied came from [at least 100 km away, a few from more than 300](https://pmc.ncbi.nlm.nih.gov/articles/PMC7104358). The authors think such gifts were insurance against bad years | Friends made at camps are who you turn to in a bad year. Trust is **built**; beads and far stone as gifts: next |
-| Göbekli Tepe was raised by [hunters who ate wild gazelle and aurochs, and probably met there to feast, work and find partners](https://www.dainst.blog/the-tepe-telegrams/2017/08/02/neolithic-gathering-and-feasting-at-the-beginning-of-food-production/) | A great work can come from gathering peoples, before any field. Next |
+| Göbekli Tepe was raised by [hunters who ate wild gazelle and aurochs, and probably met there to feast, work and find partners](https://www.dainst.blog/the-tepe-telegrams/2017/08/02/neolithic-gathering-and-feasting-at-the-beginning-of-food-production/) | Two friendly camps with full racks feast: it costs both winter food and brings them closer. **Built.** A great work growing out of such meetings: next |
 | Star Carr was used [again and again for centuries, with houses and big timber platforms](https://archaeology.co.uk/articles/life-beside-the-lake.htm) | A home camp is a real place and not a stage to leave. **Built** |
 | Jomon people [stayed settled fishers, hunters and gatherers for over 10,000 years](https://whc.unesco.org/document/189264) | Rich water can carry a people as far as they like without a field |
 | Jomon hunters buried [more than 110 dogs with care](https://dx.doi.org/10.15184%2Faqy.2016.115), probably partners for deer and boar in thick forest | Dogs. Next |
@@ -73,7 +73,7 @@ All of it sits in Village › Camp. No new button.
 - **Whether to let young people marry out and in.**
 - **Whether to sow at all.** You may do it from the first day.
 
-A village on Auto and every rival use the same grounds, parties and stocks. They go when their kept food would not see them to spring, not when their own fields need the hands. They sow when the wild land near home no longer feeds their number, or after a hungry winter.
+A village on Auto and every rival use the same grounds, parties and stocks. They go when their kept food would not see them to spring, not when their own fields need the hands. They sow when the wild land near home no longer feeds their number, after a hungry winter, or when a year of going out brought in too little to raise more children on.
 
 ## 6. How it works
 
@@ -82,19 +82,30 @@ A village on Auto and every rival use the same grounds, parties and stocks. They
 | Yearly account of food by source | `src/game/foragers/state.ts`, `ways.ts` | Built |
 | Fish run, ripe stands, herds: one stock for everyone | `grounds.ts` | Built |
 | Camps: walk, take, dry or smoke, carry home | `camps.ts` | Built |
-| Meetings: trade, news, marriages, quarrels | `meetings.ts` | Built |
+| Meetings: trade, news, crafts seen, feasts, marriages, quarrels | `meetings.ts` | Built |
+| Kept grounds: whose they are, guests, trespass | `grounds.ts` | Built |
 | Tended stands, and why a people sows | `tending.ts` | Built |
 | Camp panel; tents, fire and drying line on the map | `SeasonCamps.tsx`, `campVisual.ts` | Built, not looked at yet |
 
 Known simplifications: people at a camp are counted at the home store for meals and water, as distant workers already are. A herd in explored land is offered even if nobody is looking at it now. The party's own hands and loads at camp are not saved; the piles are.
 
-## 7. Next, in order
+## 7. What test worlds show
+
+Four worlds, four game years each, with a short year, player on Auto and three to four other peoples. Compared with the version before:
+
+- The player's people became Neolithic between the fourth year and later than the test, instead of within the first quarter of the first year. Peoples on poor land still farm early, and one of them smelted copper in its fourth year.
+- Nobody died of hunger. The older version had one such death in the same worlds.
+- Foragers stay fewer: the player's four villages had about 68 people in all at the end, against 97 before.
+- Every people sent camps. Fish runs brought the most food; about a third of the hunts lost their herd.
+
+These are small runs. A wide study over many worlds is still to be made.
+
+## 8. Next, in order
 
 1. The whole band moves: winter home and summer home, on the existing camp move, for every people. Today only the player can, and only without buildings.
 2. Fat: a winter on lean meat weakens people; marrow, seal and nuts matter.
 3. Dogs: from wolves that hang about the kill; they find, hold and warn, and they eat.
 4. Gifts that travel: obsidian, shell, amber, ochre. They make friends far away, and friends feed you in a bad year.
 5. The great gathering: several peoples, one place, a feast somebody must pay for in food. The first great work grows out of it.
-6. Owned grounds: a family or a people that has kept a weir for years claims it.
-7. Burning land for better hunting, and what happens when it gets away.
-8. Poor first fields that improve as seed is saved.
+6. Burning land for better hunting, and what happens when it gets away.
+7. Poor first fields that improve as seed is saved.

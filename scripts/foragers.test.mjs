@@ -98,7 +98,7 @@ function neighbours(g,food){
 test('two peoples at one ground trade, get to know each other and match their young; a grudge drives one of them off',()=>{
  for(const [p,q] of [[0,1],[1,2]]){
   const g=world(),[a,b]=neighbours(g,[[p,{driedFish:20}],[q,{driedMeat:20}]]);g.tribe(p).hostile=g.tribe(q).hostile=false;for(const t of [p,q]){g.tribe(t).food=900;g.tribe(t).foodLots=undefined;for(let i=0;i<4;i++)home(g,t);}
-  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]])nudgeSocietyRelation(g,x,y,{trust:.2,grievance:-1});const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
+  const trust=societyRelation(g,p,q).trust;for(const [x,y] of [[p,q],[q,p]]){nudgeSocietyRelation(g,x,y,{trust:-1});nudgeSocietyRelation(g,x,y,{trust:.2,grievance:-1});}const men=()=>[p,q].map(t=>g.state.units.filter(u=>u.team===t&&u.hp>0).length),before=men();
   assert.equal(meet(g,a,b),'friends');assert.ok(a.dried.driedMeat>0&&b.dried.driedFish>0);assert.equal(a.dried.driedFish+b.dried.driedFish,20);assert.ok(societyRelation(g,p,q).trust>trust);assert.ok(societyRelation(g,p,q).known);
   const after=men();assert.equal(after[0]+after[1],before[0]+before[1]);assert.notDeepEqual(after,before,'somebody married in');assert.equal(meet(g,a,b),null,'once a year');
   g.state.time+=Y;nudgeSocietyRelation(g,p,q,{grievance:1});assert.equal(meet(g,a,b),'quarrel');assert.equal(g.state.foragers.camps.length,1);
