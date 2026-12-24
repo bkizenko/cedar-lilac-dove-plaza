@@ -29,7 +29,7 @@ import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 import {AGE_MARKS} from './ages';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,reach:170,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,/** benches one thing may be practised on at once */lanes:4,reach:170,/** people walk far for ore */ore:420,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
@@ -68,7 +68,7 @@ function copyFromOthers(g:Game,team:number,topics:Topic[]){
 /* ---------- the work a new thing grows from, done on purpose ---------- */
 const NO_SITE:ReadonlySet<string>=new Set(['bridge','dock','trench','moat','quarry','colliery','palisade','stonewall']);
 function place(g:Game,team:number,type:BldType):boolean{
- if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&!['hut','house','farm'].includes(b.type)))return false;
+ if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type===type||!['hut','house','farm','palisade','stonewall','gate'].includes(b.type))).length>=(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type===type)?1:Math.max(1,Math.ceil(g.popNow(team)/40))))return false;
  const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack)return false;
  const h=g.campOf(team),p=g.findOpenSpot(h.x,h.z,type,team);return !!p&&!!g.placeBuilding(type,p.x,p.z,team);
 }
@@ -76,7 +76,7 @@ const hasSite=(g:Game,team:number,type:string)=>g.state.buildings.some(b=>b.team
 const near=(g:Game,team:number,p:{x:number;z:number})=>{const h=g.campOf(team);return Math.hypot(p.x-h.x,p.z-h.z);};
 function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
  const hands=methodPeople(g,team).filter(u=>!u.jobLock&&!u.carry&&['idle','gather'].includes(u.order)).slice(0,6);if(!hands.length)return false;const knows=rivalKnowsFn(g,team);
- if(raw==='clay'){if(g.state.units.some(u=>u.team===team&&u.clayWork))return true;const look=()=>(g.state.clay?.deposits??[]).filter(d=>d.surveyedBy.includes(team)&&d.remaining>=POTTERY_RULES.clayBatch&&near(g,team,d)<=TINKER.reach).sort((a,b)=>near(g,team,a)-near(g,team,b)).slice(0,3);
+ if(raw==='clay'){if(g.state.units.filter(u=>u.team===team&&u.clayWork).length>=lanesOf(g,team))return true;const look=()=>(g.state.clay?.deposits??[]).filter(d=>d.surveyedBy.includes(team)&&d.remaining>=POTTERY_RULES.clayBatch&&near(g,team,d)<=TINKER.reach).sort((a,b)=>near(g,team,a)-near(g,team,b)).slice(0,3);
   if(!look().length)for(const u of hands.slice(0,2))surveyClayForTeam(g,team,u.id,p=>team===0?g.exploredAt(p.x,p.z):knows(p.x,p.z));
   for(const d of look())for(const u of hands)if(!clayIssueForTeam(g,team,u.id,d.id)&&beginClayGatherForTeam(g,team,u.id,d.id))return true;return false;}
  if(g.state.units.some(u=>u.team===team&&u.fibreWork))return true;
@@ -86,13 +86,16 @@ function fetch(g:Game,team:number,raw:'clay'|'plantFibre'):boolean{
 }
 const known=(g:Game,team:number,r:string)=>{const d=methodForRecipe(r);return !d||!d.parents.length||methodWorking(g,team,d.id);};
 /** Do one batch of a recipe, or the first thing it still lacks. True when some of it is now under way. */
+function lanesOf(g:Game,team:number){return Math.max(1,Math.min(TINKER.lanes,Math.floor(spareHands(g,team)/3)));}
 function workToward(g:Game,team:number,r:ProductionRecipe,deep:number=TINKER.deep,seen:readonly string[]=[]):boolean{
  const q=PRODUCTION_RECIPES[r];if(!q||deep<=0||seen.includes(r)||!known(g,team,r))return false;
- if(g.state.production?.projects.some(p=>p.team===team&&p.recipe===r&&!['complete','lost','stored'].includes(p.phase)))return true;
+ // A bigger people practises on more benches at once, and readies the next batch while the last one bakes.
+ const lanes=lanesOf(g,team),busy=g.state.production?.projects.filter(p=>p.team===team&&p.recipe===r&&!['complete','lost','stored'].includes(p.phase)).length??0;
+ if(busy>=lanes)return true;
  if(!hasSite(g,team,q.workplace))return place(g,team,q.workplace);
- for(const[k,n]of Object.entries(q.inputs))if(held(g,team,k)<(n||0))return obtain(g,team,k,deep-1,[...seen,r]);
+ for(const[k,n]of Object.entries(q.inputs))if(held(g,team,k)<(n||0))return obtain(g,team,k,deep-1,[...seen,r])||busy>0;
  for(const b of g.state.buildings)if(b.team===team&&b.hp>0&&matchesWorkplace(b.type,q.workplace)&&g.finished(b)&&!productionIssue(g,r,b.id)&&beginProduction(g,r,b.id))return true;
- return false;
+ return busy>0;
 }
 function obtain(g:Game,team:number,k:string,deep:number,seen:readonly string[]=[]):boolean{
  if(k==='clay'||k==='plantFibre')return fetch(g,team,k);
@@ -142,7 +145,7 @@ export function tinkerWork(g:Game,team:number){
  let under=Object.values(map).filter(m=>m.pending).length;const room=Math.max(1,Math.min(TINKER.maxTrials,Math.floor(spare)));
  for(const{d}of topics){if(under>=room)break;if((methodRecord(g,team,d.id)?.insight??0)<1||methodTrialIssue(g,team,d.id))continue;const c=trialCost(d);
   if(!c||t.wood-c.wood<TINKER.woodSlack||t.stone-c.stone<TINKER.stoneSlack)continue;if(beginMethodTrial(g,team,d.id).accepted)under++;}
- if((team!==0||g.state.autoWorkEnabled===true)&&liveTheAge(g,team))return;
+ if((team!==0||g.state.autoWorkEnabled===true)&&liveTheAge(g,team)&&spare<4)return;
  // Where nobody knows the craft yet, this is how the first hands come to it.
  let n=0;for(const{d}of topics)if(stepToward(g,team,d)||++n>=3)return;
 }

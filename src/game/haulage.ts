@@ -183,7 +183,7 @@ export function haulageRequirement(g: Game, kind: HaulageKind, team = 0): string
 export function beginHaulageWork(g: Game, kind: HaulageKind, team = 0, workplaceId?: number, unitId?: number, hullOrder?:HullOrder,sailRigOrder?:SailRigOrder) {
   const original=HAULAGE[kind],profile=hullOrder?BOAT_CLASSES[hullOrder.class]:null,spec=sailRigOrder?{...original,name:'Mast and sail rig',wood:sailRigOrder.paid.wood,stone:0,seconds:SAILING_RULES.workSeconds}:hullOrder?{...original,wood:hullOrder.paid.wood,stone:hullOrder.paid.stone,seconds:hullOrder.mode==='service'?BOAT_PRACTICE_RULES.serviceWorkSeconds:profile!.seconds}:original, t = g.tribe(team) as HaulageTribe;
   const reject = (reason: string) => {
-    if (team === 0&&!reviewingCartRequests.has(g)) { g.banner(reason, 4); g.onSfx('invalid'); }
+    if (team === 0&&!g.quiet&&!reviewingCartRequests.has(g)) { g.banner(reason, 4); g.onSfx('invalid'); }
     return false;
   };
   if (!spec || !t) return false;
@@ -337,7 +337,7 @@ export function haulageWorkAI(g: Game, u: HaulageUnit, dt: number) {
     u.haulageWork = undefined; u.order = 'idle';
     u.workReason = `${HAULAGE[job.kind].name} ready — carrying capacity ×${HAULAGE[job.kind].capacity}`;
     g.workBoard.reset();
-    if (u.team === 0) { g.banner(u.workReason, 4); g.onSfx('place'); }
+    if (u.team === 0&&!g.state.autoWorkEnabled) { g.banner(u.workReason, 4); g.onSfx('place'); }
   }
   return true;
 }

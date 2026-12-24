@@ -10,19 +10,29 @@ import {QUARRY_R,BUILDINGS} from './constants';
 import {buildingEraIssue} from './methodGates';
 import {buildingCost} from './construction';
 import {labourFloors} from './autoLabour';
-export const AUTO_WORKS={every:14,/** one in this many grown people has something to carry with */carriers:4,atOnce:3,woodLeft:90,stoneLeft:6,food:90,/** people one working quarry serves */perQuarry:70,quarryReach:170,quarryGap:26} as const;
+export const AUTO_WORKS={every:14,/** one in this many grown people has something to carry with */carriers:4,atOnce:3,woodLeft:90,stoneLeft:6,food:90,/** people one working quarry serves */perQuarry:70,perShop:60,quarryReach:170,quarryGap:26} as const;
 const next=new WeakMap<object,number>();
 export function tickAutoWorks(g:Game):void{
  const s=g.state;if(!s.autoWorkEnabled||s.ended||s.founding||(next.get(s)??0)>s.time)return;next.set(s,s.time+AUTO_WORKS.every);
- const t=g.tribe(0);if(!t?.alive)return;moreQuarries(g);if(reserveSeconds(g,0)<AUTO_WORKS.food)return;
+ const t=g.tribe(0);if(!t?.alive)return;g.quietly(()=>moreQuarries(g));if(reserveSeconds(g,0)<AUTO_WORKS.food)return;
  const grown=s.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!u.prisoner&&!isDependent(g,u)),want=Math.floor(grown.length/AUTO_WORKS.carriers);
  let room=Math.max(AUTO_WORKS.atOnce,Math.floor(grown.length/60))-grown.filter(u=>u.haulageWork&&!u.haulageWork.paused).length;
  for(const kind of ['cart','sled'] as const){
   if(room<=0||haulageRequirement(g,kind,0))continue;const spec=HAULAGE[kind];
   let have=grown.filter(u=>u.haulageWork?.kind===kind||(kind==='cart'?u.haulage==='cart':!!u.haulage)).length;
   const hands=grown.filter(u=>availableToPlanner(u)&&!u.haulageWork&&!u.farmToolWork&&!u.productionProjectId&&(!u.haulage||kind==='cart'&&u.haulage==='sled')).sort((a,b)=>Number(b.job==='wood'||b.job==='stone')-Number(a.job==='wood'||a.job==='stone')||a.id-b.id);
-  for(const u of hands){if(room<=0||have>=want||(t.wood||0)-spec.wood<AUTO_WORKS.woodLeft||(t.stone||0)-spec.stone<AUTO_WORKS.stoneLeft)break;if(beginHaulageWork(g,kind,0,undefined,u.id)){room--;have++;}}
+  for(const u of hands){if(room<=0||have>=want||(t.wood||0)-spec.wood<AUTO_WORKS.woodLeft||(t.stone||0)-spec.stone<AUTO_WORKS.stoneLeft)break;if(g.quietly(()=>beginHaulageWork(g,kind,0,undefined,u.id))){room--;have++;}}
  }
+ if(room>0&&(t.wood||0)>300)g.quietly(()=>moreBenches(g,grown.length));
+}
+/** Three benches cannot equip a city: a crafting shelter for about every sixty people, in the biggest town still without its share. */
+function moreBenches(g:Game,grown:number):boolean{
+ const s=g.state,own=s.buildings.filter(b=>b.team===0&&b.hp>0),shops=own.filter(b=>b.type==='workshop');
+ if(shops.some(b=>!g.finished(b))||shops.length>=Math.max(1,Math.ceil(grown/AUTO_WORKS.perShop))||buildingEraIssue(g,'workshop',0)||!g.canAfford(0,buildingCost('workshop',g,0)))return false;
+ const halls=own.filter(b=>b.type==='townhall'&&g.finished(b)),near=(b:Building)=>halls.reduce((a,h)=>Math.hypot(h.x-b.x,h.z-b.z)<Math.hypot(a.x-b.x,a.z-b.z)?h:a);if(!halls.length)return false;
+ const need=halls.map(h=>({h,n:s.units.filter(u=>u.team===0&&u.hp>0&&u.homeHall===h.id).length/(1+shops.filter(b=>near(b)===h).length)})).sort((a,b)=>b.n-a.n);
+ for(const{h}of need.slice(0,3)){const p=g.findOpenSpot(h.x,h.z,'workshop',0);if(p&&Math.hypot(p.x-h.x,p.z-h.z)<70&&g.placeBuilding('workshop',p.x,p.z,0))return true;}
+ return false;
 }
 function moreQuarries(g:Game):boolean{
  const s=g.state,t=g.tribe(0);if((t.stone||0)>=labourFloors(g).stone||buildingEraIssue(g,'quarry',0)||!g.canAfford(0,buildingCost('quarry',g,0)))return false;

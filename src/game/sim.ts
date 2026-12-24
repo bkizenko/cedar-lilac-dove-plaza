@@ -1301,7 +1301,12 @@ export class Game {
   }
 
   thinStoresNoticeAt = 0;
+  /** Routine work Auto arranges by itself is seen in the village, not announced. */
+  private hushed=0;
+  quietly<T>(work:()=>T):T{this.hushed++;try{return work();}finally{this.hushed--;}}
+  get quiet(){return this.hushed>0;}
   banner(text: string, t = 2) {
+    if(this.hushed>0)return;
     this.state.banner = eraText(text, this.state.tribes?.[0]?.age ?? this.state.age);
     this.state.bannerT = t;
   }

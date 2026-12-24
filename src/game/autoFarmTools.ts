@@ -17,7 +17,7 @@ export function tickAutoFarmTools(g:Game):number{
   if(farmToolRequirement(g,kind,0))continue;const spec=FARM_TOOLS[kind],rich=()=>(['wood','stone','copper','iron'] as const).every(k=>!(spec[k]>0)||(t[k]||0)-spec[k]>=AUTO_TOOLS.keep[k]&&!(k!=='wood'&&constructionDemand(g,0,k)));
   let have=grown.filter(u=>worth(u.farmTool)>=spec.cultivation||u.farmToolWork?.kind===kind).length;
   const hands=grown.filter(u=>availableToPlanner(u)&&!u.farmToolWork&&!u.productionProjectId&&worth(u.farmTool)<spec.cultivation).sort((a,b)=>Number(b.profession==='farming')-Number(a.profession==='farming')||worth(a.farmTool)-worth(b.farmTool)||a.id-b.id);
-  for(const u of hands){if(room<=0||have>=want||!rich())break;if(beginFarmToolWork(g,kind,0,undefined,u.id)){room--;have++;made++;}}
+  for(const u of hands){if(room<=0||have>=want||!rich())break;if(g.quietly(()=>beginFarmToolWork(g,kind,0,undefined,u.id))){room--;have++;made++;}}
   if(room<=0)break;
  }
  return made;

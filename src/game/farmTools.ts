@@ -78,7 +78,7 @@ export function farmToolRequirement(g: Game, kind: FarmToolKind, team = 0): stri
 export function beginFarmToolWork(g: Game, kind: FarmToolKind, team = 0, workplaceId?: number, unitId?: number) {
   const spec = FARM_TOOLS[kind], t = g.tribe(team);
   const reject = (reason: string) => {
-    if (team === 0) { g.banner(reason, 4); g.onSfx('invalid'); }
+    if (team === 0&&!g.quiet) { g.banner(reason, 4); g.onSfx('invalid'); }
     return false;
   };
   if (!spec || !t) return false;
@@ -161,7 +161,7 @@ export function farmToolWorkAI(g: Game, u: FarmToolUnit, dt: number) {
     u.farmTool = job.kind;u.farmToolCondition=1;recordToolmakingCompletion(u,job.mode==="repair");releaseFarmToolOwnership(g,u,true); u.farmToolWork = undefined; u.order = 'idle';
     u.workReason = job.kind==='woodenArd'?'Wooden ard ready — spring preparation with a trained draft animal; hand tending and harvest':`${FARM_TOOLS[job.kind].name} ready — faster sowing, tending and harvest work`;
     g.workBoard.reset();
-    if (u.team === 0) { g.banner(u.workReason, 4); g.onSfx('place'); }
+    if (u.team === 0&&!g.state.autoWorkEnabled) { g.banner(u.workReason, 4); g.onSfx('place'); }
   }
   return true;
 }
