@@ -45,9 +45,9 @@ export function knownCoastalLaunchSites(g:Game,team:number,knows:(x:number,z:num
 }
 /** A small beachable boat needs a surveyed landing, not a foreign port which
  * can itself be waiting for first contact. Every point must already be known. */
-export function observedCoastalLandings(g:Game,team:number,hall:Building){
+export function observedCoastalLandings(g:Game,team:number,hall:Pick<Building,'team'|'x'|'z'>,seen0?:(x:number,z:number)=>boolean){
  const residents=g.state.units.filter(u=>u.team===team&&u.hp>0),sites=g.state.buildings.filter(b=>b.team===team&&['townhall','cornerstone','lumber','quarry'].includes(b.type)&&g.finished(b)),cells=new Set(g.state.rivalKnowledge?.find(m=>m.team===team)?.cells||[]),half=g.world.size/2;
- const knows=(x:number,z:number)=>{if(residents.some(u=>Math.hypot(u.x-x,u.z-z)<26)||sites.some(b=>Math.hypot(b.x-x,b.z-z)<55))return true;const cx=Math.floor((x+half)/g.world.size*32),cz=Math.floor((z+half)/g.world.size*32);return cx>=0&&cx<32&&cz>=0&&cz<32&&cells.has(cz*32+cx);};
+ const knows=seen0??((x:number,z:number)=>{if(residents.some(u=>Math.hypot(u.x-x,u.z-z)<26)||sites.some(b=>Math.hypot(b.x-x,b.z-z)<55))return true;const cx=Math.floor((x+half)/g.world.size*32),cz=Math.floor((z+half)/g.world.size*32);return cx>=0&&cx<32&&cz>=0&&cz<32&&cells.has(cz*32+cx);});
  const seen=new Set<string>(),out:{x:number;z:number;dockId?:number}[]=[];
  const consider=(x:number,z:number,dockId?:number)=>{const key=`${Math.round(x)},${Math.round(z)}`;if(seen.has(key)||!knows(x,z))return;seen.add(key);const h=g.height(x,z),water=g.waterAt(x,z);if(h<water+.3||dockId===undefined&&h>water+COASTAL_BOOTSTRAP_RULES.maximumBankRiseMetres||!g.walkable(x,z)||!g.workBoard.connected(g,x,z,hall.x,hall.z)||![[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dz])=>g.walkable(x+dx,z+dz)))return;const sea=riverboatWaterPoint(g,x,z,8);if(sea)out.push({x,z,dockId});};
  for(const fact of knownStructures(g,team,hall.team)){const d=fact.site;if(d.type==='dock'&&g.state.buildings.some(b=>b.id===d.id&&b.type==='dock'&&b.team===hall.team&&b.hp>0&&g.finished(b)))for(let r=0;r<=8;r+=2)for(let i=0;i<16;i++)consider(d.x+Math.cos(i*Math.PI/8)*r,d.z+Math.sin(i*Math.PI/8)*r,d.id);}

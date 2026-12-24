@@ -16,6 +16,7 @@ import {HAULAGE,beginHaulageWork,resumeHaulageProject} from './haulage';
 import {waterNavigation} from './waterTravel';
 import {driftAt} from './riverCurrents';
 import {navalSpeedFactor} from './navalFleet';
+import {freightLoads,tradeOfHull} from './shipHold';
 export type Riverboat={id:number;team:number;dock:number;x:number;y:number;z:number;facing:number;captain?:number;hp:number;capacity:number;hullClass?:NewBoatClass;exploration?:BoatExploration;sailRig?:import('./sailingRules').SailRig;/** Sectional hull plan id (src/game/ships, P5). Absent = the boat keeps its hullClass and behaves as before. */planId?:string};
 export const BOAT_COST={wood:BOAT_CLASSES.riverboat.wood,stone:BOAT_CLASSES.riverboat.stone,seconds:BOAT_CLASSES.riverboat.seconds,seats:BOAT_CLASSES.riverboat.seats};
 // Gameplay tuning for more thrust with diminishing gains as resistance rises.
@@ -35,7 +36,7 @@ export function riverboatLoadSpeed(g: Game, id: number) {
     (1-BOAT_PRACTICE_RULES.minimumConditionSpeed)*Math.min(1,boat.hp/hull.maxHp))
   : 1;
  const force=sailForce(g,boat,g.state.units.find(u=>u.id===boat.captain)?.facing??boat.facing);
- return vesselLoad(boat,crew).pace * Math.max(rowing*SAILING_RULES.minimumRaisedRowingFraction,rowing+force.bonus-force.drag) * hullPace * navalSpeedFactor(g,boat);
+ return vesselLoad(boat,crew,freightLoads(g,id)).pace * Math.max(rowing*SAILING_RULES.minimumRaisedRowingFraction,rowing+force.bonus-force.drag) * hullPace * navalSpeedFactor(g,boat);
 }
 const crewCache=new WeakMap<Game,{time:number;units:Unit[];count:number;boats:Map<number,Unit[]>}>();
 export function boatCrew(g:Game,id:number){
@@ -74,7 +75,8 @@ export function boardRiverboat(g:Game,id:number,people=g.selectedUnits(),team=0,
   if(u.hp<=0||u.team!==b.team||u.boat||u.haulage||Math.hypot(u.x-b.x,u.z-b.z)>reach)continue;
   if(!preserveMission)g.interruptMission(u);u.boat={id,phase:'boarding'};crewCache.delete(g);u.haulage='canoe';u.order='hold';u.node=null;u.target=null;g.invalidateRoute(u);n++;
  }
- if(!n)g.banner('Select nearby residents without carts, sleds or personal canoes to board',4);
+ if(team!==0||preserveMission){/* other peoples, and crews about their own business, need no notice */}
+ else if(!n)g.banner('Select nearby residents without carts, sleds or personal canoes to board',4);
  else g.banner(`${n} residents boarding · first aboard takes the helm`,4);
  g.workBoard.reset();return n;
 }
@@ -132,8 +134,8 @@ export function landRiverboat(g:Game,id:number,preferred?:{x:number;z:number}){
   if(!point)continue;
   u.boat={id,phase:'landing',...point};u.order='hold';g.invalidateRoute(u);n++;
  }
- if(n){b.captain=undefined;g.banner('Landing party disembarking; the boat stays moored here',4);}
- else g.banner('Bring the boat within 10 m of a gentle landing shore',4);
+ if(n){b.captain=undefined;if(b.team===0&&!tradeOfHull(g,id))g.banner('Landing party disembarking; the boat stays moored here',4);}
+ else if(b.team===0)g.banner('Bring the boat within 10 m of a gentle landing shore',4);
  return n>0;
 }
 export function riverboatAI(g:Game,u:Unit,dt:number){
@@ -168,6 +170,7 @@ export const RIVERBOAT_MOORING_METRES=14;
 function applyBoatDrift(g:Game,b:Riverboat,dt:number,captain?:Unit){
  if(!(dt>0))return;
  if(captain?captain.order!=='move':boatCrew(g,b.id).length>0)return;
+ if(!captain&&(tradeOfHull(g,b.id)||g.state.coastalVoyages?.some(v=>v.boatId===b.id&&v.phase!=='complete'&&v.phase!=='lost')))return; // made fast at the landing while its crew are ashore
  if(!captain){const dock=g.state.buildings.find(d=>d.id===b.dock&&d.team===b.team&&d.type==='dock'&&d.hp>0&&g.finished(d));if(dock&&Math.hypot(dock.x-b.x,dock.z-b.z)<=RIVERBOAT_MOORING_METRES)return;}
  const d=driftAt(g,b.x,b.z);if(!d.x&&!d.z)return;
  const x=b.x+d.x*dt,z=b.z+d.z*dt;

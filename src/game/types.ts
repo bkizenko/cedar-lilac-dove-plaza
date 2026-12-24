@@ -180,6 +180,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   portWorkId?:number;
   /** SHP1: the sectional hull build (state.ships.builds) this person works on. */
   shipSectionId?:number;
+  /** laying the road on this worn way (routeWear corridor id) */
+  roadWorkId?:number;
   tradeCargoPending?:true;
   fibreWork?:import('./fibre').FibreWork;
   basket?:import('./fibre').OwnedBasket;

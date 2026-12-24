@@ -6,6 +6,8 @@ import {craftContainer,type ContainerKind} from './containers';
 import {transferMigrants,type MigrantPayKind} from './migrantTrade';
 import {pressRegional,consumeRegional,pressingOutlook} from './regionalGoods';
 import {adorn,type AdornTarget} from './ladder/adorn';
+import {holdLoads,holdOf} from './shipHold';
+import {courseTo,idleHulls} from './tradeByWater';
 import {promisedStock,tradeSpread,tradeWorth,TRADE_GOODS,TRADE_SELECTABLE_KINDS,TRADE_NEEDS_RULES,proposePlayerTrade,answerTradeOffer,tradeStock,tradeKindsFor,type GoodKind,type TradeOffer,type TradeOfferPhase} from './tradeNeeds';
 export type PlayerTradeCommand={kind:'propose-needs-trade';team:number;give:GoodKind;get:GoodKind;amount:number}|{kind:'answer-needs-trade';offerId:number;accept:boolean}|{kind:'mint-coins';copper:number}|{kind:'melt-coins';coins:number}|{kind:'strike-silver';silver:number}|{kind:'sell-captive';prisonerId:number;buyerId:number}|{kind:'press-regional';good:'oliveOil'|'wine';batches:number}|{kind:'consume-regional';good:'oliveOil'|'wine';jars:number}|{kind:'craft-container';container:ContainerKind;count:number}|{kind:'adorn';adorn:AdornTarget}|{kind:'transfer-migrants';direction:'send'|'receive';unitIds:number[];counterpartId:number;payKind:MigrantPayKind};
 export const PLAYER_TRADE_RULES={maximumOffers:12,maximumPartners:64} as const;
@@ -27,14 +29,16 @@ function answerIssue(g:Game,o:TradeOffer){
  return tradeStock(g,0,o.get.kind)<o.get.amount?`Need ${o.get.amount} ${PLAYER_TRADE_NAMES[o.get.kind].toLowerCase()} to accept`:null;
 }
 const phaseText:Record<TradeOfferPhase,string>={proposed:'Proposal sent',loading:'Gathering caravan',outbound:'On the road',returning:'Bringing goods home',aborting:'Returning remaining goods',complete:'Delivered',declined:'Not agreed',failed:'Journey ended'};
+const afloat:Partial<Record<TradeOfferPhase,string>>={loading:'Loading the boat',outbound:'Crossing by boat',returning:'Bringing goods home by boat',aborting:'Boat coming back'};
 /** Own terms and own receipts, never another society's stock, plans, crew or route. */
 export function playerTradeModel(g:Game,team?:number):PlayerTradeModel{
  const partners=knownPartners(g),now=g.state.time;
  const partner=partners.find(p=>p.id===team);
+ const site=partner&&(g.state.observedSettlements||[]).find(f=>f.observer===0&&f.active&&f.owner===partner.id),hull=site?idleHulls(g,0).find(b=>courseTo(g,0,b,{team:partner!.id,x:site.x,z:site.z})):undefined;
  const rate=partner?1-tradeSpread(g,0,partner.id):0;
  const offers=(g.state.tradeNeeds?.offers||[]).filter(o=>(o.from===0||o.to===0&&now>=o.answerAt)&&(team===undefined||o.from===team||o.to===team)).slice().sort((a,b)=>b.createdAt-a.createdAt||b.id-a.id).slice(0,PLAYER_TRADE_RULES.maximumOffers).map(o=>{
   const partner=o.from===0?o.to:o.from,incoming=o.to===0,expired=o.phase==='proposed'&&now>=o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds;
-  let phase=o.phase,status=phaseText[phase];
+  let phase=o.phase,status=o.water&&afloat[phase]||phaseText[phase];
   if(incoming){
    if(expired){phase='declined';status='Offer expired';}
    else if(phase==='proposed')status='Offer received';
@@ -46,7 +50,7 @@ export function playerTradeModel(g:Game,team?:number):PlayerTradeModel{
   const issue=incoming?answerIssue(g,o):null;
   return{id:o.id,from:o.from,to:o.to,partner,partnerName:g.tribe(partner)?.name||'Another village',give:{kind:o.give.kind,amount:o.quoted?.giveAmount??(Number.isFinite(o.volume)?Math.round(o.volume/TRADE_GOODS[o.give.kind].worth):o.give.amount||o.giveDelivered||0)},get:{kind:o.get.kind,amount:o.quoted?.getAmount??Math.min(TRADE_GOODS[o.get.kind].maxLot,Math.floor(o.fairGet*(1-o.spread)+1e-9))},phase,status,canAnswer:incoming&&o.phase==='proposed'&&!expired,answerIssue:issue,answerBy:incoming&&o.phase==='proposed'?o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds:null,ownCarriers:o.from===0?o.carriers.length:null,answerLeft:incoming&&o.phase==='proposed'?Math.max(0,o.answerAt+TRADE_NEEDS_RULES.playerAnswerSeconds-now):null};
  });
- return{kind:'needs-trade',now,presses:team===undefined?undefined:[pressingOutlook(g,0,'oliveOil'),pressingOutlook(g,0,'wine')],team:team??null,partnerKnown:team!==undefined&&partners.some(p=>p.id===team),partners,goods:tradeKindsFor(g,TRADE_SELECTABLE_KINDS).map(kind=>({kind,label:PLAYER_TRADE_NAMES[kind],held:tradeStock(g,0,kind),promised:promisedStock(g,0,kind),maxOffer:TRADE_GOODS[kind].maxLot,lot:TRADE_GOODS[kind].lot,
+ return{kind:'needs-trade',now,presses:team===undefined?undefined:[pressingOutlook(g,0,'oliveOil'),pressingOutlook(g,0,'wine')],team:team??null,partnerKnown:team!==undefined&&partners.some(p=>p.id===team),partners,goods:tradeKindsFor(g,TRADE_SELECTABLE_KINDS).map(kind=>({kind,label:PLAYER_TRADE_NAMES[kind],held:tradeStock(g,0,kind),promised:promisedStock(g,0,kind),maxOffer:hull?holdOf(holdLoads(hull),kind):TRADE_GOODS[kind].maxLot,lot:TRADE_GOODS[kind].lot,
  ...(partner?{offerWorth:tradeWorth(g,0,kind)*rate,askWorth:tradeWorth(g,partner.id,kind)}:{})})),offers};
 }
 export function applyPlayerTradeCommand(g:Game,c:PlayerTradeCommand){
@@ -62,10 +66,10 @@ export function applyPlayerTradeCommand(g:Game,c:PlayerTradeCommand){
  if(c.kind==='strike-silver')return strikeSilver(g,0,c.silver);
  if(c.kind==='propose-needs-trade'){
   if(!Number.isSafeInteger(c.team)||c.team<=0||c.team===3||!g.state.tribes[c.team])return no('Choose another village');
-  if(!playerTradeGood(c.give)||!playerTradeGood(c.get)||c.give===c.get||!Number.isSafeInteger(c.amount)||c.amount<1||c.amount>TRADE_GOODS[c.give].maxLot)return no('Choose two supported goods and a valid amount');
+  if(!playerTradeGood(c.give)||!playerTradeGood(c.get)||c.give===c.get||!Number.isSafeInteger(c.amount)||c.amount<1||c.amount>holdOf(200,c.give))return no('Choose two supported goods and a valid amount');
   if(!knownPartners(g).some(p=>p.id===c.team))return no('Find their settlement first');
   const r=proposePlayerTrade(g,c.team,c.give,c.get,c.amount);
-  return r.ok?{accepted:true,reason:'Proposal sent; goods stay in stores until agreement',projectId:r.offer.id}:no(({cooldown:'Let this offer rest before trying again','already-trading':'You already have a shipment with this village','no-land-route':'No land route; use a boat trader','no-surplus':'You do not hold that amount','low-value':'Offer more goods'} as Record<string,string>)[r.reason]||'This exchange cannot be proposed now');
+  return r.ok?{accepted:true,reason:'Proposal sent; goods stay in stores until agreement',projectId:r.offer.id}:no(({cooldown:'Let this offer rest before trying again','already-trading':'You already have a shipment with this village','no-land-route':'Nobody can walk there. Build a boat at a dock first','no-surplus':'You do not hold that amount','too-large':'That is more than they can carry','low-value':'Offer more goods'} as Record<string,string>)[r.reason]||'This exchange cannot be proposed now');
  }
  const o=g.state.tradeNeeds?.offers.find(o=>o.id===c.offerId);
  if(!o||o.to!==0||o.from===0||o.from===3||o.phase!=='proposed')return no('No incoming offer awaits your answer');
