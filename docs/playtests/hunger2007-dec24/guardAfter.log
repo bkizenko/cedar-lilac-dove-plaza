@@ -1,0 +1,80 @@
+start 2405.2333333332313 32 [
+  [
+    2124,
+    'spearman',
+    'idle',
+    true,
+    240,
+    -63,
+    'Militia defending the settlement'
+  ],
+  [
+    2627,
+    'spearman',
+    'idle',
+    true,
+    249,
+    -67,
+    'Militia defending the settlement'
+  ],
+  [
+    2826,
+    'archer',
+    'idle',
+    true,
+    224,
+    -25,
+    'Militia defending the settlement'
+  ],
+  [
+    2924,
+    'spearman',
+    'idle',
+    true,
+    221,
+    -33,
+    'Militia defending the settlement'
+  ]
+]
+end 2465.4999999998945 [
+  [
+    2124,
+    'spearman',
+    'move',
+    false,
+    88,
+    -36,
+    'Standing down — bringing supplies and weapons home'
+  ],
+  [
+    2627,
+    'spearman',
+    'move',
+    false,
+    104,
+    -39,
+    'Standing down — bringing supplies and weapons home'
+  ],
+  [
+    2826,
+    'archer',
+    'move',
+    false,
+    79,
+    -29,
+    'Standing down — bringing supplies and weapons home'
+  ],
+  [
+    2924,
+    'spearman',
+    'move',
+    false,
+    79,
+    -27,
+    'Standing down — bringing supplies and weapons home'
+  ]
+]
+validated 2465.4999999998945 26
+(node:76912) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

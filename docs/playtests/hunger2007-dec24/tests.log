@@ -1,0 +1,686 @@
+TAP version 13
+# (node:76932) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+ok 1 - an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm
+  ---
+  duration_ms: 8981.850292
+  type: 'test'
+  ...
+# (node:76933) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+ok 2 - arm empire sends an already armed resident from another village to reachable raiders and preserves rally through save
+  ---
+  duration_ms: 2589.010833
+  type: 'test'
+  ...
+# Subtest: local horn answers only its own village and a passing worker reacts to raiders outside the halls
+ok 3 - local horn answers only its own village and a passing worker reacts to raiders outside the halls
+  ---
+  duration_ms: 1026.468292
+  type: 'test'
+  ...
+# { alive: 18, armed: 4, defending: 18, raiders: 5, retreat: 5 }
+# (node:76935) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+ok 4 - dedicated horn mobilizes within70m and adults physically fetch finite weapons while children/injured shelter
+  ---
+  duration_ms: 1513.769666
+  type: 'test'
+  ...
+# Subtest: visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+ok 5 - visible village intruders trigger all nearby healthy adults, tool defense after stock runs out, and eventual standdown
+  ---
+  duration_ms: 1127.892
+  type: 'test'
+  ...
+# Subtest: horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+ok 6 - horn preserves distant expeditions and local ongoing guard duties until actual intruders threaten the village
+  ---
+  duration_ms: 890.44925
+  type: 'test'
+  ...
+# Subtest: a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+ok 7 - a saved rally continues physical arming after reload and reusing Game resets alarm timing and metrics
+  ---
+  duration_ms: 2496.445958
+  type: 'test'
+  ...
+# Subtest: temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+ok 8 - temporary defense returns borrowed weapons before resuming an existing queued loaded Explore order
+  ---
+  duration_ms: 841.248375
+  type: 'test'
+  ...
+# Subtest: manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+ok 9 - manual villages sound the alarm before visible raiders reach homes, ignoring prisoners and fog
+  ---
+  duration_ms: 828.729333
+  type: 'test'
+  ...
+# Subtest: automatic alarm sends the far side of the village to intercept without recalling distant workers
+ok 10 - automatic alarm sends the far side of the village to intercept without recalling distant workers
+  ---
+  duration_ms: 885.503792
+  type: 'test'
+  ...
+# Subtest: incoming raiders advance and exchange blows with automatically mobilized residents
+ok 11 - incoming raiders advance and exchange blows with automatically mobilized residents
+  ---
+  duration_ms: 939.062875
+  type: 'test'
+  ...
+# Subtest: a 24-person band closes with the village at 32x and both sides fight without player input
+ok 12 - a 24-person band closes with the village at 32x and both sides fight without player input
+  ---
+  duration_ms: 1063.091041
+  type: 'test'
+  ...
+# Subtest: 18 healthy adults against five spearmen at a flat camp
+ok 13 - 18 healthy adults against five spearmen at a flat camp
+  ---
+  duration_ms: 1087.811416
+  type: 'test'
+  ...
+# Subtest: armed adults on local posts join a raid without a horn
+ok 14 - armed adults on local posts join a raid without a horn
+  ---
+  duration_ms: 1009.359666
+  type: 'test'
+  ...
+# (node:76946) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+not ok 15 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+  ---
+  duration_ms: 3116.206709
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":40.80000000000031,"paused":false,"ended":null,"u":{"id":4861,"x":-40.61370248793463,"z":216.34111811477248,"hp":48,"type":"worker","order":"hold","tx":-41.22836140246614,"tz":216.85194970290473,"reason":"Manual work — select this resident and give an order"},"enemy":{"id":5143,"x":-49,"z":148.7153851774351,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:8:360
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+ok 16 - new direct Move and Attack remain authoritative after a native horn and through ordinary periodic reviews
+  ---
+  duration_ms: 2012.380375
+  type: 'test'
+  ...
+# Subtest: actual sea-raid completion must not cancel a newer healthy armed Move order
+not ok 17 - actual sea-raid completion must not cancel a newer healthy armed Move order
+  ---
+  duration_ms: 6579.179917
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":61.3000000000006,"paused":false,"ended":null,"u":{"id":4861,"x":15.709537669661398,"z":234.33444214640804,"hp":48,"type":"spearman","order":"hold","tx":15.887401229922233,"tz":234.0467807963563,"reason":"At your destination — waiting for orders"},"enemy":{"id":5143,"x":-27.12238371990293,"z":95.12392531955102,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:11:879
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+ok 18 - armed Move arrival holds its real commanded station instead of becoming an idle auto-assigned fighter
+  ---
+  duration_ms: 4352.681125
+  type: 'test'
+  ...
+# Subtest: actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+not ok 19 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+  ---
+  duration_ms: 5406.431458
+  type: 'test'
+  location: '<repo>/scripts/defense-native-orders.test.mjs:2:28'
+  failureType: 'testCodeFailure'
+  error: '{"time":90.89999999999911,"paused":false,"ended":null,"u":{"id":4861,"x":-40.61370248793463,"z":216.34111811477248,"hp":48,"type":"worker","order":"hold","tx":-41.22836140246614,"tz":216.85194970290473,"reason":"Manual work — select this resident and give an order"},"enemy":{"id":5143,"x":2.176313870759916,"z":38.19123646254027,"hp":48,"order":"hold"},"errors":[]}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/defense-native-orders.test.mjs:14:408
+    TestContext.<anonymous> (file://<repo>/scripts/defense-native-orders.test.mjs:2:174)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:76965) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: spatial candidates retain every exact neighbor in original order over signed cell boundaries
+ok 20 - spatial candidates retain every exact neighbor in original order over signed cell boundaries
+  ---
+  duration_ms: 25.950209
+  type: 'test'
+  ...
+# Subtest: processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+ok 21 - processed actors cross multiple cells and immediately enter/leave later actors current neighborhoods
+  ---
+  duration_ms: 0.489625
+  type: 'test'
+  ...
+# Subtest: bucket swap removals preserve original ordinal tie order
+ok 22 - bucket swap removals preserve original ordinal tie order
+  ---
+  duration_ms: 0.235
+  type: 'test'
+  ...
+# Subtest: direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+ok 23 - direct calls outside active loop and post-loop cross-actor relocation use original live full scan
+  ---
+  duration_ms: 0.310167
+  type: 'test'
+  ...
+# Subtest: uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+ok 24 - uncertain insertion/removal, array/state/time replacement and invalid coordinates fall back immediately
+  ---
+  duration_ms: 0.777166
+  type: 'test'
+  ...
+# Subtest: current live death/shelter/team values are retained, not snapshotted into geometry buckets
+ok 25 - current live death/shelter/team values are retained, not snapshotted into geometry buckets
+  ---
+  duration_ms: 0.221541
+  type: 'test'
+  ...
+# Subtest: sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+ok 26 - sparse settlement layout bounds candidate visits and small camps keep cheap original scan
+  ---
+  duration_ms: 0.247375
+  type: 'test'
+  ...
+# Subtest: dense same-team population is omitted before sorting while foreign ordinal order is exact
+ok 27 - dense same-team population is omitted before sorting while foreign ordinal order is exact
+  ---
+  duration_ms: 0.224667
+  type: 'test'
+  ...
+# Subtest: optional team exclusion reads live conversions and preserves foreign death/shelter data
+ok 28 - optional team exclusion reads live conversions and preserves foreign death/shelter data
+  ---
+  duration_ms: 0.519708
+  type: 'test'
+  ...
+# Subtest: optional pruning retains original full-array fallback identity for every uncertain scope
+ok 29 - optional pruning retains original full-array fallback identity for every uncertain scope
+  ---
+  duration_ms: 1.999209
+  type: 'test'
+  ...
+# Subtest: cross-cell movement and swap removals preserve exact foreign tie sequence
+ok 30 - cross-cell movement and swap removals preserve exact foreign tie sequence
+  ---
+  duration_ms: 0.675834
+  type: 'test'
+  ...
+# Subtest: actual emergency response retains a horn-assigned foreign target outside the spatial radius
+ok 31 - actual emergency response retains a horn-assigned foreign target outside the spatial radius
+  ---
+  duration_ms: 2455.742625
+  type: 'test'
+  ...
+# Subtest: a distant horn target cannot pull a defender across disconnected land or past the village alarm
+ok 32 - a distant horn target cannot pull a defender across disconnected land or past the village alarm
+  ---
+  duration_ms: 0.573875
+  type: 'test'
+  ...
+# (node:76989) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 33 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 2579.404709
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 34 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 2454.878792
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 35 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 2123.249625
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 36 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 2088.805292
+  type: 'test'
+  ...
+# (node:77004) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 37 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 2661.115917
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 38 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 2808.632584
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 39 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 2663.211167
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 40 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 2328.044875
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 41 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 2379.356583
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 42 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 2603.185542
+  type: 'test'
+  ...
+# (node:77005) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: town hall mass raid sends armed adults without selection and leaves unarmed workers alone
+ok 43 - town hall mass raid sends armed adults without selection and leaves unarmed workers alone
+  ---
+  duration_ms: 1245.644583
+  type: 'test'
+  ...
+# Subtest: loaded militia unload real cargo before marching, including across a save
+ok 44 - loaded militia unload real cargo before marching, including across a save
+  ---
+  duration_ms: 1676.98675
+  type: 'test'
+  ...
+# Subtest: armed traders keep their borrowed weapon when explicitly dispatched in a mass raid
+ok 45 - armed traders keep their borrowed weapon when explicitly dispatched in a mass raid
+  ---
+  duration_ms: 781.729084
+  type: 'test'
+  ...
+# Subtest: completed offensive raid returns militia and weapons without a stand-down click
+ok 46 - completed offensive raid returns militia and weapons without a stand-down click
+  ---
+  duration_ms: 755.545333
+  type: 'test'
+  ...
+# Subtest: pre-armed defenders automatically return to work when the local alarm ends
+ok 47 - pre-armed defenders automatically return to work when the local alarm ends
+  ---
+  duration_ms: 908.531125
+  type: 'test'
+  ...
+# Subtest: a finished sea raid stands down unused local reserves but preserves an offensive raid
+ok 48 - a finished sea raid stands down unused local reserves but preserves an offensive raid
+  ---
+  duration_ms: 938.271083
+  type: 'test'
+  ...
+# Subtest: peace cancels pending loaded mass raids and explicit new orders cancel automatic return
+ok 49 - peace cancels pending loaded mass raids and explicit new orders cancel automatic return
+  ---
+  duration_ms: 813.9765
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+# (node:77036) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 50 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 12738.720667
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 51 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 3348.479208
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 52 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 15893.921417
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 53 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 10228.980416
+  type: 'test'
+  ...
+# (node:77052) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: priority switches release all old reservations before reassigning and work continues unselected
+not ok 54 - priority switches release all old reservations before reassigning and work continues unselected
+  ---
+  duration_ms: 1561.745042
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:34:36
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+not ok 55 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+  ---
+  duration_ms: 1753.180583
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'progress')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:50:137
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+not ok 56 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+  ---
+  duration_ms: 1652.178167
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: '{"enemyHP":6.2133245611995696,"unitHP":18.514816651695185,"order":"hold","x":6.045644811291464,"z":43.00000018505716,"enemyX":56.81241194123368,"enemyZ":51.64869097832607,"reason":"Testing grain cultivation · 51%","paused":false,"ended":null}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:60:19
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+not ok 57 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+  ---
+  duration_ms: 941.036959
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(enemy.hp<=0)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:67:48
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: alarm does not reveal unseen invaders or recall a distant armed expedition
+ok 58 - alarm does not reveal unseen invaders or recall a distant armed expedition
+  ---
+  duration_ms: 857.058541
+  type: 'test'
+  ...
+# Subtest: a hidden camp guard cannot keep militia on alarm after contact breaks
+ok 59 - a hidden camp guard cannot keep militia on alarm after contact breaks
+  ---
+  duration_ms: 874.555375
+  type: 'test'
+  ...
+# Subtest: an unseen nearby guard does not mask a visible raider
+ok 60 - an unseen nearby guard does not mask a visible raider
+  ---
+  duration_ms: 964.174666
+  type: 'test'
+  ...
+# Subtest: raiders remain combat targets even when a legacy faction hostile flag is false
+ok 61 - raiders remain combat targets even when a legacy faction hostile flag is false
+  ---
+  duration_ms: 924.383667
+  type: 'test'
+  ...
+# Subtest: new villages have five spears and two bows; cheaper recipes still spend real materials
+ok 62 - new villages have five spears and two bows; cheaper recipes still spend real materials
+  ---
+  duration_ms: 1694.687042
+  type: 'test'
+  ...
+# Subtest: first sight of hostile raiders warns without pausing combat or opening a trade greeting
+ok 63 - first sight of hostile raiders warns without pausing combat or opening a trade greeting
+  ---
+  duration_ms: 918.674583
+  type: 'test'
+  ...
+# Subtest: new village civilians repel a finite camp raid in the real simulation on two landscapes
+not ok 64 - new village civilians repel a finite camp raid in the real simulation on two landscapes
+  ---
+  duration_ms: 24640.147125
+  type: 'test'
+  location: '<repo>/scripts/priority-defense.test.mjs:121:1'
+  failureType: 'testCodeFailure'
+  error: 'seed 123456: raiders must fall or withdraw empty-handed; [{"x":81.45140120286368,"z":171.2932736327043,"hp":1.160859542937835,"order":"gather","carry":0,"stuck":0},{"x":36.54666847738427,"z":201.63647755869087,"hp":0,"order":"move","carry":0,"stuck":0},{"x":81.47123513969171,"z":203.7953543413288,"hp":4.919412295225081,"order":"gather","carry":0,"stuck":0}]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://<repo>/scripts/priority-defense.test.mjs:134:10
+    TestContext.<anonymous> (file://<repo>/scripts/priority-defense.test.mjs:14:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: timber focus reaches known distant forests without crowding or revealing hidden trees
+ok 65 - timber focus reaches known distant forests without crowding or revealing hidden trees
+  ---
+  duration_ms: 4306.412
+  type: 'test'
+  ...
+# Subtest: a distant finite camp dispatch sends no banner or horn
+ok 66 - a distant finite camp dispatch sends no banner or horn
+  ---
+  duration_ms: 742.581792
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:77102) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 67 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 1.163709
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 68 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 1021.709459
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 69 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 2185.007375
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+not ok 70 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 4855.295584
+  type: 'test'
+  location: '<repo>/scripts/raid-balance.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: 'the stood-down adult gathers and delivers real food'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-balance.test.mjs:60:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 71 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 852.377416
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 72 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 779.840583
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 73 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 1243.347167
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 74 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 0.165292
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 75 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 633.847792
+  type: 'test'
+  ...
+# (node:77123) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+ok 76 - idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+  ---
+  duration_ms: 3287.355416
+  type: 'test'
+  ...
+# Subtest: idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+ok 77 - idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+  ---
+  duration_ms: 1350.658541
+  type: 'test'
+  ...
+# Subtest: the same recovery applies to rival workers and keeps cargo if every drop is blocked
+ok 78 - the same recovery applies to rival workers and keeps cargo if every drop is blocked
+  ---
+  duration_ms: 988.156792
+  type: 'test'
+  ...
+# Subtest: a borrowed spear returns before the same unfinished water trip resumes after reload
+ok 79 - a borrowed spear returns before the same unfinished water trip resumes after reload
+  ---
+  duration_ms: 2062.880667
+  type: 'test'
+  ...
+# Subtest: returning a borrowed spear leaves a previously paused trip paused
+ok 80 - returning a borrowed spear leaves a previously paused trip paused
+  ---
+  duration_ms: 1112.938875
+  type: 'test'
+  ...
+# Subtest: a filled vessel unloads once during automatic weapon return
+ok 81 - a filled vessel unloads once during automatic weapon return
+  ---
+  duration_ms: 1267.468459
+  type: 'test'
+  ...
+# Subtest: a fresh player assignment after defense still supersedes unfinished water work
+ok 82 - a fresh player assignment after defense still supersedes unfinished water work
+  ---
+  duration_ms: 1306.766375
+  type: 'test'
+  ...
+1..82
+# tests 82
+# suites 0
+# pass 73
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 110421.506125
+exit 1

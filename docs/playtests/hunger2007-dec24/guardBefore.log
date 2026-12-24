@@ -1,0 +1,88 @@
+start 2405.2333333332313 32 [
+  [
+    2124,
+    'spearman',
+    'idle',
+    true,
+    240,
+    -63,
+    'Militia defending the settlement'
+  ],
+  [
+    2627,
+    'spearman',
+    'idle',
+    true,
+    249,
+    -67,
+    'Militia defending the settlement'
+  ],
+  [
+    2826,
+    'archer',
+    'idle',
+    true,
+    224,
+    -25,
+    'Militia defending the settlement'
+  ],
+  [
+    2924,
+    'spearman',
+    'idle',
+    true,
+    221,
+    -33,
+    'Militia defending the settlement'
+  ]
+]
+combat 2405.7666666665646 [2124,"attack",true,2217,3,"spearman","hold",null,30,false,true,75.76069298708893] idle undefined Waiting for the other actual guard before collecting water
+combat 2405.7666666665646 [2627,"attack",true,2217,3,"spearman","hold",null,31.7,false,true,75.76069298708893] idle undefined Waiting for the other actual guard before collecting water
+combat 2405.7666666665646 [2826,"attack",true,2215,3,"spearman","hold",null,25.5,false,true,14.724561504058274] idle undefined Patrolling nearby paths for supply carriers
+combat 2405.7666666665646 [2924,"attack",true,2215,3,"spearman","hold",null,27.7,false,true,14.724561504058274] idle undefined Patrolling nearby paths for supply carriers
+combat 2409.4999999998977 [2124,"attack",true,2215,3,"spearman","move",null,29.7,false,true,14.568087226985789] idle undefined Patrolling nearby paths for supply carriers
+combat 2415.366666666564 [2627,"attack",true,2215,3,"spearman","move",null,31.2,false,true,14.341108731635188] idle undefined Patrolling nearby paths for supply carriers
+combat 2435.099999999896 [2826,"attack",true,2217,3,"spearman","hold",null,30.3,false,true,75.76069298708893] idle undefined Waiting for the other actual guard before collecting water
+combat 2435.6333333332295 [2924,"attack",true,2217,3,"spearman","hold",null,31.6,false,true,75.76069298708893] idle undefined Waiting for the other actual guard before collecting water
+end 2465.4999999998945 [
+  [
+    2124,
+    'spearman',
+    'idle',
+    true,
+    240,
+    -63,
+    'Militia defending the settlement'
+  ],
+  [
+    2627,
+    'spearman',
+    'idle',
+    true,
+    249,
+    -67,
+    'Militia defending the settlement'
+  ],
+  [
+    2826,
+    'archer',
+    'idle',
+    true,
+    224,
+    -25,
+    'Militia defending the settlement'
+  ],
+  [
+    2924,
+    'spearman',
+    'idle',
+    true,
+    221,
+    -33,
+    'Militia defending the settlement'
+  ]
+]
+validated 2465.4999999998945 26
+(node:76807) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

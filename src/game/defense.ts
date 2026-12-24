@@ -230,7 +230,7 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   // A fresh movement order takes precedence. Posted guards rejoin once there.
   if(!u.emergency&&u.order==='move'&&u.stationOnArrival&&explicitArmedOrder(g,u))return false;
   // Explicit adult combat orders take precedence over automatic shelter behavior.
-  if(!u.emergency&&explicitArmedOrder(g,u)&&!defenseNeighbors(g,u,u.team).some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&activeRaider(g,e,u.team)))return false;
+  if(!u.emergency&&explicitArmedOrder(g,u)&&!defenseNeighbors(g,u,u.team).some(e=>Math.hypot(e.x-u.x,e.z-u.z)<DEFENSE_RULES.raiderSightMetres&&(u.team!==0||g.visibleAt(e.x,e.z))&&activeRaider(g,e,u.team)))return false;
   if ((u.team === 0 || u.militia) && (u.type === "worker" || u.militia) && !u.emergency && !isDependent(g, u) &&
       (u.order === "attack" || u.order === "attackmove")) return false;
   if(u.envoy?.kind==="peace"||g.state.rivalMissions?.some(m=>m.kind!=='raid'&&m.id===u.societyMissionId&&m.phase!=='completed'&&m.phase!=='lost'))return false;
@@ -255,8 +255,10 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
     // Ordinary reactions stay local. A horn-assigned target may be farther
     // away only while both bodies remain inside the village alarm bounds.
     const villageThreat=(assigned===e&&distance<=DEFENSE_RULES.localMobilizationMetres)||villageAlarmTarget(g,u,e)||localLootPursuit(g,u,e);
+    // Combat drops unseen targets immediately. Renewing the alarm for one
+    // would pin the defender in place at the edge of sight.
     if(distance>=65&&!villageThreat||!g.isFoe(u.team,e.team)||
-      (u.team===0&&distance>=DEFENSE_RULES.raiderSightMetres&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
+      (u.team===0&&!g.visibleAt(e.x,e.z))||contactYieldingTo(g,e,u.team)||isSocietyPeaceMessengerFor(g,e,u.team)||peacefulTraderFor(g,e,u.team)||occupationProtectsCivilian(g,u,e)||!missionMayTargetCivilian(g,u,e))return false;
     if(villageThreat||distance<(e.team===3?DEFENSE_RULES.raiderSightMetres:17)||(u.emergency&&u.target===e&&distance<65))return true;
     if(distance>=45)return false;
     defendedSites??=g.state.buildings.filter(b=>b.team===u.team&&

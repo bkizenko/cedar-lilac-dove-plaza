@@ -1,0 +1,99 @@
+start {
+  auto: true,
+  time: 2406.299999999898,
+  speed: 16,
+  paused: false,
+  pop: 26,
+  walls: 21,
+  clearing: 8,
+  errors: []
+} [
+  [
+    2124,
+    'hold',
+    240,
+    -63,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2627,
+    'hold',
+    249,
+    -67,
+    true,
+    true,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2826,
+    'hold',
+    224,
+    -25,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ],
+  [
+    2924,
+    'hold',
+    221,
+    -33,
+    true,
+    false,
+    true,
+    'Defending from dry ground — waiting for the enemy to come within reach'
+  ]
+]
+progress 60 [[2124,"move",79,-13,false,true,true,"Standing down — bringing supplies and weapons home"],[2627,"move",88,-36,false,true,true,"Standing down — bringing supplies and weapons home"],[2826,"move",81,1,false,true,true,"Standing down — bringing supplies and weapons home"],[2924,"move",81,5,false,true,true,"Standing down — bringing supplies and weapons home"]]
+progress 120 [[2124,"move",117,61,false,true,true,"Standing down — bringing supplies and weapons home"],[2627,"move",85,57,false,true,true,"Standing down — bringing supplies and weapons home"],[2826,"move",127,67,false,true,true,"Standing down — bringing supplies and weapons home"],[2924,"move",129,69,false,true,true,"Standing down — bringing supplies and weapons home"]]
+progress 175 [[2124,"hold",193,71,false,false,false,"Sew a hide tunic · 48%"],[2627,"hold",194,84,false,false,false,"Cook a large meat batch · 69%"],[2826,"hold",193,71,false,false,false,"Carrying batch inputs to cooking hearth"],[2924,"gather",192,48,false,false,false,"Clearing the reserved site before construction or planting"]]
+progress 240 [[2124,"idle",185,95,false,false,false,"Seeking shelter for rest"],[2627,"idle",193,95,false,false,false,"Sleeping inside by the hearth"],[2826,"hold",191,84,false,false,false,"Walking to collect the same paid inputs at their saved cache"],[2924,"gather",191,59,false,false,false,"Night camp — resting by the gathering grounds"]]
+progress 300 [[2124,"hold",193,61,false,false,false,"Walking to make stone hoe"],[2627,"hold",189,55,false,false,false,"Walking to collect the same paid inputs at their saved cache"],[2826,"hold",195,84,false,false,false,"Making stone hoe · 49%"],[2924,"gather",186,65,false,false,false,"Working: stone"]]
+end {
+  auto: true,
+  time: 2717.4333333332092,
+  speed: 16,
+  paused: true,
+  pop: 28,
+  walls: 21,
+  clearing: 7,
+  errors: []
+} [
+  [
+    2124,
+    'hold',
+    189,
+    71,
+    false,
+    false,
+    false,
+    'Walking to make stone hoe'
+  ],
+  [
+    2627,
+    'hold',
+    186,
+    66,
+    false,
+    false,
+    false,
+    'Walking to collect the same paid inputs at their saved cache'
+  ],
+  [
+    2826,
+    'hold',
+    195,
+    84,
+    false,
+    false,
+    false,
+    'Making stone hoe · 57%'
+  ],
+  [ 2924, 'gather', 201, 55, false, false, false, 'Working: stone' ]
+] []
+exit 0

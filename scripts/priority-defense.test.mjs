@@ -75,6 +75,33 @@ test('alarm does not reveal unseen invaders or recall a distant armed expedition
  u.x=10;u.order='attackmove';u.tx=100;assert.equal(emergencyResponse(g,u,.1),false,'explicit attack orders retain control');
 }));
 
+test('a hidden camp guard cannot keep militia on alarm after contact breaks',seededScenario(()=>{
+ const g=fixture(),u=worker(g);
+ u.selected=true;assert.equal(g.callToArms(),1);g.clearSelect();
+ const foe=g.spawnUnit('spearman',36,48,3);
+ foe.order='hold';
+ assert.ok(emergencyResponse(g,u,.1));
+ assert.equal(u.target,foe);
+ g.vision.fill(1); // remembered terrain, outside current sight
+ g.state.time+=11;
+ assert.equal(emergencyResponse(g,u,.1),false);
+ assert.equal(u.emergency,undefined);
+ assert.equal(u.target,null);
+ assert.equal(u.demobilizing,true);
+ assert.equal(u.recalled,true);
+}));
+
+test('an unseen nearby guard does not mask a visible raider',seededScenario(()=>{
+ const g=fixture(),u=worker(g);
+ u.selected=true;assert.equal(g.callToArms(),1);g.clearSelect();
+ const hidden=g.spawnUnit('spearman',35,48,3),visible=g.spawnUnit('spearman',39,48,3);
+ hidden.order=visible.order='hold';
+ g.visibleAt=(x,z)=>x===visible.x&&z===visible.z;
+ assert.ok(emergencyResponse(g,u,.1));
+ assert.equal(u.target?.id,visible.id);
+ assert.equal(u.order,'attack');
+}));
+
 test('raiders remain combat targets even when a legacy faction hostile flag is false',seededScenario(()=>{
  const g=fixture(),u=g.spawnUnit('spearman',10,48,0),foe=g.spawnUnit('spearman',12,48,3);g.tribe(3).hostile=false;u.order='idle';
  g.combatAI(u,.1);assert.equal(u.target,foe);assert.equal(u.order,'attack');
