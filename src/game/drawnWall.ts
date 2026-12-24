@@ -11,6 +11,7 @@ import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {joinedConstructionLine} from './linearConstruction';
 import {RING_CELL,centroid,pickGates,ringCells,type P} from './mind/ring';
+import {wallPieces} from './wallCurve';
 import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier,type LoopCell} from './wallRing';
 export type WallShape='line'|'box'|'circle';
 export type DrawnWallType='palisade'|'stonewall';
@@ -34,13 +35,45 @@ export function drawnOutline(shape:'box'|'circle',a:P,b:P):P[]{
  for(let i=x0;i<x1;i+=C)out.push({x:i,z:z0});for(let j=z0;j<z1;j+=C)out.push({x:x1,z:j});for(let i=x1;i>x0;i-=C)out.push({x:i,z:z1});for(let j=z1;j>z0;j-=C)out.push({x:x0,z:j});
  return out;
 }
+/** Four sides, one gate in the middle of each: north, east, south and west. Fewer gates go to the busiest of these sides, more to the busiest places left. */
+function ringGates(g:Game,team:number,cells:readonly DrawnCell[],good:boolean[],any:boolean[],need:number):number[]{
+ const n=cells.length,middle=centroid(cells),use=gateTraffic(g,team,cells,middle),picked:number[]=[],x=cells.map(c=>c.x),z=cells.map(c=>c.z),mx=(Math.min(...x)+Math.max(...x))/2,mz=(Math.min(...z)+Math.max(...z))/2;
+ const far=(k:number)=>picked.every(p=>{const d=Math.abs(p-k);return Math.min(d,n-d)>=DRAWN_WALL.gateSteps;}),turn=(a:number,b:number)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+ const sides=[-Math.PI/2,0,Math.PI/2,Math.PI].map(side=>{let best=-1,d=Math.PI/5;cells.forEach((c,k)=>{if(!good[k])return;const e=turn(Math.atan2(c.z-mz,c.x-mx),side);if(e<d-1e-9){d=e;best=k;}});
+  return{k:best,use:cells.reduce((v,c,k)=>v+(turn(Math.atan2(c.z-mz,c.x-mx),side)<=Math.PI/4?use[k]:0),0)};}).filter(s=>s.k>=0);
+ for(const s of need<sides.length?[...sides].sort((a,b)=>b.use-a.use):sides)if(picked.length<need&&far(s.k))picked.push(s.k);
+ for(const allowed of [good,any]){if(picked.length>=need||allowed===any&&picked.length)break;const left=allowed.map((ok,k)=>ok&&far(k));for(const k of pickGates(use,left,need-picked.length,Math.max(DRAWN_WALL.gateSteps,Math.floor(n/(need+1)))))picked.push(k);
+  if(picked.length<need)for(const k of pickGates(use,allowed.map((ok,k)=>ok&&far(k)),need-picked.length,DRAWN_WALL.gateSteps))picked.push(k);}
+ return picked;
+}
+const lineMarks=(n:number,gates:number)=>Array.from({length:gates},(_,i)=>Math.round((i+1)*(n-1)/(gates+1)));
+/** A line keeps its gates evenly along it: one stands in the middle. */
+function lineGates(good:boolean[],any:boolean[],need:number):number[]{
+ const picked:number[]=[];for(const allowed of [good,any])for(const mark of lineMarks(good.length,need)){if(picked.length>=need||picked.some(p=>Math.abs(p-mark)<=2))continue;let best=-1;allowed.forEach((ok,k)=>{if(ok&&Math.abs(k-mark)<=6&&picked.every(p=>Math.abs(p-k)>=2)&&(best<0||Math.abs(k-mark)<Math.abs(best-mark)))best=k;});if(best>=0)picked.push(best);}
+ return picked;
+}
+/** On a slanted line the sections turn at every step. Where a gate will stand three of them must lie in a row, or people could not walk straight through. */
+export function straightAtGates(cells:P[],gates:number):P[]{
+ const out=cells.map(c=>({x:c.x,z:c.z})),step=(i:number)=>({x:out[i+1].x-out[i].x,z:out[i+1].z-out[i].z}),same=(a:P,b:P)=>a.x===b.x&&a.z===b.z;
+ for(const mark of lineMarks(out.length,Math.max(0,Math.min(DRAWN_WALL.maximumGates,Math.floor(gates))))){
+  if(mark<1||mark>out.length-2)continue;if([0,1,-1].some(d=>mark+d>=1&&mark+d<=out.length-2&&same(step(mark+d-1),step(mark+d))))continue;
+  const want=step(mark-1);for(let k=mark+1;k<out.length-1;k++)if(same(step(k),want)){const other=step(mark); // every step from here to k is of the other kind: they now come after the straightened one
+   for(let i=mark+1;i<=k;i++)out[i]={x:out[mark].x+want.x+(i-mark-1)*other.x,z:out[mark].z+want.z+(i-mark-1)*other.z};break;}
+ }
+ return out;
+}
+/** The plan as it will look: pieces along the line, gates across it. */
+export function wallPreview(g:Game,plan:DrawnWall){
+ const cells=plan.cells.map((c,id)=>({id,type:c.k==='g'?'gate':'palisade',x:c.x,z:c.z,k:c.k})).filter(c=>c.k!=='n'),pieces=wallPieces(cells);
+ return cells.flatMap(c=>{const wall=c.k==='g'?'gate' as const:c.k==='have'?'old' as const:'wall' as const,y=g.height(c.x,c.z),ok=c.k!=='gap',list=pieces.get(c.id);return list?.length?list.map(p=>({x:p.x,z:p.z,y,ok,wall,yaw:p.yaw,length:p.length})):[{x:c.x,z:c.z,y,ok,wall}];});
+}
 const words=(issue:string)=>/water|wet|shore/i.test(issue)?'water':/steep|cliff|rock/i.test(issue)?'steep ground':/Explore/i.test(issue)?'unexplored ground':/close|building|occupied/i.test(issue)?'buildings':/tree|clear|stump|outcrop|stone/i.test(issue)?'trees or rocks':issue.toLowerCase().slice(0,40);
 /** Plan the wall. Pure read. */
 export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,wanted:number,team=0,seen:WallVerdicts=new Map()):DrawnWall{
  const loop=shape!=='line',plan:DrawnWall={type,shape,cells:[],sections:0,gates:0,natural:0,joined:0,gaps:0,metres:0,cost:{},issue:null,note:''};
  const ask=(t:string,x:number,z:number)=>{const k=`${t}:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=g.placementIssue(t as DrawnWallType,x,z,team));return v;};
  const shut=(x:number,z:number)=>{const k=`n:${x},${z}`;let v=seen.get(k);if(v===undefined)seen.set(k,v=naturalBarrier(g,x,z)?'n':null);return v==='n';};
- const outline=loop?drawnOutline(shape,a,b):joinedConstructionLine(g.state.buildings,type,a,b,team);
+ const outline=loop?drawnOutline(shape,a,b):straightAtGates(joinedConstructionLine(g.state.buildings,type,a,b,team),wanted);
  if(loop&&outline.length<12){plan.issue='Drag it larger';return plan;}
  const ours=new Map<string,Building>();for(const o of g.state.buildings)if(o.team===team&&o.hp>0&&WALL_TYPES.has(o.type))ours.set(cellKey(o.x,o.z),o);
  let cells:LoopCell[]=outline.map(p=>({x:p.x,z:p.z,k:loop&&shut(p.x,p.z)?'n':'w'}));
@@ -66,14 +99,8 @@ export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,
  const standing=plan.cells.filter(c=>c.k==='have'&&ours.get(cellKey(c.x,c.z))!.type==='gate').length,need=Math.min(DRAWN_WALL.maximumGates,Math.max(loop?1:0,Math.floor(wanted)))-standing;
  if(need>0){
   const solid=(c?:DrawnCell)=>c?.k==='w'||c?.k==='have',straight=(i:number)=>{const p=at(i-1),q=at(i+1);return solid(p)&&solid(q)&&(p.x===q.x||p.z===q.z);};
-  const middle=centroid(plan.cells),use=gateTraffic(g,team,plan.cells,middle),hall=g.state.buildings.filter(o=>o.team===team&&o.hp>0&&o.type==='townhall').sort((p,q)=>Math.hypot(p.x-middle.x,p.z-middle.z)-Math.hypot(q.x-middle.x,q.z-middle.z))[0];
-  // with nothing else to go by, a gate looks toward the hall
-  const wish=plan.cells.map((c,i)=>use[i]+(hall&&!insideLoop(plan.cells,hall.x,hall.z)?1/(1+Math.hypot(c.x-hall.x,c.z-hall.z)):0));
   const room=(strict:boolean)=>plan.cells.map((c,i)=>c.k==='w'&&(!strict||straight(i))&&ask('gate',c.x,c.z)===null);
-  let picked=pickGates(wish,room(true),need,Math.max(DRAWN_WALL.gateSteps,Math.floor(n/(need+1))));
-  if(picked.length<need)picked=pickGates(wish,room(true),need,DRAWN_WALL.gateSteps);
-  if(!picked.length)picked=pickGates(wish,room(false),1,1);
-  for(const i of picked)plan.cells[i].k='g';
+  for(const i of loop?ringGates(g,team,plan.cells,room(true),room(false),need):lineGates(room(true),room(false),need))plan.cells[i].k='g';
  }
  for(const c of plan.cells){if(c.k==='w')plan.sections++;else if(c.k==='g')plan.gates++;else if(c.k==='n')plan.natural++;else if(c.k==='have')plan.joined++;else plan.gaps++;}
  plan.metres=(plan.sections+plan.gates)*RING_CELL;
@@ -84,6 +111,18 @@ export function planDrawnWall(g:Game,type:DrawnWallType,shape:WallShape,a:P,b:P,
  plan.note=[plan.natural?`water or cliffs close ${plan.natural*RING_CELL} m`:'',plan.gaps?`${plan.gaps} left open: ${words(why??'')}`:'',plan.gates+standing<wanted?`room for ${plan.gates+standing} gate${plan.gates+standing===1?'':'s'}`:''].filter(Boolean).join(' · ');
  if(plan.note)plan.note=plan.note[0].toUpperCase()+plan.note.slice(1);
  return plan;
+}
+/** Put a gate where a wall section stands: the nearest section with wall on both sides in a row. The section comes down, its goods come back, the gate looks across the wall. */
+export function wallGateSpot(g:Game,x:number,z:number,team=0):{section:Building;facing:'north'|'east'}|null{
+ const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)),at=(px:number,pz:number)=>own.some(o=>Math.abs(o.x-px)<.3&&Math.abs(o.z-pz)<.3);let best:{section:Building;facing:'north'|'east'}|null=null,d=6;
+ for(const b of own){if(b.type==='gate')continue;const e=Math.hypot(b.x-x,b.z-z);if(e>=d)continue;const h=at(b.x-4,b.z)&&at(b.x+4,b.z)&&!at(b.x,b.z-4)&&!at(b.x,b.z+4),v=at(b.x,b.z-4)&&at(b.x,b.z+4)&&!at(b.x-4,b.z)&&!at(b.x+4,b.z);if(!h&&!v)continue;d=e;best={section:b,facing:h?'north':'east'};}
+ return best;
+}
+export function placeGateInWall(g:Game,spot:NonNullable<ReturnType<typeof wallGateSpot>>,team=0):Building|null{
+ const old=spot.section,t=g.tribe(team),paid=old.plannedCost?{}:buildingCost(old.type,g,team),hp=old.hp;old.hp=0;
+ const n=g.state.buildings.length;g.state.walkDirty=true;
+ if(!g.placeBuilding('gate',old.x,old.z,team)||g.state.buildings.length===n){old.hp=hp;return null;}
+ const b=g.state.buildings[n];b.gateFacing=spot.facing;old.dismantled=true;for(const k of ['wood','stone'] as const)t[k]+=Math.floor((paid[k]??0)*.75);g.workBoard.reset();return b;
 }
 const costText=(c:Cost)=>Object.entries(c).filter(([,v])=>(v??0)>0).map(([k,v])=>`${v} ${k==='wood'?'logs':k}`).join(' · ');
 /** "38 sections · 2 gates · 160 m · 300 logs". */

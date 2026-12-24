@@ -1,8 +1,9 @@
 import {layDrawnRoad,planDrawnRoad,roadsPossible,DRAWN_ROAD,type DrawnRoad} from './drawnRoad';
 import {reservedPlot} from './plots';
+import {wallPieces} from './wallCurve';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
-import {DRAWN_WALL,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
+import {DRAWN_WALL,placeGateInWall,wallGateSpot,wallPreview,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
@@ -505,10 +506,10 @@ export class Engine {
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
   /** How a palisade or stone wall is drawn, and the gates it gets. A line may do without one; a closed ring always has at least one. */
-  wallShape:WallShape='line';wallGates={line:0,ring:1};
+  wallShape:WallShape='line';wallGates={line:1,ring:4};
   /** The wall being drawn now: preview and commit read the same plan. */
   drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
-  wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??0:this.wallGates?.ring??1;}
+  wallGateCount(){return this.wallShape==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
   setWallShape(shape:WallShape){this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
   /** Show on the ground what keeps a building from growing: the ground it wants, and what stands on it. */
@@ -1322,7 +1323,7 @@ export class Engine {
         this.game.banner(placed.length?`${placed.length} field${placed.length>1?'s':''} laid out${placed.length<plan.valid?' · ran short of seeds':''}`:'No field could be laid out there',3);
         this.updateGhost();this.pushHud();return;
       }
-      if(this.game.state.placing==='gate')placeFacingGate(this.game,this.ghostPos,this.gateFacing);
+      if(this.game.state.placing==='gate'){const spot=wallGateSpot(this.game,g.x,g.z),made=spot?placeGateInWall(this.game,spot):placeFacingGate(this.game,this.ghostPos,this.gateFacing);if(spot&&made)this.game.banner('Gate laid out in the wall',3);}
       else{const before=new Set(this.game.state.buildings.map(b=>b.id)),stock=stockSnapshot(this.game);if(this.game.placeBuilding(this.game.state.placing, this.ghostPos.x, this.ghostPos.z, 0,this.plotSize,this.bridgeSpan,this.placementTurn(),this.placementTurns(),this.placementTier())){const site=this.game.state.buildings.find(b=>!before.has(b.id)&&b.team===0);if(site){this.lastPlacement={buildingId:site.id,spent:stockSpent(stock,stockSnapshot(this.game)),placedAt:performance.now()};this.placementHistory.push(this.lastPlacement);if(this.placementHistory.length>40)this.placementHistory.shift();if(site.settlerOrigin===undefined)queueConstruction(this.game,site,[]);}}} // New town halls already have a founding crew.
       this.updateGhost();
       this.pushHud();
@@ -1504,7 +1505,7 @@ export class Engine {
     this.drawnWall=null;
     if(isDrawnWall(type)&&this.plotStart){
       const plan=this.drawnWall=planDrawnWall(this.game,type,this.wallShape??'line',this.plotStart,g,this.wallGateCount(),0,this.wallVerdicts??=new Map());
-      this.view.setLinePreview(plan.cells.filter(c=>c.k!=='n').map(c=>({x:c.x,z:c.z,y:this.game.height(c.x,c.z),ok:c.k!=='gap',wall:c.k==='g'?'gate' as const:c.k==='have'?'old' as const:'wall' as const})));
+      this.view.setLinePreview(wallPreview(this.game,plan));
       this.game.state.placeIssue=plan.issue;this.ghostPos.x=x;this.ghostPos.z=z;
       if(this.wallShape!=='line'&&this.wallShape){this.view.setGhost(null,0,0,0,false);return;}
       const end=plan.cells.at(-1);if(!end)return;x=end.x;z=end.z;
@@ -1522,6 +1523,12 @@ export class Engine {
       this.bridgeSpan=settleDrawnBridge(this.game,0,{ax:this.plotStart.x,az:this.plotStart.z,bx:g.x,bz:g.z});
       x=(this.bridgeSpan.ax+this.bridgeSpan.bx)/2;z=(this.bridgeSpan.az+this.bridgeSpan.bz)/2;
       this.game.banner(bridgeQuote(this.game,0,this.bridgeSpan),2); // span type, length, piers, cost, and why a longer span is refused
+    }
+    if(type==='gate'){
+      // over a standing wall the gate takes the place of the section under the pointer and looks across the wall
+      const spot=wallGateSpot(this.game,g.x,g.z);
+      if(spot){const b=spot.section;this.ghostPos.x=b.x;this.ghostPos.z=b.z;this.gateFacing=spot.facing;this.game.state.placeIssue=null;const own=this.game.state.buildings.filter(o=>o.team===0&&o.hp>0&&['palisade','stonewall','gate'].includes(o.type)),at=wallPieces(own).get(b.id)?.[0];
+        this.view.setGhost('gate',at?.x??b.x,at?.z??b.z,this.game.height(b.x,b.z)+.05,true,undefined,null,undefined,spot.facing);this.view.turnGhost?.(at?.yaw);return;}
     }
     if(type==='gate'){
       const snap=this.gateFacingExplicit?snapGate(this.game.state.buildings,{x,z},this.gateFacing):suggestGateSnap(this.game.state.buildings,{x,z},this.gateFacing);
