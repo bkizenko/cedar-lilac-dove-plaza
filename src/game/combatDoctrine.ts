@@ -49,12 +49,20 @@ export function mayFormUp(g:Game,units:readonly Unit[],raiding=false,cx?:number,
  }
  return true;
 }
-export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind):Slot[]|undefined{
+/** The formation a sensible commander picks for these fighters against those. */
+export function suitedFormation(mine:readonly Unit[],foes:readonly Unit[],odds=1):FormationKind{
+ const share=(list:readonly Unit[],...roles:string[])=>list.length?list.filter(u=>roles.includes(unitCombatRole(u))).length/list.length:0;
+ if(share(foes,'artillery')>0||share(foes,'gun')>=.25)return 'loose';
+ if(share(foes,'archer')>=.34||share(foes,'mounted')>=.34)return 'shieldWall';
+ if(share(mine,'mounted')>=.5||odds>=1.8)return 'wedge';
+ return share(mine,'archer','gun')>=.34||odds>=1?'line':'shieldWall';
+}
+export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=false,tactic?:FormationKind,/** already marching in ranks and only changing them */reform=false):Slot[]|undefined{
  const s=st(g),d=s.combatDoctrine;
  if(!d?.formations||units.length<FORMATION_RULES.minimumMembers||units.length>FORMATION_RULES.maximumMembers)return undefined;
  const team=units[0].team;if(units.some(u=>u.team!==team||u.hp<=0))return undefined;
  let cx=0,cz=0;for(const u of units){cx+=u.x;cz+=u.z;}cx/=units.length;cz/=units.length;
- if(!mayFormUp(g,units,raiding,cx,cz))return undefined;
+ if(!reform&&!mayFormUp(g,units,raiding,cx,cz))return undefined;
  const facing=Math.atan2(x-cx,z-cz),kind=tactic??d.preferred;
  // Front rank first: heavy foot, spears, riders, then shooters and the commander at the back.
  const order=units.map((u,i)=>({u,i})).sort((a,b)=>(isCommander(a.u)?6:PRIORITY[unitCombatRole(a.u)]??5)-(isCommander(b.u)?6:PRIORITY[unitCombatRole(b.u)]??5)||a.u.id-b.u.id);
