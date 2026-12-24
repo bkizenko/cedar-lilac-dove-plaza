@@ -1,3 +1,4 @@
+import {validCalledUp} from './calledUp';
 import {ARRIVAL_RULES} from './civs/arrivals';
 import {releaseShortLoad,validQuotedJourney,validTreatyJourney} from './deals/validation';
 import {validSoldierLife} from './soldierLife';
@@ -930,6 +931,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
+    if(!validCalledUp(u))fail("invalid call to arms");
     if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if(u.townGoal!==undefined&&!isTownGoal(u.townGoal))fail("invalid war goal");
     if (u.attackDestination != null) {
