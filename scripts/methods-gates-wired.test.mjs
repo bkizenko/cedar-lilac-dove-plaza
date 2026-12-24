@@ -52,12 +52,14 @@ test('ship gate: trade hull class follows the hull method, not the age',()=>{
  if(bestDockTier(g,0)===0)assert.equal(bestShipClass(g,0).id,'raft');
 });
 
-test('age advance (D1 b): a methods game also needs two of the next era\'s methods working',()=>{
+test('age advance: a methods game asks for the work the age is named for, a few of its crafts and people who know them',()=>{
  const g=fresh({methodsVersion:1});
- assert.match(ageMethodsIssue(g,0,1),/Bronze Age needs 2 more/);
- learn(g,'arms.spearDrill');assert.match(ageMethodsIssue(g,0,1),/1 more/);
- learn(g,'arms.archery');assert.equal(ageMethodsIssue(g,0,1),null);
- assert.equal(M.eraMethodsProgress(g,0,1).working,2);
+ assert.match(ageMethodsIssue(g,0,1),/comes when metal is worked at a forge/);
+ bld(g,'kiln',-200,-200);learn(g,'metal.oreSmelting');learn(g,'metal.forgeHearth');assert.match(ageMethodsIssue(g,0,1),/worked at a forge/,'known but no forge stands');
+ bld(g,'forge',-220,-200);assert.match(ageMethodsIssue(g,0,1),/1 more craft/);
+ learn(g,'arms.archery');assert.match(ageMethodsIssue(g,0,1),/Only 1 person knows/);
+ M.addMethodHolder(g,0,'arms.archery',g.state.units.filter(u=>u.team===0&&u.type==='worker')[1].id,'lesson','taught');assert.equal(ageMethodsIssue(g,0,1),null);
+ assert.equal(M.eraMethodsProgress(g,0,1).working,3);
 });
 
 // ladder E (LATE1/LATE2) buildings and the rifleman exist only in coal worlds: their own message, covered by ladder-e-industrial and late2-industry

@@ -17,7 +17,7 @@ const HANDS=['smithing','pottery','building','farming','weaving','cooking','figh
 function settle(g,t,n,fed=true){
  const h=g.campOf(t);for(const u of g.state.units)if(u.team===t&&u.type==='worker')u.hp=0;g.state.units=g.state.units.filter(u=>u.hp>0);
  for(let i=0;i<n;i++){const u=g.spawnUnit('worker',h.x+i%8,h.z+10+Math.floor(i/8),t);u.ageT=1800*25;ensureRecord(g,u);recordPractice(g,u,HANDS[i%HANDS.length],1500);}
- g.state.copper.push({kind:'copper',y:g.height(h.x+60,h.z),maxAmt:400,id:g.state.nextId++,x:h.x+60,z:h.z,amount:400});
+ g.state.copper.push({kind:'copper',y:g.height(h.x+60,h.z),maxAmt:400,id:g.state.nextId++,x:h.x+60,z:h.z,amount:400,regenT:0,scale:1,rich:1});
  g.state.skillModel.day--;advanceSkillDay(g);stock(g,t,fed);
 }
 const stock=(g,t,fed)=>{const r=g.tribe(t);r.food=fed?20000:0;r.pantry=undefined;for(const k of Object.keys(r.foodLots??{}))delete r.foodLots[k];Object.assign(r,{wood:2000,stone:2000,copper:200,iron:200});if(fed)r.food=20000;};

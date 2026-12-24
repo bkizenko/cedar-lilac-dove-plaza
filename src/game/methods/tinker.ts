@@ -28,14 +28,14 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {reserveSeconds} from '../settlement';
 import {isStoneCamp} from '../stoneStages';
 
-export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.045,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.05,/** work-seconds of practice a day the trying gives */practice:60,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,reach:170,rawLot:6,rawCap:12,rawFood:6} as const;
+export const TINKER={/** insight a day from one spare pair of hands at the plain pace */daily:.12,/** the first thing gets most of the time */shares:[.6,.25,.15],/** later crafts take longer to puzzle out */eraDrag:.3,/** somebody must know the craft a little */minMastery:.01,/** work-seconds of practice a day the trying gives */practice:120,teacher:.12,see:.06,sample:.02,/** ties this strong show the work itself, not only its goods */close:.5,/** topics looked at for copying and for trials */look:8,deep:5,woodSlack:20,stoneSlack:4,maxTrials:3,reach:170,rawLot:6,rawCap:12,rawFood:6} as const;
 export type Topic={d:MethodDef;pull:Pull};
 /** What this people would work at next, strongest reason first. Read only. */
 export function topicsOf(g:Game,team:number):Topic[]{
  const c=pullContext(g,team),out:Topic[]=[];
  for(const d of LEARNED_METHODS){const m=methodRecord(g,team,d.id);if(m&&stageWorks(m.stage)||!methodAdjacent(g,team,d.id))continue;out.push({d,pull:pullOf(g,team,d,c)});}
- // What is nearly learnt is finished before something new is begun.
- const rank=(t:Topic)=>t.pull.value+.6*(methodRecord(g,team,t.d.id)?.insight??0);
+ // What the player asked for comes first; then what is nearly learnt is finished before something new is begun.
+ const rank=(t:Topic)=>(isAsked(g,team,t.d.id)?100-g.state.methods!.problems.indexOf(t.d.id):0)+t.pull.value+.6*(methodRecord(g,team,t.d.id)?.insight??0);
  return out.sort((a,b)=>rank(b)-rank(a)||a.d.id.localeCompare(b.d.id));
 }
 /** The player's people act by themselves only while Auto work is on, or for what the player asked them to work on. */

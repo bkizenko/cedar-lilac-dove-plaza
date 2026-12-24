@@ -68,44 +68,34 @@ test('hearth capacity applies to rivals in settlements games only',()=>{
  const second=g.makeBld('townhall',home.x+120,home.z,1);g.state.buildings.push(second);
  const b=birthHall(g,1);assert.ok(b===null||b.id===second.id);
 });
-test('methods games: rivals get a record with home methods; the same method gate closes an age-only rival and opens on learning',()=>{
+test('methods games: a rival opens its record with ancestral craft alone; the same method gate closes an age-only rival and opens on learning',()=>{
  const g=game({methodsVersion:1});runExtensionTicks(g,1);
  const rivals=M.rivalTeams(g);assert.ok(rivals.length>=2);
- for(const t of rivals){assert.ok(M.methodsEnabled(g.state)&&g.state.methods.teams[String(t)],'record for rival '+t);
-  const home=Object.entries(g.state.methods.teams[String(t)]).filter(([,m])=>m.stage==='working');assert.ok(home.length>=1&&home.length<=3,'home methods: '+home.length);}
- const homes=rivals.map(t=>Object.keys(g.state.methods.teams[String(t)]).sort().join(','));assert.ok(new Set(homes).size>1||rivals.length<2,'neighbours differ');
+ for(const t of rivals)assert.deepEqual(g.state.methods.teams[String(t)],{},'no gifts for rival '+t);
  const t=rivals[0],tr=g.tribe(t);tr.age=4;
  assert.match(String(lateRecipeIssue(g,t,'carburizeSteel')),/learned|Nobody here can/i,'age 4 alone no longer opens steel for a rival');
  assert.notEqual(bronzeAgeIssue(g,t,'castBronze'),null);assert.notEqual(resolveGate(g,t,'unit:pikeman'),null);
  assert.equal(ageMethodsIssue(g,t,5)!==null,true);
- for(let d=1;d<=400;d++){g.state.time+=day;M.rivalMethodsTick(g,day);if(M.methodWorking(g,t,'metal.carburising'))break;}
- assert.equal(M.methodWorking(g,t,'metal.carburising'),true,'a rival learns steel by its own pace');
- assert.equal(lateRecipeIssue(g,t,'carburizeSteel'),null);
+ // first met when already further on: credited with what its age stands on
+ delete g.state.methods.teams[String(t)];assert.equal(M.ensureRivalMethods(g,t),true);
+ assert.equal(M.methodWorking(g,t,'metal.carburising'),true,'an age 4 people knows steel');assert.equal(lateRecipeIssue(g,t,'carburizeSteel'),null);
 });
-test('methods games: a rival holds only what its parents allow, learns at most one method a day, and never lapses while alive',()=>{
- const g=game({methodsVersion:1});runExtensionTicks(g,1);const t=M.rivalTeams(g)[0];g.tribe(t).age=0;
- for(let d=0;d<30;d++){g.state.time+=day;const learned=M.rivalMethodDay(g,t);assert.ok(learned.length<=1);}
- for(const[id,m]of Object.entries(g.state.methods.teams[String(t)])){if(m.stage==='working'||m.stage==='refined')assert.ok(M.methodAdjacent(g,t,id),'parent working: '+id);}
- assert.ok(Object.entries(g.state.methods.teams[String(t)]).every(([id])=>M.METHOD_BY_ID.get(id).eraHint<=1),'at most one era above its age (age 0)');
- for(const[id,m]of Object.entries(g.state.methods.teams[String(t)]))m.holders=[];
- g.state.time+=100*day;M.reviewMethodHolders(g,t);
- assert.ok(Object.values(g.state.methods.teams[String(t)]).every(m=>m.stage!=='lapsed'),'no lapse for a living rival');
+test('methods games: a rival holds only what its parents allow, and forgets what nobody alive can do',()=>{
+ const g=game({methodsVersion:1});runExtensionTicks(g,1);const t=M.rivalTeams(g)[0];
+ for(let d=0;d<30;d++){g.state.time+=day;M.methodsTick(g,day);}
+ for(const[id,m]of Object.entries(g.state.methods.teams[String(t)]))if(m.stage==='working'||m.stage==='refined')assert.ok(M.methodAdjacent(g,t,id),'parent working: '+id);
+ const u=g.state.units.find(u=>u.team===t&&u.type==='worker');M.proveMethod(g,t,M.methodDef('metal.oreSmelting'),u);assert.ok(M.methodWorking(g,t,'metal.oreSmelting'));
+ for(const x of g.state.units)if(x.team===t)x.hp=0;M.reviewMethodHolders(g,t);g.state.time+=100*day;M.reviewMethodHolders(g,t);
+ assert.equal(M.methodRecord(g,t,'metal.oreSmelting').stage,'lapsed');
 });
 test('methods games: a rival copies a method held in contact, and an enemy teaches nothing',()=>{
- const g=game({methodsVersion:1});runExtensionTicks(g,1);const[a,b]=M.rivalTeams(g);g.tribe(a).age=2;g.tribe(b).age=2;
- const id='metal.oreSmelting';const d=M.METHOD_BY_ID.get(id);
- // a holds it and b does not; b is in contact and not hostile
- for(const t of[a,b])delete g.state.methods.teams[String(t)][id];
- const wa=g.state.units.find(u=>u.team===a&&u.type==='worker');
- const m=ensureMethodRecord(g,a,id);Object.assign(m,{stage:'working',insight:1,ceiling:1,holders:[wa.id]});
- const reach=()=>{for(let i=0;i<300;i++){g.state.time+=day;M.rivalMethodDay(g,b);if(M.methodWorking(g,b,id))return i;}return Infinity;};
- const rel=g.state.societyRelations??=[];
- for(const[f,tt]of[[b,a],[a,b]])rel.push({from:f,to:tt,known:true,trust:.5,grievance:0,hostile:true,peaceUntil:0,lastContactSeconds:g.state.time});
- const enemyDays=reach();
- for(const r of rel)r.hostile=false;delete g.state.methods.teams[String(b)][id];
- const friendDays=reach();
- assert.ok(friendDays<Infinity);assert.ok(friendDays<=enemyDays,'copying never slower than going alone');
- const prov=M.methodRecord(g,b,id).provenance.at(-1);assert.ok(prov);
+ const g=game({methodsVersion:1});runExtensionTicks(g,1);const[a,b]=M.rivalTeams(g),id='metal.oreSmelting';
+ M.proveMethod(g,a,M.methodDef(id),g.state.units.find(u=>u.team===a&&u.type==='worker'));
+ const rel=g.state.societyRelations??=[];for(const[f,tt]of[[b,a],[a,b]])rel.push({from:f,to:tt,known:true,trust:.5,grievance:0,hostile:true,peaceUntil:0,lastContactSeconds:g.state.time});
+ assert.equal(M.contactsOf(g,b).some(c=>c.team===a),false,'an enemy is no teacher');
+ g.state.time+=1;for(const r of rel)r.hostile=false;assert.equal(M.contactsOf(g,b).some(c=>c.team===a),true);
+ for(const u of g.state.units)if(u.team===b&&u.type==='worker'){u.skills=undefined;u.productionSkills={fireClay:{successfulBatches:30,taughtBatches:0,observedSeconds:0}};}
+ if(!g.state.skillModel){M.tinkerDay(g,b);assert.ok(M.methodRecord(g,b,id)?.provenance.some(p=>p.sourceTeam===a),'seen and remembered from whom');}
 });
 test('rival methods are deterministic and survive a save round trip',()=>{
  const run=()=>{const g=game({methodsVersion:1});runExtensionTicks(g,1);for(let d=0;d<60;d++){g.state.time+=day;M.rivalMethodsTick(g,day);}return g;};
