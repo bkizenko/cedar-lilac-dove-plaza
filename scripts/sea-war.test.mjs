@@ -16,7 +16,7 @@ import {channel,shape as banks} from './helpers/channel-villages.mjs';
 
 /** The channel opens into a wide sea to the west and north-west. */
 function shape(g){const size=g.world.size;banks(g);for(let z=0;z<=SEGS;z++)for(let x=0;x<=SEGS;x++){const px=x/SEGS*size-size/2,pz=z/SEGS*size-size/2;if(px<-25&&px>-300&&pz>-8&&pz<220)g.world.heights[z*(SEGS+1)+x]=g.world.waterY-3;}g.rebuildWalk();waterNavigation(g,true);}
-function sea(){const g=channel();shape(g);g.state.conflict='normal';return g;}
+function sea(){const g=channel();shape(g);g.state.conflict='balanced';return g;}
 function ship(g,plan,team,x,z,crew,type='spearman'){const spec=boatClass({planId:plan}),t=PLAN_TEMPLATES[plan],id=g.id(),b={id,team,dock:g.state.buildings.find(b=>b.team===team&&b.type==='dock')?.id??id,x,z,y:g.waterAt(x,z)+.16,facing:0,hp:spec.maxHp,capacity:spec.seats,hullClass:t.baseHull,planId:plan};(g.state.boats??=[]).push(b);
  for(let i=0;i<crew;i++){const u=g.spawnUnit(type,x,z,team);if(type!=='worker')u.militia=true;u.boat={id,phase:'aboard'};u.haulage='canoe';u.order='hold';if(!i)b.captain=u.id;}return b;}
 function run(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.state.paused=false;g.step(.1);}assert.deepEqual(g.simulationErrors,[]);return done();}
