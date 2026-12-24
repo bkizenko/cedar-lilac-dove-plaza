@@ -1,0 +1,690 @@
+achievements.test.mjs	ok
+adorn-ui.test.mjs	ok
+advancement.test.mjs	ok
+age-production-audit.test.mjs	ok
+age6-flint.test.mjs	ok
+age6-inert.test.mjs	ok
+age6-ui.test.mjs	ok
+age6c-bronze.test.mjs	AGE6C (methods game): the chain waits until the human has learned Forge hearth; Auto never researches it
+age6c-bronze.test.mjs	FAILED
+agent-bridge.test.mjs	ok
+ages-early-bronze.test.mjs	ok
+ages-early-masonry.test.mjs	ok
+ages-early-rivals.test.mjs	ok
+ages-early-ui.test.mjs	FAILED
+ages-early-ui.test.mjs	the building panel offers facing and production wiring exists in the UI source
+ages-early-units.test.mjs	ok
+ages-late-goods.test.mjs	ok
+ages-late-ships.test.mjs	ok
+ages-late-steel-arms.test.mjs	FAILED
+ages-late-steel-arms.test.mjs	steel-edged blades are taken first when arming, hit harder, and stock falls back to plain blades
+ages-late-wonders.test.mjs	ok
+aisled-halls.test.mjs	ok
+alliances.test.mjs	ok
+ancient-yields.test.mjs	ok
+animal-behaviour.test.mjs	ok
+animal-heading-wrap.test.mjs	ok
+animal-models.test.mjs	ok
+animal-motion.test.mjs	ok
+animal-orders-live.test.mjs	FAILED
+animal-orders-live.test.mjs	actual Engine left-click inspects the rendered animal and right-click issues its physical hunt order
+animal-presentation-snap.test.mjs	ok
+animal-selection.test.mjs	ok
+animation-clips.test.mjs	ok
+annexation-adversarial.test.mjs	ok
+annexation-cereal-receipt.test.mjs	ok
+annexation-coastal-return.test.mjs	ok
+annexation-information-scout.test.mjs	ok
+annexation-message-return.test.mjs	ok
+annexation-preflight-boundary.test.mjs	ok
+annexation-seed-receipt.test.mjs	ok
+annexation-shape-catalogue.test.mjs	ok
+annexation-transport-culture.test.mjs	FAILED
+annexation-transport-culture.test.mjs	native paid hull with actual afloat loaded crew and second paid hull transfers intact, saves and physically returns
+annexation-water-custody.test.mjs	ok
+antagonism.test.mjs	ok
+architecture.test.mjs	ok
+archive-cleanup.test.mjs	ok
+arm-walks-to-stores.test.mjs	ok
+arming-call.test.mjs	ok
+armor-cache-admission.test.mjs	ok
+armor-holders.test.mjs	ok
+armor-production.test.mjs	FAILED
+armor-production.test.mjs	a cache filled during paid armor work receives the finished piece physically outside without covered capacity or maker lock
+armor-production.test.mjs	paid textile armor is made with real work, physically returned, stored as one unique asset without duplicate stock
+armor-repair.test.mjs	ok
+armor-requests.test.mjs	ok
+assignment-candidates.test.mjs	ok
+assignment-food-query.test.mjs	ok
+audio-mix.test.mjs	ok
+audio-routing.test.mjs	ok
+audio-sfx-bus.test.mjs	ok
+audio-state.test.mjs	ok
+auto-defence.test.mjs	ok
+auto-raid-guard.test.mjs	ok
+auto-work-live.test.mjs	ok
+auto-work-seasons.test.mjs	FAILED
+auto-work-seasons.test.mjs	new village with Auto work switched on: no unexplained idling through autumn and winter, harvest assigned
+auto3-layout.test.mjs	BT6-9: the dock panel and the Build tray take turns; the Realm menu scrolls above the main bar
+auto3-layout.test.mjs	FAILED
+auto4-defence-growth.test.mjs	BT7 seed, Full Hearthwild, Auto on at t0: defence exists, guard holds, pop grows, no long famine (to t=HORIZON, default 3000)
+auto4-defence-growth.test.mjs	FAILED
+auto5-fixes.test.mjs	ok
+auto6-fixes.test.mjs	ok
+auto7-fixes.test.mjs	ok
+automatic-food-recovery.test.mjs	FAILED
+automatic-food-recovery.test.mjs	nine legacy interrupted food batches recover through a severely overfull real warehouse and produce bread
+automatic-food-search-native.test.mjs	ok
+automatic-voyage-crew.test.mjs	ok
+autonomous-town-rival-economy.test.mjs	ok
+autonomy-orders.test.mjs	ok
+autosave-fallback-reasons.test.mjs	ok
+autosave-latency.test.mjs	ok
+autosave-snapshot-packing.test.mjs	ok
+autosave-worker-controller.test.mjs	ok
+autosave-worker-payload.test.mjs	ok
+autosave-worker-recovery.test.mjs	ok
+autumn-harvest-auto.test.mjs	ok
+bank-repaint.test.mjs	ok
+bank-terrain.test.mjs	ok
+barracks-shelter.test.mjs	ok
+battle.test.mjs	ok
+bf1-playtest-fixes.test.mjs	TIMEOUT
+bf2-bt3-fixes.test.mjs	TIMEOUT
+bf3-trader-war.test.mjs	FAILED
+bf3-trader-war.test.mjs	tour seed, Full Hearthwild, Auto work, hall only: no war with Agaenna and nobody lost to it by t700
+bigger-maps-budget.test.mjs	ok
+biome-fauna.test.mjs	ok
+biome-scene-layer.test.mjs	ok
+biome-terrain.test.mjs	ok
+biome-vegetation.test.mjs	ok
+birth1-auto-births.test.mjs	Auto work: a reserve above 480 s but below the full-horizon need still permits a birth; default does not
+birth1-auto-births.test.mjs	FAILED
+birth1-auto-births.test.mjs	MAN3: manual play (Auto off) in a shared-routes world gets the same capped horizon and grows; default worlds keep the full horizon
+boar-pigs.test.mjs	FAILED
+boar-pigs.test.mjs	a piglet that still follows its dam is far likelier to take to handling than a grown boar
+boat-class-components.test.mjs	ok
+boat-classes.test.mjs	ok
+boat-dimensions.test.mjs	ok
+boat-exploration-load.test.mjs	ok
+boat-fishing.test.mjs	FAILED
+boat-fishing.test.mjs	a sea exploration party fishes from its boat at sea
+boat-helm-eligibility.test.mjs	ok
+boat-real-shore.test.mjs	FAILED
+boat-real-shore.test.mjs	on a real new-game world a boat launched from a dock rows and explores
+boat-selection.test.mjs	ok
+boot-restore.test.mjs	ok
+botanical-stand.test.mjs	ok
+botanical-trees.test.mjs	ok
+box-capture.test.mjs	ok
+brain.test.mjs	FAILED
+brain.test.mjs	nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours
+brand-check.test.mjs	ok
+bread-production.test.mjs	FAILED
+bread-production.test.mjs	paid grain work survives a saved interruption and replacement maker without another grain debit
+breakaway-ownership-safety.test.mjs	ok
+brewing-clock.test.mjs	ok
+brewing-production.test.mjs	ok
+bridge-arch-e2e.test.mjs	ok
+bridge-perched-river.test.mjs	ok
+bridge-real-path.test.mjs	ok
+bridge-snap.test.mjs	ok
+bridge-span-ladder.test.mjs	ok
+bridge-work-approach.test.mjs	ok
+bronze-batch-orders.test.mjs	ok
+bronze-readiness.test.mjs	FAILED
+bronze-readiness.test.mjs	Neolithic villages reach the Bronze Age by working metal, and need no orchard, vineyard, palisade or lookout
+browser-smoke-verdict.test.mjs	ok
+bt13-field-sites.test.mjs	BT13-1: a pending Auto field uncleared past the age cap is given up, its seed returns and the spot is avoided
+bt13-field-sites.test.mjs	BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+bt13-field-sites.test.mjs	FAILED
+build-finish-beat.test.mjs	ok
+build-menu-reason-locks.test.mjs	ok
+build-preview-era-gate.test.mjs	ok
+building-art.test.mjs	ok
+building-behaviour-bridge-cross.test.mjs	ok
+building-behaviour-clearance.test.mjs	ok
+building-behaviour-complexity.test.mjs	FAILED
+building-behaviour-complexity.test.mjs	every building with a build time has a complexity tier, and nothing in the table is unknown
+building-behaviour-door-scan.test.mjs	ok
+building-behaviour-steep-route.test.mjs	ok
+building-behaviour-wealth-tiers.test.mjs	ok
+building-behaviour-work-order.test.mjs	ok
+building-behaviour-work-stand.test.mjs	ok
+building-character.test.mjs	ok
+building-grounding.test.mjs	ok
+building-growth.test.mjs	ok
+building-hover-text.test.mjs	ok
+building-maintenance.test.mjs	ok
+building-queries.test.mjs	ok
+building-render-registry.test.mjs	ok
+building-stores.test.mjs	ok
+building-textures.test.mjs	ok
+building-traits.test.mjs	ok
+bundle-smoke.test.mjs	ok
+byproduct-storage.test.mjs	ok
+camera-clearance.test.mjs	ok
+camp-anchor.test.mjs	ok
+camp-animal-processing.test.mjs	ok
+campaign-history.test.mjs	ok
+campaign-recovery.test.mjs	ok
+canal-breach.test.mjs	FAILED
+canal-breach.test.mjs	native canal: dug through the ordinary dig job; no ground changes below the water until every breach dig is laboured, then the breach is applied at once and the channel fills end to end
+canal-works-persistence.test.mjs	ok
+capitulation.test.mjs	FAILED
+capitulation.test.mjs	accepting surrender as occupation preserves every building and resident; yielded people do not contest control
+captive-card-native.test.mjs	ok
+captive-dealings.test.mjs	ok
+captivity.test.mjs	ok
+capture-construction-intent.test.mjs	ok
+captured-knowledge-validation.test.mjs	ok
+captured-knowledge.test.mjs	FAILED
+captured-knowledge.test.mjs	native capture, physical 600s custody and free integration grant no skills; original artisan teaches a paid exact firing method only after observed work and useful delivery
+caravan-equipment.test.mjs	FAILED
+caravan-equipment.test.mjs	an armed visiting trader reaches the player through the real dispatcher and returns goods and equipment
+caravan-models.test.mjs	ok
+caravan-routes.test.mjs	ok
+cargo-custody.test.mjs	ok
+carrier-recovery.test.mjs	ok
+cart-upgrade-queue.test.mjs	ok
+carved-buildings.test.mjs	ok
+carved-habitat.test.mjs	ok
+carved-layer-eviction.test.mjs	ok
+carved-lines.test.mjs	ok
+carved-trees.test.mjs	ok
+casus-save-native.test.mjs	ok
+cattle-fauna.test.mjs	ok
+cattle-husbandry.test.mjs	FAILED
+cattle-husbandry.test.mjs	native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training
+cereal-byproducts-native.test.mjs	FAILED
+cereal-byproducts-native.test.mjs	actual removed or dead keeper loses only its existing load and strict save cannot resurrect straw
+cereal-byproducts-native.test.mjs	releasing a keeper physically returns its same real bedding cargo and does not report it lost or return it twice
+cereal-byproducts-native.test.mjs	the real generated goat receives physically hauled and laid straw after its keeper saves and resumes the actual load
+cereal-contour-cycle.test.mjs	FAILED
+cereal-contour-cycle.test.mjs	a three-adult grain/pulse holding completes marked cereal harvest, paid processing/bread and a second contour crop cycle
+cereal-processing.test.mjs	TIMEOUT
+cereal-spare-worker.test.mjs	ok
+channel-smoothness.test.mjs	ok
+character-anim.test.mjs	ok
+character-rig-layer.test.mjs	ok
+character-rig.test.mjs	ok
+charcoal-metalworking.test.mjs	ok
+check-auth-invariant.test.mjs	ok
+checkpoint-export-concurrency.test.mjs	ok
+cisterns.test.mjs	ok
+civ-architecture.test.mjs	ok
+civ-people.test.mjs	ok
+civ-skin.test.mjs	FAILED
+civ-skin.test.mjs	layer: a skin building far away is one impostor card, painted from its own palette
+civic-buildings.test.mjs	ok
+civic-farm-report.test.mjs	FAILED
+civic-farm-report.test.mjs	field forecast scales work and harvest by actual footprint
+civs-arrival-schedule.test.mjs	ok
+civs-budget.test.mjs	FAILED
+civs-budget.test.mjs	the civs hook: mean per step, worst review step, worst season step
+civs-cap.test.mjs	ok
+civs-determinism.test.mjs	FAILED
+civs-determinism.test.mjs	inert without state.civs: the hooks do nothing and no civs field appears
+civs-landing.test.mjs	FAILED
+civs-landing.test.mjs	a land seekers party lands on foot on a pangaea map: new name, outland language, real stores, conserved world
+civs-phase.test.mjs	ok
+civs-rumour.test.mjs	ok
+civs-save.test.mjs	ok
+civs-slot-reset.test.mjs	FAILED
+civs-slot-reset.test.mjs	a living society cannot be reset; refs exist before the reset
+civs-slot-reset.test.mjs	after the reset no record anywhere refers to the old society by its id
+civs-soak.test.mjs	ok
+civs-successors.test.mjs	FAILED
+civs-successors.test.mjs	the review path: a society reviewed into collapse splits, scatters its homeless, and carries on declining
+civs-view.test.mjs	ok
+civs-vigour.test.mjs	ok
+clay-home-command.test.mjs	ok
+click-capture-target.test.mjs	ok
+cloth2-auto-clothing.test.mjs	ok
+clothing-card.test.mjs	ok
+clothing-need.test.mjs	ok
+clothing-shelter.test.mjs	ok
+clothing-simplify.test.mjs	ok
+coastal-autonomous-profit.test.mjs	FAILED
+coastal-autonomous-profit.test.mjs	two independent NPC reviews fund crews and profitably relieve real paid construction needs through finite physical round trips
+coastal-long-route.test.mjs	ok
+coastal-storm-turnback.test.mjs	ok
+coastal-strategy.test.mjs	ok
+coastal-trade.test.mjs	FAILED
+coastal-trade.test.mjs	ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+coastal-trade.test.mjs	two rival crews pay for separate hulls, physically exchange opposite surplus and return useful finite cargo
+cold-paid-recovery.test.mjs	ok
+cold1-winter.test.mjs	COLD1: the cold advice names who is cold and the missing lever, from 20 s of exposure and two people
+cold1-winter.test.mjs	FAILED
+cold2-winter.test.mjs	COLD2: autumn satellite hearth beside the busiest far wood crew; none in summer, near a hearth, below the crew minimum, or beyond two
+cold2-winter.test.mjs	FAILED
+collapse-water.test.mjs	ok
+colourblind-status.test.mjs	ok
+combat-counter-role.test.mjs	ok
+combat-doctrine.test.mjs	ok
+combat-duties-reports.test.mjs	ok
+combat-music-contact.test.mjs	ok
+combat-skill.test.mjs	ok
+combat-spacing.test.mjs	ok
+combat-view.test.mjs	ok
+command-execution-native.test.mjs	ok
+command-gateway.test.mjs	ok
+command-ownership-observation.test.mjs	ok
+commander-controls.test.mjs	ok
+commanders.test.mjs	ok
+commons.test.mjs	ok
+community-residency.test.mjs	ok
+compact-hud.test.mjs	ok
+compact-knowledge-ui.test.mjs	ok
+compact-production-controls.test.mjs	FAILED
+compact-production-controls.test.mjs	workplace recipe cards retain real recipes and exact paid inputs while owner eligibility is pending without issuing queries or orders
+complete-static-styles.test.mjs	ok
+conflict-intent.test.mjs	ok
+conflict-reliability.test.mjs	ok
+conflict-stand-down.test.mjs	ok
+conquest.test.mjs	ok
+construction-auto-dispatch.test.mjs	ok
+construction-ownership.test.mjs	ok
+construction-plans.test.mjs	FAILED
+construction-plans.test.mjs	balanced workers gather timber for a plan and complete it without repeated orders
+construction-queue-audit.test.mjs	ok
+construction-queue-ui.test.mjs	ok
+construction-queue.test.mjs	ok
+contact-actions.test.mjs	FAILED
+contact-actions.test.mjs	a locally defended demand can be refused and lead to actual combat without creating or remotely crediting goods
+contact-actions.test.mjs	a responsive guard waits for the actual requested second guard before confronting an armed companion
+contact-actions.test.mjs	trade approach on untouched V14 terrain holds the real offer through waiting and reload instead of delivering it away
+contextual-live.test.mjs	FAILED
+contextual-live.test.mjs	live capture walks, saves mid-approach, obtains neutral surrender, escorts to custody and refuses forced work
+contour-fields.test.mjs	ok
+cook1-cooking.test.mjs	COOK2: with a reserve of 250-400 s every food hand is still drawn to the hearth
+cook1-cooking.test.mjs	FAILED
+cook1-cooking.test.mjs	every adult on non-raw food work and ready reserve nearly out: grain is still cooked (starvingWithRaw)
+cook1-cooking.test.mjs	grain-only larder (no fish) still starts porridge at low ready reserve
+cook1-cooking.test.mjs	urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+cooperative-crop-trial.test.mjs	ok
+copper-metallurgy-chain.test.mjs	TIMEOUT
+council-house.test.mjs	ok
+council-kitchen.test.mjs	FAILED
+council-kitchen.test.mjs	Food priority picks the nearby kitchen first with global council off and no alarm
+council-ui.test.mjs	FAILED
+council-ui.test.mjs	elder counsel: best-skilled living elder from real stats, hidden when none, query accepted, line renders
+craft-benefits.test.mjs	FAILED
+craft-benefits.test.mjs	same save keys, simple clay stages, final use
+crisis-recovery.test.mjs	ok
+critical-notice.test.mjs	ok
+crop-rotation.test.mjs	ok
+crop-trial-anchor-native.test.mjs	ok
+crop1-fields.test.mjs	TIMEOUT
+crossings.test.mjs	ok
+cultivation-food.test.mjs	FAILED
+cultivation-food.test.mjs	cultivation is not granted by seeing a plant or collecting samples away from home
+cultivation-food.test.mjs	food lots conserve real meals and older aggregate saves remain edible
+cultivation-provenance.test.mjs	ok
+culture-grammar.test.mjs	ok
+culture-naming.test.mjs	ok
+curd-whey.test.mjs	FAILED
+curd-whey.test.mjs	an imported usable cultured-milk sample supports a paid native curding experiment, both food lots and the same sanitized tool set return through strict reload
+curd-whey.test.mjs	weighted curd and whey remain finite food even when no bread exists; missing cloth or a second vessel cannot be replaced with an abstract ingredient
+custody-guard-query.test.mjs	ok
+dairy-native.test.mjs	ok
+dairy-preservation.test.mjs	FAILED
+dairy-preservation.test.mjs	real goat lactation and keeper delivery provide identified milk for the paid dairy batch; sheep provide none
+dairy-vessel-recovery.test.mjs	ok
+dairy-worker-cargo.test.mjs	FAILED
+dairy-worker-cargo.test.mjs	vessel-only recovery return reports its actual pottery without ghost fermented food, while normal dairy still reports delivered food
+daylight-food.test.mjs	FAILED
+daylight-food.test.mjs	eight transported crop food starts a saved physical trial and keeps old trial durations valid
+death-cause.test.mjs	ok
+deeds-standings.test.mjs	ok
+deep-mining.test.mjs	FAILED
+deep-mining.test.mjs	discovered ore and prospect flags survive saves and malformed flags (beyond the five lode bits) are rejected
+deep-water.test.mjs	ok
+default-on.test.mjs	ok
+defense-empire-rally.test.mjs	ok
+defense-horn.test.mjs	ok
+defense-native-orders.test.mjs	ok
+defense-neighbors.test.mjs	ok
+defense-orders-live.test.mjs	ok
+delivered-diplomacy.test.mjs	ok
+demobilization-full-cache.test.mjs	ok
+desert-climate.test.mjs	ok
+desert-map.test.mjs	ok
+desert-surface.test.mjs	ok
+desktop-packaging.test.mjs	ok
+desktop-steam.test.mjs	ok
+detail-level.test.mjs	ok
+difficulty-domains.test.mjs	FAILED
+difficulty-domains.test.mjs	all six actual new worlds preserve native geometry/entity counts and scale finite opening supplies and shared node capacities
+difficulty-setup-ui.test.mjs	ok
+difficulty.test.mjs	ok
+diplo-kin-tree.test.mjs	ok
+diplomatic-voice-privacy.test.mjs	ok
+directed-construction.test.mjs	ok
+dispute-chip.test.mjs	ok
+dock-fishers-real.test.mjs	ok
+dock-staffing.test.mjs	ok
+domestication-history-compact.test.mjs	ok
+domestication-ui.test.mjs	FAILED
+domestication-ui.test.mjs	handling history is compact, own-only, read-only and never reveals unresolved odds
+domestication.test.mjs	FAILED
+domestication.test.mjs	one goat search stops after two actual refusals without a stuck capture or third bait debit
+dominated-territory.test.mjs	ok
+domination-native.test.mjs	TIMEOUT
+domination.test.mjs	ok
+draft-cart-render.test.mjs	FAILED
+draft-cart-render.test.mjs	native WorldView cargo sync places the same resource cargo on the attached cart deck rather than a dead animal or the resident back
+draft-cart.test.mjs	TIMEOUT
+draw-distance.test.mjs	ok
+drift-and-scenic-start.test.mjs	ok
+ecological-provinces.test.mjs	ok
+ecological-repair.test.mjs	ok
+elec1-parity.test.mjs	ok
+emergency-grain-buffer.test.mjs	ok
+emergency-shelter.test.mjs	ok
+emergency-team-prefilter.test.mjs	FAILED
+emergency-team-prefilter.test.mjs	array order preserves equal-distance target choice, sheltered/dead/protected residents excluded
+emergency-team-prefilter.test.mjs	nearby workplace alarm still requires all original 40m/20m distance tests
+emergency-team-prefilter.test.mjs	original exact 17m,45m,65m circle boundaries and existing-target continuation remain
+emergency-team-prefilter.test.mjs	same-time relocation, removal, insertion and team/visibility changes use current state
+encounters.test.mjs	FAILED
+encounters.test.mjs	first contact and pending reaction survive saves; withdrawal cancels the explorer mission
+encounters.test.mjs	first contact requires actual proximity and sight; greeting does not reveal foreign stores
+endless-explorer-food.test.mjs	ok
+engine-frame-clock.test.mjs	ok
+engine-load-preservation.test.mjs	ok
+engine-worker-lifecycle.test.mjs	ok
+enlarged-stores-stand.test.mjs	ok
+entity-frustum-census.test.mjs	ok
+equipment-burden.test.mjs	ok
+equipment-scene.test.mjs	ok
+era-building-native.test.mjs	FAILED
+era-building-native.test.mjs	native paid era rebuild physically carries cached inputs, reloads carrying, works and records durability without healing
+era-building-upgrades.test.mjs	TIMEOUT
+era-grounding-live.test.mjs	FAILED
+era-grounding-live.test.mjs	actual era0–5 instance writer never reintroduces slab or generic chimney/door over civic/open/special forms
+era-mode.test.mjs	ok
+era-palette.test.mjs	FAILED
+era-palette.test.mjs	a seeded Full Hearthwild village: every society starts in earths; woad gives blue banners; the arch and lime give domes; rivals follow the same rule
+era-upgrade-adapters.test.mjs	ok
+escalation-revolt.test.mjs	ok
+exact-water-memo.test.mjs	ok
+excavation-live.test.mjs	ok
+excavation.test.mjs	ok
+expanded-rivals.test.mjs	ok
+expansion-focus.test.mjs	FAILED
+expansion-focus.test.mjs	an outstanding land request is answered without a camera target, low food delays new requests
+expansion-focus.test.mjs	expansion charters a single real site before a full hall, protects ordered workers and old growth choice
+expedition-forage-identity.test.mjs	ok
+exploration-finds.test.mjs	ok
+exploration-party.test.mjs	ok
+explore-loaded.test.mjs	ok
+explore-target-cache.test.mjs	ok
+explored-draw.test.mjs	ok
+extension-footprints.test.mjs	ok
+fam13-pocket-release.test.mjs	ok
+fam15-satellite-store.test.mjs	FAILED
+fam15-satellite-store.test.mjs	FAM15: far field cluster gets a storehouse beside it
+fam16-stuck-store.test.mjs	FAILED
+fam16-stuck-store.test.mjs	FAM16: stone-starved storehouse plan is withdrawn after the wait
+fam2-planting-stuck-sites.test.mjs	FAILED
+fam2-planting-stuck-sites.test.mjs	FAM2 BT14-1: hungry spring, shared-routes Auto: a sowing crew works the unsown field instead of everyone foraging
+fam2-planting-stuck-sites.test.mjs	FAM2 BT14-8: a quarry stuck at build 0 is given up, materials return and its outcrop is skipped (shared-routes Auto)
+fam3-food.test.mjs	ok
+fam4-fields.test.mjs	ok
+fam5-safeguards.test.mjs	FAILED
+fam5-safeguards.test.mjs	FAM5 (c): empty larder + falling pop puts every adult on food and pulls non-food work
+fam6-round2.test.mjs	ok
+fam6-yield.test.mjs	FAILED
+fam6-yield.test.mjs	FAM6 yieldShare: the planner wants 1.5 years of eating on the ideal estimate in shared-routes worlds, not 1.15
+fam9-hearth-hold.test.mjs	ok
+famine-aid.test.mjs	ok
+farm-calibration.test.mjs	ok
+farm-depth.test.mjs	FAILED
+farm-depth.test.mjs	default games: no state, hooks no-ops, option off, seeded hash bit-identical to a world without the package
+farm-terrain-walking.test.mjs	FAILED
+farm-terrain-walking.test.mjs	foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+farm-tool-cargo.test.mjs	ok
+farm-tool-maintenance.test.mjs	FAILED
+farm-tool-maintenance.test.mjs	legacy absence means full condition; only real work wears, broken and repair-escrow tools grant no bonus
+farm-tool-maintenance.test.mjs	real field work breaks a worn tool; paid physical repair interrupts, saves, resumes and restores only the same owned tool once
+farm-tool-repair-ui.test.mjs	FAILED
+farm-tool-repair-ui.test.mjs	actual React maintenance shows owned broken condition, exact cost and one materials rejection without mutating orders or stock
+farm-tool-repair-ui.test.mjs	paused paid repair exposes resume and progress; healthy foreign absent tools do not acquire repair controls
+farmTools.test.mjs	FAILED
+farmTools.test.mjs	tool labor rates help sowing and tending but preserve seasonal and finite crop constraints
+farming-progress.test.mjs	FAILED
+farming-progress.test.mjs	a suspended trial reports actual work, unavailable experimenter and paused clock
+fauna.test.mjs	ok
+favourite-seeds.test.mjs	ok
+fell-logs-audio.test.mjs	ok
+ferry-river-crossing.test.mjs	ok
+fibre-art.test.mjs	ok
+fibre-knowledge.test.mjs	ok
+fibre-production.test.mjs	FAILED
+fibre-production.test.mjs	actual owned basket terminal wear and death lose equipment without inventory refund or stacked transport bonuses
+fibre-production.test.mjs	natural observed living-tree fibre becomes actual paid cordage and an owned useful basket, with finite timber tradeoff and save provenance
+field-area-placement-control.test.mjs	ok
+field-area.test.mjs	TIMEOUT
+field-boundaries.test.mjs	ok
+field-delivery.test.mjs	ok
+field-look.test.mjs	ok
+field-marking.test.mjs	ok
+field-paint.test.mjs	ok
+field-snap.test.mjs	ok
+field-terrain.test.mjs	ok
+field-work.test.mjs	ok
+filler-forest.test.mjs	ok
+finite-band-budget.test.mjs	ok
+finite-camp.test.mjs	ok
+finite-raid-dispatch.test.mjs	FAILED
+finite-raid-dispatch.test.mjs	raid withdrawal records its first actual injury, local opposition, deadline or carried-loot cause exactly once
+finite-stranded-schedule.test.mjs	ok
+fire-strategy.test.mjs	ok
+first-hall-camp.test.mjs	FAILED
+first-hall-camp.test.mjs	a first hall at the actual supplied camp needs no artificial resource-clump rule; remote settlements retain it
+first-harvest-moment.test.mjs	ok
+first-hour-goals.test.mjs	ok
+first-person-actions.test.mjs	ok
+first-person-interact.test.mjs	ok
+first-person.test.mjs	ok
+first-winter-survival.test.mjs	ok
+fish-stock-conservation.test.mjs	ok
+fishing-rest-recovery.test.mjs	ok
+fishing-sections.test.mjs	ok
+fixed-camera-collision.test.mjs	ok
+flow-field-memo.test.mjs	ok
+flow-field-resume.test.mjs	ok
+flow-fields-new-game.test.mjs	ok
+flow-fields.test.mjs	FAILED
+flow-fields.test.mjs	native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+flow-options-native.test.mjs	ok
+focus-modes.test.mjs	ok
+fog-exact-radius.test.mjs	ok
+fog-provenance.test.mjs	FAILED
+fog-provenance.test.mjs	G10: reveal has no effect outside Test Lab and a reset drops any overlay
+food-capacity-towns.test.mjs	ok
+food-experience.test.mjs	ok
+food-guard-bread.test.mjs	ok
+food-guard-starvation.test.mjs	ok
+food-preparation-ui.test.mjs	ok
+food-preservation.test.mjs	ok
+food-search-arrival.test.mjs	ok
+food2.test.mjs	FAILED
+food2.test.mjs	a party that lands in winter carries provisions to last until spring; a spring landing keeps its base stores
+food3.test.mjs	ok
+foodq-packed-food-residue.test.mjs	ok
+forces-bridges.test.mjs	FAILED
+forces-bridges.test.mjs	bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt
+forces-buildings.test.mjs	ok
+forces-core.test.mjs	FAILED
+forces-core.test.mjs	forces-budget: no per-step hook; reads are cheap
+forces-firegrid.test.mjs	ok
+forces-foundations.test.mjs	ok
+forces-mud-sail.test.mjs	ok
+forces-pace.test.mjs	ok
+forces-scene.test.mjs	ok
+forces-ui.test.mjs	ok
+foreign-boat-attack.test.mjs	ok
+foreign-method-record-native.test.mjs	ok
+foreign-record-controls.test.mjs	ok
+forest-ecology.test.mjs	ok
+forest-retention.test.mjs	ok
+formation-gating.test.mjs	ok
+foundation-cache-surface.test.mjs	ok
+frame-observability.test.mjs	ok
+frame-simulation.test.mjs	ok
+frontage-reach-bounds.test.mjs	FAILED
+frontage-reach-bounds.test.mjs	cached entrances retain original behavior even after direct footprint movement without revision
+frontage-reach-bounds.test.mjs	near, diagonal and far frontage results match original physical rings over sizes and adult radii
+frontier-defense.test.mjs	FAILED
+frontier-defense.test.mjs	changing village priorities releases queued crafters without losing their paid project
+frontier-peer.test.mjs	ok
+frontiers.test.mjs	ok
+full-autonomy.test.mjs	ok
+full-weapon-kit.test.mjs	ok
+garment-wetness.test.mjs	ok
+gate-geometry.test.mjs	ok
+gate-integration.test.mjs	Engine preview and commit share exact snapped gate and wall positions
+gate-integration.test.mjs	FAILED
+gate-integration.test.mjs	all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+gate-routing.test.mjs	ok
+gathering-music.test.mjs	ok
+geographic-influence.test.mjs	ok
+geological-traversal.test.mjs	ok
+goat-native-capture.test.mjs	ok
+goat-search-handoff.test.mjs	FAILED
+goat-search-handoff.test.mjs	loaded search queues without losing cargo, physically unloads then keeps pen goal across internal Explore
+goat-search-handoff.test.mjs	search never targets hidden remote goats and failed handoff keeps pack for physical return
+goat-search-purpose.test.mjs	ok
+goat-search-queue.test.mjs	ok
+governance-dispatch.test.mjs	ok
+governance-rules.test.mjs	ok
+graphics-quality.test.mjs	ok
+graphics-render-style.test.mjs	ok
+graphics-settings.test.mjs	ok
+grazing.test.mjs	ok
+grid-scale-digest.test.mjs	FAILED
+grid-scale-digest.test.mjs	existing size 1040: walk 520x520, fog 192x192, digest unchanged
+grid-scale-digest.test.mjs	existing size 2080: walk 520x520, fog 192x192, digest unchanged
+grok-pwa-plugin.test.mjs	ok
+ground-laid-workplaces.test.mjs	FAILED
+ground-laid-workplaces.test.mjs	shared ground material binds terrain and depth displacement without new geometry per workplace
+growth-policy.test.mjs	FAILED
+growth-policy.test.mjs	choosing welcome/eager schedules the corresponding earlier review without changing an explicit stable save
+growth-policy.test.mjs	eager uses the lower buffer but keeps capacity and food constraints
+growth-policy.test.mjs	the new welcome buffer transfers a real available donor at their physical position and protects paid actors
+growth-policy.test.mjs	welcome and eager expose three tuning knobs with the requested food and pacing thresholds
+h-compact-ui.test.mjs	ok
+handle-dock-layout.test.mjs	ok
+handover-construction-intent.test.mjs	ok
+harvest-village-recovery.test.mjs	ok
+haulage-projects.test.mjs	ok
+haulage.test.mjs	FAILED
+haulage.test.mjs	wheels require practiced sled deliveries and sheltered crafting, not age or instant purchases
+health-risk.test.mjs	ok
+hearth-390-audit.test.mjs	FAILED
+hearth-390-audit.test.mjs	every UI panel and button passes the 390x844 audit
+hearth-contrast.test.mjs	ok
+hearth-escape-panels.test.mjs	FAILED
+hearth-escape-panels.test.mjs	roads and trader panels can be minimised and are remembered
+hearth-first-needs.test.mjs	ok
+hearth-glance-reads.test.mjs	ok
+hearth-glance.test.mjs	ok
+hearth-idle-stories.test.mjs	ok
+hearth-layout-contract.test.mjs	ok
+hearth-size-floor.test.mjs	FAILED
+hearth-size-floor.test.mjs	no literal font size below 16px anywhere in the Hearth stylesheet
+hearth-song.test.mjs	FAILED
+hearth-song.test.mjs	the default game mixer actually schedules local musical samples through a separate gain
+hearth-storage-fill.test.mjs	ok
+hill-farming.test.mjs	ok
+homes-outnumber-stores.test.mjs	ok
+horizon.test.mjs	ok
+horse-fauna.test.mjs	ok
+horse-traction.test.mjs	FAILED
+horse-traction.test.mjs	ard repair pays exact materials, retains one worn tool and practice through queue, pause and completion
+house1-housing.test.mjs	ok
+house2-housing.test.mjs	FAILED
+house2-housing.test.mjs	HOUSE2 (BT13-3): a shared-routes Auto village of seven adults (age 1, wood and 72 stone in hand, guard due) gets its watchtower laid out; default worlds are unchanged
+household-orders.test.mjs	FAILED
+household-orders.test.mjs	a tunic order uses only surveyed fibre and never takes a locked resident
+housing-funding-admission.test.mjs	ok
+housing-lone-house.test.mjs	ok
+housing-native-loop.test.mjs	ok
+housing-survival-npc.test.mjs	ok
+hud-docks-layout.test.mjs	ok
+hud-layout-lay1.test.mjs	FAILED
+hud-layout-lay1.test.mjs	handle dock starts below the Road stops card
+hud-minimise.test.mjs	FAILED
+hud-minimise.test.mjs	size floors: handle and minimise button are at least 52 px, 16 px text, 24 px icons
+hull-condition.test.mjs	ok
+hunt-party.test.mjs	ok
+hunting-chain-qualification.test.mjs	ok
+hunting-flight-range.test.mjs	ok
+hunting-full-qualification.test.mjs	ok
+hunting.test.mjs	FAILED
+hunting.test.mjs	equipped civilian hunters accept a Hunt order and deliver meat through the full simulation
+husbandry-commands.test.mjs	FAILED
+husbandry-commands.test.mjs	a provisioned searcher pays from the same typed packet and retains its real transport through capture save and paid resume
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+idle-why-person-card.test.mjs	ok
+influence-terrain-revision.test.mjs	ok
+information-causality-qualification.test.mjs	FAILED
+information-causality-qualification.test.mjs	NPC ordinary roundtrip keeps a dated report on its body through saved transit, unaffected by later unseen changes
+inherited-knowledge.test.mjs	ok
+instance-lod-query.test.mjs	ok
+intact-boat-handover.test.mjs	ok
+iron-batch-orders.test.mjs	ok
+iron-swords-frontier-trade.test.mjs	ok
+irrigation-release-guard.test.mjs	ok
+job-coordinator-admission.test.mjs	ok
+job-coordinator.test.mjs	ok
+journeys-dock.test.mjs	FAILED
+journeys-dock.test.mjs	Journeys views use the real crew, food limit and available equipment without spending on preview
+knowledge.test.mjs	ok
+lab-civs.test.mjs	ok
+ladder-c.test.mjs	FAILED
+ladder-c.test.mjs	default worlds carry no ladder C and their lodes are exactly what the option adds to
+land-value.test.mjs	ok
+lane-d-resources.test.mjs	ok
+languages-drift.test.mjs	ok
+languages-save.test.mjs	ok
+late-city-render-budget.test.mjs	ok
+leader-dialogue.test.mjs	ok
+load-hang.test.mjs	ok
+local-peace-pressure.test.mjs	FAILED
+local-peace-pressure.test.mjs	actual direct movement away removes current coercion without deleting already queued diplomatic history
+low-floors.test.mjs	ok
+managed-woodland.test.mjs	ok
+mapgen-save.test.mjs	ok
+material-study.test.mjs	FAILED
+material-study.test.mjs	queued copper experiments yield to a new focus and can resume without new materials
+method-record-traded-receipt.test.mjs	ok
+militia-camp-live.test.mjs	ok
+minimap-collapse.test.mjs	ok
+modular-building-growth.test.mjs	ok
+mountains.test.mjs	ok
+native-inherited-methods-trials.test.mjs	FAILED
+native-inherited-methods-trials.test.mjs	scripts/native-inherited-methods-trials.test.mjs
+naval-fleet.test.mjs	ok
+near-detail-trees.test.mjs	ok
+night-torches.test.mjs	ok
+npc-sea-native.test.mjs	ok
+option-h-adapter.test.mjs	ok
+original-score.test.mjs	ok
+pack-pasture.test.mjs	ok
+paid-work-founding.test.mjs	ok
+pen-controls.test.mjs	FAILED
+pen-controls.test.mjs	live pen card presents four accessible conditions, stock, one search per species and automatic harvest before advanced controls
+people-carry.test.mjs	ok
+person-method-profile.test.mjs	ok
+play-flow.test.mjs	ok
+playback-controls.test.mjs	FAILED
+playback-controls.test.mjs	pause/resume immediately publishes state and pausing protects the actual village save
+population-search.test.mjs	ok
+prestige-score.test.mjs	ok
