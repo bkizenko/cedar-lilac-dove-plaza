@@ -96,7 +96,7 @@ import {soldierHeart} from './eras/shared/state';
 import {governanceJobMul,governanceDmgMul,advanceGovernance} from './governance';
 import {practiceBuilder,PRACTICE_BUILDER_RULES} from './autoLabour';
 import {isStoneCamp,stoneProgress,updateStoneStage,updateStoneStages} from './stoneStages';
-import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
+import {FLINT_WORDS,flintGround,flintOpen,placeFlint,tickFlint} from './flint';import {ensureForagersState} from './foragers/index';import {foragersOn,notePicked} from './foragers/state';import {leaveCamp,seasonCampAI} from './foragers/camps';import {reasonToSow,trialReserve,tendWhilePicking} from './foragers/tending';import {wayNext} from './foragers/ways';
 import {serveBatchOrders} from './batchOrders';
 import {enableSkillModel,advanceSkillDay,gatherSkillStep,personSkillCard,villageSkillCard,recordPractice} from './skillRuntime';
 import {bracedFront,mountedApproach,skirmishStep,strikeRecovery} from './combatSpacing';
@@ -6623,7 +6623,7 @@ export class Game {
     developRivalCopper(this,team);
     reviewRivalMethodRecords(this,team);
     const pop = this.popNow(team);
-    if(reserveSeconds(this,team)>120&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
+    if(reserveSeconds(this,team)>trialReserve(this,team)&&tr.wood>30&&!tr.cropTrial&&reasonToSow(this,team))
       for(const kind of CROPS)if((tr.cropSamples?.[kind]||0)>=4&&!tr.cultivated?.includes(kind)){beginCropTrial(this,kind,team,true);break;}
     const cap = this.popCap(team);
     const stage =
