@@ -1,6 +1,6 @@
 # Continue Hearthwild here
 
-**Dec 24 · Save fixes live on 8126.** [Checks](playtests/pinned-release-dec24/README.md) for the requested pin 9f71421, release 2026-12-24T23-27-15-348Z. All 90 tests passed. Continue can choose an earlier backup when the primary pointer is stale. A separate recovered file imported and committed in isolated Chrome. Original storage untouched. Next, reproduce broken report custody, oversized camp loot and interrupted pointer updates with generated data. Hold newer releases for clearance.
+**Dec 24 · Continue recovery live on 8126.** [Release checks](playtests/primary-recovery-dec24/README.md) for 73021bda, release 2026-12-24T23-55-18-439Z. Primary opens in isolated Chrome at a later clock than the backup. 55 tests passed. Next, preserve individual valid observations when a scout carries both valid and stale reports, then test main in a disposable profile. Keep the live pin until clearance.
 
 **Dec 24 · Land escrow can hold more than one carrier’s food.** [Two handcarts and strict reload](playtests/land-food-dec24/README.md) deliver 225 exact food units from an inherited deal and refund both reservations once if interrupted before loading. The review branch awaits a passing bundle on main after the raider initialization regression. Worldlife quote integration and saved multiple trips remain open.
 
