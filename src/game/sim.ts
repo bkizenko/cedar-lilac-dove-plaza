@@ -86,6 +86,7 @@ import {enableTerrainInfluence} from './terrainInfluenceRuntime';
 import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {tickSea} from './sea/index';
+import {pirateAI} from './sea/pirates';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
 import {cancelHenTrip} from './henTrips';
@@ -7129,6 +7130,7 @@ export class Game {
           try {
             if(finishRaidEscortAtCamp(this,u))continue;
             if(raiderRetaliationAI(this,u,sdt))continue;
+            if(u.boat&&u.homeCamp!==undefined&&pirateAI(this,u,sdt))continue;
             if(u.frontierArrival&&u.seaRaid&&!u.prisoner){
               delete u.hullRecovery;delete u.seaRaidReturn;
               if(frontierArrivalAI(this,u,sdt)||seaRaidAI(this,u,sdt))continue;

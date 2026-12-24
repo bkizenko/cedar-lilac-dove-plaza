@@ -6,6 +6,8 @@ import {boatClass} from './boatClasses';
 import {hasTaskCommitment} from './workCommitments';
 import {wonderEffect} from './wonderEffects';
 import {siltOf} from './sea/harbour';
+import {planShipDesign} from './ships/profile';
+import {planTemplate} from './ships/sections';
 import {PORT_WORK_SPECS,PORT_TIERS,PORT_WORK_IDS,designStrength,shipDesign,tierFor,type PortWork} from './navalClasses';
 
 /**
@@ -132,17 +134,19 @@ export function vesselOf(g:Game,boatId:number){return st(g).naval?.vessels.find(
 const crewAboard=(g:Game,boatId:number)=>g.state.units.filter(u=>u.boat?.id===boatId&&u.boat.phase==='aboard'&&u.hp>0&&!u.prisoner).length;
 /** Fighting power of one hull on station: design strength (best of ram/boarding/missile), hull condition, crew aboard. */
 export function vesselPower(g:Game,boatId:number){
- const v=vesselOf(g,boatId),b=g.state.boats?.find(b=>b.id===boatId&&b.hp>0);if(!v||!b)return 0;
- const d=shipDesign(v.design);if(!d||d.role==='hauler')return 0;
+ const v=vesselOf(g,boatId),b=g.state.boats?.find(b=>b.id===boatId&&b.hp>0);if(!b||b.captain===undefined)return 0;
+ const d=v?shipDesign(v.design):planShipDesign(b.planId);if(!d||d.role==='hauler')return 0;
  const crew=crewAboard(g,boatId);if(crew<1)return 0;
  const spec=boatClass(b).maxHp;
  const condition=Math.max(.25,Math.min(1,b.hp/spec));
- return Math.max(designStrength(d,'ram',crew),designStrength(d,'boarding',crew),designStrength(d,'missile',crew))*condition*(v.stores.food<=0&&v.atSeaSeconds>0?R.starvedStrength:1);
+ return Math.max(designStrength(d,'ram',crew),designStrength(d,'boarding',crew),designStrength(d,'missile',crew))*condition*(v&&v.stores.food<=0&&v.atSeaSeconds>0?R.starvedStrength:1);
 }
+/** Is there any warship on the water at all? Most worlds, most of the time, have none. */
+const warAfloat=(g:Game)=>!!st(g).naval?.vessels.length||!!g.state.boats?.some(b=>b.captain!==undefined&&b.hp>0&&!!planTemplate(b.planId??'')?.war);
 export type BlockadeStatus={blockaded:boolean;by:number|null;attackerPower:number;defenderPower:number;attackers:number[]};
 export function blockadeAt(g:Game,dock:Building):BlockadeStatus{
  const none:BlockadeStatus={blockaded:false,by:null,attackerPower:0,defenderPower:0,attackers:[]};
- if(!st(g).naval?.vessels.length)return none;
+ if(!warAfloat(g))return none;
  const byTeam=new Map<number,{power:number;ids:number[]}>();let defence=0;
  const rec=portRecord(g,dock.id),bonus=(rec?.works.breakwater?R.breakwaterDefence:1)*(rec?.works.drydock?R.drydockDefence:1);
  for(const b of g.state.boats??[]){
@@ -160,10 +164,10 @@ export function blockadeAt(g:Game,dock:Building):BlockadeStatus{
 }
 /** Is any finished dock of this society under blockade? New coastal departures and sea influence stop while it is. */
 export function portBlockaded(g:Game,team:number){
- if(!st(g).naval?.vessels.length)return false;
+ if(!warAfloat(g))return false;
  return g.state.buildings.some(b=>b.team===team&&b.type==='dock'&&b.hp>0&&g.finished(b)&&blockadeAt(g,b).blockaded);
 }
-export function dockBlockaded(g:Game,dock:Building){return !!st(g).naval?.vessels.length&&blockadeAt(g,dock).blockaded;}
+export function dockBlockaded(g:Game,dock:Building){return warAfloat(g)&&blockadeAt(g,dock).blockaded;}
 /** Review blockades once per second, noting their start and lifting, so the player can read the cause. */
 export function tickBlockades(g:Game,dt:number){
  const s=st(g).naval;if(!s||!(dt>0))return;

@@ -8,6 +8,8 @@ import {FOOD_KINDS} from './pantry';
 import {hasTaskCommitment} from './workCommitments';
 import {berthsOf,hullLimit} from './sea/harbour';
 import {strangeShore} from './sea/raidFleet';
+import {plunder,setAdrift,yields} from './sea/war';
+import {onRobbed} from './sea/pirates';
 import {combatPractice} from './warfare';
 import {boatClass,boatClassIssue} from './boatClasses';
 import {planShipDesign} from './ships/profile';
@@ -123,12 +125,12 @@ export function ramBlow(g:Game,attackerId:number,defenderId:number,speed:number)
  return {damage,recoil:damage*C.ramRecoil/Math.max(.5,ad.armour+.5),matchup:m};
 }
 function tickRams(g:Game,dt:number){
- const s=navalState(g);if(!s?.vessels.length)return;
+ const s=navalState(g),rams=(g.state.boats??[]).filter(b=>b.hp>0&&b.captain!==undefined&&designOfBoat(g,b.id).ram>0);if(!s||!rams.length)return;
  const m=motion(g),now=g.state.time;
  if(now-m.t<C.tickSeconds)return;const span=Math.max(.01,now-m.t);m.t=now;
  for(const b of g.state.boats??[]){const p=m.pos.get(b.id);m.speed.set(b.id,p?dist(p,b)/span:0);m.pos.set(b.id,{x:b.x,z:b.z});}
- for(const v of s.vessels){
-  const a=boatById(g,v.boatId);if(!a)continue;const d=shipDesign(v.design);if(!d||d.ram<=0)continue;
+ for(const a of rams){
+  const v=vesselOf(g,a.id),d=designOfBoat(g,a.id);
   if(now<(m.cool.get(a.id)??-1e9))continue;
   const speed=m.speed.get(a.id)??0;if(speed<C.ramMinimumSpeed)continue;
   const bow={x:a.x+Math.sin(a.facing)*d.length/2,z:a.z+Math.cos(a.facing)*d.length/2};
@@ -141,7 +143,7 @@ function tickRams(g:Game,dt:number){
   }
   if(!target)continue;
   const blow=ramBlow(g,a.id,target.id,speed);if(!blow)continue;
-  target.hp=Math.max(0,target.hp-blow.damage);a.hp=Math.max(1,a.hp-blow.recoil);m.cool.set(a.id,now+C.ramCooldownSeconds);v.rams++;
+  target.hp=Math.max(0,target.hp-blow.damage);a.hp=Math.max(1,a.hp-blow.recoil);m.cool.set(a.id,now+C.ramCooldownSeconds);if(v)v.rams++;
   noteEvent(g,{kind:target.hp<=0?'sunk':'ram',team:a.team,other:target.team,text:`${d.name} rams a hull (${Math.round(blow.damage)} damage${blow.matchup.reasons.length?`; ${blow.matchup.reasons[0]}`:''})`});
   const cmd=commandersOf(g,a.team).find(c=>c.kind==='fleet'&&c.boatIds.includes(a.id));if(cmd)awardCommanderXp(g,cmd.id,target.hp<=0?8:3);
  }
@@ -181,7 +183,12 @@ function tickBoardings(g:Game,dt:number){
   b.seconds+=dt;
   const ad=designOfBoat(g,a.id),td=designOfBoat(g,t.id),att=aboard(g,a.id),def=aboard(g,t.id);
   if(dist(a,t)>C.boardingBreakMeters+td.length/2||att.length<1||b.seconds>C.boardingSeconds){noteEvent(g,{kind:'boarding',team:t.team,other:a.team,text:'The boarding is beaten off'});end();continue;}
-  if(!def.length){
+  if(yields(g,a,t,att,def)){
+   // Too few to fight: they give up the cargo. Pirates and raiders want goods, not a hull they cannot sail home; a people at war keeps the ship.
+   plunder(g,a,t);noteEvent(g,{kind:'capture',team:a.team,other:t.team,text:`${ad.name} takes the cargo of a ${td.name.toLowerCase()}`});onRobbed(g,a,t);
+   if(a.team===3){end();continue;}setAdrift(g,t,def);
+   end();const again={id:g.id(),attackerBoat:a.id,targetBoat:t.id,startedAt:g.state.time,seconds:0};s.boardings.push(again);continue;}
+  if(!def.length){plunder(g,a,t);if(a.team===3){t.hp=0;onRobbed(g,a,t);noteEvent(g,{kind:'sunk',team:3,other:t.team,text:'Robbed and scuttled'});end();continue;}
    // Capture: the hull and one real boarder move; no free crew, no free ship.
    const dock=g.state.buildings.filter(d=>d.team===a.team&&d.type==='dock'&&d.hp>0&&g.finished(d)).sort((p,q)=>dist(p,t)-dist(q,t)||p.id-q.id)[0];
    const prize=att.filter(u=>u.id!==a.captain).sort((p,q)=>(q.combatXP||0)-(p.combatXP||0)||p.id-q.id)[0]??att[0];

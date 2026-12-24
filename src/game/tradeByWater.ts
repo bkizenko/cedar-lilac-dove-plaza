@@ -19,6 +19,7 @@ import {driftAt} from './riverCurrents';
 import {VOYAGES_MOST,holdLoads,holdOf,loadOf} from './shipHold';
 import {recordHoldDelivery} from './boatPractice';
 import {planTemplate} from './ships/sections';
+import {seaThreat} from './sea/war';
 import {dockAt,harbourOf,quayHandling} from './sea/harbour';
 import {hasWork} from './navalPorts';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
@@ -142,7 +143,7 @@ const armful=(g:Game,u:Unit,k:GoodKind)=>Math.max(1,Math.floor(capacity(u,k)*con
 function shoulder(g:Game,o:TradeOffer,u:Unit,l:HoldLot){o.lines.push({unitId:u.id,...l} as TradeLine);setCarry(u,o.lines);}
 function setDown(o:TradeOffer,u:Unit,l:TradeLine){o.lines=o.lines.filter(x=>x!==l);setCarry(u,o.lines);}
 const unitOf=(g:Game,id:number)=>g.state.units.find(u=>u.id===id);
-const hullOf=(g:Game,w:WaterTrip)=>g.state.boats?.find(b=>b.id===w.boatId&&b.hp>0);
+const hullOf=(g:Game,w:WaterTrip,team:number)=>g.state.boats?.find(b=>b.id===w.boatId&&b.hp>0&&b.team===team);
 const turn=(g:Game,o:TradeOffer,leg:WaterLeg)=>{o.water!.leg=leg;o.water!.since=g.state.time;};
 
 const used=(w:WaterTrip)=>w.hold.reduce((n,l)=>n+l.amount/loadOf(l.kind),0);
@@ -151,7 +152,7 @@ const coming=(o:TradeOffer)=>o.lines.reduce((n,l)=>n+l.amount/loadOf(l.kind),0);
 const space=(o:TradeOffer,k:GoodKind)=>{const w=o.water!;return Math.max(0,Math.floor((Math.max(w.room,TRADE_GOODS[k].maxLot/loadOf(k))-used(w)-coming(o))*loadOf(k)+1e-6));};
 /** One of the crew, ashore. What a person carries on each walk is an ordinary load; at a good quay more goes across with it, by handcart, plank and crane. */
 export function waterTradeAI(g:Game,o:TradeOffer,u:Unit,dt:number):boolean{
- const w=o.water!,b=hullOf(g,w);if(!b||u.boat||u.hullRecovery)return true;
+ const w=o.water!,b=hullOf(g,w,o.from);if(!b||u.boat||u.hullRecovery)return true;
  const land=w.leg==='deal'?w.farLand:w.homeLand,walk=(p:P,text:string)=>{u.order='hold';u.workReason=text;u.tx=p.x;u.tz=p.z;g.steer(u,dt);},wait=(text:string)=>{u.order='hold';u.workReason=text;};
  const atHull=dist(u,land)<=2.5||dist(u,b)<=R.atHullMetres,line=o.lines.find(l=>l.unitId===u.id);
  const m=quayHandling(g,b,draftOfHull(b),w.leg==='deal'?o.to:o.from),lot=(k:GoodKind)=>Math.max(1,Math.floor(armful(g,u,k)*Math.min(1,m))),beside=(k:GoodKind)=>m>1?Math.floor(armful(g,u,k)*(m-1)):0;
@@ -197,7 +198,7 @@ const moreToFetch=(o:TradeOffer)=>o.phase!=='aborting'&&(o.give.amount>=1e-6||o.
 const convoyLoading=(g:Game,o:TradeOffer)=>o.water!.convoy!==undefined&&!!g.state.tradeNeeds?.offers.some(x=>x!==o&&x.water?.convoy===o.water!.convoy&&x.phase==='loading'&&x.water!.leg==='load'&&(x.water!.voyage??0)===(o.water!.voyage??0));
 /** The voyage itself: casting off, making the crossing, tying up, and going again until the whole bargain is across. */
 export function tickWaterTrade(g:Game,o:TradeOffer){
- const w=o.water!,b=hullOf(g,w),crew=o.carriers.map(id=>unitOf(g,id)!);
+ const w=o.water!,b=hullOf(g,w,o.from),crew=o.carriers.map(id=>unitOf(g,id)!);
  if(!b){w.hold=lose(g,o);o.reason='The boat was lost with what was in it';finishOffer(g,o,'failed','boat-lost');return;}
  const age=g.state.time-w.since,aboard=crew.length>0&&crew.every(u=>u.boat?.id===b.id&&u.boat.phase==='aboard'),ashore=crew.every(u=>!u.boat);
  const sail=(p:P)=>{if(b.sailRig&&!b.sailRig.raised&&b.sailRig.condition>0)toggleSail(g,b.id,true,o.from);return commandRiverboat(g,b.id,p.x,p.z,true);};
@@ -207,10 +208,10 @@ export function tickWaterTrade(g:Game,o:TradeOffer){
   if((o.give.amount<=0||space(o,o.give.kind)<1)&&!o.lines.length&&aboard&&!(age<R.convoyWait+20*w.room&&convoyLoading(g,o))&&!observedSeaStorm(g,b)&&fuelled(g,o,b)&&sail(w.farSea)){burn(g,o.from,b);turn(g,o,'out');if(!o.paid)o.phase='outbound';o.startedAt=g.state.time;o.reason=(w.voyage??0)>0?`Crossing the water, voyage ${w.voyage!+1}`:'Crossing the water with the goods';}
   return;}
  if(w.leg==='out'){
-  const foe=g.isFoe(o.from,o.to),storm=!foe&&o.phase!=='aborting'&&!!observedSeaStorm(g,b),why=o.phase==='aborting'?'':foe?'became-foe':storm&&(w.turned??0)>=3?'storm':age>w.seconds*3+R.patience?'journey-timeout':'';
+  const foe=g.isFoe(o.from,o.to),storm=!foe&&o.phase!=='aborting'&&(!!observedSeaStorm(g,b)||!!seaThreat(g,b)),why=o.phase==='aborting'?'':foe?'became-foe':storm&&(w.turned??0)>=3?'storm':age>w.seconds*3+R.patience?'journey-timeout':'';
   if(why)abortTrade(g,o,why);
   if(o.phase==='aborting'){if(sail(w.homeSea))turn(g,o,'back');return;}
-  if(storm){if(sail(w.homeSea)){w.turned=(w.turned??0)+1;turn(g,o,'back');o.reason='Turned back by the weather; the goods go out again';}return;}
+  if(storm){if(sail(w.homeSea)){w.turned=(w.turned??0)+1;turn(g,o,'back');o.reason=seaThreat(g,b)?'Turned back from strange ships; the goods go out again':'Turned back by the weather; the goods go out again';}return;}
   reach(w.farSea,w.farLand,'deal');return;}
  if(w.leg==='deal'){
   if(o.phase==='outbound'&&(g.isFoe(o.from,o.to)||age>patience))abortTrade(g,o,g.isFoe(o.from,o.to)?'became-foe':'journey-timeout');
@@ -228,7 +229,7 @@ export function tickWaterTrade(g:Game,o:TradeOffer){
 function lose(g:Game,o:TradeOffer):HoldLot[]{for(const l of o.water!.hold){o.lostAmount+=l.amount;tradeReceipt(g,o,'lost',o.from,l.kind,l.amount);}return[];}
 /** Called once as an offer ends: whatever is still in the hull or on somebody's back is settled where it lies. */
 export function closeWaterTrade(g:Game,o:TradeOffer){
- const w=o.water!,b=hullOf(g,w),home=w.leg==='load'||w.leg==='unload';
+ const w=o.water!,b=hullOf(g,w,o.from),home=w.leg==='load'||w.leg==='unload';
  if(home)for(const l of w.hold){addStock(g,o.from,l.kind,l.amount,undefined,undefined,l.foodLots);tradeReceipt(g,o,'refunded',o.from,l.kind,l.amount);}else lose(g,o);w.hold=[];
  for(const l of [...o.lines]){const u=unitOf(g,l.unitId);if(home){addStock(g,o.from,l.kind,l.amount,undefined,undefined,l.foodLots);if(u)setDown(o,u,l);}tradeReceipt(g,o,'refunded',o.from,l.kind,l.amount,l.unitId);}
  o.lines=[]; // away from home the goods stay on the back of whoever has them

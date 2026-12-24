@@ -716,6 +716,7 @@ export type GameState = {
   terrainInfluence?:import('./terrainInfluenceRuntime').TerrainInfluenceState;
   commanders?:import('./commanders').CommandersState;
   naval?:import('./navalPorts').NavalState;
+  /** pirates and losses at sea (sea/pirates.ts) */sea?:import('./sea/pirates').SeaState;
   rivalMissions?:import('./rivalActivity').RivalMission[];
   coastalVoyages?:import('./coastalTrade').CoastalVoyage[];
   coastalTradeReviewAt?:number;
