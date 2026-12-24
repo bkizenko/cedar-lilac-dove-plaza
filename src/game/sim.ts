@@ -121,6 +121,7 @@ import {tickHomes} from './homesForAll';
 import {tickAutoWorks} from './autoWorks';
 import {sharedAuto} from './autoScope';
 import {runPeopleAuto} from './autoPeoples';
+import {tickNewcomers} from './newcomers';
 import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
@@ -7036,6 +7037,7 @@ export class Game {
         tickRegionalPressing(this);tickTinLodes(this);tickLadderGoods(this);tickAge6Goods(this);tickRivalSteel(this);
         tickSnares(this);tickHens(this);
         tickWillingMigrants(this);
+        if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt))tickNewcomers(this);
         tickVineyards(this);
         tickRivalCoinage(this);
         reviewCoastalTrade(this);

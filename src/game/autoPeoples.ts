@@ -13,12 +13,14 @@ import {tickAutoFarmTools} from './autoFarmTools';
 import {tickAutoWool} from './autoWool';
 import {tickAutoFlint} from './autoFlint';
 import {tickAutoBronze} from './autoBronze';
+import {tickAutoDefence} from './autoDefence';
 import {isStoneCamp} from './stoneStages';
 export function runPeopleAuto(g:Game,team:number):void{
  if(team===0||!sharedAuto(g,team))return;
  foodGuardPullHands(g,team);
  g.quietly(()=>{
   planFoodField(g,team);
+  tickAutoDefence(g,team);
   if(!isStoneCamp(g.state,team)){planAutoGrowth(g,team);tickAutoWorks(g,team);tickAutoFarmTools(g,team);}
   if(!urgentFoodResponse(g,undefined,team)){tickAutoClothing(g,team);tickAutoWool(g,team);tickAutoFlint(g,team);tickAutoBronze(g,team);planPlayerQuarry(g,false,team);}
  });
