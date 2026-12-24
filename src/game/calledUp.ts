@@ -17,14 +17,14 @@ export const workOf=(u:Unit):Pick<CalledUp,'job'|'jobLock'>=>{const w=u.called??
 export function callAway(g:Game,u:Unit,work:Pick<CalledUp,'job'|'jobLock'>){if(u.team!==0)return;u.called={...work,since:g.state.time};u.jobLock=false;}
 export function validCalledUp(u:Pick<Unit,'called'>):boolean{const c=u.called;return c===undefined||!!c&&typeof c==='object'&&(c.job===null||typeof c.job==='string'&&c.job.length<24)&&typeof c.jobLock==='boolean'&&Number.isFinite(c.since)&&(c.told===undefined||c.told===true);}
 /** Reasons an armed villager carries when nobody has told them what to do next. Saves from before calls were remembered hold people stuck with one of these. */
-const unasked=/^(Armed civilian|Back under arms|Danger passed|Returning to village work|Militia defending|Alarm|Defense horn|Gathering)/;
+const unasked=/^(Armed civilian|Back under arms|Danger passed|Returning to village work|Militia defending|Alarm|Defense horn|Gathering|Rallied)/;
 const seen=new WeakMap<Unit,number>(),reviewed=new WeakMap<Game,number>();
 const waiting=(g:Game,u:Unit)=>u.team===0&&u.hp>0&&!!u.militia&&u.type!=='leader'&&(u.order==='hold'||u.order==='idle')&&!u.emergency&&!u.prisoner&&!u.boat&&!u.standingGuard&&!u.drilling&&!u.demobilizing&&
  !u.job&&!u.target&&u.carry===0&&u.escortId===undefined&&u.shelterId===undefined&&!u.conflictIntent&&!u.townGoal&&u.massRaidTarget===undefined&&!(u.pillage>=0)&&!u.withdraw&&!u.rout&&!u.playerTactical&&!u.expedition&&!u.scout&&!u.envoy&&!u.visit&&
  !isDependent(g,u)&&!dutyOf(g,u)&&!squadOfUnit(g,u.id);
 export function tickCalledUp(g:Game,/** how many Auto keeps under arms */autoWants:(g:Game)=>number){
  const now=g.state.time;if(now<(reviewed.get(g)??0)&&(reviewed.get(g)??0)-now<=R.reviewSeconds)return;reviewed.set(g,now+R.reviewSeconds);
- const some=g.state.units.filter(u=>waiting(g,u)&&(u.called||!u.stationOnArrival&&unasked.test(u.workReason??'')));if(!some.length)return;
+ const some=g.state.units.filter(u=>waiting(g,u)&&(u.called||(!u.stationOnArrival||u.workReason?.startsWith('Rallied'))&&unasked.test(u.workReason??'')));if(!some.length)return;
  const foes=g.state.units.filter(e=>e.hp>0&&e.team!==0&&!e.prisoner&&(e.team===3||e.militia||e.type!=='worker')&&g.isFoe(0,e.team)&&g.visibleAt(e.x,e.z));
  const besieged=campaignsAgainst(g,0).some(c=>c.phase==='marching'||c.phase==='siege'),army=new Set(warUnderWay(g.state,0)?.armyIds??[]);
  const home:Unit[]=[];let spare=g.state.autoWorkEnabled===true?g.state.units.filter(u=>u.team===0&&u.hp>0&&u.militia&&!u.prisoner).length-autoWants(g):Infinity;
