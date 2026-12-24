@@ -10,7 +10,7 @@ import {ARRIVAL_KINDS,RUMOUR_SIDES,CIVS_LIMITS,type ArrivalKind,type CivsState,t
 
 export const ARRIVAL_RULES={version:1,
  /** seconds per season (a game year is 1800 s: four seasons) */seasonSeconds:450,
- /** society slots, as factions.ts and societyBreakaway.ts (maxSocieties) */slotCap:8,
+ /** society slots, as factions.ts and societyBreakaway.ts (maxSocieties) */slotCap:8,/** a map can hold this many peoples when the player lands them by hand (land is marked with one byte a cell) */handCap:200,
  /** a dead society's slot is free only after this long */graceSeconds:1800,
  /** open land (0..1) below which nobody comes */minOpenLand:.2,
  baseChance:.04,landChance:.4,

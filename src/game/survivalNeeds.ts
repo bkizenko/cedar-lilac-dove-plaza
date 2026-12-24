@@ -1,3 +1,4 @@
+import {exposureHarm} from './difficulty';
 import {markFatal} from './losses';
 import {residueFuelAvailable,burnResidueFuel,validResidueFuel,type ResidueFuelLedger} from './residueFuel';
 import {herdRules} from './animalSpecies';
@@ -467,7 +468,7 @@ export function tickSurvival(g:Game,dt:number){
    const unclothedChill=exposure<=0&&!(u.garment&&u.garment.condition>0)&&localTemp<rules.coldThresholdCelsius+CLOTHING_RULES.coldMargin?CLOTHING_RULES.unclothedRecoveryFactor:1;
    u.coldSeconds=Math.max(0,before+dt*(exposure>0?exposure:-rules.recoverySecondsPerSecond*unclothedChill));stock.coldExposurePersonSeconds+=dt*exposure;
    const coldDamage=Math.max(0,u.coldSeconds-rules.coldGraceSeconds)-Math.max(0,before-rules.coldGraceSeconds);
-   if(coldDamage>0){u.hp-=coldDamage*u.maxHp/rules.coldFatalExposureSeconds;markFatal(u,'cold');}
+   if(coldDamage>0){u.hp-=coldDamage*exposureHarm(g,u.team)*u.maxHp/rules.coldFatalExposureSeconds;markFatal(u,'cold');}
   }
  }
  reconcileLost();

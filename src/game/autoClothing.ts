@@ -220,10 +220,12 @@ export function tickAutoClothing(g:Game){
  let c=clocks.get(g.state);if(!c){c={review:-Infinity,fetched:new Map()};clocks.set(g.state,c);}
  if(g.state.time<c.review)return false;c.review=g.state.time+R.reviewSeconds;
  const changes=dressForWeather(g,u=>(c.fetched.get(u.id)??-Infinity)<=g.state.time&&walkToStores(g,u,c),R.maxEquipPerReview,R.maxFetchPerReview);
+ // Auto clothes everyone unless the player stopped it; villages already on Auto before this rule get it once.
+ if(on(g)&&!g.state.wardrobeByDefault){g.state.wardrobeByDefault=1;g.state.keepWardrobe=true;}
  if(!on(g)&&!g.state.outfitVillage&&!g.state.keepWardrobe)return changes>0;
  if(clothingSeasonAt(ambientTemperature(g))!=='hot'||g.state.outfitVillage) dress(g,c);
  if(g.state.keepWardrobe){
-  maintain(g,c);
+  maintain(g,c);if(on(g))cure(g);
   if(g.state.outfitVillage&&!wardrobe(g).need)delete g.state.outfitVillage;
   return true;
  }

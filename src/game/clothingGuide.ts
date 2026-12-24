@@ -1,7 +1,9 @@
 /** Plain-language clothing help: what hides and fibre are in stock, what uses them, what is missing and where to get it,
  *  plus the rule that keeps scarce hides for simple clothes while people are unclothed in cold weather. Pure reads. */
 import type {Game} from './sim';
-import {clothingNeed} from './clothingNeed';
+import type {Unit} from './types';
+import {ambientTemperature} from './survivalNeeds';
+import {clothingNeed,clothingSeasonAt} from './clothingNeed';
 export const HIDE_RULES={hidesPerSimpleClothes:2,hidesPerHideCoat:3} as const;
 export type HideStock={raw:number;clean:number;dried:number;leather:number;total:number};
 export function hideStock(g:Game,team=0):HideStock{
@@ -44,6 +46,12 @@ export function clothingGuide(g:Game,team=0):ClothingGuide{
   }
  }
  return{hides:h,fibre,hints,explain:LIGHT_VS_HEAVY,allocation:hideAllocation(g,team)};
+}
+/** People who walk in from elsewhere come dressed for the weather they walked through, in worn but sound clothes. */
+export function arriveClothed(g:Game,u:Unit){
+ if(u.garment||g.state.survivalVersion!==1)return;
+ const season=clothingSeasonAt(ambientTemperature(g));
+ u.garment={item:season==='hot'?'lightClothes':'skinClothes',condition:.55+((u.id*37)%36)/100};
 }
 /** New worlds only (clothingVersion 1): the first villagers arrive in worn skin clothes that wear out and must be replaced.
  *  Condition is deterministic from the unit id; saves without the flag are never given garments on load. */
