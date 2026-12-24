@@ -27,6 +27,7 @@ function point(b:Building,lane:number,index:number,slots:number){
  * their basket. Sheaves are item cargo and never increment u.carry. */
 function leaveRow(u:Unit,b:Building,reason?:string){
  crews.get(b)?.delete(u);
+ u.stuckT=0;
  const loaded=fieldLoad(u)>0;
  u.node=loaded?b:null;
  u.order=loaded||u.carry>0?'return':'idle';

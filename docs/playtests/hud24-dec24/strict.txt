@@ -1,0 +1,52 @@
+> typecheck
+> tsc --noEmit
+
+{
+  seed: -1173128550,
+  pop: 1000,
+  time: 0.5333333333333333,
+  paused: true,
+  heights: '6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87',
+  water: '208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153',
+  landforms: 'a724c3eac4a38c3529989e980af481372bc06dca7a6a59a9485818d99ff7afac'
+}
+strict write and reload 1 bytes 1703925
+strict write and reload 2 bytes 1703925
+(node:6387) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  seed: -1173128550,
+  pop: 323,
+  time: 91802,
+  paused: true,
+  heights: '6537a9e9e649bfc905e257bd8c51e56e43a89d91e41d1cd7015351c954ea3d87',
+  water: '208795109182b147cea2d4a240c36345ab9b52e89851304a135c7249f0347153',
+  landforms: 'a724c3eac4a38c3529989e980af481372bc06dca7a6a59a9485818d99ff7afac'
+}
+strict write and reload 1 bytes 1233247
+strict write and reload 2 bytes 1233247
+(node:6432) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  round: 1,
+  people: 300,
+  reclaimed: 786,
+  outpost: 789,
+  aisled: 1,
+  wood: [ 75, 75 ],
+  drill: 6,
+  raid: 6
+}
+{
+  round: 2,
+  people: 300,
+  reclaimed: 786,
+  outpost: 789,
+  aisled: 1,
+  wood: [ 75, 75 ],
+  drill: 6,
+  raid: 6
+}
+(node:6453) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

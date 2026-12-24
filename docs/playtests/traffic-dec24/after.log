@@ -1,0 +1,31 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/traffic-bottlenecks.test.mjs
+
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.15,"end":[[0,6.53,0],[0,-6.55,0],[0.17,7.83,0],[-0.13,-7.82,0],[0.45,9.67,0],[0.43,-9.59,0]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":18.95,"end":[[0,6.53,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+{"population":60,"slope":false,"arrived":54,"total":60,"stalled":15,"seconds":35,"hostSeconds":0.7031385039999987}
+{"population":60,"slope":true,"arrived":60,"total":60,"stalled":0,"seconds":22.1,"hostSeconds":0.1915831670000007}
+{"population":300,"slope":false,"arrived":259,"total":300,"stalled":99,"seconds":35,"hostSeconds":1.1384333690000004}
+{"population":300,"slope":true,"arrived":300,"total":300,"stalled":0,"seconds":25.35,"hostSeconds":0.3890882320000001}
+{"population":1000,"slope":false,"arrived":763,"total":1000,"stalled":614,"seconds":35,"hostSeconds":6.947857379000001}
+{"population":1000,"slope":true,"arrived":1000,"total":1000,"stalled":414,"seconds":29.1,"hostSeconds":2.987946931999999}
+✔ opposing carriers clear a narrow gap between warehouses (2010.846543ms)
+✔ opposing carriers clear a one-cart-width hillside pass (1461.909516ms)
+✔ the unloaded walker gives way while a cart keeps its line (895.697173ms)
+✔ temporary defenders do not use civilian right of way (579.999632ms)
+✔ measure 60 between buildings (1484.153259ms)
+✔ measure 60 on hills (903.532794ms)
+✔ measure 300 between buildings (1691.086821ms)
+✔ measure 300 on hills (906.76659ms)
+✔ measure 1000 between buildings (7550.620402ms)
+✔ measure 1000 on hills (4218.627575ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24655.502815
