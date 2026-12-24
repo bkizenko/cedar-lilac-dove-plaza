@@ -1,0 +1,71 @@
+typecheck	FAILED
+typecheck	src/game/sea/pirates.ts(81,231): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,106): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,114): error TS18048: 'hut' is possibly 'undefined'.
+typecheck	src/game/sea/pirates.ts(82,136): error TS18048: 'hut' is possibly 'undefined'.
+foreign-boat-attack.test.mjs	ok	# pass 5
+sea-raiders.test.mjs	FAILED
+sea-raiders.test.mjs	not ok 1 - sea-raid: they set out from the edge of the map, unseen and unannounced, and land together
+sea-raiders.test.mjs	  ---
+sea-raiders.test.mjs	  duration_ms: 5603.642113
+sea-raiders.test.mjs	  type: 'test'
+sea-raiders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:20:1'
+sea-raiders.test.mjs	  failureType: 'testCodeFailure'
+sea-raiders.test.mjs	  error: |-
+sea-raiders.test.mjs	    The expression evaluated to a falsy value:
+sea-raiders.test.mjs	    
+sea-raiders.test.mjs	      assert.ok(raiders(g).every(u=>u.frontierArrival.phase==='raid'))
+sea-raiders.test.mjs	    
+sea-raiders.test.mjs	  code: 'ERR_ASSERTION'
+sea-raiders.test.mjs	  name: 'AssertionError'
+sea-raiders.test.mjs	  expected: true
+sea-raiders.test.mjs	  actual: false
+naval-fleet.test.mjs	FAILED
+naval-fleet.test.mjs	not ok 5 - boarding: real crews hit real crews through the damage path; capture moves the hull and one boarder; a prize with no harbour is scuttled
+naval-fleet.test.mjs	  ---
+naval-fleet.test.mjs	  duration_ms: 967.387748
+naval-fleet.test.mjs	  type: 'test'
+naval-fleet.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:106:1'
+naval-fleet.test.mjs	  failureType: 'testCodeFailure'
+naval-fleet.test.mjs	  error: 'defenders were actually hurt'
+naval-fleet.test.mjs	  code: 'ERR_ASSERTION'
+naval-fleet.test.mjs	  name: 'AssertionError'
+naval-fleet.test.mjs	  expected: true
+naval-fleet.test.mjs	  actual: false
+naval-fleet.test.mjs	  operator: '=='
+naval-fleet.test.mjs	  stack: |-
+naval-fleet.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/naval-fleet.test.mjs:119:9)
+naval-fleet.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+water-highway.test.mjs	ok	# pass 5
+sea-harbour.test.mjs	FAILED
+sea-harbour.test.mjs	not ok 2 - harbour-size: a cargo larger than the ship goes over in several voyages and nothing is lost
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 5855.534879
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:31:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    2920 !== 3000
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 3000
+sea-harbour.test.mjs	  actual: 2920
+sea-harbour.test.mjs	--
+sea-harbour.test.mjs	not ok 4 - harbour-convoy: more than one hold and more than one ship: they share the cargo and sail together
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 11555.078144
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:40:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    2720 !== 3000
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 3000
+sea-harbour.test.mjs	  actual: 2720
