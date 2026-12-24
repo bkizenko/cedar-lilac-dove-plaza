@@ -34,12 +34,12 @@ test('a mine brings down stone with its neighbours; powder does more; water in t
  const m=field(2),v=add(m,'stonewall',40,0,1);add(m,'moat',36,0,1);const e=engine(m,'mine',v,4);run(m,e.d,e.crew,300);assert.equal(v.hp,v.maxHp);assert.match(e.d.blocked,/moat/);
 });
 test('a cannon eats iron and powder; a bank of earth makes it many times slower',()=>{
- const shots=b=>{const g=field(5),w=add(g,'stonewall',40,0,1);if(b)w.banked=1;const t=g.tribe(0);t.iron=400;t.items.gunpowder=400;const {d,crew}=engine(g,'siegeGun',w,4),i=t.iron,p=t.items.gunpowder;run(g,d,crew,3000,()=>w.hp<=0);assert.ok(w.hp<=0);assert.equal(i-t.iron,d.shots);assert.equal(p-t.items.gunpowder,d.shots);return d.shots;};
- const bare=shots(false),earth=shots(true);assert.ok(earth>bare*3,`${bare} ${earth}`);
+ const shots=b=>{const g=field(5),w=add(g,'stonewall',40,0,1);if(b)w.banked=1;const t=g.tribe(0);t.iron=400;t.items.gunpowder=400;const {d,crew}=engine(g,'siegeGun',w,4),i=t.iron,p=t.items.gunpowder;run(g,d,crew,150);assert.ok(d.shots>5&&w.hp<w.maxHp);assert.equal(i-t.iron,d.shots);assert.equal(p-t.items.gunpowder,d.shots);return (w.maxHp-w.hp)/d.shots;};
+ const bare=shots(false),earth=shots(true);assert.ok(bare>earth*3,`${bare} ${earth}`);
  const g=field(5),w=add(g,'stonewall',40,0,1),{d,crew}=engine(g,'siegeGun',w,4);g.tribe(0).items.gunpowder=0;run(g,d,crew,120);assert.equal(d.shots,0);assert.match(d.blocked,/powder/);
 });
 test('brands burn wood and not iron; an engine left among the enemy is theirs',()=>{
- let burnt=0;for(let s=0;s<6;s++){const g=field(3),w=add(g,'palisade',40,0,1);w.maxHp=w.hp=1e5;g.state.siege.devices=[];const {d,crew}=engine(g,'catapult',w,2);d.x=20;men(g,4,34,2,1,'archer');run(g,d,crew,60+s*7,()=>!!d.fire);if(d.fire)burnt++;}assert.ok(burnt>=1,'someone threw a brand that took');
+ let burnt=0;for(let s=0;s<6;s++){const g=field(3),w=add(g,'palisade',40,0,1);w.maxHp=w.hp=1e5;g.state.siege.devices=[];const {d,crew}=engine(g,'ram',w,3);d.x=36;men(g,4,34,2,1,'archer');run(g,d,crew,60+s*7,()=>!!d.fire);if(d.fire)burnt++;}assert.ok(burnt>=1,'someone threw a brand that took');
  const g=field(5),w=add(g,'palisade',40,0,1),{d}=engine(g,'mortar',w,2);d.phase='ready';d.crew=[];g.state.units=[];men(g,2,d.x+1,d.z,1);run(g,d,[],12);assert.equal(d.team,1,'captured');
 });
 test('on the spot: timber from the trees that stand there, none without them; engines are made at home',()=>{

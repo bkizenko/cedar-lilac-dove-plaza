@@ -347,7 +347,7 @@ export function keepGarrison(g:Game,c:{team:number;armyIds:number[];initialArmy:
  const here=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner&&!isLeaving(u)&&armed(u)&&dist(u,hall)<R.siegeMeters).sort((a,b)=>Number(a.type==='worker')-Number(b.type==='worker')||b.dmg-a.dmg||a.id-b.id);
  const stay=here.slice(0,Math.min(here.length,Math.max(R.garrisonMin,Math.ceil(c.initialArmy*R.garrisonShare)))),ids=new Set(stay.map(u=>u.id));
  stay.forEach((u,i)=>{
-  g.interruptMission(u);u.conflictIntent=undefined;u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.returnAfterCombat=undefined;u.massRaidTarget=undefined;u.demobilizing=undefined;u.recalled=undefined;u.homeHall=hall.id;
+  leaveHost(u);g.interruptMission(u);u.conflictIntent=undefined;u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.returnAfterCombat=undefined;u.massRaidTarget=undefined;u.demobilizing=undefined;u.recalled=undefined;u.homeHall=hall.id;
   const a=i/stay.length*Math.PI*2,spot=g.nearestWalk(u,hall.x+Math.cos(a)*(hall.w*.5+3),hall.z+Math.sin(a)*(hall.d*.5+3));
   if(spot){u.order='move';u.tx=spot.x;u.tz=spot.z;u.stationOnArrival=true;}else u.order='hold';
   if(c.team===0)u.standingGuard=true;u.workReason='Garrison of the taken town';

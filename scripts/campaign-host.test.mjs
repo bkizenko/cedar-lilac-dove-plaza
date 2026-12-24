@@ -7,7 +7,7 @@ function world({wall=false,ours=26,theirs=8,age=1,attacker=1,target=2}={}){
  Math.random=mulberry32(5);const g=new Game();g.reset(123456,10,{siegeVersion:1});g.enterIsland();g.checkVictory=()=>{};g.world.heights.fill(4);g.vision.fill(2);Object.assign(g.state,{units:[],trees:[],wildlife:[],conflict:'quiet',time:4000,encounter:undefined});enableCombatDoctrine(g);
  const put=(type,x,z,team)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);return b;};g.state.buildings=[];
  if(attacker!==0&&target!==0)put('townhall',400,400,0);const home=put('townhall',-170,0,attacker),hall=put('townhall',110,0,target);put('warehouse',120,10,target);put('workshop',-160,8,attacker);
- if(wall)for(let d=-24;d<=24;d+=4)for(const [x,z] of [[110+d,-24],[110+d,24],[86,d],[134,d]])if(!g.state.buildings.some(b=>b.x===x&&b.z===z))put(d===0&&z===24?'gate':'palisade',x,z,target);
+ if(wall)for(let d=-24;d<=24;d+=4)for(const [x,z] of [[110+d,-24],[110+d,24],[86,d],[134,d]])if(!g.state.buildings.some(b=>b.x===x&&b.z===z))put('stonewall',x,z,target);
  for(let i=0;i<60;i++)g.state.trees.push({kind:'tree',id:g.id(),x:30+i%10*4,z:-60+Math.floor(i/10)*4,y:4,amount:20,maxAmt:20,regenT:0,scale:1,rich:1});
  for(const t of [attacker,target])Object.assign(g.tribe(t),{age,alive:true,food:8000,wood:300,stone:100,items:{cordage:40,rawHide:12}});g.rebuildWalk();
  const folk=(n,x,team)=>{for(let i=0;i<n;i++){const u=g.spawnUnit(i%3===2?'archer':'spearman',x+i%6,4+Math.floor(i/6),team);u.militia=true;u.maturesAt=0;}};folk(ours,-166,attacker);folk(theirs,112,target);for(let i=0;i<6;i++){g.spawnUnit('worker',-172,6+i,attacker).maturesAt=0;g.spawnUnit('worker',106,6+i,target).maturesAt=0;}
