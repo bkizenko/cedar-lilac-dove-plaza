@@ -22,11 +22,14 @@ import {TEAM_STYLE} from '../game/constants';
 import type {Game} from '../game/sim';
 import type {Unit} from '../game/types';
 import {hashSeed} from './buildingParts';
+import {pigmentRow} from '../game/palette/rules';
 import {SEASONS} from './cultureGrammar';
 import {CIV_IDS,type CivId} from './civStyles';
 import {cultureForCiv,cultureForSkin} from './civPeople';
 import {skinOfTeam} from '../game/skinState';
 import {societyPaletteCached} from '../game/palette/society';
+/** the colour a real bolt gives (palette table) */
+const FINE_HEX={blueCloth:pigmentRow('woadBlue').hex,purpleCloth:pigmentRow('murexPurple').hex,broadcloth:pigmentRow('madderRed').hex};
 import {earnedHex} from '../game/palette/rules';
 import {earnSkin,earnLook} from './eraPalette';
 import {lookForSkin,roleOf,LOOKS} from './peopleLook';
@@ -67,7 +70,7 @@ export class PeopleAdapter{
    identity:team=>{let id=identities.get(team);if(id)return id;const earned=societyPaletteCached(g,team),uniform=battleColours.get(g)?.[team];id={culture:this.culture(g,team),teamColor:uniform??earnedHex((TEAM_STYLE[team]||TEAM_STYLE[0]).unit,'cloth',earned),affiliation:uniform??armorAffiliationColor(g,team),...(uniform?{uniform}:{}),...(this.v1?{}:{look:earnLook(lookOf(earnSkin(skinOfTeam(g.state,team),earned),civForTeam(g.state.seed,team)),earned)})};identities.set(team,id);return id;},
    roleOf:u=>{const unit=u as unknown as Unit;const recipe=this.projects.get(u.id)?.recipe;
     return roleOf({type:unit.type,bodyClass:bodyClassFor(u as unknown as UnitLike,g.state.time),farming:!!unit.farmTool,hunting:unit.searchJob==='hunt',recipe,scouting:!!unit.scoutProvisions,trading:unit.caravanRoute!==undefined||!!unit.tradeCargoPending});},
-   gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:unit.garment.condition};const a=wornArmor(g,unit);if(a)gear.armor={kind:a.kind,condition:a.condition};return gear;},
+   gearOf:u=>{const unit=u as unknown as Unit,gear:RigGear={};if(unit.garment)gear.garment={item:unit.garment.item,condition:unit.garment.condition};if(unit.fine)gear.fine=FINE_HEX[unit.fine.cloth];const a=wornArmor(g,unit);if(a)gear.armor={kind:a.kind,condition:a.condition};return gear;},
    // the real state of what is in hand: a farm tool brings its own era and wear (the simulation tracks both); everything else takes the society's age
    heldOf:(u,item)=>{const unit=u as unknown as Unit,ageEra=itemEraForAge(g.state.age);
     if(unit.farmTool&&['hoe','sickle','spade','flail'].includes(item as string))return {era:FARM_TOOL_ERA[unit.farmTool]??ageEra,condition:farmToolCondition(unit)};

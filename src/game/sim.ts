@@ -143,6 +143,7 @@ import {WildlifeObstacles,moveGroundWildlife,wildlifeBodyRadius} from './wildlif
 import {tickAnimals,initAnimalGroups,spawnWolfPacks,animalRand} from './animalBehaviour';
 import{tickTradeIntel}from'./tradeIntel';
 import {reviewMaking} from './strategy/making';
+import {ensureWealth,wealthTeam} from './wealth/state';
 import{fibreAI,tickFibre,pauseFibreWork,reconcileFibreDeaths}from'./fibre';
 import {scoutIndependentNeeds,tickScoutProvisions} from './scoutProvisions';
 import {tickObservedMethods} from './observedKnowledge';
@@ -681,6 +682,7 @@ export class Game {
     if(request?.mindVersion===1)ensureMindState(this.state); // society mind for every society (src/game/mind); absent = the earlier planners
     if(request?.farmDepthVersion===1)ensureFarmDepthState(this.state); // opt-in FARM1 farming depth; absent = off
     if(request?.coloursVersion===1)(this.state as {colours?:1}).colours=1;else delete (this.state as {colours?:1}).colours; // rule 5: colours a society shows feed prestige (src/game/palette); absent = no prestige row
+    if(request?.wealthVersion===1)ensureWealth(this.state); // households hold what they make (src/game/wealth); absent = nobody is counted
     if(request?.neighboursVersion===1)ensureNeighboursState(this.state); // opt-in NB1 neighbour requests, woodland residents, ruin exploration; absent = off
     if(request?.shipsVersion===1)ensureShipsState(this.state); // opt-in SHP1 sectional ships; absent = off
     if(request?.languagesVersion===1)ensureLanguagesState(this.state,{seed:s,camps:this.world.camps,names:TEAM_NAMES});if(request?.civsVersion===1)ensureCivsState(this.state);if(request?.settlementsVersion===1)ensureSettlementsState(this.state);if(request?.questsVersion===1)ensureQuestsState(this.state); // opt-in L/C/S records; absent = off
@@ -1823,7 +1825,7 @@ export class Game {
     ).length;
     const cover = 10 + armed * 7;
     const ageP = 0.035 + t.age * 0.09;
-    return Math.max(0.025, Math.min(0.78, ageP * (wealth / cover) + foodAttention(this,team)*.24));
+    return Math.max(0.025, Math.min(0.78, ageP * (wealth / cover) + foodAttention(this,team)*.24 + Math.min(.1,(wealthTeam(this.state,team)?.show??0)*.005))); // dyed clothes are seen from the road
   }
 
   tribeFortune(team: number) {

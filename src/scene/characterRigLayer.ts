@@ -79,7 +79,7 @@ export class CharacterRigLayer{
   let role:Role|undefined,ind:Individual|undefined,use:Individual|undefined;
   if(look){role=w.roleOf?w.roleOf(u):roleOf({type:u.type,bodyClass:cls});ind=this.individual(u,cls,look,id.culture.key);use=tier===0?ind:lodIndividual(look,cls,ind,tier as 1|2);}
   const gq=g&&g.condition>0?g.item+Math.round(Math.min(1,g.condition)*4):'-';
-  const key=[u.type,cls,u.team,gq,gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
+  const key=[u.type,cls,u.team,gq,gear.fine??'-',gear.armor&&gear.armor.condition>0?gear.armor.kind:'-',gear.helmet?.kind??'-',gear.shield?.kind??'-',w.season,w.era,id.culture.key,look?role+'|'+look.id+'|'+(tier===0?'n':'c'):variant,use?[use.skinTone,use.hairColour,use.hair,use.beard,use.jewel.join('+'),use.mark?.pattern??'-',use.patches,use.variant,use.hand].join(','):'-',id.teamColor,id.affiliation??'-'].join('|');
   let o=this.outfits.get(key);if(!o){
    o=rigOutfit({type:u.type as never,bodyClass:cls,seed:u.id%4,gear,culture:id.culture,season:w.season,era:w.era,teamColor:id.teamColor,affiliation:id.affiliation,...(id.uniform?{uniform:id.uniform}:{}),...(look?{look,individual:use,role,unitId:u.id}:{})});
    if(this.outfits.size>1500)this.outfits.clear();this.outfits.set(key,o);

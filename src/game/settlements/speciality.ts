@@ -17,7 +17,7 @@ export type SpecialityId=keyof typeof SKILL_FAMILIES;
 export const SPECIALITY_IDS=Object.keys(SKILL_FAMILIES) as SpecialityId[];
 export const SPECIALITY_LABELS:Record<SpecialityId,string>={fields:'Fields and herds',wilds:'Hunting, fishing and foraging',timber:'Timber and boats',stone:'Stone and building',
  crafts:'Crafts',metal:'Metalwork',hearth:'Hearth and healing',roads:'Roads and trade'};
-export const SPECIALITY_RULES={timeMultiplier:1.15,reachMeters:85,cacheSeconds:1} as const;
+export const SPECIALITY_RULES={timeMultiplier:1.15,reachMeters:85,cacheSeconds:1,/** most a town gains by many years of the same work, unasked */grownBy:.1} as const;
 
 /** The family a stored speciality names: a family id, or the family of a skill id. Undefined for anything else. */
 export function specialityFamily(v:unknown):SpecialityId|undefined{
@@ -43,11 +43,12 @@ export function specialitySpots(g:Game):Spot[]{
  cache.set(g,{at:now,rev:st,spots});return spots;
 }
 /** Time multiplier for one person doing one skill: 1.15 inside a hall that specialises in the skill's family, else 1. Never stacks. */
-export function specialityMul(g:Game,u:Pick<Unit,'team'|'x'|'z'>,skill:SkillId):number{
- if(u.team!==0||!g.state.settlements)return 1;
+export function specialityMul(g:Game,u:Pick<Unit,'team'|'x'|'z'>&{homeHall?:number},skill:SkillId):number{
+ const t=u.homeHall===undefined?undefined:g.state.wealth?.towns[String(u.homeHall)],known=t&&t.family===familyOfSkill(skill)?1+SPECIALITY_RULES.grownBy*t.grown:1; // what the town has long been good at (src/game/wealth/lean.ts), for every people
+ if(u.team!==0||!g.state.settlements)return known;
  const fam=familyOfSkill(skill);if(!fam)return 1;
  for(const s of specialitySpots(g))if(s.family===fam&&Math.hypot(s.x-u.x,s.z-u.z)<=SPECIALITY_RULES.reachMeters)return SPECIALITY_RULES.timeMultiplier;
- return 1;
+ return known;
 }
 /** Sets (or clears with null) a hall's speciality. The capital has none; one per hall. */
 export function setHallSpeciality(g:Game,hall:number,family:SpecialityId|SkillId|null):{ok:boolean;reason:string}{

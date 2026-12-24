@@ -18,7 +18,7 @@ export type UnitKind='worker'|'spearman'|'archer'|'swordsman'|'cavalry'|'leader'
 export type Slot='garment'|'trim'|'leather'|'padding'|'stitch'|'wood'|'metal'|'hair';
 export type UnitPart=Part&{slot:Slot};
 /** Mirrors Unit.garment and the game's ArmorAsset (src/game/armor.ts); nothing else is read. */
-export type OwnedGear={garment?:{item:GarmentId;condition:number};armor?:{kind:string;condition:number}};
+export type OwnedGear={garment?:{item:GarmentId;condition:number};/** dyed cloth worn over it (hex) */fine?:string;armor?:{kind:string;condition:number}};
 export type UnitAppearanceInput={type:UnitKind;seed:number;gear:OwnedGear;culture:Culture;season:Season;era?:number;/** armorAffiliationColor(g,team) from the game, for the stitching */affiliation?:string};
 export type UnitAppearance={parts:UnitPart[];slotColors:Record<Slot,string>;/** shared-geometry key: same key, same mesh */geometryKey:string;tint:[number,number,number];
  brightness:{garment:number;armor:number};/** what was drawn and why */rendered:{garment?:GarmentId;cut?:Dress['cut'];headwear?:Dress['headwear'];insignia?:UnitKind;armor?:'paddedTorso';weapon?:'spear'|'bow'|'blade'};ignored:string[];fit:{scale:[number,number,number];y:number}};
