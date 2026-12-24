@@ -1,0 +1,80 @@
+typecheck	ok
+foragers.test.mjs	ok	# pass 15
+save-always-opens.test.mjs	ok	# pass 12
+start-options.test.mjs	ok	# pass 7
+default-on.test.mjs	ok	# pass 3
+raider-bands.test.mjs	ok	# pass 9
+civs-save.test.mjs	ok	# pass 6
+wealth.test.mjs	ok	# pass 21
+injuries.test.mjs	ok	# pass 16
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 5450.697368
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '54 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+alarm-proportion.test.mjs	--
+alarm-proportion.test.mjs	not ok 3 - trained and armed defenders answer first; enough of them, and nobody leaves work
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 3351.273409
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:25:1'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: |-
+alarm-proportion.test.mjs	    2 from work beside twenty-two
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	    2 !== 0
+alarm-proportion.test.mjs	    
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: 0
+alarm-proportion.test.mjs	  actual: 2
+horn-charge.test.mjs	FAILED
+horn-charge.test.mjs	not ok 11 - twenty of theirs coming up in a long file do not turn from nine
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 1449.655747
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:67:25'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    2785 Too many fell — running 15:8 | 2785 Too many fell — running 15:7 | 2785 Too many fell — running 15:1 | 2785 Too many fell — running 16:1 | 2785 Too many fell — running 17:1 | 2785 Too many fell — running 17:2
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    6 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 6
+horn-charge.test.mjs	--
+horn-charge.test.mjs	not ok 12 - men struck from behind stand while they are clearly more than the enemy
+horn-charge.test.mjs	  ---
+horn-charge.test.mjs	  duration_ms: 1529.643203
+horn-charge.test.mjs	  type: 'test'
+horn-charge.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/horn-charge.test.mjs:73:1'
+horn-charge.test.mjs	  failureType: 'testCodeFailure'
+horn-charge.test.mjs	  error: |-
+horn-charge.test.mjs	    Too many fell — running 14:13 | Catching breath 14:13 | Too many fell — running 15:13 | Catching breath 15:13 | Too many fell — running 16:13 | Too many fell — running 17:13
+horn-charge.test.mjs	    
+horn-charge.test.mjs	    6 !== 0
+horn-charge.test.mjs	    
+horn-charge.test.mjs	  code: 'ERR_ASSERTION'
+horn-charge.test.mjs	  name: 'AssertionError'
+horn-charge.test.mjs	  expected: 0
+horn-charge.test.mjs	  actual: 6
+battle.test.mjs	ok	# pass 12
+drawn-wall.test.mjs	ok	# pass 13
+deals.test.mjs	ok	# pass 12
+music.test.mjs	ok	# pass 13
+full-autonomy.test.mjs	ok	# pass 2
+bigger-taller.test.mjs	ok	# pass 26
+plenty-on-survival.test.mjs	ok	# pass 5
