@@ -20,7 +20,7 @@ import {ExcavationControls} from '../ExcavationControls';
 import {TowerPlatformControls} from '../TowerPlatformControls';
 import {GateRotationControl} from '../GateRotationControl';
 import {RotateButtons} from './RotateButtons';
-import {TradeBlock} from '../Hud';
+
 import {UiThemeBoot} from '../uiTheme';
 import {openNewGameScreen} from '../openStart';
 import {StartupHint,TipsToggle} from './StartupHint';
@@ -167,13 +167,13 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   <MapDock hud={hud} engine={engine} hallId={hallId} collapsed={mapCollapsed} setCollapsed={setMapCollapsed} phoneMap={map} onPhoneMapClose={()=>setMap(false)} onNeighbours={()=>{setMap(false);setScreen({k:'council',tab:'neighbours'});}}/>
 
   {test&&engine&&<TestPanel engine={engine} close={()=>setTest(false)}/>}
-  {screen?.k==='village'&&engine&&<VillageScreen key={hallId??'realm'} hud={hud} engine={engine} hallId={hallId} hallName={selectedHall?.name} initial={screen.tab} onClose={close} onKnowledge={()=>setScreen({k:'ages'})} onOffer={t=>setTrade(t)}/>}
+  {screen?.k==='village'&&engine&&<VillageScreen key={hallId??'realm'} hud={hud} engine={engine} hallId={hallId} hallName={selectedHall?.name} initial={screen.tab} onClose={close} onKnowledge={()=>setScreen({k:'ages'})}/>}
   {screen?.k==='council'&&engine&&<CouncilScreen engine={engine} initial={screen.tab} onClose={close}/>}
   {screen?.k==='wonders'&&engine&&<WondersScreen engine={engine} initial={screen.tab} onClose={close}/>}
   {screen?.k==='ages'&&<AgesScreen hud={hud} engine={engine} onClose={close}/>}
   {screen?.k==='help'&&<HelpScreen onClose={close}/>}
   {screen?.k==='menu'&&<MenuScreen hud={hud} engine={engine} lifecycle={lifecycle as never} onClose={close} onTest={()=>setTest(true)} showTestLab={showTestLab} onShowTestLab={setShowTestLab} onHide={()=>setHidden(true)}/>}
-  {trade!==null&&engine&&<Screen title={`Trade · ${engine.game.tribe(trade)?.name??''}`} icon={<Handshake size={32}/>} onClose={()=>setTrade(null)}><div className="hw-legacy">{knownSettlement(engine.game,trade)?<TradeProposal key={trade} engine={engine} team={trade} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div></Screen>}
+  {trade!==null&&engine&&<Screen wide title={`Trade · ${engine.game.tribe(trade)?.name??''}`} icon={<Handshake size={32}/>} onClose={()=>setTrade(null)}><div>{knownSettlement(engine.game,trade)?<TradeProposal key={trade} engine={engine} team={trade} expanded/>:<p>Find their settlement before sending a shipment.</p>}</div></Screen>}
 
   {hud.pendingAge&&<div className="hw-scrim"><div className="hw-screen hw-choice" role="dialog" aria-modal="true" aria-label={`Enter the ${hud.pendingAge.next} Age`}>
    <header className="hw-screen-head"><h1>{hud.pendingAge.next} Age</h1></header>
