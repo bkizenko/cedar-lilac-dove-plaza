@@ -49,7 +49,7 @@ export const INJURY_RULES=Object.freeze({
  /** collapse: reach beyond the footprint, chance a person in reach is hurt, share of max hp lost (range) */collapseMetres:3,collapseChance:.55,collapseShare:[.12,.4] as readonly number[],
  /** untended healing in seasons: a scratch, and what the gravest wound adds; no wound outlives maxSeasons. Long years do not stretch it past seasonCap seconds a season */healSeasons:[.12,1.88] as readonly number[],healCurve:1.25,maxSeasons:2,seasonCap:450,/** care multipliers (none, cleaned, bandaged, poulticed) */careMul:[1,1.25,2,3] as readonly number[],/** resting or under a roof; short of food, water or warmth */restMul:1.25,wantMul:.6,hpRegen:.004,/** Boris 12-20: hit points came back only through tending, so an untended or unattended person stayed hurt for seasons. Share of max hp per second for anyone fed, warm, watered, not sick and not septic (about 14 minutes empty to full) */naturalRegen:.0012,
  /** tending: healer reach, seconds of tending a wound needs at speed 1 */reach:45,tendSeconds:20,
- /** infection: only for untreated wounds at or above this severity, after this long, odds per check (halved if cleaned) */infectSeverity:.45,infectAfter:90,infectOdds:.22,infectDrainPerSecond:.0006,infectFloor:.2,/** seasons an infection lasts when no poultice draws it; share who die of it untended, by grave or lesser wound */infectSeasons:.35,infectDeath:[.08,.25] as readonly number[],
+ /** infection: only for untreated wounds at or above this severity, after this long, odds per check (a quarter if cleaned) */infectSeverity:.45,infectAfter:90,infectOdds:.22,infectDrainPerSecond:.0006,infectFloor:.2,/** seasons an infection lasts when no poultice draws it; share who die of it untended, by grave or lesser wound */infectSeasons:.35,infectDeath:[.08,.25] as readonly number[],
  /** a lasting limp or lost hand: only from wounds this grave; share when tended, untended, once septic */lastingSeverity:.7,lastingOdds:[.02,.06,.12] as readonly number[],/** walking with a limp, handwork with one hand */limpPace:.82,handWork:.75,
  /** supplies: seconds per herb at healer mastery 0, caps, herbs per poultice, bandages per cloth, mastery needed to mix a poultice */herbSeconds:90,maxHerbs:12,maxPoultices:6,maxBandages:12,herbsPerPoultice:2,bandagesPerCloth:3,poulticeMastery:.08,
  maxLog:24,
@@ -190,7 +190,7 @@ function recover(g:Game,s:InjuryState,dt:number){
  const keep:Wound[]=[],now=g.state.time,season=Math.min(R.seasonCap,seasonSecondsOf(g.state)),seed=g.state.seed|0;
  for(const w of s.wounds){
   const u=unitOf(g,w.u);if(!u||u.hp<=0)continue;const bank=injuryBank(s,u.team,true);if(!bank)continue;
-  if(!w.infected&&w.septicAt===undefined&&w.care<2&&w.sev>=R.infectSeverity&&now-w.at>=R.infectAfter&&hash(seed,w.u,Math.floor(now/60)+Math.floor(w.at))<R.infectOdds*(w.care===1?.5:1)*(dt/60)*12){
+  if(!w.infected&&w.septicAt===undefined&&w.care<2&&w.sev>=R.infectSeverity&&now-w.at>=R.infectAfter&&hash(seed,w.u,Math.floor(now/60)+Math.floor(w.at))<R.infectOdds*(w.care===1?.25:1)*(dt/60)*12){
    w.infected=true;w.septicAt=now;bank.stats.infected++;note(g,s,u.team,`${nameOf(u)}'s wound has gone septic`,true);}
   if(w.infected){
    w.septicAt??=now;

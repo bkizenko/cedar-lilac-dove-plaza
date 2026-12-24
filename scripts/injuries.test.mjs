@@ -108,7 +108,7 @@ test('a cold season does not stop healing, and weakness from cold does not open 
  assert.ok(u.hp>low+u.maxHp*.4,`${low} to ${u.hp}`);assert.equal(opened,0);assert.equal(had,false);
 });
 test('care, and a neglected infection: over many people the tended mend faster, few of the untended die, few are lamed, and the lame still work',()=>{
- const g=fresh(36),first=people(g)[0],x=first.x,z=first.z;const run=(tended,round)=>{let dead=0,lame=0,time=0;alone(g,first);for(const u of people(g))u.x=x+900;
+ const g=fresh(36),first=people(g)[0],x=first.x,z=first.z;const run=(tended,round)=>{let dead=0,lame=0,time=0;alone(g,first);for(const u of people(g))u.x=x+900;g.tribe(0).items={...(g.tribe(0).items||{}),cloth:tended?20:0};
    const make=(n,dx)=>Array.from({length:n},()=>{const u=g.spawnUnit('worker',x,z,0);u.x=x+dx;u.z=z;return u;}),sick=make(30,0),care=tended?make(30,2):[];
    if(!tended)sick.forEach((u,i)=>u.x=x-2000-i*60);
    step(g,10);g.state.time+=5;for(const u of sick)u.hp=u.maxHp*.15;tickInjuries(g,5);
