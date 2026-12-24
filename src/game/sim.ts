@@ -5230,6 +5230,19 @@ export class Game {
       .map(p=>[p.actorId!,p]));
     const canYield=(u:Unit)=>u.order!=="hold"||
       productionTravel.get(u.id)?.id===u.productionProjectId&&productionTravel.get(u.id)?.team===u.team;
+    const civilianWalker=(u:Unit)=>u.type==="worker"&&!u.militia&&!u.caravanArmed&&
+      !u.prisoner&&!u.emergency&&!u.standingGuard&&!u.boat&&!u.hullRecovery&&
+      u.haulage!=="canoe"&&u.order!=="attack"&&u.order!=="attackmove";
+    const carriedLoad=(u:Unit)=>{
+      const phase=productionTravel.get(u.id)?.phase;
+      return u.carry>0||(u.waterWork?.liters??0)>0||phase==="carrying"||phase==="returning";
+    };
+    const sidestep=(u:Unit,x:number,z:number,step:number)=>{
+      // Only turn into a lane with room for the body to keep yielding.
+      if(!this.canStep(u,u.x+x*u.r,u.z+z*u.r))return;
+      const nx=u.x+x*step,nz=u.z+z*step;
+      if(this.canStep(u,nx,nz)){u.x=nx;u.z=nz;u.y=canoeHeight(this,u,nx,nz);}
+    };
     let cell = 2;
     for (let i = 0; i < us.length; i++) { const r2 = us[i].r * 2; if (r2 > cell) cell = r2; }
     // Numeric cell keys: template-string keys allocated ~10 strings per unit per tick.
@@ -5270,14 +5283,27 @@ export class Game {
             if(ya!==yb){const m=ya?a:b,s=ya?1:-1,px=nx*s,pz=nz*s,v=Math.hypot(m.vx||0,m.vz||0);
               if(v>.05&&(m.vx*px+m.vz*pz)/v<-.3){const cross=(m.vx*pz-m.vz*px)/v,side=cross>=0?1:-1,tx=-pz*side,tz=px*side,slide=Math.max(push,(min-d)*.5)*1.5;
                 if(this.canStep(m,m.x+tx*slide,m.z+tz*slide)){m.x+=tx*slide;m.z+=tz*slide;m.y=canoeHeight(this,m,m.x,m.z);}}}
-            if (canYield(a) && this.canStep(a, a.x + nx * push, a.z + nz * push)) {
-              a.x += nx * push;
-              a.z += nz * push;
+            let pushA=push,pushB=push;
+            if(ya&&yb&&a.team===b.team&&a.vx*b.vx+a.vz*b.vz<0){
+              const towardA=-(a.vx*nx+a.vz*nz),towardB=b.vx*nx+b.vz*nz;
+              if(towardA>.05&&towardB>.05&&push>=Math.min(towardA,towardB)*dt*.9&&civilianWalker(a)&&civilianWalker(b)){
+                const loadedA=carriedLoad(a),loadedB=carriedLoad(b),side=Math.min(push,Math.min(a.r,b.r)*.5);
+                if(!loadedA||loadedB)sidestep(a,-nz,nx,side);
+                if(!loadedB||loadedA)sidestep(b,nz,-nx,side);
+                // On single-file ground the ordinary push can erase both
+                // forward steps indefinitely. Leave each walker forward motion.
+                pushA=Math.min(push,towardA*dt*.4);
+                pushB=Math.min(push,towardB*dt*.4);
+              }
+            }
+            if (ya && this.canStep(a, a.x + nx * pushA, a.z + nz * pushA)) {
+              a.x += nx * pushA;
+              a.z += nz * pushA;
               a.y = canoeHeight(this,a,a.x,a.z);
             }
-            if (canYield(b) && this.canStep(b, b.x - nx * push, b.z - nz * push)) {
-              b.x -= nx * push;
-              b.z -= nz * push;
+            if (yb && this.canStep(b, b.x - nx * pushB, b.z - nz * pushB)) {
+              b.x -= nx * pushB;
+              b.z -= nz * pushB;
               b.y = canoeHeight(this,b,b.x,b.z);
             }
           }
