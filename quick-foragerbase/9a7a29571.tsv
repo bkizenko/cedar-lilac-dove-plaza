@@ -1,0 +1,65 @@
+typecheck	ok
+zlife-42.test.mjs	FAILED
+zlife-42.test.mjs	not ok 1 - life
+zlife-42.test.mjs	  ---
+zlife-42.test.mjs	  duration_ms: 198653.031767
+zlife-42.test.mjs	  type: 'test'
+zlife-42.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-42.test.mjs:4:1'
+zlife-42.test.mjs	  failureType: 'testCodeFailure'
+zlife-42.test.mjs	  error: ' ¶ y0.03 t0 stage0 ¶ y0.03 t1 stage1 ¶ y0.03 t2 stage1 ¶ y0.06 t0 stage1 ¶ y0.09 t0 stage2 ¶ y0.51 t0 pop7 food159 663s farms1 died{} ¶ y0.51 t1 pop4 food270 1783s farms0 died{"other":1} ¶ y0.51 t2 pop8 food304 1035s farms0 died{} ¶ y0.54 t2 stage2 ¶ y0.68 t1 stage2 ¶ y0.85 t4 stage2 ¶ y1.02 t0 pop8 food165 487s farms1 died{"other":2} ¶ y1.02 t1 pop5 food145 758s farms1 died{"other":2} ¶ y1.02 t2 pop10 food168 480s farms1 died{} ¶ y1.02 t4 pop16 food462 970s farms4 died{} ¶ y1.51 t0 pop10 food145 307s farms1 died{"other":2} ¶ y1.51 t1 pop5 food89 386s farms1 died{"other":2} ¶ y1.51 t2 pop10 food107 266s farms1 died{} ¶ y1.51 t4 pop19 food201 336s farms5 died{} ¶ y2.04 t0 pop10 food440 231s farms2 died{"other":2} ¶ y2.04 t1 pop7 food153 672s farms1 died{"other":2} ¶ y2.04 t2 pop13 food288 687s farms1 died{} ¶ y2.04 t4 pop20 food331 506s farms5 died{} ¶ y2.50 t0 pop10 food304 196s farms2 died{"other":2} ¶ y2.50 t1 pop7 food82 273s farms1 died{"other":2} ¶ y2.50 t2 pop14 food287 568s farms2 died{} ¶ y2.50 t4 pop20 food286 409s farms5 died{} ¶ y3.01 t0 pop11 food650 450s farms2 died{"other":2} ¶ y3.01 t1 pop9 food210 704s farms1 died{"other":2} ¶ y3.01 t2 pop17 food472 853s farms3 died{} ¶ y3.01 t4 pop22 food252 359s farms5 died{} ¶ y3.53 t0 pop15 food528 206s farms3 died{"other":2} ¶ y3.53 t1 pop9 food132 354s farms2 died{"other":2} ¶ y3.53 t2 pop18 food271 445s farms3 died{"other":1} ¶ y3.53 t4 pop22 food178 240s farms5 died{} ¶ y4.01 t0 pop16 food692 512s farms3 died{"other":2} ¶ y4.01 t1 pop10 food148 383s farms2 died{"other":2} ¶ y4.01 t2 pop20 food389 573s farms3 died{"other":1} ¶ y4.01 t4 pop27 food535 656s farms5 died{} ¶ {}'
+zlife-42.test.mjs	  code: 'ERR_TEST_FAILURE'
+zlife-42.test.mjs	  stack: |-
+zlife-42.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-42.test.mjs:13:215)
+zlife-42.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zlife-42.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zlife-42.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zlife-42.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zlife-42.test.mjs	  ...
+zlife-2007.test.mjs	FAILED
+zlife-2007.test.mjs	not ok 1 - life
+zlife-2007.test.mjs	  ---
+zlife-2007.test.mjs	  duration_ms: 216933.113288
+zlife-2007.test.mjs	  type: 'test'
+zlife-2007.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2007.test.mjs:4:1'
+zlife-2007.test.mjs	  failureType: 'testCodeFailure'
+zlife-2007.test.mjs	  error: ' ¶ y0.03 t0 stage0 ¶ y0.03 t1 stage1 ¶ y0.03 t2 stage1 ¶ y0.06 t0 stage1 ¶ y0.09 t0 stage2 ¶ y0.26 t2 stage2 ¶ y0.28 t1 stage2 ¶ y0.51 t0 pop7 food53 241s farms1 died{} ¶ y0.51 t1 pop8 food120 548s farms1 died{} ¶ y0.51 t2 pop9 food236 901s farms1 died{} ¶ y0.85 t4 stage2 ¶ y1.02 t0 pop8 food247 1082s farms1 died{} ¶ y1.02 t1 pop8 food73 268s farms1 died{} ¶ y1.02 t2 pop9 food126 419s farms1 died{} ¶ y1.02 t4 pop15 food462 912s farms6 died{} ¶ y1.51 t0 pop14 food133 304s farms2 died{} ¶ y1.51 t1 pop8 food76 249s farms1 died{} ¶ y1.51 t2 pop9 food63 178s farms1 died{} ¶ y1.51 t4 pop18 food238 381s farms7 died{} ¶ y2.04 t0 pop18 food380 648s farms2 died{} ¶ y2.04 t1 pop12 food389 1089s farms1 died{} ¶ y2.04 t2 pop10 food159 426s farms2 died{} ¶ y2.04 t4 pop20 food297 445s farms8 died{} ¶ y2.50 t0 pop20 food226 295s farms3 died{} ¶ y2.50 t1 pop14 food154 342s farms3 died{} ¶ y2.50 t2 pop10 food141 397s farms2 died{} ¶ y2.50 t4 pop20 food109 158s farms9 died{} ¶ y3.01 t0 pop25 food403 485s farms3 died{"other":1} ¶ y3.01 t1 pop14 food210 405s farms3 died{} ¶ y3.01 t2 pop11 food215 578s farms2 died{} ¶ y3.01 t4 pop22 food311 449s farms9 died{} ¶ y3.53 t0 pop28 food311 302s farms4 died{"other":1} ¶ y3.53 t1 pop13 food99 196s farms3 died{} ¶ y3.53 t2 pop11 food146 346s farms3 died{} ¶ y3.53 t4 pop22 food148 215s farms9 died{} ¶ y4.01 t0 pop33 food535 447s farms4 died{"other":1} ¶ y4.01 t1 pop13 food106 210s farms3 died{} ¶ y4.01 t2 pop13 food207 497s farms3 died{} ¶ y4.01 t4 pop24 food370 464s farms10 died{} ¶ {}'
+zlife-2007.test.mjs	  code: 'ERR_TEST_FAILURE'
+zlife-2007.test.mjs	  stack: |-
+zlife-2007.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2007.test.mjs:13:215)
+zlife-2007.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zlife-2007.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zlife-2007.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zlife-2007.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zlife-2007.test.mjs	  ...
+zlife-2016.test.mjs	FAILED
+zlife-2016.test.mjs	not ok 1 - life
+zlife-2016.test.mjs	  ---
+zlife-2016.test.mjs	  duration_ms: 222991.287423
+zlife-2016.test.mjs	  type: 'test'
+zlife-2016.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2016.test.mjs:4:1'
+zlife-2016.test.mjs	  failureType: 'testCodeFailure'
+zlife-2016.test.mjs	  error: ' ¶ y0.03 t0 stage0 ¶ y0.03 t1 stage1 ¶ y0.03 t2 stage1 ¶ y0.06 t0 stage1 ¶ y0.20 t0 stage2 ¶ y0.23 t2 stage2 ¶ y0.34 t1 stage2 ¶ y0.51 t0 pop6 food123 311s farms1 died{} ¶ y0.51 t1 pop7 food210 902s farms1 died{} ¶ y0.51 t2 pop9 food234 883s farms1 died{} ¶ y0.85 t4 stage2 ¶ y1.02 t0 pop6 food117 271s farms1 died{} ¶ y1.02 t1 pop8 food113 417s farms1 died{} ¶ y1.02 t2 pop10 food162 503s farms2 died{} ¶ y1.02 t4 pop15 food469 997s farms5 died{} ¶ y1.51 t0 pop6 food123 208s farms2 died{} ¶ y1.51 t1 pop10 food197 524s farms2 died{} ¶ y1.51 t2 pop10 food147 371s farms2 died{} ¶ y1.51 t4 pop19 food322 539s farms6 died{} ¶ y2.04 t0 pop10 food61 180s farms2 died{} ¶ y2.04 t1 pop12 food337 850s farms3 died{} ¶ y2.04 t2 pop14 food355 759s farms3 died{} ¶ y2.04 t4 pop24 food675 921s farms6 died{} ¶ y2.50 t0 pop10 food84 100s farms3 died{} ¶ y2.50 t1 pop13 food308 609s farms3 died{} ¶ y2.50 t2 pop15 food198 399s farms3 died{} ¶ y2.50 t4 pop27 food425 515s farms6 died{} ¶ y3.01 t0 pop12 food148 331s farms3 died{} ¶ y3.01 t1 pop16 food393 653s farms4 died{} ¶ y3.01 t2 pop15 food183 279s farms5 died{} ¶ y3.01 t4 pop32 food695 611s farms7 died{} ¶ y3.53 t0 pop12 food203 132s farms4 died{} ¶ y3.53 t1 pop17 food338 536s farms5 died{} ¶ y3.53 t2 pop15 food232 408s farms5 died{} ¶ y3.53 t4 pop39 food809 687s farms10 died{} ¶ y4.01 t0 pop18 food177 238s farms4 died{} ¶ y4.01 t1 pop17 food238 376s farms7 died{} ¶ y4.01 t2 pop18 food313 530s farms7 died{} ¶ y4.01 t4 pop46 food1364 987s farms10 died{} ¶ {}'
+zlife-2016.test.mjs	  code: 'ERR_TEST_FAILURE'
+zlife-2016.test.mjs	  stack: |-
+zlife-2016.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2016.test.mjs:13:215)
+zlife-2016.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zlife-2016.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zlife-2016.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zlife-2016.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zlife-2016.test.mjs	  ...
+zlife-2011.test.mjs	FAILED
+zlife-2011.test.mjs	not ok 1 - life
+zlife-2011.test.mjs	  ---
+zlife-2011.test.mjs	  duration_ms: 223645.798702
+zlife-2011.test.mjs	  type: 'test'
+zlife-2011.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2011.test.mjs:4:1'
+zlife-2011.test.mjs	  failureType: 'testCodeFailure'
+zlife-2011.test.mjs	  error: ' ¶ y0.03 t0 stage1 ¶ y0.03 t1 stage1 ¶ y0.03 t2 stage1 ¶ y0.09 t0 stage2 ¶ y0.23 t2 stage2 ¶ y0.34 t1 stage2 ¶ y0.51 t0 pop7 food61 278s farms1 died{} ¶ y0.51 t1 pop7 food230 895s farms1 died{} ¶ y0.51 t2 pop8 food217 865s farms1 died{} ¶ y0.85 t4 stage2 ¶ y1.02 t0 pop8 food215 778s farms1 died{} ¶ y1.02 t1 pop8 food107 390s farms1 died{} ¶ y1.02 t2 pop9 food161 525s farms1 died{} ¶ y1.02 t4 pop16 food458 947s farms4 died{} ¶ y1.51 t0 pop11 food120 333s farms1 died{"other":1} ¶ y1.51 t1 pop7 food74 293s farms1 died{"other":1} ¶ y1.51 t2 pop9 food112 311s farms1 died{} ¶ y1.51 t4 pop19 food487 883s farms5 died{"other":1} ¶ y2.04 t1 stage3 ¶ y2.04 t0 pop18 food516 831s farms1 died{"other":1} ¶ y2.04 t1 pop10 food193 622s farms1 died{"other":1} ¶ y2.04 t2 pop9 food201 663s farms1 died{"other":1} ¶ y2.04 t4 pop26 food610 756s farms7 died{"other":1} ¶ y2.50 t0 pop24 food382 463s farms2 died{"other":2} ¶ y2.50 t1 pop9 food116 317s farms2 died{"other":1,"hunger":1} ¶ y2.50 t2 pop10 food131 343s farms1 died{"other":1} ¶ y2.50 t4 pop28 food364 413s farms7 died{"other":1} ¶ y3.01 t0 pop27 food858 934s farms2 died{"other":2} ¶ y3.01 t1 pop12 food174 461s farms2 died{"other":1,"hunger":1} ¶ y3.01 t2 pop10 food83 208s farms1 died{"other":1} ¶ y3.01 t4 pop30 food433 450s farms8 died{"other":1} ¶ y3.53 t0 pop27 food594 612s farms3 died{"other":2} ¶ y3.53 t1 pop12 food95 203s farms2 died{"other":1,"hunger":1} ¶ y3.53 t2 pop10 food120 300s farms3 died{"other":1} ¶ y3.53 t4 pop30 food312 292s farms10 died{"other":1} ¶ y4.01 t0 pop30 food1034 846s farms3 died{"other":2} ¶ y4.01 t1 pop16 food439 769s farms2 died{"other":1,"hunger":1} ¶ y4.01 t2 pop10 food107 234s farms3 died{"other":1} ¶ y4.01 t4 pop32 food549 445s farms10 died{"other":2} ¶ {}'
+zlife-2011.test.mjs	  code: 'ERR_TEST_FAILURE'
+zlife-2011.test.mjs	  stack: |-
+zlife-2011.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zlife-2011.test.mjs:13:215)
+zlife-2011.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zlife-2011.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zlife-2011.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zlife-2011.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zlife-2011.test.mjs	  ...
