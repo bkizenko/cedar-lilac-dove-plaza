@@ -21,6 +21,8 @@ import {foundDynasty} from '../dynasty';
 import {emptyLedger} from '../glory';
 import {rulersEnabled,ensureRulers} from '../rulersRuntime';
 import {ensureSkins} from '../skinState';
+import {calmSkin} from '../naming/colours';
+import {dressPeople,newcomerName} from '../naming/society';
 import {skinFromCiv} from '../../scene/civSkin';
 import {outlandGenome} from '../languages/genome';
 import {LANG_CAP} from '../languages/schema';
@@ -36,7 +38,7 @@ export const LANDING_RULES={version:1,cap:ARRIVAL_RULES.slotCap,
  /** a new hall stands at least this far from every other hall */hallClear:110,preferredHallClear:220,settlementClear:75,
  /** search radius around each anchor */searchMetres:150,
  /** on foot the party starts this far from its hall, toward the edge it came from */walkInMetres:30} as const;
-const COLORS=['#8a5a2b','#2f6f8f','#7f3f6f','#4f7f4f','#9f7f2f','#5a4f8f','#8f4f3f','#3f7f7f'] as const;
+const COLORS=['#8a6a45','#4f6f8c','#7a4a52','#5a7a5c','#b88a3c','#6f6a78','#a4503a','#57807f'] as const;
 const DIRS:Record<RumourSide,{x:number;z:number}>={n:{x:0,z:-1},s:{x:0,z:1},e:{x:1,z:0},w:{x:-1,z:0}};
 
 export type LandingResult={team:number;reused:boolean;kind:ArrivalKind;name:string;site:{x:number;z:number};byFoot:boolean;
@@ -175,7 +177,7 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
   b.stores.food=Math.max(b.stores.food,peerSize*65*yearScaleOf(g.state));b.stores.wood=Math.max(b.stores.wood,peerSize*18);b.stores.stone=Math.max(b.stores.stone,peerSize*7);
  }
  const civ=generateCiv(hash32(g.state.seed,'civs:outland',rumour.id),rumour.id,hash32(seed,'mode')%2?'generated':'free');
- const name=uniqueName(g,civ.name,seed);
+ const sounds=skinFromCiv(civ).grammar??'skoldar',name=g.state.languages?newcomerName(g.state,sounds,hash32(seed,'name')):uniqueName(g,civ.name,seed); // named in its own sounds
  // a slot: room below the cap first (no reset needed), else a dead slot that resets clean
  let team=-1,reused=false,prior:Tribe|undefined;
  if(g.state.tribes.length<cap){team=g.state.tribes.length;}
@@ -212,7 +214,7 @@ export function landArrival(g:Game,rumour:Rumour,strength?:Strength,peerSize=0,n
   g.state.rivalCompetence.profiles[String(team)]=profile;
  }
  // skin: the new people's own look
- const sk=ensureSkins(g.state);const look=skinFromCiv(civ);if(!Object.entries(sk.slots).some(([k,s])=>k!==String(team)&&s.id===look.id))sk.slots[String(team)]=look;
+ const sk=ensureSkins(g.state);const look=calmSkin(skinFromCiv(civ));if(!Object.entries(sk.slots).some(([k,s])=>k!==String(team)&&s.id===look.id))sk.slots[String(team)]=look;dressPeople(g.state,team);
  const camp=g.world.camps.find(x=>x.team===team);if(camp){camp.x=site.x;camp.z=site.z;}
  // This party arrives from an established settlement with its own hall.
  if(g.state.stoneCampVersion===1&&t.age===0)t.stoneStage=1;
