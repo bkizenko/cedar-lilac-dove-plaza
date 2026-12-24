@@ -145,9 +145,9 @@ export function difficultyId(value: unknown): Difficulty {
 export function difficulty(g: Game) {
   return DIFFICULTIES[difficultyId(g.state.difficulty)];
 }
-/** How hard a chill that has passed the grace time hurts. The player's people only until other peoples can sew too. */
+/** How hard a chill that has passed the grace time hurts. Every people sews, dresses and warms itself by the same rules (autoClothing.ts), so all feel it alike; raiders, who keep no village, feel the plain cold. */
 export const EXPOSURE_HARM: Record<Difficulty, number> = { "super-easy": 0.5, easy: 0.8, normal: 1.5, hard: 2.2, survival: 3, apocalypse: 4 };
-export const exposureHarm = (g: Game, team: number) => (team === 0 ? EXPOSURE_HARM[difficultyId(g.state.difficulty)] : 1);
+export const exposureHarm = (g: Game, team: number) => (team === 0 || isRivalTeam(team) ? EXPOSURE_HARM[difficultyId(g.state.difficulty)] : 1);
 export function difficultyTemperature(g: Game, celsius: number) {
   const scale = difficulty(g).climate;
   return scale === 1 ? celsius : 12 + (celsius - 12) * scale;

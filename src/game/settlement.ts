@@ -2,7 +2,7 @@ import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
 import {labourPriorities,stoneShort} from './autoLabour';
 import {autoMayStartBuilding,sharedAuto} from './autoScope';
-import {knownTo} from './autoKnown';
+import {knownTo,seenNow} from './autoKnown';
 import {timberDetour,LOCAL_TIMBER_RANGE} from './timberDetour';
 import {directEnough} from './routeCheck';
 import {sharedRoutes} from './entrances';
@@ -914,6 +914,7 @@ export class WorkBoard {
       }
       if (u.team === 0 && !("type" in task.node) &&
           ("species" in task.node&&task.node.hp>0 ? !g.visibleAt(task.node.x, task.node.z) : !g.exploredAt(task.node.x, task.node.z))) return;
+      if (shared && "species" in task.node && task.node.hp>0 && !seenNow(g,u.team,task.node.x,task.node.z)) return; // game nobody has in sight is not hunted
       const preparingField =
         task.kind==='food' && "type" in task.node && task.node.type === "farm" && calendar(g).phase < 2;
       const harvestingField = task.kind==='food' && "type" in task.node && task.node.type === "farm" && calendar(g).phase===2;

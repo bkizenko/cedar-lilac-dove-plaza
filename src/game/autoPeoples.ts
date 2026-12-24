@@ -4,8 +4,13 @@ import type {Game} from './sim';
 import {sharedAuto} from './autoScope';
 import {foodGuardPullHands} from './foodGuard';
 import {planFoodField} from './foodPlan';
+import {urgentFoodResponse} from './foodGuard';
+import {tickAutoClothing} from './autoClothing';
 export function runPeopleAuto(g:Game,team:number):void{
  if(team===0||!sharedAuto(g,team))return;
  foodGuardPullHands(g,team);
- planFoodField(g,team);
+ g.quietly(()=>{
+  planFoodField(g,team);
+  if(!urgentFoodResponse(g,undefined,team))tickAutoClothing(g,team);
+ });
 }
