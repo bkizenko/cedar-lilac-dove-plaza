@@ -319,6 +319,17 @@ export function grainBatchIssue(g:Game,team:number,recipe:ProductionRecipe,workp
  const required=DOUBLE_GRAIN_BATCH_RULES.minimumDemonstrations;
  return completed<required?`Deliver ${required} successful batches of ${PRODUCTION_RECIPES[prerequisite].name.toLowerCase()} first (${completed}/${required})`:null;
 }
+// Availability depends on the workplace buffer and real stores, never on
+// which worker is being considered. Starting a batch always checks again.
+export function productionInputIssue(g:Game,b:Building,r:ProductionRecipeSpec){
+ const t=g.tribe(b.team),stock=t.items||{};
+ for(const[k,n]of Object.entries(r.inputs))if(availableInput(g,b,k as ItemKind)<n)return `Need ${n} ${ITEM_NAMES[k as ItemKind]} delivered to the camp cache`;
+ for(const[k,n]of Object.entries(r.foodInputs))if(foodInventory(t)[k as FoodKind]+1e-9<n!)return `Need ${n} actual ${k} delivered to the food cache`;
+ if(r.inputs.greenMalt&&(t.itemFreshness?.greenMalt!==undefined&&g.state.time-t.itemFreshness.greenMalt>=BREWING_RULES.maltLifetimeSeconds))return 'The sprouted malt has spoiled; prepare a fresh grain batch';
+ if(r.grain&&foodInventory(t).grain+1e-9<r.grain)return (stock.grainSheaves||0)>0||(stock.roughGrain||0)>0?`Need ${r.grain} clean grain: thresh the sheaves, then winnow out the chaff before grinding`:`Need ${r.grain} actual grain delivered to the food cache`;
+ return null;
+}
+
 export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,unitId?:number,deliveredHere=false,methodRecordWork?:MethodRecordWork){
  const r=PRODUCTION_RECIPES[recipe];if(!Object.hasOwn(PRODUCTION_RECIPES,recipe))return 'Unknown physical recipe';const b=g.state.buildings.find(b=>b.id===workplace&&g.finished(b));if(!b||!matchesWorkplace(b.type,r.workplace))return `Finish a ${BUILDINGS[r.workplace].name.toLowerCase()} for this recipe`;
  if(!productionEnabled(g,b.team)&&!r.grain&&r.foodKind!=='bread'&&!r.preservation&&!r.inputs.clay&&!r.inputs.dryWare&&!r.inputs.plantFibre&&recipe!=='sewHideClothes'&&!isWorkToolRecipe(recipe)&&!r.inputs.yarn&&!r.inputs.cloth&&!r.inputs.rawWool&&!r.inputs.cleanWool&&!r.inputs.woolYarn&&!r.inputs.woolCloth&&!r.inputs.felt&&!r.inputs.copperOre&&!r.inputs.ironOre&&!r.inputs.ironBloom&&!r.inputs.ironMetal&&!isBronzeRecipe(recipe)&&!isMasonryRecipe(recipe)&&!isCerealRecipe(recipe)&&!isLadderRecipe(recipe)&&!isAgeRecipe(recipe))return 'Finish a hearth before starting the food and hide processing chain';
@@ -343,10 +354,9 @@ export function productionIssue(g:Game,recipe:ProductionRecipe,workplace:number,
  if(r.outputs.pottery&&(g.tribe(b.team).potteryOrigins?.length||0)>=256&&!g.tribe(b.team).potteryOrigins?.some(o=>o.origin.site===b.id))return 'Pottery provenance records are full; use an existing firing site';
  if(b.expansion?.progress===1&&compactGrainWorkplace(b.type)&&g.solidBuilding(b))return 'Workshop extension needs clear ground before taking new work';
  if(occupiedProductionSlots(g,b)>=productionSlots(b))return 'All workplace slots contain paid work; resume or finish those batches first';
- const t=g.tribe(b.team),stock=t.items||{};for(const[k,n]of Object.entries(r.inputs))if(availableInput(g,b,k as ItemKind)<n)return `Need ${n} ${ITEM_NAMES[k as ItemKind]} delivered to the camp cache`;
- for(const[k,n]of Object.entries(r.foodInputs))if(foodInventory(t)[k as FoodKind]+1e-9<n!)return `Need ${n} actual ${k} delivered to the food cache`;
- if(r.inputs.greenMalt&&(t.itemFreshness?.greenMalt!==undefined&&g.state.time-t.itemFreshness.greenMalt>=BREWING_RULES.maltLifetimeSeconds))return 'The sprouted malt has spoiled; prepare a fresh grain batch';
- if(r.grain&&foodInventory(t).grain+1e-9<r.grain)return (stock.grainSheaves||0)>0||(stock.roughGrain||0)>0?`Need ${r.grain} clean grain: thresh the sheaves, then winnow out the chaff before grinding`:`Need ${r.grain} actual grain delivered to the food cache`;
+ const missing=productionInputIssue(g,b,r);
+ if(missing)return missing;
+ const t=g.tribe(b.team);
  if(!productionFuelAvailable(g,b.team,recipe,r.wood))return `Need ${productionFuelLabel(recipe,r.wood,true)} delivered for this batch`;
  if((t.survival?.waterLiters||0)<r.water)return `Need ${r.water} litres of collected water`;
  const used=storedItemUnits(g,b.team)+cachedProductionUnits(g,b.team)+cerealReservedMaterials(g,b.team);

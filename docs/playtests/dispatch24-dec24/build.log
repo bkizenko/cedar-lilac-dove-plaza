@@ -1,0 +1,44 @@
+
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3044 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/dispatch24/static/local-play.html                           1.71 kB │ gzip:     0.86 kB
+.play/dispatch24/static/assets/autosave.worker-B6MU2r-D.js    3,619.45 kB
+.play/dispatch24/static/assets/simulation.worker-BZmOaKbN.js  3,959.66 kB
+.play/dispatch24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/dispatch24/static/assets/local-play-21v56q5q.css          274.76 kB │ gzip:    52.69 kB
+.play/dispatch24/static/assets/saveStore-DXQKfIBb.js              5.37 kB │ gzip:     2.09 kB
+.play/dispatch24/static/assets/BattleSandbox-CUjtl5yY.js          9.53 kB │ gzip:     4.34 kB
+.play/dispatch24/static/assets/constants-D7d7WRim.js             24.98 kB │ gzip:     9.70 kB
+.play/dispatch24/static/assets/engine-DkhBEdpu.js             1,064.51 kB │ gzip:   357.63 kB
+.play/dispatch24/static/assets/local-play-C3cRu2RR.js         2,706.60 kB │ gzip:   822.35 kB
+.play/dispatch24/static/assets/encounters-CbTgZRBU.js         3,964.54 kB │ gzip: 1,313.82 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.45s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 81% of 3.4s inside plugin hooks (2.8s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (33%, 1.1s, 42 calls)
+Those rows are 33% of the build; the rest of the 81% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/dispatch24
+  entries: local-play-C3cRu2RR.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BZmOaKbN.js: ok
+  worker autosave.worker-B6MU2r-D.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

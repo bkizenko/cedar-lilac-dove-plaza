@@ -1,0 +1,9 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/production.ts')&&!url.endsWith('/cerealProcessing.ts'))return next(url,context);
+ let s=readFileSync(url.endsWith('/cerealProcessing.ts')&&process.argv[2]==='fire'?'.play/arrival24/src/game/cerealProcessing.ts':new URL(url),'utf8');
+ s=s.replace(' const payable=recipes.filter(canPay);',' const payable=recipes.filter(canPay);globalThis.check?.(g,eventActorId,payable,free);')
+   .replace('if(ok&&!worker.profession)worker.profession=', 'if(ok)globalThis.cook?.(g,eventActorId,worker,site,recipe,options);if(ok&&!worker.profession)worker.profession=');
+ return {format:'module-typescript',shortCircuit:true,source:s};
+}});

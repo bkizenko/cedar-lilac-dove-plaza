@@ -1,0 +1,12 @@
+42 early before {"reviews":135,"deliveries":131,"actors":109,"sorts":39,"workers":2083,"mealChecks":1249,"repeated":1210,"issues":1379}
+42 early after  {"reviews":135,"deliveries":131,"actors":109,"sorts":36,"workers":870,"mealChecks":36,"repeated":0,"issues":166}
+42 late before {"reviews":137,"deliveries":123,"actors":184,"sorts":41,"workers":13601,"mealChecks":7853,"repeated":7812,"issues":7924}
+42 late after  {"reviews":137,"deliveries":123,"actors":184,"sorts":30,"workers":5778,"mealChecks":30,"repeated":0,"issues":101}
+7 before {"reviews":137,"deliveries":133,"actors":146,"sorts":44,"workers":2524,"mealChecks":1284,"repeated":1240,"issues":1395}
+7 after  {"reviews":137,"deliveries":133,"actors":146,"sorts":42,"workers":1282,"mealChecks":42,"repeated":0,"issues":153}
+-1173128550 before {"reviews":138,"deliveries":137,"actors":86,"sorts":7,"workers":7,"mealChecks":7,"repeated":0,"issues":54}
+-1173128550 after  {"reviews":138,"deliveries":137,"actors":86,"sorts":7,"workers":7,"mealChecks":7,"repeated":0,"issues":54}
+all before {"reviews":547,"deliveries":524,"actors":525,"sorts":131,"workers":18215,"mealChecks":10393,"repeated":10262,"issues":10752}
+all after  {"reviews":547,"deliveries":524,"actors":525,"sorts":115,"workers":7937,"mealChecks":115,"repeated":0,"issues":474}
+All recorded starts, food events, trips, losses, reloads, random states and final save digests match.
+exit 0

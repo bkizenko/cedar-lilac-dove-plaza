@@ -1,0 +1,61 @@
+import {createHash} from 'node:crypto';
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/fish24/'+process.argv[3]+'.json','utf8')));
+console.log("seed",g.state.seed,"starting count",g.popNow());assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+const initial={...g.state.simulationEvents?.totals};
+const empty=()=>({reviews:0,deliveries:0,actors:0,issues:0,sorts:0,workers:0,mealChecks:0,repeated:0,ms:0,reasons:{}});
+let stats=empty();
+const seen=new Set();
+globalThis.actorCheck=()=>stats.actors++;
+globalThis.allIssues=()=>stats.issues++;
+globalThis.review=id=>{stats.reviews++;stats.deliveries+=Number(id!==undefined);seen.clear();};
+globalThis.sorting=n=>{stats.sorts++;stats.workers+=n;};
+globalThis.checked=(recipe,id,issue,ms)=>{
+ const key=recipe+' '+id;
+ if(seen.has(key))stats.repeated++;
+ seen.add(key);
+ stats.mealChecks++;stats.ms+=ms;
+ const reason=recipe+' '+(issue||'ok');
+ stats.reasons[reason]=(stats.reasons[reason]||0)+1;
+};
+const start=performance.now();
+function reportStocks(){
+ const t=g.state.simulationEvents?.totals??{};
+ const delta=k=>Math.round(((t[k]??0)-(initial[k]??0))*100)/100;
+ console.log('at',g.state.time,'wall ms',Math.round(performance.now()-start),JSON.stringify({pop:g.popNow(),food:g.tribe(0).food,wood:g.tribe(0).wood,deliveredWood:delta('cargo_delivered:0:wood'),deliveredFood:delta('cargo_delivered:0:food'),readyReceived:delta('ready_food_received:0:food'),produced:delta('ready_food_produced:0:food'),consumed:delta('food_consumed:0:food'),losses:g.state.villageLosses??[]}));
+}
+import {territoryHall} from '../../src/game/settlements/hearthCap.ts';
+const round=x=>Math.round(x*100)/100;
+const halls=()=>g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
+const town=p=>territoryHall(halls(),p)?.id;
+const busy=b=>g.state.production?.projects.find(p=>p.workplace===b.id&&!['returning','unloading','complete','lost','stored'].includes(p.phase));
+const capital=g.state.settlements.capital;
+console.log("capital",capital);
+const records=[],time=()=>round(g.state.time);
+const meters=(u,b)=>round(Math.hypot(u.x-b.x,u.z-b.z));
+
+globalThis.started=(u,b,recipe)=>{
+ const p=busy(b);
+ records.push({at:time(),recipe,project:p?.id,actor:u.id,site:b.id,from:town(u),to:town(b),dist:meters(u,b)});
+};
+for(let i=0;i<Number(process.argv[4]);i++){
+ next(1);
+ if((i+1)%90===0){
+  reportStocks();
+  console.log('profile',JSON.stringify(stats));stats=empty();
+  const remote=records.filter(r=>r.from!==r.to);
+  console.log("trips",JSON.stringify({starts:records.length,remote:remote.length,meters:round(remote.reduce((n,r)=>n+r.dist,0)),hungry:g.state.units.filter(u=>u.team===0&&u.hp>0&&u.hunger>=45).length}));
+ }
+}
+for(const row of records)console.log('batch',JSON.stringify(row));
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));
+console.log('bytes',Buffer.byteLength(raw),createHash('sha256').update(raw).digest('hex'));
