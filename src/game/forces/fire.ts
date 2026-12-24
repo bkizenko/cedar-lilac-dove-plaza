@@ -15,6 +15,7 @@
  *  - Rebuild: the ruin uses the existing F3 ruin flow (clear and rebuild, salvage already credited).
  * Deterministic: seeded hashing, no Math.random, no wall clock. Hard caps on every list.
  */
+import {bellHelp} from '../ages/serving';
 import {rebuiltTimes} from '../homeFloors';
 import type {Game} from '../sim';
 import type {Building,GameState} from '../types';
@@ -88,6 +89,7 @@ export function suppression(g:Game,x:number,z:number,team?:number){
  let keep=1;for(const w of g.state.buildings){const s0=FIRE_RULES.water[w.type];if(!s0||!standing(g,w)||(team!==undefined&&w.team!==team))continue;
   const s=g.state.weather==='drought'&&w.type==='well'?s0*FIRE_RULES.droughtWells:s0;
   if(Math.hypot(w.x-x,w.z-z)<=FIRE_RULES.waterReachMetres)keep*=1-s;}
+ keep*=1-bellHelp(g,x,z,team);
  return Math.min(FIRE_RULES.maxSuppression,1-keep);
 }
 const segCircle=(ax:number,az:number,bx:number,bz:number,c:{x:number;z:number;r:number})=>{

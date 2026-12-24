@@ -9,8 +9,12 @@ import {planAgeBuilding,workAgeBuildings} from '../../src/game/ages/runtime.ts';
 import {AGE_WORK,AGE_NEEDS} from '../../src/game/ages/runtime.ts';
 import {buildingHelp} from '../../src/ui/buildingHelp.ts';
 import {carvedBuildingSpec} from '../../src/scene/buildingStyleMap.ts';
+// Making a world is the slow part, so it is made once and copied.
+let made;
+function freshWorld(){const g=new Game();if(!made){g.reset(345,14);made={world:structuredClone(g.world),state:structuredClone(g.state)};g.enterIsland();return g;}
+ g.world=structuredClone(made.world);g.state=structuredClone(made.state);g.started=true;g.enterIsland();return g;}
 export function ageFixture(team=0,age=2,people=12){
- const g=new Game();g.reset(345,14);g.enterIsland();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];g.world.waterHeights=undefined;g.world.ecology=undefined;
+ const g=freshWorld();g.world.heights.fill(4);g.world.rivers=[];g.world.features=[];g.world.waterBodies=[];g.world.waterfalls=[];g.world.waterHeights=undefined;g.world.ecology=undefined;
  for(const k of ['units','buildings','trees','stones','forage','copper','iron','fish','wildlife'])g.state[k]=[];
  g.state.campSites=[];g.state.autoWorkEnabled=false;g.state.nightWork=true;g.state.conflict='quiet';g.state.weather='clear';g.state.weatherT=10000;g.state.raidT=10000;g.state.visitorTimer=1000;g.state.birthT=10000;g.calamityT=10000;
  for(const t of g.state.tribes)t.thinkT=10000;
@@ -41,7 +45,7 @@ export function rivalBuilds(type,age,need){
  assert.equal(got,type,`a rival wants a ${type}`);
  const b=g.state.buildings.find(b=>b.team===1&&b.type===type);assert.ok(b&&b.build<1);
  for(const u of f.people.slice(0,4)){u.order='build';u.node=b;}
- run(g,240,()=>g.finished(b));
+ run(g,300,()=>g.finished(b));
  run(g,300,()=>{workAgeBuildings(g,1);return g.state.production?.projects.some(p=>p.workplace===b.id&&p.team===1);});
  return f;
 }

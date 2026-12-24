@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Morning build candidate.** [Update and layout checks](playtests/build24-dec24/README.md) on db1a9bc plus build tray and craft fixes. 65 release and 10 layout checks passed. Three earlier production UI failures reproduced. Confirm live status from 8126 health and issue #4. Next trace local building stone use before changing hearth planning.
+
 **Dec 24 · Kitchen space in source.** [Three maps and Chrome](playtests/slots24-dec24/README.md). 27 tests passed. Chrome 4.16× at requested 16×. No cross-town batches delivered in the short window. Next trace the missing central fire before changing assignments. V04 open. 8126 stays on 88578ef.
 
 **Dec 24 · Offscreen raids in source.** [Before and after](playtests/arrow24-dec24/README.md). Direction, both counts and horn target clear the map tabs. 66/66 tests and typecheck passed. Next trace remaining cross-town cooking trips. 8126 stays on 88578ef.

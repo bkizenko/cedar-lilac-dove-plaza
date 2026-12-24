@@ -16,4 +16,4 @@ export const hallRoom=(b:Pick<Building,'fabric'>)=>1+.5*rebuiltTimes(b);
 /** Food room under a storehouse roof, by floor area. */
 export const storeFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number})=>Math.floor(FOOD_ROOM.warehouse*storeArea(b));
 /** Food room of any one finished building (0 for those that keep none). */
-export const buildingFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number;fabric?:Building['fabric']})=>b.type==='warehouse'?storeFoodRoom(b):b.type==='townhall'?Math.floor(FOOD_ROOM.townhall*hallRoom(b)):homeKeepsFood(b.type)?FOOD_ROOM.home:b.type==='raisedGranary'?AGE_RULES.granaryRoom:0;
+export const buildingFoodRoom=(b:Pick<Building,'type'|'w'|'d'>&{storeys?:number;fabric?:Building['fabric']})=>b.type==='warehouse'?storeFoodRoom(b):b.type==='townhall'?Math.floor(FOOD_ROOM.townhall*hallRoom(b)):homeKeepsFood(b.type)?FOOD_ROOM.home:b.type==='raisedGranary'?AGE_RULES.granaryRoom:b.type==='titheBarn'?AGE_RULES.barnRoom:0;

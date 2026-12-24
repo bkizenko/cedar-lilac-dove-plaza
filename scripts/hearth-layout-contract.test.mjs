@@ -22,3 +22,11 @@ test('selection card height is capped by viewport minus top bar and bottom reser
   assert.ok(h-cap-edge>=topH,`sel top clears top bar at height ${h}`);
  }
 });
+
+test('category controls stay above the scrolling tiles and quantities have room for digits and steppers',()=>{
+ assert.match(css,/\.hw-tray>\.hw-tabs\{flex:none/);
+ assert.match(css,/\.hw-tray>\.hw-tiles\{min-height:0/);
+ assert.match(css,/\.hw-tile-name\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.hw-many input\{[^}]*width:calc\(3ch \+ 3rem\)/);
+ assert.match(css,/\.hw-many button\{[^}]*min-height:var\(--hw-hit\)/);
+});

@@ -30,6 +30,18 @@ export const AGE_RECIPE_SPECS={
  dressStoneYard:defineRecipe({name:'Cut a load of dressed stone',workplace:'masonYard',inputs:{},stone:24,wood:0,water:0,workSeconds:170,outputs:{dressedStone:19},food:0}),
  burnLimeYard:defineRecipe({name:'Burn a kiln of lime',workplace:'masonYard',inputs:{},stone:18,wood:8,water:0,workSeconds:130,outputs:{lime:10},food:0}),
  sawMarble:defineRecipe({name:'Saw marble slabs',workplace:'masonYard',inputs:{marble:12},wood:0,water:4,workSeconds:140,outputs:{marbleSlab:9},food:0}),
+ holdGuild:defineRecipe({name:'Hold a guild meeting',workplace:'guildHall',inputs:{cloth:1},wood:2,water:0,workSeconds:45,outputs:{},food:0}),
+ fullFelt:defineRecipe({name:'Full wool into felt',workplace:'fullingMill',inputs:{cleanWool:16},wood:0,water:10,workSeconds:70,outputs:{felt:8},food:0}),
+ fullBroadcloth:defineRecipe({name:'Full and fix broadcloth',workplace:'fullingMill',inputs:{woolCloth:9,alum:10},wood:0,water:10,workSeconds:120,outputs:{broadcloth:9},food:0}),
+ feedPoor:defineRecipe({name:'Feed the hungry at the gate',workplace:'monastery',inputs:{},foodInputs:{bread:8},wood:0,water:6,workSeconds:35,outputs:{},food:0}),
+ copyBook:defineRecipe({name:'Copy a book on parchment',workplace:'monastery',inputs:{leather:2},wood:1,water:0,workSeconds:140,outputs:{book:1},food:0}),
+ hostTraders:defineRecipe({name:'Keep beds and board for traders',workplace:'inn',inputs:{},foodInputs:{bread:4},wood:3,water:8,workSeconds:40,outputs:{},food:0}),
+ keepWatch:defineRecipe({name:'Stand fire watch',workplace:'bellTower',inputs:{},wood:1,water:0,workSeconds:30,outputs:{},food:0}),
+ stackBarn:defineRecipe({name:'Stack and air the barn',workplace:'titheBarn',inputs:{},wood:0,water:0,workSeconds:35,outputs:{},food:0}),
+ blastIron:defineRecipe({name:'Blast a great load of iron',workplace:'blastForge',inputs:{ironOre:40,charcoal:14},wood:0,water:0,workSeconds:210,outputs:{ironMetal:26},food:0}),
+ makeSteelBar:defineRecipe({name:'Bake iron into steel',workplace:'blastForge',inputs:{ironMetal:8,charcoal:8},wood:0,water:0,workSeconds:180,outputs:{steel:6},food:0}),
+ forgeSwordSet:defineRecipe({name:'Forge six iron swords',workplace:'armoury',inputs:{ironMetal:16,charcoal:3},wood:5,water:0,workSeconds:180,outputs:{ironBlade:6},food:0}),
+ forgeSteelSet:defineRecipe({name:'Forge six steel swords',workplace:'armoury',inputs:{steel:16,charcoal:3},wood:5,water:0,workSeconds:220,outputs:{steelBlade:6},food:0}),
 } as const;
 export type AgeRecipe=keyof typeof AGE_RECIPE_SPECS;
 export const isAgeRecipe=(r:string):r is AgeRecipe=>Object.hasOwn(AGE_RECIPE_SPECS,r);

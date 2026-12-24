@@ -24,3 +24,10 @@ export const hospitalCare=(g:Game,team:number)=>serviceOn(g,team,'nurseSick')?R.
 export const harbourLight=(g:Game,b:{team:number;x:number;z:number})=>serviceOn(g,b.team,'burnLight')&&serviceSites(g,b.team,'burnLight').some(l=>Math.hypot(l.x-b.x,l.z-b.z)<=R.lightReach)?R.lightShelter:1;
 /** Stamped coin of known weight: less is lost in haggling. */
 export const mintedTrade=(g:Game,team:number)=>(g.tribe(team)?.items?.coins??0)>=R.mintCoins&&standing(g,team,'mint')?R.mintSpread:0;
+/** Masters keep the workshops to a good pace. */
+export const guildPace=(g:Game,team:number)=>serviceOn(g,team,'holdGuild')?R.guildPace:1;
+/** An inn brings traders by more often, and lets partners deal in larger lots. */
+export const innOften=(g:Game,team:number)=>serviceOn(g,team,'hostTraders')?R.innOften:1;
+export const innVolume=(g:Game,team:number)=>serviceOn(g,team,'hostTraders')?R.innVolume:0;
+/** The bell calls neighbours with buckets: how much slower a fire near a watched tower burns (0 to 1). */
+export const bellHelp=(g:Game,x:number,z:number,team?:number)=>g.state.buildings.some(b=>b.type==='bellTower'&&(team===undefined||b.team===team)&&serving(g,b)&&Math.hypot(b.x-x,b.z-z)<=R.bellReach)?R.bellHelp:0;

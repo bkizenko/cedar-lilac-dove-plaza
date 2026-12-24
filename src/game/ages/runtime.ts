@@ -39,6 +39,7 @@ registerProductionPracticeHook('ages:service',(g,ev)=>{
 function atOnce(g:Game,team:number,id:AgeServiceId,b:Building){
  const near=g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&Math.hypot(u.x-b.x,u.z-b.z)<=R.playReach);
  if(id==='stagePlays')for(const u of near)u.fatigue=Math.max(0,(u.fatigue??0)-R.playRest);
+ if(id==='feedPoor')for(const u of g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&(u.hunger??0)>0&&Math.hypot(u.x-b.x,u.z-b.z)<=R.playReach).sort((a,c)=>(c.hunger??0)-(a.hunger??0)).slice(0,R.almsFed))u.hunger=0;
  if(id==='nurseSick')for(const u of near.filter(u=>(u.sickUntil??0)>g.state.time).slice(0,R.nursed))u.sickUntil=g.state.time;
 }
 registerStateSanitizer('ages:service',(s:GameState)=>{for(const b of s.buildings??[]){const v=b.service as {until?:unknown}|undefined;if(v===undefined)continue;
@@ -62,11 +63,16 @@ registerStorageLossModifier('ages:granary',(g,team,kind)=>{
  const lots=g.tribe(team).foodLots,dry=(lots?.grain??0)+(lots?.pulses??0),kept=Math.min(1,n*R.granaryRoom*yearScaleOf(g.state)/Math.max(1,dry));
  return 1-(1-R.granaryLoss)*kept;
 });
+registerStorageLossModifier('ages:barn',(g,team)=>{
+ const n=serviceSites(g,team,'stackBarn').length;if(!n)return 1;
+ return 1-(1-R.barnLoss)*Math.min(1,n*R.barnRoom*yearScaleOf(g.state)/Math.max(1,g.tribe(team).food));
+});
 /** Points of unrest a people is spared by what its public buildings do. */
 export function agePeace(g:Game,team:number):{calm:number;why:string[]}{
  const why:string[]=[];let calm=0;if(serviceOn(g,team,'holdMoot')){calm+=R.mootCalm;why.push('Quarrels are settled at the moot');}
  if(serviceOn(g,team,'fillBaths')){calm+=R.bathCalm;why.push('Warm public baths');}
  if(serviceOn(g,team,'stagePlays')){calm+=R.playCalm;why.push('Plays at the theatre');}
+ if(serviceOn(g,team,'feedPoor')){calm+=R.almsCalm;why.push('The monastery feeds the poor');}
  return{calm,why};
 }
 
@@ -94,7 +100,19 @@ export const AGE_NEEDS:Record<AgeBldType,Need>={
  hospital:c=>c.pop>=16&&(c.it.cloth??0)>=2&&ailing(c)>=2,
  lighthouse:c=>c.done('dock')&&(c.g.state.boats??[]).some(b=>b.team===c.team&&b.hp>0),
  masonYard:c=>(c.g.tribe(c.team).stone||0)>=120&&(!!wantsFacing(c.g,c.team)||(c.it.marble??0)>=12),
+ guildHall:c=>c.pop>=28&&shops(c)>=4&&(c.it.cloth??0)>=3,
+ fullingMill:c=>(c.it.cleanWool??0)>=16||(c.it.alum??0)>=10&&(c.it.woolCloth??0)>=9,
+ monastery:c=>c.pop>=24&&(c.lots.bread>=60||(c.it.leather??0)>=8),
+ inn:c=>c.pop>=20&&c.lots.bread>=30&&c.g.state.tribes.some(t=>t.id!==c.team&&t.id!==3&&t.alive&&!c.g.isFoe(c.team,t.id)),
+ bellTower:c=>c.g.state.fires!==undefined&&c.pop>=24,
+ titheBarn:c=>(c.g.tribe(c.team).food||0)>=c.g.stockCap(c.team)*.75&&c.done('warehouse'),
+ blastForge:c=>c.done('forge')&&ironOreEnabled(c.g,c.team)&&(c.it.ironOre??0)>=30,
+ armoury:c=>c.done('barracks')&&c.iron>=24&&swords(c)<soldiersWanted(c),
 };
+const shops=(c:Look)=>c.g.state.buildings.filter(b=>b.team===c.team&&b.hp>0&&['workshop','forge','kiln','potter','tailor','tanner','smithy','weavingHall','dyeHouse','fullingMill','bloomery'].includes(b.type)).length;
+const swords=(c:Look)=>(c.it.ironBlade??0)+(c.it.steelBlade??0);
+/** A sword for one grown person in five, whoever is called up. */
+const soldiersWanted=(c:Look)=>Math.ceil(c.pop/5);
 /** A people with baths or fountains to feed needs a source of its own. */
 const watered=(c:Look)=>['well','cistern','greatCistern','aqueduct'].some(t=>c.done(t))||freshWaterNearby(c.g,c.g.campOf(c.team),c.team);
 const ailing=(c:Look)=>c.g.state.units.filter(u=>u.team===c.team&&u.hp>0&&((u.sickUntil??0)>c.g.state.time||u.hp<u.maxHp*.6)).length;
@@ -128,7 +146,7 @@ type Batch={recipe:AgeRecipe;want:Need};
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<AgeBldType,Batch[]>={
- bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
+ bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.done('blastForge')&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
  wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0}],
@@ -144,6 +162,14 @@ export const AGE_WORK:Record<AgeBldType,Batch[]>={
  hospital:[{recipe:'nurseSick',want:c=>ailing(c)>0}],
  lighthouse:[{recipe:'burnLight',want:()=>true}],
  masonYard:[{recipe:'sawMarble',want:c=>(c.it.marbleSlab??0)<12},{recipe:'dressStoneYard',want:c=>!!wantsFacing(c.g,c.team)&&(c.it.dressedStone??0)<12},{recipe:'burnLimeYard',want:c=>!!wantsFacing(c.g,c.team)&&(c.it.lime??0)<4}],
+ guildHall:[{recipe:'holdGuild',want:()=>true}],
+ fullingMill:[{recipe:'fullBroadcloth',want:c=>(c.it.broadcloth??0)<16},{recipe:'fullFelt',want:c=>(c.it.felt??0)<12}],
+ monastery:[{recipe:'feedPoor',want:c=>c.lots.bread>=20},{recipe:'copyBook',want:c=>(c.it.book??0)<8}],
+ inn:[{recipe:'hostTraders',want:c=>c.lots.bread>=12}],
+ bellTower:[{recipe:'keepWatch',want:()=>true}],
+ titheBarn:[{recipe:'stackBarn',want:()=>true}],
+ blastForge:[{recipe:'blastIron',want:c=>c.iron<80+c.pop*2},{recipe:'makeSteelBar',want:c=>c.iron>=24&&(c.it.steel??0)<16}],
+ armoury:[{recipe:'forgeSteelSet',want:c=>swords(c)<soldiersWanted(c)},{recipe:'forgeSwordSet',want:c=>swords(c)<soldiersWanted(c)&&c.iron>=20}],
 };
 const purse=(c:Look)=>R.mintCoins*2+c.pop;
 const live=(g:Game,team:number)=>(g.state.production?.projects??[]).filter(p=>p.team===team&&p.phase!=='complete'&&p.phase!=='lost');
@@ -160,7 +186,8 @@ function start(g:Game,recipe:ProductionRecipe,b:Building):boolean{
 export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  const t=g.tribe(team);if(!t?.alive||t.age<2||g.state.ended||reserveSeconds(g,team)<AGE_PLAN.workReserve)return null;
  const sites=g.state.buildings.filter(b=>b.team===team&&isAgeBuilding(b.type)&&b.hp>0&&g.finished(b));if(!sites.length)return null;
- const c=look(g,team),jobs=live(g,team);
+ const c=look(g,team),jobs=live(g,team),short=(b:Building)=>AGE_WORK[b.type as AgeBldType].some(w=>isAgeService(w.recipe))?0:1;
+ sites.sort((a,b)=>short(a)-short(b)); // a half-minute's service for the whole town comes before a long batch
  if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/AGE_PLAN.adultsPerHand)))return null;
  for(const b of sites)for(const {recipe,want} of AGE_WORK[b.type as AgeBldType]){
   if(isAgeService(recipe)&&((b.service?.until??0)>g.state.time+20||jobs.some(p=>p.workplace===b.id)))continue;
@@ -168,7 +195,7 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
   if(start(g,recipe,b))return recipe;
  }
  // a bloomery with ore and no fuel: burn a clamp of charcoal first
- if(sites.some(b=>b.type==='bloomery')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<9&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
+ if(sites.some(b=>b.type==='bloomery'||b.type==='blastForge')&&(c.it.ironOre??0)+(c.it.ironBloom??0)>=12&&(c.it.charcoal??0)<14&&(t.wood||0)>=CHARCOAL_RULES.woodLogs+AGE_PLAN.woodLeft&&!jobs.some(p=>p.recipe==='makeCharcoal'))
   for(const h of g.state.buildings)if(h.team===team&&h.type==='hearth'&&h.hp>0&&g.finished(h)&&start(g,'makeCharcoal',h))return 'makeCharcoal';
  return null;
 }
