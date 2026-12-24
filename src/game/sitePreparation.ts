@@ -190,10 +190,11 @@ function reviewFieldSite(g:Game,b:Building):boolean{
  const due=m.get(b.id);if(due!==undefined&&due>now&&due<=now+FIELD_SITE_RULES.checkSeconds)return false;m.set(b.id,now+FIELD_SITE_RULES.checkSeconds);
  let home:Building|null=null,hd=Infinity;for(const o of g.state.buildings){if(o.team!==0||o.hp<=0||o.type!=='townhall'&&o.type!=='hearth'||!g.finished(o))continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<hd){hd=d;home=o;}}
  const from:{x:number;z:number}=home??g.campOf(0);if(!from)return false;
- if(age<FIELD_SITE_RULES.maxAgeSeconds&&siteReachable(g,from,b))return false;
+ // Boris 12-23: a field nobody had time for waits for next year; only one that cannot be walked to is given back.
+ if(siteReachable(g,from,b))return false;
  if(!cancelSitePreparation(g,b))return false;
  let list=abandonedFields.get(g.state);if(!list){list=[];abandonedFields.set(g.state,list);}list.push({x:b.x,z:b.z});if(list.length>24)list.shift();
- m.delete(b.id);g.banner('A field site could not be reached or cleared in time and its seed was returned',6);return true;
+ m.delete(b.id);g.banner('Nobody can walk to one of the new fields, so its seed was returned',6);return true;
 }
 /** Stall rescue (AUTO2): a founding hall (one with a settlements record) still clearing its site this long after it was paid is given up:
  * cancelSitePreparation refunds the bill, its people go home to the capital, the hall record falls away at the next settlements review.

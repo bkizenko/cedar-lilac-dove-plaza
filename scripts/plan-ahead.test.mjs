@@ -3,6 +3,9 @@ import {Game} from '../src/game/sim.ts';
 import {sowingMargin,learnFromTheYear,LESSON} from '../src/game/foodPlan.ts';
 import {tickHallPlans,HALL_PLANS} from '../src/game/hallPlans.ts';
 import {yearSecondsOf} from '../src/game/calendarPacing.ts';
+import {reviewSitePreparations} from '../src/game/sitePreparation.ts';
+import {pioneerSite} from '../src/game/settlements/volunteers.ts';
+import {coreStartOptions,DEFAULT_START_OPTIONS,newWorldArgs} from '../src/game/startOptions.ts';
 import {receiveFood} from '../src/game/pantry.ts';
 function world(){let n=77;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};const g=new Game();g.reset(777,14,{size:1040,layout:'pangaea'});g.enterAsBand();g.state.autoWorkEnabled=true;return g;}
 test('a hungry year makes the village sow more, fat years ease it off, never below the least margin',()=>{
@@ -20,4 +23,14 @@ for(const team of [0,1])test(`a forgotten hall plan gets a crew (people ${team})
  tickHallPlans(g);g.state.time+=HALL_PLANS.idle+HALL_PLANS.every+1;tickHallPlans(g);
  const crew=g.state.units.filter(u=>u.team===team).map(u=>[u.type,u.order,u.workReason]);
  assert.ok(g.state.units.some(u=>u.team===team&&(u.buildOrder===b.id||u.node===b||u.sitePreparationId===b.id)),JSON.stringify(crew));
+});
+
+test('settlers finish their own far hall with Auto off, even after carrying logs home',()=>{
+ let n=5;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+ const g=new Game();g.reset(134,21,{...newWorldArgs(coreStartOptions({...DEFAULT_START_OPTIONS,seed:134,preset:'desert',size:1040})).request,settlementsVersion:1});
+ g.enterIsland();const home=g.campOf(0),cap=g.makeBld('townhall',home.x,home.z,0);g.state.buildings.push(cap);Object.assign(g.tribe(0),{wood:500,stone:300,stoneStage:2});receiveFood(g,0,6000,'provisions','production');
+ g.state.weather='clear';g.state.autoWorkEnabled=false;g.vision.fill(2);g.rebuildWalk();const site=pioneerSite(g,cap);assert.ok(site);
+ assert.ok(g.placeBuilding('townhall',site.x,site.z,0));const hall=g.state.buildings.at(-1),crew=g.state.units.filter(u=>u.homeHall===hall.id);assert.ok(crew.length>=2);
+ let i=0;for(;i<9000&&!g.finished(hall);i++){g.state.time+=.2;g.navBudget=30;tickHallPlans(g);if(i%5===0)reviewSitePreparations(g);for(const u of crew)g.workerAI(u,.2);}
+ console.log('finished after',Math.round(i*.2),'s');assert.ok(g.finished(hall),JSON.stringify(crew.map(u=>[u.order,u.workReason,u.buildOrder,Math.round(Math.hypot(u.x-hall.x,u.z-hall.z))])));
 });

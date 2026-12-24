@@ -26,7 +26,7 @@ import {foodInventory,BIRTH_EXTRA_ROUND_PEOPLE} from './pantry';
 import {productionFuelAvailable} from './mealFuel';
 
 export const RIVAL_GROWTH_RULES={baseForageReach:70,extraForageReach:110,headroomBase:1,headroomPerGrowth:2,headroomCap:7,
- sowingCrewShare:.5,sowingPush:260,threshFieldsNeeded:2,maxFloors:2,secondFloorSheaves:96,cerealWorkersPerAdults:4,cerealWorkersMax:4,threshReviewSeconds:30,firstBirthSeconds:60,retrySeconds:45,fullHouseFactor:2.2,tightHouseFactor:1.3} as const;
+ sowingCrewShare:.5,sowingCrewHungry:.34,sowingPush:260,threshFieldsNeeded:2,maxFloors:2,secondFloorSheaves:96,cerealWorkersPerAdults:4,cerealWorkersMax:4,threshReviewSeconds:30,firstBirthSeconds:60,retrySeconds:45,fullHouseFactor:2.2,tightHouseFactor:1.3} as const;
 
 /** Metres around the hall inside which a rival's hands forage, hunt and fish as familiar ground. 70 without a profile. */
 export function rivalForageReach(g:Game,team:number):number{
@@ -72,7 +72,7 @@ export function rivalSowingCrewShort(g:Game,team:number):boolean{
  }
  let adults=0,sowing=0;
  if(unsown)for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)){adults++;if(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm')sowing++;}
- const v=unsown&&sowing<Math.ceil(adults*RIVAL_GROWTH_RULES.sowingCrewShare);
+ const v=unsown&&sowing<Math.ceil(adults*(reserveSeconds(g,team)<90?RIVAL_GROWTH_RULES.sowingCrewHungry:RIVAL_GROWTH_RULES.sowingCrewShare));
  m.set(team,{t:g.state.time,v});return v;
 }
 const floorReviews=new WeakMap<Game,Map<number,number>>();

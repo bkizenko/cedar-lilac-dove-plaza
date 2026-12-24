@@ -191,6 +191,22 @@ export function crop(g: Game, b: Building) {
   if (phase === 3) b.crop.remaining = 0;
   return b.crop;
 }
+/** Finish one field before starting the next, best soil first, and open no more fields than the town has hands to sow: a hundred corners sown feed nobody.
+ *  0 = being sown now, 1 = next, 2 = not this year unless hands are left. Fields left over rest and their soil recovers. Every people alike. */
+const sowingOrder=(g:Game,team:number,buildings:readonly Building[])=>{
+ const year=calendar(g).year,halls=buildings.filter(b=>b.type==='townhall'&&g.finished(b)),towns=new Map<number,Building[]>(),order=new Map<number,number>();
+ const near=(p:{x:number;z:number})=>{let id=-1,d=Infinity;for(const h of halls){const q=(h.x-p.x)**2+(h.z-p.z)**2;if(q<d){d=q;id=h.id;}}return id;};
+ const planted=(b:Building)=>b.crop&&b.crop.year===year?b.crop.planted:0;
+ for(const b of buildings)if(b.type==='farm'&&g.finished(b)&&b.fallowYear!==year&&planted(b)<1){const k=near(b);let l=towns.get(k);if(!l)towns.set(k,l=[]);l.push(b);}
+ if(!towns.size)return order;const hands=new Map<number,number>();
+ for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!isDependent(g,u)){const k=halls.some(h=>h.id===u.homeHall)?u.homeHall!:near(u);hands.set(k,(hands.get(k)??0)+1);}
+ for(const [k,l] of towns){l.sort((a,b)=>planted(b)-planted(a)||(b.fertility??1)-(a.fertility??1)||a.id-b.id);let places=Math.max(2,(hands.get(k)??0)*.6);
+  for(const b of l){order.set(b.id,places>0?planted(b)>0?0:1:2);places-=fieldCrewSlots(b);}}
+ return order;
+};
+const sowingPriority=(order:Map<number,number>,b:Building,reserve:number)=>{const n=order.get(b.id)??2;return reserve<90?[140,110,20][n]:[470,430,140][n];};
+/** next year's bread: while food is short a third of the grown people still sow, and the rest find today's meal */
+const SOWING_CREW_IN_HUNGER=1500;
 export function farmAvailable(g: Game, b: Building) {
   if (b.fallowYear === calendar(g).year) return false;
   const c = crop(g, b),
@@ -571,6 +587,7 @@ export class WorkBoard {
         let sites=finishedOf.get(type);if(!sites){sites=buildings.filter(b=>b.type===type&&g.finished(b));finishedOf.set(type,sites);}
         for(const b of sites)if(Math.hypot(b.x - n.x, b.z - n.z) < r)return true;return false;
       };
+      let sowing:Map<number,number>|null=null;
       let cornerstones:Building[]|null=null; // g.cornerstoneAt without the scan of every building per node (same filter, same order, truthiness only)
       const cornerstoneNear=(x:number,z:number)=>{cornerstones??=g.state.buildings.filter(b=>b.team===t.id&&b.type==="cornerstone"&&g.finished(b));for(const b of cornerstones)if(Math.hypot(b.x-x,b.z-z)<=CORNERSTONE_R)return true;return false;};
       for (const b of buildings) {
@@ -582,7 +599,7 @@ export class WorkBoard {
           continue;
         }
         if (b.type === "farm" && farmAvailable(g, b))
-          add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : phase===0&&b.crop?.planted===0&&reserve>=90?430:reserve<90 ? 100 : 300);
+          add(b, "food", fieldCrewSlots(b), phase === 2 ? 500 : (b.crop?.planted??0)<1 ? sowingPriority(sowing??=sowingOrder(g,t.id,buildings),b,reserve) : reserve<90 ? 100 : 300);
         if (b.type === "dock" && hasFishingGrounds(g,b)) add(b, "food", 2, fishCookable?foodUrgency+65:RAW_FISH_PRIORITY);
         if(b.type==="quarry"&&quarryAvailable(g,b))add(b,"stone",2,Math.max(25,100-t.stone*.35));
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
@@ -863,7 +880,7 @@ export class WorkBoard {
       const sowing=sowPush&&preparingField&&((task.node as Building).crop?.year!==calendar(g).year||((task.node as Building).crop?.planted??0)<1||u.team===0&&((task.node as Building).crop?.tended??0)<1)?RIVAL_GROWTH_RULES.sowingPush:0;
       // Ready-to-eat food and existing carcasses beat slow sowing and raw backlogs.
       const immediate=urgent?task.kind==='wood'&&fuel?650:task.kind==='food'?
-        preparingField?-550:preserving?-350:'kind' in task.node&&task.node.kind==='forage'?250:
+        preparingField?(sowPush?SOWING_CREW_IN_HUNGER:-550):preserving?-350:'kind' in task.node&&task.node.kind==='forage'?250:
         harvestingField&&!rawCerealField(task.node as Building)?280:'species' in task.node&&task.node.hp<=0?230:
         bankFish&&!(emergencyKitchen??=fishCookableForEmergency(g,u.team))?-180:0:0:0;
       // In a shortage compare travel plus processing time before normal work

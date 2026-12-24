@@ -137,7 +137,8 @@ export function canStartReliefField(g:Game){
  if(!s.autoWorkEnabled||!s.fullAutonomy||s.placing||s.founding||s.worldOptions?.flowFieldVersion!==1)return false;
  // Permit a single paid food site alongside unrelated projects. Do not
  // queue over unfinished fields or resume a field manually paused by the player.
- if(capitalWorksites(s,0).some(b=>b.type==='farm'&&(b.build<1||b.plannedCost||b.expansion||b.renovation)))return false;
+ const waiting=capitalWorksites(s,0).filter(b=>b.type==='farm'&&(b.build<1||b.plannedCost||b.expansion||b.renovation));
+ if(waiting.length>2||waiting.some(b=>!b.sitePreparation||s.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds))return false; // one old uncleared field must not stop every new one
  return reserveSeconds(g,0)<STEADY_STATE_FOOD_FLOOR&&(!liveFields(g,0).length||fieldYieldShort(g));
 }
 export function planPlayerFoodField(g:Game){
