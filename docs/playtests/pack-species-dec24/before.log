@@ -1,0 +1,57 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test scripts/pack-species-custody.test.mjs
+
+✖ paid stable training preserves donkey identity, carrying, care and strict saves (8542.439576ms)
+✖ paid stable training preserves ox identity, carrying, care and strict saves (5838.985157ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19732.555968
+
+✖ failing tests:
+
+test at scripts/pack-species-custody.test.mjs:64:3
+✖ paid stable training preserves donkey identity, carrying, care and strict saves (8542.439576ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'goat' !== 'donkey'
+
+      at TestContext.<anonymous> (file://scripts/pack-species-custody.test.mjs:77:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'goat',
+    expected: 'donkey',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/pack-species-custody.test.mjs:64:3
+✖ paid stable training preserves ox identity, carrying, care and strict saves (5838.985157ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'goat' !== 'ox'
+
+      at TestContext.<anonymous> (file://scripts/pack-species-custody.test.mjs:77:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'goat',
+    expected: 'ox',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
