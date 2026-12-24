@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ageFixture,run,saved} from './helpers/age-buildings.mjs';
 import {growOption,orderGrowth,growKinds,dropGrowth} from '../src/game/biggerTaller.ts';
-import {BUILDINGS} from '../src/game/constants.ts';import {watchWorkplaces,growBusyWorkplace,workplaceLoad} from '../src/game/facilityScale.ts';import {planHomeFloor} from '../src/game/autoGrowth.ts';import {TALL_TYPES,TALL} from '../src/game/tallBuildings.ts';import {buildingHousingPlaces} from '../src/game/buildingFabric.ts';import {tierEfficiency} from '../src/game/buildingTraits.ts';import {queueRaise,raiseBlocked,raiseQuote} from '../src/game/forces/buildings.ts';
+import {BUILDINGS} from '../src/game/constants.ts';import {watchWorkplaces,growBusyWorkplace,workplaceLoad} from '../src/game/facilityScale.ts';import {planHomeFloor} from '../src/game/autoGrowth.ts';import {TALL_TYPES,TALL} from '../src/game/tallBuildings.ts';import {buildingHousingPlaces} from '../src/game/buildingFabric.ts';import {tierEfficiency} from '../src/game/buildingTraits.ts';import {reviewStructure,assessStructure} from '../src/game/forces/buildings.ts';
 import {homeStoreys} from '../src/game/buildingFabric.ts';import {storeysOf} from '../src/game/forces/buildings.ts';import {ensureForcesState} from '../src/game/forces/index.ts';
 import {productionSlots} from '../src/game/production.ts';import {enlargeStore} from '../src/game/storePlanning.ts';
 function town(team=0,age=2){const f=ageFixture(team,age,12),{g}=f;ensureForcesState(g.state);const put=(type,x,z)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);g.rebuildWalk();return b;};return{...f,put};}
@@ -49,8 +49,8 @@ test('height comes from the walls: timber three, dressed stone six, a tower hous
  const {g,t,put}=town(0,4),b=put('house',0,70);rich(t);assert.ok(TALL_TYPES.includes('inn')&&!TALL_TYPES.includes('kiln')&&!TALL_TYPES.includes('forge')&&!TALL_TYPES.includes('pen')&&!TALL_TYPES.includes('farm'));
  b.storeys=3;assert.match(growOption(g,b,'taller').why,/stone/);b.faced=true;assert.equal(growOption(g,b,'taller').why,null);b.storeys=6;assert.match(growOption(g,b,'taller').why,/crowded town behind walls/);
  for(let i=0;i<14;i++)put('stonewall',-60+i*4,140);const more=[];for(let i=0;i<8;i++)more.push(put('house',-50+i*12,100));
- const o=growOption(g,b,'taller');assert.equal(o.why,null);assert.ok(o.cost.stone>=60,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
- more[0].faced=true;more[0].storeys=6;assert.match(growOption(g,more[0],'taller').why,/enough/);b.storeys=TALL.towerFloors;assert.match(growOption(g,b,'taller').why,/at most/);
+ const o=growOption(g,b,'taller');assert.equal(o.why,null);reviewStructure(g,b);assert.ok(o.cost.stone>=60,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
+ more[0].faced=true;more[0].storeys=6;assert.match(growOption(g,more[0],'taller').why,/enough/);b.storeys=TALL.towerFloors;assert.notEqual(assessStructure(g,b).kind,'height','thick stone bears it');assert.match(growOption(g,b,'taller').why,/at most/);
  const kiln=put('kiln',40,70);assert.deepEqual(growKinds(g,kiln),['wider','deeper']);
  const shop=put('tailor',-40,70),one=tierEfficiency(shop);shop.storeys=3;assert.equal(productionSlots(shop),4);assert.ok(tierEfficiency(shop)<one,'stairs');assert.deepEqual(saved(g).state.buildings.find(x=>x.id===b.id).storeys,TALL.towerFloors);
 });

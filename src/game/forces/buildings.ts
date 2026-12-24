@@ -64,6 +64,7 @@ const rank=(s:StructureState)=>STRUCTURE_STATES.indexOf(s);
 const r1=(n:number)=>Math.round(n*10)/10;
 const defCost=(type:string):Cost=>(BUILDINGS as Record<string,Cost>)[type]??{};
 
+const WALL_WORD:Record<WallMaterial,string>={wattle:'wattle',timberFrame:'timber frame',rubbleStone:'rubble stone',dressedStone:'dressed stone'};
 /* ---------------- pure tables ---------------- */
 
 /** Wall material from the building's goods: faced stone is dressed, stone-heavy is rubble, light timber is wattle, else timber frame. */
@@ -172,7 +173,7 @@ export function assessStructure(g:Game,b:Building):StructureAssessment{
   if(m<FORCES.structure.sound)take(m,'span',`Clear span ${span} m: the ${ROOF_METHOD_NAMES[cap.method]} roof${braced?' (braced)':''} carries ${r1(metres)} m · to improve: ${spanRemedy(span)} or reinforce`);}
  const f=foundationStress(b,groundSaturated(g));if(f)take(f.saturated?FORCES.mud.saturatedFoundationMargin:R.foundationMargin,'foundation',`${f.cause} · to improve: retrofit the footing`);
  // Preserve previously accepted rebuilds while preventing new unsupported floors.
- const max=Math.max(maxStoreysFor(material),b.type==='house'?receiptFloors(b):0);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${material==='timberFrame'?'timber frame':material} walls (limit ${max})`);
+ const max=Math.max(b.type==='house'&&b.faced?TALL.towerFloors:maxStoreysFor(material),b.type==='house'?receiptFloors(b):0);if(storeys>max)take(ratio(max,storeys),'height',`${storeys} storeys on ${WALL_WORD[material]} walls (limit ${max})`);
  if(storeys>=R.windMinStoreys){const e=exposure(g,b.x,b.z);if(e>=R.windMinExposure){const s=structureWind(g,b.x,b.z),m=windMargin(material,storeys,e,s,braced);
   if(m<FORCES.structure.sound)take(m,'wind',`Gale on an exposed ${storeys*R.storeyHeightMetres} m ${material==='timberFrame'||material==='wattle'?'timber':'stone'} structure · to improve: reinforce, build in stone, or site it in shelter`);}}
  return best;
@@ -284,7 +285,7 @@ export function raiseBlocked(g:Game,id:number,team?:number):string|null{
  const b=g.state.buildings.find(b=>b.id===id),w=workIssue(g,b,team);if(w)return w;
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b!.type))return 'This building cannot be raised';
  const m=wallMaterial(b!),now=storeysOf(b!);let max=maxStoreysFor(m);
- if(b!.type==='house'&&b!.faced&&now>=TALL.houseFloors){const no=towerIssue(g,b!);if(no)return no;max=TALL.towerFloors;}
+ if(b!.type==='house'&&b!.faced&&now>=TALL.houseFloors){const no=towerIssue(g,b!);if(no)return no;if(!floorSafe(g,b!))return 'Storms would shake it down on this open spot';max=TALL.towerFloors;}
  if(now+1>max)return `${m==='wattle'?'Wattle and thatch':m==='timberFrame'?'Timber frame':m==='rubbleStone'?'Rubble stone':'Dressed stone'} walls stand at most ${max} storey${max===1?'':'s'}${m==='timberFrame'||m==='wattle'?': face it in stone to go higher':''}`;
  return null;
 }
