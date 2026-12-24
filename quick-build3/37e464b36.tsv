@@ -1,0 +1,49 @@
+typecheck	ok
+diagw-h345true.test.mjs	FAILED
+diagw-h345true.test.mjs	not ok 1 - hand 345 true
+diagw-h345true.test.mjs	  ---
+diagw-h345true.test.mjs	  duration_ms: 479071.199122
+diagw-h345true.test.mjs	  type: 'test'
+diagw-h345true.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h345true.test.mjs:1:68'
+diagw-h345true.test.mjs	  failureType: 'testCodeFailure'
+diagw-h345true.test.mjs	  error: |-
+diagw-h345true.test.mjs	    Y2.9 pop 16 wood 6:  Palisade laid out: 62 sections, 4 gates · 66 wait for goods auto true
+diagw-h345true.test.mjs	    +200s pop 22 wood 0 done 0/66 {"clearing manned":3,"paid queued":17,"waits wood queued":32,"clearing nobody":12,"waits wood nobody":2}
+diagw-h345true.test.mjs	    +400s pop 21 wood 1 done 3/66 {"clearing manned":6,"paid queued":22,"paid manned":1,"waits wood queued":25,"clearing nobody":7,"waits wood nobody":2}
+diagw-h345true.test.mjs	    +600s pop 21 wood 6 done 17/66 {"paid manned":1,"clearing manned":2,"paid queued":32,"clearing nobody":5,"waits wood queued":2,"waits wood nobody":2}
+diagw-h345true.test.mjs	    +800s pop 21 wood 98 done 33/66 {"clearing nobody":5,"paid manned":1,"paid queued":20,"paid nobody":2}
+diagw-h345true.test.mjs	    +1000s pop 21 wood 95 done 40/66 {"clearing manned":5,"paid queued":14,"paid nobody":2}
+diagw-h345true.test.mjs	    +1200s pop 23 wood 171 done 60/66 {"clearing manned":1}
+diagw-h345true.test.mjs	    +1400s pop 24 wood 141 done 61/66 {}
+diagw-h345false.test.mjs	FAILED
+diagw-h345false.test.mjs	not ok 1 - hand 345 false
+diagw-h345false.test.mjs	  ---
+diagw-h345false.test.mjs	  duration_ms: 485962.251533
+diagw-h345false.test.mjs	  type: 'test'
+diagw-h345false.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h345false.test.mjs:1:68'
+diagw-h345false.test.mjs	  failureType: 'testCodeFailure'
+diagw-h345false.test.mjs	  error: |-
+diagw-h345false.test.mjs	    Y2.9 pop 16 wood 6:  Palisade laid out: 62 sections, 4 gates · 66 wait for goods auto false
+diagw-h345false.test.mjs	    +200s pop 17 wood 3 done 2/66 {"clearing manned":2,"waits wood queued":35,"paid manned":1,"paid queued":12,"clearing nobody":12,"waits wood nobody":2}
+diagw-h345false.test.mjs	    +400s pop 23 wood 0 done 18/66 {"clearing nobody":1,"waits wood queued":21,"paid queued":13,"clearing manned":11,"waits wood nobody":2}
+diagw-h345false.test.mjs	    +600s pop 23 wood 1 done 38/66 {"clearing nobody":10,"waits wood queued":3,"paid manned":1,"paid queued":12,"paid nobody":2}
+diagw-h345false.test.mjs	    +800s pop 23 wood 0 done 53/66 {"clearing nobody":10,"waits wood queued":3}
+diagw-h345false.test.mjs	    +1000s pop 23 wood 0 done 53/66 {"clearing nobody":10,"waits wood queued":3}
+diagw-h345false.test.mjs	    +1200s pop 16 wood 0 done 53/66 {"clearing nobody":1,"waits wood nobody":3}
+diagw-h345false.test.mjs	    +1400s pop 6 wood 0 done 53/66 {"clearing nobody":1,"waits wood nobody":3}
+diagw-h21false.test.mjs	FAILED
+diagw-h21false.test.mjs	not ok 1 - hand 21 false
+diagw-h21false.test.mjs	  ---
+diagw-h21false.test.mjs	  duration_ms: 527989.198511
+diagw-h21false.test.mjs	  type: 'test'
+diagw-h21false.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/diagw-h21false.test.mjs:1:68'
+diagw-h21false.test.mjs	  failureType: 'testCodeFailure'
+diagw-h21false.test.mjs	  error: |-
+diagw-h21false.test.mjs	    Y3.2 pop 19 wood 2:  Palisade laid out: 55 sections, 3 gates · 58 wait for goods auto false
+diagw-h21false.test.mjs	    +200s pop 18 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +400s pop 18 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +600s pop 18 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +800s pop 18 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +1000s pop 17 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +1200s pop 17 wood 0 done 1/58 {"waits wood queued":57}
+diagw-h21false.test.mjs	    +1400s pop 17 wood 0 done 1/58 {"waits wood queued":57}
