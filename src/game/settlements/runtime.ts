@@ -28,6 +28,7 @@ import {rivalProfile} from '../rivalCompetence';
 import {lifeEvent} from '../communities';
 import {ensurePolicy} from '../realm/policy';
 import type {VillageLedger} from '../realm/schema';
+import {writtenHold} from '../eras/writing/index';
 import {adminCapacity,hallLoad,type HallCount} from './capacity';
 import {evaluateHall,stageFor,independenceReady,toTermValues,type HallEvaluation,type HallView,type RealmContext} from './terms';
 import {PROJECT_RULES} from './project';
@@ -84,7 +85,7 @@ function onHallFounded(g:Game,hallId:number){
 /** Realm context for overstretch: the tracked halls (capital and daughters-to-be excluded) against administrative capacity. */
 export function realmContext(g:Game,st:SettlementsState,counts:Map<number,number>):RealmContext{
  const halls:HallCount[]=st.halls.filter(h=>!h.intent&&h.hall!==st.capital).map(h=>({charter:h.charter,residents:counts.get(h.hall)??0}));
- const gov=governanceOf(g,0);return{load:hallLoad(halls),capacity:adminCapacity(activeGovernors(g,0).length,gov.policies.includes('lawCode'))};
+ const gov=governanceOf(g,0);return{load:hallLoad(halls),capacity:adminCapacity(activeGovernors(g,0).length,gov.policies.includes('lawCode'))+writtenHold(g,0)};
 }
 const armedUnit=(u:Unit)=>u.militia||!['worker','leader'].includes(u.type);
 /** HallView from live state (the S1 ledger's input). Pure read apart from the route cache on the record. */

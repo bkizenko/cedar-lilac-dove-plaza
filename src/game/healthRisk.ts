@@ -1,6 +1,7 @@
 /** Illness risk, Vitruvian site health, and visible pregnancy. Pure reads plus two small ticks.
  *  Game tuning, not medicine: risk rises with crowding (people, penned animals), thin drinking water, unhoused
  *  residents and a marshy low site; a dry, slightly raised site near (not in) water lowers it. */
+import {eraIllness} from './eras/hooks';
 import {bathHealth} from './ages/serving';
 import type {Game} from './sim';
 import type {Unit} from './types';
@@ -46,7 +47,7 @@ export function tickIllness(g:Game,dt:number){
  pregnancyNow=g.state.time;
  const R=HEALTH_RULES,s=g.state as any;s.illnessCheckAt??=R.checkSeconds;if(g.state.time<s.illnessCheckAt)return;s.illnessCheckAt=g.state.time+R.checkSeconds;
  for(const tr of g.state.tribes){if(!tr.alive||tr.id===3)continue;
-  const risk=healthRisk(g,tr.id),p=R.baseIllnessPerCheck*bathHealth(g,tr.id)*risk.multiplier*(risk.multiplier>1.3?2:1);if(hash(Math.floor(g.state.time),tr.id)>=p)continue;
+  const risk=healthRisk(g,tr.id),p=R.baseIllnessPerCheck*bathHealth(g,tr.id)*eraIllness(g,tr.id)*risk.multiplier*(risk.multiplier>1.3?2:1);if(hash(Math.floor(g.state.time),tr.id)>=p)continue;
   const pool=g.state.units.filter(u=>u.team===tr.id&&u.hp>0&&u.type!=='leader'&&!u.prisoner&&!u.sickUntil);if(!pool.length)continue;
   const u=pool[Math.floor(hash(Math.floor(g.state.time)+7,tr.id)*pool.length)];
   u.hp=Math.max(1,u.hp-u.maxHp*R.illnessDamage);u.sickUntil=g.state.time+R.illnessSeconds;

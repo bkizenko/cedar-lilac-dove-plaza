@@ -22,6 +22,7 @@ import {emptyDecisions,emptyOutcome,DECISION_LIMITS,HALL_EVENT_CAP,type Decision
 import {STAGES,BREAKAWAY_RULES,pressureOf,stageStep,options as breakawayOptions,pickOption,coerceSucceeds,type Breakaway,type SettlementView} from './breakaways';
 import {foundSocietyFromBreakaway} from './societyBreakaway';
 import {rivalTrustFactor} from './languages/rivalTrust';
+import {writtenDeal} from './eras/writing/index';
 import {rivalPressure} from './settlements/rivals';
 import {noteDepartures,civicLegitimacy,politicsLoss,outpostGrievance,civicEffects} from './societyCivicRuntime';
 import {inherit,inheritGrievance,addHistory,boundTo,kinCloseness,type Agreement,type AgreementKind,type HistoryKind} from './succession';
@@ -296,7 +297,7 @@ export function yearlySocieties(g:Game){
   let carried=0,lapsed=0,strained=0;const notes:string[]=[];
   d.agreements=d.agreements.map(ag=>{
    if((ag.a!==team&&ag.b!==team)||ag.status==='lapsed')return ag;
-   const personal=ag.bound==='person'&&ag.signer.split('|').includes(prev);
+   const personal=ag.bound==='person'&&ag.signer.split('|').includes(prev)&&!writtenDeal(g,ag.a,ag.b);
    const res=inherit(personal?ag:{...ag,bound:'house'},{kin,legitimacy:legit,contested},r.seed,r.year);
    if(res.agreement.status==='lapsed'){lapsed++;notes.push(res.why);}else if(res.agreement.status==='strained'){strained++;carried++;}else carried++;
    return {...ag,status:res.agreement.status,note:res.agreement.status==='lapsed'?res.why:ag.note};
