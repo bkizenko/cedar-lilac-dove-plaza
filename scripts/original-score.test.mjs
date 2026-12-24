@@ -23,7 +23,7 @@ test('defending and attacking have their own music, shared only by Smoke on the 
 });
 test('three different pieces for being attacked and three for the night, and what was taken out is kept but never played',()=>{
  const ids=s=>SCORE.filter(p=>p.scenes.includes(s)).map(p=>p.id);assert.ok(ids('night').length>=3);assert.ok(!ids('night').some(i=>SCORE.find(p=>p.id===i).lively));
- for(const id of['hold-the-wall','night-watch']){assert.ok(fs.existsSync(root+`docs/archive/score/${id}.mp3`));assert.ok(!SCORE.some(p=>p.id===id));}
+ for(const id of['hold-the-wall','night-watch']){assert.ok(fs.existsSync(root+`docs/archive/score/${id}.opus`));assert.ok(!SCORE.some(p=>p.id===id));}
  const licences=fs.readFileSync(root+'THIRD_PARTY_ASSETS.md','utf8');for(const lib of['VCSL','VSCO-2-CE','karoryfer-bigcat.cello','Karoryfer.HorsePulse','dsmolken.double-bass','gogodze-phu-vol-i','body_percussion'])assert.ok(licences.includes(lib),lib);
 });
 test('autumn brings the harvest festival; eerie pieces only on dark-season nights',()=>{

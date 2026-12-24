@@ -1,6 +1,6 @@
 # Hearthwild original score and fighting sounds (updated 2026-12-24)
 
-Original compositions by Claude in `public/audio/score/`, played with the CC0 instrument recordings below. Source: `tools/score/` (`pieces3.py` and `room.py` for pieces made or remade on December 24, `pieces.py` and `pieces2.py` for the earlier ones). Pieces taken out of the game are kept in `docs/archive/score/`.
+Original compositions by Claude in `public/audio/score/`, played with the CC0 instrument recordings below. Source: `tools/score/` (`pieces3.py` and `room.py` for pieces made or remade on December 24, `pieces.py` and `pieces2.py` for the earlier ones). Pieces taken out of the game are kept in `docs/archive/score/` as small copies, in full in git.
 Fighting sounds are `public/audio/sfx/fight.ogg` and `fight.mp3` (the same sounds; the second is for browsers that cannot read the first), built by `tools/sfx/build.py` from the recordings below: cut, pitch-shifted by a few semitones, filtered and laid over each other.
 
 All of these are CC0 1.0 (public domain dedication): free for commercial use, no credit required. Credit is given here with thanks.
