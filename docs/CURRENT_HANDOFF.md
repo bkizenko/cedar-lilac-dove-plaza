@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Gates and saves live on 8126.** [Checks](playtests/gate24-dec24/README.md). Release 2026-12-24T11-22-11-541Z from 13667f5 includes 7de7a0c, kitchen work and keeper reservations. 84 release checks and 25 focused tests passed. All 100 prior scripts and styles retained. Next compare fixed food searches on this build. No owner campaign or Lab access.
+
 **Dec 24 · Kitchen ingredients in source.** [Three maps and late profile](playtests/review24-dec24/README.md). Scheduled meals now skip unaffordable batches before ranking crews. All three full save digests match. Next count food range rejections in settlement.ts WorkBoard.assign and separate moving prey from fixed sites. Preserve cornerstone reach and tie order. Medieval remains live on 8126.
 
 **Dec 24 · Staffing in source.** [Three maps, two longer trials and armed hunter check](playtests/dispatch24-dec24/README.md). The same-step delivery on 7 was a hunter with hides and bones. Rejected the new preference after a hunger loss on -1173128550. Kept the workforce optimisation. At 192.53 s on 42, the previous fish and grain change reduced hunger losses from 14 to 9. Next profile worker and recipe checks in the second 96 s. Medieval stays live on 8126.

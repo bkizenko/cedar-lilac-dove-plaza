@@ -1,0 +1,7 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/hens.ts'))return next(url,context);
+ const source=readFileSync(new URL(url),'utf8').replace('const end=()=>{trips.delete(u);',`const end=()=>{if(u.team===0)console.log('end', g.state.time.toFixed(1),u.id,t.work.toFixed(1),u.order,u.workReason,u.jobLock,u.buildOrder,u.stuckT,hasTaskCommitment(u),u.emergency,u.carry,u.shelterId);trips.delete(u);`);
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

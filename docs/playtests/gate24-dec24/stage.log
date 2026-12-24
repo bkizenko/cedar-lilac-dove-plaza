@@ -1,0 +1,31 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3045 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T11-22-11-541Z/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/autosave.worker-adyjY4Rc.js    3,621.21 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/simulation.worker-BG0QhKNG.js  3,961.45 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/local-play-21v56q5q.css          274.76 kB │ gzip:    52.69 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/saveStore-DXQKfIBb.js              5.37 kB │ gzip:     2.09 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/BattleSandbox-D4dNQy_Z.js          9.53 kB │ gzip:     4.34 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/constants-D7d7WRim.js             24.98 kB │ gzip:     9.70 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/engine-CBLKOzJu.js             1,064.51 kB │ gzip:   357.63 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/local-play-yaVyusYG.js         2,706.61 kB │ gzip:   822.35 kB
+.play/releases/2026-12-24T11-22-11-541Z/static/assets/encounters-5rUrWzw6.js         3,966.33 kB │ gzip: 1,314.45 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.14s
+bundle-smoke: <repo>/.play/releases/2026-12-24T11-22-11-541Z
+  entries: local-play-yaVyusYG.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BG0QhKNG.js: ok
+  worker autosave.worker-adyjY4Rc.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T11-22-11-541Z in 9.3 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

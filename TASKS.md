@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Gates, save repair and hen keepers](docs/playtests/gate24-dec24/README.md) live on 8126 at 13667f5. Update and rollback verified. Next compare V04 work assignments on three maps after the routing change.
+
 [Dec 24 · V04 kitchen ingredients](docs/playtests/review24-dec24/README.md) Full meal admission checks fell from 10,393 to 115 across three maps with matching save digests. In the later 96 s on 42, assignment appeared in 37% of CPU samples. Next measure range rejections in the task list. Source only.
 
 [Dec 24 · V04 staffing](docs/playtests/dispatch24-dec24/README.md) Kitchen staffing examined 67.2% fewer unit entries with three matching full save digests. 41 checks passed. Hunter preference withdrawn after hunger on the third map. Next profile worker and recipe checks after 96 s. Source only.
