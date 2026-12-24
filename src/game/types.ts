@@ -381,7 +381,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   shelterId?: number;
   /** A named, actual dwelling in the resident's current assigned hall. */
   homeDwelling?:import('./settlements/householdHomes').HomeDwelling;
-  visit?: {phase:"outbound"|"waiting"|"return";wait:number;team?:number;wanted?:ResKind;/** brought without asking anything back */gift?:true;/** Unpaid intent; goods stay in their own store until physical loading. */loading?:{offered:ResKind;amount:number;until:number}};
+  visit?: {phase:"outbound"|"waiting"|"return";wait:number;team?:number;wanted?:ResKind;/** Exact offer, carried with the trader. */quote?:TradeDeal;/** brought without asking anything back */gift?:true;/** Unpaid intent; goods stay in their own store until physical loading. */loading?:{offered:ResKind;amount:number;until:number}};
   housingWorkId?:number;
   housingCargo?:import('./housingTypes').HousingCargo;
   housingSkill?:import('./housingTypes').HousingSkill;

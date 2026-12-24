@@ -4,6 +4,10 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 24 · Drawn walls live, first deals in source.** [Results](docs/playtests/deals-dec24/README.md) for e2a9bea on 8126. All 127 release tests passed. The isolated deal page and twelve checks cover one-off goods, counteroffers, delayed reports and ruler dispatch. Nine wider failures reproduce on earlier main. Next, test peace and truce journeys on a small page first. Keep the remaining clauses and wider promise news open.
+
+**Dec 24 · War save fix live and quarry crew fix in source.** [Checks](docs/playtests/hungerreturn-dec24/README.md) for 2d705a6 on 8126 and 50 post-release checks. Auto can leave a returning worker to bring back food. Seed 2007 grew through year 9. Seven historical collapses remain open. Next, deal rules per issue 4.
+
 [Dec 24 · 2007 hidden camp guards](docs/playtests/hunger2007-dec24/README.md) · Live on 8126. Four militia stuck under alarm returned to civilian work on replay. Continue from generated year 7 and check meal deficits. Seven hunger losses still open.
 
 [Dec 24 · Water trips after defense](docs/playtests/waterorders24-dec24/README.md) · Source only. Returning a borrowed weapon now preserves the carrier's unfinished trip. All 75 checks passed. Next, trace the start of the food shortage in 2007. The seven study collapses remain open.

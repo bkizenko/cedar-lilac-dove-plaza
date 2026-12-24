@@ -92,8 +92,8 @@ const EMPTY: HudSnapshot = {
   raidIn: 0,
 };
 
-const BattleSandbox=lazy(()=>import('./BattleSandbox'));
 const BuildSandbox=lazy(()=>import('./BuildSandbox'));
+const BattleSandbox=lazy(()=>import('./BattleSandbox')),HudSandbox=lazy(()=>import('./HudSandbox'));
 
 // Choose before mounting any campaign hooks, including save hydration and autosave.
 export function GameApp({search=typeof window==='undefined'?'':window.location.search}:{search?:string}) {
@@ -102,6 +102,8 @@ export function GameApp({search=typeof window==='undefined'?'':window.location.s
     return <Suspense fallback={<div role="status">Preparing the field…</div>}><BattleSandbox/></Suspense>;
   if(sandbox==='build')
     return <Suspense fallback={<div role="status">Preparing the ground…</div>}><BuildSandbox/></Suspense>;
+  if(sandbox==='hud')
+    return <Suspense fallback={<div role="status">Laying out…</div>}><HudSandbox/></Suspense>;
   return <Campaign/>;
 }
 

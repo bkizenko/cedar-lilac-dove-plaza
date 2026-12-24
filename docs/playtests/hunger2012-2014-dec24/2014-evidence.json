@@ -1,0 +1,60 @@
+{
+  "seed": 2014,
+  "yearSeconds": 600,
+  "start": {
+    "time": 0,
+    "population": 5
+  },
+  "end": {
+    "time": 1252.5,
+    "population": 19,
+    "readyFood": 457.8,
+    "totalFood": 462.4,
+    "reserveSeconds": 673,
+    "waterLiters": 87.2,
+    "villageMouths": 19,
+    "villageExposed": 0,
+    "villageMaxHunger": 0,
+    "awayMaxHunger": 0,
+    "defenders": 0,
+    "foodJobs": 11,
+    "produced": 176,
+    "consumed": 442.9,
+    "spoiled": 32.7
+  },
+  "sampleCount": 72,
+  "finalStrictReloadObserved": false,
+  "lowestReadyFood": {
+    "time": 392.5,
+    "population": 6,
+    "readyFood": 28.1,
+    "totalFood": 28.1,
+    "reserveSeconds": 166.6,
+    "waterLiters": 32.6,
+    "villageMouths": 5,
+    "villageExposed": 0,
+    "villageMaxHunger": 0,
+    "awayMaxHunger": 0,
+    "defenders": 0,
+    "foodJobs": 2,
+    "produced": 0,
+    "consumed": 65.5,
+    "spoiled": 3.1
+  },
+  "firstRisingVillageAdults": null,
+  "windows": {
+    "emptyReadyFood": [],
+    "villageHunger": [],
+    "awayHunger": []
+  },
+  "recordedFatalEvents": [
+    {
+      "cause": "wildlife",
+      "count": 1,
+      "at": 774.399999999997
+    }
+  ],
+  "inferredDeaths": {
+    "other": 1
+  }
+}
