@@ -1,0 +1,11 @@
+scripts/wonder-registry.test.mjs
+scripts/mind-town.test.mjs
+scripts/age6-flint.test.mjs
+scripts/ladder-a.test.mjs
+scripts/ladder-b.test.mjs
+scripts/ladder-d.test.mjs
+scripts/ladder-methods.test.mjs
+scripts/deep-mining.test.mjs
+scripts/mining-discovery.test.mjs
+scripts/quarry-area.test.mjs
+scripts/wonder-founding.test.mjs
