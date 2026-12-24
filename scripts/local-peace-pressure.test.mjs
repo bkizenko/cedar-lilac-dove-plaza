@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {localPeacePressure} from '../src/game/localPeacePressure.ts';
+import {localPeacePressure,LOCAL_PEACE_PRESSURE_RULES} from '../src/game/localPeacePressure.ts';
 import {peaceIssue,tickPeace} from '../src/game/peace.ts';
 import {encodeGame,decodeGame} from '../src/game/persistence.ts';
 
@@ -31,7 +31,16 @@ test('actual direct movement away removes current coercion without deleting alre
  const g=fixture(),force=army(g);tickPeace(g);const id=g.state.diplomaticMessages.find(m=>m.kind==='peaceOffer').id;
  g.clearSelect();for(const u of force)g.selectEntity(u,true);g.issueMove(220,35);
  for(let i=0;i<1200&&localPeacePressure(g,1).observedAttackers;i++){g.state.paused=false;g.step(.1);}
- assert.ok(force.every(u=>u.hp>0));assert.equal(localPeacePressure(g,1).pressure,0);assert.ok(force.every(u=>u.x>38),'the actual ordered bodies have walked away, rather than being deleted or reassigned');assert.ok(g.state.diplomaticMessages.some(m=>m.id===id));assert.match(peaceIssue(g,1,'annexation'),/witnessed military pressure/);
+ const witnesses=g.state.units.filter(u=>u.team===1);
+ assert.equal(witnesses.length,5);
+ assert.equal(localPeacePressure(g,1).pressure,0);
+ assert.ok(force.every(u=>u.hp>0&&g.state.units.includes(u)&&witnesses.every(w=>
+  Math.hypot(u.x-w.x,u.y-w.y,u.z-w.z)>LOCAL_PEACE_PRESSURE_RULES.witnessRadiusMeters)));
+ // A diagonal withdrawal can clear the witness circle before crossing x=38.
+ for(let i=0;i<20&&force.some(u=>u.x<=38);i++)g.step(.1);
+ assert.ok(force.every(u=>u.hp>0&&u.x>38));
+ assert.equal(localPeacePressure(g,1).pressure,0);
+ assert.ok(g.state.diplomaticMessages.some(m=>m.id===id));assert.match(peaceIssue(g,1,'annexation'),/witnessed military pressure/);
 });
 test('unarmed civilians and high remote cliffs do not count as an observed military threat',()=>{
  const g=fixture();for(let i=0;i<30;i++)g.spawnUnit('worker',30,10,0);assert.equal(localPeacePressure(g,1).pressure,0);
