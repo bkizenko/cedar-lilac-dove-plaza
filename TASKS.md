@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Offscreen raids](docs/playtests/arrow24-dec24/README.md) The arrow replaces the icon at the edge. The map tabs no longer cover the count. Next check long cooking trips and local hearth availability across towns.
+
 [Dec 24 · V04 local kitchens](docs/playtests/meal24-dec24/README.md) Ordinary Auto prefers a working kitchen in the delivery town. Three-map cooked output 16 → 28. Hunger deaths unchanged and less cargo on two maps. Next check the offscreen raid arrow and investigate remaining cross-town cooking trips.
 
 [Dec 24 · V04 food searches](docs/playtests/food24-dec24/README.md) retained the faster destination scan. Both rerouting trials increased hunger losses. All 13,495 shared requests matched. Next measure why food arriving on seed 42 produced no ready meals. V04 open.

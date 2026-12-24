@@ -50,10 +50,11 @@
 .hw-pin.is-crit .hw-pin-chip{border-color:var(--hw-bad)}
 .hw-pin-chip svg{width:26px;height:26px}
 .hw-pin:focus-visible .hw-pin-chip{outline:3px solid var(--hw-gold-2);outline-offset:2px}
-.hw-pin-arrow{display:none;position:absolute;left:-13px;top:-13px;width:26px;height:26px;line-height:0;color:var(--hw-text);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+/* The arrow replaces the icon in its slot, keeping the measured label width. */
+.hw-pin-arrow{display:none;flex:none;width:26px;height:26px;transform:rotate(var(--pin-angle,0rad));line-height:0;color:var(--hw-text);filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .hw-pin.is-crit .hw-pin-arrow{color:var(--hw-bad)}.hw-pin:not(.is-crit) .hw-pin-arrow{color:var(--hw-warn)}
 .hw-pin-arrow svg{width:26px;height:26px;stroke-width:3.5}
-.hw-pin.is-edge .hw-pin-ring{display:none}
+.hw-pin.is-edge .hw-pin-ring,.hw-pin.is-edge .hw-pin-chip>svg{display:none}
 .hw-pin.is-edge .hw-pin-chip{transform:translate(-50%,-50%) translate(var(--avoid-x,0px),var(--avoid-y,0px))}
 .hw-pin.is-edge .hw-pin-arrow{display:block}
 
