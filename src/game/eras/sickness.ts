@@ -8,7 +8,7 @@ import {markFatal} from '../losses';
 import {lifeEvent} from '../communities';
 import {bathHealth,hospitalCare} from '../ages/serving';
 import {modernState,MODERN_CAPS,type Outbreak} from './modern';
-export const SICKNESS={check:20,ill:100,weak:.25,/** at most this share of a people dies of one outbreak */most:.3,first:2} as const;
+export const SICKNESS={check:20,ill:100,weak:.25,/** at most this share of a people dies of one outbreak */most:.3,first:3} as const;
 const hash=(a:number,b:number)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x51ed,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);return((h^h>>>13)>>>0)/4294967296;};
 export const sicknessRoll=hash;
 const folkOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&u.type!=='leader');
@@ -31,7 +31,7 @@ export function tickSickness(g:Game){
  for(const o of m.outbreaks){
   const folk=folkOf(g,o.team),had=new Set(o.had),ill=folk.filter(u=>had.has(u.id)&&(u.sickUntil??0)>g.state.time).length,fresh=folk.filter(u=>!had.has(u.id));
   if(!ill||!fresh.length){o.folk=0;continue;}
-  const crowd=Math.max(.6,Math.min(1.5,folk.length/Math.max(1,g.popCap(o.team))));
+  const crowd=Math.max(.8,Math.min(1.5,folk.length/Math.max(1,g.popCap(o.team))));
   o.next+=ill*SICKNESS.check/SICKNESS.ill*o.spread*fresh.length/folk.length*crowd*bathHealth(g,o.team);
   fresh.sort((a,b)=>hash(a.id,o.had.length)-hash(b.id,o.had.length));while(o.next>=1&&fresh.length){o.next--;infect(g,o,fresh.shift()!);}
   o.next=Math.min(1,o.next);

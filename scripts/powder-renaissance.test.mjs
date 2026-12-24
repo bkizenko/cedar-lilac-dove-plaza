@@ -5,7 +5,7 @@ import {work} from './helpers/eras.mjs';
 import {RENAISSANCE_BUILDINGS} from '../src/game/eras/renaissance/table.ts';
 import {ensureFarmDepthState,bankOf} from '../src/game/farmDepth.ts';
 import {productionIssue} from '../src/game/production.ts';
-import {agePeace,serviceLine,planAgeBuilding} from '../src/game/ages/runtime.ts';
+import {agePeace,serviceLine,planAgeBuilding,workAgeBuildings} from '../src/game/ages/runtime.ts';
 import {modernState,modernOf,modernTeam} from '../src/game/eras/modern.ts';
 import {ideasDay} from '../src/game/eras/renaissance/print.ts';
 import {blowUp} from '../src/game/eras/renaissance/powder.ts';
@@ -73,6 +73,10 @@ const need={saltpetreWorks:f=>{f.grow(16);f.add('barracks');},powderMill:f=>{f.a
  mercuryWorks:f=>{f.grow(18);Object.assign(f.t.items,{sulphur:8,charcoal:4,silverLeadOre:14,coins:30});},silverYard:f=>{f.grow(16);Object.assign(f.t.items,{silverLeadOre:14,mercury:2,saltLoaf:2});},
  printShop:f=>{f.grow(20);f.t.iron=20;Object.assign(f.t.items,{paper:8,ink:2});}};
 for(const type of Object.keys(need))test(`a rival builds and works a ${type} when its stores say so`,()=>{rivalBuilds(type,5,f=>{if(type==='saltpetreWorks'){war(f);Object.assign(f.t.items,{straw:20,charcoal:4});f.g.state.livestock=[1,2,3].map(i=>({id:900000+i,team:1,hp:10,maxHp:10,species:'goat',x:0,z:45}));}need[type](f);});});
+test('a rival takes up paid work again after its maker was called away',()=>{
+ const f=ageFixture(1,5),{g,t}=f;f.add('printShop');Object.assign(t.items,{paper:6,ink:1});let p;run(g,120,()=>{workAgeBuildings(g,1);p=g.state.production?.projects.find(p=>p.recipe==='printBooks');return p?.phase==='working';});
+ g.interruptMission(g.state.units.find(u=>u.id===p.actorId));assert.equal(p.phase,'paused');run(g,300,()=>p.phase==='complete');assert.equal(t.items.book,5);
+});
 test('Auto uses the same planner, and nothing is laid out without need',()=>{const f=ageFixture(0,5);f.g.state.autoWorkEnabled=true;assert.equal(planAgeBuilding(f.g,0),null);need.printShop(f);let got;for(let i=0;i<6&&got!=='printShop';i++){got=planAgeBuilding(f.g,0);const b=f.g.state.buildings.at(-1);b.build=1;b.hp=b.maxHp;f.g.rebuildWalk();Object.assign(f.t,{wood:900,stone:600});}assert.equal(got,'printShop');});
 test('fields come before powder in peace; war turns it round',()=>{
  const f=ageFixture(1,5);ensureFarmDepthState(f.g.state);bankOf(f.g.state.farmDepth,1,true).manure=8;f.add('barracks');const c={g:f.g,team:1,pop:20,it:{},lots:{bread:0},iron:0,has:()=>0,done:t=>t==='barracks'},bed=AGE_WORK.saltpetreWorks.find(w=>w.recipe==='workNitreBeds');

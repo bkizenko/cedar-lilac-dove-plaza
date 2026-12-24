@@ -77,4 +77,4 @@ const need={cottonMill:f=>{f.grow(24);f.t.iron=30;Object.assign(f.t.items,{steam
  workersHall:f=>{f.grow(18);f.t.items.coins=20;strike(f.g,f.team);},drainWorks:f=>{f.grow(DRAINS.bear+30);f.t.iron=30;f.t.food=9000;f.t.foodLots={provisions:9000};f.t.items.brick=24;}};
 for(const type of Object.keys(need))test(`a rival builds and works a ${type} when its need is there`,()=>{rivalBuilds(type,6,f=>{f.g.state.ladderE=1;need[type](f);});});
 test('saves keep pits, strikes and outbreaks',()=>{const f=fixture(0),{g}=f;for(const type of [...TYPES,'coalPit'])f.add(type);const pit=g.state.buildings.at(-1);modernState(g.state).pits[pit.id]=.6;strike(g,0);startOutbreak(g,0,{strain:'flux:2',name:'Cholera',spread:1,kills:0});
- const r=saved(g);assert.equal(pitWater(r,pit.id),.6);assert.ok(onStrike(r,0));assert.equal(outbreakIn(r,0).had.length,2);});
+ const r=saved(g);assert.equal(pitWater(r,pit.id),.6);assert.ok(onStrike(r,0));assert.equal(outbreakIn(r,0).had.length,3);});

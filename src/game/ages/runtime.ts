@@ -4,7 +4,7 @@
 import type {Game} from '../sim';
 import type {Building,GameState,Unit} from '../types';
 import {registerProductionPracticeHook,registerStateSanitizer,registerStorageLossModifier,registerTickHook} from '../extensions';
-import {beginProduction,productionIssue,type ProductionRecipe} from '../production';
+import {beginProduction,productionIssue,resumeProduction,type ProductionRecipe} from '../production';
 import {buildingCost} from '../construction';
 import {buildingEraIssue} from '../methodGates';
 import {isDependent,reserveSeconds} from '../settlement';
@@ -170,11 +170,11 @@ export type Batch={recipe:AgeRecipe;want:Need};
 const bare=(c:Look,...tools:string[])=>tools.reduce((n,k)=>n+(c.it[k]??0),0);
 /** Nails and tools leave the last charcoal to an armoury that still has swords to forge. */
 const coalFree=(c:Look)=>!(c.has('armoury')&&swords(c)<soldiersWanted(c))||(c.it.charcoal??0)>=5;
-/** A great load of ore waits for the blast forge, also while it is being raised, unless iron has run out. Per building, the batches it may start, the most useful first. */
+/** A great load of ore waits for the blast forge, also while it is being raised. Per building, the batches it may start, the most useful first. */
 export const AGE_WORK:Record<AgeBldType,Batch[]>={
  tabletHouse:[{recipe:'keepAccounts',want:c=>termLeft(c.g.state,'accounts:'+c.team)<20&&memoryLoad(c.g,c.team)>WRITING.seals},{recipe:'writeLetters',want:c=>termLeft(c.g.state,'letters:'+c.team)<20&&c.has('townhall')>1},{recipe:'copyTablet',want:c=>(c.it.tablet??0)<1&&(c.it.book??0)<1}],
  pumpHouse:[{recipe:'pumpMine',want:c=>c.g.state.buildings.some(b=>b.team===c.team&&b.type==='pumpHouse'&&termLeft(c.g.state,'pump:'+b.id)<20)}],
- bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!((c.done('blastForge')||c.has('blastForge')>0&&c.iron>=6)&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
+ bloomery:[{recipe:'forgeBlooms',want:c=>c.iron<60+c.pop*2},{recipe:'smeltBlooms',want:c=>!(c.has('blastForge')>0&&(c.it.ironOre??0)>=40)&&(c.it.ironBloom??0)<24&&c.iron<60+c.pop*2}],
  smithy:[{recipe:'forgeSpearheads',want:c=>c.iron>=12&&swords(c)+(c.g.tribe(c.team).spears||0)<Math.ceil(c.pop/(threatened(c)?2:4))},{recipe:'forgeNails',want:c=>(c.it.nails??0)<R.nailsPerBuilding*2&&coalFree(c)},{recipe:'forgeAxes',want:c=>bare(c,'ironAxe')<2&&c.iron>=8&&coalFree(c)},{recipe:'forgePicks',want:c=>bare(c,'ironPick')<2&&c.iron>=8&&coalFree(c)}],
  saltworks:[{recipe:'saltFish',want:()=>true},{recipe:'saltMeat',want:()=>true},{recipe:'boilBrinePans',want:c=>(c.it.saltLoaf??0)<16},{recipe:'boilSaltPans',want:c=>(c.it.saltLoaf??0)<6&&(c.g.tribe(c.team).wood||0)>=AGE_PLAN.woodLeft}],
  wheelwright:[{recipe:'shoeCarts',want:c=>haulers(c)>0}],
@@ -221,6 +221,12 @@ export function workAgeBuildings(g:Game,team:number):ProductionRecipe|null{
  const last=new Map<number,number>();for(const p of g.state.production?.projects??[])if(p.team===team)last.set(p.workplace,Math.max(last.get(p.workplace)??0,p.id));
  sites.sort((a,b)=>short(a)-short(b)||(last.get(a.id)??0)-(last.get(b.id)??0)); // a half-minute's service for the whole town comes before a long batch; then whoever waited longest, so one busy shop never starves another of hands and iron
  if(jobs.filter(p=>sites.some(b=>b.id===p.workplace)).length>=Math.max(1,Math.floor(c.pop/AGE_PLAN.adultsPerHand)))return null;
+ // paid work somebody was called away from is taken up again before anything new (the player's goes through batchOrders.ts)
+ if(team!==0)for(const p of jobs){
+  if(p.phase!=='paused'&&p.phase!=='stored'||p.pauseCause==='manual')continue;const b=sites.find(b=>b.id===p.workplace);if(!b)continue;
+  const hands=p.actorId!==null?[p.actorId]:g.state.units.filter(u=>spare(g,u,team)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,4).map(u=>u.id);
+  if(hands.some(id=>resumeProduction(g,p.id,id)))return p.recipe;
+ }
  for(const b of sites)for(const {recipe,want} of AGE_WORK[b.type as AgeBldType]){
   if(isAgeService(recipe)&&((b.service?.until??0)>g.state.time+20||jobs.some(p=>p.workplace===b.id)))continue;
   if(jobs.some(p=>p.workplace===b.id&&p.recipe===recipe)||!want(c))continue;

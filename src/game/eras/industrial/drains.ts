@@ -4,7 +4,7 @@ import {registerCounterReader,registerProductionPracticeHook,registerTickHook} f
 import {noteFor} from '../seams';
 import {modernOf,modernTeam} from '../modern';
 import {sicknessRoll,startOutbreak} from '../sickness';
-export const DRAINS={/** people a town's ground can bear */bear:70,/** and with water piped from afar */piped:35,serves:30,full:70,foul:.6,check:120,chance:.12,spread:1.7,kills:.14} as const;
+export const DRAINS={/** people a town's ground can bear */bear:70,/** and with water piped from afar */piped:35,serves:30,full:70,foul:.6,check:120,chance:.12,spread:2,kills:.14} as const;
 const kept=new WeakMap<Game,Map<number,{at:number;v:number}>>();
 /** 0 clean, 1 as foul as it gets: people beyond what ground, pipes and drains can bear, in the most crowded town. */
 export function filth(g:Game,team:number):number{

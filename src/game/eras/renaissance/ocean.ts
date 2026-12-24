@@ -7,7 +7,7 @@ import {serviceOn} from '../../ages/serving';
 import {modernState} from '../modern';
 import {seasonedTo,startOutbreak} from '../sickness';
 export type {Province};
-export const OCEAN={/** people and beasts that breed a sickness */folk:30,beasts:6,/** metres between halls that count as another world */far:450,spread:1.9,kills:.16,check:15} as const;
+export const OCEAN={/** people and beasts that breed a sickness */folk:30,beasts:6,/** metres between halls that count as another world */far:450,/** nobody here has met it before */spread:2.6,kills:.16,check:15} as const;
 export const breedsSickness=(g:Game,team:number)=>g.popNow(team)>=OCEAN.folk&&(g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length>=OCEAN.beasts;
 /** A ship of `from` has traded in the harbour of `to`, or the other way round: both crews mixed. */
 export function crewsMeet(g:Game,a:number,b:number){
