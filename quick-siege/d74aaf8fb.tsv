@@ -1,0 +1,136 @@
+typecheck	ok
+siege-means.test.mjs	FAILED
+siege-means.test.mjs	not ok 1 - scripts/siege-means.test.mjs
+siege-means.test.mjs	  ---
+siege-means.test.mjs	  duration_ms: 2828.611303
+siege-means.test.mjs	  type: 'test'
+siege-means.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:1:1'
+siege-means.test.mjs	  failureType: 'testCodeFailure'
+siege-means.test.mjs	  exitCode: 1
+siege-means.test.mjs	  signal: ~
+siege-means.test.mjs	  error: 'test failed'
+siege-means.test.mjs	  code: 'ERR_TEST_FAILURE'
+siege-means.test.mjs	  ...
+siege-means.test.mjs	1..1
+siege-means.test.mjs	# tests 1
+siege-means.test.mjs	# suites 0
+siege-means.test.mjs	# pass 0
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 1 - an open town: the host stays together on the road, storms and takes it, and the war ends in peace
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 4208.741969
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:17:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'declared withdrawn'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:19:133)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	--
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 4677.982522
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: |-
+campaign-host.test.mjs	    The expression evaluated to a falsy value:
+campaign-host.test.mjs	    
+campaign-host.test.mjs	      assert.ok(seen.includes('siege/halt'))
+campaign-host.test.mjs	    
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	--
+campaign-host.test.mjs	not ok 4 - a march survives saving and loading, and a war that is over frees everyone
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 7586.450217
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:29:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: |-
+campaign-host.test.mjs	    The expression evaluated to a falsy value:
+campaign-host.test.mjs	    
+campaign-host.test.mjs	      assert.ok(r.state.units.some(u=>u.host===c.id))
+campaign-host.test.mjs	    
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+siege2.test.mjs	ok	# pass 6
+siege-default.test.mjs	FAILED
+siege-default.test.mjs	not ok 1 - default game state is bit-identical to origin/main (seeded hash)
+siege-default.test.mjs	  ---
+siege-default.test.mjs	  duration_ms: 13432.865391
+siege-default.test.mjs	  type: 'test'
+siege-default.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-default.test.mjs:7:1'
+siege-default.test.mjs	  failureType: 'testCodeFailure'
+siege-default.test.mjs	  error: |-
+siege-default.test.mjs	    Expected values to be strictly equal:
+siege-default.test.mjs	    + actual - expected
+siege-default.test.mjs	    
+siege-default.test.mjs	    + '8eb4fc135812646c'
+siege-default.test.mjs	    - '9e4bd2eb0d272549'
+siege-default.test.mjs	    
+siege-default.test.mjs	  code: 'ERR_ASSERTION'
+siege-default.test.mjs	  name: 'AssertionError'
+siege.test.mjs	FAILED
+siege.test.mjs	not ok 6 - a ram crews up, walks the real ground, breaks a wall, records a breach and credits a cult quest once
+siege.test.mjs	  ---
+siege.test.mjs	  duration_ms: 5588.855989
+siege.test.mjs	  type: 'test'
+siege.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege.test.mjs:85:1'
+siege.test.mjs	  failureType: 'testCodeFailure'
+siege.test.mjs	  error: |-
+siege.test.mjs	    The expression evaluated to a falsy value:
+siege.test.mjs	    
+siege.test.mjs	      assert.ok(rec&&rec.credited&&rec.questId===1&&rec.cult)
+siege.test.mjs	    
+siege.test.mjs	  code: 'ERR_ASSERTION'
+siege.test.mjs	  name: 'AssertionError'
+siege.test.mjs	  expected: true
+siege.test.mjs	  operator: '=='
+rival-siege.test.mjs	ok	# pass 2
+rival-war-goals.test.mjs	ok	# pass 2
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.325415
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+rival-competence.test.mjs	ok	# pass 11
+battle.test.mjs	ok	# pass 12
+rival-invasion.test.mjs	ok	# pass 13
+town-war.test.mjs	ok	# pass 12
+tmp-follow.test.mjs	FAILED
+tmp-follow.test.mjs	not ok 1 - all
+tmp-follow.test.mjs	  ---
+tmp-follow.test.mjs	  duration_ms: 697034.223577
+tmp-follow.test.mjs	  type: 'test'
+tmp-follow.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tmp-follow.test.mjs:5:1'
+tmp-follow.test.mjs	  failureType: 'testCodeFailure'
+tmp-follow.test.mjs	  error: 'm-2019-2002.json.gz {"team":4,"target":2,"survey":{"power":10.969999999999999,"armed":3,"at":3547.2999999998287}} ~~ 0 marching/ 22/22 d 52,103,206 {"attackmove":12,"attack":8,"move":2} them 25/25 armed 3  ~~ 20 marching/march 21/22 d 45,74,178 {"attackmove":4,"move":4,"rout":6,"attack":5,"wd":1,"hold":1} them 25/25 armed 3  ~~ 40 marching/march 21/22 d 72,113,196 {"rout":9,"attack":6,"wd":4,"attackmove":1,"hold":1} them 25/25 armed 3  ~~ 60 marching/march 21/22 d 77,116,251 {"attack":6,"attackmove":4,"wd":7,"move":3,"hold":1} them 25/25 armed 3  ~~ 80 marching/march 21/22 d 49,76,375 {"move":10,"wd":7,"hold":4} them 25/25 armed 3  ~~ 100 marching/march 21/22 d 16,42,385 {"move":9,"wd":7,"attack":3,"hold":2} them 24/25 armed 2  ~~~~ m-2048-2002.json.gz {"team":4,"target":2,"survey":{"power":9.751790610678412,"armed":0,"at":4203.283333333211}} ~~ 0 marching/march 30/31 d 123,185,351 {"attack":8,"gather":2,"move":2,"rout":1,"hold":6,"attackmove":10,"wd":1} them 45/45 armed 7  ~~ 20 marching/march 30/31 d 96,145,370 {"attackmove":24,"wd":2,"move":1,"attack":3} them 45/45 armed 7  ~~ 40 marching/march 30/31 d 83,112,350 {"attackmove":27,"wd":1,"rout":1,"move":1} them 45/45 armed 8  ~~~~ m-2048-2004.json.gz {"team":4,"target":0,"survey":{"power":14.775769434713295,"armed":3,"at":3776.0999999998157}} ~~ 0 marching/ 32/32 d 71,255,366 {"attackmove":28,"attack":4} them 52/52 armed 10  ~~ 20 marching/march 31/32 d 47,288,426 {"attackmove":30,"rout":1} them 52/52 armed 7  ~~ 40 marching/march 31/32 d 149,326,430 {"attackmove":29,"wd":1,"attack":1} them 52/52 armed 7  ~~~~ m-2048-2019.json.gz {"team":4,"target":1,"survey":{"power":7.337600000000002,"armed":3,"at":4154.216666666505}} ~~ 0 marching/ 37/38 d 83,116,184 {"attackmove":15,"idle":3,"attack":12,"move":3,"wd":4} them 18/18 armed 6  ~~ 20 marching/march 37/38 d 55,146,212 {"attackmove":22,"attack":8,"wd":7} them 18/18 armed 6  ~~ 40 marching/march 36/38 d 59,168,253 {"attackmove":23,"rout":7,"wd":6} them 18/18 armed 6  ~~ 60 marching/march 36/38 d 80,165,271 {"attackmove":26,"idle":1,"rout":3,"wd":6} them 18/18 armed 6  ~~ 80 marching/march 35/38 d 97,164,272 {"attackmove":26,"idle":3,"rout":1,"wd":4,"gather":1} them 18/18 armed 6  ~~ 100 marching/march 35/38 d 64,164,268 {"attackmove":28,"move":2,"gather":1,"rout":1,"wd":3} them 18/18 armed 6  ~~~~ m-2103-2006.json.gz {"team":1,"target":0,"survey":{"power":6.860000000000002,"armed":0,"at":2363.0999999999003}} ~~ 0 marching/ 22/22 d 56,293,334 {"attackmove":18,"attack":4} them 21/21 armed 6  ~~ 20 marching/march 22/22 d 114,258,366 {"attackmove":21,"wd":1} them 21/21 armed 0  ~~ 40 marching/march 22/22 d 165,254,380 {"idle":1,"gather":2,"attackmove":18,"build":1} them 21/21 armed 6  ~~ 60 marching/march 22/22 d 171,255,374 {"idle":2,"attackmove":19,"build":1} them 21/21 armed 1  ~~ 80 marching/march 22/22 d 187,255,378 {"idle":2,"attackmove":17,"build":1,"gather":2} them 21/21 armed 1  ~~ 100 marching/march 22/22 d 214,249,363 {"attackmove":20,"gather":2} them 21/21 armed 1  ~~ 120 marching/march 22/22 d 222,228,365 {"attackmove":14,"idle":5,"gather":3} them 21/21 armed 1  ~~ 140 marching/march 22/22 d 204,208,310 {"idle":5,"gather":3,"attackmove":14} them 21/21 armed 1  ~~ 160 marching/march 22/22 d 170,177,282 {"attackmove":22} them 21/21 armed 1  ~~~~ m-2103-2019.json.gz {"team":2,"target":1,"survey":{"power":4.658572785195309,"armed":2,"at":1899.0999999999265}} ~~ 0 marching/ 8/8 d 65,233,316 {"attackmove":7,"attack":1} them 17/17 armed 12  ~~ 20 marching/march 8/8 d 73,218,297 {"gather":1,"attackmove":6,"rout":1} them 17/17 armed 12  ~~ 40 marching/march 7/8 d 190,193,218 {"gather":1,"attackmove":6} them 17/17 armed 11  ~~ 60 marching/march 7/8 d 167,169,181 {"attackmove":4,"idle":1,"hold":1,"gather":1} them 17/17 armed 11  ~~ 80 marching/march 7/8 d 132,136,144 {"attackmove":7} them 17/17 armed 11  ~~ 100 marching/march 7/8 d 85,90,99 {"idle":3,"attackmove":4} them 17/17 armed 11  ~~ 120 marching/march 7/8 d 99,103,146 {"wd":1,"move":3,"gather":1,"attackmove":2} them 17/17 armed 11  ~~ 140 marching/march 7/8 d 118,125,241 {"wd":1,"move":5,"gather":1} them 17/17 armed 11  ~~ 160 marching/march 7/8 d 145,152,320 {"wd":1,"attackmove":4,"idle":1,"move":1} them 17/17 armed 11  ~~ 180 marching/march 7/8 d 172,177,322 {"gather":2,"idle":1,"move":4} them 17/17 armed 11  ~~ 200 marching/march 7/8 d 189,193,322 {"gather":1,"attackmove":1,"move":5} them 17/17 armed 11  ~~~~ m-2103-2020.json.gz {"team":2,"target":0,"survey":{"power":8.741842817982901,"armed":5,"at":2420.1666666665637}} ~~ 0 marching/ 25/26 d 106,181,327 {"attack":3,"wd":2,"attackmove":20} them 19/19 armed 6  ~~ 20 marching/march 25/26 d 69,198,355 {"attackmove":22,"idle":2,"attack":1} them 19/19 armed 7  ~~ 40 marching/march 25/26 d 135,209,329 {"attackmove":24,"wd":1} them 19/19 armed 6  ~~ 60 marching/march 25/26 d 166,245,313 {"attackmove":24,"wd":1} them 19/19 armed 7  ~~ 80 marching/march 25/26 d 179,246,348 {"attackmove":23,"wd":1,"attack":1} them 19/19 armed 7  ~~ 100 marching/march 25/26 d 164,240,364 {"attackmove":24,"wd":1} them 19/19 armed 7  ~~ 120 marching/march 25/26 d 163,265,366 {"attackmove":21,"idle":4} them 19/19 armed 7  ~~~~ m-2103-2021.json.gz {"team":2,"target":1,"survey":{"power":6.426079999999954,"armed":2,"at":1719.3666666666034}} ~~ 0 marching/ 12/12 d 71,74,444 {"attack":10,"gather":1,"move":1} them 35/35 armed 14  ~~ 20 marching/march 12/12 d 62,71,444 {"idle":1,"build":1,"attack":7,"wd":1,"return":1,"rout":1} them 35/35 armed 14  ~~ 40 marching/march 12/12 d 45,151,462 {"gather":2,"attack":5,"wd":3,"return":1,"idle":1} them 35/35 armed 14  ~~ 60 marching/march 12/12 d 44,163,443 {"attackmove":2,"rout":1,"wd":3,"move":3,"return":1,"attack":2} them 33/35 armed 13  ~~ 80 marching/march 12/12 d 44,196,420 {"attackmove":3,"wd":3,"gather":1,"attack":4,"return":1} them 33/35 armed 13  ~~ 100 siege/halt 11/12 d 56,312,455 {"move":4,"wd":2,"gather":2,"idle":1,"return":1,"attack":1} them 33/35 armed 13  ~~ 120 siege/storm 11/12 d 60,310,432 {"attackmove":6,"wd":2,"idle":1,"gather":1,"return":1} them 33/35 armed 13  ~~ 140 siege/storm 11/12 d 128,360,424 {"wd":3,"attackmove":8} them 33/35 armed 13  ~~ 160 siege/storm 11/12 d 107,360,430 {"build":1,"attackmove":8,"gather":1,"wd":1} them 33/35 armed 13  ~~ 180 siege/storm 11/12 d 54,331,423 {"build":1,"attack":1,"attackmove":8,"wd":1} them 33/35 armed 13  ~~~~ m-2103-2025.json.gz {"team":4,"target":2,"survey":{"power":4.513858864014107,"armed":11,"at":1998.2999999999208}} ~~ 0 marching/ 36/36 d 63,76,218 {"attackmove":29,"build":3,"attack":2,"move":2} them 16/16 armed 13  ~~ 20 marching/march 36/36 d 34,84,225 {"attackmove":30,"attack":2,"idle":1,"gather":2,"move":1} them 16/16 armed 13  ~~ 40 marching/march 36/36 d 33,87,223 {"idle":3,"attackmove":27,"gather":3,"attack":2,"hold":1} them 16/16 armed 13  ~~ 50 withdrawn/march 36/36 d 33,90,223 {"move":36} them 16/16 armed 13 Peace was made'
+tmp-follow.test.mjs	  code: 'ERR_TEST_FAILURE'
+tmp-follow.test.mjs	  stack: |-
+tmp-follow.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/tmp-follow.test.mjs:14:8)
+tmp-follow.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+tmp-follow.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+tmp-follow.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+tmp-follow.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+tmp-follow.test.mjs	  ...
