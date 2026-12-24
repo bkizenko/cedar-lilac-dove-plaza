@@ -86,6 +86,7 @@ import {enableCommanders,tickCommanders} from './commanders';
 import {tickNaval,navalIndependentFood} from './navalFleet';
 import {pauseNavalWork,navalWorkerCommitted} from './navalPorts';
 import {reviewRivalGovernment} from './rivalGovernment';
+import {cancelHenTrip} from './henTrips';
 import {tickHens,henTripAI,henLoad,collectHens,henReport} from './hens';
 import {tickSnares,collectSnare,snareReady,snareMeat} from './snares';
 import {tickWillingMigrants} from './willingMigrants';
@@ -2346,6 +2347,7 @@ export class Game {
   }
 
   interruptMission(u:Unit,reason?:'defense-return') {
+    cancelHenTrip(u,this.state.time);
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
     delete u.playerTactical;delete u.withdraw;delete u.townGoal;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
@@ -7008,6 +7010,7 @@ export class Game {
         }
         phases?.mark('people');
         beginPrisonerGuardQueries(this);beginBuildingQueries(this);beginDefenseNeighbors(this);beginSharedRoutes(this);
+        this.workBoard.beginResidentTurns();
         for (const u of this.state.units) {
           if(u.draftCartOrder||u.draftCartPartner)draftCartAI(this,u,0);
           if(u.packPastureOrder)packPastureAI(this,u,0);
@@ -7096,6 +7099,7 @@ export class Game {
             updateDefenseNeighbors(this,u);
           }
         }
+        this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         phases?.mark('combat');
         tickRivalActivity(this);
@@ -7223,6 +7227,7 @@ export class Game {
         this.checkVictory();
         if(this.state.ended)recordCampaign(this);
       } catch (err) {
+        this.workBoard.endResidentTurns();
         endPrisonerGuardQueries(this);endBuildingQueries(this);endDefenseNeighbors(this);endSharedRoutes(this);
         this.reportSimulationError("world",err);
       }

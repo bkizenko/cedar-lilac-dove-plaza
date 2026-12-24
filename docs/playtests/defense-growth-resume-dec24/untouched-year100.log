@@ -1,0 +1,29 @@
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+✖ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (10469.473048ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13243.751181
+
+✖ failing tests:
+
+test at scripts/year100-witness.test.mjs:32:1
+✖ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (10469.473048ms)
+  AssertionError [ERR_ASSERTION]: actual native progression
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-growth-resume/scripts/year100-witness.test.mjs:36:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

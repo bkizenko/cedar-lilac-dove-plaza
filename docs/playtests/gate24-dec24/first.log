@@ -1,0 +1,270 @@
+TAP version 13
+# 40 steps, changes 1 reopened after threat expired
+# (node:67684) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic gates ignore civilians and envoys and hold through a pacing attacker
+ok 1 - automatic gates ignore civilians and envoys and hold through a pacing attacker
+  ---
+  duration_ms: 1626.744291
+  type: 'test'
+  ...
+# Subtest: closing a gate invalidates crossing routes and retains unrelated paths
+ok 2 - closing a gate invalidates crossing routes and retains unrelated paths
+  ---
+  duration_ms: 1727.637
+  type: 'test'
+  ...
+# Subtest: surplus maker notes repair on save and on old village load without minting goods
+ok 3 - surplus maker notes repair on save and on old village load without minting goods
+  ---
+  duration_ms: 4400.720792
+  type: 'test'
+  ...
+# (node:67721) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two valid cultural catalogues merge without clipping, inventing goods, or rebranding historic maker styles
+ok 4 - two valid cultural catalogues merge without clipping, inventing goods, or rebranding historic maker styles
+  ---
+  duration_ms: 1836.520584
+  type: 'test'
+  ...
+# Subtest: empty stale freshness metadata cannot age newly joined goods and real mixed lots retain the oldest actual age
+ok 5 - empty stale freshness metadata cannot age newly joined goods and real mixed lots retain the oldest actual age
+  ---
+  duration_ms: 4763.996584
+  type: 'test'
+  ...
+# Subtest: transitive1→2→0 custody preserves original paid owner and deduplicates actual base-cache places; destruction removes only capacity
+ok 6 - transitive1→2→0 custody preserves original paid owner and deduplicates actual base-cache places; destruction removes only capacity
+  ---
+  duration_ms: 1532.998709
+  type: 'test'
+  ...
+# (node:67739) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all four facings rotate the actual passage vector, preserve the4m footprint and legacy north
+ok 7 - all four facings rotate the actual passage vector, preserve the4m footprint and legacy north
+  ---
+  duration_ms: 0.996792
+  type: 'test'
+  ...
+# Subtest: timber, stone and mixed wall gaps snap correctly on both axes without replacing paid structures
+ok 8 - timber, stone and mixed wall gaps snap correctly on both axes without replacing paid structures
+  ---
+  duration_ms: 1.290834
+  type: 'test'
+  ...
+# Subtest: snapping respects team, real endpoints and player-facing choice; no invented wall connector
+ok 9 - snapping respects team, real endpoints and player-facing choice; no invented wall connector
+  ---
+  duration_ms: 0.170667
+  type: 'test'
+  ...
+# Subtest: wall lines attach to the correct gate ports in all facings and remain edge joined through turns
+ok 10 - wall lines attach to the correct gate ports in all facings and remain edge joined through turns
+  ---
+  duration_ms: 0.489167
+  type: 'test'
+  ...
+# Subtest: gate leaf has a visible front brace/latch in every rotated kit, within the original footprint
+ok 11 - gate leaf has a visible front brace/latch in every rotated kit, within the original footprint
+  ---
+  duration_ms: 4.039375
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.gateFacing!==undefined&&![north,east,south,west].includes(b.gateFacing…
+# (node:67740) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+ok 12 - real gate projects pay once, save all four facings and keep a plan direction without rotating older gates
+  ---
+  duration_ms: 3742.232541
+  type: 'test'
+  ...
+# Subtest: all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+not ok 13 - all rendered frame/leaf parts use saved yaw; cached ghost rotation stays in parity and open leaf hides
+  ---
+  duration_ms: 1053.00125
+  type: 'test'
+  location: '<repo>/scripts/gate-integration.test.mjs:13:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'clear')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    WorldView.syncBuildings (file://<repo>/src/scene/world.ts:2175:27)
+    TestContext.<anonymous> (file://<repo>/scripts/gate-integration.test.mjs:13:246)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Engine preview and commit share exact snapped gate and wall positions
+not ok 14 - Engine preview and commit share exact snapped gate and wall positions
+  ---
+  duration_ms: 1114.307292
+  type: 'test'
+  location: '<repo>/scripts/gate-integration.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   {
+    -     x: 4,
+    -     z: 0
+    -   },
+    -   {
+    -     x: 8,
+    -     z: 0
+    -   },
+    -   {
+    -     x: 8,
+    -     z: 4
+    -   },
+    -   {
+    -     x: 12,
+    -     z: 4
+    -   },
+    -   {
+    -     x: 12,
+    -     z: 8
+    -   },
+    -   {
+    -     x: 16,
+    -     z: 8
+    -   }
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      x: 4
+      z: 0
+    1:
+      x: 8
+      z: 0
+    2:
+      x: 8
+      z: 4
+    3:
+      x: 12
+      z: 4
+    4:
+      x: 12
+      z: 8
+    5:
+      x: 16
+      z: 8
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/gate-integration.test.mjs:14:1014)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:67786) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open gate: a unit inside the ring walks out through the gate with no teleport
+ok 15 - open gate: a unit inside the ring walks out through the gate with no teleport
+  ---
+  duration_ms: 4543.675416
+  type: 'test'
+  ...
+# Subtest: closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+ok 16 - closed gate: a unit inside stays enclosed; no wall is crossed and nothing teleports
+  ---
+  duration_ms: 2997.918625
+  type: 'test'
+  ...
+# (node:67804) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: passive exposure predicts pickup labor without inventing an occupied maker or hands-on drying work
+ok 17 - passive exposure predicts pickup labor without inventing an occupied maker or hands-on drying work
+  ---
+  duration_ms: 1197.965541
+  type: 'test'
+  ...
+# Subtest: actual clay task contributes remaining digging and travel, while paused work is excluded and reports do not mutate it
+ok 18 - actual clay task contributes remaining digging and travel, while paused work is excluded and reports do not mutate it
+  ---
+  duration_ms: 940.506459
+  type: 'test'
+  ...
+# Subtest: equipped water vessel forecast uses the real sixteen-second fill and thirty-two-litre incoming trip
+ok 19 - equipped water vessel forecast uses the real sixteen-second fill and thirty-two-litre incoming trip
+  ---
+  duration_ms: 679.89525
+  type: 'test'
+  ...
+# Subtest: larger herds increase care and winter feed hauling, and each assigned keeper owns real capacity
+ok 20 - larger herds increase care and winter feed hauling, and each assigned keeper owns real capacity
+  ---
+  duration_ms: 673.592625
+  type: 'test'
+  ...
+# POTTERY_INITIAL_FIRING {"projectId":5160,"seed":1,"broken":0,"pottery":4,"potsherds":0}
+# [hearthwild save] rejected: validClayState
+# [hearthwild save] rejected: validProductionState
+# [hearthwild save] rejected: validProductionState
+# (node:67807) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: natural V14 clay is surveyed, physically extracted, depleted and delivered, then shaped/dried/fired and worn on real water trips
+ok 21 - natural V14 clay is surveyed, physically extracted, depleted and delivered, then shaped/dried/fired and worn on real water trips
+  ---
+  duration_ms: 25104.4135
+  type: 'test'
+  ...
+# Subtest: saved interrupted clay cargo stays with its carrier, cannot be duplicated, and bank exhaustion never grants stock
+ok 22 - saved interrupted clay cargo stays with its carrier, cannot be duplicated, and bank exhaustion never grants stock
+  ---
+  duration_ms: 3741.469542
+  type: 'test'
+  ...
+# Subtest: clay weather exposure, manual fallbacks and fired batch losses are bounded and measurable
+ok 23 - clay weather exposure, manual fallbacks and fired batch losses are bounded and measurable
+  ---
+  duration_ms: 1426.920792
+  type: 'test'
+  ...
+# Subtest: paid hearth firing survives maker death and save/resume without new fuel; failed vessels remain real shards
+not ok 24 - paid hearth firing survives maker death and save/resume without new fuel; failed vessels remain real shards
+  ---
+  duration_ms: 6331.668667
+  type: 'test'
+  location: '<repo>/scripts/pottery.test.mjs:25:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/pottery.test.mjs:25:1335)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 21
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 83144.739375
+exit 1

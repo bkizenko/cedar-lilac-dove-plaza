@@ -2,6 +2,8 @@
 
 This is a C00 diagnostic. It starts a disposable Normal game, enables standard Full Auto and Expansion through public commands, and lets the native simulation run. It adds no people, buildings, weapons or enemies.
 
+[Later Dec 24 continuation](../defense-growth-resume-dec24/README.md) adds explicit partial checkpoints. It reached a real three-raider wave after strict reload. One working hall remains the limit of the native evidence.
+
 A checkpoint needs at least 24 residents and two living finished halls. Each hall needs two assigned adults physically in its own town and at least one resident who delivered cargo near that hall within 180 game seconds. The observer consumes the native event journal in sequence, rejects gaps, and checks the nearest hall instead of reading home assignment alone. It also reports per-hall nourishment flow separately from communal food. A successful checkpoint must pass strict write validation and round-trip with the same clock and household assignments. A timeout never writes a save and exits 2.
 
 ## Evidence
