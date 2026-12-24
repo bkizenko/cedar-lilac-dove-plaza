@@ -1,0 +1,21 @@
+typecheck	ok
+drawn-road.test.mjs	ok	# pass 7
+settlements-terms.test.mjs	ok	# pass 8
+road-and-shipwright.test.mjs	ok	# pass 10
+town-exchange-delivery.test.mjs	ok	# pass 3
+trade-needs-native-route.test.mjs	FAILED
+trade-needs-native-route.test.mjs	not ok 1 - needs caravan physically completes a long native land round trip without a route-budget deadlock
+trade-needs-native-route.test.mjs	  ---
+trade-needs-native-route.test.mjs	  duration_ms: 39543.038243
+trade-needs-native-route.test.mjs	  type: 'test'
+trade-needs-native-route.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs-native-route.test.mjs:5:1'
+trade-needs-native-route.test.mjs	  failureType: 'testCodeFailure'
+trade-needs-native-route.test.mjs	  error: |-
+trade-needs-native-route.test.mjs	    Carrying the partner’s payment home
+trade-needs-native-route.test.mjs	    + actual - expected
+trade-needs-native-route.test.mjs	    
+trade-needs-native-route.test.mjs	    + 'returning'
+trade-needs-native-route.test.mjs	    - 'complete'
+trade-needs-native-route.test.mjs	    
+trade-needs-native-route.test.mjs	  code: 'ERR_ASSERTION'
+trade-needs-native-route.test.mjs	  name: 'AssertionError'
