@@ -37,7 +37,7 @@ export function noteBroughtIn(g:Holder,team:number,kind:FoodKind,amount:number,m
  const p=peopleWay(g,team);if(!p||!(amount>0))return;const y=p.now;
  if(KEPT.has(kind))y.kept+=amount;
  if(kind==='fish'||(kind==='driedFish'||kind==='smokedFish')&&!made)y.fish+=amount;
- else if(kind==='meat'||kind==='smokedMeat'||kind==='driedMeat'&&!made)y.game+=amount;
+ else if(kind==='meat'||kind==='provisions'&&made/* meat off the hearth */||kind==='smokedMeat'||kind==='driedMeat'&&!made)y.game+=amount;
  else if(HERD.has(kind))y.herd+=amount;
  else if(SEED.has(kind)){const wild=Math.min(y.seed,amount);y.seed-=wild;y.field+=amount-wild;}
 }

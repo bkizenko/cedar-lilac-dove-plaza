@@ -81,6 +81,7 @@ export function breakCamp(g:Game,c:SeasonCamp){
  if(brought>0)lifeEvent(g,c.team,`${people.length} people come home from ${NAME[c.kind]} with ${brought} food.`,c.cx,c.cz);
  return brought;
 }
+const people=(g:Game,c:SeasonCamp)=>g.state.units.filter(u=>u.seasonCampId===c.id&&u.hp>0);
 const foodLeft=(g:Game,c:SeasonCamp)=>c.kind==='drive'?carcassesOf(g,c).reduce((a,k)=>a+(k.carcass?.meat||0),0):nodesOf(g,c).reduce((a,n)=>a+(c.kind==='run'?fishThere(g,n):plantsThere(n)),0);
 const carcassesOf=(g:Game,c:SeasonCamp)=>g.state.wildlife.filter(k=>k.hp<=0&&c.herd?.includes(k.id)&&dist(k,c)<GROUNDS.spread*2&&carcassAvailable(g,k)) as HuntableCritter[];
 /** The people are round the herd: some animals are killed at once, the rest break out. */
@@ -114,7 +115,7 @@ export function tickCamps(g:Game,dt:number){
   if(w.temperature<9&&c.wood>0)c.wood=Math.max(0,c.wood-CAMP_RULES.burn*dt);
   if(people.some(u=>(u.coldSeconds??0)>CAMP_RULES.cold)){breakCamp(g,c);continue;}
   const room=people.reduce((a,u)=>a+Math.floor(carryingCapacity(u,'food')),0),have=total(c.dried)+(c.fresh.grain||0)+(c.fresh.pulses||0)+(c.fresh.tubers||0),wet=Object.keys(c.fresh).reduce((a,k)=>a+(DRIED[k as FoodKind]?c.fresh[k as FoodKind]!:0),0),inHand=people.some(u=>(hands.get(u)?.load||0)>0);
-  const early=c.kind==='run'&&phase===1,over=!early&&foodLeft(g,c)<1&&!inHand,season=c.kind==='run'?phase!==2&&!early:phase===3,hungry=reserveSeconds(g,c.team)<25&&have+wet>10,long=wait>seasonSecondsOf(g.state);
+  const early=c.kind==='run'&&phase===1,full=have+wet*CAMP_RULES.keeps/10>=room&&!inHand,over=!early&&(full||foodLeft(g,c)<1)&&!inHand,season=c.kind==='run'?phase!==2&&!early:phase===3,hungry=reserveSeconds(g,c.team)<25&&have+wet>10,long=wait>seasonSecondsOf(g.state);
   if(have>=room||(over||season||long)&&(wet<2||w.rate<=0&&c.wood<=0||long)||hungry)breakCamp(g,c);
  }
 }
@@ -130,15 +131,18 @@ export function seasonCampAI(g:Game,u:Unit,dt:number):boolean{
   // come at the herd from every side
   const i=c.members.indexOf(u.id),a=i*Math.PI*2/Math.max(1,c.members.length),r=dist(u,c)>CAMP_RULES.ring+14?CAMP_RULES.ring-4:12,p=g.nearestWalk(u,c.x+Math.cos(a)*r,c.z+Math.sin(a)*r)??{x:c.x,z:c.z};walk(p,2,'Closing round the herd');return true;
  }
+ // enough is enough: what nobody can carry home is left in the river, on the stem and on the hoof
+ const enough=total(c.dried)+total(c.fresh)*CAMP_RULES.keeps/10>=people(g,c).reduce((n,p)=>n+carryingCapacity(p,'food'),0);
  const h=hands.get(u)??{load:0,kind:'fish' as FoodKind,t:0,dry:false};hands.set(u,h);
  if(g.isNight()&&h.load<=0){if(walk(camp,5,'Going back to the camp fire')){u.order='hold';u.workReason='Resting at the camp';}return true;}
  const wet=(Object.keys(c.fresh) as FoodKind[]).filter(k=>DRIED[k]&&c.fresh[k]!>=1).sort((a,b)=>c.fresh[b]!-c.fresh[a]!),pile=wet.reduce((n,k)=>n+c.fresh[k]!,0),i=c.members.indexOf(u.id);
  // some take, some cut and hang: the racks get more hands as the pile grows
- h.dry=h.load<=0&&pile>0&&(i<Math.max(pile>=8?1:0,Math.min(c.members.length-1,Math.floor(pile/16)))||foodLeft(g,c)<1);
+ h.dry=h.load<=0&&pile>0&&(enough||i<Math.max(pile>=8?1:0,Math.min(c.members.length-1,Math.floor(pile/16)))||foodLeft(g,c)<1);
  if(h.dry){if(!walk(camp,4,'Going to the racks'))return true;u.order='hold';const w=dryingConditions(g,{x:c.cx,z:c.cz} as never),smoke=w.rate<=0&&c.wood>0&&wet.some(k=>SMOKED[k]);if(w.rate<=0&&!smoke){u.workReason='Waiting for dry weather';return true;}
   u.workReason=smoke?'Smoking food for winter':'Drying food for winter';u.stride+=dt*6;let left=CAMP_RULES.dry*(smoke?CAMP_RULES.smoke:w.rate)*dt;for(const k of wet){const to=(smoke?SMOKED:DRIED)[k];if(!to)continue;const n=Math.min(left,c.fresh[k]!);c.fresh[k]!-=n;if(smoke)c.wood=Math.max(0,c.wood-n*CAMP_RULES.smokeWood);add(c.dried,to,n*CAMP_RULES.keeps/10);left-=n;if(left<=0)break;}return true;}
  const put=()=>{if(!walk(camp,4,'Bringing it to the racks'))return;add(c.fresh,h.kind,h.load);c.taken+=h.load;h.load=0;h.node=undefined;};
- if(h.load>=CAMP_RULES.armful){put();return true;}
+ if(h.load>=CAMP_RULES.armful||enough&&h.load>0){put();return true;}
+ if(enough){if(walk(camp,5,'Going back to the camp fire')){u.order='hold';u.workReason='Resting at the camp';}return true;}
  if(c.kind==='drive'){const k=carcassesOf(g,c).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!k){if(h.load>0)put();else{u.order='hold';u.workReason='Resting at the camp';}return true;}
   if(h.load>0&&h.kind!=='meat'){put();return true;}const p=g.nearestWalk(u,k.x,k.z);if(!p||!walk(p,2.5,'Going to the kill'))return true;
   u.order='hold';u.workReason='Cutting up the kill';u.stride+=dt*6;h.kind='meat';const body=k.carcass!;body.prepared=true;body.preparationWork=CARCASS_PROCESSING_RULES.gutSeconds;
@@ -170,7 +174,8 @@ export function planCamp(g:Game,team:number):boolean{
  if(people.some(u=>u.emergency))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
  // the harvest holds farmers at home just when the fish run
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length;if(fields>0&&(phase===2&&fields*1.5>people.length-3||phase===0&&fields>=people.length*.5))return false;
- const gap=winterGap(g,team);if(gap<12||reserveSeconds(g,team)<40&&people.length<6)return false;
+ // short of winter food, or short of what lets a people raise children
+ const calm=seasonSecondsOf(g.state)*4*.6,gap=Math.max(winterGap(g,team),(1-reserveSeconds(g,team)/calm)*.6*yearNeed(g,team));if(gap<12||reserveSeconds(g,team)<40&&people.length<6)return false;
  for(const q of groundsFor(g,team)){if(Math.min(q.food,gap*2)<18+q.distance*.06)continue;if(sendCamp(g,team,q.x,q.z).accepted)return true;}
  return false;
 }
