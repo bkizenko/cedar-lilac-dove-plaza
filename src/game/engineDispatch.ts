@@ -4,6 +4,8 @@ import {ARRIVAL_RULES} from './civs/arrivals';
 import {introduceEveryone} from './societyRelations';
 import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
+import {answerDemand,sendWord} from './bands/deals';
+import type {OfferKind} from './bands/state';
 import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
 import {formUp} from './formUp';
 import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
@@ -141,6 +143,7 @@ export type EngineDispatchCommand=
  |{kind:'attack';unitIds:number[];targetId:number;targetKind:'unit'|'building'}
  |{kind:'fall-back';unitIds:number[]}
  |{kind:'clear-camp';campId:number;count:number}
+ |{kind:'band-word';band:number;deal:OfferKind;pay:'food'|'coins';against?:number;foe?:number}|{kind:'band-answer';band:number;yes:boolean}
  |{kind:'assault';unitIds:number[];targetId?:number;targetKind?:'unit'|'building'}
  |{kind:'soldier-life';unitIds:number[];order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'}
  |{kind:'form-up';unitIds:number[];formation:FormationKind}
@@ -329,6 +332,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
     g.clearSelect();for(const u of units)g.selectEntity(u!,true);return sendAtTown(g,command.hallId,command.goal);
    }
    case 'answer-defeat':return answerDefeat(g,command.frontId,command.answer);
+   case 'band-word':return sendWord(g,0,command.band,command.deal,command.pay,command.against,command.foe);
+   case 'band-answer':return answerDemand(g,0,command.band,command.yes);
    case 'clear-camp':applyEngineSelection(g,selection);return attackCamp(g,0,command.campId,command.count);
    case 'fall-back':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0));
@@ -676,6 +681,7 @@ export function isEngineDispatchCommand(value:unknown):value is EngineDispatchCo
   attack:{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:id,targetKind:v=>v==='unit'||v==='building'},
   'assault':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,targetId:optionalId,targetKind:v=>v===undefined||v==='unit'||v==='building'},'soldier-life':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,order:v=>['guard','patrol','drill','stand-down','disband','call-up'].includes(v as string)},'form-up':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,formation:v=>validFormationKind(v)},
   'attack-town':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length,hallId:id,goal:isTownGoal},'answer-defeat':{frontId:id,answer:v=>v==='yield'||v==='pay'||v==='fight'},
+  'band-word':{band:id,deal:v=>typeof v==='string'&&['stay','hire','land','ransom','rival'].includes(v),pay:v=>v==='food'||v==='coins',against:optionalId,foe:optionalId},'band-answer':{band:id,yes:bool},
   'clear-camp':{campId:id,count:v=>Number.isSafeInteger(v)&&Number(v)>0&&Number(v)<=64},
   'fall-back':{unitIds:v=>Array.isArray(v)&&v.length>0&&v.length<=128&&Array.from(v).every(id)&&new Set(v).size===v.length},
   'draft-cart':{unitId:id,mode:v=>v==='hitch'||v==='detach'},
