@@ -20,7 +20,7 @@ export function BandDealings({engine,b,m,compact}:{engine:Engine;b:BandCard;m:Ba
   {b.demand&&<div className="hw-row" role="group" aria-label={`${b.name} want pay`}><button type="button" className="hw-primary" disabled={(b.demand.pay==='food'?m.food:m.coins)<b.demand.price} onClick={()=>void order({kind:'band-answer',band:b.id,yes:true})}>Pay {b.demand.price} {b.demand.pay}</button><button type="button" className="hw-btn-wide" onClick={()=>void order({kind:'band-answer',band:b.id,yes:false})}>Send them away</button></div>}
   {b.busy?!b.demand&&<p className="hw-sub">{b.busy}</p>:<>
    {b.ransom&&<Deal label={`Buy back ${b.held} of ours`} icon={<Users size={18}/>} ask={b.ransom} m={m} onGo={p=>send('ransom',p)}/>}
-   {b.peace===undefined&&<Deal label="Pay to stay away a year" icon={<Handshake size={18}/>} ask={b.stay} m={m} onGo={p=>send('stay',p)}/>}
+   {b.peace===undefined&&<Deal label="Pay off for a year" icon={<Handshake size={18}/>} ask={b.stay} m={m} onGo={p=>send('stay',p)}/>}
    {(b.hire.length>0||b.rivals.length>0)&&<div className="hw-row"><select aria-label="Hire them against" value={against} onChange={e=>setAgainst(e.target.value)}><option value="">Hire against…</option>{b.hire.map(h=><option key={h.team} value={'t'+h.team}>{h.name}</option>)}{b.rivals.map(r=><option key={'b'+r.id} value={'b'+r.id}>{r.name} (raiders)</option>)}</select>
     {whom&&<Deal label="Hire" icon={<Swords size={18}/>} ask={whom.ask} m={m} onGo={p=>target?send('hire',p,{against:target.team}):send('rival',p,{foe:foe!.id})}/>}</div>}
    {!compact&&<Deal label="Give them land" icon={<Home size={18}/>} ask={b.land} m={m} onGo={p=>send('land',p)}/>}
