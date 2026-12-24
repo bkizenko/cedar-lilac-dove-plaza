@@ -1,0 +1,408 @@
+typecheck	ok
+defense-empire-rally.test.mjs	ok	# pass 2
+defense-civilian-alarm.test.mjs	ok	# pass 1
+defense-neighbors.test.mjs	ok	# pass 13
+defense-horn.test.mjs	ok	# pass 11
+defense-grow.test.mjs	ok	# pass 3
+defense-orders-live.test.mjs	FAILED
+defense-orders-live.test.mjs	not ok 1 - horn mobilized distant armed residents advance toward the actual village intruder and attack
+defense-orders-live.test.mjs	  ---
+defense-orders-live.test.mjs	  duration_ms: 6193.495172
+defense-orders-live.test.mjs	  type: 'test'
+defense-orders-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-orders-live.test.mjs:4:1'
+defense-orders-live.test.mjs	  failureType: 'testCodeFailure'
+defense-orders-live.test.mjs	  error: 'existing owned spear actually damages the intruder'
+defense-orders-live.test.mjs	  code: 'ERR_ASSERTION'
+defense-orders-live.test.mjs	  name: 'AssertionError'
+defense-orders-live.test.mjs	  expected: true
+defense-orders-live.test.mjs	  actual: false
+defense-orders-live.test.mjs	  operator: '=='
+defense-orders-live.test.mjs	  stack: |-
+defense-orders-live.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-orders-live.test.mjs:4:770)
+defense-orders-live.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+demobilization-full-cache.test.mjs	ok	# pass 4
+defense-native-orders.test.mjs	FAILED
+defense-native-orders.test.mjs	not ok 1 - native terrain horn advances an existing armed resident to visible intruder and physically attacks, then finite automatic standdown
+defense-native-orders.test.mjs	  ---
+defense-native-orders.test.mjs	  duration_ms: 8499.405344
+defense-native-orders.test.mjs	  type: 'test'
+defense-native-orders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:28'
+defense-native-orders.test.mjs	  failureType: 'testCodeFailure'
+defense-native-orders.test.mjs	  error: '{"time":40.80000000000031,"paused":false,"ended":null,"u":{"id":4861,"x":-40.61370248793463,"z":216.34111811477248,"hp":48,"type":"worker","order":"hold","tx":-41.22836140246614,"tz":216.85194970290473,"reason":"Manual work — select this resident and give an order"},"enemy":{"id":5143,"x":-49,"z":148.7153851774351,"hp":48,"order":"hold"},"errors":[]}'
+defense-native-orders.test.mjs	  code: 'ERR_ASSERTION'
+defense-native-orders.test.mjs	  name: 'AssertionError'
+defense-native-orders.test.mjs	  expected: true
+defense-native-orders.test.mjs	  actual: false
+defense-native-orders.test.mjs	  operator: '=='
+defense-native-orders.test.mjs	  stack: |-
+defense-native-orders.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:8:360
+defense-native-orders.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:174)
+defense-native-orders.test.mjs	--
+defense-native-orders.test.mjs	not ok 3 - actual sea-raid completion must not cancel a newer healthy armed Move order
+defense-native-orders.test.mjs	  ---
+defense-native-orders.test.mjs	  duration_ms: 13950.404863
+defense-native-orders.test.mjs	  type: 'test'
+defense-native-orders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:28'
+defense-native-orders.test.mjs	  failureType: 'testCodeFailure'
+defense-native-orders.test.mjs	  error: '{"time":61.3000000000006,"paused":false,"ended":null,"u":{"id":4861,"x":15.709537669661398,"z":234.33444214640804,"hp":48,"type":"spearman","order":"hold","tx":15.887401229922233,"tz":234.0467807963563,"reason":"At your destination — waiting for orders"},"enemy":{"id":5143,"x":-27.12238371990293,"z":95.12392531955102,"hp":48,"order":"hold"},"errors":[]}'
+defense-native-orders.test.mjs	  code: 'ERR_ASSERTION'
+defense-native-orders.test.mjs	  name: 'AssertionError'
+defense-native-orders.test.mjs	  expected: true
+defense-native-orders.test.mjs	  actual: false
+defense-native-orders.test.mjs	  operator: '=='
+defense-native-orders.test.mjs	  stack: |-
+defense-native-orders.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:11:879
+defense-native-orders.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:174)
+defense-native-orders.test.mjs	--
+defense-native-orders.test.mjs	not ok 5 - actual native raid responders with no new direct order still physically stand down and return the finite weapon once
+defense-native-orders.test.mjs	  ---
+defense-native-orders.test.mjs	  duration_ms: 10466.953441
+defense-native-orders.test.mjs	  type: 'test'
+defense-native-orders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:28'
+defense-native-orders.test.mjs	  failureType: 'testCodeFailure'
+defense-native-orders.test.mjs	  error: '{"time":90.89999999999911,"paused":false,"ended":null,"u":{"id":4861,"x":-40.61370248793463,"z":216.34111811477248,"hp":48,"type":"worker","order":"hold","tx":-41.22836140246614,"tz":216.85194970290473,"reason":"Manual work — select this resident and give an order"},"enemy":{"id":5143,"x":2.176313870759916,"z":38.19123646254027,"hp":48,"order":"hold"},"errors":[]}'
+defense-native-orders.test.mjs	  code: 'ERR_ASSERTION'
+defense-native-orders.test.mjs	  name: 'AssertionError'
+defense-native-orders.test.mjs	  expected: true
+defense-native-orders.test.mjs	  actual: false
+defense-native-orders.test.mjs	  operator: '=='
+defense-native-orders.test.mjs	  stack: |-
+defense-native-orders.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:14:408
+defense-native-orders.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-native-orders.test.mjs:2:174)
+post-defense-towns.test.mjs	FAILED
+post-defense-towns.test.mjs	not ok 1 - two Iron Age towns resume food deliveries after successive raids with Auto off
+post-defense-towns.test.mjs	  ---
+post-defense-towns.test.mjs	  duration_ms: 8018.071207
+post-defense-towns.test.mjs	  type: 'test'
+post-defense-towns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:37:32'
+post-defense-towns.test.mjs	  failureType: 'testCodeFailure'
+post-defense-towns.test.mjs	  error: '[]'
+post-defense-towns.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-towns.test.mjs	  name: 'AssertionError'
+post-defense-towns.test.mjs	  expected: true
+post-defense-towns.test.mjs	  actual: false
+post-defense-towns.test.mjs	  operator: '=='
+post-defense-towns.test.mjs	  stack: |-
+post-defense-towns.test.mjs	    until (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:49:11)
+post-defense-towns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:65:4)
+post-defense-towns.test.mjs	--
+post-defense-towns.test.mjs	not ok 2 - two Iron Age towns resume food deliveries after successive raids with Auto on
+post-defense-towns.test.mjs	  ---
+post-defense-towns.test.mjs	  duration_ms: 6381.297649
+post-defense-towns.test.mjs	  type: 'test'
+post-defense-towns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:37:32'
+post-defense-towns.test.mjs	  failureType: 'testCodeFailure'
+post-defense-towns.test.mjs	  error: '[]'
+post-defense-towns.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-towns.test.mjs	  name: 'AssertionError'
+post-defense-towns.test.mjs	  expected: true
+post-defense-towns.test.mjs	  actual: false
+post-defense-towns.test.mjs	  operator: '=='
+post-defense-towns.test.mjs	  stack: |-
+post-defense-towns.test.mjs	    until (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:49:11)
+post-defense-towns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:65:4)
+post-defense-reload.test.mjs	FAILED
+post-defense-reload.test.mjs	not ok 1 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+post-defense-reload.test.mjs	  ---
+post-defense-reload.test.mjs	  duration_ms: 13700.966444
+post-defense-reload.test.mjs	  type: 'test'
+post-defense-reload.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:53:1'
+post-defense-reload.test.mjs	  failureType: 'testCodeFailure'
+post-defense-reload.test.mjs	  error: '{"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-39.21315723956495,"z":234.11144768731643,"hp":41.16677002466851,"weapon":1}'
+post-defense-reload.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-reload.test.mjs	  name: 'AssertionError'
+post-defense-reload.test.mjs	  expected: true
+post-defense-reload.test.mjs	  actual: false
+post-defense-reload.test.mjs	  operator: '=='
+post-defense-reload.test.mjs	  stack: |-
+post-defense-reload.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:60:9)
+post-defense-reload.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+post-defense-reload.test.mjs	--
+post-defense-reload.test.mjs	not ok 3 - a new job selected during a return survives a strict save and reload without a second spear
+post-defense-reload.test.mjs	  ---
+post-defense-reload.test.mjs	  duration_ms: 10249.861199
+post-defense-reload.test.mjs	  type: 'test'
+post-defense-reload.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:76:1'
+post-defense-reload.test.mjs	  failureType: 'testCodeFailure'
+post-defense-reload.test.mjs	  error: '{"time":70.80000000000025,"type":"worker","militia":false,"job":null,"lock":false,"order":"hold","reason":"Manual work — select this resident and give an order","x":-47.706861163132274,"z":217.8820045188256,"hp":41.16677002466851,"weapon":1}'
+post-defense-reload.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-reload.test.mjs	  name: 'AssertionError'
+post-defense-reload.test.mjs	  expected: true
+post-defense-reload.test.mjs	  actual: false
+post-defense-reload.test.mjs	  operator: '=='
+post-defense-reload.test.mjs	  stack: |-
+post-defense-reload.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:85:9)
+post-defense-reload.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+post-defense-reload.test.mjs	--
+post-defense-reload.test.mjs	not ok 4 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+post-defense-reload.test.mjs	  ---
+post-defense-reload.test.mjs	  duration_ms: 7991.831971
+post-defense-reload.test.mjs	  type: 'test'
+post-defense-reload.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:98:1'
+post-defense-reload.test.mjs	  failureType: 'testCodeFailure'
+post-defense-reload.test.mjs	  error: '{"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-39.21315723956495,"z":234.11144768731643,"hp":41.16677002466851,"weapon":1}'
+post-defense-reload.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-reload.test.mjs	  name: 'AssertionError'
+post-defense-reload.test.mjs	  expected: true
+post-defense-reload.test.mjs	  actual: false
+post-defense-reload.test.mjs	  operator: '=='
+post-defense-reload.test.mjs	  stack: |-
+post-defense-reload.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-reload.test.mjs:110:9)
+post-defense-reload.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+post-defense-production.test.mjs	FAILED
+post-defense-production.test.mjs	not ok 1 - after combat the same maker finishes a paid batch interrupted while carrying
+post-defense-production.test.mjs	  ---
+post-defense-production.test.mjs	  duration_ms: 19229.702784
+post-defense-production.test.mjs	  type: 'test'
+post-defense-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:52:55'
+post-defense-production.test.mjs	  failureType: 'testCodeFailure'
+post-defense-production.test.mjs	  error: '{"time":75.59999999999998,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":64.89768210802598,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":64.89768210802598}]},"at":[-35.92838915984634,351.99292496843293],"reason":"Hand-twist plant cordage · 71%","militia":false}'
+post-defense-production.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-production.test.mjs	  name: 'AssertionError'
+post-defense-production.test.mjs	  expected: true
+post-defense-production.test.mjs	  actual: false
+post-defense-production.test.mjs	  operator: '=='
+post-defense-production.test.mjs	  stack: |-
+post-defense-production.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:15:9)
+post-defense-production.test.mjs	    workshop (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:47:2)
+post-defense-production.test.mjs	--
+post-defense-production.test.mjs	not ok 2 - after combat the same maker finishes a paid batch interrupted while working
+post-defense-production.test.mjs	  ---
+post-defense-production.test.mjs	  duration_ms: 10295.141698
+post-defense-production.test.mjs	  type: 'test'
+post-defense-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:52:55'
+post-defense-production.test.mjs	  failureType: 'testCodeFailure'
+post-defense-production.test.mjs	  error: '{"time":78.59999999999981,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":64.90828123053022,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":64.90828123053022}]},"at":[-35.91438551302367,352.4817424571125],"reason":"Hand-twist plant cordage · 72%","militia":false}'
+post-defense-production.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-production.test.mjs	  name: 'AssertionError'
+post-defense-production.test.mjs	  expected: true
+post-defense-production.test.mjs	  actual: false
+post-defense-production.test.mjs	  operator: '=='
+post-defense-production.test.mjs	  stack: |-
+post-defense-production.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:15:9)
+post-defense-production.test.mjs	    workshop (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:47:2)
+post-defense-production.test.mjs	--
+post-defense-production.test.mjs	not ok 3 - after combat the same maker finishes a paid batch interrupted while returning
+post-defense-production.test.mjs	  ---
+post-defense-production.test.mjs	  duration_ms: 17336.479204
+post-defense-production.test.mjs	  type: 'test'
+post-defense-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:52:55'
+post-defense-production.test.mjs	  failureType: 'testCodeFailure'
+post-defense-production.test.mjs	  error: '{"time":165.89999999999486,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":null,"phase":"complete","resumePhase":"returning","progress":90,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":90}],"practiceRecorded":true,"finished":101.79999999999849},"at":[-44.53979639744761,351.89541943591223],"reason":"Manual work — select this resident and give an order","militia":false}'
+post-defense-production.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-production.test.mjs	  name: 'AssertionError'
+post-defense-production.test.mjs	  expected: true
+post-defense-production.test.mjs	  actual: false
+post-defense-production.test.mjs	  operator: '=='
+post-defense-production.test.mjs	  stack: |-
+post-defense-production.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:15:9)
+post-defense-production.test.mjs	    workshop (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:47:2)
+post-defense-production.test.mjs	--
+post-defense-production.test.mjs	not ok 4 - a manual stop during the return still pauses the batch
+post-defense-production.test.mjs	  ---
+post-defense-production.test.mjs	  duration_ms: 7531.840504
+post-defense-production.test.mjs	  type: 'test'
+post-defense-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-production.test.mjs:80:1'
+post-defense-production.test.mjs	  failureType: 'testCodeFailure'
+post-defense-production.test.mjs	  error: '{"time":78.59999999999981,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":64.90828123053022,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":64.90828123053022}]},"at":[-35.91438551302367,352.4817424571125],"reason":"Hand-twist plant cordage · 72%","militia":false}'
+post-defense-production.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-production.test.mjs	  name: 'AssertionError'
+post-defense-production.test.mjs	  expected: true
+post-defense-production.test.mjs	  actual: false
+post-defense-production.test.mjs	  operator: '=='
+post-defense-work.test.mjs	FAILED
+post-defense-work.test.mjs	not ok 2 - temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms
+post-defense-work.test.mjs	  ---
+post-defense-work.test.mjs	  duration_ms: 2187.996111
+post-defense-work.test.mjs	  type: 'test'
+post-defense-work.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:28'
+post-defense-work.test.mjs	  failureType: 'testCodeFailure'
+post-defense-work.test.mjs	  error: '{"t":36.200000000000244,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":5.964967475028104,"z":35.50056313102282,"hp":37.15513840478193,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}'
+post-defense-work.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-work.test.mjs	  name: 'AssertionError'
+post-defense-work.test.mjs	  expected: true
+post-defense-work.test.mjs	  actual: false
+post-defense-work.test.mjs	  operator: '=='
+post-defense-work.test.mjs	  stack: |-
+post-defense-work.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:39:161
+post-defense-work.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:172)
+post-defense-work.test.mjs	--
+post-defense-work.test.mjs	not ok 3 - designated patrol remains armed after actual sea campaign ends
+post-defense-work.test.mjs	  ---
+post-defense-work.test.mjs	  duration_ms: 1894.90834
+post-defense-work.test.mjs	  type: 'test'
+post-defense-work.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:28'
+post-defense-work.test.mjs	  failureType: 'testCodeFailure'
+post-defense-work.test.mjs	  error: '{"t":40.0000000000003,"type":"spearman","militia":true,"hunt":false,"job":null,"lock":false,"order":"move","x":4.004271256308913,"z":40.56191356192249,"hp":29.18204878141984,"carry":0,"wood":0,"spears":0,"reason":"On patrol"}'
+post-defense-work.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-work.test.mjs	  name: 'AssertionError'
+post-defense-work.test.mjs	  expected: true
+post-defense-work.test.mjs	  actual: false
+post-defense-work.test.mjs	  operator: '=='
+post-defense-work.test.mjs	  stack: |-
+post-defense-work.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:48:9
+post-defense-work.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:172)
+post-defense-work.test.mjs	--
+post-defense-work.test.mjs	not ok 8 - a second attack during weapon return keeps one spear in use and the original timber job in Auto
+post-defense-work.test.mjs	  ---
+post-defense-work.test.mjs	  duration_ms: 1962.809236
+post-defense-work.test.mjs	  type: 'test'
+post-defense-work.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:28'
+post-defense-work.test.mjs	  failureType: 'testCodeFailure'
+post-defense-work.test.mjs	  error: '{"t":43.50000000000035,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":11.95694170407056,"z":37.22099775180943,"hp":22.89306036464355,"carry":0,"wood":4,"spears":1,"reason":"Working: wood"}'
+post-defense-work.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-work.test.mjs	  name: 'AssertionError'
+post-defense-work.test.mjs	  expected: true
+post-defense-work.test.mjs	  actual: false
+post-defense-work.test.mjs	  operator: '=='
+post-defense-work.test.mjs	  stack: |-
+post-defense-work.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:141:9
+post-defense-work.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:172)
+post-defense-work.test.mjs	--
+post-defense-work.test.mjs	not ok 12 - changing a temporary hunter to logging keeps the Work tab through a second alarm
+post-defense-work.test.mjs	  ---
+post-defense-work.test.mjs	  duration_ms: 3779.070538
+post-defense-work.test.mjs	  type: 'test'
+post-defense-work.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-work.test.mjs:10:28'
+post-defense-work.test.mjs	  failureType: 'testCodeFailure'
+post-defense-work.test.mjs	  error: '{"t":183.59999999999386,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.034421180790103,"z":37.18761833208349,"hp":22.89306036464355,"carry":8,"wood":32,"spears":1,"reason":"Cutting up the fallen tree"}'
+post-defense-work.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-work.test.mjs	  name: 'AssertionError'
+post-defense-work.test.mjs	  expected: true
+post-defense-work.test.mjs	  actual: false
+post-defense-work.test.mjs	  operator: '=='
+raid-selection-horn-witness.test.mjs	ok	# pass 1
+post-defense-construction.test.mjs	FAILED
+post-defense-construction.test.mjs	not ok 9 - an actual raider interrupts construction through combat and the entire walk back
+post-defense-construction.test.mjs	  ---
+post-defense-construction.test.mjs	  duration_ms: 7277.777752
+post-defense-construction.test.mjs	  type: 'test'
+post-defense-construction.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-construction.test.mjs:103:1'
+post-defense-construction.test.mjs	  failureType: 'testCodeFailure'
+post-defense-construction.test.mjs	  error: '{"time":74.70000000000003,"order":"hold","job":null,"reason":"Manual work — select this resident and give an order","progress":1,"militia":false,"spears":1,"wood":117}'
+post-defense-construction.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-construction.test.mjs	  name: 'AssertionError'
+post-defense-construction.test.mjs	  expected: true
+post-defense-construction.test.mjs	  actual: false
+post-defense-construction.test.mjs	  operator: '=='
+post-defense-construction.test.mjs	  stack: |-
+post-defense-construction.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-construction.test.mjs:119:9)
+post-defense-construction.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+conflict-stand-down.test.mjs	ok	# pass 3
+battle.test.mjs	ok	# pass 12
+priority-defense.test.mjs	FAILED
+priority-defense.test.mjs	not ok 1 - priority switches release all old reservations before reassigning and work continues unselected
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 2069.973329
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:31:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: |-
+priority-defense.test.mjs	    The expression evaluated to a falsy value:
+priority-defense.test.mjs	    
+priority-defense.test.mjs	      assert.ok(people.every(u=>u.job==='food'&&u.order==='gather'))
+priority-defense.test.mjs	    
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 2 - paused crafting and recalled residents rejoin priorities without losing paid work or cargo
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 2108.27971
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:45:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: "Cannot read properties of undefined (reading 'progress')"
+priority-defense.test.mjs	  code: 'ERR_TEST_FAILURE'
+priority-defense.test.mjs	  name: 'TypeError'
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:50:137
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:14:19)
+priority-defense.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+priority-defense.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+priority-defense.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 3 - idle armed civilians answer visible sea attacks on nearby buildings and actually fight
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 2087.713944
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:54:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: '{"enemyHP":3.4559894734394856,"unitHP":30.308889991017118,"order":"hold","x":5.956660903867393,"z":43.53450709127514,"enemyX":69.57552360398057,"enemyZ":39.47323090221254,"reason":"Testing grain cultivation · 50%","paused":false,"ended":null}'
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+priority-defense.test.mjs	  name: 'AssertionError'
+priority-defense.test.mjs	  expected: true
+priority-defense.test.mjs	  actual: false
+priority-defense.test.mjs	  operator: '=='
+priority-defense.test.mjs	  stack: |-
+priority-defense.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:60:19
+priority-defense.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:14:19)
+priority-defense.test.mjs	--
+priority-defense.test.mjs	not ok 4 - loaded civilians defend before delivery then return cargo and emergency equipment exactly once
+priority-defense.test.mjs	  ---
+priority-defense.test.mjs	  duration_ms: 1137.760129
+priority-defense.test.mjs	  type: 'test'
+priority-defense.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/priority-defense.test.mjs:64:1'
+priority-defense.test.mjs	  failureType: 'testCodeFailure'
+priority-defense.test.mjs	  error: |-
+priority-defense.test.mjs	    The expression evaluated to a falsy value:
+priority-defense.test.mjs	    
+priority-defense.test.mjs	      assert.ok(enemy.hp<=0)
+priority-defense.test.mjs	    
+priority-defense.test.mjs	  code: 'ERR_ASSERTION'
+critical-notice.test.mjs	ok	# pass 4
+soldier-orders.test.mjs	ok	# pass 8
+ledger-alert-actions.test.mjs	ok	# pass 7
+surplus-alarm.test.mjs	FAILED
+surplus-alarm.test.mjs	not ok 5 - healthy adults defend with work tools when equipment is gone; children and wounded shelter
+surplus-alarm.test.mjs	  ---
+surplus-alarm.test.mjs	  duration_ms: 1690.599911
+surplus-alarm.test.mjs	  type: 'test'
+surplus-alarm.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/surplus-alarm.test.mjs:101:1'
+surplus-alarm.test.mjs	  failureType: 'testCodeFailure'
+surplus-alarm.test.mjs	  error: 'work tools deal real combat damage'
+surplus-alarm.test.mjs	  code: 'ERR_ASSERTION'
+surplus-alarm.test.mjs	  name: 'AssertionError'
+surplus-alarm.test.mjs	  expected: true
+surplus-alarm.test.mjs	  actual: false
+surplus-alarm.test.mjs	  operator: '=='
+surplus-alarm.test.mjs	  stack: |-
+surplus-alarm.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/surplus-alarm.test.mjs:107:18)
+surplus-alarm.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+surplus-alarm.test.mjs	--
+surplus-alarm.test.mjs	not ok 8 - field forecasts match actual ripening, report remaining labor and do not mutate crops
+surplus-alarm.test.mjs	  ---
+surplus-alarm.test.mjs	  duration_ms: 1138.04948
+surplus-alarm.test.mjs	  type: 'test'
+surplus-alarm.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/surplus-alarm.test.mjs:122:1'
+surplus-alarm.test.mjs	  failureType: 'testCodeFailure'
+surplus-alarm.test.mjs	  error: |-
+surplus-alarm.test.mjs	    Expected values to be strictly equal:
+surplus-alarm.test.mjs	    
+surplus-alarm.test.mjs	    101 !== 92.92
+surplus-alarm.test.mjs	    
+surplus-alarm.test.mjs	  code: 'ERR_ASSERTION'
+surplus-alarm.test.mjs	  name: 'AssertionError'
+surplus-alarm.test.mjs	  expected: 92.92
+surplus-alarm.test.mjs	  actual: 101
+auto-defence.test.mjs	ok	# pass 4
+emergency-shelter.test.mjs	FAILED
+emergency-shelter.test.mjs	not ok 4 - real Game.step preserves occupied shelter and releases survivors when its building is destroyed
+emergency-shelter.test.mjs	  ---
+emergency-shelter.test.mjs	  duration_ms: 1349.401486
+emergency-shelter.test.mjs	  type: 'test'
+emergency-shelter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/emergency-shelter.test.mjs:35:1'
+emergency-shelter.test.mjs	  failureType: 'testCodeFailure'
+emergency-shelter.test.mjs	  error: |-
+emergency-shelter.test.mjs	    survivor is exposed again after the shelter falls
+emergency-shelter.test.mjs	    + actual - expected
+emergency-shelter.test.mjs	    
+emergency-shelter.test.mjs	    + null
+emergency-shelter.test.mjs	    - {
+emergency-shelter.test.mjs	    -   ageT: 69680.37031997874,
+emergency-shelter.test.mjs	    -   aggroT: 33.63316359047525,
+emergency-shelter.test.mjs	    -   carry: 0,
+raid-fight.test.mjs	ok	# pass 7
+battle-sandbox.test.mjs	ok	# pass 10
+called-up.test.mjs	ok	# pass 13
