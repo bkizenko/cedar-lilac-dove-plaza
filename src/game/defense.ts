@@ -21,7 +21,7 @@ import {standsAndFights} from './fightOrFlight';
 import {toolArm} from './toolWeapons';
 import {equipWorkTool} from './workTools';
 
-export const DEFENSE_RULES={localMobilizationMetres:70,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
+export const DEFENSE_RULES={localMobilizationMetres:70,/** closer than this even an enemy who cannot reach us keeps people on guard */acrossMetres:12,standOffSeconds:45,intrusionMetres:48,raiderSightMetres:32,reviewSeconds:.5,manualAlarmSeconds:40,healthyFraction:.5,armingDangerMetres:8,shelterArrivalMetres:1,retreatMetres:8,shelterCapacity:{hut:5,house:BUILDINGS.house.pop,townhall:8,keep:12,barracks:12}} as const;
 
 /** Existing paid loot stays on its carrier. This only admits a short visible
  * land pursuit; it neither grants recovery nor extends the village's leash. */
@@ -207,6 +207,7 @@ function canKeepWorking(g:Game,u:Unit,foes:readonly Unit[]){
  });
 }
 
+const stoodSince=new WeakMap<Unit,number>();
 export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if (u.team === 3 || u.prisoner ||u.contactSurrender&&u.contactSurrender.until>g.state.time&&!u.emergency) return false;
   // A fresh movement order takes precedence. Posted guards rejoin once there.
@@ -245,6 +246,12 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
       Math.hypot(b.x-u.x,b.z-u.z)<40&&g.finished(b));
     return defendedSites.some(b=>Math.hypot(b.x-e.x,b.z-e.z)<20);
   });
+  // Nobody stands idle for months facing people across a river or beyond a shut gate: out of reach both ways, the village carries on, and watches.
+  if(foes.length){
+    const near=foes.filter(e=>assigned===e&&u.emergency?.rush||Math.hypot(e.x-u.x,e.z-u.z)<=Math.max(DEFENSE_RULES.acrossMetres,(e.range||0)+6)||g.workBoard.connected(g,u.x,u.z,e.x,e.z));
+    if(near.length)stoodSince.delete(u);
+    else{const since=stoodSince.get(u);if(since===undefined)stoodSince.set(u,g.state.time);if(!u.militia&&u.type==='worker'||since!==undefined&&g.state.time-since>DEFENSE_RULES.standOffSeconds)foes.length=0;}
+  }else stoodSince.delete(u);
   const reliefTarget=relief.get(u);
   const support=!!reliefTarget&&foes.includes(reliefTarget)&&u.hp>u.maxHp*.25&&!isDependent(g,u)&&
     (foes.length===1||g.state.fullAutonomy&&foes.length<=4&&foes.every(e=>e.team===3&&activeRaider(g,e)&&!passiveRaidScout(e)));
