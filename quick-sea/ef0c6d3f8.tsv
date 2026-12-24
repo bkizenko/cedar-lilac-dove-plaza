@@ -1,0 +1,106 @@
+typecheck	ok
+sea-ponds.test.mjs	ok	# pass 2
+sea-raiders.test.mjs	ok	# pass 3
+foreign-boat-attack.test.mjs	ok	# pass 5
+naval-fleet.test.mjs	ok	# pass 11
+sea-war.test.mjs	FAILED
+sea-war.test.mjs	not ok 7 - sea-landing: a host with no dry way goes in the ships, fights ashore, and the ships bring the living home
+sea-war.test.mjs	  ---
+sea-war.test.mjs	  duration_ms: 17731.343488
+sea-war.test.mjs	  type: 'test'
+sea-war.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:54:1'
+sea-war.test.mjs	  failureType: 'testCodeFailure'
+sea-war.test.mjs	  error: '8 land Garrison holding the village,16 land Garrison holding the village,10 land Garrison holding the village,9 land Garrison holding the village,9 land Garrison holding the village,8 land Garrison holding the village,12 land Garrison holding the village,11 land Garrison holding the village,11 land Garrison holding the village,10 land Garrison holding the village,12 land Garrison holding the village,17 land Garrison holding the village{"v":1,"kind":"wait","x":0,"z":4,"lx":0,"lz":10,"until":1521.7,"own":true}'
+sea-war.test.mjs	  code: 'ERR_ASSERTION'
+sea-war.test.mjs	  name: 'AssertionError'
+sea-war.test.mjs	  expected: true
+sea-war.test.mjs	  actual: false
+sea-war.test.mjs	  operator: '=='
+sea-war.test.mjs	  stack: |-
+sea-war.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-war.test.mjs:59:9)
+sea-war.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sea-harbour.test.mjs	ok	# pass 5
+boat-real-shore.test.mjs	FAILED
+boat-real-shore.test.mjs	not ok 1 - on a real new-game world a boat launched from a dock rows and explores
+boat-real-shore.test.mjs	  ---
+boat-real-shore.test.mjs	  duration_ms: 8786.471625
+boat-real-shore.test.mjs	  type: 'test'
+boat-real-shore.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-real-shore.test.mjs:7:1'
+boat-real-shore.test.mjs	  failureType: 'testCodeFailure'
+boat-real-shore.test.mjs	  error: |-
+boat-real-shore.test.mjs	    The expression evaluated to a falsy value:
+boat-real-shore.test.mjs	    
+boat-real-shore.test.mjs	      assert.ok(launchRiverboat(g,dock))
+boat-real-shore.test.mjs	    
+boat-real-shore.test.mjs	  code: 'ERR_ASSERTION'
+boat-real-shore.test.mjs	  name: 'AssertionError'
+boat-real-shore.test.mjs	  expected: true
+boat-real-shore.test.mjs	  actual: false
+riverboats.test.mjs	ok	# pass 7
+water-highway.test.mjs	ok	# pass 5
+npc-sea-native.test.mjs	ok	# pass 1
+ages-early-rivals.test.mjs	ok	# pass 3
+rival-sea-exploration.test.mjs	FAILED
+rival-sea-exploration.test.mjs	not ok 1 - no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+rival-sea-exploration.test.mjs	  ---
+rival-sea-exploration.test.mjs	  duration_ms: 16368.591901
+rival-sea-exploration.test.mjs	  type: 'test'
+rival-sea-exploration.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-sea-exploration.test.mjs:37:1'
+rival-sea-exploration.test.mjs	  failureType: 'testCodeFailure'
+rival-sea-exploration.test.mjs	  error: 'visited outbound: commission,ready,mustering,unloading,complete'
+rival-sea-exploration.test.mjs	  code: 'ERR_ASSERTION'
+rival-sea-exploration.test.mjs	  name: 'AssertionError'
+rival-sea-exploration.test.mjs	  expected: true
+rival-sea-exploration.test.mjs	  actual: false
+rival-sea-exploration.test.mjs	  operator: '=='
+rival-sea-exploration.test.mjs	  stack: |-
+rival-sea-exploration.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-sea-exploration.test.mjs:44:119)
+rival-sea-exploration.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-sea-exploration.test.mjs	--
+rival-sea-exploration.test.mjs	not ok 7 - hull loss in open water: bounded wait, survivors released with their packs, report unconfirmed, no free hull
+rival-sea-exploration.test.mjs	  ---
+rival-sea-exploration.test.mjs	  duration_ms: 1511.697988
+rival-sea-exploration.test.mjs	  type: 'test'
+rival-sea-exploration.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-sea-exploration.test.mjs:94:1'
+rival-sea-exploration.test.mjs	  failureType: 'testCodeFailure'
+rival-sea-exploration.test.mjs	  error: |-
+rival-sea-exploration.test.mjs	    nothing repaid or refunded for the lost hull
+rival-sea-exploration.test.mjs	    
+rival-sea-exploration.test.mjs	    140 !== 180
+rival-sea-exploration.test.mjs	    
+rival-sea-exploration.test.mjs	  code: 'ERR_ASSERTION'
+rival-sea-exploration.test.mjs	  name: 'AssertionError'
+rival-sea-exploration.test.mjs	  expected: 180
+rival-sea-exploration.test.mjs	  actual: 140
+rival-sea-exploration.test.mjs	--
+rival-sea-exploration.test.mjs	not ok 10 - a ready voyage is not mustered once paid service or a sail fitting takes the hull; it waits ready without pack loads
+rival-sea-exploration.test.mjs	  ---
+rival-sea-exploration.test.mjs	  duration_ms: 740.104631
+rival-sea-exploration.test.mjs	  type: 'test'
+rival-sea-exploration.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-sea-exploration.test.mjs:141:1'
+rival-sea-exploration.test.mjs	  failureType: 'testCodeFailure'
+rival-sea-exploration.test.mjs	  error: |-
+rival-sea-exploration.test.mjs	    Discovery: Beyond the lowlands — recorded in Village (L)
+rival-sea-exploration.test.mjs	    
+rival-sea-exploration.test.mjs	    false !== true
+rival-sea-exploration.test.mjs	    
+rival-sea-exploration.test.mjs	  code: 'ERR_ASSERTION'
+rival-sea-exploration.test.mjs	  name: 'AssertionError'
+rival-sea-exploration.test.mjs	  expected: true
+rival-sea-exploration.test.mjs	  actual: false
+raider-bands.test.mjs	FAILED
+raider-bands.test.mjs	not ok 9 - where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are
+raider-bands.test.mjs	  ---
+raider-bands.test.mjs	  duration_ms: 21033.569202
+raider-bands.test.mjs	  type: 'test'
+raider-bands.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:72:1'
+raider-bands.test.mjs	  failureType: 'testCodeFailure'
+raider-bands.test.mjs	  error: '10 home'
+raider-bands.test.mjs	  code: 'ERR_ASSERTION'
+raider-bands.test.mjs	  name: 'AssertionError'
+raider-bands.test.mjs	  expected: true
+raider-bands.test.mjs	  actual: false
+raider-bands.test.mjs	  operator: '=='
+raider-bands.test.mjs	  stack: |-
+raider-bands.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:77:32
+raider-bands.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raider-bands.test.mjs:8:140)
