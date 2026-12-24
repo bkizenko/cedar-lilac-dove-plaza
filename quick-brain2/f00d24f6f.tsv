@@ -1,0 +1,208 @@
+typecheck	ok
+wall-gang.test.mjs	ok	# pass 5
+rival-growth.test.mjs	FAILED
+rival-growth.test.mjs	not ok 8 - a short sowing crew pulls hands to unsown fields in spring, and stops once about half the adults are sowing
+rival-growth.test.mjs	  ---
+rival-growth.test.mjs	  duration_ms: 3045.559376
+rival-growth.test.mjs	  type: 'test'
+rival-growth.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-growth.test.mjs:125:1'
+rival-growth.test.mjs	  failureType: 'testCodeFailure'
+rival-growth.test.mjs	  error: |-
+rival-growth.test.mjs	    half the adults are on it
+rival-growth.test.mjs	    
+rival-growth.test.mjs	    true !== false
+rival-growth.test.mjs	    
+rival-growth.test.mjs	  code: 'ERR_ASSERTION'
+rival-growth.test.mjs	  name: 'AssertionError'
+rival-growth.test.mjs	  expected: false
+rival-growth.test.mjs	  actual: true
+drawn-wall.test.mjs	ok	# pass 13
+mind-town.test.mjs	ok	# pass 6
+settlements-site-reach.test.mjs	ok	# pass 4
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 4 - a live settlement decision from Reports dispatches a party once
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 2915.09142
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:41:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  error: |-
+town-auto.test.mjs	    Expected values to be strictly equal:
+town-auto.test.mjs	    
+town-auto.test.mjs	    2 !== 3
+town-auto.test.mjs	    
+town-auto.test.mjs	  code: 'ERR_ASSERTION'
+town-auto.test.mjs	  name: 'AssertionError'
+town-auto.test.mjs	  expected: 3
+town-auto.test.mjs	  actual: 2
+foresight.test.mjs	ok	# pass 16
+one-auto-facts.test.mjs	ok	# pass 9
+one-auto-hands.test.mjs	ok	# pass 4
+foragers.test.mjs	ok	# pass 15
+cereal-processing.test.mjs	FAILED
+cereal-processing.test.mjs	not ok 7 - owned basket/sled/cart cereal loads remain strictly saveable at their actual capacity; other material limits are unchanged
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 16966.478329
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:45:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    160 !== 120
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 120
+cereal-processing.test.mjs	  actual: 160
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 12 - Auto work takes a delivered raw catch through paid cooking or smoking, depending on meal reserves
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 9929.059107
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:53:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    39 !== 99
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 99
+cereal-processing.test.mjs	  actual: 39
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 13 - Auto work delivers harvested grain through threshing, winnowing, grinding and baking, with collected water and fuel
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 5685.974727
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:86:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    22 !== 100
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 100
+cereal-processing.test.mjs	  actual: 22
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 19 - with Auto work off a ripe field sends grain directly to a floor and then makes bread
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 4062.017823
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:194:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: "Cannot read properties of undefined (reading 'workplace')"
+cereal-processing.test.mjs	  code: 'ERR_TEST_FAILURE'
+cereal-processing.test.mjs	  name: 'TypeError'
+cereal-processing.test.mjs	  stack: |-
+cereal-processing.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:209:21)
+cereal-processing.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+one-auto-food.test.mjs	ok	# pass 15
+one-auto-defence-newcomers.test.mjs	ok	# pass 6
+one-auto-clothing.test.mjs	ok	# pass 10
+one-auto-worth.test.mjs	ok	# pass 20
+town-walls.test.mjs	FAILED
+town-walls.test.mjs	not ok 7 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 33979.087277
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validWildPlantState). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1058:43)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1244:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:114:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+town-walls.test.mjs	--
+town-walls.test.mjs	not ok 8 - daughter: a raided second town of the rival walls itself with its own people, the quiet main town does not
+town-walls.test.mjs	  ---
+town-walls.test.mjs	  duration_ms: 44501.798611
+town-walls.test.mjs	  type: 'test'
+town-walls.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:99:39'
+town-walls.test.mjs	  failureType: 'testCodeFailure'
+town-walls.test.mjs	  error: 'Save is damaged or incompatible (validWildPlantState). The current village was not changed.'
+town-walls.test.mjs	  code: 'ERR_TEST_FAILURE'
+town-walls.test.mjs	  name: 'SaveRejection'
+town-walls.test.mjs	  stack: |-
+town-walls.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+town-walls.test.mjs	    validateGamePayload (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1058:43)
+town-walls.test.mjs	    decodeGame (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:1244:61)
+town-walls.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:114:13
+town-walls.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-walls.test.mjs:7:225)
+plenty-on-survival.test.mjs	FAILED
+plenty-on-survival.test.mjs	not ok 3 - apocalypse, 3,000 provisions: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 42533.719474
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it makes weapons: {"share":0.8743265468157254,"dug":199.05,"made":1,"built":36,"walls":25,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,quarry,farm,threshingFloor,hut,grindingStone,oven,smokehouse,hut,kiln,gate,gate,dryrack,gate,gate,potter,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade,palisade"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:149)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+save-always-opens.test.mjs	ok	# pass 12
+save-roundtrip-defaults.test.mjs	ok	# pass 10
+cultivation-food.test.mjs	FAILED
+cultivation-food.test.mjs	not ok 1 - food lots conserve real meals and older aggregate saves remain edible
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 1920.40761
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:12:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    Expected values to be strictly deep-equal:
+cultivation-food.test.mjs	    + actual - expected
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	      {
+cultivation-food.test.mjs	    +   beer: 0,
+cultivation-food.test.mjs	        berries: 0,
+cultivation-food.test.mjs	        bread: 0,
+cultivation-food.test.mjs	    +   cheese: 0,
+cultivation-food.test.mjs	--
+cultivation-food.test.mjs	not ok 3 - cultivation is not granted by seeing a plant or collecting samples away from home
+cultivation-food.test.mjs	  ---
+cultivation-food.test.mjs	  duration_ms: 932.218351
+cultivation-food.test.mjs	  type: 'test'
+cultivation-food.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cultivation-food.test.mjs:29:1'
+cultivation-food.test.mjs	  failureType: 'testCodeFailure'
+cultivation-food.test.mjs	  error: |-
+cultivation-food.test.mjs	    automatic assignment does not take extra workers for an active trial
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	    true !== false
+cultivation-food.test.mjs	    
+cultivation-food.test.mjs	  code: 'ERR_ASSERTION'
+cultivation-food.test.mjs	  name: 'AssertionError'
+cultivation-food.test.mjs	  expected: false
+cultivation-food.test.mjs	  actual: true
+rival-competence.test.mjs	ok	# pass 11
+rivals-difficulty.test.mjs	ok	# pass 2
+start1-early-survival.test.mjs	ok	# pass 4
+rivals-viability.test.mjs	ok	# pass 1
+rivals-longsim.test.mjs	FAILED
+rivals-longsim.test.mjs	not ok 1 - over 4800s a Hard rival out-grows a passive player and an Easy rival; Easy rivals stay peaceful
+rivals-longsim.test.mjs	  ---
+rivals-longsim.test.mjs	  duration_ms: 860028.302446
+rivals-longsim.test.mjs	  type: 'test'
+rivals-longsim.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rivals-longsim.test.mjs:21:1'
+rivals-longsim.test.mjs	  failureType: 'testCodeFailure'
+rivals-longsim.test.mjs	  error: 'Hard rival out-grows the Easy rival'
+rivals-longsim.test.mjs	  code: 'ERR_ASSERTION'
+rivals-longsim.test.mjs	  name: 'AssertionError'
+rivals-longsim.test.mjs	  expected: true
+rivals-longsim.test.mjs	  actual: false
+rivals-longsim.test.mjs	  operator: '=='
+rivals-longsim.test.mjs	  stack: |-
+rivals-longsim.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rivals-longsim.test.mjs:25:9)
+rivals-longsim.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
