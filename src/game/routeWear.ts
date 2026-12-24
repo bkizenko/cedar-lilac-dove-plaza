@@ -189,6 +189,27 @@ export function corridorLine(c:Corridor,seed:number,step=1,meander=true){
  return out;
 }
 
+// Trip counts, paving and rails change much more often than the route's
+// shape. Only cache the cells touched by the non-meandering pace line.
+// Compare coordinates too, so an in-place edit followed by touchRoutes works.
+type PaceCells={size:number;points:number[];cells:Uint32Array};
+const paceCells=new WeakMap<Corridor,PaceCells>();
+function corridorCells(c:Corridor,seed:number,size:number,n:number){
+ const old=paceCells.get(c);
+ if(old&&old.size===size&&old.points.length===c.pts.length&&old.points.every((v,i)=>v===c.pts[i]))return old.cells;
+ const line=corridorLine(c,seed,2,false),cells:number[]=[];
+ for(let i=0;i<line.length;i+=2){
+  const ix=Math.floor((line[i]+size/2)/ROUTE_RULES.coarseMetres);
+  const iz=Math.floor((line[i+1]+size/2)/ROUTE_RULES.coarseMetres);
+  if(ix<0||iz<0||ix>=n||iz>=n)continue;
+  const cell=iz*n+ix;
+  if(cell!==cells[cells.length-1])cells.push(cell);
+ }
+ const result=Uint32Array.from(cells);
+ paceCells.set(c,{size,points:c.pts.slice(),cells:result});
+ return result;
+}
+
 /** Coarse ground-wear grid (derived, 4 m cells) used for walking pace. Rebuilt only when routes changed. */
 const coarse=new WeakMap<Game,{rev:number;size:number;n:number;data:Float32Array;paved:Uint8Array|null}>();
 function coarseGrid(g:Game){
@@ -196,9 +217,12 @@ function coarseGrid(g:Game){
  const size=g.world.size,n=Math.ceil(size/ROUTE_RULES.coarseMetres),data=new Float32Array(n*n);let paved:Uint8Array|null=null;
  for(const c of routeCorridors(g)){
   const w=corridorWear(c);if(w<ROUTE_RULES.faint)continue;
-  const line=corridorLine(c,g.state.seed,2,false),road=roadSurfaced(c),railed=road&&!!c.surface?.rail&&c.surface.rail.progress>=c.surface.rail.need;if(road&&!paved)paved=new Uint8Array(n*n);
-  for(let i=0;i<line.length;i+=2){const ix=Math.floor((line[i]+size/2)/ROUTE_RULES.coarseMetres),iz=Math.floor((line[i+1]+size/2)/ROUTE_RULES.coarseMetres);
-   if(ix<0||iz<0||ix>=n||iz>=n)continue;const o=iz*n+ix;if(w>data[o])data[o]=w;if(road)paved![o]=railed?2:Math.max(paved![o],1);}
+  const road=roadSurfaced(c),railed=road&&!!c.surface?.rail&&c.surface.rail.progress>=c.surface.rail.need;
+  if(road&&!paved)paved=new Uint8Array(n*n);
+  for(const o of corridorCells(c,g.state.seed,size,n)){
+   if(w>data[o])data[o]=w;
+   if(road)paved![o]=railed?2:Math.max(paved![o],1);
+  }
  }
  const grid={rev,size,n,data,paved};coarse.set(g,grid);return grid;
 }

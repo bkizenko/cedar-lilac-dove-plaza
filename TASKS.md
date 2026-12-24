@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Walking pace](docs/playtests/pace323-dec24/README.md) reused unchanged path geometry. 45/45 tests and identical movement traces and saves. Ground updates improved, whole-game 16× remains open. Next check exact water lookups during canStep, including tides, changed banks and restored worlds.
+
 [Dec 24 · Clock hints](docs/playtests/hint720-dec24/README.md) cleared 18 overlaps in 21 hovers across three desktop sizes. Running Pause, keyboard focus, resize and Escape also passed. Next resume V04 with canStep and travelSpeed on the 323-person fixture.
 
 [Dec 24 · V04 steering](docs/playtests/steer323-dec24/README.md) matched all 1,692 observed searches and 97,950 extra cases. The alternating route replay median fell 13.7%. Full simulation times were tied, and 16× remains open. Next fix Pause and speed hints covering the stock bar, then measure local step checks and speed costs.
