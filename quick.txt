@@ -1,0 +1,5 @@
+scripts/sea-harbour.test.mjs
+scripts/sea-raiders.test.mjs
+scripts/naval-fleet.test.mjs
+scripts/foreign-boat-attack.test.mjs
+scripts/water-highway.test.mjs
