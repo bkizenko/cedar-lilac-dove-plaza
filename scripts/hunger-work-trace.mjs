@@ -9,6 +9,9 @@ import {mulberry32} from '../src/game/rng.ts';
 import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {readyFoodStock} from '../src/game/pantry.ts';
 import {validYearLength} from '../src/game/calendarPacing.ts';
+import {calendar,foodDemandForResidents,reserveSeconds} from '../src/game/settlement.ts';
+import {onHenTrip} from '../src/game/henTrips.ts';
+import {COMMITTED_TASKS,hasTaskCommitment} from '../src/game/workCommitments.ts';
 import {deathCauseOf} from '../src/game/deathCause.ts';
 import assert from 'node:assert/strict';
 
@@ -86,6 +89,18 @@ while(g.state.time<years*Y&&!g.state.ended){
  if(details||ready.units<people.length*3||info.hungry||s.time>=year*Y){
   info.maxHunger=round(Math.max(0,...people.map(u=>u.hunger??0)));
   if(details){
+   // Match actual village demand, including children. An explorer running out
+   // of provisions is not evidence that the village has run out of meals.
+   const phase=calendar(g).phase;
+   const local=new Set(people.filter(u=>foodDemandForResidents(g,[u],0,phase)>0));
+   info.reserve=round(reserveSeconds(g,0));
+   info.meals={mouths:local.size,exposed:[...local].filter(u=>u.hunger>=45).length,
+    max:round(Math.max(0,...Array.from(local,u=>u.hunger??0))),
+    awayMax:round(Math.max(0,...people.filter(u=>!local.has(u)).map(u=>u.hunger??0)))};
+   // Loss rows identify the actual fatal hit. The older deaths column
+   // estimates a cause from exposure and remains for comparison with study.mjs.
+   info.fatal=(s.villageLosses??[]).filter(loss=>loss.at>time);
+   info.spoiled=round(events['food_spoiled:0:food']??0);
    info.water=round(t.survival.waterLiters);
    info.waterDelivered=round(t.survival.waterDeliveredLiters);
    info.stranded=workers.filter(u=>u.waterWork&&!u.waterWork.paused&&u.order==='idle'&&!u.emergency).map(u=>u.id);
@@ -96,6 +111,9 @@ while(g.state.time<years*Y&&!g.state.ended){
     hold:round(s.time-positions.get(u.id).time),hunger:round(u.hunger??0),
     carried:u.carry?round(u.carry):undefined,kind:u.carryFood??u.carryType??undefined,
     water:u.waterWork?.phase,liters:u.waterWork?.liters,paused:u.waterWork?.paused,
+    independent:!local.has(u)||undefined,armed:u.militia||u.type!=='worker'||undefined,
+    committed:hasTaskCommitment(u)||undefined,
+    records:[...COMMITTED_TASKS.filter(k=>u[k]),...(onHenTrip(u)?['henTrip']:[])],
     emergency:u.emergency?.defending,home:u.homeHall,locked:u.jobLock||undefined,
     routeFailed:g.peekMovementRoute(u.id)?.failed||undefined
    }));
