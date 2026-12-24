@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import{nativeDairyVillage}from'./helpers/native-dairy-village.mjs';import{decodeGame,encodeGame}from'../src/game/persistence.ts';
+import{nativeDairyVillage}from'./helpers/native-dairy-village.mjs';import{decodeGame,encodeGame,validateGameSave}from'../src/game/persistence.ts';
 import{buildingStore,bufferOutput,noteRecipe,takeBatchInputs,availableInput,tickBuildingStores,buildingStoreReport,validBuildingStores}from'../src/game/buildingStores.ts';
 import{localStoreCapacity}from'../src/game/buildingTraits.ts';import{craftSiteReport}from'../src/game/craftSiteReport.ts';
 let opening;const fixture=()=>{opening??=nativeDairyVillage();const g=decodeGame(structuredClone(opening.save));const b=g.state.buildings.find(b=>b.type==='hearth'&&g.finished(b));return{g,b};};
@@ -22,3 +22,54 @@ test('report shows stock; save round trip keeps buffers; old save loads with emp
  const g2=decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));assert.equal(buildingStore(g2,b.id)?.outputs.bone,2);
  const old=structuredClone(opening.save);delete old.buildingStores;const g3=decodeGame(old);assert.equal(g3.state.buildingStores,undefined);assert.equal(buildingStoreReport(g3,b).outputsHeld,0);
  assert.equal(validBuildingStores({buildingStores:{version:1,stores:[{id:1,inputs:{bogus:1},outputs:{}}]},buildings:[]}),false);});
+
+test('captured workshop stock stays at the site through reload until the new owner can haul it', async () => {
+  const {prepareOwnedHandover} = await import('../src/game/communityHandover.ts');
+  let {g, b} = fixture();
+  const store = buildingStore(g, b.id, true);
+  store.inputs.cordage = 3;
+  assert.equal(bufferOutput(g, b, 'bone', 3), 3);
+  g.tribe(0).items.bone = 7;
+  g.tribe(0).items.cordage = 9;
+  (g.tribe(1).items ??= {}).bone = 11;
+  g.tribe(1).items.cordage = 13;
+  const plan = prepareOwnedHandover(g, 0, 1, {
+    siteIds: [b.id], residentIds: [], boatIds: [], occupationId: 0
+  });
+  assert.equal(plan.accepted, true, plan.reason);
+  g.commitCommunityState(plan.state);
+  const checkpoint = encodeGame(g);
+  validateGameSave(checkpoint);
+  g = decodeGame(checkpoint);
+  assert.equal(g.state.buildings.find(site => site.id === b.id).team, 1);
+  const goods = team => {
+    const {bone, cordage} = g.tribe(team).items;
+    return {bone, cordage};
+  };
+  const workers = team => g.state.units.filter(u => u.team === team && u.hp > 0 && u.type === 'worker');
+  const nextReview = () => {
+    g.state.time += 2.1;
+    tickBuildingStores(g);
+  };
+  assert.ok(workers(0).some(u => u.order === 'hold' && u.carry === 0));
+  assert.ok(workers(1).length > 0);
+  for (const u of workers(1)) u.order = 'move';
+  nextReview();
+  assert.deepEqual(goods(0), {bone: 7, cordage: 9}, 'the former owner cannot haul the captured stock');
+  assert.deepEqual(goods(1), {bone: 11, cordage: 13}, 'no new owner carrier is available');
+  assert.equal(buildingStore(g, b.id).inputs.cordage, 3);
+  assert.equal(buildingStore(g, b.id).outputs.bone, 3);
+
+  for (const u of workers(0)) u.order = 'move';
+  for (const u of workers(1)) u.order = 'hold';
+  for (let i = 0; i < 4; i++) nextReview();
+  assert.deepEqual(goods(0), {bone: 7, cordage: 9});
+  assert.deepEqual(goods(1), {bone: 14, cordage: 16});
+  const after = encodeGame(g);
+  validateGameSave(after);
+  g = decodeGame(after);
+  nextReview();
+  assert.deepEqual(goods(1), {bone: 14, cordage: 16}, 'strict reload cannot pay out the same stock again');
+  assert.deepEqual(buildingStore(g, b.id)?.inputs ?? {}, {});
+  assert.deepEqual(buildingStore(g, b.id)?.outputs ?? {}, {});
+});
