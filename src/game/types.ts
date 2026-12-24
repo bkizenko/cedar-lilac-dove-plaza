@@ -836,6 +836,8 @@ export type GameState = {
   farmDepth?: import("./farmDepth").FarmDepthState;
   /** Iron, writing, steam and later ages (src/game/eras): iron-sown fields, hired bands, served terms. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */
   eras?: import("./eras/state").ErasState;
+  /** Renaissance and Industrial ages (src/game/eras/modern.ts): new teachings, debts, outbreaks, pit water, strikes. Made on first use; absent in old saves. Sanitized on load, never rejects a save. */
+  modern?: import("./eras/modern").ModernState;
   /** Society mind (src/game/mind): committed agenda and wall-ring plan per society; new-game option mindVersion 1; absent = off. Sanitized on load, never rejects a save. */
   mind?: import("./mind/state").MindState;
   /** Achievements ledger per society (src/game/achievements.ts); new-game option achievementsVersion 1; absent = derived live for the player only. Sanitized on load, never rejects a save. */

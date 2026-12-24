@@ -8,6 +8,8 @@ import {ELECTRIC_ERA_SERVICES} from '../eras/electric/table';
 import {ATOMIC_SERVICES} from '../eras/atomic/table';
 import {INFORMATION_SERVICES} from '../eras/information/table';
 import {SOLAR_SERVICES} from '../eras/solar/table';
+import {RENAISSANCE_BUILDINGS,RENAISSANCE_SERVICES} from '../eras/renaissance/table';
+import {INDUSTRIAL_BUILDINGS,INDUSTRIAL_SERVICES} from '../eras/industrial/table';
 export const AGE_BUILDINGS={
  // No age of its own: opened by written lists (methods/defs-eras.ts)
  tabletHouse:D('Tablet house',{wood:36,stone:16},300,1,22,'workshop','Village',1,'workshop','Scribes count the stores and write letters here. They are grown people taken from the fields.'),
@@ -42,6 +44,8 @@ export const AGE_BUILDINGS={
  armoury:D('Armoury',{wood:80,stone:90,iron:4},480,4,30,'workshop','Defense',1,'workshop','Forges swords six at a time, in iron or steel. Arms a whole company in one season.'),
  // Electric to Solar, one folder to an age (src/game/eras)
  ...FUTURE_BUILDINGS,
+ ...RENAISSANCE_BUILDINGS,
+ ...INDUSTRIAL_BUILDINGS,
 } as const satisfies Record<string,AgeBuildingDef>;
 export type AgeBldType=keyof typeof AGE_BUILDINGS;
 export const AGE_TYPES=Object.keys(AGE_BUILDINGS) as AgeBldType[];
@@ -73,6 +77,8 @@ export const AGE_SERVICES={
  keepWatch:{type:'bellTower',seconds:300,gives:'fires within 70 m burn far slower'},
  stackBarn:{type:'titheBarn',seconds:600,gives:'food kept here rots 40% slower'},
  ...ELECTRIC_ERA_SERVICES,...ATOMIC_SERVICES,...INFORMATION_SERVICES,...SOLAR_SERVICES,
+ ...RENAISSANCE_SERVICES,
+ ...INDUSTRIAL_SERVICES,
 } as const satisfies Record<string,AgeService>;
 export type AgeServiceId=keyof typeof AGE_SERVICES;
 export const isAgeService=(r:string):r is AgeServiceId=>Object.hasOwn(AGE_SERVICES,r);
