@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game/sim.ts';
-import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../src/game/persistence.ts';
 import {createHash} from 'node:crypto';
 import {enableCombatDoctrine} from '../src/game/combatDoctrine.ts';
 import {protectedStandingService,standDownMilitia} from '../src/game/demobilization.ts';
 import {UNITS} from '../src/game/constants.ts';
+import {missionMayTargetCivilian} from '../src/game/conflictIntent.ts';
 
 const digest=g=>createHash('sha256').update(Buffer.from(g.world.heights.buffer)).digest('hex');
 function drive(g,seconds,done=()=>false){const end=g.state.time+seconds;while(g.state.time<end&&!done()){g.step(.1);assert.deepEqual(g.simulationErrors,[]);if(g.state.ended||g.state.paused)break;}return done();}
@@ -15,7 +16,39 @@ function native(t){const old=Math.random;let seed=70711;Math.random=()=>{seed=(M
  Object.assign(g.tribe(0),{food:1000,foodLots:{provisions:1000},spears:1,bows:0,blades:0});g.tribe(0).survival.waterLiters=100;
  g.state.contacts=[1,2,3];g.state.encounter=undefined;for(const u of g.state.units.filter(u=>u.team===0))u.order='hold';g.soundRecall();assert.ok(drive(g,40,()=>g.state.units.filter(a=>a.team===0).every(a=>!a.recalled)));return g;
 }
-function reachable(g,u,home){for(let r=12;r<=20;r+=2)for(let a=0;a<48;a++){const x=home.x+Math.cos(a*Math.PI/24)*r,z=home.z+Math.sin(a*Math.PI/24)*r;if(g.visibleAt(x,z)&&g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z)&&!g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(b.x-x)<b.w/2+2&&Math.abs(b.z-z)<b.d/2+2))return{x,z};}throw Error('no native reachable raid objective');}
+function attackingRaider(g,defender,home){
+ let point;
+ for(let r=16;r<=24&&!point;r+=2)for(let a=0;a<48&&!point;a++){
+  const x=home.x+Math.cos(a*Math.PI/24)*r,z=home.z+Math.sin(a*Math.PI/24)*r;
+  if(g.visibleAt(x,z)&&g.walkable(x,z)&&g.workBoard.connected(g,defender.x,defender.z,x,z)&&
+    !g.state.buildings.some(b=>g.solidBuilding(b)&&Math.abs(b.x-x)<b.w/2+2&&Math.abs(b.z-z)<b.d/2+2))point={x,z};
+ }
+ assert.ok(point,'reachable raid objective on generated terrain');
+ const foe=g.spawnUnit('spearman',point.x,point.z,3);
+ Object.assign(foe,{hp:12,maxHp:12,order:'attack',target:defender});
+ assert.equal(missionMayTargetCivilian(g,defender,foe),true);
+ g.updateVision();
+ g.state.raidCampaign={active:true,adults:5,buildings:0,loss:0,people:g.state.units.filter(v=>v.team===0).map(v=>v.id),sites:[]};
+ return foe;
+}
+function checkpoint(g){
+ const raw=encodeGame(g);
+ validateGameSnapshotForWrite(raw);
+ return decodeGame(raw);
+}
+function assertFreshDelivery(g,u,resource){
+ const start=g.state.time;
+ let startedGathering;
+ let receipt;
+ assert.ok(drive(g,220,()=>{
+  if(startedGathering===undefined&&u.order==='gather'&&u.node&&u.carry===0&&!u.militia&&!u.emergency)startedGathering=g.state.time;
+  if(startedGathering===undefined)return false;
+  receipt=g.state.simulationEvents?.recent.find(e=>e.kind==='cargo_delivered'&&e.team===0&&e.actorId===u.id&&e.resource===resource&&e.amount>0&&e.timeSeconds>startedGathering);
+  return !!receipt;
+ }),describe(g,u));
+ assert.ok(receipt.timeSeconds>start);
+ console.log('strict replay delivery',JSON.stringify({actor:u.id,resource,amount:receipt.amount,at:receipt.timeSeconds,spears:g.tribe(0).spears}));
+}
 
 test('on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled',t=>{
  let g=native(t);const home={...g.campOf(0)},terrain=digest(g);const adults=g.state.units.filter(v=>v.team===0&&v.type==='worker');
@@ -23,12 +56,13 @@ test('on native terrain, an actual post-raid marcher keeps the civilian job and 
  // A quiet horn first allows actual cache collection, then a real intruder arrives.
  g.soundDefenseHorn();assert.ok(drive(g,35,()=>adults.some(a=>a.militia)),JSON.stringify(adults.map(a=>describe(g,a))));
  const u=adults.find(a=>a.militia),id=u.id;assert.equal(u.emergency?.autoArmed,true);
- const p=reachable(g,u,home);const e=g.spawnUnit('worker',p.x,p.z,3);e.hp=12;e.order='hold';g.updateVision();g.state.raidCampaign={active:true,adults:5,buildings:0,loss:0,people:g.state.units.filter(v=>v.team===0).map(v=>v.id),sites:[]};g.soundDefenseHorn();
+ const e=attackingRaider(g,u,home);g.soundDefenseHorn();
  assert.ok(drive(g,70,()=>e.hp<=0&&u.demobilizing===true),describe(g,u));assert.equal(u.militia,true);assert.equal(u.job,'wood');assert.equal(g.tribe(0).spears,0);
- const raw=encodeGame(g);g=decodeGame(raw);assert.equal(digest(g),terrain);const saved=g.state.units.find(v=>v.id===id);assert.equal(saved.demobilizing,true);assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,0);
+ g=checkpoint(g);assert.equal(digest(g),terrain);const saved=g.state.units.find(v=>v.id===id);assert.equal(saved.demobilizing,true);assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,0);
  g.state.paused=false;g.setAutoWork(true);g.clearSelect();
  assert.ok(drive(g,100,()=>!saved.militia&&!saved.demobilizing&&!saved.emergency),describe(g,saved));assert.equal(saved.type,'worker');assert.equal(saved.job,'wood');assert.equal(saved.jobLock,true);assert.equal(g.tribe(0).spears,1);assert.equal(digest(g),terrain);
- console.log('strict replay',describe(g,saved));
+ assertFreshDelivery(g,saved,'wood');
+ assert.equal(g.tribe(0).spears,1);
 });
 
 test('manual stand-down does not strip a standing guard or an already trained early-age spear',t=>{
@@ -46,17 +80,17 @@ test('a new job selected during a return survives a strict save and reload witho
  g.soundDefenseHorn();
  assert.ok(drive(g,30,()=>g.state.units.some(a=>a.emergency?.autoArmed)));
  const defender=g.state.units.find(a=>a.emergency?.autoArmed);
- const p=reachable(g,defender,home),foe=g.spawnUnit('worker',p.x,p.z,3);
- foe.hp=12;foe.order='hold';g.updateVision();
- g.state.raidCampaign={active:true,adults:5,buildings:0,loss:0,people:g.state.units.filter(v=>v.team===0).map(v=>v.id),sites:[]};
+ const foe=attackingRaider(g,defender,home);
  g.soundDefenseHorn();
  assert.ok(drive(g,70,()=>foe.hp<=0&&defender.demobilizing===true),describe(g,defender));
  g.clearSelect();g.selectEntity(defender);g.assignJob('food');
  assert.equal(defender.job,'food');assert.equal(defender.demobilizing,true);
- const loaded=decodeGame(encodeGame(g)),saved=loaded.state.units.find(v=>v.id===defender.id);
+ const loaded=checkpoint(g),saved=loaded.state.units.find(v=>v.id===defender.id);
  assert.equal(saved.foodRole,true);assert.equal(saved.job,'food');assert.equal(saved.jobLock,true);
  assert.equal(loaded.tribe(0).spears,0);loaded.state.paused=false;
  assert.ok(drive(loaded,100,()=>!saved.militia&&!saved.demobilizing),describe(loaded,saved));
  assert.equal(saved.job,'food');assert.equal(saved.jobLock,true);assert.equal(saved.foodRole,true);
+ assert.equal(loaded.tribe(0).spears,1);
+ assertFreshDelivery(loaded,saved,'food');
  assert.equal(loaded.tribe(0).spears,1);
 });

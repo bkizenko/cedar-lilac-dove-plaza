@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · C00 strict reload after controlled combat.** [Native grounding, work and weapon evidence](playtests/c00-engagement-dec24/README.md). The old fixtures used a protected civilian. Two scenarios with a reachable attacking raider now deliver 28 wood and 22.44 food after strictly saving and restoring the single spear in transit. Standing-service checks pass. The longer native run observed a real first frontier wave and stopped with 19 residents, one productive hall and an unpaid second hall plan. Repeated two-town and paid-production evidence remains open. No gameplay or deployment change.
+
 **Dec 24 · Report clearance in source.** [Seven desktop widths and V04 trials](playtests/window24-dec24/README.md). No collisions with the selected smithy and alerts. The 27 vs 24 card check remains stale. Both hearth trials rejected. Next inspect the first arrival and nearby demand at new kitchens before changing dispatch. 8126 stays on 005921e25.
 
 **Dec 24 · Automatic hut bills in source.** [Stone use and three maps](playtests/fire24-dec24/README.md). 48/49 checks passed, including three new regressions. The watchtower failure reproduces on 005921e25. V04 open at 3.85×. Next measure if first-hearth demand overlaps payable ground between the 20s reviews. 8126 stays on 005921e25.
