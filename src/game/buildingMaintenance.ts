@@ -413,7 +413,7 @@ export function buildingRepairAI(g: Game, u: Unit, dt: number) {
   p.parcel = { kind: "site", x: b.x, z: b.z };
   p.phase = "working";
   p.blockedReason = "";
-  u.workReason = `Repairing ${BUILDINGS[b.type].name}`;
+  u.workReason = `${b.frameJob==="raise"?"Raising the":"Repairing"} ${BUILDINGS[b.type].name}`;
   const work = Math.min(p.duration - p.progress, dt * predisposition(u).strength),
     fraction = work / p.duration;
   p.progress += work;
