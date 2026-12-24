@@ -7,3 +7,10 @@
 :root:not([data-hw-ui])[data-hw-glass] .hw :is(h1,h2){font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;letter-spacing:.01em;color:var(--hw-gold-2);font-size:1.28em}
 :root:not([data-hw-ui])[data-hw-glass] .hw-screen-head{background:none;border-color:var(--hw-line)}
 :root:not([data-hw-ui])[data-hw-glass] .hw-screen::before{content:'';position:absolute;top:-9px;left:50%;width:48px;height:24px;margin-left:-24px;background:var(--glass-sign) center/contain no-repeat;pointer-events:none;z-index:2}
+/* pale walls: carved icons in dark ink, dark boxes that kept light writing get their light writing back */
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-res,.hw-time,.hw-sel,.hw-tray,.hw-screen) .hw-relief{filter:brightness(.3) sepia(.45)}
+:root:not([data-hw-ui])[data-hw-glass] .hw-hint{background:none;border:1px solid transparent;border-image:var(--glass-chip) 24 fill/20px/0 stretch;color:var(--hw-text)}
+:root:not([data-hw-ui])[data-hw-glass] .hw :is(.hw-speed,.hw-time) select{background:var(--hw-wood-900);color:var(--hw-text);border:1px solid var(--hw-line)}
+:root:not([data-hw-ui])[data-hw-glass] .hw-map-frame{color:#f4ead2;border-color:var(--metal)}
+:root:not([data-hw-ui])[data-hw-glass] .hw-map-frame button{color:#f4ead2;background-color:rgba(16,14,11,.72);border-color:rgba(244,234,210,.4)}
+:root:not([data-hw-ui])[data-hw-glass] .game-tooltip{border:1px solid var(--metal)}

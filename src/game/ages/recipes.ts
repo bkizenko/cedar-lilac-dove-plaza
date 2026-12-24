@@ -5,8 +5,10 @@ import {ELECTRIC_ERA_ITEMS,ELECTRIC_ERA_ITEM_NAMES} from '../eras/electric/table
 import {ATOMIC_ITEMS,ATOMIC_ITEM_NAMES} from '../eras/atomic/table';
 import {INFORMATION_ITEMS,INFORMATION_ITEM_NAMES} from '../eras/information/table';
 import {SOLAR_ITEMS,SOLAR_ITEM_NAMES} from '../eras/solar/table';
-export const AGE_ITEMS=['nails','tablet','heavyPlough',...ELECTRIC_ERA_ITEMS,...ATOMIC_ITEMS,...INFORMATION_ITEMS,...SOLAR_ITEMS] as const;
-export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs',...ELECTRIC_ERA_ITEM_NAMES,...ATOMIC_ITEM_NAMES,...INFORMATION_ITEM_NAMES,...SOLAR_ITEM_NAMES} as const;
+export const AGE_ITEMS=['nails','tablet','heavyPlough',...RENAISSANCE_ITEMS,...INDUSTRIAL_ITEMS,...ELECTRIC_ERA_ITEMS,...ATOMIC_ITEMS,...INFORMATION_ITEMS,...SOLAR_ITEMS] as const;
+export const AGE_ITEM_NAMES={nails:'iron nails',tablet:'written tablets',heavyPlough:'heavy ploughs',...RENAISSANCE_ITEM_NAMES,...INDUSTRIAL_ITEM_NAMES,...ELECTRIC_ERA_ITEM_NAMES,...ATOMIC_ITEM_NAMES,...INFORMATION_ITEM_NAMES,...SOLAR_ITEM_NAMES} as const;
+import {RENAISSANCE_ITEMS,RENAISSANCE_ITEM_NAMES,RENAISSANCE_RECIPE_SPECS} from '../eras/renaissance/table';
+import {INDUSTRIAL_ITEMS,INDUSTRIAL_ITEM_NAMES,INDUSTRIAL_RECIPE_SPECS} from '../eras/industrial/table';
 export const AGE_RECIPE_SPECS={
  keepAccounts:defineRecipe({name:'Count and list the stores',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
  writeLetters:defineRecipe({name:'Write letters to the towns',workplace:'tabletHouse',inputs:{clay:1},wood:0,water:0,workSeconds:60,outputs:{},food:0}),
@@ -57,6 +59,8 @@ export const AGE_RECIPE_SPECS={
  forgeSwordSet:defineRecipe({name:'Forge six iron swords',workplace:'armoury',inputs:{ironMetal:16,charcoal:3},wood:5,water:0,workSeconds:180,outputs:{ironBlade:6},food:0}),
  forgeSteelSet:defineRecipe({name:'Forge six steel swords',workplace:'armoury',inputs:{steel:16,charcoal:3},wood:5,water:0,workSeconds:220,outputs:{steelBlade:6},food:0}),
  ...FUTURE_RECIPES,
+ ...RENAISSANCE_RECIPE_SPECS,
+ ...INDUSTRIAL_RECIPE_SPECS,
 } as const;
 export type AgeRecipe=keyof typeof AGE_RECIPE_SPECS;
 export const isAgeRecipe=(r:string):r is AgeRecipe=>Object.hasOwn(AGE_RECIPE_SPECS,r);
