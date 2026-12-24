@@ -1,3 +1,4 @@
+import {fieldNote} from '../game/eras/iron';
 import {useState} from 'react';
 import {LocateFixed,Package,Wheat} from 'lucide-react';
 import type {Engine} from '../game/engine';
@@ -42,5 +43,6 @@ export function FieldOrders({engine,row,onLocate}:{engine:Engine;row:FieldTransi
 }
 export function SelectedFieldOrders({engine,field}:{engine:Engine;field:Building}){
  const row=fieldTransit(engine.game,[field]).get(field.id);
- return row?<FieldOrders engine={engine} row={row}/>:null;
+ const note=fieldNote(engine.game,field);
+ return row||note?<>{note&&<p role="status" className="text-xs text-parchment-dim">{note}</p>}{row&&<FieldOrders engine={engine} row={row}/>}</>:null;
 }
