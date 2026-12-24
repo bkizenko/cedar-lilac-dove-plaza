@@ -1,0 +1,9 @@
+scripts/foragers.test.mjs
+scripts/season-camps-panel.test.mjs
+scripts/wonder-registry.test.mjs
+scripts/stone-camp.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/famine-aid.test.mjs
+scripts/commons.test.mjs
+scripts/start-options.test.mjs
+scripts/default-on.test.mjs
