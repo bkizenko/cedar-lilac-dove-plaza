@@ -1,0 +1,28 @@
+typecheck	ok
+drawn-road.test.mjs	ok	# pass 7
+road-and-shipwright.test.mjs	ok	# pass 10
+housing-approach.test.mjs	ok	# pass 2
+housing.test.mjs	ok	# pass 6
+housing-funding-admission.test.mjs	ok	# pass 3
+housing-basic-materials.test.mjs	ok	# pass 4
+housing-lone-house.test.mjs	ok	# pass 2
+housing-survival-npc.test.mjs	ok	# pass 2
+era-building-native.test.mjs	FAILED
+era-building-native.test.mjs	not ok 1 - native paid era rebuild physically carries cached inputs, reloads carrying, works and records durability without healing
+era-building-native.test.mjs	  ---
+era-building-native.test.mjs	  duration_ms: 29005.709318
+era-building-native.test.mjs	  type: 'test'
+era-building-native.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-building-native.test.mjs:15:1'
+era-building-native.test.mjs	  failureType: 'testCodeFailure'
+era-building-native.test.mjs	  error: 'one bounded native run'
+era-building-native.test.mjs	  code: 'ERR_ASSERTION'
+era-building-native.test.mjs	  name: 'AssertionError'
+era-building-native.test.mjs	  expected: true
+era-building-native.test.mjs	  actual: false
+era-building-native.test.mjs	  operator: '=='
+era-building-native.test.mjs	  stack: |-
+era-building-native.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/era-building-native.test.mjs:31:184)
+era-building-native.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+housing-native-loop.test.mjs	ok	# pass 1
+bigger-taller.test.mjs	ok	# pass 26
+era-building-upgrades.test.mjs	ok	# pass 12
