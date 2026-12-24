@@ -1,0 +1,683 @@
+typecheck	ok
+ages-early-ui.test.mjs	FAILED
+ages-early-ui.test.mjs	not ok 3 - the building panel offers facing and production wiring exists in the UI source
+ages-early-ui.test.mjs	  ---
+ages-early-ui.test.mjs	  duration_ms: 2.009682
+ages-early-ui.test.mjs	  type: 'test'
+ages-early-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ages-early-ui.test.mjs:24:1'
+ages-early-ui.test.mjs	  failureType: 'testCodeFailure'
+ages-early-ui.test.mjs	  error: |-
+ages-early-ui.test.mjs	    The input did not match the regular expression /r\.workplace===b\.type/. Input:
+ages-early-ui.test.mjs	    
+ages-early-ui.test.mjs	    "import {isClothingShelter,matchesWorkplace} from '../game/workplaceTypes';\n" +
+ages-early-ui.test.mjs	      "import {PrepareHides} from './PrepareHides';\n" +
+ages-early-ui.test.mjs	      "import {ClothingCard} from './ClothingCard';\n" +
+ages-early-ui.test.mjs	      "import {EraCard} from './EraCard';import {eraCards} from '../game/eras/shared/core';\n" +
+ages-early-ui.test.mjs	      "import {serviceLine} from '../game/ages/runtime';\n" +
+ages-early-ui.test.mjs	      "import {choicesFor} from '../game/eras/choices';\n" +
+bt13-field-sites.test.mjs	FAILED
+bt13-field-sites.test.mjs	not ok 1 - BT13-1: an unfinished field counts as food only while young (shared-routes Auto); default worlds count every field
+bt13-field-sites.test.mjs	  ---
+bt13-field-sites.test.mjs	  duration_ms: 8299.052955
+bt13-field-sites.test.mjs	  type: 'test'
+bt13-field-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:21:1'
+bt13-field-sites.test.mjs	  failureType: 'testCodeFailure'
+bt13-field-sites.test.mjs	  error: 'a pending field site could be laid'
+bt13-field-sites.test.mjs	  code: 'ERR_ASSERTION'
+bt13-field-sites.test.mjs	  name: 'AssertionError'
+bt13-field-sites.test.mjs	  expected: true
+bt13-field-sites.test.mjs	  actual: ~
+bt13-field-sites.test.mjs	  operator: '=='
+bt13-field-sites.test.mjs	  stack: |-
+bt13-field-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:22:110
+bt13-field-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:11:139)
+bt13-field-sites.test.mjs	--
+bt13-field-sites.test.mjs	not ok 2 - BT13-1: a pending Auto field uncleared past the age cap is given up, its seed returns and the spot is avoided
+bt13-field-sites.test.mjs	  ---
+bt13-field-sites.test.mjs	  duration_ms: 2941.133274
+bt13-field-sites.test.mjs	  type: 'test'
+bt13-field-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:27:1'
+bt13-field-sites.test.mjs	  failureType: 'testCodeFailure'
+bt13-field-sites.test.mjs	  error: 'a pending field site could be laid'
+bt13-field-sites.test.mjs	  code: 'ERR_ASSERTION'
+bt13-field-sites.test.mjs	  name: 'AssertionError'
+bt13-field-sites.test.mjs	  expected: true
+bt13-field-sites.test.mjs	  actual: ~
+bt13-field-sites.test.mjs	  operator: '=='
+bt13-field-sites.test.mjs	  stack: |-
+bt13-field-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:28:55
+bt13-field-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/bt13-field-sites.test.mjs:11:139)
+automatic-food-recovery.test.mjs	FAILED
+automatic-food-recovery.test.mjs	not ok 1 - hearth alone with Food advisor automatically harvests, threshes, winnows, grinds and bakes with global Auto work off, through save reload
+automatic-food-recovery.test.mjs	  ---
+automatic-food-recovery.test.mjs	  duration_ms: 7141.981563
+automatic-food-recovery.test.mjs	  type: 'test'
+automatic-food-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/automatic-food-recovery.test.mjs:13:1'
+automatic-food-recovery.test.mjs	  failureType: 'testCodeFailure'
+automatic-food-recovery.test.mjs	  error: |-
+automatic-food-recovery.test.mjs	    The expression evaluated to a falsy value:
+automatic-food-recovery.test.mjs	    
+automatic-food-recovery.test.mjs	      assert.ok(g.state.production.projects.some(p=>p.recipe==='grindGrain'))
+automatic-food-recovery.test.mjs	    
+automatic-food-recovery.test.mjs	  code: 'ERR_ASSERTION'
+automatic-food-recovery.test.mjs	  name: 'AssertionError'
+automatic-food-recovery.test.mjs	  expected: true
+automatic-food-recovery.test.mjs	  actual: false
+automatic-food-recovery.test.mjs	--
+automatic-food-recovery.test.mjs	not ok 8 - nine legacy interrupted food batches recover through a severely overfull real warehouse and produce bread
+automatic-food-recovery.test.mjs	  ---
+automatic-food-recovery.test.mjs	  duration_ms: 2104.431381
+automatic-food-recovery.test.mjs	  type: 'test'
+automatic-food-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/automatic-food-recovery.test.mjs:51:1'
+automatic-food-recovery.test.mjs	  failureType: 'testCodeFailure'
+automatic-food-recovery.test.mjs	  error: |-
+automatic-food-recovery.test.mjs	    Expected values to be strictly equal:
+automatic-food-recovery.test.mjs	    
+automatic-food-recovery.test.mjs	    5300 !== 2700
+automatic-food-recovery.test.mjs	    
+automatic-food-recovery.test.mjs	  code: 'ERR_ASSERTION'
+automatic-food-recovery.test.mjs	  name: 'AssertionError'
+automatic-food-recovery.test.mjs	  expected: 2700
+automatic-food-recovery.test.mjs	  actual: 5300
+cattle-husbandry.test.mjs	FAILED
+cattle-husbandry.test.mjs	not ok 1 - native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training
+cattle-husbandry.test.mjs	  ---
+cattle-husbandry.test.mjs	  duration_ms: 34310.548839
+cattle-husbandry.test.mjs	  type: 'test'
+cattle-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:26:1'
+cattle-husbandry.test.mjs	  failureType: 'testCodeFailure'
+cattle-husbandry.test.mjs	  error: '{"time":599.9999999999994,"reason":"Home after the recall horn — awaiting orders","position":[156.36976584579108,-220.12779870188268]}'
+cattle-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+cattle-husbandry.test.mjs	  name: 'AssertionError'
+cattle-husbandry.test.mjs	  expected: true
+cattle-husbandry.test.mjs	  operator: '=='
+cattle-husbandry.test.mjs	  stack: |-
+cattle-husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:51:76)
+cattle-husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cattle-husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+ages-late-steel-arms.test.mjs	FAILED
+ages-late-steel-arms.test.mjs	not ok 1 - steel-edged blades are taken first when arming, hit harder, and stock falls back to plain blades
+ages-late-steel-arms.test.mjs	  ---
+ages-late-steel-arms.test.mjs	  duration_ms: 12989.411505
+ages-late-steel-arms.test.mjs	  type: 'test'
+ages-late-steel-arms.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ages-late-steel-arms.test.mjs:23:1'
+ages-late-steel-arms.test.mjs	  failureType: 'testCodeFailure'
+ages-late-steel-arms.test.mjs	  error: '32.64 vs 29.759999999999998'
+ages-late-steel-arms.test.mjs	  code: 'ERR_ASSERTION'
+ages-late-steel-arms.test.mjs	  name: 'AssertionError'
+ages-late-steel-arms.test.mjs	  expected: true
+ages-late-steel-arms.test.mjs	  actual: false
+ages-late-steel-arms.test.mjs	  operator: '=='
+ages-late-steel-arms.test.mjs	  stack: |-
+ages-late-steel-arms.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ages-late-steel-arms.test.mjs:28:50)
+ages-late-steel-arms.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+dairy-preservation.test.mjs	FAILED
+dairy-preservation.test.mjs	not ok 4 - real goat lactation and keeper delivery provide identified milk for the paid dairy batch; sheep provide none
+dairy-preservation.test.mjs	  ---
+dairy-preservation.test.mjs	  duration_ms: 4664.82573
+dairy-preservation.test.mjs	  type: 'test'
+dairy-preservation.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/dairy-preservation.test.mjs:45:1'
+dairy-preservation.test.mjs	  failureType: 'testCodeFailure'
+dairy-preservation.test.mjs	  error: '{"time":399.99999999998494,"projects":[],"workers":[{"id":3942,"order":"hold","reason":"Tending the herd"},{"id":3943,"order":"hold","reason":"Waiting for your orders · Auto work is off"},{"id":3944,"order":"hold","reason":"Waiting for your orders · Auto work is off"},{"id":3945,"order":"hold","reason":"Waiting for your orders · Auto work is off"},{"id":3946,"order":"hold","reason":"Waiting for your orders · Auto work is off"}]}'
+dairy-preservation.test.mjs	  code: 'ERR_ASSERTION'
+dairy-preservation.test.mjs	  name: 'AssertionError'
+dairy-preservation.test.mjs	  expected: true
+dairy-preservation.test.mjs	  actual: false
+dairy-preservation.test.mjs	  operator: '=='
+dairy-preservation.test.mjs	  stack: |-
+dairy-preservation.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/dairy-preservation.test.mjs:24:211)
+dairy-preservation.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/dairy-preservation.test.mjs:48:47)
+fam2-planting-stuck-sites.test.mjs	FAILED
+fam2-planting-stuck-sites.test.mjs	not ok 1 - FAM2 BT14-1: hungry spring, shared-routes Auto: a sowing crew works the unsown field instead of everyone foraging
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 7060.426818
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:28:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'a finished field exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  actual: ~
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    hungrySpring (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:23:83)
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:29:19
+fam2-planting-stuck-sites.test.mjs	--
+fam2-planting-stuck-sites.test.mjs	not ok 3 - FAM2 BT14-8: a quarry stuck at build 0 is given up, materials return and its outcrop is skipped (shared-routes Auto)
+fam2-planting-stuck-sites.test.mjs	  ---
+fam2-planting-stuck-sites.test.mjs	  duration_ms: 2182.345863
+fam2-planting-stuck-sites.test.mjs	  type: 'test'
+fam2-planting-stuck-sites.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:1'
+fam2-planting-stuck-sites.test.mjs	  failureType: 'testCodeFailure'
+fam2-planting-stuck-sites.test.mjs	  error: 'an explored outcrop exists'
+fam2-planting-stuck-sites.test.mjs	  code: 'ERR_ASSERTION'
+fam2-planting-stuck-sites.test.mjs	  name: 'AssertionError'
+fam2-planting-stuck-sites.test.mjs	  expected: true
+fam2-planting-stuck-sites.test.mjs	  operator: '=='
+fam2-planting-stuck-sites.test.mjs	  stack: |-
+fam2-planting-stuck-sites.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:39:9
+fam2-planting-stuck-sites.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:12:139)
+fam2-planting-stuck-sites.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam2-planting-stuck-sites.test.mjs:37:129)
+cook1-cooking.test.mjs	FAILED
+cook1-cooking.test.mjs	not ok 2 - urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+cook1-cooking.test.mjs	  ---
+cook1-cooking.test.mjs	  duration_ms: 13237.848329
+cook1-cooking.test.mjs	  type: 'test'
+cook1-cooking.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cook1-cooking.test.mjs:14:1'
+cook1-cooking.test.mjs	  failureType: 'testCodeFailure'
+cook1-cooking.test.mjs	  error: '["cookFish"]'
+cook1-cooking.test.mjs	  code: 'ERR_ASSERTION'
+cook1-cooking.test.mjs	  name: 'AssertionError'
+cook1-cooking.test.mjs	  expected: true
+cook1-cooking.test.mjs	  actual: false
+cook1-cooking.test.mjs	  operator: '=='
+cook1-cooking.test.mjs	  stack: |-
+cook1-cooking.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cook1-cooking.test.mjs:16:9)
+cook1-cooking.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+drawn-wall.test.mjs	ok	# pass 13
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	not ok 1 - a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 1467.271537
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:16:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: "Cannot read properties of undefined (reading 'action')"
+husbandry.test.mjs	  code: 'ERR_TEST_FAILURE'
+husbandry.test.mjs	  name: 'TypeError'
+husbandry.test.mjs	  stack: |-
+husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:21:181)
+husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+husbandry.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+husbandry.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 5 - slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 806.046548
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:44:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(foodInventory(g.tribe(0)).meat>0)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 6 - priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 841.216681
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:50:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(u.husbandryWork&&!u.husbandryWork.paused)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  operator: '=='
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 10 - a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 742.612177
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:93:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    Expected values to be strictly equal:
+husbandry.test.mjs	    
+husbandry.test.mjs	    685 !== undefined
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	FAILED
+cereal-processing.test.mjs	not ok 7 - owned basket/sled/cart cereal loads remain strictly saveable at their actual capacity; other material limits are unchanged
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 11176.128157
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:45:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    160 !== 120
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 120
+cereal-processing.test.mjs	  actual: 160
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 12 - Auto work takes a delivered raw catch through paid cooking or smoking, depending on meal reserves
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 6648.360019
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:53:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    39 !== 99
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 99
+cereal-processing.test.mjs	  actual: 39
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 13 - Auto work delivers harvested grain through threshing, winnowing, grinding and baking, with collected water and fuel
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 4337.798843
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:86:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: |-
+cereal-processing.test.mjs	    Expected values to be strictly equal:
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	    22 !== 100
+cereal-processing.test.mjs	    
+cereal-processing.test.mjs	  code: 'ERR_ASSERTION'
+cereal-processing.test.mjs	  name: 'AssertionError'
+cereal-processing.test.mjs	  expected: 100
+cereal-processing.test.mjs	  actual: 22
+cereal-processing.test.mjs	--
+cereal-processing.test.mjs	not ok 19 - with Auto work off a ripe field sends grain directly to a floor and then makes bread
+cereal-processing.test.mjs	  ---
+cereal-processing.test.mjs	  duration_ms: 2883.631012
+cereal-processing.test.mjs	  type: 'test'
+cereal-processing.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:194:1'
+cereal-processing.test.mjs	  failureType: 'testCodeFailure'
+cereal-processing.test.mjs	  error: "Cannot read properties of undefined (reading 'workplace')"
+cereal-processing.test.mjs	  code: 'ERR_TEST_FAILURE'
+cereal-processing.test.mjs	  name: 'TypeError'
+cereal-processing.test.mjs	  stack: |-
+cereal-processing.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cereal-processing.test.mjs:209:21)
+cereal-processing.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+iron-metallurgy-chain.test.mjs	FAILED
+iron-metallurgy-chain.test.mjs	not ok 1 - native finite ore and actual charcoal become delivered bloom then usable iron, equipping a working and repaired owned tool
+iron-metallurgy-chain.test.mjs	  ---
+iron-metallurgy-chain.test.mjs	  duration_ms: 58274.079375
+iron-metallurgy-chain.test.mjs	  type: 'test'
+iron-metallurgy-chain.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/iron-metallurgy-chain.test.mjs:35:1'
+iron-metallurgy-chain.test.mjs	  failureType: 'testCodeFailure'
+iron-metallurgy-chain.test.mjs	  error: |-
+iron-metallurgy-chain.test.mjs	    all ten charcoal units came from actual paid timber
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	    71 !== 40
+iron-metallurgy-chain.test.mjs	    
+iron-metallurgy-chain.test.mjs	  code: 'ERR_ASSERTION'
+iron-metallurgy-chain.test.mjs	  name: 'AssertionError'
+iron-metallurgy-chain.test.mjs	  expected: 40
+iron-metallurgy-chain.test.mjs	  actual: 71
+ladder-c.test.mjs	FAILED
+ladder-c.test.mjs	not ok 1 - default worlds carry no ladder C and their lodes are exactly what the option adds to
+ladder-c.test.mjs	  ---
+ladder-c.test.mjs	  duration_ms: 2392.388243
+ladder-c.test.mjs	  type: 'test'
+ladder-c.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-c.test.mjs:20:1'
+ladder-c.test.mjs	  failureType: 'testCodeFailure'
+ladder-c.test.mjs	  error: |-
+ladder-c.test.mjs	    ladder A and B sites are untouched by the option
+ladder-c.test.mjs	    + actual - expected
+ladder-c.test.mjs	    ... Skipped lines
+ladder-c.test.mjs	    
+ladder-c.test.mjs	      [
+ladder-c.test.mjs	        {
+ladder-c.test.mjs	          amount: 118,
+ladder-c.test.mjs	          id: 376,
+ladder-a.test.mjs	FAILED
+ladder-a.test.mjs	not ok 1 - tin, brine and silver-lead lodes exist on fresh worlds, tin is rare and kept away from the start
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 1877.053254
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:17:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: |-
+ladder-a.test.mjs	    The expression evaluated to a falsy value:
+ladder-a.test.mjs	    
+ladder-a.test.mjs	      assert.ok(n.amount>=9&&n.amount<=13)
+ladder-a.test.mjs	    
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	--
+ladder-a.test.mjs	not ok 8 - salt, lead and silver are trade goods rivals want and valued above their raw ore
+ladder-a.test.mjs	  ---
+ladder-a.test.mjs	  duration_ms: 2982.300296
+ladder-a.test.mjs	  type: 'test'
+ladder-a.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:108:1'
+ladder-a.test.mjs	  failureType: 'testCodeFailure'
+ladder-a.test.mjs	  error: 'a rival with no stock of these goods wants some'
+ladder-a.test.mjs	  code: 'ERR_ASSERTION'
+ladder-a.test.mjs	  name: 'AssertionError'
+ladder-a.test.mjs	  expected: true
+ladder-a.test.mjs	  actual: false
+ladder-a.test.mjs	  operator: '=='
+ladder-a.test.mjs	  stack: |-
+ladder-a.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-a.test.mjs:112:9)
+ladder-a.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+ladder-d.test.mjs	FAILED
+ladder-d.test.mjs	not ok 2 - default worlds carry no ladder D, and the option adds nodes without moving any A, B or C site
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 3560.756849
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:31:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    A and B untouched
+ladder-d.test.mjs	    + actual - expected
+ladder-d.test.mjs	    ... Skipped lines
+ladder-d.test.mjs	    
+ladder-d.test.mjs	      [
+ladder-d.test.mjs	        {
+ladder-d.test.mjs	          amount: 118,
+ladder-d.test.mjs	          id: 376,
+ladder-d.test.mjs	--
+ladder-d.test.mjs	not ok 5 - alum fixes wool cloth, sand fires to panes, galls and iron make ink; nothing is minted
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 11003.301287
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:74:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    Need 1 usable iron delivered to the camp cache
+ladder-d.test.mjs	    
+ladder-d.test.mjs	    false !== true
+ladder-d.test.mjs	    
+ladder-d.test.mjs	  code: 'ERR_ASSERTION'
+ladder-d.test.mjs	  name: 'AssertionError'
+ladder-d.test.mjs	  expected: true
+ladder-d.test.mjs	  actual: false
+ladder-d.test.mjs	--
+ladder-d.test.mjs	not ok 6 - the new goods are invisible in default and ladder-C-only games, trade in ladder D worlds, rivals cut them only there
+ladder-d.test.mjs	  ---
+ladder-d.test.mjs	  duration_ms: 3803.416263
+ladder-d.test.mjs	  type: 'test'
+ladder-d.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-d.test.mjs:85:1'
+ladder-d.test.mjs	  failureType: 'testCodeFailure'
+ladder-d.test.mjs	  error: |-
+ladder-d.test.mjs	    Expected values to be strictly deep-equal:
+ladder-d.test.mjs	    + actual - expected
+ladder-d.test.mjs	    ... Skipped lines
+ladder-d.test.mjs	    
+ladder-d.test.mjs	      [
+ladder-d.test.mjs	        'food',
+ladder-d.test.mjs	        'wood',
+ladder-d.test.mjs	        'stone',
+pen-ground.test.mjs	FAILED
+pen-ground.test.mjs	not ok 3 - penned goats visibly move around inside the pen over two minutes
+pen-ground.test.mjs	  ---
+pen-ground.test.mjs	  duration_ms: 5687.362358
+pen-ground.test.mjs	  type: 'test'
+pen-ground.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:28:1'
+pen-ground.test.mjs	  failureType: 'testCodeFailure'
+pen-ground.test.mjs	  error: 'stayed in the pen'
+pen-ground.test.mjs	  code: 'ERR_ASSERTION'
+pen-ground.test.mjs	  name: 'AssertionError'
+pen-ground.test.mjs	  expected: true
+pen-ground.test.mjs	  actual: false
+pen-ground.test.mjs	  operator: '=='
+pen-ground.test.mjs	  stack: |-
+pen-ground.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:35:42)
+pen-ground.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+parallel-grain-kitchens.test.mjs	FAILED
+parallel-grain-kitchens.test.mjs	not ok 4 - sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling
+parallel-grain-kitchens.test.mjs	  ---
+parallel-grain-kitchens.test.mjs	  duration_ms: 2277.439058
+parallel-grain-kitchens.test.mjs	  type: 'test'
+parallel-grain-kitchens.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/parallel-grain-kitchens.test.mjs:17:1'
+parallel-grain-kitchens.test.mjs	  failureType: 'testCodeFailure'
+parallel-grain-kitchens.test.mjs	  error: |-
+parallel-grain-kitchens.test.mjs	    Expected values to be strictly equal:
+parallel-grain-kitchens.test.mjs	    
+parallel-grain-kitchens.test.mjs	    13 !== 20
+parallel-grain-kitchens.test.mjs	    
+parallel-grain-kitchens.test.mjs	  code: 'ERR_ASSERTION'
+parallel-grain-kitchens.test.mjs	  name: 'AssertionError'
+parallel-grain-kitchens.test.mjs	  expected: 20
+parallel-grain-kitchens.test.mjs	  actual: 13
+raid-kitchen-recovery.test.mjs	FAILED
+raid-kitchen-recovery.test.mjs	not ok 1 - winter raid aftermath resumes paid kitchens in parallel, preserves manual pauses and reloads with real food receipts
+raid-kitchen-recovery.test.mjs	  ---
+raid-kitchen-recovery.test.mjs	  duration_ms: 1931.429706
+raid-kitchen-recovery.test.mjs	  type: 'test'
+raid-kitchen-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:56:1'
+raid-kitchen-recovery.test.mjs	  failureType: 'testCodeFailure'
+raid-kitchen-recovery.test.mjs	  error: 'actual local alarm reached cooks'
+raid-kitchen-recovery.test.mjs	  code: 'ERR_ASSERTION'
+raid-kitchen-recovery.test.mjs	  name: 'AssertionError'
+raid-kitchen-recovery.test.mjs	  expected: true
+raid-kitchen-recovery.test.mjs	  actual: false
+raid-kitchen-recovery.test.mjs	  operator: '=='
+raid-kitchen-recovery.test.mjs	  stack: |-
+raid-kitchen-recovery.test.mjs	    fixture (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:44:31)
+raid-kitchen-recovery.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:59:33)
+raid-kitchen-recovery.test.mjs	--
+raid-kitchen-recovery.test.mjs	not ok 2 - shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill
+raid-kitchen-recovery.test.mjs	  ---
+raid-kitchen-recovery.test.mjs	  duration_ms: 5924.224081
+raid-kitchen-recovery.test.mjs	  type: 'test'
+raid-kitchen-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:94:1'
+raid-kitchen-recovery.test.mjs	  failureType: 'testCodeFailure'
+raid-kitchen-recovery.test.mjs	  error: |-
+raid-kitchen-recovery.test.mjs	    Expected values to be strictly equal:
+raid-kitchen-recovery.test.mjs	    
+raid-kitchen-recovery.test.mjs	    72 !== 36
+raid-kitchen-recovery.test.mjs	    
+raid-kitchen-recovery.test.mjs	  code: 'ERR_ASSERTION'
+raid-kitchen-recovery.test.mjs	  name: 'AssertionError'
+raid-kitchen-recovery.test.mjs	  expected: 36
+raid-kitchen-recovery.test.mjs	  actual: 72
+settlements-charter-progress.test.mjs	FAILED
+settlements-charter-progress.test.mjs	not ok 1 - graded woodland charter includes real foundations, exact receipts, named workers and the normal unpaid plan
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 6144.484923
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:13:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'hut' !== 'townhall'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected: 'townhall'
+settlements-charter-progress.test.mjs	  actual: 'hut'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 2 - an approved charter survives unavailable terrain and retries without a camera move, unrest or a second request
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 5597.203199
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:48:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    The input did not match the regular expression /Explore connected/. Input:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected:
+settlements-charter-progress.test.mjs	  actual: 'Survey connected ground with fresh water, timber, food and room for homes and fields. The party will check again.'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 3 - cooldown starts at resolution, and the council rehouses people or founds a charter without displaying an offer
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 1601.625473
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:64:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    'colony' !== 'town'
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+settlements-charter-progress.test.mjs	  name: 'AssertionError'
+settlements-charter-progress.test.mjs	  expected: 'town'
+settlements-charter-progress.test.mjs	  actual: 'colony'
+settlements-charter-progress.test.mjs	--
+settlements-charter-progress.test.mjs	not ok 7 - surveys wait for distant ground and prefer a charted iron and copper district on a real road
+settlements-charter-progress.test.mjs	  ---
+settlements-charter-progress.test.mjs	  duration_ms: 1474.359062
+settlements-charter-progress.test.mjs	  type: 'test'
+settlements-charter-progress.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-charter-progress.test.mjs:148:1'
+settlements-charter-progress.test.mjs	  failureType: 'testCodeFailure'
+settlements-charter-progress.test.mjs	  error: |-
+settlements-charter-progress.test.mjs	    Expected values to be strictly equal:
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	    268 !== -260
+settlements-charter-progress.test.mjs	    
+settlements-charter-progress.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-construction.test.mjs	FAILED
+post-defense-construction.test.mjs	not ok 9 - an actual raider interrupts construction through combat and the entire walk back
+post-defense-construction.test.mjs	  ---
+post-defense-construction.test.mjs	  duration_ms: 4685.76577
+post-defense-construction.test.mjs	  type: 'test'
+post-defense-construction.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-construction.test.mjs:105:1'
+post-defense-construction.test.mjs	  failureType: 'testCodeFailure'
+post-defense-construction.test.mjs	  error: '{"time":74.20000000000006,"order":"hold","job":null,"reason":"Manual work — select this resident and give an order","progress":1,"militia":false,"spears":1,"wood":117}'
+post-defense-construction.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-construction.test.mjs	  name: 'AssertionError'
+post-defense-construction.test.mjs	  expected: true
+post-defense-construction.test.mjs	  actual: false
+post-defense-construction.test.mjs	  operator: '=='
+post-defense-construction.test.mjs	  stack: |-
+post-defense-construction.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-construction.test.mjs:121:9)
+post-defense-construction.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-ownership-safety.test.mjs	FAILED
+settlements-ownership-safety.test.mjs	not ok 2 - a refused recognition stays attached at breakaway and leaves at the next review once the work is done
+settlements-ownership-safety.test.mjs	  ---
+settlements-ownership-safety.test.mjs	  duration_ms: 1448.435813
+settlements-ownership-safety.test.mjs	  type: 'test'
+settlements-ownership-safety.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-ownership-safety.test.mjs:23:1'
+settlements-ownership-safety.test.mjs	  failureType: 'testCodeFailure'
+settlements-ownership-safety.test.mjs	  error: |-
+settlements-ownership-safety.test.mjs	    Expected values to be strictly equal:
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	    false !== true
+settlements-ownership-safety.test.mjs	    
+settlements-ownership-safety.test.mjs	  code: 'ERR_ASSERTION'
+settlements-ownership-safety.test.mjs	  name: 'AssertionError'
+settlements-ownership-safety.test.mjs	  expected: true
+settlements-ownership-safety.test.mjs	  actual: false
+settlements-manual-hall.test.mjs	FAILED
+settlements-manual-hall.test.mjs	not ok 4 - a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+settlements-manual-hall.test.mjs	  ---
+settlements-manual-hall.test.mjs	  duration_ms: 5287.868634
+settlements-manual-hall.test.mjs	  type: 'test'
+settlements-manual-hall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:71:1'
+settlements-manual-hall.test.mjs	  failureType: 'testCodeFailure'
+settlements-manual-hall.test.mjs	  error: '[["gather","Working: food",353],["gather","Hunting horse",53],["gather","Hunting deer",354]]'
+settlements-manual-hall.test.mjs	  code: 'ERR_ASSERTION'
+settlements-manual-hall.test.mjs	  name: 'AssertionError'
+settlements-manual-hall.test.mjs	  expected: true
+settlements-manual-hall.test.mjs	  actual: false
+settlements-manual-hall.test.mjs	  operator: '=='
+settlements-manual-hall.test.mjs	  stack: |-
+settlements-manual-hall.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:90:9)
+settlements-manual-hall.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+settlements-manual-hall.test.mjs	--
+settlements-manual-hall.test.mjs	not ok 6 - interrupted idle founders resume their own uncleared hall without taking new residents
+settlements-manual-hall.test.mjs	  ---
+settlements-manual-hall.test.mjs	  duration_ms: 1129.045894
+settlements-manual-hall.test.mjs	  type: 'test'
+settlements-manual-hall.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/settlements-manual-hall.test.mjs:113:1'
+settlements-manual-hall.test.mjs	  failureType: 'testCodeFailure'
+settlements-manual-hall.test.mjs	  error: |-
+settlements-manual-hall.test.mjs	    The expression evaluated to a falsy value:
+settlements-manual-hall.test.mjs	    
+settlements-manual-hall.test.mjs	      assert.ok(crew.some(u=>u.buildOrder===hall.id||u.sitePreparationId===hall.id))
+settlements-manual-hall.test.mjs	    
+settlements-manual-hall.test.mjs	  code: 'ERR_ASSERTION'
+settlements-manual-hall.test.mjs	  name: 'AssertionError'
+settlements-manual-hall.test.mjs	  expected: true
+settlements-manual-hall.test.mjs	  actual: false
+settlements-site-reach.test.mjs	ok	# pass 4
+stab2-fixes.test.mjs	FAILED
+stab2-fixes.test.mjs	not ok 2 - BT8-1b: a paid site nobody works on gets one builder even when every adult is Food-locked (Auto off)
+stab2-fixes.test.mjs	  ---
+stab2-fixes.test.mjs	  duration_ms: 3119.604505
+stab2-fixes.test.mjs	  type: 'test'
+stab2-fixes.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/stab2-fixes.test.mjs:12:1'
+stab2-fixes.test.mjs	  failureType: 'testCodeFailure'
+stab2-fixes.test.mjs	  error: 'a builder was sent'
+stab2-fixes.test.mjs	  code: 'ERR_ASSERTION'
+stab2-fixes.test.mjs	  name: 'AssertionError'
+stab2-fixes.test.mjs	  expected: true
+stab2-fixes.test.mjs	  actual: false
+stab2-fixes.test.mjs	  operator: '=='
+stab2-fixes.test.mjs	  stack: |-
+stab2-fixes.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/stab2-fixes.test.mjs:15:9)
+stab2-fixes.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 4 - a live settlement decision from Reports dispatches a party once
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 1854.464315
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:41:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  error: |-
+town-auto.test.mjs	    Expected values to be strictly equal:
+town-auto.test.mjs	    
+town-auto.test.mjs	    2 !== 3
+town-auto.test.mjs	    
+town-auto.test.mjs	  code: 'ERR_ASSERTION'
+town-auto.test.mjs	  name: 'AssertionError'
+town-auto.test.mjs	  expected: 3
+town-auto.test.mjs	  actual: 2
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 3 - a rival tribe walls its village by the same mind, through its own construction path, and bends the line round a late building
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 67701.067706
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:55:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: |-
+mind-town.test.mjs	    Expected values to be strictly equal:
+mind-town.test.mjs	    + actual - expected
+mind-town.test.mjs	    
+mind-town.test.mjs	    + 0.9833333333333333
+mind-town.test.mjs	    - 1
+mind-town.test.mjs	    
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+ladder-b.test.mjs	FAILED
+ladder-b.test.mjs	not ok 1 - pitch pine, hemp and sulphur lodes exist on fresh worlds; sulphur is rare and far, ids unique, deterministic
+ladder-b.test.mjs	  ---
+ladder-b.test.mjs	  duration_ms: 1370.866139
+ladder-b.test.mjs	  type: 'test'
+ladder-b.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/ladder-b.test.mjs:24:1'
+ladder-b.test.mjs	  failureType: 'testCodeFailure'
+ladder-b.test.mjs	  error: |-
+ladder-b.test.mjs	    The expression evaluated to a falsy value:
+ladder-b.test.mjs	    
+ladder-b.test.mjs	      assert.ok(Math.hypot(n.x-home.x,n.z-home.z)>=60&&n.amount>=10&&n.amount<=16)
+ladder-b.test.mjs	    
+ladder-b.test.mjs	  code: 'ERR_ASSERTION'
+ladder-b.test.mjs	  name: 'AssertionError'
+ladder-b.test.mjs	  expected: true
+ladder-b.test.mjs	  actual: false
+town-walls.test.mjs	ok	# pass 11
+start1-early-survival.test.mjs	FAILED
+start1-early-survival.test.mjs	not ok 3 - START1: early start survives (world 178642132, RSEED 3, Auto on at t0)
+start1-early-survival.test.mjs	  ---
+start1-early-survival.test.mjs	  duration_ms: 46650.026127
+start1-early-survival.test.mjs	  type: 'test'
+start1-early-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:23:40'
+start1-early-survival.test.mjs	  failureType: 'testCodeFailure'
+start1-early-survival.test.mjs	  error: 'nobody died: min population 4'
+start1-early-survival.test.mjs	  code: 'ERR_ASSERTION'
+start1-early-survival.test.mjs	  name: 'AssertionError'
+start1-early-survival.test.mjs	  expected: true
+start1-early-survival.test.mjs	  actual: false
+start1-early-survival.test.mjs	  operator: '=='
+start1-early-survival.test.mjs	  stack: |-
+start1-early-survival.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:37:9
+start1-early-survival.test.mjs	    seeded (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/start1-early-survival.test.mjs:12:139)
