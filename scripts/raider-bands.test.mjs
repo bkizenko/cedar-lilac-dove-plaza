@@ -1,0 +1,78 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {arenaField} from '../src/game/combatArena.ts';import {encodeGame,decodeGame} from '../src/game/persistence.ts';
+import {homeBeyond,setOut,tickBands} from '../src/game/bands/life.ts';import {bandAbroad,bandById,bandsOf,dealingWith,meet,newBand,paidOff,remember} from '../src/game/bands/state.ts';
+import {bandTargets,townsOf} from '../src/game/bands/targets.ts';import {answerDemand,askingPrice,demandPay,mayBeTold,reviewDealings,sendWord,standingDemand} from '../src/game/bands/deals.ts';
+import {passageTo} from '../src/game/bands/passage.ts';import {declareSocietyHostility,nudgeSocietyRelation,societyRelation} from '../src/game/societyRelations.ts';
+import {removeDepartedFrontierRaiders} from '../src/game/frontierRaids.ts';import {answerEncounter} from '../src/game/encounters.ts';
+
+const seeded=(run)=>{let r=5;const o=Math.random;Math.random=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296;};try{return run();}finally{Math.random=o;}};
+/** Level land, sea to the east. The player holds a capital and a small second town; two other peoples have a town each. */
+function land({sea=true}={}){
+ const g=arenaField({played:true}),s=g.state;s.buildings=[];s.units=[];s.conflict='balanced';s.time=3000;s.raidT=60;s.wildlife=[];s.paused=false;delete s.raiderBands;
+ const h=g.world.heights,n=Math.round(Math.sqrt(h.length)),size=g.world.size;if(sea)for(let j=0;j<n;j++)for(let i=0;i<n;i++)if((i/(n-1)-.5)*size>150)h[j*n+i]=g.world.waterY-1.6;
+ const place=(type,x,z,team)=>{const b=g.makeBld(type,x,z,team);b.build=1;b.hp=b.maxHp;s.buildings.push(b);return b;};
+ const town=(x,z,team,people,arms=0)=>{const hall=place('townhall',x,z,team);place('warehouse',x+16,z,team);for(let i=0;i<people;i++){const u=g.spawnUnit('worker',x-10+i%8*2,z+12+Math.floor(i/8)*2,team);delete u.maturesAt;u.homeHall=hall.id;u.y=4;if(i<arms)u.militia=true;}return hall;};
+ for(const t of s.tribes){t.alive=t.id!==3?[0,1,2].includes(t.id):true;Object.assign(t,{food:600,foodLots:{provisions:600},wood:100,stone:50,hostile:t.id===3});if(t.survival)t.survival.waterLiters=2000;}
+ const a=town(-100,0,0,26,14),b=town(60,-60,0,9),c=town(40,120,1,16,3),d=town(-140,-190,2,16,3);
+ s.walkDirty=true;g.rebuildWalk();g.vision.fill(2);return{g,s,capital:a,second:b,east:c,west:d};
+}
+const band=(g,o={})=>{const b=newBand(g,{cause:'hunger',people:16,food:10,bearing:Math.PI/2,...o});Object.assign(b.chief,{greed:.4,faith:.9,bold:.5},o.chief);return b;};
+const run=(g,seconds,until)=>{for(let i=0;i<seconds*5&&!until?.();i++){if(g.state.encounter)answerEncounter(g,'observe');g.state.raidT=Math.min(g.state.raidT,60);g.state.paused=false;g.step(.2);}};
+
+test('every town of every people is weighed, and a small second town is no safer than the capital',()=>{
+ const {g,capital,second,east,west}=land();assert.deepEqual(new Set(townsOf(g).map(t=>t.hall.id)),new Set([capital.id,second.id,east.id,west.id]));
+ const hits=new Map();
+ for(let k=0;k<14;k++){g.state.raiderBands=undefined;g.state.seed=100+k;const b=band(g,{bearing:k*.9,food:0});const best=bandTargets(g,b,homeBeyond(g,b),16)[0];if(best)hits.set(best.town.hall.id,(hits.get(best.town.hall.id)??0)+1);}
+ assert.ok(hits.get(second.id)>=2,'the second town '+JSON.stringify([...hits]));assert.ok(hits.get(east.id)||hits.get(west.id),'other peoples');
+ assert.ok((hits.get(capital.id)??0)<=(hits.get(second.id)??0),'fourteen spears are a reason to go elsewhere');
+});
+test('they come over the edge of the map: by sea where there is open water, on foot where there is none',()=>{
+ for(const sea of [true,false]){const {g,second}=land({sea}),w=passageTo(g,second,Math.PI/2,5),half=g.world.size/2;assert.ok(w);assert.equal(w.sea,sea);assert.ok(Math.max(Math.abs(w.origin.x),Math.abs(w.origin.z))>half-20,JSON.stringify(w));assert.ok(!g.state.buildings.some(b=>Math.hypot(b.x-w.landing.x,b.z-w.landing.z)<25));}
+});
+test('a band sails to the second town, robs it, and what it learns goes home with it',()=>seeded(()=>{
+ const {g,s,second}=land(),b=band(g),c=bandTargets(g,b,homeBeyond(g,b),16).find(x=>x.town.hall===second);assert.ok(c);c.aim='food';
+ assert.ok(setOut(g,b,c));const crew=bandAbroad(g,b);assert.equal(b.people+crew.length,16);assert.ok(crew.every(u=>u.haulage==='canoe'&&u.x>second.x+80));
+ let near=1e9;run(g,900,()=>{for(const u of crew)if(u.hp>0)near=Math.min(near,Math.hypot(u.x-second.x,u.z-second.z));return !b.raid;});
+ assert.ok(near<35,`came within ${near|0} m`);assert.ok(!b.raid,'everybody is home or dead: '+JSON.stringify(bandAbroad(g,b).map(u=>[u.x|0,u.z|0,u.workReason,u.frontierArrival?.phase])));
+ const m=b.known.find(k=>k.hall===second.id);assert.ok(m&&m.team===0);assert.ok(m.got+m.lost>0,JSON.stringify(m));assert.deepEqual(g.simulationErrors,[]);
+}));
+test('pay buys a year: goods change hands at the hall, and a chief who keeps a bargain looks elsewhere',()=>seeded(()=>{
+ const {g,s,capital}=land(),b=band(g);meet(g,b,0);const ask=askingPrice(g,b,0,'stay');assert.ok(ask.price>10);const food=g.tribe(0).food;
+ const r=sendWord(g,0,b.id,'stay','food');assert.ok(r.accepted,r.reason);assert.equal(paidOff(g,b,0),false,'not before they have it');assert.ok(sendWord(g,0,b.id,'stay','food').accepted===false);
+ run(g,600,()=>paidOff(g,b,0));assert.ok(paidOff(g,b,0));assert.ok(g.tribe(0).food<food-ask.price+40);run(g,600,()=>!b.raid);assert.ok(b.food>=ask.price*.6,`home with ${b.food}`);
+ assert.ok(!bandTargets(g,b,homeBeyond(g,b),b.people).some(c=>c.town.team===0));assert.ok(askingPrice(g,b,0,'stay').no);
+ s.time+=2000;assert.ok(askingPrice(g,b,0,'stay').price>ask.price,'who paid once is asked for more');
+ dealingWith(b,0).until=s.time+900;b.chief.faith=.1;b.food=0;b.chief.bold=1;assert.ok(bandTargets(g,b,homeBeyond(g,b),16).length>=0);
+}));
+test('hired against a people they go there, and the victim may learn who paid; the same for the player and for others',()=>seeded(()=>{
+ for(const [by,victim] of [[0,1],[1,0],[1,2]]){
+  const {g,s}=land(),b=band(g);meet(g,b,by);g.tribe(by).food=900;g.tribe(by).foodLots={provisions:900};
+  const r=sendWord(g,by,b.id,'hire','food',victim);assert.ok(r.accepted,r.reason);run(g,600,()=>b.jobs.length>0);assert.equal(b.jobs[0]?.against,victim,`${by} hires against ${victim}`);
+  const best=bandTargets(g,b,homeBeyond(g,b),16)[0];assert.equal(best.town.team,victim);assert.equal(best.by,by);
+  const before=societyRelation(g,victim,by).grievance;for(let i=0;i<20&&!b.jobs[0].known;i++){s.time+=7;mayBeTold(g,b,victim,by,3);}assert.ok(b.jobs[0].known);assert.ok(societyRelation(g,victim,by).grievance>before);
+ }
+}));
+test('other rulers buy raiders off and send them at an enemy, the player among them, by themselves',()=>seeded(()=>{
+ const {g,s}=land();s.autoWorkEnabled=false;const b=band(g,{people:30,bearing:0}),c=band(g,{people:14,bearing:2});
+ remember(b,{hall:townsOf(g).find(t=>t.team===2).hall.id,team:2,at:s.time-100,guard:3,got:40,lost:0});b.wins=1;meet(g,b,2);meet(g,c,1);
+ for(const t of [1,2]){g.tribe(t).food=6000;g.tribe(t).foodLots={provisions:6000};g.tribe(t).aggro=1;}declareSocietyHostility(g,1,0);nudgeSocietyRelation(g,1,0,{grievance:.6});
+ const asked=new Set();for(let i=0;i<400&&asked.size<2;i++){s.time+=31;for(const t of s.tribes)if(t.id===1||t.id===2){t.food=6000;t.foodLots={provisions:6000};}reviewDealings(g);for(const x of bandsOf(g)){const o=x.raid?.offer;if(o)asked.add(`${x.raid.team}:${o.kind}${o.against!==undefined?':'+o.against:''}`);}}
+ assert.ok(asked.has('1:hire:0'),[...asked].join());assert.ok(asked.has('2:stay'),[...asked].join());
+}));
+test('a band asks for pay before it strikes; the answer is ours',()=>seeded(()=>{
+ for(const yes of [true,false]){const {g,s}=land(),b=band(g);assert.ok(demandPay(g,b,0));run(g,500,()=>(b.raid?.offer?.waited??0)>0);assert.equal(standingDemand(g,0).length,1);
+  assert.ok(answerDemand(g,0,b.id,yes).accepted);run(g,60,()=>b.raid?.offer?.done);assert.equal(paidOff(g,b,0),yes);if(!yes)assert.ok(dealingWith(b,0).slight);}
+}));
+test('land given to a beaten band makes neighbours of them; the living group survives a save',()=>seeded(()=>{
+ const {g,s,capital}=land(),b=band(g,{people:5,cause:'broken'});meet(g,b,0);g.popCap=()=>200;const before=s.units.filter(u=>u.team===0).length;
+ const copy=decodeGame(encodeGame(g));assert.deepEqual(copy.state.raiderBands,JSON.parse(JSON.stringify(s.raiderBands)));
+ const r=sendWord(g,0,b.id,'land');assert.ok(r.accepted,r.reason);assert.ok(decodeGame(encodeGame(g)).state.raiderBands.bands[0].raid.offer);
+ run(g,700,()=>s.units.filter(u=>u.team===0).length>before+3);assert.ok(s.units.filter(u=>u.team===0&&u.hp>0).length>=before+4);run(g,30);tickBands(g);assert.ok(!bandById(g,b.id)||bandById(g,b.id).people<3);assert.deepEqual(g.simulationErrors,[]);
+}));
+test('where carriers walk between two peoples, raiders lie in wait and rob them, whoever they are',()=>seeded(()=>{
+ const {g,s,east,west}=land(),b=band(g,{people:14});s.tradeNeeds={version:1,teams:[],cooldowns:[],receipts:[],offers:[1,2].map(i=>({id:9000+i,from:1,to:2,give:{kind:'wood',amount:8},get:{kind:'stone',amount:8},fairGet:8,spread:0,phase:'complete',createdAt:s.time-50,answerAt:s.time-50,startedAt:s.time-40,hall:{x:west.x,z:west.z},carriers:[1,2,3,4,5],escorts:[],ready:[],lines:[],escortsArmed:0}))};
+ g.state.campSites=[{team:1,x:east.x,z:east.z}];const c=bandTargets(g,b,homeBeyond(g,b),14).find(x=>x.aim==='road');assert.ok(c,'a road is a target');assert.ok(setOut(g,b,c));s.tradeNeeds.offers=[];
+ const crew=bandAbroad(g,b);run(g,500,()=>crew.some(u=>/Lying in wait/.test(u.workReason)));assert.ok(crew.some(u=>/Lying in wait/.test(u.workReason)),crew.map(u=>u.workReason).join());
+ const porter=g.spawnUnit('worker',c.at.x+20,c.at.z,1);delete porter.maturesAt;porter.carry=8;porter.carryType='wood';porter.order='hold';run(g,60,()=>{porter.order='hold';return porter.carry<8;});assert.ok(porter.carry<8,'robbed');
+ run(g,900,()=>!b.raid);assert.ok(!b.raid&&b.people>=12,`${b.people} home`);assert.deepEqual(g.simulationErrors,[]);
+}));

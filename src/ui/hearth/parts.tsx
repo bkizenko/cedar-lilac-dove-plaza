@@ -9,6 +9,7 @@ import {visibleMatchupTarget} from '@/game/combatView';
 import {FAST_FORWARD_SPEEDS} from '@/game/simulationSpeed';
 import {Carved,SupplyIcon,portrait} from './carved';
 import {activeRaider} from '../../game/defense';
+import {BandHere} from './bandCards';
 import {canReclaimSite} from '@/game/settlements/reclaim';
 import {townPlan} from '@/game/settlements/outpost';
 import {squadsOf,SQUAD_SIZES} from '../../game/squads';
@@ -300,7 +301,7 @@ function RaiderCampOrders({engine,campId}:{engine:Engine;campId:number}){
  const count=Math.max(1,Math.min(c.ready||1,n??c.suggest)),ago=c.ago??0;
  return <div className="hw-camp"><p>{c.seen===undefined?'Nobody has counted them yet.':`${c.seen===0?'Nobody':`About ${c.seen} raiders`} ${ago<20?'there now':`there ${ago<90?'a minute':`${Math.round(ago/60)} minutes`} ago`}.`} {c.ready?`${c.ready} of yours can go.`:'None of yours are free under arms.'}</p>
   <div className="hw-camp-row"><button type="button" aria-label="Fewer" disabled={count<=1} onClick={()=>setN(count-1)}>−</button><b>{count}</b><button type="button" aria-label="More" disabled={count>=c.ready} onClick={()=>setN(count+1)}>+</button>
-   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div></div>;
+   <button type="button" className="hw-order is-attack" disabled={!c.ready} onClick={()=>void engine.dispatch({kind:'clear-camp',campId,count}).then(r=>{if(r.accepted)engine.pushHud();})}><Swords size={24}/><span>Attack</span></button></div><BandHere engine={engine} campId={campId}/></div>;
 }
 /** One selection card for every kind (person, crowd, building, tree/fish, boat): medal + name + hp bar, up to four icon stats,
  * context rows (work, military, command, hull), one action row. Details are one tap away; the legacy sheet is behind the last button. */
@@ -328,6 +329,7 @@ function SelectedForeignVerbs({engine}:{engine:Engine}){
  if(!u)return null;
  return <>
   {!!raiders.length&&<button type="button" className="hw-primary" title="Sound the defense horn and rally nearby defenders immediately" onClick={()=>void engine.dispatch({kind:'repel-raiders',targetIds:raiders.map(p=>p.id)}).then(r=>{setFeedback(r.reason);engine.pushHud();}).catch(e=>setFeedback(String(e)))}><Bell size={26}/>Sound horn · Repel {raiders.length>1?`${raiders.length} raiders`:'raiders'}</button>}
+  {u.raiderBand!==undefined&&!u.prisoner&&<BandHere engine={engine} unitId={u.id}/>}
   {selected.length===1&&((engine.isWorkerSession||raiders.length>0)?<div className="flex flex-wrap gap-2" role="group" aria-label={u.prisoner?'Prisoner orders':'Hostile orders'}>
    {(u.prisoner?[['interrogate','Question prisoner'],['ransom','Ransom'],['release-prisoner','Release']]:[['attack','Attack'],['capture','Capture'],['rob','Seize goods']]).filter(([action])=>!raiders.length||action!=='attack').map(([action,label])=><button type="button" className="rounded border border-bronze/40 px-2 py-2" key={action} onClick={()=>void engine.dispatch({kind:'foreign-person-order',targetId:u.id,action:action as 'attack'|'capture'|'rob'|'interrogate'|'ransom'|'release-prisoner'}).then(r=>{setFeedback(r.reason);engine.pushHud();}).catch(e=>setFeedback(String(e)))}>{label}</button>)}
   </div>:<TraderVerbs engine={engine} strangerId={u.id}/>)}

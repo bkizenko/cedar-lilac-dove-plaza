@@ -8,18 +8,18 @@ import {WALL_TYPES,cellKey} from './wallRing';
 import {CONSTRUCTION_QUEUE_RULES,queueConstruction} from './constructionQueue';
 import {freeConstructionHands} from './construction';
 import {pendingSitePreparation} from './sitePreparation';
+import {closestHall} from './realm/hallGeometry';
 import {isDependent,reserveSeconds} from './settlement';
 import {stepAside} from './plotExpansion';
-export const WALL_GANG={reviewSeconds:5,/** ready sections one hand can look after */sectionsPerHand:5,maximum:8,share:5,/** seconds of ready food under which only a small gang works, and under which nobody does */thinFood:240,noFood:90,fetchMetres:160} as const;
+export const WALL_GANG={reviewSeconds:5,/** ready sections one hand can look after */sectionsPerHand:5,maximum:8,share:5,/** seconds of ready food under which only a small gang works, and under which nobody does */thinFood:240,noFood:90,fetchMetres:160,/** hands of one town, when there are several */townMetres:110} as const;
 const R=WALL_GANG,due=new WeakMap<Game['state'],number>();
 type Hand=Unit&{constructionQueue?:{sites:number[];paused?:true}};
 const able=(g:Game,u:Unit)=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.militia&&!u.prisoner&&!isDependent(g,u);
-/** Unfinished sections and gates the player laid; the line Auto draws has its own crew (mind/runtime.ts). */
+/** Every unfinished section, gate, wall tower and ditch of the player's; Auto (mind/runtime.ts) only decides how many of its own line are begun at once. */
 export function handLaidSections(g:Game):Building[]{
  const works=['trench','moat','watchtower'],walls=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&WALL_TYPES.has(b.type)),beside=(b:Building)=>works.includes(b.type)&&walls.some(w=>Math.hypot(w.x-b.x,w.z-b.z)<12);
- const open=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&(WALL_TYPES.has(b.type)||beside(b))&&!g.finished(b)&&!b.planPaused&&!b.sitePreparation?.paused);if(!open.length)return open;
- const t=g.state.autoWorkEnabled===true?g.state.mind?.teams['0']:undefined,ring=new Set([t,...Object.values(t?.towns??{})].flatMap(w=>w?.ring?.started?w.ring.cells.map(c=>cellKey(c.x,c.z)):[]));
- return ring.size?open.filter(b=>!ring.has(cellKey(b.x,b.z))):open;
+ const open=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&(WALL_TYPES.has(b.type)||beside(b))&&!g.finished(b)&&!b.planPaused&&!b.sitePreparation?.paused);
+ return open;
 }
 /** Walls touch at their ends: sections in one run are one wall. The wall begun first (the oldest section in it) comes first. */
 export function wallsApart(sites:readonly Building[]):Building[][]{
@@ -33,6 +33,12 @@ export function wallsApart(sites:readonly Building[]):Building[][]{
 export function reviewWallGang(g:Game):number{
  const sites=handLaidSections(g);if(!sites.length)return 0;
  const food=reserveSeconds(g,0);if(food<R.noFood)return 0;
+ // each town builds its own wall
+ const halls=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(halls.length<2)return gangFor(g,sites,food);
+ const by=new Map<number,Building[]>();for(const b of sites){const h=closestHall(halls,b)!.id;by.set(h,[...(by.get(h)??[]),b]);}
+ let n=0;for(const list of by.values())n+=gangFor(g,list,food,R.townMetres);return n;
+}
+function gangFor(g:Game,sites:Building[],food:number,/** nobody is called from further off than this */reach=Infinity):number{
  const order=wallsApart(sites).flat(),ids=new Set(order.map(b=>b.id)),people=(g.state.units as Hand[]).filter(u=>able(g,u)),t=g.tribe(0);
  const gang=people.filter(u=>!u.constructionQueue?.paused&&(u.constructionQueue?.sites.some(id=>ids.has(id))||u.buildOrder!==undefined&&ids.has(u.buildOrder)));
  const held=new Set(gang.flatMap(u=>[...(u.constructionQueue?.sites??[]),...(u.buildOrder!==undefined?[u.buildOrder]:[])]));
@@ -42,7 +48,7 @@ export function reviewWallGang(g:Game):number{
  // new hands take the sections nobody has, first
  const orphans=()=>order.filter(b=>!held.has(b.id)),give=(u:Hand,list:Building[])=>{let room=CONSTRUCTION_QUEUE_RULES.maximumSites-(u.constructionQueue?.sites.length??0);for(const b of list){if(room<=0)break;if(u.constructionQueue?.sites.includes(b.id))continue;if(!queueConstruction(g,b,[u]).accepted)break;held.add(b.id);room--;}};
  if(gang.length<want){
-  const first=order[0],free=freeConstructionHands(g).filter(u=>(u.job!=='food'&&!u.foodRole||u.order==='idle'||u.order==='hold')&&g.workBoard.connected(g,u.x,u.z,first.x,first.z)) as Hand[],far=(u:Unit)=>Math.hypot(u.x-first.x,u.z-first.z)+(u.order==='idle'||u.order==='hold'?0:70);
+  const first=order[0],free=freeConstructionHands(g).filter(u=>Math.hypot(u.x-first.x,u.z-first.z)<reach&&(u.job!=='food'&&!u.foodRole||u.order==='idle'||u.order==='hold')&&g.workBoard.connected(g,u.x,u.z,first.x,first.z)) as Hand[],far=(u:Unit)=>Math.hypot(u.x-first.x,u.z-first.z)+(u.order==='idle'||u.order==='hold'?0:70);
   for(const u of free.sort((a,b)=>far(a)-far(b)||a.id-b.id).slice(0,want-gang.length)){give(u,[...orphans(),...order.filter(b=>held.has(b.id))]);if(u.constructionQueue)gang.push(u);}
  }
  for(const u of [...gang].sort((a,b)=>(a.constructionQueue?.sites.length??0)-(b.constructionQueue?.sites.length??0))){const l=orphans();if(!l.length)break;give(u,l);}

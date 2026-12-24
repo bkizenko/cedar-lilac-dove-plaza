@@ -4,12 +4,12 @@
 import type {Game} from '../sim';
 import type {FoodKind,ResourceNode,Unit} from '../types';
 import type {CampStore,SeasonCamp} from './state';
-import {foragersOn,notePicked,peopleWay} from './state';
+import {foragersOn,notePicked,peopleWay,yearOf} from './state';
 import {yearNeed} from './ways';
 import {GROUNDS,beastNear,keeperOf,rememberGround,campSpot,groundsFor,nodesOf,fishThere,plantsThere,takeRun,type Ground} from './grounds';
 import {tendWhilePicking} from './tending';
 import {calendar,isDependent,reserveSeconds} from '../settlement';
-import {seasonSecondsOf} from '../calendarPacing';
+import {seasonSecondsOf,yearSecondsOf} from '../calendarPacing';
 import {consumeFishStock,fishingBank} from '../fishing';
 import {harvestWildPlant} from '../ecology';
 import {dryingConditions} from '../foodPreservation';
@@ -60,7 +60,7 @@ export function sendCamp(g:Game,team:number,x:number,z:number,picked:readonly nu
  const q=groundsFor(g,team,6).sort((a,b)=>dist(a,{x,z})-dist(b,{x,z}))[0];if(!q||dist(q,{x,z})>GROUNDS.spread*1.5)return{accepted:false,reason:'The food there is gone'};
  const p=partyFor(g,team,q,picked);if('reason' in p)return{accepted:false,reason:p.reason};
  const spot=q.kind==='drive'?{x:q.x,z:q.z}:campSpot(g,q,g.campOf(team));if(!spot)return{accepted:false,reason:'No way there on foot'};
- const t=g.tribe(team),c:SeasonCamp={id:g.id(),team,kind:q.kind,x:q.x,z:q.z,cx:spot.x,cz:spot.z,members:p.people.map(u=>u.id),phase:'going',since:g.state.time,fresh:{},dried:{},hides:0,taken:0,wood:Math.min(CAMP_RULES.wood,Math.floor(t.wood/3)),...(q.species?{species:q.species,herd:q.herd}:{})};
+ const t=g.tribe(team),c:SeasonCamp={id:g.id(),team,kind:q.kind,x:q.x,z:q.z,cx:spot.x,cz:spot.z,members:p.people.map(u=>u.id),phase:'going',since:g.state.time,left:g.state.time,party:p.people.length,fresh:{},dried:{},hides:0,taken:0,wood:Math.min(CAMP_RULES.wood,Math.floor(t.wood/3)),...(q.species?{species:q.species,herd:q.herd}:{})};
  t.wood-=c.wood;for(const u of p.people){g.interruptMission(u);u.seasonCampId=c.id;u.order='move';u.node=null;u.target=null;u.job=null;u.tx=spot.x;u.tz=spot.z;u.workReason=TO[c.kind];g.invalidateRoute(u);}
  g.state.foragers!.camps.push(c);const way=peopleWay(g,team);if(way)way.camped=1;g.workBoard.reset();return{accepted:true,reason:`${p.people.length} people set out`};
 }
@@ -68,6 +68,18 @@ const TO={run:'Going to the fish run',stand:'Going to the ripe stand',drive:'Fol
 /** An order from the player, an alarm or a call home takes one person out of the camp; the rest go on. */
 export function leaveCamp(g:Game,u:Unit){const c=campOfUnit(g,u);delete u.seasonCampId;hands.delete(u);if(c){c.members=c.members.filter(id=>id!==u.id);if(!c.members.length)close(g,c);}}
 function close(g:Game,c:SeasonCamp){const f=g.state.foragers!;f.camps=f.camps.filter(o=>o!==c);}
+/** A people remembers what a trip brought for the hands it cost, and stays home when home pays better; after some years it tries again. */
+export const TRIP={better:1.5,forget:3,blend:.6} as const;
+function learnTrip(g:Game,c:SeasonCamp,brought:number){
+ const way=peopleWay(g,c.team);if(!way||c.left===undefined||!c.party)return;const back=dist(g.campOf(c.team),{x:c.cx,z:c.cz})/3,rate=brought/Math.max(1,c.party*(g.state.time-c.left+back)),was=way.trips?.[c.kind];
+ (way.trips??={})[c.kind]={rate:was?was.rate*(1-TRIP.blend)+rate*TRIP.blend:rate,year:yearOf(g.state)};
+}
+/** Food each grown person brings in a second of ordinary life at home, all work counted. */
+export function homeRate(g:Game,team:number){
+ const p=peopleWay(g,team);if(!p)return 0;const sum=(y?:typeof p.now)=>y?y.plants+y.fish+y.game+y.field+y.herd:0,Y=yearSecondsOf(g.state),span=g.state.time%Y+(p.last?Y:0);
+ return (sum(p.now)+sum(p.last))/Math.max(1,grown(g,team).length*Math.max(Y*.15,span));
+}
+export function tripPays(g:Game,team:number,kind:SeasonCamp['kind']){const t=peopleWay(g,team)?.trips?.[kind];return !t||yearOf(g.state)-t.year>=TRIP.forget||t.rate>=homeRate(g,team)*TRIP.better;}
 /** Everyone takes up what they can and walks home; the ordinary delivery puts it in the stores. */
 export function breakCamp(g:Game,c:SeasonCamp){
  const people=g.state.units.filter(u=>u.seasonCampId===c.id&&u.hp>0);let brought=0;
@@ -77,6 +89,7 @@ export function breakCamp(g:Game,c:SeasonCamp){
   if(room>0&&c.hides>=1){const n=Math.min(CAMP_RULES.hides,Math.ceil(c.hides/people.length)),pack={hides:n};harvestAnimalMaterials(g,u,pack,n);c.hides-=n-pack.hides;room-=n-pack.hides;}
   for(const bag of [c.dried,c.fresh])for(const k of Object.keys(bag) as FoodKind[]){const n=Math.min(room,Math.floor(bag[k]||0));if(n<1)continue;bag[k]!-=n;room-=n;lots[k]=(lots[k]||0)+n;}
   const n=total(lots);if(n>0){setCarriedFood(u,lots);for(const k of ['grain','pulses','tubers'] as const)if(lots[k])(u.seedSamples??={})[k]=lots[k]!*.5;}brought+=n;u.order=n>0||Object.values(u.itemCargo||{}).some(v=>(v||0)>0)?'return':'move';const home=g.campOf(c.team);u.tx=home.x;u.tz=home.z;u.workReason=n>0?'Carrying food home from '+NAME[c.kind]:'Walking home';g.invalidateRoute(u);}
+ learnTrip(g,c,brought);
  if(c.taken>=10){const k=rememberGround(g,c);if(k&&k.years===GROUNDS.own&&!k.told){k.told=1;lifeEvent(g,c.team,`People now call ${NAME[c.kind]} our place: we have come back ${k.years} years running.`,c.x,c.z);}}
  close(g,c);g.workBoard.reset();
  if(brought>0)lifeEvent(g,c.team,`${people.length} people come home from ${NAME[c.kind]} with ${brought} food.`,c.cx,c.cz);
@@ -179,7 +192,7 @@ export function planCamp(g:Game,team:number):boolean{
  const fields=g.state.buildings.filter(b=>b.team===team&&b.type==='farm'&&b.hp>0&&g.finished(b)).length;if(fields>0&&(phase===2&&fields*1.5>people.length-3||phase===0&&fields>=people.length*.5))return false;
  // short of winter food, or short of what lets a people raise children
  const calm=seasonSecondsOf(g.state)*4*.6,gap=Math.max(winterGap(g,team),(1-reserveSeconds(g,team)/calm)*.6*yearNeed(g,team));if(gap<12||reserveSeconds(g,team)<40&&people.length<6)return false;
- for(const q of groundsFor(g,team)){if(Math.min(q.food,gap*2)<18+q.distance*.06)continue;if(sendCamp(g,team,q.x,q.z).accepted)return true;}
+ for(const q of groundsFor(g,team)){if(!tripPays(g,team,q.kind))continue;if(Math.min(q.food,gap*2)<18+q.distance*.06)continue;if(sendCamp(g,team,q.x,q.z).accepted)return true;}
  return false;
 }
 /** A camp has a fire while its logs last. */

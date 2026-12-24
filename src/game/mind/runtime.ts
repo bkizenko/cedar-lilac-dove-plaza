@@ -8,7 +8,7 @@ import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
-import {buildingCost,orderConstruction} from '../construction';
+import {buildingCost,noWayTries,orderConstruction} from '../construction';
 import {reserveSeconds,foodDemand,isDependent,farmHarvestEstimate} from '../settlement';
 import {yearSecondsOf,simulationDaySeconds} from '../calendarPacing';
 import {plotArea,expansionCost,validPlot} from '../plots';
@@ -177,7 +177,7 @@ const canPay=(g:Game,team:number,type:BldType,/** the line this is for: a wall h
 const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(3,Math.floor(A/8)));};
 function place(g:Game,team:number,type:BldType,x:number,z:number):Building|null{
  const before=g.state.buildings.length;
- if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team)||g.state.buildings.length===before)return null;
+ if(!g.placementValid(type,x,z,team)||!g.placeBuilding(type,x,z,team,undefined,undefined,false,0,undefined,team===0&&townsOf(g,team).length>1)||g.state.buildings.length===before)return null; // with several towns the caller sends hands of this one (manSite)
  return g.state.buildings[g.state.buildings.length-1];
 }
 /** Lay the next piece of the ring: every gate first (so no wall is ever raised across the people's way), then wall sections one after
@@ -282,7 +282,7 @@ function stepFort(g:Game,team:number,hall:P,plan:RingPlan):boolean{
  if(works.length){for(const b of works)if(!b.plannedCost&&!b.planPaused)manSite(g,team,b,hall);return true;}
  const hands=handsOf(g,team,hall).length;if(hands<R.townHands)return false;
  const towers=own(g,team).filter(b=>(b.type==='watchtower'||b.type==='keep')&&insideLoop(plan.cells,b.x,b.z)).length;
- for(const p of fortPieces(g,team,plan.cells)){if(p.type==='watchtower'&&towers>=Math.floor(hands/6)||p.why!=='gate tower'&&hands<12||!canPay(g,team,p.type,p.why==='keep'?undefined:plan))continue;if(layFortPiece(g,team,p))return true;}
+ for(const p of fortPieces(g,team,plan.cells)){if(p.type==='watchtower'&&towers>=Math.floor(hands/6)||p.why!=='gate tower'&&hands<12||!canPay(g,team,p.type,p.why==='keep'?undefined:plan))continue;if(layFortPiece(g,team,p,true))return true;} // manned at the next look, five seconds on
  return false;
 }
 /** A closed timber ring is faced anew in stone, one section at a time, by a people that has the craft and stone beyond what its next age asks. Never with an enemy near. */
@@ -313,10 +313,21 @@ function manSite(g:Game,team:number,b:Building,hall:P){
  if(team===0){const crew=free.slice(0,2);if(crew.length)orderConstruction(g,b,crew);return;}
  for(const u of free.slice(0,2)){u.order='build';u.node=b;u.tx=b.x;u.tz=b.z;u.target=null;g.invalidateRoute(u);}
 }
+/** A section nobody of ours could walk to, tried more than once, stands on ground cut off from the town and from its gates: no raider comes that way either. It is counted as closed
+ * and the goods come back, or four such sections would keep a whole wall open for years (seed 21, study of 2026-12-24). */
+export function giveUpUnreachable(g:Game,team:number,plan:RingPlan):number{
+ let n=0;const t=g.tribe(team);
+ for(const c of plan.cells){if(c.k!=='w')continue;const b=g.state.buildings.find(b=>b.team===team&&b.hp>0&&b.build<1&&(b.type==='palisade'||b.type==='stonewall')&&cellKey(b.x,b.z)===cellKey(c.x,c.z));
+  if(!b||b.build>.2||noWayTries(g,b)<2||g.state.units.some(u=>u.hp>0&&u.team===team&&u.type==='worker'&&!u.boat&&(g.buildingWorkReached(u,b)||!!g.interactionSpot(u,b))))continue;
+  if(!b.plannedCost)for(const [k,v] of Object.entries(buildingCost(b.type,g,team)))if(k==='wood'||k==='stone')t[k]+=v??0;
+  b.hp=0;c.k='n';n++;}
+ if(n){g.state.walkDirty=true;g.workBoard.reset();}return n;
+}
 /** One pass of the wall work: gates and sections, then towers, then stone, then a wider ring for a town that has outgrown its first. */
 function wallWork(g:Game,team:number,hall:P,ts:TownWall,danger:Danger){
  const plan=ts.ring!,rs=ringStatus(g,team,plan);
  if(rs.closed<1){
+  if(rs.sites)giveUpUnreachable(g,team,plan);
   const limit=siteLimit(g,team,danger.level,hall);let placed=false;for(let i=limit;i>0;i--)if(stepRing(g,team,limit,ts))placed=true;else break;
   // a site whose builders were called away is manned again, and a stretch that cannot be built is bent even while another site is open
   const line=new Set(plan.cells.map(c=>cellKey(c.x,c.z)));for(const b of own(g,team))if(WALL_TYPES.has(b.type)&&line.has(cellKey(b.x,b.z))&&!g.finished(b)&&!b.plannedCost&&!b.planPaused)manSite(g,team,b,hall);

@@ -1,3 +1,4 @@
+import {bandsModel,type BandsModel} from './bands/model';
 import {campModel,type CampModel} from './raiderCampAttack';
 import {customModel} from './wealth/view';
 import {townWarModel,type TownWarModel} from './townWar';
@@ -66,6 +67,7 @@ export type EngineReadQuery=
  |{kind:'capitulation-offers'}
  |{kind:'town-war'}
  |{kind:'raider-camp';campId:number}
+ |{kind:'raider-bands';campId?:number;unitId?:number}
  |{kind:'captives'}
  |{kind:'wonders';focus?:string}
  |{kind:'achievements'}
@@ -96,6 +98,7 @@ export type EngineReadModel=
  |{kind:'combat-matchup';attackerId:number;targetId:number;multiplier:number;reasons:string[]}
  |{kind:'town-war';war:TownWarModel}
  |{kind:'raider-camp';camp:CampModel|null}
+ |{kind:'raider-bands';raiders:BandsModel}
  |{kind:'capitulation-offers';offers:(ReturnType<typeof capitulationOffers>[number]&{defenderName:string})[]}
  |{kind:'captives';captives:{id:number;name:string;fromTeam:number;fromName:string;resistance:number;guarded:boolean;canEscort:boolean;custody?:'escorting'|'custody';food?:number;waterLiters?:number}[]}
  |{kind:'wonders';wonders:import('./wonderPanelModel').WondersModel}
@@ -110,6 +113,7 @@ export function isEngineReadQuery(value:unknown):value is EngineReadQuery{
  if(q.kind==='needs-trade')return Object.keys(q).every(k=>['kind','team'].includes(k))&&(q.team===undefined||id(q.team));
  if(q.kind==='naval-controls')return Object.keys(q).every(k=>['kind','dockId','boatId','builderId'].includes(k))&&['dockId','boatId','builderId'].every(k=>q[k]===undefined||id(q[k]));
  if(q.kind==='commander-controls')return Object.keys(q).every(k=>['kind','unitIds','boatIds'].includes(k))&&Array.isArray(q.unitIds)&&Array.isArray(q.boatIds)&&list(q.unitIds)&&list(q.boatIds)&&q.unitIds.length<=32&&q.boatIds.length<=32;
+ if(q.kind==='raider-bands')return Object.keys(q).every(k=>['kind','campId','unitId'].includes(k))&&['campId','unitId'].every(k=>q[k]===undefined||id(q[k]));
  if(q.kind==='raider-camp')return Object.keys(q).every(k=>['kind','campId'].includes(k))&&id(q.campId);
  if(q.kind==='combat-matchup')return Object.keys(q).every(k=>['kind','attackerId','targetId'].includes(k))&&id(q.attackerId)&&id(q.targetId);
  if(q.kind==='rulers-council'||q.kind==='governance'||q.kind==='elder-counsel'||q.kind==='society-decisions'||q.kind==='society-civic'||q.kind==='combat-doctrine'||q.kind==='wild-craft'||q.kind==='achievements'||q.kind==='standings'||q.kind==='capitulation-offers'||q.kind==='town-war'||q.kind==='captives')return Object.keys(q).length===1;
@@ -159,6 +163,7 @@ export function applyEngineReadQuery(g:Game,query:EngineReadQuery):EngineReadMod
  if(query.kind==='society-civic')return{kind:query.kind,civic:civicModel(g)};
  if(query.kind==='wonders')return{kind:query.kind,wonders:wondersModel(g,query.focus)};
  if(query.kind==='captives'){const guards=captiveGuardCoverage(g);return{kind:query.kind,captives:g.state.units.filter(u=>u.team===0&&u.hp>0&&(u.enslavedFrom!==undefined||u.prisoner?.captorTeam===0&&u.prisoner.phase!=='released')).map(u=>{const p=u.prisoner,from=p?.originTeam??u.enslavedFrom!;return{id:u.id,name:personName(u),fromTeam:from,fromName:g.tribe(from)?.name||'a former settlement',resistance:p?Math.min(100,Math.round(p.unguardedSeconds/PRISONER_RULES.unguardedEscapeSeconds*100)):Math.round(u.captivityUnrest||0),guarded:p?!!presentPrisonerGuard(g,u):guards.has(u.id),canEscort:p?true:!!u.recalled,...(p&&p.phase!=='released'?{custody:p.phase,food:p.food,waterLiters:p.waterLiters}:{})};})};}
+ if(query.kind==='raider-bands')return{kind:query.kind,raiders:bandsModel(g,query)};
  if(query.kind==='raider-camp')return{kind:query.kind,camp:campModel(g,query.campId)};
  if(query.kind==='town-war')return{kind:query.kind,war:townWarModel(g)};
  if(query.kind==='capitulation-offers')return{kind:query.kind,offers:capitulationOffers(g).map(o=>({...o,defenderName:g.tribe(o.defenderTeam)?.name??'A community'}))};

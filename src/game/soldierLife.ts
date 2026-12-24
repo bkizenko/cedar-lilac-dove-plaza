@@ -15,7 +15,7 @@ import {buildingCost} from './construction';
 
 /** A soldier's life between battles, the same for every people: drill, home with the weapon on the wall, or out of the army for good. */
 export const SOLDIER_RULES={/** after the player sends soldiers home, Auto arms nobody for this long unless there is danger */restSeconds:900,
- drillMinimum:2,phaseSeconds:14,marchMetres:12,marchXp:.1,sparXp:.2,/** practice alone makes no veteran */drillCap:60,foodPerSecond:.03,foodReserve:120,
+ drillMinimum:2,phaseSeconds:14,marchMetres:12,/** on a training ground they stop short of the marks */groundMarch:5,marchXp:.1,sparXp:.2,/** practice alone makes no veteran */drillCap:60,foodPerSecond:.03,foodReserve:120,
  /** practice at arms a second of sparring or shooting is worth, and how far practice alone carries: the rest is learned in earnest */armsPerSecond:2.4,armsCap:.5,
  /** on a proper training ground everything is learned this much faster */ground:2,groundMeters:140,
  /** seconds of close drill to most of what drill can teach, and how slowly it is lost */disciplineSeconds:700,forgetSeconds:7200,
@@ -75,7 +75,7 @@ export function startDrill(g:Game,units:readonly Unit[],seconds?:number):{starte
  const near=(type:'trainingGround'|'barracks',reach:number)=>g.state.buildings.filter(b=>b.team===team&&b.type===type&&b.hp>0&&!b.plannedCost&&g.finished(b)&&Math.hypot(b.x-x,b.z-z)<reach).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
  let best:{x:number;z:number;facing:number;ground?:number}={x,z,facing:0},room=-1;
  // A training ground of our own, its butts at the far end. One group on it at a time.
- for(const b of near('trainingGround',R.groundMeters)){const facing=Math.PI+(TEAM_STYLE[b.team]?.yaw??0)+buildingQuarterTurns(b)*Math.PI/2,sx=b.x-Math.sin(facing)*R.marchMetres/3,sz=b.z-Math.cos(facing)*R.marchMetres/3;
+ for(const b of near('trainingGround',R.groundMeters)){const facing=Math.PI+(TEAM_STYLE[b.team]?.yaw??0)+buildingQuarterTurns(b)*Math.PI/2,sx=b.x-Math.sin(facing)*3.5,sz=b.z-Math.cos(facing)*3.5;
   if(crowded(sx,sz)||!g.workBoard.connected(g,list[0].x,list[0].z,b.x,b.z))continue;best={x:sx,z:sz,facing,ground:b.id};room=1;break;}
  if(best.ground===undefined){const from=near('trainingGround',R.groundMeters)[0]??near('barracks',90)[0]??{x,z};
   for(const r of [0,12,18,26])for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,cx=from.x+Math.cos(a)*r,cz=from.z+Math.sin(a)*r;if(crowded(cx,cz))continue;
@@ -100,7 +100,7 @@ export function drillGroundAI(g:Game,u:Unit,dt:number):boolean{
  if(g.isNight())return wait('Resting until morning drill');
  const phase=drillPhase(d,g.state.time),into=(Math.max(0,g.state.time-d.since)%R.phaseSeconds)/R.phaseSeconds,kind:FormationKind=phase==='march'||phase==='back'||phase==='spar'?'line':phase,full=Math.floor(Math.max(0,g.state.time-d.since)/R.phaseSeconds)%PHASES.length;
  // The ground they stand on moves out with one march and home with the other.
- const ahead=(full===2?into:full>2&&full<5?1:full===5?1-into:0)*R.marchMetres,bow=u.range>=8,ground=d.ground===undefined?undefined:g.state.buildings.find(b=>b.id===d.ground&&b.hp>0);
+ const ahead=(full===2?into:full>2&&full<5?1:full===5?1-into:0)*(d.ground===undefined?R.marchMetres:R.groundMarch),bow=u.range>=8,ground=d.ground===undefined?undefined:g.state.buildings.find(b=>b.id===d.ground&&b.hp>0);
  const fx=Math.sin(d.facing),fz=Math.cos(d.facing);
  let px:number,pz:number,face=d.facing,cx=d.x+fx*ahead,cz=d.z+fz*ahead;
  if(phase==='spar'&&bow){ // shooters stand in a row and loose down the ground

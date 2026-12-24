@@ -21,6 +21,8 @@ export function trainingGroundGeo():BldGeo{
  }
  wood.push(post(3.1,5,1.2),post(5.5,5,1.2),bar(2.5,.08,.08,4.3,1.05,5),bar(2.5,.08,.08,4.3,.45,5));
  for(let i=0;i<6;i++)wood.push(at(new THREE.CylinderGeometry(.025,.025,2,5).rotateX(.14),3.4+i*.36,1,4.9));
- const earth=new THREE.PlaneGeometry(12.6,12.6,24,24);earth.rotateX(-Math.PI/2);earth.translate(0,.04,0);
+ const earth=new THREE.PlaneGeometry(12.6,12.6,24,24),p=earth.attributes.position; // trodden bare, with a ragged edge
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),edge=Math.max(Math.abs(x),Math.abs(y));if(edge<6.2)continue;const a=Math.atan2(y,x),pull=1-.1*(.5+.5*Math.sin(a*9+1))-.06*(.5+.5*Math.sin(a*23))-.09*Math.pow(Math.min(Math.abs(x),Math.abs(y))/6.3,6);p.setXY(i,x*pull,y*pull);}
+ earth.rotateX(-Math.PI/2);earth.translate(0,.04,0);
  return{timber:merge(wood),roof:merge(straw),extra:merge([earth]),extraMat:'dirt'};
 }

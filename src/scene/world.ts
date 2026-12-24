@@ -2245,9 +2245,9 @@ export class WorldView {
             if(edges){const look=this.contourFields.look(game,b,this.fieldWaterMode?(fieldWater(game,b).kind==='dry'?1:2):0);edges.setXYZW(i,...look.edges);(mesh.geometry.getAttribute('fieldLook') as THREE.InstancedBufferAttribute).setXYZW(i,...look.look);(mesh.geometry.getAttribute('fieldSoil') as THREE.InstancedBufferAttribute).setXYZW(i,...look.soil);
               const mk=b.shape?this.fieldSurface?.maskSlot(b.id,b.shape):null,mask=mesh.geometry.getAttribute('fieldMask') as THREE.InstancedBufferAttribute|undefined;if(mask)mask.setXYZW(i,mk?mk.x:0,mk?mk.y:0,mk?mk.cols:0,mk?mk.rows:0);}}
           if(mesh.instanceColor){
-            if(!civicPartColor(type,part,part==='timber'?identity.timber:identity.roof,_c))_c.set(part==='timber'?(b.plannedCost?"#87b7cb":type==="moat"?"#49787e":type==="trench"?"#493b27":type==="stonewall"?"#aaa494":type==="farm"?"#ffffff":identity.timber):type==="cornerstone"?game.tribe(b.team).color:identity.roof);
+            if(!civicPartColor(type,part,part==='timber'?identity.timber:identity.roof,_c))_c.set(part==='timber'?(b.plannedCost?"#87b7cb":type==="moat"?"#49787e":type==="trench"?"#493b27":type==="stonewall"?"#aaa494":type==="farm"?"#ffffff":identity.timber):type==="cornerstone"?game.tribe(b.team).color:type==="trainingGround"?"#e6cd8c":identity.roof);
             if(type==="farm"&&part==="extra")_c.set(b.crop?.ripened&&b.crop.remaining>0?"#f1d16b":b.crop?.planted?"#b1df70":"#887453");
-            if(type!=="farm"&&type!=="moat"&&!b.plannedCost)_c.set(earnedHex('#'+_c.getHexString(),'paint',this.earnedOf(game,b.team))); // rule 5: the classic kit's team roofs and timbers also show only earned colour
+            if(type!=="farm"&&type!=="moat"&&!(type==="trainingGround"&&part==="roof")&&!b.plannedCost)_c.set(earnedHex('#'+_c.getHexString(),'paint',this.earnedOf(game,b.team))); // rule 5: the classic kit's team roofs and timbers also show only earned colour
             if(type!=="farm"&&!fort)_c.multiplyScalar(character.tint);
             mesh.setColorAt(i,_c);
           }

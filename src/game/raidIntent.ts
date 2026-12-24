@@ -356,7 +356,8 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
         Math.hypot(b.x - u.x, b.z - u.z) <= RAID_INTENT_RULES.custodyCampMeters &&
         !!g.interactionSpot(u, b),
     );
-    if (!camp) {
+    const boat = !!u.frontierArrival; // they carry people off over the edge of the map
+    if (!camp && !boat) {
       p.intent = "loot";
       p.reason = "No nearby reachable raider camp for physical custody; seeking goods instead";
     } else {
@@ -373,14 +374,14 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
             !isDependent(g, v) &&
             !hasTaskCommitment(v) &&
             Math.hypot(v.x - u.x, v.z - u.z) <= RAID_INTENT_RULES.localSightMeters &&
-            Math.hypot(v.x - camp.x, v.z - camp.z) <= RAID_INTENT_RULES.custodyCampMeters &&
+            (boat || Math.hypot(v.x - camp!.x, v.z - camp!.z) <= RAID_INTENT_RULES.custodyCampMeters) &&
             g.workBoard.connected(g, u.x, u.z, v.x, v.z),
         )
         .sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z))[0];
       if (
         victim &&
         ((u.carryType === "food" && u.carry >= RAID_INTENT_RULES.captiveFood) ||
-          (victim.carryType === "food" && victim.carry >= RAID_INTENT_RULES.captiveFood)||!!u.scoutProvisions?.food)
+          (victim.carryType === "food" && victim.carry >= RAID_INTENT_RULES.captiveFood)||!!u.scoutProvisions?.food||boat)
       ) {
         u.order = "move";
         u.tx = victim.x;
@@ -397,6 +398,7 @@ export function limitedRaidAI(g: Game, u: Unit, dt: number) {
           noteRaidDefenseCapture(g,u,victim);
           if (u.carryType === "food") provisionPrisoner(g, victim.id, u.id);
           if (victim.carryType === "food") provisionPrisoner(g, victim.id, victim.id);
+          if (boat && victim.prisoner) victim.prisoner.food = Math.max(victim.prisoner.food, RAID_INTENT_RULES.captiveFood); // from the band's own packs
           p.metrics.captives++;
           withdraw(u, p, "Taking a captive back to camp");
         } else {

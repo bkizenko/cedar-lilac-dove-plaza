@@ -347,7 +347,9 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
   frontierArrival?: import('./frontierRaids').FrontierArrival;
-  seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
+  seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;/** the people this raid is against */team?:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
+  /** The raider band this person belongs to (src/game/bands). */
+  raiderBand?: number;
   siegeRamId?:number;
   craftingXP?: number;
   /** Per-person skill record (skills.ts); present only when state.skillModel is on. */
@@ -953,6 +955,8 @@ export type GameState = {
   routePopups: number;
   yearOffset: number;
   raidWave: number;
+  /** Raider bands as living groups (src/game/bands/state.ts); made on first use, repaired on load. */
+  raiderBands?: import('./bands/state').BandState;
   raidCampaign?: {active:boolean; adults:number; buildings:number; loss:number; people?:number[]; sites?:number[]};
   regions: Region[];
   richRes: ResKind;
