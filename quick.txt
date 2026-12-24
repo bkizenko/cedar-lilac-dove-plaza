@@ -1,0 +1,8 @@
+scripts/foragers.test.mjs
+scripts/flint.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/plenty-on-survival.test.mjs
+scripts/season-camps-panel.test.mjs
+scripts/stone-camp.test.mjs
+scripts/nomadic-camp.test.mjs
+scripts/first-hour-goals.test.mjs
