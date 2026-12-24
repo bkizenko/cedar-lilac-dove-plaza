@@ -6,7 +6,7 @@ import {ensureFarmDepthState} from '../src/game/farmDepth.ts';
 import {encodeGame,decodeGame,validateGameSave} from '../src/game/persistence.ts';
 function village(team,age){
  const f=ageFixture(team,age,26),{g,t}=f;g.state.ladderB=g.state.ladderC=g.state.ladderD=g.state.ladderE=1;ensureFarmDepthState(g.state);if(team===0)g.state.autoWorkEnabled=true;
- for(const k of ['hearth','warehouse','warehouse','barracks','weavingHall','kiln'])f.add(k);for(let i=0;i<5;i++)f.add('longhouse');
+ for(const k of ['hearth','warehouse','warehouse','barracks','weavingHall','kiln'])f.add(k);for(let i=0;i<5;i++)f.add('house');
  Object.assign(t,{wood:1200,stone:900,iron:60,food:6000,foodLots:{provisions:6000}});if(t.survival)t.survival.waterLiters=6000;return f;
 }
 function play(f,seconds){const {g,team,t}=f,done=new Set(),end=g.state.time+seconds;while(g.state.time<end){g.state.paused=false;g.step(.2);assert.deepEqual(g.simulationErrors,[]);for(const p of g.state.production?.projects??[])if(p.team===team&&p.phase==='complete')done.add(p.recipe);if(t.survival)t.survival.waterLiters=Math.max(t.survival.waterLiters,2000);}return done;}
