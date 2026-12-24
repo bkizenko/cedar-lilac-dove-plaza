@@ -1,0 +1,27 @@
+✔ full autonomy crafts, delivers and equips one real weapon before the first invasion (1496.810581ms)
+✔ the early watch requires adequate food, hands, active council and non-peaceful settings (1404.306828ms)
+✔ the watch repels a visible raid before the emergency horn, stopping at fog or a new player order (1160.159291ms)
+✔ a raid never recruits food gatherers, manual orders, a paid artisan, children or a posted guard (1229.421072ms)
+✔ first automatic raid releases borrowed hunters to civilian work but respects manual hunting (1979.88558ms)
+✔ automatic hunting ownership survives reload and yields to a later manual order (1665.500951ms)
+✔ dehydration releases only missing carriers when remaining workers cannot haul water (1350.178621ms)
+✔ dehydration counts active water trips and available workers before standing down guards (899.180453ms)
+✔ a reached safe cache returns the same weapon once even when manufactured cargo has no storage room (3300.106163ms)
+✔ the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage (2662.227716ms)
+✔ nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia (2756.256745ms)
+✔ an unarmed attacker still blocks the handoff until its attack ends (3277.572726ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (17659.003757ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2740.03765ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (17823.88921ms)
+✔ an unarmed hostile neighbour cannot pin a post-raid weapon return after reload (12853.289882ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88974.023196

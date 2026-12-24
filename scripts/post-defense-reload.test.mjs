@@ -94,3 +94,38 @@ test('a new job selected during a return survives a strict save and reload witho
  assertFreshDelivery(loaded,saved,'food');
  assert.equal(loaded.tribe(0).spears,1);
 });
+
+test('an unarmed hostile neighbour cannot pin a post-raid weapon return after reload',t=>{
+ let g=native(t);
+ const home={...g.campOf(0)};
+ const adults=g.state.units.filter(v=>v.team===0&&v.type==='worker');
+ g.clearSelect();
+ for(const adult of adults)adult.selected=true;
+ g.assignJob('wood');
+ g.soundDefenseHorn();
+ assert.ok(drive(g,35,()=>adults.some(a=>a.emergency?.autoArmed)));
+ const defender=adults.find(a=>a.emergency?.autoArmed);
+ const raider=attackingRaider(g,defender,home);
+ g.soundDefenseHorn();
+ assert.ok(drive(g,70,()=>raider.hp<=0&&defender.demobilizing===true),describe(g,defender));
+ assert.equal(defender.job,'wood');
+
+ const civilian=g.spawnUnit('worker',home.x,home.z,1);
+ civilian.order='hold';
+ g.tribe(1).hostile=true;
+ g=checkpoint(g);
+ g.state.paused=false;
+ const saved=g.state.units.find(u=>u.id===defender.id);
+ const neighbour=g.state.units.find(u=>u.id===civilian.id);
+ assert.ok(g.isFoe(saved.team,neighbour.team));
+ assert.equal(g.tribe(0).spears,0);
+ assert.ok(drive(g,45,()=>!saved.militia&&!saved.demobilizing),describe(g,saved));
+ assert.ok(neighbour.hp>0&&Math.hypot(saved.x-neighbour.x,saved.z-neighbour.z)<25);
+ assert.equal(neighbour.type,'worker');
+ assert.equal(neighbour.order,'hold');
+ assert.equal(saved.job,'wood');
+ assert.equal(saved.jobLock,true);
+ assert.equal(g.tribe(0).spears,1);
+ assertFreshDelivery(g,saved,'wood');
+ assert.equal(g.tribe(0).spears,1);
+});

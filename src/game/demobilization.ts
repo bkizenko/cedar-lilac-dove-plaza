@@ -48,8 +48,16 @@ export function withdrawingRaider(u: Unit) {
  const returningScout=!!u.campReport&&u.homeCamp===u.campReport.campId&&u.order==='move'&&!u.carry&&!u.prisoner;
  return u.team===3 && (returningScout||u.seaRaid?.phase==='retreat') && u.order!=='attack' && u.order!=='attackmove';
 }
+// A rival's routine workers can be inside the cache radius after the fight.
+// Keep treating active attackers and units committed to combat as danger.
+function isCivilianBystander(g:Game,u:Unit){
+ return u.team!==3&&u.type==='worker'&&!u.militia&&u.order!=='attack'&&u.order!=='attackmove'&&
+  !u.emergency?.defending&&!u.assault&&!u.standingGuard&&!onGuardDuty(g,u)&&
+  u.pillage<0&&u.massRaidTarget===undefined&&!u.conflictIntent&&u.societyMissionId===undefined;
+}
 function threatened(g:Game,u:Unit){
- return !!u.emergency||g.state.units.some(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&Math.hypot(e.x-u.x,e.z-u.z)<25);
+ return !!u.emergency||g.state.units.some(e=>e.hp>0&&!e.prisoner&&!e.shelterId&&!e.hullRecovery&&e.boat?.phase!=='aboard'&&!peacefulFrontierVisitor(e)&&!withdrawingRaider(e)&&g.isFoe(u.team,e.team)&&
+  Math.hypot(e.x-u.x,e.z-u.z)<25&&!isCivilianBystander(g,e));
 }
 /** In early ages a paid spear recruit retains the worker type, unlike a
  * civilian temporarily armed from stock. Neither paid troops nor explicit

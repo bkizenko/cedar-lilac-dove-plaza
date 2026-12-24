@@ -1,5 +1,7 @@
 # Dec 24 · Resume a disposable C00 growth playtest
 
+[Follow-up raid and cache return](../defense-raid-continuation-dec24/README.md) continues the same checkpoint to a clash with a rival society and a subsequent civilian delivery.
+
 Continue an interrupted Normal Full Auto and Expansion run without replaying the opening. The diagnostic writes a partial checkpoint only when explicitly asked, the village is still alive and simulation time advanced. Its private envelope holds the strict native save and the seeded random stream. It cannot be mistaken for the raw fixture used by the defense trial.
 
 ```bash

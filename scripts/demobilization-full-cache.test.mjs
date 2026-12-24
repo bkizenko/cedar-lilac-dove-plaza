@@ -3,3 +3,20 @@ function fixture(){const g=new Game();g.reset(42,10);g.enterIsland();g.world.hei
 test('a reached safe cache returns the same weapon once even when manufactured cargo has no storage room',()=>{const{g,u}=fixture();g.tribe(0).seeds=0;u.itemCargo={cloth:1};const capacity=itemCapacity(g,0),position=[u.x,u.z];assert.equal(storedItemUnits(g,0),capacity);assert.equal(deliverProductionCargo(g,u),false);standDownMilitia(g);assert.equal(u.type,'worker');assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);assert.deepEqual(u.itemCargo,{cloth:1});assert.equal(g.tribe(0).items.cloth,100);assert.equal(u.order,'return');assert.equal(u.demobilizing,undefined);assert.deepEqual([u.x,u.z],position);assert.equal(itemCapacity(g,0),capacity);g.workerAI(u,.1);assert.match(u.workReason,/cache full/);assert.deepEqual(u.itemCargo,{cloth:1});standDownMilitia(g);demobilizationAI(g,u,.1);assert.equal(g.tribe(0).spears,1);assert.equal(g.tribe(0).items.cloth+u.itemCargo.cloth,101);});
 test('the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage',()=>{const{g,u}=fixture();u.x=16;u.z=30;const start=[u.x,u.z];standDownMilitia(g);assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);assert.deepEqual([u.x,u.z],start);for(let i=0;i<100&&u.militia;i++){g.navBudget=4;demobilizationAI(g,u,.1);}assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);assert.ok(Math.hypot(u.x-start[0],u.z-start[1])>3);assert.ok(g.buildingWorkReached(u,g.state.buildings[0]));});
 test('nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia',()=>{const{g,u}=fixture();u.itemCargo={cloth:1};const foe=g.spawnUnit('spearman',8,36,3);foe.order='attack';foe.target=u;standDownMilitia(g);assert.equal(u.militia,true);assert.equal(g.tribe(0).spears,0);assert.deepEqual(u.itemCargo,{cloth:1});foe.hp=0;demobilizationAI(g,u,0);assert.equal(u.militia,false);assert.equal(g.tribe(0).spears,1);const guard=g.spawnUnit('spearman',0,36,0);guard.militia=true;guard.escortId=u.id;standDownMilitia(g);assert.equal(guard.militia,true);assert.equal(guard.escortId,u.id);assert.equal(g.tribe(0).spears,1);});
+
+test('an unarmed attacker still blocks the handoff until its attack ends',()=>{
+ const {g,u}=fixture();
+ const foe=g.spawnUnit('worker',8,36,1);
+ g.tribe(1).hostile=true;
+ foe.order='attack';
+ foe.target=u;
+ standDownMilitia(g);
+ assert.equal(u.demobilizing,true);
+ assert.equal(u.militia,true);
+ assert.equal(g.tribe(0).spears,0);
+ foe.target=null;
+ foe.order='hold';
+ demobilizationAI(g,u,0);
+ assert.equal(u.militia,false);
+ assert.equal(g.tribe(0).spears,1);
+});
