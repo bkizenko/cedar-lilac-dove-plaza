@@ -1,0 +1,20 @@
+typecheck	ok
+season-camps-panel.test.mjs	ok	# pass 1
+full-autonomy.test.mjs	ok	# pass 2
+flint.test.mjs	ok	# pass 7
+foragers.test.mjs	FAILED
+foragers.test.mjs	not ok 15 - people on their way keep clear of a dangerous beast, and nobody plans a camp beside one
+foragers.test.mjs	  ---
+foragers.test.mjs	  duration_ms: 742.857656
+foragers.test.mjs	  type: 'test'
+foragers.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/foragers.test.mjs:152:1'
+foragers.test.mjs	  failureType: 'testCodeFailure'
+foragers.test.mjs	  error: |-
+foragers.test.mjs	    The input did not match the regular expression /clear of a brown bear/. Input:
+foragers.test.mjs	    
+foragers.test.mjs	    'Going to the fish run'
+foragers.test.mjs	    
+foragers.test.mjs	  code: 'ERR_ASSERTION'
+foragers.test.mjs	  name: 'AssertionError'
+foragers.test.mjs	  expected:
+foragers.test.mjs	  actual: 'Going to the fish run'
