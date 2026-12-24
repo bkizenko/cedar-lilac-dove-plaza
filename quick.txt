@@ -1,0 +1,10 @@
+scripts/fort-style.test.mjs
+scripts/wall-gang.test.mjs
+scripts/wall-around.test.mjs
+scripts/town-walls.test.mjs
+scripts/mind-town.test.mjs
+scripts/construction-plans.test.mjs
+scripts/construction-queue.test.mjs
+scripts/bigger-taller.test.mjs
+scripts/housing.test.mjs
+scripts/cultivation.test.mjs
