@@ -1,0 +1,10 @@
+scripts/powder-renaissance.test.mjs
+scripts/powder-industrial.test.mjs
+scripts/powder-village.test.mjs
+scripts/age-iron-buildings.test.mjs
+scripts/age-medieval-buildings.test.mjs
+scripts/age-classical-buildings.test.mjs
+scripts/future-electric.test.mjs
+scripts/eras-steam.test.mjs
+scripts/trade-needs.test.mjs
+scripts/industrial-chain.test.mjs
