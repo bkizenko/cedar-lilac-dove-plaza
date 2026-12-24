@@ -1,0 +1,489 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/population-search.test.mjs scripts/workboard-*.test.mjs scripts/explore-target-cache.test.mjs scripts/food-search-arrival.test.mjs scripts/automatic-food-search-native.test.mjs scripts/surplus-alarm.test.mjs scripts/rest-and-autowork.test.mjs scripts/daylight-food.test.mjs scripts/post-defense-towns.test.mjs scripts/assignment-food-query.test.mjs
+TAP version 13
+# (node:18576) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+ok 1 - one synchronous food task scan samples storage once; later calls observe completed/destroyed/transferred/expanded storage
+  ---
+  duration_ms: 741.859459
+  type: 'test'
+  ...
+# Subtest: food capacity remains demand-lazy when no food task exists
+ok 2 - food capacity remains demand-lazy when no food task exists
+  ---
+  duration_ms: 559.06325
+  type: 'test'
+  ...
+# (node:18586) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+ok 3 - native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+  ---
+  duration_ms: 12102.14075
+  type: 'test'
+  ...
+# Subtest: a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+ok 4 - a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+  ---
+  duration_ms: 9320.682875
+  type: 'test'
+  ...
+# Subtest: original53 unmodified private checkpoint reclaims automatic food search into actual completed processing
+ok 5 - original53 unmodified private checkpoint reclaims automatic food search into actual completed processing # SKIP
+  ---
+  duration_ms: 0.11125
+  type: 'test'
+  ...
+# (node:18591) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+ok 6 - seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+  ---
+  duration_ms: 0.966625
+  type: 'test'
+  ...
+# Subtest: the HUD clock and simulation agree about night throughout the calendar
+ok 7 - the HUD clock and simulation agree about night throughout the calendar
+  ---
+  duration_ms: 229.005667
+  type: 'test'
+  ...
+# Subtest: ordinary rain allows work; storms require physical shelter and clear weather resumes it
+ok 8 - ordinary rain allows work; storms require physical shelter and clear weather resumes it
+  ---
+  duration_ms: 755.603
+  type: 'test'
+  ...
+# Subtest: hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+ok 9 - hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+  ---
+  duration_ms: 588.400417
+  type: 'test'
+  ...
+# Subtest: hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+ok 10 - hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+  ---
+  duration_ms: 564.754375
+  type: 'test'
+  ...
+# Subtest: dry-bank dock workers receive the dock bonus, land foragers do not
+ok 11 - dry-bank dock workers receive the dock bonus, land foragers do not
+  ---
+  duration_ms: 472.933084
+  type: 'test'
+  ...
+# Subtest: known shore fish provide a food task before a dock, with finite stock
+ok 12 - known shore fish provide a food task before a dock, with finite stock
+  ---
+  duration_ms: 506.443667
+  type: 'test'
+  ...
+# Subtest: eight transported crop food starts a saved physical trial and keeps old trial durations valid
+not ok 13 - eight transported crop food starts a saved physical trial and keeps old trial durations valid
+  ---
+  duration_ms: 487.89125
+  type: 'test'
+  location: 'scripts/daylight-food.test.mjs:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    4 !== undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/daylight-food.test.mjs:36:91)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: seed search uses known plants and reserves no more than two people per plant
+ok 14 - seed search uses known plants and reserves no more than two people per plant
+  ---
+  duration_ms: 484.119791
+  type: 'test'
+  ...
+# Subtest: food focus permits outdoor surplus and sends spare gatherers to search
+ok 15 - food focus permits outdoor surplus and sends spare gatherers to search
+  ---
+  duration_ms: 499.155125
+  type: 'test'
+  ...
+# Subtest: arrivals join village work while horn recalls continue waiting for explicit orders
+ok 16 - arrivals join village work while horn recalls continue waiting for explicit orders
+  ---
+  duration_ms: 490.005542
+  type: 'test'
+  ...
+# Subtest: new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+ok 17 - new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+  ---
+  duration_ms: 949.002375
+  type: 'test'
+  ...
+# Subtest: distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+ok 18 - distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+  ---
+  duration_ms: 540.748792
+  type: 'test'
+  ...
+# Subtest: journey foraging that exhausts a plant leaves a real recovery delay
+ok 19 - journey foraging that exhausts a plant leaves a real recovery delay
+  ---
+  duration_ms: 470.60775
+  type: 'test'
+  ...
+# (node:18596) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+ok 20 - cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+  ---
+  duration_ms: 3499.738
+  type: 'test'
+  ...
+# (node:18601) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paired food searchers leave a reached frontier despite citizen separation
+ok 21 - paired food searchers leave a reached frontier despite citizen separation
+  ---
+  duration_ms: 821.030666
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still waits for actual arrival before choosing the next frontier
+ok 22 - ordinary exploration still waits for actual arrival before choosing the next frontier
+  ---
+  duration_ms: 620.142417
+  type: 'test'
+  ...
+# (node:18603) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fully explored assignments bypass empty searches only within the current slice
+ok 23 - fully explored assignments bypass empty searches only within the current slice
+  ---
+  duration_ms: 1110.044583
+  type: 'test'
+  ...
+# Subtest: a fresh fog grid invalidates the shortcut even during a slice
+ok 24 - a fresh fog grid invalidates the shortcut even during a slice
+  ---
+  duration_ms: 1249.083417
+  type: 'test'
+  ...
+# Subtest: Lab reveal still runs the ordinary search resolver
+ok 25 - Lab reveal still runs the ordinary search resolver
+  ---
+  duration_ms: 1039.608
+  type: 'test'
+  ...
+# Subtest: patch at 100m, cornerstone false, emergency false
+ok 26 - patch at 100m, cornerstone false, emergency false
+  ---
+  duration_ms: 872.989625
+  type: 'test'
+  ...
+# Subtest: patch at 101m, cornerstone false, emergency false
+ok 27 - patch at 101m, cornerstone false, emergency false
+  ---
+  duration_ms: 1067.006083
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone true, emergency false
+ok 28 - patch at 135m, cornerstone true, emergency false
+  ---
+  duration_ms: 894.904875
+  type: 'test'
+  ...
+# Subtest: patch at 135m, cornerstone false, emergency true
+ok 29 - patch at 135m, cornerstone false, emergency true
+  ---
+  duration_ms: 905.458125
+  type: 'test'
+  ...
+# Subtest: patch at 201m, cornerstone false, emergency true
+ok 30 - patch at 201m, cornerstone false, emergency true
+  ---
+  duration_ms: 968.806416
+  type: 'test'
+  ...
+# {"auto":false,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":false,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# {"auto":true,"wave":1,"armed":12,"spears":12,"deliveries":[{"sequence":260,"timeSeconds":75.89999999999996,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2818},{"sequence":270,"timeSeconds":77.69999999999986,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2807}]}
+# {"auto":true,"wave":2,"armed":12,"spears":12,"deliveries":[{"sequence":612,"timeSeconds":156.69999999999538,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2822},{"sequence":625,"timeSeconds":159.8999999999952,"kind":"cargo_delivered","team":0,"resource":"food","amount":40,"actorId":2812}]}
+# (node:18609) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto off
+ok 31 - two Iron Age towns resume food deliveries after successive raids with Auto off
+  ---
+  duration_ms: 3405.173333
+  type: 'test'
+  ...
+# Subtest: two Iron Age towns resume food deliveries after successive raids with Auto on
+ok 32 - two Iron Age towns resume food deliveries after successive raids with Auto on
+  ---
+  duration_ms: 2969.599542
+  type: 'test'
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:18613) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unselected idle adults start and deliver food at night without repeated commands
+ok 33 - unselected idle adults start and deliver food at night without repeated commands
+  ---
+  duration_ms: 1294.62975
+  type: 'test'
+  ...
+# Subtest: rest finishes before dawn and preserves the assigned workplace
+ok 34 - rest finishes before dawn and preserves the assigned workplace
+  ---
+  duration_ms: 615.416833
+  type: 'test'
+  ...
+# Subtest: Rest recovers then resumes automatically; explicit Halt still holds until Auto work
+not ok 35 - Rest recovers then resumes automatically; explicit Halt still holds until Auto work
+  ---
+  duration_ms: 1141.6675
+  type: 'test'
+  location: 'scripts/rest-and-autowork.test.mjs:30:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+
+    'hold'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'hold'
+  actual: 'hold'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/rest-and-autowork.test.mjs:35:43)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: food orders cancel overriding missions, keep cargo and resume after deselection
+ok 36 - food orders cancel overriding missions, keep cargo and resume after deselection
+  ---
+  duration_ms: 620.54875
+  type: 'test'
+  ...
+# Subtest: balanced idle workers search for food when no known food remains
+ok 37 - balanced idle workers search for food when no known food remains
+  ---
+  duration_ms: 490.568083
+  type: 'test'
+  ...
+# Subtest: click-toggle and Escape clear selection without changing work; shift removes only one person
+not ok 38 - click-toggle and Escape clear selection without changing work; shift removes only one person
+  ---
+  duration_ms: 501.39675
+  type: 'test'
+  location: 'scripts/rest-and-autowork.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: 'e.escapeSelection is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    KeyboardCommands.key (file://src/game/keyboard.ts:36:12)
+    TestContext.<anonymous> (file://scripts/rest-and-autowork.test.mjs:50:105)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: winter workers and explorers continue in darkness during the workday, then rest off shift
+ok 39 - winter workers and explorers continue in darkness during the workday, then rest off shift
+  ---
+  duration_ms: 489.095333
+  type: 'test'
+  ...
+# (node:18619) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full food stores keep focused gatherers working through repeated finite, physically delivered loads
+not ok 40 - full food stores keep focused gatherers working through repeated finite, physically delivered loads
+  ---
+  duration_ms: 2249.255916
+  type: 'test'
+  location: 'scripts/surplus-alarm.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'loads match finite carrying capacity and at most one double-yield overflow'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://scripts/surplus-alarm.test.mjs:49:9
+    TestContext.<anonymous> (file://scripts/surplus-alarm.test.mjs:23:108)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: manual food jobs and searches keep working above the old reserve target
+ok 41 - manual food jobs and searches keep working above the old reserve target
+  ---
+  duration_ms: 661.452
+  type: 'test'
+  ...
+# Subtest: a hit immediately mobilizes tool defense and recalled carriers without remote equipment or duplicate damage
+ok 42 - a hit immediately mobilizes tool defense and recalled carriers without remote equipment or duplicate damage
+  ---
+  duration_ms: 990.016334
+  type: 'test'
+  ...
+# Subtest: a rallying adult walks to the real cache, takes one finite spear and returns it once after standdown
+ok 43 - a rallying adult walks to the real cache, takes one finite spear and returns it once after standdown
+  ---
+  duration_ms: 786.834875
+  type: 'test'
+  ...
+# Subtest: healthy adults defend with work tools when equipment is gone; children and wounded shelter
+ok 44 - healthy adults defend with work tools when equipment is gone; children and wounded shelter
+  ---
+  duration_ms: 563.929958
+  type: 'test'
+  ...
+# Subtest: outbound trade resumes its physical paid shipment after an alarm
+ok 45 - outbound trade resumes its physical paid shipment after an alarm
+  ---
+  duration_ms: 463.749
+  type: 'test'
+  ...
+# Subtest: an unseen distant attacker does not reveal their position through an alarm
+ok 46 - an unseen distant attacker does not reveal their position through an alarm
+  ---
+  duration_ms: 536.377792
+  type: 'test'
+  ...
+# Subtest: field forecasts match actual ripening, report remaining labor and do not mutate crops
+not ok 47 - field forecasts match actual ripening, report remaining labor and do not mutate crops
+  ---
+  duration_ms: 522.770166
+  type: 'test'
+  location: 'scripts/surplus-alarm.test.mjs:122:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    101 !== 92.92
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 92.92
+  actual: 101
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://scripts/surplus-alarm.test.mjs:126:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:18622) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 48 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 7.734
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 49 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.140042
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 50 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 0.67475
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 51 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.699708
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 52 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.631375
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 53 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.103083
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 54 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.284417
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 55 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.099167
+  type: 'test'
+  ...
+# (node:18623) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native per-team task order/priority/slots and query side effects equal frozen refresh across seasons, reserves, ages and dock surveys
+ok 56 - native per-team task order/priority/slots and query side effects equal frozen refresh across seasons, reserves, ages and dock surveys
+  ---
+  duration_ms: 26940.356583
+  type: 'test'
+  ...
+# (node:18639) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 57 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.617541
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 58 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 3.257375
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 59 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.578542
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 60 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.353708
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 54
+# fail 5
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 107699.751292
+exit 1

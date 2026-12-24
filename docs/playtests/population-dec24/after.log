@@ -1,0 +1,7 @@
+node scripts/population-browser.mjs
+.play/population-dec24/1798076727727
+{"count":100,"quality":"med","fps":60,"p95Ms":20.2,"simRate":1,"orders":{"gather":64,"idle":36},"stages":{"simulation":1.87,"scene":1.79,"draw":1.72,"map":0.81,"interface":0.54},"phases":[["people",0.85],["observation",0.34],["society",0.19],["combat",0.11]]}
+{"count":200,"quality":"med","fps":60.02,"p95Ms":21.1,"simRate":1,"orders":{"gather":128,"idle":72},"stages":{"scene":1.87,"draw":1.77,"simulation":2.77,"interface":0.8,"map":0.86},"phases":[["people",1.42],["observation",0.42],["society",0.27],["combat",0.17]]}
+{"count":400,"quality":"med","fps":59.76,"p95Ms":24.4,"simRate":1,"orders":{"gather":256,"return":1,"idle":143},"stages":{"simulation":5.48,"scene":2.48,"draw":2.22,"interface":1.61,"map":1.04},"phases":[["people",3.05],["observation",0.71],["society",0.51],["combat",0.41]]}
+{"count":800,"quality":"med","fps":55.35,"p95Ms":29.8,"simRate":0.96,"orders":{"gather":512,"return":1,"idle":287},"stages":{"simulation":10.18,"scene":2.68,"draw":2.27,"interface":3.08,"map":1.12},"phases":[["people",5.92],["observation",1.23],["society",0.93],["combat",0.79]]}
+exit 0

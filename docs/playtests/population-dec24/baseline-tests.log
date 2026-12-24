@@ -1,0 +1,281 @@
+git archive 99e048b scripts/{rest-and-autowork,daylight-food,surplus-alarm}.test.mjs | tar -xf - -C .play/population-dec24/base && cd .play/population-dec24/base && node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/{rest-and-autowork,daylight-food,surplus-alarm}.test.mjs
+TAP version 13
+# (node:18663) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+ok 1 - seasonal solar times have longer summer days and shorter winter days, with a continuous year boundary
+  ---
+  duration_ms: 0.942708
+  type: 'test'
+  ...
+# Subtest: the HUD clock and simulation agree about night throughout the calendar
+ok 2 - the HUD clock and simulation agree about night throughout the calendar
+  ---
+  duration_ms: 246.097708
+  type: 'test'
+  ...
+# Subtest: ordinary rain allows work; storms require physical shelter and clear weather resumes it
+ok 3 - ordinary rain allows work; storms require physical shelter and clear weather resumes it
+  ---
+  duration_ms: 827.437458
+  type: 'test'
+  ...
+# Subtest: hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+ok 4 - hungry food workers continue after sunset, but fatigue, dependents and storms still require rest
+  ---
+  duration_ms: 643.340625
+  type: 'test'
+  ...
+# Subtest: hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+ok 5 - hunting falls back to known edible plants in a food emergency and stays hunting when supplied
+  ---
+  duration_ms: 536.81975
+  type: 'test'
+  ...
+# Subtest: dry-bank dock workers receive the dock bonus, land foragers do not
+ok 6 - dry-bank dock workers receive the dock bonus, land foragers do not
+  ---
+  duration_ms: 603.121667
+  type: 'test'
+  ...
+# Subtest: known shore fish provide a food task before a dock, with finite stock
+ok 7 - known shore fish provide a food task before a dock, with finite stock
+  ---
+  duration_ms: 534.257
+  type: 'test'
+  ...
+# Subtest: eight transported crop food starts a saved physical trial and keeps old trial durations valid
+not ok 8 - eight transported crop food starts a saved physical trial and keeps old trial durations valid
+  ---
+  duration_ms: 478.602375
+  type: 'test'
+  location: '.play/population-dec24/base/scripts/daylight-food.test.mjs:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    4 !== undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://.play/population-dec24/base/scripts/daylight-food.test.mjs:36:91)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: seed search uses known plants and reserves no more than two people per plant
+ok 9 - seed search uses known plants and reserves no more than two people per plant
+  ---
+  duration_ms: 517.351708
+  type: 'test'
+  ...
+# Subtest: food focus permits outdoor surplus and sends spare gatherers to search
+ok 10 - food focus permits outdoor surplus and sends spare gatherers to search
+  ---
+  duration_ms: 516.296125
+  type: 'test'
+  ...
+# Subtest: arrivals join village work while horn recalls continue waiting for explicit orders
+ok 11 - arrivals join village work while horn recalls continue waiting for explicit orders
+  ---
+  duration_ms: 520.71775
+  type: 'test'
+  ...
+# Subtest: new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+ok 12 - new maps have plentiful edible plants and more huntable herds; saves retain actual quantities
+  ---
+  duration_ms: 961.456125
+  type: 'test'
+  ...
+# Subtest: distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+ok 13 - distant food gatherers camp by their work at night, then resume instead of repeating the trip home
+  ---
+  duration_ms: 577.765333
+  type: 'test'
+  ...
+# Subtest: journey foraging that exhausts a plant leaves a real recovery delay
+ok 14 - journey foraging that exhausts a plant leaves a real recovery delay
+  ---
+  duration_ms: 497.253291
+  type: 'test'
+  ...
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# Simulation world: Cannot read properties of undefined (reading 'match')
+# (node:18673) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unselected idle adults start and deliver food at night without repeated commands
+ok 15 - unselected idle adults start and deliver food at night without repeated commands
+  ---
+  duration_ms: 1575.236792
+  type: 'test'
+  ...
+# Subtest: rest finishes before dawn and preserves the assigned workplace
+ok 16 - rest finishes before dawn and preserves the assigned workplace
+  ---
+  duration_ms: 746.1765
+  type: 'test'
+  ...
+# Subtest: Rest recovers then resumes automatically; explicit Halt still holds until Auto work
+not ok 17 - Rest recovers then resumes automatically; explicit Halt still holds until Auto work
+  ---
+  duration_ms: 1343.986292
+  type: 'test'
+  location: '.play/population-dec24/base/scripts/rest-and-autowork.test.mjs:30:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+
+    'hold'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'hold'
+  actual: 'hold'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://.play/population-dec24/base/scripts/rest-and-autowork.test.mjs:35:43)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: food orders cancel overriding missions, keep cargo and resume after deselection
+ok 18 - food orders cancel overriding missions, keep cargo and resume after deselection
+  ---
+  duration_ms: 707.185292
+  type: 'test'
+  ...
+# Subtest: balanced idle workers search for food when no known food remains
+ok 19 - balanced idle workers search for food when no known food remains
+  ---
+  duration_ms: 538.306667
+  type: 'test'
+  ...
+# Subtest: click-toggle and Escape clear selection without changing work; shift removes only one person
+not ok 20 - click-toggle and Escape clear selection without changing work; shift removes only one person
+  ---
+  duration_ms: 535.169334
+  type: 'test'
+  location: '.play/population-dec24/base/scripts/rest-and-autowork.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: 'e.escapeSelection is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    KeyboardCommands.key (file://.play/population-dec24/base/src/game/keyboard.ts:36:12)
+    TestContext.<anonymous> (file://.play/population-dec24/base/scripts/rest-and-autowork.test.mjs:50:105)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: winter workers and explorers continue in darkness during the workday, then rest off shift
+ok 21 - winter workers and explorers continue in darkness during the workday, then rest off shift
+  ---
+  duration_ms: 571.16825
+  type: 'test'
+  ...
+# (node:18676) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full food stores keep focused gatherers working through repeated finite, physically delivered loads
+not ok 22 - full food stores keep focused gatherers working through repeated finite, physically delivered loads
+  ---
+  duration_ms: 2602.5865
+  type: 'test'
+  location: '.play/population-dec24/base/scripts/surplus-alarm.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'loads match finite carrying capacity and at most one double-yield overflow'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file://.play/population-dec24/base/scripts/surplus-alarm.test.mjs:49:9
+    TestContext.<anonymous> (file://.play/population-dec24/base/scripts/surplus-alarm.test.mjs:23:108)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: manual food jobs and searches keep working above the old reserve target
+ok 23 - manual food jobs and searches keep working above the old reserve target
+  ---
+  duration_ms: 977.661333
+  type: 'test'
+  ...
+# Subtest: a hit immediately mobilizes tool defense and recalled carriers without remote equipment or duplicate damage
+ok 24 - a hit immediately mobilizes tool defense and recalled carriers without remote equipment or duplicate damage
+  ---
+  duration_ms: 1347.88775
+  type: 'test'
+  ...
+# Subtest: a rallying adult walks to the real cache, takes one finite spear and returns it once after standdown
+ok 25 - a rallying adult walks to the real cache, takes one finite spear and returns it once after standdown
+  ---
+  duration_ms: 908.75475
+  type: 'test'
+  ...
+# Subtest: healthy adults defend with work tools when equipment is gone; children and wounded shelter
+ok 26 - healthy adults defend with work tools when equipment is gone; children and wounded shelter
+  ---
+  duration_ms: 635.650625
+  type: 'test'
+  ...
+# Subtest: outbound trade resumes its physical paid shipment after an alarm
+ok 27 - outbound trade resumes its physical paid shipment after an alarm
+  ---
+  duration_ms: 585.918834
+  type: 'test'
+  ...
+# Subtest: an unseen distant attacker does not reveal their position through an alarm
+ok 28 - an unseen distant attacker does not reveal their position through an alarm
+  ---
+  duration_ms: 549.261542
+  type: 'test'
+  ...
+# Subtest: field forecasts match actual ripening, report remaining labor and do not mutate crops
+not ok 29 - field forecasts match actual ripening, report remaining labor and do not mutate crops
+  ---
+  duration_ms: 519.274209
+  type: 'test'
+  location: '.play/population-dec24/base/scripts/surplus-alarm.test.mjs:122:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    101 !== 92.92
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 92.92
+  actual: 101
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://.play/population-dec24/base/scripts/surplus-alarm.test.mjs:126:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 24
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27352.143375
+exit 1
