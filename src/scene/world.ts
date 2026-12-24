@@ -3170,6 +3170,7 @@ export class WorldView {
         varying vec2 vUv;
         #include <fog_pars_fragment>
         uniform float uTexel;
+        uniform float uSize;
         void main() {
           // five taps (centre + four diagonals one fog cell out) widen the edge of the known world to a soft bank about three cells across
           vec2 e = vec2(uTexel);
@@ -3179,7 +3180,11 @@ export class WorldView {
           float shroudA = mix(1.0, 0.10, smoothstep(0.05, 0.32, v)) * (1.0 - live); // fully opaque where nothing is known: no ground is drawn under it
           float seen = smoothstep(0.12, 0.28, v);
           // Colored land remains visible without concealing terrain detail.
-          float contour = smoothstep(0.08,0.16,terr.a)*(1.0-smoothstep(0.22,0.32,terr.a));
+          // a thin line of steady width on the ground (not a wide band that tints yards and roofs): distance to the edge from the slope of the coverage
+          vec2 tx = vec2(uTexel, 0.0);
+          vec2 g = vec2(texture2D(uTerr, vUv + tx.xy).a - texture2D(uTerr, vUv - tx.xy).a, texture2D(uTerr, vUv + tx.yx).a - texture2D(uTerr, vUv - tx.yx).a) / (2.0 * uTexel * uSize);
+          float edge = abs(terr.a - 0.2) / max(length(g), 0.004);
+          float contour = 1.0 - smoothstep(0.22, 0.5, edge);
           float wash = seen * (contour*mix(0.14,0.26,live)); // no territory tint, just a faint border line
           float a = max(shroudA, wash);
           if (a < 0.012) discard;

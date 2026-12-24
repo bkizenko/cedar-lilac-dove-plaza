@@ -442,7 +442,7 @@ export type Building = {
   cd: number;
   build: number;
   reclaimed: boolean;
-  expansion?: {w:number;d:number;progress:number;paid:boolean;
+  expansion?: {w:number;d:number;progress:number;paid:boolean;/** logs for interior posts under a wider roof */posts?:number;
     /** Whole goods moved out of stores, refundable until work starts. Absent on old plans. */
     reserved?: {wood:number;stone:number}};
   townTrade?:import('./townExchange').TownTrade;

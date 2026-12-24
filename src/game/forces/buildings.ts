@@ -125,6 +125,16 @@ export function aisleQuote(g:Game,type:string,w:number,d:number,team=0):SiteAsse
  const posts=aislePosts(w,d,rows);
  return{rows,posts,wood:posts*AISLE_RULES.woodPerPost,work:posts*AISLE_RULES.workPerPost,span,bay:r1(span/(rows+1)),cap:cap.metres,method:ROOF_METHOD_NAMES[cap.method],floorLoss:Math.round((1-aisleFloorFactor(rows))*100)};
 }
+/** Rows of interior posts a building needs at another size (0 when the roof spans it, or the world has no aisled halls). */
+export function enlargedAisle(g:Game,b:Pick<Building,'type'|'team'>,size:{w:number;d:number}):number{
+ return aisledOn(g)&&CLEAR_SPAN_TYPES.has(b.type)?aisleRowsNeeded(clearSpan(size),spanCapacity(g,b.team).metres*FORCES.structure.sound):0;
+}
+/** Worlds without aisled halls: an enlargement past what the roof carries is refused up front instead of slowly falling down. */
+export function enlargementSpanIssue(g:Game,b:Pick<Building,'type'|'team'>,size:{w:number;d:number}):string|null{
+ if(!forcesOn(g)||aisledOn(g)||!CLEAR_SPAN_TYPES.has(b.type))return null;
+ const span=clearSpan(size),cap=spanCapacity(g,b.team).metres;
+ return ratio(cap,span)<FORCES.structure.sound?`The roof would be too wide: ${span} m, and your builders can span ${cap} m`:null;
+}
 /** Placement: layer the span rule over a site assessment (after the bearing rule). Strained adds interior posts to the bill;
  *  a span below the Failing line is refused. Identity without state.forces, for types without a clear-span rule, or refused sites. */
 export function applySpan(g:Game,a:SiteAssessment,type:string,w:number,d:number,team=0):SiteAssessment{
@@ -177,6 +187,8 @@ export function reviewStructure(g:Game,b:Building):StructureReview|null{
   const now=aisleRowsNeeded(clearSpan(b),spanCapacity(g,b.team).metres*FORCES.structure.sound);
   if(now<b.aisled){const name=BUILDINGS[b.type].name.toLowerCase();if(now>0)b.aisled=now;else delete b.aisled;if(b.team===0)g.banner(`The ${name} no longer needs ${now>0?'all of its':'its'} interior posts: your builders can raise the roof clear.`,5);}
  }
+ // a store enlarged before posts were part of the extension: the missing rows are put in, so it stops sagging instead of collapsing with the food in it
+ const need=enlargedAisle(g,b,b);if(need>(b.aisled??0))b.aisled=need;
  const t=assessStructure(g,b),cur:StructureState=b.stress?.state??'sound',sig=signature(g,b),event=!b.stress||b.stress.ev!==sig;
  let next=nextStructureState(cur,t.state,event);
  const rep=b.maintenance?.repairsCompleted??0;
@@ -327,6 +339,7 @@ export function sanitizeBuildingForces(s:import('../types').GameState){
   }
   if(o.storeys!==undefined){const n=o.storeys;if(typeof n!=='number'||!Number.isFinite(n))delete o.storeys;else o.storeys=Math.max(1,Math.min(6,Math.round(n)));}
   if(o.braced!==undefined&&o.braced!==true)delete o.braced;
+  {const e=o.expansion as {posts?:unknown}|undefined;if(e&&e.posts!==undefined&&(typeof e.posts!=='number'||!Number.isFinite(e.posts)||e.posts<0||e.posts>2000))delete e.posts;}
   if(o.aisled!==undefined){const n=o.aisled;if(typeof n!=='number'||!Number.isFinite(n)||n<1||!CLEAR_SPAN_TYPES.has(o.type as never))delete o.aisled;else o.aisled=Math.min(8,Math.round(n));}
   if(o.frameJob!==undefined&&o.frameJob!=='raise'&&o.frameJob!=='brace')delete o.frameJob;
  }

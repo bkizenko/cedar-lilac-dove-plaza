@@ -55,7 +55,7 @@ export type AislePost={x:number;z:number;y:number;h:number;yaw:number};
 export function aislePostVisuals(g:Game,cap=FORCES_VIS.maxAislePosts):AislePost[]{
  if(g.state.forces?.aisled!==1)return [];const out:AislePost[]=[];
  for(const b of g.state.buildings){
-  if(!b.aisled||b.hp<=0||!seen(g,b))continue;
+  if(!b.aisled||b.type==='warehouse'||b.hp<=0||!seen(g,b))continue; // an enlarged store is drawn as roofed bays: its posts are under them, not in the lanes between
   const along=b.w>=b.d,L=along?b.w:b.d,S=along?b.d:b.w,per=Math.max(1,Math.floor(L/AISLE_RULES.postSpacing))+1,y=g.height(b.x,b.z),h=Math.max(2.4,heightOf(b)*.8);
   for(let r=1;r<=b.aisled;r++)for(let k=0;k<per;k++){
    if(out.length>=cap)return out;
