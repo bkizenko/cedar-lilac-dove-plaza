@@ -12,17 +12,18 @@ import type {Game} from '../sim';
 import type {Building} from '../types';
 import {INFLUENCE_RULES} from '../influenceField';
 import {trailCell} from '../trails';
+import {routeCorridors,corridorWear,corridorGap,roadSurfaced,roadJoins,ROUTE_RULES as WEAR} from '../routeWear';
 import {hash32} from '../rulerCore';
 import type {HallRecord} from './schema';
 
-export const ROUTE_RULES={stepMeters:8,maxSamples:200,waterFactor:2,portMeters:60,wornTrail:.5,dockLinkBonus:.5} as const;
+export const ROUTE_RULES={stepMeters:8,maxSamples:200,waterFactor:2,portMeters:60,wornTrail:.5,dockLinkBonus:.5,/** a finished road between two halls makes the way count as this much of its length */roadDistance:.6} as const;
 
 type P={x:number;z:number};
 const finishedOf=(g:Game,type:Building['type'],team:number)=>g.state.buildings.filter(b=>b.type===type&&b.team===team&&b.hp>0&&g.finished(b));
 /** Changes when a bridge is finished or lost or terrain is cut: the only events that change the walking cost between two halls. */
 export function routeRevision(g:Game):number{
  const bridges=g.state.buildings.filter(b=>b.type==='bridge'&&b.hp>0&&g.finished(b)).map(b=>b.id).sort((a,b)=>a-b);
- return hash32('settlement-route',g.terrainRevision(),bridges.length,...bridges.slice(0,64))&0x7fffffff;
+ return hash32('settlement-route',g.terrainRevision(),routeCorridors(g).filter(roadSurfaced).reduce((n,c)=>n+c.id*31+1,0),bridges.length,...bridges.slice(0,64))&0x7fffffff;
 }
 const isWater=(g:Game,x:number,z:number)=>g.waterAt(x,z)>g.travelHeight(x,z)+.3;
 const hasPort=(g:Game,p:P,team:number)=>finishedOf(g,'dock',team).some(d=>Math.hypot(d.x-p.x,d.z-p.z)<=ROUTE_RULES.portMeters);
@@ -39,20 +40,24 @@ export function estimateRouteMetres(g:Game,a:P,b:P,team=0):number{
  }
  return Math.round(cost);
 }
-/** 0..1: share of the line between the two halls on worn trail, plus a port link when both ends have a dock. */
+/** Halls joined by a finished road, straight or over other towns. */
+export const joinedByRoad=(g:Game,a:P,b:P)=>roadJoins(g,a,b);
+/** 0..1: share of the line between the two halls on worn trail or path, plus a port link when both ends have a dock. */
 export function linkScore(g:Game,a:P,b:P,team=0):number{
+ if(joinedByRoad(g,a,b))return 1;
+ const paths=routeCorridors(g).filter(c=>corridorWear(c)>=WEAR.worn);
  const trails=g.state.trails;const port=hasPort(g,a,team)&&hasPort(g,b,team)?ROUTE_RULES.dockLinkBonus:0;
- if(!trails?.length)return port;
- const worn=new Set<number>();for(const t of trails)if(t.wear>ROUTE_RULES.wornTrail)worn.add(t.cell);
- if(!worn.size)return port;
+ if(!trails?.length&&!paths.length)return port;
+ const worn=new Set<number>();for(const t of trails??[])if(t.wear>ROUTE_RULES.wornTrail)worn.add(t.cell);
+ if(!worn.size&&!paths.length)return port;
  const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.min(ROUTE_RULES.maxSamples,Math.ceil(d/ROUTE_RULES.stepMeters)));let hit=0;
- for(let i=0;i<=n;i++){const t=i/n;if(worn.has(trailCell(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,g.world.size)))hit++;}
+ for(let i=0;i<=n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(worn.has(trailCell(x,z,g.world.size))||paths.some(c=>corridorGap(c,x,z)<WEAR.matchMetres))hit++;}
  return Math.min(1,hit/(n+1)+port);
 }
 /** Route metres for a hall record, from the realm route table, the record's cache, or a fresh estimate (and the cache is updated). */
 export function hallRouteMetres(g:Game,rec:HallRecord,hall:P&{id:number},capital:P&{id:number},rev=routeRevision(g)):number{
- const realm=g.state.realm?.routes.find(r=>(r.a===hall.id&&r.b===capital.id)||(r.a===capital.id&&r.b===hall.id));
- if(realm){rec.routeMetres=realm.metres;rec.routeRev=rev;return realm.metres;}
+ const road=()=>joinedByRoad(g,hall,capital)?ROUTE_RULES.roadDistance:1,realm=g.state.realm?.routes.find(r=>(r.a===hall.id&&r.b===capital.id)||(r.a===capital.id&&r.b===hall.id));
+ if(realm){if(rec.routeRev!==rev||!(rec.routeMetres>0)){rec.routeMetres=Math.round(realm.metres*road());rec.routeRev=rev;}return rec.routeMetres;}
  if(rec.routeRev===rev&&rec.routeMetres>0)return rec.routeMetres;
- rec.routeMetres=estimateRouteMetres(g,hall,capital);rec.routeRev=rev;return rec.routeMetres;
+ rec.routeMetres=Math.round(estimateRouteMetres(g,hall,capital)*road());rec.routeRev=rev;return rec.routeMetres;
 }
