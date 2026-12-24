@@ -8,6 +8,7 @@ import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround} from './ground';
 import {ladderHash,type LodeKindE} from './tinLode';
 import {INDUSTRY_RULES as R,INDUSTRIAL_AGE_CHOICE,isLadderEBuilding} from './industry';
+import {erasPlaceIssue} from '../eras/seams';
 import {ageHas} from '../ageBenefits';
 import {ELECTRIC_RULES,isLadderFBuilding} from './electric';
 import {FUTURE,FUTURE_COST,FUTURE_SEAMS,SEAM_METRES,isFutureBuilding} from '../eras/ages';
@@ -56,9 +57,9 @@ export function industrialAdvanceIssue(g:Game,team:number,nextAge:number):string
 /** The ironworks and the rifleman exist only in ladder E worlds. */
 export function ladderEBuildingIssue(g:Pick<Game,'state'>,type:string):string|null{return isLadderEBuilding(type)&&!ladderEActive(g)?'This world has no coal seams':isLadderFBuilding(type)&&g.state.ladderF!==1?'This world has no electric power':isFutureBuilding(type)&&g.state.ladderG!==1?'This world stops at the Electric Age':null;}
 /** A colliery stands beside a coal seam site (worked or run dry: the shaft goes down under it). Null elsewhere or for other building types. */
-export function collieryPlacementIssue(g:Pick<Game,'state'>,type:string,x:number,z:number):string|null{
+export function collieryPlacementIssue(g:Pick<Game,'state'|'world'|'height'|'waterAt'|'withinWorld'>,type:string,x:number,z:number):string|null{
  const seam=FUTURE_SEAMS[type];if(seam)return(g.state.lodes??[]).some(n=>n.kind===seam&&Math.hypot(n.x-x,n.z-z)<=SEAM_METRES)?null:`Build it within ${SEAM_METRES} m of ${seam==='oil'?'an oil seep':'a uranium vein'}`;
- if(type!=='colliery')return null;
+ if(type!=='colliery')return erasPlaceIssue(g,type,x,z);
  return(g.state.lodes??[]).some(n=>n.kind==='coal'&&Math.hypot(n.x-x,n.z-z)<=R.collierySeamMetres)?null:`A colliery must stand within ${R.collierySeamMetres} m of a coal seam`;
 }
 export function ladderEUnitIssue(g:Pick<Game,'state'>,type:string):string|null{return(type==='rifleman'||type==='fieldGun')&&!ladderEActive(g)?'This world has no coal or rifled arms':type==='tank'&&g.state.ladderG!==1?'This world stops at the Electric Age':null;}

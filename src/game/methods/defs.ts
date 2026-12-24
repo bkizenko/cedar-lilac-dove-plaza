@@ -20,6 +20,7 @@ import {FARM_METHOD_DEFS} from './defs-farming';
 import {SIEGE_METHOD_DEFS} from './defs-siege';
 import {INDUSTRY_METHOD_DEFS} from './defs-industrial';
 import {ELECTRIC_METHOD_DEFS} from './defs-electric';
+import {MODERN_METHOD_DEFS} from './defs-modern';
 import {ERAS_METHOD_DEFS} from './defs-eras';
 import {FUTURE_METHOD_DEFS} from './defs-future';
 
@@ -95,6 +96,7 @@ export const METHOD_DEFS:readonly MethodDef[]=[
  m({id:'arms.powder',family:'arms',name:'Gunpowder',parents:['kiln.charcoalClamp'],skill:'smithing',minMastery:.45,evidence:[ev('practice:makeCharcoal',10)],needs:{items:['charcoal','straw','bone'],site:'kiln'},trial:recipe('grindGunpowder'),effect:rec('grindGunpowder'),eraHint:5}),
  m({id:'arms.firearmsDrill',family:'arms',name:'Firearms drill',parents:['arms.powder','arms.mixPowder'],skill:'fighting',minMastery:.45,evidence:[ev('practice:grindGunpowder',2)],trial:proto({items:{gunpowder:2},seconds:80}),effect:unit('arquebusier'),eraHint:5}),
  m({id:'hull.galleon',family:'hull',name:'Galleon hull',parents:['hull.cog'],skill:'shipwright',minMastery:.5,trial:proto({wood:60,items:{cloth:10,cordage:10},seconds:180,site:'dock'}),effect:gate('shipClass:galleon'),eraHint:5}),
+ ...MODERN_METHOD_DEFS, // printing, steam mills, blown steel, drains (defs-modern.ts)
  ...ERAS_METHOD_DEFS, // writing, cut woods, early steam (defs-eras.ts): crafts that belong to no age
  ...LADDER_METHOD_DEFS, // ladder A/B recipes (defs-ladder.ts)
  ...BRIDGE_METHOD_DEFS, // F1 bridge ladder (defs-bridges.ts); gates read only with the forces layer
