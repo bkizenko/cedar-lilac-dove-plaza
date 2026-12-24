@@ -138,7 +138,7 @@ class Room:
         return y+tail*far*s.wet*np.sqrt((dr**2).sum()/2+1e-9)*1.05
 class Score:
     def __init__(s,name,bpm,beats,seed=1,rit=(),tail=5,room=None,sway=.012,swing=0,air=0.):
-        s.swing=swing;s.air=air;s.name=name;s.r=np.random.default_rng(seed);n=int(beats*64)+64;b=np.arange(n)/64
+        s.swing=swing;s.air=air;s.tail=tail;s.name=name;s.r=np.random.default_rng(seed);n=int(beats*64)+64;b=np.arange(n)/64
         t=1+sway*np.sin(b*2*np.pi/16)+sway*.6*np.sin(b*2*np.pi/37+1)
         for at,ln,amt in rit:t=t*(1-amt*np.clip((b-at+ln)/ln,0,1)*(b<at+.01))
         s.T=np.concatenate([[0],np.cumsum(60/(bpm*t)/64)])+.5;s.B=np.arange(n+1)/64;s.len=int((s.t(beats)+tail)*SR);s.room=room or Room()
@@ -235,12 +235,12 @@ class Score:
         r=[int(round(10*np.log10(p/q))) if p>1e-4 and q>1e-9 else '-' for p,q in zip(l,b)]
         return r,{k:round(float(10*np.log10(v.sum()/T+1e-9)),0) for k,v in sorted(e.items(),key=lambda q:-q[1].sum())}
     def render(s,out,lufs=-17.):
-        y=np.zeros((s.len,2),'f4');seats={};C=8*SR
+        s.len=min(s.len,int((s.t(max(b+d for _,_,b,d,_ in s.w))+s.tail)*SR));y=np.zeros((s.len,2),'f4');seats={};C=8*SR # no long silence at the end
         for k in s.bus:seats.setdefault((D if k[:2]=='D:' else I)[k[2:]][1 if k[:2]=='D:' else 2],[]).append(k)
         for i,(seat,ks) in enumerate(seats.items()):
             h=s.room.ir(seat,7+i).astype('f4');x=np.zeros(s.len,'f4')
             for k in ks:
-                q=np.fromfile(s.bus[k],'f4');n=k[2:];x+=(shelf(q,*SHADE[n]).astype('f4') if n in SHADE else q)*np.float32(s.lev.get(n,1.))
+                q=np.fromfile(s.bus[k],'f4',s.len);n=k[2:];x+=(shelf(q,*SHADE[n]).astype('f4') if n in SHADE else q)*np.float32(s.lev.get(n,1.))
             for j in range(0,s.len,C):
                 p=x[j:j+C]
                 if not p.any():continue
@@ -262,7 +262,7 @@ def finish(y,out,title,lufs):
     y=y/np.abs(y).max()*.8;sf.write(out+'.tmp.wav',y,SR,subtype='FLOAT')
     e=subprocess.run(['ffmpeg','-hide_banner','-i',out+'.tmp.wav','-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr
     i=float(e.split('Summary:')[1].split('I:')[1].split()[0])
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',out+'.tmp.wav','-af',f'volume={lufs-i:.2f}dB,alimiter=limit=0.84:level=false:attack=8:release=140','-ar','44100','-c:a','libmp3lame','-q:a','3','-metadata',f'title={title}','-metadata','album=Hearthwild Original Score',out+'.mp3'],check=True);os.remove(out+'.tmp.wav')
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',out+'.tmp.wav','-af',f'volume={lufs-i:.2f}dB,alimiter=limit=0.84:level=false:attack=8:release=140','-ar','44100','-c:a','libmp3lame','-q:a','5','-metadata',f'title={title}','-metadata','album=Hearthwild Original Score',out+'.mp3'],check=True);os.remove(out+'.tmp.wav')
 CH={'m':(0,3,7),'':(0,4,7),'sus':(0,7,14),'m7':(0,3,7,10),'5':(0,7),'sus4':(0,5,7),'sus2':(0,2,7)}
 def chord(c):
     b=None

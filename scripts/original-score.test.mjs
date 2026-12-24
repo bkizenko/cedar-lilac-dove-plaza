@@ -18,8 +18,13 @@ test('every piece has a shipped file and every scene has a piece',()=>{
 });
 test('defending and attacking have their own music, shared only by Smoke on the Ridge',()=>{
  const ids=s=>SCORE.filter(p=>p.scenes.includes(s)).map(p=>p.id);
- assert.deepEqual(ids('raid'),['smoke-on-the-ridge','stand-at-the-gate']);assert.deepEqual(ids('pillage'),['march-out','smoke-on-the-ridge']);
+ assert.deepEqual(ids('raid'),['smoke-on-the-ridge','stand-at-the-gate','drums-at-the-ford']);assert.deepEqual(ids('pillage'),['march-out','smoke-on-the-ridge']);
  assert.deepEqual(scenesFor({mood:'raid',age:3,season:'Autumn',night:true},.1),['raid']);
+});
+test('three different pieces for being attacked and three for the night, and what was taken out is kept but never played',()=>{
+ const ids=s=>SCORE.filter(p=>p.scenes.includes(s)).map(p=>p.id);assert.ok(ids('night').length>=3);assert.ok(!ids('night').some(i=>SCORE.find(p=>p.id===i).lively));
+ for(const id of['hold-the-wall','night-watch']){assert.ok(fs.existsSync(root+`docs/archive/score/${id}.mp3`));assert.ok(!SCORE.some(p=>p.id===id));}
+ const licences=fs.readFileSync(root+'THIRD_PARTY_ASSETS.md','utf8');for(const lib of['VCSL','VSCO-2-CE','karoryfer-bigcat.cello','Karoryfer.HorsePulse','dsmolken.double-bass','gogodze-phu-vol-i','body_percussion'])assert.ok(licences.includes(lib),lib);
 });
 test('autumn brings the harvest festival; eerie pieces only on dark-season nights',()=>{
  const seen=(c,n=60)=>new Set(Array.from({length:n},(_,i)=>choosePiece({mood:'peace',age:1,night:false,...c},[],false,rng(i*97+3)).id));
