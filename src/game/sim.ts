@@ -279,6 +279,7 @@ import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
 import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {wearFarmTool} from './farmTools';
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {tickAutoDefence} from "./autoDefence";
 import {tickAutoClothing} from "./autoClothing";
