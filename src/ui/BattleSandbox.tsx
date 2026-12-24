@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowLeftRight,ChevronsRight,Copy,Flag,Pause,Pencil,Play,RotateCcw,SlidersHorizontal,Swords} from 'lucide-react';
+import {ArrowLeft,ArrowLeftRight,ChevronsRight,Copy,Flag,Pause,Pencil,Play,RotateCcw,SlidersHorizontal,Swords,Volume2,VolumeX} from 'lucide-react';
 import {advanceMatch,arenaField,ARENA_TYPES,deploy,heart,inFight,orderWest,standing,STEP,telling,type ArenaOrder,type Ground,type Match,type Side} from '../game/combatArena';
 import {DIALS,plainDials,settingsText,type BattleSettings,type Dials} from '../game/arenaSettings';
 import {formationOf} from '../game/combatDoctrine';
@@ -8,6 +8,7 @@ import {COMBAT_RANKS} from '../game/warfare';
 import type {Unit} from '../game/types';
 import {UNITS} from '../game/constants';
 import {openField,type FieldView} from './BattleSandboxScene';
+import {SandboxSound} from './sandboxSound';
 import './BattleSandbox.css';
 
 const sides=['West','East'];
@@ -71,7 +72,10 @@ export default function BattleSandbox(){
  const [tuning,setTuning]=useState(false);
  const [changed,setChanged]=useState(false);
  const [copied,setCopied]=useState('');
- const current=useRef(settings);
+ const current=useRef(settings),sound=useRef<SandboxSound|null>(null);
+ const [quiet,setQuiet]=useState(false);
+ const ears=()=>sound.current??=new SandboxSound();
+ useEffect(()=>()=>{sound.current?.dispose();sound.current=null;},[]);
  const begun=running||!!stats&&stats.time!=='0.0',done=!!stats?.result;
  const tell=(m:Match)=>setStats(score(m,chosen.current));
  useEffect(()=>{
@@ -87,7 +91,7 @@ export default function BattleSandbox(){
     // The same ground can be laid out again until a fight begins on it.
     const m=deploy(old&&!old.steps&&old.ground===s.ground?old.g:arenaField(setup),s.sides[0],s.sides[1],setup);
     if(!view.current)view.current=openField(canvas.current!,over.current!,flat);
-    view.current.load(m);match.current=m;chosen.current=null;setPicked(false);setChanged(false);tell(m);
+    view.current.load(m);match.current=m;ears().bind(m);chosen.current=null;setPicked(false);setChanged(false);tell(m);
     if(go.current){go.current=false;setRunning(true);}
    }catch(e){
     console.error(e);view.current?.dispose();view.current=null;match.current=null;
@@ -106,9 +110,9 @@ export default function BattleSandbox(){
     try{
      m.g.state.paused=!running||!!m.result;
      if(running&&!m.result){let left=dt*speed;while(left>1e-4&&!m.result){const step=Math.min(.05,left);advanceMatch(m,step);left-=step;}}
-     view.current.draw(m,dt);
+     view.current.draw(m,dt);if(sound.current){const e=view.current.eye();sound.current.hear(e.x,e.z,e.dist);}
      if(running&&(now-shown>150||m.result)){shown=now;tell(m);}
-     if(running&&m.result)setRunning(false);
+     if(running&&m.result){setRunning(false);ears().horn();}
     }catch(e){console.error(e);setRunning(false);setError(true);return;}
    }
    id=requestAnimationFrame(frame);
@@ -194,14 +198,15 @@ export default function BattleSandbox(){
     </div>
     :null}
    <div className="hw-arena-actions">
-    <button className="hw-primary" disabled={!stats||done||error} onClick={()=>setRunning(!running)}>{running?<Pause size={18}/>:<Play size={18}/>}{running?'Pause':begun&&!done?'Resume':'Start'}</button>
-    <button className="hw-primary" disabled={!stats&&!error} onClick={()=>lay(settings,begun)}><RotateCcw size={17}/>Again</button>
+    <button className="hw-primary" disabled={!stats||done||error} onClick={()=>{ears().start();if(!begun)ears().horn();setRunning(!running);}}>{running?<Pause size={18}/>:<Play size={18}/>}{running?'Pause':begun&&!done?'Resume':'Start'}</button>
+    <button className="hw-primary" disabled={!stats&&!error} onClick={()=>{ears().start();lay(settings,begun);}}><RotateCcw size={17}/>Again</button>
     <div role="group" aria-label="Speed">{SPEEDS.map(n=><button key={n} className="hw-btn-wide" aria-pressed={speed===n} onClick={()=>setSpeed(n)}>{n===.25?'Slow':n+'×'}</button>)}</div>
     <select aria-label="Ground" value={settings.ground} onChange={e=>change({...settings,ground:e.target.value as Ground})}>{GROUND_NAMES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
     <button className="hw-btn-wide" onClick={()=>change({...settings,sides:[settings.sides[1],settings.sides[0]],dials:[settings.dials[1],settings.dials[0]]})}><ArrowLeftRight size={17}/>Swap sides</button>
     <button className="hw-btn-wide" aria-pressed={tuning} onClick={()=>setTuning(!tuning)}><SlidersHorizontal size={17}/>Mechanics</button>
     <button className="hw-btn-wide" onClick={()=>void copy()}><Copy size={17}/>{copied==='Copied'?'Copied':'Copy settings'}</button>
     <button className="hw-btn-wide" onClick={()=>lay(fresh())}>Reset</button>
+    <button className="hw-btn-wide" aria-label={quiet?'Sound on':'Sound off'} onClick={()=>{ears().muted=!quiet;setQuiet(!quiet);}}>{quiet?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>
     {copied&&copied!=='Copied'&&<textarea readOnly aria-label="Settings" value={copied} onFocus={e=>e.target.select()}/>}
    </div>
   </footer>

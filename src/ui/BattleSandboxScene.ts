@@ -7,7 +7,7 @@ import {fieldPainter} from './BattleSandboxField';
 
 type Point={x:number;z:number};
 /** What the sandbox needs of a picture: the game's own scene, or the flat one where 3D will not start. */
-export type FieldView={flat:boolean;load(m:Match):void;draw(m:Match,dt:number):void;ground(px:number,py:number):Point|null;show(u:Unit):{x:number;y:number};zoom(factor:number):void;pan(x:number,z:number):void;resize():void;dispose():void};
+export type FieldView={flat:boolean;load(m:Match):void;draw(m:Match,dt:number):void;ground(px:number,py:number):Point|null;show(u:Unit):{x:number;y:number};/** what the eye is on, and from how far */eye():{x:number;z:number;dist:number};zoom(factor:number):void;pan(x:number,z:number):void;resize():void;dispose():void};
 /** Share of the height not covered by the bars at top and bottom. */
 const CLEAR=.62;
 
@@ -31,12 +31,13 @@ function realScene(canvas:HTMLCanvasElement,over:HTMLCanvasElement):FieldView{
    marks.draw([...m.a,...m.b],m.g.state.projectiles,m.g.state.time,u=>u.team===2||m.b.includes(u)?FIGHT_COLOURS.foe:FIGHT_COLOURS.own,true);},
   ground(px,py){const p=view.groundAt(px,py);return p&&{x:p.x,z:p.z};},
   show(u){return view.project(u.x,u.y+.8,u.z);},
+  eye:()=>({x:view.look.x,z:view.look.z,dist:view.dist}),
   zoom(f){own=true;view.zoomMap(f);},pan(x,z){if(x||z)own=true;view.pan.x=x;view.pan.z=z;},
   resize(){view.resize();},dispose(){view.dispose();}};
 }
 function flatScene(canvas:HTMLCanvasElement):FieldView{
  const {paint,at,show}=fieldPainter(canvas);
- return {flat:true,load:paint,draw:paint,ground:at,show:u=>show(u.x,u.z),zoom(){},pan(){},resize(){},dispose(){}};
+ return {flat:true,load:paint,draw:paint,ground:at,show:u=>show(u.x,u.z),eye:()=>({x:0,z:0,dist:40}),zoom(){},pan(){},resize(){},dispose(){}};
 }
 /** A canvas that failed to give WebGL cannot give 2D later, so a failure asks for a fresh one. */
 export function openField(canvas:HTMLCanvasElement,over:HTMLCanvasElement,flat:boolean):FieldView{return flat?flatScene(canvas):realScene(canvas,over);}
