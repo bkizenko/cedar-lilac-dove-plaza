@@ -661,14 +661,14 @@ export const BUILD_ORDER: BldType[] = [
   "well","cistern","greatCistern","watermill","windmill","aqueduct","canal",
 ];
 
-export const TEAM_COLORS = ["#c4a060", "#c4452a", "#3d7a62", "#4a2428", "#426f9a", "#8c58a3"];
+export const TEAM_COLORS = ["#c4a060", "#c4452a", "#3d7a62", "#4a2428", "#4f6f8c", "#7a5a68"];
 export const TEAM_STYLE = [
   { roof: "#c9a36a", timber: "#c4a060", unit: "#e0c078", yaw: 0, sx: 1, sy: 1, sz: 1 },
   { roof: "#4a1c18", timber: "#8a2820", unit: "#e05038", yaw: 0.42, sx: 1.08, sy: 1.2, sz: 1.02 },
   { roof: "#1e3a28", timber: "#2d5a40", unit: "#5a9a78", yaw: -0.32, sx: 1.18, sy: 0.86, sz: 1.16 },
   { roof: "#2a1818", timber: "#4a2428", unit: "#6a3030", yaw: 0.1, sx: 1, sy: 1, sz: 1 },
   { roof: "#354c64", timber: "#90734c", unit: "#729cba", yaw: .2, sx: 1.1, sy: 1.03, sz: .96 },
-  { roof: "#695575", timber: "#957f67", unit: "#b28ac0", yaw: -.18, sx: .96, sy: 1.13, sz: 1.1 },
+  { roof: "#66566a", timber: "#957f67", unit: "#a08f96", yaw: -.18, sx: .96, sy: 1.13, sz: 1.1 },
 ] as const;
 export const TEAM_NAMES = ["Dawnfolk", "Redcliff", "Ashfen", "Sea Raiders", "Uruhan", "Teshaka"];
 export const TEAM_SHORT = ["You", "Redcliff", "Ashfen", "Raiders", "Uruhan", "Teshaka"];

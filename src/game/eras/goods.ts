@@ -30,3 +30,5 @@ export function futureReserve(g:Game,team:number,k:FutureGood):number{
  }
  return n;
 }
+/** Room each thing takes in a store, in litres. */
+export const FUTURE_LITERS={crudeOil:4,motorFuel:3,fertiliser:2,engineSet:50,shell:2,tank:110,aeroplane:110,uraniumOre:4,fuelRod:4,spentFuel:4,bombCore:6,warhead:30,rocket:90,microchip:.2,robot:40,livingSoil:6,solarPanel:8,battery:8,starship:300,airTank:8} as const;

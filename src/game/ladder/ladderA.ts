@@ -4,6 +4,7 @@ import {resolveGate} from '../extensions';
 import {planFoodWithdrawal,commitFoodWithdrawal} from '../tradeFood';
 import {groundHolds,drawGround,deposit} from './ground';
 import {SALT_RECIPES,SALT_RULES} from './salt';
+import {saltNeed} from './saltUses';
 import {SILVER_RECIPES,SILVER_RULES} from './silverLead';
 import {LADDER_A_RULES,LODE_ITEM,LODE_MIN_AGE,LODE_NAME,TIN_RULES,ladderHash,type LodeKind,type LodeKindB,type LodeKindC,type LodeKindD,type LodeKindE,type LodeKindG} from './tinLode';
 import {NAVAL_RECIPES,NAVAL_RULES} from './navalStores';
@@ -24,7 +25,7 @@ export {SALT_RULES,SILVER_RULES};
 export {DYE_RULES,MEDIEVAL_RULES};
 
 /** Recipes added by ladder A and the age each needs (production.ts gates on this). */
-export const LADDER_RECIPE_AGE={boilBrine:SALT_RULES.minimumAge,saltCureMeat:SALT_RULES.minimumAge,smeltLead:SILVER_RULES.minimumAge,cupelSilver:SILVER_RULES.minimumAge,castLeadedBronze:TIN_RULES.minimumAge,
+export const LADDER_RECIPE_AGE={boilBrine:SALT_RULES.minimumAge,saltCureMeat:SALT_RULES.minimumAge,saltCureFish:SALT_RULES.minimumAge,saltCheese:SALT_RULES.minimumAge,smeltLead:SILVER_RULES.minimumAge,cupelSilver:SILVER_RULES.minimumAge,castLeadedBronze:TIN_RULES.minimumAge,
  burnPitch:NAVAL_RULES.minimumAge,twistHeavyRope:NAVAL_RULES.minimumAge,weaveSailcloth:NAVAL_RULES.minimumAge,leachNitreBed:NITRE_RULES.minimumAge,mixGunpowder:NITRE_RULES.minimumAge,dyeBlueCloth:DYE_RULES.woadAge,dyePurpleCloth:DYE_RULES.classicalAge,dressMarble:DYE_RULES.classicalAge,fixBroadcloth:MEDIEVAL_RULES.medievalAge,blowGlass:MEDIEVAL_RULES.medievalAge,brewInk:MEDIEVAL_RULES.renaissanceAge,brewInkAtInkhouse:MEDIEVAL_RULES.renaissanceAge,...INDUSTRY_RECIPE_AGE,...ELECTRIC_RECIPE_AGE} as const;
 export const LADDER_RECIPES=[...SALT_RECIPES,...SILVER_RECIPES,'castLeadedBronze',...NAVAL_RECIPES,...NITRE_RECIPES,...DYE_RECIPES,...MEDIEVAL_RECIPES,...INDUSTRY_RECIPES,...ELECTRIC_RECIPES] as readonly string[];
 const AGE_WORD=AGE_NAMES;
@@ -72,7 +73,7 @@ export function tickLadderGoods(g:Game){
   };
   // gold needs no fire to be wanted: nuggets are picked from the ground in any age
   if(deposit(g,t.id,'gold'))cut('gold','',1,12,10,'gold');
-  if(holdsLode(g,t.id,'brine')&&knowsStockWork(g,t.id,'boilBrine',t.age>=SALT_RULES.minimumAge))cut('saltLoaf','boilBrine',SALT_RULES.loafOut,16,6,'brine');
+  if(holdsLode(g,t.id,'brine')&&knowsStockWork(g,t.id,'boilBrine',t.age>=SALT_RULES.minimumAge))cut('saltLoaf','boilBrine',SALT_RULES.loafOut,16+saltNeed(g,t.id),6,'brine');
   if(holdsLode(g,t.id,'silverLead')&&knowsStockWork(g,t.id,'smeltLead',t.age>=SILVER_RULES.minimumAge)){cut('lead','smeltLead',SILVER_RULES.leadOut,12,6,'silverLead');if((items.silver||0)<4&&(items.lead||0)>=SILVER_RULES.cupelLead&&Math.floor(g.state.time/300)%3===0&&knowsStockWork(g,t.id,'cupelSilver',true))cut('silver','cupelSilver',SILVER_RULES.silverOut,4,8);}
  }
 }
