@@ -4,6 +4,7 @@
  */
 import {isStoneCamp} from '@/game/stoneStages';
 import type {Game} from '@/game/sim';
+import {freshWaterNearby} from '@/game/waterNearby';
 import {foodDays,waterDays} from './glanceReads';
 import {foodOutlook,foodPlanHint} from '@/game/foodPlan';
 import {suggestSite,siteTip} from '@/game/siteSuggest';
@@ -40,7 +41,7 @@ export function firstNeeds(g:Game):FirstNeed[]{
  const hs=overBeds?suggestSite(g,'hut'):null,shelterAt=shelterSite?placeAt(shelterSite):hs?{x:hs.x,y:g.height(hs.x,hs.z),z:hs.z}:placeAt(roofs[0]??home);
  return [
   {kind:'water',label:'Water',met:waterOk,at:unfinishedWell?placeAt(unfinishedWell):homeAt,
-   hint:waterOk?'Water is secured.':unfinishedWell?'The well is still being dug; water is collected until it is done.':camp?'Explore for fresh water. Keep a carrier free to collect it.':'Collected water is running short. Dig a well or send people to carry water.'},
+   hint:waterOk?'Water is secured.':unfinishedWell?'The well is still being dug; water is collected until it is done.':camp?'Explore for fresh water. Keep a carrier free to collect it.':freshWaterNearby(g,home)?'Collected water is running short. Send people to carry more.':'Collected water is running short. Dig a well or send people to carry water.'},
   {kind:'fire',label:'Fire',met:!!fireBuilt,at:placeAt(fireBuilt??fireSite??home),
    hint:fireBuilt?'A hearth burns.':fireSite?'The hearth is not finished yet; fire keeps people warm and cooks food.':'No hearth yet. A fire keeps people warm and cooks food.'},
   {kind:'shelter',label:'Shelter',met:roofs.length>0&&g.state.units.filter(u=>u.team===0&&u.hp>0).length<=Math.max(1,roofs.length*4+4),at:shelterAt,

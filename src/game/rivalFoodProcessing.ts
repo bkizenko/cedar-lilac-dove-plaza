@@ -11,7 +11,8 @@ import {isRivalTeam} from './factions';
 import {isDependent,reserveSeconds,sowingStillPays} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {rivalKnowsFn} from './rivalDevelopment';
-import {watermillSite,windmillSite,nearestFreshWater} from './waterWorks';
+import {windmillSite,nearestFreshWater} from './waterWorks';
+import {poweredWatermillSpot} from './autoWatermill';
 import {millWorkRate} from './millPower';
 import {societyMaySpend} from './societyRuntime';
 import {rivalMealFuelShort} from './rivalGrowth';
@@ -66,13 +67,18 @@ function commissionFoodSite(g:Game,team:number,type:BldType,workers:Unit[],own:B
  for(const {home,workers:local} of districts){
   if(!local.length||type==='watermill'&&!nearestFreshWater(g,home.x,home.z,80))continue;
   let point:{x:number;z:number}|undefined,builder:Unit|undefined;
+  if(type==='watermill'){ // the best stretch of the stream, chosen the way every people chooses it (autoWatermill.ts)
+   const at=poweredWatermillSpot(g,team,home,p=>!halls.length||closestHall(halls,p)===home);if(!at)continue;
+   const spec=BUILDINGS[type],probe:Building={id:-1,kind:'building',type,team,...at,y:g.height(at.x,at.z),w:spec.w,d:spec.d,hp:spec.hp,maxHp:spec.hp,selected:false,queue:[],rally:null,cd:0,build:0,reclaimed:false};
+   builder=local.find(u=>!!g.interactionSpot(u,probe));if(!builder)continue;point=at;
+  }
   for(let r=8;r<=(powered?64:RIVAL_FOOD_PROCESSING_RULES.maximumSiteRadiusMeters)&&!point;r+=powered?8:RIVAL_FOOD_PROCESSING_RULES.siteStepMeters)
    for(let i=0;i<RIVAL_FOOD_PROCESSING_RULES.siteDirections&&!point;i++){
     const a=i*Math.PI*2/RIVAL_FOOD_PROCESSING_RULES.siteDirections,x=home.x+Math.cos(a)*r,z=home.z+Math.sin(a)*r;
     if(!knows(x,z)||powered&&halls.length>0&&closestHall(halls,{x,z})!==home||g.state.units.some(u=>u.hp>0&&Math.hypot(u.x-x,u.z-z)<4)||!g.placementValid(type,x,z,team))continue;
     // A paid motor must turn at economically useful speed, not simply
     // fit on a nominal river bank. A stationary hand stone is the fallback.
-    if(powered&&((type==='watermill'?watermillSite(g,x,z,team):windmillSite(g,x,z,team)).issues.length||millWorkRate(g,{type,x,z})<.6))continue;
+    if(powered&&(windmillSite(g,x,z,team).issues.length||millWorkRate(g,{type,x,z})<.6))continue;
     const spec=BUILDINGS[type],probe:Building={id:-1,kind:'building',type,team,x,y:g.height(x,z),z,w:spec.w,d:spec.d,hp:spec.hp,maxHp:spec.hp,selected:false,queue:[],rally:null,cd:0,build:0,reclaimed:false};
     builder=local.find(u=>!!g.interactionSpot(u,probe));if(builder)point={x,z};
    }

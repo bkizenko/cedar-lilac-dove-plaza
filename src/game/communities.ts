@@ -1,6 +1,7 @@
 import {reclaimJourney} from './settlements/reclaim';
 import {reconcileResidence} from './settlements/economy';
 import {reconcileHouseholdHomes} from './settlements/householdHomes';
+import {reviewOutposts,splitSize,spreadOf,townsWanted} from './settlements/outpost';
 import {isStoneCamp} from './stoneStages';
 import {settleManualHall,startManualHall} from './settlements/manualHall';
 import {buildingCost} from './construction';
@@ -13,7 +14,7 @@ import { soilQuality } from "./ecology";
 import { settlementGround,settlementWater } from "./settlements/siteQuality";
 import { rivalKnowsFn } from "./rivalDevelopment";
 import { expansionParty, partyRisk } from './rulersRuntime';
-import { strategyOf, townsHeld } from './strategy/state';
+import { strategyOf } from './strategy/state';
 import { noteSettlement } from './societyRuntime';
 import { hasTaskCommitment } from './workCommitments';
 import { refugeeAI } from './refugees';
@@ -153,6 +154,7 @@ export function tickCommunities(g: Game, dt: number) {
         reserveSeconds(g, hall.team) < 90 ? "struggling" : residents >= 8 ? "thriving" : "growing";
     }
   }
+  reviewOutposts(g);
   for (const t of g.state.tribes) {
     if (t.id === 0 || t.id === 3 || isStoneCamp(g.state,t.id)) continue;
     const halls = g.state.buildings.filter(
@@ -167,11 +169,11 @@ export function tickCommunities(g: Game, dt: number) {
     const plan = expansion ? expansionParty(g, t.id) : null; // null (old behaviour) unless worldOptions.rulersVersion===1
     if (
       expansion &&
-      (halls.length >= townsHeld(g.popNow(t.id)) ||
-        g.popNow(t.id) < 12 ||
+      (halls.length >= (plan ? townsWanted(g, t.id) : 5) ||
+        g.popNow(t.id) < (plan ? splitSize(g, t.id) * Math.max(1, halls.length) * .75 : 12) ||
         reserveSeconds(g, t.id) < (plan?.minReserve ?? 600) ||
         t.wood < 100 ||
-        g.state.time - (t.lastSettlement || 0) < (plan?.cooldown ?? 1800) ||
+        g.state.time - (t.lastSettlement || 0) < (plan ? plan.cooldown * (1.5 - spreadOf(g, t.id)) : 1800) ||
         (plan && !plan.allow))
     )
       continue;

@@ -262,6 +262,8 @@ import {combatDefence,beginWeaponWork,weaponWorkAI,raidLootAI,campLootAI,lootabl
 import {tickCommunities,foundingJourneyAI,lifeEvent} from "./communities";
 import {beginExpedition,expeditionAI,routineRest} from "./journeys";
 import {wearTrail,pathPace,fadeTrails} from "./trails";
+import {roomIssue} from "./settlements/outpost";
+import {canReclaimSite} from "./settlements/reclaim";
 import {traceStep,tickRouteWear} from "./routeWear";
 import {roadCrewAI,leaveRoadWork} from "./forces/roadCrews";
 import {tickWaystations} from "./waystations";
@@ -1494,13 +1496,11 @@ export class Game {
     const hall = settlements.find((b) => b.type === "townhall");
     if(type==="townhall"&&hall){
       if(!this.state.settlements&&settlements.filter(b=>b.type==="townhall").length>=5)return "Five settlements need regional administration before further expansion";
-      if(settlements.some(b=>Math.hypot(b.x-x,b.z-z)<75))return "A new settlement needs room beyond the current village";
+      {const near=roomIssue(this,team,'townhall',{x,z},75);if(near)return near;}
     }
     if (type === "cornerstone") {
       if (!hall || !this.finished(hall)) return "Plant the home hall first";
-      if (settlements.some((b) => Math.hypot(b.x - x, b.z - z) < SETTLEMENT_GAP))
-        return "A frontier outpost needs room beyond existing settlements and posts";
-      return null;
+      return roomIssue(this,team,'cornerstone',{x,z},SETTLEMENT_GAP);
     }
     // A real nomadic camp is already a supplied settlement anchor. A first
     // hall there still needs valid terrain, clearance and builders below.
@@ -1632,7 +1632,8 @@ export class Game {
       if (b.hp <= 0 || b.id===ignoreId || type === "warehouse") continue;
       const factor=b.expansion?.5:.42,apron=b.expansion?1:0;
       if (Math.abs(b.x - x) < ((b.expansion?.w??b.w) + d.w) * factor+apron && Math.abs(b.z - z) < ((b.expansion?.d??b.d) + d.d) * factor+apron) {
-        return "Too close to another building";
+        if(type==='townhall'&&b.team!==_team)return canReclaimSite(this,b,_team)?'An empty town stands here. Select one of its buildings and choose Reclaim':`${this.tribe(b.team)?.name??'Another people'}'s ${BUILDINGS[b.type].name.toLowerCase()} stands here`;
+        return type==='townhall'||type==='cornerstone'?`Too close to your ${BUILDINGS[b.type].name.toLowerCase()}`:"Too close to another building";
       }
     }
     if (type === "quarry") {

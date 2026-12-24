@@ -16,6 +16,7 @@ import type {BldType,Building,Unit} from '../types';
 import {availableToPlanner} from '../workCommitments';
 import {onGuardDuty} from '../guardDuty';
 import {BUILDINGS} from '../constants';
+import {freshWaterNearby} from '../waterNearby';
 import {isDependent} from '../settlement';
 import {CAMP_RULES} from '../campAnchor';
 import {governanceOf,govDef} from '../governance';
@@ -23,6 +24,8 @@ import {registerCrowdingProvider} from './crowdingHook';
 import {hearthCeiling,isCrowded} from './capacity';
 
 export const HEARTH_HOOK_RULES={improvements:['warehouse','well','cistern','greatCistern','market','temple','aqueduct','dock'] as string[]} as const;
+/** No use to people who live beside a river. */
+const WELLS=new Set<string>(['well','cistern','greatCistern']);
 export type HallHearth={hall:number;name:string;x:number;z:number;capital:boolean;residents:number;housing:number;improvements:number;ceiling:number;capacity:number;crowded:boolean;room:number;civic:CivicStanding};
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const hallsOf=(g:Game,team:number)=>g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));
@@ -34,12 +37,13 @@ const capitalId=(g:Game,halls:readonly Building[])=>{const c=g.state.settlements
 /** One row per finished hall of the team, in id order. Pure read. */
 export function hearthLedger(g:Game,team=0):HallHearth[]{
  const halls=hallsOf(g,team).sort((a,b)=>a.id-b.id);if(!halls.length)return[];
+ const byWater=(h:Building)=>freshWaterNearby(g,h,team);
  const names=team===0?placeNames(g,halls):undefined;
  const cap=capitalId(g,halls),housing=new Map<number,number>(),impr=new Map<number,number>(),res=new Map<number,number>(),localBuildings=new Map<number,Building[]>(),localPeople=new Map<number,Game['state']['units']>();
  for(const b of g.state.buildings){
-  if(b.team!==team||b.hp<=0||!g.finished(b))continue;const pop=buildingHousingPlaces(b),imp=HEARTH_HOOK_RULES.improvements.includes(b.type);
-  if(!pop&&!imp)continue;
-  const h=b.type==='townhall'?b:territoryHall(halls,b);if(!h)continue;
+  if(b.team!==team||b.hp<=0||!g.finished(b))continue;const pop=buildingHousingPlaces(b),improves=HEARTH_HOOK_RULES.improvements.includes(b.type);
+  if(!pop&&!improves)continue;
+  const h=b.type==='townhall'?b:territoryHall(halls,b);if(!h)continue;const imp=improves&&!(WELLS.has(b.type)&&byWater(h));
   if(imp){const list=localBuildings.get(h.id)??[];list.push(b);localBuildings.set(h.id,list);}
   if(pop)housing.set(h.id,(housing.get(h.id)??0)+pop);if(imp)impr.set(h.id,(impr.get(h.id)??0)+1);
  }
@@ -48,9 +52,9 @@ export function hearthLedger(g:Game,team=0):HallHearth[]{
  const gov=governanceOf(g,team),tier=govDef(gov.gov)?.governors??0;
  const stock=foodInventory(g.tribe(team)),beer=(stock.beer+stock.smallBeer)/Math.max(1,[...res.values()].reduce((a,b)=>a+b,0));
  return halls.map(h=>{
-  const civic=civicStanding(localPeople.get(h.id)??[],localBuildings.get(h.id)??[],housing.get(h.id)??0,gov.policies.includes('festivals'),beer,team===0&&!!g.state.raidCampaign?.active);
+  const civic=civicStanding(localPeople.get(h.id)??[],localBuildings.get(h.id)??[],housing.get(h.id)??0,gov.policies.includes('festivals'),beer,team===0&&!!g.state.raidCampaign?.active,byWater(h));
   if(h.citySince!==undefined)civic.rank='City';
-  const base=hearthCeiling(impr.get(h.id)??0,tier);
+  const base=hearthCeiling((impr.get(h.id)??0)+Number(byWater(h)),tier);
   const ceiling=civic.rank==='City'?Math.min(180,base+32+8*civic.institutions+6*tier):civic.rank==='Town'&&civic.institutions>=3?Math.max(40,base):base,capacity=housing.get(h.id)??0,residents=res.get(h.id)??0;
   const strain=Math.min(.35,Math.max(0,(residents-ceiling)/Math.max(1,ceiling)*.32));
   if(strain>0){civic.contentment=Math.max(0,civic.contentment-Math.round(strain*100));civic.cohesion=Math.max(0,civic.cohesion-strain);civic.reasons.push('Public institutions stretched thin');}
