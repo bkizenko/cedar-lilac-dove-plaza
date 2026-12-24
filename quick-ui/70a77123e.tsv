@@ -1,0 +1,7 @@
+typecheck	ok
+hud-docks-layout.test.mjs	ok	# pass 8
+civ-theme.test.mjs	ok	# pass 7
+troubles.test.mjs	ok	# pass 11
+achievements.test.mjs	ok	# pass 11
+compact-hud.test.mjs	ok	# pass 5
+society-civic-live.test.mjs	ok	# pass 6
