@@ -1,7 +1,8 @@
+import {COASTAL_BOOTSTRAP_RULES} from './coastalRules';
 import{handedOver}from'./communityHandoverValidation';
 import{chooseBoatClass,BOAT_CLASSES}from'./boatClasses';
 import {knownSettlementSite} from './barter';
-import {COASTAL_BOOTSTRAP_RULES,recordCoastalReview,observedCoastalLandings,coastalPartnerScore} from './coastalStrategy';
+import {recordCoastalReview,observedCoastalLandings,coastalPartnerScore} from './coastalStrategy';
 import type {Game} from './sim';import type {GameState,Unit} from './types';
 import {beginRiverboat,BOAT_COST,riverboatWaterPoint,riverboatDestination} from './boats';import {developRivalCoast,rivalKnows} from './rivalDevelopment';import {hasTaskCommitment} from './workCommitments';import {isDependent,reserveSeconds} from './settlement';import {isRivalTeam} from './factions';import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';import {resumeHaulageProject} from './haulage';import {buildingCost} from './construction';import {seaExplorationCommissioning} from './seaExploration';import {shipUse} from './shipwright';
 export const COASTAL_COMMISSION_RULES={version:1,minimumAdults:COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults,homeMealSeconds:COASTAL_BOOTSTRAP_RULES.homeMealSeconds,maximumRecords:32} as const;
