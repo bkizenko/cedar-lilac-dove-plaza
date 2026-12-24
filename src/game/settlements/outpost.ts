@@ -72,9 +72,8 @@ function homeStands(g:Game,u:Unit,at:P){const h=u.homeHall===undefined?undefined
 /** 0 = one great city, 1 = many scattered towns. Tight ground, a restless ruler, herds and boats spread a people; broad good land and settled ways gather it. */
 export function spreadOf(g:Game,team:number):number{
  let c=spreads.get(g.state);if(!c)spreads.set(g.state,c=new Map());const hit=c.get(team);if(hit&&hit.until>g.state.time)return hit.v;
- const i=expansionInputs(g,team);let v=.5;
- if(i){const home=g.campOf(team),ground=settlementGround(g,home,()=>true),heads=Math.max(1,g.popNow(team)),herd=(g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length,open=Math.min(1,(ground.open+ground.fertile)/24);
-  v=Math.max(0,Math.min(1,.5+.45*(.5-open)+.5*(i.rulerDrive/100-.5)+.2*Math.min(1,herd/heads)+.15*i.seafaring-.3*(i.cohesion-.5)));}
+ const i=expansionInputs(g,team),ground=settlementGround(g,g.campOf(team),()=>true),heads=Math.max(1,g.popNow(team)),herd=(g.state.livestock??[]).filter(a=>a.team===team&&a.hp>0).length,open=Math.min(1,(ground.open+ground.fertile)/24);
+ const v=Math.max(0,Math.min(1,.5+.45*(.5-open)+.2*Math.min(1,herd/heads)+(i?.5*(i.rulerDrive/100-.5)+.15*i.seafaring-.3*(i.cohesion-.5):0)));
  c.set(team,{until:g.state.time+120,v});return v;
 }
 const spreads=new WeakMap<Game['state'],Map<number,{until:number;v:number}>>();
