@@ -1,0 +1,103 @@
+typecheck	ok
+siege2.test.mjs	ok	# pass 6
+siege-means.test.mjs	FAILED
+siege-means.test.mjs	not ok 4 - a cannon eats iron and powder; a bank of earth makes it many times slower
+siege-means.test.mjs	  ---
+siege-means.test.mjs	  duration_ms: 5686.817154
+siege-means.test.mjs	  type: 'test'
+siege-means.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:36:1'
+siege-means.test.mjs	  failureType: 'testCodeFailure'
+siege-means.test.mjs	  error: |-
+siege-means.test.mjs	    The expression evaluated to a falsy value:
+siege-means.test.mjs	    
+siege-means.test.mjs	      assert.ok(w.hp<=0)
+siege-means.test.mjs	    
+siege-means.test.mjs	  code: 'ERR_ASSERTION'
+siege-means.test.mjs	  name: 'AssertionError'
+siege-means.test.mjs	  expected: true
+siege-means.test.mjs	  actual: false
+siege-means.test.mjs	--
+siege-means.test.mjs	not ok 5 - brands burn wood and not iron; an engine left among the enemy is theirs
+siege-means.test.mjs	  ---
+siege-means.test.mjs	  duration_ms: 16870.425333
+siege-means.test.mjs	  type: 'test'
+siege-means.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:41:1'
+siege-means.test.mjs	  failureType: 'testCodeFailure'
+siege-means.test.mjs	  error: 'someone threw a brand that took'
+siege-means.test.mjs	  code: 'ERR_ASSERTION'
+siege-means.test.mjs	  name: 'AssertionError'
+siege-means.test.mjs	  expected: true
+siege-means.test.mjs	  actual: false
+siege-means.test.mjs	  operator: '=='
+siege-means.test.mjs	  stack: |-
+siege-means.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege-means.test.mjs:42:253)
+siege-means.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	FAILED
+campaign-host.test.mjs	not ok 1 - an open town: the host stays together on the road, storms and takes it, and the war ends in peace
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 12669.782786
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:17:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'nobody stays under orders'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:20:144)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+campaign-host.test.mjs	--
+campaign-host.test.mjs	not ok 2 - a walled town: they make their means before it and come over or through the wall
+campaign-host.test.mjs	  ---
+campaign-host.test.mjs	  duration_ms: 30275.532605
+campaign-host.test.mjs	  type: 'test'
+campaign-host.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:22:1'
+campaign-host.test.mjs	  failureType: 'testCodeFailure'
+campaign-host.test.mjs	  error: 'something was built'
+campaign-host.test.mjs	  code: 'ERR_ASSERTION'
+campaign-host.test.mjs	  name: 'AssertionError'
+campaign-host.test.mjs	  expected: true
+campaign-host.test.mjs	  actual: false
+campaign-host.test.mjs	  operator: '=='
+campaign-host.test.mjs	  stack: |-
+campaign-host.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/campaign-host.test.mjs:24:101)
+campaign-host.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+rival-siege.test.mjs	ok	# pass 2
+siege.test.mjs	FAILED
+siege.test.mjs	not ok 6 - a ram crews up, walks the real ground, breaks a wall, records a breach and credits a cult quest once
+siege.test.mjs	  ---
+siege.test.mjs	  duration_ms: 4341.307162
+siege.test.mjs	  type: 'test'
+siege.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege.test.mjs:85:1'
+siege.test.mjs	  failureType: 'testCodeFailure'
+siege.test.mjs	  error: |-
+siege.test.mjs	    The expression evaluated to a falsy value:
+siege.test.mjs	    
+siege.test.mjs	      assert.ok(rec&&rec.credited&&rec.questId===1&&rec.cult)
+siege.test.mjs	    
+siege.test.mjs	  code: 'ERR_ASSERTION'
+siege.test.mjs	  name: 'AssertionError'
+siege.test.mjs	  expected: true
+siege.test.mjs	  operator: '=='
+demobilization.test.mjs	FAILED
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 3.078698
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+squads.test.mjs	ok	# pass 4
+raid-war.test.mjs	ok	# pass 6
+rival-invasion.test.mjs	ok	# pass 13
