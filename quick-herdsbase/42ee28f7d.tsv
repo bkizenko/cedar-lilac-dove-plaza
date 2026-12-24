@@ -1,0 +1,211 @@
+typecheck	ok
+pen-policy.test.mjs	ok	# pass 7
+grazing.test.mjs	ok	# pass 5
+pen-ground.test.mjs	FAILED
+pen-ground.test.mjs	not ok 3 - penned goats visibly move around inside the pen over two minutes
+pen-ground.test.mjs	  ---
+pen-ground.test.mjs	  duration_ms: 6897.032684
+pen-ground.test.mjs	  type: 'test'
+pen-ground.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:28:1'
+pen-ground.test.mjs	  failureType: 'testCodeFailure'
+pen-ground.test.mjs	  error: 'stayed in the pen'
+pen-ground.test.mjs	  code: 'ERR_ASSERTION'
+pen-ground.test.mjs	  name: 'AssertionError'
+pen-ground.test.mjs	  expected: true
+pen-ground.test.mjs	  actual: false
+pen-ground.test.mjs	  operator: '=='
+pen-ground.test.mjs	  stack: |-
+pen-ground.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/pen-ground.test.mjs:35:42)
+pen-ground.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+sheep.test.mjs	FAILED
+skills-model.test.mjs	FAILED
+skills-model.test.mjs	not ok 13 - an apprentice working beside a master outpaces one working alone
+skills-model.test.mjs	  ---
+skills-model.test.mjs	  duration_ms: 2634.539176
+skills-model.test.mjs	  type: 'test'
+skills-model.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:81:1'
+skills-model.test.mjs	  failureType: 'testCodeFailure'
+skills-model.test.mjs	  error: 'teacher effect visible after removing aptitude differences'
+skills-model.test.mjs	  code: 'ERR_ASSERTION'
+skills-model.test.mjs	  name: 'AssertionError'
+skills-model.test.mjs	  expected: true
+skills-model.test.mjs	  actual: false
+skills-model.test.mjs	  operator: '=='
+skills-model.test.mjs	  stack: |-
+skills-model.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/skills-model.test.mjs:87:9)
+skills-model.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+auto-wool.test.mjs	FAILED
+rival-wool.test.mjs	FAILED
+animal-species.test.mjs	FAILED
+par1-all-teams.test.mjs	FAILED
+par1-all-teams.test.mjs	not ok 1 - default games are bit-identical: seeded world digest and farm digest match the pre-PAR1 values
+par1-all-teams.test.mjs	  ---
+par1-all-teams.test.mjs	  duration_ms: 9082.943259
+par1-all-teams.test.mjs	  type: 'test'
+par1-all-teams.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:18:1'
+par1-all-teams.test.mjs	  failureType: 'testCodeFailure'
+par1-all-teams.test.mjs	  error: |-
+par1-all-teams.test.mjs	    Expected values to be strictly equal:
+par1-all-teams.test.mjs	    + actual - expected
+par1-all-teams.test.mjs	    
+par1-all-teams.test.mjs	    + '7252679df6f600baaa6ad34b9b914ed4c65f0f7fae4c5412e8214004e0a39a8c'
+par1-all-teams.test.mjs	    - 'd0c25775aefc4491825c0da934daeab6cc31bfa000482a09aa2519b407489a27'
+par1-all-teams.test.mjs	    
+par1-all-teams.test.mjs	  code: 'ERR_ASSERTION'
+par1-all-teams.test.mjs	  name: 'AssertionError'
+par1-all-teams.test.mjs	--
+par1-all-teams.test.mjs	not ok 13 - fire: the AI steward works for every rival team (firebreak, well, rebuild) and never touches another team's wood
+par1-all-teams.test.mjs	  ---
+par1-all-teams.test.mjs	  duration_ms: 763.190255
+par1-all-teams.test.mjs	  type: 'test'
+par1-all-teams.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:154:1'
+par1-all-teams.test.mjs	  failureType: 'testCodeFailure'
+par1-all-teams.test.mjs	  error: ''
+par1-all-teams.test.mjs	  code: 'ERR_ASSERTION'
+par1-all-teams.test.mjs	  name: 'AssertionError'
+par1-all-teams.test.mjs	  expected: true
+par1-all-teams.test.mjs	  actual: false
+par1-all-teams.test.mjs	  operator: '=='
+par1-all-teams.test.mjs	  stack: |-
+par1-all-teams.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/par1-all-teams.test.mjs:158:37)
+par1-all-teams.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	not ok 1 - a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 1635.204754
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:16:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: "Cannot read properties of undefined (reading 'action')"
+husbandry.test.mjs	  code: 'ERR_TEST_FAILURE'
+husbandry.test.mjs	  name: 'TypeError'
+husbandry.test.mjs	  stack: |-
+husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:21:181)
+husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+husbandry.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+husbandry.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 5 - slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 844.429552
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:44:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(foodInventory(g.tribe(0)).meat>0)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 6 - priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 1031.035763
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:50:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(u.husbandryWork&&!u.husbandryWork.paused)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  operator: '=='
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 10 - a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 798.250975
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:93:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    Expected values to be strictly equal:
+husbandry.test.mjs	    
+husbandry.test.mjs	    685 !== undefined
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+clothes-dress.test.mjs	FAILED
+rival-herding.test.mjs	ok	# pass 10
+domestication.test.mjs	FAILED
+domestication.test.mjs	not ok 7 - one goat search stops after two actual refusals without a stuck capture or third bait debit
+domestication.test.mjs	  ---
+domestication.test.mjs	  duration_ms: 1830.626839
+domestication.test.mjs	  type: 'test'
+domestication.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/domestication.test.mjs:78:1'
+domestication.test.mjs	  failureType: 'testCodeFailure'
+domestication.test.mjs	  error: |-
+domestication.test.mjs	    Expected values to be strictly equal:
+domestication.test.mjs	    + actual - expected
+domestication.test.mjs	    
+domestication.test.mjs	    + 'absent'
+domestication.test.mjs	    - 'refused'
+domestication.test.mjs	    
+domestication.test.mjs	  code: 'ERR_ASSERTION'
+domestication.test.mjs	  name: 'AssertionError'
+game.test.mjs	FAILED
+game.test.mjs	not ok 9 - acoustic score crossfades, holds peace, and releases audio
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 11.671988
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:164:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The expression evaluated to a falsy value:
+game.test.mjs	    
+game.test.mjs	      assert.ok(decks[0].volume > 0 && decks[2].volume > 0)
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected: true
+game.test.mjs	  actual: false
+game.test.mjs	--
+game.test.mjs	not ok 13 - blocked workers release the task and explain lack of work
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 344.407696
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:283:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    The input did not match the regular expression /No known reachable work/. Input:
+game.test.mjs	    
+game.test.mjs	    'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	  expected:
+game.test.mjs	  actual: 'Searching unknown ground for stone outcrops while the work sites are quiet'
+game.test.mjs	--
+game.test.mjs	not ok 26 - cropping depletes fertility; a fallow year restores it and is saved
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 474.899053
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:555:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    + actual - expected
+game.test.mjs	    
+game.test.mjs	    + 0.9299999999999999
+game.test.mjs	    - 0.88
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
+game.test.mjs	  name: 'AssertionError'
+game.test.mjs	--
+game.test.mjs	not ok 32 - marked trees are felled first, and burning a hall takes stores
+game.test.mjs	  ---
+game.test.mjs	  duration_ms: 357.565339
+game.test.mjs	  type: 'test'
+game.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/game.test.mjs:718:1'
+game.test.mjs	  failureType: 'testCodeFailure'
+game.test.mjs	  error: |-
+game.test.mjs	    Expected values to be strictly equal:
+game.test.mjs	    
+game.test.mjs	    1 !== 0
+game.test.mjs	    
+game.test.mjs	  code: 'ERR_ASSERTION'
