@@ -1,3 +1,4 @@
+import {validSoldierLife} from './soldierLife';
 import {validPlayerTactical} from './playerTactical';
 import {validBattleState} from './battleState';
 import {restoreReportedDeaths} from './deathCause';
@@ -458,6 +459,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.keepWardrobe!==undefined&&s.keepWardrobe!==true)fail("Invalid standing clothing order");
   if(s.outfitVillage!==undefined&&s.outfitVillage!==true)fail("Invalid clothing order");
   if(s.advisors!==undefined&&(!obj(s.advisors)||Object.entries(s.advisors).some(([k,v])=>!["food","military","economy","diplomacy"].includes(k)||!["off","advise","auto"].includes(v as string))))fail("Invalid advisors");
+  if(s.armyRestUntil!==undefined&&!num(s.armyRestUntil))fail("invalid army rest");
   if(s.fullAutonomy!==undefined&&(s.fullAutonomy!==true||s.autoWorkEnabled!==true))fail("Invalid autonomous government");
   if(s.stoneCampVersion!==undefined&&(s.stoneCampVersion!==1||!wgAtLeast(s.worldgenVersion,21)))fail("Invalid camp progression");
   if(s.autoWorkEnabled!==undefined&&typeof s.autoWorkEnabled!=='boolean')fail("s.autoWorkEnabled!==undefined&&typeof s.autoWorkEnabled!=='boolean'");
@@ -893,6 +895,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
     if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
+    if(!validSoldierLife(u,HALF))fail("invalid kept arms or drill");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");
       numbers(u.attackDestination, ["x", "z"]);

@@ -428,6 +428,20 @@ export class Engine {
     this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;
     this.canvas.focus();this.presentationNotice('Attack-move: click a destination. Esc cancels.',4);
   }
+  private fighterIds(){return this.game.selectedUnits().filter(playerCombatant).map(u=>u.id).slice(0,128);}
+  /** One Attack button: at once at the nearest enemy in sight; the next click may name another enemy, a building or a place. */
+  attack(){
+    if(this.attackMoveArmed){this.attackMoveArmed=false;this.pushHud();return;}
+    const ids=this.fighterIds();if(!ids.length)return;
+    this.moveMode=false;this.lastPlayerClick=null;this.attackMoveArmed=true;this.canvas.focus();
+    void this.dispatch({kind:'assault',unitIds:ids},undefined,{notice:false}).then(r=>{this.presentationNotice(r.accepted?'Attacking the nearest enemy. Click another to change.':'Click an enemy, a building or a place to attack.',4);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
+  }
+  /** Guard, patrol, drill, stand down, disband or call up the selected soldiers. */
+  soldierOrder(order:'guard'|'patrol'|'drill'|'stand-down'|'disband'|'call-up'){
+    const ids=order==='call-up'?this.game.selectedUnits().filter(u=>u.reserve).map(u=>u.id).slice(0,128):this.fighterIds();this.attackMoveArmed=false;if(!ids.length)return;
+    void this.dispatch({kind:'soldier-life',unitIds:ids,order}).then(r=>{if(r.accepted)this.presentationNotice(r.reason,3);this.pushHud();}).catch(error=>this.presentationNotice(String(error),4));
+  }
+  formUp(formation:import('./formations').FormationKind){const ids=this.fighterIds();if(ids.length)void this.dispatch({kind:'form-up',unitIds:ids,formation}).catch(error=>this.presentationNotice(String(error),4));}
   /** Break off and go home together; works on the fighters now selected. */
   fallBack(){
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
@@ -441,6 +455,10 @@ export class Engine {
     if(!this.attackMoveArmed)return false;
     this.attackMoveArmed=false;
     const ids=this.game.selectedUnits().filter(playerCombatant).map(u=>u.id);
+    const named=this.view.pickEntity?.(cx,cy,this.game);
+    if(ids.length&&named&&(named.kind==='unit'||named.kind==='building')&&named.team!==0&&this.game.visibleAt(named.x,named.z)){
+      void this.dispatch({kind:'assault',unitIds:ids.slice(0,128),targetId:named.id,targetKind:named.kind}).catch(error=>this.presentationNotice(String(error),4));this.pushHud();return true;
+    }
     const point=this.view.groundAt(cx,cy);
     if(!ids.length||!point){this.presentationNotice('Select fighters and choose a reachable destination.',3);return true;}
     if(!this.workerHost&&(ids.length>128||this.game.selectedUnits().length>128)){this.selectPlayerGroup(ids);this.game.issueMove(point.x,point.z,true);}

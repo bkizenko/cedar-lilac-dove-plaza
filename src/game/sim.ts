@@ -287,8 +287,10 @@ import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
-import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
+import {campaignsAgainst} from "./rivalInvasion";
+import {armyResting,callUp} from "./soldierLife";
 import {toolBlow,toolReach,wearToolArm} from "./toolWeapons";
 import {plannedFoodRoom,storeStep} from "./storePlanning";
 import {FOOD_ROOM,buildingFoodRoom} from "./storeRoom";
@@ -1801,8 +1803,12 @@ export class Game {
     const t = this.tribe(team);
     if (!t) return 0;
     let n = 0;
+    // Auto leaves people at their work for a while after the player sent soldiers home, unless a host is on its way.
+    if(candidates&&team===0&&armyResting(this)&&!campaignsAgainst(this,0).some(c=>c.phase==='marching'||c.phase==='siege'))return 0;
     const selected = team===0&&!candidates ? this.selectedUnits() : [];
     const pool = candidates ?? (selected.length ? selected : this.state.units);
+    // Those who keep arms at home come first.
+    n+=callUp(this,(candidates?this.state.units:pool).filter(u=>u.team===team&&u.reserve).slice(0,limit===Infinity?undefined:limit));
     if(!candidates)for(const u of pool)if(u.team===team&&u.militia&&completeWeaponKit(this,u))n++;
     const workers = pool.filter(u => armEligible(this,u,team,false)&&nearStores(this,u));
     for (const u of workers) { if (n >= limit || !weaponStockTotal(this,team)) break; this.interruptMission(u); if (!armFromStock(this,u,team)) break; n++; }
@@ -2294,7 +2300,7 @@ export class Game {
   interruptMission(u:Unit,reason?:'defense-return') {
     releaseArmorCollection(this,u);
     if(u.recruitingAt!==undefined){delete u.recruitingAt;u.jobLock=false;}
-    delete u.playerTactical;delete u.withdraw;
+    delete u.playerTactical;delete u.withdraw;delete u.assault;delete u.disbanding;delete u.drilling;delete u.onCall;
     delete u.autoDefenseHunt;
     // A newer order supersedes the walk to the armoury, including an automatic call.
     const call=this.state.armingCall;
@@ -2419,6 +2425,14 @@ export class Game {
     this.onSfx('move');return true;
   }
 
+  /** Attack: a named target, a place, or whoever is nearest in sight. Returns how many went. */
+  issueAssault(target?:Unit|Building|{x:number;z:number}){
+    const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u)&&!isRouted(u));if(!units.length)return 0;
+    const at=target??nearestEnemy(this,units);if(!at)return 0;
+    const owner=(at as Partial<Unit|Building>).team;if(owner!==undefined&&owner!==0&&owner!==3)this.makeHostile(owner);
+    for(const u of units)releaseGuardDuty(this,u.id);
+    const n=orderAssault(this,units,at);if(n)this.onSfx("move");return n;
+  }
   /** Break off and go home together: the player's own order, by the same rule every people uses. */
   issueRetreat(){
     const units=this.selectedUnits().filter(u=>!u.prisoner&&!u.shelterId&&!u.boat&&!isDependent(this,u)&&fighter(u));

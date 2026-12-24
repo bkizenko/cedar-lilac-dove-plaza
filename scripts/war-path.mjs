@@ -16,7 +16,7 @@ export function warField({from=1,to=2,host=18,guard=6,folk=10,gap=170,seed=7}={}
  for(const [t,[x,z]] of Object.entries(site)){const team=+t;for(const [type,dx,dz] of [['townhall',0,0],['house',14,6],['house',-13,8],['warehouse',10,-14]]){const b=g.makeBld(type,x+dx,z+dz,team);b.build=1;b.hp=b.maxHp;g.state.buildings.push(b);}
   const tr=g.tribe(team);tr.alive=true;tr.age=2;tr.food=5000;tr.wood=600;tr.stone=200;if(tr.foodLots)tr.foodLots={...tr.foodLots,provisions:5000};if(tr.survival)tr.survival.waterLiters=5000;}
  g.state.units=[];const people=(team,armed,plain)=>{const [x,z]=site[team];for(let i=0;i<armed+plain;i++){const u=g.spawnUnit(i<armed?'spearman':'worker',x-6+(i%8)*1.7,z+9+Math.floor(i/8)*1.7,team);u.maturesAt=0;if(i<armed)u.militia=true;}g.spawnUnit('leader',x+3,z+3,team);};
- people(from,host,8);people(to,guard,folk);if(site[0]&&from!==0&&to!==0)people(0,2,6);
+ people(from,host,host?8:0);people(to,guard,folk);if(site[0]&&from!==0&&to!==0)people(0,2,6);
  g.state.walkDirty=true;g.rebuildWalk();g.state.time=Math.max(g.state.time,4000);
  for(const [a,b] of [[from,to],[to,from]]){(g.state.observedSettlements??=[]).push({version:1,observer:a,owner:b,siteId:g.state.buildings.find(q=>q.team===b&&q.type==='townhall').id,x:site[b][0],z:site[b][1],observedAt:g.state.time,witnessId:1,active:true});}
  return{g,hall:g.state.buildings.find(b=>b.team===to&&b.type==='townhall')};

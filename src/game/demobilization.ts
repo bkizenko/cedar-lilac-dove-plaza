@@ -4,8 +4,9 @@ import {returnArmedWeapon} from './armingCall';
 import {supplyDrops,supplyApproach,supplyReached,atSupplyDrop} from './campAnchor';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {UNITS} from './constants';
+import {AGE_STAT,UNITS} from './constants';
 import {onGuardDuty} from './guardDuty';
+import {dismountRider} from './siege/riding';
 
 export function militiaStoresReached(g:Game,u:Unit){
  const camp=supplyDrops(g,u.team).find(drop=>drop.kind==='camp');
@@ -53,7 +54,7 @@ function threatened(g:Game,u:Unit){
  * civilian temporarily armed from stock. Neither paid troops nor explicit
  * watch/patrol/escort assignments are surplus civilian labour. */
 export function protectedStandingService(g:Game,u:Unit){
- return !!u.standingGuard||onGuardDuty(g,u)||u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range;
+ return !u.disbanding&&(!!u.standingGuard||onGuardDuty(g,u)||u.type==='worker'&&u.militia&&u.range===UNITS.spearman.range);
 }
 /** Shared by alarm expiry and campaign completion; keep the player's actual
  * ongoing missions and an already-armed manual hunter, but return a borrowed
@@ -71,9 +72,17 @@ export function hasCivilianReturn(g:Game,u:Unit){
 export function civilianWorkEligible(g:Game,u:Unit){
  return u.type==='worker' ? !u.militia||!protectedStandingService(g,u) : hasCivilianReturn(g,u);
 }
+/** What a soldier carries goes back to the stores: a weapon, or the metal of a kit the stores do not keep whole; a rider's horse is led off. */
+function returnKit(g:Game,u:Unit){
+ const heavy=!['worker','spearman','archer','swordsman'].includes(u.type);
+ if(heavy){const d=UNITS[u.type],t=g.tribe(u.team);t.iron+=d.iron||0;t.copper+=d.copper||0;if(u.type==='cavalry'&&g.state.siege)dismountRider(g,u.id);}else returnArmedWeapon(g,u);
+ if(!u.disbanding)return;
+ const d=UNITS.worker,max=Math.round(d.hp*AGE_STAT[g.tribe(u.team).age]);if(u.maxHp>max){u.hp=Math.max(1,Math.round(max*u.hp/u.maxHp));u.maxHp=max;}u.speed=d.speed;u.r=d.r;delete u.disbanding;
+}
+export const finishStandDown=(g:Game,u:Unit)=>finish(g,u);
 function finish(g:Game,u:Unit){
  if(!u.militia||u.carry>0||(u.waterWork?.liters??0)>0||u.expedition||!standDownStoresReached(g,u)||threatened(g,u))return false;
- returnArmedWeapon(g,u);
+ returnKit(g,u);
  const loaded=Object.values(u.itemCargo??{}).some(amount=>(amount??0)>0),d=UNITS.worker;
  Object.assign(u,{type:'worker',militia:false,range:d.range,dmg:d.dmg,rof:d.rof,order:loaded?'return':'idle',target:null,node:null,pillage:-1});
  u.demobilizing=undefined;u.recalled=undefined;u.stationOnArrival=undefined;u.caravanArmed=undefined;u.escortId=undefined;u.attackDestination=null;

@@ -6,6 +6,7 @@ import {formationOf,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
 import {isDependent} from './settlement';
+import {drillGroundAI,tickSelfDrill} from './soldierLife';
 import {warUnderWay} from './warLead';
 import {toolArm,BARE_HANDS} from './toolWeapons';
 import {isLeaving,isRouted} from './battleState';
@@ -202,6 +203,37 @@ function withdrawAI(g:Game,u:Unit,dt:number){
  return true;
 }
 
+// -- told to attack ---------------------------------------------------------------------------------------------------
+/** The nearest enemy these fighters can see: people first, then what stands. */
+export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
+ if(!units.length)return null;let best:Unit|Building|null=null,low=Infinity,x=0,z=0;for(const u of units){x+=u.x;z+=u.z;}x/=units.length;z/=units.length;const team=units[0].team;
+ const see=(p:Point)=>team!==0||g.visibleAt(p.x,p.z);
+ for(const o of g.state.units){if(o.hp<=0||o.team===team||o.prisoner||o.shelterId||!g.isFoe(team,o.team)||!see(o))continue;const d=Math.hypot(o.x-x,o.z-z)+(fighter(o)?0:25);if(d<low){low=d;best=o;}}
+ if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
+ return best;
+}
+/** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
+export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=list.length?g.slotOffsets([...list],target.x,target.z):[];
+ list.forEach((u,i)=>{
+  g.interruptMission(u);delete u.standingGuard;
+  u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+slots[i].ox,z:target.z+slots[i].oz};
+  u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
+ });
+ return list.length;
+}
+function assaultAI(g:Game,u:Unit){
+ const a=u.assault!;if(u.order==='move'){delete u.assault;return;}
+ if(u.order==='attack'&&u.target&&u.target.hp>0)return;
+ const m=moment(u);if(g.state.time<m.retargetAt)return;m.retargetAt=g.state.time+.4;
+ const keep=u.order;u.order='attack';const foe=g.acquireTarget(u,45);u.order=keep;
+ const next=foe?.kind==='unit'?foe:a.town!==undefined?g.state.buildings.filter(b=>b.team===a.town&&b.hp>0&&!b.plannedCost&&dist(b,u)<70&&g.isFoe(u.team,b.team)&&(u.team!==0||g.exploredAt(b.x,b.z))).sort((p,q)=>dist(p,u)-dist(q,u))[0]??null:foe;
+ if(next){a.x=next.x;a.z=next.z;u.target=next;u.tx=next.x;u.tz=next.z;u.attackDestination={x:next.x,z:next.z};u.order='attack';g.invalidateRoute(u);return;}
+ if(dist(u,a)>14){if(u.order!=='attackmove'){u.order='attackmove';u.tx=a.x;u.tz=a.z;u.attackDestination={x:a.x,z:a.z};}return;}
+ delete u.assault;u.target=null;u.attackDestination=null;u.order=u.team===0?'hold':'idle';u.workReason='No enemy left in sight';
+}
+
 // -- bands that lead themselves ---------------------------------------------------------------------------------------
 type Band={formed?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
@@ -264,6 +296,8 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
  if(u.rout){routAI(g,u,dt);return true;}
  if(u.withdraw)return withdrawAI(g,u,dt);
+ if(u.drilling&&drillGroundAI(g,u,dt))return true;
+ if(u.assault)assaultAI(g,u);
  const band=bandOf.get(u);
  if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){
   if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}
@@ -275,7 +309,7 @@ const judged=new WeakMap<Game,number>();
 /** Once per tick; costs nothing while nobody fights. */
 export function tickBattle(g:Game,dt:number){
  if(!(dt>0))return;
- const t=g.state.time;
+ const t=g.state.time;tickSelfDrill(g);
  if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
  const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
  const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;
