@@ -86,7 +86,7 @@ export function developRivalCrossings(g:Game,team:number){
   }
   const jobs=surveysOf(g);jobs.set(team,(function*(){
     for(const target of targets){
-      if((target as {hp?:number}).hp!==undefined&&(target as {hp:number}).hp<=0)continue;
+      if('hp' in target&&!((target as Point&{hp:number}).hp>0))continue;
       const site=yield* crossingSurvey(g,target,home,team);
       if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='bridge'&&!g.finished(b)))return false; // somebody else began one meanwhile
       if(site&&g.canAfford(team,BUILDINGS.bridge)&&g.placeBuilding('bridge',site.x,site.z,team))return true;

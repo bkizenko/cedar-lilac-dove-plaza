@@ -114,6 +114,19 @@ function dynamicLayers(g:Game,c:Cache,statics:StaticLayers):TerrainLayers{
  if(any)layers.bridge=bridge;
  return layers;
 }
+/** Cells whose ground differs between two rebuilds, or null when they cannot be compared or too much changed. */
+function changedGround(a:TerrainLayers,b:TerrainLayers):number[]|null{
+ if(a.width!==b.width||a.size!==b.size||a.height!==b.height||a.water!==b.water||a.riverWidth!==b.riverWidth||a.ford!==b.ford||a.pass!==b.pass||a.wetland!==b.wetland||a.forest!==b.forest)return null;
+ const n=a.width**2,out:number[]=[];
+ for(let i=0;i<n;i++)if((a.rough?.[i]??0)!==(b.rough?.[i]??0)||(a.bridge?.[i]??0)!==(b.bridge?.[i]??0)||(a.road?.[i]??0)!==(b.road?.[i]??0)){out.push(i);if(out.length>4000)return null;}
+ return out;
+}
+const sameSources=(a:readonly InfluenceSource[],b:readonly InfluenceSource[]|undefined)=>!!b&&a.length===b.length&&a.every((s,i)=>{const q=b[i];return s.id===q.id&&s.x===q.x&&s.z===q.z&&s.radius===q.radius&&s.strength===q.strength&&s.growth===q.growth&&s.ships===q.ships&&s.shipReachMeters===q.shipReachMeters;});
+/** Does any of these cells lie in a claim or within three cells of it (a step looks two cells far)? */
+function touches(f:TerrainInfluenceField,cells:readonly number[]){
+ const W=f.width;for(const i of cells){const x=i%W,z=(i-x)/W;for(let b=Math.max(0,z-3);b<=Math.min(W-1,z+3);b++)for(let a=Math.max(0,x-3);a<=Math.min(W-1,x+3);a++)if(f.strength[b*W+a]>0)return true;}
+ return false;
+}
 function signatureOf(g:Game){
  const b=g.state.buildings.filter(b=>g.finished(b)&&!FORTIFICATIONS.includes(b.type)&&b.team!==3).map(b=>`${b.id}:${b.team}:${b.x|0}:${b.z|0}:${b.type==='bridge'?1:0}:${b.type==='dock'?shipsAtDock(g,b):0}`).join('|');
  const trails=g.state.trails?.length?`${g.state.trails.length}:${Math.round(g.state.trails.reduce((s,t)=>s+t.wear,0)*2)}`:'0';
@@ -137,9 +150,12 @@ function cacheFor(g:Game):Cache{
  }
  const signature=signatureOf(g);cache.checkedAt=g.state.time;
  if(dirty||signature!==cache.signature||!cache.ready){cache.ready=true;
+  const before={layers:cache.layers,fields:new Map(cache.fields),sources:new Map(cache.sources)};
   cache.signature=signature;cache.layers=dynamicLayers(g,cache,cache.statics);cache.fields.clear();cache.sources.clear();cache.visited=0;cache.builds++;
+  // A new hut or gate moves the claims of the people around it, not of everybody: whoever has the same sources and no changed ground in or beside its claim keeps its field as it is.
+  const moved=dirty||!before.fields.size?null:changedGround(before.layers,cache.layers);
   const seed=g.state.seed|0;
-  for(const team of activeTeams(g)){const sources=sourcesFor(g,team),f=computeTerrainInfluence(cache.layers,sources,{seed});cache.sources.set(team,sources);cache.fields.set(team,f);cache.visited+=f.visited;}
+  for(const team of activeTeams(g)){const sources=sourcesFor(g,team),kept=moved&&before.fields.get(team),f=kept&&sameSources(sources,before.sources.get(team))&&!touches(kept,moved!)?kept:computeTerrainInfluence(cache.layers,sources,{seed});cache.sources.set(team,sources);cache.fields.set(team,f);cache.visited+=f.visited;}
   cache.paintedTerritory=undefined;cache.paintedStrength=undefined;
  }
  return cache;
