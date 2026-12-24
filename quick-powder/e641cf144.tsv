@@ -1,0 +1,8 @@
+typecheck	ok
+eras-iron.test.mjs	ok	# pass 11
+powder-industrial.test.mjs	ok	# pass 22
+powder-village.test.mjs	ok	# pass 4
+powder-renaissance.test.mjs	ok	# pass 27
+eras-writing.test.mjs	ok	# pass 14
+rival-tool-upkeep.test.mjs	ok	# pass 3
+eras-steam.test.mjs	ok	# pass 8
