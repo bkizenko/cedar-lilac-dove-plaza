@@ -1,0 +1,97 @@
+typecheck	ok
+zz-m3.test.mjs	FAILED
+zz-m3.test.mjs	not ok 1 - m
+zz-m3.test.mjs	  ---
+zz-m3.test.mjs	  duration_ms: 15586.692609
+zz-m3.test.mjs	  type: 'test'
+zz-m3.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:2:1'
+zz-m3.test.mjs	  failureType: 'testCodeFailure'
+zz-m3.test.mjs	  error: 'spear skill | practised win 7/8 lose 1 | badly hurt: practised 9.4 others 11.3'
+zz-m3.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m3.test.mjs	  stack: |-
+zz-m3.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m3.test.mjs:3:7)
+zz-m3.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m3.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m3.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m3.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m3.test.mjs	  ...
+zz-m1.test.mjs	FAILED
+zz-m1.test.mjs	not ok 1 - m
+zz-m1.test.mjs	  ---
+zz-m1.test.mjs	  duration_ms: 16305.012189
+zz-m1.test.mjs	  type: 'test'
+zz-m1.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:2:1'
+zz-m1.test.mjs	  failureType: 'testCodeFailure'
+zz-m1.test.mjs	  error: 'nothing (spears) | practised win 3/8 lose 5 | badly hurt: practised 10.4 others 10.0'
+zz-m1.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m1.test.mjs	  stack: |-
+zz-m1.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m1.test.mjs:3:7)
+zz-m1.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m1.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m1.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m1.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m1.test.mjs	  ...
+zz-m4.test.mjs	FAILED
+zz-m4.test.mjs	not ok 1 - m
+zz-m4.test.mjs	  ---
+zz-m4.test.mjs	  duration_ms: 16531.041384
+zz-m4.test.mjs	  type: 'test'
+zz-m4.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:2:1'
+zz-m4.test.mjs	  failureType: 'testCodeFailure'
+zz-m4.test.mjs	  error: 'sword and shield skill | practised win 8/8 lose 0 | badly hurt: practised 7.1 others 9.4'
+zz-m4.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m4.test.mjs	  stack: |-
+zz-m4.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m4.test.mjs:3:7)
+zz-m4.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m4.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m4.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m4.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m4.test.mjs	  ...
+zz-m2.test.mjs	FAILED
+zz-m2.test.mjs	not ok 1 - m
+zz-m2.test.mjs	  ---
+zz-m2.test.mjs	  duration_ms: 23529.839789
+zz-m2.test.mjs	  type: 'test'
+zz-m2.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:2:1'
+zz-m2.test.mjs	  failureType: 'testCodeFailure'
+zz-m2.test.mjs	  error: 'drilled | practised win 5/8 lose 3 | badly hurt: practised 11.0 others 10.9 ## drilled and skilled | practised win 8/8 lose 0 | badly hurt: practised 9.3 others 11.4'
+zz-m2.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m2.test.mjs	  stack: |-
+zz-m2.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m2.test.mjs:3:7)
+zz-m2.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m2.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m2.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m2.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m2.test.mjs	  ...
+zz-m5.test.mjs	FAILED
+zz-m5.test.mjs	not ok 1 - m
+zz-m5.test.mjs	  ---
+zz-m5.test.mjs	  duration_ms: 9248.177699
+zz-m5.test.mjs	  type: 'test'
+zz-m5.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:2:1'
+zz-m5.test.mjs	  failureType: 'testCodeFailure'
+zz-m5.test.mjs	  error: 'bow skill | practised win 8/8 lose 0 | badly hurt: practised 4.3 others 7.8'
+zz-m5.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m5.test.mjs	  stack: |-
+zz-m5.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m5.test.mjs:3:7)
+zz-m5.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m5.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m5.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m5.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m5.test.mjs	  ...
+zz-m6.test.mjs	FAILED
+zz-m6.test.mjs	not ok 1 - m
+zz-m6.test.mjs	  ---
+zz-m6.test.mjs	  duration_ms: 9068.67753
+zz-m6.test.mjs	  type: 'test'
+zz-m6.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:2:1'
+zz-m6.test.mjs	  failureType: 'testCodeFailure'
+zz-m6.test.mjs	  error: 'hunters with bows | practised win 7/8 lose 1 | badly hurt: practised 6.1 others 8.8'
+zz-m6.test.mjs	  code: 'ERR_TEST_FAILURE'
+zz-m6.test.mjs	  stack: |-
+zz-m6.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/zz-m6.test.mjs:3:7)
+zz-m6.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+zz-m6.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+zz-m6.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+zz-m6.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+zz-m6.test.mjs	  ...
