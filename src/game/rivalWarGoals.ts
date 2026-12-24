@@ -1,7 +1,7 @@
 import {strategyOf} from './strategy/state';
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {isRivalTeam} from './factions';
+import {commandsInField} from './warLead';
 import {isDependent,reserveSeconds} from './settlement';
 import {villagePersonality} from './villagePersonality';
 import {recordConflict} from './conflictMetrics';
@@ -35,7 +35,7 @@ const nextReview=new WeakMap<object,number>();
 export function tickRivalWarGoals(g:Game){
  const due=nextReview.get(g.state)??0;if(g.state.time<due)return;nextReview.set(g.state,g.state.time+R.reviewSeconds);
  for(const f of fronts(g) as (CapitulationFront&{goal?:WarGoal})[]){
-  if(f.phase!=='pressed'||!isRivalTeam(f.attackerTeam)||f.goal)continue;
+  if(f.phase!=='pressed'||!commandsInField(g.state,f.attackerTeam)||f.goal)continue;
   const hall=g.state.buildings.find(b=>b.id===f.hallId&&b.hp>0&&b.team===f.defenderTeam);if(!hall)continue;
   const party=g.state.units.filter(u=>u.team===f.attackerTeam&&u.hp>0&&armed(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&!u.boat&&dist(u,hall)<=55);
   if(party.length<R.minimumParty||f.ratio<R.minimumRatio)continue;

@@ -1,4 +1,8 @@
 import {isLeaving} from './battleState';
+import {governsItself} from './warLead';
+import {armFromStock} from './armingCall';
+import {acceptCapitulation,capitulationOffers} from './capitulation';
+import {integrateOccupiedVillage} from './conflictIntent';
 import {strategyOf} from './strategy/state';
 import {assignFormation,formationOf,disbandFormation} from './combatDoctrine';
 import {observeDefence,posture} from './fieldIntel';
@@ -26,7 +30,6 @@ import {hasTaskCommitment} from './workCommitments';
  * registerInvasionModifier; nothing in this file implements them. */
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {isRivalTeam} from './factions';
 import {isDependent,reserveSeconds} from './settlement';
 import {difficultyId,rivalDifficulty,type Difficulty} from './difficulty';
 import {rivalProfile} from './rivalCompetence';
@@ -39,8 +42,6 @@ import {receiveFood,readyFoodStock} from './pantry';
 import {queueStandDown} from './demobilization';
 import {prepareOwnedHandover} from './communityHandover';
 import {CONFLICT_RULES,type OccupationControl} from './conflictIntent';
-import {UNITS} from './constants';
-import {weaponDamage} from './weaponGrades';
 import type {ObservedSettlement} from './settlementKnowledge';
 
 export type InvasionPhase='scouting'|'demand'|'declared'|'marching'|'siege'|'won'|'appeased'|'withdrawn';
@@ -62,6 +63,7 @@ export const INVASION_DIFFICULTY:Record<Difficulty,InvasionTuning>={
 };
 export const INVASION_RULES={version:1,reviewSeconds:60,minAdults:8,minArmy:4,minFoodSeconds:300,reachBase:500,reachPerMilitary:700,
  /** grievance at which a wronged rival may start early (after graceSeconds) */grievanceEarly:.45,graceSeconds:900,
+ /** warning the player gets before their own council's host leaves */noticeSeconds:60,/** strength over the scouted defence a commander wants, and the most of the adults it may take */hostMargin:1.6,hostShare:.7,/** left behind in a taken town */garrisonShare:.3,garrisonMin:2,
  arriveMeters:60,autoAnswerSeconds:60,siegeMeters:55,routedShare:.3,absentLimit:120,scoutStandMeters:45,demandShare:.25,demandMin:30,demandMax:400,
  maxCampaigns:64,maxArmy:96,minimumScore:0} as const;
 const R=INVASION_RULES;
@@ -89,8 +91,8 @@ export function invasionArmyBonus(g:Game,team:number){
 export function invasionVeto(g:Game,team:number,target:number):string|null{
  if(target===team||target===3||!g.tribe(target)?.alive)return 'No living target';
  if(alliesOf(g,team).includes(target))return 'Allied';
- if(target===0){
-  const t=g.tribe(team);
+ if(target===0||team===0){
+  const t=g.tribe(team||target); // the treaty is written on the neighbour's side, whoever would march
   if(t.ally&&!t.hostile)return 'Allied';
   if(t.peaceTerm==='puppet'||t.peaceTerm==='tribute'&&!t.hostile)return 'Bound by treaty terms';
   if((t.compactUntil||0)>g.state.time&&!t.hostile)return 'Signed peace or ceasefire still holds'; // agreeTruce (white peace, ceasefire, paid demand) sets compactUntil
@@ -133,7 +135,7 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
  const T=invasionTuning(g),considered:InvasionAssessment['considered']=[];
  const blocked=(why:string):InvasionAssessment=>({blocked:why,considered});
  if(!T.enabled)return blocked('Rival invasions are off at this difficulty');
- if(!isRivalTeam(team)||!g.tribe(team)?.alive)return blocked('Not a living rival');
+ if(!governsItself(g.state,team)||!g.tribe(team)?.alive)return blocked('This people does not lead its own wars');
  if(activeCampaign(g,team))return blocked('A campaign is already under way');
  const busy=new Set((st(g).rivalInvasion?.campaigns||[]).filter(c=>LIVE.includes(c.phase)&&c.target===0).map(c=>c.target)); // fairness: one invasion of the player at a time
  const home=g.state.buildings.find(b=>b.team===team&&b.type==='townhall'&&b.hp>0);if(!home)return blocked('No home hall');
@@ -142,13 +144,16 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
  if(reserveSeconds(g,team)<R.minFoodSeconds)return blocked('Too little food to campaign');
  const prof=rivalProfile(g,team),military=prof?.military??.4,aggression=rivalDifficulty(g,team).aggression;
  const reach=R.reachBase+R.reachPerMilitary*military,mine=societyPower(g,team,false);
- notePlayerSite(g,team);
+ if(team!==0)notePlayerSite(g,team);
+ const mind=strategyOf(g.state,team);
  let best:InvasionChoice|undefined;
  for(const t of g.state.tribes){
   const target=t.id;if(target===team||target===3||!t.alive)continue;
   if(busy.has(target)){considered.push({target,why:'Another society is already invading'});continue;}
   const veto=invasionVeto(g,team,target);if(veto){considered.push({target,why:veto});continue;}
   const hall=targetHall(g,team,target);if(!hall){considered.push({target,why:'Hall not known'});continue;}
+  // The player's council goes to war only when its ruler has resolved on it, or, without such a ruler, to answer a deep wrong.
+  if(team===0&&mind?.course[target]!=='take'&&(mind?.steps.length||!(g.isFoe(0,target)&&societyRelation(g,0,target).grievance>=R.grievanceEarly))){considered.push({target,why:'The council has not resolved on it'});continue;}
   const d=dist(home,hall);if(d>reach){considered.push({target,why:`Too far (${Math.round(d)} m > ${Math.round(reach)} m)`});continue;}
   const rel=societyRelation(g,team,target),grievance=target===0&&inFrontierGrace(g)?recordedGrievance(g,team,0):Math.max(rel.grievance,target===0?g.tribe(team).tension||0:0); // BF3: frontier tension cannot start an invasion of the player in years 0-1
   const early=grievance>=R.grievanceEarly&&g.state.time>=R.graceSeconds;
@@ -227,13 +232,14 @@ export function autoAnswerDemand(g:Game,c:InvasionCampaign){
 }
 function declare(g:Game,c:InvasionCampaign,why:string){
  const hall=g.state.buildings.find(b=>b.id===c.hallId&&b.team===c.target&&b.hp>0);
- c.demand=undefined;c.warned=undefined;
+ c.demand=undefined;c.warned=undefined;c.prepareUntil=undefined;
  if(!hall||!march(g,c,hall)){
   end(g,c,'withdrawn','No reachable host could muster');
   if(c.target===0)g.banner(name(g,c.team)+' withdrew its threat without marching.',6);
   return;
  }
  declareSocietyHostility(g,c.team,c.target);
+ if(c.team===0){g.makeHostile(c.target);g.banner(`Your host of ${c.initialArmy} marches on ${name(g,c.target)}.`,10);g.onSfx?.('horn');}
  if(c.target===0){
   g.makeHostile(c.team);
   g.banner(name(g,c.team)+' declares war ('+why+'). '+c.initialArmy+' fighters are marching on your village.',10);
@@ -268,16 +274,21 @@ function end(g:Game,c:InvasionCampaign,phase:'won'|'appeased'|'withdrawn',why:st
 }
 function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
- const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&g.workBoard.connected(g,u.x,u.z,hall.x,hall.z));
- const guards=Math.max(1,Math.ceil(adults.length*T.guards)),want=Math.min(R.maxArmy,Math.max(R.minArmy,Math.ceil(adults.length*T.force)));
+ const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&g.workBoard.connected(g,u.x,u.z,hall.x,hall.z)&&
+  // people the player is leading by hand, and posted guards, are not the council's to send
+  !(c.team===0&&(u.selected||u.standingGuard||u.playerTactical||isLeaving(u)||u.order==='move'&&u.stationOnArrival)));
+ const guards=Math.max(1,Math.ceil(adults.length*T.guards)),
+  // What the scout counted decides how many go: enough to win, never so many that the fields and the hall stand empty.
+  each=Math.max(.3,pool.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*(armed(u)?1:u.dmg<8?2:1),0)/Math.max(1,pool.length)),needed=c.survey?Math.ceil(c.survey.power*R.hostMargin/each):0,
+  want=Math.min(R.maxArmy,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
  if(pool.length<R.minArmy)return false;
  const fighters=pool.filter(armed).sort((a,b)=>b.dmg-a.dmg||a.id-b.id);
  // Keep the nearest armed adults home as guards, send the rest; fill with levies of unarmed adults (carrying whatever stone spears exist).
  const homeGuards=new Set(fighters.slice().sort((a,b)=>dist(a,home)-dist(b,home)).slice(0,Math.min(guards,Math.max(0,fighters.length-R.minArmy))).map(u=>u.id));
  const army=fighters.filter(u=>!homeGuards.has(u.id)).slice(0,want);
- const t=g.tribe(c.team);
+
  for(const u of pool){if(army.length>=want)break;if(armed(u)||army.includes(u))continue;
-  u.militia=true;if(t.spears>0){t.spears--;const d=UNITS.spearman;u.range=d.range;u.dmg=weaponDamage('spearman',t.age);u.rof=d.rof;}u.workReason='Levied for the war';army.push(u);}
+  if(!armFromStock(g,u,c.team))u.militia=true;u.workReason='Levied for the war';army.push(u);}
  if(army.length<R.minArmy){for(const u of army)if(u.workReason==='Levied for the war')u.militia=false;return false;}
  // Only trained troops form ranks. Untrained levies follow the ordinary
  // mass-raid path. Never borrow the player's preferred formation.
@@ -297,13 +308,34 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  if(c.target===0&&c.prepareUntil!==undefined)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
  return true;
 }
+/** Some of the host stay in the taken town, so that it is held and not only visited. */
+function garrison(g:Game,campaignId:number,hallId:number){
+ const c=st(g).rivalInvasion?.campaigns.find(x=>x.id===campaignId),hall=g.state.buildings.find(b=>b.id===hallId&&b.hp>0);if(!c||!hall)return 0;
+ const here=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner&&!isLeaving(u)&&armed(u)&&dist(u,hall)<R.siegeMeters).sort((a,b)=>Number(a.type==='worker')-Number(b.type==='worker')||b.dmg-a.dmg||a.id-b.id);
+ const stay=here.slice(0,Math.min(here.length,Math.max(R.garrisonMin,Math.ceil(c.initialArmy*R.garrisonShare)))),ids=new Set(stay.map(u=>u.id));
+ stay.forEach((u,i)=>{
+  g.interruptMission(u);u.conflictIntent=undefined;u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.returnAfterCombat=undefined;u.massRaidTarget=undefined;u.demobilizing=undefined;u.recalled=undefined;u.homeHall=hall.id;
+  const a=i/stay.length*Math.PI*2,spot=g.nearestWalk(u,hall.x+Math.cos(a)*(hall.w*.5+3),hall.z+Math.sin(a)*(hall.d*.5+3));
+  if(spot){u.order='move';u.tx=spot.x;u.tz=spot.z;u.stationOnArrival=true;}else u.order='hold';
+  if(c.team===0)u.standingGuard=true;u.workReason='Garrison of the taken town';
+ });
+ c.armyIds=c.armyIds.filter(id=>!ids.has(id));return stay.length;
+}
 function capture(g:Game,c:InvasionCampaign,hall:Building,occupationId:number){
- const siteIds=g.connectedCamp(hall).filter(b=>b.team===hall.team&&b.hp>0&&dist(b,hall)<=CONFLICT_RULES.settlementScopeMeters).map(b=>b.id).slice(0,256);if(!siteIds.includes(hall.id))siteIds.unshift(hall.id);
- const plan=prepareOwnedHandover(g,hall.team,c.team,{siteIds,residentIds:[],boatIds:[],occupationId});
- if(!plan.accepted)return false;
- g.commitCommunityState(plan.state);
- const s=st(g).rivalInvasion,camp=s?.campaigns.find(x=>x.id===c.id);if(camp)end(g,camp,'won','The hall was captured');
- if(c.target===0)g.banner(`${name(g,c.team)} has captured your hall and ${siteIds.length-1} buildings around it. Your people scatter; found a new hall or win it back.`,12);
+ const loser=hall.team;let kept=0;
+ // A people that yields keeps its homes and lives on under new rulers. The player's own folk are never taken over: they scatter.
+ const joined=loser!==0?integrateOccupiedVillage(g,occupationId):{accepted:false as const};
+ if(joined.accepted)kept='residents'in joined&&typeof joined.residents==='number'?joined.residents:0;
+ else{
+  const siteIds=g.connectedCamp(hall).filter(b=>b.team===hall.team&&b.hp>0&&dist(b,hall)<=CONFLICT_RULES.settlementScopeMeters).map(b=>b.id).slice(0,256);if(!siteIds.includes(hall.id))siteIds.unshift(hall.id);
+  const plan=prepareOwnedHandover(g,hall.team,c.team,{siteIds,residentIds:[],boatIds:[],occupationId});
+  if(!plan.accepted)return false;
+  g.commitCommunityState(plan.state);
+ }
+ const stay=garrison(g,c.id,c.hallId),camp=st(g).rivalInvasion?.campaigns.find(x=>x.id===c.id);if(camp)end(g,camp,'won','The hall was captured');
+ if(loser===0)g.banner(`${name(g,c.team)} has captured your hall and the buildings around it. Your people scatter; found a new hall or win it back.`,12);
+ else if(c.team===0)g.banner(`Your host has taken ${name(g,loser)}'s town. ${kept?`${kept} of its people now live under you. `:''}${stay} fighters stay as its garrison.`,12);
+ else if(societyRelation(g,0,c.team).known||societyRelation(g,0,loser).known)g.banner(`${name(g,c.team)} has taken a town of ${name(g,loser)}.`,8);
  return true;
 }
 /** Once a second (riding the conflict hook). Cheap: only live campaigns are touched. */
@@ -311,7 +343,7 @@ export function tickRivalInvasion(g:Game){
  const s=st(g).rivalInvasion,T=invasionTuning(g);
  // Reviews: each rival once a minute.
  if(T.enabled)for(const t of g.state.tribes){
-  if(!isRivalTeam(t.id)||!t.alive)continue;
+  if(!governsItself(g.state,t.id)||!t.alive||t.id===0&&!strategyOf(g.state,0))continue;
   const due=(s??root(g)).nextReview??={},key=String(t.id);if((due[key]??0)>g.state.time)continue;
   due[key]=g.state.time+R.reviewSeconds;
   if(activeCampaign(g,t.id))continue;
@@ -327,7 +359,8 @@ export function tickRivalInvasion(g:Game){
   const veto=c.phase==='scouting'||c.phase==='demand'?invasionVeto(g,c.team,c.target):null;
   if(veto&&veto!=='Recovering from the last campaign'){end(g,c,'withdrawn',veto);continue;}
   // Peace made with the player after declaration sends the host home.
-  if(['declared','marching','siege'].includes(c.phase)&&!g.isFoe(c.team,c.target)){end(g,c,'withdrawn','Peace was made');continue;}
+  if(c.team===0&&!governsItself(g.state,0)){end(g,c,'withdrawn','You called the war off');g.banner('The war is called off. Your people come home.',7);continue;}
+  if((['marching','siege'].includes(c.phase)||c.phase==='declared'&&c.prepareUntil===undefined)&&!g.isFoe(c.team,c.target)){end(g,c,'withdrawn','Peace was made');continue;}
   if(c.phase==='scouting'){
    const u=g.state.units.find(p=>p.id===c.scoutId&&p.hp>0&&p.team===c.team);
    if(u&&!c.seen&&dist(u,hall)<R.scoutStandMeters+15&&(c.target!==0||g.visibleAt(u.x,u.z))){c.seen=true;if(c.target===0)g.banner(`Strangers from ${name(g,c.team)} were seen watching the village from the treeline.`,7);}
@@ -358,6 +391,12 @@ export function tickRivalInvasion(g:Game){
     releaseScout(g,c);
     if(c.target===0&&!g.isFoe(c.team,0)){c.phase='demand';c.since=g.state.time;const d=demandFor(g);c.demand={...d,expires:g.state.time+T.demand};
      g.banner(`${name(g,c.team)} demands ${d.food} food and ${d.wood} logs, or war. You have ${Math.round(T.demand/60)} minutes to answer.`,12);g.onSfx?.('horn');}
+    else if(c.team===0){
+     // The player hears of it before anyone marches, and can still say no.
+     const aim=strategyOf(g.state,0)?.steps.find(q=>q.v==='take'&&q.to===c.target)?.why;
+     c.phase='declared';c.since=g.state.time;c.prepareUntil=g.state.time+R.noticeSeconds;
+     g.banner(`Your council means to take ${name(g,c.target)}${aim?`, ${aim}`:c.reason==='grievance'?', to answer the wrongs they did us':''}. The host marches in a minute. Turn off full autonomy to stop it.`,14);g.onSfx?.('horn');
+    }
     else declare(g,c,c.reason);
    }
    continue;
@@ -370,6 +409,7 @@ export function tickRivalInvasion(g:Game){
    continue;
   }
   if(c.phase==='declared'){
+   if(c.team===0&&c.prepareUntil!==undefined){if(g.state.time>=c.prepareUntil)declare(g,c,c.reason);continue;}
    // Legacy saves can be between declaration and departure.
    if(!march(g,c,hall))end(g,c,'withdrawn','Could not raise a host');
    continue;
@@ -385,6 +425,8 @@ export function tickRivalInvasion(g:Game){
   // siege
   c.absentSeconds=near?0:(c.absentSeconds??0)+1;
   if((c.absentSeconds??0)>=R.absentLimit||g.state.time-c.since>T.siegeMax){end(g,c,'withdrawn',(c.absentSeconds??0)>=R.absentLimit?'The host left the field':'The siege ran out of time');continue;}
+  // The council answers for its own host when the beaten town asks for terms.
+  if(c.team===0)for(const f of capitulationOffers(g,0))if(f.hallId===hall.id){acceptCapitulation(g,f.id,'occupy',0);break;}
   const held=(st(g).occupations||[]).find(o=>o.hallId===hall.id&&o.controllerTeam===c.team&&o.phase==='held');
   if(held&&capture(g,c,hall,held.id))return; // state replaced; the rest runs next second
   // Units diverted to hold the hall (war goal) keep their occupation duty; the rest keep pressing the hall.
@@ -398,7 +440,7 @@ export function validRivalInvasion(value:unknown,tribeCount:number):boolean{
  if(!s||typeof s!=='object'||s.version!==1||!Array.isArray(s.campaigns)||s.campaigns.length>R.maxCampaigns)return false;
  const phases:InvasionPhase[]=['scouting','demand','declared','marching','siege','won','appeased','withdrawn'];
  for(const c of s.campaigns){
-  if(!c||typeof c!=='object'||!id(c.id)||!team(c.team)||c.team===0||!team(c.target)||c.team===c.target||!id(c.hallId)||!fin(c.x)||!fin(c.z)||!phases.includes(c.phase)||!fin(c.since)||!fin(c.createdAt)||typeof c.reason!=='string'||c.reason.length>120)return false;
+  if(!c||typeof c!=='object'||!id(c.id)||!team(c.team)||!team(c.target)||c.team===c.target||!id(c.hallId)||!fin(c.x)||!fin(c.z)||!phases.includes(c.phase)||!fin(c.since)||!fin(c.createdAt)||typeof c.reason!=='string'||c.reason.length>120)return false;
   if(!Array.isArray(c.armyIds)||c.armyIds.length>R.maxArmy||!c.armyIds.every(id)||!Number.isInteger(c.initialArmy)||c.initialArmy<0||c.initialArmy>R.maxArmy)return false;
   if(c.scoutId!==undefined&&!id(c.scoutId)||c.prepareUntil!==undefined&&!fin(c.prepareUntil)||c.arrivedAt!==undefined&&!fin(c.arrivedAt)||c.absentSeconds!==undefined&&!fin(c.absentSeconds)||c.endedAt!==undefined&&!fin(c.endedAt)||c.warned!==undefined&&!fin(c.warned))return false;
   if(c.delivered!==undefined&&(typeof c.delivered!=='boolean'||!c.survey))return false;

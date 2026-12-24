@@ -20,7 +20,7 @@ export const COUNTER_RULES={
  rangedVsUnarmoured:1.9,rangedVsMounted:1.1,rangedVsArmoured:.75,rangedVsShield:.6,closeShooting:.8,
  skirmisherVsSlowHeavy:1.25,slowHeavySpeedRatio:.9,
  shotVsShield:1.6,shotVsPacked:1.5,shotVsLoose:.8,
- cannonVsPacked:1.8,cannonVsLoose:.6,cannonClose:.4,cannonCloseMeters:6,packedAt:2,looseAt:0,
+ cannonVsPacked:1.6,cannonVsLoose:.6,cannonVsHorse:.55,cannonClose:.4,cannonCloseMeters:6,packedAt:2,looseAt:0,
  sideBlow:1.25,rearBlow:1.6,heightPerMeter:.06,heightLimit:.25,aroundFrom:3,aroundEach:.12,aroundLimit:1.36,
  /** Morale and cohesion band. */
  moraleLow:.8,moraleHigh:1.05,
@@ -38,7 +38,8 @@ export function counterMatchup(a:CombatFacts,d:CombatFacts,s:StrikeFacts={}):Mat
   const cannon=a.role==='artillery',gun=a.role==='gun';
   if(cannon){
    if(s.distance!==undefined&&s.distance<R.cannonCloseMeters)add(R.cannonClose,'Too close for the gun crew');
-   if((s.packed??0)>=R.packedAt)add(R.cannonVsPacked,'Cannon fire into packed ranks');
+   if((s.packed??0)>=R.packedAt&&d.role!=='mounted')add(R.cannonVsPacked,'Cannon fire into packed ranks');
+   else if(d.role==='mounted')add(R.cannonVsHorse,'Horses are hard to hit with a cannon');
    else if(s.packed!==undefined&&s.packed<=R.looseAt)add(R.cannonVsLoose,'Cannon fire at scattered men');
   }else if(gun){
    if(d.shield||d.armoured)add(R.shotVsShield,'Shot goes through shields and armour');

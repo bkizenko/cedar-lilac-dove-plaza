@@ -3,6 +3,7 @@
  *  THINK  imagine.ts plays futures forward and settles a line of steps. Spread over many ticks.
  *  ACT    the step in hand becomes orders (orders.ts) and direction for the planners that already farm, build, trade and fight.
  *  LEARN  each step is compared with what was imagined. Shortfalls change what this people believes about itself and others, and a plan whose promise has faded, or real news, is thought out again. */
+import {governsItself} from '../warLead';
 import type {Game} from '../sim';
 import {isRivalTeam} from '../factions';
 import {isStoneCamp} from '../stoneStages';
@@ -230,12 +231,14 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
  if(now-t.yearAt>=year){if(t.low<300)t.margin=Math.min(MARGIN_MAX,t.margin+.18*(.5+.5*a));else if(t.low>900)t.margin=Math.max(0,t.margin-.05);t.low=f.foodSeconds;t.yearAt=now;}
  t.goodwill=Math.max(0,(t.goodwill??0)-14*20/year);if(t.unproven)t.unproven=Math.max(0,Math.round((t.unproven-.07*20/year)*1e4)/1e4);if(doing(g.state,team,'arm')||doing(g.state,team,'tools')||(g.tribe(team).items?.tinOre||0)>=6)workTin(g,team);
  const step=t.steps[t.at];t.prepare=Math.ceil(f.pop*(step?.v==='till'?1.5:step?.v==='house'?1.4:step?.v==='settle'?1.35:1.15+.15*a))+1;
- if(!isRivalTeam(team)||isStoneCamp(g.state,team))return;
+ // The player's own ruler thinks things through only while the people govern themselves; their council does the daily work, so of the ruler's plans only war is ordered from here.
+ const council=team===0&&governsItself(g.state,0);if(!council&&t.steps.length&&team===0){t.steps=[];t.at=0;t.course={};delete t.pursuit;delete t.side;}
+ if(!isRivalTeam(team)&&!council||isStoneCamp(g.state,team))return;
  const L=look(g,team,f,t);if(!L||L.scene.adults.length<3)return;
  STUDY.watch?.(team,L.w);learnTempers(g,team,t,.05);
  if(t.star){t.near=Math.round(nearness(L.w,0,t.star)*1000)/1000;const mark=t.near>=.8?2:t.near>=.6?1:0;
   // the player hears of a rival closing in on victory only if the two have met
-  if(mark>(t.told??0)){t.told=mark;if(societyRelation(g,0,team).known)g.banner(`${nameOf(g,team)} ${mark===2?'is close to its aim':'is well on its way'}: to ${aimWords(t.star)}.`,8);}}
+  if(mark>(t.told??0)){t.told=mark;if(team!==0&&societyRelation(g,0,team).known)g.banner(`${nameOf(g,team)} ${mark===2?'is close to its aim':'is well on its way'}: to ${aimWords(t.star)}.`,8);}}
  const p=t.pursuit;if(p){const s=held(g,team,p.good);if(s>p.stock)p.got+=s-p.stock;p.stock=s;}
  const thinking=busyMinds(g).has(team);
  const think=(why:string,news=false)=>{if(!thinking)begin(g,team,L,t!,why,news);};
@@ -256,6 +259,7 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
   t.news=newsOf(L,f);return;
  }
  const news=newsOf(L,f);if(news!==t.news&&now-t.thoughtAt>year*BRAIN.restYears&&!activeCampaign(g,team)){t.news=news;think('saw things change and ',true);}
+ if(council){if(p?.way==='take'){p.blocker=carryOut(L.scene,p);t.blocker=p.blocker;}return;}
  if(p){p.blocker=carryOut(L.scene,p);t.blocker=p.blocker;}
  if(t.side)orderWork(L.scene,t.side.v);
  const why=orderWork(L.scene,step.v);if(['tools','build','master','store','water','road','feast'].includes(step.v))t.blocker=why;
@@ -263,7 +267,7 @@ export function reviewStrategy(g:Game,team:number,f:MindFacts){
 }
 export const courseToward=(g:Game,team:number,other:number):Course|undefined=>strategyOf(g.state,team)?.course[other];
 /** War is for those a ruler has resolved to subdue. */
-registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);if(!c&&strategyOf(g.state,from)&&isRivalTeam(from))return -Infinity; // a people the ruler has not even considered is not marched on
+registerInvasionModifier((g,from,to)=>{const c=courseToward(g,from,to);if(!c&&strategyOf(g.state,from)&&(isRivalTeam(from)||from===0))return -Infinity; // a people the ruler has not even considered is not marched on
  return !c?0:c==='take'?.9:c==='squeeze'?.6:-Infinity;});
 export {outcome,might};
 export type {Plan};

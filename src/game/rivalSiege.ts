@@ -1,6 +1,6 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
-import {isRivalTeam} from './factions';
+import {commandsInField} from './warLead';
 import {isDependent} from './settlement';
 import {hasTaskCommitment} from './workCommitments';
 import {beginSiegeRam,deploySiegeRam,SIEGE_RAM_RULES,type SiegeRamState} from './siegeRam';
@@ -26,7 +26,7 @@ const nextReview=new WeakMap<object,number>();
 export function tickRivalSiege(g:Game){
  const due=nextReview.get(g.state)??0;if(g.state.time<due)return;nextReview.set(g.state,g.state.time+R.reviewSeconds);
  for(const f of fronts(g)){
-  if(f.phase!=='pressed'||!isRivalTeam(f.attackerTeam))continue;
+  if(f.phase!=='pressed'||!commandsInField(g.state,f.attackerTeam))continue;
   const hall=g.state.buildings.find(b=>b.id===f.hallId&&b.hp>0);if(!hall)continue;
   const forts=besiegedFortifications(g,hall);if(!forts.length)continue;
   const team=f.attackerTeam,mine=rams(g).filter(a=>a.team===team&&a.phase!=='broken'&&a.hp>0);
