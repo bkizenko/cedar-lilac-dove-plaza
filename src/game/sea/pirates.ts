@@ -73,7 +73,7 @@ const waterAt=(g:Game,b:PirateBand)=>{const h=hutOf(g,b);return h?riverboatWater
 function review(g:Game,b:PirateBand,s:SeaState){
  const hut=hutOf(g,b),people=bandPeople(g,b),ship=shipOf(g,b),now=g.state.time;
  if(!people.length||!hut&&!people.some(u=>u.boat)){s.pirates=s.pirates.filter(x=>x!==b);if(ship&&!boatCrew(g,ship.id).length)ship.dock=ship.id;if(b.known.includes(0)){lifeEvent(g,0,`The ${b.name} are no more.`,hut?.x??0,hut?.z??0);g.banner(`The ${b.name} are no more`,6);}return;}
- if(!hut)b.phase='leave';
+ if(!hut){b.phase='leave';return;}
  b.purse-=people.length*R.eats*R.reviewSeconds/yearSecondsOf(g.state);
  if(b.phase==='rest'){
   // Nothing left to live on: they take to the ship and look for a better coast.

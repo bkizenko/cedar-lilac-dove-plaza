@@ -10,8 +10,8 @@ export function sailInSight(g:Game,b:P):boolean{
  let r=looks.get(g);if(!r||r.state!==g.state||g.state.time<r.at||g.state.time-r.at>=SEA_SIGHT.lookSeconds)looks.set(g,r={at:g.state.time,state:g.state,seen:new Map()});
  const old=r.seen.get(b.id);if(old!==undefined)return old;
  const far=(g.isNight?.()?SEA_SIGHT.dark:1)*(g.state.weather==='storm'?SEA_SIGHT.storm:1),within=(p:{x:number;z:number},m:number)=>{const d=Math.hypot(p.x-b.x,p.z-b.z);return d<=m*far&&clear(g,p,b,d);};
- const seen=g.state.buildings.some(s=>s.team===0&&s.hp>0&&(s.type==='watchtower'||s.type==='keep'||s.type==='lighthouse'||s.type==='dock'||s.type==='townhall')&&g.finished(s)&&within(s,s.type==='lighthouse'||s.type==='dock'&&!!g.state.naval?.ports.some(p=>p.dockId===s.id&&p.works.lighthouse)?SEA_SIGHT.light:s.type==='watchtower'||s.type==='keep'?SEA_SIGHT.tower:SEA_SIGHT.shore))
-  ||g.state.units.some(u=>u.team===0&&u.hp>0&&within(u,SEA_SIGHT.shore));
+ const seen=(g.state.buildings??[]).some(s=>s.team===0&&s.hp>0&&(s.type==='watchtower'||s.type==='keep'||s.type==='lighthouse'||s.type==='dock'||s.type==='townhall')&&g.finished(s)&&within(s,s.type==='lighthouse'||s.type==='dock'&&!!g.state.naval?.ports.some(p=>p.dockId===s.id&&p.works.lighthouse)?SEA_SIGHT.light:s.type==='watchtower'||s.type==='keep'?SEA_SIGHT.tower:SEA_SIGHT.shore))
+  ||(g.state.units??[]).some(u=>u.team===0&&u.hp>0&&within(u,SEA_SIGHT.shore));
  r.seen.set(b.id,seen);return seen;
 }
 /** Nothing higher than the watcher's eye stands between: hills hide a ship, water does not. */
