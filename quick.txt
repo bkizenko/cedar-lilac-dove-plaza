@@ -1,0 +1,5 @@
+scripts/called-up.test.mjs
+scripts/mass-raid.test.mjs
+scripts/post-defense-work.test.mjs
+scripts/arming-call.test.mjs
+scripts/soldier-orders.test.mjs
