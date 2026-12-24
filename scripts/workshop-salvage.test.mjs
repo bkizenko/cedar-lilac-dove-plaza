@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {nativeDairyVillage} from './helpers/native-dairy-village.mjs';
 import {encodeGame, decodeGame, validateGameSave} from '../src/game/persistence.ts';
 import {buildingStore, bufferOutput} from '../src/game/buildingStores.ts';
+import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {enableRuins, lootRuins, ruinViews, tickRuins} from '../src/game/ruinsWorld.ts';
 
 let opening, ids;
@@ -22,7 +23,8 @@ test.before(() => {
   }
   assert.ok(point, 'naturally reachable workshop');
   const site = g.makeBld('workshop', point.x, point.z, 0);
-  g.state.buildings.push(site);
+  const hall = g.makeBld('townhall', point.x, point.z + 35, 0);
+  g.state.buildings.push(site, hall);
   buildingStore(g, site.id, true).inputs.cordage = 2;
   assert.equal(bufferOutput(g, site, 'bone', 2), 2);
   Object.assign(g.tribe(0).items, {bone: 7, cordage: 9});
@@ -33,7 +35,7 @@ test.before(() => {
   const ruin = g.state.ruins.sites.find(r => r.src === site.id);
   assert.ok(ruin);
   ruin.loot = []; // Earlier search left only the real workshop goods.
-  ids = {site: site.id, worker: u.id, ruin: ruin.id, ...point};
+  ids = {site: site.id, hall: hall.id, worker: u.id, ruin: ruin.id, ...point};
   opening = encodeGame(g);
   validateGameSave(opening);
 });
@@ -52,6 +54,41 @@ function drive(g, seconds, until) {
     reason: u?.workReason, stock: g.tribe(0).items
   }));
 }
+
+function clearDebris(g) {
+  return applyEngineCommand(g, {kind: 'clear-debris', buildingId: ids.hall, ruinId: ids.ruin}, {selectedUnitIds: []});
+}
+
+test('clearing debris preserves untouched workshop goods until a worker carries them out', () => {
+  let g = decodeGame(opening);
+  const refused = clearDebris(g);
+  assert.equal(refused.accepted, false, 'clearing must leave finite goods reachable');
+  assert.match(refused.reason, /send a worker/i);
+  assert.ok(g.state.ruins.sites.some(site => site.id === ids.ruin));
+  assert.equal(g.state.buildings.find(site => site.id === ids.site).dismantled, undefined);
+  g = decodeGame(encodeGame(g));
+  assert.equal(ruinViews(g).find(site => site.id === ids.ruin).salvageUnits, 4);
+
+  const u = g.state.units.find(person => person.id === ids.worker);
+  g.clearSelect();
+  u.selected = true;
+  g.issueMove(ids.x, ids.z);
+  drive(g, 90, () => u.itemCargo?.bone === 2);
+  assert.deepEqual(u.itemCargo, {bone: 2, cordage: 2});
+  assert.equal(g.tribe(0).items.bone, 7);
+  assert.equal(g.tribe(0).items.cordage, 9);
+  assert.equal(clearDebris(g).accepted, true);
+  assert.equal(g.state.ruins.sites.some(site => site.id === ids.ruin), false);
+
+  const saved = encodeGame(g);
+  validateGameSave(saved);
+  g = decodeGame(saved);
+  drive(g, 90, () => g.tribe(0).items.bone === 9);
+  assert.equal(g.tribe(0).items.cordage, 11);
+  assert.equal(g.state.units.find(person => person.id === ids.worker).itemCargo, undefined);
+  assert.equal(clearDebris(g).accepted, false);
+  assert.equal(g.tribe(0).items.bone, 9);
+});
 
 test('a worker walks to a known workshop wreck and delivers its stock once after reload', () => {
   let g = decodeGame(opening);

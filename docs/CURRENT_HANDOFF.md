@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Workshop debris custody.** [Reproduction, regressions and next witnesses](playtests/workshop-debris-dec24/README.md). Clear debris now asks for physical salvage before a recoverable workshop is cleared. C00 remains open. The organic two-town probe needs Expansion focus and occupied local work before it can witness actual post-raid recovery. This batch has no Mac or browser verification.
+
 **Dec 24 · Work assignment in source.** [Evidence](playtests/assign323-dec24/README.md). 44/44 passed with matching traces and saves. Fewer herd and danger checks. 323 residents ran at 6.21× with 16× selected. No overall speedup established. Next profile population reads for explorers without carrying stale counts across deaths or recruits. The selected 16× label looks dim at 1280×720. V04 stays open. 8126 remains on c2aa763.
 
 **Dec 24 · Exact walking water checks in source.** [Evidence](playtests/water323-dec24/README.md). 50/50 passed. The generated 323-person world ran at 6.17× in disposable Chrome with 16× selected. Next profile popNow and WorkBoard.assign danger scans. Preserve same-step deaths, targeting and diplomacy. Watch disk space and keep disposable builds small. Port 8126 remains c2aa763. Leave owner tabs, saves and Lab untouched.
