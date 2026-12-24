@@ -1,0 +1,36 @@
+import {useMemo,useState} from 'react';
+import {ClayOrderButton} from './ClayOrderButton';
+import type {Engine} from '../game/engine';
+import {fishWaterReach,waterReachReport,workReachClay,type WaterReach} from '../game/waterReach';
+
+function Stock({name,amount,capacity}:{name:string;amount:number;capacity:number}){
+ return <div className="space-y-1">
+  <div className="flex justify-between gap-3"><strong>{name}</strong><span className="tabular-nums">{Math.floor(amount)} / {Math.round(capacity)}</span></div>
+  <progress aria-label={name} className="h-1.5 w-full accent-bronze" max={capacity} value={amount}/>
+ </div>;
+}
+
+export function WaterReachPanel({engine,reach}:{engine:Engine;reach:WaterReach}){
+ const game=engine.game,second=Math.floor(game.state.time);
+ const [revision,setRevision]=useState(0);
+ const report=useMemo(()=>waterReachReport(game,reach),[game,game.state,reach,second,revision]);
+ const refresh=(action:()=>unknown)=>{action();setRevision(n=>n+1);engine.pushHud();};
+ const button="min-h-10 rounded-md border border-bronze/40 px-2 disabled:opacity-50";
+ return <div className="mt-2 space-y-3 text-xs">
+  <section aria-label="Local fishing">
+   {report.fishCapacity>0?<Stock name="Fish" amount={report.fishCount} capacity={report.fishCapacity}/>:<p>No known fish in this reach.</p>}
+   {report.fishCapacity>0&&<p className="text-parchment-dim" aria-label="Fish recovery rate">{report.fishRecoveryPerMinute>=0.05?`Recovering about ${report.fishRecoveryPerMinute.toFixed(1)} fish per game minute now.`:report.fishCount>=report.fishCapacity?'Stock is full.':'Not recovering right now (season, weather or fishing pressure).'}</p>}
+   {report.section&&<p className="text-parchment-dim" aria-label="River section">Section {report.section.index+1}: {Math.round(report.section.lengthMetres)} m long, {Math.round(report.section.widthMetres)} m wide.</p>}
+   {report.fishRecovery>0&&<p className="text-parchment-dim">Next catch in about {Math.max(1,Math.ceil(report.fishRecovery/60))} game min if rested.</p>}
+   <button className={button} disabled={!report.fisher} onClick={()=>refresh(()=>fishWaterReach(game,reach))}>Fish from bank</button>
+   {!report.fisher&&report.fishCount>=1&&<p className="text-parchment-dim">Needs a free adult and a reachable bank with room.</p>}
+  </section>
+  <section aria-label="Local clay deposits">
+   {report.clayCapacity>0?<Stock name="Clay" amount={report.clayCount} capacity={report.clayCapacity}/>:<p>Clay bank unsurveyed.</p>}
+   <div className="flex flex-wrap gap-2">
+    <button className={button} disabled={!report.surveyor} title={report.surveyIssue||undefined} onClick={()=>refresh(()=>workReachClay(game,reach,true))}>Survey bank</button>
+   </div>
+   {report.clayCapacity>0?<ClayOrderButton engine={engine} bank={report.clayPlan} refresh={()=>setRevision(n=>n+1)}/>:report.surveyIssue&&<p className="text-parchment-dim">{report.surveyIssue}</p>}
+  </section>
+ </div>;
+}

@@ -1,0 +1,38 @@
+✖ a sword reserve can make fuel when buffered charcoal belongs to a captured hearth (5016.952002ms)
+✔ a sword reserve waits for its own buffered charcoal and then uses that fuel (4557.368306ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22025.816457
+
+✖ failing tests:
+
+test at scripts/iron-batch-orders.test.mjs:116:3
+✖ a sword reserve can make fuel when buffered charcoal belongs to a captured hearth (5016.952002ms)
+  AssertionError [ERR_ASSERTION]: only deliverable player stock should block the player from preparing fuel
+  + actual - expected
+  
+  + []
+  - [
+  -   [
+  -     'makeCharcoal',
+  -     0,
+  -     6534
+  -   ]
+  - ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-reserve-owner/scripts/iron-batch-orders.test.mjs:154:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'makeCharcoal', 0, 6534 ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

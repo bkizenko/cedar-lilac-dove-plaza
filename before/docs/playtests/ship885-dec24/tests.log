@@ -1,0 +1,541 @@
+TAP version 13
+# (node:51350) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: counters are strong, bounded and say why
+ok 1 - counters are strong, bounded and say why
+  ---
+  duration_ms: 1.423833
+  type: 'test'
+  ...
+# Subtest: equal cost: the right soldier wins, and nobody fights to the last man
+ok 2 - equal cost: the right soldier wins, and nobody fights to the last man
+  ---
+  duration_ms: 1476.775959
+  type: 'test'
+  ...
+# Subtest: a beaten group breaks, runs for home and rallies there
+ok 3 - a beaten group breaks, runs for home and rallies there
+  ---
+  duration_ms: 26.233542
+  type: 'test'
+  ...
+# Subtest: nerve falls to losses and a dead leader, and holds better at home
+ok 4 - nerve falls to losses and a dead leader, and holds better at home
+  ---
+  duration_ms: 5.628958
+  type: 'test'
+  ...
+# Subtest: the player falls back on order: at once, out of the fight, home, and then waits
+ok 5 - the player falls back on order: at once, out of the fight, home, and then waits
+  ---
+  duration_ms: 42.536458
+  type: 'test'
+  ...
+# Subtest: a rival band turns back from bad odds before contact and commits when they are good
+ok 6 - a rival band turns back from bad odds before contact and commits when they are good
+  ---
+  duration_ms: 48.428416
+  type: 'test'
+  ...
+# Subtest: one rule for every people: swapping sides mirrors the result
+ok 7 - one rule for every people: swapping sides mirrors the result
+  ---
+  duration_ms: 19.739417
+  type: 'test'
+  ...
+# Subtest: forty people step off together and a posted fighter answers a blow
+ok 8 - forty people step off together and a posted fighter answers a blow
+  ---
+  duration_ms: 50.689458
+  type: 'test'
+  ...
+# Subtest: a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+ok 9 - a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+  ---
+  duration_ms: 1.36875
+  type: 'test'
+  ...
+# Subtest: a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+ok 10 - a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+  ---
+  duration_ms: 2.210416
+  type: 'test'
+  ...
+# Subtest: a mixed company marches in its formation and arrives in it
+ok 11 - a mixed company marches in its formation and arrives in it
+  ---
+  duration_ms: 95.147125
+  type: 'test'
+  ...
+# Subtest: a rival host changes to the ranks that suit the enemy it meets
+ok 12 - a rival host changes to the ranks that suit the enemy it meets
+  ---
+  duration_ms: 12.104542
+  type: 'test'
+  ...
+# (node:51351) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: stone hoes reserve actual logs and stone, occupy an adult, and equip only after physical crafting
+ok 13 - stone hoes reserve actual logs and stone, occupy an adult, and equip only after physical crafting
+  ---
+  duration_ms: 747.1995
+  type: 'test'
+  ...
+# Subtest: metal tools require existing age, material and reachable forge; completed upgrades replace one tool set
+ok 14 - metal tools require existing age, material and reachable forge; completed upgrades replace one tool set
+  ---
+  duration_ms: 572.872542
+  type: 'test'
+  ...
+# Subtest: interrupted toolmaking survives a save and resumes without repeating resource costs
+ok 15 - interrupted toolmaking survives a save and resumes without repeating resource costs
+  ---
+  duration_ms: 1267.630625
+  type: 'test'
+  ...
+# Subtest: lost workshops release the worker; rain permits work, while nights and storms pause production
+ok 16 - lost workshops release the worker; rain permits work, while nights and storms pause production
+  ---
+  duration_ms: 426.979291
+  type: 'test'
+  ...
+# Subtest: tool labor rates help sowing and tending but preserve seasonal and finite crop constraints
+ok 17 - tool labor rates help sowing and tending but preserve seasonal and finite crop constraints
+  ---
+  duration_ms: 434.216333
+  type: 'test'
+  ...
+# Subtest: transport projects, guards, captives, children and full hands cannot be recruited into toolmaking
+ok 18 - transport projects, guards, captives, children and full hands cannot be recruited into toolmaking
+  ---
+  duration_ms: 375.243583
+  type: 'test'
+  ...
+# Subtest: invalid tools and corrupted paid projects are rejected, while old saves remain compatible
+ok 19 - invalid tools and corrupted paid projects are rejected, while old saves remain compatible
+  ---
+  duration_ms: 0.26975
+  type: 'test'
+  ...
+# Subtest: blocked toolmakers release their job and preserve paid work until movement recovers
+ok 20 - blocked toolmakers release their job and preserve paid work until movement recovers
+  ---
+  duration_ms: 384.394667
+  type: 'test'
+  ...
+# (node:51352) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: scheduled raid dispatch preserves finite IDs, pays supplies and physically approaches the reported store
+ok 21 - scheduled raid dispatch preserves finite IDs, pays supplies and physically approaches the reported store
+  ---
+  duration_ms: 3243.243084
+  type: 'test'
+  ...
+# Subtest: a scheduler cannot create a party or free provisions without a report, available second guard and paid stocks
+ok 22 - a scheduler cannot create a party or free provisions without a report, available second guard and paid stocks
+  ---
+  duration_ms: 5699.3705
+  type: 'test'
+  ...
+# Subtest: quiet conflict, stale reports and unavailable native origin never fall back to a shore spawn
+ok 23 - quiet conflict, stale reports and unavailable native origin never fall back to a shore spawn
+  ---
+  duration_ms: 4083.389417
+  type: 'test'
+  ...
+# Subtest: ordinary world ticks keep a finite campaign active outbound and at work, then finish it without removing returning people
+ok 24 - ordinary world ticks keep a finite campaign active outbound and at work, then finish it without removing returning people
+  ---
+  duration_ms: 1807.286
+  type: 'test'
+  ...
+# Subtest: an obsolete remembered store causes a real search and return, never phantom loot or replacement people
+ok 25 - an obsolete remembered store causes a real search and return, never phantom loot or replacement people
+  ---
+  duration_ms: 2003.241458
+  type: 'test'
+  ...
+# Subtest: raid withdrawal records its first actual injury, local opposition, deadline or carried-loot cause exactly once
+ok 26 - raid withdrawal records its first actual injury, local opposition, deadline or carried-loot cause exactly once
+  ---
+  duration_ms: 5841.186416
+  type: 'test'
+  ...
+# Subtest: finite outward deadline or missing food/water records one first-cause decision before generic raid handling
+ok 27 - finite outward deadline or missing food/water records one first-cause decision before generic raid handling
+  ---
+  duration_ms: 5726.928833
+  type: 'test'
+  ...
+# (node:51365) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 28 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.519083
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 29 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 84.11425
+  type: 'test'
+  ...
+# (node:51366) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: town hall mass raid sends armed adults without selection and leaves unarmed workers alone
+ok 30 - town hall mass raid sends armed adults without selection and leaves unarmed workers alone
+  ---
+  duration_ms: 655.640375
+  type: 'test'
+  ...
+# Subtest: loaded militia unload real cargo before marching, including across a save
+ok 31 - loaded militia unload real cargo before marching, including across a save
+  ---
+  duration_ms: 987.228
+  type: 'test'
+  ...
+# Subtest: armed traders keep their borrowed weapon when explicitly dispatched in a mass raid
+ok 32 - armed traders keep their borrowed weapon when explicitly dispatched in a mass raid
+  ---
+  duration_ms: 469.009083
+  type: 'test'
+  ...
+# Subtest: completed offensive raid returns militia and weapons without a stand-down click
+ok 33 - completed offensive raid returns militia and weapons without a stand-down click
+  ---
+  duration_ms: 429.478125
+  type: 'test'
+  ...
+# Subtest: pre-armed defenders automatically return to work when the local alarm ends
+ok 34 - pre-armed defenders automatically return to work when the local alarm ends
+  ---
+  duration_ms: 526.070375
+  type: 'test'
+  ...
+# Subtest: a finished sea raid stands down unused local reserves but preserves an offensive raid
+ok 35 - a finished sea raid stands down unused local reserves but preserves an offensive raid
+  ---
+  duration_ms: 523.624542
+  type: 'test'
+  ...
+# Subtest: peace cancels pending loaded mass raids and explicit new orders cancel automatic return
+ok 36 - peace cancels pending loaded mass raids and explicit new orders cancel automatic return
+  ---
+  duration_ms: 391.166083
+  type: 'test'
+  ...
+# {"kind":"copper","team":0,"pick":{"id":"stonePick","left":418.6000000000001},"oreRemoved":2,"cargo":0,"stock":2}
+# {"kind":"iron","team":1,"pick":{"id":"stonePick","left":419.20000000000005},"oreRemoved":2,"cargo":0,"stock":2}
+# (node:51382) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 37 - team 0 copper: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 9612.902
+  type: 'test'
+  ...
+# Subtest: team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+ok 38 - team 1 iron: native ore miner physically draws and wears one pick from own stock, with finite ore and strict reload
+  ---
+  duration_ms: 7740.106041
+  type: 'test'
+  ...
+# Subtest: only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+ok 39 - only actual hard mineral nodes qualify; the stone hand-mining penalty is unchanged and other gathering unaffected
+  ---
+  duration_ms: 0.145584
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 40 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 524.238292
+  type: 'test'
+  ...
+# (node:51444) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked miner can resume completed distant quarry after unloading at home
+ok 41 - locked miner can resume completed distant quarry after unloading at home
+  ---
+  duration_ms: 688.21875
+  type: 'test'
+  ...
+# Subtest: unfinished or enemy quarry never opens distant routine labor range
+ok 42 - unfinished or enemy quarry never opens distant routine labor range
+  ---
+  duration_ms: 946.093792
+  type: 'test'
+  ...
+# Subtest: distant quarry miner physically delivers and starts a second excavation trip without another order
+ok 43 - distant quarry miner physically delivers and starts a second excavation trip without another order
+  ---
+  duration_ms: 610.506084
+  type: 'test'
+  ...
+# Subtest: distant workplace exception keeps actual enemy-danger and route checks
+ok 44 - distant workplace exception keeps actual enemy-danger and route checks
+  ---
+  duration_ms: 953.783541
+  type: 'test'
+  ...
+# (node:51447) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a raiding band comes all the way in, strikes, and only then goes home
+ok 45 - a raiding band comes all the way in, strikes, and only then goes home
+  ---
+  duration_ms: 9695.566375
+  type: 'test'
+  ...
+# Subtest: a band on its way out is never taken away while it can be seen
+ok 46 - a band on its way out is never taken away while it can be seen
+  ---
+  duration_ms: 423.519208
+  type: 'test'
+  ...
+# Subtest: people stand by default; alone against a warband they run; children never fight
+ok 47 - people stand by default; alone against a warband they run; children never fight
+  ---
+  duration_ms: 588.800917
+  type: 'test'
+  ...
+# Subtest: in a real raid villagers without weapons fight with the tools they hold
+ok 48 - in a real raid villagers without weapons fight with the tools they hold
+  ---
+  duration_ms: 3188.596792
+  type: 'test'
+  ...
+# Subtest: someone with an axe in hand stands against a boar; with empty hands they run; two peoples alike
+ok 49 - someone with an axe in hand stands against a boar; with empty hands they run; two peoples alike
+  ---
+  duration_ms: 3173.067291
+  type: 'test'
+  ...
+# Subtest: a war band inside the village splits up: torches on roofs, riders through and out, and others fight
+ok 50 - a war band inside the village splits up: torches on roofs, riders through and out, and others fight
+  ---
+  duration_ms: 3090.439291
+  type: 'test'
+  ...
+# Subtest: a small village is mostly visited by thieves, who take food and leave its people alive
+ok 51 - a small village is mostly visited by thieves, who take food and leave its people alive
+  ---
+  duration_ms: 2597.475958
+  type: 'test'
+  ...
+# Subtest: retained nested graphics, music and license files share immutable release bytes without copying saves
+ok 52 - retained nested graphics, music and license files share immutable release bytes without copying saves
+  ---
+  duration_ms: 4.377209
+  type: 'test'
+  ...
+# Subtest: fresh files with the same name are preserved and a first release needs no predecessor
+ok 53 - fresh files with the same name are preserved and a first release needs no predecessor
+  ---
+  duration_ms: 1.745875
+  type: 'test'
+  ...
+# Subtest: actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+ok 54 - actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+  ---
+  duration_ms: 519.238292
+  type: 'test'
+  ...
+# (node:51453) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: slot info reads header facts and tolerates junk
+ok 55 - slot info reads header facts and tolerates junk
+  ---
+  duration_ms: 2.108125
+  type: 'test'
+  ...
+# Subtest: age text is plain language
+ok 56 - age text is plain language
+  ---
+  duration_ms: 0.121375
+  type: 'test'
+  ...
+# Subtest: autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+ok 57 - autosave line: fallback is a slower save, a failed commit is bad, test lab is explained
+  ---
+  duration_ms: 0.213208
+  type: 'test'
+  ...
+# Subtest: menu view renders slots, health line and the terrain promise
+ok 58 - menu view renders slots, health line and the terrain promise
+  ---
+  duration_ms: 1927.521917
+  type: 'test'
+  ...
+# Subtest: save slots show the in-game year and living home residents read from the stored copy
+ok 59 - save slots show the in-game year and living home residents read from the stored copy
+  ---
+  duration_ms: 0.874833
+  type: 'test'
+  ...
+# player closed after 680 s {"total":58,"natural":0,"built":58,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1}
+# rival closed after 205 s {"total":62,"natural":0,"built":62,"sites":0,"open":0,"gates":2,"gatesBuilt":2,"closed":1,"contiguous":1}
+# player towers 2 stone 71 huts outside 14 of them walled in 0 -> 14
+# rival towers 2 stone 77 huts outside 14 of them walled in 0 -> 14
+# player pieces raised in 240 s 10 then closed {"total":64,"natural":1,"built":63,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1} hands fetched from the main town 2
+# rival pieces raised in 240 s 37 then closed {"total":54,"natural":0,"built":54,"sites":0,"open":0,"gates":2,"gatesBuilt":2,"closed":1,"contiguous":1} hands fetched from the main town 0
+# raiders inside after 39.5 s; sections lost 1 places struck 5
+# a rival army inside after 14.25 s; sections lost 1 places struck 1
+# (node:51455) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 60 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 60953.883042
+  type: 'test'
+  ...
+# Subtest: rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 61 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 12095.080917
+  type: 'test'
+  ...
+# Subtest: no wall while food is short, none without a reason, and an open wall site never holds up homes
+ok 62 - no wall while food is short, none without a reason, and an open wall site never holds up homes
+  ---
+  duration_ms: 688.133
+  type: 'test'
+  ...
+# Subtest: two neighbouring sections never claim the same tree, so the game can always be saved and opened
+ok 63 - two neighbouring sections never claim the same tree, so the game can always be saved and opened
+  ---
+  duration_ms: 1188.539875
+  type: 'test'
+  ...
+# Subtest: later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 64 - later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 1142.399041
+  type: 'test'
+  ...
+# Subtest: later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 65 - later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 954.1075
+  type: 'test'
+  ...
+# Subtest: daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+ok 66 - daughter: a raided second town of the player walls itself with its own people, the quiet main town does not
+  ---
+  duration_ms: 11409.097375
+  type: 'test'
+  ...
+# Subtest: daughter: a raided second town of the rival walls itself with its own people, the quiet main town does not
+ok 67 - daughter: a raided second town of the rival walls itself with its own people, the quiet main town does not
+  ---
+  duration_ms: 11431.521416
+  type: 'test'
+  ...
+# Subtest: siege: raiders sent at the hall break one way in through a finished wall
+ok 68 - siege: raiders sent at the hall break one way in through a finished wall
+  ---
+  duration_ms: 1714.264167
+  type: 'test'
+  ...
+# Subtest: siege: a rival army sent at the hall break one way in through a finished wall
+ok 69 - siege: a rival army sent at the hall break one way in through a finished wall
+  ---
+  duration_ms: 1401.716
+  type: 'test'
+  ...
+# Subtest: herders of a walled people drive the herd out through a gate and come home at night
+ok 70 - herders of a walled people drive the herd out through a gate and come home at night
+  ---
+  duration_ms: 1692.353417
+  type: 'test'
+  ...
+# (node:51471) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+ok 71 - a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+  ---
+  duration_ms: 3304.840708
+  type: 'test'
+  ...
+# Subtest: legacy, transport, unsafe and disconnected trees retain the ordinary approach
+ok 72 - legacy, transport, unsafe and disconnected trees retain the ordinary approach
+  ---
+  duration_ms: 0.208125
+  type: 'test'
+  ...
+# (node:51477) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the release switch waits for a real save, pauses during it and leaves a failed save open
+ok 73 - the release switch waits for a real save, pauses during it and leaves a failed save open
+  ---
+  duration_ms: 0.540625
+  type: 'test'
+  ...
+# Subtest: one confirmed update restores the same world, clock, pause, 8x and camera only once
+ok 74 - one confirmed update restores the same world, clock, pause, 8x and camera only once
+  ---
+  duration_ms: 1.518542
+  type: 'test'
+  ...
+# Subtest: the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+ok 75 - the actual update barrier awaits long writes, blocks reload on pending, stale or failed storage, and keeps the protected copy
+  ---
+  duration_ms: 16.632625
+  type: 'test'
+  ...
+# Subtest: only a fresh bookmark for the exact campaign or lab may bypass the title
+ok 76 - only a fresh bookmark for the exact campaign or lab may bypass the title
+  ---
+  duration_ms: 1.37075
+  type: 'test'
+  ...
+# Subtest: only a Lab-aware checkpoint and restore pair can switch a running test
+ok 77 - only a Lab-aware checkpoint and restore pair can switch a running test
+  ---
+  duration_ms: 0.170416
+  type: 'test'
+  ...
+# (node:51480) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: terrain at the same seed and tick must match before restoring either camera or speed
+ok 78 - terrain at the same seed and tick must match before restoring either camera or speed
+  ---
+  duration_ms: 6.788291
+  type: 'test'
+  ...
+# Subtest: restore height and pitch, ignore seasonal water and refuse damaged update metadata
+ok 79 - restore height and pitch, ignore seasonal water and refuse damaged update metadata
+  ---
+  duration_ms: 0.56625
+  type: 'test'
+  ...
+# (node:51481) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: clearing debris preserves untouched workshop goods until a worker carries them out
+ok 80 - clearing debris preserves untouched workshop goods until a worker carries them out
+  ---
+  duration_ms: 10166.051
+  type: 'test'
+  ...
+# Subtest: a worker walks to a known workshop wreck and delivers its stock once after reload
+ok 81 - a worker walks to a known workshop wreck and delivers its stock once after reload
+  ---
+  duration_ms: 8435.587584
+  type: 'test'
+  ...
+# Subtest: a matching ruin reports goods but a loaded worker, cleared site or orphan cannot move them
+ok 82 - a matching ruin reports goods but a loaded worker, cleared site or orphan cannot move them
+  ---
+  duration_ms: 5274.91375
+  type: 'test'
+  ...
+1..82
+# tests 82
+# suites 0
+# pass 82
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 144350.992833
+exit 0

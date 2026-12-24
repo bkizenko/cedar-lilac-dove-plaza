@@ -1,0 +1,24 @@
+elapsed 6592.133875 {
+  path: { calls: 794, ms: 1330.9361689999996 },
+  steer: { calls: 15376, ms: 1989.1233259998644 },
+  canStep: { calls: 410918, ms: 326.98979900026825 },
+  walkable: { calls: 12444, ms: 11.969901999975264 },
+  interactionSpot: { calls: 0, ms: 0 },
+  travelSpeed: { calls: 10854, ms: 61.802940999972634 }
+}
+requests by budget { '24000': 707, '96000': 87 }
+null 208
+794 { hits: 41, resumes: 104, searches: 1015, entries: 77, cells: 4673 } {
+  built: 7,
+  hits: 98,
+  misses: 787,
+  evicted: 0,
+  buildMs: 26.866749000002528,
+  reused: 0
+}
+9 [{"k":"gather","calls":673,"ms":1255.443624000006,"fails":195},{"k":"explorefood","calls":46,"ms":70.9813339999946,"fails":9},{"k":"hold","calls":20,"ms":2.695248999998512,"fails":0},{"k":"attackfood","calls":2,"ms":0.7356250000011642,"fails":0},{"k":"attack","calls":17,"ms":0.380790999995952,"fails":0},{"k":"return","calls":18,"ms":0.3068349999994098,"fails":0},{"k":"movefood","calls":7,"ms":0.21329200000036508,"fails":4},{"k":"move","calls":9,"ms":0.15008500000476488,"fails":0},{"k":"build","calls":2,"ms":0.02933399999892572,"fails":0}]
+5 [{"k":"true/24000/fail","calls":114,"ms":502.6042089999928,"fails":114},{"k":"false/24000/fail","calls":94,"ms":388.1032890000124,"fails":94},{"k":"true/24000/path","calls":479,"ms":218.38404599999194,"fails":0},{"k":"true/96000/path","calls":87,"ms":146.84312299999965,"fails":0},{"k":"false/24000/path","calls":20,"ms":75.0015020000028,"fails":0}]
+569 [{"k":"173894:168169","calls":8,"ms":39.24712500000169,"fails":8},{"k":"137507:149966","calls":9,"ms":29.296250999997937,"fails":6},{"k":"141656:149444","calls":6,"ms":21.28450100000009,"fails":4},{"k":"138544:149966","calls":6,"ms":18.415666999999303,"fails":4},{"k":"135431:145819","calls":4,"ms":16.916916999998648,"fails":2},{"k":"142174:146864","calls":5,"ms":16.63183300000128,"fails":4},{"k":"142171:152046","calls":3,"ms":16.142250000000786,"fails":2},{"k":"144242:153088","calls":3,"ms":15.821666000001642,"fails":2},{"k":"144758:146864","calls":3,"ms":15.581250999999611,"fails":2},{"k":"133874:147887","calls":4,"ms":15.391625000000204,"fails":2}]
+(node:48924) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

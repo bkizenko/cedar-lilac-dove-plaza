@@ -1,0 +1,37 @@
+node_modules/.bin/eslint scripts/engine-worker-lifecycle.test.mjs && HW_LOCAL_RELEASE=2026-12-24T01-00-00-000Z HW_LOCAL_STATIC=.play/update-dec24/client node scripts/with-app-env.mjs ./node_modules/.bin/vite build --config vite.local.config.mjs && mkdir -p .play/update-dec24/smoke/static && cp .play/update-dec24/client/local-play.html .play/update-dec24/smoke/static/index.html && node scripts/bundle-smoke.mjs .play/update-dec24/smoke
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 2966 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/update-dec24/client/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/update-dec24/client/assets/autosave.worker-CRAaD-P6.js    3,372.02 kB
+.play/update-dec24/client/assets/simulation.worker-BPKPxF4x.js  3,704.20 kB
+.play/update-dec24/client/assets/local-play-8jSHFOp4.css          261.01 kB │ gzip:    49.97 kB
+.play/update-dec24/client/assets/saveStore-DdfEiIc-.js             23.16 kB │ gzip:     8.92 kB
+.play/update-dec24/client/assets/engine-DH5LhHb0.js             1,048.16 kB │ gzip:   352.60 kB
+.play/update-dec24/client/assets/local-play-Du9VuUdP.js         6,391.06 kB │ gzip: 2,029.22 kB
+
+✓ built in 4.36s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 75% of 4.3s inside plugin hooks (3.2s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (30%, 1.3s, 38 calls)
+Those rows are 30% of the build; the rest of the 75% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (38 calls)
+  - vite:css-post renderChunk (3 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: .play/update-dec24/smoke
+  entries: local-play-Du9VuUdP.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BPKPxF4x.js: ok
+  worker autosave.worker-CRAaD-P6.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+exit 0

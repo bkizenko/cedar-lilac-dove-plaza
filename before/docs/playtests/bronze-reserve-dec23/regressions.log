@@ -1,0 +1,16 @@
+✔ tin ore is smelted to ingots, alloyed with real copper into bronze and cast into blades, conserving every unit (12695.471448ms)
+✔ the Bronze Age gates every bronze recipe (2134.963745ms)
+✔ bronze-edged blades arm first, hit harder than plain blades and show in the stock line (615.990471ms)
+✔ tin is a regional good: only lode societies cut ore, from real food, and it trades as a bulk good (2243.187641ms)
+{"counts":{"smeltTin":1,"smeltCopper":2,"castBronze":2,"castBronzeBlades":1},"time":479.9999999999813,"blades":2}
+✔ a Bronze blade reserve pays for both metals and two casts, survives reload and stops at target (27004.237357ms)
+✔ a copper prerequisite respects adoption and leaves the order and unused materials intact (8445.157116ms)
+✔ a 100 charcoal reserve counts finished and staged goods and survives a review (5505.443477ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75435.132334

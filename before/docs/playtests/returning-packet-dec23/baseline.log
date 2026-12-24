@@ -1,0 +1,28 @@
+✖ after a site-only handover, the returning maker keeps the goods when no cache is reachable (4510.122719ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6985.033996
+
+✖ failing tests:
+
+test at scripts/production-no-cache.test.mjs:22:1
+✖ after a site-only handover, the returning maker keeps the goods when no cache is reachable (4510.122719ms)
+  AssertionError [ERR_ASSERTION]: the returning load cannot enter another team’s workshop buffer
+  
+  3 !== 0
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-return/scripts/production-no-cache.test.mjs:61:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

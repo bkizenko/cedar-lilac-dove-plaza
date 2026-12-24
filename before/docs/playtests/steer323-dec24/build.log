@@ -1,0 +1,40 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3028 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/steer323/static/local-play.html                           1.55 kB │ gzip:     0.82 kB
+.play/steer323/static/assets/autosave.worker-BUIwRAHO.js    3,555.45 kB
+.play/steer323/static/assets/simulation.worker-DvRuDMqg.js  3,901.05 kB
+.play/steer323/static/assets/local-play-CduYDZIk.css          272.56 kB │ gzip:    52.27 kB
+.play/steer323/static/assets/saveStore-ClB3m_dl.js             23.21 kB │ gzip:     8.95 kB
+.play/steer323/static/assets/engine-B1kPF6HD.js             1,060.54 kB │ gzip:   356.56 kB
+.play/steer323/static/assets/local-play-AAzuew6-.js         6,605.72 kB │ gzip: 2,106.32 kB
+
+✓ built in 6.68s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 76% of 6.7s inside plugin hooks (5.1s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vite:prepare-out-dir renderStart (17%, 1.1s, 1 call)
+Those rows are 17% of the build; the rest of the 76% is below.
+Not measurable — 4 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - @tailwindcss/vite:generate:build transform (41 calls)
+  - vite:css-post renderChunk (3 calls)
+  … and 1 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/steer323
+  entries: local-play-AAzuew6-.js
+  main realm: 3 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DvRuDMqg.js: ok
+  worker autosave.worker-BUIwRAHO.js: ok
+bundle-smoke OK: 5 chunk(s) evaluated without a load-time exception.
+exit 0

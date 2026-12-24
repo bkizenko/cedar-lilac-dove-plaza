@@ -1,0 +1,7 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(url.endsWith('/src/game/routeProgress.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./route.ts',import.meta.url),'utf8')};
+ if(url.endsWith('/src/game/navigation.ts'))return {format:'module-typescript',shortCircuit:true,source:readFileSync(new URL('./base.ts',import.meta.url),'utf8')};
+ return next(url,context);
+}});

@@ -1,0 +1,19 @@
+strict replay {"time":3.800000000000002,"type":"worker","militia":false,"job":"wood","lock":true,"order":"idle","reason":"Stood down — returning to village work","x":-41.37962910598548,"z":220.6691422675109,"hp":48,"weapon":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (4868.353181ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (1553.870086ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+hunter wave 1 {"t":11.299999999999976,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.092985179964305,"z":35.727158843289715,"hp":35.867763191360886,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+hunter wave 2 {"t":12.499999999999972,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":6.118844341141466,"z":35.589725876522465,"hp":23.98269815791224,"carry":0,"wood":0,"spears":1,"reason":"Stood down — returning to village work"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"No known reachable work — explore for resources or build an outpost"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (1987.264853ms)
+✔ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (766.263138ms)
+✔ designated patrol remains armed after actual sea campaign ends (672.375634ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (724.828607ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14338.962764

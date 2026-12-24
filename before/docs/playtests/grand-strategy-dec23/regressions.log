@@ -1,0 +1,21 @@
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":68.267,"people":6,"food":78.014,"water":"45.577","deaths":0}
+{"seed":5,"year":0,"sample":"resume","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":221.867,"people":7,"food":131.046,"water":"39.087","deaths":0}
+[hearthwild save] rejected: validSettlementDemographics
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":238.933,"people":7,"food":101.764,"water":"38.268","deaths":0}
+✔ checkpoint RNG matches native sequence and can resume exactly (1.232442ms)
+✔ witness counts native births, observed departures and deaths separately, with no duplicate loss rows (2.239473ms)
+✔ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (16440.498231ms)
+✔ witness keeps real ruler resolutions, not rejected alternatives, and links a later invasion across reloads (1.40067ms)
+✔ strict checkpoint rejects malformed optional telemetry before lenient load and retains rejected raw evidence (2960.768661ms)
+✔ yearly witness really restores checkpoint and advances a new native game (12027.435103ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33470.426327

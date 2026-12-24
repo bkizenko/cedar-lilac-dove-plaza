@@ -1,0 +1,257 @@
+TAP version 13
+# (node:45672) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the flat arena offers every headless weapon and both sides can form independently
+ok 1 - the flat arena offers every headless weapon and both sides can form independently
+  ---
+  duration_ms: 942.291625
+  type: 'test'
+  ...
+# Subtest: live fighters move, fire, break and stop without advancing a village
+ok 2 - live fighters move, fire, break and stop without advancing a village
+  ---
+  duration_ms: 1766.350042
+  type: 'test'
+  ...
+# Subtest: a rout ends the fight, and the time limit stops a stalemate
+ok 3 - a rout ends the fight, and the time limit stops a stalemate
+  ---
+  duration_ms: 1127.542875
+  type: 'test'
+  ...
+# (node:45673) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: counters are strong, bounded and say why
+ok 4 - counters are strong, bounded and say why
+  ---
+  duration_ms: 1.323625
+  type: 'test'
+  ...
+# Subtest: equal cost: the right soldier wins, and nobody fights to the last man
+ok 5 - equal cost: the right soldier wins, and nobody fights to the last man
+  ---
+  duration_ms: 1990.35725
+  type: 'test'
+  ...
+# Subtest: a beaten group breaks, runs for home and rallies there
+ok 6 - a beaten group breaks, runs for home and rallies there
+  ---
+  duration_ms: 42.94425
+  type: 'test'
+  ...
+# Subtest: nerve falls to losses and a dead leader, and holds better at home
+ok 7 - nerve falls to losses and a dead leader, and holds better at home
+  ---
+  duration_ms: 13.913083
+  type: 'test'
+  ...
+# Subtest: the player falls back on order: at once, out of the fight, home, and then waits
+ok 8 - the player falls back on order: at once, out of the fight, home, and then waits
+  ---
+  duration_ms: 56.713708
+  type: 'test'
+  ...
+# Subtest: a rival band turns back from bad odds before contact and commits when they are good
+ok 9 - a rival band turns back from bad odds before contact and commits when they are good
+  ---
+  duration_ms: 77.656125
+  type: 'test'
+  ...
+# Subtest: one rule for every people: swapping sides mirrors the result
+ok 10 - one rule for every people: swapping sides mirrors the result
+  ---
+  duration_ms: 33.799458
+  type: 'test'
+  ...
+# Subtest: forty people step off together and a posted fighter answers a blow
+ok 11 - forty people step off together and a posted fighter answers a blow
+  ---
+  duration_ms: 80.375666
+  type: 'test'
+  ...
+# Subtest: a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+ok 12 - a caught runner may surrender; a steady soldier may not; saved battle facts are checked
+  ---
+  duration_ms: 1.878417
+  type: 'test'
+  ...
+# Subtest: a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+ok 13 - a work tool is a poor weapon: better than fists, by tool, metal and practice, and it wears
+  ---
+  duration_ms: 3.160375
+  type: 'test'
+  ...
+# Subtest: a mixed company marches in its formation and arrives in it
+ok 14 - a mixed company marches in its formation and arrives in it
+  ---
+  duration_ms: 135.873166
+  type: 'test'
+  ...
+# Subtest: a rival host changes to the ranks that suit the enemy it meets
+ok 15 - a rival host changes to the ranks that suit the enemy it meets
+  ---
+  duration_ms: 20.790542
+  type: 'test'
+  ...
+# (node:45675) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: soft counters are bounded, readable and symmetric-free: no matchup is decisive
+ok 16 - soft counters are bounded, readable and symmetric-free: no matchup is decisive
+  ---
+  duration_ms: 4.087625
+  type: 'test'
+  ...
+# Subtest: formation geometry has real spacing without touching collision radii, and is seeded
+ok 17 - formation geometry has real spacing without touching collision radii, and is seeded
+  ---
+  duration_ms: 7.462833
+  type: 'test'
+  ...
+# Subtest: switch off: orders and hits behave exactly as before, and saves gain no keys
+ok 18 - switch off: orders and hits behave exactly as before, and saves gain no keys
+  ---
+  duration_ms: 1563.3675
+  type: 'test'
+  ...
+# Subtest: ordering a group forms it with real spacing, keeps collision radii and survives a save
+ok 19 - ordering a group forms it with real spacing, keeps collision radii and survives a save
+  ---
+  duration_ms: 1730.397333
+  type: 'test'
+  ...
+# Subtest: cohesion follows actual position, commanders raise it, and casualties cost morale
+ok 20 - cohesion follows actual position, commanders raise it, and casualties cost morale
+  ---
+  duration_ms: 2279.908708
+  type: 'test'
+  ...
+# Subtest: hits explain themselves: counters, shield wall and morale all show a reason
+ok 21 - hits explain themselves: counters, shield wall and morale all show a reason
+  ---
+  duration_ms: 549.252792
+  type: 'test'
+  ...
+# Subtest: deterministic skirmish: counters shift the balance but never decide a fight on their own
+ok 22 - deterministic skirmish: counters shift the balance but never decide a fight on their own
+  ---
+  duration_ms: 16661.970166
+  type: 'test'
+  ...
+# Subtest: deterministic skirmish: a shield wall blunts archers, and archers still hurt it
+ok 23 - deterministic skirmish: a shield wall blunts archers, and archers still hurt it
+  ---
+  duration_ms: 1811.514667
+  type: 'test'
+  ...
+# Subtest: invalid doctrine and formation saves are rejected, optional fields stay optional
+ok 24 - invalid doctrine and formation saves are rejected, optional fields stay optional
+  ---
+  duration_ms: 871.522125
+  type: 'test'
+  ...
+# (node:45677) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trained groups form up; untrained workers, raiding parties and groups surprised at night do not
+ok 25 - trained groups form up; untrained workers, raiding parties and groups surprised at night do not
+  ---
+  duration_ms: 3999.792417
+  type: 'test'
+  ...
+# Subtest: issueMove forms up only when allowed, and a raid march passes no formation
+ok 26 - issueMove forms up only when allowed, and a raid march passes no formation
+  ---
+  duration_ms: 1850.481958
+  type: 'test'
+  ...
+# Subtest: engaged armed adults never flee when hurt; only an order withdraws them
+ok 27 - engaged armed adults never flee when hurt; only an order withdraws them
+  ---
+  duration_ms: 1990.178791
+  type: 'test'
+  ...
+# (node:45684) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a request for a new game asks for the New game options page
+ok 28 - a request for a new game asks for the New game options page
+  ---
+  duration_ms: 0.739375
+  type: 'test'
+  ...
+# Subtest: the defeat and victory dialog opens the setup screen and does not restart the world itself
+ok 29 - the defeat and victory dialog opens the setup screen and does not restart the world itself
+  ---
+  duration_ms: 0.247458
+  type: 'test'
+  ...
+# Subtest: New game in the menu opens the setup screen too
+ok 30 - New game in the menu opens the setup screen too
+  ---
+  duration_ms: 0.254333
+  type: 'test'
+  ...
+# Subtest: the app opens the start screen on that request, on the New game page, and a world is only built from its Begin button
+ok 31 - the app opens the start screen on that request, on the New game page, and a world is only built from its Begin button
+  ---
+  duration_ms: 0.291167
+  type: 'test'
+  ...
+# (node:45686) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Attack: at the nearest enemy, then on to the next; a new order ends it
+ok 32 - Attack: at the nearest enemy, then on to the next; a new order ends it
+  ---
+  duration_ms: 1509.477125
+  type: 'test'
+  ...
+# Subtest: Attack on a building goes on through that town
+ok 33 - Attack on a building goes on through that town
+  ---
+  duration_ms: 5820.431916
+  type: 'test'
+  ...
+# Subtest: Guard and Patrol: everyone keeps a post, or walks its round
+ok 34 - Guard and Patrol: everyone keeps a post, or walks its round
+  ---
+  duration_ms: 2904.408333
+  type: 'test'
+  ...
+# Subtest: Drill: they march, change formation and spar, and fight better for it
+ok 35 - Drill: they march, change formation and spar, and fight better for it
+  ---
+  duration_ms: 3355.495084
+  type: 'test'
+  ...
+# Subtest: Fall back: the company goes home
+ok 36 - Fall back: the company goes home
+  ---
+  duration_ms: 1914.316417
+  type: 'test'
+  ...
+# Subtest: Stand down: back to work with arms kept, called up by the horn or by order, Auto leaves them be
+ok 37 - Stand down: back to work with arms kept, called up by the horn or by order, Auto leaves them be
+  ---
+  duration_ms: 3986.625208
+  type: 'test'
+  ...
+# Subtest: Disband: every kind of soldier hands in the kit, becomes a villager, and Auto does not re-arm them
+ok 38 - Disband: every kind of soldier hands in the kit, becomes a villager, and Auto does not re-arm them
+  ---
+  duration_ms: 4682.200959
+  type: 'test'
+  ...
+# Subtest: other peoples drill their idle soldiers by the same rule, and gain by it
+ok 39 - other peoples drill their idle soldiers by the same rule, and gain by it
+  ---
+  duration_ms: 41.76225
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42200.361667
+exit 0

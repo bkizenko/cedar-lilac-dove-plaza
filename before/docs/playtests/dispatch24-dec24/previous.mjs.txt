@@ -1,0 +1,8 @@
+import {registerHooks} from 'node:module';
+import {execFileSync} from 'node:child_process';
+registerHooks({load(url,context,next){
+ for(const file of ['scripts/hunting.test.mjs','src/game/cerealProcessing.ts','src/game/production.ts']){
+  if(url.endsWith('/'+file))return {format:file.endsWith('.ts')?'module-typescript':'module',shortCircuit:true,source:execFileSync('git',['show','10aec6e:'+file],{encoding:'utf8',maxBuffer:2**22})};
+ }
+ return next(url,context);
+}});

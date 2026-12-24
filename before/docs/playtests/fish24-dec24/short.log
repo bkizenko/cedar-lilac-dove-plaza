@@ -1,0 +1,43 @@
+seed -1173128550 starting count 1000
+at 32.533333333333374 wall ms 6664 {"pop":1000,"food":0,"wood":33,"deliveredWood":61,"deliveredFood":271.58,"readyReceived":21.58,"produced":0,"consumed":272.57,"losses":[]}
+time 32.533333333333374 searches 753 jobs 189
+fish {"jobs":25,"sites":24,"served":9,"exit":0,"calls":103,"fail":29,"ms":132,"long":13}
+tree {"jobs":143,"sites":103,"served":62,"exit":0,"calls":420,"fail":125,"ms":491,"long":54}
+at 96.53333333333315 wall ms 21564 {"pop":997,"food":0,"wood":6643,"deliveredWood":8056,"deliveredFood":947.34,"readyReceived":74.34,"produced":4,"consumed":1150.28,"losses":[{"cause":"wildlife","count":1,"at":72.53333333333323},{"cause":"hunger","count":1,"at":75.19999999999989},{"cause":"wildlife","count":1,"at":76.79999999999988}]}
+time 96.53333333333315 searches 3923 jobs 639
+fish {"jobs":282,"sites":145,"served":57,"exit":0,"calls":1123,"fail":99,"ms":790,"long":40}
+tree {"jobs":203,"sites":139,"served":97,"exit":8,"calls":669,"fail":163,"ms":702,"long":63}
+reload 997 96.53333333333315 2051247328
+losses [{"cause":"wildlife","count":1,"at":72.53333333333323},{"cause":"hunger","count":1,"at":75.19999999999989},{"cause":"wildlife","count":1,"at":76.79999999999988}]
+changed goals 25 long paths 11 served 0 ms 404
+(node:52828) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 7 starting count 1000
+at 32.533333333333374 wall ms 7750 {"pop":999,"food":0,"wood":1,"deliveredWood":30,"deliveredFood":207.41,"readyReceived":28.41,"produced":0,"consumed":213.41,"losses":[{"cause":"wildlife","count":1,"at":20.266666666666676}]}
+time 32.533333333333374 searches 991 jobs 341
+fish {"jobs":41,"sites":36,"served":12,"exit":5,"calls":103,"fail":41,"ms":33,"long":13}
+tree {"jobs":273,"sites":171,"served":92,"exit":17,"calls":595,"fail":139,"ms":254,"long":29}
+at 96.53333333333315 wall ms 30534 {"pop":992,"food":0,"wood":6421,"deliveredWood":7106,"deliveredFood":863.01,"readyReceived":56.01,"produced":12,"consumed":1232.97,"losses":[{"cause":"wildlife","count":1,"at":20.266666666666676},{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":81.06666666666653},{"cause":"hunger","count":1,"at":83.19999999999986},{"cause":"hunger","count":1,"at":86.39999999999985},{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":91.73333333333316},{"cause":"wildlife","count":1,"at":96.53333333333315}]}
+time 96.53333333333315 searches 4956 jobs 785
+fish {"jobs":228,"sites":130,"served":54,"exit":16,"calls":971,"fail":241,"ms":827,"long":85}
+tree {"jobs":393,"sites":237,"served":133,"exit":43,"calls":1391,"fail":374,"ms":851,"long":75}
+reload 992 96.53333333333315 3736017472
+losses [{"cause":"wildlife","count":1,"at":20.266666666666676},{"cause":"wildlife","count":1,"at":79.46666666666654},{"cause":"wildlife","count":1,"at":81.06666666666653},{"cause":"hunger","count":1,"at":83.19999999999986},{"cause":"hunger","count":1,"at":86.39999999999985},{"cause":"wildlife","count":1,"at":86.93333333333318},{"cause":"hunger","count":1,"at":91.73333333333316},{"cause":"wildlife","count":1,"at":96.53333333333315}]
+changed goals 27 long paths 29 served 0 ms 604
+(node:52888) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+seed 42 starting count 1000
+at 32.533333333333374 wall ms 7608 {"pop":999,"food":0,"wood":0,"deliveredWood":0,"deliveredFood":199.88,"readyReceived":87.88,"produced":0,"consumed":195.88,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333}]}
+time 32.533333333333374 searches 823 jobs 293
+fish {"jobs":35,"sites":29,"served":2,"exit":0,"calls":60,"fail":8,"ms":39,"long":4}
+tree {"jobs":231,"sites":162,"served":62,"exit":0,"calls":411,"fail":46,"ms":159,"long":22}
+at 96.53333333333315 wall ms 25197 {"pop":997,"food":0,"wood":4975,"deliveredWood":5873,"deliveredFood":838.27,"readyReceived":136.27,"produced":0,"consumed":1119.22,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":77.86666666666655},{"cause":"hunger","count":1,"at":89.0666666666665}]}
+time 96.53333333333315 searches 4520 jobs 757
+fish {"jobs":217,"sites":102,"served":46,"exit":0,"calls":738,"fail":120,"ms":578,"long":59}
+tree {"jobs":361,"sites":222,"served":189,"exit":0,"calls":833,"fail":146,"ms":514,"long":70}
+reload 997 96.53333333333315 1984993485
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"hunger","count":1,"at":77.86666666666655},{"cause":"hunger","count":1,"at":89.0666666666665}]
+changed goals 18 long paths 21 served 0 ms 414
+(node:52916) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

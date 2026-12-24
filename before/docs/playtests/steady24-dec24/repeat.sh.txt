@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+for version in changed original original changed; do
+  if [ "$version" = original ]; then
+    node --experimental-strip-types --import ./scripts/game-loader.mjs --import ./.play/steady24/frozen.mjs .play/steady24/bench.mjs old
+  else
+    node --experimental-strip-types --import ./scripts/game-loader.mjs .play/steady24/bench.mjs new
+  fi
+done
+cmp .play/steady24/old.trace .play/steady24/new.trace
+cmp .play/steady24/old.json .play/steady24/new.json
+cmp .play/steady24/old.json .play/steady24/original.json
+echo 'Traces and saves agree'

@@ -1,0 +1,332 @@
+TAP version 13
+# (node:2769) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+ok 1 - direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+  ---
+  duration_ms: 919.297042
+  type: 'test'
+  ...
+# Subtest: audit runs once per second, reconstructs real orders, and changes no serialized state
+ok 2 - audit runs once per second, reconstructs real orders, and changes no serialized state
+  ---
+  duration_ms: 556.011
+  type: 'test'
+  ...
+# Subtest: pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+ok 3 - pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+  ---
+  duration_ms: 537.377959
+  type: 'test'
+  ...
+# Subtest: completion releases every actual builder with no invented building slot limit
+ok 4 - completion releases every actual builder with no invented building slot limit
+  ---
+  duration_ms: 538.07125
+  type: 'test'
+  ...
+# Subtest: save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+ok 5 - save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+  ---
+  duration_ms: 872.437417
+  type: 'test'
+  ...
+# Subtest: existing other shared work retains ownership and prevents a second executor
+ok 6 - existing other shared work retains ownership and prevents a second executor
+  ---
+  duration_ms: 647.764666
+  type: 'test'
+  ...
+# Subtest: actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+ok 7 - actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+  ---
+  duration_ms: 1869.569666
+  type: 'test'
+  ...
+# (node:2770) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 8 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1852.050625
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 9 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 1757.063292
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 10 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1658.461875
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 11 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1357.895084
+  type: 'test'
+  ...
+# (node:2771) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food guard engages below 600 s, holds until 900 s, then releases
+ok 12 - food guard engages below 600 s, holds until 900 s, then releases
+  ---
+  duration_ms: 1767.126333
+  type: 'test'
+  ...
+# Subtest: held workers skip non-food board work while the guard is active
+ok 13 - held workers skip non-food board work while the guard is active
+  ---
+  duration_ms: 1775.234541
+  type: 'test'
+  ...
+# Subtest: Secure food reserves people never chop logs
+ok 14 - Secure food reserves people never chop logs
+  ---
+  duration_ms: 1768.653708
+  type: 'test'
+  ...
+# Subtest: cereal sheaves and rough grain fold into clean grain; old saves still load
+ok 15 - cereal sheaves and rough grain fold into clean grain; old saves still load
+  ---
+  duration_ms: 2603.984875
+  type: 'test'
+  ...
+# Subtest: efficient stations rank windmill > watermill > stone > hand and oven > hearth
+ok 16 - efficient stations rank windmill > watermill > stone > hand and oven > hearth
+  ---
+  duration_ms: 0.214167
+  type: 'test'
+  ...
+# Subtest: mill and bake buttons queue earlier steps instead of refusing
+ok 17 - mill and bake buttons queue earlier steps instead of refusing
+  ---
+  duration_ms: 1314.624292
+  type: 'test'
+  ...
+# Subtest: bread needs only flour, water and fuel
+ok 18 - bread needs only flour, water and fuel
+  ---
+  duration_ms: 0.868375
+  type: 'test'
+  ...
+# (node:2797) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 19 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 1767.627708
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 20 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 1881.431083
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 21 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 1741.354625
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 22 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 1465.654542
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 23 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 1413.323917
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 24 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1463.8085
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+# (node:2799) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 25 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 6912.88
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 26 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 1634.771667
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 27 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 8190.12375
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 28 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 5141.54325
+  type: 'test'
+  ...
+# (node:2808) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked miner can resume completed distant quarry after unloading at home
+ok 29 - locked miner can resume completed distant quarry after unloading at home
+  ---
+  duration_ms: 831.595375
+  type: 'test'
+  ...
+# Subtest: unfinished or enemy quarry never opens distant routine labor range
+ok 30 - unfinished or enemy quarry never opens distant routine labor range
+  ---
+  duration_ms: 1134.50675
+  type: 'test'
+  ...
+# Subtest: distant quarry miner physically delivers and starts a second excavation trip without another order
+ok 31 - distant quarry miner physically delivers and starts a second excavation trip without another order
+  ---
+  duration_ms: 639.869625
+  type: 'test'
+  ...
+# Subtest: distant workplace exception keeps actual enemy-danger and route checks
+ok 32 - distant workplace exception keeps actual enemy-danger and route checks
+  ---
+  duration_ms: 938.784041
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:2809) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 33 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 0.839167
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 34 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 857.234125
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 35 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 1145.743166
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+ok 36 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 2790.011792
+  type: 'test'
+  ...
+# Subtest: a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+ok 37 - a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+  ---
+  duration_ms: 670.491375
+  type: 'test'
+  ...
+# Subtest: Auto waits through a meal shortage while a direct quarry order still works
+ok 38 - Auto waits through a meal shortage while a direct quarry order still works
+  ---
+  duration_ms: 446.771291
+  type: 'test'
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 39 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 494.467083
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 40 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 474.708542
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 41 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 910.932875
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 42 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 0.464375
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 43 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 437.892125
+  type: 'test'
+  ...
+# (node:2812) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+ok 44 - idle carriers resume the same bank and partial fill, then deliver once after a strict reload
+  ---
+  duration_ms: 2609.124916
+  type: 'test'
+  ...
+# Subtest: idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+ok 45 - idle recovery respects paused jobs, other assignments, emergencies, and explicit orders
+  ---
+  duration_ms: 850.252458
+  type: 'test'
+  ...
+# Subtest: the same recovery applies to rival workers and keeps cargo if every drop is blocked
+ok 46 - the same recovery applies to rival workers and keeps cargo if every drop is blocked
+  ---
+  duration_ms: 782.164291
+  type: 'test'
+  ...
+# Subtest: a borrowed spear returns before the same unfinished water trip resumes after reload
+ok 47 - a borrowed spear returns before the same unfinished water trip resumes after reload
+  ---
+  duration_ms: 1554.49425
+  type: 'test'
+  ...
+# Subtest: returning a borrowed spear leaves a previously paused trip paused
+ok 48 - returning a borrowed spear leaves a previously paused trip paused
+  ---
+  duration_ms: 631.710333
+  type: 'test'
+  ...
+# Subtest: a filled vessel unloads once during automatic weapon return
+ok 49 - a filled vessel unloads once during automatic weapon return
+  ---
+  duration_ms: 654.407292
+  type: 'test'
+  ...
+# Subtest: a fresh player assignment after defense still supersedes unfinished water work
+ok 50 - a fresh player assignment after defense still supersedes unfinished water work
+  ---
+  duration_ms: 668.300708
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32180.726333
+exit 0

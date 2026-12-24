@@ -1,0 +1,17 @@
+original 1692 { ms: 1095.026834, cells: 67390, noPath: 154 }
+changed 1692 { ms: 884.2016659999999, cells: 67390, noPath: 154 }
+original [
+  1043, 1111, 1100,
+  1132, 1126, 1072,
+   978, 1106, 1099,
+  1241
+] median 1103 mean 1100.8
+changed [
+   844, 891, 1082,
+  1067, 962,  975,
+   884, 941,  887,
+  1043
+] median 951.5 mean 957.6
+(node:42292) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

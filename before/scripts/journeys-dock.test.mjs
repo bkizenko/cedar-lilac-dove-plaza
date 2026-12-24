@@ -1,0 +1,31 @@
+import {registerHooks} from 'node:module';import {readFileSync} from 'node:fs';import tsxCompiler from 'typescript';
+registerHooks({resolve(specifier,context,next){if(specifier.startsWith('@/')){const url=new URL('../src/'+specifier.slice(2),import.meta.url).href;let last;for(const ext of ['', '.ts', '.tsx']){try{return next(url+ext,context);}catch(e){last=e;}}throw last;}try{return next(specifier,context);}catch(error){if(specifier.startsWith('.')&&!/\.[a-z]+$/.test(specifier)){try{return next(specifier+'.tsx',context);}catch{return next(specifier+'.ts',context);}}throw error;}},load(url,context,next){if(url.endsWith('.css'))return{format:'module',shortCircuit:true,source:''};if(url.endsWith('.tsx'))return{format:'module',shortCircuit:true,source:tsxCompiler.transpileModule(readFileSync(new URL(url),'utf8'),{compilerOptions:{target:tsxCompiler.ScriptTarget.ES2022,module:tsxCompiler.ModuleKind.ESNext,jsx:tsxCompiler.JsxEmit.ReactJSX}}).outputText};return next(url,context);}});
+import test from 'node:test';import assert from 'node:assert/strict';import {createElement as h} from 'react';import {renderToStaticMarkup} from 'react-dom/server';
+const {Game}=await import('../src/game/sim.ts');
+const {ExplorersPanel}=await import('../src/ui/hearth/explorationParties.tsx');
+const {ExpeditionsPanel}=await import('../src/ui/hearth/tradeExpeditions.tsx');
+const {JournalPanel}=await import('../src/ui/hearth/journalPanel.tsx');
+const {dispatchExploration}=await import('../src/game/explorationParties.ts');
+const game=new Game();game.reset(123456,3);game.enterIsland();game.state.units=[];game.state.buildings=[];
+game.state.buildings.push(Object.assign(game.makeBld('townhall',0,-60,0),{build:1}));
+const crew=Array.from({length:9},(_,i)=>Object.assign(game.spawnUnit('worker',6+i,-58,0),{name:'Long Waterside Name '+i}));
+const engine={game,pushHud(){}};
+const draw=panel=>renderToStaticMarkup(h(panel,{engine}));
+test('Journeys views use the real crew, food limit and available equipment without spending on preview',()=>{
+ const tribe=game.tribe(0);Object.assign(tribe,{food:400,blades:0,spears:2,bows:4});
+ const before=[tribe.food,tribe.spears,tribe.bows],html=draw(ExplorersPanel);
+ assert.match(html,/Food limit 72/);assert.match(html,/Long Waterside Name 8/);assert.match(html,/Send out · 3 people/);
+ assert.match(html,/2 spears/);assert.doesNotMatch(html,/3 spears/);assert.match(html,/3 bows/);assert.doesNotMatch(html,/4 bows/);
+ assert.equal((html.match(/type="checkbox"/g)||[]).length,9);assert.deepEqual([tribe.food,tribe.spears,tribe.bows],before);
+ const order={mode:'land',members:crew.slice(0,3).map(u=>u.id),provisions:60,weapon:'spears',weapons:2};
+ const result=dispatchExploration(game,order);assert.ok(result.accepted,result.reason);
+ assert.deepEqual([tribe.food,tribe.spears,tribe.bows],[340,0,4]);assert.match(draw(ExplorersPanel),/Recall/);
+});
+test('trade and journal remain accessible when no town has been discovered',()=>{
+ assert.match(draw(JournalPanel),/role="tabpanel" aria-label="Journal"/);
+ assert.match(draw(ExpeditionsPanel),/role="tabpanel" aria-label="Expeditions"/);
+ const hall=Object.assign(game.makeBld('townhall',65,-60,1),{build:1});game.state.buildings.push(hall);
+ game.tribe(1).alive=true;game.state.observedSettlements=[{version:1,observer:0,owner:1,siteId:hall.id,x:hall.x,z:hall.z,observedAt:game.state.time,witnessId:crew[5].id,active:true}];
+ const html=draw(ExpeditionsPanel);for(const label of ['Destination','Travel','Goods','Amount','Prices'])assert.ok(html.includes(label),label);
+ assert.match(html,/Send 10 wood/);
+});

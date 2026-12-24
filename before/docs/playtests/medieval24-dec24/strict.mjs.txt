@@ -1,0 +1,19 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {encodeGame,decodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+Math.random=seededRandom(1729).next;
+let game=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+const hash=data=>data?createHash('sha256').update(data).digest('hex'):null;
+const info=g=>({seed:g.state.seed,pop:g.popNow(),time:g.state.time,paused:g.state.paused,heights:hash(g.world.heights),water:hash(g.world.waterHeights),landforms:hash(JSON.stringify([g.world.features,g.world.rivers,g.world.waterBodies,g.world.bankTerrain?.tiles]))});
+const initial=info(game);
+assert.equal(initial.pop,323);assert.ok(initial.time>=91802);
+console.log(initial);
+for (let i=0;i<2;i++){
+ const raw=JSON.stringify(encodeGame(game));
+ validateGameSnapshotForWrite(JSON.parse(raw));
+ game=decodeGame(JSON.parse(raw));assert.deepEqual(info(game),initial);
+ assert.deepEqual(game.simulationErrors,[]);
+ console.log('strict write and reload',i+1,'bytes',Buffer.byteLength(raw));
+}

@@ -1,0 +1,20 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/settlement.ts'))return next(url,context);
+ const path=process.argv[2]==='base'?'.play/search24/base.ts':new URL(url);
+ const source=readFileSync(path,'utf8')
+ .replace('    u.workCheckAt = g.state.time + 0.75', '    globalThis.stats?.("due");u.workCheckAt = g.state.time + 0.75')
+ .replace('      const search=u.huntOnly','      globalThis.stats?.("noWork");const search=u.huntOnly')
+ .replace('      for(const e of g.state.units){\n        if(e.team===u.team||!(e.hp>0))continue;', '      globalThis.stats?.("hazardPass");globalThis.entries?.("hazardReads",g.state.units.length);for(const e of g.state.units){\n        if(e.team===u.team||!(e.hp>0))continue;')
+ .replace('    const scanPeople=(danger:boolean)=>{','    const scanPeople=(danger:boolean)=>{globalThis.stats?.(danger?"hazardPass":"onlyParty");globalThis.entries?.(danger?"hazardReads":"unitReads",g.state.units.length);')
+ .replace('        if(!counted){scanPeople(false);counted=true;}','        globalThis.stats?.(counted?"combined":"separate");if(!counted){scanPeople(false);counted=true;}')
+ .replace('        if(!counted)scanPeople(false);','        globalThis.stats?.("fallback");if(!counted)scanPeople(false);')
+ .replace('        const foodSearch=', '        globalThis.stats?.("parties");const foodSearch=')
+ .replace('          if(p.team!==u.team||!(p.hp>0))continue;', '          globalThis.stats?.("unitReads");if(p.team!==u.team||!(p.hp>0))continue;')
+ .replace('        if(foodSearch&&searchers>=','        globalThis.stats?.("party_"+search);if(foodSearch&&searchers>=')
+ .replace('        const destination=u.order===','        globalThis.stats?.("admitted");const destination=u.order===')
+ .replace('        const out=(k:string)=>g.state.units.filter', '        globalThis.stats?.("fallback");const out=(k:string)=>g.state.units.filter')
+ .replace('p=>p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k','p=>(globalThis.stats?.("fallbackReads"),p.team===u.team&&p.hp>0&&p.id!==u.id&&p.order==="explore"&&p.searchJob===k)');
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

@@ -1,0 +1,61 @@
+name: checks
+# Every test file, on this version and on main, side by side. Push to claude/checks to run it.
+# Results go to the branch claude/check-results: what fails here but not on main is ours to fix.
+on:
+  push:
+    branches: [claude/checks]
+permissions:
+  contents: write
+concurrency:
+  group: checks
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [new, main]
+        part: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.side == 'main' && 'main' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Run test files
+        run: |
+          mkdir -p out
+          ls scripts/*.test.mjs | sort | awk -v p=${{ matrix.part }} 'NR%6==p' > files.txt
+          cat > one.sh <<'S'
+          f="$1"; r=$(timeout 150 node --experimental-strip-types --no-warnings --import ./scripts/game-loader.mjs --test "$f" 2>&1); c=$?
+          if [ $c -eq 124 ]; then echo "$(basename $f)	TIMEOUT"; elif [ $c -ne 0 ]; then echo "$r" | grep -E '^not ok' | sed -E "s/^not ok [0-9]+ - //" | while read -r l; do echo "$(basename $f)	$l"; done; echo "$(basename $f)	FAILED"; else echo "$(basename $f)	ok"; fi
+          S
+          xargs -P 4 -I{} bash one.sh {} < files.txt > out/${{ matrix.side }}-${{ matrix.part }}.tsv || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-${{ matrix.side }}-${{ matrix.part }}
+          path: out
+          retention-days: 7
+  report:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: |
+          D="checks-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::8}"; mkdir -p "/tmp/r/$D"
+          cat out/new-*.tsv | sort -u > "/tmp/r/$D/new.tsv"; cat out/main-*.tsv | sort -u > "/tmp/r/$D/main.tsv"
+          comm -23 "/tmp/r/$D/new.tsv" "/tmp/r/$D/main.tsv" | grep -v '	ok$' > "/tmp/r/$D/ours.tsv" || true
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git fetch origin claude/check-results && git checkout -f -B claude/check-results origin/claude/check-results || { git checkout --orphan claude/check-results && git rm -rfq .; }
+          cp -r /tmp/r/* .; git add "$D"; git commit -qm "$D"; git push origin HEAD:claude/check-results

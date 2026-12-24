@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import * as prior from './old.ts';
+import * as current from '../../src/game/flowFields.ts';
+import {mulberry32} from '../../src/game/rng.ts';
+const random=mulberry32(13721);
+const calls=[];
+function scenario(width,kind,n,goalCount){
+ const grid=new Uint8Array(width**2).fill(1);
+ const slopes=kind==='plain'?undefined:new Uint8Array(grid.length);
+ if(slopes)for(let i=0;i<grid.length;i++){
+  slopes[i]=[1,1,1,2,3,4][Math.floor(random()*6)];
+  if(random()<.12)grid[i]=0;
+ }
+ const mid=Math.floor(width/2)*(width+1);
+ const goals=Array.from({length:goalCount},(_,i)=>mid+3*i);
+ for(const k of goals)grid[k]=1;
+ const requests=[];
+ for(let i=0;i<n;i++){
+  const goal=goals[i%goalCount],r=Math.min(width/2-1,1+Math.floor(i/goalCount));
+  let start=goal+Math.round((random()*2-1)*r)*width+Math.round((random()*2-1)*r);
+  if(i>n*.9)start=Math.floor(random()*grid.length);
+  if(start===goal||start>=grid.length)start=goal-1;
+  if(i<n*.9)grid[start]=1;
+  requests.push([start,goal]);
+ }
+ const run=impl=>{
+  const o={};impl.setFlowFieldsEnabled(o,true);
+  const t=performance.now(),out=requests.map(([start,goal])=>impl.flowPath(o,grid,width,start,goal,1,slopes));
+  const ms=performance.now()-t;
+  const {buildMs,...stats}=impl.flowFieldStats(o);
+  return {out,stats,ms,buildMs};
+ };
+ const a=run(prior),b=run(current);
+ assert.deepEqual(b.out,a.out);assert.deepEqual(b.stats,a.stats);
+ calls.push({width,kind,n,goalCount,matched:b.out.length,...b.stats});
+}
+for(let i=0;i<12;i++)scenario(39+i*4,'graded',900,10);
+for(const kind of ['plain','graded'])for(const w of [520,735,1040])scenario(w,kind,1300,3);
+console.log('parity',calls.reduce((n,c)=>n+c.matched,0),calls.reduce((n,c)=>n+c.hits,0),'paths',calls.reduce((n,c)=>n+c.reused,0),'reused');
+console.log(JSON.stringify(calls));
+const width=520,mid=(width+1)*260,grid=new Uint8Array(width*width).fill(1);
+const slope=Uint8Array.from(grid,()=>random()<.15?3:1);
+const starts=Array.from({length:120},()=>mid+Math.round((random()-.5)*130)*width+Math.round((random()-.5)*130));
+function bench(impl){
+ const o={};impl.setFlowFieldsEnabled(o,true);
+ const start=performance.now();
+ const paths=starts.map(s=>impl.flowPath(o,grid,width,s,mid,1,slope));
+ const ms=performance.now()-start;
+ return {paths,ms,build:impl.flowFieldStats(o).buildMs};
+}
+for(let i=0;i<9;i++){
+ const [a,b]=i%2?[bench(prior),bench(current)]:[bench(current),bench(prior)].reverse();
+ assert.deepEqual(a.paths,b.paths);
+ if(i)console.log('pair',i,a.ms.toFixed(3),b.ms.toFixed(3),a.build.toFixed(3),b.build.toFixed(3));
+}

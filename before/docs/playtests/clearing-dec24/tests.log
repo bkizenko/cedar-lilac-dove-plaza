@@ -1,0 +1,489 @@
+TAP version 13
+# (node:36114) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+ok 1 - direct build supersedes tree ownership and preserves cargo, paid progress and explicit order
+  ---
+  duration_ms: 983.15125
+  type: 'test'
+  ...
+# Subtest: audit runs once per second, reconstructs real orders, and changes no serialized state
+ok 2 - audit runs once per second, reconstructs real orders, and changes no serialized state
+  ---
+  duration_ms: 687.827833
+  type: 'test'
+  ...
+# Subtest: pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+ok 3 - pause releases actor without erasing direct intent; resume reacquires and death/cancellation release
+  ---
+  duration_ms: 622.380584
+  type: 'test'
+  ...
+# Subtest: completion releases every actual builder with no invented building slot limit
+ok 4 - completion releases every actual builder with no invented building slot limit
+  ---
+  duration_ms: 565.152041
+  type: 'test'
+  ...
+# Subtest: save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+ok 5 - save/load reconstructs direct cargo-return ownership once without cargo/progress changes
+  ---
+  duration_ms: 1341.336458
+  type: 'test'
+  ...
+# Subtest: existing other shared work retains ownership and prevents a second executor
+ok 6 - existing other shared work retains ownership and prevents a second executor
+  ---
+  duration_ms: 695.49275
+  type: 'test'
+  ...
+# Subtest: actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+ok 7 - actual paid site survives interruption/death and save/load, then a replacement finishes with one material charge
+  ---
+  duration_ms: 2424.400958
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: !obj(q)||u.team!==0||!Array.isArray(q.sites)||q.sites.length<1||q.sites.length>6…
+# [hearthwild save] rejected: b.constructionPriority!==undefined&&(b.team!==0||![0,1,2].includes(b.constructio…
+# (node:36154) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: multiple pending sites reserve no actors until selected, then only one instantaneous job
+ok 8 - multiple pending sites reserve no actors until selected, then only one instantaneous job
+  ---
+  duration_ms: 931.67275
+  type: 'test'
+  ...
+# Subtest: paused or unfundable queue entries stay pending while ready work proceeds without free payment
+ok 9 - paused or unfundable queue entries stay pending while ready work proceeds without free payment
+  ---
+  duration_ms: 706.972125
+  type: 'test'
+  ...
+# Subtest: player priority then village focus then explicit list order select the next site
+ok 10 - player priority then village focus then explicit list order select the next site
+  ---
+  duration_ms: 1206.947875
+  type: 'test'
+  ...
+# Subtest: pause, resume, reorder and removal preserve paid projects and pending intent
+ok 11 - pause, resume, reorder and removal preserve paid projects and pending intent
+  ---
+  duration_ms: 588.169875
+  type: 'test'
+  ...
+# Subtest: two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+ok 12 - two queued actual paid sites survive explicit interruption/save/load and physically finish with no second charge
+  ---
+  duration_ms: 2705.643458
+  type: 'test'
+  ...
+# Subtest: explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+ok 13 - explicit priorities fund high sites first without discounts and strict optional queues reject malformed data
+  ---
+  duration_ms: 717.6705
+  type: 'test'
+  ...
+# finished after 516 s
+# (node:36178) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a hungry year makes the village sow more, fat years ease it off, never below the least margin
+ok 14 - a hungry year makes the village sow more, fat years ease it off, never below the least margin
+  ---
+  duration_ms: 2625.604959
+  type: 'test'
+  ...
+# Subtest: a forgotten hall plan gets a crew (people 0)
+ok 15 - a forgotten hall plan gets a crew (people 0)
+  ---
+  duration_ms: 2732.728042
+  type: 'test'
+  ...
+# Subtest: a forgotten hall plan gets a crew (people 1)
+ok 16 - a forgotten hall plan gets a crew (people 1)
+  ---
+  duration_ms: 3142.503541
+  type: 'test'
+  ...
+# Subtest: settlers finish their own far hall with Auto off, even after carrying logs home
+ok 17 - settlers finish their own far hall with Auto off, even after carrying logs home
+  ---
+  duration_ms: 4679.9345
+  type: 'test'
+  ...
+# Subtest: a town that has sown grain sets up threshing, then grinding, then an oven, one at a time
+ok 18 - a town that has sown grain sets up threshing, then grinding, then an oven, one at a time
+  ---
+  duration_ms: 2642.6165
+  type: 'test'
+  ...
+# (node:36235) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a rival builder physically clears the paid footprint, delivers logs and resumes the same project
+ok 19 - a rival builder physically clears the paid footprint, delivers logs and resumes the same project
+  ---
+  duration_ms: 2037.762541
+  type: 'test'
+  ...
+# Subtest: standing footprint trees block build progress while unavailable, preserving unrelated goods and woodland
+ok 20 - standing footprint trees block build progress while unavailable, preserving unrelated goods and woodland
+  ---
+  duration_ms: 769.616125
+  type: 'test'
+  ...
+# Subtest: occupied plots pause stump regrowth without deleting nodes and release it after demolition
+ok 21 - occupied plots pause stump regrowth without deleting nodes and release it after demolition
+  ---
+  duration_ms: 590.503541
+  type: 'test'
+  ...
+# (node:36253) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary placement sends a reachable named family once, protects orders, and Undo restores its actual origin
+ok 22 - ordinary placement sends a reachable named family once, protects orders, and Undo restores its actual origin
+  ---
+  duration_ms: 12854.760834
+  type: 'test'
+  ...
+# Subtest: temporarily busy families retry even in a legacy world without charters. Older halls do not recruit
+ok 23 - temporarily busy families retry even in a legacy world without charters. Older halls do not recruit
+  ---
+  duration_ms: 1921.3435
+  type: 'test'
+  ...
+# Subtest: unfunded manual hall charges once. A later charter uses only its chosen crew
+ok 24 - unfunded manual hall charges once. A later charter uses only its chosen crew
+  ---
+  duration_ms: 1491.305791
+  type: 'test'
+  ...
+# Subtest: a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+not ok 25 - a distant surveyed site on native desert terrain is physically built by its new residents with Auto off
+  ---
+  duration_ms: 4273.515916
+  type: 'test'
+  location: '<repo>/scripts/settlements-manual-hall.test.mjs:71:1'
+  failureType: 'testCodeFailure'
+  error: '[["gather","Hunting deer",288],["gather","Working: food",269],["gather","Hunting deer",291]]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/settlements-manual-hall.test.mjs:90:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a manual woodland hall keeps its clearing and party after the charter timeout until the player cancels
+ok 26 - a manual woodland hall keeps its clearing and party after the charter timeout until the player cancels
+  ---
+  duration_ms: 1125.334959
+  type: 'test'
+  ...
+# Subtest: interrupted idle founders resume their own uncleared hall without taking new residents
+not ok 27 - interrupted idle founders resume their own uncleared hall without taking new residents
+  ---
+  duration_ms: 1090.356542
+  type: 'test'
+  location: '<repo>/scripts/settlements-manual-hall.test.mjs:113:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(crew.some(u=>u.buildOrder===hall.id||u.sitePreparationId===hall.id))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/settlements-manual-hall.test.mjs:121:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:36341) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: walkRouteMetres follows the dry route: straight on open ground, a long detour round a river, null when cut off
+ok 28 - walkRouteMetres follows the dry route: straight on open ground, a long detour round a river, null when cut off
+  ---
+  duration_ms: 6152.736375
+  type: 'test'
+  ...
+# Subtest: suggestSite never picks ground across a river when dry ground is on the near bank
+ok 29 - suggestSite never picks ground across a river when dry ground is on the near bank
+  ---
+  duration_ms: 2069.492459
+  type: 'test'
+  ...
+# Subtest: foundHearth refuses a site with no dry route and takes no payment
+ok 30 - foundHearth refuses a site with no dry route and takes no payment
+  ---
+  duration_ms: 2278.000458
+  type: 'test'
+  ...
+# Subtest: a founding that is still clearing long after it was paid is cancelled, refunded, and its people go home
+ok 31 - a founding that is still clearing long after it was paid is cancelled, refunded, and its people go home
+  ---
+  duration_ms: 1704.024042
+  type: 'test'
+  ...
+# (node:36390) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one review reads the sources once, fills the nearest places and respects the crew cap
+ok 32 - one review reads the sources once, fills the nearest places and respects the crew cap
+  ---
+  duration_ms: 1195.596167
+  type: 'test'
+  ...
+# Subtest: a gatherer can switch rocks and a second gatherer still counts their own place only once
+ok 33 - a gatherer can switch rocks and a second gatherer still counts their own place only once
+  ---
+  duration_ms: 945.463084
+  type: 'test'
+  ...
+# Subtest: a forced review in the same tick observes departures, loaded owners and paused queues
+ok 34 - a forced review in the same tick observes departures, loaded owners and paused queues
+  ---
+  duration_ms: 679.220584
+  type: 'test'
+  ...
+# Subtest: when stall recovery clears one unreachable source the same review uses only surviving sources
+ok 35 - when stall recovery clears one unreachable source the same review uses only surviving sources
+  ---
+  duration_ms: 558.513291
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validSitePreparationState
+# [hearthwild save] rejected: validSitePreparationState
+# [hearthwild save] rejected: validSitePreparationState
+# (node:36407) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: real preview and placement reserve same forested hut, ordinary clearers unload and exit before actual solid construction
+ok 36 - real preview and placement reserve same forested hut, ordinary clearers unload and exit before actual solid construction
+  ---
+  duration_ms: 2304.836125
+  type: 'test'
+  ...
+# Subtest: field remains unfinished and unsown until clearing, then becomes available without a second seed payment; regrowth is suppressed
+ok 37 - field remains unfinished and unsown until clearing, then becomes available without a second seed payment; regrowth is suppressed
+  ---
+  duration_ms: 910.719208
+  type: 'test'
+  ...
+# Subtest: paused active site survives save, dead clearer is replaced and cargo is never credited twice
+ok 38 - paused active site survives save, dead clearer is replaced and cargo is never credited twice
+  ---
+  duration_ms: 2189.6505
+  type: 'test'
+  ...
+# Subtest: cancel refunds the exact paid reservation once, keeps all source goods and rejects forged receipts
+ok 39 - cancel refunds the exact paid reservation once, keeps all source goods and rejects forged receipts
+  ---
+  duration_ms: 1195.23725
+  type: 'test'
+  ...
+# Subtest: original hard outcrop, structures, water and unknown footprint remain invalid with no payment or relocation
+ok 40 - original hard outcrop, structures, water and unknown footprint remain invalid with no payment or relocation
+  ---
+  duration_ms: 2612.584625
+  type: 'test'
+  ...
+# Subtest: completed immutable clearing receipt survives actual farm extension and paid hut-to-house upgrade
+ok 41 - completed immutable clearing receipt survives actual farm extension and paid hut-to-house upgrade
+  ---
+  duration_ms: 3185.308375
+  type: 'test'
+  ...
+# Subtest: actual scoped and full handover retains preparation site and resources when worker and plot change ownership separately
+ok 42 - actual scoped and full handover retains preparation site and resources when worker and plot change ownership separately
+  ---
+  duration_ms: 5359.120375
+  type: 'test'
+  ...
+# Subtest: native V18 forested placement uses actual unmodified terrain, survives pending save/reload and completes ordinary clearing/construction
+ok 43 - native V18 forested placement uses actual unmodified terrain, survives pending save/reload and completes ordinary clearing/construction
+  ---
+  duration_ms: 14676.522375
+  type: 'test'
+  ...
+# Subtest: an explicitly paused builder queue is never restarted by automatic site clearing
+ok 44 - an explicitly paused builder queue is never restarted by automatic site clearing
+  ---
+  duration_ms: 708.879291
+  type: 'test'
+  ...
+# (node:36457) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: survey distinguishes observed clearable resources from a substantial original outcrop without erasing any stock
+ok 45 - survey distinguishes observed clearable resources from a substantial original outcrop without erasing any stock
+  ---
+  duration_ms: 861.704
+  type: 'test'
+  ...
+# Subtest: fresh field reservation pays real seeds exactly once and retains an unplanted unfinished field and original resources
+ok 46 - fresh field reservation pays real seeds exactly once and retains an unplanted unfinished field and original resources
+  ---
+  duration_ms: 1.330625
+  type: 'test'
+  ...
+# Subtest: pause, replacement/lost worker, exhausted sources and malformed receipts never duplicate materials or fabricate clearance
+ok 47 - pause, replacement/lost worker, exhausted sources and malformed receipts never duplicate materials or fabricate clearance
+  ---
+  duration_ms: 1.169458
+  type: 'test'
+  ...
+# Subtest: existing buildings, planted crops, hard outcrops and unaffordable sites cannot be charged by the fresh-site helper
+ok 48 - existing buildings, planted crops, hard outcrops and unaffordable sites cannot be charged by the fresh-site helper
+  ---
+  duration_ms: 0.2225
+  type: 'test'
+  ...
+# Subtest: ordinary finite stone executor clears and physically delivers the original stock, without instant clearing or a second seed payment
+ok 49 - ordinary finite stone executor clears and physically delivers the original stock, without instant clearing or a second seed payment
+  ---
+  duration_ms: 130.844084
+  type: 'test'
+  ...
+# Subtest: a paid maker is never stolen for site clearing and a surviving loaded clearer keeps the real goods on release
+ok 50 - a paid maker is never stolen for site clearing and a surviving loaded clearer keeps the real goods on release
+  ---
+  duration_ms: 0.688041
+  type: 'test'
+  ...
+# Subtest: tree preparation reuses the ordinary two-cutter reservation without adding a construction queue owner
+ok 51 - tree preparation reuses the ordinary two-cutter reservation without adding a construction queue owner
+  ---
+  duration_ms: 27.446375
+  type: 'test'
+  ...
+# Subtest: invalid observed source metadata is rejected before any material reservation
+ok 52 - invalid observed source metadata is rejected before any material reservation
+  ---
+  duration_ms: 0.189084
+  type: 'test'
+  ...
+# Subtest: site clearers keep clearing when the stores are already full, so the building can start
+ok 53 - site clearers keep clearing when the stores are already full, so the building can start
+  ---
+  duration_ms: 82.51475
+  type: 'test'
+  ...
+# (node:36472) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+ok 54 - STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+  ---
+  duration_ms: 1063.301125
+  type: 'test'
+  ...
+# Subtest: STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+ok 55 - STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+  ---
+  duration_ms: 930.363167
+  type: 'test'
+  ...
+# Subtest: STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+ok 56 - STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+  ---
+  duration_ms: 0.160375
+  type: 'test'
+  ...
+# Subtest: STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+ok 57 - STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+  ---
+  duration_ms: 531.495791
+  type: 'test'
+  ...
+# player closed after 588 s {"total":58,"natural":0,"built":58,"sites":0,"open":0,"gates":4,"gatesBuilt":4,"closed":1,"contiguous":1}
+# rival closed after 212 s {"total":64,"natural":0,"built":64,"sites":0,"open":0,"gates":2,"gatesBuilt":2,"closed":1,"contiguous":1}
+# player towers 2 stone 71 huts outside 14 of them walled in 0 -> 14
+# rival towers 2 stone 77 huts outside 14 of them walled in 0 -> 14
+# (node:36477) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 58 - player: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 45041.360708
+  type: 'test'
+  ...
+# Subtest: rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+ok 59 - rival: a raided town closes its wall on natural ground; its people pass the gates, raiders do not
+  ---
+  duration_ms: 12417.589042
+  type: 'test'
+  ...
+# Subtest: no wall while food is short, none without a reason, and an open wall site never holds up homes
+ok 60 - no wall while food is short, none without a reason, and an open wall site never holds up homes
+  ---
+  duration_ms: 897.7405
+  type: 'test'
+  ...
+# Subtest: two neighbouring sections never claim the same tree, so the game can always be saved and opened
+ok 61 - two neighbouring sections never claim the same tree, so the game can always be saved and opened
+  ---
+  duration_ms: 1571.079292
+  type: 'test'
+  ...
+# Subtest: later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 62 - later: player adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 1531.521167
+  type: 'test'
+  ...
+# Subtest: later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+ok 63 - later: rival adds towers by the gates, faces the wall in stone, and rings a town that outgrew it
+  ---
+  duration_ms: 1265.119834
+  type: 'test'
+  ...
+# (node:36608) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+ok 64 - twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+  ---
+  duration_ms: 882.24925
+  type: 'test'
+  ...
+# Subtest: saved crowded orders are repaired and neighboring tribes share physical tree capacity
+ok 65 - saved crowded orders are repaired and neighboring tribes share physical tree capacity
+  ---
+  duration_ms: 1061.306584
+  type: 'test'
+  ...
+# Subtest: a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+ok 66 - a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+  ---
+  duration_ms: 637.600959
+  type: 'test'
+  ...
+# Subtest: a felled trunk with wood left takes a third person; a standing tree still takes two
+ok 67 - a felled trunk with wood left takes a third person; a standing tree still takes two
+  ---
+  duration_ms: 0.181417
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 65
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 199036.155584
+exit 1

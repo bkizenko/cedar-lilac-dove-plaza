@@ -1,0 +1,32 @@
+Preparing worktree (detached HEAD 56e8157)
+56e81577eb57037c544a9cc7ec9be71791f7eda3
+## HEAD (no branch)
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3006 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T02-50-01-680Z/static/local-play.html                           1.47 kB │ gzip:     0.78 kB
+.play/releases/2026-12-24T02-50-01-680Z/static/assets/autosave.worker-CE0y70Uk.js    3,493.83 kB
+.play/releases/2026-12-24T02-50-01-680Z/static/assets/simulation.worker-CRtjaQwY.js  3,827.71 kB
+.play/releases/2026-12-24T02-50-01-680Z/static/assets/local-play-DGrK2vlv.css          254.71 kB │ gzip:    49.04 kB
+.play/releases/2026-12-24T02-50-01-680Z/static/assets/engine-qcXQA1Dj.js             1,051.44 kB │ gzip:   353.54 kB
+.play/releases/2026-12-24T02-50-01-680Z/static/assets/local-play-CRYr5iNg.js         6,536.09 kB │ gzip: 2,082.64 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.03s
+bundle-smoke: <release>/.play/releases/2026-12-24T02-50-01-680Z
+  entries: local-play-CRYr5iNg.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CRtjaQwY.js: ok
+  worker autosave.worker-CE0y70Uk.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T02-50-01-680Z in 8.7 seconds. Existing open villages save and reload through the usual update prompt.
+<release>/.play/releases/2026-12-24T02-50-01-680Z
+exit 0

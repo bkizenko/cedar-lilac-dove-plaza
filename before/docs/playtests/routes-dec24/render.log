@@ -1,0 +1,60 @@
+.play/routes-dec24/1798078833295
+old {
+  seed: -1173128550,
+  time: 2.333333333333335,
+  speed: 1,
+  paused: true,
+  pop: 125,
+  x: -128,
+  z: 152,
+  yaw: 1.12,
+  world: 1040,
+  errors: []
+}
+base main map radius [ '0px' ]
+{"yaw":0,"box":{"x":1138,"y":495,"w":196,"h":196},"delta":{"click":3.1776437161565096e-14,"arrow":0,"drag":4.263256414560601e-14,"zoom":0}}
+base main map radius [ '0px' ]
+{"yaw":0.7853981633974483,"box":{"x":1138,"y":494.99998474121094,"w":196,"h":196},"delta":{"click":0.00008096500317628933,"arrow":0,"drag":0.00008096500316624074,"zoom":0}}
+base main map radius [ '0px' ]
+{"yaw":1.5707963267948966,"box":{"x":1138.0000610351562,"y":495,"w":196,"h":196},"delta":{"click":0.00032386001279860466,"arrow":0,"drag":0.00032386001274176124,"zoom":0}}
+base main map radius [ '0px' ]
+{"yaw":-1.2,"box":{"x":1137.9999694824219,"y":495,"w":196,"h":196},"delta":{"click":0.00016193000637990343,"arrow":0,"drag":0.00016193000642387227,"zoom":0}}
+Next settlement -253 197 Town 3/3
+Town hall
+Next settlement -128 152 Capital 1/3
+Town hall
+Previous settlement -253 197 Town 3/3
+Town hall
+Centre -253 197 Town 3/3
+Town hall
+{
+  samples: 340,
+  meanMs: 37.811764705882354,
+  medianMs: 32.09999999962747,
+  p95Ms: 71.89999999850988,
+  p99Ms: 96.09999999962747,
+  maxMs: 647.7999999988824,
+  fps: 26.44679527069073,
+  stalls: 3,
+  speed: 8,
+  measuredSeconds: 12.856,
+  simSeconds: 81.86666666666639,
+  simRate: 6.367973449491785,
+  input: { samples: 0, meanMs: 0, medianMs: 0, p95Ms: 0, p99Ms: 0, maxMs: 0 }
+}
+[28318,647.6999999992549,[["FrameRequestCallback",27.59999999962747,"i",4612614]]]
+[40399,138.90000000037253,[["FrameRequestCallback",138.60000000149012,"i",4612614]]]
+{
+  seed: -1173128550,
+  time: 126.36666666666628,
+  speed: 8,
+  paused: true,
+  pop: 125,
+  x: -128,
+  z: 152,
+  yaw: -1.2,
+  world: 1040,
+  errors: []
+}
+old errors []
+exit 0

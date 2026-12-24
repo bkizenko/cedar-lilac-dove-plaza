@@ -1,0 +1,552 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/save-always-opens.test.mjs scripts/autosave-worker-payload.test.mjs scripts/save-store.test.mjs scripts/save1-stale-build-order.test.mjs scripts/save2-trade-scrub.test.mjs scripts/save3-repair.test.mjs scripts/transport.test.mjs
+
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save] rejected: non-finite state.speed
+[hearthwild save repair] non-finite state.speed: first offending root field "speed" id ? non-finite state.speed (1 target(s), 1 probes, 225 ms)
+✔ strict Worker preparation preserves snapshot bytes, primary/backup classification and zero validation randomness (919.698587ms)
+✔ newer primary skips stale autosave while deliberately older restores are not blocked by their protected checkpoint (377.017354ms)
+✖ strict invalid current snapshots never produce bytes to commit (373.907291ms)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+✔ actual off-main-thread module processes its immutable clone without DOM, terrain reconstruction or random draws (3681.079709ms)
+✔ all invalid previous candidates remain unusable while the current valid snapshot is independently validated (270.643908ms)
+✔ preflight preserves the strict newer-primary guard without a current snapshot or gameplay random draws (47.508601ms)
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] left out a bridge because validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] left out a bridge: fabric because validHousingState
+[hearthwild save] left out a bridge: fabric because validHousingState
+[hearthwild save] left out a bridge: fabric because validHousingState
+[hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] left out a bridge because b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] left out Syilrayiel: homeHall because u.homeHall!==undefined&&(!Number.isSafeInteger(u.homeHall)||u.homeHall<1)
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] left out life history because !obj(e)||!validTeam(e.team)||typeof e.text!==string||e.text.length>300||!num(e…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] left out communities because !obj(c)||!Number.isSafeInteger(c.hall)||c.hall<1||halls.has(c.hall)||(!validTeam…
+[hearthwild save] rejected: non-finite number field id
+[hearthwild save] rejected: non-finite number field id
+[hearthwild save] rejected: non-finite number field id
+[hearthwild save] rejected: non-finite number field id
+[hearthwild save] rejected: non-finite number field id
+[hearthwild save] rejected: non-finite number field hp
+[hearthwild save] rejected: wildlife 4419: unknown species undefined
+[hearthwild save] left out routes because non-finite number field id
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: b.raiderCamp !== undefined && (typeof b.raiderCamp !== boolean || b.team !== 3…
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: validHousingState
+[hearthwild save] rejected: s.worldOptions!==undefined&&(!obj(s.worldOptions)||!wgAtLeast(s.worldgenVersion,…
+[hearthwild save] rejected: validHousingState
+[hearthwild save repair] validHousingState: first offending root field "a bridge" id ? validHousingState (1 target(s), 1 probes, 1259 ms)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: missing state field seed
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+[hearthwild save] left out a bridge because b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save repair] b.type===bridge&&b.bridge===undefined: first offending root field "a bridge" id ? b.type===bridge&&b.bridge===undefined (2 target(s), 2 probes, 4239 ms)
+✔ a sound save opens with nothing left out (4471.872367ms)
+✔ a bridge without its span: refused by the strict check, opened for the player (2382.786596ms)
+✔ three such bridges: refused by the strict check, opened for the player (12233.777711ms)
+✔ an odd optional field on a person: refused by the strict check, opened for the player (1785.050714ms)
+✔ a broken history line: refused by the strict check, opened for the player (4249.986225ms)
+✔ a town reason that is too long: refused by the strict check, opened for the player (5540.615538ms)
+✔ a route that leads nowhere: refused by the strict check, opened for the player (3599.817926ms)
+✔ autosave leaves the odd record out instead of never saving again (1414.592356ms)
+✔ something that is no village is still refused (25.769475ms)
+✔ someone or something that changed sides never blocks saving or opening (1653.440332ms)
+✔ opening a save leaves healthy bridges in place when several spans are damaged (6860.713523ms)
+✔ autosave repair retains healthy bridge and stock across strict reopen (6437.897676ms)
+Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+Save storage idb-write-failed (k): write boom
+Save storage idb-unavailable (k): quota
+Save storage idb-read-failed (k): read boom
+Save storage idb-missing-value (k): pointer present but the IndexedDB value is not loaded or does not match its length
+Save storage idb-write-failed (K:kept:5000-r0nrad): write boom
+Save storage idb-missing-value (K): pointer present but the IndexedDB value is not loaded or does not match its length
+✔ small values stay in localStorage byte for byte, no IndexedDB use (1.708452ms)
+✔ old plain saves load unchanged (0.428079ms)
+✔ oversized value goes to IndexedDB, pointer written after commit, reads see newest (0.379197ms)
+✔ quota error on a small write overflows to IndexedDB instead of failing (0.239002ms)
+✔ reload: hydrate restores pointed-to value; before hydrate the pointer text is returned (never null) (1.565472ms)
+✔ idb-write-failed: value readable this session, localStorage keeps previous durable value (0.329845ms)
+✔ idb-unavailable: quota error is rethrown, never swallowed (0.885723ms)
+✔ idb-read-failed on hydrate is named and the pointer is kept (0.406898ms)
+✔ shrinking back to a small value returns the key to localStorage and clears IndexedDB (0.384566ms)
+✔ update confirmation reads actual durable tier rather than session mirror and rejects missing or changed bytes (0.348793ms)
+✔ boot reads the active slots and catalogue but leaves large archived campaigns on disk until chosen (4.244341ms)
+✔ failed IndexedDB recovery copy leaves the original available after restart (2.459557ms)
+✔ unhydrated storage pointer cannot be copied or detached during recovery (0.535778ms)
+[hearthwild save] rejected: u.buildOrder!==undefined&&(!Number.isSafeInteger(u.buildOrder)||u.buildOrder<1)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+[hearthwild save] rejected: !obj(raw) || raw.version !== SAVE_VERSION || !obj(raw.state)
+✔ SAVE1: real shared-routes Auto world, a rival is building: save validates and round-trips; a stale order never blocks the save (114687.860815ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+✔ stale active voyage (no actor, no boat) is dropped from the save, not the whole save (11114.901861ms)
+✔ a valid voyage list and a dangling unit reference are repaired without losing good records; a malformed root is still rejected (1593.324824ms)
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validCoastalTradeState
+[hearthwild save] rejected: validSurvivalState
+✔ stale coastal voyage record: repaired, logged with validator name and record id, recorded, round trip loads (13438.45407ms)
+✔ dangling unit back-references and a stale record are repaired together; good records survive (2507.247494ms)
+✔ a late-founded society without its per-tribe records is repaired in the snapshot instead of rejecting it (2198.920115ms)
+✖ core corruption is still rejected, not repaired (2934.675446ms)
+✔ the diagnostic list is bounded and exposed on window (0.507126ms)
+✔ a healthy new game needs no repair and encodes unchanged (1304.520429ms)
+[hearthwild save] rejected: length<5||length>maxLength||Math.abs((span.ax+span.bx)/2-b.x)>.01||Math.abs((span.az+sp…
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+✔ a bridge requires two explored gentle shallow banks, not dry land or deep water (993.957989ms)
+✔ bank construction opens a real crossing only after labor; carriers walk across and deliver (1095.692323ms)
+✔ either reachable bank can supply builders and a bridge in use cannot be reclaimed (1238.856959ms)
+✔ bridge span and construction survive saves; forged wide spans are rejected (1207.612916ms)
+✔ a command aimed at blocked water follows its fallback route rather than replanning each frame (1067.431731ms)
+✔ drawn bridges keep chosen banks, scale materials, and retain their span through saves (1726.135465ms)
+✔ drawn bridge validation rejects obstructed, dry, steep, deep and overlong spans (998.206755ms)
+✔ automatic bridge survey rejects an obstruction anywhere along its deck (1296.037593ms)
+✔ an unseen target across impassable water still takes a ground move to the reachable bank (646.67141ms)
+✔ Build now funds an existing bridge plan with a builder already at its bank (671.890584ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 48
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 252386.654091
+
+✖ failing tests:
+
+test at scripts/autosave-worker-payload.test.mjs:8:1
+✖ strict invalid current snapshots never produce bytes to commit (373.907291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'ready' !== 'invalid'
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/autosave-worker-payload.test.mjs:8:302)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ready',
+    expected: 'invalid',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/save3-repair.test.mjs:35:1
+✖ core corruption is still rejected, not repaired (2934.675446ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save3-repair.test.mjs:41:49)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

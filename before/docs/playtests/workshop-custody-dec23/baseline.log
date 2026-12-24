@@ -1,0 +1,33 @@
+✖ captured workshop stock stays at the site through reload until the new owner can haul it (12009.231059ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14374.861184
+
+✖ failing tests:
+
+test at scripts/building-stores.test.mjs:26:1
+✖ captured workshop stock stays at the site through reload until the new owner can haul it (12009.231059ms)
+  AssertionError [ERR_ASSERTION]: the former owner cannot haul the captured stock
+  + actual - expected
+  
+    {
+  +   bone: 10,
+  -   bone: 7,
+      cordage: 9
+    }
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-custody/scripts/building-stores.test.mjs:58:10)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bone: 10, cordage: 9 },
+    expected: { bone: 7, cordage: 9 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

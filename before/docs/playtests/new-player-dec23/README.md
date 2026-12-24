@@ -1,0 +1,24 @@
+# First settlement on the Mac
+
+On Dec 23 I played build `18839a022846b71bf8b4cb814906460c34b1f6b2` on 8126 in a fresh headless Chrome profile at 1280×720. I used the normal title screen via `?start=1`, clicked New game and left the standard island, normal difficulty and classic year unchanged. Generated seed −1173128550, generation 21. No simulation edits, developer grants or access to the owner's browser or saves. The [30-second samples](timeline.jsonl) give elapsed seconds, beginning and end of the visible text and browser error count. Short notices can fall between samples.
+
+## What happened
+
+- At launch the 780 px speed controls claimed space beside the clock even though they sat below it. The supply strip had 239 px for 650 px of content. People and food were visible, but the cost of a hut was hard to judge with the log count clipped. After the capital formed, 280 px held 774 px worth of controls.
+- Gather food and wood opened Work. Auto work was initially off. I turned it on from the rail, placed a hut, a cooking hearth and a storehouse at 4×, then switched back to normal speed. The guide advanced to scouting. Its gathering link could explain the manual and Auto options more directly.
+- Selecting an adult and pressing X sent a scout. A hurt scout's warning pointed at an Explorers panel, while the compact UI actually says Journeys and Scout. At 782 seconds I sent three people with 60 food from Journeys. Recall removed the party but left “Expedition ordered.” A second expedition at 1222 seconds displayed that old message beside “2 returning”. Sending a crew could also display a shortage for the next party immediately beside the success notice.
+- In summer of year one I used the horn when a sea raider approached. The result showed one attacker lost and no defenders lost. Later I enabled full autonomy in Work. The council built housing, fields and storage as the population grew. I tried the local horn with 21 people, and saw 19 defenders and one sheltering. A later wave showed three raiders. Food, crafting and building continued without a stand-down click. The timeline does not identify each returning worker.
+- By 30 minutes the village had reached spring of year four, 53 people and the Neolithic. The menu confirmed Village saved. Normal, 4× and 8× were used. Auto reduced tree detail after reporting 44 ms frames for six seconds. Other checks ran during part of this session, so this is not a performance benchmark.
+- The second hall was still a building project during inspection. Only one completed home appeared in the settlement selector. This run cannot close the two-town acceptance item. Follow up on winter exposure, the food warning that showed 325 received against 142 eaten and one spoiled, and why progress stayed in the Neolithic after the first year. Check the reporting windows before changing policy.
+
+## Changes and checks
+
+The existing stores dock now shares width with the clock only. At 1500 px and below it prioritizes people, food and logs. More stores includes water, stability, stone and unlocked metals, with critical warnings preserved. Choosing a resource dismisses the menu. On smaller screens the clock carries the pause symbol. Wide displays retain the complete list. No new controls, materials or art.
+
+Recall now reports the simulation's decision for land and boat parties and sends a solo order through the same command path. A saved individual explorer returns with provisions once. Missing, foreign, interrupted and already returning targets are rejected. No save fields or AI choices changed. This fixes presentation and player orders in the default game. Existing movement and supply rules are unchanged for all societies.
+
+- [25 integration checks](cloud.log) passed for incoming recruitment, mixed armies, Bronze reserves, ore tools and related changes.
+- [Before](before.log) 72/81 and [after](after.log) 96/102. These are test-result extracts, with 21 additional checks after the change. The three resource checks now verify the actual resource identities, units, secondary list and stable People selector. Six baseline failures remain in pins, map overlays, dock conventions, the collapsed crew details and defeat wording. [Solo recall](solo.log) passed both cases.
+- [Browser layout checks](staged.log) covered nine viewport sizes in a separate preview and opened water and timber details at 1280×720. Run `node scripts/stores-dock-browser.mjs` against 8126. The geometry check covers the initial stores, clock, speed, pause, guide, flag and rail. It does not certify every late-game popup. [Typecheck](typecheck.log) passed and [lint](lint.log) had 43 warnings and zero errors. Machine paths omitted.
+
+Next compare the separate grand-strategy branch at 8130 in an isolated profile without merging, then measure battle controls and counters. Owner acceptance remains 37/98.

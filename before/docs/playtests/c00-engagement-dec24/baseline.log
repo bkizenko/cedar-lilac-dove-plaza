@@ -1,0 +1,47 @@
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (8097.538974ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2227.243901ms)
+✖ a new job selected during a return survives a strict save and reload without a second spear (5375.279876ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19061.684594
+
+✖ failing tests:
+
+test at scripts/post-defense-reload.test.mjs:20:1
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (8097.538974ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-52.50407418987245,"z":230.84799682382092,"hp":48,"weapon":1}
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-reload.test.mjs:27:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-reload.test.mjs:42:1
+✖ a new job selected during a return survives a strict save and reload without a second spear (5375.279876ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":null,"lock":false,"order":"hold","reason":"Manual work — select this resident and give an order","x":-46.5,"z":219.33012701892218,"hp":48,"weapon":1}
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-reload.test.mjs:53:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

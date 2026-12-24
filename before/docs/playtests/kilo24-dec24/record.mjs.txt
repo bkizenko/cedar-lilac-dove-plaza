@@ -1,0 +1,47 @@
+import {decodeGame,encodeGame} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {sharedRouteStats} from '../../src/game/navigation.ts';
+import {flowFieldStats} from '../../src/game/flowFields.ts';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/kilo24/late52.json','utf8')));
+const count=g.popNow();g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+advance(12);
+
+
+import {serialize} from 'node:v8';
+const queries=[],cache=new Map();
+let last;
+function copy(array){
+ if(!array)return undefined;
+ if(!cache.has(array))cache.set(array,array.slice());
+ return cache.get(array);
+}
+globalThis.capture=(revision,grid,width,start,goal,budget,slope,path,ms)=>{
+ stats.path.ms+=ms; stats.path.calls++;
+ if(last!==revision){last=revision;cache.clear();}
+ queries.push([copy(grid),width,start,goal,budget,copy(slope),path]);
+};
+const stats={path:{calls:0,ms:0}};
+let steering=false;
+for(const key of ['steer','canStep','walkable','interactionSpot','travelSpeed']){
+ const f=g[key],log=stats[key]={calls:0,ms:0};
+ g[key]=function(...args){
+  if(!steering&&key!=='steer')return f.apply(this,args);
+  if(key==='steer')steering=true;
+  const t=performance.now();
+  const r=f.apply(this,args);
+  log.calls++;log.ms+=performance.now()-t;
+  if(key==='steer')steering=false;
+  return r;
+ };
+}
+const start=performance.now();
+advance(48);
+console.log('elapsed',performance.now()-start,stats);
+console.log('requests by budget',Object.fromEntries([...new Set(queries.map(q=>q[4]))].map(b=>[b,queries.filter(q=>q[4]===b).length])));
+console.log('null',queries.filter(q=>!q[6]).length);
+writeFileSync('.play/kilo24/corpus.bin',serialize(queries));
+console.log(queries.length,sharedRouteStats(g),flowFieldStats(g));

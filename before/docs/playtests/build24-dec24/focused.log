@@ -1,0 +1,73 @@
+TAP version 13
+# Subtest: rail width token fits its buttons plus padding
+ok 1 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 0.424834
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 2 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.15475
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 3 - rail starts below the top bar
+  ---
+  duration_ms: 0.067834
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 4 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.149875
+  type: 'test'
+  ...
+# Subtest: category controls stay above the scrolling tiles and quantities have room for digits and steppers
+ok 5 - category controls stay above the scrolling tiles and quantities have room for digits and steppers
+  ---
+  duration_ms: 0.303417
+  type: 'test'
+  ...
+# (node:61195) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+ok 6 - BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+  ---
+  duration_ms: 0.633167
+  type: 'test'
+  ...
+# Subtest: BT9-5: the year review sits in the handle dock, with exactly one dismiss
+ok 7 - BT9-5: the year review sits in the handle dock, with exactly one dismiss
+  ---
+  duration_ms: 0.204167
+  type: 'test'
+  ...
+# Subtest: BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+ok 8 - BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+  ---
+  duration_ms: 0.156
+  type: 'test'
+  ...
+# Subtest: BT9-1: thirsty chip as soon as water is low; critical card names water
+ok 9 - BT9-1: thirsty chip as soon as water is low; critical card names water
+  ---
+  duration_ms: 1357.618
+  type: 'test'
+  ...
+# Subtest: BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+ok 10 - BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+  ---
+  duration_ms: 2496.660042
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5292.822417
+exit 0

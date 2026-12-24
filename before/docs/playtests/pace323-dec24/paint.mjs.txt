@@ -1,0 +1,20 @@
+import {readFileSync} from 'node:fs';
+import {routeSurfaceAt,routePace,touchRoutes,corridorWear,ROUTE_RULES} from '../../src/game/routeWear.ts';
+const {state}=JSON.parse(readFileSync('.play/pace323/original.json','utf8'));
+const g={state,world:{size:state.worldOptions?.size??1040}};
+const list=state.routeWear.corridors;
+console.log('world size',g.world.size,'corridors',list.length,'visible',list.filter(c=>corridorWear(c)>=ROUTE_RULES.faint).length);
+const repaint=()=>{
+ let checksum=0;
+ const start=performance.now();
+ for(let k=0;k<200;k++){
+  const c=list[k%list.length];
+  c.trips+=.01;
+  if(k%2===0)c.pts[2]+=.1;
+  touchRoutes(g);
+  checksum+=routePace(g,c.ax,c.az)+routeSurfaceAt(g,c.bx,c.bz).wear;
+ }
+ return [performance.now()-start,checksum];
+};
+repaint();
+console.log(process.argv[2],JSON.stringify(Array.from({length:6},repaint)));

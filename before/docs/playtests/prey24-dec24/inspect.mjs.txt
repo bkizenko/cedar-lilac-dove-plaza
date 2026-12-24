@@ -1,0 +1,19 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(url.endsWith('/sim.ts')&&process.argv[2]==='base')return {format:'module-typescript',shortCircuit:true,source:readFileSync('.play/prey24/sim.ts','utf8')};
+ if(!url.endsWith('/settlement.ts'))return next(url,context);
+ const path=process.argv[2]==='base'?'.play/prey24/base.ts':new URL(url);
+ const source=readFileSync(path,'utf8')
+ .replace('    const scan=(start:number,end:number)=>{','    globalThis.begin?.(u.team,foodRange,list.length);const scan=(start:number,end:number)=>{')
+ .replace('        const task=list[i],n=task.node;','        const task=list[i],n=task.node; globalThis.visited?.(u.team,task);')
+ .replace('        consider(task);','        globalThis.kept?.(u,task);consider(task);')
+ .replace('  band.cells.set(key,indices);', "  if('species' in list[band.start].node)globalThis.fill?.(band.end-band.start);band.cells.set(key,indices);")
+ .replace('          if(Math.abs(n.x-u.x)<=foodRange&&Math.abs(n.z-u.z)<=foodRange)consider(task);', "          if('species'in n)globalThis.visited?.(u.team,task);if(Math.abs(n.x-u.x)<=foodRange&&Math.abs(n.z-u.z)<=foodRange){if('species'in n)globalThis.kept?.(u,task);consider(task);}")
+ .replace('    let detour:ReturnType','    let firstPrey=true;let detour:ReturnType')
+ .replace('globalThis.visited?.(u.team,task);',`globalThis.visited?.(u.team,task);
+        if(firstPrey&&u.team===0&&'species'in n){
+          firstPrey=false;globalThis.suffix?.(list.length-i,!!best,!!(u.jobLock&&u.job&&u.job!=='food'),urgent,score,localFood);
+        }`);
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

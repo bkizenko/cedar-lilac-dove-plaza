@@ -1,0 +1,63 @@
+import {lastWorldAge} from './ladder/industry';
+import {launchRiverboat} from './boats';
+import {isDependent} from './settlement';
+import type {Game} from './sim';
+import {receiveFood} from './pantry';
+import {METHOD_DEFS} from './methods/defs';
+import {methodInWorld,methodsOn,ensureMethodRecord,stageWorks,pushProvenance} from './methods/state';
+export type TestAction='supplies'|'weapons'|'heal'|'cultivation'|'raid'|'finish'|'transport'|'ferry';
+/** Explicit testing commands operate only on the disposable test copy. */
+export function testAction(g:Game,action:TestAction,live=false){
+ if(!g.testMode&&!live)return false;
+ const t=g.tribe(0);
+ if(action==='supplies'){receiveFood(g,0,500);t.wood+=500;t.stone+=300;t.copper+=100;t.iron+=100;t.seeds=(t.seeds||0)+100;}
+ if(action==='weapons'){t.spears+=20;t.bows+=20;t.blades+=10;}
+ if(action==='heal')for(const u of g.state.units.filter(u=>u.team===0)){u.hp=u.maxHp;u.fatigue=0;}
+ if(action==='cultivation'){t.cultivated=['grain','pulses','tubers'];t.cropTrial=undefined;t.seeds=(t.seeds||0)+40;}
+ if(action==='transport'){
+  const adults=g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!u.militia&&!isDependent(g,u)).slice(0,2);
+  adults.forEach((u,i)=>{g.interruptMission(u);u.haulageWork=undefined;u.tamingWork=undefined;u.haulage=i===0?'canoe':'pack';u.order='hold';u.carry=8;u.carryType='wood';u.carryFood=undefined;u.selected=true;});
+ }
+ if(action==='ferry'){
+  g.revealMap=true;g.updateVision(0);
+  let dock=g.state.buildings.find(b=>b.team===0&&b.type==='dock'&&g.finished(b));
+  if(!dock){const home=g.campOf(0),site=[...g.world.dockSites].sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).find(p=>g.placementValid('dock',p.x,p.z,0));
+   if(!site){g.banner('No valid dock bank found for this test',4);return false;}
+   dock=g.makeBld('dock',site.x,site.z,0);g.state.buildings.push(dock);g.state.walkDirty=true;g.rebuildWalk();
+  }
+  if(!launchRiverboat(g,dock)){g.banner('This dock has no launch space',4);return false;}
+  let dry:{x:number;z:number}|undefined;
+  for(let r=2;r<=18&&!dry;r+=2)for(let i=0;i<24;i++){const a=i*Math.PI/12,x=dock.x+Math.cos(a)*r,z=dock.z+Math.sin(a)*r;if(g.walkable(x,z)&&g.height(x,z)>g.world.waterY+.3){dry={x,z};break;}}
+  if(dry)for(const u of g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)).slice(0,3)){
+   g.interruptMission(u);u.boat=undefined;u.haulage=undefined;u.x=dry.x;u.z=dry.z;u.y=g.height(u.x,u.z);u.order='hold';g.invalidateRoute(u);
+  }
+  g.clearSelect();g.state.selBld=dock;dock.selected=true;
+ }
+ if(action==='raid')g.spawnRaid();
+ if(action==='finish')for(const b of g.state.buildings.filter(b=>b.team===0&&b.hp>0)){b.plannedCost=undefined;b.planPaused=undefined;b.build=1;b.hp=b.maxHp;}
+ g.state.walkDirty=true;g.workBoard.reset();g.banner(`Test: ${action}`,2);return true;
+}
+
+/** Test lab only: jump the player society to an age AND hand it that age's content. Setting tribe.age alone left a methods game
+ *  with every later building closed (windmill, watermill...) because their gates read working methods, not the age number.
+ *  Marks every method of eras up to `age` as working (provenance 'unrecorded'), opens the crop set, and tops up starter goods.
+ *  Lowering the age only lowers the number (nothing already learned is taken away). Returns the method ids newly opened. */
+export function testSetAge(g:Game,age:number,live=false):string[]{
+ if(!g.testMode&&!live)return [];
+ const t=g.tribe(0),opened:string[]=[];
+ if(!Number.isFinite(age))return [];
+ const next=Math.max(0,Math.min(lastWorldAge(g.state),Math.floor(age)));
+ const raise=next>t.age;
+ t.age=next;g.state.age=next;
+ if(raise){
+  if(methodsOn(g))for(const d of METHOD_DEFS){
+   if(!d.parents.length||d.eraHint>next||!methodInWorld(g,d.id))continue;
+   const m=ensureMethodRecord(g,0,d.id);if(!m||stageWorks(m.stage))continue;
+   m.stage='working';m.insight=1;m.ceiling=1;m.workingAt=g.state.time;
+   pushProvenance(m,{kind:'unrecorded',at:g.state.time,summary:'Granted by the test lab age selector',method:d.id});opened.push(d.id);
+  }
+  testAction(g,'cultivation',live);testAction(g,'supplies',live);
+ }
+ g.state.walkDirty=true;
+ return opened;
+}

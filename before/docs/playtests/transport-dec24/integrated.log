@@ -1,0 +1,111 @@
+TAP version 13
+# (node:30843) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: busy loaded sled owner queues once, physically unloads, then pays once and completes an actual handcart
+ok 1 - busy loaded sled owner queues once, physically unloads, then pays once and completes an actual handcart
+  ---
+  duration_ms: 1477.589709
+  type: 'test'
+  ...
+# (node:30845) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+ok 2 - interrupted handcart upgrade transfers its one real sled input without duplication or repayment
+  ---
+  duration_ms: 1737.855917
+  type: 'test'
+  ...
+# Subtest: resume click gives a fresh concrete adult, route or bench reason without charging
+ok 3 - resume click gives a fresh concrete adult, route or bench reason without charging
+  ---
+  duration_ms: 413.116417
+  type: 'test'
+  ...
+# Subtest: legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+ok 4 - legacy resident resume adapter remembers the former actor after JSON and refuses ambiguous projects
+  ---
+  duration_ms: 836.397333
+  type: 'test'
+  ...
+# (node:30855) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sled orders and sled Resume win over workload
+ok 5 - sled orders and sled Resume win over workload
+  ---
+  duration_ms: 685.54675
+  type: 'test'
+  ...
+# (node:30857) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: building crafting reaches the resident AI, preserves priority, and recall pauses paid work
+ok 6 - building crafting reaches the resident AI, preserves priority, and recall pauses paid work
+  ---
+  duration_ms: 846.550584
+  type: 'test'
+  ...
+# (node:30859) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+ok 7 - paid hull construction resumes at its original duration and captain death saves without a broken owner reference
+  ---
+  duration_ms: 1429.265875
+  type: 'test'
+  ...
+# (node:30860) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+ok 8 - ship-use: a people wants a boat to reach someone across the water, and not when it knows nobody there
+  ---
+  duration_ms: 851.724
+  type: 'test'
+  ...
+# (node:30861) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transport retry leaves a blocked maker free and retains paid progress through strict reload
+ok 9 - transport retry leaves a blocked maker free and retains paid progress through strict reload
+  ---
+  duration_ms: 1348.868792
+  type: 'test'
+  ...
+# Subtest: transport retry after a direct order clears stale routing only when a maker can resume
+ok 10 - transport retry after a direct order clears stale routing only when a maker can resume
+  ---
+  duration_ms: 527.528333
+  type: 'test'
+  ...
+# Subtest: transport retry automatically skips stuck, stationed and locked people for a free replacement
+ok 11 - transport retry automatically skips stuck, stationed and locked people for a free replacement
+  ---
+  duration_ms: 425.917417
+  type: 'test'
+  ...
+# Subtest: transport retry at the craft site accepts a manual Resume and finishes once
+ok 12 - transport retry at the craft site accepts a manual Resume and finishes once
+  ---
+  duration_ms: 422.363417
+  type: 'test'
+  ...
+# Subtest: transport retry for a ship bypasses a stalled maker without a second purchase
+ok 13 - transport retry for a ship bypasses a stalled maker without a second purchase
+  ---
+  duration_ms: 610.980416
+  type: 'test'
+  ...
+# (node:30864) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a blocked boat maker leaves work without losing paid progress or retrying indefinitely
+ok 14 - a blocked boat maker leaves work without losing paid progress or retrying indefinitely
+  ---
+  duration_ms: 748.486375
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24175.49625
+exit 0

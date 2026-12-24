@@ -1,0 +1,42 @@
+Preparing worktree (detached HEAD a1d3ad3)
+HEAD is now at a1d3ad3 Merge remote-tracking branch 'origin/main' into claude/grand-strategy
+a1d3ad30ed2f566830adec35c63ffcc189e816a8
+## HEAD (no branch)
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3025 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T04-16-00-285Z/static/local-play.html                           1.47 kB │ gzip:     0.79 kB
+.play/releases/2026-12-24T04-16-00-285Z/static/assets/autosave.worker-Cf3ZNQ4T.js    3,540.19 kB
+.play/releases/2026-12-24T04-16-00-285Z/static/assets/simulation.worker-BlOR98sO.js  3,885.88 kB
+.play/releases/2026-12-24T04-16-00-285Z/static/assets/local-play-BzEdzRo9.css          270.42 kB │ gzip:    51.89 kB
+.play/releases/2026-12-24T04-16-00-285Z/static/assets/engine-D0fjI5jc.js             1,060.47 kB │ gzip:   356.31 kB
+.play/releases/2026-12-24T04-16-00-285Z/static/assets/local-play-ltI3vVXH.js         6,612.97 kB │ gzip: 2,108.99 kB
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 8.12s
+[PLUGIN_TIMINGS] Your build spent 68% of 8.1s inside plugin hooks (5.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (22%, 1.7s, 41 calls)
+  - vite:prepare-out-dir renderStart (16%, 1.3s, 1 call)
+Those rows are 37% of the build; the rest of the 68% is below.
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (41 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <work>/hearthwild-release-a1d3ad3.nosync/.play/releases/2026-12-24T04-16-00-285Z
+  entries: local-play-ltI3vVXH.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-BlOR98sO.js: ok
+  worker autosave.worker-Cf3ZNQ4T.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T04-16-00-285Z in 11.5 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

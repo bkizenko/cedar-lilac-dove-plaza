@@ -1,0 +1,12 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/cerealProcessing.ts'))return next(url,context);
+ const mode=process.argv[2];
+ const path=mode==='current'?new URL(url):'.play/dispatch24/'+mode+'.ts';
+ const source=readFileSync(path,'utf8')
+ .replace('function mealWorkerLimit(g:Game){','function mealWorkerLimit(g:Game){globalThis.limitScan?.(g.state.units.length);')
+ .replace(' const payable=recipes.filter(canPay);','globalThis.inspectReturn?.(g,eventActorId); const payable=recipes.filter(canPay);')
+ .replace('if(ok&&!worker.profession)worker.profession=', 'if(ok)globalThis.started?.(worker,site,recipe);if(ok&&!worker.profession)worker.profession=');
+ return {format:'module-typescript',shortCircuit:true,source};
+}});

@@ -1,0 +1,70 @@
+{
+  'food/-/held': 297,
+  skip: 17498,
+  'food/food/held': 1952,
+  'food/-/fresh': 3112,
+  'food/food/fresh': 8431,
+  'free/-/fresh': 289,
+  rival: 46,
+  'free/-/held': 19
+} {
+  'food/-/held': {
+    fish: 89100,
+    forage: 17418,
+    copper: 3564,
+    animal: 68225,
+    stone: 306,
+    building: 37
+  },
+  'food/food/held': {
+    fish: 585600,
+    forage: 114638,
+    copper: 23424,
+    animal: 449271,
+    stone: 1734,
+    building: 122
+  },
+  'food/-/fresh': {
+    fish: 933600,
+    forage: 182876,
+    copper: 37344,
+    animal: 716395,
+    stone: 2693,
+    building: 178
+  },
+  'food/food/fresh': {
+    fish: 2529300,
+    forage: 494695,
+    copper: 101172,
+    animal: 1935399,
+    stone: 7785,
+    building: 565
+  },
+  'free/-/fresh': {
+    fish: 79800,
+    forage: 15562,
+    copper: 3192,
+    animal: 60992,
+    stone: 53,
+    building: 31
+  },
+  rival: { fish: 13800, forage: 2706, animal: 11664, building: 31, stone: 27 },
+  'free/-/held': { fish: 5700, forage: 1114, copper: 228, animal: 4371 }
+} {
+  'food/-/held/all': 94855,
+  'food/-/held/known': 7863,
+  'food/food/held/all': 708543,
+  'food/food/held/known': 52805,
+  'food/-/fresh/all': 854815,
+  'food/-/fresh/known': 74221,
+  'food/food/fresh/all': 2369751,
+  'food/food/fresh/known': 214350,
+  'free/-/fresh/all': 44141,
+  'free/-/fresh/known': 3440,
+  'rival/all': 49154,
+  'free/-/held/all': 7534,
+  'free/-/held/known': 617
+}
+(node:31079) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

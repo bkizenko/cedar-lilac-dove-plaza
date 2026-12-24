@@ -1,0 +1,60 @@
+{
+  "raid": {
+    "id": 4316,
+    "attacker": 4,
+    "defender": 0,
+    "kind": "raid",
+    "startedAt": 2930.699999999863,
+    "lastActivityAt": 3024.5666666665243,
+    "x": -16.337135401268487,
+    "z": 187.91950787568405,
+    "attackerIds": [
+      3433,
+      3384,
+      3462,
+      3361,
+      3414,
+      3358
+    ],
+    "defenderIds": [
+      3274,
+      3419,
+      2932,
+      2930,
+      3974,
+      2929,
+      2935,
+      3744,
+      3864,
+      3591,
+      3808,
+      3717,
+      3678,
+      3662
+    ],
+    "attackerLost": 2,
+    "defenderLost": 3,
+    "defenderCivilianLost": 0,
+    "buildingsLost": 0,
+    "exposed": {},
+    "carried": {},
+    "phase": "closed",
+    "attackerSurvivors": 4,
+    "retreated": 4,
+    "leftBehind": {},
+    "outcome": "repelled",
+    "closedAt": 3065.6333333331886,
+    "resumed": 11,
+    "stillArmed": 0,
+    "sheltering": 0,
+    "finishedAt": 3065.6333333331886
+  },
+  "delivery": {
+    "hall": 3621,
+    "actor": 2930,
+    "at": 3069.899999999855,
+    "resource": "wood",
+    "amount": 1
+  },
+  "readyFoodMinimum": 130
+}

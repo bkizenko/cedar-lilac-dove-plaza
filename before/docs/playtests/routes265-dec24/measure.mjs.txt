@@ -1,0 +1,59 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+const dir='.play/nav265/'+Date.now();
+mkdirSync(dir,{recursive:true});
+console.log(dir);
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ for(const mode of process.argv.slice(2)){
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150));});
+  console.log('release',await (await page.request.get('http://127.0.0.1:8159/__hearthwild_health')).json());
+  await page.route('**/__hearthwild_live_report',route=>route.fulfill({status:204}));
+  const shot=name=>page.screenshot({path:dir+'/'+mode+'-'+name+'.jpg',quality:85});
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const state=()=>page.evaluate(()=>{
+   const e=window.__engine,g=e.game,s=g.state,v=e.view;
+   return {seed:s.seed,time:s.time,speed:s.speed,paused:s.paused,pop:g.popNow(),x:v.look.x,z:v.look.z,yaw:v.yaw,world:g.world.size,errors:g.simulationErrors};
+  });
+  page.setDefaultTimeout(15000);
+  try{
+   await page.addInitScript(data=>{
+    if(sessionStorage.getItem('initialized'))return;sessionStorage.setItem('initialized','1');localStorage.setItem('dawn-of-empire-v17',data);
+   },readFileSync('.play/nav265/active.json','utf8'));
+   await page.goto('http://127.0.0.1:8159/?start=1',{waitUntil:'domcontentloaded'});
+   if(mode==='fresh'){
+    await page.locator('[data-start=new]').click({timeout:60000});
+    await page.locator('.hw-start-go').click();
+   }else await page.locator('[data-start=continue]').click({timeout:60000});
+   await page.locator('.hw-start').waitFor({state:'detached',timeout:65000});
+   await button('Pause').click({timeout:65000});
+   await page.waitForTimeout(1000);
+   console.log(mode,await state());
+   await shot('opening');
+   assert.equal((await state()).pop,265);
+   await button('Sixteen times speed').click();
+   if((await state()).paused)await button('Resume').click();
+   await page.waitForTimeout(6000);
+   assert.equal((await state()).speed,16);
+   await page.evaluate(()=>window.__engine.profile.reset());
+   await page.waitForTimeout(15000);
+   const {drawn,stages,scheduling}=await page.evaluate(()=>window.__engine.profile.report());
+   writeFileSync(dir+'/stages.json',JSON.stringify({drawn,stages,scheduling},null,2));
+   console.log('result',JSON.stringify({drawn,simulation:stages.simulation,scene:stages.scene,draw:stages.draw}));
+   assert.ok(drawn.simRate>0);
+   await button('Pause').click(); console.log(await state());
+   assert.deepEqual((await state()).errors,[]);
+  }catch(err){
+   await shot('failure');
+   console.log('buttons',await page.locator('.hw-speed button').evaluateAll(bs=>bs.map(b=>[b.innerText,b.ariaLabel])));
+   console.log('failure',String(err).slice(0,485));process.exitCode=1;
+  }finally{
+   console.log(mode,'errors',errors.slice(0,8));if(errors.length)process.exitCode=1;
+   await page.close();
+  }
+ }
+}finally{await browser.close();}

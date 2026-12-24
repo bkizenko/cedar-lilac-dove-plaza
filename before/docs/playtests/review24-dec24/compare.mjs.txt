@@ -1,0 +1,20 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const read=name=>readFileSync('.play/review24/'+name+'.log','utf8').split('\n');
+const rows=lines=>lines.filter(l=>/^(seed |capital |at |trips |batch |reload |losses |bytes )/.test(l)).map(s=>s.replace(/wall ms \d+ /,''));
+const stats=lines=>lines.filter(l=>l.startsWith('profile ')).map(l=>JSON.parse(l.slice(8)));
+const base=read('before'),current=read('after');
+assert.deepEqual(rows(current),rows(base));
+assert.equal(rows(base).filter(l=>l.startsWith('bytes ')).length,3);
+assert.equal(rows(base).filter(l=>l.startsWith('reload ')).length,3);
+assert.ok(rows(base).includes(read('cost').find(l=>l.startsWith('bytes '))));
+const a=stats(base),b=stats(current);
+assert.equal(a.length,8);assert.equal(b.length,8);
+for(const key of ['reviews','deliveries','actors'])assert.deepEqual(a.map(x=>x[key]),b.map(x=>x[key]));
+for(const [label,from,to] of [['42 early',0,2],['42 late',2,4],['7',4,6],['-1173128550',6,8],['all',0,8]]){
+ const sums=rows=>Object.fromEntries(['reviews','deliveries','actors','sorts','workers','mealChecks','repeated','issues'].map(k=>[k,rows.slice(from,to).reduce((sum,row)=>sum+row[k],0)]));
+ console.log(label,'before',JSON.stringify(sums(a)));
+ console.log(label,'after ',JSON.stringify(sums(b)));
+}
+assert.ok(b.reduce((n,r)=>n+r.mealChecks,0)<a.reduce((n,r)=>n+r.mealChecks,0));
+console.log('All recorded starts, food events, trips, losses, reloads, random states and final save digests match.');

@@ -1,0 +1,22 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const read=name=>readFileSync('.play/search24/'+name+'.log','utf8').split('\n');
+const rows=lines=>lines.filter(l=>/^(seed |at |assignments |reload |losses |bytes )/.test(l)).map(s=>s.replace(/wall ms \d+ /,''));
+const stats=lines=>lines.filter(l=>l.startsWith('profile ')).map(l=>JSON.parse(l.slice(8)));
+const base=read('before'),current=read('after');
+assert.deepEqual(rows(current),rows(base));
+for(const kind of ['assignments','bytes','reload'])assert.equal(rows(base).filter(l=>l.startsWith(kind+' ')).length,3);
+const a=stats(base),b=stats(current);
+assert.equal(a.length,8);assert.equal(b.length,8);
+const keep=['calls','fromExplore','dueExplorer','found','retarget','continue','repeats','soon','due','noWork','parties','admitted','party_food','party_hunt','party_wood','party_stone','fallback','hazardReads','hazardPass'];
+for(const key of keep)assert.deepEqual(a.map(x=>x[key]),b.map(x=>x[key]),key);
+for(const [label,from,to] of [['42 early',0,2],['42 late',2,4],['7',4,6],['-1173128550',6,8],['all',0,8]]){
+ const sum=(rs,k)=>rs.slice(from,to).reduce((s,r)=>s+(r[k]||0),0);
+ const counts=Object.fromEntries(keep.map(k=>[k,sum(a,k)]));
+ const before=counts.hazardReads+sum(a,'unitReads')+sum(a,'fallbackReads');
+ const after=counts.hazardReads+sum(b,'unitReads')+sum(b,'fallbackReads');
+ assert.ok(before>after&&counts.hazardPass>0);
+ assert.equal(sum(b,'combined')+sum(b,'separate'),counts.parties);
+ console.log(label,JSON.stringify({...counts,combined:sum(b,'combined'),onlyParty:sum(b,'onlyParty'),before,after,savedPct:100*(1-after/before)}));
+}
+console.log('Work decisions, targets, retry times, search parties, deliveries, losses, strict saves, reload counts and random states match.');

@@ -1,0 +1,284 @@
+TAP version 13
+# (node:71883) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: war ends only the selected pact and is remembered on both sides after a strict save
+ok 1 - war ends only the selected pact and is remembered on both sides after a strict save
+  ---
+  duration_ms: 17745.257875
+  type: 'test'
+  ...
+# Subtest: self, raiders, absent and fallen rivals and malformed targets are refused without breaking a pact
+ok 2 - self, raiders, absent and fallen rivals and malformed targets are refused without breaking a pact
+  ---
+  duration_ms: 3946.921125
+  type: 'test'
+  ...
+# (node:71884) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: neighbours sharing a food list still use exact reach, live amounts and source order
+ok 3 - neighbours sharing a food list still use exact reach, live amounts and source order
+  ---
+  duration_ms: 6727.7
+  type: 'test'
+  ...
+# Subtest: urgent range and a new task list both take effect for the same worker
+ok 4 - urgent range and a new task list both take effect for the same worker
+  ---
+  duration_ms: 3947.45525
+  type: 'test'
+  ...
+# Subtest: a completed cornerstone extends access immediately, and moving prey remains live
+ok 5 - a completed cornerstone extends access immediately, and moving prey remains live
+  ---
+  duration_ms: 4151.485458
+  type: 'test'
+  ...
+# Subtest: a herd entering and leaving reach between resident turns keeps source order and current visibility
+ok 6 - a herd entering and leaving reach between resident turns keeps source order and current visibility
+  ---
+  duration_ms: 3824.016958
+  type: 'test'
+  ...
+# Subtest: live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+ok 7 - live prey search respects new cornerstones, food emergencies and replacement lists in the same turn
+  ---
+  duration_ms: 1859.715334
+  type: 'test'
+  ...
+# Subtest: simulation releases the shared search before wildlife move
+ok 8 - simulation releases the shared search before wildlife move
+  ---
+  duration_ms: 2366.75375
+  type: 'test'
+  ...
+# 40 steps, changes 1 reopened after threat expired
+# (node:71977) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic gates ignore civilians and envoys and hold through a pacing attacker
+ok 9 - automatic gates ignore civilians and envoys and hold through a pacing attacker
+  ---
+  duration_ms: 4007.081042
+  type: 'test'
+  ...
+# Subtest: closing a gate invalidates crossing routes and retains unrelated paths
+ok 10 - closing a gate invalidates crossing routes and retains unrelated paths
+  ---
+  duration_ms: 3877.830375
+  type: 'test'
+  ...
+# Subtest: surplus maker notes repair on save and on old village load without minting goods
+ok 11 - surplus maker notes repair on save and on old village load without minting goods
+  ---
+  duration_ms: 7786.543625
+  type: 'test'
+  ...
+# (node:71981) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a keeper stays booked through a catch, but a direct move or emergency releases the booking
+ok 12 - a keeper stays booked through a catch, but a direct move or emergency releases the booking
+  ---
+  duration_ms: 6321.108625
+  type: 'test'
+  ...
+# (node:72015) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+ok 13 - unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+  ---
+  duration_ms: 5846.857541
+  type: 'test'
+  ...
+# Subtest: a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+ok 14 - a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+  ---
+  duration_ms: 10390.491834
+  type: 'test'
+  ...
+# Subtest: actual direct movement away removes current coercion without deleting already queued diplomatic history
+not ok 15 - actual direct movement away removes current coercion without deleting already queued diplomatic history
+  ---
+  duration_ms: 3788.19925
+  type: 'test'
+  location: '<repo>/scripts/local-peace-pressure.test.mjs:30:1'
+  failureType: 'testCodeFailure'
+  error: 'the actual ordered bodies have walked away, rather than being deleted or reassigned'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/local-peace-pressure.test.mjs:34:92)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: unarmed civilians and high remote cliffs do not count as an observed military threat
+ok 16 - unarmed civilians and high remote cliffs do not count as an observed military threat
+  ---
+  duration_ms: 3629.959209
+  type: 'test'
+  ...
+# Subtest: field encounters away from all communities and remote reinforcements do not change local leverage
+ok 17 - field encounters away from all communities and remote reinforcements do not change local leverage
+  ---
+  duration_ms: 3234.477166
+  type: 'test'
+  ...
+# Subtest: reading local pressure is a pure measured view, without simulation writes or random draws
+ok 18 - reading local pressure is a pure measured view, without simulation writes or random draws
+  ---
+  duration_ms: 3123.616166
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(c)||!['tribute','puppet'].includes(t.peaceTerm)||!num(c.amount)||c.amount<=…
+# [hearthwild save] rejected: !obj(m)||!rivalTeam(u.team)||!['pickup','deliver','return'].includes(m.phase)||!…
+# (node:72044) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+ok 19 - weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+  ---
+  duration_ms: 3714.699292
+  type: 'test'
+  ...
+# Subtest: tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+ok 20 - tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+  ---
+  duration_ms: 2968.315958
+  type: 'test'
+  ...
+# Subtest: puppet independence cancels a loaded payment without magically refunding cargo
+ok 21 - puppet independence cancels a loaded payment without magically refunding cargo
+  ---
+  duration_ms: 877.783459
+  type: 'test'
+  ...
+# Subtest: an intercepted tribute shipment never counts as delivered
+ok 22 - an intercepted tribute shipment never counts as delivered
+  ---
+  duration_ms: 795.287917
+  type: 'test'
+  ...
+# Subtest: annexation transfers existing assets and population without destroying or duplicating them
+ok 23 - annexation transfers existing assets and population without destroying or duplicating them
+  ---
+  duration_ms: 1813.011291
+  type: 'test'
+  ...
+# Subtest: slavery terms transfer two adults in place, preserve identity, and allow emancipation
+ok 24 - slavery terms transfer two adults in place, preserve identity, and allow emancipation
+  ---
+  duration_ms: 1680.981209
+  type: 'test'
+  ...
+# Subtest: unearned annexation and malformed treaty saves are rejected
+ok 25 - unearned annexation and malformed treaty saves are rejected
+  ---
+  duration_ms: 809.974833
+  type: 'test'
+  ...
+# Subtest: no route means no departure or phantom resource transfer
+ok 26 - no route means no departure or phantom resource transfer
+  ---
+  duration_ms: 831.674
+  type: 'test'
+  ...
+# Subtest: direct orders cancel a courier mission and preserve carried resources and debt
+ok 27 - direct orders cancel a courier mission and preserve carried resources and debt
+  ---
+  duration_ms: 805.691166
+  type: 'test'
+  ...
+# Subtest: a forged tribute mission cannot claim more cargo than its carrier holds
+ok 28 - a forged tribute mission cannot claim more cargo than its carrier holds
+  ---
+  duration_ms: 784.552042
+  type: 'test'
+  ...
+# (node:72091) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+ok 29 - directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+  ---
+  duration_ms: 1452.977625
+  type: 'test'
+  ...
+# Subtest: pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+ok 30 - pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+  ---
+  duration_ms: 957.210333
+  type: 'test'
+  ...
+# Subtest: actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+ok 31 - actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+  ---
+  duration_ms: 977.344875
+  type: 'test'
+  ...
+# Subtest: peace courier pays for a physical round trip; agreement and return occur only on arrival
+ok 32 - peace courier pays for a physical round trip; agreement and return occur only on arrival
+  ---
+  duration_ms: 754.909166
+  type: 'test'
+  ...
+# Subtest: interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+ok 33 - interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+  ---
+  duration_ms: 740.520875
+  type: 'test'
+  ...
+# Subtest: messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+ok 34 - messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+  ---
+  duration_ms: 751.529166
+  type: 'test'
+  ...
+# Subtest: pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+ok 35 - pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+  ---
+  duration_ms: 691.377917
+  type: 'test'
+  ...
+# Subtest: capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+ok 36 - capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+  ---
+  duration_ms: 770.563667
+  type: 'test'
+  ...
+# Subtest: activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+ok 37 - activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+  ---
+  duration_ms: 881.196833
+  type: 'test'
+  ...
+# Subtest: witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+ok 38 - witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+  ---
+  duration_ms: 754.778
+  type: 'test'
+  ...
+# Subtest: known rivals can negotiate before a war, with a paid courier and no automatic agreement
+ok 39 - known rivals can negotiate before a war, with a paid courier and no automatic agreement
+  ---
+  duration_ms: 692.896041
+  type: 'test'
+  ...
+# Subtest: a declared rival war on Normal can target a known enemy hall without opening player halls
+ok 40 - a declared rival war on Normal can target a known enemy hall without opening player halls
+  ---
+  duration_ms: 759.519667
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 39
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84291.356459
+exit 1

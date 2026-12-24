@@ -1,0 +1,27 @@
+.hw-build{position:relative;height:100dvh;width:100%;overflow:hidden;user-select:none}
+.hw-build>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hw-build-tools,.hw-build-set{position:absolute;top:var(--hw-s3);display:grid;gap:6px;width:150px;max-height:calc(100dvh - 24px);overflow-y:auto;padding:var(--hw-s3);background:var(--hw-panel);border:1px solid var(--hw-line);border-radius:var(--hw-r-l);pointer-events:auto}
+.hw-build-tools{left:var(--hw-s3)}
+.hw-build-set{right:var(--hw-s3)}
+.hw-build-tools h1{margin:0 0 4px;font:600 18px Georgia,serif;color:var(--hw-gold-2)}
+.hw-build-tools button,.hw-build-set button{min-height:44px;padding:0 var(--hw-s2)}
+.hw-build-tools button[aria-pressed=true]{outline:2px solid var(--hw-gold-2)}
+.hw-build-set label{display:grid;gap:2px;font-size:var(--hw-fs-s);color:var(--hw-dim)}
+.hw-build-set select{min-height:40px;width:100%;padding:0 6px;border:1px solid var(--hw-line-strong);border-radius:8px;background:var(--hw-wood-950);color:var(--hw-text);font-size:16px}
+.hw-build-set .hw-build-check{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--hw-text)}
+.hw-build-check input{width:20px;height:20px}
+.hw-build .hw-bottom{left:176px;right:176px;grid-template-columns:minmax(0,1fr);grid-template-areas:"tray" "status" "sel"}
+.hw-build .hw-bottom>.hw-place,.hw-build .hw-bottom>.hw-tray{grid-column:1;justify-self:center;width:min(760px,100%)}
+.hw-build .hw-bottom>.hw-sel{grid-area:sel;justify-self:start;width:min(430px,100%);max-height:46dvh}
+.hw-build-say{position:absolute;top:var(--hw-s3);left:50%;transform:translateX(-50%);max-width:min(560px,calc(100vw - 360px));margin:0;padding:8px 14px;background:var(--hw-panel);border-radius:var(--hw-r-l);text-align:center}
+.hw-build-copy{position:absolute;inset:auto 0 40% 0;margin:auto;width:min(560px,92vw);display:grid;gap:8px;padding:var(--hw-s3);background:var(--hw-panel);border-radius:var(--hw-r-l);pointer-events:auto}
+.hw-build-copy textarea{width:100%;font:14px monospace;user-select:text;background:var(--hw-wood-950);color:var(--hw-text)}
+@media(max-width:760px){
+ .hw-build .hw-bottom{left:8px;right:8px}
+ .hw-build-tools,.hw-build-set{left:0;right:0;width:auto;display:flex;align-items:end;overflow-x:auto;border-radius:0;padding:6px}
+ .hw-build-tools{top:0}.hw-build-set{top:58px}
+ .hw-build-tools h1{display:none}
+ .hw-build-tools button,.hw-build-set button{flex:none;width:auto;white-space:nowrap}
+ .hw-build-set label{flex:none;min-width:92px}
+ .hw-build-say{top:136px;max-width:92vw;width:max-content}
+}

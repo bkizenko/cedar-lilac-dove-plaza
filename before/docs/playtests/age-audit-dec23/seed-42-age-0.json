@@ -1,0 +1,612 @@
+{
+  "age": 0,
+  "ageName": "Stone",
+  "seed": 42,
+  "stage": "natural new world",
+  "stagedMethods": {},
+  "stop": "target",
+  "time": 614.4000000000061,
+  "wallSeconds": 29.344940502999997,
+  "strictSave": "pass",
+  "saveError": null,
+  "errors": [],
+  "teams": [
+    {
+      "team": 0,
+      "name": "Dawnfolk",
+      "before": {
+        "team": 0,
+        "name": "Dawnfolk",
+        "age": 0,
+        "people": 5,
+        "food": 120,
+        "water": 24,
+        "sites": {},
+        "buffers": {},
+        "stock": {
+          "lightClothes": 5,
+          "copperMetal": 0,
+          "ironMetal": 0
+        }
+      },
+      "after": {
+        "age": 0,
+        "people": 7,
+        "food": 68.92058241327685,
+        "water": 45.17546666666883,
+        "sites": {
+          "hearth": 1,
+          "hut": 2,
+          "farm": 1,
+          "warehouse": 1
+        },
+        "buffers": {},
+        "stock": {
+          "lightClothes": 5,
+          "rawMeat": 0,
+          "copperMetal": 0,
+          "ironMetal": 0,
+          "food:provisions": 11.39108194927087,
+          "food:berries": 5.320554651374047,
+          "food:fish": 2.4957958771221214,
+          "food:meat": 0,
+          "food:grain": 0,
+          "food:pulses": 0,
+          "food:tubers": 31.940342918234595,
+          "food:milk": 0,
+          "food:bread": 0,
+          "food:driedMeat": 0,
+          "food:driedFish": 0,
+          "food:smokedMeat": 0,
+          "food:smokedFish": 0,
+          "food:cookedFish": 17.772807017275213,
+          "food:porridge": 0,
+          "food:fermentedMilk": 0,
+          "food:freshCurd": 0,
+          "food:whey": 0,
+          "food:smallBeer": 0,
+          "food:beer": 0,
+          "food:driedBerries": 0,
+          "food:jam": 0,
+          "food:tallow": 0
+        }
+      },
+      "stockDelta": {
+        "copperMetal": 0,
+        "food:beer": 0,
+        "food:berries": 5.320554651374047,
+        "food:bread": 0,
+        "food:cookedFish": 17.772807017275213,
+        "food:driedBerries": 0,
+        "food:driedFish": 0,
+        "food:driedMeat": 0,
+        "food:fermentedMilk": 0,
+        "food:fish": 2.4957958771221214,
+        "food:freshCurd": 0,
+        "food:grain": 0,
+        "food:jam": 0,
+        "food:meat": 0,
+        "food:milk": 0,
+        "food:porridge": 0,
+        "food:provisions": 11.39108194927087,
+        "food:pulses": 0,
+        "food:smallBeer": 0,
+        "food:smokedFish": 0,
+        "food:smokedMeat": 0,
+        "food:tallow": 0,
+        "food:tubers": 31.940342918234595,
+        "food:whey": 0,
+        "ironMetal": 0,
+        "lightClothes": 0,
+        "rawMeat": 0
+      },
+      "made": {},
+      "foodMade": {
+        "cookedFish": 28
+      },
+      "paidInputs": {},
+      "started": {
+        "cookFishBulk": 2,
+        "cookFish": 1
+      },
+      "completed": {
+        "cookFishBulk": 2,
+        "cookFish": 1
+      },
+      "lost": {},
+      "worksites": {
+        "hearth": 3
+      },
+      "receivedTrade": {},
+      "completedDeals": 0,
+      "toolIssued": {},
+      "toolWearSeconds": {},
+      "toolDisappearedWhileAlive": {},
+      "toolBreakSignals": {},
+      "pending": []
+    },
+    {
+      "team": 1,
+      "name": "Nimila",
+      "before": {
+        "team": 1,
+        "name": "Nimila",
+        "age": 0,
+        "people": 5,
+        "food": 369,
+        "water": 28.8,
+        "sites": {},
+        "buffers": {},
+        "stock": {
+          "copperMetal": 4,
+          "ironMetal": 0
+        }
+      },
+      "after": {
+        "age": 0,
+        "people": 8,
+        "food": 112.51823542283704,
+        "water": 59.964799999999826,
+        "sites": {
+          "hearth": 1,
+          "hut": 1,
+          "workshop": 1,
+          "townhall": 1,
+          "warehouse": 3,
+          "farm": 1,
+          "quarry": 1,
+          "well": 1,
+          "lumber": 1
+        },
+        "buffers": {},
+        "stock": {
+          "rawMeat": 0,
+          "grainSheaves": 172,
+          "roughGrain": 6,
+          "straw": 1.9423999999999997,
+          "chaff": 0,
+          "copperMetal": 4,
+          "ironMetal": 0,
+          "food:provisions": 87.99956529851632,
+          "food:berries": 0,
+          "food:fish": 0,
+          "food:meat": 0,
+          "food:grain": 2.3714383257679295,
+          "food:pulses": 0,
+          "food:tubers": 22.1472317985528,
+          "food:milk": 0,
+          "food:bread": 0,
+          "food:driedMeat": 0,
+          "food:driedFish": 0,
+          "food:smokedMeat": 0,
+          "food:smokedFish": 0,
+          "food:cookedFish": 0,
+          "food:porridge": 0,
+          "food:fermentedMilk": 0,
+          "food:freshCurd": 0,
+          "food:whey": 0,
+          "food:smallBeer": 0,
+          "food:beer": 0,
+          "food:driedBerries": 0,
+          "food:jam": 0,
+          "food:tallow": 0
+        }
+      },
+      "stockDelta": {
+        "chaff": 0,
+        "copperMetal": 0,
+        "food:beer": 0,
+        "food:berries": 0,
+        "food:bread": 0,
+        "food:cookedFish": 0,
+        "food:driedBerries": 0,
+        "food:driedFish": 0,
+        "food:driedMeat": 0,
+        "food:fermentedMilk": 0,
+        "food:fish": 0,
+        "food:freshCurd": 0,
+        "food:grain": 2.3714383257679295,
+        "food:jam": 0,
+        "food:meat": 0,
+        "food:milk": 0,
+        "food:porridge": 0,
+        "food:provisions": 87.99956529851632,
+        "food:pulses": 0,
+        "food:smallBeer": 0,
+        "food:smokedFish": 0,
+        "food:smokedMeat": 0,
+        "food:tallow": 0,
+        "food:tubers": 22.1472317985528,
+        "food:whey": 0,
+        "grainSheaves": 172,
+        "ironMetal": 0,
+        "rawMeat": 0,
+        "roughGrain": 6,
+        "straw": 1.9423999999999997
+      },
+      "made": {
+        "roughGrain": 18,
+        "straw": 6,
+        "chaff": 4
+      },
+      "foodMade": {
+        "grain": 7.36
+      },
+      "paidInputs": {
+        "grainSheaves": 24,
+        "roughGrain": 12
+      },
+      "started": {
+        "threshCerealHand": 3,
+        "winnowCerealHand": 2,
+        "cookPorridge": 1
+      },
+      "completed": {
+        "threshCerealHand": 3,
+        "winnowCerealHand": 2
+      },
+      "lost": {},
+      "worksites": {
+        "hearth": 5
+      },
+      "receivedTrade": {},
+      "completedDeals": 0,
+      "toolIssued": {},
+      "toolWearSeconds": {},
+      "toolDisappearedWhileAlive": {},
+      "toolBreakSignals": {},
+      "pending": [
+        {
+          "recipe": "cookPorridge",
+          "phase": "working",
+          "progress": 17.184237037037033,
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "team": 2,
+      "name": "Akila",
+      "before": {
+        "team": 2,
+        "name": "Akila",
+        "age": 0,
+        "people": 6,
+        "food": 445,
+        "water": 33.6,
+        "sites": {},
+        "buffers": {},
+        "stock": {
+          "copperMetal": 0,
+          "ironMetal": 0
+        }
+      },
+      "after": {
+        "age": 0,
+        "people": 9,
+        "food": 70.68436981553954,
+        "water": 60.57386666666542,
+        "sites": {
+          "hearth": 1,
+          "house": 1,
+          "workshop": 1,
+          "lumber": 1,
+          "quarry": 1,
+          "townhall": 1,
+          "well": 2,
+          "hut": 1,
+          "warehouse": 3,
+          "farm": 2
+        },
+        "buffers": {},
+        "stock": {
+          "rawMeat": 0,
+          "plantFibre": 0,
+          "copperMetal": 0,
+          "ironMetal": 0,
+          "food:provisions": 64.54958188034827,
+          "food:berries": 2.531376865959698,
+          "food:fish": 0,
+          "food:meat": 0,
+          "food:grain": 0,
+          "food:pulses": 0,
+          "food:tubers": 3.6034110692315675,
+          "food:milk": 0,
+          "food:bread": 0,
+          "food:driedMeat": 0,
+          "food:driedFish": 0,
+          "food:smokedMeat": 0,
+          "food:smokedFish": 0,
+          "food:cookedFish": 0,
+          "food:porridge": 0,
+          "food:fermentedMilk": 0,
+          "food:freshCurd": 0,
+          "food:whey": 0,
+          "food:smallBeer": 0,
+          "food:beer": 0,
+          "food:driedBerries": 0,
+          "food:jam": 0,
+          "food:tallow": 0
+        }
+      },
+      "stockDelta": {
+        "copperMetal": 0,
+        "food:beer": 0,
+        "food:berries": 2.531376865959698,
+        "food:bread": 0,
+        "food:cookedFish": 0,
+        "food:driedBerries": 0,
+        "food:driedFish": 0,
+        "food:driedMeat": 0,
+        "food:fermentedMilk": 0,
+        "food:fish": 0,
+        "food:freshCurd": 0,
+        "food:grain": 0,
+        "food:jam": 0,
+        "food:meat": 0,
+        "food:milk": 0,
+        "food:porridge": 0,
+        "food:provisions": 64.54958188034827,
+        "food:pulses": 0,
+        "food:smallBeer": 0,
+        "food:smokedFish": 0,
+        "food:smokedMeat": 0,
+        "food:tallow": 0,
+        "food:tubers": 3.6034110692315675,
+        "food:whey": 0,
+        "ironMetal": 0,
+        "plantFibre": 0,
+        "rawMeat": 0
+      },
+      "made": {},
+      "foodMade": {},
+      "paidInputs": {},
+      "started": {},
+      "completed": {},
+      "lost": {},
+      "worksites": {},
+      "receivedTrade": {},
+      "completedDeals": 0,
+      "toolIssued": {},
+      "toolWearSeconds": {},
+      "toolDisappearedWhileAlive": {},
+      "toolBreakSignals": {},
+      "pending": []
+    },
+    {
+      "team": 3,
+      "name": "Sea Raiders",
+      "before": {
+        "team": 3,
+        "name": "Sea Raiders",
+        "age": 0,
+        "people": 8,
+        "food": 480,
+        "water": 38.4,
+        "sites": {
+          "hut": 2
+        },
+        "buffers": {},
+        "stock": {
+          "copperMetal": 0,
+          "ironMetal": 0
+        }
+      },
+      "after": {
+        "age": 0,
+        "people": 7,
+        "food": 169.15575014252485,
+        "water": 23.13813333333276,
+        "sites": {
+          "hut": 2
+        },
+        "buffers": {},
+        "stock": {
+          "rawMeat": 0,
+          "copperMetal": 0,
+          "ironMetal": 0,
+          "food:provisions": 169.15575014252485,
+          "food:berries": 0,
+          "food:fish": 0,
+          "food:meat": 0,
+          "food:grain": 0,
+          "food:pulses": 0,
+          "food:tubers": 0,
+          "food:milk": 0,
+          "food:bread": 0,
+          "food:driedMeat": 0,
+          "food:driedFish": 0,
+          "food:smokedMeat": 0,
+          "food:smokedFish": 0,
+          "food:cookedFish": 0,
+          "food:porridge": 0,
+          "food:fermentedMilk": 0,
+          "food:freshCurd": 0,
+          "food:whey": 0,
+          "food:smallBeer": 0,
+          "food:beer": 0,
+          "food:driedBerries": 0,
+          "food:jam": 0,
+          "food:tallow": 0
+        }
+      },
+      "stockDelta": {
+        "copperMetal": 0,
+        "food:beer": 0,
+        "food:berries": 0,
+        "food:bread": 0,
+        "food:cookedFish": 0,
+        "food:driedBerries": 0,
+        "food:driedFish": 0,
+        "food:driedMeat": 0,
+        "food:fermentedMilk": 0,
+        "food:fish": 0,
+        "food:freshCurd": 0,
+        "food:grain": 0,
+        "food:jam": 0,
+        "food:meat": 0,
+        "food:milk": 0,
+        "food:porridge": 0,
+        "food:provisions": 169.15575014252485,
+        "food:pulses": 0,
+        "food:smallBeer": 0,
+        "food:smokedFish": 0,
+        "food:smokedMeat": 0,
+        "food:tallow": 0,
+        "food:tubers": 0,
+        "food:whey": 0,
+        "ironMetal": 0,
+        "rawMeat": 0
+      },
+      "made": {},
+      "foodMade": {},
+      "paidInputs": {},
+      "started": {},
+      "completed": {},
+      "lost": {},
+      "worksites": {},
+      "receivedTrade": {},
+      "completedDeals": 0,
+      "toolIssued": {},
+      "toolWearSeconds": {},
+      "toolDisappearedWhileAlive": {},
+      "toolBreakSignals": {},
+      "pending": []
+    }
+  ],
+  "deliveries": [
+    {
+      "projectId": 2550,
+      "recipe": "cookFishBulk",
+      "team": 0,
+      "carrierId": 2527,
+      "workplaceId": 2518,
+      "deliveredAt": 434.13333333334145,
+      "kind": "meal",
+      "items": {},
+      "foods": {
+        "cookedFish": 12
+      },
+      "readyFood": {
+        "cookedFish": 12
+      },
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2551,
+      "recipe": "cookFishBulk",
+      "team": 0,
+      "carrierId": 2527,
+      "workplaceId": 2518,
+      "deliveredAt": 462.9333333333429,
+      "kind": "meal",
+      "items": {},
+      "foods": {
+        "cookedFish": 12
+      },
+      "readyFood": {
+        "cookedFish": 12
+      },
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2552,
+      "recipe": "threshCerealHand",
+      "team": 1,
+      "carrierId": 2203,
+      "workplaceId": 2519,
+      "deliveredAt": 472.00000000001,
+      "kind": "material",
+      "items": {
+        "roughGrain": 6,
+        "straw": 2
+      },
+      "foods": {},
+      "readyFood": {},
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2555,
+      "recipe": "winnowCerealHand",
+      "team": 1,
+      "carrierId": 2203,
+      "workplaceId": 2519,
+      "deliveredAt": 492.2666666666777,
+      "kind": "material",
+      "items": {
+        "chaff": 2
+      },
+      "foods": {
+        "grain": 3.68
+      },
+      "readyFood": {},
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2560,
+      "recipe": "cookFish",
+      "team": 0,
+      "carrierId": 2527,
+      "workplaceId": 2518,
+      "deliveredAt": 512.5333333333452,
+      "kind": "meal",
+      "items": {},
+      "foods": {
+        "cookedFish": 4
+      },
+      "readyFood": {
+        "cookedFish": 4
+      },
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2559,
+      "recipe": "threshCerealHand",
+      "team": 1,
+      "carrierId": 2203,
+      "workplaceId": 2519,
+      "deliveredAt": 518.4000000000116,
+      "kind": "material",
+      "items": {
+        "roughGrain": 6,
+        "straw": 2
+      },
+      "foods": {},
+      "readyFood": {},
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2564,
+      "recipe": "winnowCerealHand",
+      "team": 1,
+      "carrierId": 2203,
+      "workplaceId": 2519,
+      "deliveredAt": 572.2666666666752,
+      "kind": "material",
+      "items": {
+        "chaff": 2
+      },
+      "foods": {
+        "grain": 3.68
+      },
+      "readyFood": {},
+      "worksite": "hearth"
+    },
+    {
+      "projectId": 2566,
+      "recipe": "threshCerealHand",
+      "team": 1,
+      "carrierId": 2203,
+      "workplaceId": 2519,
+      "deliveredAt": 597.3333333333404,
+      "kind": "material",
+      "items": {
+        "roughGrain": 6,
+        "straw": 2
+      },
+      "foods": {},
+      "readyFood": {},
+      "worksite": "hearth"
+    }
+  ]
+}

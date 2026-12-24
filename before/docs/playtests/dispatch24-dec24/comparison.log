@@ -1,0 +1,10 @@
+seed 7 starting count 1000 { oldCalls: 394, calls: 133, oldVisits: 399815, visits: 135008 }
+seed 42 starting count 1000 { oldCalls: 403, calls: 131, oldVisits: 410755, visits: 133524 }
+seed -1173128550 starting count 1000 { oldCalls: 425, calls: 137, oldVisits: 432984, visits: 139601 }
+{
+  totalBefore: 1243554,
+  totalAfter: 408133,
+  reductionPercent: 67.18011441401018
+}
+All batches, observations, events, losses, reload counts, random states and full encoded save digests match.
+exit 0

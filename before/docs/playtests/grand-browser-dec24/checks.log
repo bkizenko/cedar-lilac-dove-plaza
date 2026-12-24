@@ -1,0 +1,6 @@
+npm run typecheck && node_modules/.bin/eslint scripts/compare-grand-strategy.mjs src/game/batchOrders.ts scripts/iron-batch-orders.test.mjs && node --check scripts/compare-grand-strategy.mjs
+
+> typecheck
+> tsc --noEmit
+
+exit 0

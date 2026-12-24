@@ -1,0 +1,119 @@
+✔ an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm (11362.140503ms)
+✖ after combat the same maker finishes a paid batch interrupted while carrying (12216.288132ms)
+✖ after combat the same maker finishes a paid batch interrupted while working (6578.009696ms)
+✖ after combat the same maker finishes a paid batch interrupted while returning (14703.794662ms)
+✖ a manual stop during the return still pauses the batch (5161.135102ms)
+✖ a batch paused by the player before the alarm stays paused (5048.439763ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":84.29999999999949,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (16801.299496ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (3303.695424ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (15899.351374ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 4
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101421.198242
+
+✖ failing tests:
+
+test at scripts/post-defense-production.test.mjs:52:55
+✖ after combat the same maker finishes a paid batch interrupted while carrying (12216.288132ms)
+  AssertionError [ERR_ASSERTION]: {"time":75.59999999999998,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":58.367506496846374,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":58.367506496846374}]},"at":[-37.39250488618538,351.9951560374787],"reason":"Hand-twist plant cordage · 64%","militia":false}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:15:9)
+      at workshop (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:47:2)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:53:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-production.test.mjs:52:55
+✖ after combat the same maker finishes a paid batch interrupted while working (6578.009696ms)
+  AssertionError [ERR_ASSERTION]: {"time":78.59999999999981,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":63.43020890075982,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":63.43020890075982}]},"at":[-35.95001584501045,351.98305076129805],"reason":"Hand-twist plant cordage · 70%","militia":false}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:15:9)
+      at workshop (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:47:2)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:53:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-production.test.mjs:52:55
+✖ after combat the same maker finishes a paid batch interrupted while returning (14703.794662ms)
+  AssertionError [ERR_ASSERTION]: {"time":165.89999999999486,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":null,"phase":"complete","resumePhase":"returning","progress":90,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":90}],"practiceRecorded":true,"finished":103.2999999999984},"at":[-44.37391571767943,351.85014798348817],"reason":"Processed batch delivered; ready for village work","militia":false}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:15:9)
+      at workshop (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:47:2)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:53:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-production.test.mjs:80:1
+✖ a manual stop during the return still pauses the batch (5161.135102ms)
+  AssertionError [ERR_ASSERTION]: {"time":78.59999999999981,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"working","resumePhase":"working","progress":63.43020890075982,"started":0,"blockedReason":"","practiceWorkers":[{"id":4191,"work":63.43020890075982}]},"at":[-35.95001584501045,351.98305076129805],"reason":"Hand-twist plant cordage · 70%","militia":false}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:15:9)
+      at workshop (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:47:2)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:81:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-production.test.mjs:89:1
+✖ a batch paused by the player before the alarm stays paused (5048.439763ms)
+  AssertionError [ERR_ASSERTION]: {"time":75.59999999999998,"p":{"id":4473,"team":0,"recipe":"twistCordageHand","workplace":4472,"actorId":4191,"phase":"paused","resumePhase":"carrying","progress":0,"started":0,"blockedReason":"Paused by you; Resume keeps the same paid progress and inputs","pauseCause":"manual"},"at":[-44.15547601995758,351.7924389932876],"reason":"Stood down — returning to village work","militia":false}
+      at drive (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:15:9)
+      at workshop (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:47:2)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-sequel/scripts/post-defense-production.test.mjs:90:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

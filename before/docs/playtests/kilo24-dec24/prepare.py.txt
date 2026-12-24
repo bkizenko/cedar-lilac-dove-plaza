@@ -1,0 +1,13 @@
+from pathlib import Path
+from subprocess import check_output
+
+directory = Path('.play/kilo24')
+directory.mkdir(parents=True, exist_ok=True)
+for p in Path('docs/playtests/kilo24-dec24').glob('*.mjs.txt'):
+    (directory/p.stem).write_bytes(p.read_bytes())
+base = check_output(['git','show','b56299c8889705b9943aaab935a2a1619f66bd87:src/game/navigation.ts'],text=True)
+(directory/'navigation.ts').write_text(base)
+(directory/'base.ts').write_text(base.replace("from './slopeTiers'", "from '../../src/game/slopeTiers.ts'"))
+line = ' const path=findPath(grid,width,start,goal,budget,slope),cells=path?.length??0;'
+assert base.count(line) == 1
+(directory/'capture.ts').write_text(base.replace(line,' const startMs=performance.now();\n'+line+'\n globalThis.capture?.(revision,grid,width,start,goal,budget,slope,path,performance.now()-startMs);'))

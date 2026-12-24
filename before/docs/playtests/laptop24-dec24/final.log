@@ -1,0 +1,49 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3032 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/laptop24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/laptop24/static/assets/autosave.worker-D8BreciB.js    3,556.76 kB
+.play/laptop24/static/assets/simulation.worker-DYaHvq-w.js  3,902.52 kB
+.play/laptop24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/laptop24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/laptop24/static/assets/saveStore-xYnzNANx.js              5.37 kB │ gzip:     2.09 kB
+.play/laptop24/static/assets/BattleSandbox-DlWPgTCi.js          9.53 kB │ gzip:     4.33 kB
+.play/laptop24/static/assets/constants-D6_FNeG5.js             17.88 kB │ gzip:     6.87 kB
+.play/laptop24/static/assets/engine-PcyN26tS.js             1,060.67 kB │ gzip:   356.51 kB
+.play/laptop24/static/assets/local-play-D-O24J5T.js         2,703.57 kB │ gzip:   821.31 kB
+.play/laptop24/static/assets/encounters-D92J_rq5.js         3,914.89 kB │ gzip: 1,296.85 kB
+
+✓ built in 6.05s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 79% of 6.0s inside plugin hooks (4.8s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - @tailwindcss/vite:generate:build transform (25%, 1.5s, 42 calls)
+  - vite:prepare-out-dir renderStart (22%, 1.3s, 1 call)
+Those rows are 46% of the build; the rest of the 79% is below.
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/laptop24
+  entries: local-play-D-O24J5T.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-DYaHvq-w.js: ok
+  worker autosave.worker-D8BreciB.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+verified initial {"auto":false,"time":91802.36666666674,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+hover [["Sixteen times speed","rgb(43, 32, 22)","rgb(227, 173, 79)","rgb(246, 213, 140)","none",true]]
+hover [["Resume","rgb(43, 32, 22)","rgb(227, 173, 79)","rgb(246, 213, 140)","none",true]]
+raid {"room":"180px","scroll":44,"items":{"hw-clock-row":[883,87,385,66,153,66],"hw-notes hw-prio":[888,161,380,164,325,390],"hw-fold-bar":[888,117,380,44,161,44],"alerts":[888,165,380,104,269,104],"hw-chiprow hw-firstneeds":[1032,165,236,50,215,48],"hw-chiprow":[1104,219,164,50,269,48],"notes":[888,273,380,234,508,234],"hw-note hw-info n-bad is-fading":[888,273,380,50,323,48],"B":[942,334,269,37,371,37],"hw-note-x":[1217,330,44,44,374,44],"hw-note hw-info":[888,327,380,50,377,48],"hw-map-wrap hw-mapdock":[1008,334,260,374,708,374]}}
+1280 { text: '10 towns', readable: true, inside: true } {"room":"180px","scroll":44,"items":{"hw-clock-row":[883,87,385,66,153,66],"hw-notes hw-prio":[888,161,380,164,325,336],"hw-fold-bar":[888,117,380,44,161,44],"alerts":[888,165,380,104,269,104],"hw-chiprow hw-firstneeds":[1032,165,236,50,215,48],"hw-chiprow":[1104,219,164,50,269,48],"notes":[888,273,380,180,454,180],"hw-note hw-info":[888,273,380,50,323,48],"B":[942,280,269,37,317,37],"hw-note-x":[1217,276,44,44,320,44],"hw-map-wrap hw-mapdock":[1008,334,260,374,708,374]}}
+1366 { text: '10 towns', readable: true, inside: true } {"room":"186px","scroll":44,"items":{"hw-clock-row":[969,87,385,66,153,66],"hw-notes hw-prio":[974,161,380,170,331,336],"hw-fold-bar":[974,117,380,44,161,44],"alerts":[974,165,380,104,269,104],"hw-chiprow hw-firstneeds":[1118,165,236,50,215,48],"hw-chiprow":[1190,219,164,50,269,48],"notes":[974,273,380,180,454,180],"hw-note hw-info":[974,273,380,50,323,48],"B":[1028,280,269,37,317,37],"hw-note-x":[1303,276,44,44,320,44],"hw-map-wrap hw-mapdock":[1094,340,260,416,756,416]}}
+1440 { text: '10 towns', readable: true, inside: true } {"room":"278px","scroll":56,"items":{"hw-clock-row":[1043,87,385,66,153,66],"hw-notes hw-prio":[1048,161,380,262,423,441],"hw-fold-bar":[1048,105,380,52,157,52],"alerts":[1048,165,380,148,313,148],"hw-chiprow hw-firstneeds":[1176,165,252,70,235,68],"hw-chiprow":[1248,243,180,70,313,68],"notes":[1048,321,380,225,547,225],"hw-note hw-info":[1048,321,380,91,412,89],"B":[1122,332,237,69,401,70],"hw-note-x":[1371,345,44,44,389,44],"hw-map-wrap hw-mapdock":[1128,432,300,456,888,456]}}
+1024 { text: '10 towns', readable: true, inside: true } {"room":"114px","scroll":273,"items":{"hw-clock-row":[672,87,340,58,145,58],"hw-notes hw-prio":[632,153,380,98,251,501],"hw-fold-bar":[632,-120,380,52,-68,52],"alerts":[632,-60,380,208,148,208],"hw-chiprow hw-firstneeds":[632,-60,380,130,70,128],"hw-chiprow":[832,78,180,70,148,68],"notes":[632,156,380,225,382,225],"hw-note hw-info":[632,156,380,91,247,89],"B":[706,167,237,69,236,70],"hw-note-x":[955,180,44,44,224,44],"hw-map-wrap hw-mapdock":[772,260,240,396,656,396]}}
+exit 0

@@ -1,0 +1,93 @@
+import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {once} from 'node:events';
+import assert from 'node:assert/strict';
+import {createPlayServer} from '../../scripts/play-server.mjs';
+
+const root=resolve('.play/arena24');
+const html=readFileSync(root+'/static/index.html','utf8');
+const server=createPlayServer(root,{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})});
+server.listen(0,'127.0.0.1');
+await once(server,'listening');
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}});
+ const errors=[],calls=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
+ page.on('request',r=>{const path=new URL(r.url()).pathname;
+  if(path.startsWith('/assets/saveStore-')&&r.resourceType()==='script')console.log('shared script preload',path);
+  else if(/live_report|worker-|engine-|save/i.test(path))calls.push(path);});
+ await page.addInitScript(()=>{
+  localStorage.setItem('dawn-of-empire-v17','sentinel');
+  sessionStorage.setItem('hearthwild:update-resume:v1','bookmark');
+  window.touched=[];
+  for(const method of ['getItem','setItem','removeItem','clear']){
+   const native=Storage.prototype[method];
+   Storage.prototype[method]=function(...args){
+    if(method!=='getItem'||/dawn-of-empire|update-resume|save/i.test(args[0]))window.touched.push([method,args[0]]);
+    return native.apply(this,args);
+   };
+  }
+  const open=indexedDB.open;
+  indexedDB.open=function(...args){window.touched.push(['db',args[0]]);return open.apply(this,args);};
+ });
+ const click=name=>page.getByRole('button',{name,exact:true}).click();
+ const select=(name,value)=>page.getByLabel(name,{exact:true}).selectOption(value);
+ const board=page.locator('.hw-arena');
+ const status=board.getByRole('status');
+ const ready=()=>page.getByText('Ready',{exact:true}).waitFor({timeout:12000});
+ async function layout(width,height,name){
+  await page.setViewportSize({width,height});
+  await page.waitForTimeout(250);
+  const boxes=await board.locator('canvas,select,button').evaluateAll(nodes=>nodes.map(n=>{const {x,y,width,height}=n.getBoundingClientRect();return [x,y,width,height];}));
+  assert.equal(boxes.length,10);
+  for(const [i,[x,y,w,h]] of boxes.entries()){
+   assert.ok(x>=0&&x+w<=width+1&&w>30&&h>=43,JSON.stringify(boxes));
+   if(width>=760)assert.ok(y+h<=height+1,JSON.stringify(boxes));
+   for(const [X,Y,W,H] of boxes.slice(0,i))assert.ok(x+w<=X+.1||X+W<=x+.1||y+h<=Y+.1||Y+H<=y+.1,JSON.stringify(boxes));
+  }
+  console.log(name,width,height,'9 controls and field checked',boxes[0]);
+  await page.screenshot({path:root+'/'+name+'.jpg',quality:90});
+ }
+ await page.goto(base+'/?sandbox=battle',{waitUntil:'domcontentloaded'});
+ await ready();
+ await layout(1280,720,'ready');
+ await layout(390,844,'narrow');
+ await layout(1024,720,'compact');
+ await page.setViewportSize({width:1280,height:720});
+ await select('East fighters','2');
+ assert.ok(await page.getByLabel('East formation').isDisabled());
+ await select('East fighters','24');await select('East formation','loose');
+ await select('West fighters','24');await select('West weapon','archer');await select('West formation','line');
+ await select('East weapon','pikeman');
+ await ready();
+ await click('Start');await page.waitForTimeout(1850);await click('Pause');
+ assert.equal(await status.textContent(),'Paused');
+ const time=await board.locator('time').textContent();
+ await page.waitForTimeout(300);assert.equal(await board.locator('time').textContent(),time);
+ assert.ok(await page.getByLabel('West fighters').isDisabled());
+ await page.screenshot({path:root+'/paused.jpg',quality:90});
+ await click('Battle speed');await click('Battle speed');await click('Resume');
+ await page.waitForFunction(()=>/wins|draw/i.test(document.querySelector('.hw-arena [role=status]')?.textContent),null,{timeout:32000});
+ console.log('paused at',time,'then resumed to',await status.textContent(),await board.locator('time').textContent());
+ await click('Reset');await ready();assert.equal(await board.locator('time').textContent(),'0.0 s');
+ assert.equal(await page.getByLabel('East fighters').inputValue(),'24');
+ await click('Start');await page.waitForTimeout(450);await click('Reset');await ready();
+ assert.equal(await board.locator('time').textContent(),'0.0 s');
+ console.log('save access',await page.evaluate(()=>window.touched),'campaign requests',calls,'errors',errors);
+ assert.deepEqual(await page.evaluate(()=>window.touched),[]);assert.deepEqual(calls,[]);
+ assert.equal(await page.evaluate(()=>localStorage['dawn-of-empire-v17']),'sentinel');
+ assert.equal(await page.evaluate(()=>sessionStorage['hearthwild:update-resume:v1']),'bookmark');
+ assert.equal(await page.evaluate(()=>!!window.__engine),false);
+ await page.close();
+ const normal=await browser.newPage({viewport:{width:1280,height:720}});
+ normal.on('pageerror',e=>errors.push(e.message));
+ await normal.route('**/__hearthwild_live_report',r=>r.fulfill({status:204}));
+ await normal.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+ await normal.locator('.hw-start').waitFor({timeout:60000});
+ assert.equal(await normal.locator('.hw-arena').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('normal start screen confirmed, no arena');
+}finally{await browser.close();server.closeAllConnections();server.close();}

@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Game} from '../src/game/sim.ts';
+import {declineEffects,CIVS_RUNTIME} from '../src/game/civs/runtime.ts';
+import {validClayState} from '../src/game/pottery.ts';
+import {hash32,makeRng} from '../src/game/rulerCore.ts';
+
+test('decline migration leaves local work reservations and cargo with their owners',()=>{
+ const g=new Game();
+ g.reset(42,10);
+ g.enterIsland();
+ const s=g.state;
+ s.units=[];
+ const hall=g.makeBld('townhall',50,0,2);
+ hall.build=1;
+ s.buildings=[hall];
+ g.tribe(2).alive=true;
+ g.isFoe=()=>false;
+ g.popCap=()=>15;
+ const [digger,water,carrier,porter,free]=Array.from({length:5},(_,i)=>g.spawnUnit('worker',i,0,1));
+ const deposit={id:g.id(),x:2,z:3,sourceX:1,sourceZ:1,remaining:100,initial:100,surveyedBy:[1]};
+ s.clay={version:1,deposits:[deposit],metrics:{extracted:0,delivered:0,lost:0,vesselsEquipped:0,vesselsBroken:0}};
+ digger.clayWork={depositId:deposit.id,phase:'outbound',progress:0,loaded:0,paused:true};
+ water.waterWork={phase:'returning',liters:24,progressSeconds:6,sourceX:1,sourceZ:1,bankX:2,bankZ:3};
+ carrier.itemCargo={clay:4};
+ Object.assign(porter,{carry:4,carryType:'wood'});
+ assert.equal(validClayState(s),true);
+ // Use an actual departure window so a failure to select anyone cannot pass.
+ let window=1;
+ while(makeRng(hash32(s.seed,'civs:decline',1,window))()>=CIVS_RUNTIME.leaveChance)window++;
+ s.time=window*CIVS_RUNTIME.reviewWindowSeconds;
+ const before=structuredClone([digger.clayWork,water.waterWork,carrier.itemCargo,porter.carry,deposit]);
+ declineEffects(g,{team:1});
+ assert.equal(free.team,2);
+ assert.equal(free.homeHall,hall.id);
+ assert.equal(free.order,'move');
+ assert.ok([digger,water,carrier,porter].every(u=>u.team===1));
+ assert.deepEqual([digger.clayWork,water.waterWork,carrier.itemCargo,porter.carry,deposit],before);
+ assert.equal(validClayState(s),true);
+ declineEffects(g,{team:1});
+ assert.equal(g.popNow(1),4);
+ assert.equal(g.popNow(2),1);
+});

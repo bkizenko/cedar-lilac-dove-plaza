@@ -1,0 +1,10 @@
+import {registerHooks} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const base='64865d06f7bba9b7e7e84cc13834ac6aa417a018';
+registerHooks({load(url,context,next){
+ for(const file of ['haulage','shipwright','playerSeaVoyages','craftSiteReport']){
+  const path='src/game/'+file+'.ts';
+  if(url.endsWith('/'+path))return {format:'module-typescript',shortCircuit:true,source:execFileSync('git',['show',base+':'+path],{encoding:'utf8'})};
+ }
+ return next(url,context);
+}});

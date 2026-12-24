@@ -1,0 +1,42 @@
+✖ mixed paid and borrowed soldiers leave guard posts and stay on the explicit campaign across a rotating shift and reload (1698.531481ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3919.130528
+
+✖ failing tests:
+
+test at scripts/recruited-standing-service.test.mjs:102:1
+✖ mixed paid and borrowed soldiers leave guard posts and stay on the explicit campaign across a rotating shift and reload (1698.531481ms)
+  AssertionError [ERR_ASSERTION]: explicit dispatch releases previous watch
+  + actual - expected
+  
+  + {
+  +   id: 742,
+  +   kind: 'patrol',
+  +   leg: 0,
+  +   radius: 14,
+  +   since: 6.199999999999994,
+  +   team: 0,
+  +   unitId: 433,
+  +   x: -13.603720809163681,
+  +   z: 197.42392058149522
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-rewritten/scripts/recruited-standing-service.test.mjs:120:71)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { id: 742, team: 0, unitId: 433, kind: 'patrol', x: -13.603720809163681, z: 197.42392058149522, radius: 14, leg: 0, since: 6.199999999999994 },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

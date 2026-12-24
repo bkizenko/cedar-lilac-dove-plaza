@@ -1,0 +1,36 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const folder='.play/hunger2030/';
+const raw=JSON.parse(readFileSync(folder+'generated/2030-600-8.json','utf8')).raw.state;
+const ids=raw.units.filter(u=>u.team===0&&u.order==='idle'&&u.waterWork&&!u.waterWork.paused).map(u=>u.id);
+assert.equal(ids.length,9);
+console.log('start',raw.time,'delivered',raw.tribes[0].survival.waterDeliveredLiters);
+for(const id of ids){
+ const u=raw.units.find(u=>u.id===id);
+ console.log('idle at start',id,u.waterWork.phase,u.waterWork.liters);
+}
+const read=file=>readFileSync(folder+file+'.log','utf8').split('\n').filter(l=>l.startsWith('{"time":')).map(l=>JSON.parse(l));
+const before=read('migrationOnly'),after=read('both');
+assert.equal(before.at(-1).time,after.at(-1).time);
+for(const [variant,rows] of [['migrationOnly',before],['both',after]]){
+ const end=rows.at(-1);
+ const recovered=ids.filter(id=>rows.some(row=>row.hands.some(u=>u.id===id&&!u.water&&u.order!=='idle')));
+ const summary={variant,observations:rows.length,first:rows[0].time,last:end.time,stillAtEnd:end.stranded,
+  returnedToOtherWork:recovered,waterDelivered:end.waterDelivered-raw.tribes[0].survival.waterDeliveredLiters,
+  lowReady:Math.min(...rows.map(r=>r.ready)),peakHungry:Math.max(...rows.map(r=>r.hungry)),food:end.food,ready:end.ready,pop:end.pop,losses:end.losses};
+ console.log(JSON.stringify(summary));
+ if(variant==='migrationOnly'){
+  // Temporary defensive actions interrupt idleness but leave the trip unchanged.
+  assert.ok(ids.every(id=>end.stranded.includes(id)));
+  assert.ok(rows.every(r=>ids.every(id=>r.hands.some(u=>u.id===id&&u.water===raw.units.find(v=>v.id===id).waterWork.phase))));
+  assert.equal(recovered.length,0);
+ }
+ else {
+  assert.ok(rows.every(r=>!r.stranded.some(id=>ids.includes(id))));
+  assert.deepEqual(recovered,ids);
+ }
+ for(const id of ids){
+  const jobs=rows.flatMap(r=>r.hands.filter(u=>u.id===id&&!u.water&&u.order!=='idle').map(u=>u.reason??u.order));
+  console.log(id,jobs[0]??'no recorded new work');
+ }
+}

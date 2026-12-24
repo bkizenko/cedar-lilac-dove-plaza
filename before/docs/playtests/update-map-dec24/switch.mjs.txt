@@ -1,0 +1,47 @@
+import {chromium} from 'playwright';
+import {readFileSync,symlinkSync,renameSync,realpathSync,readdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const old='2026-12-24T02-50-01-680Z',next='2026-12-24T03-09-25-169Z',dir='.play/trade-dec24/',base='http://127.0.0.1:8159';
+const link='.play/mapguard/test-current';
+const release=async()=>(await(await fetch(base+'/__hearthwild_health')).json()).release;
+function setRelease(id){symlinkSync(realpathSync('.play/releases/'+id),link+'.stage');renameSync(link+'.stage',link);}
+if(await release()!==old){setRelease(old);await new Promise(r=>setTimeout(r,3500));}
+assert.equal(await release(),old);
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ let nav=0,polls=0;
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())nav++;if(r.url().endsWith('hearthwild_health'))polls++});
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))});
+ const button=name=>page.getByRole('button',{name,exact:true}).first();
+ const info=()=>page.evaluate(async()=>{const g=window.__engine.game,s=g.state,w=g.world;
+  const sha=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
+  return {heights:await sha(w.heights),water:w.waterHeights?await sha(w.waterHeights):null,landforms:await sha(new TextEncoder().encode(JSON.stringify([w.features,w.rivers,w.waterBodies,w.bankTerrain?.tiles]))),seed:s.seed,time:s.time,pop:g.popNow(),paused:s.paused,lab:!!g.testMode,errors:g.simulationErrors};});
+ await page.addInitScript(save=>{if(!sessionStorage.getItem('startedFixture')){localStorage.setItem('dawn-of-empire-v17',JSON.stringify(save));sessionStorage.setItem('startedFixture','yes');}},JSON.parse(readFileSync(dir+'late52.json')));
+ await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+ await page.locator('[data-start=continue]').click({timeout:65000});
+ await button('Pause').click({timeout:75000});
+ await page.waitForTimeout(900);
+ const original=await info();console.log({original});
+ assert.equal(original.pop,323);assert.ok(original.time>=91802);assert.ok(original.paused);assert.deepEqual(original.errors,[]);
+ const dismiss=button('Dismiss hint');if(await dismiss.isVisible())await dismiss.click();
+ await page.locator('button[aria-label="Menu"]').click();
+ await page.waitForTimeout(800);
+ assert.equal(await button('Save & update').isVisible(),false);
+ setRelease(next);await page.waitForTimeout(20000);assert.equal(await release(),next);
+ await button('Save & update').waitFor({timeout:5000});
+ assert.equal(nav,1);assert.ok(polls>=2);assert.deepEqual(await info(),original);
+ let count=0;
+ for(const f of readdirSync('.play/releases/'+old+'/static/assets').filter(f=>/\.(js|css)$/.test(f))){
+  const resp=await page.request.get(base+'/assets/'+f,{headers:{'cache-control':'no-cache'}});
+  assert.ok(resp.ok());assert.ok((await resp.body()).equals(readFileSync('.play/releases/'+old+'/static/assets/'+f)));count++;await resp.dispose();
+ }
+ console.log('switch', {old,next,nav,polls,count,errors});assert.ok(count>=5);assert.deepEqual(errors,[]);
+ await button('Save & update').click();
+ await page.waitForFunction(()=>performance.getEntriesByType('navigation')[0]?.type==='reload'&&window.__engine?.game?.started&&!window.__engine?.game?.awaitingStart&&!sessionStorage.getItem('hearthwild:update-resume:v1'),undefined,{timeout:80000});
+ await page.waitForTimeout(1200);const restored=await info();console.log({restored,nav,errors});assert.deepEqual(restored,original);assert.equal(nav,2);
+ await button('Resume').click({timeout:6000});
+ await page.waitForFunction(t=>window.__engine.game.state.time>t+1,original.time,{timeout:45000});
+ console.log('ran',await info(),errors);await page.screenshot({path:'.play/mapguard/updated.jpg'});assert.deepEqual((await info()).errors,[]);assert.deepEqual(errors,[]);
+} finally{await browser.close();}

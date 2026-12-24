@@ -1,0 +1,25 @@
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {Session} from 'node:inspector/promises';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/trade-dec24/late52.json','utf8')));
+const count=g.popNow();assert.equal(count,323);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+console.log('requested',g.state.speed,'Auto',g.state.autoWorkEnabled,'population',count);
+const advance=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+advance(35);
+
+const b=g.workBoard, counts={};
+for(const [obj,k] of [[b,'assign'],[b,'refresh'],[b,'reset'],[b,'invalidateTasks'],[g,'exploreAI'],[g,'steer'],[g,'findExploreTarget']]){
+ const f=obj[k];obj[k]=function(...args){
+ const u=k==='assign'?args[1]:null;
+ const key=k==='refresh'?(g.state.time<b.next?'reuse':'rebuild'):u?u.order+' '+!!u.searchJob+' '+(u.workCheckAt>g.state.time?'cooldown':'due')+' '+!!u.itemCargo:k;
+ const start=performance.now();
+ const r=f.apply(this,args);
+ const x=counts[key]??={n:0,ms:0};x.ms+=performance.now()-start;x.n++;
+ return r;
+ };
+}
+advance(205);
+console.log(counts);

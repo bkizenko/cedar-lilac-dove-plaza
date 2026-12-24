@@ -1,0 +1,49 @@
+node scripts/update-browser.mjs
+.play/update-dec24/1798075836750
+{
+  original: {
+    seed: 766775772,
+    time: 0.19999999999999998,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{ navigations: 1, polls: 3, errors: [] }
+Blocked bookmark kept original open. Retrying.
+{
+  saved: {
+    seed: 766775772,
+    time: 0.19999999999999998,
+    speed: 1,
+    paused: true,
+    lab: false
+  }
+}
+{
+  beforeLab: {
+    seed: 766775772,
+    time: 0.19999999999999998,
+    speed: 8,
+    paused: true,
+    lab: true
+  },
+  resumedLab: {
+    seed: 766775772,
+    time: 0.19999999999999998,
+    speed: 8,
+    paused: true,
+    lab: true
+  }
+}
+{
+  warning: 'The update could not confirm your village at seed 766775773. Continue opens the available save.',
+  navigations: 4,
+  errors: []
+}
+{
+  labWarning: 'Test Lab could not resume. Open Test Lab and choose Load test run to check your saved copy.',
+  navigations: 5,
+  errors: []
+}
+exit 0

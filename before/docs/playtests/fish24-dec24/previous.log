@@ -1,0 +1,105 @@
+TAP version 13
+# (node:53101) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hungry people aboard an idle boat fish over the side and eat the catch
+ok 1 - hungry people aboard an idle boat fish over the side and eat the catch
+  ---
+  duration_ms: 722.635584
+  type: 'test'
+  ...
+# Subtest: a surveyed fish ground near the boat is a finite stock charged first; surplus is carried home as fish
+ok 2 - a surveyed fish ground near the boat is a finite stock charged first; surplus is carried home as fish
+  ---
+  duration_ms: 521.279791
+  type: 'test'
+  ...
+# Subtest: the helm does not fish while the boat is under way, and a fed moving crew does not stop to fish
+ok 3 - the helm does not fish while the boat is under way, and a fed moving crew does not stop to fish
+  ---
+  duration_ms: 458.344792
+  type: 'test'
+  ...
+# Subtest: no fishing on dry land or with nobody aboard
+ok 4 - no fishing on dry land or with nobody aboard
+  ---
+  duration_ms: 425.903125
+  type: 'test'
+  ...
+# Subtest: a sea exploration party fishes from its boat at sea
+not ok 5 - a sea exploration party fishes from its boat at sea
+  ---
+  duration_ms: 491.147958
+  type: 'test'
+  location: '<repo>/scripts/boat-fishing.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'foraged')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/boat-fishing.test.mjs:33:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":16,"size":1040,"source":{"x":-0.4775490946583858,"z":-83.4718915494547,"water":0.6681509399875005},"bank":{"x":-6.482766055981748,"z":-85.95933385982778},"actorId":2980,"initialStock":40,"stockAtSave":37.307644444444435,"payload":3,"delivered":3,"walkedMeters":528.5095729398628,"elapsed":211.59999999999226,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:53102) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+ok 6 - actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 16949.746917
+  type: 'test'
+  ...
+# Subtest: actual V16 coastal bank catch is carried, saved and physically returned before food credit
+not ok 7 - actual V16 coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 16469.863084
+  type: 'test'
+  location: '<repo>/scripts/integrated-bank-fishing.test.mjs:3:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    Returning to village work
+
+    3 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/integrated-bank-fishing.test.mjs:12:65)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# (node:53116) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+ok 8 - a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+  ---
+  duration_ms: 3407.006417
+  type: 'test'
+  ...
+# Subtest: legacy, transport, unsafe and disconnected trees retain the ordinary approach
+ok 9 - legacy, transport, unsafe and disconnected trees retain the ordinary approach
+  ---
+  duration_ms: 0.224709
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 7
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34790.877917
+exit 1

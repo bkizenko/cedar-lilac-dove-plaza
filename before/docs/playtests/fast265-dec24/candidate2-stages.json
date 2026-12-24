@@ -1,0 +1,74 @@
+{
+  "drawn": {
+    "samples": 253,
+    "meanMs": 59.10118577075688,
+    "medianMs": 55.5,
+    "p95Ms": 93.69999999925494,
+    "p99Ms": 129.40000000223517,
+    "maxMs": 140.70000000298023,
+    "fps": 16.920134291024624,
+    "stalls": 10,
+    "speed": 16,
+    "measuredSeconds": 14.95260000000149,
+    "simSeconds": 134.9333333332106,
+    "simRate": 9.024071621871592,
+    "input": {
+      "samples": 0,
+      "meanMs": 0,
+      "medianMs": 0,
+      "p95Ms": 0,
+      "p99Ms": 0,
+      "maxMs": 0
+    }
+  },
+  "stages": {
+    "simulation": {
+      "samples": 240,
+      "meanMs": 41.47750000009934,
+      "p99Ms": 77.5,
+      "p95Ms": 62,
+      "maxMs": 110
+    },
+    "scene": {
+      "samples": 240,
+      "meanMs": 10.14041666680326,
+      "p99Ms": 47.100000001490116,
+      "p95Ms": 37.899999998509884,
+      "maxMs": 61.80000000074506
+    },
+    "draw": {
+      "samples": 240,
+      "meanMs": 3.662500000046566,
+      "p99Ms": 5,
+      "p95Ms": 4.399999998509884,
+      "maxMs": 21.899999998509884
+    },
+    "interface": {
+      "samples": 40,
+      "meanMs": 2.9375,
+      "p99Ms": 4.100000001490116,
+      "p95Ms": 3.5,
+      "maxMs": 4.100000001490116
+    },
+    "map": {
+      "samples": 30,
+      "meanMs": 5.396666666741172,
+      "p99Ms": 16.800000000745058,
+      "p95Ms": 15.399999998509884,
+      "maxMs": 16.800000000745058
+    },
+    "save": {
+      "samples": 1,
+      "meanMs": 2,
+      "p99Ms": 2,
+      "p95Ms": 2,
+      "maxMs": 2
+    }
+  },
+  "scheduling": {
+    "frames": 254,
+    "limitedFrames": 229,
+    "discardedWallSeconds": 6.4158999999999935,
+    "maximumSteps": 1
+  }
+}

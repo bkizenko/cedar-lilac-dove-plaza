@@ -1,0 +1,10 @@
+depth expansion {"paid":120,"capacity":820,"depth":18,"builder":706,"other":707}
+✔ a paid depth extension waits for another resident and resumes after strict reload without charging twice (1927.857763ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4119.033329

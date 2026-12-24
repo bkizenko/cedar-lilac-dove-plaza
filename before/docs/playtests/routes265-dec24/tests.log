@@ -1,0 +1,313 @@
+TAP version 13
+# (node:33617) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trim: a blocked tile is split and its clear pieces stay valid; blocked pieces keep their own reason
+ok 1 - trim: a blocked tile is split and its clear pieces stay valid; blocked pieces keep their own reason
+  ---
+  duration_ms: 801.186291
+  type: 'test'
+  ...
+# Subtest: fertility: tiles carry a 0..1 greenness, and ground beside a river is richer than far from it
+ok 2 - fertility: tiles carry a 0..1 greenness, and ground beside a river is richer than far from it
+  ---
+  duration_ms: 563.475458
+  type: 'test'
+  ...
+# Subtest: stumps inside a field are cleared ground (not drawn); stumps outside are not
+ok 3 - stumps inside a field are cleared ground (not drawn); stumps outside are not
+  ---
+  duration_ms: 0.206833
+  type: 'test'
+  ...
+# Subtest: crop visuals: an autumn field is full when ripe, green when not yet ripe, stubble only after harvest
+ok 4 - crop visuals: an autumn field is full when ripe, green when not yet ripe, stubble only after harvest
+  ---
+  duration_ms: 0.2015
+  type: 'test'
+  ...
+# Subtest: walking: slope cost classes follow the building tiers and the steepest is heavily penalised, not free
+ok 5 - walking: slope cost classes follow the building tiers and the steepest is heavily penalised, not free
+  ---
+  duration_ms: 0.652125
+  type: 'test'
+  ...
+# Subtest: routing: with slope costs A* walks around a steep ridge instead of over it; without them it goes straight
+ok 6 - routing: with slope costs A* walks around a steep ridge instead of over it; without them it goes straight
+  ---
+  duration_ms: 0.961708
+  type: 'test'
+  ...
+# Subtest: climbing: uphill is slower and tires; level ground is exactly 1 with no fatigue; steep descent is careful
+ok 7 - climbing: uphill is slower and tires; level ground is exactly 1 with no fatigue; steep descent is careful
+  ---
+  duration_ms: 0.190333
+  type: 'test'
+  ...
+# Subtest: foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+not ok 8 - foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+  ---
+  duration_ms: 0.93075
+  type: 'test'
+  location: '<repo>/scripts/farm-terrain-walking.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a granary on staddle stones is not sunk into the uphill side
+
+    11.03 !== 12.03
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12.03
+  actual: 11.03
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/farm-terrain-walking.test.mjs:75:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: placement: a field on moderate hills and uneven ground is accepted; a cliff face is rejected
+ok 9 - placement: a field on moderate hills and uneven ground is accepted; a cliff face is rejected
+  ---
+  duration_ms: 1.711291
+  type: 'test'
+  ...
+# (node:33619) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 10 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 22.095209
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 11 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 12.274959
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 12 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 4.524875
+  type: 'test'
+  ...
+# (node:33620) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 13 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 40.163167
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 14 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 29.876166
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 15 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 1.721208
+  type: 'test'
+  ...
+# 120 routes: A* 267.6 ms, flow field 82.9 ms (build 57.7 ms)
+# 1 destination(s): A* 19395 ms, 76/120 arrived (mean 60.4 m); flow 33634 ms, 75/120 arrived (mean 69.6 m), {"built":13,"hits":693,"misses":173,"evicted":0,"buildMs":1257.9049589998976,"reused":0}
+# (node:33621) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+ok 16 - flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+  ---
+  duration_ms: 3501.265875
+  type: 'test'
+  ...
+# Subtest: fields are discarded on a navigation revision change and keyed by grid object
+ok 17 - fields are discarded on a navigation revision change and keyed by grid object
+  ---
+  duration_ms: 4107.50325
+  type: 'test'
+  ...
+# Subtest: a non-walkable start (inside a footprint edge) still gets an equally short route
+ok 18 - a non-walkable start (inside a footprint edge) still gets an equally short route
+  ---
+  duration_ms: 4819.580917
+  type: 'test'
+  ...
+# Subtest: one shared field is much cheaper than per-resident A* for 120 residents
+ok 19 - one shared field is much cheaper than per-resident A* for 120 residents
+  ---
+  duration_ms: 4470.515708
+  type: 'test'
+  ...
+# Subtest: switched off (the default) the field never answers, so routing is historic A*
+ok 20 - switched off (the default) the field never answers, so routing is historic A*
+  ---
+  duration_ms: 3759.72425
+  type: 'test'
+  ...
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+not ok 21 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 73134.915208
+  type: 'test'
+  location: '<repo>/scripts/flow-fields.test.mjs:78:1'
+  failureType: 'testCodeFailure'
+  error: 'fields are shared, not rebuilt per resident'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/flow-fields.test.mjs:83:68)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:33875) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+ok 22 - a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+  ---
+  duration_ms: 290.487625
+  type: 'test'
+  ...
+# Subtest: route retries preserve slope detours, tie order and exhausted budgets
+ok 23 - route retries preserve slope detours, tie order and exhausted budgets
+  ---
+  duration_ms: 2.640875
+  type: 'test'
+  ...
+# Subtest: precise travel chains heights on one private body and stops at the first obstruction
+ok 24 - precise travel chains heights on one private body and stops at the first obstruction
+  ---
+  duration_ms: 0.7465
+  type: 'test'
+  ...
+# (node:33882) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+ok 25 - shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+  ---
+  duration_ms: 146.559709
+  type: 'test'
+  ...
+# Subtest: immutable irregular shoreline strip index matches the original exact raycast including edge queries
+ok 26 - immutable irregular shoreline strip index matches the original exact raycast including edge queries
+  ---
+  duration_ms: 125.348792
+  type: 'test'
+  ...
+# (node:33892) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+ok 27 - STAB3: armed civilians that still hold a build order let go of the site and a worker finishes it
+  ---
+  duration_ms: 1997.517042
+  type: 'test'
+  ...
+# Subtest: STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+ok 28 - STAB3: Auto builder rescue sends one adult to a paid site that nobody works (work board held back)
+  ---
+  duration_ms: 2064.498042
+  type: 'test'
+  ...
+# Subtest: STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+ok 29 - STAB3: a walker that stood working for 8 s and steps to a row 2 m away does not start with a stale stall clock
+  ---
+  duration_ms: 0.298166
+  type: 'test'
+  ...
+# Subtest: STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+ok 30 - STAB3: a clearing source on a lower ledge is reachable from ground 15 m away (the 2.55 m step test is asked from the source, shared-routes worlds)
+  ---
+  duration_ms: 1331.969375
+  type: 'test'
+  ...
+# (node:33922) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (3 m approach)
+ok 31 - a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (3 m approach)
+  ---
+  duration_ms: 2029.824459
+  type: 'test'
+  ...
+# Subtest: a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (10 m approach)
+ok 32 - a body-sized gap with coarse-blocked cells is followed without a recovery tug-of-war (10 m approach)
+  ---
+  duration_ms: 53.213625
+  type: 'test'
+  ...
+# Subtest: a too-narrow gap never shrinks collision: the larger body detours around
+ok 33 - a too-narrow gap never shrinks collision: the larger body detours around
+  ---
+  duration_ms: 12.053
+  type: 'test'
+  ...
+# Subtest: a long move whose coarse line is clear but enters blocked cells stalls, escalates and still arrives
+ok 34 - a long move whose coarse line is clear but enters blocked cells stalls, escalates and still arrives
+  ---
+  duration_ms: 22.566333
+  type: 'test'
+  ...
+# Subtest: stall watchdog: motion without progress accumulates; replans of the same target keep the clock
+ok 35 - stall watchdog: motion without progress accumulates; replans of the same target keep the clock
+  ---
+  duration_ms: 0.398958
+  type: 'test'
+  ...
+# Subtest: normal open-ground travel never reports a stall
+ok 36 - normal open-ground travel never reports a stall
+  ---
+  duration_ms: 3.568042
+  type: 'test'
+  ...
+# (node:33924) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transport retry leaves a blocked maker free and retains paid progress through strict reload
+ok 37 - transport retry leaves a blocked maker free and retains paid progress through strict reload
+  ---
+  duration_ms: 3276.35075
+  type: 'test'
+  ...
+# Subtest: transport retry after a direct order clears stale routing only when a maker can resume
+ok 38 - transport retry after a direct order clears stale routing only when a maker can resume
+  ---
+  duration_ms: 1323.421541
+  type: 'test'
+  ...
+# Subtest: transport retry automatically skips stuck, stationed and locked people for a free replacement
+ok 39 - transport retry automatically skips stuck, stationed and locked people for a free replacement
+  ---
+  duration_ms: 1099.736125
+  type: 'test'
+  ...
+# Subtest: transport retry at the craft site accepts a manual Resume and finishes once
+ok 40 - transport retry at the craft site accepts a manual Resume and finishes once
+  ---
+  duration_ms: 987.822959
+  type: 'test'
+  ...
+# Subtest: transport retry for a ship bypasses a stalled maker without a second purchase
+ok 41 - transport retry for a ship bypasses a stalled maker without a second purchase
+  ---
+  duration_ms: 1383.505333
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 39
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 130554.521959
+exit 1

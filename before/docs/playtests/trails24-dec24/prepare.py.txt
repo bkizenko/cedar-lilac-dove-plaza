@@ -1,0 +1,11 @@
+from pathlib import Path
+from subprocess import check_output
+d=Path('.play/trails24')
+d.mkdir(parents=True,exist_ok=True)
+for p in Path('docs/playtests/trails24-dec24').glob('*.mjs.txt'):
+    (d/p.stem).write_bytes(p.read_bytes())
+s=check_output(['git','show','402f26cb22e3eccb94a2cebbc14cb3601faa28e8:src/game/navigation.ts'],text=True)
+(d/'navigation.ts').write_text(s)
+(d/'base.ts').write_text(s.replace("from './slopeTiers'","from '../../src/game/slopeTiers.ts'").replace("from './gridScale'","from '../../src/game/gridScale.ts'"))
+s=s.replace(" const path=search(work,", " const t0=performance.now();\n const path=search(work,").replace(" if(!plain){"," globalThis.capture?.(revision,grid,width,start,goal,budget,slope,path,performance.now()-t0);\n if(!plain){")
+(d/'capture.ts').write_text(s)

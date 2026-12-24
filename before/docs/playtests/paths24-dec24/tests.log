@@ -1,0 +1,334 @@
+TAP version 13
+# (node:56012) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: trim: a blocked tile is split and its clear pieces stay valid; blocked pieces keep their own reason
+ok 1 - trim: a blocked tile is split and its clear pieces stay valid; blocked pieces keep their own reason
+  ---
+  duration_ms: 836.097208
+  type: 'test'
+  ...
+# Subtest: fertility: tiles carry a 0..1 greenness, and ground beside a river is richer than far from it
+ok 2 - fertility: tiles carry a 0..1 greenness, and ground beside a river is richer than far from it
+  ---
+  duration_ms: 564.494333
+  type: 'test'
+  ...
+# Subtest: stumps inside a field are cleared ground (not drawn); stumps outside are not
+ok 3 - stumps inside a field are cleared ground (not drawn); stumps outside are not
+  ---
+  duration_ms: 0.385417
+  type: 'test'
+  ...
+# Subtest: crop visuals: an autumn field is full when ripe, green when not yet ripe, stubble only after harvest
+ok 4 - crop visuals: an autumn field is full when ripe, green when not yet ripe, stubble only after harvest
+  ---
+  duration_ms: 0.168458
+  type: 'test'
+  ...
+# Subtest: walking: slope cost classes follow the building tiers and the steepest is heavily penalised, not free
+ok 5 - walking: slope cost classes follow the building tiers and the steepest is heavily penalised, not free
+  ---
+  duration_ms: 0.521917
+  type: 'test'
+  ...
+# Subtest: routing: with slope costs A* walks around a steep ridge instead of over it; without them it goes straight
+ok 6 - routing: with slope costs A* walks around a steep ridge instead of over it; without them it goes straight
+  ---
+  duration_ms: 0.844458
+  type: 'test'
+  ...
+# Subtest: climbing: uphill is slower and tires; level ground is exactly 1 with no fatigue; steep descent is careful
+ok 7 - climbing: uphill is slower and tires; level ground is exactly 1 with no fatigue; steep descent is careful
+  ---
+  duration_ms: 0.141292
+  type: 'test'
+  ...
+# Subtest: foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+not ok 8 - foundations: a building raised on its own legs stands on its highest contact so its legs reach the lower ground
+  ---
+  duration_ms: 0.608875
+  type: 'test'
+  location: '<repo>/scripts/farm-terrain-walking.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a granary on staddle stones is not sunk into the uphill side
+
+    11.03 !== 12.03
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12.03
+  actual: 11.03
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/farm-terrain-walking.test.mjs:75:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: placement: a field on moderate hills and uneven ground is accepted; a cliff face is rejected
+ok 9 - placement: a field on moderate hills and uneven ground is accepted; a cliff face is rejected
+  ---
+  duration_ms: 1.497125
+  type: 'test'
+  ...
+# (node:56013) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one traveller retrying from changing positions cannot trigger a shared search
+ok 10 - one traveller retrying from changing positions cannot trigger a shared search
+  ---
+  duration_ms: 10.569875
+  type: 'test'
+  ...
+# Subtest: shared destinations count distinct actors per owner, grid, cell and revision
+ok 11 - shared destinations count distinct actors per owner, grid, cell and revision
+  ---
+  duration_ms: 6.371625
+  type: 'test'
+  ...
+# Subtest: an evicted busy goal stays eligible without retaining a growing list of travellers
+ok 12 - an evicted busy goal stays eligible without retaining a growing list of travellers
+  ---
+  duration_ms: 18.827417
+  type: 'test'
+  ...
+# (node:56014) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: hot rebuild after LRU eviction reuses a pure distance array and the exact path
+ok 13 - hot rebuild after LRU eviction reuses a pure distance array and the exact path
+  ---
+  duration_ms: 18.766625
+  type: 'test'
+  ...
+# Subtest: evicted memo refuses even in-place walk or slope byte changes
+ok 14 - evicted memo refuses even in-place walk or slope byte changes
+  ---
+  duration_ms: 9.812916
+  type: 'test'
+  ...
+# Subtest: memo retains only bounded recent entries, not every evicted field
+ok 15 - memo retains only bounded recent entries, not every evicted field
+  ---
+  duration_ms: 3.250167
+  type: 'test'
+  ...
+# (node:56015) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: short searches resume across owners, ties, slope costs and previously blocked origins
+ok 16 - short searches resume across owners, ties, slope costs and previously blocked origins
+  ---
+  duration_ms: 29.516167
+  type: 'test'
+  ...
+# Subtest: the expansion limit spans all requests and a capped field still serves the explored area
+ok 17 - the expansion limit spans all requests and a capped field still serves the explored area
+  ---
+  duration_ms: 27.412458
+  type: 'test'
+  ...
+# Subtest: a partially explored field survives eviction and drops its frontier on navigation changes
+ok 18 - a partially explored field survives eviction and drops its frontier on navigation changes
+  ---
+  duration_ms: 1.150167
+  type: 'test'
+  ...
+# 120 routes: A* 142.2 ms, flow field 54.9 ms (build 41.3 ms)
+# 1 destination(s): A* 7537 ms, 76/120 arrived (mean 60.4 m); flow 4756 ms, 75/120 arrived (mean 69.6 m), {"built":10,"hits":688,"misses":179,"evicted":0,"buildMs":185.56999799998812,"reused":0}
+# 3 destination(s): A* 8583 ms, 60/120 arrived (mean 72.3 m); flow 5188 ms, 61/120 arrived (mean 97.1 m), {"built":30,"hits":660,"misses":331,"evicted":0,"buildMs":491.542254999993,"reused":0}
+# (node:56016) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+ok 19 - flow-field paths are legal and exactly as short as A* for many starts to one busy goal
+  ---
+  duration_ms: 3163.979833
+  type: 'test'
+  ...
+# Subtest: fields are discarded on a navigation revision change and keyed by grid object
+ok 20 - fields are discarded on a navigation revision change and keyed by grid object
+  ---
+  duration_ms: 2940.201084
+  type: 'test'
+  ...
+# Subtest: a non-walkable start (inside a footprint edge) still gets an equally short route
+ok 21 - a non-walkable start (inside a footprint edge) still gets an equally short route
+  ---
+  duration_ms: 2268.362
+  type: 'test'
+  ...
+# Subtest: one shared field is much cheaper than per-resident A* for 120 residents
+ok 22 - one shared field is much cheaper than per-resident A* for 120 residents
+  ---
+  duration_ms: 2351.833542
+  type: 'test'
+  ...
+# Subtest: switched off (the default) the field never answers, so routing is historic A*
+ok 23 - switched off (the default) the field never answers, so routing is historic A*
+  ---
+  duration_ms: 2126.407208
+  type: 'test'
+  ...
+# Subtest: native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+ok 24 - native terrain, 120 residents: with the switch on, busy destinations are served by shared fields; arrivals match A* and the simulation is not slower
+  ---
+  duration_ms: 35289.179625
+  type: 'test'
+  ...
+# (node:56041) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exact full native-order component labels open520
+ok 25 - exact full native-order component labels open520
+  ---
+  duration_ms: 104.191375
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels closed520
+ok 26 - exact full native-order component labels closed520
+  ---
+  duration_ms: 17.974458
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels diagonal-no-corner-connect
+ok 27 - exact full native-order component labels diagonal-no-corner-connect
+  ---
+  duration_ms: 0.226084
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels separated-rooms
+ok 28 - exact full native-order component labels separated-rooms
+  ---
+  duration_ms: 1.127959
+  type: 'test'
+  ...
+# Subtest: exact full native-order component labels deterministic-irregular
+ok 29 - exact full native-order component labels deterministic-irregular
+  ---
+  duration_ms: 5.041
+  type: 'test'
+  ...
+# (node:56043) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: open ground uses the same steps and budget as an equivalent grid with mixed walk flags
+ok 30 - open ground uses the same steps and budget as an equivalent grid with mixed walk flags
+  ---
+  duration_ms: 58.233334
+  type: 'test'
+  ...
+# Subtest: blocked sides prevent cutting either corner and rows never wrap
+ok 31 - blocked sides prevent cutting either corner and rows never wrap
+  ---
+  duration_ms: 0.243333
+  type: 'test'
+  ...
+# (node:56044) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: weighted retries preserve exact heap order and charge the first search against the new budget
+ok 32 - weighted retries preserve exact heap order and charge the first search against the new budget
+  ---
+  duration_ms: 1.677083
+  type: 'test'
+  ...
+# Subtest: a different map, slope grid, revision, game or actor pass cannot inherit a search
+ok 33 - a different map, slope grid, revision, game or actor pass cannot inherit a search
+  ---
+  duration_ms: 3.135292
+  type: 'test'
+  ...
+# Subtest: interleaved plain and weighted searches agree with cold searches over obstacles and changing slopes
+ok 34 - interleaved plain and weighted searches agree with cold searches over obstacles and changing slopes
+  ---
+  duration_ms: 44.693125
+  type: 'test'
+  ...
+# Subtest: large grids keep a single full-size workspace
+ok 35 - large grids keep a single full-size workspace
+  ---
+  duration_ms: 0.646333
+  type: 'test'
+  ...
+# (node:56045) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+ok 36 - a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+  ---
+  duration_ms: 49.292667
+  type: 'test'
+  ...
+# Subtest: route retries preserve slope detours, tie order and exhausted budgets
+ok 37 - route retries preserve slope detours, tie order and exhausted budgets
+  ---
+  duration_ms: 1.183041
+  type: 'test'
+  ...
+# Subtest: sifting an uneven frontier preserves tied routes and the last allowed expansion
+ok 38 - sifting an uneven frontier preserves tied routes and the last allowed expansion
+  ---
+  duration_ms: 0.236875
+  type: 'test'
+  ...
+# Subtest: precise travel chains heights on one private body and stops at the first obstruction
+ok 39 - precise travel chains heights on one private body and stops at the first obstruction
+  ---
+  duration_ms: 0.310959
+  type: 'test'
+  ...
+# (node:56046) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the flat step bounds every walking tier, including unknown and missing grades
+ok 40 - the flat step bounds every walking tier, including unknown and missing grades
+  ---
+  duration_ms: 2.566292
+  type: 'test'
+  ...
+# Subtest: revisiting an open cell still takes a cheaper way around steep ground
+ok 41 - revisiting an open cell still takes a cheaper way around steep ground
+  ---
+  duration_ms: 17.689917
+  type: 'test'
+  ...
+# (node:56047) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+ok 42 - shared actor routes retain exact path/budget/slope and invalidate on navigation revision
+  ---
+  duration_ms: 11.784583
+  type: 'test'
+  ...
+# Subtest: immutable irregular shoreline strip index matches the original exact raycast including edge queries
+ok 43 - immutable irregular shoreline strip index matches the original exact raycast including edge queries
+  ---
+  duration_ms: 38.00175
+  type: 'test'
+  ...
+# (node:56048) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: geometry-first target scan retains original sequential redirects and skips remote solidity queries
+ok 44 - geometry-first target scan retains original sequential redirects and skips remote solidity queries
+  ---
+  duration_ms: 7.400458
+  type: 'test'
+  ...
+# Subtest: inclusive footprint boundary, nil entrances and current HP/gate/plan changes match original selection
+ok 45 - inclusive footprint boundary, nil entrances and current HP/gate/plan changes match original selection
+  ---
+  duration_ms: 5.070666
+  type: 'test'
+  ...
+# Subtest: cached route never hides a changed live solidity predicate
+ok 46 - cached route never hides a changed live solidity predicate
+  ---
+  duration_ms: 1.157208
+  type: 'test'
+  ...
+1..46
+# tests 46
+# suites 0
+# pass 45
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50159.522083
+exit 1

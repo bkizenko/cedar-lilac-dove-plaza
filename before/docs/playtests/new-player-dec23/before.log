@@ -1,0 +1,89 @@
+node --experimental-strip-types --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/ui3-bt5-layout.test.mjs scripts/ui4-glance-layout.test.mjs scripts/hearth-glance.test.mjs scripts/hearth-glance-ui.test.mjs scripts/hud-docks-layout.test.mjs scripts/journeys-dock.test.mjs scripts/journeys.test.mjs scripts/exploration-party.test.mjs
+ok 1 - party leaves the world, stays out while carrying supplies, and will not turn home early
+ok 2 - forages berries when food runs low instead of starving
+ok 3 - builds camp on land at night and strikes it in the morning
+ok 4 - starves only when nothing can be foraged; hunger reports deaths
+ok 5 - frontier scoring prefers tracing a coastline over nearer inland fog and finds big unseen blocks over pockets
+ok 6 - returns when recalled, restores crew and reports
+ok 7 - validation and old saves
+ok 8 - low food never turns a party home: a persistent Recall-advised alert is raised and the player decides
+ok 9 - armed explorers report raiders and evade until the player recalls them
+not ok 10 - top bar: icon and number per resource with a meter under food, water and people; sentences are only tooltips
+not ok 11 - top bar: a starved pantry reads critical (red), a full house reads amber, copper and iron appear with their age
+ok 12 - priority stack: one sticky critical card with one button, raiders ping once as a timed card, the rest as icon chips, no key-tip banner
+ok 13 - priority stack: non-raid critical gets Find; real news is a timed ghost card; nothing wrong renders an empty stack
+not ok 14 - pins: one button per located alert, never more than five, each named for screen readers
+not ok 15 - map layer buttons: influence only where the game has an influence field; all are named
+ok 16 - the map key follows the resource layer with matching coloured markers and accessible filter buttons
+ok 17 - help: every group has icon, title and keys; the old banner keys are all there
+ok 18 - priority stack: first-needs strip shows icon, word and reason for each unmet starting need
+ok 19 - days of supply: red under three days, amber under six, no level when the rule is unknown
+ok 20 - trend: rising, falling and steady over about a day; nothing until there is history; resets when time rewinds
+ok 21 - trend uses only the last day, so an old surge does not hide a fall
+ok 22 - history is bounded
+ok 23 - one sticky critical card: raiders outrank thirst, thirst outranks hunger, hunger outranks cold; the rest fall to chips
+ok 24 - rank table covers every kind with distinct ranks, critical kinds above all warnings
+ok 25 - pins: at most five, only problems that know where they are, most urgent first
+ok 26 - info cards are timed; sticky ones stay; they fade for the last second
+ok 27 - keyboard tips never enter the feed; real news does
+ok 28 - projection: the look target is the screen centre; things left, right, above and below land on the right side
+ok 29 - projection: far to one side is off screen; behind the camera is off screen with the direction flipped
+ok 30 - edge arrows sit on the inset rectangle, point at the target, and never leave the viewport
+ok 31 - an off-screen alert from a real camera ends at the edge facing it
+ok 32 - overlays: nothing active draws nothing and clears the buffer
+ok 33 - territory: soft fill inside, strong edge on the border, contested ground hatched, unknown teams absent
+ok 34 - every layer is clipped to explored ground: no border, deposit or water is revealed
+ok 35 - resources: one colour per kind, ore larger than trees, depleted nodes are the caller's to omit
+ok 36 - influence gradient: strong at the heart, soft at the rim, feathered where a rival also reaches
+ok 37 - overlay painter is deterministic and does not allocate per call beyond its scratch
+ok 38 - glance.css respects the Hearth size floor: no text under 16px, no icon under 24px, hit targets use the 48px token
+ok 39 - glance.css only styles Hearth classes, so field and classic stay untouched
+ok 40 - wiring: Hearth top bar, notes and map use the glance layer; pins sit under every panel; archived HUD files are not imported
+ok 41 - wiring: Help carries every key the old tip banners named; the map layers are explained there
+ok 42 - wiring: no new key bindings (existing keys are untouched, there is no hotbar or radial)
+ok 43 - supply history belongs to one actual village even when replacement time moves forward
+ok 44 - large resource marks never paint their neighbouring unexplored pixels
+ok 45 - world pin chips avoid actual notification/control rectangles using their whole measured extent
+ok 46 - alert budget: a burst merges same-kind lines, caps timed cards, keeps sticky ones, and reports what folded away
+ok 47 - season cue: phase from calendar seconds, advice per season, real food days only in autumn and winter
+ok 48 - no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+ok 49 - the named cases: minimap open and closed, tutorial chip shown
+ok 50 - the model is not vacuous: a dock pushed onto another is reported
+ok 51 - Alerts and News stop above the tallest map dock
+ok 52 - docks.css uses the model numbers
+not ok 53 - one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+not ok 54 - rule 13: every top-level HUD control has a dock; nothing floats
+ok 55 - the eight panel handles live in the grouped Realm menu, each in exactly one group
+not ok 56 - Journeys views use the real crew, food limit and available equipment without spending on preview
+ok 57 - trade and journal remain accessible when no town has been discovered
+ok 58 - expeditions reserve real meals and return leftovers without double upkeep
+ok 59 - thin village reserves prevent unsafe packing
+ok 60 - night rest preserves assigned work and resumes during daytime
+ok 61 - repeated travel wears useful paths and unused paths fade
+ok 62 - rival exploration has independent geographic memory
+ok 63 - builders cannot steal scouts or expedition members
+ok 64 - survivors establish a physical hearth using their carried timber
+ok 65 - community records identify existing residents and preserve unknown rivals privacy
+ok 66 - new life, path and journey fields survive saves and reject damaged data
+ok 67 - mineral grade stays stable through yield cycles and saving
+ok 68 - calendar year and day count advance together
+ok 69 - second settlement plans wait for timber, require labor and never spawn residents
+ok 70 - urgent food delivery takes precedence over routine sleep
+ok 71 - military queues never convert travelers into soldiers
+ok 72 - BT5-1: the party offer lives in the handle dock (no absolute/fixed element that can cover the tray, handles or speed bar)
+not ok 73 - BT5-3: the resource strip keeps People, Food, Logs and moves the rest into a More popover at 1500px and below
+ok 74 - BT5-4: the ultimatum strip stops left of the speed bar at 1024 and the dock starts below it
+not ok 75 - BT5-5: Defeat wording uses the hearth when the village never had a Town Hall
+ok 76 - site selection is an explicit named button, independent of camera and cursor placement
+ok 77 - BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+ok 78 - BT9-5: the year review sits in the handle dock, with exactly one dismiss
+ok 79 - BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+ok 80 - BT9-1: thirsty chip as soon as water is low; critical card names water
+ok 81 - BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+# tests 81
+# pass 72
+# fail 9
+# cancelled 0
+# skipped 0
+# duration_ms 88251.912875
+exit 1

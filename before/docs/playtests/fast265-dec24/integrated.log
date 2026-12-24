@@ -1,0 +1,148 @@
+TAP version 13
+# (node:29084) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 3.269042
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1418.572917
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1326.086625
+  type: 'test'
+  ...
+# (node:29090) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paired food searchers leave a reached frontier despite citizen separation
+ok 4 - paired food searchers leave a reached frontier despite citizen separation
+  ---
+  duration_ms: 927.267792
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still waits for actual arrival before choosing the next frontier
+ok 5 - ordinary exploration still waits for actual arrival before choosing the next frontier
+  ---
+  duration_ms: 644.181834
+  type: 'test'
+  ...
+# {"time":415.39999999998497,"swords":2,"remainingIron":2,"projects":["smeltIron","consolidateIron","smeltIron","consolidateIron","forgeIronSwords"]}
+# (node:29092) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+ok 6 - an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit
+  ---
+  duration_ms: 16487.463375
+  type: 'test'
+  ...
+# Subtest: without adoption the reserve waits and can still spend previously owned usable iron
+ok 7 - without adoption the reserve waits and can still spend previously owned usable iron
+  ---
+  duration_ms: 2611.220625
+  type: 'test'
+  ...
+# Subtest: a sword reserve can make fuel when buffered charcoal belongs to a captured hearth
+ok 8 - a sword reserve can make fuel when buffered charcoal belongs to a captured hearth
+  ---
+  duration_ms: 5608.649541
+  type: 'test'
+  ...
+# Subtest: a sword reserve waits for its own buffered charcoal and then uses that fuel
+ok 9 - a sword reserve waits for its own buffered charcoal and then uses that fuel
+  ---
+  duration_ms: 5709.671917
+  type: 'test'
+  ...
+# (node:29115) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component fastpath preserves original nearest-component and tie semantics
+ok 10 - component fastpath preserves original nearest-component and tie semantics
+  ---
+  duration_ms: 7.119666
+  type: 'test'
+  ...
+# Subtest: ordinary walkable center reads one label instead of scanning the neighborhood
+ok 11 - ordinary walkable center reads one label instead of scanning the neighborhood
+  ---
+  duration_ms: 0.154917
+  type: 'test'
+  ...
+# Subtest: unchanged actual footprints reuse obstruction results across task refreshes
+ok 12 - unchanged actual footprints reuse obstruction results across task refreshes
+  ---
+  duration_ms: 0.906833
+  type: 'test'
+  ...
+# Subtest: movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+ok 13 - movement, size, solidity, insertion and removal invalidate exact obstruction outcomes
+  ---
+  duration_ms: 0.890416
+  type: 'test'
+  ...
+# Subtest: world/state replacement, explicit reset and moved resource invalidate cached results
+ok 14 - world/state replacement, explicit reset and moved resource invalidate cached results
+  ---
+  duration_ms: 0.958042
+  type: 'test'
+  ...
+# Subtest: building and wildlife task eligibility and strict footprint edges retain old behavior
+ok 15 - building and wildlife task eligibility and strict footprint edges retain old behavior
+  ---
+  duration_ms: 0.136667
+  type: 'test'
+  ...
+# Subtest: gates, plans, deaths and footprint changes invalidate before task use across full task resets
+ok 16 - gates, plans, deaths and footprint changes invalidate before task use across full task resets
+  ---
+  duration_ms: 0.441291
+  type: 'test'
+  ...
+# Subtest: world/state changes and moved resources cannot inherit old obstruction results
+ok 17 - world/state changes and moved resources cannot inherit old obstruction results
+  ---
+  duration_ms: 0.135
+  type: 'test'
+  ...
+# (node:29116) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+ok 18 - task-only invalidation retains unchanged obstruction/labels but clears tasks, occupancy and moving-node components
+  ---
+  duration_ms: 1.632958
+  type: 'test'
+  ...
+# Subtest: collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+ok 19 - collision, movement, gate solidity, plans, deaths, ownership and footprints stay exact across task-only invalidation
+  ---
+  duration_ms: 1.642958
+  type: 'test'
+  ...
+# Subtest: world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+ok 20 - world/state replacement and terrain topology changes cannot retain stale obstruction or route labels
+  ---
+  duration_ms: 0.528458
+  type: 'test'
+  ...
+# Subtest: moved prey/resource components are recomputed even with unchanged navigation revision
+ok 21 - moved prey/resource components are recomputed even with unchanged navigation revision
+  ---
+  duration_ms: 0.353333
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53504.130625
+exit 0

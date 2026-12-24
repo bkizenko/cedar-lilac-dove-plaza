@@ -1,0 +1,41 @@
+import type {Game} from './sim';
+import type {Building,Unit} from './types';
+import {isRunning} from './running';
+import {unitCombatRole} from './combatDoctrine';
+import {wornArmor} from './armor';
+import {toolArm} from './toolWeapons';
+import {SHIELD_BEARERS} from './combatCounters';
+
+/** When a fight should be heard. How it sounds is decided elsewhere (names agreed on issue #4). Only what the player can see is sounded. */
+export type FightDetail={weapon?:string;target?:string;team?:number;heavy?:boolean};
+/** Used where the listener does not know the new names yet. */
+export const OLD_NAMES:Record<string,string>={'fight:hit':'hit','fight:block':'hit','fight:arrow':'hit','fight:fall':'death','fight:roar':'horn','fight:bow':'bow'};
+const last=new WeakMap<Game,Map<string,number>>();
+/** At most one of a kind in this many seconds. */
+function due(g:Game,key:string,gap:number){const m=last.get(g)??new Map<string,number>();last.set(g,m);const t=m.get(key),now=g.state.time;if(t!==undefined&&now>=t&&now-t<gap)return false;m.set(key,now);return true;}
+export function cue(g:Game,name:string,at:{x:number;z:number},detail?:FightDetail){if(g.visibleAt(at.x,at.z))g.onSfx(name,{x:at.x,z:at.z},detail);}
+const armOf=(u:Unit|Building)=>{
+ if(u.kind!=='unit')return 'arrow';if(u.range>=8)return unitCombatRole(u)==='archer'||unitCombatRole(u)==='skirmisher'?'arrow':'gun';
+ if(u.type==='worker'&&!(u.militia&&u.range>1.8)){const k=toolArm(u)?.kind;return !k||k==='hands'?'fist':/axe/.test(k)?'axe':/knife/.test(k)?'knife':'tool';}
+ return unitCombatRole(u)==='blade'||unitCombatRole(u)==='mounted'?'sword':u.type==='warden'?'axe':'spear';
+};
+export function blowCue(g:Game,by:Unit|Building|undefined,t:Unit|Building,frontal:boolean){
+ if(!g.visibleAt(t.x,t.z))return;const weapon=by?armOf(by):'club',heavy=by?.kind==='unit'&&unitCombatRole(by)==='mounted';
+ if(t.kind!=='unit'){cue(g,'fight:hit',t,{weapon,target:/stone|keep|castle/.test(t.type)?'stone':'wood',heavy});return;}
+ const team=t.team;
+ if(weapon==='arrow'){cue(g,'fight:arrow',t,{weapon,target:SHIELD_BEARERS.has(t.type)&&frontal?'shield':wornArmor(g,t)?'hide':'flesh',team});return;}
+ const blocked=frontal&&!t.rout&&(SHIELD_BEARERS.has(t.type)||(t.id+Math.floor(g.state.time*3))%3===0);
+ cue(g,blocked?'fight:block':'fight:hit',t,{weapon,target:blocked?SHIELD_BEARERS.has(t.type)?'shield':'wood':wornArmor(g,t)?'hide':'flesh',team,heavy});
+}
+export const swingCue=(g:Game,u:Unit)=>{if(u.range>=8){if(armOf(u)==='arrow')cue(g,'fight:bow',u);}else if(due(g,'swing'+u.team,.12))cue(g,'fight:swing',u,{weapon:armOf(u),team:u.team});};
+export const downCue=(g:Game,u:Unit,dead:boolean)=>cue(g,dead?'fight:fall':'fight:hurt',u,{team:u.team});
+export const cryCue=(g:Game,u:Unit)=>{if(due(g,'cry'+u.team,.9))cue(g,'fight:cry',u,{team:u.team});};
+/** Feet and hooves of whoever runs, twice a second for each side. */
+export function tickFightCues(g:Game){
+ if(!due(g,'feet',.5))return;
+ const sums=new Map<string,{n:number;x:number;z:number;team:number;horse:boolean}>();
+ for(const u of g.state.units){
+  if(u.hp<=0||!isRunning(u)||Math.hypot(u.vx,u.vz)<1)continue;const horse=unitCombatRole(u)==='mounted',k=u.team+(horse?'h':'f'),s=sums.get(k)??{n:0,x:0,z:0,team:u.team,horse};s.n++;s.x+=u.x;s.z+=u.z;sums.set(k,s);
+ }
+ for(const s of sums.values())if(s.n>=(s.horse?1:3))cue(g,s.horse?'fight:horse':'fight:run',{x:s.x/s.n,z:s.z/s.n},{team:s.team,heavy:s.n>12});
+}

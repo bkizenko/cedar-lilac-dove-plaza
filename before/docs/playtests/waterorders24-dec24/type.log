@@ -1,0 +1,32 @@
+
+> typecheck
+> tsc --noEmit
+
+
+<repo>/src/game/sim.ts
+   110:8    warning  'createRaidPlan' is defined but never used. Allowed unused vars must match /^_/u          @typescript-eslint/no-unused-vars
+   194:9    warning  'beginHerdTaming' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   206:9    warning  'fieldTerrain' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+   216:23   warning  'tryCivilianSurrender' is defined but never used. Allowed unused vars must match /^_/u    @typescript-eslint/no-unused-vars
+   227:9    warning  'fieldProductionSummary' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   266:9    warning  'quarryAvailable' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   270:9    warning  'beginExpedition' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   290:81   warning  'seaRaidStrength' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+   290:140  warning  'findRaiderLanding' is defined but never used. Allowed unused vars must match /^_/u       @typescript-eslint/no-unused-vars
+   290:159  warning  'raidReadiness' is defined but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+   293:10   warning  'receiveFood' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   318:69   warning  'soilQuality' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   319:69   warning  'beginSettlementJourney' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   337:3    warning  'AGE_CHOICES' is defined but never used. Allowed unused vars must match /^_/u             @typescript-eslint/no-unused-vars
+   370:3    warning  'RouteOffer' is defined but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+   397:71   warning  'isFertile' is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars
+   397:82   warning  'sampleHeight' is defined but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  3590:11   warning  'n' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  3956:11   warning  'hall' is assigned a value but never used. Allowed unused vars must match /^_/u           @typescript-eslint/no-unused-vars
+  4421:13   warning  'pop' is assigned a value but never used. Allowed unused vars must match /^_/u            @typescript-eslint/no-unused-vars
+  6755:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+  6785:11   warning  't' is assigned a value but never used. Allowed unused vars must match /^_/u              @typescript-eslint/no-unused-vars
+
+✖ 22 problems (0 errors, 22 warnings)
+
+exit 0

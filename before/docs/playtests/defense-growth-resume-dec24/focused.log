@@ -1,0 +1,47 @@
+✔ a native delivery counts only near the actor’s own hall (3.645624ms)
+✔ an empty hall, old receipts and repeated loads do not inflate active town work (3.029248ms)
+✔ partial checkpoint keeps the campaign and journal cursor but needs fresh receipts (26204.881392ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (19339.375031ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (2897.272326ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (17324.767138ms)
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+[hearthwild save] rejected: validSettlementDemographics
+{"seed":5,"year":0,"sample":"start","time":0,"people":5,"food":120,"water":"24.000","deaths":0}
+{"seed":5,"year":1,"sample":"terminal","time":51.2,"people":6,"food":81.987,"water":"46.259","deaths":0}
+✔ checkpoint RNG matches native sequence and can resume exactly (1.864904ms)
+✔ witness counts native births, observed departures and deaths separately, with no duplicate loss rows (6.573831ms)
+✖ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (10623.024215ms)
+✔ witness keeps real ruler resolutions, not rejected alternatives, and links a later invasion across reloads (3.096727ms)
+✔ strict checkpoint rejects malformed optional telemetry before lenient load and retains rejected raw evidence (3915.608802ms)
+✔ yearly witness really restores checkpoint and advances a new native game (12090.092234ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105415.622789
+
+✖ failing tests:
+
+test at scripts/year100-witness.test.mjs:32:1
+✖ real Full Auto bounded witness writes reloadable checkpoint and a separate continuation without save mutation (10623.024215ms)
+  AssertionError [ERR_ASSERTION]: actual native progression
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-growth-resume/scripts/year100-witness.test.mjs:36:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

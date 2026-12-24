@@ -1,0 +1,428 @@
+TAP version 13
+# (node:73365) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: exact repeated fractional samples match indexed lake/river edges, confluence and falling surfaces
+ok 1 - exact repeated fractional samples match indexed lake/river edges, confluence and falling surfaces
+  ---
+  duration_ms: 28.502375
+  type: 'test'
+  ...
+# Subtest: worlds are isolated even when exact coordinates coincide
+ok 2 - worlds are isolated even when exact coordinates coincide
+  ---
+  duration_ms: 2.824917
+  type: 'test'
+  ...
+# Subtest: body replacement invalidates cached null and finite results, input aliases remain immutable-owned
+ok 3 - body replacement invalidates cached null and finite results, input aliases remain immutable-owned
+  ---
+  duration_ms: 5.974875
+  type: 'test'
+  ...
+# Subtest: fall replacement and fall alias mutation preserve original ownership semantics
+ok 4 - fall replacement and fall alias mutation preserve original ownership semantics
+  ---
+  duration_ms: 1.921375
+  type: 'test'
+  ...
+# Subtest: current waterY/base offsets are recomputed on hits; direct raster writes remain irrelevant to V17
+ok 5 - current waterY/base offsets are recomputed on hits; direct raster writes remain irrelevant to V17
+  ---
+  duration_ms: 1.153333
+  type: 'test'
+  ...
+# Subtest: size and replacement index identities invalidate exact entries
+ok 6 - size and replacement index identities invalidate exact entries
+  ---
+  duration_ms: 2.35375
+  type: 'test'
+  ...
+# Subtest: bounds, nonfinite values and signed-zero match the original query without invalid retention
+ok 7 - bounds, nonfinite values and signed-zero match the original query without invalid retention
+  ---
+  duration_ms: 7.351542
+  type: 'test'
+  ...
+# Subtest: legacy descriptor/raster mutations remain uncached and observable
+ok 8 - legacy descriptor/raster mutations remain uncached and observable
+  ---
+  duration_ms: 0.205167
+  type: 'test'
+  ...
+# Subtest: cache storage stays bounded and capacity reset retains exact parity
+ok 9 - cache storage stays bounded and capacity reset retains exact parity
+  ---
+  duration_ms: 24.822459
+  type: 'test'
+  ...
+# (node:73366) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bank selection matches exhaustive dry ground, connectivity, clearance and distance checks
+ok 10 - bank selection matches exhaustive dry ground, connectivity, clearance and distance checks
+  ---
+  duration_ms: 38.814875
+  type: 'test'
+  ...
+# Subtest: a stationary bank stays selected until the water level or navigation changes
+ok 11 - a stationary bank stays selected until the water level or navigation changes
+  ---
+  duration_ms: 0.275042
+  type: 'test'
+  ...
+# (node:73367) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: indexed exact query matches whole-map analytic oracle, boundaries, variable widths and ocean fallback
+ok 12 - indexed exact query matches whole-map analytic oracle, boundaries, variable widths and ocean fallback
+  ---
+  duration_ms: 51.348834
+  type: 'test'
+  ...
+# Subtest: owned immutable inputs reject silent writes, isolate aliases and track coordinate/width/shoreline/list replacement
+ok 13 - owned immutable inputs reject silent writes, isolate aliases and track coordinate/width/shoreline/list replacement
+  ---
+  duration_ms: 4.877666
+  type: 'test'
+  ...
+# Subtest: plain complete-world cloning remains valid and establishes fresh owned inputs on first query
+ok 14 - plain complete-world cloning remains valid and establishes fresh owned inputs on first query
+  ---
+  duration_ms: 3.688875
+  type: 'test'
+  ...
+# Subtest: weather offsets, base raster and invalid atomic updates preserve their distinct meanings
+ok 15 - weather offsets, base raster and invalid atomic updates preserve their distinct meanings
+  ---
+  duration_ms: 0.824
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":16,"size":1040,"source":{"x":-0.4775490946583858,"z":-83.4718915494547,"water":0.6681509399875005},"bank":{"x":-6.482766055981748,"z":-85.95933385982778},"actorId":2980,"initialStock":40,"stockAtSave":37.158679111111105,"payload":3,"delivered":3,"walkedMeters":535.2607724293484,"elapsed":203.59999999999272,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"coastal","seed":7,"generation":16,"size":1040,"source":{"x":99.74299794901162,"z":-230.16036181990057,"water":0.42},"bank":{"x":93.73778098768827,"z":-227.67291950952747},"actorId":2980,"initialStock":37,"stockAtSave":34.438911777777776,"payload":3,"delivered":3,"walkedMeters":759.3340685778161,"elapsed":271.49999999999324,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:73368) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+ok 16 - actual V16 freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 20435.185833
+  type: 'test'
+  ...
+# Subtest: actual V16 coastal bank catch is carried, saved and physically returned before food credit
+ok 17 - actual V16 coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 26089.756875
+  type: 'test'
+  ...
+# (node:73377) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: indexed rounded raster preserves historical scalar oracle exactly
+ok 18 - indexed rounded raster preserves historical scalar oracle exactly
+  ---
+  duration_ms: 22.045166
+  type: 'test'
+  ...
+# (node:73378) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: elevated lake is real water for walking, foundations, vessels, flood and exact saves
+ok 19 - elevated lake is real water for walking, foundations, vessels, flood and exact saves
+  ---
+  duration_ms: 2509.843
+  type: 'test'
+  ...
+# Subtest: waterfall lips are real vessel barriers while old global-water saves retain their surface
+ok 20 - waterfall lips are real vessel barriers while old global-water saves retain their surface
+  ---
+  duration_ms: 3517.419834
+  type: 'test'
+  ...
+# Subtest: elevated lake shoreline supplies a physical water trip without an ocean-level dry-source rejection
+ok 21 - elevated lake shoreline supplies a physical water trip without an ocean-level dry-source rejection
+  ---
+  duration_ms: 1195.886667
+  type: 'test'
+  ...
+# (node:73397) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: V17 source caps, stitched bends and exact falling surface agree with actual rendered triangles
+ok 22 - V17 source caps, stitched bends and exact falling surface agree with actual rendered triangles
+  ---
+  duration_ms: 113.445125
+  type: 'test'
+  ...
+# {"residents":20,"time":233.59999999999525,"waterDelivered":144,"waterConsumed":28.800000000000022,"jars":115.20000000000286,"thirstShortageSeconds":13.799999999999983}
+# (node:73398) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: automatic drinking-water collection uses a two-point inland stream; loaded water survives reload and feeds a 20-person village
+ok 23 - automatic drinking-water collection uses a two-point inland stream; loaded water survives reload and feeds a 20-person village
+  ---
+  duration_ms: 1929.59775
+  type: 'test'
+  ...
+# Subtest: short streams use shared rival and settlement surveys; fog and dry channels do not create water
+ok 24 - short streams use shared rival and settlement surveys; fog and dry channels do not create water
+  ---
+  duration_ms: 1650.056708
+  type: 'test'
+  ...
+# tide levels 0.15 0.30 0.55 0.40 -0.15 -0.18 walk cells low→high 75943 75585 73048 72027 sea level changes 9 ms 17454
+# v2 sea levels 0.15 0.30 -0.15 -0.18 walk cells low→high 75929 75579 73062 72071
+# (node:73431) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: off by default: existing and new worlds without the option have no tide and the sea follows weather only
+ok 25 - off by default: existing and new worlds without the option have no tide and the sea follows weather only
+  ---
+  duration_ms: 10104.090209
+  type: 'test'
+  ...
+# Subtest: native archipelago with tides: stepped sea levels within the seasonal envelope, lakes move with the same water channel as weather, coast walkability follows the tide
+ok 26 - native archipelago with tides: stepped sea levels within the seasonal envelope, lakes move with the same water channel as weather, coast walkability follows the tide
+  ---
+  duration_ms: 19407.439333
+  type: 'test'
+  ...
+# Subtest: the option and the tide phase survive a save: the reloaded game stands at the same sea level
+ok 27 - the option and the tide phase survive a save: the reloaded game stands at the same sea level
+  ---
+  duration_ms: 9006.208625
+  type: 'test'
+  ...
+# Subtest: a revisited sea level reuses its exact terrain walk grid (parity with a fresh build, no rebuild cost)
+ok 28 - a revisited sea level reuses its exact terrain walk grid (parity with a fresh build, no rebuild cost)
+  ---
+  duration_ms: 4585.7025
+  type: 'test'
+  ...
+# Subtest: tides v2 are sea-only on native terrain: the sea rises and falls, rivers and lakes stay at the weather level, walk grid parity holds
+ok 29 - tides v2 are sea-only on native terrain: the sea rises and falls, rivers and lakes stay at the weather level, walk grid parity holds
+  ---
+  duration_ms: 28646.321875
+  type: 'test'
+  ...
+# (node:73494) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sub-grid waterfall replacement invalidates exact walk and minimap caches even when coarse raster is identical; restored identity rebinds
+ok 30 - sub-grid waterfall replacement invalidates exact walk and minimap caches even when coarse raster is identical; restored identity rebinds
+  ---
+  duration_ms: 3.384125
+  type: 'test'
+  ...
+# {"waterKind":"freshwater","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-123.18679379718836,"z":199.66006883861078,"water":10.17396710190653},"bank":{"x":-117.18157683586499,"z":202.14751114898388},"actorId":3061,"initialStock":41,"stockAtSave":38.31543155555556,"payload":3,"delivered":3,"walkedMeters":730.6672511309499,"elapsed":226.7999999999914,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"coastal","seed":7,"generation":19,"size":1040,"layout":"archipelago","source":{"x":-64.74188967235386,"z":107.87828685995191,"water":0.42},"bank":{"x":-60.1456955946413,"z":112.47448093766447},"actorId":3061,"initialStock":43,"stockAtSave":40.331005777777776,"payload":3,"delivered":3,"walkedMeters":870.6091476523944,"elapsed":256.7999999999899,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":42,"generation":19,"size":1560,"layout":"continents","source":{"x":-298.2077989578131,"z":378.32711634724683,"water":3.2549997670546227},"bank":{"x":-300.6952412681862,"z":384.3323333085702},"actorId":12937,"initialStock":39,"stockAtSave":36.274153955555555,"payload":3,"delivered":3,"walkedMeters":105.1839940703684,"elapsed":37.50000000000026,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# {"waterKind":"freshwater","seed":1,"generation":19,"size":1040,"layout":"pangaea","source":{"x":-133.00044616427306,"z":131.0008134875328,"water":10.42},"bank":{"x":-135.48788847464613,"z":124.99559652620944},"actorId":4330,"initialStock":38,"stockAtSave":35.22522613333334,"payload":3,"delivered":3,"walkedMeters":97.82098255749627,"elapsed":25.900000000000098,"terrainUnchanged":true,"saveAtBankWithRealCatch":true,"scope":"Natural generated geometry and fish stock; authored finite500provisions/200L, initial revealed chart and quiet review delays; no supplied catch or terrain edits; not famine/campaign qualification"}
+# (node:73509) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+ok 31 - integrated V19 7/archipelago freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 16101.325625
+  type: 'test'
+  ...
+# Subtest: integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+ok 32 - integrated V19 7/archipelago coastal bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 16612.762917
+  type: 'test'
+  ...
+# Subtest: integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+ok 33 - integrated V19 42/continents freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 20924.443458
+  type: 'test'
+  ...
+# Subtest: integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+ok 34 - integrated V19 1/pangaea freshwater bank catch is carried, saved and physically returned before food credit
+  ---
+  duration_ms: 7424.103125
+  type: 'test'
+  ...
+# Subtest: a fishing approach stays fixed while walking and refreshes after navigation changes
+ok 35 - a fishing approach stays fixed while walking and refreshes after navigation changes
+  ---
+  duration_ms: 0.294791
+  type: 'test'
+  ...
+# (node:73607) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: walking probes match exact water through live weather, tide, shore and waterfall changes
+ok 36 - walking probes match exact water through live weather, tide, shore and waterfall changes
+  ---
+  duration_ms: 14.233625
+  type: 'test'
+  ...
+# Subtest: fractional footsteps leave the shared exact-coordinate cache available for repeated terrain reads
+ok 37 - fractional footsteps leave the shared exact-coordinate cache available for repeated terrain reads
+  ---
+  duration_ms: 36.359
+  type: 'test'
+  ...
+# Subtest: walking still sees live legacy raster edits
+ok 38 - walking still sees live legacy raster edits
+  ---
+  duration_ms: 0.18425
+  type: 'test'
+  ...
+# (node:73623) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: saved first-winter bank inside the town hall replans and physically delivers once
+ok 39 - saved first-winter bank inside the town hall replans and physically delivers once
+  ---
+  duration_ms: 3352.016459
+  type: 'test'
+  ...
+# Subtest: construction obstructing a collecting bank preserves earned progress and chooses a clear bank
+ok 40 - construction obstructing a collecting bank preserves earned progress and chooses a clear bank
+  ---
+  duration_ms: 2726.881209
+  type: 'test'
+  ...
+# Subtest: loaded paused water returns despite an obstructed former collection bank
+ok 41 - loaded paused water returns despite an obstructed former collection bank
+  ---
+  duration_ms: 2522.086959
+  type: 'test'
+  ...
+# Subtest: manual work mode still permits independent physical drinking-water collection
+ok 42 - manual work mode still permits independent physical drinking-water collection
+  ---
+  duration_ms: 1215.753458
+  type: 'test'
+  ...
+# (node:73651) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bank previews share exact levels across workers without sharing a destination or a tide
+ok 43 - bank previews share exact levels across workers without sharing a destination or a tide
+  ---
+  duration_ms: 3.732625
+  type: 'test'
+  ...
+# Subtest: moving fish, changing access, falls and fractional banks match direct probes
+ok 44 - moving fish, changing access, falls and fractional banks match direct probes
+  ---
+  duration_ms: 43.311
+  type: 'test'
+  ...
+# Subtest: legacy banks follow direct edits to water heights without retaining a surface
+ok 45 - legacy banks follow direct edits to water heights without retaining a surface
+  ---
+  duration_ms: 0.258875
+  type: 'test'
+  ...
+# (node:73652) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: value helper and public wrapper share exact cached index identity and surfaces
+ok 46 - value helper and public wrapper share exact cached index identity and surfaces
+  ---
+  duration_ms: 9.927791
+  type: 'test'
+  ...
+# Subtest: raw body input is still copied/frozen and wrapper keeps normalized bodies
+ok 47 - raw body input is still copied/frozen and wrapper keeps normalized bodies
+  ---
+  duration_ms: 1.27675
+  type: 'test'
+  ...
+# Subtest: size/falls identity keys and bounded FIFO eviction retain prior semantics
+ok 48 - size/falls identity keys and bounded FIFO eviction retain prior semantics
+  ---
+  duration_ms: 4.401083
+  type: 'test'
+  ...
+# Subtest: published memo hook retains exact edge/fractional output, replacements and live offsets
+ok 49 - published memo hook retains exact edge/fractional output, replacements and live offsets
+  ---
+  duration_ms: 9.180958
+  type: 'test'
+  ...
+# Subtest: public wrapper and value helper keep empty/default-falls and invalid-input behavior
+ok 50 - public wrapper and value helper keep empty/default-falls and invalid-input behavior
+  ---
+  duration_ms: 0.3365
+  type: 'test'
+  ...
+# (node:73653) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: flowFieldVersion 1 publishes water navigation on the same tick whatever the wall clock does, and the grid is exact
+ok 51 - flowFieldVersion 1 publishes water navigation on the same tick whatever the wall clock does, and the grid is exact
+  ---
+  duration_ms: 30.768041
+  type: 'test'
+  ...
+# Subtest: older worlds keep the wall-clock slice
+ok 52 - older worlds keep the wall-clock slice
+  ---
+  duration_ms: 16.148417
+  type: 'test'
+  ...
+# (node:73656) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: synchronous grid and exact label IDs match frozen algorithm for local water/falls/gates/plans in both modes
+ok 53 - synchronous grid and exact label IDs match frozen algorithm for local water/falls/gates/plans in both modes
+  ---
+  duration_ms: 10.903916
+  type: 'test'
+  ...
+# Subtest: irrelevant revision reuses exact terrain samples and labels while keeping fresh result identity
+ok 54 - irrelevant revision reuses exact terrain samples and labels while keeping fresh result identity
+  ---
+  duration_ms: 2.544709
+  type: 'test'
+  ...
+# Subtest: actual in-place terrain/local-water, water-level, excavation, solid and waterfall changes remain exact
+ok 55 - actual in-place terrain/local-water, water-level, excavation, solid and waterfall changes remain exact
+  ---
+  duration_ms: 54.454458
+  type: 'test'
+  ...
+# Subtest: cooperative pending work is shared/bounded, publishes atomically, and both modes equal synchronous output
+ok 56 - cooperative pending work is shared/bounded, publishes atomically, and both modes equal synchronous output
+  ---
+  duration_ms: 48.412916
+  type: 'test'
+  ...
+# Subtest: mid-build physical change cannot publish mixed or stale navigation
+ok 57 - mid-build physical change cannot publish mixed or stale navigation
+  ---
+  duration_ms: 36.372083
+  type: 'test'
+  ...
+# Subtest: reset/load drops old pending work, and explicit synchronous callers never receive pending/stale output
+ok 58 - reset/load drops old pending work, and explicit synchronous callers never receive pending/stale output
+  ---
+  duration_ms: 14.578792
+  type: 'test'
+  ...
+# (node:73657) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a sea-only tide crosses a shoal while weather stays fixed in both modes
+ok 59 - a sea-only tide crosses a shoal while weather stays fixed in both modes
+  ---
+  duration_ms: 72.442541
+  type: 'test'
+  ...
+# Subtest: a tide during cooperative preparation discards the previous samples
+ok 60 - a tide during cooperative preparation discards the previous samples
+  ---
+  duration_ms: 30.812083
+  type: 'test'
+  ...
+# Subtest: open sea samples each cell at most once, including across yield boundaries
+ok 61 - open sea samples each cell at most once, including across yield boundaries
+  ---
+  duration_ms: 19.857708
+  type: 'test'
+  ...
+# Subtest: coast cliffs, fractional spacing and inland pools match direct samples
+ok 62 - coast cliffs, fractional spacing and inland pools match direct samples
+  ---
+  duration_ms: 98.649833
+  type: 'test'
+  ...
+1..62
+# tests 62
+# suites 0
+# pass 62
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113234.345458
+exit 0

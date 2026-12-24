@@ -1,0 +1,56 @@
+import {decodeGame,encodeGame,validateGameSnapshotForWrite} from '../../src/game/persistence.ts';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import assert from 'node:assert/strict';
+const rng=seededRandom(1729);Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/gather24/early.json','utf8')));
+assert.equal(g.popNow(),1000);g.setAutoWork(true);g.state.paused=false;g.state.speed=16;
+const next=n=>{for(let i=0;i<n;i++)g.step(1/30);};
+next(12);
+let actor,searches=0;
+const records=new Map();
+const steer=g.steer;
+g.steer=function(u,...args){
+ actor=u;
+ try{return steer.call(this,u,...args);}finally{actor=null;}
+};
+globalThis.capture=(rev,grid,width,start,goal,budget,slope,path,ms)=>{
+ const u=actor,n=u?.node;
+ searches++;
+ if(u?.order!=='gather'||!n)return;
+ const key=u.id+'/'+n.id;
+ const rec=records.get(key)??{id:n.id,kind:n.kind||n.type||n.species,worker:u.id,team:u.team,from:[u.x,u.z],to:[n.x,n.z],d:Math.hypot(u.x-n.x,u.z-n.z),began:g.state.time,ms:0,calls:0,fail:0,long:0,cells:0,goals:new Set(),starts:new Set(),revs:new Set()};
+ rec.ms+=ms;rec.calls++;rec.fail+=Number(!path);rec.long+=Number(budget>24000);
+ rec.cells=Math.max(rec.cells,path?.length??0);rec.goals.add(goal);rec.starts.add(start);rec.revs.add(rev);records.set(key,rec);
+};
+const work=g.workerAI;
+g.workerAI=function(u,dt){
+ const node=u.node,rec=node&&records.get(u.id+'/'+node.id),before=u.carry;
+ const result=work.call(this,u,dt);
+ if(rec&&!rec.arrival){
+  if(u.carry>before)rec.arrival=g.state.time;
+  if(u.node!==node&&!rec.exit){rec.exit=g.state.time;rec.reason=u.workReason;}
+ }
+ return result;
+};
+function report(){
+ const data=[...records.values()].map(r=>({...r,goals:r.goals.size,starts:r.starts.size,revs:r.revs.size})).sort((a,b)=>b.ms-a.ms);
+ console.log('time',g.state.time,'searches',searches,'jobs',data.length);
+ for(const k of new Set(data.map(r=>r.kind))){
+  const rows=data.filter(r=>r.kind===k);
+  console.log(k,JSON.stringify({jobs:rows.length,sites:new Set(rows.map(r=>r.id)).size,served:rows.filter(r=>r.arrival).length,exit:rows.filter(r=>r.exit&&!r.arrival).length,...Object.fromEntries(['calls','fail','ms','long'].map(p=>[p,Math.round(rows.reduce((s,r)=>s+r[p],0))]))}));
+ }
+ return data;
+}
+next(48);
+const first=report();console.log('leading',JSON.stringify(first.slice(0,5)));
+writeFileSync('.play/gather24/'+process.argv[2]+'-first.json',JSON.stringify(first));
+next(120);
+const all=report();writeFileSync('.play/gather24/'+process.argv[2]+'-all.json',JSON.stringify(all));
+assert.deepEqual(g.simulationErrors,[]);
+const raw=JSON.stringify(encodeGame(g));validateGameSnapshotForWrite(JSON.parse(raw));
+const loaded=decodeGame(JSON.parse(raw));assert.equal(loaded.popNow(),g.popNow());
+console.log('reload',loaded.popNow(),loaded.state.time,rng.state);
+console.log('losses',JSON.stringify(g.state.villageLosses??[]));
+const trees=all.filter(r=>r.kind==='tree'),long=trees.filter(r=>r.cells>=200);
+console.log('changed goals',trees.filter(r=>r.goals>1).length,'long paths',long.length,'served',long.filter(r=>r.arrival).length,'ms',Math.round(long.reduce((s,r)=>s+r.ms,0)));

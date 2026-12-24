@@ -1,0 +1,38 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3044 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T10-00-29-859Z/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/autosave.worker-C28Ja2c_.js    3,611.89 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/simulation.worker-CW9g_HrY.js  3,951.93 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/local-play-CnSE3HPB.css          274.33 kB │ gzip:    52.59 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/saveStore-CgwCyJCg.js              5.37 kB │ gzip:     2.09 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/BattleSandbox-Cp3mRI4G.js          9.53 kB │ gzip:     4.34 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/constants-BaLSeISb.js             23.01 kB │ gzip:     8.98 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/engine-u-uCUZiO.js             1,064.51 kB │ gzip:   357.63 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/local-play-DwPZHmqA.js         2,706.61 kB │ gzip:   822.35 kB
+.play/releases/2026-12-24T10-00-29-859Z/static/assets/encounters-BpAbj5Ot.js         3,958.94 kB │ gzip: 1,311.89 kB
+
+✓ built in 3.32s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[PLUGIN_TIMINGS] Your build spent 79% of 3.3s inside plugin hooks (2.6s).
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/releases/2026-12-24T10-00-29-859Z
+  entries: local-play-DwPZHmqA.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-CW9g_HrY.js: ok
+  worker autosave.worker-C28Ja2c_.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T10-00-29-859Z in 5.5 seconds. Existing open villages save and reload through the usual update prompt.
+exit 0

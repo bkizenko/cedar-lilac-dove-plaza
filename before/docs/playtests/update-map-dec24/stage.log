@@ -1,0 +1,32 @@
+Preparing worktree (detached HEAD 58ea50a)
+58ea50a94b8fe935e851e33b7fede9b8da4e0e77
+## HEAD (no branch)
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3013 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/releases/2026-12-24T03-09-25-169Z/static/local-play.html                           1.47 kB │ gzip:     0.78 kB
+.play/releases/2026-12-24T03-09-25-169Z/static/assets/autosave.worker-CYHT7h0z.js    3,493.95 kB
+.play/releases/2026-12-24T03-09-25-169Z/static/assets/simulation.worker-Bqvj36Bk.js  3,830.67 kB
+.play/releases/2026-12-24T03-09-25-169Z/static/assets/local-play-BNaLjnQG.css          259.79 kB │ gzip:    50.12 kB
+.play/releases/2026-12-24T03-09-25-169Z/static/assets/engine-9wSWC1O1.js             1,051.53 kB │ gzip:   353.63 kB
+.play/releases/2026-12-24T03-09-25-169Z/static/assets/local-play-Z8AaCsQf.js         6,554.61 kB │ gzip: 2,089.28 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/game/saveStore.ts is dynamically imported by src/ui/GameApp.tsx but also statically imported by src/game/autosave.ts, src/game/engine.ts, src/game/save.ts, src/game/savedWorlds.ts, src/game/simulationCheckpointSave.ts, ..., dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.21s
+bundle-smoke: <release>/.play/releases/2026-12-24T03-09-25-169Z
+  entries: local-play-Z8AaCsQf.js
+  main realm: 2 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-Bqvj36Bk.js: ok
+  worker autosave.worker-CYHT7h0z.js: ok
+bundle-smoke OK: 4 chunk(s) evaluated without a load-time exception.
+Published 2026-12-24T03-09-25-169Z in 7.7 seconds. Existing open villages save and reload through the usual update prompt.
+2026-12-24T03-09-25-169Z
+exit 0

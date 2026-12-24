@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=file=>readFileSync('.play/'+file+'.log','utf8').split('\n');
+const trace=read('watercell24/trace'),after=read('watercell24/after'),prior=read('search24/after');
+const results=lines=>lines.filter(l=>/^(seed |at |assignments |reload |losses |bytes )/.test(l)).map(l=>l.replace(/wall ms \d+ /,''));
+assert.equal(after.filter(l=>l.startsWith('bytes ')).length,3);
+assert.deepEqual(results(after),results(prior));
+assert.deepEqual(results(trace),results(prior).slice(0,results(trace).length));
+const counts=lines=>lines.filter(l=>l.startsWith('water ')).slice(0,4).map(l=>JSON.parse(l.split(' ')[1]));
+const a=counts(trace),b=counts(after);
+assert.equal(a.length,4);assert.equal(b.length,4);
+const sum=(rows,group,k)=>rows.reduce((total,r)=>total+(r[group]?.[k]??0),0);
+for(const group of ['bank','other']){
+ for(const field of ['calls','entries']){
+  const before=sum(a,group,field),current=sum(b,group,field);
+  console.log(group,field,before,current,'reduction %',(100*(1-current/before)).toFixed(2));
+  if(group==='bank')assert.ok(current<before);else assert.equal(current,before);
+ }
+}
+const calls=after.filter(l=>l.startsWith('assignCount ')).map(l=>Number(l.split(' ')[1]));
+assert.equal(calls.length,8);
+console.log('Assignments',calls[3]+calls[5]+calls[7]);
+console.log('All three assignment histories, stock checks, losses, strict saves, random states and reloads match.');

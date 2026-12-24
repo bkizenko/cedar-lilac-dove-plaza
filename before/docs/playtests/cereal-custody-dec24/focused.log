@@ -1,0 +1,13 @@
+✔ automatic processing preserves clean grain when water for baking is unavailable (3078.66087ms)
+✔ a village with Auto work off cooks clean grain at a hearth before it has a mill or oven (4468.304808ms)
+✔ native cook pays real chaff once, keeps paid progress across pause/reload, and physically delivers a meal (19242.920584ms)
+✔ native automatic grain meals use residue fuel even with Auto work off and no delivered logs (6360.824968ms)
+✔ residue eligibility protects industrial feedstock, smoking fuel and the existing animal reserve, with mixed fuel paid accurately (3307.815723ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43569.308639

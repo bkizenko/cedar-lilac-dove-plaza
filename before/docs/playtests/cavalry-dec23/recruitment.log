@@ -1,0 +1,18 @@
+✔ an unpaid order keeps its cost, waits for a reachable adult, then converts the same person at barracks (789.628461ms)
+✔ queued recruitment preserves actor and progress across a strict save reload and does not double-charge (1350.60013ms)
+✔ lost inputs or a replaced manual command leave an unpaid order, and cancellation releases it (465.118271ms)
+✔ commands reject foreign buildings, unknown types and overfull queues; an era gate stays real (610.384382ms)
+✔ an actual death or destroyed building cannot charge an unpaid recruit (478.100878ms)
+✔ normal simulation advances an actual recruit without invoking the training internals (1158.967835ms)
+✔ riding-enabled stables wait for an existing horse and mount that same animal (420.545425ms)
+✔ stable recruits a free adult and physically leads the same penned horse, saves during preparation, and pays harness and rider once (943.200141ms)
+✔ penned horse queues report health and extra harness cost; cancellation and manual interruption leave exact horse and stock (483.743631ms)
+✔ cancellation or stable destruction returns the actual horse on foot; an animal death never creates a rider (405.666329ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8906.102551

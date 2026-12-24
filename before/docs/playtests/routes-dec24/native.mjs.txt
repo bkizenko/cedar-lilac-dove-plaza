@@ -1,0 +1,31 @@
+import {registerHooks} from 'node:module';
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const tag=process.argv[2];
+if(tag==='before')registerHooks({resolve(spec,context,next){
+ const r=next(spec,context);
+ if(r.url.endsWith('/game/flowFields.ts'))return {...r,url:new URL('old.ts',import.meta.url).href};
+ return r;
+}});
+const {decodeGame,encodeGame}=await import('../../src/game/persistence.ts');
+const {flowFieldStats}=await import('../../src/game/flowFields.ts');
+const {seededRandom}=await import('../../scripts/year100-witness.mjs');
+const rng=seededRandom(1729);
+Math.random=rng.next;
+const g=decodeGame(JSON.parse(readFileSync('.play/routes-dec24/older-3towns.json','utf8')));
+g.state.paused=false;
+const times=[];
+for(let i=0;i<720;i++){
+ const t=performance.now();
+ g.step(2/15);times.push(performance.now()-t);
+}
+assert.deepEqual(g.simulationErrors,[]);
+assert.ok(flowFieldStats(g).built>0);const out=JSON.stringify(encodeGame(g));
+writeFileSync('.play/routes-dec24/'+tag+'.json',out);
+const copy=decodeGame(JSON.parse(out));
+assert.equal(copy.state.time,g.state.time);
+assert.equal(copy.popNow(),g.popNow());
+times.sort((a,b)=>a-b);
+console.log(JSON.stringify({tag,rng:rng.state,stats:flowFieldStats(g),seconds:g.state.time,pop:g.popNow(),bytes:out.length,max:times.at(-1),p99:times[Math.floor(times.length*.99)],ms:times.reduce((a,b)=>a+b)}));
+if(tag==='after')assert.ok(out===readFileSync('.play/routes-dec24/before.json','utf8'),'native save mismatch');

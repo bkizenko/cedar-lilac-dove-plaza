@@ -1,0 +1,252 @@
+TAP version 13
+# (node:62329) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+ok 1 - unaffordable foundations, including the fallback site, leave no unpaid Auto huts
+  ---
+  duration_ms: 688.445625
+  type: 'test'
+  ...
+# Subtest: at a crowded hall Auto finds a payable alternative and pays for its foundation once
+ok 2 - at a crowded hall Auto finds a payable alternative and pays for its foundation once
+  ---
+  duration_ms: 667.347042
+  type: 'test'
+  ...
+# Subtest: extra timber respects the reserve and storms defer automatic huts
+ok 3 - extra timber respects the reserve and storms defer automatic huts
+  ---
+  duration_ms: 498.976333
+  type: 'test'
+  ...
+# (node:62337) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: autoHearthCap: pop rule unchanged without a backlog, grows with raw stock, bounded
+ok 4 - autoHearthCap: pop rule unchanged without a backlog, grows with raw stock, bounded
+  ---
+  duration_ms: 0.504833
+  type: 'test'
+  ...
+# Subtest: urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+not ok 5 - urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+  ---
+  duration_ms: 6405.597875
+  type: 'test'
+  location: '<repo>/scripts/cook1-cooking.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: '["cookFish"]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/cook1-cooking.test.mjs:16:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: grain-only larder (no fish) still starts porridge at low ready reserve
+ok 6 - grain-only larder (no fish) still starts porridge at low ready reserve
+  ---
+  duration_ms: 5292.973417
+  type: 'test'
+  ...
+# Subtest: every adult on non-raw food work and ready reserve nearly out: grain is still cooked (starvingWithRaw)
+ok 7 - every adult on non-raw food work and ready reserve nearly out: grain is still cooked (starvingWithRaw)
+  ---
+  duration_ms: 5223.574459
+  type: 'test'
+  ...
+# Subtest: COOK2: with a reserve of 250-400 s every food hand is still drawn to the hearth
+ok 8 - COOK2: with a reserve of 250-400 s every food hand is still drawn to the hearth
+  ---
+  duration_ms: 4847.4105
+  type: 'test'
+  ...
+# Subtest: COOK2: raw grain piling up earns a grinding stone, then an oven; raw fish earns more smokehouses (Auto, shared routes only)
+ok 9 - COOK2: raw grain piling up earns a grinding stone, then an oven; raw fish earns more smokehouses (Auto, shared routes only)
+  ---
+  duration_ms: 10900.767958
+  type: 'test'
+  ...
+# Subtest: COOK2: with a big raw backlog the new Auto hearth is placed beside the storehouse farthest from the hearths
+ok 10 - COOK2: with a big raw backlog the new Auto hearth is placed beside the storehouse farthest from the hearths
+  ---
+  duration_ms: 5428.998208
+  type: 'test'
+  ...
+# {
+#   kitchens: 28,
+#   ovens: 2,
+#   nominalFishPerSecond: 18.666666666666664,
+#   demand: 6.386989885024522
+# }
+# { elapsed: 38.75, deliveredFish: 24, bread: 8, ready: 32 }
+# {
+#   delivered: 1096,
+#   ready: 576.2152240642499,
+#   fish: 0.7986398420980891,
+#   flour: 36
+# }
+# (node:62427) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+ok 11 - Full Automation starts enough real kitchens before hunger damage, alongside an oven and without touching manual orders
+  ---
+  duration_ms: 1676.531334
+  type: 'test'
+  ...
+# Subtest: cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+ok 12 - cooks carry real supplies, finish fish and bread, deliver to a store, then collect a second batch without a manual click
+  ---
+  duration_ms: 3297.541708
+  type: 'test'
+  ...
+# Subtest: Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+ok 13 - Full Automation recovers from 0 ready meals with 177 mouths consuming food, no inflow and no free rations
+  ---
+  duration_ms: 6092.344833
+  type: 'test'
+  ...
+# Subtest: Food priority picks the nearby kitchen first with global council off and no alarm
+ok 14 - Food priority picks the nearby kitchen first with global council off and no alarm
+  ---
+  duration_ms: 1464.494459
+  type: 'test'
+  ...
+# Subtest: empty pantry uses free hearths for flour when dedicated oven slots fill
+ok 15 - empty pantry uses free hearths for flour when dedicated oven slots fill
+  ---
+  duration_ms: 2599.712875
+  type: 'test'
+  ...
+# (node:62465) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+ok 16 - FAM9: urgent reserve with an idle finished hearth holds extra hearths; switch off or healthy reserve does not
+  ---
+  duration_ms: 3049.5005
+  type: 'test'
+  ...
+# Subtest: FAM9: legacy (non shared-routes) world never holds
+ok 17 - FAM9: legacy (non shared-routes) world never holds
+  ---
+  duration_ms: 2601.506417
+  type: 'test'
+  ...
+# (node:62467) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+ok 18 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 1440.612042
+  type: 'test'
+  ...
+# Subtest: a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+ok 19 - a locked delivery worker cannot volunteer another cook, and an unfinished hearth is skipped
+  ---
+  duration_ms: 1355.795166
+  type: 'test'
+  ...
+# Subtest: two paid trips from a hungry capital justify its first local hearth
+ok 20 - two paid trips from a hungry capital justify its first local hearth
+  ---
+  duration_ms: 1225.744708
+  type: 'test'
+  ...
+# Subtest: distant batches respect manual control, existing local plans and actual supplies
+ok 21 - distant batches respect manual control, existing local plans and actual supplies
+  ---
+  duration_ms: 1123.51025
+  type: 'test'
+  ...
+# Subtest: a first local hearth needs real territory, funding, current assignments and building authority
+ok 22 - a first local hearth needs real territory, funding, current assignments and building authority
+  ---
+  duration_ms: 1166.584208
+  type: 'test'
+  ...
+# Subtest: outlying hearths still count against the shared population ceiling
+ok 23 - outlying hearths still count against the shared population ceiling
+  ---
+  duration_ms: 1148.295459
+  type: 'test'
+  ...
+# (node:62488) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kitchens and workshops count paid jobs and live repairs across societies
+ok 24 - kitchens and workshops count paid jobs and live repairs across societies
+  ---
+  duration_ms: 0.611833
+  type: 'test'
+  ...
+# Subtest: one review scans residents once and new work is visible within the same step
+ok 25 - one review scans residents once and new work is visible within the same step
+  ---
+  duration_ms: 0.67075
+  type: 'test'
+  ...
+# (node:62490) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+ok 26 - urgent fish cooking uses several hearths up to a shared population cap and conserves every actual fish batch
+  ---
+  duration_ms: 3124.365333
+  type: 'test'
+  ...
+# Subtest: urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+ok 27 - urgent dry-grain meals fill parallel hearths with porridge instead of starting slow hand grinding or threshing
+  ---
+  duration_ms: 1663.142792
+  type: 'test'
+  ...
+# Subtest: urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+ok 28 - urgent kitchens may recall empty automatic raw-food and berry gatherers while preserving direct locks and carried supplies
+  ---
+  duration_ms: 1116.617167
+  type: 'test'
+  ...
+# Subtest: healthy reserves retain the single-batch preservation preference
+ok 29 - healthy reserves retain the single-batch preservation preference
+  ---
+  duration_ms: 1118.92
+  type: 'test'
+  ...
+# Subtest: actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+ok 30 - actual simulation reserves four urgent fish batches before emergency rations consume the remaining raw stock
+  ---
+  duration_ms: 1374.001875
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 64 sheaves
+ok 31 - a full urgent kitchen still permits independent threshing floors with 64 sheaves
+  ---
+  duration_ms: 1258.785208
+  type: 'test'
+  ...
+# Subtest: a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+ok 32 - a full urgent kitchen still permits independent threshing floors with 8382 sheaves
+  ---
+  duration_ms: 1218.068875
+  type: 'test'
+  ...
+# Subtest: Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+ok 33 - Auto work off still cooks actual raw meat in parallel and saves paid kitchen work
+  ---
+  duration_ms: 2454.708333
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 32
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92111.359458
+exit 1

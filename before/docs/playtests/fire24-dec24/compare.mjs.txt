@@ -1,0 +1,28 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+for(const file of process.argv.slice(2)){
+ let row;
+ for(const l of readFileSync(file,'utf8').split('\n')){
+  const [key,a,b,c,d,e,,f]=l.split(' ');
+  if(key==='seed')row={file:file.split('/').pop(),seed:+a,hutOrders:0,stoneOnHuts:0,stoneOnHearths:0};
+  if(key==='placed'&&b==='hut'&&f==='tickHomes'){row.hutOrders++;row.stoneOnHuts+=+d;}
+  if(key==='placed'&&b==='hearth')row.stoneOnHearths+=+d;
+  if(key==='plans'){
+   const huts=JSON.parse(l.slice(6)).filter(p=>p[1]==='hut');
+   row.unfinished=huts.length;
+   row.unpaid=huts.filter(p=>p[3]).length;
+   row.owedStone=huts.reduce((n,p)=>n+(p[3]?.stone??0),0);
+  }
+  if(key==='starts'){
+   const trips=JSON.parse(l.slice(7)).filter(p=>p.from!==p.to);
+   row.crossTown=trips.length;row.arrived=trips.filter(p=>p.end==='complete').length;
+  }
+  if(key==='at'){
+   const s=JSON.parse(l.slice(l.indexOf('{')));
+   row.food=s.deliveredFood;row.produced=s.produced;row.deaths=s.losses.filter(d=>d.cause==='hunger').reduce((n,d)=>n+d.count,0);row.people=s.pop;
+  }
+  if(key==='reload'){
+   assert.equal(row.people,+a); console.log(JSON.stringify(row));
+  }
+ }
+}

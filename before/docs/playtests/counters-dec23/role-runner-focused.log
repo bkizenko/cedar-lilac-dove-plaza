@@ -1,0 +1,15 @@
+✔ an actually trained early spear retains the spear counter before and after save, not a bare militia worker (2000.833653ms)
+✔ regular troops can inspect the actual visible foe, but foreign, hidden, friendly or dead actors reveal no matchup (777.142606ms)
+✔ combat-doctrine read model and its commands: formation pick, guard duty, matchup reasons (2003.032998ms)
+✔ manual invocation refuses duplicate scheduling without exclusivity, and rejects dirty trees (66.553337ms)
+✔ unmetered once performs exactly one sandboxed invocation; continuous refuses no meter (76.372384ms)
+✔ continuous refuses invalid or low reserve, and stops after a no-progress invocation (168.998266ms)
+✔ lock, failed CLI, and invalid completion marker cannot silently restart (194.599152ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9446.457127

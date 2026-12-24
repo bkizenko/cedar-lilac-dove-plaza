@@ -1,0 +1,17 @@
+import type {Game} from './sim';
+import type {Unit} from './types';
+import {formationOf,setPreferredFormation} from './combatDoctrine';
+import type {FormationKind} from './formations';
+
+/** Take this shape. Men at rest step into it where they stand; men already moving or fighting take it as they go. */
+export function formUp(g:Game,units:readonly Unit[],kind:FormationKind):boolean{
+ if(!setPreferredFormation(g,kind))return false;
+ const still=units.filter(u=>['hold','idle'].includes(u.order)&&!u.drilling);
+ if(still.length>=4){
+  let x=0,z=0,sx=0,sz=0;for(const u of still){x+=u.x;z+=u.z;sx+=Math.sin(u.facing);sz+=Math.cos(u.facing);}
+  x/=still.length;z/=still.length;const l=Math.hypot(sx,sz)||1;
+  g.clearSelect();for(const u of still)g.selectEntity(u,true);g.issueMove(x+sx/l*2,z+sz/l*2);
+  g.clearSelect();for(const u of units)g.selectEntity(u,true);
+ }else{const group=units.map(u=>formationOf(g,u)).find(Boolean);if(group)group.kind=kind;}
+ return true;
+}

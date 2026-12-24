@@ -1,0 +1,60 @@
+# Hearthwild original score (2026-12-21)
+
+26 original compositions by Claude in `public/audio/score/`, with CC0 VCSL and VSCO 2 CE instrument recordings. Source: `tools/score/`. Previous recordings are retained as fallback assets, not used by the new playlist.
+
+# Third-party assets
+
+Verified 2026-09-26 from the composer’s current attribution template and catalog, preserved in public/licenses/. Imported music is free for commercial game redistribution under CC BY 4.0. Retain the in-game credits and this file. No purchases.
+
+| Name | Creator | Source / original URL | License | Required attribution | Used in | Modified |
+|---|---|---|---|---|---|---|
+| Five Armies | Kevin MacLeod | [Incompetech](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Five%20Armies.mp3), ISRC USUAN1100875 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Title, Kevin MacLeod (incompetech.com), license link | public/audio/five-armies.mp3; adaptive score | File unchanged; looped/crossfaded at playback |
+| Folk Round | Kevin MacLeod | [Incompetech](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Folk%20Round.mp3), ISRC USUAN1100357 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Title, Kevin MacLeod (incompetech.com), license link | public/audio/folk-round.mp3; Iron and later peaceful era score | File unchanged; looped/crossfaded at playback |
+| Celtic Impulse | Kevin MacLeod | [Incompetech](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celtic%20Impulse.mp3), ISRC USUAN1100297 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Title, Kevin MacLeod (incompetech.com), license link | public/audio/celtic-impulse.mp3; later-era score when calm mode is disabled | File unchanged; looped/crossfaded at playback |
+
+Credits appear in Controls & music. Music uses recorded/sampled acoustic and orchestral instrument sounds; these are not claimed to be live ensemble recordings. Source catalog: https://incompetech.com/music/royalty-free/pieces.json .
+
+Existing procedural geometry and branding are inherited from the repository; their ownership is not relabeled. Kenney Nature Kit (https://kenney.nl/assets/nature-kit, CC0) is a researched candidate, not imported. Existing libraries retain their package licenses: Three.js MIT, React MIT, TanStack MIT, Lucide ISC. Exact versions are recorded in package-lock.json.
+
+## File checksums
+- five-armies.mp3: SHA-256 `f56746c90756db04675a80ebd29e22253177a6fcc16f56602da62af9eae8d733`
+- celtic-impulse.mp3: SHA-256 `25db9b02ceb9875234f323cc89d38dcdbff2f0bb232d1dd0f662aa9ca5eddd8f`
+- folk-round.mp3: SHA-256 `b4e6aa7d67bb05a269b6f916662355358b6e849d29b81f5185f211a31fdb8051`
+
+## Calm piano score — 2026-10-02
+
+Catalog and free attribution license verified on the composer’s original site; evidence saved in `public/licenses/piano-catalog.json` and `public/licenses/piano-license-evidence.html`. These replace the folk tracks in active playback. Earlier files remain credited above.
+
+| Name | Creator | Source / original URL | License | Attribution requirements | Use | Modified |
+|---|---|---|---|---|---|---|
+| Meditation Impromptu 01 | Kevin MacLeod | [Incompetech](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Meditation%20Impromptu%2001.mp3) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Title, composer, source and license link in Controls & music | public/audio/meditation-impromptu-01.mp3; seasonal piano soundtrack | Recording unchanged; playback volume, fades and silence between pieces |
+| Atlantean Twilight | Kevin MacLeod | [Incompetech](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Atlantean%20Twilight.mp3) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Title, composer, source and license link in Controls & music | public/audio/atlantean-twilight.mp3; seasonal piano soundtrack | Recording unchanged; playback volume, fades and silence between pieces |
+
+SHA-256:
+- meditation-impromptu-01.mp3: `ac1332a12fe020cbeee206c7f33a82e29109d5ce63636e3302454e3bdfc36187`
+- atlantean-twilight.mp3: `a3ad327aa9661d95ab701860e5583dac2a59b710af6d204316ff6043ee7205d3`
+
+## At Rest — calm soundtrack (2026-10-28)
+- Creator: Kevin MacLeod (Incompetech).
+- Source / original URL: https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100748
+- Download: https://incompetech.com/music/royalty-free/mp3-royaltyfree/At%20Rest.mp3
+- License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+- Required attribution: “At Rest” Kevin MacLeod (incompetech.com), licensed CC BY 4.0. Included in Controls & music.
+- Used in: public/audio/at-rest.mp3; calm spring/summer score, all ages.
+- Modified: no; playback volume and crossfades only.
+
+### Default instrumental playlist — 2026-10-30
+
+Default calm playback now uses Meditation Impromptu 01 (spring/summer) and Folk Round (autumn/winter), reusing the unchanged licensed files above. Composer instrumentation confirms piano only for Meditation and guitar, violin, recorder, piccolo, percussion and accordion for Folk Round. Sources: https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100163 and https://wwww.incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100357. Both CC BY 4.0; existing credits retained. Older tracks remain for optional non-calm playback, not the default playlist.
+
+### Winter harp addition — 2026-10-30
+
+| Resource | Creator | Source | Original URLs | License | Attribution | Used in | Modified |
+|---|---|---|---|---|---|---|---|
+| Evening Fall (Harp) | Kevin MacLeod | Incompetech, ISRC USUAN1100236 | https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100236 ; original download https://incompetech.com/music/royalty-free/mp3-royaltyfree/Evening%20Fall%20-%20Harp.mp3 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ | Title, composer, source and license credited in Controls & music | public/audio/evening-fall-harp.mp3; calm winter score | Recording unchanged; playback fades/volume/quiet gaps only |
+
+Downloaded SHA-256: `7899334b322d0b651801c3f2f0c70adb4704871863ca6fa2de1f0d84f593ee65`. Composer instrumentation lists harp only. Current calm playlist: piano in spring/early summers, folk in autumn and developed summers, harp in winter. Earlier playlist notes are historical.
+
+## Local checkpoint compression — 2026-11-02
+
+The storage-only save codec uses fflate0.8.2 by Arjun Barrett, distributed with the installed Three.js examples (`three/examples/jsm/libs/fflate.module.js`). The original module is unchanged and licensed MIT. Full exact-version notice is included at `public/licenses/fflate-0.8.2-LICENSE.txt`, from https://raw.githubusercontent.com/101arrowz/fflate/v0.8.2/LICENSE . Ordinary exported village files remain JSON.

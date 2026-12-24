@@ -1,0 +1,57 @@
+ok 1 - foreign traders borrow actual local weapons without healing, duplication or remote refunds
+ok 2 - missing equipment, distant stores and death never manufacture or refund a weapon
+not ok 3 - an armed visiting trader reaches the player through the real dispatcher and returns goods and equipment
+ok 4 - escorts follow real cargo, survive saves, and return home after delivery or death
+ok 5 - direct orders cancel escort duty and frontier guards are never silently taken
+ok 6 - escort duty resumes after a local fight without discarding its charge or equipment
+ok 7 - carriers regroup with assigned guards but never wait for dead, fighting or distant escorts
+ok 8 - arming a transport trader retains its transport and wheel practice while accounting for the borrowed weapon load
+not ok 9 - a known rival receives a real offer, exchanges locally and the trader carries materials home
+ok 10 - unknown partners and insufficient surplus do not dispatch a trader
+ok 11 - an empty seller refuses on arrival and the original cargo returns without duplication
+not ok 12 - saved and interrupted rival shipments preserve ownership; forged destinations are rejected
+ok 13 - recall cancels a rival shipment without exchanging away its carried offer
+ok 14 - a returning scout retains a homeward order when blocked rather than becoming a lost idle worker
+ok 15 - a stranded empty trader keeps a homeward mission and returns to work after reaching shelter
+ok 16 - traders target reachable frontages instead of the blocked center of a hall
+ok 17 - rivals choose a reachable canoe carrier when the first workers cannot cross the river
+ok 18 - rival barter preserves direct orders, animal taming and tribute assignments
+ok 19 - refused offers become remembered only when the trader physically brings the report home
+ok 20 - successful exchanges do not generate a refusal report
+not ok 21 - a remembered refusal redirects the next shipment to another surplus and completes a real exchange
+ok 22 - exact loaded food survives strict reload, partial use and return without relabelling or a second debit
+ok 23 - food escrow returns the same seller lots exactly once and failed withdrawal changes nothing
+ok 24 - dead mixed-food carrier drops exact kinds with original owner and raid provenance only once
+ok 25 - strict saves reject forged mixed cargo totals and unknown food kinds; legacy single food remains valid
+# Simulation world: Cannot read properties of undefined (reading 'match')
+not ok 26 - real roundtrip carries dated needs home and conserved cargo, then guides another dispatch
+ok 27 - remote inspection is denied before physical meeting and reports do not follow later remote stock changes
+ok 28 - late news keeps its observation age and expires without refreshing on arrival
+ok 29 - death loses undelivered knowledge and captivity retains it on the actual body
+ok 30 - strict saves reject extra stock totals, ownership forgery, future dates and duplicate reports
+ok 31 - actual Game.step publishes only after the physically returning trader reaches home
+not ok 32 - a physically returned glut refusal redirects later cargo to the observed food shortage
+ok 33 - an unintroduced waiting trader gets only a small first-visit alert, never auto-opened purchase choices
+ok 34 - an in-person first trade completes the introduction; later traders from that society offer quick trades, and it survives save/load
+ok 35 - a visit that waits out at the village also completes the introduction; other societies stay unintroduced
+ok 36 - an introduced trader shows one folded card with their real offer, the payment they want, and one-tap Accept/Decline
+ok 37 - an offered remote-cache purchase credits communal stores once, records exact destination and physically returns payment
+ok 38 - offer and acceptance reject a non-cache meeting even inside the obsolete camp circle, without moving any goods
+ok 39 - changed funds and destroyed cache revalidate with a precise refusal rather than a fake completed trade
+ok 40 - mineral receipts preserve the exact raw resource and age gate, without inventing tool inventory
+ok 41 - a field bundle exchange reports carried purchases and leaves communal inventory unchanged until actual return
+ok 42 - decline preserves the original trader and goods, survives in-transit save, and learns only after actual homecoming
+ok 43 - repeated unchanged refusals stop that offer beyond its timer; worse terms cannot bypass, improved terms and other goods can
+not ok 44 - planner chooses a different real cargo without inspecting remote player stocks or age
+not ok 45 - changed needs lift a repeated-offer pause only when a new observation physically returns
+ok 46 - an older delayed answer cannot overwrite a newer repeated preference or extend it twice
+ok 47 - capture suspends the answer on its original body and death loses it without teaching the remote society
+ok 48 - strict saves reject forged carriers, future dates, duplicate terms, excess counts and extra inventory fields
+ok 49 - a single refused proposal may be retried after its cooldown when no repeated preference exists
+not ok 50 - newly observed glut cannot revive an unchanged offer previously declined despite actual need
+ok 51 - a world where another people joined a war against the player saves and opens
+ok 52 - a broken journal is still refused
+# tests 52
+# pass 43
+# fail 9
+exit 1

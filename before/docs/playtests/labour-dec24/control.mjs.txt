@@ -1,0 +1,9 @@
+import config from '../../vite.local.config.mjs';
+import {readFileSync} from 'node:fs';
+function original(){
+ return {
+  name:'original-labour',enforce:'pre',
+  load(id){for(const n of ['settlement','autoLabour'])if(id.endsWith('/src/game/'+n+'.ts'))return readFileSync('.play/lab265/'+n+'.ts','utf8');}
+ };
+}
+export default {...config,plugins:[original(),...config.plugins],worker:{plugins:()=>[original()]}};
