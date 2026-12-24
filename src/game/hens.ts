@@ -13,6 +13,8 @@ import {yearSecondsOf,simulationDaySeconds} from './calendarPacing';
 import {isBurning} from './forces/fire';
 import {buildingEraIssue} from './methodGates';
 import {hasTaskCommitment} from './workCommitments';
+import {trips,sent,cancelHenTrip} from './henTrips';
+export {onHenTrip} from './henTrips';
 import {registerSocietyEventHook} from './extensions';
 
 export type HenState={hens:number;/** laid and waiting */eggs:number;/** part of the next chick, or of the next loss to hunger */grow:number;/** 0 starving .. 1 well fed */fed:number;/** birds set aside for the pot */cull:number;/** last night the fox was reckoned */night:number};
@@ -76,12 +78,8 @@ export function tickHens(g:Game){
  }
 }
 // -- the first birds ----------------------------------------------------------------------------------------------------
-type Trip={b:Building;/** only to the house, for eggs or a bird for the pot */fetch?:true;x:number;z:number;bird:boolean;work:number;until:number};
-/** Not saved: after a load the house simply sends someone again. */
-const trips=new WeakMap<Unit,Trip>(),sent=new WeakMap<Building,number>();
-export const onHenTrip=(u:Unit)=>trips.has(u);
 function hand(g:Game,b:Building){
- return g.state.units.filter(u=>u.team===b.team&&u.type==='worker'&&u.hp>u.maxHp*.5&&(u.order==='idle'||u.order==='gather'&&!u.jobLock)&&!u.militia&&!u.carry&&!Object.values(u.itemCargo??{}).some(Boolean)&&!u.prisoner&&!u.emergency&&!u.boat&&!u.shelterId&&!u.expedition&&!u.resting&&!u.visit&&!isDependent(g,u)&&!hasTaskCommitment(u)&&!trips.has(u)).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)||p.id-q.id)[0];
+ return g.state.units.filter(u=>u.team===b.team&&u.type==='worker'&&u.hp>u.maxHp*.5&&(u.order==='idle'||u.order==='gather'&&!u.jobLock)&&!u.militia&&!u.carry&&!Object.values(u.itemCargo??{}).some(Boolean)&&!u.prisoner&&!u.emergency&&!u.boat&&!u.shelterId&&!u.expedition&&!u.resting&&!u.visit&&!isDependent(g,u)&&!hasTaskCommitment(u)).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)||p.id-q.id)[0];
 }
 const waiting=(g:Game,b:Building)=>(sent.get(b)??-1e9)>g.state.time||g.isNight();
 function sendKeeper(g:Game,b:Building){
@@ -100,10 +98,10 @@ function sendForFowl(g:Game,b:Building){
 /** Walk to the wood, catch a fowl if luck allows, bring it to the house. Any other order ends it. */
 export function henTripAI(g:Game,u:Unit,dt:number){
  const t=trips.get(u);if(!t)return false;
- const end=()=>{trips.delete(u);sent.set(t.b,g.state.time+10);if(u.order==='move'||u.order==='hold'){u.order='idle';u.workReason='';}return false;};
+ const end=()=>{cancelHenTrip(u,g.state.time);if(u.order==='move'||u.order==='hold'){u.order='idle';u.workReason='';}return false;};
  // A planner that hands out work does not call them back half way; a person's own order, danger or a journey does.
  if((u.order==='idle'||u.order==='gather'||u.order==='build')&&!u.jobLock&&!u.buildOrder&&!u.carry){u.node=null;u.order='move';}
- if(u.order!=='move'&&u.order!=='hold'||u.hp<=0||u.prisoner||u.expedition||u.visit||u.shelterId!==undefined||hasTaskCommitment(u)||u.emergency||u.stationOnArrival||!henhouseReady(g,t.b)||t.b.team!==u.team||g.state.time>t.until||u.stuckT>12)return end();
+ if(u.order!=='move'&&u.order!=='hold'||u.hp<=0||u.prisoner||u.expedition||u.visit||u.shelterId!==undefined||hasTaskCommitment(u,'henTrip')||u.emergency||u.stationOnArrival||!henhouseReady(g,t.b)||t.b.team!==u.team||g.state.time>t.until||u.stuckT>12)return end();
  if(t.fetch){
   if(g.buildingWorkReached(u,t.b)){trips.delete(u);sent.set(t.b,g.state.time+20);collectHens(g,u,t.b);return true;}
   u.order='move';u.tx=t.x;u.tz=t.z;u.workReason='Seeing to the hens';g.steer(u,dt);return true;
