@@ -1,0 +1,98 @@
+typecheck	ok
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	not ok 1 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 2324.815692
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:36:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    conserved end to end
+trade-player.test.mjs	    + actual - expected
+trade-player.test.mjs	    ... Skipped lines
+trade-player.test.mjs	    
+trade-player.test.mjs	      {
+trade-player.test.mjs	        antlerPick: 0,
+trade-player.test.mjs	        arcLamp: 0,
+trade-player.test.mjs	        basket: 0,
+wild-craft-control.test.mjs	ok	# pass 5
+methods-core.test.mjs	FAILED
+methods-core.test.mjs	not ok 1 - method table: no cycles, every legacy age gate mapped, eraHint equals the old minimum age
+methods-core.test.mjs	  ---
+methods-core.test.mjs	  duration_ms: 2.54553
+methods-core.test.mjs	  type: 'test'
+methods-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:22:1'
+methods-core.test.mjs	  failureType: 'testCodeFailure'
+methods-core.test.mjs	  error: 'gate building:aqueduct has a method'
+methods-core.test.mjs	  code: 'ERR_ASSERTION'
+methods-core.test.mjs	  name: 'AssertionError'
+methods-core.test.mjs	  expected: true
+methods-core.test.mjs	  operator: '=='
+methods-core.test.mjs	  stack: |-
+methods-core.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/methods-core.test.mjs:31:68)
+methods-core.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+methods-core.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+wild-craft-food-priority.test.mjs	FAILED
+wild-craft-food-priority.test.mjs	not ok 1 - ordinary automatic meals keep the last free adult and kitchen ahead of discretionary sinew work when ready food is low
+wild-craft-food-priority.test.mjs	  ---
+wild-craft-food-priority.test.mjs	  duration_ms: 12147.09674
+wild-craft-food-priority.test.mjs	  type: 'test'
+wild-craft-food-priority.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft-food-priority.test.mjs:5:1'
+wild-craft-food-priority.test.mjs	  failureType: 'testCodeFailure'
+wild-craft-food-priority.test.mjs	  error: |-
+wild-craft-food-priority.test.mjs	    Last cook must not be reserved for discretionary cordage
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	    1 !== undefined
+wild-craft-food-priority.test.mjs	    
+wild-craft-food-priority.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft-food-priority.test.mjs	  name: 'AssertionError'
+wild-craft-food-priority.test.mjs	  actual: 1
+wild-craft-food-priority.test.mjs	  operator: 'strictEqual'
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	not ok 2 - every blank() state field outside the frozen required list loads from an older save that lacks it
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 4684.762896
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:32:1'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    optional top-level state fields must load when absent:
+save-roundtrip-defaults.test.mjs	    production: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'production: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+save-roundtrip-defaults.test.mjs	--
+save-roundtrip-defaults.test.mjs	not ok 4 - units: every optional per-entity field loads when absent (new fields need a default)
+save-roundtrip-defaults.test.mjs	  ---
+save-roundtrip-defaults.test.mjs	  duration_ms: 2121.226123
+save-roundtrip-defaults.test.mjs	  type: 'test'
+save-roundtrip-defaults.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/save-roundtrip-defaults.test.mjs:50:3'
+save-roundtrip-defaults.test.mjs	  failureType: 'testCodeFailure'
+save-roundtrip-defaults.test.mjs	  error: |-
+save-roundtrip-defaults.test.mjs	    fields rejected when absent (add a default in persistence.ts):
+save-roundtrip-defaults.test.mjs	    units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.
+save-roundtrip-defaults.test.mjs	    + actual - expected
+save-roundtrip-defaults.test.mjs	    
+save-roundtrip-defaults.test.mjs	    + [
+save-roundtrip-defaults.test.mjs	    +   'units.productionProjectId: Save is damaged or incompatible (validProductionState). The current village was not changed.'
+save-roundtrip-defaults.test.mjs	    + ]
+save-roundtrip-defaults.test.mjs	    - []
+cattle-husbandry.test.mjs	FAILED
+cattle-husbandry.test.mjs	not ok 1 - native cattle retain identity through paid 150s capture, a reload above 120s, physical pen arrival and stable training
+cattle-husbandry.test.mjs	  ---
+cattle-husbandry.test.mjs	  duration_ms: 20535.062417
+cattle-husbandry.test.mjs	  type: 'test'
+cattle-husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:26:1'
+cattle-husbandry.test.mjs	  failureType: 'testCodeFailure'
+cattle-husbandry.test.mjs	  error: '{"time":599.9999999999994,"reason":"Home after the recall horn — awaiting orders","position":[156.36976584579108,-220.12779870188268]}'
+cattle-husbandry.test.mjs	  code: 'ERR_ASSERTION'
+cattle-husbandry.test.mjs	  name: 'AssertionError'
+cattle-husbandry.test.mjs	  expected: true
+cattle-husbandry.test.mjs	  operator: '=='
+cattle-husbandry.test.mjs	  stack: |-
+cattle-husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/cattle-husbandry.test.mjs:51:76)
+cattle-husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+cattle-husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
