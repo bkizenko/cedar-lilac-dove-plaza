@@ -1,0 +1,52 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+battle-sandbox.test.mjs	ok	# pass 3
+formation-gating.test.mjs	ok	# pass 3
+combat-doctrine.test.mjs	ok	# pass 9
+soldier-orders.test.mjs	ok	# pass 8
+town-war.test.mjs	ok	# pass 12
+raid-fight.test.mjs	ok	# pass 7
+warfare.test.mjs	ok	# pass 13
+raider-occupation.test.mjs	ok	# pass 2
+raid-intent.test.mjs	ok	# pass 17
+war-path.test.mjs	ok	# pass 4
+capitulation.test.mjs	ok	# pass 8
+finite-raid-dispatch.test.mjs	ok	# pass 7
+conquest.test.mjs	ok	# pass 7
+player-combat-controls.test.mjs	ok	# pass 5
+captivity.test.mjs	ok	# pass 13
+player-tactical-fighting.test.mjs	FAILED
+player-tactical-fighting.test.mjs	not ok 1 - 10v10: one click issues all original fighters distinct approach slots and physical movement, not pillage
+player-tactical-fighting.test.mjs	  ---
+player-tactical-fighting.test.mjs	  duration_ms: 1918.068643
+player-tactical-fighting.test.mjs	  type: 'test'
+player-tactical-fighting.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/player-tactical-fighting.test.mjs:32:28'
+player-tactical-fighting.test.mjs	  failureType: 'testCodeFailure'
+player-tactical-fighting.test.mjs	  error: |-
+player-tactical-fighting.test.mjs	    Expected values to be strictly equal:
+player-tactical-fighting.test.mjs	    
+player-tactical-fighting.test.mjs	    2 !== 10
+player-tactical-fighting.test.mjs	    
+player-tactical-fighting.test.mjs	  code: 'ERR_ASSERTION'
+player-tactical-fighting.test.mjs	  name: 'AssertionError'
+player-tactical-fighting.test.mjs	  expected: 10
+player-tactical-fighting.test.mjs	  actual: 2
+player-tactical-fighting.test.mjs	--
+player-tactical-fighting.test.mjs	not ok 2 - 40v40: one click issues all original fighters distinct approach slots and physical movement, not pillage
+player-tactical-fighting.test.mjs	  ---
+player-tactical-fighting.test.mjs	  duration_ms: 2297.802277
+player-tactical-fighting.test.mjs	  type: 'test'
+player-tactical-fighting.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/player-tactical-fighting.test.mjs:32:28'
+player-tactical-fighting.test.mjs	  failureType: 'testCodeFailure'
+player-tactical-fighting.test.mjs	  error: |-
+player-tactical-fighting.test.mjs	    Expected values to be strictly equal:
+player-tactical-fighting.test.mjs	    
+player-tactical-fighting.test.mjs	    10 !== 40
+player-tactical-fighting.test.mjs	    
+player-tactical-fighting.test.mjs	  code: 'ERR_ASSERTION'
+player-tactical-fighting.test.mjs	  name: 'AssertionError'
+player-tactical-fighting.test.mjs	  expected: 40
+player-tactical-fighting.test.mjs	  actual: 10
+naval-fleet.test.mjs	ok	# pass 11
+raid-war.test.mjs	ok	# pass 6
+rival-invasion.test.mjs	ok	# pass 13
