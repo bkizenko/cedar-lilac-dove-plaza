@@ -8,7 +8,7 @@ import {aroundCells,lineBrush,newAround,type AroundEdit} from './wallAround';
 import {WALL_TYPES,insideLoop,naturalBarrier} from './wallRing';
 import {corridorGap,routeCorridors} from './routeWear';
 import {takeUpRoad} from './forces/roadCrews';
-import {DRAWN_WALL,placeGateInWall,wallGateSpot,wallPreview,drawnWallText,isDrawnWall,layDrawnWall,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
+import {DRAWN_WALL,placeGateInWall,wallGateSpot,wallPreview,drawnWallText,isDrawnWall,layDrawnWall,layWallWorks,planDrawnWall,type DrawnWall,type WallShape,type WallVerdicts} from './drawnWall';
 import {buildingEraIssue} from './methodGates';
 import {hallOfTown} from './townWar';
 import {updateTerrain} from './updateTerrain';
@@ -95,7 +95,7 @@ import { probeWorld } from "./audioProbe";
 import { drainWorkImpacts } from "../scene/characterAnim";
 import { updateRestoreIssue, decideRestore, beginRestoreAttempt, clearRestoreAttempt, finishRestoredBoot, quarantineSlots, restoreKeptSlots, MAX_RESTORE_CHARS, type KeyStore } from "./bootRestore";
 import { labSaveKey, saveGame, loadRaw, loadBootVillage, hasSave, saveSlotChars, protectGame, exportGame, saveTestLabGame, loadTestLabGame } from "./save";
-import type { BldType, HudSnapshot } from "./types";
+import type { BldType, Building, HudSnapshot } from "./types";
 import { WorldView } from "@/scene/world";
 import { bindMapPinch, cameraFrameSeconds, cameraOwnsWheel, mapKeyMotion, wheelZoomFactor } from "./cameraInput";
 import {beginMeeting,meetableIssue,questHudLine} from "./firstPersonInteract";
@@ -519,7 +519,7 @@ export class Engine {
   private onPointerLeave=()=>{this.view.hoveredUnitId=null;this.canvas.title="";};
   gateFacing:GateFacing="north";
   /** How a palisade or stone wall is drawn, and the gates it gets. A line may do without one; a closed ring always has at least one. */
-  wallShape:WallShape='line';wallGates={line:1,ring:4};
+  wallShape:WallShape='line';/** a drawn ring also gets the ditch and towers this people builds */wallWorks=false;wallGates={line:1,ring:4};
   /** The wall being drawn now: preview and commit read the same plan. */
   drawnWall:DrawnWall|null=null;private wallVerdicts:WallVerdicts=new Map();
   wallGateCount(){return (this.wallShape??'line')==='line'?this.wallGates?.line??1:this.wallGates?.ring??4;}
@@ -549,10 +549,12 @@ export class Engine {
   buildAround(){const plan=this.aroundPlan();if(plan&&!plan.issue){this.setPlacing(null);this.commitWall(plan);}this.pushHud();}
   private commitWall(plan:DrawnWall){
     const group:PlacementUndo[]=[];let stock=stockSnapshot(this.game);
-    const {laid,reason}=layDrawnWall(this.game,plan,0,b=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;});
+    const each=(b:Building)=>{const now=stockSnapshot(this.game);group.push({buildingId:b.id,spent:stockSpent(stock,now),placedAt:performance.now()});stock=now;};
+    const {laid,reason}=layDrawnWall(this.game,plan,0,each),more=this.wallWorks&&laid.length?layWallWorks(this.game,plan,0,each).text:'';
     if(laid.length){this.lastPlacement=group.length>1?{...group[0],group}:group[0];(this.placementHistory??=[]).push(this.lastPlacement);}
-    this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(reason,5);
+    this.drawnWall=null;this.view.setLinePreview([]);this.game.banner(more?`${reason} · then ${more}`:reason,5);
   }
+  setWallWorks(on:boolean){this.wallWorks=on;this.pushHud();}
   setWallShape(shape:WallShape){this.around=null;this.aroundDrag=null;this.wallShape=shape;this.drawnWall=null;this.plotStart=null;this.updateGhost(true);this.pushHud();}
   setWallGates(n:number){const ring=this.wallShape!=='line',v=Math.max(ring?1:0,Math.min(DRAWN_WALL.maximumGates,Math.round(n)));this.wallGates={...this.wallGates,[ring?'ring':'line']:v};this.updateGhost(true);this.pushHud();}
   /** Show on the ground what keeps a building from growing: the ground it wants, and what stands on it. */

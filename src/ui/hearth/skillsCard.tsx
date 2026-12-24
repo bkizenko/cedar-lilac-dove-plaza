@@ -13,7 +13,7 @@ export function SkillStrip({card}:{card:PersonSkillCard}){
     <span className="hw-skill-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.pct}><i style={{width:`${Math.max(4,s.pct)}%`}}/></span>
     {s.rusty&&<span className="hw-chip hw-skill-rusty">rusty</span>}</div></GameTooltip>)}
   {card.arms&&<p className="hw-skill-note">Arms: {card.arms}</p>}
-  {(card.suggest||card.injured)&&<p className="hw-skill-note">{card.suggest&&<>Suggested job: <b>{card.suggest.label.toLowerCase()}</b></>}{card.suggest&&card.injured&&' · '}{card.injured&&<span className="t-warn">still recovering from a wound</span>}</p>}
+  {(card.suggest||card.body)&&<p className="hw-skill-note">{card.suggest&&<>Suggested job: <b>{card.suggest.label.toLowerCase()}</b></>}{card.suggest&&card.body&&' · '}{card.body&&<span className="t-warn">{card.body}</span>}</p>}
  </div>;
 }
 /** Village card: what the settlement is known for, how many hands, guild and fading flags. */

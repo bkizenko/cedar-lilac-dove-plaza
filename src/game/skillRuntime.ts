@@ -12,7 +12,8 @@ import {isDependent} from './settlement';
 import {armsLine,ARMS_SKILLS} from './armsSkill';
 import {specialityMul} from './settlements/speciality';
 import {PRODUCTION_RECIPES,type ProductionRecipe} from './production';
-import {SKILL_IDS,SKILL_SPECS,SKILL_RULES,type SkillId,type SkillRecord,newRecord,skillGenome,skillAgeYears,skillSpeed,entryMastery,trainEntry,forgetEntry,teacherQuality,injureRecord,healRecord,topSkills,suggestedJob,isRusty,levelWord,validSkillRecord,skillAptitude} from './skills';
+import {bodyNote} from './injuries';
+import {SKILL_IDS,SKILL_SPECS,SKILL_RULES,type SkillId,type SkillRecord,newRecord,skillGenome,skillAgeYears,skillSpeed,entryMastery,trainEntry,forgetEntry,teacherQuality,healRecord,topSkills,suggestedJob,isRusty,levelWord,validSkillRecord,skillAptitude} from './skills';
 
 export type TownSkills={trad:Partial<Record<SkillId,number>>;peak:Partial<Record<SkillId,number>>;guilds:SkillId[];lapsed:SkillId[];aff:Partial<Record<SkillId,number>>;affDay:number;n:Partial<Record<SkillId,number>>;masters:Partial<Record<SkillId,number>>};
 export type SkillModel={version:1;day:number;towns:Record<string,TownSkills>};
@@ -124,7 +125,8 @@ export function advanceSkillDay(g:Game){
   for(const a of masters.values())a.sort((x,y)=>y.m-x.m||x.u.id-y.u.id).splice(SKILL_RULES.maxTeachers);
   for(const u of people){
    const r=unitRecord(u);if(!r)continue;const yrs=skillAgeYears(u);
-   if(injuredNow(u)&&(!r.inj||r.inj[0]<.1))injureRecord(r,.4+.5*(1-u.hp/u.maxHp));else healRecord(r,days);
+   // An open wound sets the mark itself (injuries.ts); this is for worlds without wounds. Being weak never leaves a mark for life.
+   if(g.state.injuries===undefined){if(injuredNow(u)&&(!r.inj||r.inj[0]<.1))r.inj=[.4+.5*(1-u.hp/u.maxHp),r.inj?.[1]??0];else healRecord(r,days);}
    for(const id of Object.keys(r.x) as SkillId[]){
     const e=r.x[id]!;
     if(e[4]>0){
@@ -141,7 +143,7 @@ export function advanceSkillDay(g:Game){
 }
 
 /* ---------- read models for the HUD ---------- */
-export type PersonSkillCard={profession?:string;natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};injured?:boolean;note?:string;/** bow, spear, blade and shield, best first */arms?:string};
+export type PersonSkillCard={profession?:string;natural?:{strong:string;weak:string};top:{id:SkillId;label:string;word:string;pct:number;rusty:boolean}[];suggest?:{label:string;job:string};/** wound or lasting injury, in words */body?:string;note?:string;/** bow, spear, blade and shield, best first */arms?:string};
 export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
  const r=unitRecord(u),top=topSkills(r,7).filter(s=>!(ARMS_SKILLS as readonly string[]).includes(s.id)).slice(0,3).map(s=>({id:s.id,label:s.label,word:s.word,pct:Math.round(s.mastery*100),rusty:s.rusty}));
  // Match ensureRecord without mutating the simulation during a HUD read.
@@ -152,8 +154,8 @@ export function personSkillCard(g:Game,u:Unit):PersonSkillCard|undefined{
   weak:SKILL_SPECS[ranked[ranked.length-1].id].label
  }};
  if(best&&best.score>=.12)card.suggest={label:SKILL_SPECS[best.skill].label,job:best.job};
- if(r?.inj&&r.inj[0]+r.inj[1]>.1)card.injured=true;
  const arms=armsLine(u);if(arms)card.arms=arms;
+ const body=bodyNote(g,u)??(g.state.injuries===undefined&&r?.inj&&r.inj[0]>.1?'Recovering from a wound':undefined);if(body)card.body=body;
  if(!top.length)card.note=isDependent(g,u)?'Learning by watching':'No settled skill yet';
  return card;
 }
