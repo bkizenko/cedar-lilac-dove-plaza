@@ -1,0 +1,111 @@
+typecheck	FAILED
+typecheck	src/game/fieldCommand.ts(31,163): error TS2339: Property 'goMeters' does not exist on type '{ readonly sight: 62; readonly least: 8; readonly wingShare: 0.22; readonly wingFoot: 24; readonly wingOdds: 0.85; readonly wingOut: 15; readonly wingSeconds: 22; readonly pin: 19; readonly shoot: readonly [...]; ... 8 more ...; readonly lost: 0.6; }'.
+battle.test.mjs	ok	# pass 12
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 8
+archery-drill.test.mjs	ok	# pass 5
+battle-sandbox.test.mjs	ok	# pass 10
+combat-skill.test.mjs	ok	# pass 2
+first-person.test.mjs	ok	# pass 12
+first-person-actions.test.mjs	ok	# pass 11
+ways-in.test.mjs	ok	# pass 6
+first-person-interact.test.mjs	ok	# pass 3
+player-combat-controls.test.mjs	ok	# pass 5
+combat-doctrine.test.mjs	ok	# pass 9
+horn-charge.test.mjs	ok	# pass 13
+player-tactical-fighting.test.mjs	ok	# pass 6
+rival-siege.test.mjs	ok	# pass 2
+raid-fight.test.mjs	ok	# pass 7
+squads.test.mjs	ok	# pass 4
+minimap-model.test.mjs	ok	# pass 7
+minimap-pixels.test.mjs	ok	# pass 2
+raid-war.test.mjs	ok	# pass 6
+soldier-orders.test.mjs	ok	# pass 8
+formation-gating.test.mjs	ok	# pass 3
+raid-balance.test.mjs	ok	# pass 11
+defense-horn.test.mjs	ok	# pass 11
+mass-raid.test.mjs	ok	# pass 7
+alarm-proportion.test.mjs	FAILED
+alarm-proportion.test.mjs	not ok 1 - ten raiders on a village of eighty call about twenty, and the rest work on (ours)
+alarm-proportion.test.mjs	  ---
+alarm-proportion.test.mjs	  duration_ms: 5039.007186
+alarm-proportion.test.mjs	  type: 'test'
+alarm-proportion.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:17:25'
+alarm-proportion.test.mjs	  failureType: 'testCodeFailure'
+alarm-proportion.test.mjs	  error: '54 at the worst'
+alarm-proportion.test.mjs	  code: 'ERR_ASSERTION'
+alarm-proportion.test.mjs	  name: 'AssertionError'
+alarm-proportion.test.mjs	  expected: true
+alarm-proportion.test.mjs	  actual: false
+alarm-proportion.test.mjs	  operator: '=='
+alarm-proportion.test.mjs	  stack: |-
+alarm-proportion.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/alarm-proportion.test.mjs:21:57)
+alarm-proportion.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+post-defense-towns.test.mjs	FAILED
+post-defense-towns.test.mjs	not ok 1 - two Iron Age towns resume food deliveries after successive raids with Auto off
+post-defense-towns.test.mjs	  ---
+post-defense-towns.test.mjs	  duration_ms: 4561.64982
+post-defense-towns.test.mjs	  type: 'test'
+post-defense-towns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:37:32'
+post-defense-towns.test.mjs	  failureType: 'testCodeFailure'
+post-defense-towns.test.mjs	  error: '[]'
+post-defense-towns.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-towns.test.mjs	  name: 'AssertionError'
+post-defense-towns.test.mjs	  expected: true
+post-defense-towns.test.mjs	  actual: false
+post-defense-towns.test.mjs	  operator: '=='
+post-defense-towns.test.mjs	  stack: |-
+post-defense-towns.test.mjs	    until (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:49:11)
+post-defense-towns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:65:4)
+post-defense-towns.test.mjs	--
+post-defense-towns.test.mjs	not ok 2 - two Iron Age towns resume food deliveries after successive raids with Auto on
+post-defense-towns.test.mjs	  ---
+post-defense-towns.test.mjs	  duration_ms: 4123.179312
+post-defense-towns.test.mjs	  type: 'test'
+post-defense-towns.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:37:32'
+post-defense-towns.test.mjs	  failureType: 'testCodeFailure'
+post-defense-towns.test.mjs	  error: '[]'
+post-defense-towns.test.mjs	  code: 'ERR_ASSERTION'
+post-defense-towns.test.mjs	  name: 'AssertionError'
+post-defense-towns.test.mjs	  expected: true
+post-defense-towns.test.mjs	  actual: false
+post-defense-towns.test.mjs	  operator: '=='
+post-defense-towns.test.mjs	  stack: |-
+post-defense-towns.test.mjs	    until (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:49:11)
+post-defense-towns.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/post-defense-towns.test.mjs:65:4)
+war-path.test.mjs	ok	# pass 4
+auto-defence.test.mjs	ok	# pass 4
+remembered-raids.test.mjs	FAILED
+remembered-raids.test.mjs	not ok 1 - paid unseen warehouse and defenses require actual observer return; departed saved party discovers real destruction only on arrival
+remembered-raids.test.mjs	  ---
+remembered-raids.test.mjs	  duration_ms: 9374.197252
+remembered-raids.test.mjs	  type: 'test'
+remembered-raids.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:11:1'
+remembered-raids.test.mjs	  failureType: 'testCodeFailure'
+remembered-raids.test.mjs	  error: 'walker 7.803697848368135,5.13859772486021'
+remembered-raids.test.mjs	  code: 'ERR_ASSERTION'
+remembered-raids.test.mjs	  name: 'AssertionError'
+remembered-raids.test.mjs	  expected: true
+remembered-raids.test.mjs	  actual: false
+remembered-raids.test.mjs	  operator: '=='
+remembered-raids.test.mjs	  stack: |-
+remembered-raids.test.mjs	    walk (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:125:12)
+remembered-raids.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:130:3)
+siege2.test.mjs	ok	# pass 6
+siege.test.mjs	FAILED
+siege.test.mjs	not ok 6 - a ram crews up, walks the real ground, breaks a wall, records a breach and credits a cult quest once
+siege.test.mjs	  ---
+siege.test.mjs	  duration_ms: 3955.784475
+siege.test.mjs	  type: 'test'
+siege.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege.test.mjs:85:1'
+siege.test.mjs	  failureType: 'testCodeFailure'
+siege.test.mjs	  error: |-
+siege.test.mjs	    The expression evaluated to a falsy value:
+siege.test.mjs	    
+siege.test.mjs	      assert.ok(rec&&rec.credited&&rec.questId===1&&rec.cult)
+siege.test.mjs	    
+siege.test.mjs	  code: 'ERR_ASSERTION'
+siege.test.mjs	  name: 'AssertionError'
+siege.test.mjs	  expected: true
+siege.test.mjs	  operator: '=='
+rival-invasion.test.mjs	ok	# pass 13
