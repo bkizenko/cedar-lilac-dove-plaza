@@ -398,6 +398,8 @@ const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
+/** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
+const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 export class Game {
   testMode = false;
   revealMap = false;
@@ -460,6 +462,8 @@ export class Game {
   onProductionDelivery:(delivery:ProductionDelivery)=>void=()=>{};
   private navRevision = 0;
   navBudget = 4;
+  /** people who stood waiting for a route in the last slice longer than NAV_PATIENCE; they are served first */
+  private navWaiting = new Map<number,number>();private navLate = 0;private navHeld = 0;
   /** Straight walks checked this tick for people under battle orders, so an army steps off together. */
   directBudget = 48;
   private paths = new Map<
@@ -4942,12 +4946,17 @@ export class Game {
     ) {
       // People under battle orders may take a clear straight line without
       // queuing for the shared route search; anything longer still waits its turn.
-      const straightOnly=this.navBudget<=0;
+      // Whoever has waited longest goes first; before, the same early names in the list were served every time.
+      const waited=this.navWaiting.get(u.id),late=waited!==undefined&&this.state.time-waited>=NAV_PATIENCE;
+      const straightOnly=this.navBudget<=0||!late&&this.navBudget<=this.navHeld;
       if(straightOnly){
-        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||!fighter(u)||!(u.order==='attack'||u.order==='attackmove'||u.order==='move')||distance>120)return false;
+        const wait=()=>{if(waited===undefined)this.navWaiting.set(u.id,this.state.time);return false;};
+        const war=fighter(u)&&(u.order==='attack'||u.order==='attackmove'||u.order==='move');
+        if(this.directBudget<=0||route?.stalled||u.boat||u.haulage||distance>(war?120:36))return wait();
         this.directBudget--;
-        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return false;
-      }else this.navBudget--;
+        for(let i=1,n=Math.ceil(distance);i<=n;i++)if(!this.canStep(u,u.x+(tx-u.x)*i/n,u.z+(tz-u.z)*i/n))return wait();
+      }else{this.navBudget--;if(late&&this.navHeld>0)this.navHeld--;}
+      if(waited!==undefined)this.navWaiting.delete(u.id);
       // A stalled route to the same destination escalates: never retry the
       // same straight line, and prefer the fine body-sized corridor search.
       const escalate=!!route?.stalled&&Math.hypot(route.tx-tx,route.tz-tz)<=2;
@@ -6867,7 +6876,10 @@ export class Game {
     phases?.mark('geography');
     advanceGeographicInfluence(this);
     if (sdt > 0) {
-      this.navBudget = 4;this.directBudget = 48;
+      // Routes are needed per second of the world's time and per person, not per frame: four a tick left a village of 300 at 16x standing in its fields.
+      const walkers=this.state.units.length;this.navBudget=Math.min(NAV_LIMIT,Math.max(4,Math.round(walkers*sdt*NAV_PER_PERSON_SECOND)));this.directBudget=Math.max(48,Math.round(walkers*sdt*.5));
+      this.navLate=0;for(const [id,since] of this.navWaiting)if(since>this.state.time||this.state.time-since>60)this.navWaiting.delete(id);else if(this.state.time-since>=NAV_PATIENCE)this.navLate++;
+      this.navHeld=Math.min(this.navLate,Math.floor(this.navBudget*.75));
       try {
         beginSettlementDemographics(this);
         this.state.time += sdt;
