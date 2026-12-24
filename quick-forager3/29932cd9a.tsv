@@ -1,0 +1,42 @@
+typecheck	ok
+season-camps-panel.test.mjs	ok	# pass 1
+age6-flint.test.mjs	FAILED
+age6-flint.test.mjs	not ok 6 - AGE6: Auto lays out a crafting shelter once the larder is rich, and knaps flint then makes flint tools; stone is paid
+age6-flint.test.mjs	  ---
+age6-flint.test.mjs	  duration_ms: 1189.548447
+age6-flint.test.mjs	  type: 'test'
+age6-flint.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age6-flint.test.mjs:48:1'
+age6-flint.test.mjs	  failureType: 'testCodeFailure'
+age6-flint.test.mjs	  error: |-
+age6-flint.test.mjs	    Expected values to be strictly equal:
+age6-flint.test.mjs	    + actual - expected
+age6-flint.test.mjs	    
+age6-flint.test.mjs	    + null
+age6-flint.test.mjs	    - 'knapFlint'
+age6-flint.test.mjs	    
+age6-flint.test.mjs	  code: 'ERR_ASSERTION'
+age6-flint.test.mjs	  name: 'AssertionError'
+age6-flint.test.mjs	--
+age6-flint.test.mjs	not ok 10 - AGE6: knapping holds off while an unpaid plan needs the stone, and needs a ready reserve of 450 s to start
+age6-flint.test.mjs	  ---
+age6-flint.test.mjs	  duration_ms: 1342.224443
+age6-flint.test.mjs	  type: 'test'
+age6-flint.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/age6-flint.test.mjs:79:1'
+age6-flint.test.mjs	  failureType: 'testCodeFailure'
+age6-flint.test.mjs	  error: |-
+age6-flint.test.mjs	    Expected values to be strictly equal:
+age6-flint.test.mjs	    + actual - expected
+age6-flint.test.mjs	    
+age6-flint.test.mjs	    + null
+age6-flint.test.mjs	    - 'knapFlint'
+age6-flint.test.mjs	    
+age6-flint.test.mjs	  code: 'ERR_ASSERTION'
+age6-flint.test.mjs	  name: 'AssertionError'
+stone-camp.test.mjs	ok	# pass 6
+first-hour-goals.test.mjs	ok	# pass 7
+flint.test.mjs	ok	# pass 7
+start-options.test.mjs	ok	# pass 7
+default-on.test.mjs	ok	# pass 3
+full-autonomy.test.mjs	ok	# pass 2
+foragers.test.mjs	ok	# pass 14
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
