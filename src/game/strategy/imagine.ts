@@ -14,7 +14,7 @@ export type People={id:number;/** persons */pop:number;/** stores, in half-years
  /** 0..1 how willingly the people follow: it is what sets hands to work and what a ruler falls without */hold:number;/** times a ruler was thrown down */fallen:number;
  /** 0..1 safe storage against spoilage and bad years */store:number;/** 0..1 watered fields */water:number;/** 0..1 roads between its places */road:number;/** land under a crop grown to sell */cash:number;
  /** what this country can grow to sell, 0 none .. 1.5 prized; and whether fields can be watered */prized:number;river:boolean;tin:number;tinOre:number;/** the country its next settlers would go to, as its scouts describe it */site?:{land:number;wild:number;ore:number;tin:number;far:number};/** things these people have no means to do */cannot?:readonly Verb[]};
-export type Sketch={p:People[];/** good places nobody holds yet. Whoever settles first has one, and the rest do not */open?:number;/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
+export type Sketch={p:People[];/** A proposed truce between the thinker and one neighbour only. */truce?:{partner:number;until:number};/** good places nobody holds yet. Whoever settles first has one, and the rest do not */open?:number;/** half-years imagined so far */t?:number;/** what the thinker has lately tried and failed at, and the half-year until which it would not count on it */shut?:Record<string,number>};
 /** What this people has learned about its own hands: 1 is as expected. */
 export type Craft={till:number;dig:number;search:number;war:number;trade:number};
 export const PLAIN_CRAFT:Craft={till:1,dig:1,search:1,war:1,trade:1};
@@ -44,7 +44,7 @@ export function defence(w:Sketch,i:number,against:number){
 /** distance wears an army down; roads carry it and its bread */
 const reachOf=(w:Sketch,i:number,j:number)=>1-.35*(1-.5*w.p[i].road)*Math.max(w.p[i].far,w.p[j].far);
 export const oddsOf=(w:Sketch,i:number,j:number,craft=1)=>{const a=might(w.p[i])*reachOf(w,i,j)*craft,d=Math.max(.4,defence(w,j,i));return 1/(1+Math.pow(d/Math.max(.1,a),3));};
-export const cloneSketch=(w:Sketch):Sketch=>({t:w.t??0,...(w.open!==undefined?{open:w.open}:{}),...(w.shut?{shut:w.shut}:{}),p:w.p.map(q=>({...q,trust:q.trust.slice(),grudge:q.grudge.slice(),pact:q.pact.slice(),met:q.met.slice(),seat:q.seat.slice()}))});
+export const cloneSketch=(w:Sketch):Sketch=>({t:w.t??0,...(w.truce?{truce:w.truce}:{}),...(w.open!==undefined?{open:w.open}:{}),...(w.shut?{shut:w.shut}:{}),p:w.p.map(q=>({...q,trust:q.trust.slice(),grudge:q.grudge.slice(),pact:q.pact.slice(),met:q.met.slice(),seat:q.seat.slice()}))});
 const warm=(q:People,k:number,trust:number,grudge:number)=>{q.trust[k]=Math.max(-1,Math.min(1,q.trust[k]+trust));q.grudge[k]=Math.max(0,Math.min(1,q.grudge[k]+grudge));};
 const spareFood=(q:People)=>Math.max(0,q.food-.8*q.pop);
 
@@ -53,6 +53,8 @@ export const keyOf=(a:Act)=>a.v+(a.to>=0?a.to:'');
 const host=(q:People,to:number)=>q.quiet<=0&&.6*q.pop>=8&&q.seat[to];
 export function can(w:Sketch,i:number,a:Act):boolean{
  const q=w.p[i],o=a.to>=0?w.p[a.to]:undefined;if(!q.alive||q.cannot?.includes(a.v))return false;
+ if(w.truce&&(w.t??0)<w.truce.until&&(a.v==='raid'||a.v==='take'||a.v==='demand')&&
+    ((i===0&&a.to===w.truce.partner)||(a.to===0&&i===w.truce.partner)))return false;
  if(i===0&&w.shut&&(w.shut[keyOf(a)]??0)>(w.t??0))return false;
  if(o&&(!o.alive||a.to===i||!q.met[a.to]))return false;
  switch(a.v){
@@ -106,8 +108,8 @@ export function perform(w:Sketch,i:number,a:Act,craft:Craft,rng:()=>number):numb
   case 'pact':{const shared=w.p.some((k,x)=>x!==i&&x!==a.to&&k.alive&&might(k)>might(o!)&&o!.trust[x]<0);if(rng()<clamp01(o!.trust[i]+(shared?.35:0))){q.pact[a.to]=o!.pact[i]=true;warm(o!,i,.15,-.1);warm(q,a.to,.15,-.1);}return .05;}
   case 'buyMetal':case 'buyFood':{
    if(rng()>clamp01(.55+.45*o!.trust[i])*craft.trade)return .08;
-   if(a.v==='buyMetal'){let pay=Math.min(o!.metal*3*.7,Math.max(q.wares,spareFood(q)),18);if(q.wares>=spareFood(q)){q.wares-=pay;o!.wares+=pay;}else{q.food-=pay;o!.food+=pay;}q.metal+=pay/3;o!.metal-=pay/3;}
-   else{let pay=Math.min(spareFood(o!)*.7,Math.max(q.wares,q.metal*3),18);if(q.wares>=q.metal*3){q.wares-=pay;o!.wares+=pay;}else{q.metal-=pay/3;o!.metal+=pay/3;}q.food+=pay;o!.food-=pay;}
+   if(a.v==='buyMetal'){const pay=Math.min(o!.metal*3*.7,Math.max(q.wares,spareFood(q)),18);if(q.wares>=spareFood(q)){q.wares-=pay;o!.wares+=pay;}else{q.food-=pay;o!.food+=pay;}q.metal+=pay/3;o!.metal-=pay/3;}
+   else{const pay=Math.min(spareFood(o!)*.7,Math.max(q.wares,q.metal*3),18);if(q.wares>=q.metal*3){q.wares-=pay;o!.wares+=pay;}else{q.metal-=pay/3;o!.metal+=pay/3;}q.food+=pay;o!.food-=pay;}
    warm(q,a.to,.06,-.04);warm(o!,i,.08,-.05);return .12;}
   case 'demand':{const odds=oddsOf(w,i,a.to,craft.war);if(q.grudge[a.to]<.25)q.broken+=.2;warm(o!,i,-.3,.3);if(rng()<clamp01((odds-.55)*2.2)){if(q.over===a.to)q.over=-1;o!.over=i;}return .25;}
   case 'raid':case 'take':{

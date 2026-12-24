@@ -1,0 +1,92 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 scripts/traffic-bottlenecks.test.mjs scripts/local-corridor.test.mjs scripts/forces-bridges.test.mjs scripts/slope-tiers.test.mjs scripts/post-defense-reload.test.mjs
+
+✔ bridge-ladder-methods: each technique opens only when its method works; legacy lock without state.methods (19575.179914ms)
+✔ bridge-maintenance: trestle wears faster than arch, truss and rope bridges cost upkeep; new forces beams carry a kind, old ones stay bare (9460.951351ms)
+✖ bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt (4686.464671ms)
+✔ bridge-load-rating: handcarts cross ordinary spans while heavy traffic reroutes (6560.95236ms)
+✔ bridge-truss-suspension: span, bank-height rule, gale closure, centring (3980.743476ms)
+✔ bridge-legacy-save: default games unchanged; long kinds round-trip in a forces save (25546.040338ms)
+✔ wheel grades use the deck, even with a sheer drop beside the crossing (0.906773ms)
+✔ fine actor-sized path finds a real1.2m corridor and validates every whole segment (1444.814143ms)
+✔ a too-narrow passage and a larger body never inherit a smaller actor path (1.938892ms)
+✔ search budgets and distance bound work; cache expires and navigation changes invalidate it (0.97228ms)
+✔ integrated actual steering enters the coarse-blocked corridor and reaches the exact physical destination (32.510467ms)
+✔ arbitrary offset corridor edges remain physically passable without lattice alignment (3.469732ms)
+✔ multiple dense-camp actors share the existing per-step navigation budget (3.433119ms)
+strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+✔ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (13499.767212ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (3033.06533ms)
+✔ a new job selected during a return survives a strict save and reload without a second spear (14500.12374ms)
+✔ an unarmed hostile neighbour cannot pin a post-raid weapon return after reload (9833.572813ms)
+[hearthwild save] rejected: b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…
+[hearthwild save] rejected: b.site!==undefined&&(s.slopeModel!=='graded'||slopeClassOf(b.type)==='exempt'||!…
+✔ ladder: the same hut climbs level, moderate, moderate, steep, steep, severe at 2/5/10/15/22/35 degrees (4.65154ms)
+✔ a slight angle is free; a mountainside is not: cost and time grow with the volume moved (0.534336ms)
+✔ classes: huts and pole houses tolerate more than stores, wells, civic halls, wonders and kilns (1.502609ms)
+✔ civic and storage buildings: a big hall on a steep hillside is refused, a small one is terraced (0.690115ms)
+✔ foundations: pad, terrace, stilts, dugout, outcrop each chosen where they belong (1.40782ms)
+✔ geology: rock quarries its own terrace stone; loose clay and shale lower the ceiling and raise the bill (0.469811ms)
+✔ fields: gentle slopes are free, steeper ground gets terraced strips, a hillside is refused (0.193424ms)
+✔ survey: mean slope, fall, ledge and downhill direction are measured, not guessed (0.971438ms)
+✔ determinism and purity: same inputs same answer, no clocks or RNG in the model (1.09488ms)
+✔ save record: only a built, non-level site stores a record, and the validator rejects nonsense (1.06741ms)
+✔ foundation geometry: every box reaches the terrain beneath it; no floating corners at any tier (5.837385ms)
+✔ doors at grade: the floor sits on the highest contact, a dugout floor at the door ground (0.291399ms)
+✔ the graded model is on for new games and old saves keep the earlier linear rule (5269.037082ms)
+✔ nuance: a ridge is windy, a hollow is damp or frosty; the same mean slope reads differently (1.487257ms)
+✔ nuance: aspect and sun, with the hemisphere flipping it (0.615125ms)
+✔ nuance: a smooth 15 degree slope is not a broken 15 degree slope (0.46901ms)
+✔ nuance: a natural shelf on a steep hillside is a good site, not a refusal (7.99748ms)
+✔ nuance: wet hollows near water flood; loose steep hollows slip; drainage follows the rock (0.966912ms)
+✔ v2 buildings: same tiers as the plain model on plain slopes; exempt types untouched; deterministic (5.926881ms)
+✔ v2 save record: tags and terrace are optional, validated, and only on v2 (1.925952ms)
+✔ post platforms are never chosen below 18 degrees on dry ground, for any class, nor for fire work or civic stone (5.011199ms)
+✔ pile dwellings: posts on marsh or a low bank for dwellings and shelters only, whatever the tilt; never for kilns, stores, halls (0.861767ms)
+✔ floor level: cut and fill takes the mean ground on level/pad sites, an uphill door is not buried, posts and outcrops keep the highest contact (0.124944ms)
+✔ ground plan: read from the real generated spec - walls for huts and houses, legs for the staddle granary, no empty plan (197.590765ms)
+✔ footings follow the real wall outline and stand clear of the posts: a ring under every wall, sunk to the terrain, never above the floor (4.18274ms)
+✔ foundation-bearing: every cell of the bearing table, weight classes, wet-ground refusal lifted by a deep-foundation method (2.847547ms)
+✔ foundation-settle (pure): skipping a required footing is allowed (FD6), costs nothing now, reads Strained with one cause and a remedy (0.849089ms)
+✔ foundation-retrofit (pure): the retrofit bill is the placement bill at the premium (0.949937ms)
+✔ foundation-old-site-record: records without bearing validate exactly as before; bearing records validate on level ground; malformed rejected (1.164242ms)
+{"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.05,"lateCartStarts":0,"lastCartStart":0.2,"stalledAfterStarting":0,"end":[[0,6.58,0],[0,-6.51,0],[0.16,7.88,0],[-0.11,-7.86,0],[-0.46,9.6,0],[-0.43,-9.59,0]]}}
+{"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"lateCartStarts":0,"lastCartStart":0.45,"stalledAfterStarting":0,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+✔ opposing carriers clear a narrow gap between warehouses (2351.147462ms)
+✔ opposing carriers clear a one-cart-width hillside pass (1878.141847ms)
+✔ the unloaded walker gives way while a cart keeps its line (612.600822ms)
+✔ temporary defenders do not use civilian right of way (895.911721ms)
+✔ a loaded ground cart can take the same checked short route with full search reserved (1275.428923ms)
+✔ the budgeted cart route still refuses an obstructed segment or exhausted direct budget (1591.048873ms)
+ℹ tests 52
+ℹ suites 0
+ℹ pass 51
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145738.554733
+
+✖ failing tests:
+
+test at scripts/forces-bridges.test.mjs:53:1
+✖ bridge-flood-scour: trestle pier in current is damaged, arch less, truss none; one state per check; old bridges exempt (4686.464671ms)
+  AssertionError [ERR_ASSERTION]: re-checked while the flood lasts
+      at TestContext.<anonymous> (file://scripts/forces-bridges.test.mjs:71:26)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

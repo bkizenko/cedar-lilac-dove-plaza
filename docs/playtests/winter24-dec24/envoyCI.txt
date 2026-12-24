@@ -1,0 +1,9 @@
+typecheck	ok
+peace.test.mjs	ok	# pass 10
+deals.test.mjs	ok	# pass 12
+local-peace-pressure.test.mjs	ok	# pass 6
+society-relations.test.mjs	ok	# pass 12
+war-on-player-save.test.mjs	ok	# pass 2
+deals-peace.test.mjs	ok	# pass 14
+diplomatic-voice-privacy.test.mjs	ok	# pass 1
+delivered-diplomacy.test.mjs	ok	# pass 6

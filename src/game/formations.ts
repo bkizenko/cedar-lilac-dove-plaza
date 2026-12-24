@@ -5,10 +5,10 @@ export const FORMATION_KINDS:readonly FormationKind[]=['line','wedge','shieldWal
 export type FormationProfile={name:string;spacing:number;ranks:number;/** offense multiplier at full cohesion */offense:number;/** damage taken from each attacker class at full cohesion */takenMelee:number;takenRanged:number;takenMounted:number;/** travel pace at full cohesion */pace:number;/** cohesion a ragged group still keeps */floor:number};
 /** Spacing is centre to centre in metres; the widest unit radius is 0.9 (cavalry), so 1.6 never overlaps two foot soldiers. */
 export const FORMATION_PROFILES:Record<FormationKind,FormationProfile>={
- line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:.95,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
- wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.1,takenMelee:1.05,takenRanged:1.05,takenMounted:1,pace:1,floor:.2},
- shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:.9,takenMelee:.85,takenRanged:.65,takenMounted:.8,pace:.8,floor:.3},
- loose:{name:'Open order',spacing:3.6,ranks:3,offense:1,takenMelee:1.1,takenRanged:.85,takenMounted:1.1,pace:1.08,floor:.45},
+ line:{name:'Line',spacing:2,ranks:2,offense:1,takenMelee:1,takenRanged:1,takenMounted:.95,pace:1,floor:.25},
+ wedge:{name:'Wedge',spacing:2.2,ranks:6,offense:1.25,takenMelee:1,takenRanged:1.1,takenMounted:1,pace:1,floor:.2},
+ shieldWall:{name:'Shield wall',spacing:1.6,ranks:3,offense:1,takenMelee:.72,takenRanged:.5,takenMounted:.75,pace:.8,floor:.3},
+ loose:{name:'Open order',spacing:3.6,ranks:3,offense:.85,takenMelee:1.35,takenRanged:.7,takenMounted:1.2,pace:1.08,floor:.45},
 };
 export const FORMATION_RULES={version:1,maximumGroups:24,maximumMembers:48,minimumMembers:4,tickSeconds:1,commanderRadiusMeters:14,commanderCohesion:.18,veteranXp:60,veteranCohesion:.08,startMorale:.8,casualtyMorale:.07,wavering:.25,minimumSpacingMeters:1.45} as const;
 export type Slot={ox:number;oz:number};

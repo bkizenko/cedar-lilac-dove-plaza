@@ -96,7 +96,7 @@ export function neighbourMemory(g:Game,team:number,other:number):MemoryLine[]{
 /** One source of truth for 'are we at war with them': the dated diplomatic account the player holds, exactly as the minimap reads it. */
 function peaceView(g:Game,team:number,hostile:boolean){
  if(!hostile||team===0)return undefined;
- const t=g.tribe(team),o=t?.peaceOffer,sent=g.state.units.some(u=>u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===team);
+ const t=g.tribe(team),o=t?.peaceOffer,sent=g.state.units.some(u=>u.team===0&&u.hp>0&&u.envoy?.kind==='peace'&&u.envoy.team===team);
  return{canOffer:!!t&&knownSettlement(g,team)&&!sent,sent,...(o&&o.expires>g.state.time?{incoming:{term:o.term,label:PEACE_TERMS[o.term],expiresIn:Math.ceil(o.expires-g.state.time)}}:{})};
 }
 /** A founding house is keyed by its team number ("0"); show the society's own name instead of a bare index. Display only, state is untouched. */
