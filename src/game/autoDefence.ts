@@ -27,6 +27,7 @@ import {campaignsAgainst,invasionTuning} from './rivalInvasion';
 import {peaceOfferIssue,ceasefireEligible} from './peace';
 import {knownSettlement,tradeCarrier} from './barter';
 import {isRivalTeam} from './factions';
+import {yearSecondsOf} from './calendarPacing';
 import {queueStandDown} from './demobilization';
 import {spanCapacity} from './forces/buildings';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
@@ -126,8 +127,9 @@ export function wantedArmed(g:Game,team=0,threat=defenceThreat(g,team)):number{
  const guardDue=exposed&&g.state.time>=T.first*R.guardFromShare;
  const domestic=team===0&&(unrestOf(g,0)?.value??0)>=50&&A>=8?Math.min(8,Math.max(2,Math.ceil(A*.12))):0;
  if(A<R.minAdults||threat.level===0&&(!guardDue||A<R.guardAdults)){
-  // One sentry before the first campaign, only under village stewardship.
-  return Math.max(domestic,team===0&&g.state.fullAutonomy&&g.state.autoWorkEnabled&&exposed&&A>=R.starterAdults&&reserveSeconds(g,team)>=R.minReserve?1:0);
+  // One sentry before the first campaign, only under village stewardship, and only when he is one of ten or more. In a camp of five he was a fifth
+  // of all hands standing still for years; there everyone works with a tool or a bow at hand and answers together (megafauna.ts, defense.ts).
+  return Math.max(domestic,team===0&&g.state.fullAutonomy&&g.state.autoWorkEnabled&&exposed&&A>=R.guardAdults&&reserveSeconds(g,team)>=R.minReserve?1:0);
  }
  const base=A>=R.guardAdults&&guardDue?Math.min(R.baseMax,Math.max(3,Math.ceil(A*R.baseShare))):threat.level>0?2:0;
  if(threat.level<2){if(reserveSeconds(g,team)<R.minReserve)return domestic;return threat.level===1?Math.max(domestic,base,Math.min(Math.ceil(A*R.wariness),Math.ceil(threat.host*.6))):Math.max(domestic,base);}
@@ -308,11 +310,13 @@ export function tickAutoDefence(g:Game,team=0){
  // ; a famine (reserve under half the gate) releases hands at once.
  // PLAY1 (BT10-7): shared-routes worlds judge 'surplus' against the largest guard asked for in the last standHoldWindow seconds: want fell to 0 whenever the larder dipped under the gate for one review
  // (reserve < minReserve) and the whole guard was stood down, then re-armed from scratch. A famine still releases hands at once.
- let held=want;if(g.state.worldOptions?.flowFieldVersion===1){c.guardWant.push({t:g.state.time,n:want});while(c.guardWant.length&&g.state.time-c.guardWant[0].t>R.standHoldWindow)c.guardWant.shift();held=Math.max(want,...c.guardWant.map(r=>r.n));}
- if(have<=Math.max(held,0)+1)c.surplusSince=-Infinity;else if(c.surplusSince===-Infinity)c.surplusSince=g.state.time;
+ let held=want;if(g.state.worldOptions?.flowFieldVersion===1){c.guardWant.push({t:g.state.time,n:want});while(c.guardWant.length&&g.state.time-c.guardWant[0].t>Math.min(R.standHoldWindow,yearSecondsOf(g.state)))c.guardWant.shift();held=Math.max(want,...c.guardWant.map(r=>r.n));}
+ // One armed person too many is nothing to a village of forty and a fifth of the hands of a camp of five; and a watch kept 'a while' is measured against the year people live in.
+ const slack=adultsOf(g,team).length<R.guardAdults?0:1,hold=Math.min(R.standDownHold,yearSecondsOf(g.state)*.4),calmFor=Math.min(R.standDownSeconds,yearSecondsOf(g.state)*.2);
+ if(have<=Math.max(held,0)+slack)c.surplusSince=-Infinity;else if(c.surplusSince===-Infinity)c.surplusSince=g.state.time;
  const famine=reserveSeconds(g,team)<R.minReserve/2;
  if(threat.level>0)c.quiet=g.state.time;
- else if(g.state.time-c.quiet>R.standDownSeconds&&have>Math.max(held,0)+1&&(famine||g.state.time-c.surplusSince>=R.standDownHold)){
+ else if(g.state.time-c.quiet>calmFor&&have>Math.max(held,0)+slack&&(famine||g.state.time-c.surplusSince>=hold)){
   let extra=have-Math.max(held,0);
   for(const u of g.state.units){if(extra<=0)break;if(u.team===team&&u.militia&&!u.standingGuard&&u.hp>0&&!u.prisoner&&!u.demobilizing&&availableToPlanner(u)){queueStandDown(g,u);extra--;}}
  }
