@@ -20,6 +20,7 @@ import {SURVIVAL_RULES} from '../survivalNeeds';
 import {scanNodesIn} from '../resourceGrid';
 import {weaponStockTotal} from '../armingCall';
 import {REAPING} from '../cerealProcessing';
+import {wildSupply} from '../foragers/tending';
 import {rulerOf} from '../rulersRuntime';
 import {governanceOf} from '../governance';
 import {campaignsAgainst} from '../rivalInvasion';
@@ -57,7 +58,7 @@ export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLe
  const host=campaignsAgainst(g,team).reduce((n,c)=>Math.max(n,c.armyIds.length||6),0),water=t.survival;
  return{phase:cal.phase,left:Math.max(.05,1-(s.time%S)/S),season:S,mouths,hands:Math.max(1,hands),ready:L.reserve/S*mouths,raw:L.raw/S*mouths,fires:slots*S*.62*4/WORTH.mealWork/meal,
   wood:t.wood||0,stone:t.stone||0,log:AHEAD.log*far(woodFar,wood),rock:AHEAD.rock*far(stoneFar,stone),woodNear:wood,stoneNear:stone,fuel:SURVIVAL_RULES.woodPerPersonColdSecond*S*.3,
-  plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,till:AHEAD.till,reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2),
+  plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,till:AHEAD.till,reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2,/* what the land round home gives in a season without being used up (foragers/tending.ts) */s.foragers?wildSupply(g,team)/4/meal:0),
   beds:g.popCap(team),dressed:s.survivalVersion===1?clamp01(1-Math.max(0,bare-readyGarments(g,team))/Math.max(1,people.length)):1,keep:cap/meal,rot:Math.min(.5,rot),open:Math.min(.8,rot*3+.05),
   tools:clamp01(tools/Math.max(1,hands)),wear:.05,ring:ring?.closed??0,arms:Math.max(armed,0)+weaponStockTotal(g,team),towers,
   raids:pressure<=0?0:Math.min(2,S*pressure/AHEAD.raidEvery*(danger>=1?1:danger>=.5?.8:danger>=.4?.5:danger>=.3?.35:.15)),band:Math.max(host,3+pressure*mouths*.14),

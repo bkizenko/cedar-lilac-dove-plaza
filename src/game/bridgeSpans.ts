@@ -228,7 +228,8 @@ export function planTeamBridge(g:Game,team:number,x:number,z:number):BridgeSpan|
 /** Metres around the pointer searched for a workable crossing, nearest first. */
 export const BRIDGE_SNAP_RINGS=[3,6,9,12,16] as const;
 const snaps=new WeakMap<Game,Map<string,BridgeSpan|null>>();
-function crossingAt(g:Game,team:number,x:number,z:number){
+/** The shortest crossing this people can build with its middle just here. */
+export function crossingAt(g:Game,team:number,x:number,z:number){
  const short=planBridge(g,x,z,{accept:s=>validBridgeSpan(g,s)});if(short)return short;
  const max=maxBridgeSpanFor(g,team);if(max<=MAX_BRIDGE_SPAN)return null;
  return planBridge(g,x,z,{maxSpan:max,accept:s=>validBridgeSpan(g,s,max)&&chooseBridgeTechnique(g,team,s).ok});

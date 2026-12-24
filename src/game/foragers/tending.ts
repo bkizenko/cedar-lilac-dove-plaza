@@ -9,9 +9,10 @@ import {wildPlantCapacity,wildPlantsEnabled} from '../ecology';
 import {calendar,reserveSeconds} from '../settlement';
 import {yearSecondsOf,yearScaleOf} from '../calendarPacing';
 import {CARCASS_MEAT} from '../hunting';
+import {roomForMore} from '../mind/ahead';
 
 export const TENDING={/** a year's care from picking and sparing */care:.25,/** leave at least this share standing */spare:.3,
- /** a stand this well known gives seed that is already half understood */known:.5,/** trial work saved with a well tended stand */ease:.5,/** land a people works from home */reach:100,/** part of what grows that people really get */share:{plants:.5,fish:.3,game:.12},/** room a people wants above bare need */room:1.35,/** what a year must have brought in, against a year's eating */enough:.8,/** what a season's going out must bring, against what was eaten meanwhile, for a people that means to grow */thrive:1.25,/** share of a year before anyone can judge that */judge:.2,/** food in hand, in seconds, for one person to be spared for a trial */spare1:40} as const;
+ /** a stand this well known gives seed that is already half understood */known:.5,/** trial work saved with a well tended stand */ease:.5,/** land a people works from home */reach:100,/** part of what grows that people really get */share:{plants:.5,fish:.3,game:.12},/** room a people wants above bare need */room:1.35,/** what a year must have brought in, against a year's eating */enough:.8,/** what a season's going out must bring, against what was eaten meanwhile, for a people that means to raise children and take in newcomers */thrive:1.6,/** share of a year before anyone can judge that */judge:.2,/** food in hand, in seconds, for one person to be spared for a trial */spare1:40} as const;
 /** Called with every handful picked, by anyone. */
 export function tendWhilePicking(g:Game,team:number,n:ResourceNode,got:number){
  const f=g.state.foragers;if(!f||!(got>0)||n.kind!=='forage')return;const year=yearOf(g.state),cap=Math.max(1,wildPlantCapacity(g,n)*yearScaleOf(g.state));let s=f.stands[n.id];
@@ -38,11 +39,12 @@ export function reasonToSow(g:Game,team:number):string|null{
  if(!foragersOn(g)||!wildPlantsEnabled(g))return 'The land calls for it';const t=g.tribe(team);
  if(t.age>0||t.cultivated?.length||g.state.buildings.some(b=>b.team===team&&b.type==='farm'&&b.hp>0))return 'We already farm';
  if(yearNeed(g,team)*TENDING.room>wildSupply(g,team))return 'The wild no longer feeds everyone';
+ if(!roomForMore(g,team))return 'Hunger can be seen coming'; // the people's own look ahead (mind/ahead.ts)
  const p=peopleWay(g,team);if(calendar(g).phase===0&&yearOf(g.state)>0&&p?.last&&reserveSeconds(g,team)<yearSecondsOf(g.state)*.2)return 'The winter was hungry';
  // a year of going out for it did not bring enough to raise more children on
  const y=p?.last;if(calendar(g).phase===0&&y&&yearNeed(g,team)*TENDING.enough>y.plants+y.fish+y.game)return 'The wild brings in too little';
  // Judged by what really came home, not by what the land could give: a small band had plenty around it and still brought in less than it ate (32 worlds, 24 December).
- const share=(g.state.time/yearSecondsOf(g.state))%1;if(p&&share>=TENDING.judge&&yearNeed(g,team)*share*TENDING.thrive>p.now.plants+p.now.fish+p.now.game)return 'The wild brings in too little';
+ const share=(g.state.time/yearSecondsOf(g.state))%1,home=p?p.now.plants+p.now.fish+p.now.game:0;if(home>0/* no record yet: nothing to judge by */&&share>=TENDING.judge&&yearNeed(g,team)*share*TENDING.thrive>home)return 'The wild brings in too little';
  return null;
 }
 /** One person for under a minute is little to pay against hunger to come; without that need the store must be comfortable first. */

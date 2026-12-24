@@ -270,6 +270,7 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
     treaty?:'peace'|'truce'; reply?:'accepted'|'refused'|'counter'|'expired'|'missed'; reason?:string;
     phase:"outbound"|"return"; talk:number; report?: {time:number; offers:TradeDeal[]}};
   sickUntil?: number;
+  /** a lasting injury: walks with a limp, or lost the use of a hand */lame?: 'leg'|'hand';
   /** Expecting until this game time; the birth uses her as parent. Slows travel (healthRisk.ts). */
   pregnantUntil?: number;
   maturesAt?: number;

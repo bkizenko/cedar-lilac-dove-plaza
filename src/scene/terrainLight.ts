@@ -17,7 +17,7 @@ export function horizonVisibility(sample:(x:number,z:number)=>number,x:number,z:
 }
 export class TerrainLightmap{
  readonly texture:THREE.DataTexture;readonly res:number;readonly size:number;
- private data:Uint8Array;private heights:Float32Array;private ground:LightmapGround;private sunKey='';private sunDir=new THREE.Vector3();private nextRow=0;private baking=false;private dirX=0;private dirZ=0;private tanElev=1;
+ private data:Uint8Array;private heights:Float32Array;private ground:LightmapGround;private sunKey='';private sunDir=new THREE.Vector3();/** next texel of the running bake */private nextRow=0;private baking=false;private dirX=0;private dirZ=0;private tanElev=1;
  constructor(ground:LightmapGround,deferred=false){
   this.ground=ground;this.size=ground.size;this.res=Math.max(32,Math.min(TERRAIN_LIGHT_RULES.maxResolution,Math.ceil(ground.size/TERRAIN_LIGHT_RULES.metresPerTexel)));
   const n=this.res;this.data=new Uint8Array(n*n*4);this.heights=new Float32Array(n*n);
@@ -71,15 +71,23 @@ export class TerrainLightmap{
   const horiz=Math.hypot(d.x,d.z)||1e-4;this.dirX=d.x/horiz;this.dirZ=d.z/horiz;this.tanElev=Math.max(.02,d.y/horiz);
   this.nextRow=0;this.baking=true;
  }
- /** Bake a slice of sun-visibility rows; returns true while more remain. First call after a big change may be given a larger row budget. */
+ private known:Uint32Array|null=null;private isKnown:Uint8Array|null=null;
+ /** Only texels with a set mark (res x res) get the moving sun from now on: nobody sees hill shadows under the mist. New ones get today's sun at once. Null: the whole map. */
+ setKnown(mask:Uint8Array|null){
+  if(!mask){this.known=this.isKnown=null;return;}
+  const old=this.isKnown,texels:number[]=[];let fresh=false;
+  for(let k=0;k<mask.length;k++)if(mask[k]){texels.push(k);if(!old?.[k]){fresh=true;if(this.sunKey)this.shade(k);}}
+  this.isKnown=mask;this.known=Uint32Array.from(texels);if(this.nextRow)this.nextRow=0;if(fresh)this.texture.needsUpdate=true;
+ }
+ private readonly sample=(x:number,z:number)=>this.h(x,z);
+ private shade(k:number){const i=k%this.res;this.data[k*4+1]=Math.round(255*horizonVisibility(this.sample,this.cellX(i),this.cellX((k-i)/this.res),this.dirX,this.dirZ,this.tanElev));}
+ /** Bake a slice of sun visibility, as many calls to the end as `rows` rows of the whole map would take; returns true while more remain. The finished light is sent once. */
  step(rows:number=TERRAIN_LIGHT_RULES.sliceRows){
   if(!this.baking)return false;
-  const n=this.res,D=this.data,end=Math.min(n,this.nextRow+rows),sample=(x:number,z:number)=>this.h(x,z);
-  for(let j=this.nextRow;j<end;j++){const z=this.cellX(j);for(let i=0;i<n;i++){
-   D[(j*n+i)*4+1]=Math.round(255*horizonVisibility(sample,this.cellX(i),z,this.dirX,this.dirZ,this.tanElev));
-  }}
-  this.nextRow=end;this.texture.needsUpdate=true;
-  if(end>=n){this.baking=false;return false;}
+  const all=this.known?this.known.length:this.res*this.res,end=Math.min(all,this.nextRow+Math.ceil(all*Math.min(1,rows/this.res)));
+  for(let k=this.nextRow;k<end;k++)this.shade(this.known?this.known[k]:k);
+  this.nextRow=end;
+  if(end>=all){this.baking=false;this.texture.needsUpdate=true;return false;}
   return true;
  }
  bakeSunNow(dir:THREE.Vector3){this.sunKey='';this.setSun(dir);while(this.step(this.res));}
