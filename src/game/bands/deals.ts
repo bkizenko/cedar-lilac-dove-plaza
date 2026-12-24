@@ -49,7 +49,7 @@ export function askingPrice(g:Game,b:RaiderBand,team:number,kind:OfferKind,again
 }
 const inHand=(g:Game,team:number,pay:'food'|'coins')=>pay==='food'?g.tribe(team).food:g.tribe(team).items?.coins??0;
 export const inGoods=(price:number,pay:'food'|'coins')=>pay==='food'?price:Math.ceil(price/R.coin);
-function take(g:Game,team:number,pay:'food'|'coins',n:number):boolean{if(n<=0)return true;if(inHand(g,team,pay)<n)return false;if(pay==='food')return g.spend(team,{food:n})!==false;const i=g.tribe(team).items!;i.coins=(i.coins??0)-n;return true;}
+function take(g:Game,team:number,pay:'food'|'coins',n:number):boolean{if(n<=0)return true;if(inHand(g,team,pay)<n)return false;if(pay==='food'){g.spend(team,{food:n});return true;}const i=g.tribe(team).items!;i.coins=(i.coins??0)-n;return true;}
 
 /** Some of theirs set out for our hall. */
 function sendTalkers(g:Game,b:RaiderBand,team:number,offer:Offer,count:number):boolean{

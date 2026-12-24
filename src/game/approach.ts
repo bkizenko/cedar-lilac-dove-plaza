@@ -20,6 +20,7 @@ export const WALL_BITE:Record<'wood'|'stone',Record<Arm,number>>={
 export function wallArm(u:Unit):Arm{
  const role=unitCombatRole(u);if(role==='artillery')return 'cannon';if(role==='gun')return 'shot';if(u.range>=8)return 'arrow';
  if(u.type==='worker'&&!(u.militia&&u.range>1.8)){const k=toolArm(u)?.kind;return !k||k==='hands'?'fist':k==='axe'?'axe':k==='pick'?'pick':k==='mallet'?'mallet':k==='spear'?'spear':'tool';}
+ if(role!=='mounted'&&u.raiderBand!==undefined&&u.id%3===0)return 'axe'; // some of every raider band bring axes for whatever is made of wood
  return role==='mounted'?'horse':u.type==='warden'?'axe':role==='blade'?'blade':'spear';
 }
 export const wallBite=(u:Unit,t:Pick<Building,'type'>)=>WALL_TYPES.has(t.type)?WALL_BITE[wallMatter(t)][wallArm(u)]:1;
