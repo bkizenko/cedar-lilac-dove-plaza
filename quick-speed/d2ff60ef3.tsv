@@ -1,0 +1,11 @@
+typecheck	ok
+speed-crew-count.test.mjs	ok	# pass 2
+sea-exploration.test.mjs	FAILED
+speed-unexplored-draw.test.mjs	ok	# pass 7
+coastal-strategy.test.mjs	ok	# pass 2
+workboard-district.test.mjs	ok	# pass 2
+labour-priorities.test.mjs	ok	# pass 4
+world-edge.test.mjs	ok	# pass 4
+practice-builder.test.mjs	ok	# pass 5
+plot-rendering.test.mjs	ok	# pass 8
+sea-perf.test.mjs	ok	# pass 4
