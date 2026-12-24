@@ -3,6 +3,7 @@ import type {Unit} from './types';
 import {isDependent} from './settlement';
 import {weaponStockTotal} from './armingCall';
 import {isRouted} from './battleState';
+import {missionMayTargetCivilian} from './conflictIntent';
 import {withdrawingRaider} from './demobilization';
 import {DEFENSE_RULES,activeRaider,advanceHornDefenders,defenseMobilizationStatus,explicitArmedOrder,localLootPursuit,mobilize,onOffensiveOrder,protectedDefenseDuty,threatens,villageCenters,visibleLandDefenseThreat} from './defense';
 
@@ -21,20 +22,20 @@ const known=new WeakMap<Game,{at:number;foes:Unit[]}>();
 function hornFoes(g:Game,fresh=false):Unit[]{
  const now=g.state.time,old=known.get(g);if(old&&!fresh&&now>=old.at&&now-old.at<R.reviewSeconds)return old.foes;
  const halls=villageCenters(g,0),ours=[...g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner&&!u.boat),...g.state.buildings.filter(b=>b.team===0&&b.hp>0&&g.finished(b))];
- const foes=g.state.units.filter(e=>e.team!==0&&visibleLandDefenseThreat(g,e)&&(halls.some(h=>dist(h,e)<=DEFENSE_RULES.localMobilizationMetres)||
+ const foes=g.state.units.filter(e=>e.team!==0&&(e.militia||e.type!=='worker'||e.order==='attack'||e.order==='attackmove')&&visibleLandDefenseThreat(g,e)&&(halls.some(h=>dist(h,e)<=DEFENSE_RULES.localMobilizationMetres)||
   ours.some(o=>dist(o,e)<=R.nearOursMetres&&threatens(g,e,0,o))));
  known.set(g,{at:now,foes});return foes;
 }
 function nearestFoe(g:Game,u:Unit,foes:readonly Unit[]):Unit|null{
  let best:Unit|null=null,low=Infinity;
- for(const e of foes){const d=dist(u,e);if(d>=low||e.hp<=0||!g.visibleAt(e.x,e.z)||withdrawingRaider(e)&&!localLootPursuit(g,u,e))continue;
+ for(const e of foes){const d=dist(u,e);if(d>=low||e.hp<=0||!g.visibleAt(e.x,e.z)||withdrawingRaider(e)&&!localLootPursuit(g,u,e)||!missionMayTargetCivilian(g,u,e))continue;
   if(g.attackDistance(u,e)>u.range+e.r+.35&&!g.workBoard.connected(g,u.x,u.z,e.x,e.z))continue;low=d;best=e;}
  return best;
 }
 /** Keep someone called by the horn on a living, visible enemy; remember where it was. */
 export function hornTarget(g:Game,u:Unit){
  const horn=u.emergency!.horn!,t=u.target;
- if(t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!t.shelterId&&g.visibleAt(t.x,t.z)&&g.isFoe(0,t.team)){if(!horn.fetch){horn.x=t.x;horn.z=t.z;}return;}
+ if(t?.kind==='unit'&&t.hp>0&&!t.prisoner&&!t.shelterId&&g.visibleAt(t.x,t.z)&&g.isFoe(0,t.team)&&missionMayTargetCivilian(g,u,t)){if(!horn.fetch){horn.x=t.x;horn.z=t.z;}return;}
  u.target=null;if(!able(g,u))return;
  const next=nearestFoe(g,u,hornFoes(g).filter(e=>dist(e,u)<=R.farthestLocal));
  if(next){delete horn.fetch;u.emergency!.rush=true;u.target=next;horn.x=next.x;horn.z=next.z;g.invalidateRoute(u);}
