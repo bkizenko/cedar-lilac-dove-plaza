@@ -2,6 +2,7 @@
  *  args: seed years arm(think|random|idle) out.jsonl [wallMinutes] [yearSeconds]
  *  arm: how rivals choose. "random" and "idle" are the controls: if thinking does not beat them in the same world, it is not thinking. */
 import {appendFileSync,writeFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';import {encodeGame} from '../src/game/persistence.ts';import {calendar} from '../src/game/settlement.ts';
 import {Game} from '../src/game/sim.ts';
 import {enableWildCraft} from '../src/game/wildCraft.ts';
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
@@ -29,9 +30,19 @@ const obit=(s,u,how)=>{const L=life.get(u.id);if(!L)return;life.delete(u.id);con
 // lessons from the real game: the world as each ruler saw it every half year, and each choice with what it hoped for. scripts/train-instinct can learn from these.
 STUDY.watch=(t,w)=>{const h=Math.floor(g.state.time/(Y/2));if(sawAt.get(t)!==h){sawAt.set(t,h);put({e:'saw',h,t,w:trim(w)});}};STUDY.chose=(t,w,heart,acts,hope)=>put({e:'chose',y:at(),t,heart:trim(heart),acts,hope:+hope.toFixed(3),w:trim(w)});
 for(const t of g.state.tribes)if(t&&t.id!==3&&t.alive){const c=g.campOf(t.id);put({e:'home',t:t.id,who:t.name,land:trim({...offerOf(g,t.id,c,c,'copper',()=>true),...(({crops,name,kind})=>({crops,name,kind}))(habitatAt(g,c.x,c.z)),soil:soilQuality(g,c.x,c.z)})});}
+// the player's larder, four times a year: what every pair of hands really did, the state of every field, what came in from where; and one save when the stores first run low, to open and look.
+const spent={},got={},carried=new Map();let span=0,nextLook=0,kept=0;
+function larder(s,dt){const us=s.units.filter(u=>u.team===0&&u.hp>0);span+=dt;
+ for(const u of us){const n=u.node,k=u.productionProjectId?'craft':n?.type==='farm'?'field':u.order==='gather'?'g-'+(u.job??'?')+':'+(n?.kind??n?.species??n?.type??''):u.order+':'+String(u.workReason??'').replace(/[0-9%·].*/,'').slice(0,40);spent[k]=(spent[k]??0)+dt;
+  const c=u.carry||0,kind=u.carryType??u.carryKind??'',was=carried.get(u.id);if(was&&was.c>0&&c===0&&/food|grain|meat|fish/i.test(was.kind)){got[was.from]=(got[was.from]??0)+was.c;}if(c>0)carried.set(u.id,{c,kind,from:was?.c>0&&n===null?was.from:n?.type==='farm'?'field':n?.kind??n?.species??n?.type??was?.from??'?'});else carried.delete(u.id);}
+ if(s.time<nextLook)return;nextLook=s.time+Y/4;const t=g.tribe(0),r=reserveSeconds(g,0),top=o=>trim(Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,16).map(([k,v])=>[k,v])));
+ put({e:'larder',y:at(),phase:calendar(g).phase,pop:us.length,kids:us.filter(u=>u.maturesAt>s.time).length,food:Math.round(t.food),seeds:Math.round(t.seeds||0),reserve:Math.round(r),hands:top(Object.fromEntries(Object.entries(spent).map(([k,v])=>[k,v/Math.max(1e-9,span)]))),brought:top(got),fields:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).map(b=>trim({b:b.build,soil:b.soil??b.fertility,...(b.crop??{}),type:b.cropType}))});
+ for(const o of [spent,got])for(const k in o)delete o[k];span=0;
+ if(kept<2&&us.length>14&&r<(kept?70:160)&&s.time>2.5*Y){kept++;try{put({e:'save',y:at(),reserve:Math.round(r),gz:gzipSync(JSON.stringify(encodeGame(g)),{level:9}).toString('base64')});}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}}}
 try{while(g.state.time<years*Y){
  if(performance.now()-t0>wall){ended='wall';break;}
  if(g.state.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});g.state.paused=false;const before=new Map(g.state.units.map(u=>[u.id,u])),was=g.state.time;g.step(1/30);const s=g.state,now=new Set();
+ larder(s,s.time-was);
  for(const u of s.units){now.add(u.id);if(!before.has(u.id)&&u.team!==3)of(u.team).came++;if(u.team===3||u.hp<=0)continue;let L=life.get(u.id);if(!L)life.set(u.id,L={came:at(),born:u.maturesAt!==undefined,did:{},tools:{}});const dt=s.time-was,k=u.job??u.order??'idle',tool=u.farmTool??'none';L.did[k]=(L.did[k]??0)+dt;L.tools[tool]=Math.round((L.tools[tool]??0)+dt);for(const w of Object.values(u.workTools??{}))if(w?.left>0)L.tools[w.id]=Math.round((L.tools[w.id]??0)+dt);add(work,u.team,k,dt);}
  for(const t of s.tribes)if(t&&t.id!==3&&t.alive){const now=goodsOf(t),old=stock.get(t.id);if(old)for(const k of new Set([...Object.keys(now),...Object.keys(old)])){const d=(now[k]??0)-(old[k]??0);if(d>1e-6)add(flow,t.id,'+'+k,d);else if(d<-1e-6)add(flow,t.id,'-'+k,-d);}stock.set(t.id,now);}
  for(const q of s.tradeNeeds?.offers??[])if(offers.get(q.id)!==q.phase){offers.set(q.id,q.phase);if(['proposed','loading','declined','failed','complete'].includes(q.phase))put({e:'offer',y:at(),id:q.id,t:q.from,who:nm(q.from),to:nm(q.to),give:[q.give.kind,q.give.amount],get:[q.get.kind,q.get.amount],phase:q.phase,why:q.reason||undefined});}
