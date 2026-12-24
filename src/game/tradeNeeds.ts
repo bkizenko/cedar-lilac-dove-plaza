@@ -1,4 +1,5 @@
 import {pursuedAmount} from './strategy/state';
+import {soughtAmount} from './strategy/sought';
 import {planFoodWithdrawal,commitFoodWithdrawal,receiveFoodLots,setCarriedFood,carriedFoodLots,validFoodLots,type CarriedFoodLots} from './tradeFood';
 import {containerCarryBonus} from './containers';
 import {packCapacityMultiplier} from './packAnimalState';
@@ -111,7 +112,9 @@ export function tradeStock(g:Game,team:number,k:GoodKind):number{const t=g.tribe
 function homeAdultCount(g:Game,team:number){const home=g.campOf(team);return g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.prisoner&&u.tradeNeedsId===undefined&&!hasTaskCommitment(u)&&!u.societyMissionId&&!u.expedition&&!u.boat&&dist(u,home)<=TRADE_NEEDS_RULES.hallMeters*3).length;}
 function adults(g:Game,team:number){return g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)).length;}
 function pop(g:Game,team:number){return g.state.units.filter(u=>u.team===team&&u.hp>0).length;}
-export function tradeReserve(g:Game,team:number,k:GoodKind):number{
+/** What a people keeps for itself: its own use, and the stuff of whatever it is making (strategy/making.ts). */
+export const tradeReserve=(g:Game,team:number,k:GoodKind):number=>ownReserve(g,team,k)+(team===0?0:soughtAmount(g.state,team,k));
+function ownReserve(g:Game,team:number,k:GoodKind):number{
  if(isWorkToolId(k)){
   const spec=WORK_TOOLS[k],better=WORK_TOOL_IDS.filter(x=>x!==k&&WORK_TOOLS[x].cls===spec.cls&&WORK_TOOLS[x].speed>=spec.speed);
   const stocked=better.reduce((sum,id)=>sum+tradeStock(g,team,id),0);
@@ -242,10 +245,12 @@ export function reviewTradeNeeds(g:Game){
 // ---- Answer, reserve and launch.
 function decline(g:Game,o:TradeOffer,reason:string,coolFrom=true){o.phase='declined';o.reason=reason;row(g,o.from).declined++;note(g,o.from,'declined-'+reason);
  if(coolFrom){const s=root(g);let c=declineRow(g,o.from,o.to,o.give.kind,o.get.kind);if(!c){c={team:o.from,partner:o.to,give:o.give.kind,get:o.get.kind,until:0,declines:0,reason};s.cooldowns.push(c);}c.declines++;c.reason=reason;c.until=g.state.time+Math.min(TRADE_NEEDS_RULES.maximumCooldownSeconds,TRADE_NEEDS_RULES.cooldownSeconds*Math.pow(2,c.declines-1));while(s.cooldowns.length>TRADE_NEEDS_RULES.maximumCooldowns)s.cooldowns.shift();}}
+/** How much more of a thing a seller will still take. Past its own need it takes useful goods it can keep or pass on, but only from one who has come for something it can spare: that is what lets wine buy tin from people who are not thirsty. */
+const wouldTake=(g:Game,o:TradeOffer,k:GoodKind)=>{const target=tradeTarget(g,o.to,k,o.from);return isWorkToolId(k)||target<=0?tradeNeed(g,o.to,k,o.from):target*(o.firm?2.5:1+.25*villagePersonality(g,o.to).sociability)+(o.firm?TRADE_GOODS[k].lot:1)-tradeStock(g,o.to,k);};
 function qualifies(g:Game,o:TradeOffer){const t=g.tribe(o.to);
  if(!t?.alive||g.isFoe(o.from,o.to))return'foe';
  if(o.to!==0){if(isWorkToolId(o.give.kind)&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
-  if(tradeStock(g,o.to,o.give.kind)>=tradeTarget(g,o.to,o.give.kind,o.from)*(1+.25*villagePersonality(g,o.to).sociability)+1&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
+  if(wouldTake(g,o,o.give.kind)<=0&&tradeNeed(g,o.to,o.give.kind,o.from)<=0)return'no-need';
   if(tradeSurplus(g,o.to,o.get.kind)<o.get.amount)return'no-surplus';}
  else if(tradeStock(g,0,o.get.kind)<o.get.amount)return'no-surplus';
  return'';}
@@ -255,13 +260,13 @@ function qualifies(g:Game,o:TradeOffer){const t=g.tribe(o.to);
 export function counterOffer(g:Game,o:TradeOffer):boolean{
  if(o.from===0||o.to===0||o.phase!=='proposed'||g.isFoe(o.from,o.to))return false;
  const kinds=tradeKindsFor(g,TRADE_SELECTABLE_KINDS),spread=o.spread;
- const gives=kinds.filter(k=>tradeNeed(g,o.to,k,o.from)>0&&(!isWorkToolId(k)||workToolUsable(g,o.to,k))&&tradeSurplus(g,o.from,k)-(k===o.give.kind?0:promisedStock(g,o.from,k))>=TRADE_GOODS[k].lot);
+ const gives=kinds.filter(k=>(tradeNeed(g,o.to,k,o.from)>0||!!o.firm&&wouldTake(g,o,k)>=TRADE_GOODS[k].lot)&&(!isWorkToolId(k)||workToolUsable(g,o.to,k))&&tradeSurplus(g,o.from,k)-(k===o.give.kind?0:promisedStock(g,o.from,k))>=TRADE_GOODS[k].lot);
  const gets=o.firm?[o.get.kind].filter(k=>tradeSurplus(g,o.to,k)>=TRADE_GOODS[k].lot):kinds.filter(k=>tradeNeed(g,o.from,k,o.to)>0&&(!isWorkToolId(k)||workToolUsable(g,o.from,k))&&tradeSurplus(g,o.to,k)>=TRADE_GOODS[k].lot);
  let best:{give:GoodKind;get:GoodKind;giveAmt:number;getAmt:number;score:number}|undefined;
  for(const give of gives)for(const get of gets){if(give===get)continue;
   const wg=tradeWorth(g,o.from,give),wt=tradeWorth(g,o.to,get);
-  const room=Math.min(TRADE_GOODS[give].maxLot,Math.floor(tradeSurplus(g,o.from,give)),Math.ceil(tradeNeed(g,o.to,give,o.from)*1.25));
-  const most=Math.min(TRADE_GOODS[get].maxLot,Math.floor(tradeSurplus(g,o.to,get)),Math.ceil(tradeNeed(g,o.from,get,o.to)));
+  const room=Math.min(TRADE_GOODS[give].maxLot,Math.floor(tradeSurplus(g,o.from,give)),Math.ceil(Math.max(tradeNeed(g,o.to,give,o.from)*1.25,o.firm?wouldTake(g,o,give):0)));
+  const most=Math.min(TRADE_GOODS[get].maxLot,Math.floor(tradeSurplus(g,o.to,get)),Math.ceil(Math.max(tradeNeed(g,o.from,get,o.to),o.firm?o.get.amount:0)));
   const giveAmt=Math.min(room,Math.ceil(most*wt/wg/(1-spread))),getAmt=Math.min(most,Math.floor(giveAmt*wg/wt*(1-spread)+1e-9));
   if(giveAmt<TRADE_GOODS[give].lot||getAmt<TRADE_GOODS[get].lot)continue;
   // the bargain both want most: how far it closes each side's shortage
