@@ -1,0 +1,11 @@
+typecheck	ok
+gate-integration.test.mjs	ok	# pass 3
+wall-around.test.mjs	ok	# pass 4
+gate-geometry.test.mjs	ok	# pass 5
+build-sandbox.test.mjs	ok	# pass 4
+linear-construction.test.mjs	ok	# pass 5
+drawn-wall.test.mjs	ok	# pass 13
+field-area-placement-control.test.mjs	ok	# pass 2
+forces-buildings.test.mjs	ok	# pass 9
+bigger-taller.test.mjs	ok	# pass 24
+era-building-upgrades.test.mjs	ok	# pass 12
