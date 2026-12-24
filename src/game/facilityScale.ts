@@ -8,6 +8,8 @@ import {growKinds,growOption,orderGrowth,type GrowKind} from './biggerTaller';
 import {productionSlots} from './production';
 import {floorSafe} from './forces/buildings';
 import {reserveSeconds} from './settlement';
+import {closestHall} from './realm/hallGeometry';
+import {workerAuto} from './settlements/localPolicy';
 /** A workplace whose places are always taken is worth making bigger. How full each has been lately, 0..1, over about two minutes. */
 const full=new WeakMap<Building,{at:number;load:number}>();
 export const GROW_WHEN=Object.freeze({load:.8,sampleSeconds:5,memory:120,keepWood:60,keepStone:20,food:600,/** metres to the hall past which a floor beats a wing */longWalk:70,wallPieces:12});
@@ -24,9 +26,12 @@ export const workplaceLoad=(b:Building)=>full.get(b)?.load??0;
 export function growBusyWorkplace(g:Game,team:number):boolean{
  const t=g.tribe(team);if(!t?.alive||reserveSeconds(g,team)<GROW_WHEN.food)return false;
  const own=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&g.finished(b));
- if(own.some(b=>b.growWish||b.expansion||b.renovation||b.frameJob))return false; // one such work at a time
- const walled=own.filter(b=>b.type==='palisade'||b.type==='stonewall').length>=GROW_WHEN.wallPieces,home=g.campOf(team);
+ // every town looks after its own workshops: its own hall, its own wall, one such work at a time in each
+ const halls=own.filter(b=>b.type==='townhall'),townOf=(b:Building)=>closestHall(halls,b)?.id??-1,atWork=new Set<number>(),pieces=new Map<number,number>();
+ for(const b of own){if(b.growWish||b.expansion||b.renovation||b.frameJob)atWork.add(townOf(b));if(b.type==='palisade'||b.type==='stonewall')pieces.set(townOf(b),(pieces.get(townOf(b))??0)+1);}
  for(const b of own.filter(b=>workplaceLoad(b)>=GROW_WHEN.load&&growKinds(g,b).length>0).sort((a,c)=>workplaceLoad(c)-workplaceLoad(a)||a.id-c.id)){
+  const town=townOf(b),home=halls.find(h=>h.id===town)??g.campOf(team),walled=(pieces.get(town)??0)>=GROW_WHEN.wallPieces;
+  if(atWork.has(town)||team===0&&!workerAuto(g,town<0?undefined:town))continue;
   const up:GrowKind[]=['taller','wider','deeper'],out:GrowKind[]=['wider','deeper','taller'];
   for(const kind of walled||Math.hypot(b.x-home.x,b.z-home.z)>GROW_WHEN.longWalk?up:out){
    const o=growOption(g,b,kind,team);if(o.why!==null||kind==='taller'&&!floorSafe(g,b)||t.wood<o.cost.wood+GROW_WHEN.keepWood||t.stone<o.cost.stone+GROW_WHEN.keepStone)continue;

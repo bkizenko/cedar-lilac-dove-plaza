@@ -785,6 +785,7 @@ function validateGamePayload(raw: unknown, strict=false, trail?:(string|number)[
       )
         fail("!obj(u.emergency) || !num(u.emergency.until) || typeof u.emergency.autoArmed !==…");
     }
+    if (u.lame !== undefined && u.lame !== 'leg' && u.lame !== 'hand') delete u.lame;
     if (u.sickUntil !== undefined && !num(u.sickUntil)) fail("u.sickUntil !== undefined && !num(u.sickUntil)");
     if (u.pregnantUntil !== undefined && !num(u.pregnantUntil)) fail("u.pregnantUntil !== undefined && !num(u.pregnantUntil)");
     if(u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.escortId===u.id))fail("u.escortId!==undefined&&(!Number.isSafeInteger(u.escortId)||u.escortId<1||u.esco…");
@@ -1213,8 +1214,8 @@ export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEnt
       // SAVE5: an accounting-identity rejection is first answered by rebooking the difference (no record lost); the drop repair below is the fallback.
       if(fn)try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
       if(!entry&&fn){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
-      if(!entry){ // no named validator: leave out the one record the check stumbled on, in the snapshot only
-        const r=raw as {state:any},t0=Date.now(),m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},true,trail);});
+      if(!entry){ // generic write recovery protects live records and checkpoint metadata
+        const r=raw as {state:any},t0=Date.now(),m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},true,trail);},true);
         if(m){r.state=m.state;entry={validator:(e as SaveRejection).reason??String(e),time:Number(m.state.time)||0,targets:m.mends.map(x=>({kind:'root' as const,field:x.what,dropped:1,sample:x.reason})),calls:m.mends.length,ms:Date.now()-t0,ok:true};}
       }
       if(!entry)throw e;

@@ -1,0 +1,131 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=healthy bridge scripts/save-always-opens.test.mjs
+
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] left out 3 × bridge because b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field bz
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: non-finite number field bx
+[hearthwild save] rejected: non-finite number field az
+[hearthwild save] rejected: non-finite number field ax
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: non-finite number field cd
+[hearthwild save] rejected: non-finite number field y
+[hearthwild save] rejected: !obj(b.rally)
+[hearthwild save] rejected: !(b.type in BUILDINGS) || !s.tribes[b.team] || !Array.isArray(b.queue)
+[hearthwild save] rejected: non-finite number field build
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save] rejected: b.type===bridge&&b.bridge===undefined
+[hearthwild save repair] b.type===bridge&&b.bridge===undefined: first offending root field "3 × bridge" id ? b.type===bridge&&b.bridge===undefined (1 target(s), 1 probes, 2228 ms)
+✖ opening a save leaves healthy bridges in place when several spans are damaged (9780.793514ms)
+✖ autosave repair retains healthy bridge and stock across strict reopen (2415.154979ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25420.56134
+
+✖ failing tests:
+
+test at scripts/save-always-opens.test.mjs:44:1
+✖ opening a save leaves healthy bridges in place when several spans are damaged (9780.793514ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   ax: 29,
+  -   az: 332,
+  -   bx: 35,
+  -   bz: 332
+  - }
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save-always-opens.test.mjs:49:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { ax: 29, az: 332, bx: 35, bz: 332 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/save-always-opens.test.mjs:56:1
+✖ autosave repair retains healthy bridge and stock across strict reopen (2415.154979ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 2
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/save-always-opens.test.mjs:60:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

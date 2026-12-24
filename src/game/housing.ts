@@ -214,7 +214,7 @@ function assignWaitingFabric(g: Game, b: Building, preferred: Unit[] = []) {
     .sort((a,c) => Number(selected.has(c.id)) - Number(selected.has(a.id)) ||
       Number(insideWing(a))-Number(insideWing(c)) || Math.hypot(a.x-b.x,a.z-b.z) - Math.hypot(c.x-b.x,c.z-b.z) || a.id-c.id);
   const builder = free.find(u => !!housingApproach(g,u,b) &&
-    (p.paid || !!reachableHousingSupply(g,u,b.team)));
+    (p.paid || !!reachableHousingSupply(g,u,b.team,b)));
   if (builder && queueConstruction(g,b,[builder]).accepted) {
     p.blockedReason = undefined;
     return true;
@@ -244,8 +244,9 @@ export function housingStatus(g: Game, b: Building) {
 /** Use the existing physical work range first; a coarse blocked cell must not
  * reject a resident who is already at the actual work frontage. */
 export function housingApproach(g:Game,u:Unit,b:Building){return g.buildingWorkReached(u,b)?{x:u.x,z:u.z}:g.interactionSpot(u,b);}
-function reachableHousingSupply(g:Game,u:Unit,team:number){
- for(const drop of supplyDrops(g,team).slice().sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))){const spot=supplyApproach(g,u,drop);if(spot)return{drop,spot};}
+/** The store nearest the building, not nearest the builder: every load after the first is carried from there. */
+function reachableHousingSupply(g:Game,u:Unit,team:number,site:{x:number;z:number}){
+ for(const drop of supplyDrops(g,team).slice().sort((a,b)=>Math.hypot(a.x-site.x,a.z-site.z)-Math.hypot(b.x-site.x,b.z-site.z))){const spot=supplyApproach(g,u,drop);if(spot)return{drop,spot};}
  return null;
 }
 /** Atomic debit occurs only when the actual builder reaches this actual cache. */
@@ -390,7 +391,7 @@ export function housingAI(g: Game, u: Unit, b: Building, dt: number) {
     u.workReason = p.blockedReason = "Bring a builder who actually learned the home method";
     return true;
   }
-  const unpaidRoute=!p.paid?{target:housingApproach(g,u,b),supply:reachableHousingSupply(g,u,b.team)}:undefined;
+  const unpaidRoute=!p.paid?{target:housingApproach(g,u,b),supply:reachableHousingSupply(g,u,b.team,b)}:undefined;
   if(unpaidRoute&&(!unpaidRoute.target||!unpaidRoute.supply)){
    const reason=!unpaidRoute.target?'No physical approach to the home; unpaid intention retained':'No reachable material cache; unpaid intention retained';
    releaseActor(g,b,u,reason);if(u.buildOrder===b.id)u.buildOrder=undefined;u.node=null;u.order=u.carry>0?'return':'idle';u.blockedTask=b.id;u.retryWorkAt=g.state.time+30;u.workReason=reason;return true;

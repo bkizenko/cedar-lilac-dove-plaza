@@ -1,0 +1,59 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test:one
+> node --import ./scripts/game-loader.mjs --test --test-concurrency=1 --test-name-pattern=reassigning one scripts/trade-needs.test.mjs
+
+✖ reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload (1180.277915ms)
+✖ reassigning one land carrier before loading refunds both full reservations (915.94301ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5668.083764
+
+✖ failing tests:
+
+test at scripts/trade-needs.test.mjs:312:1
+✖ reassigning one unpaid land carrier returns remaining cargo and refunds payment once across strict reload (1180.277915ms)
+  AssertionError [ERR_ASSERTION]: partner must not pay for a partial shipment
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:332:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/trade-needs.test.mjs:359:1
+✖ reassigning one land carrier before loading refunds both full reservations (915.94301ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'loading'
+  - 'failed'
+
+      at TestContext.<anonymous> (file:///workspace/scratch/2c4b5a1ff1cb/traffic.538l5o/scripts/trade-needs.test.mjs:363:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'loading',
+    expected: 'failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
