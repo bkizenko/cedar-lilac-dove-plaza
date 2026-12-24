@@ -67,6 +67,11 @@ for(const team of [0,1])for(const walled of [false,true])test(`${team?'a rival':
  assert.equal(growBusyWorkplace(g,team),false,'nothing is full');keepBusy(g,b);assert.ok(workplaceLoad(b)>.8&&workplaceLoad(quiet)<.1);const was=[area(b),storeysOf(b),productionSlots(b)];
  assert.ok(growBusyWorkplace(g,team));run(g,500,()=>area(b)>was[0]||storeysOf(b)>was[1]);assert.equal(walled?storeysOf(b)>was[1]:area(b)>was[0],true);assert.ok(productionSlots(b)>was[2]);assert.equal(area(quiet),quiet.w*quiet.d);
 });
+for(const team of [0,1])test(`${team?'a rival':'the player'}: a daughter town makes its own full workshop bigger, though the first town is building too`,{timeout:200000},()=>{
+ const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const first=put('tailor',0,70);put('townhall',-20,230);put('warehouse',-20,262);const b=put('tailor',10,250);rich(t);first.growWish={v:1,kind:'wider',at:g.state.time};
+ for(let i=0;i<8;i++){const u=g.spawnUnit('worker',-20+i*2,240,team);u.order='idle';}keepBusy(g,b);const was=area(b);assert.ok(growBusyWorkplace(g,team));assert.ok(b.growWish||b.expansion||b.renovation);delete first.growWish;
+ run(g,500,()=>area(b)>was);assert.ok(area(b)>was,'it grew outwards: it stands near its own hall');
+});
 for(const team of [0,1])test(`${team?'a rival':'Auto'} adds a wing to a home whose walls bear no more floors`,{timeout:200000},()=>{
  const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const b=put('house',0,70);b.storeys=3;rich(t);const was=area(b),beds=buildingHousingPlaces(b);
  assert.ok(planHomeFloor(g,team));run(g,400,()=>area(b)>was);assert.ok(area(b)>was);assert.ok(buildingHousingPlaces(b)>beds);
