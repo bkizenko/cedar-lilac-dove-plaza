@@ -1,6 +1,7 @@
 import {difficultyTemperature} from './difficulty';
 import {provinceAt,ecologicalConditionsAt} from './ecologicalProvinces';
 import {landformLabelsEnabled,landformHabitatAt} from './landformLabels';
+import {standYield} from './foragers/state';
 import type {ResourceNode} from "./types";
 import type { Game } from "./sim";
 import {desertTemperature,seasonalTemperature} from './yearClimate';
@@ -131,7 +132,7 @@ export function wildPlantSpecies(g:Game,n:ResourceNode):WildPlantSpecies{
  return hash%3===0?'spring-greens':habitat==='hills'||hash%2===0?'autumn-berries':'summer-berries';
 }
 export function wildPlantCapacity(g:Game,n:ResourceNode,species:WildPlantSpecies=wildPlantSpecies(g,n)){
- return Math.max(0,n.maxAmt)*WILD_PLANT_PROFILES[species].yieldFactor*habitatAt(g,n.x,n.z).forage;
+ return Math.max(0,n.maxAmt)*WILD_PLANT_PROFILES[species].yieldFactor*habitatAt(g,n.x,n.z).forage*standYield(g,n);
 }
 /** Called for new worlds only; loading legacy saves must not erase or grant food. */
 export function initializeWildPlants(g:Game){

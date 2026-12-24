@@ -1,3 +1,4 @@
+import {rivalKnowsFn} from './rivalDevelopment';
 import {siteBlocksRegrowth} from './sitePreparation';
 import {campAnchor,supplyApproach,type SupplyDrop} from './campAnchor';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
@@ -7,6 +8,7 @@ import type {CropKind,Unit,ResourceNode,Building,GameState} from "./types";
 import {HABITATS,habitatAt,habitatKindAt,soilQuality} from "./ecology";
 import {calendar,crop,isDependent,reserveSeconds} from "./settlement";
 import {beginExpedition} from "./journeys";
+import {reasonToSow,trialEase} from './foragers/tending';
 import {lifeEvent} from "./communities";
 
 export const CROP_TRIAL_RULES={maximumPeople:3,workFractions:[1,.45,.25]}as const;
@@ -191,7 +193,7 @@ export function beginCropTrial(g:Game,kind:CropKind,team=0,automatic=false,unitI
   if(!t.cropTrial){
     const need=trialSamples(g,team);if((t.cropSamples?.[kind]||0)<need)return false;
     t.cropSamples![kind]=(t.cropSamples![kind]||0)-need;
-    t.cropTrial={kind,progress:0,duration:30+Math.round((1-soilQuality(g,workplace.x,workplace.z))*15),anchor:{kind:workplace.kind==='camp'?'camp':'building',...(workplace.kind==='camp'?{}:{id:workplace.id}),x:workplace.x,y:workplace.y,z:workplace.z}};
+    t.cropTrial={kind,progress:0,duration:(30+Math.round((1-soilQuality(g,workplace.x,workplace.z))*15))*trialEase(g,team,kind),anchor:{kind:workplace.kind==='camp'?'camp':'building',...(workplace.kind==='camp'?{}:{id:workplace.id}),x:workplace.x,y:workplace.y,z:workplace.z}};
   }
   g.interruptMission(u);for(const q of t.inheritedCropTrials||[])q.actorIds=q.actorIds.filter(id=>id!==u.id);u.studyCrop=kind;u.node=null;u.target=null;u.order="hold";u.workReason=`Testing cultivation of ${kind}`;return true;
 }
@@ -252,22 +254,23 @@ export function setFieldRest(g:Game,id:number,rest:boolean){
 }
 
 /** Known plants are gathered; unknown locations require a provisioned search. */
-export function seekCropSamples(g:Game,automatic=false){
+export function seekCropSamples(g:Game,automatic=false,team=0){
+  const known=team===0?(x:number,z:number)=>g.exploredAt(x,z):rivalKnowsFn(g,team);
   g.updateVision(0);
-  const adults=g.state.units.filter(u=>u.team===0&&(!automatic||availableToPlanner(u))&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.hp>0&&u.type==="worker"&&!isDependent(g,u)&&u.carry===0&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.copperStudy&&!u.studyCrop&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.foundingJourney&&["idle","hold","gather"].includes(u.order))
+  const adults=g.state.units.filter(u=>u.team===team&&(!automatic||availableToPlanner(u))&&!hasTaskCommitment(u)&&!(u as Unit&{prisoner?:unknown}).prisoner&&u.hp>0&&u.type==="worker"&&!isDependent(g,u)&&u.carry===0&&!u.emergency&&!u.recalled&&!u.expedition&&!u.envoy&&!u.scout&&!u.visit&&!u.copperStudy&&!u.studyCrop&&!u.weaponWork&&!u.haulageWork&&!u.farmToolWork&&!u.foundingJourney&&["idle","hold","gather"].includes(u.order))
     .sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(a.order==="gather")-Number(b.order==="gather"));
   let sent=0;
   for(const u of adults){
     if(sent>=2)break;
-    const patch=g.state.forage.filter(n=>n.amount>=1&&n.cropCandidate&&!g.tribe(0).cultivated?.includes(n.cropCandidate)&&g.exploredAt(n.x,n.z)&&g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&g.state.units.filter(p=>p.hp>0&&p.node===n&&p.order==="gather").length<2)
+    const patch=g.state.forage.filter(n=>n.amount>=1&&n.cropCandidate&&!g.tribe(team).cultivated?.includes(n.cropCandidate)&&known(n.x,n.z)&&g.workBoard.connected(g,u.x,u.z,n.x,n.z)&&g.state.units.filter(p=>p.hp>0&&p.node===n&&p.order==="gather").length<2)
       .sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];
-    const destination=patch||g.findExploreTarget(u);
+    const destination=patch||(team===0?g.findExploreTarget(u):null); // other peoples have scouts for unknown country
     if(!destination||!patch&&!beginExpedition(g,u))continue;
     g.interruptMission(u);u.job="food";u.jobLock=true;u.huntOnly=false;u.target=null;u.gatherT=0;u.tx=destination.x;u.tz=destination.z;
     u.node=patch||null;u.order=patch?"gather":"explore";u.searchJob=patch?undefined:"food";
     u.workReason=patch?`Gathering ${CROP_NAMES[patch.cropCandidate!]} — carry samples home`:"Searching unknown ground for edible plants and crop seeds";sent++;
   }
-  g.workBoard.reset();g.banner(sent?`${sent} residents looking for wild crop samples; harvests must be brought home`:"Need an available adult and either a known plant or food for exploration",5);return sent;
+  g.workBoard.reset();if(team===0)g.banner(sent?`${sent} residents looking for wild crop samples; harvests must be brought home`:"Need an available adult and either a known plant or food for exploration",5);return sent;
 }
 
 /** One short automatic trial, with food work protected and explicit orders respected. */
@@ -288,7 +291,7 @@ function reseatManualTrial(g:Game){
 export function tickAutomaticCultivation(g:Game){
  if(g.state.autoWorkEnabled===false){reseatManualTrial(g);return;}
  const t=g.tribe(0);
- if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm')return;
+ if(!t||reserveSeconds(g,0)<120||g.state.weather==='storm'||!t.cropTrial&&!reasonToSow(g,0))return;
  const inherited=t.inheritedCropTrials?.find(q=>!q.actorIds.some(id=>g.state.units.some(u=>u.id===id&&u.hp>0&&u.team===0&&u.studyCrop===q.trial.kind)));
  if(inherited&&beginInheritedCropTrial(g,inherited.handoverId))return;
  const kind=t.cropTrial?.kind||CROPS.find(k=>!t.cultivated?.includes(k)&&(t.cropSamples?.[k]||0)>=trialSamples(g,0));

@@ -1,6 +1,6 @@
 import {applyEngineReadQuery,isEngineReadQuery} from './engineReadModels';
 import {captureSimulationPresentation} from './simulationRenderProjection';
-import {decodeGame,encodeGame,validateGameSave,validateGameSnapshotForWriteRepairing} from './persistence';
+import {openGame,encodeGame,validateGameSave,validateGameSnapshotForWriteRepairing} from './persistence';
 import {serializeStoredSave} from './storageCodec';
 import {applyEngineCommand,applyEngineSelection,isEngineDispatchCommand,isEngineSelection} from './engineDispatch';
 import type {Game} from './sim';
@@ -31,7 +31,7 @@ export class SimulationWorkerRuntime {
    try{
     const context=input.context;
     if(context!==undefined&&(!object(context)||Object.keys(context).some(k=>!['started','awaitingStart','testMode','revealMap'].includes(k))||['started','awaitingStart','testMode','revealMap'].some(k=>typeof context[k]!=='boolean')||context.revealMap&&!context.testMode))throw new Error('Invalid authoritative session context');
-    const game=decodeGame(input.snapshot);
+    const game=openGame(input.snapshot);
     if(object(input.context)){game.started=input.context.started as boolean;game.awaitingStart=input.context.awaitingStart as boolean;game.testMode=input.context.testMode as boolean;game.revealMap=input.context.revealMap as boolean;if(game.testMode)game.updateVision();}
     if(!integer(game.state.nextId)||[...game.state.units,...game.state.buildings,...(game.state.production?.projects||[])].some(e=>!integer(e.id)))throw new Error('Worker core requires positive safe-integer entity identities');
     this.game=game;this.epoch=epoch;this.lastRequestId=requestId;this.sequence=0;this.tick=0;this.revision=0;this.commandOutcomes.clear();this.slots=[];this.nextFrameId=0;this.droppedFrames=0;this.previousPresentationDispatch=undefined;

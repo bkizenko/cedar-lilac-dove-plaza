@@ -36,6 +36,9 @@ export const WONDER_RECIPES={
  canalLocks:R('aqueductSpan',['causeway'],['gate','arch'],['waterFeature','bannerPair','statue'],{axis:'linear',enclosure:'none',water:true}),
  electricTower:R('lighthouseTower',['plinth','causeway'],['spire','brazier','statue'],['brazier','bannerPair','pylonPair'],{enclosure:'none',axis:'radial'}),
  exhibitionHall:R('archiveHall',['plinth','baseTerrace'],['dome','spire','arch'],['colonnade','statue','relief','brazier','bannerPair'],{enclosure:'colonnade',axis:'cross'}),
+ greatDam:R('aqueductSpan',['causeway','plinth'],['gate','arch','pylonPair'],['waterFeature','bannerPair','statue'],{axis:'linear',enclosure:'none',water:true}),
+ openArchive:R('archiveHall',['plinth','baseTerrace'],['dome','tholos','spire'],['colonnade','relief','statue','waterFeature'],{enclosure:'colonnade',axis:'radial'}),
+ longClock:R('beaconTower',['plinth','baseTerrace'],['spire','dome','statue'],['brazier','relief','wall'],{enclosure:'none',axis:'radial'}),
  starFort:R('wallCircuit',['baseTerrace','plinth'],['gate','spire','pylonPair'],['bannerPair','brazier','gate','wall'],{axis:'cross',enclosure:'wall'}),
 } as const satisfies Record<string,WonderRecipe>;
 export type RecipeWonder=keyof typeof WONDER_RECIPES;

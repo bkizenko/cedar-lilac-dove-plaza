@@ -9,7 +9,7 @@ import type {Game} from '../sim';
 import type {GameState} from '../types';
 import {routeCorridors,corridorWear,roadSurfaced,touchRoutes,routesEnabled,type Corridor} from '../routeWear';
 import {FORCES} from './rules';
-import {reviewRoads} from './roadCrews';
+import {reviewRoads} from './roadPlan';
 import {tickRailWork,sanitizeRail} from '../ladder/rail';
 
 export type RoadQuote={stone:number;wood:number;work:number;metres:number};
@@ -56,7 +56,7 @@ export function forcesRoadsTick(g:Game,dt:number){
   s.progress=Math.min(s.need,s.progress+acc);
   if(s.progress>=s.need){done=true;if(s.team===0)g.banner?.('Road surfaced: carts keep their pace here in any weather',4);}}
  if(done)touchRoutes(g);
- reviewRoads(g); // who lays roads, and which ways are worth one (roadCrews.ts)
+ reviewRoads(g); // who lays roads, and which ways are worth one (roadPlan.ts)
 }
 /** Drops malformed Corridor.surface records and every surface record in a game without the layer. Never throws. */
 export function sanitizeRoadSurfaces(s:GameState){

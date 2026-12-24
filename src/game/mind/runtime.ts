@@ -4,6 +4,7 @@
  * from real stock, judged by placementIssue like any hand-placed building. No goods, people, sight or knowledge are created here.
  * Slice 1 acts on two projects (the town wall ring, contiguous field blocks); the others are measured, ranked and explained while the
  * planners that already own them (autoGrowth, autoDefence, rivalTick, societyRuntime) keep carrying them out. */
+import {savingFor,seasonSafe} from '../autoWorth';
 import type {Game} from '../sim';
 import type {BldType,Building} from '../types';
 import {BUILDINGS} from '../constants';
@@ -13,7 +14,8 @@ import {yearSecondsOf,simulationDaySeconds} from '../calendarPacing';
 import {plotArea,expansionCost,validPlot} from '../plots';
 import {habitatAt,soilQuality} from '../ecology';
 import {siteReachable} from '../settlements/siteReach';
-import {abandonedFieldSpots,autoFieldRules,FIELD_SITE_RULES} from '../sitePreparation';
+import {abandonedFieldSpots,FIELD_SITE_RULES} from '../sitePreparation';
+import {sharedAuto} from '../autoScope';
 import {isRivalTeam} from '../factions';
 import {isStoneCamp} from '../stoneStages';
 import {rivalCanInvest} from '../rivalDevelopment';
@@ -166,7 +168,9 @@ function wallType(g:Game,team:number):BldType{
 }
 /** Payable from real stock with a little timber left over, the same for every society. A people in danger does not lay its wall timber by for the next age (rivals did, and so
  * never raised a section); a council's committed reserve is still respected until the danger is at hand. */
-const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team);
+const canPay=(g:Game,team:number,type:BldType)=>{const c=buildingCost(type,g,team),t=g.tribe(team),aim=savingFor(g,team);
+ // a village in want that is saving for a store or a roof builds its wall from what is left over, unless raiders have been at the door or a host is coming
+ if(aim&&dangerOf(g,team,hallOf(g,team),teamState(g,team)).level<DANGER_RULES.urgent&&((t.wood||0)-(c.wood||0)<aim.wood||(t.stone||0)-(c.stone||0)<aim.stone))return false;
  return g.canAfford(team,c)&&(t.wood||0)>=(c.wood||0)+R.woodSlack&&(team===0||dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent||societyMaySpend(g,team,type));};
 /** Sections worked on at once: more hands on the wall when the danger is near, never so many that the fields stand empty. */
 const siteLimit=(g:Game,team:number,level:number,hall:P)=>{const A=handsOf(g,team,hall).length;return level>=.4?Math.max(1,Math.min(4,Math.floor(A/6))):Math.max(1,Math.min(2,Math.floor(A/12)));};
@@ -328,6 +332,8 @@ export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|u
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
   for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0],[6,10],[6,-10],[5,13],[5,-13],[13,5],[13,-5]]){
    const x=Math.round((gate.x+ux*along-uz*side)/2)*2,z=Math.round((gate.z+uz*along+ux*side)/2)*2;
+   // a tower must not stand on, or lean against, a section that is still to be built: the line would have to bend round it
+   const d=BUILDINGS.watchtower;if(plan.cells.some(c=>c.k!=='n'&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(c.x,c.z))&&Math.abs(c.x-x)<d.w/2+RING_CELL/2+.6&&Math.abs(c.z-z)<d.d/2+RING_CELL/2+.6))continue;
    if(g.placementValid('watchtower',x,z,team))return{x,z};
   }
  }
@@ -342,7 +348,7 @@ function blockFertility(g:Game,x:number,z:number,w:number,d:number){let s=0;for(
  * the plots of field still wanted; one call adds at most one field or one row. Returns the plots added (0 when nothing could be done). */
 export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
  if(deficit<=0||!g.tribe(team)?.alive)return 0;
- const base=BUILDINGS.farm,fields=fieldsOf(g,team),t=g.tribe(team),auto=team===0&&autoFieldRules(g),avoid=auto?abandonedFieldSpots(g):[];
+ const base=BUILDINGS.farm,fields=fieldsOf(g,team),t=g.tribe(team),auto=sharedAuto(g,team),avoid=auto?abandonedFieldSpots(g):[];
  const rings=ringsOf(g,team);
  const clearOfRing=(x:number,z:number,w:number,d:number)=>!rings.some(plan=>plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<w/2+RING_CELL/2+3&&Math.abs(c.z-z)<d/2+RING_CELL/2+3));
  // 1. stretch a standing field by one row, the stretch that best matches what is still wanted
@@ -381,7 +387,7 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
  const seeds=t.seeds||0;
  for(let k=Math.max(1,Math.min(R.fieldSide,Math.floor(Math.sqrt(deficit+1))));k>=1;k--){
   const w=base.w*k,d=base.d*k,size={w,d};
-  if(team===0&&seeds<(buildingCost('farm',g,team,size).seeds||0))continue;
+  if((team===0||auto)&&seeds<(buildingCost('farm',g,team,size).seeds||0))continue;
   const cands:{x:number;z:number;v:number}[]=[];
   const consider=(x:number,z:number,bonus:number)=>{
    if(avoid.some(a=>Math.hypot(a.x-x,a.z-z)<FIELD_SITE_RULES.avoidMetres)||!clearOfRing(x,z,w,d))return;
@@ -411,7 +417,7 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
   if(build())return k*k;
   cands.length=0;
   {
-   const reach=isRivalTeam(team)?68:auto&&g.popNow(0)>=30?80:52;
+   const reach=auto&&g.popNow(team)>=30?80:isRivalTeam(team)?68:52;
    for(let r=R.fieldStandoff+w/2;r<=reach;r+=4)for(let i=0;i<16;i++){const a=i*Math.PI/8+(r%8?Math.PI/16:0);consider(Math.round((hall.x+Math.cos(a)*r)/2)*2,Math.round((hall.z+Math.sin(a)*r)/2)*2,0);}
   }
   if(build())return k*k;
@@ -479,7 +485,8 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  const review=(at:P,town:TownWall,danger:Danger,willing:boolean,facts:MindFacts)=>{
   const ring=town.ring;if(!ring)return;
   if(ring.closedAt===undefined&&ringStatus(g,team,ring).closed>=1){ring.closedAt=g.state.time;if(team===0)g.banner('The wall round the town is closed: every way in is through a gate',6);}
-  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(facts,!!ring.started)===null;
+  const fed=seasonSafe(g,team,450)?{...facts,foodSeconds:Math.max(facts.foodSeconds,450)}:facts; // raw food in the house is food (autoWorth.ts)
+  const go=(willing||ring.closedAt!==undefined||danger.level>=.4)&&wallsCanWait(fed,!!ring.started)===null;
   wallPass(g).set(`${team}:${at.x},${at.z}`,{at:g.state.time+R.wallSeconds,danger,go,hall:at,town});
   if(go)wallWork(g,team,at,town,danger);
  };
@@ -488,7 +495,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  reviewTowns(g,team,ts,(at,town,danger)=>review(at,town,danger,true,{...a.facts,threat:danger.level}));
  // Rival fields: the same need the report shows, laid as blocks. The player's field timing stays with planPlayerFoodField (seed, season), which lays blocks through layFieldBlock.
  // Feeding is not left to the agenda's competition: like the roll it replaces (farms < foodFields), a rival lays field whenever its fields fall short of its need.
- if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
+ if(isRivalTeam(team)&&!sharedAuto(g,team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
  return agenda;
 }
 /** The other towns: each remembers its own raids and draws its own line, with its own people. Bread and beds are judged for the whole society, whose stores it shares. */

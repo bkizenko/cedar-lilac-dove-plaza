@@ -95,6 +95,16 @@ function ownHomes(g:Game,team:number):Point[]{
  if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
 }
 const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+/** What wore a fighter's nerve down, so that the reason given is the real one. */
+type Cause={fell:number;odds:number;behind:number;hurt:number;ran:number};
+const causes=new WeakMap<Unit,Cause>(),WHY:Record<keyof Cause,string>={fell:'Too many fell',odds:'Outnumbered',behind:'Attacked from behind',hurt:'Badly hurt',ran:'Others ran'};
+const whyBroken=(c:Cause)=>WHY[(Object.keys(WHY) as (keyof Cause)[]).reduce((a,b)=>c[b]>c[a]?b:a)];
+/** People who plainly outnumber the enemy, friends coming up included, do not run: only the badly hurt do, or those hopelessly outmatched in arms. */
+function holdsTheField(g:Game,u:Unit){
+ if(u.hp<u.maxHp*R.spentHp)return false;let n=1,m=0,us=strength(u),them=0;
+ eachNear(g,u.x,u.z,R.sightMeters,o=>{if(o===u||!fighter(o)&&o.order!=='attack'||isLeaving(o))return;if(o.team===u.team){n++;us+=strength(o);}else if(g.isFoe(u.team,o.team)){m++;them+=strength(o);}});
+ return n>m&&them<us*R.hopelessArms;
+}
 /** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
 function reviewNerve(g:Game,dt:number){
  const all=g.state.units.filter(fighter),lost=(fallen.get(g)??[]).map(u=>({x:u.x,z:u.z,team:u.prisoner?.originTeam??u.team,s:strength({...u,hp:u.maxHp})+.15,lead:u.type==='leader'||u.type==='warden'||commanderOnce(g,u.id)}));fallen.delete(g);
@@ -109,17 +119,17 @@ function reviewNerve(g:Game,dt:number){
   });
   const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!lost.length)continue;
   const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
-  let fear=0,heart=0;
+  let fear=0,heart=0;const cause=causes.get(u)??{fell:0,odds:0,behind:0,hurt:0,ran:0},was=(k:keyof Cause)=>{cause[k]+=fear-felt;felt=fear;};let felt=0;
   for(const f of lost){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
-   if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;}
+   if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;was('fell');}
    else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
   if(foes>0){
-   if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt*(contact?1:.35);else if(ratio<.8)heart+=R.strong*dt;
-   if(mates)fear+=R.panic*running/mates*dt;
-   if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt; // the enemy stands beside or behind our front
-   if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;
+   if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt*(contact?1:.35);else if(ratio<.8)heart+=R.strong*dt;was('odds');
+   if(mates)fear+=R.panic*running/mates*dt;was('ran');
+   if(contact&&beside)fear+=R.flanked*Math.min(1,beside/3)*dt;was('behind'); // the enemy stands beside or behind our front
+   if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;was('hurt');
   }else heart+=R.calm*dt;
-  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;}
+  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit*(m.chargeWeight??1);m.sideHits=m.rearHits=m.chargeHits=0;was('behind');}
   const group=formationOf(g,u),aura=commanderAuraFor(g,u);
   fear/=1+R.veteranStep*combatLevel(u);if(u.discipline)fear*=1-.4*u.discipline;if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
   if(u.frontierArrival)fear/=1+R.raiderHeart*frontierClan(u).courage; // some clans are far harder to shake than others
@@ -127,9 +137,9 @@ function reviewNerve(g:Game,dt:number){
   if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
   if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
   fear/=tuningOf(g,u.team).nerve;
-  const next=clamp(old+heart-fear,0,1);setNerve(u,next);
+  const next=clamp(old+heart-fear,0,1);setNerve(u,next);if(next>=1)causes.delete(u);else causes.set(u,cause);
   // People differ: the shaky go first, and their running shakes the rest.
-  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900)breakAndRun(g,u,foes>friends*2?'Outnumbered and beaten':'The line has broken');
+  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900&&!holdsTheField(g,u))breakAndRun(g,u,whyBroken(cause));
  }
 }
 /** Group morale is simply how its people feel. */
@@ -176,7 +186,7 @@ export function breakAndRun(g:Game,u:Unit,why:string){
  if(u.societyMissionId){const mates=g.state.units.filter(o=>o.hp>0&&o.team===u.team&&o.societyMissionId===u.societyMissionId);if(mates.filter(o=>o.rout).length*5>=mates.length*2)withdrawSocietyRaid(g,u,'The band has broken — going home');u.order='move';}
  g.invalidateRoute(u);
  if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
-  if(near===3)tell(g,u.team===0?'Your fighters have broken and are running. Pull the rest back, or win them time to rally.':`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
+  if(near===3)tell(g,u.team===0?`Your fighters run: ${why.toLowerCase()}`:`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
 }
 function endRout(g:Game,u:Unit){
  delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);

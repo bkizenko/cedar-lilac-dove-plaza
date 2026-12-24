@@ -54,8 +54,8 @@ export const INDUSTRY_RECIPES=Object.keys(INDUSTRY_RECIPE_SPECS) as (keyof typeo
 /** Age each ladder E recipe needs (legacy gate; a methods game asks the recipe's method instead). */
 export const INDUSTRY_RECIPE_AGE:Record<keyof typeof INDUSTRY_RECIPE_SPECS,number>={cokeCoal:R.cokeAge,smeltPigIron:R.cokeAge,castSteamEngine:R.industrialAge,boreRifles:R.industrialAge,castFieldGun:R.industrialAge,fireBricks:R.cokeAge,windDeepCoal:R.industrialAge};
 /** Display names for every age index a world can reach: AGES plus the Industrial Age. */
-export const AGE_NAMES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric'] as const;
-export const lastWorldAge=(s:{ladderE?:number;ladderF?:number})=>s.ladderF===1?7:s.ladderE===1?6:5;
+export const AGE_NAMES=['Stone','Bronze','Iron','Classical','Medieval','Renaissance','Industrial','Electric','Atomic','Information','Solar'] as const;
+export const lastWorldAge=(s:{ladderE?:number;ladderF?:number;ladderG?:number})=>s.ladderG===1?10:s.ladderF===1?7:s.ladderE===1?6:5;
 export const ageName=(age:number)=>AGE_NAMES[Math.max(0,Math.min(AGE_NAMES.length-1,Math.floor(age)||0))];
 /** Age-advance choice for the step into the Industrial Age (AGE_CHOICES holds five seeded slots and must not grow: its length seeds every game). */
 export const INDUSTRIAL_AGE_CHOICE={

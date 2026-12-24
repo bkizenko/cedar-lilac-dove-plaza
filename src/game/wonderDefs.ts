@@ -27,7 +27,7 @@ export type Affinity={ecology:Partial<Record<keyof Ecology,number>>;faith?:strin
 export type WonderDefinition={id:WonderId;label:string;/** one line of what it is */blurb:string;inspiration:{name:string;/** URL when verified against a source */source?:string;verified:boolean};
  /** legacy site family (wonderSites.wonderSiteRules) for the six originals; new rows use `site` only */legacySite?:'ringObservatory'|'cascadeGarden'|'crescentHarbor'|'millMarket'|'canyonCistern'|'assemblyCourt';
  site:SiteReq;cost:WonderCost;crew:{min:number;max:number};minAge:number;affinity:Affinity;effects:WonderEffect[];hooks:string[];kit:WonderRecipe|null;/** how far its fame travels (fame.ts magnitude, 20..60) */fame:number;
- /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean;/** LATE2: exists only in ladder E worlds (the Industrial Age); hidden from lists and refused elsewhere */ladderE?:boolean;/** ELEC1: exists only in ladder F worlds (the Electric Age); hidden from lists and refused elsewhere */ladderF?:boolean};
+ /** falls to ruin without its people: years to a collapsed wreck (see ruinsWorld.ts) */ruinYears:number;/** needs earthworks the game cannot dig yet: listed, not foundable */earthworks?:boolean;/** LATE2: exists only in ladder E worlds (the Industrial Age); hidden from lists and refused elsewhere */ladderE?:boolean;/** ELEC1: exists only in ladder F worlds (the Electric Age); hidden from lists and refused elsewhere */ladderF?:boolean;/** exists only where the ages after Electric are open; hidden and refused elsewhere */ladderG?:boolean};
 
 /** Four construction stages, shared by every wonder: the share of labour and of goods each one takes. */
 export const WONDER_STAGES=[{id:'foundation',label:'Foundation',labour:.25,goods:.3},{id:'raising',label:'Raising the mass',labour:.35,goods:.35},{id:'crowning',label:'Crown and flanks',labour:.25,goods:.2},{id:'finishing',label:'Finishing',labour:.15,goods:.15}] as const;
@@ -111,6 +111,12 @@ export const WONDER_DEFS:readonly WonderDefinition[]=[
   cost:C({stone:150,wood:140,food:170,iron:40,labour:2400}),crew:{min:3,max:6},minAge:6,ladderE:true,affinity:{ecology:{trade:.8,surplus:.7,scale:.5},ambitions:['wealth','knowledge','legacyBuilding']},effects:[pres(46),{id:'knowledge',amount:.12,words:'Teaching and practice about 12% faster'}],hooks:['an Industrial victory hook is not built yet (prestige only)'],fame:45}),
  D({id:'electricTower',label:'great illuminated tower',blurb:'A lattice tower crowned with arc lamps and strung with wire, lit above the roofs and seen from far off, with a telegraph at its foot.',inspiration:un('Late nineteenth-century exposition towers and electric lighting'),site:S('dry','level ground near the town hall',{grade:{max:.2},hallWithin:{max:160}}),
   cost:C({stone:160,wood:120,food:190,iron:60,labour:2600}),crew:{min:3,max:6},minAge:7,ladderF:true,affinity:{ecology:{trade:.7,scale:.6,surplus:.6},ambitions:['wealth','knowledge','legacyBuilding']},effects:[pres(52),{id:'portCapacity',amount:.15,words:'Telegraph-linked ports carry about 15% more'}],hooks:['an Electric victory hook is not built yet (prestige only)'],fame:48}),
+ D({id:'greatDam',label:'great dam',blurb:'A wall across a river. It gives 16 kW of current and burns nothing, but only 6 kW in a drought.',inspiration:un('Twentieth-century river dams'),site:S('bank','a river within 50 m and a real drop',{riverWithin:50,relief:3,grade:{max:.35}}),
+  cost:C({stone:420,wood:120,food:260,iron:70,labour:3200}),crew:{min:3,max:6},minAge:8,ladderG:true,affinity:{ecology:{scale:.8,surplus:.6},ambitions:['wealth','security','legacyBuilding']},effects:[pres(54)],hooks:['current for the grid is counted in eras/grid.ts'],fame:50}),
+ D({id:'openArchive',label:'archive of everything',blurb:'One hall with a copy of every book, plan and song, open to anyone who asks.',inspiration:un('Digital libraries and web archives'),site:S('dry','level ground in the town',{grade:{max:.15},hallWithin:{max:180}}),
+  cost:C({stone:220,wood:120,food:240,copper:60,iron:50,labour:3000}),crew:{min:3,max:6},minAge:9,ladderG:true,affinity:{ecology:{trade:.7,surplus:.7},faith:['law','sky'],ambitions:['knowledge','legacyBuilding']},effects:[pres(56),{id:'knowledge',amount:.2,words:'Teaching and practice about 20% faster'}],hooks:[],fame:52}),
+ D({id:'longClock',label:'long clock',blurb:'A clock in the rock, made to tick for ten thousand years. Whoever builds it is thinking of people not yet born.',inspiration:un('The Clock of the Long Now'),site:S('dry','a high point away from the bustle',{prominence:4,grade:{max:.4}}),
+  cost:C({stone:380,wood:80,food:280,copper:40,iron:80,labour:3400}),crew:{min:3,max:6},minAge:10,ladderG:true,affinity:{ecology:{sacred:.7,surplus:.6},faith:['sky','ancestors','earth'],ambitions:['legacyBuilding','faith','knowledge']},effects:[pres(60),{id:'concord',amount:8,words:'People trust a house that thinks so far ahead: +8 standing'}],hooks:[],fame:56}),
 ];
 const BY_ID=new Map<string,WonderDefinition>(WONDER_DEFS.map(d=>[d.id,d]));
 export const WONDER_IDS:readonly WonderId[]=WONDER_DEFS.map(d=>d.id);
@@ -140,7 +146,7 @@ export function validRegistry(){
   if(d.inspiration.verified&&!d.inspiration.source)issues.push(`${d.id}: verified analogue needs a source`);
   for(const k of ['wood','stone','food','labour'] as const)if(!(d.cost[k]>0))issues.push(`${d.id}: cost ${k}`);
   if(d.crew.min<1||d.crew.max<d.crew.min||d.crew.max>8)issues.push(`${d.id}: crew`);
-  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>7)issues.push(`${d.id}: minAge`);
+  if(!Number.isInteger(d.minAge)||d.minAge<0||d.minAge>10)issues.push(`${d.id}: minAge`);
   if(d.fame<20||d.fame>60)issues.push(`${d.id}: fame`);
   if(!d.effects.some(e=>e.id==='prestige')&&!d.earthworks)issues.push(`${d.id}: every wonder gives prestige`);
   if(!d.effects.length&&!d.hooks.length)issues.push(`${d.id}: no effect and no hook`);

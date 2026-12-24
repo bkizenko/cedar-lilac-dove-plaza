@@ -125,7 +125,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&!screen&&!sel&&engine&&<FirstHourGoals engine={engine} onChoose={action=>{
    if(action==='explore'){engine.explore();return;}
    setMap(false);setRealmMenu(false);
-   if(action==='work'){setTray(false);setScreen({k:'village',tab:'work'});return;}
+   if(action==='work'||action==='camp'){setTray(false);setScreen({k:'village',tab:action});return;}
    setTab('Village');setTray(action==='family'?true:action);
   }}/>}
   {!founding&&<SavedCue/>}

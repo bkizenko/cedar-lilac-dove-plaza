@@ -13,10 +13,10 @@ export const roadsPossible=(g:Game)=>g.state.forces!==undefined&&routesEnabled(g
 export const drawnRoadText=(r:DrawnRoad)=>`${r.metres} m · ${r.stone} stone · ${r.wood} logs${r.note?` · ${r.note}`:''}`;
 
 type Ground={open:(x:number,z:number)=>boolean;tree:(x:number,z:number)=>boolean};
-function ground(g:Game):Ground{
+function ground(g:Game,team=0):Ground{
  const solid=g.state.buildings.filter(b=>b.hp>0&&b.type!=='bridge'&&b.type!=='gate').map(b=>({x:b.x,z:b.z,w:b.w/2+.8,d:b.d/2+.8})),trees=new Set<string>(),key=(x:number,z:number)=>`${Math.floor(x/3)},${Math.floor(z/3)}`;
  for(const n of [...g.state.trees,...g.state.stones])if(n.amount>0)trees.add(key(n.x,n.z));
- return{open:(x,z)=>g.exploredAt(x,z)&&g.walkable(x,z)&&!solid.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d),tree:(x,z)=>trees.has(key(x,z))};
+ return{open:(x,z)=>(team!==0||g.exploredAt(x,z))&&g.walkable(x,z)&&!solid.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d),tree:(x,z)=>trees.has(key(x,z))};
 }
 /** Cost of a straight stretch, or Infinity when something stands in it. */
 function straight(g:Game,o:Ground,a:Pt,b:Pt){
@@ -61,11 +61,11 @@ function bankBefore(g:Game,o:Ground,a:Pt,b:Pt):Pt|null{
  for(let i=0;i<=n;i++){const p={x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n};if(o.open(p.x,p.z)){dry=p;continue;}if(g.travelHeight(p.x,p.z)<g.waterAt(p.x,p.z)+.3)return dry;}
  return null;
 }
-export function planDrawnRoad(g:Game,stops:readonly Pt[],team=0):DrawnRoad{
+export function planDrawnRoad(g:Game,stops:readonly Pt[],team=0,longest:number=R.maximumMetres):DrawnRoad{
  const none=(issue:string,line:number[]=[]):DrawnRoad=>({line,metres:0,stone:0,wood:0,issue,note:''});
  if(!roadsPossible(g))return none('Roads are not part of this world');
  if(stops.length<2)return none('');
- const o=ground(g),path:Pt[]=[];let note='';
+ const o=ground(g,team),path:Pt[]=[];let note='';
  for(let i=1;i<stops.length&&!note;i++){
   const a=path.at(-1)??settle(g,o,stops[0],stops[1]),b=settle(g,o,stops[i],stops[i-1]);
   if(!a)return none('A road cannot start there');
@@ -79,7 +79,7 @@ export function planDrawnRoad(g:Game,stops:readonly Pt[],team=0):DrawnRoad{
  }
  const line=path.flatMap(p=>[p.x,p.z]),metres=length(path),q=roadQuote(metres),t=g.tribe(team),plan:DrawnRoad={line,metres:q.metres,stone:q.stone,wood:q.wood,issue:null,note};
  if(metres<R.minimumMetres)plan.issue=note?'Water in the way: build a bridge first':'Draw a longer road';
- else if(metres>R.maximumMetres)plan.issue=`Too long to lay at once: ${R.maximumMetres} m at most. Draw it in parts`;
+ else if(metres>longest)plan.issue=`Too long to lay at once: ${longest} m at most. Draw it in parts`;
  else if(alreadyRoad(g,path))plan.issue='There is already a road here';
  else if(routeCorridors(g).filter(c=>c.surface).length>=FORCES.road.maxRoads)plan.issue='There are as many roads as people can keep up';
  else{const short=[t.stone<q.stone?`${q.stone} stone (${Math.floor(t.stone)} in store)`:'',t.wood<q.wood?`${q.wood} logs (${Math.floor(t.wood)} in store)`:''].filter(Boolean);if(short.length)plan.issue=`${q.metres} m needs ${short.join(' and ')}`;}
