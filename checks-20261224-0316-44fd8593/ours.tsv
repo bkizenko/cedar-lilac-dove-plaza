@@ -1,0 +1,85 @@
+birth1-auto-births.test.mjs	FAILED
+birth1-auto-births.test.mjs	MAN3: manual play (Auto off) in a shared-routes world gets the same capped horizon and grows; default worlds keep the full horizon
+canal-breach.test.mjs	TIMEOUT
+cereal-processing.test.mjs	TIMEOUT
+charcoal-metalworking.test.mjs	FAILED
+charcoal-metalworking.test.mjs	learning the method elsewhere cannot strand an existing paid prototype or overwrite another owned tool
+charcoal-metalworking.test.mjs	native timber harvest becomes cooled charcoal, a paid physical copper prototype and worn productive farming tool
+charcoal-metalworking.test.mjs	paid prototype custody survives interruption, rejects forged fuel, and loses only held inputs on death
+coastal-trade.test.mjs	ordinary NPC opportunity review pays and builds its own local dock and hull, then loads and completes a physical voyage
+copper-metallurgy-chain.test.mjs	TIMEOUT
+domination-native.test.mjs	TIMEOUT
+era-building-upgrades.test.mjs	TIMEOUT
+fam6-yield.test.mjs	FAILED
+fam6-yield.test.mjs	FAM6 yieldShare: the planner wants 1.5 years of eating on the ideal estimate in shared-routes worlds, not 1.15
+fibre-knowledge.test.mjs	FAILED
+fibre-knowledge.test.mjs	knowledge actions survey native trees, physically gather and deliver, pay manual cordage/weaving and equip the produced basket
+field-area.test.mjs	TIMEOUT
+game.test.mjs	TIMEOUT
+keyboard-worker-bridge.test.mjs	Worker pause/speed shortcuts route Engine and ignore repeated action keys
+ladder-a.test.mjs	TIMEOUT
+main-smoke.test.mjs	TIMEOUT
+man2-manual.test.mjs	TIMEOUT
+production-practice.test.mjs	FAILED
+production-practice.test.mjs	a different actual pickup carrier gains no maker practice for someone else’s passive drying work
+production-practice.test.mjs	actual repeated useful work establishes exact-method skill; a second adult walks, observes, saves and learns only after delivered output
+production-worker-ui.test.mjs	FAILED
+production-worker-ui.test.mjs	actual React production controls fail closed on pending or missing owner facts, await native acknowledgements and ignore old-session replies
+quiet-sail-toggle.test.mjs	default player sail toggle retains messages and actual hull, rig, condition and crew
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+realm-autopilot-capacity.test.mjs	FAILED
+realm-autopilot-capacity.test.mjs	hall 86 waits for the full set, survives reload, and does not refill deleted defaults
+realm-autopilot-capacity.test.mjs	user-authored disabled orders count toward the missing set, even at full capacity
+render-scale.test.mjs	FAILED
+render-scale.test.mjs	a machine inside the frame budget keeps full resolution; hitches and the settle period are ignored
+rival-sea-exploration.test.mjs	FAILED
+rival-sea-exploration.test.mjs	no hull: the rival pays a real hull, crews it with healthy adults, explores, returns and reports only what it saw
+rival-sea-exploration.test.mjs	per-society rejection reasons: partner known, no crew, no hull materials; cancel before departure refunds packs
+rival-tool-upkeep.test.mjs	FAILED
+rival-tool-upkeep.test.mjs	ordinary native Game.step review walks, pays once, saves paused repair, resumes and returns to finite ordinary labor
+rivals-longsim.test.mjs	TIMEOUT
+rulers-runtime.test.mjs	TIMEOUT
+save-roundtrip-defaults.test.mjs	FAILED
+save-roundtrip-defaults.test.mjs	buildings: every optional per-entity field loads when absent (new fields need a default)
+save1-stale-build-order.test.mjs	TIMEOUT
+settlements-hearth-cap.test.mjs	FAILED
+settlements-hearth-cap.test.mjs	births go to the hall with room; at the ceiling growth stops there, and with every hall crowded it stops altogether
+settlements-hearth-cap.test.mjs	the ledger counts housing in each hall territory and caps it at the ceiling
+settlements-speciality-no-goods.test.mjs	FAILED
+settlements-speciality-no-goods.test.mjs	gathering with a speciality goes faster but every log taken from the tree is a log carried or stored
+settlements-warned.test.mjs	FAILED
+settlements-warned.test.mjs	one warned stage per review, a decision at breakaway, and the hall leaves only when the decision expires
+siege-ram-integrated.test.mjs	FAILED
+siege-ram-integrated.test.mjs	partial workshop handover cannot transfer its already deployed out-of-site engine
+simulation-worker-core.test.mjs	TIMEOUT
+society-civic-live.test.mjs	TIMEOUT
+standing-wardrobe.test.mjs	FAILED
+standing-wardrobe.test.mjs	manual moves, stationed, job-locked, selected and laden residents keep their instructions and goods
+station-catalogue.test.mjs	FAILED
+station-catalogue.test.mjs	audited statuses and groups do not count an unrelated predecessor as an implemented station
+trade-cargo-review.test.mjs	FAILED
+trade-cargo-review.test.mjs	a direct order releases a trade carrier without being overwritten; carried goods stay on the body; escrow reconciles and everything is conserved
+trade-intel.test.mjs	FAILED
+trade-intel.test.mjs	a physically returned glut refusal redirects later cargo to the observed food shortage
+trade-intel.test.mjs	real roundtrip carries dated needs home and conserved cargo, then guides another dispatch
+trader-interaction.test.mjs	FAILED
+trader-interaction.test.mjs	attack kills a need-based caravan carrier; cargo becomes finite parcels, war and a witnessed incident follow
+trader-interaction.test.mjs	attack kills a rival envoy carrier; cargo becomes finite parcels, war and a witnessed incident follow
+ui-fixes-playtest.test.mjs	FAILED
+ui-fixes-playtest.test.mjs	music ducks under nature ambience and rests are sparse
+v13-upland-traversal.test.mjs	FAILED
+v13-upland-traversal.test.mjs	v13 resident physically reaches own-mainland uplands 42
+v14-first-winter.test.mjs	TIMEOUT
+v18-legacy-preservation.test.mjs	FAILED
+v18-legacy-preservation.test.mjs	V18 preserves full V17 world 0/continents
+v18-legacy-preservation.test.mjs	V18 preserves full V17 world 1/pangaea
+v18-legacy-preservation.test.mjs	V18 preserves full V17 world 7/archipelago
+water-pack.test.mjs	FAILED
+water-pack.test.mjs	a blocked boat maker leaves work without losing paid progress or retrying indefinitely
+wild-plants-integration.test.mjs	FAILED
+wild-plants-integration.test.mjs	actual returning expedition removes mature food once
+wood-anchor.test.mjs	FAILED
+wood-anchor.test.mjs	food band 60-240 s: one wood slot outranks forage
+workboard-refresh-invariants.test.mjs	FAILED
+workboard-refresh-invariants.test.mjs	native per-team task order/priority/slots and query side effects equal frozen refresh across seasons, reserves, ages and dock surveys
