@@ -433,6 +433,7 @@ const EMPTY_BUCKET: number[] = [];
 /** STAB2 / BT8-5: minimum centre distance between two of a society's hearths chosen by findOpenSpot (a hearth is 3 m square; cooks need a free entrance). */
 const HEARTH_SPACING = 8;
 const WALKWAY_METERS = 2.2;
+const DOOR_REACH = [.8, 1.2, 1.6], WALL_REACH = [.8, 1.2, 1.6, 2.8, 4];
 /** one new route per person every eight seconds of the world's time, at most so many in one tick; and how long someone stands before being served first */
 const NAV_PER_PERSON_SECOND = .125, NAV_LIMIT = 48, NAV_PATIENCE = 1.5;
 /** The building a fighter was striking when someone came at them. */
@@ -4709,14 +4710,16 @@ export class Game {
     let best:{x:number;z:number}|null=null,score=Infinity;
     // All entrance samples lie in this envelope. Read current footprints once
     // per call; each sample still checks the original exact collision predicate.
-    const extentX=b.w*.4+Math.max(u.r,.45)+1.6,extentZ=b.d*.4+Math.max(u.r,.45)+1.6;
+    // The last sections of a wall stand between their neighbours, a house or the water: their stakes are passed in from a few steps further off.
+    const margins=!attack&&b.build<1&&(b.type==='palisade'||b.type==='stonewall'||b.type==='gate')?WALL_REACH:DOOR_REACH,most=margins[margins.length-1];
+    const extentX=b.w*.4+Math.max(u.r,.45)+most,extentZ=b.d*.4+Math.max(u.r,.45)+most;
     const blockers=this.spotBlockers;blockers.length=0; // PERF2: one scratch array instead of a filtered copy of every building per call
     for(const other of nearbyStepBuildings(this,b.x,b.z,Math.max(extentX,extentZ)+u.r+.150001,this.navRevision))if(
       Math.abs(other.x-b.x)<=extentX+other.w*.4+u.r+.150001&&
       Math.abs(other.z-b.z)<=extentZ+other.d*.4+u.r+.150001)blockers.push(other);
     // A physically clear frontage can still fall in a coarse blocked cell.
     // Try the nearest ring first, then a little farther out when necessary.
-    for(const margin of [.8,1.2,1.6]) {
+    for(const margin of margins) {
     const w=b.w*0.4+Math.max(u.r,0.45)+margin,d=b.d*0.4+Math.max(u.r,0.45)+margin;
     for(let i=0;i<32;i++) {
       const a=i*Math.PI/16,sx=Math.sin(a),sz=Math.cos(a),r=Math.min(w/(Math.abs(sx)||1e-6),d/(Math.abs(sz)||1e-6));
@@ -4744,7 +4747,7 @@ export class Game {
     // Every sampled frontage is within this rectangle plus its 1m arrival
     // radius. Preserve the original pending-navigation rebuild before rejecting.
     if(this.state.walkDirty)this.rebuildWalk();
-    const reach=Math.max(u.r,.45)+2.600001;
+    const reach=Math.max(u.r,.45)+(b.build<1&&(b.type==='palisade'||b.type==='stonewall'||b.type==='gate')?5.000001:2.600001);
     if(this.approachCache.get(u)?.building!==b&&(Math.abs(u.x-b.x)>b.w*.4+reach||Math.abs(u.z-b.z)>b.d*.4+reach))return false;
     const entrance=this.interactionSpot(u,b);
     return !!entrance&&Math.hypot(u.x-entrance.x,u.z-entrance.z)<=1;
