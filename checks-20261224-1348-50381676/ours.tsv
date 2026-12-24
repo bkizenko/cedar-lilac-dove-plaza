@@ -1,0 +1,22 @@
+brewing-production.test.mjs	TIMEOUT
+charcoal-metalworking.test.mjs	FAILED
+charcoal-metalworking.test.mjs	learning the method elsewhere cannot strand an existing paid prototype or overwrite another owned tool
+charcoal-metalworking.test.mjs	native timber harvest becomes cooled charcoal, a paid physical copper prototype and worn productive farming tool
+charcoal-metalworking.test.mjs	paid prototype custody survives interruption, rejects forged fuel, and loses only held inputs on death
+crop1-fields.test.mjs	FAILED
+crop1-fields.test.mjs	second crop: default field crop spreads, cheap trial, prompts and the single-crop warning
+crop1-fields.test.mjs	timber frame: palisade sections feed build.lookout insight (daily), Auto asks for up to 3 sections, no age-0 barracks
+draft-cart.test.mjs	TIMEOUT
+era-building-native.test.mjs	FAILED
+era-building-native.test.mjs	native paid era rebuild physically carries cached inputs, reloads carrying, works and records durability without healing
+man2-manual.test.mjs	TIMEOUT
+raid-stay-and-outcome.test.mjs	FAILED
+raid-stay-and-outcome.test.mjs	raiders keep fighting the raided people after the buildings are gone, and leave only on order
+rulers-runtime.test.mjs	FAILED
+rulers-runtime.test.mjs	lane A: domestic pressure executor overthrows a house after sustained uprising, through heir(); counter saved; old saves untouched
+save1-stale-build-order.test.mjs	TIMEOUT
+unseen-moves.test.mjs	FAILED
+unseen-moves.test.mjs	a group sent into unexplored water all settle at the shore instead of contending for one cell
+v14-first-winter.test.mjs	TIMEOUT
+v18-first-winter.test.mjs	FAILED
+v18-first-winter.test.mjs	current V18 Normal default-conflict camp survives its first winter through ordinary commands and physical water delivery
