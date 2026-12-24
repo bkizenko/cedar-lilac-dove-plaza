@@ -64,13 +64,14 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
   const universe:Tgt[]=[...rootKeys.map(field=>({kind:'root' as const,field})),...unitFields.map(field=>({kind:'unit' as const,field})),...buildingFields.map(field=>({kind:'building' as const,field})),...tribeFields.map(field=>({kind:'tribe' as const,field}))];
   const strip=(t:Tgt)=>{if(t.kind==='root')plan.roots.set(t.field,emptyRoot(t.field));else plan[t.kind].set(t.field,'all');};
   const unstrip=(t:Tgt)=>{if(t.kind==='root')plan.roots.delete(t.field);else plan[t.kind].delete(t.field);};
-  const targets:SaveRepairTarget[]=[];
+  const targets:SaveRepairTarget[]=[];let whole:Tgt[]|null=null;
   try{
     for(const t of universe)strip(t);
     if(!probe(plan))return null;                                  // not satisfiable without touching protected (core) state: stay rejected
     // 1. minimal set of whole targets that must go (restore each one that is not needed).
     const needed:Tgt[]=[];
     for(const t of universe){unstrip(t);if(!probe(plan)){strip(t);needed.push(t);}}
+    whole=[...needed];
     // 2. refine each needed target to the individual records that must go (roots first, then per-entity fields).
     const sizeOf=(t:Tgt)=>t.kind==='root'?0:0;void sizeOf;
     for(const t of needed.filter(x=>x.kind==='root')){
@@ -117,11 +118,11 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
     }
     if(!probe(plan))return null;
   }catch(e){if((e as Error).message!=='budget')throw e;
-    // Budget spent: fall back to the coarse (whole-target) plan if it is still valid; otherwise leave the save rejected.
+    // Budget spent: drop the few lists the check needs gone, whole. Never everything optional: that would empty a village of its memory without a word.
     plan.roots.clear();plan.unit.clear();plan.building.clear();plan.tribe.clear();
-    for(const t of universe)strip(t);
+    if(!whole)return null;for(const t of whole)strip(t);
     calls=-1e9;if(!probe(plan))return null;
-    const entry:SaveRepairEntry={validator:name,time:typeof s.time==='number'?s.time:-1,targets:[{kind:'root',field:'(coarse: probe budget exhausted)',dropped:universe.length}],calls:0,ms:Date.now()-start,ok:true};
+    const entry:SaveRepairEntry={validator:name,time:typeof s.time==='number'?s.time:-1,targets:whole.map(t=>({kind:t.kind,field:t.field,dropped:1})),calls:0,ms:Date.now()-start,ok:true};
     applyPlan(s,plan);return entry;
   }
   applyPlan(s,plan);

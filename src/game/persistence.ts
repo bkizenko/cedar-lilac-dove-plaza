@@ -1235,8 +1235,15 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
-    if(!m)throw e;
+    // First the quick way: when a named part of the check refuses, only the records that part refuses are left out, together.
+    const named:Mend[]=[],blank=Game.prototype.blank(0) as any;let state=structuredClone(r.state),again:unknown=e;
+    for(let i=0;i<12&&again;i++){const reason=again instanceof SaveRejection?again.reason:'',fn=STATE_VALIDATORS.get(reason);
+      let entry:SaveRepairEntry|null=null;if(fn)try{entry=repairSnapshotState(state,reason,fn,blank);}catch{entry=null;}
+      if(!entry)break;for(const t of entry.targets)for(let n=0;n<t.dropped;n++)named.push({what:t.field.replace(/([A-Z])/g,' $1').toLowerCase(),reason});
+      try{validateGamePayload({...r,state});again=null;}catch(next){again=next;}
+    }
+    const m=again?mendState(state,blank,(state,trail)=>{validateGamePayload({...r,state},false,trail);}):{state,mends:[] as Mend[]};
+    if(!m)throw e;m.mends=[...named,...m.mends];
     lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
     return validateGamePayload({...r,state:m.state});
   }
