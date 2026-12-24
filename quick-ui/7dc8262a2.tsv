@@ -1,0 +1,8 @@
+typecheck	ok
+leader-screen.test.mjs	FAILED
+encounter-ui.test.mjs	FAILED
+leader-stance.test.mjs	ok	# pass 4
+people-rig.test.mjs	FAILED
+civ-theme.test.mjs	ok	# pass 7
+quick-deals.test.mjs	ok	# pass 4
+leader-dialogue.test.mjs	ok	# pass 4
