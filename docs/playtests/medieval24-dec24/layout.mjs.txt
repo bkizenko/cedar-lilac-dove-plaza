@@ -1,0 +1,103 @@
+import {chromium} from 'playwright';
+import {readFileSync,realpathSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {basename} from 'node:path';
+const root='.play/shipmed/',base='http://127.0.0.1:8163',prefix=process.argv[2]||'layout';
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,180))});
+ const button=name=>page.getByRole('button',{name,exact:true}).first();
+ const shot=async id=>{await page.mouse.move(427,82);await page.waitForTimeout(450);await page.screenshot({path:root+prefix+'-'+id+'.jpg',quality:87});};
+ const check=async selector=>page.evaluate(selector=>{
+  const els=[...document.querySelectorAll(selector)].filter(e=>e.offsetWidth),bad=[];
+  for(const el of els){
+   const nodes=[el,...el.querySelectorAll('button,input,.hw-cost,.hw-tile-name,.hw-tile-lock,strong,small')];
+   for(const e of nodes){
+    if(e.offsetWidth&&(e.scrollWidth-e.clientWidth>2||e.scrollHeight-e.clientHeight>2&&e.clientHeight>0&&getComputedStyle(e).overflowY==='hidden'))bad.push([e.className,e.innerText?.slice(0,60),e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]);
+   }
+  }
+  return {count:els.length,bad};
+ },selector);
+ assert.equal((await (await page.request.get(base+'/__hearthwild_health')).json()).release,basename(realpathSync(root+'stage-current')));
+ await page.addInitScript(save=>{localStorage.setItem('dawn-of-empire-v17',save);},readFileSync('.play/trade-dec24/late52.json','utf8'));
+ await page.goto(base+'/?start=1',{waitUntil:'domcontentloaded'});
+ await page.locator('[data-start=continue]').click({timeout:65000});
+ await button('Pause').click({timeout:75000});await page.waitForTimeout(1000);
+ page.setDefaultTimeout(6500);
+ for(const name of ['Dismiss hint','Hide the first steps guide'])if(await button(name).isVisible())await button(name).click();
+ await page.evaluate(()=>{
+  const e=window.__engine,g=e.game,h=g.campOf(0);
+  g.clearSelect();g.state.age=4;Object.assign(g.tribe(0),{age:4,wood:2000,stone:2000,iron:200,copper:200});
+  for(const [i,type] of ['henhouse','workshop','hearth','smithy'].entries()){
+   const b=g.makeBld(type,h.x+17+10*i,h.z-10,0);
+   if(!i)b.hen={hens:6,eggs:8,grow:0,fed:1,cull:0,night:-1};
+   g.state.buildings.push(b);
+  }
+  e.pushHud();
+ });
+ await page.waitForTimeout(700);
+ await button('Build').click();
+ assert.equal(await page.evaluate(()=>window.__engine.game.tribe(0).age),4);
+ const medieval={Industry:['Guild hall','Fulling mill','Blast forge'],Village:['Monastery','Inn'],Food:['Great barn'],Defense:['Bell tower','Armoury']};
+ for(const cat of Object.keys(medieval)){
+  const tab=page.getByRole('tab',{name:cat,exact:true}).first();await tab.click();
+  await page.waitForTimeout(420);
+  const tiles=page.locator('.hw-tiles .hw-tile');
+  const names=await tiles.evaluateAll(ts=>ts.map(t=>t.getAttribute('aria-label')));
+  console.log(cat,JSON.stringify(names),JSON.stringify(await check('.hw-tiles .hw-tile')));
+  assert.deepEqual((await check('.hw-tiles .hw-tile')).bad,[]);
+  const prior={Food:['Hen house','Saltworks','Raised granary'],Industry:['Wheelwright','Smithy','Bloomery yard','Mint',"Mason's yard",'Dye house','Weaving hall']};
+  for(const expected of [...(prior[cat]??[]),...medieval[cat]])assert.ok(names.includes(expected),expected);
+  for(const name of medieval[cat]){
+   const tile=tiles.nth(names.indexOf(name));
+   await tile.scrollIntoViewIfNeeded();
+   assert.ok(await tile.isEnabled(),name);
+   const result=await tile.evaluate(t=>{
+    const a=t.getBoundingClientRect(),b=t.closest('.hw-tiles').getBoundingClientRect(),c=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);
+    return {text:t.innerText,inside:a.top>=b.top-1&&a.bottom<=b.bottom+1&&t.contains(c)};
+   });
+   console.log('tile',name,JSON.stringify(result));assert.ok(result.inside,name);
+  }
+  await shot(cat);
+  const overlap=await page.locator('.hw-tray').evaluate(t=>{
+   const r=t.getBoundingClientRect();return [...document.querySelectorAll('.hw-rail,.hw-notes,.hw-mapdock,.hw-sel,.hw-speed,.hw-dock')].filter(e=>{
+    const b=e.getBoundingClientRect();return b.width&&b.height&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top;
+   }).map(e=>e.className);
+  });
+  console.log('overlap',overlap);assert.deepEqual(overlap,[]);
+  const tray=await page.locator('.hw-tray').evaluate(t=>{const a=t.getBoundingClientRect(),b=t.querySelector('.hw-tabs').getBoundingClientRect(),z=t.querySelector('.hw-tiles');return [a.top,b.top,z.scrollWidth-z.clientWidth,t.scrollTop,t.scrollHeight-t.clientHeight]});
+  console.log('tray',tray);assert.ok(tray[0]<=tray[1]&&tray.slice(2).every(n=>n<=1));
+ }
+ await page.keyboard.press('Escape');
+ for(const type of ['henhouse','workshop','hearth','smithy']){
+  await page.evaluate(type=>{const e=window.__engine,g=e.game;g.selectEntity(g.state.buildings.findLast(b=>b.team===0&&b.type===type));e.pushHud();},type);
+  await page.waitForTimeout(650);
+  console.log(type,JSON.stringify((await page.locator('.hw-sel').first().innerText()).slice(0,280)));
+  if(type==='henhouse')assert.match(await page.locator('.hw-sel').first().innerText(),/6 hens, 8 eggs/);
+  const row=page.locator('.hw-many').first();
+  if(await row.count()){
+   assert.equal(await row.locator('input').inputValue(),'1');
+   await row.scrollIntoViewIfNeeded();
+   await row.locator('button').nth(1).click();
+   assert.equal(await row.locator('input').inputValue(),'2');
+   await row.locator('input').fill('999');
+   const max=await row.locator('input').getAttribute('max');
+   assert.equal(await row.locator('input').inputValue(),max);
+   assert.equal(await row.locator('.hw-make').innerText(),'Make '+max);
+   await row.locator('input').press('Tab');
+   await row.scrollIntoViewIfNeeded();
+   assert.deepEqual((await check('.hw-many')).bad,[]);console.log(type,JSON.stringify(await check('.hw-many')),JSON.stringify(await check('.hw-recipe')));
+  }
+  await shot(type);
+  if(type==='smithy'){
+   await row.locator('input').fill('3');
+   await row.locator('.hw-make').click();
+   await page.waitForTimeout(400);
+   assert.equal(await row.locator('input').inputValue(),'1');
+   console.log('order',await page.evaluate(()=>window.__engine.game.state.batchOrders?.slice(-1)));
+  }
+ }
+ assert.deepEqual(errors,[]);console.log('errors',errors);
+}finally{await browser.close();}

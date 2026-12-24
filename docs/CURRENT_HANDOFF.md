@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Medieval live on 8126.** [Release checks and four tabs](playtests/medieval24-dec24/README.md). Release 2026-12-24T10-37-01-885Z from 8a1fbd5, same gameplay as d69869f. All 91 predecessor scripts and styles retained. Owner campaign and Lab untouched. Next trace V04 first hearth occupancy. C00 two-town and production cases remain open.
+
 **Dec 24 · C00 strict reload after controlled combat.** [Native grounding, work and weapon evidence](playtests/c00-engagement-dec24/README.md). The old fixtures used a protected civilian. Two scenarios with a reachable attacking raider now deliver 28 wood and 22.44 food after strictly saving and restoring the single spear in transit. Standing-service checks pass. The longer native run observed a real first frontier wave and stopped with 19 residents, one productive hall and an unpaid second hall plan. Repeated two-town and paid-production evidence remains open. No gameplay or deployment change.
 
 **Dec 24 · Report clearance in source.** [Seven desktop widths and V04 trials](playtests/window24-dec24/README.md). No collisions with the selected smithy and alerts. The 27 vs 24 card check remains stale. Both hearth trials rejected. Next inspect the first arrival and nearby demand at new kitchens before changing dispatch. 8126 stays on 005921e25.

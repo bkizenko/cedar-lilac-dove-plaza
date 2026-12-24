@@ -1,0 +1,123 @@
+TAP version 13
+# Subtest: rail width token fits its buttons plus padding
+ok 1 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 0.439709
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 2 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.165833
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 3 - rail starts below the top bar
+  ---
+  duration_ms: 0.07125
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 4 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.154375
+  type: 'test'
+  ...
+# Subtest: category controls stay above the scrolling tiles and quantities have room for digits and steppers
+ok 5 - category controls stay above the scrolling tiles and quantities have room for digits and steppers
+  ---
+  duration_ms: 0.236125
+  type: 'test'
+  ...
+# Subtest: desktop village reports leave room for the entire notification stack
+ok 6 - desktop village reports leave room for the entire notification stack
+  ---
+  duration_ms: 1.352625
+  type: 'test'
+  ...
+# (node:63775) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the chronicle links observed sites, player deeds and live decisions without mutating a save
+ok 7 - the chronicle links observed sites, player deeds and live decisions without mutating a save
+  ---
+  duration_ms: 1.277917
+  type: 'test'
+  ...
+# Subtest: routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+ok 8 - routine discoveries, including inaccessible sites, and ordinary deeds stay available only in the journal
+  ---
+  duration_ms: 0.263917
+  type: 'test'
+  ...
+# Subtest: an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+ok 9 - an urgent deadline preempts a milestone and simultaneous reports do not become a backlog
+  ---
+  duration_ms: 0.1735
+  type: 'test'
+  ...
+# Subtest: milestones use visible wall time, never sim speed, and missed ones do not replay
+ok 10 - milestones use visible wall time, never sim speed, and missed ones do not replay
+  ---
+  duration_ms: 0.1105
+  type: 'test'
+  ...
+# Subtest: closed panels consume background milestones, but live decisions wait for a visible slot
+ok 11 - closed panels consume background milestones, but live decisions wait for a visible slot
+  ---
+  duration_ms: 0.140208
+  type: 'test'
+  ...
+# Subtest: loading, reloading, rewinding and expired reports do not reannounce history
+ok 12 - loading, reloading, rewinding and expired reports do not reannounce history
+  ---
+  duration_ms: 0.067375
+  type: 'test'
+  ...
+# Subtest: the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+ok 13 - the trade route offer displays recurring costs, speed bonus and both choices away from the priority stack
+  ---
+  duration_ms: 262.054583
+  type: 'test'
+  ...
+# (node:63776) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+ok 14 - BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+  ---
+  duration_ms: 0.653166
+  type: 'test'
+  ...
+# Subtest: BT9-5: the year review sits in the handle dock, with exactly one dismiss
+ok 15 - BT9-5: the year review sits in the handle dock, with exactly one dismiss
+  ---
+  duration_ms: 0.212084
+  type: 'test'
+  ...
+# Subtest: BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+ok 16 - BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+  ---
+  duration_ms: 0.158042
+  type: 'test'
+  ...
+# Subtest: BT9-1: thirsty chip as soon as water is low; critical card names water
+ok 17 - BT9-1: thirsty chip as soon as water is low; critical card names water
+  ---
+  duration_ms: 1350.901708
+  type: 'test'
+  ...
+# Subtest: BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+ok 18 - BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+  ---
+  duration_ms: 2467.646917
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6770.010041
+exit 0

@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Medieval release](docs/playtests/medieval24-dec24/README.md) Live on 8126 from 8a1fbd5. Eight new buildings, revised master requirements and the hut and report fixes. 84 release and 18 layout checks passed. Next V04 trace distant cooks until arrival and check when local deliveries need their hearth.
+
 [Dec 24 · Reports and hearth trials](docs/playtests/window24-dec24/README.md) Seven desktop widths clear. Both central hearth trials withdrawn. Next trace the first incoming order at a new hearth, which can block local food deliveries while a distant cook walks.
 
 [Dec 24 · V04 hut foundations](docs/playtests/fire24-dec24/README.md) Auto checks the full site bill. Unpaid huts fell from 215 to zero in three ten-town starts. Five hunger deaths each way, including one extra on 7. Next trace the time between deliveries when the capital can pay for a hearth.
