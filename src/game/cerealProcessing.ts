@@ -468,7 +468,7 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false,
   const millReady=sites.some(b=>['grindingStone','watermill','windmill'].includes(b.type));
   // A hearth can hand-grind and bake, but direct cooking is the quicker first meal.
   const hearthOnly=!millReady&&dedicatedOvens.length===0;
-  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(emergency||hearthOnly||!canGrind&&!canBake)&&(emergency||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
+  if(kitchenOpen&&assignedGrainJobs<grainLimit&&(emergency||starvingWithRaw||hearthOnly||!canGrind&&!canBake)&&(emergency||starvingWithRaw||!grainJobs.some(p=>p.recipe==='cookPorridge')))recipes.push('cookPorridge');
   // Keep a single working batch at a dedicated mill even when the oven
   // is waiting for fuel. Avoid milling the whole harvest into perishable flour.
   if(canGrind&&(!emergency||canBake||millReady)&&futureFlour<flourTarget)recipes.push(...grinding.filter(recipe=>

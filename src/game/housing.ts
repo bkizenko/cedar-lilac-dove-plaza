@@ -1,3 +1,4 @@
+import {mayLeave} from './autoWorth';
 import {campBuildingIssue} from './stoneStages';
 import {eraUpgradeIssue,planEraChange,ensureBuildingFabric,eraUpgradeCommitIssue,commitEraUpgrade,fabricStrength,supportsEraUpgrade,ERA_UPGRADE_RULES,type EraUpgradeMode} from './buildingFabric';
 import type {ExtensionSide} from './extensionFootprints';
@@ -53,7 +54,7 @@ export function housingMaterialIssue(g: Game, team: number, quote = housingQuote
 /** Same pure admission before actor allocation and again at physical payment. */
 export function housingFundingIssue(g:Game,team:number,quote=housingQuote()){
  const material=housingMaterialIssue(g,team,quote);if(material||team===0)return material;
- const t=g.tribe(team);return t.wood-quote.wood<HOUSING_RULES.npcTimberReserve||t.stone-quote.stone<HOUSING_RULES.npcStoneReserve||reserveSeconds(g,team)<HOUSING_RULES.npcMealReserveSeconds?'Housing preserves the community meal and working-material reserves':null;
+ const t=g.tribe(team);return t.wood-quote.wood<HOUSING_RULES.npcTimberReserve||t.stone-quote.stone<HOUSING_RULES.npcStoneReserve||!mayLeave(g,team,HOUSING_RULES.npcMealReserveSeconds,1,60)?'Housing preserves the community meal and working-material reserves':null;
 }
 function adult(g: Game, u: Unit) {
   return (

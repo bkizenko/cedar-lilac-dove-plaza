@@ -13,7 +13,8 @@ import {yearSecondsOf,simulationDaySeconds} from '../calendarPacing';
 import {plotArea,expansionCost,validPlot} from '../plots';
 import {habitatAt,soilQuality} from '../ecology';
 import {siteReachable} from '../settlements/siteReach';
-import {abandonedFieldSpots,autoFieldRules,FIELD_SITE_RULES} from '../sitePreparation';
+import {abandonedFieldSpots,FIELD_SITE_RULES} from '../sitePreparation';
+import {sharedAuto} from '../autoScope';
 import {isRivalTeam} from '../factions';
 import {isStoneCamp} from '../stoneStages';
 import {rivalCanInvest} from '../rivalDevelopment';
@@ -342,7 +343,7 @@ function blockFertility(g:Game,x:number,z:number,w:number,d:number){let s=0;for(
  * the plots of field still wanted; one call adds at most one field or one row. Returns the plots added (0 when nothing could be done). */
 export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
  if(deficit<=0||!g.tribe(team)?.alive)return 0;
- const base=BUILDINGS.farm,fields=fieldsOf(g,team),t=g.tribe(team),auto=team===0&&autoFieldRules(g),avoid=auto?abandonedFieldSpots(g):[];
+ const base=BUILDINGS.farm,fields=fieldsOf(g,team),t=g.tribe(team),auto=sharedAuto(g,team),avoid=auto?abandonedFieldSpots(g):[];
  const rings=ringsOf(g,team);
  const clearOfRing=(x:number,z:number,w:number,d:number)=>!rings.some(plan=>plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<w/2+RING_CELL/2+3&&Math.abs(c.z-z)<d/2+RING_CELL/2+3));
  // 1. stretch a standing field by one row, the stretch that best matches what is still wanted
@@ -381,7 +382,7 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
  const seeds=t.seeds||0;
  for(let k=Math.max(1,Math.min(R.fieldSide,Math.floor(Math.sqrt(deficit+1))));k>=1;k--){
   const w=base.w*k,d=base.d*k,size={w,d};
-  if(team===0&&seeds<(buildingCost('farm',g,team,size).seeds||0))continue;
+  if((team===0||auto)&&seeds<(buildingCost('farm',g,team,size).seeds||0))continue;
   const cands:{x:number;z:number;v:number}[]=[];
   const consider=(x:number,z:number,bonus:number)=>{
    if(avoid.some(a=>Math.hypot(a.x-x,a.z-z)<FIELD_SITE_RULES.avoidMetres)||!clearOfRing(x,z,w,d))return;
@@ -411,7 +412,7 @@ export function layFieldBlock(g:Game,team:number,hall:P,deficit:number):number{
   if(build())return k*k;
   cands.length=0;
   {
-   const reach=isRivalTeam(team)?68:auto&&g.popNow(0)>=30?80:52;
+   const reach=auto&&g.popNow(team)>=30?80:isRivalTeam(team)?68:52;
    for(let r=R.fieldStandoff+w/2;r<=reach;r+=4)for(let i=0;i<16;i++){const a=i*Math.PI/8+(r%8?Math.PI/16:0);consider(Math.round((hall.x+Math.cos(a)*r)/2)*2,Math.round((hall.z+Math.sin(a)*r)/2)*2,0);}
   }
   if(build())return k*k;
@@ -488,7 +489,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  reviewTowns(g,team,ts,(at,town,danger)=>review(at,town,danger,true,{...a.facts,threat:danger.level}));
  // Rival fields: the same need the report shows, laid as blocks. The player's field timing stays with planPlayerFoodField (seed, season), which lays blocks through layFieldBlock.
  // Feeding is not left to the agenda's competition: like the roll it replaces (farms < foodFields), a rival lays field whenever its fields fall short of its need.
- if(isRivalTeam(team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
+ if(isRivalTeam(team)&&!sharedAuto(g,team)&&a.facts.fieldArea+.5<a.facts.fieldNeed&&fieldAllowed(g,team))layFieldBlock(g,team,hall,a.facts.fieldNeed-a.facts.fieldArea);
  return agenda;
 }
 /** The other towns: each remembers its own raids and draws its own line, with its own people. Bread and beds are judged for the whole society, whose stores it shares. */

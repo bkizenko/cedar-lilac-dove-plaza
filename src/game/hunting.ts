@@ -1,3 +1,5 @@
+import {sharedAuto} from './autoScope';
+import {seenNow} from './autoKnown';
 import {markFatal} from './losses';
 import {faunaHooks} from './faunaHooks';
 import {animalProcessingEnabled,harvestAnimalMaterials} from './production';
@@ -16,6 +18,8 @@ import {FAUNA,FAUNA_IDS,isFaunaId,faunaIvory,type FaunaId} from "./fauna";
 import {noteWildlifeLoss} from './population';
 import {yearScaleOf} from './calendarPacing';
 
+/** How far from home another people follows game: as far as the player's hands go for it where the shared Auto runs. */
+export const huntingRange=(g:Game,team:number)=>sharedAuto(g,team)?160:75;
 export type Carcass = { meat: number; diedAt: number; hides?:number; bones?:number;ivory?:number;prepared?:true;preparationWork?:number;skinningWork?:number };
 /** Tunable game work seconds, not a historical time measurement. */
 export const CARCASS_PROCESSING_RULES={gutSeconds:2,skinSeconds:3} as const;
@@ -199,7 +203,7 @@ export function workerHuntAI(g: Game, u: Unit, dt: number): boolean {
     u.order = "return"; u.workReason = "Carrying the hunting catch home";
     return true;
   }
-  const observed=c.hp>0?(u.team===0?g.visibleAt(c.x,c.z):Math.hypot(c.x-u.x,c.z-u.z)<=HUNTING_TRACKING_RULES.localSightMeters)&&huntingSightClear(g,{x:u.x,y:u.y+1.2,z:u.z},{x:c.x,y:c.y+.4,z:c.z}):g.exploredAt(c.x,c.z)||u.team!==0;
+  const observed=c.hp>0?(u.team===0?g.visibleAt(c.x,c.z):Math.hypot(c.x-u.x,c.z-u.z)<=HUNTING_TRACKING_RULES.localSightMeters||sharedAuto(g,u.team)&&seenNow(g,u.team,c.x,c.z))&&huntingSightClear(g,{x:u.x,y:u.y+1.2,z:u.z},{x:c.x,y:c.y+.4,z:c.z}):g.exploredAt(c.x,c.z)||u.team!==0;
   if(c.hp>0&&observed)u.huntTrail={animal:c.id,x:c.x,z:c.z,seenAt:g.state.time,expiresAt:g.state.time+HUNTING_TRACKING_RULES.memorySeconds};
   if(!observed){
     const trail=u.huntTrail;
@@ -211,7 +215,7 @@ export function workerHuntAI(g: Game, u: Unit, dt: number): boolean {
     const spot=g.nearestWalk(u,trail.x+(trail.searchStartedAt!==undefined?Math.sin(a)*HUNTING_TRACKING_RULES.searchRadiusMeters:0),trail.z+(trail.searchStartedAt!==undefined?Math.cos(a)*HUNTING_TRACKING_RULES.searchRadiusMeters:0));
     u.tx=spot.x;u.tz=spot.z;u.workReason='Tracking last-seen prey';g.steer(u,dt);return true;
   }
-  if (u.team !== 0 && Math.hypot(c.x - g.campOf(u.team).x, c.z - g.campOf(u.team).z) > 75) {
+  if (u.team !== 0 && Math.hypot(c.x - g.campOf(u.team).x, c.z - g.campOf(u.team).z) > huntingRange(g,u.team)) {
     finishTask(g, u, "Herd beyond safe gathering range — returning to local work");
     return true;
   }

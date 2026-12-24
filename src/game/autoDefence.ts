@@ -1,4 +1,5 @@
 import {collectedWaterDemand,emergencyWaterHand,SURVIVAL_RULES} from './survivalNeeds';
+import {sharedAuto} from './autoScope';
 import {peacefulFrontierVisitor} from './frontierRaids';
 import {governsItself,warUnderWay} from './warLead';
 import {strategyOf} from './strategy/state';
@@ -25,7 +26,10 @@ import {withdrawingRaider} from './demobilization';
 import {callVillageDefense,DEFENSE_RULES} from './defense';
 import {campaignsAgainst,invasionTuning} from './rivalInvasion';
 import {peaceOfferIssue,ceasefireEligible} from './peace';
-import {knownSettlement,tradeCarrier} from './barter';
+import {knownSettlement,knownSettlementSite,tradeCarrier} from './barter';
+import {seenNow} from './autoKnown';
+import {seasonSafe} from './autoWorth';
+import {raidPressure} from './mind/danger';
 import {isRivalTeam} from './factions';
 import {yearSecondsOf} from './calendarPacing';
 import {queueStandDown} from './demobilization';
@@ -39,7 +43,6 @@ import {PRACTICE_BUILDER_RULES,countMaterialWorker} from './autoLabour';
 import {skillsEnabled} from './skillRuntime';
 import {registerPracticeBuilderPicker,type CrewCount} from './practiceBuilderRegistry';
 import type {Unit} from './types';
-import {sharedRoutes} from './entrances';
 import {orderConstruction} from './construction';
 import {pendingSitePreparation} from './sitePreparation';
 import {territoryHall} from './settlements/hearthCap';
@@ -50,8 +53,8 @@ export const AUTO_DEFENCE_RULES={reviewSeconds:10,starterAdults:4,/** share of t
  peaceSeconds:150,ceasefireSeconds:420,standDownSeconds:600,/** AUTO4 (BT7-4): a guard stays up this long after it first looks surplus before anyone is stood down (it flipped 8 -> 0 -> 8 every few hundred seconds) */standDownHold:900,/** PLAY1: window over which the largest recent guard request keeps a standing guard up */standHoldWindow:2400,/** AUTO4: the method that lets a society raise a hall wider than 6 m (timber frame); learnt by building a palisade, then a paid trial */lookoutMethod:'build.lookout',/** CROP1 (BT8-4): palisade sections Auto raises while practising toward timber frame (each finished section feeds the method's insight, see methods timberPractice) */lookoutSections:3,/** AUTO6: more sections, one at a time, while the practice builder is still short of the mastery timber frame asks for (a section is 6 logs and 12 s of building: the cheapest real practice there is) */practiceSections:7,/** AUTO6: practice sections wait for a village this big with this much ready food (ten sections at t1200 cost a pop-11 village its harvest hands) */practiceAdults:14,practiceReserve:480,/** AUTO6: and only with beds to spare and logs in hand (a cheap section placed first starved the hut of its logs) */practiceSpareBeds:3,practiceWood:60,/** CROP1: armed hands with no threat about hunt for the village while the larder is under this many seconds */labourReserve:2400,drillReserve:1400,maxDrill:2} as const;
 const R=AUTO_DEFENCE_RULES;
 type Clock={intercepts:Map<Unit,Unit>;guardWant:{t:number;n:number}[];review:number;craft:Map<number,number>;alarm:number;quiet:number;surplusSince:number;trial:number;peace:Map<number,number>;ceasefire:Map<number,number>};
-const clocks=new WeakMap<Game['state'],Clock>();
-const clock=(g:Game):Clock=>{let c=clocks.get(g.state);if(!c){c={intercepts:new Map(),guardWant:[],review:-Infinity,craft:new Map(),alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};clocks.set(g.state,c);}return c;};
+const clocks=new WeakMap<Game['state'],Map<number,Clock>>();
+const clock=(g:Game,team=0):Clock=>{let m=clocks.get(g.state);if(!m)clocks.set(g.state,m=new Map());let c=m.get(team);if(!c){c={intercepts:new Map(),guardWant:[],review:-Infinity,craft:new Map(),alarm:-Infinity,quiet:0,surplusSince:-Infinity,trial:-Infinity,peace:new Map(),ceasefire:new Map()};m.set(team,c);}return c;};
 const armed=(u:{militia?:boolean;type:string})=>!!u.militia||!['worker','leader'].includes(u.type);
 const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp>0&&!u.prisoner&&!isDependent(g,u)&&u.type!=='leader');
 
@@ -60,11 +63,11 @@ const adultsOf=(g:Game,team:number)=>g.state.units.filter(u=>u.team===team&&u.hp
 type RaidContact={foe:Unit;centre:{x:number;z:number};distance:number};
 function localRaiders(g:Game,team:number){
  const contacts:RaidContact[]=[];
- if(team!==0||g.state.conflict==='quiet')return contacts;
+ if(team!==0&&!sharedAuto(g,team)||g.state.conflict==='quiet')return contacts;
  let centres:{x:number;z:number}[]|undefined;
  for(const foe of g.state.units){
   if(foe.team!==3||withdrawingRaider(foe)||(foe.seaRaid?.plan?.intent==='scout'&&foe.order!=='attack'&&foe.order!=='attackmove')||peacefulFrontierVisitor(foe)||foe.hp<=0||foe.homeCamp!==undefined||foe.campSupport||foe.prisoner||foe.shelterId||foe.boat||foe.seaRaidReturn||
-   foe.contactSurrender||foe.repatriating||foe.envoy||foe.visit||!g.isFoe(team,foe.team)||!g.visibleAt(foe.x,foe.z))continue;
+   foe.contactSurrender||foe.repatriating||foe.envoy||foe.visit||!g.isFoe(team,foe.team)||!seenNow(g,team,foe.x,foe.z))continue;
   if(!centres){centres=g.state.buildings.filter(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b));if(!centres.length)centres=[g.campOf(team)];}
   let centre=centres[0],distance=Infinity;
   for(const h of centres){const d=Math.hypot(foe.x-h.x,foe.z-h.z);if(d<distance){distance=d;centre=h;}}
@@ -73,7 +76,7 @@ function localRaiders(g:Game,team:number){
  return contacts.sort((a,b)=>a.distance-b.distance);
 }
 const freeDefender=(u:Unit)=>!u.demobilizing&&!u.conflictIntent&&u.pillage<0&&!u.attackDestination&&u.massRaidTarget===undefined&&!u.stationOnArrival&&!u.jobLock&&!u.emergency&&!u.recalled&&!u.escortId&&!hasTaskCommitment(u);
-function intercept(g:Game,c:Clock,contacts:RaidContact[]){
+function intercept(g:Game,c:Clock,contacts:RaidContact[],team=0){
  // Recheck our own orders each second. A manual attack sets pillage, even on
  // the same target. Never cancel a new order or chase a fleeing party into fog.
  const leash=DEFENSE_RULES.localMobilizationMetres;
@@ -81,14 +84,14 @@ function intercept(g:Game,c:Clock,contacts:RaidContact[]){
  const nearby=(u:Unit,r:RaidContact)=>Math.hypot(u.x-r.centre.x,u.z-r.centre.z)<=leash;
  for(const [u,foe] of c.intercepts){
   if(u.hp>0&&u.order==='attack'&&u.target===foe&&freeDefender(u)){
-   if(local.some(r=>r.foe===foe)&&foe.hp>0&&!foe.prisoner&&!foe.boat&&g.isFoe(u.team,foe.team)&&g.visibleAt(foe.x,foe.z)&&g.workBoard.connected(g,u.x,u.z,foe.x,foe.z)&&(u.standingGuard||Math.hypot(u.x-foe.x,u.z-foe.z)<140))continue;
+   if(local.some(r=>r.foe===foe)&&foe.hp>0&&!foe.prisoner&&!foe.boat&&g.isFoe(u.team,foe.team)&&seenNow(g,u.team,foe.x,foe.z)&&g.workBoard.connected(g,u.x,u.z,foe.x,foe.z)&&(u.standingGuard||Math.hypot(u.x-foe.x,u.z-foe.z)<140))continue;
    u.target=null;u.order='hold';u.workReason='Guarding the village';g.invalidateRoute(u);
   }
   c.intercepts.delete(u);
  }
  if(!local.length)return;
  for(const guard of g.state.units){
-  if(guard.team!==0||guard.hp<=0||guard.hp<guard.maxHp*DEFENSE_RULES.healthyFraction||!armed(guard)||guard.type==='leader'||isDependent(g,guard)||
+  if(guard.team!==team||guard.hp<=0||guard.hp<guard.maxHp*DEFENSE_RULES.healthyFraction||!armed(guard)||guard.type==='leader'||isDependent(g,guard)||
    guard.standingGuard||dutyOf(g,guard)||guard.job||guard.foodRole||guard.target||!freeDefender(guard)||!availableToPlanner(guard)||guard.order==='gather')continue;
   const raid=local.find(r=>nearby(guard,r)&&g.workBoard.connected(g,guard.x,guard.z,r.foe.x,r.foe.z));
   if(!raid)continue;
@@ -113,7 +116,7 @@ export function defenceThreat(g:Game,team=0,contacts=localRaiders(g,team)):Defen
    if(nearest<=R.alarmMeters)level=3;}
  }
  const foes:number[]=[];
- for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive&&g.isFoe(team,t.id)&&knownSettlement(g,t.id)){foes.push(t.id);level=Math.max(level,1) as 0|1|2|3;host=Math.max(host,Math.ceil(adultsOf(g,t.id).length*T.force));}
+ for(const t of g.state.tribes)if(isRivalTeam(t.id)&&t.alive&&g.isFoe(team,t.id)&&!!knownSettlementSite(g,t.id,team)){foes.push(t.id);level=Math.max(level,1) as 0|1|2|3;host=Math.max(host,Math.ceil(adultsOf(g,t.id).length*T.force));}
  if(contacts.length){
   host=Math.max(host,contacts.length);nearest=Math.min(nearest,contacts[0].distance);
   level=contacts[0].distance<=DEFENSE_RULES.localMobilizationMetres?3:Math.max(level,2) as 2|3;
@@ -145,16 +148,16 @@ export function barracksRaisable(g:Game,team:number):boolean{
  return spanCapacity(g,team).metres/clearSpan(BUILDINGS.barracks)>=FORCES.structure.strained;
 }
 /** AUTO6: extra palisade sections wanted as building practice: while the best-suited builder is under the mastery build.lookout needs. Shared-routes worlds with Auto work on. */
-const practiceSectionsWanted=(g:Game)=>{const pb=pickPracticeBuilder(g),d=methodDef(R.lookoutMethod);return pb&&d&&personMastery(g,pb,d.skill)<d.minMastery&&adultsOf(g,0).length>=R.practiceAdults&&reserveSeconds(g,0)>=R.practiceReserve&&g.popCap(0)-g.popNow(0)>R.practiceSpareBeds&&(g.tribe(0).wood||0)>=R.practiceWood?R.practiceSections:0;};
+const practiceSectionsWanted=(g:Game,team=0)=>{const pb=pickPracticeBuilder(g,undefined,team),d=methodDef(R.lookoutMethod);return pb&&d&&personMastery(g,pb,d.skill)<d.minMastery&&adultsOf(g,team).length>=R.practiceAdults&&reserveSeconds(g,team)>=R.practiceReserve&&g.popCap(team)-g.popNow(team)>R.practiceSpareBeds&&(g.tribe(0).wood||0)>=R.practiceWood?R.practiceSections:0;};
 /** HOUSE1 (BT12-5): AUTO7's unpaidTowerOk only ever ran for a tower this list had already named, and the list still waited for the whole 50 stone, so a village that never held 50 stone (it sat at 5-82 with one far quarry)
  * never laid one out. A shared-routes Auto village now names the tower once an outcrop is known to dig; the open site raises the stone floor. */
-const towerUnpaidOk=(g:Game,team:number)=>team===0&&g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true&&!!nearestOutcrop(g,0,STONE_SUPPLY_RULES.farRange,undefined,true);
+const towerUnpaidOk=(g:Game,team:number)=>sharedAuto(g,team)&&!!nearestOutcrop(g,team,STONE_SUPPLY_RULES.farRange,undefined,true);
 /** Buildings defence wants, most useful first. Read by autoGrowthWants so the one open-site/affordability rule covers them too. */
 export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
- const out:BldType[]=[];if(team!==0)return out;
+ const out:BldType[]=[];if(team!==0&&!sharedAuto(g,team))return out;
  const A=adultsOf(g,team).length;
  // HOUSE2 (BT13-3): a village of 7-8 adults never got a tower (the whole list waited for 8 adults and the tower for 14). A shared-routes Auto village names its first watchtower from 6 adults once guarding is due; the barracks keeps its 8.
- const flowAuto=g.state.worldOptions?.flowFieldVersion===1&&g.state.autoWorkEnabled===true;
+ const flowAuto=sharedAuto(g,team);
  if(A<(flowAuto?R.minAdults:R.barracksAdults))return out;
  const threat=defenceThreat(g,team),T=invasionTuning(g);
  if(threat.level===0&&!(T.enabled&&g.state.time>=T.first*R.guardFromShare))return out;
@@ -162,7 +165,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
  if(A>=R.barracksAdults&&!count(g,team,'barracks')&&BUILDINGS.barracks.age<=age){
   if(barracksRaisable(g,team))out.push('barracks');
   // AUTO4: not yet. A palisade section (6 wood, age 0) is the real evidence 'build.lookout' (timber frame) asks for; tickAutoDefence starts the trial.
-  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections+practiceSectionsWanted(g)&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
+  else if(methodsOn(g)&&teamTracked(g,team)&&!methodWorking(g,team,R.lookoutMethod)&&count(g,team,'palisade')<R.lookoutSections+practiceSectionsWanted(g,team)&&!g.state.buildings.some(b=>b.team===team&&b.type==='palisade'&&b.hp>0&&!g.finished(b)))out.push('palisade');
  }
  const towers=count(g,team,'watchtower'),wantTowers=Math.min(R.maxTowers,Math.max(flowAuto?1:0,threat.level>=2?1+Math.floor(A/10):Math.floor(A/R.towerAdults)));
  if(towers<wantTowers&&BUILDINGS.watchtower.age<=age&&((t.stone||0)>=BUILDINGS.watchtower.stone||towerUnpaidOk(g,team))&&!g.state.buildings.some(b=>b.team===team&&b.type==='watchtower'&&b.hp>0&&!g.finished(b)))out.push('watchtower');
@@ -173,7 +176,7 @@ export function autoDefenceBuildWants(g:Game,team=0):BldType[]{
 const spareHand=(g:Game,u:Unit)=>u.type==='worker'&&!u.militia&&!isDependent(g,u)&&!u.haulage&&u.enslavedFrom===undefined&&
  u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&u.job!=='food'&&!u.foodRole&&!u.target&&freeDefender(u)&&availableToPlanner(u);
 function craftWeapons(g:Game,team:number,want:number,urgent:boolean){
- const c=clock(g);if(g.state.time<(c.craft.get(team)??-Infinity))return;
+ const c=clock(g,team);if(g.state.time<(c.craft.get(team)??-Infinity))return;
  const t=g.tribe(team),have=armedNow(g,team)+weaponStockTotal(g,team),making=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.weaponWork).length;
  const queued=team===0?g.state.equipmentOrders?.filter(o=>o.kind==='spear'||o.kind==='bow'||o.kind==='blade').length??0:0;
  if(have+making+queued>=want||making>=(urgent?2:1))return;
@@ -207,7 +210,7 @@ function drill(g:Game,team:number){
 }
 /** Diplomacy first: a ceasefire with a neighbour that has begun to eye the village (rivalInvasion vetoes a campaign while a signed peace holds), peace for any who are at war with us. */
 function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
- const c=clock(g);
+ const c=clock(g,team);
  const sendPeace=(id:number)=>{
   const carrier=tradeCarrier(g,true);
   return !!carrier&&g.sendDelegation(id,'peace',carrier,'whitePeace');
@@ -234,7 +237,7 @@ function diplomacy(g:Game,team:number,threat:DefenceThreat,defenders:number){
 /** AUTO4 (BT7-1): with a barracks wanted but its roof beyond reach, practise toward timber frame by the normal route (a palisade section gives the evidence, daily skill
  * practice the insight) and, once the method offers a paid trial, run it. No research yield; the trial costs real wood and stone and can fail. */
 function pursueTimberFrame(g:Game,team:number,threat:DefenceThreat){
- const c=clock(g);if(g.state.time<c.trial||!methodsOn(g)||!teamTracked(g,team)||methodWorking(g,team,R.lookoutMethod)||barracksRaisable(g,team))return;
+ const c=clock(g,team);if(g.state.time<c.trial||!methodsOn(g)||!teamTracked(g,team)||methodWorking(g,team,R.lookoutMethod)||barracksRaisable(g,team))return;
  if(adultsOf(g,team).length<R.barracksAdults||threat.level===0&&g.state.time<invasionTuning(g).first*R.guardFromShare)return;
  if(methodTrialIssue(g,team,R.lookoutMethod)!==null)return;
  c.trial=g.state.time+60;beginMethodTrial(g,team,R.lookoutMethod);
@@ -262,11 +265,25 @@ function labourMilitia(g:Game,team:number,threat:DefenceThreat,want:number){
 }
 /** Once per second from the main step (like planAutoGrowth); reviews every few seconds. Team 0 with Auto work on only. */
 export function tickAutoDefence(g:Game,team=0){
- if(team!==0||(g.state.autoWorkEnabled!==true&&g.state.advisors?.military!=='auto')||g.state.ended||!g.tribe(team)?.alive||!g.started)return false;
- const c=clock(g),contacts=localRaiders(g,team);
- if(g.state.time<c.review){if(contacts.length||c.intercepts.size)intercept(g,c,contacts);return false;}
+ if((team===0?g.state.autoWorkEnabled!==true&&g.state.advisors?.military!=='auto':!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive||!g.started)return false;
+ const c=clock(g,team),contacts=localRaiders(g,team);
+ if(g.state.time<c.review){if(contacts.length||c.intercepts.size)intercept(g,c,contacts,team);return false;}
  c.review=g.state.time+R.reviewSeconds;
  const threat=defenceThreat(g,team,contacts),want=Math.max(wantedArmed(g,team,threat),standingGuardTarget(g,team)),have=armedNow(g,team);
+ // Between raids a village that is fed lays in spears and bows, so that whoever is home when the horn sounds has something better than a hoe to take up.
+ const pressure=raidPressure(g),A=adultsOf(g,team).length;
+ if(pressure>0&&A>=R.minAdults&&seasonSafe(g,team,450))craftWeapons(g,team,Math.max(want,Math.ceil(A*Math.min(.6,.25*pressure))),false);
+ // Another people's standing force, its peace and its wars are its ruler's (rivalOperations.ts, strategy). What every village does alike: arm against a host that is coming,
+ // meet raiders, sound the alarm, and let its best hand learn to build.
+ if(team!==0){
+  if(threat.level>=2&&want>0){craftWeapons(g,team,want,true);armAdults(g,team,want);}
+  intercept(g,c,contacts,team);if(seasonSafe(g,team,180))pursueTimberFrame(g,team,threat);routeConstruction(g,team);
+  if(threat.level===3&&g.state.time>=c.alarm){c.alarm=g.state.time+R.alarmSeconds;
+   for(const hall of g.state.buildings){if(hall.type!=='townhall'||hall.team!==team||hall.hp<=0||!g.finished(hall))continue;
+    const foes=g.state.units.filter(u=>u.hp>0&&!u.prisoner&&u.type!=='worker'&&g.isFoe(team,u.team)&&Math.hypot(u.x-hall.x,u.z-hall.z)<R.alarmMeters&&seenNow(g,team,u.x,u.z));
+    if(foes.length)callVillageDefense(g,hall,foes,false,team);}}
+  return true;
+ }
  const stock=g.tribe(team).survival;
  const waterEmergency=g.state.autoWorkEnabled===true&&g.state.survivalVersion===1&&!!stock&&
   stock.waterLiters<collectedWaterDemand(g,team)*SURVIVAL_RULES.waterWarningSeconds;
@@ -276,7 +293,7 @@ export function tickAutoDefence(g:Game,team=0){
   if(hall){const guards=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.militia&&dutyOf(g,u));
    if(guards.length<Math.min(want,Math.max(1,Math.ceil(adultsOf(g,team).length*.12)))){const w=g.state.units.find(u=>u.team===team&&u.hp>0&&u.militia&&!u.selected&&!u.jobLock&&!u.huntOnly&&['idle','hold'].includes(u.order)&&!dutyOf(g,u)&&freeDefender(u)&&!u.expedition);if(w)assignGuardDuty(g,w.id,'post',hall.x,hall.z);}}
  }
- intercept(g,c,contacts);
+ intercept(g,c,contacts,team);
  const reserve=reserveSeconds(g,team);
  // In a food crisis, release spare hands before the hunting planner locks
  // them to hunting. Keep permanent guards, active defenders and player orders.
@@ -324,14 +341,15 @@ export function tickAutoDefence(g:Game,team=0){
 }
 
 // AUTO6: the practice builder for timber frame (see autoLabour.ts PRACTICE_BUILDER_RULES). The pick is sticky (kept while still eligible) so the practice is not split between two near-equal hands.
-const practiceIds=new WeakMap<Game['state'],number>();
-function pickPracticeBuilder(g:Game,crew?:CrewCount):Unit|null{
- if(g.state.autoWorkEnabled!==true||!sharedRoutes(g)||!methodsOn(g)||!teamTracked(g,0)||methodWorking(g,0,PRACTICE_BUILDER_RULES.method))return null;
+const practiceIds=new WeakMap<Game['state'],Map<number,number>>();
+function pickPracticeBuilder(g:Game,crew?:CrewCount,team=0):Unit|null{
+ if(!sharedAuto(g,team)||!methodsOn(g)||!teamTracked(g,team)||methodWorking(g,team,PRACTICE_BUILDER_RULES.method))return null;
  const d=methodDef(PRACTICE_BUILDER_RULES.method);if(!d)return null;
  let best:Unit|null=null,bm=-1,adults=0,kept:Unit|null=null,keptMastery=0;
- const keep=practiceIds.get(g.state),trained=skillsEnabled(g);
+ let ids=practiceIds.get(g.state);if(!ids)practiceIds.set(g.state,ids=new Map());
+ const keep=ids.get(team),trained=skillsEnabled(g);
  for(const p of g.state.units){
-  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
+  if(p.team!==team||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
   // Material crews and trainees have different eligibility. Count ordinary
   // gatherers before applying any of the builder-specific exclusions.
   if(crew)countMaterialWorker(crew,p);
@@ -347,14 +365,14 @@ function pickPracticeBuilder(g:Game,crew?:CrewCount):Unit|null{
  if(crew)crew.counted=true;
  if(adults<PRACTICE_BUILDER_RULES.minAdults||!best||bm>=d.minMastery+.02)return null;
  const pick=kept&&keptMastery>=bm-.03?kept:best;
- practiceIds.set(g.state,pick.id);
+ ids.set(team,pick.id);
  return pick;
 }
 registerPracticeBuilderPicker(pickPracticeBuilder);
 /** AUTO6: route construction to the practice builder. Between reviews the work board hands a new site to whoever stands nearest; a site with nobody on it is given to the practice builder
  * (when free and the larder is safe) through the ordinary build order, so one pair of hands does the building and learns it. Shared-routes worlds, Auto work on. */
 function routeConstruction(g:Game,team:number){
- if(team!==0)return;const u=pickPracticeBuilder(g);if(!u||!availableToPlanner(u))return;
+ const u=pickPracticeBuilder(g,undefined,team);if(!u||!availableToPlanner(u))return;
  if(reserveSeconds(g,team)<PRACTICE_BUILDER_RULES.minReserve)return;
  let best:typeof g.state.buildings[number]|undefined,bd=Infinity;
  for(const b of g.state.buildings){
