@@ -292,7 +292,7 @@ import {planFieldKit} from "./fieldKit";
 import {tickIdleRescue} from "./idleRescue";
 import {tickCouncil} from './councilControl';
 import {planAutoGrowth} from "./autoGrowth";
-import {battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
+import {strickenNotKilled,fallWounded,battleAI,tickBattle,noteBlow,noteSwing,cannonSplash,bestTarget,shouldLookAgain,tooFarToChase,openPlace,answerFromPost,withdrawFighters,orderAssault,nearestEnemy,fighter,isRouted,battlePace,BATTLE_RULES} from './battle';
 import {wearFarmTool} from './farmTools';
 import {campFallen} from "./raiderCampAttack";
 import {campaignsAgainst} from "./rivalInvasion";
@@ -5783,7 +5783,11 @@ export class Game {
     const evidenceSource=source||this.state.buildings.find(b=>b.id===sourceId);
     if(evidenceSource)recordSocietyAttack(this,evidenceSource,target,Math.min(dmg,target.hp));
     else if(attackerTeam!==3&&target.team!==3)declareSocietyHostility(this,attackerTeam,target.team);
+    // Most who are struck down in a fight are hurt, not killed: they drop out, their friends see it, and they mend or are taken.
+    const down=target.kind==='unit'&&dmg>=target.hp&&!!this.state.combatDoctrine?.counters&&strickenNotKilled(this,target);
+    if(down)dmg=Math.max(0,target.hp-Math.max(1,target.maxHp*BATTLE_RULES.woundedHp));
     target.hp -= dmg;
+    if(down){fallWounded(this,target as Unit);for(const u of this.state.units)if(u.target===target&&u.team!==(target as Unit).team)u.target=null;}
     if(target.kind==='unit')noteBlow(this,evidenceSource,target,target.hp<=0);
     noteRaidCombat(this,attackerTeam,target,source,target.hp<=0);
     noteRaidDefenseDamage(this,evidenceSource,target,target.hp<=0);

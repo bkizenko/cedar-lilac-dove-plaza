@@ -1,7 +1,7 @@
 import type {Game} from './sim';
 import type {Building,Unit} from './types';
 import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
-import {BATTLE_RULES,eachNear,fallen,hot,inReach,moment,moments} from './strike';
+import {BATTLE_RULES,eachNear,fallen,noteFallen,hot,inReach,moment,moments} from './strike';
 import {assignFormation,formationOf,suitedFormation,unitCombatRole} from './combatDoctrine';
 import {commanderAuraFor,commanderByUnit,commandersState} from './commanders';
 import {combatLevel} from './warfare';
@@ -335,3 +335,16 @@ export function tickBattle(g:Game,dt:number){
 }
 /** Plain reading for the panels. */
 export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerveOf(u)>.65?'Steady':nerveOf(u)>.3?'Shaken':'About to break';
+
+// -- struck down ------------------------------------------------------------------------------------------------------
+/** Does this body live through a blow that would have ended it? People differ, and the same person has less luck when already hurt and running. Same for every people. */
+export function strickenNotKilled(g:Game,u:Unit):boolean{
+ if(u.prisoner)return false;const luck=((Math.imul(u.id,2654435761)^Math.imul(Math.floor(g.state.time*2)+7,40503))>>>0)%1000/1000;
+ return luck<(isRouted(u)||u.hp<=u.maxHp*.2?R.caughtShare:R.woundedShare);
+}
+/** Out of the fight: friends count them as fallen, foes leave them, and they get away as best they can. */
+export function fallWounded(g:Game,u:Unit){
+ noteFallen(g,u);setNerve(u,0);
+ if(fighter(u)){breakAndRun(g,u,'Badly wounded');return;}
+ const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));u.target=null;u.node=null;u.attackDestination=null;u.order='move';u.tx=to.x;u.tz=to.z;u.workReason='Badly wounded — getting away';g.invalidateRoute(u);
+}
