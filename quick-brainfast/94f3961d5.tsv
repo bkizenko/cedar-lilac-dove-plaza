@@ -1,0 +1,38 @@
+typecheck	ok
+autumn-harvest-auto.test.mjs	ok	# pass 1
+one-auto-clothing.test.mjs	ok	# pass 10
+one-auto-food.test.mjs	ok	# pass 12
+one-auto-worth.test.mjs	ok	# pass 20
+realm-autopilot.test.mjs	FAILED
+realm-autopilot.test.mjs	not ok 2 - every finished hall is provisioned once with a policy and three orders
+realm-autopilot.test.mjs	  ---
+realm-autopilot.test.mjs	  duration_ms: 2630.14059
+realm-autopilot.test.mjs	  type: 'test'
+realm-autopilot.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/realm-autopilot.test.mjs:23:1'
+realm-autopilot.test.mjs	  failureType: 'testCodeFailure'
+realm-autopilot.test.mjs	  error: |-
+realm-autopilot.test.mjs	    Expected values to be strictly deep-equal:
+realm-autopilot.test.mjs	    + actual - expected
+realm-autopilot.test.mjs	    
+realm-autopilot.test.mjs	      [
+realm-autopilot.test.mjs	        'alert',
+realm-autopilot.test.mjs	    +   'alert',
+realm-autopilot.test.mjs	        'build',
+realm-autopilot.test.mjs	    -   'setFocus'
+full-autonomy.test.mjs	ok	# pass 2
+town-auto.test.mjs	FAILED
+town-auto.test.mjs	not ok 4 - a live settlement decision from Reports dispatches a party once
+town-auto.test.mjs	  ---
+town-auto.test.mjs	  duration_ms: 957.612485
+town-auto.test.mjs	  type: 'test'
+town-auto.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/town-auto.test.mjs:41:1'
+town-auto.test.mjs	  failureType: 'testCodeFailure'
+town-auto.test.mjs	  error: |-
+town-auto.test.mjs	    Expected values to be strictly equal:
+town-auto.test.mjs	    
+town-auto.test.mjs	    2 !== 3
+town-auto.test.mjs	    
+town-auto.test.mjs	  code: 'ERR_ASSERTION'
+town-auto.test.mjs	  name: 'AssertionError'
+town-auto.test.mjs	  expected: 3
+town-auto.test.mjs	  actual: 2
