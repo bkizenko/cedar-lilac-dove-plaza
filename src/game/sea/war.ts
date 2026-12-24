@@ -20,7 +20,7 @@ import {dockAt,docksOf} from './harbour';
 import {sailInSight} from './sight';
 
 type P={x:number;z:number};
-export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay */kind:'hunt'|'guard'|'hold'|'home';target?:number;x?:number;z?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
+export type WarOrder={v:1;/** hunt: until she is sunk, taken or safe. guard: stay by a ship of ours. hold: lie off a harbour and let nothing pass. home: back to the quay. land: put an army ashore. wait: lie on that beach for them */kind:'hunt'|'guard'|'hold'|'home'|'land'|'wait';target?:number;x?:number;z?:number;/** dry ground to step onto */lx?:number;lz?:number;/** when the army was called back */called?:number;until:number;/** the player's own order: nothing else changes it */own?:true};
 export const SEA_WAR={stepSeconds:.5,steerSeconds:1.5,sees:60,/** a merchant turns away from a stronger ship this near */fear:75,bowReach:24,gunReach:70,standOff:17,gunStandOff:48,/** seconds between arrows */loose:2.6,/** seconds between broadsides, and what one does */broadside:9,ball:46,crewShare:.35,
  fireAge:1,fireChance:.035,burnPerSecond:.011,/** how well one pair of hands fights the flames */quench:.035,/** a crew so outmatched gives up without a fight */yieldAt:2.4,harbourMetres:32,waitSeconds:35,shoreGun:30}as const;
 const R=SEA_WAR,dist=(a:P,b:P)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -53,13 +53,13 @@ export function tickSeaWar(g:Game){
 function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,crew:Map<number,Unit[]>,m:Mem){
  const w=b.war,cap=men.find(u=>u.id===b.captain),busy=navalState(g)?.boardings.some(x=>x.attackerBoat===b.id||x.targetBoat===b.id);
  if(busy){if(cap){cap.order='hold';g.invalidateRoute(cap);}return;}if(!cap)return;
- if(w&&w.until<g.state.time&&w.kind!=='home')b.war={v:1,kind:'home',until:g.state.time+900};
+ if(w&&w.until<g.state.time&&w.kind!=='home'&&w.kind!=='wait')b.war={v:1,kind:'home',until:g.state.time+900};
  if(w&&!waited(g,b,m))return;
  const now=g.state.time;if((m.steer.get(b.id)??-1e9)>now&&!(near&&nd<18))return;
  const o=b.war;let prey:Riverboat|undefined;
  if(o?.kind==='hunt'){prey=g.state.boats!.find(x=>x.id===o.target&&x.hp>0);if(!prey||!foes(g,b.team,prey.team)||safe(g,prey)&&!o.own)return goHome(g,b);}
  // A warship, or any ship with an order to guard, turns on an enemy who comes near. Merchants, explorers and passengers never do.
- else if(near&&nd<R.sees&&g.state.conflict!=='quiet'&&(o?.kind==='guard'||o?.kind==='hold'||isWarship(g,b)&&!tradeOfHull(g,b.id)&&!men.some(u=>u.frontierArrival&&u.frontierArrival.phase!=='raid'||u.expedition||u.societyMissionId))&&men.filter(fighter).length>=2)prey=near;
+ else if(near&&nd<R.sees&&g.state.conflict!=='quiet'&&(o?.kind==='guard'||o?.kind==='hold'||o?.kind!=='land'&&isWarship(g,b)&&!tradeOfHull(g,b.id)&&!men.some(u=>u.frontierArrival&&u.frontierArrival.phase!=='raid'||u.expedition||u.societyMissionId))&&men.filter(fighter).length>=2)prey=near;
  // Far outmatched and not bound to stand: away, home if they have one.
  if(prey&&!o?.own&&b.team!==3){const them=shipMight(g,prey,crew.get(prey.id)??[]),us=shipMight(g,b,men)+(g.state.boats??[]).filter(x=>x!==b&&x.team===b.team&&x.hp>0&&crew.has(x.id)&&dist(x,b)<60).reduce((n,x)=>n+shipMight(g,x,crew.get(x.id)!),0);
   if(them>us*2){m.steer.set(b.id,now+R.steerSeconds*2);if(docksOf(g,b.team).length)goHome(g,b);else{const d=Math.max(1,dist(b,prey));to(g,b,cap,b.x+(b.x-prey.x)/d*60,b.z+(b.z-prey.z)/d*60);}return;}}
@@ -67,6 +67,7 @@ function order(g:Game,b:Riverboat,men:Unit[],near:Riverboat|undefined,nd:number,
  if(!o)return;m.steer.set(b.id,now+R.steerSeconds*2);
  if(o.kind==='guard'){const s=g.state.boats!.find(x=>x.id===o.target&&x.hp>0&&x.team===b.team);if(!s)return goHome(g,b);if(dist(s,b)>16)to(g,b,cap,s.x+8,s.z+6);else if(cap.order==='move')cap.order='hold';}
  else if(o.kind==='hold'&&o.x!==undefined&&o.z!==undefined){if(dist(b,{x:o.x,z:o.z})>14)to(g,b,cap,o.x,o.z);}
+ else if(o.kind==='land'&&o.x!==undefined&&o.z!==undefined){const p=riverboatDestination(g,b,o.x,o.z);if(!p)return goHome(g,b);if(dist(b,p)>5)to(g,b,cap,p.x,p.z);else if(o.lx!==undefined&&landRiverboat(g,b.id,{x:o.lx,z:o.lz!})||landRiverboat(g,b.id))b.war={...o,kind:'wait',until:g.state.time+1500};}
  else if(o.kind==='home')goHome(g,b);
 }
 /** The ship waits a little for those still coming down to the water, then goes without them. */
@@ -127,6 +128,6 @@ function unloadPrizes(g:Game){for(const b of g.state.boats!){if(!b.prize?.length
 
 /** Orders that no longer make sense are dropped; the ship itself is never lost over one. */
 registerStateSanitizer('sea:orders',(s:GameState)=>{if(!Array.isArray(s.boats))return;const num=(n:unknown)=>typeof n==='number'&&Number.isFinite(n);for(const b of s.boats){if(!b||typeof b!=='object')continue;const w=b.war;
- if(w!==undefined&&(!w||typeof w!=='object'||w.v!==1||!['hunt','guard','hold','home'].includes(w.kind)||!num(w.until)||w.target!==undefined&&!Number.isSafeInteger(w.target)||w.x!==undefined&&!num(w.x)||w.z!==undefined&&!num(w.z)))delete b.war;
+ if(w!==undefined&&(!w||typeof w!=='object'||w.v!==1||!['hunt','guard','hold','home','land','wait'].includes(w.kind)||!num(w.until)||w.target!==undefined&&!Number.isSafeInteger(w.target)||w.x!==undefined&&!num(w.x)||w.z!==undefined&&!num(w.z)))delete b.war;
  if(b.burning!==undefined&&(!num(b.burning)||b.burning<=0||b.burning>10))delete b.burning;
  if(b.prize!==undefined&&(!Array.isArray(b.prize)||b.prize.length>16||b.prize.some(l=>!l||typeof l.kind!=='string'||!num(l.amount)||l.amount<0||l.amount>1e6)))delete b.prize;}});

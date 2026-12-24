@@ -1,4 +1,5 @@
 import {goalAgainst} from './townWar';
+import {LANDING,embarkHost,seaWay} from './sea/landings';
 import {isLeaving} from './battleState';
 import {governsItself} from './warLead';
 import {armFromStock} from './armingCall';
@@ -173,7 +174,8 @@ export function assessInvasion(g:Game,team:number):InvasionAssessment{
   if(ratio<need&&g.state.time-Math.max(old?.at??0,report?.observedAt??0)<600){considered.push({target,why:`Not strong enough (${ratio.toFixed(2)} < ${need.toFixed(2)})`,score,ratio});continue;}
   // The whole host must be able to walk there (bridges count, open water does not).
   const walker=adults[0],spot=walker&&g.interactionSpot(walker,hall);
-  if(!spot||!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z)){considered.push({target,why:'No land route',score,ratio});continue;}
+  // … or be carried there: a people with ships enough for a host can land one.
+  if((!spot||!g.workBoard.connected(g,home.x,home.z,spot.x,spot.z))&&(seaWay(g,team,hall)?.seats??0)<R.minArmy){considered.push({target,why:'No land route',score,ratio});continue;}
   considered.push({target,why:'eligible',score,ratio});
   if(score>R.minimumScore&&(!best||score>best.score))best={target,hall,score,ratio,need,grievance,weak,distance:d,reason:grievance>=R.grievanceEarly?'grievance':weak>0?'weakness':'strength'};
  }
@@ -277,13 +279,13 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
  const T=invasionTuning(g),adults=g.state.units.filter(u=>u.team===c.team&&u.hp>0&&!u.prisoner&&!isDependent(g,u));
  // The hall itself is solid ground nobody can stand in: what counts is whether its door can be reached.
  const reaches=(u:Unit)=>{const door=g.interactionSpot(u,hall);return !!door&&g.workBoard.connected(g,u.x,u.z,door.x,door.z);};
- const home=g.campOf(c.team),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&reaches(u)&&
+ const home=g.campOf(c.team),dry=adults.filter(u=>freeAdult(g,u,c.team)&&reaches(u)).length>=R.minArmy,way=dry?null:seaWay(g,c.team,hall),pool=adults.filter(u=>freeAdult(g,u,c.team)&&u.carry===0&&(way?dist(u,way.ships[0])<=LANDING.reach&&!u.haulage:reaches(u))&&
   // people the player is leading by hand, and posted guards, are not the council's to send
   !(c.team===0&&(u.selected||u.standingGuard||u.playerTactical||isLeaving(u)||u.order==='move'&&u.stationOnArrival)));
  const guards=Math.max(1,Math.ceil(adults.length*T.guards)),
   // What the scout counted decides how many go: enough to win, never so many that the fields and the hall stand empty.
   each=Math.max(.3,pool.reduce((n,u)=>n+Math.max(.2,u.dmg/10)*(armed(u)?1:u.dmg<8?2:1),0)/Math.max(1,pool.length)),needed=c.survey?Math.ceil(c.survey.power*R.hostMargin/each):0,
-  want=Math.min(R.maxArmy,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
+  want=Math.min(R.maxArmy,way?way.seats:Infinity,Math.max(R.minArmy,Math.ceil(adults.length*T.force),Math.min(needed,Math.floor(adults.length*R.hostShare)-guards)));
  if(pool.length<R.minArmy)return false;
  const fighters=pool.filter(armed).sort((a,b)=>b.dmg-a.dmg||a.id-b.id);
  // Keep the nearest armed adults home as guards, send the rest; fill with levies of unarmed adults (carrying whatever stone spears exist).
@@ -308,6 +310,7 @@ function march(g:Game,c:InvasionCampaign,hall:Building){
   }
   g.invalidateRoute(u);
  }
+ if(way){const gone=embarkHost(g,army,way);if(gone.length<R.minArmy){for(const u of army){u.massRaidTarget=undefined;if(!u.boat)queueStandDown(g,u);}return false;}for(const u of army)if(!gone.includes(u)){u.massRaidTarget=undefined;u.pillage=-1;u.attackDestination=null;queueStandDown(g,u);}army.splice(0,army.length,...gone);}
  c.armyIds=army.map(u=>u.id);c.initialArmy=army.length;c.phase='marching';c.since=g.state.time;
  if(c.target===0&&c.prepareUntil!==undefined)g.banner(`Lookouts report ${name(g,c.team)}'s host on the move: about ${army.length} fighters are marching on your village.`,9);
  return true;

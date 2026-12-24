@@ -9,6 +9,7 @@ import {declareSocietyHostility} from '../src/game/societyRelations.ts';
 import {ensureSea,payPirates,hirePirates,piratePrice,seaLosses,bandPeople} from '../src/game/sea/pirates.ts';
 import {ensureNaval} from '../src/game/navalPorts.ts';
 import {seaThreat,shipMight} from '../src/game/sea/war.ts';
+import {embarkHost,seaWay} from '../src/game/sea/landings.ts';
 import {manShip,sendShip,seaTasks,seaDanger} from '../src/game/sea/navy.ts';
 import {waterNavigation} from '../src/game/waterNavigation.ts';
 import {SEGS} from '../src/game/constants.ts';
@@ -49,4 +50,11 @@ test('sea-navy: a people mans its ship from the people who are there, arms them 
  const g=sea();for(let i=0;i<14;i++)g.spawnUnit('worker',10+i*2,-20,1).order='idle';g.tribe(1).spears=20;declareSocietyHostility(g,1,2);const b=ship(g,'longship',1,0,-3,0);
  assert.ok(seaDanger(g,1)>0);const tasks=seaTasks(g,b);assert.ok(tasks.some(t=>t.kind==='hold'),JSON.stringify(tasks));const n=manShip(g,b);assert.ok(n>=4,`${n}`);assert.equal(20-g.tribe(1).spears,n);sendShip(g,b,tasks.find(t=>t.kind==='hold'));
  assert.ok(run(g,200,()=>boatCrew(g,b.id).length>=n-2&&boatCrew(g,b.id).every(u=>u.boat.phase==='aboard')&&Math.hypot(b.x-b.war?.x,b.z-b.war?.z)<16),'lies before the harbour');
+});
+test('sea-landing: a host with no dry way goes in the ships, fights ashore, and the ships bring the living home',{timeout:240000},()=>{
+ const g=sea();declareSocietyHostility(g,1,2);const b=ship(g,'longship',1,0,-3,0),hall=g.state.buildings.find(b=>b.team===2&&b.type==='townhall'),host=[];for(let i=0;i<12;i++){const u=g.spawnUnit('spearman',8+i,-20,1);u.militia=true;u.order='hold';host.push(u);}
+ const way=seaWay(g,1,hall);assert.ok(way&&way.seats>=12);const gone=embarkHost(g,host,way);assert.equal(gone.length,12);for(const u of gone){u.massRaidTarget=hall.id;}
+ assert.ok(run(g,200,()=>host.filter(u=>u.hp>0&&!u.boat&&u.z>5).length>=8),'ashore on their side');decodeGame(JSON.parse(JSON.stringify(encodeGame(g))));
+ run(g,20);for(const u of host){u.massRaidTarget=undefined;u.pillage=-1;u.target=null;u.order='idle';}hall.hp=0;for(const u of g.state.units)if(u.team===2)u.hp=0;
+ assert.ok(run(g,400,()=>host.filter(u=>u.hp>0).every(u=>!u.boat&&u.z<-5)),host.filter(u=>u.hp>0).map(u=>`${u.z|0} ${u.boat?.phase??'land'} ${u.workReason}`).join()+JSON.stringify(b.war));
 });

@@ -345,6 +345,8 @@ export type Unit = import("./communityHandoverTypes").HandoverProvenance&{
   haulage?: HaulageKind;
   haulageWork?: HaulageWork;
   seaRaidReturn?: import("./seaRaiderReturn").SeaRaiderReturn;
+  /** the ship this person came ashore from in a war (sea/landings.ts) */
+  cameBy?: number;
   frontierArrival?: import('./frontierRaids').FrontierArrival;
   seaRaid?: {plan?:import('./raidIntent').RaidPlan;x:number;z:number;goalX:number;goalZ:number;phase:"raid"|"retreat";thinkAt:number;departAt:number};
   siegeRamId?:number;
