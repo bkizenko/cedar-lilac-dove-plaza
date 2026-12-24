@@ -1,0 +1,621 @@
+expanded 55 passed. Only change in failed case [(5, {'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}], 'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}]})]
+wardrobeParent 4 passed. Only change in failed case [(5, {'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}], 'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}]})]
+wardrobeLive 4 passed. Only change in failed case [(5, {'spareGarment': [None, {'item': 'skinClothes', 'condition': 0.71}], 'garment': [{'item': 'skinClothes', 'condition': 0.71}, {'item': 'hideCoat', 'condition': 1}]})]
+Identical changes and matching state apart from randomized tint, stride and aggroT and preserved orders on live 2f69fb7, c65de06 and 7e6b258. No new failures.
+TAP version 13
+# (node:3316) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Auto work keeps a standing guard in proportion to the village once an invasion is possible, and none before
+ok 1 - Auto work keeps a standing guard in proportion to the village once an invasion is possible, and none before
+  ---
+  duration_ms: 7783.999417
+  type: 'test'
+  ...
+# Subtest: a declared war raises the wanted guard to the host, crafts weapons, arms adults and sends a peace messenger
+ok 2 - a declared war raises the wanted guard to the host, crafts weapons, arms adults and sends a peace messenger
+  ---
+  duration_ms: 8143.516083
+  type: 'test'
+  ...
+# Subtest: with Auto work off nothing is armed, crafted or sent
+ok 3 - with Auto work off nothing is armed, crafted or sent
+  ---
+  duration_ms: 3741.448542
+  type: 'test'
+  ...
+# Subtest: a routine first meeting is answered by Auto work without pausing; strained meetings are observed without pausing
+ok 4 - a routine first meeting is answered by Auto work without pausing; strained meetings are observed without pausing
+  ---
+  duration_ms: 10597.2015
+  type: 'test'
+  ...
+# (node:3317) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CLOTH2: a pair of hides is sewn at once in spring (not only in the cold months) by a hand standing at the stores, however far it is from the tailor
+ok 5 - CLOTH2: a pair of hides is sewn at once in spring (not only in the cold months) by a hand standing at the stores, however far it is from the tailor
+  ---
+  duration_ms: 1005.998416
+  type: 'test'
+  ...
+# Subtest: CLOTH2: a bare person at the stores is dressed from stock, up to the per-review cap; worn-out garments count as bare
+ok 6 - CLOTH2: a bare person at the stores is dressed from stock, up to the per-review cap; worn-out garments count as bare
+  ---
+  duration_ms: 611.708459
+  type: 'test'
+  ...
+# Subtest: CLOTH2: more tailors are asked for as the bare headcount grows, never more than the cap, and not while a site is open
+ok 7 - CLOTH2: more tailors are asked for as the bare headcount grows, never more than the cap, and not while a site is open
+  ---
+  duration_ms: 514.645625
+  type: 'test'
+  ...
+# Subtest: CLOTH2: a bare hand far from the stores is walked there in the cold months only, when garments are in stock
+ok 8 - CLOTH2: a bare hand far from the stores is walked there in the cold months only, when garments are in stock
+  ---
+  duration_ms: 501.287
+  type: 'test'
+  ...
+# Subtest: CLOTH2: default worlds (no shared routes) and Auto off are untouched
+ok 9 - CLOTH2: default worlds (no shared routes) and Auto off are untouched
+  ---
+  duration_ms: 602.777042
+  type: 'test'
+  ...
+# (node:3318) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Auto keeps everyone clothed unless the player stops it
+ok 10 - Auto keeps everyone clothed unless the player stops it
+  ---
+  duration_ms: 8756.764208
+  type: 'test'
+  ...
+# Subtest: people who walk in are dressed, and keep what they already wear
+ok 11 - people who walk in are dressed, and keep what they already wear
+  ---
+  duration_ms: 741.751125
+  type: 'test'
+  ...
+# Subtest: the cold hurts more the harder the game
+ok 12 - the cold hurts more the harder the game
+  ---
+  duration_ms: 834.584042
+  type: 'test'
+  ...
+# Subtest: laying the map open introduces every living people, both ways, and changes no trust
+ok 13 - laying the map open introduces every living people, both ways, and changes no trust
+  ---
+  duration_ms: 700.503125
+  type: 'test'
+  ...
+# (node:3353) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: integrating a held village releases its garrison: militia stand down instead of holding forever
+ok 14 - integrating a held village releases its garrison: militia stand down instead of holding forever
+  ---
+  duration_ms: 2296.709416
+  type: 'test'
+  ...
+# Subtest: a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+ok 15 - a prisoner guard stands down once the last person in their custody is released; ongoing custody keeps its guard
+  ---
+  duration_ms: 2386.217375
+  type: 'test'
+  ...
+# Subtest: orphaned occupation or garrison marks are swept so soldiers return to useful work
+ok 16 - orphaned occupation or garrison marks are swept so soldiers return to useful work
+  ---
+  duration_ms: 2153.364125
+  type: 'test'
+  ...
+# [hearthwild save] repaired rulers record, removed: decisions
+# (node:3366) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peoples can be landed by hand well past the natural number, live and save
+ok 17 - peoples can be landed by hand well past the natural number, live and save
+  ---
+  duration_ms: 14538.694792
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# (node:3380) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a ruler compares two futures without changing play or reading private terms from a distant hall
+ok 18 - a ruler compares two futures without changing play or reading private terms from a distant hall
+  ---
+  duration_ms: 887.312791
+  type: 'test'
+  ...
+# Subtest: a named counter is affordable and improves the very same forecast
+ok 19 - a named counter is affordable and improves the very same forecast
+  ---
+  duration_ms: 696.777042
+  type: 'test'
+  ...
+# Subtest: unsupported clauses and incomplete or invalid amounts cannot launch a visit
+ok 20 - unsupported clauses and incomplete or invalid amounts cannot launch a visit
+  ---
+  duration_ms: 568.423875
+  type: 'test'
+  ...
+# Subtest: paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+ok 21 - paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 3338.849709
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+ok 22 - paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 2722.009334
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+ok 23 - paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 2630.038417
+  type: 'test'
+  ...
+# Subtest: unknown halls and personal orders are respected and no unavailable cargo is taken
+ok 24 - unknown halls and personal orders are respected and no unavailable cargo is taken
+  ---
+  duration_ms: 524.73725
+  type: 'test'
+  ...
+# Subtest: a shortfall at the far hall brings back the exact load and a dated refusal
+ok 25 - a shortfall at the far hall brings back the exact load and a dated refusal
+  ---
+  duration_ms: 615.74275
+  type: 'test'
+  ...
+# Subtest: counter comes home on the same trader with the original payment unspent
+ok 26 - counter comes home on the same trader with the original payment unspent
+  ---
+  duration_ms: 1119.685
+  type: 'test'
+  ...
+# Subtest: a partial load cannot fulfil an offer or strand the next save
+ok 27 - a partial load cannot fulfil an offer or strand the next save
+  ---
+  duration_ms: 1114.379
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 0 from a real returned report only
+ok 28 - a ruler can initiate a visit to 0 from a real returned report only
+  ---
+  duration_ms: 610.37725
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 2 from a real returned report only
+ok 29 - a ruler can initiate a visit to 2 from a real returned report only
+  ---
+  duration_ms: 573.847833
+  type: 'test'
+  ...
+# (node:3386) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+ok 30 - a reached safe cache returns the same weapon once even when manufactured cargo has no storage room
+  ---
+  duration_ms: 1931.413084
+  type: 'test'
+  ...
+# Subtest: the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+ok 31 - the former20metre neighborhood cannot remotely return a weapon; the same body must reach cache frontage
+  ---
+  duration_ms: 2066.806083
+  type: 'test'
+  ...
+# Subtest: nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+ok 32 - nearby active danger and prisoner-escort duty keep weapons and finite cargo with the actual militia
+  ---
+  duration_ms: 1763.473834
+  type: 'test'
+  ...
+# Subtest: an unarmed attacker still blocks the handoff until its attack ends
+ok 33 - an unarmed attacker still blocks the handoff until its attack ends
+  ---
+  duration_ms: 1650.291708
+  type: 'test'
+  ...
+# (node:3399) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a worker blocked from one dry harvest row reaches another row and delivers the finite crop
+ok 34 - a worker blocked from one dry harvest row reaches another row and delivers the finite crop
+  ---
+  duration_ms: 1994.89075
+  type: 'test'
+  ...
+# Subtest: a wholly blocked field releases its worker and returns a carried partial harvest once
+ok 35 - a wholly blocked field releases its worker and returns a carried partial harvest once
+  ---
+  duration_ms: 2286.081167
+  type: 'test'
+  ...
+# (node:3401) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: oversize slots keep the village open at update
+ok 36 - oversize slots keep the village open at update
+  ---
+  duration_ms: 0.775791
+  type: 'test'
+  ...
+# Subtest: structural bands stay earth toned across cultures
+ok 37 - structural bands stay earth toned across cultures
+  ---
+  duration_ms: 98.205667
+  type: 'test'
+  ...
+# (node:3402) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no people raises a floor above knee height in its own style
+ok 38 - no people raises a floor above knee height in its own style
+  ---
+  duration_ms: 2829.626875
+  type: 'test'
+  ...
+# Subtest: on any slope that may be built on, no open leg or gap under a building is taller than a waist
+ok 39 - on any slope that may be built on, no open leg or gap under a building is taller than a waist
+  ---
+  duration_ms: 164.568625
+  type: 'test'
+  ...
+# Subtest: publishing preserves old hashed assets for an open village and never overwrites new ones
+ok 40 - publishing preserves old hashed assets for an open village and never overwrites new ones
+  ---
+  duration_ms: 585.685458
+  type: 'test'
+  ...
+# Subtest: static assets stay inside a release, even with encoded traversal or malformed URLs
+ok 41 - static assets stay inside a release, even with encoded traversal or malformed URLs
+  ---
+  duration_ms: 0.648791
+  type: 'test'
+  ...
+# Subtest: the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+ok 42 - the production adapter serves real asset types, rejects missing bundles and forwards SSR methods/body
+  ---
+  duration_ms: 15.24275
+  type: 'test'
+  ...
+# Subtest: score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+ok 43 - score streams support Safari byte probes, suffix ranges, HEAD and invalid ranges
+  ---
+  duration_ms: 7.207333
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(e)||!validPlot(b.type,{w:e.w,d:e.d})||b.build!==1||b.plannedCost||e.w<b.w||…
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Extension reserve exceeds price
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# [hearthwild save] rejected: Invalid extension reserve
+# depth expansion {"paid":120,"capacity":2060,"depth":18,"builder":706,"other":707}
+# (node:3408) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a finished store keeps its capacity until a real builder funds and finishes the extension
+ok 44 - a finished store keeps its capacity until a real builder funds and finishes the extension
+  ---
+  duration_ms: 1000.208209
+  type: 'test'
+  ...
+# Subtest: paid expansion survives a save without double payment
+ok 45 - paid expansion survives a save without double payment
+  ---
+  duration_ms: 1325.024916
+  type: 'test'
+  ...
+# Subtest: missing supplies never disable the old store or grant free area
+ok 46 - missing supplies never disable the old store or grant free area
+  ---
+  duration_ms: 687.974833
+  type: 'test'
+  ...
+# Subtest: field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+ok 47 - field enlargement preserves planted area and an existing harvest, with correct workload forecasts
+  ---
+  duration_ms: 576.125
+  type: 'test'
+  ...
+# Subtest: extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+ok 48 - extensions reserve their footprint against another plan and reject obstructed or malformed sizes
+  ---
+  duration_ms: 580.196458
+  type: 'test'
+  ...
+# Subtest: legacy direct-builder pause flags load without changing the finished store
+ok 49 - legacy direct-builder pause flags load without changing the finished store
+  ---
+  duration_ms: 1054.408584
+  type: 'test'
+  ...
+# Subtest: grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+ok 50 - grain workshops require demonstrated practice and retain base slots until a paid extension finishes
+  ---
+  duration_ms: 5217.790916
+  type: 'test'
+  ...
+# Subtest: an extended oven accepts three concurrent funded batches and validates them after save
+ok 51 - an extended oven accepts three concurrent funded batches and validates them after save
+  ---
+  duration_ms: 1086.300583
+  type: 'test'
+  ...
+# Subtest: a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+ok 52 - a legacy store drawing banks deliveries ahead of builders, survives a reload and spends exactly once
+  ---
+  duration_ms: 1732.80725
+  type: 'test'
+  ...
+# Subtest: cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+ok 53 - cancelling a partially reserved grain workshop returns both materials exactly once and rejects forged balances
+  ---
+  duration_ms: 607.92425
+  type: 'test'
+  ...
+# Subtest: third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+ok 54 - third-width warehouse clears its own builder at full paid labor and grants the additional physical storage once
+  ---
+  duration_ms: 1098.482458
+  type: 'test'
+  ...
+# Subtest: a paid depth extension waits for another resident and resumes after strict reload without charging twice
+ok 55 - a paid depth extension waits for another resident and resumes after strict reload without charging twice
+  ---
+  duration_ms: 1222.568125
+  type: 'test'
+  ...
+# strict replay delivery {"actor":4862,"resource":"wood","amount":27,"at":86.99999999999933,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"food","amount":22.444267534388274,"at":159.19999999999524,"spears":1}
+# strict replay delivery {"actor":4862,"resource":"wood","amount":28,"at":108.29999999999812,"spears":1}
+# (node:3409) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+ok 56 - on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled
+  ---
+  duration_ms: 8425.281375
+  type: 'test'
+  ...
+# Subtest: manual stand-down does not strip a standing guard or an already trained early-age spear
+ok 57 - manual stand-down does not strip a standing guard or an already trained early-age spear
+  ---
+  duration_ms: 2000.23875
+  type: 'test'
+  ...
+# Subtest: a new job selected during a return survives a strict save and reload without a second spear
+ok 58 - a new job selected during a return survives a strict save and reload without a second spear
+  ---
+  duration_ms: 9612.619
+  type: 'test'
+  ...
+# Subtest: an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+ok 59 - an unarmed hostile neighbour cannot pin a post-raid weapon return after reload
+  ---
+  duration_ms: 7599.991958
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(r)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.adults)||r.adults<…
+# [hearthwild save] rejected: u.demobilizing!==undefined&&typeof u.demobilizing!==boolean
+# (node:3414) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: raid waves increase gradually and plateau, with strict population and defense caps
+ok 60 - raid waves increase gradually and plateau, with strict population and defense caps
+  ---
+  duration_ms: 1.142042
+  type: 'test'
+  ...
+# Subtest: children, wounds and distant missions cannot inflate usable raid defenses
+ok 61 - children, wounds and distant missions cannot inflate usable raid defenses
+  ---
+  duration_ms: 871.643792
+  type: 'test'
+  ...
+# Subtest: retreating bands block overlapping raids and losses grant a saved recovery interval
+ok 62 - retreating bands block overlapping raids and losses grant a saved recovery interval
+  ---
+  duration_ms: 1268.28125
+  type: 'test'
+  ...
+# Subtest: remote militia physically return cargo, disarm once and resume actual food production after loading
+ok 63 - remote militia physically return cargo, disarm once and resume actual food production after loading
+  ---
+  duration_ms: 2372.439709
+  type: 'test'
+  ...
+# Subtest: a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+ok 64 - a new Auto quarry leaves the only food gatherer at work and takes a spare builder
+  ---
+  duration_ms: 662.573
+  type: 'test'
+  ...
+# Subtest: Auto waits through a meal shortage while a direct quarry order still works
+ok 65 - Auto waits through a meal shortage while a direct quarry order still works
+  ---
+  duration_ms: 511.638
+  type: 'test'
+  ...
+# Subtest: standing down keeps weapons during immediate danger, then resumes after the alarm
+ok 66 - standing down keeps weapons during immediate danger, then resumes after the alarm
+  ---
+  duration_ms: 548.899417
+  type: 'test'
+  ...
+# Subtest: new orders cancel queued stand-down, and invalid saved campaign state is rejected
+ok 67 - new orders cancel queued stand-down, and invalid saved campaign state is rejected
+  ---
+  duration_ms: 544.36475
+  type: 'test'
+  ...
+# Subtest: new settlers cannot hide raid casualties from the recovery policy
+ok 68 - new settlers cannot hide raid casualties from the recovery policy
+  ---
+  duration_ms: 1047.634125
+  type: 'test'
+  ...
+# Subtest: prosperous established populations face larger finite bands while early scouts remain small
+ok 69 - prosperous established populations face larger finite bands while early scouts remain small
+  ---
+  duration_ms: 0.555167
+  type: 'test'
+  ...
+# Subtest: sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+ok 70 - sea raiders fight a nearby armed defender instead of repeatedly selecting buildings
+  ---
+  duration_ms: 544.143333
+  type: 'test'
+  ...
+# Subtest: retained nested graphics, music and license files share immutable release bytes without copying saves
+ok 71 - retained nested graphics, music and license files share immutable release bytes without copying saves
+  ---
+  duration_ms: 8.512625
+  type: 'test'
+  ...
+# Subtest: fresh files with the same name are preserved and a first release needs no predecessor
+ok 72 - fresh files with the same name are preserved and a first release needs no predecessor
+  ---
+  duration_ms: 2.028334
+  type: 'test'
+  ...
+# Subtest: actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+ok 73 - actual publish command promotes a complete new build and retains old lazy assets without duplicating them
+  ---
+  duration_ms: 541.223334
+  type: 'test'
+  ...
+# (node:3432) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+ok 74 - directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+  ---
+  duration_ms: 900.288083
+  type: 'test'
+  ...
+# Subtest: pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+ok 75 - pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+  ---
+  duration_ms: 723.646833
+  type: 'test'
+  ...
+# Subtest: actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+ok 76 - actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+  ---
+  duration_ms: 714.421042
+  type: 'test'
+  ...
+# Subtest: peace courier pays for a physical round trip; agreement and return occur only on arrival
+ok 77 - peace courier pays for a physical round trip; agreement and return occur only on arrival
+  ---
+  duration_ms: 633.952083
+  type: 'test'
+  ...
+# Subtest: interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+ok 78 - interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+  ---
+  duration_ms: 600.145541
+  type: 'test'
+  ...
+# Subtest: messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+ok 79 - messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+  ---
+  duration_ms: 667.426375
+  type: 'test'
+  ...
+# Subtest: pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+ok 80 - pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+  ---
+  duration_ms: 609.292083
+  type: 'test'
+  ...
+# Subtest: capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+ok 81 - capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+  ---
+  duration_ms: 590.507125
+  type: 'test'
+  ...
+# Subtest: activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+ok 82 - activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+  ---
+  duration_ms: 593.577416
+  type: 'test'
+  ...
+# Subtest: witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+ok 83 - witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+  ---
+  duration_ms: 577.558208
+  type: 'test'
+  ...
+# Subtest: known rivals can negotiate before a war, with a paid courier and no automatic agreement
+ok 84 - known rivals can negotiate before a war, with a paid courier and no automatic agreement
+  ---
+  duration_ms: 654.019583
+  type: 'test'
+  ...
+# Subtest: a declared rival war on Normal can target a known enemy hall without opening player halls
+ok 85 - a declared rival war on Normal can target a known enemy hall without opening player halls
+  ---
+  duration_ms: 620.604375
+  type: 'test'
+  ...
+# {"scenario":"a narrow gap between warehouses","solo":{"arrived":1,"total":1,"stalled":0,"seconds":8.8,"end":[[0,6.5,0]]},"result":{"arrived":6,"total":6,"stalled":0,"seconds":17.15,"end":[[0,6.53,0],[0,-6.55,0],[0.17,7.83,0],[-0.13,-7.82,0],[0.45,9.67,0],[0.43,-9.59,0]]}}
+# {"scenario":"a one-cart-width hillside pass","solo":{"arrived":1,"total":1,"stalled":0,"seconds":22.05,"end":[[0,6.51,0]]},"result":{"arrived":2,"total":2,"stalled":0,"seconds":21.95,"end":[[0.01,6.51,0],[-0.11,-6.67,0]]}}
+# (node:3433) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: opposing carriers clear a narrow gap between warehouses
+ok 86 - opposing carriers clear a narrow gap between warehouses
+  ---
+  duration_ms: 1698.001042
+  type: 'test'
+  ...
+# Subtest: opposing carriers clear a one-cart-width hillside pass
+ok 87 - opposing carriers clear a one-cart-width hillside pass
+  ---
+  duration_ms: 1195.363667
+  type: 'test'
+  ...
+# Subtest: the unloaded walker gives way while a cart keeps its line
+ok 88 - the unloaded walker gives way while a cart keeps its line
+  ---
+  duration_ms: 515.222583
+  type: 'test'
+  ...
+# Subtest: temporary defenders do not use civilian right of way
+ok 89 - temporary defenders do not use civilian right of way
+  ---
+  duration_ms: 677.137625
+  type: 'test'
+  ...
+# (node:3436) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a world where another people joined a war against the player saves and opens
+ok 90 - a world where another people joined a war against the player saves and opens
+  ---
+  duration_ms: 1628.899334
+  type: 'test'
+  ...
+# Subtest: a broken journal is still refused
+ok 91 - a broken journal is still refused
+  ---
+  duration_ms: 0.134458
+  type: 'test'
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96245.798209
+exit 0

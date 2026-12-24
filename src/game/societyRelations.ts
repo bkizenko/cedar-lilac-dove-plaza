@@ -46,6 +46,12 @@ export function societiesAreFoes(g:Game,a:number,b:number){
  if(ab&&ba&&ab.peaceUntil>g.state.time&&ba.peaceUntil>g.state.time)return false;
  return !!ab?.hostile||!!ba?.hostile;
 }
+/** The whole map laid open: the player and every living people know of each other, as if a traveller had carried the news. Trust is untouched. */
+export function introduceEveryone(g:Game){
+ for(const t of g.state.tribes){if(!t?.alive||t.id===0||t.id===3||!validPair(g,0,t.id))continue;
+  for(const [from,to]of [[0,t.id],[t.id,0]]){const r=edit(g,from,to);if(!r.known){r.known=true;r.lastContactSeconds=g.state.time;}}
+ }
+}
 /** A gift that really arrived is remembered. */
 export function rememberGift(g:Game,receiver:number,giver:number){
  if(!validPair(g,receiver,giver))return;const r=edit(g,receiver,giver);r.known=true;r.lastContactSeconds=g.state.time;r.trust=Math.min(1,(r.trust||0)+.12);r.grievance=Math.max(0,r.grievance-.1);

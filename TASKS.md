@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 24 · Winter clothing and traffic live.** [Checks](docs/playtests/winter24-dec24/README.md) on 8126, 7e6b258. All 91 release checks passed. One additional wardrobe assertion also failed on the old build. Deeper can cost 75 logs with 60 shown. Team-build has the reproduction. Peace envoys on claude/quick-peace-envoys 620926894 passed 63 CI tests and await review. Next for Mac, quick trade offers, then achievements.
+
 **Dec 24 · Four HUD previews and harvest row recovery live.** [Checks](docs/playtests/hud24-dec24/README.md) for 2f69fb7 on 8126. All 146 release tests passed. The preview is at /?sandbox=hud and leaves the game alone. Next for Mac, test peace and truce journeys in isolation. Cloud has the traffic investigation.
 
 **Dec 24 · Drawn walls live, first deals in source.** [Results](docs/playtests/deals-dec24/README.md) for e2a9bea on 8126. All 127 release tests passed. The isolated deal page and twelve checks cover one-off goods, counteroffers, delayed reports and ruler dispatch. Nine wider failures reproduce on earlier main. Next, test peace and truce journeys on a small page first. Keep the remaining clauses and wider promise news open.

@@ -29,7 +29,7 @@ jobs:
           mkdir -p out
           node -e '
             const c=require("./study.json"),l=[];for(let i=0;i<c.worlds;i++)for(const a of c.arms)l.push([c.first+i,a]);
-            console.log(l.filter((_,i)=>i%8===Number(process.argv[1])).map(([s,a])=>`${s} ${c.years} ${a} out/${s}-${a}.jsonl ${c.wallMinutes} ${c.yearSeconds}`).join("\n"))' ${{ matrix.part }} > jobs.txt
+            console.log(l.filter((_,i)=>i%8===Number(process.argv[1])).map(([s,a])=>`${s} ${c.years} ${a} out/${s}-${a}.jsonl ${c.wallMinutes} ${c.yearSeconds} ${c.difficulty??"normal"}`).join("\n"))' ${{ matrix.part }} > jobs.txt
           cat jobs.txt
           xargs -P 4 -L 1 node --experimental-strip-types --no-warnings --import ./scripts/game-loader.mjs scripts/study.mjs < jobs.txt
       - uses: actions/upload-artifact@v4
