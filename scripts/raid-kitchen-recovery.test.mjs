@@ -114,7 +114,7 @@ test('shared crisis review restores three rival meat batches with real replaceme
  assert.equal(new Set(paid.map(p=>p.actorId)).size,3);const start=g.state.time;
  while(g.state.time<start+75&&!paid.every(p=>p.phase==='complete'))step(g);
  assert.ok(paid.every(p=>p.phase==='complete'),JSON.stringify(paid.map(p=>[p.phase,p.blockedReason])));
- assert.equal(g.state.production.metrics.consumed.rawMeat,36);assert.equal(g.state.production.metrics.edibleFoodProduced,36);
+ assert.equal(g.state.production.metrics.consumed.rawMeat,3*PRODUCTION_RECIPES.cookMeatBulk.inputs.rawMeat);assert.equal(g.state.production.metrics.edibleFoodProduced,36);
  assert.ok(g.state.units.filter(u=>u.team===1&&u.hp>0).length>=15);
  console.log(JSON.stringify({rival:1,resumed:3,delivered:36,elapsed:g.state.time-start}));
  assert.doesNotThrow(()=>validateGameSnapshotForWrite(encodeGame(g)));
