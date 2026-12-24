@@ -108,14 +108,15 @@ test('a cold season does not stop healing, and weakness from cold does not open 
  assert.ok(u.hp>low+u.maxHp*.4,`${low} to ${u.hp}`);assert.equal(opened,0);assert.equal(had,false);
 });
 test('care, and a neglected infection: over many people the tended mend faster, few of the untended die, few are lamed, and the lame still work',()=>{
- const run=tended=>{let dead=0,lame=0,time=0,n=0;for(let k=0;k<12;k++){const g=fresh(200+k),ps=people(g);while(ps.length<12)ps.push(g.spawnUnit('worker',ps[0].x+ps.length,ps[0].z,0));
-   const sick=ps.slice(0,6);alone(g,null);for(const u of ps)u.x=tended?sick[0].x+2:sick[0].x+(sick.includes(u)?0:900);if(!tended)for(const[i,u]of sick.entries())u.x+=i*60;
+ const g=fresh(36),first=people(g)[0],x=first.x,z=first.z;const run=(tended,round)=>{let dead=0,lame=0,time=0;alone(g,first);for(const u of people(g))u.x=x+900;
+   const make=(n,dx)=>Array.from({length:n},()=>{const u=g.spawnUnit('worker',x,z,0);u.x=x+dx;u.z=z;return u;}),sick=make(30,0),care=tended?make(30,2):[];
+   if(!tended)sick.forEach((u,i)=>u.x=x-2000-i*60);
    tickInjuries(g,0);g.state.time+=5;for(const u of sick)u.hp=u.maxHp*.15;tickInjuries(g,5);
    for(let t=0;t<1000;t+=5){step(g,5);time+=g.state.injuries.wounds.length*5;}
-   for(const u of sick){n++;if(u.hp<=0)dead++;else if(u.lame){lame++;assert.ok(lamePace(u)*lameWork(u)>=.7);assert.match(bodyNote(g,u),/limp|hand/);}}
-   assert.equal(g.state.injuries.wounds.length,0);}
-  return {dead:dead/n,lame:lame/n,time:time/n};};
- const good=run(true),bad=run(false);assert.ok(good.time<bad.time*.8,JSON.stringify({good,bad}));assert.equal(good.dead,0);assert.ok(bad.dead<.4&&good.lame<.12&&bad.lame<.25,JSON.stringify({good,bad}));
+   for(const u of sick){if(u.hp<=0)dead++;else if(u.lame){lame++;assert.ok(lamePace(u)*lameWork(u)>=.7);assert.match(bodyNote(g,u),/limp|hand/);}}
+   assert.equal(g.state.injuries.wounds.length,0);const gone=new Set([...sick,...care]);g.state.units=g.state.units.filter(u=>!gone.has(u));return {dead,lame,time};};
+ const sum=t=>{const o={dead:0,lame:0,time:0};for(let i=0;i<4;i++){const r=run(t,i);for(const k in o)o[k]+=r[k]/120;}return o;},good=sum(true),bad=sum(false);
+ assert.ok(good.time<bad.time*.8,JSON.stringify({good,bad}));assert.equal(good.dead,0);assert.ok(bad.dead<.4&&good.lame<.12&&bad.lame<.25,JSON.stringify({good,bad}));
 });
 test('a world without the wound system still mends',()=>{
  const g=fresh(35,{}),u=people(g)[0];u.hp=u.maxHp*.3;for(let i=0;i<120;i++){g.state.time+=5;tickInjuries(g,5);}assert.ok(u.hp>u.maxHp*.8);assert.equal(g.state.injuries,undefined);
