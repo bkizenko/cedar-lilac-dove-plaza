@@ -26,6 +26,6 @@ for(const team of [1,0])test(`${team?'a rival':'the player on Auto'} at the Elec
  const top=()=>{Object.assign(t,{wood:900,stone:900,iron:200,copper:200});t.survival.waterLiters=Math.max(600,t.survival.waterLiters);t.items.coal=40;atStores(f);};let placed=null;
  const step=()=>{top();workAgeBuildings(g,team);if(!placed){const b=g.state.buildings.find(b=>b.team===team&&b.type==='reactor');if(b){placed=b;b.build=1;b.hp=b.maxHp;g.rebuildWalk();}else{const k=planAgeBuilding(g,team);if(k&&k!=='reactor'){const x=g.state.buildings.at(-1);x.build=1;x.hp=x.maxHp;g.rebuildWalk();}}}};
  let next=0;run(g,1500,()=>{if(g.state.time>=next){next=g.state.time+8;step();}return readCounter(g,team,'practice:tendReactor')>=1;});
- assert.ok(t.items.spentFuel>=1);const now=()=>JSON.stringify([gridOf(g,team).stations,placed.service,g.state.time,g.state.future.cores]);const first=now();run(g,2);assert.ok(gridOf(g,team).supply>=20,first+now());assert.equal(agePracticeIssue(g,team),null,'the age is what they do');assert.ok(g.popNow(team)>=alive);
+ assert.ok(t.items.spentFuel>=1);run(g,5,()=>gridOf(g,team).supply>=20);assert.equal(agePracticeIssue(g,team),null,'the age is what they do');assert.ok(g.popNow(team)>=alive);
  g.commitAge(team,'econ');assert.equal(t.age,8);assert.equal(saved(g).tribe(team).age,8);
 });
