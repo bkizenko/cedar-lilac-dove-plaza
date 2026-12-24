@@ -15,7 +15,6 @@ import {award} from '../glory';
 import {isRivalTeam} from '../factions';
 import {societyRelation} from '../societyRelations';
 import {lifeEvent} from '../communities';
-import {TEAM_NAMES} from '../constants';
 import {suggestSite} from '../settlements/volunteers';
 import {QUEST_RULES,sanitizeQuestsState,type Quest,type QuestKind,type QuestsState} from './schema';
 
@@ -32,7 +31,7 @@ export const keepsCult=(seed:number,id:number)=>hash32(seed,'cult',id)%R.cultOne
 
 export const playerHalls=(g:Game):Building[]=>g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));
 const liveCamps=(g:Game)=>g.state.buildings.filter(b=>b.team===3&&b.raiderCamp&&b.hp>0&&g.finished(b));
-const society=(team:number)=>(TEAM_NAMES as readonly string[])[team]??`society ${team}`;
+const society=(g:Game,team:number)=>g.tribe(team)?.name??`society ${team}`;
 const key=(kind:QuestKind,target:number)=>`${kind}:${target}`;
 /** Someone of ours has stood near the place, or it has been seen. */
 function known(g:Game,p:{x:number;z:number}){
@@ -112,7 +111,7 @@ export function nextOffer(g:Game,st:QuestsState):Offer|null{
    const d=Math.min(...halls.map(h=>dist(h,site)));if(d<R.nearRivalMeters*.8||d>R.nearRivalMeters*3)continue;
    if(!known(g,site)||halls.some(h=>dist(h,site)<R.nearRivalMeters))continue;
    const maxId=s.buildings.reduce((m,b)=>Math.max(m,b.id),0);
-   return{kind:'foundNearRival',title:`Claim land beside ${society(o.owner)}`,text:`Open ground lies near ${society(o.owner)}'s hall. A hall of yours there would hold it before they do, and ${society(o.owner)} will notice.`,
+   return{kind:'foundNearRival',title:`Claim land beside ${society(g,o.owner)}`,text:`Open ground lies near ${society(g,o.owner)}'s hall. A hall of yours there would hold it before they do, and ${society(g,o.owner)} will notice.`,
     x:site.x,z:site.z,target:site.id,team:o.owner,afterId:maxId,glory:'claimLand',gloryMult:1.5};
   }
  }
@@ -122,7 +121,7 @@ export function nextOffer(g:Game,st:QuestsState):Offer|null{
    const hall=s.buildings.filter(b=>b.team===t.id&&b.type==='townhall'&&b.hp>0&&g.finished(b)).sort((a,b)=>a.id-b.id)[0];
    if(!hall||!known(g,hall)||!keepsCult(s.seed,hall.id)||skip('putDownCult',hall.id))continue;
    const name=cultName(s.seed,hall.id);
-   return{kind:'putDownCult',title:`Put down ${name}`,text:`A cult in ${society(t.id)}, ${name}, ${cultRite(s.seed,hall.id)}. Break its hold: take or raze its hall, or see the people scattered.`,
+   return{kind:'putDownCult',title:`Put down ${name}`,text:`A cult in ${society(g,t.id)}, ${name}, ${cultRite(s.seed,hall.id)}. Break its hold: take or raze its hall, or see the people scattered.`,
     x:hall.x,z:hall.z,target:hall.id,team:t.id,cult:name,glory:'battleWon',gloryMult:3};
   }
  }
