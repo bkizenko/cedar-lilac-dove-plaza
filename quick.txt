@@ -1,0 +1,4 @@
+scripts/zlife-2007.test.mjs
+scripts/zlife-42.test.mjs
+scripts/zlife-2011.test.mjs
+scripts/zlife-2016.test.mjs
