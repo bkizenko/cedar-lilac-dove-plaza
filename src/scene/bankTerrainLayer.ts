@@ -119,8 +119,8 @@ export class BankTerrainLayer {
             kept.push(a, b, c);
     } this.mesh.geometry.setIndex(kept); }
     /** Painterly look: the shader no longer reads the baked colour texture on fine tiles, so re-sample the coarse painted colours (season, snow,
-     * biome) into the tile vertices whenever the coarse terrain is repainted. Render-only. */
-    repaint() {
+     * biome) into the tile vertices whenever the coarse terrain is repainted, for all tiles or only vertices [from,to). Render-only. */
+    repaint(from = 0, to = Infinity) {
         const geo = this.mesh.geometry;
         const positions = geo.getAttribute('position').array;
         const color = geo.getAttribute('color') as THREE.BufferAttribute;
@@ -130,7 +130,7 @@ export class BankTerrainLayer {
         const stride = segs + 1;
         // All three channels share a triangle. Start at its right-angle corner
         // and walk the two legs, preserving the original interpolation order.
-        for (let i = 0; i < positions.length; i += 3) {
+        for (let i = from * 3, end = Math.min(positions.length, to * 3); i < end; i += 3) {
             const px = Math.max(0, Math.min(segs, (positions[i] / size + .5) * segs));
             const pz = Math.max(0, Math.min(segs, (positions[i + 2] / size + .5) * segs));
             const ix = Math.min(segs - 1, Math.floor(px)), iz = Math.min(segs - 1, Math.floor(pz));
@@ -154,7 +154,27 @@ export class BankTerrainLayer {
                 }
             }
         }
+        color.addUpdateRange(from * 3, Math.min(positions.length, to * 3) - from * 3);
         color.needsUpdate = true;
+    }
+    /** Vertex spans [from,to) of the tiles on land somebody has seen, ascending. */
+    knownSpans: number[] = [];
+    private knownTiles = new Uint8Array(0);
+    /** Take in newly explored land; returns the vertex spans of the tiles that became drawable just now. */
+    extend(knows: (x0: number, z0: number, x1: number, z1: number) => boolean): number[] {
+        const tiles = this.data.tiles, per = (this.data.subdivisions + 1) ** 2, size = this.data.tileSize, half = this.worldSize / 2, added: number[] = [], all: number[] = [];
+        if (this.knownTiles.length !== tiles.length) this.knownTiles = new Uint8Array(tiles.length);
+        const push = (out: number[], i: number) => { if (out.length && out[out.length - 1] === i * per) out[out.length - 1] += per; else out.push(i * per, (i + 1) * per); };
+        for (let i = 0; i < tiles.length; i++) {
+            if (!this.knownTiles[i]) {
+                const x = tiles[i].x * size - half, z = tiles[i].z * size - half;
+                if (!knows(x, z, x + size, z + size)) continue;
+                this.knownTiles[i] = 1; push(added, i);
+            }
+            push(all, i);
+        }
+        this.knownSpans = all;
+        return added;
     }
     dispose() { this.mesh.geometry.dispose(); }
 }
