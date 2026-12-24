@@ -1,0 +1,80 @@
+typecheck	ok
+new-game-setup-screen.test.mjs	ok	# pass 4
+start-options.test.mjs	ok	# pass 7
+new-world-never-stuck.test.mjs	ok	# pass 2
+people-choice.test.mjs	ok	# pass 7
+boxed-in-site.test.mjs	ok	# pass 2
+clothed-by-default.test.mjs	ok	# pass 4
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2355.497172
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 958.571456
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2203.97857
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+crowded-world.test.mjs	ok	# pass 1
+drawn-road.test.mjs	ok	# pass 7
+build-sandbox.test.mjs	ok	# pass 4
+player-combat-controls.test.mjs	ok	# pass 5
+salt-uses.test.mjs	ok	# pass 14
+town-names.test.mjs	ok	# pass 17
+lab-civs.test.mjs	ok	# pass 2
+soldier-orders.test.mjs	ok	# pass 8
+food-preservation.test.mjs	ok	# pass 6
+wild-craft.test.mjs	FAILED
+wild-craft.test.mjs	not ok 6 - berries dry into fewer, longer-lived food; units are debited from the actual berry lot
+wild-craft.test.mjs	  ---
+wild-craft.test.mjs	  duration_ms: 4065.500485
+wild-craft.test.mjs	  type: 'test'
+wild-craft.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/wild-craft.test.mjs:56:1'
+wild-craft.test.mjs	  failureType: 'testCodeFailure'
+wild-craft.test.mjs	  error: |-
+wild-craft.test.mjs	    Need a free adult without another paid duty or cargo[{"id":1,"team":0,"recipe":"dryBerries","actorId":0,"phase":"ready","progress":10,"startedAt":20.39999999999996,"stationId":5143,"held":{"items":{},"goods":{},"food":{"berries":4},"wood":0,"water":0},"carried":{"goods":{},"items":{},"food":{}},"exposure":{"version":1,"drySeconds":60,"wetSeconds":0,"elapsedSeconds":224.5999999999958,"moisture":0,"lastRate":0.31439591216447754,"temperatureCelsius":18.227509459737306,"humidity":0.9057830110670634},"cache":{"kind":"camp","x":-44,"z":218},"packet":{"x":-37.63869230796275,"z":216.776543510353}}]clearNight camp — resting by the gathering grounds
+wild-craft.test.mjs	    
+wild-craft.test.mjs	    false !== true
+wild-craft.test.mjs	    
+wild-craft.test.mjs	  code: 'ERR_ASSERTION'
+wild-craft.test.mjs	  name: 'AssertionError'
+wild-craft.test.mjs	  expected: true
+wild-craft.test.mjs	  actual: false
