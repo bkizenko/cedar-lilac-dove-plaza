@@ -1,0 +1,6 @@
+typecheck	ok
+season-camps-panel.test.mjs	ok	# pass 1
+stone-camp.test.mjs	ok	# pass 6
+full-autonomy.test.mjs	ok	# pass 2
+flint.test.mjs	ok	# pass 7
+foragers.test.mjs	ok	# pass 15
