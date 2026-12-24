@@ -88,7 +88,7 @@ export function assignFormation(g:Game,units:Unit[],x:number,z:number,raiding=fa
  const next=st(g).formations!;
  if(next.length>=DOCTRINE_RULES.maximumGroups)next.shift();
  const commander=order.find(o=>isCommander(o.u))?.u;
- next.push({id,team,kind,memberIds:order.map(o=>o.u.id),...(commander?{commanderId:commander.id}:{}),facing,cohesion:.55,morale:FORMATION_RULES.startMorale,casualties:0,createdAt:g.state.time});
+ next.push({id,team,kind,memberIds:order.map(o=>o.u.id),...(commander?{commanderId:commander.id}:{}),facing,cohesion:.55+.3*drilled(units),morale:FORMATION_RULES.startMorale,casualties:0,createdAt:g.state.time});
  reindex(g);return out;
 }
 /** Any number of people in ranks. Up to one company this is a formation as before; a larger host stands as several side by side,
@@ -114,6 +114,8 @@ export function assignCompanies(g:Game,units:Unit[],x:number,z:number,tactic?:Fo
  return units.map(u=>out.get(u)!);
 }
 export function disbandFormation(g:Game,id:number){const s=st(g);const n=s.formations?.length||0;s.formations=s.formations?.filter(f=>f.id!==id);reindex(g);return (s.formations?.length||0)<n;}
+/** how well a group keeps rank from drill, 0..1 */
+const drilled=(units:readonly Unit[])=>units.reduce((n,u)=>n+(u.discipline??0),0)/Math.max(1,units.length);
 const accumulators=new WeakMap<Game,number>();
 function commanderFor(g:Game,gr:FormationGroup,members:Unit[],cx:number,cz:number){
  const member=members.find(isCommander);if(member)return member;
@@ -146,7 +148,7 @@ export function tickFormations(g:Game,dt:number){
   if(commander)gr.commanderId=commander.id;
   const bonus=commander?(isCommander(commander)?FORMATION_RULES.commanderCohesion:FORMATION_RULES.veteranCohesion):0;
   const target=Math.max(p.floor,Math.min(1,raw+bonus));
-  gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*Math.min(1,.35)));
+  gr.cohesion=Math.max(0,Math.min(1,gr.cohesion+(target-gr.cohesion)*(.35+.3*drilled(alive))));
   gr.morale=Math.max(0,Math.min(1,gr.morale+(.01+.03*gr.cohesion+(commander?.02:0))*FORMATION_RULES.tickSeconds));
   // A single flank fighter often attacks diagonally. Face the shared
   // direction of travel, not that fighter's destination from the centroid.

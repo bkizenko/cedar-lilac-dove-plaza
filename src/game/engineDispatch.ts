@@ -4,7 +4,7 @@ import {ARRIVAL_RULES} from './civs/arrivals';
 import {introduceEveryone} from './societyRelations';
 import {workshopSalvageUnits} from './ruinsWorld';
 import {attackCamp} from './raiderCampAttack';
-import {callUp,disbandSoldiers,standDownKeepArms,startDrill} from './soldierLife';
+import {callUp,disbandSoldiers,standDownKeepArms,startDrill,stopDrill} from './soldierLife';
 import {formUp} from './formUp';
 import {sendAtTown,isTownGoal,type TownGoal} from './townWar';
 import {answerDefeat} from './capitulation';
@@ -304,7 +304,8 @@ export function applyEngineCommand(g:Game,command:EngineDispatchCommand,selectio
    }
    case 'soldier-life':{
     const units=command.unitIds.map(id=>g.state.units.find(u=>u.id===id&&u.team===0&&u.hp>0)).filter((u):u is NonNullable<typeof u>=>!!u);let n=0,why='Select soldiers first';
-    if(command.order==='drill'){const r=startDrill(g,units);n=r.started;why=r.reason;}
+    if(command.order==='drill'&&units.length&&units.every(u=>u.drilling)){const n=stopDrill(units);return{accepted:true,reason:`${n} stopped drilling`};}
+    if(command.order==='drill'){const r=startDrill(g,units);if(r.started)return{accepted:true,reason:r.reason};n=r.started;why=r.reason;}
     else if(command.order==='stand-down')n=standDownKeepArms(g,units);
     else if(command.order==='disband')n=disbandSoldiers(g,units);
     else if(command.order==='call-up'){n=callUp(g,units);why='Nobody here keeps arms at home';}

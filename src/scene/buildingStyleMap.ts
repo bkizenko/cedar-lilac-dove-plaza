@@ -95,6 +95,7 @@ export function familyForType(type:string,era:number,climate:Climate,waterSide?:
   case 'cairn':return {family:'cairn'};
   case 'grove':return {family:'grove'};
   case 'cornerstone':return {family:'outpost'};
+  case 'trainingGround':return null;
   case 'threshingFloor':return {family:'threshing'};
   case 'stonewall':return {family:'stoneWall'};
   case 'trench':return {family:'trench'};

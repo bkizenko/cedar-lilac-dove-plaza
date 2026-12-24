@@ -6,6 +6,7 @@ import {civilianBuildingGeos} from './civilianBuildings';
 import {makeBuildingSurfaces,bindBuildingSurface,buildingSurfaceUV} from './buildingSurfaces';
 import {fortifiedShelterGeo} from './fortifiedShelter';
 import {productionWorkplaceGeos} from './productionWorkplaces';
+import {trainingGroundGeo} from './trainingGround';
 import {timberGateKit} from './gateKit';
 import {canoeGeo} from './canoeModel';
 import * as THREE from "three";
@@ -271,6 +272,7 @@ export function buildingGeos(): Record<BldType, BldGeo> {
 
   const result:Record<Exclude<BldType,AgeBldType>,BldGeo>&Partial<Record<AgeBldType,BldGeo>> = {
     ...productionWorkplaceGeos(),
+    trainingGround:trainingGroundGeo(),
     palisade: {timber:merge(Array.from({length:16},(_,i)=>cyl(.2,.26,2.8,(i%4-1.5)*1.1,0,(Math.floor(i/4)-1.5)*1.1,5))),roof:merge([box(.1,.1,.1,0,0,0)])},
     gate: timberGateKit(),
     stonewall: {timber:merge([box(4,3,4,0,0,0)]),roof:merge([box(1,.6,4,-1.5,3,0),box(1,.6,4,1.5,3,0),box(2,.6,1,0,3,-1.5),box(2,.6,1,0,3,1.5)])},
