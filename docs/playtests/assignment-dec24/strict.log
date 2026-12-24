@@ -1,0 +1,4 @@
+{"team":4,"type":"warehouse","width":6.6,"depth":6,"expansion":{"w":6.6,"d":12,"progress":0,"paid":false,"posts":15,"reserved":{"wood":75,"stone":0}},"time":61479.33333333308,"people":264}
+(node:32225) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

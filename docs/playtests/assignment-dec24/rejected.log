@@ -1,0 +1,22 @@
+{"arm":"base","seed":"1729","step":240,"time":61329.99999999988,"people":265,"rng":1194168244,"bytes":1528559,"equal":true}
+{"arm":"base","seed":"1729","step":440,"time":61436.66666666645,"people":265,"rng":3769277744,"bytes":1649738,"equal":true}
+{"arm":"base","seed":"1729","step":450,"time":61441.99999999978,"people":264,"rng":2478890653,"bytes":1655814,"equal":true}
+{"arm":"base","seed":"1729","step":460,"time":61447.33333333311,"people":264,"rng":2540674411,"bytes":1679089,"equal":true}
+{"arm":"base","seed":"1729","step":520,"time":61479.33333333308,"people":264,"rng":1477765597,"bytes":1687437,"equal":true}
+[hearthwild save] rejected: Extension reserve exceeds price
+file://<repo>/src/game/persistence.ts:260
+  throw new SaveRejection(reason);
+        ^
+
+SaveRejection: Save is damaged or incompatible (Extension reserve exceeds price). The current village was not changed.
+    at fail (file://<repo>/src/game/persistence.ts:260:9)
+    at validateGamePayload (file://<repo>/src/game/persistence.ts:964:117)
+    at decodeGame (file://<repo>/src/game/persistence.ts:1169:15)
+    at file://<repo>/.play/assignment2/long.mjs:26:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:116:5) {
+  reason: 'Extension reserve exceeds price'
+}
+
+Node.js v22.15.0
