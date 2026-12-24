@@ -1,0 +1,23 @@
+typecheck	ok
+housing.test.mjs	ok	# pass 6
+fever.test.mjs	FAILED
+tall-town.test.mjs	ok	# pass 4
+town-growth.test.mjs	FAILED
+forces-core.test.mjs	FAILED
+forces-core.test.mjs	not ok 6 - forces-budget: no per-step hook; reads are cheap
+forces-core.test.mjs	  ---
+forces-core.test.mjs	  duration_ms: 1.191423
+forces-core.test.mjs	  type: 'test'
+forces-core.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/forces-core.test.mjs:104:1'
+forces-core.test.mjs	  failureType: 'testCodeFailure'
+forces-core.test.mjs	  error: |-
+forces-core.test.mjs	    only the F1 bridge review, F2 retrofit, F3 structure and F4 road-surfacing and F5 mud and D1 fire ticks, all return at once without state.forces
+forces-core.test.mjs	    + actual - expected
+forces-core.test.mjs	    ... Skipped lines
+forces-core.test.mjs	    
+forces-core.test.mjs	      [
+forces-core.test.mjs	        'forces:bridges',
+forces-core.test.mjs	        'forces:foundations',
+forces-core.test.mjs	        'forces:buildings',
+health-risk.test.mjs	ok	# pass 5
+bigger-taller.test.mjs	ok	# pass 26
