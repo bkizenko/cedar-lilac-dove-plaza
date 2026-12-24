@@ -1,0 +1,17 @@
+scripts/save-always-opens.test.mjs
+scripts/raider-bands.test.mjs
+scripts/foragers.test.mjs
+scripts/injuries.test.mjs
+scripts/wealth.test.mjs
+scripts/start-options.test.mjs
+scripts/default-on.test.mjs
+scripts/civs-save.test.mjs
+scripts/drawn-wall.test.mjs
+scripts/bigger-taller.test.mjs
+scripts/horn-charge.test.mjs
+scripts/alarm-proportion.test.mjs
+scripts/battle.test.mjs
+scripts/deals.test.mjs
+scripts/plenty-on-survival.test.mjs
+scripts/full-autonomy.test.mjs
+scripts/music.test.mjs
