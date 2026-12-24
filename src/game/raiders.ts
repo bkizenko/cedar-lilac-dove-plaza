@@ -351,15 +351,18 @@ export function campRaidAI(g: Game, u: Unit, dt: number) {
 
 /** Evaluate only locally observed targets; distant reserves are never inspected. */
 export function raiderTarget(g:Game,u:Unit){
- const candidates=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&g.isFoe(u.team,b.team)&&!['trench','moat'].includes(b.type)&&!raidWarAblaze(g,b)&&Math.hypot(b.x-u.x,b.z-u.z)<65);
+ const candidates=g.state.buildings.filter(b=>b.hp>0&&!b.plannedCost&&Math.hypot(b.x-u.x,b.z-u.z)<65&&g.isFoe(u.team,b.team)&&!['trench','moat'].includes(b.type)&&!raidWarAblaze(g,b));
+ if(!candidates.length)return null;
+ const armed=g.state.units.filter(v=>v.hp>0&&(v.type!=='worker'||v.militia)&&Math.hypot(v.x-u.x,v.z-u.z)<84&&g.isFoe(u.team,v.team));
  const score=(b:Building)=>{
-  const guards=g.state.units.filter(v=>v.hp>0&&g.isFoe(u.team,v.team)&&(v.type!=='worker'||v.militia)&&Math.hypot(v.x-b.x,v.z-b.z)<18).length;
+  const guards=armed.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<18).length;
   const towers=candidates.filter(v=>['watchtower','keep'].includes(v.type)&&Math.hypot(v.x-b.x,v.z-b.z)<22).length;
   const value=b.type==='warehouse'?55:['farm','dock','lumber'].includes(b.type)?35:b.type==='hut'?20:0;
   return value-Math.hypot(b.x-u.x,b.z-u.z)*.4-guards*20-towers*25-b.hp*.025;
  };
  // If supplies are enclosed, the reachable weakest perimeter becomes the target.
- return candidates.sort((a,b)=>score(b)-score(a)).find(b=>!!g.interactionSpot(u,b))||null;
+ const worth=new Map(candidates.map(b=>[b,score(b)]));
+ return candidates.sort((a,b)=>worth.get(b)!-worth.get(a)!).find(b=>!!g.interactionSpot(u,b))||null;
 }
 /** Has this raider's fight gone on long enough to judge it? */
 const firstBlow=new WeakMap<Unit,number>(),STRIKE_SECONDS=45;

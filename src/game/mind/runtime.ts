@@ -338,13 +338,14 @@ export function mindReserved(g:Game,team:number,x:number,z:number,type:BldType):
 /** A watchtower stands inside the wall beside the main gate. Null when there is no ring or no ground there. */
 export function towerSpot(g:Game,team:number,bareGatesOnly=false,town:TownWall|undefined=teamState(g,team)):P|null{
  const plan=town?.ring;if(!plan?.started)return null;
+ const built=new Set(own(g,team).filter(b=>WALL_TYPES.has(b.type)).map(b=>cellKey(b.x,b.z)));
  const towers=own(g,team).filter(b=>b.type==='watchtower'||b.type==='keep'),guarded=(c:P)=>towers.some(b=>Math.hypot(b.x-c.x,b.z-c.z)<18);
  for(const gate of plan.cells.filter(c=>c.k==='g'&&!(bareGatesOnly&&guarded(c))).sort((a,b)=>Number(guarded(a))-Number(guarded(b)))){
   const len=Math.hypot(plan.cx-gate.x,plan.cz-gate.z)||1,ux=(plan.cx-gate.x)/len,uz=(plan.cz-gate.z)/len;
   for(const [along,side] of [[7,6],[7,-6],[9,8],[9,-8],[11,0],[6,10],[6,-10],[5,13],[5,-13],[13,5],[13,-5]]){
    const x=Math.round((gate.x+ux*along-uz*side)/2)*2,z=Math.round((gate.z+uz*along+ux*side)/2)*2;
    // a tower must not stand on, or lean against, a section that is still to be built: the line would have to bend round it
-   const d=BUILDINGS.watchtower;if(plan.cells.some(c=>c.k!=='n'&&!g.state.buildings.some(b=>b.team===team&&b.hp>0&&WALL_TYPES.has(b.type)&&cellKey(b.x,b.z)===cellKey(c.x,c.z))&&Math.abs(c.x-x)<d.w/2+RING_CELL/2+.6&&Math.abs(c.z-z)<d.d/2+RING_CELL/2+.6))continue;
+   const d=BUILDINGS.watchtower;if(plan.cells.some(c=>c.k!=='n'&&Math.abs(c.x-x)<d.w/2+RING_CELL/2+.6&&Math.abs(c.z-z)<d.d/2+RING_CELL/2+.6&&!built.has(cellKey(c.x,c.z))))continue;
    if(g.placementValid('watchtower',x,z,team))return{x,z};
   }
  }
