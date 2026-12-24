@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Bank fishing in source.** [Three maps](playtests/fish24-dec24/README.md) matched orders traced, deliveries and strict reload counts. Discarded a reranking trial that raised hunger losses. 27/29 checks, both failures reproduced on the original modules. V04 open, 4.40× in Chrome at 16× requested. Next reproduce the stranded V16 coastal catch. 8126 stays on 88578ef.
+
 **Dec 24 · [88578ef live on 8126](playtests/ship885-dec24/README.md)** as 2026-12-24T07-52-41-724Z. Two strict saves each at 1,000, 323 and 300. [Local timber](playtests/banks24-dec24/README.md) in source only. 30/31 checks, same housing expense on baseline. V04 open at 4.70× with 16× requested. Next check fishing and food across seeds. No acceptance change.
 
 **Dec 24 · Tree approaches in source.** [Evidence](playtests/gather24-dec24/README.md). 21/21 tests. Cutters keep a fixed destination on slopes. V04 open at 4.62× in Chrome with 16× requested. 33 long trips accounted for 98% of tree search time with no pickup observed. Next check local alternatives, food and deliveries. 8126 stays on c2aa763.

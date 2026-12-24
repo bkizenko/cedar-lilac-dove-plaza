@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 bank fishing](docs/playtests/fish24-dec24/README.md) matched 2,107 worker/site pairs across three 1,000-person scenarios. Kept existing orders. Fishing and timber checks are faster in isolation. Next trace the V16 coastal return and stalled food deliveries. No release.
+
 [Dec 24 · Release 88578ef](docs/playtests/ship885-dec24/README.md) live on 8126. 82/82 checks, 1,000-person save and click-only update passed. [V04 local timber](docs/playtests/banks24-dec24/README.md) in source only. Long timber trips fell from 31 to 24, food deliveries also fell. Next trace fishing and meals across seeds before release.
 
 [Dec 24 · V04 tree approaches](docs/playtests/gather24-dec24/README.md) fixed shifting destinations. 39/39 replays collected wood, 331 → 68 searches. In the full run searches rose, with one hunger loss. Next compare accessible local timber against 200-cell detours. Check survival and delivery at equal times.

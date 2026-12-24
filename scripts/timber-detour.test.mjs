@@ -60,3 +60,30 @@ test('both societies prefer a nearby walk, retain the only tree, and reconsider 
   }
   assert.deepEqual(g.simulationErrors,[]);
 });
+
+test('local walk estimates agree with an independent flood, including corners and map edges',()=>{
+  const w=96,walk=new Uint8Array(w*w),g={world:{size:w*2},walkW:w,walk};
+  let seed=1991;
+  const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+  const point=id=>({x:2*(id%w)-w+1,z:2*Math.floor(id/w)-w+1});
+  for(let pass=0;pass<20;pass++){
+    for(let i=0;i<walk.length;i++)walk[i]=Number(random()>.31);
+    const start=pass<4?[0,w-1,w*w-w,w*w-1][pass]:Math.floor(random()*walk.length);
+    walk[start]=1;
+    const dist=new Int32Array(w*w).fill(-1),queue=[start];
+    dist[start]=0;
+    for(const i of queue){
+      for(const j of [i-1,i+1,i-w,i+w]){
+        if(walk[j]&&dist[j]===-1&&Math.abs(i%w-j%w)<=1){
+          queue.push(j);dist[j]=dist[i]+1;
+        }
+      }
+    }
+    const from=point(start),estimate=timberDetour(g,from);
+    for(let i=0;i<walk.length;i+=7){
+      const {x,z}=point(i),d=Math.hypot(x-from.x,z-from.z);
+      const max=Math.ceil(Math.max(2*d,d+50)*Math.SQRT2/2)+2;
+      assert.equal(estimate(x,z,d),!!walk[i]&&d<=100&&(dist[i]<0||dist[i]>max));
+    }
+  }
+});
