@@ -4,7 +4,7 @@ import {FARM_TOOLS,farmToolWorkplace,farmToolRequirement} from './farmTools';
 import {HAULAGE,WHEEL_PRACTICE,haulageRequirement} from './haulage';
 import {WEAPONS,weaponBenchFactor} from './warfare';
 import {gatherForOrder} from './batchOrders';
-import {availableInput} from './buildingStores';
+import {availableInput,ownsLiveBufferSite} from './buildingStores';
 import {IRON_METALLURGY_RULES as IRON} from './ironMetallurgyRules';
 import {ironOreEnabled} from './ironMetallurgy';
 import {beginProduction,productionIssue} from './production';
@@ -35,7 +35,7 @@ function supplyToolIron(g:Game,b:Building){
   return active.blockedReason|| (active.phase==='returning'?'Bringing the iron batch home':active.recipe==='smeltIron'?'Smelting iron ore':'Forging iron from bloom');
  }
  if(!inputs.bloom){
-  if(g.state.buildingStores?.stores.some(s=>(s.outputs.ironBloom??0)>0))return 'Waiting for iron bloom pickup';
+  if(g.state.buildingStores?.stores.some(s=>(s.outputs.ironBloom??0)>0&&ownsLiveBufferSite(g,s.id,b.team)))return 'Waiting for iron bloom pickup';
   if(availableInput(g,b,'ironOre')<IRON.orePerBatch)return `Need ${FARM_TOOLS.ironTools.iron} iron or ${inputs.label}`;
  }
  if(availableInput(g,b,'charcoal')<inputs.fuel)return `Need ${inputs.fuel} charcoal for the iron`;
