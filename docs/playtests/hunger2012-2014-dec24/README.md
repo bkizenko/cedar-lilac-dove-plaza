@@ -1,5 +1,7 @@
 # December 24 · Hunger evidence for seeds 2012 and 2014
 
+The [standalone checkpoint command](../hunger-checkpoint-dec24/README.md) can save later progress after a bounded resume. The detailed tracer still reads the same checkpoint format.
+
 The generated runs used the study settings confirmed on issue 4. Normal difficulty, a 600-second year, full Auto and 512× requested speed. The two worlds ran sequentially on main `da0f232b`, with a 200-second wall-clock bound per world. These are newly generated worlds, separate from the earlier study saves and the owner's village.
 
 ## The original collapse windows
