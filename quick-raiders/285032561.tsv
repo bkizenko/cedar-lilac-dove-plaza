@@ -1,0 +1,72 @@
+typecheck	ok
+raid-intent.test.mjs	ok	# pass 17
+raid-war.test.mjs	ok	# pass 6
+civs-save.test.mjs	ok	# pass 6
+raider-bands.test.mjs	ok	# pass 11
+finite-camp.test.mjs	ok	# pass 15
+eras-iron.test.mjs	ok	# pass 11
+husbandry.test.mjs	FAILED
+husbandry.test.mjs	not ok 1 - a handler reserves real feed and a wild goat, tames it, leads it home and becomes its keeper
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 2078.82683
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:16:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: "Cannot read properties of undefined (reading 'action')"
+husbandry.test.mjs	  code: 'ERR_TEST_FAILURE'
+husbandry.test.mjs	  name: 'TypeError'
+husbandry.test.mjs	  stack: |-
+husbandry.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:21:181)
+husbandry.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+husbandry.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+husbandry.test.mjs	    Test.start (node:internal/test_runner/test:944:17)
+husbandry.test.mjs	    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 5 - slaughtering consumes the animal and physically returns finite meat; destroyed pens release survivors once
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 866.216937
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:44:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(foodInventory(g.tribe(0)).meat>0)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  actual: false
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 6 - priority changes preserve active care and recall pauses paid taming without charging a second time
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 847.188868
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:50:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    The expression evaluated to a falsy value:
+husbandry.test.mjs	    
+husbandry.test.mjs	      assert.ok(u.husbandryWork&&!u.husbandryWork.paused)
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+husbandry.test.mjs	  name: 'AssertionError'
+husbandry.test.mjs	  expected: true
+husbandry.test.mjs	  operator: '=='
+husbandry.test.mjs	--
+husbandry.test.mjs	not ok 10 - a pen sends one scout and starts a real capture when the scout spots a reachable goat
+husbandry.test.mjs	  ---
+husbandry.test.mjs	  duration_ms: 835.931466
+husbandry.test.mjs	  type: 'test'
+husbandry.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/husbandry.test.mjs:93:1'
+husbandry.test.mjs	  failureType: 'testCodeFailure'
+husbandry.test.mjs	  error: |-
+husbandry.test.mjs	    Expected values to be strictly equal:
+husbandry.test.mjs	    
+husbandry.test.mjs	    685 !== undefined
+husbandry.test.mjs	    
+husbandry.test.mjs	  code: 'ERR_ASSERTION'
+save-always-opens.test.mjs	ok	# pass 12
+raid-fight.test.mjs	ok	# pass 7
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
+smoke-sim.test.mjs	ok	# pass 2
