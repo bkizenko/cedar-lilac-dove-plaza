@@ -131,3 +131,6 @@
 :root .encounter-docked .ls-opt{align-items:center}
 :root .encounter-dialog .ls-opt b,:root .encounter-dialog .ls-opt small{display:block;width:100%;margin:0}
 :root .encounter-dialog .ls-opt small{margin-top:2px;font-weight:400}
+/* The leader in the round fills the meeting; the words stand on the right of them. */
+.ls-overlay>.ls{min-height:min(680px,calc(100dvh - 2rem))}
+.ls>.lv{border-radius:inherit}
