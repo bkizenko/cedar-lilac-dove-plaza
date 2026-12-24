@@ -1,0 +1,17 @@
+scripts/ways-in.test.mjs
+scripts/archery-drill.test.mjs
+scripts/battle.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/combat-doctrine.test.mjs
+scripts/soldier-orders.test.mjs
+scripts/war-path.test.mjs
+scripts/rival-siege.test.mjs
+scripts/rival-invasion.test.mjs
+scripts/siege-ram-integrated.test.mjs
+scripts/raid-fight.test.mjs
+scripts/raid-balance.test.mjs
+scripts/town-war.test.mjs
+scripts/warfare.test.mjs
+scripts/raid-war.test.mjs
+scripts/save-roundtrip-fuzz.test.mjs
+scripts/building-behaviour-complexity.test.mjs
