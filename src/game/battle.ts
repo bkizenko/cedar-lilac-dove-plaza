@@ -17,6 +17,7 @@ import {newAdvanceTactic} from './playerTactical';
 import {tuningOf} from './combatTuning';
 import {noticeMeters} from './ranks';
 import {withdrawSocietyRaid} from './rivalActivity';
+import {COMMAND_RULES,commandedAI,commandHost} from './fieldCommand';
 export {isLeaving,isRouted,battlePace} from './battleState';
 export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
 
@@ -260,8 +261,15 @@ function assaultAI(g:Game,u:Unit){
 type Band={formed?:boolean;metAt?:number;shaped?:boolean;team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
 const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
 /** Those who marched out as one host stay one host in their leader's eyes, whatever each of them is doing just now. */
-const hostKeys=new WeakMap<Unit,string>();
-export function marchAsHost(g:Game,units:readonly Unit[]){const k='h'+g.id();for(const u of units)hostKeys.set(u,k);}
+type Host={key:string;team:number;raised:number;goal:Point;/** gave the day up for good */broken?:boolean;restAt?:number};
+const hosts=new WeakMap<Unit,Host>();
+const hostKeys={has:(u:Unit)=>hosts.has(u)&&!hosts.get(u)!.broken,get:(u:Unit)=>hosts.get(u)?.key};
+export function marchAsHost(g:Game,units:readonly Unit[],goal:Point,join?:Unit){
+ const old=join&&hosts.get(join),h:Host=old&&!old.broken?old:{key:'h'+g.id(),team:units[0]?.team??0,raised:0,goal:{x:goal.x,z:goal.z}};h.raised+=units.length;for(const u of units)hosts.set(u,h);
+}
+export function dismissHost(units:readonly Unit[]){for(const u of units)hosts.delete(u);}
+/** This one's host has given the day up. */
+export const hostBroken=(u:Unit)=>!!hosts.get(u)?.broken;
 const bandKey=(u:Unit)=>hostKeys.has(u)&&!u.seaRaid?hostKeys.get(u)!:u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
 /** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
 export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:number=R.sightMeters){
@@ -287,6 +295,7 @@ function judgeBands(g:Game){
   const seen=oddsInSight(g,[...ours],x,z),was=old.get(k),prior=was?.members.some(u=>members.includes(u))?was:undefined,band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time,formed:prior?.formed,metAt:prior?.metAt,shaped:prior?.shaped};next.set(k,band);
   for(const u of members)bandOf.set(u,band);
   if(!seen.foes&&seen.nearest===Infinity){
+   if(hosts.has(head)&&!head.seaRaid){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
    // Within a few minutes' walk of the mark a host closes up once, so that it arrives as one body.
    const to=head.attackDestination??(head.seaRaid?{x:head.seaRaid.goalX,z:head.seaRaid.goalZ}:null),away=to?dist(head,to):0;
    if(!band.formed&&members.length>=6&&away>60&&away<140){if(members.length-here.length<members.length*.25)band.formed=true;
@@ -300,6 +309,12 @@ function judgeBands(g:Game){
    // Friends are still coming up: wait for them rather than feed the fight one by one.
    if(!band.waitUntil)band.waitUntil=g.state.time+R.waitSeconds;if(g.state.time<band.waitUntil){band.gather=true;continue;}
   }
+  const host=hosts.get(head);
+  if(host&&!head.seaRaid){
+   const up=[...ours];
+   if(up.length<host.raised*COMMAND_RULES.again&&seen.odds<1){host.broken=true;fallBack(g,band);continue;}
+   if(seen.odds>=turn){commandHost(g,k,here,seen.odds,g.tribe(band.team)?.aggro??.5);pressOn(g,members,head);}
+  }
   if(seen.odds>=turn)continue;
   // People who crossed the sea to raid do not turn at the sight of the village: they try it first.
   if(members[0].seaRaid){if(inContact)band.metAt??=g.state.time;if(band.metAt===undefined||g.state.time-band.metAt<R.raidTrySeconds)continue;}
@@ -307,6 +322,13 @@ function judgeBands(g:Game){
   fallBack(g,band);
  }
  bands.set(g,next);
+}
+/** Nobody of a host on the attack stands about: who has nothing to do goes for the enemy, or on toward the goal. The beaten rest first and gather. */
+function pressOn(g:Game,members:readonly Unit[],head:Unit){
+ const h=hosts.get(head)!,idle=members.filter(u=>u.order==='idle'||u.order==='hold');if(!idle.length)return;
+ const foe=nearestEnemy(g,idle),to=foe&&dist(foe,head)<140?foe:h.goal;
+ if(dist(head,to)<6&&!foe)return;
+ for(const u of idle){if(nerveOf(u)<R.rallyNerve)continue;u.stationOnArrival=undefined;u.order='attackmove';u.tx=to.x;u.tz=to.z;u.attackDestination={x:to.x,z:to.z};u.workReason='Back into the fight';g.invalidateRoute(u);}
 }
 /** On sight of the enemy a host that marches in ranks changes to the ranks that suit this enemy. */
 function takeShape(g:Game,here:readonly Unit[],head:Unit,seen:{odds:number}){
@@ -337,6 +359,7 @@ export function battleAI(g:Game,u:Unit,dt:number):boolean{
  if(u.withdraw)return withdrawAI(g,u,dt);
  if(u.drilling&&drillGroundAI(g,u,dt))return true;
  if(u.assault)assaultAI(g,u);
+ if(commandedAI(g,u,dt))return true;
  const band=bandOf.get(u);
  if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)){
   if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}

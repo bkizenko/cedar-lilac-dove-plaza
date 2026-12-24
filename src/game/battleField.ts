@@ -6,7 +6,7 @@ import {DEFAULT_PEOPLE_SKIN_ID} from './peoples';
 import {newBuildingFabric} from './buildingFabric';
 import {assignCompanies,blowWatch,enableCombatDoctrine,suitedFormation} from './combatDoctrine';
 import {declareSocietyHostility} from './societyRelations';
-import {fighter,marchAsHost,strength} from './battle';
+import {fighter,hostBroken,marchAsHost,strength} from './battle';
 import {createRaidPlan} from './raidIntent';
 import {tuneCombat,type CombatTuning} from './combatTuning';
 import {FORMATION_RULES} from './formations';
@@ -167,7 +167,7 @@ function band(g:Game,set:FieldSettings,at:Stand,toward:Stand):Unit[]{
 /** Send a rival host at the player as a war host marches: on the attack, led by its own commander from there on (battle.ts judgeBands). */
 function sendHost(g:Game,units:readonly Unit[],target:Stand){
  const foes=g.state.units.filter(u=>u.team===0),list=units.filter(u=>u.hp>0);if(!list.length)return;
- marchAsHost(g,list);
+ marchAsHost(g,list,target,rosterOf(g).theirs.find(u=>!list.includes(u)&&u.hp>0));
  const slots=list.length>=4?assignCompanies(g,list,target.x,target.z,suitedFormation(list,foes),true):undefined;
  list.forEach((u,i)=>{u.pillage=0;u.stationOnArrival=undefined;u.target=null;u.order='attackmove';u.tx=target.x+(slots?.[i].ox??0);u.tz=target.z+(slots?.[i].oz??0);u.attackDestination={x:u.tx,z:u.tz};u.workReason='Marching to battle';g.invalidateRoute(u);});
 }
@@ -200,7 +200,7 @@ export function tally(units:readonly Unit[]):Tally{
  for(const u of units){
   const k=kinds.get(u.type)??{type:u.type,up:0,of:0};kinds.set(u.type,k);k.of++;
   if(u.hp<=0||u.prisoner)t.fell++;
-  else if(u.rout||u.seaRaid?.phase==='retreat'||u.withdraw||u.hp<=u.maxHp*.2||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone')t.ran++;
+  else if(u.rout||hostBroken(u)||u.seaRaid?.phase==='retreat'||u.withdraw||u.hp<=u.maxHp*.2||u.frontierArrival?.phase==='depart'||u.frontierArrival?.phase==='gone')t.ran++;
   else{t.up++;k.up++;t.power+=strength(u)*(.35+.65*(u.nerve??1));}
  }
  t.kinds=[...kinds.values()];return t;
