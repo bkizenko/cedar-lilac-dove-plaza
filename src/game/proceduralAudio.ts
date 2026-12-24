@@ -2,6 +2,8 @@
  * This graph never schedules any pitched accompaniment. */
 import {seededRandom,hashSeed} from '../scene/buildingParts';
 import {MomentGate,momentRecipe,type MomentKind} from './momentAudio';
+import {FightMixer,FIGHT_MIX,fightEvent,type FightDetail,type FightEvent} from './fightSounds';
+import {FIGHT_FILE,FIGHT_TYPES,FIGHT_SCALE} from './fightClips';
 import type {GatheringSite} from '../scene/gatheringMusic';
 import {ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,envMix,envEvents,envRecipe,sfxRecipe,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,
  DEFAULT_AUDIO_SETTINGS,busOff,type AudioSettings,type ScoreInput,type EnvInput,type EnvLayer,type SfxKind,type Recipe} from '../scene/audioMix';
@@ -63,6 +65,7 @@ export class ProceduralAudio{
    this.play(rec,b.amb,t+e.delay,e.gain*(e.kind==='crackle'?.8:1),(this.rng()-.5)*(e.kind==='thunder'?0:1.2));
   }
   if(!busOff(this.settings,'sfx'))this.updateEmitters(dt,w);
+  if(w.score.mood!=='peace')this.readyFight();this.restFight(t);
   this.duck=this.duckFollow.step(this.duckImpulse,dt);this.duckImpulse=0;
  }
  private updateEmitters(dt:number,w:WorldAudio){
@@ -76,6 +79,8 @@ export class ProceduralAudio{
   const ctx=this.ctx,b=this.buses;if(kind==='hammer'||!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return;
   // Axe is recorded, never a global cue or a synthetic substitute. The visual strike owns its timing.
   if(kind==='axe'&&(dx===undefined||dz===undefined||!this.axeBuffers.length))return;
+  // The recorded horn and the recorded crash replace the made-up ones as soon as they are in memory.
+  if(this.fightBuffer&&(kind==='horn'||kind==='clash')&&this.playFight(kind==='horn'?'fight:horn':'fight:hit',{weapon:'club',target:'wood',heavy:true},dx??0,dz??0,dx===undefined?0:camDist,yaw))return;
   const spec=SFX_SPECS[kind],pos=dx!==undefined&&dz!==undefined,sp=pos?emitterGain(dx!,dz!,spec.spatial,camDist,yaw):{gain:1,pan:0,dist:0};
   const g=sp.gain*spec.gain,v=this.budget.acquire(kind,g,ctx.currentTime);if(!v)return;
   for(const id of v.evicted)this.voices.get(id)?.();
@@ -83,6 +88,41 @@ export class ProceduralAudio{
   if(kind==='axe')this.playAxe(b.sfx,g,sp.pan,v.id);
   else this.play(sfxRecipe(kind,this.rng),b.sfx,ctx.currentTime,g,sp.pan,v.id);
  }
+
+ /** Fighting is recorded. One file holds every take; it is fetched when a fight is near and let go when peace has lasted. */
+ private fightBuffer:AudioBuffer|null=null;private fightLoad:'none'|'loading'|'ready'|'failed'='none';private fightAt=0;private fightMixer=new FightMixer(()=>this.rng());
+ private waiting:{e:FightEvent;d?:FightDetail;dx:number;dz:number;dist:number;yaw:number;t:number}[]=[];
+ /** Fetch the fighting sounds ahead of the first blow. Safe to call often. */
+ readyFight(){
+  const ctx=this.ctx;if(!ctx||!this.active)return;this.fightAt=ctx.currentTime;
+  if(this.fightLoad!=='none'||typeof fetch!=='function'||typeof ctx.decodeAudioData!=='function')return;
+  this.fightLoad='loading';
+  // Half the usual sample rate is plenty for blows and shouts, and takes half the memory.
+  const Offline=(globalThis as {OfflineAudioContext?:typeof OfflineAudioContext}).OfflineAudioContext,small=()=>{try{return Offline?new Offline(1,1,24000):ctx;}catch{return ctx;}};
+  const read=async(ext:string)=>{const r=await fetch(FIGHT_FILE+ext);if(!r.ok)throw Error('missing');return small().decodeAudioData(await r.arrayBuffer());};
+  void read(FIGHT_TYPES[0]).catch(()=>read(FIGHT_TYPES[1])).then(b=>{
+   if(!this.active||this.ctx!==ctx)return;this.fightBuffer=b;this.fightLoad='ready';
+   const now=ctx.currentTime,late=this.waiting;this.waiting=[];for(const w of late)if(now-w.t<1.2)this.playFight(w.e,w.d,w.dx,w.dz,w.dist,w.yaw);
+  }).catch(()=>{this.fightLoad='failed';this.waiting=[];});
+ }
+ /** One event of a fight, dx,dz metres from where the player looks. Returns how many recordings it started. */
+ playFight(name:string,d:FightDetail|undefined,dx:number,dz:number,camDist=0,yaw=0):number{
+  const ctx=this.ctx,b=this.buses,e=fightEvent(name);if(!e||!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return 0;
+  const sp=emitterGain(dx,dz,{ref:FIGHT_MIX.nearMetres,max:e==='fight:horn'||e==='fight:roar'?FIGHT_MIX.farMetres*2:FIGHT_MIX.farMetres,rolloff:e==='fight:horn'?.35:1},camDist,yaw);if(!sp.gain)return 0;
+  this.readyFight();const buffer=this.fightBuffer;
+  if(!buffer){if(this.fightLoad==='loading'){this.waiting.push({e,d,dx,dz,dist:camDist,yaw,t:ctx.currentTime});if(this.waiting.length>3)this.waiting.shift();}return 0;}
+  const now=ctx.currentTime,voices=this.fightMixer.plan(e,d,sp,now);
+  for(const v of voices){
+   const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),nodes:AudioNode[]=[src,f,g],at=now+v.delay,end=at+v.length/v.rate;
+   src.buffer=buffer;src.playbackRate.value=v.rate;f.type='lowpass';f.frequency.value=v.cut;f.Q.value=.5;g.gain.value=v.gain*FIGHT_SCALE;
+   src.connect(f);f.connect(g);g.connect(this.output(b.sfx,v.pan,nodes));
+   src.onended=this.trackSound(nodes,[src],end);src.start(at,v.start,v.length);
+   this.duckImpulse=Math.max(this.duckImpulse,Math.min(.4,v.gain*.3));
+  }
+  return voices.length;
+ }
+ /** Give the memory back once nothing has been struck for a while. */
+ private restFight(now:number){if(this.fightBuffer&&now-this.fightAt>180&&!this.fightMixer.busy(now)){this.fightBuffer=null;this.fightLoad='none';}}
 
  private momentGate=new MomentGate();
  /** Each phrase is one limited event on the effects bus. Louder events briefly lower the score. */
@@ -173,7 +213,7 @@ export class ProceduralAudio{
  }
  dispose(){
   this.active=false;
-  for(const stop of this.stopSounds)stop();this.axeBuffers=[];this.axeNext=0;
+  for(const stop of this.stopSounds)stop();this.axeBuffers=[];this.axeNext=0;this.fightBuffer=null;this.fightLoad='none';this.waiting=[];
   this.buses?.master.disconnect();
   for(const b of this.beds.values())b.stop();
   this.beds.clear();this.buses=null;this.ctx=null;
