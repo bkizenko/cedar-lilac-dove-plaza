@@ -642,9 +642,12 @@ export class WorkBoard {
   }
   /** Entries of a fixed map list that could lie in a people's working range (rivalWorkRangeContext): around its camp and its finished halls and cornerstones. Kept until one of those changes. */
   private inReach(g: Game, team: number, nodes: readonly Node[], food: boolean): number[] {
-    const home = g.campOf(team), forage = Math.max(70, rivalForageReach(g, team));
-    const sites = g.state.buildings.filter(b => b.team === team && (b.type === "townhall" || b.type === "cornerstone") && g.finished(b));
-    let key = `${home.x},${home.z},${forage}`; for (const b of sites) key += `|${b.x},${b.z}`;
+    const { home, forage, sites, key } = onceAStep(g, 'reach', team, () => {
+      const home = g.campOf(team), forage = Math.max(70, rivalForageReach(g, team));
+      const sites = g.state.buildings.filter(b => b.team === team && (b.type === "townhall" || b.type === "cornerstone") && g.finished(b));
+      let key = `${home.x},${home.z},${forage}`; for (const b of sites) key += `|${b.x},${b.z}`;
+      return { home, forage, sites, key };
+    });
     let reach = this.reaches.get(team);
     if (!reach || reach.key !== key) this.reaches.set(team, reach = { key, lists: new Map() });
     const known = reach.lists.get(nodes);
@@ -952,7 +955,7 @@ export class WorkBoard {
       }
       return foeList;
     };
-    const workRange=u.team===0?null:rivalWorkRangeContext(g,u.team);
+    const workRange=u.team===0?null:onceAStep(g,'range',u.team,()=>rivalWorkRangeContext(g,u.team));
     const forageReach=u.team===0?0:rivalForageReach(g,u.team);
     const sowPush=(u.team!==0||playerSowingRules(g))&&rivalSowingCrewShort(g,u.team);
     let lumberList:Building[]|null=null,quarryList:Building[]|null=null; // PERF2: built on first use
