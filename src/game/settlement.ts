@@ -59,7 +59,7 @@ import {COOK_WOOD_SLOTS} from './foodSafeguards';
 import {plentyOf,resourceFull} from "./storageCaps";
 import {foodPlenty} from "./storePlanning";
 import {lodeOf} from "./ladder/tinLode";
-import {terrainInfluenceActive,terrainInfluenceBuild} from "./terrainInfluenceRuntime";
+import {terrainInfluenceActive,terrainInfluenceBuild,terrainInfluenceReader} from "./terrainInfluenceRuntime";
 import {scanIndicesIn} from "./resourceGrid";
 
 /** The DEFAULT (Classic) year only. A live game's year is `yearSeconds(g)`; do not use this constant for a running world. */
@@ -283,7 +283,13 @@ type TreeDistricts = {
   halls: { id: number; x: number; z: number }[];
   owners: (number | undefined)[];
 };
-type TreeSnap = { districts?: TreeDistricts; nodes: readonly Node[]; incl: Uint8Array; prio: Float64Array; slots: Int32Array; mark: Uint32Array; preyStart?: number; tasks: (Task | undefined)[]; at: number };
+/** One people's timber work as it stood at the last rebuild. `incl` and `tasks` are shared by every people, so a tree costs one look a second however many
+ * peoples there are; `wood` gives the slots and priority of one tree for this people, or null when it is not on offer. */
+type TreeSnap = { districts?: TreeDistricts; nodes: readonly Node[]; incl: Uint8Array; mark: Uint32Array; preyStart?: number; tasks: (Task | undefined)[]; at: number;
+  wood: (i: number) => { slots: number; priority: number } | null; /** other peoples only: finds, ore and game in reach are looked up when somebody asks for work */ food?: Band[]; ore?: Band[]; oreAt?: number; prey?: Band };
+/** Map resources of one kind, offered to one people. Whether each was there is read once a second for everybody (`live`); the rest is worked out only for those in reach. */
+type Band = { nodes: readonly Node[]; live: Uint8Array; kind: Task["kind"]; tasks: (Task | undefined)[]; slots: (i: number) => number; priority: (i: number) => number; skip?: (i: number) => boolean };
+type Reach = { key: string; lists: Map<readonly Node[], { length: number; ids: number[] }> };
 const NAVIGATION_NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Assignments themselves reserve slots, so reservations survive save/load. */
 /** Finished sites where a player village turns fresh fish into food it can eat (pantry: raw fish is emergency-only). */
@@ -319,6 +325,13 @@ function foodCandidates(band:FoodBand,list:Task[],u:Unit,range:number){
   return indices;
 }
 
+const NOBODY:ReadonlySet<number|undefined>=new Set();
+/** The wild animals as a rebuild finds them: 1 live game, 2 a carcass with meat, 0 neither. What one people may not touch (tamed, protected) is asked per people. */
+function wildGame(g:Game){
+  const nodes=g.state.wildlife.slice(),live=new Uint8Array(nodes.length);
+  for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.species==="bird"||huntTargetBlocked(g,n.id))continue;live[i]=n.hp>0?1:huntable(g,n)?2:0;}
+  return {nodes,live};
+}
 export class WorkBoard {
   private foodBands = new WeakMap<Task[],FoodBand>();
   // Wildlife moves after the residents' turns, even if the work board is
@@ -347,8 +360,12 @@ export class WorkBoard {
   /** PERF2: bumps whenever the solid footprints change; per-list blocked flags and the trespass memo are only valid inside one epoch / build. */
   private obstructionEpoch = 0;
   private treeFlags: { list: unknown; len: number; epoch: number; blocked: Uint8Array } | null = null;
-  /** PERF2: per-tribe snapshot of the tree tasks (inclusion, priority, slots by tree index) taken at the last rebuild; assign builds Task objects only for trees in reach. */
-  private treeBuffers = new Map<number, TreeSnap>();
+  /** Which trees stood, with their slots, at the last rebuild; shared by all peoples together with the task objects assign() fills in for trees in reach. */
+  private treeBuffer: { nodes: readonly Node[]; incl: Uint8Array; mark: Uint32Array; tasks: (Task | undefined)[] } | null = null;
+  private districtsOf = new Map<number, { nodes: readonly Node[]; districts: TreeDistricts }>();
+  /** Task objects of a resource list, reused by every people: only the one being weighed matters. */
+  private bandTasks = new WeakMap<readonly Node[], (Task | undefined)[]>();
+  private reaches = new Map<number, Reach>();
   private activeSnaps = new Map<number, TreeSnap>();
   private treeIndex: { list: unknown; len: number; byId: Map<number, number> } | null = null;
   private trespassMemo: { state: unknown; key: string; map: Map<Node, boolean> } | null = null;
@@ -544,15 +561,16 @@ export class WorkBoard {
   }
   /** PERF2: indices (ascending, so list order is kept) of the snapshot trees that could pass assign's range tests for this resident. A tree beyond routine range (100 m, 220 with a timber
    * focus) only passes as settlement work: marked, within a finished lumber camp's or cornerstone's reach (a rival: inside its work range). Anything else is skipped by the full scan
-   * before any state is touched, except the starvation guard's time-keyed cache, so when that cache is due for a refresh the player's scan covers every tree as before. */
-  private candidateTrees(g: Game, u: Unit, snap: TreeSnap, lumber: () => Building[], cornerstones: () => Building[]): number[] {
+   * before any state is touched, except the starvation guard's time-keyed cache, so when that cache is due for a refresh the first tree on offer anywhere is included. */
+  private candidateTrees(g: Game, u: Unit, snap: TreeSnap, lumber: () => Building[], cornerstones: () => Building[], offered?: (i: number) => boolean): number[] {
     const incl = snap.incl, nodes = snap.nodes, out: number[] = [];
-    if (u.team === 0 && !foodGuardFresh(g)) { for (let i = 0; i < incl.length; i++) if (incl[i]) out.push(i); return out; }
     const mark = snap.mark;
     // Overlapping work areas can report the same tree many times. A bit per
     // index keeps one candidate and lets us restore task order without sorting.
     const visit = (i: number) => { if (incl[i]) mark[i >>> 5] |= 1 << (i & 31); };
     const box = (x: number, z: number, r: number) => scanIndicesIn(nodes, x - r, x + r, z - r, z + r, visit);
+    // The starvation guard is refreshed by the first timber task that is weighed at all, however far off. That one tree is enough; the rest out of reach change nothing.
+    if (u.team === 0 && offered && !foodGuardFresh(g)) for (let i = 0; i < incl.length; i++) if (incl[i] && offered(i)) { visit(i); break; }
     if (u.team === 0) {
       box(u.x, u.z, g.state.laborPolicy === "wood" || (u.jobLock && u.job === "wood") ? 220 : 100);
       if (g.chopMarks.size) { const byId = this.treeIndexById(nodes); for (const id of g.chopMarks) { const i = byId.get(id); if (i !== undefined) visit(i); } }
@@ -599,6 +617,51 @@ export class WorkBoard {
     this.trespassMemo = { state: g.state, key, map };
     return map;
   }
+  /** Which trees stand now, and how many hands each takes (0: none left). One pass for all peoples. */
+  private treeStand(nodes: readonly Node[]) {
+    let b = this.treeBuffer;
+    if (!b || b.nodes !== nodes) b = this.treeBuffer = { nodes, incl: new Uint8Array(nodes.length), mark: new Uint32Array(Math.ceil(nodes.length / 32)), tasks: new Array<Task | undefined>(nodes.length) };
+    for (let i = 0; i < nodes.length; i++) { const n = nodes[i] as ResourceNode; b.incl[i] = n.amount > 0 ? treeSlotsFor(n) : 0; }
+    return b;
+  }
+  private band(nodes: readonly Node[], live: Uint8Array, kind: Task["kind"], slots: number | ((i: number) => number), priority: (i: number) => number, skip?: (i: number) => boolean): Band {
+    let tasks = this.bandTasks.get(nodes);
+    if (!tasks) this.bandTasks.set(nodes, tasks = []);
+    return { nodes, live, kind, tasks, slots: typeof slots === "number" ? () => slots : slots, priority, skip };
+  }
+  /** The task for one entry of a band, or null when it is not on offer. */
+  private bandTask(band: Band, i: number): Task | null {
+    if (!band.live[i] || this.blockedResource(band.nodes[i]) || band.skip?.(i)) return null;
+    const node = band.nodes[i];
+    let task = band.tasks[i];
+    if (!task || task.node !== node) task = band.tasks[i] = { node, kind: band.kind, slots: 0, priority: 0 };
+    task.slots = band.slots(i); task.priority = band.priority(i);
+    return task;
+  }
+  /** Entries of a fixed map list that could lie in a people's working range (rivalWorkRangeContext): around its camp and its finished halls and cornerstones. Kept until one of those changes. */
+  private inReach(g: Game, team: number, nodes: readonly Node[], food: boolean): number[] {
+    const home = g.campOf(team), forage = Math.max(70, rivalForageReach(g, team));
+    const sites = g.state.buildings.filter(b => b.team === team && (b.type === "townhall" || b.type === "cornerstone") && g.finished(b));
+    let key = `${home.x},${home.z},${forage}`; for (const b of sites) key += `|${b.x},${b.z}`;
+    let reach = this.reaches.get(team);
+    if (!reach || reach.key !== key) this.reaches.set(team, reach = { key, lists: new Map() });
+    const known = reach.lists.get(nodes);
+    if (known && known.length === nodes.length) return known.ids;
+    const found = new Set<number>(), box = (x: number, z: number, r: number) => scanIndicesIn(nodes, x - r, x + r, z - r, z + r, i => { found.add(i); });
+    box(home.x, home.z, food ? forage : RIVAL_RESOURCE_RANGE);
+    for (const b of sites) box(b.x, b.z, food ? forage : 70);
+    const ids = [...found].sort((a, b) => a - b);
+    reach.lists.set(nodes, { length: nodes.length, ids });
+    return ids;
+  }
+  /** Every task of a people in the order assign() weighs them, near or far. For tests and tools. */
+  everyTask(team: number): Task[] {
+    const list = this.tasks.get(team) ?? [], snap = this.activeSnaps.get(team);
+    if (!snap) return list;
+    const all = (bands?: Band[]) => (bands ?? []).flatMap(b => b.nodes.flatMap((_, i) => { const t = this.bandTask(b, i); return t ? [{ ...t }] : []; }));
+    const wood = snap.nodes.flatMap((node, i) => { const o = snap.wood(i); return o ? [{ node, kind: "wood" as const, slots: o.slots, priority: o.priority }] : []; }), ore = snap.oreAt ?? list.length;
+    return [...list.slice(0, snap.at), ...all(snap.food), ...wood, ...list.slice(snap.at, ore), ...all(snap.ore), ...list.slice(ore), ...all(snap.prey ? [snap.prey] : [])];
+  }
   /** Inventory/actor-task changes do not invalidate unchanged terrain or solid
    * footprints. Still clear node components: wildlife/resource positions may
    * have moved since the last assignment. refreshObstructions checks the exact
@@ -623,7 +686,9 @@ export class WorkBoard {
     this.obstructionEpoch++;
     this.treeFlags = null;
     this.treeSnapshot = null;
-    this.treeBuffers.clear();
+    this.treeBuffer = null;
+    this.districtsOf.clear();
+    this.reaches.clear();
     this.activeSnaps.clear();
     this.treeIndex = null;
     this.trespassMemo = null;
@@ -640,6 +705,9 @@ export class WorkBoard {
     this.tasks.clear();
     this.activeSnaps.clear();
     this.refreshObstructions(g);
+    // Read once for all peoples: which finds, ore and trees are there, and which game may be hunted.
+    const there=new Map<readonly ResourceNode[],Uint8Array>();let stood:NonNullable<WorkBoard['treeBuffer']>|null=null,game:ReturnType<typeof wildGame>|null=null;
+    const standing=(nodes:readonly ResourceNode[],least:0|1)=>{let live=there.get(nodes);if(!live){live=new Uint8Array(nodes.length);for(let i=0;i<nodes.length;i++)live[i]=(least?nodes[i].amount>=1:nodes[i].amount>0)?1:0;there.set(nodes,live);}return live;};
     for (const t of g.state.tribes) {
       if (!t.alive || t.id === 3) continue;
       const list: Task[] = [], reserve=reserveSeconds(g,t.id),phase=calendar(g).phase,
@@ -656,10 +724,11 @@ export class WorkBoard {
       // Gathering inside a non-allied neighbour's claim raises its grievance (tickInfluence) until it goes to war; the tour's
       // Auto-work village did that in year 0 against a camp 100 m away. Auto work prefers ground outside such claims (BF1).
       const claimants=t.id===0?g.state.tribes.filter(r=>r.id!==0&&r.id!==3&&r.alive&&!r.ally):[];
-      let trespassMemo:Map<Node,boolean>|null=null;const memoTrespass=claimants.length>0&&terrainInfluenceActive(g); // PERF2: verdicts are constant while the influence fields are one build
+      const memoTrespass=claimants.length>0&&terrainInfluenceActive(g); // PERF2: verdicts are constant while the influence fields are one build
+      const trespassMemo=memoTrespass?this.trespassCache(g,claimants):null,claims=memoTrespass?terrainInfluenceReader(g):(x:number,z:number,team:number)=>g.influenceAt(x,z,team); // the reader keeps today's fields, so a tree looked at later in this second gets this rebuild's verdict
       const trespass=(node:Node)=>{if(!claimants.length)return false;
-        if(memoTrespass){trespassMemo??=this.trespassCache(g,claimants);const hit=trespassMemo.get(node);if(hit!==undefined)return hit;}
-        const own=Math.max(0,g.influenceAt(node.x,node.z,0));const verdict=claimants.some(r=>g.influenceAt(node.x,node.z,r.id)>own);trespassMemo?.set(node,verdict);return verdict;}; // BF3: our own stronger claim is not trespass (tickInfluence agrees)
+        const hit=trespassMemo?.get(node);if(hit!==undefined)return hit;
+        const own=Math.max(0,claims(node.x,node.z,0));const verdict=claimants.some(r=>claims(node.x,node.z,r.id)>own);trespassMemo?.set(node,verdict);return verdict;}; // BF3: our own stronger claim is not trespass (tickInfluence agrees)
       // AUTO4 (BT7-3): with Auto work on, logs and stone are not offered while their stores are full: workers walked to the tree, found "Stores full of wood" and parked
       // for 45 s, 12-21 of them at a time, while the larder emptied. The hands stay on food, building and the limiting need until a storehouse (or use) makes room.
       const capped=t.id===0?g.state.autoWorkEnabled===true:sharedAuto(g,t.id);
@@ -692,8 +761,18 @@ export class WorkBoard {
         if (preservationAvailable(g, b)) add(b, "food", 1, phase === 2 ? 105 : 85);
       }
       const foodStart=list.length;
+      // Every other people works the ground around its own halls. Listing the whole map for each of them once a second cost more the bigger the map was,
+      // so for them the finds are looked up when somebody asks for work (assign), with the same slots and priorities.
+      const lazy=t.id!==0;let foodBands:Band[]|undefined;
+      if(lazy){
+        nearby(g.campOf(t.id) as Node,"dock",0); // the finished docks as they stand now
+        const fishPriority=fishCookable?foodUrgency-20:RAW_FISH_PRIORITY,newCrops=!t.cultivated?.length,forage=g.state.forage;
+        foodBands=[this.band(g.state.fish,standing(g.state.fish,1),"food",1,()=>fishPriority,i=>nearby(g.state.fish[i],"dock",DOCK_R)),
+          this.band(forage,standing(forage,0),"food",2,i=>foodUrgency+(newCrops&&forage[i].cropCandidate?35:0))];
+      }else{
       for(const n of g.state.fish)if(n.amount>=1&&!nearby(n,"dock",DOCK_R))add(n,"food",1,fishCookable?foodUrgency-20:RAW_FISH_PRIORITY);
       for (const n of g.state.forage) if (n.amount > 0) add(n, "food", 2, foodUrgency+(n.cropCandidate&&!t.cultivated?.length?35:0));
+      }
       // Keep the original position between building and timber tasks.
       if(t.id===0&&list.length-foodStart>=64)
         this.foodBands.set(list,{start:foodStart,end:list.length,cells:new Map()});
@@ -704,27 +783,25 @@ export class WorkBoard {
       const cookWood=cookingWoodShort(g,t.id); // FAM6: cooks cannot work without firewood
       if(cookWood||needed.has("wood")&&reserve>=WOOD_ANCHOR_MIN_RESERVE&&reserve<240){
         const cp=g.campOf(t.id);let best=Infinity;
-        for(const n of g.state.trees)if(n.amount>0&&!this.blockedResource(n)&&!trespass(n)){const d=Math.hypot(n.x-cp.x,n.z-cp.z);if(d<best){best=d;woodAnchor=n;}}
+        for(const n of g.state.trees)if(n.amount>0){const d=Math.hypot(n.x-cp.x,n.z-cp.z);if(d<best&&!this.blockedResource(n)&&!trespass(n)){best=d;woodAnchor=n;}}
       }
       {
-        // PERF2: the tree tasks are kept as flat per-tree arrays (not 4.5 thousand objects per tribe per second); assign() turns the trees in reach into tasks.
-        // Same inclusion tests, priorities and slots as add() gave them, taken at this rebuild; list position is recorded so the order of tasks is unchanged.
-        const trees=this.treeNodes(g),blocked=this.blockedFlags(trees),woodBonus=needed.has("wood")?90:0,n0=trees.length;
-        let snap=this.treeBuffers.get(t.id);
-        if(!snap||snap.nodes!==trees){snap={nodes:trees,incl:new Uint8Array(n0),prio:new Float64Array(n0),slots:new Int32Array(n0),mark:new Uint32Array(Math.ceil(n0 / 32)),tasks:new Array<Task|undefined>(n0),at:0};this.treeBuffers.set(t.id,snap);}
-        const claimed=claimants.length>0,player=t.id===0,incl=snap.incl,prio=snap.prio,slotsOf=snap.slots;
-        for(let i=0;i<n0;i++){
-          const n=trees[i] as ResourceNode;
-          incl[i]=0;
-          if(!(n.amount>0))continue;
-          if(capped&&!lodeOf(n)&&(fullKind.wood??=resourceFull(g,t.id,"wood")||plentyOf(g,t.id,"wood")))continue;
-          if(blocked[i])continue;
-          const base=n===woodAnchor?foodUrgency+25:player&&g.chopMarks.has(n.id)?140:woodPriority;
-          slotsOf[i]=n===woodAnchor?(cookWood?COOK_WOOD_SLOTS:1):treeSlotsFor(n);
-          prio[i]=base+woodBonus-(claimed&&trespass(n)?AUTO_TRESPASS_PENALTY:0);
-          incl[i]=1;
-        }
-        snap.at=list.length;this.activeSnaps.set(t.id,snap);
+        // PERF2: the tree tasks are not objects (4.5 thousand per people per second): which trees stand is read once for everybody, and slots and priority are worked
+        // out for a tree when assign() weighs it. Same inclusion tests, priorities and slots as add() gives, from this rebuild's numbers; list position is recorded.
+        const trees=this.treeNodes(g),blocked=this.blockedFlags(trees),woodBonus=needed.has("wood")?90:0;
+        if(!stood){stood=this.treeStand(trees);}
+        const claimed=claimants.length>0,anchor=woodAnchor,anchorSlots=cookWood?COOK_WOOD_SLOTS:1,anchorPriority=foodUrgency+25,shut=capped&&(fullKind.wood??=resourceFull(g,t.id,"wood")||plentyOf(g,t.id,"wood"));
+        const marks=t.id===0&&g.chopMarks.size?new Set(g.chopMarks):null,offer={slots:0,priority:0},{incl,mark,tasks}=stood;
+        const away=claimed&&!memoTrespass?trees.map((n,i)=>incl[i]>0&&!blocked[i]&&trespass(n)):null;
+        const wood=(i:number)=>{
+          if(!incl[i]||blocked[i])return null;const n=trees[i] as ResourceNode;if(shut&&!lodeOf(n))return null;
+          offer.slots=n===anchor?anchorSlots:incl[i];
+          offer.priority=(n===anchor?anchorPriority:marks?.has(n.id)?140:woodPriority)+woodBonus-(claimed&&(away?away[i]:trespass(n))?AUTO_TRESPASS_PENALTY:0);
+          return offer;
+        };
+        const snap:TreeSnap={nodes:trees,incl,mark,tasks,at:list.length,wood,food:foodBands},old=this.districtsOf.get(t.id);
+        if(old?.nodes===trees)snap.districts=old.districts;
+        this.activeSnaps.set(t.id,snap);
       }
       const camp=g.campOf(t.id),stonePriority=Math.max(10,65-t.stone*.4);
       let workedStone=false;
@@ -749,14 +826,25 @@ export class WorkBoard {
           for(let k=0;k<2;k++){const more=stoneReach(g,STONE_SUPPLY_RULES.anchorRange,n=>trespass(n)||taken.has(n.id)||list.some(t=>t.kind==='stone'&&t.node.id===n.id),true,t.id);if(!more)break;taken.add(more.node.id);add(more.node,"stone",2,stonePriority);}
         }
       }
+      if(lazy){
+        const snap=this.activeSnaps.get(t.id)!,ore=(kind:"copper"|"iron",base:number)=>{const nodes=g.state[kind],priority=base+(needed.has(kind)?90:0);return this.band(nodes,standing(nodes,0),kind,2,()=>priority);};
+        snap.oreAt=list.length;snap.ore=[...(t.age>=1?[ore("copper",45-t.copper*.25)]:[]),...(t.age>=2?[ore("iron",40-t.iron*.25)]:[])];
+      }else{
       if (t.age >= 1 || t.id===0)
         for (const n of g.state.copper) if (n.amount > 0) add(n, "copper", 2, 45 - t.copper * 0.25);
       if (t.age >= 2)
         for (const n of g.state.iron) if (n.amount > 0) add(n, "iron", 2, 40 - t.iron * 0.25);
+      }
       const tamedBy=new Set<number|undefined>(g.state.units.filter(u=>u.hp>0&&u.team===t.id&&u.tamingWork).map(u=>u.tamingWork!.animal)); // PERF2: once per rebuild instead of a scan of every resident per animal
       const hideBoost=reserve>=240?hideHuntBoost(g,t.id):0;
       const protection=new Map<Critter['species'],boolean>();
       const preyStart=list.length;
+      if(lazy){
+        game??=wildGame(g);const {nodes,live}=game,sated=rawMeatSaturated(g,t.id),winter=phase===3?35:-10;
+        if(!sated)for(let i=0;i<nodes.length;i++)if(live[i]===1&&!protection.has(nodes[i].species)&&!huntable(g,nodes[i],t.id,NOBODY,protection)&&protection.get(nodes[i].species)===undefined)protection.set(nodes[i].species,false);
+        const carcassPriority=foodUrgency+100+0,gamePriority=foodUrgency+winter+hideBoost;
+        this.activeSnaps.get(t.id)!.prey=this.band(nodes,live,"food",i=>live[i]===2?2:1,i=>live[i]===2?carcassPriority:gamePriority,i=>sated||live[i]===1&&(tamedBy.has(nodes[i].id)||protection.get(nodes[i].species)===true));
+      }else
       for (const n of g.state.wildlife)
         if (huntable(g,n,t.id,tamedBy,protection)&&!rawMeatSaturated(g,t.id)&&!huntTargetBlocked(g,n.id)) add(n, "food", n.hp<=0?2:1, foodUrgency + (n.hp<=0?100:phase===3?35:-10) + (n.hp>0?hideBoost:0)); // CLOTH2: live game is worth more while many people are bare and hides are short
       if(t.id===0)this.activeSnaps.get(t.id)!.preyStart=preyStart;
@@ -1055,6 +1143,8 @@ export class WorkBoard {
         scan(0,band.start);
         scanFood(band);
       }else scan(0,snap.at);
+      const scanBands=(bands:Band[]|undefined,food:boolean)=>{for(const b of bands??[])for(const i of this.inReach(g,u.team,b.nodes,food)){const task=this.bandTask(b,i);if(task)consider(task);}};
+      scanBands(snap.food,true);
       const nodes = snap.nodes;
       // These rules disqualify every tree before scoring. Do not allocate a
       // world-sized list for food crews or a society with enough timber.
@@ -1070,11 +1160,15 @@ export class WorkBoard {
       // Reject other towns' trees before materialising tasks. A live mark
       // overrides the boundary, and urgent or directed crews have no limit.
       const districts = !skipWood && home && !urgent ? this.treeDistricts(snap, halls) : undefined;
-      if(!skipWood)for (const i of this.candidateTrees(g, u, snap, lumberSites, cornerstones)) {
-        if (districts && this.treeTown(districts, nodes, i) !== home!.id && !g.chopMarks.has(nodes[i].id)) continue;
+      if(districts)this.districtsOf.set(u.team,{nodes,districts});
+      const elsewhere=(i:number)=>districts!==undefined&&this.treeTown(districts,nodes,i)!==home!.id&&!g.chopMarks.has(nodes[i].id);
+      if(!skipWood)for (const i of this.candidateTrees(g, u, snap, lumberSites, cornerstones, i=>!elsewhere(i)&&snap.wood(i)!==null&&g.exploredAt(nodes[i].x,nodes[i].z))) {
+        if (elsewhere(i)) continue;
+        const offer = snap.wood(i);
+        if (!offer) continue;
         let task = snap.tasks[i];
         if (!task) { task = { node: nodes[i], kind: "wood", slots: 0, priority: 0 }; snap.tasks[i] = task; }
-        task.slots = snap.slots[i]; task.priority = snap.prio[i];
+        task.slots = offer.slots; task.priority = offer.priority;
         consider(task, true);
       }
       const start=snap.preyStart;
@@ -1084,7 +1178,24 @@ export class WorkBoard {
         if(this.preyBand?.list!==list)
           this.preyBand={list,start,end:list.length,cells:new Map()};
         scanFood(this.preyBand);
-      }else scan(snap.at,list.length);
+      }else{
+        const ore=snap.oreAt??list.length;
+        scan(snap.at,ore);
+        scanBands(snap.ore,false);
+        scan(ore,list.length);
+        const prey=snap.prey;
+        if(prey){ // game moves: its place now decides, against the same ground a people hunts (rivalWorkRangeContext)
+          const at=g.campOf(u.team),r=Math.max(70,forageReach),spots:{x:number;z:number}[]=[at];
+          for(const b of g.state.buildings)if(b.team===u.team&&(b.type==="townhall"||b.type==="cornerstone")&&g.finished(b))spots.push(b);
+          let looked=false; // the first live animal on offer is always weighed: that is what keeps this people's picture of what it sees (seenNow) up to date
+          for(let i=0;i<prey.nodes.length;i++){
+            if(!prey.live[i])continue;const n=prey.nodes[i];
+            if(!spots.some(p=>Math.abs(p.x-n.x)<=r&&Math.abs(p.z-n.z)<=r)){if(looked||prey.live[i]!==1||prey.skip?.(i))continue;}
+            if(prey.live[i]===1&&!prey.skip?.(i))looked=true;
+            const task=this.bandTask(prey,i);if(task)consider(task);
+          }
+        }
+      }
     }
     // A long walk loses to an equivalent local tree. Keep it if it is the
     // only option or carries higher priority, including scarce cooking fuel.
@@ -1170,8 +1281,9 @@ export function workedOutcropExists(g:Game,team=0){
 export function nearestOutcrop(g:Game,team:number,range:number,skip?:(n:Node)=>boolean,relaxed=false){
   const camp=g.campOf(team),known=team!==0&&!sharedAuto(g,team)?null:knownTo(g,team);const anchor=g.state.units.find(u=>u.team===team&&u.hp>0&&g.walkable(u.x,u.z)&&Math.hypot(u.x-camp.x,u.z-camp.z)<60)??camp;let best:ResourceNode|null=null,d0=Infinity;
   for(const n of g.state.stones){
-    if(n.amount<=0||known&&!known(n.x,n.z)||skip?.(n)||team===0&&autoSiteRules(g)&&nearAbandonedSite(g,'quarry',n.x,n.z))continue; // FAM2: not the outcrop a stuck quarry was just given up at
-    const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue;
+    if(n.amount<=0)continue;
+    const d=Math.hypot(n.x-camp.x,n.z-camp.z);if(d>range||d>=d0)continue; // distance first: most outcrops of a big map are far out of range
+    if(known&&!known(n.x,n.z)||skip?.(n)||team===0&&autoSiteRules(g)&&nearAbandonedSite(g,'quarry',n.x,n.z))continue; // FAM2: not the outcrop a stuck quarry was just given up at
     if(!g.workBoard.connected(g,anchor.x,anchor.z,n.x,n.z))continue;
     if(known&&!relaxed&&!directEnough(g,n,team))continue; // PLAY1: not an outcrop behind a long detour (shared-routes worlds, Auto work on)
     best=n;d0=d;
