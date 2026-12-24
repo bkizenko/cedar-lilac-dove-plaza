@@ -1,0 +1,210 @@
+typecheck	ok
+eras-steam.test.mjs	ok	# pass 8
+powder-industrial.test.mjs	FAILED
+powder-industrial.test.mjs	not ok 11 - a town past what its ground can bear fouls its water; drains cure it
+powder-industrial.test.mjs	  ---
+powder-industrial.test.mjs	  duration_ms: 24321.953254
+powder-industrial.test.mjs	  type: 'test'
+powder-industrial.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/powder-industrial.test.mjs:58:1'
+powder-industrial.test.mjs	  failureType: 'testCodeFailure'
+powder-industrial.test.mjs	  error: 'finished in time'
+powder-industrial.test.mjs	  code: 'ERR_ASSERTION'
+powder-industrial.test.mjs	  name: 'AssertionError'
+powder-industrial.test.mjs	  expected: true
+powder-industrial.test.mjs	  actual: false
+powder-industrial.test.mjs	  operator: '=='
+powder-industrial.test.mjs	  stack: |-
+powder-industrial.test.mjs	    run (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/age-buildings.mjs:29:252)
+powder-industrial.test.mjs	    work (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/helpers/eras.mjs:17:28)
+powder-village.test.mjs	ok	# pass 4
+powder-renaissance.test.mjs	ok	# pass 27
+age-iron-buildings.test.mjs	ok	# pass 10
+rival-tool-upkeep.test.mjs	ok	# pass 3
+bread-production.test.mjs	ok	# pass 8
+age-medieval-buildings.test.mjs	ok	# pass 12
+charcoal-metalworking.test.mjs	ok	# pass 4
+meal-residue-fuel.test.mjs	ok	# pass 3
+fibre-production.test.mjs	FAILED
+fibre-production.test.mjs	not ok 1 - natural observed living-tree fibre becomes actual paid cordage and an owned useful basket, with finite timber tradeoff and save provenance
+fibre-production.test.mjs	  ---
+fibre-production.test.mjs	  duration_ms: 3482.766114
+fibre-production.test.mjs	  type: 'test'
+fibre-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fibre-production.test.mjs:8:1'
+fibre-production.test.mjs	  failureType: 'testCodeFailure'
+fibre-production.test.mjs	  error: |-
+fibre-production.test.mjs	    The expression evaluated to a falsy value:
+fibre-production.test.mjs	    
+fibre-production.test.mjs	      assert.ok(p)
+fibre-production.test.mjs	    
+fibre-production.test.mjs	  code: 'ERR_ASSERTION'
+fibre-production.test.mjs	  name: 'AssertionError'
+fibre-production.test.mjs	  expected: true
+fibre-production.test.mjs	  operator: '=='
+fibre-production.test.mjs	--
+fibre-production.test.mjs	not ok 4 - actual owned basket terminal wear and death lose equipment without inventory refund or stacked transport bonuses
+fibre-production.test.mjs	  ---
+fibre-production.test.mjs	  duration_ms: 3218.002272
+fibre-production.test.mjs	  type: 'test'
+fibre-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fibre-production.test.mjs:11:1'
+fibre-production.test.mjs	  failureType: 'testCodeFailure'
+fibre-production.test.mjs	  error: |-
+fibre-production.test.mjs	    The expression evaluated to a falsy value:
+fibre-production.test.mjs	    
+fibre-production.test.mjs	      assert.ok(p)
+fibre-production.test.mjs	    
+fibre-production.test.mjs	  code: 'ERR_ASSERTION'
+fibre-production.test.mjs	  name: 'AssertionError'
+fibre-production.test.mjs	  expected: true
+fibre-production.test.mjs	  operator: '=='
+fibre-production.test.mjs	--
+fibre-production.test.mjs	not ok 6 - strict fibre saves reject fabricated source position, negative yield, oversized loads, impossible basket condition and duplicate stock provenance
+fibre-production.test.mjs	  ---
+fibre-production.test.mjs	  duration_ms: 4515.264115
+fibre-production.test.mjs	  type: 'test'
+fibre-production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fibre-production.test.mjs:13:1'
+fibre-production.test.mjs	  failureType: 'testCodeFailure'
+fibre-production.test.mjs	  error: 'Missing expected exception.'
+fibre-production.test.mjs	  code: 'ERR_ASSERTION'
+fibre-production.test.mjs	  name: 'AssertionError'
+fibre-production.test.mjs	  operator: 'throws'
+fibre-production.test.mjs	  stack: |-
+fibre-production.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fibre-production.test.mjs:13:585)
+fibre-production.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+fibre-production.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+fibre-production.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+mill-power-production.test.mjs	ok	# pass 2
+production-no-cache.test.mjs	ok	# pass 2
+brewing-production.test.mjs	ok	# pass 5
+production-delivery.test.mjs	ok	# pass 3
+production-reserves.test.mjs	ok	# pass 1
+production-recovery-site.test.mjs	ok	# pass 2
+production-work.test.mjs	FAILED
+production-work.test.mjs	not ok 2 - real sled delivery counts cargo once and increases displayed load capacity
+production-work.test.mjs	  ---
+production-work.test.mjs	  duration_ms: 1277.370299
+production-work.test.mjs	  type: 'test'
+production-work.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-work.test.mjs:32:1'
+production-work.test.mjs	  failureType: 'testCodeFailure'
+production-work.test.mjs	  error: |-
+production-work.test.mjs	    Expected values to be strictly equal:
+production-work.test.mjs	    
+production-work.test.mjs	    5 !== 14
+production-work.test.mjs	    
+production-work.test.mjs	  code: 'ERR_ASSERTION'
+production-work.test.mjs	  name: 'AssertionError'
+production-work.test.mjs	  expected: 14
+production-work.test.mjs	  actual: 5
+production-travel.test.mjs	FAILED
+production-travel.test.mjs	not ok 1 - paid mill-input carrier uses a real native detour despite its reserved hold order
+production-travel.test.mjs	  ---
+production-travel.test.mjs	  duration_ms: 9041.416007
+production-travel.test.mjs	  type: 'test'
+production-travel.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-travel.test.mjs:16:1'
+production-travel.test.mjs	  failureType: 'testCodeFailure'
+production-travel.test.mjs	  error: |-
+production-travel.test.mjs	    Expected values to be strictly equal:
+production-travel.test.mjs	    + actual - expected
+production-travel.test.mjs	    
+production-travel.test.mjs	    + {
+production-travel.test.mjs	    +   detour: undefined,
+production-travel.test.mjs	    +   failed: false,
+production-travel.test.mjs	    +   nearest: false,
+production-travel.test.mjs	    +   points: [
+production-practice.test.mjs	FAILED
+production-practice.test.mjs	not ok 1 - actual repeated useful work establishes exact-method skill; a second adult walks, observes, saves and learns only after delivered output
+production-practice.test.mjs	  ---
+production-practice.test.mjs	  duration_ms: 15679.377155
+production-practice.test.mjs	  type: 'test'
+production-practice.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-practice.test.mjs:14:1'
+production-practice.test.mjs	  failureType: 'testCodeFailure'
+production-practice.test.mjs	  error: |-
+production-practice.test.mjs	    Finish current work; the original paid batch must still be active
+production-practice.test.mjs	    
+production-practice.test.mjs	    false !== true
+production-practice.test.mjs	    
+production-practice.test.mjs	  code: 'ERR_ASSERTION'
+production-practice.test.mjs	  name: 'AssertionError'
+production-practice.test.mjs	  expected: true
+production-practice.test.mjs	  actual: false
+production-practice.test.mjs	--
+production-practice.test.mjs	not ok 4 - a different actual pickup carrier gains no maker practice for someone else’s passive drying work
+production-practice.test.mjs	  ---
+production-practice.test.mjs	  duration_ms: 5462.494784
+production-practice.test.mjs	  type: 'test'
+production-practice.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production-practice.test.mjs:32:1'
+production-practice.test.mjs	  failureType: 'testCodeFailure'
+production-practice.test.mjs	  error: |-
+production-practice.test.mjs	    All workplace slots contain paid work; resume or finish those batches first
+production-practice.test.mjs	    
+production-practice.test.mjs	    false !== true
+production-practice.test.mjs	    
+production-practice.test.mjs	  code: 'ERR_ASSERTION'
+production-practice.test.mjs	  name: 'AssertionError'
+production-practice.test.mjs	  expected: true
+production-practice.test.mjs	  actual: false
+town-production.test.mjs	ok	# pass 4
+residue-fuel.test.mjs	ok	# pass 3
+workload-production.test.mjs	ok	# pass 6
+settlement-production-ui.test.mjs	ok	# pass 7
+production.test.mjs	FAILED
+production.test.mjs	not ok 4 - workplace slots, missing input, remote loading and lost carried batches provide concrete blockers without output
+production.test.mjs	  ---
+production.test.mjs	  duration_ms: 4279.443102
+production.test.mjs	  type: 'test'
+production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:13:1'
+production.test.mjs	  failureType: 'testCodeFailure'
+production.test.mjs	  error: 'The "string" argument must be of type string. Received type object (null)'
+production.test.mjs	  code: 'ERR_ASSERTION'
+production.test.mjs	  name: 'AssertionError'
+production.test.mjs	  expected:
+production.test.mjs	  actual: ~
+production.test.mjs	  operator: 'match'
+production.test.mjs	  stack: |-
+production.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:13:745)
+production.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+production.test.mjs	--
+production.test.mjs	not ok 5 - material spoilage is finite, hides remain whole until unusable, strict save rejects free items, unknown recipes and duplicate owners
+production.test.mjs	  ---
+production.test.mjs	  duration_ms: 4464.506505
+production.test.mjs	  type: 'test'
+production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:14:1'
+production.test.mjs	  failureType: 'testCodeFailure'
+production.test.mjs	  error: 'Missing expected exception.'
+production.test.mjs	  code: 'ERR_ASSERTION'
+production.test.mjs	  name: 'AssertionError'
+production.test.mjs	  operator: 'throws'
+production.test.mjs	  stack: |-
+production.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:14:888)
+production.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+production.test.mjs	    Test.run (node:internal/test_runner/test:1047:25)
+production.test.mjs	    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+production.test.mjs	--
+production.test.mjs	not ok 7 - actual two finite hunted animals feed a physical skin-clothing chain without material grants or retroactive corpse yields
+production.test.mjs	  ---
+production.test.mjs	  duration_ms: 2723.096171
+production.test.mjs	  type: 'test'
+production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:16:1'
+production.test.mjs	  failureType: 'testCodeFailure'
+production.test.mjs	  error: |-
+production.test.mjs	    {"time":200.09999999999292,"projects":[],"items":{"lightClothes":5,"rawMeat":43.97368880536891,"rawHide":4,"bone":4},"people":[{"id":3942,"x":2.773053106291126,"z":32.63800983105366,"order":"idle","work":"No available work for the assigned job"},{"id":3943,"x":-17.984005411897627,"z":49.981564014357104,"order":"hold","work":"At your destination — waiting for orders"},{"id":3944,"x":19.774560808982685,"z":49.762980509179336,"order":"hold","work":"At your destination — waiting for orders"},{"id":3945,"x":3.981382543288258,"z":73.80913868050986,"order":"hold","work":"At your destination — waiting for orders"},{"id":3946,"x":0,"z":30,"order":"hold","work":"Waiting for your orders · Auto work is off"}],"errors":[]}
+production.test.mjs	    
+production.test.mjs	    4 !== 2
+production.test.mjs	    
+production.test.mjs	  code: 'ERR_ASSERTION'
+production.test.mjs	  name: 'AssertionError'
+production.test.mjs	  expected: 2
+production.test.mjs	  actual: 4
+production.test.mjs	--
+production.test.mjs	not ok 8 - garments reduce real cold exposure only for their wearer and lost makers can be replaced without recreating paid materials
+production.test.mjs	  ---
+production.test.mjs	  duration_ms: 1220.803579
+production.test.mjs	  type: 'test'
+production.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/production.test.mjs:17:1'
+production.test.mjs	  failureType: 'testCodeFailure'
+production.test.mjs	  error: |-
+production.test.mjs	    Expected values to be strictly equal:
+production.test.mjs	    
+production.test.mjs	    false !== true
+production.test.mjs	    
+production.test.mjs	  code: 'ERR_ASSERTION'
+textile-production.test.mjs	ok	# pass 6
