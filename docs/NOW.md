@@ -70,6 +70,10 @@ Every ask from Boris since 2026-12-24 morning, ordered by how much it changes th
 23g. `next` The trouble screen (stability and biggest problems) as pictures instead of text
 23i. `now` Horn and call to arms confused: people left standing armed in a field go back to work by themselves (team-war, first)
 23j. `now` The horn means everybody rushes to fight; a side that outnumbers the enemy does not run (claude/fix-horn)
+23k. `now` **Priority:** the battle sandbox is the real game with only troops: the same controls, camera, formations and enemy, to fight and enjoy, not a film of a fight
+23l. `next` Fighting skills in detail: bow, blade, spear, shield; hunters start as better archers and spearmen, not one to one. Archers reach further
+23m. `next` Training grounds, and drilling that goes on until told to stop, with a clear gain
+23n. `now` The answer to raiders fits the threat: about two to one by strength and skill, the rest keep working (claude/fix-horn)
 23h. `now` Deals of any size, carried by real people, carts and animals; roads between peoples (Codex)
 
 ### D. After that
