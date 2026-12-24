@@ -455,6 +455,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.chunkTerrainVersion!==1||(s.worldOptions.chunkTerrainScale!==undefined&&!(typeof s.worldOptions.chunkTerrainScale==='number'&&s.worldOptions.chunkTerrainScale>=1&&s.worldOptions.chunkTerrainScale<=64))))fail("s.worldOptions?.chunkTerrainVersion!==undefined&&(s.worldgenVersion<21||s.worldO…");
   if(s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.geologyVersion!==1))fail("s.worldOptions?.geologyVersion!==undefined&&(s.worldgenVersion<21||s.worldOption…");
   if(s.worldOptions?.mountainVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.mountainVersion!==1))fail("mountainVersion");
+  if(s.worldOptions?.airless!==undefined&&(s.worldgenVersion<21||s.worldOptions.airless!==1))fail("airless");
   if(s.worldOptions?.startSiteVersion!==undefined&&(s.worldgenVersion<21||s.worldOptions.startSiteVersion!==1))fail("startSiteVersion");
   if(s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVersion!==2)fail("s.worldOptions?.riverProfileVersion!==undefined&&s.worldOptions.riverProfileVers…");
   if(s.worldOptions?.rulersVersion!==undefined&&s.worldOptions.rulersVersion!==1&&s.worldOptions.rulersVersion!==2)failRulers();
@@ -1028,7 +1029,7 @@ function validateGamePayload(raw: unknown, strict=false) {
     }
   }
   // Ladder A lodes are optional: an older save has none; a malformed list is a damaged save like any other node list.
-  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold"].includes(n.kind))))fail("lodes invalid");
+  if(s.lodes!==undefined&&(!Array.isArray(s.lodes)||s.lodes.length>512||s.lodes.some((n:any)=>!obj(n)||!["tin","brine","silverLead","resinPine","hemp","sulphur","woad","murex","marble","alum","sand","gall","coal","gold","oil","uranium"].includes(n.kind))))fail("lodes invalid");
   if(s.ladderB!==undefined&&s.ladderB!==1)fail("ladderB invalid");
   if(s.raidWar!==undefined&&s.raidWar!==1)delete s.raidWar; // optional raid-war flag: sanitized, never rejects a save
   if(s.colours!==undefined&&s.colours!==1)delete s.colours; // optional colours-prestige flag: sanitized, never rejects a save
@@ -1036,13 +1037,14 @@ function validateGamePayload(raw: unknown, strict=false) {
   if(s.ladderD!==undefined&&s.ladderD!==1)fail("ladderD invalid");
   if(s.ladderE!==undefined&&s.ladderE!==1)fail("ladderE invalid");
   if(s.ladderF!==undefined&&(s.ladderF!==1||s.ladderE!==1))fail("ladderF invalid");
+  if(s.ladderG!==undefined&&(s.ladderG!==1||s.ladderF!==1))fail("ladderG invalid");
   if(!validLadderCWorks(s))fail("ladderCWorks invalid");
   if(!validLadderDWorks(s))fail("ladderDWorks invalid");
   for (const list of ["trees", "stones", "forage", "fish", "copper", "iron", ...(s.lodes?["lodes"]:[])])
     for (const n of s[list]) {
       add(n);
       numbers(n, ["amount", "maxAmt", "regenT", "scale", "rich"]);
-      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
+      if (!["tree", "stone", "forage", "farm", "fish", "copper", "iron", "tin", "brine", "silverLead", "resinPine", "hemp", "sulphur", "woad", "murex", "marble", "alum", "sand", "gall", "coal", "gold", "oil", "uranium"].includes(n.kind)) fail("![tree, stone, forage, farm, fish, copper, iron, lodes].includes(n.kind)");
       if(n.planted!==undefined&&(typeof n.planted!=="boolean"||n.kind!=="tree"))fail("n.planted!==undefined&&(typeof n.planted!==boolean||n.kind!==tree)");
       if(n.cropCandidate!==undefined&&(n.kind!=="forage"||!CROPS.includes(n.cropCandidate)))fail("n.cropCandidate!==undefined&&(n.kind!==forage||!CROPS.includes(n.cropCandidate…");
     }

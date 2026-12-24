@@ -11,7 +11,7 @@ import type {Dials} from './arenaSettings';
 import {tuneCombat} from './combatTuning';
 import {mulberry32} from './rng';
 
-export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun'] as const;
+export const ARENA_TYPES=['spearman','archer','swordsman','hoplite','pikeman','cavalry','arquebusier','rifleman','fieldGun','tank'] as const;
 export type Side={type:typeof ARENA_TYPES[number];count:number;formation:FormationKind;armour?:boolean;/** 0 green to 5 hardened */skill?:number;/** a second company standing behind the first */back?:{type:typeof ARENA_TYPES[number];count:number}};
 export const GROUNDS=['flat','hill','wood','ford','wall'] as const;
 export type Ground=typeof GROUNDS[number];

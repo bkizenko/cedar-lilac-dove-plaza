@@ -162,8 +162,16 @@ function copyWorld(w:WorldData):WorldData{
  return prepareOwnedWaterWorld(structuredClone(w),true);
 }
 export function generateWorld(seed:number,version=1,request:WorldRequest={}):WorldData{return drainSteps(generateWorldSteps(seed,version,request));}
-/** generateWorld, interruptible: yields a 0..1 progress fraction between generation stages (v21+); older generations run in one piece. Same output as generateWorld. */
+/** A world nobody ever breathed on: the generated ground with its water gone and nothing growing. Everything else (relief, ore, stone) stays, so building, walking and mining work as at home. */
+function airless(w:WorldData):WorldData{
+ let low=0;for(const h of w.heights)if(h<low)low=h;w.waterY=w.baseWaterY=low-30;w.waterHeights=undefined;w.rivers=[];w.waterBodies=[];w.waterfalls=[];w.dockSites=[];w.features=[];w.trees=[];w.forage=[];w.fish=[];w.megaliths=[];delete w.openingWater;delete w.seaTideY;
+ w.options={...(w.options as WorldOptions),airless:1};return w;
+}
 export function* generateWorldSteps(seed:number,version=1,request:WorldRequest={}):Steps<WorldData>{
+ if(request.airless!==1)return yield* livingWorldSteps(seed,version,request);const{airless:_,...rest}=request;void _;return airless(yield* livingWorldSteps(seed,version,rest));
+}
+/** generateWorld, interruptible: yields a 0..1 progress fraction between generation stages (v21+); older generations run in one piece. Same output as generateWorld. */
+function* livingWorldSteps(seed:number,version=1,request:WorldRequest={}):Steps<WorldData>{
  if(version<21||request.chunkTerrainVersion===1)return generateWorldUnmemoised(seed,version,request);
  const key=memoKey(seed,version,request);if(key===undefined)return yield* generateMapWorldPrepared(seed,request);
  const hit=worldMemo.get(key);if(hit){worldMemo.delete(key);worldMemo.set(key,hit);yield 0.9;return copyWorld(hit);}

@@ -67,7 +67,7 @@ function copyFromOthers(g:Game,team:number,topics:Topic[]){
 }
 
 /* ---------- the work a new thing grows from, done on purpose ---------- */
-const NO_SITE:ReadonlySet<string>=new Set(['bridge','dock','trench','moat','quarry','colliery','palisade','stonewall']);
+const NO_SITE:ReadonlySet<string>=new Set(['bridge','dock','trench','moat','quarry','colliery','oilWell','uraniumMine','palisade','stonewall']);
 function place(g:Game,team:number,type:BldType):boolean{
  if(NO_SITE.has(type)||buildingEraIssue(g,type,team)||g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!g.finished(b)&&(b.type===type||!['hut','house','farm','palisade','stonewall','gate'].includes(b.type))).length>=(g.state.buildings.some(b=>b.team===team&&b.hp>0&&!g.finished(b)&&b.type===type)?1:Math.max(1,Math.ceil(g.popNow(team)/40))))return false;
  const t=g.tribe(team),c=buildingCost(type,g,team);if(!g.canAfford(team,c)||t.wood-(c.wood||0)<TINKER.woodSlack)return false;

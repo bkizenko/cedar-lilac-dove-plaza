@@ -7,7 +7,7 @@ import type {ConflictJournal} from './conflictMetrics';
 import type {FarmToolKind,FarmToolWork} from "./farmTools";
 import type {HaulageKind,HaulageWork} from "./haulage";
 export type UnitType =
-  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun";
+  "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun" | "tank";
 
 export type BldType =
   | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
@@ -526,7 +526,7 @@ export type Building = {
 export type ResourceNode = {
   planted?: boolean;
   id: number;
-  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold";
+  kind: "tree" | "stone" | "forage" | "farm" | "fish" | "copper" | "iron" | "tin" | "brine" | "silverLead" | "resinPine" | "hemp" | "sulphur" | "woad" | "murex" | "marble" | "alum" | "sand" | "gall" | "coal" | "gold" | "oil" | "uranium";
   x: number;
   z: number;
   y: number;
@@ -890,6 +890,12 @@ export type GameState = {
   ladderE?: 1;
   /** 1 = this world also has the ladder F Electric Age (ELEC1; implies ladderE): dynamos, power stations on a kW flow, wire, arc lamps, telegraph, age 7 (opt-in world option ladderFVersion). Absent = none. */
   ladderF?: 1;
+  /** 1 = the ages go on past Electric: Atomic, Information and Solar (8 to 10), with oil and uranium in the ground (src/game/eras). Needs ladderF. Absent = the world stops at Electric. */
+  ladderG?: 1;
+  /** What the ages after steam leave behind (src/game/eras/future.ts). */
+  future?: import('./eras/future').FutureState;
+  /** Set only while the player is on another world: the town there, and where the old world is kept (src/game/eras/solar/world.ts). */
+  away?: import('./eras/solar/world').Away;
   projectiles: Projectile[];
   floaters: Floater[];
   particles: Particle[];

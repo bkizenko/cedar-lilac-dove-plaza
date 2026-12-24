@@ -161,6 +161,8 @@ import {tickRegionalPressing} from './regionalGoods';
 import {tickTinLodes} from './bronze';
 import {placeLadderLodes,placeLadderLodesC,placeLadderLodesD,placeLadderLodesE,placeGoldLodes} from './mapgen/ladderNodes';
 import {electricAdvanceIssue} from './ladder/ladderF';
+import {openFuture} from './eras/future';
+import {eyesAloft} from './eras/flights';
 import {tickPower,gridSummary,electricLit} from './ladder/power';
 import {ageCostFor,finalAge,industrialAdvanceIssue,ladderEBuildingIssue,collieryPlacementIssue} from './ladder/ladderE';
 import {ageName,AGE_NAMES} from './ladder/industry';
@@ -759,7 +761,7 @@ export class Game {
       const lodes=placeLadderLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage],trees:this.state.trees,firstId:this.state.nextId});
       this.state.lodes=lodes.nodes;this.state.nextId=lodes.nextId;this.state.ladderB=1; // ladder B: pitch pine, hemp and sulphur lodes; real gunpowder
-      delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;delete this.state.ladderF;
+      delete this.state.ladderC;delete this.state.ladderD;delete this.state.ladderE;delete this.state.ladderF;delete this.state.ladderG;delete this.state.future;delete this.state.away;
       if(request?.ladderCVersion===1){ // ladder C (opt-in): woad, murex and marble; own seeded streams, runs after A and B so their sites stay exactly as they were
         const c=placeLadderLodesC({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,taken:[...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...lodes.nodes],firstId:this.state.nextId});
         this.state.lodes=[...lodes.nodes,...c.nodes];this.state.nextId=c.nextId;this.state.ladderC=1;
@@ -776,6 +778,7 @@ export class Game {
       const gold=placeGoldLodes({seed:s,size:this.world.size,waterY:this.world.waterY,height:(x,z)=>this.height(x,z),camps:this.world.camps,
         taken:[...this.state.trees,...this.state.stones,...this.state.copper,...this.state.iron,...this.state.forage,...(this.state.lodes??[])],firstId:this.state.nextId});
       this.state.lodes=[...(this.state.lodes??[]),...gold.nodes];this.state.nextId=gold.nextId;
+      if(request?.ladderGVersion===1&&this.state.ladderF===1)openFuture(this); // last, so every earlier site stays where it was
     }
     yield 0.35;
     this.tradeTeam = 1;
@@ -4534,6 +4537,7 @@ export class Game {
       if (b.team !== 0 || b.hp <= 0 || b.plannedCost) continue;
       this.stampVision(b.x, b.z, buildingSightRadius(b, this.finished(b), ageHas(this.state,2,'army')), 2);
     }
+    for (const p of eyesAloft(this)) this.stampVision(p.x, p.z, p.r, 2);
     for (let i = 0; i < vis.length; i++) {
       if (vis[i] === 2) age[i] = 0;
       else if (vis[i] === 1) {
@@ -7566,7 +7570,7 @@ export class Game {
       });
     }
     if (hasBar) {
-      for (const heavy of (this.state.ladderE === 1 ? ["hoplite", "pikeman", "arquebusier", "rifleman", "fieldGun"] as const : ["hoplite", "pikeman", "arquebusier"] as const))
+      for (const heavy of (this.state.ladderE === 1 ? ["hoplite", "pikeman", "arquebusier", "rifleman", "fieldGun", ...(this.state.ladderG === 1 ? ["tank" as const] : [])] as const : ["hoplite", "pikeman", "arquebusier"] as const))
         trainOptions.push({
           type: heavy,
           name: UNITS[heavy].name,
