@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+**Dec 24 · Save fixes live on 8126.** [Checks](docs/playtests/pinned-release-dec24/README.md) for the requested pin 9f71421, release 2026-12-24T23-27-15-348Z. All 90 tests passed. Continue can choose an earlier backup when the primary pointer is stale. A separate recovered file imported and committed in isolated Chrome. Original storage untouched. Next, reproduce broken report custody, oversized camp loot and interrupted pointer updates with generated data. Hold newer releases for clearance.
+
 **Dec 24 · Donkeys and oxen keep their species at the stable.** [Physical training, cargo and strict reload evidence](docs/playtests/pack-species-dec24/README.md) covers paid harness work, live animal custody and real feed and water debits. A donkey carries 84 and an ox 100.8 wood units in the controlled native fixture, versus 28 on foot. Bulk dispatch, unhitched equine pace and C00 remain open.
 
 **Dec 24 · Narrow store frontage in source.** [Native regression and custody checks](docs/playtests/return-frontage-dec24/README.md) reproduce loaded workers already within reach of a dry store whose entrance grid was closed. Player and rival carriers now deliver their saved berries once. Post-raid defense and the wider hunger study remain open.
