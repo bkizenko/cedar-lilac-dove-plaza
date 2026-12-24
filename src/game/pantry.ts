@@ -1,4 +1,4 @@
-import {roomForMore} from './mind/ahead';
+import {roomForMore} from './mind/outlook';
 import {sharedAuto} from './autoScope';
 import {noteBroughtIn} from './foragers/state';
 import {FOOD_ROOM,homeKeepsFood,storeFoodRoom} from './storeRoom';

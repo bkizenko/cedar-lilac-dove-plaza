@@ -9,7 +9,7 @@ import {wildPlantCapacity,wildPlantsEnabled} from '../ecology';
 import {calendar,reserveSeconds} from '../settlement';
 import {yearSecondsOf,yearScaleOf} from '../calendarPacing';
 import {CARCASS_MEAT} from '../hunting';
-import {roomForMore} from '../mind/ahead';
+import {roomForMore} from '../mind/outlook';
 
 export const TENDING={/** a year's care from picking and sparing */care:.25,/** leave at least this share standing */spare:.3,
  /** a stand this well known gives seed that is already half understood */known:.5,/** trial work saved with a well tended stand */ease:.5,/** land a people works from home */reach:100,/** part of what grows that people really get */share:{plants:.5,fish:.3,game:.12},/** room a people wants above bare need */room:1.35,/** what a year must have brought in, against a year's eating */enough:.8,/** what a season's going out must bring, against what was eaten meanwhile, for a people that means to raise children and take in newcomers */thrive:1.6,/** share of a year before anyone can judge that */judge:.2,/** food in hand, in seconds, for one person to be spared for a trial */spare1:40} as const;

@@ -1,4 +1,4 @@
-import {roomForMore} from './mind/ahead';
+import {roomForMore} from './mind/outlook';
 import {facePlaces} from './rockFace';
 import {beginCrewCount,endCrewCount,peopleByTeam} from './practiceBuilderRegistry';
 import {mayLeave,spares} from './autoWorth';

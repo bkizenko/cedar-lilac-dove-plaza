@@ -25,7 +25,8 @@ import {rulerOf} from '../rulersRuntime';
 import {governanceOf} from '../governance';
 import {campaignsAgainst} from '../rivalInvasion';
 import {clamp01,hash32,makeRng} from '../rulerCore';
-import {abilityOf} from '../strategy/brain';
+import {rivalProfile,overallOf} from '../rivalCompetence';
+import {foresightOf,keepThought,lastThought,type Thought} from './outlook';
 import {KINDS,believe,done as finished,foresee,imagine,learn,type Foresight,type Judged,type Kind,type Lessons,type Regard,type Village,type Work} from './foresight';
 import type {Temperament} from './core';
 import type {AheadMemory,MindTeam,RingPlan} from './state';
@@ -34,14 +35,7 @@ export const AHEAD={/** hand-seconds for a log and a stone brought in from about
 /** Which kind of good each building does. A type that is not listed is left to the planner that asked for it. */
 export const KIND_OF:Partial<Record<BldType,Kind>>={hut:'home',house:'home',warehouse:'store',smokehouse:'smoke',hearth:'fire',grindingStone:'mill',oven:'mill',watermill:'mill',windmill:'mill',quarry:'quarry',tailor:'clothes',watchtower:'tower',pen:'pasture',henhouse:'pasture',workshop:'learn',palisade:'wall',stonewall:'wall',gate:'wall',well:'water'};
 type RingLeft={closed:number;wood:number;stone:number;sites:number;total:number;left:number};
-type Seen={v:Village;works:Work[]};
-type Thought=Foresight&{at:number;seen:Seen;line:string};
-const thoughts=new WeakMap<object,Map<number,Thought>>();
-/** The last look ahead of this people, while it is fresh. Null where the mind does not run, and before the first look. */
-export function foresightOf(g:Game,team:number):Thought|null{
- if(g.state.mind?.version!==1||!sharedAuto(g,team))return null;const t=thoughts.get(g.state)?.get(team);
- return t&&t.at<=g.state.time&&g.state.time-t.at<=130?t:null;
-}
+export {foresightOf,roomForMore} from './outlook';
 /** The people's sketch of itself, from its own stores, its own hands and ground it has seen. */
 export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLeft|null,danger:number,field:{area:number;perPlot:number;grain?:number}):Village{
  const s=g.state,t=g.tribe(team),L=larderOf(g,team),S=seasonSecondsOf(s),cal=calendar(g),mouths=Math.max(1,g.popNow(team)),demand=Math.max(.055,foodDemand(g,team)),meal=demand/mouths*S;
@@ -98,6 +92,8 @@ export function regardOf(g:Game,team:number,m:Temperament):Regard{
  return{patience:Math.min(.97,.84+.06*m.caution+.07*x('prudence')),fear:Math.max(.5,.6+.5*m.caution+.35*(1-x('boldness'))+sword),grow:.7+.35*m.industry+.3*x('pride'),thrift:.65+.6*m.industry+trade,care:.7+.3*x('generosity')+.4*common,reach:.4+.9*m.curiosity+.3*m.pride-.2*x('tradition')};
 }
 /* ---------- competence ---------- */
+/** A people's own ability and its ruler's, half and half (the measure strategy/brain.ts thinks with). */
+function abilityOf(g:Game,team:number){const r=rulerOf(g,team)?.ruler,p=rivalProfile(g,team),own=r?clamp01((.5*r.comp.stewardship+.5*r.comp.statecraft)/100):.5;return clamp01(p?.5*overallOf(p)+.5*own:own);}
 /** 0 a fool .. 1 a master: the people's own ability and its ruler's together, so a new ruler can raise a people or ruin it. The player's Auto is a good steward. */
 export function witOf(g:Game,team:number):number{return team===0?.85:clamp01(.64+(abilityOf(g,team)-.52)*1.7);}
 /** The poor see two or three seasons and lose the thread; the good see two years and finish what they hold. */
@@ -135,13 +131,13 @@ export type RingFacts={plan:RingPlan;closed:number;total:number;left:number;gate
 export function lookAhead(g:Game,team:number,ts:MindTeam,at:{hall:{x:number;z:number};ring:RingFacts;danger:number;field:{area:number;perPlot:number;grain?:number};temper:Temperament}):Thought|null{
  if(g.state.mind?.version!==1||!sharedAuto(g,team)||g.state.ended)return null;
  // a slack ruler looks up from the table now and then; a sharp one at every review
- const wit=witOf(g,team),last=thoughts.get(g.state)?.get(team);if(last&&g.state.time>=last.at&&g.state.time-last.at<90*Math.pow(1-wit,1.5))return last;
+ const wit=witOf(g,team),last=lastThought(g,team);if(last&&g.state.time>=last.at&&g.state.time-last.at<90*Math.pow(1-wit,1.5))return last;
  const r=at.ring,ring:RingLeft|null=r?{closed:r.closed,total:r.total,sites:0,left:r.left,wood:Math.max(0,r.left-r.gatesLeft)*(buildingCost('palisade',g,team).wood||0)+r.gatesLeft*(buildingCost('gate',g,team).wood||0),stone:r.gatesLeft*(buildingCost('gate',g,team).stone||0)}:null;
  const v=sketchOf(g,team,at.hall,ring,at.danger,at.field),works=worksOf(g,team,v,ring),ruler=rulerOf(g,team)?.ruler?.id,m=remember(g,team,ts,v,ruler);
  const f=foresee(v,works,regardOf(g,team,at.temper),misjudge(g.state.seed,team,ruler??'',wit,believe(m.people,m.ruler?.lessons??{}),m.ruler?.lessons??{}),m.held?.kind,witsOf(wit)),first=f.plan[0];
  if(first&&m.held?.kind!==first.work.kind){const w=first.work,crew=Math.max(1,Math.min(4,v.hands*.25))*LOOK_DAY;m.held={kind:w.kind,since:g.state.time,from:amount(g,team,w.kind,v),size:KIND_OF[w.as as BldType]&&w.kind!=='wall'?1:w.size,adds:w.size,est:Math.max(45,(Math.max(0,w.wood-v.wood)*v.log+Math.max(0,w.stone-v.stone)*v.rock+w.toil)/crew)};}
  const x:Thought={...f,at:g.state.time,seen:{v,works},line:first?sayWhy(first,v,r):f.idle.seasons[0].idle>.2?'Our people are fed, housed and safe for the years we can see. Hands are free':'Everyone is needed at the food'};
- let all=thoughts.get(g.state);if(!all)thoughts.set(g.state,all=new Map());all.set(team,x);return x;
+ return keepThought(g,team,x);
 }
 const LOOK_DAY=.62;
 /* ---------- what the planners ask ---------- */
@@ -152,10 +148,6 @@ export function byForesight(g:Game,team:number,wants:readonly BldType[]):BldType
  const called:BldType[]=f.plan.flatMap(p=>{const t=p.work.as as BldType;return ['home','store','smoke','fire','tower'].includes(p.work.kind)&&BUILDINGS[t]&&!p.work.begun&&!wants.some(w=>KIND_OF[w]===p.work.kind)?[t]:[];});
  return [...wants,...called].map((t,i)=>({t,i,r:rank(t),v:gain(t)})).filter(x=>x.r!==undefined||x.v===undefined||x.v>-.05).sort((a,b)=>(a.r??50+(a.v===undefined?0:-Math.min(20,a.v)))-(b.r??50+(b.v===undefined?0:-Math.min(20,b.v)))||a.i-b.i).map(x=>x.t);
 }
-/** Could more mouths be fed here? No child is planned and no stranger welcomed into a hunger the people can see coming. Where nobody looks ahead, the older rules of store and beds decide alone. */
-export function roomForMore(g:Game,team:number):boolean{
- const f=foresightOf(g,team);return !f||f.idle.seasons.slice(0,5).every(s=>s.pain.hunger<.1);
-}
 export const judged=(g:Game,team:number,k:Kind):Judged|null=>{const f=foresightOf(g,team);return f?.plan.find(p=>p.work.kind===k)??f?.worth.find(p=>p.work.kind===k)??null;};
 /** Place of this kind of work in the plan, 0 the first; -1 when it is not in it. */
 export const placeInPlan=(g:Game,team:number,k:Kind)=>foresightOf(g,team)?.plan.findIndex(p=>p.work.kind===k)??-1;
@@ -165,8 +157,7 @@ export function layingBy(g:Game,team:number):{as:string;kind:Kind;wood:number;st
  const part=p.work.kind==='wall'?Math.min(1,60/Math.max(1,p.work.wood)):1; // a wall is paid section by section
  return{as:p.work.as??p.work.kind,kind:p.work.kind,wood:Math.ceil(p.work.wood*part),stone:Math.ceil(p.work.stone*part)};
 }
-/** Share of the hands that have nothing better to do than timber, rock and building, as the look ahead sees this season. */
-export const handsToSpare=(g:Game,team:number)=>{const s=foresightOf(g,team)?.ahead.seasons[0];return s?clamp01(s.work+s.idle):0;};
+export {handsToSpare} from './outlook';
 /* ---------- one line ---------- */
 const SEASONS=['spring','summer','autumn','winter'];
 const n=(x:number,one:string,many:string)=>x===1?`one ${one}`:`${x} ${many}`;

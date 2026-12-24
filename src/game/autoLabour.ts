@@ -7,7 +7,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedAuto} from './autoScope';
-import {handsToSpare} from './mind/ahead';
+import {handsToSpare} from './mind/outlook';
 import {rivalMaterialReserves,type RivalMaterialTargets} from './rivalDevelopment';
 import {practiceBuilder,crewRoll,crewFromRoll,type CrewCount} from './practiceBuilderRegistry';
 
