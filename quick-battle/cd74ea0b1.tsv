@@ -1,0 +1,130 @@
+typecheck	ok
+battle.test.mjs	ok	# pass 12
+fighter-hands.test.mjs	ok	# pass 6
+battle-field.test.mjs	ok	# pass 8
+archery-drill.test.mjs	ok	# pass 5
+battle-sandbox.test.mjs	ok	# pass 10
+combat-skill.test.mjs	ok	# pass 2
+first-person.test.mjs	ok	# pass 12
+first-person-actions.test.mjs	ok	# pass 11
+ways-in.test.mjs	ok	# pass 6
+first-person-interact.test.mjs	ok	# pass 3
+player-combat-controls.test.mjs	ok	# pass 5
+horn-charge.test.mjs	ok	# pass 13
+combat-doctrine.test.mjs	ok	# pass 9
+player-tactical-fighting.test.mjs	ok	# pass 6
+rival-siege.test.mjs	ok	# pass 2
+raid-fight.test.mjs	ok	# pass 7
+squads.test.mjs	ok	# pass 4
+minimap-model.test.mjs	ok	# pass 7
+raid-war.test.mjs	ok	# pass 6
+soldier-orders.test.mjs	ok	# pass 8
+formation-gating.test.mjs	ok	# pass 3
+raid-balance.test.mjs	ok	# pass 11
+defense-horn.test.mjs	ok	# pass 11
+mass-raid.test.mjs	ok	# pass 7
+war-path.test.mjs	ok	# pass 4
+siege2.test.mjs	ok	# pass 6
+remembered-raids.test.mjs	FAILED
+remembered-raids.test.mjs	not ok 1 - paid unseen warehouse and defenses require actual observer return; departed saved party discovers real destruction only on arrival
+remembered-raids.test.mjs	  ---
+remembered-raids.test.mjs	  duration_ms: 9154.269452
+remembered-raids.test.mjs	  type: 'test'
+remembered-raids.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:11:1'
+remembered-raids.test.mjs	  failureType: 'testCodeFailure'
+remembered-raids.test.mjs	  error: 'walker 34.57248835132833,14.448083643287625'
+remembered-raids.test.mjs	  code: 'ERR_ASSERTION'
+remembered-raids.test.mjs	  name: 'AssertionError'
+remembered-raids.test.mjs	  expected: true
+remembered-raids.test.mjs	  actual: false
+remembered-raids.test.mjs	  operator: '=='
+remembered-raids.test.mjs	  stack: |-
+remembered-raids.test.mjs	    walk (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:125:12)
+remembered-raids.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/remembered-raids.test.mjs:135:3)
+audio-sfx-bus.test.mjs	ok	# pass 13
+combat-spacing.test.mjs	ok	# pass 2
+combat-counter-role.test.mjs	ok	# pass 2
+rival-invasion.test.mjs	ok	# pass 13
+defense-orders-live.test.mjs	FAILED
+defense-orders-live.test.mjs	not ok 1 - horn mobilized distant armed residents advance toward the actual village intruder and attack
+defense-orders-live.test.mjs	  ---
+defense-orders-live.test.mjs	  duration_ms: 2734.271707
+defense-orders-live.test.mjs	  type: 'test'
+defense-orders-live.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/defense-orders-live.test.mjs:4:1'
+defense-orders-live.test.mjs	  failureType: 'testCodeFailure'
+defense-orders-live.test.mjs	  error: |-
+defense-orders-live.test.mjs	    {"time":13.199999999999969,"player":{"x":-59.964250420624296,"z":37.98589284885434,"type":"spearman","hp":48,"emergency":{"until":53.19999999999997,"job":null,"jobLock":false,"autoArmed":false,"defending":true,"resume":{"order":"hold","tx":-59.964250420624296,"tz":37.98589284885434,"station":true},"horn":{"x":-7,"z":62}}},"enemy":{"x":12,"z":38,"hp":48},"foe":true,"visible":true,"home":{"id":4314,"kind":"building","type":"townhall","team":0,"x":0,"y":4,"z":38,"w":10,"d":10,"hp":1100,"maxHp":1100,"fabric":{"version":1,"built":{"era":0,"wealth":0},"baseMaxHp":1100,"upgrades":[]},"selected":false,"queue":[],"rally":null,"cd":0,"build":1,"reclaimed":false,"maintenance":{"version":1,"condition":1,"graceRemaining":1786.800000000012,"wearSeconds":0,"totalWear":0,"lastRate":0.000002,"wearEnabled":true,"repairedHp":0,"repairWork":0,"repairsCompleted":0,"materialsPaid":{"wood":0,"stone":0}}}}
+defense-orders-live.test.mjs	    + actual - expected
+defense-orders-live.test.mjs	    
+defense-orders-live.test.mjs	    + null
+defense-orders-live.test.mjs	    - {
+defense-orders-live.test.mjs	    -   ageT: 66649.67430617241,
+defense-orders-live.test.mjs	    -   aggroT: 38.50418627070283,
+defense-orders-live.test.mjs	    -   carry: 0,
+siege.test.mjs	FAILED
+siege.test.mjs	not ok 6 - a ram crews up, walks the real ground, breaks a wall, records a breach and credits a cult quest once
+siege.test.mjs	  ---
+siege.test.mjs	  duration_ms: 3541.02107
+siege.test.mjs	  type: 'test'
+siege.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/siege.test.mjs:85:1'
+siege.test.mjs	  failureType: 'testCodeFailure'
+siege.test.mjs	  error: |-
+siege.test.mjs	    The expression evaluated to a falsy value:
+siege.test.mjs	    
+siege.test.mjs	      assert.ok(rec&&rec.credited&&rec.questId===1&&rec.cult)
+siege.test.mjs	    
+siege.test.mjs	  code: 'ERR_ASSERTION'
+siege.test.mjs	  name: 'AssertionError'
+siege.test.mjs	  expected: true
+siege.test.mjs	  operator: '=='
+war-on-player-save.test.mjs	ok	# pass 2
+auto-defence.test.mjs	ok	# pass 4
+raid-outcome-prestige-native.test.mjs	FAILED
+raid-outcome-prestige-native.test.mjs	not ok 2 - native stolen timber is recovered only through real interception and owner-cache delivery across pickup reload
+raid-outcome-prestige-native.test.mjs	  ---
+raid-outcome-prestige-native.test.mjs	  duration_ms: 3215.835393
+raid-outcome-prestige-native.test.mjs	  type: 'test'
+raid-outcome-prestige-native.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:57:1'
+raid-outcome-prestige-native.test.mjs	  failureType: 'testCodeFailure'
+raid-outcome-prestige-native.test.mjs	  error: |-
+raid-outcome-prestige-native.test.mjs	    Expected values to be strictly equal:
+raid-outcome-prestige-native.test.mjs	    
+raid-outcome-prestige-native.test.mjs	    56 !== 64
+raid-outcome-prestige-native.test.mjs	    
+raid-outcome-prestige-native.test.mjs	  code: 'ERR_ASSERTION'
+raid-outcome-prestige-native.test.mjs	  name: 'AssertionError'
+raid-outcome-prestige-native.test.mjs	  expected: 64
+raid-outcome-prestige-native.test.mjs	  actual: 56
+raid-outcome-prestige-native.test.mjs	--
+raid-outcome-prestige-native.test.mjs	not ok 3 - native captured resident recovers defense credit only after real interception, unguarded release and bodily home-cache return
+raid-outcome-prestige-native.test.mjs	  ---
+raid-outcome-prestige-native.test.mjs	  duration_ms: 2806.03114
+raid-outcome-prestige-native.test.mjs	  type: 'test'
+raid-outcome-prestige-native.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:106:1'
+raid-outcome-prestige-native.test.mjs	  failureType: 'testCodeFailure'
+raid-outcome-prestige-native.test.mjs	  error: '{"time":117.80000000000113,"raid":{"version":1,"bands":[{"bandId":6539,"startedAt":16.599999999999973,"witnessAt":24.999999999999943,"intent":"loot","expectedActors":3,"actorIds":[6537,6536,6535],"terminals":[{"actorId":6537,"outcome":"returned","cargo":4,"captives":0},{"actorId":6536,"outcome":"returned","cargo":4,"captives":0},{"actorId":6535,"outcome":"returned","cargo":4,"captives":0}],"capturedResidentIds":[],"returnedResidentIds":[],"deliveredResidentIds":[],"taken":12,"recovered":0,"escaped":12,"buildingsLost":0,"captivesLost":0,"attempted":true,"resisted":false,"outcome":"escaped","settledAt":48.40000000000015}]},"history":[{"id":6537,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]},{"id":6536,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]},{"id":6535,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]}],"units":[{"id":6260,"team":0,"x":199,"z":-221,"hp":20.755200000000023,"order":"hold","reason":"Moving to your destination, then waiting for orders","carry":2},{"id":6379,"team":3,"x":-78.23866032052992,"z":104.98174486825098,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6380,"team":3,"x":-66.94786911279613,"z":122.2775842026065,"hp":92,"order":"gather","reason":"Gathering food for the raider camp","carry":0},{"id":6381,"team":3,"x":-85.11561576616633,"z":116.60119483106797,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6382,"team":3,"x":-87.39181119167563,"z":112.44446446823798,"hp":92,"order":"move","reason":"Watching paths near the raider camp","carry":0},{"id":6384,"team":3,"x":132.5342500845231,"z":3.165821048950235,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6385,"team":3,"x":141.35674538456203,"z":4.4397907690506715,"hp":92,"order":"move","reason":"Watching paths near the raider camp","carry":0},{"id":6386,"team":3,"x":144.32052622111104,"z":10.119481418937134,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6387,"team":3,"x":139.95974510605026,"z":17.33730388367194,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6535,"team":3,"x":254.5876656145703,"z":-227.9783863735377,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6536,"team":3,"x":259.94196043850366,"z":-225.35659464093163,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6537,"team":3,"x":261.83520942653587,"z":-219.15556743754954,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6538,"team":3,"x":256.1337479193189,"z":-212.4185924064694,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6544,"team":0,"x":199,"z":-197,"hp":51.875200000000014,"order":"hold","carry":0},{"id":6545,"team":0,"x":199,"z":-196,"hp":51.2488,"order":"hold","carry":0},{"id":6546,"team":0,"x":199,"z":-195,"hp":58,"order":"hold","carry":0}]}'
+raid-outcome-prestige-native.test.mjs	  code: 'ERR_ASSERTION'
+raid-outcome-prestige-native.test.mjs	  name: 'AssertionError'
+raid-outcome-prestige-native.test.mjs	  expected: true
+raid-outcome-prestige-native.test.mjs	  actual: false
+raid-outcome-prestige-native.test.mjs	  operator: '=='
+raid-outcome-prestige-native.test.mjs	  stack: |-
+raid-outcome-prestige-native.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:16:198)
+raid-outcome-prestige-native.test.mjs	    capturedScenario (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:98:162)
+raid-outcome-prestige-native.test.mjs	--
+raid-outcome-prestige-native.test.mjs	not ok 4 - native captive physically delivered to camp remains an escaped objective after actual release and home return
+raid-outcome-prestige-native.test.mjs	  ---
+raid-outcome-prestige-native.test.mjs	  duration_ms: 2796.244679
+raid-outcome-prestige-native.test.mjs	  type: 'test'
+raid-outcome-prestige-native.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:117:1'
+raid-outcome-prestige-native.test.mjs	  failureType: 'testCodeFailure'
+raid-outcome-prestige-native.test.mjs	  error: '{"time":117.80000000000113,"raid":{"version":1,"bands":[{"bandId":6539,"startedAt":16.599999999999973,"witnessAt":24.999999999999943,"intent":"loot","expectedActors":3,"actorIds":[6537,6536,6535],"terminals":[{"actorId":6537,"outcome":"returned","cargo":4,"captives":0},{"actorId":6536,"outcome":"returned","cargo":4,"captives":0},{"actorId":6535,"outcome":"returned","cargo":4,"captives":0}],"capturedResidentIds":[],"returnedResidentIds":[],"deliveredResidentIds":[],"taken":12,"recovered":0,"escaped":12,"buildingsLost":0,"captivesLost":0,"attempted":true,"resisted":false,"outcome":"escaped","settledAt":48.40000000000015}]},"history":[{"id":6537,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]},{"id":6536,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]},{"id":6535,"outcome":"returned","reason":"Leaving with supplies","sites":[6532,6534]}],"units":[{"id":6260,"team":0,"x":199,"z":-221,"hp":14.995200000000024,"order":"hold","reason":"Moving to your destination, then waiting for orders","carry":2},{"id":6379,"team":3,"x":-78.23866032052992,"z":104.98174486825098,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6380,"team":3,"x":-66.94786911279613,"z":122.2775842026065,"hp":92,"order":"gather","reason":"Gathering food for the raider camp","carry":0},{"id":6381,"team":3,"x":-85.11561576616633,"z":116.60119483106797,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6382,"team":3,"x":-87.39181119167563,"z":112.44446446823798,"hp":92,"order":"move","reason":"Watching paths near the raider camp","carry":0},{"id":6384,"team":3,"x":132.5342500845231,"z":3.165821048950235,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6385,"team":3,"x":141.35674538456203,"z":4.4397907690506715,"hp":92,"order":"move","reason":"Watching paths near the raider camp","carry":0},{"id":6386,"team":3,"x":144.32052622111104,"z":10.119481418937134,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6387,"team":3,"x":139.95974510605026,"z":17.33730388367194,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6535,"team":3,"x":254.5876656145703,"z":-227.9783863735377,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6536,"team":3,"x":259.94196043850366,"z":-225.35659464093163,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6537,"team":3,"x":261.83520942653587,"z":-219.15556743754954,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6538,"team":3,"x":256.1337479193189,"z":-212.4185924064694,"hp":92,"order":"hold","reason":"Watching paths near the raider camp","carry":0},{"id":6544,"team":0,"x":199,"z":-197,"hp":58,"order":"hold","carry":0},{"id":6545,"team":0,"x":199,"z":-196,"hp":58,"order":"hold","carry":0},{"id":6546,"team":0,"x":199,"z":-195,"hp":58,"order":"hold","carry":0}]}'
+raid-outcome-prestige-native.test.mjs	  code: 'ERR_ASSERTION'
+raid-outcome-prestige-native.test.mjs	  name: 'AssertionError'
+raid-outcome-prestige-native.test.mjs	  expected: true
+raid-outcome-prestige-native.test.mjs	  actual: false
+raid-outcome-prestige-native.test.mjs	  operator: '=='
+raid-outcome-prestige-native.test.mjs	  stack: |-
+raid-outcome-prestige-native.test.mjs	    drive (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:16:198)
+raid-outcome-prestige-native.test.mjs	    capturedScenario (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-outcome-prestige-native.test.mjs:98:162)
+finite-raid-dispatch.test.mjs	ok	# pass 7
