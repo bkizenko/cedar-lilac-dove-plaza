@@ -1,0 +1,5 @@
+FAILED TimeoutError: page.screenshot: Timeout 200000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
