@@ -311,15 +311,15 @@ export function emergencyResponse(g: Game, u: Unit, dt: number): boolean {
   if(support&&reliefTarget)foes.splice(0,foes.length,reliefTarget);
   if(!support&&!horn&&canKeepWorking(g,u,foes))foes.length=0;
   // Fighting is the rule; running is for children, the badly hurt and the hopelessly outnumbered, and only from a danger that is really upon them.
-  const able=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(!!horn||u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
-  if(foes.length&&!able&&!mustHide(g,u,foes))foes.length=0;
+  const fights=support||(!isDependent(g,u)&&u.hp>=u.maxHp*DEFENSE_RULES.healthyFraction&&(!!horn||u.militia||u.type!=='worker'||standsAndFights(g,u,foes)));
+  if(foes.length&&!fights&&!mustHide(g,u,foes))foes.length=0;
   if (foes.length && !u.emergency) {
     mobilize(g,u);
   }
 
   if (!u.emergency) return false;
   // Re-evaluate recovery and coming of age even outside the hall radius.
-  u.emergency.defending=able;
+  u.emergency.defending=fights;
   if(u.emergency.defending&&foes.length&&u.type==='worker'&&!u.militia&&toolArm(u)?.kind==='hands'&&!weaponAvailable(g,u.team))void (equipWorkTool(g,u,'axe')??equipWorkTool(g,u,'pickaxe'));
   if (foes.length) {u.emergency.until = g.state.time + 10;clearFor.delete(u);}
   // Called out, but there is nobody here to fight: after a breath the person goes back to work, and is not called out again at once for a scuffle elsewhere.
