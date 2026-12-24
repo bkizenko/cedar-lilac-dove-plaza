@@ -25,6 +25,14 @@ export function cancelExpansion(g:Game,b:Building){
  g.workBoard.reset();
  return true;
 }
+/** Logs for the rows of posts a wider roof needs, on top of the plain price. */
+export function extensionPosts(g:Game,b:Building,size:{w:number;d:number}){const rows=enlargedAisle(g,b,size);return Math.max(0,aislePosts(size.w,size.d,rows)-aislePosts(b.w,b.d,b.aisled??0))*AISLE_RULES.woodPerPost;}
+/** Ask people who stand about on ground that is about to be built over to step outside it. Those at work pass through by themselves. */
+export function stepAside(g:Game,to:{x:number;z:number;w:number;d:number},except:number){
+ for(const p of g.state.units){if(p.id===except||p.hp<=0||p.prisoner||!['idle','hold'].includes(p.order)||p.buildingRepairId!==undefined||p.roadWorkId!==undefined||Math.abs(p.x-to.x)>=to.w/2+p.r||Math.abs(p.z-to.z)>=to.d/2+p.r)continue;
+  const out=[[to.x+to.w/2+p.r+1.4,p.z],[to.x-to.w/2-p.r-1.4,p.z],[p.x,to.z+to.d/2+p.r+1.4],[p.x,to.z-to.d/2-p.r-1.4]].filter(([x,z])=>g.walkable(x,z)).sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))[0];
+  if(out){p.order='move';p.node=null;p.target=null;p.tx=out[0];p.tz=out[1];g.invalidateRoute(p);}}
+}
 export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0,/** ground already chosen (biggerTaller.ts): it may lie to one side */to?:{x:number;z:number;w:number;d:number}){
  if(g.state.ended||b.team!==team||!g.finished(b)||!expandablePlot(b.type)||b.expansion||b.shape)return false; // a painted field is re-painted, not stretched
  const practiceIssue=grainExpansionPracticeIssue(g,b);
@@ -42,7 +50,7 @@ export function planExpansion(g:Game,b:Building,axis:'w'|'d',team=0,/** ground a
   if(team===0)g.banner('Field extended — new ground still needs sowing',3);return true;
  }
  const span=enlargementSpanIssue(g,b,size);if(span){if(team===0)g.banner(span,4);return false;}
- const rows=enlargedAisle(g,b,size),posts=Math.max(0,aislePosts(size.w,size.d,rows)-aislePosts(b.w,b.d,b.aisled??0))*AISLE_RULES.woodPerPost;
+ const posts=extensionPosts(g,b,size);
  b.expansion={...size,...(at.x!==b.x||at.z!==b.z?at:{}),progress:0,paid:false,...(posts?{posts}:{})};g.workBoard.reset();
  // With Auto off people wait under `hold`, and a plain call for idle hands finds nobody: ask the way a newly placed building does.
  if(team===0)assignPlacedConstruction(g,b);else g.assignBuilders(b);
@@ -78,10 +86,10 @@ export function expansionWork(g:Game,u:Unit,b:Building,dt:number){
  e.progress=Math.min(1,e.progress+dt/((BUILD_TIME[b.type]||16)*(newArea-oldArea)*.8));
  if(e.progress<1)return true;
  if(b.type==='warehouse'&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-to.x)<e.w/2+p.r&&Math.abs(p.z-to.z)<e.d/2+p.r)){
-   u.workReason='Clear people from the new store footprint';return true;
+   stepAside(g,to,u.id);u.workReason='Waiting for people to step out of the new store';return true;
  }
  if(grainSite&&g.solidBuilding(b)&&g.state.units.some(p=>p.hp>0&&Math.abs(p.x-to.x)<e.w*.4+p.r+.15&&Math.abs(p.z-to.z)<e.d*.4+p.r+.15)){
-   u.workReason='Clear people from the workshop extension';return true;
+   stepAside(g,to,u.id);u.workReason='Waiting for people to step out of the new workshop';return true;
  }
  // New ground is unsown. Preserve absolute planted area and any existing harvest.
  if(b.crop)b.crop.planted*=oldArea/newArea;

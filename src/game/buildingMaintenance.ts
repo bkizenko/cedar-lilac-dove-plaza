@@ -354,6 +354,13 @@ export function buildingRepairAI(g: Game, u: Unit, dt: number) {
         ),
         spot = d ? supplyApproach(g, u, d) : null;
       if (!d || !spot) {
+        // that store is gone or cut off: the village's goods lie in its other stores as well
+        const other = supplyDrops(g, b.team).filter((o) => o !== d && supplyApproach(g, u, o)).sort((a, c) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(c.x - u.x, c.z - u.z))[0];
+        if (other) {
+          p.source = { x: other.x, z: other.z, ...(other.kind === "building" ? { cacheId: other.id } : {}) };
+          p.parcel = { kind: "cache", ...p.source };
+          return true;
+        }
         p.blockedReason = "Reserved material cache is inaccessible; paid materials retained";
         return true;
       }

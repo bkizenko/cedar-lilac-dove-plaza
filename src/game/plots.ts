@@ -77,7 +77,7 @@ export function fundExpansion(g:Game,b:Building){
 }
 export function expansionStatus(g:Game,b:Building){
  const e=b.expansion;if(!e)return '';
- if(e.paid)return e.progress>=1?'Clear people from the extension':`Expanding ${Math.floor(e.progress*100)}%`;
+ if(e.paid)return e.progress>=1?'Done as soon as people step outside':`Expanding ${Math.floor(e.progress*100)}%`;
  const quote=expansionCost(b,{w:e.w,d:e.d,posts:e.posts}),due=expansionBalance(b),t=g.tribe(b.team);
  if(b.type==='farm')return (t.seeds??0)>=(due.seeds??0)?'Materials ready':'Waiting for seeds';
  const tally=(['wood','stone'] as const).flatMap(k=>{

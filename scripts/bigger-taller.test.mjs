@@ -18,9 +18,9 @@ test('a field on both sides is named and shown; with one side free the store gro
  right.hp=0;const at=b.x,was=b.w;assert.ok(orderGrowth(g,b.id,'wider').accepted);run(g,400,()=>b.w>was);assert.ok(b.w>was);assert.ok(b.x>at,'it moved out to the free side');assert.ok(b.x-b.w/2>=at-was/2-1e-6,'the old wall by the field stays where it was');
 });
 test('goods that are missing are fetched and trees on the ground are felled, with Auto off; the order survives a save',{timeout:250000},()=>{
- let {g,t,put}=town();const b=put('warehouse',0,70);t.wood=0;t.stone=0;
+ let {g,t,put}=town();const b=put('warehouse',0,70);b.faced=true;t.wood=0;t.stone=0;
  const node=(kind,x,z)=>({kind,id:g.state.nextId++,x,z,y:4,amount:60,maxAmt:60,regenT:0,scale:1,rich:1});for(let i=0;i<6;i++)g.state.trees.push(node('tree',-20+i*3,95));for(let i=0;i<4;i++)g.state.stones.push(node('stone',20+i*3,95));
- const r=orderGrowth(g,b.id,'taller');assert.ok(r.accepted,r.reason);assert.match(r.reason,/^Fetching \d+ logs/);assert.ok(g.state.units.some(u=>u.fetchFor===b.id));
+ const r=orderGrowth(g,b.id,'taller');assert.ok(r.accepted,r.reason);assert.match(r.reason,/^Fetching \d+ logs and \d+ stone/);assert.ok(g.state.units.some(u=>u.fetchFor===b.id));
  const back=saved(g);assert.deepEqual(back.state.buildings.find(q=>q.id===b.id).growWish,b.growWish);
  run(g,600,()=>storeysOf(b)>1);assert.equal(storeysOf(b),2,JSON.stringify([b.growWish,b.frameJob,b.repair?.blockedReason,t.wood,t.stone]));assert.ok(g.state.units.every(u=>u.fetchFor===undefined));
  for(const side of [-1,1])g.state.trees.push(node('tree',side*(b.w/2+1.5),70));t.wood=400;const o=growOption(g,b,'wider');assert.equal(o.why,null);assert.ok(o.clear.length);
@@ -33,6 +33,32 @@ test('a home goes up a floor; a walled-in one says why; an order can be dropped'
 for(const team of [0,1])test(`${team?'a rival':'Auto'} enlarges its store by the same door when room is short`,{timeout:200000},()=>{
  const {g,t,put}=town(team);g.state.autoWorkEnabled=true;const b=put('warehouse',0,70);put('farm',-(b.w/2+BUILDINGS.farm.w/2+.3),70);Object.assign(t,{wood:900,stone:600});const was=area(b);
  assert.ok(enlargeStore(g,team));run(g,400,()=>area(b)>was||storeysOf(b)>1);assert.ok(area(b)>was||storeysOf(b)>1);
+});
+test('stone lies in any store: one that nobody can reach does not stop the work, nor does one pulled down on the way',{timeout:250000},()=>{
+ const {g,t,put}=town(),b=put('warehouse',0,70),far=put('warehouse',30,70),near=put('warehouse',0,84);for(const [x,z] of [[-6,84],[6,84],[0,77.5],[0,90.5],[-6,78],[6,78],[-6,90],[6,90]])put('stonewall',x,z);
+ Object.assign(t,{wood:200,stone:6});assert.ok(growOption(g,b,'taller').why===null);assert.ok(orderGrowth(g,b.id,'taller').accepted);assert.ok(b.frameJob);
+ b.repair.source={x:near.x,z:near.z,cacheId:near.id};b.repair.parcel={kind:'cache',...b.repair.source};near.hp=0;g.state.walkDirty=true;
+ run(g,400,()=>storeysOf(b)>1);assert.equal(storeysOf(b),2,JSON.stringify(b.repair));assert.ok(far.hp>0);
+});
+test('stone put aside for a site nobody has begun goes to the building asked for last; that site is supplied again',{timeout:250000},()=>{
+ const {g,t,put}=town(),mill=put('grindingStone',30,90),b=put('warehouse',0,70);b.faced=true;Object.assign(t,{wood:200,stone:0});
+ mill.expansion={w:mill.w*2,d:mill.d,progress:0,paid:false,reserved:{wood:0,stone:30}};const need=growOption(g,b,'taller').cost.stone;assert.ok(need>0&&need<=30);
+ const r=orderGrowth(g,b.id,'taller');assert.ok(r.accepted&&b.frameJob,r.reason);assert.equal(mill.expansion.reserved.stone,30-need);assert.equal(t.stone,0);
+});
+test('an extension left with nobody in an older game with Auto off is taken up again',{timeout:200000},()=>{
+ const {g,put}=town(),b=put('warehouse',0,70),was=b.w;b.expansion={w:b.w*2,d:b.d,progress:0,paid:false,reserved:{wood:60,stone:0}};for(const u of g.state.units)u.order='hold';run(g,400,()=>b.w>was);assert.ok(b.w>was);
+});
+test('a second and third floor cost clearly less than the same room anew; from the fourth each costs more than the last',()=>{
+ const {g,t,put}=town(0,4);rich(t);const store=put('warehouse',0,70),cost=()=>growOption(g,store,'taller').cost,sum=c=>c.wood+c.stone,room=.75,anew=(BUILDINGS.warehouse.wood+BUILDINGS.warehouse.stone)*room;
+ assert.ok(sum(cost())<anew*.75,`${sum(cost())} against ${anew}`);const second=sum(cost());store.storeys=2;assert.equal(sum(cost()),second);
+ const home=put('house',40,70),price=[];home.faced=true;for(let n=1;n<6;n++){home.storeys=n;price.push(sum(growOption(g,home,'taller').cost));}
+ assert.equal(price[0],price[1]);assert.ok(price[2]>price[1]&&price[3]>price[2]&&price[4]>price[3],price.join());
+ delete home.faced;home.storeys=1;assert.ok(sum(growOption(g,home,'taller').cost)<.7*(BUILDINGS.house.wood+BUILDINGS.house.stone));
+ const u=growOption(g,home,'taller');assert.match(u.gain,/no new foundation or roof/);assert.ok(u.run());saved(g);
+});
+test('the price shown is the price paid, posts for a wide roof included; people standing on the ground step aside',{timeout:200000},()=>{
+ const {g,t,put,people}=town(),b=put('warehouse',0,70);g.state.forces.aisled=1;t.wood=500;const o=growOption(g,b,'deeper'),was=[b.d,t.wood];assert.ok(o.cost.wood>60,`${o.cost.wood}`);
+ for(const u of people.slice(0,3))Object.assign(u,{x:0,z:70+b.d/2+1.5,order:'hold'});assert.ok(orderGrowth(g,b.id,'deeper').accepted);run(g,400,()=>b.d>was[0]);assert.ok(b.d>was[0]);assert.equal(was[1]-t.wood,o.cost.wood);
 });
 const rich=t=>Object.assign(t,{wood:900,stone:600,items:{...t.items,dressedStone:99,lime:99}});
 const keepBusy=(g,b)=>{const n=productionSlots(b);g.state.production??={version:1,projects:[],metrics:{}};for(let i=0;i<60;i++){g.state.time+=5;g.state.production.projects=Array.from({length:n},(_,k)=>({id:1e6+k,workplace:b.id,team:b.team,phase:'processing'}));watchWorkplaces(g);}g.state.production=undefined;};
@@ -49,7 +75,7 @@ test('height comes from the walls: timber three, dressed stone six, a tower hous
  const {g,t,put}=town(0,4),b=put('house',0,70);rich(t);assert.ok(TALL_TYPES.includes('inn')&&!TALL_TYPES.includes('kiln')&&!TALL_TYPES.includes('forge')&&!TALL_TYPES.includes('pen')&&!TALL_TYPES.includes('farm'));
  b.storeys=3;assert.match(growOption(g,b,'taller').why,/stone/);b.faced=true;assert.equal(growOption(g,b,'taller').why,null);b.storeys=6;assert.match(growOption(g,b,'taller').why,/crowded town behind walls/);
  for(let i=0;i<14;i++)put('stonewall',-60+i*4,140);const more=[];for(let i=0;i<8;i++)more.push(put('house',-50+i*12,100));
- const o=growOption(g,b,'taller');assert.equal(o.why,null);reviewStructure(g,b);assert.ok(o.cost.stone>=60,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
+ const o=growOption(g,b,'taller');assert.equal(o.why,null);reviewStructure(g,b);assert.ok(o.cost.stone>=20,'thick walls take much stone');const beds=buildingHousingPlaces(b);b.storeys=7;assert.ok(buildingHousingPlaces(b)>beds&&buildingHousingPlaces(b)<beds*7/6);
  more[0].faced=true;more[0].storeys=6;assert.match(growOption(g,more[0],'taller').why,/enough/);b.storeys=TALL.towerFloors;assert.notEqual(assessStructure(g,b).kind,'height','thick stone bears it');assert.match(growOption(g,b,'taller').why,/at most/);
  const kiln=put('kiln',40,70);assert.deepEqual(growKinds(g,kiln),['wider','deeper']);
  const shop=put('tailor',-40,70),one=tierEfficiency(shop);shop.storeys=3;assert.equal(productionSlots(shop),4);assert.ok(tierEfficiency(shop)<one,'stairs');assert.deepEqual(saved(g).state.buildings.find(x=>x.id===b.id).storeys,TALL.towerFloors);

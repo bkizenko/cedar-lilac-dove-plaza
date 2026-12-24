@@ -4,7 +4,7 @@ import type {Game} from './sim';
 import type {Building,GameState,BldType} from './types';
 import type {HousingMaterials,HousingRenovation} from './housingTypes';
 import {isAgeBuilding} from './ages/table';
-import {TALL} from './tallBuildings';
+import {TALL,floorPrice} from './tallBuildings';
 import {BUILDINGS} from './constants';
 import {reservedPlot} from './plots';
 import {extensionFootprint,extensionTerrainCheck,type ExtensionSide} from './extensionFootprints';
@@ -69,6 +69,16 @@ function extensionIssue(g:Game,b:Building,side:ExtensionSide){
  for(const other of g.state.buildings){if(other.id===b.id||other.hp<=0)continue;if(rectanglesOverlap(report.footprint,reservedBuildingFootprint(other),ERA_UPGRADE_RULES.clearanceMetres))return 'Another building or reserved wing occupies the full extension footprint';}
  return null;
 }
+/** What this rebuild or wing takes now. A further floor on a home is priced as a floor, not as a new house (tallBuildings.ts). */
+export function eraQuote(b:Pick<Building,'type'|'fabric'|'storeys'|'faced'>,mode:EraUpgradeMode,age=1):{wood:number;stone:number;plantFibre:number;workSeconds:number}{
+ const q=ERA_UPGRADE_RULES[mode];if(mode!=='rebuild'||b.type!=='house'||age<1)return{wood:q.wood,stone:q.stone,plantFibre:q.plantFibre,workSeconds:q.workSeconds};
+ const p=floorPrice(homeStoreys(b)+1,{wood:q.wood,stone:q.stone,work:q.workSeconds},1,!!b.faced);return{wood:p.wood,stone:p.stone,plantFibre:0,workSeconds:p.work};
+}
+/** A paid receipt is either the old fixed price or that of one of the floors a home can have. */
+function pricedRight(type:BldType,mode:EraUpgradeMode,m:HousingMaterials,work:number){
+ const q=ERA_UPGRADE_RULES[mode],same=(p:{wood:number;stone:number;plantFibre:number;workSeconds:number})=>m.wood===p.wood&&m.stone===p.stone&&m.plantFibre===p.plantFibre&&work===p.workSeconds;
+ return same(q)||mode==='rebuild'&&type==='house'&&[1,2,3,4,5,6,7,8,9].some(storeys=>[false,true].some(faced=>same(eraQuote({type,storeys,faced},mode))));
+}
 export function planEraChange(g:Game,b:Building,mode:EraUpgradeMode,side?:ExtensionSide):EraChange{
  const original=rect(b),grow=mode==='extend'?BUILDINGS[b.type][side==='east'||side==='west'?'w':'d']:undefined;
  return{version:1,type:b.type,targetEra:Math.min(5,g.tribe(b.team).age),original,target:mode==='extend'?extensionFootprint(b,side!,grow!).full:{...original},...(mode==='extend'?{side,growMetres:grow}:{})};
@@ -119,8 +129,8 @@ export function validFabricState(s:GameState){
    let previous:FabricRect|undefined,at=0,builtEra=f.built.era;
    for(const r of f.upgrades){
     if(!obj(r)||!only(r,['version','type','targetEra','original','target','side','growMetres','mode','paidBy','materials','workSeconds','completedAt','makerId'])||!['rebuild','extend'].includes(r.mode))return false;
-    const {mode,paidBy,materials,workSeconds,completedAt,makerId,...c}=r,q=ERA_UPGRADE_RULES[mode as EraUpgradeMode];
-    if(!validChange(c,mode,c.type,half)||!team(paidBy)||!obj(materials)||!only(materials,['wood','stone','plantFibre'])||materials.wood!==q.wood||materials.stone!==q.stone||materials.plantFibre!==q.plantFibre||workSeconds!==q.workSeconds||!number(completedAt,at,s.time)||!Number.isSafeInteger(makerId)||makerId<1||makerId>=s.nextId||previous&&!sameRect(previous,c.original)||mode==='rebuild'&&(c.targetEra<builtEra||c.targetEra===builtEra&&!(c.type==='house'&&c.targetEra>=1)))return false;
+    const {mode,paidBy,materials,workSeconds,completedAt,makerId,...c}=r;
+    if(!validChange(c,mode,c.type,half)||!team(paidBy)||!obj(materials)||!only(materials,['wood','stone','plantFibre'])||!pricedRight(c.type,mode as EraUpgradeMode,materials,workSeconds)||!number(completedAt,at,s.time)||!Number.isSafeInteger(makerId)||makerId<1||makerId>=s.nextId||previous&&!sameRect(previous,c.original)||mode==='rebuild'&&(c.targetEra<builtEra||c.targetEra===builtEra&&!(c.type==='house'&&c.targetEra>=1)))return false;
     previous=c.target;at=completedAt;if(mode==='rebuild')builtEra=c.targetEra;
    }
    if(b.type==='house'&&f.upgrades.filter(u=>u.mode==='rebuild').length>5)return false;
@@ -128,8 +138,7 @@ export function validFabricState(s:GameState){
   }
   const p=b.renovation;if(!p)continue;
   if(p.mode==='rebuild'||p.mode==='extend'){
-   const q=ERA_UPGRADE_RULES[p.mode];
-   if(b.build!==1||b.expansion||b.repair||b.plannedCost||!supportsEraUpgrade(b.type)||!f||!validEraRenovation(p,s)||!validChange(p.eraChange,p.mode,b.type,half)||!sameRect(p.eraChange!.original,rect(b))||p.duration!==q.workSeconds||p.quote.wood!==q.wood||p.quote.stone!==q.stone||p.quote.plantFibre!==q.plantFibre||f.upgrades.length>=fabricUpgradeLimit(b.type))return false;
+   if(b.build!==1||b.expansion||b.repair||b.plannedCost||!supportsEraUpgrade(b.type)||!f||!validEraRenovation(p,s)||!validChange(p.eraChange,p.mode,b.type,half)||!sameRect(p.eraChange!.original,rect(b))||!pricedRight(b.type,p.mode,p.quote,p.duration)||f.upgrades.length>=fabricUpgradeLimit(b.type))return false;
   }else if(p.eraChange!==undefined)return false;
  }
  return true;
@@ -138,8 +147,8 @@ export function validFabricState(s:GameState){
 /** Retained failed/destroyed targets keep a fully validated paid intent, not a new receipt. */
 export function validEraRenovation(p:HousingRenovation,s:GameState){
  if(p.mode!=='rebuild'&&p.mode!=='extend')return p.eraChange===undefined;
- const c=p.eraChange,q=ERA_UPGRADE_RULES[p.mode];
- return !!c&&validChange(c,p.mode,c.type,(s.worldOptions?.size??1560)/2)&&p.duration===q.workSeconds&&p.quote.wood===q.wood&&p.quote.stone===q.stone&&p.quote.plantFibre===q.plantFibre;
+ const c=p.eraChange;
+ return !!c&&validChange(c,p.mode,c.type,(s.worldOptions?.size??1560)/2)&&pricedRight(c.type,p.mode,p.quote,p.duration);
 }
 
 /** A paid multi-storey home adds beds without consuming more land.

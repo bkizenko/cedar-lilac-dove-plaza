@@ -27,7 +27,9 @@ import {supplyDrops} from '../campAnchor';
 import {plotArea} from '../plots';
 import {groundSaturated} from './ground';
 import {foundationStress,queueFootingRetrofit,retrofitIssue} from './foundations';
-import {TALL,TALL_TYPES} from '../tallBuildings';
+import {TALL,TALL_TYPES,FLOOR_PRICE,floorPrice} from '../tallBuildings';
+import {productionSlots} from '../production';
+import {LOFT_SHARE} from '../homeFloors';
 import {windHere,exposure,windLoad} from './wind';
 import {weatherFactors} from './weather';
 import {margin as ratio,stateOf,STRUCTURE_STATES} from './structure';
@@ -43,9 +45,7 @@ export const STRUCTURE_RULES=Object.freeze({
  /** Max storeys by wall material (design 3.3). */maxStoreys:Object.freeze({wattle:2,...houseWallLimits,rubbleStone:4} as Record<WallMaterial,number>),
  /** Storeys a type stands at when never raised. */baseStoreys:Object.freeze({watchtower:3,keep:3,windmill:3} as Record<string,number>),
  /** Types that can be raised a storey at a time. */raiseTypes:TALL_TYPES,
- /** Goods and labour per added storey, by wall material (wattle cannot be raised). */
- raiseCost:Object.freeze({wattle:{wood:16,stone:0,work:60},timberFrame:{wood:20,stone:2,work:80},rubbleStone:{wood:6,stone:24,work:120},dressedStone:{wood:6,stone:30,work:150}} as Record<WallMaterial,{wood:number;stone:number;work:number}>),
- /** A loft that bears grain and goods needs heavier joists and a ladder: per plot of the store. */storeRaise:Object.freeze({wood:45,stone:6,work:70}),
+ /** Labour of building one ordinary floor of ground anew; an added floor is a share of it. */floorWork:120,
  storeyHeightMetres:3,
  /** Wind only bears on buildings this many storeys or taller, on sites at least this exposed (0..1). */windMinStoreys:3,windMinExposure:.35,
  /** Design gust over the weather's wind factor; wind below windMinStrength (rain, flood) never strains. */gustFactor:1.25,windMinStrength:1.5,
@@ -243,12 +243,12 @@ function workIssue(g:Game,b:Building|undefined,team?:number):string|null{
  return null;
 }
 function affordIssue(g:Game,b:Building,q:Job){
- for(const [k,n] of Object.entries(q.materials))if((g.tribe(b.team)[k as 'wood'|'stone']||0)<n!)return `Need ${n} ${k} at an owned cache`;
- if(!supplyDrops(g,b.team).length)return 'Need an owned cache for the materials';
+ for(const [k,n] of Object.entries(q.materials))if((g.tribe(b.team)[k as 'wood'|'stone']||0)<n!)return `Need ${Math.ceil(n!-(g.tribe(b.team)[k as 'wood'|'stone']||0))} more ${k==='wood'?'logs':'stone'}`;
+ if(!supplyDrops(g,b.team).length)return 'Need a store or hall to bring the goods from';
  return null;
 }
 function queueJob(g:Game,b:Building,q:Job,kind:'raise'|'brace',actorId?:number){
- const cache=supplyDrops(g,b.team).slice().sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0];
+ const near=supplyDrops(g,b.team).slice().sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)),cache=near.find(d=>g.workBoard.connected(g,d.x,d.z,b.x,b.z))??near[0];
  g.spend(b.team,q.materials);
  if(b.maintenance){b.maintenance.materialsPaid.wood+=q.materials.wood||0;b.maintenance.materialsPaid.stone+=q.materials.stone||0;}
  const src={x:cache.x,z:cache.z,...(cache.kind==='building'?{cacheId:cache.id}:{})};
@@ -257,11 +257,12 @@ function queueJob(g:Game,b:Building,q:Job,kind:'raise'|'brace',actorId?:number){
   parcel:{kind:'cache',...src},blockedReason:'Waiting for an available builder'};
  b.frameJob=kind;assignBuildingRepair(g,b,actorId,true);
 }
+/** One floor on the building as it stands, against the price of building the same room anew (tallBuildings.ts). */
 export function raiseQuote(b:Building):Job|null{
- const m=wallMaterial(b),c=STRUCTURE_RULES.raiseCost[m];
- if(b.type==='warehouse'){const s=STRUCTURE_RULES.storeRaise,n=plotArea(b);return jobQuote(b,s.wood*n,(b.faced?c.stone:s.stone)*n,s.work*n);}
- if(b.type==='house'||b.type==='watchtower'||b.type==='keep')return jobQuote(b,c.wood,c.stone+Math.max(0,storeysOf(b)+1-TALL.houseFloors)*TALL.towerStone,c.work);
- const k=Math.max(1,b.w*b.d/36);return jobQuote(b,c.wood*k,c.stone*k,c.work*k); // a wide floor takes more than a cottage's
+ const m=wallMaterial(b),d=defCost(b.type),base=BUILDINGS[b.type],area=b.type==='warehouse'?plotArea(b):Math.max(1,b.w*b.d/(base.w*base.d)),tower=b.type==='watchtower'||b.type==='keep';
+ const slots=productionSlots({type:b.type,w:base.w,d:base.d}),share=b.type==='house'?1:tower?1/3:b.type==='warehouse'?LOFT_SHARE:Math.max(FLOOR_PRICE.leastShare,slots?1/slots:0);
+ const p=floorPrice(storeysOf(b)+1,{wood:(d.wood||0)*area,stone:(d.stone||0)*area,work:STRUCTURE_RULES.floorWork*area},share,m==='rubbleStone'||m==='dressedStone');
+ return jobQuote(b,p.wood,p.stone,p.work);
 }
 /** Why no tower house may rise here, or null. They stood where land inside the walls was short and somebody could pay for the stone. */
 export function towerIssue(g:Game,b:Building):string|null{

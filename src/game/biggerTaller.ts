@@ -5,13 +5,13 @@ import type {Game} from './sim';
 import type {Building,ResourceNode,Unit} from './types';
 import {BUILDINGS} from './constants';
 import {expandablePlot,expansionBalance,expansionCost,maximumPlotAxisMultiple,reservedPlot,validPlot} from './plots';
-import {grainExpansionPracticeIssue,planExpansion} from './plotExpansion';
-import {TALL} from './tallBuildings';
-import {ERA_UPGRADE_RULES,homeStoreys,eraUpgradeIssue,fabricUpgradeLimit,supportsEraUpgrade} from './buildingFabric';
+import {extensionPosts,grainExpansionPracticeIssue,planExpansion} from './plotExpansion';
+import {TALL,floorWhy} from './tallBuildings';
+import {ERA_UPGRADE_RULES,eraQuote,homeStoreys,eraUpgradeIssue,fabricUpgradeLimit,supportsEraUpgrade} from './buildingFabric';
 import {extensionFootprint,type ExtensionSide} from './extensionFootprints';
 import {beginEraUpgrade} from './housing';
-import {enlargementSpanIssue,queueRaise,raiseBlocked,raiseQuote,STRUCTURE_RULES} from './forces/buildings';
-import {freeConstructionHands} from './construction';
+import {enlargementSpanIssue,queueRaise,raiseBlocked,raiseQuote,storeysOf,STRUCTURE_RULES} from './forces/buildings';
+import {assignPlacedConstruction,freeConstructionHands} from './construction';
 import {upgradeWorth} from './buildingWorth';
 import {yearScaleOf} from './calendarPacing';
 import {isDependent} from './settlement';
@@ -35,7 +35,7 @@ function inTheWay(g:Game,b:Building,to:GrowRect){
  const list=g.state.buildings.filter(o=>o.id!==b.id&&o.hp>0&&over(to,reservedPlot(o),expandablePlot(b.type)?.25:.5));
  return{rects:list.map(o=>{const r=reservedPlot(o);return{x:r.x,z:r.z,w:r.w,d:r.d};}),name:list.length?(list[0].type==='farm'?'field':BUILDINGS[list[0].type].name.toLowerCase()):null};
 }
-const plain=(issue:string)=>/water|shore|flood|dry/i.test(issue)?'Water is in the way':/steep|slope|cliff|terrace|rock/i.test(issue)?'The ground is too steep':/walkway|approach/i.test(issue)?'People need room to walk past':/explore/i.test(issue)?'Explore the ground first':/another community|land/i.test(issue)?'That is another people\'s land':/map edge/i.test(issue)?'The map ends here':issue;
+const plain=(issue:string)=>/water|shore|flood|dry/i.test(issue)?'Water is in the way':/steep|slope|cliff|terrace|rock/i.test(issue)?'The ground is too steep':/walkway|approach/i.test(issue)?'People need room to walk past':/explore/i.test(issue)?'Explore the ground first':/another community|land/i.test(issue)?'That is another people\'s land':/roof would be too wide/i.test(issue)?'Your builders cannot roof that width yet':/map edge/i.test(issue)?'The map ends here':issue;
 function outward(g:Game,b:Building,kind:'wider'|'deeper',team:number):GrowOption{
  const axis=kind==='wider'?'w':'d',base=BUILDINGS[b.type],none=(why:string):GrowOption=>({kind,why,blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null});
  const plot=expandablePlot(b.type);if(!plot&&!supportsEraUpgrade(b.type))return none('This kind of building keeps its size');
@@ -47,7 +47,7 @@ function outward(g:Game,b:Building,kind:'wider'|'deeper',team:number):GrowOption
   for(const step of b.type==='warehouse'||b.type==='pen'?[base[axis],base[axis]/2]:[base[axis]]){
    const size={w:b.w,d:b.d};size[axis]=Math.min(most,b[axis]+step);if(size[axis]<=b[axis]+1e-6||!validPlot(b.type,size))continue;const grown=size[axis]-b[axis];
    for(const side of b.type==='farm'?[0]:[0,1,-1]){const to={x:b.x+(axis==='w'?side*grown/2:0),z:b.z+(axis==='d'?side*grown/2:0),...size},c=expansionCost(b,size);
-    tries.push({to,cost:{wood:c.wood??0,stone:c.stone??0,...(c.seeds?{seeds:c.seeds}:{})},issue:()=>g.placementIssue(b.type,to.x,to.z,team,size,b.id)??enlargementSpanIssue(g,b,size),run:()=>planExpansion(g,b,axis,team,to)});}
+    tries.push({to,cost:{wood:(c.wood??0)+(b.type==='farm'?0:extensionPosts(g,b,size)),stone:c.stone??0,...(c.seeds?{seeds:c.seeds}:{})},issue:()=>g.placementIssue(b.type,to.x,to.z,team,size,b.id)??enlargementSpanIssue(g,b,size),run:()=>planExpansion(g,b,axis,team,to)});}
   }
  }else{
   if((b.fabric?.upgrades.length??0)>=fabricUpgradeLimit(b.type)||b[axis]+base[axis]>base[axis]*3+1e-6)return none('As big as it gets');
@@ -67,11 +67,11 @@ function outward(g:Game,b:Building,kind:'wider'|'deeper',team:number):GrowOption
 }
 function upward(g:Game,b:Building,team:number):GrowOption{
  const none=(why:string):GrowOption=>({kind:'taller',why,blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null}),scale=yearScaleOf(g.state);
- if(b.type==='house'&&homeStoreys(b)<TALL.houseFloors){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=ERA_UPGRADE_RULES.rebuild;
-  return issue?none(issue):{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.wood,stone:q.stone},gain:upgradeWorth(b,'rebuild',scale),run:()=>beginEraUpgrade(g,b.id,'rebuild',undefined,team).accepted};}
+ if(b.type==='house'&&homeStoreys(b)<TALL.houseFloors){const issue=eraUpgradeIssue(g,b.id,'rebuild',undefined,team),q=eraQuote(b,'rebuild',g.tribe(team).age);
+  return issue?none(issue):{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.wood,stone:q.stone},gain:[upgradeWorth(b,'rebuild',scale),floorWhy(homeStoreys(b)+1)].filter(Boolean).join(', '),run:()=>beginEraUpgrade(g,b.id,'rebuild',undefined,team).accepted};}
  if(!(STRUCTURE_RULES.raiseTypes as readonly string[]).includes(b.type))return none('This kind of building stays low');
  const issue=raiseBlocked(g,b.id,team);if(issue)return none(issue);const q=raiseQuote(b);if(!q)return none('These walls bear no more');
- return{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.materials.wood??0,stone:q.materials.stone??0},gain:upgradeWorth(b,'raise',scale),run:()=>queueRaise(g,b.id,undefined,team).accepted};
+ return{kind:'taller',why:null,blockers:[],to:null,clear:[],cost:{wood:q.materials.wood??0,stone:q.materials.stone??0},gain:[upgradeWorth(b,'raise',scale),floorWhy(storeysOf(b)+1)].filter(Boolean).join(', '),run:()=>queueRaise(g,b.id,undefined,team).accepted};
 }
 export function growOption(g:Game,b:Building,kind:GrowKind,team=b.team):GrowOption{
  if(b.team!==team||b.hp<=0||!g.finished(b))return{kind,why:'Finish the building first',blockers:[],to:null,clear:[],cost:{wood:0,stone:0},gain:'',run:null};
@@ -87,7 +87,7 @@ export function orderGrowth(g:Game,id:number,kind:GrowKind,team=0):{accepted:boo
  const b=g.state.buildings.find(b=>b.id===id&&b.team===team) as Wishing|undefined;if(!b||!GROW_KINDS.includes(kind))return{accepted:false,reason:'Choose one of your buildings',blockers:[]};
  const o=growOption(g,b,kind,team);if(o.why!==null)return{accepted:false,reason:o.why,blockers:o.blockers};
  if(o.cost.seeds){const ok=o.run!();return{accepted:ok,reason:ok?'Field extended':'Not enough seeds',blockers:[]};}
- const short=growShort(g,o,team);
+ let short=growShort(g,o,team);if(short.length&&!o.clear.length&&borrow(g,b,short))short=[];
  if(!o.clear.length&&!short.length&&o.run!()){delete b.growWish;return{accepted:true,reason:`${kind==='taller'?'One floor higher':'Bigger'}: people go to build it`,blockers:[]};}
  b.growWish={v:1,kind,at:g.state.time};push(g,b);
  return{accepted:true,reason:growStatus(g,b),blockers:[]};
@@ -98,6 +98,13 @@ export function growStatus(g:Game,b:Building):string{
  const w=(b as Wishing).growWish;if(!w)return'';const o=growOption(g,b,w.kind,b.team);if(o.why!==null)return o.why;
  if(o.clear.length)return`Clearing the ground: ${o.clear.length} left`;
  const s=growShort(g,o,b.team);return s.length?`Fetching ${s.map(n=>`${n.amount} ${n.kind==='wood'?'logs':'stone'}`).join(' and ')}`:'Starting';
+}
+/** Goods set aside for another building that nobody has begun go to the one asked for last; that site waits and is supplied again. Only when it is enough. */
+function borrow(g:Game,b:Building,short:{kind:'wood'|'stone';amount:number}[]){
+ const from=g.state.buildings.filter(o=>o.id!==b.id&&o.team===b.team&&o.hp>0&&o.expansion&&!o.expansion.paid&&o.expansion.reserved),t=g.tribe(b.team);
+ if(!short.every(n=>from.reduce((v,o)=>v+o.expansion!.reserved![n.kind],0)>=n.amount))return false;
+ for(const n of short){let need=n.amount;for(const o of from){const held=o.expansion!.reserved!,k=Math.min(need,held[n.kind]);held[n.kind]-=k;t[n.kind]+=k;need-=k;}}
+ return true;
 }
 const hands=(g:Game,id:number)=>g.state.units.filter(u=>(u as Hand).fetchFor===id) as Hand[];
 function release(g:Game,id:number){for(const u of hands(g,id)){delete u.fetchFor;u.jobLock=false;u.job=null;if(u.order==='gather'&&!u.carry){u.order='idle';u.node=null;}}}
@@ -124,7 +131,7 @@ function push(g:Game,b:Wishing){
  const o=growOption(g,b,w.kind,b.team);
  if(o.why!==null||g.state.time-w.at>R.patience){dropGrowth(g,b);if(b.team===0)g.banner(o.why??`The ${BUILDINGS[b.type].name.toLowerCase()} could not be made bigger: goods never came`,5);return;}
  if(o.clear.length){send(g,b,o.clear.slice(0,R.hands).map(node=>({node,n:1})));return;}
- const short=growShort(g,o,b.team);
+ let short=growShort(g,o,b.team);if(short.length&&borrow(g,b,short))short=[];
  if(!short.length){release(g,b.id);delete b.growWish;if(!o.run!())b.growWish=w;else if(b.team===0)g.banner(`${BUILDINGS[b.type].name}: goods are ready, building begins`,3);return;}
  fetch(g,b,short);
 }
@@ -133,7 +140,9 @@ function feed(g:Game,b:Building){const due=expansionBalance(b),kinds=(['wood','s
 const due=new WeakMap<Game['state'],number>();
 export function tickGrowth(g:Game){
  const at=due.get(g.state)??0;if(at>g.state.time&&at<=g.state.time+R.reviewSeconds)return;due.set(g.state,g.state.time+R.reviewSeconds);
- for(const b of g.state.buildings as Wishing[]){if(b.hp<=0)continue;if(b.growWish)push(g,b);else if(b.team===0&&b.expansion&&!b.expansion.paid&&!b.planPaused&&b.type!=='farm')feed(g,b);}
+ for(const b of g.state.buildings as Wishing[]){if(b.hp<=0)continue;if(b.growWish)push(g,b);else if(b.team===0&&b.expansion&&!b.expansion.paid&&!b.planPaused&&b.type!=='farm')feed(g,b);
+  if(b.team===0&&b.expansion&&!b.planPaused&&!g.state.units.some(u=>u.hp>0&&u.team===0&&(u.buildOrder===b.id||u.order==='build'&&u.node===b||u.constructionQueue?.sites.includes(b.id)))){const e=expansionBalance(b);if(b.expansion.paid||!e.wood&&!e.stone)assignPlacedConstruction(g,b);} // an extension everyone has left, as in older games with Auto off
+ }
  for(const u of g.state.units as Hand[])if(u.fetchFor!==undefined){const b=g.state.buildings.find(b=>b.id===u.fetchFor) as Wishing|undefined;if(!b||b.hp<=0||!b.growWish&&!(b.expansion&&!b.expansion.paid)){delete u.fetchFor;u.jobLock=false;u.job=null;if(u.order==='gather'&&!u.carry){u.order='idle';u.node=null;}}}
 }
 /** Saves: a wish that makes no sense is forgotten, nothing else is touched. */
