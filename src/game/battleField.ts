@@ -126,6 +126,8 @@ export const rosterOf=(g:Game)=>rosters.get(g)!;
 export function deployArmies(g:Game,set:FieldSettings){
  const s=g.state,at=STANDS[set.place],foe=enemyTeam(set.place);
  s.units=[];s.formations=[];s.projectiles=[];s.particles=[];s.floaters=[];g.clearSelect();watchBlows(g);
+ // Strength and nerve belong to the person (people.ts reads them from the number they were born with): new people every time, so no fight is a copy of the last.
+ for(let i=Math.floor(Math.random()*97);i>0;i--)g.id();
  const roster:Roster={mine:[],theirs:[],startedAt:null};rosters.set(g,roster);
  roster.mine=muster(g,set.armies[0],0,at.mine,at.theirs,set);
  roster.theirs=foe===3?band(g,set,at.theirs,at.mine):muster(g,set.armies[1],foe,at.theirs,at.mine,set);
