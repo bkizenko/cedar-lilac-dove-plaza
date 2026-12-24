@@ -112,6 +112,7 @@ import {ownsBirthClock,tickRivalBirths,developRivalThreshing} from './rivalGrowt
 import {tickRivalHerding} from './rivalHerding';
 import {herderAI} from './commons';
 import {rotateFields} from './farmDepth';
+import {tickHallPlans} from './hallPlans';
 import {tickAutoTrade} from './autoTrade';
 import {tickBackToWork} from './backToWork';
 import {familiesMove} from './settlements/families';
@@ -7047,7 +7048,7 @@ export class Game {
         phases?.mark('economy');
         this.tickRoutes(sdt);
         tickTradeFocus(this);
-        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);
+        tickBackToWork(this);familiesMove(this,0);tickAutoTrade(this);tickHallPlans(this);
         if(Math.floor(this.state.time/20)!==Math.floor((this.state.time-sdt)/20))rotateFields(this,0);
         if(Math.floor(this.state.time)!==Math.floor(this.state.time-sdt)){
           tickAutomaticCultivation(this);reviewSeasonalFields(this);tickAdvisors(this);reviewStandingGuard(this);

@@ -693,6 +693,8 @@ export type GameState = {
   rivalActivityNextReview?:{team:number;timeSeconds:number}[];
   /** Seeded per-world rival abilities and conquest pressure; absent in worlds made before it (rivals then behave as they always did). */
   rivalCompetence?:import('./rivalCompetence').CompetenceState;
+  /** what the last years taught the village on Auto about how much to sow (foodPlan.ts) */
+  foodLesson?:{low:number;yearAt:number;margin:number};
   /** grass eaten down, by any people's animals (commons.ts) */
   commons?:import('./commons').CommonsState;
   /** Rival invasion campaigns (rivalInvasion.ts). Optional; absent = none yet. */

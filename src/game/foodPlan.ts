@@ -105,16 +105,28 @@ export function liveFields(g:Game,team=0){
  if(team!==0||!autoFieldRules(g))return farms;
  return farms.filter(b=>g.finished(b)||!b.sitePreparation||g.state.time-b.sitePreparation.createdAt<FIELD_SITE_RULES.liveSeconds);
 }
+/** People remember a hungry winter. The leanest day of each year is kept in mind; after a near famine the village sows more the next spring, and more again if that was not enough.
+ *  Fat years let it ease off slowly, never below a fifth to spare for accidents, newcomers and a bad harvest. (Rulers of other peoples learn the same way: strategy/brain.ts.) */
+export const LESSON={least:.2,most:1,lean:.12,step:.25,ease:.05} as const;
+export function sowingMargin(g:Game):number{const l=g.state.foodLesson;return l&&Number.isFinite(l.margin)?Math.max(LESSON.least,Math.min(LESSON.most,l.margin)):LESSON.least;}
+export function learnFromTheYear(g:Game){
+ const now=g.state.time,year=yearSecondsOf(g.state),reserve=reserveSeconds(g,0);let l=g.state.foodLesson;
+ if(!l||![l.low,l.yearAt,l.margin].every(Number.isFinite)||l.yearAt>now)l=g.state.foodLesson={low:reserve,yearAt:now,margin:LESSON.least};
+ l.low=Math.min(l.low,reserve);if(now-l.yearAt<year)return;
+ const lean=l.low<year*LESSON.lean,before=sowingMargin(g);l.margin=lean?Math.min(LESSON.most,before+LESSON.step):Math.max(LESSON.least,before-(l.low>year*.5?LESSON.ease:0));
+ if(lean&&l.margin>before)g.banner('Food nearly ran out this year. The village will sow more next spring, with extra for newcomers and bad luck.',7);
+ l.low=reserve;l.yearAt=now;
+}
 /** AUTO7: do the fields' expected harvests (one year) cover `yieldShare` of the village's eating for a year? True when they fall short. Pure read. */
 export function fieldYieldShort(g:Game,team=0):boolean{
  const farms=liveFields(g,team);if(!farms.length)return false; // laid-out fields count: ten were laid in one spring while the first stood unfinished
- const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare);
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0?1+sowingMargin(g):1);
  return farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0)<need;
 }
 /** Plots of field still missing for the year's eating at what the standing fields yield per plot (the fieldYieldShort measure, in plots). */
 function fieldYieldDeficitPlots(g:Game,team=0):number{
  const farms=liveFields(g,team),area=farms.reduce((n,b)=>n+plotArea(b),0);if(!area)return 1;
- const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare),have=farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0);
+ const need=foodDemand(g,team,0)*yearSecondsOf(g.state)*(FAM6_RULES.yieldShare&&g.state.worldOptions?.flowFieldVersion===1?GROWN_YIELD_SHARE:FOOD_PLAN_RULES.yieldShare)*(team===0?1+sowingMargin(g):1),have=farms.reduce((n,b)=>n+farmHarvestEstimate(g,b,1,1),0);
  return Math.max(1,Math.ceil((need-have)/Math.max(1,have/area)));
 }
 const reviews=new WeakMap<Game['state'],number>();
@@ -131,6 +143,7 @@ export function canStartReliefField(g:Game){
 export function planPlayerFoodField(g:Game){
  if(g.state.autoWorkEnabled===false||g.state.ended||!g.tribe(0)?.alive)return false;
 
+ learnFromTheYear(g);
  if((reviews.get(g.state)??-Infinity)>g.state.time)return false;reviews.set(g.state,g.state.time+FOOD_PLAN_RULES.reviewSeconds);
  if(!autoMayStartBuilding(g,0)&&(g.state.fullAutonomy?!canStartReliefField(g):reserveSeconds(g,0)>=STEADY_STATE_FOOD_FLOOR))return false;
  if(cultivationIssue(g,0))return false;
@@ -139,7 +152,7 @@ export function planPlayerFoodField(g:Game){
  // spring: a field planned in autumn only drew hands from the harvest and stores in the BF2 seeded runs.
  if(!sowingStillPays(g))return false; // FOOD1: spring, or summer while a late harvest is still possible
  // sow for the people the village means to have: every free bed will be filled by somebody hungry
- const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length*1.15,Math.min(g.popCap(0),g.popNow(0)*1.5)));
+ const people=Math.ceil(Math.max(g.state.units.filter(u=>u.team===0&&u.hp>0&&!u.prisoner).length*(1+sowingMargin(g)),Math.min(g.popCap(0),g.popNow(0)*1.5)));
  const grown=g.state.worldOptions?.flowFieldVersion===1,cap=grown?Math.min(FOOD_PLAN_RULES.hardFieldCap,Math.max(FOOD_PLAN_RULES.grownMaximumFields,Math.ceil(people/FOOD_PLAN_RULES.grownPeoplePerField))):FOOD_PLAN_RULES.maximumFields;
  const want=Math.min(cap,Math.max(1,Math.ceil(people/FOOD_PLAN_RULES.peoplePerField)));
  const existing=liveFields(g,0);if(existing.length>=want&&existing.filter(b=>(b.crop?.planted??0)<.5).length>Math.max(2,existing.length/3))return false;
