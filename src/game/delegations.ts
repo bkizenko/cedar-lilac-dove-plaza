@@ -1,3 +1,4 @@
+import {treatyAI} from './deals/treaties';
 import {COMPACT_RULES,recordDiplomaticVisit} from './diplomaticKnowledge';
 import {receiveFood} from './pantry';
 import {takeGiftCloth,giveGiftCloth} from './ladder/adorn';
@@ -12,7 +13,7 @@ export function sendDelegation(g:Game,team:number,kind:"trade"|"peace"|"gift"|"c
   if((kind==="gift"||kind==="compact")&&g.tribe(0).food<(kind==="compact"?COMPACT_RULES.food:30))return false;
   if(kind==="compact"&&g.state.units.some(u=>u.hp>0&&u.envoy?.kind===kind&&u.envoy.team===team))return false;
   if(kind==="trade"&&g.state.units.some(u=>u.hp>0&&u.envoy?.kind==='trade'&&u.envoy.team===team)){g.banner('A trade envoy is already travelling to this settlement',4);return false;}
-  if(kind==="peace"&&g.state.units.some(u=>u.envoy?.kind==='peace'&&u.envoy.team===team)){g.banner('A peace delegation is already travelling to this tribe.',4);return false;}
+  if(kind==="peace"&&g.state.units.some(u=>u.team===0&&u.envoy?.kind==='peace'&&u.envoy.team===team)){g.banner('A peace delegation is already travelling to this tribe.',4);return false;}
   const u=carrier||tradeCarrier(g);if(!u){g.banner("Select an available adult with empty hands for the delegation",4);return false;}
   if(!g.interactionSpot(u,hall)){g.banner("The meeting place needs a reachable land route or crossing",4);return false;}
   if(kind==="gift"||kind==="compact"){const amount=kind==="compact"?COMPACT_RULES.food:30;g.spend(0,{food:amount});u.carry=amount;u.carryType="food";u.carryFood="provisions";if(kind==="gift"){const cloth=takeGiftCloth(g);if(cloth)u.itemCargo={...(u.itemCargo||{}),[cloth]:1};}}
@@ -24,6 +25,7 @@ export function sendDelegation(g:Game,team:number,kind:"trade"|"peace"|"gift"|"c
 }
 export function delegationAI(g:Game,u:Unit,dt:number) {
   const mission=u.envoy;if(!mission)return false;
+  if(mission.treaty)return treatyAI(g,u,dt);
   const local=mission.phase==="outbound"?localSettlementHall(g,u,mission.team):undefined;
   const hall=mission.phase==="outbound"?(local||settlementJourneySite(g,u,mission.team)):g.state.buildings.find(b=>b.team===0&&b.type==="townhall"&&g.finished(b));
   if(!hall){if(mission.phase==="outbound"){mission.phase="return";u.workReason="The last known meeting site is absent — returning home";}else{u.envoy=undefined;u.order=u.carry>0?"return":"idle";}return true;}

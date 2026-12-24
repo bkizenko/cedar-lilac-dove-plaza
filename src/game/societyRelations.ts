@@ -71,10 +71,10 @@ export function recordSocietyAttack(g:Game,attacker:Unit|Building,victim:Unit|Bu
 }
 /** Authoritative legal adapter; legacy peace calls can use it without claiming
  * a messenger physically arrived. The contextual acceptance below checks that. */
-export function agreeSocietyTruce(g:Game,a:number,b:number){
- if(!validPair(g,a,b))return false;
- for(const [from,to]of [[a,b],[b,a]]){const r=edit(g,from,to);r.hostile=false;r.peaceUntil=g.state.time+SOCIETY_RELATION_RULES.peaceSeconds;r.trust=Math.max(r.trust,SOCIETY_RELATION_RULES.peaceTrustFloor);r.grievance=Math.max(0,r.grievance-SOCIETY_RELATION_RULES.peaceGrievanceRecovery);}
- if(a===0||b===0){const t=g.tribe(a===0?b:a);t.hostile=false;t.ally=false;t.compactUntil=g.state.time+SOCIETY_RELATION_RULES.peaceSeconds;t.trust=Math.max(t.trust||0,SOCIETY_RELATION_RULES.peaceTrustFloor);}
+export function agreeSocietyTruce(g:Game,a:number,b:number,duration:number=SOCIETY_RELATION_RULES.peaceSeconds){
+ if(!validPair(g,a,b)||!Number.isFinite(duration)||duration<=0)return false;
+ for(const [from,to]of [[a,b],[b,a]]){const r=edit(g,from,to);r.hostile=false;r.peaceUntil=g.state.time+duration;r.trust=Math.max(r.trust,SOCIETY_RELATION_RULES.peaceTrustFloor);r.grievance=Math.max(0,r.grievance-SOCIETY_RELATION_RULES.peaceGrievanceRecovery);}
+ if(a===0||b===0){const t=g.tribe(a===0?b:a);t.hostile=false;t.ally=false;t.compactUntil=g.state.time+duration;t.trust=Math.max(t.trust||0,SOCIETY_RELATION_RULES.peaceTrustFloor);}
  // Clear only combat commitments against this signatory. A cached target or
  // legacy pillage order must not immediately restart a witnessed truce.
  if(a===0||b===0)recordDiplomaticLegal(g,a===0?b:a,false);

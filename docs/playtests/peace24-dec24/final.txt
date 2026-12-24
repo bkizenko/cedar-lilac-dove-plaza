@@ -1,0 +1,496 @@
+TAP version 13
+# (node:2300) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours
+not ok 1 - nobody tells a ruler what copper is for: it digs it because of what it then does with it, and that depends on its neighbours
+  ---
+  duration_ms: 10137.293958
+  type: 'test'
+  location: './scripts/brain.test.mjs:15:1'
+  failureType: 'testCodeFailure'
+  error: 'calm: {"dug":13,"used":7,"arm":0,"tools":7}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://./scripts/brain.test.mjs:19:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the reason given for a step is what is lost without it
+ok 2 - the reason given for a step is what is lost without it
+  ---
+  duration_ms: 11.044917
+  type: 'test'
+  ...
+# Subtest: one world, five characters: they do not settle on one answer
+ok 3 - one world, five characters: they do not settle on one answer
+  ---
+  duration_ms: 2182.948916
+  type: 'test'
+  ...
+# Subtest: better minds make better futures, and any mind beats none
+ok 4 - better minds make better futures, and any mind beats none
+  ---
+  duration_ms: 23978.453667
+  type: 'test'
+  ...
+# Subtest: a hopeless war is not begun, and an honourable ruler does not turn on a sworn friend
+ok 5 - a hopeless war is not begun, and an honourable ruler does not turn on a sworn friend
+  ---
+  duration_ms: 2277.694666
+  type: 'test'
+  ...
+# Subtest: what cannot be done, or has just failed, is not where a plan begins
+ok 6 - what cannot be done, or has just failed, is not where a plan begins
+  ---
+  duration_ms: 816.949875
+  type: 'test'
+  ...
+# Subtest: the same mind in the same world thinks the same thought, however it is spread over time
+ok 7 - the same mind in the same world thinks the same thought, however it is spread over time
+  ---
+  duration_ms: 201.214292
+  type: 'test'
+  ...
+# Subtest: damaged records are repaired or dropped, never fatal, and older saves simply think again
+ok 8 - damaged records are repaired or dropped, never fatal, and older saves simply think again
+  ---
+  duration_ms: 1.425541
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# [hearthwild save] rejected: Invalid treaty envoy
+# (node:2301) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: peace travels 0 to 1 with strict saves at both ends
+ok 9 - peace travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 3345.508166
+  type: 'test'
+  ...
+# Subtest: truce travels 0 to 1 with strict saves at both ends
+ok 10 - truce travels 0 to 1 with strict saves at both ends
+  ---
+  duration_ms: 2490.629791
+  type: 'test'
+  ...
+# Subtest: peace travels 1 to 2 with strict saves at both ends
+ok 11 - peace travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 2626.223417
+  type: 'test'
+  ...
+# Subtest: truce travels 1 to 2 with strict saves at both ends
+ok 12 - truce travels 1 to 2 with strict saves at both ends
+  ---
+  duration_ms: 2426.918458
+  type: 'test'
+  ...
+# Subtest: peace travels 1 to 0 with strict saves at both ends
+ok 13 - peace travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 5418.853
+  type: 'test'
+  ...
+# Subtest: truce travels 1 to 0 with strict saves at both ends
+ok 14 - truce travels 1 to 0 with strict saves at both ends
+  ---
+  duration_ms: 3957.181334
+  type: 'test'
+  ...
+# Subtest: forged missions and mixed clauses cannot become real terms
+ok 15 - forged missions and mixed clauses cannot become real terms
+  ---
+  duration_ms: 724.473542
+  type: 'test'
+  ...
+# Subtest: no agreement on refused
+ok 16 - no agreement on refused
+  ---
+  duration_ms: 669.595292
+  type: 'test'
+  ...
+# Subtest: no agreement on timeout
+ok 17 - no agreement on timeout
+  ---
+  duration_ms: 638.643
+  type: 'test'
+  ...
+# Subtest: no agreement on missing hall
+ok 18 - no agreement on missing hall
+  ---
+  duration_ms: 828.341292
+  type: 'test'
+  ...
+# Subtest: no agreement on captured
+ok 19 - no agreement on captured
+  ---
+  duration_ms: 681.057208
+  type: 'test'
+  ...
+# Subtest: a pact stops only the fighting between its signatories and news returns with the envoy
+ok 20 - a pact stops only the fighting between its signatories and news returns with the envoy
+  ---
+  duration_ms: 650.546375
+  type: 'test'
+  ...
+# Subtest: the ruler can refuse a truce with no gain, and a stale offer cannot replace another agreement
+ok 21 - the ruler can refuse a truce with no gain, and a stale offer cannot replace another agreement
+  ---
+  duration_ms: 745.965958
+  type: 'test'
+  ...
+# Subtest: the forecast blocks attacks in both directions for only the promised half-years
+ok 22 - the forecast blocks attacks in both directions for only the promised half-years
+  ---
+  duration_ms: 0.493708
+  type: 'test'
+  ...
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# [hearthwild save] rejected: Invalid carried deal
+# (node:2365) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a ruler compares two futures without changing play or reading private terms from a distant hall
+ok 23 - a ruler compares two futures without changing play or reading private terms from a distant hall
+  ---
+  duration_ms: 1307.765083
+  type: 'test'
+  ...
+# Subtest: a named counter is affordable and improves the very same forecast
+ok 24 - a named counter is affordable and improves the very same forecast
+  ---
+  duration_ms: 876.956708
+  type: 'test'
+  ...
+# Subtest: unsupported clauses and incomplete or invalid amounts cannot launch a visit
+ok 25 - unsupported clauses and incomplete or invalid amounts cannot launch a visit
+  ---
+  duration_ms: 626.194541
+  type: 'test'
+  ...
+# Subtest: paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+ok 26 - paid visit 0 to 1 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 3342.425542
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+ok 27 - paid visit 1 to 0 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 3069.248208
+  type: 'test'
+  ...
+# Subtest: paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+ok 28 - paid visit 1 to 2 saves both ways and news reaches only the returning carrier’s home
+  ---
+  duration_ms: 3429.479542
+  type: 'test'
+  ...
+# Subtest: unknown halls and personal orders are respected and no unavailable cargo is taken
+ok 29 - unknown halls and personal orders are respected and no unavailable cargo is taken
+  ---
+  duration_ms: 657.623958
+  type: 'test'
+  ...
+# Subtest: a shortfall at the far hall brings back the exact load and a dated refusal
+ok 30 - a shortfall at the far hall brings back the exact load and a dated refusal
+  ---
+  duration_ms: 679.826375
+  type: 'test'
+  ...
+# Subtest: counter comes home on the same trader with the original payment unspent
+ok 31 - counter comes home on the same trader with the original payment unspent
+  ---
+  duration_ms: 1387.207125
+  type: 'test'
+  ...
+# Subtest: a partial load cannot fulfil an offer or strand the next save
+ok 32 - a partial load cannot fulfil an offer or strand the next save
+  ---
+  duration_ms: 1550.435708
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 0 from a real returned report only
+ok 33 - a ruler can initiate a visit to 0 from a real returned report only
+  ---
+  duration_ms: 896.385208
+  type: 'test'
+  ...
+# Subtest: a ruler can initiate a visit to 2 from a real returned report only
+ok 34 - a ruler can initiate a visit to 2 from a real returned report only
+  ---
+  duration_ms: 737.282333
+  type: 'test'
+  ...
+# [hearthwild save] rejected: validDiplomaticKnowledge
+# [hearthwild save] rejected: validDiplomaticKnowledge
+# [hearthwild save] rejected: validDiplomaticKnowledge
+# [hearthwild save] rejected: validDiplomaticKnowledge
+# [hearthwild save] rejected: validDiplomaticKnowledge
+# (node:2416) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: an unseen frontier objection travels with a real paid speaker, saves in transit, and updates only dated known relations at actual contact
+ok 35 - an unseen frontier objection travels with a real paid speaker, saves in transit, and updates only dated known relations at actual contact
+  ---
+  duration_ms: 12488.557459
+  type: 'test'
+  ...
+# Subtest: a dead or captured speaker cannot publish its undelivered account
+ok 36 - a dead or captured speaker cannot publish its undelivered account
+  ---
+  duration_ms: 9493.979084
+  type: 'test'
+  ...
+# Subtest: the same20food compact proposal departs despite unseen trust differences and is accepted or returned only at the real meeting
+ok 37 - the same20food compact proposal departs despite unseen trust differences and is accepted or returned only at the real meeting
+  ---
+  duration_ms: 9293.683
+  type: 'test'
+  ...
+# Subtest: peace terms are not exposed by a remote decision; a provisioned messenger must actually deliver them
+ok 38 - peace terms are not exposed by a remote decision; a provisioned messenger must actually deliver them
+  ---
+  duration_ms: 5510.788958
+  type: 'test'
+  ...
+# Subtest: a real blocked route returns the same speaker and packet; restoring the route permits a second paid delivery attempt
+ok 39 - a real blocked route returns the same speaker and packet; restoring the route permits a second paid delivery attempt
+  ---
+  duration_ms: 3559.623834
+  type: 'test'
+  ...
+# Subtest: the player retains its own legal agreements and witnessed attacks without inventing private trust
+ok 40 - the player retains its own legal agreements and witnessed attacks without inventing private trust
+  ---
+  duration_ms: 4296.430833
+  type: 'test'
+  ...
+# (node:2440) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: diplomatic voice owner read includes only known rivals, preserves full paid state and reloads without discovering or gifting
+ok 41 - diplomatic voice owner read includes only known rivals, preserves full paid state and reloads without discovering or gifting
+  ---
+  duration_ms: 10032.483208
+  type: 'test'
+  ...
+# (node:2468) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+ok 42 - unseen remote military births, injuries and deaths cannot create a peace proposal or annexation leverage
+  ---
+  duration_ms: 2948.063541
+  type: 'test'
+  ...
+# Subtest: a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+ok 43 - a locally witnessed armed force creates dated terms without remotely broadcasting them; strict saves preserve it
+  ---
+  duration_ms: 5422.747125
+  type: 'test'
+  ...
+# Subtest: actual direct movement away removes current coercion without deleting already queued diplomatic history
+ok 44 - actual direct movement away removes current coercion without deleting already queued diplomatic history
+  ---
+  duration_ms: 2383.09825
+  type: 'test'
+  ...
+# Subtest: unarmed civilians and high remote cliffs do not count as an observed military threat
+ok 45 - unarmed civilians and high remote cliffs do not count as an observed military threat
+  ---
+  duration_ms: 2197.33175
+  type: 'test'
+  ...
+# Subtest: field encounters away from all communities and remote reinforcements do not change local leverage
+ok 46 - field encounters away from all communities and remote reinforcements do not change local leverage
+  ---
+  duration_ms: 2127.3915
+  type: 'test'
+  ...
+# Subtest: reading local pressure is a pure measured view, without simulation writes or random draws
+ok 47 - reading local pressure is a pure measured view, without simulation writes or random draws
+  ---
+  duration_ms: 2227.473584
+  type: 'test'
+  ...
+# [hearthwild save] rejected: !obj(c)||!['tribute','puppet'].includes(t.peaceTerm)||!num(c.amount)||c.amount<=…
+# [hearthwild save] rejected: !obj(m)||!rivalTeam(u.team)||!['pickup','deliver','return'].includes(m.phase)||!…
+# (node:2523) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+ok 48 - weaker tribes queue dated peace requests privately; pending policy survives save without broadcasting an offer
+  ---
+  duration_ms: 1475.8075
+  type: 'test'
+  ...
+# Subtest: tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+ok 49 - tribute moves in finite cargo, retains arrears, saves mid-journey and ends after six deliveries
+  ---
+  duration_ms: 1177.89875
+  type: 'test'
+  ...
+# Subtest: puppet independence cancels a loaded payment without magically refunding cargo
+ok 50 - puppet independence cancels a loaded payment without magically refunding cargo
+  ---
+  duration_ms: 512.54325
+  type: 'test'
+  ...
+# Subtest: an intercepted tribute shipment never counts as delivered
+ok 51 - an intercepted tribute shipment never counts as delivered
+  ---
+  duration_ms: 522.122292
+  type: 'test'
+  ...
+# Subtest: annexation transfers existing assets and population without destroying or duplicating them
+ok 52 - annexation transfers existing assets and population without destroying or duplicating them
+  ---
+  duration_ms: 1159.064333
+  type: 'test'
+  ...
+# Subtest: slavery terms transfer two adults in place, preserve identity, and allow emancipation
+ok 53 - slavery terms transfer two adults in place, preserve identity, and allow emancipation
+  ---
+  duration_ms: 941.371167
+  type: 'test'
+  ...
+# Subtest: unearned annexation and malformed treaty saves are rejected
+ok 54 - unearned annexation and malformed treaty saves are rejected
+  ---
+  duration_ms: 508.14525
+  type: 'test'
+  ...
+# Subtest: no route means no departure or phantom resource transfer
+ok 55 - no route means no departure or phantom resource transfer
+  ---
+  duration_ms: 565.421125
+  type: 'test'
+  ...
+# Subtest: direct orders cancel a courier mission and preserve carried resources and debt
+ok 56 - direct orders cancel a courier mission and preserve carried resources and debt
+  ---
+  duration_ms: 576.654083
+  type: 'test'
+  ...
+# Subtest: a forged tribute mission cannot claim more cargo than its carrier holds
+ok 57 - a forged tribute mission cannot claim more cargo than its carrier holds
+  ---
+  duration_ms: 551.339958
+  type: 'test'
+  ...
+# (node:2524) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+ok 58 - directed firsthand grievances create pair conflict, and a witnessed truce leaves unrelated pairs unchanged
+  ---
+  duration_ms: 892.040208
+  type: 'test'
+  ...
+# Subtest: pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+ok 59 - pair raid utility requires own observations, can target another rival, and never inspects its remote treasury or armies
+  ---
+  duration_ms: 753.606916
+  type: 'test'
+  ...
+# Subtest: actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+ok 60 - actual pair dispatch, physical contact and bounded withdrawal count separately with real existing actors
+  ---
+  duration_ms: 692.734
+  type: 'test'
+  ...
+# Subtest: peace courier pays for a physical round trip; agreement and return occur only on arrival
+ok 61 - peace courier pays for a physical round trip; agreement and return occur only on arrival
+  ---
+  duration_ms: 642.007125
+  type: 'test'
+  ...
+# Subtest: interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+ok 62 - interrupted courier retains paid supplies, yields to explicit orders and resumes without repurchase; death is counted once
+  ---
+  duration_ms: 567.71875
+  type: 'test'
+  ...
+# Subtest: messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+ok 63 - messenger drinking water is paid locally, consumed from the real pack, and returned without duplication
+  ---
+  duration_ms: 719.642333
+  type: 'test'
+  ...
+# Subtest: pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+ok 64 - pair assessments explain scarcity and guard failures, and save validation rejects duplicate actor ownership
+  ---
+  duration_ms: 610.788375
+  type: 'test'
+  ...
+# Subtest: capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+ok 65 - capturing the actual peace courier preserves paid pack supplies on that same body, without refund
+  ---
+  duration_ms: 632.829708
+  type: 'test'
+  ...
+# Subtest: activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+ok 66 - activity ratios count missions separately from actors and keep unexecuted plans out of contact totals
+  ---
+  duration_ms: 667.668709
+  type: 'test'
+  ...
+# Subtest: witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+ok 67 - witnessed pair truce clears cached attacks and orders actual mission withdrawal while third-party combat survives
+  ---
+  duration_ms: 517.772875
+  type: 'test'
+  ...
+# Subtest: known rivals can negotiate before a war, with a paid courier and no automatic agreement
+ok 68 - known rivals can negotiate before a war, with a paid courier and no automatic agreement
+  ---
+  duration_ms: 507.956
+  type: 'test'
+  ...
+# Subtest: a declared rival war on Normal can target a known enemy hall without opening player halls
+ok 69 - a declared rival war on Normal can target a known enemy hall without opening player halls
+  ---
+  duration_ms: 498.102
+  type: 'test'
+  ...
+# (node:2527) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a world where another people joined a war against the player saves and opens
+ok 70 - a world where another people joined a war against the player saves and opens
+  ---
+  duration_ms: 1662.448875
+  type: 'test'
+  ...
+# Subtest: a broken journal is still refused
+ok 71 - a broken journal is still refused
+  ---
+  duration_ms: 0.145542
+  type: 'test'
+  ...
+1..71
+# tests 71
+# suites 0
+# pass 70
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97165.226458
+exit 1

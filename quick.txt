@@ -1,0 +1,8 @@
+scripts/deals-peace.test.mjs
+scripts/deals.test.mjs
+scripts/peace.test.mjs
+scripts/local-peace-pressure.test.mjs
+scripts/society-relations.test.mjs
+scripts/war-on-player-save.test.mjs
+scripts/delivered-diplomacy.test.mjs
+scripts/diplomatic-voice-privacy.test.mjs
