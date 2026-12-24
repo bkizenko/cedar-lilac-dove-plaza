@@ -1,4 +1,17 @@
 # Hearthwild sound direction
+
+## Rules since December 24, 2026 (owner's ears)
+1. The tune lives low: cello, viola, trombone, horn, bass and tenor recorder. Middle of the tune around D4, almost never above D5, nothing thin on top. Smoke on the Ridge is the measure.
+2. Only real recordings, bent by three semitones at most. Never the same take twice running. Bow noise and breath stay in.
+3. Players sit in one hall with their own seats. No synthetic notes in the score.
+4. No running piano arpeggio under a sweet tune: that is what made pieces sound like a lullaby. Each piece has its own groove.
+5. A fight is recorded blows, chosen by weapon and target (`src/game/fightSounds.ts`). Many at once merge into a scuffle, and all of it together stays about as loud as the music.
+6. Measure every new piece with `tools/score/analyse.py` and `spectrum.py`, find clashes with `clash.py`, then let Boris listen. Measurement does not say whether it is good.
+
+Tools: `python3 tools/score/pieces3.py OUT [names]` renders one piece per process in under 700 MB. `python3 tools/sfx/build.py` makes the fighting sounds. Sources and licences: THIRD_PARTY_ASSETS.md.
+
+Everything below is older; where it differs, the rules above win.
+
 21 December 2026 · first playable pass from 1b4cb7d
 
 ## The sound of a place

@@ -7,7 +7,7 @@ import {buildingEraIssue} from '../src/game/methodGates.ts';
 import {emptyForagersState,notePicked,noteBroughtIn,peopleWay,careOf,sanitizeForagers} from '../src/game/foragers/state.ts';
 import {wayOf,yearNeed} from '../src/game/foragers/ways.ts';
 import {GROUNDS,groundsFor,keeperOf,nodesOf,rememberGround,runAt,takeRun} from '../src/game/foragers/grounds.ts';
-import {CAMP_RULES,campsOf,driveHerd,seasonCampAI,partyFor,planCamp,sendCamp} from '../src/game/foragers/camps.ts';
+import {CAMP_RULES,campsOf,driveHerd,seasonCampAI,partyFor,planCamp,sendCamp,tripPays} from '../src/game/foragers/camps.ts';
 import {meet,news,tickMeetings} from '../src/game/foragers/meetings.ts';
 import {exchangeGifts,giftBound} from '../src/game/foragers/gifts.ts';
 import {tickFamineAid} from '../src/game/famineAid.ts';
@@ -154,4 +154,9 @@ test('people on their way keep clear of a dangerous beast, and nobody plans a ca
   const c=campsOf(g,team)[0],u=g.state.units.find(u=>u.id===c.members[0]);u.carry=0;u.itemCargo=undefined;const bear={...g.state.wildlife[0],id:g.id(),species:'bear',x:u.x+12,z:u.z,hp:16,maxHp:16,beh:undefined,carcass:undefined};g.state.wildlife.push(bear);
   const gap=()=>Math.hypot(u.x-bear.x,u.z-bear.z),near=gap();let least=near,said=false;for(let i=0;i<40;i++){g.navBudget=50;seasonCampAI(g,u,.1);least=Math.min(least,gap());said||=/clear of a brown bear/.test(u.workReason);}assert.ok(said);assert.ok(least>near-1,'never closer: '+least);assert.ok(gap()>near+2,`${near} ${gap()}`);
   c.x=q.x;for(const m of c.members)g.interruptMission(g.state.units.find(v=>v.id===m));bear.x=q.x;bear.z=q.z;assert.ok(!groundsFor(g,team,20).some(o=>Math.hypot(o.x-q.x,o.z-q.z)<GROUNDS.beasts));}
+});
+test('a trip that brings less than staying home is not repeated for some years, for the player and for others alike',()=>{
+ const g=world();for(const team of [0,1]){const way=peopleWay(g,team);way.last={...way.now,year:way.now.year-1,plants:900,fish:0,game:0,field:0,herd:0,kept:0,seed:0};
+  assert.equal(tripPays(g,team,'drive'),true,'never tried: worth a try');way.trips={drive:{rate:0,year:way.now.year},run:{rate:5,year:way.now.year}};
+  assert.equal(tripPays(g,team,'drive'),false);assert.equal(tripPays(g,team,'run'),true);way.trips.drive.year=way.now.year-3;assert.equal(tripPays(g,team,'drive'),true,'tried again after some years');}
 });

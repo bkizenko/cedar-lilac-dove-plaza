@@ -1,3 +1,4 @@
+import {campMayRaid} from './bands/campWord';
 import {difficulty} from './difficulty';
 import {buildingSightRadius} from './sightRadii';
 import {observeDefence} from './fieldIntel';
@@ -419,7 +420,7 @@ export function finiteCampGuardAI(g: Game, u: Unit, dt: number) {
   }
   // Assemble at the entrance. Only the party scheduler may spend provisions.
   const e=b.campEconomy;
-  if(e?.knownSites.some(p=>p.team===0&&g.state.time-p.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)
+  if(e?.knownSites.some(p=>campMayRaid(g,b,p.team)&&g.state.time-p.observedAt<FINITE_CAMP_RULES.reportLifetimeSeconds)
     &&g.state.conflict!=='quiet'&&g.state.time>=campRaidGrace(g)-90
     &&g.tribe(3).food>=Math.max(48,guards(g,b).length*12)){
     if(moveHome(g,u,b,dt)){u.order='hold';u.workReason='Waiting for the raiding party';}

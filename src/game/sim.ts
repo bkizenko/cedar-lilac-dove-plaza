@@ -15,11 +15,12 @@ import {wildOrderIssue,resumeWildWork} from './wildCraft';
 import {fibreOrderIssue,returnFibreLoad} from './fibre';
 import {unloadProductionProject} from './production';
 import {constructionAuthority} from './settlements/civicLife';
-import {launchFrontierRaid,frontierArrivalAI,removeDepartedFrontierRaiders} from './frontierRaids';
+import {tickBands} from './bands/life';
+import {frontierArrivalAI,removeDepartedFrontierRaiders} from './frontierRaids';
 import {surveyFor,surveyTarget} from './settlements/scoutRoute';
 import {recallExplorer as returnSurveyor} from './journeys';
 import {scanNodesIn} from "./resourceGrid";
-import {spacingClear,placementKeepsEntrances} from "./entrances";
+import {spacingClear,placementKeepsEntrances,entranceOpen} from "./entrances";
 import {treeApproach} from "./treeApproach";
 import {siteReachable} from "./settlements/siteReach";
 import {startManualHall,cancelManualHall} from "./settlements/manualHall";
@@ -218,6 +219,7 @@ import {fieldWorkStep} from './fieldWork';
 import {faceCrew,facePace,facePlaces,isRockFace} from './rockFace';
 import {tickGrowth} from './biggerTaller';
 import {watchWorkplaces} from './facilityScale';
+import {tickWallGang} from './wallGang';
 import {cancelExpansion,expansionWork,expansionStatus} from './plotExpansion';
 import {plotArea,reservedPlot,scalablePlot,validPlot,fieldCrewSlots,fieldSeedIssue,type PlotSize} from './plots';
 import {ancientSiteYield} from './discovery';
@@ -1765,6 +1767,8 @@ export class Game {
       if (b.hp <= 0 || b.id === ignoreId || open.includes(b.type)) continue;
       if (fence.includes(type) && fence.includes(b.type)) continue;
       const o = reservedPlot(b), gx = Math.abs(o.x - x) - (o.w + d.w) * 0.4, gz = Math.abs(o.z - z) - (o.d + d.d) * 0.4;
+      // a wall may pass close to one of our own houses, as long as people can still get in at its door; else a town that built up to the line could never close it
+      if (gx < WALKWAY_METERS && gz < WALKWAY_METERS && fence.includes(type) && b.team === team && entranceOpen(this, b, { x, z, w: d.w, d: d.d })) continue;
       if (gx < WALKWAY_METERS && gz < WALKWAY_METERS) return `Leave a ${WALKWAY_METERS} m walkway so people can reach the doorways of this and the neighbouring ${BUILDINGS[b.type]?.name?.toLowerCase() ?? "building"}`;
     }
     return null;
@@ -2825,13 +2829,12 @@ export class Game {
   }
 
   tickRaiders(dt: number) {
-    removeDepartedFrontierRaiders(this);
+    removeDepartedFrontierRaiders(this);tickBands(this);
     finishSeaRaid(this);
     if(!canScheduleSeaRaid(this))return;
     this.state.raidT -= dt;
     if (this.state.raidT > 0) return;
     if(this.state.units.filter(u=>u.team===3&&u.hp>0&&!u.prisoner).length<4){
-      if(launchFrontierRaid(this)){this.state.raidT=Math.max(600,yearSecondsOf(this.state)*1.2)/difficulty(this).raid;return;}
       // Avoid scanning the entire coastline repeatedly when isolated geography has no route.
       this.spawnRaid();this.state.raidT=Math.max(90,this.state.raidT);return;
     }
@@ -5968,7 +5971,7 @@ export class Game {
         const tr = this.tribe(target.team);
         if (tr) this.banner(tr.leader + " of " + tr.name + " has fallen", 2.4);
       }
-      if (target.kind !== "unit" && (target.team === 0 || attackerTeam === 0)) this.onSfx("death");
+      if (target.kind !== "unit" && (target.team === 0 || attackerTeam === 0)) this.onSfx('fight:hit',{x:target.x,z:target.z},{weapon:'club',target:'wood',heavy:true});
     }
   }
 
@@ -7100,7 +7103,7 @@ export class Game {
         }
         reconcileTreeWorkers(this);
         shareLocalTransport(this);
-        fundConstructionPlans(this);tickGrowth(this);watchWorkplaces(this);
+        fundConstructionPlans(this);tickGrowth(this);tickWallGang(this);watchWorkplaces(this);
         reviewSitePreparations(this);
         tickGates(this);
         if(this.state.walkDirty)this.rebuildWalk();
