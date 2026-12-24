@@ -22,7 +22,7 @@ export default function HudSandbox(){
  const skins=useMemo(()=>listSkins(),[]),[skin,setSkin]=useState<CivSkin>(()=>skins.find(s=>s.id==='civ:rusvolt')??skins[0]),[n,setN]=useState(1),[open,setOpen]=useState<string|null>(null),[look,setLook]=useState<string>('glass');
  const theme=useMemo(()=>themeOf(skin),[skin]),emblem=useMemo(()=>'data:image/svg+xml;utf8,'+encodeURIComponent(emblemSvgFor(skin,44)),[skin]),face=skins.indexOf(skin)%2?'a':'b';
  const another=()=>{setSkin(skinFromCiv(generateCiv(9001+n*17,n%6,'free')));setN(n+1);};
- return <main className="hs" data-look={look} style={themeVars(theme)}>
+ return <main className={theme.pale?"hs pale-medals":"hs"} data-look={look} style={themeVars(theme)}>
   <div className="hs-shade"/>
   <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}><filter id="hs-torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   {look==='dial'&&<Dial at={.04}/>}
