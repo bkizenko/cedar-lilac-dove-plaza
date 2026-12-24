@@ -1,0 +1,80 @@
+typecheck	FAILED
+typecheck	src/ui/sandboxSound.ts(10,208): error TS2554: Expected 1 arguments, but got 0.
+combat-spacing.test.mjs	ok	# pass 2
+battle.test.mjs	ok	# pass 12
+formation-gating.test.mjs	ok	# pass 3
+battle-sandbox.test.mjs	ok	# pass 10
+combat-doctrine.test.mjs	ok	# pass 9
+raid-balance.test.mjs	ok	# pass 11
+raid-min-party.test.mjs	ok	# pass 5
+soldier-orders.test.mjs	ok	# pass 8
+warfare.test.mjs	ok	# pass 13
+raid-fight.test.mjs	ok	# pass 7
+raider-occupation.test.mjs	ok	# pass 2
+town-war.test.mjs	ok	# pass 12
+war-path.test.mjs	ok	# pass 4
+raid-intent.test.mjs	ok	# pass 17
+conquest.test.mjs	ok	# pass 7
+capitulation.test.mjs	ok	# pass 8
+player-combat-controls.test.mjs	ok	# pass 5
+player-tactical-fighting.test.mjs	ok	# pass 6
+guard-duty.test.mjs	FAILED
+wall-walk.test.mjs	ok	# pass 3
+tower-crew.test.mjs	ok	# pass 4
+captivity.test.mjs	ok	# pass 13
+auto-raid-guard.test.mjs	FAILED
+auto-raid-guard.test.mjs	not ok 1 - full autonomy crafts, delivers and equips one real weapon before the first invasion
+auto-raid-guard.test.mjs	  ---
+auto-raid-guard.test.mjs	  duration_ms: 1303.098304
+auto-raid-guard.test.mjs	  type: 'test'
+auto-raid-guard.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/auto-raid-guard.test.mjs:20:1'
+auto-raid-guard.test.mjs	  failureType: 'testCodeFailure'
+auto-raid-guard.test.mjs	  error: |-
+auto-raid-guard.test.mjs	    Expected values to be strictly equal:
+auto-raid-guard.test.mjs	    
+auto-raid-guard.test.mjs	    0 !== 1
+auto-raid-guard.test.mjs	    
+auto-raid-guard.test.mjs	  code: 'ERR_ASSERTION'
+auto-raid-guard.test.mjs	  name: 'AssertionError'
+auto-raid-guard.test.mjs	  expected: 1
+auto-raid-guard.test.mjs	  actual: 0
+auto-raid-guard.test.mjs	--
+auto-raid-guard.test.mjs	not ok 3 - the watch repels a visible raid before the emergency horn, stopping at fog or a new player order
+auto-raid-guard.test.mjs	  ---
+auto-raid-guard.test.mjs	  duration_ms: 1078.52752
+auto-raid-guard.test.mjs	  type: 'test'
+auto-raid-guard.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/auto-raid-guard.test.mjs:42:1'
+auto-raid-guard.test.mjs	  failureType: 'testCodeFailure'
+auto-raid-guard.test.mjs	  error: |-
+auto-raid-guard.test.mjs	    The expression evaluated to a falsy value:
+auto-raid-guard.test.mjs	    
+auto-raid-guard.test.mjs	      assert.ok(guard)
+auto-raid-guard.test.mjs	    
+auto-raid-guard.test.mjs	  code: 'ERR_ASSERTION'
+auto-raid-guard.test.mjs	  name: 'AssertionError'
+auto-raid-guard.test.mjs	  expected: true
+auto-raid-guard.test.mjs	  operator: '=='
+combat-duties-reports.test.mjs	FAILED
+combat-duties-reports.test.mjs	not ok 5 - a raid report counts actual casualties, loot carried off, retreat and residents back at work
+combat-duties-reports.test.mjs	  ---
+combat-duties-reports.test.mjs	  duration_ms: 974.252278
+combat-duties-reports.test.mjs	  type: 'test'
+combat-duties-reports.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/combat-duties-reports.test.mjs:85:1'
+combat-duties-reports.test.mjs	  failureType: 'testCodeFailure'
+combat-duties-reports.test.mjs	  error: |-
+combat-duties-reports.test.mjs	    Expected values to be strictly equal:
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	    false !== true
+combat-duties-reports.test.mjs	    
+combat-duties-reports.test.mjs	  code: 'ERR_ASSERTION'
+combat-duties-reports.test.mjs	  name: 'AssertionError'
+combat-duties-reports.test.mjs	  expected: true
+combat-duties-reports.test.mjs	  actual: false
+raid-war.test.mjs	ok	# pass 6
+minimal-ui.test.mjs	ok	# pass 6
+people-adapter.test.mjs	ok	# pass 3
+people-look.test.mjs	ok	# pass 7
+naval-fleet.test.mjs	ok	# pass 11
+people-animation.test.mjs	ok	# pass 7
+rival-invasion.test.mjs	ok	# pass 13
+save-roundtrip-fuzz.test.mjs	ok	# pass 14
