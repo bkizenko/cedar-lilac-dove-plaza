@@ -1,0 +1,82 @@
+import type {Game} from './sim';
+import type {Building,Unit} from './types';
+import {roleOfType,type StrikeFacts} from './combatCounters';
+import {isLeaving} from './battleState';
+
+/** How groups fight, for every people alike: whom to strike, where to stand, when nerve fails, how to get away,
+ * and when a band's own leader judges the fight worth having. Everything is read from what stands in sight. */
+export const BATTLE_RULES={
+ reviewSeconds:.5,/** how far a fighter feels the fight around them */senseMeters:22,hotSeconds:12,
+ /** Nerve lost for the share of nearby friends just struck down, and won back for the enemy's. */
+ friendFell:2.1,foeFell:1.35,leaderFell:.3,sideHit:.02,rearHit:.05,chargeHit:.1,
+ /** Per second. */
+ outnumbered:.055,outnumberedAt:1.4,outnumberedLimit:.12,strong:.02,panic:.14,wounded:.03,calm:.05,
+ homeGround:.6,levy:1.2,leader:.45,veteranStep:.09,
+ rallyNerve:.45,rallyQuiet:4,rallyMeters:20,rallySeconds:90,
+ homeSafeMeters:20,fleeMeters:34,
+ retarget:.6,crowdMelee:4,pursuitOfRouted:14,holdAnswerMeters:16,
+ /** Band judgement for peoples that lead themselves. */
+ judgeSeconds:1.5,bandMeters:32,sightMeters:38,turnBackOdds:.42,breakOffOdds:.3,waitOdds:1.1,waitSeconds:14,homeDutyMeters:55,towerWeight:3,
+ splashMeters:2.8,splashShare:.55,splashMost:5,chargeRun:7,
+ push:.16,chargePush:1.1,cannonPush:.8,
+} as const;
+const R=BATTLE_RULES;
+type Point={x:number;z:number};
+const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+// -- who stands near whom, one shared index per tick ---------------------------------------------------------------
+type Grid={time:number;units:Unit[];cells:Map<number,Unit[]>};
+const CELL=6,grids=new WeakMap<Game,Grid>(),key=(x:number,z:number)=>(Math.floor(x/CELL)+4096)*8192+Math.floor(z/CELL)+4096;
+function grid(g:Game):Grid{
+ let ix=grids.get(g);if(ix&&ix.time===g.state.time&&ix.units===g.state.units)return ix;
+ ix={time:g.state.time,units:g.state.units,cells:new Map()};
+ for(const u of g.state.units){if(u.hp<=0||u.shelterId||u.boat?.phase==='aboard')continue;const k=key(u.x,u.z),c=ix.cells.get(k);if(c)c.push(u);else ix.cells.set(k,[u]);}
+ grids.set(g,ix);return ix;
+}
+export function eachNear(g:Game,x:number,z:number,r:number,f:(u:Unit,d:number)=>void){
+ const cells=grid(g).cells,x0=Math.floor((x-r)/CELL),x1=Math.floor((x+r)/CELL),z0=Math.floor((z-r)/CELL),z1=Math.floor((z+r)/CELL);
+ for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const c=cells.get((i+4096)*8192+j+4096);if(c)for(const u of c){if(u.hp<=0)continue;const d=Math.hypot(u.x-x,u.z-z);if(d<=r)f(u,d);}}
+}
+
+// -- the moment of a blow -------------------------------------------------------------------------------------------
+export type Moment={bornAt:number;blowAt:number;hurtAt:number;hurtBy?:number;run:number;px:number;pz:number;sideHits:number;rearHits:number;chargeHits:number;retargetAt:number};
+export const moments=new WeakMap<Unit,Moment>();
+export const moment=(u:Unit)=>{let m=moments.get(u);if(!m){m={bornAt:0,blowAt:-1e9,hurtAt:-1e9,run:0,px:u.x,pz:u.z,sideHits:0,rearHits:0,chargeHits:0,retargetAt:0};moments.set(u,m);}return m;};
+export function strikeSide(target:Unit,from:Point):'front'|'side'|'rear'{
+ const dx=from.x-target.x,dz=from.z-target.z,d=Math.hypot(dx,dz);if(d<.05)return 'front';
+ const c=(Math.sin(target.facing)*dx+Math.cos(target.facing)*dz)/d;return c>=.3?'front':c>=-.5?'side':'rear';
+}
+export const inReach=(u:Unit,t:Unit,slack=0)=>Math.hypot(u.x-t.x,u.z-t.z)<=u.range+t.r+.35+slack;
+export function strikeFacts(g:Game,a:Unit,t:Unit):StrikeFacts{
+ const distance=dist(a,t);if(distance>a.range+t.r+3)return {};
+ let packed=0,around=0;
+ eachNear(g,t.x,t.z,4.5,(u,d)=>{
+  if(u===t)return;if(u.team===t.team){if(d<=2.4)packed++;}
+  else if(u.target===t&&u.range<8&&u.order==='attack'&&!isLeaving(u)&&inReach(u,t))around++;
+ });
+ const cavalry=roleOfType(a.type)==='mounted';
+ return {side:strikeSide(t,a),height:a.y-t.y,distance,packed,around,charge:cavalry&&moment(a).run>=R.chargeRun};
+}
+export const hot=new WeakMap<Game,number>();
+/** A blow landed: remember it for nerve and answer, and let the body show it. */
+export function noteBlow(g:Game,attacker:Unit|Building|undefined,target:Unit,dead:boolean){
+ hot.set(g,g.state.time);const m=moment(target);m.hurtAt=g.state.time;
+ if(attacker?.kind!=='unit'){return;}
+ m.hurtBy=attacker.id;const a=attacker as Unit,side=strikeSide(target,a),charge=roleOfType(a.type)==='mounted'&&moment(a).run>=R.chargeRun;
+ if(side==='side')m.sideHits++;else if(side==='rear')m.rearHits++;if(charge)m.chargeHits++;
+ if(dead)return;
+ // Give ground: a small stagger away from the blow, a real one from a horse or a cannon ball.
+ const cannon=roleOfType(a.type)==='artillery',push=(charge?R.chargePush:cannon?R.cannonPush:a.range<8?R.push:0)*(roleOfType(target.type)==='mounted'?.4:1);
+ if(push>0&&target.order!=='hold'||charge||cannon){const d=dist(a,target)||1,x=target.x+(target.x-a.x)/d*push,z=target.z+(target.z-a.z)/d*push;
+  if(g.canStep(target,x,z)){target.x=x;target.z=z;target.y=g.travelHeight(x,z);}}
+ if(charge)target.cd=Math.min(target.rof,Math.max(target.cd,.6));
+}
+/** After a swing the run-up is spent. */
+export function noteSwing(g:Game,u:Unit){const m=moment(u);m.blowAt=g.state.time;m.run=0;}
+/** Shot from a field gun tears through whoever stands close to the mark. */
+export function cannonSplash(g:Game,a:Unit,t:Unit):Unit[]{
+ if(roleOfType(a.type)!=='artillery')return [];
+ const out:{u:Unit;d:number}[]=[];eachNear(g,t.x,t.z,R.splashMeters,(u,d)=>{if(u!==t&&u.team===t.team&&!u.prisoner)out.push({u,d});});
+ return out.sort((p,q)=>p.d-q.d||p.u.id-q.u.id).slice(0,R.splashMost).map(o=>o.u);
+}
+

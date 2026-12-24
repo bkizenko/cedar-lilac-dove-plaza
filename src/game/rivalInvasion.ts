@@ -1,3 +1,4 @@
+import {isLeaving} from './battleState';
 import {strategyOf} from './strategy/state';
 import {assignFormation,formationOf,disbandFormation} from './combatDoctrine';
 import {observeDefence,posture} from './fieldIntel';
@@ -373,7 +374,7 @@ export function tickRivalInvasion(g:Game){
    if(!march(g,c,hall))end(g,c,'withdrawn','Could not raise a host');
    continue;
   }
-  const army=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner);
+  const army=g.state.units.filter(u=>c.armyIds.includes(u.id)&&u.hp>0&&u.team===c.team&&!u.prisoner&&!isLeaving(u));
   if(army.length<Math.max(1,Math.ceil(c.initialArmy*R.routedShare))){end(g,c,'withdrawn','The host was beaten back');if(c.target===0)g.banner(`${name(g,c.team)}'s host is broken and falls back.`,7);continue;}
   const near=army.filter(u=>dist(u,hall)<=R.arriveMeters).length;
   if(c.phase==='marching'){

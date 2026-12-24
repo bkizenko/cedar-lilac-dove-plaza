@@ -20,6 +20,7 @@ import {tickAlliances,allianceReliefAI,validAllianceState} from './alliances';
 import {tickConquestRebellion} from './conquest';
 import {tickRivalInvasion} from './rivalInvasion';
 import {captiveDealingsAI,tickCaptiveDealings,validCaptiveDealingsState} from './captiveDealings';
+import {isRouted} from './battleState';
 export type ConflictIntent='loot'|'capture'|'occupy'|'dominate';
 export type ConflictUnit=Unit&{conflictIntent?:ConflictIntent;captureTargetId?:number};
 export type OccupationControl={id:number;hallId:number;formerTeam:number;controllerTeam:number;buildingIds:number[];residentIds:number[];guardIds:number[];phase:'approaching'|'holding'|'held'|'integrated'|'contested'|'withdrawn'|'dominated';integratedAt?:number;holdSeconds:number;createdAt:number;blockedReason?:string};
@@ -29,7 +30,7 @@ const controls=(g:Game)=>(g.state as ConflictState).occupations??((g.state as Co
 // A concealed, badly wounded retreating defender cannot project control over
 // the hall. Healthy sheltered guards and anyone actively attacking still resist.
 const defendsControl=(g:Game,u:Unit,team:number,opponent:number)=>!capitulationYielded(g,u)&&(armed(g,u,team)&&!(u.shelterId!==undefined&&!!u.emergency&&u.hp<u.maxHp*.3&&u.order!=='attack'&&g.state.buildings.some(b=>b.id===u.shelterId&&b.team===team&&g.finished(b)&&g.buildingWorkReached(u,b))))||u.team===team&&u.hp>0&&!isDependent(g,u)&&u.order==='attack'&&u.target?.team===opponent;
-const armed=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&(u.militia||!['worker','leader'].includes(u.type));
+const armed=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&(u.militia||!['worker','leader'].includes(u.type));
 /** Intent follows contextual orders, without a mandatory departure modal. */
 export function setPartyIntent(g:Game,actors:Unit[],intent:ConflictIntent){
  for(const actor of actors){g.interruptMission(actor);const u=actor as ConflictUnit;u.conflictIntent=intent;u.captureTargetId=undefined;u.pillage=-1;u.returnAfterCombat=undefined;u.target=null;u.node=null;u.order='hold';recordConflict(g,'context_order',u.team,1,{actorId:u.id,reason:intent});}

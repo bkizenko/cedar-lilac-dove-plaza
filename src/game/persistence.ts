@@ -1,4 +1,5 @@
 import {validPlayerTactical} from './playerTactical';
+import {validBattleState} from './battleState';
 import {restoreReportedDeaths} from './deathCause';
 import {validSettlementDemographics} from './settlementDemographics';
 import {validCampaign} from './campaignHistory';
@@ -891,6 +892,7 @@ function validateGamePayload(raw: unknown, strict=false) {
           !num(r.tx) || !num(r.tz) || typeof r.station !== "boolean") fail("!obj(r) || ![move, hold, explore, trade].includes(r.order) || !num(r.tx)…");
     }
     if(u.playerTactical!==undefined&&!validPlayerTactical(u.playerTactical,HALF,s.nextId))fail("invalid player tactical order");
+    if(!validBattleState(u,HALF))fail("invalid battle nerve or retreat");
     if (u.attackDestination != null) {
       if (!obj(u.attackDestination)) fail("!obj(u.attackDestination)");
       numbers(u.attackDestination, ["x", "z"]);

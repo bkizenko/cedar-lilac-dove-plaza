@@ -1,0 +1,279 @@
+import type {Game} from './sim';
+import type {Building,Unit} from './types';
+import {counterMatchup,roleOfType,SHIELD_BEARERS,type CombatFacts} from './combatCounters';
+import {BATTLE_RULES,eachNear,hot,inReach,moment,moments} from './strike';
+import {formationOf,unitCombatRole} from './combatDoctrine';
+import {commanderAuraFor,commanderByUnit} from './commanders';
+import {combatLevel} from './warfare';
+import {isDependent} from './settlement';
+import {isLeaving,isRouted} from './battleState';
+import {newAdvanceTactic} from './playerTactical';
+import {withdrawSocietyRaid} from './rivalActivity';
+export {isLeaving,isRouted,battlePace} from './battleState';
+export {BATTLE_RULES,cannonSplash,noteBlow,noteSwing,strikeFacts,strikeSide} from './strike';
+
+const R=BATTLE_RULES;
+type Point={x:number;z:number};
+const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
+/** Carries arms and may stand in a battle. */
+export const fighter=(u:Unit)=>u.hp>0&&!u.prisoner&&!u.shelterId&&u.boat?.phase!=='aboard'&&(u.militia===true||u.type!=='worker');
+
+// -- choosing whom to strike ----------------------------------------------------------------------------------------
+const plainFacts=(u:Unit):CombatFacts=>({role:unitCombatRole(u),speed:u.speed,armoured:false,ranged:u.range>=8,cohesion:0,morale:1,advancing:true,shield:SHIELD_BEARERS.has(u.type),longReach:u.range>=3.4,routed:isRouted(u)});
+/** Lower is better: near, easy for this weapon, already hurt, already being fought, and not crowded out. */
+export function targetScore(g:Game,u:Unit,t:Unit,d:number){
+ const gain=counterMatchup(plainFacts(u),plainFacts(t)).multiplier;
+ let score=Math.max(0,d-u.range)-clamp((gain-1)*6,-4,6)-(1-t.hp/Math.max(1,t.maxHp))*3;
+ if(!fighter(t)&&t.order!=='attack')score+=6;
+ if(isRouted(t))score+=5;
+ let on=0;eachNear(g,t.x,t.z,6,o=>{if(o!==u&&o.team===u.team&&o.target===t&&o.range<8)on++;});
+ if(u.range<8){if(on>=R.crowdMelee)score+=4+(on-R.crowdMelee)*2;}else score-=Math.min(3,on)*.6;
+ return score;
+}
+/** The best foe among those already admitted by the ordinary rules of who may be struck. */
+export function bestTarget(g:Game,u:Unit,found:readonly {unit:Unit;d:number}[]):Unit|null{
+ let best:Unit|null=null,low=Infinity;
+ for(const f of found){const s=targetScore(g,u,f.unit,f.d);if(s<low-1e-9||s===low&&best&&f.unit.id<best.id){low=s;best=f.unit;}}
+ return best;
+}
+/** Every so often a fighter whose foe is out of reach looks for a better one close by. */
+export function shouldLookAgain(g:Game,u:Unit){
+ const m=moment(u);if(g.state.time<m.retargetAt)return false;m.retargetAt=g.state.time+R.retarget+(u.id%5)*.05;return true;
+}
+/** Nobody chases runners across the country: peoples that lead themselves let them go. */
+export const tooFarToChase=(u:Unit,t:Unit|Building)=>u.team!==0&&t.kind==='unit'&&isRouted(t)&&dist(u,t)>R.pursuitOfRouted;
+/** A free place beside the foe when a friend already stands in the straight way. */
+export function openPlace(g:Game,u:Unit,t:Unit):Point|null{
+ if(u.range>=8)return null;const d=dist(u,t);if(d>9||inReach(u,t))return null;
+ const near:Unit[]=[];eachNear(g,t.x,t.z,u.range+3,o=>{if(o!==u&&o!==t)near.push(o);});
+ const stand=Math.max(t.r+u.r+.1,(u.range+t.r)*.8),bearing=Math.atan2(u.x-t.x,u.z-t.z);
+ for(const off of [0,.45,-.45,.9,-.9,1.4,-1.4,1.9,-1.9,2.5,-2.5]){
+  const x=t.x+Math.sin(bearing+off)*stand,z=t.z+Math.cos(bearing+off)*stand;
+  if(near.some(o=>Math.hypot(o.x-x,o.z-z)<(o.r+u.r)*.9))continue;
+  if(!off)return null;if(g.canStep(u,x,z)||g.walkable(x,z))return {x,z};
+ }
+ return null;
+}
+/** A posted fighter who is struck answers the blow, then goes back to the post. */
+export function answerFromPost(g:Game,u:Unit):boolean{
+ if(u.team!==0||!u.stationOnArrival||u.standingGuard||u.conflictIntent==='capture'||u.conflictIntent==='occupy'||u.escortId!==undefined||!fighter(u))return false;
+ const m=moments.get(u);if(!m||m.hurtBy===undefined||g.state.time-m.hurtAt>1.5)return false;
+ const foe=g.state.units.find(e=>e.id===m.hurtBy);
+ if(!foe||foe.hp<=0||foe.prisoner||isLeaving(foe)||!g.isFoe(u.team,foe.team)||!g.visibleAt(foe.x,foe.z)||dist(u,foe)>Math.max(R.holdAnswerMeters,u.range))return false;
+ const t=newAdvanceTactic(g,{x:u.x,z:u.z},{x:0,z:0},u.id%16);t.anchor={x:foe.x,z:foe.z};
+ u.playerTactical=t;u.attackDestination={...t.rally};u.target=foe;u.order='attack';u.workReason='Answering an attack, then back to the post';g.invalidateRoute(u);return true;
+}
+
+// -- nerve ----------------------------------------------------------------------------------------------------------
+/** One number for how much a body counts in a fight: how long it stands times how hard it hits. A stone-age spearman is about 1. */
+export const strength=(u:Unit)=>Math.sqrt(Math.max(1,u.maxHp)*Math.max(.5,u.dmg/Math.max(.3,u.rof)))/32.4*(.35+.65*clamp(u.hp/Math.max(1,u.maxHp),0,1));
+export const nerveOf=(u:Unit)=>u.nerve??1;
+const leads=(g:Game,u:Unit)=>u.type==='leader'||u.type==='warden'||!!commanderByUnit(g,u.id);
+const clocks=new WeakMap<Game,number>(),lastAlive=new WeakMap<Game,Map<number,{x:number;z:number;team:number;s:number;lead:boolean}>>();
+function ownHomes(g:Game,team:number):Point[]{
+ const halls=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&!b.plannedCost&&b.build>=1&&(b.type==='townhall'||b.type==='keep'));
+ if(halls.length)return halls;const c=team===3?null:g.campOf(team);return c?[c]:[];
+}
+const setNerve=(u:Unit,n:number)=>{if(n>=1)delete u.nerve;else u.nerve=Math.max(0,Math.round(n*1e4)/1e4);};
+/** Every half second of a fight: what each fighter sees fall, how the numbers stand, who is running. */
+function reviewNerve(g:Game,dt:number){
+ const now=new Map<number,{x:number;z:number;team:number;s:number;lead:boolean}>(),all:Unit[]=[];
+ for(const u of g.state.units)if(fighter(u)){all.push(u);now.set(u.id,{x:u.x,z:u.z,team:u.team,s:strength(u)+.15,lead:leads(g,u)});}
+ const before=lastAlive.get(g);lastAlive.set(g,now);
+ const fallen:{x:number;z:number;team:number;s:number;lead:boolean}[]=[];
+ if(before)for(const [id,b] of before)if(!now.has(id)){const u=g.state.units.find(v=>v.id===id);if(!u||u.hp<=0||u.prisoner)fallen.push(b);}
+ const homes=new Map<number,Point[]>();
+ for(const u of all){
+  let friends=0,foes=0,running=0,mates=0,contact=false;
+  eachNear(g,u.x,u.z,R.senseMeters,(o,d)=>{
+   if(o===u||!fighter(o)&&o.order!=='attack')return;
+   if(o.team===u.team){mates++;if(isRouted(o))running++;else friends+=strength(o);}
+   else if(!isRouted(o)&&!o.withdraw&&g.isFoe(u.team,o.team)){foes+=strength(o);if(d<8||o.target===u)contact=true;}
+  });
+  const m=moments.get(u),old=nerveOf(u);if(!foes&&old>=1&&!u.rout&&!m?.sideHits&&!m?.rearHits&&!fallen.length)continue;
+  const self=strength(u),mine=friends+self,ratio=foes/Math.max(.2,mine);
+  let fear=0,heart=0;
+  for(const f of fallen){if(Math.hypot(f.x-u.x,f.z-u.z)>R.senseMeters)continue;
+   if(f.team===u.team){fear+=R.friendFell*f.s/(mine+f.s);if(f.lead)fear+=R.leaderFell;}
+   else if(g.isFoe(u.team,f.team))heart+=R.foeFell*f.s/(foes+mine+f.s);}
+  if(foes>0){
+   if(ratio>R.outnumberedAt)fear+=Math.min(R.outnumberedLimit,(ratio-R.outnumberedAt)*R.outnumbered)*dt;else if(ratio<.8)heart+=R.strong*dt;
+   if(mates)fear+=R.panic*running/mates*dt;
+   if(contact&&u.hp<u.maxHp*.4)fear+=R.wounded*dt;
+  }else heart+=R.calm*dt;
+  if(m){fear+=Math.min(4,m.sideHits)*R.sideHit+Math.min(4,m.rearHits)*R.rearHit+Math.min(2,m.chargeHits)*R.chargeHit;m.sideHits=m.rearHits=m.chargeHits=0;}
+  const group=formationOf(g,u),aura=commanderAuraFor(g,u);
+  fear/=1+R.veteranStep*combatLevel(u);if(group)fear*=1-.3*group.cohesion;if(group?.commanderId!==undefined||aura){fear*=.85;heart+=.015*dt;}if(aura)fear*=1-aura.morale;
+  if(leads(g,u))fear*=R.leader;else if(u.type==='worker')fear*=R.levy;
+  if(!homes.has(u.team))homes.set(u.team,ownHomes(g,u.team));
+  if(homes.get(u.team)!.some(h=>dist(h,u)<45))fear*=R.homeGround;
+  const next=clamp(old+heart-fear,0,1);setNerve(u,next);
+  // People differ: the shaky go first, and their running shakes the rest.
+  if(!u.rout&&foes>0&&next<=(u.id*2654435761>>>0)%100/900)breakAndRun(g,u,foes>friends*2?'Outnumbered and beaten':'The line has broken');
+ }
+}
+/** Group morale is simply how its people feel. */
+function groupMorale(g:Game){
+ const groups=(g.state as {formations?:{memberIds:number[];morale:number}[]}).formations;if(!groups?.length)return;
+ let byId:Map<number,Unit>|undefined;
+ for(const gr of groups){byId??=new Map(g.state.units.map(u=>[u.id,u]));let n=0,sum=0,shaken=false;
+  for(const id of gr.memberIds){const u=byId.get(id);if(!u||u.hp<=0)continue;n++;sum+=u.rout?0:nerveOf(u);if(u.nerve!==undefined||u.rout)shaken=true;}
+  if(n&&shaken)gr.morale=Math.min(gr.morale,clamp(sum/n,0,1));}
+}
+
+// -- breaking, running, rallying -------------------------------------------------------------------------------------
+function foesAround(g:Game,u:Unit,r:number){const out:Unit[]=[];eachNear(g,u.x,u.z,r,o=>{if(fighter(o)&&!isLeaving(o)&&o.team!==u.team&&g.isFoe(u.team,o.team))out.push(o);});return out;}
+/** Home if the way is open, otherwise simply away from the enemy. */
+export function safetyFrom(g:Game,u:Unit,foes:readonly Point[]):Point{
+ const homes=u.team===3&&u.seaRaid?[{x:u.seaRaid.x,z:u.seaRaid.z}]:ownHomes(g,u.team);
+ let cx=0,cz=0;for(const f of foes){cx+=f.x;cz+=f.z;}if(foes.length){cx/=foes.length;cz/=foes.length;}
+ const home=homes.map(h=>({h,d:dist(h,u)})).sort((a,b)=>a.d-b.d)[0];
+ if(home){
+  const toHome=Math.atan2(home.h.x-u.x,home.h.z-u.z),toFoe=Math.atan2(cx-u.x,cz-u.z),open=!foes.length||Math.cos(toHome-toFoe)<.35;
+  const held=foes.some(f=>dist(f,home.h)<R.homeSafeMeters);
+  if(open&&!held)return home.h;
+ }
+ if(!foes.length)return {x:u.x,z:u.z};
+ const away=Math.atan2(u.x-cx,u.z-cz),half=g.world.size/2-3;
+ for(const off of [0,.5,-.5,1,-1,1.5,-1.5]){
+  const x=clamp(u.x+Math.sin(away+off)*R.fleeMeters,-half,half),z=clamp(u.z+Math.cos(away+off)*R.fleeMeters,-half,half);
+  if(g.walkable(x,z)&&g.workBoard.connected(g,u.x,u.z,x,z))return {x,z};
+ }
+ return home?.h??{x:u.x,z:u.z};
+}
+const bannerAt=new WeakMap<Game,number>();
+function tell(g:Game,text:string){if(g.state.time-(bannerAt.get(g)??-1e9)<12)return;bannerAt.set(g,g.state.time);g.banner(text,4);}
+export function breakAndRun(g:Game,u:Unit,why:string){
+ if(u.rout||!fighter(u))return;
+ const to=safetyFrom(g,u,foesAround(g,u,R.senseMeters));
+ // A shared mission or campaign keeps its own books; everything private is dropped on the spot.
+ if(!u.emergency&&!u.societyMissionId&&u.massRaidTarget===undefined&&!u.returnAfterCombat&&!u.seaRaid)g.interruptMission(u);
+ delete u.playerTactical;delete u.withdraw;u.rout={since:g.state.time,feltAt:g.state.time,x:to.x,z:to.z,why};
+ u.target=null;u.attackDestination=null;u.order='move';u.tx=to.x;u.tz=to.z;u.nerve=0;u.workReason=why+' — running';
+ if(u.seaRaid&&u.seaRaid.phase!=='retreat'){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the band has broken';}
+ // Everyone who was striking at a front sees a back; those further off look elsewhere.
+ if(u.societyMissionId){const mates=g.state.units.filter(o=>o.hp>0&&o.team===u.team&&o.societyMissionId===u.societyMissionId);if(mates.filter(o=>o.rout).length*5>=mates.length*2)withdrawSocietyRaid(g,u,'The band has broken — going home');u.order='move';}
+ g.invalidateRoute(u);
+ if(u.team===0||g.visibleAt(u.x,u.z)){const near=g.state.units.reduce((n,o)=>n+(o.rout&&o.team===u.team&&dist(o,u)<R.senseMeters?1:0),0);
+  if(near===3)tell(g,u.team===0?'Your fighters have broken and are running. Pull the rest back, or win them time to rally.':`${g.tribe(u.team)?.name??'The enemy'} breaks and runs.`);}
+}
+function endRout(g:Game,u:Unit){
+ delete u.rout;u.pillage=-1;setNerve(u,Math.max(R.rallyNerve,nerveOf(u)));u.target=null;u.attackDestination=null;g.invalidateRoute(u);
+ u.stationOnArrival=u.team===0&&fighter(u)?true:undefined;u.order=u.team===0?'hold':'idle';u.workReason='Rallied — ready again';
+ if(u.team===0)tell(g,'Your fighters have rallied.');
+}
+function routAI(g:Game,u:Unit,dt:number){
+ const r=u.rout!,close=foesAround(g,u,R.rallyMeters);
+ if(close.length)r.feltAt=g.state.time;
+ // Enough friends still standing around them, or quiet, and they turn again.
+ let friends=0;eachNear(g,u.x,u.z,R.rallyMeters,o=>{if(o!==u&&o.team===u.team&&fighter(o)&&!isLeaving(o))friends+=strength(o);});
+ const foes=close.reduce((n,o)=>n+strength(o),0),quiet=g.state.time-r.feltAt>=R.rallyQuiet||friends>foes*2&&g.state.time-r.since>6;
+ if(quiet){setNerve(u,Math.min(1,nerveOf(u)+(commanderAuraFor(g,u)?.12:.07)*dt));if(nerveOf(u)>=R.rallyNerve||g.state.time-r.since>R.rallySeconds){endRout(g,u);return;}}
+ const arrived=dist(u,r)<3;
+ if(arrived&&!close.length){u.order='hold';u.tx=u.x;u.tz=u.z;u.workReason='Catching breath';return;}
+ if(arrived||close.length&&(g.state.time*2|0)!==((g.state.time-dt)*2|0)&&close.some(f=>Math.cos(Math.atan2(f.x-u.x,f.z-u.z)-Math.atan2(r.x-u.x,r.z-u.z))>.6)){const to=safetyFrom(g,u,close);r.x=to.x;r.z=to.z;g.invalidateRoute(u);}
+ u.target=null;u.order='move';u.tx=r.x;u.tz=r.z;u.workReason=r.why+' — running';g.steer(u,dt);
+}
+
+// -- orderly retreat --------------------------------------------------------------------------------------------------
+/** Break off and go home together. Used by the player's order and by leaders who judge the odds bad. */
+export function withdrawFighters(g:Game,units:readonly Unit[],by:'order'|'judged',to?:Point){
+ const list=units.filter(u=>fighter(u)&&!isDependent(g,u));if(!list.length)return 0;
+ let cx=0,cz=0;for(const u of list){cx+=u.x;cz+=u.z;}cx/=list.length;cz/=list.length;
+ const homes=ownHomes(g,list[0].team).sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz)),home=to??homes[0];if(!home)return 0;
+ const dx=cx-home.x,dz=cz-home.z,d=Math.hypot(dx,dz)||1,stand=to?0:Math.min(9,d);
+ const px=home.x+dx/d*stand,pz=home.z+dz/d*stand,cols=Math.max(3,Math.ceil(Math.sqrt(list.length)*1.4));
+ list.forEach((u,i)=>{
+  const slot=g.nearestWalk(u,px+((i%cols)-(cols-1)/2)*1.7*(dz/d)-Math.floor(i/cols)*1.7*(dx/d),pz-((i%cols)-(cols-1)/2)*1.7*(dx/d)-Math.floor(i/cols)*1.7*(dz/d))??{x:px,z:pz};
+  g.interruptMission(u);delete u.rout;
+  u.withdraw={x:slot.x,z:slot.z,since:g.state.time,by};u.pillage=-1;u.target=null;u.node=null;u.attackDestination=null;u.stationOnArrival=u.team===0?true:undefined;
+  u.order='move';u.tx=slot.x;u.tz=slot.z;u.workReason='Falling back';
+ });
+ return list.length;
+}
+function withdrawAI(g:Game,u:Unit,dt:number){
+ const w=u.withdraw!;
+ if(u.order!=='move'||g.state.time-w.since>240){delete u.withdraw;return false;}
+ u.target=null;u.tx=w.x;u.tz=w.z;u.workReason='Falling back';
+ if(g.steer(u,dt)||dist(u,w)<1.2||dist(u,w)<6&&u.stuckT>1){delete u.withdraw;u.order=u.team===0?'hold':'idle';u.workReason=u.team===0?'Back home — waiting for orders':'Back home';}
+ return true;
+}
+
+// -- bands that lead themselves ---------------------------------------------------------------------------------------
+type Band={team:number;members:Unit[];x:number;z:number;odds:number;waitUntil:number;gather:boolean;judgedAt:number};
+const bands=new WeakMap<Game,Map<string,Band>>(),bandOf=new WeakMap<Unit,Band>();
+const bandKey=(u:Unit)=>u.societyMissionId?`m${u.team}:${u.societyMissionId}`:u.seaRaid?`s${u.team}:${Math.round(u.seaRaid.goalX)}:${Math.round(u.seaRaid.goalZ)}`:u.pillage>=0||u.massRaidTarget!==undefined?`p${u.team}:${u.pillage}:${u.massRaidTarget??''}`:'';
+/** Odds as a leader on the spot would weigh them: bodies in sight, what they carry, how they stand to each other. Above 1 favours us. */
+export function oddsInSight(g:Game,mine:readonly Unit[],x:number,z:number,sight:number=R.sightMeters){
+ if(!mine.length)return {odds:0,foes:0,nearest:Infinity};
+ const foes:Unit[]=[];let nearest=Infinity;eachNear(g,x,z,sight,(o,d)=>{if(fighter(o)&&!isLeaving(o)&&o.team!==mine[0].team&&g.isFoe(mine[0].team,o.team)){foes.push(o);nearest=Math.min(nearest,d);}});
+ let us=0,them=0;for(const u of mine)us+=strength(u);for(const f of foes)them+=strength(f);
+ for(const b of g.state.buildings)if((b.type==='watchtower'||b.type==='keep')&&b.hp>0&&b.build>=1&&g.isFoe(mine[0].team,b.team)&&Math.hypot(b.x-x,b.z-z)<sight){them+=R.towerWeight;nearest=Math.min(nearest,Math.hypot(b.x-x,b.z-z));}
+ if(!them)return {odds:9,foes:0,nearest};
+ let ours=0,theirs=0,n=0;const some=mine.slice(0,8),their=foes.slice(0,8);
+ for(const a of some)for(const b of their){ours+=counterMatchup(plainFacts(a),plainFacts(b)).multiplier;theirs+=counterMatchup(plainFacts(b),plainFacts(a)).multiplier;n++;}
+ const edge=n?Math.sqrt(ours/Math.max(.1,theirs)):1;
+ return {odds:Math.pow(us/them,1.5)*edge,foes:foes.length,nearest};
+}
+function judgeBands(g:Game){
+ const now=new Map<string,Unit[]>(),old=bands.get(g)??new Map<string,Band>(),next=new Map<string,Band>();
+ for(const u of g.state.units){if(u.team===0||!fighter(u)||isLeaving(u)||u.emergency||u.carry>0||u.order!=='attack'&&u.order!=='attackmove')continue;const k=bandKey(u);if(!k)continue;const l=now.get(k);if(l)l.push(u);else now.set(k,[u]);}
+ for(const [k,members] of now){
+  // The head of the band: the fighter with most friends about them.
+  let head=members[0],most=-1;for(const u of members.slice(0,24)){let n=0;for(const v of members)if(dist(u,v)<R.bandMeters/2)n++;if(n>most){most=n;head=u;}}
+  const here=members.filter(u=>dist(u,head)<R.bandMeters);let x=0,z=0;for(const u of here){x+=u.x;z+=u.z;}x/=here.length;z/=here.length;
+  const seen=oddsInSight(g,here,x,z),prior=old.get(k),band:Band={team:members[0].team,members,x,z,odds:seen.odds,waitUntil:prior?.waitUntil??0,gather:false,judgedAt:g.state.time};next.set(k,band);
+  for(const u of members)bandOf.set(u,band);
+  if(!seen.foes&&seen.nearest===Infinity)continue;
+  const inContact=seen.nearest<8,bold=clamp(1.25-(g.tribe(band.team)?.aggro??.5)*.5,.75,1.25),turn=(inContact?R.breakOffOdds:R.turnBackOdds)*bold;
+  const missing=members.length-here.length;
+  if(seen.odds<R.waitOdds&&missing>=Math.max(1,members.length*.2)&&!inContact&&seen.nearest>14){
+   // Friends are still coming up: wait for them rather than feed the fight one by one.
+   if(!band.waitUntil)band.waitUntil=g.state.time+R.waitSeconds;if(g.state.time<band.waitUntil){band.gather=true;continue;}
+  }
+  if(seen.odds>=turn)continue;
+  if(ownHomes(g,band.team).some(h=>Math.hypot(h.x-x,h.z-z)<R.homeDutyMeters))continue;
+  fallBack(g,band);
+ }
+ bands.set(g,next);
+}
+function fallBack(g:Game,band:Band){
+ const lead=band.members[0],why='The odds are bad — falling back';
+ if(lead.seaRaid){for(const u of band.members)if(u.seaRaid){u.seaRaid.phase='retreat';if(u.seaRaid.plan)u.seaRaid.plan.reason='Withdrawing: the odds are bad';u.target=null;u.order='move';u.tx=u.seaRaid.x;u.tz=u.seaRaid.z;u.attackDestination=null;u.workReason=why;g.invalidateRoute(u);}}
+ else if(lead.societyMissionId&&withdrawSocietyRaid(g,lead,why)){/* the mission brings its own people home */}
+ else withdrawFighters(g,band.members,'judged');
+ if(g.visibleAt(band.x,band.z))tell(g,`${g.tribe(band.team)?.name??'The enemy'} judges the odds bad and falls back.`);
+}
+
+// -- hooks --------------------------------------------------------------------------------------------------------------
+/** Before any other thinking: people who have broken or are falling back do only that. */
+export function battleAI(g:Game,u:Unit,dt:number):boolean{
+ if(u.team===0&&!u.militia&&u.type==='worker'&&!u.rout&&!u.withdraw)return false;
+ const m=moments.get(u);
+ if(m){const step=Math.hypot(u.x-m.px,u.z-m.pz);if(step>u.speed*dt*.5)m.run=Math.min(60,m.run+step);else if(step<u.speed*dt*.15)m.run=0;m.px=u.x;m.pz=u.z;}
+ else if(roleOfType(u.type)==='mounted')moment(u);
+ if(u.prisoner||u.hp<=0||u.boat){if(u.rout)delete u.rout;if(u.withdraw)delete u.withdraw;return false;}
+ if(u.rout){routAI(g,u,dt);return true;}
+ if(u.withdraw)return withdrawAI(g,u,dt);
+ const band=bandOf.get(u);
+ if(band?.gather&&band.waitUntil>g.state.time&&g.state.time-band.judgedAt<3&&(u.order==='attack'||u.order==='attackmove')&&(!m||g.state.time-m.hurtAt>3)&&u.team!==0){
+  if(dist(u,band)>5){const tx=u.tx,tz=u.tz;u.tx=band.x;u.tz=band.z;g.steer(u,dt);u.tx=tx;u.tz=tz;}
+  u.workReason='Waiting for the rest of the band';return true;
+ }
+ return false;
+}
+const judged=new WeakMap<Game,number>();
+/** Once per tick; costs nothing while nobody fights. */
+export function tickBattle(g:Game,dt:number){
+ if(!(dt>0))return;
+ const t=g.state.time;
+ if(t-(judged.get(g)??-1e9)>=R.judgeSeconds||t<(judged.get(g)??0)){judged.set(g,t);judgeBands(g);}
+ const acc=(clocks.get(g)??0)+dt;if(acc<R.reviewSeconds){clocks.set(g,acc);return;}clocks.set(g,0);
+ const first=!hot.has(g),warm=t-(hot.get(g)??-1e9)<R.hotSeconds;
+ if(first)hot.set(g,g.state.units.some(u=>u.nerve!==undefined||u.rout)?t:-1e9);
+ if(!warm&&!g.state.units.some(u=>u.nerve!==undefined||u.rout)){lastAlive.delete(g);return;}
+ reviewNerve(g,acc);groupMorale(g);
+}
+/** Plain reading for the panels. */
+export const nerveWord=(u:Unit)=>u.rout?'Running':u.withdraw?'Falling back':nerveOf(u)>.65?'Steady':nerveOf(u)>.3?'Shaken':'About to break';

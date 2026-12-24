@@ -14,6 +14,7 @@ import {createDomination,type DominationTerms} from './domination';
 import {alliesOf} from './alliances';
 import {siegeUnderWay} from './rivalSiege';
 import {warGoalOutcome} from './rivalWarGoals';
+import {isRouted} from './battleState';
 
 /**
  * Natural capitulation. A community does not surrender because an attacker picked
@@ -41,7 +42,8 @@ const st=(g:Game)=>g.state as Game['state']&{capitulation?:CapitulationState;occ
 const root=(g:Game)=>st(g).capitulation??=(st(g).capitulation={version:1,fronts:[]});
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const free=(u:Unit)=>u.hp>0&&!(u as PrisonerUnit).prisoner&&!u.boat;
-const armed=(u:Unit)=>!!u.militia||!['worker','leader'].includes(u.type);
+/** Those who have broken and run neither press nor hold a village. */
+const armed=(u:Unit)=>!isRouted(u)&&(!!u.militia||!['worker','leader'].includes(u.type));
 const condition=(u:Unit)=>Math.max(0,Math.min(1,u.hp/Math.max(1,u.maxHp)));
 const clamp01=(n:number)=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
 
