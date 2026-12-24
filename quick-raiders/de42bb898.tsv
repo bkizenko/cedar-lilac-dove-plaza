@@ -1,0 +1,10 @@
+typecheck	ok
+civs-save.test.mjs	ok	# pass 6
+raid-intent.test.mjs	ok	# pass 17
+deals.test.mjs	ok	# pass 12
+ways-in.test.mjs	ok	# pass 4
+save-always-opens.test.mjs	ok	# pass 12
+raider-bands.test.mjs	ok	# pass 9
+finite-camp.test.mjs	ok	# pass 15
+town-war.test.mjs	ok	# pass 12
+raid-fight.test.mjs	ok	# pass 7
