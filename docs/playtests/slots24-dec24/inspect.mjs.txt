@@ -1,0 +1,12 @@
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({load(url,context,next){
+ if(!url.endsWith('/production.ts')&&!url.endsWith('/cerealProcessing.ts'))return next(url,context);
+ let s=readFileSync(new URL(url),'utf8');
+ s=s.replace('export function occupiedProductionSlots(g:Game,b:Building){','export function occupiedProductionSlots(g:Game,b:Building){globalThis.scan?.(g,b);')
+    .replace('export function productionSlotSnapshot(g:Game):ReadonlyMap<number,number>{','export function productionSlotSnapshot(g:Game):ReadonlyMap<number,number>{globalThis.scan?.(g,{type:"snapshot"});')
+    .replace(' const payable=recipes.filter(canPay);',' globalThis.admit?.(g,eventActorId,sites,recipes);const payable=recipes.filter(canPay);')
+    .replace(' const options = recipes.filter(canPay)', ' globalThis.admit?.(g,eventActorId,sites,recipes);const options = recipes.filter(canPay)')
+    .replace('if(ok&&!worker.profession)worker.profession=', 'if(ok)globalThis.cook?.(g,eventActorId,worker,site,recipe);if(ok&&!worker.profession)worker.profession=');
+ return {format:'module-typescript',shortCircuit:true,source:s};
+}});

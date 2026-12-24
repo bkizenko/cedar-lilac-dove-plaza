@@ -1,5 +1,11 @@
 # Continue Hearthwild here
 
+**Dec 24 · Kitchen space in source.** [Three maps and Chrome](playtests/slots24-dec24/README.md). 27 tests passed. Chrome 4.16× at requested 16×. No cross-town batches delivered in the short window. Next trace the missing central fire before changing assignments. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Offscreen raids in source.** [Before and after](playtests/arrow24-dec24/README.md). Direction, both counts and horn target clear the map tabs. 66/66 tests and typecheck passed. Next trace remaining cross-town cooking trips. 8126 stays on 88578ef.
+
+**Dec 24 · C00 organic defense prerequisite.** [Expansion and local-work witness](playtests/defense-growth-dec24/README.md). On 2e47a317, the native run reached 15 residents, one finished hall, ten adults present and three local deliverers at 1,502 game seconds. No qualifying second town or raid. The stricter diagnostic distinguishes temporary alarm weapons from standing and hunting service. Follow the same seed past the first hall and keep C00 open.
+
 **Dec 24 · Local cooking in source.** [Three maps and Chrome](playtests/meal24-dec24/README.md). 36 checks passed, one private case skipped and three failures reproduced on base. Chrome 4.07× at requested 16×. V04 open. Next check raid direction arrow overlap, then remaining cross-town cooking trips. 8126 stays on 88578ef.
 
 **Dec 24 · Food searches in source.** [Trials and map checks](playtests/food24-dec24/README.md). Rejected both reroutes after hunger losses. Kept identical destinations with less distance math. 21 checks passed, one private fixture skipped. V04 open at 3.91× on seed 42 with 16× requested. Next trace raw food through preparation and consumption. The offscreen arrow also sits inside the raid count. 8126 stays on 88578ef.

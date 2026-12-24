@@ -220,3 +220,21 @@ test('the mobilization count clears First steps and village reports while the th
   assert.deepEqual(avoidPinControls(desired,w,h,hud),desired);
  }
 });
+
+test('offscreen raid directions share the icon slot and clear the Journeys tabs',()=>{
+ const source=read('glance.tsx');
+ assert.match(source,/className="hw-pin-chip">\s*\{ALERT_ICON[^}]+\}\)\}\s*<i className="hw-pin-arrow"[^>]*>.*<\/i>\s*<span className="hw-pin-label">/);
+ assert.match(css,/\.hw-pin\.is-edge \.hw-pin-chip>svg\{display:none/);
+ assert.match(css,/\.hw-pin-arrow\{[^}]*transform:rotate\(var\(--pin-angle,0rad\)\)/);
+ assert.match(source,/querySelectorAll<HTMLElement>\('[^']*\.hw-mapdock[,']/);
+ const desired={x:1090.43,y:335.6,width:235.14,height:52};
+ const dock={x:1008,y:334,width:260,height:374};
+ const notices={x:888,y:164,width:380,height:152};
+ const speed={x:488,y:87,width:780,height:66};
+ const top={x:887,y:12,width:381,height:66};
+ const safe=avoidPinControls(desired,1280,720,[top,speed,notices,dock]);
+ assert.ok(safe);
+ assert.ok(safe.x+safe.width<=dock.x-8);
+ assert.equal(safe.y,desired.y);
+ assert.equal(safe.width,desired.width);
+});

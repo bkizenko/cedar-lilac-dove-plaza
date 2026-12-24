@@ -278,7 +278,29 @@ export function productionOutputStorageIssue(g:Game,p:ProductionProject,u?:Unit)
  const outputs=productionOutputs(p);if(outputs.paddedArmor&&armorDeliveryIssue(g))return armorDeliveryIssue(g);if(!sum(outputs)||isCerealRecipe(p.recipe)||nonExpandingItemBatch(p.recipe)||canLeaveFlourOutside(g,p.team,p.recipe,u))return null;
  return storedItemUnits(g,p.team)+packedItemStorageUnits(outputs)+cachedProductionUnits(g,p.team)+cerealReservedMaterials(g,p.team,p.id)>itemCapacity(g,p.team)+INVENTORY_VOLUME_RULES.comparisonEpsilonUnits?'Material storage is full; carrier is keeping the finished batch':null;
 }
-export function occupiedProductionSlots(g:Game,b:Building){return g.state.units.filter(u=>u.hp>0&&u.armorRepair?.workplaceId===b.id&&u.armorRepair.phase!=='paused').length+g.state.units.filter(u=>u.hp>0&&u.garmentRepair?.workplaceId===b.id&&u.garmentRepair.phase!=='paused').length+(g.state.production?.projects||[]).filter(p=>p.workplace===b.id&&live(p)&&!['returning','unloading','stored'].includes(p.phase)&&!(p.phase==='paused'&&['returning','unloading'].includes(p.resumePhase))).length;}
+function visitOccupiedSlots(g:Game,visit:(workplace:number)=>void){
+ for(const u of g.state.units){
+  if(u.hp<=0)continue;
+  if(u.armorRepair&&u.armorRepair.phase!=='paused')visit(u.armorRepair.workplaceId);
+  if(u.garmentRepair&&u.garmentRepair.phase!=='paused')visit(u.garmentRepair.workplaceId);
+ }
+ for(const p of g.state.production?.projects??[]){
+  if(!live(p)||p.phase==='stored')continue;
+  const phase=p.phase==='paused'?p.resumePhase:p.phase;
+  if(phase!=='returning'&&phase!=='unloading')visit(p.workplace);
+ }
+}
+export function occupiedProductionSlots(g:Game,b:Building){
+ let count=0;
+ visitOccupiedSlots(g,id=>{if(id===b.id)count++;});
+ return count;
+}
+/** One read-only selection pass only. Starting or resuming work must check live occupancy again. */
+export function productionSlotSnapshot(g:Game):ReadonlyMap<number,number>{
+ const counts=new Map<number,number>();
+ visitOccupiedSlots(g,id=>counts.set(id,(counts.get(id)??0)+1));
+ return counts;
+}
 export const DOUBLE_GRAIN_BATCH_RULES={minimumDemonstrations:3} as const;
 const bulkGrainPrerequisites: Partial<Record<ProductionRecipe,ProductionRecipe>> = {
  grindGrainBulk:'grindGrainDouble', bakeBreadBulk:'bakeBreadDouble',
