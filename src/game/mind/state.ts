@@ -28,7 +28,7 @@ function readWall(x:Record<string,unknown>):TownWall{
 const kind=(x:unknown):x is Kind=>(KINDS as readonly unknown[]).includes(x);
 function readLessons(x:unknown):Lessons{
  const out:Lessons={};if(!x||typeof x!=='object')return out;
- for(const k of KINDS){const l=(x as Record<string,unknown>)[k] as Partial<Lesson>|undefined;if(l&&fin(l.gives)&&fin(l.takes)&&l.gives>0&&l.takes>0)out[k]={gives:Math.min(3,l.gives),takes:Math.min(3,l.takes)};}
+ for(const k of KINDS){const l=(x as Record<string,unknown>)[k] as Partial<Lesson>|undefined;if(l&&fin(l.gives)&&fin(l.takes)&&l.gives>0&&l.takes>0)out[k]={gives:Math.min(3,l.gives),takes:Math.min(3,l.takes),...(fin(l.tries)&&l.tries>0?{tries:Math.min(1e6,Math.floor(l.tries))}:{})};}
  return out;
 }
 function readAhead(x:unknown):AheadMemory|undefined{

@@ -1,3 +1,4 @@
+import {roomForMore} from './mind/ahead';
 import {facePlaces} from './rockFace';
 import {mayLeave,spares} from './autoWorth';
 import {entryMastery,skillAptitude,type SkillId} from './skills';
@@ -137,6 +138,7 @@ export function reserveSeconds(g: Game, team = 0) {
 }
 /** Could the stores keep this people, and so many more, through a third of a year? Growing children count for the adults they will be. */
 export function canFeedMore(g:Game,team:number,more:number,share=.4):boolean{
+ if(!roomForMore(g,team))return false;
   let mouths=0,young=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&!u.prisoner){mouths++;if(isDependent(g,u))young++;}
   return reserveSeconds(g,team)*mouths/Math.max(1,mouths+more+young*.5)>=yearSecondsOf(g.state)*share;
 }

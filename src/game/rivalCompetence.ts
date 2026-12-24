@@ -19,8 +19,9 @@ export type RivalHerdRecord={goat:number;sheep:number;/** pigs, tamed from wild 
 export type CompetenceState={version:1;profiles:Record<string,CompetenceProfile>;pressure?:ConquestPressure[];annexed?:AnnexRecord[];nextReview?:Record<string,number>;/** per-rival time of the next birth attempt (rivalGrowth.ts) */nextBirth?:Record<string,number>;/** per-rival herd bookkeeping (rivalHerding.ts) */herds?:Record<string,RivalHerdRecord>};
 export const COMPETENCE_RULES={version:1,strongFrom:.6,dominantFrom:.78,/** chance a world with no strong rival has one promoted from its best */guaranteeChance:.9,annexedCap:16,pressureCap:8} as const;
 
-/** Ability bands for the base draw, with weights. Within a band the base is uniform. */
-const BANDS:readonly (readonly [lo:number,hi:number,weight:number])[]=[[.08,.28,.2],[.28,.45,.28],[.45,.60,.27],[.60,.76,.17],[.78,.92,.08]];
+/** Ability bands for the base draw, with weights. Within a band the base is uniform. The usual people is a little better than middling; one in ten is hopeless and one in ten brilliant.
+ * In worlds with the shared Auto nobody works or multiplies faster for it (difficulty.ts): ability is how far a people looks ahead, how well it judges, and how soon it learns (mind/ahead.ts, strategy/brain.ts). */
+const BANDS:readonly (readonly [lo:number,hi:number,weight:number])[]=[[.08,.28,.1],[.28,.45,.16],[.45,.62,.37],[.62,.78,.27],[.8,.94,.1]];
 const WEIGHTS:Record<CompetenceAxis,number>={economy:.3,growth:.2,military:.25,expansion:.15,diplomacy:.1};
 const r2=(x:number)=>Math.round(x*100)/100;
 export const overallOf=(p:CompetenceProfile)=>r2(COMPETENCE_AXES.reduce((s,a)=>s+p[a]*WEIGHTS[a],0));

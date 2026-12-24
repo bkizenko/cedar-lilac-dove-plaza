@@ -23,12 +23,13 @@ import {REAPING} from '../cerealProcessing';
 import {rulerOf} from '../rulersRuntime';
 import {governanceOf} from '../governance';
 import {campaignsAgainst} from '../rivalInvasion';
-import {clamp01} from '../rulerCore';
-import {believe,done as finished,foresee,imagine,learn,type Foresight,type Judged,type Kind,type Lessons,type Regard,type Village,type Work} from './foresight';
+import {clamp01,hash32,makeRng} from '../rulerCore';
+import {abilityOf} from '../strategy/brain';
+import {KINDS,believe,done as finished,foresee,imagine,learn,type Foresight,type Judged,type Kind,type Lessons,type Regard,type Village,type Work} from './foresight';
 import type {Temperament} from './core';
 import type {AheadMemory,MindTeam,RingPlan} from './state';
 
-export const AHEAD={/** hand-seconds for a log and a stone brought in from about 30 m: felling, cutting up, the way home (measured over 32 watched worlds) */log:12,rock:9,/** seconds between raids on an exposed town in an ordinary land */raidEvery:600,/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
+export const AHEAD={/** hand-seconds for a log and a stone brought in from about 30 m: felling, cutting up, the way home (measured over 32 watched worlds) */log:12,rock:9,/** hand-seconds of sowing and care for a plot of field in a year (measured likewise) */till:120,/** seconds between raids on an exposed town in an ordinary land */raidEvery:600,/** metres round the hall that count as near home */near:75,/** a season's meals a people counts on finding wild although it has seen none of it standing */wildUnseen:6,/** a work in hand this many times longer than thought is given up as a bad reckoning */patience:3,/** seasons after which what came of a work is weighed */weigh:2} as const;
 /** Which kind of good each building does. A type that is not listed is left to the planner that asked for it. */
 export const KIND_OF:Partial<Record<BldType,Kind>>={hut:'home',house:'home',warehouse:'store',smokehouse:'smoke',hearth:'fire',grindingStone:'mill',oven:'mill',watermill:'mill',windmill:'mill',quarry:'quarry',tailor:'clothes',watchtower:'tower',pen:'pasture',henhouse:'pasture',workshop:'learn',palisade:'wall',stonewall:'wall',gate:'wall',well:'water'};
 type RingLeft={closed:number;wood:number;stone:number;sites:number;total:number;left:number};
@@ -38,7 +39,7 @@ const thoughts=new WeakMap<object,Map<number,Thought>>();
 /** The last look ahead of this people, while it is fresh. Null where the mind does not run, and before the first look. */
 export function foresightOf(g:Game,team:number):Thought|null{
  if(g.state.mind?.version!==1||!sharedAuto(g,team))return null;const t=thoughts.get(g.state)?.get(team);
- return t&&t.at<=g.state.time&&g.state.time-t.at<=60?t:null;
+ return t&&t.at<=g.state.time&&g.state.time-t.at<=130?t:null;
 }
 /** The people's sketch of itself, from its own stores, its own hands and ground it has seen. */
 export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLeft|null,danger:number,field:{area:number;perPlot:number;grain?:number}):Village{
@@ -56,7 +57,7 @@ export function sketchOf(g:Game,team:number,hall:{x:number;z:number},ring:RingLe
  const host=campaignsAgainst(g,team).reduce((n,c)=>Math.max(n,c.armyIds.length||6),0),water=t.survival;
  return{phase:cal.phase,left:Math.max(.05,1-(s.time%S)/S),season:S,mouths,hands:Math.max(1,hands),ready:L.reserve/S*mouths,raw:L.raw/S*mouths,fires:slots*S*.62*4/WORTH.mealWork/meal,
   wood:t.wood||0,stone:t.stone||0,log:AHEAD.log*far(woodFar,wood),rock:AHEAD.rock*far(stoneFar,stone),woodNear:wood,stoneNear:stone,fuel:SURVIVAL_RULES.woodPerPersonColdSecond*S*.3,
-  plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,keeps:Math.max(1,Math.min(3,S*.0067)),reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2),
+  plots:field.area,yield:field.perPlot/meal,grain:field.grain??1,till:AHEAD.till,reap:REAPING.secondsPerFood*meal*.62,room:t.cultivated?.length?Math.min((t.seeds||0)/Math.max(1,buildingCost('farm',g,team).seeds||1),hands):0,wild,wildMost:Math.max(AHEAD.wildUnseen,berries/meal*.5+L.foodHands*wild*1.2),
   beds:g.popCap(team),dressed:s.survivalVersion===1?clamp01(1-Math.max(0,bare-readyGarments(g,team))/Math.max(1,people.length)):1,keep:cap/meal,rot:Math.min(.5,rot),open:Math.min(.8,rot*3+.05),
   tools:clamp01(tools/Math.max(1,hands)),wear:.05,ring:ring?.closed??0,arms:Math.max(armed,0)+weaponStockTotal(g,team),towers,
   raids:pressure<=0?0:Math.min(2,S*pressure/AHEAD.raidEvery*(danger>=1?1:danger>=.5?.8:danger>=.4?.5:danger>=.3?.35:.15)),band:Math.max(host,3+pressure*mouths*.14),
@@ -95,6 +96,17 @@ export function regardOf(g:Game,team:number,m:Temperament):Regard{
  const trade=gov==='merchantRepublic'||gov==='oligarchy'?.25:0,sword=gov==='monarchy'||gov==='feudalKingdom'||gov==='aristocracy'||gov==='chiefdom'?.15:0;
  return{patience:Math.min(.97,.84+.06*m.caution+.07*x('prudence')),fear:Math.max(.5,.6+.5*m.caution+.35*(1-x('boldness'))+sword),grow:.7+.35*m.industry+.3*x('pride'),thrift:.65+.6*m.industry+trade,care:.7+.3*x('generosity')+.4*common,reach:.4+.9*m.curiosity+.3*m.pride-.2*x('tradition')};
 }
+/* ---------- competence ---------- */
+/** 0 a fool .. 1 a master: the people's own ability and its ruler's together, so a new ruler can raise a people or ruin it. The player's Auto is a good steward. */
+export function witOf(g:Game,team:number):number{return team===0?.85:clamp01(.64+(abilityOf(g,team)-.52)*1.7);}
+/** The poor see two or three seasons and lose the thread; the good see two years and finish what they hold. */
+export const witsOf=(w:number)=>({seasons:3+Math.round(6*w),deep:w<.35?2:w<.6?3:4,hold:1+.16*w});
+/** Everybody misjudges some kinds of work, fools badly. It is a belief, held until the work has been tried a few times. */
+export function misjudge(seed:number,team:number,ruler:string,wit:number,l:Lessons,own:Lessons):Lessons{
+ const out:Lessons={...l},blur=.75*Math.pow(1-wit,1.3);
+ for(const k of KINDS){const r=makeRng(hash32('misjudge',seed,team,ruler,k)),n=()=>(r()+r()+r()-1.5)*1.6,a=n(),b=n(),s=blur/(1+(own[k]?.tries??0)),base=l[k]??{gives:1,takes:1};out[k]={gives:base.gives*Math.exp(a*s),takes:base.takes*Math.exp(b*s*.7)};}
+ return out;
+}
 /* ---------- learning ---------- */
 const amount=(g:Game,team:number,k:Kind,v:Village)=>k==='wall'?v.ring:k==='arms'?v.arms:k==='tools'?v.tools*v.hands:k==='clothes'?v.dressed*v.mouths:k==='field'?v.plots:k==='haul'?-v.carry:g.state.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&KIND_OF[b.type]===k&&g.finished(b)?1:0),0);
 /** What the work is expected to move, and can be seen to move: mouths, or the store of food. */
@@ -121,9 +133,11 @@ function remember(g:Game,team:number,ts:MindTeam,v:Village,ruler:string|undefine
 export type RingFacts={plan:RingPlan;closed:number;total:number;left:number;gatesLeft:number}|null;
 export function lookAhead(g:Game,team:number,ts:MindTeam,at:{hall:{x:number;z:number};ring:RingFacts;danger:number;field:{area:number;perPlot:number;grain?:number};temper:Temperament}):Thought|null{
  if(g.state.mind?.version!==1||!sharedAuto(g,team)||g.state.ended)return null;
+ // a slack ruler looks up from the table now and then; a sharp one at every review
+ const wit=witOf(g,team),last=thoughts.get(g.state)?.get(team);if(last&&g.state.time>=last.at&&g.state.time-last.at<90*Math.pow(1-wit,1.5))return last;
  const r=at.ring,ring:RingLeft|null=r?{closed:r.closed,total:r.total,sites:0,left:r.left,wood:Math.max(0,r.left-r.gatesLeft)*(buildingCost('palisade',g,team).wood||0)+r.gatesLeft*(buildingCost('gate',g,team).wood||0),stone:r.gatesLeft*(buildingCost('gate',g,team).stone||0)}:null;
  const v=sketchOf(g,team,at.hall,ring,at.danger,at.field),works=worksOf(g,team,v,ring),ruler=rulerOf(g,team)?.ruler?.id,m=remember(g,team,ts,v,ruler);
- const f=foresee(v,works,regardOf(g,team,at.temper),believe(m.people,m.ruler?.lessons??{}),m.held?.kind),first=f.plan[0];
+ const f=foresee(v,works,regardOf(g,team,at.temper),misjudge(g.state.seed,team,ruler??'',wit,believe(m.people,m.ruler?.lessons??{}),m.ruler?.lessons??{}),m.held?.kind,witsOf(wit)),first=f.plan[0];
  if(first&&m.held?.kind!==first.work.kind){const w=first.work,crew=Math.max(1,Math.min(4,v.hands*.25))*LOOK_DAY;m.held={kind:w.kind,since:g.state.time,from:amount(g,team,w.kind,v),size:KIND_OF[w.as as BldType]&&w.kind!=='wall'?1:w.size,adds:w.size,est:Math.max(45,(Math.max(0,w.wood-v.wood)*v.log+Math.max(0,w.stone-v.stone)*v.rock+w.toil)/crew)};}
  const x:Thought={...f,at:g.state.time,seen:{v,works},line:first?sayWhy(first,v,r):f.idle.seasons[0].idle>.2?'Our people are fed, housed and safe for the years we can see. Hands are free':'Everyone is needed at the food'};
  let all=thoughts.get(g.state);if(!all)thoughts.set(g.state,all=new Map());all.set(team,x);return x;

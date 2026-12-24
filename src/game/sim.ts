@@ -2126,7 +2126,7 @@ export class Game {
     // AUTO6: real construction is building practice (before, only a once-a-day sample counted, so the best builder sat at 11% for 3400 s and timber frame never unlocked)
     if(sharedAuto(this,u.team))recordPractice(this,u,'building',dt*(practiceBuilder(this,undefined,u.team)===u?PRACTICE_BUILDER_RULES.learnRate:1));
     const need = b.type==='trench'?excavationWorkNeed(this,b):waterWorksLabour(this,b)??(b.bridge?bridgeWorkSeconds(b.bridge):towerBuildWorkSeconds(b,BUILD_TIME[b.type] || 16)*plotArea(b))+(b.site?.extraWork||0)+aisleLabour(b);
-    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
+    b.build = Math.min(1, b.build + dt * predisposition(u).strength * (u.team>0&&!sharedAuto(this,u.team)?rivalMultipliers(this,u.team).econ:1) * nailPace(this,b) / need);
     b.hp = Math.max(b.hp, Math.floor(b.maxHp * (0.14 + 0.86 * b.build)));
     if (u.team === 0 && Math.random() < 0.08) this.onSfx("hammer");
     if (b.build >= 1) {

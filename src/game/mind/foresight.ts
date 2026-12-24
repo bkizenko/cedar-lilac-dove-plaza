@@ -12,7 +12,7 @@ export type Village={/** 0 spring .. 3 winter, the season under way */phase:numb
  mouths:number;hands:number;/** season-meals */ready:number;raw:number;/** raw food the fires turn into meals in a season */fires:number;
  wood:number;stone:number;/** hand-seconds to bring in one */log:number;rock:number;/** known timber and rock near home; when it is gone the way is three times as long */woodNear:number;stoneNear:number;
  /** logs a person burns in a mild season; twice that in winter */fuel:number;
- plots:number;/** season-meals a plot brings at harvest */yield:number;/** share of the crop that is grain and wants a fire; roots and pulses are eaten as they are */grain:number;/** plots one hand keeps */keeps:number;/** hand-seconds to reap and carry in a season-meal */reap:number;/** ground and seed for this many more */room:number;/** season-meals one hand gathers wild in a season, and what the wild gives all together */wild:number;wildMost:number;
+ plots:number;/** season-meals a plot brings at harvest */yield:number;/** share of the crop that is grain and wants a fire; roots and pulses are eaten as they are */grain:number;/** hand-seconds of sowing and care a plot takes in a year */till:number;/** 0..1 how well the standing crop was kept so far */kept?:number;/** hand-seconds to reap and carry in a season-meal */reap:number;/** ground and seed for this many more */room:number;/** season-meals one hand gathers wild in a season, and what the wild gives all together */wild:number;wildMost:number;
  beds:number;/** 0..1 of the people with a coat */dressed:number;/** season-meals kept out of the wet, and the share lost in a season under a roof and in the open */keep:number;rot:number;open:number;
  /** 0..1 of the hands with a good tool */tools:number;/** 0..1 */wear:number;/** 0..1 closed share of the wall */ring:number;arms:number;towers:number;/** raids to be expected in a season, and men in one */raids:number;band:number;
  /** what cold and hunger do here, 1 ordinary */harm:number;/** children raised in a season, share of the people, when there is bread and a bed */births:number;/** work that everything done here is worth more by */skill:number;/** share of the working day lost to carrying */carry:number;herd:number;/** 0..1 thirst: people short of clean water */dry:number;towns:number};
@@ -21,7 +21,7 @@ export type Work={kind:Kind;/** how much of it one round of this work brings: pl
 export type Regard={/** how much a season later still counts, .8 .. .97 */patience:number;/** the harm of a raid, in its own eyes */fear:number;/** what one more mouth is worth beside the well-being of those there are */grow:number;/** stores, tools and buildings left at the end */thrift:number;/** the worst off count more than the rest */care:number;/** knowing more, standing higher */reach:number};
 export const PLAIN_REGARD:Regard={patience:.9,fear:1,grow:1,thrift:1,care:1,reach:1};
 /** What was learned: 1 is as first believed. `gives` scales the good a kind of work does, `takes` the hands it asks. */
-export type Lesson={gives:number;takes:number};export type Lessons=Partial<Record<Kind,Lesson>>;
+export type Lesson={gives:number;takes:number;/** how often it was put to the test */tries?:number};export type Lessons=Partial<Record<Kind,Lesson>>;
 export const LOOK={seasons:8,/** share of a season a grown person works */day:.62,/** hand-seconds at the fire for a season-meal, set by the caller through `fires` */cook:.1,/** plans are followed this deep */deep:4,/** a work must better the years ahead by this share of one person's well-being a season to be begun at all */least:.02,/** what is in hand is kept unless another is better by this much */hold:1.12} as const;
 
 const clamp=(x:number,a=0,b=1)=>x<a?a:x>b?b:x;
@@ -72,26 +72,30 @@ export function imagine(from:Village,plan:readonly Work[],r:Regard=PLAIN_REGARD,
   const fetchStone=(n:number)=>{const cost=rock(n),k=cost>free?free/Math.max(1e-6,cost):1;free-=cost*k;v.stoneNear=Math.max(0,v.stoneNear-n*k);v.stone+=n*k;};
   // the fire comes first in winter
   const burn=v.mouths*v.fuel*(winter?2:phase===2?1.3:1)*span;if(v.wood<burn)fetchWood(burn-v.wood);const warm=burn>0?clamp(v.wood/burn):1;v.wood=Math.max(0,v.wood-burn);const fuel=1-free/all;
-  // bread: the standing fields first, then as much wild food as is wanted until the next harvest
-  const eat=v.mouths*span,toHarvest=phase<=2?2-phase:6-phase,crop=v.plots*v.yield;let tended=0;
-  if(!winter&&v.plots>0){const need=v.plots/Math.max(.1,v.keeps)*each/3*1.4,k=Math.min(need,free*.8);tended=need>0?k/need:1;free-=k;}
-  const ahead=v.mouths*(toHarvest+(phase===2?0:.35))-(phase<2?crop*.75:0),have=v.ready+v.raw,want=Math.max(0,eat+Math.min(v.mouths*3.5,Math.max(v.mouths*.5,ahead))-have);
-  const perHand=v.wild*(winter?.45:phase===2?1.15:1)*span,most=v.wildMost*(winter?.4:1)*span,wildHands=Math.min(free/each*.95,want/Math.max(.01,perHand),most/Math.max(.01,perHand));
-  v.raw+=wildHands*perHand*.5;v.ready+=wildHands*perHand*.5+v.herd*span;free-=wildHands*each;
-  if(phase===2){const ripe=crop*(s?1:.6)*clamp(.35+.65*tended),in_=Math.min(ripe,free*.8/Math.max(1e-6,v.reap));free-=in_*v.reap; // what is not cut before winter is lost
-  v.raw+=in_*v.grain;v.ready+=in_*(1-v.grain);}
-  const cooked=Math.min(v.raw,v.fires*span,(free/Math.max(1e-6,each))/LOOK.cook);v.raw-=cooked;v.ready+=cooked;free-=cooked*LOOK.cook*each;
-  const food=1-free/all-fuel;
-  // the works, one after another: timber, rock, then the building
-  const before=free;let finished=0;
+  // bread: what must be eaten this season is found first, then the standing fields are kept, then as much wild food as is wanted until the next harvest
+  const eat=v.mouths*span,toHarvest=phase<=2?2-phase:6-phase,crop=v.plots*v.yield,perHand=Math.max(.01,v.wild*(winter?.45:phase===2?1.15:1)*span);let most=v.wildMost*(winter?.4:1)*span;
+  const gather=(n:number)=>{const k=Math.min(n,most,Math.max(0,free)/each*perHand);if(k<=0)return;most-=k;free-=k/perHand*each;v.raw+=k*.5;v.ready+=k*.5;};
+  v.ready+=v.herd*span;
+  if(phase===2){const ripe=crop*(s?1:.6)*clamp(.35+.65*(v.kept??.9)),in_=Math.min(ripe,free*.8/Math.max(1e-6,v.reap));free-=in_*v.reap;v.raw+=in_*v.grain;v.ready+=in_*(1-v.grain);} // nothing feeds a hand better than reaping, and what is not cut before winter is lost
+  gather(eat-v.ready-Math.min(v.raw,v.fires*span));
+  if(phase<2&&v.plots>0){const need=v.plots*v.till*.5*(s?1:span),k=Math.min(need,free*.8),part=need>0?k/need:1;v.kept=phase===0?part:((v.kept??.9)+part)/2;free-=k;}
+  // the works, one after another: timber, rock, then the building. `share` of the hands still free goes to them before more food than this season's is laid in, the rest after
+  let finished=0,worked=0;
+  const build=(share:number)=>{const back=free*(1-share),was=free-back;free=was;
   while(at<jobs.length&&free>1e-6){const j=jobs[at];
-   if(j.wood>0){const n=Math.min(j.wood,v.wood);v.wood-=n;j.wood-=n;if(j.wood>1e-6){fetchWood(j.wood);const m=Math.min(j.wood,v.wood);v.wood-=m;j.wood-=m;}}
-   if(j.stone>0){const n=Math.min(j.stone,v.stone);v.stone-=n;j.stone-=n;if(j.stone>1e-6){fetchStone(j.stone);const m=Math.min(j.stone,v.stone);v.stone-=m;j.stone-=m;}}
-   if(j.wood>1e-6||j.stone>1e-6)break;
-   const k=Math.min(j.toil,free);j.toil-=k;free-=k;if(j.toil>1e-6)break;
-   done(v,j.w,learned[j.w.kind]?.gives??1);when[at]=s;at++;finished++;
-  }
-  const work=(before-free)/all;
+    if(j.wood>0){const n=Math.min(j.wood,v.wood);v.wood-=n;j.wood-=n;if(j.wood>1e-6){fetchWood(j.wood);const m=Math.min(j.wood,v.wood);v.wood-=m;j.wood-=m;}}
+    if(j.stone>0){const n=Math.min(j.stone,v.stone);v.stone-=n;j.stone-=n;if(j.stone>1e-6){fetchStone(j.stone);const m=Math.min(j.stone,v.stone);v.stone-=m;j.stone-=m;}}
+    if(j.wood>1e-6||j.stone>1e-6)break;
+    const k=Math.min(j.toil,free);j.toil-=k;free-=k;if(j.toil>1e-6)break;
+    done(v,j.w,learned[j.w.kind]?.gives??1);when[at]=s;at++;finished++;
+   }
+   worked+=was-free;free+=back;};
+  build(.4);
+  const ahead=v.mouths*(toHarvest+(phase===2?0:.35))-(phase<2?crop*.75:0);gather(eat+Math.min(v.mouths*3.5,Math.max(v.mouths*.5,ahead))-v.ready-v.raw);
+  const cooked=Math.min(v.raw,v.fires*span,(free/Math.max(1e-6,each))/LOOK.cook);v.raw-=cooked;v.ready+=cooked;free-=cooked*LOOK.cook*each;
+  const food=1-free/all-fuel-worked/all;
+  build(1);
+  const work=worked/all;
   // hands with nothing better to do lay in some timber and rock
   if(free>1e-6){const n=Math.min(Math.max(0,v.mouths*6-v.wood),free*.5/v.log);if(n>0)fetchWood(n);const m=Math.min(Math.max(0,v.mouths*3-v.stone),free*.4/v.rock);if(m>0)fetchStone(m);}
   // eating, rot, cold, raids
@@ -128,15 +132,18 @@ export function reasonFor(without:Future,withIt:Future):{for:Judged['for'];soon:
   if(kept>.05&&kept>hands)best={k:'stores',v:kept,s:0};else if(hands>.05)best={k:'hands',v:hands,s:0};}
  return{for:best.k,soon:best.s};
 }
+/** How good the reckoning is: seasons looked ahead, works weighed after one another, and how firmly the work in hand is held to. */
+export type Wits={seasons:number;deep:number;hold:number};
+export const GOOD_WITS:Wits={seasons:LOOK.seasons,deep:LOOK.deep,hold:LOOK.hold};
 /** Look ahead and settle on what to do, in order. `held` is the kind in hand: it is kept unless something else is clearly better. */
-export function foresee(v:Village,works:readonly Work[],r:Regard=PLAIN_REGARD,learned:Lessons={},held?:Kind):Foresight{
- const idle=imagine(v,[],r,learned),open=works.filter(w=>!w.shut),worth:Judged[]=[],plan:Judged[]=[];let base=idle,chosen:Work[]=[];
- for(let depth=0;depth<LOOK.deep;depth++){
+export function foresee(v:Village,works:readonly Work[],r:Regard=PLAIN_REGARD,learned:Lessons={},held?:Kind,wits:Wits=GOOD_WITS):Foresight{
+ const idle=imagine(v,[],r,learned,wits.seasons),open=works.filter(w=>!w.shut),worth:Judged[]=[],plan:Judged[]=[];let base=idle,chosen:Work[]=[];
+ for(let depth=0;depth<wits.deep;depth++){
   let best:{w:Work;f:Future;gain:number}|null=null,top=-Infinity;
   for(const w of open){if(chosen.includes(w))continue;
-   const f=imagine(v,[...chosen,w],r,learned),gain=f.score-base.score;
+   const f=imagine(v,[...chosen,w],r,learned,wits.seasons),gain=f.score-base.score;
    if(!depth)worth.push({work:w,gain,...reasonFor(base,f),done:f.when[0]});
-   const pull=gain*(gain>0&&!depth&&(w.begun||w.kind===held)?LOOK.hold:1);
+   const pull=gain*(gain>0&&!depth&&(w.begun||w.kind===held)?wits.hold:1);
    if(pull>top){top=pull;best={w,f,gain};}
   }
   if(!best||best.gain<LOOK.least)break;
@@ -146,8 +153,8 @@ export function foresee(v:Village,works:readonly Work[],r:Regard=PLAIN_REGARD,le
 }
 /** What came of it against what was expected: a lesson moves toward the truth, a third of the way each time. */
 export function learn(old:Lesson|undefined,seen:Partial<Lesson>,share=.34):Lesson{
- const o=old??{gives:1,takes:1},to=(a:number,b:number|undefined)=>b===undefined||!Number.isFinite(b)?a:Math.max(.25,Math.min(3,a+(b-a)*share));
- return{gives:Math.min(1.75,to(o.gives,seen.gives===undefined?undefined:o.gives*seen.gives)),takes:to(o.takes,seen.takes===undefined?undefined:o.takes*seen.takes)};
+ const o:Lesson=old??{gives:1,takes:1},to=(a:number,b:number|undefined)=>b===undefined||!Number.isFinite(b)?a:Math.max(.25,Math.min(3,a+(b-a)*share));
+ return{tries:(o.tries??0)+1,gives:Math.min(1.75,to(o.gives,seen.gives===undefined?undefined:o.gives*seen.gives)),takes:to(o.takes,seen.takes===undefined?undefined:o.takes*seen.takes)};
 }
 /** What a people remembers and what its ruler has lived through, together. */
 export function believe(people:Lessons,ruler:Lessons):Lessons{
