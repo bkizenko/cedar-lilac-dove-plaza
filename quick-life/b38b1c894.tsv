@@ -1,0 +1,281 @@
+typecheck	FAILED
+typecheck	src/game/commerce/worth.ts(74,118): error TS18048: 'u.maturesAt' is possibly 'undefined'.
+trade-market.test.mjs	ok	# pass 5
+trade-haggle.test.mjs	ok	# pass 1
+commerce.test.mjs	FAILED
+commerce.test.mjs	not ok 3 - the more two peoples trade the better it gets for both, and war ends it
+commerce.test.mjs	  ---
+commerce.test.mjs	  duration_ms: 884.436428
+commerce.test.mjs	  type: 'test'
+commerce.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/commerce.test.mjs:36:1'
+commerce.test.mjs	  failureType: 'testCodeFailure'
+commerce.test.mjs	  error: |-
+commerce.test.mjs	    The expression evaluated to a falsy value:
+commerce.test.mjs	    
+commerce.test.mjs	      assert.ok(before)
+commerce.test.mjs	    
+commerce.test.mjs	  code: 'ERR_ASSERTION'
+commerce.test.mjs	  name: 'AssertionError'
+commerce.test.mjs	  expected: true
+commerce.test.mjs	  operator: '=='
+commerce.test.mjs	--
+commerce.test.mjs	not ok 7 - worked food is asked for by name and comes as what it is
+commerce.test.mjs	  ---
+commerce.test.mjs	  duration_ms: 1443.68125
+commerce.test.mjs	  type: 'test'
+commerce.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/commerce.test.mjs:65:1'
+commerce.test.mjs	  failureType: 'testCodeFailure'
+commerce.test.mjs	  error: |-
+commerce.test.mjs	    Got unwanted exception.
+commerce.test.mjs	    Actual message: "Save is damaged or incompatible (validObservedSettlements). The current village was not changed."
+commerce.test.mjs	  code: 'ERR_ASSERTION'
+commerce.test.mjs	  name: 'AssertionError'
+commerce.test.mjs	  actual:
+commerce.test.mjs	  error: 'Save is damaged or incompatible (validObservedSettlements). The current village was not changed.'
+commerce.test.mjs	  stack: |-
+commerce.test.mjs	    fail (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/persistence.ts:271:9)
+trade-player.test.mjs	FAILED
+trade-player.test.mjs	not ok 1 - the player offers a chosen amount of what it holds to a located village; partner answers from its own need; goods move physically and are conserved
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 4034.197165
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:36:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    conserved end to end
+trade-player.test.mjs	    + actual - expected
+trade-player.test.mjs	    ... Skipped lines
+trade-player.test.mjs	    
+trade-player.test.mjs	      {
+trade-player.test.mjs	        antlerPick: 0,
+trade-player.test.mjs	        arcLamp: 0,
+trade-player.test.mjs	        basket: 0,
+trade-player.test.mjs	--
+trade-player.test.mjs	not ok 4 - owned typed proposal and pure read model expose known terms without paying remotely or disclosing partner stores
+trade-player.test.mjs	  ---
+trade-player.test.mjs	  duration_ms: 1554.110385
+trade-player.test.mjs	  type: 'test'
+trade-player.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-player.test.mjs:67:1'
+trade-player.test.mjs	  failureType: 'testCodeFailure'
+trade-player.test.mjs	  error: |-
+trade-player.test.mjs	    Expected values to be strictly equal:
+trade-player.test.mjs	    
+trade-player.test.mjs	    true !== false
+trade-player.test.mjs	    
+trade-player.test.mjs	  code: 'ERR_ASSERTION'
+trade-player.test.mjs	  name: 'AssertionError'
+trade-player.test.mjs	  expected: false
+trade-player.test.mjs	  actual: true
+trade-items.test.mjs	FAILED
+trade-items.test.mjs	not ok 1 - bulk goods travel in the carrier's own itemCargo, are paid physically and conserved through save/reload
+trade-items.test.mjs	  ---
+trade-items.test.mjs	  duration_ms: 4212.492018
+trade-items.test.mjs	  type: 'test'
+trade-items.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-items.test.mjs:34:1'
+trade-items.test.mjs	  failureType: 'testCodeFailure'
+trade-items.test.mjs	  error: |-
+trade-items.test.mjs	    Expected values to be strictly equal:
+trade-items.test.mjs	    
+trade-items.test.mjs	    280 !== 320
+trade-items.test.mjs	    
+trade-items.test.mjs	  code: 'ERR_ASSERTION'
+trade-items.test.mjs	  name: 'AssertionError'
+trade-items.test.mjs	  expected: 320
+trade-items.test.mjs	  actual: 280
+trade-food.test.mjs	ok	# pass 4
+trade-reservations.test.mjs	FAILED
+trade-reservations.test.mjs	not ok 4 - selected armed citizens can carry a contract without automatic routes taking stationed guards
+trade-reservations.test.mjs	  ---
+trade-reservations.test.mjs	  duration_ms: 2147.257841
+trade-reservations.test.mjs	  type: 'test'
+trade-reservations.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-reservations.test.mjs:54:2'
+trade-reservations.test.mjs	  failureType: 'testCodeFailure'
+trade-reservations.test.mjs	  error: |-
+trade-reservations.test.mjs	    Expected values to be strictly equal:
+trade-reservations.test.mjs	    
+trade-reservations.test.mjs	    'food' !== 'wood'
+trade-reservations.test.mjs	    
+trade-reservations.test.mjs	  code: 'ERR_ASSERTION'
+trade-reservations.test.mjs	  name: 'AssertionError'
+trade-reservations.test.mjs	  expected: 'wood'
+trade-reservations.test.mjs	  actual: 'food'
+trade-answer-blocker.test.mjs	ok	# pass 3
+trade-loading.test.mjs	FAILED
+trade-loading.test.mjs	not ok 7 - physical food payment reaches the seller as the same mixed lots and the purchased goods return home
+trade-loading.test.mjs	  ---
+trade-loading.test.mjs	  duration_ms: 1969.828747
+trade-loading.test.mjs	  type: 'test'
+trade-loading.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-loading.test.mjs:27:1'
+trade-loading.test.mjs	  failureType: 'testCodeFailure'
+trade-loading.test.mjs	  error: |-
+trade-loading.test.mjs	    Expected values to be strictly equal:
+trade-loading.test.mjs	    
+trade-loading.test.mjs	    undefined !== 15
+trade-loading.test.mjs	    
+trade-loading.test.mjs	  code: 'ERR_ASSERTION'
+trade-loading.test.mjs	  name: 'AssertionError'
+trade-loading.test.mjs	  expected: 15
+trade-loading.test.mjs	  operator: 'strictEqual'
+trade-needs.test.mjs	FAILED
+trade-needs.test.mjs	not ok 2 - acceptance reserves both sides; carriers physically load, walk, are paid, carry home; receipts for load/pay/deliver; exact conservation with save/reload at every phase
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 3058.755629
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:42:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    conserved at outbound
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 7 - a carrier killed on the road: its cargo drops as a recoverable parcel, the partner payment is refunded, the offer fails, and the sums still balance
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 1201.462846
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:98:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    stocks + parcels + refunds account for every unit
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-needs.test.mjs	        antlerPick: 0,
+trade-needs.test.mjs	        arcLamp: 0,
+trade-needs.test.mjs	        basket: 0,
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 9 - markets measurably change trade frequency and price spread (read from market buildings only)
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2284.605331
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:119:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: 'markets increase proposals/hour: 0 -> 0'
+trade-needs.test.mjs	  code: 'ERR_ASSERTION'
+trade-needs.test.mjs	  name: 'AssertionError'
+trade-needs.test.mjs	  expected: true
+trade-needs.test.mjs	  actual: false
+trade-needs.test.mjs	  operator: '=='
+trade-needs.test.mjs	  stack: |-
+trade-needs.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:125:42)
+trade-needs.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+trade-needs.test.mjs	--
+trade-needs.test.mjs	not ok 11 - end to end through Game.step: two societies with complementary needs trade on their own review cycle, NPC to NPC, with conservation and receipts
+trade-needs.test.mjs	  ---
+trade-needs.test.mjs	  duration_ms: 2804.560537
+trade-needs.test.mjs	  type: 'test'
+trade-needs.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-needs.test.mjs:140:1'
+trade-needs.test.mjs	  failureType: 'testCodeFailure'
+trade-needs.test.mjs	  error: |-
+trade-needs.test.mjs	    Expected values to be strictly deep-equal:
+trade-needs.test.mjs	    + actual - expected
+trade-needs.test.mjs	    ... Skipped lines
+trade-needs.test.mjs	    
+trade-needs.test.mjs	      {
+trade-intel.test.mjs	FAILED
+trade-intel.test.mjs	not ok 1 - real roundtrip carries dated needs home and conserved cargo, then guides another dispatch
+trade-intel.test.mjs	  ---
+trade-intel.test.mjs	  duration_ms: 3352.284991
+trade-intel.test.mjs	  type: 'test'
+trade-intel.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-intel.test.mjs:9:1'
+trade-intel.test.mjs	  failureType: 'testCodeFailure'
+trade-intel.test.mjs	  error: |-
+trade-intel.test.mjs	    Expected values to be strictly equal:
+trade-intel.test.mjs	    
+trade-intel.test.mjs	    0 !== 20
+trade-intel.test.mjs	    
+trade-intel.test.mjs	  code: 'ERR_ASSERTION'
+trade-intel.test.mjs	  name: 'AssertionError'
+trade-intel.test.mjs	  expected: 20
+trade-intel.test.mjs	  actual: 0
+trade-intel.test.mjs	--
+trade-intel.test.mjs	not ok 7 - a physically returned glut refusal redirects later cargo to the observed food shortage
+trade-intel.test.mjs	  ---
+trade-intel.test.mjs	  duration_ms: 1707.816277
+trade-intel.test.mjs	  type: 'test'
+trade-intel.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/trade-intel.test.mjs:15:1'
+trade-intel.test.mjs	  failureType: 'testCodeFailure'
+trade-intel.test.mjs	  error: |-
+trade-intel.test.mjs	    Expected values to be strictly equal:
+trade-intel.test.mjs	    
+trade-intel.test.mjs	    null !== 'wood'
+trade-intel.test.mjs	    
+trade-intel.test.mjs	  code: 'ERR_ASSERTION'
+trade-intel.test.mjs	  name: 'AssertionError'
+trade-intel.test.mjs	  expected: 'wood'
+trade-intel.test.mjs	  actual: ~
+trade2-coins-ai.test.mjs	ok	# pass 4
+rival-barter.test.mjs	FAILED
+rival-barter.test.mjs	not ok 1 - a known rival receives a real offer, exchanges locally and the trader carries materials home
+rival-barter.test.mjs	  ---
+rival-barter.test.mjs	  duration_ms: 1952.91775
+rival-barter.test.mjs	  type: 'test'
+rival-barter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-barter.test.mjs:19:1'
+rival-barter.test.mjs	  failureType: 'testCodeFailure'
+rival-barter.test.mjs	  error: |-
+rival-barter.test.mjs	    Expected values to be strictly equal:
+rival-barter.test.mjs	    
+rival-barter.test.mjs	    null !== 'stone'
+rival-barter.test.mjs	    
+rival-barter.test.mjs	  code: 'ERR_ASSERTION'
+rival-barter.test.mjs	  name: 'AssertionError'
+rival-barter.test.mjs	  expected: 'stone'
+rival-barter.test.mjs	  actual: ~
+rival-barter.test.mjs	--
+rival-barter.test.mjs	not ok 4 - saved and interrupted rival shipments preserve ownership; forged destinations are rejected
+rival-barter.test.mjs	  ---
+rival-barter.test.mjs	  duration_ms: 2125.563878
+rival-barter.test.mjs	  type: 'test'
+rival-barter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-barter.test.mjs:34:1'
+rival-barter.test.mjs	  failureType: 'testCodeFailure'
+rival-barter.test.mjs	  error: |-
+rival-barter.test.mjs	    Expected values to be strictly equal:
+rival-barter.test.mjs	    
+rival-barter.test.mjs	    0 !== 32
+rival-barter.test.mjs	    
+rival-barter.test.mjs	  code: 'ERR_ASSERTION'
+rival-barter.test.mjs	  name: 'AssertionError'
+rival-barter.test.mjs	  expected: 32
+rival-barter.test.mjs	  actual: 0
+rival-barter.test.mjs	--
+rival-barter.test.mjs	not ok 9 - rivals choose a reachable canoe carrier when the first workers cannot cross the river
+rival-barter.test.mjs	  ---
+rival-barter.test.mjs	  duration_ms: 1035.414877
+rival-barter.test.mjs	  type: 'test'
+rival-barter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-barter.test.mjs:64:1'
+rival-barter.test.mjs	  failureType: 'testCodeFailure'
+rival-barter.test.mjs	  error: |-
+rival-barter.test.mjs	    Expected values to be strictly equal:
+rival-barter.test.mjs	    
+rival-barter.test.mjs	    false !== true
+rival-barter.test.mjs	    
+rival-barter.test.mjs	  code: 'ERR_ASSERTION'
+rival-barter.test.mjs	  name: 'AssertionError'
+rival-barter.test.mjs	  expected: true
+rival-barter.test.mjs	  actual: false
+rival-barter.test.mjs	--
+rival-barter.test.mjs	not ok 13 - a remembered refusal redirects the next shipment to another surplus and completes a real exchange
+rival-barter.test.mjs	  ---
+rival-barter.test.mjs	  duration_ms: 956.56938
+rival-barter.test.mjs	  type: 'test'
+rival-barter.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/rival-barter.test.mjs:105:1'
+rival-barter.test.mjs	  failureType: 'testCodeFailure'
+rival-barter.test.mjs	  error: |-
+rival-barter.test.mjs	    Expected values to be strictly equal:
+rival-barter.test.mjs	    
+rival-barter.test.mjs	    null !== 'food'
+rival-barter.test.mjs	    
+rival-barter.test.mjs	  code: 'ERR_ASSERTION'
+trade2-picker.test.mjs	ok	# pass 5
+trade2-containers.test.mjs	ok	# pass 6
+deals.test.mjs	ok	# pass 12
+player-trade-ui.test.mjs	ok	# pass 3
+trade-ui-coins.test.mjs	ok	# pass 4
+save2-trade-scrub.test.mjs	ok	# pass 2
+salt-uses.test.mjs	ok	# pass 14
+trade-needs-native-route.test.mjs	ok	# pass 1
