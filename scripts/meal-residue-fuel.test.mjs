@@ -18,10 +18,34 @@ test('native cook pays real chaff once, keeps paid progress across pause/reload,
  assert.equal(g.state.production.metrics.consumed.chaff,8);assert.equal(g.state.production.metrics.edibleFoodProduced,4);assert.equal(g.tribe(0).wood,0);assert.doesNotThrow(()=>decodeGame(structuredClone(encodeGame(g))));
 });
 test('native automatic grain meals use residue fuel even with Auto work off and no delivered logs',()=>{
- const {g}=fixture(),t=g.tribe(0);t.wood=0;t.food=16;t.foodLots={grain:16};Object.assign(t.items,{chaff:32});
- assert.equal(g.state.autoWorkEnabled,false);assert.equal(reviewAutomaticFoodProcessing(g,0),true);
- const jobs=g.state.production.projects;assert.ok(jobs.length>0);assert.ok(jobs.every(p=>p.recipe==='cookPorridge'));assert.equal(g.state.production.metrics.logsUsed,0);assert.equal(g.state.production.metrics.consumed.chaff,jobs.length*8);const id=jobs[0].id;
- finish(g,id);assert.ok(g.state.production.metrics.foodOutputsProduced.porridge>=4);assert.equal(g.state.autoWorkEnabled,false);
+ let {g}=fixture();
+ const t=g.tribe(0);
+ t.wood=0;
+ t.food=16;
+ t.foodLots={grain:16};
+ t.items.chaff=32;
+ const water=t.survival.waterLiters;
+ assert.equal(g.state.autoWorkEnabled,false);
+ assert.equal(reviewAutomaticFoodProcessing(g,0),true);
+ const [job]=g.state.production.projects;
+ assert.deepEqual(g.state.production.projects.map(p=>p.recipe),['cookPorridge']);
+ assert.equal(g.state.production.metrics.logsUsed,0);
+ assert.equal(g.state.production.metrics.grainUsed,4);
+ assert.equal(g.state.production.metrics.consumed.chaff,8);
+ assert.equal(g.state.production.metrics.waterUsedLiters,2);
+ assert.equal(t.survival.waterLiters,water-2);
+ assert.equal(t.foodLots.grain,12);
+ assert.equal(t.items.chaff,24);
+ assert.equal(t.foodLots.porridge??0,0);
+ assert.equal(pauseProductionProject(g,job.id),true);
+ g=decodeGame(encodeGame(g));
+ assert.equal(resumeProduction(g,job.id),true);
+ finish(g,job.id);
+ assert.equal(g.state.production.metrics.foodOutputsProduced.porridge,4);
+ assert.equal(g.state.production.metrics.grainUsed,4);
+ assert.equal(g.state.production.metrics.consumed.chaff,8);
+ assert.equal(g.state.production.metrics.logsUsed,0);
+ assert.equal(g.state.autoWorkEnabled,false);
 });
 test('residue eligibility protects industrial feedstock, smoking fuel and the existing animal reserve, with mixed fuel paid accurately',()=>{
  const {g,hearth,u}=fixture(),t=g.tribe(0);t.wood=.25;Object.assign(t.items,{chaff:2,straw:6,rawMeat:4});g.state.livestock=[{id:g.state.nextId++,team:0,hp:1}];

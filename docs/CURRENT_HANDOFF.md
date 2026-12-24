@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Hearth-only grain meals in source.** [Reproduction and ledger checks](playtests/cereal-custody-dec24/README.md). A stocked hearth with no mill or oven cooks porridge with Auto off. A dry hearth leaves grain intact. Chaff, water and grain were paid once across pause and strict reload. The cereal comparison improved from 29/42 to 32/42 with the remaining ten failures present at baseline. C00 stays open. This batch has no Mac or browser verification.
+
 **Dec 24 · Open ground in source.** [Route evidence](playtests/trails24-dec24/README.md). Gathering accounted for 195 of 208 unsuccessful searches, exploration nine. 35/35 tests, 97,950 comparisons and identical traces and saves. Next trace detours and arrivals per gathering site. V04 stays open. 8126 stays on c2aa763.
 
 **Dec 24 · Illness notice in source.** [Four kitchen states](playtests/ill24-dec24/README.md) fit at 1280×720. 47/48 checks passed. The original pantry reproduces the meal-residue-fuel porridge assertion. Next profile 1,000-person exploration searches. 8126 stays on c2aa763.
