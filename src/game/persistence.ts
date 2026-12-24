@@ -74,6 +74,7 @@ import {sanitizeGovernance} from './governance';
 import {runStateSanitizers} from './extensions';
 import './methods/index';import './realm/index';import './ships/index';import './languages/index';import './civs/index';import './settlements/index';import './quests/index';import './victory';import './farmDepth';import './mind/index';import './achievements';import './neighbours/index';import './injuries';import './megafauna';import './siege/index';import './population'; // register their save sanitizers (also imported by sim.ts)
 import {validSnareState} from './snares';
+import {validHenState} from './hens';
 import {validVineState} from './vineyards';
 import {validWillingState} from './willingMigrants';
 import {validObservedMethods} from './observedKnowledge';
@@ -1066,6 +1067,7 @@ function validateGamePayload(raw: unknown, strict=false) {
   }
   if(!validCisternState(s))fail("validCisternState");
   if(!validWillingState(s.willingMigrants,s.time))fail("!validWillingState(s.willingMigrants,s.time)");
+  for(const b of s.buildings)if(!validHenState(b.hen,b.type))fail("!validHenState(b.hen,b.type)");
   for(const b of s.buildings)if(!validSnareState(b.snare,s.time,b.type))fail("!validSnareState(b.snare,s.time,b.type)");
   for(const b of s.buildings)if(!validVineState(b.vine,b.type))fail("!validVineState(b.vine,b.type,year)");
   for(const b of s.buildings)if(b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.goatSearch,s.time,s.nextId)))fail("b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…");
