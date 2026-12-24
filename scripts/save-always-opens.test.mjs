@@ -28,3 +28,38 @@ test('something that is no village is still refused',()=>{assert.throws(()=>open
 test('someone or something that changed sides never blocks saving or opening',()=>{const s=copy(raw),st=s.state;
  const u=st.units.find(u=>u.team===0);u.team=1;u.constructionQueue={sites:[st.buildings[0]?.id??1]};const b=copy(st.buildings[0]);Object.assign(b,{id:st.nextId++,type:'hut',team:1,constructionPriority:2});
  validateGameSave(copy(s));assert.equal(openGame(copy(s)).state.units.find(v=>v.id===u.id).constructionQueue,undefined);assert.equal(lastMends.list.length,0);});
+
+function mixedBridges() {
+ const snapshot=copy(raw),state=snapshot.state;
+ const {x,z}=g.campOf(0);
+ const bridge={...g.makeBld('bridge',x,z,0,undefined,{ax:x-3,az:z,bx:x+3,bz:z}),id:state.nextId++};
+ const template={...bridge,bridge:undefined};
+ state.buildings.push(bridge);
+ validateGameSave(snapshot);
+ const damaged=Array.from({length:2},()=>({...template,id:state.nextId++,type:'bridge'}));
+ state.buildings.push(...damaged);
+ return {snapshot,bridge,damaged};
+}
+
+test('opening a save leaves healthy bridges in place when several spans are damaged',()=>{
+ const {snapshot,bridge,damaged}=mixedBridges();
+ const before=JSON.stringify(snapshot);
+ assert.throws(()=>decodeGame(snapshot),/b\.type===bridge&&b\.bridge===undefined/);
+ const restored=openGame(snapshot);
+ assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
+ assert.equal(restored.state.buildings.length,houses+1);
+ assert.ok(damaged.every(b=>!restored.state.buildings.some(candidate=>candidate.id===b.id)));
+ assert.equal(lastMends.list.length,2);
+ assert.equal(JSON.stringify(snapshot),before);
+});
+
+test('autosave repair retains healthy bridge and stock across strict reopen',()=>{
+ const {snapshot,bridge}=mixedBridges();
+ const save=copy(snapshot);
+ const repairs=validateGameSnapshotForWriteRepairing(save);
+ assert.equal(repairs.flatMap(repair=>repair.targets).length,2);
+ assert.deepEqual(save.state.buildings,snapshot.state.buildings.slice(0,-2));
+ assert.deepEqual(save.state.tribes,snapshot.state.tribes);
+ const restored=decodeGame(save);
+ assert.deepEqual(restored.state.buildings.find(b=>b.id===bridge.id)?.bridge,bridge.bridge);
+});

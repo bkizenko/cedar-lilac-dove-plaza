@@ -172,7 +172,7 @@ export function winterGap(g:Game,team:number){
 export function planCamp(g:Game,team:number):boolean{
  const way=peopleWay(g,team);if(!way)return false;if(g.state.time-(way.looked??-1e9)<CAMP_RULES.review+team%3)return false;way.looked=g.state.time;
  if(team===0?!(g.state.autoWorkEnabled&&g.state.fullAutonomy):!isRivalTeam(team))return false;
- const t=g.tribe(team),people=grown(g,team),phase=calendar(g).phase;if(!t?.alive||t.age>1||people.length<4||phase===3||g.state.weather==='storm')return false;
+ const t=g.tribe(team),people=grown(g,team),phase=calendar(g).phase;if(!t?.alive||t.age>1||people.length<8/* two or three away from a band of five leaves nobody to feed the fire or the children */||phase===3||g.state.weather==='storm')return false;
  if(!g.state.buildings.some(b=>b.team===team&&b.type==='hearth'&&b.hp>0&&g.finished(b))&&!g.state.buildings.some(b=>b.team===team&&b.type==='townhall'&&b.hp>0&&g.finished(b)))return false;
  if(people.some(u=>u.emergency))return false;const camps=campsOf(g,team);if(camps.length>=1+Math.floor(people.length/14))return false;
  // the harvest holds farmers at home just when the fish run

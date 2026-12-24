@@ -22,6 +22,15 @@ const PROTECTED_ROOT=new Set(["seed","time","age","tribes","units","buildings","
 const PROTECTED_UNIT=new Set(["id","kind","type","team","x","y","z","vx","vz","facing","hp","maxHp","speed","range","dmg","rof","cd","r","selected","order","tx","tz","job","node","target","carry","carryType","name","stature","tint","parents","ageT","maturesAt","militia","hunger","fatigue"]);
 const PROTECTED_BUILDING=new Set(["id","kind","type","team","x","y","z","w","d","hp","maxHp","fabric","selected","build","queue","rally","cd"]);
 const PROTECTED_TRIBE=new Set(["id","name","short","color","food","wood","stone","copper","iron","age","alive","hostile","ally","leader","csType"]);
+/** Shared protection for named and generic write repairs. Legacy read recovery has its own policy. */
+export function protectedWriteRepairField(root:string,field?:string):boolean {
+  if(field!==undefined){
+    if(root==='units')return PROTECTED_UNIT.has(field);
+    if(root==='buildings')return PROTECTED_BUILDING.has(field);
+    if(root==='tribes')return PROTECTED_TRIBE.has(field);
+  }
+  return PROTECTED_ROOT.has(root);
+}
 const isObj=(x:unknown):x is Record<string,Any>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const idOf=(r:Any,i:number):number|string=>{if(r&&typeof r==='object'){for(const k of ['id','unitId','boatId','team'])if(typeof r[k]==='number')return r[k];}return i;};
 const brief=(r:Any)=>{try{return JSON.stringify(r).slice(0,300);}catch{return undefined;}};
@@ -48,7 +57,7 @@ export function repairSnapshotState(s:Any,name:string,fn:(st:Any)=>boolean,blank
   const plan:Plan={roots:new Map(),unit:new Map(),building:new Map(),tribe:new Map()};
   if((()=>{try{return fn(base);}catch{return false;}})())return null;       // the named validator accepts this state as it stands: the rejection came from elsewhere
   // Universe of optional targets present in the state.
-  const rootKeys=Object.keys(base).filter(k=>!PROTECTED_ROOT.has(k)&&s[k]!==undefined);
+  const rootKeys=Object.keys(base).filter(k=>!protectedWriteRepairField(k)&&s[k]!==undefined);
   const fieldsOf=(list:Any[],prot:Set<string>)=>{const f=new Set<string>();for(const e of list)if(isObj(e))for(const k of Object.keys(e))if(!prot.has(k)&&e[k]!==undefined)f.add(k);return [...f];};
   const unitFields=fieldsOf(s.units,PROTECTED_UNIT),buildingFields=fieldsOf(s.buildings,PROTECTED_BUILDING),tribeFields=fieldsOf(s.tribes,PROTECTED_TRIBE);
   type Tgt={kind:SaveRepairTarget['kind'];field:string};
