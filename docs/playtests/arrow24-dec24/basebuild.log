@@ -1,0 +1,30 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3038 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/arrow24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/arrow24/static/assets/autosave.worker-C--LWxYy.js    3,582.22 kB
+.play/arrow24/static/assets/simulation.worker-B5D4KeLh.js  3,922.32 kB
+.play/arrow24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/arrow24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/arrow24/static/assets/saveStore-PnoAUylo.js              5.37 kB │ gzip:     2.09 kB
+.play/arrow24/static/assets/BattleSandbox-Cuo8SoYY.js          9.53 kB │ gzip:     4.33 kB
+.play/arrow24/static/assets/constants-DLrDVO0s.js             18.19 kB │ gzip:     7.00 kB
+.play/arrow24/static/assets/engine-B8iYaNkF.js             1,061.84 kB │ gzip:   356.88 kB
+.play/arrow24/static/assets/local-play-3hiJ3SCU.js         2,705.29 kB │ gzip:   821.98 kB
+.play/arrow24/static/assets/encounters-DmeudruE.js         3,933.86 kB │ gzip: 1,304.30 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.25s
+bundle-smoke: <repo>/.play/arrow24
+  entries: local-play-3hiJ3SCU.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-B5D4KeLh.js: ok
+  worker autosave.worker-C--LWxYy.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+exit 0

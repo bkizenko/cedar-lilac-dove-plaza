@@ -11,7 +11,7 @@ import {millIssue} from './millPower';
 import type{Game}from'./sim';import type{Unit,Building}from'./types';
 import{FAM6_RULES,FAM9_RULES,FAM9_HOLD_RESERVE}from'./foodSafeguards';
 import{autoHearthCap,COOK_RULES,CEREAL_RULES,CEREAL_STORAGE_RULES,cerealWeatherIssue,isCerealRecipe,rawCerealField,storedCerealKinds}from'./cerealRules';
-import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
+import{capByproductStock,beginProduction,unloadProductionProject,resumeProduction,interruptedProduction,startFloorCereal,productionIssue,grainBatchIssue,productionSlots,occupiedProductionSlots,productionSlotSnapshot,productionFoodOutput,exposedHarvestUnits,PRODUCTION_RECIPES,type ProductionRecipe}from'./production';
 import{foodInventory,FOOD_NOURISHMENT,receiveFood,manageKitchens}from'./pantry';
 import{calendar,farmAvailable,isDependent,reserveSeconds,foodDemand}from'./settlement';import{hasTaskCommitment}from'./workCommitments';
 import{isRivalTeam}from'./factions';import{rivalKnows}from'./rivalDevelopment';
@@ -80,7 +80,8 @@ export function reviewCerealProcessing(g:Game,team:number,eventActorId?:number,f
   if(!g.interactionSpot(builder,site))return false;g.interruptMission(builder);builder.order='build';builder.node=site;builder.job=null;builder.jobLock=false;builder.target=null;builder.workReason='Building a real hearth to hand-process the cereal harvest';g.invalidateRoute(builder);g.workBoard.reset();return true;
  }
  const recipe=winnow?'winnowCerealHand':'threshCerealHand';
- const eligible=finished.filter(b=>occupiedProductionSlots(g,b)<productionSlots(b));
+ const occupied=productionSlotSnapshot(g);
+ const eligible=finished.filter(b=>(occupied.get(b.id)??0)<productionSlots(b));
  if(!eligible.length)return false;
  for(const maker of workers){
   if(!atCache(g,maker))continue;
@@ -464,13 +465,15 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  // take every dispatch. Prefer the fastest available recipe at each oven.
  if(council&&canBake&&dedicatedOvens.length)recipes.sort((a,b)=>
   Number(PRODUCTION_RECIPES[b].workplace==='oven')-Number(PRODUCTION_RECIPES[a].workplace==='oven'));
- const options = recipes.filter(canPay).flatMap(recipe => sites
-  .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,0,recipe,site)&&!millIssue(g,site)&&occupiedProductionSlots(g,site)<productionSlots(site))
+ const payable=recipes.filter(canPay);
+ if(!payable.length)return false;
+ const occupied=productionSlotSnapshot(g);
+ const options = payable.flatMap(recipe => sites
+  .filter(site => site.type === PRODUCTION_RECIPES[recipe].workplace&&!grainBatchIssue(g,0,recipe,site)&&!millIssue(g,site)&&(occupied.get(site.id)??0)<productionSlots(site))
   .map(site => ({recipe, site})));
  if (!options.length) return false;
- const workers = g.state.units.filter(u => u.team === 0 && free(g, u) &&
+ const workers = g.state.units.filter(u => u.team === 0 && (eventActorId === undefined || u.id === eventActorId) && free(g, u) &&
   (emergency||!(u.order==='gather'&&u.node&&'type' in u.node&&u.node.type==='farm'&&farmAvailable(g,u.node as Building))) &&
-  (eventActorId === undefined || u.id === eventActorId) &&
   (u.order !== 'gather' || u.foodRole===true || !urgent || u.job !== 'food'||rawFoodGatherer(u)||(g.state.laborPolicy==='food'||urgent)&&forageFoodGatherer(u)||starvingWithRaw));
  // A dedicated oven always gets the flour before hearth bread. Keep the
  // hearth available for porridge, fish and meat. If flour is the only
@@ -481,6 +484,18 @@ function reviewPlayerMeals(g: Game, eventActorId?: number, urgentFollowup=false)
  const ovenWorks=recipes.includes('bakeBread')&&dedicatedOvens.some(b=>
   breadOnly?options.some(o=>o.site===b&&breadRecipes.includes(o.recipe))&&workers.some(u=>!!g.interactionSpot(u,b)):
   workers.some(u=>!!g.interactionSpot(u,b))||active.some(p=>p.workplace===b.id));
+ // In ordinary Auto the returning worker already stands at supplies.
+ // Prefer an equivalent kitchen in the same town before sending food away.
+ // Keep the recipe queue and the usual fallback when no local site works.
+ if(!council&&eventActorId!==undefined&&flow1&&g.state.autoWorkEnabled===true&&options.length>1){
+  const halls=sites.filter(b=>b.type==='townhall');
+  if(halls.length>1){
+   const here=territoryHall(halls,workers[0]);
+   const local=new Set(options.filter(o=>territoryHall(halls,o.site)===here).map(o=>o.site));
+   options.sort((a,b)=>recipes.indexOf(a.recipe)-recipes.indexOf(b.recipe)||
+    Number(local.has(b.site))-Number(local.has(a.site)));
+  }
+ }
  // The first hearth in building order may be hundreds of metres from a
  // returning cook. Estimate the worker → nearest store → kitchen trip before
  // spending a free person. Keep the recipe preference within a local cluster.
@@ -586,7 +601,8 @@ export const isGrainChainRecipe=(r:string)=>breadRecipes.includes(r as Productio
 export function pendingGrainRequests(g:Game){const c=pending.get(g);return c&&c.state===g.state?c.list:[];}
 function bestGrind(g:Game,grain:number){
  const sites=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&g.finished(b)&&!b.plannedCost);
- return grindingRecipes.slice().sort((a,b)=>stationRank(a)-stationRank(b)).flatMap(recipe=>sites.filter(b=>b.type===PRODUCTION_RECIPES[recipe].workplace&&!millIssue(g,b)&&occupiedProductionSlots(g,b)<productionSlots(b)).map(site=>({recipe,site})))
+ const occupied=productionSlotSnapshot(g);
+ return grindingRecipes.slice().sort((a,b)=>stationRank(a)-stationRank(b)).flatMap(recipe=>sites.filter(b=>b.type===PRODUCTION_RECIPES[recipe].workplace&&!millIssue(g,b)&&(occupied.get(b.id)??0)<productionSlots(b)).map(site=>({recipe,site})))
   .find(o=>grain+1e-9>=PRODUCTION_RECIPES[o.recipe].grain);
 }
 /** Always-clickable recipe request: start it if it can run, otherwise run the

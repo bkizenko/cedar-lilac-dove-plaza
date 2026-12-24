@@ -28,7 +28,7 @@ function rivalRaid(g,pen,n=6,team=1){
  return party;
 }
 function watch(g,pen,party,seconds){
- const log={firstFire:null,penHpAtFire:null,maxLoose:0,minHerd:4,herdCounts:new Set(),raiderDead:0,defenderHurt:false,penGoneAt:null,penFireCause:null,exchanged:false};
+ const log={firstFire:null,penHpAtFire:null,maxLoose:0,minHerd:4,herdCounts:new Set(),raiderDead:0,/** struck down, dead or alive: most live now, badly hurt */raiderDown:new Set(),defenderHurt:false,penGoneAt:null,penFireCause:null,exchanged:false};
  const def0=new Map(g.state.units.filter(u=>u.team===0&&u.hp>0&&u.type!=='worker').map(u=>[u.id,u.hp]));
  const ids=party.map(u=>u.id);
  for(let t=0;t<seconds;t++){
@@ -39,6 +39,7 @@ function watch(g,pen,party,seconds){
   if(pen.hp<=0&&log.penGoneAt===null)log.penGoneAt=t;
   for(const [id,hp] of def0){const u=g.state.units.find(x=>x.id===id);if(!u||u.hp<hp-.01){log.defenderHurt=true;}}
  }
+ for(const id of ids){const u=g.state.units.find(u=>u.id===id);if(!u||u.hp<=u.maxHp*.2)log.raiderDown.add(id);}
  log.raiderDead=ids.filter(id=>!g.state.units.some(u=>u.id===id&&u.hp>0)).length;
  return log;
 }
@@ -59,7 +60,7 @@ test('flag off: the earlier behaviour (blows hack the pen down, no fire)',()=>{
 
 test('rival raid on a village with guards and a pen: they fight, the pen burns instead of vanishing, the herd bolts one by one, raiders and defenders both take losses',()=>{
  const {g,pen}=village(FULL_HEARTHWILD_FLAGS,{well:false});const party=rivalRaid(g,pen);const log=watch(g,pen,party,200);
- assert.ok(log.raiderDead>=1,`raiders fell: ${log.raiderDead}`);assert.ok(log.defenderHurt,'defenders took blows and fought back');
+ assert.ok(log.raiderDown.size>=1,`raiders fell: ${log.raiderDown.size}`);assert.ok(log.defenderHurt,'defenders took blows and fought back');
  assert.ok(log.firstFire!==null,'attackers lit the pen');assert.equal(log.penFireCause,'raid');
  assert.ok(log.penHpAtFire>pen.maxHp*.8,`a torch does not delete the pen at once (hp ${log.penHpAtFire}/${pen.maxHp})`);
  if(log.penGoneAt!==null)assert.ok(log.penGoneAt-log.firstFire>=25,`a pen takes time to burn: ${log.penGoneAt-log.firstFire}s`);

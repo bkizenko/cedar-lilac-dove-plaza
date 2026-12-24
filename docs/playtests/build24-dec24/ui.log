@@ -1,0 +1,172 @@
+TAP version 13
+# (node:60833) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: workplace recipe cards retain real recipes and exact paid inputs while owner eligibility is pending without issuing queries or orders
+not ok 1 - workplace recipe cards retain real recipes and exact paid inputs while owner eligibility is pending without issuing queries or orders
+  ---
+  duration_ms: 583.750416
+  type: 'test'
+  location: '<repo>/scripts/compact-production-controls.test.mjs:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    27 !== 24
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 24
+  actual: 27
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/compact-production-controls.test.mjs:6:478)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: queue tiles expose the actual percentage and controls while long explanation remains in closed details
+ok 2 - queue tiles expose the actual percentage and controls while long explanation remains in closed details
+  ---
+  duration_ms: 3.647542
+  type: 'test'
+  ...
+# Subtest: knowledge keeps every real topic and primary command with optional in-progress filter
+ok 3 - knowledge keeps every real topic and primary command with optional in-progress filter
+  ---
+  duration_ms: 27.793
+  type: 'test'
+  ...
+# Subtest: rail width token fits its buttons plus padding
+ok 4 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 0.431417
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 5 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.153875
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 6 - rail starts below the top bar
+  ---
+  duration_ms: 0.0685
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 7 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.153333
+  type: 'test'
+  ...
+# Subtest: category controls stay above the scrolling tiles and quantities have room for digits and steppers
+ok 8 - category controls stay above the scrolling tiles and quantities have room for digits and steppers
+  ---
+  duration_ms: 0.302125
+  type: 'test'
+  ...
+# (node:60835) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: in-game catalogue renders actual purpose, dependencies and explicit planned chains without mutating inventory or placing a site
+not ok 9 - in-game catalogue renders actual purpose, dependencies and explicit planned chains without mutating inventory or placing a site
+  ---
+  duration_ms: 1281.1985
+  type: 'test'
+  location: '<repo>/scripts/production-catalog-ui.test.mjs:3:1'
+  failureType: 'testCodeFailure'
+  error: 'Charcoal kiln'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/production-catalog-ui.test.mjs:3:709)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Warning: Invalid input options (1 issue found)
+# - For the "define". Invalid key: Expected never but received "define".
+#  WARN  inlineDynamicImports option is deprecated, please use codeSplitting: false instead.
+# (node:60836) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [PLUGIN_TIMINGS] Your build spent 96% of 4.8s inside plugin hooks (4.6s).
+# Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+#   - production-ui-contract transform (94%, 4.5s, 2415 calls)
+# See https://rolldown.rs/reference/InputOptions.checks\#plugintimings for more details.
+# Warning: Invalid input options (1 issue found)
+# - For the "define". Invalid key: Expected never but received "define".
+#  WARN  inlineDynamicImports option is deprecated, please use codeSplitting: false instead.
+# Subtest: actual React production controls fail closed on pending or missing owner facts, await native acknowledgements and ignore old-session replies
+not ok 10 - actual React production controls fail closed on pending or missing owner facts, await native acknowledgements and ignore old-session replies
+  ---
+  duration_ms: 41810.121625
+  type: 'test'
+  location: '<repo>/scripts/production-worker-ui.test.mjs:40:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.isDisabled: Timeout 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Ferment milk in a vessel', exact: true })
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (<repo>/scripts/production-worker-ui.test.mjs:51:99)
+  ...
+# [PLUGIN_TIMINGS] Your build spent 96% of 4.5s inside plugin hooks (4.3s).
+# Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+#   - production-ui-contract transform (94%, 4.2s, 2415 calls)
+# See https://rolldown.rs/reference/InputOptions.checks\#plugintimings for more details.
+# Subtest: actual React armor controls wait for owner facts, equip one real local asset, show wear and put away without mutating the projection
+ok 11 - actual React armor controls wait for owner facts, equip one real local asset, show wear and put away without mutating the projection
+  ---
+  duration_ms: 11530.093042
+  type: 'test'
+  ...
+# (node:60939) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+ok 12 - BT9-2: chips are keyed by kind+tip, deduped, capped with a +N overflow
+  ---
+  duration_ms: 0.660667
+  type: 'test'
+  ...
+# Subtest: BT9-5: the year review sits in the handle dock, with exactly one dismiss
+ok 13 - BT9-5: the year review sits in the handle dock, with exactly one dismiss
+  ---
+  duration_ms: 0.225917
+  type: 'test'
+  ...
+# Subtest: BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+ok 14 - BT9-8: the meeting is a compact docked card at 1024 and 1440 and never covers the bar, rail, handle dock or bottom dock
+  ---
+  duration_ms: 0.159625
+  type: 'test'
+  ...
+# Subtest: BT9-1: thirsty chip as soon as water is low; critical card names water
+ok 15 - BT9-1: thirsty chip as soon as water is low; critical card names water
+  ---
+  duration_ms: 1361.454083
+  type: 'test'
+  ...
+# Subtest: BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+ok 16 - BT9-3/4: a site with no progress for N seconds raises a stuck alert with plain words, and a new game clears it
+  ---
+  duration_ms: 2498.569541
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 13
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 65739.986416
+exit 1

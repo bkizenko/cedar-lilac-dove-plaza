@@ -1,0 +1,65 @@
+--- original.ts
++++ sim.ts
+@@ -488,6 +488,7 @@
+       stalled?: boolean;
+       detour?: number;
+       nearest?: boolean;
++      foodChecked?: boolean;
+     }
+   >();
+   seaT = 180;
+@@ -3642,6 +3643,17 @@
+     // A dedicated animal search must not be replaced by an unrelated ruin haul.
+     const surveying=!pen&&surveyFor(this,u);
+     if(!pen&&!surveying&&!u.expedition&&this.lootMegaliths(u))return;
++    const failed=this.paths.get(u.id);
++    if(u.searchJob==='food'&&!u.jobLock&&!u.expedition&&!u.scout&&!u.haulage&&!u.boat&&!pen&&!surveying&&
++       failed?.failed&&!failed.points.length&&!failed.stalled&&failed.tx===u.tx&&failed.tz===u.tz&&
++       failed.revision===this.navRevision&&failed.retry>this.state.time&&!failed.foodChecked){
++      failed.foodChecked=true;
++      const target=nearbyFoodFrontier(this,u);
++      if(target){
++        this.invalidateRoute(u);u.tx=target.x;u.tz=target.z;
++        u.workReason='Searching a closer area for food';
++      }
++    }
+     const onward=()=>pen?goatSearchTarget(this,u,pen):surveying?surveyTarget(this,u):this.findExploreTarget(u)??(u.expedition?this.explorerPatrol(u):null);
+     if (u.stuckT > 8) {
+       const next=onward();
+@@ -7701,4 +7713,36 @@
+   const dx = ax - bx,
+     dz = az - bz;
+   return dx * dx + dz * dz;
++}
++
++
++/** On a failed food search, follow the nearest reachable edge of the known
++ * chart by walking distance. Only inspect walk cells and fog, never food
++ * locations. Four-way steps cannot cut a blocked corner. */
++export function nearbyFoodFrontier(g:Game,u:Unit){
++  const grid=g.walk,w=g.walkW,half=g.world.size/2,cell=g.world.size/w;
++  const x0=Math.floor((u.x+half)/cell),z0=Math.floor((u.z+half)/cell);
++  if(x0<0||x0>=w||z0<0||z0>=w||!grid[z0*w+x0])return null;
++  const radius=Math.min(64,Math.ceil(100/cell)),span=radius*2+3;
++  const seen=new Uint8Array(span*span),queue=new Int32Array(span*span);
++  const center=(radius+1)*(span+1);
++  queue[0]=center;seen[center]=1;
++  let head=0,tail=1;
++  function add(i:number,n:number,d:number){
++    if(!seen[i]&&grid[n]){seen[i]=d;queue[tail++]=i;}
++  }
++  while(head<tail){
++    const i=queue[head++],depth=seen[i];
++    const x=x0+i%span-radius-1,z=z0+Math.floor(i/span)-radius-1;
++    const wx=(x+.5)*cell-half,wz=(z+.5)*cell-half;
++    if(!g.exploredAt(wx,wz)&&Math.hypot(wx-u.x,wz-u.z)>=12&&
++       Math.hypot(wx-u.tx,wz-u.tz)>cell*2&&g.walkable(wx,wz))return {x:wx,z:wz};
++    if(depth>radius)continue;
++    const n=z*w+x;
++    if(x>0)add(i-1,n-1,depth+1);
++    if(x+1<w)add(i+1,n+1,depth+1);
++    if(z>0)add(i-span,n-w,depth+1);
++    if(z+1<w)add(i+span,n+w,depth+1);
++  }
++  return null;
+ }

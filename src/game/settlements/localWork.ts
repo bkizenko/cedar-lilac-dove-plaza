@@ -361,6 +361,8 @@ export function reviewLocalCraft(g:Game,h:Building,local:Building[],hands:Unit[]
   if(warm<Math.ceil(pop/8))wants.push('sewWoolCoat','sewFeltCoat','sewHideCoat','sewSkinClothes','sewHideClothes','sewLeatherClothes','feltWool','weaveWool','spinWool','washWool','twistCordage','twistCordageHand');
   if((stock.lightClothes??0)<Math.ceil(pop/8))wants.push('sewLightClothes','sewFibreClothes');
   if((stock.pottery??0)<Math.ceil(pop/3)+4)wants.push('fireClay','dryClayCovered','formClay');
+  if((stock.ink??0)<(PRODUCTION_RECIPES.brewInkAtInkhouse.outputs.ink??0)&&local.some(b=>b.type==='inkhouse')&&
+     !projects.some(p=>p.team===0&&PRODUCTION_RECIPES[p.recipe].outputs.ink&&p.phase!=='complete'&&p.phase!=='lost'))wants.push('brewInkAtInkhouse');
  }
  // Large towns can keep several distinct benches active, small ones one.
  const busy=projects.filter(p=>p.team===0&&p.phase!=='complete'&&p.phase!=='lost'&&local.some(b=>b.id===p.workplace));

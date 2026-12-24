@@ -1,5 +1,29 @@
 # Continue Hearthwild here
 
+**Dec 24 · Morning build candidate.** [Update and layout checks](playtests/build24-dec24/README.md) on db1a9bc plus build tray and craft fixes. 65 release and 10 layout checks passed. Three earlier production UI failures reproduced. Confirm live status from 8126 health and issue #4. Next trace local building stone use before changing hearth planning.
+
+**Dec 24 · Kitchen space in source.** [Three maps and Chrome](playtests/slots24-dec24/README.md). 27 tests passed. Chrome 4.16× at requested 16×. No cross-town batches delivered in the short window. Next trace the missing central fire before changing assignments. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Offscreen raids in source.** [Before and after](playtests/arrow24-dec24/README.md). Direction, both counts and horn target clear the map tabs. 66/66 tests and typecheck passed. Next trace remaining cross-town cooking trips. 8126 stays on 88578ef.
+
+**Dec 24 · C00 organic defense prerequisite.** [Expansion and local-work witness](playtests/defense-growth-dec24/README.md). On 2e47a317, the native run reached 15 residents, one finished hall, ten adults present and three local deliverers at 1,502 game seconds. No qualifying second town or raid. The stricter diagnostic distinguishes temporary alarm weapons from standing and hunting service. Follow the same seed past the first hall and keep C00 open.
+
+**Dec 24 · Local cooking in source.** [Three maps and Chrome](playtests/meal24-dec24/README.md). 36 checks passed, one private case skipped and three failures reproduced on base. Chrome 4.07× at requested 16×. V04 open. Next check raid direction arrow overlap, then remaining cross-town cooking trips. 8126 stays on 88578ef.
+
+**Dec 24 · Food searches in source.** [Trials and map checks](playtests/food24-dec24/README.md). Rejected both reroutes after hunger losses. Kept identical destinations with less distance math. 21 checks passed, one private fixture skipped. V04 open at 3.91× on seed 42 with 16× requested. Next trace raw food through preparation and consumption. The offscreen arrow also sits inside the raid count. 8126 stays on 88578ef.
+
+**Dec 24 · Raid counts in source.** [Before and after](playtests/pins24-dec24/README.md) at 1280×720, resize and guide dismissal checked. 65/65 tests. All 118 residents with paired exploration failures on seed 42 were looking for food. Next test nearer reachable food search targets against all three maps, preserving manual scouting and checking losses. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Shared routes in source.** [Three maps](playtests/paths24-dec24/README.md) matched every traced path, delivery and reload count. 45/46 checks with the same granary foundation failure on base. Next trace the paired slope and plain failures on seed 42. First steps covers part of the mobilization count at 1280×720. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Coastal recall in source.** [Trace and Chrome](playtests/coast24-dec24/README.md) confirmed all three fish reached home. Camp water carriers no longer trigger a false alarm. 52/58 checks, same six defense failures on base. Next profile shared walking routes at 1,000 residents. V04 open. 8126 stays on 88578ef.
+
+**Dec 24 · Renaissance Inkhouse in source.** [Costs, methods and delivery witness](playtests/inkhouse-dec24/README.md). Dedicated ink benches preserve clothing capacity. Paid player Auto and rival craft batches delivered real ink and passed strict saves. A rival building its own Inkhouse and sustained late-age production still need campaign evidence. Mac and browser verification of this batch remain pending. C00 and E02 stay open.
+
+**Dec 24 · Bank fishing in source.** [Three maps](playtests/fish24-dec24/README.md) matched orders traced, deliveries and strict reload counts. Discarded a reranking trial that raised hunger losses. 27/29 checks, both failures reproduced on the original modules. V04 open, 4.40× in Chrome at 16× requested. Next reproduce the stranded V16 coastal catch. 8126 stays on 88578ef.
+
+**Dec 24 · [88578ef live on 8126](playtests/ship885-dec24/README.md)** as 2026-12-24T07-52-41-724Z. Two strict saves each at 1,000, 323 and 300. [Local timber](playtests/banks24-dec24/README.md) in source only. 30/31 checks, same housing expense on baseline. V04 open at 4.70× with 16× requested. Next check fishing and food across seeds. No acceptance change.
+
 **Dec 24 · Tree approaches in source.** [Evidence](playtests/gather24-dec24/README.md). 21/21 tests. Cutters keep a fixed destination on slopes. V04 open at 4.62× in Chrome with 16× requested. 33 long trips accounted for 98% of tree search time with no pickup observed. Next check local alternatives, food and deliveries. 8126 stays on c2aa763.
 
 **Dec 24 · Hearth-only grain meals in source.** [Reproduction and ledger checks](playtests/cereal-custody-dec24/README.md). A stocked hearth with no mill or oven cooks porridge with Auto off. A dry hearth leaves grain intact. Chaff, water and grain were paid once across pause and strict reload. The cereal comparison improved from 29/42 to 32/42 with the remaining ten failures present at baseline. C00 stays open. This batch has no Mac or browser verification.

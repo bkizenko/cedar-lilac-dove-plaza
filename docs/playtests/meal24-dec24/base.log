@@ -1,0 +1,18 @@
+seed 42 starting count 1000
+sites [["hearth",3529,220,-150],["hearth",3530,-25,-89],["hearth",3531,154,-281],["hearth",3533,263,-43],["hearth",3534,-7,-258],["hearth",3535,-112,-148],["hearth",3536,168,-325],["hearth",3537,8,22]]
+assigned {"at":12.27,"cook":[2727,-15,-98],"site":[3529,220,-150],"meters":241,"closest":13}
+assigned {"at":38.93,"cook":[2700,202,-154],"site":[3530,-25,-89],"meters":236,"closest":19}
+assigned {"at":38.93,"cook":[3088,247,-37],"site":[3531,154,-281],"meters":261,"closest":17}
+assigned {"at":41.07,"cook":[2557,139,-123],"site":[3533,263,-43],"meters":148,"closest":86}
+assigned {"at":41.07,"cook":[3072,229,-37],"site":[3534,-7,-258],"meters":323,"closest":35}
+assigned {"at":41.6,"cook":[3137,-35,-257],"site":[3535,-112,-148],"meters":133,"closest":28}
+assigned {"at":42.13,"cook":[2589,131,-159],"site":[3536,168,-325],"meters":170,"closest":90}
+assigned {"at":42.13,"cook":[3153,-29,-251],"site":[3537,8,22],"meters":275,"closest":23}
+end {"time":96.53,"wood":4816,"fish":0,"fires":[[3529,1,false],[3530,1,false],[3531,1,false],[3533,1,false],[3534,1,false],[3535,1,false],[3536,1,false],[3537,1,false]],"projects":[[3559,"cookFish","working",2557,8.02],[3560,"cookFish","carrying",3072,0],[3564,"cookFish","carrying",3137,0],[3565,"cookFish","carrying",2589,0],[3566,"cookFish","carrying",3153,0]]}
+received {"receipt/berries":40.80239178417393,"receipt/tubers":95.70519774986073,"receipt/fish":625,"receipt/grain":30} reviews {"events":136,"ticks":180,"fish4":93,"fish24":6,"fish4WithHearth":93,"peak":42} meals {"required":3466.0200399843857,"eaten":455.6922745291583,"raw":911.9635976047823,"risky":881.9638118617165}
+at 96.53333333333315 wall ms 24088 {"pop":997,"food":0,"wood":4816,"deliveredWood":5919,"deliveredFood":791.51,"readyReceived":136.51,"produced":0,"consumed":1048.47,"losses":[{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":74.13333333333323},{"cause":"hunger","count":1,"at":85.33333333333319}]}
+reload 997 96.53333333333315 1742867081
+losses [{"cause":"wildlife","count":1,"at":11.733333333333333},{"cause":"wildlife","count":1,"at":74.13333333333323},{"cause":"hunger","count":1,"at":85.33333333333319}]
+(node:57860) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

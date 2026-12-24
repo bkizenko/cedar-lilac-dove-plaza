@@ -87,6 +87,9 @@ function search(
   const relax=(id:number,n:number,x:number,z:number,diagonal:boolean,base:number)=>{
     const state=seen[n];
     if(state===closed)return;
+    // A slope can only add to the flat step. If even that step cannot
+    // improve a frontier cell, skip its slope lookup and keep the first tie.
+    if(state===stamp&&cost[n]<=base+(diagonal?Math.SQRT2:1))return;
     const g=base+(diagonal?Math.SQRT2:1)*(slope?WALK_SLOPE_COST[slope[n]]||1:1);
     if(state!==stamp||g<cost[n]){
       seen[n]=stamp;cost[n]=g;from[n]=id;push(n,g+h(x,z));

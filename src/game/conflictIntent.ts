@@ -32,7 +32,7 @@ export const CONFLICT_RULES={version:1,controlRadiusMeters:16,settlementScopeMet
 const controls=(g:Game)=>(g.state as ConflictState).occupations??((g.state as ConflictState).occupations=[]);
 // A concealed, badly wounded retreating defender cannot project control over
 // the hall. Healthy sheltered guards and anyone actively attacking still resist.
-const defendsControl=(g:Game,u:Unit,team:number,opponent:number)=>!capitulationYielded(g,u)&&(armed(g,u,team)&&!(u.shelterId!==undefined&&!!u.emergency&&u.hp<u.maxHp*.3&&u.order!=='attack'&&g.state.buildings.some(b=>b.id===u.shelterId&&b.team===team&&g.finished(b)&&g.buildingWorkReached(u,b))))||u.team===team&&u.hp>0&&!isDependent(g,u)&&u.order==='attack'&&u.target?.team===opponent;
+const defendsControl=(g:Game,u:Unit,team:number,opponent:number)=>!capitulationYielded(g,u)&&u.hp>u.maxHp*.2&&(armed(g,u,team)&&!(u.shelterId!==undefined&&!!u.emergency&&u.hp<u.maxHp*.3&&u.order!=='attack'&&g.state.buildings.some(b=>b.id===u.shelterId&&b.team===team&&g.finished(b)&&g.buildingWorkReached(u,b))))||u.team===team&&u.hp>0&&!isDependent(g,u)&&u.order==='attack'&&u.target?.team===opponent;
 const armed=(g:Game,u:Unit,team:number)=>u.team===team&&u.hp>0&&!isRouted(u)&&!isDependent(g,u)&&!(u as PrisonerUnit).prisoner&&(u.militia||!['worker','leader'].includes(u.type));
 /** Intent follows contextual orders, without a mandatory departure modal. */
 export function setPartyIntent(g:Game,actors:Unit[],intent:ConflictIntent){
@@ -137,6 +137,8 @@ export function tickOccupation(g:Game,dt:number){
  if(!Number.isFinite(dt)||dt<=0)return;
  for(const control of controls(g)){
   if(control.phase==='withdrawn'||control.phase==='integrated'||control.phase==='dominated')continue;
+  // Peace was made: another people's garrison goes home. (The player's own is the player's to call back.)
+  if(control.controllerTeam!==0&&control.controllerTeam!==3&&!g.isFoe(control.controllerTeam,control.formerTeam)){withdrawOccupation(g,control.id);continue;}
   const hall=g.state.buildings.find(b=>b.id===control.hallId&&b.hp>0);
   if(!hall||hall.team!==control.formerTeam){control.phase='contested';control.holdSeconds=0;control.blockedReason=!hall?'Control point lost':'Village ownership changed';continue;}
   const guards=g.state.units.filter(u=>control.guardIds.includes(u.id)&&armed(g,u,control.controllerTeam)&&(u as ConflictUnit).conflictIntent==='occupy'&&u.seaRaid?.phase!=='retreat'&&Math.hypot(u.x-hall.x,u.z-hall.z)<=CONFLICT_RULES.controlRadiusMeters);

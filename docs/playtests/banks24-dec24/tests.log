@@ -1,0 +1,237 @@
+TAP version 13
+# (node:51876) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+ok 1 - overlapping timber districts keep source order across 32-bit boundaries and clear for the next worker
+  ---
+  duration_ms: 2.404083
+  type: 'test'
+  ...
+# Subtest: marked trees and remote lumber sites keep their place alongside the local forest
+ok 2 - marked trees and remote lumber sites keep their place alongside the local forest
+  ---
+  duration_ms: 1024.988667
+  type: 'test'
+  ...
+# Subtest: bank fishing still respects normal and emergency reach and distant cornerstones
+ok 3 - bank fishing still respects normal and emergency reach and distant cornerstones
+  ---
+  duration_ms: 1207.570125
+  type: 'test'
+  ...
+# (node:51877) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: starving village with a blocked hunt and idle hands gets food workers within bounded steps
+ok 4 - starving village with a blocked hunt and idle hands gets food workers within bounded steps
+  ---
+  duration_ms: 1725.362125
+  type: 'test'
+  ...
+# Subtest: guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+ok 5 - guard pulls auto-assigned wood and build crews to food but leaves player-directed work alone
+  ---
+  duration_ms: 1817.946917
+  type: 'test'
+  ...
+# Subtest: workload meter reports blocked idle hands instead of hiding them behind a percentage
+ok 6 - workload meter reports blocked idle hands instead of hiding them behind a percentage
+  ---
+  duration_ms: 1530.616084
+  type: 'test'
+  ...
+# Subtest: Food first dispatches idle armed residents and works even with Auto off
+ok 7 - Food first dispatches idle armed residents and works even with Auto off
+  ---
+  duration_ms: 1288.958833
+  type: 'test'
+  ...
+# Subtest: automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+ok 8 - automatic starvation alarm waits for actual danger, can be switched off and ignores explorers
+  ---
+  duration_ms: 1281.673333
+  type: 'test'
+  ...
+# Subtest: one in five starving redirects routine hands before a death even with ample raw stock
+ok 9 - one in five starving redirects routine hands before a death even with ample raw stock
+  ---
+  duration_ms: 1304.064625
+  type: 'test'
+  ...
+# (node:51897) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+ok 10 - finite targets use actual next-age/working needs plus one carried buffer; surveying does not change stores
+  ---
+  duration_ms: 851.134833
+  type: 'test'
+  ...
+# Subtest: only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+ok 11 - only unpaid unpaused actual drawings/expansions add demand; paid foundations are not charged twice
+  ---
+  duration_ms: 531.498375
+  type: 'test'
+  ...
+# Subtest: cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+ok 12 - cold fuel is measured from actual residents/rate and does not invent legacy fire demand
+  ---
+  duration_ms: 424.215458
+  type: 'test'
+  ...
+# Subtest: automatic optional cutting stops above need while explicit locks/player work remain available
+ok 13 - automatic optional cutting stops above need while explicit locks/player work remain available
+  ---
+  duration_ms: 421.926
+  type: 'test'
+  ...
+# Subtest: surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+not ok 14 - surplus reassignment physically delivers an existing partial load and never deletes or cuts extra timber
+  ---
+  duration_ms: 652.196292
+  type: 'test'
+  location: '<repo>/scripts/rival-material-needs.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1165 !== 1205
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1205
+  actual: 1165
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/rival-material-needs.test.mjs:14:498)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+ok 15 - fresh physically returned partner demand adds one bounded export packet, not hidden remote stock knowledge
+  ---
+  duration_ms: 928.910166
+  type: 'test'
+  ...
+# (node:51914) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one-assignment context matches original range and knowledge decisions across edges, live/dead residents and every material
+ok 16 - one-assignment context matches original range and knowledge decisions across edges, live/dead residents and every material
+  ---
+  duration_ms: 38.34975
+  type: 'test'
+  ...
+# Subtest: the next assignment immediately observes completed outposts, deaths and discovered cells
+ok 17 - the next assignment immediately observes completed outposts, deaths and discovered cells
+  ---
+  duration_ms: 26.13325
+  type: 'test'
+  ...
+# (node:51919) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a nearby bend is fine, a long walk around a barrier costs more, and query order does not matter
+ok 18 - a nearby bend is fine, a long walk around a barrier costs more, and query order does not matter
+  ---
+  duration_ms: 4.997959
+  type: 'test'
+  ...
+# Subtest: both societies prefer a nearby walk, retain the only tree, and reconsider a new crossing
+ok 19 - both societies prefer a nearby walk, retain the only tree, and reconsider a new crossing
+  ---
+  duration_ms: 3427.920833
+  type: 'test'
+  ...
+# (node:51923) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+ok 20 - a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely
+  ---
+  duration_ms: 3483.5385
+  type: 'test'
+  ...
+# Subtest: legacy, transport, unsafe and disconnected trees retain the ordinary approach
+ok 21 - legacy, transport, unsafe and disconnected trees retain the ordinary approach
+  ---
+  duration_ms: 0.236
+  type: 'test'
+  ...
+# (node:51946) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a box crossing a visible crown marks the tree even when the root lies outside the box
+ok 22 - a box crossing a visible crown marks the tree even when the root lies outside the box
+  ---
+  duration_ms: 0.551667
+  type: 'test'
+  ...
+# Subtest: explicit tree marking gives a free manual worker real work while leaving a water carrier untouched
+ok 23 - explicit tree marking gives a free manual worker real work while leaving a water carrier untouched
+  ---
+  duration_ms: 1658.045708
+  type: 'test'
+  ...
+# (node:51947) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: food band 60-240 s: one wood slot outranks forage
+ok 24 - food band 60-240 s: one wood slot outranks forage
+  ---
+  duration_ms: 1851.6055
+  type: 'test'
+  ...
+# Subtest: food under 60 s: no wood task above food
+ok 25 - food under 60 s: no wood task above food
+  ---
+  duration_ms: 1706.761542
+  type: 'test'
+  ...
+# (node:51948) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+ok 26 - twenty legacy cutters spread among trees with no more than two per tree and no lost cargo
+  ---
+  duration_ms: 895.772333
+  type: 'test'
+  ...
+# Subtest: saved crowded orders are repaired and neighboring tribes share physical tree capacity
+ok 27 - saved crowded orders are repaired and neighboring tribes share physical tree capacity
+  ---
+  duration_ms: 965.091833
+  type: 'test'
+  ...
+# Subtest: a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+ok 28 - a worker can chop from a safe approach beside an obstructed trunk and physically unload the timber
+  ---
+  duration_ms: 600.336875
+  type: 'test'
+  ...
+# Subtest: a felled trunk with wood left takes a third person; a standing tree still takes two
+ok 29 - a felled trunk with wood left takes a third person; a standing tree still takes two
+  ---
+  duration_ms: 0.227958
+  type: 'test'
+  ...
+# (node:51950) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached tree districts match the live distance rule, including ties and changed halls
+ok 30 - cached tree districts match the live distance rule, including ties and changed halls
+  ---
+  duration_ms: 4.01125
+  type: 'test'
+  ...
+# Subtest: automatic lumber work follows live marks and halls between board refreshes
+ok 31 - automatic lumber work follows live marks and halls between board refreshes
+  ---
+  duration_ms: 3204.432041
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 30
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25488.404666
+exit 1

@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mulberry32} from '../src/game/rng.ts';
 import {flatWorld} from './settlements-runtime-fixture.mjs';
 import {treeApproach} from '../src/game/treeApproach.ts';
 
-test('a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely',()=>{
+test('a cutter can walk a gradual climb to a fixed trunk without taking a cliff step or harvesting remotely',t=>{
+  t.mock.method(Math,'random',mulberry32(1729));
   const g=flatWorld(123457,{flowFieldVersion:1});
   g.vision.fill(2);
   g.rebuildWalk();

@@ -1,0 +1,36 @@
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3038 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/arrow24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/arrow24/static/assets/autosave.worker-C--LWxYy.js    3,582.22 kB
+.play/arrow24/static/assets/simulation.worker-B5D4KeLh.js  3,922.32 kB
+.play/arrow24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/arrow24/static/assets/local-play-vTGexS2Y.css          273.18 kB │ gzip:    52.39 kB
+.play/arrow24/static/assets/saveStore-PnoAUylo.js              5.37 kB │ gzip:     2.09 kB
+.play/arrow24/static/assets/BattleSandbox-BxN-PJAA.js          9.53 kB │ gzip:     4.33 kB
+.play/arrow24/static/assets/constants-DLrDVO0s.js             18.19 kB │ gzip:     7.00 kB
+.play/arrow24/static/assets/engine-DUHdGxCT.js             1,061.84 kB │ gzip:   356.88 kB
+.play/arrow24/static/assets/local-play-DsHlN7lo.js         2,705.05 kB │ gzip:   821.91 kB
+.play/arrow24/static/assets/encounters-DmeudruE.js         3,933.86 kB │ gzip: 1,304.30 kB
+
+✓ built in 3.13s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+bundle-smoke: <repo>/.play/arrow24
+  entries: local-play-DsHlN7lo.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-B5D4KeLh.js: ok
+  worker autosave.worker-C--LWxYy.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+after initial {"auto":false,"time":0.7666666666666666,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+after center {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":108,"width":240,"height":186},"anchor":{"x":640,"y":369.20001220703125,"width":0,"height":0},"chip":{"x":522.4296875,"y":279.20001220703125,"width":235.140625,"height":52},"overlaps":[],"blocked":[],"edge":false,"arrow":{"x":0,"y":0,"width":0,"height":0},"text":{"x":569.4296875,"y":293.99688720703125,"width":173.140625,"height":22.390625},"swords":{"x":537.4296875,"y":292.20001220703125,"width":26,"height":26},"cos":1,"sin":0,"button":"5 raiders in sight · 303 mobilized. Sound the horn","hit":false}
+after right {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":108,"width":240,"height":186},"anchor":{"x":1208,"y":361.6000061035156,"width":0,"height":0},"chip":{"x":764.8297119140625,"y":335.6000061035156,"width":235.140625,"height":52},"overlaps":[],"blocked":[],"edge":true,"arrow":{"x":779.790771484375,"y":348.5610656738281,"width":26.077880859375,"height":26.077880859375},"text":{"x":811.8297119140625,"y":350.3968811035156,"width":173.140625,"height":22.390625},"swords":{"x":0,"y":0,"width":0,"height":0},"cos":0.999996,"sin":0.003,"button":"5 raiders in sight · 303 mobilized. Sound the horn","hit":true}
+after left {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":108,"width":240,"height":186},"anchor":{"x":132,"y":361.3999938964844,"width":0,"height":0},"chip":{"x":86.0296859741211,"y":335.3999938964844,"width":235.140625,"height":52},"overlaps":[],"blocked":[],"edge":true,"arrow":{"x":100.99602508544922,"y":348.3663330078125,"width":26.06732177734375,"height":26.06732177734375},"text":{"x":133.02969360351562,"y":350.1968688964844,"width":173.140625,"height":22.390625},"swords":{"x":0,"y":0,"width":0,"height":0},"cos":-0.999997,"sin":0.00259265,"button":"5 raiders in sight · 303 mobilized. Sound the horn","hit":true}
+after diagonal {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":164,"width":240,"height":186},"anchor":{"x":1028,"y":217.39999389648438,"width":0,"height":0},"chip":{"x":604.8297119140625,"y":251.29998779296875,"width":235.140625,"height":52},"overlaps":[],"blocked":[],"edge":true,"arrow":{"x":616.3347778320312,"y":260.8050842285156,"width":32.98980712890625,"height":32.98980712890625},"text":{"x":651.8297119140625,"y":266.09686279296875,"width":173.140625,"height":22.390625},"swords":{"x":0,"y":0,"width":0,"height":0},"cos":0.946689,"sin":-0.32215,"button":"5 raiders in sight · 303 mobilized. Sound the horn","hit":true}
+after center {"label":"5 raiders · 303 mobilized","guide":{"x":88,"y":108,"width":240,"height":186},"anchor":{"x":640,"y":369.20001220703125,"width":0,"height":0},"chip":{"x":522.4296875,"y":279.20001220703125,"width":235.140625,"height":52},"overlaps":[],"blocked":[],"edge":false,"arrow":{"x":0,"y":0,"width":0,"height":0},"text":{"x":569.4296875,"y":293.99688720703125,"width":173.140625,"height":22.390625},"swords":{"x":537.4296875,"y":292.20001220703125,"width":26,"height":26},"cos":1,"sin":0,"button":"5 raiders in sight · 303 mobilized. Sound the horn","hit":false}
+exit 0

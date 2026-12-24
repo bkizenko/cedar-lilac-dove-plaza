@@ -122,6 +122,11 @@ export function fishingReport(g:Game,b:Building){
   const issue=fishingIssue(g,b);
   return `${workers}/${dockFisherLimit(g,b)} fishers · ${issue||`${Math.floor(grounds.reduce((n,p)=>n+p.amount,0))} fish in known nearby grounds`} · ${capacity?`water health ${Math.round(health*100)}% · `:''}up to ${Math.floor(60*GATHER_WORK_RATE/(GATHER.food.period*GATHER.food.campBonus*subsistenceLaborMultiplier(g,'food',b.x,b.z)))} fish per fisher/min before hauling; winter slows fishing`;
 }
+// The bank samples are fixed offsets. Keep radius and direction order for
+// equal distances, and always check the live water, obstacles and worker.
+const bankOffsets=FISHING_BANK_RADII.flatMap(radius=>Array.from({length:16},(_,i)=>({
+  x:Math.sin(i*Math.PI/8)*radius,z:Math.cos(i*Math.PI/8)*radius,
+})));
 const bankApproaches=new WeakMap<Unit,{
   world:Game['world']; node:ResourceNode; revision:number; water:number; spot:WaterPoint;
 }>();
@@ -135,9 +140,11 @@ export function fishingBank(g:Game,u:Unit,n:ResourceNode){
   if(gathering&&previous?.world===g.world&&previous.node===n&&previous.revision===revision&&previous.water===water&&u.stuckT<2)
     return previous.spot;
   let best:WaterPoint|null=null,score=Infinity;
-  for(const radius of FISHING_BANK_RADII)for(let i=0;i<16;i++){
-    const x=n.x+Math.sin(i*Math.PI/8)*radius,z=n.z+Math.cos(i*Math.PI/8)*radius;
-    const distance=Math.hypot(x-u.x,z-u.z);
+  for(const offset of bankOffsets){
+    const x=n.x+offset.x,z=n.z+offset.z;
+    const dx=x-u.x,dz=z-u.z;
+    if(Math.abs(dx)>=score||Math.abs(dz)>=score)continue;
+    const distance=Math.hypot(dx,dz);
     if(distance>=score||g.height(x,z)<=g.waterAt(x,z)+SHALLOW_FISH_SITE_RULES.dryClearanceMetres||
       !g.walkable(x,z)||!g.workBoard.connected(g,u.x,u.z,x,z))continue;
     if(!g.canStep({...u,y:g.travelHeight(x,z)},x,z))continue;

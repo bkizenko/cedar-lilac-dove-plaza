@@ -1,0 +1,111 @@
+TAP version 13
+# (node:58282) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+not ok 1 - urgent kitchen with more raw grain than fish starts porridge first (shared-routes Auto)
+  ---
+  duration_ms: 5780.716834
+  type: 'test'
+  location: '<repo>/scripts/cook1-cooking.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: '["cookFish"]'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/cook1-cooking.test.mjs:16:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# (node:58294) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ordinary Auto uses a local hearth even when the distant one was built first
+not ok 2 - ordinary Auto uses a local hearth even when the distant one was built first
+  ---
+  duration_ms: 1277.278542
+  type: 'test'
+  location: '<repo>/scripts/local-auto-kitchen.test.mjs:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    4314 !== 4315
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 4315
+  actual: 4314
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/local-auto-kitchen.test.mjs:29:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# (node:58295) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling
+not ok 3 - sixty adults can staff twenty real urgent kitchens rather than an absolute twelve-worker ceiling
+  ---
+  duration_ms: 1486.025875
+  type: 'test'
+  location: '<repo>/scripts/parallel-grain-kitchens.test.mjs:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    13 !== 20
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 13
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/parallel-grain-kitchens.test.mjs:20:138)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# (node:58306) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill
+not ok 4 - shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill
+  ---
+  duration_ms: 1973.805
+  type: 'test'
+  location: '<repo>/scripts/raid-kitchen-recovery.test.mjs:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    72 !== 36
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 36
+  actual: 72
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/raid-kitchen-recovery.test.mjs:117:116)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15491.178625
+exit 1

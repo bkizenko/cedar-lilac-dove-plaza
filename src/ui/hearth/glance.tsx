@@ -244,7 +244,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
  }
  const defenseLabel=mobilized?' · '+mobilized+' mobilized':'';
  const label=(a:Alert)=>a.kind==='raiders'?a.severity==='warning'?a.tip:(a.count===1?'1 raider':a.count+' raiders')+defenseLabel:ALERT_LABEL[a.kind];
- const box=useRef<HTMLDivElement>(null),els=useRef(new Map<AlertKind,HTMLButtonElement>()),arrows=useRef(new Map<AlertKind,HTMLElement>());
+ const box=useRef<HTMLDivElement>(null),els=useRef(new Map<AlertKind,HTMLButtonElement>());
  useEffect(()=>{
   if(!engine||!pins.length)return;let raf=0,nextMeasure=0,lastWidth=0,lastHeight=0;let controls:PinRect[]=[];const sizes=new Map<AlertKind,{width:number;height:number}>();
   const frame=()=>{
@@ -255,7 +255,7 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
    // full DOM scan for each pin/frame. Resize invalidates this small cache.
    const now=performance.now();if(now>=nextMeasure||W!==lastWidth||H!==lastHeight){
     controls=[];const root=host.closest('[data-hw="hearth"]');
-    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-r.left,y:b.top-r.top,width:b.width,height:b.height});}
+    for(const panel of root?.querySelectorAll<HTMLElement>('.hw-top,.hw-rail,.hw-notes,.hw-mapdock,.hw-map,.hw-sel,.hw-tray,.hw-place,.hw-dock,.hw-hdock,.hw-hint,.hw-paused,.hw-goals,.hw-dispute,.hw-moment,.hw-speed')??[]){if(controls.length>=PIN_LAYOUT_RULES.maximumBlockers-5)break;const b=panel.getBoundingClientRect();if(b.width>0&&b.height>0)controls.push({x:b.left-r.left,y:b.top-r.top,width:b.width,height:b.height});}
     for(const a of pins){const chip=els.current.get(a.kind)?.querySelector<HTMLElement>('.hw-pin-chip'),b=chip?.getBoundingClientRect();if(b&&b.width>0&&b.height>0)sizes.set(a.kind,{width:b.width,height:b.height});}
     nextMeasure=now+PIN_LAYOUT_RULES.measureMilliseconds;lastWidth=W;lastHeight=H;
    }
@@ -270,9 +270,9 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
     let lift=0;for(const q of placed)if(Math.abs(q.x-x)<84&&Math.abs(q.y-y)<60)lift+=54;
     placed.push({x,y});el.style.setProperty('--lift',`${lift}px`);
     const size=sizes.get(a.kind)??{width:80,height:52},desired={x:x-size.width/2,y:edge?y-size.height/2:y-size.height-38-lift,...size},safe=avoidPinControls(desired,W,H,[...controls,...placedChips]);
-    if(!safe){el.style.setProperty('--pin-chip-visible','hidden');const ar=arrows.current.get(a.kind);if(ar)ar.style.visibility='hidden';continue;}
+    if(!safe){el.style.setProperty('--pin-chip-visible','hidden');continue;}
     el.style.setProperty('--pin-chip-visible','visible');const ax=safe.x-desired.x,ay=safe.y-desired.y;placedChips.push(safe);el.style.setProperty('--avoid-x',`${ax.toFixed(1)}px`);el.style.setProperty('--avoid-y',`${ay.toFixed(1)}px`);
-    const ar=arrows.current.get(a.kind);if(ar){ar.style.visibility='visible';ar.style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) rotate(${angle.toFixed(3)}rad) translateX(46px)`;}
+    if(edge)el.style.setProperty('--pin-angle',`${angle.toFixed(3)}rad`);
    }
   };
   frame();return()=>cancelAnimationFrame(raf);
@@ -281,8 +281,11 @@ export function AlertPins({engine,alerts}:{engine:Engine|null;alerts:readonly Al
  return <div ref={box} className="hw-pins" aria-hidden={false}>
   {pins.map(a=><button key={a.kind} ref={el=>{if(el)els.current.set(a.kind,el);else els.current.delete(a.kind);}} type="button" className={cx('hw-pin','k-'+a.kind,a.severity==='critical'&&'is-crit')} style={{visibility:'hidden'}} aria-label={`${a.tip}${a.kind==='raiders'?defenseLabel+'. Sound the horn':'. Go there'}`} title={a.kind==='raiders'?a.tip+' · Sound the horn':a.tip} onClick={()=>alertAction(a,engine)}>
    <span className="hw-pin-ring" aria-hidden="true"/>
-   <span className="hw-pin-chip">{ALERT_ICON[a.kind]({size:26})}<span className="hw-pin-label">{label(a)}</span>{a.kind!=='raiders'&&<b>{a.count}</b>}</span>
-   <i className="hw-pin-arrow" aria-hidden="true" ref={el=>{if(el)arrows.current.set(a.kind,el);else arrows.current.delete(a.kind);}}><ArrowRight size={26}/></i>
+   <span className="hw-pin-chip">
+    {ALERT_ICON[a.kind]({size:26})}
+    <i className="hw-pin-arrow" aria-hidden="true"><ArrowRight size={26}/></i>
+    <span className="hw-pin-label">{label(a)}</span>{a.kind!=='raiders'&&<b>{a.count}</b>}
+   </span>
   </button>)}
  </div>;
 }

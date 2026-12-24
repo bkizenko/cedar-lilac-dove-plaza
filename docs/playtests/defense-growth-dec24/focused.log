@@ -1,0 +1,146 @@
+✔ an unarmed camp water carrier leaves a recall alone, an attack or a rearmed guard raises the alarm (14018.967521ms)
+✔ a native delivery counts only near the actor’s own hall (2.176971ms)
+✔ an empty hall, old receipts and repeated loads do not inflate active town work (3.230721ms)
+quiet local {"t":173.8999999999944,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":6.144916413306932,"z":35.6203562951214,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+two hall quiet muster {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":false,"order":"hold","x":0,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"Testing cultivation of grain"} {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":null,"lock":false,"order":"idle","x":160,"z":36,"hp":48,"carry":0,"wood":0,"spears":2,"reason":"There is food for a year and more — free for other work"}
+barracks return and timber delivery {"t":164.9999999999949,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":4.638275062716959,"z":16.537845610885732,"hp":48,"carry":0,"wood":28,"spears":1,"reason":"Working: wood"}
+✔ quiet hall Arm locals is an actual temporary muster and returns the manual wood worker to delivered timber (2723.12667ms)
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1218.172135ms)
+✔ designated patrol remains armed after actual sea campaign ends (981.007719ms)
+✔ quiet Arm empire temporarily musters two inhabited halls without staying armed in Auto (1082.960886ms)
+✔ after the local store falls, a stranded defender walks to a friendly barracks to return the spear (2307.588819ms)
+✔ the barracks cannot receive timber and a blocked carrier recovers when a new store opens (953.794246ms)
+✔ a barracks captured on the walk back never receives the spear (1042.759026ms)
+✖ a second attack during weapon return keeps one spear in use and the original timber job in Auto (1059.261898ms)
+✖ changing work on the way home keeps the spear until arrival, then actually delivers food (1069.546297ms)
+✖ during an alarm the newest civilian job survives a renewed attack and a rejected iron order (1015.527056ms)
+✖ mixed Auto order releases only civilian locks and does not divert standing patrols (1290.564073ms)
+✖ changing a temporary hunter to logging keeps the Work tab through a second alarm (1118.193003ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 9
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41615.49442
+
+✖ failing tests:
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ temporary worker hunter actually fights a raiding actor, returns weapon, and restores hunting through repeated alarms (1218.172135ms)
+  AssertionError [ERR_ASSERTION]: {"t":30.000000000000156,"type":"worker","militia":false,"hunt":true,"job":"food","lock":true,"order":"idle","x":5.800092390920498,"z":35.53714987565161,"hp":23.73552638272178,"carry":0,"wood":0,"spears":1,"reason":"No available work for the assigned job"}
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:39:161
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ a second attack during weapon return keeps one spear in use and the original timber job in Auto (1059.261898ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.203105348548775,"z":37.251260704692534,"hp":23.73552638272178,"carry":7,"wood":0,"spears":1,"reason":"Cutting up the fallen tree"}
+      at returningWoodcutter (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:130:9)
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:136:14
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ changing work on the way home keeps the spear until arrival, then actually delivers food (1069.546297ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.203105348548775,"z":37.251260704692534,"hp":23.73552638272178,"carry":7,"wood":0,"spears":1,"reason":"Cutting up the fallen tree"}
+      at returningWoodcutter (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:130:9)
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:148:19
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ during an alarm the newest civilian job survives a renewed attack and a rejected iron order (1015.527056ms)
+  AssertionError [ERR_ASSERTION]: {"t":40.0000000000003,"type":"worker","militia":false,"hunt":false,"job":"food","lock":true,"order":"hold","emergency":{"until":50.0000000000003,"job":"food","jobLock":true,"autoArmed":false,"defending":false},"x":5.800092390920498,"z":35.53714987565161,"hp":23.73552638272178,"carry":0,"wood":0,"spears":1,"reason":"Sheltering inside from invaders"}
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:177:9
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ mixed Auto order releases only civilian locks and does not divert standing patrols (1290.564073ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.203105348548775,"z":37.251260704692534,"hp":23.73552638272178,"carry":7,"wood":0,"spears":1,"reason":"Cutting up the fallen tree"}
+      at returningWoodcutter (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:130:9)
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:183:14
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-work.test.mjs:10:28
+✖ changing a temporary hunter to logging keeps the Work tab through a second alarm (1118.193003ms)
+  AssertionError [ERR_ASSERTION]: {"t":60.00000000000058,"type":"worker","militia":false,"hunt":false,"job":"wood","lock":true,"order":"gather","x":12.203105348548775,"z":37.251260704692534,"hp":23.73552638272178,"carry":7,"wood":0,"spears":1,"reason":"Cutting up the fallen tree"}
+      at returningWoodcutter (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:130:9)
+      at file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:203:14
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-work.test.mjs:10:172)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,87 @@
+✔ a native delivery counts only near the actor’s own hall (1.100609ms)
+✔ an empty hall, old receipts and repeated loads do not inflate active town work (0.965499ms)
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (8761.292341ms)
+✔ manual stand-down does not strip a standing guard or an already trained early-age spear (3669.138633ms)
+✖ a new job selected during a return survives a strict save and reload without a second spear (6494.558485ms)
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (4698.783858ms)
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3488.05473ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 3
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36912.762624
+
+✖ failing tests:
+
+test at scripts/post-defense-reload.test.mjs:20:1
+✖ on native terrain, an actual post-raid marcher keeps the civilian job and weapon custody across strict reload with Auto enabled (8761.292341ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":"wood","lock":true,"order":"gather","reason":"Cutting up the fallen tree","x":-52.50407418987245,"z":230.84799682382092,"hp":48,"weapon":1}
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-reload.test.mjs:27:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-reload.test.mjs:42:1
+✖ a new job selected during a return survives a strict save and reload without a second spear (6494.558485ms)
+  AssertionError [ERR_ASSERTION]: {"time":70.80000000000025,"type":"worker","militia":false,"job":null,"lock":false,"order":"hold","reason":"Manual work — select this resident and give an order","x":-46.5,"z":219.33012701892218,"hp":48,"weapon":1}
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-reload.test.mjs:53:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-towns.test.mjs:37:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto off (4698.783858ms)
+  AssertionError [ERR_ASSERTION]: [[2822,2792,"spearman","food","hold","Defending from dry ground — waiting for the enemy to come within reach",171,35,0]]
+      at until (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-towns.test.mjs:49:11)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-towns.test.mjs:65:4)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at scripts/post-defense-towns.test.mjs:37:32
+✖ two Iron Age towns resume food deliveries after successive raids with Auto on (3488.05473ms)
+  AssertionError [ERR_ASSERTION]: [[2822,2792,"spearman","food","hold","Defending from dry ground — waiting for the enemy to come within reach",171,35,0]]
+      at until (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-towns.test.mjs:49:11)
+      at TestContext.<anonymous> (file:///workspace/scratch/06911139ff0a/hearthwild-defense-natural/scripts/post-defense-towns.test.mjs:65:4)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

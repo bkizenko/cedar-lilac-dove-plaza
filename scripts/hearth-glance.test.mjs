@@ -202,3 +202,39 @@ test('season cue: phase from calendar seconds, advice per season, real food days
  assert.equal(seasonCueTitle(3,null),'Winter: ration food and keep warm');
  assert.equal(seasonCueTitle(3,Infinity),'Winter: ration food and keep warm');
 });
+
+test('the mobilization count clears First steps and village reports while the threat stays in place',()=>{
+ const desired={x:158.475,y:247.7,width:235.25,height:52};
+ const guide={x:88,y:108,width:240,height:186};
+ const report={x:469,y:419,width:527,height:162};
+ const hud=[{x:12,y:12,width:1256,height:141},{x:12,y:93,width:66,height:470}];
+ const controls=[...hud,guide,report];
+ for(const [w,h] of [[1280,720],[1100,760]]){
+  for(const target of [desired,{...desired,x:540,y:436}]){
+   const safe=avoidPinControls(target,w,h,controls);
+   assert.ok(safe);
+   for(const c of controls)assert.ok(safe.x>=c.x+c.width||safe.x+safe.width<=c.x||safe.y>=c.y+c.height||safe.y+safe.height<=c.y);
+   assert.equal(safe.width,target.width);
+   assert.equal(safe.height,target.height);
+  }
+  assert.deepEqual(avoidPinControls(desired,w,h,hud),desired);
+ }
+});
+
+test('offscreen raid directions share the icon slot and clear the Journeys tabs',()=>{
+ const source=read('glance.tsx');
+ assert.match(source,/className="hw-pin-chip">\s*\{ALERT_ICON[^}]+\}\)\}\s*<i className="hw-pin-arrow"[^>]*>.*<\/i>\s*<span className="hw-pin-label">/);
+ assert.match(css,/\.hw-pin\.is-edge \.hw-pin-chip>svg\{display:none/);
+ assert.match(css,/\.hw-pin-arrow\{[^}]*transform:rotate\(var\(--pin-angle,0rad\)\)/);
+ assert.match(source,/querySelectorAll<HTMLElement>\('[^']*\.hw-mapdock[,']/);
+ const desired={x:1090.43,y:335.6,width:235.14,height:52};
+ const dock={x:1008,y:334,width:260,height:374};
+ const notices={x:888,y:164,width:380,height:152};
+ const speed={x:488,y:87,width:780,height:66};
+ const top={x:887,y:12,width:381,height:66};
+ const safe=avoidPinControls(desired,1280,720,[top,speed,notices,dock]);
+ assert.ok(safe);
+ assert.ok(safe.x+safe.width<=dock.x-8);
+ assert.equal(safe.y,desired.y);
+ assert.equal(safe.width,desired.width);
+});

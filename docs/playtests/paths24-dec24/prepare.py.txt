@@ -1,0 +1,11 @@
+from pathlib import Path
+r=Path('.play/paths24')
+from subprocess import check_output
+r.mkdir(parents=True,exist_ok=True)
+for p in Path('docs/playtests/paths24-dec24').glob('*.mjs.txt'):
+    (r/p.stem).write_bytes(p.read_bytes())
+base=check_output(['git','show','14c9c86a24e69acd0e9c9815128c89c863e00f1c:src/game/navigation.ts'],text=True)
+(r/'old.ts').write_text(base.replace("from './slopeTiers'","from '../../src/game/slopeTiers.ts'").replace("from './gridScale'","from '../../src/game/gridScale.ts'"))
+for label,s in [('base',base),('new',Path("src/game/navigation.ts").read_text())]:
+    s=s.replace('  r.hits++;','  r.hits++;globalThis.capture?.(revision,grid,width,start,goal,budget,slope,hit.path,0,0,true,false);').replace(' const path=search(work',' const t=performance.now();const path=search(work').replace(' if(!plain){',' globalThis.capture?.(revision,grid,width,start,goal,budget,slope,path,performance.now()-t,work.remaining,false,!!resume);\n if(!plain){')
+    (r/(label+'.ts')).write_text(s)

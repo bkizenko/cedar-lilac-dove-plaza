@@ -2,6 +2,7 @@ import {entryMastery,skillAptitude,type SkillId} from './skills';
 import {workerAuto,localFoodCrew} from './settlements/localPolicy';
 import {labourPriorities,stoneShort} from './autoLabour';
 import {autoMayStartBuilding} from './autoScope';
+import {timberDetour,LOCAL_TIMBER_RANGE} from './timberDetour';
 import {directEnough} from './routeCheck';
 import {sharedRoutes} from './entrances';
 import {farmYieldFactor,notifyCropYear,notifyFarmWork} from './extensions';
@@ -821,7 +822,7 @@ export class WorkBoard {
     const cornerstones=()=>cornerstoneList??=g.state.buildings.filter(b=>b.team===u.team&&b.type==="cornerstone"&&g.finished(b));
     const cornerstoneNear=(x:number,z:number)=>{for(const b of cornerstones())if(Math.hypot(b.x-x,b.z-z)<=CORNERSTONE_R)return true;return false;};
     let guardTouched=u.team!==0;
-    const flowBuildGate=g.state.worldOptions?.flowFieldVersion===1;
+    const sharedWorkRoutes=g.state.worldOptions?.flowFieldVersion===1;
     const sowingCeiling=sowPush?Math.max(0,RIVAL_GROWTH_RULES.sowingPush):0;
     // A hall's automatic jobs stay inside its district. Directed orders can cross.
     const halls=u.team===0&&!u.jobLock&&u.homeHall!==undefined&&g.state.settlements?.halls.length?
@@ -836,6 +837,8 @@ export class WorkBoard {
       const record=u.skills,weight=(u.profession===skill?100:0)+(record?Math.round(entryMastery(record,skill)*55+(skillAptitude(record,skill)-.7)*20):0);professionWeights.set(skill,weight);return weight;
     };
     const foodRange=urgent?200:100;
+    let detour:ReturnType<typeof timberDetour>|undefined;
+    let distant=null as Task|null,distantScore=-Infinity;
     const consider = (task: Task, districtChecked = false): void => {
       if(!districtChecked&&home&&!urgent&&!(task.kind==='wood'&&g.chopMarks.has(task.node.id))){
         const d=(home.x-task.node.x)**2+(home.z-task.node.z)**2;
@@ -873,7 +876,7 @@ export class WorkBoard {
       if (u.blockedTask === task.node.id && (u.retryWorkAt || 0) > g.state.time) return;
       if ("hp" in task.node && task.node.hp <= 0 && !("species" in task.node&&huntable(g,task.node,u.team))) return;
       if ("amount" in task.node && task.node.amount <= 0) return;
-      if(task.kind==='build'){const b=task.node as Building;if(flowBuildGate&&b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined&&(u as {sitePreparationId?:number}).sitePreparationId!==b.id)return; // START1: a site still being cleared takes its clearing crew (capped) from the site review, not idle builders from the board
+      if(task.kind==='build'){const b=task.node as Building;if(sharedWorkRoutes&&b.sitePreparation&&b.sitePreparation.completedAt===undefined&&b.sitePreparation.cancelledAt===undefined&&(u as {sitePreparationId?:number}).sitePreparationId!==b.id)return; // START1: a site still being cleared takes its clearing crew (capped) from the site review, not idle builders from the board
    if(!hasConstructionWork(b)||b.planPaused||b.renovation&&(!housingOwnerCanContinue(b.renovation,u.team)||b.renovation.mode==='new'&&!knowsHousing(u)))return;}
       if (
         task.kind==='food' && "type" in task.node &&
@@ -946,6 +949,14 @@ export class WorkBoard {
         (harvestingField&&!rawCerealField(task.node as Building)));
       const quickMeal=urgent&&directMeal&&!fuel?1200-distance*2-count*20:0;
       const value = quickMeal + priority + professionBonus(task) + immediate + bonus + (localFood&&task.kind==="food"?200:0) + (labour&&(task.kind==='wood'||task.kind==='stone'||task.kind==='build')?labour[task.kind]:0) + sowing + (materialPriorities?.[task.kind]||0) + (lumberWork ? 35 : 0) - distance * 0.8 - count * 15;
+      if(value>score&&sharedWorkRoutes&&task.kind==='wood'&&distance<=LOCAL_TIMBER_RANGE&&
+         !u.jobLock&&!u.haulage&&!u.boat&&!u.hullRecovery&&!(u.team===0&&g.chopMarks.has(task.node.id))){
+        detour??=timberDetour(g,u);
+        if(detour(task.node.x,task.node.z,distance)){
+          if(value>distantScore){distant=task;distantScore=value;}
+          return;
+        }
+      }
       if (value > score) {
         if(bankFish&&!fishingBank(g,u,task.node as ResourceNode))return;
         score = value;
@@ -991,6 +1002,10 @@ export class WorkBoard {
       }
       scan(snap.at,list.length);
     }
+    // A long walk loses to an equivalent local tree. Keep it if it is the
+    // only option or carries higher priority, including scarce cooking fuel.
+    if(distant&&distantScore>score&&(!best||best.kind!=='wood'||best.priority<distant.priority||
+       Math.hypot(u.x-best.node.x,u.z-best.node.z)>LOCAL_TIMBER_RANGE))best=distant;
     if (!best) {
       const search=u.huntOnly||g.state.laborPolicy==="hunt"?"hunt":u.jobLock&&u.job?u.job:reserveSeconds(g,u.team)<240||outlookFoodUrgency(g,u.team)!==null||backfillUrgency(g,u.team)!==null?"food":g.state.laborPolicy;
       const coldStay=!!coldHs&&reserve()>=240; // COLD2: no searching unknown ground in the coldest weeks while the larder is safe

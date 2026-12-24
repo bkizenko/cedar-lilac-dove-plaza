@@ -1,0 +1,42 @@
+> typecheck
+> tsc --noEmit
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 3038 modules transformed.
+rendering chunks...
+computing gzip size...
+.play/meal24/static/local-play.html                           1.71 kB │ gzip:     0.85 kB
+.play/meal24/static/assets/autosave.worker-C--LWxYy.js    3,582.22 kB
+.play/meal24/static/assets/simulation.worker-B5D4KeLh.js  3,922.32 kB
+.play/meal24/static/assets/BattleSandbox-Dy7z0Odn.css         2.67 kB │ gzip:     0.87 kB
+.play/meal24/static/assets/local-play-R-d_sstz.css          273.14 kB │ gzip:    52.38 kB
+.play/meal24/static/assets/saveStore-PnoAUylo.js              5.37 kB │ gzip:     2.09 kB
+.play/meal24/static/assets/BattleSandbox-D8XIR8c2.js          9.53 kB │ gzip:     4.33 kB
+.play/meal24/static/assets/constants-DLrDVO0s.js             18.19 kB │ gzip:     7.00 kB
+.play/meal24/static/assets/engine-R_sqeW6f.js             1,061.84 kB │ gzip:   356.88 kB
+.play/meal24/static/assets/local-play-BPGejgP4.js         2,705.29 kB │ gzip:   821.98 kB
+.play/meal24/static/assets/encounters-DmeudruE.js         3,933.86 kB │ gzip: 1,304.30 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.25s
+[PLUGIN_TIMINGS] Your build spent 79% of 3.2s inside plugin hooks (2.6s).
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vite:css transform (42 calls)
+  - vite:css-post renderChunk (6 calls)
+  - vite:worker-import-meta-url transform (2 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+bundle-smoke: <repo>/.play/meal24
+  entries: local-play-BPGejgP4.js
+  main realm: 4 chunk(s) evaluated, 0 failure(s)
+  worker simulation.worker-B5D4KeLh.js: ok
+  worker autosave.worker-C--LWxYy.js: ok
+bundle-smoke OK: 6 chunk(s) evaluated without a load-time exception.
+after initial {"auto":false,"time":0.7666666666666666,"speed":1,"paused":true,"pop":1000,"walls":0,"clearing":0,"errors":[]}
+after {"warm":{"auto":true,"time":35.9666666666667,"speed":16,"paused":false,"pop":1000,"walls":0,"clearing":0,"errors":[]},"end":{"auto":true,"time":98.36666666666648,"speed":16,"paused":false,"pop":999,"walls":0,"clearing":0,"errors":[]},"drawn":{"samples":114,"meanMs":131.08508771932438,"medianMs":127.10000000149012,"p95Ms":203.89999999850988,"p99Ms":214,"maxMs":382.8999999985099,"fps":7.62863280178117,"stalls":91,"speed":16,"measuredSeconds":14.94370000000298,"simSeconds":60.799999999999784,"simRate":4.068604160949943,"input":{"samples":0,"meanMs":0,"medianMs":0,"p95Ms":0,"p99Ms":0,"maxMs":0}},"simulation":{"samples":115,"meanMs":106.9347826085013,"p99Ms":196.89999999850988,"p95Ms":164.19999999552965,"maxMs":278.8999999985099},"scene":{"samples":115,"meanMs":10.215652173627978,"p99Ms":28.200000002980232,"p95Ms":24.100000001490116,"maxMs":88.79999999701977},"draw":{"samples":115,"meanMs":3.3530434785977654,"p99Ms":11.5,"p95Ms":3.600000001490116,"maxMs":34.19999999552965},"errors":[]}
+exit 0

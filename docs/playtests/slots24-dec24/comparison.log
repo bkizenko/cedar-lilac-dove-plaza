@@ -1,0 +1,8 @@
+seed 42 starting count 1000 {"starts":10,"cross":8,"noLocal":7,"localBusy":1,"crossCompleted":0,"allCompleted":2,"deliveryReviews":118,"localFullReviews":61,"visitsBefore":5535978,"visitsAfter":320253}
+seed -1173128550 starting count 1000 {"starts":3,"cross":3,"noLocal":3,"localBusy":0,"crossCompleted":0,"allCompleted":0,"deliveryReviews":146,"localFullReviews":31,"visitsBefore":1964214,"visitsAfter":176319}
+seed 7 starting count 1000 {"starts":13,"cross":7,"noLocal":4,"localBusy":3,"crossCompleted":0,"allCompleted":5,"deliveryReviews":133,"localFullReviews":88,"visitsBefore":6426030,"visitsAfter":699534}
+All starts, sampled busy events, stock changes, losses, reload counts and random states match.
+{"live":[27.1,28.07,27.18,27.18,27.13,27.27,27.34],"snapshot":[1.76,1.17,1.17,1.17,1.17,1.18,1.17],"liveMedianMs":27.18,"snapshotMedianMs":1.17}
+(node:59495) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

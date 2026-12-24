@@ -12,6 +12,7 @@
  *  - People do not carry buckets into a melee: the fire crew stands off while armed foes are at the building.
  * Deterministic: no Math.random, hashed on seed and ids.
  */
+import {robHens} from './hens';
 import {wildKind} from './animalSpecies';
 import type {Game} from './sim';
 import type {Building,Unit,Livestock} from './types';
@@ -41,6 +42,7 @@ export function raidWarStrike(g:Game,attacker:Unit,target:Building):number{
  if(!raidWarOn(g)||target.hp<=0)return 1;
  let torched=isBurning(g,target.id);
  if(!torched&&takesTorch(target)&&g.finished(target)&&(g.state.forces?.wet??0)<FORCES.fireGrid.torchWetFrom)torched=!!igniteBuilding(g,target,'raid');
+ if(target.type==='henhouse')robHens(g,attacker,target);
  if(target.type==='pen')rustle(g,attacker,target);
  return torched?RAID_WAR_RULES.chipShare:1;
 }

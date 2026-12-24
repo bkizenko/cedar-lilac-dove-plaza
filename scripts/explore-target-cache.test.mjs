@@ -42,3 +42,22 @@ test('cached findExploreTarget matches the full-grid scan (target and random dra
   }
  }finally{Math.random=real;}
 });
+
+test('a farther frontier still draws once, while visited and too-close cells draw nothing',()=>{
+ const points=[[12,0],[0,40],[9,3],[12,0],[50,0],[0,-14],[-40,1]];
+ const g={
+  vision:Uint8Array.of(0,0,0,0,1,0,0),workBoard:{componentAt:()=>1},
+  exploreCellsFor:()=>({
+   xs:points.map(p=>p[0]),zs:points.map(p=>p[1]),vi:points.map((_,i)=>i),
+   byComp:new Map([[1,Int32Array.from(points,(_,i)=>i)]])
+  })
+ };
+ const previous=Math.random,draws=[.75,.15,.5,0,.1];
+ let count=0;
+ try{
+  Math.random=()=>draws[count++];
+  const target=Game.prototype.findExploreTarget.call(g,{x:0,z:0,searchJob:'food'});
+  assert.deepEqual(target,{x:0,z:-14});
+  assert.equal(count,draws.length);
+ }finally{Math.random=previous;}
+});

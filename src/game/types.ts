@@ -10,7 +10,7 @@ export type UnitType =
   "worker" | "spearman" | "archer" | "swordsman" | "cavalry" | "leader" | "warden" | "ranger" | "hoplite" | "pikeman" | "arquebusier" | "rifleman" | "fieldGun";
 
 export type BldType =
-  | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "vineyard" | "press"
+  | "threshingFloor" | "fibreWorkshop" | "potter" | "kiln" | "smokehouse" | "grindingStone" | "oven" | "hearth" | "butcher" | "dryrack" | "tanner" | "tailor" | "snare" | "henhouse" | "vineyard" | "press"
   | "townhall"
   | "cornerstone"
   | "hut"
@@ -31,6 +31,7 @@ export type BldType =
   | "keep"
   | "stables"
   | "university"
+  | "inkhouse"
   | "ironworks"
   | "brickworks"
   | "colliery"
@@ -44,7 +45,7 @@ export type BldType =
   | "palisade" | "gate" | "stonewall" | "trench" | "moat";
 
 export type ResKind = "food" | "wood" | "stone" | "copper" | "iron";
-export type FoodKind = "provisions" | "berries" | "fish" | "meat" | "grain" | "pulses" | "tubers" | "milk" | "bread" | "driedMeat" | "driedFish" | "smokedMeat" | "smokedFish" | "cookedFish" | "porridge" | "fermentedMilk" | "freshCurd" | "whey" | "smallBeer" | "beer" | "driedBerries" | "jam" | "tallow";
+export type FoodKind = "provisions" | "berries" | "fish" | "meat" | "grain" | "pulses" | "tubers" | "milk" | "bread" | "driedMeat" | "driedFish" | "smokedMeat" | "smokedFish" | "cookedFish" | "porridge" | "fermentedMilk" | "freshCurd" | "whey" | "smallBeer" | "beer" | "driedBerries" | "jam" | "tallow" | "eggs";
 export type CropKind = "grain" | "pulses" | "tubers";
 export type Order =
   | "idle"
@@ -436,6 +437,7 @@ export type Building = {
   repair?:import('./buildingMaintenance').BuildingRepair;
   /** Snare structures only: held catches and the last roll window (absent on every other building and on old saves). */
   snare?:import('./snares').SnareState;
+  hen?:import('./hens').HenState;
   /** Vineyards only: establishment and ripening record (absent elsewhere and on old saves). */
   vine?:import('./vineyards').VineState;
   excavationDepth?:number;

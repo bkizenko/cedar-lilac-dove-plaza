@@ -1,0 +1,164 @@
+TAP version 13
+# (node:57443) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+ok 1 - native automatic food search returns to its real cache, pays one fish batch, and physically delivers cooking with Auto work off through reload
+  ---
+  duration_ms: 9199.282333
+  type: 'test'
+  ...
+# Subtest: a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+ok 2 - a real explicit exploration expedition is not reclaimed by the automatic food scheduler
+  ---
+  duration_ms: 6146.411375
+  type: 'test'
+  ...
+# Subtest: original53 unmodified private checkpoint reclaims automatic food search into actual completed processing
+ok 3 - original53 unmodified private checkpoint reclaims automatic food search into actual completed processing # SKIP
+  ---
+  duration_ms: 0.061458
+  type: 'test'
+  ...
+# (node:57454) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: loaded Explore sets out at once with the goods (no trip home), survives saving and keeps exploring
+ok 4 - loaded Explore sets out at once with the goods (no trip home), survives saving and keeps exploring
+  ---
+  duration_ms: 2158.955833
+  type: 'test'
+  ...
+# Subtest: loaded explorer eats carried food and forages on the way; low supplies raise a Recall alert instead of turning home
+ok 5 - loaded explorer eats carried food and forages on the way; low supplies raise a Recall alert instead of turning home
+  ---
+  duration_ms: 952.456208
+  type: 'test'
+  ...
+# Subtest: a hungry single explorer forages wild food near the trail
+ok 6 - a hungry single explorer forages wild food near the trail
+  ---
+  duration_ms: 811.842
+  type: 'test'
+  ...
+# Subtest: armed loaded resident keeps equipment and sets out; a later direct order replaces Explore and keeps cargo
+ok 7 - armed loaded resident keeps equipment and sets out; a later direct order replaces Explore and keeps cargo
+  ---
+  duration_ms: 707.366584
+  type: 'test'
+  ...
+# Subtest: paid physical work remains suspended with its original progress and custody guards remain protected
+ok 8 - paid physical work remains suspended with its original progress and custody guards remain protected
+  ---
+  duration_ms: 645.708583
+  type: 'test'
+  ...
+# (node:57456) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+ok 9 - cached findExploreTarget matches the full-grid scan (target and random draws), across revealing ground and a walk rebuild
+  ---
+  duration_ms: 2662.046833
+  type: 'test'
+  ...
+# Subtest: a farther frontier still draws once, while visited and too-close cells draw nothing
+ok 10 - a farther frontier still draws once, while visited and too-close cells draw nothing
+  ---
+  duration_ms: 0.193292
+  type: 'test'
+  ...
+# (node:57458) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paired food searchers leave a reached frontier despite citizen separation
+ok 11 - paired food searchers leave a reached frontier despite citizen separation
+  ---
+  duration_ms: 592.211084
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still waits for actual arrival before choosing the next frontier
+ok 12 - ordinary exploration still waits for actual arrival before choosing the next frontier
+  ---
+  duration_ms: 430.25425
+  type: 'test'
+  ...
+# (node:57470) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dedicated goat search passes a ruin without abandoning its pen, then physically captures the discovered animal
+ok 13 - dedicated goat search passes a ruin without abandoning its pen, then physically captures the discovered animal
+  ---
+  duration_ms: 580.249334
+  type: 'test'
+  ...
+# Subtest: ordinary exploration still physically collects the same ruin reward
+ok 14 - ordinary exploration still physically collects the same ruin reward
+  ---
+  duration_ms: 401.397375
+  type: 'test'
+  ...
+# Subtest: a second scout does not abandon its search because another handler already reserved the only visible goat
+ok 15 - a second scout does not abandon its search because another handler already reserved the only visible goat
+  ---
+  duration_ms: 350.351542
+  type: 'test'
+  ...
+# Subtest: normal simulation dispatcher completes the paid search/capture without unrelated ruin diversion or duplicate animal
+ok 16 - normal simulation dispatcher completes the paid search/capture without unrelated ruin diversion or duplicate animal
+  ---
+  duration_ms: 1101.4455
+  type: 'test'
+  ...
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# [hearthwild save] rejected: b.goatSearch!==undefined&&(b.type!=='pen'||b.team!==0||!validGoatSearchOrder(b.g…
+# (node:57471) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one pen-owned request waits without payment, is rate bounded, and dispatches when a direct lock is released with Auto off
+ok 17 - one pen-owned request waits without payment, is rate bounded, and dispatches when a direct lock is released with Auto off
+  ---
+  duration_ms: 551.796666
+  type: 'test'
+  ...
+# Subtest: no food or zero usable pen capacity waits without paying or stealing a committed worker
+ok 18 - no food or zero usable pen capacity waits without paying or stealing a committed worker
+  ---
+  duration_ms: 395.721792
+  type: 'test'
+  ...
+# Subtest: known fully explored reachable ground without goats terminates rather than repeatedly packing journeys
+ok 19 - known fully explored reachable ground without goats terminates rather than repeatedly packing journeys
+  ---
+  duration_ms: 335.544208
+  type: 'test'
+  ...
+# Subtest: cancelling waiting requests prevents future dispatch; cancelling a paid capture pauses progress and preserves unused carried food
+ok 20 - cancelling waiting requests prevents future dispatch; cancelling a paid capture pauses progress and preserves unused carried food
+  ---
+  duration_ms: 335.970833
+  type: 'test'
+  ...
+# Subtest: strict save retains queued pen intent and rejects invalid queue schema and ownership
+ok 21 - strict save retains queued pen intent and rejects invalid queue schema and ownership
+  ---
+  duration_ms: 3793.254
+  type: 'test'
+  ...
+# Subtest: remembered-ground survey is bounded and never chooses targets from hidden animal coordinates
+ok 22 - remembered-ground survey is bounded and never chooses targets from hidden animal coordinates
+  ---
+  duration_ms: 517.008042
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 40128.002958
+exit 0
