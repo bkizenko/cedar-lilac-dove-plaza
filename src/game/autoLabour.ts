@@ -80,7 +80,9 @@ export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number,needStone
  const floors=stockFloors(g,g.popNow(team),needs,team===0?undefined:wanted??rivalMaterialReserves(g,team));
  const short=(t.stone||0)<floors.stone;
  const boost=u.jobLock?null:crewBoosts(g,u,reserve,waits,floors.wood,short);
- return {short,boost,floors};
+ // a ruler's own aims (`wanted`) never fall below what the village itself needs in store
+ if(wanted){wanted.wood=Math.max(wanted.wood,Math.ceil(floors.wood));wanted.stone=Math.max(wanted.stone,Math.ceil(floors.stone));}
+ return {short,boost};
 }
 export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
  return u.jobLock?null:labourPriorities(g,u)?.boost??null;

@@ -871,7 +871,6 @@ export class WorkBoard {
     const localFood=localFoodCrew(g,u);
     let emergencyKitchen:boolean|undefined;
     const priorities=labourPriorities(g,u,reserve,!urgent,materialTargets??undefined);
-    if(shared&&priorities&&materialTargets){materialTargets.wood=Math.max(materialTargets.wood,Math.ceil(priorities.floors.wood));materialTargets.stone=Math.max(materialTargets.stone,Math.ceil(priorities.floors.stone));}
     const heldToFood=shared&&foodGuardHolds(g,u);
     const stoneSupplyNeeded=!urgent&&priorities?.short===true;
     const labour=priorities?.boost??null;
