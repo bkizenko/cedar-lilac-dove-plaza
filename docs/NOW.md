@@ -27,8 +27,10 @@ Auto reached the Iron Age by itself for the first time, in one test town that st
 Updated 2026-12-24 10:30 from Boris's messages.
 
 1. Running: combat ranks and a playable, adjustable battle sandbox; build sandbox and Road tool; salt uses; town and people names with your own name and colours; the hunter-gatherer age in full; starvation study; deal rules (Codex).
-2. The new HUD (`?sandbox=hud`) into the real game, screen by screen.
-3. Relations screen as a playable page, with rulers that move and react.
+2. People stuck and traffic jams, in gaps between buildings and on mountains (Codex cloud).
+3. The new HUD (`?sandbox=hud`, glass look, pale for peoples of pale walls: chosen by Boris 10:33) into the real game, screen by screen, and the home screen in the same style.
+   Every building can be made bigger and taller, with real gains and costs; everyone uses it (team-build).
+4. Relations screen as a playable page, with rulers that move and react.
 4. Auto work that uses a surplus: the larger and longer-lasting it is, the more people go to building, crafts, soldiers, trade and new towns.
 5. Eras in full, before speed: hunter-gatherers, Iron, then the later ages. Writing and out-of-order inventions (DESIGN-ERAS-AND-PEOPLES 7b).
 6. Civs shaped by their land.
