@@ -1,0 +1,68 @@
+typecheck	ok
+sea-raiders.test.mjs	FAILED
+sea-raiders.test.mjs	not ok 1 - sea-raid: they set out from the edge of the map, unseen and unannounced, and land together
+sea-raiders.test.mjs	  ---
+sea-raiders.test.mjs	  duration_ms: 4411.346174
+sea-raiders.test.mjs	  type: 'test'
+sea-raiders.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-raiders.test.mjs:20:1'
+sea-raiders.test.mjs	  failureType: 'testCodeFailure'
+sea-raiders.test.mjs	  error: |-
+sea-raiders.test.mjs	    The expression evaluated to a falsy value:
+sea-raiders.test.mjs	    
+sea-raiders.test.mjs	      assert.ok(raiders(g).every(u=>u.frontierArrival.phase==='raid'))
+sea-raiders.test.mjs	    
+sea-raiders.test.mjs	  code: 'ERR_ASSERTION'
+sea-raiders.test.mjs	  name: 'AssertionError'
+sea-raiders.test.mjs	  expected: true
+sea-raiders.test.mjs	  actual: false
+naval-fleet.test.mjs	ok	# pass 11
+water-highway.test.mjs	ok	# pass 5
+boat-selection.test.mjs	FAILED
+boat-selection.test.mjs	not ok 3 - world hull picking follows the rendered instance order and hides unknown foreign hulls
+boat-selection.test.mjs	  ---
+boat-selection.test.mjs	  duration_ms: 9.745022
+boat-selection.test.mjs	  type: 'test'
+boat-selection.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:36:1'
+boat-selection.test.mjs	  failureType: 'testCodeFailure'
+boat-selection.test.mjs	  error: 'g.isNight is not a function'
+boat-selection.test.mjs	  code: 'ERR_TEST_FAILURE'
+boat-selection.test.mjs	  name: 'TypeError'
+boat-selection.test.mjs	  stack: |-
+boat-selection.test.mjs	    sailInSight (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/sea/sight.ts:12:15)
+boat-selection.test.mjs	    visibleBoats (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/boatOars.ts:35:31)
+boat-selection.test.mjs	    WorldView.syncRiverboatMeshes (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/scene/world.ts:2541:17)
+boat-selection.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/boat-selection.test.mjs:42:4)
+boat-selection.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+foreign-boat-attack.test.mjs	ok	# pass 5
+sea-harbour.test.mjs	FAILED
+sea-harbour.test.mjs	not ok 2 - harbour-size: a cargo larger than the ship goes over in several voyages and nothing is lost
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 4650.598402
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:31:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    2920 !== 3000
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 3000
+sea-harbour.test.mjs	  actual: 2920
+sea-harbour.test.mjs	--
+sea-harbour.test.mjs	not ok 4 - harbour-convoy: more than one hold and more than one ship: they share the cargo and sail together
+sea-harbour.test.mjs	  ---
+sea-harbour.test.mjs	  duration_ms: 11439.665476
+sea-harbour.test.mjs	  type: 'test'
+sea-harbour.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/sea-harbour.test.mjs:40:1'
+sea-harbour.test.mjs	  failureType: 'testCodeFailure'
+sea-harbour.test.mjs	  error: |-
+sea-harbour.test.mjs	    Expected values to be strictly equal:
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	    2720 !== 3000
+sea-harbour.test.mjs	    
+sea-harbour.test.mjs	  code: 'ERR_ASSERTION'
+sea-harbour.test.mjs	  name: 'AssertionError'
+sea-harbour.test.mjs	  expected: 3000
+sea-harbour.test.mjs	  actual: 2720
