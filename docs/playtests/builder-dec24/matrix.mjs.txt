@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {seededRandom} from '../../scripts/year100-witness.mjs';
+import {Game} from '../../src/game/sim.ts';
+import {ensureMethodsState} from '../../src/game/methods/index.ts';
+import {ensureTeam} from '../../src/game/methods/state.ts';
+import {enableSkillModel,ensureRecord} from '../../src/game/skillRuntime.ts';
+import {practiceBuilder,labourPriorities,PRACTICE_BUILDER_RULES} from '../../src/game/autoLabour.ts';
+
+Math.random=seededRandom(179).next;
+const g=new Game();g.reset(345,2);g.enterIsland();
+const s=g.state,t=g.tribe(0);
+s.units=[];s.buildings=[];s.autoWorkEnabled=true;
+s.worldOptions={...s.worldOptions,flowFieldVersion:1};
+ensureMethodsState(s);
+const book=ensureTeam(g,0),model=enableSkillModel(g);
+Object.assign(t,{food:900,foodLots:{provisions:900}});
+const people=Array.from({length:32},(_,i)=>g.spawnUnit('worker',i,0,0));
+const switches=['emergency','militia','scout','envoy','visit','expedition','prisoner'];
+const results=[];
+for(let i=0;i<1600;i++){
+ if(i%4===0)s.units.reverse();
+ const method=PRACTICE_BUILDER_RULES.method;
+ if(i%9===0)book[method]={stage:'working'};else delete book[method];
+ s.skillModel=i%13===0?undefined:model;
+ t.wood=i%5===0?2000:0;t.stone=i%7===0?2000:0;
+ for(const [j,u] of people.entries()){
+  u.order=(i+j)%3===0?'gather':'idle';u.job=j%2?'wood':'stone';
+  u.maturesAt=(i*j)%11===2?s.time+1:undefined;
+  u.hp=u.maxHp*[0,.49,.5,.9,1][(i+j)%5];
+  for(const [k,key] of switches.entries())u[key]=(i+j)%19===k?true:undefined;
+  const xp=i%23===0?4000:Math.floor(Math.random()*380);
+  if(j%3===0)delete u.skills;
+  else ensureRecord(g,u).x.building=[i%31===0?0:xp,0,xp,0,0];
+ }
+ const id=practiceBuilder(g)?.id??null;
+ results.push([id,...people.map(u=>labourPriorities(g,u,()=>900))]);
+}
+assert.ok(results.some(r=>r[0]!==null)&&results.some(r=>r[0]===null));
+console.log('states',results.length,'decisions',results.length*people.length,'distinct trainees',new Set(results.map(row=>row[0]).filter(id=>id!==null)).size);
+writeFileSync('.play/pick265/'+process.argv[2]+'.matrix',JSON.stringify(results));

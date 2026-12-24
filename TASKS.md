@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 practice builders](docs/playtests/builder-dec24/README.md) combined training and supply crew scans. 51,200 worker decisions matched, with 25.8% less time in the isolated selection benchmark. No reliable full-game speedup. Next profile work board refresh against current task order and priorities. V04 remains open.
+
 [Dec 24 labour priorities and craft startup](docs/playtests/labour-dec24/README.md) reduced repeated plan queries. All 30,800 decisions and 77,612 unit observations matched. The methods registration guard now passes. Browser FPS averaged 12.31 versus 12.72. V04 remains open. Next profile practice builder selection across worker assignments, preserving live eligibility. Keep the old sowing discrepancy separate.
 
 [Dec 24 construction crews](docs/playtests/clearing-dec24/README.md) reduced simulation time 25.3% in a threatened 265-person town. All four runs matched every crew trace and final save byte. V04 remains open. Next measure worker assignment during construction, starting with labour priorities and repeated settlement refreshes. Track two existing manual hall failures separately.

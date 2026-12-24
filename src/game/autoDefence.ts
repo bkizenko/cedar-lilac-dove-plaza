@@ -34,8 +34,9 @@ import {FORCES} from './forces/rules';
 import {CLEAR_SPAN_TYPES,clearSpan} from './buildingTraits';
 import {methodsOn,teamTracked,methodWorking,personMastery} from './methods/state';
 import {methodDef} from './methods/defs';
-import {PRACTICE_BUILDER_RULES} from './autoLabour';
-import {registerPracticeBuilderPicker} from './practiceBuilderRegistry';
+import {PRACTICE_BUILDER_RULES,countMaterialWorker} from './autoLabour';
+import {skillsEnabled} from './skillRuntime';
+import {registerPracticeBuilderPicker,type CrewCount} from './practiceBuilderRegistry';
 import type {Unit} from './types';
 import {sharedRoutes} from './entrances';
 import {orderConstruction} from './construction';
@@ -320,18 +321,30 @@ export function tickAutoDefence(g:Game,team=0){
 
 // AUTO6: the practice builder for timber frame (see autoLabour.ts PRACTICE_BUILDER_RULES). The pick is sticky (kept while still eligible) so the practice is not split between two near-equal hands.
 const practiceIds=new WeakMap<Game['state'],number>();
-function pickPracticeBuilder(g:Game):Unit|null{
+function pickPracticeBuilder(g:Game,crew?:CrewCount):Unit|null{
  if(g.state.autoWorkEnabled!==true||!sharedRoutes(g)||!methodsOn(g)||!teamTracked(g,0)||methodWorking(g,0,PRACTICE_BUILDER_RULES.method))return null;
  const d=methodDef(PRACTICE_BUILDER_RULES.method);if(!d)return null;
- let best:Unit|null=null,bm=-1,adults=0,kept:Unit|null=null;const keep=practiceIds.get(g.state);
+ let best:Unit|null=null,bm=-1,adults=0,kept:Unit|null=null,keptMastery=0;
+ const keep=practiceIds.get(g.state),trained=skillsEnabled(g);
  for(const p of g.state.units){
-  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||p.prisoner||isDependent(g,p))continue;adults++;
+  if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
+  // Material crews and trainees have different eligibility. Count ordinary
+  // gatherers before applying any of the builder-specific exclusions.
+  if(crew)countMaterialWorker(crew,p);
+  if(p.prisoner)continue;
+  adults++;
   if(p.emergency||p.expedition||p.envoy||p.visit||p.scout||p.hp<p.maxHp*.5)continue;
-  if(p.id===keep)kept=p;
-  const m=personMastery(g,p,d.skill);if(m>bm+1e-9||Math.abs(m-bm)<=1e-9&&best&&p.id<best.id){best=p;bm=m;}
+  // Most adults have never practised building. Missing or zero XP means
+  // zero mastery only in skill worlds. Legacy worlds use the method fallback.
+  const m=trained&&!(p.skills?.x[d.skill]?.[0])?0:personMastery(g,p,d.skill);
+  if(p.id===keep){kept=p;keptMastery=m;}
+  if(m>bm+1e-9||Math.abs(m-bm)<=1e-9&&best&&p.id<best.id){best=p;bm=m;}
  }
+ if(crew)crew.counted=true;
  if(adults<PRACTICE_BUILDER_RULES.minAdults||!best||bm>=d.minMastery+.02)return null;
- const pick=kept&&personMastery(g,kept,d.skill)>=bm-.03?kept:best;practiceIds.set(g.state,pick.id);return pick;
+ const pick=kept&&keptMastery>=bm-.03?kept:best;
+ practiceIds.set(g.state,pick.id);
+ return pick;
 }
 registerPracticeBuilderPicker(pickPracticeBuilder);
 /** AUTO6: route construction to the practice builder. Between reviews the work board hands a new site to whoever stands nearest; a site with nobody on it is given to the practice builder

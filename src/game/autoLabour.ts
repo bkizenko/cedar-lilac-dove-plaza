@@ -6,7 +6,7 @@ import type {Game} from './sim';
 import type {Unit} from './types';
 import {calendar,isDependent,reserveSeconds,foodDemand} from './settlement';
 import {sharedRoutes} from './entrances';
-import {practiceBuilder} from './practiceBuilderRegistry';
+import {practiceBuilder,type CrewCount} from './practiceBuilderRegistry';
 
 export const AUTO_LABOUR_RULES={woodBase:40,woodPerPerson:4,/** extra logs per head from autumn: winter heating draws on the same stock */coldSeasonPerPerson:4,stoneBase:30,stonePerPerson:.5,
  /** priority added to the board's score for a task of an under-floor kind; routine food work scores ~80-210, a food emergency 180-320 and still wins */boost:130,
@@ -74,20 +74,28 @@ export function labourPriorities(g:Game,u:Unit,readReserve?:()=>number){
 export function labourBoosts(g:Game,u:Unit):LabourBoost|null{
  return u.jobLock?null:labourPriorities(g,u)?.boost??null;
 }
+// Both the combined builder scan and the material-only fallback use
+// the same crew definition, including when the current worker is changing jobs.
+export function countMaterialWorker(crew:CrewCount,p:Unit){
+ crew.adults++;
+ if(p===crew.worker||p.order!=='gather')return;
+ if(p.job==='wood')crew.wood++;else if(p.job==='stone')crew.stone++;
+}
 function crewBoosts(g:Game,u:Unit,reserve:number,waits:{wood:boolean;stone:boolean},woodFloor:number,short:boolean):LabourBoost|null{
  const t=g.tribe(0),woodStock=t.wood||0;
  const starved=fuelShortfall(g,woodStock,t.food||0,woodFloor,reserve);
  if(reserve<(waits.wood||waits.stone?SITE_LABOUR_RULES.minReserve:R.minReserve)&&!starved)return null;
- const build=practiceBuilder(g)===u?PRACTICE_BUILDER_RULES.boost:0;
  const wantWood=woodStock<woodFloor&&(reserve>=R.minReserve||waits.wood||starved);
  const wantStone=short&&(reserve>=R.minReserve||waits.stone);
- if(!wantWood&&!wantStone)return build?{wood:0,stone:0,build}:null;
- let adults=0,wood=0,stone=0;
- for(const p of g.state.units){
+ const crew=wantWood||wantStone?{worker:u,adults:0,wood:0,stone:0,counted:false}:undefined;
+ const build=practiceBuilder(g,crew)===u?PRACTICE_BUILDER_RULES.boost:0;
+ if(!crew)return build?{wood:0,stone:0,build}:null;
+ // Once the lookout is learned there is no practice selection scan.
+ if(!crew.counted)for(const p of g.state.units){
   if(p.team!==0||p.hp<=0||p.type!=='worker'||p.militia||isDependent(g,p))continue;
-  adults++;if(p===u||p.order!=='gather')continue;
-  if(p.job==='wood')wood++;else if(p.job==='stone')stone++;
+  countMaterialWorker(crew,p);
  }
+ const {adults,wood,stone}=crew;
  const S=SITE_LABOUR_RULES,woodCap=Math.max(waits.wood?S.minCrew:1,Math.ceil(adults*(waits.wood?S.woodShare:R.woodShare))),stoneCap=Math.max(waits.stone?S.minCrew:1,Math.ceil(adults*(waits.stone?S.stoneShare:R.stoneShare)));
  return {wood:wantWood&&wood<woodCap?R.boost:0,stone:wantStone&&stone<stoneCap?R.boost:0,build};
 }
