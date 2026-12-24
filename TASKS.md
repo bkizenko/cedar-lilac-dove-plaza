@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · Laptop HUD](docs/playtests/laptop24-dec24/README.md) fixed the clipped completion notice, dim selected clock control and small town labels in source. 83/83 checks passed plus Chrome at four sizes. Next profile 1,000 residents with Auto and no calendar jump. V04 stays open.
+
 [Dec 24 · V04 at 1,000 residents](docs/playtests/kilo24-dec24/README.md) cut route replay time 26.3% with identical traces and saves. 43/43 passed. Chrome reached 3.33× at 16× requested. V04 stays open. Next fix the clipped well notice and dim speed selection at 1280×720, then repeat the profile without advancing the calendar.
 
 [Dec 24 · Battle sandbox](docs/playtests/battle-sandbox-dec24/README.md) is in source at `/?sandbox=battle`. Both sides, nine weapons, four formations, play, pause, speed and reset. 39/39 and disposable Chrome passed. Next profile 1,000 residents, then HUD faults at 1280×720.

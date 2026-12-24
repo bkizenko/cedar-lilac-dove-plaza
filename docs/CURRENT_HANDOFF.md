@@ -1,5 +1,7 @@
 # Continue Hearthwild here
 
+**Dec 24 · Laptop HUD in source.** [Notice, speed and town text](playtests/laptop24-dec24/README.md) verified at 1280×720 and three other sizes. At 1024×768 scroll to the notice. 83/83 checks passed. Next profile 1,000 residents without a calendar jump. V04 remains open. Port 8126 stays on c2aa763.
+
 **Dec 24 · Long detours in source.** [1,000-person results](playtests/kilo24-dec24/README.md). Same paths, budgets and saves. 43/43 passed. Route replay improved 26.3%, overall speed inconclusive. Disposable Chrome reached 3.33× at 16×. Next fix the clipped notice above Journeys and selected speed contrast, then profile with a settled clock. Port 8126 remains on c2aa763.
 
 **Dec 24 · Combat sandbox in source.** [Screens, tests and isolation checks](playtests/battle-sandbox-dec24/README.md). `/?sandbox=battle` runs combat alone. 39/39 passed. Chrome confirmed no campaign save access. Port 8126 stays on c2aa763 until the next named release. Overnight queue 2 now calls for performance at 1,000 people, then HUD faults including selected speed contrast.
