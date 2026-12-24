@@ -12,7 +12,7 @@ import {UltimatumDialog} from "./UltimatumDialog";
 import {SettlementIndependenceDialog} from "./SettlementIndependenceDialog";
 import { SettlementLedger } from "./SettlementLedger";
 import { PlayTools } from "./PlayTools";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Engine } from "@/game/engine";
 import type { HudSnapshot } from "@/game/types";
 import { HudRoot } from "./HudRoot";
@@ -92,7 +92,16 @@ const EMPTY: HudSnapshot = {
   raidIn: 0,
 };
 
-export function GameApp() {
+const BattleSandbox=lazy(()=>import('./BattleSandbox'));
+
+// Choose before mounting any campaign hooks, including save hydration and autosave.
+export function GameApp({search=typeof window==='undefined'?'':window.location.search}:{search?:string}) {
+  if(new URLSearchParams(search).get('sandbox')==='battle')
+    return <Suspense fallback={<div role="status">Preparing the field…</div>}><BattleSandbox/></Suspense>;
+  return <Campaign/>;
+}
+
+function Campaign() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(EMPTY);

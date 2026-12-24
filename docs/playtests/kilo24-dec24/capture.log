@@ -1,0 +1,21 @@
+elapsed 6622.296582999999 {
+  path: { calls: 796, ms: 1303.6700349999974 },
+  steer: { calls: 15461, ms: 1809.3864509999503 },
+  canStep: { calls: 397470, ms: 259.8219759997628 },
+  walkable: { calls: 11180, ms: 8.567216999914308 },
+  interactionSpot: { calls: 0, ms: 0 },
+  travelSpeed: { calls: 11582, ms: 53.922363999892696 }
+}
+requests by budget { '24000': 709, '96000': 87 }
+null 210
+796 { hits: 54, searches: 1020, entries: 79, cells: 5075 } {
+  built: 8,
+  hits: 104,
+  misses: 793,
+  evicted: 0,
+  buildMs: 4.899207000000388,
+  reused: 0
+}
+(node:46009) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0

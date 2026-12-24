@@ -1,0 +1,76 @@
+91802 1000 [
+  [ 3256, -128, 152 ],
+  [ 3363, 11, 127 ],
+  [ 3464, -253, 197 ],
+  [ 3565, -118, 22 ],
+  [ 3666, -113, 282 ],
+  [ 3767, 7, 257 ],
+  [ 3867, -259, 42 ],
+  [ 3967, 132, 152 ],
+  [ 4067, -338.20620371514116, 199.41655515678391 ],
+  [ 4167, 3.938532541079282, 14.391036260090294 ]
+]
+(node:45879) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+requested 16 Auto true population 1000
+[
+  [
+    'sim.ts:exploreAI settlement.ts:assign autoLabour.ts:labourPriorities sim.ts:popNow',
+    25
+  ],
+  [
+    'sim.ts:exploreAI settlement.ts:assign settlement.ts:consider settlement.ts:foes',
+    9
+  ],
+  [
+    'settlement.ts:assign settlement.ts:scan settlement.ts:consider settlement.ts:foes',
+    3
+  ],
+  [
+    'settlement.ts:refresh hunting.ts:huntable woolProtect.ts:woolSheepProtected sim.ts:popNow',
+    3
+  ],
+  [
+    'sim.ts:step sim.ts:stepSlice sim.ts:checkVictory sim.ts:popNow',
+    2
+  ],
+  [
+    'rulersRuntime.ts:harvestGathering rulersRuntime.ts:expansionInputs sim.ts:tribeFortune sim.ts:popNow',
+    1
+  ],
+  [
+    'achievements.ts:reviewAchievements achievementFacts.ts:achievementsFor achievementFacts.ts:derive sim.ts:popNow',
+    1
+  ],
+  [
+    'runtime.ts:reviewMind runtime.ts:assess runtime.ts:measure sim.ts:popNow',
+    1
+  ],
+  [
+    'hunting.ts:workerHuntAI hunting.ts:huntable woolProtect.ts:woolSheepProtected sim.ts:popNow',
+    1
+  ],
+  [
+    'sim.ts:workerAI settlement.ts:assign settlement.ts:scan settlement.ts:foes',
+    1
+  ],
+  [
+    'settlement.ts:refresh autoLabour.ts:stoneShort autoLabour.ts:labourFloors sim.ts:popNow',
+    1
+  ],
+  [
+    'settlement.ts:assign settlement.ts:consider settlement.ts:foes sim.ts:isFoe',
+    0
+  ],
+  [
+    'sim.ts:workerAI settlement.ts:assign settlement.ts:consider settlement.ts:foes',
+    0
+  ]
+]
+settlement.ts:assign [["settlement.ts:assign",1325],["settlement.ts:consider",368],["settlement.ts:refresh",269],["settlement.ts:trespass",153],["settlement.ts:scan",144],["settlement.ts:add",130],["terrainInfluenceRuntime.ts:cacheFor",111],["terrainInfluenceRuntime.ts:terrainInfluenceBuild",96],["settlement.ts:trespassCache",96],["autoLabour.ts:labourPriorities",93],["terrainInfluence.ts:computeTerrainInfluence",88],["workAllocation.ts:reserveTreeWorker",58],["settlement.ts:foodDemand",50],["settlement.ts:foodDemandUncached",46],["storePlanning.ts:line 21",45],["storePlanning.ts:storageTarget",45],["storePlanning.ts:foodPlenty",45],["settlement.ts:foodWorkTarget",45]]
+autoLabour.ts:labourPriorities [["autoLabour.ts:labourPriorities",93],["sim.ts:popNow",25],["settlement.ts:reserveSeconds",5],["settlement.ts:reserve",5],["autoLabour.ts:stockFloors",4],["autoLabour.ts:plannedMaterials",3],["pantry.ts:foodInventory",3],["pantry.ts:readyNourishment",3],["autoLabour.ts:fuelShortfall",2],["settlement.ts:foodDemand",2],["sim.ts:tribe",1],["autoLabour.ts:crewBoosts",1],["autoLabour.ts:enoughStockForFuelCrew",0]]
+{"count":1000,"wall":6734.145834000001,"rng":4064901399,"seconds":91834.00000000041,"samples":8943,"lines":[["navigation.ts:findPath:99",2.4],["navigation.ts:findPath:63",1.8],["navigation.ts:findPath:101",1.8],["navigation.ts:findPath:106",1.7],["settlement.ts:assign:955",1.6],["sim.ts:exploreAI:3629",1.6],["navigation.ts:findPath:76",1.6],["navigation.ts:findPath:61",1.5],["navigation.ts:findPath:108",1.3],["rulersRuntime.ts:line 396:396",1.3],["navigation.ts:findPath:62",1.2],["rulersRuntime.ts:advanceRulers:59",1.2],["dynasty.ts:stepYear:58",1],["indexedLocalWater.ts:waterInCell:30",1],["settlement.ts:assign:939",1],["rulersRuntime.ts:eventClaims:413",1],["dynasty.ts:stepYear:59",1],["indexedLocalWater.ts:waterInCell:32",1],["animalPeopleQueries.ts:around:33",0.9],["settlement.ts:consider:812",0.9],["navigation.ts:findPath:80",0.9],["dynasty.ts:stepYear:39",0.8],["rulersRuntime.ts:eventClaims:396",0.8],["navigation.ts:findPath:79",0.8],["orphans.ts:orphanCare:13",0.8],["megafauna.ts:acquire:142",0.8],["navigation.ts:findPath:78",0.7],["navigation.ts:relax:80",0.7],["settlement.ts:consider:811",0.6],["refugees.ts:pendingRefugees:30",0.6],["defense.ts:emergencyResponse:222",0.6],["navigation.ts:findSharedPath:140",0.6],["rulersRuntime.ts:sharedGame:396",0.6],["megafauna.ts:tickMegafauna:204",0.6],["rulersState.ts:rulersOf:64",0.5],["autoLabour.ts:labourPriorities:77",0.5],["defenseNeighbors.ts:defenseNeighbors:60",0.5],["sim.ts:findExploreTarget:3576",0.5],["rivalActivity.ts:tickRivalActivity:260",0.5],["megafauna.ts:acquire:150",0.4],["sim.ts:stepSlice:7050",0.4],["sim.ts:popNow:1229",0.4],["settlement.ts:consider:883",0.4],["settlement.ts:scan:933",0.4],["structureKnowledge.ts:distance:29",0.4]],"self":[["navigation.ts:findPath",18.1],["settlement.ts:assign",4.6],["dynasty.ts:stepYear",3.6],["sim.ts:stepSlice",3.2],["settlement.ts:consider",3],["runtime:(garbage collector)",2.8],["indexedLocalWater.ts:waterInCell",2.2],["rulersRuntime.ts:eventClaims",2],["sim.ts:exploreAI",1.7],["megafauna.ts:acquire",1.6],["terrainInfluence.ts:computeTerrainInfluence",1.6],["sim.ts:workerAI",1.3],["rulersRuntime.ts:line 396",1.3],["rulersRuntime.ts:advanceRulers",1.2],["sim.ts:waterAt",1.1],["animalPeopleQueries.ts:around",1.1],["defense.ts:emergencyResponse",1.1],["sim.ts:findExploreTarget",0.9],["sim.ts:steer",0.9],["societyState.ts:validDecisionState",0.8],["defenseNeighbors.ts:defenseNeighbors",0.8],["orphans.ts:orphanCare",0.8],["rulersRuntime.ts:sharedGame",0.8],["animalBehaviour.ts:tickAnimals",0.7],["navigation.ts:relax",0.7],["societyCivic.ts:validCivic",0.7],["sim.ts:separate",0.7],["navigation.ts:findSharedPath",0.6],["refugees.ts:pendingRefugees",0.6],["autoLabour.ts:labourPriorities",0.6],["megafauna.ts:tickMegafauna",0.6],["sim.ts:canStep",0.6],["worldgen.ts:sampleTriangleHeight",0.5],["settlement.ts:scan",0.5],["rulersState.ts:rulersOf",0.5],["rulersState.ts:validRulersState",0.5],["sim.ts:updateVision",0.5],["sim.ts:travelHeight",0.5],["buildingQueries.ts:nearbyStepBuildings",0.5],["rivalActivity.ts:tickRivalActivity",0.5],["settlement.ts:refresh",0.4],["sim.ts:popNow",0.4],["animalBehaviour.ts:stepOne",0.4],["sim.ts:height",0.4],["survivalNeeds.ts:tickSurvival",0.4]],"inclusive":[["runtime:(root)",100],["profile.mjs:line 0",97.2],["sim.ts:step",97.2],["profile.mjs:advance",97.2],["sim.ts:stepSlice",96.8],["sim.ts:workerAI",49.4],["sim.ts:steer",25.6],["navigation.ts:findSharedPath",19.5],["navigation.ts:findPath",18.8],["sim.ts:exploreAI",17],["settlement.ts:assign",14.8],["rulersRuntime.ts:advanceRulers",14.7],["rulersRuntime.ts:eventClaims",5.7],["extensions.ts:runExtensionTicks",5.5],["rulersState.ts:stepRulersYear",4.2],["settlement.ts:consider",4.1],["sim.ts:tickWildlife",3.9],["sim.ts:canStep",3.9],["sim.ts:waterAt",3.8],["dynasty.ts:stepYear",3.7],["animalBehaviour.ts:tickAnimals",3.6],["defense.ts:emergencyResponse",3.3],["megafauna.ts:tickMegafauna",3],["rulersState.ts:rulersOf",3],["settlement.ts:refresh",3],["runtime:(garbage collector)",2.8],["localCorridor.ts:localCorridor",2.7],["rulersState.ts:validRulersState",2.5],["megafauna.ts:acquire",2.4],["localCorridor.ts:edge",2.4],["indexedLocalWater.ts:waterInCell",2.3],["localCorridor.ts:can",2.3],["terrainInfluenceRuntime.ts:cacheFor",2.2],["rulersRuntime.ts:sharedGame",2.1],["terrainInfluence.ts:computeTerrainInfluence",1.8],["settlement.ts:trespass",1.7],["societyState.ts:validDecisionState",1.7],["settlement.ts:scan",1.6],["survivalNeeds.ts:tickSurvival",1.6],["sim.ts:height",1.5],["settlement.ts:add",1.5],["sim.ts:travelHeight",1.4],["animalBehaviour.ts:stepOne",1.4],["coastalTrade.ts:tickCoastalTrade",1.4],["rulersRuntime.ts:domesticPressure",1.3]]}
+strict write and reload 1000 91834.00000000041
+(node:45890) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+exit 0
