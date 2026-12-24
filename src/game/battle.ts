@@ -248,13 +248,24 @@ export function nearestEnemy(g:Game,units:readonly Unit[]):Unit|Building|null{
  if(!best)for(const b of g.state.buildings){if(b.hp<=0||b.plannedCost||b.team===team||!g.isFoe(team,b.team)||!see(b))continue;const d=Math.hypot(b.x-x,b.z-z);if(d<low){low=d;best=b;}}
  return best;
 }
+/** People told to attack together who stand in separate bodies, such as a line and a wing gone round the side, each come on from where they are.
+ * Nobody marches across the field first to join one long line. */
+function bodiesOf(g:Game,list:readonly Unit[]):Unit[][]{
+ const by=new Map<number,Unit[]>();for(const u of list){const k=formationOf(g,u)?.id??-1;const l=by.get(k);if(l)l.push(u);else by.set(k,[u]);}
+ const out:{us:Unit[];x:number;z:number}[]=[];
+ for(const us of [...by.values()].sort((a,b)=>b.length-a.length)){
+  const x=us.reduce((n,u)=>n+u.x,0)/us.length,z=us.reduce((n,u)=>n+u.z,0)/us.length,near=us.length<4?out[0]:out.find(o=>Math.hypot(o.x-x,o.z-z)<R.bodyMeters);
+  if(near)near.us.push(...us);else out.push({us:[...us],x,z});
+ }
+ return out.map(o=>o.us);
+}
 /** Send fighters at a foe, a building or a place, to fight on until told otherwise or broken. */
 export function orderAssault(g:Game,units:readonly Unit[],target:Unit|Building|Point){
- const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=list.length?g.slotOffsets([...list],target.x,target.z):[];
- list.forEach((u,i)=>{
+ const list=units.filter(u=>fighter(u)&&!isRouted(u)&&!isDependent(g,u)),thing='kind' in target?target as Unit|Building:null,slots=bodiesOf(g,list).flatMap(b=>g.slotOffsets([...b],target.x,target.z).map((o,i)=>[b[i],o] as const)),place=new Map(slots);
+ list.forEach(u=>{
   g.interruptMission(u);delete u.standingGuard;
   u.assault={x:target.x,z:target.z,...(thing?.kind==='building'?{town:thing.team}:{})};
-  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+slots[i].ox,z:target.z+slots[i].oz};
+  u.pillage=-1;u.node=null;u.stationOnArrival=u.team===0?true:undefined;u.attackDestination={x:target.x+place.get(u)!.ox,z:target.z+place.get(u)!.oz};
   u.target=thing;u.order=thing?'attack':'attackmove';u.tx=u.attackDestination.x;u.tz=u.attackDestination.z;u.workReason='Attacking';g.invalidateRoute(u);
  });
  return list.length;

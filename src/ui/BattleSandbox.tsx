@@ -5,7 +5,7 @@ import type {HudSnapshot} from '../game/types';
 import {AGES,UNITS} from '../game/constants';
 import {COMBAT_RANKS} from '../game/warfare';
 import {fieldStoreSafe} from '../game/fieldStore';
-import {applyTune,armySize,beginFight,buildField,deployArmies,enemyTeam,FIELD,fieldText,kindsAt,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally,TUNES,type Army,type FieldKind,type FieldSettings,type Place,type Result,type Tally} from '../game/battleField';
+import {applyTune,armySize,beginFight,buildField,deployArmies,enemyTeam,fairArmies,FIELD,fieldText,kindsAt,PLACES,plainField,plainTune,reinforce,resultOf,rosterOf,STANDS,tally,TUNES,type Army,type FieldKind,type FieldSettings,type Place,type Result,type Tally} from '../game/battleField';
 import {battleColours} from '../scene/peopleAdapter';
 import {FightOverlay,PickedKinds} from './FightOverlay';
 import {FirstPersonOverlay} from './hearth/FirstPersonOverlay';
@@ -23,7 +23,7 @@ const BOLD=['Careful','Steady','Bold'];
 /** The real game with nothing in it but two armies: its engine, camera, selection, orders, formations, sounds and rival commanders. Only the panel on the left is this page's own. */
 export default function BattleSandbox(){
  const canvas=useRef<HTMLCanvasElement>(null),[engine,setEngine]=useState<Engine|null>(null),[hud,setHud]=useState<HudSnapshot|null>(null),[error,setError]=useState('');
- const [set,setSet]=useState(plainField),live=useRef(set),[phase,setPhase]=useState<'ready'|'fight'|'over'>('ready'),[result,setResult]=useState<Result|null>(null);
+ const [set,setSet]=useState(plainField),live=useRef(set),own=useRef(false),[phase,setPhase]=useState<'ready'|'fight'|'over'>('ready'),[result,setResult]=useState<Result|null>(null);
  const [drag,setDrag]=useState<Drag|null>(null),[count,setCount]=useState<[Tally,Tally]|null>(null),[open,setOpen]=useState(true),[tuning,setTuning]=useState(false),[copied,setCopied]=useState('');
  const [adding,setAdding]=useState<{side:0|1;type:FieldKind;n:number}|null>(null),[collapsed,setCollapsed]=useMinimapCollapsed();
  useEffect(()=>{
@@ -74,9 +74,11 @@ export default function BattleSandbox(){
   if(phase==='fight'){live.current=next;setSet(next);return;} // a change of armies waits for Again
   lay(next,part.place!==undefined||part.age!==undefined||part.bold!==undefined);
  }
- const army=(i:0|1,a:Army)=>change({armies:set.armies.map((b,j)=>j===i?a:b) as [Army,Army]});
+ /** Numbers he has set himself stay; untouched ones suit the place. */
+ const toPlace=(place:Place)=>change({place,...(own.current?{}:{armies:fairArmies(place)})});
+ const army=(i:0|1,a:Army)=>{own.current=true;change({armies:set.armies.map((b,j)=>j===i?a:b) as [Army,Army]});};
  function age(n:number){
-  const kinds=kindsAt(n),swap=(a:Army):Army=>{const m=new Map<FieldKind,number>();for(const g of a.groups){const k=kinds.includes(g.type)?g.type:'spearman';m.set(k,(m.get(k)??0)+g.count);}return{...a,groups:[...m].map(([type,count])=>({type,count}))};};
+  own.current=true;const kinds=kindsAt(n),swap=(a:Army):Army=>{const m=new Map<FieldKind,number>();for(const g of a.groups){const k=kinds.includes(g.type)?g.type:'spearman';m.set(k,(m.get(k)??0)+g.count);}return{...a,groups:[...m].map(([type,count])=>({type,count}))};};
   change({age:n,armies:[swap(set.armies[0]),swap(set.armies[1])]});
  }
  function fight(){if(!engine)return;engine.audio.unlock();beginFight(engine.game,live.current);engine.audio.play('horn');setPhase('fight');setAdding(null);setOpen(false);setTuning(false);engine.canvas.focus();engine.pushHud();}
@@ -100,7 +102,7 @@ export default function BattleSandbox(){
      <button type="button" className="hw-btn-wide" disabled={!engine} onClick={()=>lay({...set,armies:[set.armies[1],set.armies[0]]})}><ArrowLeftRight size={18}/>Swap sides</button>
     </div>
     {open&&<>
-     <label>Place<select value={set.place} onChange={e=>change({place:e.target.value as Place})}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+     <label>Place<select value={set.place} onChange={e=>toPlace(e.target.value as Place)}>{PLACES.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
      <label>Age<select value={set.age} onChange={e=>age(Number(e.target.value))}>{AGES.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
      <Troops name="Yours" side="own" army={set.armies[0]} age={set.age} change={a=>army(0,a)}/>
      <Troops name={raiders?'Raiders':'Theirs'} side="foe" army={set.armies[1]} age={set.age} change={a=>army(1,a)}/>

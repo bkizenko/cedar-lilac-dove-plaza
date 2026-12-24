@@ -32,6 +32,11 @@ export const plainTune=():Tune=>({...Object.fromEntries(TUNES.map(t=>[t[0],1])) 
 export type FieldSettings={place:Place;age:number;armies:[Army,Army];/** 0 careful, 1 steady, 2 bold */bold:0|1|2;tune:Tune};
 export const plainField=():FieldSettings=>({place:'field',age:2,bold:1,tune:plainTune(),armies:[
  {groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2},{groups:[{type:'spearman',count:24},{type:'archer',count:14},{type:'swordsman',count:10}],skill:2}]});
+/** Whoever has to climb a hill or break a wall needs more people than whoever stands there: a fair first try for each place. */
+export const fairArmies=(place:Place):[Army,Army]=>{
+ const some=(k:number):Army=>({skill:2,groups:[{type:'spearman',count:Math.round(24*k)},{type:'archer',count:Math.round(14*k)},{type:'swordsman',count:Math.round(10*k)}]}),more:[number,number]=place==='hill'?[1.2,1]:place==='attack'?[1.8,1]:place==='defend'||place==='land'||place==='boat'?[1,1.6]:[1,1];
+ return[some(more[0]),some(more[1])];
+};
 export const armySize=(a:Army)=>a.groups.reduce((n,g)=>n+g.count,0);
 export const kindsAt=(age:number)=>FIELD_KINDS.filter(k=>UNITS[k].age<=Math.max(1,age));
 
