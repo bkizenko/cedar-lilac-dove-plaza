@@ -1,5 +1,5 @@
-"""Builds the fighting sounds: each variation is two to five real recordings laid together at slightly different pitch and time.
-All sources are CC0 (THIRD_PARTY_ASSETS.md). Writes public/audio/sfx/fight.{ogg,mp3} and src/game/fightClips.ts (where each clip starts, in seconds, and how loud it is).
+"""Builds the fighting sounds and the sounds of work and water: each variation is two to five real recordings laid together at slightly different pitch and time.
+All sources are CC0 (THIRD_PARTY_ASSETS.md). Writes public/audio/sfx/fight.{ogg,mp3} and src/game/fightClips.ts (where each clip starts, in seconds, and how loud it is); the same for world.{ogg,mp3} and worldClips.ts.
 usage: python3 build.py"""
 import os,glob,json,subprocess,sys,numpy as np,soundfile as sf,soxr
 from scipy.signal import butter,sosfilt
@@ -100,11 +100,31 @@ W={
  'horn':(2,2.1,-19,lambda:horn(2.1),.1),
  'scrap':(4,2.1,-22,lambda:scrap(2.1),.45),
 }
+def wave(sec):
+    # one breaker: it gathers, falls, and draws back over the stones
+    x=load(take('ocean'));x=x[int(r.uniform(0,.35)*len(x)):];n=int(sec*SR);x=np.resize(x,n);t=np.arange(n)/SR;top=float(r.uniform(1.7,2.3))
+    low=filt(x,40,420)*np.exp(-((t-top)/.55)**2)*1.9;mid=filt(x,200,1500)*np.where(t<top,np.exp(-((t-top)/.8)**2),np.exp(-(t-top)/1.1));hiss=filt(x,900,4200)*np.where(t<top,np.exp(-((t-top)/.4)**2),np.exp(-(t-top)/1.5))*.55
+    w=lay(sec,('flow',-9,top,-3,200,2200));return low+mid+hiss+w*np.exp(-np.clip(t-top,0,9)/1.6)
+P.update(ocean=g(V+'Membranophones/Other Membranophones/Ocean Drum/*.wav'),splash=g(C+'40-cc0*/splash_*.ogg'),flow=g(C+'40-cc0*/loop_water*.ogg',C+'100-cc0-sfx-2/*loop_water*.ogg',C+'30-cc0-sfx-loops/water_flowing.ogg'),creak=g(KR+'creak_*.ogg',C+'100-CC0-w*/wood_squeak*.ogg'),slam=g(C+'100-CC0-w*/wood_slam*.ogg'),saw=g(C+'bb - Japanese Pull Saw*/Scrape*.wav',C+'bb - Japanese Pull Saw*/Wop*.wav'))
+def swell(y,up,down):
+    n=len(y);return y*np.minimum(1,np.arange(n)/(up*SR))*np.minimum(1,np.arange(n)[::-1]/(down*SR))
+W2={
+ 'oar':(6,1.15,-29,lambda:lay(1.15,('hammer',-13,0,-7,60,1100),('splash',-5,.16,-3,150,3000))+swell(lay(1.15,('flow',-8,.1,-2,150,2200)),.35,.6),.1),
+ 'hull':(4,1.7,-32,lambda:lay(1.7,('creak',0,.1,-7,70,1500))+swell(lay(1.7,('flow',-7,0,-5,80,1100)),.5,.8),.1),
+ 'sail':(4,1.0,-31,lambda:lay(1.0,('cloth',0,0,-9,70,1700),('belt',-5,.12,-10,60,1300),('cloth',-5,.38,-8,80,1900)),.1),
+ 'splash':(5,.9,-27,lambda:lay(.9,('splash',0,0,-2,120,3600),('splash',-6,.05,-6,70,1600)),0),
+ 'ram':(3,1.5,-20,lambda:lay(1.5,('slam',0,0,-6,45,1800),('snap',-4,.05,-5,90,3200),('creak',-5,.25,-9,60,1300),('splash',-7,.12,-6,80,2000)),0),
+ 'wave':(4,5.2,-33,lambda:swell(wave(5.2),.6,1.2),.2),
+ 'pick':(6,.32,-29,lambda:lay(.32,('mine',0,0,-3,180,4200),('rock',-10,.004,-3,300,4500),('soft',-7,0,-4,50,900)),0),
+ 'hoe':(5,.42,-32,lambda:lay(.42,('half',-1,0,-3,50,1400),('mud',-8,.02,-3,120,2600),('grass',-5,.05,-4,120,3400)),0),
+ 'saw':(4,1.1,-34,lambda:swell(lay(1.1,('saw',0,0,-5,180,2800),('saw',-4,.5,-7,180,2400)),.05,.3),0),
+ 'creak':(4,.9,-32,lambda:lay(.9,('creak',0,0,-4,90,2000)),0),
+}
 def weight(x):
     """A-weighted level of the loudest 100 ms"""
     n=1<<int(np.ceil(np.log2(len(x))));f=np.fft.rfftfreq(n,1/SR);a=(12194**2*f**4)/((f**2+20.6**2)*np.sqrt((f**2+107.7**2)*(f**2+737.9**2))*(f**2+12194**2)+1e-9)*1.2589
     y=np.fft.irfft(np.fft.rfft(x,n)*a,n)[:len(x)];return 10*np.log10(np.convolve(y**2,np.ones(SR//10)/(SR//10),'same').max()+1e-12)
-def main():
+def pack(W,name,ts,Type,PRE,title):
     out=[];pos=0;ix={};gap=int(.06*SR);out.append(np.zeros(gap));pos=gap
     for k,(n,sec,db,mk,far) in W.items():
         v=[]
@@ -114,12 +134,12 @@ def main():
             v.append([round(pos/SR,4),round(len(y)/SR,3)]);out+=[y,np.zeros(gap)];pos+=len(y)+gap
         ix[k]=v;print(k,n,'x',sec,'s at',db,'dB, peak',round(float(20*np.log10(max(np.abs(o).max() for o in out[-2*n::2]))),1))
     x=np.concatenate(out).astype('f4');top=np.abs(x).max();gain=.89/top;x*=gain;print('total',round(len(x)/SR,1),'s; stored',round(20*np.log10(gain),1),'dB hotter; decoded at 48 kHz',round(len(x)/SR*48000*4/1e6,1),'MB')
-    d=H+'public/audio/sfx/';sf.write('/tmp/hwfight.wav',x,SR,subtype='FLOAT')
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-i','/tmp/hwfight.wav','-c:a','libvorbis','-q:a','4',d+'fight.ogg'],check=True);subprocess.run(['ffmpeg','-loglevel','error','-y','-i','/tmp/hwfight.wav','-c:a','libmp3lame','-b:a','72k',d+'fight.mp3'],check=True)
+    d=H+'public/audio/sfx/';sf.write(f'/tmp/hw{name}.wav',x,SR,subtype='FLOAT')
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'/tmp/hw{name}.wav','-c:a','libvorbis','-q:a','4',d+name+'.ogg'],check=True);subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f'/tmp/hw{name}.wav','-c:a','libmp3lame','-b:a','72k',d+name+'.mp3'],check=True)
     kinds='|'.join(f"'{k}'" for k in W)
-    with open(H+'src/game/fightClips.ts','w') as f:
-        f.write('/** Written by tools/sfx/build.py; do not edit. Where every fighting sound sits in public/audio/sfx/fight.ogg: [start, length] in seconds.\n *  level: dB (A) of the loudest tenth of a second once scale is applied. */\n')
-        f.write(f'export type FightClip={kinds};\nexport const FIGHT_FILE=\'/audio/sfx/fight\',FIGHT_TYPES=[\'.ogg\',\'.mp3\'] as const,FIGHT_SECONDS={len(x)/SR:.2f},FIGHT_SCALE={1/gain:.4f};\nexport const FIGHT_CLIPS:Record<FightClip,readonly (readonly [number,number])[]>={{\n')
+    with open(H+'src/game/'+ts,'w') as f:
+        f.write('/** Written by tools/sfx/build.py; do not edit. Where every '+title+' sound sits in public/audio/sfx/'+name+'.ogg: [start, length] in seconds.\n *  level: dB (A) of the loudest tenth of a second once scale is applied. */\n')
+        f.write(f'export type {Type}={kinds};\nexport const {PRE}_FILE=\'/audio/sfx/{name}\',{PRE}_TYPES=[\'.ogg\',\'.mp3\'] as const,{PRE}_SECONDS={len(x)/SR:.2f},{PRE}_SCALE={1/gain:.4f};\nexport const {PRE}_CLIPS:Record<{Type},readonly (readonly [number,number])[]>={{\n')
         for k,v in ix.items():f.write(f' {k}:{json.dumps(v,separators=(",",":"))},\n')
-        f.write('};\nexport const FIGHT_LEVEL:Record<FightClip,number>={'+','.join(f'{k}:{W[k][2]}' for k in W)+'};\n')
-main()
+        f.write('};\nexport const '+PRE+'_LEVEL:Record<'+Type+',number>={'+','.join(f'{k}:{W[k][2]}' for k in W)+'};\n')
+pack(W,'fight','fightClips.ts','FightClip','FIGHT','fighting');pack(W2,'world','worldClips.ts','WorldClip','WORLD','working and water')

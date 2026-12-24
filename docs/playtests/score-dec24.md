@@ -88,5 +88,8 @@ All are at -17 LUFS with peaks under -1 dB. Ashes, Banked Coals, Cave Paintings 
 ## The fight
 22 kinds of sound, 107 takes, one file of 0.4 MB that takes under 8 MB of memory and is dropped after three minutes of peace. In a simulated 30 s fight through the game's own mixer it came to -32 LUFS against -31 for the music. The same file, `fight-with-music-30s.mp3`, can be played from `score-dec24/`.
 
+## Work and water
+10 kinds, 45 takes, one file of 0.3 MB (6 MB of memory while in use): oars, hull creak, sail, splash, ramming, surf on the open coast only, pick, hoe, saw, creaking wood. They replace made-up tones. Building and chopping stay as Boris left them. `score-dec24/sea-and-work-30s.mp3` plays them in that order. There is no recorded neigh or cow in the CC0 sources reached, so animal calls are still made up.
+
 ## Checks
 `tools/score/analyse.py` (this table), `spectrum.py` (octave bands), `clash.py` (notes a semitone apart, notes no recording covers), `scripts/fight-sounds.test.mjs`, `scripts/original-score.test.mjs`.

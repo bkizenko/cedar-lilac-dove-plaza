@@ -46,6 +46,6 @@ test('the player loads the file once, plays from it in place, and drops it after
  try{const p=new ProceduralAudio();p.attach(ctx,new N('dest'),1);p.playFight('fight:roar',{},4,4,20,0);assert.equal(made.length,0);await new Promise(r=>setTimeout(r,20));
   assert.ok(made.length>=1,'the roar that asked for the file is still heard');assert.ok(p.playFight('fight:hit',{weapon:'club'},4,4,20,0)>=1);assert.equal(asked,1);
   const s=made.at(-1);assert.ok(FIGHT_CLIPS.flesh.some(c=>c[0]===s.a[1]&&c[1]===s.a[2]));assert.equal(p.playFight('fight:hit',{},9000,0,20,0),0);
-  ctx.currentTime=400;p.restFight(400);assert.equal(p.fightBuffer,null);p.dispose();
+  ctx.currentTime=400;p.restReels(400);assert.equal(p.fightReel.buffer,null);p.dispose();
  }finally{globalThis.fetch=f;globalThis.document=doc;}
 });
