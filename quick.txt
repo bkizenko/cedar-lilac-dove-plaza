@@ -1,0 +1,17 @@
+scripts/fight-sounds.test.mjs
+scripts/world-sounds.test.mjs
+scripts/audio-sfx-bus.test.mjs
+scripts/audio-mix.test.mjs
+scripts/audio-routing.test.mjs
+scripts/audio-state.test.mjs
+scripts/original-score.test.mjs
+scripts/combat-music-contact.test.mjs
+scripts/workday-audio.test.mjs
+scripts/fell-logs-audio.test.mjs
+scripts/moment-audio.test.mjs
+scripts/music.test.mjs
+scripts/prestige-score.test.mjs
+scripts/battle-sandbox.test.mjs
+scripts/forces-scene.test.mjs
+scripts/gathering-music.test.mjs
+scripts/play-server.test.mjs
