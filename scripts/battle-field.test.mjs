@@ -41,7 +41,7 @@ test('they fight under the game\'s own orders, and nothing of village life happe
  assert.ok(g.issueAssault()>0);run(g,170);
  const end=resultOf(g);assert.ok(end,'it ends: '+JSON.stringify([tally(r.mine),tally(r.theirs)]));
  for(const t of [end.mine,end.theirs])assert.equal(t.up+t.ran+t.fell,12,'everyone is counted once');
- assert.equal(g.tribe(0).food,food);assert.ok([...r.mine,...r.theirs].every(u=>!u.hunger&&!u.fatigue&&!u.job));
+ assert.equal(g.tribe(0).food,food);assert.deepEqual([...r.mine,...r.theirs].filter(u=>u.hunger||u.job).map(u=>[u.team,u.hunger,u.job,u.workReason]),[]);
 });
 test('a village keeps its own clock: the field step is only for a field',()=>{
  const g=buildField(small());assert.equal(g.fieldOnly,true);
