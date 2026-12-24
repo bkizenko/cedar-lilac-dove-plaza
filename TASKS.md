@@ -4,6 +4,8 @@ Objective: finish the approved, incentive-first TypeScript browser game on `main
 
 ## Immediate queue: gameplay and evidence
 
+[Dec 24 · V04 assignment scans](docs/playtests/assign323-dec24/README.md) cut population calls 64.6% and hostility checks 83.6% on the generated 323-person replay. Same traces and saves, 44/44 passed. Chrome reached 6.21× at 16× requested. Next isolate repeated labour counts during exploration. Check selected speed contrast in the HUD pass.
+
 [Dec 24 · Walking near water](docs/playtests/water323-dec24/README.md) matched all 627,732 sampled points, movement traces and saves. Water lookup replay took 7.3% less time. Whole-game 16× remains open. Next profile repeated population and danger checks in worker assignment.
 
 [Dec 24 · Walking pace](docs/playtests/pace323-dec24/README.md) reused unchanged path geometry. 45/45 tests and identical movement traces and saves. Ground updates improved, whole-game 16× remains open. Next check exact water lookups during canStep, including tides, changed banks and restored worlds.
