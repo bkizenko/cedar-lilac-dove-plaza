@@ -6,7 +6,7 @@ import {availableToPlanner} from './workCommitments';
 import {isDependent} from './settlement';
 import {CARCASS_HIDES,huntTargetBlocked} from './hunting';
 import {applyHuntAnimal,huntOffer} from './huntOrder';
-import {availableInput} from './buildingStores';
+import {availableInput,ownsLiveBufferSite} from './buildingStores';
 
 export const hideRecipes=['sewHideClothes','sewSkinClothes'] as const;
 export function wardrobe(g:Game){
@@ -15,7 +15,7 @@ export function wardrobe(g:Game){
  const stock=(key:'rawHide'|'driedSkin')=>Math.max(i[key]??0,...g.state.buildings.filter(b=>b.team===0&&b.hp>0&&isClothingShelter(b.type)&&g.finished(b)).map(b=>availableInput(g,b,key)));
  const raw=stock('rawHide'),dry=stock('driedSkin');
  const sewing=(g.state.production?.projects??[]).filter(p=>p.team===0&&!['complete','lost'].includes(p.phase)&&PRODUCTION_RECIPES[p.recipe].outputs.skinClothes).length;
- const packed=g.state.buildingStores?.stores.reduce((n,b)=>n+(b.outputs.skinClothes??0),0)??0;
+ const packed=g.state.buildingStores?.stores.reduce((n,b)=>ownsLiveBufferSite(g,b.id,0)?n+(b.outputs.skinClothes??0):n,0)??0;
  return {need,ready,raw,dry,sewing,packed,warmth:GARMENT_WARMTH.skinClothes,covered:people.length-need,total:people.length,
   canSew:Math.floor(raw/2)+Math.floor(dry/2)};
 }

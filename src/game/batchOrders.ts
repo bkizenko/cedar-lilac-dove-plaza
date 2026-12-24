@@ -7,7 +7,7 @@ import type {Game} from './sim';
 import {beginFarmToolRepair,farmToolCondition,farmToolRepairIssue} from './farmTools';
 import {foodInventory} from './pantry';
 import {resumeProduction,beginProduction, productionIssue, PRODUCTION_RECIPES, type ProductionRecipe, type ItemKind} from './production';
-import {availableInput} from './buildingStores';
+import {availableInput,ownsLiveBufferSite} from './buildingStores';
 import {beginClayGather,planClay} from './pottery';
 import {beginFibreGather,fibreGatherIssue,FIBRE_RULES,surveyFibre} from './fibre';
 import {availableToPlanner,hasTaskCommitment} from './workCommitments';
@@ -17,9 +17,6 @@ import {autoUnloadCarriers} from './cerealProcessing';
 export type Plan={mode:'batches'|'reserve'|'continuous';amount:number;priority:number};
 export type BatchOrder={site:number;recipe:ProductionRecipe;plan?:Plan;armorFor?:number};
 export const validPlan=(p:any):p is Plan=>!!p&&['batches','reserve','continuous'].includes(p.mode)&&Number.isSafeInteger(p.amount)&&p.amount>0&&p.amount<=9999&&[0,1,2].includes(p.priority);
-function ownsLiveBufferSite(g:Game,site:number,team:number){
- return g.state.buildings.some(b=>b.id===site&&b.team===team&&b.hp>0);
-}
 export function stockForOrder(g:Game,recipe:ProductionRecipe){
  const r=PRODUCTION_RECIPES[recipe],t=g.tribe(0);
  const food=Object.keys(r.foodOutputs).find(k=>(r.foodOutputs as Record<string,number>)[k]>0) as keyof typeof r.foodOutputs|undefined;

@@ -1,0 +1,129 @@
+TAP version 13
+# Subtest: no chip without a dispute; wards and notes never raise one
+ok 1 - no chip without a dispute; wards and notes never raise one
+  ---
+  duration_ms: 0.7515
+  type: 'test'
+  ...
+# Subtest: worst dispute leads, counts roll up, tab follows the matter
+ok 2 - worst dispute leads, counts roll up, tab follows the matter
+  ---
+  duration_ms: 0.137458
+  type: 'test'
+  ...
+# Subtest: dismissal is per event, a new event brings the chip back
+ok 3 - dismissal is per event, a new event brings the chip back
+  ---
+  duration_ms: 0.097875
+  type: 'test'
+  ...
+# Subtest: contested mourning and strong claims count, weak claims do not
+ok 4 - contested mourning and strong claims count, weak claims do not
+  ---
+  duration_ms: 0.27075
+  type: 'test'
+  ...
+# Subtest: rail width token fits its buttons plus padding
+ok 5 - rail width token fits its buttons plus padding
+  ---
+  duration_ms: 0.6415
+  type: 'test'
+  ...
+# Subtest: panel left (bottom cluster) is at or beyond the rail right edge
+ok 6 - panel left (bottom cluster) is at or beyond the rail right edge
+  ---
+  duration_ms: 0.245584
+  type: 'test'
+  ...
+# Subtest: rail starts below the top bar
+ok 7 - rail starts below the top bar
+  ---
+  duration_ms: 0.106167
+  type: 'test'
+  ...
+# Subtest: selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+ok 8 - selection card height is capped by viewport minus top bar and bottom reserve at every desktop size
+  ---
+  duration_ms: 0.223
+  type: 'test'
+  ...
+# (node:34374) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+ok 9 - no dock rectangles overlap at 1280x720, 1440x900 and 1920x1080, map open and closed, tutorial chip shown, with every other dock state
+  ---
+  duration_ms: 8.93675
+  type: 'test'
+  ...
+# Subtest: the named cases: minimap open and closed, tutorial chip shown
+ok 10 - the named cases: minimap open and closed, tutorial chip shown
+  ---
+  duration_ms: 0.603208
+  type: 'test'
+  ...
+# Subtest: the model is not vacuous: a dock pushed onto another is reported
+ok 11 - the model is not vacuous: a dock pushed onto another is reported
+  ---
+  duration_ms: 0.1175
+  type: 'test'
+  ...
+# Subtest: Alerts and News stop above the tallest map dock
+ok 12 - Alerts and News stop above the tallest map dock
+  ---
+  duration_ms: 0.160167
+  type: 'test'
+  ...
+# Subtest: docks.css uses the model numbers
+ok 13 - docks.css uses the model numbers
+  ---
+  duration_ms: 0.444125
+  type: 'test'
+  ...
+# Subtest: one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+ok 14 - one control language: two heights, one icon size, one radius, the same hover, pressed and focus states
+  ---
+  duration_ms: 2.074334
+  type: 'test'
+  ...
+# Subtest: rule 13: every top-level HUD control has a dock; nothing floats
+ok 15 - rule 13: every top-level HUD control has a dock; nothing floats
+  ---
+  duration_ms: 1.057375
+  type: 'test'
+  ...
+# Subtest: the eight panel handles live in the grouped Realm menu, each in exactly one group
+ok 16 - the eight panel handles live in the grouped Realm menu, each in exactly one group
+  ---
+  duration_ms: 5.4315
+  type: 'test'
+  ...
+# (node:34375) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+ok 17 - a fresh route never inherits visited cells, even across blocked starts and changing grid sizes
+  ---
+  duration_ms: 49.393292
+  type: 'test'
+  ...
+# Subtest: route retries preserve slope detours, tie order and exhausted budgets
+ok 18 - route retries preserve slope detours, tie order and exhausted budgets
+  ---
+  duration_ms: 1.366375
+  type: 'test'
+  ...
+# Subtest: precise travel chains heights on one private body and stops at the first obstruction
+ok 19 - precise travel chains heights on one private body and stops at the first obstruction
+  ---
+  duration_ms: 0.495083
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 918.149167
+exit 0

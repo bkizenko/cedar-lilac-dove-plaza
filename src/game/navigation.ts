@@ -3,7 +3,7 @@ import {WALK_SLOPE_COST} from './slopeTiers';
 // PERF2: the search used to allocate three grid-sized arrays and an object per heap entry on every call. The scratch arrays below are reused (a cell's cost/parent/closed state is
 // valid only when its stamp is this call's), and the heap keeps the same sift order on parallel arrays, so the expanded cells and the returned path are exactly as before.
 let scratchSize = 0, stampNow = 0;
-let costBuf = new Float64Array(0), fromBuf = new Int32Array(0), seenStamp = new Uint32Array(0), closedStamp = new Uint32Array(0);
+let costBuf = new Float64Array(0), fromBuf = new Int32Array(0), seenStamp = new Int32Array(0);
 let heapId = new Int32Array(1024), heapF = new Float64Array(1024);
 export function findPath(
   grid: Uint8Array,
@@ -20,10 +20,11 @@ export function findPath(
   if (scratchSize !== grid.length) {
     scratchSize = grid.length;
     costBuf = new Float64Array(scratchSize); fromBuf = new Int32Array(scratchSize);
-    seenStamp = new Uint32Array(scratchSize); closedStamp = new Uint32Array(scratchSize); stampNow = 0;
+    seenStamp = new Int32Array(scratchSize); stampNow = 0;
   }
-  if (++stampNow >= 0xfffffff0) { seenStamp.fill(0); closedStamp.fill(0); stampNow = 1; }
-  const stamp = stampNow, cost = costBuf, from = fromBuf, seen = seenStamp, closed = closedStamp;
+  // A positive stamp marks the frontier, its negative marks settled cells.
+  if (++stampNow >= 0x7fffffff) { seenStamp.fill(0); stampNow = 1; }
+  const stamp = stampNow, cost = costBuf, from = fromBuf, seen = seenStamp, closed = -stamp;
   let heapSize = 0;
   const gx = goal % width,
     gz = Math.floor(goal / width), height = grid.length / width;
@@ -68,9 +69,10 @@ export function findPath(
   // neighbour coordinates also avoids a modulus and division for every
   // heuristic. Heap comparisons, cost arithmetic and budget are unchanged.
   const relax=(id:number,n:number,x:number,z:number,diagonal:boolean,base:number)=>{
-    if(!grid[n]||closed[n]===stamp)return;
+    const state=seen[n];
+    if(state===closed)return;
     const g=base+(diagonal?Math.SQRT2:1)*(slope?WALK_SLOPE_COST[slope[n]]||1:1);
-    if(seen[n]!==stamp||g<cost[n]){
+    if(state!==stamp||g<cost[n]){
       seen[n]=stamp;cost[n]=g;from[n]=id;push(n,g+h(x,z));
     }
   };
@@ -78,8 +80,8 @@ export function findPath(
   push(start, h(start % width,Math.floor(start / width)));
   while (heapSize && budget-- > 0) {
     const id = pop();
-    if (closed[id] === stamp) continue;
-    closed[id] = stamp;
+    if (seen[id] === closed) continue;
+    seen[id] = closed;
     if (id === goal) {
       const path = [];
       for (let n = goal; n !== start; n = from[n]) path.push(n);
@@ -90,16 +92,16 @@ export function findPath(
     const canLeft=x>0&&grid[left],canRight=x+1<width&&grid[right];
     const canUp=z>0&&grid[up],canDown=z+1<height&&grid[down];
     if(canUp){
-      if(canLeft)relax(id,up-1,x-1,z-1,true,base);
+      if(canLeft&&grid[up-1])relax(id,up-1,x-1,z-1,true,base);
       relax(id,up,x,z-1,false,base);
-      if(canRight)relax(id,up+1,x+1,z-1,true,base);
+      if(canRight&&grid[up+1])relax(id,up+1,x+1,z-1,true,base);
     }
     if(canLeft)relax(id,left,x-1,z,false,base);
     if(canRight)relax(id,right,x+1,z,false,base);
     if(canDown){
-      if(canLeft)relax(id,down-1,x-1,z+1,true,base);
+      if(canLeft&&grid[down-1])relax(id,down-1,x-1,z+1,true,base);
       relax(id,down,x,z+1,false,base);
-      if(canRight)relax(id,down+1,x+1,z+1,true,base);
+      if(canRight&&grid[down+1])relax(id,down+1,x+1,z+1,true,base);
     }
   }
   return null;

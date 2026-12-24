@@ -24,7 +24,7 @@ export function WarPopup({engine,onNeighbours,blocked=false,onVisible}:{engine:E
  useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQueue(q=>q.slice(1));}};window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);},[open,team]);
  if(!open||!n||team===undefined)return null;
  const close=()=>setQueue(q=>q.slice(1));
- return <aside role="status" style={{position:"absolute",right:16,top:"20%",width:"min(320px,85vw)",background:"#302419",padding:16,borderRadius:14,pointerEvents:"auto",zIndex:30}} aria-label={`${n.name} declares war`}>
+ return <aside role="status" className="hw-war-declaration" aria-label={`${n.name} declares war`}>
   <h3><Swords size={22}/> {n.name} declares war</h3>
   <div style={{display:"grid",gap:6,marginTop:8}}>
    {peaceOfferIssue(engine.game,team)===null?<button type="button" className="hw-primary" onClick={()=>{void engine.dispatch({kind:'propose-peace',team},undefined,{notice:true});close();}}><Handshake size={22}/>Offer peace</button>

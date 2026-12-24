@@ -163,6 +163,7 @@ import {societyMissionAI,tickSocietyMissionNeeds,tickRivalActivity,cancelSociety
 import {configureTowerPlatform,towerBuildWorkSeconds,towerRangeMeters,towerProjectileHeight,towerProjectileBase} from './towerPlatforms';
 import {unitItemShortfall,spendUnitItems,tickRivalSteel} from './lateAgeRules';
 import {productionAI,pauseProduction,tickProduction,deliverProductionCargo,activateAnimalProcessing,availableThreshingFloor,startFloorCereal} from './production';
+import {recycleBuildingStore} from './buildingStores';
 import {orderExploration,queuedExplorationAI} from './explorationOrders';
 import {beginCampRelocation,pauseCampRelocation,resumeCampRelocation,cancelCampRelocation,campMoveStatus,interruptCampRelocation,tickCampRelocation,campRelocationAI,campMoveIndependentNeeds} from './nomadicCamp';
 import {terrainWalkBase,warmWalkLevel} from './terrainWalkCache';
@@ -1755,6 +1756,7 @@ export class Game {
         t.stone += u.stone;
       }
     }
+    recycleBuildingStore(this,b);
     b.queue = [];
     b.hp = 0;b.dismantled=true;
     this.workBoard.reset();

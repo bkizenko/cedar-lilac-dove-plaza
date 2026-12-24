@@ -36,12 +36,35 @@ export function buildingStoreReport(g:Game,b:Building){
 }
 function carriers(g:Game,team:number){let n=0;for(const u of g.state.units)if(u.team===team&&u.hp>0&&u.type==='worker'&&!u.prisoner&&!u.militia&&u.productionProjectId===undefined&&(u.order==='idle'||u.order==='hold')&&!(u.carry>0)&&!u.itemCargo)n++;return n;}
 function deliver(g:Game,team:number,kind:ItemKind,n:number){const items=g.tribe(team).items??={};items[kind]=(items[kind]||0)+n;}
+export function ownsLiveBufferSite(g:Game,site:number,team:number){
+ return g.state.buildings.some(b=>b.id===site&&b.team===team&&b.hp>0);
+}
+/** Settle only an explicit recycle of a standing site. Clearing old debris
+ * also marks a building as dismantled, so the flag cannot authorize a refund. */
+export function recycleBuildingStore(g:Game,b:Building){
+ const stores=g.state.buildingStores?.stores;
+ if(!stores||b.hp<=0)return;
+ const index=stores.findIndex(store=>store.id===b.id);
+ if(index<0)return;
+ const [store]=stores.splice(index,1);
+ for(const stock of [store.inputs,store.outputs]){
+  for(const kind of Object.keys(stock) as ItemKind[]){
+   const amount=stock[kind]??0;
+   if(amount>0)deliver(g,b.team,kind,amount);
+  }
+ }
+}
 /** Reviewed every few sim seconds, never per unit per tick; cost is proportional to buildings that hold a buffer. */
 export function tickBuildingStores(g:Game){
  const s=g.state.buildingStores;if(!s||!s.stores.length)return;if(g.state.time<(s.nextReview||0))return;s.nextReview=g.state.time+BUILDING_STORE_RULES.reviewSeconds;
  const haulsByTeam=new Map<number,number>(),keep:BuildingStore[]=[];
  for(const st of s.stores){const b=g.state.buildings.find(x=>x.id===st.id);
-  if(!b||b.hp<=0){for(const[k,n]of Object.entries(st.inputs))if(n)deliver(g,0,k as ItemKind,n);for(const[k,n]of Object.entries(st.outputs))if(n)deliver(g,0,k as ItemKind,n);continue;}
+  if(!b||b.hp<=0){
+   // Retain surviving goods for future recovery. Legacy orphan buffers have
+   // no transferable ownership or location; do not invent either on load.
+   if(sum(st.inputs)>0||sum(st.outputs)>0)keep.push(st);
+   continue;
+  }
   // Goods in an intact site's buffer follow the site. Only the current
   // owner's available carriers can move them into communal stock.
   const team=b.team;

@@ -1,0 +1,11 @@
+✔ one iron tools order smelts ore, consolidates the bloom, then equips one worker with Auto off (2329.111634ms)
+✔ iron tools wait for knowledge and both heats of fuel, use bloom first and respect cancellation (1172.716652ms)
+✔ iron tools can start smelting while an old bloom remains trapped at a wreck (641.061196ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6567.890373

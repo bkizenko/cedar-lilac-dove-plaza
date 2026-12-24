@@ -12,7 +12,7 @@ const ready=g=>{initializeSurvival(g);g.tribe(0).survival.waterLiters=100;g.trib
 import {applyEngineCommand} from '../src/game/engineDispatch.ts';
 import {personSkillCard} from '../src/game/skillRuntime.ts';
 import {reviewEquipment} from '../src/game/equipmentOrders.ts';
-import {availableInput} from '../src/game/buildingStores.ts';
+import {availableInput,buildingStore} from '../src/game/buildingStores.ts';
 function ironForge(){
  const {g,fin}=fixture(),forge=fin('forge',-20,30);
  g.state.units=g.state.units.slice(0,4);g.state.autoWorkEnabled=false;g.state.age=2;
@@ -122,4 +122,18 @@ test('two cart clicks equip two different workers',()=>{
  const carts=()=>g.state.units.filter(u=>u.haulage==='cart');
  drive(g,550,()=>carts().length>=2);
  assert.equal(carts().length,2,JSON.stringify([g.state.equipmentOrders,g.state.cartUpgradeRequests]));
+});
+
+test('iron tools can start smelting while an old bloom remains trapped at a wreck', () => {
+  const {g,t,forge,issue} = ironForge();
+  const oldForge = g.makeBld('forge', -36, 30, 0);
+  oldForge.hp = 0;
+  g.state.buildings.push(oldForge);
+  buildingStore(g, oldForge.id, true).outputs.ironBloom = 4;
+  assert.equal(issue().accepted, true);
+  reviewEquipment(g);
+  assert.deepEqual(g.state.production?.projects.map(p => [p.recipe, p.workplace]),
+    [['smeltIron', forge.id]]);
+  assert.equal(t.items.ironOre, 8);
+  assert.equal(buildingStore(g, oldForge.id).outputs.ironBloom, 4);
 });

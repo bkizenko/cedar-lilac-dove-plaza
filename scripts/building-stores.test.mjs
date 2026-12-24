@@ -73,3 +73,83 @@ test('captured workshop stock stays at the site through reload until the new own
   assert.deepEqual(buildingStore(g, b.id)?.inputs ?? {}, {});
   assert.deepEqual(buildingStore(g, b.id)?.outputs ?? {}, {});
 });
+
+function checkpoint(g) {
+  const saved = encodeGame(g);
+  validateGameSave(saved);
+  return decodeGame(saved);
+}
+
+function stageWorkshopStock(g, site) {
+  buildingStore(g, site.id, true).inputs.cordage = 2;
+  assert.equal(bufferOutput(g, site, 'bone', 2), 2);
+  Object.assign(g.tribe(0).items, {bone: 7, cordage: 9});
+}
+
+function storedGoods(g) {
+  const {bone, cordage} = g.tribe(0).items;
+  return {bone, cordage};
+}
+
+function reviewStores(g) {
+  g.state.time += 2.1;
+  tickBuildingStores(g);
+}
+
+test('deliberately recycling a standing workplace returns only its stock once through reload', () => {
+  let {g, b} = fixture();
+  stageWorkshopStock(g, b);
+  g.state.selBld = b;
+  g.recycleSelected();
+  assert.equal(b.hp, 0);
+  assert.equal(b.dismantled, true);
+  g = checkpoint(g);
+  reviewStores(g);
+  assert.deepEqual(storedGoods(g), {bone: 9, cordage: 11});
+  assert.equal(buildingStore(g, b.id), undefined);
+  reviewStores(g);
+  assert.deepEqual(storedGoods(g), {bone: 9, cordage: 11});
+});
+
+test('destruction and subsequent debris clearance do not refund trapped workshop stock', async () => {
+  const {enableRuins, tickRuins} = await import('../src/game/ruinsWorld.ts');
+  const {applyEngineCommand} = await import('../src/game/engineDispatch.ts');
+  let {g, b} = fixture();
+  const workshop = g.makeBld('workshop', b.x + 35, b.z, 0);
+  const hall = g.makeBld('townhall', b.x - 35, b.z, 0);
+  g.state.buildings.push(workshop, hall);
+  stageWorkshopStock(g, workshop);
+  assert.equal(bufferOutput(g, workshop, 'skinClothes', 1), 1);
+  enableRuins(g);
+  workshop.hp = 0;
+  tickRuins(g, 21);
+  const ruin = g.state.ruins.sites.find(r => r.src === workshop.id);
+  assert.ok(ruin, 'actual destroyed workshop produces a linked ruin');
+  g = checkpoint(g);
+  reviewStores(g);
+  assert.deepEqual(storedGoods(g), {bone: 7, cordage: 9});
+  assert.equal(buildingStore(g, workshop.id).outputs.bone, 2);
+  assert.equal(buildingStore(g, workshop.id).inputs.cordage, 2);
+  const {wardrobe} = await import('../src/game/hideClothing.ts');
+  assert.equal(wardrobe(g).packed, 0, 'trapped garments are unavailable');
+
+  const cleared = applyEngineCommand(g, {kind: 'clear-debris', buildingId: hall.id, ruinId: ruin.id}, {selectedUnitIds: []});
+  assert.equal(cleared.accepted, true, cleared.reason);
+  assert.equal(g.state.buildings.find(site => site.id === workshop.id).dismantled, true);
+  g = checkpoint(g);
+  reviewStores(g);
+  assert.deepEqual(storedGoods(g), {bone: 7, cordage: 9});
+  assert.equal(buildingStore(g, workshop.id).outputs.skinClothes, 1);
+});
+
+test('legacy buffered stock with a missing site stays recorded without crediting a society', () => {
+  let {g, b} = fixture();
+  stageWorkshopStock(g, b);
+  g.state.buildings = g.state.buildings.filter(site => site.id !== b.id);
+  g = checkpoint(g);
+  reviewStores(g);
+  g = checkpoint(g);
+  assert.deepEqual(storedGoods(g), {bone: 7, cordage: 9});
+  assert.deepEqual(buildingStore(g, b.id).inputs, {cordage: 2});
+  assert.deepEqual(buildingStore(g, b.id).outputs, {bone: 2});
+});

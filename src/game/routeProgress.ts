@@ -34,6 +34,15 @@ export function clearRouteProgress(u:Unit){watches.delete(u);}
 export function preciseSegmentClear(g:{canStep(u:Unit,x:number,z:number):boolean;travelHeight(x:number,z:number):number},u:Unit,tx:number,tz:number):boolean{
  const distance=Math.hypot(tx-u.x,tz-u.z),samples=Math.max(1,Math.ceil(distance/ROUTE_PROGRESS_RULES.directSampleMetres));
  let probe=u;
- for(let i=1;i<=samples;i++){const x=u.x+(tx-u.x)*i/samples,z=u.z+(tz-u.z)*i/samples;if(!g.canStep(probe,x,z))return false;probe={...u,x,z,y:g.travelHeight(x,z)};}
+ // Keep one private body per segment. The live unit remains the origin
+ // for interpolation, while canStep reads the preceding sample's position.
+ for(let i=1;i<=samples;i++){
+  const x=u.x+(tx-u.x)*i/samples,z=u.z+(tz-u.z)*i/samples;
+  if(!g.canStep(probe,x,z))return false;
+  if(i<samples){
+   if(probe===u)probe={...u};
+   probe.x=x;probe.z=z;probe.y=g.travelHeight(x,z);
+  }
+ }
  return true;
 }

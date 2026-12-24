@@ -72,6 +72,49 @@
 .hw .hw-rail-load.t-warn b{color:var(--hw-warn)}.hw .hw-rail-load.t-bad b{color:var(--hw-bad)}
 .hw .hw-rail-load svg{width:20px;height:20px;min-width:20px;min-height:20px}
 
+/* Reserve a row beside the rail for war and other council notices. The
+   selection card and first steps share this column below the notice. */
+@media (min-width:761px){
+ .hw:has(.hw-dispute){--hw-dispute-top:88px;--hw-dispute-bottom:calc(var(--hw-dispute-top) + 54px)}
+ .hw .hw-dispute{left:var(--hw-panel-left);top:var(--hw-dispute-top);max-width:var(--hw-sel-w)}
+ .hw .hw-dispute-main{min-width:0}
+ .hw .hw-dispute-act{flex:none}
+ .hw .hw-dispute-word{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .hw:has(.hw-dispute) .hw-goals:not(.hw-quiet){top:var(--hw-dispute-bottom)}
+ .hw:has(.hw-dispute) .hw-hdock{--hw-hdock-top:max(164px,var(--hw-dispute-bottom),calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px))}
+ :root:has(.hw-ult-strip) .hw:has(.hw-dispute){--hw-dispute-top:140px}
+}
+@media (min-width:761px) and (max-width:1150px){
+ .hw:has(.hw-dispute){--hw-dispute-top:164px}
+ :root:has(.hw-ult-strip) .hw:has(.hw-dispute){--hw-dispute-top:196px}
+}
+
+/* The declaration stays non-modal. At laptop sizes, leave the map and
+   the selected army available while the player decides how to respond. */
+.hw .hw-war-declaration{
+ position:absolute;right:16px;top:20%;width:min(320px,85vw);
+ max-height:65dvh;overflow:auto;overscroll-behavior:contain;
+ background:var(--hw-panel);padding:var(--hw-s4);border-radius:var(--hw-r-m);
+ border:1px solid var(--hw-line);pointer-events:auto;z-index:30
+}
+.hw .hw-war-declaration h3{display:flex;align-items:center;gap:var(--hw-u)}
+@media(min-width:1000px){
+ .hw .hw-war-declaration{
+  --hw-declaration-left:calc(var(--hw-panel-left) + var(--hw-sel-w) + 12px);
+  left:var(--hw-declaration-left);right:auto;top:164px;
+  width:min(320px,calc(100% - var(--hw-declaration-left) - max(var(--hw-mapdock-w),360px) - 24px));
+  max-height:calc(100dvh - 264px)
+ }
+ .hw:has(.hw-war-declaration) .hw-status .hw-hint{visibility:hidden}
+}
+@media(min-width:1000px) and (max-width:1100px){
+ .hw .hw-war-declaration{
+  --hw-declaration-left:calc(var(--hw-panel-left) + 420px + 12px);
+  width:calc(100% - var(--hw-declaration-left) - var(--hw-mapdock-w) - 24px);
+  top:268px;max-height:calc(100dvh - 368px)
+ }
+}
+
 /* ---------- main bar (bottom centre) ---------- */
 @media (min-width:1101px){
  .hw .hw-bottom{grid-template-columns:minmax(0,var(--hw-sel-w)) minmax(0,1fr) var(--hw-mapdock-w);grid-template-areas:". tray ." ". status ." "sel dock ."}
@@ -142,8 +185,8 @@
 /* with a selection up, the column stops at 56% of the height and the selection card starts under whatever the column really uses */
 @media (min-width:761px){
  .hw:has(.hw-sel) .hw-hdock{max-height:max(160px,calc(56dvh - var(--hw-hdock-top)))}
- .hw .hw-sel,.hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - var(--hw-hdock-bottom,80px) - 2*var(--hw-edge)))}
- .hw:has(.hw-place):has(.hw-sel) .hw-bottom>.hw-sel{max-height:max(160px,calc(100dvh - var(--hw-hdock-bottom,80px) - 2*var(--hw-edge) - 120px))}
+ .hw .hw-sel,.hw:has(.hw-hdock:not([hidden])) .hw-sel{max-height:max(160px,calc(100dvh - max(var(--hw-hdock-bottom,80px),var(--hw-dispute-bottom,0px)) - 2*var(--hw-edge)))}
+ .hw:has(.hw-place):has(.hw-sel) .hw-bottom>.hw-sel{max-height:max(160px,calc(100dvh - max(var(--hw-hdock-bottom,80px),var(--hw-dispute-bottom,0px)) - 2*var(--hw-edge) - 120px))}
 }
 @media (max-width:760px){.hw .hw-hdock{--hw-hdock-top:max(270px,calc(var(--hw-roads-bottom,0px) + 6px),calc(var(--hw-goals-bottom,0px) + 6px));max-height:calc(100dvh - var(--hw-hdock-top) - 140px)}}
 .hw .hw-dock-panelslot{flex:1 1 auto;min-height:0}
