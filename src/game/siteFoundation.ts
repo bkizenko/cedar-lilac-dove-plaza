@@ -9,15 +9,19 @@ export type FoundationInput={x:number;z:number;w:number;d:number;/** yaw and sca
 /** `terrace` (terrain model v2 fields): strips, kind. Without it, 'strips' keeps the earlier low lip walls. */
 /** `plan` (carved buildings): the real wall outlines and legs of the generated model (groundPlan.ts). Without it the plot rectangle is used, as before. */
 export type FoundationOptions={height:(x:number,z:number)=>number;level:number;downhill:{x:number;z:number};burial?:number;fall?:number;terrace?:{n:number;kind:TerraceKind|'none'};plan?:Pick<GroundPlan,'polys'|'piers'|'round'|'raised'>&{lifts?:readonly number[]}|null};
-export const FOUNDATION_RULES={segmentMetres:.9,minimumGapMetres:.12,/** the small stone/earth footing under a building on gentle ground shows from this gap up */footingGapMetres:.03,footingThickness:.26,kerbThickness:.3,wallThickness:.55,/** timber corner posts: sturdy squared timbers on a stone pad (a staddle), never spindly */postSize:.32,padSize:.56,padHeight:.16,postSpacing:2.7,beamHeight:.3,beamWidth:.26,portalHeight:1.7,pierMargin:.1,/** an uphill door may sit this far below the earth before the floor is raised to meet it */doorBuryMetres:.1,/** a pile dwelling on flat or gently sloping wet ground stands this far above the highest ground under it (flood line, damp, vermin) */pileLiftMetres:.9,/** below this mean slope a post platform is a pile dwelling (flood country); above it, a steep-ground platform */pileBelowDegrees:10} as const;
+export const FOUNDATION_RULES={segmentMetres:.9,minimumGapMetres:.12,/** the small stone/earth footing under a building on gentle ground shows from this gap up */footingGapMetres:.03,footingThickness:.26,kerbThickness:.3,wallThickness:.55,/** timber corner posts: sturdy squared timbers on a stone pad (a staddle), never spindly */postSize:.32,padSize:.56,padHeight:.16,postSpacing:2.7,beamHeight:.3,beamWidth:.26,portalHeight:1.7,pierMargin:.1,/** an uphill door may sit this far below the earth before the floor is raised to meet it */doorBuryMetres:.1,/** a pile dwelling on flat or gently sloping wet ground stands this far above the ground under it: about knee height */pileLiftMetres:.5,/** no post may show more than this; past it the building sits on a low closed footing cut into the slope */maximumPostMetres:1,/** below this mean slope a post platform is a pile dwelling (flood country); above it, a steep-ground platform */pileBelowDegrees:10} as const;
 
 /** Floor level for a foundation. Dugouts take the ground at the door so the door is at grade. Level, levelled-pad and terrace sites (cut and fill) take the MEAN ground
  *  under the footprint when it is known, so the uphill side is cut into the earth and the downhill side needs at most half the fall of footing, never the full
- *  fall; `doorGround` (carved buildings) stops an uphill door from being buried. Posts and outcrops stand on the highest contact. */
+ *  fall; `doorGround` (carved buildings) stops an uphill door from being buried. Buildings on posts or on their own legs follow the same rule (a floor at knee height
+ *  over the mean ground), so nobody ever sees a store on tall legs. Without a known mean (classic kit) the highest contact is kept. */
+const OWN_LEG_METRES=.5;
 export function foundationLevel(kind:FoundationKind|undefined,highest:number,lowest:number,doorGround?:number,mean?:number,lift=0,onOwnLegs=false){
  if(kind==='dugout'&&doorGround!==undefined)return doorGround+.03;
- // a building the generator itself raises on legs (granary on staddle stones) stands clear above its highest contact: the legs reach down to the lower ground, so nothing hovers and the uphill side is not buried
- if(onOwnLegs)return highest+.03+(kind==='stilts'?lift:0);
+ // a building the generator itself raises on legs (granary on staddle stones) is cut into the slope like any other: its own legs give the knee-high clearance, and a door
+ // on the uphill side may sit that much lower than the earth outside
+ if(onOwnLegs&&mean!==undefined)return Math.min(highest,Math.max(mean,doorGround!==undefined?doorGround-OWN_LEG_METRES:-Infinity))+.03;
+ if(kind==='stilts'&&mean!==undefined)return Math.min(highest,mean)+.03+lift;
  if((!kind||kind==='none'||kind==='pad'||kind==='terrace')&&mean!==undefined){
   const floor=Math.max(mean,doorGround!==undefined?doorGround-FOUNDATION_RULES.doorBuryMetres:-Infinity);
   return Math.min(highest,floor)+.03;
@@ -58,20 +62,35 @@ export function foundationBoxes(kind:FoundationKind|undefined,b:FoundationInput,
   for(const pr of plan.piers){const p={x:b.x+c*pr.x+s*pr.z,z:b.z-s*pr.x+c*pr.z},size=pr.r*2+R.pierMargin,lo=ground(p.x,p.z,pr.r)-burial;if(top-lo>R.footingGapMetres+burial)out.push({x:p.x,z:p.z,y:(top+lo)/2,length:size,width:size,height:top-lo,yaw,kind:'footing'});}
  };
  const top=o.level-.02;
+ /** How far the floor stands above the lowest earth under the footprint. */
+ const tallestDrop=()=>{const bb=plan?.polys.length?bounds(plan.polys.flat()):{x0:-hw,x1:hw,z0:-hd,z1:hd};let lo=Infinity;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const p=W(bb.x0+(bb.x1-bb.x0)*i/4,bb.z0+(bb.z1-bb.z0)*j/4);lo=Math.min(lo,o.height(p.x,p.z));}return o.level-lo;};
+ /** The low closed base (stone or packed earth) under a building on its own legs, wherever the ground falls away from it: the legs stay short and stand on it. */
+ const legBase=(kind:FoundationBoxKind)=>{
+  if(!plan?.raised||!plan.piers.length)return;
+  const m=.22,x0=Math.min(...plan.piers.map(p=>p.x-p.r))-m,x1=Math.max(...plan.piers.map(p=>p.x+p.r))+m,z0=Math.min(...plan.piers.map(p=>p.z-p.r))-m,z1=Math.max(...plan.piers.map(p=>p.z+p.r))+m;
+  let lo=Infinity;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const p=W(x0+(x1-x0)*i/4,z0+(z1-z0)*j/4);lo=Math.min(lo,ground(p.x,p.z));}
+  if(top-lo<=.25)return;
+  // a filled base: the top is the yard the legs stand on, the sides reach the earth all round
+  const c0=W((x0+x1)/2,(z0+z1)/2);out.push({x:c0.x,z:c0.z,y:(top+lo-burial)/2,length:x1-x0,width:z1-z0,height:top-lo+burial,yaw,kind});
+ };
  if(!kind||kind==='none'){
   // gentle ground: a small continuous footing where the floor stands clear of the earth, nothing where it is already on it
   if(!plan?.raised)ring(.06,R.footingThickness,top,'footing',R.footingGapMetres);
-  piers(top);return out;
+  legBase('footing');piers(top);return out;
  }
- if(kind==='pad'){if(!plan?.raised)ring(plan?.polys.length?.08:R.kerbThickness/2-.02,plan?.polys.length?.28:R.kerbThickness,top,'kerb',R.footingGapMetres);piers(top);}
+ if(kind==='pad'){if(!plan?.raised)ring(plan?.polys.length?.08:R.kerbThickness/2-.02,plan?.polys.length?.28:R.kerbThickness,top,'kerb',R.footingGapMetres);legBase('kerb');piers(top);}
  else if(kind==='terrace'){
-  ring(plan?.polys.length?R.wallThickness/2+.02:R.wallThickness/2-.02,R.wallThickness,top,'wall');piers(top);
-  // stepped apron: a lower course in front of every downhill face
-  for(const[nxl,nzl]of[[1,0],[-1,0],[0,1],[0,-1]]){
+  if(!plan?.raised)ring(plan?.polys.length?R.wallThickness/2+.02:R.wallThickness/2-.02,R.wallThickness,top,'wall');legBase('wall');piers(top);
+  // stepped apron: a lower course in front of every downhill face (plot-sized classic kits only: in front of a smaller modelled building it reads as a stray wall)
+  if(!plan)for(const[nxl,nzl]of[[1,0],[-1,0],[0,1],[0,-1]]){
    const nw={x:c*nxl+s*nzl,z:-s*nxl+c*nzl};if(nw.x*o.downhill.x+nw.z*o.downhill.z<.35)continue;
    const off=(nxl?hw:hd)+R.wallThickness+.35,tangent={x:-nw.z,z:nw.x},half=nxl?hd:hw,cx=b.x+nw.x*off,cz=b.z+nw.z*off,g=ground(cx,cz,.3),lowTop=(top+g)/2;
    if(lowTop-g>.3)strip(cx-tangent.x*half,cz-tangent.z*half,cx+tangent.x*half,cz+tangent.z*half,.7,lowTop,'apron');
   }
+ }
+ else if(kind==='stilts'&&(plan?.raised||tallestDrop()>R.maximumPostMetres)){
+  // posts on this slope would stand taller than a person's waist: a low closed footing instead, the uphill side cut into the earth (also redraws older saves)
+  if(!plan?.raised)ring(.06,R.footingThickness*1.4,top,'wall',R.footingGapMetres);legBase('wall');piers(top);
  }
  else if(kind==='stilts'){
   // A historical post platform: squared corner and intermediate posts on stone pads (staddles), tied by a ring beam and a cross beam at the floor.

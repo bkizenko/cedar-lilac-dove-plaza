@@ -162,7 +162,7 @@ const kilnYard:Generator=(c,r)=>{
 type StoreKind='raised'|'domed'|'pit'|'crib';
 const storeBarn:Generator=(c,r)=>{
  const ctx=c as CivicContext,parts:Part[]=[],{w,d}=ctx.footprint,kind:StoreKind=ctx.climate==='arid'?pick(r,['domed','domed','pit'] as const):ctx.era<=1&&chance(r,.35)?'pit':ctx.climate==='cold'?pick(r,['crib','raised'] as const):pick(r,['raised','crib','domed'] as const);
- if(kind==='raised'){const W=w*.72,D=d*.68,h=range(r,2,2.6),z0=-d/2+D/2+.3,fl=.6+range(r,0,.3),nx=3;
+ if(kind==='raised'){const W=w*.72,D=d*.68,h=range(r,2,2.6),z0=-d/2+D/2+.3,fl=.4+range(r,0,.15),nx=3;
   for(let i=0;i<nx;i++)for(let j=0;j<2;j++){const x=-W/2+.3+i*(W-.6)/(nx-1),z=z0-D/2+.3+j*(D-.6);parts.push(Cy('stoneDark',.42,fl*.55,[x,0,z],2,6),beam('woodDark',[x,fl*.55,z],[x,fl,z],.22,2));}
   parts.push(B('woodDark',[W,.2,D],[0,fl,z0],2),B('woodMid',[W-.1,h,D-.1],[0,fl+.2,z0],2));gableRoof(parts,ctx,D,W,fl+.2+h,roofPitch(ctx,r),0,z0,'x',.25);door(parts,0,z0+D/2,.8,1.5);
   const n=Math.ceil((fl+.2)/.2);for(let k=0;k<n-1;k++)parts.push(B('woodLight',[.9,fl+.2-(fl+.2)/n*(k+1),.28],[0,0,z0+D/2+.2+k*.28],1));return {parts,entry:{x:0,z:z0+D/2+n*.28,width:.9}};}
@@ -385,7 +385,7 @@ function dress(parts:Part[],ctx:CivicContext,entry:{x:number;z:number;width:numb
  else if(hb.banner){const x=Math.min(w/2-.3,(entry?.width??2)/2+.8)*(hashSeed(ctx.culture.key,'side')%2?1:-1),z=d/2-.35;out.push(beam('woodDark',[x,0,z],[x,3.6,z],.09,1),B('cloth',[.7,.9,.03],[x+.38,2.6,z],1));}
  if(entry&&!wall){const ew=Math.min(entry.width*.5,w/2-.3,1.1),ez=Math.min(entry.z,d/2-.25);if(hb.doorway==='arch')out.push(part('cylinder','woodInlay',[.16,ew*2,.16],[0,2.1,ez],0,[0,0,Math.PI/2],6));else if(hb.doorway==='gable')out.push(part('prism','woodEdge',[ew*2+.3,.45,.2],[0,2.1,ez],0,[0,Math.PI/2,0]));else for(const s of[-1,1])out.push(beam('woodEdge',[s*ew,0,ez],[s*ew,2.1,ez],.12,0));}
  if(hb.courtyard&&!wall){const h=.7;out.push(B('stoneDark',[w-.3,h,.22],[0,0,-d/2+.2],0));for(const s of[-1,1])out.push(B('stoneDark',[.22,h,d*.5],[s*(w/2-.2),0,-d/4],0));}
- if(hb.stilts&&!wall){const lift=.6,bases=out.filter(p=>partBoundsY0(p)<.1&&p.size[0]*p.size[2]>.8&&!['foliage','water'].includes(p.mat)).slice(0,10);
+ if(hb.stilts&&!wall){const lift=.45,bases=out.filter(p=>partBoundsY0(p)<.1&&p.size[0]*p.size[2]>.8&&!['foliage','water'].includes(p.mat)).slice(0,10);
   const lifted=out.map(p=>p.shape==='box'||p.shape==='cylinder'||true?{...p,pos:[p.pos[0],p.pos[1]+lift,p.pos[2]] as V3}:p);out=lifted;
   for(const b of bases){const x=b.pos[0],z=b.pos[2],e=Math.min(b.size[0],b.size[2])*.35;for(const [dx,dz] of[[-1,-1],[1,1],[1,-1],[-1,1]] as const)out.push(beam('woodDark',[x+dx*e,0,z+dz*e],[x+dx*e,lift+.05,z+dz*e],.14,2));}}
  return out;

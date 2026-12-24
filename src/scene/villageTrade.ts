@@ -72,7 +72,7 @@ export const stables:Generator=(ctx,r)=>{
  * ventilation louvre and sacks; the storehouse keeps a stone ground floor with a wide loading door and a timber loft with a hoist beam. */
 export const granary:Generator=(ctx,r)=>{
   const parts:Part[]=[],{w,d}=ctx.footprint,k=Math.min(w/6.6,d/6),rm=roofFor(ctx),store=ctx.era>=3&&ctx.wealth>.35;
-  const W=w*.72,D=d*.72,lift=store?0:.7*k,wh=(store?2.4:1.9)*k;
+  const W=w*.72,D=d*.72,lift=store?0:.45*k,wh=(store?2.4:1.9)*k;
   if(store){
     stoneWall(parts,{x:0,z:0,w:W,d:D,y0:0,h:1.5,course:.38,faces:['+z','-z','+x','-x']});
     doorway(parts,{x:0,z:D/2,wall:0,w:1.7*k,h:1.3,double:true,leaf:'woodMid',frame:'woodDark',step:true});
