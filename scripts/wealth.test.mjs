@@ -7,6 +7,7 @@ import {reviewWealth,settleHouses,setCustom,cancelDebts,purse,wealthOf,wealthTea
 import {noteFieldWork} from '../src/game/wealth/runtime.ts';import {customModel,familyLine} from '../src/game/wealth/view.ts';
 import {civicPrestige} from '../src/game/civicPrestige.ts';import {wealthSigns,recordFromSightings} from '../src/game/societyIntel.ts';
 import {invasionModifiers} from '../src/game/invasionModifiers.ts';import {ENVY} from '../src/game/wealth/index.ts';import {societyRelation,rememberGift} from '../src/game/societyRelations.ts';import {tradeNeed} from '../src/game/tradeNeeds.ts';import {specialityMul} from '../src/game/settlements/speciality.ts';
+import {biggerHome} from '../src/game/wealth/homes.ts';import {autoScope} from '../src/game/autoScope.ts';
 import {resentment} from '../src/game/wealth/state.ts';import {reviewTowns} from '../src/game/wealth/lean.ts';
 const YEAR=1800;
 function town(team,people,fields,{gov='monarchy',flags={wealthVersion:1}}={}){
@@ -81,6 +82,12 @@ for(const team of[0,1]){
   const poorest=Math.min(...dressed.map(u=>purses.get(u.house))),naked=houses(g,team).filter(h=>!dressed.some(u=>u.house===h.id));assert.ok(naked.every(h=>purses.get(h.id)<=poorest*1.05+20),'the best able to pay got it');
   assert.ok(civicPrestige(g,team).total>=plain);assert.ok(wealthTeam(g.state,team).show>=dressed.length);assert.match(familyLine(g,dressed[0]),/dyed blue/);
   const raid=g.raidThreat(team),show=wealthTeam(g.state,team).show;wealthTeam(g.state,team).show=0;assert.ok(g.raidThreat(team)<raid||raid>=.78||raid<=.025,'and it is noticed');wealthTeam(g.state,team).show=show;
+ });
+ test(`society ${team}: a well-off house pays for a bigger home with real timber; one that cannot, does not`,()=>{
+  const make=grain=>{const v=town(team,60,8),{g,t,put,units,hall}=v;autoScope.startsNewBuildings=true;g.state.autoWorkEnabled=true;t.wood=900;t.stone=600;larder(t,3000);t.items={...(t.items??{}),plantFibre:200};
+   const home=put('house',30,-30);g.rebuildWalk();settleHouses(g,team,units);const h=houses(g,team)[0];for(const u of units)if(u.house===h.id)u.homeDwelling={building:home.id,hall:hall.id};h.grain=grain;return{v,h,home,own:units.filter(u=>u.house===h.id)};};
+  const poor=make(10);assert.equal(biggerHome(poor.v.g,team,poor.h,poor.own,10),0);assert.ok(!poor.home.renovation);
+  const rich=make(900),paid=biggerHome(rich.v.g,team,rich.h,rich.own,900);assert.ok(paid>0,'the work was ordered');assert.ok(rich.home.renovation);assert.equal(biggerHome(rich.v.g,team,rich.h,rich.own,900),0,'one at a time');
  });
 }
 test('the player may keep the commune in a great town, or let families keep theirs in a small one',()=>{

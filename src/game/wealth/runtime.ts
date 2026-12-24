@@ -19,6 +19,7 @@ import {unitRecord} from '../skillRuntime';
 import {WEALTH,DUES,deal,gini,keeping,portionOf,rentOf,shareOut,type Custom,type Hold} from './rules';
 import {FINE_CLOTHS,ensureWealth,freshTeam,wealthOf,type FineCloth,type House,type WealthState,type WealthTeam} from './state';
 import {reviewTowns} from './lean';
+import {biggerHome} from './homes';
 
 /** Worth of one bolt, in food, before anybody bids for it (the trade table's own figures). */
 export const FINE_WORTH:Record<FineCloth,number>={purpleCloth:16,broadcloth:7,blueCloth:4.5};
@@ -190,7 +191,7 @@ export function setCustom(g:Game,team:number,custom:Custom|'auto'){
 /** Bolts the player is saving for the hall are left alone until a cloth of that colour hangs there. */
 const saved=(g:Game,team:number,k:FineCloth)=>{if(team!==0)return 0;const s=g.state as unknown as {ladderCWorks?:{hangings?:{cloth:string}[]};ladderDWorks?:{tapestries?:unknown[]}};return k==='broadcloth'?(s.ladderDWorks?.tapestries?.length?0:4):s.ladderCWorks?.hangings?.some(h=>h.cloth===k)?0:k==='purpleCloth'?3:4;};
 const feasted=new WeakMap<object,Map<number,number>>();
-/** What is left when a house has enough for itself goes into being seen: dyed cloth if any can be had, otherwise a feast. */
+/** What is left when a house has enough for itself goes into being seen: dyed cloth if any can be had, a bigger home, a feast. */
 function spend(g:Game,team:number,t:WealthTeam,houses:House[],members:Map<number,Unit[]>,eats:number,years:number){
  const items=g.tribe(team).items,free=houses.map(h=>Math.max(0,purse(h)-eats*.25*(members.get(h.id)?.length??0)-(h.owes?.n??0))),done=new Set<number>();t.want={};
  for(const k of FINE_CLOTHS){
@@ -199,6 +200,9 @@ function spend(g:Game,team:number,t:WealthTeam,houses:House[],members:Map<number
   for(const x of bids.slice(0,stock)){pay(x.h,price);items![k]=items![k]!-1;x.who!.fine={cloth:k,at:g.state.time};done.add(x.i);}
   const want=bids.length-Math.min(stock,bids.length);if(want)t.want[k]=want;
  }
+ // the best-off house that bought nothing to wear builds instead
+ const builder=houses.map((h,i)=>({h,i})).filter(x=>!done.has(x.i)&&free[x.i]>60).sort((a,b)=>free[b.i]-free[a.i]||a.h.id-b.h.id)[0];
+ if(builder){const cost=biggerHome(g,team,builder.h,members.get(builder.h.id)??[],free[builder.i]);if(cost){pay(builder.h,cost);done.add(builder.i);tell(g,team,t,`The house of ${builder.h.name} is making its home bigger.`);}}
  const y=Math.floor(g.state.time/yearSecondsOf(g.state)),m=feasted.get(g.state)??new Map<number,number>();feasted.set(g.state,m);
  if(years<=0||calendar(g).phase!==2||m.get(team)===y||!opensStores(g,team)||houses.length<3)return;
  const rich=houses.map((h,i)=>({h,f:free[i],i})).sort((a,b)=>b.f-a.f||a.h.id-b.h.id)[0],mean=free.reduce((a,b)=>a+b,0)/houses.length;
