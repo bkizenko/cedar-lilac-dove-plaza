@@ -10,7 +10,7 @@ import {beginRiverboat,boardRiverboat,boatCrew,commandRiverboat,landRiverboat,ri
 import {requestWaterNavigation} from './waterTravel';
 import {knownSettlementSite} from './barter';
 import {developRivalCoast,rivalKnowsFn} from './rivalDevelopment';
-import {knownCoastalLaunchSites,recordCoastalReview} from './coastalStrategy';
+import {knownCoastalLaunchSites,recordCoastalReview,observedCoastalLandings} from './coastalStrategy';
 import {loadScoutProvisions,returnScoutPackAtCache} from './scoutProvisions';
 import {supplyDrops,supplyApproach,supplyReached} from './campAnchor';
 import {isDependent,reserveSeconds,foodDemand,FOOD_PER_PERSON_SECOND} from './settlement';
@@ -106,7 +106,9 @@ function homeAdults(g:Game,team:number){const home=g.campOf(team);return g.state
 /** Paid service and sail fitting hold the same physical hull at its dock. */
 function paidHullWork(g:Game,id:number){return !!(boatServiceProject(g,id)||sailRigProject(g,id));}
 function idleHull(g:Game,team:number){return(g.state.boats||[]).filter(b=>b.team===team&&b.hp>0&&!paidHullWork(g,b.id)&&!boatCrew(g,b.id).length&&!g.state.coastalVoyages?.some(v=>v.boatId===b.id&&v.phase!=='complete'&&v.phase!=='lost')&&!seaExplorationOwnsBoat(g,b.id)).map(b=>({b,dock:g.state.buildings.find(d=>d.id===b.dock&&d.team===team&&d.type==='dock'&&g.finished(d))})).filter(r=>r.dock&&distance(r.b,r.dock)<=R.boardingMeters+8).sort((a,c)=>a.b.id-c.b.id)[0];}
-function knowsPartner(g:Game,team:number){return g.state.tribes.some(t=>t.id!==team&&t.id!==3&&t.alive&&!g.isFoe(team,t.id)&&!!knownSettlementSite(g,t.id,team));}
+function knowsPartner(g:Game,team:number){return g.state.tribes.some(t=>t.id!==team&&t.id!==3&&t.alive&&!g.isFoe(team,t.id)&&reachable(g,t.id,team));}
+/** Knowing that somebody lives over there is not enough: until there is a dry way or a known landing by their hall, the water is still worth searching. */
+function reachable(g:Game,partner:number,team:number){const s=knownSettlementSite(g,partner,team);if(!s)return false;const h=g.campOf(team);return g.workBoard.connected(g,h.x,h.z,s.x,s.z)||observedCoastalLandings(g,team,s).length>0;}
 function dryLanding(g:Game,near:Point,team:number){const drop=supplyDrops(g,team)[0];if(!drop)return null;for(let r=0;r<=16;r+=2)for(let i=0;i<24;i++){const a=i*Math.PI/12,p={x:near.x+Math.cos(a)*r,z:near.z+Math.sin(a)*r};if(!g.walkable(p.x,p.z)||g.height(p.x,p.z)<=g.waterAt(p.x,p.z)+.3||!g.workBoard.connected(g,p.x,p.z,drop.x,drop.z))continue;if([[-1,0],[1,0],[0,-1],[0,1]].every(([x,z])=>g.walkable(p.x+x,p.z+z)))return p;}return null;}
 
 // ---- Review: decide from own knowledge, then hull → crew.

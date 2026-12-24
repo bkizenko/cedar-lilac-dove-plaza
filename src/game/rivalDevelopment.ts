@@ -484,7 +484,7 @@ export function developRivalCoast(g:Game,team:number,observedPartnerDock?:{x:num
  let reviews=coastalReviews.get(g);if(!reviews){reviews=new Map();coastalReviews.set(g,reviews);}
  const due=reviews.get(team)||0;if(due>g.state.time&&due<=g.state.time+45)return false;reviews.set(team,g.state.time+45);
  const adults=g.state.units.filter(u=>u.team===team&&u.hp>0&&u.type==='worker'&&!isDependent(g,u)&&!u.militia&&!u.prisoner);
- if(adults.length<COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults){recordCoastalReview(g,team,'coast','Retain four working adults while one builds or explores');return false;}
+ if(adults.length<COASTAL_BOOTSTRAP_RULES.minimumWorkingAdults){recordCoastalReview(g,team,'coast','Too few hands: three must stay at work while one builds or explores');return false;}
  if(reserveSeconds(g,team)<COASTAL_BOOTSTRAP_RULES.homeMealSeconds){recordCoastalReview(g,team,'coast','Home meals below the coastal investment buffer');return false;}
  const docks=g.state.buildings.filter(b=>b.team===team&&b.hp>0&&b.type==='dock');
  if(docks.length&&(!observedPartnerDock||docks.length>=COASTAL_BOOTSTRAP_RULES.maximumDocks))return false;
