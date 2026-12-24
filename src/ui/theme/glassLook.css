@@ -1,16 +1,220 @@
-/* "Glass" (Settings > Interface, data-hw-pal="glass"): the same layout as today's interface, worn in the people's own smoked glass or pale plaster and metal.
- * Colours and frames come from glassLook.ts. Nothing here moves or resizes a control. */
-:root:not([data-hw-ui])[data-hw-glass] .hw{--hw-panel:none;--hw-shadow:none}
-:root:not([data-hw-ui])[data-hw-glass] :is(.hw-res,.hw-time,.hw-speed,.hw-rail,.hw-dock,.hw-map,.hw-flag,.hw-place,.hw-paused,.hw-restore,.hw-pin){background:none;border:1px solid transparent;border-image:var(--glass-chip) 24 fill/20px/0 stretch;box-shadow:none}
-:root:not([data-hw-ui])[data-hw-glass] :is(.hw-tray,.hw-sel,.hw-screen,.hw-drawer,.hw-war-declaration,.hw-critical,.hw-goals){background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/24px/0 stretch;box-shadow:none}
-:root:not([data-hw-ui])[data-hw-glass] .hw-map{border-image-source:var(--glass-frame)}
-:root:not([data-hw-ui])[data-hw-glass] .hw :is(h1,h2){font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;letter-spacing:.01em;color:var(--hw-gold-2);font-size:1.28em}
-:root:not([data-hw-ui])[data-hw-glass] .hw-screen-head{background:none;border-color:var(--hw-line)}
-:root:not([data-hw-ui])[data-hw-glass] .hw-screen::before{content:'';position:absolute;top:-9px;left:50%;width:48px;height:24px;margin-left:-24px;background:var(--glass-sign) center/contain no-repeat;pointer-events:none;z-index:2}
-/* pale walls: carved icons in dark ink, dark boxes that kept light writing get their light writing back */
-:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-res,.hw-time,.hw-sel,.hw-tray,.hw-screen) .hw-relief{filter:brightness(.3) sepia(.45)}
-:root:not([data-hw-ui])[data-hw-glass] .hw-hint{background:none;border:1px solid transparent;border-image:var(--glass-chip) 24 fill/20px/0 stretch;color:var(--hw-text)}
-:root:not([data-hw-ui])[data-hw-glass] .hw :is(.hw-speed,.hw-time) select{background:var(--hw-wood-900);color:var(--hw-text);border:1px solid var(--hw-line)}
-:root:not([data-hw-ui])[data-hw-glass] .hw-map-frame{color:#f4ead2;border-color:var(--metal)}
-:root:not([data-hw-ui])[data-hw-glass] .hw-map-frame button{color:#f4ead2;background-color:rgba(16,14,11,.72);border-color:rgba(244,234,210,.4)}
-:root:not([data-hw-ui])[data-hw-glass] .game-tooltip{border:1px solid var(--metal)}
+/* "Glass" (Settings > Interface, data-hw-pal="glass"): the interface in the people's own smoked glass or pale plaster and metal, as approved in ?sandbox=hud.
+ * Colours and frames come from glassLook.ts. Three kinds of surface, and nothing boxed inside a box:
+ *   on the land  (stores, clock, speed, main buttons): no box, light writing on a soft shade, whoever the people are;
+ *   medals       (main buttons, left buttons): round, in the people's glass with a ring of their metal;
+ *   panels       (cards, trays, screens, notes): one framed sheet, thin lines inside. */
+:root:not([data-hw-ui])[data-hw-glass]{
+ --serif:'Cormorant Garamond',Georgia,serif;
+ --ring:conic-gradient(from 210deg,var(--metal-lo),var(--metal) 12%,var(--metal-hi) 27%,var(--metal) 42%,var(--metal-lo) 62%,var(--metal) 82%,var(--metal-lo));
+ --medal:radial-gradient(circle at 38% 28%,color-mix(in srgb,var(--glass) 78%,var(--metal)) 0,var(--medal-mid) 48%,var(--glass-deep) 100%);
+ --hairline:linear-gradient(90deg,transparent,var(--hw-line-strong) 18%,var(--hw-line-strong) 82%,transparent);
+ --on-land:0 1px 3px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.7);
+ --hw-font-display:var(--serif)}
+:root:not([data-hw-ui])[data-hw-glass] .hw{
+ --hw-panel:none;--hw-shadow:none;
+ /* one soft shade above and below, so writing without a box reads over snow and fog too */
+ &::before,&::after{content:'';position:absolute;left:0;right:0;z-index:-1;pointer-events:none}
+ &::before{top:0;height:210px;background:linear-gradient(rgba(9,8,6,.8),rgba(9,8,6,.6) 66px,rgba(9,8,6,.46) 128px,transparent)}
+ &::after{bottom:0;height:170px;background:linear-gradient(transparent,rgba(9,8,6,.38) 60px,rgba(9,8,6,.72))}
+
+ /* ---- on the land ---- */
+ :is(.hw-res:not(.hw-res-pop),.hw-flag,.hw-scope,.hw-time,.hw-speed,.hw-paused,.hw-dock,.hw-top-left>.hw-fold-min,.hw-fold-bar,.hw-mapdock-strip,.hw-status-chip,.hw-hint,.hw-restore){
+  --hw-text:#fbf4e2;--hw-dim:#e9dfc8;--hw-gold:var(--metal-hi);--hw-gold-2:var(--metal-hi);--hw-gold-ink:#1a130b;--hw-good:#b5dc97;--hw-bad:#ffb099;--hw-warn:#f6d07c;--hw-water:#9ad8ea;
+  --hw-line:transparent;--hw-line-strong:rgba(251,244,226,.42);--hw-tint:255,246,224;--hw-ctl-bg:transparent;--hw-ctl-bg-hover:rgba(255,246,224,.16);
+  background:none;border:1px solid transparent;border-image:none;box-shadow:none;color:var(--hw-text);text-shadow:var(--on-land)}
+ :is(.hw-res:not(.hw-res-pop),.hw-time,.hw-speed,.hw-flag) svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
+ :is(.hw-res,.hw-time) b{letter-spacing:.01em}
+ .hw-res:not(.hw-res-pop) .hw-relief{filter:brightness(1.75) contrast(.95) drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+ .hw-meter-s{height:3px;background:rgba(255,246,224,.24)}
+ .hw-res-pop .hw-meter-s{background:var(--hw-line)}
+ .hw-flag span,.hw-scope select{font:600 23px/1.1 var(--serif);letter-spacing:.05em;color:var(--metal-hi)}
+ .hw-time{justify-content:flex-end}
+ .hw-time-text b{font:650 24px/1.05 var(--font-sans);font-variant-numeric:tabular-nums lining-nums;color:var(--metal-hi);letter-spacing:.03em}
+ .hw-era{border-color:transparent;background:none;font:600 21px/1 var(--serif);color:var(--metal-hi)}
+ .hw-era:hover{background:var(--hw-ctl-bg-hover)}
+ .hw-speed{gap:2px;padding:0;position:relative}
+ .hw-speed-set,.hw-music{gap:2px;position:relative}
+ .hw-speed :is(.hw-btn,.hw-fold-handle),.hw-speed .hw-speed-set .hw-btn.is-on{background:none;border-color:transparent;box-shadow:none;border-radius:50%;color:var(--hw-text)}
+ .hw-speed .hw-btn:hover:not(:disabled){background:var(--hw-ctl-bg-hover)}
+ .hw-speed .hw-speed-set .hw-btn.is-on,.hw-speed .hw-btn.is-on{color:var(--metal-hi);box-shadow:inset 0 0 0 2px var(--metal-hi);background:rgba(9,8,6,.45)}
+ .hw-speed select{background:rgba(9,8,6,.35)!important;color:var(--hw-text)!important;border:1px solid var(--hw-line-strong);text-shadow:none}
+ .hw-speed select option{background:#17120c;color:#fbf4e2}
+ .hw-paused{color:var(--metal-hi);font-family:var(--serif);letter-spacing:.12em}
+ .hw-hint{max-width:min(640px,calc(100% - 24px))}
+ .hw-status .hw-hint .hw-hint-x{color:var(--hw-dim)}
+ .hw-status-chip.is-undo{border:1px solid var(--metal);background:rgba(9,8,6,.55)}
+ .hw-mapdock-strip .hw-mapdock-tab,.hw-mapdock-strip .hw-btn-s{background:none!important;border:0;box-shadow:none!important;color:var(--hw-dim);border-radius:0;text-shadow:var(--on-land)}
+ .hw-mapdock-strip .hw-mapdock-tab[aria-selected=true]{color:var(--metal-hi);box-shadow:inset 0 -2px var(--metal-hi)!important}
+ .hw-mapdock-strip .hw-mapdock-tab svg,.hw-mapdock-strip .hw-mapdock-tab[aria-selected=true] svg{color:inherit}
+ .hw-mapdock-strip>*{filter:drop-shadow(0 1px 3px rgba(0,0,0,.9))}
+
+ /* stability stands in the bar: it opens the page of troubles */
+ .hw-res:not(.hw-res-pop) li[data-resource=stability]{display:list-item}
+ .hw-res-pop li[data-resource=stability]{display:none}
+ .hw-res:not(.hw-res-pop) li[data-resource=stability] .hw-relief{filter:brightness(1.15) drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+
+ /* ---- medals ---- */
+ .hw-dock{gap:10px;padding:0;position:relative;align-items:flex-start;flex-wrap:nowrap}
+ .hw-dock .hw-dock-btn{width:62px;height:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:14px;background:none;isolation:isolate;color:var(--hw-text)}
+ .hw-dock .hw-dock-btn .hw-relief{width:36px!important;height:36px!important;margin:10px}
+ .hw-dock .hw-dock-btn>span{display:block;font:650 14.5px/1 var(--font-sans);text-shadow:var(--on-land)}
+ .hw-dock .hw-dock-btn:is(:hover,.is-on){background:none;box-shadow:none;filter:none;color:var(--metal-hi)}
+ .hw-dock .hw-dock-btn:is(:hover,.is-on)::before{filter:brightness(1.3)}
+ .hw-dock .hw-dock-btn.is-on::before{box-shadow:0 0 0 2px var(--metal-hi),0 3px 12px rgba(0,0,0,.6)}
+ .hw-dock .hw-badge{top:-3px;right:0;text-shadow:none;background:#b23a22;color:#fff}
+ :is(.hw-dock .hw-dock-btn,.hw-rail .hw-btn,.hw-rail .hw-fold-min,.hw-tut-chip,.hw-dock .hw-btn)::before{content:'';position:absolute;z-index:-1;left:50%;top:0;width:56px;height:56px;margin-left:-28px;border-radius:50%;background:var(--medal);box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 3px 9px rgba(0,0,0,.5)}
+ :is(.hw-dock .hw-dock-btn,.hw-rail .hw-btn,.hw-dock .hw-btn)::after{content:'';position:absolute;z-index:-1;left:50%;top:0;width:56px;height:56px;margin-left:-28px;border-radius:50%;padding:2.5px;box-sizing:border-box;background:var(--ring);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+ .hw-dock-sep{display:none}
+ @media(min-width:761px){.hw-dock .hw-dock-map{display:none}}
+ .hw-rail{background:none;border:0;border-image:none;box-shadow:none;padding:0 0 0 2px;gap:8px}
+ :is(.hw-rail .hw-btn,.hw-dock .hw-btn){background:none!important;border:0;box-shadow:none;isolation:isolate;width:48px;height:48px;min-height:48px;border-radius:50%;color:var(--panel-text)}
+ :is(.hw-rail .hw-btn,.hw-dock .hw-btn):is(::before,::after){width:48px;height:48px;margin-left:-24px}
+ :is(.hw-rail .hw-btn,.hw-dock .hw-btn):hover::before{filter:brightness(1.3)}
+ :is(.hw-rail .hw-btn,.hw-dock .hw-btn).is-on{color:var(--panel-title)}
+ :is(.hw-rail .hw-btn,.hw-dock .hw-btn).is-on::before{box-shadow:0 0 0 2px var(--metal-hi),0 3px 9px rgba(0,0,0,.55)}
+ .hw-rail .hw-rail-load b{font-size:13px;margin-top:0}
+ .hw-dock :is(.hw-btn,.hw-tut-chip){margin-top:4px}
+ .hw-tut-chip{background:none;border:0;isolation:isolate}
+
+ /* the arrows that fold a panel away: there when you reach for them, out of sight otherwise */
+ @media(hover:hover){
+  .hw-top-left>.hw-fold-min,.hw-rail>.hw-fold-min{order:9}
+  .hw-fold-min{opacity:0;transition:opacity .15s}
+  :is(.hw-top-left,.hw-rail,.hw-speed-set,.hw-music,.hw-dock,.hw-sel,.hw-notes,.hw-map,.hw-hdock,.hw-foldable):is(:hover,:focus-within) .hw-fold-min,.hw-fold-min:focus-visible{opacity:1}
+  .hw-map-collapse:not(:focus-visible){opacity:0}.hw-map:hover .hw-map-collapse{opacity:1}
+  .hw-speed .hw-fold-min,.hw-dock>.hw-fold-min{position:absolute;min-width:28px;min-height:28px;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(9,8,6,.8);z-index:2}
+  .hw-speed .hw-fold-min{left:-24px;top:12px}.hw-music .hw-fold-min{left:auto;right:-8px;top:-12px}
+  .hw-dock>.hw-fold-min{right:-30px;top:14px}
+  :is(.hw-speed,.hw-dock) .hw-fold-min svg{width:16px;height:16px;min-width:16px;min-height:16px}
+  .hw-notes .hw-fold-bar{order:9}
+ }
+ .hw-rail>.hw-fold-min{background:none;border:0;color:#fbf4e2;filter:drop-shadow(0 1px 3px #000)}
+
+ /* ---- panels: one framed sheet ---- */
+ :is(.hw-tray,.hw-sel,.hw-war-declaration,.hw-critical,.hw-goals,.hw-place,.hw-dock-panel,.hw-realm-menu,.hw-journeys,.hw-tut,.hw-prev,.hw-roads,.hw-moment,.hw-camp-guide,.hw-mapdock-trader>*,.hw-res-pop,.hw-twar,.hw-foldable:not(:has(>.hw-screen))){
+  background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/24px/0 stretch;box-shadow:none;color:var(--hw-text)}
+ .hw-screen{position:relative;background:none;border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;box-shadow:none;border-radius:0}
+ .hw-map{background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/24px/0 stretch;box-shadow:none;padding:12px}
+ :is(.hw-note,.hw-chiprow,.hw-supply.hw-res-pop,.hud-toast,.hw-fold-handle:not(.hw-speed *),.hw-mapdock-alert,.hw-dispute,.hw-legacy-note .hud-toast){
+  background:none;border:1px solid transparent;border-image:var(--glass-frame) 24 fill/20px/0 stretch;box-shadow:none;color:var(--hw-text)}
+ .hw-scrim{background:rgba(8,7,5,.62)}
+
+ /* titles */
+ :is(h1,h2){font-family:var(--serif);font-weight:600;color:var(--hw-gold-2);font-size:1.28em;letter-spacing:.02em}
+ :is(.hw-card h3,.hw-legacy h3,.hw-legacy h4,.hw-goals h3,.hw-prev h3,.hw-camp-guide strong,.hw-moment h3,.hw-war-declaration h3,.hw-critical h3,.hw-journeys h3){font-family:var(--serif);font-weight:600;font-size:23px;line-height:1.15;color:var(--hw-gold-2);letter-spacing:.01em}
+ .hw-screen-head{background:none;border:0;position:relative;padding:14px 24px 12px}
+ .hw-screen-head h1{text-align:center;text-transform:uppercase;letter-spacing:.13em;font-size:30px;line-height:1.1;order:2}
+ .hw-screen-head>.hw-medal{order:1}.hw-screen-head>:not(h1,.hw-medal){order:3}
+ .hw-screen-head::after{content:'';position:absolute;left:24px;right:24px;bottom:0;height:1px;background:var(--hairline)}
+ .hw-screen::before{content:'';position:absolute;top:-8px;left:50%;width:44px;height:22px;margin-left:-22px;background:var(--glass-sign) center/contain no-repeat;pointer-events:none;z-index:2}
+ .hw-screen-body{padding:16px 24px 24px}
+ .hw-screen-tabs{border:0;padding:2px 18px 0;justify-content:safe center}
+ :is(.hw-screen-tabs,.hw-tray .hw-tabs) button{background:none;border-radius:0;border-bottom:2px solid transparent}
+ :is(.hw-screen-tabs,.hw-tray .hw-tabs) button[aria-selected=true]{color:var(--hw-gold-2);border-bottom-color:var(--metal);background:none}
+
+ /* medals inside panels, and icons on pale walls */
+ :is(.hw-medal,.hw-medal-s,.hw-tile-icon:not(:has(.hw-building-art)),.hw-cmd .hw-medal-s){background:var(--medal);border:2px solid var(--metal);color:var(--hw-gold-2);box-shadow:inset 0 1px 4px rgba(0,0,0,.4)}
+
+ /* fewer boxes in boxes: a tint, no line */
+ :is(.hw-card,.hw-tile,.hw-job,.hw-order,.hw-form,.hw-term,.hw-kin-p,.hw-chron li,.hw-fame li,.hw-save-slots li,.hw-captive-list>li){border-color:transparent;box-shadow:none}
+ :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab,.hw-term){background:none;border-radius:8px}
+ :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab,.hw-term):hover:not(:disabled){background:rgba(var(--hw-tint),.14)}
+ .hw-tile.is-short{border-style:solid;opacity:.82}
+ .hw-tile-lock{font-size:14px;color:var(--hw-dim)}
+ :is(.hw-tile,.hw-job,.hw-order,.hw-form,.hw-ctx-tab).is-on{background:rgba(var(--hw-tint),.12);color:var(--hw-gold-2);box-shadow:inset 0 0 0 1.5px var(--metal)}
+ .hw-card{background:rgba(var(--hw-tint),.055);border-radius:6px}
+ :is(.hw-btn,.hw-btn-s,.hw-dock-x,.hw-close,.hw-tray-x){background:none;border-color:transparent}
+ :is(.hw-btn,.hw-dock-x,.hw-tray-x):hover:not(:disabled){background:rgba(var(--hw-tint),.16)}
+ :is(.hw-btn-wide,.hw-ctl-s,.hw-legacy button,.hw-more,.hw-chip-btn,.hw-dock-handle){border-radius:4px;border-color:var(--hw-line)!important;background:rgba(var(--hw-tint),.06)}
+ .hw-chip:not(.hw-chip-btn){background:rgba(var(--hw-tint),.08);border-color:transparent}
+ :is(.hw-primary,.hw-note-act,.hw-tut .hw-tut-next,.bt-primary,.hw-jr-send,.hw-production-go,.is-primary){border-radius:4px;border:1px solid var(--metal-lo)!important;background:var(--btn)!important;color:var(--btn-ink)!important;box-shadow:none;text-shadow:none}
+ :is(.hw-journeys [role=tab][aria-selected=true],.hw-ctl-s[aria-pressed=true],.hw-dock-handle.is-open){background:rgba(var(--hw-tint),.12);color:var(--hw-gold-2);box-shadow:inset 0 -2px var(--metal)}
+ :is(.hw-ctl-s[aria-pressed=true],.hw-dock-handle.is-open) svg{color:inherit}
+ :is(.hw-bar,.hw-meter,.hw-bar-xp,.hw-strip){height:7px;background:rgba(var(--hw-tint),.2)}
+ :is(select,input:not([type=checkbox],[type=range],[type=radio])){background-color:rgba(var(--hw-tint),.08);color:var(--hw-text);border:1px solid var(--hw-line-strong);border-radius:4px}
+ select option{background:var(--glass-deep);color:var(--panel-text)}
+ .hw-sel-more{border:0;padding-top:0}.hw-cmd{border-top-color:var(--hw-line)}
+ [class*='bg-ink']{background:rgba(var(--hw-tint),.06)}
+ .hw-sel-head>.hw-fold-min{order:1;border:0;background:none}.hw-sel-head>.game-tooltip-anchor{order:2}
+ .hw-jobs{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:2px}
+ .game-disclosure>button{border:0!important;border-radius:0;background:none!important;border-top:1px solid var(--hw-line)!important;color:var(--hw-text)!important}
+ .hw-tile-lock{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .hw-screen-tabs:has(button:nth-of-type(8)) button{padding:0 11px;gap:6px}
+ :is(.hw-primary,.is-primary,.hw-production-go) svg{color:inherit!important}
+ .hud-panel{background:none;box-shadow:none;border:0;border-radius:0}
+ progress{appearance:none;-webkit-appearance:none;height:6px;border:0;border-radius:3px;overflow:hidden;background:rgba(var(--hw-tint),.2)}
+ progress::-webkit-progress-bar{background:rgba(var(--hw-tint),.2)}progress::-webkit-progress-value{background:var(--hw-good)}progress::-moz-progress-bar{background:var(--hw-good)}
+ /* advisors: seats without lids, their three choices readable */
+ .hw-advisor-seat{background:none;border:0;padding:10px 8px}
+ .hw-advisor-emblem{background:var(--medal);border-color:var(--metal);box-shadow:inset 0 1px 5px rgba(0,0,0,.4);color:var(--hw-gold-2)}
+ .hw-advisor-name{font:600 25px/1.1 var(--serif);color:var(--hw-gold-2)}
+ .hw-advisor-modes{border:0;gap:0;border-top:1px solid var(--hw-line);border-radius:0;padding:6px 0 0}
+ .hw-advisor-modes button{font-size:16px;color:var(--hw-dim)}.hw-advisor-modes button svg{display:none}
+ .hw-advisor-modes button[aria-pressed=true]{background:none;border-radius:0;color:var(--hw-gold-2);box-shadow:inset 0 -2px var(--metal)}
+ /* craft and care */
+ .hw-care-card,.hw-production,.hw-production-site{background:none;border:0}
+ .hw-production-counts b{font-family:var(--serif);font-size:26px;font-variant-numeric:lining-nums}
+ .hw-production-sites button{background:none}
+ .hw-production-sites button[aria-pressed=true]{background:rgba(var(--hw-tint),.12);border-color:transparent!important;box-shadow:inset 3px 0 var(--metal)}
+ /* the village's history */
+ .ch-panel{color:var(--hw-text);background:none;border:0;padding:0}
+ .ch-panel :is(.ch-caption,small),.ch-plot>div{color:var(--hw-dim)}
+ .ch-panel .ch-row strong{color:var(--hw-gold-2)}
+ .ch-panel :is(button,select){background:none;border:1px solid var(--hw-line)!important;color:var(--hw-text)}
+ .ch-panel :is(button[aria-pressed=true],button:hover){background:rgba(var(--hw-tint),.14)}
+ .ch-panel .ch-keys button{border:0!important}.ch-panel .ch-keys button b{color:var(--hw-gold-2)!important}
+ .ch-panel svg :is(path,polyline,line){stroke:var(--hw-gold-2)}
+
+ /* notes and warnings */
+ .hw-note{padding:10px 14px}
+ .hw-note .hw-chip{background:rgba(var(--hw-tint),.1);border-color:transparent;color:var(--hw-text)}
+ :is(.hw-note.n-bad,.hw-crit,.hw-note.n-loss) .hw-medal{border-color:var(--hw-bad);color:var(--hw-bad)}
+ .hw-note.n-good .hw-medal{border-color:var(--hw-good);color:var(--hw-good)}
+ .hw-note :is(.t-bad,.hw-chip.t-bad){color:var(--hw-bad)}
+ .hw-note-x{color:var(--hw-dim)}
+ .hw-chiprow{padding:4px 10px;gap:2px}
+ .hw-chiprow .hw-chip-btn{border:0!important;background:none}
+ .hw-dispute{border-radius:0;padding:2px 6px}
+ .hw-notes{scrollbar-color:var(--metal) transparent}
+
+ /* the map keeps its own dark corners */
+ .hw-map-frame{color:#f4ead2;border:1px solid var(--metal);border-radius:0}
+ .hw-map-frame button{color:#f4ead2;background-color:rgba(16,14,11,.72);border-color:rgba(244,234,210,.3)}
+ .hw-map .hw-overlays .hw-btn{color:var(--hw-text)}
+ .hw-map .hw-overlays .hw-btn.is-on{color:var(--hw-gold-2);box-shadow:inset 0 -2px var(--metal);background:none}
+}
+/* the big notices, the leader's words, trade and meetings: some of these stand outside .hw */
+:root:not([data-hw-ui])[data-hw-glass]{
+ .hw-critical-back,.hw-townwar-back,.ls-overlay{background:rgba(8,7,5,.62);backdrop-filter:none}
+ :is(.hw-critical-sheet,.hw-townwar,.ls-panel,.hw-siege-sign,.hw-resource-funnel,.encounter-dialog.encounter-docked){background:none;border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;border-radius:0;box-shadow:none;color:var(--panel-text)}
+ .hw-critical-emblem{width:112px;height:112px;background:var(--medal);border:3px solid var(--metal);color:var(--hw-bad);box-shadow:inset 0 2px 8px rgba(0,0,0,.45);& svg{width:66px;height:66px}}
+ :is(.hw-critical-sheet,.hw-townwar) h1{font:600 clamp(28px,3.4vw,40px)/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--panel-title)}
+ .hw-critical-count{color:var(--panel-text);font-family:'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums}
+ .hw-townwar-icon{color:var(--panel-title)}
+ .hw-townwar-choices button{background:none;border:0;border-radius:8px;&:hover,&:focus-visible{background:rgba(var(--hw-tint),.14);box-shadow:inset 0 0 0 1.5px var(--metal)} & small{color:var(--hw-dim)} & svg{color:var(--panel-title)}}
+ .hw-townwar-choices .is-harsh svg{color:var(--hw-bad)}
+ button.hw-townwar-ok{background:var(--btn);color:var(--btn-ink)!important;border-radius:4px}
+ .hw-townwar .hw-townwar-note{color:var(--hw-bad)}
+ .ls-overlay>.ls{border-radius:4px;box-shadow:0 0 0 1.5px var(--metal),0 24px 60px rgba(0,0,0,.6)}
+ .ls-head h2{font:600 30px/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em;color:var(--panel-title)}
+ .ls-line{border-left:0;padding-left:0;& p{font:italic 600 25px/1.3 'Cormorant Garamond',Georgia,serif}}
+ .ls-opt{border:0!important;border-top:1px solid var(--hw-line)!important;border-radius:0;background:none;&:hover:not(:disabled),&:focus-visible{background:rgba(var(--hw-tint),.12);transform:none}}
+ .ls-close{background:rgba(9,8,6,.6);color:#fbf4e2;border-color:var(--metal);border-radius:50%}
+ .bt button{border-radius:6px;border-color:var(--hw-line);background:none}
+ .bt .bt-grid button[aria-pressed=true]{border-color:var(--metal);box-shadow:inset 0 0 0 1px var(--metal);background:rgba(var(--hw-tint),.12)}
+ .bt :is(.bt-pager,.bt-step) button{border-color:transparent;border-radius:50%}
+ .bt .bt-pair div{border:0;background:rgba(var(--hw-tint),.06);border-radius:6px}
+ .bt h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px}
+ /* short notes from the old kit */
+ :is([data-newcomer-welcome],[data-first-harvest],.bg-black\/70,.bg-black\/75){background:var(--glass);color:var(--panel-text);border:1px solid var(--metal);border-radius:4px}
+}
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .bt .hw-relief{filter:brightness(.26) sepia(.5)}
+/* pale walls: the carved icons in dark ink where they stand on the people's glass */
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale] .hw :is(.hw-dock,.hw-sel,.hw-tray,.hw-screen,.hw-res-pop,.hw-dock-panel,.hw-realm-menu) .hw-relief{filter:brightness(.26) sepia(.5)}
+:root:not([data-hw-ui])[data-hw-glass][data-hw-pale]{--medal:radial-gradient(circle at 38% 28%,#fffdf7 0,var(--glass) 50%,color-mix(in srgb,var(--glass-deep) 78%,var(--metal-lo)) 100%)}
+/* tips hang outside the interface */
+:root:not([data-hw-ui])[data-hw-glass] .game-tooltip{border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/20px/0 stretch;background:none;box-shadow:none;color:var(--panel-text);padding:12px 16px;
+ & strong{font:600 21px/1.15 'Cormorant Garamond',Georgia,serif;color:var(--panel-title)}}
+:root:not([data-hw-ui])[data-hw-glass] :is(.settlement-ledger,.play-guide,.encounter-dialog,.test-panel){border:1px solid transparent;border-image:var(--glass-sheet) 24 fill/24px/0 stretch;background:none;box-shadow:none}
+@media(min-width:1640px){:root:not([data-hw-ui])[data-hw-glass] .hw .hw-dock .hw-dock-btn{width:78px;background:none}}
+@media(max-width:760px){:root:not([data-hw-ui])[data-hw-glass] .hw{& .hw-dock{gap:2px}& .hw-dock .hw-dock-btn{width:100%}&::before{height:300px}}}

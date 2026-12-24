@@ -85,10 +85,10 @@ export class PainterGround{
   blurGrid(this.exposure,3);blurGrid(this.warm,2);
   this.pathMask=new Float32Array(n);for(let i=0;i<n;i++)this.pathMask[i]=legacy[i]===6?1:0;blurGrid(this.pathMask,2);
  }
- /** Writes linear RGB into out (length 3n). */
- paint(out:Float32Array,sn:SeasonWeights){
-  const n=this.n,tmp=[0,0,0],acc=[0,0,0],rock=[0,0,0],grass=[0,0,0],waterY=this.waterY;
-  for(let i=0;i<n;i++){
+ /** Writes linear RGB into out (length 3n), for all vertices or only [from,to). */
+ paint(out:Float32Array,sn:SeasonWeights,from=0,to=this.n){
+  const tmp=[0,0,0],acc=[0,0,0],rock=[0,0,0],grass=[0,0,0],waterY=this.waterY;
+  for(let i=from;i<to;i++){
    const h=this.h[i],rel=h-waterY,patch=this.patch[i],fine=this.fine[i],m=this.moist[i];
    acc[0]=acc[1]=acc[2]=0;let wsum=0;
    for(let c=0;c<4;c++){const w=this.weights[i*4+c];if(w<=0)continue;const kind=PROVINCE_KINDS[this.kinds[i*4+c]]??'meadow',P=LIN[kind];wsum+=w;

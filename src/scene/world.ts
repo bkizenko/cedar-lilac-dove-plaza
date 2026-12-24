@@ -22,7 +22,7 @@ import{civicPartColor}from'./classicalBuildings';
 import{BuildingGroundingLayer}from'./buildingGrounding';
 import {countEntityFrustum,type CensusSource} from './entityFrustumCensus';
 import {fishMarkerHeight} from './resourceSurface';
-import {BankTerrainLayer} from './bankTerrainLayer';
+import {KnownBanks} from './knownBanks';
 import {beginRendererFrame,rendererFrameMetrics,type RendererFrameMetrics} from './renderMetrics';
 import{HullFleet}from'./hullFleet';
 import{BoatOars,liveHullMatrix,visibleBoats}from'./boatOars';
@@ -109,12 +109,14 @@ import {BiomeSceneLayer,biomeSurfaceAttributes,biomeSurfaceAttributesSteps} from
 import type {EcologicalProvinceGrid} from '../game/ecologicalProvinces';
 import {TerrainSurface,duneSandWeight} from './terrainSurface';
 import {TerrainLightmap} from './terrainLight';
+import {ExploredGround,SpanWalk,joinSpans,seasonMoved,GROUND_PAINT_RULES,type SeasonLook} from './exploredGround';
 import {PainterGround,blurGrid,smoothTileNormals,smoothGridNormals} from './painterGround';
 import {geologyFor,geologyForSteps,dropGeology,type SurfaceGeology} from './painterGeology';
 import {installPainterFog} from './painterFog';
 import {WalkerContacts} from './walkerContacts';
 import {ContactShadowMap} from './painterContact';
-import {ExploredDraw} from './exploredDraw';
+import {ExploredPool} from './exploredPool';
+import {MistSheet} from './mistSheet';
 import {RenderScaleGovernor} from '../game/renderScale';
 const REVEAL_SECONDS=1.6;
 /** The graphics tier's pixel ratio times the adaptive render scale (src/game/renderScale.ts). */
@@ -153,7 +155,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { FilmPass } from "three/addons/postprocessing/FilmPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { BUILDINGS, FOW, LUMBER_R, MAP, QUARRY_R, SEGS, TEAM_STYLE } from "@/game/constants";
+import { BUILDINGS, FOW, LUMBER_R, MAP, QUARRY_R, TEAM_STYLE } from "@/game/constants";
 import type { Game } from "@/game/sim";
 import type { BldType, UnitType, ResKind } from "@/game/types";
 import type { HaulageKind } from "@/game/haulage";
@@ -403,7 +405,7 @@ export class WorldView {
   /** land, sea and forest masses beyond the playable square (horizonRing.ts) */
   horizon:HorizonRing|null=null;
   private horizonTint=new THREE.Color();
-  private bankLayer:BankTerrainLayer|null=null;
+  private bankLayer:KnownBanks|null=null;
   private excavationLayer:ExcavationLayer|null=null;
   private fireLayer:FireLayer|null=null;
   private fieldSurface: FieldSurface | null = null;
@@ -511,9 +513,9 @@ export class WorldView {
   /** Unexplored ground is not drawn (exploredDraw.ts); picking keeps the full ground. */
   /** some ground along the map border is explored: the world's edge may be drawn (see syncFow) */
   private edgeSeen = false;
-  private mistDraw: ExploredDraw | null = null; private mistDrawFor: THREE.Mesh | null = null; private mistAll = new Uint8Array(0);
+  private mist: MistSheet | null = null;
   private groundViewProj = new THREE.Matrix4(); private groundFrustum = new THREE.Frustum();
-  private exploredTerrain: ExploredDraw | null = null;private exploredBanks: ExploredDraw | null = null;
+  private exploredTerrain: ExploredPool | null = null;
   private fowAt = -1e9;private fowTerrAt = -1e9;private fowWorld: unknown = null;
   /** wall-clock second each fog cell was first explored in this session (render-only): newly found trees grow in over REVEAL_SECONDS instead of popping */
   private revealAt = new Float32Array(0);
@@ -932,23 +934,14 @@ export class WorldView {
   /** rebuild(), interruptible: yields a 0..1 progress fraction between scene stages and inside the long loops. Run to the end it is exactly rebuild(). */
   *rebuildSteps(game: Game):Steps<void> {
     const fogSegments=Math.round(Math.sqrt(game.world.heights.length))-1;
-    if(this.fowMesh&&(this.mapSize!==game.world.size||(this.fowMesh.geometry as THREE.PlaneGeometry).parameters.widthSegments!==fogSegments)){
-      this.fowMesh.geometry.dispose();this.fowMesh.geometry=new THREE.PlaneGeometry(game.world.size,game.world.size,fogSegments,fogSegments);
+    if(this.fowMesh&&this.mapSize!==game.world.size){
       const uniforms=(this.fowMesh.material as THREE.ShaderMaterial).uniforms;
       uniforms.uHalf.value=game.world.size/2;uniforms.uSize.value=game.world.size;
     }
     this.mapSize=game.world.size;
     this.applyDrawBands();
     this.trailSyncAt=-1;this.synchronizedGame=null;this.fowWorld=null;this.fowAt=this.fowTerrAt=-1e9;
-    if (this.fowMesh) {
-      const positions = this.fowMesh.geometry.getAttribute("position") as THREE.BufferAttribute;
-      for (let i = 0; i < positions.count; i++) {
-        positions.setZ(i, Math.max(game.world.waterY, game.height(positions.getX(i), -positions.getY(i))) + 0.8);
-        if((i&127)===127)yield 0.002+0.008*(i/positions.count);
-      }
-      positions.needsUpdate = true;
-      this.fowMesh.geometry.computeBoundingSphere();
-    }
+    if(this.mist)yield* scaleSteps(this.mist.lay(game.world.size,fogSegments,(x,z)=>Math.max(game.world.waterY,game.height(x,z))+0.8),0.002,0.01);
     yield 0.01;
     this.disposeWorld();this.renderScale?.rest();
     yield 0.02;
@@ -967,13 +960,15 @@ export class WorldView {
     this.fieldSurface = new FieldSurface(game.world.heights,game.world.size,this.terrainSurface?.banks,this.terrainSurface?.bankCuts);
     yield 0.68;
     if(game.world.bankTerrain&&this.terrain){const view=this;
-      this.bankLayer=yield* scaleSteps(BankTerrainLayer.build(this.terrain,game,function*(geometry:THREE.BufferGeometry):Steps<void>{
+      this.bankLayer=yield* scaleSteps(KnownBanks.build(this.terrain,game,function*(geometry:THREE.BufferGeometry):Steps<void>{
         if(view.mapStyle==='painterly')smoothTileNormals(geometry,game.world.bankTerrain!.subdivisions,7);
         yield 0.3;
         if(game.world.ecology){const a=yield* biomeSurfaceAttributesSteps(game.world.ecology,geometry.getAttribute('position') as THREE.BufferAttribute,(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
         yield 0.6;
         if(view.mapStyle==='painterly'&&view.surfaceGeology){const g=yield* view.surfaceGeology.attributesSteps(geometry.getAttribute('position') as THREE.BufferAttribute,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
-      }),0.68,0.74);this.scene.add(this.bankLayer.mesh);}
+      }),0.68,0.69);this.scene.add(this.bankLayer.mesh);
+      // the banks of all land already known are ready before the first picture; the rest follow the explorers
+      const start=game.campOf(0);this.learnGround(game,game.vision,Math.round(Math.sqrt(game.vision.length)));yield* scaleSteps(this.bankLayer.prime(start.x,start.z),0.69,0.74);}
     yield 0.74;
     if(game.state.excavations?.length)this.ensureExcavationLayer(game);
     if((game.world as typeof game.world&{ecology?:EcologicalProvinceGrid}).ecology)this.contourFields=new ContourFields(this.scene,this.fieldSurface,this.mapStyle==='painterly'?'painterly':'classic');
@@ -1706,8 +1701,7 @@ export class WorldView {
 
   private ensureExcavationLayer(game:Game){
     if(this.excavationLayer||!this.terrain?.geometry?.index||!this.fieldSurface)return;
-    this.exploredTerrain?.release(); // the excavation layer copies the ground's full index as its source
-    this.excavationLayer=new ExcavationLayer(this.terrain,this.fieldSurface,geometry=>{
+        this.excavationLayer=new ExcavationLayer(this.terrain,this.fieldSurface,geometry=>{
       const positions=geometry.getAttribute('position') as THREE.BufferAttribute,ecology=game.world.ecology;
       if(ecology){const a=biomeSurfaceAttributes(ecology,positions,(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert');geometry.setAttribute('biomeCover',new THREE.BufferAttribute(a.cover,4));geometry.setAttribute('biomeMaterial',new THREE.BufferAttribute(a.material,4));geometry.setAttribute('biomeTint',new THREE.BufferAttribute(a.tint,3));}
       if(this.mapStyle==='painterly'&&this.surfaceGeology){const g=this.surfaceGeology.attributes(positions,undefined,(x,z)=>game.waterAt(x,z));geometry.setAttribute('geoRock',new THREE.BufferAttribute(g.rock,4));geometry.setAttribute('geoState',new THREE.BufferAttribute(g.state,4));}
@@ -3244,11 +3238,11 @@ export class WorldView {
           #include <fog_fragment>
         }`,
     });
-    this.fowMesh = new THREE.Mesh(new THREE.PlaneGeometry(this.mapSize, this.mapSize, SEGS, SEGS), mat);
+    this.mist = new MistSheet(mat);
+    this.fowMesh = this.mist.mesh;
     this.fowMesh.rotation.x = -Math.PI / 2;
     this.fowMesh.position.y = 0.45;
     this.fowMesh.renderOrder = 6;
-    this.fowMesh.raycast = () => {};
     this.scene.add(this.fowMesh);
   }
 
@@ -3301,18 +3295,11 @@ export class WorldView {
   /** Fog of war and territory textures. The fog grid is read five times a second and uploaded only when a cell changed; the territory wash (with its
    * edge blur, limited to the cells that hold territory) once a second. Before this it ran in full every frame: 37 thousand cells on the standard map and
    * up to a million on the largest, plus two texture uploads. Also feeds the explored-ground draw lists. */
-  /** The mist sheet follows the ground at terrain density (as many triangles as the ground itself), so it is drawn in frustum chunks like the ground (exploredDraw.ts). */
-  private syncMistDraw(game: Game, n: number) {
-    if (!this.fowMesh) return;
-    if (!this.mistDraw || this.mistDrawFor !== this.fowMesh) { this.mistDraw = new ExploredDraw(this.fowMesh, game.world.size, false, { plane: true, all: true }); this.mistDrawFor = this.fowMesh; }
-    const all = this.mistAll.length === n * n ? this.mistAll : (this.mistAll = new Uint8Array(n * n).fill(1));
-    this.mistDraw.sync(all, n);
-  }
   /** Once a frame: let the ground, the river banks and the mist choose between chunk draws (frustum-culled, also in the sun's shadow pass) and one whole draw. */
   private updateGroundViews() {
-    if (!this.exploredTerrain && !this.exploredBanks && !this.mistDraw) return;
+    if (!this.exploredTerrain && !this.mist) return;
     this.camera.updateMatrixWorld(); this.groundViewProj.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse); this.groundFrustum.setFromProjectionMatrix(this.groundViewProj);
-    this.exploredTerrain?.updateView(this.groundFrustum); this.exploredBanks?.updateView(this.groundFrustum); this.mistDraw?.updateView(this.groundFrustum);
+    this.exploredTerrain?.updateView(this.groundFrustum); this.mist?.updateView(this.groundFrustum);
   }
   private syncFow(game: Game) {
     if (!this.fowTex) return;
@@ -3343,17 +3330,11 @@ export class WorldView {
       {const band = 4; let seen = false;
        for (let k = 0; k < band && !seen; k++) for (let j = 0; j < n; j++) { if (src[k * n + j] || src[(n - 1 - k) * n + j] || src[j * n + k] || src[j * n + n - 1 - k]) { seen = true; break; } }
        this.edgeSeen = seen; if (this.horizon) this.horizon.group.visible = seen; if (this.landContinuation) this.landContinuation.mesh.visible = seen;}
-      if (this.terrain?.geometry?.index) {
-        if (!this.exploredTerrain) this.exploredTerrain = new ExploredDraw(this.terrain, game.world.size, true);
-        this.exploredTerrain.sync(src, n);
-        if (this.bankLayer) { if (!this.exploredBanks) this.exploredBanks = new ExploredDraw(this.bankLayer.mesh, game.world.size, false, { enterChunks: 90, exitChunks: 130 }); this.exploredBanks.sync(src, n); }
-        this.syncMistDraw(game, n);
-      }
+      if (this.terrain?.geometry?.index) this.learnGround(game, src, n);
+      { let seenCells = 0; for (let i = 0; i < src.length; i++) if (src[i]) seenCells++; this.mist?.sync(src, n, seenCells); }
     } else {
       // another layer may have replaced an index (a new excavation): adopt it without waiting for new exploration
       if (this.exploredTerrain && this.terrain?.geometry?.index) this.exploredTerrain.sync(src, n);
-      if (this.exploredBanks && this.bankLayer) this.exploredBanks.sync(src, n);
-      this.syncMistDraw(game, n);
     }
     if (!fresh && now - this.fowTerrAt < 1000) return;
     this.fowTerrAt = now;
@@ -3432,7 +3413,36 @@ export class WorldView {
     attr.needsUpdate = true;
   }
 
+  /** Ground colours (exploredGround.ts): ground is painted before it is drawn; the season repaints explored ground a slice at a time. */
+  private knownGround: ExploredGround | null = null;
+  private groundSeason: SeasonLook | null = null;
+  private groundJob: {season:SeasonLook;ground:SpanWalk;block:number;budget:number}|null = null;
+  private groundPainter(season:SeasonLook){const painter=this.painterGround!,out=this.terrain.geometry.getAttribute('color').array as Float32Array;return (from:number,to:number)=>{painter.paint(out,season,from,to);};}
+  /** Newly explored land: paint its ground, then hand it to the graphics card, and send for its river banks. */
+  private learnGround(game:Game,vision:ArrayLike<number>,fog:number){
+    const width=game.world.segs+1;
+    if(!this.knownGround||this.knownGround.width!==width||this.knownGround.size!==game.world.size){this.knownGround=new ExploredGround(width,game.world.size);this.groundSeason=null;this.groundJob=null;}
+    const ground=this.knownGround,explored=ground.explored,restarts=ground.restarts,added=ground.extend(vision,fog);
+    if(added.length&&this.painterGround)new SpanWalk(joinSpans(added)).step(Infinity,this.groundPainter(this.groundJob?.season??(this.groundSeason??={...game.seasonMix()})));
+    (this.exploredTerrain??=new ExploredPool(this.terrain,game.world.size)).sync(vision,fog);
+    if(ground.restarts!==restarts)this.bankLayer?.forget();
+    if(added.length||ground.restarts!==restarts){const light=this.terrainSurface?.lightmap;light?.setKnown(ground.mask(light.res,GROUND_PAINT_RULES.marginCells));}
+    if(ground.explored!==explored||ground.restarts!==restarts)this.bankLayer?.reach((a,b,c,d)=>ground.ring(a,b,c,d));
+  }
+  private paintGround(game: Game) {
+    this.bankLayer?.step(this.look.x,this.look.z);
+    const known=this.knownGround;if(!this.painterGround||!known)return;
+    if(this.lastSnow<0&&this.groundSeason){ // an explicit repaint: everything known, now
+      this.groundJob=null;this.groundSeason={...game.seasonMix()};new SpanWalk(joinSpans(known.spans)).step(Infinity,this.groundPainter(this.groundSeason));
+      this.exploredTerrain?.recolor();for(let i=0;i<(this.bankLayer?.blockCount??0);i++)this.bankLayer!.repaint(i);
+    }
+    const job=this.groundJob;if(!job)return;
+    if(job.block<0){if(job.ground.step(job.budget,this.groundPainter(job.season))){job.block=0;this.exploredTerrain?.recolor();}return;}
+    const banks=this.bankLayer,last=banks?.blockCount??0;for(let left=job.budget*2;job.block<last&&left>0;job.block++)left-=banks!.repaint(job.block);
+    if(job.block>=last){this.groundSeason=job.season;this.groundJob=null;}
+  }
   private paintSeason(game: Game, dt: number) {
+    this.paintGround(game);
     this.seasonAcc += dt;
     if (this.seasonAcc < 1 && this.lastSnow >= 0) return;
     this.seasonAcc = 0;
@@ -3440,7 +3450,7 @@ export class WorldView {
     this.lastSnow = sn.snow;
     {const wx=game.state.weather,rainy=wx==='rain'||wx==='storm'||wx==='flood'?1:wx==='mist'?.5:0;setBuildingWeather({wet:Math.min(1,rainy*.85+sn.spring*.25+sn.autumn*.2),sun:Math.max(0,sn.summer*.9+sn.spring*.35-rainy*.5),moss:Math.min(1,.25+sn.spring*.45+sn.autumn*.4+sn.winter*.25)});}
     this.carvedSnow = this.styleId==='village'||this.renderStyle==='carved'?sn.snow:0;this.carvedLayer?.setSnow(this.carvedSnow);carvedSnowUniform.value=this.carvedSnow<.02?0:this.carvedSnow;
-    if(this.terrainSurface){this.terrainSurface.snow.value=sn.snow;this.terrainSurface.heights.needsUpdate=true;}
+    if(this.terrainSurface)this.terrainSurface.snow.value=sn.snow;
     const geo = this.terrain.geometry as THREE.BufferGeometry;
     const colAttr = geo.getAttribute("color") as THREE.BufferAttribute | undefined;
     const pos = geo.attributes.position;
@@ -3449,8 +3459,9 @@ export class WorldView {
     if (!colAttr || !biome) return;
     const arr = colAttr.array as Float32Array;
     const c = _c;
-    if(this.painterGround)this.painterGround.paint(arr,sn);
-    else {
+    if(this.painterGround){
+      if(!this.groundJob&&this.knownGround&&seasonMoved(this.groundSeason,sn))this.groundJob={season:{...sn},ground:new SpanWalk(joinSpans(this.knownGround.spans)),block:-1,budget:Math.max(GROUND_PAINT_RULES.leastVertices,Math.ceil(this.knownGround.count/GROUND_PAINT_RULES.frames))};
+    } else {
     const snowSeason=(game.state.worldOptions?.region??game.world.mapgen?.preset)==='desert'?0:sn.winter;
     for (let i = 0; i < pos.count; i++) {
       const h = pos.getY(i);
@@ -3548,7 +3559,7 @@ export class WorldView {
       }
     }
     }
-    colAttr.needsUpdate = true;if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;if(this.painterGround)this.bankLayer?.repaint();
+    if(!this.painterGround){this.exploredTerrain?.recolor();if(this.terrainSurface?.bankColors)this.terrainSurface.bankColors.needsUpdate=true;}
 
     if (this.grass?.instanceColor) {
       const n = this.grass.count;
@@ -3626,7 +3637,7 @@ export class WorldView {
     this.fibreWork?.dispose();this.fibreWork=null;
     this.wildPlantLayer?.dispose();this.wildPlantLayer=null;this.fireLayer?.dispose();this.fireLayer=null;
     this.landContinuation?.dispose();this.landContinuation=null;this.horizon?.dispose();this.horizon=null;this.horizonGame=null;
-    this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain=null;this.exploredBanks=null;this.mistDraw?.release();this.mistDraw=null;
+    this.knownGround=null;this.groundJob=null;this.bankLayer?.dispose();this.bankLayer=null;this.exploredTerrain?.dispose();this.exploredTerrain=null;
     this.excavationLayer?.dispose();this.excavationLayer=null;
     this.hullFleet?.dispose();this.hullFleet=null;
     this.sailRigs?.dispose();this.sailRigs=null;
