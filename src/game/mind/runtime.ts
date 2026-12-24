@@ -32,6 +32,7 @@ import {WALL_TYPES,bendRound,cellKey,gateTraffic,insideLoop,naturalBarrier} from
 import {ensureMindState,type MindTeam,type RingPlan,type TownWall} from './state';
 import {strategyOf} from '../strategy/state';
 import {reviewStrategy} from '../strategy/brain';
+import {fortStyle,fortPieces,layFortPiece} from '../fortStyle';
 import {dangerOf,noteAlarm,DANGER_RULES,type Danger} from './danger';
 import {availableToPlanner} from '../workCommitments';
 import {ageCostFor} from '../ladder/ladderE';
@@ -164,7 +165,7 @@ export function ringStatus(g:Game,team:number,plan:RingPlan):RingStatus{
 function wallType(g:Game,team:number):BldType{
  const t=g.tribe(team);
  const kept=dangerOf(g,team,null,teamState(g,team)).level>=DANGER_RULES.urgent?0:ageCostFor(g,(t.age||0)+1)?.stone||0; // stone the next age asks for is not walled in unless the danger is at hand
- return buildingEraIssue(g,'stonewall',team)===null&&(t.stone||0)-kept>=BUILDINGS.stonewall.stone*5?'stonewall':'palisade';
+ return fortStyle(g,team).wall==='stonewall'&&(t.stone||0)-kept>=BUILDINGS.stonewall.stone*5?'stonewall':'palisade';
 }
 /** Payable from real stock with a little timber left over, the same for every society. A people in danger does not lay its wall timber by for the next age (rivals did, and so
  * never raised a section); a council's committed reserve is still respected until the danger is at hand. */
@@ -275,9 +276,18 @@ function stepTowers(g:Game,team:number,hall:P,town:TownWall):boolean{
  if(towers.some(b=>!g.finished(b))||towers.filter(b=>insideLoop(town.ring!.cells,b.x,b.z)).length>=Math.floor(handsOf(g,team,hall).length/8))return false;
  const spot=towerSpot(g,team,true,town);return !!spot&&!!place(g,team,'watchtower',spot.x,spot.z);
 }
+/** What the people's own way of building adds to a closed line (fortStyle.ts): more towers, a ditch, a keep. One work at a time, and no more towers than hands to man them. */
+function stepFort(g:Game,team:number,hall:P,plan:RingPlan):boolean{
+ const works=own(g,team).filter(b=>['watchtower','keep','trench','moat'].includes(b.type)&&!g.finished(b)&&Math.hypot(b.x-plan.cx,b.z-plan.cz)<120);
+ if(works.length){for(const b of works)if(!b.plannedCost&&!b.planPaused)manSite(g,team,b,hall);return true;}
+ const hands=handsOf(g,team,hall).length;if(hands<R.townHands)return false;
+ const towers=own(g,team).filter(b=>(b.type==='watchtower'||b.type==='keep')&&insideLoop(plan.cells,b.x,b.z)).length;
+ for(const p of fortPieces(g,team,plan.cells)){if(p.type==='watchtower'&&towers>=Math.floor(hands/6)||p.why!=='gate tower'&&hands<12||!canPay(g,team,p.type,p.why==='keep'?undefined:plan))continue;if(layFortPiece(g,team,p))return true;}
+ return false;
+}
 /** A closed timber ring is faced anew in stone, one section at a time, by a people that has the craft and stone beyond what its next age asks. Never with an enemy near. */
 function stepStone(g:Game,team:number,plan:RingPlan):boolean{
- if(buildingEraIssue(g,'stonewall',team)!==null)return false;
+ if(fortStyle(g,team).wall!=='stonewall')return false;
  const spare=(g.tribe(team).stone||0)-(ageCostFor(g,(g.tribe(team).age||0)+1)?.stone||0);if(spare<BUILDINGS.stonewall.stone*5||!canPay(g,team,'stonewall'))return false;
  const line=new Set(plan.cells.filter(c=>c.k==='w').map(c=>cellKey(c.x,c.z))),timber=own(g,team).filter(b=>b.type==='palisade'&&g.finished(b)&&line.has(cellKey(b.x,b.z)));
  for(const old of timber){ // stakes standing in wet ground stay as they are
@@ -316,7 +326,8 @@ function wallWork(g:Game,team:number,hall:P,ts:TownWall,danger:Danger){
  }
  if(stepTowers(g,team,hall,ts)||danger.level>=DANGER_RULES.urgent)return;
  if(outgrown(g,team,hall,plan)){const wider=planRing(g,team,hall,(plan.core??R.coreMetres)+R.growMetres);const held=(c:readonly P[])=>own(g,team).filter(b=>!OPEN_TYPES.has(b.type)&&!WALL_TYPES.has(b.type)&&insideLoop(c,b.x,b.z)).length;if(wider&&held(wider.cells)>held(plan.cells)){ts.ring=wider;if(team===0)g.banner('The town has outgrown its wall: a wider one is marked out',5);return;}}
- stepStone(g,team,plan);
+ if(stepStone(g,team,plan))return;
+ stepFort(g,team,hall,plan);
 }
 /** Is this spot kept clear for the planned wall (or a gate's approach)? Read by Game.findOpenSpot so a hut is not laid on the wall line. */
 export function mindReserved(g:Game,team:number,x:number,z:number,type:BldType):boolean{
@@ -475,7 +486,7 @@ export function reviewMind(g:Game,team:number):Commitment[]{
  const state=ensureMindState(g.state),ts=state.teams[String(team)]??(state.teams[String(team)]={agenda:[],reviewAt:0});
  const hall=hallOf(g,team);
  if(ts.ring?.started&&!insideLoop(ts.ring.cells,ts.ring.cx,ts.ring.cz))delete ts.ring; // a line bent to the wrong side of the town by an earlier version is drawn anew
- if(hall&&!ts.ring?.started){const plan=g.popNow(team)>=R.minPeople?planRing(g,team,hall,ts.ring?.core):null;if(plan)ts.ring=plan;else delete ts.ring;}
+ if(hall&&!ts.ring?.started){const plan=g.popNow(team)>=R.minPeople&&!fortStyle(g,team).past?planRing(g,team,hall,ts.ring?.core):null;if(plan)ts.ring=plan;else delete ts.ring;}
  if(hall)noteAlarm(g,team,hall,ts);
  const a=assess(g,team),{agenda}=reviewAgenda(ts.agenda,a.scored,g.state.time);ts.agenda=agenda;
  if(!mindActs(g,team))return agenda;

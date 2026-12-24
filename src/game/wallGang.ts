@@ -16,7 +16,8 @@ type Hand=Unit&{constructionQueue?:{sites:number[];paused?:true}};
 const able=(g:Game,u:Unit)=>u.team===0&&u.type==='worker'&&u.hp>0&&!u.militia&&!u.prisoner&&!isDependent(g,u);
 /** Unfinished sections and gates the player laid; the line Auto draws has its own crew (mind/runtime.ts). */
 export function handLaidSections(g:Game):Building[]{
- const open=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&WALL_TYPES.has(b.type)&&!g.finished(b)&&!b.planPaused&&!b.sitePreparation?.paused);if(!open.length)return open;
+ const works=['trench','moat','watchtower'],walls=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&WALL_TYPES.has(b.type)),beside=(b:Building)=>works.includes(b.type)&&walls.some(w=>Math.hypot(w.x-b.x,w.z-b.z)<12);
+ const open=g.state.buildings.filter(b=>b.team===0&&b.hp>0&&(WALL_TYPES.has(b.type)||beside(b))&&!g.finished(b)&&!b.planPaused&&!b.sitePreparation?.paused);if(!open.length)return open;
  const t=g.state.autoWorkEnabled===true?g.state.mind?.teams['0']:undefined,ring=new Set([t,...Object.values(t?.towns??{})].flatMap(w=>w?.ring?.started?w.ring.cells.map(c=>cellKey(c.x,c.z)):[]));
  return ring.size?open.filter(b=>!ring.has(cellKey(b.x,b.z))):open;
 }
