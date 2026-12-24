@@ -6,8 +6,12 @@ import {strategyOf} from '../strategy/state';
 import {yearSecondsOf} from '../calendarPacing';
 import {reserveSeconds} from '../settlement';
 import type {TownWall} from './state';
+import {difficulty} from '../difficulty';
+import {seasonSafe} from '../autoWorth';
 export const DANGER_RULES={/** below this nobody spends a season on a wall */wallFrom:.3,/** a host is coming: homes can wait, bread cannot */urgent:.6,/** armed strangers this near the hall are a raid worth remembering */alarmMetres:60,sightMetres:45,borderMetres:260,richPeople:12,richWood:200} as const;
 const D=DANGER_RULES;
+/** Raids are hard and frequent in this land, and everybody knows it: 1 is the ordinary measure (difficulty.ts), 0 when nobody raids. */
+export const raidPressure=(g:Game)=>g.state.conflict==='quiet'?0:difficulty(g).raid;
 export type Danger={level:number;why:string};
 type P={x:number;z:number};
 /** Remember armed enemies that came close to the hall, seen by somebody of ours. */
@@ -28,5 +32,7 @@ export function dangerOf(g:Game,team:number,hall:P|null,ts:TownWall|undefined,pe
   if(near)out.push({level:.35,why:`${name(near.owner)} lives close by`});
  }
  if(people>=D.richPeople&&(g.tribe(team).wood||0)>=D.richWood&&reserveSeconds(g,team)>=year*.5)out.push({level:.3,why:'our stores are worth stealing'});
+ // Those who are fed and housed do not wait for the first raid in a land of raiders.
+ if(people>=D.richPeople*.75&&raidPressure(g)>=1.3&&seasonSafe(g,team,year*.5))out.push({level:.35,why:'raids are hard in this land and our stores are full'});
  return out.sort((a,b)=>b.level-a.level)[0];
 }

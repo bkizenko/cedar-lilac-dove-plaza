@@ -14,13 +14,14 @@ import {yearSecondsOf,seasonSecondsOf} from './calendarPacing';
 import {foodSpoilage,foodInventory} from './pantry';
 import {clothedPeople,clothingBare,readyGarments} from './clothingDemand';
 import {exposureHarm} from './difficulty';
+import {productionSlots} from './production';
 import {hearthBacklog} from './cerealProcessing';
 import {buildingCost} from './construction';
 import {BUILDINGS} from './constants';
 import {sharedAuto} from './autoScope';
 export const WORTH={/** seconds between looks at the larder */look:5,/** the span the coming and going of food is judged over, in seasons */span:.5,/** food that must be left when the hands are back, seconds */floor:25,
- /** one gatherer feeds this many at the least and at the most */feedsLeast:.6,feedsMost:4,/** how long lent hands count before the larder itself shows them */lent:40,/** work of getting a log, a stone, seconds */log:3,rock:6} as const;
-export type Larder={/** seconds of ready food */reserve:number;/** what the store gains each second, in seconds of food: -1 when nothing comes in, 0 when it holds steady */trend:number;/** grown hands at food now */foodHands:number;hands:number;/** mouths one of them feeds */feeds:number;starving:number;until:number;phase:number};
+ /** one gatherer feeds this many at the least and at the most */feedsLeast:.6,feedsMost:4,/** how long lent hands count before the larder itself shows them */lent:40,/** a cook's time for four meals: water, fuel, the pot, carrying */mealWork:45,/** work of getting a log, a stone, seconds */log:3,rock:6} as const;
+export type Larder={/** seconds of ready food */reserve:number;/** what the store gains each second, in seconds of food: -1 when nothing comes in, 0 when it holds steady */trend:number;/** grown hands at food now */foodHands:number;hands:number;/** mouths one of them feeds */feeds:number;starving:number;until:number;phase:number;/** seconds of food in the house that only wants cooking */raw:number;/** hands the fires need to feed everybody */cooks:number};
 type Watch={looks:{t:number;n:number}[];at:number;now:Larder;lent:{t:number;hands:number}[]};
 const watches=new WeakMap<object,Map<number,Watch>>();
 export function larderOf(g:Game,team:number):Larder{
@@ -34,20 +35,27 @@ export function larderOf(g:Game,team:number):Larder{
  for(const u of s.units){if(u.team!==team||u.hp<=0||u.prisoner||u.type==='leader')continue;people++;if((u.hunger??0)>=60)starving++;if(u.type!=='worker'||u.militia||isDependent(g,u))continue;hands++;
   if(u.job==='food'||u.foodRole||u.searchJob==='food'||u.searchJob==='hunt')foodHands++;}
  const Y=yearSecondsOf(s),phase=calendar(g).phase,feeds=Math.max(WORTH.feedsLeast,Math.min(WORTH.feedsMost,(1+trend)*people/Math.max(1,foodHands)));
+ const t=g.tribe(team),lots=foodInventory(t),it=t.items??{},kitchens=s.buildings.reduce((n,b)=>n+(b.team===team&&b.hp>0&&(b.type==='hearth'||b.type==='oven')&&g.finished(b)?productionSlots(b):0),0);
+ // another people's fish and grain already count as ready (pantry.ts), so for it nothing is waiting
+ const raw=(team!==0||!kitchens?0:lots.fish+lots.grain+(it.rawMeat??0)+(it.flour??0)+(it.roughGrain??0)*.5+(it.grainSheaves??0)*.5)/demand,cooks=Math.min(Math.ceil(hands*.4),kitchens,Math.ceil(demand*WORTH.mealWork/4));
  w.at=now;w.lent=w.lent.filter(l=>now-l.t<WORTH.lent);
- return w.now={reserve,trend,foodHands,hands,feeds:feeds/Math.max(1,people),starving:starving/Math.max(1,people),phase,until:phase<2?Math.max(0,Y/2-now%Y):Y-now%Y};
+ return w.now={reserve,trend,foodHands,hands,feeds:feeds/Math.max(1,people),starving:starving/Math.max(1,people),phase,raw,cooks,until:phase<2?Math.max(0,Y/2-now%Y):Y-now%Y};
 }
 /** May this many hands leave food work for this long? */
 export function spares(g:Game,team:number,hands=1,seconds=60):boolean{
- const L=larderOf(g,team);if(L.starving>=.2)return false;
- const lent=watches.get(g.state)!.get(team)!.lent.reduce((n,l)=>n+l.hands,0);
+ const L=larderOf(g,team),lent=watches.get(g.state)!.get(team)!.lent.reduce((n,l)=>n+l.hands,0);
+ // The house is full of raw food: more gatherers would not bring one meal sooner. Only the cooks are needed; everybody else is free.
+ if(cookingOnly(g,team))return hands+lent<=Math.max(1,L.hands-L.cooks);
+ if(L.starving>=.2)return false;
  return L.reserve+seconds*(Math.min(.5,L.trend)-(hands+lent)*L.feeds)>=WORTH.floor;
 }
+/** Food enough for a season lies in the house and only waits for a fire. */
+export const cookingOnly=(g:Game,team:number)=>{const L=larderOf(g,team);return L.raw>=seasonSecondsOf(g.state)&&L.cooks>0;};
 /** Hands just sent off: the larder will not show their absence for a while, so the next question counts them. */
 export function lend(g:Game,team:number,hands=1){larderOf(g,team);watches.get(g.state)!.get(team)!.lent.push({t:g.state.time,hands});}
 /** Is the season safe, so that work which pays back later may begin? The old fixed store still counts as safe; so does a smaller one that will last until the crop is ripe or the winter is over. */
 export function settled(g:Game,team:number,store=450):boolean{
- const L=larderOf(g,team);if(L.reserve>=store)return true;if(L.starving>0)return false;
+ const L=larderOf(g,team);if(L.reserve>=store)return true;if(L.starving>=.2)return false;if(cookingOnly(g,team))return true;if(L.starving>0)return false;
  return L.phase<2?L.reserve+Math.min(.2,L.trend)*L.until>=60&&L.reserve>=60:L.reserve>=L.until*.5&&L.reserve>=60;
 }
 /** What a building would save over a year for each hour of work it costs, both in a gatherer's hours. Above 1 it pays for itself within the year. */

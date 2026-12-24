@@ -1,4 +1,4 @@
-import {larderOf} from './autoWorth';
+import {larderOf,cookingOnly} from './autoWorth';
 import type {Game} from './sim';
 import type {Unit} from './types';
 import {isDependent,reserveSeconds} from './settlement';
@@ -71,7 +71,9 @@ function compute(g:Game,team:number):Cache{
     const emergency=urgent;
     // Even in want a few keep at the work that ends it (a store, a kitchen, a warm roof), unless many are already starving.
     const wayOut=sharedAuto(g,team)&&!widespread&&civ.length>=6?1-1/8:1;
-    const need=collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare*wayOut:FOOD_GUARD_RULES.workerShare));
+    // Plenty in the house, but raw: hold the cooks, not a crowd of gatherers who can bring nothing sooner.
+    const kitchen=sharedAuto(g,team)&&cookingOnly(g,team)?Math.ceil(larderOf(g,team).cooks*1.25):Infinity;
+    const need=kitchen<Infinity?Math.min(civ.length,kitchen):collapse?civ.length:Math.ceil(civ.length*(emergency?FOOD_GUARD_RULES.emergencyShare*wayOut:FOOD_GUARD_RULES.workerShare));
     const out=new Set(civ.filter(u=>!doingFood(u)&&isExcused(g,u)).map(u=>u.id));
     for(const u of civ)if(doingFood(u))held.add(u.id);
     if(held.size<need){
@@ -126,13 +128,13 @@ export function foodGuardPullHands(g:Game,team=0){
   for(const u of g.state.units){
     if(!civilian(g,u,team)||team===0&&(localTownFoodEmergency(g,u.homeHall)===false||!workerAuto(g,u.homeHall)&&g.state.laborPolicy!=='food'))continue;
     if(isExcused(g,u))continue;
-    if(urgentFoodResponse(g,u)&&(c.held.has(u.id)||c.fuel.has(u.id)||c.collapse)&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
+    if(urgentFoodResponse(g,u)&&(c.held.has(u.id)||c.fuel.has(u.id))&&!u.jobLock&&!u.stationOnArrival&&!u.buildOrder&&!u.constructionQueue&&!hasTaskCommitment(u)&&!onGuardDuty(g,u)&&!u.carry&&!Object.values(u.itemCargo||{}).some(Boolean)&&!u.resting&&!u.shelterId&&u.escortId===undefined){
       const fuel=c.fuel.has(u.id)&&!u.militia;
       const nonFood=u.order==='hold'||u.order==='idle'&&u.workReason?.startsWith('Manual work')||u.order==='gather'&&(fuel?u.job!=='wood':u.job!=='food')||u.order==='build'||u.order==='explore'&&!!u.searchJob&&!['food','hunt'].includes(u.searchJob);
       if(nonFood){if(u.militia)u.huntOnly=true;if(u.order==='build')releaseConstructionWorker(g,u);else releaseTreeWorker(g,u);u.node=null;u.job=null;u.order='idle';u.gatherT=0;u.workCheckAt=0;u.searchJob=undefined;u.workReason=fuel?'Food emergency: fuel for cooking':'Food emergency: finding the quickest meal';n++;continue;}
     }
     if(!c.held.has(u.id))continue;
-    if(c.collapse){ // Reassign automatic work in a famine. Preserve direct builds and their queues.
+    if(c.collapse&&!cookingOnly(g,team)){ // Reassign automatic work in a famine. Preserve direct builds and their queues.
       if(u.buildOrder!==undefined||u.constructionQueue||u.sitePreparationId!==undefined)continue;
       const awayFromFood=!u.jobLock&&u.carry===0&&!Object.values(u.itemCargo||{}).some(k=>(k||0)>0)&&(u.order==='build'||u.order==='gather'&&!!u.job&&u.job!=='food'&&!(u.node&&'species' in u.node)||u.order==='explore'&&!!u.searchJob&&!['food','hunt'].includes(u.searchJob));
       if(!awayFromFood)continue;

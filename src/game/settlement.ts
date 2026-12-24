@@ -1194,6 +1194,8 @@ export function stoneSupplyHint(g:Game,team=0):string|null{
 /** AUTO7: stone is wanted right now: a site waits for it or the stock is under the Auto floor. */
 export const stoneShortage=(g:Game,team=0)=>constructionDemand(g,team,'stone')||stoneShort(g,team);
 const quarryReviews=perPeople();
+/** A paid-up village begins one work at a time, but a plan that waits for stone must never hold up the quarry that would bring it. */
+const stoneRelief=(g:Game,team:number)=>team===0&&!!g.state.fullAutonomy&&!!g.state.autoWorkEnabled&&!g.state.placing&&!g.state.founding&&constructionDemand(g,0,'stone');
 /** Keep the normal reach and crew checks for distant quarries, without
  * turning an automatic stone request into a personal order for a food hand. */
 export function autoQuarryCrew(g:Game,team=0){
@@ -1212,7 +1214,7 @@ export function placeAutoQuarry(g:Game,x:number,z:number,crew=autoQuarryCrew(g),
 /** With Auto work on, a site waiting on stone and no worked outcrop gets a quarry plan by the nearest explored outcrop in reach. */
 export function planPlayerQuarry(g:Game,manualAllowed=false,team=0){
   if((team===0?g.state.autoWorkEnabled===false&&!manualAllowed:!sharedAuto(g,team))||g.state.ended||!g.tribe(team)?.alive)return false;
-  if(!manualAllowed&&(!autoMayStartBuilding(g,team)||!mayLeave(g,team,STONE_SUPPLY_RULES.foodSeconds,2,60)))return false;
+  if(!manualAllowed&&(!autoMayStartBuilding(g,team)&&!stoneRelief(g,team)||!mayLeave(g,team,STONE_SUPPLY_RULES.foodSeconds,2,60)))return false;
   if(!quarryReviews.due(g.state,team,STONE_SUPPLY_RULES.reviewSeconds))return false;
   if(!stoneShortage(g,team)||workedOutcropExists(g,team))return false; // AUTO5: a village short of stone for its own floor lays a quarry too
   if(g.state.buildings.some(b=>b.team===team&&b.hp>0&&b.type==='quarry'&&!g.finished(b)))return false;
