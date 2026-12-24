@@ -243,3 +243,31 @@ export function validStructureKnowledge(s: GameState) {
     }
   return true;
 }
+
+/** A transferred account needs a chain of custody. Losing that proof invalidates
+ * the account, never the witness. Leave ordinary observations and the input alone. */
+export function repairStructureCustody(s: GameState) {
+  if (s.structureReports !== undefined && (!Array.isArray(s.structureReports) ||
+      s.structureReports.length > STRUCTURE_KNOWLEDGE_RULES.maximumShared)) return null;
+  if (s.units.some(u => !u || (u.structureReportCargo !== undefined &&
+      (!Array.isArray(u.structureReportCargo) || u.structureReportCargo.length > STRUCTURE_KNOWLEDGE_RULES.maximumCarried)))) return null;
+  const keep = (p: StructureReport) =>
+    !p || validInformationCustody(s, p, p.observer, p.witnessId);
+  const reports = s.structureReports?.filter(keep);
+  const shared = (s.structureReports?.length ?? 0) - (reports?.length ?? 0);
+  let carried = 0;
+  const units = s.units.map(u => {
+    const cargo = u.structureReportCargo;
+    if (!Array.isArray(cargo)) return u;
+    const kept = cargo.filter(keep);
+    if (kept.length === cargo.length) return u;
+    carried += cargo.length - kept.length;
+    const copy = {...u};
+    if (kept.length) copy.structureReportCargo = kept;
+    else delete copy.structureReportCargo;
+    return copy;
+  });
+  if (!shared && !carried) return null;
+  const state = {...s, structureReports: reports, units};
+  return validStructureKnowledge(state) ? {state, shared, carried} : null;
+}

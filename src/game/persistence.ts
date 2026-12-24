@@ -61,7 +61,7 @@ import{validCerealState}from'./cerealRules';
 import {activateAnimalProcessing} from './production';
 import{validBoatClassState}from'./boatClasses';
 import{validBoatPractice}from'./boatPractice';
-import {validStructureKnowledge} from './structureKnowledge';
+import {repairStructureCustody,validStructureKnowledge} from './structureKnowledge';
 import {validDiplomaticKnowledge} from './diplomaticKnowledge';
 import{validObservedClaims}from'./frontiers';
 import{dropStaleJourneys,validObservedSettlements}from'./settlementKnowledge';
@@ -1191,6 +1191,20 @@ export function validateGameSave(raw:unknown):void {validateGamePayload(raw);}
 /** Write-side check: a current snapshot about to be committed must already be clean. Loading may repair a
  * non-finite timer to its default, but writing one would persist a corrupt village, so nothing is repaired here. */
 export function validateGameSnapshotForWrite(raw:unknown):void {validateGamePayload(raw,true);}
+/** Only try this after the strict check has identified the failed subsystem. */
+function recoverReports(state: GameState, error: unknown) {
+  if (!(error instanceof SaveRejection) || error.reason !== 'validStructureKnowledge') return null;
+  const start = Date.now();
+  const repair = repairStructureCustody(state);
+  if (!repair) return null;
+  const {shared, carried} = repair;
+  const entry: SaveRepairEntry = {
+    validator:error.reason, time:state.time, targets:[], calls:1, ms:Date.now()-start, ok:true,
+  };
+  if (shared) entry.targets.push({kind:'root', field:'structureReports', dropped:shared});
+  if (carried) entry.targets.push({kind:'unit', field:'structureReportCargo', dropped:carried});
+  return {...repair, entry};
+}
 /** SAVE3: write-side validation with a bounded last-resort repair. A rejection that names a subsystem validator is answered by dropping only the optional records that validator
  * refuses (from the SNAPSHOT: copy-on-write, never the live game), logging each repair and recording it in the diagnostic list; core corruption (unnamed checks, protected state)
  * still throws. Returns the repairs made this call. */
@@ -1202,8 +1216,13 @@ export function validateGameSnapshotForWriteRepairing(raw:unknown):SaveRepairEnt
       const fn=e instanceof SaveRejection?STATE_VALIDATORS.get(e.reason):undefined,st=(raw as any)?.state;
       if(attempt>=12||!st)throw e;
       let entry:SaveRepairEntry|null=null;
-      // SAVE5: an accounting-identity rejection is first answered by rebooking the difference (no record lost); the drop repair below is the fallback.
-      if(fn)try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
+      const repair = recoverReports(st,e);
+      if (repair) {
+        (raw as {state:GameState}).state = repair.state;
+        entry = repair.entry;
+      }
+      // SAVE5 preserves ledger entries by rebooking the difference before generic repair.
+      if(!entry&&fn)try{entry=repairLedgerSnapshot(st,(e as SaveRejection).reason,{wildPlant:repairWildPlantSnapshot});}catch{entry=null;}
       if(!entry&&fn){try{entry=repairSnapshotState(st,(e as SaveRejection).reason,fn,Game.prototype.blank(0) as any);}catch{entry=null;}}
       if(!entry){ // generic write recovery protects live records and checkpoint metadata
         const r=raw as {state:any},t0=Date.now(),m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},true,trail);},true);
@@ -1223,9 +1242,16 @@ function readPayload(raw:unknown){
   try{return validateGamePayload(raw);}catch(e){
     const r=raw as {version?:unknown;state?:any};
     if(!obj(r)||r.version!==SAVE_VERSION||!obj(r.state)||!Array.isArray(r.state.units)||!Array.isArray(r.state.buildings))throw e;
-    const m=mendState(r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
+    const repair = recoverReports(r.state,e);
+    if (repair) {
+      lastMends.list = Array.from({length:repair.shared+repair.carried}, () =>
+        ({what:'a structure report without a verified handover', reason:repair.entry.validator}));
+      try { return validateGamePayload({...r,state:repair.state}); }
+      catch (next) { e=next; }
+    }
+    const m=mendState(repair?.state ?? r.state,Game.prototype.blank(0),(state,trail)=>{validateGamePayload({...r,state},false,trail);});
     if(!m)throw e;
-    lastMends.list=m.mends;for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
+    lastMends.list.push(...m.mends);for(const x of m.mends)console.warn('[hearthwild save] left out',x.what,'because',x.reason);
     return validateGamePayload({...r,state:m.state});
   }
 }
