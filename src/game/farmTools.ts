@@ -19,7 +19,7 @@ export const FARM_TOOLS = {
   ironTools: { name: 'Iron farming tools', wood: 3, stone: 0, copper: 0, iron: 4, age: 2, seconds: 60, cultivation: 1.7, harvest: 1.4 },
 } as const;
 export type FarmToolKind = keyof typeof FARM_TOOLS;
-export const FARM_TOOL_MAINTENANCE={version:1,repairBelowCondition:.75,lifeWorkSeconds:{woodenArd:3600,stoneHoe:2700,copperTools:9000,ironTools:13500},repair:{woodenArd:{wood:3,stone:1,copper:0,iron:0,seconds:30},stoneHoe:{wood:1,stone:1,copper:0,iron:0,seconds:12},copperTools:{wood:1,stone:0,copper:1,iron:0,seconds:18},ironTools:{wood:1,stone:0,copper:0,iron:1,seconds:24}}}as const;
+export const FARM_TOOL_MAINTENANCE={version:1,repairBelowCondition:.75,/** seconds of real work. A farmer works the fields some 150 to 250 seconds of a 600-second year: a stone hoe lasts about three years, copper about ten, iron about twenty */lifeWorkSeconds:{woodenArd:1200,stoneHoe:600,copperTools:2000,ironTools:4000},repair:{woodenArd:{wood:3,stone:1,copper:0,iron:0,seconds:30},stoneHoe:{wood:1,stone:1,copper:0,iron:0,seconds:12},copperTools:{wood:1,stone:0,copper:1,iron:0,seconds:18},ironTools:{wood:1,stone:0,copper:0,iron:1,seconds:24}}}as const;
 export function farmToolCondition(u:Pick<Unit,'farmTool'|'farmToolCondition'>){return u.farmTool?u.farmToolCondition??1:0;}
 export function wearFarmTool(u:Unit,seconds:number){const before=farmToolCondition(u);if(!u.farmTool||u.type!=='worker'||u.militia||u.farmToolWork?.mode==='repair'||!(seconds>0)||!Number.isFinite(seconds))return false;u.farmToolCondition=Math.max(0,before-seconds/(FARM_TOOL_MAINTENANCE.lifeWorkSeconds[u.farmTool]*equipmentQualityMultiplier(u.farmToolQuality,EQUIPMENT_CRAFT_RULES.farmWearBonus)));return before>0&&u.farmToolCondition===0;}
 

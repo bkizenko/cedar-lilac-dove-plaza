@@ -103,7 +103,7 @@ export function WorldMinimap({hud,engine,overlay,collapse}:{hud:HudSnapshot;engi
    else if(halls.length&&(e.key==='['||e.key===']')){e.preventDefault();e.stopPropagation();cycle(e.key==='['?-1:1);}
    else if(e.key==='Home'){e.preventDefault();e.stopPropagation();const home=engine.game.campOf(0);engine.focusMinimap(home.x,home.z);setCenter({x:home.x,z:home.z});}
    else if(dirs[e.key]){e.preventDefault();e.stopPropagation();const[x,z]=dirs[e.key];const q={x:Math.max(-map/2,Math.min(map/2,p.x+x)),z:Math.max(-map/2,Math.min(map/2,p.z+z))};engine.focusMinimap(q.x,q.z);setCenter(q);}
-  }}/><span className="world-minimap-north" aria-hidden="true">N</span>
+  }}/><button type="button" className="world-minimap-north" title="Face north" aria-label="Face north" onClick={()=>{if(engine&&!engine.firstPerson?.active)engine.view.yaw=0;}}>N</button>
   {engine&&<div role="group" aria-label="Map zoom" className="map-camera-zoom">
    <button type="button" aria-label="Zoom out" title="Zoom out · Page Down" disabled={zoom<=1} onClick={()=>zoomMap(1.5)}><Minus size={19}/></button>
    <button type="button" aria-label="Zoom in" title="Zoom in · Page Up" disabled={zoom>=32} onClick={()=>zoomMap(2/3)}><Plus size={19}/></button>

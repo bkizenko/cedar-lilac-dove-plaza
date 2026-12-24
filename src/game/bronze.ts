@@ -16,9 +16,10 @@ export const BRONZE_RULES={version:1,minimumAge:1,
  bladeDamage:1.08,bladePierce:.06} as const;
 export const BRONZE_RECIPES=['smeltTin','castBronze','castBronzeBlades'] as const;
 export const isBronzeRecipe=(r:string)=>(BRONZE_RECIPES as readonly string[]).includes(r);
-/** Deterministic: does this society's land hold a workable tin lode? The player never starts on one by default. */
+/** Deterministic: does this society's land hold a workable tin lode? The same rule for the player's people as for any other. */
 export function holdsTinLode(g:Game,team:number){
- if(team===0||team===3)return false;
+ if(team===3)return false;
+ if(team===0&&!(g.state.lodes??[]).some(l=>l.kind==='tin')){const h=g.state.buildings.filter(b=>b.team===0&&b.type==='townhall'&&b.hp>0&&g.finished(b));/* older maps mark no tin: each town's country may hold some */return h.some(b=>((Math.imul((g.state.seed^0x5bd1e995)>>>0,2654435761)^Math.imul(Math.round(b.x)*31+Math.round(b.z),40503))>>>0)%1000<BRONZE_RULES.lodePerMille);}
  return groundHolds(g,team,'tin',()=>((Math.imul((g.state.seed^0x5bd1e995)>>>0,2654435761)^Math.imul(team+17,40503))>>>0)%1000<BRONZE_RULES.lodePerMille);
 }
 export function bronzeAgeIssue(g:Game,team:number,recipe:string='smeltTin'):string|null{

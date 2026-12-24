@@ -9,7 +9,7 @@ export function markUpdate(engine:Engine,paused:boolean,storage:MarkStore=sessio
  const s=engine.game.state,v=engine.view;
  const terrain=updateTerrain(engine.game);
  const mark=JSON.stringify({at:Date.now(),seed:s.seed,time:savedTime,testMode:!!engine.game.testMode,
-  version:2,terrain,paused,speed:s.speed,x:v.look.x,y:v.look.y,z:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist});
+  version:2,north:true,terrain,paused,speed:s.speed,x:v.look.x,y:v.look.y,z:v.look.z,yaw:v.yaw,pitch:v.pitch,dist:v.dist});
  storage.setItem(key,mark);
  if(storage.getItem(key)!==mark){storage.removeItem(key);throw Error('Could not confirm the update bookmark');}
 }
@@ -52,7 +52,8 @@ export function resumeUpdate(engine:Engine,storage?:MarkStore){
   engine.focusMinimap(m.x,m.z);
   if(m.y!==undefined)engine.view.look.y=m.y;
   if(m.pitch!==undefined)engine.view.pitch=m.pitch;
-  engine.view.yaw=m.yaw;engine.view.dist=m.dist;
+  // bookmarks from before the camera faced north on its own bring back the old crooked start
+  engine.view.yaw=m.north===true?m.yaw:0;engine.view.dist=m.dist;
   s.speed=m.speed;s.paused=m.paused;
   return true;
  }catch{return false;}

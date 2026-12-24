@@ -323,7 +323,8 @@ export class WorldView {
   private cameraCollision=new FixedOrbitCameraCollision();
   /** Keep the camera inspection hook used by the native scene diagnostics. */
   private cameraClearance=this.cameraCollision;
-  yaw = 1.12;
+  /** 0 looks north, so up on the screen is up on the map */
+  yaw = 0;
   pitch = 0.38;
   dist = 58;
   private requestedZoomDistance:number|null=null;
