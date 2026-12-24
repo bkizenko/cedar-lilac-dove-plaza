@@ -35,7 +35,7 @@ export function takeRun(g:Game,n:ResourceNode,want:number){const r=runAt(g,n);if
 /** A bear, a rhinoceros, lions: beasts that go for people who come near. */
 export const fierce=(species:string)=>faunaSpec(species)?.temper==='aggressive';
 /** The nearest of them, if it is close enough to matter here. */
-export function beastNear(g:Game,p:P,metres:number){let best:Game['state']['wildlife'][number]|undefined,bd=metres;for(const c of g.state.wildlife)if(c.hp>0&&fierce(c.species)){const d=dist(c,p);if(d<bd){bd=d;best=c;}}return best;}
+export function beastNear(g:Game,p:P,metres:number){let best:Game['state']['wildlife'][number]|undefined,bd=metres;for(const c of g.state.wildlife)if(c.hp>0&&(fierce(c.species)||c.species==='boar'&&!!c.huntDefense&&c.huntDefense.expiresAt>g.state.time)){const d=dist(c,p);if(d<bd){bd=d;best=c;}}return best;}
 export type Ground={kind:CampKind;x:number;z:number;food:number;distance:number;species?:string;herd?:number[];/** peoples already camped there */with:number[];/** another people whose ground this is */owner?:number};
 const knows=(g:Game,team:number,p:P)=>team===0?g.exploredAt(p.x,p.z):rivalKnows(g,team,p.x,p.z);
 /** Food of the ground a camp may take without emptying it. */

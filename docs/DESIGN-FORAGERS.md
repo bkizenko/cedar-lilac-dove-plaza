@@ -107,12 +107,13 @@ In play: right-click the dark stones to send somebody. A village on Auto and eve
 
 ## 8. What test worlds show
 
-Four worlds, four game years each, with a short year, player on Auto and three to four other peoples. Compared with the version before:
+Four worlds, five game years each, with a short year, the player on Auto and three to five other peoples.
 
-- The player's people became Neolithic in the fourth year or not at all within the test, instead of within the first quarter of the first year. Peoples on poor land still farm early, and one of them smelted copper in its fourth year.
-- Nobody died of hunger. The older version had one such death in the same worlds.
-- Foragers stay fewer: the player's four villages had about 68 people in all at the end, against 97 before.
-- Every people sent camps. Fish runs brought the most food; about a third of the hunts lost their herd.
+- The player's people became Neolithic in the fourth year in one world and not at all in the other three. Before this work it took less than the first season. Peoples on poor land still farm early.
+- Nobody died of hunger, cold or thirst. The deaths were from beasts and a few from fights. Camps now go round dangerous beasts, after the first runs showed people walking into bears and rhinoceroses.
+- Player villages had 12 to 28 people at the end. In an earlier four-year comparison of the same worlds the old version grew faster: 97 people in all against 68.
+- Every people sent camps, and several came to own a ground. Peoples met, traded and exchanged gifts; no feast happened by itself in these runs, so feasts have since been made easier.
+- Flint tools were in use among some peoples and not others, as the land has it.
 
 These are small runs. A wide study over many worlds is still to be made.
 

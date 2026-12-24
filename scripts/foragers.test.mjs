@@ -152,6 +152,6 @@ test('gifts travel on, bind two peoples for some years, and bring help before th
 test('people on their way keep clear of a dangerous beast, and nobody plans a camp beside one',()=>{
  for(const team of [0,1]){const g=world(),q=groundsFor(g,team)[0];g.state.wildlife=g.state.wildlife.filter(a=>a.species!=='bear');assert.equal(sendCamp(g,team,q.x,q.z).accepted,true);
   const c=campsOf(g,team)[0],u=g.state.units.find(u=>u.id===c.members[0]);u.carry=0;u.itemCargo=undefined;const bear={...g.state.wildlife[0],id:g.id(),species:'bear',x:u.x+12,z:u.z,hp:16,maxHp:16,beh:undefined,carcass:undefined};g.state.wildlife.push(bear);
-  const gap=()=>Math.hypot(u.x-bear.x,u.z-bear.z),near=gap();for(let i=0;i<40;i++){g.navBudget=50;seasonCampAI(g,u,.1);}assert.ok(gap()>near+2,`${near} ${gap()}`);assert.match(u.workReason,/clear of a brown bear/);
+  const gap=()=>Math.hypot(u.x-bear.x,u.z-bear.z),near=gap();let least=near,said=false;for(let i=0;i<40;i++){g.navBudget=50;seasonCampAI(g,u,.1);least=Math.min(least,gap());said||=/clear of a brown bear/.test(u.workReason);}assert.ok(said);assert.ok(least>near-1,'never closer: '+least);assert.ok(gap()>near+2,`${near} ${gap()}`);
   c.x=q.x;for(const m of c.members)g.interruptMission(g.state.units.find(v=>v.id===m));bear.x=q.x;bear.z=q.z;assert.ok(!groundsFor(g,team,20).some(o=>Math.hypot(o.x-q.x,o.z-q.z)<GROUNDS.beasts));}
 });

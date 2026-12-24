@@ -15,7 +15,7 @@ import {noteArrivals,noteDepartures} from '../societyCivicRuntime';
 import {isRivalTeam} from '../factions';
 import {lifeEvent} from '../communities';
 
-export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and dried food at which two camps feast together, and the part of the food it takes */feast:{trust:.2,food:30,share:.2,gain:.1}} as const;
+export const MEETING={/** camps this close share a ground */near:62,every:4,swap:12,trust:.08,kin:.14,quarrel:.06,/** trust before families agree to a match */match:.18,/** grown people a band must keep */keep:4,/** trust and food at the fires at which two camps feast together, and the part of the food it takes */feast:{trust:.2,food:30,share:.2,gain:.1}} as const;
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 const people=(g:Game,c:SeasonCamp)=>g.state.units.filter(u=>u.hp>0&&u.seasonCampId===c.id);
 const most=(b:CampStore,not?:FoodKind)=>(Object.entries(b) as [FoodKind,number][]).filter(([k,n])=>k!==not&&n>=2).sort((a,b)=>b[1]-a[1])[0];
@@ -63,8 +63,8 @@ export function meet(g:Game,a:SeasonCamp,b:SeasonCamp):'friends'|'quarrel'|null{
 }
 /** Full racks and good will: both sides give of their food, eat together and part closer. It costs winter food. */
 function feast(g:Game,a:SeasonCamp,b:SeasonCamp,known:number){
- const F=MEETING.feast,sum=(c:SeasonCamp)=>Object.values(c.dried).reduce((n,v)=>n+(v||0),0);if(known<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
- for(const c of [a,b])for(const k of Object.keys(c.dried) as FoodKind[])c.dried[k]!*=1-F.share;for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:F.gain,grievance:-F.gain*2});
+ const F=MEETING.feast,sum=(c:SeasonCamp)=>[c.dried,c.fresh].reduce((n,b)=>n+Object.values(b).reduce((m,v)=>m+(v||0),0),0);if(known<F.trust||Math.min(sum(a),sum(b))<F.food/2||[a,b].some(c=>reserveSeconds(g,c.team)<60))return false;
+ for(const c of [a,b])for(const bag of [c.dried,c.fresh])for(const k of Object.keys(bag) as FoodKind[])bag[k]!*=1-F.share;for(const [p,q] of [[a.team,b.team],[b.team,a.team]])nudgeSocietyRelation(g,p,q,{trust:F.gain,grievance:-F.gain*2});
  for(const c of [a,b]){const w=peopleWay(g,c.team);if(!w)continue;w.feasts=(w.feasts??0)+1;if(w.feasts===2)lifeEvent(g,c.team,'Peoples who feast together could raise standing stones on a hill.',c.cx,c.cz);}return true;
 }
 /** They say where they live: the ground around their home is known from now on, and their hall can be visited, traded with and helped. */
