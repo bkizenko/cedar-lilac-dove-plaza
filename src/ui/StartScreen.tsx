@@ -6,12 +6,15 @@ import type {Engine} from '@/game/engine';
 import {PRESETS} from '@/game/mapgen/presets';
 import {loadProgress} from '@/game/loadProgress';
 import {startTutorial} from '@/game/tutorial';
-import {coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
+import {openingPeople,coreStartOptions,defaultStartOptions,loadStartOptions,newWorldArgs,saveStartOptions,startChoices,startSummary,TUTORIAL_START_OPTIONS,type StartMode,type StartOptions} from '@/game/startOptions';
 import {buildStamp} from '@/game/buildInfo';
 import {WorldOptionsForm} from './WorldSetup';
 import {SavedSeedsLine} from './hearth/seedCard';
 import {VALLEYS,toggleRegion} from '@/game/startingValleys';
+import {drawSeed} from './PeopleMaker';
 import './startScreen.css';
+/** A New game opens on a freshly drawn people unless one was picked before. */
+const newGameOptions=(difficulty?:StartOptions['difficulty']):StartOptions=>({...loadStartOptions(null,defaultStartOptions('new',difficulty)),skin:openingPeople(drawSeed)});
 const landscapeIcons={archipelago:Waves,highland:Mountain,steppe:Sun,desert:Palmtree};
 
 const CHOICE:Record<StartMode,{label:string;line:string;Icon:typeof Play}>={
@@ -32,13 +35,13 @@ export async function beginNewGame(engine:Engine,mode:'new'|'tutorial',opts:Star
 /** The start screen: Continue / New game / Tutorial, then every existing world option. Pure presentation over `onBegin`/`onContinue`. */
 export function StartScreen({engine,hasSave,onContinue,onBegin,error,onRetry,onAnyway,initialMode=null}:{/** save the old village as a file, then start without shelving it */onAnyway?:()=>void;engine:Engine|null;hasSave:boolean;onContinue:()=>void;onBegin:(mode:'new'|'tutorial',o:StartOptions)=>void;error?:string;/** shown with the error when a stored village was not restored: puts the kept copies back and boots again */onRetry?:()=>void;/** open straight on this page (New game after a defeat or from the menu) */initialMode?:null|'new'|'tutorial'}){
  const [mode,setMode]=useState<null|'new'|'tutorial'>(initialMode);
- const [opts,setOpts]=useState<StartOptions>(()=>initialMode==='tutorial'?{...loadStartOptions(),...TUTORIAL_START_OPTIONS}:initialMode==='new'?loadStartOptions(null,defaultStartOptions('new',loadStartOptions().difficulty)):loadStartOptions());
+ const [opts,setOpts]=useState<StartOptions>(()=>initialMode==='tutorial'?{...loadStartOptions(),...TUTORIAL_START_OPTIONS}:initialMode==='new'?newGameOptions(loadStartOptions().difficulty):loadStartOptions());
  const choices=startChoices(hasSave);
  const dialog=useRef<HTMLDivElement>(null);
  const resume=useRef(onContinue);resume.current=onContinue;
  const setOptsFromForm=(o:StartOptions)=>setOpts(o);
  const pick=(m:StartMode)=>{if(m==='continue'){onContinue();return;}setMode(m);
-  setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:loadStartOptions(null,defaultStartOptions('new',o.difficulty)));};
+  setOpts(o=>m==='tutorial'?{...o,...TUTORIAL_START_OPTIONS}:newGameOptions(o.difficulty));};
  useEffect(()=>{
   const card=dialog.current;
   if(card){

@@ -37,6 +37,7 @@ import {GameDisclosure} from '../GameDisclosure';
 import {fireOrders} from '../../game/fireView';
 import {WindReadout} from '../WindReadout';
 import {SocietyFlag} from '../SocietyFlag';
+import {TownName} from './TownName';
 import {WorldMinimap} from '../WorldMinimap';
 import {MinimapCollapseButton} from './minimapToggle';
 import {useOwnerReadModels} from '../useOwnerReadModels';
@@ -358,7 +359,7 @@ export function SelectionCard({hud,engine,hallId=null,onOffer,onTownStores}:{hud
  return <section className={cx('hw-sel',(more||direct)&&'is-open',f.cls)} data-kind={sel.kind} aria-label={`Selected: ${title}`}>
   <header className="hw-sel-head">
    <span className="hw-medal">{icon}</span>
-   <div className="hw-sel-title"><h2>{title}</h2>
+   <div className="hw-sel-title">{engine&&selectedTown!==null&&townName?<TownName engine={engine} hall={selectedTown} name={townName}/>:<h2>{title}</h2>}
     <div className={cx('hw-bar',hp<35&&'is-low')} role="progressbar" aria-label={`Condition ${hpLabel}`} aria-valuenow={hp} aria-valuemin={0} aria-valuemax={100} title={`Condition ${hpLabel}`}><i style={{width:`${hp}%`}} className={hp<35?'t-bad':''}/></div></div>
    {!direct&&<IconBtn label="Details" tip={sel.info} active={info} onClick={()=>setInfo(v=>!v)} small><Info size={24}/></IconBtn>}
    <IconBtn label="Deselect" tip="Esc" onClick={()=>engine?.clearSelection()} small><X size={24}/></IconBtn>
