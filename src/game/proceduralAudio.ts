@@ -2,12 +2,37 @@
  * This graph never schedules any pitched accompaniment. */
 import {seededRandom,hashSeed} from '../scene/buildingParts';
 import {MomentGate,momentRecipe,type MomentKind} from './momentAudio';
+import {FightMixer,FIGHT_MIX,fightEvent,type FightDetail,type FightEvent} from './fightSounds';
+import {FIGHT_FILE,FIGHT_TYPES,FIGHT_SCALE} from './fightClips';
+import {WORLD_FILE,WORLD_TYPES,WORLD_SCALE,WORLD_CLIPS,type WorldClip} from './worldClips';
 import type {GatheringSite} from '../scene/gatheringMusic';
 import {ENV_LAYERS,BED_PARAMS,SFX_SPECS,VoiceBudget,envMix,envEvents,envRecipe,sfxRecipe,smoothEnv,emitterGain,busGain,DuckFollower,sfxDuckLoad,
  DEFAULT_AUDIO_SETTINGS,busOff,type AudioSettings,type ScoreInput,type EnvInput,type EnvLayer,type SfxKind,type Recipe} from '../scene/audioMix';
 
 export type Emitter={kind:SfxKind;x:number;z:number};
 export type WorldAudio={score:ScoreInput;env:EnvInput;biome:string;listener:{x:number;z:number;yaw:number;dist:number};emitters:Emitter[];paused:boolean;/** gathering music (musicVersion 1 worlds): places where a society sings and plays, read from real state */gatherings?:{sites:GatheringSite[];time:number;seed:number}};
+
+/** Work and water that is played from recordings. The made-up versions are used only where recordings cannot be loaded at all. */
+const RECORDED:Partial<Record<SfxKind,WorldClip>>={pick:'pick',hoe:'hoe',saw:'saw',creak:'creak',splash:'splash',oar:'oar',hull:'hull',sail:'sail',ram:'ram',wave:'wave'};
+const ONLY_RECORDED=new Set<SfxKind>(['oar','hull','sail','ram','wave']);
+
+/** One file with many short recordings in it: fetched when first needed, let go when unused. */
+class Reel{
+ buffer:AudioBuffer|null=null;state:'none'|'loading'|'ready'|'failed'='none';usedAt=0;
+ private file:string;private types:readonly string[];
+ constructor(file:string,types:readonly string[]){this.file=file;this.types=types;}
+ need(ctx:AudioContext,done?:()=>void){
+  this.usedAt=ctx.currentTime;if(this.state!=='none')return;
+  if(typeof fetch!=='function'||typeof ctx.decodeAudioData!=='function'){this.state='failed';return;}
+  this.state='loading';
+  // Half the usual sample rate is plenty for blows, shouts and water, and takes half the memory.
+  const Offline=(globalThis as {OfflineAudioContext?:typeof OfflineAudioContext}).OfflineAudioContext,small=()=>{try{return Offline?new Offline(1,1,24000):ctx;}catch{return ctx;}};
+  const read=async(ext:string)=>{const r=await fetch(this.file+ext);if(!r.ok)throw Error('missing');return small().decodeAudioData(await r.arrayBuffer());};
+  void read(this.types[0]).catch(()=>read(this.types[1])).then(b=>{if(this.state==='loading'){this.buffer=b;this.state='ready';done?.();}}).catch(()=>{if(this.state==='loading')this.state='failed';});
+ }
+ rest(now:number,after:number){if(this.buffer&&now-this.usedAt>after)this.drop();}
+ drop(){this.buffer=null;this.state='none';}
+}
 
 export class ProceduralAudio{
  ctx:AudioContext|null=null;active=false;
@@ -63,6 +88,7 @@ export class ProceduralAudio{
    this.play(rec,b.amb,t+e.delay,e.gain*(e.kind==='crackle'?.8:1),(this.rng()-.5)*(e.kind==='thunder'?0:1.2));
   }
   if(!busOff(this.settings,'sfx'))this.updateEmitters(dt,w);
+  if(w.score.mood!=='peace')this.readyFight();this.restReels(t);
   this.duck=this.duckFollow.step(this.duckImpulse,dt);this.duckImpulse=0;
  }
  private updateEmitters(dt:number,w:WorldAudio){
@@ -73,16 +99,62 @@ export class ProceduralAudio{
  }
  /** Play a sound kind. dx,dz are metres relative to the listener (omit for a non-positional cue). */
  playSfx(kind:SfxKind,dx?:number,dz?:number,camDist=0,yaw=0){
+  if(kind==='wave'&&(busOff(this.settings,'ambience')||!this.settings.ambience))return;
   const ctx=this.ctx,b=this.buses;if(kind==='hammer'||!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return;
   // Axe is recorded, never a global cue or a synthetic substitute. The visual strike owns its timing.
   if(kind==='axe'&&(dx===undefined||dz===undefined||!this.axeBuffers.length))return;
+  // The recorded horn and the recorded crash replace the made-up ones as soon as they are in memory.
+  if(this.fightReel.buffer&&(kind==='horn'||kind==='clash')&&this.playFight(kind==='horn'?'fight:horn':'fight:hit',{weapon:'club',target:'wood',heavy:true},dx??0,dz??0,dx===undefined?0:camDist,yaw))return;
   const spec=SFX_SPECS[kind],pos=dx!==undefined&&dz!==undefined,sp=pos?emitterGain(dx!,dz!,spec.spatial,camDist,yaw):{gain:1,pan:0,dist:0};
   const g=sp.gain*spec.gain,v=this.budget.acquire(kind,g,ctx.currentTime);if(!v)return;
   for(const id of v.evicted)this.voices.get(id)?.();
   this.duckImpulse=Math.max(this.duckImpulse,sfxDuckLoad(kind,g));
+  if(this.playWorldClip(kind,g,sp.pan,sp.dist,v.id))return;
   if(kind==='axe')this.playAxe(b.sfx,g,sp.pan,v.id);
   else this.play(sfxRecipe(kind,this.rng),b.sfx,ctx.currentTime,g,sp.pan,v.id);
  }
+
+ /** Fighting is recorded. One file holds every take; it is fetched when a fight is near and let go when peace has lasted. */
+ private fightReel=new Reel(FIGHT_FILE,FIGHT_TYPES);private worldReel=new Reel(WORLD_FILE,WORLD_TYPES);private lastTake=new Map<WorldClip,number>();
+ private fightMixer=new FightMixer(()=>this.rng());
+ private waiting:{e:FightEvent;d?:FightDetail;dx:number;dz:number;dist:number;yaw:number;t:number}[]=[];
+ /** Fetch the fighting sounds ahead of the first blow. Safe to call often. */
+ readyFight(){
+  const ctx=this.ctx;if(!ctx||!this.active)return;
+  this.fightReel.need(ctx,()=>{const now=ctx.currentTime,late=this.waiting;this.waiting=[];if(this.active&&this.ctx===ctx)for(const w of late)if(now-w.t<1.2)this.playFight(w.e,w.d,w.dx,w.dz,w.dist,w.yaw);});
+ }
+ /** Plays part of a reel in place. */
+ private playTake(buffer:AudioBuffer,at:number,start:number,length:number,rate:number,gain:number,cut:number,pan:number,dest:AudioNode,voiceId?:number){
+  const ctx=this.ctx!,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),nodes:AudioNode[]=[src,f,g];
+  src.buffer=buffer;src.playbackRate.value=rate;f.type='lowpass';f.frequency.value=cut;f.Q.value=.5;g.gain.value=gain;
+  src.connect(f);f.connect(g);g.connect(this.output(dest,pan,nodes));
+  src.onended=this.trackSound(nodes,[src],at+length/rate,voiceId);src.start(at,start,length);
+ }
+ /** True when this kind belongs to the recordings (played now, or still loading), so nothing made up may stand in for it. */
+ private playWorldClip(kind:SfxKind,gain:number,pan:number,dist:number,voiceId:number):boolean{
+  const clip=RECORDED[kind],ctx=this.ctx!;if(!clip)return false;
+  this.worldReel.need(ctx);const buffer=this.worldReel.buffer;
+  if(!buffer){if(this.worldReel.state==='failed'&&!ONLY_RECORDED.has(kind))return false;this.budget.release(voiceId);return true;}
+  const all=WORLD_CLIPS[clip],last=this.lastTake.get(clip)??-1;let take=Math.floor(this.rng()*all.length)%all.length;if(take===last)take=(take+1)%all.length;this.lastTake.set(clip,take);
+  const [start,length]=all[take];
+  this.playTake(buffer,ctx.currentTime,start,length,.93+this.rng()*.14,gain*WORLD_SCALE*(.8+.35*this.rng())*1.5,1500+7500/(1+(dist/40)**2),pan,kind==='wave'?this.buses!.amb:this.buses!.sfx,voiceId);
+  return true;
+ }
+ /** One event of a fight, dx,dz metres from where the player looks. Returns how many recordings it started. */
+ playFight(name:string,d:FightDetail|undefined,dx:number,dz:number,camDist=0,yaw=0):number{
+  const ctx=this.ctx,b=this.buses,e=fightEvent(name);if(!e||!ctx||!b||!this.active||ctx.state!=='running'||!busGain(this.settings,'sfx')||globalThis.document?.hidden)return 0;
+  const sp=emitterGain(dx,dz,{ref:FIGHT_MIX.nearMetres,max:e==='fight:horn'||e==='fight:roar'?FIGHT_MIX.farMetres*2:FIGHT_MIX.farMetres,rolloff:e==='fight:horn'?.35:1},camDist,yaw);if(!sp.gain)return 0;
+  this.readyFight();const buffer=this.fightReel.buffer;
+  if(!buffer){if(this.fightReel.state==='loading'){this.waiting.push({e,d,dx,dz,dist:camDist,yaw,t:ctx.currentTime});if(this.waiting.length>3)this.waiting.shift();}return 0;}
+  const now=ctx.currentTime,voices=this.fightMixer.plan(e,d,sp,now);
+  for(const v of voices){
+   this.playTake(buffer,now+v.delay,v.start,v.length,v.rate,v.gain*FIGHT_SCALE,v.cut,v.pan,b.sfx);
+   this.duckImpulse=Math.max(this.duckImpulse,Math.min(.4,v.gain*.3));
+  }
+  return voices.length;
+ }
+ /** Give the memory back once nothing has been heard from a reel for a while. */
+ private restReels(now:number){if(!this.fightMixer.busy(now))this.fightReel.rest(now,180);this.worldReel.rest(now,300);}
 
  private momentGate=new MomentGate();
  /** Each phrase is one limited event on the effects bus. Louder events briefly lower the score. */
@@ -173,7 +245,7 @@ export class ProceduralAudio{
  }
  dispose(){
   this.active=false;
-  for(const stop of this.stopSounds)stop();this.axeBuffers=[];this.axeNext=0;
+  for(const stop of this.stopSounds)stop();this.axeBuffers=[];this.axeNext=0;this.fightReel.drop();this.worldReel.drop();this.waiting=[];
   this.buses?.master.disconnect();
   for(const b of this.beds.values())b.stop();
   this.beds.clear();this.buses=null;this.ctx=null;

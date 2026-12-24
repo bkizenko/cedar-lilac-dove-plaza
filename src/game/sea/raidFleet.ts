@@ -29,10 +29,10 @@ export function seaBeyond(g:Game,near:P,turn:number):P|null{
 /** The hull such people would have in this age. */
 export const raidHull=(age:number,trade=false)=>trade?(age>=3?'roundShip':'doubleCanoe'):age>=2?'longship':'longCanoe';
 /** Put a band that has just been called into ships at the edge of the sea. False when this shore has no way to the open sea. */
-export function embark(g:Game,people:Unit[],landing:P,o:{age:number;trade?:boolean;turn:number}):boolean{
+export function embark(g:Game,people:Unit[],landing:P,o:{age:number;trade?:boolean;turn:number;/** the place at the edge they set out from, when that is settled already */from?:P}):boolean{
  if(!people.length||(g.state.boats?.length??0)>360)return false;
  const plan=planTemplate(raidHull(o.age,o.trade))!,spec=boatClass({planId:plan.id}),shore=waterBy(g,landing);if(!shore)return false;
- const start=seaBeyond(g,shore,o.turn);if(!start)return false;
+ const start=o.from&&riverboatDestination(g,shore,o.from.x,o.from.z)||seaBeyond(g,shore,o.turn);if(!start)return false;
  const fleet=g.id(),ships=Math.ceil(people.length/spec.seats),out=Math.atan2(shore.x-start.x,shore.z-start.z);
  for(let i=0;i<ships;i++){
   const at=riverboatDestination(g,start,start.x+Math.cos(out)*(i-(ships-1)/2)*11,start.z-Math.sin(out)*(i-(ships-1)/2)*11)??start,id=g.id();

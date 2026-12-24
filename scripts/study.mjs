@@ -16,6 +16,7 @@ import {STUDY} from '../src/game/strategy/brain.ts';
 import {acts} from '../src/game/strategy/imagine.ts';
 import {unrestOf,rulerOf} from '../src/game/rulersRuntime.ts';
 import {societyRelation} from '../src/game/societyRelations.ts';
+import {bandsOf,bandStrength} from '../src/game/bands/state.ts';
 const [a0,a1,arm='think',out='/dev/stdout',a4='600',a5='600',level='normal']=process.argv.slice(2),seed=+a0,years=+a1,wall=+a4*6e4,Y=+a5;
 const own=mulberry32(seed^0x5bd1e995);if(arm==='random')STUDY.choose=w=>{const l=acts(w,0);return Array.from({length:4},()=>l[Math.floor(own()*l.length)]);};if(arm==='idle')STUDY.choose=()=>[{v:'rest',to:-1}];
 Math.random=mulberry32(seed);const g=new Game();
@@ -41,10 +42,17 @@ function larder(s,dt){const us=s.units.filter(u=>u.team===0&&u.hp>0);span+=dt;
  put({e:'larder',y:at(),phase:calendar(g).phase,pop:us.length,kids:us.filter(u=>u.maturesAt>s.time).length,food:Math.round(t.food),seeds:Math.round(t.seeds||0),reserve:Math.round(r),hands:top(Object.fromEntries(Object.entries(spent).map(([k,v])=>[k,v/Math.max(1e-9,span)]))),brought:top(got),fields:s.buildings.filter(b=>b.team===0&&b.type==='farm'&&b.hp>0).map(b=>trim({b:b.build,soil:b.soil??b.fertility,...(b.crop??{}),type:b.cropType}))});
  for(const o of [spent,got])for(const k in o)delete o[k];span=0;
  if(kept<2&&us.length>14&&r<(kept?70:160)&&s.time>2.5*Y){kept++;try{put({e:'save',y:at(),reserve:Math.round(r),gz:gzipSync(JSON.stringify(encodeGame(g)),{level:9}).toString('base64')});}catch(err){put({e:'save refused',y:at(),text:String(err).slice(0,300)});}}}
+// raiders: who sets out against which town and how it ends, and every bargain
+const onRoad=new Map(),paidNow=new Map();
+function raiders(s){for(const b of bandsOf(g)){const r=b.raid,o=onRoad.get(b.id);
+  if(o&&o.r!==r){put({e:'raid home',y:at(),band:b.name,t:o.team,town:o.hall,capital:o.capital,aim:o.aim,sent:o.sent,back:o.home,got:o.got,took:o.took});onRoad.delete(b.id);}
+  if(r){let c=onRoad.get(b.id);if(!c){const first=s.buildings.find(x=>x.type==='townhall'&&x.team===r.team&&x.hp>0)?.id;onRoad.set(b.id,c={r,team:r.team,hall:r.hall,capital:first===r.hall,aim:r.aim});put({e:'raid out',y:at(),band:b.name,t:r.team,who:nm(r.team),town:r.hall,capital:c.capital,aim:r.aim,sent:r.sent,by:r.by,sea:s.units.some(u=>u.raiderBand===b.id&&u.frontierArrival?.sea),people:bandStrength(g,b),offer:r.offer?.kind,demand:r.offer?.demand});}Object.assign(c,{sent:r.sent,home:r.home,got:Math.round(r.got),took:r.took});}
+  for(const d of b.dealings){const k=b.id+':'+d.team;if((paidNow.get(k)??0)!==d.paid){paidNow.set(k,d.paid);put({e:'raiders paid',y:at(),band:b.name,t:d.team});}}
+  for(const j of b.jobs){const k=b.id+':'+j.by+':'+j.until;if(!paidNow.has(k)){paidNow.set(k,1);put({e:'raiders hired',y:at(),band:b.name,by:j.by,against:j.against,price:Math.round(j.price)});}}}}
 try{while(g.state.time<years*Y){
  if(performance.now()-t0>wall){ended='wall';break;}
  if(g.state.encounter)applyEngineCommand(g,{kind:'answer-encounter',choice:'observe'});g.state.paused=false;const before=new Map(g.state.units.map(u=>[u.id,u])),was=g.state.time;g.step(1/30);const s=g.state,now=new Set();
- larder(s,s.time-was);
+ larder(s,s.time-was);raiders(s);
  if(Math.floor(s.time/5)!==Math.floor(was/5))for(const b of s.buildings)if(b.grazing?.phase==='grazing')outside.set(b.team,Math.max(outside.get(b.team)??0,b.grazing.animals.length));
  for(const u of s.units){now.add(u.id);if(!before.has(u.id)&&u.team!==3)of(u.team).came++;if(u.team===3||u.hp<=0)continue;let L=life.get(u.id);if(!L)life.set(u.id,L={came:at(),born:u.maturesAt!==undefined,did:{},tools:{}});const dt=s.time-was,k=u.job??u.order??'idle',tool=u.farmTool??'none';L.did[k]=(L.did[k]??0)+dt;L.tools[tool]=Math.round((L.tools[tool]??0)+dt);for(const w of Object.values(u.workTools??{}))if(w?.left>0)L.tools[w.id]=Math.round((L.tools[w.id]??0)+dt);add(work,u.team,k,dt);}
  for(const t of s.tribes)if(t&&t.id!==3&&t.alive){const now=goodsOf(t),old=stock.get(t.id);if(old)for(const k of new Set([...Object.keys(now),...Object.keys(old)])){const d=(now[k]??0)-(old[k]??0);if(d>1e-6)add(flow,t.id,'+'+k,d);else if(d<-1e-6)add(flow,t.id,'-'+k,-d);}stock.set(t.id,now);}
