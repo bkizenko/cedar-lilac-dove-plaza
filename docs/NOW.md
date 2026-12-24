@@ -1,6 +1,6 @@
 # NOW: the one Hearthwild list
 
-**BLUF:** Starvation is better but not solved: in the newest study, 8 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
+**BLUF:** Starvation is better but not solved: in the newest study, 7 of 32 player villages still lost most of their people to hunger. That is the next job. Iron, Classical and Medieval each got 8 working buildings. After hunger: speed at 1,000 people, then art revamp concepts.
 
 Last updated 2026-12-24, 07:05 ET. Boris never has to remind anyone: anything he asks for is added here, and leaves only when he has seen it in the running game.
 
