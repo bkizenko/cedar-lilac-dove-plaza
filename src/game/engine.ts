@@ -1,4 +1,5 @@
 import {hallOfTown} from './townWar';
+import {updateTerrain} from './updateTerrain';
 import {simulationSpeed} from './simulationSpeed';
 import {firstPersonGameWorld} from './firstPersonBridgeWorld';
 import {boxRaiderIds} from './raiderSelection';
@@ -334,7 +335,7 @@ export class Engine {
   }
   /** On a release navigation restore the exact durable lab checkpoint while
    * retaining the independently restored original village for Return. */
-  async restoreLabAfterReload(expected?:{seed:number;time:number}):Promise<boolean>{
+  async restoreLabAfterReload(expected?:{seed:number;time:number;terrain?:string}):Promise<boolean>{
     if(this.originalGame||this.game.testMode||this.disposed)return false;
     const t=this.beginLifecycle();let next:PreparedVillage|undefined;
     try{
@@ -345,6 +346,9 @@ export class Engine {
       await this.pauseLifecycleOwner(t);
       next=await this.prepareVillage(snapshot,!!t.host,true,saved.testLabRevealMap===true);
       if(!this.currentLifecycle(t)){next.host?.dispose();return false;}
+      if(expected?.terrain!==undefined&&updateTerrain(next.game)!==expected.terrain){
+        next.host?.dispose();return false;
+      }
       await this.installVillageAsync(next,true,()=>this.currentLifecycle(t));
       this.originalGame=t.game;this.originalWorkerHost=t.host;this.restoreFailure=null;this.lastLifecycle={operation:'restore-lab-update',mode:next.host?'worker':'main'};this.pushHud();return true;
     }catch(error){if(this.currentLifecycle(t))this.presentationNotice(error instanceof Error?error.message:String(error),5);return false;}

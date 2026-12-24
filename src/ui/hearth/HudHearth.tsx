@@ -32,6 +32,7 @@ import {YearEndReview,YearDockCard} from '../YearEndReview';
 import {FirstHourGoals} from '../FirstHourGoals.tsx';
 import type {FirstBuild} from '../firstHourGoals';
 import {QuietSeasonCue} from '../QuietSeasonCue';
+import {UpdateReady} from './UpdateReady';
 import {SavedCue} from '../SavedCue';
 import {OldSaveNoteCard} from './OldSaveNoteCard';
 import {AlertPins,useGlanceAlerts} from './glance';
@@ -50,13 +51,12 @@ import {ForcesCard} from '../forces/ForcesCard';
 import {SiegeCard} from '../siege/SiegeCard';
 import {PlacementForces} from '../forces/PlacementForces';
 import {TutorialCard,TutorialChip} from './TutorialCard';
-import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,IconBtn,type DockKey} from './parts';
+import {ResourceBar,TimeCard,Rail,Dock,BuildTray,PlacementCard,SelectionCard,NotesStack,type DockKey} from './parts';
 import {useMinimapCollapsed} from './minimapToggle';
 import {useHudHotkeys} from './fold';
 import {layout,bulkIds} from './hudLayout';
 import {useEscapeClose} from './escapeStack';
 import {useTestLabButton} from './useTestLabButton';
-import {FlaskConical} from 'lucide-react';
 import {CouncilScreen,VillageScreen,AgesScreen,MenuScreen,Screen} from './screens';
 import {WondersScreen} from './wondersScreen';
 import {focusSettlement,focusSelectedTown,selectedTownHall,scopePeople,scopeIdle,settlementOptions,SETTLEMENT_SCOPE_EVENT} from './settlementScope';
@@ -137,7 +137,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&engine&&<WarPopup key={engine.sessionEpoch} engine={engine} blocked={!!(criticalVisible||screen||test||trade!==null||hud.placing||tray||realmMenu||realm.open||hud.ended||hud.pendingAge||engine.firstPerson.active)} onVisible={setWarVisible} onNeighbours={()=>setScreen({k:'council',tab:'neighbours'})}/>}
   {/* Docks 1 and 2. Top left: stores. Top right: clock, speed, sound, World tools (only when switched on in the menu), menu, with Alerts and News attached under it. */}
   <header className="hw-top"><ResourceBar hud={hud} engine={engine} hallId={hallId} halls={halls} onScope={chooseScope} onOpen={k=>setScreen(k==='council'?{k:'council'}:{k:'village',tab:k})}/><TimeCard hud={hud} engine={engine} onAges={()=>setScreen({k:'ages'})} onMenu={()=>setScreen({k:'menu'})}
-   tools={!founding&&showTestLab&&<IconBtn label="World tools" tip="Open the World tools" className="hw-testlab-btn" disabled={!engine||lifecycle.busy} onClick={()=>setTest(true)}><FlaskConical size={24}/></IconBtn>}
+   tools={!founding&&showTestLab?{busy:lifecycle.busy,open:()=>setTest(true)}:undefined}
    below={<NotesStack hud={hud} engine={engine} onOpen={open} hidden={false} alerts={alerts}/>}/></header>
   {engine?.firstPerson.active&&<FirstPersonOverlay engine={engine}/>}
   {!founding&&<Rail hud={hud} engine={engine} hallId={hallId} workOpen={screen?.k==='village'&&screen.tab==='work'} onWork={()=>setScreen({k:'village',tab:'work'})}/>}
@@ -145,6 +145,8 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
   {!founding&&!screen&&<HandleDock request={request} onPanelOpen={closeTray} yieldTo={tray} menu={realmMenu} onMenu={setRealmMenu} menuHost={realmHost} onSummary={setRealm}>{engine&&<TutorialCard engine={engine} season={hud.season}/>}<RealmCard engine={engine}/><QuestCard engine={engine}/><AchievementsCard engine={engine}/><NeighboursCard engine={engine}/><SettlementsHud engine={engine}/>{!hud.ended&&<VictoryCard engine={engine}/>}<ForcesCard engine={engine}/><SiegeCard engine={engine}/><YearDockCard/><RecapDockCards/></HandleDock>}
 
   <div className="hw-bottom">
+   {!founding&&!screen&&!hud.placing&&!tray&&trade===null&&!test&&!hud.ended&&!hud.pendingAge&&!realm.open&&!realmMenu&&!criticalVisible&&!warVisible&&engine&&!engine.firstPerson.active&&
+     <UpdateReady key={engine.sessionEpoch} engine={engine} corner/>}
    {founding?<section className="hw-place" role="status"><span className="hw-tile-icon"><Landmark size={32}/></span><div className="hw-place-main"><b>Plant the hall</b><span>Pick open ground by food and timber. The first is free.</span>{hud.placeIssue&&<span className="hw-issue"><TriangleAlert size={18}/>{hud.placeIssue}</span>}</div></section>
    :<>
     {hud.placing?<PlacementCard hud={hud} engine={engine} extra={<>
@@ -185,7 +187,7 @@ export function HudHearth({hud:globalHud,engine}:{hud:HudSnapshot;engine:Engine|
     <button type="button" className="hw-btn-wide" onClick={()=>engine?.cancelAge()}>Wait</button></div></div></div>}
   {hud.ended&&<div className="hw-scrim"><div className="hw-screen hw-choice" role="dialog" aria-modal="true" aria-label={hud.ended==='win'?'Victory':'Defeat'}>
    <header className="hw-screen-head"><h1>{hud.ended==='win'?'Victory':'Defeat'}</h1></header><div className="hw-screen-body"><p className="hw-quote">{hud.endReason}</p>
-   <dl style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'8px 24px',margin:'18px auto',textAlign:'left'}}>
+   <dl className="hw-end-stats">
     <dt>Final year</dt><dd>{Math.floor(hud.time/yearSecondsOf(hud))+1} · {hud.season}</dd>
     <dt>Age reached</dt><dd>{hud.ages[hud.age]}</dd>
     <dt>Residents left</dt><dd>{hud.pop}</dd>

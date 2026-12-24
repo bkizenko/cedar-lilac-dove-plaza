@@ -1,6 +1,6 @@
 import {isolatedProfile} from '@/game/saveStore';
 import {LocalTrial} from './LocalTrial';
-import {pendingUpdate,resumeUpdate} from '@/game/updateResume';
+import {expectedTerrain,pendingUpdate,resumeUpdate} from '@/game/updateResume';
 import { restoreFailedLine } from "@/game/bootRestore";
 import {useLifecycleAction} from './useLifecycleAction';
 import {WorldSetup} from './WorldSetup';
@@ -152,7 +152,8 @@ export function GameApp() {
         engine.audio.setTitleOpen(startOpenRef.current);
         engine.begin({ skipRestore });
         const expected=skipRestore?null:pendingUpdate();
-        const expectedLab=expected?.testMode?expected:null;
+        const terrain=expected?expectedTerrain():undefined;
+        const expectedLab=expected?.testMode?{...expected,terrain}:null;
         const labQuery=new URLSearchParams(location.search).get('resumeLab')==='1';
         const explicitLab=!skipRestore&&!expected&&labQuery;
         // A stale lab link must never redirect a later campaign reload.
@@ -166,25 +167,27 @@ export function GameApp() {
           engine.game.state.paused=true;
           resumedLab=await engine.restoreLabAfterReload(expectedLab??undefined);
           if(cancelled)return;
-          if(!resumedLab)setStartError('Test Lab could not resume. Open Test Lab and choose Load test run to check your saved copy.');
+          if(!resumedLab)setStartError(expectedLab?'Test Lab could not resume the same map at seed '+expectedLab.seed+'.':'Test Lab could not resume. Open Test Lab and choose Load test run to check your saved copy.');
         }
         const rf = resumedLab?null:engine.restoreFailure;
         const restoredUpdate=!skipRestore&&resumeUpdate(engine);
         // A fallback slot may be readable but belong to a different world.
         // Even quick launch must stop at the title until the player chooses.
-        if(!rf&&!resumedLab&&!restoredUpdate&&(expected||explicitLab)){
+        const refused=!!expected&&!restoredUpdate;
+        if(!rf&&!restoredUpdate&&(refused||explicitLab&&!resumedLab)){
           if(expected&&!expected.testMode){
-            const available=engine.hasSavedGame()?'Continue opens the available save.':'Choose a saved world or start a new game.';
-            setStartError('The update could not confirm your village at seed '+expected.seed+'. '+available);
+            setHadSave(false);
+            setStartError('Update stopped. The saved map for seed '+expected.seed+' could not be verified.');
           }
+          if(expectedLab&&resumedLab)setStartError('Test Lab could not resume the same view at seed '+expectedLab.seed+'.');
           startOpenRef.current=true;setStartOpen(true);
         }
-        if (resumedLab||restoredUpdate) {
+        if (restoredUpdate||(resumedLab&&explicitLab)) {
           startOpenRef.current=false;setStartOpen(false);
           engine.setTitleVisible(false);engine.audio.setTitleOpen(false);engine.canvas.focus();engine.pushHud();
         }
         if (rf) { setHadSave(false); setRestoreFailed(true); setStartError(restoreFailedLine(rf.reason)); setStartMode(null); setStartVisit((n) => n + 1); startOpenRef.current = true; setStartOpen(true); }
-        if (startOpenRef.current) { engine.setTitleVisible(true,!!rf||!engine.hasSavedGame()); engine.audio.setTitleOpen(true); engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)
+        if (startOpenRef.current) { engine.setTitleVisible(true,refused||!!rf||!engine.hasSavedGame()); engine.audio.setTitleOpen(true); engine.game.state.paused = true; engine.pushHud(); } // the valley waits behind the start screen (no save write)
         dragTimer = window.setInterval(() => {
           setDrag(engine?.getDragRect() ?? null);
         }, 50);

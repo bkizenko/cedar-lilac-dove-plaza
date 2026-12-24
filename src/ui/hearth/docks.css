@@ -257,3 +257,17 @@
  .hw .hw-prio .hw-chiprow{gap:4px;padding:2px}
  .hw .hw-prio :is(.hw-chip-btn,.hw-fold-min){min-height:var(--hw-ctl-s)}
 }
+
+/* The update action shares the left slot with selection and clears the Saved cue. */
+.hw .hw-update-corner {
+ grid-area:sel;align-self:end;justify-self:start;pointer-events:auto;
+ display:flex;align-items:center;gap:var(--hw-u);max-width:100%;margin-bottom:24px;
+}
+.hw .hw-update-corner button{flex:none;color:var(--hw-gold-ink);font-weight:750}
+.hw .hw-update-corner .hw-sub{background:var(--hw-panel);padding:var(--hw-s2);border-radius:var(--hw-r-s)}
+.hw .hw-bottom:has(.hw-update-corner)>.hw-sel{margin-bottom:calc(var(--hw-hit) + 34px)}
+@media(max-width:760px){
+ .hw .hw-update-corner{margin-bottom:0}
+ .hw .hw-bottom:has(.hw-update-corner)>.hw-sel{margin-bottom:calc(var(--hw-hit) + 6px)}
+}
+.hw .hw-end-stats{display:grid;grid-template-columns:1fr auto;gap:8px 24px;margin:18px auto;text-align:left}

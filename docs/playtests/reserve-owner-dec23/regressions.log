@@ -1,0 +1,20 @@
+✔ output buffer fills to capacity, rest goes to village; drain by carrier conserves goods (8122.680248ms)
+✔ perishables are never buffered (2224.733597ms)
+✔ input staging takes from village store and production reads the buffer first (2273.636537ms)
+✔ staging moves goods village -> buffer and reports starved when missing (2135.766603ms)
+✔ report shows stock; save round trip keeps buffers; old save loads with empty buffers (6554.959282ms)
+✔ captured workshop stock stays at the site through reload until the new owner can haul it (7868.462365ms)
+{"time":415.39999999998497,"swords":2,"remainingIron":2,"projects":["smeltIron","consolidateIron","smeltIron","consolidateIron","forgeIronSwords"]}
+✔ an Iron sword reserve produces two paid blooms, consolidates them, and survives reload in transit (17966.181325ms)
+✔ without adoption the reserve waits and can still spend previously owned usable iron (2212.070893ms)
+✔ a sword reserve can make fuel when buffered charcoal belongs to a captured hearth (4330.01437ms)
+✔ a sword reserve waits for its own buffered charcoal and then uses that fuel (4551.396516ms)
+✔ a 100 charcoal reserve counts finished and staged goods and survives a review (6514.91615ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82242.594266
