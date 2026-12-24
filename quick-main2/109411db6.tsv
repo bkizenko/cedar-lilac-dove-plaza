@@ -1,0 +1,18 @@
+typecheck	ok
+wall-around.test.mjs	ok	# pass 4
+era-classical.test.mjs	ok	# pass 12
+era-medieval.test.mjs	ok	# pass 16
+drawn-wall.test.mjs	ok	# pass 13
+bigger-taller.test.mjs	ok	# pass 24
+eras-writing.test.mjs	ok	# pass 14
+called-up.test.mjs	ok	# pass 13
+eras-iron.test.mjs	ok	# pass 11
+battle-sandbox.test.mjs	ok	# pass 10
+start-options.test.mjs	ok	# pass 7
+new-world-never-stuck.test.mjs	ok	# pass 2
+hearth-contrast.test.mjs	ok	# pass 5
+colourblind-status.test.mjs	ok	# pass 3
+engine-dispatch.test.mjs	FAILED
+civs-save.test.mjs	ok	# pass 6
+wealth.test.mjs	ok	# pass 21
+deals.test.mjs	ok	# pass 12
