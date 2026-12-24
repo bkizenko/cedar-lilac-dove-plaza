@@ -455,6 +455,12 @@ export function NotesStack({hud,engine,onOpen,hidden,alerts}:{hud:HudSnapshot;en
   {engine&&<div className="hw-legacy-note"><RulerEventToast engine={engine}/><WorkDeliveryCue engine={engine}/><AchievementObserver engine={engine} chronicle/></div>}</>}/>;
 }
 
+/** Two presses, so that no war starts by a slip of the hand. */
+function DeclareWar({name,go}:{name:string;go:()=>void}){
+ const [sure,setSure]=useState(false);
+ useEffect(()=>{if(!sure)return;const t=setTimeout(()=>setSure(false),4000);return()=>clearTimeout(t);},[sure]);
+ return <button type="button" className={cx('hw-neigh-peace','hw-neigh-war',sure&&'is-sure')} aria-label={sure?`Yes, declare war on ${name}`:`Declare war on ${name}`} onClick={()=>{if(sure){setSure(false);go();}else setSure(true);}}>{sure?'Yes, war':'Declare war'}</button>;
+}
 /* ---------- minimap + neighbours ---------- */
 export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{hud:HudSnapshot;engine:Engine|null;onNeighbours:()=>void;phone?:boolean;onClose?:()=>void;onCollapse?:()=>void}){
  const Q={kind:'society-decisions'} as const;
@@ -465,6 +471,7 @@ export function MinimapCard({hud,engine,onNeighbours,phone,onClose,onCollapse}:{
   <OverlayToggles engine={engine}/>
   {known.length>0&&<div className="hw-map-neigh" role="group" aria-label="Neighbours">{known.map(t=>{const w=!t.alive?'Fallen':t.hostile?'War':t.ally?'Pact':(t.tension||0)>.52?'Tense':'Peace';return <span key={t.id} className="hw-neigh" title={`${t.name}: ${w}${t.relationStale?' (last report)':''}`}><button type="button" aria-label={`${t.name}: ${w}. Open neighbours`} onClick={onNeighbours}><i style={{background:t.alive?t.color:'#6b6256'}}/><b>{t.name}</b><em className={cx(t.hostile&&'t-bad',t.ally&&'t-good')}>{w}</em></button>
    {t.hostile&&t.alive&&engine&&peaceOfferIssue(engine.game,t.id)===null&&<button type="button" className="hw-neigh-peace" title="Send a messenger offering peace" onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer peace</button>}
-   {!t.hostile&&!t.ally&&t.alive&&(t.tension||0)>=.2&&engine&&<button type="button" className="hw-neigh-peace" title="Bad feeling is building. Send a messenger offering a ceasefire: ten quiet minutes with no raiding either way, and the tension cleared." onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer ceasefire</button>}</span>;})}</div>}
+   {!t.hostile&&!t.ally&&t.alive&&(t.tension||0)>=.2&&engine&&<button type="button" className="hw-neigh-peace" title="Bad feeling is building. Send a messenger offering a ceasefire: ten quiet minutes with no raiding either way, and the tension cleared." onClick={()=>void engine.dispatch({kind:'propose-peace',team:t.id},undefined,{notice:true})}>Offer ceasefire</button>}
+   {!t.hostile&&t.alive&&engine&&<DeclareWar name={t.name} go={()=>void engine.dispatch({kind:'declare-war',team:t.id},undefined,{notice:true})}/>}</span>;})}</div>}
  </section>;
 }
