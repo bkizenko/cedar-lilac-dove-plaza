@@ -1,0 +1,160 @@
+typecheck	ok
+council-ui.test.mjs	FAILED
+council-ui.test.mjs	not ok 6 - capitulation terms are valid engine commands and offers query is accepted
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 2463.807881
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:29:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: "Cannot access 'parts' before initialization"
+council-ui.test.mjs	  code: 'ERR_TEST_FAILURE'
+council-ui.test.mjs	  name: 'ReferenceError'
+council-ui.test.mjs	  stack: |-
+council-ui.test.mjs	    registerEraPart (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/shared/registry.ts:9:52)
+council-ui.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/classical/officials.ts:64:1
+council-ui.test.mjs	    ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+council-ui.test.mjs	    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+council-ui.test.mjs	    async TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:30:34)
+council-ui.test.mjs	--
+council-ui.test.mjs	not ok 13 - hearth captive card shows resistance and guard state, offers typed commands, and is empty-safe
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 0.748154
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:74:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: "Cannot access 'parts' before initialization"
+council-ui.test.mjs	  code: 'ERR_TEST_FAILURE'
+council-ui.test.mjs	  name: 'ReferenceError'
+council-ui.test.mjs	  stack: |-
+council-ui.test.mjs	    registerEraPart (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/shared/registry.ts:9:52)
+council-ui.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/classical/officials.ts:64:1
+council-ui.test.mjs	    ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+council-ui.test.mjs	    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+council-ui.test.mjs	    async TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:30:34)
+council-ui.test.mjs	--
+council-ui.test.mjs	not ok 15 - captives navigation exists without offers and the no-house fallback still shows real custody controls
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 3101.031529
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:90:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: "Cannot access 'parts' before initialization"
+council-ui.test.mjs	  code: 'ERR_TEST_FAILURE'
+council-ui.test.mjs	  name: 'ReferenceError'
+council-ui.test.mjs	  stack: |-
+council-ui.test.mjs	    registerEraPart (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/shared/registry.ts:9:52)
+council-ui.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/classical/officials.ts:64:1
+council-ui.test.mjs	    ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+council-ui.test.mjs	    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+council-ui.test.mjs	    async TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:30:34)
+council-ui.test.mjs	--
+council-ui.test.mjs	not ok 26 - elder counsel: best-skilled living elder from real stats, hidden when none, query accepted, line renders
+council-ui.test.mjs	  ---
+council-ui.test.mjs	  duration_ms: 0.700483
+council-ui.test.mjs	  type: 'test'
+council-ui.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/council-ui.test.mjs:178:1'
+council-ui.test.mjs	  failureType: 'testCodeFailure'
+council-ui.test.mjs	  error: "Cannot access 'parts' before initialization"
+council-ui.test.mjs	  code: 'ERR_TEST_FAILURE'
+council-ui.test.mjs	  name: 'ReferenceError'
+council-ui.test.mjs	  stack: |-
+council-ui.test.mjs	    registerEraPart (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/shared/registry.ts:9:52)
+council-ui.test.mjs	    file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/src/game/eras/classical/officials.ts:64:1
+contact-actions.test.mjs	FAILED
+contact-actions.test.mjs	not ok 10 - a close real bow attack can kill through combat damage instead of silently converting a lethal order into captivity
+contact-actions.test.mjs	  ---
+contact-actions.test.mjs	  duration_ms: 1337.172556
+contact-actions.test.mjs	  type: 'test'
+contact-actions.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/contact-actions.test.mjs:57:1'
+contact-actions.test.mjs	  failureType: 'testCodeFailure'
+contact-actions.test.mjs	  error: |-
+contact-actions.test.mjs	    Expected values to be strictly equal:
+contact-actions.test.mjs	    + actual - expected
+contact-actions.test.mjs	    
+contact-actions.test.mjs	    + 1.7659609758194614
+contact-actions.test.mjs	    - 0
+contact-actions.test.mjs	    
+contact-actions.test.mjs	  code: 'ERR_ASSERTION'
+contact-actions.test.mjs	  name: 'AssertionError'
+contact-actions.test.mjs	--
+contact-actions.test.mjs	not ok 12 - a locally defended demand can be refused and lead to actual combat without creating or remotely crediting goods
+contact-actions.test.mjs	  ---
+contact-actions.test.mjs	  duration_ms: 925.279299
+contact-actions.test.mjs	  type: 'test'
+contact-actions.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/contact-actions.test.mjs:63:1'
+contact-actions.test.mjs	  failureType: 'testCodeFailure'
+contact-actions.test.mjs	  error: |-
+contact-actions.test.mjs	    Expected values to be strictly equal:
+contact-actions.test.mjs	    
+contact-actions.test.mjs	    0 !== 3
+contact-actions.test.mjs	    
+contact-actions.test.mjs	  code: 'ERR_ASSERTION'
+contact-actions.test.mjs	  name: 'AssertionError'
+contact-actions.test.mjs	  expected: 3
+contact-actions.test.mjs	  actual: 0
+contact-actions.test.mjs	--
+contact-actions.test.mjs	not ok 17 - a responsive guard waits for the actual requested second guard before confronting an armed companion
+contact-actions.test.mjs	  ---
+contact-actions.test.mjs	  duration_ms: 799.692356
+contact-actions.test.mjs	  type: 'test'
+contact-actions.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/contact-actions.test.mjs:83:1'
+contact-actions.test.mjs	  failureType: 'testCodeFailure'
+contact-actions.test.mjs	  error: 'force arrived by actual movement'
+contact-actions.test.mjs	  code: 'ERR_ASSERTION'
+contact-actions.test.mjs	  name: 'AssertionError'
+contact-actions.test.mjs	  expected: true
+contact-actions.test.mjs	  actual: false
+contact-actions.test.mjs	  operator: '=='
+contact-actions.test.mjs	  stack: |-
+contact-actions.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/contact-actions.test.mjs:84:847)
+contact-actions.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+contact-actions.test.mjs	--
+contact-actions.test.mjs	not ok 19 - trade approach on untouched V14 terrain holds the real offer through waiting and reload instead of delivering it away
+contact-actions.test.mjs	  ---
+contact-actions.test.mjs	  duration_ms: 5559.142793
+contact-actions.test.mjs	  type: 'test'
+contact-actions.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/contact-actions.test.mjs:91:1'
+contact-actions.test.mjs	  failureType: 'testCodeFailure'
+contact-actions.test.mjs	  error: |-
+contact-actions.test.mjs	    Expected values to be strictly equal:
+contact-actions.test.mjs	    + actual - expected
+contact-actions.test.mjs	    
+contact-actions.test.mjs	    + true
+contact-actions.test.mjs	    - undefined
+town-war.test.mjs	ok	# pass 12
+first-raid-autonomy.test.mjs	FAILED
+raid-kitchen-recovery.test.mjs	FAILED
+raid-kitchen-recovery.test.mjs	not ok 1 - winter raid aftermath resumes paid kitchens in parallel, preserves manual pauses and reloads with real food receipts
+raid-kitchen-recovery.test.mjs	  ---
+raid-kitchen-recovery.test.mjs	  duration_ms: 2202.097249
+raid-kitchen-recovery.test.mjs	  type: 'test'
+raid-kitchen-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:56:1'
+raid-kitchen-recovery.test.mjs	  failureType: 'testCodeFailure'
+raid-kitchen-recovery.test.mjs	  error: 'actual local alarm reached cooks'
+raid-kitchen-recovery.test.mjs	  code: 'ERR_ASSERTION'
+raid-kitchen-recovery.test.mjs	  name: 'AssertionError'
+raid-kitchen-recovery.test.mjs	  expected: true
+raid-kitchen-recovery.test.mjs	  actual: false
+raid-kitchen-recovery.test.mjs	  operator: '=='
+raid-kitchen-recovery.test.mjs	  stack: |-
+raid-kitchen-recovery.test.mjs	    fixture (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:44:31)
+raid-kitchen-recovery.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:59:33)
+raid-kitchen-recovery.test.mjs	--
+raid-kitchen-recovery.test.mjs	not ok 2 - shared crisis review restores three rival meat batches with real replacement adults and no ingredient refill
+raid-kitchen-recovery.test.mjs	  ---
+raid-kitchen-recovery.test.mjs	  duration_ms: 6368.372423
+raid-kitchen-recovery.test.mjs	  type: 'test'
+raid-kitchen-recovery.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/raid-kitchen-recovery.test.mjs:94:1'
+raid-kitchen-recovery.test.mjs	  failureType: 'testCodeFailure'
+raid-kitchen-recovery.test.mjs	  error: |-
+raid-kitchen-recovery.test.mjs	    Expected values to be strictly equal:
+raid-kitchen-recovery.test.mjs	    
+raid-kitchen-recovery.test.mjs	    72 !== 36
+raid-kitchen-recovery.test.mjs	    
+raid-kitchen-recovery.test.mjs	  code: 'ERR_ASSERTION'
+raid-kitchen-recovery.test.mjs	  name: 'AssertionError'
+raid-kitchen-recovery.test.mjs	  expected: 36
+raid-kitchen-recovery.test.mjs	  actual: 72
+save-always-opens.test.mjs	ok	# pass 10
+civs-save.test.mjs	ok	# pass 6
+raider-bands.test.mjs	ok	# pass 8
