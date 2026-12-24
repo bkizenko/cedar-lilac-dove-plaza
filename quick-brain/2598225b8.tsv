@@ -1,0 +1,122 @@
+typecheck	ok
+one-auto-clothing.test.mjs	ok	# pass 10
+one-auto-food.test.mjs	ok	# pass 12
+one-auto-defence-newcomers.test.mjs	ok	# pass 6
+one-auto-worth.test.mjs	ok	# pass 20
+labour-priorities.test.mjs	ok	# pass 4
+food-guard-bread.test.mjs	ok	# pass 7
+food-guard-starvation.test.mjs	ok	# pass 6
+full-autonomy.test.mjs	ok	# pass 2
+cloth2-auto-clothing.test.mjs	ok	# pass 5
+clothing-need.test.mjs	ok	# pass 3
+clothed-by-default.test.mjs	ok	# pass 4
+auto5-fixes.test.mjs	ok	# pass 5
+auto6-fixes.test.mjs	ok	# pass 3
+auto7-fixes.test.mjs	ok	# pass 4
+auto-hut-cost.test.mjs	ok	# pass 3
+fam3-food.test.mjs	ok	# pass 1
+auto-work-live.test.mjs	ok	# pass 2
+fam4-fields.test.mjs	ok	# pass 2
+auto-defence.test.mjs	ok	# pass 4
+fam9-hearth-hold.test.mjs	ok	# pass 2
+fam6-round2.test.mjs	ok	# pass 2
+fam5-safeguards.test.mjs	FAILED
+fam5-safeguards.test.mjs	not ok 8 - FAM5 (c): switching off collapse leaves the separate hunger emergency active
+fam5-safeguards.test.mjs	  ---
+fam5-safeguards.test.mjs	  duration_ms: 1523.453373
+fam5-safeguards.test.mjs	  type: 'test'
+fam5-safeguards.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/fam5-safeguards.test.mjs:68:1'
+fam5-safeguards.test.mjs	  failureType: 'testCodeFailure'
+fam5-safeguards.test.mjs	  error: |-
+fam5-safeguards.test.mjs	    Expected values to be strictly equal:
+fam5-safeguards.test.mjs	    
+fam5-safeguards.test.mjs	    false !== true
+fam5-safeguards.test.mjs	    
+fam5-safeguards.test.mjs	  code: 'ERR_ASSERTION'
+fam5-safeguards.test.mjs	  name: 'AssertionError'
+fam5-safeguards.test.mjs	  expected: true
+fam5-safeguards.test.mjs	  actual: false
+mind-core.test.mjs	ok	# pass 6
+fam13-pocket-release.test.mjs	ok	# pass 3
+workboard-cache.test.mjs	ok	# pass 8
+food3.test.mjs	ok	# pass 8
+workboard-task-invalidation.test.mjs	ok	# pass 4
+plenty-on-survival.test.mjs	FAILED
+plenty-on-survival.test.mjs	not ok 2 - survival, 3,000 grain: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 29210.939207
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it makes weapons: {"share":0.8481268364349924,"dug":137.2,"made":0,"built":14,"walls":0,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,hearth,quarry,hearth,grindingStone,hearth,oven,hut,grindingStone,oven,oven,oven,grindingStone,smokehouse,workshop"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:149)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+plenty-on-survival.test.mjs	--
+plenty-on-survival.test.mjs	not ok 4 - apocalypse, 3,000 grain: the player's village on Auto works, digs, builds and arms
+plenty-on-survival.test.mjs	  ---
+plenty-on-survival.test.mjs	  duration_ms: 27156.584931
+plenty-on-survival.test.mjs	  type: 'test'
+plenty-on-survival.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:21:92'
+plenty-on-survival.test.mjs	  failureType: 'testCodeFailure'
+plenty-on-survival.test.mjs	  error: 'it makes weapons: {"share":0.8710822722821823,"dug":149.45,"made":1,"built":13,"walls":0,"quarry":true,"kinds":"townhall,hearth,warehouse,hut,hearth,quarry,hut,hearth,hearth,grindingStone,hearth,oven,grindingStone,oven,oven,grindingStone,smokehouse"}'
+plenty-on-survival.test.mjs	  code: 'ERR_ASSERTION'
+plenty-on-survival.test.mjs	  name: 'AssertionError'
+plenty-on-survival.test.mjs	  expected: true
+plenty-on-survival.test.mjs	  actual: false
+plenty-on-survival.test.mjs	  operator: '=='
+plenty-on-survival.test.mjs	  stack: |-
+plenty-on-survival.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/plenty-on-survival.test.mjs:23:149)
+plenty-on-survival.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+workboard-district.test.mjs	ok	# pass 2
+rival-farming.test.mjs	ok	# pass 3
+rival-operations.test.mjs	ok	# pass 5
+rival-plots.test.mjs	ok	# pass 4
+rival-food-processing.test.mjs	ok	# pass 5
+rival-herding.test.mjs	ok	# pass 10
+rival-parity.test.mjs	ok	# pass 9
+rival-orchestration.test.mjs	ok	# pass 3
+rivals-difficulty.test.mjs	ok	# pass 2
+autonomous-town-rival-economy.test.mjs	ok	# pass 2
+local-auto-kitchen.test.mjs	ok	# pass 12
+construction-auto-dispatch.test.mjs	ok	# pass 4
+war-on-player-save.test.mjs	ok	# pass 2
+mind-town.test.mjs	FAILED
+mind-town.test.mjs	not ok 2 - player Auto: the wall ring closes to 1, sections join edge to edge, gates come first, and the hall still reaches the outside
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 103579.015555
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:37:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: 'a section off the ring at -24,-8'
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+mind-town.test.mjs	  expected: true
+mind-town.test.mjs	  actual: false
+mind-town.test.mjs	  operator: '=='
+mind-town.test.mjs	  stack: |-
+mind-town.test.mjs	    TestContext.<anonymous> (file:///home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:48:35)
+mind-town.test.mjs	    Test.runInAsyncScope (node:async_hooks:214:14)
+mind-town.test.mjs	--
+mind-town.test.mjs	not ok 3 - a rival tribe walls its village by the same mind, through its own construction path, and bends the line round a late building
+mind-town.test.mjs	  ---
+mind-town.test.mjs	  duration_ms: 209829.965119
+mind-town.test.mjs	  type: 'test'
+mind-town.test.mjs	  location: '/home/runner/work/cedar-lilac-dove-plaza/cedar-lilac-dove-plaza/scripts/mind-town.test.mjs:55:1'
+mind-town.test.mjs	  failureType: 'testCodeFailure'
+mind-town.test.mjs	  error: |-
+mind-town.test.mjs	    Expected values to be strictly equal:
+mind-town.test.mjs	    + actual - expected
+mind-town.test.mjs	    
+mind-town.test.mjs	    + 0.9895833333333334
+mind-town.test.mjs	    - 1
+mind-town.test.mjs	    
+mind-town.test.mjs	  code: 'ERR_ASSERTION'
+mind-town.test.mjs	  name: 'AssertionError'
+rivals-viability.test.mjs	ok	# pass 1
+rivals-longsim.test.mjs	ok	# pass 1
